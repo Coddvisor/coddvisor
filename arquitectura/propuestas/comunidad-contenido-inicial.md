@@ -16,10 +16,10 @@ porque escribirlo bien, con fuentes, toma tiempo.
 
 ## En corto
 
-- **87 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
+- **92 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
   respuesta corta y la guía de donde sale. Las 72 primeras se escribieron el
   27-nov; las demás llegan con cada guía nueva de «Los huecos».
-- **Todo sale de las 26 guías publicadas.** Lo legal, laboral o tributario lleva
+- **Todo sale de las 27 guías publicadas.** Lo legal, laboral o tributario lleva
   su norma, la fecha en que la guía se verificó y «Revísela con su contador». Lo
   que ninguna guía respalda está marcado **«Por revisar con el contador»**, y
   esa parte no se publica hasta resolverla.
@@ -68,7 +68,7 @@ haría un dueño.
 | Tema | Guías publicadas | Preguntas aquí |
 |---|---|---|
 | Planilla y beneficios | 15 | 10 |
-| Caja, cobros y reclamos | 2 | 10 |
+| Caja, cobros y reclamos | 3 | 15 |
 | SUNAT y comprobantes | 3 | 10 |
 | Inventario y compras | 1 | 9 |
 | Abrir su negocio | 0 | 7 |
@@ -76,9 +76,9 @@ haría un dueño.
 | Marketing y clientes | 3 | 10 |
 | Su equipo | 0 | 7 |
 | Desarrollo Organizacional | 0 | 4 |
-| **Total** | **26** | **87** |
+| **Total** | **27** | **92** |
 
-Las 26 guías son los 20 artículos de `web/src/articulos/` y las 6 herramientas
+Las 27 guías son los 21 artículos de `web/src/articulos/` y las 6 herramientas
 de `web/src/datos/herramientas.ts`. La herramienta de inventario por talla y
 color no cuenta. Su página todavía dice que espera la revisión de la fundadora,
 y le pide a Google que no la muestre.
@@ -320,8 +320,10 @@ la Ley MYPE, arts. 47 y 50. Revísela con su contador.
 
 ### Caja, cobros y reclamos (`caja`)
 
-Que la caja cuadre, cobrar bien y atender cambios y reclamos. Tiene 2 guías. Los
-cambios y los reclamos salen de la guía de clientes.
+Que la caja cuadre, cobrar bien y atender cambios y reclamos. Tiene 3 guías. Los
+cambios y los reclamos salen de la guía de clientes. Desde el 28-nov, [Cómo
+anotar las ventas de su bodega](https://www.coddvisor.com/blog/anotar-ventas/)
+trae `caja-11` a `caja-15`.
 
 #### caja-01 «Tengo un minimarket y casi todas las noches me falta plata en la caja. ¿Por dónde empiezo a buscar?»
 
@@ -476,6 +478,74 @@ Sale de: [Lo que sus ventas le dicen de su
 cliente](https://www.coddvisor.com/blog/ventas-cliente/), verificada el
 23-nov-2026. Reglamento de Comprobantes de Pago, art. 10, num. 1.1 y 1.4.
 Revísela con su contador.
+
+#### caja-11 «En mi bodega vendo cosas de S/ 1 y S/ 2 todo el día. ¿Cómo anoto tanta venta?»
+
+*Cierre de caja. Rubro: bodega.*
+
+No hace falta anotar cada producto. Lo más simple es sacar el total al cerrar,
+con la plata del cajón. En la mañana, cuente la plata del cajón. En la noche,
+cuéntela otra vez y réstele lo de la mañana. Súmele lo que salió del cajón, lo
+que le pagaron por Yape y lo que fió. Réstele lo que entró y no fue venta, como
+el pago de un fiado de otro día. Si atiende otra persona o la plata no le
+alcanza, anote cada venta en una línea. Ponga solo el monto, en la columna de
+cómo le pagaron.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-12 «Vendo menú. ¿Cómo sé si me pagaron todos los platos?»
+
+*Cierre de caja. Rubro: comida.*
+
+Con la hoja de la olla. Cada día, anote cuántos platos preparó y cuántos no
+vendió: los que sobraron, los que comió la familia y los que regaló. La resta
+es lo que vendió. Multiplíquelo por el precio: eso debió cobrar. Compárelo con
+lo que vendió en el día, en efectivo, por Yape o Plin y fiado. Si 35 menús a
+S/ 10 son S/ 350 y sacó S/ 330, faltan S/ 20: dos menús sin cobrar o un cobro
+sin anotar.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-13 «Una vecina me pagó por Yape lo que me debía. ¿Lo anoto como venta?»
+
+*Cobros.*
+
+No. Esa venta ya la contó el día que le fió. Anote el pago en la página de su
+vecina, en el cuaderno del fiado, y réstelo de lo que debe. En la cuenta del día,
+réstelo también de lo que le llegó por Yape: no es venta de hoy. Si lo anota
+como venta, la cuenta dos veces.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-14 «Fío a mis vecinas y a veces no sé cuánto me deben. ¿Cómo lo llevo?»
+
+*Cobros. Rubro: bodega.*
+
+En un cuaderno aparte, con una página por persona. En cada fiado, anote la
+fecha, qué se llevó, el monto y cuánto debe en total. Cuando le paguen, anote el
+pago y réstelo. Lea en voz alta lo que anota, delante de ella: así las dos están
+de acuerdo en lo que debe. Si da un fiado por perdido, márquelo «perdido», con
+la fecha.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-15 «No tengo RUC. ¿Para qué me sirve anotar mis ventas?»
+
+*Cierre de caja.*
+
+Para saber cuánto vende, darse cuenta si falta plata y saber qué se vende más.
+Con sus ventas, además, puede sacar cuánto gana en el mes. Y el día que saque
+su RUC, sabrá cuánto vende al mes, y eso le servirá para elegir su régimen con
+su contador. El Nuevo RUS, por ejemplo, es para quien vende y compra hasta
+S/ 8,000 al mes.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/), verificada el
+28-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 3.1 y 7.1. Revísela con su contador.
 
 ### SUNAT y comprobantes (`sunat`)
 
@@ -1632,11 +1702,13 @@ solicitud por guía. Cada uno, al publicarse:
 |---|---|---|
 | 1 | [¿Cuánto gana de verdad su negocio?](https://www.coddvisor.com/blog/cuanto-gana/), 28-nov-2026 | `finanzas-06` a `finanzas-13` |
 | 2 | [Cómo ponerle precio a lo que vende](https://www.coddvisor.com/blog/poner-precio/), 28-nov-2026 | `finanzas-14` a `finanzas-20` |
+| 3 | [Cómo anotar las ventas de su bodega o de su negocio de comida](https://www.coddvisor.com/blog/anotar-ventas/), 28-nov-2026 | `caja-11` a `caja-15` |
 
 La 1 lleva norma solo en su parte «Si tiene RUC», y de sus preguntas, solo en
 `finanzas-09` (la parte de quien tiene RUC) y en `finanzas-13`. La 2 la lleva en
 «El precio que muestra es el que cobra» y en «Si tiene RUC», y de sus preguntas,
-solo en `finanzas-18`.
+solo en `finanzas-18`. La 3 la lleva solo en «Si tiene RUC», y de sus preguntas,
+solo en `caja-15`.
 
 ### Por tema
 

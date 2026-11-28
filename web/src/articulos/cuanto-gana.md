@@ -85,10 +85,11 @@ Y junto al cajón, tenga una libreta chica, con una hoja por día. Es para la cu
 - Arriba, lo que había en el cajón en la mañana.
 - Debajo, en el momento, cada plata que sale del cajón, con una palabra: «distribuidor 300», «bolsas 12», «casa 50».
 - También lo que entra al cajón y no es venta: «pago de Rosa 20».
+- Y cada fiado del día, con el nombre: «fiado Rosa 8».
 
 En la noche, ahí saca la venta del día. Después pase al cuaderno lo que corresponde. La venta va a «Vendí», los gastos a «Pagué gastos» y lo de la casa a «Plata».
 
-Lo que le pagó al distribuidor no se pasa: esa mercadería ya la anotó el día que llegó. El alquiler adelantado, un equipo o la cuota de un préstamo van a la lista 3. Un depósito al banco no se pasa.
+Lo que le pagó al distribuidor no se pasa: esa mercadería ya la anotó el día que llegó. Los fiados y los pagos de fiados van a la lista 1. El alquiler adelantado, un equipo o la cuota de un préstamo van a la lista 3. Un depósito al banco no se pasa.
 
 Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota. Y anote el mismo día. De memoria, al final del mes, siempre se olvida algo.
 
@@ -96,14 +97,16 @@ Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota. Y a
 
 No hace falta anotar cada venta. Con la plata del cajón y su Yape, saca el total del día:
 
+<!-- cuenta-del-dia -->
 1. En la mañana, antes de vender, cuente toda la plata del cajón y anótela arriba de la hoja del día.
 2. En la noche, cuéntela otra vez y réstele lo de la mañana.
 3. Súmele lo que salió del cajón ese día, que anotó en la libreta. Por ejemplo: compras, pagos al distribuidor, gastos, plata para la casa o un depósito al banco. Se suma porque esa plata también vino de lo que vendió.
 4. Súmele lo que le pagaron ese día por Yape, Plin, transferencia o tarjeta. Lo de Yape, Plin y transferencias lo ve en la app o el banco, y lo de tarjeta, en el aparato con que cobra. No sume un depósito que hizo usted ni la plata que pasó de otra cuenta suya.
-5. Súmele lo que fió ese día. Lo ve en la lista de lo que le deben.
+5. Súmele lo que fió ese día, que anotó en la libreta.
 6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: lo que le pagaron de fiados de otros días, salvo los que ya dio por perdidos. O el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
 
 En el paso 3 va solo la plata que salió del cajón. La mercadería que llegó a crédito, lo que pagó por Yape y los productos que se llevaron no van ahí.
+<!-- /cuenta-del-dia -->
 
 **Ejemplo.** En la mañana había S/ 50.00 en el cajón, y en la noche hay S/ 310.00. Del cajón salieron S/ 62.00: S/ 12.00 de bolsas y S/ 50.00 para la casa. Por Yape le llegaron S/ 85.00 y fió S/ 15.00. Una vecina le pagó en efectivo S/ 20.00 que le debía.
 
