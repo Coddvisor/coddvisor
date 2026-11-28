@@ -1,17 +1,17 @@
 /* Herramienta gratis: cierre de caja.
    Todo ocurre en el navegador de la persona: no se envía nada a ningún servidor.
-   Las cuentas se hacen en céntimos (números enteros) para que S/ 0.10 + S/ 0.20 dé S/ 0.30 exacto,
-   y no S/ 0.30000000000000004 como pasa al sumar decimales en una computadora.
 
-   Debería haber = fondo + ventas en efectivo − gastos − retiros
-   Diferencia    = contado − debería haber   (0: cuadra; > 0: sobra; < 0: falta)
+   La cuenta vive en cuenta-del-dia.js, que es la misma de las guías del blog, con lo que hay que decir
+   de cada resultado. Este archivo solo lee la hoja, le pide la cuenta y la muestra.
 
-   Además de la cuenta:
-   - Los pasos de arriba se marcan cuando cada parte de la hoja tiene datos.
-   - «Dónde buscar»: cuando no cuadra, sugiere la causa según el monto (un billete justo, dos
-     billetes confundidos en un vuelto, céntimos, un Yape anotado como efectivo).
-   - La hoja final se arma mientras se llena; es lo único que sale al imprimir.
-   - «Probar con un ejemplo» llena la hoja con el caso de la guía (faltan S/ 10).
+   Lo que muestra:
+   - El resultado de toda la hoja: el peor de los dos cuadres, el del cajón y el del celular. Si la
+     persona no anotó sus ventas en efectivo, la venta del día según la plata.
+   - El cuadre del celular (Yape, Plin y transferencias), si anotó sus ventas por ahí.
+   - «Dónde buscar» cuando algo no cuadra, y la venta del día por partes.
+   - Los pasos de arriba, que se marcan cuando cada parte de la hoja tiene datos.
+   - La hoja final, que se arma mientras se llena; es lo único que sale al imprimir.
+   - «Probar con un ejemplo», con el caso de la guía de abajo (faltan S/ 10).
 
    Lo escrito se guarda en este navegador (localStorage) para no perderlo si se cierra la página.
    Si el navegador no deja guardar (ventana privada), la herramienta funciona igual. */
@@ -19,145 +19,132 @@
   'use strict';
   var form = document.getElementById('cierre');
   if (!form) return;
+  var C = window.CoddvisorCuentaDelDia;
+  if (!C) {
+    // La cuenta llega en otro archivo. Si no llegó, la hoja no puede responder: se dice qué hacer.
+    var aviso = form.querySelector('[data-r="veredicto"]'), linea = form.querySelector('[data-r="linea"]');
+    if (aviso) aviso.textContent = 'No cargó la cuenta';
+    if (linea) linea.textContent = 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.';
+    return;
+  }
 
-  var CLAVE = 'coddvisor-cierre-de-caja-v1';
-  var MONTOS = ['fondo', 'ventas', 'gastos', 'retiros', 'yape', 'plin', 'tarjeta', 'transf'];
-  var DENOM = [20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+  // v2: «Gastos» y «Retiros» se juntaron en «Salió del cajón» (28-nov-2026). Lo guardado con la v1 se
+  // pasa una vez, para que nadie abra su hoja con lo que salió en blanco y un «sobran» que no es.
+  var CLAVE = 'coddvisor-cierre-de-caja-v2', CLAVE_V1 = 'coddvisor-cierre-de-caja-v1';
+  // Cada casillero de soles y su nombre en la cuenta. Las ventas de la hoja aceptan un menos: ahí la
+  // guía pone las devoluciones.
+  var CAMPOS = { fondo: 'abrio', ventas: 'ventas', entro: 'entro', salio: 'salio', yape: 'yape', plin: 'plin', transf: 'transf',
+    entro_cel: 'entroCel', devolvio: 'devolvio', ventas_cel: 'ventasCel', tarjeta: 'tarjeta', fio: 'fio' };
+  var CON_SIGNO = { ventas: true, ventas_cel: true };
+  var CELULAR = ['yape', 'plin', 'transf', 'entro_cel', 'devolvio', 'ventas_cel'];
   var conteo = Array.prototype.slice.call(form.querySelectorAll('[data-valor]'));
   var $ = function (s) { return form.querySelector(s); };
-  var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
-  var t = function (k) { return form.querySelector('[data-t="' + k + '"]'); };
+  var r$ = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
+  var t$ = function (k) { return form.querySelector('[data-t="' + k + '"]'); };
   var estado = $('.ver-estado');
   var barra = document.querySelector('[data-barra]');
   var menos = false;
   try { menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
-  /* Texto escrito → céntimos. Acepta coma o punto como decimal y comas de miles; vacío o inválido cuenta como 0. */
-  function centimos(texto) {
-    var s = String(texto || '').trim().replace(/\s/g, '');
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else s = s.replace(',', '.');
-    var n = parseFloat(s);
-    if (!isFinite(n) || n < 0) return 0;
-    return Math.round(n * 100);
-  }
   function cantidad(texto) {
     var n = parseInt(String(texto || '').trim(), 10);
     return isFinite(n) && n > 0 ? n : 0;
   }
-  /* 123456 → "S/ 1,234.56"; con signo cuando se pide. */
-  function soles(c, conSigno) {
-    var s = (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    var signo = c < 0 ? '− ' : (conSigno && c > 0 ? '+ ' : '');
-    return signo + 'S/ ' + s;
-  }
-  function numero(c) { return (c < 0 ? '−' : '') + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function valor(nombre) { return form.elements[nombre] ? form.elements[nombre].value : ''; }
-  function nombreDe(v) { return v >= 100 ? 'S/ ' + v / 100 : v + ' céntimos'; }
+  function escrito(nombre) { return valor(nombre).trim() !== ''; }
+  // Un monto que todavía no se puede sacar (falta contar o falta lo de la mañana) se muestra «—».
+  function solesO(c) { return c == null ? '—' : C.soles(c); }
+  function numeroO(c) { return c == null ? '—' : C.numero(c); }
 
   /* Un número que cuenta hasta su valor (sin animación si se pidió menos movimiento). */
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
   function contar(el, c, conSigno) {
     if (!el) return;
-    if (menos || !animados) { el.textContent = soles(c, conSigno); return; }
+    if (c == null) { if (animados) animados.delete(el); el.textContent = '—'; return; }
+    if (menos || !animados) { el.textContent = C.soles(c, conSigno); return; }
     var desde = animados.has(el) ? animados.get(el) : c;
     animados.set(el, c);
-    if (desde === c) { el.textContent = soles(c, conSigno); return; }
+    if (desde === c) { el.textContent = C.soles(c, conSigno); return; }
     var t0 = performance.now();
     (function paso(ahora) {
       var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = soles(Math.round(desde + (c - desde) * e), conSigno);
+      el.textContent = C.soles(Math.round(desde + (c - desde) * e), conSigno);
       if (p < 1 && animados.get(el) === c) requestAnimationFrame(paso);
     })(t0);
   }
 
-  /* «Dónde buscar»: la pista según la diferencia. */
-  function pista(dif, hayOtros) {
-    var a = Math.abs(dif);
-    if (a <= 50) return 'Son céntimos: revise las monedas de 10, 20 y 50 céntimos y los vueltos redondeados.';
-    if (DENOM.indexOf(a) >= 0) {
-      return 'Es justo ' + (a >= 1000 ? 'un billete' : 'una moneda') + ' de ' + nombreDe(a) + ': revise si en un vuelto se dio o se recibió uno de más.' +
-        (dif < 0 && hayOtros ? ' También puede ser un Yape anotado como efectivo.' : '');
-    }
-    for (var i = 0; i < DENOM.length; i++) {
-      for (var j = 0; j < DENOM.length; j++) {
-        if (DENOM[i] - DENOM[j] === a) return 'Coincide con confundir un billete de ' + nombreDe(DENOM[i]) + ' con uno de ' + nombreDe(DENOM[j]) + ' en un vuelto.';
-      }
-    }
-    return dif < 0
-      ? 'Revise primero un Yape o Plin anotado como efectivo, y después un gasto que no se apuntó.'
-      : 'Revise una venta en efectivo que no se anotó o un gasto anotado dos veces.';
+  /* Lo que dice la hoja impresa de un cuadre: CUADRA, SOBRAN 10.00, FALTAN 10.00 o REVISAR. */
+  function enLaHoja(estadoCuadre, diferencia) {
+    return { cuadra: 'CUADRA', sobran: 'SOBRAN ' + C.numero(Math.abs(diferencia || 0)), faltan: 'FALTAN ' + C.numero(Math.abs(diferencia || 0)),
+      revisar: 'REVISAR' }[estadoCuadre] || 'Sin cerrar';
   }
+  var COLOR = { cuadra: 'cuadra', sobran: 'sobra', faltan: 'falta', revisar: 'falta' };
 
   function calcular() {
-    var m = {};
-    MONTOS.forEach(function (k) { m[k] = centimos(valor(k)); });
-
-    var contado = 0, hayConteo = false;
+    var hay = 0, hayConteo = false;
     conteo.forEach(function (input) {
       var c = Number(input.getAttribute('data-valor'));
       var n = cantidad(input.value);
       if (input.value.trim() !== '') hayConteo = true;
-      contado += c * n;
+      hay += c * n;
       var fila = input.closest('.billete');
       if (fila) fila.classList.toggle('tiene', n > 0);
       var sub = form.querySelector('[data-sub="' + c + '"]');
-      if (sub) sub.textContent = n ? soles(c * n) : '—';
+      if (sub) sub.textContent = n ? C.soles(c * n) : '—';
     });
 
-    var esperado = m.fondo + m.ventas - m.gastos - m.retiros;
-    var diferencia = contado - esperado;
-    var otros = m.yape + m.plin + m.tarjeta + m.transf;
+    var d = { hay: hayConteo ? hay : null };
+    Object.keys(CAMPOS).forEach(function (k) { d[CAMPOS[k]] = C.centimos(valor(k), CON_SIGNO[k]); });
+    var r = C.cuenta(d);
+    var caj = r.cajon, cel = r.celular;
+    // Sin la hoja de ventas, la venta sale de la plata: no hay «debería haber» que mostrar.
+    var modo = caj.anotado == null && caj.ventas != null ? 'plata' : 'cuadre';
+    form.setAttribute('data-modo', modo);
 
-    contar(r('esperado'), esperado);
-    contar(r('contado'), contado);
-    contar(r('contado-pie'), contado);
-    r('diferencia').textContent = soles(diferencia, true);
-    r('v-efectivo').textContent = soles(m.ventas);
-    r('v-otros').textContent = soles(otros);
-    contar(r('v-total'), m.ventas + otros);
+    var ver = C.veredicto(r);
+    estado.setAttribute('data-e', ver.e);
+    r$('veredicto').textContent = ver.v;
+    r$('linea').textContent = ver.l;
 
-    var hayEsperado = MONTOS.slice(0, 4).some(function (k) { return valor(k).trim() !== ''; });
-    var e, v, linea;
-    if (!hayConteo || !hayEsperado) {
-      e = 'vacio'; v = 'Llene la hoja';
-      linea = !hayEsperado && !hayConteo
-        ? 'Cuando cuente el efectivo, aquí verá si la caja cuadra. O pruebe con un ejemplo.'
-        : (!hayConteo ? 'Falta contar los billetes y monedas (paso 3).' : 'Falta anotar el fondo y las ventas en efectivo (paso 2).');
-    } else if (esperado < 0) {
-      e = 'falta'; v = 'Revise el paso 2';
-      linea = 'Los gastos y retiros suman más que el fondo y las ventas. Quizás un monto quedó en el casillero equivocado.';
-    } else if (diferencia === 0) {
-      e = 'cuadra'; v = 'La caja cuadra';
-      linea = 'Lo contado es igual a lo que debería haber. Puede cerrar con tranquilidad.';
-    } else if (diferencia > 0) {
-      e = 'sobra'; v = 'Sobran ' + soles(diferencia);
-      linea = 'Hay más efectivo del que debería.';
-    } else {
-      e = 'falta'; v = 'Faltan ' + soles(-diferencia);
-      linea = 'Hay menos efectivo del que debería.';
-    }
-    estado.setAttribute('data-e', e);
-    r('veredicto').textContent = v;
-    r('linea').textContent = linea;
-
-    // Dónde buscar (solo cuando hay una diferencia de verdad).
-    var sg = $('[data-sugiere]');
-    var conPista = (e === 'falta' || e === 'sobra') && esperado >= 0;
-    sg.hidden = !conPista;
-    if (conPista) $('[data-sugiere-tx]').textContent = pista(diferencia, otros > 0);
+    // Dónde buscar: solo cuando algo no cuadra, en el cajón o en el celular.
+    var pista = C.pista(r);
+    $('[data-sugiere]').hidden = !pista;
+    if (pista) $('[data-sugiere-tx]').textContent = pista;
 
     // Balanza: las dos barras a la misma escala.
-    var maximo = Math.max(esperado, contado, 1);
-    $('[data-pista="deb"]').style.width = (Math.max(0, esperado) / maximo * 100) + '%';
-    $('[data-pista="hay"]').style.width = (contado / maximo * 100) + '%';
+    var deberia = caj.deberia == null ? 0 : caj.deberia;
+    contar(r$('esperado'), deberia);
+    contar(r$('contado'), hay);
+    contar(r$('contado-pie'), hay);
+    var maximo = Math.max(deberia, hay, 1);
+    $('[data-pista="deb"]').style.width = (Math.max(0, deberia) / maximo * 100) + '%';
+    $('[data-pista="hay"]').style.width = (hay / maximo * 100) + '%';
+    r$('diferencia').textContent = caj.diferencia == null ? '—' : C.soles(caj.diferencia, true);
+
+    // El celular.
+    var vc = C.veredictoCelular(r);
+    var bloque = $('[data-celular]');
+    bloque.hidden = !vc;
+    if (vc) {
+      bloque.setAttribute('data-e', vc.e);
+      r$('celular').textContent = vc.v;
+      r$('celular-l').textContent = vc.l;
+    }
+
+    // La venta del día, por partes.
+    r$('v-efectivo').textContent = solesO(caj.ventas);
+    r$('v-celular').textContent = C.soles(cel.ventas);
+    r$('v-tarjeta').textContent = C.soles(r.tarjeta);
+    r$('v-fiado').textContent = C.soles(r.fiado);
+    contar(r$('v-total'), r.venta);
 
     // Pasos de arriba: cada uno se marca cuando su parte tiene datos.
     var hechos = [
-      !!(valor('sede').trim() || valor('quien').trim()),
-      hayEsperado,
+      escrito('sede') || escrito('quien'),
+      escrito('fondo'),
       hayConteo,
-      MONTOS.slice(4).some(function (k) { return valor(k).trim() !== ''; })
+      CELULAR.some(escrito),
+      escrito('tarjeta') || escrito('fio')
     ];
     var cuenta = 0;
     hechos.forEach(function (h, i) {
@@ -165,26 +152,37 @@
       if (li) li.classList.toggle('hecho', h);
       if (h) cuenta++;
     });
-    $('[data-avance-tx]').textContent = cuenta + ' de 4 pasos';
+    $('[data-avance-tx]').textContent = cuenta + ' de ' + hechos.length + ' pasos';
 
-    // La hoja final.
+    // La hoja final: el cajón con su cuadre y, si se comparó, el celular con el suyo.
     var fecha = valor('fecha');
     var cab = [valor('sede').trim(), fecha ? fecha.split('-').reverse().join('/') : '', valor('quien').trim()].filter(Boolean).join('  |  ');
-    t('cab').textContent = cab || 'Sede, fecha y quién cierra';
-    t('fondo').textContent = numero(m.fondo); t('ventas').textContent = numero(m.ventas);
-    t('gastos').textContent = numero(m.gastos); t('retiros').textContent = numero(m.retiros);
-    t('deb').textContent = numero(esperado); t('hay').textContent = numero(contado);
-    t('otros').textContent = numero(otros); t('total').textContent = numero(m.ventas + otros);
-    t('estado').setAttribute('data-e', e);
-    t('estado').textContent = e === 'cuadra' ? 'CUADRA' : (e === 'vacio' ? 'Sin cerrar' :
-      (esperado < 0 ? 'REVISAR' : (diferencia < 0 ? 'FALTAN ' + numero(-diferencia) : 'SOBRAN ' + numero(diferencia))));
-    t('firma').textContent = valor('quien').trim() ? 'Firma de ' + valor('quien').trim() : 'Firma de quien cierra';
+    t$('cab').textContent = cab || 'Sede, fecha y quién cierra';
+    t$('fondo').textContent = numeroO(caj.abrio);
+    t$('ventas').textContent = numeroO(caj.anotado);
+    t$('entro').textContent = C.numero(d.entro || 0);
+    t$('salio').textContent = C.numero(d.salio || 0);
+    t$('deb').textContent = numeroO(caj.deberia);
+    t$('hay').textContent = C.numero(hay);
+    t$('estado').setAttribute('data-e', COLOR[caj.estado] || 'vacio');
+    t$('estado').textContent = enLaHoja(caj.estado, caj.diferencia);
+    var comparado = cel.deberia != null || cel.estado === 'revisar';
+    form.querySelectorAll('[data-t-celular]').forEach(function (p) { p.hidden = !comparado; });
+    t$('llego').textContent = C.numero(cel.llego);
+    t$('entro-cel').textContent = C.numero(cel.entro);
+    t$('celular').textContent = 'Celular: ' + enLaHoja(cel.estado, cel.diferencia);
+    t$('v-efectivo').textContent = numeroO(caj.ventas);
+    t$('v-celular').textContent = C.numero(cel.ventas);
+    t$('v-tarjeta').textContent = C.numero(r.tarjeta);
+    t$('v-fiado').textContent = C.numero(r.fiado);
+    t$('total').textContent = numeroO(r.venta);
+    t$('firma').textContent = valor('quien').trim() ? 'Firma de ' + valor('quien').trim() : 'Firma de quien cierra';
 
-    // Barra del celular.
+    // Barra del celular: el mismo resultado de arriba y su monto.
     if (barra) {
-      barra.setAttribute('data-e', e);
-      barra.querySelector('[data-barra-tx]').textContent = v;
-      barra.querySelector('[data-barra-n]').textContent = e === 'vacio' ? '' : soles(diferencia, true);
+      barra.setAttribute('data-e', ver.e);
+      barra.querySelector('[data-barra-tx]').textContent = ver.e === 'venta' ? 'Vendió hoy' : ver.v;
+      barra.querySelector('[data-barra-n]').textContent = ver.monto == null ? '' : C.soles(ver.monto, ver.e !== 'venta');
     }
   }
 
@@ -194,11 +192,20 @@
     Array.prototype.forEach.call(form.elements, function (el) { if (el.name) datos[el.name] = el.value; });
     try { window.localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {}
   }
+  function leer(clave) {
+    try { return JSON.parse(window.localStorage.getItem(clave) || 'null'); } catch (e) { return null; }
+  }
   function recuperar() {
-    var datos = null;
-    try { datos = JSON.parse(window.localStorage.getItem(CLAVE) || 'null'); } catch (e) {}
+    var datos = leer(CLAVE);
+    if (!datos) {
+      datos = leer(CLAVE_V1);
+      if (datos && datos.salio == null && (String(datos.gastos || '').trim() || String(datos.retiros || '').trim())) {
+        datos.salio = C.numero((C.centimos(datos.gastos) || 0) + (C.centimos(datos.retiros) || 0)).replace(/,/g, '');
+      }
+    }
     if (!datos) return;
     Object.keys(datos).forEach(function (k) { if (form.elements[k]) form.elements[k].value = datos[k]; });
+    if (!leer(CLAVE)) { guardar(); try { window.localStorage.removeItem(CLAVE_V1); } catch (e) {} }
   }
 
   /* Fecha de hoy por defecto (fecha local, no la de Greenwich). */
@@ -241,19 +248,21 @@
   $('[data-accion="borrar"]').addEventListener('click', function () {
     if (!window.confirm('¿Borrar todo lo escrito y empezar una hoja nueva?')) return;
     form.reset();
-    try { window.localStorage.removeItem(CLAVE); } catch (e) {}
+    try { window.localStorage.removeItem(CLAVE); window.localStorage.removeItem(CLAVE_V1); } catch (e) {}
     form.elements.fecha.value = hoy();
     calcular();
     form.elements.sede.focus();
   });
-  // El ejemplo de la guía: abrió con S/ 200, vendió S/ 1,350 en efectivo, pagó S/ 25 de un taxi y
-  // depositó S/ 1,000. Debería haber S/ 525; se cuentan S/ 515, así que faltan S/ 10.
+  // El ejemplo de la guía de abajo: faltan S/ 10.00 en el cajón, el celular cuadra y vendió S/ 1,965.50.
   $('[data-accion="ejemplo"]').addEventListener('click', function () {
     if (hayAlgo() && !window.confirm('¿Reemplazar lo escrito con un ejemplo?')) return;
-    var EJ = { sede: 'Sede Centro (ejemplo)', quien: 'Ana', fondo: '200.00', ventas: '1350.00', gastos: '25.00', retiros: '1000.00', yape: '420.50', plin: '60.00', tarjeta: '120.00', transf: '' };
-    var CONTEO = { 20000: 1, 10000: 2, 5000: 1, 2000: 2, 1000: 2, 500: 1 }; // = S/ 515.00
-    Object.keys(EJ).forEach(function (k) { form.elements[k].value = EJ[k]; });
-    conteo.forEach(function (input) { input.value = CONTEO[input.getAttribute('data-valor')] || ''; });
+    form.elements.sede.value = 'Sede Centro (ejemplo)';
+    form.elements.quien.value = 'Ana';
+    Object.keys(CAMPOS).forEach(function (k) {
+      var c = C.EJEMPLO.montos[CAMPOS[k]];
+      form.elements[k].value = c == null ? '' : C.numero(c).replace(/,/g, '');
+    });
+    conteo.forEach(function (input) { input.value = C.EJEMPLO.conteo[input.getAttribute('data-valor')] || ''; });
     if (!form.elements.fecha.value) form.elements.fecha.value = hoy();
     calcular(); guardar();
   });

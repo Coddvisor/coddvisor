@@ -16,10 +16,10 @@ porque escribirlo bien, con fuentes, toma tiempo.
 
 ## En corto
 
-- **87 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
+- **94 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
   respuesta corta y la guía de donde sale. Las 72 primeras se escribieron el
   27-nov; las demás llegan con cada guía nueva de «Los huecos».
-- **Todo sale de las 26 guías publicadas.** Lo legal, laboral o tributario lleva
+- **Todo sale de las 27 guías publicadas.** Lo legal, laboral o tributario lleva
   su norma, la fecha en que la guía se verificó y «Revísela con su contador». Lo
   que ninguna guía respalda está marcado **«Por revisar con el contador»**, y
   esa parte no se publica hasta resolverla.
@@ -68,7 +68,7 @@ haría un dueño.
 | Tema | Guías publicadas | Preguntas aquí |
 |---|---|---|
 | Planilla y beneficios | 15 | 10 |
-| Caja, cobros y reclamos | 2 | 10 |
+| Caja, cobros y reclamos | 3 | 17 |
 | SUNAT y comprobantes | 3 | 10 |
 | Inventario y compras | 1 | 9 |
 | Abrir su negocio | 0 | 7 |
@@ -76,9 +76,9 @@ haría un dueño.
 | Marketing y clientes | 3 | 10 |
 | Su equipo | 0 | 7 |
 | Desarrollo Organizacional | 0 | 4 |
-| **Total** | **26** | **87** |
+| **Total** | **27** | **94** |
 
-Las 26 guías son los 20 artículos de `web/src/articulos/` y las 6 herramientas
+Las 27 guías son los 21 artículos de `web/src/articulos/` y las 6 herramientas
 de `web/src/datos/herramientas.ts`. La herramienta de inventario por talla y
 color no cuenta. Su página todavía dice que espera la revisión de la fundadora,
 y le pide a Google que no la muestre.
@@ -320,8 +320,10 @@ la Ley MYPE, arts. 47 y 50. Revísela con su contador.
 
 ### Caja, cobros y reclamos (`caja`)
 
-Que la caja cuadre, cobrar bien y atender cambios y reclamos. Tiene 2 guías. Los
-cambios y los reclamos salen de la guía de clientes.
+Que la caja cuadre, cobrar bien y atender cambios y reclamos. Tiene 3 guías. Los
+cambios y los reclamos salen de la guía de clientes. Desde el 28-nov, [Cómo
+anotar las ventas de su bodega](https://www.coddvisor.com/blog/anotar-ventas/)
+trae `caja-11` a `caja-17`.
 
 #### caja-01 «Tengo un minimarket y casi todas las noches me falta plata en la caja. ¿Por dónde empiezo a buscar?»
 
@@ -359,11 +361,12 @@ caja](https://www.coddvisor.com/herramientas/cierre-de-caja/).
 Anote en cada venta cómo le pagaron: efectivo, Yape, Plin o tarjeta. Anótela
 según dónde llegó la plata: si le pagan desde Plin a su Yape, es una venta por
 Yape. Al cerrar, sume los cobros del día en los movimientos de la app del
-negocio. Compárelos con las ventas que anotó como Yape o Plin: deben ser
-iguales. Si no, revise cobro por cobro. Si es una venta anotada con otro medio
-de pago, corríjala. Si es una venta que quedó sin boleta, emítala en cuanto lo
-note. Si el cobro no fue una venta, como un pago repetido, no emita boleta:
-devuélvalo o páselo a su cuenta personal, y anote qué fue.
+negocio. Aparte, sume las ventas que anotó como Yape o Plin y lo que le pagaron
+por ahí sin ser venta, como un fiado. Las dos sumas deben ser iguales. Si no,
+revise cobro por cobro. Si es una venta anotada con otro medio de pago,
+corríjala. Si es una venta que quedó sin boleta, emítala en cuanto lo note. Si
+el cobro no fue una venta, como un pago repetido, no emita boleta: devuélvalo o
+páselo a su cuenta personal, y anote qué fue.
 
 Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), verificada el
 22-nov-2026. Reglamento de Comprobantes de Pago, art. 5, num. 1. Revísela con su
@@ -475,6 +478,111 @@ salió.
 Sale de: [Lo que sus ventas le dicen de su
 cliente](https://www.coddvisor.com/blog/ventas-cliente/), verificada el
 23-nov-2026. Reglamento de Comprobantes de Pago, art. 10, num. 1.1 y 1.4.
+Revísela con su contador.
+
+#### caja-11 «En mi bodega vendo cosas de S/ 1 y S/ 2 todo el día. ¿Cómo anoto tanta venta?»
+
+*Cierre de caja. Rubro: bodega.*
+
+No hace falta anotar cada producto. Lo más simple es sacar el total al cerrar,
+con la plata del cajón. En la mañana, antes de sacar plata o de vender,
+cuéntela. Durante el día, anote en una libreta la plata que saca, lo que fía y
+lo que le pagan de fiados. Al cerrar, cuéntela otra vez y réstele lo de la
+mañana. Súmele lo que salió del cajón y todo lo que le llegó por Yape o Plin.
+Súmele también lo que marcó el aparato de la tarjeta y lo que fió. Réstele lo
+que entró y no fue venta, como el pago de un fiado. Si la plata no le alcanza y
+no sabe por qué, o si atiende alguien de fuera de la familia, anote cada venta.
+Las de S/ 1 y S/ 2 van con un palito.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-12 «Vendo menú. ¿Cómo sé si me pagaron todos los platos?»
+
+*Cierre de caja. Rubro: comida.*
+
+Con la hoja de la olla. Cada día, anote todo lo que vende, también las bebidas.
+Por cada plato, anote cuántos preparó, cuántos sobraron, cuántos comió la
+familia y cuántos regaló. Réstele a lo que preparó todo lo demás: eso vendió.
+Multiplíquelo por el precio: eso debió cobrar. Compárelo con lo que vendió según
+la plata, que sale de la cuenta del cajón. Esa cuenta es lo del cajón al cerrar,
+menos lo de la mañana, más lo que salió, el Yape, la tarjeta y lo fiado. Réstele
+lo que entró y no fue venta, como el pago de un fiado. Si 35 menús a S/ 10 son
+S/ 350 y la cuenta le da S/ 330, faltan S/ 20. Pueden ser dos menús sin cobrar o
+un cobro sin anotar.
+
+Sale de: [Cómo anotar las ventas de su bodega o de su negocio de
+comida](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-13 «Una vecina me yapeó lo que me debía. ¿Lo anoto como venta?»
+
+*Cobros.*
+
+No. Esa venta es del día en que le fió, aunque ese día no la anotara. Anote el
+pago en la página de su vecina, en el cuaderno del fiado, y réstelo de lo que
+debe. En la cuenta del día, súmelo con todo lo que le llegó por Yape y réstelo
+entre lo que entró y no fue venta. Si lo anota como venta, su venta de hoy le
+sale más alta de lo que vendió.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-14 «Fío a mis vecinas y a veces no sé cuánto me deben. ¿Cómo lo llevo?»
+
+*Cobros. Rubro: bodega.*
+
+En un cuaderno aparte, con una página por persona. El primer día, pónganse de
+acuerdo con cada vecina en cuánto le debe hoy, y escríbalo como primera línea.
+En cada fiado, anote en el momento la fecha, qué se llevó, el monto y cuánto
+debe en total. Cuando le paguen, anote el pago y réstelo. Lea en voz alta lo que
+anota, delante de ella: así están de acuerdo en lo que debe.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-15 «No tengo RUC. ¿Para qué me sirve anotar mis ventas?»
+
+*Cierre de caja.*
+
+Para saber si la tienda le da para vivir y cuánto le deben. Si anota cada venta,
+sabrá también en qué turno se pierde plata. Con sus ventas, sus compras, sus
+gastos y el conteo de su mercadería, además, puede sacar cuánto gana en el mes.
+Y el día que saque su RUC, sabrá cuánto vende al mes. Es lo primero que le
+preguntarán para elegir su régimen, que es la forma en que pagará sus impuestos.
+El Nuevo RUS, por ejemplo, es para quien, en un mes, vende hasta S/ 8,000 y
+compra hasta S/ 8,000.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/), verificada el
+28-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 3.1 y 7.1. Revísela con su contador.
+
+#### caja-16 «Un cliente me yapeó S/ 50 para que le dé efectivo. ¿Eso es venta?»
+
+*Cierre de caja. Rubro: bodega.*
+
+No. Es un cambio: sale efectivo del cajón y entra un Yape que no es venta.
+Anótelo en dos partes de su libreta. En lo que salió del cajón, «cambio 50». En
+lo que entró y no es venta, «cambio 50, Yape». Así, al sacar su total del día,
+el cambio no le sube ni le baja la venta. Si lo anota en una sola parte, la
+cuenta le sale con S/ 50 de más o de menos.
+
+Sale de: [Cómo anotar las ventas de su
+bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+
+#### caja-17 «Tengo pensionistas que me pagan la semana por adelantado. ¿Cómo lo anoto?»
+
+*Cierre de caja. Rubro: comida.*
+
+El pago no es venta del día en que se lo dan: anótelo en lo que entró y no es
+venta. Cada plato que les entrega sí es venta, el día que lo entrega. Anótelo
+como un fiado, a lo que le cobra en la pensión. Si le pagan S/ 45 por 5
+almuerzos, cada uno es S/ 9. En el cuaderno del fiado, lo que debe esa persona
+le saldrá con un menos: son platos que usted le debe. Si tiene RUC, dele la
+boleta el día que le paga, por todo lo que pagó.
+
+Sale de: [Cómo anotar las ventas de su bodega o de su negocio de
+comida](https://www.coddvisor.com/blog/anotar-ventas/), verificada el
+28-nov-2026. Reglamento de Comprobantes de Pago, art. 5, nums. 1, 4 y 5.
 Revísela con su contador.
 
 ### SUNAT y comprobantes (`sunat`)
@@ -622,12 +730,14 @@ III; R.S. 063-2007/SUNAT, art. 13-B (texto de la R.S. 000007-2025/SUNAT); RSNATI
 S/ 9. Divida el precio entre 1.18 y le sale el valor de venta: S/ 59 ÷ 1.18 =
 S/ 50. El IGV es la resta: S/ 59 − S/ 50 = S/ 9. No multiplique el precio por
 0.18: es el error más común, y le daría S/ 10.62. Redondee una sola vez, al
-final. Si está en el Nuevo RUS, no cobra IGV aparte: su cuota del mes lo
-reemplaza.
+final. Si está en el Nuevo RUS, los S/ 59 son suyos: no cobra IGV, porque su
+cuota del mes lo reemplaza.
 
 Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
-verificada el 19-nov-2026. TUO de la Ley del IGV, art. 17; Ley 32387. Revísela
-con su contador.
+verificada el 19-nov-2026, y [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
+28-nov-2026. TUO de la Ley del IGV, art. 17; Ley 32387; D. Leg. 937
+(Nuevo RUS), arts. 4 y 8. Revísela con su contador.
 
 #### sunat-10 «Tengo un restaurante chico. ¿Cobro 18 % de IGV, como todos?»
 
@@ -1008,18 +1118,21 @@ el IGV incluido. En la caja no se le puede sumar nada. Si la etiqueta dice S/ 10
 y cobra S/ 11.80, cobró más de lo que mostró. Ponga en cada producto el precio
 final. Para saber cuánto de ese precio es IGV, divida el precio entre 1.18 y
 reste el resultado del precio. Con S/ 11.80, son S/ 10 de venta y S/ 1.80 de
-IGV. Si está en el Nuevo RUS, no cobra IGV aparte: su cuota del mes lo
-reemplaza.
+IGV. Si está en el Nuevo RUS, no cobra IGV, ni en la caja ni dentro del precio:
+su cuota del mes lo reemplaza.
 
 Sale de: [Vender más en su tienda de
 ropa](https://www.coddvisor.com/blog/vender-mas-cliente/), verificada el
 24-nov-2026; [Boleta o
 factura](https://www.coddvisor.com/blog/boleta-o-factura/), verificada el
-22-nov-2026; y [Cómo calcular el
-IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026.
-Código de Protección y Defensa del Consumidor (Ley 29571). Las guías citan
-artículos distintos para esta regla: ver «Lo que se encontró en las guías».
-Revísela con su contador.
+22-nov-2026; [Cómo calcular el
+IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026;
+y [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
+28-nov-2026. Código de Protección y Defensa del Consumidor (Ley 29571);
+D. Leg. 937 (Nuevo RUS), arts. 4 y 8. Las guías citan artículos distintos para
+la regla del precio: ver «Lo que se encontró en las guías». Revísela con su
+contador.
 
 #### finanzas-06 «Al cerrar mi bodega tengo S/ 400 en el cajón. ¿Eso es lo que gané hoy?»
 
@@ -1594,11 +1707,11 @@ art. 3; TUO de la Ley de CTS, art. 4; D.S. 012-92-TR, art. 11; TUO del D. Leg.
 
 ## Los huecos
 
-**El hallazgo.** 15 de las 24 guías son de planilla. Pero la dueña típica
-trabaja con un familiar y no tiene RUC. Tampoco lleva cuentas: el 76.5 % no
-anota nada. Lo dice «A quién le servimos», en [comunidad.md](comunidad.md). Esa
-propuesta pide empezar por lo básico, anotar las ventas y saber cuánto gana, y
-eso solo tiene guía para tiendas de ropa.
+**El hallazgo, el 27-nov.** 15 de las 24 guías eran de planilla. Pero la dueña
+típica trabaja con un familiar y no tiene RUC. Tampoco lleva cuentas: el 76.5 %
+no anota nada. Lo dice «A quién le servimos», en [comunidad.md](comunidad.md).
+Esa propuesta pide empezar por lo básico, anotar las ventas y saber cuánto gana,
+y eso solo tenía guía para tiendas de ropa.
 
 Contando una por una, **46 de las 72 preguntas dan por hecho que el negocio
 tiene RUC o alguien en planilla**. Son todas las de planilla, SUNAT, Su equipo y
@@ -1632,11 +1745,13 @@ solicitud por guía. Cada uno, al publicarse:
 |---|---|---|
 | 1 | [¿Cuánto gana de verdad su negocio?](https://www.coddvisor.com/blog/cuanto-gana/), 28-nov-2026 | `finanzas-06` a `finanzas-13` |
 | 2 | [Cómo ponerle precio a lo que vende](https://www.coddvisor.com/blog/poner-precio/), 28-nov-2026 | `finanzas-14` a `finanzas-20` |
+| 3 | [Cómo anotar las ventas de su bodega o de su negocio de comida](https://www.coddvisor.com/blog/anotar-ventas/), 28-nov-2026 | `caja-11` a `caja-17` |
 
 La 1 lleva norma solo en su parte «Si tiene RUC», y de sus preguntas, solo en
 `finanzas-09` (la parte de quien tiene RUC) y en `finanzas-13`. La 2 la lleva en
 «El precio que muestra es el que cobra» y en «Si tiene RUC», y de sus preguntas,
-solo en `finanzas-18`.
+solo en `finanzas-18`. La 3 la lleva solo en «Si tiene RUC», y de sus preguntas,
+solo en `caja-15` y en `caja-17`.
 
 ### Por tema
 

@@ -180,6 +180,10 @@ const puerta = {
       [id, cuenta, llave, padre, texto, ...firmar('comunidad_responder_quien_pregunto', [u(id), u(cuenta), llave, u(padre), t(texto)])]);
     return id;
   },
+  elegirSinFirma: async ({ c }, cuenta, llave, respuesta) => {
+    await c.unsafe('select comunidad.elegir_sin_firma($1::uuid, $2::bytea, $3::uuid, $4::bigint, $5::integer, $6::bytea)',
+      [cuenta, llave, respuesta, ...firmar('comunidad_elegir_sin_firma', [u(cuenta), llave, respuesta ? u(respuesta) : Buffer.alloc(0)])]);
+  },
   retirarSinFirma: async ({ c }, llave, aporte) => {
     await c.unsafe('select comunidad.retirar_sin_firma($1::bytea, $2::uuid, $3::bigint, $4::integer, $5::bytea)',
       [llave, aporte, ...firmar('comunidad_retirar_sin_firma', [llave, u(aporte)])]);
@@ -218,6 +222,8 @@ async function sacarTodo() {
 // lo de este caso) y de los retiros que se pidieron.
 const llegaLaTanda = (ids) => sql`update comunidad.sin_firma set tanda_en = date_trunc('minute', now()) - interval '30 minutes'
                                   where id = any(${ids}::uuid[]) and publicado_en is null and anulado_en is null`;
+const llegaLaEleccion = (ids) => sql`update comunidad.sin_firma set eleccion_en = now() - interval '1 minute'
+                                     where id = any(${ids}::uuid[]) and eleccion_en is not null`;
 const llegaElRetiro = (ids) => sql`update comunidad.sin_firma set retiro_en = now() - interval '1 minute'
                                    where id = any(${ids}::uuid[]) and retiro_en is not null and retirado_en is null`;
 
@@ -391,6 +397,48 @@ describe('retirar lo sin firma con dos conexiones', () => {
     const salida = await aporte(fila.aporte_id);
     assert.ok(salida.retirado_en);
     assert.equal(salida.texto, null);
+  });
+
+  test('la autora cambia su elección mientras la tanda pone la anterior: en cualquier orden, sin trabarse', async () => {
+    for (const tandaPrimero of [true, false]) {
+      await sacarTodo();
+      const [rosa, luz, ana] = [await persona('Rosa'), await persona('Luz'), await persona('Ana')];
+      const sf = await salioSinFirma(rosa);
+      const r1 = await enSuTransaccion((cx) => puerta.responder(cx, luz.cuenta, sf.aporte));
+      const r2 = await enSuTransaccion((cx) => puerta.responder(cx, ana.cuenta, sf.aporte));
+      await enSuTransaccion((cx) => puerta.elegirSinFirma(cx, rosa.cuenta, sf.llave, r1));
+      await llegaLaEleccion([sf.id]);
+      const tanda = (cx) => puerta.sacarLaTanda(cx);
+      const cambia = (cx) => puerta.elegirSinFirma(cx, rosa.cuenta, sf.llave, r2);
+      // Si la tanda va primero, el cambio espera su fila; si el cambio va primero, la tanda la salta sin esperar.
+      const r = tandaPrimero ? await aLaVez(tanda, cambia) : await aLaVez(cambia, tanda, { segundoEspera: false });
+      assert.equal(codigo(r), null);
+      await llegaLaEleccion([sf.id]);
+      await sacarTodo();
+      const [eleccion] = await sql`select respuesta_id::text as respuesta from comunidad.respuesta_elegida where id = ${sf.aporte}`;
+      assert.equal(eleccion.respuesta, r2, tandaPrimero ? 'la tanda primero' : 'el cambio primero');
+    }
+  });
+
+  test('la tanda pone una elección sin esperar la fila de participante de la autora: si la esperara, se cruzaría con ella', async () => {
+    await sacarTodo();
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    const sf = await salioSinFirma(rosa);
+    const r1 = await enSuTransaccion((cx) => puerta.responder(cx, luz.cuenta, sf.aporte));
+    await enSuTransaccion((cx) => puerta.elegirSinFirma(cx, rosa.cuenta, sf.llave, r1));
+    await llegaLaEleccion([sf.id]);
+    // Toda puerta de Rosa traba primero su fila de participante, y después, al
+    // elegir, la de su pregunta. Si la tanda, con la pregunta ya trabada,
+    // esperara esa fila, las dos se esperarían para siempre.
+    const traba = async ({ c }) => {
+      await c.unsafe('reset role');
+      await c.unsafe('select 1 from comunidad.participante where cuenta_id = $1 for update', [rosa.cuenta]);
+    };
+    const r = await aLaVez(traba, (b) => puerta.sacarLaTanda(b), { segundoEspera: false });
+    assert.equal(codigo(r), null);
+    assert.equal(r.valor, 1);
+    const [eleccion] = await sql`select respuesta_id::text as respuesta from comunidad.respuesta_elegida where id = ${sf.aporte}`;
+    assert.equal(eleccion.respuesta, r1);
   });
 
   test('la autora retira su respuesta antes de que salga: la tanda la salta sin esperar, y nunca sale', async () => {

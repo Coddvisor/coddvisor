@@ -59,6 +59,11 @@ Para que una página aparezca en los tres, se agrega **una línea** ahí.
 
 - **Solo entra lo que ya existe.** Un enlace a una página vacía enseña que el
   menú no es confiable.
+- **Lo que se está construyendo se anuncia sin enlace** (28-nov-2026). Una entrada con
+  `enDesarrollo: true` sale como texto con la marca «En desarrollo», igual que Compras en la
+  portada: no se toca y no lleva a ninguna parte, así que no promete una página. Hoy la lleva
+  **Talento**, la bolsa de trabajo gratis, cuyo prototipo está en `talento.coddvisor.com`. Cuando
+  esté lista, se le quita la marca y se le pone su dirección en `href`.
 - **Los productos se nombran con un verbo** («Venda y cobre», «Pague la
   planilla»): la persona busca qué puede hacer, no el nombre de un módulo.
   Mientras no tengan página propia, llevan a su pestaña en la portada
@@ -102,10 +107,13 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/`.
 - **La herramienta** va en una tarjeta grande (`.lienzo`). Botones de un toque (`.seg`) en lugar de
   menús; el resultado cuenta hasta su valor; en celular y tableta, el resultado viaja en una barra
   fija abajo (`.barra-movil`) mientras se escribe.
-- **Cierre de caja:** pasos arriba que se marcan al completarse, conteo con + y −, «Dónde buscar»
-  cuando no cuadra (según el monto: un billete justo, dos billetes confundidos en un vuelto,
-  céntimos o un Yape anotado como efectivo), la hoja final lista para firmar (es lo único que sale
-  al imprimir) y «Probar con un ejemplo» (el caso de la guía: faltan S/ 10).
+- **Cierre de caja:** hace la cuenta del día de las guías del blog, en un solo lugar
+  (`public/herramientas/cuenta-del-dia.js`, probada con los casos de la guía en
+  `pruebas/cuenta-del-dia.test.mjs`). Si la persona anota cada venta, cuadra el cajón y el celular;
+  si no, le da la venta del día según la plata. Pasos arriba que se marcan al completarse, conteo
+  con + y −, «Dónde buscar» cuando no cuadra (según el monto, o cuando falta en el cajón lo mismo
+  que sobra en el celular), la hoja final lista para firmar (es lo único que sale al imprimir) y
+  «Probar con un ejemplo» (el caso de la guía: faltan S/ 10).
 - **IGV:** la cuenta escrita con los números de la persona, la barra «suyo / SUNAT» y los
   comprobantes que se arman solos (con el aviso del DNI en boletas de más de S/ 700).
 - **La guía conserva todo su texto** (es lo que posiciona en Google). Arriba, «En 30 segundos» y
@@ -285,7 +293,17 @@ Al final de cada guía (las seis herramientas con guía y todos los artículos d
 3. **«Haga su pregunta»**: la pregunta y cómo se presenta la persona: su nombre de pila y su rol con
    el negocio descrito («Rosa», y debajo «Dueña de una bodega en Arequipa, 2 a 5 personas»). Nunca
    el apellido, el distrito, el RUC ni el régimen. Puede elegir «Publicar sin firma». Los tamaños
-   grandes se guardan pero no se publican (`muestra: false` en `servidor/firma.js`).
+   grandes se guardan pero no se publican.
+
+**La base publica cada pregunta con la misma regla que la página.** Sin firma, lo que entrega la
+base de una pregunta no lleva nada de quien preguntó (ni rol, ni rubro, ni región, ni tamaño), y
+nunca lleva un tamaño de los que no se publican. Qué tamaños se publican lo dice la tabla
+`sitio.tamanos`; `servidor/firma.js` lleva la misma lista (`muestra`) para la vista previa «Se verá
+así», que decide antes de enviar. `pruebas/preguntas-lo-que-se-publica.test.mjs` exige que las dos
+digan lo mismo: si cambia una, cambie la otra en la misma solicitud. La base no conoce las listas de
+roles, rubros y regiones: un código que no está en `servidor/firma.js` sale tal como se guardó. El
+panel del equipo recibe, como antes, la firma tal como se guardó (migración
+`20261129003000_sitio_preguntas_lo_que_se_publica.sql`).
 
 **Nada se publica sin respuesta del equipo.** La pregunta llega a `/api/pregunta`, que la revisa y
 la guarda con `sitio_registrar_pregunta`. Si hay `RESEND_API_KEY` en Cloudflare, avisa al equipo por
@@ -329,6 +347,9 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    pregunta responde «No pudimos enviar su pregunta».
 3. Volver a publicar el sitio cuando haya respuestas, para que entren al HTML (el navegador ya las
    muestra antes).
+4. Aplicar también `supabase/migraciones/20261129003000_sitio_preguntas_lo_que_se_publica.sql`, con el
+   mismo conector y después de aprobar su solicitud: hace que la base publique cada pregunta con la
+   regla de la página. No hace falta volver a publicar el sitio.
 
 ## Libro de reclamaciones
 

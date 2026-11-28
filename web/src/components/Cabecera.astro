@@ -4,6 +4,7 @@
 // En celular (820 px o menos): el botón «Menú» abre el mismo menú a pantalla completa, y cada
 // grupo se despliega como acordeón. «Quiero probarlo» queda siempre a la vista, arriba.
 // Los grupos usan <details>: se abren y cierran aunque falle sitio.js, y el teclado los maneja solo.
+// Una entrada con `enDesarrollo` es texto, no enlace: no se puede tocar ni llega con el teclado.
 import { menu, llamado } from '../datos/navegacion';
 ---
 <header class="cab osc" data-cab>
@@ -26,6 +27,8 @@ import { menu, llamado } from '../datos/navegacion';
               </div>
             </details>
           </li>
+        ) : g.enDesarrollo ? (
+          <li><span class="menu-a menu-des">{g.texto}<span class="menu-etq">En desarrollo</span></span></li>
         ) : (
           <li><a class="menu-a" href={g.href}>{g.texto}</a></li>
         ))}

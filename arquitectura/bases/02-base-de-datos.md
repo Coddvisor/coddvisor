@@ -316,11 +316,11 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 | `responder` | Una respuesta firmada, a la publicación o a una respuesta del primer nivel, en un hilo en circulación | `comunidad_responder` |
 | `responder_como_quien_pregunto` | Quien publicó sin firma responde en su hilo, con su llave y desde la misma cuenta. Espera su tanda | `comunidad_responder_quien_pregunto` |
 | `marcar` | «Me sirvió», con el estado que se quiere: marcar lo marcado no hace nada. Lo propio firmado no se marca (CV318) | `comunidad_marcar` |
-| `elegir` y `elegir_sin_firma` | Quien preguntó elige, cambia o quita la respuesta que resolvió: con su perfil, o con su llave y desde la misma cuenta | `comunidad_elegir` y `comunidad_elegir_sin_firma` |
+| `elegir` y `elegir_sin_firma` | Quien preguntó elige, cambia o quita la respuesta que resolvió: con su cuenta (aunque haya dejado la comunidad y vuelto), o con su llave y desde la misma cuenta. La elección sin firma se pone en la tanda siguiente; ella la ve desde ya | `comunidad_elegir` y `comunidad_elegir_sin_firma` |
 | `retirar` y `retirar_sin_firma` | El autor retira lo que firmó; la autora, lo sin firma con su llave sola, aunque haya pedido que la olviden, y con el id de la página o el reservado. Lo sin firma que espera no sale; lo que ya salió, ella lo ve retirado al instante y los demás desde la tanda siguiente. No piden la cuenta activa ni la comunidad abierta, y se pueden repetir | `comunidad_retirar` y `comunidad_retirar_sin_firma` |
 | `mis_sin_firma` | Con las llaves del navegador (hasta 50), lo sin firma de esta cuenta y cómo está, con el texto de lo que espera | `comunidad_mis_sin_firma` |
-| `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: un retiro sin firma que ya toca o lo primero que espera salir. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
-| `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar (hasta 100 por llamada) | `comunidad_caso_de` |
+| `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: anula lo que esperaba de quien pidió que la olviden, o pone un retiro o una elección sin firma que ya toca, o saca algo de lo que espera, al azar entre lo que ya llegó. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
+| `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar, nunca el de lo retirado (hasta 100 por llamada). Lo que muestra un escalón y el rubro amplio de un rubro no cambian (CV328): se archivan | `comunidad_caso_de` |
 
 La lectura `comunidad.descripcion_de` (hasta 100 perfiles por llamada, CV308)
 no es una puerta: corre con los permisos de quien la llama. Tampoco lo son
@@ -341,14 +341,19 @@ Dos funciones no llevan firma porque solo las ejecuta quien migra:
   participante**, también las del perfil de la etapa 1. Así olvidar y lo que la
   persona hace se ponen en fila. Olvidar cambia solo esa fila: sube su número de
   olvidos, cambia el número al azar de sus marcas, que siguen contando sin nada
-  que las una a ella, y guarda el día (sin la hora) del último olvido, para la
-  espera de quien vuelve. Lo sin firma guarda el número de olvidos con que se
-  escribió: si ya no coincide, su lazo quedó bloqueado, nadie lo usa para ver ni
-  elegir, y lo que esperaba no sale. Retirar su texto sigue siendo su derecho.
+  que las una a ella, y guarda el día del último olvido, para la espera de quien
+  vuelve (la hora queda en sus sellos, que solo lee quien lee lo reservado). Lo
+  sin firma guarda el número de olvidos con que se escribió: si ya no coincide,
+  su lazo quedó bloqueado, nadie lo usa para ver ni elegir, y lo que esperaba no
+  sale: la tanda lo anula la primera vez que corre, aunque el país esté cerrado.
+  Retirar su texto sigue siendo su derecho. Quien vuelve espera los días del
+  ajuste más largo de todos los países.
 - **Lo sin firma, «Me sirvió» y la tanda van solos en su transacción**
   (`comunidad.exigir_transaccion_propia`, CV324): si la transacción ya escribió
-  algo, fallan. Unidos a algo firmado, Postgres anotaría las dos cosas con el
-  mismo número y una diría quién hizo la otra.
+  algo, fallan, y si no, la dejan marcada: ninguna puerta firmada corre después
+  en ella (`comunidad.exigir_que_nada_vaya_solo`), en ningún orden ni en la
+  misma sentencia. Unidos a algo firmado, Postgres anotaría las dos cosas con
+  el mismo número y una diría quién hizo la otra.
 - **Lo sin firma no deja rastro en lo que lee la aplicación.** Espera su tanda
   en `comunidad.sin_firma`, que no apunta a ninguna tabla común ni a un
   catálogo (BD-03); la puerta lee el perfil sin trabarlo, y la circulación de lo
