@@ -228,16 +228,19 @@ for (const [ruta, md] of Object.entries(archivos)) {
   <section class="tarjeta" aria-labelledby="eq-t">
     <h2 id="eq-t">Quiénes pueden entrar</h2>
     <ul class="personas" data-equipo-lista></ul>
+    <nav class="paginas" data-pag="personas" aria-label="Páginas de quiénes pueden entrar" hidden></nav>
   </section>
 
   <section class="tarjeta" aria-labelledby="eq-pend-t" data-equipo-invitaciones-caja hidden>
     <h2 id="eq-pend-t">Invitaciones sin aceptar</h2>
     <ul class="personas" data-equipo-invitaciones></ul>
+    <nav class="paginas" data-pag="invitaciones" aria-label="Páginas de invitaciones sin aceptar" hidden></nav>
   </section>
 
   <section class="tarjeta" aria-labelledby="eq-h-t" data-equipo-historial-caja hidden>
     <h2 id="eq-h-t">Historial de cambios</h2>
     <ol class="historial" data-equipo-historial></ol>
+    <nav class="paginas" data-pag="historial" aria-label="Páginas del historial de cambios" hidden></nav>
   </section>
 </div>
 

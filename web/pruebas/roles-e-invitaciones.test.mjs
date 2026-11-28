@@ -169,3 +169,54 @@ test('administrador: cambia el nombre de una persona (también el suyo) y queda 
   await assert.rejects(r(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', 'Otra')`, [], ID_ANA), /no permite/);
   await assert.rejects(anon(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', 'Otra')`), /permission denied/);
 });
+
+test('la pestaña Equipo se lee por páginas: el tamaño es un ajuste y una página que no existe se corrige', async () => {
+  const db = await equipoDePrueba();
+  // De fábrica: 10, 10 y 20 por página.
+  let e = await r(db, 'public.sitio_equipo_pagina(1, 1, 1)');
+  assert.deepEqual(e.paginas.personas, { total: 3, pagina: 1, por_pagina: 10 });
+  assert.equal(e.paginas.invitaciones.por_pagina, 10);
+  assert.equal(e.paginas.historial.por_pagina, 20);
+
+  // Con páginas de 2: tres personas = 2 y 1; la página 9 se corrige a la última.
+  await db.exec(`UPDATE sitio.ajustes SET valor = '2' WHERE clave IN ('equipo_por_pagina', 'invitaciones_por_pagina', 'historial_por_pagina')`);
+  e = await r(db, 'public.sitio_equipo_pagina(1, 1, 1)');
+  assert.equal(e.personas.length, 2);
+  const primera = e.personas.map((p) => p.correo);
+  e = await r(db, 'public.sitio_equipo_pagina(2, 1, 1)');
+  assert.equal(e.personas.length, 1);
+  assert.ok(!primera.includes(e.personas[0].correo), 'la segunda página trae a quien faltaba, sin repetir');
+  e = await r(db, 'public.sitio_equipo_pagina(9, 1, 1)');
+  assert.equal(e.paginas.personas.pagina, 2);
+  assert.equal(e.personas.length, 1);
+  e = await r(db, 'public.sitio_equipo_pagina(0, NULL, -4)');
+  assert.deepEqual([e.paginas.personas.pagina, e.paginas.invitaciones.pagina, e.paginas.historial.pagina], [1, 1, 1]);
+
+  // Invitaciones: tres sin aceptar = 2 y 1. El historial recorre todo, sin cortarse.
+  for (const c of ['a@x.com', 'b@x.com', 'c@x.com']) await r(db, `public.sitio_equipo_invitar('${c}', 'Persona', 'integrante')`);
+  e = await r(db, 'public.sitio_equipo_pagina(1, 1, 1)');
+  assert.equal(e.paginas.invitaciones.total, 3);
+  assert.equal(e.invitaciones.length, 2);
+  assert.equal((await r(db, 'public.sitio_equipo_pagina(1, 2, 1)')).invitaciones.length, 1);
+  const total = e.paginas.historial.total;
+  assert.equal(total, 3, 'tres invitaciones, tres cambios');
+  assert.equal((await r(db, 'public.sitio_equipo_pagina(1, 1, 2)')).historial.length, 1);
+  assert.equal((await r(db, 'public.sitio_equipo_pagina(1, 1, 1)')).historial[0].correo, 'c@x.com', 'lo más nuevo primero');
+
+  // sitio_equipo() (lo que devuelven los cambios) es la primera página, no todo.
+  assert.equal((await r(db, 'public.sitio_equipo()')).personas.length, 2);
+
+  // Quien solo ve el equipo: sin invitaciones ni historial, y sin contar a los archivados.
+  await r(db, `public.sitio_equipo_quitar_acceso('ana@coddvisor.com')`);
+  e = await r(db, 'public.sitio_equipo_pagina(1, 1, 1)', [], ID_LUIS);
+  assert.equal(e.paginas.personas.total, 2, 'Ana ya no aparece para quien no administra');
+  assert.deepEqual([e.invitaciones, e.historial, e.paginas.invitaciones.total, e.paginas.historial.total], [[], [], 0, 0]);
+  await assert.rejects(r(db, 'public.sitio_equipo_pagina(1, 1, 1)', [], ID_ANA), /no permite/);
+
+  // El tamaño se cambia desde Configuración, dentro de su rango.
+  const cf = await r(db, `public.sitio_configuracion()`);
+  assert.ok(['equipo_por_pagina', 'invitaciones_por_pagina', 'historial_por_pagina'].every((k) => cf.ajustes.some((a) => a.clave === k)));
+  await r(db, `public.sitio_configurar_ajuste('historial_por_pagina', '50')`);
+  await assert.rejects(r(db, `public.sitio_configurar_ajuste('historial_por_pagina', '0')`), /entre 1 y 100/);
+  await assert.rejects(r(db, `public.sitio_configurar_ajuste('equipo_por_pagina', '101')`), /entre 1 y 100/);
+});

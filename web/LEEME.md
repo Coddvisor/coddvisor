@@ -394,6 +394,13 @@ muestra el enlace con **Copiar enlace** y **Enviar por WhatsApp**, por si el cor
 enlace sirve una vez y vence en 7 días (ajuste `dias_invitacion`). Si la persona ya tenía cuenta,
 recibe el acceso al momento, sin correo.
 
+**Listas por páginas:** «Quiénes pueden entrar» y «Invitaciones sin aceptar» muestran 10 filas por
+página, y el historial de cambios 20, con «Anterior» y «Siguiente» debajo (solo aparecen si hay más de
+una página). El historial se recorre entero, de lo más nuevo a lo más viejo. La base entrega una
+página a la vez (`sitio_equipo_pagina`), así que sigue liviana con muchas filas. Los tamaños son los
+ajustes `equipo_por_pagina`, `invitaciones_por_pagina` e `historial_por_pagina`, y se cambian en la
+pestaña Configuración (de 1 a 100).
+
 **Corregir un nombre:** en la pestaña Equipo, **Cambiar nombre** en la fila de la persona (también en
 la suya): el nombre pasa a ser un campo, se escribe y **Guardar**. Cambia solo cómo se la ve en el
 panel; no toca su correo, su rol ni su contraseña. El nombre anterior queda en el historial. Una
