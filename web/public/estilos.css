@@ -625,8 +625,10 @@ html:not(.js) form[data-form] { display:none; }
 .art-cuerpo ul, .art-cuerpo ol { margin:14px 0 0; padding-left:1.3em; display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; color:var(--texto-2); }
 .art-cuerpo ol li::marker { font:700 15px var(--mono); color:var(--azul-real); }
 /* Una fórmula o una dirección larga (=SI(...), https://wa.me/...) no tiene espacios donde partirse.
-   Sin esto se sale de la pantalla del celular. Se parte donde haga falta y al copiarla sale entera. */
-.art-cuerpo code { overflow-wrap:anywhere; }
+   Sin esto se sale de la pantalla del celular. Se parte donde haga falta y al copiarla sale entera.
+   break-word y no anywhere: dentro de una tabla, la fórmula queda entera y la tabla se desliza. Además,
+   anywhere no existe en Safari anterior a 15.4 ni en Chrome anterior a 80. */
+.art-cuerpo code { overflow-wrap:break-word; }
 .art-cuerpo blockquote { margin:0 0 24px; padding:16px 18px; border-radius:14px; background:var(--aviso-fondo); --velo:var(--aviso-fondo); color:var(--aviso); font-size:17px; line-height:1.55; }
 .art-cuerpo blockquote p { margin:0; color:inherit; }
 .art-cuerpo blockquote p::before { content:"▲ "; font-size:.8em; }

@@ -103,7 +103,8 @@ test('en el celular, la caja llega a los bordes de la pantalla', () => {
 test('una fórmula o una dirección larga se parte y no se sale de la pantalla', () => {
   // «Su lista de clientes en Excel» y «Lo que sus ventas le dicen de su cliente» traen fórmulas sin
   // espacios de hasta 85 caracteres. En el celular sacaban de la pantalla los pasos que las llevan.
-  assert.match(regla('.art-cuerpo code'), /overflow-wrap:anywhere/);
+  // break-word, no anywhere: una fórmula dentro de una tabla queda entera y la tabla se desliza.
+  assert.match(regla('.art-cuerpo code'), /overflow-wrap:break-word/);
 });
 
 test('package.json nombra a Sätteri en la misma versión que trae Astro', () => {
