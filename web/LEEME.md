@@ -416,7 +416,7 @@ también por dirección de internet. Está en la solicitud de revisión del libr
 1. **Completar `servidor/titular.js`**: razón social, RUC y domicilio. La hoja los pide por ley; sin
    ellos, la página y la copia muestran solo el nombre y el correo.
 2. Aprobar la solicitud de revisión.
-3. Aplicar la migración `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` en el
+3. Aplicar la migración `supabase/migraciones/20261128235700_sitio_libro_de_reclamaciones.sql` en el
    proyecto del sitio, con la aprobación de la fundadora. Hasta entonces, la página se ve y al enviar
    muestra la hoja para mandarla por correo.
 4. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).

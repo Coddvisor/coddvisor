@@ -6,11 +6,11 @@
 // versión de este texto vio la persona.
 import Base from '../layouts/Base.astro';
 import { fechaLarga } from '../datos/herramientas';
-import { AVISO_VERSION } from '../../servidor/privacidad.js';
+import { AVISO_VIGENTE_DESDE } from '../../servidor/privacidad.js';
 // PENDIENTE antes de publicar: razón social y RUC de quien es responsable de los datos (servidor/titular.js).
 import { titular, nombreLegal } from '../../servidor/titular.js';
 
-const vigente = AVISO_VERSION;
+const vigente = AVISO_VIGENTE_DESDE;
 ---
 <Base
   titulo="Privacidad: qué datos guardamos y para qué | Coddvisor"
