@@ -26,6 +26,7 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `src/components/EnlaceLibro.astro` | El enlace «Libro de Reclamaciones» del pie. Todo molde público lo lleva |
 | `servidor/titular.js`    | Quién es Coddvisor ante la ley (razón social, RUC, domicilio), en un solo lugar |
 | `servidor/privacidad.js` | La versión del aviso de privacidad que rige hoy, en un solo lugar |
+| `servidor/sello.js`      | El sello del sitio: le prueba a la base que una hoja del libro pasó por el sitio (solo entonces sale la copia), y le dice desde qué dirección de internet |
 | `servidor/firma.js`      | Cómo se presenta quien pregunta: roles, rubros, regiones y tamaños, en un solo lugar |
 | `src/components/PreguntasGuia.astro`, `public/preguntas.js` | «¿Le sirvió?» y las preguntas al final de cada guía; `src/pages/pregunta.astro` es `/pregunta/`, donde cada persona ve su respuesta |
 | `public/contador.js`     | El contador de puerta: suma cada página abierta (ver «Visitas y panel del equipo») |
@@ -347,7 +348,7 @@ fuentes están al final de esta sección, para que el abogado las revise):
 | Responder en 15 días hábiles, sin prórroga, reclamos y quejas, por correo o por carta, como lo pida la persona | Código, art. 24.1 (Ley 31435); arts. 6 y 6-B | El plazo se fija al recibirla, desde el día siguiente (Código Civil, art. 183), sin sábados, domingos ni feriados. Siempre por correo; si pide carta, el panel lo recuerda |
 | Guardar la hoja y la respuesta dos años | Art. 12 | Nada se borra; a los dos años se vacían los datos de la persona y queda el número, la fecha y el tipo |
 | Entregar las hojas al Indecopi cuando las pida | Código, art. 152; art. 11 | Se exportan desde Supabase (Table Editor, esquema `sitio`) |
-| Sin cuentas, pagos ni trabas | Código, arts. 24.2 a 24.4 (D. Leg. 1729) | No pide cuenta ni la prueba de que no es un robot: frena a los robots con topes de correos y un campo trampa |
+| Sin cuentas, pagos ni trabas | Código, arts. 24.2 a 24.4 (D. Leg. 1729) | No pide cuenta ni la prueba de que no es un robot: frena a los robots con el sello del sitio, topes de correos y un campo trampa |
 
 Lo que **no aplica hoy**: el reporte al Indecopi (SIREC) es solo para quien factura 3,000 UIT o más
 al año (art. 16), y el libro físico de respaldo es para quien tiene un local abierto al público
@@ -357,7 +358,10 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
 
 1. La persona llena la hoja. Lo escrito se guarda en su navegador mientras escribe (solo en esa
    pestaña: no queda un DNI en una computadora prestada).
-2. `functions/api/libro.js` la revisa (`servidor/libro.js`) y la manda a `sitio_registrar_reclamacion`.
+2. `functions/api/libro.js` la revisa (`servidor/libro.js`) y la manda a `sitio_registrar_reclamacion`
+   con el **sello del sitio** y la IP que da Cloudflare (`servidor/sello.js`). Sin el sello, la hoja
+   se guarda igual, pero su copia no sale: la llave publicable, que está en cada página, no sirve para
+   mandar correos.
    La base le da el **número siguiente, sin huecos ni repetidos**: se toma con un candado, en la misma
    transacción que la hoja, así dos hojas al mismo tiempo reciben números seguidos y una hoja que
    falla no gasta número. Se muestra con el año al final (`000000001-2026`), pero la serie no vuelve
@@ -380,8 +384,9 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
 | Supabase no responde | La pantalla muestra la hoja en texto, con «Enviar por correo» a `equipo@` y «Copiar» | Lo escrito sigue en el navegador; al reintentar entra con el mismo número único, sin duplicarse |
 | Falta la clave de Resend en la bóveda | La hoja se guarda; la pantalla le pide guardarla en PDF; el panel avisa arriba | La hoja y su plazo |
 | Resend rechaza o no responde | El panel marca «el correo falló» con «Enviar otra vez» | La hoja y la respuesta |
-| Alguien llena el formulario a máquina | Pasados los topes de correos, la hoja se guarda, pero no sale la copia. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
-| Alguien llama a la base sin pasar por el sitio, con la llave pública | Puede dejar hojas y hacer salir hasta 30 copias al día, 3 por buzón, siempre a nombre de Coddvisor | Lo de las personas de verdad. Cerrarlo del todo es una decisión pendiente (abajo) |
+| Alguien llena el formulario a máquina | Pasados los topes de correos (también 3 copias por grupo de direcciones), la hoja se guarda, pero no sale la copia. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
+| Alguien llama a la base sin pasar por el sitio, con la llave pública | La hoja se guarda (hasta 10 al día sin sello), pero no sale ningún correo. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
+| Falta el sello en Cloudflare o en la bóveda, o no son iguales | Las hojas se guardan con su número, pero sus copias no salen. El aviso al equipo llega con «Sin sello:» y el panel lo avisa arriba. Al arreglarlo, «Enviar otra vez» solo en las hojas de las que llegó ese aviso. Pasado el tope de 10 sin sello, la persona recibe su hoja para mandarla por correo | La hoja, su número y su plazo |
 | Faltan los feriados del año | El plazo sale más corto, nunca más largo, y el panel lo avisa | — |
 
 ### Atenderlo en el panel
@@ -401,27 +406,70 @@ abierta.
   desde ahí.
 - Lo que escribe en una respuesta no se pierde si el panel se actualiza solo.
 
-**Topes**, en Configuración: copias por día (30) y copias a un mismo buzón por día (3; `a.b+x@` cuenta
-como `ab@`). Pasado un tope, la hoja se guarda igual y la persona la ve en pantalla, pero no sale el
-correo. Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no recibe
-reclamos es una falta.
+**Topes**, en Configuración: copias por día (30), copias a un mismo buzón por día (3; `a.b+x@` cuenta
+como `ab@`) y copias desde un mismo grupo de direcciones de internet por día (3). Cuentan solo las
+copias que salieron. Pasado un tope, la hoja se guarda igual y la persona la ve en pantalla, pero no
+sale el correo. Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no
+recibe reclamos es una falta. Las hojas sin el sello tienen su propio tope (10 por día).
 
-**Pendiente, para decidir:** la función pública que guarda la hoja se puede llamar sin pasar por el
-sitio, porque la llave pública está en cada página. Para cerrarlo, el sitio tendría que firmar cada
-hoja con una llave que solo conocen la función de Cloudflare y la bóveda de Supabase, y así contar
-también por dirección de internet. Está en la solicitud de revisión del libro.
+**El sello del sitio.** La llave publicable de Supabase está en cada página, así que cualquiera puede
+llamar a la base sin pasar por el sitio. Por eso la copia de una hoja sale solo si la hoja trae el
+sello: un secreto que conocen solo la función de Cloudflare (`SITIO_SELLO`) y la bóveda de Supabase
+(`sitio_sello`). Es el diseño de la puerta del servicio del sistema
+(`sistema/aplicaciones/servicio/rutas/puerta.ts`).
+
+El sello decide si sale el correo, no si se guarda la hoja. Si se rompe (un salto de línea de más
+no lo rompe, pero sí perder la variable o cambiarlo en un solo lugar), la hoja entra igual con su
+número y su plazo, y solo la copia espera. Las hojas sin sello tienen un tope de 10 al día, que
+también puede llenar quien llame a la base directo: pasado ese tope, la persona recibe su hoja entera
+para mandarla por correo a `equipo@`. Con el sello, la base puede creer la IP
+de quien escribe: cada grupo de direcciones tiene su cupo de copias, y una sola dirección ya no gasta
+las 30 del día de todos. No frena a quien tiene muchas direcciones; para eso sigue el tope de 30.
+
+La base guarda solo el número del grupo (uno de 65,536), calculado con una clave al azar del día
+(`sitio.sal_del_dia`). Esa clave se reemplaza la primera vez que el libro o el panel se usan un día
+nuevo; después, nadie puede saber qué dirección iba en qué grupo.
+
+**Cambiar el sello:** póngalo nuevo en los dos lugares, uno detrás del otro, y vuelva a publicar el
+sitio. Las hojas que lleguen mientras no coincidan se guardan con «Sin sello».
+
+**«Enviar otra vez» en una hoja sin sello**, solo si a `equipo@` llegó su aviso «Sin sello:». Ese aviso
+sale únicamente cuando la hoja pasó por el formulario del sitio. Una hoja sin sello y sin aviso la dejó
+alguien que llamó a la base directo: su copia llevaría su texto al correo que eligió. Márquela «No es
+un reclamo». El panel pide confirmarlo antes de enviarla.
+
+**En Cloudflare**, **Network → Pseudo IPv4** tiene que quedar apagado (viene apagado). Si se prende,
+Cloudflare cambia las IPv6 por IPv4 inventadas y el cupo por grupo pierde sentido.
 
 ### Para encenderlo
 
 1. **Completar `servidor/titular.js`**: razón social, RUC y domicilio. La hoja los pide por ley; sin
    ellos, la página y la copia muestran solo el nombre y el correo.
 2. Aprobar la solicitud de revisión.
-3. Aplicar la migración `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` en el
-   proyecto del sitio, con la aprobación de la fundadora. Hasta entonces, la página se ve y al enviar
-   muestra la hoja para mandarla por correo.
-4. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
-5. Probar con una hoja propia y responderla desde el panel. Esa hoja queda en el libro con su número:
-   en la respuesta, diga que fue una prueba del equipo.
+3. **Crear el sello del sitio**, antes de aplicar la migración del sello. En la Terminal de su Mac:
+   `openssl rand -hex 32` (escribe 64 letras y números al azar). Cópielo y péguelo en dos lugares,
+   sin guardarlo en ningún archivo ni chat:
+   - Cloudflare → proyecto de Pages → **Settings → Variables and secrets → Add**. **Type:** `Secret`.
+     **Name:** `SITIO_SELLO`. **Value:** el sello. Solo para **Production**. Ojo: una vista previa
+     del sitio usa la misma base, así que una hoja de prueba ahí entra al libro de verdad, sin sello y
+     con un número real. Márquela «No es un reclamo».
+   - Supabase → **Integrations → Vault → Secrets → Add new secret**. **Name:** `sitio_sello`.
+     **Secret value:** el mismo sello.
+
+   Después, vuelva a publicar el sitio para que la función lea `SITIO_SELLO` (**Deployments → Retry
+   deployment**). En este orden ninguna copia deja de salir: la base vieja no mira el sello, y la
+   nueva ya lo encuentra.
+4. Aplicar las migraciones `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` y,
+   después, `supabase/migraciones/20261129000000_sitio_libro_sello.sql` en el proyecto del sitio,
+   como las demás del sitio y con la aprobación de la fundadora. Hasta entonces, la página se ve y al
+   enviar muestra la hoja para mandarla por correo.
+5. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
+6. Probar con una hoja propia y responderla desde el panel. Esa hoja queda en el libro con su número:
+   en la respuesta, diga que fue una prueba del equipo. Si la copia llega, el sello funciona.
+7. En Supabase → **Logs**, en los registros de la API y en los de Postgres, buscar el pedido de esa
+   hoja y revisar si guardan el encabezado `x-coddvisor-sello`. Si lo guardan, quien vea los
+   registros ve el sello: avise. Que guarden la IP (`x-coddvisor-ip`) ya lo dice el aviso de
+   privacidad: Supabase la guarda un tiempo en sus registros técnicos.
 
 ### Fuentes
 
