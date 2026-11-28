@@ -592,7 +592,9 @@ decisión 7, y espera la aprobación del fundador; lo que falta probar está en
 - **Dónde se arma la página de la comunidad.** Necesita armarse en el servidor
   para que Google la lea ([comunidad-etapa-1.md](comunidad-etapa-1.md)). Una
   Edge Function no sirve páginas sin el dominio propio que Supabase cobra
-  aparte. Se decide antes de la etapa 2 de la comunidad.
+  aparte. Se decide antes de la etapa 2 de la comunidad. (28-nov-2026: lo
+  propone [comunidad-etapa-2.md](comunidad-etapa-2.md), sección 1: la arma el
+  servicio y la entrega el repartidor, sin gasto nuevo.)
 - **La bóveda de secretos de los clientes** (D29). Se decide aparte. Los
   trabajos de fondo necesitarán una credencial para usarla.
 - **El entorno de prueba por cada solicitud de revisión.** Se resuelve en la

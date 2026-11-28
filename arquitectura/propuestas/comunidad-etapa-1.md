@@ -424,7 +424,8 @@ El modelo completo, con su SQL y sus pruebas, queda como referencia en la rama
   y se arma en el servidor para que Google la lea, pero sus datos están en
   `coddvisor-sistema`. Qué programa la sirve se decide con
   [donde-corre-el-sistema.md](donde-corre-el-sistema.md), antes de la etapa 2.
-  La sesión de la comunidad es aparte de la del panel del sistema.
+  La sesión de la comunidad es aparte de la del panel del sistema. (28-nov-2026:
+  lo propone [comunidad-etapa-2.md](comunidad-etapa-2.md), secciones 1 y 2.)
 - **Cómo se nombran los primeros guardianes.** Los nombra Coddvisor, con un
   tope de cuántos (un ajuste). Hacen falta una puerta para nombrarlos y otra
   para que, después, los elijan los propios guardianes. Va con la etapa 4.
