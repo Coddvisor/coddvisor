@@ -10,8 +10,10 @@
 //     ($VAR, $(...), `...`): ese valor no se conoce de antemano. Y guarda el
 //     texto de cada sustitución, para saber qué orden la reemplaza.
 //   - De cada orden guarda lo que recibe por su entrada cuando está escrito ahí
-//     mismo (<<EOF y <<<), si recibe lo que sale de otra por una tubería y qué
-//     la cerró (un «;», un «)», una tubería...).
+//     mismo (<<EOF y <<<), si recibe lo que sale de otra por una tubería, qué
+//     la cerró (un «;», un «)», una tubería...) y los archivos a los que
+//     escribe (> >> >| &> 2> <>, y >! >>! de zsh). Una redirección sola
+//     (> archivo) también es una orden: vacía el archivo.
 //   - Asume la sintaxis de bash y zsh de todos los días. Lo que no sabe leer
 //     (comillas, paréntesis o llaves sin cerrar) lo dice con OrdenIlegible.
 //   - No ejecuta nada ni expande variables.
@@ -56,10 +58,14 @@ class Lector {
       } else if (redireccion === '<<<') {
         orden.entrada = palabra.texto;
         orden.entradaSustituciones = palabra.sustituciones;
+      } else if (redireccion === '>' || redireccion === '<>' || (redireccion === '>&' && !/^(\d+|-)$/.test(palabra.texto))) {
+        // El archivo al que la orden escribe. «>&2» copia otra salida: no es un archivo.
+        orden.salidas.push({ texto: palabra.texto, cambia: palabra.cambia, sustituciones: palabra.sustituciones });
       } else if (!redireccion) {
         orden.palabras.push({ texto: palabra.texto, cambia: palabra.cambia, sustituciones: palabra.sustituciones });
       }
-      // El destino de > o < es un archivo: no es una palabra de la orden.
+      // El archivo de una redirección no es una palabra de la orden; el de < y
+      // <& lo lee, así que no se guarda.
       redireccion = null;
       palabra = null;
     };
@@ -67,7 +73,7 @@ class Lector {
       cerrarPalabra();
       if (redireccion) throw new OrdenIlegible(`una redirección «${redireccion}» sin su destino`);
       orden.cerradaPor = operador;
-      if (orden.palabras.length > 0 || orden.entrada !== null) this.ordenes.push(orden);
+      if (orden.palabras.length > 0 || orden.entrada !== null || orden.salidas.length > 0) this.ordenes.push(orden);
       orden = nuevaOrden(siguienteDeTuberia, anidada);
     };
     const empezar = () => {
@@ -110,7 +116,7 @@ class Lector {
       }
       if (c === '&') {
         if (s === '&') { cerrarOrden('&&'); this.i += 2; continue; }
-        if (s === '>') { cerrarPalabra(); redireccion = '>'; this.i += this.t[this.i + 2] === '>' ? 3 : 2; continue; }
+        if (s === '>') { cerrarPalabra(); redireccion = '>'; this.i = this.finDeSalida(this.i + 2); continue; }
         cerrarOrden('&');
         this.i++;
         continue;
@@ -145,8 +151,12 @@ class Lector {
         if (this.t.startsWith('<<<', this.i)) { redireccion = '<<<'; this.i += 3; continue; }
         if (this.t.startsWith('<<-', this.i)) { redireccion = '<<-'; this.i += 3; continue; }
         if (this.t.startsWith('<<', this.i)) { redireccion = '<<'; this.i += 2; continue; }
+        // >& y <& copian otra salida (2>&1) o, con un nombre, van a un archivo;
+        // <> abre el archivo para leer y escribir.
+        const dos = c + (s ?? '');
+        if (dos === '>&' || dos === '<&' || dos === '<>') { redireccion = dos; this.i += 2; continue; }
         redireccion = c;
-        this.i += s === '>' || s === '|' || s === '&' || (c === '<' && s === '>') ? 2 : 1;
+        this.i = c === '>' ? this.finDeSalida(this.i + 1) : this.i + 1;
         continue;
       }
       empezar().texto += c;
@@ -156,6 +166,14 @@ class Lector {
     cerrarOrden('fin');
     // Un <<EOF sin texto abajo recibe nada: la terminal avisa y sigue.
     for (const { orden: o } of pendientes) if (o.entrada === null) o.entrada = '';
+  }
+
+  // Después de > o de &>: un segundo > agrega al archivo, y | o, en zsh, !
+  // escriben aunque el archivo ya exista.
+  finDeSalida(j) {
+    if (this.t[j] === '>') j++;
+    if (this.t[j] === '|' || this.t[j] === '!') j++;
+    return j;
   }
 
   // Después de un salto de línea vienen los textos de los <<EOF de esa línea,
@@ -355,5 +373,5 @@ class Lector {
 }
 
 function nuevaOrden(deTuberia, anidada) {
-  return { palabras: [], entrada: null, entradaSustituciones: [], deTuberia, anidada, cerradaPor: null };
+  return { palabras: [], entrada: null, entradaSustituciones: [], salidas: [], deTuberia, anidada, cerradaPor: null };
 }
