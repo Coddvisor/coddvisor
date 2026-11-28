@@ -622,12 +622,14 @@ III; R.S. 063-2007/SUNAT, art. 13-B (texto de la R.S. 000007-2025/SUNAT); RSNATI
 S/ 9. Divida el precio entre 1.18 y le sale el valor de venta: S/ 59 ÷ 1.18 =
 S/ 50. El IGV es la resta: S/ 59 − S/ 50 = S/ 9. No multiplique el precio por
 0.18: es el error más común, y le daría S/ 10.62. Redondee una sola vez, al
-final. Si está en el Nuevo RUS, nada de eso es IGV: no cobra IGV, porque su
+final. Si está en el Nuevo RUS, los S/ 59 son suyos: no cobra IGV, porque su
 cuota del mes lo reemplaza.
 
 Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
-verificada el 19-nov-2026. TUO de la Ley del IGV, art. 17; Ley 32387;
-D. Leg. 937 (Nuevo RUS), art. 4. Revísela con su contador.
+verificada el 19-nov-2026, y [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
+28-nov-2026. TUO de la Ley del IGV, art. 17; Ley 32387; D. Leg. 937
+(Nuevo RUS), arts. 4 y 8. Revísela con su contador.
 
 #### sunat-10 «Tengo un restaurante chico. ¿Cobro 18 % de IGV, como todos?»
 
@@ -1015,11 +1017,14 @@ Sale de: [Vender más en su tienda de
 ropa](https://www.coddvisor.com/blog/vender-mas-cliente/), verificada el
 24-nov-2026; [Boleta o
 factura](https://www.coddvisor.com/blog/boleta-o-factura/), verificada el
-22-nov-2026; y [Cómo calcular el
-IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026.
-Código de Protección y Defensa del Consumidor (Ley 29571). Las guías citan
-artículos distintos para esta regla: ver «Lo que se encontró en las guías».
-D. Leg. 937 (Nuevo RUS), art. 4. Revísela con su contador.
+22-nov-2026; [Cómo calcular el
+IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026;
+y [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
+28-nov-2026. Código de Protección y Defensa del Consumidor (Ley 29571);
+D. Leg. 937 (Nuevo RUS), arts. 4 y 8. Las guías citan artículos distintos para
+la regla del precio: ver «Lo que se encontró en las guías». Revísela con su
+contador.
 
 #### finanzas-06 «Al cerrar mi bodega tengo S/ 400 en el cajón. ¿Eso es lo que gané hoy?»
 

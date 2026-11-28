@@ -59,19 +59,27 @@
     return el ? el.value : '';
   }
 
-  /* Un número que cuenta hasta su valor. */
+  /* Un número que cuenta hasta su valor. Cada cuenta lleva su propia ficha: si otra cuenta o un
+     texto (el del Nuevo RUS) toma el número mientras cuenta, la anterior se detiene sin escribir. */
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
   function contar(el, c) {
     if (menos || !animados) { el.textContent = soles(c); return; }
-    var desde = animados.has(el) ? animados.get(el) : c;
-    animados.set(el, c);
+    var antes = animados.get(el);
+    var desde = antes ? antes.hasta : c;
+    var esta = { hasta: c };
+    animados.set(el, esta);
     if (desde === c) { el.textContent = soles(c); return; }
     var t0 = performance.now();
     (function paso(ahora) {
+      if (animados.get(el) !== esta) return;
       var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
       el.textContent = soles(Math.round(desde + (c - desde) * e));
-      if (p < 1 && animados.get(el) === c) requestAnimationFrame(paso);
+      if (p < 1) requestAnimationFrame(paso);
     })(t0);
+  }
+  function escribir(el, texto) {
+    if (animados) animados.delete(el);
+    el.textContent = texto;
   }
 
   /* La ficha blanca de los botones de un toque se desliza hasta el elegido. */
@@ -117,8 +125,11 @@
     var igvSolo = igv - ipm;
     var vacio = monto === 0;
 
-    // Ayudas bajo cada grupo de botones.
-    r('ayuda-incl').textContent = incluye ? 'Es el precio que paga el cliente, como el de la etiqueta.' : 'Es su valor de venta, y quiere saber cuánto cobrar.';
+    // Ayudas bajo cada grupo de botones. En el Nuevo RUS el precio no lleva IGV: la pregunta de si
+    // lo incluye no aplica, y sus botones se apagan (no se ocultan, para que nada salte bajo el dedo).
+    form.querySelectorAll('input[name="incluye"]').forEach(function (el) { el.disabled = !t; });
+    r('ayuda-incl').textContent = !t ? 'En el Nuevo RUS su precio no lleva IGV: escriba lo que cobra.'
+      : (incluye ? 'Es el precio que paga el cliente, como el de la etiqueta.' : 'Es su valor de venta, y quiere saber cuánto cobrar.');
     r('ayuda-tasa').textContent = !t ? 'En el Nuevo RUS no cobra IGV: su cuota del mes lo reemplaza.'
       : (tipo === 'especial' ? 'Solo restaurantes, hoteles y alojamientos mype que cumplen los requisitos de SUNAT (ver la guía).'
         : (conocido ? 'La mayoría de negocios paga 18 %. En ' + anio + ': ' + pct(t.igv) + ' de IGV + ' + pct(t.ipm) + ' municipal.' : 'La mayoría de negocios paga 18 %. Revise el reparto vigente en SUNAT.') +
@@ -126,8 +137,8 @@
 
     // Resultado.
     r('et').textContent = !t ? 'Nuevo RUS' : 'De esta venta, es de la SUNAT';
-    if (!t) r('igv').textContent = 'No cobra IGV'; else contar(r('igv'), igv);
-    r('frase').textContent = vacio ? 'Escriba el precio de una venta y verá cuánto es del IGV.'
+    if (!t) escribir(r('igv'), 'No cobra IGV'); else contar(r('igv'), igv);
+    r('frase').textContent = vacio ? (t ? 'Escriba el precio de una venta y verá cuánto es del IGV.' : 'Escriba el precio de una venta.')
       : (!t ? 'El cliente paga ' + soles(total) + '. Usted paga su cuota fija del Nuevo RUS.'
         : (incluye ? 'De los ' + soles(total) + ' que paga el cliente, ' + soles(base) + ' son suyos.'
                    : 'Cobre ' + soles(total) + ': su valor de venta más el IGV.'));
@@ -150,20 +161,22 @@
         : (incluye
           ? numero(total) + ' ÷ ' + divisor(tasa) + ' = <span class="ce">' + numero(base) + '</span><br>' + numero(total) + ' − ' + numero(base) + ' = <span class="am">' + numero(igv) + '</span>'
           : numero(base) + ' × ' + String(tasa / 10000) + ' = <span class="am">' + numero(igv) + '</span><br>' + numero(base) + ' + ' + numero(igv) + ' = <span class="ce">' + numero(total) + '</span>'));
+    // En el Nuevo RUS no se divide entre nada: el enlace que lo explica sobra.
+    r('por-que').hidden = !t;
 
     // Comprobantes (maquetas).
     form.querySelectorAll('[data-c="total"]').forEach(function (el) { el.textContent = soles(total); });
     r('c-base').textContent = soles(base);
     r('c-igv').textContent = soles(igv);
     r('c-igv-tasa').textContent = t ? 'IGV ' + pct(tasa) : 'IGV';
-    // En el Nuevo RUS no se cobra IGV (D. Leg. 937, art. 4): su boleta no lo lleva dentro.
+    // En el Nuevo RUS no se cobra IGV (D. Leg. 937, arts. 4 y 8): su boleta no lo lleva dentro.
     r('c-boleta').textContent = t ? 'El IGV va dentro; la boleta no lo separa.' : 'No lleva IGV: su cuota del mes lo reemplaza.';
     $('[data-c="factura"]').hidden = !t;
     $('[data-c="sin-factura"]').hidden = !!t;
     $('[data-c="dni"]').classList.toggle('ve', total > LIMITE_DNI);
 
     var bn = document.querySelector('[data-barra-n]');
-    if (bn) bn.textContent = t ? soles(igv) : 'Sin IGV';
+    if (bn) bn.textContent = t ? soles(igv) : 'No cobra IGV';
     fichas();
   }
 
