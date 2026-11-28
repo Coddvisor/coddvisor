@@ -413,6 +413,11 @@ test('todo molde público lleva el enlace al libro en su pie, y toda página usa
   const carpeta = (c) => new URL('../src/' + c + '/', import.meta.url);
   const pie = readFileSync(new URL('Pie.astro', carpeta('components')), 'utf8');
   assert.match(pie, /<EnlaceLibro \/>/);
+  // El pie pone el enlace al final del grupo marcado con `conLibro`: sin esa marca, no saldría en ninguno.
+  if (/g\.conLibro/.test(pie)) {
+    const nav = readFileSync(new URL('navegacion.ts', carpeta('datos')), 'utf8');
+    assert.equal((nav.match(/conLibro: true/g) || []).length, 1, 'un grupo del pie, y uno solo, debe llevar conLibro: true');
+  }
   assert.match(readFileSync(new URL('EnlaceLibro.astro', carpeta('components')), 'utf8'), /href="\/libro-de-reclamaciones\/"/);
   for (const molde of readdirSync(carpeta('layouts')).filter((a) => a.endsWith('.astro'))) {
     if (molde === 'Equipo.astro') continue; // el panel del equipo no es público
