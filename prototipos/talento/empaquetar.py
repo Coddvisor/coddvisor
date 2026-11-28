@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arma una carpeta del prototipo de Empleos que se puede subir sola a Cloudflare Pages.
+"""Arma una carpeta del prototipo de Talento que se puede subir sola a Cloudflare Pages.
 
 El prototipo toma los colores (marca/colores.css), las medidas
 (sistema/diseno/medidas.css), las letras (web/public/fuentes) y los logos
@@ -7,10 +7,10 @@ El prototipo toma los colores (marca/colores.css), las medidas
 junto al prototipo y cambia las rutas, para que la carpeta funcione sola.
 
 Uso, desde la raíz del repositorio:
-    python3 prototipos/empleos/empaquetar.py
+    python3 prototipos/talento/empaquetar.py
 
-Deja la carpeta en prototipos/empleos/dist/ (Git no la sube) y un archivo
-empleos-coddvisor.zip al lado, listo para arrastrar a Cloudflare Pages.
+Deja la carpeta en prototipos/talento/dist/ (Git no la sube) y un archivo
+talento-coddvisor.zip al lado, listo para arrastrar a Cloudflare Pages.
 """
 import pathlib
 import shutil
@@ -68,7 +68,7 @@ def main():
             raise SystemExit(f"{nombre} todavía pide un archivo de fuera del prototipo: agréguelo a RECURSOS.")
         (SALIDA / nombre).write_text(texto, encoding="utf-8")
     (SALIDA / "_headers").write_text(CABECERAS, encoding="utf-8")
-    archivo = shutil.make_archive(str(AQUI / "empleos-coddvisor"), "zip", SALIDA)
+    archivo = shutil.make_archive(str(AQUI / "talento-coddvisor"), "zip", SALIDA)
     print(f"Listo: {SALIDA.relative_to(RAIZ)}/ y {pathlib.Path(archivo).relative_to(RAIZ)}")
 
 

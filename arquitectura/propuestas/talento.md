@@ -1,7 +1,7 @@
-# Propuesta: Empleos Coddvisor, la bolsa de trabajo gratis
+# Propuesta: Coddvisor Talento, la bolsa de trabajo gratis
 
 Estado: **propuesta para aprobar**. Trae un prototipo navegable en
-[`prototipos/empleos/`](../../prototipos/empleos/LEEME.md). No es código del
+[`prototipos/talento/`](../../prototipos/talento/LEEME.md). No es código del
 sistema, migración ni contratación. No entra en el primer alcance
 ([07-primer-alcance.md](../bases/07-primer-alcance.md)): para construirla hay
 que aprobar esta página y escribir la página del módulo
@@ -19,7 +19,7 @@ queda esperando una respuesta que no llega.
 
 | Decisión | Qué quiere decir |
 |---|---|
-| **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `empleos.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Empleos» |
+| **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `talento.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Talento» |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
 | **RUC opcional, con insignia** | Cualquiera publica. Quien valida su RUC lleva «RUC verificado» y sale primero. Sin RUC, un tope de avisos activos a la vez |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
@@ -47,7 +47,7 @@ hay que confirmarlo antes de citarlo en público.
 
 Para una microempresa, nadie es gratis de verdad. Dar unos avisos gratis al mes
 ya existe. Lo que no existe es no cobrar nunca por ver y hablarles a los
-postulantes. Eso es lo que distingue a Empleos.
+postulantes. Eso es lo que distingue a Talento.
 
 **De qué se queja la gente:**
 
@@ -126,7 +126,7 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 
 ## Las reglas que corren solas
 
-Son datos, no código (`prototipos/empleos/datos.js`). Las cifras son de
+Son datos, no código (`prototipos/talento/datos.js`). Las cifras son de
 ejemplo y se deciden aquí.
 
 | Regla | En el prototipo |
@@ -144,7 +144,7 @@ ejemplo y se deciden aquí.
 
 El negocio elige qué tipo de persona busca, y quien busca trabajo filtra por
 lo mismo. Son cinco, y son datos (`tiposDePuesto` en
-`prototipos/empleos/datos.js`):
+`prototipos/talento/datos.js`):
 
 | Tipo | Para quién | Qué cambia |
 |---|---|---|
@@ -204,7 +204,7 @@ tres cosas:
 - **Si una persona de 16 o 17 años puede hacer prácticas.**
 
 **Los profesionales, al final.** Funcionan con lo mismo, pero no son donde
-Empleos se distingue.
+Talento se distingue.
 
 **En el prototipo están los cinco**, para probarlos con dueños:
 
@@ -230,7 +230,7 @@ dos caminos para quien necesita más:
 
 ### La propuesta
 
-Son datos (`planes` en `prototipos/empleos/datos.js`). Los precios, con IGV
+Son datos (`planes` en `prototipos/talento/datos.js`). Los precios, con IGV
 incluido, son **hipótesis para probar con dueños**, no decisiones. Se ajustó
 el 28-nov-2026: Contrata seguido baja a 12 publicaciones y Varias sedes a 30.
 
@@ -244,8 +244,8 @@ el 28-nov-2026: Contrata seguido baja a 12 publicaciones y Varias sedes a 30.
 
 Y una quinta vía, la que conviene a Coddvisor: **quien usa Coddvisor ERP suma
 10 publicaciones al mes sin pagar aparte**, y la persona que
-contrata entra a su equipo con un toque. Así Empleos lleva al sistema y el
-sistema le da más valor a Empleos.
+contrata entra a su equipo con un toque. Así Talento lleva al sistema y el
+sistema le da más valor a Talento.
 
 ### Por qué estas cifras: un cobro proporcional
 
@@ -281,7 +281,7 @@ Las cuatro reglas que se usaron:
 del país cuesta varias veces más; las cifras con nombre están en las notas
 privadas. Con S/ 19, una publicación suelta cuesta menos que medio día de
 sueldo mínimo. Si Coddvisor ERP llega a costar alrededor de S/ 70 al mes, como
-la emisión electrónica de referencia del informe de arquitectura, Empleos no
+la emisión electrónica de referencia del informe de arquitectura, Talento no
 debería costar más que el sistema entero.
 
 ### Cómo se cobra
@@ -329,7 +329,7 @@ Es la promesa, y el sitio la puede repetir:
 
 Cobrarle a la empresa no choca con la prohibición de cobrarle al buscador de
 empleo (DS 020-2012-TR). Igual, el abogado lo confirma junto con la pregunta
-de si Empleos cuenta como agencia de empleo. Los precios se muestran con IGV
+de si Talento cuenta como agencia de empleo. Los precios se muestran con IGV
 incluido, y cada pago lleva su comprobante.
 
 ## Las calificaciones: hechos, no culpables
@@ -370,17 +370,31 @@ culpables, y nada de texto libre en la primera versión.
 
 ## Dónde vive en Coddvisor
 
-### La dirección: `empleos.coddvisor.com`
+### La dirección: `talento.coddvisor.com`
 
-Decidido el 28-nov-2026: Empleos vive en su propio subdominio,
-`empleos.coddvisor.com`. Es gratis, porque es parte del dominio que ya se tiene.
+**El nombre: «Coddvisor Talento».** Decidido el 28-nov-2026, después de
+comparar varias opciones:
+- **«Empleos»** se descartó: no gustó, y se confunde con «Empleos Perú», la
+  bolsa del Estado.
+- **«Oportunidades»** se descartó: la comunidad ya tiene un espacio con ese
+  nombre.
+- **«Talento»** sirve a los dos lados (el negocio busca talento, la persona
+  muestra el suyo), crece hacia técnicos, profesionales y prácticas, y
+  funciona en otro país. Para que no suene a empresa grande, va con el
+  eslogan «Trabajo cerca de usted, con el sueldo a la vista».
+
+El módulo del sistema sigue llamándose `empleo`, que es el término del
+negocio; «Talento» es la marca que ven las personas.
+
+Decidido el 28-nov-2026: Talento vive en su propio subdominio,
+`talento.coddvisor.com`. Es gratis, porque es parte del dominio que ya se tiene.
 No se compra otro dominio.
 
 | Sitio | Qué tiene |
 |---|---|
 | `www.coddvisor.com` | El sitio, el blog, las herramientas y la comunidad |
 | `app.coddvisor.com` | Coddvisor ERP, el sistema de gestión |
-| `empleos.coddvisor.com` | La bolsa de trabajo: avisos, postulantes y negocios |
+| `talento.coddvisor.com` | La bolsa de trabajo: avisos, postulantes y negocios |
 
 **Por qué un subdominio.**
 - **Sigue siendo Coddvisor.** Lleva la marca, las mismas cuentas y el mismo
@@ -394,16 +408,16 @@ No se compra otro dominio.
 **Lo que se acepta a cambio.** Para Google, un subdominio crece casi como un
 sitio aparte: no hereda del todo lo que ya ganó `www.coddvisor.com`. Se
 compensa con enlaces entre los dos sitios: el menú y el pie de `www` llevan a
-Empleos, y Empleos lleva al sitio y al ERP. El subdominio se da de alta como
+Talento, y Talento lleva al sitio y al ERP. El subdominio se da de alta como
 propiedad propia en Search Console, con su mapa de avisos.
 
 **Qué implica construirlo.**
 
-1. **En Cloudflare**, el programa que sirva Empleos lleva el dominio
-   personalizado `empleos.coddvisor.com`, y Cloudflare crea el registro del
-   DNS y el certificado solos. Desde el 28-nov-2026 el prototipo ya está ahí:
-   un Worker con archivos fijos, `coddvisor-empleos`
-   (`prototipos/empleos/LEEME.md`, «Publicarlo»).
+1. **En Cloudflare**, el programa que sirva Talento lleva el dominio
+   personalizado `talento.coddvisor.com`, y Cloudflare crea el registro del
+   DNS y el certificado solos. El prototipo se publica ahí como un Worker con
+   archivos fijos, `coddvisor-talento`
+   (`prototipos/talento/LEEME.md`, «Publicarlo»).
 2. **Las páginas públicas se arman en el borde de Cloudflare.** Los avisos
    cambian todo el día y Google tiene que leerlos con sus datos de oferta de
    empleo. Por eso no pueden ser páginas fijas, como el resto del sitio. Las
@@ -412,13 +426,13 @@ propiedad propia en Search Console, con su mapa de avisos.
    tiene un tope diario de pedidos; pasarlo es un gasto que decide el
    fundador.
 3. **La sesión.** Es la misma cuenta, pero cada sitio guarda su propia sesión:
-   la cookie del ERP no sirve en Empleos, ni al revés. Así, un descuido en un
+   la cookie del ERP no sirve en Talento, ni al revés. Así, un descuido en un
    sitio no abre el otro. Quien entra con Google ve la misma cuenta en los
    dos. Esta decisión se confirma en la página del módulo, con la de
    identidad.
-4. **El menú del sitio** suma `{ texto: 'Empleos', href:
-   'https://empleos.coddvisor.com/' }` en `web/src/datos/navegacion.ts` el día
-   en que Empleos exista, porque ese archivo manda que solo entre lo que ya
+4. **El menú del sitio** suma `{ texto: 'Talento', href:
+   'https://talento.coddvisor.com/' }` en `web/src/datos/navegacion.ts` el día
+   en que Talento exista, porque ese archivo manda que solo entre lo que ya
    existe. El ERP, para quien ya es cliente, suma un acceso a «Contratar».
 5. **Las direcciones dentro del subdominio**, pensadas para Google y para
    crecer:
@@ -430,25 +444,25 @@ propiedad propia en Search Console, con su mapa de avisos.
      lee.
 
 **Se rompe si:**
-- **Empleos se vuelve una marca propia, con otro público.** Se pasa a un
+- **Talento se vuelve una marca propia, con otro público.** Se pasa a un
   dominio propio con redirecciones permanentes.
 - **El abogado pide que la bolsa opere con otra razón social.** Puede pedir
   otro dominio a su nombre.
-- **Llega un segundo país.** Se decide entre `empleos.coddvisor.com/co/` y un
+- **Llega un segundo país.** Se decide entre `talento.coddvisor.com/co/` y un
   dominio de ese país.
 
 ### Los nombres y la pantalla
 
-**Dos productos, dos nombres.** Empleos es la bolsa de trabajo. **Coddvisor
+**Dos productos, dos nombres.** Talento es la bolsa de trabajo. **Coddvisor
 ERP** es el sistema de gestión: vender, cobrar y llevar la caja. Las pantallas
-de Empleos lo nombran así para no confundirlos, y la primera vez lo explican
+de Talento lo nombran así para no confundirlos, y la primera vez lo explican
 en palabras del dueño: «el sistema con el que vende, cobra y lleva su caja».
 «ERP» es una sigla técnica, y la regla EX-01 pide no usar jerga: por eso el
 nombre siempre va con su explicación. El nombre es un dato
-(`productos.erp` en `prototipos/empleos/datos.js`). Si se decide otro, se
+(`productos.erp` en `prototipos/talento/datos.js`). Si se decide otro, se
 cambia en un solo lugar.
 
-**Toda la pantalla.** En la computadora, Empleos usa todo el ancho:
+**Toda la pantalla.** En la computadora, Talento usa todo el ancho:
 - avisos en tantas columnas como quepan;
 - el detalle, el panel, la postulación y la conversación en dos columnas, con
   lo principal a la izquierda y el resumen, el chat o la vista previa a la
@@ -476,7 +490,7 @@ En el celular, lo mismo va en una columna, en el orden más útil.
 
 ## Lo que falta antes de construir
 
-1. **Aprobar esta página** y decidir si Empleos entra antes o después de la
+1. **Aprobar esta página** y decidir si Talento entra antes o después de la
    entrega 1 del primer alcance.
 2. **Que la vea un abogado.** Son las preguntas que la investigación no pudo
    cerrar:
@@ -488,7 +502,7 @@ En el celular, lo mismo va en una columna, en el orden más útil.
    - La lista de frases que discriminan (Ley 26772 y sus cambios).
    - El libro de reclamaciones de las plataformas digitales (Ley 32495). El
      sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`):
-     falta confirmar que alcanza a Empleos.
+     falta confirmar que alcanza a Talento.
    - La edad mínima: en la primera versión, solo mayores de 18.
    - Las prácticas: la jornada máxima de cada una, el tope de practicantes
      por número de trabajadores y un convenio modelo.
@@ -499,7 +513,7 @@ En el celular, lo mismo va en una columna, en el orden más útil.
    nada sin que el fundador lo pida.
 5. **Ordenar la relación con «Oportunidades»** de la comunidad
    ([comunidad.md](comunidad.md)), que hoy incluye ofertas de trabajo. La
-   propuesta es que el trabajo viva en Empleos, y que «Oportunidades» enlace
+   propuesta es que el trabajo viva en Talento, y que «Oportunidades» enlace
    ahí.
 6. **Confirmar los plazos y topes** de la tabla de reglas.
 7. **Aprobar los planes y sus precios** después de probarlos con dueños, y

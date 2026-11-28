@@ -1,9 +1,9 @@
-# Empleos Coddvisor: prototipo navegable
+# Coddvisor Talento: prototipo navegable
 
 Una bolsa de trabajo gratis, vista desde los dos lados: quien busca trabajo y
 quien busca personal. Sirve para probar el flujo con personas antes de aprobar
 el módulo. La propuesta está en
-[arquitectura/propuestas/empleos.md](../../arquitectura/propuestas/empleos.md).
+[arquitectura/propuestas/talento.md](../../arquitectura/propuestas/talento.md).
 
 **No es el sistema.** No toca la base, no pasa por `npm run verificar` y no se
 publica: vive fuera de `sistema/` y de `web/`. Los datos son de ejemplo y se
@@ -18,35 +18,36 @@ Desde la raíz del repositorio:
 python3 -m http.server 8080
 ```
 
-Y en el navegador: <http://localhost:8080/prototipos/empleos/>
+Y en el navegador: <http://localhost:8080/prototipos/talento/>
 
 Hace falta abrirlo desde la raíz, porque usa los colores de
 `marca/colores.css` y las medidas de `sistema/diseno/medidas.css`.
 
-## Publicarlo en `empleos.coddvisor.com`
+## Publicarlo en `talento.coddvisor.com`
 
 El prototipo toma colores, letras y logos de otras carpetas del repositorio.
 Para subirlo a Cloudflare Pages se arma una carpeta que funciona sola:
 
 ```bash
-python3 prototipos/empleos/empaquetar.py
+python3 prototipos/talento/empaquetar.py
 ```
 
-Deja `prototipos/empleos/dist/` y `prototipos/empleos/empleos-coddvisor.zip`,
+Deja `prototipos/talento/dist/` y `prototipos/talento/talento-coddvisor.zip`,
 que Git no sube.
 
-Está publicado desde el 28-nov-2026 en Cloudflare como un **Worker con archivos
-fijos**, `coddvisor-empleos` (cuenta Coddvisor), con el dominio personalizado
+Se publica en Cloudflare como un **Worker con archivos fijos**,
+`coddvisor-talento` (cuenta Coddvisor), con el dominio personalizado
+`talento.coddvisor.com`. Hasta el 28-nov-2026 se llamó Empleos y estuvo en
 `empleos.coddvisor.com`. Para actualizarlo:
 
 1. Arme el zip de nuevo con la línea de arriba.
-2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-empleos** y luego
+2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
    **Nueva implementación**.
 3. Arrastre los archivos de `dist/` (o el zip) y toque **Implementar**.
 
 Si el dominio hay que volver a conectarlo: en el Worker, pestaña **Dominios**,
 toque **Añadir dominio**, elija la zona **coddvisor.com** de la lista (no
-escriba el nombre completo: así no la encuentra) y ponga `empleos` como
+escriba el nombre completo: así no la encuentra) y ponga `talento` como
 subdominio.
 
 La carpeta lleva `_headers` con `X-Robots-Tag: noindex`, y la página lleva
@@ -63,11 +64,11 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 - **+1 día, +5 días**: adelanta el reloj para ver los plazos: el aviso que
   vence y la postulación que se cierra sola si la empresa no responde.
 - **Empezar de cero**: vuelve a los datos de ejemplo.
-- **Ver el sitio de Coddvisor**: el menú del sitio con la entrada «Empleos».
+- **Ver el sitio de Coddvisor**: el menú del sitio con la entrada «Talento».
 
 ## Qué probar
 
-1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Empleos».
+1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Talento».
 2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con su
    celular: el código aparece en pantalla. Llene el perfil rápido (el CV es
    opcional), responda las preguntas y envíe. Verá el estado y el plazo.

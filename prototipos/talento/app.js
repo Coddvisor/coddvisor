@@ -1,12 +1,12 @@
-/* Empleos Coddvisor, prototipo: las pantallas.
+/* Coddvisor Talento, prototipo: las pantallas.
    Una sola página con rutas en el «#». Dos lados: quien busca trabajo y quien
    busca personal. La barra de abajo (modo de prueba) cambia de lado y adelanta
    el reloj para probar plazos. Los datos salen de datos.js y almacen.js. */
 
 (function () {
   'use strict';
-  var D = window.EMPLEOS_DATOS;
-  var A = window.EmpleosAlmacen;
+  var D = window.TALENTO_DATOS;
+  var A = window.TalentoAlmacen;
   var P = D.parametros;
   var raiz = document.getElementById('app');
   var dinero = new Intl.NumberFormat(D.pais.idioma, { style: 'currency', currency: D.pais.moneda, maximumFractionDigits: 0 });
@@ -248,7 +248,7 @@
     }
     return '<header class="cabecera"><div class="cabecera-dentro">' +
       '<a class="marca" href="#/sitio" title="Ir al sitio de Coddvisor"><picture><source srcset="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" media="(prefers-color-scheme: dark)"><img src="../../marca/logo/coddvisor-logotipo-horizontal.svg" alt="Coddvisor"></picture></a>' +
-      '<a class="marca" href="#/"><span class="pildora-empleos">Empleos</span></a>' +
+      '<a class="marca" href="#/"><span class="pildora-producto">Talento</span></a>' +
       '<nav class="cabecera-acciones" aria-label="Cuenta">' + derecha + '</nav></div></header>';
   }
   function modoPrueba() {
@@ -267,7 +267,7 @@
       '<a href="#/sitio">Ver el sitio de Coddvisor</a></div>';
   }
 
-  // ---------- El sitio de Coddvisor con «Empleos» en el menú ----------
+  // ---------- El sitio de Coddvisor con «Talento» en el menú ----------
   function vistaSitio() {
     return {
       sinCabecera: true,
@@ -276,13 +276,13 @@
         '<nav class="menu-sitio" aria-label="Principal">' +
         '<span class="nota" style="color:var(--tinta)">Producto ▾</span><span class="nota" style="color:var(--tinta)">Recursos ▾</span>' +
         '<span class="nota" style="color:var(--tinta)">Para quién es</span><span class="nota" style="color:var(--tinta)">Nosotros</span>' +
-        '<a class="menu-sitio-empleos" href="#/">Empleos <span class="etiqueta etiqueta-marca">Nuevo</span></a></nav>' +
+        '<a class="menu-sitio-producto" href="#/">Talento <span class="etiqueta etiqueta-marca">Nuevo</span></a></nav>' +
         '<a class="boton-2 solo-pc" href="#/sitio">Quiero probarlo →</a></header>' +
         '<div class="portada-dentro"><p class="nota" style="letter-spacing:0.08em;text-transform:uppercase;color:var(--celeste)">Software de gestión para mypes del Perú</p>' +
         '<h1>Vea <span style="color:var(--celeste)">cada día</span> cómo le va a su negocio.</h1>' +
         '<p>Venta, caja, inventario y planilla en un solo lugar.</p>' +
-        '<div class="caja-aviso info separado"><span aria-hidden="true">ℹ</span><div><p><strong>Así se vería el menú del sitio.</strong> «Empleos» es la entrada nueva: lleva a <strong>' + h(D.productos.empleosDireccion) + '</strong>, la bolsa de trabajo gratis, con las mismas cuentas de Coddvisor. Las demás entradas aquí no funcionan.</p>' +
-        '<p><a class="boton" href="#/">Ir a Empleos</a></p></div></div></div></div>',
+        '<div class="caja-aviso info separado"><span aria-hidden="true">ℹ</span><div><p><strong>Así se vería el menú del sitio.</strong> «Talento» es la entrada nueva: lleva a <strong>' + h(D.productos.talentoDireccion) + '</strong>, la bolsa de trabajo gratis, con las mismas cuentas de Coddvisor. Las demás entradas aquí no funcionan.</p>' +
+        '<p><a class="boton" href="#/">Ir a Talento</a></p></div></div></div></div>',
     };
   }
 
@@ -530,7 +530,7 @@
       seccion('Estudios', d.estudios ? estudiosTexto(d.estudios) : '') +
       seccion('Experiencia', d.experiencia ? experiencia(d.experiencia) : '') +
       seccion('Puede trabajar', d.disponibilidad.join(', ')) +
-      '<footer>CV armado con su perfil en Coddvisor Empleos</footer></article>';
+      '<footer>CV armado con su perfil en Coddvisor Talento</footer></article>';
   }
   // Los PDF se ven dentro de la página con un enlace de objeto; los Word solo se descargan.
   var urlsDeCv = {};
@@ -860,7 +860,7 @@
     var siguiente = A.suscripcionSiguiente(e.id);
     var recomendado = 'seguido';
     var html = '<div class="pila"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' +
-      '<div><p class="ojo"><span class="franja-sello"></span>Planes de Empleos</p><h1>Pague solo por lo que publica</h1>' +
+      '<div><p class="ojo"><span class="franja-sello"></span>Planes de Talento</p><h1>Pague solo por lo que publica</h1>' +
       '<p class="ayuda">Todos incluyen ver y hablar con todos sus postulantes. Ningún plan se cobra solo: usted decide cuándo renovar.</p></div>' +
       '<div class="planes-arriba"><section class="estado-plan"><p class="ojo ojo-oscuro"><span class="franja-sello"></span>Su plan hoy</p>' +
       '<h2>' + h(actual.nombre) + '</h2>' +
@@ -896,7 +896,7 @@
       '<div class="planes planes-dos"><section class="tarjeta"><p class="ojo">Sin cambiar de plan</p><h2>¿Solo necesita uno más?</h2><p class="precio"><span class="cifra">' + h(dinero.format(D.publicacionSuelta.precio)) + '</span> <small>por publicación</small></p>' +
       '<p class="ayuda">Cuando se le acaban las de su plan, publica o renueva un aviso más. Paga solo cuando contrata.</p><a class="boton-3" href="#/empresa/publicar">Publicar un aviso</a></section>' +
       '<section class="tarjeta"><p class="ojo">Para quien ya es cliente</p><h2>¿Ya usa ' + h(D.productos.erp) + '?</h2><p class="precio"><span class="cifra">+' + D.conCoddvisorERP.publicacionesExtraPorMes + '</span> <small>publicaciones al mes</small></p>' +
-      '<p class="ayuda">' + h(D.productos.erp) + ' es ' + h(D.productos.erpExplicado) + '. Si su negocio lo usa, suma ' + D.conCoddvisorERP.publicacionesExtraPorMes + ' publicaciones al mes a su plan de Empleos, sin pagar aparte. Y la persona que contrate entra a su equipo con un toque.</p></section></div>' +
+      '<p class="ayuda">' + h(D.productos.erp) + ' es ' + h(D.productos.erpExplicado) + '. Si su negocio lo usa, suma ' + D.conCoddvisorERP.publicacionesExtraPorMes + ' publicaciones al mes a su plan de Talento, sin pagar aparte. Y la persona que contrate entra a su equipo con un toque.</p></section></div>' +
       '<div class="planes planes-dos"><section class="tarjeta"><h2>Cómo se cobra</h2><ul class="lista-check">' +
       ['Un plan pagado dura ' + P.diasDelPlanPagado + ' días desde el día en que paga.', 'Si sube de plan, paga solo la diferencia por los días que le quedan.', 'Si baja de plan o vuelve al gratis, el cambio empieza cuando termina el suyo. No hay cobros por adelantado que perder.', 'Nada se cobra solo: le avisamos ' + P.avisoAntesDeVencerDias + ' días antes de que venza y usted decide si renueva.', 'Los precios incluyen IGV y cada pago lleva su comprobante.'].map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul></section>' +
       '<section class="tarjeta"><h2>Gratis en todos los planes</h2><ul class="lista-check">' + D.siempreGratis.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul></section></div>' +
@@ -934,7 +934,7 @@
       tile('Avisos activos', A.avisosActivosDe(e.id).length, 'maletin', 'de ' + avisos.length + ' publicados') +
       tile('Postulantes por revisar', porRevisar, 'usuarios', porRevisar ? 'esperan su respuesta' : 'al día') +
       tile('Responde a tiempo', respuesta ? respuesta.porcentaje + '%' : '—', 'rayo', respuesta ? 'en ' + respuesta.dias + (respuesta.dias === 1 ? ' día' : ' días') + ' en promedio' : 'se mide con el uso') +
-      tile('Contratados', contratados, 'check', 'por Empleos') + '</div>';
+      tile('Contratados', contratados, 'check', 'por Talento') + '</div>';
     if (!avisos.length) html += '<div class="tarjeta"><h2>Aquí verá sus avisos</h2><p class="ayuda">Publique el primero: elige el oficio, pone el sueldo y listo. Toma 3 minutos.</p></div>';
     html += '<div class="rejilla-tarjetas">' + avisos.map(function (a) {
       var ps = A.postulacionesDeAviso(a.id);
@@ -959,7 +959,7 @@
   }
 
   // ---------- Publicar un aviso: tres pasos ----------
-  var CLAVE_BORRADOR = 'coddvisor-empleos-borrador';
+  var CLAVE_BORRADOR = 'coddvisor-talento-borrador';
   var borrador = null;
   function borradorNuevo(e) {
     return { paso: 1, tipo: '', sinExperiencia: false, oficio: '', titulo: '', descripcion: '', tareas: '', requisitos: '', preguntas: [], sueldoTipo: 'fijo', min: '', max: '', periodo: 'mes', jornada: '', distrito: e.distrito, vacantes: 1, revisado: false };
@@ -1649,7 +1649,7 @@
       var kv = par.split('=');
       consulta[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || '');
     });
-    var resultado = '<p>No encontramos esa página.</p><a href="#/">Ir a Empleos</a>';
+    var resultado = '<p>No encontramos esa página.</p><a href="#/">Ir a Talento</a>';
     for (var i = 0; i < rutas.length; i++) {
       var m = camino.match(rutas[i][0]);
       if (m) {

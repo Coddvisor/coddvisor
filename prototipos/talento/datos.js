@@ -1,10 +1,10 @@
-/* Empleos Coddvisor, prototipo: los datos que pueden variar.
+/* Coddvisor Talento, prototipo: los datos que pueden variar.
    Nada de esto va escrito en las pantallas: oficios, plantillas, distritos,
    plazos, límites y mensajes automáticos son datos. En el módulo real vivirán
    en la base (catálogos con vigencia) y en el catálogo de textos es-PE.json.
    Las cifras de este archivo son de ejemplo y las decide el fundador. */
 
-window.EMPLEOS_DATOS = {
+window.TALENTO_DATOS = {
   pais: {
     idioma: 'es-PE',
     moneda: 'PEN',
@@ -21,7 +21,7 @@ window.EMPLEOS_DATOS = {
   // cada mes; un plan pagado dura 30 días desde que se paga. Ver y hablar con los
   // postulantes no se cuenta ni se cobra en ningún plan. Los precios son de ejemplo, con
   // IGV incluido, para probar con dueños: los decide el fundador.
-  // Por qué estas cifras (arquitectura/propuestas/empleos.md, «Los planes»): el precio por
+  // Por qué estas cifras (arquitectura/propuestas/talento.md, «Los planes»): el precio por
   // publicación baja con el volumen (S/ 19 suelta, S/ 4.08 en Contrata seguido, S/ 3.30 en
   // Varias sedes) y cada plan conviene desde unas 3 publicaciones sueltas.
   planes: [
@@ -69,11 +69,11 @@ window.EMPLEOS_DATOS = {
     },
   },
 
-  // Los nombres de los productos, en un solo lugar. «Empleos» es esta bolsa; el ERP es el
+  // Los nombres de los productos, en un solo lugar. «Talento» es esta bolsa; el ERP es el
   // sistema de gestión. La explicación acompaña al nombre la primera vez: el dueño no tiene
   // por qué saber qué es un ERP (EX-01).
   productos: {
-    empleosDireccion: 'empleos.coddvisor.com', // decidido el 28-nov-2026: subdominio propio
+    talentoDireccion: 'talento.coddvisor.com', // decidido el 28-nov-2026: subdominio y nombre propios
     erp: 'Coddvisor ERP',
     erpExplicado: 'el sistema con el que vende, cobra y lleva su caja',
   },

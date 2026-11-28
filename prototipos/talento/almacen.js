@@ -1,4 +1,4 @@
-/* Empleos Coddvisor, prototipo: el estado y sus reglas.
+/* Coddvisor Talento, prototipo: el estado y sus reglas.
    Todo vive en el navegador (localStorage). Nada se borra: un aviso se cierra,
    una postulación se retira o se cierra, un mensaje queda. El reloj es simulado
    para poder probar plazos: el modo de prueba lo adelanta.
@@ -6,8 +6,8 @@
 
 (function () {
   'use strict';
-  var D = window.EMPLEOS_DATOS;
-  var CLAVE = 'coddvisor-empleos-prototipo-v4'; // v4: planes de 30 días con cobro proporcional
+  var D = window.TALENTO_DATOS;
+  var CLAVE = 'coddvisor-talento-prototipo-v1'; // el prototipo se llamaba Empleos hasta el 28-nov-2026
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -319,7 +319,7 @@
     return estado.avisos.filter(function (a) { return a.empresaId === empresaId && a.estado === 'activo'; });
   }
 
-  window.EmpleosAlmacen = {
+  window.TalentoAlmacen = {
     leer: leer, guardar: guardar, cambiar: cambiar, deshacer: deshacer, reiniciar: reiniciar,
     get estado() { return estado; }, nuevoId: nuevoId, aplicarReglas: aplicarReglas,
     moverEtapa: moverEtapa, agregarMensaje: agregarMensaje,
