@@ -1,5 +1,6 @@
-# Revisa en cada cambio que el sistema cumple las bases de arquitectura/bases/.
-# Si una regla se incumple, el cambio no se puede unir a main.
+# Revisa en cada cambio que el sistema cumple las bases de arquitectura/bases/,
+# y que el sitio pasa sus pruebas y se arma. Si una regla se incumple, el
+# cambio no se puede unir a main.
 #
 # Corre en TODA solicitud de revisión, sin filtrar por carpetas, para que se pueda
 # marcar como obligatoria: con un filtro, una solicitud que no toque sistema/
@@ -15,9 +16,13 @@ permissions:
   contents: read
 
 # En una solicitud, un cambio nuevo reemplaza la revisión anterior. En main no se
-# cancela ninguna.
+# cancela ni se reemplaza ninguna: cada cambio tiene su propio grupo. Con un
+# grupo para toda la rama, GitHub deja esperando una sola corrida y cancela la
+# que ya esperaba; el 28-nov-2026 se perdió así la revisión de un cambio de main,
+# al unirse tres solicitudes en un minuto. «queue: max» no sirve aquí: GitHub no
+# lo acepta junto a cancel-in-progress, que las solicitudes necesitan.
 concurrency:
-  group: bases-${{ github.ref }}
+  group: bases-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -47,3 +52,26 @@ jobs:
   # postgres que no es superusuario. Corre en toda solicitud, como la de arriba.
   ensayo-en-supabase:
     uses: ./.github/workflows/ensayo-en-supabase.yml
+
+  # El sitio (web/): sus pruebas, con un PostgreSQL de prueba que aplica las
+  # migraciones de la base del sitio, y su armado, como npm run verificar en
+  # esta computadora. Corre en toda solicitud, como las de arriba, aunque no
+  # toque web/: así se puede marcar como obligatoria.
+  sitio:
+    name: 'Sitio: pruebas y armado'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run verificar
