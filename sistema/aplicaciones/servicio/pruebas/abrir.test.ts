@@ -215,6 +215,20 @@ describe("abrir el negocio", () => {
     assert.deepEqual(await filas("select nombre from nucleo.tenant where id = $1", [negocio]), [{ nombre: "Ferretería Los Pinos" }]);
   });
 
+  it("el nombre que escribe es el del negocio: lo lleva su lista de negocios, su empresa y su primer local", async () => {
+    const jarro = await cuentaNueva();
+    const negocio = await negocioCreado(jarro, conRuc(uuid7(), { local: "Ferretería Don Lucho" }));
+    // En la base son cuatro datos aparte: más adelante el local se renombra sin tocar el negocio.
+    for (const consulta of [
+      "select nombre from nucleo.tenant where id = $1",
+      "select nombre from control.negocio where tenant_id = $1",
+      "select nombre from nucleo.empresa where tenant_id = $1",
+      "select nombre from nucleo.establecimiento where tenant_id = $1",
+    ]) {
+      assert.deepEqual(await filas(consulta, [negocio]), [{ nombre: "Ferretería Don Lucho" }], consulta);
+    }
+  });
+
   it("sin RUC: se salta el régimen y la empresa queda sin número y sin régimen elegido", async () => {
     const jarro = await cuentaNueva();
     const negocio = await negocioCreado(jarro, { operacion: uuid7(), pais: "PE", ruc: null, regimen: null, rubro: "bodega", local: "  Bodega Doña Rosa  ", localidad: null });
