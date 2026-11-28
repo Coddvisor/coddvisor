@@ -390,6 +390,16 @@ comunidad. Una tabla común puede apuntar a los catálogos y, del plano de
 control, solo a `control.cuenta` (`controlQueCitaLoComun` en la configuración
 del verificador). (Cambio del 27-nov-2026, etapa 1 de la comunidad.)
 
+Una tabla de control no apunta a una tabla común ni a un catálogo. Una clave
+foránea traba la fila a la que apunta cada vez que se escribe, y Postgres anota
+en esa fila qué transacción la trabó. La aplicación lee lo común y los
+catálogos: con una clave así vería cuándo escribió el plano de control, por
+ejemplo cuándo alguien publicó sin firma. Lo que la tabla de control necesita de
+lo común o de un catálogo lo comprueba la puerta que escribe. Del plano de
+control a sí mismo, sí: `control.acceso` apunta a `control.cuenta`. (Cambio del
+28-nov-2026, etapa 2 de la comunidad,
+[comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.)
+
 **BD-04. La seguridad por fila está activa y forzada, y toda política filtra por el cliente activo.**
 Es la segunda barrera: si el programa olvida filtrar, la base no devuelve
 nada. Sin cliente activo en la transacción, no se ve ninguna fila. El cliente
