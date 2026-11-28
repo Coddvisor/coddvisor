@@ -1148,6 +1148,34 @@
     });
   });
 
+  // ---------- Si le cambian el rol o le quitan el acceso ----------
+  // Lo que la persona puede ver se lee al abrir el panel. Si otra persona le cambia el rol, cambia lo
+  // que permite su rol o le quita el acceso, el panel abierto quedaría mostrando lo viejo. Por eso se
+  // vuelve a preguntar quién es y qué puede, mientras la pestaña está a la vista y al volver a ella.
+  // Si cambió el rol o los permisos, se recarga solo; si ya no tiene acceso, vuelve a «Entrar».
+  var REVISAR_ROL_CADA = 20000;
+  var huellaRol = null;
+  var revisandoRol = false;
+  function huella(c) { return [c.rol].concat((c.permisos || []).slice().sort()).join('|'); }
+  function revisarRol() {
+    if (revisandoRol || huellaRol === null) return;
+    revisandoRol = true;
+    window.CoddvisorSesion.llamar('sitio_estado_ingreso', {}).then(function (r) {
+      revisandoRol = false;
+      if (r.estado === 401 || r.estado === 403 || (r.estado === 200 && !(r.cuerpo && r.cuerpo.colaborador))) {
+        huellaRol = null;
+        location.replace('/equipo/entrar/');
+        return;
+      }
+      if (r.estado !== 200 || huella(r.cuerpo) === huellaRol) return;
+      huellaRol = null;
+      decir('Su rol cambió. Actualizando el panel…');
+      setTimeout(function () { location.reload(); }, 1500);
+    });
+  }
+  setInterval(function () { if (document.visibilityState === 'visible') revisarRol(); }, REVISAR_ROL_CADA);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') revisarRol(); });
+
   // ---------- Al abrir ----------
   // Primero se revisa quién entró y qué puede hacer; las pestañas aparecen según su rol.
   window.CoddvisorSesion.llamar('sitio_estado_ingreso', {}).then(function (r) {
@@ -1161,6 +1189,7 @@
     // La sesión es de alguien del equipo: recién ahora se muestra quién entró.
     $('[data-quien-caja]').hidden = false;
     estado.permisos = r.cuerpo.permisos || [];
+    huellaRol = huella(r.cuerpo);
     $$('[data-pestana]').forEach(function (b) { b.hidden = !puede(PESTANAS[b.dataset.pestana]); });
     $('[data-quien]').textContent = r.cuerpo.nombre + ' (' + r.cuerpo.rol_nombre + ')';
     var pedida = location.hash.slice(1);
