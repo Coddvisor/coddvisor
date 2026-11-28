@@ -86,8 +86,10 @@ h3 { font-size:15px; font-weight:600; margin-top:16px; }
 .columnas { position:absolute; inset:0; display:flex; align-items:stretch; }
 .col-b { position:relative; flex:1 1 0; min-width:0; display:flex; align-items:flex-end; justify-content:center; padding:0 1px; border:0; background:transparent; cursor:pointer; }
 .col-b:hover .barra, .col-b:focus-visible .barra { filter:brightness(1.12); }
-.barra { position:relative; width:100%; max-width:24px; min-height:2px; border-radius:4px 4px 0 0; background:var(--grafico); }
-.col-b[aria-pressed="true"] .barra { background:var(--grafico-hoy); }
+/* Las barras llevan la franja de marca en degradado (azul real, celeste, ámbar). panel.js estira el
+   degradado a todo el alto del gráfico: solo las barras más altas llegan al ámbar. */
+.barra { position:relative; width:100%; max-width:24px; min-height:2px; border-radius:4px 4px 0 0; background:linear-gradient(to top, var(--azul-real) 0%, var(--celeste) 50%, var(--ambar-claro) 78%, var(--ambar) 100%) bottom / 100% 100% no-repeat; }
+.col-b[aria-pressed="true"] .barra { box-shadow:0 0 0 2px var(--tarjeta), 0 0 0 4px var(--tinta); }
 .barra-val { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); padding-bottom:4px; font:600 12px/1 var(--sans); color:var(--tinta); white-space:nowrap; }
 .col-et { position:absolute; top:100%; left:50%; transform:translateX(-50%); padding-top:8px; font:400 11px/1 var(--mono); color:var(--texto-3); white-space:nowrap; }
 /* La última fecha se alinea a la derecha para no salirse de la tarjeta. */
@@ -114,7 +116,7 @@ thead th { color:var(--texto-2); font-weight:600; font-size:13px; }
 .emb-pct { flex-basis:100%; color:var(--texto-2); font-size:13px; }
 .barra-det { color:var(--texto-3); font-size:12px; margin-top:4px; }
 .pista { height:10px; margin-top:6px; border-radius:4px; background:var(--superficie); overflow:hidden; }
-.pista-barra { height:100%; border-radius:0 4px 4px 0; background:var(--grafico); }
+.pista-barra { height:100%; border-radius:0 4px 4px 0; background:var(--franja) left / 100% 100% no-repeat; }
 .embudo .pista { height:16px; }
 
 /* ---------- Pedidos ---------- */

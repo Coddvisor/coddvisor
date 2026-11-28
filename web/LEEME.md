@@ -400,8 +400,17 @@ correo con un enlace igual al de la invitación para que cree una nueva (y el pa
 **Cómo sale el correo:** lo manda la base con Resend (pg_net y la clave `resend_api_key` de la
 bóveda de Supabase, la misma de los avisos de Preguntas). La clave no pasa por el navegador ni por
 el repositorio. Sin esa clave, o si el correo no se puede encolar, la invitación se crea igual y el
-panel dice «No salió por correo»: el enlace se manda a mano, como antes. Los textos del correo están
-en `sitio.enviar_enlace` (migración `20261128120000_sitio_invitacion_por_correo.sql`).
+panel dice «No salió por correo»: el enlace se manda a mano, como antes.
+
+**Cómo se ve el correo:** con la marca del sitio (logotipo sobre cobalto, la franja de colores, un
+botón ámbar «Crear mi contraseña» y el enlace de respaldo), más una versión de solo texto para quien
+no ve diseño. El asunto, el texto y el HTML son filas de la tabla `sitio.correos` (`invitacion` y
+`contrasena_nueva`), con marcas como `{{nombre}}`, `{{rol}}`, `{{url}}` y `{{plazo}}`: se cambian sin
+tocar el programa (migración `20261128210000_sitio_correo_de_invitacion.sql`). El logotipo del correo
+es `public/correo/coddvisor-logotipo-fondo-oscuro.png`, hecho de `marca/logo/png/`.
+
+**Entrar sin sesión:** quien abre `/equipo/` sin haber entrado va directo a «Entrar», antes de que se
+vea nada del panel. Con una sesión guardada, el panel queda oculto hasta que la base la confirma.
 
 **Cómo se crea la cuenta:** la crea la función de Supabase **`equipo-invitacion`**
 (`supabase/funciones/equipo-invitacion/`), con la llave secreta que Supabase le entrega a la función

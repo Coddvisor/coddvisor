@@ -26,6 +26,8 @@ for (const [ruta, md] of Object.entries(archivos)) {
 ---
 <Equipo titulo="Visitas y pedidos | Coddvisor">
 <!-- preguntas.js arma la firma de cada pregunta con la misma regla que el sitio. -->
+<!-- Sin sesión guardada, directo a «Entrar», antes de mostrar nada del panel. sesion.js ya cargó. -->
+<script slot="cabeza" is:inline>if (!window.CoddvisorSesion || !window.CoddvisorSesion.hay()) location.replace('/equipo/entrar/');</script>
 <script slot="cabeza" is:inline src="/preguntas.js" defer></script>
 <script slot="cabeza" is:inline src="/equipo/cifras.js" defer></script>
 <script slot="cabeza" is:inline src="/equipo/panel.js" defer></script>
@@ -33,7 +35,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <!-- Cómo firma quien pregunta en una guía: las mismas listas del sitio (servidor/firma.js). -->
 <script type="application/json" data-firma-listas set:html={JSON.stringify(listas).replace(/</g, '\\u003c')}></script>
 
-<div class="eq-quien" slot="barra">
+<div class="eq-quien" slot="barra" data-quien-caja hidden>
   <span data-quien></span>
   <button type="button" class="eq-salir" data-salir>Salir</button>
 </div>
@@ -59,7 +61,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
 </nav>
 
 <!-- Un solo filtro para Análisis y Pedidos: la escala de tiempo. El periodo se elige tocando una barra. -->
-<div class="eq-filtros" data-filtros>
+<div class="eq-filtros" data-filtros hidden>
   <div class="seg" role="radiogroup" aria-label="Ver por">
     <button type="button" role="radio" aria-checked="true" data-escala="dia">Por día</button>
     <button type="button" role="radio" aria-checked="false" data-escala="semana">Por semana</button>
@@ -70,7 +72,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
   <p class="eq-actualizado"><span data-actualizado></span> <button type="button" class="boton-2 boton-chico" data-actualizar>Actualizar</button></p>
 </div>
 
-<p class="estado" data-estado role="status" aria-live="polite">Cargando las cifras…</p>
+<p class="estado" data-estado role="status" aria-live="polite">Revisando su sesión…</p>
 
 <div data-contenido hidden>
 <div data-panel="analisis" class="eq-panel">

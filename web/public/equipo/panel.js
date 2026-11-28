@@ -227,7 +227,10 @@
         + suyas.map(function (x) { return '. Nota: ' + x.n.texto; }).join(''));
       if (suyas.length) b.appendChild(el('span', 'nota-marca', suyas.map(function (x) { return x.num; }).join(',')));
       var barra = el('span', 'barra');
-      barra.style.height = (p.entradas / tope * 100) + '%';
+      var alto = p.entradas / tope * 100;
+      barra.style.height = alto + '%';
+      // El degradado mide todo el alto del gráfico: el color acompaña a la altura.
+      if (alto > 0) barra.style.backgroundSize = '100% ' + (10000 / alto) + '%';
       if (p.periodo === d.periodo) {
         var valor = el('span', 'barra-val', numero.format(p.entradas));
         barra.appendChild(valor);
@@ -312,7 +315,9 @@
       fila.appendChild(cab);
       var pista = el('div', 'pista');
       var barra = el('div', 'pista-barra');
-      barra.style.width = Math.max(p.valor ? 1.5 : 0, p.valor / base * 100) + '%';
+      var largo = Math.max(p.valor ? 1.5 : 0, p.valor / base * 100);
+      barra.style.width = largo + '%';
+      if (largo > 0) barra.style.backgroundSize = (10000 / largo) + '% 100%';
       pista.appendChild(barra);
       fila.appendChild(pista);
       caja.appendChild(fila);
@@ -442,7 +447,9 @@
       fila.appendChild(cab);
       var pista = el('div', 'pista');
       var b = el('div', 'pista-barra');
-      b.style.width = Math.max(1.5, f.valor / max * 100) + '%';
+      var largo = Math.max(1.5, f.valor / max * 100);
+      b.style.width = largo + '%';
+      b.style.backgroundSize = (10000 / largo) + '% 100%';
       pista.appendChild(b);
       fila.appendChild(pista);
       if (f.detalle) fila.appendChild(el('p', 'barra-det', f.detalle));
@@ -1062,6 +1069,8 @@
     }
     if (!r.cuerpo.colaborador) { location.replace('/equipo/entrar/'); return; }
     estado.yo = r.cuerpo;
+    // La sesión es de alguien del equipo: recién ahora se muestra quién entró.
+    $('[data-quien-caja]').hidden = false;
     estado.permisos = r.cuerpo.permisos || [];
     $$('[data-pestana]').forEach(function (b) { b.hidden = !puede(PESTANAS[b.dataset.pestana]); });
     $('[data-quien]').textContent = r.cuerpo.nombre + ' (' + r.cuerpo.rol_nombre + ')';
