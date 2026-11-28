@@ -27,7 +27,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <Equipo titulo="Visitas y pedidos | Coddvisor">
 <!-- preguntas.js arma la firma de cada pregunta con la misma regla que el sitio. -->
 <!-- Sin sesión guardada, directo a «Entrar», antes de mostrar nada del panel. sesion.js ya cargó. -->
-<script slot="cabeza" is:inline>if (!window.CoddvisorSesion || !window.CoddvisorSesion.hay()) location.replace('/equipo/entrar/');</script>
+<script slot="cabeza" is:inline>if (!window.CoddvisorSesion || !window.CoddvisorSesion.hay()) { document.documentElement.setAttribute('data-saliendo', ''); location.replace('/equipo/entrar/'); }</script>
 <script slot="cabeza" is:inline src="/preguntas.js" defer></script>
 <script slot="cabeza" is:inline src="/equipo/cifras.js" defer></script>
 <script slot="cabeza" is:inline src="/equipo/panel.js" defer></script>

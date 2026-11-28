@@ -48,6 +48,10 @@ h3 { font-size:15px; font-weight:600; margin-top:16px; }
   --texto-claro-2:color-mix(in srgb, var(--fondo) 84%, var(--celeste));
   --franja:linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%);
 }
+/* Sin sesión, /equipo/ se va a «Entrar» apenas abre (src/pages/equipo/index.astro). Mientras llega,
+   no se dibuja nada del panel: solo la franja de arriba, que es igual en las dos páginas. */
+html[data-saliendo] main { visibility: hidden; }
+
 .eq-barra { background:var(--cobalto); color:var(--fondo); --logo-gato:var(--ambar); --logo-palabra:var(--fondo); }
 .eq-barra::after { content:""; display:block; height:3px; background:var(--franja); }
 .eq-barra-in { max-width:1120px; margin:0 auto; min-height:64px; padding:10px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
