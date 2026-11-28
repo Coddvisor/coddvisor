@@ -281,7 +281,7 @@
         '<div class="portada-dentro"><p class="nota" style="letter-spacing:0.08em;text-transform:uppercase;color:var(--celeste)">Software de gestión para mypes del Perú</p>' +
         '<h1>Vea <span style="color:var(--celeste)">cada día</span> cómo le va a su negocio.</h1>' +
         '<p>Venta, caja, inventario y planilla en un solo lugar.</p>' +
-        '<div class="caja-aviso info separado"><span aria-hidden="true">ℹ</span><div><p><strong>Así se vería el menú del sitio.</strong> «Empleos» es la entrada nueva: lleva a la bolsa de trabajo gratis, con las mismas cuentas de Coddvisor. Las demás entradas aquí no funcionan.</p>' +
+        '<div class="caja-aviso info separado"><span aria-hidden="true">ℹ</span><div><p><strong>Así se vería el menú del sitio.</strong> «Empleos» es la entrada nueva: lleva a <strong>' + h(D.productos.empleosDireccion) + '</strong>, la bolsa de trabajo gratis, con las mismas cuentas de Coddvisor. Las demás entradas aquí no funcionan.</p>' +
         '<p><a class="boton" href="#/">Ir a Empleos</a></p></div></div></div></div>',
     };
   }

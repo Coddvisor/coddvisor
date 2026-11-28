@@ -73,6 +73,7 @@ window.EMPLEOS_DATOS = {
   // sistema de gestión. La explicación acompaña al nombre la primera vez: el dueño no tiene
   // por qué saber qué es un ERP (EX-01).
   productos: {
+    empleosDireccion: 'empleos.coddvisor.com', // decidido el 28-nov-2026: subdominio propio
     erp: 'Coddvisor ERP',
     erpExplicado: 'el sistema con el que vende, cobra y lleva su caja',
   },

@@ -19,7 +19,7 @@ queda esperando una respuesta que no llega.
 
 | Decisión | Qué quiere decir |
 |---|---|
-| **Página aparte, mismas cuentas** | Una sección pública propia (por ejemplo `coddvisor.com/empleos/`) con las cuentas de Coddvisor. El menú del sitio suma la entrada «Empleos» |
+| **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `empleos.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Empleos» |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
 | **RUC opcional, con insignia** | Cualquiera publica. Quien valida su RUC lleva «RUC verificado» y sale primero. Sin RUC, un tope de avisos activos a la vez |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
@@ -370,6 +370,74 @@ culpables, y nada de texto libre en la primera versión.
 
 ## Dónde vive en Coddvisor
 
+### La dirección: `empleos.coddvisor.com`
+
+Decidido el 28-nov-2026: Empleos vive en su propio subdominio,
+`empleos.coddvisor.com`. Es gratis, porque es parte del dominio que ya se tiene.
+No se compra otro dominio.
+
+| Sitio | Qué tiene |
+|---|---|
+| `www.coddvisor.com` | El sitio, el blog, las herramientas y la comunidad |
+| `app.coddvisor.com` | Coddvisor ERP, el sistema de gestión |
+| `empleos.coddvisor.com` | La bolsa de trabajo: avisos, postulantes y negocios |
+
+**Por qué un subdominio.**
+- **Sigue siendo Coddvisor.** Lleva la marca, las mismas cuentas y el mismo
+  diseño, y desde el ERP se llega con un toque.
+- **Aísla lo que publican otros.** Los avisos y los perfiles son contenido de
+  terceros, y un aviso falso o reportado queda en un sitio aparte, no en el
+  del producto principal.
+- **Crece sin mudarse.** Tiene su propio programa en Cloudflare y su propio
+  ritmo de cambios.
+
+**Lo que se acepta a cambio.** Para Google, un subdominio crece casi como un
+sitio aparte: no hereda del todo lo que ya ganó `www.coddvisor.com`. Se
+compensa con enlaces entre los dos sitios: el menú y el pie de `www` llevan a
+Empleos, y Empleos lleva al sitio y al ERP. El subdominio se da de alta como
+propiedad propia en Search Console, con su mapa de avisos.
+
+**Qué implica construirlo.**
+
+1. **En Cloudflare**, el proyecto que sirva Empleos se agrega con el dominio
+   personalizado `empleos.coddvisor.com`, y Cloudflare crea el registro del
+   DNS solo. Hace falta que `coddvisor.com` ya esté en Cloudflare
+   (`sistema/herramientas/repartidor/mudar-el-dns.md`).
+2. **Las páginas públicas se arman en el borde de Cloudflare.** Los avisos
+   cambian todo el día y Google tiene que leerlos con sus datos de oferta de
+   empleo. Por eso no pueden ser páginas fijas, como el resto del sitio. Las
+   privadas (mi perfil, mis postulaciones, el tablero) pueden ser archivos
+   fijos que piden datos, como el panel del ERP. El plan gratuito de Workers
+   tiene un tope diario de pedidos; pasarlo es un gasto que decide el
+   fundador.
+3. **La sesión.** Es la misma cuenta, pero cada sitio guarda su propia sesión:
+   la cookie del ERP no sirve en Empleos, ni al revés. Así, un descuido en un
+   sitio no abre el otro. Quien entra con Google ve la misma cuenta en los
+   dos. Esta decisión se confirma en la página del módulo, con la de
+   identidad.
+4. **El menú del sitio** suma `{ texto: 'Empleos', href:
+   'https://empleos.coddvisor.com/' }` en `web/src/datos/navegacion.ts` el día
+   en que Empleos exista, porque ese archivo manda que solo entre lo que ya
+   existe. El ERP, para quien ya es cliente, suma un acceso a «Contratar».
+5. **Las direcciones dentro del subdominio**, pensadas para Google y para
+   crecer:
+   - `/`: la portada.
+   - `/lima/los-olivos/cocina/`: páginas por lugar y oficio.
+   - `/aviso/ayudante-de-panaderia-los-olivos-a1`: cada aviso.
+   - `/negocio/panaderia-trigo-dorado`: la ficha de cada negocio.
+   - `/mi-perfil`, `/mis-postulaciones` y `/panel`: privadas, que Google no
+     lee.
+
+**Se rompe si:**
+- **Empleos se vuelve una marca propia, con otro público.** Se pasa a un
+  dominio propio con redirecciones permanentes.
+- **El abogado pide que la bolsa opere con otra razón social.** Puede pedir
+  otro dominio a su nombre.
+- **Llega un segundo país.** Se decide entre `empleos.coddvisor.com/co/` y un
+  dominio de ese país.
+
+### Los nombres y la pantalla
+
 **Dos productos, dos nombres.** Empleos es la bolsa de trabajo. **Coddvisor
 ERP** es el sistema de gestión: vender, cobrar y llevar la caja. Las pantallas
 de Empleos lo nombran así para no confundirlos, y la primera vez lo explican
@@ -388,12 +456,8 @@ cambia en un solo lugar.
 
 En el celular, lo mismo va en una columna, en el orden más útil.
 
-- **En el sitio**, una entrada «Empleos» en el menú: es una línea en
-  `web/src/datos/navegacion.ts`. Se agrega cuando la página exista, porque ese
-  archivo manda que solo entre lo que ya existe.
-- **Los avisos públicos**, en `coddvisor.com/empleos/`, para que los
-  encuentren los buscadores. Cada aviso puede llevar los datos estructurados
-  de oferta de empleo que leen los buscadores.
+### El módulo
+
 - **Un módulo nuevo, `empleo`**, que usa `nucleo` e `identidad` (la cuenta).
   Publicar como negocio abre un negocio en Coddvisor
   (`identidad.abrir_negocio`). Esa es la puerta de entrada al sistema de

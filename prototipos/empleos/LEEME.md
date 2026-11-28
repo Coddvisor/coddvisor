@@ -23,6 +23,25 @@ Y en el navegador: <http://localhost:8080/prototipos/empleos/>
 Hace falta abrirlo desde la raíz, porque usa los colores de
 `marca/colores.css` y las medidas de `sistema/diseno/medidas.css`.
 
+## Publicarlo en `empleos.coddvisor.com`
+
+El prototipo toma colores, letras y logos de otras carpetas del repositorio.
+Para subirlo a Cloudflare Pages se arma una carpeta que funciona sola:
+
+```bash
+python3 prototipos/empleos/empaquetar.py
+```
+
+Deja `prototipos/empleos/dist/` y `prototipos/empleos/empleos-coddvisor.zip`,
+que Git no sube. El zip se arrastra a Cloudflare Pages: proyecto
+`coddvisor-empleos`, con el dominio personalizado `empleos.coddvisor.com`. Los
+pasos están en la propuesta, «La dirección».
+
+La carpeta lleva `_headers` con `X-Robots-Tag: noindex`, y la página lleva
+`<meta name="robots" content="noindex">`: los buscadores no la muestran. Los
+datos siguen siendo de ejemplo, y cada visitante tiene los suyos en su
+navegador.
+
 ## La franja de prueba
 
 Arriba de todo está la franja «Prototipo con datos de ejemplo»:
@@ -98,6 +117,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
+| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare Pages. |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
 real salen del catálogo de textos (EX-19).
