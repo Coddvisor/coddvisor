@@ -33,9 +33,21 @@ python3 prototipos/empleos/empaquetar.py
 ```
 
 Deja `prototipos/empleos/dist/` y `prototipos/empleos/empleos-coddvisor.zip`,
-que Git no sube. El zip se arrastra a Cloudflare Pages: proyecto
-`coddvisor-empleos`, con el dominio personalizado `empleos.coddvisor.com`. Los
-pasos están en la propuesta, «La dirección».
+que Git no sube.
+
+Está publicado desde el 28-nov-2026 en Cloudflare como un **Worker con archivos
+fijos**, `coddvisor-empleos` (cuenta Coddvisor), con el dominio personalizado
+`empleos.coddvisor.com`. Para actualizarlo:
+
+1. Arme el zip de nuevo con la línea de arriba.
+2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-empleos** y luego
+   **Nueva implementación**.
+3. Arrastre los archivos de `dist/` (o el zip) y toque **Implementar**.
+
+Si el dominio hay que volver a conectarlo: en el Worker, pestaña **Dominios**,
+toque **Añadir dominio**, elija la zona **coddvisor.com** de la lista (no
+escriba el nombre completo: así no la encuentra) y ponga `empleos` como
+subdominio.
 
 La carpeta lleva `_headers` con `X-Robots-Tag: noindex`, y la página lleva
 `<meta name="robots" content="noindex">`: los buscadores no la muestran. Los
@@ -117,7 +129,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
-| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare Pages. |
+| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
 real salen del catálogo de textos (EX-19).

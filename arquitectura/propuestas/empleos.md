@@ -399,10 +399,11 @@ propiedad propia en Search Console, con su mapa de avisos.
 
 **Qué implica construirlo.**
 
-1. **En Cloudflare**, el proyecto que sirva Empleos se agrega con el dominio
+1. **En Cloudflare**, el programa que sirva Empleos lleva el dominio
    personalizado `empleos.coddvisor.com`, y Cloudflare crea el registro del
-   DNS solo. Hace falta que `coddvisor.com` ya esté en Cloudflare
-   (`sistema/herramientas/repartidor/mudar-el-dns.md`).
+   DNS y el certificado solos. Desde el 28-nov-2026 el prototipo ya está ahí:
+   un Worker con archivos fijos, `coddvisor-empleos`
+   (`prototipos/empleos/LEEME.md`, «Publicarlo»).
 2. **Las páginas públicas se arman en el borde de Cloudflare.** Los avisos
    cambian todo el día y Google tiene que leerlos con sus datos de oferta de
    empleo. Por eso no pueden ser páginas fijas, como el resto del sitio. Las
