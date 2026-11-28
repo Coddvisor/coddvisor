@@ -2,7 +2,7 @@
 // Lo pidió la fundadora el 28-nov-2026: en el celular, una tabla ancha del blog se cortaba y no se
 // podía mover. La caja la pone astro.config.mjs al armar cada artículo (envolverTablas) y su estilo
 // vive en public/estilos.css (.tabla-caja). Estas pruebas arman los artículos de verdad, con el mismo
-// programa y la misma configuración que usa el sitio.
+// programa y la misma configuración que usa el sitio. También cuidan que una fórmula larga se parta.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,20 +43,28 @@ test('una tabla dentro de una lista o de una cita también va en su caja, y nunc
   assert.doesNotMatch(html, /tabla-caja">\s*<div class="tabla-caja/, 'una tabla quedó en dos cajas');
 });
 
+// El cuerpo de la regla de estilos.css que empieza en la línea con este selector (no las de @media,
+// que van con sangría).
+const regla = (selector) => {
+  const lineas = leer('public/estilos.css').split('\n');
+  const inicio = lineas.findIndex((l) => l.startsWith(selector + ' {'));
+  assert.ok(inicio >= 0, `falta la regla ${selector} en estilos.css`);
+  return lineas.slice(inicio).join('\n').split('}')[0];
+};
+
 test('la caja se desliza de lado y la tabla de adentro se ve igual que antes', () => {
-  const css = leer('public/estilos.css');
-  // El cuerpo de la regla que empieza en la línea con este selector (no las de @media, con sangría).
-  const regla = (selector) => {
-    const inicio = css.split('\n').findIndex((l) => l.startsWith(selector + ' {'));
-    assert.ok(inicio >= 0, `falta la regla ${selector} en estilos.css`);
-    return css.split('\n').slice(inicio).join('\n').split('}')[0];
-  };
   assert.match(regla('.tabla-caja'), /overflow-x:auto/, 'la caja debe deslizarse de lado');
   // La tabla sigue ocupando todo el ancho de su caja: una tabla que cabe no cambia.
   assert.match(regla('.art-cuerpo table'), /width:100%/);
   assert.doesNotMatch(regla('.art-cuerpo table'), /display:/, 'la tabla debe seguir siendo tabla');
   // Una tabla dentro de un punto de una lista no ensancha la lista.
   assert.match(regla('.art-cuerpo ul, .art-cuerpo ol'), /grid-template-columns:minmax\(0, 1fr\)/);
+});
+
+test('una fórmula o una dirección larga se parte y no se sale de la pantalla', () => {
+  // «Su lista de clientes en Excel» y «Lo que sus ventas le dicen de su cliente» traen fórmulas sin
+  // espacios de hasta 85 caracteres. En el celular sacaban de la pantalla los pasos que las llevan.
+  assert.match(regla('.art-cuerpo code'), /overflow-wrap:anywhere/);
 });
 
 test('package.json nombra a Sätteri en la misma versión que trae Astro', () => {

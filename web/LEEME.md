@@ -135,6 +135,9 @@ caja. Aun así, en el celular se lee mejor una tabla de pocas columnas. Una tabl
 HTML no entra sola en su caja: va dentro de `<div class="tabla-caja">`. `pruebas/tablas.test.mjs`
 falla si alguna tabla queda fuera.
 
+**Las fórmulas.** Una fórmula o una dirección larga entre acentos graves (`` `=SI(...)` ``) no tiene
+espacios donde partirse. En el celular se parte donde haga falta, y al copiarla sale entera.
+
 ## Calendario de revisión
 
 Fechas en que algo del sitio queda viejo si nadie lo revisa:
