@@ -21,6 +21,8 @@
   function E() { return A.estado; }
   function cuando(dia) { return relativo.format(dia - E().hoy, 'day'); }
   function fecha(dia) { return new Date(dia * 86400000).toLocaleDateString(D.pais.idioma, { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  // En español el mes va en minúscula; algunos navegadores lo dan con mayúscula cuando va solo.
+  function mes(dia) { return new Date(dia * 86400000).toLocaleDateString(D.pais.idioma, { month: 'long', timeZone: 'UTC' }).toLowerCase(); }
   function periodo(clave) { return D.periodosSueldo.filter(function (p) { return p.clave === clave; })[0].texto; }
   function sueldo(s) {
     var monto = s.tipo === 'rango' && s.max > s.min ? dinero.format(s.min) + ' a ' + dinero.format(s.max) : dinero.format(s.min);
@@ -257,10 +259,11 @@
       '<input type="search" name="q" aria-label="¿Qué trabajo busca?" placeholder="¿Qué trabajo busca? Por ejemplo, cocina" value="' + h(filtros.q) + '">' +
       '<select name="distrito" aria-label="¿Dónde?"><option value="">Todos los distritos</option>' + D.distritos.map(function (d) { return '<option' + (filtros.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select>' +
       '<button class="boton" type="submit">Buscar</button></form>' +
-      '<div class="promesas"><span>Gratis para postular y para publicar</span><span>Sueldo en cada aviso</span><span>Siempre sabrá en qué va su postulación</span></div>' +
+      '<div class="promesas"><span>Postular es gratis, siempre</span><span>Sueldo en cada aviso</span><span>Siempre sabrá en qué va su postulación</span></div>' +
       '</div></section>';
     var cuantosFiltros = filtros.jornadas.length + (filtros.soloRuc ? 1 : 0);
-    var paraNegocios = '<div class="tarjeta separado"><h3>¿Busca personal?</h3><p class="ayuda">Publique gratis en 3 minutos. Sin tope de avisos con RUC verificado y sin pagar por ver postulantes.</p><a class="boton-3 ancho" href="#/entrar/empresa">Publicar un aviso</a></div>';
+    var gratis = D.planes.filter(function (x) { return x.clave === P.planInicial; })[0];
+    var paraNegocios = '<div class="tarjeta separado"><h3>¿Busca personal?</h3><p class="ayuda">' + gratis.publicacionesPorMes + ' avisos gratis al mes, listos en 3 minutos. Ver y hablar con todos sus postulantes no cuesta nada.</p><a class="boton-3 ancho" href="#/entrar/empresa">Publicar un aviso</a></div>';
     // En el celular los filtros se pliegan para que los avisos se vean primero.
     var abiertos = window.matchMedia('(min-width: 60rem)').matches || filtrosAbiertos;
     html += '<div class="marco"><div class="con-filtros"><aside class="filtros" aria-label="Filtros"><details data-filtros' + (abiertos ? ' open' : '') + '><summary class="boton-3">Filtros' + (cuantosFiltros ? ' (' + cuantosFiltros + ')' : '') + '</summary><form data-form="filtros">' +
@@ -487,9 +490,22 @@
       '<div class="campo"><label for="ex">En una frase, ¿cómo es su negocio? (opcional)</label><input id="ex" name="descripcion" type="text" maxlength="160" value="' + h(e.descripcion) + '"></div>' +
       '<div class="campo"><label for="eruc">RUC (opcional)</label>' +
       (e.rucVerificado ? '<p>' + insignia(e) + '</p>' : '<input id="eruc" name="ruc" type="text" inputmode="numeric" maxlength="11" value="' + h(e.ruc || '') + '" placeholder="20123456789">') +
-      '<p class="nota">Con RUC verificado sus avisos llevan la insignia, salen primero y no tienen tope. Sin RUC puede tener ' + P.avisosActivosSinRuc + ' avisos a la vez.</p></div>' +
+      '<p class="nota">Con RUC verificado sus avisos llevan la insignia y salen primero. Sin RUC puede tener ' + P.avisosActivosSinRuc + ' avisos activos a la vez.</p></div>' +
       '<div class="error-campo" data-error hidden></div>' +
       '<button class="boton ancho" type="submit">' + (nuevo ? 'Guardar y publicar mi primer aviso' : 'Guardar cambios') + '</button></form></div>';
+  }
+
+  // ---------- El cupo del mes ----------
+  function bloqueCupo(cupo) {
+    var s = sesion();
+    var pidio = s.empresa && E().interesEnPlanes.some(function (x) { return x.empresaId === s.empresa.id; });
+    var barra = '<div class="barra-opinion" aria-hidden="true"><span style="width:' + Math.round((Math.min(cupo.usadas, cupo.total) / cupo.total) * 100) + '%;background:' + (cupo.quedan ? 'var(--grafico)' : 'var(--ambar)') + '"></span></div>';
+    if (cupo.quedan) {
+      return '<section class="tarjeta"><div class="fila entre"><h3 style="margin:0">Publicaciones gratis de ' + h(mes(E().hoy)) + '</h3><span class="cifra">' + cupo.usadas + ' de ' + cupo.total + '</span></div>' + barra +
+        '<p class="nota" style="margin:0">Le ' + (cupo.quedan === 1 ? 'queda 1' : 'quedan ' + cupo.quedan) + '. Publicar o renovar un aviso usa una. Vuelven el ' + h(fecha(cupo.vuelven)) + '. Ver y hablar con sus postulantes no cuenta.</p></section>';
+    }
+    return '<section class="caja-aviso info"><span aria-hidden="true">📅</span><div><p><strong>Usó sus ' + cupo.total + ' publicaciones gratis de ' + h(mes(E().hoy)) + '.</strong> Vuelven el ' + h(fecha(cupo.vuelven)) + '. Mientras tanto, sus avisos activos siguen recibiendo postulantes.</p>' +
+      (pidio ? '<p>Anotamos que quiere publicar más. Le avisaremos.</p>' : '<p><button class="boton-2" type="button" data-accion="quiero-mas">Quiero publicar más</button></p>') + '</div></section>';
   }
 
   // ---------- Panel del negocio ----------
@@ -506,8 +522,11 @@
       var a = A.aviso(p.avisoId);
       return a.empresaId === e.id && p.etapa === 'nueva' && (p.fecha + P.plazoRespuestaDias) - E().hoy <= 3;
     });
-    var html = '<div class="pila"><div class="fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div><a class="boton" href="#/empresa/publicar">Publicar un aviso gratis</a></div>';
-    if (!e.rucVerificado) html += '<div class="caja-aviso info"><span aria-hidden="true">✓</span><p>Valide su RUC: sus avisos saldrán primero, con la insignia, y sin tope. <a href="#/empresa/datos">Validar ahora</a></p></div>';
+    var cupo = A.cupoDelMes(e.id);
+    var html = '<div class="pila"><div class="fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div>' +
+      (cupo.quedan ? '<a class="boton" href="#/empresa/publicar">Publicar un aviso</a>' : '') + '</div>';
+    html += bloqueCupo(cupo);
+    if (!e.rucVerificado) html += '<div class="caja-aviso info"><span aria-hidden="true">✓</span><p>Valide su RUC: sus avisos saldrán primero, con la insignia, y podrá tener más avisos activos a la vez. <a href="#/empresa/datos">Validar ahora</a></p></div>';
     if (esperando.length) {
       var porAviso = esperando[0].avisoId;
       html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
@@ -523,7 +542,7 @@
         '<div style="margin:var(--espacio-2) 0">' + sueldo(a.sueldo) + '</div>' +
         '<div class="fila">' + ETAPAS_EMPRESA.map(function (et) { return '<span class="etiqueta' + (et.clave === 'nueva' && n('nueva') ? ' etiqueta-aviso' : '') + '">' + h(et.texto) + ': <strong class="cifra">' + n(et.clave) + '</strong></span>'; }).join('') + '</div>' +
         '<div class="fila separado"><a class="boton-2" href="#/empresa/aviso/' + a.id + '">Ver postulantes</a>' +
-        (a.estado === 'vencido' ? '<button class="boton-3" type="button" data-accion="renovar" data-aviso="' + a.id + '">Renovar ' + P.duracionAvisoDias + ' días</button>' : '') +
+        (a.estado === 'vencido' && cupo.quedan ? '<button class="boton-3" type="button" data-accion="renovar" data-aviso="' + a.id + '">Renovar ' + P.duracionAvisoDias + ' días (usa 1 publicación)</button>' : '') +
         (a.estado === 'activo' ? '<button class="boton-texto" type="button" data-accion="cerrar-aviso" data-aviso="' + a.id + '">Cerrar aviso</button>' : '') + '</div></section>';
     }).join('');
     html += '<section class="tarjeta"><h2>Así lo ven los postulantes</h2>' + bloqueReputacion(e.id) + '</section></div>';
@@ -552,10 +571,13 @@
     if (!s.empresa) { ir('/empresa/datos'); return ''; }
     var e = s.empresa;
     var b = leerBorrador(e);
-    var tope = !e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc;
+    var cupo = A.cupoDelMes(e.id);
+    var tope = !cupo.quedan || (!e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc);
     var pasos = '<ol class="pasos" aria-label="Paso ' + b.paso + ' de 3">' + [1, 2, 3].map(function (i) { return '<li class="' + (i <= b.paso ? 'hecho' : '') + '"></li>'; }).join('') + '</ol>';
     var html = '<div class="columna"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' + pasos;
-    if (tope) html += '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Para publicar más a la vez, <a href="#/empresa/datos">valide su RUC</a> o cierre uno.</p></div>';
+    if (!cupo.quedan) html += bloqueCupo(cupo);
+    else if (tope) html += '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Para publicar más a la vez, <a href="#/empresa/datos">valide su RUC</a> o cierre uno.</p></div>';
+    else html += '<p class="nota">Le ' + (cupo.quedan === 1 ? 'queda 1 publicación gratis' : 'quedan ' + cupo.quedan + ' publicaciones gratis') + ' en ' + h(mes(E().hoy)) + '.</p>';
     if (b.paso === 1) {
       html += '<form data-form="paso1" data-vivo="paso1"><h1>¿A quién busca?</h1><p class="ayuda">Elija un oficio y le armamos el aviso. Puede cambiar todo.</p>' +
         '<div class="campo">' + chips('oficio', D.oficios.map(function (o) { return { clave: o.clave, texto: o.nombre }; }), [b.oficio], 'radio') + '</div>' +
@@ -591,7 +613,7 @@
         (estafa ? '<div class="caja-aviso atencion" role="alert"><span aria-hidden="true">⚠</span><p>Su aviso menciona <strong>' + h(estafa.join(', ')) + '</strong>. En Coddvisor nunca se le cobra al postulante: ni uniforme, ni examen, ni curso. Si lo da usted, dígalo así: «le damos el uniforme».</p></div>' : '') +
         '<h2 class="separado">Así se verá</h2><div class="tarjeta"><h3>' + h(vista.titulo) + '</h3><p class="ayuda">' + h(e.nombre) + '</p>' + sueldo(vista.sueldo) +
         '<div class="fila" style="margin-top:var(--espacio-2)">' + insignia(e) + '<span class="etiqueta">' + h(b.distrito) + '</span><span class="etiqueta">' + h(b.jornada) + '</span></div></div>' +
-        '<p class="nota">Recibe postulaciones por ' + P.duracionAvisoDias + ' días. Después vence solo y lo renueva con un toque.</p>' +
+        '<p class="nota">Recibe postulaciones por ' + P.duracionAvisoDias + ' días. Después vence solo y lo renueva con un toque. Será su publicación ' + (cupo.usadas + 1) + ' de ' + cupo.total + ' de ' + h(mes(E().hoy)) + '.</p>' +
         '<div class="fila separado"><button class="boton-3" type="button" data-accion="paso" data-paso="2">Atrás</button><button class="boton" type="submit" style="flex:1"' + ((disc && !b.revisado) || tope ? ' disabled' : '') + '>Publicar aviso</button></div></form>';
     }
     return html + '</div>';
@@ -803,6 +825,14 @@
       entrar('empresa', id, '');
     },
     'cerrar-dialogo': cerrarDialogo,
+    'quiero-mas': function () {
+      var s = sesion();
+      A.cambiar(function (e) {
+        if (!e.interesEnPlanes.some(function (x) { return x.empresaId === s.empresa.id && x.fecha === e.hoy; })) e.interesEnPlanes.push({ empresaId: s.empresa.id, fecha: e.hoy });
+      });
+      render();
+      flotante('Gracias. Le avisaremos cuando pueda publicar más.');
+    },
     reportar: function (el) { abrirReporte(el.getAttribute('data-aviso')); },
     retirar: function (el) {
       var p = A.postulacion(el.getAttribute('data-pid'));
@@ -830,10 +860,11 @@
     renovar: function (el) {
       var a = A.aviso(el.getAttribute('data-aviso'));
       var e = A.empresa(a.empresaId);
+      if (!A.cupoDelMes(e.id).quedan) { flotante('Ya usó sus publicaciones gratis de este mes.'); return; }
       if (!e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc) { flotante('Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Valide su RUC o cierre uno.'); return; }
       A.cambiar(function (est) {
         a.estado = 'activo'; a.vence = est.hoy + P.duracionAvisoDias;
-        a.historial.push({ fecha: est.hoy, texto: 'Renovado' });
+        a.historial.push({ fecha: est.hoy, texto: 'Renovado', publicacion: true });
       });
       render();
       flotante('Renovado hasta el ' + fecha(a.vence) + '.', true);
@@ -959,7 +990,7 @@
         var datos = { nombre: f.nombre.value.trim(), rubro: f.rubro.value, distrito: f.distrito.value, descripcion: f.descripcion.value.trim() };
         var emp = s.empresa;
         if (!emp) {
-          emp = { id: A.nuevoId('e'), cuentaId: s.cuenta.id, ruc: null, rucVerificado: false, historico: { total: 0, respondidas: 0, dias: 0 } };
+          emp = { id: A.nuevoId('e'), cuentaId: s.cuenta.id, plan: P.planInicial, ruc: null, rucVerificado: false, historico: { total: 0, respondidas: 0, dias: 0 } };
           e.empresas.push(emp);
         }
         for (var k in datos) emp[k] = datos[k];
@@ -982,7 +1013,7 @@
     },
     paso3: function () {
       var s = sesion(), e = s.empresa, b = borrador;
-      if (!e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc) return;
+      if (!A.cupoDelMes(e.id).quedan || (!e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc)) return;
       var id = A.nuevoId('a');
       A.cambiar(function (est) {
         est.avisos.push({
@@ -991,7 +1022,7 @@
           preguntas: b.preguntas.filter(function (q) { return q.texto.trim(); }).map(function (q) { return { texto: q.texto.trim(), buena: q.buena || null }; }),
           sueldo: { tipo: b.sueldoTipo, min: Number(b.min), max: Number(b.sueldoTipo === 'rango' ? b.max : b.min), periodo: b.periodo },
           jornada: b.jornada, distrito: b.distrito, vacantes: Number(b.vacantes) || 1,
-          publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', historial: [{ fecha: est.hoy, texto: 'Publicado' }],
+          publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', historial: [{ fecha: est.hoy, texto: 'Publicado', publicacion: true }],
         });
       });
       borrador = null;

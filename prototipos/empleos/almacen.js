@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.EMPLEOS_DATOS;
-  var CLAVE = 'coddvisor-empleos-prototipo-v1';
+  var CLAVE = 'coddvisor-empleos-prototipo-v2'; // v2: llegan los planes y el cupo del mes
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -48,6 +48,7 @@
       mensajes: [],
       opiniones: [],
       reportes: [],
+      interesEnPlanes: [],
       alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'whatsapp' }],
     };
 
@@ -59,7 +60,7 @@
         preguntas: o.preguntas.map(function (p) { return { texto: p.texto, buena: p.buena }; }),
         sueldo: sueldo, jornada: jornada, distrito: distrito, vacantes: vacantes,
         publicado: h - haceDias, vence: h - haceDias + D.parametros.duracionAvisoDias,
-        estado: 'activo', historial: [{ fecha: h - haceDias, texto: 'Publicado' }],
+        estado: 'activo', historial: [{ fecha: h - haceDias, texto: 'Publicado', publicacion: true }],
       };
       if (extra) for (var k in extra) a[k] = extra[k];
       e.avisos.push(a);
@@ -74,7 +75,7 @@
     av('a7', 'e5', 'cocina', 'Ayudante de cocina para el almuerzo', { tipo: 'rango', min: 1300, max: 1500, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 12);
     av('a8', 'e6', 'limpieza', 'Limpieza y planchado por horas', { tipo: 'fijo', min: 10, max: 10, periodo: 'hora' }, 'Por horas', 'Miraflores', 2, 3);
     av('a9', 'e4', 'almacen', 'Almacén para la campaña de fiestas', { tipo: 'fijo', min: 1400, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 1, 45,
-      { estado: 'cerrado', vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado' }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
+      { estado: 'cerrado', vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado', publicacion: true }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
 
     function po(id, avisoId, postulanteId, haceDias, etapa, vistaHace, respuestas, mensaje, extra) {
       var p = {
@@ -132,7 +133,7 @@
     return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, consentimiento: hoyReal() - 30 };
   }
   function empresa(id, cuentaId, nombre, rubro, distrito, rucVerificado, descripcion, historico) {
-    return { id: id, cuentaId: cuentaId, nombre: nombre, rubro: rubro, distrito: distrito, ruc: null, rucVerificado: rucVerificado, descripcion: descripcion, historico: historico };
+    return { id: id, cuentaId: cuentaId, plan: D.parametros.planInicial, nombre: nombre, rubro: rubro, distrito: distrito, ruc: null, rucVerificado: rucVerificado, descripcion: descripcion, historico: historico };
   }
 
   // ---------- Ayudas puras ----------
@@ -271,6 +272,28 @@
     });
     return resultado;
   }
+  // El cupo del mes: cuántas publicaciones (publicar o renovar) usó el negocio en el
+  // mes de hoy, según su plan. Las publicaciones vuelven el día 1. Cerrar un aviso no
+  // devuelve la publicación: así no se gana cupo cerrando y volviendo a publicar.
+  function mesDe(dia) { var d = new Date(dia * DIA_MS); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  function primerDiaDelMesSiguiente(dia) {
+    var d = new Date(dia * DIA_MS);
+    return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DIA_MS);
+  }
+  function planDe(empresaId) {
+    var clave = empresa_(empresaId).plan || D.parametros.planInicial;
+    return D.planes.filter(function (p) { return p.clave === clave; })[0];
+  }
+  function cupoDelMes(empresaId) {
+    var plan = planDe(empresaId);
+    var mes = mesDe(estado.hoy);
+    var usadas = 0;
+    estado.avisos.forEach(function (a) {
+      if (a.empresaId !== empresaId) return;
+      a.historial.forEach(function (x) { if (x.publicacion && mesDe(x.fecha) === mes) usadas += 1; });
+    });
+    return { plan: plan, usadas: usadas, total: plan.publicacionesPorMes, quedan: Math.max(0, plan.publicacionesPorMes - usadas), vuelven: primerDiaDelMesSiguiente(estado.hoy) };
+  }
   function avisosActivosDe(empresaId) {
     return estado.avisos.filter(function (a) { return a.empresaId === empresaId && a.estado === 'activo'; });
   }
@@ -282,7 +305,7 @@
     aviso: aviso, empresa: empresa_, postulante: postulante, postulacion: postulacion, cuenta: cuenta,
     postulanteDeCuenta: postulanteDeCuenta, empresaDeCuenta: empresaDeCuenta, mensajesDe: mensajesDe,
     postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta,
-    resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe,
+    resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
   };
 })();

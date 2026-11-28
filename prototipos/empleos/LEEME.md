@@ -52,6 +52,10 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
    con un mensaje amable y bajan la cifra de respuesta del negocio.
 7. **Opinar.** Como Carlos, abra «Almacén para la campaña» (lo contrataron) y
    responda las preguntas cerradas.
+8. **Las publicaciones del mes.** Como Rosa, publique hasta usar las tres
+   publicaciones gratis del mes. Verá cuándo vuelven y el botón «Quiero
+   publicar más». Avance hasta el día 1 del mes siguiente: vuelven solas.
+   Renovar un aviso vencido también usa una.
 
 ## Qué es simulado
 
@@ -67,7 +71,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 | Archivo | Qué tiene |
 |---|---|
 | `index.html` | La página. |
-| `datos.js` | Lo que puede variar: oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
+| `datos.js` | Lo que puede variar: los planes (hoy solo el gratis, con tres publicaciones al mes), oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |

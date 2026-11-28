@@ -16,7 +16,16 @@ window.EMPLEOS_DATOS = {
     factoresRuc: [5, 4, 3, 2, 7, 6, 5, 4, 3, 2],
   },
 
+  // Los planes del negocio. Lo que cambia por plan es un dato, nunca un «si el plan es…».
+  // Hoy solo existe el gratis: publicar o renovar un aviso usa una publicación del mes,
+  // y las publicaciones vuelven el día 1. Ver y hablar con los postulantes no se cuenta
+  // ni se cobra en ningún plan. Los planes de pago se suman aquí cuando se decidan.
+  planes: [
+    { clave: 'gratis', nombre: 'Gratis', publicacionesPorMes: 3 },
+  ],
+
   parametros: {
+    planInicial: 'gratis',
     duracionAvisoDias: 30,        // un aviso vence solo; se renueva con un toque
     plazoRespuestaDias: 10,       // sin respuesta en este plazo, la postulación se cierra con un mensaje amable
     avisosActivosSinRuc: 2,       // sin RUC verificado se publica, con este tope a la vez

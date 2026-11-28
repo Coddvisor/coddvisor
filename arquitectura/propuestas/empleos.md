@@ -9,11 +9,11 @@ que aprobar esta página y escribir la página del módulo
 
 ## La idea en una frase
 
-Una bolsa de trabajo **gratis de verdad** para la micro y pequeña empresa:
-publicar, ver a todos los postulantes y hablarles no cuesta nada, y nunca se le
-cobra al postulante. Es más clara que lo que hay hoy: el sueldo siempre a la
-vista, cada postulación con su estado y nadie se queda esperando una respuesta
-que no llega.
+Una bolsa de trabajo para la micro y pequeña empresa donde **lo esencial es
+gratis**: tres avisos al mes, y ver y hablarles a todos sus postulantes sin
+pagar nunca. Al postulante no se le cobra nada. Es más clara que lo que hay
+hoy: el sueldo siempre a la vista, cada postulación con su estado y nadie se
+queda esperando una respuesta que no llega.
 
 ## Lo que se decidió el 28 de noviembre de 2026
 
@@ -21,7 +21,8 @@ que no llega.
 |---|---|
 | **Página aparte, mismas cuentas** | Una sección pública propia (por ejemplo `coddvisor.com/empleos/`) con las cuentas de Coddvisor. El menú del sitio suma la entrada «Empleos» |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
-| **RUC opcional, con insignia** | Cualquiera publica. Quien valida su RUC lleva «RUC verificado», sale primero y no tiene tope. Sin RUC, un tope de avisos a la vez |
+| **RUC opcional, con insignia** | Cualquiera publica. Quien valida su RUC lleva «RUC verificado» y sale primero. Sin RUC, un tope de avisos activos a la vez |
+| **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
 | **Chat interno y WhatsApp** | El chat se abre cuando la empresa marca ♥. WhatsApp, solo si la persona lo autoriza |
@@ -42,8 +43,11 @@ hay que confirmarlo antes de citarlo en público.
 - Cobran por destacar el aviso, por ver los datos o el CV de los postulantes o
   por tener más de un aviso a la vez.
 - Algunas cortan el aviso gratis a las pocas postulaciones.
+- Otras dan unos pocos avisos gratis al mes y cobran el resto.
 
-Para una microempresa, nadie es gratis de verdad.
+Para una microempresa, nadie es gratis de verdad. Dar unos avisos gratis al mes
+ya existe. Lo que no existe es no cobrar nunca por ver y hablarles a los
+postulantes. Eso es lo que distingue a Empleos.
 
 **De qué se queja la gente:**
 
@@ -112,8 +116,8 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 5. Invita a la entrevista con día, hora y lugar.
 6. Al cubrir las vacantes, cierra el aviso con un toque, y los demás reciben
    un mensaje amable.
-7. El aviso vence solo y se renueva con un toque. No se republica para
-   aparecer arriba.
+7. El aviso vence solo y se renueva con un toque, que usa una publicación del
+   mes. No se republica para aparecer arriba.
 
 ## Las reglas que corren solas
 
@@ -122,11 +126,48 @@ ejemplo y se deciden aquí.
 
 | Regla | En el prototipo |
 |---|---|
+| Publicaciones gratis al mes (publicar o renovar usa una; cerrar no la devuelve) | 3, vuelven el día 1 |
 | El aviso vence solo | 30 días |
 | Sin respuesta, la postulación se cierra con un mensaje amable | 10 días |
 | Avisos activos a la vez sin RUC verificado | 2 |
 | Opiniones mínimas para mostrar un resumen | 3 |
 | Postulaciones mínimas para mostrar la cifra de respuesta | 5 |
+
+## Los planes: qué se cobra y qué no
+
+Hoy hay un solo plan, el gratis, con tres publicaciones al mes. Es una fila en
+la lista de planes (`prototipos/empleos/datos.js`): un plan de pago se suma
+como otra fila, sin tocar las pantallas. Así manda la regla «nada fijo en el
+código»: nunca un «si el plan es…».
+
+**Lo que no se cobra en ningún plan.** Es la promesa, y el sitio la puede
+repetir:
+
+- Postular, para la persona que busca trabajo.
+- Ver, filtrar y hablar con todos los postulantes de un aviso.
+- Las cifras de respuesta y las opiniones. Nadie paga por mejorar su nota.
+
+**Lo que podría llevar un plan.** Queda por decidir:
+
+- Más publicaciones al mes.
+- Más avisos activos a la vez.
+- Varias personas del negocio revisando postulantes, o varias sedes.
+- Incluido en los planes del sistema de gestión: quien ya usa Coddvisor
+  publica más sin pagar aparte.
+
+**Lo que se recomienda no vender.** No conviene cobrar por «destacar» un
+aviso para que salga arriba. Rompe el orden justo de la lista (primero el RUC
+verificado, después el más nuevo). También choca con lo que decidió la
+comunidad: nadie paga por aparecer (decisión N3, [comunidad.md](comunidad.md)).
+
+**Cómo se decide.** Cuando un negocio usa sus tres publicaciones, ve cuándo
+vuelven y un botón «Quiero publicar más». En el prototipo ese botón anota el
+pedido. En el sistema real, contar cuántos negocios lo tocan dice cuándo vale
+la pena lanzar un plan y para quién.
+
+Cobrarle a la empresa no choca con la prohibición de cobrarle al buscador de
+empleo (DS 020-2012-TR). Igual, el abogado lo confirma junto con la pregunta
+de si Empleos cuenta como agencia de empleo.
 
 ## Las calificaciones: hechos, no culpables
 
@@ -213,3 +254,6 @@ culpables, y nada de texto libre en la primera versión.
    propuesta es que el trabajo viva en Empleos, y que «Oportunidades» enlace
    ahí.
 6. **Confirmar los plazos y topes** de la tabla de reglas.
+7. **Definir los planes de pago** cuando el botón «Quiero publicar más» muestre
+   demanda: qué incluyen, cuánto cuestan y si los planes del sistema de
+   gestión traen más publicaciones.
