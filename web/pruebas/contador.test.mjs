@@ -60,3 +60,38 @@ test('dispositivo, dominio y campaña', () => {
   assert.equal(campanaDe('?a=1&utm_source=whatsapp'), 'whatsapp');
   assert.equal(campanaDe('?utm_campaign=%E0%A4%A'), '');
 });
+
+// Fase 2: las señales de cada página (migración 20261128234500).
+const { seMide, esWhatsApp, cronometro, QUIETO_MS } = espacio.CoddvisorContador;
+
+test('la página de error no se cuenta como visita, pero sí se mide (la dirección que no existe)', () => {
+  assert.equal(visita(base({ noEncontrada: true })), null);
+  assert.equal(seMide(base({ noEncontrada: true })), true);
+  // Una recarga no es visita nueva, pero lo que se hace en la página sí se mide.
+  assert.equal(visita(base({ tipoNavegacion: 'reload' })), null);
+  assert.equal(seMide(base({ tipoNavegacion: 'reload' })), true);
+  assert.equal(seMide(base({ ua: 'Googlebot/2.1' })), false);
+  assert.equal(seMide(base({ ruta: '/equipo/' })), false);
+  assert.equal(seMide(base({ host: 'localhost:4321' })), false);
+});
+
+test('enlaces a WhatsApp', () => {
+  for (const si of ['https://wa.me/51987654321?text=Hola', 'https://api.whatsapp.com/send?phone=51', 'whatsapp://send?text=x', 'https://chat.whatsapp.com/ABC', 'wa.me/51']) {
+    assert.equal(esWhatsApp(si), true, si);
+  }
+  for (const no of ['https://www.coddvisor.com/blog/whatsapp-para-negocios/', 'https://wa.medium.com/x', '/contacto/', '', null]) {
+    assert.equal(esWhatsApp(no), false, String(no));
+  }
+});
+
+test('tiempo a la vista: corre mientras la persona se mueve, y cada pausa cuenta hasta el tope', () => {
+  const c = cronometro(QUIETO_MS);
+  c.mover(0);
+  c.mover(10000); // 10 s moviéndose
+  c.mover(100000); // 90 s quieta: cuenta solo 30
+  assert.equal(c.segundos(100000), 40);
+  c.pausar(105000); // dejó de verse 5 s después
+  assert.equal(c.segundos(500000), 45); // mientras no se ve, no corre
+  c.mover(600000); // vuelve
+  assert.equal(c.segundos(620000), 65);
+});

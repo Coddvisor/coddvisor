@@ -154,6 +154,37 @@ thead th { color:var(--texto-2); font-weight:600; font-size:13px; }
   .grafico { height:200px; }
   .eje-y { width:32px; }
 }
+/* La tabla del gráfico: filtro de fechas arriba; abajo, las mismas páginas que las listas de Equipo. */
+.tabla-filtro { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 12px; margin:12px 0 4px; }
+.tabla-filtro-campo { display:grid; gap:4px; }
+.tabla-filtro-campo label { font-size:13px; font-weight:600; }
+.tabla-filtro input[type="date"] { min-height:40px; }
+
+/* Fase 2: entradas por hora (24 columnas con la raya del día típico) y por día de la semana (7).
+   Las barras llevan el mismo degradado de la marca que el gráfico de entradas. */
+.horas { list-style:none; margin:14px 0 0; padding:0 0 24px; display:grid; grid-template-columns:repeat(24, minmax(0, 1fr)); gap:3px; height:180px; border-bottom:1px solid var(--borde); }
+.hora { position:relative; display:flex; align-items:flex-end; justify-content:center; height:100%; }
+.hora-barra { display:block; width:100%; max-width:22px; min-height:0; border-radius:3px 3px 0 0; background:linear-gradient(to top, var(--azul-real) 0%, var(--celeste) 50%, var(--ambar-claro) 78%, var(--ambar) 100%) bottom / 100% 100% no-repeat; }
+.hora--falta .hora-barra { opacity:.3; }
+.hora--ahora { background:var(--superficie); border-radius:4px 4px 0 0; }
+.hora-tipico { position:absolute; left:0; right:0; height:0; border-top:2px solid var(--tinta); }
+.hora-et { position:absolute; top:100%; margin-top:6px; font-size:12px; color:var(--texto-2); font-variant-numeric:tabular-nums; }
+.leyenda { margin:10px 0 0; font-size:13px; color:var(--texto-2); }
+.ley { display:inline-block; vertical-align:middle; margin-right:6px; }
+.ley--barra { width:12px; height:12px; border-radius:3px; background:linear-gradient(to top, var(--azul-real), var(--celeste)); }
+.ley--tipico { width:16px; height:0; border-top:2px solid var(--tinta); margin-left:14px; }
+.dias-semana { list-style:none; margin:14px 0 0; padding:0; display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:8px; }
+.dia-sem { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+.dia-sem-val { font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.dia-sem-pista { display:flex; align-items:flex-end; justify-content:center; width:100%; height:110px; border-bottom:1px solid var(--borde); }
+.dia-sem-et { font-size:12px; color:var(--texto-2); }
+/* Velocidad: una pista partida en Rápida, Aceptable y Lenta. */
+.apilada { display:flex; }
+.apilada-seg { display:block; height:100%; }
+.apilada-seg--0 { background:var(--celeste); }
+.apilada-seg--1 { background:var(--ambar-claro); }
+.apilada-seg--2 { background:var(--ambar); }
+
 @media (prefers-reduced-motion: no-preference) {
   .barra, .pista-barra { transition:height .3s ease, width .3s ease; }
 }

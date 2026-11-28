@@ -103,13 +103,55 @@ for (const [ruta, md] of Object.entries(archivos)) {
       </div>
       <p class="estado" data-nota-estado role="status" aria-live="polite"></p>
     </form>
-    <details class="tabla-vista">
+    <details class="tabla-vista" data-serie-caja>
       <summary>Ver como tabla</summary>
+      <!-- Sin filtro, del primer periodo del gráfico a hoy. Con filtro, cualquier rango de la base
+           (sitio_serie), por día, semana o mes según la escala, una página a la vez como las listas
+           de Equipo (ajuste tabla_por_pagina). public/equipo/panel.js. -->
+      <form class="tabla-filtro" data-serie-filtro novalidate>
+        <div class="tabla-filtro-campo">
+          <label for="serie-desde">Desde</label>
+          <input id="serie-desde" name="desde" type="date" required>
+        </div>
+        <div class="tabla-filtro-campo">
+          <label for="serie-hasta">Hasta</label>
+          <input id="serie-hasta" name="hasta" type="date" required>
+        </div>
+        <button type="submit" class="boton-2 boton-chico">Ver esas fechas</button>
+        <button type="button" class="boton-2 boton-chico" data-serie-quitar hidden>Volver al gráfico</button>
+      </form>
+      <p class="estado" data-serie-estado role="status" aria-live="polite"></p>
       <div class="tabla-envoltura"><table data-tabla-serie>
         <thead><tr><th scope="col">Periodo</th><th scope="col">Entradas</th><th scope="col">Páginas vistas</th><th scope="col">Dejaron sus datos</th><th scope="col">Ya atendidos</th></tr></thead>
         <tbody></tbody>
       </table></div>
+      <nav class="paginas" data-pag="serie" aria-label="Páginas de la tabla del gráfico" hidden></nav>
     </details>
+  </section>
+
+  <!-- Fase 2 (datos de sitio_senales, public/equipo/panel.js): por hora al mirar un día; por día de
+       la semana y parte del día al mirar semanas o meses. -->
+  <section class="tarjeta" aria-labelledby="h-t" data-horas-caja hidden>
+    <h2 id="h-t" data-horas-titulo>Entradas por hora</h2>
+    <p class="nota" data-horas-nota></p>
+    <ol class="horas" data-horas aria-label="Entradas por hora"></ol>
+    <p class="leyenda" data-horas-leyenda><span class="ley ley--barra" aria-hidden="true"></span>Entradas de ese día <span class="ley ley--tipico" aria-hidden="true"></span>Día típico</p>
+    <details class="tabla-vista" data-horas-tabla-caja>
+      <summary>Ver como tabla</summary>
+      <div class="tabla-envoltura"><table data-tabla-horas>
+        <thead><tr><th scope="col">Hora</th><th scope="col">Entradas</th><th scope="col">Día típico</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="s-t" data-semana-caja hidden>
+    <h2 id="s-t">Qué día y a qué hora llegan</h2>
+    <p class="nota" data-semana-nota></p>
+    <ol class="dias-semana" data-semana aria-label="Entradas promedio por día de la semana"></ol>
+    <h3>Por parte del día</h3>
+    <p class="nota" data-partes-nota></p>
+    <div class="barras" data-partes></div>
   </section>
 
   <section class="tarjeta" aria-labelledby="e-t">
@@ -159,6 +201,25 @@ for (const [ruta, md] of Object.entries(archivos)) {
       <thead><tr><th scope="col">Página</th><th scope="col">Páginas vistas</th><th scope="col">Entradas</th><th scope="col">Dejaron sus datos después</th></tr></thead>
       <tbody></tbody>
     </table></div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="gu-t" data-guias-caja hidden>
+    <h2 id="gu-t">Cómo se usan las guías y herramientas</h2>
+    <p class="nota" data-guias-nota></p>
+    <div class="tabla-envoltura"><table class="tabla" data-tabla-guias>
+      <thead><tr data-guias-cab></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="sa-t" data-salud-caja hidden>
+    <h2 id="sa-t">Salud del sitio</h2>
+    <h3>Qué tan rápido se ve</h3>
+    <p class="nota" data-velocidad-nota></p>
+    <div class="barras" data-velocidad></div>
+    <h3>Direcciones que no existen</h3>
+    <p class="nota">Alguien abrió una dirección del sitio que no existe: un enlace roto o mal copiado. Si una se repite, conviene arreglar el enlace que lleva ahí.</p>
+    <div class="barras" data-no-existen></div>
   </section>
 
 </div>

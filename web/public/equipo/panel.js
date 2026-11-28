@@ -56,7 +56,11 @@
   var ultimaCarga = 0;
   function cargar(silencioso) {
     if (!silencioso) decir('Cargando las cifras…');
-    return window.CoddvisorSesion.llamar('sitio_panel', { p_escala: estado.escala, p_periodo: estado.periodo })
+    var pedido = { p_escala: estado.escala, p_periodo: estado.periodo };
+    // Lo de la fase 2 va aparte: si no llega, sus tarjetas no se muestran y el resto sigue igual.
+    var senales = window.CoddvisorSesion.llamar('sitio_senales', pedido)
+      .then(function (r) { return r.estado === 200 ? r.cuerpo : null; }, function () { return null; });
+    return window.CoddvisorSesion.llamar('sitio_panel', pedido)
       .then(function (r) {
         // 401: la sesión terminó. 403: falta el código del correo, o ya no tiene acceso.
         if (r.estado === 401 || r.estado === 403) { location.replace('/equipo/entrar/'); return; }
@@ -65,10 +69,14 @@
           return;
         }
         estado.datos = r.cuerpo;
-        ultimaCarga = Date.now();
-        decir('');
-        dibujar();
-        contarMinutos();
+        if ($('[data-serie-caja]').open) cargarSerie();
+        return senales.then(function (sen) {
+          estado.senales = sen;
+          ultimaCarga = Date.now();
+          decir('');
+          dibujar();
+          contarMinutos();
+        });
       });
   }
 
@@ -131,6 +139,10 @@
       return { nombre: [x.region, pais].filter(Boolean).join(', ') || 'Sin dato', valor: x.entradas };
     }), 'Todavía nadie entró en este periodo.', 'entradas');
     tablaPaginas(d);
+    horasDelDia(estado.senales);
+    diasYHoras(estado.senales);
+    guias(estado.senales);
+    salud(estado.senales);
     pedidos(d);
   }
 
@@ -280,16 +292,73 @@
   }
   function ocultarGlobo() { $('[data-globo]').hidden = true; }
 
+  // La tabla del gráfico («Ver como tabla»). Como las listas de Equipo, la base entrega una página a
+  // la vez (sitio_serie; cuántas filas, el ajuste tabla_por_pagina) y se pide solo con la tabla
+  // abierta. Sin filtro, va del primer periodo del gráfico a hoy; con filtro, las fechas elegidas.
+  var serie = { filtro: null, pagina: 1, tocado: false };
   function tablaSerie(d) {
+    var f = $('[data-serie-filtro]');
+    f.desde.max = f.hasta.max = d.hoy;
+    // Sin filtro, las fechas muestran el rango del gráfico, listas para cambiarlas.
+    if (!serie.filtro && !serie.tocado && d.serie.length) { f.desde.value = d.serie[0].periodo; f.hasta.value = d.hoy; }
+    $('[data-serie-quitar]').hidden = !serie.filtro;
+  }
+  function cargarSerie() {
+    var d = estado.datos;
+    if (!d) return;
+    var rango = serie.filtro || { desde: d.serie[0].periodo, hasta: d.hoy };
+    var aviso = $('[data-serie-estado]');
+    return window.CoddvisorSesion.llamar('sitio_serie', { p_escala: estado.escala, p_desde: rango.desde, p_hasta: rango.hasta, p_pagina: serie.pagina })
+      .then(function (r) {
+        if (r.estado === 401) { location.replace('/equipo/entrar/'); return; }
+        if (r.estado !== 200) { aviso.textContent = mensajeError(r); return; }
+        aviso.textContent = '';
+        serie.pagina = r.cuerpo.paginas.pagina;
+        pintarSerie(r.cuerpo);
+      });
+  }
+  function pintarSerie(t) {
     var cuerpo = $('[data-tabla-serie] tbody');
     cuerpo.textContent = '';
-    d.serie.slice().reverse().forEach(function (p) {
+    // Si el rango cruza de un año a otro, cada fila lleva su año.
+    var conAnio = t.desde.slice(0, 4) !== t.hasta.slice(0, 4) && estado.escala !== 'mes';
+    t.filas.forEach(function (p) {
       var tr = el('tr');
-      tr.appendChild(el('th', null, nombrePeriodo(p, true))).setAttribute('scope', 'row');
+      tr.appendChild(el('th', null, nombrePeriodo(p, true) + (conAnio ? ' de ' + p.periodo.slice(0, 4) : ''))).setAttribute('scope', 'row');
       [p.entradas, p.paginas, p.pedidos, p.atendidos].forEach(function (v) { tr.appendChild(el('td', null, numero.format(v))); });
       cuerpo.appendChild(tr);
     });
+    if (!t.filas.length) {
+      var tr0 = el('tr');
+      var td0 = el('td', 'vacio', 'No hay fechas en ese rango.');
+      td0.colSpan = 5;
+      tr0.appendChild(td0);
+      cuerpo.appendChild(tr0);
+    }
+    paginador('serie', t.paginas, 'la tabla del gráfico', function (destino) { serie.pagina = destino; cargarSerie(); });
   }
+  $('[data-serie-caja]').addEventListener('toggle', function (ev) { if (ev.target.open) cargarSerie(); });
+  $('[data-serie-filtro]').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = ev.target;
+    if (!f.desde.value || !f.hasta.value) { $('[data-serie-estado]').textContent = 'Elija las dos fechas.'; return; }
+    var desde = f.desde.value, hasta = f.hasta.value;
+    if (desde > hasta) { var x = desde; desde = hasta; hasta = x; f.desde.value = desde; f.hasta.value = hasta; }
+    serie.filtro = { desde: desde, hasta: hasta };
+    serie.pagina = 1;
+    $('[data-serie-quitar]').hidden = false;
+    cargarSerie();
+  });
+  // Lo que la persona escribe en las fechas no se pisa con la actualización automática.
+  $$('[data-serie-filtro] input').forEach(function (i) { i.addEventListener('input', function () { serie.tocado = true; }); });
+  $('[data-serie-quitar]').addEventListener('click', function () {
+    serie.tocado = false;
+    serie.filtro = null;
+    serie.pagina = 1;
+    $('[data-serie-estado]').textContent = '';
+    if (estado.datos) tablaSerie(estado.datos);
+    cargarSerie();
+  });
 
   // Del que entra al que se vuelve cliente. Cada paso dice cuántos siguieron: «2 de 74» mientras
   // la base sea chica, un porcentaje solo desde el ajuste minimo_para_porcentaje.
@@ -433,7 +502,14 @@
     form.hidden = !d.puede_anotar;
     var dia = form.querySelector('[name="dia"]');
     dia.max = d.hoy;
-    if (!dia.value) dia.value = d.hoy;
+    // La fecha sigue a lo que se tocó en el gráfico: ese día, o en una semana o un mes, hoy si cae
+    // ahí y si no su primer día. Si la persona la cambia a mano, se respeta hasta que elija otro
+    // periodo (la actualización automática no la pisa).
+    var elegido = estado.escala + ':' + d.periodo;
+    if (estado.notaPeriodo !== elegido || !dia.value) {
+      estado.notaPeriodo = elegido;
+      dia.value = d.hoy >= d.desde && d.hoy <= d.hasta ? d.hoy : d.desde;
+    }
   }
 
   function barras(caja, filas, vacio, unidad) {
@@ -456,6 +532,219 @@
       if (f.detalle) fila.appendChild(el('p', 'barra-det', f.detalle));
       caja.appendChild(fila);
     });
+  }
+
+  // ---------- Fase 2: por hora, días y partes del día, y señales de cada página ----------
+  // Datos de sitio_senales. Los tramos, mínimos y nombres llegan del catálogo de la base.
+  var numero1 = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
+  // Nombre de cada día (1 = lunes): el 5 de enero de 1970 fue lunes.
+  function nombreDia(n, largo) {
+    return new Intl.DateTimeFormat('es-PE', { weekday: largo ? 'long' : 'short', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(1970, 0, 4 + n))).replace('.', '');
+  }
+  function zonaTexto(s) { return (s.zona || '').split('/').pop().replace(/_/g, ' '); }
+  function horaTexto(h) { return h + ':00'; }
+  function columna(clase, valor, max) {
+    var barra = el('span', clase);
+    var alto = valor / max * 100;
+    barra.style.height = alto + '%';
+    // El degradado mide todo el alto: el color acompaña a la altura, como en el gráfico de arriba.
+    if (alto > 0) barra.style.backgroundSize = '100% ' + (10000 / alto) + '%';
+    return barra;
+  }
+  // El texto del tramo que empieza en `desde`: su nombre del catálogo, o el rango.
+  function tramoDe(c, desde) {
+    var i = c.tramos.indexOf(desde);
+    if (c.nombres_tramos && c.nombres_tramos[i]) return c.nombres_tramos[i];
+    return C.tramoTexto(desde, i + 1 < c.tramos.length ? c.tramos[i + 1] : null, c.unidad);
+  }
+  function catalogo(s) {
+    var cat = {};
+    (s.senales || []).forEach(function (c) { cat[c.codigo] = c; });
+    return cat;
+  }
+
+  // Al mirar un día: sus 24 horas y, de referencia, el día típico.
+  function horasDelDia(s) {
+    var caja = $('[data-horas-caja]');
+    caja.hidden = !(s && s.horas && estado.escala === 'dia');
+    if (caja.hidden) return;
+    $('[data-horas-titulo]').textContent = 'Entradas por hora, ' + fmt(s.desde, { weekday: 'long', day: 'numeric', month: 'long' });
+    var lista = $('[data-horas]');
+    var tabla = $('[data-tabla-horas] tbody');
+    lista.textContent = '';
+    tabla.textContent = '';
+    var sinHoras = !s.horas_desde || s.desde < s.horas_desde;
+    lista.hidden = sinHoras;
+    $('[data-horas-leyenda]').hidden = sinHoras;
+    $('[data-horas-tabla-caja]').hidden = sinHoras;
+    if (sinHoras) {
+      $('[data-horas-nota]').textContent = s.horas_desde
+        ? 'Por hora contamos desde el ' + fmt(s.horas_desde, { day: 'numeric', month: 'long' }) + '. De este día solo está el total del gráfico de arriba.'
+        : 'Todavía no hay entradas contadas por hora.';
+      return;
+    }
+    $('[data-horas-nota]').textContent = 'Hora de ' + zonaTexto(s) + '. ' + (s.tipico_dias > 0
+      ? 'La raya es el día típico: el promedio de cada hora en ' + (s.tipico_dias === 1 ? 'el día anterior.' : 'los ' + s.tipico_dias + ' días anteriores.')
+      : 'El día típico aparece cuando haya días anteriores contados por hora.')
+      + (s.desde === s.hoy ? ' La columna sombreada es la hora en curso.' : '');
+    var max = Math.max.apply(null, s.horas.map(function (h) { return Math.max(h.entradas, h.tipico || 0); }).concat([1]));
+    var ahora = s.desde === s.hoy ? s.hora_actual : -1;
+    s.horas.forEach(function (h) {
+      var texto = horaTexto(h.hora) + ': ' + numero.format(h.entradas) + (h.entradas === 1 ? ' entrada' : ' entradas')
+        + (h.tipico != null ? '. Día típico: ' + numero1.format(h.tipico) : '') + (h.hora === ahora ? '. Hora en curso' : '');
+      var li = el('li', 'hora' + (h.hora === ahora ? ' hora--ahora' : '') + (ahora >= 0 && h.hora > ahora ? ' hora--falta' : ''));
+      li.setAttribute('aria-label', texto);
+      li.title = texto;
+      li.appendChild(columna('hora-barra', h.entradas, max));
+      if (h.tipico != null) {
+        var t = el('span', 'hora-tipico');
+        t.style.bottom = (h.tipico / max * 100) + '%';
+        li.appendChild(t);
+      }
+      li.appendChild(el('span', 'hora-et', h.hora % 6 === 0 ? String(h.hora) : ''));
+      lista.appendChild(li);
+      var tr = el('tr');
+      var th = el('th', null, horaTexto(h.hora) + ' a ' + horaTexto((h.hora + 1) % 24));
+      th.scope = 'row';
+      tr.appendChild(th);
+      tr.appendChild(el('td', null, numero.format(h.entradas)));
+      tr.appendChild(el('td', null, h.tipico == null ? '—' : numero1.format(h.tipico)));
+      tabla.appendChild(tr);
+    });
+  }
+
+  // Al mirar semanas o meses: el promedio de cada día de la semana y las partes del día.
+  function diasYHoras(s) {
+    var caja = $('[data-semana-caja]');
+    var semana = (s && s.semana) || [];
+    caja.hidden = !(s && estado.escala !== 'dia' && semana.length);
+    if (caja.hidden) return;
+    var dias = semana.reduce(function (t, x) { return t + x.dias; }, 0);
+    $('[data-semana-nota]').textContent = 'Promedio de entradas de cada día de la semana en los últimos ' + numero.format(dias)
+      + (dias === 1 ? ' día' : ' días') + ', sin contar hoy.';
+    var lista = $('[data-semana]');
+    lista.textContent = '';
+    var max = Math.max.apply(null, semana.map(function (x) { return x.promedio; }).concat([1]));
+    semana.forEach(function (x) {
+      var texto = nombreDia(x.dia_semana, true) + ': ' + numero1.format(x.promedio) + ' entradas en promedio';
+      var li = el('li', 'dia-sem');
+      li.setAttribute('aria-label', texto);
+      li.title = texto;
+      li.appendChild(el('span', 'dia-sem-val', numero1.format(x.promedio)));
+      var pista = el('span', 'dia-sem-pista');
+      pista.appendChild(columna('hora-barra', x.promedio, max));
+      li.appendChild(pista);
+      li.appendChild(el('span', 'dia-sem-et', nombreDia(x.dia_semana)));
+      lista.appendChild(li);
+    });
+    var partes = s.partes || [];
+    $('[data-partes-nota]').textContent = partes.length
+      ? 'Entradas de los últimos ' + numero.format(s.partes_dias) + (s.partes_dias === 1 ? ' día' : ' días') + ', hora de ' + zonaTexto(s) + '.'
+      : 'Aparece cuando haya un día completo contado por hora.';
+    barras($('[data-partes]'), partes.map(function (p, i) {
+      var hasta = i + 1 < partes.length ? partes[i + 1].desde : 24;
+      return { nombre: p.nombre + ' (de ' + p.desde + ' a ' + hasta + ' h)', valor: p.entradas };
+    }), '', 'entradas');
+  }
+
+  // Cómo se usa cada guía y herramienta: si la leyeron hasta el final, cuánto tiempo, WhatsApp y
+  // calculadora. Con pocas vistas, «3 de 40» en vez de un porcentaje.
+  var COLUMNAS_GUIAS = ['lectura_completa', 'tiempo_activo', 'clic_whatsapp', 'calculo'];
+  function guias(s) {
+    var caja = $('[data-guias-caja]');
+    caja.hidden = !s;
+    if (!s) return;
+    var cat = catalogo(s);
+    var cols = COLUMNAS_GUIAS.filter(function (c) { return cat[c]; });
+    var cab = $('[data-guias-cab]');
+    cab.textContent = '';
+    ['Página', 'Páginas vistas'].concat(cols.map(function (c) { return cat[c].nombre; })).forEach(function (t) {
+      var th = el('th', null, t);
+      th.scope = 'col';
+      cab.appendChild(th);
+    });
+    var lect = cat.lectura_completa;
+    $('[data-guias-nota]').textContent = (s.senales_desde
+      ? 'Medimos desde el ' + fmt(s.senales_desde, { day: 'numeric', month: 'long', year: 'numeric' }) + '. '
+      : 'Todavía no hay nada medido: empieza a contarse cuando alguien abra una guía. ')
+      + (lect ? '«' + lect.nombre + '»: llegaron al final con al menos ' + C.medida(lect.minimo, lect.unidad) + ' a la vista. ' : '')
+      + (cat.tiempo_activo ? '«' + cat.tiempo_activo.nombre + '»: lo típico; la mitad estuvo menos y la otra mitad, más.' : '');
+    var min = ajustes(estado.datos).minimo_para_porcentaje;
+    var cuerpo = $('[data-tabla-guias] tbody');
+    cuerpo.textContent = '';
+    var filas = (s.paginas || []).filter(function (p) { return tipo(p.ruta) !== 'pagina'; }).slice(0, 15);
+    if (!filas.length) {
+      var tr0 = el('tr');
+      var td0 = el('td', 'vacio', 'Nadie abrió una guía o una herramienta en este periodo.');
+      td0.colSpan = cols.length + 2;
+      tr0.appendChild(td0);
+      cuerpo.appendChild(tr0);
+      return;
+    }
+    filas.forEach(function (p) {
+      var tr = el('tr');
+      var th = el('th');
+      th.scope = 'row';
+      var a = el('a', null, titulo(p.ruta));
+      a.href = p.ruta;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      th.appendChild(a);
+      tr.appendChild(th);
+      tr.appendChild(el('td', null, numero.format(p.vistas)));
+      var herramienta = tipo(p.ruta) === 'herramienta';
+      cols.forEach(function (c) {
+        var n = p.senales[c] || 0;
+        var t;
+        if (cat[c].tramos.length) {
+          var tip = C.tramoTipico((p.tramos || {})[c]);
+          t = tip == null ? '—' : tramoDe(cat[c], tip);
+        } else if (c === 'calculo' && !herramienta) t = '—';
+        else if (!n && (c === 'clic_whatsapp' || herramienta)) t = '—';
+        else t = p.vistas ? C.deCada(n, p.vistas, min) : numero.format(n);
+        tr.appendChild(el('td', null, t));
+      });
+      cuerpo.appendChild(tr);
+    });
+  }
+
+  // Salud del sitio: qué tan rápido se ve en cada equipo y las direcciones que no existen.
+  function salud(s) {
+    var caja = $('[data-salud-caja]');
+    caja.hidden = !s;
+    if (!s) return;
+    var vel = catalogo(s).velocidad;
+    var porEquipo = (s.por_equipo || {}).velocidad || {};
+    var cajaVel = $('[data-velocidad]');
+    cajaVel.textContent = '';
+    $('[data-velocidad-nota]').textContent = vel ? 'Cuánto tardó en verse lo principal de cada página. '
+      + vel.tramos.map(function (t, i) { return tramoDe(vel, t) + ': ' + C.tramoTexto(t, i + 1 < vel.tramos.length ? vel.tramos[i + 1] : null, vel.unidad); }).join('. ') + '.' : '';
+    var claves = Object.keys(DISPOSITIVOS).filter(function (k) { return porEquipo[k]; });
+    if (!vel || !claves.length) cajaVel.appendChild(el('p', 'vacio', 'Todavía no hay mediciones de velocidad en este periodo.'));
+    var min = ajustes(estado.datos).minimo_para_porcentaje;
+    claves.forEach(function (k) {
+      var lista = porEquipo[k];
+      var veces = function (t) { var x = lista.filter(function (y) { return y.tramo === t; })[0]; return x ? x.veces : 0; };
+      var total = lista.reduce(function (t, x) { return t + x.veces; }, 0);
+      var fila = el('div', 'barra-fila');
+      var cab = el('p', 'barra-cab');
+      cab.appendChild(el('span', null, DISPOSITIVOS[k]));
+      cab.appendChild(el('b', null, numero.format(total) + (total === 1 ? ' visita medida' : ' visitas medidas')));
+      fila.appendChild(cab);
+      var pista = el('div', 'pista apilada');
+      vel.tramos.forEach(function (t, i) {
+        if (!veces(t)) return;
+        var seg = el('span', 'apilada-seg apilada-seg--' + i);
+        seg.style.width = (veces(t) / total * 100) + '%';
+        pista.appendChild(seg);
+      });
+      fila.appendChild(pista);
+      fila.appendChild(el('p', 'barra-det', vel.tramos.map(function (t) { return tramoDe(vel, t) + ': ' + C.deCada(veces(t), total, min); }).join('. ')));
+      cajaVel.appendChild(fila);
+    });
+    barras($('[data-no-existen]'), (s.direcciones || []).map(function (d) { return { nombre: d.ruta, valor: d.veces }; }),
+      'Nadie abrió una dirección que no existe en este periodo.', 'veces');
   }
 
   function tablaPaginas(d) {
@@ -609,6 +898,7 @@
       elegir(b.parentNode, b);
       estado.escala = b.dataset.escala;
       estado.periodo = null;
+      serie.pagina = 1;
       cargar();
     });
   });
@@ -713,7 +1003,7 @@
 
   // «Anterior / Mostrando 11 a 20 de 43 / Siguiente», debajo de una lista. Si todo cabe en una
   // página, no se ve.
-  function paginador(lista, info, nombres) {
+  function paginador(lista, info, nombres, ir) {
     var caja = $('[data-pag="' + lista + '"]');
     caja.textContent = '';
     if (!info || info.total <= info.por_pagina) { caja.hidden = true; return; }
@@ -726,7 +1016,11 @@
       b.type = 'button';
       b.setAttribute('aria-label', etiqueta);
       b.disabled = destino < 1 || destino > ultima;
-      b.addEventListener('click', function () { paginaEquipo[lista] = destino; cargarEquipo(); });
+      b.addEventListener('click', function () {
+        if (ir) { ir(destino); return; }
+        paginaEquipo[lista] = destino;
+        cargarEquipo();
+      });
       return b;
     }
     caja.appendChild(boton('Anterior', info.pagina - 1, 'Página anterior de ' + nombres));

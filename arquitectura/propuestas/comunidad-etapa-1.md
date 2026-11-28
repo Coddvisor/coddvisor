@@ -424,7 +424,8 @@ El modelo completo, con su SQL y sus pruebas, queda como referencia en la rama
   y se arma en el servidor para que Google la lea, pero sus datos están en
   `coddvisor-sistema`. Qué programa la sirve se decide con
   [donde-corre-el-sistema.md](donde-corre-el-sistema.md), antes de la etapa 2.
-  La sesión de la comunidad es aparte de la del panel del sistema.
+  La sesión de la comunidad es aparte de la del panel del sistema. (28-nov-2026:
+  lo propone [comunidad-etapa-2.md](comunidad-etapa-2.md), secciones 1 y 2.)
 - **Cómo se nombran los primeros guardianes.** Los nombra Coddvisor, con un
   tope de cuántos (un ajuste). Hacen falta una puerta para nombrarlos y otra
   para que, después, los elijan los propios guardianes. Va con la etapa 4.
@@ -475,3 +476,13 @@ Elegida esta propuesta como base frente a la #85, decidió además:
 | ¿Responde Coddvisor lo que queda sin respuesta? | **No.** La comunidad se activa sola: contenido inicial, «Sin responder» a la vista y avisos a quien sigue el tema | Que la cuenta de Coddvisor responda lo que cumple 24 horas, los primeros tres meses |
 | ¿Dónde se ofrece algo? | **En un espacio aparte, «Oportunidades»** | Prohibir toda oferta |
 | ¿Cómo se presenta cada persona? | **Se confirma**: nombre de pila y negocio descrito | Nombre real y RUC declarado, de la #85 |
+
+## Lo que decidió la fundadora (28 de noviembre de 2026)
+
+Dos cambios a lo de arriba, decididos al diseñar la etapa 2. El detalle está en
+[comunidad-etapa-2.md](comunidad-etapa-2.md), «Lo que decidió la fundadora».
+
+| Pregunta | Decisión | Qué descartó |
+|---|---|---|
+| ¿Cuándo se abre al público? | **Para leer, al terminar la etapa 2**: cualquiera lee las preguntas de ejemplo y las de las guías, respondidas por el equipo. **Para escribir, al terminar la etapa 4**, como decidió el 26-nov. Leer y escribir son dos estados guardados como dato | Abrir del todo con la etapa 3, sin «¿Hay un problema?» ni moderación, y esperar a la etapa 4 para que se vea algo |
+| ¿Dónde vive la comunidad? | **En `comunidad.coddvisor.com`**, con su propio cajón en el navegador. `www.coddvisor.com/comunidad/` lleva ahí sola | `www.coddvisor.com/comunidad/`: compartía el cajón del navegador con el sitio y su panel del equipo, y un error del sitio podría leer las llaves de lo publicado sin firma |
