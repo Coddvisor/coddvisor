@@ -502,6 +502,13 @@ no le llegan los nombres ni los WhatsApp de los pedidos. El administrador siempr
 «Administrar el equipo» y «Configurar». Nadie cambia su propio rol ni se quita el acceso a sí mismo.
 Cada cambio queda en `sitio.equipo_historial`, que solo crece.
 
+**Si le cambian el rol o le quitan el acceso mientras tiene el panel abierto** (28-nov-2026): el panel
+vuelve a preguntar a la base quién es y qué puede cada 20 segundos (solo con la pestaña a la vista) y
+al volver a la pestaña. Si cambió su rol, o lo que permite su rol, avisa «Su rol cambió. Actualizando
+el panel…» y se recarga solo, así las pestañas y los botones quedan según lo nuevo. Si ya no tiene
+acceso, lo manda a «Entrar». Es una consulta liviana (`sitio_estado_ingreso`) y no cambia la base. El
+intervalo es `REVISAR_ROL_CADA` en `public/equipo/panel.js`.
+
 **Invitar a alguien** (pestaña Equipo): nombre, correo y rol → **Invitar**. A la persona le llega un
 correo de `avisos@coddvisor.com` (ajuste `correo_remitente`) con su enlace; lo abre, crea su
 contraseña y entra. Si responde el correo, la respuesta le llega a quien la invitó. El panel también
