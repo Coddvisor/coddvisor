@@ -24,7 +24,7 @@ import { crearManejador, PAGINAS, RUTAS, type Manejador } from "../rutas/rutas.t
 import { crearBase, ESPERADO, EMISOR, fundar, llaveDelPortero, registrar, uuid7, type Base } from "../../../modulos/identidad/pruebas/apoyo.ts";
 import { repartidorDePrueba } from "./repartidor-de-prueba.ts";
 import { puertaSinWorker } from "./puerta-sin-worker.ts";
-import { crearSupabaseFalso, type CuentaDelFalso, type SupabaseFalso } from "./supabase-falso.ts";
+import { crearSupabaseFalso, QR_EN_SVG, type CuentaDelFalso, type SupabaseFalso } from "./supabase-falso.ts";
 import { crearVerificadorDeTurnstile } from "../proveedor/turnstile.ts";
 import { ENCABEZADO_DE_LA_IP } from "../rutas/ip.ts";
 import { crearCloudflareFalso, TURNSTILE_DE_PRUEBA } from "./turnstile-falso.ts";
@@ -222,6 +222,13 @@ describe("el segundo paso con la app de códigos", () => {
     const { jarro } = await entrarConCorreo(CUENTAS.vendedor.correo);
     const r = await pedir(RUTAS.segundoPaso, { metodo: "POST", cuerpo: { codigo: CODIGO_DE_LA_APP }, jarro });
     assert.deepEqual(await json(r), { error: "sin_segundo_paso" });
+  });
+
+  it("el QR de Supabase pesa más que las demás respuestas de Supabase Auth, y la inscripción tiene tope para leerlo entero", () => {
+    // Así las pruebas de la inscripción pasan por el tamaño de verdad (el 28-nov-2026
+    // el tope general cortó la primera inscripción real).
+    assert.ok(QR_EN_SVG.length > LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelProveedor, "el falso manda un QR del tamaño del de Supabase");
+    assert.ok(QR_EN_SVG.length * 2 < LIMITES_DEL_SERVICIO.largoMaximoDeLaInscripcion, "con margen para un enlace más largo");
   });
 
   it("inscribir la app: da el enlace y el secreto, un código malo no la confirma y el bueno deja un pase aal2", async () => {

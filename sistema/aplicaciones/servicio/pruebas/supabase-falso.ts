@@ -93,8 +93,25 @@ const MS = 1000;
 // sin confirmar antes de que lo borre la inscripción siguiente (FactorExpiryDuration).
 const TOPE_DE_FACTORES = 10;
 const FACTOR_VENCE_MS = 300 * MS;
-// GoTrue devuelve el QR como un SVG en texto, sin el prefijo data: (ese lo pone supabase-js).
-const QR_EN_SVG = '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"></svg>';
+// GoTrue devuelve el QR como un SVG en texto, sin el prefijo data: (ese lo pone
+// supabase-js), con el tamaño de verdad: goqrsvg escribe un cuadrado por punto,
+// negro o blanco, y GoTrue lo arma con corrección de errores alta (qr.H), así que
+// un enlace otpauth de unos 150 caracteres da un QR de 65 por 65 puntos
+// (internal/api/mfa.go y github.com/aaronarduino/goqrsvg). Mide cientos de KiB:
+// más que el tope de las demás respuestas de Supabase Auth.
+const PUNTOS_POR_LADO = 65;
+const LADO_DEL_PUNTO = 3;
+const MARGEN = LADO_DEL_PUNTO * 4;
+const ANCHO_DEL_QR = PUNTOS_POR_LADO * LADO_DEL_PUNTO + MARGEN * 2;
+export const QR_EN_SVG = [
+  `<?xml version="1.0"?>\n<svg width="${String(ANCHO_DEL_QR)}" height="${String(ANCHO_DEL_QR)}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">\n`,
+  ...Array.from({ length: PUNTOS_POR_LADO * PUNTOS_POR_LADO }, (_, i) => {
+    const x = MARGEN + (i % PUNTOS_POR_LADO) * LADO_DEL_PUNTO;
+    const y = MARGEN + Math.floor(i / PUNTOS_POR_LADO) * LADO_DEL_PUNTO;
+    return `<rect x="${String(x)}" y="${String(y)}" width="${String(LADO_DEL_PUNTO)}" height="${String(LADO_DEL_PUNTO)}" style="fill:${i % 3 === 0 ? "black" : "white"};stroke:none" />\n`;
+  }),
+  "</svg>\n",
+].join("");
 const json64 = (valor: unknown): string => aBase64url(deTexto(JSON.stringify(valor)));
 
 const respuesta = (estado: number, cuerpo?: unknown): Response =>

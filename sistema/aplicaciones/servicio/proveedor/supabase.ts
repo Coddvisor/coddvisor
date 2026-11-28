@@ -44,7 +44,8 @@
  *     serviría. Por eso, con un pase aal2, se lee GET /user antes y una cuenta
  *     con su app responde «ya_inscrita».
  *     El QR que devuelve (totp.qr_code) es un SVG en texto; no se usa (ver
- *     dependencias.md).
+ *     dependencias.md). Mide cientos de KiB (un cuadrado por punto), así que
+ *     esta respuesta se lee con su propio tope (largoMaximoDeLaInscripcion).
  *   - POST /factors/{id}/challenge            → { id, type, expires_at }
  *   - POST /factors/{id}/verify               { challenge_id, code } → una sesión aal2
  *   - POST /logout?scope=local                con el pase: cierra solo esta sesión
@@ -197,7 +198,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
   const pedir = opciones.pedir ?? (async (pedido: Request) => await fetch(pedido));
   const base = opciones.direccion;
 
-  async function llamar(ruta: string, metodo: "GET" | "POST", cuerpo?: unknown, pase?: string): Promise<Respuesta> {
+  async function llamar(ruta: string, metodo: "GET" | "POST", cuerpo?: unknown, pase?: string, tope = LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelProveedor): Promise<Respuesta> {
     const encabezados = new Headers({ apikey: opciones.clavePublica, accept: TIPO_JSON });
     if (pase !== undefined) encabezados.set("authorization", `Bearer ${pase}`);
     if (cuerpo !== undefined) encabezados.set("content-type", TIPO_JSON);
@@ -208,7 +209,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
       signal: AbortSignal.timeout(LIMITES_DEL_SERVICIO.esperaAlProveedorDeCuentasMs),
       ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
     }));
-    const bytes = await leerConTope(respuesta, LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelProveedor, "Supabase Auth respondió más de lo admitido.");
+    const bytes = await leerConTope(respuesta, tope, "Supabase Auth respondió más de lo admitido.");
     if (bytes.length === 0) return { estado: respuesta.status, cuerpo: null };
     try {
       const leido: unknown = JSON.parse(UTF8.decode(bytes));
@@ -296,7 +297,8 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
       }
       // Un nombre nuevo en cada intento: GoTrue niega uno repetido, aunque el
       // factor anterior siga sin confirmar (la persona recargó la pantalla).
-      const r = await llamar("/factors", "POST", { factor_type: TIPO_DEL_FACTOR, friendly_name: crypto.randomUUID() }, sesion.pase);
+      // La respuesta trae el QR de Supabase, que es grande: tiene su propio tope.
+      const r = await llamar("/factors", "POST", { factor_type: TIPO_DEL_FACTOR, friendly_name: crypto.randomUUID() }, sesion.pase, LIMITES_DEL_SERVICIO.largoMaximoDeLaInscripcion);
       if (r.estado === PROHIBIDO && codigoDelError(r) === FALTA_EL_SEGUNDO_PASO) return err("faltan_dos_pasos");
       if (r.estado === NO_SE_PUEDE_PROCESAR && codigoDelError(r) === DEMASIADOS_FACTORES) return err("demasiados_intentos");
       if (sesionQueNoVale(r)) return err("sin_sesion");
