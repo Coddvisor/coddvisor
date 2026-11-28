@@ -3,7 +3,7 @@ titulo: "Cómo anotar las ventas de su bodega o de su negocio de comida"
 resumen: "Tres formas de anotar lo que vende, de la más simple a la más completa: el total del día desde el cajón, cada venta en una línea y lo que vende, producto por producto."
 categoria: "Caja, cobros y reclamos"
 subtema: "Cierre de caja"
-lectura: 9
+lectura: 10
 verificada: "2026-11-28"
 publicada: "2026-11-28"
 cierre: "En Coddvisor, cada venta se registra una sola vez en la caja, con su medio de pago. Al cerrar el turno, la caja sabe cuánto debe haber en efectivo y cuánto en Yape o Plin."
@@ -49,7 +49,7 @@ En la hoja del día de la libreta, arriba, anote lo que había en el cajón en l
 | casa 50 | pagó Luis 10, Yape | |
 
 - **Salió:** cada vez que saca plata del cajón, con una palabra: «distribuidor 90», «mercado 150», «casa 50».
-- **Entró y no es venta:** lo que entra al cajón o al Yape sin ser una venta, como el pago de un fiado. Si llegó por Yape, dígalo: «pagó Luis 10, Yape».
+- **Entró y no es venta:** lo que entra al cajón o al Yape sin ser una venta, como el pago de un fiado. Si llegó por Yape, dígalo: «pagó Luis 10, Yape». Lo que usted pasa de otra cuenta suya, o le deposita la empresa de la tarjeta, no se anota.
 - **Fié:** cada fiado, con el nombre y el monto. Lo que se llevó va en el cuaderno del fiado.
 
 Al pie de la hoja, escriba el total del día. Y en la última hoja de la libreta, una línea por día: a fin de mes, los suma.
@@ -64,11 +64,11 @@ No anota cada venta. Con la plata del cajón y su Yape, saca el total del día:
 1. En la mañana, antes de sacar plata o de vender, cuente toda la plata del cajón y anótela arriba de la hoja del día.
 2. Al cerrar, antes de sacar plata para otra cosa, cuéntela otra vez. Réstele lo de la mañana.
 3. Súmele lo que salió del cajón entre las dos cuentas, que anotó en la libreta. Por ejemplo: compras, pagos al distribuidor, gastos, plata para la casa o un depósito al banco. Se suma porque esa plata también vino de lo que vendió.
-4. Súmele todo lo que le llegó ese día por Yape, Plin o transferencia, en cada celular donde le pagan. Súmelo cobro por cobro, no con el saldo. Súmele también lo que cobró con tarjeta, que lo ve en el aparato. No sume lo que depositó usted ni lo que pasó de otra cuenta suya. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya están en el aparato.
+4. Súmele todo lo que le llegó ese día por Yape, Plin o transferencia, en cada celular donde le pagan. Súmelo cobro por cobro, no con el saldo. Súmele también lo que cobró con tarjeta, que lo ve en el aparato. No sume lo que depositó usted ni lo que pasó de otra cuenta suya, y tampoco lo reste en el paso 6. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya las sumó el día que las cobró.
 5. Súmele lo que fió ese día. También es venta: el producto ya salió de su tienda, y la plata le llegará después.
-6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: los fiados que le pagaron hoy, aunque sean de otro día, y el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
+6. Réstele lo que entró sin ser venta: al cajón entre las dos cuentas, o en lo que sumó en el paso 4. Por ejemplo: los fiados que le pagaron hoy, aunque sean de otro día, y el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
 
-En el paso 3 va solo la plata que salió del cajón entre las dos cuentas. Lo que saque antes de contar en la mañana, o después de contar al cerrar, no va. Tampoco van la mercadería que llegó a crédito, lo que pagó por Yape ni los productos que se llevaron.
+En el paso 3 va solo la plata que salió del cajón entre las dos cuentas. Si sacó plata antes de contar en la mañana, no la sume: ya no estaba cuando contó. Lo que saque o le paguen después de contar al cerrar, anótelo debajo del total, aparte. Y no van la mercadería que llegó a crédito, lo que pagó por Yape ni los productos que se llevaron.
 
 Si alguien le yapea para llevarse efectivo, anótelo en dos partes de la libreta. Escriba «cambio 50» en «Salió», y «cambio 50, Yape» en «Entró y no es venta». Así la cuenta no cambia.
 
@@ -103,7 +103,7 @@ Use una hoja por día, con una columna por cada forma de pago. Vaya llenando cad
 Al cerrar, sume cada columna. Lo que vendió en el día es la suma de todas las columnas. Y ahora puede comparar:
 
 - **El efectivo.** Debería haber lo de la mañana, más la columna de efectivo y lo que entró al cajón sin ser venta. Réstele lo que salió del cajón. Cuente y compare.
-- **Yape o Plin.** Sume la columna y lo que entró al Yape o al Plin sin ser venta, como un fiado que le pagaron. Debe ser igual a los cobros del día que ve en la app, menos lo que devolvió por ahí. Si no, revise cobro por cobro, como explica la guía sobre [cuadrar sus cobros de Yape y Plin](/blog/yape-plin/#cómo-cuadrar-cada-día-lo-que-cobró-por-celular).
+- **Yape o Plin.** Sume la columna y lo que entró al Yape o al Plin sin ser venta, como un fiado que le pagaron. Debe ser igual a lo que le llegó ese día, contado como en el paso 4 de la forma 1, menos lo devuelto por ahí. Si no, revise cobro por cobro, como explica la guía sobre [cuadrar sus cobros de Yape y Plin](/blog/yape-plin/#cómo-cuadrar-cada-día-lo-que-cobró-por-celular).
 - **El fiado.** Revise que cada línea esté en el cuaderno del fiado.
 
 Si algo no cuadra, búsquelo el mismo día, cuando todavía se acuerda. Para contar billetes y monedas sin equivocarse, use la parte «Lo que hay» de la herramienta gratis de [cierre de caja](/herramientas/cierre-de-caja/). Si solo la usa para contar, la herramienta le pedirá otros datos: no hace falta llenarlos.
@@ -136,9 +136,9 @@ Si la familia come de lo que sobró, anótelo solo en «Familia». Si no sabe cu
 
 Multiplique lo que vendió por su precio: eso debió cobrar. Si el menú es a S/ 10 y el jugo a S/ 4, son 35 × 10 = 350 y 29 × 4 = 116. En total, **S/ 466.00**.
 
-Si un plato se vende a más de un precio, como el solo segundo o el de la pensión, cuente aparte los más baratos. Haga un palito cada vez que vende uno, y al final multiplique cada grupo por su precio. Si 6 de los 35 menús fueron solo segundo, a S/ 8: 29 × 10 + 6 × 8 = 338. Por el menú debió cobrar S/ 338, no S/ 350.
-
 Al cerrar, compare lo que debió cobrar con lo que vendió ese día según la plata, con la forma 1 o la 2. Solo sirve si en la hoja está todo lo que vende. Si la forma 1 le da S/ 446.00, faltan S/ 20.00: dos menús sin cobrar, un vuelto mal dado o un cobro sin anotar.
+
+Si un plato se vende a más de un precio, como el solo segundo o el de la pensión, cuente aparte los más baratos. Haga un palito cada vez que vende uno, y al final multiplique cada grupo por su precio. Si 6 de los 35 menús fueron solo segundo, a S/ 8: 29 × 10 + 6 × 8 = 338. Por el menú debió cobrar S/ 338, no S/ 350.
 
 **Si tiene pensionistas**, cada plato vale lo que le cobra en la pensión. Si le pagan S/ 45 por 5 almuerzos, cada uno es S/ 9. Si le pagan al final de la semana, cada plato es un fiado. Si le pagan por adelantado, anote el pago en «Entró y no es venta», y cada plato que entrega, en «Fié». En su página del cuaderno del fiado, lo que debe saldrá con un menos: son platos que usted le debe.
 
@@ -183,12 +183,12 @@ De la persona, anote solo el nombre: no hace falta su DNI ni su dirección. Lo q
 ## Si tiene RUC
 
 - **Dé boleta en cada venta de más de S/ 5**, aunque no se la pidan. En las de hasta S/ 5, dela si se la piden. Si pasa de S/ 700, o si el cliente lo pide, la boleta lleva el nombre y el documento de identidad del cliente.
-- **Por las ventas de hasta S/ 5 que no tuvieron boleta**, lleve cada día la cuenta. Al cerrar, emita una boleta por su total.
+- **Por las ventas de hasta S/ 5 que no tuvieron boleta**, anote cada día cuánto suman. Al cerrar, emita una boleta por ese total.
 - **Al cerrar, compare lo que vendió con lo que suman sus boletas y facturas del día.** Si la diferencia es grande, faltó dar boletas.
 - **Si un pensionista le paga por adelantado, dele la boleta ese día, por todo lo que pagó.** Al comparar, no cuente esa boleta ni los platos que después le entrega.
 - **En el Nuevo RUS solo puede dar boleta.** Si da una factura, desde ese mes sale del Nuevo RUS.
 - **Fuera del Nuevo RUS, si un cliente con RUC le pide factura**, dele factura.
 - **En el Nuevo RUS, lleve dos sumas cada mes: lo que vende y lo que compra para el negocio.** Los equipos, como una congeladora, no cuentan. Cada suma tiene su tope: S/ 5,000 al mes en la categoría 1 y S/ 8,000 en la 2. Si una de las dos pasa de S/ 8,000 en un mes, desde ese mes ya no está en el Nuevo RUS. Hable con su contador.
-- **S/ 8,000 al mes son unos S/ 300 al día, si abre 26 días.** La bodega y el menú de los ejemplos de esta guía venden más: ya no caben en el Nuevo RUS.
+- **S/ 8,000 al mes son unos S/ 260 al día si abre todos los días, o unos S/ 300 si abre 26.** La bodega y el menú de los ejemplos de esta guía venden más: ya no caben en el Nuevo RUS.
 
 Si todavía no tiene RUC, anotar sus ventas le sirve igual. Sabrá si la tienda le da para vivir y cuánto le deben. Con la forma 2, sabrá también en qué turno se pierde plata. Y el día que saque su RUC, sabrá cuánto vende al mes. Es lo primero que le preguntarán para elegir su régimen, que es la forma en que pagará sus impuestos.

@@ -85,7 +85,7 @@ Y junto al cajón, tenga una libreta chica, con una hoja por día. Es para la cu
 
 - Arriba, lo que había en el cajón en la mañana.
 - **Salió:** cada vez que saca plata del cajón, en el momento, con una palabra: «distribuidor 300», «bolsas 12», «casa 50».
-- **Entró y no es venta:** lo que entra al cajón o al Yape sin ser una venta, como el pago de un fiado. Si llegó por Yape, dígalo: «pagó Luis 10, Yape».
+- **Entró y no es venta:** lo que entra al cajón o al Yape sin ser una venta, como el pago de un fiado. Si llegó por Yape, dígalo: «pagó Luis 10, Yape». Lo que usted pasa de otra cuenta suya, o le deposita la empresa de la tarjeta, no se anota.
 - **Fié:** cada fiado del día, con el nombre y el monto: «Rosa 8».
 
 En la noche, ahí saca la venta del día. Después pase al cuaderno lo que corresponde. La venta va a «Vendí», los gastos a «Pagué gastos» y lo de la casa a «Plata».
@@ -102,11 +102,11 @@ No hace falta anotar cada venta. Con la plata del cajón y su Yape, saca el tota
 1. En la mañana, antes de sacar plata o de vender, cuente toda la plata del cajón y anótela arriba de la hoja del día.
 2. Al cerrar, antes de sacar plata para otra cosa, cuéntela otra vez. Réstele lo de la mañana.
 3. Súmele lo que salió del cajón entre las dos cuentas, que anotó en la libreta. Por ejemplo: compras, pagos al distribuidor, gastos, plata para la casa o un depósito al banco. Se suma porque esa plata también vino de lo que vendió.
-4. Súmele todo lo que le llegó ese día por Yape, Plin o transferencia, en cada celular donde le pagan. Súmelo cobro por cobro, no con el saldo. Súmele también lo que cobró con tarjeta, que lo ve en el aparato. No sume lo que depositó usted ni lo que pasó de otra cuenta suya. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya están en el aparato.
+4. Súmele todo lo que le llegó ese día por Yape, Plin o transferencia, en cada celular donde le pagan. Súmelo cobro por cobro, no con el saldo. Súmele también lo que cobró con tarjeta, que lo ve en el aparato. No sume lo que depositó usted ni lo que pasó de otra cuenta suya, y tampoco lo reste en el paso 6. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya las sumó el día que las cobró.
 5. Súmele lo que fió ese día. También es venta: el producto ya salió de su tienda, y la plata le llegará después.
-6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: los fiados que le pagaron hoy, aunque sean de otro día, y el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
+6. Réstele lo que entró sin ser venta: al cajón entre las dos cuentas, o en lo que sumó en el paso 4. Por ejemplo: los fiados que le pagaron hoy, aunque sean de otro día, y el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
 
-En el paso 3 va solo la plata que salió del cajón entre las dos cuentas. Lo que saque antes de contar en la mañana, o después de contar al cerrar, no va. Tampoco van la mercadería que llegó a crédito, lo que pagó por Yape ni los productos que se llevaron.
+En el paso 3 va solo la plata que salió del cajón entre las dos cuentas. Si sacó plata antes de contar en la mañana, no la sume: ya no estaba cuando contó. Lo que saque o le paguen después de contar al cerrar, anótelo debajo del total, aparte. Y no van la mercadería que llegó a crédito, lo que pagó por Yape ni los productos que se llevaron.
 
 Si alguien le yapea para llevarse efectivo, anótelo en dos partes de la libreta. Escriba «cambio 50» en «Salió», y «cambio 50, Yape» en «Entró y no es venta». Así la cuenta no cambia.
 

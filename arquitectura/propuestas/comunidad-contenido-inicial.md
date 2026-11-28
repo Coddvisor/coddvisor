@@ -488,10 +488,11 @@ No hace falta anotar cada producto. Lo más simple es sacar el total al cerrar,
 con la plata del cajón. En la mañana, antes de sacar plata o de vender,
 cuéntela. Durante el día, anote en una libreta la plata que saca, lo que fía y
 lo que le pagan de fiados. Al cerrar, cuéntela otra vez y réstele lo de la
-mañana. Súmele lo que salió del cajón, todo lo que le llegó por Yape, Plin o
-tarjeta, y lo que fió. Réstele lo que entró y no fue venta, como el pago de un
-fiado. Si la plata no le alcanza y no sabe por qué, anote cada venta: las de
-S/ 1 y S/ 2, con un palito.
+mañana. Súmele lo que salió del cajón y todo lo que le llegó por Yape o Plin.
+Súmele también lo que marcó el aparato de la tarjeta y lo que fió. Réstele lo
+que entró y no fue venta, como el pago de un fiado. Si la plata no le alcanza y
+no sabe por qué, o si atiende alguien de fuera de la familia, anote cada venta.
+Las de S/ 1 y S/ 2 van con un palito.
 
 Sale de: [Cómo anotar las ventas de su
 bodega](https://www.coddvisor.com/blog/anotar-ventas/).
@@ -544,12 +545,12 @@ bodega](https://www.coddvisor.com/blog/anotar-ventas/).
 *Cierre de caja.*
 
 Para saber si la tienda le da para vivir y cuánto le deben. Si anota cada venta,
-sabrá también en qué turno se pierde plata. Con sus ventas, sus gastos y el
-conteo de su mercadería, además, puede sacar cuánto gana en el mes. Y el día que
-saque su RUC, sabrá cuánto vende al mes. Es lo primero que le preguntarán para
-elegir su régimen, que es la forma en que pagará sus impuestos. El Nuevo RUS,
-por ejemplo, es para quien, en un mes, vende hasta S/ 8,000 y compra hasta
-S/ 8,000.
+sabrá también en qué turno se pierde plata. Con sus ventas, sus compras, sus
+gastos y el conteo de su mercadería, además, puede sacar cuánto gana en el mes.
+Y el día que saque su RUC, sabrá cuánto vende al mes. Es lo primero que le
+preguntarán para elegir su régimen, que es la forma en que pagará sus impuestos.
+El Nuevo RUS, por ejemplo, es para quien, en un mes, vende hasta S/ 8,000 y
+compra hasta S/ 8,000.
 
 Sale de: [Cómo anotar las ventas de su
 bodega](https://www.coddvisor.com/blog/anotar-ventas/), verificada el
