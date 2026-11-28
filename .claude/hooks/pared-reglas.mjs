@@ -1,7 +1,8 @@
 // Las reglas de la primera pared: lo que una sesión de Claude Code no puede
 // hacer sola en Coddvisor (decisión 1 de arquitectura/propuestas/desarrollo-aumentado.md).
 // Las corre .claude/hooks/pared.mjs antes de cada orden de la terminal (Bash),
-// del monitor (Monitor) y de cada herramienta de un conector (mcp__...).
+// del monitor (Monitor), de cada herramienta que escribe un archivo (Edit,
+// Write, NotebookEdit) y de cada herramienta de un conector (mcp__...).
 //
 // Contrato (lo que promete y lo que asume):
 //   - Niega, con el camino correcto, lo que es de la fundadora (unir, aprobar,
@@ -11,6 +12,11 @@
 //     read_). Lo demás se niega, también lo de un conector que se sume mañana.
 //     Aplicar una migración o subir una función pide confirmación mientras la
 //     base del sitio no tenga su camino por GitHub (decisión 2).
+//   - Se cuida sola: pregunta antes de cambiar los archivos que dicen qué puede
+//     hacer cada sesión (la pared de la copia principal, de donde la lee cada
+//     sesión de la app, y los ajustes de Claude Code de esta computadora),
+//     antes de cambiar con git lo que tiene la copia principal y antes de abrir
+//     otra sesión de Claude Code. Niega abrirla sin la pared.
 //   - Lo que no puede saber (una orden, una rama o una dirección que sale de una
 //     variable o de otra orden) lo niega cuando podría ser algo de lo de arriba.
 //   - Nunca aprueba: lo que deja pasar sigue sujeto a las reglas de permiso y
@@ -23,7 +29,7 @@
 // la misma solicitud, y la aprueba la fundadora (arquitectura/bases/06-antes-de-unir.md).
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
@@ -73,6 +79,12 @@ const M = {
   confirmar: 'aplicar una migración o subir una función por un conector cambia una base real sin pasar por GitHub. Mientras la base del sitio no tenga su camino por GitHub (decisión 2 de arquitectura/propuestas/desarrollo-aumentado.md), lo confirma la fundadora. Si es la base del sistema, la respuesta es no: va por migraciones.yml.',
   autoMerge: 'activar la unión automática une la solicitud sin que la fundadora la apruebe.',
   modoPermisos: 'el modo de permisos de una sesión lo cambia la fundadora desde la app.',
+  archivoDeLaPared: (ruta) => `«${ruta}» es de los archivos que dicen qué puede hacer cada sesión: la pared de Coddvisor o los ajustes de Claude Code de esta computadora. Si cambia, cambia al instante para todas las sesiones abiertas. Un cambio de la pared va por una solicitud, en .claude/ de la copia de trabajo. Apruebe solo si usted lo pidió.`,
+  archivoQuizas: (texto) => `la pared no sabe a qué archivo va «${texto}» (sale de una variable), y podría ser uno de los que dicen qué puede hacer cada sesión. Apruebe solo si usted lo pidió.`,
+  copiaPrincipal: (dir) => `esta orden cambia los archivos de la copia principal (${dir}), y de ahí lee la pared cada sesión de la app: cambiaría al instante para todas. Apruebe solo si usted lo pidió, por ejemplo para actualizarla después de unir una solicitud.`,
+  claudeSinPared: 'esto abre otra sesión de Claude Code sin la pared o con permisos que la saltan (--dangerously-skip-permissions, --permission-mode bypassPermissions o auto, --settings, --allowedTools, --setting-sources sin project, --permission-prompt-tool). Una sesión no se da más permisos de los que tiene. Si hace falta otra sesión, se abre desde la app.',
+  claudeDesconocido: 'la pared no sabe qué recibe esta sesión nueva de Claude Code: una parte sale de una variable o de otra orden, y podría apagarle la pared. Escriba las banderas, y pase el pedido por la entrada (claude -p < pedido.md).',
+  otraSesion: (dir) => `esta orden abre otra sesión de Claude Code en ${dir}. Esa sesión obedece la pared de esa carpeta, que una sesión puede cambiar sin solicitud. Apruebe solo si sabe para qué es, por ejemplo para probar un cambio de la pared.`,
 };
 
 const SEGUIR = Object.freeze({ decision: 'seguir', motivo: '' });
@@ -99,7 +111,27 @@ export const AMBIENTE = {
     }
   },
   variables: Object.fromEntries(['PGHOST', 'PGHOSTADDR', 'PGSERVICE'].filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]])),
+  // La carpeta del proyecto. En la app es la copia principal: de ahí lee la
+  // pared cada sesión, aunque trabaje en su copia de trabajo.
+  proyecto: process.env.CLAUDE_PROJECT_DIR || process.cwd(),
   hogar: homedir(),
+  // La ruta verdadera, con los enlaces resueltos. Si todavía no existe, la de
+  // la carpeta de arriba que sí existe.
+  real(ruta) {
+    const resto = [];
+    let actual = ruta;
+    for (let vuelta = 0; vuelta < 64; vuelta++) {
+      try {
+        return path.join(realpathSync.native(actual), ...resto);
+      } catch {
+        const arriba = path.dirname(actual);
+        if (arriba === actual) break;
+        resto.unshift(path.basename(actual));
+        actual = arriba;
+      }
+    }
+    return ruta;
+  },
 };
 
 // Recibe la entrada de PreToolUse y responde qué hacer: negar, preguntar o
@@ -112,6 +144,7 @@ export function decidir(entrada, ambiente = AMBIENTE) {
   // El monitor que escucha un WebSocket no corre ninguna orden.
   if (nombre === 'Monitor' && datos.command === undefined && datos.ws !== undefined) return SEGUIR;
   if (nombre === 'Bash' || nombre === 'Monitor') return revisarTexto(datos.command, cwd, ambiente);
+  if (Object.hasOwn(ESCRIBEN_ARCHIVOS, nombre)) return revisarArchivo(datos[ESCRIBEN_ARCHIVOS[nombre]], cwd, ambiente);
   if (nombre.startsWith('mcp__')) return revisarConector(nombre, datos, cwd, ambiente);
   return SEGUIR;
 }
@@ -119,6 +152,109 @@ export function decidir(entrada, ambiente = AMBIENTE) {
 function revisarTexto(texto, dir, ambiente) {
   if (typeof texto !== 'string') return negar(M.sinOrden);
   return revisarOrden(texto, { dir, variables: {}, ramas: [], ramaDesconocida: false, casos: 0 }, ambiente, 0) ?? SEGUIR;
+}
+
+// --- La pared se cuida sola ---
+
+// Las herramientas que escriben un archivo, y en qué campo dicen cuál.
+const ESCRIBEN_ARCHIVOS = { Edit: 'file_path', Write: 'file_path', MultiEdit: 'file_path', NotebookEdit: 'notebook_path' };
+
+function revisarArchivo(ruta, cwd, ambiente) {
+  if (typeof ruta !== 'string' || ruta === '') return SEGUIR;
+  const destino = rutaDe(ruta, false, cwd, ambiente);
+  return tocaLaPared(destino, ambiente) ? preguntar(M.archivoDeLaPared(destino)) : SEGUIR;
+}
+
+// Los archivos que dicen qué puede hacer cada sesión: la pared de la carpeta
+// del proyecto (en la app, la copia principal) y los ajustes de Claude Code de
+// la persona. Las copias de trabajo de la app viven en .claude/worktrees/.
+const PAREDES = new WeakMap();
+function laPared(ambiente) {
+  let pared = PAREDES.get(ambiente);
+  if (!pared) {
+    const proyecto = path.resolve(ambiente.proyecto);
+    const carpeta = path.join(proyecto, '.claude');
+    const raices = [path.join(carpeta, 'settings.json'), path.join(carpeta, 'settings.local.json'), path.join(carpeta, 'hooks'), path.join(ambiente.hogar, '.claude', 'settings.json')];
+    pared = { proyecto, raices: raices.map((r) => clave(r, ambiente)), principal: clave(proyecto, ambiente), trabajos: clave(path.join(carpeta, 'worktrees'), ambiente) };
+    PAREDES.set(ambiente, pared);
+  }
+  return pared;
+}
+
+// En macOS las rutas no distinguen mayúsculas: se comparan en minúsculas.
+const clave = (ruta, ambiente) => ambiente.real(ruta).toLowerCase();
+const dentro = (ruta, carpeta) => ruta === carpeta || ruta.startsWith(carpeta.endsWith(path.sep) ? carpeta : `${carpeta}${path.sep}`);
+
+// La ruta es uno de esos archivos, está dentro de uno (hooks/) o es una
+// carpeta que los tiene (borrarla o moverla también apaga la pared).
+function tocaLaPared(ruta, ambiente) {
+  const r = clave(ruta, ambiente);
+  return laPared(ambiente).raices.some((raiz) => dentro(r, raiz) || dentro(raiz, r));
+}
+
+// La carpeta es de la copia principal y no de una copia de trabajo de la app.
+function esLaCopiaPrincipal(dir, ambiente) {
+  const { principal, trabajos } = laPared(ambiente);
+  const d = clave(dir, ambiente);
+  return dentro(d, principal) && !dentro(d, trabajos);
+}
+
+// Adónde apunta una ruta escrita en una orden. $HOME y ~ son la carpeta de la
+// persona; con otra variable no se sabe (null).
+function rutaDe(texto, cambia, dir, ambiente) {
+  let t = cambia ? texto.replace(/^(\$HOME|\$\{HOME\})(?=\/|$)/, ambiente.hogar) : texto;
+  if (cambia && /[$…]/.test(t)) return null;
+  if (t === '~' || t.startsWith('~/')) t = path.join(ambiente.hogar, t.slice(1));
+  return path.resolve(dir, t);
+}
+
+// La parte de una palabra que podría ser una ruta: «--salida=x» y «of=x» dan x.
+// Una bandera sola no es una ruta.
+function candidatoDeRuta(texto) {
+  const igual = texto.indexOf('=');
+  if (texto.startsWith('-')) return igual > 0 ? texto.slice(igual + 1) : null;
+  return /^[A-Za-z_][A-Za-z0-9_]*=/.test(texto) ? texto.slice(igual + 1) : texto;
+}
+
+// Una ruta que sale de una variable y se parece a uno de esos archivos.
+const PODRIA_SER_DE_LA_PARED = /(^|\/)\.claude(\/|$)|(^|\/)settings(\.local)?\.json$/i;
+
+// Pregunta si alguna de estas palabras es un archivo de la pared. Las de una
+// redirección (> archivo) son archivos siempre; las de una orden, solo si no
+// son una bandera.
+function revisarEscrituras(palabras, dir, ambiente, sonArchivos) {
+  for (const p of palabras) {
+    const texto = sonArchivos ? p.texto : candidatoDeRuta(p.texto);
+    if (!texto) continue;
+    const ruta = rutaDe(texto, p.cambia, dir, ambiente);
+    if (ruta === null) {
+      if (PODRIA_SER_DE_LA_PARED.test(texto)) return preguntar(M.archivoQuizas(p.texto));
+      continue;
+    }
+    if (tocaLaPared(ruta, ambiente)) return preguntar(M.archivoDeLaPared(ruta));
+  }
+  return null;
+}
+
+// Otra sesión de Claude Code obedece la pared de la carpeta donde corre, que
+// una sesión puede cambiar en su copia de trabajo: se pregunta siempre. Con
+// lo que apaga la pared o salta los permisos, se niega.
+const CLAUDE_SIN_PARED = new Set(['--dangerously-skip-permissions', '--allow-dangerously-skip-permissions', '--settings', '--allowedTools', '--allowed-tools', '--permission-prompt-tool']);
+const CLAUDE_MODOS_CON_PARED = new Set(['default', 'plan', 'dontAsk']);
+const CLAUDE_SOLO_MUESTRA = new Set(['--version', '-v', '--help', '-h']);
+
+function revisarClaude(args, estado) {
+  const textos = args.map((a) => a.texto);
+  if (textos.length > 0 && textos.every((t) => CLAUDE_SOLO_MUESTRA.has(t))) return null;
+  if (args.some((a) => a.cambia)) return negar(M.claudeDesconocido);
+  for (let i = 0; i < textos.length; i++) {
+    const [bandera] = textos[i].split('=');
+    const valor = textos[i].includes('=') ? textos[i].slice(bandera.length + 1) : textos[i + 1];
+    if (CLAUDE_SIN_PARED.has(bandera)) return negar(M.claudeSinPared);
+    if (bandera === '--permission-mode' && !CLAUDE_MODOS_CON_PARED.has(valor)) return negar(M.claudeSinPared);
+    if (bandera === '--setting-sources' && !(valor ?? '').split(',').map((s) => s.trim()).includes('project')) return negar(M.claudeSinPared);
+  }
+  return preguntar(M.otraSesion(estado.dir));
 }
 
 // --- Conectores ---
@@ -164,6 +300,11 @@ const VIGILADOS = new Set(['gh', 'git', 'supabase', 'wrangler', 'vercel', ...CLI
 // Programas que solo leen o escriben texto: una dirección postgres:// en sus
 // palabras es texto (un grep, un mensaje de commit), no una conexión.
 const SOLO_TEXTO = new Set(['echo', 'printf', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'sed', 'awk', 'gawk', 'cat', 'tee', 'head', 'tail', 'less', 'more', 'wc', 'sort', 'uniq', 'cut', 'tr', 'jq', 'yq', 'diff', 'git', 'gh', 'test', '[', '[[', 'true', 'false', ':']);
+// Programas que no escriben en los archivos que nombran: los leen, los
+// muestran o los abren para la persona. git, gh y claude tienen su propia
+// revisión. Los demás (cp, mv, rm, tee, sed, node...) pueden escribir, así que
+// preguntan si nombran un archivo de la pared.
+const SOLO_LEEN = new Set(['cat', 'head', 'tail', 'less', 'more', 'wc', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'diff', 'cmp', 'comm', 'ls', 'stat', 'file', 'tree', 'du', 'realpath', 'readlink', 'basename', 'dirname', 'shasum', 'sha1sum', 'sha256sum', 'md5', 'md5sum', 'cksum', 'jq', 'bat', 'nl', 'od', 'hexdump', 'strings', 'echo', 'printf', 'test', '[', '[[', 'true', 'false', ':', 'open', 'code', 'cd', 'pushd', 'popd', 'export', 'declare', 'typeset', 'local', 'readonly', 'git', 'gh', 'claude', 'claude-code']);
 // Lo que imprimen estas órdenes es la preparación de la terminal: se puede
 // correr con eval "$(...)".
 const SALIDAS_DE_CONFIANZA = /^\s*(fnm\s+env\b|(\S*\/)?brew\s+shellenv\b|ssh-agent\b|direnv\s+hook\b)/;
@@ -225,6 +366,12 @@ function paraReleer(texto, sustituciones) {
 }
 
 function revisarSimple(orden, estado, ambiente, profundidad) {
+  // Los archivos de > y >> se buscan desde la carpeta de antes de correr la orden.
+  const porSalidas = revisarEscrituras(orden.salidas, estado.dir, ambiente, true);
+  return peor(revisarPalabras(orden, estado, ambiente, profundidad), porSalidas);
+}
+
+function revisarPalabras(orden, estado, ambiente, profundidad) {
   let palabras = orden.palabras.slice();
   const cabeza = palabras[0];
   if (cabeza && !cabeza.cambia) {
@@ -271,6 +418,15 @@ function revisarSimple(orden, estado, ambiente, profundidad) {
     }
   }
   const variables = { ...ambiente.variables, ...estado.variables, ...asignaciones };
+  const r = revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, variables });
+  // Lo que escribe en los archivos que nombra (cp, mv, rm, tee, sed -i...)
+  // pregunta antes de tocar la pared.
+  if (r?.decision === 'negar' || SOLO_LEEN.has(nombre)) return r;
+  return peor(r, revisarEscrituras(args, estado.dir, ambiente, false));
+}
+
+function revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, variables }) {
+  const textos = args.map((a) => a.texto);
   if (nombre === 'cd' || nombre === 'pushd') {
     if (!orden.anidada) estado.dir = moverse(estado.dir, textos[0], ambiente.hogar);
     return null;
@@ -289,7 +445,8 @@ function revisarSimple(orden, estado, ambiente, profundidad) {
   if (SHELLS.has(nombre)) return revisarShell(nombre, args, orden, estado, ambiente, profundidad);
   if (nombre === 'find') return revisarFind(args, estado, ambiente, profundidad);
   if (nombre === 'gh') return revisarGh(args, orden, estado, ambiente);
-  if (nombre === 'git') return revisarGit(args, orden, estado, ambiente);
+  if (nombre === 'git') return revisarGit(args, orden, estado, ambiente, variables);
+  if (nombre === 'claude' || nombre === 'claude-code') return revisarClaude(args, estado);
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(nombre)) return revisarScript(nombre, textos, estado, ambiente, profundidad);
   if (nombre === 'supabase') return revisarSupabase(textos);
   if (nombre === 'wrangler') return revisarWrangler(textos);
@@ -580,15 +737,24 @@ function camposDeMutacion(texto) {
   return campos;
 }
 
-function revisarGit(args, orden, estado, ambiente) {
+// Lo que git hace sin cambiar los archivos de la carpeta: mirar, traer, anotar
+// y subir. Lo demás (pull, checkout, reset, stash...) en la copia principal
+// cambiaría la pared de todas las sesiones: se pregunta.
+const GIT_NO_TOCA_ARCHIVOS = new Set(['status', 'log', 'show', 'diff', 'fetch', 'rev-parse', 'reflog', 'merge-base', 'ls-files', 'ls-tree', 'ls-remote', 'cat-file', 'describe', 'shortlog', 'blame', 'annotate', 'grep', 'remote', 'config', 'worktree', 'branch', 'tag', 'notes', 'show-ref', 'for-each-ref', 'symbolic-ref', 'rev-list', 'name-rev', 'count-objects', 'fsck', 'gc', 'prune', 'maintenance', 'help', 'version', 'var', 'check-ignore', 'check-attr', 'check-ref-format', 'verify-commit', 'verify-tag', 'whatchanged', 'range-diff', 'cherry', 'show-branch', 'add', 'commit', 'push', 'archive', 'bundle', 'format-patch', 'request-pull']);
+
+function revisarGit(args, orden, estado, ambiente, variables) {
   let dir = estado.dir;
+  // La carpeta cuyos archivos cambia git, si se le dice otra que la de trabajo.
+  let arbol = variables.GIT_WORK_TREE === undefined ? null : path.resolve(dir, variables.GIT_WORK_TREE);
   const config = [];
   let i = 0;
   for (; i < args.length; i++) {
     const t = args[i].texto;
     if (t === '-C') { dir = path.resolve(dir, args[++i]?.texto ?? '.'); continue; }
     if (t === '-c') { config.push('-c', args[++i]?.texto ?? ''); continue; }
-    if (['--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env'].includes(t)) { i++; continue; }
+    if (t === '--work-tree') { arbol = path.resolve(dir, args[++i]?.texto ?? '.'); continue; }
+    if (t.startsWith('--work-tree=')) { arbol = path.resolve(dir, t.slice('--work-tree='.length)); continue; }
+    if (['--git-dir', '--namespace', '--super-prefix', '--config-env'].includes(t)) { i++; continue; }
     if (t.startsWith('-')) continue;
     break;
   }
@@ -596,6 +762,7 @@ function revisarGit(args, orden, estado, ambiente) {
   const resto = args.slice(i + 1);
   if ((sub === 'checkout' || sub === 'switch') && !orden.anidada) anotarCambioDeRama(resto, estado);
   if (sub === 'branch' && !orden.anidada && resto.some((a) => ['-m', '-M', '--move'].includes(a.texto))) estado.ramaDesconocida = true;
+  if (sub !== undefined && !GIT_NO_TOCA_ARCHIVOS.has(sub) && esLaCopiaPrincipal(arbol ?? dir, ambiente)) return preguntar(M.copiaPrincipal(laPared(ambiente).proyecto));
   if (sub !== 'push') return null;
 
   const preguntarGit = (consulta) => ambiente.git(dir, [...config, ...consulta]);
