@@ -1,68 +1,92 @@
 -- La comunidad, etapa 2: publicar, responder y «Me sirvió».
--- reemplaza: comunidad.olvidar_perfil olvida a la cuenta entera y no un solo perfil: vacía todos los perfiles de la cuenta y cambia su fila de participante, que suelta el número de sus marcas y bloquea lo que escribió sin firma; sus parámetros, lo que firma y lo que vacía de cada perfil quedan iguales (comunidad-etapa-2.md, sección 7, «Si pide borrar sus datos»)
+-- reemplaza: comunidad.olvidar_perfil olvida a la cuenta entera y no un solo perfil: vacía todos los perfiles vivos de la cuenta firmada y cambia su fila de participante, que suelta el número de sus marcas y bloquea lo que escribió sin firma; sus parámetros, lo que firma y lo que vacía de cada perfil quedan iguales (comunidad-etapa-2.md, sección 7, «Si pide borrar sus datos»)
+-- reemplaza: comunidad.crear_perfil traba primero la fila de participante de la cuenta, como toda puerta que escribe por ella, y no crea otro perfil antes de los días del ajuste dias_para_volver_despues_de_olvidar; lo demás queda igual
+-- reemplaza: comunidad.cambiar_perfil y comunidad.archivar_perfil traban primero la fila de participante de la cuenta; lo demás queda igual
 --
 -- Sigue la propuesta aprobada de la etapa 2
 -- (arquitectura/propuestas/comunidad-etapa-2.md, unida en la #111 el
--- 28-nov-2026), secciones 4 a 8 y 13, y la regla nueva de BD-03 (sección 17).
--- Nada queda a la vista del público: la comunidad se abre para leer con una
--- fila de comunidad.apertura, en una migración que aprueba la fundadora.
+-- 28-nov-2026), secciones 4 a 8 y 13, y la regla nueva de BD-03 (sección 17),
+-- con lo que cambió la revisión independiente de la solicitud (#117). Nada
+-- queda a la vista del público: la comunidad se abre para leer con una fila de
+-- comunidad.apertura, en una migración que aprueba la fundadora.
 --
 -- Qué trae:
 --   * comunidad.aporte: toda publicación y toda respuesta, en un árbol por hilo
 --     de dos niveles. La base hace imposibles los estados de la sección 4;
 --   * las proyecciones que se leen al mostrar: comunidad.hilo (las tres vistas)
---     y comunidad.conteo_de_aporte (a cuántas personas les sirvió cada aporte),
---     y comunidad.respuesta_elegida;
+--     y comunidad.conteo_de_aporte, y comunidad.respuesta_elegida;
 --   * lo reservado, que la aplicación no lee: comunidad.participante (una fila
---     por cuenta), comunidad.sin_firma (lo publicado sin firma), comunidad.marca
---     y comunidad.marca_en_hilo. Ninguna apunta con clave foránea a algo que la
---     aplicación lea (BD-03);
+--     por cuenta), comunidad.sin_firma (lo publicado sin firma), comunidad.marca,
+--     comunidad.marca_en_hilo y comunidad.texto_retirado. Ninguna apunta con
+--     clave foránea a algo que la aplicación lea (BD-03);
 --   * los catálogos comunidad.apertura (desde cuándo se lee y se escribe en cada
---     país, solo se anexa) y comunidad.guia (nace vacío: lo llena la solicitud
---     de la carga del equipo);
+--     país, solo se anexa), comunidad.busqueda_por_pais (con qué idioma se busca)
+--     y comunidad.guia (nace vacío: lo llena la solicitud de la carga del equipo);
 --   * las puertas firmadas de la sección 6, menos las de la carga del equipo, y
 --     comunidad.reconstruir_hilos, que rehace las proyecciones;
---   * los ajustes con que nace la etapa (sección 13).
+--   * los ajustes con que nace la etapa (sección 13, y los dos nuevos de la
+--     revisión: sin_firma_orden_del_caso y dias_para_volver_despues_de_olvidar).
 --
 -- Decisiones de esta migración (la explicación larga está en la solicitud):
+--   * Lo que escribe una persona sin firma, lo que marca y la tanda corren solos
+--     en su transacción (CV324): si la misma transacción escribiera también algo
+--     firmado, Postgres anotaría las dos cosas con el mismo número y las uniría.
+--   * La tanda saca una sola cosa por llamada, en su propia transacción. Así toma
+--     los candados en el mismo orden que las demás puertas (participante, raíz,
+--     hilo) y nunca se traba con ellas. El servicio la llama hasta que devuelve 0.
+--   * Los ids de lo reservado son al azar (UUID versión 4), y el id público de lo
+--     sin firma también: se sortea al salir. Ninguno dice cuándo se escribió.
+--   * El caso de lo sin firma se muestra con un escalón fijo por país (ajuste
+--     sin_firma_orden_del_caso), y solo si al salir lo comparten al menos el
+--     mínimo de perfiles; si no, no se muestra nunca. Elegir «el escalón más fino
+--     que alcance» dejaba adivinar el caso por lo que no se mostraba.
+--   * Retirar lo sin firma que ya salió va por la tanda: la autora lo ve retirado
+--     al instante y los demás en la tanda siguiente. Al instante, el retiro
+--     quedaba pegado en el tiempo a lo que la persona hace justo después.
+--   * Lo retirado deja de estar en lo que la aplicación lee: el texto pasa a
+--     comunidad.texto_retirado, la columna queda vacía y sale de la búsqueda. Si
+--     se borra, y cuánto se guarda, lo decide el abogado (comunidad-normas.md, P3).
 --   * Las marcas no llevan id: su clave es el número al azar de la persona y lo
---     que marcó (o el hilo, en marca_en_hilo). Un id creado por el servicio
---     sería un dato que el servicio conoce y que, después de olvidar a la
---     persona, serviría para volver a unirla con sus marcas. La propuesta decía
---     un id de versión 8 para la marca en el hilo; sin id, sobra.
---   * El número al azar de las marcas lo sortea la base (gen_random_uuid): el
---     servicio no lo ve nunca.
---   * Olvidar cambia una sola fila, la del participante: el número de olvidos
---     sube y el número de sus marcas cambia por otro. Lo sin firma guarda el
---     número de olvidos con que se escribió: si ya no coincide, su lazo quedó
---     bloqueado. Así olvidar escribe lo mismo tenga la persona mucho o nada sin
---     firma, y nadie puede contar cuánto tenía (sección 7).
---   * Publicar usa el país del perfil: la persona escribe en la comunidad de su
---     país. Responder, en el país del hilo.
---   * Retirar deja el texto guardado, fuera de circulación y fuera de la
---     búsqueda: si se borra, y cuánto tiempo se guarda, lo decide el abogado
---     (comunidad-normas.md, P3). Lo que espera su tanda sí se vacía: nunca salió.
---   * Crear, cambiar y dejar un perfil no dependen de la apertura: no publican
---     nada.
+--     que marcó. Un id creado por el servicio serviría, después de olvidar a la
+--     persona, para volver a unirla con sus marcas. El número lo sortea la base.
+--   * Olvidar cambia una sola fila del plano de control, la del participante:
+--     sube su número de olvidos y su número al azar cambia por otro. Lo sin firma
+--     guarda el número de olvidos con que se escribió: si ya no coincide, su lazo
+--     quedó bloqueado. Quien vuelve después de olvidar espera los días del ajuste
+--     dias_para_volver_despues_de_olvidar para crear otro perfil: si no, una
+--     cuenta sumaría «Me sirvió» sin límite olvidándose y volviendo.
+--   * Publicar usa el país del perfil. Responder, el del hilo.
+--   * Crear, cambiar y dejar un perfil no dependen de la apertura: no publican.
 --   * Las puertas de la carga del equipo (cargar_del_equipo y recibir_de_guia)
 --     llegan con su solicitud, junto con las guías y las preguntas de ejemplo.
 --     Esta trae las columnas y el catálogo que van a usar.
 --
+-- Lo que no cubre, a la vista (la lista entera está en la sección 7 de la propuesta):
+--   * quien lee el plano de control o una copia de respaldo puede unir, por la
+--     hora y por la transacción, la fila de participante con lo que la persona
+--     hizo y con su perfil olvidado: es parte del lazo bloqueado de N7;
+--   * los totales de «Me sirvió» y la elección cambian con su hora: quien lee la
+--     base las puede cruzar con lo que la persona firma en la misma visita;
+--   * perfiles falsos creados antes de que alguien publique pueden abrir su caso.
+--
 -- Códigos de error nuevos (clase CV). El texto que ve la persona lo pone la aplicación.
---   CV310  sin_perfil             la cuenta no tiene un perfil vivo en la comunidad
---   CV311  espacio_invalido       el espacio no existe en ese país, está archivado o no admite lo que se publica
---   CV312  texto_invalido         el tipo no existe, o el texto es muy corto, muy largo o trae una dirección web
---   CV313  fuera_de_circulacion   lo que se responde, marca o elige no existe, no salió o ya no está en circulación
---   CV314  padre_invalido         lo que se responde no es de ese hilo o ya está en el último nivel
---   CV315  llave_invalida         la llave no es de nada sin firma de esta cuenta, o la persona pidió que la olviden
---   CV316  no_es_quien_pregunto   solo quien preguntó elige la respuesta, y solo en una pregunta
---   CV317  respuesta_no_elegible  la respuesta no es del primer nivel de esa pregunta, no está en circulación o es de quien preguntó
---   CV318  marca_propia           no se marca «Me sirvió» en lo que uno mismo firmó
---   CV319  identificador_usado    el id ya es de otro aporte o de otra fila reservada, con otros datos
---   CV320  demasiados_pedidos     se pidió por más llaves o más aportes que el tope de la puerta
---   CV321  caso_invalido          el caso trae un rubro, una región o un tamaño que no existe en ese país
---   CV322  comunidad_cerrada      la comunidad de ese país no está abierta para escribir
---   CV323  aporte_ajeno           lo que se quiere retirar no es de esa cuenta
+--   CV310  sin_perfil              la cuenta no tiene un perfil vivo en la comunidad
+--   CV311  espacio_invalido        el espacio no existe en ese país, está archivado o no admite lo que se publica
+--   CV312  texto_invalido          el tipo no existe, o el texto es muy corto, muy largo o trae una dirección web
+--   CV313  fuera_de_circulacion    lo que se marca no existe, o lo que se marca, se elige o donde se responde no salió o ya no está en circulación
+--   CV314  padre_invalido          lo que se responde no existe, no es de ese hilo o ya está en el último nivel
+--   CV315  llave_invalida          la llave no es de nada sin firma de esta cuenta, o la persona pidió que la olviden
+--   CV316  no_es_quien_pregunto    la pregunta no existe, no es una pregunta o no es de quien elige
+--   CV317  respuesta_no_elegible   la respuesta no existe, no es del primer nivel de esa pregunta, no está en circulación o es de quien elige
+--   CV318  marca_propia            no se marca «Me sirvió» en lo que uno mismo firmó
+--   CV319  identificador_usado     el id ya es de otro aporte o de otra fila reservada, con otros datos
+--   CV320  demasiados_pedidos      se pidió por más llaves o más aportes que el tope de la puerta
+--   CV321  caso_invalido           el caso trae un rubro, una región o un tamaño que no existe en ese país
+--   CV322  comunidad_cerrada       la comunidad de ese país no está abierta para escribir
+--   CV323  aporte_ajeno            lo que se quiere retirar no existe o no es de esa cuenta
+--   CV324  transaccion_compartida  esta puerta va sola en su transacción, y la transacción ya había escrito algo
+--   CV325  olvido_reciente         la cuenta pidió que la olviden hace menos de los días del ajuste: todavía no crea otro perfil
+--   CV326  caso_no_cambia          el caso de lo sin firma no cambia después de salir
 --
 -- Qué NO trae, a propósito (sección 16): corregir lo publicado, enlaces e
 -- imágenes, los topes por día, los avisos y lo que cada persona sigue (etapa 3),
@@ -103,7 +127,7 @@ comment on table comunidad.apertura is 'Desde cuándo la comunidad de cada país
 comment on column comunidad.apertura.pais_codigo is 'País al que se aplica.';
 comment on column comunidad.apertura.vigente_desde_en is 'Desde qué instante rige. Rige hasta el instante de la fila siguiente del mismo país.';
 comment on column comunidad.apertura.permite_leer is 'Si cualquiera puede leer la comunidad de ese país. Lo cumple el servicio: sin esto, cada página dice que abre pronto.';
-comment on column comunidad.apertura.permite_escribir is 'Si las personas pueden publicar, responder, marcar y elegir. Lo cumple la base: toda puerta que escribe por una persona lo revisa (CV322). Las cargas del equipo no dependen de esto.';
+comment on column comunidad.apertura.permite_escribir is 'Si las personas pueden publicar, responder, marcar y elegir. Lo cumple la base: toda puerta que escribe por una persona lo revisa (CV322), y lo sin firma que espera no sale mientras esté cerrado. Retirar y las cargas del equipo no dependen de esto.';
 comment on column comunidad.apertura.creado_en is 'Cuándo se cargó la fila.';
 
 select nucleo.preparar_tabla('comunidad.apertura', 'catalogo');
@@ -112,6 +136,24 @@ create trigger inmutable before update or delete on comunidad.apertura
   for each row execute function nucleo.rechazar_cambio_en_libro();
 create trigger inmutable_al_vaciar before truncate on comunidad.apertura
   for each statement execute function nucleo.rechazar_cambio_en_libro();
+
+-- Con qué idioma busca la comunidad de cada país: la configuración de la
+-- búsqueda de Postgres que lleva cada palabra a su raíz. Un país de otro idioma
+-- es una fila nueva, sin tocar las tablas.
+create table comunidad.busqueda_por_pais (
+  pais_codigo text primary key references nucleo.pais (codigo),
+  configuracion regconfig not null,
+  creado_en timestamptz not null default now()
+);
+
+comment on table comunidad.busqueda_por_pais is 'Con qué idioma busca la comunidad de cada país: la configuración de la búsqueda de Postgres con que se lleva cada palabra a su raíz. Cada aporte guarda la suya al nacer.';
+comment on column comunidad.busqueda_por_pais.pais_codigo is 'País al que se aplica.';
+comment on column comunidad.busqueda_por_pais.configuracion is 'La configuración de la búsqueda de Postgres del idioma del país (pg_catalog.spanish para el Perú).';
+comment on column comunidad.busqueda_por_pais.creado_en is 'Cuándo se cargó la fila.';
+
+select nucleo.preparar_tabla('comunidad.busqueda_por_pais', 'catalogo');
+
+insert into comunidad.busqueda_por_pais (pais_codigo, configuracion) values ('PE', 'pg_catalog.spanish');
 
 -- Las guías del sitio cuyas preguntas pasan a la comunidad. Nace vacío: lo
 -- llena la solicitud de la carga del equipo, con la ruta de cada guía y el tema
@@ -144,7 +186,7 @@ comment on column comunidad.guia.archivado_en is 'Desde cuándo el sitio ya no l
 select nucleo.preparar_tabla('comunidad.guia', 'catalogo');
 
 -- ---------------------------------------------------------------------------
--- La búsqueda en español, sin extensiones
+-- La búsqueda, sin extensiones
 -- ---------------------------------------------------------------------------
 -- Sin tildes y en minúsculas, con la eñe. Las mayúsculas con tilde se pasan a
 -- mano y antes de bajar a minúsculas: lower() solo conoce las letras sin tilde
@@ -160,21 +202,14 @@ $$;
 
 comment on function comunidad.sin_tildes(text) is 'El texto en minúsculas y sin tildes, con la eñe: «Crédito» es «credito», «Año» es «año».';
 
--- Las palabras de un texto, sin tildes y llevadas a su raíz en español.
-create function comunidad.palabras_de(p_texto text) returns tsvector
+-- Lo que alguien escribe para buscar, llevado a su raíz con la configuración de
+-- su país, como las publicaciones.
+create function comunidad.para_buscar(p_configuracion regconfig, p_texto text) returns tsquery
   language sql immutable
   set search_path = pg_catalog, pg_temp
-  as $$ select to_tsvector('pg_catalog.spanish'::regconfig, comunidad.sin_tildes(p_texto)) $$;
+  as $$ select plainto_tsquery(p_configuracion, comunidad.sin_tildes(p_texto)) $$;
 
-comment on function comunidad.palabras_de(text) is 'Las palabras de un texto para la búsqueda: sin tildes y llevadas a su raíz en español.';
-
--- Lo que alguien escribe para buscar, igual de llevado a su raíz.
-create function comunidad.para_buscar(p_texto text) returns tsquery
-  language sql immutable
-  set search_path = pg_catalog, pg_temp
-  as $$ select plainto_tsquery('pg_catalog.spanish'::regconfig, comunidad.sin_tildes(p_texto)) $$;
-
-comment on function comunidad.para_buscar(text) is 'Lo que alguien escribe para buscar, sin tildes y llevado a su raíz en español: se compara con comunidad.aporte.busqueda.';
+comment on function comunidad.para_buscar(regconfig, text) is 'Lo que alguien escribe para buscar, sin tildes y llevado a su raíz con la configuración del país: se compara con comunidad.aporte.busqueda.';
 
 -- ---------------------------------------------------------------------------
 -- Datos de todos: lo que se publica y se responde
@@ -195,6 +230,7 @@ create table comunidad.aporte (
   segundo_espacio_codigo text,
   segundo_espacio_tipo_codigo text,
   autoria_codigo text not null check (autoria_codigo in ('perfil', 'sin_firma', 'quien_pregunto', 'equipo', 'guia')),
+  autoria_de_la_raiz_codigo text,
   perfil_id uuid references comunidad.perfil (id),
   firma_de_guia_nombre text,
   firma_de_guia_rol_codigo text references comunidad.rol (codigo),
@@ -203,8 +239,10 @@ create table comunidad.aporte (
   firma_de_guia_tamano_codigo text references comunidad.tamano (codigo),
   tambien_en_la_guia integer check (tambien_en_la_guia >= 0),
   -- Tope técnico: ningún ajuste de largo puede pasar de aquí.
-  texto text not null check (char_length(texto) between 1 and 10000),
-  busqueda tsvector generated always as (case when nivel = 0 then comunidad.palabras_de(texto) end) stored,
+  texto text check (char_length(texto) between 1 and 10000),
+  configuracion_de_busqueda regconfig not null,
+  busqueda tsvector generated always as (
+    case when nivel = 0 then to_tsvector(configuracion_de_busqueda, comunidad.sin_tildes(texto)) end) stored,
   origen_codigo text not null check (origen_codigo in ('comunidad', 'guia', 'contenido_inicial')),
   origen_clave text check (origen_clave ~ '^[a-z0-9]+([-/][a-z0-9]+)*$'),
   guia_codigo text,
@@ -220,10 +258,13 @@ create table comunidad.aporte (
   constraint aporte_con_su_pais unique (id, pais_codigo),
   constraint aporte_con_su_hilo_y_nivel unique (id, raiz_id, nivel),
   constraint aporte_con_su_tipo unique (id, tipo_codigo),
-  -- Todo el hilo es del país de su publicación, y el padre es del mismo hilo y
-  -- un nivel arriba.
+  constraint aporte_con_su_autoria unique (id, autoria_codigo),
+  -- Todo el hilo es del país de su publicación; el padre es del mismo hilo y
+  -- un nivel arriba; y cada respuesta sabe quién escribió la publicación.
   constraint aporte_raiz_fk foreign key (raiz_id, pais_codigo) references comunidad.aporte (id, pais_codigo),
   constraint aporte_padre_fk foreign key (padre_id, raiz_id, nivel_del_padre) references comunidad.aporte (id, raiz_id, nivel),
+  constraint aporte_autoria_de_la_raiz_fk foreign key (raiz_id, autoria_de_la_raiz_codigo)
+    references comunidad.aporte (id, autoria_codigo),
   constraint aporte_espacio_fk foreign key (pais_codigo, espacio_codigo, espacio_tipo_codigo)
     references comunidad.espacio (pais_codigo, codigo, tipo_codigo),
   constraint aporte_segundo_espacio_fk foreign key (pais_codigo, segundo_espacio_codigo, segundo_espacio_tipo_codigo)
@@ -236,6 +277,7 @@ create table comunidad.aporte (
   constraint aporte_padre_en_las_respuestas check ((nivel = 0) = (padre_id is null)),
   constraint aporte_nivel_del_padre check (nivel_del_padre is not distinct from (case when nivel > 0 then nivel - 1 end)),
   constraint aporte_tipo_por_nivel check ((nivel = 0) = (tipo_codigo in ('pregunta', 'corto'))),
+  constraint aporte_autoria_de_la_raiz_en_las_respuestas check ((nivel = 0) = (autoria_de_la_raiz_codigo is null)),
   -- El espacio, solo en la publicación; el segundo, de un rubro junto a un tema.
   constraint aporte_espacio_en_la_publicacion check ((nivel = 0) = (espacio_codigo is not null)),
   constraint aporte_espacio_con_su_tipo check ((espacio_codigo is null) = (espacio_tipo_codigo is null)),
@@ -244,10 +286,12 @@ create table comunidad.aporte (
     or (espacio_tipo_codigo = 'tema' and segundo_espacio_tipo_codigo = 'rubro')),
   -- Quién escribió. Lo sin firma va solo en un tema, sin segundo espacio: un
   -- espacio de rubro o de región diría lo que el caso achicado esconde.
+  -- «Quien preguntó» responde solo en un hilo que se publicó sin firma.
   constraint aporte_perfil_si_firmo check ((autoria_codigo = 'perfil') = (perfil_id is not null)),
   constraint aporte_sin_firma_en_un_tema check (autoria_codigo <> 'sin_firma'
     or (nivel = 0 and espacio_tipo_codigo = 'tema' and segundo_espacio_codigo is null)),
-  constraint aporte_quien_pregunto_responde check (autoria_codigo <> 'quien_pregunto' or nivel > 0),
+  constraint aporte_quien_pregunto_en_su_hilo check (autoria_codigo <> 'quien_pregunto'
+    or (nivel > 0 and autoria_de_la_raiz_codigo = 'sin_firma')),
   constraint aporte_guia_en_la_publicacion check (autoria_codigo <> 'guia' or (nivel = 0 and origen_codigo = 'guia')),
   constraint aporte_firma_de_guia check (autoria_codigo = 'guia' or (firma_de_guia_nombre is null
     and firma_de_guia_rol_codigo is null and firma_de_guia_rubro_codigo is null
@@ -259,7 +303,9 @@ create table comunidad.aporte (
   constraint aporte_origen_y_autoria check ((origen_codigo = 'comunidad') = (autoria_codigo in ('perfil', 'sin_firma', 'quien_pregunto'))),
   constraint aporte_contenido_inicial_del_equipo check (origen_codigo <> 'contenido_inicial' or autoria_codigo = 'equipo'),
   constraint aporte_guia_de_lo_cargado check (origen_codigo <> 'comunidad' or (guia_codigo is null and fecha_guia_verificada is null)),
-  constraint aporte_retiro_despues check (retirado_en is null or retirado_en >= publicado_en)
+  -- Lo retirado deja de estar aquí: su texto pasa a comunidad.texto_retirado.
+  constraint aporte_retiro_despues check (retirado_en is null or retirado_en >= publicado_en),
+  constraint aporte_texto_en_circulacion check ((retirado_en is null) = (texto is not null))
 );
 
 -- El hilo entero, en orden: la página de una publicación.
@@ -268,7 +314,7 @@ create index aporte_del_hilo on comunidad.aporte (raiz_id, nivel, publicado_en, 
 create index aporte_del_perfil on comunidad.aporte (perfil_id, publicado_en desc) where perfil_id is not null;
 -- Lo cargado se puede repetir: su clave de origen es única.
 create unique index aporte_por_origen on comunidad.aporte (origen_codigo, origen_clave) where origen_clave is not null;
--- La búsqueda, solo sobre las publicaciones.
+-- La búsqueda, solo sobre las publicaciones en circulación.
 create index aporte_busqueda on comunidad.aporte using gin (busqueda) where busqueda is not null;
 
 -- Los datos de la persona no dejan rastro en los resúmenes de la base (BD-17).
@@ -280,19 +326,20 @@ alter table comunidad.aporte alter column firma_de_guia_rubro_codigo set statist
 alter table comunidad.aporte alter column firma_de_guia_region_codigo set statistics 0;
 alter table comunidad.aporte alter column firma_de_guia_tamano_codigo set statistics 0;
 
-comment on table comunidad.aporte is 'Toda publicación (una pregunta o algo corto) y toda respuesta de la comunidad, en un árbol de dos niveles por hilo. La escriben solo las puertas de la comunidad. Nada se borra: lo retirado sale de circulación.';
-comment on column comunidad.aporte.id is 'Identificador del aporte. Firmado: UUID versión 7, creado por el servicio. Sin firma o de «Quien preguntó»: versión 8, sacado del id de su fila reservada, para que no diga cuándo se escribió.';
+comment on table comunidad.aporte is 'Toda publicación (una pregunta o algo corto) y toda respuesta de la comunidad, en un árbol de dos niveles por hilo. La escriben solo las puertas de la comunidad. Nada se borra: lo retirado sale de circulación y su texto pasa a lo reservado.';
+comment on column comunidad.aporte.id is 'Identificador del aporte. Firmado: UUID versión 7, creado por el servicio. Sin firma o de «Quien preguntó»: UUID versión 4, sorteado al salir, para que no diga cuándo se escribió.';
 comment on column comunidad.aporte.tipo_codigo is 'pregunta o corto (algo corto) en una publicación; respuesta en las demás.';
 comment on column comunidad.aporte.nivel is '0 es la publicación, 1 una respuesta a ella y 2 la respuesta a una respuesta. Más hondo no se lee en un celular.';
 comment on column comunidad.aporte.raiz_id is 'La publicación del hilo. En la publicación, su propio id.';
 comment on column comunidad.aporte.padre_id is 'A qué responde: la publicación o una respuesta del primer nivel. Vacío en la publicación.';
 comment on column comunidad.aporte.nivel_del_padre is 'El nivel del padre, copiado para que la clave foránea compruebe que está un nivel arriba.';
-comment on column comunidad.aporte.pais_codigo is 'País del hilo: de él salen sus espacios, sus ajustes y su apertura.';
+comment on column comunidad.aporte.pais_codigo is 'País del hilo: de él salen sus espacios, sus ajustes, su búsqueda y su apertura.';
 comment on column comunidad.aporte.espacio_codigo is 'El espacio de la publicación. Vacío en las respuestas.';
 comment on column comunidad.aporte.espacio_tipo_codigo is 'El tipo de ese espacio, copiado para que la clave foránea lo compruebe.';
 comment on column comunidad.aporte.segundo_espacio_codigo is 'El espacio de un rubro, si la publicación va también ahí. Solo junto a un tema, y nunca en lo sin firma.';
 comment on column comunidad.aporte.segundo_espacio_tipo_codigo is 'El tipo del segundo espacio: siempre rubro.';
 comment on column comunidad.aporte.autoria_codigo is 'perfil: firmado con un perfil. sin_firma: una publicación sin firma. quien_pregunto: quien publicó sin firma responde en su hilo. equipo: el equipo de Coddvisor. guia: una pregunta copiada de una guía, con la firma que mostraba el sitio.';
+comment on column comunidad.aporte.autoria_de_la_raiz_codigo is 'En una respuesta, quién escribió la publicación del hilo, copiado para que la clave foránea compruebe que «Quien preguntó» responde solo donde se preguntó sin firma. Vacío en la publicación.';
 comment on column comunidad.aporte.perfil_id is 'El perfil que firmó, solo si la autoría es perfil.';
 comment on column comunidad.aporte.firma_de_guia_nombre is '[personal] El nombre con que se presentó en la guía quien preguntó, tal como lo muestra la página del sitio. Vacío si preguntó sin firma o si no es de una guía.';
 comment on column comunidad.aporte.firma_de_guia_rol_codigo is '[personal] Su rol, tal como lo muestra la página del sitio. Solo en lo copiado de una guía.';
@@ -300,14 +347,15 @@ comment on column comunidad.aporte.firma_de_guia_rubro_codigo is '[personal] Su 
 comment on column comunidad.aporte.firma_de_guia_region_codigo is '[personal] Su región, tal como la muestra la página del sitio. Solo en lo copiado de una guía.';
 comment on column comunidad.aporte.firma_de_guia_tamano_codigo is '[personal] Su tamaño, solo si la página del sitio lo muestra. Solo en lo copiado de una guía.';
 comment on column comunidad.aporte.tambien_en_la_guia is 'Cuántos tocaron «A mí también me pasa» en la guía. Solo en lo copiado de una guía. Nunca suma a «Me sirvió»: no tiene marcas detrás.';
-comment on column comunidad.aporte.texto is '[personal] Lo que escribió: texto simple, sin enlaces. Su largo lo dicen los ajustes del país.';
-comment on column comunidad.aporte.busqueda is '[personal] Las palabras de la publicación para la búsqueda, sin tildes y llevadas a su raíz. La calcula la base. Vacía en las respuestas.';
+comment on column comunidad.aporte.texto is '[personal] Lo que escribió: texto simple, sin enlaces. Su largo lo dicen los ajustes del país. Vacío desde que salió de circulación: el texto pasa a comunidad.texto_retirado.';
+comment on column comunidad.aporte.configuracion_de_busqueda is 'Con qué idioma se lleva el texto a su raíz para buscar: la de su país (comunidad.busqueda_por_pais) cuando nació.';
+comment on column comunidad.aporte.busqueda is '[personal] Las palabras de la publicación para la búsqueda, sin tildes y llevadas a su raíz. La calcula la base. Vacía en las respuestas y en lo retirado.';
 comment on column comunidad.aporte.origen_codigo is 'comunidad: lo escribió una persona. guia: se copió de una guía del sitio. contenido_inicial: una pregunta de ejemplo con que abre la comunidad.';
 comment on column comunidad.aporte.origen_clave is 'La clave de lo cargado: el id de la pregunta en el sitio, o el código de la pregunta de ejemplo (planilla-01). Vacía en lo que escribió una persona.';
 comment on column comunidad.aporte.guia_codigo is 'La guía de donde viene lo cargado. Vacía en lo que escribió una persona.';
 comment on column comunidad.aporte.fecha_guia_verificada is 'La fecha en que el equipo verificó la guía de esa respuesta. Vacía en lo que escribió una persona.';
 comment on column comunidad.aporte.publicado_en is 'Cuándo se vio por primera vez. En lo sin firma, la hora de su tanda, no la de cuando se escribió.';
-comment on column comunidad.aporte.retirado_en is 'Cuándo su autor lo retiró. Queda «El autor retiró este texto», y las respuestas de los demás siguen. Vacío mientras está en circulación.';
+comment on column comunidad.aporte.retirado_en is 'Cuándo salió de circulación: su autor lo retiró. Queda «El autor retiró este texto», y las respuestas de los demás siguen. Vacío mientras está en circulación.';
 comment on column comunidad.aporte.creado_en is 'Cuándo se escribió esta fila. Lo pone la base.';
 comment on column comunidad.aporte.creado_por is 'Vacío: lo escriben las puertas de la comunidad, que no abren ningún negocio.';
 comment on column comunidad.aporte.actualizado_en is 'Última modificación. Lo pone la base.';
@@ -453,20 +501,23 @@ create table comunidad.participante (
   cuenta_id uuid primary key references control.cuenta (id),
   marcador_id uuid not null unique,
   numero_de_olvidos integer not null check (numero_de_olvidos >= 0),
-  olvidado_en timestamptz,
+  fecha_del_ultimo_olvido date,
   creado_en timestamptz not null,
   creado_por uuid,
   actualizado_en timestamptz not null,
   actualizado_por uuid,
   version integer not null,
-  constraint participante_olvidado check ((numero_de_olvidos = 0) = (olvidado_en is null))
+  constraint participante_olvidado check ((numero_de_olvidos = 0) = (fecha_del_ultimo_olvido is null))
 );
 
+alter table comunidad.participante alter column cuenta_id set statistics 0;
+alter table comunidad.participante alter column marcador_id set statistics 0;
+
 comment on table comunidad.participante is 'Una fila por cuenta que participa en la comunidad: el número al azar con que se guardan sus marcas y cuántas veces pidió que la olviden. Toda puerta que escribe por la cuenta la traba primero. La aplicación no la puede leer.';
-comment on column comunidad.participante.cuenta_id is 'La cuenta de la persona.';
-comment on column comunidad.participante.marcador_id is 'El número al azar con que se guardan sus marcas, nunca su cuenta. Lo sortea la base y el servicio no lo ve. Al olvidarla cambia por otro: sus marcas siguen contando, sin nada que las una a ella.';
+comment on column comunidad.participante.cuenta_id is '[personal] La cuenta de la persona.';
+comment on column comunidad.participante.marcador_id is '[personal] El número al azar con que se guardan sus marcas, nunca su cuenta. Lo sortea la base y el servicio no lo ve. Al olvidarla cambia por otro: sus marcas siguen contando, sin nada en lo que lee la aplicación que las una a ella.';
 comment on column comunidad.participante.numero_de_olvidos is 'Cuántas veces pidió que la olviden. Lo sin firma escrito con un número menor tiene su lazo bloqueado.';
-comment on column comunidad.participante.olvidado_en is 'La última vez que pidió que la olviden. Vacío si nunca lo pidió.';
+comment on column comunidad.participante.fecha_del_ultimo_olvido is 'El día, sin la hora, en que pidió por última vez que la olviden: desde ahí espera los días del ajuste para crear otro perfil. Vacío si nunca lo pidió.';
 comment on column comunidad.participante.creado_en is 'Cuándo participó por primera vez. Lo pone la base, y nadie más que las puertas lo lee.';
 comment on column comunidad.participante.creado_por is 'Vacío: lo escriben las puertas de la comunidad.';
 comment on column comunidad.participante.actualizado_en is 'Última modificación. Lo pone la base.';
@@ -499,11 +550,15 @@ create table comunidad.sin_firma (
   aporte_id uuid,
   publicado_en timestamptz,
   anulado_en timestamptz,
+  retiro_en timestamptz,
+  retirado_en timestamptz,
   creado_en timestamptz not null,
   creado_por uuid,
   actualizado_en timestamptz not null,
   actualizado_por uuid,
   version integer not null,
+  -- Al azar: un id con la hora diría cuándo se escribió.
+  constraint sin_firma_id_al_azar check (substr(id::text, 15, 1) = '4'),
   -- La publicación lleva la llave, su tema y su caso; la respuesta, su padre y
   -- la fila de su publicación, que guarda la llave.
   constraint sin_firma_publicacion_o_respuesta check (
@@ -521,6 +576,9 @@ create table comunidad.sin_firma (
   constraint sin_firma_texto_mientras_espera check ((texto is not null) = (publicado_en is null and anulado_en is null)),
   -- El escalón del caso se guarda al salir.
   constraint sin_firma_escalon_al_salir check (caso_escalon_codigo is null or publicado_en is not null),
+  -- Se retira lo que salió, en una tanda: primero se pide, después sale de circulación.
+  constraint sin_firma_retiro_de_lo_que_salio check (retiro_en is null or publicado_en is not null),
+  constraint sin_firma_retirado_despues_del_pedido check (retirado_en is null or retiro_en is not null),
   -- Pierde la cuenta solo cuando se borra el lazo, al vencer su plazo legal.
   constraint sin_firma_lazo check ((cuenta_id is null) = (lazo_borrado_en is not null))
 );
@@ -529,6 +587,7 @@ create unique index sin_firma_por_llave on comunidad.sin_firma (huella_de_la_lla
 create unique index sin_firma_por_aporte on comunidad.sin_firma (aporte_id) where aporte_id is not null;
 create index sin_firma_de_la_publicacion on comunidad.sin_firma (publicacion_id) where publicacion_id is not null;
 create index sin_firma_que_espera on comunidad.sin_firma (tanda_en, id) where publicado_en is null and anulado_en is null;
+create index sin_firma_retiro_que_espera on comunidad.sin_firma (retiro_en, id) where retiro_en is not null and retirado_en is null;
 
 alter table comunidad.sin_firma alter column cuenta_id set statistics 0;
 alter table comunidad.sin_firma alter column huella_de_la_llave set statistics 0;
@@ -538,7 +597,7 @@ alter table comunidad.sin_firma alter column caso_tamano_codigo set statistics 0
 alter table comunidad.sin_firma alter column texto set statistics 0;
 
 comment on table comunidad.sin_firma is 'Lo reservado de lo que se publica sin firma: quién lo escribió, la huella de su llave, su caso y, mientras espera su tanda, su texto. La aplicación no la puede leer: la escriben y la leen solo las puertas de la comunidad.';
-comment on column comunidad.sin_firma.id is 'Identificador de la fila reservada (UUID versión 7), creado por el servicio. Nunca se muestra: el id público sale de él.';
+comment on column comunidad.sin_firma.id is 'Identificador de la fila reservada: un UUID versión 4, al azar, creado por el servicio. Nunca se muestra, y no dice cuándo se escribió.';
 comment on column comunidad.sin_firma.cuenta_id is '[personal] La cuenta que lo escribió. Es el lazo: solo sale ante la orden de un juez, y se borra al vencer el plazo legal (decisión N7).';
 comment on column comunidad.sin_firma.lazo_borrado_en is 'Cuándo se borró el lazo con la cuenta, al vencer su plazo legal. Vacío mientras el lazo existe.';
 comment on column comunidad.sin_firma.olvidos_de_la_cuenta is 'Cuántas veces había pedido la persona que la olviden cuando lo escribió. Si ya pidió más, el lazo está bloqueado: nadie lo usa y no sale.';
@@ -551,12 +610,14 @@ comment on column comunidad.sin_firma.padre_id is 'En una respuesta, el aporte p
 comment on column comunidad.sin_firma.caso_rubro_codigo is '[personal] El rubro del caso que contó la autora, si lo contó. Se muestra achicado, por comunidad.caso_de.';
 comment on column comunidad.sin_firma.caso_region_codigo is '[personal] La región del caso, de su mismo país, si la contó. Se muestra achicada.';
 comment on column comunidad.sin_firma.caso_tamano_codigo is '[personal] El tamaño del caso, si lo contó. Se muestra achicado, y un tamaño que no es visible nunca.';
-comment on column comunidad.sin_firma.caso_escalon_codigo is 'El escalón con que se mostró el caso al salir. Después solo puede achicarse, nunca afinarse. Vacío si no hay caso o si ninguno alcanzaba.';
+comment on column comunidad.sin_firma.caso_escalon_codigo is 'El escalón con que se muestra el caso: el fijo de su país, si al salir lo compartían al menos el mínimo de perfiles. Vacío si no hay caso o si no alcanzaba: entonces no se muestra nunca. No cambia después de salir.';
 comment on column comunidad.sin_firma.texto is '[personal] El texto mientras espera su tanda. Al salir pasa a su fila pública y se vacía aquí; si no sale, también se vacía.';
-comment on column comunidad.sin_firma.tanda_en is 'La tanda en que sale: la espera más un tramo al azar, de los ajustes del país, llevada a la tanda siguiente.';
-comment on column comunidad.sin_firma.aporte_id is 'Su fila pública, cuando salió. Vacío mientras espera o si no sale.';
+comment on column comunidad.sin_firma.tanda_en is 'La tanda en que sale: la espera más un tramo al azar, de los ajustes del país, llevada a la tanda siguiente. Si al llegar la comunidad está cerrada para escribir, espera y sale en la tanda en que vuelve a abrir.';
+comment on column comunidad.sin_firma.aporte_id is 'Su fila pública, cuando salió: un id al azar, sorteado al salir. Vacío mientras espera o si no sale.';
 comment on column comunidad.sin_firma.publicado_en is 'Cuándo salió: la hora de su tanda. Vacío mientras espera o si no sale.';
 comment on column comunidad.sin_firma.anulado_en is 'Cuándo se decidió que no sale: la autora lo retiró antes, pidió que la olviden, o su hilo o su padre salieron de circulación.';
+comment on column comunidad.sin_firma.retiro_en is 'La tanda en que sale de circulación lo que ya salió y la autora pidió retirar. Ella lo ve retirado desde que lo pide. Vacío si no lo pidió.';
+comment on column comunidad.sin_firma.retirado_en is 'Cuándo salió de circulación, en esa tanda. Vacío mientras no le toca.';
 comment on column comunidad.sin_firma.creado_en is 'Cuándo se escribió. Lo pone la base, y nadie más que las puertas lo lee.';
 comment on column comunidad.sin_firma.creado_por is 'Vacío: lo escriben las puertas de la comunidad.';
 comment on column comunidad.sin_firma.actualizado_en is 'Última modificación. Lo pone la base.';
@@ -566,6 +627,29 @@ comment on column comunidad.sin_firma.version is 'Sube en cada modificación.';
 select nucleo.preparar_tabla('comunidad.sin_firma', 'control');
 create trigger sello before insert or update on comunidad.sin_firma
   for each row execute function nucleo.sellar_fila();
+
+-- El caso no cambia después de salir: ni el que contó la autora ni el escalón
+-- con que se muestra. Si se afinara, alguien que cree perfiles falsos hasta
+-- juntar el mínimo vería cuál es. Las puertas no lo hacen; esto impide que una
+-- puerta nueva con un error lo haga.
+create function comunidad.rechazar_cambio_del_caso() returns trigger
+  language plpgsql
+  set search_path = pg_catalog, pg_temp
+  as $$
+begin
+  if old.publicado_en is not null
+     and (new.caso_rubro_codigo, new.caso_region_codigo, new.caso_tamano_codigo, new.caso_escalon_codigo)
+         is distinct from (old.caso_rubro_codigo, old.caso_region_codigo, old.caso_tamano_codigo, old.caso_escalon_codigo) then
+    raise exception 'caso_no_cambia' using errcode = 'CV326';
+  end if;
+  return new;
+end
+$$;
+
+comment on function comunidad.rechazar_cambio_del_caso() is 'Impide que el caso de lo sin firma, o el escalón con que se muestra, cambie después de salir.';
+
+create trigger caso_no_cambia before update on comunidad.sin_firma
+  for each row execute function comunidad.rechazar_cambio_del_caso();
 
 -- Qué marcó «Me sirvió» cada persona, por su número al azar.
 create table comunidad.marca (
@@ -581,8 +665,10 @@ create table comunidad.marca (
   primary key (marcador_id, aporte_id)
 );
 
+alter table comunidad.marca alter column marcador_id set statistics 0;
+
 comment on table comunidad.marca is 'Qué marcó «Me sirvió» cada persona, guardado con su número al azar y nunca con su cuenta. La aplicación no la puede leer: lo que cada persona marca dice qué problemas tiene su negocio. Desmarcar no borra: cambia la marca.';
-comment on column comunidad.marca.marcador_id is 'El número al azar de la persona (comunidad.participante). Después de olvidarla ya nada lo une a ella.';
+comment on column comunidad.marca.marcador_id is '[personal] El número al azar de la persona (comunidad.participante). Después de olvidarla ya no está en su fila.';
 comment on column comunidad.marca.aporte_id is 'Lo que marcó. Lo comprueba la puerta: no hay clave foránea hacia lo común (BD-03).';
 comment on column comunidad.marca.raiz_id is 'El hilo de lo que marcó, para contar personas por hilo.';
 comment on column comunidad.marca.esta_marcada is 'Si sigue marcada.';
@@ -610,8 +696,10 @@ create table comunidad.marca_en_hilo (
   primary key (marcador_id, raiz_id)
 );
 
+alter table comunidad.marca_en_hilo alter column marcador_id set statistics 0;
+
 comment on table comunidad.marca_en_hilo is 'Cuántas marcas vivas tiene cada persona, por su número al azar, en cada hilo. Así el hilo cuenta personas y no marcas. La aplicación no la puede leer.';
-comment on column comunidad.marca_en_hilo.marcador_id is 'El número al azar de la persona.';
+comment on column comunidad.marca_en_hilo.marcador_id is '[personal] El número al azar de la persona.';
 comment on column comunidad.marca_en_hilo.raiz_id is 'El hilo donde marcó: el id de su publicación.';
 comment on column comunidad.marca_en_hilo.marcas is 'Cuántas marcas vivas tiene la persona en el hilo.';
 comment on column comunidad.marca_en_hilo.creado_en is 'Cuándo marcó por primera vez en el hilo. Lo pone la base.';
@@ -624,6 +712,28 @@ select nucleo.preparar_tabla('comunidad.marca_en_hilo', 'control');
 create trigger sello before insert or update on comunidad.marca_en_hilo
   for each row execute function nucleo.sellar_fila();
 
+-- El texto de lo que salió de circulación, guardado aparte, donde la aplicación
+-- no lo lee: deja de verse, y queda por si una autoridad lo pide. Si se borra, y
+-- cuándo, lo decide el abogado (comunidad-normas.md, P3). Solo se anexa.
+create table comunidad.texto_retirado (
+  aporte_id uuid primary key,
+  texto text not null check (char_length(texto) between 1 and 10000),
+  retirado_en timestamptz not null
+);
+
+alter table comunidad.texto_retirado alter column texto set statistics 0;
+
+comment on table comunidad.texto_retirado is 'El texto de lo que salió de circulación, guardado aparte, donde la aplicación no lo lee. Queda por si una autoridad lo pide; cuánto se guarda lo decide el abogado. Solo se anexa.';
+comment on column comunidad.texto_retirado.aporte_id is 'El aporte retirado. Lo escribe comunidad.sacar_de_circulacion: no hay clave foránea hacia lo común (BD-03).';
+comment on column comunidad.texto_retirado.texto is '[personal] El texto tal como estaba cuando salió de circulación.';
+comment on column comunidad.texto_retirado.retirado_en is 'Cuándo salió de circulación: el mismo instante que en el aporte.';
+
+select nucleo.preparar_tabla('comunidad.texto_retirado', 'control');
+create trigger inmutable before update or delete on comunidad.texto_retirado
+  for each row execute function nucleo.rechazar_cambio_en_libro();
+create trigger inmutable_al_vaciar before truncate on comunidad.texto_retirado
+  for each statement execute function nucleo.rechazar_cambio_en_libro();
+
 -- ---------------------------------------------------------------------------
 -- Los números con que nace la etapa (sección 13)
 -- ---------------------------------------------------------------------------
@@ -634,6 +744,10 @@ insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) value
   ('PE', 'sin_firma_espera_minutos', '2026-11-28 00:00:00-05', 30),
   ('PE', 'sin_firma_tramo_minutos', '2026-11-28 00:00:00-05', 120),
   ('PE', 'sin_firma_tanda_minutos', '2026-11-28 00:00:00-05', 30),
+  -- El escalón fijo con que se muestra el caso de lo sin firma, por su orden en
+  -- comunidad.escalon: 3 es el rubro amplio y la región («un comercio en
+  -- Arequipa»). Si a la autora le falta una parte, el siguiente que no la pide.
+  ('PE', 'sin_firma_orden_del_caso', '2026-11-28 00:00:00-05', 3),
   -- Cada cuántos días de antigüedad un hilo necesita diez veces más personas
   -- para quedar igual de arriba en «Lo que más sirvió».
   ('PE', 'dias_por_decena_de_puntaje', '2026-11-28 00:00:00-05', 3),
@@ -642,7 +756,9 @@ insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) value
   ('PE', 'largo_maximo_pregunta', '2026-11-28 00:00:00-05', 1000),
   ('PE', 'largo_maximo_corto', '2026-11-28 00:00:00-05', 500),
   ('PE', 'largo_maximo_respuesta', '2026-11-28 00:00:00-05', 3000),
-  ('PE', 'largo_minimo', '2026-11-28 00:00:00-05', 10);
+  ('PE', 'largo_minimo', '2026-11-28 00:00:00-05', 10),
+  -- Cuántos días espera quien pidió que la olviden para crear otro perfil.
+  ('PE', 'dias_para_volver_despues_de_olvidar', '2026-11-28 00:00:00-05', 30);
 
 -- ---------------------------------------------------------------------------
 -- Piezas que solo leen o calculan
@@ -674,6 +790,24 @@ $$;
 
 comment on function comunidad.permite_escribir(text) is 'Si las personas pueden escribir ahora en la comunidad de un país, según la fila de comunidad.apertura que rige. Sin fila, no.';
 
+-- Con qué idioma busca la comunidad de un país, o el error ajuste_faltante.
+create function comunidad.busqueda_de(p_pais text) returns regconfig
+  language plpgsql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v regconfig;
+begin
+  select b.configuracion into v from comunidad.busqueda_por_pais b where b.pais_codigo = p_pais;
+  if v is null then
+    raise exception 'ajuste_faltante' using errcode = 'CV306';
+  end if;
+  return v;
+end
+$$;
+
+comment on function comunidad.busqueda_de(text) is 'La configuración de la búsqueda de la comunidad de un país, o el error ajuste_faltante (CV306) si el país no tiene.';
+
 -- El puntaje de «Lo que más sirvió», entero para no usar decimales sueltos
 -- (BD-07): cada tantos días de antigüedad, un hilo necesita diez veces más
 -- personas para quedar igual de arriba. Una persona ya cuenta: se suma uno
@@ -700,18 +834,6 @@ $$;
 
 comment on function comunidad.id_de_hilo(uuid, text) is 'El id de la fila de un hilo en un espacio: un UUID versión 8 sacado del hilo y del espacio.';
 
--- El id público de lo sin firma: sale del id de su fila reservada, que solo
--- conocen las puertas, y no lleva la hora en que se escribió.
-create function comunidad.id_publico_de_sin_firma(p_sin_firma uuid) returns uuid
-  language sql immutable
-  set search_path = pg_catalog, pg_temp
-  as $$
-  select encode(set_byte(set_byte(substr(h, 1, 16), 6, (get_byte(h, 6) & 15) | 128), 8, (get_byte(h, 8) & 63) | 128), 'hex')::uuid
-  from (select sha256(convert_to('comunidad.aporte/sin_firma/1|', 'UTF8') || uuid_send(p_sin_firma)) as h) x
-$$;
-
-comment on function comunidad.id_publico_de_sin_firma(uuid) is 'El id público de algo sin firma: un UUID versión 8 sacado del id de su fila reservada. No dice cuándo se escribió.';
-
 -- Si un aporte salió de circulación. Hoy, si su autor lo retiró. La etapa 4 le
 -- suma lo oculto y lo retirado por orden legal, cambiando esta función y
 -- comunidad.sacar_de_circulacion, las únicas que lo deciden.
@@ -724,8 +846,10 @@ comment on function comunidad.fuera_de_circulacion(comunidad.aporte) is 'Si un a
 
 -- Si una respuesta cuenta como respuesta de otros, para «Sin responder» y para
 -- el total: del primer nivel, y no de quien preguntó, ni con su perfil ni sin
--- firma. Se decide por la autoría, nunca por la cuenta reservada: la autora de
--- algo sin firma que responde con su perfil cuenta como otra persona.
+-- firma. Se decide por la autoría y el perfil, nunca por la cuenta: lo que se
+-- cuenta tiene que dar lo mismo al rehacer las listas, y la cuenta de un perfil
+-- se vacía al olvidarlo. Por lo mismo, la autora de algo sin firma que responde
+-- con su perfil cuenta como otra persona.
 create function comunidad.cuenta_como_respuesta(p_respuesta comunidad.aporte, p_raiz comunidad.aporte) returns boolean
   language sql immutable
   set search_path = pg_catalog, pg_temp
@@ -736,35 +860,113 @@ create function comunidad.cuenta_como_respuesta(p_respuesta comunidad.aporte, p_
               and (p_respuesta).perfil_id = (p_raiz).perfil_id)
 $$;
 
-comment on function comunidad.cuenta_como_respuesta(comunidad.aporte, comunidad.aporte) is 'Si una respuesta cuenta como de otros: del primer nivel y no de quien preguntó. Se decide por la autoría, nunca por la cuenta reservada.';
+comment on function comunidad.cuenta_como_respuesta(comunidad.aporte, comunidad.aporte) is 'Si una respuesta cuenta como de otros: del primer nivel y no de quien preguntó. Se decide por la autoría y el perfil, para que rehacer las listas dé lo mismo.';
 
--- El escalón con que se muestra un caso: el primero, desde un orden, cuya
--- combinación comparten ahora al menos el mínimo de perfiles vivos. Vacío si no
--- hay caso o si ninguno alcanza.
-create function comunidad.escalon_del_caso(p_pais text, p_rubro text, p_region text, p_tamano text, p_desde smallint) returns text
+-- El escalón con que se muestra el caso de algo sin firma: el fijo del país
+-- (ajuste sin_firma_orden_del_caso) o, si a la autora le falta una parte que ese
+-- pide, el siguiente que no la pide. Cuál se usa depende solo de lo que contó, y
+-- nunca de cuántos perfiles hay: así lo que no se muestra no dice nada. Se
+-- devuelve solo si su combinación la comparten ahora al menos el mínimo de
+-- perfiles vivos. Vacío si no hay caso, si no hay escalón o si no alcanza.
+create function comunidad.escalon_del_caso(p_pais text, p_rubro text, p_region text, p_tamano text) returns text
   language sql stable
   set search_path = pg_catalog, pg_temp
   as $$
-  select c.escalon_codigo
-  from comunidad.combinaciones(p_pais, p_rubro, p_region, p_tamano) c
+  with fijo as (
+    select e.codigo
+    from comunidad.escalon e
+    where e.pais_codigo = p_pais and e.archivado_en is null
+      and e.orden >= comunidad.ajuste_vigente(p_pais, 'sin_firma_orden_del_caso')
+      and (p_rubro is not null or not (e.incluye_rubro or e.incluye_rubro_amplio))
+      and (p_region is not null or not e.incluye_region)
+      and (p_tamano is not null or not e.incluye_tamano)
+      and (p_rubro is not null or p_region is not null or p_tamano is not null)
+    order by e.orden, e.codigo
+    limit 1
+  )
+  select f.codigo
+  from fijo f
+  join comunidad.combinaciones(p_pais, p_rubro, p_region, p_tamano) c on c.escalon_codigo = f.codigo
   join comunidad.conteo_descripcion n on n.id = c.conteo_id
-  where (p_rubro is not null or p_region is not null or p_tamano is not null)
-    and c.orden >= coalesce(p_desde, 0)
-    and comunidad.queda_abierta(n.perfiles,
+  where comunidad.queda_abierta(n.perfiles,
           comunidad.ajuste_vigente(p_pais, 'descripcion_minimo'),
           comunidad.ajuste_vigente(p_pais, 'descripcion_margen'),
           n.esta_abierta, n.cerrada_en)
-  order by c.orden, c.escalon_codigo
-  limit 1
 $$;
 
-comment on function comunidad.escalon_del_caso(text, text, text, text, smallint) is 'El escalón con que se muestra el caso de algo sin firma: el primero, desde un orden, cuya combinación comparten al menos el mínimo de perfiles vivos. Vacío si no hay caso o si ninguno alcanza.';
+comment on function comunidad.escalon_del_caso(text, text, text, text) is 'El escalón fijo con que se muestra el caso de algo sin firma, según lo que contó la autora y nunca según cuántos perfiles hay. Solo si su combinación la comparten ahora al menos el mínimo de perfiles vivos.';
+
+-- La tanda en que cae este instante: la hora fija de la tanda que ya empezó.
+create function comunidad.tanda_actual(p_pais text) returns timestamptz
+  language plpgsql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v_tanda integer := comunidad.ajuste_vigente(p_pais, 'sin_firma_tanda_minutos');
+begin
+  if v_tanda is null or v_tanda <= 0 then
+    raise exception 'ajuste_faltante' using errcode = 'CV306';
+  end if;
+  return to_timestamp((floor(extract(epoch from now()) / (v_tanda * 60)) * (v_tanda * 60))::double precision);
+end
+$$;
+
+comment on function comunidad.tanda_actual(text) is 'La hora fija de la tanda que ya empezó en un país, según su ajuste sin_firma_tanda_minutos.';
+
+-- La tanda siguiente: la primera hora fija de tanda que todavía no llegó.
+create function comunidad.siguiente_tanda(p_pais text) returns timestamptz
+  language plpgsql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v_tanda integer := comunidad.ajuste_vigente(p_pais, 'sin_firma_tanda_minutos');
+begin
+  if v_tanda is null or v_tanda <= 0 then
+    raise exception 'ajuste_faltante' using errcode = 'CV306';
+  end if;
+  return to_timestamp(((floor(extract(epoch from now()) / (v_tanda * 60)) + 1) * (v_tanda * 60))::double precision);
+end
+$$;
+
+comment on function comunidad.siguiente_tanda(text) is 'La primera hora fija de tanda que todavía no llegó en un país: ahí sale de circulación lo sin firma que su autora pidió retirar.';
+
+-- Si lo sin firma de un país puede salir ahora: la comunidad abierta para
+-- escribir y los ajustes que pide salir. Lo que no puede salir espera en lo
+-- reservado y no frena lo de otros países.
+create function comunidad.puede_salir_en(p_pais text) returns boolean
+  language sql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+  select comunidad.permite_escribir(p_pais)
+     and coalesce(comunidad.ajuste_vigente(p_pais, 'dias_por_decena_de_puntaje'), 0) > 0
+     and coalesce(comunidad.ajuste_vigente(p_pais, 'sin_firma_tanda_minutos'), 0) > 0
+     and comunidad.ajuste_vigente(p_pais, 'sin_firma_orden_del_caso') is not null
+     and exists (select 1 from comunidad.busqueda_por_pais b where b.pais_codigo = p_pais)
+$$;
+
+comment on function comunidad.puede_salir_en(text) is 'Si lo sin firma de un país puede salir ahora: la comunidad abierta para escribir y los ajustes que pide salir. Si no, espera.';
 
 -- ---------------------------------------------------------------------------
 -- Piezas internas de las puertas
 -- ---------------------------------------------------------------------------
 -- Las usan las puertas, que corren como coddvisor_comunidad. La aplicación no
 -- las puede ejecutar.
+
+-- Las puertas que no deben dejar rastro corren solas en su transacción: si la
+-- misma transacción escribió algo antes, Postgres anotaría las dos cosas con el
+-- mismo número y las uniría. Va al empezar, antes de escribir nada.
+create function comunidad.exigir_transaccion_propia() returns void
+  language plpgsql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+begin
+  if pg_current_xact_id_if_assigned() is not null then
+    raise exception 'transaccion_compartida' using errcode = 'CV324';
+  end if;
+end
+$$;
+
+comment on function comunidad.exigir_transaccion_propia() is 'Falla (CV324) si la transacción ya escribió algo: lo sin firma, las marcas y la tanda van solos en su transacción, para no quedar unidos a otra cosa.';
 
 -- El perfil vivo de una cuenta, leído sin trabarlo: Postgres anota quién trabó
 -- cada fila, y una fila del perfil trabada por una puerta sin firma diría quién
@@ -786,8 +988,9 @@ $$;
 
 comment on function comunidad.perfil_vivo(uuid) is 'El perfil vivo de una cuenta, leído sin trabarlo, o el error sin_perfil (CV310).';
 
--- Que el tipo exista y el texto tenga el largo de los ajustes de su país y no
--- traiga una dirección web.
+-- Que el tipo exista y el texto tenga el largo de los ajustes de su país, sin
+-- contar los espacios ni los saltos de línea, y no traiga lo que parece una
+-- dirección web («https:», «www.», «bit.ly/», «mitienda.pe»).
 create function comunidad.exigir_texto(p_pais text, p_tipo text, p_texto text) returns void
   language plpgsql stable
   set search_path = pg_catalog, pg_temp
@@ -804,14 +1007,16 @@ begin
   if v_minimo is null or v_maximo is null then
     raise exception 'ajuste_faltante' using errcode = 'CV306';
   end if;
-  if p_texto is null or char_length(btrim(p_texto)) < v_minimo or char_length(p_texto) > v_maximo
-     or p_texto ~* '(https?://|www\.)' then
+  if p_texto is null
+     or char_length(regexp_replace(p_texto, '\s', '', 'g')) < v_minimo
+     or char_length(p_texto) > v_maximo
+     or p_texto ~* '(https?:|www\.|\m[a-z0-9-]{3,}\.[a-z]{2,}\M|\m[a-z0-9-]{2,}\.[a-z]{2,}/)' then
     raise exception 'texto_invalido' using errcode = 'CV312';
   end if;
 end
 $$;
 
-comment on function comunidad.exigir_texto(text, text, text) is 'Exige que el tipo exista y que el texto tenga el largo de los ajustes de su país, sin direcciones web. Si no, texto_invalido (CV312); sin ajuste, ajuste_faltante (CV306).';
+comment on function comunidad.exigir_texto(text, text, text) is 'Exige que el tipo exista y que el texto tenga el largo de los ajustes de su país sin contar los espacios, y que no traiga lo que parece una dirección web. Si no, texto_invalido (CV312); sin ajuste, ajuste_faltante (CV306).';
 
 -- El tipo de un espacio vivo de ese país, o error.
 create function comunidad.tipo_de_espacio(p_pais text, p_espacio text) returns text
@@ -853,6 +1058,23 @@ end
 $$;
 
 comment on function comunidad.hora_de_salida(text) is 'La tanda en que sale algo sin firma escrito ahora: la espera y un tramo al azar de los ajustes del país, llevados a la tanda siguiente, que cae a una hora fija.';
+
+-- Lo que algo sin firma va a necesitar para salir, pedido al escribirlo: así un
+-- ajuste que falta rechaza la acción ahora, y no frena la tanda después.
+create function comunidad.exigir_lo_que_pide_salir(p_pais text) returns void
+  language plpgsql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+begin
+  if coalesce(comunidad.ajuste_vigente(p_pais, 'dias_por_decena_de_puntaje'), 0) <= 0
+     or comunidad.ajuste_vigente(p_pais, 'sin_firma_orden_del_caso') is null then
+    raise exception 'ajuste_faltante' using errcode = 'CV306';
+  end if;
+  perform comunidad.busqueda_de(p_pais);
+end
+$$;
+
+comment on function comunidad.exigir_lo_que_pide_salir(text) is 'Exige, al escribir algo sin firma, los ajustes que va a necesitar para salir en su tanda. Si falta uno, ajuste_faltante (CV306).';
 
 -- La fila de participante de una cuenta, trabada: la crea si no existe. Toda
 -- puerta que escribe por la cuenta la traba antes que cualquier otra fila.
@@ -997,13 +1219,14 @@ $$;
 
 comment on function comunidad.poner_eleccion(comunidad.aporte, uuid, uuid) is 'Pone o quita la respuesta elegida de una pregunta, ya revisado quién elige. Toda elección pasa por aquí.';
 
--- Saca un aporte de circulación: lo marca, apaga sus filas en las listas o
--- resta su respuesta, y quita la elección si era la respuesta elegida. Traba la
--- raíz del hilo para escribir: las puertas que responden, marcan o eligen la
--- traban para leer, así nunca queda algo retirado con una respuesta, una marca o
--- una elección nueva. Es la única que saca un aporte de circulación (aprendizaje
--- 10): hoy la usa el retiro; la etapa 4 la usará para ocultar y para lo retirado
--- por orden legal. Se puede repetir.
+-- Saca un aporte de circulación: lo marca, guarda su texto aparte (donde la
+-- aplicación no lo lee), apaga sus filas en las listas o resta su respuesta, y
+-- quita la elección si era la respuesta elegida. Traba la raíz del hilo para
+-- escribir: las puertas que responden, marcan o eligen la traban para leer, así
+-- nunca queda algo retirado con una respuesta, una marca o una elección nueva.
+-- Es la única que saca un aporte de circulación (aprendizaje 10): hoy la usan
+-- los retiros; la etapa 4 la usará para ocultar y para lo retirado por orden
+-- legal. Se puede repetir.
 create function comunidad.sacar_de_circulacion(p_aporte uuid) returns void
   language plpgsql volatile
   set search_path = pg_catalog, pg_temp
@@ -1012,6 +1235,7 @@ declare
   v comunidad.aporte;
   v_raiz comunidad.aporte;
   v_fila record;
+  v_cuando timestamptz;
 begin
   select * into v from comunidad.aporte a where a.id = p_aporte;
   if not found then
@@ -1023,7 +1247,11 @@ begin
     return;
   end if;
 
-  update comunidad.aporte a set retirado_en = now() where a.id = p_aporte returning * into v;
+  -- Nunca antes de que salió: lo sin firma sale con la hora de su tanda, que
+  -- puede ser posterior al comienzo de esta transacción.
+  v_cuando := greatest(now(), v.publicado_en);
+  insert into comunidad.texto_retirado (aporte_id, texto, retirado_en) values (v.id, v.texto, v_cuando);
+  update comunidad.aporte a set retirado_en = v_cuando, texto = null where a.id = p_aporte returning * into v;
   if v.nivel = 0 then
     for v_fila in select h.id from comunidad.hilo h where h.raiz_id = v.id order by h.id loop
       update comunidad.hilo h set esta_en_circulacion = false where h.id = v_fila.id;
@@ -1037,14 +1265,16 @@ begin
 end
 $$;
 
-comment on function comunidad.sacar_de_circulacion(uuid) is 'Saca un aporte de circulación: lo marca, apaga sus listas o resta su respuesta y quita la elección. Traba la raíz del hilo para escribir. Es la única que lo hace, y se puede repetir.';
+comment on function comunidad.sacar_de_circulacion(uuid) is 'Saca un aporte de circulación: lo marca, guarda su texto aparte, apaga sus listas o resta su respuesta y quita la elección. Traba la raíz del hilo para escribir. Es la única que lo hace, y se puede repetir.';
 
 -- Saca una fila reservada en su tanda, o decide que no sale: si la persona
 -- pidió que la olviden después de escribirla, si el tema se archivó, o si el
 -- hilo o el padre de la respuesta salieron de circulación. Se llama con la fila
--- trabada. Lee la fila de participante trabándola para leer: así un olvido en
--- curso termina antes.
-create function comunidad.sacar_una(p comunidad.sin_firma) returns boolean
+-- trabada y en su propia transacción. Traba la fila de participante para leer,
+-- como toda puerta, antes que la raíz y las listas: así un olvido en curso
+-- termina antes y ninguna puerta se traba con la tanda. El id público se sortea
+-- aquí, al salir.
+create function comunidad.sacar_una(p comunidad.sin_firma) returns void
   language plpgsql volatile
   set search_path = pg_catalog, pg_temp
   as $$
@@ -1054,7 +1284,8 @@ declare
   v_raiz comunidad.aporte;
   v_padre comunidad.aporte;
   v_nuevo comunidad.aporte;
-  v_id uuid := comunidad.id_publico_de_sin_firma(p.id);
+  v_id uuid := gen_random_uuid();
+  v_tanda timestamptz := comunidad.tanda_actual(p.pais_codigo);
   v_escalon text;
   v_sale boolean;
 begin
@@ -1063,7 +1294,7 @@ begin
 
   if v_sale and p.tipo_codigo = 'respuesta' then
     select * into v_publicacion from comunidad.sin_firma s where s.id = p.publicacion_id;
-    if v_publicacion.aporte_id is null then
+    if v_publicacion.aporte_id is null or v_publicacion.retiro_en is not null then
       v_sale := false;
     else
       select * into v_raiz from comunidad.aporte a where a.id = v_publicacion.aporte_id for share;
@@ -1079,32 +1310,33 @@ begin
 
   if not v_sale then
     update comunidad.sin_firma s set anulado_en = now(), texto = null where s.id = p.id;
-    return false;
+    return;
   end if;
 
   if p.tipo_codigo = 'respuesta' then
     insert into comunidad.aporte (id, tipo_codigo, nivel, raiz_id, padre_id, nivel_del_padre, pais_codigo,
-                                  autoria_codigo, texto, origen_codigo, publicado_en)
+                                  autoria_codigo, autoria_de_la_raiz_codigo, texto, configuracion_de_busqueda,
+                                  origen_codigo, publicado_en)
     values (v_id, 'respuesta', v_padre.nivel + 1, v_raiz.id, v_padre.id, v_padre.nivel, v_raiz.pais_codigo,
-            'quien_pregunto', p.texto, 'comunidad', p.tanda_en)
+            'quien_pregunto', v_raiz.autoria_codigo, p.texto, comunidad.busqueda_de(v_raiz.pais_codigo),
+            'comunidad', v_tanda)
     returning * into v_nuevo;
   else
     insert into comunidad.aporte (id, tipo_codigo, nivel, raiz_id, pais_codigo, espacio_codigo, espacio_tipo_codigo,
-                                  autoria_codigo, texto, origen_codigo, publicado_en)
+                                  autoria_codigo, texto, configuracion_de_busqueda, origen_codigo, publicado_en)
     values (v_id, p.tipo_codigo, 0, v_id, p.pais_codigo, p.espacio_codigo, 'tema',
-            'sin_firma', p.texto, 'comunidad', p.tanda_en)
+            'sin_firma', p.texto, comunidad.busqueda_de(p.pais_codigo), 'comunidad', v_tanda)
     returning * into v_nuevo;
-    v_escalon := comunidad.escalon_del_caso(p.pais_codigo, p.caso_rubro_codigo, p.caso_region_codigo, p.caso_tamano_codigo, null);
+    v_escalon := comunidad.escalon_del_caso(p.pais_codigo, p.caso_rubro_codigo, p.caso_region_codigo, p.caso_tamano_codigo);
   end if;
   perform comunidad.al_nacer_un_aporte(v_nuevo);
   update comunidad.sin_firma s
-     set aporte_id = v_id, publicado_en = p.tanda_en, texto = null, caso_escalon_codigo = v_escalon
+     set aporte_id = v_id, tanda_en = v_tanda, publicado_en = v_tanda, texto = null, caso_escalon_codigo = v_escalon
    where s.id = p.id;
-  return true;
 end
 $$;
 
-comment on function comunidad.sacar_una(comunidad.sin_firma) is 'Saca una fila reservada en su tanda, con su fila pública y la hora de la tanda, o decide que no sale. Se llama con la fila trabada.';
+comment on function comunidad.sacar_una(comunidad.sin_firma) is 'Saca una fila reservada en su tanda, con un id público al azar y la hora de la tanda, o decide que no sale. Se llama con la fila trabada, en su propia transacción.';
 
 -- ---------------------------------------------------------------------------
 -- a. Publicar, con firma
@@ -1138,7 +1370,9 @@ begin
 
   select * into v_previo from comunidad.aporte a where a.id = p_aporte;
   if found then
-    if v_previo.perfil_id is distinct from v_perfil.id or v_previo.nivel <> 0 or v_previo.texto <> p_texto then
+    if (v_previo.perfil_id, v_previo.nivel, v_previo.tipo_codigo, v_previo.espacio_codigo, v_previo.segundo_espacio_codigo)
+         is distinct from (v_perfil.id, 0::smallint, p_tipo, p_espacio, p_segundo_espacio)
+       or (v_previo.texto is not null and v_previo.texto <> p_texto) then
       raise exception 'identificador_usado' using errcode = 'CV319';
     end if;
     return p_aporte;
@@ -1161,9 +1395,9 @@ begin
 
   insert into comunidad.aporte (id, tipo_codigo, nivel, raiz_id, pais_codigo, espacio_codigo, espacio_tipo_codigo,
                                 segundo_espacio_codigo, segundo_espacio_tipo_codigo, autoria_codigo, perfil_id, texto,
-                                origen_codigo, publicado_en)
+                                configuracion_de_busqueda, origen_codigo, publicado_en)
   values (p_aporte, p_tipo, 0, p_aporte, v_perfil.pais_codigo, p_espacio, v_tipo_espacio, p_segundo_espacio, v_tipo_segundo,
-          'perfil', v_perfil.id, p_texto, 'comunidad', now())
+          'perfil', v_perfil.id, p_texto, comunidad.busqueda_de(v_perfil.pais_codigo), 'comunidad', now())
   returning * into v_nuevo;
   perform comunidad.al_nacer_un_aporte(v_nuevo);
   return p_aporte;
@@ -1176,10 +1410,11 @@ comment on function comunidad.publicar(uuid, uuid, text, text, text, text, bigin
 -- b. Publicar sin firma
 -- ---------------------------------------------------------------------------
 -- Lo mismo, sin firma y solo en un tema: queda esperando su tanda en lo
--- reservado, y no toca ninguna fila que la aplicación lea. Quien lo escribe lo
--- ve enseguida con comunidad.mis_sin_firma; los demás, en su tanda. El caso es
--- opcional. La llave la inventa el navegador y aquí llega solo su huella. Se
--- puede repetir con el mismo id.
+-- reservado, y no toca ninguna fila que la aplicación lea. Va sola en su
+-- transacción (CV324). Quien lo escribe lo ve enseguida con
+-- comunidad.mis_sin_firma; los demás, en su tanda. El caso es opcional. La llave
+-- la inventa el navegador y aquí llega solo su huella. El id lo crea el servicio,
+-- al azar (versión 4). Se puede repetir con el mismo id y lo mismo.
 -- Firma «comunidad_publicar_sin_firma»: fila reservada, cuenta, tipo, espacio,
 -- huella de la llave, rubro, región y tamaño del caso (vacíos si no vienen) y
 -- texto.
@@ -1191,7 +1426,9 @@ declare
   v_participante comunidad.participante;
   v_perfil comunidad.perfil;
   v_previo comunidad.sin_firma;
+  v_restriccion text;
 begin
+  perform comunidad.exigir_transaccion_propia();
   perform portero.exigir_firma_de_comunidad('comunidad_publicar_sin_firma',
     array[uuid_send(p_sin_firma), uuid_send(p_cuenta), convert_to(p_tipo, 'UTF8'), convert_to(p_espacio, 'UTF8'), p_huella,
           coalesce(convert_to(p_caso_rubro, 'UTF8'), ''::bytea), coalesce(convert_to(p_caso_region, 'UTF8'), ''::bytea),
@@ -1206,7 +1443,10 @@ begin
 
   select * into v_previo from comunidad.sin_firma s where s.id = p_sin_firma;
   if found then
-    if v_previo.cuenta_id is distinct from p_cuenta or v_previo.huella_de_la_llave is distinct from p_huella then
+    if (v_previo.cuenta_id, v_previo.huella_de_la_llave, v_previo.tipo_codigo, v_previo.espacio_codigo,
+        v_previo.caso_rubro_codigo, v_previo.caso_region_codigo, v_previo.caso_tamano_codigo)
+         is distinct from (p_cuenta, p_huella, p_tipo, p_espacio, p_caso_rubro, p_caso_region, p_caso_tamano)
+       or (v_previo.texto is not null and v_previo.texto <> p_texto) then
       raise exception 'identificador_usado' using errcode = 'CV319';
     end if;
     return;
@@ -1231,6 +1471,7 @@ begin
   if octet_length(p_huella) <> 32 or exists (select 1 from comunidad.sin_firma s where s.huella_de_la_llave = p_huella) then
     raise exception 'llave_invalida' using errcode = 'CV315';
   end if;
+  perform comunidad.exigir_lo_que_pide_salir(v_perfil.pais_codigo);
 
   begin
     insert into comunidad.sin_firma (id, cuenta_id, olvidos_de_la_cuenta, huella_de_la_llave, tipo_codigo, pais_codigo,
@@ -1239,12 +1480,16 @@ begin
             p_espacio, p_caso_rubro, p_caso_region, p_caso_tamano, p_texto, comunidad.hora_de_salida(v_perfil.pais_codigo));
   exception when unique_violation then
     -- Otra llamada usó a la vez el mismo id o la misma llave.
+    get stacked diagnostics v_restriccion = constraint_name;
+    if v_restriccion = 'sin_firma_pkey' then
+      raise exception 'identificador_usado' using errcode = 'CV319';
+    end if;
     raise exception 'llave_invalida' using errcode = 'CV315';
   end;
 end
 $$;
 
-comment on function comunidad.publicar_sin_firma(uuid, uuid, text, text, bytea, text, text, text, text, bigint, integer, bytea) is 'Puerta: deja esperando su tanda, en lo reservado, una pregunta o algo corto sin firma, solo en un tema, con su caso si lo contó. No toca ninguna fila que la aplicación lea. Se puede repetir.';
+comment on function comunidad.publicar_sin_firma(uuid, uuid, text, text, bytea, text, text, text, text, bigint, integer, bytea) is 'Puerta: deja esperando su tanda, en lo reservado, una pregunta o algo corto sin firma, solo en un tema, con su caso si lo contó. Va sola en su transacción y no toca ninguna fila que la aplicación lea. Se puede repetir.';
 
 -- ---------------------------------------------------------------------------
 -- c. Responder, con firma
@@ -1276,7 +1521,8 @@ begin
 
   select * into v_previo from comunidad.aporte a where a.id = p_aporte;
   if found then
-    if v_previo.perfil_id is distinct from v_perfil.id or v_previo.padre_id is distinct from p_padre or v_previo.texto <> p_texto then
+    if (v_previo.perfil_id, v_previo.padre_id) is distinct from (v_perfil.id, p_padre)
+       or (v_previo.texto is not null and v_previo.texto <> p_texto) then
       raise exception 'identificador_usado' using errcode = 'CV319';
     end if;
     return p_aporte;
@@ -1300,9 +1546,9 @@ begin
   perform comunidad.exigir_texto(v_raiz.pais_codigo, 'respuesta', p_texto);
 
   insert into comunidad.aporte (id, tipo_codigo, nivel, raiz_id, padre_id, nivel_del_padre, pais_codigo, autoria_codigo,
-                                perfil_id, texto, origen_codigo, publicado_en)
+                                autoria_de_la_raiz_codigo, perfil_id, texto, configuracion_de_busqueda, origen_codigo, publicado_en)
   values (p_aporte, 'respuesta', v_padre.nivel + 1, v_raiz.id, p_padre, v_padre.nivel, v_raiz.pais_codigo, 'perfil',
-          v_perfil.id, p_texto, 'comunidad', now())
+          v_raiz.autoria_codigo, v_perfil.id, p_texto, comunidad.busqueda_de(v_raiz.pais_codigo), 'comunidad', now())
   returning * into v_nueva;
   perform comunidad.al_nacer_un_aporte(v_nueva);
   return p_aporte;
@@ -1316,9 +1562,10 @@ comment on function comunidad.responder(uuid, uuid, uuid, text, bigint, integer,
 -- ---------------------------------------------------------------------------
 -- Quien publicó sin firma responde en su hilo, con su llave y desde la misma
 -- cuenta, si no pidió que la olviden: así alguien que vio el enlace no puede
--- responder como ella. Espera su tanda en lo reservado, como la publicación, y
--- no traba ninguna fila que la aplicación lea: la circulación se vuelve a
--- revisar al salir. Se puede repetir con el mismo id.
+-- responder como ella. Va sola en su transacción (CV324). Espera su tanda en lo
+-- reservado, como la publicación, y no traba ninguna fila que la aplicación
+-- lea: la circulación se vuelve a revisar al salir. Se puede repetir con el
+-- mismo id y lo mismo.
 -- Firma «comunidad_responder_quien_pregunto»: fila reservada, cuenta, llave,
 -- padre y texto.
 create function comunidad.responder_como_quien_pregunto(p_sin_firma uuid, p_cuenta uuid, p_llave bytea, p_padre uuid, p_texto text, p_vence bigint, p_numero integer, p_firma bytea) returns void
@@ -1332,6 +1579,7 @@ declare
   v_raiz comunidad.aporte;
   v_padre comunidad.aporte;
 begin
+  perform comunidad.exigir_transaccion_propia();
   perform portero.exigir_firma_de_comunidad('comunidad_responder_quien_pregunto',
     array[uuid_send(p_sin_firma), uuid_send(p_cuenta), p_llave, uuid_send(p_padre), convert_to(p_texto, 'UTF8')],
     p_vence, p_numero, p_firma);
@@ -1350,13 +1598,14 @@ begin
 
   select * into v_previo from comunidad.sin_firma s where s.id = p_sin_firma;
   if found then
-    if v_previo.publicacion_id is distinct from v_publicacion.id or v_previo.padre_id is distinct from p_padre then
+    if (v_previo.publicacion_id, v_previo.padre_id) is distinct from (v_publicacion.id, p_padre)
+       or (v_previo.texto is not null and v_previo.texto <> p_texto) then
       raise exception 'identificador_usado' using errcode = 'CV319';
     end if;
     return;
   end if;
 
-  if v_publicacion.aporte_id is null then
+  if v_publicacion.aporte_id is null or v_publicacion.retiro_en is not null then
     raise exception 'fuera_de_circulacion' using errcode = 'CV313';
   end if;
   select * into v_raiz from comunidad.aporte a where a.id = v_publicacion.aporte_id;
@@ -1371,6 +1620,7 @@ begin
     raise exception 'comunidad_cerrada' using errcode = 'CV322';
   end if;
   perform comunidad.exigir_texto(v_raiz.pais_codigo, 'respuesta', p_texto);
+  perform comunidad.exigir_lo_que_pide_salir(v_raiz.pais_codigo);
 
   insert into comunidad.sin_firma (id, cuenta_id, olvidos_de_la_cuenta, publicacion_id, tipo_codigo, pais_codigo,
                                    padre_id, texto, tanda_en)
@@ -1379,7 +1629,7 @@ begin
 end
 $$;
 
-comment on function comunidad.responder_como_quien_pregunto(uuid, uuid, bytea, uuid, text, bigint, integer, bytea) is 'Puerta: quien publicó sin firma responde en su hilo, con su llave y desde la misma cuenta. Espera su tanda en lo reservado. Se puede repetir.';
+comment on function comunidad.responder_como_quien_pregunto(uuid, uuid, bytea, uuid, text, bigint, integer, bytea) is 'Puerta: quien publicó sin firma responde en su hilo, con su llave y desde la misma cuenta. Va sola en su transacción y espera su tanda en lo reservado. Se puede repetir.';
 
 -- ---------------------------------------------------------------------------
 -- e. «Me sirvió»
@@ -1388,7 +1638,8 @@ comment on function comunidad.responder_como_quien_pregunto(uuid, uuid, bytea, u
 -- así un doble toque no cuenta dos veces. Lo propio firmado no se marca; lo
 -- propio sin firma sí, y cuenta, porque si no el total delataría a la autora.
 -- Desmarcar se puede aunque el aporte haya salido de circulación. Guarda la
--- marca con el número al azar de la persona, nunca con su cuenta.
+-- marca con el número al azar de la persona, nunca con su cuenta, y va sola en
+-- su transacción (CV324): unida a algo firmado, diría quién marcó.
 -- Firma «comunidad_marcar»: cuenta, aporte y «si» o «no».
 create function comunidad.marcar(p_cuenta uuid, p_aporte uuid, p_marcada boolean, p_vence bigint, p_numero integer, p_firma bytea) returns boolean
   language plpgsql volatile security definer
@@ -1402,6 +1653,7 @@ declare
   v_cambio integer;
   v_marcas integer;
 begin
+  perform comunidad.exigir_transaccion_propia();
   perform portero.exigir_firma_de_comunidad('comunidad_marcar',
     array[uuid_send(p_cuenta), uuid_send(p_aporte), convert_to(case p_marcada when true then 'si' when false then 'no' end, 'UTF8')],
     p_vence, p_numero, p_firma);
@@ -1462,7 +1714,7 @@ begin
 end
 $$;
 
-comment on function comunidad.marcar(uuid, uuid, boolean, bigint, integer, bytea) is 'Puerta: marca o desmarca «Me sirvió», con el estado que se quiere. Mueve el total del aporte y, si cambia, las personas y el puntaje del hilo. Lo propio firmado no se marca.';
+comment on function comunidad.marcar(uuid, uuid, boolean, bigint, integer, bytea) is 'Puerta: marca o desmarca «Me sirvió», con el estado que se quiere. Va sola en su transacción. Mueve el total del aporte y, si cambia, las personas y el puntaje del hilo. Lo propio firmado no se marca.';
 
 -- ---------------------------------------------------------------------------
 -- f. Elegir la respuesta que resolvió
@@ -1504,7 +1756,8 @@ $$;
 
 comment on function comunidad.elegir(uuid, uuid, uuid, bigint, integer, bytea) is 'Puerta: quien preguntó con su perfil elige, cambia o quita la respuesta que resolvió su pregunta.';
 
--- Lo mismo para una pregunta sin firma, con su llave y desde la misma cuenta.
+-- Lo mismo para una pregunta sin firma, con su llave y desde la misma cuenta. Va
+-- sola en su transacción (CV324): unida a algo firmado, diría quién preguntó.
 -- Firma «comunidad_elegir_sin_firma»: cuenta, llave y respuesta (vacía para
 -- quitarla).
 create function comunidad.elegir_sin_firma(p_cuenta uuid, p_llave bytea, p_respuesta uuid, p_vence bigint, p_numero integer, p_firma bytea) returns void
@@ -1516,6 +1769,7 @@ declare
   v_publicacion comunidad.sin_firma;
   v_pregunta comunidad.aporte;
 begin
+  perform comunidad.exigir_transaccion_propia();
   perform portero.exigir_firma_de_comunidad('comunidad_elegir_sin_firma',
     array[uuid_send(p_cuenta), p_llave, coalesce(uuid_send(p_respuesta), ''::bytea)],
     p_vence, p_numero, p_firma);
@@ -1534,7 +1788,7 @@ begin
   if v_publicacion.tipo_codigo <> 'pregunta' then
     raise exception 'no_es_quien_pregunto' using errcode = 'CV316';
   end if;
-  if v_publicacion.aporte_id is null then
+  if v_publicacion.aporte_id is null or v_publicacion.retiro_en is not null then
     raise exception 'fuera_de_circulacion' using errcode = 'CV313';
   end if;
   select * into v_pregunta from comunidad.aporte a where a.id = v_publicacion.aporte_id for share;
@@ -1548,13 +1802,15 @@ begin
 end
 $$;
 
-comment on function comunidad.elegir_sin_firma(uuid, bytea, uuid, bigint, integer, bytea) is 'Puerta: quien preguntó sin firma elige, cambia o quita la respuesta, con su llave y desde la misma cuenta.';
+comment on function comunidad.elegir_sin_firma(uuid, bytea, uuid, bigint, integer, bytea) is 'Puerta: quien preguntó sin firma elige, cambia o quita la respuesta, con su llave y desde la misma cuenta. Va sola en su transacción.';
 
 -- ---------------------------------------------------------------------------
 -- g. Retirar
 -- ---------------------------------------------------------------------------
 -- El autor retira lo que firmó. No pide la cuenta activa, ni un perfil vivo, ni
 -- la comunidad abierta: retirar su texto es su derecho. Se puede repetir.
+-- Después de pedir que la olviden ya no hay cuenta con que comparar: por eso la
+-- pantalla de olvidar ofrece retirar antes lo que firmó, en la misma transacción.
 -- Firma «comunidad_retirar»: cuenta y aporte.
 create function comunidad.retirar(p_cuenta uuid, p_aporte uuid, p_vence bigint, p_numero integer, p_firma bytea) returns void
   language plpgsql volatile security definer
@@ -1580,11 +1836,15 @@ $$;
 comment on function comunidad.retirar(uuid, uuid, bigint, integer, bytea) is 'Puerta: el autor retira lo que firmó. Queda «El autor retiró este texto». No falla para quien tiene el derecho y se puede repetir.';
 
 -- La autora retira lo sin firma con su llave sola: la publicación o una de sus
--- respuestas como «Quien preguntó». Si espera, no sale y su texto se vacía; si
--- salió, se retira. Funciona aunque haya pedido que la olviden: retirar su texto
--- es su derecho, y la llave no necesita el lazo. Se puede repetir.
--- Firma «comunidad_retirar_sin_firma»: llave y fila reservada.
-create function comunidad.retirar_sin_firma(p_llave bytea, p_sin_firma uuid, p_vence bigint, p_numero integer, p_firma bytea) returns void
+-- respuestas como «Quien preguntó», nombrada por su id público (la dirección de
+-- la página) o por su fila reservada (lo que todavía espera). Si espera, no sale
+-- y su texto se vacía. Si ya salió, ella lo ve retirado al instante y los demás
+-- en la tanda siguiente: retirado al momento, el retiro quedaría pegado en el
+-- tiempo a lo que la persona hace justo después. Funciona aunque haya pedido que
+-- la olviden: retirar su texto es su derecho, y la llave no necesita el lazo. Va
+-- sola en su transacción (CV324). Se puede repetir.
+-- Firma «comunidad_retirar_sin_firma»: llave y aporte.
+create function comunidad.retirar_sin_firma(p_llave bytea, p_aporte uuid, p_vence bigint, p_numero integer, p_firma bytea) returns void
   language plpgsql volatile security definer
   set search_path = pg_catalog, pg_temp
   as $$
@@ -1592,18 +1852,21 @@ declare
   v_publicacion comunidad.sin_firma;
   v comunidad.sin_firma;
 begin
+  perform comunidad.exigir_transaccion_propia();
   perform portero.exigir_firma_de_comunidad('comunidad_retirar_sin_firma',
-    array[p_llave, uuid_send(p_sin_firma)], p_vence, p_numero, p_firma);
+    array[p_llave, uuid_send(p_aporte)], p_vence, p_numero, p_firma);
   perform comunidad.sin_negocio_abierto();
 
   select * into v_publicacion from comunidad.sin_firma s where s.huella_de_la_llave = sha256(p_llave) for no key update;
   if not found then
     raise exception 'llave_invalida' using errcode = 'CV315';
   end if;
-  if p_sin_firma = v_publicacion.id then
+  if p_aporte = v_publicacion.id or p_aporte = v_publicacion.aporte_id then
     v := v_publicacion;
   else
-    select * into v from comunidad.sin_firma s where s.id = p_sin_firma and s.publicacion_id = v_publicacion.id for no key update;
+    select * into v from comunidad.sin_firma s
+    where s.publicacion_id = v_publicacion.id and (s.id = p_aporte or s.aporte_id = p_aporte)
+    for no key update;
     if not found then
       raise exception 'llave_invalida' using errcode = 'CV315';
     end if;
@@ -1611,15 +1874,13 @@ begin
 
   if v.publicado_en is null and v.anulado_en is null then
     update comunidad.sin_firma s set anulado_en = now(), texto = null where s.id = v.id;
-  elsif v.publicado_en is not null then
-    -- Lo que espera de sus respuestas no saldrá: la tanda vuelve a revisar la
-    -- circulación del hilo antes de sacarlo.
-    perform comunidad.sacar_de_circulacion(v.aporte_id);
+  elsif v.publicado_en is not null and v.retiro_en is null then
+    update comunidad.sin_firma s set retiro_en = comunidad.siguiente_tanda(v.pais_codigo) where s.id = v.id;
   end if;
 end
 $$;
 
-comment on function comunidad.retirar_sin_firma(bytea, uuid, bigint, integer, bytea) is 'Puerta: la autora retira lo sin firma con su llave sola, aunque haya pedido que la olviden. Si espera, no sale; si salió, se retira. Se puede repetir.';
+comment on function comunidad.retirar_sin_firma(bytea, uuid, bigint, integer, bytea) is 'Puerta: la autora retira lo sin firma con su llave sola, aunque haya pedido que la olviden. Si espera, no sale; si salió, sale de circulación en la tanda siguiente. Va sola en su transacción y se puede repetir.';
 
 -- ---------------------------------------------------------------------------
 -- h. Lo sin firma de quien lo escribió
@@ -1628,7 +1889,7 @@ comment on function comunidad.retirar_sin_firma(bytea, uuid, bigint, integer, by
 -- está: la publicación y sus respuestas, con el texto de lo que espera. Así la
 -- autora lo ve al instante. Sin llave no hay nada que preguntar: ninguna puerta
 -- responde distinto según la cuenta sea o no la autora de algo sin firma. Lo de
--- antes de pedir que la olviden ya no sale aquí.
+-- antes de pedir que la olviden ya no sale aquí. Solo lee: no escribe nada.
 -- Firma «comunidad_mis_sin_firma»: cuenta y cada llave, en orden.
 create function comunidad.mis_sin_firma(p_cuenta uuid, p_llaves bytea[], p_vence bigint, p_numero integer, p_firma bytea)
   returns table (sin_firma_id uuid, publicacion_id uuid, tipo_codigo text, estado_codigo text, aporte_id uuid,
@@ -1661,7 +1922,10 @@ begin
       select r.* from comunidad.sin_firma r join mias m on r.publicacion_id = m.id
     )
     select t.id, t.publicacion_id, t.tipo_codigo,
-           case when t.publicado_en is not null then 'salio' when t.anulado_en is not null then 'no_sale' else 'espera' end,
+           case when t.retiro_en is not null then 'retirado'
+                when t.publicado_en is not null then 'salio'
+                when t.anulado_en is not null then 'no_sale'
+                else 'espera' end,
            t.aporte_id, t.espacio_codigo, t.padre_id, t.texto,
            t.caso_rubro_codigo, t.caso_region_codigo, t.caso_tamano_codigo
     from todas t
@@ -1669,53 +1933,66 @@ begin
 end
 $$;
 
-comment on function comunidad.mis_sin_firma(uuid, bytea[], bigint, integer, bytea) is 'Puerta: con las llaves del navegador, lo sin firma de esta cuenta y cómo está, con el texto de lo que espera su tanda. Tope de llaves por llamada.';
+comment on function comunidad.mis_sin_firma(uuid, bytea[], bigint, integer, bytea) is 'Puerta: con las llaves del navegador, lo sin firma de esta cuenta y cómo está (espera, salió, retirado o no sale), con el texto de lo que espera su tanda. Tope de llaves por llamada.';
 
 -- ---------------------------------------------------------------------------
 -- i. Sacar la tanda
 -- ---------------------------------------------------------------------------
--- El servicio la llama antes de mostrar una página, en su propia transacción,
--- aparte del pedido de la persona: saca lo sin firma cuya tanda ya llegó. Dos
--- llamadas a la vez no sacan lo mismo dos veces: cada una salta lo que la otra
--- tiene trabado. Devuelve cuántas cosas salieron; si llega al tope, quedan más y
--- se vuelve a llamar.
+-- El servicio la llama antes de mostrar una página, sola en su transacción
+-- (CV324), aparte del pedido de la persona. Hace una sola cosa por llamada: el
+-- primer retiro de lo sin firma cuya tanda llegó (retirar es un derecho) o, si
+-- no hay, lo primero que espera salir. Así toma los candados en el mismo orden
+-- que las demás puertas y nunca se traba con ellas. Dos llamadas a la vez no
+-- hacen lo mismo dos veces: cada una salta lo que la otra tiene trabado. Lo de un
+-- país cerrado para escribir, o sin los ajustes que pide salir, espera sin
+-- frenar a los demás. Devuelve 1 si hizo algo, y el servicio vuelve a llamar;
+-- 0 si no queda nada que hacer ahora.
 -- Firma «comunidad_sacar_la_tanda»: ningún campo.
 create function comunidad.sacar_la_tanda(p_vence bigint, p_numero integer, p_firma bytea) returns integer
   language plpgsql volatile security definer
   set search_path = pg_catalog, pg_temp
   as $$
 declare
-  -- Lo que saca una llamada, como mucho.
-  c_tope constant integer := 200;
   v comunidad.sin_firma;
-  v_salieron integer := 0;
 begin
+  perform comunidad.exigir_transaccion_propia();
   perform portero.exigir_firma_de_comunidad('comunidad_sacar_la_tanda', array[]::bytea[], p_vence, p_numero, p_firma);
   perform comunidad.sin_negocio_abierto();
-  for v in
-    select * from comunidad.sin_firma s
-    where s.publicado_en is null and s.anulado_en is null and s.tanda_en <= now()
-    order by s.tanda_en, s.id
-    limit c_tope
-    for no key update skip locked
-  loop
-    if comunidad.sacar_una(v) then
-      v_salieron := v_salieron + 1;
-    end if;
-  end loop;
-  return v_salieron;
+
+  select * into v from comunidad.sin_firma s
+  where s.retiro_en is not null and s.retirado_en is null and s.retiro_en <= now()
+  order by s.retiro_en, s.id
+  limit 1
+  for no key update skip locked;
+  if found then
+    perform comunidad.sacar_de_circulacion(v.aporte_id);
+    update comunidad.sin_firma s set retirado_en = now() where s.id = v.id;
+    return 1;
+  end if;
+
+  select * into v from comunidad.sin_firma s
+  where s.publicado_en is null and s.anulado_en is null and s.tanda_en <= now()
+    and comunidad.puede_salir_en(s.pais_codigo)
+  order by s.tanda_en, s.id
+  limit 1
+  for no key update skip locked;
+  if not found then
+    return 0;
+  end if;
+  perform comunidad.sacar_una(v);
+  return 1;
 end
 $$;
 
-comment on function comunidad.sacar_la_tanda(bigint, integer, bytea) is 'Puerta: saca lo sin firma cuya tanda ya llegó, en una transacción aparte del pedido de la persona. Dos llamadas a la vez no sacan lo mismo dos veces. Devuelve cuántas cosas salieron.';
+comment on function comunidad.sacar_la_tanda(bigint, integer, bytea) is 'Puerta: hace una sola cosa de la tanda, sola en su transacción: un retiro de lo sin firma que ya toca o lo primero que espera salir. Devuelve 1 si hizo algo y 0 si no queda nada.';
 
 -- ---------------------------------------------------------------------------
 -- j. El caso de lo sin firma, achicado
 -- ---------------------------------------------------------------------------
 -- Lee lo reservado y devuelve solo lo que se puede mostrar del caso de cada
--- publicación sin firma pedida: el escalón que rige ahora, que nunca es más fino
--- que el que tuvo al salir. Un tamaño que no es visible no se muestra nunca. Sin
--- caso, o si ningún escalón alcanza, no devuelve fila.
+-- publicación sin firma pedida: lo que muestra su escalón fijo, si al salir
+-- alcanzaba y si todavía alcanza. Un tamaño que no es visible no se muestra
+-- nunca. Sin caso, o si no alcanza, no devuelve fila.
 -- Firma «comunidad_caso_de»: cada aporte, en orden.
 create function comunidad.caso_de(p_aportes uuid[], p_vence bigint, p_numero integer, p_firma bytea)
   returns table (aporte_id uuid, rubro_codigo text, rubro_amplio_codigo text, region_codigo text, tamano_codigo text)
@@ -1729,6 +2006,7 @@ begin
   perform portero.exigir_firma_de_comunidad('comunidad_caso_de',
     coalesce((select array_agg(uuid_send(u.id) order by u.orden) from unnest(p_aportes) with ordinality as u (id, orden)), array[]::bytea[]),
     p_vence, p_numero, p_firma);
+  perform comunidad.sin_negocio_abierto();
   if coalesce(cardinality(p_aportes), 0) > c_tope then
     raise exception 'demasiados_pedidos' using errcode = 'CV320';
   end if;
@@ -1737,40 +2015,210 @@ begin
     select s.aporte_id, c.rubro_codigo, c.rubro_amplio_codigo, c.region_codigo,
            case when t.es_visible then c.tamano_codigo end
     from comunidad.sin_firma s
-    join comunidad.escalon f on f.pais_codigo = s.pais_codigo and f.codigo = s.caso_escalon_codigo
-    cross join lateral (
-      select x.rubro_codigo, x.rubro_amplio_codigo, x.region_codigo, x.tamano_codigo
-      from comunidad.combinaciones(s.pais_codigo, s.caso_rubro_codigo, s.caso_region_codigo, s.caso_tamano_codigo) x
-      join comunidad.conteo_descripcion n on n.id = x.conteo_id
-      where x.orden >= f.orden
-        and comunidad.queda_abierta(n.perfiles,
-              comunidad.ajuste_vigente(s.pais_codigo, 'descripcion_minimo'),
-              comunidad.ajuste_vigente(s.pais_codigo, 'descripcion_margen'),
-              n.esta_abierta, n.cerrada_en)
-      order by x.orden, x.escalon_codigo
-      limit 1
-    ) c
+    join comunidad.combinaciones(s.pais_codigo, s.caso_rubro_codigo, s.caso_region_codigo, s.caso_tamano_codigo) c
+      on c.escalon_codigo = s.caso_escalon_codigo
+    join comunidad.conteo_descripcion n on n.id = c.conteo_id
     left join comunidad.tamano t on t.codigo = c.tamano_codigo
-    where s.aporte_id = any (p_aportes) and s.tipo_codigo <> 'respuesta';
+    where s.aporte_id = any (p_aportes) and s.tipo_codigo <> 'respuesta' and s.caso_escalon_codigo is not null
+      and comunidad.queda_abierta(n.perfiles,
+            comunidad.ajuste_vigente(s.pais_codigo, 'descripcion_minimo'),
+            comunidad.ajuste_vigente(s.pais_codigo, 'descripcion_margen'),
+            n.esta_abierta, n.cerrada_en);
 end
 $$;
 
-comment on function comunidad.caso_de(uuid[], bigint, integer, bytea) is 'Puerta: lo que se puede mostrar del caso de cada publicación sin firma pedida, achicado con el escalón que rige ahora y nunca más fino que al salir. Tope de aportes por llamada.';
+comment on function comunidad.caso_de(uuid[], bigint, integer, bytea) is 'Puerta: lo que se puede mostrar del caso de cada publicación sin firma pedida, con su escalón fijo, si al salir alcanzaba y todavía alcanza. Tope de aportes por llamada.';
 
 -- ---------------------------------------------------------------------------
--- k. Olvidar a la cuenta entera
+-- k. Las puertas del perfil, en fila con todo lo que hace la cuenta
 -- ---------------------------------------------------------------------------
--- La función es del rol de la comunidad: solo él puede reemplazarla. Quien
--- migra actúa como él y después vuelve a ser quien era.
+-- Las funciones son del rol de la comunidad: solo él puede reemplazarlas. Quien
+-- migra actúa como él y después vuelve a ser quien era. Los cuerpos son los de
+-- la etapa 1, con la fila de participante trabada primero.
 select set_config('coddvisor.quien_migra', current_user, false);
 set role coddvisor_comunidad;
 
--- La persona pide borrar sus datos (Ley 29733). Se olvida la cuenta entera, no
--- un perfil: todos sus perfiles se vacían como en la etapa 1, y su fila de
--- participante cambia. Sus marcas siguen contando con un número que ya nada une
--- a ella; lo que escribió sin firma queda con el lazo bloqueado, y lo que
--- esperaba su tanda no sale. Olvidar escribe lo mismo tenga la persona mucho o
--- nada: nadie puede contar cuánto tenía.
+-- Crear un perfil: lo de la etapa 1, con la fila de participante trabada
+-- primero y, para quien pidió que la olviden, la espera de los días del ajuste
+-- dias_para_volver_despues_de_olvidar (CV325). Sin la espera, una cuenta
+-- sumaría «Me sirvió» sin límite olvidándose y volviendo.
+-- Firma «comunidad_crear_perfil»: perfil, cuenta, nombre, rol, rubro, región,
+-- tamaño y país. Lo opcional se firma vacío.
+create or replace function comunidad.crear_perfil(p_perfil uuid, p_cuenta uuid, p_nombre text, p_rol_codigo text, p_rubro_codigo text, p_region_codigo text, p_tamano_codigo text, p_pais_codigo text, p_vence bigint, p_numero integer, p_firma bytea) returns uuid
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v_id uuid;
+  v_nuevo comunidad.perfil;
+  v_participante comunidad.participante;
+  v_dias integer;
+begin
+  perform portero.exigir_firma_de_comunidad('comunidad_crear_perfil',
+    array[uuid_send(p_perfil), uuid_send(p_cuenta), convert_to(p_nombre, 'UTF8'),
+          coalesce(convert_to(p_rol_codigo, 'UTF8'), ''::bytea), coalesce(convert_to(p_rubro_codigo, 'UTF8'), ''::bytea),
+          coalesce(convert_to(p_region_codigo, 'UTF8'), ''::bytea), coalesce(convert_to(p_tamano_codigo, 'UTF8'), ''::bytea),
+          convert_to(p_pais_codigo, 'UTF8')],
+    p_vence, p_numero, p_firma);
+  perform comunidad.sin_negocio_abierto();
+  if not identidad.cuenta_activa(p_cuenta) then
+    raise exception 'cuenta_inactiva' using errcode = 'CV301';
+  end if;
+  v_participante := comunidad.trabar_participante(p_cuenta);
+
+  select p.id into v_id from comunidad.perfil p where p.cuenta_id = p_cuenta and p.archivado_en is null;
+  if v_id is not null then
+    return v_id;
+  end if;
+  if exists (select 1 from comunidad.perfil p where p.id = p_perfil) then
+    raise exception 'identificador_usado' using errcode = 'CV307';
+  end if;
+  if v_participante.fecha_del_ultimo_olvido is not null then
+    v_dias := comunidad.ajuste_vigente(p_pais_codigo, 'dias_para_volver_despues_de_olvidar');
+    if v_dias is null then
+      raise exception 'ajuste_faltante' using errcode = 'CV306';
+    end if;
+    if v_participante.fecha_del_ultimo_olvido + v_dias > (now() at time zone 'UTC')::date then
+      raise exception 'olvido_reciente' using errcode = 'CV325';
+    end if;
+  end if;
+
+  begin
+    insert into comunidad.perfil (id, cuenta_id, nombre_visible, rol_codigo, rubro_codigo, region_codigo, tamano_codigo, pais_codigo)
+    values (p_perfil, p_cuenta, p_nombre, p_rol_codigo, p_rubro_codigo, p_region_codigo, p_tamano_codigo, p_pais_codigo)
+    returning * into v_nuevo;
+  exception when unique_violation then
+    -- Otra llamada usó el mismo id.
+    select p.id into v_id from comunidad.perfil p where p.cuenta_id = p_cuenta and p.archivado_en is null;
+    if v_id is not null then
+      return v_id;
+    end if;
+    raise exception 'identificador_usado' using errcode = 'CV307';
+  end;
+
+  perform comunidad.mover_conteo(null, v_nuevo);
+  return p_perfil;
+end
+$$;
+
+comment on function comunidad.crear_perfil(uuid, uuid, text, text, text, text, text, text, bigint, integer, bytea) is 'Puerta: crea el perfil de una cuenta activa y suma su descripción a la proyección. Traba primero la fila de participante; quien pidió que la olviden espera los días del ajuste. Se puede repetir: si la cuenta ya tiene un perfil vivo, devuelve ese.';
+
+-- Cambiar un perfil: lo de la etapa 1, con la fila de participante trabada
+-- primero.
+-- Firma «comunidad_cambiar_perfil»: perfil, cuenta, versión, nombre, rol,
+-- rubro, región, tamaño y país.
+create or replace function comunidad.cambiar_perfil(p_perfil uuid, p_cuenta uuid, p_version integer, p_nombre text, p_rol_codigo text, p_rubro_codigo text, p_region_codigo text, p_tamano_codigo text, p_pais_codigo text, p_vence bigint, p_numero integer, p_firma bytea) returns integer
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v_antes comunidad.perfil;
+  v_despues comunidad.perfil;
+  v_cambia_descripcion boolean;
+  v_dias integer;
+begin
+  perform portero.exigir_firma_de_comunidad('comunidad_cambiar_perfil',
+    array[uuid_send(p_perfil), uuid_send(p_cuenta), int4send(p_version), convert_to(p_nombre, 'UTF8'),
+          coalesce(convert_to(p_rol_codigo, 'UTF8'), ''::bytea), coalesce(convert_to(p_rubro_codigo, 'UTF8'), ''::bytea),
+          coalesce(convert_to(p_region_codigo, 'UTF8'), ''::bytea), coalesce(convert_to(p_tamano_codigo, 'UTF8'), ''::bytea),
+          convert_to(p_pais_codigo, 'UTF8')],
+    p_vence, p_numero, p_firma);
+  perform comunidad.sin_negocio_abierto();
+  if not identidad.cuenta_activa(p_cuenta) then
+    raise exception 'cuenta_inactiva' using errcode = 'CV301';
+  end if;
+  perform comunidad.trabar_participante(p_cuenta);
+
+  select * into v_antes from comunidad.perfil p where p.id = p_perfil for update;
+  if not found or v_antes.cuenta_id is distinct from p_cuenta then
+    raise exception 'perfil_ajeno' using errcode = 'CV302';
+  end if;
+  if v_antes.archivado_en is not null then
+    raise exception 'perfil_archivado' using errcode = 'CV303';
+  end if;
+  if v_antes.version <> p_version then
+    raise exception 'version_distinta' using errcode = 'CV304';
+  end if;
+
+  v_cambia_descripcion := (v_antes.rubro_codigo, v_antes.region_codigo, v_antes.tamano_codigo, v_antes.pais_codigo)
+    is distinct from (p_rubro_codigo, p_region_codigo, p_tamano_codigo, p_pais_codigo);
+  if not v_cambia_descripcion and (v_antes.nombre_visible, v_antes.rol_codigo) is not distinct from (p_nombre, p_rol_codigo) then
+    return v_antes.version;
+  end if;
+  if v_cambia_descripcion then
+    v_dias := comunidad.ajuste_vigente(v_antes.pais_codigo, 'dias_entre_cambios_de_descripcion');
+    if v_dias is null then
+      raise exception 'ajuste_faltante' using errcode = 'CV306';
+    end if;
+    if v_antes.descripcion_cambiada_en is not null and v_antes.descripcion_cambiada_en + make_interval(days => v_dias) > now() then
+      raise exception 'descripcion_reciente' using errcode = 'CV305';
+    end if;
+  end if;
+
+  update comunidad.perfil p
+     set nombre_visible = p_nombre, rol_codigo = p_rol_codigo, rubro_codigo = p_rubro_codigo,
+         region_codigo = p_region_codigo, tamano_codigo = p_tamano_codigo, pais_codigo = p_pais_codigo,
+         descripcion_cambiada_en = case when v_cambia_descripcion then now() else p.descripcion_cambiada_en end
+   where p.id = p_perfil
+   returning * into v_despues;
+  if v_cambia_descripcion then
+    perform comunidad.mover_conteo(v_antes, v_despues);
+  end if;
+  return v_despues.version;
+end
+$$;
+
+comment on function comunidad.cambiar_perfil(uuid, uuid, integer, text, text, text, text, text, text, bigint, integer, bytea) is 'Puerta: cambia el nombre, el rol y la descripción de un perfil vivo de esa cuenta, si su versión es la que vio el servicio. Traba primero la fila de participante. La descripción se cambia como mucho una vez cada tantos días. Devuelve la versión nueva.';
+
+-- Dejar la comunidad: lo de la etapa 1, con la fila de participante trabada
+-- primero. El perfil se lee antes sin trabar, para saber de qué cuenta es.
+-- Firma «comunidad_archivar_perfil»: perfil y cuenta.
+create or replace function comunidad.archivar_perfil(p_perfil uuid, p_cuenta uuid, p_vence bigint, p_numero integer, p_firma bytea) returns void
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v_antes comunidad.perfil;
+  v_despues comunidad.perfil;
+begin
+  perform portero.exigir_firma_de_comunidad('comunidad_archivar_perfil',
+    array[uuid_send(p_perfil), uuid_send(p_cuenta)], p_vence, p_numero, p_firma);
+  perform comunidad.sin_negocio_abierto();
+
+  select * into v_antes from comunidad.perfil p where p.id = p_perfil;
+  if not found then
+    raise exception 'perfil_ajeno' using errcode = 'CV302';
+  end if;
+  -- Olvidado ya dejó la comunidad, y no tiene cuenta con que compararlo.
+  if v_antes.olvidado_en is not null then
+    return;
+  end if;
+  if v_antes.cuenta_id <> p_cuenta then
+    raise exception 'perfil_ajeno' using errcode = 'CV302';
+  end if;
+
+  perform comunidad.trabar_participante(p_cuenta);
+  select * into v_antes from comunidad.perfil p where p.id = p_perfil for update;
+  if v_antes.archivado_en is not null then
+    return;
+  end if;
+
+  update comunidad.perfil p set archivado_en = now() where p.id = p_perfil returning * into v_despues;
+  perform comunidad.mover_conteo(v_antes, v_despues);
+end
+$$;
+
+comment on function comunidad.archivar_perfil(uuid, uuid, bigint, integer, bytea) is 'Puerta: la persona deja la comunidad. Traba primero la fila de participante, archiva su perfil y resta su descripción de la proyección. Se puede siempre y se puede repetir.';
+
+-- Olvidar a la cuenta entera (Ley 29733). Trabaja sobre la cuenta firmada: el
+-- perfil que se nombra solo sirve para negarse si está vivo y es de otra
+-- cuenta. Todos los perfiles vivos de la cuenta se vacían como en la etapa 1, y
+-- su fila de participante cambia: sube su número de olvidos, anota el día (sin
+-- la hora) y su número al azar cambia por otro. Sus marcas siguen contando con
+-- un número que ya nada de lo que lee la aplicación une a ella; lo que escribió
+-- sin firma queda con el lazo bloqueado, y lo que esperaba su tanda no sale.
+-- Olvidar escribe lo mismo tenga la persona mucho o nada sin firma: nadie puede
+-- contar cuánto tenía.
 -- No puede fallar para quien tiene el derecho (requisito 6): no pide que la
 -- cuenta esté activa, no necesita ningún ajuste, no borra ninguna fila y se
 -- puede repetir. Solo se niega a quien no es la cuenta del perfil.
@@ -1789,24 +2237,18 @@ begin
   perform comunidad.sin_negocio_abierto();
 
   select * into v_perfil from comunidad.perfil p where p.id = p_perfil;
-  if not found then
-    raise exception 'perfil_ajeno' using errcode = 'CV302';
-  end if;
-  if v_perfil.olvidado_en is not null then
-    return;
-  end if;
-  if v_perfil.cuenta_id <> p_cuenta then
+  if not found or (v_perfil.olvidado_en is null and v_perfil.cuenta_id <> p_cuenta) then
     raise exception 'perfil_ajeno' using errcode = 'CV302';
   end if;
 
   -- La fila de la persona primero, como en toda puerta que actúa por su cuenta.
   perform comunidad.trabar_participante(p_cuenta);
-  select * into v_perfil from comunidad.perfil p where p.id = p_perfil;
-  if v_perfil.olvidado_en is not null then
+  if not exists (select 1 from comunidad.perfil p where p.cuenta_id = p_cuenta) then
     return;
   end if;
   update comunidad.participante pa
-     set numero_de_olvidos = pa.numero_de_olvidos + 1, olvidado_en = now(), marcador_id = gen_random_uuid()
+     set numero_de_olvidos = pa.numero_de_olvidos + 1, fecha_del_ultimo_olvido = (now() at time zone 'UTC')::date,
+         marcador_id = gen_random_uuid()
    where pa.cuenta_id = p_cuenta;
 
   for v_antes in select * from comunidad.perfil p where p.cuenta_id = p_cuenta order by p.id for update loop
@@ -1821,7 +2263,7 @@ begin
 end
 $$;
 
-comment on function comunidad.olvidar_perfil(uuid, uuid, bigint, integer, bytea) is 'Puerta: la persona pide borrar sus datos (Ley 29733). Olvida a la cuenta entera: vacía todos sus perfiles y cambia su fila de participante, que suelta sus marcas y bloquea lo sin firma. No falla para quien tiene el derecho y se puede repetir.';
+comment on function comunidad.olvidar_perfil(uuid, uuid, bigint, integer, bytea) is 'Puerta: la persona pide borrar sus datos (Ley 29733). Olvida a la cuenta firmada entera: vacía todos sus perfiles vivos y cambia su fila de participante, que suelta sus marcas y bloquea lo sin firma. No falla para quien tiene el derecho y se puede repetir.';
 
 do $$
 begin
@@ -1837,8 +2279,9 @@ select set_config('coddvisor.quien_migra', '', false);
 -- total de cada aporte y las filas de las listas, y pone las que falten. Lo
 -- corre quien migra: después de cambiar dias_por_decena_de_puntaje, para no
 -- mezclar escalas, y si una revisión encuentra que no coinciden. Mientras corre,
--- las puertas que escriben esperan. Usa solo piezas que quien migra puede
--- ejecutar.
+-- las puertas que escriben esperan. Cuenta todo de una pasada, agrupado por
+-- hilo: con tres millones de marcas, contar hilo por hilo llevaría horas. Usa
+-- solo piezas que quien migra puede ejecutar.
 create function comunidad.reconstruir_hilos() returns void
   language plpgsql volatile
   set search_path = pg_catalog, pg_temp
@@ -1849,8 +2292,8 @@ begin
   lock table comunidad.aporte, comunidad.marca, comunidad.marca_en_hilo, comunidad.conteo_de_aporte, comunidad.hilo
     in share row exclusive mode;
 
-  select h.pais_codigo into v_pais from comunidad.hilo h
-  where coalesce(comunidad.ajuste_vigente(h.pais_codigo, 'dias_por_decena_de_puntaje'), 0) <= 0
+  select a.pais_codigo into v_pais from comunidad.aporte a
+  where a.nivel = 0 and coalesce(comunidad.ajuste_vigente(a.pais_codigo, 'dias_por_decena_de_puntaje'), 0) <= 0
   limit 1;
   if found then
     raise exception 'ajuste_faltante' using errcode = 'CV306';
@@ -1891,31 +2334,51 @@ begin
     and not exists (select 1 from comunidad.hilo h where h.raiz_id = a.id and h.espacio_codigo = e.codigo)
   order by 1;
 
-  -- Lo que cuenta cada fila, desde los aportes y las marcas.
+  -- Lo que cuenta cada fila, de una pasada.
+  with respuestas as (
+    select a.raiz_id, count(*)::integer as cuantas
+    from comunidad.aporte a
+    join comunidad.aporte r on r.id = a.raiz_id
+    where a.nivel = 1 and not comunidad.fuera_de_circulacion(a) and comunidad.cuenta_como_respuesta(a, r)
+    group by a.raiz_id
+  ),
+  ultimas as (
+    select a.raiz_id, max(a.publicado_en) as cuando
+    from comunidad.aporte a
+    where a.nivel > 0
+    group by a.raiz_id
+  ),
+  personas as (
+    select e.raiz_id, count(*)::integer as cuantas
+    from comunidad.marca_en_hilo e
+    where e.marcas > 0
+    group by e.raiz_id
+  ),
+  nuevo as (
+    select r.id as raiz_id,
+           coalesce(rs.cuantas, 0) as respuestas,
+           coalesce(ps.cuantas, 0) as personas,
+           not comunidad.fuera_de_circulacion(r) as en_circulacion,
+           us.cuando as ultima
+    from comunidad.aporte r
+    left join respuestas rs on rs.raiz_id = r.id
+    left join personas ps on ps.raiz_id = r.id
+    left join ultimas us on us.raiz_id = r.id
+    where r.nivel = 0
+  )
   update comunidad.hilo h
      set respuestas = x.respuestas, personas = x.personas,
          puntaje = comunidad.puntaje(x.personas, h.publicado_en, comunidad.ajuste_vigente(h.pais_codigo, 'dias_por_decena_de_puntaje')),
          esta_en_circulacion = x.en_circulacion, ultima_respuesta_en = x.ultima
-    from (
-      select r.id as raiz_id,
-             (select count(*) from comunidad.aporte a
-               where a.raiz_id = r.id and a.nivel = 1 and not comunidad.fuera_de_circulacion(a)
-                 and comunidad.cuenta_como_respuesta(a, r))::integer as respuestas,
-             (select count(*) from comunidad.marca_en_hilo e where e.raiz_id = r.id and e.marcas > 0)::integer as personas,
-             not comunidad.fuera_de_circulacion(r) as en_circulacion,
-             (select max(a.publicado_en) from comunidad.aporte a where a.raiz_id = r.id and a.nivel > 0) as ultima
-      from comunidad.aporte r
-      where r.nivel = 0
-    ) x
+    from nuevo x
    where h.raiz_id = x.raiz_id
-     and (h.respuestas, h.personas, h.esta_en_circulacion, h.ultima_respuesta_en,
-          h.puntaje) is distinct from
+     and (h.respuestas, h.personas, h.esta_en_circulacion, h.ultima_respuesta_en, h.puntaje) is distinct from
          (x.respuestas, x.personas, x.en_circulacion, x.ultima,
           comunidad.puntaje(x.personas, h.publicado_en, comunidad.ajuste_vigente(h.pais_codigo, 'dias_por_decena_de_puntaje')));
 end
 $$;
 
-comment on function comunidad.reconstruir_hilos() is 'Rehace desde los aportes y las marcas la marca en el hilo, el total de cada aporte y las filas de las listas. La corre quien migra: después de cambiar dias_por_decena_de_puntaje y si una revisión encuentra que no coinciden.';
+comment on function comunidad.reconstruir_hilos() is 'Rehace desde los aportes y las marcas la marca en el hilo, el total de cada aporte y las filas de las listas, de una pasada. La corre quien migra: después de cambiar dias_por_decena_de_puntaje y si una revisión encuentra que no coinciden.';
 
 -- ---------------------------------------------------------------------------
 -- Permisos
@@ -1930,26 +2393,33 @@ grant select, insert, update on table comunidad.participante to coddvisor_comuni
 grant select, insert, update on table comunidad.sin_firma to coddvisor_comunidad;
 grant select, insert, update on table comunidad.marca to coddvisor_comunidad;
 grant select, insert, update on table comunidad.marca_en_hilo to coddvisor_comunidad;
+grant select, insert on table comunidad.texto_retirado to coddvisor_comunidad;
 grant select on table comunidad.espacio to coddvisor_comunidad;
 grant select on table comunidad.region to coddvisor_comunidad;
 grant select on table comunidad.tamano to coddvisor_comunidad;
 grant select on table comunidad.apertura to coddvisor_comunidad;
+grant select on table comunidad.busqueda_por_pais to coddvisor_comunidad;
 
+revoke all on function comunidad.rechazar_cambio_del_caso() from public;
 revoke all on function comunidad.sin_tildes(text) from public;
-revoke all on function comunidad.palabras_de(text) from public;
-revoke all on function comunidad.para_buscar(text) from public;
+revoke all on function comunidad.para_buscar(regconfig, text) from public;
 revoke all on function comunidad.permite_leer(text) from public;
 revoke all on function comunidad.permite_escribir(text) from public;
+revoke all on function comunidad.busqueda_de(text) from public;
 revoke all on function comunidad.puntaje(integer, timestamptz, integer) from public;
 revoke all on function comunidad.id_de_hilo(uuid, text) from public;
-revoke all on function comunidad.id_publico_de_sin_firma(uuid) from public;
 revoke all on function comunidad.fuera_de_circulacion(comunidad.aporte) from public;
 revoke all on function comunidad.cuenta_como_respuesta(comunidad.aporte, comunidad.aporte) from public;
-revoke all on function comunidad.escalon_del_caso(text, text, text, text, smallint) from public;
+revoke all on function comunidad.escalon_del_caso(text, text, text, text) from public;
+revoke all on function comunidad.tanda_actual(text) from public;
+revoke all on function comunidad.siguiente_tanda(text) from public;
+revoke all on function comunidad.puede_salir_en(text) from public;
+revoke all on function comunidad.exigir_transaccion_propia() from public;
 revoke all on function comunidad.perfil_vivo(uuid) from public;
 revoke all on function comunidad.exigir_texto(text, text, text) from public;
 revoke all on function comunidad.tipo_de_espacio(text, text) from public;
 revoke all on function comunidad.hora_de_salida(text) from public;
+revoke all on function comunidad.exigir_lo_que_pide_salir(text) from public;
 revoke all on function comunidad.trabar_participante(uuid) from public;
 revoke all on function comunidad.poner_en_las_listas(comunidad.aporte) from public;
 revoke all on function comunidad.mover_respuestas(uuid, integer, timestamptz) from public;
@@ -1973,23 +2443,27 @@ revoke all on function comunidad.caso_de(uuid[], bigint, integer, bytea) from pu
 revoke all on function comunidad.reconstruir_hilos() from public;
 
 -- Lo que solo lee: la búsqueda y la apertura también para el servicio, que arma
--- las páginas; lo demás, para las puertas. La generada de la búsqueda la calcula
--- el rol que escribe el aporte.
+-- las páginas; lo demás, para las puertas. La columna generada de la búsqueda la
+-- calcula el rol que escribe el aporte.
 grant execute on function comunidad.sin_tildes(text) to coddvisor_app, coddvisor_comunidad;
-grant execute on function comunidad.palabras_de(text) to coddvisor_app, coddvisor_comunidad;
-grant execute on function comunidad.para_buscar(text) to coddvisor_app, coddvisor_comunidad;
+grant execute on function comunidad.para_buscar(regconfig, text) to coddvisor_app, coddvisor_comunidad;
 grant execute on function comunidad.permite_leer(text) to coddvisor_app, coddvisor_comunidad;
 grant execute on function comunidad.permite_escribir(text) to coddvisor_app, coddvisor_comunidad;
+grant execute on function comunidad.busqueda_de(text) to coddvisor_app, coddvisor_comunidad;
 grant execute on function comunidad.puntaje(integer, timestamptz, integer) to coddvisor_comunidad;
 grant execute on function comunidad.id_de_hilo(uuid, text) to coddvisor_comunidad;
-grant execute on function comunidad.id_publico_de_sin_firma(uuid) to coddvisor_comunidad;
 grant execute on function comunidad.fuera_de_circulacion(comunidad.aporte) to coddvisor_comunidad;
 grant execute on function comunidad.cuenta_como_respuesta(comunidad.aporte, comunidad.aporte) to coddvisor_comunidad;
-grant execute on function comunidad.escalon_del_caso(text, text, text, text, smallint) to coddvisor_comunidad;
+grant execute on function comunidad.escalon_del_caso(text, text, text, text) to coddvisor_comunidad;
+grant execute on function comunidad.tanda_actual(text) to coddvisor_comunidad;
+grant execute on function comunidad.siguiente_tanda(text) to coddvisor_comunidad;
+grant execute on function comunidad.puede_salir_en(text) to coddvisor_comunidad;
+grant execute on function comunidad.exigir_transaccion_propia() to coddvisor_comunidad;
 grant execute on function comunidad.perfil_vivo(uuid) to coddvisor_comunidad;
 grant execute on function comunidad.exigir_texto(text, text, text) to coddvisor_comunidad;
 grant execute on function comunidad.tipo_de_espacio(text, text) to coddvisor_comunidad;
 grant execute on function comunidad.hora_de_salida(text) to coddvisor_comunidad;
+grant execute on function comunidad.exigir_lo_que_pide_salir(text) to coddvisor_comunidad;
 
 -- Las puertas, para el servicio.
 grant execute on function comunidad.publicar(uuid, uuid, text, text, text, text, bigint, integer, bytea) to coddvisor_app;

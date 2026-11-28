@@ -90,6 +90,9 @@ export const configuracion = {
     // su negocio: la aplicación ve los totales, no las marcas.
     'comunidad.marca',
     'comunidad.marca_en_hilo',
+    // El texto de lo que salió de circulación, guardado donde la aplicación no lo
+    // lee: deja de verse y queda por si una autoridad lo pide (revisión de la #117).
+    'comunidad.texto_retirado',
   ],
 
   // BD-16. La segunda lista de afuera: las tablas de clase comun, que son de
@@ -190,10 +193,13 @@ export const configuracion = {
       'comunidad.sin_firma': ['SELECT', 'INSERT', 'UPDATE'],
       'comunidad.marca': ['SELECT', 'INSERT', 'UPDATE'],
       'comunidad.marca_en_hilo': ['SELECT', 'INSERT', 'UPDATE'],
+      // Solo se anexa: sacar de circulación guarda ahí el texto.
+      'comunidad.texto_retirado': ['SELECT', 'INSERT'],
       'comunidad.espacio': ['SELECT'],
       'comunidad.region': ['SELECT'],
       'comunidad.tamano': ['SELECT'],
       'comunidad.apertura': ['SELECT'],
+      'comunidad.busqueda_por_pais': ['SELECT'],
     },
   },
 
