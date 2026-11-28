@@ -72,6 +72,16 @@ test('cuándo cumple su año y hasta cuándo debe tomarlas', () => {
   assert.ok(GUIA.includes('Entró el 10 de marzo de 2025 cumple su año el 10 de marzo de 2026'));
 });
 
+test('quien entró un 29 de febrero cumple su año el 28 en los años que no son bisiestos', () => {
+  // Código Civil, art. 183: si en el mes del vencimiento falta ese día, el plazo se cumple el último
+  // día del mes. Antes la página decía «1 de marzo», un día tarde para tomar las vacaciones a tiempo.
+  const ciclo = (ingreso, hoy) => { const c = L.cicloVacacional(L.fecha(ingreso), new Date(hoy)); return [L.iso(c.gana), L.iso(c.limite)]; };
+  assert.deepEqual(ciclo('2024-02-29', '2026-11-28T10:00:00'), ['2026-02-28', '2027-02-28']);
+  assert.deepEqual(ciclo('2024-02-29', '2025-01-10T10:00:00'), ['2025-02-28', '2026-02-28']);
+  assert.deepEqual(ciclo('2024-02-29', '2028-06-01T10:00:00'), ['2028-02-29', '2029-02-28'], 'en un año bisiesto, el 29');
+  assert.deepEqual(ciclo('2024-02-29', '2027-02-28T10:00:00'), ['2027-02-28', '2028-02-29'], 'el mismo día en que cumple');
+});
+
 // ---------- La pantalla, en una página falsa ----------
 
 const pagina = (opciones = {}) => paginaFalsa({

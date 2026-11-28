@@ -137,12 +137,13 @@
   };
   /** El año de vacaciones que corre: el día en que cumplió (o cumplirá) su último año de trabajo y
       el día hasta el que debe tomar esas vacaciones, un año después (D. Leg. 713, arts. 10 y 23).
+      Cada aniversario se cuenta desde el ingreso, con L.masMeses: quien entró un 29 de febrero cumple
+      el 28 en los años que no son bisiestos, y el 29 en los que sí (Código Civil, art. 183).
       ingreso y hoy son fechas (hoy, con su hora). → { gana, limite } */
   L.cicloVacacional = function (ingreso, hoy) {
-    var anio = new Date(ingreso); anio.setFullYear(ingreso.getFullYear() + 1);
-    while (new Date(anio.getFullYear() + 1, anio.getMonth(), anio.getDate()) <= hoy) anio.setFullYear(anio.getFullYear() + 1);
-    var limite = new Date(anio); limite.setFullYear(anio.getFullYear() + 1);
-    return { gana: anio, limite: limite };
+    var anios = 1;
+    while (L.masMeses(ingreso, 12 * (anios + 1)) <= hoy) anios++;
+    return { gana: L.masMeses(ingreso, 12 * anios), limite: L.masMeses(ingreso, 12 * (anios + 1)) };
   };
   /** No tomadas a tiempo (D. Leg. 713, art. 23). En la MYPE, 15 días por el descanso + 15 de indemnización:
       criterio adoptado por Coddvisor, la lectura más usada (la literal del art. 23 c) daría un sueldo
