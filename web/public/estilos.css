@@ -620,7 +620,9 @@ html:not(.js) form[data-form] { display:none; }
 .art-cuerpo { margin-top:0; }
 .art-cuerpo > p:first-of-type { font-size:20px; color:var(--cobalto); }
 .art-cuerpo h2 { margin-top:40px; font-size:24px; line-height:1.2; letter-spacing:-.01em; font-weight:700; }
-.art-cuerpo ul, .art-cuerpo ol { margin:14px 0 0; padding-left:1.3em; display:grid; gap:10px; color:var(--texto-2); }
+/* minmax(0, 1fr): la columna de la lista nunca es más ancha que la del artículo. Sin esto, una tabla
+   o una fórmula larga dentro de un punto ensancha toda la lista y la saca de la pantalla del celular. */
+.art-cuerpo ul, .art-cuerpo ol { margin:14px 0 0; padding-left:1.3em; display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; color:var(--texto-2); }
 .art-cuerpo ol li::marker { font:700 15px var(--mono); color:var(--azul-real); }
 .art-cuerpo blockquote { margin:0 0 24px; padding:16px 18px; border-radius:14px; background:var(--aviso-fondo); color:var(--aviso); font-size:17px; line-height:1.55; }
 .art-cuerpo blockquote p { margin:0; color:inherit; }
@@ -629,6 +631,19 @@ html:not(.js) form[data-form] { display:none; }
 .art-cuerpo th, .art-cuerpo td { padding:10px 12px; border-bottom:1px solid var(--borde); text-align:left; }
 .art-cuerpo th { font:700 12px/1.4 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--texto-2); }
 .art-cuerpo td:not(:first-child), .art-cuerpo th:not(:first-child) { text-align:right; font-family:var(--mono); }
+/* Cada tabla va dentro de una caja (.tabla-caja) que pone astro.config.mjs al armar el artículo.
+   Una tabla ancha se desliza de lado dentro de su caja, y la página no se mueve. Una sombra en el
+   borde avisa que hay más tabla de ese lado. Al llegar al final, la tapa un velo del color del fondo
+   que se mueve con la tabla. Una tabla que cabe tiene los dos velos encima y se ve igual que antes. */
+.tabla-caja {
+  margin-top:16px; overflow-x:auto; overscroll-behavior-x:contain;
+  background:
+    linear-gradient(to right, var(--fondo) 30%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--fondo) 30%, transparent) right / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--cobalto) 22%, transparent), transparent) left / 14px 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--cobalto) 22%, transparent), transparent) right / 14px 100% no-repeat;
+}
+.art-cuerpo .tabla-caja > table { margin-top:0; }
 .art-cierre { margin-top:48px; padding:24px; border-radius:20px; background:var(--superficie); border:1px solid var(--borde); }
 .art-cierre p { color:var(--cobalto); font-size:18px; line-height:1.55; }
 .art-cierre .portada-acc { margin-top:18px; display:grid; gap:10px; }
@@ -798,6 +813,8 @@ html:not(.js) form[data-form] { display:none; }
   .conteo-fila { padding:2px 0; }
   .conteo-fila input, .campo input { min-height:0; border:0; padding:0; background:none; }
   .osc { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  /* En papel no hay cómo deslizar: la tabla sale entera. */
+  .tabla-caja { overflow:visible; }
 }
 
 /* ---------- Textos largos (Manifiesto y Constitución) ----------

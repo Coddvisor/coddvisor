@@ -40,7 +40,7 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/fuentes/`       | Space Grotesk y Space Mono, servidas desde el sitio (no desde Google). Licencia en `LICENCIA.txt` |
 | `public/robots.txt`      | Les dice a los buscadores que pueden leer todo el sitio      |
 | `package.json`           | Qué versión de Astro usa el sitio. Va **fija** (sin `^`)      |
-| `astro.config.mjs`       | La configuración de Astro                                     |
+| `astro.config.mjs`       | La configuración de Astro. También pone cada tabla de un artículo en una caja que se desliza de lado (ver «Artículos del blog sin calculadora») |
 | `dist/`                  | Lo que Astro genera. No se sube a GitHub: Cloudflare lo arma solo |
 
 ## Manifiesto y Constitución
@@ -127,6 +127,14 @@ internas, y complete su encabezado: `titulo`, `resumen`, `categoria`,
 `vence` y `vencido`: desde el día siguiente el artículo muestra ese aviso
 arriba y el blog lo marca «Terminó», aunque nadie vuelva a publicar el sitio.
 
+**Las tablas.** Al armar el sitio, cada tabla de un artículo queda dentro de una caja: la pone
+`astro.config.mjs` y su estilo es `.tabla-caja`, en `public/estilos.css`. Si la tabla es más ancha
+que la pantalla del celular, se desliza de lado dentro de su columna. Una sombra en el borde avisa
+que hay más tabla de ese lado, y la página no se mueve. Una tabla que cabe se ve igual que sin la
+caja. Aun así, en el celular se lee mejor una tabla de pocas columnas. Una tabla escrita a mano en
+HTML no entra sola en su caja: va dentro de `<div class="tabla-caja">`. `pruebas/tablas.test.mjs`
+falla si alguna tabla queda fuera.
+
 ## Calendario de revisión
 
 Fechas en que algo del sitio queda viejo si nadie lo revisa:
@@ -165,6 +173,11 @@ En `package.json` dice `"astro": "7.4.5"`, sin `^` delante. Así, el sitio se
 arma siempre con la misma versión, en tu computadora y en Cloudflare. Una
 versión nueva de Astro no entra sola: se actualiza a propósito, en una rama de
 prueba, y se revisa como cualquier otro cambio.
+
+Con Astro viene `@astrojs/markdown-satteri`, el programa que convierte el markdown de los artículos
+en HTML. `package.json` lo nombra porque `astro.config.mjs` lo usa para poner cada tabla en su caja.
+Va en la misma versión que pide Astro: al subir Astro, se sube también esa línea.
+`pruebas/tablas.test.mjs` falla si no coinciden.
 
 ## Los colores (un solo lugar)
 
