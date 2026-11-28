@@ -101,8 +101,8 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 
 ### Quien busca personal
 
-1. Entra con su cuenta de Coddvisor. Si su negocio ya usa Coddvisor, sus datos
-   ya están.
+1. Entra con su cuenta de Coddvisor. Si su negocio ya usa Coddvisor ERP, el
+   sistema de gestión, sus datos ya están.
 2. Cuenta de su negocio y, si quiere, valida su RUC.
 3. Publica en tres pasos:
    - **El tipo de persona y el puesto.** Oficios, técnicos, profesionales o
@@ -240,8 +240,8 @@ incluido, son **hipótesis para probar con dueños**, no decisiones:
 | Personas del negocio que revisan postulantes | 1 | | 3 | 10, cada una con su sede |
 | Para quién | Contrata de vez en cuando | Se le acabaron las del mes | Busca gente cada mes | Tiene dos o más locales |
 
-Y una quinta vía, la que conviene a Coddvisor: **quien usa el sistema de
-gestión suma 10 publicaciones al mes sin pagar aparte**, y la persona que
+Y una quinta vía, la que conviene a Coddvisor: **quien usa Coddvisor ERP suma
+10 publicaciones al mes sin pagar aparte**, y la persona que
 contrata entra a su equipo con un toque. Así Empleos lleva al sistema y el
 sistema le da más valor a Empleos.
 
@@ -249,8 +249,8 @@ sistema le da más valor a Empleos.
 bolsas grandes del país cuesta varias veces más; las cifras con nombre están
 en las notas privadas. Con S/ 19, una publicación suelta cuesta menos que
 medio día de sueldo mínimo y se paga con Yape. S/ 49 al mes se
-justifica si el negocio publica más de dos avisos sueltos al mes. Si el
-sistema de gestión llega a costar alrededor de S/ 70 al mes, como la emisión
+justifica si el negocio publica más de dos avisos sueltos al mes. Si
+Coddvisor ERP llega a costar alrededor de S/ 70 al mes, como la emisión
 electrónica de referencia del informe de arquitectura, Empleos no debería
 costar más que el sistema entero.
 
@@ -315,6 +315,24 @@ culpables, y nada de texto libre en la primera versión.
 
 ## Dónde vive en Coddvisor
 
+**Dos productos, dos nombres.** Empleos es la bolsa de trabajo. **Coddvisor
+ERP** es el sistema de gestión: vender, cobrar y llevar la caja. Las pantallas
+de Empleos lo nombran así para no confundirlos, y la primera vez lo explican
+en palabras del dueño: «el sistema con el que vende, cobra y lleva su caja».
+«ERP» es una sigla técnica, y la regla EX-01 pide no usar jerga: por eso el
+nombre siempre va con su explicación. El nombre es un dato
+(`productos.erp` en `prototipos/empleos/datos.js`). Si se decide otro, se
+cambia en un solo lugar.
+
+**Toda la pantalla.** En la computadora, Empleos usa todo el ancho:
+- avisos en tantas columnas como quepan;
+- el detalle, el panel, la postulación y la conversación en dos columnas, con
+  lo principal a la izquierda y el resumen, el chat o la vista previa a la
+  derecha;
+- al publicar, el aviso se arma a la derecha mientras se escribe.
+
+En el celular, lo mismo va en una columna, en el orden más útil.
+
 - **En el sitio**, una entrada «Empleos» en el menú: es una línea en
   `web/src/datos/navegacion.ts`. Se agrega cuando la página exista, porque ese
   archivo manda que solo entre lo que ya existe.
@@ -365,7 +383,7 @@ culpables, y nada de texto libre en la primera versión.
    ahí.
 6. **Confirmar los plazos y topes** de la tabla de reglas.
 7. **Aprobar los planes y sus precios** después de probarlos con dueños, y
-   decidir cuántas publicaciones trae el sistema de gestión.
+   decidir cuántas publicaciones trae Coddvisor ERP.
 8. **Elegir con qué tipos se abre.** La recomendación: oficios y técnicos
    primero, prácticas cuando el abogado confirme sus reglas, y profesionales
    después.

@@ -20,7 +20,7 @@ p { margin: 0 0 var(--espacio-3); }
 
 /* ---------- Cabecera ---------- */
 .cabecera { background: var(--tarjeta); border-bottom: var(--linea) solid var(--borde); position: sticky; top: 0; z-index: 5; }
-.cabecera-dentro { max-width: 72rem; margin: 0 auto; padding: var(--espacio-2) var(--espacio-4); display: flex; align-items: center; gap: var(--espacio-3); flex-wrap: wrap; }
+.cabecera-dentro { padding: var(--espacio-2) var(--margen-lateral); display: flex; align-items: center; gap: var(--espacio-3); flex-wrap: wrap; }
 .marca { display: inline-flex; align-items: center; gap: var(--espacio-2); text-decoration: none; color: var(--tinta); min-height: var(--toque); }
 .marca img { height: var(--espacio-5); width: auto; display: block; }
 .marca-producto { font-weight: var(--peso-fuerte); color: var(--ambar-tostado); }
@@ -28,7 +28,9 @@ p { margin: 0 0 var(--espacio-3); }
 .cabecera-acciones { margin-left: auto; display: flex; gap: var(--espacio-2); align-items: center; flex-wrap: wrap; }
 
 /* ---------- Marco ---------- */
-.marco { max-width: 72rem; margin: 0 auto; padding: var(--espacio-5) var(--espacio-4); }
+/* Todo el ancho de la pantalla. El margen lateral crece con la pantalla, sin tope de ancho. */
+:root { --margen-lateral: clamp(var(--espacio-4), 3vw, var(--espacio-7)); }
+.marco { padding: var(--espacio-5) var(--margen-lateral); }
 .columna { max-width: var(--ancho-de-la-columna); margin: 0 auto; }
 .columna-ancha { max-width: 44rem; margin: 0 auto; }
 .ayuda { color: var(--texto-2); }
@@ -50,7 +52,7 @@ p { margin: 0 0 var(--espacio-3); }
 .boton-3 { background: transparent; color: var(--enlace); border-color: var(--borde-fuerte); }
 .boton[disabled], .boton-2[disabled] { opacity: 0.5; cursor: not-allowed; }
 .ancho { width: 100%; }
-.boton-texto { background: none; border: 0; color: var(--enlace); font: inherit; font-weight: var(--peso-medio); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; min-height: var(--toque); padding: 0 var(--espacio-1); }
+.boton-texto { display: inline-flex; align-items: center; background: none; border: 0; color: var(--enlace); font: inherit; font-weight: var(--peso-medio); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; min-height: var(--toque); padding: 0 var(--espacio-1); }
 
 /* ---------- Tarjetas y etiquetas ---------- */
 .tarjeta { background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio); padding: var(--espacio-4); }
@@ -74,7 +76,8 @@ p { margin: 0 0 var(--espacio-3); }
 
 /* ---------- Portada ---------- */
 .portada { background: var(--cobalto); color: var(--blanco); }
-.portada-dentro { max-width: 72rem; margin: 0 auto; padding: var(--espacio-6) var(--espacio-4); }
+.portada-dentro { padding: var(--espacio-6) var(--margen-lateral); }
+.portada h1, .portada p { max-width: 48rem; }
 .portada h1 { font-size: calc(var(--tamano-titulo) * 1.25); color: var(--blanco); }
 .portada .resalte { color: var(--ambar); }
 .portada p { color: var(--celeste-claro); max-width: 36rem; }
@@ -84,10 +87,9 @@ p { margin: 0 0 var(--espacio-3); }
 .promesas span { background: rgba(255, 255, 255, 0.1); color: var(--blanco); border-radius: var(--radio-pildora); padding: var(--espacio-1) var(--espacio-3); font-size: var(--tamano-chico); }
 
 .con-filtros { display: grid; gap: var(--espacio-5); }
-@media (min-width: 60rem) { .con-filtros { grid-template-columns: 16rem 1fr; } }
+@media (min-width: 60rem) { .con-filtros { grid-template-columns: 17rem minmax(0, 1fr); } }
 .filtros h3 { margin-top: var(--espacio-4); }
-.lista-avisos { display: grid; gap: var(--espacio-3); }
-@media (min-width: 48rem) { .lista-avisos { grid-template-columns: 1fr 1fr; } }
+.lista-avisos { display: grid; gap: var(--espacio-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 .aviso-tarjeta h3 { margin-bottom: var(--espacio-1); font-size: var(--tamano-subtitulo); }
 .aviso-tarjeta .empresa-linea { color: var(--texto-2); margin-bottom: var(--espacio-2); }
 
@@ -196,7 +198,7 @@ textarea { min-height: calc(var(--toque) * 2); resize: vertical; }
 .flotante button { background: none; border: 0; color: var(--ambar); font: inherit; font-weight: var(--peso-fuerte); cursor: pointer; min-height: var(--toque); }
 /* La franja del modo de prueba va arriba y no flota: nunca tapa un botón. */
 .modo-prueba { background: var(--superficie); border-bottom: var(--linea) solid var(--borde-fuerte); font-size: var(--tamano-chico); }
-.modo-prueba-dentro { max-width: 72rem; margin: 0 auto; padding: var(--espacio-1) var(--espacio-4); display: flex; gap: var(--espacio-2); align-items: center; flex-wrap: wrap; }
+.modo-prueba-dentro { padding: var(--espacio-1) var(--margen-lateral); display: flex; gap: var(--espacio-2); align-items: center; flex-wrap: wrap; }
 .modo-prueba strong { color: var(--ambar-tostado); }
 @media (prefers-color-scheme: dark) { .modo-prueba strong { color: var(--ambar); } }
 .modo-prueba button, .modo-prueba select { min-height: var(--toque-minimo); padding: var(--espacio-1) var(--espacio-2); border-radius: var(--radio-chico); border: var(--linea) solid var(--borde-fuerte); background: var(--tarjeta); color: var(--tinta); font: inherit; cursor: pointer; width: auto; }
@@ -215,3 +217,46 @@ dialog::backdrop { background: rgba(11, 24, 65, 0.5); }
 .plan ul { padding-left: var(--espacio-5); margin: 0 0 var(--espacio-3); flex: 1; }
 .plan-recomendado { border: var(--linea-del-foco) solid var(--ambar); }
 .plan .etiqueta { align-self: flex-start; }
+
+/* ---------- Dos columnas: cabeza, cuerpo y lado ----------
+   En el celular se apilan: cabeza, lado, cuerpo (o cabeza, cuerpo, lado con «lado-al-final»).
+   En la computadora, el lado va a la derecha y la cabeza y el cuerpo a la izquierda. */
+.rejilla-2 { display: grid; gap: var(--espacio-5); grid-template-columns: minmax(0, 1fr); grid-template-areas: "cabeza" "lado" "cuerpo"; align-items: start; }
+.rejilla-2.lado-al-final { grid-template-areas: "cabeza" "cuerpo" "lado"; }
+.rejilla-2 > .cabeza { grid-area: cabeza; }
+.rejilla-2 > .cuerpo { grid-area: cuerpo; }
+.rejilla-2 > .lado { grid-area: lado; }
+@media (min-width: 60rem) {
+  .rejilla-2, .rejilla-2.lado-al-final { grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem); grid-template-rows: auto 1fr; grid-template-areas: "cabeza lado" "cuerpo lado"; column-gap: var(--espacio-6); }
+  .rejilla-2 > .lado.fijo { position: sticky; top: calc(var(--toque) + var(--espacio-6)); }
+}
+.lado.solo-pc { display: none; }
+@media (min-width: 60rem) { .lado.solo-pc { display: block; } }
+
+/* Tarjetas que llenan el ancho: tantas columnas como quepan. */
+.rejilla-tarjetas { display: grid; gap: var(--espacio-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+
+/* Formularios largos: dos columnas de campos en la computadora. */
+.formulario-ancho { max-width: 64rem; }
+@media (min-width: 48rem) {
+  .campos-dos { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--espacio-5); align-items: start; }
+  .campos-dos > .ancho-total { grid-column: 1 / -1; }
+}
+
+/* Entrar: a la izquierda lo que gana, a la derecha el formulario. */
+.rejilla-entrar { display: grid; gap: var(--espacio-6); }
+@media (min-width: 60rem) {
+  .rejilla-entrar { grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem); align-items: center; min-height: 60vh; }
+  .entrar-formulario { margin: 0; max-width: none; }
+}
+/* En el celular no se muestra: ahí la pantalla es solo para entrar. */
+.entrar-ventajas { display: none; background: var(--cobalto); color: var(--blanco); border-radius: var(--radio); padding: var(--espacio-7) var(--espacio-6); align-self: stretch; flex-direction: column; justify-content: center; }
+@media (min-width: 60rem) { .entrar-ventajas.solo-pc { display: flex; } }
+.entrar-ventajas h2 { color: var(--blanco); font-size: calc(var(--tamano-titulo) * 1.15); max-width: 30rem; }
+.entrar-ventajas ul { list-style: none; padding: 0; margin: var(--espacio-4) 0 0; display: grid; gap: var(--espacio-3); }
+.entrar-ventajas li { color: var(--celeste-claro); padding-left: var(--espacio-5); position: relative; }
+.entrar-ventajas li::before { content: '✓'; position: absolute; left: 0; color: var(--ambar); font-weight: var(--peso-fuerte); }
+
+/* La lista «Ver como» de la franja de prueba no empuja la pantalla en el celular. */
+.modo-prueba label.fila { flex-wrap: nowrap; max-width: 100%; }
+.modo-prueba select { flex: 1; min-width: 0; max-width: 100%; }

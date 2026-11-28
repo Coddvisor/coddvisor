@@ -58,7 +58,8 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
    el día 1 del mes siguiente: vuelven solas. Renovar un aviso vencido
    también usa una.
 9. **Los planes.** Como Rosa, entre a «Planes»: Gratis, Contrata seguido y
-   Varias sedes, la publicación suelta y lo que trae el sistema de gestión.
+   Varias sedes, la publicación suelta y lo que trae Coddvisor ERP (el sistema
+   de gestión).
    Elija uno y pague con Yape, Plin o tarjeta (simulado): su cupo cambia al
    momento.
 10. **Tipos de trabajador.** En la portada, los atajos Oficios y atención,

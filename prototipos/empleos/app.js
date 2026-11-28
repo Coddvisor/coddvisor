@@ -315,20 +315,21 @@
     else if (s.papel === 'empresa') accion = '<p class="nota">Está viendo el aviso como negocio.</p>';
     else accion = '<a class="boton ancho" href="#/postular/' + a.id + '">Postular</a><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Gratis. Toma un minuto.</p>';
 
-    return '<div class="columna-ancha pila"><a class="boton-texto" href="#/">← Todos los avisos</a>' +
-      '<div><h1>' + h(a.titulo) + '</h1><p class="ayuda">' + h(e.nombre) + '</p>' + (tipoPuesto(a.tipo).practicas ? '<span class="nota">Subvención </span>' : '') + sueldo(a.sueldo) +
+    return '<div class="pila"><a class="boton-texto" href="#/">← Todos los avisos</a><div class="rejilla-2">' +
+      '<div class="cabeza"><h1>' + h(a.titulo) + '</h1><p class="ayuda">' + h(e.nombre) + '</p>' + (tipoPuesto(a.tipo).practicas ? '<span class="nota">Subvención </span>' : '') + sueldo(a.sueldo) +
       '<div class="fila" style="margin-top:var(--espacio-3)">' + etiquetasTipo(a) + insignia(e) + '<span class="etiqueta">' + h(a.distrito) + '</span><span class="etiqueta">' + h(a.jornada) + '</span><span class="etiqueta">' + a.vacantes + (a.vacantes === 1 ? ' vacante' : ' vacantes') + '</span></div>' +
       '<p class="nota" style="margin-top:var(--espacio-2)">Publicado ' + h(cuando(a.publicado)) + '. Recibe postulaciones hasta el ' + h(fecha(a.vence)) + '.</p></div>' +
-      accion +
+      '<aside class="lado fijo pila"><section class="tarjeta pila">' + accion + '</section>' +
+      (e.rucVerificado ? '' : '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Este negocio no validó su RUC. Nunca pague para postular ni para empezar a trabajar.</p></div>') +
+      '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><div><p>Coddvisor nunca le cobra por postular. Si alguien le pide plata, repórtelo.</p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + a.id + '">¿Hay un problema con este aviso?</button></p></div></div></aside>' +
+      '<div class="cuerpo pila">' +
       (tipoPuesto(a.tipo).practicas ? '<div class="caja-aviso info"><span aria-hidden="true">🎓</span><div><p><strong>Son prácticas para ' + h(tipoPuesto(a.tipo).quien) + '.</strong> No es un contrato de trabajo: es para aprender. Sus derechos como practicante:</p><ul>' +
         D.practicas.derechos.map(function (d) { return '<li>' + h(d) + '</li>'; }).join('') + '</ul></div></div>' : '') +
-      (e.rucVerificado ? '' : '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Este negocio no validó su RUC. Nunca pague para postular ni para empezar a trabajar.</p></div>') +
       '<section class="tarjeta"><p>' + h(a.descripcion) + '</p><h3>Qué hará</h3><ul>' + a.tareas.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' +
       (a.requisitos.length ? '<h3>Qué buscamos</h3><ul>' + a.requisitos.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' : '') +
       (a.preguntas.length ? '<h3>Al postular le preguntarán</h3><ul>' + a.preguntas.map(function (q) { return '<li>' + h(q.texto) + '</li>'; }).join('') + '</ul>' : '') + '</section>' +
       '<section class="tarjeta"><div class="fila entre"><h2>' + h(e.nombre) + '</h2>' + insignia(e) + '</div><p class="ayuda">' + h(e.rubro) + ', ' + h(e.distrito) + '. ' + h(e.descripcion) + '</p>' + bloqueReputacion(e.id) + '</section>' +
-      '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><div><p>Coddvisor nunca le cobra por postular. Si alguien le pide plata, repórtelo.</p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + a.id + '">¿Hay un problema con este aviso?</button></p></div></div>' +
-      avisosParecidos(a, []) + '</div>';
+      '</div></div>' + avisosParecidos(a, []) + '</div>';
   }
 
   // ---------- Entrar ----------
@@ -353,7 +354,7 @@
       }
       cuerpo += '<p class="nota separado">¿Tiene un negocio? <a href="#/entrar/' + otro + '">Entre como negocio</a>.</p>';
     } else {
-      cuerpo = '<h1>Publique gratis y encuentre a su próximo trabajador</h1><p class="ayuda">Entre con su cuenta de Coddvisor. Si su negocio ya usa Coddvisor, sus datos ya están.</p>' + google + '<div class="o-separador">o con su correo</div>';
+      cuerpo = '<h1>Publique gratis y encuentre a su próximo trabajador</h1><p class="ayuda">Entre con su cuenta de Coddvisor. Si su negocio ya usa ' + h(D.productos.erp) + ', sus datos ya están.</p>' + google + '<div class="o-separador">o con su correo</div>';
       if (pendiente && pendiente.tipo === 'correo') {
         cuerpo += '<div class="caja-aviso info"><span aria-hidden="true">✉</span><div><p>Le enviamos un enlace a ' + h(pendiente.correo) + '. En el prototipo, ábralo aquí:</p><p><button class="boton" type="button" data-accion="abrir-enlace">Abrir el enlace</button></p></div></div>';
       } else {
@@ -362,7 +363,13 @@
       }
       cuerpo += '<p class="nota separado">Sin contraseñas: le enviamos un enlace cada vez. ¿Busca trabajo? <a href="#/entrar/' + otro + '">Entre como postulante</a>.</p>';
     }
-    return '<div class="columna">' + pest + cuerpo + '</div>';
+    var gratis = D.planes.filter(function (x) { return x.clave === P.planInicial; })[0];
+    var ventajas = papel === 'postulante'
+      ? { titulo: 'Trabajo cerca de usted, con el sueldo a la vista.', lista: ['Postular es gratis, siempre', 'Un perfil rápido desde su celular, sin CV obligatorio', 'Siempre sabe en qué va su postulación', 'Si la empresa no responde, se lo decimos: nadie se queda esperando'] }
+      : { titulo: 'Encuentre a su próximo trabajador sin pagar por ver postulantes.', lista: [gratis.publicacionesPorMes + ' avisos gratis al mes, listos en 3 minutos', 'Ver y hablar con todos sus postulantes no cuesta nada', 'Plantillas por oficio: elige el puesto y el aviso sale casi hecho', 'Si ya usa ' + D.productos.erp + ', sus datos ya están'] };
+    return '<div class="rejilla-entrar"><section class="entrar-ventajas solo-pc"><h2>' + h(ventajas.titulo) + '</h2><ul>' +
+      ventajas.lista.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul></section>' +
+      '<div class="columna entrar-formulario">' + pest + cuerpo + '</div></div>';
   }
   function entrar(papel, cuentaId, volver) {
     A.cambiar(function (e) { e.sesion = { papel: papel, cuentaId: cuentaId }; });
@@ -385,21 +392,21 @@
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
     var p = s.postulante || { nombre: s.cuenta.metodo === 'celular' ? '' : s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', whatsapp: false, cv: null };
     var nuevo = !s.postulante;
-    return '<div class="columna"><form data-form="perfil" data-volver="' + h(consulta.volver || '') + '">' +
-      '<h1>' + (nuevo ? 'Su perfil rápido' : 'Mi perfil') + '</h1><p class="ayuda">' + (nuevo ? 'Un minuto y listo. Sirve para todas sus postulaciones.' : 'Lo que ven las empresas a las que postula.') + '</p>' +
+    return '<div class="formulario-ancho"><form class="campos-dos" data-form="perfil" data-volver="' + h(consulta.volver || '') + '">' +
+      '<div class="ancho-total"><h1>' + (nuevo ? 'Su perfil rápido' : 'Mi perfil') + '</h1><p class="ayuda">' + (nuevo ? 'Un minuto y listo. Sirve para todas sus postulaciones.' : 'Lo que ven las empresas a las que postula.') + '</p></div>' +
       '<div class="campo"><label for="nombre">Su nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(p.nombre) + '"></div>' +
       '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (d) { return '<option' + (p.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="campo"><span class="rotulo">¿Qué trabajos busca?</span>' + chips('oficios', D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return { clave: o.clave, texto: o.nombre }; }), p.oficios) + '</div>' +
-      '<div class="campo"><span class="rotulo">¿Qué estudios tiene?</span>' + chips('estudios', D.estudios, [p.estudios], 'radio') + '<p class="nota">Si estudia o terminó un instituto o la universidad, verá también avisos de prácticas para usted.</p></div>' +
+      '<div class="campo ancho-total"><span class="rotulo">¿Qué trabajos busca?</span>' + chips('oficios', D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return { clave: o.clave, texto: o.nombre }; }), p.oficios) + '</div>' +
+      '<div class="campo ancho-total"><span class="rotulo">¿Qué estudios tiene?</span>' + chips('estudios', D.estudios, [p.estudios], 'radio') + '<p class="nota">Si estudia o terminó un instituto o la universidad, verá también avisos de prácticas para usted.</p></div>' +
       '<div class="campo"><span class="rotulo">¿Cuánta experiencia tiene?</span>' + chips('experiencia', D.experiencias, [p.experiencia], 'radio') + '</div>' +
       '<div class="campo"><span class="rotulo">¿Cuándo puede trabajar?</span>' + chips('disponibilidad', D.disponibilidades, p.disponibilidad) + '</div>' +
       '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"></div>' +
-      '<label class="check"><input type="checkbox" name="whatsapp"' + (p.whatsapp ? ' checked' : '') + '> Que las empresas que me marquen ♥ puedan escribirme por WhatsApp</label>' +
-      '<div class="campo separado"><label for="cv">Su CV (opcional)</label>' + (p.cv ? '<p class="nota">Ya tiene uno: ' + h(p.cv.nombre) + '. Elija otro si quiere cambiarlo.</p>' : '<p class="nota">Si tiene un CV en PDF o Word, súmelo. Si no, su perfil basta.</p>') +
+      '<div class="campo"><label for="cv">Su CV (opcional)</label>' + (p.cv ? '<p class="nota">Ya tiene uno: ' + h(p.cv.nombre) + '. Elija otro si quiere cambiarlo.</p>' : '<p class="nota">Si tiene un CV en PDF o Word, súmelo. Si no, su perfil basta.</p>') +
       '<input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></div>' +
-      (nuevo ? '<label class="check"><input type="checkbox" name="acepto" required> Acepto que Coddvisor guarde mis datos para mostrarlos a las empresas a las que postule. Puedo verlos, corregirlos o borrarlos cuando quiera.</label>' : '') +
-      '<div class="error-campo" data-error hidden></div>' +
-      '<button class="boton ancho separado" type="submit">' + (nuevo ? 'Guardar y seguir' : 'Guardar cambios') + '</button></form></div>';
+      '<label class="check ancho-total"><input type="checkbox" name="whatsapp"' + (p.whatsapp ? ' checked' : '') + '> Que las empresas que me marquen ♥ puedan escribirme por WhatsApp</label>' +
+      (nuevo ? '<label class="check ancho-total"><input type="checkbox" name="acepto" required> Acepto que Coddvisor guarde mis datos para mostrarlos a las empresas a las que postule. Puedo verlos, corregirlos o borrarlos cuando quiera.</label>' : '') +
+      '<div class="error-campo ancho-total" data-error hidden></div>' +
+      '<div class="ancho-total"><button class="boton separado" type="submit">' + (nuevo ? 'Guardar y seguir' : 'Guardar cambios') + '</button></div></form></div>';
   }
   function leerArchivo(archivo) {
     return new Promise(function (resolver) {
@@ -431,11 +438,11 @@
         '<p><a class="boton-2" href="#/perfil?volver=' + encodeURIComponent('/postular/' + id) + '">Actualizar mis estudios</a></p>' +
         '<p><a href="#/">Ver otros avisos</a></p></div>';
     }
-    return '<div class="columna"><form data-form="postular" data-aviso="' + a.id + '">' +
-      '<a class="boton-texto" href="#/aviso/' + a.id + '">← Volver al aviso</a>' +
-      '<h1>Postular a ' + h(a.titulo) + '</h1><p class="ayuda">' + h(e.nombre) + '</p>' +
-      '<div class="tarjeta"><div class="fila entre"><h3>La empresa verá su perfil</h3><a class="boton-texto" href="#/perfil?volver=' + encodeURIComponent('/postular/' + id) + '">Cambiar</a></div>' +
-      '<p style="margin:0"><strong>' + h(p.nombre) + '</strong>, ' + h(p.distrito) + '</p><p class="nota">' + h(estudiosTexto(p.estudios)) + '. ' + h(experiencia(p.experiencia)) + '. ' + h(p.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '. ' + h(p.disponibilidad.join(', ')) + '.</p></div>' +
+    return '<div class="pila"><a class="boton-texto" href="#/aviso/' + a.id + '">← Volver al aviso</a><div class="rejilla-2">' +
+      '<div class="cabeza"><h1>Postular a ' + h(a.titulo) + '</h1><p class="ayuda">' + h(e.nombre) + '. ' + (tipoPuesto(a.tipo).practicas ? 'Subvención ' : '') + '</p>' + sueldo(a.sueldo) + '</div>' +
+      '<aside class="lado fijo"><div class="tarjeta"><div class="fila entre"><h3>La empresa verá su perfil</h3><a class="boton-texto" href="#/perfil?volver=' + encodeURIComponent('/postular/' + id) + '">Cambiar</a></div>' +
+      '<p style="margin:0"><strong>' + h(p.nombre) + '</strong>, ' + h(p.distrito) + '</p><p class="nota">' + h(estudiosTexto(p.estudios)) + '. ' + h(experiencia(p.experiencia)) + '. ' + h(p.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '. ' + h(p.disponibilidad.join(', ')) + '.</p></div></aside>' +
+      '<form class="cuerpo" data-form="postular" data-aviso="' + a.id + '">' +
       a.preguntas.map(function (q, i) {
         return '<div class="campo separado"><span class="rotulo">' + h(q.texto) + '</span>' + chips('r' + i, [{ clave: 'si', texto: 'Sí' }, { clave: 'no', texto: 'No' }], [], 'radio') + '</div>';
       }).join('') +
@@ -445,7 +452,7 @@
       '<div class="campo"><label for="mensaje">Un mensaje para la empresa (opcional)</label><textarea id="mensaje" name="mensaje" maxlength="' + P.largoMensajePostulacion + '" placeholder="Por ejemplo: vivo cerca y puedo empezar ya."></textarea></div>' +
       '<div class="error-campo" data-error hidden></div>' +
       '<button class="boton ancho" type="submit">Enviar postulación</button>' +
-      '<p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Le avisaremos en cada paso. Si la empresa no responde en ' + P.plazoRespuestaDias + ' días, se lo diremos.</p></form></div>';
+      '<p class="nota" style="margin-top:var(--espacio-2)">Le avisaremos en cada paso. Si la empresa no responde en ' + P.plazoRespuestaDias + ' días, se lo diremos.</p></form></div></div>';
   }
 
   // ---------- Mis postulaciones ----------
@@ -463,14 +470,15 @@
         '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p><div class="solo-pc">' + lineaDeTiempo(p) + '</div></a>';
     }
     var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
-    return '<div class="columna-ancha pila"><h1>Mis postulaciones</h1>' +
+    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' +
       (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa a la empresa y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
-      (enCurso.length ? '<h2>En curso</h2>' + enCurso.map(fila).join('') : '') +
-      (terminadas.length ? '<h2 class="separado">Terminadas</h2>' + terminadas.map(fila).join('') : '') +
-      '<section class="tarjeta separado"><h2>Avisos nuevos por WhatsApp</h2>' +
+      (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
+      (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
+      '</div><aside class="lado pila"><section class="tarjeta"><h2>Avisos nuevos por WhatsApp</h2>' +
       (alertas.length ? '<p class="ayuda">Le avisamos cuando salga un aviso de:</p><div class="fila">' + alertas.map(function (x) { return '<span class="etiqueta etiqueta-marca">' + h(oficio(x.oficio).nombre) + '</span>'; }).join('') + '</div>' : '<p class="ayuda">Todavía no tiene alertas.</p>') +
       '<p class="nota separado">En el prototipo no se envían mensajes de verdad.</p>' +
-      '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section></div>';
+      '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section>' +
+      '<section class="tarjeta"><h2>Mi perfil</h2><p style="margin:0"><strong>' + h(s.postulante.nombre) + '</strong>, ' + h(s.postulante.distrito) + '</p><p class="nota">' + h(estudiosTexto(s.postulante.estudios)) + '. ' + h(experiencia(s.postulante.experiencia)) + '.</p><a class="boton-texto" href="#/perfil">Cambiar mi perfil</a></section></aside></div>';
   }
 
   // ---------- Una postulación, vista por quien postuló ----------
@@ -498,12 +506,12 @@
           return '<div class="campo"><span class="rotulo">' + h(q.texto) + '</span>' + chips(q.clave, q.respuestas, [], 'radio') + '</div>';
         }).join('') + '<div class="error-campo" data-error hidden></div><button class="boton" type="submit">Enviar mi opinión</button></form>';
     }
-    return '<div class="columna-ancha pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a>' +
-      '<div><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
+    return '<div class="pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a><div class="rejilla-2 lado-al-final">' +
+      '<div class="cabeza"><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
       '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>' + lineaDeTiempo(p) + '<p>' + h(queSigue) + '</p></div>' +
-      '<section class="tarjeta"><h2>Conversación</h2>' + chat(p, 'postulante') + '</section>' +
-      opinion +
-      (ABIERTAS.indexOf(p.etapa) !== -1 ? '<p><button class="boton-texto" type="button" data-accion="retirar" data-pid="' + p.id + '">Retirar mi postulación</button></p>' : '') +
+      '<div class="cuerpo pila">' + opinion +
+      (ABIERTAS.indexOf(p.etapa) !== -1 ? '<p><button class="boton-texto" type="button" data-accion="retirar" data-pid="' + p.id + '">Retirar mi postulación</button></p>' : '') + '</div>' +
+      '<aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' + chat(p, 'postulante') + '</section></aside></div>' +
       (['descartado', 'sin_respuesta', 'cerrada'].indexOf(p.etapa) !== -1 ? avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; })) : '') +
       '</div>';
   }
@@ -514,17 +522,19 @@
     if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
     var e = s.empresa || { nombre: '', rubro: '', distrito: '', descripcion: '', ruc: '', rucVerificado: false };
     var nuevo = !s.empresa;
-    return '<div class="columna"><form data-form="empresa">' +
-      '<h1>' + (nuevo ? 'Cuéntenos de su negocio' : 'Mi negocio') + '</h1><p class="ayuda">' + (nuevo ? 'Lo verán quienes postulen. Si su negocio ya usa Coddvisor, esto se llena solo.' : 'Lo que ven los postulantes.') + '</p>' +
+    return '<div class="rejilla-2"><div class="cabeza"><h1>' + (nuevo ? 'Cuéntenos de su negocio' : 'Mi negocio') + '</h1><p class="ayuda">' + (nuevo ? 'Lo verán quienes postulen. Si su negocio ya usa ' + h(D.productos.erp) + ', esto se llena solo.' : 'Lo que ven los postulantes.') + '</p></div>' +
+      '<aside class="lado pila"><section class="tarjeta"><h3>¿Por qué validar su RUC?</h3><ul><li>Sus avisos llevan la insignia «RUC verificado»</li><li>Salen primero en la lista</li><li>Puede tener más avisos activos a la vez</li></ul><p class="nota" style="margin:0">Es opcional: sin RUC también puede publicar.</p></section>' +
+      '<section class="tarjeta"><h3>¿Ya usa ' + h(D.productos.erp) + '?</h3><p class="nota" style="margin:0">' + h(D.productos.erp) + ' es ' + h(D.productos.erpExplicado) + '. Si su negocio lo usa, sus datos se llenan solos y suma ' + D.conCoddvisorERP.publicacionesExtraPorMes + ' publicaciones al mes.</p></section></aside>' +
+      '<form class="cuerpo campos-dos" data-form="empresa">' +
       '<div class="campo"><label for="en">Nombre del negocio</label><input id="en" name="nombre" type="text" required value="' + h(e.nombre) + '"></div>' +
       '<div class="campo"><label for="er">¿A qué se dedica?</label><select id="er" name="rubro" required><option value="">Elija una opción</option>' + D.rubros.map(function (r) { return '<option' + (e.rubro === r ? ' selected' : '') + '>' + h(r) + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo"><label for="ed">Distrito</label><select id="ed" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (d) { return '<option' + (e.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="campo"><label for="ex">En una frase, ¿cómo es su negocio? (opcional)</label><input id="ex" name="descripcion" type="text" maxlength="160" value="' + h(e.descripcion) + '"></div>' +
+      '<div class="campo ancho-total"><label for="ex">En una frase, ¿cómo es su negocio? (opcional)</label><input id="ex" name="descripcion" type="text" maxlength="160" value="' + h(e.descripcion) + '"></div>' +
       '<div class="campo"><label for="eruc">RUC (opcional)</label>' +
       (e.rucVerificado ? '<p>' + insignia(e) + '</p>' : '<input id="eruc" name="ruc" type="text" inputmode="numeric" maxlength="11" value="' + h(e.ruc || '') + '" placeholder="20123456789">') +
-      '<p class="nota">Con RUC verificado sus avisos llevan la insignia y salen primero. Sin RUC puede tener ' + P.avisosActivosSinRuc + ' avisos activos a la vez.</p></div>' +
-      '<div class="error-campo" data-error hidden></div>' +
-      '<button class="boton ancho" type="submit">' + (nuevo ? 'Guardar y publicar mi primer aviso' : 'Guardar cambios') + '</button></form></div>';
+      '<p class="nota">Sin RUC puede tener ' + P.avisosActivosSinRuc + ' avisos activos a la vez.</p></div>' +
+      '<div class="error-campo ancho-total" data-error hidden></div>' +
+      '<div class="ancho-total"><button class="boton" type="submit">' + (nuevo ? 'Guardar y publicar mi primer aviso' : 'Guardar cambios') + '</button></div></form></div>';
   }
 
   // ---------- El cupo del mes ----------
@@ -559,8 +569,8 @@
       }).join('') + '</div>' +
       '<div class="planes planes-dos"><section class="tarjeta"><h2>¿Solo necesita uno más?</h2><p class="sueldo">' + h(dinero.format(D.publicacionSuelta.precio)) + ' <small>por publicación</small></p>' +
       '<p class="ayuda">Cuando se le acaban las del mes, publica o renueva un aviso más sin cambiar de plan. Paga solo cuando contrata.</p><a class="boton-3" href="#/empresa/publicar">Publicar un aviso</a></section>' +
-      '<section class="tarjeta"><h2>¿Ya usa Coddvisor para su negocio?</h2><p class="sueldo">+' + D.conSistemaDeGestion.publicacionesExtraPorMes + ' <small>publicaciones al mes</small></p>' +
-      '<p class="ayuda">Si vende y lleva su caja con Coddvisor, suma ' + D.conSistemaDeGestion.publicacionesExtraPorMes + ' publicaciones al mes a su plan, sin pagar aparte. Y la persona que contrate entra a su equipo con un toque.</p></section></div>' +
+      '<section class="tarjeta"><h2>¿Ya usa ' + h(D.productos.erp) + '?</h2><p class="sueldo">+' + D.conCoddvisorERP.publicacionesExtraPorMes + ' <small>publicaciones al mes</small></p>' +
+      '<p class="ayuda">' + h(D.productos.erp) + ' es ' + h(D.productos.erpExplicado) + '. Si su negocio lo usa, suma ' + D.conCoddvisorERP.publicacionesExtraPorMes + ' publicaciones al mes a su plan de Empleos, sin pagar aparte. Y la persona que contrate entra a su equipo con un toque.</p></section></div>' +
       '<p class="nota">Precios de ejemplo del prototipo, con IGV incluido. Se paga con ' + h(D.mediosDePago.map(function (x) { return x.enFrase; }).join(', ').replace(/, ([^,]*)$/, ' o $1')) + '. Nadie paga por salir arriba en la lista: el orden es el mismo para todos.</p></div>';
     return html;
   }
@@ -580,16 +590,17 @@
       return a.empresaId === e.id && p.etapa === 'nueva' && (p.fecha + P.plazoRespuestaDias) - E().hoy <= 3;
     });
     var cupo = A.cupoDelMes(e.id);
-    var html = '<div class="pila"><div class="fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div>' +
+    var html = '<div class="rejilla-2"><div class="cabeza fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div>' +
       (cupo.quedan ? '<a class="boton" href="#/empresa/publicar">Publicar un aviso</a>' : '') + '</div>';
-    html += bloqueCupo(cupo);
+    html += '<aside class="lado fijo pila">' + bloqueCupo(cupo);
     if (!e.rucVerificado) html += '<div class="caja-aviso info"><span aria-hidden="true">✓</span><p>Valide su RUC: sus avisos saldrán primero, con la insignia, y podrá tener más avisos activos a la vez. <a href="#/empresa/datos">Validar ahora</a></p></div>';
     if (esperando.length) {
       var porAviso = esperando[0].avisoId;
       html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
     }
+    html += '</aside><div class="cuerpo pila">';
     if (!avisos.length) html += '<div class="tarjeta"><h2>Aquí verá sus avisos</h2><p class="ayuda">Publique el primero: elige el oficio, pone el sueldo y listo. Toma 3 minutos.</p></div>';
-    html += avisos.map(function (a) {
+    html += '<div class="rejilla-tarjetas">' + avisos.map(function (a) {
       var ps = A.postulacionesDeAviso(a.id);
       function n(et) { return ps.filter(function (p) { return p.etapa === et; }).length; }
       var est = a.estado === 'activo'
@@ -601,8 +612,8 @@
         '<div class="fila separado"><a class="boton-2" href="#/empresa/aviso/' + a.id + '">Ver postulantes</a>' +
         (a.estado === 'vencido' ? '<button class="boton-3" type="button" data-accion="renovar" data-aviso="' + a.id + '">Renovar ' + P.duracionAvisoDias + ' días (' + (cupo.quedan ? 'usa 1 publicación' : h(dinero.format(D.publicacionSuelta.precio))) + ')</button>' : '') +
         (a.estado === 'activo' ? '<button class="boton-texto" type="button" data-accion="cerrar-aviso" data-aviso="' + a.id + '">Cerrar aviso</button>' : '') + '</div></section>';
-    }).join('');
-    html += '<section class="tarjeta"><h2>Así lo ven los postulantes</h2>' + bloqueReputacion(e.id) + '</section></div>';
+    }).join('') + '</div>';
+    html += '<section class="tarjeta"><h2>Así lo ven los postulantes</h2>' + bloqueReputacion(e.id) + '</section></div></div>';
     return html;
   }
 
@@ -632,10 +643,12 @@
     var tope = !e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc;
     var tp = tipoPuesto(b.tipo);
     var pasos = '<ol class="pasos" aria-label="Paso ' + b.paso + ' de 3">' + [1, 2, 3].map(function (i) { return '<li class="' + (i <= b.paso ? 'hecho' : '') + '"></li>'; }).join('') + '</ol>';
-    var html = '<div class="columna"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' + pasos;
+    var html = '<div class="rejilla-2 lado-al-final"><div class="cabeza"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' + pasos;
     if (tope) html += '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Para publicar más a la vez, <a href="#/empresa/datos">valide su RUC</a> o cierre uno.</p></div>';
     else if (!cupo.quedan) html += '<p class="nota">Usó sus ' + cupo.total + ' publicaciones de ' + h(mes(E().hoy)) + '. Puede publicar este por ' + h(dinero.format(D.publicacionSuelta.precio)) + ' o <a href="#/empresa/planes">ver planes</a>.</p>';
     else html += '<p class="nota">Le ' + (cupo.quedan === 1 ? 'queda 1 publicación gratis' : 'quedan ' + cupo.quedan + ' publicaciones gratis') + ' en ' + h(mes(E().hoy)) + '.</p>';
+    html += '</div><aside class="lado fijo solo-pc"><h2>Así se verá</h2><div id="vista-previa">' + vistaPrevia(b, e) + '</div>' +
+      '<p class="nota">Se arma mientras escribe. Recibe postulaciones por ' + P.duracionAvisoDias + ' días.</p></aside><div class="cuerpo">';
     if (b.paso === 1) {
       html += '<form data-form="paso1" data-vivo="paso1"><h1>¿A quién busca?</h1><p class="ayuda">Elija qué tipo de persona y el puesto. Le armamos el aviso y puede cambiar todo.</p>' +
         '<div class="campo"><span class="rotulo">Tipo de persona</span>' + chips('tipo', D.tiposDePuesto.map(function (t) { return { clave: t.clave, texto: t.nombre }; }), [b.tipo], 'radio') +
@@ -666,7 +679,6 @@
     } else {
       var disc = A.tieneFrase(textoDelBorrador(b), D.frasesQueDiscriminan);
       var estafa = A.tieneFrase(textoDelBorrador(b), D.frasesDeEstafa);
-      var vista = { titulo: b.titulo, sueldo: { tipo: b.sueldoTipo, min: Number(b.min), max: Number(b.max || b.min), periodo: b.periodo } };
       html += '<form data-form="paso3" data-vivo="paso3"><h1>Preguntas y revisión</h1><p class="ayuda">Preguntas de sí o no para ordenar a los postulantes. Nadie queda fuera por responder distinto: usted decide.</p>' +
         b.preguntas.map(function (q, i) {
           return '<div class="tarjeta" style="margin-bottom:var(--espacio-2)"><label for="pq' + i + '">Pregunta ' + (i + 1) + '</label><input id="pq' + i + '" name="q' + i + '" type="text" value="' + h(q.texto) + '">' +
@@ -677,14 +689,23 @@
         (disc ? '<div class="caja-aviso peligro" role="alert"><span aria-hidden="true">⚠</span><div><p><strong>Revise estas palabras: ' + h(disc.join(', ')) + '.</strong> La ley prohíbe pedir edad, sexo, aspecto o estado civil en un aviso. Cámbielas si son un requisito.</p>' +
           '<label class="check"><input type="checkbox" name="revisado"' + (b.revisado ? ' checked' : '') + '> Revisé el texto: no es un requisito para contratar</label></div></div>' : '') +
         (estafa ? '<div class="caja-aviso atencion" role="alert"><span aria-hidden="true">⚠</span><p>Su aviso menciona <strong>' + h(estafa.join(', ')) + '</strong>. En Coddvisor nunca se le cobra al postulante: ni uniforme, ni examen, ni curso. Si lo da usted, dígalo así: «le damos el uniforme».</p></div>' : '') +
-        '<h2 class="separado">Así se verá</h2><div class="tarjeta"><h3>' + h(vista.titulo) + '</h3><p class="ayuda">' + h(e.nombre) + '</p>' + sueldo(vista.sueldo) +
-        '<div class="fila" style="margin-top:var(--espacio-2)">' + etiquetasTipo({ tipo: b.tipo, sinExperiencia: b.sinExperiencia }) + insignia(e) + '<span class="etiqueta">' + h(b.distrito) + '</span><span class="etiqueta">' + h(b.jornada) + '</span></div></div>' +
+        '<div class="solo-celular"><h2 class="separado">Así se verá</h2>' + vistaPrevia(b, e) + '</div>' +
         '<p class="nota">Recibe postulaciones por ' + P.duracionAvisoDias + ' días. Después vence solo y lo renueva con un toque. ' +
         (cupo.quedan ? 'Será su publicación ' + (cupo.usadas + 1) + ' de ' + cupo.total + ' de ' + h(mes(E().hoy)) + '.' : 'Ya usó las publicaciones de su plan este mes: esta cuesta ' + h(dinero.format(D.publicacionSuelta.precio)) + ', IGV incluido.') + '</p>' +
         '<div class="fila separado"><button class="boton-3" type="button" data-accion="paso" data-paso="2">Atrás</button><button class="boton" type="submit" style="flex:1"' + ((disc && !b.revisado) || tope ? ' disabled' : '') + '>' +
         (cupo.quedan ? 'Publicar aviso' : 'Publicar por ' + h(dinero.format(D.publicacionSuelta.precio))) + '</button></div></form>';
     }
-    return html + '</div>';
+    return html + '</div></div>';
+  }
+  // Cómo se verá el aviso: la misma tarjeta que ve quien busca trabajo, con lo escrito hasta ahora.
+  function vistaPrevia(b, e) {
+    var tp = tipoPuesto(b.tipo);
+    var tieneSueldo = Number(b.min) > 0;
+    return '<div class="tarjeta"><h3>' + h(b.titulo || 'El título de su aviso') + '</h3><p class="ayuda" style="margin:0">' + h(e.nombre) + '</p>' +
+      (tieneSueldo ? (tp.practicas ? '<span class="nota">Subvención </span>' : '') + sueldo({ tipo: b.sueldoTipo, min: Number(b.min), max: Number(b.max || b.min), periodo: b.periodo }) : '<p class="nota">El ' + h(tp.pago.toLowerCase()) + ' aparece aquí.</p>') +
+      '<div class="fila" style="margin-top:var(--espacio-2)">' + (b.tipo ? etiquetasTipo({ tipo: b.tipo, sinExperiencia: b.sinExperiencia }) : '') + insignia(e) + '<span class="etiqueta">' + h(b.distrito) + '</span>' + (b.jornada ? '<span class="etiqueta">' + h(b.jornada) + '</span>' : '') + '</div>' +
+      (b.descripcion ? '<p class="separado">' + h(b.descripcion) + '</p>' : '') +
+      (lineas(b.tareas).length ? '<h3>Qué hará</h3><ul>' + lineas(b.tareas).map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
 
   // ---------- Tablero de postulantes ----------
@@ -819,16 +840,15 @@
     }[p.etapa] || [];
     var estado = ETAPAS_EMPRESA.filter(function (x) { return x.clave === p.etapa; })[0];
     var huboEntrevista = p.historial.some(function (x) { return x.etapa === 'entrevista'; });
-    return '<div class="columna-ancha pila"><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">← ' + h(a.titulo) + '</a>' +
+    return '<div class="pila"><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">← ' + h(a.titulo) + '</a><div class="rejilla-2 lado-al-final"><div class="cuerpo pila">' +
       '<section class="tarjeta">' + (estado ? '<span class="etiqueta etiqueta-marca">' + h(estado.texto) + '</span>' : '') + fichaPostulante(p, per) +
       '<div class="fila separado">' + botones.map(function (b) { return '<button class="' + b[2] + '" type="button" data-accion="gesto" data-gesto="' + b[0] + '" data-pid="' + p.id + '">' + h(b[1]) + '</button>'; }).join('') + '</div></section>' +
-      '<section class="tarjeta"><h2>Conversación</h2>' +
-      (conversan && per.whatsapp && per.celular ? '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/' + D.pais.prefijoTelefono + h(per.celular.replace(/\D/g, '')) + '?text=' + encodeURIComponent('Hola ' + per.nombre + ', le escribimos de ' + s.empresa.nombre + ' por su postulación a ' + a.titulo + '.') + '">Escribir por WhatsApp</a></p><p class="nota">Esta persona autorizó que le escriban por WhatsApp. Lo que se habla allá no queda aquí.</p>' : '') +
-      (conversan && !per.whatsapp ? '<p class="nota">Esta persona prefiere conversar por aquí.</p>' : '') +
-      chat(p, 'empresa') + '</section>' +
       (huboEntrevista ? '<section class="tarjeta"><h2>Solo para su negocio</h2><p class="nota">Esto no se publica ni lo ven otros negocios.</p><span class="rotulo">¿Vino a la entrevista?</span><div class="fila">' +
         [['si', 'Sí vino'], ['no', 'No vino']].map(function (o) { return '<button class="' + (p.nota.asistio === o[0] ? 'boton-2' : 'boton-3') + '" type="button" data-accion="asistio" data-pid="' + p.id + '" data-valor="' + o[0] + '"' + (p.nota.asistio === o[0] ? ' aria-pressed="true"' : '') + '>' + h(o[1]) + '</button>'; }).join('') + '</div></section>' : '') +
-      '</div>';
+      '</div><aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' +
+      (conversan && per.whatsapp && per.celular ? '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/' + D.pais.prefijoTelefono + h(per.celular.replace(/\D/g, '')) + '?text=' + encodeURIComponent('Hola ' + per.nombre + ', le escribimos de ' + s.empresa.nombre + ' por su postulación a ' + a.titulo + '.') + '">Escribir por WhatsApp</a></p><p class="nota">Esta persona autorizó que le escriban por WhatsApp. Lo que se habla allá no queda aquí.</p>' : '') +
+      (conversan && !per.whatsapp ? '<p class="nota">Esta persona prefiere conversar por aquí.</p>' : '') +
+      chat(p, 'empresa') + '</section></aside></div></div>';
   }
 
   // ---------- Gestos del negocio ----------
@@ -1163,6 +1183,12 @@
 
   for (var clave in formulariosMas) formularios[clave] = formulariosMas[clave];
 
+  function actualizarVistaPrevia() {
+    var caja = document.getElementById('vista-previa');
+    var s = sesion();
+    if (caja && borrador && s.empresa) caja.innerHTML = vistaPrevia(borrador, s.empresa);
+  }
+
   // Lo que se escribe en el borrador se guarda al momento (nunca se pierde lo escrito).
   function vivo(f) {
     var nombre = f.getAttribute('data-vivo');
@@ -1187,6 +1213,7 @@
         guardarBorrador(); render(); return;
       }
       ['titulo', 'descripcion', 'tareas', 'requisitos'].forEach(function (k) { if (f[k]) b[k] = f[k].value; });
+      actualizarVistaPrevia();
     } else if (nombre === 'paso2') {
       var tipo = valores(f, 'sueldoTipo')[0];
       b.min = f.min.value; if (f.max) b.max = f.max.value;
@@ -1194,6 +1221,7 @@
       b.jornada = valores(f, 'jornada')[0] || b.jornada;
       b.distrito = f.distrito.value; b.vacantes = f.vacantes.value;
       if (tipo !== b.sueldoTipo) { b.sueldoTipo = tipo; guardarBorrador(); render(); return; }
+      actualizarVistaPrevia();
     } else if (nombre === 'paso3') {
       b.preguntas.forEach(function (q, i) { if (f['q' + i]) { q.texto = f['q' + i].value; q.buena = f['b' + i].value; } });
       var antes = b.revisado;

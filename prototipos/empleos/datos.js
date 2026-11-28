@@ -39,8 +39,15 @@ window.EMPLEOS_DATOS = {
   ],
   // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
   publicacionSuelta: { precio: 19 },
-  // Quien ya usa el sistema de gestión de Coddvisor suma publicaciones sin pagar aparte.
-  conSistemaDeGestion: { publicacionesExtraPorMes: 10 },
+  // Los nombres de los productos, en un solo lugar. «Empleos» es esta bolsa; el ERP es el
+  // sistema de gestión. La explicación acompaña al nombre la primera vez: el dueño no tiene
+  // por qué saber qué es un ERP (EX-01).
+  productos: {
+    erp: 'Coddvisor ERP',
+    erpExplicado: 'el sistema con el que vende, cobra y lleva su caja',
+  },
+  // Quien ya usa Coddvisor ERP suma publicaciones sin pagar aparte.
+  conCoddvisorERP: { publicacionesExtraPorMes: 10 },
   // Lo que no se cobra en ningún plan. Es la promesa.
   siempreGratis: ['Postular, para quien busca trabajo', 'Ver, filtrar y hablar con todos sus postulantes', 'Las cifras de respuesta y las opiniones: nadie paga por mejorar su nota', 'El orden de la lista: nadie paga por salir arriba'],
   // Cómo se paga. «enFrase» es como se escribe dentro de una oración.
