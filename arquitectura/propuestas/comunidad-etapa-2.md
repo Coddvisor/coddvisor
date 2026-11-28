@@ -300,7 +300,7 @@ lo impide.
 | Una dirección de lo sin firma que dice cuándo se escribió | Su id público es al azar (versión 4), sorteado en su tanda, y su fila pública nace con la hora de la tanda. Su fila reservada también tiene un id al azar, y la tabla lo comprueba |
 | Lo reservado que deja rastro en lo que lee la aplicación | Lo reservado no apunta con clave foránea a ninguna tabla que lee la aplicación, y ninguna puerta sin firma traba una fila pública al escribir. Postgres anota quién trabó cada fila, y una prueba compara esa anotación con cada puerta |
 | Un caso que se afina, o que cambia, después de salir | El escalón es fijo, dato del país, y un disparador impide cambiar el caso después de salir |
-| Algo sin firma o una marca en la misma transacción que algo firmado | Esas puertas, y la tanda, fallan si la transacción ya escribió algo |
+| Algo sin firma o una marca en la misma transacción que algo firmado | Esas puertas, y la tanda, fallan si la transacción ya escribió algo, y la dejan marcada: lo firmado falla en una transacción marcada |
 | El texto de lo retirado a la vista de la aplicación | Sale de lo publicado: pasa a una tabla reservada, que solo se anexa |
 | Una respuesta elegida de otro hilo, que no es del primer nivel, o en algo que no es una pregunta | Clave foránea compuesta: la respuesta, su hilo y su nivel; y la pregunta con su tipo |
 | La respuesta elegida es de quien preguntó, o está fuera de circulación | La puerta lo revisa con la pregunta trabada, y retirar la respuesta quita la elección en la misma transacción |
@@ -345,7 +345,7 @@ importa: quién escribió, el texto, si salió de circulación, las marcas.
 
 | Columna | Qué guarda |
 |---|---|
-| `id` | El identificador. Firmado: UUID versión 7 del servicio. Sin firma: versión 8, sacado del id al azar de su fila reservada |
+| `id` | El identificador. Firmado: UUID versión 7 del servicio. Sin firma: versión 4, al azar, sorteado al salir |
 | `tipo_codigo` | `pregunta`, `corto` (algo corto) o `respuesta` |
 | `nivel`, `raiz_id`, `padre_id` | 0 es la publicación, 1 una respuesta y 2 la respuesta a una respuesta. La raíz es el hilo |
 | `pais_codigo`, `espacio_codigo`, `segundo_espacio_codigo` | El espacio, y el de su rubro si lo tiene. Solo en el nivel 0 |
@@ -381,7 +381,8 @@ importa: quién escribió, el texto, si salió de circulación, las marcas.
 
 - **`comunidad.participante`**: una fila por cuenta. Guarda un número al azar,
   que es lo único con que se firman sus marcas, cuántas veces pidió que la
-  olviden y el día (sin la hora) de la última, para la espera de quien vuelve.
+  olviden y el día de la última, para la espera de quien vuelve (la hora queda
+  en los sellos de la fila, como en toda fila reservada).
   Olvidar a una persona es cambiar esta fila y nada más: el número se
   suelta de la cuenta y el lazo de lo sin firma queda bloqueado. Así olvidar
   escribe siempre lo mismo, tenga la persona muchas cosas o ninguna, y nadie
@@ -527,8 +528,9 @@ su perfil. Lo cuenta en el texto, o pregunta sin firma.
 
 **Si pide borrar sus datos** (decisión N7). Se olvida la cuenta entera, no un
 perfil: `olvidar_perfil` olvida todos los perfiles de esa cuenta y cambia su fila
-de participante. Lo que todavía espera no sale, y su texto se vacía en la tanda
-siguiente. El lazo de lo que salió queda bloqueado: nadie lo usa, solo sale ante
+de participante. Lo que todavía espera no sale, y su texto se vacía la primera
+vez que corre la tanda, aunque el país esté cerrado. El lazo de lo que salió
+queda bloqueado: nadie lo usa, solo sale ante
 la orden de un juez. Sus marcas siguen contando, sin nada que las una a ella.
 Borrar el lazo cuando vence el plazo legal llega con el primer programa de fondo
 y el plazo que fije el abogado. Antes de olvidar, la pantalla ofrece retirar todo
@@ -871,17 +873,37 @@ hecho. Si no responde, queda así.
 
 - **a. El caso de lo sin firma se muestra con un escalón fijo** (sección 7). El
   más fino que alcance dejaba adivinar por lo que no mostraba.
-- **b. Retirar lo sin firma que ya salió**: ella lo ve retirado al instante; los
-  demás, desde la tanda siguiente, como mucho 30 minutos después. Descartado: al
-  instante para todos, que une el retiro con lo que ella hace justo después.
+- **b. Retirar lo sin firma que ya salió, y elegir la respuesta de una pregunta
+  sin firma**: ella lo ve al instante; los demás, desde la tanda siguiente, como
+  mucho 30 minutos después. Descartado: al instante para todos, que une lo que
+  hace con lo que hace justo después, como pedir que la olviden. (La elección se
+  sumó en la segunda revisión, por la misma razón.)
 - **c. Olvidar**: suelta a la persona de lo que ven la aplicación y los lectores.
   Quien lea lo reservado o una copia de respaldo todavía podría unirla por las
   horas: es parte del lazo bloqueado de N7, con su plazo. Lo confirma el abogado.
-- **d. Volver después de olvidar** pide esperar 30 días, un ajuste del país.
+- **d. Volver después de olvidar** pide esperar 30 días, un ajuste del país; se
+  toma el del país que más pide, para que otro país no deje volver antes.
 - **e. La hora de las marcas** se ve en los totales, que se mueven al momento. Se
   acepta y queda en «Lo que no cubre»; moverlos en tandas se revisa en la
   etapa 4.
 - **f. Una quinta tabla reservada**, `comunidad.texto_retirado`: lo retirado deja
   de estar en lo que lee la aplicación. Es un cambio de reglas (sección 17).
-- **g. La aplicación lee la cuenta de cada perfil** desde la etapa 1. Se corrige
-  en su propia solicitud, antes de abrir la comunidad para escribir.
+- **g. Lo del perfil que no se muestra pasa a lo reservado.** Desde la etapa 1 la
+  aplicación lee la cuenta de cada perfil, su negocio entero y los conteos de su
+  descripción. La segunda revisión encontró que, por eso, olvidar a una persona
+  deja su descripción a la vista en esos conteos. Se corrige en su propia
+  solicitud, antes de que «Entrar a la comunidad» cree perfiles de verdad: la
+  cuenta, el negocio y los conteos van a lo reservado, y la aplicación ve solo lo
+  que muestra `comunidad.descripcion_de`. Hoy no hay ningún perfil.
+
+**La segunda revisión.** Otro revisor comprobó cada hallazgo contra el código
+corregido y atacó lo nuevo, con ocho conexiones a la vez durante dos minutos y
+medio (unas 250 000 acciones: ningún deadlock ni nada fuera de lugar). Encontró
+2 problemas graves y 9 menores. Se corrigió: que lo firmado pudiera correr
+después de algo sin firma en la misma transacción; la elección sin firma, que se
+veía al instante (decisión b); lo que esperaba de una persona olvidada, que
+quedaba mientras el país estaba cerrado; el orden de salida de varias tandas
+juntas; la espera para volver (decisión d); retirar sin firma sin el ajuste de
+las tandas; el caso de lo retirado y los catálogos que lo afinaban; el filtro
+de direcciones, que ahora tiene su propio aviso; y elegir, que reconoce a quien
+preguntó por su cuenta. El otro grave es la decisión g.
