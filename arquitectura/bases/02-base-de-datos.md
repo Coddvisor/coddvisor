@@ -291,7 +291,7 @@ la respuesta elegida y sus proyecciones desde la etapa 2) no las escribe la
 aplicación: las escribe `coddvisor_comunidad`, un rol como el de identidad, que
 no inicia sesión, no hereda, no se salta la seguridad por fila y solo es dueño
 de sus funciones. Toca solo las tablas de su lista cerrada (`permisosPorTabla`):
-las comunes, sus cuatro tablas reservadas del plano de control, y para leer los
+las comunes, sus cinco tablas reservadas del plano de control, y para leer los
 catálogos con que comprueba lo que recibe. Ninguna tabla de un negocio, y del
 resto del plano de control nada: de una cuenta solo sabe si está activa, por
 `identidad.cuenta_activa`.
@@ -307,24 +307,25 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 
 | Puerta | Qué hace | Propósito firmado |
 |---|---|---|
-| `crear_perfil` | El perfil de una cuenta activa, con su nombre y su negocio descrito (cada parte, opcional), y su descripción sumada a la proyección. Se puede repetir: si la cuenta ya tiene un perfil vivo, devuelve ese | `comunidad_crear_perfil`, sobre todos los datos |
+| `crear_perfil` | El perfil de una cuenta activa, con su nombre y su negocio descrito (cada parte, opcional), y su descripción sumada a la proyección. Se puede repetir: si la cuenta ya tiene un perfil vivo, devuelve ese. Desde la etapa 2, quien pidió que la olviden espera los días del ajuste `dias_para_volver_despues_de_olvidar` (CV325): sin la espera, una cuenta sumaría «Me sirvió» sin límite olvidándose y volviendo | `comunidad_crear_perfil`, sobre todos los datos |
 | `cambiar_perfil` | Reemplaza el nombre, el rol y la descripción. Firma la versión que vio el servicio (CV304 si cambió). Rubro, región, tamaño y país, como mucho una vez cada tantos días (ajuste `dias_entre_cambios_de_descripcion`, CV305); el primer cambio después de crear no espera | `comunidad_cambiar_perfil`, sobre todos los datos y la versión |
 | `archivar_perfil` | La persona deja la comunidad: su perfil se archiva y su descripción se resta. Lo que publicó queda como «Alguien que dejó la comunidad». Se puede siempre y se puede repetir | `comunidad_archivar_perfil`, sobre el perfil y la cuenta |
-| `olvidar_perfil` | La persona pide borrar sus datos (Ley 29733). Desde la etapa 2 olvida a la cuenta entera: todos sus perfiles se vacían (el nombre, la descripción y la cuenta), y cada fila queda con `olvidado_en` para que nada que la cite falle; su fila de participante cambia (ver abajo). No pide la cuenta activa ni ningún ajuste, y se puede repetir: no falla para quien tiene el derecho | `comunidad_olvidar_perfil`, sobre el perfil y la cuenta |
+| `olvidar_perfil` | La persona pide borrar sus datos (Ley 29733). Desde la etapa 2 olvida a la cuenta firmada entera: todos sus perfiles, también los archivados, se vacían (el nombre, la descripción y la cuenta), y cada fila queda con `olvidado_en` para que nada que la cite falle; su fila de participante cambia (ver abajo). Solo se niega si nombra el perfil vivo de otra cuenta (CV302): un perfil ya olvidado no la detiene. No pide la cuenta activa ni ningún ajuste, y se puede repetir: no falla para quien tiene el derecho | `comunidad_olvidar_perfil`, sobre el perfil y la cuenta |
 | `publicar` | Una pregunta o algo corto, firmado con el perfil vivo de la cuenta, en un espacio de su país y, si es un tema, también en el de un rubro | `comunidad_publicar` |
-| `publicar_sin_firma` | Lo mismo, sin firma y solo en un tema, con su caso si lo contó. Espera su tanda en lo reservado | `comunidad_publicar_sin_firma`, con la huella de la llave |
+| `publicar_sin_firma` | Lo mismo, sin firma y solo en un tema, con su caso si lo contó. Espera su tanda en lo reservado, con un id al azar | `comunidad_publicar_sin_firma`, con la huella de la llave |
 | `responder` | Una respuesta firmada, a la publicación o a una respuesta del primer nivel, en un hilo en circulación | `comunidad_responder` |
 | `responder_como_quien_pregunto` | Quien publicó sin firma responde en su hilo, con su llave y desde la misma cuenta. Espera su tanda | `comunidad_responder_quien_pregunto` |
 | `marcar` | «Me sirvió», con el estado que se quiere: marcar lo marcado no hace nada. Lo propio firmado no se marca (CV318) | `comunidad_marcar` |
 | `elegir` y `elegir_sin_firma` | Quien preguntó elige, cambia o quita la respuesta que resolvió: con su perfil, o con su llave y desde la misma cuenta | `comunidad_elegir` y `comunidad_elegir_sin_firma` |
-| `retirar` y `retirar_sin_firma` | El autor retira lo que firmó; la autora, lo sin firma con su llave sola. No piden la cuenta activa ni la comunidad abierta, y se pueden repetir | `comunidad_retirar` y `comunidad_retirar_sin_firma` |
+| `retirar` y `retirar_sin_firma` | El autor retira lo que firmó; la autora, lo sin firma con su llave sola, aunque haya pedido que la olviden, y con el id de la página o el reservado. Lo sin firma que espera no sale; lo que ya salió, ella lo ve retirado al instante y los demás desde la tanda siguiente. No piden la cuenta activa ni la comunidad abierta, y se pueden repetir | `comunidad_retirar` y `comunidad_retirar_sin_firma` |
 | `mis_sin_firma` | Con las llaves del navegador (hasta 50), lo sin firma de esta cuenta y cómo está, con el texto de lo que espera | `comunidad_mis_sin_firma` |
-| `sacar_la_tanda` | Saca lo sin firma cuya tanda llegó, en una transacción aparte del pedido | `comunidad_sacar_la_tanda`, sin campos |
-| `caso_de` | El caso de lo sin firma, achicado: lee lo reservado y devuelve solo lo que se puede mostrar (hasta 100 por llamada) | `comunidad_caso_de` |
+| `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: un retiro sin firma que ya toca o lo primero que espera salir. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
+| `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar (hasta 100 por llamada) | `comunidad_caso_de` |
 
 La lectura `comunidad.descripcion_de` (hasta 100 perfiles por llamada, CV308)
 no es una puerta: corre con los permisos de quien la llama. Tampoco lo son
-`comunidad.para_buscar`, `comunidad.permite_leer` y `comunidad.permite_escribir`.
+`comunidad.para_buscar`, `comunidad.busqueda_de`, `comunidad.permite_leer` y
+`comunidad.permite_escribir`.
 Dos funciones no llevan firma porque solo las ejecuta quien migra:
 `comunidad.reconstruir_conteo` y `comunidad.reconstruir_hilos`.
 
@@ -337,28 +338,50 @@ Dos funciones no llevan firma porque solo las ejecuta quien migra:
   (CV322); retirar y las cargas del equipo no dependen de eso. Leer lo cumple el
   servicio.
 - **Toda puerta que escribe por una cuenta traba primero su fila de
-  participante.** Así olvidar y lo que la persona hace se ponen en fila. Olvidar
-  cambia solo esa fila: sube su número de olvidos y cambia el número al azar de
-  sus marcas, que siguen contando sin nada que las una a ella. Lo sin firma
-  guarda el número de olvidos con que se escribió: si ya no coincide, su lazo
-  quedó bloqueado, nadie lo usa y lo que esperaba no sale.
+  participante**, también las del perfil de la etapa 1. Así olvidar y lo que la
+  persona hace se ponen en fila. Olvidar cambia solo esa fila: sube su número de
+  olvidos, cambia el número al azar de sus marcas, que siguen contando sin nada
+  que las una a ella, y guarda el día (sin la hora) del último olvido, para la
+  espera de quien vuelve. Lo sin firma guarda el número de olvidos con que se
+  escribió: si ya no coincide, su lazo quedó bloqueado, nadie lo usa para ver ni
+  elegir, y lo que esperaba no sale. Retirar su texto sigue siendo su derecho.
+- **Lo sin firma, «Me sirvió» y la tanda van solos en su transacción**
+  (`comunidad.exigir_transaccion_propia`, CV324): si la transacción ya escribió
+  algo, fallan. Unidos a algo firmado, Postgres anotaría las dos cosas con el
+  mismo número y una diría quién hizo la otra.
 - **Lo sin firma no deja rastro en lo que lee la aplicación.** Espera su tanda
   en `comunidad.sin_firma`, que no apunta a ninguna tabla común ni a un
   catálogo (BD-03); la puerta lee el perfil sin trabarlo, y la circulación de lo
-  que espera se revisa al salir. Una prueba corre cada puerta sin firma y
-  comprueba que ninguna fila legible quedó anotada con su transacción.
+  que espera se revisa al salir. Su id reservado y su id público son al azar
+  (versión 4, que la tabla comprueba): uno con la hora diría cuándo se escribió.
+  Una prueba corre cada puerta sin firma y comprueba que ninguna fila legible
+  quedó anotada con su transacción.
 - **Sale en tandas**, entre 30 minutos y 3 horas después (los ajustes
   `sin_firma_espera_minutos`, `sin_firma_tramo_minutos` y
-  `sin_firma_tanda_minutos`), con la hora de la tanda y en una transacción
-  aparte. Dos tandas a la vez no sacan lo mismo: cada una salta lo que la otra
-  tiene trabado.
+  `sin_firma_tanda_minutos`), con la hora de la tanda y una cosa por llamada,
+  cada una en su transacción. Así la tanda traba como mucho un hilo a la vez y
+  no se cruza con las puertas. Dos llamadas a la vez no sacan lo mismo: cada una
+  salta lo que la otra tiene trabado. Retirar lo que ya salió también espera la
+  tanda: al instante, uniría el retiro con lo que la autora hace justo después.
+- **El caso de lo sin firma se muestra con un escalón fijo** (el ajuste
+  `sin_firma_orden_del_caso`, que nace en 3: el rubro amplio y la región), solo
+  si al salir lo compartían al menos `descripcion_minimo` perfiles, y mientras
+  siga alcanzando. Si al salir no alcanzaba, no se muestra nunca. Con «el escalón
+  más fino que alcance», lo que no se muestra dejaría adivinar el resto. El caso
+  no cambia después de salir (CV326).
 - **Ninguna puerta responde distinto según la cuenta sea o no la autora de algo
   sin firma**, salvo que traiga la llave: lo que solo hace la autora la pide, y
   para elegir y responder pide además la misma cuenta.
 - **Lo que sale de circulación, en un solo lugar**: `comunidad.sacar_de_circulacion`
   traba la raíz del hilo para escribir, y las puertas que responden, marcan o
   eligen la traban para leer. Así nunca queda algo retirado con una respuesta,
-  una marca o una elección nueva.
+  una marca o una elección nueva. Su texto pasa a `comunidad.texto_retirado`,
+  que la aplicación no lee y solo se anexa, y el aporte queda sin texto y fuera
+  de la búsqueda.
+- **Las filas se traban siempre en el mismo orden**: participante, raíz, hilo.
+  La tanda traba primero su fila reservada y después lo mismo, para leer.
+- **La búsqueda usa la configuración del país** (`comunidad.busqueda_por_pais`;
+  el Perú, en español), guardada en cada aporte, sin tildes ni mayúsculas.
 - **Todo aporte nace por `comunidad.al_nacer_un_aporte`, y toda elección pasa
   por `comunidad.poner_eleccion`**: ahí la etapa 3 suma los avisos.
 - **Las proyecciones** (`comunidad.hilo`, `comunidad.conteo_de_aporte` y la
@@ -507,7 +530,14 @@ no pueden saltarse la seguridad por fila. Además:
   ni del plano de control: de una cuenta solo pregunta si está activa, por la
   puerta `identidad.cuenta_activa`, que solo él ejecuta. Lee el contexto del
   portero, como todos los sellos. (Cambio del 27-nov-2026, etapa 1 de la
-  comunidad; lo aprueba el fundador.)
+  comunidad; lo aprueba el fundador.) Desde la etapa 2 su lista suma lo
+  publicado, la respuesta elegida y sus proyecciones; sus cinco tablas
+  reservadas del plano de control (quién participa, lo sin firma, las marcas, la
+  marca en el hilo y el texto de lo retirado, que solo lee y anexa); y para
+  leer, los espacios, las regiones, los tamaños, la apertura y la búsqueda de
+  cada país. Del resto del plano de control, nada. (Cambio del 28-nov-2026,
+  aprobado con la propuesta de la etapa 2; el texto de lo retirado, pendiente
+  de su aprobación.)
 - Los permisos se dan por tabla, nunca por columna.
 - Ningún rol de la aplicación es dueño de una tabla ni crea objetos.
 - La aplicación no crea tablas temporales.
@@ -537,8 +567,10 @@ servidor o la caja sin internet), no la base.
 Las excepciones las saca la base de un dato que ya existe, con un UUID versión
 8 (el SHA-256 de lo que lo define), y no llevan la hora: la combinación de la
 descripción (`comunidad.conteo_descripcion`), la fila de un hilo en un espacio
-(`comunidad.hilo`) y el id público de lo publicado sin firma, que sale del id
-de su fila reservada para no decir cuándo se escribió. `respuesta_elegida` y
+(`comunidad.hilo`). Lo sin firma usa UUID versión 4, al azar: su fila
+reservada (`comunidad.sin_firma`, que la tabla comprueba) y su id público, que
+la base sortea en la tanda. Uno con la hora diría cuándo se escribió, y uno que
+saliera del id reservado lo uniría con su fila. `respuesta_elegida` y
 `conteo_de_aporte` usan el id de su aporte, y las marcas no llevan id: su clave
 es el número al azar de la persona y lo que marcó. Ese número
 (`comunidad.participante.marcador_id`) lo sortea la base, para que el servicio no
@@ -646,9 +678,9 @@ que solo se anexa) y lo usado de cada cupo compartido de intentos y de permisos
 de alta, por la huella de su clave y por ventana (`control.cupo_usado`: la IP, el
 correo o la sesión que se cuentan no tienen negocio todavía) y lo
 reservado de la comunidad, que la aplicación no lee: quién participa, lo
-publicado sin firma y las marcas de «Me sirvió» (`comunidad.participante`,
-`comunidad.sin_firma`, `comunidad.marca` y `comunidad.marca_en_hilo`, desde la
-etapa 2). Lo
+publicado sin firma, las marcas de «Me sirvió» y el texto de lo retirado
+(`comunidad.participante`, `comunidad.sin_firma`, `comunidad.marca`,
+`comunidad.marca_en_hilo` y `comunidad.texto_retirado`, desde la etapa 2). Lo
 que es de un negocio vive dentro del negocio, donde lo cuidan el aislamiento y
 los sellos. La lista está en la configuración del verificador
 (`tablasDeControl`). Una tabla de control que no figura en ella es una falta, y
@@ -658,8 +690,11 @@ la lista con su porqué, y lo aprueba el fundador. (`control.negocio` entra el
 día, con la barrera de altas, pendiente de la aprobación del fundador;
 `control.migracion_aplicada`, el mismo día, con el camino de las migraciones,
 también pendiente de su aprobación; `control.cupo_usado`, el 27-nov-2026, con
-los cupos compartidos, pendiente de su aprobación; las cuatro de la
-comunidad, el 28-nov-2026, aprobadas con la propuesta de la etapa 2.)
+los cupos compartidos, pendiente de su aprobación; cuatro de la comunidad, el
+28-nov-2026, aprobadas con la propuesta de la etapa 2, y
+`comunidad.texto_retirado`, el mismo día, por la revisión de la primera
+solicitud: así lo retirado deja de estar en lo que lee la aplicación. Pendiente
+de su aprobación.)
 
 La segunda lista es la de lo común (`tablasComunes`): las tablas de clase
 `comun`, que son de todos y no de un negocio. Toda tabla común figura en ella y
@@ -737,6 +772,10 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Las preguntas de ejemplo y la copia de las preguntas de las guías: `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, las filas de `comunidad.guia` (nace vacía) y la función paginada del sitio | Cuarta solicitud de la etapa 2 de la comunidad |
 | Borrar el lazo de lo sin firma cuando vence su plazo legal (`comunidad.sin_firma.lazo_borrado_en` nace vacío) | Primer trabajo de fondo (decisión 7) y el plazo que fije el abogado (N7) |
 | Los topes por día de lo que se publica, que en lo sin firma se aplicarán al salir en la tanda, y la confirmación de N4, que en lo sin firma vivirá en lo reservado | Etapa 4 de la comunidad |
+| Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados, para que su fila no diga a qué hora actuó cada quien. Hoy se mueven al momento | Etapa 4 de la comunidad |
+| Que la aplicación lea los perfiles sin la cuenta que los creó (`comunidad.perfil.cuenta_id`, que lee desde la etapa 1) | Su propia solicitud, antes de abrir la comunidad para escribir (revisión de la primera solicitud de la etapa 2) |
+| Que la descripción de lo firmado (`comunidad.descripcion_de`, etapa 1) se muestre con un escalón fijo, como el caso de lo sin firma | Su propia solicitud (revisión de la primera solicitud de la etapa 2) |
+| Comprobar que ni la base ni el servicio guardan en sus registros los datos que reciben las puertas de la comunidad (los textos y las llaves de lo sin firma) | Segunda solicitud de la etapa 2 de la comunidad |
 | Recuperar el enlace de lo sin firma por correo, y reclamar una pregunta de una guía | Etapa 3 de la comunidad, con los avisos |
 | Que la comunidad se entere cuando una cuenta se cierra: hoy su perfil sigue vivo hasta que el servicio lo archive u olvide. La identidad no usa a la comunidad, así que lo hará un trabajo que lea las cuentas cerradas | La puerta que cierre una cuenta (decisión 9 de identidad) y el primer trabajo de fondo (decisión 7) |
 | El trabajo que compara la proyección de la descripción con los perfiles. Hoy `comunidad.reconstruir_conteo` la rehace, y la corre quien migra | Primer trabajo de fondo (decisión 7) |
