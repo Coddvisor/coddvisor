@@ -18,11 +18,13 @@ export const supabaseDe = (env) => ({
 });
 
 // Llama a una función de la base por la API de Supabase. Devuelve {estado, cuerpo}.
-export async function llamar(env, funcion, args) {
+// `encabezados` suma los que la función lee de request.headers (el sello del libro, servidor/sello.js);
+// no pueden cambiar la llave.
+export async function llamar(env, funcion, args, encabezados = {}) {
   const { url, llave } = supabaseDe(env);
   const r = await fetch(url + '/rest/v1/rpc/' + funcion, {
     method: 'POST',
-    headers: { apikey: llave, 'content-type': 'application/json' },
+    headers: { ...encabezados, apikey: llave, 'content-type': 'application/json' },
     body: JSON.stringify(args),
   });
   const texto = await r.text();

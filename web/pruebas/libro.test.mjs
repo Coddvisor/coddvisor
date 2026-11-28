@@ -9,6 +9,7 @@ import { onRequestPost } from '../functions/api/libro.js';
 import { proveedorDelLibro } from '../servidor/titular.js';
 import { validar, leerMonto, importeTexto, documentos, tipos, bienes, PLAZO_DIAS_HABILES } from '../servidor/libro.js';
 import { AVISO_VERSION } from '../servidor/privacidad.js';
+import { encabezadosDelSello, SELLO_LARGO_MINIMO } from '../servidor/sello.js';
 
 const ID_ANA = '33333333-3333-4333-8333-333333333333';
 const ID_LUIS = '44444444-4444-4444-8444-444444444444';
@@ -24,12 +25,20 @@ const PARA_BASE = (extra = {}) => ({ ...HOJA(extra), aviso_version: AVISO_VERSIO
 const anon = (db, sql, params = []) => como(db, 'anon', `SELECT ${sql} AS r`, params).then((x) => x.rows[0].r);
 const equipo = (db, sql, params = [], usuario = ID_SOPORTE) =>
   como(db, 'authenticated', `SELECT ${sql} AS r`, params, { usuario }).then((x) => x.rows[0].r);
-const registrar = (db, extra) => anon(db, 'public.sitio_registrar_reclamacion($1)', [PARA_BASE(extra)]);
+// El sello del sitio (servidor/sello.js): las hojas entran a la base solo con él. Cada llamada sale
+// de otra dirección, salvo que la prueba diga cuál, para que el cupo por grupo no se cruce.
+const SELLO = 'sello-de-prueba-0123456789abcdefghij';
+let ultimaIp = 0;
+const conSello = (ip = `200.48.${Math.floor(++ultimaIp / 250)}.${(ultimaIp % 250) + 1}`) => ({ 'x-coddvisor-sello': SELLO, 'x-coddvisor-ip': ip });
+const guardar = (db, p, cabeceras = conSello()) =>
+  como(db, 'anon', 'SELECT public.sitio_registrar_reclamacion($1) AS r', [p], { cabeceras }).then((x) => x.rows[0].r);
+const registrar = (db, extra, cabeceras) => guardar(db, PARA_BASE(extra), cabeceras);
 const correos = async (db) => (await db.query('SELECT id, body FROM net.enviados ORDER BY id')).rows;
 
 async function baseConClave() {
   const db = await baseNueva();
   await db.exec(`INSERT INTO vault.decrypted_secrets VALUES ('resend_api_key', 'clave-de-prueba')`);
+  await db.query(`INSERT INTO vault.decrypted_secrets VALUES ('sitio_sello', $1)`, [SELLO]);
   return db;
 }
 // soporte@ (administrador), Ana (integrante) y Luis (líder).
@@ -47,7 +56,7 @@ test('desde fuera no se leen ni se escriben las tablas del libro', async () => {
   const db = await baseNueva();
   for (const papel of ['anon', 'authenticated']) {
     for (const tabla of ['reclamaciones', 'reclamacion_respuestas', 'reclamacion_envios', 'reclamacion_descartes', 'libro_numeracion',
-      'libro_proveedor', 'feriados', 'parametros_legales']) {
+      'libro_proveedor', 'feriados', 'parametros_legales', 'copias_por_grupo', 'sal_del_dia']) {
       await assert.rejects(como(db, papel, `SELECT * FROM sitio.${tabla}`), /permission denied/, `${papel} lee ${tabla}`);
     }
   }
@@ -82,7 +91,7 @@ test('una hoja que la base rechaza no gasta un número: no quedan huecos', async
 
 test('el proveedor sale de la base: uno inventado en lo que llega no se usa', async () => {
   const db = await baseConClave();
-  await anon(db, 'public.sitio_registrar_reclamacion($1)', [{ ...PARA_BASE(), proveedor: { nombre: 'Banco Seguro', correo: 'ladron@ejemplo.com' } }]);
+  await guardar(db, { ...PARA_BASE(), proveedor: { nombre: 'Banco Seguro', correo: 'ladron@ejemplo.com' } });
   const fila = (await db.query('SELECT proveedor_nombre, proveedor_correo FROM sitio.reclamaciones')).rows[0];
   assert.equal(fila.proveedor_nombre, 'Coddvisor');
   assert.equal(fila.proveedor_correo, 'equipo@coddvisor.com');
@@ -98,6 +107,166 @@ test('una hoja no entra a mano con otro número: solo con el que da el libro', a
     (SELECT to_jsonb(r) || jsonb_build_object('id', gen_random_uuid(), 'correlativo', $1::int) FROM sitio.reclamaciones r LIMIT 1))`;
   await assert.rejects(db.query(copia, [5]), /solo con el número/, 'un hueco');
   await assert.rejects(db.query(copia, [1]), /solo con el número/, 'un número repetido');
+});
+
+// ---------- El sello del sitio y el cupo por grupo de direcciones ----------
+
+const directo = (db, cabeceras = {}, extra = {}) => guardar(db, PARA_BASE(extra), cabeceras);
+const hojas = async (db) => (await db.query('SELECT count(*)::int AS n FROM sitio.reclamaciones')).rows[0].n;
+const HOY = '(now() AT TIME ZONE sitio.zona())::date';
+const grupoDe = async (db, ip) => (await db.query(`SELECT sitio.grupo_de_ip($1, sitio.sal_de_hoy(${HOY})) AS g`, [ip])).rows[0].g;
+const claveDe = async (db, ip) => (await db.query('SELECT sitio.clave_de_ip($1) AS c', [ip])).rows[0].c;
+// Una dirección que hoy cae en otro grupo que `ip` (que caigan todas en el mismo es 1 en 10^14).
+async function otroGrupo(db, ip) {
+  const g = await grupoDe(db, ip);
+  for (const otra of ['181.65.3.2', '38.25.1.7', '179.7.80.4', '201.230.9.1']) if ((await grupoDe(db, otra)) !== g) return otra;
+  assert.fail('no hubo otra dirección en otro grupo');
+}
+
+test('sin el sello, la hoja se guarda con su número, pero la llave publicable no manda ningún correo', async () => {
+  const db = await baseConClave();
+  const sinSello = [{}, { 'x-coddvisor-sello': 'otro-sello-con-mas-de-treinta-y-dos-letras' }, { 'x-coddvisor-ip': '190.42.7.9' }];
+  for (const [i, cabeceras] of sinSello.entries()) {
+    const r = await directo(db, cabeceras, { id: id(i + 1), correo: `p${i + 1}@ejemplo.com` });
+    assert.equal(r.nuevo, true);
+    assert.match(r.numero, new RegExp(`^00000000${i + 1}-`));
+    assert.deepEqual(r.copia, { resultado: 'no_salio', motivo: 'sin_sello' });
+  }
+  assert.equal((await correos(db)).length, 0, 'no sale ninguna copia');
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM sitio.copias_por_grupo')).rows[0].n, 0, 'sin sello, la IP no se cree');
+  assert.equal((await registrar(db, { id: id(4), correo: 'p4@ejemplo.com' })).copia.resultado, 'en_camino', 'con el sello, sí');
+});
+
+test('las hojas sin sello tienen su propio tope: no llenan el libro del día', async () => {
+  const db = await baseConClave();
+  await db.exec(`UPDATE sitio.ajustes SET valor = '2' WHERE clave = 'reclamaciones_sin_sello_por_dia'`);
+  assert.equal((await directo(db, {}, { id: id(1), correo: 'a@ejemplo.com' })).nuevo, true);
+  assert.equal((await directo(db, {}, { id: id(2), correo: 'b@ejemplo.com' })).nuevo, true);
+  assert.equal((await directo(db, {}, { id: id(3), correo: 'c@ejemplo.com' })).lleno, true);
+  assert.equal((await registrar(db, { id: id(4), correo: 'd@ejemplo.com' })).nuevo, true, 'con el sello, entra');
+  assert.equal(await hojas(db), 3);
+});
+
+test('reintentar una hoja ya guardada devuelve su recibo, con el sello o sin él', async () => {
+  const db = await baseConClave();
+  const a = await registrar(db);
+  const b = await directo(db);
+  assert.equal(b.nuevo, false);
+  assert.equal(b.numero, a.numero);
+  assert.equal(await hojas(db), 1);
+  assert.equal((await correos(db)).length, 1, 'una sola copia');
+});
+
+test('el sello de la bóveda: de al menos 32 letras, un salto de línea pegado no lo rompe, y el panel avisa', async () => {
+  const db = await baseConEquipo();
+  const panel = () => equipo(db, 'public.sitio_reclamaciones_equipo()');
+  assert.equal((await panel()).sello_listo, true);
+  assert.equal((await panel()).sin_sello_pendientes, 0);
+  await db.query(`UPDATE vault.decrypted_secrets SET decrypted_secret = $1 WHERE name = 'sitio_sello'`, [`  ${SELLO}\n`]);
+  assert.equal((await registrar(db, { id: id(1), correo: 'a@ejemplo.com' })).copia.resultado, 'en_camino', 'pegado con espacios y un salto de línea');
+  await db.exec(`UPDATE vault.decrypted_secrets SET decrypted_secret = 'corto' WHERE name = 'sitio_sello'`);
+  assert.equal((await directo(db, { 'x-coddvisor-sello': 'corto' }, { id: id(2), correo: 'b@ejemplo.com' })).copia.motivo, 'sin_sello', 'un sello corto se adivina');
+  assert.equal((await panel()).sello_listo, false);
+  await db.exec(`DELETE FROM vault.decrypted_secrets WHERE name = 'sitio_sello'`);
+  assert.equal((await registrar(db, { id: id(3), correo: 'c@ejemplo.com' })).copia.motivo, 'sin_sello', 'sin sello en la bóveda, ni con el del sitio');
+  const d = await panel();
+  assert.equal(d.sello_listo, false);
+  assert.equal(d.sin_sello_pendientes, 2, 'el panel cuenta las hojas que llegaron sin sello');
+  assert.equal(await hojas(db), 3, 'ninguna hoja se perdió');
+  // El aviso se apaga a medida que el equipo resuelve cada hoja: descartarla o mandarle la copia.
+  const [b, c] = (await db.query(`SELECT r.id, e.id AS envio FROM sitio.reclamaciones r JOIN sitio.reclamacion_envios e
+    ON e.reclamacion_id = r.id AND e.motivo = 'sin_sello' ORDER BY r.correlativo`)).rows;
+  await equipo(db, `public.sitio_descartar_reclamacion($1, 'robot')`, [b.id]);
+  assert.equal((await panel()).sin_sello_pendientes, 1, 'descartada');
+  await equipo(db, 'public.sitio_reenviar_reclamacion($1)', [c.envio]);
+  assert.equal((await panel()).sin_sello_pendientes, 0, 'su copia salió');
+});
+
+test('el sitio y la base piden el mismo largo mínimo del sello: 31 letras no, 32 sí', async () => {
+  const db = await baseConClave();
+  const pedido = new Request('https://www.coddvisor.com/api/libro', { headers: { 'cf-connecting-ip': '190.42.7.9' } });
+  for (const largo of [SELLO_LARGO_MINIMO - 1, SELLO_LARGO_MINIMO]) {
+    const sello = 's'.repeat(largo);
+    await db.query(`UPDATE vault.decrypted_secrets SET decrypted_secret = $1 WHERE name = 'sitio_sello'`, [sello]);
+    const sirve = largo >= SELLO_LARGO_MINIMO;
+    assert.equal(encabezadosDelSello({ SITIO_SELLO: sello }, pedido) !== null, sirve, `el sitio, con ${largo}`);
+    assert.equal(encabezadosDelSello({ SITIO_SELLO: ` ${sello}\n` }, pedido) !== null, sirve, `el sitio, con ${largo} y espacios en las puntas`);
+    const r = await guardar(db, PARA_BASE({ id: id(largo), correo: `l${largo}@ejemplo.com` }), { 'x-coddvisor-sello': sello, 'x-coddvisor-ip': '190.42.7.9' });
+    assert.equal(r.copia.resultado === 'en_camino', sirve, `la base, con ${largo}`);
+  }
+});
+
+test('un sello con un salto de línea en medio o una tilde no sirve: la hoja se guarda sin sello, no falla', async () => {
+  const pedido = new Request('https://www.coddvisor.com/api/libro', { headers: { 'cf-connecting-ip': '190.42.7.9' } });
+  for (const malo of ['a'.repeat(20) + '\n' + 'a'.repeat(20), 'á'.repeat(40), 'a'.repeat(20) + ' ' + 'a'.repeat(20)]) {
+    assert.equal(encabezadosDelSello({ SITIO_SELLO: malo }, pedido), null, JSON.stringify(malo));
+  }
+  const db = await baseConClave();
+  const red = redFalsa(db);
+  try {
+    const r = await enviar(HOJA(), { SITIO_SELLO: 'a'.repeat(20) + '\n' + 'a'.repeat(20) });
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).copia.motivo, 'sin_sello');
+  } finally { red.restaurar(); }
+});
+
+test('qué se cuenta de una IP: la IPv4, una IPv4 escrita como IPv6, el bloque /64 de una IPv6, o «sin-ip»', async () => {
+  const db = await baseNueva();
+  const casos = [
+    ['190.42.7.9', '190.42.7.9'],
+    ['::ffff:190.42.7.9', '190.42.7.9'],
+    ['2800:200:e840:1a2b::1', '2800:200:e840:1a2b::/64'],
+    ['2800:200:e840:1a2b:ffff:ffff:ffff:fffe', '2800:200:e840:1a2b::/64'],
+    ['2800:200:e840:1a2c::1', '2800:200:e840:1a2c::/64'],
+    [null, 'sin-ip'], ['', 'sin-ip'], ['no-es-una-ip', 'sin-ip'],
+  ];
+  for (const [ip, clave] of casos) assert.equal(await claveDe(db, ip), clave, String(ip));
+  // El grupo sale de esa clave y de la clave al azar del día: la misma dirección, el mismo grupo.
+  assert.equal(await grupoDe(db, '::ffff:190.42.7.9'), await grupoDe(db, '190.42.7.9'));
+  const g = await grupoDe(db, '190.42.7.9');
+  assert.ok(Number.isInteger(g) && g >= 0 && g <= 65535);
+});
+
+test('la clave del día se reemplaza al cambiar el día, solo hacia adelante, y no se lee desde fuera', async () => {
+  const db = await baseNueva();
+  const sal = async (dia) => (await db.query('SELECT sitio.sal_de_hoy($1::date) AS s', [dia])).rows[0].s;
+  const lunes = await sal('2026-12-07');
+  assert.match(lunes, /^[0-9a-f]{64}$/);
+  assert.equal(await sal('2026-12-07'), lunes, 'el mismo día, la misma clave');
+  const martes = await sal('2026-12-08');
+  assert.notEqual(martes, lunes, 'un día nuevo, otra clave: la de ayer se pierde');
+  assert.equal(await sal('2026-12-07'), martes, 'no vuelve atrás');
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM sitio.sal_del_dia')).rows[0].n, 1);
+  await assert.rejects(como(db, 'anon', 'SELECT * FROM sitio.sal_del_dia'), /permission/);
+});
+
+test('las copias se cuentan por grupo de direcciones: una sola dirección no gasta las del día de todos', async () => {
+  const db = await baseConClave();
+  const copia = async (n, ip) => (await registrar(db, { id: id(n), correo: `p${n}@ejemplo.com` }, conSello(ip))).copia;
+  const A = '190.42.7.9';
+  for (const n of [1, 2, 3]) assert.equal((await copia(n, A)).resultado, 'en_camino');
+  assert.equal((await copia(4, A)).motivo, 'tope', 'la cuarta copia del día desde la misma dirección');
+  assert.equal((await copia(5, '::ffff:190.42.7.9')).motivo, 'tope', 'la misma IPv4 escrita como IPv6');
+  assert.equal(await hojas(db), 5, 'la hoja se guarda igual, con su número');
+  assert.equal((await copia(6, await otroGrupo(db, A))).resultado, 'en_camino', 'otra dirección, de otro grupo');
+  // La tabla guarda el día, el grupo y las copias que salieron. Nunca la dirección.
+  const columnas = (await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'sitio'
+    AND table_name = 'copias_por_grupo' ORDER BY ordinal_position`)).rows.map((x) => x.column_name);
+  assert.deepEqual(columnas, ['dia', 'grupo', 'copias']);
+  assert.deepEqual((await db.query('SELECT copias FROM sitio.copias_por_grupo ORDER BY copias DESC')).rows.map((x) => x.copias), [3, 1]);
+  // El tope es un ajuste.
+  await db.exec(`UPDATE sitio.ajustes SET valor = '5' WHERE clave = 'copias_por_ip_dia'`);
+  assert.equal((await copia(7, A)).resultado, 'en_camino');
+});
+
+test('una copia que no salió no gasta el cupo de su grupo', async () => {
+  const db = await baseNueva();
+  await db.query(`INSERT INTO vault.decrypted_secrets VALUES ('sitio_sello', $1)`, [SELLO]);
+  const copia = async (n) => (await registrar(db, { id: id(n), correo: `p${n}@ejemplo.com` }, conSello('190.42.7.9'))).copia;
+  for (const n of [1, 2, 3, 4]) assert.equal((await copia(n)).motivo, 'sin_clave');
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM sitio.copias_por_grupo')).rows[0].n, 0);
+  await db.exec(`INSERT INTO vault.decrypted_secrets VALUES ('resend_api_key', 'clave-de-prueba')`);
+  assert.equal((await copia(5)).resultado, 'en_camino', 'con la clave puesta, la quinta sí sale');
 });
 
 test('la base pide lo que pide el Anexo I y la forma de cada documento', async () => {
@@ -150,8 +319,9 @@ test('la hoja guardada guarda su plazo y su fecha; la copia va a la persona con 
   assert.ok(!/[·]/.test(c.body.text), 'sin punto medio');
 });
 
-test('sin clave en la bóveda la hoja se guarda igual y queda dicho que la copia no salió', async () => {
+test('sin clave de Resend en la bóveda la hoja se guarda igual y queda dicho que la copia no salió', async () => {
   const db = await baseNueva();
+  await db.query(`INSERT INTO vault.decrypted_secrets VALUES ('sitio_sello', $1)`, [SELLO]);
   const r = await registrar(db);
   assert.equal(r.nuevo, true);
   assert.deepEqual(r.copia, { resultado: 'no_salio', motivo: 'sin_clave' });
@@ -167,7 +337,7 @@ test('los topes de copias: la hoja entra, pero el libro no sirve para llenarle e
   assert.deepEqual(segunda.copia, { resultado: 'no_salio', motivo: 'tope' });
   assert.equal((await registrar(db, { id: id(3), correo: 'otra@ejemplo.com' })).copia.resultado, 'en_camino');
   assert.equal((await registrar(db, { id: id(6), correo: 'r.o.s.a+libro@ejemplo.com' })).copia.motivo, 'tope', 'el mismo buzón con +etiqueta y puntos');
-  assert.equal((await anon(db, 'public.sitio_registrar_reclamacion($1)', [{ ...PARA_BASE({ id: id(4), correo: 'x@ejemplo.com' }), sospecha: true }])).copia.motivo, 'sospecha');
+  assert.equal((await guardar(db, { ...PARA_BASE({ id: id(4), correo: 'x@ejemplo.com' }), sospecha: true })).copia.motivo, 'sospecha');
   await db.exec(`UPDATE sitio.ajustes SET valor = '5' WHERE clave = 'reclamaciones_por_dia'`);
   assert.equal((await registrar(db, { id: id(5), correo: 'y@ejemplo.com' })).lleno, true, 'tope de hojas por día');
 });
@@ -337,18 +507,22 @@ function redFalsa(db, { supabaseCaido = false } = {}) {
     if (supabaseCaido) throw new TypeError('fetch failed');
     const args = JSON.parse(op.body);
     const nombres = Object.keys(args);
+    // PostgREST pasa los encabezados a la base en request.headers, con el nombre en minúsculas.
+    const cabeceras = Object.fromEntries(Object.entries(op.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
     try {
-      const r = await como(db, 'anon', `SELECT public.${m[1]}(${nombres.map((n, i) => `${n} => $${i + 1}`).join(', ')}) AS r`, nombres.map((n) => args[n]));
+      const r = await como(db, 'anon', `SELECT public.${m[1]}(${nombres.map((n, i) => `${n} => $${i + 1}`).join(', ')}) AS r`, nombres.map((n) => args[n]), { cabeceras });
       return new Response(JSON.stringify(r.rows[0].r ?? null), { status: 200 });
     } catch (e) {
-      return new Response(JSON.stringify({ code: e.code, message: e.message }), { status: /permission/.test(e.message) ? 401 : 400 });
+      const estado = /permission/.test(e.message) ? 401 : 400;
+      return new Response(JSON.stringify({ code: e.code, message: e.message }), { status: estado });
     }
   };
   return { correosEquipo, restaurar: () => { globalThis.fetch = original; } };
 }
-const enviar = (d, env = {}, origen = 'https://www.coddvisor.com') => onRequestPost({
-  request: new Request('https://www.coddvisor.com/api/libro', { method: 'POST', headers: { origin: origen }, body: JSON.stringify(d) }),
-  env,
+// Como llega a Cloudflare: con el sello del sitio en sus variables y la IP en cf-connecting-ip.
+const enviar = (d, env = {}, origen = 'https://www.coddvisor.com', cabeceras = { 'cf-connecting-ip': '190.42.7.9' }) => onRequestPost({
+  request: new Request('https://www.coddvisor.com/api/libro', { method: 'POST', headers: { origin: origen, ...cabeceras }, body: JSON.stringify(d) }),
+  env: { SITIO_SELLO: SELLO, ...env },
 });
 
 test('la función guarda la hoja, responde su número y avisa al equipo una vez, sin el documento', async () => {
@@ -404,6 +578,56 @@ test('si la base no responde, la función lo dice (503) para que el navegador mu
     assert.equal((await enviar(HOJA())).status, 503);
     assert.equal((await enviar(HOJA({ correo: 'mal' }))).status, 400);
     assert.equal((await enviar(HOJA(), {}, 'https://otro.com')).status, 403);
+  } finally { red.restaurar(); }
+});
+
+test('sin el sello en Cloudflare la hoja se guarda, la copia no sale y el aviso al equipo dice qué revisar', async () => {
+  const db = await baseConClave();
+  const red = redFalsa(db);
+  try {
+    let n = 0;
+    for (const SITIO_SELLO of [undefined, 'corto', 'un-sello-distinto-de-mas-de-32-letras']) {
+      n += 1;
+      const r = await enviar(HOJA({ id: id(n), correo: `p${n}@ejemplo.com` }), { SITIO_SELLO, RESEND_API_KEY: 'clave' });
+      assert.equal(r.status, 200, String(SITIO_SELLO));
+      const c = await r.json();
+      assert.match(c.numero, new RegExp(`^00000000${n}-`));
+      assert.equal(c.copia.motivo, 'sin_sello');
+    }
+    assert.equal((await correos(db)).length, 0, 'ninguna copia salió');
+    assert.equal(red.correosEquipo.length, 3, 'un aviso por hoja, como siempre: no hay alarma aparte');
+    const aviso = red.correosEquipo[0];
+    assert.match(aviso.subject, /^Sin sello: Hoja de reclamación/);
+    assert.match(aviso.text, /SITIO_SELLO/);
+    assert.match(aviso.text, /Enviar otra vez/);
+    assert.ok(!aviso.text.includes('12345678') && !aviso.text.includes('Ejército'), 'ni el documento ni el domicilio');
+  } finally { red.restaurar(); }
+});
+
+test('una hoja sin sello con el campo trampa lleno no avisa al equipo', async () => {
+  const db = await baseConClave();
+  const red = redFalsa(db);
+  try {
+    const r = await enviar({ ...HOJA(), sitio_web: 'https://spam.example' }, { SITIO_SELLO: undefined, RESEND_API_KEY: 'clave' });
+    assert.equal(r.status, 200);
+    assert.equal(red.correosEquipo.length, 0);
+  } finally { red.restaurar(); }
+});
+
+test('la dirección que cuenta es la que da Cloudflare, no la que manda el navegador', async () => {
+  // La función arma los encabezados de cero: un x-coddvisor-ip del navegador no pasa.
+  const pedido = new Request('https://www.coddvisor.com/api/libro', { headers: { 'cf-connecting-ip': '190.42.7.9', 'x-coddvisor-ip': '1.1.1.1' } });
+  assert.equal(encabezadosDelSello({ SITIO_SELLO: SELLO }, pedido)['x-coddvisor-ip'], '190.42.7.9');
+  const db = await baseConClave();
+  await db.exec(`UPDATE sitio.ajustes SET valor = '1' WHERE clave = 'copias_por_ip_dia'`);
+  const red = redFalsa(db);
+  try {
+    const desde = async (n, cf, inventada) => (await (await enviar(HOJA({ id: id(n), correo: `p${n}@ejemplo.com` }), {}, undefined,
+      { 'cf-connecting-ip': cf, 'x-coddvisor-ip': inventada })).json()).copia;
+    assert.equal((await desde(1, '190.42.7.9', '1.1.1.1')).resultado, 'en_camino');
+    assert.equal((await desde(2, '190.42.7.9', '8.8.8.8')).motivo, 'tope', 'cambiar x-coddvisor-ip no da otra copia');
+    // Otra dirección de Cloudflare, de otro grupo, sí: a la base le llegó la IP de verdad.
+    assert.equal((await desde(3, await otroGrupo(db, '190.42.7.9'), '190.42.7.9')).resultado, 'en_camino');
   } finally { red.restaurar(); }
 });
 
