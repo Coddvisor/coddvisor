@@ -251,7 +251,7 @@ function tocaConPatron(ruta, ambiente, modo) {
   const tramos = plegar(path.resolve(ruta)).split('/').slice(1);
   const primero = tramos.findIndex((t) => COMODIN.test(t));
   const fijo = clave(`/${tramos.slice(0, primero).join('/')}`, ambiente).split('/').filter(Boolean);
-  const patron = [...fijo.map((t) => new RegExp(`^${escaparRegex(t)}$`)), ...tramos.slice(primero).map((t) => new RegExp(`^${comodinARegex(t)}$`))];
+  const patron = [...fijo.map((t) => new RegExp(`^${escaparRegex(t)}$`)), ...tramos.slice(primero).map(regexDeTramo)];
   return laPared(ambiente).raices.some((raiz) => {
     const r = raiz.split('/').filter(Boolean);
     const n = Math.min(patron.length, r.length);
@@ -262,6 +262,17 @@ function tocaConPatron(ruta, ambiente, modo) {
 }
 
 const escaparRegex = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Un tramo con comodines, como expresión regular. Un corchete que no es un
+// comodín que sirva (código con y["a-b"], un rango al revés como [z-a]) se
+// compara como texto: la terminal tampoco lo expande.
+function regexDeTramo(tramo) {
+  try {
+    return new RegExp(`^${comodinARegex(tramo)}$`);
+  } catch {
+    return new RegExp(`^${escaparRegex(tramo)}$`);
+  }
+}
 function comodinARegex(tramo) {
   let re = '';
   for (let i = 0; i < tramo.length; i++) {

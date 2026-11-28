@@ -878,6 +878,44 @@ describe('lo que encontró la revisión independiente', () => {
   });
 });
 
+// El 28-nov-2026, ya instalada, la pared falló con un ruby -e que leía
+// y["cancel-in-progress"]: tomó los corchetes por un comodín, armó un rango al
+// revés (l-i) y se cayó. Negó, como debe al fallar, pero frenó trabajo normal.
+describe('un corchete que no es un comodín no hace fallar la pared', () => {
+  test('código con corchetes en ruby -e, node -e o python3 -c pasa', () => {
+    for (const orden of [
+      `ruby -e 'require "yaml"; y = YAML.load_file("a.yml"); puts y["concurrency"]["cancel-in-progress"]'`,
+      `node -e "const x = {}; console.log(x['cancel-in-progress'])"`,
+      `python3 -c 'print({"z-a": 1}["z-a"])'`,
+    ]) {
+      sigue(enSuCopia(orden), orden);
+    }
+  });
+
+  test('un comodín con un rango al revés se compara como texto, y dentro de la pared sigue preguntando', () => {
+    sigue(enSuCopia(`rm ${PRINCIPAL}/notas/[z-a]*.txt`), 'rango al revés fuera de la pared');
+    preguntaOrden(`rm ${H}/[z-a]*`);
+  });
+
+  test('no se cae con miles de órdenes al azar hechas de lo que le importa a la terminal', () => {
+    // Siempre las mismas órdenes (la semilla es fija): si una se cae, se repite.
+    const programas = ['cp', 'rm', 'node -e', 'python3 -c', 'ruby -e', 'tee', 'sed -i', 'git -C', 'tar -xf x -C', 'mv', 'ln', 'echo x >', 'cat', 'claude -p', 'find . -exec cp x', 'env -C'];
+    const piezas = ['[', ']', '{', '}', '*', '?', '-', 'z', 'a', '/', '~', '$', '"', "'", '\\', ' ', ',', '..', '.claude', 'hooks', 'settings.json', '(', ')', '!', ':', '=', 'é', 'ſ', '\u0000', '`', '#', ';', '|', '&', '>', '<', '%', '^', '@'];
+    let semilla = 20261128;
+    const azar = (n) => {
+      semilla = (semilla * 1103515245 + 12345) % 2147483648;
+      return semilla % n;
+    };
+    for (let i = 0; i < 20000; i++) {
+      let palabra = '';
+      for (let k = 0, largo = 1 + azar(24); k < largo; k++) palabra += piezas[azar(piezas.length)];
+      const orden = `${programas[azar(programas.length)]} ${palabra}`;
+      assert.doesNotThrow(() => enSuCopia(orden), orden);
+      assert.doesNotThrow(() => enLaApp('Write', { file_path: `${PRINCIPAL}/${palabra}`, content: '' }), palabra);
+    }
+  });
+});
+
 describe('cada negación dice el camino correcto', () => {
   test('a quién le toca y por dónde se hace', () => {
     assert.match(bash('gh pr merge 99999').motivo, /fundadora/);
