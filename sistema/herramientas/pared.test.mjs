@@ -324,6 +324,10 @@ describe('deja pasar el trabajo de todos los días', () => {
       assert.equal(herramienta(nombre, { file_path: '/repo/x' }).decision, 'seguir', nombre);
     }
   });
+
+  test('el monitor que solo escucha un WebSocket no corre ninguna orden', () => {
+    assert.equal(herramienta('Monitor', { ws: { url: 'wss://inventado.invalid/eventos' }, description: 'x', timeout_ms: 1000 }).decision, 'seguir');
+  });
 });
 
 // Nombres de servidor de conectores como aparecen en la app (un código), en la

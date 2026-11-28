@@ -95,6 +95,8 @@ export function decidir(entrada, ambiente = AMBIENTE) {
   const nombre = entrada.tool_name;
   const datos = entrada.tool_input ?? {};
   const cwd = typeof entrada.cwd === 'string' ? entrada.cwd : process.cwd();
+  // El monitor que escucha un WebSocket no corre ninguna orden.
+  if (nombre === 'Monitor' && datos.command === undefined && datos.ws !== undefined) return SEGUIR;
   if (nombre === 'Bash' || nombre === 'Monitor') return revisarTexto(datos.command, cwd, ambiente);
   if (nombre.startsWith('mcp__')) return revisarConector(nombre, datos, cwd, ambiente);
   return SEGUIR;
