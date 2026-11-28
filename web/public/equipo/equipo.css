@@ -139,6 +139,15 @@ thead th { color:var(--texto-2); font-weight:600; font-size:13px; }
 .chip-estado { padding:4px 10px; border-radius:999px; font-size:13px; font-weight:600; margin-right:auto; }
 .chip-estado.pendiente { background:var(--aviso-fondo); color:var(--aviso); }
 .chip-estado.hecho { background:var(--correcto-fondo); color:var(--correcto); }
+.chip-estado.vencido { background:var(--error-fondo); color:var(--error); }
+
+/* ---------- Libro de reclamaciones ---------- */
+.aviso-panel { margin:12px 0 0; padding:10px 14px; border-radius:10px; background:var(--aviso-fondo); color:var(--aviso); font-size:14px; }
+.recl-texto { white-space:pre-line; font-size:15px; line-height:1.5; }
+.recl-texto-t { color:var(--texto-2); font-size:12px; display:block; }
+.recl-respuesta { border-left:3px solid var(--borde); padding-left:10px; display:grid; gap:4px; }
+.recl-envio { font-size:13px; color:var(--texto-2); display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.recl-envio.mal { color:var(--error); }
 
 @media (max-width: 520px) {
   .tile-val { font-size:26px; }

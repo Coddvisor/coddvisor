@@ -1,0 +1,210 @@
+---
+// /libro-de-reclamaciones/: el libro de reclamaciones virtual de Coddvisor, para todo el sitio y la
+// comunidad. Se usa sin cuenta. La hoja tiene las cuatro partes del Anexo I del D.S. 011-2011-PCM:
+// quién es el proveedor, quién reclama, lo que contrató y su reclamo o queja; la quinta, la
+// respuesta, la escribe el equipo desde /equipo/.
+//
+// Al enviar, public/libro.js la manda a /api/libro (functions/api/libro.js). La base le da su número
+// y su plazo, y le manda la copia al correo. La pantalla muestra la hoja completa, lista para
+// imprimir o guardar en PDF: es su constancia aunque el correo no llegue.
+// Lo que pide la hoja, las listas y los topes salen de servidor/libro.js; el proveedor, de
+// servidor/titular.js.
+import Base from '../layouts/Base.astro';
+import { titular, nombreLegal } from '../../servidor/titular.js';
+import { listas, tipos, bienes, documentos, largos, moneda, PLAZO_DIAS_HABILES } from '../../servidor/libro.js';
+---
+<Base
+  titulo="Libro de Reclamaciones | Coddvisor"
+  descripcion="Deje su reclamo o queja en el libro de reclamaciones virtual de Coddvisor, sin crear una cuenta. Le enviamos una copia a su correo y le respondemos en 15 días hábiles.">
+
+<section class="portada portada--interior osc" aria-labelledby="lr-t">
+  <div class="brillo brillo--ambar" aria-hidden="true"></div>
+  <div class="enmarcado interior-in">
+    <span class="franja-sello" aria-hidden="true"></span>
+    <p class="rotulo portada-rot">Libro de Reclamaciones</p>
+    <h1 class="portada-t interior-t" id="lr-t">Cuéntenos qué pasó. <span class="cel">Le respondemos por escrito.</span></h1>
+    <p class="portada-baj">Si no está conforme con lo que contrató o con cómo le atendimos, déjelo aquí. No necesita una cuenta. Le enviamos una copia a su correo al momento y le respondemos en {PLAZO_DIAS_HABILES} días hábiles como máximo.</p>
+  </div>
+</section>
+
+<article class="guia" aria-labelledby="lr-hoja-t">
+  <div class="col guia-in">
+    <script type="application/json" data-libro-listas set:html={JSON.stringify(listas).replace(/</g, '\\u003c')}></script>
+
+    <section class="lr-proveedor" aria-labelledby="lr-prov-t">
+      <h2 class="lr-rot" id="lr-prov-t">Proveedor</h2>
+      <p class="lr-prov-nombre">{nombreLegal()}</p>
+      <dl class="lr-dl">
+        {titular.ruc && <><dt>RUC</dt><dd>{titular.ruc}</dd></>}
+        {titular.domicilio && <><dt>Domicilio</dt><dd>{titular.domicilio}</dd></>}
+        <dt>Correo</dt><dd><a href={'mailto:' + titular.correo}>{titular.correo}</a></dd>
+      </dl>
+    </section>
+
+    <div data-libro-formulario>
+      <h2 class="titular guia-t" id="lr-hoja-t">Hoja de reclamación</h2>
+      <div class="lr-tipos">
+        {tipos.map((t) => <p><b>{t.texto}:</b> {t.explica.charAt(0).toLowerCase() + t.explica.slice(1)}</p>)}
+      </div>
+
+      <form class="form lr-form" data-libro novalidate aria-labelledby="lr-hoja-t">
+        <fieldset class="lr-parte campo--ancho">
+          <legend>1. Sus datos</legend>
+          <div class="campo campo--ancho">
+            <label for="lr-nombre">Su nombre completo</label>
+            <input id="lr-nombre" name="nombre" type="text" maxlength={largos.nombre} autocomplete="name" required>
+          </div>
+          <div class="campo">
+            <label for="lr-doc-tipo">Documento</label>
+            <select id="lr-doc-tipo" name="documento_tipo" required>
+              {documentos.map((d) => <option value={d.codigo}>{d.texto}</option>)}
+            </select>
+          </div>
+          <div class="campo">
+            <label for="lr-doc-num">Número</label>
+            <input id="lr-doc-num" name="documento_numero" type="text" maxlength="20" autocomplete="off" inputmode="numeric" required aria-describedby="lr-doc-ayuda">
+            <small class="lr-ayuda" id="lr-doc-ayuda" data-doc-ayuda>{documentos[0].ayuda}</small>
+          </div>
+          <div class="campo campo--ancho">
+            <label for="lr-domicilio">Su domicilio <small>Calle, número, distrito y provincia.</small></label>
+            <input id="lr-domicilio" name="domicilio" type="text" maxlength={largos.domicilio} autocomplete="street-address" required>
+          </div>
+          <div class="campo">
+            <label for="lr-correo">Su correo <small>Ahí le llegan la copia y la respuesta.</small></label>
+            <input id="lr-correo" name="correo" type="email" maxlength={largos.correo} autocomplete="email" inputmode="email" required>
+          </div>
+          <div class="campo">
+            <label for="lr-telefono">Su teléfono <small>(opcional)</small></label>
+            <input id="lr-telefono" name="telefono" type="tel" maxlength={largos.telefono} autocomplete="tel" inputmode="tel">
+          </div>
+          <label class="lr-check campo--ancho"><input type="checkbox" name="es_menor_de_edad" data-menor> Soy menor de edad</label>
+          <div class="campo campo--ancho" data-apoderado hidden>
+            <label for="lr-apoderado">Nombre de su padre, su madre o quien le represente</label>
+            <input id="lr-apoderado" name="apoderado_nombre" type="text" maxlength={largos.apoderado} autocomplete="off">
+            <small class="lr-ayuda">Arriba, escriba el domicilio, el teléfono y el correo de esa persona: a ese correo le enviaremos la copia y la respuesta.</small>
+          </div>
+        </fieldset>
+
+        <fieldset class="lr-parte campo--ancho">
+          <legend>2. Lo que contrató</legend>
+          <fieldset class="campo campo--fichas campo--ancho">
+            <legend>¿Fue un producto o un servicio?</legend>
+            <div class="fichas lr-fichas">
+              {bienes.map((b, i) => <label class="ficha"><input type="radio" name="bien_tipo" value={b.codigo} checked={i === 0}><span>{b.texto}</span></label>)}
+            </div>
+          </fieldset>
+          <div class="campo campo--ancho">
+            <label for="lr-bien">¿Cuál? <small>Por ejemplo: «el plan mensual del sistema» o «la comunidad».</small></label>
+            <input id="lr-bien" name="bien_descripcion" type="text" maxlength={largos.bien_descripcion} autocomplete="off" required>
+          </div>
+          <div class="campo">
+            <label for="lr-monto">Monto que reclama <small>(opcional, en soles)</small></label>
+            <input id="lr-monto" name="monto" type="text" inputmode="decimal" maxlength="20" autocomplete="off" placeholder={moneda.simbolo + ' 0.00'}>
+          </div>
+        </fieldset>
+
+        <fieldset class="lr-parte campo--ancho">
+          <legend>3. Su reclamo o queja</legend>
+          <fieldset class="campo campo--fichas campo--ancho">
+            <legend>¿Qué es?</legend>
+            <div class="fichas lr-fichas">
+              {tipos.map((t, i) => <label class="ficha"><input type="radio" name="tipo" value={t.codigo} checked={i === 0}><span>{t.texto}</span></label>)}
+            </div>
+            <small class="lr-ayuda" data-tipo-ayuda aria-live="polite">{tipos[0].explica}</small>
+          </fieldset>
+          <div class="campo campo--ancho">
+            <label for="lr-detalle">¿Qué pasó? <small>Con fechas, si las recuerda.</small></label>
+            <textarea id="lr-detalle" name="detalle" rows="6" maxlength={largos.detalle} required></textarea>
+          </div>
+          <div class="campo campo--ancho">
+            <label for="lr-pedido">¿Qué nos pide que hagamos?</label>
+            <textarea id="lr-pedido" name="pedido" rows="3" maxlength={largos.pedido} required placeholder="Por ejemplo: que me devuelvan lo cobrado de más."></textarea>
+          </div>
+          <label class="lr-check campo--ancho"><input type="checkbox" name="pide_carta"> Quiero la respuesta también por carta a mi domicilio <small>Siempre se la enviamos a su correo.</small></label>
+        </fieldset>
+
+        <div class="trampa" aria-hidden="true"><label>Sitio web <input type="text" name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+
+        <button type="submit" class="btn form-btn">Enviar mi hoja</button>
+        <p class="form-nota">Le respondemos en {PLAZO_DIAS_HABILES} días hábiles como máximo, sin prórroga. Presentar un reclamo no le impide acudir a otras vías de solución de controversias ni es requisito previo para presentar una denuncia ante el Indecopi. <a href="/privacidad/#libro">Qué hacemos con sus datos</a>.</p>
+        <p class="form-estado" data-libro-estado role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <!-- La hoja ya guardada: su constancia. Es lo único que sale al imprimir. -->
+    <section class="lr-hoja" data-libro-hoja hidden aria-labelledby="lr-lista-t" tabindex="-1">
+      <p class="lr-rot">Su hoja quedó guardada</p>
+      <h2 class="titular guia-t" id="lr-lista-t">Hoja de reclamación N.° <span data-h="numero"></span></h2>
+      <p class="lr-plazo">Le responderemos a <b data-h="correo"></b> a más tardar el <b data-h="responder_hasta_texto"></b>.</p>
+      <p class="lr-copia" data-libro-copia role="status" aria-live="polite"></p>
+      <dl class="lr-dl lr-dl--hoja" data-libro-detalle></dl>
+      <p class="lr-legal">Presentar un reclamo no le impide acudir a otras vías de solución de controversias ni es requisito previo para presentar una denuncia ante el Indecopi.</p>
+      <div class="lr-acciones">
+        <button type="button" class="btn" data-libro-imprimir>Imprimir o guardar en PDF</button>
+        <button type="button" class="btn-2 btn-2--claro" data-libro-otra>Dejar otra hoja</button>
+      </div>
+    </section>
+
+    <!-- Si la base no responde: la hoja completa, para mandarla por correo. Nada se pierde. -->
+    <section class="lr-respaldo" data-libro-respaldo hidden aria-labelledby="lr-resp-t" tabindex="-1">
+      <h2 class="titular" id="lr-resp-t">No pudimos guardar su hoja</h2>
+      <p>No es su culpa: nuestro sistema no respondió. Lo que escribió sigue en este navegador. Puede intentarlo otra vez en unos minutos, o mandárnosla ahora por correo y la anotamos en el libro con la fecha de hoy.</p>
+      <textarea readonly rows="10" data-libro-respaldo-texto aria-label="Su hoja, lista para copiar"></textarea>
+      <div class="lr-acciones">
+        <a class="btn" data-libro-correo href={'mailto:' + titular.correo}>Enviar por correo</a>
+        <button type="button" class="btn-2 btn-2--claro" data-libro-copiar>Copiar la hoja</button>
+        <button type="button" class="btn-2 btn-2--claro" data-libro-reintentar>Intentar otra vez</button>
+      </div>
+    </section>
+  </div>
+</article>
+
+<script is:inline src="/libro.js" defer></script>
+<style is:global>
+  .lr-rot { font:700 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--texto-2); }
+  .lr-proveedor { padding:20px 22px; border:1px solid var(--borde); border-radius:18px; background:var(--tarjeta); margin-bottom:40px; }
+  .lr-prov-nombre { margin-top:6px; font-size:20px; font-weight:700; color:var(--cobalto); }
+  .lr-dl { margin:10px 0 0; display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; font-size:16px; line-height:1.5; }
+  .lr-dl dt { font-weight:600; color:var(--texto-2); }
+  .lr-dl dd { margin:0; color:var(--cobalto); overflow-wrap:anywhere; white-space:pre-line; }
+  .lr-dl a { color:var(--azul-real); text-underline-offset:3px; }
+  .lr-tipos { margin-top:14px; display:grid; gap:6px; font-size:16px; line-height:1.55; color:var(--texto-2); }
+  .lr-tipos b { color:var(--cobalto); }
+  .lr-form { margin-top:24px; box-shadow:none; border:1px solid var(--borde); }
+  .lr-parte { margin:0; padding:0; border:0; min-width:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; }
+  .lr-parte > legend { padding:0; margin-bottom:4px; font-size:18px; font-weight:700; color:var(--cobalto); }
+  .lr-parte + .lr-parte { padding-top:20px; border-top:1px solid var(--borde); }
+  .lr-form textarea { width:100%; border:2px solid var(--borde-fuerte); border-bottom-color:var(--texto-3); border-radius:14px; padding:12px 14px; font:inherit; font-size:16px; line-height:1.5; background:var(--tarjeta); color:var(--cobalto); resize:vertical; }
+  .lr-form label small, .lr-ayuda { display:block; font-weight:400; color:var(--texto-2); font-size:13px; line-height:1.45; }
+  .lr-ayuda { margin-top:2px; }
+  .lr-fichas { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .lr-check { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:2px 10px; min-height:48px; font-size:15px; font-weight:600; cursor:pointer; }
+  .lr-check input { width:22px; height:22px; margin:0; accent-color:var(--azul-real); }
+  .lr-check small { grid-column:2; font-weight:400; color:var(--texto-2); font-size:13px; }
+  .lr-form [aria-invalid="true"] { border-color:var(--error); }
+  .lr-hoja, .lr-respaldo { outline:none; }
+  .lr-plazo { margin-top:14px; font-size:18px; line-height:1.6; color:var(--texto-2); }
+  .lr-plazo b { color:var(--cobalto); }
+  .lr-copia { margin-top:12px; padding:12px 16px; border-radius:14px; background:var(--superficie); font-size:15px; line-height:1.5; color:var(--cobalto); }
+  .lr-copia:empty { display:none; }
+  .lr-copia.mal { background:var(--aviso-fondo); color:var(--aviso); }
+  .lr-dl--hoja { margin-top:24px; padding:20px 22px; border:1px solid var(--borde); border-radius:18px; background:var(--tarjeta); }
+  .lr-dl--hoja .lr-sec { grid-column:1 / -1; margin-top:10px; font:700 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--texto-2); }
+  .lr-dl--hoja .lr-sec:first-child { margin-top:0; }
+  .lr-legal { margin-top:16px; font-size:14px; line-height:1.5; color:var(--texto-2); }
+  .lr-acciones { margin-top:24px; display:flex; flex-wrap:wrap; gap:12px; }
+  .lr-acciones .btn-2--claro { width:auto; }
+  .lr-respaldo p { margin-top:12px; font-size:17px; line-height:1.6; color:var(--texto-2); }
+  .lr-respaldo textarea { margin-top:16px; width:100%; border:2px solid var(--borde-fuerte); border-radius:14px; padding:12px 14px; font:400 14px/1.5 var(--mono); background:var(--tarjeta); color:var(--cobalto); resize:vertical; }
+  @media (max-width:520px) { .lr-dl { grid-template-columns:1fr; gap:2px; } .lr-dl dd { margin-bottom:8px; } }
+  @media print {
+    /* Al imprimir sale solo la hoja guardada, con el proveedor arriba. */
+    body:has([data-libro-hoja]:not([hidden])) .portada,
+    body:has([data-libro-hoja]:not([hidden])) .pie,
+    body:has([data-libro-hoja]:not([hidden])) .lr-acciones,
+    body:has([data-libro-hoja]:not([hidden])) .lr-copia { display:none; }
+    .lr-dl--hoja, .lr-proveedor { border:1px solid #999; break-inside:auto; }
+    .guia { padding:0; }
+  }
+</style>
+</Base>
