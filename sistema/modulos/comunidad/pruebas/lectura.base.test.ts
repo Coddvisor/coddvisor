@@ -1,0 +1,237 @@
+// Lo que lee la comunidad para sus páginas, contra la base en memoria y con el
+// rol de la aplicación, como lo hará el servicio: las tres vistas con su
+// cursor, en todo el país y en un espacio; un hilo armado; la búsqueda; los
+// espacios; la apertura; cómo se presenta cada perfil y el caso de lo sin
+// firma. Y que ninguna consulta del módulo lea el negocio de un perfil sin
+// pasar por el mínimo de perfiles.
+
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { after, before, describe, it } from "node:test";
+import {
+  armarHilo, buscar, casos, escribirCursor, leerCursor, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios, listarHilos,
+  permiteLeer, presentaciones, sacarUnaDeLaTanda, type HiloEnLista,
+} from "#modulos/comunidad";
+import { crearComunidad, PAIS, uuid7, type Comunidad, type Persona } from "./apoyo.ts";
+
+let c: Comunidad;
+const vecinas: Persona[] = [];
+const ids = (hilos: readonly HiloEnLista[]): string[] => hilos.map((h) => h.raiz);
+
+before(async () => {
+  c = await crearComunidad();
+  // Doce bodegas de Arequipa de 2 a 5: su descripción alcanza el mínimo de 10.
+  for (let i = 0; i < 12; i += 1) vecinas.push(await c.persona("Vecina"));
+});
+after(async () => { await c.cerrar(); });
+
+describe("las vistas y el cursor, puros", () => {
+  it("la vista que pide la dirección, la de omisión, y ninguna inventada", () => {
+    assert.equal(leerVista(null), "sirvio");
+    assert.equal(leerVista(""), "sirvio");
+    assert.equal(leerVista("nuevo"), "nuevo");
+    assert.equal(leerVista("sin_responder"), "sin_responder");
+    assert.equal(leerVista("todo"), null);
+  });
+
+  it("un cursor se lee sin creerle: con forma, dentro de un bigint y sin ceros adelante", () => {
+    const raiz = uuid7();
+    assert.equal(leerCursor(null), null);
+    assert.deepEqual(leerCursor(`123.${raiz}`), { clave: "123", raiz });
+    assert.deepEqual(leerCursor(`-45.${raiz}`), { clave: "-45", raiz });
+    assert.deepEqual(leerCursor(escribirCursor({ clave: "9223372036854775807", raiz })), { clave: "9223372036854775807", raiz });
+    for (const malo of [`9223372036854775808.${raiz}`, `0123.${raiz}`, `-0.${raiz}`, `12.${raiz.toUpperCase()}`, "12", `12.${raiz}.1`, `1e5.${raiz}`, `12 .${raiz}`]) {
+      assert.equal(leerCursor(malo), undefined, malo);
+    }
+  });
+
+  it("el hilo: la elegida arriba, después lo que sirvió a más personas, y lo retirado sin respuestas no aparece", () => {
+    const r = (id: string, nivel: 1 | 2, padre: string, personas: number, publicadoMs: number, enCirculacion = true) => ({ id, nivel, padre, personas, publicadoMs, enCirculacion });
+    const ramas = armarHilo([
+      r("a", 1, "p", 1, 10), r("b", 1, "p", 5, 20), r("c", 1, "p", 5, 15), r("d", 1, "p", 9, 30, false), r("e", 1, "p", 0, 40, false),
+      r("d1", 2, "d", 0, 50), r("b2", 2, "b", 0, 70), r("b1", 2, "b", 3, 60), r("b3", 2, "b", 0, 80, false),
+    ], "a");
+    assert.deepEqual(ramas.map((x) => x.respuesta.id), ["a", "d", "c", "b"]);
+    assert.deepEqual(ramas.map((x) => x.esLaElegida), [true, false, false, false]);
+    assert.deepEqual(ramas.find((x) => x.respuesta.id === "b")?.respuestas.map((x) => x.id), ["b1", "b2"]);
+  });
+});
+
+describe("las tres vistas, con el rol de la aplicación", () => {
+  it("«Lo nuevo» del país, de la más nueva a la más vieja, por páginas que siguen donde quedaron", async () => {
+    const rosa = await c.persona("Rosa");
+    const publicadas: string[] = [];
+    for (let i = 0; i < LIMITES_DE_LA_COMUNIDAD.hilosPorPagina + 3; i += 1) {
+      const id = await c.publicar(rosa, { texto: `Pregunta número ${String(i)} sobre la caja del negocio.` });
+      await c.envejecer(id, 1000 - i);
+      publicadas.push(id);
+    }
+    const primera = await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: null }, "nuevo", null));
+    assert.equal(primera.hilos.length, LIMITES_DE_LA_COMUNIDAD.hilosPorPagina);
+    assert.notEqual(primera.siguiente, null);
+    const segunda = await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: null }, "nuevo", primera.siguiente));
+    const todas = [...ids(primera.hilos), ...ids(segunda.hilos)];
+    // Las de esta prueba, en orden, sin repetirse y sin saltarse ninguna.
+    const nuestras = todas.filter((id) => publicadas.includes(id));
+    assert.deepEqual(nuestras, [...publicadas].reverse().slice(0, nuestras.length));
+    assert.equal(new Set(todas).size, todas.length);
+  });
+
+  it("«Lo que más sirvió» pone arriba lo que sirvió a más personas", async () => {
+    const [rosa, luz] = [await c.persona("Rosa"), await c.persona("Luz")];
+    const poco = await c.publicar(rosa, { espacio: "planilla", texto: "¿Cuánto le pago a mi ayudante por la gratificación?" });
+    const mucho = await c.publicar(luz, { espacio: "planilla", texto: "¿Cómo calculo la CTS de mi ayudante de la bodega?" });
+    for (const v of vecinas.slice(0, 4)) await c.marcar(v, mucho);
+    await c.marcar(vecinas[5] as Persona, poco);
+    const pagina = await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: "planilla" }, "sirvio", null));
+    assert.deepEqual(ids(pagina.hilos).filter((id) => id === poco || id === mucho), [mucho, poco]);
+    assert.equal(pagina.hilos.find((h) => h.raiz === mucho)?.personas, 4);
+  });
+
+  it("«Sin responder» trae solo preguntas sin respuestas de otros, y lo que responde quien preguntó no cuenta", async () => {
+    const [rosa, luz] = [await c.persona("Rosa"), await c.persona("Luz")];
+    const sola = await c.publicar(rosa, { espacio: "inventario", texto: "¿Cada cuánto cuento el inventario de la bodega?" });
+    await c.responder(rosa, sola, "Lo pregunto porque me faltan cosas cada semana.");
+    const respondida = await c.publicar(rosa, { espacio: "inventario", texto: "¿Cómo guardo el arroz para que no se dañe?" });
+    await c.responder(luz, respondida, "En baldes con tapa, lejos del piso y de la humedad.");
+    const corto = await c.publicar(rosa, { espacio: "inventario", tipo: "corto", texto: "Hoy llegó la mercadería completa." });
+    const pagina = await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: "inventario" }, "sin_responder", null));
+    assert.ok(ids(pagina.hilos).includes(sola));
+    assert.ok(!ids(pagina.hilos).includes(respondida));
+    assert.ok(!ids(pagina.hilos).includes(corto));
+  });
+
+  it("en el espacio de un rubro sale lo que se puso también ahí; lo retirado no sale en ninguna", async () => {
+    const rosa = await c.persona("Rosa");
+    const doble = await c.publicar(rosa, { espacio: "caja", segundo: "bodega", texto: "¿Cómo cuadro la caja de la bodega al cerrar?" });
+    const retirada = await c.publicar(rosa, { espacio: "caja", segundo: "bodega", texto: "Esta pregunta la voy a retirar enseguida." });
+    await c.retirar(rosa, retirada);
+    for (const espacio of ["bodega", "caja"]) {
+      const pagina = await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio }, "nuevo", null));
+      assert.ok(ids(pagina.hilos).includes(doble), espacio);
+      assert.ok(!ids(pagina.hilos).includes(retirada), espacio);
+    }
+    const hilo = (await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: "bodega" }, "nuevo", null))).hilos.find((h) => h.raiz === doble);
+    assert.deepEqual([hilo?.espacio, hilo?.segundoEspacio], ["caja", "bodega"]);
+  });
+
+  it("un cursor de otra vista o inventado no rompe nada: sigue desde ese punto", async () => {
+    const cursor = leerCursor(`5.${uuid7()}`);
+    assert.ok(cursor);
+    const pagina = await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: null }, "sirvio", cursor));
+    assert.ok(pagina.hilos.every((h) => h.personas >= 0));
+  });
+});
+
+describe("un hilo", () => {
+  it("trae la publicación con sus respuestas, la elegida y a cuántas personas les sirvió cada una", async () => {
+    const [rosa, luz, ana, eva] = [await c.persona("Rosa"), await c.persona("Luz"), await c.persona("Ana"), await c.persona("Eva")];
+    const raiz = await c.publicar(rosa, { texto: "¿Le entrego el producto si el cliente me muestra el yapeo en su celular?" });
+    const r1 = await c.responder(luz, raiz, "No, hasta verlo en los movimientos de la app de su negocio.");
+    const r2 = await c.responder(ana, r1, "Yo hago lo mismo. Y no me fío del mensaje de texto.");
+    const r3 = await c.responder(eva, raiz, "Espere a que le llegue el aviso de la app, aunque haya cola.");
+    await c.elegir(rosa, raiz, r3);
+    await c.marcar(ana, r1);
+    const hilo = await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, raiz));
+    assert.ok(hilo);
+    assert.deepEqual([hilo.publicacion.enCirculacion, hilo.publicacion.respuestas, hilo.publicacion.elegida], [true, 2, r3]);
+    assert.equal(hilo.publicacion.autor.autoria, "perfil");
+    assert.equal(hilo.publicacion.autor.perfil, rosa.perfil);
+    const ramas = armarHilo(hilo.respuestas, hilo.publicacion.elegida);
+    assert.deepEqual(ramas.map((x) => x.respuesta.id), [r3, r1]);
+    assert.deepEqual(ramas[1]?.respuestas.map((x) => x.id), [r2]);
+    assert.equal(ramas[1]?.respuesta.personas, 1);
+  });
+
+  it("lo retirado vuelve sin su texto; un hilo retirado, sin sus respuestas; uno de otro país o que no existe, nada", async () => {
+    const [rosa, luz, ana] = [await c.persona("Rosa"), await c.persona("Luz"), await c.persona("Ana")];
+    const raiz = await c.publicar(rosa);
+    const r1 = await c.responder(luz, raiz);
+    await c.responder(ana, r1, "Gracias, a mí también me sirvió saberlo.");
+    await c.retirar(luz, r1);
+    const hilo = await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, raiz));
+    const retirada = hilo?.respuestas.find((x) => x.id === r1);
+    assert.deepEqual([retirada?.texto, retirada?.enCirculacion], [null, false]);
+    // Queda su lugar, porque tiene una respuesta de otra persona.
+    assert.equal(armarHilo(hilo?.respuestas ?? [], null)[0]?.respuesta.id, r1);
+    await c.retirar(rosa, raiz);
+    const fuera = await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, raiz));
+    assert.deepEqual([fuera?.publicacion.enCirculacion, fuera?.publicacion.texto, fuera?.respuestas.length], [false, null, 0]);
+    assert.equal(await c.comoLaAplicacion(async (t) => await leerHilo(t, "CO", raiz)), null);
+    assert.equal(await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, uuid7())), null);
+  });
+});
+
+describe("la búsqueda", () => {
+  it("encuentra sin tildes y por la raíz de la palabra, solo publicaciones en circulación del país", async () => {
+    const rosa = await c.persona("Rosa");
+    const credito = await c.publicar(rosa, { espacio: "finanzas", texto: "¿Dónde saco un Crédito para mi bodega en Tacna sin tanto papeleo?" });
+    const ventas = await c.publicar(rosa, { espacio: "finanzas", texto: "Las ventas del último año bajaron en mi panadería de Tacna." });
+    const encontradas = async (texto: string) => ids(await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, texto)));
+    assert.deepEqual(await encontradas("credito tacna"), [credito]);
+    assert.deepEqual(await encontradas("venta panaderia"), [ventas]);
+    assert.deepEqual(await encontradas("tacna"), (await encontradas("tacna")).filter((id) => id === credito || id === ventas));
+    await c.retirar(rosa, credito);
+    assert.deepEqual(await encontradas("credito tacna"), []);
+    assert.deepEqual(await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, "")), []);
+    // Un país sin su búsqueda configurada no busca: un ajuste que falta rechaza la acción (CV306).
+    await assert.rejects(c.comoLaAplicacion(async (t) => await buscar(t, "CO", "tacna")), { code: "CV306" });
+  });
+});
+
+describe("los espacios, la apertura y las firmas", () => {
+  it("los espacios del país: los temas primero, en su orden", async () => {
+    const espacios = await c.comoLaAplicacion(async (t) => await listarEspacios(t, PAIS));
+    assert.deepEqual(espacios.slice(0, 3).map((e) => e.codigo), ["planilla", "caja", "sunat"]);
+    assert.ok(espacios.some((e) => e.tipo === "rubro" && e.codigo === "bodega"));
+    assert.ok(espacios.some((e) => e.tipo === "region" && e.codigo === "arequipa"));
+    assert.deepEqual(await c.comoLaAplicacion(async (t) => await listarEspacios(t, "CO")), []);
+  });
+
+  it("la apertura: el Perú abierto para leer; un país sin fila, cerrado", async () => {
+    assert.equal(await c.comoLaAplicacion(async (t) => await permiteLeer(t, PAIS)), true);
+    assert.equal(await c.comoLaAplicacion(async (t) => await permiteLeer(t, "CO")), false);
+  });
+
+  it("cada perfil se presenta con lo que comparten al menos 10; el que dejó la comunidad, sin nada", async () => {
+    const sola = await c.persona("Sola", { rubro: "taller", region: "tumbes", tamano: "1" });
+    const vecina = vecinas[0] as Persona;
+    await c.comoLaAplicacion(async (t) => {
+      const f = await c.firmar("comunidad_archivar_perfil", [Buffer.from(sola.perfil.replaceAll("-", ""), "hex"), Buffer.from(sola.cuenta.replaceAll("-", ""), "hex")]);
+      await t.consultar("select comunidad.archivar_perfil($1, $2, $3, $4, $5)", [sola.perfil, sola.cuenta, f.venceS, f.numero, f.firma]);
+    });
+    const p = await c.comoLaAplicacion(async (t) => await presentaciones(t, [vecina.perfil, sola.perfil, vecina.perfil]));
+    // El escalón más fino que alcanza dice el rubro, así que no hace falta el rubro amplio.
+    assert.deepEqual(p.get(vecina.perfil), { enLaComunidad: true, nombre: "Vecina", rol: "duena", rubro: "bodega", rubroAmplio: null, region: "arequipa", tamano: "2-5" });
+    assert.deepEqual(p.get(sola.perfil), { enLaComunidad: false, nombre: null, rol: null, rubro: null, rubroAmplio: null, region: null, tamano: null });
+  });
+
+  it("el caso de lo sin firma sale de su puerta firmada, con su escalón fijo", async () => {
+    const rosa = await c.persona("Rosa");
+    const publico = await c.publicadoSinFirma(rosa, { caso: { rubro: "bodega", region: "arequipa" } });
+    const sinCaso = await c.publicadoSinFirma(rosa);
+    const encontrados = await c.comoLaAplicacion(async (t) => await casos(t, c.firmar, [publico, sinCaso]));
+    assert.deepEqual(encontrados.get(publico), { rubro: null, rubroAmplio: "comercio", region: "arequipa", tamano: null });
+    assert.equal(encontrados.has(sinCaso), false);
+    const hilo = await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, publico));
+    assert.deepEqual([hilo?.publicacion.autor.autoria, hilo?.publicacion.autor.perfil], ["sin_firma", null]);
+  });
+
+  it("la tanda, sola en su transacción: hace una cosa o dice que no quedaba nada", async () => {
+    assert.equal(await c.comoLaAplicacion(async (t) => await sacarUnaDeLaTanda(t, c.firmar)), false);
+  });
+});
+
+describe("ninguna consulta lee el negocio de un perfil sin el mínimo de perfiles", () => {
+  it("las consultas del módulo no sacan rubro, región ni tamaño de comunidad.perfil", async () => {
+    const carpeta = new URL("../datos/", import.meta.url);
+    for (const archivo of ["lectura.ts", "puertas.ts"]) {
+      // Solo el código: los comentarios pueden nombrar la tabla para explicar por qué no se lee.
+      const codigo = (await readFile(new URL(archivo, carpeta), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+      // Si alguna consulta nombra la tabla de perfiles, es solo por descripcion_de.
+      const nombraLaTabla = /comunidad\.perfil\b(?!_)/.test(codigo);
+      assert.equal(nombraLaTabla, false, `${archivo} lee comunidad.perfil directo`);
+      assert.ok(!/\bp\.(rubro|region|tamano)_codigo\b/.test(codigo), archivo);
+    }
+  });
+});
