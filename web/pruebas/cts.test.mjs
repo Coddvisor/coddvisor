@@ -176,6 +176,22 @@ test('elegir «Micro» mientras el número grande cuenta deja S/ 0.00, no la cif
   assert.equal(p.r('cts'), 'S/ 0.00');
 });
 
+test('cuando no corresponde CTS, la cuenta de abajo no se queda con la del régimen de antes', () => {
+  // Antes, con «Micro» la página decía S/ 0.00 y «no deposita CTS», y debajo seguía «Total: 875.00».
+  const p = pagina();
+  p.elegir({ regimen: 'micro' });
+  assert.equal(p.de('[data-uno]').hidden, true);
+  p.elegir({ regimen: 'general' });
+  assert.equal(p.de('[data-uno]').hidden, false);
+  assert.equal(p.r('cts'), 'S/ 875.00');
+  p.elegir({ regimen: 'nose' });
+  p.escribir({ horas4: false });
+  assert.equal(p.de('[data-uno]').hidden, true);
+  assert.equal(p.de('[data-tres]').hidden, true, 'tampoco los tres regímenes de antes');
+  p.escribir({ horas4: true, sueldo: '' });
+  assert.equal(p.de('[data-tres]').hidden, true);
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   p.elegir({ regimen: 'nose', modo: 'cese' });

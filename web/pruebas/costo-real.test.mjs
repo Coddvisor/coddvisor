@@ -213,6 +213,17 @@ test('borrar el sueldo mientras el número grande cuenta deja S/ 0.00, no la cif
   assert.equal(p.r('costo'), 'S/ 0.00');
 });
 
+test('sin sueldo, lo de abajo no se queda con el costo de antes', () => {
+  // Antes, con el sueldo borrado la página decía S/ 0.00 y debajo seguía «Paga su negocio S/ 24,735.40».
+  const p = pagina();
+  p.escribir({ sueldo: '' });
+  assert.equal(p.de('[data-uno]').hidden, true);
+  assert.equal(p.de('[data-tres]').hidden, true);
+  p.escribir({ sueldo: '1500' });
+  assert.equal(p.de('[data-uno]').hidden, false);
+  assert.equal(p.de('[data-tres]').hidden, false, 'sin saber el régimen, vuelven los tres');
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   p.elegir({ pago: 'horas', pension: 'afp' });

@@ -37,9 +37,7 @@
     $('[data-uno]').hidden = noSabe;
 
     if (sueldo === 0) {
-      L.escribir(r('total'), 'S/ 0.00');
-      r('frase').textContent = 'Escriba el sueldo para ver cuánto pagar.';
-      pintarBarra('S/ 0.00');
+      L.sinMonto(form, r('total'), 'Escriba el sueldo para ver cuánto pagar.');
       return L.fichas(form);
     }
 

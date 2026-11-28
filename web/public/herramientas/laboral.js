@@ -239,6 +239,15 @@
     if (animados) animados.delete(el);
     el.textContent = texto;
   };
+  /** Cuando no hay monto: el número grande en «S/ 0.00» y el porqué. Debajo no queda la cuenta de
+      antes: se ocultan la de un régimen ([data-uno]) y la de los tres ([data-tres]). */
+  L.sinMonto = function (form, grande, frase) {
+    L.escribir(grande, 'S/ 0.00');
+    form.querySelector('[data-r="frase"]').textContent = frase;
+    var barra = document.querySelector('[data-barra-n]');
+    if (barra) barra.textContent = 'S/ 0.00';
+    ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
+  };
   /** La ficha blanca de los botones de un toque se desliza hasta el elegido. */
   L.fichas = function (raiz) {
     raiz.querySelectorAll('.seg').forEach(function (s) {

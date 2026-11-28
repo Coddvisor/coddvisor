@@ -32,10 +32,12 @@
     vencidas: 'Debe pagar, además del sueldo por trabajar'
   };
 
+  // Sin monto (total null), L.sinMonto: «S/ 0.00», el porqué y nada de la cuenta de antes debajo.
   function aviso(total, frase) {
-    if (total == null) L.escribir(r('total'), 'S/ 0.00'); else L.contar(r('total'), total);
+    if (total == null) return L.sinMonto(form, r('total'), frase);
+    L.contar(r('total'), total);
     r('frase').textContent = frase;
-    pintarBarra(total == null ? 'S/ 0.00' : L.soles(total));
+    pintarBarra(L.soles(total));
   }
 
   function calcular() {
@@ -56,13 +58,12 @@
     r('nota-mype').hidden = true;
 
     if (!el('horas4').checked) {
-      $('[data-uno]').hidden = true;
       aviso(null, modo === 'anio'
         ? 'Con menos de 4 horas al día no le tocan los días completos, pero sí al menos 6 días de descanso pagado al año: así lo reconocen la SUNAFIL y la Corte Suprema. Désele esos 6 días.'
         : 'Con menos de 4 horas al día le corresponden al menos 6 días de descanso al año. Cómo se pagan si no los tomó o si se va, confírmelo con su contador.');
       return L.fichas(form);
     }
-    if (sueldo === 0) { $('[data-uno]').hidden = true; aviso(null, 'Escriba el sueldo mensual de la persona para ver sus días y su pago.'); return L.fichas(form); }
+    if (sueldo === 0) { aviso(null, 'Escriba el sueldo mensual de la persona para ver sus días y su pago.'); return L.fichas(form); }
 
     if (modo === 'anio') {
       if (noSabe) {
@@ -96,7 +97,7 @@
 
     if (modo === 'truncas') {
       var t = { meses: L.entero(el('meses').value, 11), dias: L.entero(el('dias').value, 29) };
-      if (t.meses === 0) { $('[data-uno]').hidden = true; aviso(null, 'Las vacaciones truncas se pagan si la persona trabajó al menos un mes completo.'); return L.fichas(form); }
+      if (t.meses === 0) { aviso(null, 'Las vacaciones truncas se pagan si la persona trabajó al menos un mes completo.'); return L.fichas(form); }
       if (noSabe) {
         // Sin saber el régimen, el monto grande es el del régimen general: el más alto, nunca se queda corto.
         $('[data-uno]').hidden = true;

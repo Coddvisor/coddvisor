@@ -85,10 +85,9 @@
     if (bajo) r('aviso-minima').textContent = 'Este sueldo está por debajo de la mínima que corresponde a la jornada: ' + L.soles(minima) + ' al mes. Pagar menos es una infracción ante la SUNAFIL.';
 
     $('[data-tres]').hidden = !noSabe;
+    $('[data-uno]').hidden = false;
     if (d.sueldo === 0) {
-      L.escribir(r('costo'), 'S/ 0.00');
-      r('frase').textContent = 'Escriba el sueldo para ver cuánto le cuesta de verdad.';
-      pintarBarra('S/ 0.00');
+      L.sinMonto(form, r('costo'), 'Escriba el sueldo para ver cuánto le cuesta de verdad.');
       return L.fichas(form);
     }
 

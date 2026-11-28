@@ -166,6 +166,17 @@ test('borrar el sueldo mientras el número grande cuenta deja S/ 0.00, no la cif
   assert.equal(p.r('frase'), 'Escriba el sueldo para ver cuánto pagar.');
 });
 
+test('sin sueldo, la cuenta de abajo no se queda con la de antes', () => {
+  const p = pagina();
+  p.escribir({ sueldo: '' });
+  assert.equal(p.de('[data-uno]').hidden, true);
+  p.escribir({ sueldo: '1500' });
+  assert.equal(p.de('[data-uno]').hidden, false);
+  p.elegir({ regimen: 'nose' });
+  p.escribir({ sueldo: '' });
+  assert.equal(p.de('[data-tres]').hidden, true);
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   p.elegir({ regimen: 'nose' });
