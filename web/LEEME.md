@@ -102,10 +102,13 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/`.
 - **La herramienta** va en una tarjeta grande (`.lienzo`). Botones de un toque (`.seg`) en lugar de
   menús; el resultado cuenta hasta su valor; en celular y tableta, el resultado viaja en una barra
   fija abajo (`.barra-movil`) mientras se escribe.
-- **Cierre de caja:** pasos arriba que se marcan al completarse, conteo con + y −, «Dónde buscar»
-  cuando no cuadra (según el monto: un billete justo, dos billetes confundidos en un vuelto,
-  céntimos o un Yape anotado como efectivo), la hoja final lista para firmar (es lo único que sale
-  al imprimir) y «Probar con un ejemplo» (el caso de la guía: faltan S/ 10).
+- **Cierre de caja:** hace la cuenta del día de las guías del blog, en un solo lugar
+  (`public/herramientas/cuenta-del-dia.js`, probada con los casos de la guía en
+  `pruebas/cuenta-del-dia.test.mjs`). Si la persona anota cada venta, cuadra el cajón y el celular;
+  si no, le da la venta del día según la plata. Pasos arriba que se marcan al completarse, conteo
+  con + y −, «Dónde buscar» cuando no cuadra (según el monto, o cuando falta en el cajón lo mismo
+  que sobra en el celular), la hoja final lista para firmar (es lo único que sale al imprimir) y
+  «Probar con un ejemplo» (el caso de la guía: faltan S/ 10).
 - **IGV:** la cuenta escrita con los números de la persona, la barra «suyo / SUNAT» y los
   comprobantes que se arman solos (con el aviso del DNI en boletas de más de S/ 700).
 - **La guía conserva todo su texto** (es lo que posiciona en Google). Arriba, «En 30 segundos» y
