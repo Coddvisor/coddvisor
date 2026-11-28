@@ -592,6 +592,43 @@ base ya guarda; no mide nada nuevo en el sitio (migración `20261128200000_sitio
 Las cuentas de azar, votos y tiempos están en `public/equipo/cifras.js`, con sus pruebas en
 `pruebas/cifras.test.mjs`. Las de la base, en `pruebas/panel-fase-1.test.mjs`.
 
+### Fase 2: medir un poco más, sin datos de la persona (28-nov-2026)
+
+Migración `20261128234500_sitio_panel_fase_2.sql`. Todo son sumas, como el contador: ni IP, ni
+cookies, ni lo que alguien escribe.
+
+- **Por hora.** El contador también suma en `sitio.visitas_hora`: una fila por hora (en UTC) y
+  equipo. Al mirar un día, el panel muestra sus 24 horas en la hora del ajuste `zona_horaria`, con
+  la raya del **día típico**: el promedio de cada hora en los días anteriores (ajuste
+  `dias_dia_tipico`). El primer día contado por hora empezó a medias y no entra en el promedio.
+- **Qué día y a qué hora llegan.** Al mirar por semana o mes: el promedio de entradas de cada día
+  de la semana y las entradas por parte del día (tabla `sitio.partes_del_dia`), en las últimas
+  semanas (ajuste `semanas_dias_y_horas`), sin contar hoy.
+- **Señales de cada página.** `public/contador.js` las manda a `sitio_anotar_senal` y la base las
+  suma por día en `sitio.senales_dia`. Qué señales hay, su mínimo y sus tramos están en
+  `sitio.senales`; la base guarda el tramo, nunca el valor exacto:
+  - *Leyeron hasta el final:* vio el final de la guía (lo marcado con `data-fin-lectura`, el bloque
+    «¿Le sirvió?») y estuvo al menos el mínimo de segundos con la página a la vista.
+  - *Tiempo a la vista:* corre mientras la página se ve y la persona se movió en los últimos 30
+    segundos (`QUIETO_MS` en `contador.js`).
+  - *Tocaron WhatsApp:* cada clic en un enlace a WhatsApp.
+  - *Usaron la calculadora:* escribió o eligió algo en un formulario con `data-calculadora`.
+  - *Qué tan rápido se vio:* cuánto tardó en verse lo principal de la página.
+  - *Dirección que no existe:* la página de error ya no se suma como visita: anota la dirección
+    pedida (`noEncontrada` en `Base.astro`).
+- **Topes.** `tope_senales_dia` (veces por día de una misma señal y página) y
+  `tope_direcciones_dia` (direcciones distintas que no existen, por día) protegen la base de quien
+  la llame sin parar.
+- **«Ver como tabla», con filtro de fechas.** Pedido del equipo: cualquier rango, no solo los
+  últimos 30 días, por día, semana o mes según la escala (`sitio_serie`). Como las listas de la
+  pestaña Equipo, la base entrega una página a la vez y el panel usa el mismo paginador; cuántas
+  filas tiene cada página es el ajuste `tabla_por_pagina` (15). Se pide solo con la tabla abierta.
+- **La fecha de la nota sigue al gráfico:** al tocar un día, «Agregar una nota» queda en ese día
+  (en una semana o un mes, hoy si cae ahí y si no su primer día).
+
+El panel lo pide a `sitio_senales` aparte de `sitio_panel`: si falla, sus tarjetas no se muestran
+y el resto sigue igual. Pruebas: `pruebas/panel-fase-2.test.mjs` y las de `contador.test.mjs`.
+
 ### Lo que se cambia sin tocar el programa
 
 - **Qué dominio es «Buscadores», «Redes sociales» o «WhatsApp»:** la tabla `sitio.origenes_visita`.

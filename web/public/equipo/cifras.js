@@ -62,5 +62,38 @@
     return relativo.format(Math.round(seg / 86400), 'day');
   }
 
-  raiz.CoddvisorCifras = { cambio: cambio, wilsonBajo: wilsonBajo, deCada: deCada, duracion: duracion, plazo: plazo, hace: hace };
+  // Un valor de una señal en palabras: 45 segundos → «45 s»; 180 → «3 min»; 2500 ms → «2.5 s».
+  function medida(valor, unidad) {
+    var s = unidad === 'milisegundos' ? valor / 1000 : valor;
+    if (s < 60 || unidad === 'milisegundos') return numero.format(s) + ' s';
+    return numero.format(s / 60) + ' min';
+  }
+
+  // Un tramo en palabras, de `desde` a `hasta` (sin `hasta`, el último): «menos de 10 s»,
+  // «de 1 a 3 min», «de 30 s a 1 min», «más de 10 min». La unidad se dice una vez si es la misma.
+  function tramoTexto(desde, hasta, unidad) {
+    if (hasta == null) return 'más de ' + medida(desde, unidad);
+    if (!desde) return 'menos de ' + medida(hasta, unidad);
+    var a = medida(desde, unidad), b = medida(hasta, unidad);
+    var ua = a.split(' ')[1], ub = b.split(' ')[1];
+    return 'de ' + (ua === ub ? a.split(' ')[0] : a) + ' a ' + b;
+  }
+
+  // El tramo donde cae la mitad de las veces (la mediana), de una lista [{tramo, veces}].
+  function tramoTipico(lista) {
+    var orden = (lista || []).slice().sort(function (x, y) { return x.tramo - y.tramo; });
+    var total = orden.reduce(function (s, x) { return s + x.veces; }, 0);
+    if (!total) return null;
+    var suma = 0;
+    for (var i = 0; i < orden.length; i++) {
+      suma += orden[i].veces;
+      if (suma * 2 >= total) return orden[i].tramo;
+    }
+    return orden[orden.length - 1].tramo;
+  }
+
+  raiz.CoddvisorCifras = {
+    cambio: cambio, wilsonBajo: wilsonBajo, deCada: deCada, duracion: duracion, plazo: plazo, hace: hace,
+    medida: medida, tramoTexto: tramoTexto, tramoTipico: tramoTipico,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

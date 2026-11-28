@@ -49,3 +49,24 @@ test('los tiempos se dicen en palabras', () => {
   assert.equal(hace('2026-11-27T15:00:00Z', ahora), 'ayer');
   assert.equal(hace('2026-11-24T15:00:00Z', ahora), 'hace 4 días');
 });
+
+// Fase 2: tramos de las señales en palabras (tiempo a la vista y velocidad).
+const { medida, tramoTexto, tramoTipico } = espacio.CoddvisorCifras;
+test('los tramos se dicen como los diría una persona', () => {
+  assert.equal(medida(45, 'segundos'), '45 s');
+  assert.equal(medida(180, 'segundos'), '3 min');
+  assert.equal(medida(2500, 'milisegundos'), '2.5 s');
+  assert.equal(tramoTexto(0, 10, 'segundos'), 'menos de 10 s');
+  assert.equal(tramoTexto(10, 30, 'segundos'), 'de 10 a 30 s');
+  assert.equal(tramoTexto(30, 60, 'segundos'), 'de 30 s a 1 min');
+  assert.equal(tramoTexto(60, 180, 'segundos'), 'de 1 a 3 min');
+  assert.equal(tramoTexto(600, null, 'segundos'), 'más de 10 min');
+  assert.equal(tramoTexto(0, 2500, 'milisegundos'), 'menos de 2.5 s');
+  assert.equal(tramoTexto(2500, 4000, 'milisegundos'), 'de 2.5 a 4 s');
+});
+test('el tramo típico es donde cae la mitad de las veces', () => {
+  assert.equal(tramoTipico([{ tramo: 60, veces: 20 }, { tramo: 10, veces: 5 }]), 60);
+  assert.equal(tramoTipico([{ tramo: 0, veces: 5 }, { tramo: 10, veces: 5 }]), 0);
+  assert.equal(tramoTipico([{ tramo: 0, veces: 1 }, { tramo: 30, veces: 1 }, { tramo: 600, veces: 3 }]), 600);
+  assert.equal(tramoTipico([]), null);
+});
