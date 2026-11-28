@@ -74,38 +74,43 @@ Use el cuaderno abierto. En la página de la izquierda va lo del negocio, y en l
 - **Plata:** lo que sacaron del cajón o del Yape para gastar en la casa. Si al cerrar se lleva la plata del cajón para cuidarla, no es «Plata»: sigue siendo del negocio. Si trae plata suya para el negocio, como sus ahorros, anótela aparte y réstela de «Plata» al final del mes.
 - **Productos:** lo que tomaron de la tienda para la casa, a lo que le costó, no al precio de venta. Su lista de costos del conteo se lo dice. Al lado, qué fue, como «arroz y aceite».
 
-Al final del cuaderno, lleve tres listas:
+Lo que le deben va en un cuaderno aparte, con una página por persona, como explica [esta guía](/blog/anotar-ventas/#el-cuaderno-del-fiado). Si da un fiado por perdido, márquelo «perdido», con la fecha.
 
-1. **Lo que le deben:** llévelo en un cuaderno aparte, con una página por persona, como explica [esta guía](/blog/anotar-ventas/#el-cuaderno-del-fiado). Si da un fiado por perdido, márquelo «perdido», con la fecha.
-2. **Lo que debe a sus proveedores:** la mercadería que le dejaron para pagar después. Cuando les pague, márquelo pagado.
-3. **Pagos de varios meses:** el alquiler que paga adelantado, un equipo o la cuota de un préstamo. Al lado, anote la parte de cada mes que es gasto. De la cuota de un préstamo, es solo lo que le cobran por prestarle. Estos pagos no van en «Pagué gastos».
+Al final del cuaderno, lleve dos listas:
+
+1. **Lo que debe a sus proveedores:** la mercadería que le dejaron para pagar después. Cuando les pague, márquelo pagado.
+2. **Pagos de varios meses:** el alquiler que paga adelantado, un equipo o la cuota de un préstamo. Al lado, anote la parte de cada mes que es gasto. De la cuota de un préstamo, es solo lo que le cobran por prestarle. Estos pagos no van en «Pagué gastos».
 
 Y junto al cajón, tenga una libreta chica, con una hoja por día. Es para la cuenta de cada noche:
 
 - Arriba, lo que había en el cajón en la mañana.
-- **Salió:** cada plata que sale del cajón, en el momento, con una palabra: «distribuidor 300», «bolsas 12», «casa 50».
-- **Entró y no es venta:** al cajón o al Yape. Por ejemplo, «pagó Rosa 20» o «pagó Luis 10, Yape».
-- **Fié:** cada fiado del día, con el nombre: «Rosa 8».
+- **Salió:** cada vez que saca plata del cajón, en el momento, con una palabra: «distribuidor 300», «bolsas 12», «casa 50».
+- **Entró y no es venta:** lo que entra al cajón o al Yape sin ser una venta, como el pago de un fiado. Si llegó por Yape, dígalo: «pagó Luis 10, Yape».
+- **Fié:** cada fiado del día, con el nombre y el monto: «Rosa 8».
 
 En la noche, ahí saca la venta del día. Después pase al cuaderno lo que corresponde. La venta va a «Vendí», los gastos a «Pagué gastos» y lo de la casa a «Plata».
 
-Lo que le pagó al distribuidor no se pasa: esa mercadería ya la anotó el día que llegó. Los fiados y los pagos de fiados van al cuaderno del fiado. El alquiler adelantado, un equipo o la cuota de un préstamo van a la lista 3. Un depósito al banco no se pasa.
+Lo que le pagó al distribuidor no se pasa: esa mercadería ya la anotó el día que llegó. Los fiados y sus pagos no se pasan: ya están en el cuaderno del fiado. El alquiler adelantado, un equipo o la cuota de un préstamo van a la lista 2. Un depósito al banco no se pasa.
 
-Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota. Y anote el mismo día. De memoria, al final del mes, es fácil olvidar algo.
+Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota en el momento. De memoria, al final del día, es fácil olvidar algo.
 
 ## Cómo sacar lo que vendió en el día
 
 No hace falta anotar cada venta. Con la plata del cajón y su Yape, saca el total del día:
 
 <!-- cuenta-del-dia -->
-1. En la mañana, antes de vender, cuente toda la plata del cajón y anótela arriba de la hoja del día.
+1. En la mañana, antes de sacar plata o de vender, cuente toda la plata del cajón y anótela arriba de la hoja del día.
 2. Al cerrar, antes de sacar plata para otra cosa, cuéntela otra vez. Réstele lo de la mañana.
-3. Súmele lo que salió del cajón ese día, que anotó en la libreta. Por ejemplo: compras, pagos al distribuidor, gastos, plata para la casa o un depósito al banco. Se suma porque esa plata también vino de lo que vendió.
-4. Súmele todo lo que le llegó ese día por Yape, Plin o transferencia, en todos los celulares de la casa. Súmelo cobro por cobro, no con el saldo. Súmele también lo que cobró con tarjeta, que lo ve en el aparato.
+3. Súmele lo que salió del cajón entre las dos cuentas, que anotó en la libreta. Por ejemplo: compras, pagos al distribuidor, gastos, plata para la casa o un depósito al banco. Se suma porque esa plata también vino de lo que vendió.
+4. Súmele todo lo que le llegó ese día por Yape, Plin o transferencia, en cada celular donde le pagan. Súmelo cobro por cobro, no con el saldo. Súmele también lo que cobró con tarjeta, que lo ve en el aparato. No sume lo que depositó usted ni lo que pasó de otra cuenta suya. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya están en el aparato.
 5. Súmele lo que fió ese día. También es venta: el producto ya salió de su tienda, y la plata le llegará después.
-6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: los pagos de fiados, de hoy o de otros días, y el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar. Y un depósito que hizo usted, o el que le hace la empresa de la tarjeta: esas ventas ya las sumó el día que cobró.
+6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: los fiados que le pagaron hoy, aunque sean de otro día, y el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
 
-En el paso 3 va solo la plata que salió del cajón. La mercadería que llegó a crédito, lo que pagó por Yape y los productos que se llevaron no van ahí.
+En el paso 3 va solo la plata que salió del cajón entre las dos cuentas. Lo que saque antes de contar en la mañana, o después de contar al cerrar, no va. Tampoco van la mercadería que llegó a crédito, lo que pagó por Yape ni los productos que se llevaron.
+
+Si alguien le yapea para llevarse efectivo, anótelo en dos partes de la libreta. Escriba «cambio 50» en «Salió», y «cambio 50, Yape» en «Entró y no es venta». Así la cuenta no cambia.
+
+Si devuelve plata por algo que le devolvieron, no la anote en «Salió». Así la cuenta le da la venta del día, ya sin esa devolución. Si la devolvió por Yape, réstela del total.
 <!-- /cuenta-del-dia -->
 
 **Ejemplo.** En la mañana había S/ 50.00 en el cajón, y en la noche hay S/ 310.00. Del cajón salieron S/ 62.00: S/ 12.00 de bolsas y S/ 50.00 para la casa. Por Yape le llegaron S/ 85.00 y fió S/ 15.00. Una vecina le pagó en efectivo S/ 20.00 que le debía.
@@ -114,9 +119,9 @@ La cuenta: 310 − 50 + 62 + 85 + 15 − 20 = **S/ 402.00**. Son las ventas del 
 
 El pago de la vecina se resta porque no es una venta nueva. Si le pagan un fiado de antes de empezar a anotar, réstelo igual: esa venta fue otro día, aunque no la anotó. Se resta igual si le pagaron por Yape.
 
-En los movimientos de Yape sale el nombre de quién le pagó: así sabe qué no fue venta. Si alguien le yapea para llevarse efectivo, anote en la libreta «cambio 50». Es plata que sale del cajón y un Yape que no es venta. Para no revisar uno por uno, lo mejor es un Yape solo para la tienda. Cómo separar la plata del negocio de la suya está en [esta guía](/blog/yape-plin/#separe-el-dinero-del-negocio-del-suyo). Si su tienda es agente de un banco, guarde esa plata en otra caja: tampoco es venta. Lo que el banco le paga por ser agente sí es ganancia: súmelo en la cuenta del mes.
+En los movimientos de Yape sale el nombre de quién le pagó: así sabe qué no fue venta. Para no revisar uno por uno, lo mejor es un Yape solo para la tienda. Cómo separar la plata del negocio de la suya está en [esta guía](/blog/yape-plin/#separe-el-dinero-del-negocio-del-suyo). Si su tienda es agente de un banco, guarde esa plata en otra caja: tampoco es venta. Lo que el banco le paga por ser agente sí es ganancia: súmelo en la cuenta del mes.
 
-Si se pierde plata, por un vuelto mal dado o un billete que alguien sacó, esta cuenta no lo nota. Solo le sale que vendió menos. Si otra persona atiende la caja, conviene anotar cada venta. Lo explica la guía [«Cómo anotar las ventas de su bodega o de su negocio de comida»](/blog/anotar-ventas/).
+Si se pierde plata, por un vuelto mal dado o un billete que alguien sacó, esta cuenta no lo nota. Solo le sale que vendió menos. Si la plata no le alcanza y no sabe por qué, o si atiende alguien de fuera de la familia, conviene anotar cada venta. Lo explica la guía [«Cómo anotar las ventas de su bodega o de su negocio de comida»](/blog/anotar-ventas/).
 
 Para contar billetes y monedas sin equivocarse, use la parte «Lo que hay» de la herramienta gratis de [cierre de caja](/herramientas/cierre-de-caja/). Si solo la usa para contar, la herramienta le pedirá otros datos: no hace falta llenarlos.
 
@@ -249,7 +254,7 @@ Por eso la ganancia se saca con la cuenta, no contando la plata.
 
 ## Qué hacer hoy
 
-1. **Prepare su cuaderno**: las dos páginas de cada día, las tres listas del final y la libreta chica para el cajón.
+1. **Prepare su cuaderno**: las dos páginas de cada día y las dos listas del final. Prepare también el cuaderno del fiado y la libreta chica para el cajón.
 2. **Cuente su mercadería el último día de este mes**, a lo que le costó. Es su punto de partida.
 3. **Desde el día siguiente**, cuente la plata del cajón cada mañana y saque sus ventas cada noche.
 4. **Junte los recibos** del alquiler, la luz, el agua y lo demás, y anote cada gasto el día que lo paga.
