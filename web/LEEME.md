@@ -142,6 +142,7 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
 | Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
+| Cuando SUNAT cambie el Reglamento de Comprobantes de Pago, y cada vez que se verifique una guía que lo cita | `pruebas/normas-por-capitulo.json`: abrir los PDF de su carpeta y ver que cada artículo siga en su capítulo. Si cambió algo, corregir el mapa y su fecha `comprobado`: `pruebas/fuentes.test.mjs` dirá qué enlaces quedaron mal |
 
 ## Una página nueva
 
