@@ -90,6 +90,7 @@
       cargar(true);
       if (estado.pestana === 'equipo') cargarEquipo();
       if (estado.pestana === 'preguntas') cargarPreguntas(true);
+      if (puede('atender_reclamos') && window.CoddvisorReclamaciones) window.CoddvisorReclamaciones.cargar(true);
     }
   }, 30000);
   document.addEventListener('visibilitychange', function () {
@@ -431,7 +432,8 @@
   });
 
   // ---------- Pestañas (según los permisos del rol) ----------
-  var PESTANAS = { analisis: 'ver_analisis', pedidos: 'ver_pedidos', preguntas: 'responder_preguntas', equipo: 'ver_equipo', configuracion: 'configurar' };
+  var PESTANAS = { analisis: 'ver_analisis', pedidos: 'ver_pedidos', preguntas: 'responder_preguntas',
+    reclamaciones: 'atender_reclamos', equipo: 'ver_equipo', configuracion: 'configurar' };
   function puede(p) { return estado.permisos.indexOf(p) !== -1; }
   function abrir(nombre) {
     if (!puede(PESTANAS[nombre])) nombre = Object.keys(PESTANAS).filter(function (k) { return puede(PESTANAS[k]); })[0];
@@ -445,6 +447,8 @@
     if (nombre === 'equipo') cargarEquipo();
     if (nombre === 'configuracion') cargarConfig();
     if (nombre === 'preguntas') cargarPreguntas();
+    // El libro de reclamaciones vive en su propio archivo (public/equipo/reclamaciones.js).
+    if (nombre === 'reclamaciones' && window.CoddvisorReclamaciones) window.CoddvisorReclamaciones.cargar();
     try { history.replaceState(null, '', '#' + nombre); } catch (e) {}
   }
   $$('[data-pestana]').forEach(function (b) { b.addEventListener('click', function () { abrir(b.dataset.pestana); }); });
@@ -857,6 +861,8 @@
     estado.permisos = r.cuerpo.permisos || [];
     $$('[data-pestana]').forEach(function (b) { b.hidden = !puede(PESTANAS[b.dataset.pestana]); });
     $('[data-quien]').textContent = r.cuerpo.nombre + ' (' + r.cuerpo.rol_nombre + ')';
+    // Cuántas hojas del libro esperan respuesta, en la pestaña, aunque no esté abierta: el plazo corre.
+    if (puede('atender_reclamos') && window.CoddvisorReclamaciones) window.CoddvisorReclamaciones.cargar(true);
     var pedida = location.hash.slice(1);
     if (puede('ver_analisis')) cargar().then(function () { abrir(PESTANAS[pedida] ? pedida : 'analisis'); });
     else { decir(''); abrir(PESTANAS[pedida] ? pedida : 'equipo'); }

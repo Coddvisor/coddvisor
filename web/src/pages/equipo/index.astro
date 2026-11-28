@@ -8,6 +8,7 @@ import Equipo from '../../layouts/Equipo.astro';
 import { herramientas } from '../../datos/herramientas';
 import { pie } from '../../datos/navegacion';
 import { listas } from '../../../servidor/firma.js';
+import { PLAZO_DIAS_HABILES } from '../../../servidor/libro.js';
 
 // Nombre de cada página para mostrarlo en vez de su dirección. Sale de las mismas listas que el
 // menú y el blog: una página nueva aparece con su nombre sin tocar el panel.
@@ -27,6 +28,8 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <Equipo titulo="Visitas y pedidos | Coddvisor">
 <!-- preguntas.js arma la firma de cada pregunta con la misma regla que el sitio. -->
 <script slot="cabeza" is:inline src="/preguntas.js" defer></script>
+<!-- La pestaña Reclamaciones va antes que panel.js, que la abre. -->
+<script slot="cabeza" is:inline src="/equipo/reclamaciones.js" defer></script>
 <script slot="cabeza" is:inline src="/equipo/panel.js" defer></script>
 <script type="application/json" id="titulos" set:html={JSON.stringify(titulos).replace(/</g, '\\u003c')}></script>
 <!-- Cómo firma quien pregunta en una guía: las mismas listas del sitio (servidor/firma.js). -->
@@ -48,6 +51,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
   <button type="button" role="tab" aria-selected="true" data-pestana="analisis" hidden>Análisis</button>
   <button type="button" role="tab" aria-selected="false" data-pestana="pedidos" hidden>Pedidos</button>
   <button type="button" role="tab" aria-selected="false" data-pestana="preguntas" hidden>Preguntas</button>
+  <button type="button" role="tab" aria-selected="false" data-pestana="reclamaciones" hidden>Reclamaciones <span class="pr-cuenta" data-recl-cuenta></span></button>
   <button type="button" role="tab" aria-selected="false" data-pestana="equipo" hidden>Equipo</button>
   <button type="button" role="tab" aria-selected="false" data-pestana="configuracion" hidden>Configuración</button>
 </nav>
@@ -159,6 +163,24 @@ for (const [ruta, md] of Object.entries(archivos)) {
   <section class="tarjeta" aria-labelledby="pr-a-t">
     <h2 id="pr-a-t">Archivadas</h2>
     <ol class="pedidos" data-preg-archivadas></ol>
+  </section>
+</div>
+
+<!-- El libro de reclamaciones: las hojas por responder, con su plazo a la vista, y las respondidas.
+     Pide el permiso atender_reclamos. Lo dibuja public/equipo/reclamaciones.js. -->
+<div data-panel="reclamaciones" class="eq-panel" hidden>
+  <p class="estado" data-recl-estado role="status" aria-live="polite"></p>
+  <p class="aviso-panel" data-recl-sin-correo hidden>Las copias y las respuestas no salen por correo: falta la clave de Resend en la bóveda de Supabase (resend_api_key). Avise a quien administra. Mientras tanto, responda desde equipo@coddvisor.com y guarde aquí la respuesta.</p>
+  <p class="aviso-panel" data-recl-feriados hidden></p>
+  <section class="tarjeta" aria-labelledby="rc-n-t">
+    <h2 id="rc-n-t">Por responder <span class="pr-cuenta" data-recl-total></span></h2>
+    <p class="nota">La ley da {PLAZO_DIAS_HABILES} días hábiles, sin prórroga, contados desde el día siguiente a la hoja. Las que vencen primero van arriba. La respuesta le llega a la persona a su correo, con el número de su hoja.</p>
+    <ol class="pedidos" data-recl-pendientes></ol>
+  </section>
+  <section class="tarjeta" aria-labelledby="rc-r-t">
+    <h2 id="rc-r-t">Respondidas</h2>
+    <p class="nota">Las últimas 50. Nada se borra: las hojas se guardan los años que pide la ley, y después solo se vacían los datos de la persona.</p>
+    <ol class="pedidos" data-recl-respondidas></ol>
   </section>
 </div>
 

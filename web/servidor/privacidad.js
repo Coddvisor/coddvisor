@@ -6,4 +6,4 @@
 //
 // Cuándo se sube: si cambia lo que se guarda, para qué, por cuánto tiempo o quién más lo ve. Se
 // pone la fecha del cambio, en la forma AAAA-MM-DD.
-export const AVISO_VERSION = '2026-11-27';
+export const AVISO_VERSION = '2026-11-28';
