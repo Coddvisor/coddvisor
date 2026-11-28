@@ -43,6 +43,32 @@ window.EMPLEOS_DATOS = {
   ],
   // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
   publicacionSuelta: { precio: 19 },
+  // La portada habla distinto según quién mira: quien busca trabajo o un negocio.
+  portada: {
+    postulante: {
+      ojo: 'Bolsa de trabajo gratis, hecha en el Perú',
+      titulo: 'Trabajo cerca de usted,', resalte: 'con el sueldo a la vista.',
+      bajada: 'Postule gratis desde su celular y sepa siempre en qué va su postulación.',
+      pasosTitulo: 'Postular le toma un minuto',
+      pasos: [
+        ['buscar', 'Busque sin cuenta', 'Filtre por distrito, horario y tipo de puesto. Cada aviso trae el sueldo.'],
+        ['rayo', 'Postule en un minuto', 'Entre con Google o con su celular. Un perfil rápido, y el CV solo si lo tiene.'],
+        ['chat', 'Sepa en qué va', 'Vista, le interesa, entrevista. Si la empresa no responde, se lo decimos.'],
+      ],
+    },
+    empresa: {
+      ojo: 'Para negocios',
+      titulo: 'Encuentre a su próxima persona,', resalte: 'sin pagar por ver postulantes.',
+      bajada: 'Publique en 3 minutos, vea a todos los que postulan y respóndales desde su celular.',
+      pasosTitulo: 'Contratar le toma tres pasos',
+      pasos: [
+        ['maletin', 'Publique en 3 minutos', 'Elija el puesto y la plantilla arma el aviso. Solo pone el sueldo y el horario.'],
+        ['corazon', 'Revise con un gesto', 'Me interesa, no esta vez o contratar. Cada gesto le avisa a la persona.'],
+        ['check', 'Contrate y avise a los demás', 'Al cerrar el aviso, quienes no quedaron reciben un mensaje amable.'],
+      ],
+    },
+  },
+
   // Los nombres de los productos, en un solo lugar. «Empleos» es esta bolsa; el ERP es el
   // sistema de gestión. La explicación acompaña al nombre la primera vez: el dueño no tiene
   // por qué saber qué es un ERP (EX-01).

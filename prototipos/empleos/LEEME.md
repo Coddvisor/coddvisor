@@ -64,7 +64,16 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
    Varias sedes (30 por S/ 99): paga solo la diferencia por los días que
    faltan. A 3 días de vencer, el panel ofrece renovar; si no renueva, vuelve
    al gratis sin cobros.
-10. **Tipos de trabajador.** En la portada, los atajos Oficios y atención,
+10. **Mi perfil y el CV.** Como Carlos, entre a «Mi perfil». A la derecha ve,
+    mientras escribe, cuánto le falta, cómo lo ven las empresas y su CV.
+    Arrastre un PDF a la zona del CV: se ve dentro de la página (en Chrome o
+    Safari). Sin CV, Coddvisor le arma uno con su perfil. La empresa también
+    ve el PDF en la ficha del postulante.
+11. **Mi negocio.** Como Rosa, en «Mi negocio» la ficha que ven los
+    postulantes cambia mientras escribe, con uno de sus avisos tal como sale
+    en la lista. En la portada, el eslogan y la tarjeta de la derecha le
+    hablan al negocio.
+12. **Tipos de trabajador.** En la portada, los atajos Oficios y atención,
     Técnicos, Profesionales y Prácticas, y el filtro «Acepta sin
     experiencia». Al publicar, elija «Prácticas preprofesionales»: verá lo
     que el negocio tiene que hacer y la subvención mínima. Como Carlos (con
