@@ -9,15 +9,14 @@ import { satteri } from '@astrojs/markdown-satteri';
 // <div class="tabla-caja"><table>…</table></div>. Una tabla más ancha que la columna se mueve
 // dentro de su caja en el celular, sin mover la página. Una tabla que cabe se ve igual que sin la
 // caja. El estilo de la caja está en public/estilos.css (.tabla-caja).
+// Sätteri deja pasar tal cual el HTML escrito a mano en el markdown: este paso no lo ve. Una tabla
+// escrita en HTML va en su caja a mano; una tabla de markdown, nunca, porque saldría en dos cajas.
+// pruebas/tablas.test.mjs falla en los dos casos.
 export const envolverTablas = {
   name: 'envolver-tablas',
   element: {
     filter: ['table'],
     visit(tabla, ctx) {
-      // Una tabla que ya está en su caja (escrita a mano en el markdown) no se envuelve otra vez.
-      const padre = ctx.parent(tabla);
-      const clases = [].concat(padre?.properties?.className ?? []);
-      if (padre?.tagName === 'div' && clases.includes('tabla-caja')) return;
       ctx.wrapNode(tabla, { type: 'element', tagName: 'div', properties: { className: ['tabla-caja'] }, children: [] });
     },
   },

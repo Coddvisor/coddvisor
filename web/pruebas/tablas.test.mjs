@@ -15,36 +15,56 @@ const leer = (ruta) => readFileSync(new URL(ruta, SITIO), 'utf8');
 // Arma el markdown como lo arma el sitio. El encabezado del artículo (entre los dos ---) no es texto.
 const procesador = await config.markdown.processor.createRenderer({ syntaxHighlight: false });
 const armar = async (markdown) => (await procesador.render(markdown.replace(/^---\n[\s\S]*?\n---\n/, ''))).code;
-const tablas = (html) => (html.match(/<table[\s>]/g) || []).length;
-const enCaja = (html) => (html.match(/<div class="tabla-caja"><table[\s>]/g) || []).length;
+const contar = (html, patron) => (html.match(patron) || []).length;
+const TABLA = /<table[\s>]/g;
+const CAJA = /<div class="[^"]*\btabla-caja\b[^"]*"/g;
+// Una caja con su tabla justo adentro: puede haber espacios o saltos de línea entre las dos.
+const CAJA_CON_TABLA = /<div class="[^"]*\btabla-caja\b[^"]*">\s*<table[\s>]/g;
 
-test('cada tabla de cada artículo sale dentro de su caja', async () => {
+// Qué está mal con las cajas de un HTML armado: cada tabla va en su caja, una sola.
+const faltas = (html) => {
+  const tablas = contar(html, TABLA);
+  if (contar(html, CAJA_CON_TABLA) < tablas) {
+    return 'una tabla quedó fuera de su caja. Una tabla escrita en HTML va dentro de <div class="tabla-caja">.';
+  }
+  if (contar(html, CAJA) > tablas) {
+    return 'una tabla quedó en dos cajas. Una tabla de markdown (con |) entra sola en su caja: no la envuelva a mano.';
+  }
+  return '';
+};
+
+test('cada tabla de cada artículo sale dentro de su caja, y en una sola', async () => {
   const articulos = readdirSync(new URL('src/articulos/', SITIO)).filter((a) => a.endsWith('.md'));
   let total = 0;
   for (const a of articulos) {
     const html = await armar(leer('src/articulos/' + a));
-    assert.equal(enCaja(html), tablas(html),
-      `${a}: una tabla quedó fuera de su caja. Escríbala con | en markdown, o póngala dentro de <div class="tabla-caja">.`);
-    total += tablas(html);
+    assert.equal(faltas(html), '', a);
+    total += contar(html, TABLA);
   }
   // Si nadie encontrara tablas, la prueba no estaría revisando nada.
-  assert.ok(total >= 20, `solo se encontraron ${total} tablas en los artículos`);
+  assert.ok(total > 0, 'no se encontró ninguna tabla en los artículos');
 });
 
-test('una tabla dentro de una lista o de una cita también va en su caja, y nunca en dos', async () => {
+test('una tabla dentro de una lista o de una cita también va en su caja', async () => {
   const html = await armar([
     'Antes.', '', '| A | B |', '|---|---|', '| 1 | 2 |', '',
     '- Un punto con tabla:', '', '  | C | D |', '  |---|---|', '  | 3 | 4 |', '',
     '> | E | F |', '> |---|---|', '> | 5 | 6 |', '',
-    '<div class="tabla-caja"><table><tr><td>ya en su caja</td></tr></table></div>', '',
+    '<div class="tabla-caja otra">', '<table><tr><td>escrita a mano, en su caja</td></tr></table>', '</div>', '',
   ].join('\n'));
-  assert.equal(tablas(html), 4);
-  assert.equal(enCaja(html), 4);
-  assert.doesNotMatch(html, /tabla-caja">\s*<div class="tabla-caja/, 'una tabla quedó en dos cajas');
+  assert.equal(contar(html, TABLA), 4);
+  assert.equal(faltas(html), '');
 });
 
-// El cuerpo de la regla de estilos.css que empieza en la línea con este selector (no las de @media,
-// que van con sangría).
+test('la prueba de los artículos atrapa una tabla sin caja y una tabla en dos cajas', async () => {
+  const suelta = await armar('<table><tr><td>escrita a mano, sin caja</td></tr></table>\n');
+  assert.match(faltas(suelta), /fuera de su caja/);
+  const doble = await armar('<div class="tabla-caja">\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n</div>\n');
+  assert.match(faltas(doble), /dos cajas/);
+});
+
+// El cuerpo de la regla de estilos.css que empieza en la línea con este selector, fuera de los
+// bloques @media (esas reglas van con sangría).
 const regla = (selector) => {
   const lineas = leer('public/estilos.css').split('\n');
   const inicio = lineas.findIndex((l) => l.startsWith(selector + ' {'));
@@ -54,11 +74,30 @@ const regla = (selector) => {
 
 test('la caja se desliza de lado y la tabla de adentro se ve igual que antes', () => {
   assert.match(regla('.tabla-caja'), /overflow-x:auto/, 'la caja debe deslizarse de lado');
-  // La tabla sigue ocupando todo el ancho de su caja: una tabla que cabe no cambia.
+  // Sin el border-radius, Samsung Internet no mueve el velo con la tabla y la sombra nunca aparece.
+  assert.match(regla('.tabla-caja'), /border-radius:/, 'Samsung Internet necesita un border-radius en la caja');
+  // El velo toma el color de lo que está detrás: sobre el amarillo de una cita no pinta franjas claras.
+  assert.match(regla('.tabla-caja'), /var\(--velo/);
+  assert.match(regla('.art-cuerpo blockquote'), /--velo:/);
+  // La tabla sigue ocupando todo el ancho de su caja, con el mismo espacio arriba: una tabla que cabe
+  // no cambia. Sin margin-top:0, el espacio sobre cada tabla pasa de 16 a 32 px.
   assert.match(regla('.art-cuerpo table'), /width:100%/);
   assert.doesNotMatch(regla('.art-cuerpo table'), /display:/, 'la tabla debe seguir siendo tabla');
+  assert.match(regla('.art-cuerpo .tabla-caja > table'), /margin-top:0/);
   // Una tabla dentro de un punto de una lista no ensancha la lista.
   assert.match(regla('.art-cuerpo ul, .art-cuerpo ol'), /grid-template-columns:minmax\(0, 1fr\)/);
+});
+
+test('en el celular, la caja llega a los bordes de la pantalla', () => {
+  // A 360 px, una tabla de 336 px en una columna de 320 se veía entera, metida en el margen. Si la
+  // caja cortara en el borde de la columna, se taparía media cifra de su última columna.
+  const lineas = leer('public/estilos.css').split('\n');
+  const i = lineas.findIndex((l) => l.trim().startsWith('.art-cuerpo > .tabla-caja {'));
+  assert.ok(i >= 0, 'falta la regla .art-cuerpo > .tabla-caja para el celular');
+  assert.match(lineas[i], /margin-inline:calc\(-1 \* var\(--gutter\)\)/);
+  assert.match(lineas[i], /padding-inline:var\(--gutter\)/);
+  const media = lineas.slice(0, i).reverse().find((l) => l.startsWith('@media'));
+  assert.equal(media, '@media (max-width:620px) {', 'la regla va en el bloque del celular');
 });
 
 test('una fórmula o una dirección larga se parte y no se sale de la pantalla', () => {

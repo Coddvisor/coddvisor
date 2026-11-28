@@ -39,7 +39,7 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/vista-previa.png`| La imagen que sale al compartir el enlace (WhatsApp, redes). Copia de `marca/logo/redes/coddvisor-vista-previa-enlace.png` |
 | `public/fuentes/`       | Space Grotesk y Space Mono, servidas desde el sitio (no desde Google). Licencia en `LICENCIA.txt` |
 | `public/robots.txt`      | Les dice a los buscadores que pueden leer todo el sitio      |
-| `package.json`           | Qué versión de Astro usa el sitio. Va **fija** (sin `^`)      |
+| `package.json`           | Qué versión de Astro usa el sitio, y la de Sätteri, que viene con Astro (ver «La versión de Astro va fija»). Van **fijas** (sin `^`) |
 | `astro.config.mjs`       | La configuración de Astro. También pone cada tabla de un artículo en una caja que se desliza de lado (ver «Artículos del blog sin calculadora») |
 | `dist/`                  | Lo que Astro genera. No se sube a GitHub: Cloudflare lo arma solo |
 
@@ -128,12 +128,13 @@ internas, y complete su encabezado: `titulo`, `resumen`, `categoria`,
 arriba y el blog lo marca «Terminó», aunque nadie vuelva a publicar el sitio.
 
 **Las tablas.** Al armar el sitio, cada tabla de un artículo queda dentro de una caja: la pone
-`astro.config.mjs` y su estilo es `.tabla-caja`, en `public/estilos.css`. Si la tabla es más ancha
-que la pantalla del celular, se desliza de lado dentro de su columna. Una sombra en el borde avisa
-que hay más tabla de ese lado, y la página no se mueve. Una tabla que cabe se ve igual que sin la
-caja. Aun así, en el celular se lee mejor una tabla de pocas columnas. Una tabla escrita a mano en
-HTML no entra sola en su caja: va dentro de `<div class="tabla-caja">`. `pruebas/tablas.test.mjs`
-falla si alguna tabla queda fuera.
+`astro.config.mjs` y su estilo es `.tabla-caja`, en `public/estilos.css`. Una tabla más ancha que
+su caja se desliza de lado dentro de ella. Una sombra en el borde avisa que hay más tabla de ese
+lado, y la página no se mueve. En el celular, la caja llega a los bordes de la pantalla. Una tabla
+que cabe se ve igual que sin la caja. Aun así, en el celular se lee mejor una tabla de pocas
+columnas. Una tabla escrita a mano en HTML no entra sola en su caja: va dentro de
+`<div class="tabla-caja">`. Una tabla de markdown (con `|`) no se envuelve a mano: saldría en dos
+cajas. `pruebas/tablas.test.mjs` falla en los dos casos.
 
 **Las fórmulas.** Una fórmula o una dirección larga entre acentos graves (`` `=SI(...)` ``) no tiene
 espacios donde partirse. En el celular se parte donde haga falta, y al copiarla sale entera.
