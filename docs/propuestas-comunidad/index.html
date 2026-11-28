@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comunidad de Coddvisor, prototipo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Diseño: una columna de celular, como la comunidad en un Android modesto.
+   Los colores son los de marca/colores.css (cobalto, ámbar, azul real, celeste),
+   con sus mismos papeles: un solo botón ámbar por pantalla, enlaces en azul real
+   sobre claro y en celeste sobre oscuro, y cada estado con texto, no solo color. */
+:root {
+  --cobalto: #0B1841; --ambar: #FF8F1F; --azul-real: #1554E0; --celeste: #2CB7F5;
+  --ambar-tostado: #B05008; --celeste-claro: #BFE8FC; --ambar-claro: #FFD3A1;
+  --tinta: #0B1841; --texto-2: #3A476B; --texto-3: #5B6785;
+  --borde-fuerte: #A7B0C6; --borde: #D9DFEC; --superficie: #EEF1F7; --fondo: #F7F9FC; --tarjeta: #FFFFFF;
+  --hielo: #E3F5FE; --enlace: #1554E0; --boton-2-texto: #1554E0;
+  --correcto: #0B6B41; --correcto-fondo: #DDF3E8;
+  --aviso: #5C4300; --aviso-fondo: #FFF1C2;
+  --error: #C4203F; --error-fondo: #FDE8EC;
+  --etapa2: #1554E0; --etapa2-fondo: #E3F5FE;
+  --etapa3: #0B6B41; --etapa3-fondo: #DDF3E8;
+  --etapa4: #5C4300; --etapa4-fondo: #FFF1C2;
+  --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --franja: linear-gradient(90deg, #0B1841 0 14.28%, #1554E0 14.28% 28.57%, #2CB7F5 28.57% 42.85%, #BFE8FC 42.85% 57.14%, #FFD3A1 57.14% 71.42%, #FF8F1F 71.42% 85.71%, #B05008 85.71%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --enlace: #2CB7F5; --boton-2-texto: #2CB7F5;
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+    --aviso: #FFE08A; --aviso-fondo: #2A2410;
+    --error: #FF9CAE; --error-fondo: #3A1220;
+    --etapa2: #2CB7F5; --etapa2-fondo: #14245E;
+    --etapa3: #6FD3A5; --etapa3-fondo: #0E2A22;
+    --etapa4: #FFE08A; --etapa4-fondo: #2A2410;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+  --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+  --hielo: #14245E; --enlace: #2CB7F5; --boton-2-texto: #2CB7F5;
+  --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+  --aviso: #FFE08A; --aviso-fondo: #2A2410;
+  --error: #FF9CAE; --error-fondo: #3A1220;
+  --etapa2: #2CB7F5; --etapa2-fondo: #14245E;
+  --etapa3: #6FD3A5; --etapa3-fondo: #0E2A22;
+  --etapa4: #FFE08A; --etapa4-fondo: #2A2410;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--superficie); color: var(--tinta); font: 400 16px/1.55 var(--sans); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--cobalto); }
+.app { max-width: 440px; margin: 0 auto; min-height: 100vh; background: var(--fondo); display: flex; flex-direction: column; padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.borde-lateral { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--enlace); }
+:focus-visible { outline: 3px solid var(--celeste); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font: 700 24px/1.2 var(--sans); }
+h2 { font: 700 19px/1.25 var(--sans); }
+h3 { font: 700 16px/1.3 var(--sans); }
+p { margin: 0; }
+
+/* La franja del prototipo: no es de la comunidad, es para leer el prototipo. */
+.proto { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--cobalto); color: #EEF2FF; }
+.proto-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 8px; }
+.proto-rotulo { font: 700 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ambar); }
+.proto-modo { display: flex; border: 1px solid #2C3C80; border-radius: 10px; overflow: hidden; flex: 1 1 210px; }
+.proto-modo button { flex: 1; min-height: 40px; border: 0; background: transparent; color: #A9B4D6; font: 500 13px/1.2 var(--sans); padding: 6px 8px; cursor: pointer; }
+.proto-modo button[aria-pressed="true"] { background: #14245E; color: #EEF2FF; }
+.proto-pantallas { min-height: 40px; border: 1px solid #2C3C80; border-radius: 10px; background: transparent; color: #2CB7F5; font: 500 13px/1 var(--sans); padding: 0 12px; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* La cabecera de la comunidad */
+.cabecera { background: var(--tarjeta); border-bottom: 1px solid var(--borde); }
+.cabecera-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--tinta); min-height: 48px; }
+.logo svg { height: 22px; width: auto; display: block; }
+.logo .claro { display: block; } .logo .oscuro { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo .claro { display: none; } :root:not([data-theme="light"]) .logo .oscuro { display: block; } }
+:root[data-theme="dark"] .logo .claro { display: none; } :root[data-theme="dark"] .logo .oscuro { display: block; }
+.logo-seccion { font: 700 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); }
+.franja { height: 4px; background: var(--franja); }
+.entrar-mini { min-height: 48px; display: inline-flex; align-items: center; padding: 0 4px; font-weight: 500; }
+
+/* Pantallas */
+.pantalla { display: flex; flex-direction: column; gap: 16px; padding-block: 18px 24px; }
+.encabezado { display: flex; flex-direction: column; gap: 6px; }
+.bajada { color: var(--texto-2); }
+.nota { color: var(--texto-3); font-size: 14px; }
+.miga { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+.miga a { min-height: 32px; display: inline-flex; align-items: center; }
+
+/* Las etapas: chip con texto, nunca solo color */
+.etapa { display: inline-flex; align-items: center; gap: 4px; font: 700 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.etapa::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.e2 { color: var(--etapa2); background: var(--etapa2-fondo); }
+.e3 { color: var(--etapa3); background: var(--etapa3-fondo); }
+.e4 { color: var(--etapa4); background: var(--etapa4-fondo); }
+.muestra { display: inline-flex; font: 700 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 7px; border-radius: 6px; border: 1px dashed var(--borde-fuerte); color: var(--texto-3); }
+.fila-etapas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* Controles */
+.btn { min-height: 48px; border-radius: 12px; border: 0; font: 700 16px/1.1 var(--sans); padding: 0 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.btn-ambar { background: var(--ambar); color: var(--cobalto); }
+.btn-2 { background: var(--hielo); color: var(--boton-2-texto); }
+.btn-linea { background: transparent; color: var(--enlace); border: 1px solid var(--borde-fuerte); }
+.btn-ancho { width: 100%; }
+.accion { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--tinta); font: 500 14px/1.1 var(--sans); cursor: pointer; text-decoration: none; }
+.accion[aria-pressed="true"] { border-color: var(--azul-real); background: var(--hielo); color: var(--boton-2-texto); }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pestanas { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.pestana { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto-2); font: 500 14px/1 var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pestana[aria-selected="true"] { background: var(--cobalto); color: #EEF2FF; border-color: var(--cobalto); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pestana[aria-selected="true"] { background: #EEF2FF; color: var(--cobalto); border-color: #EEF2FF; } }
+:root[data-theme="dark"] .pestana[aria-selected="true"] { background: #EEF2FF; color: var(--cobalto); border-color: #EEF2FF; }
+label { font-weight: 500; }
+.campo { display: flex; flex-direction: column; gap: 6px; }
+input[type="search"], input[type="text"], textarea, select { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--borde-fuerte); background: var(--tarjeta); color: var(--tinta); font: 400 16px/1.4 var(--sans); padding: 12px 14px; }
+textarea { min-height: 120px; resize: vertical; }
+.interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 14px; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); cursor: pointer; }
+.interruptor input { width: 26px; height: 26px; accent-color: var(--azul-real); flex: 0 0 auto; }
+.segmento { display: flex; border: 1px solid var(--borde-fuerte); border-radius: 12px; overflow: hidden; }
+.segmento button { flex: 1; min-height: 48px; border: 0; background: var(--tarjeta); color: var(--texto-2); font: 500 15px/1.2 var(--sans); cursor: pointer; }
+.segmento button[aria-pressed="true"] { background: var(--hielo); color: var(--boton-2-texto); font-weight: 700; }
+
+/* Tarjetas de hilo y aportes */
+.lista { display: flex; flex-direction: column; gap: 10px; }
+.hilo { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: var(--tarjeta); border: 1px solid var(--borde); text-decoration: none; color: var(--tinta); }
+.hilo-espacio { font: 700 12px/1.3 var(--mono); letter-spacing: .04em; color: var(--texto-3); text-transform: uppercase; }
+.hilo-texto { font: 700 17px/1.35 var(--sans); }
+.hilo-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--texto-2); font-size: 14px; }
+.firma { display: flex; flex-direction: column; gap: 2px; }
+.firma b { font-weight: 700; }
+.firma span { color: var(--texto-2); font-size: 14px; }
+.marca-ejemplo { display: inline-flex; align-items: center; gap: 4px; font: 700 12px/1.2 var(--sans); padding: 4px 8px; border-radius: 6px; background: var(--superficie); color: var(--texto-2); border: 1px solid var(--borde); }
+.aporte { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--tarjeta); border: 1px solid var(--borde); }
+.aporte.publicacion { border-width: 2px; }
+.aporte.elegida { border: 2px solid var(--correcto); }
+.elegida-rotulo { display: inline-flex; align-items: center; gap: 6px; font: 700 13px/1.2 var(--sans); color: var(--correcto); background: var(--correcto-fondo); padding: 6px 10px; border-radius: 8px; align-self: flex-start; }
+.origen { font-size: 14px; color: var(--texto-2); background: var(--superficie); border-radius: 10px; padding: 10px 12px; }
+.no-revisada { font-size: 14px; color: var(--aviso); background: var(--aviso-fondo); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.respuestas-2 { display: flex; flex-direction: column; gap: 10px; margin-left: 14px; padding-left: 12px; border-left: 3px solid var(--borde); }
+.caja { padding: 14px; border-radius: 14px; background: var(--tarjeta); border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; }
+.caja-aviso { background: var(--aviso-fondo); color: var(--aviso); border-color: transparent; }
+.caja-bien { background: var(--correcto-fondo); color: var(--correcto); border-color: transparent; }
+.caja-hielo { background: var(--hielo); border-color: transparent; }
+.solo-leer-nota { display: none; }
+.enlace-propio { font: 400 14px/1.4 var(--mono); word-break: break-all; padding: 12px; border-radius: 10px; background: var(--superficie); border: 1px dashed var(--borde-fuerte); }
+.indice { display: flex; flex-direction: column; gap: 8px; }
+.indice a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 8px 14px; border-radius: 12px; background: var(--tarjeta); border: 1px solid var(--borde); text-decoration: none; color: var(--tinta); font-weight: 500; }
+.razon { width: 100%; text-align: left; min-height: 56px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borde-fuerte); background: var(--tarjeta); color: var(--tinta); font: 500 16px/1.3 var(--sans); cursor: pointer; }
+.razon[aria-pressed="true"] { border: 2px solid var(--azul-real); background: var(--hielo); }
+.normas { display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 0; list-style: none; counter-reset: n; }
+.normas li { counter-increment: n; display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 10px; background: var(--tarjeta); border: 1px solid var(--borde); }
+.normas li::before { content: counter(n); font: 700 14px/1 var(--mono); color: var(--ambar-tostado); min-width: 18px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .normas li::before { color: var(--ambar); } }
+:root[data-theme="dark"] .normas li::before { color: var(--ambar); }
+.aviso-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--tarjeta); border: 1px solid var(--borde); }
+.aviso-item.nuevo { border-left: 4px solid var(--azul-real); }
+.cuando { font: 400 13px/1.2 var(--mono); color: var(--texto-3); }
+.correo { font-size: 14px; padding: 14px; border-radius: 12px; background: var(--tarjeta); border: 1px solid var(--borde-fuerte); display: flex; flex-direction: column; gap: 8px; }
+.correo .de { font: 400 13px/1.3 var(--mono); color: var(--texto-3); }
+.confirmacion { display: none; }
+.confirmacion.visible { display: flex; }
+
+/* La barra de abajo */
+.barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: var(--tarjeta); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.barra-in { max-width: 440px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px)); }
+.barra a { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; color: var(--texto-3); font: 500 12px/1.1 var(--sans); }
+.barra a[aria-current="page"] { color: var(--tinta); font-weight: 700; }
+.barra svg { width: 22px; height: 22px; }
+.flotante { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 10; }
+
+/* Lo que no hay al terminar la etapa 2: escribir, y lo que escribe la gente. */
+body.solo-leer .escribe, body.solo-leer .de-la-gente { display: none !important; }
+body.solo-leer .solo-leer-nota { display: flex; }
+@media (prefers-reduced-motion: no-preference) { .pantalla { animation: entra .18s ease-out; } @keyframes entra { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } } }
+</style>
+
+<div class="app">
+  <div class="proto">
+    <div class="proto-in borde-lateral">
+      <span class="proto-rotulo">Prototipo</span>
+      <div class="proto-modo" role="group" aria-label="Qué momento muestra el prototipo">
+        <button type="button" id="modo-abre" aria-pressed="true">El día que abre</button>
+        <button type="button" id="modo-leer" aria-pressed="false">Al terminar la etapa 2</button>
+      </div>
+      <a class="proto-pantallas" href="#pantallas">Pantallas</a>
+    </div>
+  </div>
+
+  <header class="cabecera">
+    <div class="cabecera-in borde-lateral">
+      <a class="logo" href="#inicio" aria-label="Comunidad de Coddvisor, inicio">
+        <svg class="claro" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 444.95 67" aria-hidden="true"><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="#0B1841" fill-rule="evenodd" stroke="#0B1841" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g><g transform="translate(72.34 0)"><g fill="none" stroke="#0B1841" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"/><circle cx="60.91" cy="44" r="16"/><circle cx="107.91" cy="44" r="16"/><path fill="#0B1841" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"/><circle cx="159.91" cy="44" r="16"/><path fill="#0B1841" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"/><path d="M192.91 28L207.91 60L222.91 28"/><path d="M240.41 28V60"/><circle fill="#FF8F1F" stroke="none" cx="240.41" cy="11" r="5.2"/><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"/><circle cx="310.91" cy="44" r="16"/><path d="M343.91 28V60"/><path d="M343.91 41A13 13 0 0 1 365.61 31.34"/></g></g></svg>
+        <svg class="oscuro" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 444.95 67" aria-hidden="true"><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="#FF8F1F" fill-rule="evenodd" stroke="#FF8F1F" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g><g transform="translate(72.34 0)"><g fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"/><circle cx="60.91" cy="44" r="16"/><circle cx="107.91" cy="44" r="16"/><path fill="#FFFFFF" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"/><circle cx="159.91" cy="44" r="16"/><path fill="#FFFFFF" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"/><path d="M192.91 28L207.91 60L222.91 28"/><path d="M240.41 28V60"/><circle fill="#FF8F1F" stroke="none" cx="240.41" cy="11" r="5.2"/><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"/><circle cx="310.91" cy="44" r="16"/><path d="M343.91 28V60"/><path d="M343.91 41A13 13 0 0 1 365.61 31.34"/></g></g></svg>
+        <span class="logo-seccion">Comunidad</span>
+      </a>
+      <a class="entrar-mini escribe" href="#entrar">Entrar</a>
+    </div>
+    <div class="franja"></div>
+  </header>
+
+  <main id="pantallas-todas">
+
+    <!-- ============ Índice del prototipo ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="pantallas" hidden>
+      <div class="encabezado">
+        <h1>Cómo leer este prototipo</h1>
+        <p class="bajada">Es lo que verá una persona en su celular. Cada parte dice en qué etapa llega.</p>
+      </div>
+      <div class="caja caja-hielo">
+        <p>Arriba puede cambiar entre <b>«El día que abre»</b>, con las etapas 2 a 4, y <b>«Al terminar la etapa 2»</b>: la comunidad se puede leer, pero nadie escribe todavía.</p>
+        <p class="nota">Las preguntas y las respuestas del equipo salen del contenido inicial. Rosa, Luz y Ana son personas de muestra, y lo que ellas escriben está marcado «Muestra».</p>
+        <p class="nota">Decidido el 28 de noviembre: la comunidad vive en comunidad.coddvisor.com, y lo sin firma lo ve al instante quien lo escribe y los demás, entre 30 minutos y 3 horas después.</p>
+      </div>
+      <div class="fila-etapas"><span class="etapa e2">Etapa 2</span><span class="etapa e3">Etapa 3</span><span class="etapa e4">Etapa 4</span></div>
+      <nav class="indice" aria-label="Pantallas del prototipo">
+        <a href="#inicio">Inicio y las tres vistas <span class="etapa e2">Etapa 2</span></a>
+        <a href="#espacios">Los espacios y «Oportunidades» <span class="etapa e2">Etapa 2</span></a>
+        <a href="#hilo-yape">Una pregunta de ejemplo con sus respuestas <span class="etapa e2">Etapa 2</span></a>
+        <a href="#hilo-guia">Una pregunta llegada de una guía <span class="etapa e2">Etapa 2</span></a>
+        <a href="#hilo-sin-firma">Una pregunta sin firma <span class="etapa e2">Etapa 2</span></a>
+        <a href="#preguntar">Preguntar, con firma o sin firma <span class="etapa e2">Etapa 2</span></a>
+        <a href="#enlace">El enlace propio de lo sin firma <span class="etapa e2">Etapa 2</span></a>
+        <a href="#mis-sin-firma">Lo que publicó sin firma <span class="etapa e2">Etapa 2</span></a>
+        <a href="#buscar">Buscar <span class="etapa e2">Etapa 2</span></a>
+        <a href="#entrar">Entrar a la comunidad <span class="etapa e2">Etapa 2</span></a>
+        <a href="#perfil">Su perfil <span class="etapa e2">Etapa 2</span></a>
+        <a href="#sigo">Lo que sigo <span class="etapa e3">Etapa 3</span></a>
+        <a href="#avisos">Los avisos <span class="etapa e3">Etapa 3</span></a>
+        <a href="#ajustes-avisos">Los avisos por correo <span class="etapa e3">Etapa 3</span></a>
+        <a href="#normas">Las normas y la edad, al entrar <span class="etapa e4">Etapa 4</span></a>
+        <a href="#problema">«¿Hay un problema?» <span class="etapa e4">Etapa 4</span></a>
+        <a href="#oportunidades">«Oportunidades» y «Me interesa» <span class="etapa e4">Etapa 4</span></a>
+        <a href="#me-interesa">«Me interesa», visto por quien publicó <span class="etapa e4">Etapa 4</span></a>
+      </nav>
+    </section>
+
+    <!-- ============ Inicio ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="inicio">
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Lo que les sirvió a otros dueños</h1>
+        <p class="bajada">Pregunte, responda y marque «Me sirvió» cuando algo le ayude de verdad.</p>
+      </div>
+      <div class="caja caja-hielo solo-leer-nota">
+        <p><b>Por ahora la comunidad se puede leer.</b> Para preguntar, use «Haga su pregunta» al final de cada guía del sitio.</p>
+        <a href="#hilo-guia">Vea una pregunta llegada de una guía</a>
+      </div>
+      <form class="campo" role="search" data-ir="buscar">
+        <label for="buscar-inicio">Buscar</label>
+        <input id="buscar-inicio" type="search" placeholder="Yape, gratificación, boleta…" autocomplete="off">
+      </form>
+      <div class="pestanas" role="tablist" aria-label="Vistas">
+        <button class="pestana" role="tab" type="button" aria-selected="true" data-vista="sirvio">Lo que más sirvió</button>
+        <button class="pestana" role="tab" type="button" aria-selected="false" data-vista="nuevo">Lo nuevo</button>
+        <button class="pestana" role="tab" type="button" aria-selected="false" data-vista="sin-responder">Sin responder</button>
+        <a class="pestana escribe" href="#sigo">Lo que sigo <span class="etapa e3">3</span></a>
+      </div>
+
+      <div class="lista" data-lista="sirvio">
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">Caja, cobros y reclamos</span>
+          <span class="hilo-texto">Un cliente me mostró en su celular que ya me yapeó, pero a mí no me llegó nada. ¿Le entrego el producto?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span><span class="nota">Equipo de Coddvisor</span></span>
+          <span class="hilo-meta"><span>A 14 dueños les sirvió</span><span>2 respuestas</span></span>
+        </a>
+        <a class="hilo" href="#hilo-guia">
+          <span class="hilo-espacio">Marketing y clientes, y ropa</span>
+          <span class="hilo-texto">Tengo los números de mis clientas guardados en el celular. ¿Les puedo mandar las ofertas de la temporada por WhatsApp?</span>
+          <span class="firma"><b>Luz <span class="muestra">Muestra</span></b><span>Dueña de una tienda de ropa en Lima</span></span>
+          <span class="hilo-meta"><span>Respondida por el equipo</span><span>A 9 dueños les sirvió</span></span>
+        </a>
+        <a class="hilo de-la-gente" href="#hilo-sin-firma">
+          <span class="hilo-espacio">SUNAT y comprobantes</span>
+          <span class="hilo-texto">Me olvidé de declarar un mes. ¿Qué hago para no pagar una multa grande?</span>
+          <span class="firma"><b>Alguien de la comunidad</b><span>Un comercio en Lima</span></span>
+          <span class="hilo-meta"><span>A 6 dueños les sirvió</span><span>2 respuestas</span></span>
+        </a>
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">SUNAT y comprobantes</span>
+          <span class="hilo-texto">Me yapean todo el día. ¿SUNAT ve cada yapeo que recibo?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span><span class="nota">Equipo de Coddvisor</span></span>
+          <span class="hilo-meta"><span>A 5 dueños les sirvió</span><span>1 respuesta</span></span>
+        </a>
+      </div>
+      <div class="lista" data-lista="nuevo" hidden>
+        <a class="hilo de-la-gente" href="#hilo-sin-firma">
+          <span class="hilo-espacio">SUNAT y comprobantes</span>
+          <span class="hilo-texto">Me olvidé de declarar un mes. ¿Qué hago para no pagar una multa grande?</span>
+          <span class="firma"><b>Alguien de la comunidad</b><span>Un comercio en Lima</span></span>
+          <span class="hilo-meta"><span class="cuando">Hace 3 horas</span><span>2 respuestas</span></span>
+        </a>
+        <a class="hilo de-la-gente" href="#inicio" data-vista-ir="sin-responder">
+          <span class="hilo-espacio">Finanzas del negocio, y bodega</span>
+          <span class="hilo-texto">Uso el mismo Yape para las ventas de la bodega y para los gastos de la casa. ¿Está mal?</span>
+          <span class="firma"><b>Ana <span class="muestra">Muestra</span></b><span>Dueña de una bodega en Cusco</span></span>
+          <span class="hilo-meta"><span class="cuando">Hace 5 horas</span><span>Sin respuestas</span></span>
+        </a>
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">Planilla y beneficios</span>
+          <span class="hilo-texto">¿Le puedo pagar el sueldo a mi ayudante por Yape?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span><span class="nota">Equipo de Coddvisor</span></span>
+          <span class="hilo-meta"><span class="cuando">Hace 2 días</span><span>1 respuesta</span></span>
+        </a>
+      </div>
+      <div class="lista" data-lista="sin-responder" hidden>
+        <p class="nota">Lo que nadie ha contestado. Quien quiera ayudar empieza por aquí.</p>
+        <a class="hilo de-la-gente" href="#hilo-ana">
+          <span class="hilo-espacio">Finanzas del negocio, y bodega</span>
+          <span class="hilo-texto">Uso el mismo Yape para las ventas de la bodega y para los gastos de la casa. ¿Está mal?</span>
+          <span class="firma"><b>Ana <span class="muestra">Muestra</span></b><span>Dueña de una bodega en Cusco</span></span>
+          <span class="hilo-meta"><span class="cuando">Hace 5 horas</span><span>Sin respuestas</span></span>
+        </a>
+        <p class="nota solo-leer-nota">Al terminar la etapa 2 todo lo que se ve tiene la respuesta del equipo: esta vista queda vacía hasta que la gente pueda preguntar.</p>
+      </div>
+      <div class="flotante escribe"><a class="btn btn-ambar btn-ancho" href="#preguntar">Preguntar</a></div>
+    </section>
+
+    <!-- ============ Espacios ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="espacios" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Los espacios</h1>
+        <p class="bajada">Cada publicación va a un tema. Puede ir también al espacio de su rubro.</p>
+      </div>
+      <h2>Temas</h2>
+      <nav class="indice" aria-label="Temas">
+        <a href="#espacio-caja">Caja, cobros y reclamos <span class="nota">10 preguntas</span></a>
+        <a href="#espacio-caja">SUNAT y comprobantes <span class="nota">10 preguntas</span></a>
+        <a href="#espacio-caja">Planilla y beneficios <span class="nota">10 preguntas</span></a>
+        <a href="#espacio-caja">Inventario y compras <span class="nota">9 preguntas</span></a>
+        <a href="#espacio-caja">Marketing y clientes <span class="nota">10 preguntas</span></a>
+        <a href="#espacio-caja">Abrir su negocio, Finanzas, Su equipo y Desarrollo Organizacional <span class="nota">23 preguntas</span></a>
+      </nav>
+      <h2>Su rubro</h2>
+      <div class="acciones">
+        <a class="accion" href="#espacio-caja">Bodega</a><a class="accion" href="#espacio-caja">Minimarket</a><a class="accion" href="#espacio-caja">Ropa</a><a class="accion" href="#espacio-caja">Comida</a><a class="accion" href="#espacio-caja">Belleza</a><a class="accion" href="#espacio-caja">Ferretería</a><a class="accion" href="#espacio-caja">Botica</a><a class="accion" href="#espacio-caja">Taller</a><a class="accion" href="#espacio-caja">Servicios</a>
+      </div>
+      <h2>Su región</h2>
+      <div class="acciones">
+        <a class="accion" href="#espacio-caja">Arequipa</a><a class="accion" href="#espacio-caja">Cusco</a><a class="accion" href="#espacio-caja">Lima</a><a class="accion" href="#espacio-caja">Piura</a><a class="accion" href="#espacio-caja">Ver las 25</a>
+      </div>
+      <a class="hilo" href="#oportunidades">
+        <span class="fila-etapas"><span class="etapa e4">Etapa 4</span></span>
+        <span class="hilo-texto">Oportunidades</span>
+        <span class="bajada">Ofrezco y busco: productos, servicios, proveedores y trabajo. El único lugar para ofrecer algo.</span>
+      </a>
+    </section>
+
+    <!-- ============ Un espacio ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="espacio-caja" hidden>
+      <nav class="miga"><a href="#espacios">Espacios</a></nav>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Caja, cobros y reclamos</h1>
+        <p class="bajada">Que la caja cuadre, cobrar bien y atender cambios y reclamos.</p>
+      </div>
+      <div class="acciones escribe"><button class="accion" type="button" data-alterna aria-pressed="false">Seguir este espacio <span class="etapa e3">3</span></button></div>
+      <div class="pestanas" role="tablist" aria-label="Vistas del espacio">
+        <button class="pestana" role="tab" type="button" aria-selected="true">Lo que más sirvió</button>
+        <button class="pestana" role="tab" type="button" aria-selected="false">Lo nuevo</button>
+        <button class="pestana" role="tab" type="button" aria-selected="false">Sin responder</button>
+      </div>
+      <div class="lista">
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-texto">Un cliente me mostró en su celular que ya me yapeó, pero a mí no me llegó nada. ¿Le entrego el producto?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span><span class="nota">Equipo de Coddvisor</span></span>
+          <span class="hilo-meta"><span>A 14 dueños les sirvió</span><span>2 respuestas</span></span>
+        </a>
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-texto">Me pagan mucho por Yape y Plin. ¿Cómo sé al final del día si me pagaron todo?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span><span class="nota">Equipo de Coddvisor</span></span>
+          <span class="hilo-meta"><span>A 8 dueños les sirvió</span><span>1 respuesta</span></span>
+        </a>
+      </div>
+      <div class="flotante escribe"><a class="btn btn-ambar btn-ancho" href="#preguntar">Preguntar aquí</a></div>
+    </section>
+
+    <!-- ============ Hilo: pregunta de ejemplo ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="hilo-yape" hidden>
+      <nav class="miga"><a href="#espacio-caja">Caja, cobros y reclamos</a></nav>
+      <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+      <article class="aporte publicacion">
+        <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span></span>
+        <div class="firma"><b>Equipo de Coddvisor</b><span class="cuando">Publicada hace 2 días</span></div>
+        <h1 class="hilo-texto">Un cliente me mostró en su celular que ya me yapeó, pero a mí no me llegó nada. ¿Le entrego el producto?</h1>
+        <div class="acciones">
+          <button class="accion escribe" type="button" data-sirvio="14" aria-pressed="false">Me sirvió <b>14</b></button>
+          <span class="nota solo-leer-nota">A 14 dueños les sirvió</span>
+          <button class="accion escribe" type="button" data-alterna aria-pressed="false">Seguir esta pregunta <span class="etapa e3">3</span></button>
+          <a class="accion escribe" href="#problema">¿Hay un problema? <span class="etapa e4">4</span></a>
+        </div>
+      </article>
+
+      <h2>2 respuestas</h2>
+      <article class="aporte">
+        <div class="firma"><b>Equipo de Coddvisor</b><span class="cuando">Hace 2 días</span></div>
+        <p>No, hasta ver el cobro en los movimientos de la app de su negocio o de su banco. Hay aplicaciones que imitan la de Yape. Algunas hasta hacen llegar a su celular un mensaje de texto con un pago que nunca se hizo. No se fíe de la pantalla del cliente ni de un SMS. Revise también, de vez en cuando, que nadie haya pegado otro código QR encima del suyo.</p>
+        <p class="origen">Respuesta del Equipo de Coddvisor, de la guía <a href="#hilo-yape">Yape y Plin</a>. Revísela con su contador.</p>
+        <div class="acciones">
+          <button class="accion escribe" type="button" data-sirvio="9" aria-pressed="false">Me sirvió <b>9</b></button>
+          <span class="nota solo-leer-nota">A 9 dueños les sirvió</span>
+        </div>
+      </article>
+      <article class="aporte de-la-gente">
+        <div class="firma"><b>Rosa <span class="muestra">Muestra</span></b><span>Dueña de una bodega en Arequipa</span><span class="cuando">Hace 1 día</span></div>
+        <p>A mí me pasó. Ahora espero a ver el cobro en la app de mi negocio antes de entregar, aunque haya cola.</p>
+        <div class="no-revisada"><span class="fila-etapas"><span class="etapa e4">Etapa 4</span></span>Respuesta de otro dueño, no revisada. Revísela con su contador.</div>
+        <div class="acciones">
+          <button class="accion" type="button" data-sirvio="3" aria-pressed="false">Me sirvió <b>3</b></button>
+          <a class="accion" href="#responder-yape">Responder</a>
+          <a class="accion" href="#problema">¿Hay un problema? <span class="etapa e4">4</span></a>
+        </div>
+        <div class="respuestas-2">
+          <div class="firma"><b>Luz <span class="muestra">Muestra</span></b><span>Dueña de una tienda de ropa en Lima</span></div>
+          <p>Yo hago lo mismo. Y no me fío del mensaje de texto.</p>
+        </div>
+      </article>
+
+      <form class="caja escribe" id="responder-yape" data-confirma="respondido-yape">
+        <label for="texto-respuesta-yape">Su respuesta</label>
+        <textarea id="texto-respuesta-yape" placeholder="Cuente lo que le funcionó. Sin enlaces."></textarea>
+        <p class="nota">Se publica con su nombre y su negocio descrito. Lea <a href="#normas">las normas</a> <span class="etapa e4">4</span></p>
+        <button class="btn btn-ambar btn-ancho" type="submit">Responder</button>
+        <p class="caja caja-bien confirmacion" id="respondido-yape">Listo. Su respuesta ya se ve en la pregunta.</p>
+      </form>
+    </section>
+
+    <!-- ============ Hilo: pregunta llegada de una guía ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="hilo-guia" hidden>
+      <nav class="miga"><a href="#espacio-caja">Marketing y clientes</a><span class="nota">y</span><a href="#espacio-caja">Ropa</a></nav>
+      <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+      <article class="aporte publicacion">
+        <div class="firma"><b>Luz <span class="muestra">Muestra</span></b><span>Dueña de una tienda de ropa en Lima</span><span class="cuando">Preguntó en la guía «Su lista de clientes en Excel», el 20 de noviembre</span></div>
+        <h1 class="hilo-texto">Tengo los números de mis clientas guardados en el celular. ¿Les puedo mandar las ofertas de la temporada por WhatsApp?</h1>
+        <div class="acciones">
+          <span class="nota">A mí también me pasa: 4, desde la guía</span>
+          <button class="accion escribe" type="button" data-sirvio="9" aria-pressed="false">Me sirvió <b>9</b></button>
+          <span class="nota solo-leer-nota">A 9 dueños les sirvió</span>
+        </div>
+      </article>
+      <article class="aporte elegida">
+        <span class="elegida-rotulo">✓ La que resolvió la pregunta</span>
+        <div class="firma"><b>Equipo de Coddvisor</b><span class="cuando">Respondió en la guía, el 21 de noviembre</span></div>
+        <p>Solo a quienes se lo pidieron por su cuenta. Desde mayo de 2025, el Código del Consumidor permite mandar promociones solo al cliente que, por iniciativa propia, pidió recibirlas. Mandarlas sin ese pedido es una infracción muy grave, aunque tenga su número porque compró. Tampoco les escriba para preguntarles si las quieren: ese mensaje también lo empieza usted. Ponga en la caja un cartel con un código QR, para que el cliente le escriba primero.</p>
+        <p class="origen">Respuesta del Equipo de Coddvisor, de la guía <a href="#hilo-guia">Su lista de clientes en Excel</a>, verificada contra la norma el 25 de noviembre de 2026. Revísela con su contador.</p>
+      </article>
+      <p class="nota">Las preguntas que llegan de las guías traen la respuesta del equipo, ya elegida. Las preguntas de ejemplo no la traen: nadie preguntó de verdad.</p>
+      <div class="caja caja-hielo solo-leer-nota"><p>¿Tiene una duda parecida? Pregúntela en la guía, con «Haga su pregunta».</p></div>
+    </section>
+
+    <!-- ============ Hilo: sin firma ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="hilo-sin-firma" hidden>
+      <nav class="miga"><a href="#espacio-caja">SUNAT y comprobantes</a></nav>
+      <div class="fila-etapas"><span class="etapa e2">Etapa 2</span><span class="muestra">Muestra</span></div>
+      <article class="aporte publicacion">
+        <div class="firma"><b>Alguien de la comunidad</b><span>Un comercio en Lima</span><span class="cuando">Salió hace 3 horas</span></div>
+        <h1 class="hilo-texto">Me olvidé de declarar un mes. ¿Qué hago para no pagar una multa grande?</h1>
+        <p class="nota">Su caso sale achicado: «un comercio en Lima» lo comparten al menos 10 negocios. La hora es la de cuando salió, no la de cuando se escribió.</p>
+        <div class="acciones">
+          <button class="accion" type="button" data-sirvio="6" aria-pressed="false">Me sirvió <b>6</b></button>
+          <button class="accion" type="button" data-alterna aria-pressed="false">Seguir esta pregunta <span class="etapa e3">3</span></button>
+          <a class="accion" href="#problema">¿Hay un problema? <span class="etapa e4">4</span></a>
+        </div>
+      </article>
+      <div class="caja caja-hielo">
+        <p><b>Así lo ve quien preguntó, con su enlace propio.</b> Puede elegir la respuesta que le sirvió, responder como «Quien preguntó» o retirar su pregunta.</p>
+        <a href="#mis-sin-firma">Lo que publicó sin firma</a>
+      </div>
+      <h2>2 respuestas</h2>
+      <article class="aporte elegida">
+        <span class="elegida-rotulo">✓ La que resolvió la pregunta</span>
+        <div class="firma"><b>Rosa <span class="muestra">Muestra</span></b><span>Dueña de una bodega en Arequipa</span><span class="cuando">Hace 2 horas</span></div>
+        <p>Póngase al día antes de que SUNAT le avise. Yo lo hice así y no pagué la multa.</p>
+        <div class="no-revisada"><span class="fila-etapas"><span class="etapa e4">Etapa 4</span></span>Respuesta de otro dueño, no revisada. Revísela con su contador.</div>
+        <div class="acciones"><button class="accion" type="button" data-sirvio="4" aria-pressed="false">Me sirvió <b>4</b></button></div>
+        <div class="respuestas-2">
+          <div class="firma"><b>Quien preguntó</b><span class="cuando">Salió hace 1 hora</span></div>
+          <p>Gracias. ¿Vale también si estoy en el Nuevo RUS?</p>
+        </div>
+      </article>
+      <article class="aporte">
+        <div class="firma"><b>Ana <span class="muestra">Muestra</span></b><span>Dueña de una bodega en Cusco</span><span class="cuando">Hace 1 hora</span></div>
+        <p>Revise primero si ese mes le tocaba declarar. A mí no me tocaba y me asusté por gusto.</p>
+        <div class="no-revisada"><span class="fila-etapas"><span class="etapa e4">Etapa 4</span></span>Respuesta de otro dueño, no revisada. Revísela con su contador.</div>
+        <div class="acciones"><button class="accion" type="button" data-sirvio="2" aria-pressed="false">Me sirvió <b>2</b></button></div>
+      </article>
+    </section>
+
+    <!-- ============ Hilo de Ana, sin responder ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="hilo-ana" hidden>
+      <nav class="miga"><a href="#espacio-caja">Finanzas del negocio</a><span class="nota">y</span><a href="#espacio-caja">Bodega</a></nav>
+      <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+      <article class="aporte publicacion">
+        <div class="firma"><b>Ana <span class="muestra">Muestra</span></b><span>Dueña de una bodega en Cusco</span><span class="cuando">Hace 5 horas</span></div>
+        <h1 class="hilo-texto">Uso el mismo Yape para las ventas de la bodega y para los gastos de la casa. ¿Está mal?</h1>
+      </article>
+      <div class="caja"><p><b>Nadie ha respondido todavía.</b> Si a usted le pasó, cuente qué hizo.</p></div>
+      <form class="caja escribe" data-confirma="respondido-ana">
+        <label for="texto-respuesta-ana">Su respuesta</label>
+        <textarea id="texto-respuesta-ana" placeholder="Cuente lo que le funcionó. Sin enlaces."></textarea>
+        <button class="btn btn-ambar btn-ancho" type="submit">Responder</button>
+        <p class="caja caja-bien confirmacion" id="respondido-ana">Listo. Su respuesta ya se ve en la pregunta.</p>
+      </form>
+    </section>
+
+    <!-- ============ Preguntar ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="preguntar" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Preguntar</h1>
+        <p class="bajada">Otros dueños le responden. Lo que más sirve, sube.</p>
+      </div>
+      <div class="caja caja-hielo solo-leer-nota"><p>Al terminar la etapa 2 todavía no se pregunta aquí: se pregunta en las guías, con «Haga su pregunta».</p></div>
+      <form class="pantalla escribe" style="padding:0" id="form-preguntar">
+        <div class="segmento" role="group" aria-label="Qué publica">
+          <button type="button" aria-pressed="true" data-tipo="pregunta">Una pregunta</button>
+          <button type="button" aria-pressed="false" data-tipo="corto">Algo corto</button>
+        </div>
+        <p class="nota" id="ayuda-tipo">Cuente su caso con sus palabras. Hasta 1000 letras.</p>
+        <div class="campo">
+          <label for="espacio-elegido">¿De qué tema es?</label>
+          <select id="espacio-elegido">
+            <option>Caja, cobros y reclamos</option><option>SUNAT y comprobantes</option><option>Planilla y beneficios</option>
+            <option>Inventario y compras</option><option>Abrir su negocio</option><option>Finanzas del negocio</option>
+            <option>Marketing y clientes</option><option>Su equipo</option><option>Desarrollo Organizacional</option>
+          </select>
+        </div>
+        <label class="interruptor" id="fila-rubro" for="tambien-rubro"><span>Ponerla también en el espacio de bodegas</span><input id="tambien-rubro" type="checkbox"></label>
+        <div class="campo">
+          <label for="texto-pregunta">Su pregunta</label>
+          <textarea id="texto-pregunta" maxlength="1000" placeholder="Por ejemplo: Me pagan mucho por Yape. ¿Cómo sé al cerrar si me pagaron todo?"></textarea>
+          <p class="nota"><span id="cuenta-letras">0</span> de <span id="tope-letras">1000</span> letras. Sin enlaces.</p>
+        </div>
+        <label class="interruptor" for="sin-firma"><span><b>Publicar sin firma</b><br><span class="nota">Para lo delicado: SUNAT, deudas, un trabajador o la extorsión.</span></span><input id="sin-firma" type="checkbox"></label>
+        <div class="caja" id="vista-firma">
+          <p class="nota">Así se verá su firma:</p>
+          <div class="firma"><b>Rosa</b><span>Dueña de una bodega en Arequipa</span></div>
+        </div>
+        <div class="caja caja-aviso" id="vista-sin-firma" hidden>
+          <p><b>Su nombre no se mostrará. Coddvisor sabe que usted lo escribió, y solo lo diría ante la orden escrita de un juez o de un fiscal.</b></p>
+          <p>Sin firma no se nombra a nadie. Es para contar lo suyo, no para señalar a otros.</p>
+          <p>Usted la ve al instante. Los demás, entre 30 minutos y 3 horas después: así la hora no dice cuándo la escribió. Va solo en un tema.</p>
+        </div>
+        <div class="campo" id="caso" hidden>
+          <label for="caso-rubro">Su caso, si quiere contarlo</label>
+          <select id="caso-rubro"><option>Sin caso</option><option>Una bodega</option><option>Una tienda de ropa</option><option>Un restaurante</option></select>
+          <p class="nota">Se muestra achicado, como lo comparten al menos 10 negocios. Si lo pone igual que su perfil, es más fácil saber que es usted.</p>
+        </div>
+        <p class="nota">Antes de publicar, lea <a href="#normas">las normas de la comunidad</a>. <span class="etapa e4">4</span></p>
+        <button class="btn btn-ambar btn-ancho" type="submit">Publicar</button>
+      </form>
+    </section>
+
+    <!-- ============ Enlace propio ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="enlace" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Listo. Usted ya ve su pregunta</h1>
+        <p class="bajada">Los demás la verán en menos de 3 horas, como «Alguien de la comunidad».</p>
+      </div>
+      <div class="caja">
+        <h2>Su enlace propio</h2>
+        <p>Con este enlace puede elegir la respuesta que le sirvió, responder como «Quien preguntó» y retirar su pregunta.</p>
+        <p class="enlace-propio" id="enlace-texto">comunidad.coddvisor.com/mia#k3Lp9wQe2vZtR8yNc4FbX7mJ</p>
+        <button class="btn btn-ambar btn-ancho" type="button" id="copiar-enlace">Copiar el enlace</button>
+        <p class="caja caja-bien confirmacion" id="copiado">Copiado. Guárdelo donde solo usted lo vea, por ejemplo en sus mensajes guardados de WhatsApp.</p>
+      </div>
+      <div class="caja caja-aviso"><p><b>Quien vea este enlace sabrá que la pregunta es suya.</b> No se lo mande a nadie.</p></div>
+      <p class="nota">Este celular también lo recuerda. Si cambia de celular sin el enlace, desde la etapa 3 puede pedir uno nuevo a su correo. <span class="etapa e3">3</span></p>
+      <a class="btn btn-linea btn-ancho" href="#mis-sin-firma">Ver lo que publicó sin firma</a>
+    </section>
+
+    <!-- ============ Mis publicaciones sin firma ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="mis-sin-firma" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Lo que publicó sin firma</h1>
+        <p class="bajada">Lo recuerda este celular. Nadie más lo ve.</p>
+      </div>
+      <div class="lista">
+        <div class="hilo">
+          <span class="hilo-texto">Me olvidé de declarar un mes. ¿Qué hago para no pagar una multa grande?</span>
+          <span class="hilo-meta"><span>Publicada</span><span>2 respuestas, 1 nueva</span></span>
+          <div class="acciones"><a class="accion" href="#hilo-sin-firma">Ver</a><button class="accion" type="button" data-alterna aria-pressed="false">Retirar mi texto</button></div>
+        </div>
+        <div class="hilo">
+          <span class="hilo-texto">¿Qué hago si alguien me pide un cupo para dejarme trabajar?</span>
+          <span class="hilo-meta"><span>Usted ya la ve. Los demás, en menos de 3 horas</span></span>
+          <div class="acciones"><button class="accion" type="button" data-alterna aria-pressed="false">Que no salga</button></div>
+        </div>
+      </div>
+      <div class="caja">
+        <p class="fila-etapas"><span class="etapa e3">Etapa 3</span></p>
+        <p><b>¿Cambió de celular?</b> Le mandamos a su correo un enlace para traer aquí lo que publicó sin firma. El correo llega siempre, tenga o no publicaciones.</p>
+        <button class="btn btn-2 btn-ancho" type="button" data-alterna aria-pressed="false">Mandar el enlace a mi correo</button>
+      </div>
+    </section>
+
+    <!-- ============ Buscar ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="buscar" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Buscar</h1>
+      </div>
+      <div class="campo"><label for="buscar-texto">Qué busca</label><input id="buscar-texto" type="search" value="credito yape"></div>
+      <p class="nota">Busca sin tildes: «credito» encuentra «crédito», y «venta» encuentra «ventas».</p>
+      <div class="lista">
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">Caja, cobros y reclamos</span>
+          <span class="hilo-texto">Un cliente me mostró en su celular que ya me yapeó, pero a mí no me llegó nada. ¿Le entrego el producto?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span></span>
+        </a>
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">SUNAT y comprobantes</span>
+          <span class="hilo-texto">Casi todos mis clientes me pagan por Yape. ¿La captura del yapeo vale como comprobante?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span></span>
+        </a>
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">Planilla y beneficios</span>
+          <span class="hilo-texto">¿Le puedo pagar el sueldo a mi ayudante por Yape?</span>
+          <span class="acciones"><span class="marca-ejemplo">Pregunta de ejemplo</span></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============ Entrar ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="entrar" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2, en pruebas</span><span class="etapa e4">Etapa 4, para todos</span></div>
+        <h1>Entre a la comunidad</h1>
+        <p class="bajada">Para leer no hace falta una cuenta. Para preguntar, responder o marcar «Me sirvió», entre con Google.</p>
+      </div>
+      <div class="caja"><p class="nota">Comprobando que usted es una persona…</p></div>
+      <a class="btn btn-ambar btn-ancho" href="#normas">Continuar con Google</a>
+      <p class="nota">Con Google, Coddvisor recibe solo su nombre y su correo. Google no ve sus ventas.</p>
+      <p class="nota">Si ya usa el sistema de Coddvisor, es la misma cuenta. La comunidad no ve nada de su negocio en el sistema.</p>
+    </section>
+
+    <!-- ============ Normas y edad ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="normas" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e4">Etapa 4</span></div>
+        <h1>Normas de la comunidad</h1>
+        <p class="bajada">Esta comunidad es de dueños de negocio y de quienes trabajan con ellos. Aquí se ayudan unos a otros. Estas diez normas la cuidan.</p>
+      </div>
+      <ol class="normas">
+        <li>Aquí se habla del negocio.</li>
+        <li>Marque «Me sirvió», no «me gusta».</li>
+        <li>Cuente lo que pasó, sin acusar ni insultar.</li>
+        <li>Para ofrecer algo, use «Oportunidades».</li>
+        <li>Cuide los datos de todos, también los suyos.</li>
+        <li>Es solo para mayores de 18 años.</li>
+        <li>Con respeto y con la verdad.</li>
+        <li>Si algo rompe estas normas, avise.</li>
+        <li>Su nivel sube con constancia.</li>
+        <li>Coddvisor no revisa lo que se publica: entra si se lo piden.</li>
+      </ol>
+      <p class="nota">Cada norma se abre con su explicación. El texto lo revisa el abogado antes de abrir.</p>
+      <div class="caja"><p>Para entrar, confirme que tiene 18 años o más y que acepta las normas y los términos de la comunidad.</p></div>
+      <a class="btn btn-ambar btn-ancho" href="#perfil">Acepto</a>
+    </section>
+
+    <!-- ============ Perfil ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="perfil" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e2">Etapa 2</span></div>
+        <h1>Su perfil</h1>
+        <p class="bajada">Así se presenta ante los demás. Cada parte es opcional, menos su nombre.</p>
+      </div>
+      <div class="campo"><label for="perfil-nombre">Su nombre</label><input id="perfil-nombre" type="text" value="Rosa"><p class="nota">Basta su nombre de pila. Nunca pedimos su apellido.</p></div>
+      <div class="campo"><label for="perfil-rol">Usted es</label><select id="perfil-rol"><option>Dueña de</option><option>Dueño de</option><option>Administra</option><option>Trabaja en</option><option>Lleva las cuentas de</option><option>Va a empezar</option></select></div>
+      <div class="campo"><label for="perfil-rubro">Su negocio</label><select id="perfil-rubro"><option>Una bodega</option><option>Un minimarket</option><option>Una tienda de ropa</option><option>Un restaurante o puesto de comida</option><option>Un salón de belleza</option><option>Una ferretería</option><option>Una botica</option><option>Un taller</option><option>Servicios</option><option>Otro</option></select></div>
+      <div class="campo"><label for="perfil-region">Su región</label><select id="perfil-region"><option>Arequipa</option><option>Cusco</option><option>Lima</option><option>Piura</option></select><p class="nota">Nunca el distrito ni la dirección.</p></div>
+      <div class="campo"><label for="perfil-tamano">Cuántos trabajan</label><select id="perfil-tamano"><option>Solo yo</option><option selected>2 a 5</option><option>6 a 15</option><option>16 o más</option></select><p class="nota">De 6 en adelante se guarda y no se muestra: son pocos y se reconocerían.</p></div>
+      <div class="caja caja-hielo">
+        <p class="nota">Así se verá:</p>
+        <div class="firma"><b>Rosa</b><span>Dueña de una bodega en Arequipa, 2 a 5 personas</span></div>
+        <p class="nota">Si hay menos de 10 negocios como el suyo, se muestra menos, por ejemplo «Dueña de un comercio en Arequipa».</p>
+      </div>
+      <a class="btn btn-ambar btn-ancho" href="#inicio">Guardar mi perfil</a>
+      <div class="caja">
+        <h2>Si quiere irse</h2>
+        <p class="nota">Puede dejar la comunidad: lo que publicó queda como «Alguien que dejó la comunidad». O pedir que borremos sus datos. Antes, si quiere, retire lo que publicó.</p>
+        <div class="acciones"><button class="accion" type="button">Retirar todo lo que publiqué</button><button class="accion" type="button">Dejar la comunidad</button><button class="accion" type="button">Borrar mis datos</button></div>
+      </div>
+    </section>
+
+    <!-- ============ Lo que sigo ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="sigo" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e3">Etapa 3</span></div>
+        <h1>Lo que sigo</h1>
+        <p class="bajada">Lo nuevo de las personas, los espacios y las preguntas que usted sigue. Nadie más ve lo que sigue.</p>
+      </div>
+      <div class="lista">
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">Porque sigue Caja, cobros y reclamos</span>
+          <span class="hilo-texto">Me pagan mucho por Yape y Plin. ¿Cómo sé al final del día si me pagaron todo?</span>
+          <span class="hilo-meta"><span>1 respuesta nueva</span></span>
+        </a>
+        <a class="hilo" href="#hilo-yape">
+          <span class="hilo-espacio">Porque sigue a Rosa <span class="muestra">Muestra</span></span>
+          <span class="hilo-texto">¿Cuántas veces al día cierran la caja en su bodega?</span>
+          <span class="hilo-meta"><span>Pregunta nueva</span></span>
+        </a>
+      </div>
+      <h2>Lo que sigue</h2>
+      <div class="lista">
+        <div class="aviso-item"><b>Caja, cobros y reclamos</b><span class="nota">Espacio</span><button class="accion" type="button" data-alterna aria-pressed="true">Dejar de seguir</button></div>
+        <div class="aviso-item"><b>Rosa <span class="muestra">Muestra</span></b><span class="nota">Persona. Solo ve lo que ella firma.</span><button class="accion" type="button" data-alterna aria-pressed="true">Dejar de seguir</button></div>
+        <div class="aviso-item"><b>Un cliente me mostró en su celular que ya me yapeó…</b><span class="nota">Pregunta</span><button class="accion" type="button" data-alterna aria-pressed="true">Dejar de seguir</button></div>
+      </div>
+    </section>
+
+    <!-- ============ Avisos ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="avisos" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e3">Etapa 3</span></div>
+        <h1>Avisos</h1>
+        <p class="bajada">Lo que pasó en lo suyo y en lo que sigue.</p>
+      </div>
+      <div class="lista">
+        <a class="aviso-item nuevo" href="#hilo-yape"><b>Le respondieron en su pregunta</b><span>«Un cliente me mostró en su celular que ya me yapeó…»</span><span class="cuando">Hace 1 hora</span></a>
+        <a class="aviso-item nuevo" href="#hilo-sin-firma"><b>Eligieron su respuesta</b><span>Quien preguntó eligió su respuesta en «Me olvidé de declarar un mes…»</span><span class="cuando">Hace 3 horas</span></a>
+        <a class="aviso-item" href="#mis-sin-firma"><b>Hay novedades en lo que publicó sin firma</b><span>Ábralo con su enlace propio.</span><span class="cuando">Hoy</span></a>
+        <a class="aviso-item" href="#espacio-caja"><b>Una pregunta espera respuesta desde hace 12 horas</b><span>En Caja, cobros y reclamos, que usted sigue.</span><span class="cuando">Ayer</span></a>
+      </div>
+      <a class="btn btn-linea btn-ancho" href="#ajustes-avisos">Cómo me llegan los avisos</a>
+    </section>
+
+    <!-- ============ Ajustes de avisos y correo ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="ajustes-avisos" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e3">Etapa 3</span></div>
+        <h1>Cómo le llegan los avisos</h1>
+      </div>
+      <label class="interruptor" for="aviso-dentro"><span>Dentro de la comunidad</span><input id="aviso-dentro" type="checkbox" checked></label>
+      <label class="interruptor" for="aviso-correo"><span><b>Por correo</b><br><span class="nota">Solo si usted lo pide.</span></span><input id="aviso-correo" type="checkbox"></label>
+      <div class="segmento" role="group" aria-label="Cada cuánto llega el correo">
+        <button type="button" aria-pressed="false">Al momento</button>
+        <button type="button" aria-pressed="true">Una vez al día</button>
+      </div>
+      <p class="nota">De lo que publicó sin firma, el correo dice solo que hay novedades, una vez al día, sin decir cuál pregunta.</p>
+      <div class="correo">
+        <span class="de">De: Comunidad de Coddvisor</span>
+        <b>Le respondieron en la comunidad</b>
+        <p>Rosa respondió su pregunta. Véala aquí: comunidad.coddvisor.com/…</p>
+        <p class="nota">Este correo solo le cuenta lo que pasó en la comunidad. Nunca le mandamos promociones. Para no recibir más, toque aquí.</p>
+      </div>
+      <button class="btn btn-ambar btn-ancho" type="button" data-alterna aria-pressed="false">Guardar</button>
+      <button class="btn btn-linea btn-ancho" type="button" data-alterna aria-pressed="false">Apagar todos los avisos</button>
+    </section>
+
+    <!-- ============ ¿Hay un problema? ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="problema" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e4">Etapa 4</span></div>
+        <h1>¿Qué pasa?</h1>
+        <p class="bajada">Elija lo que más se parece. Cada respuesta tiene su camino.</p>
+      </div>
+      <div class="lista" id="razones">
+        <button class="razon" type="button" data-razon="peligro">Pone en peligro a alguien</button>
+        <button class="razon" type="button" data-razon="de-mi">Habla de mí o de mi negocio</button>
+        <button class="razon" type="button" data-razon="comunidad">Es spam o vende fuera de lugar</button>
+        <button class="razon" type="button" data-razon="comunidad">Falta el respeto o no es del negocio</button>
+      </div>
+      <p class="nota">Sin cuenta se ven solo las dos primeras.</p>
+      <div class="caja caja-aviso confirmacion" data-respuesta="peligro"><p><b>Lo ocultamos ahora</b>, y el equipo de Coddvisor lo revisa en horas.</p><p>Si hay peligro ahora, llame a la Policía al 105.</p></div>
+      <div class="caja confirmacion" data-respuesta="de-mi"><p><b>Escriba su respuesta.</b> Se mostrará justo debajo, con el aviso «La empresa nombrada respondió», y la publicación deja de salir en los buscadores.</p><textarea aria-label="Su respuesta" placeholder="Lo que usted tiene que decir"></textarea></div>
+      <div class="caja confirmacion" data-respuesta="comunidad"><p><b>Gracias.</b> Lo revisan los guardianes de la comunidad, que son miembros de nivel alto.</p></div>
+    </section>
+
+    <!-- ============ Oportunidades ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="oportunidades" hidden>
+      <nav class="miga"><a href="#espacios">Espacios</a></nav>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e4">Etapa 4</span></div>
+        <h1>Oportunidades</h1>
+        <p class="bajada">Ofrezco y busco: productos, servicios, proveedores y trabajo.</p>
+      </div>
+      <div class="caja caja-hielo"><p>Aquí nadie publica su número. Toque «Me interesa» y quien publicó decide si le pasa su WhatsApp.</p></div>
+      <article class="aporte">
+        <div class="firma"><b>Ana <span class="muestra">Muestra</span></b><span>Dueña de una bodega en Cusco</span><span class="cuando">Hace 1 día</span></div>
+        <p class="hilo-texto">Busco proveedor de bolsas de papel para mi bodega, por millar, con entrega en Cusco.</p>
+        <button class="btn btn-ambar btn-ancho" type="button" id="me-interesa-boton">Me interesa</button>
+        <p class="caja caja-bien confirmacion" id="me-interesa-listo">Le avisamos a Ana. Si ella quiere, le pasará su WhatsApp.</p>
+        <a class="accion" href="#problema">¿Hay un problema?</a>
+      </article>
+      <p class="nota">No se recluta gente, no se cobra por entrar a un negocio y no se promete ganar por sumar personas.</p>
+    </section>
+
+    <!-- ============ Me interesa, visto por quien publicó ============ -->
+    <section class="pantalla borde-lateral" data-pantalla="me-interesa" hidden>
+      <div class="encabezado">
+        <div class="fila-etapas"><span class="etapa e4">Etapa 4</span></div>
+        <h1>A alguien le interesa su oferta</h1>
+      </div>
+      <div class="caja">
+        <p>A Rosa, Dueña de una bodega en Arequipa, le interesa su oferta. ¿Le pasamos su WhatsApp?</p>
+        <div class="firma"><span class="muestra">Muestra</span></div>
+      </div>
+      <button class="btn btn-ambar btn-ancho" type="button" id="pasar-whatsapp">Sí, pasárselo</button>
+      <button class="btn btn-linea btn-ancho" type="button" id="no-pasar">No</button>
+      <p class="caja caja-bien confirmacion" id="pasado">Listo. Rosa recibe su WhatsApp. Nadie más lo ve.</p>
+    </section>
+  </main>
+
+  <nav class="barra" aria-label="Comunidad">
+    <div class="barra-in">
+      <a href="#inicio" data-barra="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+      <a href="#espacios" data-barra="espacios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Espacios</a>
+      <a href="#buscar" data-barra="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar</a>
+      <a href="#avisos" data-barra="avisos" class="escribe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Avisos</a>
+      <a href="#perfil" data-barra="perfil" class="escribe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Perfil</a>
+    </div>
+  </nav>
+</div>
+
+<script>
+(function () {
+  var pantallas = Array.prototype.slice.call(document.querySelectorAll('[data-pantalla]'));
+  var nombres = pantallas.map(function (p) { return p.getAttribute('data-pantalla'); });
+
+  function mostrar() {
+    var pedido = (location.hash || '').replace('#', '');
+    var destino = nombres.indexOf(pedido) >= 0 ? pedido : null;
+    if (!destino) {
+      // Un ancla dentro de una pantalla (#responder-yape): se abre su pantalla.
+      var dentro = pedido ? document.getElementById(pedido) : null;
+      var dueña = dentro ? dentro.closest('[data-pantalla]') : null;
+      destino = dueña ? dueña.getAttribute('data-pantalla') : 'inicio';
+    }
+    pantallas.forEach(function (p) { p.hidden = p.getAttribute('data-pantalla') !== destino; });
+    document.querySelectorAll('[data-barra]').forEach(function (a) {
+      if (a.getAttribute('data-barra') === destino) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (!document.getElementById(pedido) || nombres.indexOf(pedido) >= 0) window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', mostrar);
+  mostrar();
+
+  // El momento que muestra el prototipo: el día que abre, o al terminar la etapa 2.
+  var abre = document.getElementById('modo-abre');
+  var leer = document.getElementById('modo-leer');
+  function modo(soloLeer) {
+    document.body.classList.toggle('solo-leer', soloLeer);
+    abre.setAttribute('aria-pressed', String(!soloLeer));
+    leer.setAttribute('aria-pressed', String(soloLeer));
+    try { localStorage.setItem('prototipo-modo', soloLeer ? 'leer' : 'abre'); } catch (e) {}
+  }
+  abre.addEventListener('click', function () { modo(false); });
+  leer.addEventListener('click', function () { modo(true); });
+  try { if (localStorage.getItem('prototipo-modo') === 'leer') modo(true); } catch (e) {}
+
+  // Las tres vistas del inicio.
+  document.querySelectorAll('[data-vista]').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      var vista = boton.getAttribute('data-vista');
+      document.querySelectorAll('[data-vista]').forEach(function (b) { b.setAttribute('aria-selected', String(b === boton)); });
+      document.querySelectorAll('[data-lista]').forEach(function (l) { l.hidden = l.getAttribute('data-lista') !== vista; });
+    });
+  });
+
+  // Pestañas de un espacio: solo cambian cuál se ve elegida.
+  document.querySelectorAll('[data-pantalla="espacio-caja"] .pestana').forEach(function (b, _, todas) {
+    b.addEventListener('click', function () { todas.forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); }); });
+  });
+
+  // «Me sirvió»: marcar o desmarcar suma o resta uno.
+  document.querySelectorAll('[data-sirvio]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var marcado = b.getAttribute('aria-pressed') === 'true';
+      var base = Number(b.getAttribute('data-sirvio'));
+      b.setAttribute('aria-pressed', String(!marcado));
+      b.querySelector('b').textContent = String(marcado ? base : base + 1);
+    });
+  });
+
+  // Botones que solo cambian de estado (seguir, guardar).
+  document.querySelectorAll('[data-alterna]').forEach(function (b) {
+    b.addEventListener('click', function () { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+  });
+
+  // Responder: muestra que quedó publicado.
+  document.querySelectorAll('form[data-confirma]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var c = document.getElementById(f.getAttribute('data-confirma'));
+      if (c) c.classList.add('visible');
+    });
+  });
+
+  // Buscar desde el inicio lleva a la búsqueda.
+  document.querySelectorAll('form[data-ir]').forEach(function (f) {
+    f.addEventListener('submit', function (e) { e.preventDefault(); location.hash = f.getAttribute('data-ir'); });
+  });
+
+  // Preguntar: el tipo, el contador, y lo que cambia sin firma.
+  var tope = document.getElementById('tope-letras');
+  var ayuda = document.getElementById('ayuda-tipo');
+  var texto = document.getElementById('texto-pregunta');
+  document.querySelectorAll('[data-tipo]').forEach(function (b, _, todos) {
+    b.addEventListener('click', function () {
+      todos.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      var corto = b.getAttribute('data-tipo') === 'corto';
+      tope.textContent = corto ? '500' : '1000';
+      texto.maxLength = corto ? 500 : 1000;
+      ayuda.textContent = corto ? 'Un dato, una alerta o algo que le funcionó. Hasta 500 letras.' : 'Cuente su caso con sus palabras. Hasta 1000 letras.';
+    });
+  });
+  texto.addEventListener('input', function () { document.getElementById('cuenta-letras').textContent = String(texto.value.length); });
+  var sinFirma = document.getElementById('sin-firma');
+  sinFirma.addEventListener('change', function () {
+    var s = sinFirma.checked;
+    document.getElementById('vista-sin-firma').hidden = !s;
+    document.getElementById('caso').hidden = !s;
+    document.getElementById('vista-firma').hidden = s;
+    document.getElementById('fila-rubro').hidden = s;
+  });
+  document.getElementById('form-preguntar').addEventListener('submit', function (e) {
+    e.preventDefault();
+    location.hash = sinFirma.checked ? 'enlace' : 'hilo-ana';
+  });
+
+  // El enlace propio: copiarlo.
+  document.getElementById('copiar-enlace').addEventListener('click', function () {
+    var listo = document.getElementById('copiado');
+    var valor = document.getElementById('enlace-texto').textContent;
+    var mostrarListo = function () { listo.classList.add('visible'); };
+    try {
+      navigator.clipboard.writeText(valor).then(mostrarListo, function () {
+        var r = document.createRange(); r.selectNodeContents(document.getElementById('enlace-texto'));
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); mostrarListo();
+      });
+    } catch (err) { mostrarListo(); }
+  });
+
+  // ¿Hay un problema?: cada razón lleva a su camino.
+  document.querySelectorAll('[data-razon]').forEach(function (b, _, todas) {
+    b.addEventListener('click', function () {
+      todas.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      document.querySelectorAll('[data-respuesta]').forEach(function (c) {
+        c.classList.toggle('visible', c.getAttribute('data-respuesta') === b.getAttribute('data-razon'));
+      });
+    });
+  });
+
+  // Me interesa.
+  document.getElementById('me-interesa-boton').addEventListener('click', function () {
+    document.getElementById('me-interesa-listo').classList.add('visible');
+  });
+  ['pasar-whatsapp', 'no-pasar'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function () {
+      var c = document.getElementById('pasado');
+      c.textContent = id === 'no-pasar' ? 'Listo. No le pasamos su número a nadie.' : 'Listo. Rosa recibe su WhatsApp. Nadie más lo ve.';
+      c.classList.add('visible');
+    });
+  });
+})();
+</script>

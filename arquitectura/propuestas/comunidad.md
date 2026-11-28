@@ -100,7 +100,8 @@ De ahí salen cinco cosas que la comunidad debe cumplir:
 
 ## Cómo es la comunidad
 
-En `www.coddvisor.com/comunidad/`. Se lee sin cuenta; para publicar, votar o
+En `comunidad.coddvisor.com` (hasta el 28-nov decía `www.coddvisor.com/comunidad/`, que
+ahora lleva ahí: ver [comunidad-etapa-2.md](comunidad-etapa-2.md)). Se lee sin cuenta; para publicar, votar o
 seguir se entra con Google.
 
 ### Lo que se ve al entrar
