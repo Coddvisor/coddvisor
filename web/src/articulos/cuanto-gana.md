@@ -197,7 +197,7 @@ Lo que le cobran por prestarle son los intereses, el seguro y las comisiones. Si
 | − Productos para la casa | S/ 200.00 |
 | = Lo que le costó lo vendido | S/ 9,400.00 |
 
-**2. Lo que le queda antes de los gastos:** 12,000 − 9,400 = **S/ 2,600.00**. Todavía no es su ganancia: falta restar los gastos.
+**2. Lo que le dejan sus ventas, antes de los gastos:** 12,000 − 9,400 = **S/ 2,600.00**. Todavía no es su ganancia: falta restar los gastos.
 
 **3. Los gastos del mes:**
 
@@ -214,7 +214,7 @@ Lo que le cobran por prestarle son los intereses, el seguro y las comisiones. Si
 
 **4. La ganancia:** 2,600 − 1,400 = **S/ 1,200.00**.
 
-De cada S/ 100 que vendió, le quedaron S/ 10. Se saca así: 1,200 ÷ 12,000 × 100 = 10. Con ese número puede comparar un mes con otro, aunque un mes venda más que otro.
+De cada S/ 100 que vendió, ganó S/ 10. Se saca así: 1,200 ÷ 12,000 × 100 = 10. Con ese número puede comparar un mes con otro, aunque un mes venda más que otro. Si no le alcanza, revise sus precios: lo explica la guía [Cómo ponerle precio a lo que vende](/blog/poner-precio/).
 
 ## Lo que se llevan a la casa
 
