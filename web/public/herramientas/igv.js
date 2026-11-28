@@ -119,14 +119,14 @@
 
     // Ayudas bajo cada grupo de botones.
     r('ayuda-incl').textContent = incluye ? 'Es el precio que paga el cliente, como el de la etiqueta.' : 'Es su valor de venta, y quiere saber cuánto cobrar.';
-    r('ayuda-tasa').textContent = !t ? 'En el Nuevo RUS no cobra IGV aparte: paga una cuota fija al mes.'
+    r('ayuda-tasa').textContent = !t ? 'En el Nuevo RUS no cobra IGV: su cuota del mes lo reemplaza.'
       : (tipo === 'especial' ? 'Solo restaurantes, hoteles y alojamientos mype que cumplen los requisitos de SUNAT (ver la guía).'
         : (conocido ? 'La mayoría de negocios paga 18 %. En ' + anio + ': ' + pct(t.igv) + ' de IGV + ' + pct(t.ipm) + ' municipal.' : 'La mayoría de negocios paga 18 %. Revise el reparto vigente en SUNAT.') +
           (anio >= 2028 ? ' La tasa especial de restaurantes y hoteles terminó el 31 de diciembre de 2027.' : ''));
 
     // Resultado.
     r('et').textContent = !t ? 'Nuevo RUS' : 'De esta venta, es de la SUNAT';
-    if (!t) r('igv').textContent = 'Sin IGV aparte'; else contar(r('igv'), igv);
+    if (!t) r('igv').textContent = 'No cobra IGV'; else contar(r('igv'), igv);
     r('frase').textContent = vacio ? 'Escriba el precio de una venta y verá cuánto es del IGV.'
       : (!t ? 'El cliente paga ' + soles(total) + '. Usted paga su cuota fija del Nuevo RUS.'
         : (incluye ? 'De los ' + soles(total) + ' que paga el cliente, ' + soles(base) + ' son suyos.'
@@ -140,10 +140,13 @@
     $('[data-b="suyo"]').style.flexGrow = (base / todo * 100).toFixed(2);
     $('[data-b="igv"]').style.flexGrow = (igvSolo / todo * 100).toFixed(2);
     $('[data-b="ipm"]').style.flexGrow = (ipm / todo * 100).toFixed(2);
+    // En el Nuevo RUS no hay IGV ni municipal: la barra es toda suya, sin los trozos de la SUNAT.
+    $('[data-b="igv"]').hidden = !t;
+    $('[data-b="ipm"]').hidden = !t;
 
     // La cuenta escrita con los números de la persona.
     r('cuenta').innerHTML = vacio ? 'Escriba un monto arriba.'
-      : (!t ? 'Nuevo RUS: sin IGV aparte.<br>Todo el monto es suyo.'
+      : (!t ? 'Nuevo RUS: no cobra IGV.<br>Todo el monto es suyo.'
         : (incluye
           ? numero(total) + ' ÷ ' + divisor(tasa) + ' = <span class="ce">' + numero(base) + '</span><br>' + numero(total) + ' − ' + numero(base) + ' = <span class="am">' + numero(igv) + '</span>'
           : numero(base) + ' × ' + String(tasa / 10000) + ' = <span class="am">' + numero(igv) + '</span><br>' + numero(base) + ' + ' + numero(igv) + ' = <span class="ce">' + numero(total) + '</span>'));
@@ -153,6 +156,8 @@
     r('c-base').textContent = soles(base);
     r('c-igv').textContent = soles(igv);
     r('c-igv-tasa').textContent = t ? 'IGV ' + pct(tasa) : 'IGV';
+    // En el Nuevo RUS no se cobra IGV (D. Leg. 937, art. 4): su boleta no lo lleva dentro.
+    r('c-boleta').textContent = t ? 'El IGV va dentro; la boleta no lo separa.' : 'No lleva IGV: su cuota del mes lo reemplaza.';
     $('[data-c="factura"]').hidden = !t;
     $('[data-c="sin-factura"]').hidden = !!t;
     $('[data-c="dni"]').classList.toggle('ve', total > LIMITE_DNI);
