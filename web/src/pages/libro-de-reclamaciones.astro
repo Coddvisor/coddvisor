@@ -12,6 +12,7 @@
 import Base from '../layouts/Base.astro';
 import { titular, nombreLegal } from '../../servidor/titular.js';
 import { listas, tipos, bienes, documentos, largos, moneda, PLAZO_DIAS_HABILES } from '../../servidor/libro.js';
+import { conVersion } from '../layouts/version';
 ---
 <Base
   titulo="Libro de Reclamaciones | Coddvisor"
@@ -159,7 +160,7 @@ import { listas, tipos, bienes, documentos, largos, moneda, PLAZO_DIAS_HABILES }
   </div>
 </article>
 
-<script is:inline src="/libro.js" defer></script>
+<script is:inline src={conVersion('/libro.js')} defer></script>
 <style is:global>
   .lr-rot { font:700 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--texto-2); }
   .lr-proveedor { padding:20px 22px; border:1px solid var(--borde); border-radius:18px; background:var(--tarjeta); margin-bottom:40px; }

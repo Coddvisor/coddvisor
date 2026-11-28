@@ -8,6 +8,7 @@ import PreguntasGuia from '../../components/PreguntasGuia.astro';
 import { llamado } from '../../datos/navegacion';
 import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
 import { minimas, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
+import { conVersion } from '../../layouts/version';
 
 const h = herramientas.find((x) => x.href === '/herramientas/cts/')!;
 const asignacion = solesCortos(asignacionFamiliar(minimaVigente().rmv));
@@ -16,7 +17,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 <Base
   titulo="Calculadora de CTS mayo 2027 gratis: cuánto depositar | Coddvisor"
   descripcion="Calcule la CTS de cada integrante según su régimen: general, pequeña o microempresa, con el sexto de la gratificación. También si entró o se va en el semestre. Gratis.">
-<link slot="cabeza" rel="stylesheet" href="/herramientas/herramienta.css">
+<link slot="cabeza" rel="stylesheet" href={conVersion('/herramientas/herramienta.css')}>
 
 <section class="portada portada--interior osc" aria-labelledby="hc-t">
   <div class="brillo brillo--ambar" aria-hidden="true"></div>
@@ -266,7 +267,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 
 <!-- La remuneración mínima sale de src/datos/laboral.ts: un solo lugar para todas las calculadoras. -->
 <script is:inline define:vars={{ minimas }}>window.CODDVISOR_MINIMAS = minimas;</script>
-<script is:inline src="/herramientas/laboral.js" defer></script>
-<script is:inline src="/herramientas/cts.js" defer></script>
-<script is:inline src="/herramientas/guia.js" defer></script>
+<script is:inline src={conVersion('/herramientas/laboral.js')} defer></script>
+<script is:inline src={conVersion('/herramientas/cts.js')} defer></script>
+<script is:inline src={conVersion('/herramientas/guia.js')} defer></script>
 </Base>

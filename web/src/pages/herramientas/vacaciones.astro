@@ -9,6 +9,7 @@ import Base from '../../layouts/Base.astro';
 import PreguntasGuia from '../../components/PreguntasGuia.astro';
 import { llamado } from '../../datos/navegacion';
 import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
+import { conVersion } from '../../layouts/version';
 
 const h = herramientas.find((x) => x.href === '/herramientas/vacaciones/')!;
 const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -16,7 +17,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 <Base
   titulo="Calculadora de vacaciones gratis: días y pago por régimen | Coddvisor"
   descripcion="Calcule cuántos días de vacaciones da y cuánto pagar según su régimen, las vacaciones truncas y las no tomadas a tiempo. Gratis y sin registrarse.">
-<link slot="cabeza" rel="stylesheet" href="/herramientas/herramienta.css">
+<link slot="cabeza" rel="stylesheet" href={conVersion('/herramientas/herramienta.css')}>
 
 <section class="portada portada--interior osc" aria-labelledby="hv-t">
   <div class="brillo brillo--ambar" aria-hidden="true"></div>
@@ -265,7 +266,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
   </div>
 </section>
 
-<script is:inline src="/herramientas/laboral.js" defer></script>
-<script is:inline src="/herramientas/vacaciones.js" defer></script>
-<script is:inline src="/herramientas/guia.js" defer></script>
+<script is:inline src={conVersion('/herramientas/laboral.js')} defer></script>
+<script is:inline src={conVersion('/herramientas/vacaciones.js')} defer></script>
+<script is:inline src={conVersion('/herramientas/guia.js')} defer></script>
 </Base>

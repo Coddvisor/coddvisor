@@ -14,6 +14,7 @@
 // tanto la página pide a los buscadores que no la muestren (noindex).
 import Base from '../../layouts/Base.astro';
 import { llamado } from '../../datos/navegacion';
+import { conVersion } from '../../layouts/version';
 
 // Listas de tallas listas para tocar. Se pueden escribir tallas propias además de estas.
 const listas = [
@@ -25,7 +26,7 @@ const listas = [
 <Base
   titulo="Inventario de ropa por talla y color: plantilla gratis | Coddvisor"
   descripcion="Cuente el inventario de su tienda por talla y color y vea al instante qué falta y qué sobra, en unidades y en soles. Gratis, sin registrarse y con descarga para Excel.">
-<link slot="cabeza" rel="stylesheet" href="/herramientas/herramienta.css">
+<link slot="cabeza" rel="stylesheet" href={conVersion('/herramientas/herramienta.css')}>
 <meta slot="cabeza" name="robots" content="noindex">
 
 <section class="portada portada--interior osc" aria-labelledby="inv-t">
@@ -151,5 +152,5 @@ const listas = [
   </div>
 </section>
 
-<script is:inline src="/herramientas/inventario.js" defer></script>
+<script is:inline src={conVersion('/herramientas/inventario.js')} defer></script>
 </Base>

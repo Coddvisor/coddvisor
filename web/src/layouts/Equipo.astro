@@ -6,6 +6,7 @@
 // Los buscadores no la indexan: robots.txt la excluye y la página lo repite con «noindex».
 import { SUPABASE_URL, SUPABASE_LLAVE_PUBLICA } from '../../servidor/supabase.js';
 import Logotipo from '../components/Logotipo.astro';
+import { conVersion } from './version';
 interface Props {
   titulo: string;
 }
@@ -21,9 +22,9 @@ const { titulo } = Astro.props;
 <title>{titulo}</title>
 <link rel="icon" href="/favicon.svg?v=5" type="image/svg+xml">
 <link rel="preload" href="/fuentes/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/colores.css">
-<link rel="stylesheet" href="/equipo/equipo.css">
-<script is:inline src="/equipo/sesion.js"></script>
+<link rel="stylesheet" href={conVersion('/colores.css')}>
+<link rel="stylesheet" href={conVersion('/equipo/equipo.css')}>
+<script is:inline src={conVersion('/equipo/sesion.js')}></script>
 <slot name="cabeza" />
 </head>
 <!-- La base del sitio (servidor/supabase.js). La llave es la pública; el panel entra con la sesión
