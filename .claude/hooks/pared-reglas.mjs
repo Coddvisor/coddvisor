@@ -78,6 +78,9 @@ const M = {
 const SEGUIR = Object.freeze({ decision: 'seguir', motivo: '' });
 const negar = (motivo) => ({ decision: 'negar', motivo });
 const preguntar = (motivo) => ({ decision: 'preguntar', motivo });
+// Junta lo que dicen dos partes de una misma orden: negar gana a preguntar, y
+// preguntar gana a seguir (null).
+const peor = (a, b) => (a?.decision === 'negar' || !b ? a : b.decision === 'negar' || !a ? b : a);
 
 // Lo que la pared le pregunta a esta computadora. Las pruebas lo reemplazan.
 export const AMBIENTE = {
@@ -96,6 +99,7 @@ export const AMBIENTE = {
     }
   },
   variables: Object.fromEntries(['PGHOST', 'PGHOSTADDR', 'PGSERVICE'].filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]])),
+  hogar: homedir(),
 };
 
 // Recibe la entrada de PreToolUse y responde qué hacer: negar, preguntar o
@@ -142,7 +146,7 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   const ultimo = tramos[tramos.length - 1];
   const cerrada = CERRADAS_EN_LA_APP[`${ultimo}__${herramienta}`];
   if (cerrada) return negar(cerrada);
-  if (ultimo === 'terminal' && herramienta === 'run_in_terminal') return revisarTexto(datos.command, typeof datos.cwd === 'string' ? moverse(cwd, datos.cwd) : cwd, ambiente);
+  if (ultimo === 'terminal' && herramienta === 'run_in_terminal') return revisarTexto(datos.command, typeof datos.cwd === 'string' ? moverse(cwd, datos.cwd, ambiente.hogar) : cwd, ambiente);
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
   if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
   const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
@@ -204,11 +208,12 @@ function revisarOrden(texto, estado, ambiente, profundidad) {
     if (error instanceof OrdenIlegible) return negar(M.ilegible(error.message));
     throw error;
   }
+  let resultado = null;
   for (const orden of ordenes) {
-    const r = revisarSimple(orden, estado, ambiente, profundidad);
-    if (r) return r;
+    resultado = peor(resultado, revisarSimple(orden, estado, ambiente, profundidad));
+    if (resultado?.decision === 'negar') return resultado;
   }
-  return null;
+  return resultado;
 }
 
 // El texto de una orden que se vuelve a leer (bash -c, eval, <<<). Si lleva lo
@@ -267,7 +272,7 @@ function revisarSimple(orden, estado, ambiente, profundidad) {
   }
   const variables = { ...ambiente.variables, ...estado.variables, ...asignaciones };
   if (nombre === 'cd' || nombre === 'pushd') {
-    if (!orden.anidada) estado.dir = moverse(estado.dir, textos[0]);
+    if (!orden.anidada) estado.dir = moverse(estado.dir, textos[0], ambiente.hogar);
     return null;
   }
   if (['export', 'declare', 'typeset', 'local', 'readonly'].includes(nombre)) {
@@ -407,14 +412,15 @@ function revisarShell(nombre, args, orden, estado, ambiente, profundidad) {
 
 // find -exec orden {} \; corre la orden por cada archivo.
 function revisarFind(args, estado, ambiente, profundidad) {
+  let resultado = null;
   for (let i = 0; i < args.length; i++) {
     if (!['-exec', '-execdir', '-ok', '-okdir'].includes(args[i].texto)) continue;
     const fin = args.findIndex((a, j) => j > i && (a.texto === ';' || a.texto === '+'));
     const palabras = args.slice(i + 1, fin < 0 ? args.length : fin);
-    const r = revisarSimple({ palabras, entrada: null, entradaSustituciones: [], deTuberia: false, anidada: true, cerradaPor: null }, estado, ambiente, profundidad + 1);
-    if (r) return r;
+    resultado = peor(resultado, revisarSimple({ palabras, entrada: null, entradaSustituciones: [], salidas: [], deTuberia: false, anidada: true, cerradaPor: null }, estado, ambiente, profundidad + 1));
+    if (resultado?.decision === 'negar') return resultado;
   }
-  return null;
+  return resultado;
 }
 
 // --- GitHub ---
@@ -702,13 +708,14 @@ function revisarScript(nombre, args, estado, ambiente, profundidad) {
     return null;
   }
   // npm corre también el pre y el post de cada script.
+  let resultado = null;
   for (const cual of [`pre${script}`, script, `post${script}`]) {
     if (typeof scripts[cual] !== 'string') continue;
     const texto = cual === script && extras.length > 0 ? `${scripts[cual]} ${extras.join(' ')}` : scripts[cual];
-    const r = revisarOrden(texto, estadoHijo(estado, carpeta), ambiente, profundidad + 1);
-    if (r) return r;
+    resultado = peor(resultado, revisarOrden(texto, estadoHijo(estado, carpeta), ambiente, profundidad + 1));
+    if (resultado?.decision === 'negar') return resultado;
   }
-  return null;
+  return resultado;
 }
 
 // npm busca el package.json subiendo de carpeta.
@@ -976,9 +983,9 @@ function partirAsignacion(texto) {
   return [texto.slice(0, igual).replace(/\+$/, ''), texto.slice(igual + 1)];
 }
 
-function moverse(dir, destino) {
-  if (!destino || destino === '~') return homedir();
-  if (destino.startsWith('~/')) return path.join(homedir(), destino.slice(2));
+function moverse(dir, destino, hogar = homedir()) {
+  if (!destino || destino === '~') return hogar;
+  if (destino.startsWith('~/')) return path.join(hogar, destino.slice(2));
   if (destino === '-') return dir;
   return path.resolve(dir, destino);
 }
