@@ -45,6 +45,13 @@ export const LIMITES_DEL_SERVICIO = {
   esperaAlProveedorDeCuentasMs: 10_000,
   /** La respuesta más larga que se lee del proveedor de cuentas, en bytes. Una sesión de Supabase mide unos pocos KiB. */
   largoMaximoDeLaRespuestaDelProveedor: 65_536,
+  /**
+   * La respuesta más larga que se lee al inscribir la app de códigos, en bytes.
+   * Supabase manda en ella el QR como un SVG con un cuadrado por punto y
+   * corrección de errores alta (internal/api/mfa.go, con goqrsvg): unos 300 KiB.
+   * El servicio no lo usa (la página dibuja el suyo), pero lo lee entero.
+   */
+  largoMaximoDeLaInscripcion: 1_048_576,
   /** El nombre más largo que se acepta para un negocio, un local o su distrito, en caracteres. */
   largoMaximoDeUnNombre: 120,
   /** El RUC más largo que se lee del pedido, con los espacios y guiones que traiga al pegarlo. */
