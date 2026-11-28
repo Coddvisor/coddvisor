@@ -99,6 +99,22 @@ test('el depósito de mayo vence el lunes 17: el 15 cae sábado', () => {
   assert.ok(GUIA.includes('Depósito de mayo: hasta el lunes 17 de mayo de 2027. El 15 cae sábado'));
 });
 
+test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con el siguiente', () => {
+  // D.S. 004-97-TR, art. 9: si al 30 de abril no cumple un mes completo de servicios desde su ingreso,
+  // «su importe se calculará y depositará conjuntamente con la que corresponda al siguiente período».
+  // La guía lo dice así: «No se pierde. Ese tiempo se deposita junto con el período siguiente, en noviembre».
+  assert.equal(L.cumpleMes('2027-04-01', '2027-04-30'), true, 'abril completo');
+  assert.equal(L.cumpleMes('2027-04-02', '2027-04-30'), false);
+  assert.equal(L.cumpleMes('2027-04-10', '2027-04-30'), false);
+  assert.equal(L.cumpleMes('2027-03-31', '2027-04-30'), true, 'del 31 de marzo, el mes se cumple el 30 de abril');
+  assert.equal(L.cumpleMes('2027-03-16', '2027-04-14'), false);
+  assert.equal(L.cumpleMes('2027-03-16', '2027-04-15'), true);
+  // En el semestre de mayo a octubre, octubre tiene 31 días.
+  assert.equal(L.cumpleMes('2027-10-01', '2027-10-31'), true);
+  assert.equal(L.cumpleMes('2027-10-02', '2027-10-31'), false);
+  assert.ok(GUIA.includes('No se pierde. Ese tiempo se deposita junto con el período siguiente, en noviembre.'));
+});
+
 // ---------- La pantalla, en una página falsa ----------
 
 const pagina = (opciones = {}) => paginaFalsa({
@@ -189,6 +205,25 @@ test('cuando no corresponde CTS, la cuenta de abajo no se queda con la del régi
   assert.equal(p.de('[data-uno]').hidden, true);
   assert.equal(p.de('[data-tres]').hidden, true, 'tampoco los tres regímenes de antes');
   p.escribir({ horas4: true, sueldo: '' });
+  assert.equal(p.de('[data-tres]').hidden, true);
+});
+
+test('la pantalla: entró el 10 de abril, así que en mayo no deposita nada', () => {
+  // Antes, la página pedía depositar S/ 87.50 hasta el 17 de mayo por esos 21 días.
+  const p = pagina();
+  p.elegir({ modo: 'entro' });
+  p.escribir({ ingreso: '2027-04-10' });
+  assert.equal(p.r('cts'), 'S/ 0.00');
+  assert.equal(p.r('frase'), 'Todavía no cumple un mes de trabajo: este tiempo se deposita en noviembre de 2027, junto con el semestre que viene.');
+  assert.equal(p.de('[data-uno]').hidden, true);
+  // Si entró el 1 de abril, cumple abril completo: un dozavo de su sueldo, S/ 125.
+  p.escribir({ ingreso: '2027-04-01' });
+  assert.equal(p.r('cts'), 'S/ 125.00');
+  assert.equal(p.r('tiempo'), '1 mes');
+  // Sin saber el régimen, tampoco.
+  p.escribir({ ingreso: '2027-04-10' });
+  p.elegir({ regimen: 'nose' });
+  assert.equal(p.r('cts'), 'S/ 0.00');
   assert.equal(p.de('[data-tres]').hidden, true);
 });
 

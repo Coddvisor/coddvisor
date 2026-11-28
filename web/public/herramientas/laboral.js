@@ -53,6 +53,20 @@
     meses += Math.floor(dias / 30);
     return { meses: meses, dias: dias % 30 };
   };
+  /** La fecha en que se cumplen n meses desde d: el mismo día, o el último del mes si ese día no
+      existe (Código Civil, art. 183). */
+  L.masMeses = function (d, n) {
+    var ultimo = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
+    return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), ultimo));
+  };
+  /** ¿Cumple un mes completo de servicios desde su ingreso hasta esa fecha (ISO, incluidas)? Quien no
+      lo cumple al 30 de abril o al 31 de octubre no recibe depósito de CTS ese semestre: su importe
+      se calcula y se deposita con el del siguiente (D.S. 004-97-TR, art. 9). */
+  L.cumpleMes = function (ingreso, hasta) {
+    var fin = L.masMeses(L.fecha(ingreso), 1);
+    fin.setDate(fin.getDate() - 1);
+    return L.fecha(hasta) >= fin;
+  };
   /** El tiempo trabajado dentro de un período (fechas ISO, incluidas): desde el ingreso si entró
       después de que empezó, hasta el cese si se fue antes de que terminara, y menos las faltas.
       { desde, hasta, ingreso, cese, faltas } → { meses, dias } */

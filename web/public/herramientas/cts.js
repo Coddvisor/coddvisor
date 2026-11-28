@@ -7,14 +7,16 @@
      inhábil, el siguiente día hábil (art. 22): se calcula, no se fija.
    - La gratificación se calcula sola con el sueldo y los meses de julio a diciembre, hasta que la
      persona la cambie. Si se va antes del depósito: se le paga directo, dentro de las 48 horas (art. 3).
-   - Menos de 4 horas diarias: no hay CTS (art. 4). */
+   - Menos de 4 horas diarias: no hay CTS (art. 4).
+   - Quien entró en el semestre y al 30 de abril no cumple un mes completo no recibe depósito en mayo:
+     su CTS se deposita con la de noviembre (D.S. 004-97-TR, art. 9). */
 (function () {
   'use strict';
   var L = window.CoddvisorLaboral;
   var form = document.getElementById('cts');
   if (!form || !L) return;
 
-  var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027' };
+  var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027', siguiente: 'noviembre de 2027' };
   var GRATI = { desde: '2026-07-01', hasta: '2026-12-31' }; // semestre de la gratificación de diciembre
 
   var $ = function (s) { return form.querySelector(s); };
@@ -69,6 +71,11 @@
     var sinJornada = !el('horas4').checked;
     if (sinJornada || sueldo === 0) {
       L.sinMonto(form, r('cts'), sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.' : 'Escriba el sueldo para ver el depósito.');
+      return L.fichas(form);
+    }
+
+    if (ingreso && !L.cumpleMes(ingreso, SEMESTRE.hasta)) {
+      L.sinMonto(form, r('cts'), 'Todavía no cumple un mes de trabajo: este tiempo se deposita en ' + SEMESTRE.siguiente + ', junto con el semestre que viene.');
       return L.fichas(form);
     }
 
