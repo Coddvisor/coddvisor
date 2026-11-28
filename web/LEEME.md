@@ -295,7 +295,7 @@ así», que decide antes de enviar. `pruebas/preguntas-lo-que-se-publica.test.mj
 digan lo mismo: si cambia una, cambie la otra en la misma solicitud. La base no conoce las listas de
 roles, rubros y regiones: un código que no está en `servidor/firma.js` sale tal como se guardó. El
 panel del equipo recibe, como antes, la firma tal como se guardó (migración
-`20261128235500_sitio_preguntas_lo_que_se_publica.sql`).
+`20261129003000_sitio_preguntas_lo_que_se_publica.sql`).
 
 **Nada se publica sin respuesta del equipo.** La pregunta llega a `/api/pregunta`, que la revisa y
 la guarda con `sitio_registrar_pregunta`. Si hay `RESEND_API_KEY` en Cloudflare, avisa al equipo por
@@ -339,7 +339,7 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    pregunta responde «No pudimos enviar su pregunta».
 3. Volver a publicar el sitio cuando haya respuestas, para que entren al HTML (el navegador ya las
    muestra antes).
-4. Aplicar también `supabase/migraciones/20261128235500_sitio_preguntas_lo_que_se_publica.sql`, con el
+4. Aplicar también `supabase/migraciones/20261129003000_sitio_preguntas_lo_que_se_publica.sql`, con el
    mismo conector y después de aprobar su solicitud: hace que la base publique cada pregunta con la
    regla de la página. No hace falta volver a publicar el sitio.
 

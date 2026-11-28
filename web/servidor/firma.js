@@ -14,7 +14,7 @@
 // reconocerse. Ese tamaño se guarda, pero no se publica.
 //
 // Qué se publica lo decide la base: la tabla sitio.tamanos y sitio.pregunta_publica aplican esta
-// misma regla a lo que entregan (supabase/migraciones/20261128235500_sitio_preguntas_lo_que_se_publica.sql).
+// misma regla a lo que entregan (supabase/migraciones/20261129003000_sitio_preguntas_lo_que_se_publica.sql).
 // `muestra` y firmaTexto siguen aquí porque la vista previa del formulario («Se verá así») decide
 // antes de enviar, sin consultar la base. pruebas/preguntas-lo-que-se-publica.test.mjs exige que
 // las dos digan lo mismo: si cambia una, cambie la otra en la misma solicitud.

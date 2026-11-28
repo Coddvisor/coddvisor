@@ -1,7 +1,7 @@
 // Lo que se publica de una pregunta de las guías: la base entrega lo mismo que muestra la página.
 //
 // La página arma la firma con servidor/firma.js (firmaTexto); la base, con sitio.pregunta_publica
-// y la tabla sitio.tamanos (migración 20261128235500). Estas pruebas exigen que digan lo mismo: si
+// y la tabla sitio.tamanos (migración 20261129003000). Estas pruebas exigen que digan lo mismo: si
 // una cambia sin la otra, fallan. Leen como anon, igual que el sitio, sobre la base de prueba
 // (PGlite) con todas las migraciones. El panel del equipo, en cambio, recibe lo mismo que antes.
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { baseNueva, como, conColaborador, ID_SOPORTE } from './apoyo.mjs';
 import { codigoValido, firmaTexto, tamanos } from '../servidor/firma.js';
 import { AVISO_VERSION } from '../servidor/privacidad.js';
 
-const MIGRACION = '20261128235500_sitio_preguntas_lo_que_se_publica.sql';
+const MIGRACION = '20261129003000_sitio_preguntas_lo_que_se_publica.sql';
 const RUTA = '/herramientas/cts/';
 const CAMPOS = ['firma_nombre', 'firma_rol', 'rubro', 'region', 'tamano'];
 const LLAVES_PUBLICAS = ['id', 'texto', 'sin_firma', 'firma_nombre', 'firma_rol', 'rubro', 'region', 'tamano',
