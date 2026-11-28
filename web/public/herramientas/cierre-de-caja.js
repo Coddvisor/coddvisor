@@ -1,12 +1,12 @@
 /* Herramienta gratis: cierre de caja.
    Todo ocurre en el navegador de la persona: no se envía nada a ningún servidor.
 
-   La cuenta vive en cuenta-del-dia.js, que es la misma de las guías del blog: este archivo solo lee
-   la hoja, le pide la cuenta y la muestra. No repite ninguna fórmula.
+   La cuenta vive en cuenta-del-dia.js, que es la misma de las guías del blog, con lo que hay que decir
+   de cada resultado. Este archivo solo lee la hoja, le pide la cuenta y la muestra.
 
    Lo que muestra:
-   - El veredicto del cajón. Si la persona anotó sus ventas en efectivo, si cuadra, sobra o falta.
-     Si no, la venta del día según la plata, y que así no se sabe si faltó plata.
+   - El resultado de toda la hoja: el peor de los dos cuadres, el del cajón y el del celular. Si la
+     persona no anotó sus ventas en efectivo, la venta del día según la plata.
    - El cuadre del celular (Yape, Plin y transferencias), si anotó sus ventas por ahí.
    - «Dónde buscar» cuando algo no cuadra, y la venta del día por partes.
    - Los pasos de arriba, que se marcan cuando cada parte de la hoja tiene datos.
@@ -18,13 +18,24 @@
 (function () {
   'use strict';
   var form = document.getElementById('cierre');
+  if (!form) return;
   var C = window.CoddvisorCuentaDelDia;
-  if (!form || !C) return;
+  if (!C) {
+    // La cuenta llega en otro archivo. Si no llegó, la hoja no puede responder: se dice qué hacer.
+    var aviso = form.querySelector('[data-r="veredicto"]'), linea = form.querySelector('[data-r="linea"]');
+    if (aviso) aviso.textContent = 'No cargó la cuenta';
+    if (linea) linea.textContent = 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.';
+    return;
+  }
 
   // v2: «Gastos» y «Retiros» se juntaron en «Salió del cajón» (28-nov-2026). Lo guardado con la v1 se
   // pasa una vez, para que nadie abra su hoja con lo que salió en blanco y un «sobran» que no es.
   var CLAVE = 'coddvisor-cierre-de-caja-v2', CLAVE_V1 = 'coddvisor-cierre-de-caja-v1';
-  var MONTOS = ['fondo', 'ventas', 'entro', 'salio', 'yape', 'plin', 'transf', 'entro_cel', 'devolvio', 'ventas_cel', 'tarjeta', 'fio'];
+  // Cada casillero de soles y su nombre en la cuenta. Las ventas de la hoja aceptan un menos: ahí la
+  // guía pone las devoluciones.
+  var CAMPOS = { fondo: 'abrio', ventas: 'ventas', entro: 'entro', salio: 'salio', yape: 'yape', plin: 'plin', transf: 'transf',
+    entro_cel: 'entroCel', devolvio: 'devolvio', ventas_cel: 'ventasCel', tarjeta: 'tarjeta', fio: 'fio' };
+  var CON_SIGNO = { ventas: true, ventas_cel: true };
   var CELULAR = ['yape', 'plin', 'transf', 'entro_cel', 'devolvio', 'ventas_cel'];
   var conteo = Array.prototype.slice.call(form.querySelectorAll('[data-valor]'));
   var $ = function (s) { return form.querySelector(s); };
@@ -40,7 +51,6 @@
     return isFinite(n) && n > 0 ? n : 0;
   }
   function valor(nombre) { return form.elements[nombre] ? form.elements[nombre].value : ''; }
-  function monto(nombre) { return C.centimos(valor(nombre)); }
   function escrito(nombre) { return valor(nombre).trim() !== ''; }
   // Un monto que todavía no se puede sacar (falta contar o falta lo de la mañana) se muestra «—».
   function solesO(c) { return c == null ? '—' : C.soles(c); }
@@ -63,37 +73,12 @@
     })(t0);
   }
 
-  /* El veredicto del cajón en palabras. «e» es el color: vacio, cuadra, sobra, falta o venta. */
-  function veredicto(r) {
-    var caj = r.cajon;
-    switch (caj.estado) {
-      case 'vacio': return { e: 'vacio', v: 'Llene la hoja', l: 'Cuando cuente el efectivo, aquí verá si la caja cuadra y cuánto vendió. O pruebe con un ejemplo.' };
-      case 'falta-abrio': return { e: 'vacio', v: 'Llene la hoja', l: 'Falta lo que había en el cajón al abrir (paso 2). Si abrió con el cajón vacío, escriba 0.' };
-      case 'falta-conteo': return { e: 'vacio', v: 'Llene la hoja', l: 'Falta contar los billetes y monedas (paso 3).' };
-      case 'cuadra': return { e: 'cuadra', v: 'La caja cuadra', l: 'Lo contado es igual a lo que debería haber. Puede cerrar con tranquilidad.' };
-      case 'sobran': return { e: 'sobra', v: 'Sobran ' + C.soles(caj.diferencia), l: 'Hay más efectivo del que debería.' };
-      case 'faltan': return { e: 'falta', v: 'Faltan ' + C.soles(-caj.diferencia), l: 'Hay menos efectivo del que debería.' };
-      case 'revisar':
-        return { e: 'falta', v: 'Revise el paso 2', l: caj.anotado != null
-          ? 'Lo que salió del cajón suma más que lo que había, lo vendido y lo que entró. Quizás un monto quedó en el casillero equivocado.'
-          : 'Lo que hay y lo que salió suman menos que lo que había al abrir y lo que entró. Revise si anotó todo lo que salió.' };
-    }
-    // Sin la hoja: la venta sale de la plata. Si lo del celular no cuadra consigo mismo, esa venta está mal.
-    if (r.celular.estado === 'revisar') return { e: 'falta', v: 'Revise el paso 4', l: 'Lo que entró por el celular sin ser venta y lo que devolvió suman más que lo que le llegó.' };
-    return { e: 'venta', v: 'Vendió ' + C.soles(r.venta), l: 'Es la venta según la plata. Si se perdió plata, aquí no se nota: para saberlo, anote cada venta y escriba sus ventas en efectivo.' };
+  /* Lo que dice la hoja impresa de un cuadre: CUADRA, SOBRAN 10.00, FALTAN 10.00 o REVISAR. */
+  function enLaHoja(estadoCuadre, diferencia) {
+    return { cuadra: 'CUADRA', sobran: 'SOBRAN ' + C.numero(Math.abs(diferencia || 0)), faltan: 'FALTAN ' + C.numero(Math.abs(diferencia || 0)),
+      revisar: 'REVISAR' }[estadoCuadre] || 'Sin cerrar';
   }
-
-  /* El cuadre del celular en palabras; null si no hay nada que decir (no escribió o no anotó ventas). */
-  function veredictoCelular(cel) {
-    switch (cel.estado) {
-      case 'cuadra': return { e: 'cuadra', v: 'Cuadra', l: 'Lo que le llegó es igual a sus ventas por celular y lo que entró sin ser venta.' };
-      case 'sobran': return { e: 'sobra', v: 'Sobran ' + C.soles(cel.diferencia), l: 'Le llegó más de lo que dice su hoja.' };
-      case 'faltan': return { e: 'falta', v: 'Faltan ' + C.soles(-cel.diferencia), l: 'Le llegó menos de lo que dice su hoja.' };
-      case 'falta-llego': return { e: 'vacio', v: 'Falta un dato', l: 'Escriba lo que le llegó por Yape, Plin o transferencias (paso 4).' };
-      case 'revisar': return { e: 'falta', v: 'Revise el paso 4', l: 'Lo que entró sin ser venta y lo que devolvió suman más que lo que le llegó.' };
-    }
-    return null;
-  }
+  var COLOR = { cuadra: 'cuadra', sobran: 'sobra', faltan: 'falta', revisar: 'falta' };
 
   function calcular() {
     var hay = 0, hayConteo = false;
@@ -108,19 +93,15 @@
       if (sub) sub.textContent = n ? C.soles(c * n) : '—';
     });
 
-    var r = C.cuenta({
-      abrio: monto('fondo'), ventas: monto('ventas'), entro: monto('entro'), salio: monto('salio'),
-      hay: hayConteo ? hay : null,
-      yape: monto('yape'), plin: monto('plin'), transf: monto('transf'),
-      devolvio: monto('devolvio'), entroCel: monto('entro_cel'), ventasCel: monto('ventas_cel'),
-      tarjeta: monto('tarjeta'), fio: monto('fio')
-    });
+    var d = { hay: hayConteo ? hay : null };
+    Object.keys(CAMPOS).forEach(function (k) { d[CAMPOS[k]] = C.centimos(valor(k), CON_SIGNO[k]); });
+    var r = C.cuenta(d);
     var caj = r.cajon, cel = r.celular;
     // Sin la hoja de ventas, la venta sale de la plata: no hay «debería haber» que mostrar.
     var modo = caj.anotado == null && caj.ventas != null ? 'plata' : 'cuadre';
     form.setAttribute('data-modo', modo);
 
-    var ver = veredicto(r);
+    var ver = C.veredicto(r);
     estado.setAttribute('data-e', ver.e);
     r$('veredicto').textContent = ver.v;
     r$('linea').textContent = ver.l;
@@ -141,7 +122,7 @@
     r$('diferencia').textContent = caj.diferencia == null ? '—' : C.soles(caj.diferencia, true);
 
     // El celular.
-    var vc = veredictoCelular(cel);
+    var vc = C.veredictoCelular(r);
     var bloque = $('[data-celular]');
     bloque.hidden = !vc;
     if (vc) {
@@ -173,36 +154,35 @@
     });
     $('[data-avance-tx]').textContent = cuenta + ' de ' + hechos.length + ' pasos';
 
-    // La hoja final.
+    // La hoja final: el cajón con su cuadre y, si se comparó, el celular con el suyo.
     var fecha = valor('fecha');
     var cab = [valor('sede').trim(), fecha ? fecha.split('-').reverse().join('/') : '', valor('quien').trim()].filter(Boolean).join('  |  ');
     t$('cab').textContent = cab || 'Sede, fecha y quién cierra';
     t$('fondo').textContent = numeroO(caj.abrio);
     t$('ventas').textContent = numeroO(caj.anotado);
-    t$('entro').textContent = C.numero(monto('entro') || 0);
-    t$('salio').textContent = C.numero(monto('salio') || 0);
+    t$('entro').textContent = C.numero(d.entro || 0);
+    t$('salio').textContent = C.numero(d.salio || 0);
     t$('deb').textContent = numeroO(caj.deberia);
     t$('hay').textContent = C.numero(hay);
-    t$('estado').setAttribute('data-e', ver.e);
-    t$('estado').textContent = { cuadra: 'CUADRA', vacio: 'Sin cerrar', sobra: 'SOBRAN ' + C.numero(Math.abs(caj.diferencia || 0)),
-      falta: caj.estado === 'faltan' ? 'FALTAN ' + C.numero(-caj.diferencia) : 'REVISAR', venta: '' }[ver.e];
+    t$('estado').setAttribute('data-e', COLOR[caj.estado] || 'vacio');
+    t$('estado').textContent = enLaHoja(caj.estado, caj.diferencia);
+    var comparado = cel.deberia != null || cel.estado === 'revisar';
+    form.querySelectorAll('[data-t-celular]').forEach(function (p) { p.hidden = !comparado; });
+    t$('llego').textContent = C.numero(cel.llego);
+    t$('entro-cel').textContent = C.numero(cel.entro);
+    t$('celular').textContent = 'Celular: ' + enLaHoja(cel.estado, cel.diferencia);
     t$('v-efectivo').textContent = numeroO(caj.ventas);
     t$('v-celular').textContent = C.numero(cel.ventas);
-    var celT = t$('celular');
-    celT.hidden = !vc || vc.e === 'vacio';
-    if (vc) celT.textContent = 'Celular: ' + (cel.estado === 'cuadra' ? 'CUADRA' : (cel.estado === 'sobran' ? 'SOBRAN ' + C.numero(cel.diferencia)
-      : (cel.estado === 'faltan' ? 'FALTAN ' + C.numero(-cel.diferencia) : 'REVISAR')));
     t$('v-tarjeta').textContent = C.numero(r.tarjeta);
     t$('v-fiado').textContent = C.numero(r.fiado);
     t$('total').textContent = numeroO(r.venta);
     t$('firma').textContent = valor('quien').trim() ? 'Firma de ' + valor('quien').trim() : 'Firma de quien cierra';
 
-    // Barra del celular: el veredicto y su monto.
+    // Barra del celular: el mismo resultado de arriba y su monto.
     if (barra) {
       barra.setAttribute('data-e', ver.e);
       barra.querySelector('[data-barra-tx]').textContent = ver.e === 'venta' ? 'Vendió hoy' : ver.v;
-      barra.querySelector('[data-barra-n]').textContent = ver.e === 'venta' ? C.soles(r.venta)
-        : (caj.diferencia == null || caj.estado === 'revisar' ? '' : C.soles(caj.diferencia, true));
+      barra.querySelector('[data-barra-n]').textContent = ver.monto == null ? '' : C.soles(ver.monto, ver.e !== 'venta');
     }
   }
 
@@ -276,8 +256,12 @@
   // El ejemplo de la guía de abajo: faltan S/ 10.00 en el cajón, el celular cuadra y vendió S/ 1,965.50.
   $('[data-accion="ejemplo"]').addEventListener('click', function () {
     if (hayAlgo() && !window.confirm('¿Reemplazar lo escrito con un ejemplo?')) return;
-    var campos = C.EJEMPLO.campos;
-    ['sede', 'quien'].concat(MONTOS).forEach(function (k) { if (form.elements[k]) form.elements[k].value = campos[k] || ''; });
+    form.elements.sede.value = 'Sede Centro (ejemplo)';
+    form.elements.quien.value = 'Ana';
+    Object.keys(CAMPOS).forEach(function (k) {
+      var c = C.EJEMPLO.montos[CAMPOS[k]];
+      form.elements[k].value = c == null ? '' : C.numero(c).replace(/,/g, '');
+    });
     conteo.forEach(function (input) { input.value = C.EJEMPLO.conteo[input.getAttribute('data-valor')] || ''; });
     if (!form.elements.fecha.value) form.elements.fecha.value = hoy();
     calcular(); guardar();

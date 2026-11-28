@@ -1,7 +1,8 @@
 // La cuenta del día de la herramienta de cierre de caja (public/herramientas/cuenta-del-dia.js).
 //
 // Es la cuenta que enseñan las guías «Cómo anotar las ventas de su bodega» y «¿Cuánto gana?», en el
-// bloque entre las marcas cuenta-del-dia. Cada caso de abajo es uno de esa cuenta y de sus notas: el
+// bloque entre las marcas cuenta-del-dia, y el cuadre de la forma 2 de «Cómo anotar las ventas».
+// También se prueba lo que la hoja dice de cada resultado. Cada caso de abajo es uno de esa cuenta y de sus notas: el
 // fiado y su pago, en efectivo y por Yape, el mismo día y en otro; los depósitos; el cambio por Yape;
 // las devoluciones y el sencillo de la casa. Cada uno se prueba de las dos formas de la guía: sin
 // anotar cada venta (la forma 1, la venta sale de la plata) y anotándola (la forma 2, la plata se
@@ -30,19 +31,26 @@ const dia = (montos) => C.cuenta(Object.fromEntries(Object.entries({ ...VACIO, .
 const lineaDeLaGuia = ({ hay, abrio, salio = 0, yape = 0, plin = 0, transf = 0, tarjeta = 0, fio = 0, entro = 0, entroCel = 0, devolvio = 0 }) =>
   S(hay) - S(abrio) + S(salio) + S(yape) + S(plin) + S(transf) + S(tarjeta) + S(fio) - S(entro) - S(entroCel) - S(devolvio);
 
-// La huella del bloque de la cuenta del día (anotar-ventas.md, entre sus marcas) con que se revisó la
-// herramienta. Si el bloque cambia, la prueba de abajo falla: alguien tiene que mirar si la cuenta
-// de la herramienta sigue siendo la misma.
-const HUELLA = 'f9e0d5a8623e801d';
+// Las huellas de los textos de «Cómo anotar las ventas» con que se revisó la herramienta. Si uno
+// cambia, la prueba de abajo falla: alguien tiene que mirar si la cuenta de la herramienta sigue
+// siendo la misma.
+// - La cuenta del día: el bloque entre las marcas cuenta-del-dia (la forma 1).
+// - El cuadre: cómo se comparan el efectivo y el Yape en la forma 2, y la devolución con un menos.
+const HUELLAS = { cuenta: 'f9e0d5a8623e801d', cuadre: '25e7462b07eee210' };
+const huellaDe = (texto) => createHash('sha256').update(texto).digest('hex').slice(0, 16);
+const AVISO = 'Revise que cuenta-del-dia.js, la hoja y la guía de la herramienta de cierre de caja digan lo mismo, ' +
+  'y que los días de prueba de abajo sigan dando su venta.';
 
-test('la herramienta hace la cuenta del bloque de la guía con que se revisó', () => {
+test('la herramienta hace la cuenta y el cuadre de la guía con que se revisó', () => {
   const guia = readFileSync(new URL('../src/articulos/anotar-ventas.md', import.meta.url), 'utf8');
   const bloque = guia.match(/<!-- cuenta-del-dia -->\n([\s\S]*?)\n<!-- \/cuenta-del-dia -->/);
   assert.ok(bloque, 'anotar-ventas.md no tiene el bloque de la cuenta del día entre sus marcas');
-  const huella = createHash('sha256').update(bloque[1]).digest('hex').slice(0, 16);
-  assert.equal(huella, HUELLA, 'La cuenta del día de las guías cambió. Revise que cuenta-del-dia.js, la hoja y la guía de ' +
-    'la herramienta de cierre de caja digan lo mismo, y que los días de prueba de abajo sigan dando su venta. ' +
-    `Si todo sigue igual, cambie HUELLA por «${huella}».`);
+  const cuenta = huellaDe(bloque[1]);
+  assert.equal(cuenta, HUELLAS.cuenta, `La cuenta del día de las guías cambió. ${AVISO} Si todo sigue igual, cambie HUELLAS.cuenta por «${cuenta}».`);
+  const lineas = guia.match(/^- \*\*(Si devuelve plata\*\*|El efectivo\.\*\*|Yape o Plin\.\*\*).*$/gm) || [];
+  assert.equal(lineas.length, 3, 'anotar-ventas.md ya no trae, en la forma 2, «Si devuelve plata», «El efectivo.» y «Yape o Plin.»');
+  const cuadre = huellaDe(lineas.join('\n'));
+  assert.equal(cuadre, HUELLAS.cuadre, `El cuadre de la forma 2 cambió en la guía. ${AVISO} Si todo sigue igual, cambie HUELLAS.cuadre por «${cuadre}».`);
 });
 
 // Los días con que la guía pide comprobar cualquier cambio de su cuenta (web/pruebas/guias.test.mjs),
@@ -245,19 +253,77 @@ test('el sencillo traído de la casa después de contar no es venta', () => {
 });
 
 test('el ejemplo de la herramienta: faltan S/ 10.00 en el cajón, el celular cuadra y vendió S/ 1,965.50', () => {
-  const { campos, conteo } = C.EJEMPLO;
-  const n = (k) => C.centimos(campos[k]);
+  const { montos, conteo } = C.EJEMPLO;
   const hay = Object.entries(conteo).reduce((s, [valor, cantidad]) => s + Number(valor) * cantidad, 0);
-  const r = C.cuenta({ abrio: n('fondo'), ventas: n('ventas'), entro: n('entro'), salio: n('salio'), hay,
-    yape: n('yape'), plin: n('plin'), transf: n('transf'), devolvio: n('devolvio'), entroCel: n('entro_cel'),
-    ventasCel: n('ventas_cel'), tarjeta: n('tarjeta'), fio: n('fio') });
+  const r = C.cuenta({ ...montos, hay });
   assert.equal(hay, S(545));
   assert.equal(r.cajon.deberia, S(555), '200 + 1,350 + 30 − 1,025');
   assert.equal(r.cajon.estado, 'faltan');
   assert.equal(r.cajon.diferencia, -S(10));
   assert.equal(r.celular.estado, 'cuadra', '460.50 de ventas + 20 de un fiado = 480.50 que llegaron');
   assert.equal(r.venta, S(1965.50), '1,350 + 460.50 + 120 + 35');
-  assert.equal(C.pista(r), 'Es justo un billete de S/ 10: revise si en un vuelto se dio o se recibió uno de más. También puede ser un Yape anotado como efectivo.');
+  // El celular cuadra: un Yape anotado como efectivo queda descartado, y la pista no lo nombra.
+  assert.equal(C.pista(r), 'Es justo un billete de S/ 10: revise si en un vuelto se dio o se recibió uno de más.');
+  // Se copia en un objeto de aquí: el de la cuenta nace en otro contexto y no se compararía igual.
+  assert.deepEqual({ ...C.veredicto(r) }, { e: 'falta', v: 'Faltan S/ 10.00', l: 'Hay menos efectivo del que debería.', monto: -S(10) });
+});
+
+test('un Yape anotado como efectivo solo se sugiere si el celular no cuadra o no se comparó', () => {
+  const sinComparar = dia({ abrio: 50, ventas: 100, hay: 140, yape: 30 });
+  assert.equal(sinComparar.cajon.diferencia, -S(10));
+  assert.match(C.pista(sinComparar), /Yape anotado como efectivo/);
+  const yaCuadra = dia({ abrio: 50, ventas: 100, hay: 137, yape: 30, ventasCel: 30 });
+  assert.equal(yaCuadra.celular.estado, 'cuadra');
+  assert.doesNotMatch(C.pista(yaCuadra), /Yape/);
+});
+
+test('si el cajón cuadra pero el celular no, el resultado no dice «puede cerrar con tranquilidad»', () => {
+  const r = dia({ abrio: 50, ventas: 200, hay: 250, yape: 100, ventasCel: 150 });
+  assert.equal(r.cajon.estado, 'cuadra');
+  assert.equal(r.celular.estado, 'faltan');
+  const v = C.veredicto(r);
+  assert.equal(v.e, 'falta');
+  assert.equal(v.v, 'En el celular faltan S/ 50.00');
+  assert.match(v.l, /^El cajón cuadra, pero/);
+  assert.equal(v.monto, -S(50), 'la barra del celular muestra lo que falta');
+  // Si cuadran los dos, sí.
+  assert.equal(C.veredicto(dia({ abrio: 50, ventas: 200, hay: 250, yape: 100, ventasCel: 100 })).l,
+    'El cajón y el celular cuadran. Puede cerrar con tranquilidad.');
+});
+
+test('un 0 en las ventas de la hoja no es lo mismo que dejarlas vacías, y la hoja lo dice', () => {
+  // El día base de la guía, de alguien que no anota cada venta, con un 0 en «Ventas en efectivo».
+  const conCero = dia({ ...BASE, ventas: 0, ventasCel: null });
+  assert.equal(conCero.cajon.estado, 'sobran');
+  assert.match(C.pista(conCero), /^Si no anota cada venta, deje vacío «Ventas en efectivo»/);
+  // Con 0 en «Ventas por celular»: lo que manda es el celular, no una venta «según la plata» sin el Yape.
+  const celularCero = dia({ ...BASE, ventas: null, ventasCel: 0 });
+  assert.equal(C.veredicto(celularCero).v, 'En el celular sobran S/ 120.00');
+  assert.match(C.pista(celularCero), /^Si no anota cada venta, deje vacío «Ventas por celular»/);
+  // Vacías, la venta es la de la guía.
+  assert.equal(dia({ ...BASE, ventas: null, ventasCel: null }).venta, S(535));
+});
+
+test('una devolución puede ser más que lo vendido ese día por ese medio: es de otro día', () => {
+  // Por Yape: le llegan 20 y devuelve 30 de una venta de ayer. 350 − 50 + 20 − 30 = 290.
+  const sinHoja = { abrio: 50, hay: 350, yape: 20, devolvio: 30 };
+  assert.equal(dia(sinHoja).celular.estado, 'sin-hoja', 'no hay nada que revisar');
+  assert.equal(dia(sinHoja).venta, S(290));
+  assert.equal(dia(sinHoja).venta, lineaDeLaGuia(sinHoja));
+  // Con la hoja, la columna de Yape lleva la devolución con un menos: 20 − 30 = −10.
+  const conHoja = dia({ ...sinHoja, ventas: 300, ventasCel: -10 });
+  assert.equal(conHoja.celular.estado, 'cuadra');
+  assert.equal(conHoja.venta, S(290));
+  // Un cambio de 150 y un fiado de 55 por Yape, y 77 devueltos por Yape, sin ventas por Yape.
+  const cambio = { abrio: 100, hay: 150, salio: 150, yape: 205, entroCel: 205, devolvio: 77 };
+  assert.equal(dia(cambio).celular.estado, 'sin-hoja', 'lo que no es venta (205) no pasa de lo que llegó (205)');
+  assert.equal(dia(cambio).venta, S(123), '200 en efectivo − 77 devueltos');
+  assert.equal(dia(cambio).venta, lineaDeLaGuia(cambio));
+  // En efectivo: una tienda que vende casi todo por Yape abre con 200, devuelve 10 y cierra con 190.
+  const boutique = dia({ abrio: 200, hay: 190, yape: 120 });
+  assert.equal(boutique.cajon.estado, 'sin-hoja');
+  assert.equal(boutique.venta, S(110));
+  assert.match(C.veredicto(boutique).l, /^En efectivo sale − S\/ 10\.00: devolvió más de lo que vendió en efectivo/);
 });
 
 test('sin lo de la mañana o sin contar, no hay cuenta; un cajón que abrió vacío sí', () => {
@@ -266,13 +332,15 @@ test('sin lo de la mañana o sin contar, no hay cuenta; un cajón que abrió vac
   assert.equal(dia({ hay: 310 }).venta, null);
   assert.equal(dia({ abrio: 50, ventas: 302 }).cajon.estado, 'falta-conteo');
   assert.equal(dia({ abrio: 0, hay: 120 }).venta, S(120), 'abrió vacío: escribió 0');
-  // Lo que salió no puede ser más que lo que había, lo vendido y lo que entró.
-  assert.equal(dia({ abrio: 50, ventas: 10, salio: 100, hay: 0 }).cajon.estado, 'revisar');
-  assert.equal(dia({ abrio: 200, hay: 100 }).cajon.estado, 'revisar', 'sin la hoja, una venta negativa en el cajón');
-  assert.equal(dia({ abrio: 200, hay: 100 }).venta, null, 'y entonces no hay venta del día que mostrar');
-  // Lo que no es venta por el celular no puede ser más que lo que llegó por ahí.
+  // Lo imposible 1: que deba haber menos que nada en el cajón. Entonces no hay diferencia que mostrar.
+  const imposible = dia({ abrio: 50, ventas: 10, salio: 100, hay: 0 });
+  assert.equal(imposible.cajon.estado, 'revisar');
+  assert.equal(imposible.cajon.diferencia, null);
+  assert.equal(C.veredicto(imposible).v, 'Revise el paso 2');
+  // Lo imposible 2: que lo que entró por el celular sin ser venta sea más que lo que llegó.
   assert.equal(dia({ abrio: 50, hay: 150, entroCel: 20 }).celular.estado, 'revisar');
   assert.equal(dia({ abrio: 50, hay: 150, entroCel: 20 }).venta, null, 'no S/ 80: falta escribir lo que llegó por Yape');
+  assert.equal(C.veredicto(dia({ abrio: 50, hay: 150, entroCel: 20 })).v, 'Revise el paso 4');
   assert.equal(dia({ abrio: 50, hay: 150, yape: 20, entroCel: 20 }).venta, S(100));
   assert.equal(dia({ abrio: 50, hay: 50, ventasCel: 20 }).celular.estado, 'falta-llego');
 });
@@ -282,12 +350,20 @@ test('los montos se escriben como la persona los escribe', () => {
   assert.equal(C.centimos('12.5'), 1250);
   assert.equal(C.centimos('S/ 12.50'), 1250);
   assert.equal(C.centimos('s/12'), 1200);
+  assert.equal(C.centimos('S/. 12.50'), 1250, 'el símbolo de antes');
+  assert.equal(C.centimos('S/.1,350.00'), 135000);
   assert.equal(C.centimos('1,234.50'), 123450);
   assert.equal(C.centimos('0'), 0);
   assert.equal(C.centimos(''), null);
   assert.equal(C.centimos('  '), null);
+  assert.equal(C.centimos('-'), null);
   assert.equal(C.centimos('abc'), 0);
-  assert.equal(C.centimos('-5'), 0);
+  // «−62» en «Salió del cajón» quiere decir que salieron 62. En las ventas de la hoja, el menos vale.
+  assert.equal(C.centimos('-62'), 6200);
+  assert.equal(C.centimos('−15'), 1500);
+  assert.equal(C.centimos('-10', true), -1000);
+  assert.equal(C.centimos('−S/ 10.50', true), -1050);
+  assert.equal(C.centimos('S/ -10', true), -1000);
   assert.equal(C.soles(123456), 'S/ 1,234.56');
   assert.equal(C.soles(-1000, true), '− S/ 10.00');
   assert.equal(C.soles(3000, true), '+ S/ 30.00');

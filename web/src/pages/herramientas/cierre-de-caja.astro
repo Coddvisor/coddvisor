@@ -33,11 +33,13 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
 
 // Un casillero de soles con su nota debajo. La nota dice qué va y qué no va, con las palabras de la
 // libreta de la guía; el lector de pantalla la lee junto con el casillero.
-type Casillero = { id: string; nombre: string; etiqueta: string; aparte?: string; nota?: string };
+// «vacio»: el casillero no muestra «0.00» en gris cuando está vacío, porque ahí vacío no es 0. Lo que
+// había al abrir es obligatorio, y unas ventas vacías dicen «no anoto cada venta».
+type Casillero = { id: string; nombre: string; etiqueta: string; aparte?: string; nota?: string; vacio?: boolean };
 const cajon: Casillero[] = [
-  { id: 'cc-fondo', nombre: 'fondo', etiqueta: 'Lo que había al abrir', nota: 'Si abrió con el cajón vacío, escriba 0.' },
-  { id: 'cc-ventas', nombre: 'ventas', etiqueta: 'Ventas en efectivo', aparte: '(si anota cada venta)', nota: 'Ya sin las devoluciones. Si no anota cada venta, déjelo vacío.' },
-  { id: 'cc-entro', nombre: 'entro', etiqueta: 'Entró y no es venta', nota: 'El pago de un fiado, sencillo de la casa o un préstamo.' },
+  { id: 'cc-fondo', nombre: 'fondo', etiqueta: 'Lo que había al abrir', vacio: true, nota: 'Si abrió con el cajón vacío, escriba 0.' },
+  { id: 'cc-ventas', nombre: 'ventas', etiqueta: 'Ventas en efectivo', aparte: '(si anota cada venta)', vacio: true, nota: 'Ya sin las devoluciones. Si no anota cada venta, déjelo vacío: no escriba 0.' },
+  { id: 'cc-entro', nombre: 'entro', etiqueta: 'Entró y no es venta', nota: 'El pago de un fiado o por adelantado, sencillo de la casa o un préstamo.' },
   { id: 'cc-salio', nombre: 'salio', etiqueta: 'Salió del cajón', nota: 'Compras, gastos, plata para la casa, depósitos y el cambio por un Yape. Una devolución no va aquí.' },
 ];
 const llego: Casillero[] = [
@@ -48,11 +50,11 @@ const llego: Casillero[] = [
 const celular: Casillero[] = [
   { id: 'cc-entro-cel', nombre: 'entro_cel', etiqueta: 'Entró y no es venta', nota: 'De lo que sumó arriba: un fiado que le pagaron, o el Yape de quien se llevó efectivo. Ese efectivo va en «Salió del cajón».' },
   { id: 'cc-devolvio', nombre: 'devolvio', etiqueta: 'Lo que devolvió', nota: 'Por Yape o Plin, por algo que le devolvieron.' },
-  { id: 'cc-ventas-cel', nombre: 'ventas_cel', etiqueta: 'Ventas por celular', aparte: '(si anota cada venta)', nota: 'Ya sin las devoluciones. Si no anota cada venta, déjelo vacío.' },
+  { id: 'cc-ventas-cel', nombre: 'ventas_cel', etiqueta: 'Ventas por celular', aparte: '(si anota cada venta)', vacio: true, nota: 'Ya sin las devoluciones. Si no anota cada venta, déjelo vacío: no escriba 0.' },
 ];
 const despues: Casillero[] = [
   { id: 'cc-tarjeta', nombre: 'tarjeta', etiqueta: 'Tarjeta', nota: 'Lo que marca el aparato.' },
-  { id: 'cc-fio', nombre: 'fio', etiqueta: 'Fió hoy', nota: 'Lo que se llevaron hoy para pagar después.' },
+  { id: 'cc-fio', nombre: 'fio', etiqueta: 'Lo que fió', nota: 'Lo que se llevaron sin pagar en el momento. También cada plato de quien pagó por adelantado.' },
 ];
 ---
 <Base
@@ -107,7 +109,7 @@ const despues: Casillero[] = [
               {cajon.map((f) => (
                 <div class="campo">
                   <label for={f.id}>{f.etiqueta}{f.aparte && <> <small>{f.aparte}</small></>}</label>
-                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder="0.00" aria-describedby={f.nota ? `${f.id}-n` : undefined}></div>
+                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder={f.vacio ? '' : '0.00'} aria-describedby={f.nota ? `${f.id}-n` : undefined}></div>
                   {f.nota && <small class="campo-nota" id={`${f.id}-n`}>{f.nota}</small>}
                 </div>
               ))}
@@ -152,7 +154,7 @@ const despues: Casillero[] = [
 
           <fieldset class="paso">
             <legend><i>4</i>Lo que llegó al celular <small>(no está en el cajón)</small></legend>
-            <p class="paso-ayuda">Sume lo que le llegó hoy cobro por cobro en la app, no con el saldo. No sume lo que depositó usted ni lo que pasó de otra cuenta suya, ni lo reste abajo. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya las sumó el día que las cobró.</p>
+            <p class="paso-ayuda">Sume lo que le llegó desde que contó al abrir, cobro por cobro en la app, no con el saldo. No sume lo que depositó usted ni lo que pasó de otra cuenta suya, ni lo reste abajo. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya las sumó el día que las cobró.</p>
             <div class="paso-campos">
               {llego.map((f) => (
                 <div class="campo">
@@ -165,7 +167,7 @@ const despues: Casillero[] = [
               {celular.map((f) => (
                 <div class="campo">
                   <label for={f.id}>{f.etiqueta}{f.aparte && <> <small>{f.aparte}</small></>}</label>
-                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder="0.00" aria-describedby={f.nota ? `${f.id}-n` : undefined}></div>
+                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder={f.vacio ? '' : '0.00'} aria-describedby={f.nota ? `${f.id}-n` : undefined}></div>
                   {f.nota && <small class="campo-nota" id={`${f.id}-n`}>{f.nota}</small>}
                 </div>
               ))}
@@ -174,7 +176,7 @@ const despues: Casillero[] = [
 
           <fieldset class="paso">
             <legend><i>5</i>Tarjeta y fiado <small>(la plata llega después)</small></legend>
-            <p class="paso-ayuda">También son ventas de hoy, aunque la plata le llegue otro día.</p>
+            <p class="paso-ayuda">Desde que contó al abrir. También son ventas, aunque la plata le llegue otro día.</p>
             <div class="paso-campos">
               {despues.map((f) => (
                 <div class="campo">
@@ -205,9 +207,14 @@ const despues: Casillero[] = [
                 <p class="fuerte"><span>Hay contado</span><span data-t="hay">0.00</span></p>
                 <p class="estado" data-t="estado" data-e="vacio" data-solo-cuadre>Sin cerrar</p>
                 <hr>
+                <!-- El cuadre del celular, solo si anotó sus ventas por celular: con estos dos números y
+                     sus ventas por celular, de abajo, se revisa en papel. -->
+                <p data-t-celular hidden><span>Le llegó al celular</span><span data-t="llego">0.00</span></p>
+                <p data-t-celular hidden><span>Entró y no es venta</span><span data-t="entro-cel">0.00</span></p>
+                <p class="celular-t" data-t="celular" data-t-celular hidden>Celular: CUADRA</p>
+                <hr data-t-celular hidden>
                 <p><span>En efectivo</span><span data-t="v-efectivo">—</span></p>
                 <p><span>Yape, Plin y transf.</span><span data-t="v-celular">0.00</span></p>
-                <p class="celular-t" data-t="celular" hidden>Celular: CUADRA</p>
                 <p><span>Tarjeta</span><span data-t="v-tarjeta">0.00</span></p>
                 <p><span>Fiado</span><span data-t="v-fiado">0.00</span></p>
                 <p class="fuerte"><span>Venta del día</span><span data-t="total">—</span></p>
@@ -294,7 +301,7 @@ const despues: Casillero[] = [
       <h3 class="guia-sec-t" id="g-pasos-t">Paso a paso</h3>
       <div class="guia-pro">
         <ol class="pasos-pro" data-pasos>
-          <li data-paso="0"><span class="n">PASO 1</span><h4>Cuente el fondo al abrir.</h4><p>Es la plata del cajón antes de vender, por ejemplo S/ 200. Sin este número, el cierre no tiene contra qué comparar.</p></li>
+          <li data-paso="0"><span class="n">PASO 1</span><h4>Cuente el fondo al abrir.</h4><p>Es lo que había en el cajón al abrir, antes de vender. Por ejemplo, S/ 200.00. Sin este número, el cierre no tiene contra qué comparar.</p></li>
           <li data-paso="1"><span class="n">PASO 2</span><h4>Anote en el momento lo que sale y lo que entra sin ser venta.</h4><p>Lo que sale: gastos, compras, plata para la casa, un depósito al banco. Lo que entra sin ser venta: el pago de un fiado, sencillo de la casa. Con monto y motivo.</p></li>
           <li data-paso="2"><span class="n">PASO 3</span><h4>Al cerrar, separe el efectivo del resto.</h4><p>Yape, Plin, transferencias y tarjeta no están en el cajón: se anotan aparte. Lo del celular se suma cobro por cobro, no con el saldo. Y anote lo que fió.</p></li>
           <li data-paso="3"><span class="n">PASO 4</span><h4>Cuente billetes y monedas por tipo.</h4><p>Primero los de S/ 200, luego los de S/ 100, y así. Contar por montones evita saltarse un billete.</p></li>
@@ -303,7 +310,7 @@ const despues: Casillero[] = [
         <div class="escena" aria-hidden="true">
           <p class="igv-et">El cierre, paso a paso</p>
           <div class="ecu">
-            <p class="ecu-l ecu-fila" data-l="0"><span>Fondo al abrir</span><span>200.00</span></p>
+            <p class="ecu-l ecu-fila" data-l="0"><span>Había al abrir</span><span>200.00</span></p>
             <p class="ecu-l ecu-fila" data-l="1"><span>+ Ventas en efectivo</span><span>1,350.00</span></p>
             <p class="ecu-l ecu-fila" data-l="1"><span>+ Pago de un fiado <small>(no es venta)</small></span><span>30.00</span></p>
             <p class="ecu-l ecu-fila" data-l="1"><span>− Taxi <small>(salió)</small></span><span>25.00</span></p>
@@ -329,9 +336,9 @@ const despues: Casillero[] = [
           <p><b>Diferencia</b> = lo que hay contado − lo que debería haber</p>
           <p><b>Venta del día</b> = ventas en efectivo + por Yape, Plin y transferencias + con tarjeta + al fiado</p>
         </div>
-        <p style="margin-top:18px"><b>Un ejemplo.</b> Abrió con S/ 200 y vendió S/ 1,350 en efectivo. Una clienta le pagó en efectivo S/ 30 que le debía. Del cajón salieron S/ 25 de un taxi y S/ 1,000 que depositó. Debería haber 200 + 1,350 + 30 − 25 − 1,000 = <b>S/ 555</b>. Si al contar hay S/ 545, faltan S/ 10.</p>
-        <p>Los S/ 30 de la clienta se suman a lo que debería haber, porque están en el cajón. Pero no a la venta del día: esa venta fue el día que fió.</p>
-        <p><b>El celular se cuadra igual.</b> Sume lo que le llegó por Yape, Plin y transferencias, y réstele lo que devolvió por ahí. Debe ser igual a sus ventas por celular, más lo que llegó y no es venta, como el pago de un fiado. En el ejemplo le llegaron S/ 480.50: S/ 460.50 de ventas y S/ 20 de un fiado. Cuadra.</p>
+        <p><b>Un ejemplo.</b> Abrió con S/ 200.00 y vendió S/ 1,350.00 en efectivo. Una clienta le pagó en efectivo S/ 30.00 que le debía. Del cajón salieron S/ 25.00 de un taxi y S/ 1,000.00 que depositó. Debería haber 200 + 1,350 + 30 − 25 − 1,000 = <b>S/ 555.00</b>. Si al contar hay S/ 545.00, faltan S/ 10.00.</p>
+        <p>Los S/ 30.00 de la clienta se suman a lo que debería haber, porque están en el cajón. Pero no a la venta del día: esa venta fue el día que fió.</p>
+        <p><b>El celular se cuadra igual.</b> Sume lo que le llegó por Yape, Plin y transferencias, y réstele lo que devolvió por ahí. Debe ser igual a sus ventas por celular, más lo que llegó y no es venta, como el pago de un fiado. En el ejemplo le llegaron S/ 480.50: S/ 460.50 de ventas y S/ 20.00 de un fiado. Cuadra.</p>
         <p>En total vendió 1,350 + 460.50 + 120 con tarjeta + 35 al fiado = <b>S/ 1,965.50</b>. Es el ejemplo que llena el botón «Probar con un ejemplo».</p>
         <p><b>Si no anota cada venta</b>, deje vacíos los dos casilleros de ventas. La venta del día es la misma suma, pero cada parte sale de la plata:</p>
         <div class="formula" aria-label="Fórmula sin anotar cada venta">
@@ -339,12 +346,12 @@ const despues: Casillero[] = [
           <p><b>Por celular</b> = lo que le llegó − lo que devolvió − entró y no es venta</p>
           <p><b>Venta del día</b> = en efectivo + por celular + con tarjeta + al fiado</p>
         </div>
-        <p style="margin-top:18px">Por ejemplo: en la mañana había S/ 50 y al cerrar hay S/ 310. Salieron S/ 62, le llegaron S/ 85 por Yape y fió S/ 15. Una vecina le pagó en efectivo S/ 20 de un fiado. Vendió 310 − 50 + 62 + 85 + 15 − 20 = <b>S/ 402</b>.</p>
+        <p>Por ejemplo: en la mañana había S/ 50.00 y al cerrar hay S/ 310.00. Salieron S/ 62.00, le llegaron S/ 85.00 por Yape y fió S/ 15.00. Una vecina le pagó en efectivo S/ 20.00 de un fiado. Vendió 310 − 50 + 62 + 85 + 15 − 20 = <b>S/ 402.00</b>.</p>
         <p>Así no sabrá si faltó plata: un vuelto mal dado sale como una venta menos. Para saberlo, anote cada venta con su forma de pago.</p>
         <p><b>Lo que suele confundir:</b></p>
         <ul class="guia-lista">
           <li><b>Alguien le yapea para llevarse efectivo.</b> Anote el efectivo en «Salió del cajón» y el Yape en «Entró y no es venta», en el celular. La cuenta no cambia.</li>
-          <li><b>Devolvió plata por algo que le devolvieron.</b> Si fue en efectivo, no la anote en «Salió»; si anota cada venta, réstela de sus ventas en efectivo. Si fue por Yape o Plin, va en «Lo que devolvió».</li>
+          <li><b>Devolvió plata por algo que le devolvieron.</b> Si fue en efectivo, no la anote en «Salió»; si anota cada venta, réstela de sus ventas en efectivo. Si fue por Yape o Plin, va en «Lo que devolvió»; si anota cada venta, réstela también de sus ventas por celular.</li>
           <li><b>Depósitos.</b> Si sacó la plata del cajón, va en «Salió». No sume en el celular lo que depositó usted, ni lo reste. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya las sumó el día que las cobró.</li>
           <li><b>Algo pasó después de contar al cerrar.</b> Si saca plata o le pagan cuando ya contó, no va en esta hoja. Anótelo aparte, en su libreta.</li>
         </ul>
@@ -383,7 +390,7 @@ const despues: Casillero[] = [
         </details>
         <details>
           <summary>¿Cada cuánto debo cerrar la caja?<span class="mas" aria-hidden="true">+</span></summary>
-          <p>Al final de cada turno. Si dos personas usan la misma caja en el día, cierre al cambiar de turno. Así cada diferencia tiene a quién preguntar.</p>
+          <p>Al final de cada turno, si anota cada venta. Si dos personas usan la misma caja en el día, cuenten juntos el cajón al cambiar de turno. Ese número cierra la hoja del que se va y abre la del que llega. Miren también lo que llegó al celular hasta esa hora. Así, si algo falta, sabrán en qué turno pasó. Si no anota cada venta, la cuenta no nota lo que falta: basta un cierre al final del día.</p>
         </details>
       </div>
     </section>
