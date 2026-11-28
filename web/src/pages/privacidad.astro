@@ -3,7 +3,9 @@
 // BORRADOR: debe revisarlo alguien que conozca la norma antes de publicarlo.
 // Si cambia lo que se guarda, para qué o quién más lo ve, se sube AVISO_VERSION en functions/api/contacto.js y en
 // functions/api/pregunta.js, y la fecha de abajo: así cada pedido y cada pregunta saben qué versión
-// de este texto vio la persona.
+// de este texto vio la persona. Si el texto cambia dos veces el mismo día, la versión lleva «.2»,
+// «.3»... detrás de la fecha, y la fecha de abajo queda igual: el 28-nov-2026 cambió con la fase 1
+// del panel (2026-11-28) y con la fase 2, las sumas por página (2026-11-28.2).
 import Base from '../layouts/Base.astro';
 import { fechaLarga } from '../datos/herramientas';
 
