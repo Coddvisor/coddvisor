@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { baseNueva, como, conColaborador, ID_SOPORTE } from './apoyo.mjs';
 import { onRequestPost, validar } from '../functions/api/pregunta.js';
 import { firmaTexto, regiones } from '../servidor/firma.js';
+import { AVISO_VERSION } from '../servidor/privacidad.js';
 
 const ID_ANA = '33333333-3333-4333-8333-333333333333';
 const ID_LUIS = '44444444-4444-4444-8444-444444444444';
@@ -265,7 +266,7 @@ test('la pregunta se guarda, avisa al equipo una vez y no se publica sola', asyn
     assert.ok(!red.correos[0].text.includes(CLAVE), 'el enlace propio no va en el correo');
     const fila = (await db.query('SELECT estado, aviso_version FROM sitio.preguntas')).rows[0];
     assert.equal(fila.estado, 'nueva');
-    assert.equal(fila.aviso_version, '2026-11-27');
+    assert.equal(fila.aviso_version, AVISO_VERSION);
   } finally { red.restaurar(); }
 });
 

@@ -1,15 +1,16 @@
 ---
 // Aviso de privacidad del sitio (Ley 29733 de Protección de Datos Personales y su reglamento).
 // BORRADOR: debe revisarlo alguien que conozca la norma antes de publicarlo.
-// Si cambia lo que se guarda, para qué o quién más lo ve, se sube AVISO_VERSION en functions/api/contacto.js y en
-// functions/api/pregunta.js, y la fecha de abajo: así cada pedido y cada pregunta saben qué versión
-// de este texto vio la persona.
+// Si cambia lo que se guarda, para qué o quién más lo ve, se sube AVISO_VERSION en
+// servidor/privacidad.js: de ahí sale la fecha de abajo, y cada pedido y cada pregunta guardan qué
+// versión de este texto vio la persona.
 import Base from '../layouts/Base.astro';
 import { fechaLarga } from '../datos/herramientas';
+import { AVISO_VERSION } from '../../servidor/privacidad.js';
+// PENDIENTE antes de publicar: razón social y RUC de quien es responsable de los datos (servidor/titular.js).
+import { titular, nombreLegal } from '../../servidor/titular.js';
 
-// PENDIENTE antes de publicar: razón social y RUC de quien es responsable de los datos.
-const titular = { nombre: 'Coddvisor', ruc: '' };
-const vigente = '2026-11-27';
+const vigente = AVISO_VERSION;
 ---
 <Base
   titulo="Privacidad: qué datos guardamos y para qué | Coddvisor"
@@ -76,7 +77,7 @@ const vigente = '2026-11-27';
       <p>Si no le respondemos o no está de acuerdo con la respuesta, puede reclamar ante la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia.</p>
 
       <h3>Quién es responsable</h3>
-      <p>{titular.nombre}{titular.ruc && <>, RUC {titular.ruc}</>}. Correo: <a href="mailto:equipo@coddvisor.com">equipo@coddvisor.com</a>.</p>
+      <p>{nombreLegal()}{titular.ruc && <>, RUC {titular.ruc}</>}. Correo: <a href={'mailto:' + titular.correo}>{titular.correo}</a>.</p>
     </div>
   </div>
 </article>
