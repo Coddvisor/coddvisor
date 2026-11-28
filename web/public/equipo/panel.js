@@ -99,7 +99,7 @@
     contarMinutos();
     if (document.visibilityState === 'visible' && ultimaCarga && Date.now() - ultimaCarga >= CADA) {
       cargar(true);
-      if (estado.pestana === 'equipo') cargarEquipo();
+      if (estado.pestana === 'equipo' && !editandoNombre) cargarEquipo();
       if (estado.pestana === 'preguntas') cargarPreguntas(true);
     }
   }, 30000);
@@ -973,6 +973,7 @@
     invitar: 'invitó a', anular_invitacion: 'anuló la invitación de', aceptar_invitacion: 'aceptó su invitación:',
     restablecer_contrasena: 'creó un enlace de contraseña nueva para', cambiar_rol: 'cambió el rol de',
     cambiar_permiso: 'cambió un permiso', cambiar_ajuste: 'cambió un ajuste', cambiar_administra: 'cambió los permisos de',
+    cambiar_nombre: 'cambió el nombre de',
   };
   var estadoEquipo = $('[data-equipo-estado]');
   var roles = [];
@@ -1003,7 +1004,80 @@
     else { campo.select(); try { document.execCommand('copy'); listo(); } catch (e) {} }
   });
 
+  // Mientras alguien escribe un nombre nuevo, la actualización automática no redibuja la lista:
+  // le borraría lo escrito.
+  var editandoNombre = false;
+  var ultimoEquipo = null;
+
+  // Las tres listas se leen por páginas (la base entrega una página a la vez; cuántas filas tiene
+  // cada una son los ajustes equipo_por_pagina, invitaciones_por_pagina e historial_por_pagina).
+  var paginaEquipo = { personas: 1, invitaciones: 1, historial: 1 };
+
+  // «Anterior / Mostrando 11 a 20 de 43 / Siguiente», debajo de una lista. Si todo cabe en una
+  // página, no se ve.
+  function paginador(lista, info, nombres) {
+    var caja = $('[data-pag="' + lista + '"]');
+    caja.textContent = '';
+    if (!info || info.total <= info.por_pagina) { caja.hidden = true; return; }
+    caja.hidden = false;
+    var ultima = Math.ceil(info.total / info.por_pagina);
+    var desde = (info.pagina - 1) * info.por_pagina + 1;
+    var hasta = Math.min(info.total, info.pagina * info.por_pagina);
+    function boton(texto, destino, etiqueta) {
+      var b = el('button', 'boton-2 boton-chico', texto);
+      b.type = 'button';
+      b.setAttribute('aria-label', etiqueta);
+      b.disabled = destino < 1 || destino > ultima;
+      b.addEventListener('click', function () { paginaEquipo[lista] = destino; cargarEquipo(); });
+      return b;
+    }
+    caja.appendChild(boton('Anterior', info.pagina - 1, 'Página anterior de ' + nombres));
+    caja.appendChild(el('span', 'paginas-texto', 'Mostrando ' + numero.format(desde) + ' a ' + numero.format(hasta) + ' de ' + numero.format(info.total)
+      + '. Página ' + numero.format(info.pagina) + ' de ' + numero.format(ultima) + '.'));
+    caja.appendChild(boton('Siguiente', info.pagina + 1, 'Página siguiente de ' + nombres));
+  }
+
+  // Cambia el nombre en el lugar: el nombre pasa a ser un campo con «Guardar» y «Cancelar».
+  function editarNombre(p, li, datos, chips) {
+    editandoNombre = true;
+    var form = el('form', 'persona-nombre');
+    form.noValidate = true;
+    var campo = el('input');
+    campo.type = 'text';
+    campo.value = p.nombre;
+    campo.maxLength = 80;
+    campo.autocomplete = 'off';
+    campo.setAttribute('aria-label', 'Nombre de ' + p.correo);
+    var guardar = el('button', 'boton boton-chico', 'Guardar');
+    guardar.type = 'submit';
+    var cancelar = el('button', 'boton-2 boton-chico', 'Cancelar');
+    cancelar.type = 'button';
+    form.appendChild(campo);
+    form.appendChild(guardar);
+    form.appendChild(cancelar);
+    li.replaceChild(form, datos);
+    chips.hidden = true;
+    campo.focus();
+    campo.select();
+    cancelar.addEventListener('click', function () { dibujarEquipo(ultimoEquipo); });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var nuevo = campo.value.trim();
+      if (!nuevo) { estadoEquipo.textContent = 'Escriba el nombre de la persona.'; campo.focus(); return; }
+      if (nuevo === p.nombre) { dibujarEquipo(ultimoEquipo); return; }
+      guardar.disabled = true;
+      window.CoddvisorSesion.llamar('sitio_equipo_cambiar_nombre', { p_correo: p.correo, p_nombre: nuevo }).then(function (r) {
+        guardar.disabled = false;
+        respuesta(estadoEquipo, 'Listo: ahora se llama ' + nuevo + '.', function () { cargarEquipo(); })(r);
+      });
+    });
+  }
+
   function dibujarEquipo(e) {
+    editandoNombre = false;
+    ultimoEquipo = e;
+    var pg = e.paginas || {};
+    ['personas', 'invitaciones', 'historial'].forEach(function (k) { if (pg[k]) paginaEquipo[k] = pg[k].pagina; });
     roles = e.roles || [];
     var admin = e.puede_administrar;
     $('[data-equipo-admin]').hidden = !admin;
@@ -1019,13 +1093,20 @@
       datos.appendChild(el('small', null, p.correo));
       li.appendChild(datos);
       var chips = el('div', 'persona-chips');
+      if (admin) {
+        var renombrar = el('button', 'boton-2 boton-chico', 'Cambiar nombre');
+        renombrar.type = 'button';
+        renombrar.setAttribute('aria-label', 'Cambiar el nombre de ' + p.nombre);
+        renombrar.addEventListener('click', function () { editarNombre(p, li, datos, chips); });
+        chips.appendChild(renombrar);
+      }
       if (admin && p.correo !== e.yo && !p.archivado_en) {
         var cambio = el('select', 'rol-select');
         cambio.setAttribute('aria-label', 'Rol de ' + p.nombre);
         roles.forEach(function (r) { var o = el('option', null, r.nombre); o.value = r.codigo; o.selected = r.codigo === p.rol; cambio.appendChild(o); });
         cambio.addEventListener('change', function () {
           window.CoddvisorSesion.llamar('sitio_equipo_cambiar_rol', { p_correo: p.correo, p_rol: cambio.value })
-            .then(respuesta(estadoEquipo, p.nombre + ' ahora es ' + nombreRol(cambio.value) + '.', dibujarEquipo));
+            .then(respuesta(estadoEquipo, p.nombre + ' ahora es ' + nombreRol(cambio.value) + '.', function () { cargarEquipo(); }));
         });
         chips.appendChild(cambio);
       } else {
@@ -1054,10 +1135,11 @@
       li.appendChild(chips);
       lista.appendChild(li);
     });
+    paginador('personas', pg.personas, 'personas');
 
     var inv = $('[data-equipo-invitaciones]');
     inv.textContent = '';
-    $('[data-equipo-invitaciones-caja]').hidden = !admin || !e.invitaciones.length;
+    $('[data-equipo-invitaciones-caja]').hidden = !admin || !(pg.invitaciones ? pg.invitaciones.total : e.invitaciones.length);
     e.invitaciones.forEach(function (i) {
       var li = el('li', 'persona');
       var datos = el('div', 'persona-datos');
@@ -1067,23 +1149,30 @@
       var anular = el('button', 'boton-2 boton-chico', 'Anular');
       anular.type = 'button';
       anular.addEventListener('click', function () {
-        window.CoddvisorSesion.llamar('sitio_equipo_anular_invitacion', { p_id: i.id }).then(respuesta(estadoEquipo, 'Invitación anulada: ese enlace ya no sirve.', dibujarEquipo));
+        window.CoddvisorSesion.llamar('sitio_equipo_anular_invitacion', { p_id: i.id }).then(respuesta(estadoEquipo, 'Invitación anulada: ese enlace ya no sirve.', function () { cargarEquipo(); }));
       });
       li.appendChild(anular);
       inv.appendChild(li);
     });
+    paginador('invitaciones', pg.invitaciones, 'invitaciones');
 
     var hist = $('[data-equipo-historial]');
     hist.textContent = '';
     $('[data-equipo-historial-caja]').hidden = !admin;
+    // El número sigue de una página a la otra: la segunda empieza en el 21, no en el 1.
+    hist.start = pg.historial ? (pg.historial.pagina - 1) * pg.historial.por_pagina + 1 : 1;
     if (!e.historial.length) hist.appendChild(el('li', null, 'Todavía no hay cambios.'));
     e.historial.forEach(function (h) {
       hist.appendChild(el('li', null, cuando(h.en) + ': ' + h.quien + ' ' + (ACCIONES[h.accion] || h.accion) +
         (h.correo && h.correo !== '-' ? ' ' + h.correo : '') + (h.detalle ? ' (' + h.detalle + ')' : '') + '.'));
     });
+    paginador('historial', pg.historial, 'el historial');
   }
   function cargarEquipo() {
-    return window.CoddvisorSesion.llamar('sitio_equipo', {}).then(function (r) {
+    var pedir = window.CoddvisorSesion.llamar('sitio_equipo_pagina',
+      { p_personas: paginaEquipo.personas, p_invitaciones: paginaEquipo.invitaciones, p_historial: paginaEquipo.historial });
+    // Una base sin la migración de páginas todavía no tiene la función: se lee todo de una vez.
+    return pedir.then(function (r) { return r.estado === 404 ? window.CoddvisorSesion.llamar('sitio_equipo', {}) : r; }).then(function (r) {
       if (r.estado === 401) { location.replace('/equipo/entrar/'); return; }
       if (r.estado === 200) dibujarEquipo(r.cuerpo);
       else estadoEquipo.textContent = 'No pudimos leer el equipo. Recargue la página.';
