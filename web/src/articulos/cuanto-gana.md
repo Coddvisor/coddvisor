@@ -76,22 +76,22 @@ Use el cuaderno abierto. En la página de la izquierda va lo del negocio, y en l
 
 Al final del cuaderno, lleve tres listas:
 
-1. **Lo que le deben:** cada fiado y cada pago, con su fecha. Si da un fiado por perdido, márquelo «perdido», con la fecha.
+1. **Lo que le deben:** llévelo en un cuaderno aparte, con una página por persona, como explica [esta guía](/blog/anotar-ventas/#el-cuaderno-del-fiado). Si da un fiado por perdido, márquelo «perdido», con la fecha.
 2. **Lo que debe a sus proveedores:** la mercadería que le dejaron para pagar después. Cuando les pague, márquelo pagado.
 3. **Pagos de varios meses:** el alquiler que paga adelantado, un equipo o la cuota de un préstamo. Al lado, anote la parte de cada mes que es gasto. De la cuota de un préstamo, es solo lo que le cobran por prestarle. Estos pagos no van en «Pagué gastos».
 
 Y junto al cajón, tenga una libreta chica, con una hoja por día. Es para la cuenta de cada noche:
 
 - Arriba, lo que había en el cajón en la mañana.
-- Debajo, en el momento, cada plata que sale del cajón, con una palabra: «distribuidor 300», «bolsas 12», «casa 50».
-- También lo que entra al cajón y no es venta: «pago de Rosa 20».
-- Y cada fiado del día, con el nombre: «fiado Rosa 8».
+- **Salió:** cada plata que sale del cajón, en el momento, con una palabra: «distribuidor 300», «bolsas 12», «casa 50».
+- **Entró y no es venta:** al cajón o al Yape. Por ejemplo, «pagó Rosa 20» o «pagó Luis 10, Yape».
+- **Fié:** cada fiado del día, con el nombre: «Rosa 8».
 
 En la noche, ahí saca la venta del día. Después pase al cuaderno lo que corresponde. La venta va a «Vendí», los gastos a «Pagué gastos» y lo de la casa a «Plata».
 
-Lo que le pagó al distribuidor no se pasa: esa mercadería ya la anotó el día que llegó. Los fiados y los pagos de fiados van a la lista 1. El alquiler adelantado, un equipo o la cuota de un préstamo van a la lista 3. Un depósito al banco no se pasa.
+Lo que le pagó al distribuidor no se pasa: esa mercadería ya la anotó el día que llegó. Los fiados y los pagos de fiados van al cuaderno del fiado. El alquiler adelantado, un equipo o la cuota de un préstamo van a la lista 3. Un depósito al banco no se pasa.
 
-Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota. Y anote el mismo día. De memoria, al final del mes, siempre se olvida algo.
+Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota. Y anote el mismo día. De memoria, al final del mes, es fácil olvidar algo.
 
 ## Cómo sacar lo que vendió en el día
 
@@ -99,11 +99,11 @@ No hace falta anotar cada venta. Con la plata del cajón y su Yape, saca el tota
 
 <!-- cuenta-del-dia -->
 1. En la mañana, antes de vender, cuente toda la plata del cajón y anótela arriba de la hoja del día.
-2. En la noche, cuéntela otra vez y réstele lo de la mañana.
+2. Al cerrar, antes de sacar plata para otra cosa, cuéntela otra vez. Réstele lo de la mañana.
 3. Súmele lo que salió del cajón ese día, que anotó en la libreta. Por ejemplo: compras, pagos al distribuidor, gastos, plata para la casa o un depósito al banco. Se suma porque esa plata también vino de lo que vendió.
-4. Súmele lo que le pagaron ese día por Yape, Plin, transferencia o tarjeta. Lo de Yape, Plin y transferencias lo ve en la app o el banco, y lo de tarjeta, en el aparato con que cobra. No sume un depósito que hizo usted ni la plata que pasó de otra cuenta suya.
-5. Súmele lo que fió ese día, que anotó en la libreta.
-6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: lo que le pagaron de fiados de otros días, salvo los que ya dio por perdidos. O el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
+4. Súmele todo lo que le llegó ese día por Yape, Plin o transferencia, en todos los celulares de la casa. Súmelo cobro por cobro, no con el saldo. Súmele también lo que cobró con tarjeta, que lo ve en el aparato.
+5. Súmele lo que fió ese día. También es venta: el producto ya salió de su tienda, y la plata le llegará después.
+6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: los pagos de fiados, de hoy o de otros días, y el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar. Y un depósito que hizo usted, o el que le hace la empresa de la tarjeta: esas ventas ya las sumó el día que cobró.
 
 En el paso 3 va solo la plata que salió del cajón. La mercadería que llegó a crédito, lo que pagó por Yape y los productos que se llevaron no van ahí.
 <!-- /cuenta-del-dia -->
@@ -112,11 +112,11 @@ En el paso 3 va solo la plata que salió del cajón. La mercadería que llegó a
 
 La cuenta: 310 − 50 + 62 + 85 + 15 − 20 = **S/ 402.00**. Son las ventas del día 1 del cuaderno.
 
-El pago de la vecina se resta porque no es venta de hoy. Esa venta es del día en que fió, aunque ese día usted todavía no anotara. Se resta igual si le pagó por Yape.
+El pago de la vecina se resta porque no es una venta nueva. Si le pagan un fiado de antes de empezar a anotar, réstelo igual: esa venta fue otro día, aunque no la anotó. Se resta igual si le pagaron por Yape.
 
-En los movimientos de Yape sale el nombre de quién le pagó: así sabe qué no fue venta. Para no revisar uno por uno, lo mejor es un Yape solo para la tienda. Cómo separar la plata del negocio de la suya está en [esta guía](/blog/yape-plin/#separe-el-dinero-del-negocio-del-suyo). Si su tienda es agente de un banco, guarde esa plata en otra caja: tampoco es venta. Lo que el banco le paga por ser agente sí es ganancia: súmelo en la cuenta del mes.
+En los movimientos de Yape sale el nombre de quién le pagó: así sabe qué no fue venta. Si alguien le yapea para llevarse efectivo, anote en la libreta «cambio 50». Es plata que sale del cajón y un Yape que no es venta. Para no revisar uno por uno, lo mejor es un Yape solo para la tienda. Cómo separar la plata del negocio de la suya está en [esta guía](/blog/yape-plin/#separe-el-dinero-del-negocio-del-suyo). Si su tienda es agente de un banco, guarde esa plata en otra caja: tampoco es venta. Lo que el banco le paga por ser agente sí es ganancia: súmelo en la cuenta del mes.
 
-Con esta cuenta no sabrá si faltó plata: un faltante parece una venta menos. Si otra persona atiende la caja, conviene anotar cada venta.
+Si se pierde plata, por un vuelto mal dado o un billete que alguien sacó, esta cuenta no lo nota. Solo le sale que vendió menos. Si otra persona atiende la caja, conviene anotar cada venta. Lo explica la guía [«Cómo anotar las ventas de su bodega o de su negocio de comida»](/blog/anotar-ventas/).
 
 Para contar billetes y monedas sin equivocarse, use la parte «Lo que hay» de la herramienta gratis de [cierre de caja](/herramientas/cierre-de-caja/). Si solo la usa para contar, la herramienta le pedirá otros datos: no hace falta llenarlos.
 
@@ -154,7 +154,7 @@ Sume cada columna de su cuaderno. Hágalo por semana y después junte las semana
 
 **3. Los gastos** son la suma de la columna «Pagué gastos», más la parte de este mes de sus pagos de varios meses. Revise la lista de abajo, por si se le olvidó algo.
 
-**4. La ganancia** es lo que vendió, menos lo que le costó lo vendido, menos los gastos. Si el negocio tiene otros ingresos, como lo que le paga el banco por ser agente, súmelos.
+**4. La ganancia** es lo que vendió, menos lo que le costó lo vendido, menos los gastos. Si el negocio tiene otros ingresos, como lo que le paga el banco por ser agente o un fiado perdido que le pagaron, súmelos.
 
 ## Los gastos que se olvidan
 
@@ -171,7 +171,7 @@ Los gastos de todos los días se recuerdan. Los que se pagan una vez al mes o al
 - **Los arbitrios y otros pagos a la municipalidad.** Si paga el año de una vez, divídalo entre 12.
 - **Las comisiones**, si le cobran alguna por recibir pagos con tarjeta o por celular. La ve cuando le llega el depósito: es lo que falta para llegar a lo que cobró.
 - **Lo que le cobran por un préstamo**, pero no lo que devuelve de lo que le prestaron. Vea «Lo que no es gasto».
-- **El fiado que ya no le van a pagar.** Réstelo el mes en que se da cuenta. Si después se lo pagan, no lo reste en la cuenta del día: así vuelve a su ganancia.
+- **El fiado que ya no le van a pagar.** Réstelo el mes en que se da cuenta. Si después se lo pagan, súmelo al final del mes como otro ingreso: así vuelve a su ganancia.
 - **Un equipo que le dura años.** Si compró una congeladora de S/ 1,800 y piensa usarla 5 años, son 60 meses. Cuente S/ 30 cada mes, no S/ 1,800 el mes que la compró.
 
 ## Lo que no es gasto
@@ -268,8 +268,8 @@ Por eso la ganancia se saca con la cuenta, no contando la plata.
 
 La cuenta es la misma. Cambia esto:
 
-- **El cuaderno no reemplaza la boleta.** Dé boleta en cada venta de más de S/ 5, aunque no se la pidan, y en las de menos si se la piden. Por las de hasta S/ 5 que no la tuvieron, lleve un control diario y emita una boleta al final del día por el total. Si no está en el Nuevo RUS y un cliente con RUC le pide factura, dele factura.
-- **Al cerrar, compare «Vendí» con lo que suman sus boletas del día.** Si la diferencia es grande, faltó dar boletas.
+- **El cuaderno no reemplaza la boleta.** Dé boleta en cada venta de más de S/ 5, aunque no se la pidan. En las de hasta S/ 5, dela si se la piden. Por las de hasta S/ 5 que no la tuvieron, lleve un control diario y emita una boleta al final del día por el total. Si no está en el Nuevo RUS y un cliente con RUC le pide factura, dele factura.
+- **Al cerrar, compare «Vendí» con lo que suman sus boletas y facturas del día.** Si la diferencia es grande, faltó dar boletas.
 - **En el Nuevo RUS**, su cuota del mes, de S/ 20 o S/ 50, es un gasto más. Esa cuota ya reemplaza al IGV y al impuesto a la renta: no le tiene que sacar el IGV a sus ventas.
 - **El Nuevo RUS es para quien vende y compra hasta S/ 8,000 al mes.** Si un mes pasa de eso, desde ese mes ya no está en él: hable con su contador para elegir su régimen. La bodega del ejemplo ya no cabe en el Nuevo RUS.
 - **La Categoría Especial del Nuevo RUS no paga cuota.** Pero es solo para quien vende únicamente frutas, verduras y productos parecidos en un mercado, o lo que cultiva. Una bodega o un puesto de comida no entran.
@@ -277,6 +277,6 @@ La cuenta es la misma. Cambia esto:
 - **En esos tres regímenes**, lo que compra con factura va sin el IGV, porque ese IGV lo descuenta del que paga. Para eso, la factura tiene que cumplir los requisitos de SUNAT. Cuente también su mercadería sin ese IGV. Lo que compra con boleta va con todo lo que pagó, porque ese IGV no se descuenta. Por eso conviene pedir factura cuando compra para el negocio.
 - **Sus gastos con factura**, como las bolsas o un equipo, también van sin el IGV. Lo mismo los recibos de luz, agua y teléfono que le sirvan para descontar IGV: pregúntele a su contador cuáles.
 - **El IGV que le paga a SUNAT cada mes no va en «Pagué gastos».** Ya lo sacó de sus ventas y de sus compras. Si lo resta otra vez, lo resta dos veces.
-- **Lo que se llevan de la tienda**, en esos tres regímenes, paga IGV como si lo vendiera. Es el 18 % de su precio de venta sin IGV. Pídale a su contador cómo declararlo.
+- **Lo que se llevan de la tienda**, en esos tres regímenes, paga IGV como si lo vendiera. Es el 18 % de su precio de venta sin IGV. Ese IGV no es gasto del negocio: súmelo a lo que se llevan a la casa. Pídale a su contador cómo declararlo.
 - **Además paga cada mes el impuesto a la renta**, aunque ese mes no gane. En el Régimen Especial es el 1.5 % de lo que vendió sin IGV: réstelo como un gasto más, igual que la cuota del Nuevo RUS.
 - **En el MYPE Tributario y el General** paga cada mes un adelanto sobre lo que vendió, y al año se ajusta con lo que ganó. Ese adelanto no va en «Pagué gastos»: apártelo antes de llevarse plata a la casa. Su contador le dice cuánto es.

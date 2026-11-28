@@ -160,7 +160,7 @@ Para poder cuadrar, anote en cada venta cómo le pagaron, en su cuaderno de vent
 Siga estos pasos al final de cada día:
 
 1. **Abra los movimientos de Yape y Plin del negocio** y sume los cobros del día.
-2. **Sume las ventas del día anotadas como Yape o Plin.**
+2. **Sume las ventas del día anotadas como Yape o Plin.** Súmele lo que le pagaron por ahí y no fue venta, como el pago de un fiado.
 3. **Compare las dos cifras.** Deben ser iguales.
 4. **Si no cuadran, revise cobro por cobro.** Si es una venta anotada con el medio de pago equivocado, corríjala. Si es una venta que quedó sin boleta, emítala en cuanto lo note; si el cobro no fue una venta, como un pago repetido o un dinero personal, no emita boleta: devuélvalo o páselo a su cuenta personal, y anote qué fue.
 5. **Anote el resultado y quién cerró la caja.** Así, si el problema se repite, sabrá en qué turno ocurre.

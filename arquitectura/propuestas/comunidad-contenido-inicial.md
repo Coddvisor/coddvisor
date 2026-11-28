@@ -484,12 +484,12 @@ Revísela con su contador.
 *Cierre de caja. Rubro: bodega.*
 
 No hace falta anotar cada producto. Lo más simple es sacar el total al cerrar,
-con la plata del cajón. En la mañana, cuente la plata del cajón. En la noche,
-cuéntela otra vez y réstele lo de la mañana. Súmele lo que salió del cajón, lo
-que le pagaron por Yape y lo que fió. Réstele lo que entró y no fue venta, como
-el pago de un fiado de otro día. Si atiende otra persona o la plata no le
-alcanza, anote cada venta en una línea. Ponga solo el monto, en la columna de
-cómo le pagaron.
+con la plata del cajón. Para eso, anote en una libreta, en el momento, la plata
+que saca del cajón, lo que fía y lo que le pagan de fiados. En la mañana, cuente
+la plata del cajón. Al cerrar, cuéntela otra vez y réstele lo de la mañana.
+Súmele lo que salió del cajón, lo que le pagaron por Yape, Plin o tarjeta y lo
+que fió. Réstele lo que entró y no fue venta, como el pago de un fiado. Si
+atiende otra persona o la plata no le alcanza, anote cada venta en una línea.
 
 Sale de: [Cómo anotar las ventas de su
 bodega](https://www.coddvisor.com/blog/anotar-ventas/).
@@ -498,24 +498,24 @@ bodega](https://www.coddvisor.com/blog/anotar-ventas/).
 
 *Cierre de caja. Rubro: comida.*
 
-Con la hoja de la olla. Cada día, anote cuántos platos preparó y cuántos no
-vendió: los que sobraron, los que comió la familia y los que regaló. La resta
-es lo que vendió. Multiplíquelo por el precio: eso debió cobrar. Compárelo con
-lo que vendió en el día, en efectivo, por Yape o Plin y fiado. Si 35 menús a
-S/ 10 son S/ 350 y sacó S/ 330, faltan S/ 20: dos menús sin cobrar o un cobro
-sin anotar.
+Con la hoja de la olla. Cada día, anote todo lo que vende, también las bebidas.
+Por cada plato, anote cuántos preparó, cuántos sobraron y cuántos comió la
+familia o regaló. Lo que queda es lo que vendió. Multiplíquelo por el precio:
+eso debió cobrar. Compárelo con la plata que de verdad entró ese día, en
+efectivo, por Yape o Plin, con tarjeta y fiado. Si 35 menús a S/ 10 son S/ 350 y
+entraron S/ 330, faltan S/ 20: dos menús sin cobrar o un cobro sin anotar.
 
-Sale de: [Cómo anotar las ventas de su
-bodega](https://www.coddvisor.com/blog/anotar-ventas/).
+Sale de: [Cómo anotar las ventas de su bodega o de su negocio de
+comida](https://www.coddvisor.com/blog/anotar-ventas/).
 
 #### caja-13 «Una vecina me pagó por Yape lo que me debía. ¿Lo anoto como venta?»
 
 *Cobros.*
 
-No. Esa venta ya la contó el día que le fió. Anote el pago en la página de su
-vecina, en el cuaderno del fiado, y réstelo de lo que debe. En la cuenta del día,
-réstelo también de lo que le llegó por Yape: no es venta de hoy. Si lo anota
-como venta, la cuenta dos veces.
+No. Esa venta es del día en que le fió, aunque ese día no la anotara. Anote el
+pago en la página de su vecina, en el cuaderno del fiado, y réstelo de lo que
+debe. En la cuenta del día, súmelo con lo que le llegó por Yape y réstelo entre
+lo que entró y no fue venta. Si lo anota como venta, la cuenta dos veces.
 
 Sale de: [Cómo anotar las ventas de su
 bodega](https://www.coddvisor.com/blog/anotar-ventas/).
@@ -524,11 +524,11 @@ bodega](https://www.coddvisor.com/blog/anotar-ventas/).
 
 *Cobros. Rubro: bodega.*
 
-En un cuaderno aparte, con una página por persona. En cada fiado, anote la
-fecha, qué se llevó, el monto y cuánto debe en total. Cuando le paguen, anote el
-pago y réstelo. Lea en voz alta lo que anota, delante de ella: así las dos están
-de acuerdo en lo que debe. Si da un fiado por perdido, márquelo «perdido», con
-la fecha.
+En un cuaderno aparte, con una página por persona. El primer día, pónganse de
+acuerdo con cada vecina en cuánto le debe hoy, y escríbalo como primera línea.
+En cada fiado, anote la fecha, qué se llevó, el monto y cuánto debe en total.
+Cuando le paguen, anote el pago y réstelo. Lea en voz alta lo que anota, delante
+de ella: así los dos están de acuerdo en lo que debe.
 
 Sale de: [Cómo anotar las ventas de su
 bodega](https://www.coddvisor.com/blog/anotar-ventas/).
@@ -537,11 +537,12 @@ bodega](https://www.coddvisor.com/blog/anotar-ventas/).
 
 *Cierre de caja.*
 
-Para saber cuánto vende, darse cuenta si falta plata y saber qué se vende más.
-Con sus ventas, además, puede sacar cuánto gana en el mes. Y el día que saque
-su RUC, sabrá cuánto vende al mes, y eso le servirá para elegir su régimen con
-su contador. El Nuevo RUS, por ejemplo, es para quien vende y compra hasta
-S/ 8,000 al mes.
+Para saber si la tienda le da para vivir, cuánto le deben y en qué turno se
+pierde plata. Con sus ventas, sus compras y sus gastos, además, puede sacar
+cuánto gana en el mes. Y el día que saque su RUC, sabrá cuánto vende al mes, que
+es lo primero que le preguntarán para elegir su régimen. El Nuevo RUS, por
+ejemplo, es para quien vende hasta S/ 8,000 al mes y, aparte, compra hasta S/
+8,000.
 
 Sale de: [Cómo anotar las ventas de su
 bodega](https://www.coddvisor.com/blog/anotar-ventas/), verificada el
@@ -1664,11 +1665,11 @@ art. 3; TUO de la Ley de CTS, art. 4; D.S. 012-92-TR, art. 11; TUO del D. Leg.
 
 ## Los huecos
 
-**El hallazgo.** 15 de las 24 guías son de planilla. Pero la dueña típica
-trabaja con un familiar y no tiene RUC. Tampoco lleva cuentas: el 76.5 % no
-anota nada. Lo dice «A quién le servimos», en [comunidad.md](comunidad.md). Esa
-propuesta pide empezar por lo básico, anotar las ventas y saber cuánto gana, y
-eso solo tiene guía para tiendas de ropa.
+**El hallazgo, el 27-nov.** 15 de las 24 guías eran de planilla. Pero la dueña
+típica trabaja con un familiar y no tiene RUC. Tampoco lleva cuentas: el 76.5 %
+no anota nada. Lo dice «A quién le servimos», en [comunidad.md](comunidad.md).
+Esa propuesta pide empezar por lo básico, anotar las ventas y saber cuánto gana,
+y eso solo tenía guía para tiendas de ropa.
 
 Contando una por una, **46 de las 72 preguntas dan por hecho que el negocio
 tiene RUC o alguien en planilla**. Son todas las de planilla, SUNAT, Su equipo y

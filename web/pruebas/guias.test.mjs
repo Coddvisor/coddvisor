@@ -5,6 +5,10 @@
 // ventas de su bodega» es su lugar natural. Si una cambia y la otra no, la dueña que lea las dos
 // recibe dos métodos distintos. Por eso el bloque va entre marcas y esta prueba exige que sea el
 // mismo en las dos. Para cambiarlo, se cambia en las dos en el mismo cambio.
+//
+// La prueba asegura que digan lo mismo, no que sea cierto en las dos: el bloque lleva solo lo
+// que vale igual en las dos guías. Lo que sirve a una sola (por ejemplo, qué pasa con un fiado
+// dado por perdido en la cuenta del mes) va fuera de las marcas, en esa guía.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
