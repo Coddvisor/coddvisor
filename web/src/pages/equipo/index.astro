@@ -27,7 +27,10 @@ for (const [ruta, md] of Object.entries(archivos)) {
 ---
 <Equipo titulo="Visitas y pedidos | Coddvisor">
 <!-- preguntas.js arma la firma de cada pregunta con la misma regla que el sitio. -->
+<!-- Sin sesión guardada, directo a «Entrar», antes de mostrar nada del panel. sesion.js ya cargó. -->
+<script slot="cabeza" is:inline>if (!window.CoddvisorSesion || !window.CoddvisorSesion.hay()) { document.documentElement.setAttribute('data-saliendo', ''); location.replace('/equipo/entrar/'); }</script>
 <script slot="cabeza" is:inline src="/preguntas.js" defer></script>
+<script slot="cabeza" is:inline src="/equipo/cifras.js" defer></script>
 <!-- La pestaña Reclamaciones va antes que panel.js, que la abre. -->
 <script slot="cabeza" is:inline src="/equipo/reclamaciones.js" defer></script>
 <script slot="cabeza" is:inline src="/equipo/panel.js" defer></script>
@@ -35,16 +38,21 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <!-- Cómo firma quien pregunta en una guía: las mismas listas del sitio (servidor/firma.js). -->
 <script type="application/json" data-firma-listas set:html={JSON.stringify(listas).replace(/</g, '\\u003c')}></script>
 
-<header class="eq-cab">
-  <div>
-    <p class="rotulo">Coddvisor, equipo</p>
-    <h1>Visitas y pedidos</h1>
+<div class="eq-quien" slot="barra" data-quien-caja hidden>
+  <span data-quien></span>
+  <button type="button" class="eq-salir" data-salir>Salir</button>
+</div>
+
+<!-- «Para hoy», en una franja angosta como el aviso de arriba del sitio: lo que espera respuesta, sin
+     tapar las cifras. Solo si el rol ve pedidos o preguntas (public/equipo/panel.js, paraHoy). -->
+<div class="eq-aviso" slot="aviso" data-hoy hidden>
+  <div class="eq-aviso-in">
+    <p class="eq-aviso-tx"><i class="eq-aviso-punto" aria-hidden="true"></i><span data-hoy-texto></span></p>
+    <div class="eq-aviso-acc" data-hoy-acciones></div>
   </div>
-  <div class="eq-quien">
-    <span data-quien></span>
-    <button type="button" class="boton-2" data-salir>Salir</button>
-  </div>
-</header>
+</div>
+
+<h1 class="oculto">Panel del equipo: visitas y pedidos</h1>
 
 <!-- Pestañas: cada una aparece solo si el rol tiene su permiso (public/equipo/panel.js). -->
 <nav class="pestanas" role="tablist" aria-label="Secciones del panel" data-pestanas>
@@ -57,7 +65,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
 </nav>
 
 <!-- Un solo filtro para Análisis y Pedidos: la escala de tiempo. El periodo se elige tocando una barra. -->
-<div class="eq-filtros" data-filtros>
+<div class="eq-filtros" data-filtros hidden>
   <div class="seg" role="radiogroup" aria-label="Ver por">
     <button type="button" role="radio" aria-checked="true" data-escala="dia">Por día</button>
     <button type="button" role="radio" aria-checked="false" data-escala="semana">Por semana</button>
@@ -68,7 +76,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
   <p class="eq-actualizado"><span data-actualizado></span> <button type="button" class="boton-2 boton-chico" data-actualizar>Actualizar</button></p>
 </div>
 
-<p class="estado" data-estado role="status" aria-live="polite">Cargando las cifras…</p>
+<p class="estado" data-estado role="status" aria-live="polite">Revisando su sesión…</p>
 
 <div data-contenido hidden>
 <div data-panel="analisis" class="eq-panel">
@@ -76,13 +84,24 @@ for (const [ruta, md] of Object.entries(archivos)) {
     <div class="tile"><p class="tile-rot">Entraron al sitio</p><p class="tile-val" data-tile="entradas"></p><p class="tile-delta" data-delta="entradas"></p></div>
     <div class="tile"><p class="tile-rot">Páginas vistas</p><p class="tile-val" data-tile="paginas"></p><p class="tile-delta" data-delta="paginas"></p></div>
     <div class="tile"><p class="tile-rot">Dejaron sus datos</p><p class="tile-val" data-tile="pedidos"></p><p class="tile-delta" data-delta="pedidos"></p></div>
-    <div class="tile"><p class="tile-rot">De cada 100 que entran, dejan sus datos</p><p class="tile-val" data-tile="conversion"></p><p class="tile-delta" data-delta="conversion"></p></div>
+    <div class="tile"><p class="tile-rot">Les escribimos en</p><p class="tile-val" data-tile="respuesta"></p><p class="tile-delta" data-delta="respuesta"></p></div>
+    <div class="tile"><p class="tile-rot">Pedidos del mes</p><p class="tile-val" data-tile="mes"></p><div class="meta-barra" aria-hidden="true"><span class="meta-resto" data-meta-resto></span></div><p class="tile-delta" data-delta="mes"></p></div>
   </section>
 
   <section class="tarjeta" aria-labelledby="g-t">
     <h2 id="g-t">Entradas al sitio</h2>
     <p class="nota" data-grafico-nota></p>
     <div class="grafico" data-grafico></div>
+    <ol class="notas" data-notas aria-label="Notas del equipo sobre el gráfico"></ol>
+    <form class="nota-form" data-nota-form hidden>
+      <label for="nota-texto">Agregar una nota al gráfico</label>
+      <div class="nota-fila">
+        <input id="nota-dia" name="dia" type="date" required aria-label="Día de la nota">
+        <input id="nota-texto" name="texto" type="text" maxlength="120" required placeholder="Qué pasó ese día. Ejemplo: publicamos la guía de CTS">
+        <button type="submit" class="boton-2 boton-chico">Anotar</button>
+      </div>
+      <p class="estado" data-nota-estado role="status" aria-live="polite"></p>
+    </form>
     <details class="tabla-vista">
       <summary>Ver como tabla</summary>
       <div class="tabla-envoltura"><table data-tabla-serie>
@@ -93,10 +112,24 @@ for (const [ruta, md] of Object.entries(archivos)) {
   </section>
 
   <section class="tarjeta" aria-labelledby="e-t">
-    <h2 id="e-t">Del que entra al que dejó sus datos</h2>
-    <p class="nota">Como en una tienda: cuántos entraron, cuántos pidieron que les escribamos y a cuántos ya les escribimos.</p>
+    <h2 id="e-t">Del que entra al que se vuelve cliente</h2>
+    <p class="nota">Como en una tienda: cuántos entraron, cuántos pidieron que les escribamos, a cuántos ya les escribimos y cuántos se volvieron clientes.</p>
     <div class="embudo" data-embudo></div>
   </section>
+
+  <div class="eq-doble">
+    <section class="tarjeta" aria-labelledby="r-t">
+      <h2 id="r-t">Qué tan rápido respondemos</h2>
+      <p class="nota">Desde que llega el pedido hasta que alguien marca «Ya le escribimos». Márquelo apenas le escriba.</p>
+      <div class="cifras" data-respuesta></div>
+      <div class="barras" data-tramos></div>
+    </section>
+    <section class="tarjeta" aria-labelledby="a-t">
+      <h2 id="a-t">Páginas que ayudaron</h2>
+      <p class="nota">Lo que leyeron antes de escribir quienes dejaron sus datos en este periodo.</p>
+      <div class="barras" data-ayudaron></div>
+    </section>
+  </div>
 
   <div class="eq-doble">
     <section class="tarjeta" aria-labelledby="o-t">
@@ -132,7 +165,11 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <div data-panel="pedidos" class="eq-panel" hidden>
   <section class="tarjeta" aria-labelledby="q-t">
     <h2 id="q-t">Quiénes dejaron sus datos</h2>
-    <p class="nota">Lo que escribieron en el formulario «Quiero ser de los primeros» y qué páginas leyeron antes. Marque «Ya le escribimos» cuando alguien del equipo le responda.</p>
+    <p class="nota">Lo que escribieron en el formulario «Quiero ser de los primeros» y qué páginas leyeron antes. Marque «Ya le escribimos» cuando alguien del equipo le responda, y «Se volvió cliente» cuando empiece a usar Coddvisor.</p>
+    <div class="seg seg--chico" role="radiogroup" aria-label="Mostrar">
+      <button type="button" role="radio" aria-checked="true" data-filtro-pedidos="periodo">Del periodo</button>
+      <button type="button" role="radio" aria-checked="false" data-filtro-pedidos="pendientes">Esperan respuesta <span data-pendientes-cuenta></span></button>
+    </div>
     <ol class="pedidos" data-pedidos></ol>
   </section>
 </div>
@@ -151,8 +188,9 @@ for (const [ruta, md] of Object.entries(archivos)) {
   <section class="tarjeta" aria-labelledby="pr-o-t">
     <h2 id="pr-o-t">¿Le sirvió la guía? <small>(últimos 30 días)</small></h2>
     <div class="tabla-envoltura"><table class="tabla" data-preg-opiniones>
-      <thead><tr><th scope="col">Guía</th><th scope="col">Sí</th><th scope="col">No</th></tr></thead><tbody></tbody>
+      <thead><tr><th scope="col">Guía</th><th scope="col">Dijeron sí</th><th scope="col">Al menos</th></tr></thead><tbody></tbody>
     </table></div>
+    <p class="nota">Ordenadas por «al menos»: lo mínimo que se puede afirmar con esos votos (intervalo de Wilson al 95%). Así, 2 «sí» de 2 votos no queda por encima de 18 de 22.</p>
     <h3 class="pr-sub">Lo que les faltó</h3>
     <ol class="historial" data-preg-faltantes></ol>
   </section>
@@ -217,16 +255,19 @@ for (const [ruta, md] of Object.entries(archivos)) {
   <section class="tarjeta" aria-labelledby="eq-t">
     <h2 id="eq-t">Quiénes pueden entrar</h2>
     <ul class="personas" data-equipo-lista></ul>
+    <nav class="paginas" data-pag="personas" aria-label="Páginas de quiénes pueden entrar" hidden></nav>
   </section>
 
   <section class="tarjeta" aria-labelledby="eq-pend-t" data-equipo-invitaciones-caja hidden>
     <h2 id="eq-pend-t">Invitaciones sin aceptar</h2>
     <ul class="personas" data-equipo-invitaciones></ul>
+    <nav class="paginas" data-pag="invitaciones" aria-label="Páginas de invitaciones sin aceptar" hidden></nav>
   </section>
 
   <section class="tarjeta" aria-labelledby="eq-h-t" data-equipo-historial-caja hidden>
     <h2 id="eq-h-t">Historial de cambios</h2>
     <ol class="historial" data-equipo-historial></ol>
+    <nav class="paginas" data-pag="historial" aria-label="Páginas del historial de cambios" hidden></nav>
   </section>
 </div>
 

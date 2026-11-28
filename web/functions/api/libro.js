@@ -3,7 +3,7 @@
 // Qué promete:
 //   1. Responde «ok» SOLO cuando la hoja ya quedó guardada, con su número correlativo, su fecha y
 //      hora y su plazo (Supabase, función sitio_registrar_reclamacion:
-//      web/supabase/migraciones/20261128160000_sitio_libro_de_reclamaciones.sql).
+//      web/supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql).
 //   2. La misma hoja enviada dos veces queda UNA sola vez, con el mismo número: el navegador le pone
 //      un número único y lo guarda hasta que la hoja entra.
 //   3. La copia al correo de la persona la encola la base en la misma transacción que la hoja. Aquí

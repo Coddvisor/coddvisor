@@ -39,8 +39,10 @@
       titulo.textContent = 'Nueva contraseña';
       texto.textContent = 'Hola, ' + inv.nombre + '. Cree una contraseña nueva para entrar al panel.';
     } else {
-      texto.textContent = 'Hola, ' + inv.nombre + '. Lo invitaron al panel de visitas y pedidos de Coddvisor como ' + inv.rol + '. Cree su contraseña para entrar.';
+      titulo.textContent = 'Invitación al panel';
+      texto.textContent = 'Hola, ' + inv.nombre + '. Le invitamos al panel de visitas y pedidos de Coddvisor con el rol de ' + inv.rol + '. Cree su contraseña para entrar.';
     }
+    document.title = titulo.textContent + ' | Coddvisor';
     form.correo.value = inv.correo;
     form.hidden = false;
     form.clave.focus();

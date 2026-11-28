@@ -1,7 +1,7 @@
 // El libro de reclamaciones, en un solo lugar: qué pide la hoja, cómo se revisa y cómo se escribe.
 // Lo usan la página /libro-de-reclamaciones/ (que le pasa las listas al navegador), la función
 // functions/api/libro.js y las pruebas. La base revisa lo mismo con sus CHECK
-// (web/supabase/migraciones/20261128160000_sitio_libro_de_reclamaciones.sql).
+// (web/supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql).
 //
 // Las normas (texto oficial, leído el 28-nov-2026): Ley 29571, arts. 24.1, 150, 151 y 152 (con las
 // Leyes 31435 y 32495); D.S. 011-2011-PCM, con los D.S. 006-2014-PCM y 101-2022-PCM: arts. 3.3 y

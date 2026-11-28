@@ -416,7 +416,7 @@ también por dirección de internet. Está en la solicitud de revisión del libr
 1. **Completar `servidor/titular.js`**: razón social, RUC y domicilio. La hoja los pide por ley; sin
    ellos, la página y la copia muestran solo el nombre y el correo.
 2. Aprobar la solicitud de revisión.
-3. Aplicar la migración `supabase/migraciones/20261128160000_sitio_libro_de_reclamaciones.sql` en el
+3. Aplicar la migración `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` en el
    proyecto del sitio, con la aprobación de la fundadora. Hasta entonces, la página se ve y al enviar
    muestra la hoja para mandarla por correo.
 4. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
@@ -494,7 +494,7 @@ mismo día por decisión del equipo. Sus tablas quedan, sin uso.)
 | Ver quiénes dejaron sus datos | | ✓ | ✓ |
 | Marcar «Ya le escribimos» | | ✓ | ✓ |
 | Ver el equipo | | ✓ | ✓ |
-| Invitar, cambiar roles, quitar acceso | | | ✓ |
+| Invitar, cambiar roles y nombres, quitar acceso | | | ✓ |
 | Configurar | | | ✓ |
 
 Las pestañas aparecen según el rol, y la base no entrega lo que el rol no puede ver: a un integrante
@@ -509,14 +509,36 @@ muestra el enlace con **Copiar enlace** y **Enviar por WhatsApp**, por si el cor
 enlace sirve una vez y vence en 7 días (ajuste `dias_invitacion`). Si la persona ya tenía cuenta,
 recibe el acceso al momento, sin correo.
 
+**Listas por páginas:** «Quiénes pueden entrar» y «Invitaciones sin aceptar» muestran 10 filas por
+página, y el historial de cambios 20, con «Anterior» y «Siguiente» debajo (solo aparecen si hay más de
+una página). El historial se recorre entero, de lo más nuevo a lo más viejo. La base entrega una
+página a la vez (`sitio_equipo_pagina`), así que sigue liviana con muchas filas. Los tamaños son los
+ajustes `equipo_por_pagina`, `invitaciones_por_pagina` e `historial_por_pagina`, y se cambian en la
+pestaña Configuración (de 1 a 100).
+
+**Corregir un nombre:** en la pestaña Equipo, **Cambiar nombre** en la fila de la persona (también en
+la suya): el nombre pasa a ser un campo, se escribe y **Guardar**. Cambia solo cómo se la ve en el
+panel; no toca su correo, su rol ni su contraseña. El nombre anterior queda en el historial. Una
+invitación que aún no se acepta no se edita: si trae el nombre mal, se corrige después de aceptada
+(o se anula y se invita de nuevo).
+
 **Olvidó su contraseña:** en la pestaña Equipo, **Contraseña nueva** junto a su nombre: le llega un
 correo con un enlace igual al de la invitación para que cree una nueva (y el panel lo muestra).
 
 **Cómo sale el correo:** lo manda la base con Resend (pg_net y la clave `resend_api_key` de la
 bóveda de Supabase, la misma de los avisos de Preguntas). La clave no pasa por el navegador ni por
 el repositorio. Sin esa clave, o si el correo no se puede encolar, la invitación se crea igual y el
-panel dice «No salió por correo»: el enlace se manda a mano, como antes. Los textos del correo están
-en `sitio.enviar_enlace` (migración `20261128120000_sitio_invitacion_por_correo.sql`).
+panel dice «No salió por correo»: el enlace se manda a mano, como antes.
+
+**Cómo se ve el correo:** con la marca del sitio (logotipo sobre cobalto, la franja de colores, un
+botón ámbar «Crear mi contraseña» y el enlace de respaldo), más una versión de solo texto para quien
+no ve diseño. El asunto, el texto y el HTML son filas de la tabla `sitio.correos` (`invitacion` y
+`contrasena_nueva`), con marcas como `{{nombre}}`, `{{rol}}`, `{{url}}` y `{{plazo}}`: se cambian sin
+tocar el programa (migración `20261128210000_sitio_correo_de_invitacion.sql`). El logotipo del correo
+es `public/correo/coddvisor-logotipo-fondo-oscuro.png`, hecho de `marca/logo/png/`.
+
+**Entrar sin sesión:** quien abre `/equipo/` sin haber entrado va directo a «Entrar», antes de que se
+vea nada del panel. Con una sesión guardada, el panel queda oculto hasta que la base la confirma.
 
 **Cómo se crea la cuenta:** la crea la función de Supabase **`equipo-invitacion`**
 (`supabase/funciones/equipo-invitacion/`), con la llave secreta que Supabase le entrega a la función
@@ -528,12 +550,52 @@ equipo-invitacion --no-verify-jwt`).
 pestaña si pasó más de un minuto. Cada actualización es una sola consulta sobre tablas ya sumadas
 por día: no carga la base. También hay un botón «Actualizar».
 
+### Fase 1: cifras honestas y lo pendiente primero (28-nov-2026)
+
+Sale de la investigación «Contar sin reconocer, decidir sin ruido» (28-nov-2026). Usa solo lo que la
+base ya guarda; no mide nada nuevo en el sitio (migración `20261128200000_sitio_panel_fase_1.sql`).
+
+- **Con la estética del sitio y las cifras primero.** Arriba, una franja cobalto con el logotipo y la
+  franja de colores de la marca, como la cabecera del sitio. Debajo, las cifras apenas se abre el
+  panel: sin portada (pedido del equipo, 28-nov-2026). El panel queda en modo claro, como el sitio.
+- **«Para hoy»**, en una franja angosta debajo de la cabecera, como el aviso de arriba del sitio:
+  cuántos pedidos esperan respuesta y cuántas preguntas están sin responder, desde cuándo, con los
+  estados del sitio (Al día, Al filo, Hay que actuar). Pasa a «Hay que actuar» cuando la espera supera
+  `minutos_meta_respuesta` o `minutos_meta_preguntas`. Solo lo que el rol puede ver. «Ver pedidos»
+  abre la pestaña Pedidos en «Esperan respuesta», que junta los pendientes de cualquier fecha.
+- **«Pedidos del mes»**, quinta tarjeta: los pedidos del mes en curso frente a la meta
+  (`meta_pedidos_mes`), con la franja de marca como barra.
+- **Tarjetas honestas.** Con 5 a 15 entradas al día, casi todo cambio es azar. Las tarjetas muestran
+  el conteo y dicen «más» o «menos» solo si la diferencia pasa `margen_azar` veces la raíz de la
+  suma de los dos periodos; si no, «Parecido al día anterior». Nunca un porcentaje de cambio.
+- **«Les escribimos en»** (cuarta tarjeta) y la tarjeta **«Qué tan rápido respondemos»**: mediana
+  desde que llega el pedido hasta que alguien marca «Ya le escribimos», cuántos dentro de la meta
+  (`minutos_meta_respuesta`) y por tramos (`tramos_respuesta`). Por eso conviene marcarlo apenas se
+  le escribe a la persona.
+- **El embudo llega hasta «Se volvieron clientes».** En Pedidos, «Se volvió cliente» marca a quien
+  empezó a usar Coddvisor (permiso «Marcar «Ya le escribimos»»). Cada paso dice «2 de 74» mientras
+  la base sea menor que `minimo_para_porcentaje`, y un porcentaje después.
+- **Páginas que ayudaron:** lo que leyeron antes de escribir quienes dejaron sus datos.
+- **Notas en el gráfico de entradas:** «publicamos la guía», «compartimos en un grupo». Con el
+  permiso nuevo «Anotar el gráfico» (líder y administrador). Se archivan, nunca se borran
+  (`sitio.notas`).
+- **«¿Le sirvió?»** se ordena por «al menos»: el límite bajo del intervalo de Wilson al 95%, lo
+  mínimo que se puede afirmar con esos votos. Así 2 «sí» de 2 no queda por encima de 18 de 22.
+
+Las cuentas de azar, votos y tiempos están en `public/equipo/cifras.js`, con sus pruebas en
+`pruebas/cifras.test.mjs`. Las de la base, en `pruebas/panel-fase-1.test.mjs`.
+
 ### Lo que se cambia sin tocar el programa
 
 - **Qué dominio es «Buscadores», «Redes sociales» o «WhatsApp»:** la tabla `sitio.origenes_visita`.
   Para sumar uno: `INSERT INTO sitio.origenes_visita (patron, grupo) VALUES ('%.ejemplo.com', 'Redes sociales');`
   (`%` es cualquier texto).
 - **La zona horaria del día y los días que dura una invitación:** pestaña Configuración → Ajustes.
+- **Cuándo una cifra «subió» o «bajó», desde cuántas personas se muestran porcentajes, las metas
+  para responder pedidos y preguntas, y la meta de pedidos del mes:** pestaña Configuración →
+  Ajustes (`margen_azar`, `minimo_para_porcentaje`, `minutos_meta_respuesta`,
+  `minutos_meta_preguntas`, `meta_pedidos_mes`). Los tramos de respuesta (`tramos_respuesta`) se
+  cambian en la tabla `sitio.ajustes`.
 - **Qué puede ver cada rol:** pestaña Configuración.
 
 ### Seguridad y la excepción a D30

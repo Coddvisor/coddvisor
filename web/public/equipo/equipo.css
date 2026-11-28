@@ -40,8 +40,27 @@ h3 { font-size:15px; font-weight:600; margin-top:16px; }
 .entrar input { min-height:48px; padding:0 14px; border:1px solid var(--borde-fuerte); border-radius:12px; background:var(--tarjeta); color:var(--tinta); font:inherit; }
 
 /* ---------- Cabecera y filtro ---------- */
-.eq-cab { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; }
-.eq-quien { display:flex; align-items:center; gap:12px; color:var(--texto-2); font-size:14px; }
+/* ---------- Franja de arriba y portada, como la cabecera y la portada del sitio ---------- */
+/* Tonos de apoyo del sitio (estilos.css), hechos con los colores de marca: ningún valor a mano. */
+:root {
+  --cobalto-2:color-mix(in srgb, var(--cobalto) 86%, var(--azul-real));
+  --linea-oscura:color-mix(in srgb, var(--cobalto) 78%, var(--azul-real));
+  --texto-claro-2:color-mix(in srgb, var(--fondo) 84%, var(--celeste));
+  --franja:linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%);
+}
+/* Sin sesión, /equipo/ se va a «Entrar» apenas abre (src/pages/equipo/index.astro). Mientras llega,
+   no se dibuja nada del panel: solo la franja de arriba, que es igual en las dos páginas. */
+html[data-saliendo] main { visibility: hidden; }
+
+.eq-barra { background:var(--cobalto); color:var(--fondo); --logo-gato:var(--ambar); --logo-palabra:var(--fondo); }
+.eq-barra::after { content:""; display:block; height:3px; background:var(--franja); }
+.eq-barra-in { max-width:1120px; margin:0 auto; min-height:64px; padding:10px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.eq-marca { display:inline-flex; align-items:center; min-height:44px; }
+.eq-marca svg { display:block; width:150px; height:auto; }
+.eq-etiqueta { padding:3px 10px; border-radius:999px; border:1px solid var(--linea-oscura); font:700 11px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--celeste-claro); }
+.eq-quien { margin-left:auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; color:var(--texto-claro-2); font-size:14px; }
+.eq-salir { min-height:40px; padding:0 16px; border:0; border-radius:999px; background:var(--hielo); color:var(--azul-real); font:600 14px/1 var(--sans); cursor:pointer; }
+.eq-salir:focus-visible, .eq-marca:focus-visible { outline-color:var(--celeste); }
 .eq-filtros { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; }
 .eq-periodo { font-weight:600; }
 .seg { display:inline-flex; padding:4px; gap:4px; border-radius:14px; background:var(--superficie); border:1px solid var(--borde); }
@@ -51,9 +70,9 @@ h3 { font-size:15px; font-weight:600; margin-top:16px; }
 .seg--chico button { min-height:36px; font-size:14px; }
 
 /* ---------- Cifras del periodo ---------- */
-.eq-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+.eq-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
 .tile { background:var(--tarjeta); border:1px solid var(--borde); border-radius:var(--radio); padding:16px; display:grid; gap:4px; align-content:start; }
-.tile-rot { color:var(--texto-2); font-size:14px; }
+.tile-rot { font:700 11px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--texto-2); }
 .tile-val { font-size:32px; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
 .tile-delta { font-size:13px; color:var(--texto-3); }
 .tile-delta.sube { color:var(--correcto); }
@@ -71,8 +90,10 @@ h3 { font-size:15px; font-weight:600; margin-top:16px; }
 .columnas { position:absolute; inset:0; display:flex; align-items:stretch; }
 .col-b { position:relative; flex:1 1 0; min-width:0; display:flex; align-items:flex-end; justify-content:center; padding:0 1px; border:0; background:transparent; cursor:pointer; }
 .col-b:hover .barra, .col-b:focus-visible .barra { filter:brightness(1.12); }
-.barra { position:relative; width:100%; max-width:24px; min-height:2px; border-radius:4px 4px 0 0; background:var(--grafico); }
-.col-b[aria-pressed="true"] .barra { background:var(--grafico-hoy); }
+/* Las barras llevan la franja de marca en degradado (azul real, celeste, ámbar). panel.js estira el
+   degradado a todo el alto del gráfico: solo las barras más altas llegan al ámbar. */
+.barra { position:relative; width:100%; max-width:24px; min-height:2px; border-radius:4px 4px 0 0; background:linear-gradient(to top, var(--azul-real) 0%, var(--celeste) 50%, var(--ambar-claro) 78%, var(--ambar) 100%) bottom / 100% 100% no-repeat; }
+.col-b[aria-pressed="true"] .barra { box-shadow:0 0 0 2px var(--tarjeta), 0 0 0 4px var(--tinta); }
 .barra-val { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); padding-bottom:4px; font:600 12px/1 var(--sans); color:var(--tinta); white-space:nowrap; }
 .col-et { position:absolute; top:100%; left:50%; transform:translateX(-50%); padding-top:8px; font:400 11px/1 var(--mono); color:var(--texto-3); white-space:nowrap; }
 /* La última fecha se alinea a la derecha para no salirse de la tarjeta. */
@@ -99,7 +120,7 @@ thead th { color:var(--texto-2); font-weight:600; font-size:13px; }
 .emb-pct { flex-basis:100%; color:var(--texto-2); font-size:13px; }
 .barra-det { color:var(--texto-3); font-size:12px; margin-top:4px; }
 .pista { height:10px; margin-top:6px; border-radius:4px; background:var(--superficie); overflow:hidden; }
-.pista-barra { height:100%; border-radius:0 4px 4px 0; background:var(--grafico); }
+.pista-barra { height:100%; border-radius:0 4px 4px 0; background:var(--franja) left / 100% 100% no-repeat; }
 .embudo .pista { height:16px; }
 
 /* ---------- Pedidos ---------- */
@@ -157,7 +178,12 @@ thead th { color:var(--texto-2); font-weight:600; font-size:13px; }
 .persona-datos { display:grid; gap:2px; min-width:0; }
 .persona-datos small { color:var(--texto-2); overflow-wrap:anywhere; }
 .persona-chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.persona-nombre { display:flex; flex-wrap:wrap; gap:6px; align-items:center; flex:1 1 280px; }
+.persona-nombre input { flex:1 1 180px; min-width:0; min-height:36px; padding:0 10px; border:1px solid var(--borde-fuerte); border-radius:10px; background:var(--tarjeta); color:var(--tinta); font:inherit; }
 .persona .nota-usuario { flex-basis:100%; font-size:13px; color:var(--aviso); background:var(--aviso-fondo); border-radius:8px; padding:6px 10px; }
+.paginas { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-top:12px; }
+.paginas[hidden] { display:none; }
+.paginas-texto { font-size:14px; color:var(--texto-2); }
 .historial { padding-left:18px; margin:8px 0 0; display:grid; gap:4px; font-size:14px; color:var(--texto-2); }
 @media (max-width: 720px) {
   .form-linea { grid-template-columns:1fr; }
@@ -193,3 +219,49 @@ thead th { color:var(--texto-2); font-weight:600; font-size:13px; }
 .pr-texto, .pr-respuesta { width:100%; margin:8px 0; border:2px solid var(--borde-fuerte); border-radius:12px; padding:10px 12px; font:inherit; font-size:15px; line-height:1.5; background:var(--tarjeta); color:inherit; resize:vertical; }
 .pr-texto[readonly] { border-style:dashed; color:var(--texto-2); }
 .pr-motivo { min-height:40px; border:1px solid var(--borde-fuerte); border-radius:10px; padding:0 10px; font:inherit; font-size:14px; background:var(--tarjeta); color:inherit; }
+
+/* ---------- Fase 1: «Para hoy», tarjetas honestas, notas, rapidez y clientes ---------- */
+/* «Para hoy»: una franja angosta debajo de la cabecera, como el aviso de arriba del sitio. */
+.eq-aviso { background:var(--cobalto-2); color:var(--texto-claro-2); font-size:14px; line-height:1.45; }
+.eq-aviso-in { max-width:1120px; margin:0 auto; padding:8px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; }
+.eq-aviso-tx { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1 1 320px; }
+.eq-aviso-tx b { color:var(--fondo); font-weight:600; }
+.eq-aviso-punto { flex:none; width:9px; height:9px; border-radius:50%; background:var(--ambar); transform:translateY(-1px); }
+.eq-aviso[data-nivel="ok"] .eq-aviso-punto { background:var(--celeste); }
+.eq-aviso[data-nivel="actuar"] .eq-aviso-punto { background:var(--error-fondo); box-shadow:0 0 0 3px color-mix(in srgb, var(--error) 60%, transparent); }
+.eq-aviso-acc { display:flex; flex-wrap:wrap; gap:8px; }
+.eq-aviso-acc button { min-height:36px; padding:0 14px; border:1px solid var(--linea-oscura); border-radius:999px; background:transparent; color:var(--fondo); font:600 14px/1 var(--sans); cursor:pointer; }
+.eq-aviso-acc button:hover { border-color:var(--celeste); }
+.eq-aviso-acc button:focus-visible { outline-color:var(--celeste); }
+
+/* La meta del mes, con la franja de marca como en el medidor del sitio. */
+.meta-barra { position:relative; height:8px; margin:6px 0 2px; border-radius:999px; overflow:hidden; background:var(--franja); }
+.meta-resto { position:absolute; top:0; right:0; bottom:0; background:var(--superficie); }
+
+.tile-val--texto { font-size:20px; line-height:1.3; }
+.tile-val small { font-size:15px; font-weight:500; color:var(--texto-2); }
+
+.grafico.con-notas { margin-top:36px; }
+.nota-marca { position:absolute; top:-6px; left:50%; transform:translate(-50%, -100%); min-width:20px; height:20px; padding:0 4px; border-radius:999px; background:var(--tarjeta); border:2px solid var(--tinta); font:700 11px/16px var(--mono); color:var(--tinta); text-align:center; white-space:nowrap; }
+.globo-nota { margin-top:4px; padding-top:4px; border-top:1px solid var(--borde); max-width:240px; }
+.notas { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:8px; }
+.notas:empty { display:none; }
+.nota-item { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; font-size:14px; }
+.nota-num { flex:none; min-width:22px; height:22px; border-radius:999px; border:2px solid var(--tinta); font:700 11px/18px var(--mono); text-align:center; }
+.nota-texto { flex:1 1 200px; min-width:0; }
+.nota-texto small { color:var(--texto-3); }
+.nota-form { margin-top:14px; display:grid; gap:6px; }
+.nota-form label { font-weight:600; font-size:14px; }
+.nota-fila { display:flex; flex-wrap:wrap; gap:8px; }
+.nota-fila input { min-height:44px; padding:0 12px; border:1px solid var(--borde-fuerte); border-radius:12px; background:var(--tarjeta); color:var(--tinta); font:inherit; }
+.nota-fila input[type="text"] { flex:1 1 220px; min-width:0; }
+
+.cifras { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:12px; }
+.cifra { display:grid; gap:2px; }
+.cifra b { font-size:22px; font-weight:600; line-height:1.2; }
+.cifra span { color:var(--texto-2); font-size:13px; }
+
+@media (max-width: 520px) {
+  .eq-marca svg { width:124px; }
+  .eq-quien { width:100%; margin-left:0; justify-content:space-between; }
+}
