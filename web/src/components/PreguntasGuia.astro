@@ -38,7 +38,8 @@ try {
 }
 const dia = (t: string) => String(t || '').slice(0, 10);
 ---
-<section class="pq" id="preguntas" aria-labelledby="pq-t" data-preguntas data-ruta={ruta}>
+<!-- data-fin-lectura: llegar aquí es haber leído la guía hasta el final (public/contador.js). -->
+<section class="pq" id="preguntas" aria-labelledby="pq-t" data-preguntas data-ruta={ruta} data-fin-lectura>
   <div class={variante === 'herramienta' ? 'col pq-in--herramienta' : 'col guia-in'}>
 
     <div class="pq-sirvio" data-sirvio>
