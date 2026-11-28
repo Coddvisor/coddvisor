@@ -15,7 +15,7 @@ INSERT INTO sitio.ajustes (clave, valor, explicacion, minimo, maximo) VALUES
   ('semanas_dias_y_horas', '8', 'Cuántas semanas suma el panel para «Qué día y a qué hora llegan».', 2, 104),
   ('tope_senales_dia', '5000', 'Cuántas veces al día se suma una misma señal de una misma página. Protege la base si alguien la llama sin parar.', 100, 1000000),
   ('tope_direcciones_dia', '200', 'Cuántas direcciones distintas que no son páginas del sitio (como las que no existen) se anotan por día. Protege la base de quien inventa direcciones.', 10, 100000),
-  ('periodos_tabla_maximo', '400', 'Cuántos días, semanas o meses trae como máximo la tabla del gráfico con filtro de fechas. Si se piden más, trae los más recientes.', 30, 5000)
+  ('tabla_por_pagina', '15', 'Cuántas filas se ven por página en la tabla del gráfico («Ver como tabla»). Recomendado: 15.', 1, 100)
 ON CONFLICT (clave) DO NOTHING;
 
 -- ---------------------------------------------------------------------------------------------
@@ -336,8 +336,10 @@ COMMENT ON FUNCTION public.sitio_senales(text, text) IS 'Lo de la fase 2 del pan
 -- ---------------------------------------------------------------------------------------------
 -- La tabla del gráfico con filtro de fechas: cada día, semana o mes entre dos fechas, del más nuevo
 -- al más antiguo, con lo mismo que el gráfico. Pedido del equipo del 28-nov-2026: ver cualquier
--- fecha, no solo los últimos 30 días, de 15 en 15 (la paginación la hace el panel).
-CREATE FUNCTION public.sitio_serie(p_escala text, p_desde date, p_hasta date) RETURNS jsonb
+-- fecha, no solo los últimos 30 días, de 15 en 15. Como las listas de Equipo, la base entrega una
+-- página a la vez («paginas» dice cuántas hay y en cuál se está); una página que no existe se
+-- corrige a la última que sí.
+CREATE FUNCTION public.sitio_serie(p_escala text, p_desde date, p_hasta date, p_pagina integer DEFAULT 1) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   v sitio.colaboradores := sitio.exigir('ver_analisis');
@@ -347,15 +349,15 @@ DECLARE
   v_hoy date := (now() AT TIME ZONE v_zona)::date;
   v_hasta date := sitio.inicio(v_escala, least(coalesce(p_hasta, v_hoy), v_hoy));
   v_desde date := sitio.inicio(v_escala, least(coalesce(p_desde, v_hasta), v_hasta));
-  v_tope integer := sitio.ajuste('periodos_tabla_maximo', '400')::int;
-  v_recortada boolean := false;
+  n integer := least(100, greatest(1, sitio.ajuste('tabla_por_pagina', '15')::integer));
+  v_total integer;
+  v_pagina integer;
 BEGIN
-  -- Nunca más del tope: si piden más, se cuentan los periodos más recientes y se avisa.
-  IF v_desde < (v_hasta - (v_tope - 1) * v_paso)::date THEN
-    v_desde := (v_hasta - (v_tope - 1) * v_paso)::date;
-    v_recortada := true;
-  END IF;
-  RETURN jsonb_build_object('escala', v_escala, 'desde', v_desde, 'hasta', v_hasta, 'recortada', v_recortada, 'filas', (
+  v_total := (SELECT count(*) FROM generate_series(v_desde, v_hasta, v_paso));
+  v_pagina := least(greatest(coalesce(p_pagina, 1), 1), greatest(1, ceil(v_total::numeric / n)::integer));
+  RETURN jsonb_build_object('escala', v_escala, 'desde', v_desde, 'hasta', v_hasta,
+    'paginas', jsonb_build_object('pagina', v_pagina, 'por_pagina', n, 'total', v_total),
+    'filas', (
     SELECT coalesce(jsonb_agg(jsonb_build_object(
              'periodo', t.periodo, 'desde', t.periodo, 'hasta', t.fin,
              'entradas', (SELECT coalesce(sum(x.entradas), 0) FROM sitio.visitas_dia x WHERE x.dia BETWEEN t.periodo AND t.fin),
@@ -367,14 +369,15 @@ BEGIN
                               AND p.atendido_en IS NOT NULL))
            ORDER BY t.periodo DESC), '[]')
       FROM (SELECT g::date AS periodo, (g + v_paso - interval '1 day')::date AS fin
-              FROM generate_series(v_desde, v_hasta, v_paso) AS g) t));
+              FROM generate_series(v_desde, v_hasta, v_paso) AS g
+             ORDER BY g DESC LIMIT n OFFSET (v_pagina - 1) * n) t));
 END
 $$;
-COMMENT ON FUNCTION public.sitio_serie(text, date, date) IS 'La tabla del gráfico entre dos fechas, por día, semana o mes, hasta el ajuste periodos_tabla_maximo. Pide ver_analisis.';
+COMMENT ON FUNCTION public.sitio_serie(text, date, date, integer) IS 'La tabla del gráfico entre dos fechas, por día, semana o mes, una página a la vez (ajuste tabla_por_pagina). Pide ver_analisis.';
 
 REVOKE ALL ON FUNCTION public.sitio_anotar_senal(text, text, integer, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.sitio_serie(text, date, date) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.sitio_serie(text, date, date) TO authenticated;
+REVOKE ALL ON FUNCTION public.sitio_serie(text, date, date, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.sitio_serie(text, date, date, integer) TO authenticated;
 REVOKE ALL ON FUNCTION public.sitio_senales(text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sitio_anotar_senal(text, text, integer, text) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sitio_senales(text, text) TO authenticated;

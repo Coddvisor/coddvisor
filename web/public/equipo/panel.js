@@ -69,7 +69,7 @@
           return;
         }
         estado.datos = r.cuerpo;
-        if (serie.filtro) cargarSerie();
+        if ($('[data-serie-caja]').open) cargarSerie();
         return senales.then(function (sen) {
           estado.senales = sen;
           ultimaCarga = Date.now();
@@ -291,64 +291,52 @@
   }
   function ocultarGlobo() { $('[data-globo]').hidden = true; }
 
-  // La tabla del gráfico. Sin filtro, los periodos del gráfico; con filtro, los que trajo
-  // sitio_serie. Siempre del más nuevo al más antiguo y de POR_PAGINA en POR_PAGINA.
-  var POR_PAGINA = 15;
-  var serie = { filtro: null, filas: null, pagina: 0, recortada: false, tocado: false };
+  // La tabla del gráfico («Ver como tabla»). Como las listas de Equipo, la base entrega una página a
+  // la vez (sitio_serie; cuántas filas, el ajuste tabla_por_pagina) y se pide solo con la tabla
+  // abierta. Sin filtro, va del primer periodo del gráfico a hoy; con filtro, las fechas elegidas.
+  var serie = { filtro: null, pagina: 1, tocado: false };
   function tablaSerie(d) {
     var f = $('[data-serie-filtro]');
-    var filas = serie.filtro ? (serie.filas || []) : d.serie.slice().reverse();
-    if (!serie.filtro && !serie.tocado && filas.length) {
-      // Sin filtro, las fechas muestran el rango del gráfico, listo para cambiarlo.
-      f.desde.value = filas[filas.length - 1].periodo;
-      f.hasta.value = d.hoy;
-    }
     f.desde.max = f.hasta.max = d.hoy;
+    // Sin filtro, las fechas muestran el rango del gráfico, listas para cambiarlas.
+    if (!serie.filtro && !serie.tocado && d.serie.length) { f.desde.value = d.serie[0].periodo; f.hasta.value = d.hoy; }
     $('[data-serie-quitar]').hidden = !serie.filtro;
-    var paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
-    serie.pagina = Math.min(serie.pagina, paginas - 1);
+  }
+  function cargarSerie() {
+    var d = estado.datos;
+    if (!d) return;
+    var rango = serie.filtro || { desde: d.serie[0].periodo, hasta: d.hoy };
+    var aviso = $('[data-serie-estado]');
+    return window.CoddvisorSesion.llamar('sitio_serie', { p_escala: estado.escala, p_desde: rango.desde, p_hasta: rango.hasta, p_pagina: serie.pagina })
+      .then(function (r) {
+        if (r.estado === 401) { location.replace('/equipo/entrar/'); return; }
+        if (r.estado !== 200) { aviso.textContent = mensajeError(r); return; }
+        aviso.textContent = '';
+        serie.pagina = r.cuerpo.paginas.pagina;
+        pintarSerie(r.cuerpo);
+      });
+  }
+  function pintarSerie(t) {
     var cuerpo = $('[data-tabla-serie] tbody');
     cuerpo.textContent = '';
-    // Si las filas son de años distintos, cada una lleva su año.
-    var anios = {};
-    filas.forEach(function (p) { anios[p.periodo.slice(0, 4)] = true; });
-    var conAnio = Object.keys(anios).length > 1;
-    filas.slice(serie.pagina * POR_PAGINA, (serie.pagina + 1) * POR_PAGINA).forEach(function (p) {
+    // Si el rango cruza de un año a otro, cada fila lleva su año.
+    var conAnio = t.desde.slice(0, 4) !== t.hasta.slice(0, 4) && estado.escala !== 'mes';
+    t.filas.forEach(function (p) {
       var tr = el('tr');
-      var nombre = nombrePeriodo(p, true);
-      if (conAnio && estado.escala !== 'mes') nombre += ' de ' + p.periodo.slice(0, 4);
-      tr.appendChild(el('th', null, nombre)).setAttribute('scope', 'row');
+      tr.appendChild(el('th', null, nombrePeriodo(p, true) + (conAnio ? ' de ' + p.periodo.slice(0, 4) : ''))).setAttribute('scope', 'row');
       [p.entradas, p.paginas, p.pedidos, p.atendidos].forEach(function (v) { tr.appendChild(el('td', null, numero.format(v))); });
       cuerpo.appendChild(tr);
     });
-    if (!filas.length) {
+    if (!t.filas.length) {
       var tr0 = el('tr');
       var td0 = el('td', 'vacio', 'No hay fechas en ese rango.');
       td0.colSpan = 5;
       tr0.appendChild(td0);
       cuerpo.appendChild(tr0);
     }
-    var nav = $('[data-serie-paginas]');
-    nav.hidden = paginas < 2;
-    $('[data-serie-pagina-texto]').textContent = 'Página ' + (serie.pagina + 1) + ' de ' + paginas;
-    $('[data-serie-pagina="-1"]').disabled = serie.pagina === 0;
-    $('[data-serie-pagina="1"]').disabled = serie.pagina >= paginas - 1;
+    paginador('serie', t.paginas, 'la tabla del gráfico', function (destino) { serie.pagina = destino; cargarSerie(); });
   }
-
-  // Trae de la base el rango del filtro, en la escala que se está viendo.
-  function cargarSerie() {
-    var aviso = $('[data-serie-estado]');
-    aviso.textContent = 'Buscando esas fechas…';
-    return window.CoddvisorSesion.llamar('sitio_serie', { p_escala: estado.escala, p_desde: serie.filtro.desde, p_hasta: serie.filtro.hasta })
-      .then(function (r) {
-        if (r.estado === 401) { location.replace('/equipo/entrar/'); return; }
-        if (r.estado !== 200) { aviso.textContent = mensajeError(r); return; }
-        serie.filas = r.cuerpo.filas;
-        serie.recortada = r.cuerpo.recortada;
-        aviso.textContent = r.cuerpo.recortada ? 'Son muchas fechas: se muestran las ' + numero.format(r.cuerpo.filas.length) + ' más recientes.' : '';
-        if (estado.datos) tablaSerie(estado.datos);
-      });
-  }
+  $('[data-serie-caja]').addEventListener('toggle', function (ev) { if (ev.target.open) cargarSerie(); });
   $('[data-serie-filtro]').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var f = ev.target;
@@ -356,7 +344,8 @@
     var desde = f.desde.value, hasta = f.hasta.value;
     if (desde > hasta) { var x = desde; desde = hasta; hasta = x; f.desde.value = desde; f.hasta.value = hasta; }
     serie.filtro = { desde: desde, hasta: hasta };
-    serie.pagina = 0;
+    serie.pagina = 1;
+    $('[data-serie-quitar]').hidden = false;
     cargarSerie();
   });
   // Lo que la persona escribe en las fechas no se pisa con la actualización automática.
@@ -364,16 +353,10 @@
   $('[data-serie-quitar]').addEventListener('click', function () {
     serie.tocado = false;
     serie.filtro = null;
-    serie.filas = null;
-    serie.pagina = 0;
+    serie.pagina = 1;
     $('[data-serie-estado]').textContent = '';
     if (estado.datos) tablaSerie(estado.datos);
-  });
-  $$('[data-serie-pagina]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      serie.pagina += Number(b.getAttribute('data-serie-pagina'));
-      if (estado.datos) tablaSerie(estado.datos);
-    });
+    cargarSerie();
   });
 
   // Del que entra al que se vuelve cliente. Cada paso dice cuántos siguieron: «2 de 74» mientras
@@ -914,6 +897,7 @@
       elegir(b.parentNode, b);
       estado.escala = b.dataset.escala;
       estado.periodo = null;
+      serie.pagina = 1;
       cargar();
     });
   });
@@ -1015,7 +999,7 @@
 
   // «Anterior / Mostrando 11 a 20 de 43 / Siguiente», debajo de una lista. Si todo cabe en una
   // página, no se ve.
-  function paginador(lista, info, nombres) {
+  function paginador(lista, info, nombres, ir) {
     var caja = $('[data-pag="' + lista + '"]');
     caja.textContent = '';
     if (!info || info.total <= info.por_pagina) { caja.hidden = true; return; }
@@ -1028,7 +1012,11 @@
       b.type = 'button';
       b.setAttribute('aria-label', etiqueta);
       b.disabled = destino < 1 || destino > ultima;
-      b.addEventListener('click', function () { paginaEquipo[lista] = destino; cargarEquipo(); });
+      b.addEventListener('click', function () {
+        if (ir) { ir(destino); return; }
+        paginaEquipo[lista] = destino;
+        cargarEquipo();
+      });
       return b;
     }
     caja.appendChild(boton('Anterior', info.pagina - 1, 'Página anterior de ' + nombres));

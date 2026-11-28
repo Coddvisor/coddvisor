@@ -61,7 +61,7 @@ test('dispositivo, dominio y campaña', () => {
   assert.equal(campanaDe('?utm_campaign=%E0%A4%A'), '');
 });
 
-// Fase 2: las señales de cada página (migración 20261128220000).
+// Fase 2: las señales de cada página (migración 20261128235000).
 const { seMide, esWhatsApp, cronometro, QUIETO_MS } = espacio.CoddvisorContador;
 
 test('la página de error no se cuenta como visita, pero sí se mide (la dirección que no existe)', () => {

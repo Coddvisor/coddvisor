@@ -472,7 +472,7 @@ Las cuentas de azar, votos y tiempos están en `public/equipo/cifras.js`, con su
 
 ### Fase 2: medir un poco más, sin datos de la persona (28-nov-2026)
 
-Migración `20261128220000_sitio_panel_fase_2.sql`. Todo son sumas, como el contador: ni IP, ni
+Migración `20261128235000_sitio_panel_fase_2.sql`. Todo son sumas, como el contador: ni IP, ni
 cookies, ni lo que alguien escribe.
 
 - **Por hora.** El contador también suma en `sitio.visitas_hora`: una fila por hora (en UTC) y
@@ -497,6 +497,12 @@ cookies, ni lo que alguien escribe.
 - **Topes.** `tope_senales_dia` (veces por día de una misma señal y página) y
   `tope_direcciones_dia` (direcciones distintas que no existen, por día) protegen la base de quien
   la llame sin parar.
+- **«Ver como tabla», con filtro de fechas.** Pedido del equipo: cualquier rango, no solo los
+  últimos 30 días, por día, semana o mes según la escala (`sitio_serie`). Como las listas de la
+  pestaña Equipo, la base entrega una página a la vez y el panel usa el mismo paginador; cuántas
+  filas tiene cada página es el ajuste `tabla_por_pagina` (15). Se pide solo con la tabla abierta.
+- **La fecha de la nota sigue al gráfico:** al tocar un día, «Agregar una nota» queda en ese día
+  (en una semana o un mes, hoy si cae ahí y si no su primer día).
 
 El panel lo pide a `sitio_senales` aparte de `sitio_panel`: si falla, sus tarjetas no se muestran
 y el resto sigue igual. Pruebas: `pruebas/panel-fase-2.test.mjs` y las de `contador.test.mjs`.

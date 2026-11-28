@@ -145,12 +145,11 @@ thead th { color:var(--texto-2); font-weight:600; font-size:13px; }
   .grafico { height:200px; }
   .eje-y { width:32px; }
 }
-/* La tabla del gráfico: filtro de fechas arriba y páginas de 15 abajo. */
+/* La tabla del gráfico: filtro de fechas arriba; abajo, las mismas páginas que las listas de Equipo. */
 .tabla-filtro { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 12px; margin:12px 0 4px; }
 .tabla-filtro-campo { display:grid; gap:4px; }
 .tabla-filtro-campo label { font-size:13px; font-weight:600; }
 .tabla-filtro input[type="date"] { min-height:40px; }
-.tabla-paginas { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:12px; font-size:14px; color:var(--texto-2); font-variant-numeric:tabular-nums; }
 
 /* Fase 2: entradas por hora (24 columnas con la raya del día típico) y por día de la semana (7).
    Las barras llevan el mismo degradado de la marca que el gráfico de entradas. */

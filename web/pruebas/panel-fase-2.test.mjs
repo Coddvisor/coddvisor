@@ -1,4 +1,4 @@
-// Fase 2 del panel (migración 20261128220000): visitas por hora con el día típico, días de la
+// Fase 2 del panel (migración 20261128235000): visitas por hora con el día típico, días de la
 // semana, partes del día y las señales de cada página (lectura completa, tiempo a la vista,
 // WhatsApp, calculadora, velocidad y direcciones que no existen).
 import { test } from 'node:test';
@@ -152,7 +152,7 @@ test('lo ve quien tiene ver_analisis; sumar señales lo puede cualquiera', async
   assert.equal((await r(db, `public.sitio_senales('dia')`)).escala, 'dia');
 });
 
-test('la tabla con filtro de fechas: cualquier rango, del más nuevo al más antiguo, con tope', async () => {
+test('la tabla con filtro de fechas: cualquier rango, del más nuevo al más antiguo, por páginas', async () => {
   const db = await baseNueva();
   await conColaborador(db);
   await db.exec(`INSERT INTO sitio.visitas_dia (dia, ruta, dominio, campana, dispositivo, pais, entradas, paginas) VALUES
@@ -164,15 +164,20 @@ test('la tabla con filtro de fechas: cualquier rango, del más nuevo al más ant
   assert.deepEqual(d.filas.map((f) => [f.periodo, f.entradas, f.paginas, f.pedidos, f.atendidos]), [
     ['2026-03-04', 0, 0, 0, 0], ['2026-03-03', 1, 2, 1, 1], ['2026-03-02', 4, 6, 0, 0], ['2026-03-01', 0, 0, 0, 0],
   ]);
+  assert.deepEqual(d.paginas, { pagina: 1, por_pagina: 15, total: 4 });
   // Por semana: la del lunes 2 de marzo junta los dos días.
   const s = await r(db, `public.sitio_serie('semana', '2026-03-01', '2026-03-08')`);
   assert.deepEqual(s.filas.map((f) => [f.desde, f.hasta, f.entradas]), [['2026-03-02', '2026-03-08', 5], ['2026-02-23', '2026-03-01', 0]]);
-  // Fechas al revés o en el futuro no rompen nada; y nunca trae más del tope.
+  // Fechas al revés no rompen nada.
   assert.equal((await r(db, `public.sitio_serie('dia', '2026-03-04', '2026-03-01')`)).filas.length, 1);
-  await db.exec(`UPDATE sitio.ajustes SET valor = '30' WHERE clave = 'periodos_tabla_maximo'`);
-  const largo = await r(db, `public.sitio_serie('dia', '2020-01-01', '2026-03-04')`);
-  assert.equal(largo.filas.length, 30);
-  assert.equal(largo.recortada, true);
-  assert.equal(largo.filas[0].periodo, '2026-03-04');
+  // De 15 en 15 (ajuste tabla_por_pagina): marzo entero son 31 días, en 3 páginas.
+  const p2 = await r(db, `public.sitio_serie('dia', '2026-03-01', '2026-03-31', 2)`);
+  assert.deepEqual(p2.paginas, { pagina: 2, por_pagina: 15, total: 31 });
+  assert.deepEqual([p2.filas.length, p2.filas[0].periodo, p2.filas[14].periodo], [15, '2026-03-16', '2026-03-02']);
+  // Una página que no existe se corrige a la última; el ajuste cambia el tamaño.
+  const p9 = await r(db, `public.sitio_serie('dia', '2026-03-01', '2026-03-31', 9)`);
+  assert.deepEqual([p9.paginas.pagina, p9.filas.length, p9.filas[0].periodo], [3, 1, '2026-03-01']);
+  await db.exec(`UPDATE sitio.ajustes SET valor = '10' WHERE clave = 'tabla_por_pagina'`);
+  assert.equal((await r(db, `public.sitio_serie('dia', '2026-03-01', '2026-03-31')`)).filas.length, 10);
   await assert.rejects(como(db, 'anon', `SELECT public.sitio_serie('dia', '2026-03-01', '2026-03-04')`));
 });

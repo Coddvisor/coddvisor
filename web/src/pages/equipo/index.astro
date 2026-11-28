@@ -98,10 +98,11 @@ for (const [ruta, md] of Object.entries(archivos)) {
       </div>
       <p class="estado" data-nota-estado role="status" aria-live="polite"></p>
     </form>
-    <details class="tabla-vista">
+    <details class="tabla-vista" data-serie-caja>
       <summary>Ver como tabla</summary>
-      <!-- Sin filtro, la tabla es la del gráfico. Con filtro, trae cualquier rango de la base
-           (sitio_serie), por día, semana o mes según la escala. De 15 en 15 (public/equipo/panel.js). -->
+      <!-- Sin filtro, del primer periodo del gráfico a hoy. Con filtro, cualquier rango de la base
+           (sitio_serie), por día, semana o mes según la escala, una página a la vez como las listas
+           de Equipo (ajuste tabla_por_pagina). public/equipo/panel.js. -->
       <form class="tabla-filtro" data-serie-filtro novalidate>
         <div class="tabla-filtro-campo">
           <label for="serie-desde">Desde</label>
@@ -119,11 +120,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
         <thead><tr><th scope="col">Periodo</th><th scope="col">Entradas</th><th scope="col">Páginas vistas</th><th scope="col">Dejaron sus datos</th><th scope="col">Ya atendidos</th></tr></thead>
         <tbody></tbody>
       </table></div>
-      <nav class="tabla-paginas" data-serie-paginas aria-label="Páginas de la tabla" hidden>
-        <button type="button" class="boton-2 boton-chico" data-serie-pagina="-1">Anterior</button>
-        <span data-serie-pagina-texto></span>
-        <button type="button" class="boton-2 boton-chico" data-serie-pagina="1">Siguiente</button>
-      </nav>
+      <nav class="paginas" data-pag="serie" aria-label="Páginas de la tabla del gráfico" hidden></nav>
     </details>
   </section>
 
