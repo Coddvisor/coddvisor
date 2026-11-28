@@ -195,3 +195,16 @@ describe("la dirección de la base", () => {
     }
   });
 });
+
+describe("el país de la comunidad", () => {
+  it("es opcional: sin él no hay comunidad; con él, dos mayúsculas, y nunca se repite un valor mal escrito", async () => {
+    const { leerLaComunidad, VARIABLES_DE_LA_COMUNIDAD } = await import("../configuracion.ts");
+    assert.deepEqual(leerLaComunidad({}), { ok: true, value: null });
+    assert.deepEqual(leerLaComunidad({ [VARIABLES_DE_LA_COMUNIDAD.pais]: " PE " }), { ok: true, value: { pais: "PE" } });
+    for (const malo of ["pe", "PER", "P", "P3"]) {
+      const r = leerLaComunidad({ [VARIABLES_DE_LA_COMUNIDAD.pais]: malo });
+      assert.equal(r.ok, false, malo);
+      if (!r.ok) assert.ok(!r.error.join(" ").includes(` ${malo} `));
+    }
+  });
+});
