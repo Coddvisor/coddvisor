@@ -96,8 +96,9 @@ Reglas de toda herramienta:
 5. **Entra a la lista solo cuando funciona y fue revisada con el fundador.**
 6. **La cuenta vive aparte de la pantalla, y tiene sus pruebas.** La cuenta va
    en un archivo que no toca la página y expone sus funciones en `window`. La
-   del IGV está en `igv-cuenta.js`, las laborales en `laboral.js` y la del
-   inventario en `inventario-cuenta.js`. La pantalla solo lee los campos, pide
+   del cierre de caja está en `cuenta-del-dia.js`, la del IGV en
+   `igv-cuenta.js`, las laborales en `laboral.js` y la del inventario en
+   `inventario-cuenta.js`. La pantalla solo lee los campos, pide
    la cuenta y pinta. Las pruebas de cada herramienta están en
    `pruebas/<herramienta>.test.mjs`, y cargan la cuenta tal cual la recibe el
    navegador. En las laborales, cada cifra esperada sale de la norma que cita
