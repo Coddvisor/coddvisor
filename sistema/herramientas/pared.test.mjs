@@ -469,6 +469,35 @@ describe('las herramientas de los conectores', () => {
     }
   });
 
+  test('deja leer los flujos de Actions de GitHub solo cuando el método lee', () => {
+    const lecturas = [
+      ['actions_list', 'list_workflows'],
+      ['actions_list', 'list_workflow_runs'],
+      ['actions_list', 'list_workflow_jobs'],
+      ['actions_list', 'list_workflow_run_artifacts'],
+      ['actions_get', 'get_workflow'],
+      ['actions_get', 'get_workflow_run'],
+      ['actions_get', 'get_workflow_job'],
+      ['actions_get', 'get_workflow_run_usage'],
+      ['actions_get', 'get_workflow_run_logs_url'],
+    ];
+    for (const [nombre, method] of lecturas) {
+      assert.equal(herramienta(`mcp__github__${nombre}`, { method, owner: 'coddvisor', repo: 'coddvisor' }).decision, 'seguir', `${nombre} ${method}`);
+    }
+    // Sin método, con uno que escribe o con uno que no conoce, se niega.
+    for (const [nombre, entrada] of [
+      ['actions_list', {}],
+      ['actions_get', { method: 'download_workflow_run_artifact' }],
+      ['actions_get', { method: 'rerun_workflow_run' }],
+      ['actions_get', { method: 'get_or_create_cache' }],
+      ['actions_list', { method: ['list_workflows'] }],
+      ['actions_run_trigger', { method: 'run_workflow' }],
+      ['actions_run_trigger', { method: 'list_workflows' }],
+    ]) {
+      assert.equal(herramienta(`mcp__github__${nombre}`, entrada).decision, 'negar', `${nombre} ${JSON.stringify(entrada)}`);
+    }
+  });
+
   test('deja las herramientas de la app: el navegador, la terminal, las sesiones y los gráficos', () => {
     for (const nombre of [
       'mcp__Claude_Browser__navigate',

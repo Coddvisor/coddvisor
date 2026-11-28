@@ -9,7 +9,8 @@
 //     cambiar la protección o la configuración de GitHub) y lo que llega a una
 //     base o a un proyecto que no está en esta computadora.
 //   - De un conector deja pasar solo lo que lee (list_, get_, search_, find_,
-//     read_). Lo demás se niega, también lo de un conector que se sume mañana.
+//     read_), y las de Actions de GitHub cuando su método lee. Lo demás se
+//     niega, también lo de un conector que se sume mañana.
 //     Aplicar una migración o subir una función pide confirmación mientras la
 //     base del sitio no tenga su camino por GitHub (decisión 2).
 //   - Se cuida sola: pregunta antes de cambiar los archivos que deciden qué
@@ -598,6 +599,14 @@ const CERRADAS_EN_LA_APP = {
 const CONFIRMAR = new Set(['apply_migration', 'deploy_edge_function']);
 const LEE = /^(list|get|search|find|read)_/;
 const LECTURAS = new Set(['whoami', 'guide', 'read']);
+// Las de GitHub que hacen varias cosas según su «method»: leen solo con uno de
+// estos métodos, escritos uno por uno porque «run» (una corrida) también es un
+// verbo que escribe. Bajar un archivo de una corrida queda cerrado. La que
+// lanza un flujo es otra herramienta (actions_run_trigger) y sigue cerrada.
+const LEEN_SEGUN_METODO = {
+  actions_list: new Set(['list_workflows', 'list_workflow_runs', 'list_workflow_jobs', 'list_workflow_run_artifacts']),
+  actions_get: new Set(['get_workflow', 'get_workflow_run', 'get_workflow_job', 'get_workflow_run_usage', 'get_workflow_run_logs_url']),
+};
 // Una herramienta que empieza como lectura y escribe igual (get_or_create_drive).
 const VERBOS_QUE_ESCRIBEN = new Set(['create', 'delete', 'update', 'upsert', 'set', 'add', 'remove', 'deploy', 'buy', 'merge', 'pause', 'unpause', 'restore', 'reset', 'rebase', 'apply', 'execute', 'exec', 'run', 'cancel', 'revoke', 'transfer', 'share', 'trash', 'upload', 'write', 'patch', 'edit', 'enable', 'disable', 'invalidate', 'issue', 'activate', 'approve', 'promote', 'rollback', 'kill', 'stop', 'start', 'import', 'send', 'post', 'put', 'rename', 'move', 'copy', 'publish', 'submit', 'accept', 'assign', 'link', 'unlink', 'grant', 'purchase', 'order', 'pay', 'charge', 'refund', 'fork', 'replace', 'stage']);
 
@@ -621,7 +630,8 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   if (ultimo === 'Claude_Browser' && herramienta === 'preview_start') return revisarArranque(datos, cwd, ambiente);
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
   if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
-  const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
+  const metodos = Object.hasOwn(LEEN_SEGUN_METODO, herramienta) ? LEEN_SEGUN_METODO[herramienta] : null;
+  const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p))) || (metodos !== null && metodos.has(datos.method));
   return lee ? SEGUIR : negar(M.conector(herramienta || nombre, servidor));
 }
 
