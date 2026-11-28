@@ -56,20 +56,25 @@
   function solesO(c) { return c == null ? '—' : C.soles(c); }
   function numeroO(c) { return c == null ? '—' : C.numero(c); }
 
-  /* Un número que cuenta hasta su valor (sin animación si se pidió menos movimiento). */
+  /* Un número que cuenta hasta su valor (sin animación si se pidió menos movimiento). Cada cuenta lleva
+     su propia ficha: si otra cuenta o el «—» toman el número mientras cuenta, la anterior se detiene
+     sin escribir. Es lo mismo que hacen el IGV desde la #125 y las laborales (laboral.js). */
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
   function contar(el, c, conSigno) {
     if (!el) return;
     if (c == null) { if (animados) animados.delete(el); el.textContent = '—'; return; }
     if (menos || !animados) { el.textContent = C.soles(c, conSigno); return; }
-    var desde = animados.has(el) ? animados.get(el) : c;
-    animados.set(el, c);
+    var antes = animados.get(el);
+    var desde = antes ? antes.hasta : c;
+    var esta = { hasta: c };
+    animados.set(el, esta);
     if (desde === c) { el.textContent = C.soles(c, conSigno); return; }
     var t0 = performance.now();
     (function paso(ahora) {
+      if (animados.get(el) !== esta) return;
       var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
       el.textContent = C.soles(Math.round(desde + (c - desde) * e), conSigno);
-      if (p < 1 && animados.get(el) === c) requestAnimationFrame(paso);
+      if (p < 1) requestAnimationFrame(paso);
     })(t0);
   }
 

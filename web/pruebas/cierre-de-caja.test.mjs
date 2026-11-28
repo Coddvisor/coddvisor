@@ -63,6 +63,22 @@ test('si no cargó la cuenta, la hoja dice qué hacer', () => {
   assert.equal(p.r('linea'), 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.');
 });
 
+test('borrar lo de la mañana mientras la venta cuenta deja «—», no una cifra a medio camino', () => {
+  // La falla que la #125 arregló en el IGV, aquí peor: la cuenta que iba escribía un cuadro más encima
+  // del «—», y quedaba una venta que no era ni la de antes ni la de ahora: aquí, «S/ 2,208.95».
+  const p = pagina({ animar: true });
+  ejemplo(p);
+  p.escribir({ ventas: '', ventas_cel: '' });
+  p.avanzar(1000);
+  p.de('[data-valor="20000"]').value = '3';
+  p.escribir({});
+  p.avanzar(100);
+  p.escribir({ fondo: '' });
+  p.avanzar(1000);
+  assert.equal(p.r('linea'), 'Falta lo que había en el cajón al abrir (paso 2). Si abrió con el cajón vacío, escriba 0.');
+  assert.equal(p.r('v-total'), '—');
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   ejemplo(p);
