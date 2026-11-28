@@ -16,17 +16,17 @@ porque escribirlo bien, con fuentes, toma tiempo.
 
 ## En corto
 
-- **80 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
+- **87 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
   respuesta corta y la guía de donde sale. Las 72 primeras se escribieron el
   27-nov; las demás llegan con cada guía nueva de «Los huecos».
-- **Todo sale de las 25 guías publicadas.** Lo legal, laboral o tributario lleva
+- **Todo sale de las 26 guías publicadas.** Lo legal, laboral o tributario lleva
   su norma, la fecha en que la guía se verificó y «Revísela con su contador». Lo
   que ninguna guía respalda está marcado **«Por revisar con el contador»**, y
   esa parte no se publica hasta resolverla.
 - **Tres temas no tienen ninguna guía**: Abrir su negocio, Su equipo y
   Desarrollo Organizacional. Abren con lo que otras guías dicen de ellos.
   Desarrollo Organizacional llega a 4 preguntas, no a 5. Finanzas del negocio
-  tiene su primera guía desde el 28-nov.
+  tiene sus dos primeras guías desde el 28-nov.
 - **Los huecos están donde empieza la mayoría.** De las 72 primeras preguntas,
   46 dan por hecho que el negocio tiene RUC o alguien en planilla. Casi nueve de cada diez
   dueñas no tienen RUC.
@@ -72,20 +72,19 @@ haría un dueño.
 | SUNAT y comprobantes | 3 | 10 |
 | Inventario y compras | 1 | 9 |
 | Abrir su negocio | 0 | 7 |
-| Finanzas del negocio | 1 | 13 |
+| Finanzas del negocio | 2 | 20 |
 | Marketing y clientes | 3 | 10 |
 | Su equipo | 0 | 7 |
 | Desarrollo Organizacional | 0 | 4 |
-| **Total** | **25** | **80** |
+| **Total** | **26** | **87** |
 
-Las 25 guías son los 19 artículos de `web/src/articulos/` y las 6 herramientas
+Las 26 guías son los 20 artículos de `web/src/articulos/` y las 6 herramientas
 de `web/src/datos/herramientas.ts`. La herramienta de inventario por talla y
 color no cuenta. Su página todavía dice que espera la revisión de la fundadora,
 y le pide a Google que no la muestre.
 
-El 28-nov se sumó la primera guía de «Los huecos», [¿Cuánto gana de verdad su
-negocio?](https://www.coddvisor.com/blog/cuanto-gana/), con sus 8 preguntas:
-de `finanzas-06` a `finanzas-13`.
+El 28-nov se sumaron las primeras guías de «Los huecos», cada una con sus
+preguntas: ver la tabla al final de «Los siete que más pesan».
 
 ## Cómo se escribió
 
@@ -925,7 +924,9 @@ el 27-nov ninguna guía publicada era de este tema. Las cinco primeras salen de
 las guías de Yape, IGV, costo real, declarar en cero y precios. Desde el 28-nov,
 su pregunta principal tiene guía: [¿Cuánto gana de verdad su
 negocio?](https://www.coddvisor.com/blog/cuanto-gana/). De ella salen
-`finanzas-06` a `finanzas-13`.
+`finanzas-06` a `finanzas-13`. De [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/) salen `finanzas-14` a
+`finanzas-20`.
 
 #### finanzas-01 «Uso el mismo Yape para las ventas de la bodega y para los gastos de la casa. ¿Está mal?»
 
@@ -1141,6 +1142,104 @@ negocio?](https://www.coddvisor.com/blog/cuanto-gana/), verificada el
 28-nov-2026, y [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/),
 verificada el 22-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 3.1, 4, 7.1, 8, 11 y
 12.1. Revísela con su contador.
+
+#### finanzas-14 «Una gaseosa me cuesta S/ 2 y le quiero ganar el 25 %. ¿A cuánto la vendo?»
+
+*Precios. Rubro: bodega.*
+
+A unos S/ 2.70, no a S/ 2.50. Si le suma el 25 % al costo, cobra S/ 2.50, y eso
+le deja S/ 0.50: el 20 % de lo que cobra. Para que le deje el 25 %, divida el
+costo entre 0.75: 2 ÷ 0.75 da 2.666. Quédese con dos números, S/ 2.67, y
+redondee para arriba: S/ 2.70. Eso le deja S/ 0.70, el 26 %. Antes, compare con
+lo que cobran cerca.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-15 «Vendo menú a S/ 10. ¿Cómo sé si me conviene?»
+
+*Precios. Rubro: comida.*
+
+Le conviene si lo que le dejan sus menús en el mes paga sus gastos y lo que
+necesita llevarse a la casa. Saque cuánto le cuesta cada menú: lo que le
+costaron los ingredientes, entre los platos que se comieron. Los que se botan no
+cuentan; los que come su familia, sí, como algo que se lleva a la casa. Si gastó
+S/ 96 y se comieron 18, cada uno le costó S/ 5.33, y le deja S/ 4.67 de cada
+S/ 10. Multiplique esos S/ 4.67 por los menús que vende al mes. Compárelo con
+sus gastos más lo que necesita llevarse. Si no alcanza, baje el costo del plato:
+cambie el segundo o cocine menos para no botar.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-16 «Mi proveedor me subió el precio, pero todavía tengo mercadería que compré más barata. ¿Cuándo subo el mío?»
+
+*Precios.*
+
+Ya, con el costo nuevo, aunque le quede mercadería que compró más barata. Con
+lo que vende tiene que poder volver a comprar. Si compraba a S/ 2.00 y vendía a
+S/ 2.50, le dejaba S/ 0.50, el 20 %. Si ahora le cuesta S/ 2.30, a S/ 2.50 le
+deja S/ 0.20: menos de la mitad. Para que le siga dejando el 20 %, divida el
+costo nuevo entre 0.80: S/ 2.88. Redondee para arriba, a S/ 2.90.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-17 «Si le hago 10 % de descuento a una clienta, ¿pierdo el 10 %?»
+
+*Precios.*
+
+Pierde más. El producto le sigue costando lo mismo: todo lo que descuenta sale
+de lo que le deja. Si un producto le cuesta S/ 8 y lo vende a S/ 10, le deja
+S/ 2. Con 10 % de descuento cobra S/ 9 y le deja S/ 1: la mitad. Para que le deje
+lo mismo, tendría que vender el doble. Antes de dar un descuento, saque cuánto
+le deja después.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-18 «Tengo un puesto de comida. ¿Tengo que poner mis precios a la vista?»
+
+*Precios. Rubro: comida.*
+
+Sí. El Código del Consumidor pide poner los precios a la vista. Si tiene un
+puesto de comida, su lista de precios va afuera, donde se pueda leer antes de
+pedir. El precio que muestra es el total: no puede sumar cobros aparte del
+precio de la lista, como un cobro por la mesa. Si vende para llevar, ponga el
+precio para llevar con el envase ya incluido.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
+28-nov-2026. Ley 29571, arts. 4.1, 5.1 y 5.3. Revísela con su contador.
+
+#### finanzas-19 «¿Cuánto le tengo que ganar a cada producto?»
+
+*Precios.*
+
+Depende de sus gastos y de la ganancia que necesita: lo que su familia necesita
+llevarse a la casa, más lo que devuelve de préstamos. Sume sus gastos del mes y
+esa ganancia, divídalo entre sus ventas del mes y multiplíquelo por 100. Si
+vende S/ 12,000, gasta S/ 1,400 y necesita S/ 1,600, cada venta tiene que
+dejarle el 25 %, en promedio. Para eso, divida el costo de cada producto entre
+0.75. Como siempre algo se vence o se pierde, apúntele un poco más. No todos los
+productos tienen que dejarle lo mismo: lo que importa es el total del mes.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-20 «¿Cuánto tengo que vender al día para no perder?»
+
+*Precios.*
+
+Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus
+ventas. Si sus gastos son S/ 1,400 y sus ventas le dejan el 21.7 %, son 140,000 ÷
+21.7 = S/ 6,452 al mes. Divídalo entre los días que abre: con 30 días, unos
+S/ 215 al día. Si vende menos, pierde. Lo que le dejan hoy sus ventas sale de su
+cuenta del mes. Es lo que vendió menos lo que le costó lo vendido, dividido entre
+lo que vendió, por 100.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
 
 ### Marketing y clientes (`marketing`)
 
@@ -1529,9 +1628,12 @@ solicitud por guía. Cada uno, al publicarse:
 | # | Guía | Preguntas |
 |---|---|---|
 | 1 | [¿Cuánto gana de verdad su negocio?](https://www.coddvisor.com/blog/cuanto-gana/), 28-nov-2026 | `finanzas-06` a `finanzas-13` |
+| 2 | [Cómo ponerle precio a lo que vende](https://www.coddvisor.com/blog/poner-precio/), 28-nov-2026 | `finanzas-14` a `finanzas-20` |
 
 La 1 lleva norma solo en su parte «Si tiene RUC», y de sus preguntas, solo en
-`finanzas-09` (la parte de quien tiene RUC) y en `finanzas-13`.
+`finanzas-09` (la parte de quien tiene RUC) y en `finanzas-13`. La 2 la lleva en
+«El precio que muestra es el que cobra» y en «Si tiene RUC», y de sus preguntas,
+solo en `finanzas-18`.
 
 ### Por tema
 
