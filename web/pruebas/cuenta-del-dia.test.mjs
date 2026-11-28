@@ -9,6 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 // Se carga el archivo tal cual lo recibe el navegador.
@@ -29,11 +30,68 @@ const dia = (montos) => C.cuenta(Object.fromEntries(Object.entries({ ...VACIO, .
 const lineaDeLaGuia = ({ hay, abrio, salio = 0, yape = 0, plin = 0, transf = 0, tarjeta = 0, fio = 0, entro = 0, entroCel = 0, devolvio = 0 }) =>
   S(hay) - S(abrio) + S(salio) + S(yape) + S(plin) + S(transf) + S(tarjeta) + S(fio) - S(entro) - S(entroCel) - S(devolvio);
 
+// La huella del bloque de la cuenta del día (anotar-ventas.md, entre sus marcas) con que se revisó la
+// herramienta. Si el bloque cambia, la prueba de abajo falla: alguien tiene que mirar si la cuenta
+// de la herramienta sigue siendo la misma.
+const HUELLA = 'f9e0d5a8623e801d';
+
+test('la herramienta hace la cuenta del bloque de la guía con que se revisó', () => {
+  const guia = readFileSync(new URL('../src/articulos/anotar-ventas.md', import.meta.url), 'utf8');
+  const bloque = guia.match(/<!-- cuenta-del-dia -->\n([\s\S]*?)\n<!-- \/cuenta-del-dia -->/);
+  assert.ok(bloque, 'anotar-ventas.md no tiene el bloque de la cuenta del día entre sus marcas');
+  const huella = createHash('sha256').update(bloque[1]).digest('hex').slice(0, 16);
+  assert.equal(huella, HUELLA, 'La cuenta del día de las guías cambió. Revise que cuenta-del-dia.js, la hoja y la guía de ' +
+    'la herramienta de cierre de caja digan lo mismo, y que los días de prueba de abajo sigan dando su venta. ' +
+    `Si todo sigue igual, cambie HUELLA por «${huella}».`);
+});
+
+// Los días con que la guía pide comprobar cualquier cambio de su cuenta (web/pruebas/guias.test.mjs),
+// corridos con la cuenta de la herramienta. El día base: abre con 80, vende 350 en efectivo, 120 por
+// Yape y 40 con tarjeta, y fía 25. Vende 535. Cada día se corre sin la hoja (forma 1) y con ella (forma 2).
+const BASE = { abrio: 80, hay: 430, yape: 120, tarjeta: 40, fio: 25, ventas: 350, ventasCel: 120 };
+const DIAS = [
+  ['el día base', {}, 535],
+  ['deposita 150 del cajón en un agente, a su cuenta', { salio: 150, hay: 280 }, 535],
+  ['la empresa de la tarjeta le deposita hoy 60 de ventas de ayer: no va en ningún casillero', {}, 535],
+  ['un vecino le yapea 50 para llevarse 50 en efectivo', { salio: 50, hay: 380, yape: 170, entroCel: 50 }, 535],
+  ['pasa 100 de su Yape personal al del negocio: ni se suma ni se resta', {}, 535],
+  ['trae 20 de sencillo de la casa después de contar en la mañana', { entro: 20, hay: 450 }, 535],
+  ['le pagan 20 de los 25 fiados hoy y 30 de antes de anotar en efectivo, y 15 de la semana pasada por Yape',
+    { entro: 50, hay: 480, yape: 135, entroCel: 15 }, 535],
+  ['le pagan un fiado de 20 en efectivo después de contar al cerrar: no va en la hoja', {}, 535],
+  ['saca 100 para la casa después de contar al cerrar: no va en la hoja', {}, 535],
+  ['un menú saca 208 para el mercado antes de contar en la mañana: no va en lo que salió', {}, 535],
+  ['un pensionista paga 45 el lunes por 5 almuerzos y come ese día', { entro: 45, hay: 475, fio: 34 }, 544],
+  ['devuelve 10 en efectivo por algo que vendió ayer', { hay: 420, ventas: 340 }, 525],
+  ['devuelve 10 por Yape por algo que vendió ayer', { devolvio: 10, ventasCel: 110 }, 525],
+];
+
+for (const [caso, cambio, venta] of DIAS) {
+  test(`los días de la guía: ${caso}`, () => {
+    const conHoja = dia({ ...BASE, ...cambio });
+    const sinHoja = dia({ ...BASE, ...cambio, ventas: null, ventasCel: null });
+    assert.equal(sinHoja.venta, S(venta), 'sin la hoja');
+    assert.equal(conHoja.venta, S(venta), 'con la hoja');
+    assert.equal(conHoja.cajon.estado, 'cuadra', 'el cajón');
+    assert.equal(conHoja.celular.estado, 'cuadra', 'el celular');
+  });
+}
+
+test('si resta la plata propia que no sumó, el cuadre del celular lo muestra', () => {
+  // La guía lo corrigió el 28-nov-2026: 100 pasados del Yape personal daban 435 en vez de 535.
+  // Sin la hoja, la cuenta no lo puede ver: solo lo evita la nota del casillero. Con la hoja, sí.
+  const r = dia({ ...BASE, entroCel: 100 });
+  assert.equal(r.celular.estado, 'faltan');
+  assert.equal(r.celular.diferencia, -S(100));
+});
+
 test('el ejemplo de la guía: 310 − 50 + 62 + 85 + 15 − 20 = S/ 402.00', () => {
-  // La guía lo trae palabra por palabra. Si cambia su ejemplo, esta prueba avisa: revise que la
-  // herramienta siga haciendo la misma cuenta.
-  const guia = readFileSync(new URL('../src/articulos/cuanto-gana.md', import.meta.url), 'utf8');
-  assert.ok(guia.includes('310 − 50 + 62 + 85 + 15 − 20 = **S/ 402.00**'), 'La guía cambió su ejemplo de la cuenta del día: revise la herramienta de cierre de caja.');
+  // Las dos guías lo traen palabra por palabra. Si cambia su ejemplo, esta prueba avisa: revise que
+  // la herramienta siga haciendo la misma cuenta.
+  for (const archivo of ['cuanto-gana.md', 'anotar-ventas.md']) {
+    const guia = readFileSync(new URL(`../src/articulos/${archivo}`, import.meta.url), 'utf8');
+    assert.ok(guia.includes('310 − 50 + 62 + 85 + 15 − 20 = **S/ 402.00**'), `${archivo} cambió su ejemplo de la cuenta del día: revise la herramienta de cierre de caja.`);
+  }
 
   const sinHoja = { abrio: 50, hay: 310, salio: 62, yape: 85, fio: 15, entro: 20 };
   const r = dia(sinHoja);
