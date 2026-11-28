@@ -1,0 +1,158 @@
+# Coddvisor Talento: prototipo navegable
+
+Una bolsa de trabajo gratis, vista desde los dos lados: quien busca trabajo y
+quien busca personal. Sirve para probar el flujo con personas antes de aprobar
+el módulo. La propuesta está en
+[arquitectura/propuestas/talento.md](../../arquitectura/propuestas/talento.md).
+
+**No es el sistema.** No toca la base, no pasa por `npm run verificar` y no se
+publica: vive fuera de `sistema/` y de `web/`. Los datos son de ejemplo y se
+guardan solo en el navegador de quien lo abre. Los negocios y las personas son
+inventados.
+
+## Cómo abrirlo
+
+Desde la raíz del repositorio:
+
+```bash
+python3 -m http.server 8080
+```
+
+Y en el navegador: <http://localhost:8080/prototipos/talento/>
+
+Hace falta abrirlo desde la raíz, porque usa los colores de
+`marca/colores.css` y las medidas de `sistema/diseno/medidas.css`.
+
+## Publicarlo en `talento.coddvisor.com`
+
+El prototipo toma colores, letras y logos de otras carpetas del repositorio.
+Para subirlo a Cloudflare Pages se arma una carpeta que funciona sola:
+
+```bash
+python3 prototipos/talento/empaquetar.py
+```
+
+Deja `prototipos/talento/dist/` y `prototipos/talento/talento-coddvisor.zip`,
+que Git no sube.
+
+Se publica en Cloudflare como un **Worker con archivos fijos**,
+`coddvisor-talento` (cuenta Coddvisor), con el dominio personalizado
+`talento.coddvisor.com`. Hasta el 28-nov-2026 se llamó Empleos y estuvo en
+`empleos.coddvisor.com`. Para actualizarlo:
+
+1. Arme el zip de nuevo con la línea de arriba.
+2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
+   **Nueva implementación**.
+3. Arrastre los archivos de `dist/` (o el zip) y toque **Implementar**.
+
+Si el dominio hay que volver a conectarlo: en el Worker, pestaña **Dominios**,
+toque **Añadir dominio**, elija la zona **coddvisor.com** de la lista (no
+escriba el nombre completo: así no la encuentra) y ponga `talento` como
+subdominio.
+
+La carpeta lleva `_headers` con `X-Robots-Tag: noindex`, y la página lleva
+`<meta name="robots" content="noindex">`: los buscadores no la muestran. Los
+datos siguen siendo de ejemplo, y cada visitante tiene los suyos en su
+navegador.
+
+## La franja de prueba
+
+Arriba de todo está la franja «Prototipo con datos de ejemplo»:
+
+- **Ver como**: cambia entre sin cuenta, Carlos (busca trabajo) y Rosa, de la
+  Panadería Trigo Dorado (busca personal).
+- **+1 día, +5 días**: adelanta el reloj para ver los plazos: el aviso que
+  vence y la postulación que se cierra sola si la empresa no responde.
+- **Empezar de cero**: vuelve a los datos de ejemplo.
+- **Ver el sitio de Coddvisor**: el menú del sitio con la entrada «Talento».
+
+## Qué probar
+
+1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Talento».
+2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con su
+   celular: el código aparece en pantalla. Llene el perfil rápido (el CV es
+   opcional), responda las preguntas y envíe. Verá el estado y el plazo.
+3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
+   En el celular, una tarjeta por persona con tres gestos: ✕ No esta vez,
+   ♥ Me interesa y ✓ Contratar. También se desliza.
+4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
+   uniforme por Yape» y vea la alerta en los dos lados.
+5. **Publicar un aviso.** Como negocio nuevo, entre con un correo y verifique
+   su negocio (paso 13). Publique en tres pasos. Escriba «buena presencia» en
+   la descripción y vea la revisión.
+6. **El plazo.** Avance 10 días: las postulaciones sin respuesta se cierran
+   con un mensaje amable y bajan la cifra de respuesta del negocio.
+7. **Opinar.** Como Carlos, abra «Almacén para la campaña» (lo contrataron) y
+   responda las preguntas cerradas.
+8. **Las publicaciones del mes.** Como Rosa, publique hasta usar las tres
+   publicaciones gratis del mes. Verá cuándo vuelven, la opción de publicar
+   una suelta por S/ 19 (el pago es simulado) y «Ver planes». Avance hasta
+   el día 1 del mes siguiente: vuelven solas. Renovar un aviso vencido
+   también usa una.
+9. **Los planes.** Como Rosa, entre a «Planes». Mueva la calculadora
+   («¿Cuántos avisos publica al mes?») y vea cuál le conviene. Elija
+   Contrata seguido (12 por S/ 49) y pague con Yape, Plin o tarjeta (el pago
+   es simulado): el plan dura 30 días desde hoy. Avance 10 días y suba a
+   Varias sedes (30 por S/ 99): paga solo la diferencia por los días que
+   faltan. A 3 días de vencer, el panel ofrece renovar; si no renueva, vuelve
+   al gratis sin cobros.
+10. **Mi perfil y el CV.** Como Carlos, entre a «Mi perfil». A la derecha ve,
+    mientras escribe, cuánto le falta, cómo lo ven las empresas y su CV.
+    Arrastre un PDF a la zona del CV: se ve dentro de la página (en Chrome o
+    Safari). Sin CV, Coddvisor le arma uno con su perfil. La empresa también
+    ve el PDF en la ficha del postulante.
+11. **Mi negocio.** Como Rosa, en «Mi negocio» la ficha que ven los
+    postulantes cambia mientras escribe, con uno de sus avisos tal como sale
+    en la lista. En la portada, el eslogan y la tarjeta de la derecha le
+    hablan al negocio.
+12. **Tipos de trabajador.** En la portada, los atajos Oficios y atención,
+    Técnicos, Profesionales y Prácticas, y el filtro «Acepta sin
+    experiencia». Al publicar, elija «Prácticas preprofesionales»: verá lo
+    que el negocio tiene que hacer y la subvención mínima. Como Carlos (con
+    secundaria), intente postular a «Prácticas de contabilidad para
+    estudiantes».
+13. **Verificar el negocio.** Entre como negocio nuevo y, en «Cuéntenos de su
+    negocio», elija un camino:
+    - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` (RUC 10,
+      DNI `45678912`) se verifica al momento; `20605117342` está de baja y
+      `20604998213` no habido, y ninguno publica. Otro RUC 10 con el DNI de
+      otra persona se rechaza. Un RUC 20 que no está en la lista, o con un
+      DNI que no es de su representante, pasa a revisión.
+    - **Sin RUC.** DNI del dueño y dirección del local: queda en revisión y
+      no puede publicar. El botón «Prototipo: el equipo aprueba la revisión»
+      hace de equipo. Después puede registrar su RUC.
+    En los dos, confirme el celular con el código que sale en pantalla.
+14. **Dónde y varias opciones.** Al publicar, en el paso 2, elija presencial,
+    híbrido o remoto: la dirección sale de su local. Sume opciones (tiempo
+    completo, medio tiempo, por horas, prácticas), cada una con su pago.
+    Ponga S/ 1,000 a tiempo completo o S/ 4 por hora: no lo deja. Marque
+    «de noche» y vea subir el mínimo. Como Carlos, abra «Técnico en
+    contabilidad»: tiene tres opciones, la de prácticas cerrada para él. Al
+    postular verá la dirección exacta y el enlace al mapa; en el aviso solo
+    el distrito.
+
+## Qué es simulado
+
+- Entrar con Google, el código por SMS y el enlace por correo.
+- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y DNI
+  inventados (`padronDePrueba` en `datos.js`). Un RUC con forma válida que no
+  está en él se toma como activo y habido. El sistema real usa el padrón
+  reducido de SUNAT.
+- La revisión del equipo para los negocios sin RUC: la hace un botón.
+- Las alertas por WhatsApp y el botón «Escribir por WhatsApp», que abre
+  WhatsApp de verdad con un mensaje listo.
+- El CV: se guarda en el navegador solo si pesa poco.
+
+## Archivos
+
+| Archivo | Qué tiene |
+|---|---|
+| `index.html` | La página. |
+| `datos.js` | Lo que puede variar: los planes y sus precios de ejemplo, la publicación suelta, los tipos de trabajador y sus reglas, los estudios, el sueldo mínimo con su norma, oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
+| `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
+| `app.js` | Las pantallas y lo que hace cada botón. |
+| `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
+| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
+
+Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
+real salen del catálogo de textos (EX-19).
