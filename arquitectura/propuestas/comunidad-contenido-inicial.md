@@ -459,7 +459,7 @@ la venta otra vez.
 
 Sale de: [Lo que sus ventas le dicen de su
 cliente](https://www.coddvisor.com/blog/ventas-cliente/), verificada el
-23-nov-2026, y [Boleta o
+28-nov-2026, y [Boleta o
 factura](https://www.coddvisor.com/blog/boleta-o-factura/), verificada el
 22-nov-2026. Reglamento de Comprobantes de Pago (R.S. 007-99/SUNAT), art. 5,
 num. 1. Revísela con su contador.
@@ -469,16 +469,16 @@ num. 1. Revísela con su contador.
 *Cambios y reclamos. Rubro: ropa.*
 
 Emita una nota de crédito ligada a esa boleta: es el comprobante que corrige o
-anula una venta. Sin ella, para SUNAT la venta sigue existiendo, y usted paga
-impuesto por lo que le devolvieron. Si le devolvieron solo una parte de la
-compra, también va con nota de crédito, por esa parte. Si fue un cambio por otra
-talla de la misma prenda, su venta no cambia. Anote qué talla regresó y cuál
-salió.
+anula una venta. Sin ella, para SUNAT la venta sigue existiendo. Si cobra IGV,
+también paga el IGV de lo que le devolvieron. Si le devolvieron solo una parte
+de la compra, también va con nota de crédito, por esa parte. Si fue un cambio
+por otra talla de la misma prenda, su venta no cambia. Anote qué talla regresó y
+cuál salió.
 
 Sale de: [Lo que sus ventas le dicen de su
 cliente](https://www.coddvisor.com/blog/ventas-cliente/), verificada el
-23-nov-2026. Reglamento de Comprobantes de Pago, art. 10, num. 1.1 y 1.4.
-Revísela con su contador.
+28-nov-2026. Reglamento de Comprobantes de Pago, art. 10, num. 1.1 y 1.4; TUO
+de la Ley del IGV, art. 26, inc. b). Revísela con su contador.
 
 #### caja-11 «En mi bodega vendo cosas de S/ 1 y S/ 2 todo el día. ¿Cómo anoto tanta venta?»
 
@@ -1383,20 +1383,23 @@ de la Ley 29733 (D.S. 016-2024-JUS), arts. 6.1 y 26.1. Revísela con su contador
 
 *Que vuelva. Rubro: ropa.*
 
-Sí. Antes de anotarlo, la ley le pide informarle 10 cosas, como quién guarda su
-número, para qué y hasta cuándo. Si deja de decir tres o más, es una infracción
-grave. Lo más simple es tener en la caja el aviso impreso que trae la guía.
-Después pídale un «sí» y anote la fecha. El «sí» de palabra vale, pero si algún
-día se lo piden, le toca a usted probarlo. Úselo solo para ese aviso: «Llegó su
-polo azul talla M». Si le agrega una oferta, ya necesita otro permiso. Bórrelo
-cuando le entregue la prenda o cuando venza el plazo del aviso.
+Sí. Antes de anotarlo, la ley y su reglamento le piden informarle 10 cosas, como
+quién guarda su número, para qué y hasta cuándo. Si deja de decir una o dos de
+las que pide la ley, es una infracción leve; si son tres o más, es grave. Lo más
+simple es tener en la caja el aviso impreso que trae la guía. Después pídale un
+«sí» y anote la fecha. El «sí» de palabra vale, pero si algún día se lo piden, le
+toca a usted probarlo. Úselo solo para ese aviso: «Llegó su polo azul talla M».
+Si le agrega una oferta, ya necesita otro permiso. Bórrelo cuando le entregue la
+prenda o cuando venza el plazo del aviso. Si anota los números en una lista,
+inscríbala: es gratis.
 
 Sale de: [Lo que sus ventas le dicen de su
 cliente](https://www.coddvisor.com/blog/ventas-cliente/), verificada el
-23-nov-2026, y [Su lista de clientes en
+28-nov-2026, y [Su lista de clientes en
 Excel](https://www.coddvisor.com/blog/lista-clientes/), verificada el
-25-nov-2026. Ley 29733, arts. 13.5 y 14, inc. 5; Reglamento de la Ley 29733,
-arts. 5.1.1, 6.1 y 9, y art. 133, inc. 2. Revísela con su contador.
+25-nov-2026. Ley 29733, arts. 2.1, 13.5, 14, inc. 5, y 18; Reglamento de la Ley
+29733, arts. 5.1.1, 6.1, 9 y 42.1, art. 132, inc. 5, y art. 133, inc. 2.
+Revísela con su contador.
 
 #### marketing-03 «¿Puedo tener la lista de mis clientes en un Excel?»
 
