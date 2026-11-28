@@ -144,3 +144,28 @@ test('Configuración: qué ve cada rol se cambia sin tocar el programa; el admin
   const hist = (await r(db, 'public.sitio_equipo()')).historial.map((h) => h.accion);
   assert.deepEqual(hist.slice(0, 3), ['cambiar_ajuste', 'cambiar_permiso', 'cambiar_permiso']);
 });
+
+test('administrador: cambia el nombre de una persona (también el suyo) y queda en el historial', async () => {
+  const db = await equipoDePrueba();
+  let e = await r(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', '  Ana María Quispe  ')`);
+  assert.equal(e.personas.find((p) => p.correo === 'ana@coddvisor.com').nombre, 'Ana María Quispe', 'se guarda sin espacios sobrantes');
+  assert.equal(e.personas.find((p) => p.correo === 'ana@coddvisor.com').rol, 'integrante', 'el rol no cambia');
+  assert.equal(e.historial[0].accion, 'cambiar_nombre');
+  assert.equal(e.historial[0].detalle, 'Ana → Ana María Quispe');
+  assert.equal((await r(db, 'public.sitio_estado_ingreso()', [], ID_ANA)).rol, 'integrante', 'sigue entrando igual');
+
+  // El suyo sí se puede (el nombre no da permisos); el mismo nombre no deja rastro.
+  e = await r(db, `public.sitio_equipo_cambiar_nombre('SOPORTE@coddvisor.com', 'Equipo Coddvisor')`);
+  assert.equal(e.personas.find((p) => p.correo === 'soporte@coddvisor.com').nombre, 'Equipo Coddvisor');
+  const n = e.historial.length;
+  e = await r(db, `public.sitio_equipo_cambiar_nombre('soporte@coddvisor.com', 'Equipo Coddvisor')`);
+  assert.equal(e.historial.length, n);
+
+  await assert.rejects(r(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', '   ')`), /Escriba el nombre/);
+  await assert.rejects(r(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', $1)`, ['x'.repeat(81)]), /Escriba el nombre/);
+  await assert.rejects(r(db, `public.sitio_equipo_cambiar_nombre('nadie@coddvisor.com', 'Nadie')`), /no está en el equipo/);
+  // Quien no administra no puede, ni siquiera con el suyo.
+  await assert.rejects(r(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', 'Otra')`, [], ID_LUIS), /no permite/);
+  await assert.rejects(r(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', 'Otra')`, [], ID_ANA), /no permite/);
+  await assert.rejects(anon(db, `public.sitio_equipo_cambiar_nombre('ana@coddvisor.com', 'Otra')`), /permission denied/);
+});

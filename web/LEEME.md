@@ -379,7 +379,7 @@ mismo día por decisión del equipo. Sus tablas quedan, sin uso.)
 | Ver quiénes dejaron sus datos | | ✓ | ✓ |
 | Marcar «Ya le escribimos» | | ✓ | ✓ |
 | Ver el equipo | | ✓ | ✓ |
-| Invitar, cambiar roles, quitar acceso | | | ✓ |
+| Invitar, cambiar roles y nombres, quitar acceso | | | ✓ |
 | Configurar | | | ✓ |
 
 Las pestañas aparecen según el rol, y la base no entrega lo que el rol no puede ver: a un integrante
@@ -393,6 +393,12 @@ contraseña y entra. Si responde el correo, la respuesta le llega a quien la inv
 muestra el enlace con **Copiar enlace** y **Enviar por WhatsApp**, por si el correo no llega. El
 enlace sirve una vez y vence en 7 días (ajuste `dias_invitacion`). Si la persona ya tenía cuenta,
 recibe el acceso al momento, sin correo.
+
+**Corregir un nombre:** en la pestaña Equipo, **Cambiar nombre** en la fila de la persona (también en
+la suya): el nombre pasa a ser un campo, se escribe y **Guardar**. Cambia solo cómo se la ve en el
+panel; no toca su correo, su rol ni su contraseña. El nombre anterior queda en el historial. Una
+invitación que aún no se acepta no se edita: si trae el nombre mal, se corrige después de aceptada
+(o se anula y se invita de nuevo).
 
 **Olvidó su contraseña:** en la pestaña Equipo, **Contraseña nueva** junto a su nombre: le llega un
 correo con un enlace igual al de la invitación para que cree una nueva (y el panel lo muestra).

@@ -91,7 +91,7 @@
     contarMinutos();
     if (document.visibilityState === 'visible' && ultimaCarga && Date.now() - ultimaCarga >= CADA) {
       cargar(true);
-      if (estado.pestana === 'equipo') cargarEquipo();
+      if (estado.pestana === 'equipo' && !editandoNombre) cargarEquipo();
       if (estado.pestana === 'preguntas') cargarPreguntas(true);
     }
   }, 30000);
@@ -667,6 +667,7 @@
     invitar: 'invitó a', anular_invitacion: 'anuló la invitación de', aceptar_invitacion: 'aceptó su invitación:',
     restablecer_contrasena: 'creó un enlace de contraseña nueva para', cambiar_rol: 'cambió el rol de',
     cambiar_permiso: 'cambió un permiso', cambiar_ajuste: 'cambió un ajuste', cambiar_administra: 'cambió los permisos de',
+    cambiar_nombre: 'cambió el nombre de',
   };
   var estadoEquipo = $('[data-equipo-estado]');
   var roles = [];
@@ -697,7 +698,50 @@
     else { campo.select(); try { document.execCommand('copy'); listo(); } catch (e) {} }
   });
 
+  // Mientras alguien escribe un nombre nuevo, la actualización automática no redibuja la lista:
+  // le borraría lo escrito.
+  var editandoNombre = false;
+  var ultimoEquipo = null;
+
+  // Cambia el nombre en el lugar: el nombre pasa a ser un campo con «Guardar» y «Cancelar».
+  function editarNombre(p, li, datos, chips) {
+    editandoNombre = true;
+    var form = el('form', 'persona-nombre');
+    form.noValidate = true;
+    var campo = el('input');
+    campo.type = 'text';
+    campo.value = p.nombre;
+    campo.maxLength = 80;
+    campo.autocomplete = 'off';
+    campo.setAttribute('aria-label', 'Nombre de ' + p.correo);
+    var guardar = el('button', 'boton boton-chico', 'Guardar');
+    guardar.type = 'submit';
+    var cancelar = el('button', 'boton-2 boton-chico', 'Cancelar');
+    cancelar.type = 'button';
+    form.appendChild(campo);
+    form.appendChild(guardar);
+    form.appendChild(cancelar);
+    li.replaceChild(form, datos);
+    chips.hidden = true;
+    campo.focus();
+    campo.select();
+    cancelar.addEventListener('click', function () { dibujarEquipo(ultimoEquipo); });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var nuevo = campo.value.trim();
+      if (!nuevo) { estadoEquipo.textContent = 'Escriba el nombre de la persona.'; campo.focus(); return; }
+      if (nuevo === p.nombre) { dibujarEquipo(ultimoEquipo); return; }
+      guardar.disabled = true;
+      window.CoddvisorSesion.llamar('sitio_equipo_cambiar_nombre', { p_correo: p.correo, p_nombre: nuevo }).then(function (r) {
+        guardar.disabled = false;
+        respuesta(estadoEquipo, 'Listo: ahora se llama ' + nuevo + '.', dibujarEquipo)(r);
+      });
+    });
+  }
+
   function dibujarEquipo(e) {
+    editandoNombre = false;
+    ultimoEquipo = e;
     roles = e.roles || [];
     var admin = e.puede_administrar;
     $('[data-equipo-admin]').hidden = !admin;
@@ -713,6 +757,13 @@
       datos.appendChild(el('small', null, p.correo));
       li.appendChild(datos);
       var chips = el('div', 'persona-chips');
+      if (admin) {
+        var renombrar = el('button', 'boton-2 boton-chico', 'Cambiar nombre');
+        renombrar.type = 'button';
+        renombrar.setAttribute('aria-label', 'Cambiar el nombre de ' + p.nombre);
+        renombrar.addEventListener('click', function () { editarNombre(p, li, datos, chips); });
+        chips.appendChild(renombrar);
+      }
       if (admin && p.correo !== e.yo && !p.archivado_en) {
         var cambio = el('select', 'rol-select');
         cambio.setAttribute('aria-label', 'Rol de ' + p.nombre);
