@@ -37,8 +37,9 @@ export function cargar(archivo, ventana = {}) {
  *   como para quien pide menos movimiento.
  * - hoy: la fecha y hora del reloj de la persona, como texto ISO. Sin ella, el reloj de la prueba.
  * - ocultos: los selectores que la página trae ocultos («hidden»), como un aviso que sale solo a veces.
+ * - azar: la función que hace de Math.random. Sin ella, una serie fija que varía como el azar.
  */
-export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, ventana = {}, animar = false, hoy, ocultos = [] } = {}) {
+export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, ventana = {}, animar = false, hoy, ocultos = [], azar } = {}) {
   const elementos = new Map();
   const pedidos = new Set();
   let ahora = 0;
@@ -105,7 +106,7 @@ export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, 
   const contexto = vm.createContext({
     window, document, Date: Reloj, CSS: { escape: (s) => s },
     // El azar sale de una serie fija: varía como en el navegador, pero dos corridas pintan igual.
-    Math: Object.assign(Object.create(Math), { random: serie() }),
+    Math: Object.assign(Object.create(Math), { random: azar || serie() }),
     navigator: { clipboard: { writeText: (t) => { portapapeles = t; return Promise.resolve(); } } },
     performance: { now: () => ahora },
     requestAnimationFrame: (f) => { cuadros.push(f); },

@@ -153,7 +153,10 @@
     var d = new Date(), dos = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate());
   }
-  function idNuevo() { return 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1000); }
+  // La hora en milésimas y un número que sube en cada modelo: dos modelos creados en la misma milésima
+  // (los del ejemplo) nunca comparten id. Los ids guardados de antes no llevan guion: no chocan.
+  var serie = 0;
+  function idNuevo() { return 'm' + Date.now().toString(36) + '-' + (serie++); }
 
   /* ---------- Agregar un modelo ---------- */
   var nuevo = $('[data-nuevo]');

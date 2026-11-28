@@ -135,6 +135,20 @@ test('la pantalla: vacía al abrir, y con el ejemplo dice lo que falta', () => {
   assert.equal(p.de('[data-difs]').innerHTML, '');
 });
 
+test('la pantalla: los dos modelos del ejemplo nunca salen con el mismo id', () => {
+  // El id era la hora en milésimas más un número al azar de 0 a 999. Los dos modelos del ejemplo se
+  // crean en la misma milésima: una de cada mil veces salían con el mismo id, y el segundo bloque no
+  // se podía contar (lo escrito iba al primer modelo). Con un azar que siempre da lo mismo, se ve.
+  const p = paginaFalsa({
+    archivos: ['inventario-cuenta.js', 'inventario.js'], formulario: 'inventario', hoy: '2026-11-28T10:00:00',
+    campos: { sede: '', quien: '', fecha: '', ver: false }, azar: () => 0.5,
+  });
+  p.de('[data-accion="ejemplo"]').oyentes.click[0]();
+  const ids = [...p.de('[data-modelos]').innerHTML.matchAll(/data-id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0], ids[1]);
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   p.de('[data-accion="ejemplo"]').oyentes.click[0]();
