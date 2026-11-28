@@ -473,7 +473,7 @@
       ? { titulo: 'Trabajo cerca de usted, con el sueldo a la vista.', lista: ['Postular es gratis, siempre', 'Un perfil rápido desde su celular, sin CV obligatorio', 'Siempre sabe en qué va su postulación', 'Si la empresa no responde, se lo decimos: nadie se queda esperando'] }
       : { titulo: 'Encuentre a su próximo trabajador sin pagar por ver postulantes.', lista: [gratis.publicacionesPorMes + ' avisos gratis al mes, listos en 3 minutos', 'Ver y hablar con todos sus postulantes no cuesta nada', 'Plantillas por oficio: elige el puesto y el aviso sale casi hecho', 'Si ya usa ' + D.productos.erp + ', sus datos ya están'] };
     return '<div class="rejilla-entrar"><section class="entrar-ventajas solo-pc"><img class="entrar-gato" src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="">' +
-      '<p class="ojo ojo-oscuro"><span class="franja-sello"></span>' + (papel === 'postulante' ? 'Para quien busca trabajo' : 'Para negocios') + '</p><h2>' + h(ventajas.titulo) + '</h2><ul>' +
+      '<p class="ojo ojo-oscuro"><span class="franja-sello"></span>' + h(papel === 'postulante' ? D.portada.postulante.ojo : D.portada.empresa.ojo) + '</p><h2>' + h(ventajas.titulo) + '</h2><ul>' +
       ventajas.lista.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul></section>' +
       '<div class="columna entrar-formulario">' + pest + cuerpo + '</div></div>';
   }

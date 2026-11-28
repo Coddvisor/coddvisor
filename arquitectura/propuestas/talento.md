@@ -382,6 +382,13 @@ comparar varias opciones:
   muestra el suyo), crece hacia técnicos, profesionales y prácticas, y
   funciona en otro país. Para que no suene a empresa grande, va con el
   eslogan «Trabajo cerca de usted, con el sueldo a la vista».
+- **En singular, no «Talentos».** El singular nombra la capacidad, que es de
+  los dos lados; el plural nombraría solo a las personas y dejaría fuera al
+  negocio. Cada lado lo lee en su frase:
+  - el negocio: «Encuentre talento cerca de su negocio»;
+  - la persona: «Muestre su talento y consiga trabajo cerca de casa».
+- **`talentos.coddvisor.com` se puede conectar también** al mismo Worker,
+  para quien lo escriba en plural. Es gratis.
 
 El módulo del sistema sigue llamándose `empleo`, que es el término del
 negocio; «Talento» es la marca que ven las personas.

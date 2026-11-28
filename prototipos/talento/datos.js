@@ -44,9 +44,11 @@ window.TALENTO_DATOS = {
   // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
   publicacionSuelta: { precio: 19 },
   // La portada habla distinto según quién mira: quien busca trabajo o un negocio.
+  // «Talento», en singular, sirve a los dos: el negocio lo busca y la persona lo tiene.
+  // El rótulo de cada lado lo dice (decisión del 28-nov-2026).
   portada: {
     postulante: {
-      ojo: 'Bolsa de trabajo gratis, hecha en el Perú',
+      ojo: 'Muestre su talento y consiga trabajo cerca de casa',
       titulo: 'Trabajo cerca de usted,', resalte: 'con el sueldo a la vista.',
       bajada: 'Postule gratis desde su celular y sepa siempre en qué va su postulación.',
       pasosTitulo: 'Postular le toma un minuto',
@@ -57,7 +59,7 @@ window.TALENTO_DATOS = {
       ],
     },
     empresa: {
-      ojo: 'Para negocios',
+      ojo: 'Encuentre talento cerca de su negocio',
       titulo: 'Encuentre a su próxima persona,', resalte: 'sin pagar por ver postulantes.',
       bajada: 'Publique en 3 minutos, vea a todos los que postulan y respóndales desde su celular.',
       pasosTitulo: 'Contratar le toma tres pasos',
