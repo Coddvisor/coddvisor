@@ -472,7 +472,7 @@ Las cuentas de azar, votos y tiempos están en `public/equipo/cifras.js`, con su
 
 ### Fase 2: medir un poco más, sin datos de la persona (28-nov-2026)
 
-Migración `20261128235000_sitio_panel_fase_2.sql`. Todo son sumas, como el contador: ni IP, ni
+Migración `20261128234500_sitio_panel_fase_2.sql`. Todo son sumas, como el contador: ni IP, ni
 cookies, ni lo que alguien escribe.
 
 - **Por hora.** El contador también suma en `sitio.visitas_hora`: una fila por hora (en UTC) y

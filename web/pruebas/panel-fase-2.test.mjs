@@ -1,4 +1,4 @@
-// Fase 2 del panel (migración 20261128235000): visitas por hora con el día típico, días de la
+// Fase 2 del panel (migración 20261128234500): visitas por hora con el día típico, días de la
 // semana, partes del día y las señales de cada página (lectura completa, tiempo a la vista,
 // WhatsApp, calculadora, velocidad y direcciones que no existen).
 import { test } from 'node:test';
