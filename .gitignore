@@ -54,3 +54,12 @@ npm-debug.log*
 # El informe y las bases que salieron de esa investigación sí se suben. Sus
 # apuntes de trabajo se quedan en la computadora del fundador, por decisión suya.
 arquitectura/research_notes/Referencia de dise*o y primer alcance/
+
+# --- Lo que Claude Code guarda en cada computadora ---
+# De .claude/ se sube lo que vale para toda sesión: los ajustes (settings.json)
+# y los ganchos (hooks/). Se quedan en cada computadora las copias de trabajo
+# de las sesiones, los permisos que alguien aceptó en la suya y cómo arranca
+# allí el servidor de prueba.
+.claude/worktrees/
+.claude/settings.local.json
+.claude/launch.json
