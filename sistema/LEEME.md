@@ -45,7 +45,7 @@ un aviso amarillo, «Modo de prueba», con las cuentas y el código.
   El QR es de ejemplo: no lo escanee; confirme con `123456`. Luego vienen las
   cuatro preguntas: si tiene RUC (pruebe `20600000005` o `10123456781`; con
   `20600000004` el dígito verificador no cuadra), su régimen (solo con RUC), a qué
-  se dedica y su primer local. «Crear mi negocio» lo crea y entra a su inicio
+  se dedica y el nombre de su negocio. «Crear mi negocio» lo crea y entra a su inicio
   sin pedir otra vez el código: la sesión ya hizo el segundo paso al inscribir la app.
 - «Olvidé mi contraseña» y los códigos de respaldo llevan a una página que dice
   que llegan pronto. Los códigos de respaldo todavía no existen: la pantalla de
