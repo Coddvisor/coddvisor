@@ -1,9 +1,9 @@
 {
-  "leame": "Normas que SUNAT publica partidas en un PDF por capítulo, y qué artículos trae cada PDF. Lo lee pruebas/fuentes.test.mjs: una guía que cita uno de estos artículos debe enlazar el PDF que lo trae. Describe documentos de SUNAT, que pueden cambiar sin aviso: cada norma dice de dónde salió y cuándo se comprobó. Para volver a comprobarla, siga «como_se_comprobo» y cambie «comprobado». Una norma nueva entra igual: se bajan sus PDF, se leen sus artículos y se agrega aquí.",
+  "leame": "Normas que SUNAT publica partidas en un PDF por capítulo, y qué artículos trae cada PDF. Lo lee pruebas/fuentes.test.mjs: una guía que cita uno de estos artículos debe enlazar el PDF que lo trae. Describe documentos de SUNAT, que pueden cambiar sin aviso: cada norma dice de dónde salió y cuándo se comprobó. Para volver a comprobarla, siga «como_se_comprobo» y ponga la fecha en «comprobado». «se_cita_como» son los nombres que la prueba reconoce, sin importar mayúsculas, espacios ni «/» o «-». Una norma nueva entra igual: se bajan sus PDF, se leen sus artículos y se agrega aquí.",
   "normas": [
     {
       "norma": "Reglamento de Comprobantes de Pago (R.S. 007-99/SUNAT)",
-      "se_cita_como": ["Reglamento de Comprobantes", "007-99/SUNAT"],
+      "se_cita_como": ["Reglamento de Comprobante", "Reglamento de los Comprobantes", "007-99/SUNAT"],
       "carpeta": "https://www.sunat.gob.pe/legislacion/comprob/regla/",
       "capitulos": {
         "capituloI.pdf": ["1", "2", "3", "4", "5"],
