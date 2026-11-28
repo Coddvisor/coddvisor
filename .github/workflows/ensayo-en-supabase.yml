@@ -12,6 +12,9 @@
 # Lo llaman «Bases del sistema» (en cada solicitud) y «Migraciones a la base
 # real» (antes de tocarla). No usa secretos: la base vive solo dentro del runner
 # y su contraseña no protege nada.
+#
+# Sobre esa misma base corren, al final, las pruebas que necesitan dos
+# conexiones a la vez (sistema/base-de-datos/ensayo/).
 name: Ensayo en una base como la de Supabase
 
 on:
@@ -73,3 +76,14 @@ jobs:
         run: |
           esquemas=$(grep -h -o -i -E "create schema( if not exists)? [a-z_]+" base-de-datos/migraciones/*.sql | awk '{print $NF}' | sort -u | paste -sd, -)
           psql --no-psqlrc -q -U supabase_admin -d postgres -v esquemas="$esquemas" -f herramientas/migrador/permisos-en-supabase.sql
+      # Lo que depende de dos escrituras a la vez no se ve en PGlite, que tiene
+      # una sola conexión: se prueba aquí, en la base que acaba de migrar, con dos
+      # conexiones (comunidad-etapa-2.md, sección 15). Las pruebas usan la librería
+      # de Postgres del servicio, por eso aquí sí hace falta npm ci. Escriben filas
+      # de prueba en esta base del runner, que se tira al terminar.
+      - name: Instalar las librerías del sistema
+        run: npm ci --ignore-scripts
+      - name: Dos escrituras a la vez, con dos conexiones
+        run: |
+          export CODDVISOR_ENSAYO_CONEXION="postgresql://postgres:${PGPASSWORD}@localhost:5432/postgres?sslmode=disable"
+          node --test base-de-datos/ensayo/dos-conexiones.ensayo.mjs
