@@ -1,0 +1,288 @@
+/* Empleos Coddvisor, prototipo: el estado y sus reglas.
+   Todo vive en el navegador (localStorage). Nada se borra: un aviso se cierra,
+   una postulación se retira o se cierra, un mensaje queda. El reloj es simulado
+   para poder probar plazos: el modo de prueba lo adelanta.
+   Las fechas son días enteros (días desde 1970), sin horas. */
+
+(function () {
+  'use strict';
+  var D = window.EMPLEOS_DATOS;
+  var CLAVE = 'coddvisor-empleos-prototipo-v1';
+  var DIA_MS = 86400000;
+
+  function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
+
+  // ---------- Datos de ejemplo ----------
+  // Negocios y personas inventados para el prototipo. No representan a nadie.
+  function sembrar() {
+    var h = hoyReal();
+    var e = {
+      version: 1,
+      hoy: h,
+      siguiente: 100,
+      sesion: { papel: null, cuentaId: null },
+      cuentas: [
+        { id: 'c-post', metodo: 'google', nombre: 'Carlos Mendoza', contacto: 'carlos.ejemplo@gmail.com' },
+        { id: 'c-emp', metodo: 'google', nombre: 'Rosa Huamán', contacto: 'rosa.ejemplo@gmail.com' },
+      ],
+      postulantes: [
+        persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }),
+        persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null),
+        persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null }),
+        persona('p-maria', null, 'María Flores', 'Los Olivos', ['panaderia'], 'ninguna', ['Mañanas', 'Puedo empezar ya'], '934567890', true, null),
+        persona('p-kevin', null, 'Kevin Salazar', 'Independencia', ['panaderia', 'reparto'], '1a3', ['Madrugadas'], '945678901', false, null),
+        persona('p-lucia', null, 'Lucía Paredes', 'Comas', ['tienda', 'caja'], '1a3', ['Fines de semana', 'Tardes'], '956789012', true, { nombre: 'Lucia-Paredes.pdf', kb: 95, datos: null }),
+        persona('p-diego', null, 'Diego Ramos', 'Los Olivos', ['panaderia', 'limpieza'], 'mas3', ['Madrugadas', 'Puedo empezar ya'], '967890123', true, null),
+        persona('p-mila', null, 'Milagros Chávez', 'Ate', ['tienda'], 'ninguna', ['Fines de semana'], '978901234', false, null),
+      ],
+      empresas: [
+        empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', true, 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
+        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', true, 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
+        empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', false, 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
+        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', true, 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
+        empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', true, 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
+        empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', false, 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
+      ],
+      avisos: [],
+      postulaciones: [],
+      mensajes: [],
+      opiniones: [],
+      reportes: [],
+      alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'whatsapp' }],
+    };
+
+    function av(id, empresaId, oficio, titulo, sueldo, jornada, distrito, vacantes, haceDias, extra) {
+      var o = D.oficios.filter(function (x) { return x.clave === oficio; })[0];
+      var a = {
+        id: id, empresaId: empresaId, oficio: oficio, titulo: titulo,
+        descripcion: o.descripcion, tareas: o.tareas.slice(), requisitos: o.requisitos.slice(),
+        preguntas: o.preguntas.map(function (p) { return { texto: p.texto, buena: p.buena }; }),
+        sueldo: sueldo, jornada: jornada, distrito: distrito, vacantes: vacantes,
+        publicado: h - haceDias, vence: h - haceDias + D.parametros.duracionAvisoDias,
+        estado: 'activo', historial: [{ fecha: h - haceDias, texto: 'Publicado' }],
+      };
+      if (extra) for (var k in extra) a[k] = extra[k];
+      e.avisos.push(a);
+      return a;
+    }
+    av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1200, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4);
+    av('a2', 'e1', 'tienda', 'Atención en tienda los fines de semana', { tipo: 'fijo', min: 70, max: 70, periodo: 'dia' }, 'Fines de semana', 'Los Olivos', 1, 33, { vence: h - 3 });
+    av('a3', 'e2', 'ferreteria', 'Ayudante de ferretería', { tipo: 'fijo', min: 1300, max: 1300, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 6);
+    av('a4', 'e3', 'reparto', 'Reparto en moto para pollería', { tipo: 'rango', min: 50, max: 70, periodo: 'dia' }, 'Por turnos', 'San Juan de Lurigancho', 3, 2);
+    av('a5', 'e3', 'mesas', 'Atención en mesas, turno noche', { tipo: 'fijo', min: 1250, max: 1250, periodo: 'mes' }, 'Por turnos', 'San Juan de Lurigancho', 1, 9);
+    av('a6', 'e4', 'caja', 'Caja en minimarket, medio tiempo', { tipo: 'fijo', min: 750, max: 750, periodo: 'mes' }, 'Medio tiempo', 'Santiago de Surco', 1, 1);
+    av('a7', 'e5', 'cocina', 'Ayudante de cocina para el almuerzo', { tipo: 'rango', min: 1300, max: 1500, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 12);
+    av('a8', 'e6', 'limpieza', 'Limpieza y planchado por horas', { tipo: 'fijo', min: 10, max: 10, periodo: 'hora' }, 'Por horas', 'Miraflores', 2, 3);
+    av('a9', 'e4', 'almacen', 'Almacén para la campaña de fiestas', { tipo: 'fijo', min: 1400, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 1, 45,
+      { estado: 'cerrado', vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado' }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
+
+    function po(id, avisoId, postulanteId, haceDias, etapa, vistaHace, respuestas, mensaje, extra) {
+      var p = {
+        id: id, avisoId: avisoId, postulanteId: postulanteId, fecha: h - haceDias,
+        respuestas: respuestas, mensaje: mensaje || '', etapa: etapa,
+        vista: vistaHace === null ? null : h - vistaHace,
+        movida: h - (vistaHace === null ? haceDias : vistaHace),
+        historial: [{ fecha: h - haceDias, etapa: 'nueva' }], nota: { asistio: null }, opinada: false,
+        cv: null,
+      };
+      if (etapa !== 'nueva') p.historial.push({ fecha: p.movida, etapa: etapa });
+      if (extra) for (var k in extra) p[k] = extra[k];
+      e.postulaciones.push(p);
+      return p;
+    }
+    // El tablero de la panadería de ejemplo: postulantes en cada columna.
+    po('q1', 'a1', 'p-demo', 3, 'interesa', 2, ['si', 'si'], 'Trabajé dos años en una panadería en Comas. Vivo cerca.');
+    po('q2', 'a1', 'p-ana', 4, 'entrevista', 1, ['si', 'si'], 'Tengo experiencia en panadería y pastelería.');
+    po('q3', 'a1', 'p-jorge', 3, 'nueva', null, ['si', 'no'], '');
+    po('q4', 'a1', 'p-maria', 2, 'nueva', null, ['si', 'no'], 'No tengo experiencia pero aprendo rápido.');
+    po('q5', 'a1', 'p-kevin', 1, 'nueva', null, ['no', 'si'], '');
+    po('q6', 'a1', 'p-diego', 1, 'nueva', null, ['si', 'si'], 'Puedo empezar mañana mismo.');
+    po('q7', 'a1', 'p-mila', 4, 'descartado', 3, ['no', 'no'], '');
+    po('q8', 'a2', 'p-lucia', 20, 'nueva', 19, ['si', 'si'], '');
+    // Las postulaciones de Carlos en otros negocios.
+    po('q9', 'a3', 'p-demo', 2, 'nueva', 1, ['si'], '');
+    po('q10', 'a7', 'p-demo', 8, 'descartado', 5, ['no', 'no'], '');
+    po('q11', 'a9', 'p-demo', 40, 'contratado', 30, ['si'], '');
+
+    function msj(postulacionId, de, haceDias, texto) {
+      e.mensajes.push({ id: 'm' + (e.mensajes.length + 1), postulacionId: postulacionId, de: de, fecha: h - haceDias, texto: texto, alerta: tieneFrase(texto, D.frasesDeEstafa) });
+    }
+    msj('q1', 'sistema', 2, plantilla(D.mensajes.meInteresa, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
+    msj('q1', 'empresa', 2, 'Hola Carlos, gracias por postular. ¿Podría venir a conocernos esta semana?');
+    msj('q1', 'postulante', 1, 'Claro que sí. ¿El jueves en la mañana le parece bien?');
+    msj('q2', 'sistema', 1, 'Entrevista: martes a las 10:00 a. m. en el local de Los Olivos.');
+    msj('q7', 'sistema', 3, plantilla(D.mensajes.noEstaVez, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
+    msj('q10', 'sistema', 5, plantilla(D.mensajes.noEstaVez, 'Ayudante de cocina para el almuerzo', 'Restaurante Sabores del Norte'));
+    msj('q11', 'sistema', 30, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
+
+    // Opiniones ya hechas por personas que postularon o trabajaron.
+    function op(empresaId, n, r) {
+      for (var i = 0; i < n; i++) e.opiniones.push({ id: 'o' + empresaId + i, empresaId: empresaId, postulacionId: null, fecha: h - 10 - i, respuestas: r(i) });
+    }
+    op('e1', 6, function (i) { return { coincidia: i === 5 ? 'En parte' : 'Sí', sueldo: 'Sí', respeto: 'Sí', pago: i < 3 ? 'Sí' : null }; });
+    op('e2', 4, function (i) { return { coincidia: 'Sí', sueldo: i === 0 ? 'No llegué a saberlo' : 'Sí', respeto: 'Sí', pago: i < 2 ? 'Sí' : null }; });
+    op('e4', 5, function (i) { return { coincidia: 'Sí', sueldo: 'Sí', respeto: i === 4 ? 'No' : 'Sí', pago: i < 3 ? (i === 2 ? 'A veces' : 'Sí') : null }; });
+    op('e5', 3, function (i) { return { coincidia: i === 0 ? 'No' : 'Sí', sueldo: 'Sí', respeto: 'Sí', pago: null }; });
+    op('e3', 1, function () { return { coincidia: 'No', sueldo: 'No', respeto: 'Sí', pago: null }; });
+
+    return e;
+  }
+
+  function persona(id, cuentaId, nombre, distrito, oficios, experiencia, disponibilidad, celular, whatsapp, cv) {
+    return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, consentimiento: hoyReal() - 30 };
+  }
+  function empresa(id, cuentaId, nombre, rubro, distrito, rucVerificado, descripcion, historico) {
+    return { id: id, cuentaId: cuentaId, nombre: nombre, rubro: rubro, distrito: distrito, ruc: null, rucVerificado: rucVerificado, descripcion: descripcion, historico: historico };
+  }
+
+  // ---------- Ayudas puras ----------
+  function plantilla(texto, puesto, nombreEmpresa) {
+    return texto.split('{puesto}').join(puesto).split('{empresa}').join(nombreEmpresa);
+  }
+  function normalizar(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  }
+  function tieneFrase(texto, lista) {
+    var t = normalizar(texto);
+    var halladas = [];
+    for (var i = 0; i < lista.length; i++) if (t.indexOf(normalizar(lista[i])) !== -1) halladas.push(lista[i].trim());
+    return halladas.length ? halladas : null;
+  }
+  // La forma del RUC: once dígitos, empieza en 10, 15, 17 o 20, y su dígito verificador cuadra.
+  function rucConFormaValida(ruc) {
+    var r = String(ruc || '').replace(/\D/g, '');
+    if (r.length !== D.pais.digitosRuc) return false;
+    if (['10', '15', '17', '20'].indexOf(r.slice(0, 2)) === -1) return false;
+    var suma = 0;
+    for (var i = 0; i < D.pais.factoresRuc.length; i++) suma += Number(r[i]) * D.pais.factoresRuc[i];
+    var dv = 11 - (suma % 11);
+    if (dv === 10) dv = 0;
+    if (dv === 11) dv = 1;
+    return dv === Number(r[10]);
+  }
+
+  // ---------- Guardar y leer ----------
+  var estado = null;
+  var anterior = null; // para «Deshacer»: la foto de antes del último cambio
+
+  function leer() {
+    try {
+      var t = localStorage.getItem(CLAVE);
+      if (t) { estado = JSON.parse(t); return; }
+    } catch (err) { /* sin almacenamiento: se trabaja en memoria */ }
+    estado = sembrar();
+    guardar();
+  }
+  function guardar() {
+    try { localStorage.setItem(CLAVE, JSON.stringify(estado)); return true; }
+    catch (err) { return false; }
+  }
+  function cambiar(fn) {
+    anterior = JSON.stringify(estado);
+    fn(estado);
+    aplicarReglas();
+    return guardar();
+  }
+  function deshacer() {
+    if (!anterior) return false;
+    estado = JSON.parse(anterior);
+    anterior = null;
+    guardar();
+    return true;
+  }
+  function reiniciar() {
+    estado = sembrar();
+    anterior = null;
+    guardar();
+  }
+  function nuevoId(prefijo) { estado.siguiente += 1; return prefijo + estado.siguiente; }
+
+  // ---------- Las reglas que corren solas ----------
+  // 1. El aviso vence a los N días. Sus postulaciones abiertas se cierran con mensaje.
+  // 2. La postulación nueva que nadie movió en el plazo se cierra con un mensaje amable.
+  function aplicarReglas() {
+    var h = estado.hoy;
+    estado.avisos.forEach(function (a) {
+      if (a.estado === 'activo' && a.vence <= h) {
+        a.estado = 'vencido';
+        a.historial.push({ fecha: a.vence, texto: 'Venció' });
+      }
+    });
+    estado.postulaciones.forEach(function (p) {
+      if (p.etapa !== 'nueva') return;
+      var a = aviso(p.avisoId);
+      if (a.estado === 'cerrado') {
+        moverEtapa(p, 'cerrada', plantilla(D.mensajes.avisoCerrado, a.titulo, empresa_(a.empresaId).nombre));
+      } else if (h - p.fecha >= D.parametros.plazoRespuestaDias) {
+        moverEtapa(p, 'sin_respuesta', D.mensajes.sinRespuesta);
+      }
+    });
+  }
+  function moverEtapa(p, etapa, textoSistema) {
+    p.etapa = etapa;
+    p.movida = estado.hoy;
+    p.historial.push({ fecha: estado.hoy, etapa: etapa });
+    if (textoSistema) agregarMensaje(p.id, 'sistema', textoSistema);
+  }
+  function agregarMensaje(postulacionId, de, texto) {
+    var m = { id: nuevoId('m'), postulacionId: postulacionId, de: de, fecha: estado.hoy, texto: texto, alerta: de === 'sistema' ? null : tieneFrase(texto, D.frasesDeEstafa) };
+    estado.mensajes.push(m);
+    return m;
+  }
+
+  // ---------- Consultas ----------
+  function aviso(id) { return estado.avisos.filter(function (a) { return a.id === id; })[0]; }
+  function empresa_(id) { return estado.empresas.filter(function (x) { return x.id === id; })[0]; }
+  function postulante(id) { return estado.postulantes.filter(function (x) { return x.id === id; })[0]; }
+  function postulacion(id) { return estado.postulaciones.filter(function (x) { return x.id === id; })[0]; }
+  function cuenta(id) { return estado.cuentas.filter(function (x) { return x.id === id; })[0]; }
+  function postulanteDeCuenta(cuentaId) { return estado.postulantes.filter(function (x) { return x.cuentaId === cuentaId; })[0]; }
+  function empresaDeCuenta(cuentaId) { return estado.empresas.filter(function (x) { return x.cuentaId === cuentaId; })[0]; }
+  function mensajesDe(postulacionId) { return estado.mensajes.filter(function (m) { return m.postulacionId === postulacionId; }); }
+  function postulacionesDeAviso(avisoId) { return estado.postulaciones.filter(function (p) { return p.avisoId === avisoId; }); }
+
+  // Cómo responde una empresa: lo de antes del prototipo más lo de aquí.
+  // Responder es mover la postulación (me interesa, entrevista, contratar o no esta vez)
+  // o cerrar el aviso, que le manda a cada postulante su mensaje. Lo que se cerró
+  // solo por el plazo cuenta como sin respuesta.
+  function cifraDeRespuesta(empresaId) {
+    var e = empresa_(empresaId);
+    var total = e.historico.total, respondidas = e.historico.respondidas, dias = e.historico.dias * e.historico.respondidas;
+    estado.postulaciones.forEach(function (p) {
+      var a = aviso(p.avisoId);
+      if (a.empresaId !== empresaId || p.etapa === 'retirada') return;
+      var respondida = ['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada'].indexOf(p.etapa) !== -1;
+      if (!respondida && p.etapa === 'nueva') return; // todavía dentro del plazo: no cuenta
+      total += 1;
+      if (respondida) { respondidas += 1; dias += Math.max(0, (p.historial[1] ? p.historial[1].fecha : p.movida) - p.fecha); }
+    });
+    if (total < D.parametros.minimoPostulacionesParaCifra) return null;
+    return { porcentaje: Math.round((respondidas / total) * 100), dias: respondidas ? Math.max(1, Math.round(dias / respondidas)) : null, total: total };
+  }
+  function resumenDeOpiniones(empresaId) {
+    var lista = estado.opiniones.filter(function (o) { return o.empresaId === empresaId; });
+    var resultado = { total: lista.length, suficientes: lista.length >= D.parametros.minimoOpinionesParaMostrar, lineas: [] };
+    if (!resultado.suficientes) return resultado;
+    D.preguntasDeOpinion.forEach(function (pr) {
+      var conRespuesta = lista.filter(function (o) { return o.respuestas[pr.clave] && o.respuestas[pr.clave] !== 'No llegué a saberlo'; });
+      if (conRespuesta.length < D.parametros.minimoOpinionesParaMostrar) return;
+      var positivas = conRespuesta.filter(function (o) { return o.respuestas[pr.clave] === pr.positiva; }).length;
+      resultado.lineas.push({ positivas: positivas, de: conRespuesta.length, texto: pr.resumen });
+    });
+    return resultado;
+  }
+  function avisosActivosDe(empresaId) {
+    return estado.avisos.filter(function (a) { return a.empresaId === empresaId && a.estado === 'activo'; });
+  }
+
+  window.EmpleosAlmacen = {
+    leer: leer, guardar: guardar, cambiar: cambiar, deshacer: deshacer, reiniciar: reiniciar,
+    get estado() { return estado; }, nuevoId: nuevoId, aplicarReglas: aplicarReglas,
+    moverEtapa: moverEtapa, agregarMensaje: agregarMensaje,
+    aviso: aviso, empresa: empresa_, postulante: postulante, postulacion: postulacion, cuenta: cuenta,
+    postulanteDeCuenta: postulanteDeCuenta, empresaDeCuenta: empresaDeCuenta, mensajesDe: mensajesDe,
+    postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta,
+    resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe,
+    plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
+  };
+})();

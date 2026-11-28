@@ -1,0 +1,1135 @@
+/* Empleos Coddvisor, prototipo: las pantallas.
+   Una sola página con rutas en el «#». Dos lados: quien busca trabajo y quien
+   busca personal. La barra de abajo (modo de prueba) cambia de lado y adelanta
+   el reloj para probar plazos. Los datos salen de datos.js y almacen.js. */
+
+(function () {
+  'use strict';
+  var D = window.EMPLEOS_DATOS;
+  var A = window.EmpleosAlmacen;
+  var P = D.parametros;
+  var raiz = document.getElementById('app');
+  var dinero = new Intl.NumberFormat(D.pais.idioma, { style: 'currency', currency: D.pais.moneda, maximumFractionDigits: 0 });
+  var relativo = new Intl.RelativeTimeFormat(D.pais.idioma, { numeric: 'auto' });
+
+  // ---------- Ayudas ----------
+  function h(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function E() { return A.estado; }
+  function cuando(dia) { return relativo.format(dia - E().hoy, 'day'); }
+  function fecha(dia) { return new Date(dia * 86400000).toLocaleDateString(D.pais.idioma, { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  function periodo(clave) { return D.periodosSueldo.filter(function (p) { return p.clave === clave; })[0].texto; }
+  function sueldo(s) {
+    var monto = s.tipo === 'rango' && s.max > s.min ? dinero.format(s.min) + ' a ' + dinero.format(s.max) : dinero.format(s.min);
+    return '<span class="sueldo">' + h(monto) + ' <small>' + h(periodo(s.periodo)) + '</small></span>';
+  }
+  function oficio(clave) { return D.oficios.filter(function (o) { return o.clave === clave; })[0]; }
+  function experiencia(clave) { return D.experiencias.filter(function (x) { return x.clave === clave; })[0].texto; }
+  function sesion() {
+    var s = E().sesion;
+    return {
+      papel: s.papel,
+      cuenta: s.cuentaId ? A.cuenta(s.cuentaId) : null,
+      postulante: s.cuentaId ? A.postulanteDeCuenta(s.cuentaId) : null,
+      empresa: s.cuentaId ? A.empresaDeCuenta(s.cuentaId) : null,
+    };
+  }
+  function ir(ruta) {
+    var nuevo = '#' + ruta;
+    if (location.hash === nuevo) render(); else location.hash = nuevo;
+  }
+  function chips(nombre, opciones, elegidas, tipo) {
+    return '<div class="chips">' + opciones.map(function (o) {
+      var valor = typeof o === 'string' ? o : o.clave;
+      var texto = typeof o === 'string' ? o : (o.texto || o.nombre);
+      var marcado = elegidas.indexOf(valor) !== -1 ? ' checked' : '';
+      return '<label class="chip"><input type="' + (tipo || 'checkbox') + '" name="' + nombre + '" value="' + h(valor) + '"' + marcado + '><span>' + h(texto) + '</span></label>';
+    }).join('') + '</div>';
+  }
+  function valores(form, nombre) {
+    return Array.prototype.map.call(form.querySelectorAll('[name="' + nombre + '"]:checked'), function (i) { return i.value; });
+  }
+  function insignia(e) {
+    return e.rucVerificado
+      ? '<span class="etiqueta etiqueta-correcta" title="El negocio validó su RUC">✓ RUC verificado</span>'
+      : '<span class="etiqueta">Sin RUC verificado</span>';
+  }
+  function lineas(texto) { return String(texto || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); }
+
+  // ---------- Avisos flotantes y diálogo ----------
+  var temporizador = null;
+  function flotante(texto, conDeshacer) {
+    var f = document.getElementById('flotante');
+    f.innerHTML = '<span>' + h(texto) + '</span>' + (conDeshacer ? '<button type="button" data-accion="deshacer">Deshacer</button>' : '');
+    f.hidden = false;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(function () { f.hidden = true; }, conDeshacer ? 7000 : 4000);
+  }
+  function dialogo(html) {
+    var d = document.getElementById('dialogo');
+    d.innerHTML = html;
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+  function cerrarDialogo() {
+    var d = document.getElementById('dialogo');
+    if (d.close) d.close(); else d.removeAttribute('open');
+  }
+
+  // ---------- Etapas ----------
+  var ETAPAS_EMPRESA = [
+    { clave: 'nueva', texto: 'Nuevos' },
+    { clave: 'interesa', texto: '♥ Me interesan' },
+    { clave: 'entrevista', texto: 'Entrevista' },
+    { clave: 'contratado', texto: 'Contratados' },
+    { clave: 'descartado', texto: 'No esta vez' },
+  ];
+  var ABIERTAS = ['nueva', 'interesa', 'entrevista'];
+  function estadoParaPostulante(p) {
+    switch (p.etapa) {
+      case 'nueva': return p.vista ? { t: 'La empresa vio su postulación', c: 'etiqueta-marca' } : { t: 'Enviada', c: '' };
+      case 'interesa': return { t: '♥ Le interesa a la empresa', c: 'etiqueta-correcta' };
+      case 'entrevista': return { t: 'Tiene una entrevista', c: 'etiqueta-correcta' };
+      case 'contratado': return { t: '¡Consiguió el puesto!', c: 'etiqueta-correcta' };
+      case 'descartado': return { t: 'No esta vez', c: '' };
+      case 'sin_respuesta': return { t: 'Cerrada: la empresa no respondió', c: 'etiqueta-aviso' };
+      case 'cerrada': return { t: 'El aviso se cerró', c: '' };
+      default: return { t: 'Usted la retiró', c: '' };
+    }
+  }
+  function lineaDeTiempo(p) {
+    var pasos = ['Enviada', 'Vista', 'Le interesa', 'Entrevista', 'Resultado'];
+    var hasta = { nueva: p.vista ? 1 : 0, interesa: 2, entrevista: 3, contratado: 4 }[p.etapa];
+    var final = null;
+    if (hasta === undefined) {
+      hasta = p.historial.some(function (x) { return x.etapa === 'entrevista'; }) ? 3 : p.historial.some(function (x) { return x.etapa === 'interesa'; }) ? 2 : p.vista ? 1 : 0;
+      final = estadoParaPostulante(p).t;
+    }
+    return '<ol class="linea-tiempo" aria-label="Avance de la postulación">' + pasos.map(function (t, i) {
+      if (i === 4 && final) return '<li class="final-no">' + h(final) + '</li>';
+      if (i === 4 && p.etapa === 'contratado') return '<li class="hecho">✓ Contratado</li>';
+      var clase = i < hasta ? 'hecho' : i === hasta ? 'actual' : '';
+      return '<li class="' + clase + '">' + (i <= hasta ? '✓ ' : '') + h(t) + '</li>';
+    }).join('') + '</ol>';
+  }
+  function coincidencias(p) {
+    var a = A.aviso(p.avisoId);
+    var conBuena = a.preguntas.filter(function (q) { return q.buena; });
+    var bien = a.preguntas.filter(function (q, i) { return q.buena && p.respuestas[i] === q.buena; }).length;
+    return { bien: bien, de: conBuena.length };
+  }
+
+  // ---------- Piezas compartidas ----------
+  function bloqueReputacion(empresaId) {
+    var c = A.cifraDeRespuesta(empresaId);
+    var o = A.resumenDeOpiniones(empresaId);
+    var html = '<h3>Cómo responde</h3>';
+    html += c
+      ? '<p><strong class="cifra">' + c.porcentaje + '%</strong> de las postulaciones recibieron respuesta' + (c.dias ? ', en <strong class="cifra">' + c.dias + '</strong> ' + (c.dias === 1 ? 'día' : 'días') + ' en promedio' : '') + '.</p>'
+      : '<p class="ayuda">Todavía no hay suficientes postulaciones para medirlo.</p>';
+    html += '<h3>Lo que dicen quienes postularon o trabajaron aquí</h3>';
+    if (!o.suficientes) {
+      html += '<p class="ayuda">Todavía hay pocas opiniones' + (o.total ? ' (' + o.total + ')' : '') + '. Se muestran desde ' + P.minimoOpinionesParaMostrar + ', para cuidar a quien opina.</p>';
+    } else {
+      html += o.lineas.map(function (l) {
+        return '<div><strong class="cifra">' + l.positivas + ' de ' + l.de + '</strong> ' + h(l.texto) +
+          '<div class="barra-opinion" aria-hidden="true"><span style="width:' + Math.round((l.positivas / l.de) * 100) + '%"></span></div></div>';
+      }).join('');
+    }
+    html += '<p class="nota">Solo opinan personas que postularon o trabajaron aquí por Coddvisor. Las cifras de respuesta las calcula el sistema.</p>';
+    return html;
+  }
+  function tarjetaAviso(a, s) {
+    var e = A.empresa(a.empresaId);
+    var c = A.cifraDeRespuesta(e.id);
+    var ya = s.postulante && E().postulaciones.some(function (p) { return p.avisoId === a.id && p.postulanteId === s.postulante.id; });
+    return '<a class="tarjeta tarjeta-enlace aviso-tarjeta" href="#/aviso/' + a.id + '">' +
+      '<h3>' + h(a.titulo) + '</h3>' +
+      '<div class="empresa-linea">' + h(e.nombre) + '</div>' +
+      '<div>' + sueldo(a.sueldo) + '</div>' +
+      '<div class="fila separado" style="margin-top:var(--espacio-3)">' + insignia(e) +
+      '<span class="etiqueta">' + h(a.distrito) + '</span><span class="etiqueta">' + h(a.jornada) + '</span>' +
+      (c ? '<span class="etiqueta ' + (c.porcentaje < 60 ? 'etiqueta-aviso' : 'etiqueta-marca') + '">Responde al ' + c.porcentaje + '%</span>' : '') +
+      (ya ? '<span class="etiqueta etiqueta-correcta">Ya postuló</span>' : '') + '</div>' +
+      '<p class="nota" style="margin:var(--espacio-2) 0 0">Publicado ' + h(cuando(a.publicado)) + '</p></a>';
+  }
+  function chat(p, yo) {
+    var lista = A.mensajesDe(p.id);
+    var puedeEscribir = ['interesa', 'entrevista', 'contratado'].indexOf(p.etapa) !== -1;
+    var alerta = lista.some(function (m) { return m.alerta && m.de !== yo; });
+    var html = '';
+    if (alerta) html += '<div class="caja-aviso peligro" role="alert"><span aria-hidden="true">⚠</span><div><p><strong>' + h(D.mensajes.alertaEstafa) + '</strong></p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + p.avisoId + '">Reportar</button></p></div></div>';
+    html += '<div class="chat" aria-live="polite">' + (lista.length ? lista.map(function (m) {
+      var clase = m.de === 'sistema' ? 'sistema' : m.de === yo ? 'mio' : '';
+      return '<div class="globo ' + clase + '">' + h(m.texto) + '<span class="cuando">' + h(m.de === 'sistema' ? 'Coddvisor, ' : '') + h(cuando(m.fecha)) + '</span></div>';
+    }).join('') : '<p class="nota">Todavía no hay mensajes.</p>') + '</div>';
+    if (puedeEscribir) {
+      html += '<form class="escribir" data-form="mensaje" data-pid="' + p.id + '" data-de="' + yo + '">' +
+        '<input aria-label="Mensaje" id="msj-' + p.id + '" name="texto" type="text" maxlength="500" placeholder="Escriba un mensaje" autocomplete="off" required>' +
+        '<button class="boton-2" type="submit">Enviar</button></form>';
+    } else if (yo === 'empresa' && p.etapa === 'nueva') {
+      html += '<p class="nota">Para conversar, márquela con ♥ Me interesa.</p>';
+    }
+    return html;
+  }
+  function avisosParecidos(a, excluir) {
+    var lista = E().avisos.filter(function (x) { return x.estado === 'activo' && x.oficio === a.oficio && x.id !== a.id && excluir.indexOf(x.id) === -1; }).slice(0, 2);
+    if (!lista.length) return '';
+    var s = sesion();
+    return '<section class="separado"><h2>Avisos parecidos</h2><div class="lista-avisos">' + lista.map(function (x) { return tarjetaAviso(x, s); }).join('') + '</div></section>';
+  }
+
+  // ---------- Cabecera y modo de prueba ----------
+  function cabecera() {
+    var s = sesion();
+    var derecha;
+    if (s.papel === 'postulante') {
+      derecha = '<a class="boton-texto" href="#/mis-postulaciones">Mis postulaciones</a><a class="boton-texto" href="#/perfil">Mi perfil</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
+    } else if (s.papel === 'empresa') {
+      derecha = '<a class="boton-texto" href="#/empresa">Mis avisos</a><a class="boton-texto" href="#/empresa/datos">Mi negocio</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
+    } else {
+      derecha = '<a class="boton-texto" href="#/entrar/postulante">Entrar</a><a class="boton-3" href="#/entrar/empresa">Publicar gratis</a>';
+    }
+    return '<header class="cabecera"><div class="cabecera-dentro">' +
+      '<a class="marca" href="#/sitio" title="Ir al sitio de Coddvisor"><picture><source srcset="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" media="(prefers-color-scheme: dark)"><img src="../../marca/logo/coddvisor-logotipo-horizontal.svg" alt="Coddvisor"></picture></a>' +
+      '<a class="marca marca-producto" href="#/">Empleos</a>' +
+      '<nav class="cabecera-acciones" aria-label="Cuenta">' + derecha + '</nav></div></header>';
+  }
+  function modoPrueba() {
+    var s = E().sesion;
+    var actual = s.papel === 'postulante' ? 'c-post' : s.papel === 'empresa' ? 'c-emp' : '';
+    if (s.cuentaId && s.cuentaId !== 'c-post' && s.cuentaId !== 'c-emp') actual = 'otra';
+    return '<div class="modo-prueba-dentro"><strong>Prototipo con datos de ejemplo</strong>' +
+      '<label class="fila" style="margin:0">Ver como <select data-cambio="ver-como" aria-label="Ver como">' +
+      '<option value=""' + (actual === '' ? ' selected' : '') + '>Sin cuenta</option>' +
+      '<option value="c-post"' + (actual === 'c-post' ? ' selected' : '') + '>Carlos (busca trabajo)</option>' +
+      '<option value="c-emp"' + (actual === 'c-emp' ? ' selected' : '') + '>Rosa, Panadería Trigo Dorado (busca personal)</option>' +
+      (actual === 'otra' ? '<option value="otra" selected>Su cuenta de prueba</option>' : '') + '</select></label>' +
+      '<span>Hoy: <span class="cifra">' + h(fecha(E().hoy)) + '</span></span>' +
+      '<button type="button" data-accion="avanzar" data-dias="1">+1 día</button><button type="button" data-accion="avanzar" data-dias="5">+5 días</button>' +
+      '<button type="button" data-accion="reiniciar">Empezar de cero</button>' +
+      '<a href="#/sitio">Ver el sitio de Coddvisor</a></div>';
+  }
+
+  // ---------- El sitio de Coddvisor con «Empleos» en el menú ----------
+  function vistaSitio() {
+    return {
+      sinCabecera: true,
+      html: '<div class="portada" data-tema="oscuro"><header class="cabecera-dentro" style="padding-top:var(--espacio-4);padding-bottom:var(--espacio-4);border-bottom:var(--linea) solid var(--borde)">' +
+        '<a class="marca" href="#/sitio"><img src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></a>' +
+        '<nav class="menu-sitio" aria-label="Principal">' +
+        '<span class="nota" style="color:var(--tinta)">Producto ▾</span><span class="nota" style="color:var(--tinta)">Recursos ▾</span>' +
+        '<span class="nota" style="color:var(--tinta)">Para quién es</span><span class="nota" style="color:var(--tinta)">Nosotros</span>' +
+        '<a class="menu-sitio-empleos" href="#/">Empleos <span class="etiqueta etiqueta-marca">Nuevo</span></a></nav>' +
+        '<a class="boton-2 solo-pc" href="#/sitio">Quiero probarlo →</a></header>' +
+        '<div class="portada-dentro"><p class="nota" style="letter-spacing:0.08em;text-transform:uppercase;color:var(--celeste)">Software de gestión para mypes del Perú</p>' +
+        '<h1>Vea <span style="color:var(--celeste)">cada día</span> cómo le va a su negocio.</h1>' +
+        '<p>Venta, caja, inventario y planilla en un solo lugar.</p>' +
+        '<div class="caja-aviso info separado"><span aria-hidden="true">ℹ</span><div><p><strong>Así se vería el menú del sitio.</strong> «Empleos» es la entrada nueva: lleva a la bolsa de trabajo gratis, con las mismas cuentas de Coddvisor. Las demás entradas aquí no funcionan.</p>' +
+        '<p><a class="boton" href="#/">Ir a Empleos</a></p></div></div></div></div>',
+    };
+  }
+
+  // ---------- Portada de la bolsa (sin cuenta) ----------
+  var filtros = { q: '', distrito: '', jornadas: [], soloRuc: false };
+  var filtrosAbiertos = false;
+  function vistaPortada() {
+    var s = sesion();
+    var q = A.normalizar(filtros.q);
+    var lista = E().avisos.filter(function (a) {
+      if (a.estado !== 'activo') return false;
+      var e = A.empresa(a.empresaId);
+      if (q && A.normalizar(a.titulo + ' ' + oficio(a.oficio).nombre + ' ' + e.nombre).indexOf(q) === -1) return false;
+      if (filtros.distrito && a.distrito !== filtros.distrito) return false;
+      if (filtros.jornadas.length && filtros.jornadas.indexOf(a.jornada) === -1) return false;
+      if (filtros.soloRuc && !e.rucVerificado) return false;
+      return true;
+    }).sort(function (x, y) {
+      var vx = A.empresa(x.empresaId).rucVerificado ? 1 : 0, vy = A.empresa(y.empresaId).rucVerificado ? 1 : 0;
+      return vy - vx || y.publicado - x.publicado;
+    });
+    var html = '<section class="portada"><div class="portada-dentro">' +
+      '<h1>Trabajo cerca de usted, <span class="resalte">con el sueldo a la vista.</span></h1>' +
+      '<p>Postule gratis desde su celular y sepa siempre en qué va su postulación.</p>' +
+      '<form class="buscador" data-form="buscar" role="search">' +
+      '<input type="search" name="q" aria-label="¿Qué trabajo busca?" placeholder="¿Qué trabajo busca? Por ejemplo, cocina" value="' + h(filtros.q) + '">' +
+      '<select name="distrito" aria-label="¿Dónde?"><option value="">Todos los distritos</option>' + D.distritos.map(function (d) { return '<option' + (filtros.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select>' +
+      '<button class="boton" type="submit">Buscar</button></form>' +
+      '<div class="promesas"><span>Gratis para postular y para publicar</span><span>Sueldo en cada aviso</span><span>Siempre sabrá en qué va su postulación</span></div>' +
+      '</div></section>';
+    var cuantosFiltros = filtros.jornadas.length + (filtros.soloRuc ? 1 : 0);
+    var paraNegocios = '<div class="tarjeta separado"><h3>¿Busca personal?</h3><p class="ayuda">Publique gratis en 3 minutos. Sin tope de avisos con RUC verificado y sin pagar por ver postulantes.</p><a class="boton-3 ancho" href="#/entrar/empresa">Publicar un aviso</a></div>';
+    // En el celular los filtros se pliegan para que los avisos se vean primero.
+    var abiertos = window.matchMedia('(min-width: 60rem)').matches || filtrosAbiertos;
+    html += '<div class="marco"><div class="con-filtros"><aside class="filtros" aria-label="Filtros"><details data-filtros' + (abiertos ? ' open' : '') + '><summary class="boton-3">Filtros' + (cuantosFiltros ? ' (' + cuantosFiltros + ')' : '') + '</summary><form data-form="filtros">' +
+      '<h3>Horario</h3>' + chips('jornada', D.jornadas, filtros.jornadas) +
+      '<h3>Confianza</h3><label class="check"><input type="checkbox" name="soloRuc"' + (filtros.soloRuc ? ' checked' : '') + '> Solo negocios con RUC verificado</label>' +
+      '</form></details>' +
+      '<div class="solo-pc">' + paraNegocios + '</div>' +
+      '</aside><section aria-live="polite"><div class="fila entre"><h2>' + lista.length + (lista.length === 1 ? ' aviso' : ' avisos') + '</h2>' +
+      ((filtros.q || filtros.distrito || filtros.jornadas.length || filtros.soloRuc) ? '<button class="boton-texto" type="button" data-accion="limpiar-filtros">Quitar filtros</button>' : '') + '</div>';
+    html += lista.length
+      ? '<div class="lista-avisos">' + lista.map(function (a) { return tarjetaAviso(a, s); }).join('') + '</div>'
+      : '<div class="tarjeta"><p>No encontramos avisos con eso.</p><p class="ayuda">Pruebe con otro distrito o quite algunos filtros.</p></div>';
+    html += '<div class="solo-celular">' + paraNegocios + '</div></section></div></div>';
+    return { sinMarco: true, html: html };
+  }
+
+  // ---------- Detalle del aviso ----------
+  function vistaAviso(id) {
+    var a = A.aviso(id);
+    if (!a) return '<p>Ese aviso no existe.</p><a href="#/">Ver todos los avisos</a>';
+    var e = A.empresa(a.empresaId);
+    var s = sesion();
+    var mia = s.postulante && E().postulaciones.filter(function (p) { return p.avisoId === a.id && p.postulanteId === s.postulante.id; })[0];
+    var accion;
+    if (a.estado !== 'activo') accion = '<div class="caja-aviso atencion"><span aria-hidden="true">⏸</span><p>Este aviso ya no recibe postulaciones.</p></div>';
+    else if (mia) accion = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Usted postuló ' + h(cuando(mia.fecha)) + '. Estado: <strong>' + h(estadoParaPostulante(mia).t) + '</strong>.</p><p><a class="boton-2" href="#/postulacion/' + mia.id + '">Ver mi postulación</a></p></div></div>';
+    else if (s.papel === 'empresa') accion = '<p class="nota">Está viendo el aviso como negocio.</p>';
+    else accion = '<a class="boton ancho" href="#/postular/' + a.id + '">Postular</a><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Gratis. Toma un minuto.</p>';
+
+    return '<div class="columna-ancha pila"><a class="boton-texto" href="#/">← Todos los avisos</a>' +
+      '<div><h1>' + h(a.titulo) + '</h1><p class="ayuda">' + h(e.nombre) + '</p>' + sueldo(a.sueldo) +
+      '<div class="fila" style="margin-top:var(--espacio-3)">' + insignia(e) + '<span class="etiqueta">' + h(a.distrito) + '</span><span class="etiqueta">' + h(a.jornada) + '</span><span class="etiqueta">' + a.vacantes + (a.vacantes === 1 ? ' vacante' : ' vacantes') + '</span></div>' +
+      '<p class="nota" style="margin-top:var(--espacio-2)">Publicado ' + h(cuando(a.publicado)) + '. Recibe postulaciones hasta el ' + h(fecha(a.vence)) + '.</p></div>' +
+      accion +
+      (e.rucVerificado ? '' : '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Este negocio no validó su RUC. Nunca pague para postular ni para empezar a trabajar.</p></div>') +
+      '<section class="tarjeta"><p>' + h(a.descripcion) + '</p><h3>Qué hará</h3><ul>' + a.tareas.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' +
+      (a.requisitos.length ? '<h3>Qué buscamos</h3><ul>' + a.requisitos.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' : '') +
+      (a.preguntas.length ? '<h3>Al postular le preguntarán</h3><ul>' + a.preguntas.map(function (q) { return '<li>' + h(q.texto) + '</li>'; }).join('') + '</ul>' : '') + '</section>' +
+      '<section class="tarjeta"><div class="fila entre"><h2>' + h(e.nombre) + '</h2>' + insignia(e) + '</div><p class="ayuda">' + h(e.rubro) + ', ' + h(e.distrito) + '. ' + h(e.descripcion) + '</p>' + bloqueReputacion(e.id) + '</section>' +
+      '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><div><p>Coddvisor nunca le cobra por postular. Si alguien le pide plata, repórtelo.</p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + a.id + '">¿Hay un problema con este aviso?</button></p></div></div>' +
+      avisosParecidos(a, []) + '</div>';
+  }
+
+  // ---------- Entrar ----------
+  var pendiente = null; // el código o el enlace que «se envió»
+  function vistaEntrar(papel, consulta) {
+    var volver = consulta.volver || '';
+    var otro = papel === 'empresa' ? 'postulante' : 'empresa';
+    var pest = '<nav class="pestanas" aria-label="¿Qué busca?">' +
+      '<a href="#/entrar/postulante' + (volver ? '?volver=' + encodeURIComponent(volver) : '') + '"' + (papel === 'postulante' ? ' aria-current="page"' : '') + '>Busco trabajo</a>' +
+      '<a href="#/entrar/empresa"' + (papel === 'empresa' ? ' aria-current="page"' : '') + '>Busco personal</a></nav>';
+    var google = '<button class="boton-proveedor" type="button" data-accion="google" data-papel="' + papel + '" data-volver="' + h(volver) + '"><span aria-hidden="true" style="font-weight:700;color:var(--azul-real)">G</span> Continuar con Google</button>';
+    var cuerpo;
+    if (papel === 'postulante') {
+      cuerpo = '<h1>Entre para postular</h1><p class="ayuda">Es gratis. Nunca le cobraremos por postular.</p>' + google + '<div class="o-separador">o con su celular</div>';
+      if (pendiente && pendiente.tipo === 'celular') {
+        cuerpo += '<form data-form="codigo" data-papel="postulante" data-volver="' + h(volver) + '"><div class="caja-aviso info"><span aria-hidden="true">📱</span><p>Le enviamos un código por SMS al ' + h(pendiente.celular) + '. En el prototipo, su código es <span class="codigo-prueba">' + h(pendiente.codigo) + '</span>.</p></div>' +
+          '<div class="campo separado"><label for="codigo">Código de 6 dígitos</label><input id="codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus></div>' +
+          '<button class="boton ancho" type="submit">Entrar</button><p><button class="boton-texto" type="button" data-accion="otro-celular">Usar otro número</button></p></form>';
+      } else {
+        cuerpo += '<form data-form="celular"><div class="campo"><label for="celular">Su número de celular</label><input id="celular" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="987 654 321" required></div>' +
+          '<button class="boton ancho" type="submit">Enviarme un código</button></form>';
+      }
+      cuerpo += '<p class="nota separado">¿Tiene un negocio? <a href="#/entrar/' + otro + '">Entre como negocio</a>.</p>';
+    } else {
+      cuerpo = '<h1>Publique gratis y encuentre a su próximo trabajador</h1><p class="ayuda">Entre con su cuenta de Coddvisor. Si su negocio ya usa Coddvisor, sus datos ya están.</p>' + google + '<div class="o-separador">o con su correo</div>';
+      if (pendiente && pendiente.tipo === 'correo') {
+        cuerpo += '<div class="caja-aviso info"><span aria-hidden="true">✉</span><div><p>Le enviamos un enlace a ' + h(pendiente.correo) + '. En el prototipo, ábralo aquí:</p><p><button class="boton" type="button" data-accion="abrir-enlace">Abrir el enlace</button></p></div></div>';
+      } else {
+        cuerpo += '<form data-form="correo"><div class="campo"><label for="correo">Su correo</label><input id="correo" name="correo" type="email" autocomplete="email" required></div>' +
+          '<button class="boton ancho" type="submit">Enviarme un enlace para entrar</button></form>';
+      }
+      cuerpo += '<p class="nota separado">Sin contraseñas: le enviamos un enlace cada vez. ¿Busca trabajo? <a href="#/entrar/' + otro + '">Entre como postulante</a>.</p>';
+    }
+    return '<div class="columna">' + pest + cuerpo + '</div>';
+  }
+  function entrar(papel, cuentaId, volver) {
+    A.cambiar(function (e) { e.sesion = { papel: papel, cuentaId: cuentaId }; });
+    pendiente = null;
+    var s = sesion();
+    if (papel === 'postulante') ir(s.postulante ? (volver || '/mis-postulaciones') : '/perfil' + (volver ? '?volver=' + encodeURIComponent(volver) : ''));
+    else ir(s.empresa ? '/empresa' : '/empresa/datos');
+  }
+  function cuentaNueva(metodo, nombre, contacto) {
+    var existente = E().cuentas.filter(function (c) { return c.contacto === contacto; })[0];
+    if (existente) return existente.id;
+    var id = A.nuevoId('c-');
+    A.cambiar(function (e) { e.cuentas.push({ id: id, metodo: metodo, nombre: nombre, contacto: contacto }); });
+    return id;
+  }
+
+  // ---------- Perfil del postulante ----------
+  function vistaPerfil(consulta) {
+    var s = sesion();
+    if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
+    var p = s.postulante || { nombre: s.cuenta.metodo === 'celular' ? '' : s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', whatsapp: false, cv: null };
+    var nuevo = !s.postulante;
+    return '<div class="columna"><form data-form="perfil" data-volver="' + h(consulta.volver || '') + '">' +
+      '<h1>' + (nuevo ? 'Su perfil rápido' : 'Mi perfil') + '</h1><p class="ayuda">' + (nuevo ? 'Un minuto y listo. Sirve para todas sus postulaciones.' : 'Lo que ven las empresas a las que postula.') + '</p>' +
+      '<div class="campo"><label for="nombre">Su nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(p.nombre) + '"></div>' +
+      '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (d) { return '<option' + (p.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><span class="rotulo">¿Qué trabajos busca?</span>' + chips('oficios', D.oficios.map(function (o) { return { clave: o.clave, texto: o.nombre }; }), p.oficios) + '</div>' +
+      '<div class="campo"><span class="rotulo">¿Cuánta experiencia tiene?</span>' + chips('experiencia', D.experiencias, [p.experiencia], 'radio') + '</div>' +
+      '<div class="campo"><span class="rotulo">¿Cuándo puede trabajar?</span>' + chips('disponibilidad', D.disponibilidades, p.disponibilidad) + '</div>' +
+      '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"></div>' +
+      '<label class="check"><input type="checkbox" name="whatsapp"' + (p.whatsapp ? ' checked' : '') + '> Que las empresas que me marquen ♥ puedan escribirme por WhatsApp</label>' +
+      '<div class="campo separado"><label for="cv">Su CV (opcional)</label>' + (p.cv ? '<p class="nota">Ya tiene uno: ' + h(p.cv.nombre) + '. Elija otro si quiere cambiarlo.</p>' : '<p class="nota">Si tiene un CV en PDF o Word, súmelo. Si no, su perfil basta.</p>') +
+      '<input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></div>' +
+      (nuevo ? '<label class="check"><input type="checkbox" name="acepto" required> Acepto que Coddvisor guarde mis datos para mostrarlos a las empresas a las que postule. Puedo verlos, corregirlos o borrarlos cuando quiera.</label>' : '') +
+      '<div class="error-campo" data-error hidden></div>' +
+      '<button class="boton ancho separado" type="submit">' + (nuevo ? 'Guardar y seguir' : 'Guardar cambios') + '</button></form></div>';
+  }
+  function leerArchivo(archivo) {
+    return new Promise(function (resolver) {
+      if (!archivo) { resolver(null); return; }
+      var kb = Math.round(archivo.size / 1024);
+      if (kb > P.pesoMaximoCvKb) { resolver({ nombre: archivo.name, kb: kb, datos: null }); return; }
+      var lector = new FileReader();
+      lector.onload = function () { resolver({ nombre: archivo.name, kb: kb, datos: lector.result }); };
+      lector.onerror = function () { resolver({ nombre: archivo.name, kb: kb, datos: null }); };
+      lector.readAsDataURL(archivo);
+    });
+  }
+
+  // ---------- Postular ----------
+  function vistaPostular(id) {
+    var a = A.aviso(id);
+    var s = sesion();
+    if (!a) return '<p>Ese aviso no existe.</p>';
+    if (s.papel !== 'postulante') { ir('/entrar/postulante?volver=' + encodeURIComponent('/postular/' + id)); return ''; }
+    if (!s.postulante) { ir('/perfil?volver=' + encodeURIComponent('/postular/' + id)); return ''; }
+    var ya = E().postulaciones.filter(function (p) { return p.avisoId === id && p.postulanteId === s.postulante.id; })[0];
+    if (ya) { ir('/postulacion/' + ya.id); return ''; }
+    var p = s.postulante;
+    var e = A.empresa(a.empresaId);
+    return '<div class="columna"><form data-form="postular" data-aviso="' + a.id + '">' +
+      '<a class="boton-texto" href="#/aviso/' + a.id + '">← Volver al aviso</a>' +
+      '<h1>Postular a ' + h(a.titulo) + '</h1><p class="ayuda">' + h(e.nombre) + '</p>' +
+      '<div class="tarjeta"><div class="fila entre"><h3>La empresa verá su perfil</h3><a class="boton-texto" href="#/perfil?volver=' + encodeURIComponent('/postular/' + id) + '">Cambiar</a></div>' +
+      '<p style="margin:0"><strong>' + h(p.nombre) + '</strong>, ' + h(p.distrito) + '</p><p class="nota">' + h(experiencia(p.experiencia)) + '. ' + h(p.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '. ' + h(p.disponibilidad.join(', ')) + '.</p></div>' +
+      a.preguntas.map(function (q, i) {
+        return '<div class="campo separado"><span class="rotulo">' + h(q.texto) + '</span>' + chips('r' + i, [{ clave: 'si', texto: 'Sí' }, { clave: 'no', texto: 'No' }], [], 'radio') + '</div>';
+      }).join('') +
+      '<div class="campo separado"><span class="rotulo">Su CV</span>' +
+      (p.cv ? '<label class="check"><input type="checkbox" name="usarCv" checked> Enviar mi CV (' + h(p.cv.nombre) + ')</label>' : '') +
+      '<label for="cv-post" class="nota" style="font-weight:normal">' + (p.cv ? 'O súmele otro:' : 'Opcional: súmelo si lo tiene.') + '</label><input id="cv-post" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></div>' +
+      '<div class="campo"><label for="mensaje">Un mensaje para la empresa (opcional)</label><textarea id="mensaje" name="mensaje" maxlength="' + P.largoMensajePostulacion + '" placeholder="Por ejemplo: vivo cerca y puedo empezar ya."></textarea></div>' +
+      '<div class="error-campo" data-error hidden></div>' +
+      '<button class="boton ancho" type="submit">Enviar postulación</button>' +
+      '<p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Le avisaremos en cada paso. Si la empresa no responde en ' + P.plazoRespuestaDias + ' días, se lo diremos.</p></form></div>';
+  }
+
+  // ---------- Mis postulaciones ----------
+  function vistaMisPostulaciones() {
+    var s = sesion();
+    if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
+    if (!s.postulante) { ir('/perfil'); return ''; }
+    var mias = E().postulaciones.filter(function (p) { return p.postulanteId === s.postulante.id; }).sort(function (x, y) { return y.movida - x.movida; });
+    var enCurso = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; });
+    var terminadas = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) === -1; });
+    function fila(p) {
+      var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
+      var nuevos = A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).length;
+      return '<a class="tarjeta tarjeta-enlace" href="#/postulacion/' + p.id + '"><div class="fila entre"><h3 style="margin:0">' + h(a.titulo) + '</h3><span class="etiqueta ' + st.c + '">' + h(st.t) + '</span></div>' +
+        '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p><div class="solo-pc">' + lineaDeTiempo(p) + '</div></a>';
+    }
+    var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
+    return '<div class="columna-ancha pila"><h1>Mis postulaciones</h1>' +
+      (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa a la empresa y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
+      (enCurso.length ? '<h2>En curso</h2>' + enCurso.map(fila).join('') : '') +
+      (terminadas.length ? '<h2 class="separado">Terminadas</h2>' + terminadas.map(fila).join('') : '') +
+      '<section class="tarjeta separado"><h2>Avisos nuevos por WhatsApp</h2>' +
+      (alertas.length ? '<p class="ayuda">Le avisamos cuando salga un aviso de:</p><div class="fila">' + alertas.map(function (x) { return '<span class="etiqueta etiqueta-marca">' + h(oficio(x.oficio).nombre) + '</span>'; }).join('') + '</div>' : '<p class="ayuda">Todavía no tiene alertas.</p>') +
+      '<p class="nota separado">En el prototipo no se envían mensajes de verdad.</p>' +
+      '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section></div>';
+  }
+
+  // ---------- Una postulación, vista por quien postuló ----------
+  function vistaPostulacion(id) {
+    var s = sesion();
+    var p = A.postulacion(id);
+    if (!p || !s.postulante || p.postulanteId !== s.postulante.id) { ir('/mis-postulaciones'); return ''; }
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
+    var queSigue = {
+      nueva: 'La empresa tiene hasta el ' + fecha(p.fecha + P.plazoRespuestaDias) + ' para responder. Si no responde, se lo diremos y cerraremos la postulación para que no siga esperando.',
+      interesa: 'Ya puede conversar con la empresa aquí abajo.',
+      entrevista: 'Revise los datos de la entrevista en la conversación.',
+      contratado: 'Coordine su primer día por aquí.',
+      descartado: 'Esta vez no fue. Le mostramos avisos parecidos abajo.',
+      sin_respuesta: 'La empresa no respondió a tiempo. Eso queda en su cifra de respuesta, que ven todos.',
+      cerrada: 'El aviso se cerró antes de que la empresa decidiera.',
+      retirada: 'Usted retiró esta postulación.',
+    }[p.etapa];
+    var puedeOpinar = !p.opinada && p.historial.some(function (x) { return ['interesa', 'entrevista', 'contratado'].indexOf(x.etapa) !== -1; }) && ABIERTAS.indexOf(p.etapa) === -1 || (!p.opinada && p.etapa === 'contratado');
+    var opinion = '';
+    if (p.opinada) opinion = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><p>Gracias por su opinión. Ayuda a otras personas a elegir dónde postular.</p></div>';
+    else if (puedeOpinar) {
+      opinion = '<form class="tarjeta" data-form="opinion" data-pid="' + p.id + '"><h2>¿Cómo le fue con ' + h(e.nombre) + '?</h2><p class="nota">Su opinión se suma a la de otras personas. La empresa no sabe quién respondió, y se muestra cuando hay al menos ' + P.minimoOpinionesParaMostrar + '.</p>' +
+        D.preguntasDeOpinion.filter(function (q) { return !q.soloContratados || p.etapa === 'contratado'; }).map(function (q) {
+          return '<div class="campo"><span class="rotulo">' + h(q.texto) + '</span>' + chips(q.clave, q.respuestas, [], 'radio') + '</div>';
+        }).join('') + '<div class="error-campo" data-error hidden></div><button class="boton" type="submit">Enviar mi opinión</button></form>';
+    }
+    return '<div class="columna-ancha pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a>' +
+      '<div><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
+      '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>' + lineaDeTiempo(p) + '<p>' + h(queSigue) + '</p></div>' +
+      '<section class="tarjeta"><h2>Conversación</h2>' + chat(p, 'postulante') + '</section>' +
+      opinion +
+      (ABIERTAS.indexOf(p.etapa) !== -1 ? '<p><button class="boton-texto" type="button" data-accion="retirar" data-pid="' + p.id + '">Retirar mi postulación</button></p>' : '') +
+      (['descartado', 'sin_respuesta', 'cerrada'].indexOf(p.etapa) !== -1 ? avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; })) : '') +
+      '</div>';
+  }
+
+  // ---------- Datos del negocio ----------
+  function vistaDatosEmpresa() {
+    var s = sesion();
+    if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
+    var e = s.empresa || { nombre: '', rubro: '', distrito: '', descripcion: '', ruc: '', rucVerificado: false };
+    var nuevo = !s.empresa;
+    return '<div class="columna"><form data-form="empresa">' +
+      '<h1>' + (nuevo ? 'Cuéntenos de su negocio' : 'Mi negocio') + '</h1><p class="ayuda">' + (nuevo ? 'Lo verán quienes postulen. Si su negocio ya usa Coddvisor, esto se llena solo.' : 'Lo que ven los postulantes.') + '</p>' +
+      '<div class="campo"><label for="en">Nombre del negocio</label><input id="en" name="nombre" type="text" required value="' + h(e.nombre) + '"></div>' +
+      '<div class="campo"><label for="er">¿A qué se dedica?</label><select id="er" name="rubro" required><option value="">Elija una opción</option>' + D.rubros.map(function (r) { return '<option' + (e.rubro === r ? ' selected' : '') + '>' + h(r) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="ed">Distrito</label><select id="ed" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (d) { return '<option' + (e.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="ex">En una frase, ¿cómo es su negocio? (opcional)</label><input id="ex" name="descripcion" type="text" maxlength="160" value="' + h(e.descripcion) + '"></div>' +
+      '<div class="campo"><label for="eruc">RUC (opcional)</label>' +
+      (e.rucVerificado ? '<p>' + insignia(e) + '</p>' : '<input id="eruc" name="ruc" type="text" inputmode="numeric" maxlength="11" value="' + h(e.ruc || '') + '" placeholder="20123456789">') +
+      '<p class="nota">Con RUC verificado sus avisos llevan la insignia, salen primero y no tienen tope. Sin RUC puede tener ' + P.avisosActivosSinRuc + ' avisos a la vez.</p></div>' +
+      '<div class="error-campo" data-error hidden></div>' +
+      '<button class="boton ancho" type="submit">' + (nuevo ? 'Guardar y publicar mi primer aviso' : 'Guardar cambios') + '</button></form></div>';
+  }
+
+  // ---------- Panel del negocio ----------
+  function vistaPanelEmpresa() {
+    var s = sesion();
+    if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
+    if (!s.empresa) { ir('/empresa/datos'); return ''; }
+    var e = s.empresa;
+    var avisos = E().avisos.filter(function (a) { return a.empresaId === e.id; }).sort(function (x, y) {
+      var o = { activo: 0, vencido: 1, cerrado: 2 };
+      return o[x.estado] - o[y.estado] || y.publicado - x.publicado;
+    });
+    var esperando = E().postulaciones.filter(function (p) {
+      var a = A.aviso(p.avisoId);
+      return a.empresaId === e.id && p.etapa === 'nueva' && (p.fecha + P.plazoRespuestaDias) - E().hoy <= 3;
+    });
+    var html = '<div class="pila"><div class="fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div><a class="boton" href="#/empresa/publicar">Publicar un aviso gratis</a></div>';
+    if (!e.rucVerificado) html += '<div class="caja-aviso info"><span aria-hidden="true">✓</span><p>Valide su RUC: sus avisos saldrán primero, con la insignia, y sin tope. <a href="#/empresa/datos">Validar ahora</a></p></div>';
+    if (esperando.length) {
+      var porAviso = esperando[0].avisoId;
+      html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
+    }
+    if (!avisos.length) html += '<div class="tarjeta"><h2>Aquí verá sus avisos</h2><p class="ayuda">Publique el primero: elige el oficio, pone el sueldo y listo. Toma 3 minutos.</p></div>';
+    html += avisos.map(function (a) {
+      var ps = A.postulacionesDeAviso(a.id);
+      function n(et) { return ps.filter(function (p) { return p.etapa === et; }).length; }
+      var est = a.estado === 'activo'
+        ? '<span class="etiqueta etiqueta-correcta">Activo</span> <span class="nota">vence ' + h(cuando(a.vence)) + '</span>'
+        : a.estado === 'vencido' ? '<span class="etiqueta etiqueta-aviso">Venció ' + h(cuando(a.vence)) + '</span>' : '<span class="etiqueta">Cerrado</span>';
+      return '<section class="tarjeta"><div class="fila entre"><h2 style="margin:0">' + h(a.titulo) + '</h2><div>' + est + '</div></div>' +
+        '<div style="margin:var(--espacio-2) 0">' + sueldo(a.sueldo) + '</div>' +
+        '<div class="fila">' + ETAPAS_EMPRESA.map(function (et) { return '<span class="etiqueta' + (et.clave === 'nueva' && n('nueva') ? ' etiqueta-aviso' : '') + '">' + h(et.texto) + ': <strong class="cifra">' + n(et.clave) + '</strong></span>'; }).join('') + '</div>' +
+        '<div class="fila separado"><a class="boton-2" href="#/empresa/aviso/' + a.id + '">Ver postulantes</a>' +
+        (a.estado === 'vencido' ? '<button class="boton-3" type="button" data-accion="renovar" data-aviso="' + a.id + '">Renovar ' + P.duracionAvisoDias + ' días</button>' : '') +
+        (a.estado === 'activo' ? '<button class="boton-texto" type="button" data-accion="cerrar-aviso" data-aviso="' + a.id + '">Cerrar aviso</button>' : '') + '</div></section>';
+    }).join('');
+    html += '<section class="tarjeta"><h2>Así lo ven los postulantes</h2>' + bloqueReputacion(e.id) + '</section></div>';
+    return html;
+  }
+
+  // ---------- Publicar un aviso: tres pasos ----------
+  var CLAVE_BORRADOR = 'coddvisor-empleos-borrador';
+  var borrador = null;
+  function borradorNuevo(e) {
+    return { paso: 1, oficio: '', titulo: '', descripcion: '', tareas: '', requisitos: '', preguntas: [], sueldoTipo: 'fijo', min: '', max: '', periodo: 'mes', jornada: '', distrito: e.distrito, vacantes: 1, revisado: false };
+  }
+  function guardarBorrador() { try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(borrador)); } catch (err) { /* sin almacenamiento */ } }
+  function leerBorrador(e) {
+    if (borrador) return borrador;
+    try { var t = localStorage.getItem(CLAVE_BORRADOR); if (t) { borrador = JSON.parse(t); return borrador; } } catch (err) { /* sin almacenamiento */ }
+    borrador = borradorNuevo(e);
+    return borrador;
+  }
+  function textoDelBorrador(b) {
+    return [b.titulo, b.descripcion, b.tareas, b.requisitos].concat(b.preguntas.map(function (q) { return q.texto; })).join(' ');
+  }
+  function vistaPublicar() {
+    var s = sesion();
+    if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
+    if (!s.empresa) { ir('/empresa/datos'); return ''; }
+    var e = s.empresa;
+    var b = leerBorrador(e);
+    var tope = !e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc;
+    var pasos = '<ol class="pasos" aria-label="Paso ' + b.paso + ' de 3">' + [1, 2, 3].map(function (i) { return '<li class="' + (i <= b.paso ? 'hecho' : '') + '"></li>'; }).join('') + '</ol>';
+    var html = '<div class="columna"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' + pasos;
+    if (tope) html += '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Para publicar más a la vez, <a href="#/empresa/datos">valide su RUC</a> o cierre uno.</p></div>';
+    if (b.paso === 1) {
+      html += '<form data-form="paso1" data-vivo="paso1"><h1>¿A quién busca?</h1><p class="ayuda">Elija un oficio y le armamos el aviso. Puede cambiar todo.</p>' +
+        '<div class="campo">' + chips('oficio', D.oficios.map(function (o) { return { clave: o.clave, texto: o.nombre }; }), [b.oficio], 'radio') + '</div>' +
+        (b.oficio ? '<div class="campo"><label for="pt">Título del aviso</label><input id="pt" name="titulo" type="text" maxlength="80" required value="' + h(b.titulo) + '"></div>' +
+          '<div class="campo"><label for="pd">Descripción</label><textarea id="pd" name="descripcion">' + h(b.descripcion) + '</textarea></div>' +
+          '<div class="campo"><label for="pta">Qué hará (una tarea por línea)</label><textarea id="pta" name="tareas">' + h(b.tareas) + '</textarea></div>' +
+          '<div class="campo"><label for="pr">Qué busca (uno por línea)</label><textarea id="pr" name="requisitos">' + h(b.requisitos) + '</textarea></div>' +
+          '<button class="boton ancho" type="submit">Siguiente: sueldo y horario</button>' : '') + '</form>';
+    } else if (b.paso === 2) {
+      html += '<form data-form="paso2" data-vivo="paso2"><h1>Sueldo y horario</h1><p class="ayuda">El sueldo es obligatorio. Así le llegan personas que ya aceptan sus condiciones.</p>' +
+        '<div class="campo"><span class="rotulo">El sueldo es</span>' + chips('sueldoTipo', [{ clave: 'fijo', texto: 'Un monto fijo' }, { clave: 'rango', texto: 'Un rango' }], [b.sueldoTipo], 'radio') + '</div>' +
+        '<div class="fila" style="align-items:flex-end"><div class="campo" style="flex:1"><label for="smin">' + (b.sueldoTipo === 'rango' ? 'Desde (S/)' : 'Monto (S/)') + '</label><input id="smin" name="min" type="number" min="1" inputmode="numeric" required value="' + h(b.min) + '"></div>' +
+        (b.sueldoTipo === 'rango' ? '<div class="campo" style="flex:1"><label for="smax">Hasta (S/)</label><input id="smax" name="max" type="number" min="1" inputmode="numeric" required value="' + h(b.max) + '"></div>' : '') + '</div>' +
+        '<div class="campo">' + chips('periodo', D.periodosSueldo, [b.periodo], 'radio') + '</div>' +
+        '<div class="campo"><span class="rotulo">Horario</span>' + chips('jornada', D.jornadas, [b.jornada], 'radio') + '</div>' +
+        '<div class="campo"><label for="sd">¿Dónde es el trabajo?</label><select id="sd" name="distrito">' + D.distritos.map(function (d) { return '<option' + (b.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="campo"><label for="sv">¿Cuántas personas busca?</label><input id="sv" name="vacantes" type="number" min="1" max="50" inputmode="numeric" value="' + h(b.vacantes) + '"></div>' +
+        '<div class="error-campo" data-error hidden></div>' +
+        '<div class="fila"><button class="boton-3" type="button" data-accion="paso" data-paso="1">Atrás</button><button class="boton" type="submit" style="flex:1">Siguiente: revisar</button></div></form>';
+    } else {
+      var disc = A.tieneFrase(textoDelBorrador(b), D.frasesQueDiscriminan);
+      var estafa = A.tieneFrase(textoDelBorrador(b), D.frasesDeEstafa);
+      var vista = { titulo: b.titulo, sueldo: { tipo: b.sueldoTipo, min: Number(b.min), max: Number(b.max || b.min), periodo: b.periodo } };
+      html += '<form data-form="paso3" data-vivo="paso3"><h1>Preguntas y revisión</h1><p class="ayuda">Preguntas de sí o no para ordenar a los postulantes. Nadie queda fuera por responder distinto: usted decide.</p>' +
+        b.preguntas.map(function (q, i) {
+          return '<div class="tarjeta" style="margin-bottom:var(--espacio-2)"><label for="pq' + i + '">Pregunta ' + (i + 1) + '</label><input id="pq' + i + '" name="q' + i + '" type="text" value="' + h(q.texto) + '">' +
+            '<div class="fila entre" style="margin-top:var(--espacio-2)"><label class="fila" style="margin:0;font-weight:normal">Busca que respondan <select name="b' + i + '" style="width:auto"><option value="si"' + (q.buena === 'si' ? ' selected' : '') + '>Sí</option><option value="no"' + (q.buena === 'no' ? ' selected' : '') + '>No</option><option value=""' + (!q.buena ? ' selected' : '') + '>Me da igual</option></select></label>' +
+            '<button class="boton-texto" type="button" data-accion="quitar-pregunta" data-i="' + i + '">Quitar</button></div></div>';
+        }).join('') +
+        '<p><button class="boton-texto" type="button" data-accion="sumar-pregunta">+ Sumar una pregunta</button></p>' +
+        (disc ? '<div class="caja-aviso peligro" role="alert"><span aria-hidden="true">⚠</span><div><p><strong>Revise estas palabras: ' + h(disc.join(', ')) + '.</strong> La ley prohíbe pedir edad, sexo, aspecto o estado civil en un aviso. Cámbielas si son un requisito.</p>' +
+          '<label class="check"><input type="checkbox" name="revisado"' + (b.revisado ? ' checked' : '') + '> Revisé el texto: no es un requisito para contratar</label></div></div>' : '') +
+        (estafa ? '<div class="caja-aviso atencion" role="alert"><span aria-hidden="true">⚠</span><p>Su aviso menciona <strong>' + h(estafa.join(', ')) + '</strong>. En Coddvisor nunca se le cobra al postulante: ni uniforme, ni examen, ni curso. Si lo da usted, dígalo así: «le damos el uniforme».</p></div>' : '') +
+        '<h2 class="separado">Así se verá</h2><div class="tarjeta"><h3>' + h(vista.titulo) + '</h3><p class="ayuda">' + h(e.nombre) + '</p>' + sueldo(vista.sueldo) +
+        '<div class="fila" style="margin-top:var(--espacio-2)">' + insignia(e) + '<span class="etiqueta">' + h(b.distrito) + '</span><span class="etiqueta">' + h(b.jornada) + '</span></div></div>' +
+        '<p class="nota">Recibe postulaciones por ' + P.duracionAvisoDias + ' días. Después vence solo y lo renueva con un toque.</p>' +
+        '<div class="fila separado"><button class="boton-3" type="button" data-accion="paso" data-paso="2">Atrás</button><button class="boton" type="submit" style="flex:1"' + ((disc && !b.revisado) || tope ? ' disabled' : '') + '>Publicar aviso</button></div></form>';
+    }
+    return html + '</div>';
+  }
+
+  // ---------- Tablero de postulantes ----------
+  function vistaTablero(id, consulta) {
+    var s = sesion();
+    var a = A.aviso(id);
+    if (s.papel !== 'empresa' || !s.empresa || !a || a.empresaId !== s.empresa.id) { ir('/empresa'); return ''; }
+    // Abrir el tablero es ver las postulaciones nuevas: el postulante lo sabe.
+    var sinVer = A.postulacionesDeAviso(id).filter(function (p) { return p.etapa === 'nueva' && !p.vista; });
+    if (sinVer.length) {
+      sinVer.forEach(function (p) { p.vista = E().hoy; });
+      A.guardar();
+    }
+    var ps = A.postulacionesDeAviso(id);
+    var col = consulta.col || 'nueva';
+    var contratados = ps.filter(function (p) { return p.etapa === 'contratado'; }).length;
+    function mini(p) {
+      var per = A.postulante(p.postulanteId), c = coincidencias(p);
+      var resto = p.fecha + P.plazoRespuestaDias - E().hoy;
+      var botones = {
+        nueva: [['interesa', '♥ Me interesa', 'amor'], ['descartado', 'No esta vez']],
+        interesa: [['entrevista', 'Entrevista'], ['contratado', 'Contratar'], ['descartado', 'No esta vez']],
+        entrevista: [['contratado', 'Contratar'], ['descartado', 'No esta vez']],
+        contratado: [],
+        descartado: [['interesa', 'Reconsiderar']],
+      }[p.etapa] || [];
+      return '<article class="tarjeta"><h4><a href="#/empresa/postulante/' + p.id + '">' + h(per.nombre) + '</a></h4>' +
+        '<div class="nota">' + h(per.distrito) + ', ' + h(experiencia(per.experiencia).toLowerCase()) + '</div>' +
+        (c.de ? '<div class="nota">Respondió como usted busca: ' + c.bien + ' de ' + c.de + '</div>' : '') +
+        (per.cv ? '<div class="nota">📎 Con CV</div>' : '') +
+        (p.etapa === 'nueva' ? '<div class="nota" style="color:' + (resto <= 3 ? 'var(--error)' : 'var(--texto-3)') + '">Responda en ' + resto + (resto === 1 ? ' día' : ' días') + '</div>' : '') +
+        '<div class="acciones-mini">' + botones.map(function (b) { return '<button type="button" class="' + (b[2] || '') + '" data-accion="gesto" data-gesto="' + b[0] + '" data-pid="' + p.id + '">' + h(b[1]) + '</button>'; }).join('') +
+        '<button type="button" data-accion="ver" data-pid="' + p.id + '">Ver</button></div></article>';
+    }
+    var html = '<div class="pila"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' +
+      '<div class="fila entre"><div><h1>' + h(a.titulo) + '</h1>' + sueldo(a.sueldo) + '</div>' +
+      '<div class="fila"><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Estamos buscando: ' + a.titulo + '. Postule gratis aquí: ' + location.href.split('#')[0] + '#/aviso/' + a.id) + '">Compartir por WhatsApp</a>' +
+      (a.estado === 'activo' ? '<button class="boton-texto" type="button" data-accion="cerrar-aviso" data-aviso="' + a.id + '">Cerrar aviso</button>' : '') + '</div></div>';
+    if (a.estado === 'activo' && contratados >= a.vacantes) {
+      html += '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Ya cubrió ' + (a.vacantes === 1 ? 'la vacante' : 'las ' + a.vacantes + ' vacantes') + '. ¿Cierra el aviso? Les avisaremos a los demás con un mensaje amable.</p><p><button class="boton-2" type="button" data-accion="cerrar-aviso" data-aviso="' + a.id + '">Cerrar y avisar</button></p></div></div>';
+    }
+    if (a.estado !== 'activo') html += '<div class="caja-aviso atencion"><span aria-hidden="true">⏸</span><p>Este aviso ' + (a.estado === 'vencido' ? 'venció' : 'está cerrado') + ' y ya no recibe postulaciones.</p></div>';
+
+    // Computadora: columnas.
+    html += '<div class="tablero">' + ETAPAS_EMPRESA.map(function (et) {
+      var lista = ps.filter(function (p) { return p.etapa === et.clave; });
+      return '<section class="columna-tablero" aria-label="' + h(et.texto) + '"><h3><span>' + h(et.texto) + '</span><span class="cifra">' + lista.length + '</span></h3>' +
+        (lista.length ? lista.map(mini).join('') : '<p class="vacio">' + (et.clave === 'nueva' ? 'Sin postulaciones nuevas.' : 'Nadie por ahora.') + '</p>') + '</section>';
+    }).join('') + '</div>';
+
+    // Celular: una tarjeta grande con tres gestos, o la lista de otra columna.
+    html += '<div class="tarjetero"><nav class="selector-columnas" aria-label="Columnas">' + ETAPAS_EMPRESA.map(function (et) {
+      var n = ps.filter(function (p) { return p.etapa === et.clave; }).length;
+      return '<a class="' + (et.clave === col ? 'boton-2' : 'boton-3') + '" href="#/empresa/aviso/' + a.id + '?col=' + et.clave + '"' + (et.clave === col ? ' aria-current="page"' : '') + '>' + h(et.texto) + ' (' + n + ')</a>';
+    }).join('') + '</nav>';
+    var deCol = ps.filter(function (p) { return p.etapa === col; });
+    if (col === 'nueva') {
+      if (!deCol.length) html += '<div class="tarjeta"><p>Revisó a todos los nuevos.</p><p class="ayuda">Cuando llegue alguien más, aparecerá aquí.</p></div>';
+      else {
+        var p = deCol[0], per = A.postulante(p.postulanteId);
+        html += '<p class="nota">' + deCol.length + (deCol.length === 1 ? ' por revisar' : ' por revisar') + '. Deslice a la derecha si le interesa y a la izquierda si no.</p>' +
+          '<article class="tarjeta persona-grande" data-deslizar data-pid="' + p.id + '">' + fichaPostulante(p, per) + '</article>' +
+          '<div class="tres-gestos"><button class="gesto" type="button" data-accion="gesto" data-gesto="descartado" data-pid="' + p.id + '"><span class="icono" aria-hidden="true">✕</span>No esta vez</button>' +
+          '<button class="gesto amor" type="button" data-accion="gesto" data-gesto="interesa" data-pid="' + p.id + '"><span class="icono" aria-hidden="true">♥</span>Me interesa</button>' +
+          '<button class="gesto contratar" type="button" data-accion="gesto" data-gesto="contratado" data-pid="' + p.id + '"><span class="icono" aria-hidden="true">✓</span>Contratar</button></div>';
+      }
+    } else {
+      html += deCol.length ? deCol.map(mini).join('') : '<p class="vacio">Nadie por ahora.</p>';
+    }
+    html += '</div>';
+
+    var cerradas = ps.filter(function (p) { return ['sin_respuesta', 'cerrada', 'retirada'].indexOf(p.etapa) !== -1; });
+    if (cerradas.length) {
+      html += '<details class="tarjeta"><summary>Cerradas (' + cerradas.length + ')</summary><table class="tabla-simple"><tbody>' + cerradas.map(function (p) {
+        return '<tr><td>' + h(A.postulante(p.postulanteId).nombre) + '</td><td>' + h({ sin_respuesta: 'Se cerró sin respuesta', cerrada: 'Aviso cerrado', retirada: 'La persona la retiró' }[p.etapa]) + '</td><td>' + h(cuando(p.movida)) + '</td></tr>';
+      }).join('') + '</tbody></table></details>';
+    }
+    return { html: html + '</div>', montar: montarDeslizar };
+  }
+  function fichaPostulante(p, per) {
+    var a = A.aviso(p.avisoId);
+    return '<h2>' + h(per.nombre) + '</h2><p class="ayuda" style="margin:0">' + h(per.distrito) + '. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
+      '<div class="fila" style="margin:var(--espacio-3) 0"><span class="etiqueta">' + h(experiencia(per.experiencia)) + '</span>' + per.disponibilidad.map(function (d) { return '<span class="etiqueta">' + h(d) + '</span>'; }).join('') + '</div>' +
+      '<p class="nota">Busca: ' + h(per.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '</p>' +
+      (p.mensaje ? '<blockquote class="tarjeta" style="margin:var(--espacio-3) 0;background:var(--superficie)">«' + h(p.mensaje) + '»</blockquote>' : '') +
+      (a.preguntas.length ? '<div>' + a.preguntas.map(function (q, i) {
+        // Solo lleva ✓ la respuesta que el negocio dijo buscar; si le da igual, va sin marca.
+        var r = p.respuestas[i], bien = !!q.buena && r === q.buena;
+        return '<div class="respuesta-filtro"><span>' + h(q.texto) + '</span><strong style="color:' + (bien ? 'var(--correcto)' : 'var(--texto-2)') + '">' + (bien ? '✓ ' : '') + (r === 'si' ? 'Sí' : 'No') + '</strong></div>';
+      }).join('') + '</div>' : '') +
+      cvHtml(p.cv || per.cv);
+  }
+  function cvHtml(cv) {
+    if (!cv) return '<p class="nota separado">Sin CV: postuló con su perfil.</p>';
+    return '<p class="separado">' + (cv.datos ? '<a class="boton-3" href="' + cv.datos + '" download="' + h(cv.nombre) + '">📎 Ver CV (' + h(cv.nombre) + ')</a>' : '<span class="etiqueta">📎 ' + h(cv.nombre) + '</span> <span class="nota">En el prototipo no se guardó el archivo.</span>') + '</p>';
+  }
+  function montarDeslizar() {
+    var el = document.querySelector('[data-deslizar]');
+    if (!el || !window.PointerEvent) return;
+    var x0 = null, dx = 0;
+    el.addEventListener('pointerdown', function (ev) { x0 = ev.clientX; dx = 0; });
+    el.addEventListener('pointermove', function (ev) {
+      if (x0 === null) return;
+      dx = ev.clientX - x0;
+      if (Math.abs(dx) < 10) return; // un toque no es un deslizamiento: los enlaces siguen funcionando
+      if (!el.classList.contains('arrastrando')) { el.classList.add('arrastrando'); el.setPointerCapture(ev.pointerId); }
+      el.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 30 + 'deg)';
+    });
+    function soltar() {
+      if (x0 === null) return;
+      x0 = null; el.classList.remove('arrastrando');
+      if (Math.abs(dx) > 110) gesto(el.getAttribute('data-pid'), dx > 0 ? 'interesa' : 'descartado');
+      else el.style.transform = '';
+    }
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+  }
+
+  // ---------- Un postulante, visto por el negocio ----------
+  function vistaPostulanteEmpresa(id) {
+    var s = sesion();
+    var p = A.postulacion(id);
+    if (!p || s.papel !== 'empresa' || !s.empresa || A.aviso(p.avisoId).empresaId !== s.empresa.id) { ir('/empresa'); return ''; }
+    if (!p.vista) { p.vista = E().hoy; A.guardar(); }
+    var per = A.postulante(p.postulanteId), a = A.aviso(p.avisoId);
+    var conversan = ['interesa', 'entrevista', 'contratado'].indexOf(p.etapa) !== -1;
+    var botones = {
+      nueva: [['interesa', '♥ Me interesa', 'boton-2'], ['descartado', 'No esta vez', 'boton-3']],
+      interesa: [['entrevista', 'Invitar a entrevista', 'boton-2'], ['contratado', 'Contratar', 'boton-2'], ['descartado', 'No esta vez', 'boton-3']],
+      entrevista: [['contratado', 'Contratar', 'boton-2'], ['descartado', 'No esta vez', 'boton-3']],
+      descartado: [['interesa', 'Reconsiderar', 'boton-3']],
+    }[p.etapa] || [];
+    var estado = ETAPAS_EMPRESA.filter(function (x) { return x.clave === p.etapa; })[0];
+    var huboEntrevista = p.historial.some(function (x) { return x.etapa === 'entrevista'; });
+    return '<div class="columna-ancha pila"><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">← ' + h(a.titulo) + '</a>' +
+      '<section class="tarjeta">' + (estado ? '<span class="etiqueta etiqueta-marca">' + h(estado.texto) + '</span>' : '') + fichaPostulante(p, per) +
+      '<div class="fila separado">' + botones.map(function (b) { return '<button class="' + b[2] + '" type="button" data-accion="gesto" data-gesto="' + b[0] + '" data-pid="' + p.id + '">' + h(b[1]) + '</button>'; }).join('') + '</div></section>' +
+      '<section class="tarjeta"><h2>Conversación</h2>' +
+      (conversan && per.whatsapp && per.celular ? '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/' + D.pais.prefijoTelefono + h(per.celular.replace(/\D/g, '')) + '?text=' + encodeURIComponent('Hola ' + per.nombre + ', le escribimos de ' + s.empresa.nombre + ' por su postulación a ' + a.titulo + '.') + '">Escribir por WhatsApp</a></p><p class="nota">Esta persona autorizó que le escriban por WhatsApp. Lo que se habla allá no queda aquí.</p>' : '') +
+      (conversan && !per.whatsapp ? '<p class="nota">Esta persona prefiere conversar por aquí.</p>' : '') +
+      chat(p, 'empresa') + '</section>' +
+      (huboEntrevista ? '<section class="tarjeta"><h2>Solo para su negocio</h2><p class="nota">Esto no se publica ni lo ven otros negocios.</p><span class="rotulo">¿Vino a la entrevista?</span><div class="fila">' +
+        [['si', 'Sí vino'], ['no', 'No vino']].map(function (o) { return '<button class="' + (p.nota.asistio === o[0] ? 'boton-2' : 'boton-3') + '" type="button" data-accion="asistio" data-pid="' + p.id + '" data-valor="' + o[0] + '"' + (p.nota.asistio === o[0] ? ' aria-pressed="true"' : '') + '>' + h(o[1]) + '</button>'; }).join('') + '</div></section>' : '') +
+      '</div>';
+  }
+
+  // ---------- Gestos del negocio ----------
+  function gesto(pid, cual) {
+    var p = A.postulacion(pid);
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), per = A.postulante(p.postulanteId);
+    if (cual === 'entrevista') {
+      dialogo('<form data-form="entrevista" data-pid="' + pid + '"><h2>Invitar a ' + h(per.nombre) + ' a una entrevista</h2>' +
+        '<div class="campo"><label for="ef">Día</label><input id="ef" name="dia" type="date" required value="' + new Date((E().hoy + 2) * 86400000).toISOString().slice(0, 10) + '"></div>' +
+        '<div class="campo"><label for="eh">Hora</label><input id="eh" name="hora" type="time" required value="10:00"></div>' +
+        '<div class="campo"><label for="el">¿Dónde?</label><input id="el" name="lugar" type="text" required value="En el local de ' + h(e.distrito) + '"></div>' +
+        '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Enviar invitación</button></div></form>');
+      return;
+    }
+    A.cambiar(function () {
+      if (!p.vista) p.vista = E().hoy;
+      var texto = cual === 'interesa' ? D.mensajes.meInteresa : cual === 'descartado' ? D.mensajes.noEstaVez : D.mensajes.contratado;
+      A.moverEtapa(p, cual, A.plantilla(texto, a.titulo, e.nombre));
+    });
+    var aviso = {
+      interesa: 'Le avisamos a ' + per.nombre + '. Ya pueden conversar.',
+      descartado: 'Le enviamos un mensaje amable a ' + per.nombre + '.',
+      contratado: per.nombre + ' quedó contratado. Le avisamos.',
+    }[cual];
+    render();
+    flotante(aviso, true);
+  }
+
+  // ---------- Reportar ----------
+  function abrirReporte(avisoId) {
+    dialogo('<form data-form="reporte" data-aviso="' + avisoId + '"><h2>¿Qué pasa con este aviso?</h2>' +
+      '<div class="campo">' + D.motivosDeReporte.map(function (m, i) { return '<label class="check"><input type="radio" name="motivo" value="' + h(m) + '"' + (i === 0 ? ' required' : '') + '> ' + h(m) + '</label>'; }).join('') + '</div>' +
+      '<p class="nota">Lo revisa una persona del equipo. Si le pidieron plata o algo grave, también puede denunciarlo a la policía.</p>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Enviar reporte</button></div></form>');
+  }
+
+  // ---------- Acciones (clics) ----------
+  var acciones = {
+    deshacer: function () { if (A.deshacer()) { render(); flotante('Listo, se deshizo.'); } },
+    salir: function () { A.cambiar(function (e) { e.sesion = { papel: null, cuentaId: null }; }); ir('/'); },
+    avanzar: function (el) {
+      var n = Number(el.getAttribute('data-dias'));
+      A.cambiar(function (e) { e.hoy += n; });
+      render();
+      flotante('Pasaron ' + n + (n === 1 ? ' día' : ' días') + '. Hoy es ' + fecha(E().hoy) + '.');
+    },
+    reiniciar: function () { A.reiniciar(); borrador = null; try { localStorage.removeItem(CLAVE_BORRADOR); } catch (err) { /* nada */ } ir('/'); flotante('Datos de ejemplo de nuevo.'); },
+    'limpiar-filtros': function () { filtros = { q: '', distrito: '', jornadas: [], soloRuc: false }; render(); },
+    google: function (el) {
+      var papel = el.getAttribute('data-papel'), volver = el.getAttribute('data-volver');
+      var demo = papel === 'empresa' ? A.cuenta('c-emp') : A.cuenta('c-post');
+      dialogo('<h2>Elija una cuenta de Google</h2><p class="nota">Simulado en el prototipo.</p>' +
+        '<button class="boton-proveedor" type="button" data-accion="google-cuenta" data-cuenta="' + demo.id + '" data-papel="' + papel + '" data-volver="' + h(volver) + '">' + h(demo.nombre) + ' <span class="nota">' + h(demo.contacto) + '</span></button>' +
+        '<form data-form="google-otra" data-papel="' + papel + '" data-volver="' + h(volver) + '"><div class="campo"><label for="go">Otra cuenta: su nombre</label><input id="go" name="nombre" type="text" required></div>' +
+        '<div class="campo"><label for="gc">Su correo de Google</label><input id="gc" name="correo" type="email" required></div>' +
+        '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Continuar</button></div></form>');
+    },
+    'google-cuenta': function (el) { cerrarDialogo(); entrar(el.getAttribute('data-papel'), el.getAttribute('data-cuenta'), el.getAttribute('data-volver')); },
+    'otro-celular': function () { pendiente = null; render(); },
+    'abrir-enlace': function () {
+      var id = cuentaNueva('correo', pendiente.correo.split('@')[0], pendiente.correo);
+      entrar('empresa', id, '');
+    },
+    'cerrar-dialogo': cerrarDialogo,
+    reportar: function (el) { abrirReporte(el.getAttribute('data-aviso')); },
+    retirar: function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function () { A.moverEtapa(p, 'retirada', null); });
+      render();
+      flotante('Retiró su postulación.', true);
+    },
+    'alertas-perfil': function () {
+      var s = sesion();
+      A.cambiar(function (e) {
+        s.postulante.oficios.forEach(function (o) {
+          if (!e.alertas.some(function (x) { return x.postulanteId === s.postulante.id && x.oficio === o; })) e.alertas.push({ postulanteId: s.postulante.id, oficio: o, canal: 'whatsapp' });
+        });
+      });
+      render();
+      flotante('Le avisaremos por WhatsApp de los avisos nuevos.');
+    },
+    gesto: function (el) { gesto(el.getAttribute('data-pid'), el.getAttribute('data-gesto')); },
+    ver: function (el) { ir('/empresa/postulante/' + el.getAttribute('data-pid')); },
+    asistio: function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function () { p.nota.asistio = el.getAttribute('data-valor'); });
+      render();
+    },
+    renovar: function (el) {
+      var a = A.aviso(el.getAttribute('data-aviso'));
+      var e = A.empresa(a.empresaId);
+      if (!e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc) { flotante('Ya tiene ' + P.avisosActivosSinRuc + ' avisos activos. Valide su RUC o cierre uno.'); return; }
+      A.cambiar(function (est) {
+        a.estado = 'activo'; a.vence = est.hoy + P.duracionAvisoDias;
+        a.historial.push({ fecha: est.hoy, texto: 'Renovado' });
+      });
+      render();
+      flotante('Renovado hasta el ' + fecha(a.vence) + '.', true);
+    },
+    'cerrar-aviso': function (el) {
+      var a = A.aviso(el.getAttribute('data-aviso'));
+      var e = A.empresa(a.empresaId);
+      var abiertas = A.postulacionesDeAviso(a.id).filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; });
+      A.cambiar(function (est) {
+        a.estado = 'cerrado';
+        a.historial.push({ fecha: est.hoy, texto: 'Cerrado' });
+        abiertas.forEach(function (p) { A.moverEtapa(p, 'cerrada', A.plantilla(D.mensajes.avisoCerrado, a.titulo, e.nombre)); });
+      });
+      render();
+      flotante('Aviso cerrado.' + (abiertas.length ? ' Les avisamos a ' + abiertas.length + (abiertas.length === 1 ? ' persona.' : ' personas.') : ''), true);
+    },
+    paso: function (el) { borrador.paso = Number(el.getAttribute('data-paso')); guardarBorrador(); render(); },
+    'sumar-pregunta': function () { borrador.preguntas.push({ texto: '', buena: 'si' }); guardarBorrador(); render(); },
+    'quitar-pregunta': function (el) { borrador.preguntas.splice(Number(el.getAttribute('data-i')), 1); guardarBorrador(); render(); },
+  };
+
+  // ---------- Formularios ----------
+  function error(form, texto) {
+    var el = form.querySelector('[data-error]');
+    if (el) { el.textContent = texto; el.hidden = false; el.setAttribute('role', 'alert'); }
+  }
+  var formularios = {
+    buscar: function (f) {
+      filtros.q = f.q.value.trim();
+      filtros.distrito = f.distrito.value;
+      render();
+    },
+    celular: function (f) {
+      var n = f.celular.value.replace(/\D/g, '');
+      if (n.length !== D.pais.digitosCelular) { f.celular.setCustomValidity('Escriba los ' + D.pais.digitosCelular + ' dígitos de su celular.'); f.reportValidity(); f.celular.setCustomValidity(''); return; }
+      pendiente = { tipo: 'celular', celular: n, codigo: String(Math.floor(100000 + Math.random() * 900000)) };
+      render();
+    },
+    codigo: function (f) {
+      if (f.codigo.value.trim() !== pendiente.codigo) { f.codigo.setCustomValidity('Ese código no es. Revise el mensaje.'); f.reportValidity(); f.codigo.setCustomValidity(''); return; }
+      var id = cuentaNueva('celular', '', pendiente.celular);
+      entrar('postulante', id, f.getAttribute('data-volver'));
+    },
+    correo: function (f) { pendiente = { tipo: 'correo', correo: f.correo.value.trim() }; render(); },
+    'google-otra': function (f) {
+      cerrarDialogo();
+      var id = cuentaNueva('google', f.nombre.value.trim(), f.correo.value.trim());
+      entrar(f.getAttribute('data-papel'), id, f.getAttribute('data-volver'));
+    },
+    perfil: function (f) {
+      var oficios = valores(f, 'oficios'), exp = valores(f, 'experiencia')[0], disp = valores(f, 'disponibilidad');
+      if (!oficios.length) return error(f, 'Elija al menos un trabajo que busca.');
+      if (!exp) return error(f, 'Cuéntenos cuánta experiencia tiene.');
+      if (f.whatsapp.checked && f.celular.value.replace(/\D/g, '').length !== D.pais.digitosCelular) return error(f, 'Para que le escriban por WhatsApp, escriba su celular.');
+      leerArchivo(f.cv.files[0]).then(function (cv) {
+        var s = sesion();
+        A.cambiar(function (e) {
+          var datos = { nombre: f.nombre.value.trim(), distrito: f.distrito.value, oficios: oficios, experiencia: exp, disponibilidad: disp, celular: f.celular.value.replace(/\D/g, ''), whatsapp: f.whatsapp.checked };
+          if (s.postulante) {
+            for (var k in datos) s.postulante[k] = datos[k];
+            if (cv) s.postulante.cv = cv;
+          } else {
+            datos.id = A.nuevoId('p-'); datos.cuentaId = s.cuenta.id; datos.cv = cv; datos.consentimiento = e.hoy;
+            e.postulantes.push(datos);
+          }
+        });
+        var volver = f.getAttribute('data-volver');
+        flotante(cv && !cv.datos ? 'Perfil guardado. Su CV pesa mucho para el prototipo: guardamos solo su nombre.' : 'Perfil guardado.');
+        ir(volver || '/mis-postulaciones');
+      });
+    },
+    postular: function (f) {
+      var a = A.aviso(f.getAttribute('data-aviso'));
+      var respuestas = a.preguntas.map(function (q, i) { return valores(f, 'r' + i)[0]; });
+      if (respuestas.some(function (r) { return !r; })) return error(f, 'Responda todas las preguntas con Sí o No.');
+      leerArchivo(f.cv.files[0]).then(function (cvNuevo) {
+        var s = sesion();
+        var usar = f.usarCv && f.usarCv.checked ? s.postulante.cv : null;
+        var id = A.nuevoId('q');
+        A.cambiar(function (e) {
+          e.postulaciones.push({
+            id: id, avisoId: a.id, postulanteId: s.postulante.id, fecha: e.hoy, respuestas: respuestas,
+            mensaje: f.mensaje.value.trim(), etapa: 'nueva', vista: null, movida: e.hoy,
+            historial: [{ fecha: e.hoy, etapa: 'nueva' }], nota: { asistio: null }, opinada: false, cv: cvNuevo || usar,
+          });
+        });
+        ir('/postulacion/' + id);
+        flotante('¡Listo! Su postulación llegó a ' + A.empresa(a.empresaId).nombre + '.');
+      });
+    },
+    mensaje: function (f) {
+      var texto = f.texto.value.trim();
+      if (!texto) return;
+      var m;
+      A.cambiar(function () { m = A.agregarMensaje(f.getAttribute('data-pid'), f.getAttribute('data-de'), texto); });
+      render();
+      if (m.alerta && f.getAttribute('data-de') === 'empresa') flotante('Su mensaje habla de pagos. Recuerde: al postulante no se le cobra nada.');
+      var campo = document.querySelector('[data-form="mensaje"] input');
+      if (campo) campo.focus();
+    },
+    opinion: function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid'));
+      var preguntas = D.preguntasDeOpinion.filter(function (q) { return !q.soloContratados || p.etapa === 'contratado'; });
+      var r = {};
+      for (var i = 0; i < preguntas.length; i++) {
+        var v = valores(f, preguntas[i].clave)[0];
+        if (!v) return error(f, 'Responda todas las preguntas.');
+        r[preguntas[i].clave] = v;
+      }
+      A.cambiar(function (e) {
+        e.opiniones.push({ id: A.nuevoId('o'), empresaId: A.aviso(p.avisoId).empresaId, postulacionId: p.id, fecha: e.hoy, respuestas: r });
+        p.opinada = true;
+      });
+      render();
+      flotante('Gracias por su opinión.');
+    },
+    empresa: function (f) {
+      var s = sesion();
+      var ruc = f.ruc ? f.ruc.value.replace(/\D/g, '') : '';
+      if (ruc && !A.rucConFormaValida(ruc)) return error(f, 'Ese RUC no es válido. Revise los 11 dígitos, o déjelo vacío por ahora.');
+      var nuevo = !s.empresa;
+      A.cambiar(function (e) {
+        var datos = { nombre: f.nombre.value.trim(), rubro: f.rubro.value, distrito: f.distrito.value, descripcion: f.descripcion.value.trim() };
+        var emp = s.empresa;
+        if (!emp) {
+          emp = { id: A.nuevoId('e'), cuentaId: s.cuenta.id, ruc: null, rucVerificado: false, historico: { total: 0, respondidas: 0, dias: 0 } };
+          e.empresas.push(emp);
+        }
+        for (var k in datos) emp[k] = datos[k];
+        // En el prototipo, un RUC con forma válida cuenta como verificado. El sistema real lo consulta a SUNAT.
+        if (ruc) { emp.ruc = ruc; emp.rucVerificado = true; }
+      });
+      flotante(ruc ? 'Listo. Su RUC quedó verificado.' : 'Datos guardados.');
+      ir(nuevo ? '/empresa/publicar' : '/empresa');
+    },
+    paso1: function (f) {
+      if (!borrador.titulo.trim()) return;
+      borrador.paso = 2; guardarBorrador(); render(); window.scrollTo(0, 0);
+    },
+    paso2: function (f) {
+      var min = Number(borrador.min), max = Number(borrador.max);
+      if (!(min > 0)) return error(f, 'Escriba el sueldo. Es obligatorio.');
+      if (borrador.sueldoTipo === 'rango' && !(max > min)) return error(f, 'En un rango, el «hasta» debe ser mayor que el «desde».');
+      if (!borrador.jornada) return error(f, 'Elija el horario.');
+      borrador.paso = 3; guardarBorrador(); render(); window.scrollTo(0, 0);
+    },
+    paso3: function () {
+      var s = sesion(), e = s.empresa, b = borrador;
+      if (!e.rucVerificado && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc) return;
+      var id = A.nuevoId('a');
+      A.cambiar(function (est) {
+        est.avisos.push({
+          id: id, empresaId: e.id, oficio: b.oficio, titulo: b.titulo.trim(), descripcion: b.descripcion.trim(),
+          tareas: lineas(b.tareas), requisitos: lineas(b.requisitos),
+          preguntas: b.preguntas.filter(function (q) { return q.texto.trim(); }).map(function (q) { return { texto: q.texto.trim(), buena: q.buena || null }; }),
+          sueldo: { tipo: b.sueldoTipo, min: Number(b.min), max: Number(b.sueldoTipo === 'rango' ? b.max : b.min), periodo: b.periodo },
+          jornada: b.jornada, distrito: b.distrito, vacantes: Number(b.vacantes) || 1,
+          publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', historial: [{ fecha: est.hoy, texto: 'Publicado' }],
+        });
+      });
+      borrador = null;
+      try { localStorage.removeItem(CLAVE_BORRADOR); } catch (err) { /* nada */ }
+      ir('/empresa/aviso/' + id);
+      flotante('¡Su aviso está publicado! Recibe postulaciones hasta el ' + fecha(A.aviso(id).vence) + '.');
+    },
+    entrevista: function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid'));
+      var dia = new Date(f.dia.value + 'T00:00:00Z');
+      var texto = 'Entrevista: ' + dia.toLocaleDateString(D.pais.idioma, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' a las ' + f.hora.value + ', ' + f.lugar.value.trim() + '.';
+      cerrarDialogo();
+      A.cambiar(function () { A.moverEtapa(p, 'entrevista', texto); });
+      render();
+      flotante('Le enviamos la invitación a ' + A.postulante(p.postulanteId).nombre + '.', true);
+    },
+    reporte: function (f) {
+      var motivo = valores(f, 'motivo')[0];
+      A.cambiar(function (e) { e.reportes.push({ id: A.nuevoId('r'), avisoId: f.getAttribute('data-aviso'), motivo: motivo, fecha: e.hoy, cuentaId: e.sesion.cuentaId }); });
+      cerrarDialogo();
+      flotante('Gracias. Una persona del equipo lo revisará.');
+    },
+  };
+
+  // Lo que se escribe en el borrador se guarda al momento (nunca se pierde lo escrito).
+  function vivo(f) {
+    var nombre = f.getAttribute('data-vivo');
+    var b = borrador;
+    if (nombre === 'paso1') {
+      var elegido = valores(f, 'oficio')[0];
+      if (elegido && elegido !== b.oficio) {
+        var o = oficio(elegido);
+        b.oficio = elegido; b.titulo = o.nombre; b.descripcion = o.descripcion;
+        b.tareas = o.tareas.join('\n'); b.requisitos = o.requisitos.join('\n');
+        b.preguntas = o.preguntas.map(function (q) { return { texto: q.texto, buena: q.buena }; });
+        guardarBorrador(); render(); return;
+      }
+      ['titulo', 'descripcion', 'tareas', 'requisitos'].forEach(function (k) { if (f[k]) b[k] = f[k].value; });
+    } else if (nombre === 'paso2') {
+      var tipo = valores(f, 'sueldoTipo')[0];
+      b.min = f.min.value; if (f.max) b.max = f.max.value;
+      b.periodo = valores(f, 'periodo')[0] || b.periodo;
+      b.jornada = valores(f, 'jornada')[0] || b.jornada;
+      b.distrito = f.distrito.value; b.vacantes = f.vacantes.value;
+      if (tipo !== b.sueldoTipo) { b.sueldoTipo = tipo; guardarBorrador(); render(); return; }
+    } else if (nombre === 'paso3') {
+      b.preguntas.forEach(function (q, i) { if (f['q' + i]) { q.texto = f['q' + i].value; q.buena = f['b' + i].value; } });
+      var antes = b.revisado;
+      b.revisado = !!(f.revisado && f.revisado.checked);
+      guardarBorrador();
+      if (antes !== b.revisado) render();
+      return;
+    }
+    guardarBorrador();
+  }
+
+  // ---------- Rutas ----------
+  var rutas = [
+    [/^\/?$/, vistaPortada],
+    [/^\/sitio$/, vistaSitio],
+    [/^\/aviso\/([\w-]+)$/, vistaAviso],
+    [/^\/entrar\/(postulante|empresa)$/, vistaEntrar],
+    [/^\/perfil$/, vistaPerfil],
+    [/^\/postular\/([\w-]+)$/, vistaPostular],
+    [/^\/mis-postulaciones$/, vistaMisPostulaciones],
+    [/^\/postulacion\/([\w-]+)$/, vistaPostulacion],
+    [/^\/empresa$/, vistaPanelEmpresa],
+    [/^\/empresa\/datos$/, vistaDatosEmpresa],
+    [/^\/empresa\/publicar$/, vistaPublicar],
+    [/^\/empresa\/aviso\/([\w-]+)$/, vistaTablero],
+    [/^\/empresa\/postulante\/([\w-]+)$/, vistaPostulanteEmpresa],
+  ];
+  var rutaAnterior = null;
+  function render() {
+    var completo = location.hash.replace(/^#/, '') || '/';
+    var partes = completo.split('?');
+    var camino = partes[0], consulta = {};
+    (partes[1] || '').split('&').forEach(function (par) {
+      if (!par) return;
+      var kv = par.split('=');
+      consulta[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || '');
+    });
+    var resultado = '<p>No encontramos esa página.</p><a href="#/">Ir a Empleos</a>';
+    for (var i = 0; i < rutas.length; i++) {
+      var m = camino.match(rutas[i][0]);
+      if (m) {
+        var args = m.slice(1);
+        args.push(consulta);
+        resultado = rutas[i][1].apply(null, args);
+        break;
+      }
+    }
+    if (resultado === '') return; // la vista pidió ir a otra ruta
+    var v = typeof resultado === 'string' ? { html: resultado } : resultado;
+    var desplazamiento = window.scrollY;
+    raiz.innerHTML = (v.sinCabecera ? '' : cabecera()) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>');
+    document.getElementById('prueba').innerHTML = modoPrueba();
+    if (v.montar) v.montar();
+    if (camino !== rutaAnterior) window.scrollTo(0, 0); else window.scrollTo(0, desplazamiento);
+    rutaAnterior = camino;
+  }
+
+  // ---------- Arranque ----------
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-accion]');
+    if (!el) return;
+    var fn = acciones[el.getAttribute('data-accion')];
+    if (fn) { ev.preventDefault(); fn(el, ev); }
+  });
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target.closest('form[data-form]');
+    if (!f) return;
+    ev.preventDefault();
+    var fn = formularios[f.getAttribute('data-form')];
+    if (fn) fn(f);
+  });
+  document.addEventListener('input', function (ev) {
+    var f = ev.target.closest('form[data-vivo]');
+    if (f && ev.target.type !== 'radio' && ev.target.type !== 'checkbox') vivo(f);
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.getAttribute('data-cambio') === 'ver-como') {
+      var id = t.value;
+      if (id === 'otra') return;
+      A.cambiar(function (e) { e.sesion = id ? { papel: id === 'c-emp' ? 'empresa' : 'postulante', cuentaId: id } : { papel: null, cuentaId: null }; });
+      ir(id === 'c-emp' ? '/empresa' : id === 'c-post' ? '/mis-postulaciones' : '/');
+      return;
+    }
+    var vf = t.closest('form[data-vivo]');
+    if (vf && (t.type === 'radio' || t.type === 'checkbox' || t.tagName === 'SELECT')) { vivo(vf); return; }
+    var ff = t.closest('form[data-form="filtros"]');
+    if (ff) { filtros.jornadas = valores(ff, 'jornada'); filtros.soloRuc = ff.soloRuc.checked; filtrosAbiertos = true; render(); }
+  });
+  window.addEventListener('hashchange', render);
+
+  A.leer();
+  A.aplicarReglas();
+  A.guardar();
+  render();
+})();

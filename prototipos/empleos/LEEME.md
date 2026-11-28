@@ -1,0 +1,76 @@
+# Empleos Coddvisor: prototipo navegable
+
+Una bolsa de trabajo gratis, vista desde los dos lados: quien busca trabajo y
+quien busca personal. Sirve para probar el flujo con personas antes de aprobar
+el módulo. La propuesta está en
+[arquitectura/propuestas/empleos.md](../../arquitectura/propuestas/empleos.md).
+
+**No es el sistema.** No toca la base, no pasa por `npm run verificar` y no se
+publica: vive fuera de `sistema/` y de `web/`. Los datos son de ejemplo y se
+guardan solo en el navegador de quien lo abre. Los negocios y las personas son
+inventados.
+
+## Cómo abrirlo
+
+Desde la raíz del repositorio:
+
+```bash
+python3 -m http.server 8080
+```
+
+Y en el navegador: <http://localhost:8080/prototipos/empleos/>
+
+Hace falta abrirlo desde la raíz, porque usa los colores de
+`marca/colores.css` y las medidas de `sistema/diseno/medidas.css`.
+
+## La franja de prueba
+
+Arriba de todo está la franja «Prototipo con datos de ejemplo»:
+
+- **Ver como**: cambia entre sin cuenta, Carlos (busca trabajo) y Rosa, de la
+  Panadería Trigo Dorado (busca personal).
+- **+1 día, +5 días**: adelanta el reloj para ver los plazos: el aviso que
+  vence y la postulación que se cierra sola si la empresa no responde.
+- **Empezar de cero**: vuelve a los datos de ejemplo.
+- **Ver el sitio de Coddvisor**: el menú del sitio con la entrada «Empleos».
+
+## Qué probar
+
+1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Empleos».
+2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con su
+   celular: el código aparece en pantalla. Llene el perfil rápido (el CV es
+   opcional), responda las preguntas y envíe. Verá el estado y el plazo.
+3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
+   En el celular, una tarjeta por persona con tres gestos: ✕ No esta vez,
+   ♥ Me interesa y ✓ Contratar. También se desliza.
+4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
+   uniforme por Yape» y vea la alerta en los dos lados.
+5. **Publicar un aviso.** Como negocio nuevo, entre con un correo, ponga un
+   RUC (se revisa su forma) y publique en tres pasos. Escriba «buena
+   presencia» en la descripción y vea la revisión.
+6. **El plazo.** Avance 10 días: las postulaciones sin respuesta se cierran
+   con un mensaje amable y bajan la cifra de respuesta del negocio.
+7. **Opinar.** Como Carlos, abra «Almacén para la campaña» (lo contrataron) y
+   responda las preguntas cerradas.
+
+## Qué es simulado
+
+- Entrar con Google, el código por SMS y el enlace por correo.
+- La verificación del RUC: el prototipo solo revisa la forma y el dígito
+  verificador. El sistema real lo consulta a SUNAT.
+- Las alertas por WhatsApp y el botón «Escribir por WhatsApp», que abre
+  WhatsApp de verdad con un mensaje listo.
+- El CV: se guarda en el navegador solo si pesa poco.
+
+## Archivos
+
+| Archivo | Qué tiene |
+|---|---|
+| `index.html` | La página. |
+| `datos.js` | Lo que puede variar: oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
+| `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
+| `app.js` | Las pantallas y lo que hace cada botón. |
+| `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
+
+Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
+real salen del catálogo de textos (EX-19).
