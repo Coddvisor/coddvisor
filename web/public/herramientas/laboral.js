@@ -53,6 +53,15 @@
     meses += Math.floor(dias / 30);
     return { meses: meses, dias: dias % 30 };
   };
+  /** El tiempo trabajado dentro de un período (fechas ISO, incluidas): desde el ingreso si entró
+      después de que empezó, hasta el cese si se fue antes de que terminara, y menos las faltas.
+      { desde, hasta, ingreso, cese, faltas } → { meses, dias } */
+  L.tiempoEnPeriodo = function (o) {
+    var desde = L.fecha(o.desde), hasta = L.fecha(o.hasta);
+    if (o.ingreso) { var i = L.fecha(o.ingreso); if (i > desde) desde = i; }
+    if (o.cese) { var c = L.fecha(o.cese); if (c < hasta) hasta = c; }
+    return L.menosFaltas(L.tiempo(desde, hasta), o.faltas || 0);
+  };
   /** Resta días de falta a un tiempo { meses, dias }. */
   L.menosFaltas = function (t, faltas) {
     var r = { meses: t.meses, dias: t.dias - (faltas || 0) };
@@ -112,7 +121,15 @@
     var porMeses = Math.round(rem / 12 * o.meses), porDias = Math.round(rem / 360 * o.dias);
     return { remuneracion: rem, porMeses: porMeses, porDias: porDias, total: porMeses + porDias, criterioMtpe: o.regimen !== 'general' };
   };
-  /** No tomadas a tiempo, solo régimen general: un sueldo por el descanso + uno de indemnización. */
+  /** El año de vacaciones que corre: el día en que cumplió (o cumplirá) su último año de trabajo y
+      el día hasta el que debe tomar esas vacaciones, un año después (D. Leg. 713, arts. 10 y 23).
+      ingreso y hoy son fechas (hoy, con su hora). → { gana, limite } */
+  L.cicloVacacional = function (ingreso, hoy) {
+    var anio = new Date(ingreso); anio.setFullYear(ingreso.getFullYear() + 1);
+    while (new Date(anio.getFullYear() + 1, anio.getMonth(), anio.getDate()) <= hoy) anio.setFullYear(anio.getFullYear() + 1);
+    var limite = new Date(anio); limite.setFullYear(anio.getFullYear() + 1);
+    return { gana: anio, limite: limite };
+  };
   /** No tomadas a tiempo (D. Leg. 713, art. 23). En la MYPE, 15 días por el descanso + 15 de indemnización:
       criterio adoptado por Coddvisor, la lectura más usada (la literal del art. 23 c) daría un sueldo
       completo de indemnización). mype: true para que la página muestre esa nota. */
@@ -131,6 +148,12 @@
     var porMeses = Math.round(base * o.meses / (mitad ? 24 : 12));
     var porDias = Math.round(base * o.dias / (mitad ? 720 : 360));
     return { base: base, porMeses: porMeses, porDias: porDias, total: porMeses + porDias };
+  };
+  /** La gratificación de diciembre que entra en la CTS de mayo si la persona no escribe otra: la de su
+      régimen, con la base del mes y los meses completos de julio a diciembre. Para la microempresa,
+      que no deposita CTS, se propone la del régimen general. */
+  L.gratiParaCts = function (regimen, mensual, meses) {
+    return L.gratificacion({ regimen: regimen === 'micro' ? 'general' : regimen, base: mensual, meses: meses }).grati;
   };
 
   /* ---------- Costo real de un integrante (Ley 26790; Ley 30334; TUO Ley MYPE arts. 50, 63-64) ---------- */
@@ -160,6 +183,12 @@
       netoMes: netoMes, persona: persona, diferencia: anual - persona
     };
   };
+  /** Sueldo del mes de quien cobra por horas: tarifa × horas a la semana × 52 semanas ÷ 12 meses. */
+  L.sueldoPorHoras = function (tarifa, horasSemana) { return Math.round(tarifa * horasSemana * 52 / 12); };
+  /** ¿Hay retención de renta de quinta? Si lo que gana en el año (12 sueldos, las gratificaciones y su
+      bonificación) pasa de 7 UIT (Ley del Impuesto a la Renta, arts. 46 y 75). La retiene el negocio,
+      pero no es un costo suyo. c es lo que devuelve L.costoReal. */
+  L.retieneQuinta = function (mensual, c, uit) { return mensual * 12 + (c.gratiCada + c.bonifCada) * 2 > uit * 7; };
   /** Descuento mensual de pensión a la persona. p = datos de src/datos/laboral.ts (pensiones).
       { sistema: 'onp'|'afp', afp (nombre), mixta, mensual, fecha } */
   L.pension = function (o, p) {

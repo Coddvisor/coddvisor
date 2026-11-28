@@ -2,7 +2,8 @@
 // Herramienta gratis: conteo de inventario por talla y color, por sede.
 // Promesa: la persona arma cada modelo (colores y tallas), cuenta prenda por prenda y ve qué falta y
 // qué sobra en cada talla y color, en unidades y en soles si anotó el costo. Se usa sin registrarse
-// y nada sale de su computadora: todo el cálculo está en public/herramientas/inventario.js.
+// y nada sale de su computadora: la cuenta está en public/herramientas/inventario-cuenta.js (con sus
+// pruebas en web/pruebas/inventario.test.mjs) y la pantalla en public/herramientas/inventario.js.
 // No es una fórmula legal: es una resta. No necesita revisor colegiado.
 //
 // Diseño aprobado por la fundadora el 22-nov-2026 (notas: herramienta-inventario-talla-color.md):
@@ -152,5 +153,6 @@ const listas = [
   </div>
 </section>
 
+<script is:inline src={conVersion('/herramientas/inventario-cuenta.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/inventario.js')} defer></script>
 </Base>

@@ -1,11 +1,11 @@
 /* Herramienta gratis: conteo de inventario por talla y color.
    Todo ocurre en el navegador de la persona: no se envía nada a ningún servidor.
+   La cuenta (diferencias, valor de lo que falta, dónde buscar, el archivo para Excel y el ejemplo)
+   está en inventario-cuenta.js (CoddvisorInventario): aquí se arma la hoja, se guarda y se pinta.
 
    Cada modelo tiene sus colores (filas) y sus tallas (columnas). En cada celda se anota:
    - Contó: lo que se encontró, en unidades enteras desde 0.
    - Debería haber: lo que dice el cuaderno o el sistema. Es opcional.
-   Diferencia = contó − debería haber (0: cuadra; > 0: sobra; < 0: falta). Una celda vacía en «contó»
-   cuenta como 0 solo si tiene «debería haber»: sin ese número NO se dice «falta» ni «sobra».
 
    Conteo a ciegas por defecto: «debería haber» y las diferencias se ocultan hasta que la persona marca
    «Mostrar debería haber». Así quien cuenta no copia el número esperado.
@@ -15,52 +15,20 @@
    herramienta funciona igual. */
 (function () {
   'use strict';
+  var V = window.CoddvisorInventario;
   var form = document.getElementById('inventario');
-  if (!form) return;
+  if (!form || !V) return;
 
   var CLAVE = 'coddvisor-inventario-v1';
-  var MAX = 30; // tallas o colores por modelo: más que eso ya no es un modelo, son varios
-  var SEP = '\u0001';
+  var MAX = V.MAX, SEP = V.SEP;
+  var centimos = V.centimos, soles = V.soles, entero = V.entero, unidades = V.unidades, lista = V.lista, tiene = V.tiene;
   var modelos = [];
   var $ = function (s, base) { return (base || form).querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
   var caja = $('[data-modelos]');
   var barra = document.querySelector('[data-barra]');
 
-  /* ---------- Números ---------- */
-  function centimos(texto) {
-    var s = String(texto || '').trim().replace(/\s/g, '');
-    if (s === '') return null;
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else s = s.replace(',', '.');
-    if (!/^\d+(\.\d{0,2})?$/.test(s)) return NaN;
-    return Math.round(parseFloat(s) * 100);
-  }
-  function soles(c) {
-    return 'S/ ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-  /* Solo enteros desde 0. Se toman las cifras del comienzo: «3,5» es 3 (no 35) y «-4» queda vacío.
-     Vacío = null, que no es lo mismo que 0. */
-  function entero(texto) {
-    var m = /^\s*(\d+)/.exec(String(texto || ''));
-    return m ? Math.min(99999, parseInt(m[1], 10)) : null;
-  }
-  function unidades(n) { return n + (n === 1 ? ' unidad' : ' unidades'); }
-
-  /* ---------- Listas de tallas y colores ---------- */
-  function lista(texto, mayusculas) {
-    var vistos = {}, out = [];
-    String(texto || '').split(/[,;\n]/).forEach(function (x) {
-      var v = x.trim().replace(/\s+/g, ' ');
-      if (!v) return;
-      v = mayusculas ? v.toUpperCase() : v.charAt(0).toUpperCase() + v.slice(1);
-      var k = v.toLowerCase();
-      if (vistos[k]) return; // «M» y «m» son la misma talla
-      vistos[k] = 1; out.push(v);
-    });
-    return out;
-  }
-  function tiene(arr, v) { return arr.some(function (x) { return x.toLowerCase() === v.toLowerCase(); }); }
+  /* ---------- Celdas ---------- */
   function celda(m, color, talla) {
     var k = color + SEP + talla;
     if (!m.c[k]) m.c[k] = { n: null, d: null };
@@ -115,90 +83,48 @@
       ? 'Escriba debajo de cada número cuánto debería haber, según su cuaderno o su sistema. Deje vacío lo que no sepa.'
       : 'Conteo a ciegas: quien cuenta no ve cuánto debería haber, así no lo copia. Al terminar, marque la casilla de arriba.';
 
-    var contado = 0, deberia = 0, conDeb = 0, faltan = 0, sobran = 0, valorFalta = 0, sinCosto = {};
-    var difs = [], pistas = [], unicas = [];
-
-    modelos.forEach(function (m) {
-      var totM = 0, faltasM = [], sobrasM = [];
+    var k = V.cuenta(modelos);
+    // Cada celda muestra su diferencia y su estado; cada bloque, lo que se contó del modelo.
+    modelos.forEach(function (m, i) {
       var bloque = caja.querySelector('details[data-id="' + m.id + '"]');
+      if (!bloque) return;
       m.colores.forEach(function (co) {
         m.tallas.forEach(function (t) {
-          var x = celda(m, co, t);
-          var n = x.n || 0;
-          contado += n; totM += n;
-          var div = bloque ? bloque.querySelector('.inv-celda[data-co="' + CSS.escape(co) + '"][data-t="' + CSS.escape(t) + '"]') : null;
-          var e = '';
-          if (x.d !== null) {
-            conDeb++; deberia += x.d;
-            var dif = n - x.d;
-            if (dif < 0) {
-              e = 'falta'; faltan -= dif; faltasM.push({ co: co, t: t, dif: dif });
-              if (m.costo !== null) valorFalta += -dif * m.costo; else sinCosto[m.nombre] = 1;
-              if (x.d === 1 && n === 0) unicas.push(m.nombre + ' ' + co.toLowerCase() + ', talla ' + t);
-            } else if (dif > 0) { e = 'sobra'; sobran += dif; sobrasM.push({ co: co, t: t, dif: dif }); }
-            else e = 'ok';
-            if (dif !== 0) difs.push(m.nombre + ', ' + co + ', ' + t + ': ' + (dif < 0 ? 'falta ' + (-dif) : 'sobra ' + dif));
-            if (div) div.querySelector('.inv-dif').textContent = dif === 0 ? '✓' : (dif > 0 ? '+' + dif : '−' + (-dif));
-          } else if (div) div.querySelector('.inv-dif').textContent = '';
-          if (div) div.setAttribute('data-e', ver ? e : '');
+          var div = bloque.querySelector('.inv-celda[data-co="' + CSS.escape(co) + '"][data-t="' + CSS.escape(t) + '"]');
+          if (!div) return;
+          var x = k.modelos[i].celdas[co + SEP + t];
+          div.querySelector('.inv-dif').textContent = x.dif === null ? '' : (x.dif === 0 ? '✓' : (x.dif > 0 ? '+' + x.dif : '−' + (-x.dif)));
+          div.setAttribute('data-e', ver ? x.e : '');
         });
       });
-      if (bloque) bloque.querySelector('[data-tot]').textContent = unidades(totM);
-
-      // Dónde buscar: patrones dentro del mismo modelo.
-      if (faltasM.length && sobrasM.length) {
-        var vecina = null, color = null;
-        faltasM.forEach(function (f) {
-          sobrasM.forEach(function (s) {
-            var a = m.tallas.indexOf(f.t), b = m.tallas.indexOf(s.t);
-            if (!vecina && f.co === s.co && Math.abs(a - b) === 1) vecina = [f, s];
-            if (!color && f.t === s.t && f.co !== s.co) color = [f, s];
-          });
-        });
-        if (vecina) pistas.push('En ' + m.nombre + ' ' + vecina[0].co.toLowerCase() + ' falta en talla ' + vecina[0].t + ' y sobra en talla ' + vecina[1].t + ': revise si una prenda quedó en el gancho o la caja de la talla vecina.');
-        else if (color) pistas.push('En ' + m.nombre + ' talla ' + color[0].t + ' falta en ' + color[0].co.toLowerCase() + ' y sobra en ' + color[1].co.toLowerCase() + ': revise si se confundió el color al guardar o al vender.');
-        else pistas.push('En ' + m.nombre + ' falta en una combinación y sobra en otra: revise si alguna prenda quedó en el gancho equivocado, de otra talla u otro color.');
-      }
+      bloque.querySelector('[data-tot]').textContent = unidades(k.modelos[i].total);
     });
-    if (unicas.length) pistas.push('Falta la única unidad de ' + unicas[0] + (unicas.length > 1 ? ' (y ' + (unicas.length - 1) + ' más así)' : '') + ': busque en el probador, en lo separado para un cliente y en el almacén.');
-    if (faltan && pistas.length < 3) pistas.push('Revise las ventas y los cambios de hoy que todavía no se anotaron, y después el almacén. Si las mismas faltas se repiten en cada conteo, puede ser robo hormiga.');
-    if (!faltan && sobran) pistas.push('Una sobra suele ser una devolución o un ingreso de mercadería que no se anotó.');
 
     // Veredicto.
-    var e, v, linea;
-    if (!modelos.length) { e = 'vacio'; v = 'Agregue un modelo'; linea = 'Cuando cuente, aquí verá qué falta y qué sobra. O pruebe con un ejemplo.'; }
-    else if (!ver) {
-      e = 'vacio'; v = contado ? 'Contó ' + unidades(contado) : 'Empiece a contar';
-      linea = 'Conteo a ciegas. Al terminar, marque «Mostrar debería haber» para comparar.';
-    } else if (!conDeb) { e = 'vacio'; v = 'Anote lo que debería haber'; linea = 'Escríbalo debajo de cada número, según su cuaderno o su sistema.'; }
-    else if (!faltan && !sobran) { e = 'cuadra'; v = 'El inventario cuadra'; linea = 'Lo contado es igual a lo que debería haber en todas las celdas que anotó.'; }
-    else if (faltan) {
-      e = 'falta'; v = (faltan === 1 ? 'Falta ' : 'Faltan ') + unidades(faltan);
-      linea = (valorFalta ? 'A precio de costo: ' + soles(valorFalta) + '.' : 'Anote el costo de cada modelo para ver cuánto vale.') + (sobran ? ' Además ' + (sobran === 1 ? 'sobra ' : 'sobran ') + unidades(sobran) + '.' : '');
-    } else { e = 'sobra'; v = (sobran === 1 ? 'Sobra ' : 'Sobran ') + unidades(sobran); linea = 'Hay más prendas de las que debería haber.'; }
+    var vd = V.veredicto(k, ver, modelos.length > 0), e = vd.e, v = vd.v;
     $('.ver-estado').setAttribute('data-e', e);
     r('veredicto').textContent = v;
-    r('linea').textContent = linea;
+    r('linea').textContent = vd.linea;
 
     var sg = $('[data-sugiere]');
-    sg.hidden = !(ver && pistas.length);
-    $('[data-sugiere-tx]').innerHTML = pistas.slice(0, 3).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    sg.hidden = !(ver && k.pistas.length);
+    $('[data-sugiere-tx]').innerHTML = k.pistas.slice(0, 3).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
 
-    r('contado').textContent = unidades(contado);
-    r('contado-pie').textContent = unidades(contado);
-    r('deberia').textContent = unidades(deberia);
-    r('faltan').textContent = unidades(faltan);
-    r('sobran').textContent = unidades(sobran);
-    r('valor').textContent = soles(valorFalta);
-    var sc = Object.keys(sinCosto);
+    r('contado').textContent = unidades(k.contado);
+    r('contado-pie').textContent = unidades(k.contado);
+    r('deberia').textContent = unidades(k.deberia);
+    r('faltan').textContent = unidades(k.faltan);
+    r('sobran').textContent = unidades(k.sobran);
+    r('valor').textContent = soles(k.valorFalta);
+    var sc = k.sinCosto;
     var nota = r('nota-costo');
     nota.hidden = !(ver && sc.length);
     nota.textContent = sc.length ? 'Sin costo anotado: ' + sc.join(', ') + '. Sus faltas no entran en el valor.' : '';
-    $('[data-difs]').innerHTML = ver ? difs.slice(0, 12).map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') +
-      (difs.length > 12 ? '<li>y ' + (difs.length - 12) + ' diferencias más (todas salen en el archivo para Excel)</li>' : '') : '';
+    $('[data-difs]').innerHTML = ver ? k.difs.slice(0, 12).map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') +
+      (k.difs.length > 12 ? '<li>y ' + (k.difs.length - 12) + ' diferencias más (todas salen en el archivo para Excel)</li>' : '') : '';
 
     // Pasos de arriba.
-    var hechos = [!!(form.elements.sede.value.trim() || form.elements.quien.value.trim()), modelos.length > 0, contado > 0];
+    var hechos = [!!(form.elements.sede.value.trim() || form.elements.quien.value.trim()), modelos.length > 0, k.contado > 0];
     var cuenta = 0;
     hechos.forEach(function (h, i) { var li = form.querySelector('[data-riel="' + (i + 1) + '"]'); if (li) li.classList.toggle('hecho', h); if (h) cuenta++; });
     $('[data-avance-tx]').textContent = cuenta + ' de 3 pasos';
@@ -206,7 +132,7 @@
     if (barra) {
       barra.setAttribute('data-e', e);
       barra.querySelector('[data-barra-tx]').textContent = v;
-      barra.querySelector('[data-barra-n]').textContent = e === 'falta' && valorFalta ? soles(valorFalta) : '';
+      barra.querySelector('[data-barra-n]').textContent = e === 'falta' && k.valorFalta ? soles(k.valorFalta) : '';
     }
   }
 
@@ -311,24 +237,11 @@
   });
 
   /* ---------- Archivo para Excel (CSV) ---------- */
-  function csv(v) { var s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function descargar() {
     if (!modelos.length) { window.alert('Primero agregue un modelo y cuente.'); return; }
     var sede = form.elements.sede.value.trim(), fecha = form.elements.fecha.value, quien = form.elements.quien.value.trim();
-    var filas = [['Sede', 'Fecha', 'Quién contó', 'Modelo', 'Color', 'Talla', 'Contó', 'Debería haber', 'Diferencia', 'Costo por unidad (S/)', 'Valor de la diferencia (S/)']];
-    modelos.forEach(function (m) {
-      m.colores.forEach(function (co) {
-        m.tallas.forEach(function (t) {
-          var x = celda(m, co, t);
-          var dif = x.d === null ? null : (x.n || 0) - x.d;
-          var costo = m.costo === null ? null : (m.costo / 100).toFixed(2);
-          var valor = dif === null || m.costo === null ? null : (dif * m.costo / 100).toFixed(2);
-          filas.push([sede, fecha, quien, m.nombre, co, t, x.n === null ? '' : x.n, x.d, dif, costo, valor]);
-        });
-      });
-    });
-    var texto = '﻿' + filas.map(function (f) { return f.map(csv).join(','); }).join('\r\n');
-    var nombre = ('inventario ' + (sede || 'sede') + ' ' + (fecha || hoy())).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.csv';
+    var texto = V.csv(modelos, { sede: sede, fecha: fecha, quien: quien });
+    var nombre = V.nombreArchivo(sede, fecha || hoy());
     var url = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
     var a = document.createElement('a');
     a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
@@ -358,22 +271,12 @@
     pintarModelos(); calcular();
     form.elements.sede.focus();
   });
-  // Ejemplo: un polo y un jean en la Sede Centro. Faltan 3 unidades (S/ 81.00 a costo) y sobra 1.
+  // Ejemplo (V.EJEMPLO): un polo y un jean en la Sede Centro. Faltan 3 unidades (S/ 81.00 a costo) y sobra 1.
   $('[data-accion="ejemplo"]').addEventListener('click', function () {
     if ((modelos.length || form.elements.sede.value.trim()) && !window.confirm('¿Reemplazar lo escrito con un ejemplo?')) return;
-    function armar(nombre, costo, tallas, colores, contado, deberia) {
-      var m = { id: idNuevo(), nombre: nombre, costo: costo, tallas: tallas, colores: colores, c: {} };
-      colores.forEach(function (co, i) { tallas.forEach(function (t, j) { m.c[co + SEP + t] = { n: contado[i][j], d: deberia[i][j] }; }); });
-      return m;
-    }
-    modelos = [
-      armar('Polo básico', 1800, ['S', 'M', 'L', 'XL'], ['Blanco', 'Negro', 'Azul'],
-        [[4, 6, 5, 2], [3, 8, 7, 1], [2, 5, 4, 0]], [[4, 7, 5, 2], [3, 8, 6, 1], [2, 5, 4, 1]]),
-      armar('Jean clásico', 4500, ['28', '30', '32', '34'], ['Azul', 'Negro'],
-        [[3, 5, 6, 2], [2, 4, 4, 1]], [[3, 5, 6, 2], [2, 4, 5, 1]]),
-    ];
-    form.elements.sede.value = 'Sede Centro (ejemplo)';
-    form.elements.quien.value = 'Luis';
+    modelos = V.EJEMPLO.modelos.map(function (e) { return V.armar(e, idNuevo()); });
+    form.elements.sede.value = V.EJEMPLO.sede;
+    form.elements.quien.value = V.EJEMPLO.quien;
     if (!form.elements.fecha.value) form.elements.fecha.value = hoy();
     form.elements.ver.checked = true;
     pintarModelos(); calcular(); guardar();

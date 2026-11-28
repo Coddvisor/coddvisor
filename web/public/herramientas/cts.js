@@ -28,12 +28,8 @@
   var gratiTocada = false;
   el('grati').addEventListener('input', function () { gratiTocada = el('grati').value.trim() !== ''; });
 
-  /* Gratificación propuesta para un régimen (la de diciembre, con los meses de julio a diciembre). */
-  function gratiPropuesta(regimen, mensual, mesesGrati) {
-    return L.gratificacion({ regimen: regimen === 'micro' ? 'general' : regimen, base: mensual, meses: mesesGrati }).grati;
-  }
   function ctsPara(regimen, d) {
-    var grati = d.grati != null ? d.grati : gratiPropuesta(regimen, d.mensual, d.mesesGrati);
+    var grati = d.grati != null ? d.grati : L.gratiParaCts(regimen, d.mensual, d.mesesGrati);
     var x = L.cts({ regimen: regimen, mensual: d.mensual, grati: grati, meses: d.t.meses, dias: d.t.dias });
     if (x) x.grati = grati;
     return x;
@@ -54,20 +50,14 @@
     var asig = el('asignacion').checked ? L.asignacion() : 0;
     var mensual = sueldo + asig + L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
 
-    // Tiempo trabajado dentro del semestre, menos las faltas
-    var desde = L.fecha(SEMESTRE.desde), hasta = L.fecha(SEMESTRE.hasta);
-    if (modo === 'entro' && el('ingreso').value) { var i = L.fecha(el('ingreso').value); if (i > desde) desde = i; }
-    if (modo === 'cese' && el('cese').value) { var c = L.fecha(el('cese').value); if (c < hasta) hasta = c; }
-    var t = L.menosFaltas(L.tiempo(desde, hasta), L.entero(el('faltas').value));
-
-    // Meses de la gratificación de diciembre
-    var gDesde = L.fecha(GRATI.desde);
-    if (modo === 'entro' && el('ingreso').value) { var ig = L.fecha(el('ingreso').value); if (ig > gDesde) gDesde = ig; }
-    var mesesGrati = Math.min(6, L.tiempo(gDesde, L.fecha(GRATI.hasta)).meses);
+    // Tiempo trabajado dentro del semestre, menos las faltas, y meses de la gratificación de diciembre
+    var ingreso = modo === 'entro' ? el('ingreso').value : '', cese = modo === 'cese' ? el('cese').value : '';
+    var t = L.tiempoEnPeriodo({ desde: SEMESTRE.desde, hasta: SEMESTRE.hasta, ingreso: ingreso, cese: cese, faltas: L.entero(el('faltas').value) });
+    var mesesGrati = Math.min(6, L.tiempoEnPeriodo({ desde: GRATI.desde, hasta: GRATI.hasta, ingreso: ingreso }).meses);
 
     var d = { mensual: mensual, t: t, mesesGrati: mesesGrati, grati: gratiTocada ? L.centimos(el('grati').value) : null };
 
-    if (!gratiTocada) el('grati').placeholder = (gratiPropuesta(regimen, mensual, mesesGrati) / 100).toFixed(2);
+    if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensual, mesesGrati) / 100).toFixed(2);
     r('grati-ayuda').textContent = gratiTocada ? 'La que usted escribió.' :
       'Calculada con su sueldo y ' + mesesGrati + (mesesGrati === 1 ? ' mes' : ' meses') + ' de julio a diciembre. Cámbiela si fue otra.';
 

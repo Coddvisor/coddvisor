@@ -1,59 +1,27 @@
 /* Herramienta gratis: IGV de una venta.
    Todo ocurre en el navegador: no se envía nada a ningún servidor.
-
-   Las tasas salen de una tabla por año (orientacion.sunat.gob.pe, revisada el 19-nov-2026):
-   - General: 18 % en total. Desde 2026 se reparte entre IGV e IPM (Ley 32387).
-   - Tasa especial de restaurantes, hoteles y alojamientos turísticos mype: 2026 y 2027. Termina el
-     31-dic-2027 (Ley 31556, art. 4, según la Ley 32219): desde 2028 rige la general y la página lo dice.
-   Si el año del visitante no está en la tabla, la herramienta lo dice en vez de adivinar.
-
-   Las cuentas se hacen en céntimos y las tasas en centésimas de punto (18 % = 1800),
-   todo con números enteros: así valor de venta + IGV da siempre el precio exacto.
+   La cuenta y las tasas por año están en igv-cuenta.js (CoddvisorIgv): aquí solo se leen los campos
+   y se pinta. Si el año del visitante no está en la tabla, la página lo dice en vez de adivinar.
 
    Además de la cuenta: botones de un toque (con una ficha que se desliza), montos de ejemplo,
    la barra «suyo / SUNAT», la cuenta escrita con los números de la persona, «Copiar resultado»,
    la barra fija del celular y, en la guía, «Pruebe con su precio». */
 (function () {
   'use strict';
+  var I = window.CoddvisorIgv;
   var form = document.getElementById('igv');
-  if (!form) return;
-
-  // Año → tasas en centésimas de punto. Al cambiar la norma, se cambia SOLO esta tabla.
-  var TASAS = {
-    2026: { general: { igv: 1550, ipm: 250 }, especial: { igv: 800, ipm: 250 } },
-    2027: { general: { igv: 1500, ipm: 300 }, especial: { igv: 1200, ipm: 300 } },
-    2028: { general: { igv: 1450, ipm: 350 } },
-    2029: { general: { igv: 1400, ipm: 400 } }
-  };
-  var LIMITE_DNI = 70000; // S/ 700.00: más que esto, la boleta lleva los datos del cliente.
+  if (!form || !I) return;
 
   var anio = new Date().getFullYear();
-  var conocido = !!TASAS[anio];
-  var tasasAnio = TASAS[anio] || TASAS[2029];
+  var tasasAnio = I.tasas(anio);
+  var conocido = tasasAnio.conocido;
+  var soles = I.soles, numero = I.numero, pct = I.pct, divisor = I.divisor;
   var menos = false;
   try { menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
 
-  /* Texto escrito → céntimos. Acepta coma o punto como decimal y comas de miles. */
-  function centimos(texto) {
-    var s = String(texto || '').trim().replace(/\s/g, '');
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else s = s.replace(',', '.');
-    var n = parseFloat(s);
-    return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
-  }
-  function soles(c) {
-    return 'S/ ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-  function numero(c) { return (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function pct(p) { // 1550 → "15.5 %"
-    return String(p / 100).replace(/\.0+$/, '') + ' %';
-  }
-  function divisor(p) { // 1800 → "1.18", 1050 → "1.105"
-    return String(1 + p / 10000).replace(/0+$/, '').replace(/\.$/, '');
-  }
   function elegido(nombre) {
     var el = form.querySelector('input[name="' + nombre + '"]:checked');
     return el ? el.value : '';
@@ -94,7 +62,7 @@
 
   /* Rótulos de las tasas según el año del visitante. */
   var esp = $('#ig-especial');
-  if (tasasAnio.especial && conocido) {
+  if (tasasAnio.especial) {
     r('tasa-especial').textContent = pct(tasasAnio.especial.igv + tasasAnio.especial.ipm);
   } else {
     esp.disabled = true;
@@ -103,26 +71,13 @@
   if (!conocido) r('aviso-anio').hidden = false;
 
   function calcular() {
-    var monto = centimos(form.elements.monto.value);
+    var monto = I.centimos(form.elements.monto.value);
     var incluye = elegido('incluye') !== 'no';
     var tipo = elegido('tasa') || 'general';
-    var t = tipo === 'rus' ? null : (tasasAnio[tipo] || tasasAnio.general);
-    var tasa = t ? t.igv + t.ipm : 0;
-
-    var base, igv, total;
-    if (!t) { base = monto; igv = 0; total = monto; }
-    else if (incluye) {
-      total = monto;
-      base = Math.round(monto * 10000 / (10000 + tasa));
-      igv = total - base;
-    } else {
-      base = monto;
-      igv = Math.round(monto * tasa / 10000);
-      total = base + igv;
-    }
-    // Cuánto del impuesto es IGV y cuánto es Impuesto de Promoción Municipal.
-    var ipm = t ? Math.round(igv * t.ipm / tasa) : 0;
-    var igvSolo = igv - ipm;
+    var t = I.tasa(tasasAnio, tipo);
+    // Cuánto es suyo, cuánto de la SUNAT y, del impuesto, cuánto es IGV y cuánto municipal.
+    var x = I.cuenta({ monto: monto, incluye: incluye, tasa: t });
+    var base = x.base, igv = x.igv, total = x.total, ipm = x.ipm, igvSolo = x.igvSolo, tasa = x.tasa;
     var vacio = monto === 0;
 
     // Ayudas bajo cada grupo de botones. En el Nuevo RUS el precio no lleva IGV: la pregunta de si
@@ -173,7 +128,7 @@
     r('c-boleta').textContent = t ? 'El IGV va dentro; la boleta no lo separa.' : 'No lleva IGV: su cuota del mes lo reemplaza.';
     $('[data-c="factura"]').hidden = !t;
     $('[data-c="sin-factura"]').hidden = !!t;
-    $('[data-c="dni"]').classList.toggle('ve', total > LIMITE_DNI);
+    $('[data-c="dni"]').classList.toggle('ve', I.pideDni(total));
 
     var bn = document.querySelector('[data-barra-n]');
     if (bn) bn.textContent = t ? soles(igv) : 'No cobra IGV';
@@ -209,7 +164,6 @@
   /* ---------- Guía: «Pruebe con su precio» (con la tasa general del año) ---------- */
   var ep = document.getElementById('esc-precio');
   if (ep) {
-    var gen = tasasAnio.general.igv + tasasAnio.general.ipm;
     var eS = document.querySelector('[data-eb="s"]'), eI = document.querySelector('[data-eb="i"]');
     var paso = -1, pesoS = 100, pesoI = 18;
     var barras = function () {
@@ -217,8 +171,8 @@
       eI.style.flexGrow = paso >= 3 ? pesoI : 0;
     };
     var escena = function () {
-      var pr = centimos(ep.value) || 11800;
-      var va = Math.round(pr * 10000 / (10000 + gen)), ig = pr - va;
+      var pr = I.centimos(ep.value) || 11800;
+      var cu = I.cuenta({ monto: pr, incluye: true, tasa: tasasAnio.general }), va = cu.base, ig = cu.igv;
       var poner = function (k, v) { document.querySelectorAll('[data-e="' + k + '"]').forEach(function (el) { el.textContent = v; }); };
       poner('p', soles(pr)); poner('p2', numero(pr)); poner('p3', numero(pr)); poner('p4', numero(pr));
       poner('v', numero(va)); poner('v2', numero(va)); poner('v3', numero(va)); poner('i', numero(ig)); poner('i2', numero(ig));

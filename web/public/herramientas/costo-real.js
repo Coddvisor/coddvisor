@@ -32,7 +32,7 @@
     var rmv = L.rmv();
     var horasSem = parseFloat(String(el('horas').value).replace(',', '.')) || 48; // sin dato, jornada completa: el costo más alto
     var dias = L.entero(el('dias').value, 7) || 6;
-    var sueldo = porHoras ? Math.round(L.centimos(el('tarifa').value) * horasSem * 52 / 12) : L.centimos(el('sueldo').value);
+    var sueldo = porHoras ? L.sueldoPorHoras(L.centimos(el('tarifa').value), horasSem) : L.centimos(el('sueldo').value);
     var j = L.jornada(rmv, horasSem, dias);
     var asig = el('asignacion').checked ? L.asignacion() : 0;
     var extras = L.centimos(el('extras').value);
@@ -131,8 +131,7 @@
     r('calendario').innerHTML = cal.join('');
 
     // Quinta categoría: aviso, no costo
-    var ingresoAnual = d.mensual * 12 + (x.gratiCada + x.bonifCada) * 2;
-    r('quinta').hidden = ingresoAnual <= D.costo.uit * 7;
+    r('quinta').hidden = !L.retieneQuinta(d.mensual, x, D.costo.uit);
 
     pintarBarra(L.soles(x.mes * n));
     L.fichas(form);

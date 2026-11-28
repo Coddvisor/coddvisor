@@ -86,11 +86,8 @@
         '<br>Total: <span class="am">' + L.numero(x.total) + '</span>';
       // Fechas a partir del ingreso: cuándo cumple su año y hasta cuándo debe tomarlas
       if (el('ingreso').value) {
-        var ingreso = L.fecha(el('ingreso').value), hoy = new Date();
-        var anio = new Date(ingreso); anio.setFullYear(ingreso.getFullYear() + 1);
-        while (new Date(anio.getFullYear() + 1, anio.getMonth(), anio.getDate()) <= hoy) anio.setFullYear(anio.getFullYear() + 1);
-        var limite = new Date(anio); limite.setFullYear(anio.getFullYear() + 1);
-        fila('gana', L.corta(anio)); fila('limite', L.corta(limite));
+        var ciclo = L.cicloVacacional(L.fecha(el('ingreso').value), new Date());
+        fila('gana', L.corta(ciclo.gana)); fila('limite', L.corta(ciclo.limite));
       }
       aviso(x.total, x.venta ? L.soles(x.pago) + ' por los 15 días de descanso y ' + L.soles(x.venta) + ' por los 15 vendidos, aparte de su sueldo. Todo por escrito.'
                               : x.dias + ' días de descanso. Lleva los mismos descuentos que el sueldo (ONP o AFP, y renta).');
