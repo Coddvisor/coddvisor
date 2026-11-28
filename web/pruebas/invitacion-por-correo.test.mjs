@@ -36,7 +36,14 @@ test('con la clave, la invitación llega por correo con su enlace; responder le 
   const enlace = 'https://www.coddvisor.com/equipo/invitacion/?e=' + inv.enlace;
   assert.ok(c.body.text.includes(enlace), 'lleva el mismo enlace que muestra el panel');
   assert.match(c.body.text, /^Hola, María:/);
-  assert.match(c.body.text, /con el rol de Líder\. La invitación se la envió Equipo \(soporte@coddvisor\.com\)\./);
+  assert.match(c.body.text, /Le invitamos al panel del equipo de Coddvisor con el rol de Líder\. La invitación la envió Equipo \(soporte@coddvisor\.com\)\./);
+  // La versión con diseño: logotipo, botón con el mismo enlace y el rol.
+  assert.ok(c.body.html.includes('href="' + enlace + '"'), 'el botón lleva el enlace');
+  assert.ok(c.body.html.includes('Crear mi contraseña'));
+  assert.ok(c.body.html.includes('src="https://www.coddvisor.com/correo/coddvisor-logotipo-fondo-oscuro.png"'));
+  assert.ok(c.body.html.includes('>Hola, María</h1>'));
+  assert.ok(c.body.html.includes('>Líder</span>'));
+  assert.doesNotMatch(c.body.html, /\{\{/, 'no quedan marcas sin llenar');
   assert.match(c.body.text, /vence en 7 días/);
   assert.doesNotMatch(c.body.text, /·/);
   // El enlace del correo sirve: es el de la invitación.
@@ -93,4 +100,23 @@ test('nadie de fuera puede mandar correos con la función interna', async () => 
   await assert.rejects(anon(db, llamar), /permission denied/);
   await assert.rejects(r(db, `sitio.crear_enlace('invitar', 'x@y.com', 'X', 'integrante', 'soporte@coddvisor.com')`), /permission denied/);
   assert.deepEqual(await enviados(db), []);
+});
+
+test('el HTML escapa lo que escribe la gente; el texto lo deja como está', async () => {
+  const db = await base();
+  await r(db, `public.sitio_equipo_invitar('eva@coddvisor.com', '<b>Eva</b> & Co', 'integrante')`);
+  const [c] = await enviados(db);
+  assert.ok(c.body.html.includes('Hola, &lt;b&gt;Eva&lt;/b&gt; &amp; Co'));
+  assert.ok(!c.body.html.includes('<b>Eva</b>'));
+  assert.match(c.body.text, /^Hola, <b>Eva<\/b> & Co:/);
+});
+
+test('los correos son datos: cambiar la fila cambia el correo, sin tocar el programa', async () => {
+  const db = await base();
+  await db.exec(`UPDATE sitio.correos SET asunto = 'Bienvenida al equipo, {{nombre}}' WHERE clave = 'invitacion'`);
+  await r(db, `public.sitio_equipo_invitar('maria@coddvisor.com', 'María', 'integrante')`);
+  assert.equal((await enviados(db))[0].body.subject, 'Bienvenida al equipo, María');
+  // Sin la fila, no sale nada y el panel muestra el enlace para mandarlo a mano.
+  await db.exec(`DELETE FROM sitio.correos WHERE clave = 'contrasena_nueva'`);
+  assert.equal((await r(db, `public.sitio_equipo_restablecer('ana@coddvisor.com')`)).correo_enviado, false);
 });
