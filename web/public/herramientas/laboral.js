@@ -215,18 +215,29 @@
   var menos = false;
   try { menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
-  /** El número grande cuenta hasta su valor. */
+  /** El número grande cuenta hasta su valor. Cada cuenta lleva su propia ficha: si otra cuenta o un
+      texto (L.escribir) toma el número mientras cuenta, la anterior se detiene sin escribir. Es lo
+      mismo que hace el IGV desde la #125. */
   L.contar = function (el, c) {
     if (menos || !animados) { el.textContent = L.soles(c); return; }
-    var desde = animados.has(el) ? animados.get(el) : c;
-    animados.set(el, c);
+    var antes = animados.get(el);
+    var desde = antes ? antes.hasta : c;
+    var esta = { hasta: c };
+    animados.set(el, esta);
     if (desde === c) { el.textContent = L.soles(c); return; }
     var t0 = performance.now();
     (function paso(ahora) {
+      if (animados.get(el) !== esta) return;
       var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
       el.textContent = L.soles(Math.round(desde + (c - desde) * e));
-      if (p < 1 && animados.get(el) === c) requestAnimationFrame(paso);
+      if (p < 1) requestAnimationFrame(paso);
     })(t0);
+  };
+  /** Escribe un texto en el número grande («S/ 0.00» cuando no corresponde) y detiene la cuenta que
+      iba, para que no lo pise. */
+  L.escribir = function (el, texto) {
+    if (animados) animados.delete(el);
+    el.textContent = texto;
   };
   /** La ficha blanca de los botones de un toque se desliza hasta el elegido. */
   L.fichas = function (raiz) {

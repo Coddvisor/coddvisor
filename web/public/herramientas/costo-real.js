@@ -86,7 +86,7 @@
 
     $('[data-tres]').hidden = !noSabe;
     if (d.sueldo === 0) {
-      r('costo').textContent = 'S/ 0.00';
+      L.escribir(r('costo'), 'S/ 0.00');
       r('frase').textContent = 'Escriba el sueldo para ver cuánto le cuesta de verdad.';
       pintarBarra('S/ 0.00');
       return L.fichas(form);

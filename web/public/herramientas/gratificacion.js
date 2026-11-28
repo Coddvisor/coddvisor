@@ -37,7 +37,7 @@
     $('[data-uno]').hidden = noSabe;
 
     if (sueldo === 0) {
-      r('total').textContent = 'S/ 0.00';
+      L.escribir(r('total'), 'S/ 0.00');
       r('frase').textContent = 'Escriba el sueldo para ver cuánto pagar.';
       pintarBarra('S/ 0.00');
       return L.fichas(form);

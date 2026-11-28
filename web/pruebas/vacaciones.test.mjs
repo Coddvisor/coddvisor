@@ -138,6 +138,15 @@ test('la pantalla: con menos de 4 horas al día, al menos 6 días de descanso y 
   assert.match(p.r('frase'), /al menos 6 días de descanso pagado al año/);
 });
 
+test('marcar menos de 4 horas mientras el número grande cuenta deja S/ 0.00, no la cifra de antes', () => {
+  const p = pagina({ animar: true });
+  p.elegir({ regimen: 'pequena' });
+  p.avanzar(100);
+  p.escribir({ horas4: false });
+  p.avanzar(1000);
+  assert.equal(p.r('total'), 'S/ 0.00');
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   p.escribir({ ingreso: '2025-03-10', vende: true });

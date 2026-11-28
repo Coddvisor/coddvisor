@@ -204,6 +204,15 @@ test('la pantalla: la quinta se avisa y no se suma; varias personas multiplican 
   assert.equal(p.r('frase'), '36.9 % más que lo que gana en el mes, por 3 personas.');
 });
 
+test('borrar el sueldo mientras el número grande cuenta deja S/ 0.00, no la cifra de antes', () => {
+  const p = pagina({ animar: true });
+  p.escribir({ sueldo: '2000' });
+  p.avanzar(100);
+  p.escribir({ sueldo: '' });
+  p.avanzar(1000);
+  assert.equal(p.r('costo'), 'S/ 0.00');
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   p.elegir({ pago: 'horas', pension: 'afp' });

@@ -33,7 +33,7 @@
   };
 
   function aviso(total, frase) {
-    if (total == null) r('total').textContent = 'S/ 0.00'; else L.contar(r('total'), total);
+    if (total == null) L.escribir(r('total'), 'S/ 0.00'); else L.contar(r('total'), total);
     r('frase').textContent = frase;
     pintarBarra(total == null ? 'S/ 0.00' : L.soles(total));
   }

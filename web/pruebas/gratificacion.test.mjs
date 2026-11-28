@@ -155,6 +155,17 @@ test('la pantalla: pequeña empresa, y quien ya trabajaba antes de la inscripci�
   assert.equal(p.r('frase'), 'La microempresa inscrita en el REMYPE no paga gratificación. Si no está inscrita, paga como el régimen general.');
 });
 
+test('borrar el sueldo mientras el número grande cuenta deja S/ 0.00, no la cifra de antes', () => {
+  // La misma falla que la #125 arregló en el IGV: la cuenta que iba seguía y pisaba el «S/ 0.00».
+  const p = pagina({ animar: true });
+  p.escribir({ sueldo: '1800' });
+  p.avanzar(100);
+  p.escribir({ sueldo: '' });
+  p.avanzar(1000);
+  assert.equal(p.r('total'), 'S/ 0.00');
+  assert.equal(p.r('frase'), 'Escriba el sueldo para ver cuánto pagar.');
+});
+
 test('todo lo que el programa escribe existe en la página', () => {
   const p = pagina();
   p.elegir({ regimen: 'nose' });

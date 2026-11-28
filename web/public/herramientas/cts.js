@@ -68,7 +68,7 @@
 
     var sinJornada = !el('horas4').checked;
     if (sinJornada || sueldo === 0) {
-      r('cts').textContent = 'S/ 0.00';
+      L.escribir(r('cts'), 'S/ 0.00');
       r('frase').textContent = sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.' : 'Escriba el sueldo para ver el depósito.';
       pintarBarra('S/ 0.00');
       return L.fichas(form);
@@ -89,7 +89,7 @@
 
     var x = ctsPara(regimen, d);
     if (!x) {
-      r('cts').textContent = 'S/ 0.00';
+      L.escribir(r('cts'), 'S/ 0.00');
       r('frase').textContent = 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.';
       pintarBarra('S/ 0.00');
       return L.fichas(form);
