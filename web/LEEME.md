@@ -59,6 +59,11 @@ Para que una página aparezca en los tres, se agrega **una línea** ahí.
 
 - **Solo entra lo que ya existe.** Un enlace a una página vacía enseña que el
   menú no es confiable.
+- **Lo que se está construyendo se anuncia sin enlace** (28-nov-2026). Una entrada con
+  `enDesarrollo: true` sale como texto con la marca «En desarrollo», igual que Compras en la
+  portada: no se toca y no lleva a ninguna parte, así que no promete una página. Hoy la lleva
+  **Talento**, la bolsa de trabajo gratis, cuyo prototipo está en `talento.coddvisor.com`. Cuando
+  esté lista, se le quita la marca y se le pone su dirección en `href`.
 - **Los productos se nombran con un verbo** («Venda y cobre», «Pague la
   planilla»): la persona busca qué puede hacer, no el nombre de un módulo.
   Mientras no tengan página propia, llevan a su pestaña en la portada
