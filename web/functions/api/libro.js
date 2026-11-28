@@ -13,12 +13,17 @@
 //      nunca se pierde un reclamo, y nadie usa el libro para mandar correos.
 //   5. El proveedor no viaja desde aquí: la base pone el suyo (sitio.libro_proveedor).
 //   6. Si la base rechaza un dato (una regla de la hoja), responde 400 con qué revisar, no 503.
-// Qué asume: la hoja de servidor/libro.js, el titular de servidor/titular.js y la base de
-// servidor/supabase.js. La clave de Resend (`RESEND_API_KEY`) es opcional: sin ella, el equipo no
-// recibe el aviso, pero el panel muestra la hoja igual.
+//   7. Cada hoja va con el sello del sitio y la IP que da Cloudflare (servidor/sello.js). Sin el
+//      sello (falta SITIO_SELLO o no es el de la bóveda), la hoja se guarda igual, con su número,
+//      pero su copia no sale; el aviso al equipo lo dice y explica qué revisar.
+// Qué asume: la hoja de servidor/libro.js, el titular de servidor/titular.js, la base de
+// servidor/supabase.js y el sello `SITIO_SELLO`, igual al de la bóveda. La clave de Resend
+// (`RESEND_API_KEY`) es opcional: sin ella, el equipo no recibe el aviso, pero el panel muestra
+// la hoja igual.
 // Si la base no responde (503), el navegador muestra la hoja completa para mandarla por correo.
 
 import { llamar } from '../../servidor/supabase.js';
+import { encabezadosDelSello } from '../../servidor/sello.js';
 import { validar, tipos, importeTexto } from '../../servidor/libro.js';
 import { titular } from '../../servidor/titular.js';
 import { AVISO_VERSION } from '../../servidor/privacidad.js';
@@ -35,9 +40,14 @@ function respuesta(estado, cuerpo) {
 async function avisarAlEquipo(env, h, recibo) {
   if (!env.RESEND_API_KEY) return false;
   const tipo = tipos.find((t) => t.codigo === h.tipo).texto;
+  const sinSello = recibo.copia && recibo.copia.motivo === 'sin_sello';
   const lineas = [
     `Llegó la hoja de reclamación N.° ${recibo.numero} (${tipo.toLowerCase()}).`,
     '',
+    ...(sinSello ? [
+      'Llegó sin el sello del sitio, así que la copia no le salió a la persona. Si la dejó una persona, revise que SITIO_SELLO (Cloudflare) y sitio_sello (bóveda de Supabase) sean iguales, y después use «Enviar otra vez» en el panel. Si la dejó un robot o fue una prueba, márquela «No es un reclamo».',
+      '',
+    ] : []),
     `Responder a más tardar el ${recibo.responder_hasta_texto}, en ${recibo.plazo_dias_habiles} días hábiles. El plazo no se puede ampliar.`,
     '',
     `De: ${h.nombre}`,
@@ -57,7 +67,7 @@ async function avisarAlEquipo(env, h, recibo) {
     body: JSON.stringify({
       from: env.AVISO_DE || 'Coddvisor <avisos@coddvisor.com>',
       to: [env.AVISO_PARA || titular.correo],
-      subject: `Hoja de reclamación N.° ${recibo.numero}: responder hasta el ${recibo.responder_hasta_texto}`,
+      subject: `${sinSello ? 'Sin sello: ' : ''}Hoja de reclamación N.° ${recibo.numero}: responder hasta el ${recibo.responder_hasta_texto}`,
       text: lineas.join('\n'),
     }),
   });
@@ -84,11 +94,16 @@ export async function onRequestPost({ request, env, waitUntil }) {
   // Campo trampa: invisible para las personas, los robots lo llenan.
   const sospecha = typeof datos.sitio_web === 'string' && datos.sitio_web.trim() !== '';
 
+  // Sin el sello, la hoja se guarda igual y la base retiene su copia: un error de configuración no
+  // deja ningún reclamo fuera del libro.
+  const sello = encabezadosDelSello(env, request);
+  if (!sello) console.error('libro: falta SITIO_SELLO en Cloudflare, o tiene menos de 32 letras: la hoja se guarda, pero su copia no sale');
+
   let r;
   try {
     r = await llamar(env, 'sitio_registrar_reclamacion', {
       p: { ...h, sospecha, aviso_version: AVISO_VERSION },
-    });
+    }, sello || {});
   } catch (e) {
     console.error('libro: no se guardó la hoja', e);
     return respuesta(503, { error: 'sin-base' });
@@ -107,7 +122,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const recibo = r.cuerpo;
   // Si la copia se retuvo por un tope o por el campo trampa, tampoco se avisa: el panel la muestra.
-  const retenida = recibo.copia && (recibo.copia.motivo === 'tope' || recibo.copia.motivo === 'sospecha');
+  const retenida = sospecha || (recibo.copia && (recibo.copia.motivo === 'tope' || recibo.copia.motivo === 'sospecha'));
   if (recibo.nuevo && !retenida) {
     const avisar = avisarAlEquipo(env, h, recibo).catch((e) => console.error('libro: hoja guardada, pero el aviso al equipo falló', e));
     if (waitUntil) waitUntil(avisar); else await avisar;

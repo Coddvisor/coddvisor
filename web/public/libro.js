@@ -234,9 +234,15 @@
           mostrarHoja(d, r.cuerpo);
           return;
         }
-        if (r.estado === 400 || r.estado === 413 || r.estado === 429) {
+        if (r.estado === 400 || r.estado === 413) {
           estado.textContent = r.cuerpo.error || 'Revise lo que escribió.';
           marcar(r.cuerpo.campo);
+          return;
+        }
+        // Hoy no entran más hojas: la persona recibe la suya entera para mandarla por correo.
+        if (r.estado === 429) {
+          estado.textContent = r.cuerpo.error || '';
+          mostrarRespaldo(d);
           return;
         }
         estado.textContent = '';

@@ -41,7 +41,8 @@
     if (n === 0) return { clase: 'vencido', texto: '! Vence hoy, ' + h.responder_hasta_texto };
     return { clase: n <= 3 ? 'vencido' : 'pendiente', texto: '● Quedan ' + n + (n === 1 ? ' día hábil' : ' días hábiles') + ', hasta el ' + h.responder_hasta_texto };
   }
-  var MOTIVO = { sin_clave: 'falta la clave del correo', tope: 'se pasó el tope de copias del día', sospecha: 'el formulario lo llenó un robot', error: 'el envío falló en la base' };
+  var MOTIVO = { sin_clave: 'falta la clave del correo', tope: 'se pasó el tope de copias del día', sospecha: 'el formulario lo llenó un robot',
+    sin_sello: 'la hoja llegó sin el sello del sitio', error: 'el envío falló en la base' };
   function envioTexto(e) {
     var que = e.que === 'copia' ? 'Copia de la hoja' : 'Respuesta';
     if (e.resultado === 'enviado') return { mal: false, texto: '✓ ' + que + ': salió por correo.' };
@@ -125,6 +126,11 @@
         var otra = el('button', 'boton-2 boton-chico', 'Enviar otra vez');
         otra.type = 'button';
         otra.addEventListener('click', function () {
+          // Una hoja sin sello pudo dejarla un robot: su copia lleva el texto y va al correo que él eligió.
+          if (e.motivo === 'sin_sello' && !window.confirm('La hoja ' + h.numero + ' llegó sin el sello del sitio: puede ser de un robot. '
+            + 'Envíe la copia solo si a equipo@coddvisor.com llegó el aviso «Sin sello:» de esta hoja. Saldrá hacia ' + h.correo + '. ¿Enviarla?')) {
+            return;
+          }
           enviar('sitio_reenviar_reclamacion', { p_envio_id: e.id }, function (c) {
             return c.resultado === 'no_salio' ? 'No salió: ' + (MOTIVO[c.motivo] || 'hubo un problema') + '.' : 'Enviado otra vez a ' + h.correo + '.';
           });
@@ -192,6 +198,18 @@
 
   function dibujar(d) {
     $('[data-recl-sin-correo]').hidden = d.correo_listo;
+    // sello_listo falta si la base todavía no tiene la migración del sello: entonces no se avisa.
+    var sello = $('[data-recl-sin-sello]');
+    var pendientes = d.sin_sello_pendientes || 0;
+    var queHacer = ' Envíe otra vez la copia solo de las hojas de las que llegó a equipo@coddvisor.com el aviso «Sin sello:»; las demás pudo dejarlas un robot: márquelas «No es un reclamo».';
+    if (sello) {
+      sello.textContent = d.sello_listo === false
+        ? 'Las copias del libro no salen: falta el sello del sitio en la bóveda de Supabase (sitio_sello). Las hojas se guardan igual. Avise a quien administra; los pasos están en web/LEEME.md, «Libro de reclamaciones».' + queHacer
+        : pendientes > 0
+          ? (pendientes === 1 ? 'Hay 1 hoja' : 'Hay ' + pendientes + ' hojas') + ' de los últimos 7 días que llegaron sin el sello del sitio: se guardaron, pero su copia no salió. Si alguna es de una persona, avise a quien administra: el sello de Cloudflare y el de la bóveda no coinciden.' + queHacer
+          : '';
+      sello.hidden = !sello.textContent;
+    }
     var fer = $('[data-recl-feriados]');
     fer.hidden = !d.faltan_feriados.length;
     fer.textContent = d.faltan_feriados.length

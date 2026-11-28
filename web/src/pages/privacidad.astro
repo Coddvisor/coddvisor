@@ -6,11 +6,11 @@
 // versión de este texto vio la persona.
 import Base from '../layouts/Base.astro';
 import { fechaLarga } from '../datos/herramientas';
-import { AVISO_VERSION } from '../../servidor/privacidad.js';
+import { AVISO_VIGENTE_DESDE } from '../../servidor/privacidad.js';
 // PENDIENTE antes de publicar: razón social y RUC de quien es responsable de los datos (servidor/titular.js).
 import { titular, nombreLegal } from '../../servidor/titular.js';
 
-const vigente = AVISO_VERSION;
+const vigente = AVISO_VIGENTE_DESDE;
 ---
 <Base
   titulo="Privacidad: qué datos guardamos y para qué | Coddvisor"
@@ -54,6 +54,7 @@ const vigente = AVISO_VERSION;
       <h3 id="libro">Si deja un reclamo o una queja</h3>
       <p>La ley pide que la hoja de reclamación tenga estos datos (Ley 29571 y su reglamento, el D.S. 011-2011-PCM): su nombre, su documento de identidad, su domicilio, su correo y, si lo deja, su teléfono. Si es menor de edad, también el nombre de su padre, su madre o quien le represente, y los datos de contacto de esa persona. Además guardamos lo que contrató, el monto si lo indica, lo que pasó, lo que pide, la fecha y la hora, y nuestra respuesta.</p>
       <p><b>Los usamos solo para atender su reclamo o su queja</b>: mandarle la copia de su hoja, responderle por escrito en el plazo de la ley y, si nos lo pide, por carta a su domicilio. No los usamos para nada más, no se publican y no le escribimos por otro motivo.</p>
+      <p>Para que nadie use el libro para llenar de correos a otra persona, contamos las copias que salen cada día desde un mismo grupo de direcciones de internet. Su dirección IP se usa un instante para saber su grupo, y no se guarda. Guardamos solo el número del grupo, calculado con una clave al azar que no sirve para otro día. Cuando esa clave se reemplaza, el número ya no dice qué dirección fue. El número del grupo no se guarda junto a su hoja.</p>
       <p>Los ve solo el equipo de Coddvisor que atiende el libro. Si el Indecopi nos pide las hojas, se las entregamos, porque la ley nos obliga.</p>
       <p><b>Los guardamos dos años desde que deja su hoja</b>, porque la ley nos obliga a conservarla ese tiempo (D.S. 011-2011-PCM, art. 12). Por eso no podemos borrarla antes, aunque nos lo pida. Pasados los dos años, borramos sus datos y lo que escribió. Queda solo el número de la hoja, la fecha y si fue reclamo o queja.</p>
 
@@ -61,7 +62,7 @@ const vigente = AVISO_VERSION;
       <p>Contamos cuántas veces se abre cada página, por día. Es como el contador de la puerta de una tienda: suma uno, pero no sabe quién entró.</p>
       <p>Junto a cada número guardamos solo datos generales: si llegó desde un buscador, una red social u otro sitio (solo su nombre, como google.com), el nombre de la campaña si el enlace lo traía, si fue desde un celular o una computadora, y el país, cuando el servicio que guarda los datos lo informa. <b>No guardamos</b> su dirección IP, no usamos cookies para seguirle y no podemos saber quién es usted con estos números.</p>
       <p>De la misma forma sumamos, por día y sin saber quién es, cómo se usa cada página: a qué hora se abrió, si alguien llegó al final de una guía, cuánto tiempo la tuvo a la vista (en tramos, como «de 1 a 3 minutos»), si tocó un enlace para escribirnos por WhatsApp, si usó una calculadora, qué tan rápido se vio la página y qué direcciones del sitio que no existen se abrieron. Son solo sumas, como las del contador.</p>
-      <p>Para mostrarle el sitio, Cloudflare y Supabase ven su dirección IP, como cualquier servicio de internet, y la guardan un tiempo en sus registros técnicos. Nosotros no la guardamos ni la usamos.</p>
+      <p>Para mostrarle el sitio, Cloudflare y Supabase ven su dirección IP, como cualquier servicio de internet, y la guardan un tiempo en sus registros técnicos. Nosotros no la guardamos. Solo el libro de reclamaciones la usa un instante, como se explica en <a href="#libro">«Si deja un reclamo o una queja»</a>.</p>
       <p>Las herramientas gratis, como el <a href="/herramientas/cierre-de-caja/">cierre de caja</a>, no guardan nada de lo que usted escribe: las cuentas se hacen en su computadora y lo que escribe no sale de ella. Solo sumamos que alguien usó la calculadora, sin ningún número.</p>
 
       <h3>Para qué los usamos</h3>
