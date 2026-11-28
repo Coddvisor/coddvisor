@@ -77,9 +77,9 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
    ♥ Me interesa y ✓ Contratar. También se desliza.
 4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
    uniforme por Yape» y vea la alerta en los dos lados.
-5. **Publicar un aviso.** Como negocio nuevo, entre con un correo, ponga un
-   RUC (se revisa su forma) y publique en tres pasos. Escriba «buena
-   presencia» en la descripción y vea la revisión.
+5. **Publicar un aviso.** Como negocio nuevo, entre con un correo y verifique
+   su negocio (paso 13). Publique en tres pasos. Escriba «buena presencia» en
+   la descripción y vea la revisión.
 6. **El plazo.** Avance 10 días: las postulaciones sin respuesta se cierran
    con un mensaje amable y bajan la cifra de respuesta del negocio.
 7. **Opinar.** Como Carlos, abra «Almacén para la campaña» (lo contrataron) y
@@ -111,12 +111,34 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     que el negocio tiene que hacer y la subvención mínima. Como Carlos (con
     secundaria), intente postular a «Prácticas de contabilidad para
     estudiantes».
+13. **Verificar el negocio.** Entre como negocio nuevo y, en «Cuéntenos de su
+    negocio», elija un camino:
+    - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` (RUC 10,
+      DNI `45678912`) se verifica al momento; `20605117342` está de baja y
+      `20604998213` no habido, y ninguno publica. Otro RUC 10 con el DNI de
+      otra persona se rechaza. Un RUC 20 que no está en la lista, o con un
+      DNI que no es de su representante, pasa a revisión.
+    - **Sin RUC.** DNI del dueño y dirección del local: queda en revisión y
+      no puede publicar. El botón «Prototipo: el equipo aprueba la revisión»
+      hace de equipo. Después puede registrar su RUC.
+    En los dos, confirme el celular con el código que sale en pantalla.
+14. **Dónde y varias opciones.** Al publicar, en el paso 2, elija presencial,
+    híbrido o remoto: la dirección sale de su local. Sume opciones (tiempo
+    completo, medio tiempo, por horas, prácticas), cada una con su pago.
+    Ponga S/ 1,000 a tiempo completo o S/ 4 por hora: no lo deja. Marque
+    «de noche» y vea subir el mínimo. Como Carlos, abra «Técnico en
+    contabilidad»: tiene tres opciones, la de prácticas cerrada para él. Al
+    postular verá la dirección exacta y el enlace al mapa; en el aviso solo
+    el distrito.
 
 ## Qué es simulado
 
 - Entrar con Google, el código por SMS y el enlace por correo.
-- La verificación del RUC: el prototipo solo revisa la forma y el dígito
-  verificador. El sistema real lo consulta a SUNAT.
+- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y DNI
+  inventados (`padronDePrueba` en `datos.js`). Un RUC con forma válida que no
+  está en él se toma como activo y habido. El sistema real usa el padrón
+  reducido de SUNAT.
+- La revisión del equipo para los negocios sin RUC: la hace un botón.
 - Las alertas por WhatsApp y el botón «Escribir por WhatsApp», que abre
   WhatsApp de verdad con un mensaje listo.
 - El CV: se guarda en el navegador solo si pesa poco.

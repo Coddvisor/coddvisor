@@ -21,7 +21,9 @@ queda esperando una respuesta que no llega.
 |---|---|
 | **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `talento.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Talento» |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
-| **RUC opcional, con insignia** | Cualquiera publica. Quien valida su RUC lleva «RUC verificado» y sale primero. Sin RUC, un tope de avisos activos a la vez |
+| **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa el DNI del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo |
+| **El aviso muestra el distrito; la dirección, quien postula** | La dirección del local es obligatoria si el trabajo es presencial o híbrido |
+| **Un aviso, varias opciones** | El mismo puesto se ofrece de varias formas (tiempo completo, medio tiempo, por horas, prácticas), cada una con su tipo de persona, horario, pago y vacantes. Quien postula elige una |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
@@ -81,8 +83,9 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 
 ### Quien busca trabajo
 
-1. Mira y filtra avisos sin cuenta: qué, dónde, horario y «solo RUC
-   verificado». Cada aviso muestra el sueldo y cuánto responde la empresa.
+1. Mira y filtra avisos sin cuenta: qué, dónde, horario y «solo RUC activo y
+   habido». Cada aviso muestra el sueldo de cada opción, el distrito, qué
+   revisó Coddvisor del negocio y cuánto responde.
 2. Al postular entra con Google o con su celular y un código.
 3. Llena un perfil rápido, una sola vez:
    - nombre y distrito;
@@ -90,28 +93,36 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
      botones;
    - su celular, y si autoriza WhatsApp;
    - su CV, si lo tiene.
-4. Responde las preguntas de sí o no del aviso y, si quiere, deja un mensaje.
-5. Ve su postulación avanzar: Enviada, Vista, Le interesa, Entrevista y
+4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
+   solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
+   y, si quiere, deja un mensaje.
+5. Al postular ve la dirección exacta del local, con un enlace al mapa.
+6. Ve su postulación avanzar: Enviada, Vista, Le interesa, Entrevista y
    Resultado. Una sola postulación por aviso: no hace falta volver a postular
    para que lo vean.
-6. Cuando la empresa marca ♥, conversan en el chat.
-7. Si la empresa no responde en el plazo, el sistema cierra la postulación con
+7. Cuando la empresa marca ♥, conversan en el chat.
+8. Si la empresa no responde en el plazo, el sistema cierra la postulación con
    un mensaje amable y le muestra avisos parecidos.
-8. Al terminar, opina de la empresa con preguntas cerradas.
+9. Al terminar, opina de la empresa con preguntas cerradas.
 
 ### Quien busca personal
 
 1. Entra con su cuenta de Coddvisor. Si su negocio ya usa Coddvisor ERP, el
    sistema de gestión, sus datos ya están.
-2. Cuenta de su negocio y, si quiere, valida su RUC.
+2. Cuenta de su negocio, la dirección de su local, y lo verifica por uno de
+   los dos caminos («Verificación del negocio», abajo). Sin verificar puede
+   preparar un aviso, pero no publicarlo.
 3. Publica en tres pasos:
-   - **El tipo de persona y el puesto.** Oficios, técnicos, profesionales o
-     prácticas («Tipos de trabajador», abajo). Una plantilla llena el título,
-     las tareas, lo que busca y las preguntas, y todo se puede cambiar. Puede
-     marcar «Acepto personas sin experiencia».
-   - **El sueldo y el horario.** El sueldo es obligatorio, y no puede ser
-     menor al mínimo legal a tiempo completo. En las prácticas se llama
-     subvención y tiene sus propias reglas.
+   - **El puesto.** Una plantilla por oficio llena el título, las tareas, lo
+     que busca y las preguntas, y todo se puede cambiar. Puede marcar
+     «Acepto personas sin experiencia».
+   - **Dónde, horario y pago.** Presencial, híbrido o remoto; la dirección
+     sale del local y es obligatoria si no es remoto. Después, una o más
+     opciones (hasta 4): cada una con su tipo de persona («Tipos de
+     trabajador», abajo), su horario, su pago fijo o un rango aproximado, al
+     mes, por día o por hora, y sus vacantes. El pago es obligatorio y no
+     puede bajar del mínimo de ley («El mínimo de ley en cada opción», abajo).
+     En las prácticas se llama subvención y tiene sus propias reglas.
    - **Las preguntas y la revisión.** El sistema revisa frases que pueden ser
      discriminación o pedidos de plata. Antes de publicar, la empresa ve cómo
      queda el aviso.
@@ -134,8 +145,10 @@ ejemplo y se deciden aquí.
 | Publicaciones gratis al mes (publicar o renovar usa una; cerrar no la devuelve) | 3, vuelven el día 1 |
 | El aviso vence solo | 30 días |
 | Sin respuesta, la postulación se cierra con un mensaje amable | 10 días |
-| Avisos activos a la vez sin RUC verificado | 2 |
-| Sueldo mensual a tiempo completo, o subvención de prácticas en la jornada máxima, no menor al mínimo | S/ 1,230 desde el 1-oct-2026 (DS 015-2026-TR); parámetro legal con vigencia, sube a S/ 1,300 en 2027 |
+| Sin verificar, el negocio no publica | Con RUC, al momento; sin RUC, revisa una persona en 1 día |
+| Avisos activos a la vez del negocio revisado sin RUC | 2 |
+| Opciones por aviso | Hasta 4 |
+| El pago de cada opción no baja del mínimo de ley | S/ 1,230 al mes desde el 1-oct-2026 (DS 015-2026-TR), S/ 41 por día y S/ 5.13 por hora; parámetro legal con vigencia, sube a S/ 1,300 en 2027 |
 | Las prácticas preprofesionales solo para quien estudia; las profesionales, para egresados | Según los estudios del perfil |
 | Opiniones mínimas para mostrar un resumen | 3 |
 | Postulaciones mínimas para mostrar la cifra de respuesta | 5 |
@@ -323,7 +336,7 @@ Es la promesa, y el sitio la puede repetir:
 - Ver, filtrar y hablar con todos los postulantes de un aviso.
 - Las cifras de respuesta y las opiniones. Nadie paga por mejorar su nota.
 - El orden de la lista. Nadie paga por salir arriba. Cobrar por «destacar» un
-  aviso rompería el orden justo (primero el RUC verificado, después el más
+  aviso rompería el orden justo (primero el RUC activo y habido, después el más
   nuevo). También chocaría con lo que decidió la comunidad: nadie paga por
   aparecer (decisión N3, [comunidad.md](comunidad.md)).
 
@@ -354,10 +367,103 @@ culpables, y nada de texto libre en la primera versión.
   «no contratar».
 - **Nadie paga por mejorar su nota.** La empresa no ve quién opinó.
 
+## Verificación del negocio
+
+Decidido el 28-nov-2026. El aviso falso es la estafa más común en las bolsas
+de trabajo: alguien inventa un puesto para cobrar un «uniforme» o un «curso»,
+o para citar a la persona a un lugar que no es un negocio. La regla es que
+**solo publica un negocio que comprobamos**, sin dejar fuera a la mype que
+todavía no tiene RUC. Se piden datos que el dueño de verdad tiene a la mano y
+que un estafador no consigue fácil.
+
+### Los dos caminos
+
+| | Con RUC | Sin RUC |
+|---|---|---|
+| Qué pide | RUC, DNI de quien publica, sus nombres, su cargo, celular | DNI del dueño, sus nombres, dirección del local, celular |
+| Cómo se comprueba | El RUC debe estar **activo y habido** en el padrón reducido de SUNAT. RUC 10: el DNI tiene que ser el que va dentro del RUC. RUC 20: el DNI tiene que figurar entre los representantes legales; si no figura, pasa a una persona del equipo | Una persona del equipo revisa el DNI y la dirección, y llama o escribe al celular si falta algo |
+| Cuándo publica | Al momento | Cuando el equipo aprueba, normalmente en 1 día |
+| Insignia | «RUC activo y habido» | «Negocio revisado por Coddvisor» |
+| Tope de avisos activos | El de su plan | 2 a la vez, hasta que registre su RUC |
+
+Los dos confirman su celular con un código. Un RUC de baja, suspendido o no
+habido no publica: SUNAT no ubica ese negocio, y la persona no debería ir a
+una entrevista ahí. Si el negocio sin RUC saca su RUC, lo registra y la
+verificación anterior queda en su historial: nada se borra.
+
+### De dónde sale cada dato
+
+| Dato | Fuente | Costo | Quién lo ve |
+|---|---|---|---|
+| Estado y condición del RUC, razón social, domicilio fiscal | Padrón reducido de SUNAT, que se descarga entero cada día | Gratis | El RUC 20 se muestra; es público |
+| Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: solo se dice «figura como representante» |
+| DNI de quien publica | Lo escribe la persona | — | Nadie fuera del equipo. El dueño ve solo sus últimos 3 dígitos |
+| Nombre según el DNI | Al inicio, revisión del equipo. Cotejar con RENIEC pide un convenio pagado: queda para después | Convenio | Nadie |
+| Celular | Código por SMS | El del SMS | El postulante solo si la empresa lo escribe |
+| Dirección del local | La escribe el negocio | — | Quien postula a ese aviso |
+
+Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
+
+- Del DNI se guarda **solo el número**, para cotejar, nunca una foto. No se
+  muestra a los postulantes ni se usa para otra cosa, y la persona lo acepta
+  con un texto claro antes de enviarlo.
+- El RUC 10 **no se muestra**: lleva el DNI del dueño dentro.
+- **Nunca se pide la Clave SOL.** No hay forma segura de entrar con ella desde
+  otro sitio, y pedirla enseña a la gente a darla.
+- No se usan servicios de terceros que devuelven el nombre de un DNI: su
+  fuente no es clara.
+- El banco de datos de verificación se inscribe junto con el de postulantes.
+
+### Lo que ve quien postula
+
+Cada aviso dice qué se revisó, punto por punto, no solo «verificado»: «RUC
+activo y habido en SUNAT», «Quien publica figura como representante legal»,
+«Celular confirmado», o, sin RUC, «Una persona de Coddvisor revisó el DNI del
+dueño y la dirección del local», con la fecha de la revisión.
+
+### Para después
+
+- La verificación de identidad con foto del DNI y la cara, con un proveedor,
+  si los avisos falsos de negocios sin RUC crecen. Se contrata solo si el
+  fundador lo pide.
+- Revisar de nuevo el RUC cada día contra el padrón: si pasa a baja o no
+  habido, sus avisos se pausan.
+
+## El lugar y las opciones del aviso
+
+- **Dónde.** Presencial, híbrido o remoto. El aviso muestra siempre el
+  distrito; la dirección exacta y la referencia las ve solo quien postula,
+  con un enlace al mapa. Así nadie arma una lista de locales con sus
+  horarios, y la persona sabe a dónde va antes de la entrevista. La dirección
+  es obligatoria si es presencial o híbrido.
+- **Las opciones.** Un aviso puede ofrecer el mismo puesto de hasta 4 formas.
+  Cada opción tiene su tipo de persona, su horario, su pago (fijo o un rango
+  aproximado; al mes, por día o por hora) y sus vacantes. Quien postula elige
+  una, y el tablero cuenta cuántas personas postularon a cada opción. Es
+  mejor que publicar el mismo puesto tres veces: no gasta tres publicaciones
+  y no llena la lista de copias.
+
+### El mínimo de ley en cada opción
+
+Sale del sueldo mínimo, que es un parámetro legal con vigencia:
+
+| Pago | Mínimo | Qué hace el sistema |
+|---|---|---|
+| Al mes, tiempo completo o por turnos | S/ 1,230 | Bloquea si es menos |
+| Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos |
+| Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos |
+| Al mes, medio tiempo | S/ 615, proporcional | Bloquea si es menos, y **avisa** si es menos de S/ 1,230: con 4 horas o más al día, SUNAFIL ha pedido el mínimo completo |
+| De noche (10 p. m. a 6 a. m.) | 35 % más: S/ 1,660.50 al mes | El negocio lo marca en el aviso y el mínimo sube |
+| Prácticas en su jornada máxima | S/ 1,230 de subvención | Bloquea si es menos; con menos horas, proporcional |
+
+Lo confirma un abogado antes de salir, junto con las demás preguntas de
+abajo.
+
 ## Confianza y estafas
 
-- La insignia «RUC verificado» y una advertencia en los avisos sin RUC:
-  «Nunca pague para postular ni para empezar».
+- La verificación del negocio, la insignia que dice qué se revisó y una
+  advertencia en los avisos de negocios sin RUC: «Nunca pague para postular
+  ni para empezar».
 - La conversación queda dentro de Coddvisor; WhatsApp, solo si la persona lo
   autoriza.
 - Si un chat o un aviso menciona pagos (Yape, depósito, uniforme, examen,
@@ -489,6 +595,8 @@ En el celular, lo mismo va en una columna, en el orden más útil.
 | Tabla | Clase propuesta | Por qué |
 |---|---|---|
 | `aviso` | `negocio` | Es del negocio que publica |
+| `aviso_opcion` | `negocio` | Cada forma del puesto: tipo de persona, horario, pago y vacantes |
+| `verificacion_negocio` | `custodia` | Solo la mueven las puertas de verificación y el equipo; guarda el número de DNI y nunca se publica |
 | `aviso_publicado` | `comun` | Lo que se ve sin entrar a ningún negocio; lo escribe la puerta que publica |
 | `postulacion` | `custodia` | Es del negocio, pero su etapa solo la mueven las puertas: un error no puede contratar ni descartar a nadie |
 | `postulacion_evento`, `mensaje` | `libro` | Solo se anexan |
@@ -511,13 +619,18 @@ En el celular, lo mismo va en una columna, en el orden más útil.
      sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`):
      falta confirmar que alcanza a Talento.
    - La edad mínima: en la primera versión, solo mayores de 18.
+   - El medio tiempo: si con 4 horas o más al día corresponde el sueldo
+     mínimo completo, y cómo se calcula el pago de los fines de semana.
+   - Guardar el número de DNI para verificar al negocio: el texto del
+     consentimiento y cuánto tiempo se guarda.
    - Las prácticas: la jornada máxima de cada una, el tope de practicantes
      por número de trabajadores y un convenio modelo.
 3. **Probar el prototipo** con cinco dueños y cinco personas que buscan
    trabajo. Pasa cuando una dueña publica sola en menos de 3 minutos y una
    persona postula sola desde el celular en menos de 2.
-4. **Verificar el RUC de verdad**, con una fuente de SUNAT, sin contratar
-   nada sin que el fundador lo pida.
+4. **Verificar el RUC de verdad** con el padrón reducido de SUNAT, que es
+   gratis, y armar la cola de revisión del equipo para los negocios sin RUC.
+   Nada se contrata sin que el fundador lo pida.
 5. **Ordenar la relación con «Oportunidades»** de la comunidad
    ([comunidad.md](comunidad.md)), que hoy incluye ofertas de trabajo. La
    propuesta es que el trabajo viva en Talento, y que «Oportunidades» enlace

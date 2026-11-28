@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v1'; // el prototipo se llamaba Empleos hasta el 28-nov-2026
+  var CLAVE = 'coddvisor-talento-prototipo-v2'; // v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -35,13 +35,15 @@
         persona('p-diego', null, 'Diego Ramos', 'Los Olivos', ['panaderia', 'limpieza'], 'mas3', ['Madrugadas', 'Puedo empezar ya'], '967890123', true, null, 'secundaria'),
         persona('p-mila', null, 'Milagros Chávez', 'Ate', ['tienda', 'redes'], 'ninguna', ['Fines de semana'], '978901234', false, null, 'univ_curso'),
       ],
+      // Cuatro negocios verificados con su RUC y dos sin RUC, ya revisados por el equipo.
+      // Direcciones, RUC y DNI inventados.
       empresas: [
-        empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', true, 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
-        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', true, 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
-        empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', false, 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
-        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', true, 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
-        empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', true, 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
-        empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', false, 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
+        empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', 'Av. Los Trigales 245', 'Frente al parque Las Flores', porRuc('20609182734', '41234567', 'Rosa Huamán Quispe', 'Titular o dueño', 60), 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
+        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', 'Av. Los Metales 1180', 'A media cuadra del mercado', porRuc('20608456121', '42345678', 'Julio Paredes Soto', 'Gerente general', 90), 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
+        empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', 'Jr. Las Brasas 312', 'Paradero 8', porRevision('47890123', 'Martín Salas Vega', 20), 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
+        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', 'Calle Los Olivares 456', 'Esquina con la avenida principal', porRuc('20607334197', '43456789', 'Francisco Ríos León', 'Titular o dueño', 120), 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
+        empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', 'Jr. Los Algarrobos 789', 'Segundo piso', porRuc('20606225874', '44567890', 'Elena Castro Díaz', 'Administrador', 45), 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
+        empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', 'Calle Las Burbujas 150', 'Al lado de la farmacia', porRevision('48901234', 'Sofía Mendoza Ruiz', 8), 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
       ],
       avisos: [],
       postulaciones: [],
@@ -53,29 +55,48 @@
       alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'whatsapp' }],
     };
 
+    // Un aviso de ejemplo. Si no trae «opciones», tiene una sola con su tipo, horario, sueldo
+    // y vacantes. El lugar sale del local del negocio.
     function av(id, empresaId, oficio, titulo, sueldo, jornada, distrito, vacantes, haceDias, extra) {
       var o = D.oficios.filter(function (x) { return x.clave === oficio; })[0];
+      var neg = e.empresas.filter(function (x) { return x.id === empresaId; })[0];
       var a = {
         id: id, empresaId: empresaId, oficio: oficio, tipo: o.tipos[0], sinExperiencia: false, titulo: titulo,
         descripcion: o.descripcion, tareas: o.tareas.slice(), requisitos: o.requisitos.slice(),
         preguntas: o.preguntas.map(function (p) { return { texto: p.texto, buena: p.buena }; }),
-        sueldo: sueldo, jornada: jornada, distrito: distrito, vacantes: vacantes,
+        sueldo: sueldo, jornada: jornada, distrito: distrito, vacantes: vacantes, nocturno: false,
+        lugar: { modalidad: 'presencial', direccion: neg.direccion, distrito: distrito, referencia: neg.referencia },
         publicado: h - haceDias, vence: h - haceDias + D.parametros.duracionAvisoDias,
         estado: 'activo', historial: [{ fecha: h - haceDias, texto: 'Publicado', publicacion: true }],
       };
       if (extra) for (var k in extra) a[k] = extra[k];
+      if (!a.opciones) a.opciones = [{ id: 'o1', tipo: a.tipo, jornada: a.jornada, sueldo: a.sueldo, vacantes: a.vacantes }];
+      conPrimeraOpcion(a);
       e.avisos.push(a);
       return a;
     }
-    av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true });
+    function op1(id, tipo, jornada, sueldo, vacantes) { return { id: id, tipo: tipo, jornada: jornada, sueldo: sueldo, vacantes: vacantes }; }
+    function porRuc(ruc, dni, nombre, cargo, haceDias) {
+      var p = D.padronDePrueba.filter(function (x) { return x.ruc === ruc; })[0];
+      return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, dni: dni, nombre: nombre, cargo: cargo,
+        celularConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: 'representante', nota: null };
+    }
+    function porRevision(dni, nombre, haceDias) {
+      return { camino: 'sinRuc', estado: 'verificada', ruc: null, dni: dni, nombre: nombre, cargo: 'Titular o dueño',
+        celularConfirmado: true, enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
+    }
+    av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true,
+      opciones: [op1('o1', 'oficio', 'Tiempo completo', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 2), op1('o2', 'oficio', 'Fines de semana', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 1)] });
     av('a2', 'e1', 'tienda', 'Atención en tienda los fines de semana', { tipo: 'fijo', min: 70, max: 70, periodo: 'dia' }, 'Fines de semana', 'Los Olivos', 1, 33, { vence: h - 3, sinExperiencia: true });
     av('a3', 'e2', 'ferreteria', 'Ayudante de ferretería', { tipo: 'fijo', min: 1300, max: 1300, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 6);
     av('a4', 'e3', 'reparto', 'Reparto en moto para pollería', { tipo: 'rango', min: 50, max: 70, periodo: 'dia' }, 'Por turnos', 'San Juan de Lurigancho', 3, 2);
-    av('a5', 'e3', 'mesas', 'Atención en mesas, turno noche', { tipo: 'fijo', min: 1250, max: 1250, periodo: 'mes' }, 'Por turnos', 'San Juan de Lurigancho', 1, 9);
+    av('a5', 'e3', 'mesas', 'Atención en mesas, turno noche', { tipo: 'fijo', min: 1700, max: 1700, periodo: 'mes' }, 'Por turnos', 'San Juan de Lurigancho', 1, 9, { nocturno: true });
     av('a6', 'e4', 'caja', 'Caja en minimarket, medio tiempo', { tipo: 'fijo', min: 750, max: 750, periodo: 'mes' }, 'Medio tiempo', 'Santiago de Surco', 1, 1);
     av('a7', 'e5', 'cocina', 'Ayudante de cocina para el almuerzo', { tipo: 'rango', min: 1300, max: 1500, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 12);
     av('a8', 'e6', 'limpieza', 'Limpieza y planchado por horas', { tipo: 'fijo', min: 10, max: 10, periodo: 'hora' }, 'Por horas', 'Miraflores', 2, 3, { sinExperiencia: true });
-    av('a10', 'e2', 'contabilidad', 'Técnico en contabilidad', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 5);
+    av('a10', 'e2', 'contabilidad', 'Técnico en contabilidad', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 5, {
+      opciones: [op1('o1', 'tecnico', 'Tiempo completo', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 1), op1('o2', 'tecnico', 'Por horas', { tipo: 'fijo', min: 12, max: 12, periodo: 'hora' }, 1),
+        op1('o3', 'practicas_pro', 'Tiempo completo', { tipo: 'fijo', min: 1230, max: 1230, periodo: 'mes' }, 1)] });
     av('a11', 'e4', 'contabilidad', 'Prácticas de contabilidad para estudiantes', { tipo: 'fijo', min: 1230, max: 1230, periodo: 'mes' }, 'Hasta 6 horas al día', 'Santiago de Surco', 1, 2, { tipo: 'practicas_pre', sinExperiencia: true });
     av('a12', 'e5', 'administracion', 'Administración del restaurante', { tipo: 'rango', min: 2500, max: 3000, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 7, { tipo: 'profesional' });
     av('a9', 'e4', 'almacen', 'Almacén para la campaña de fiestas', { tipo: 'fijo', min: 1400, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 1, 45,
@@ -88,7 +109,7 @@
         vista: vistaHace === null ? null : h - vistaHace,
         movida: h - (vistaHace === null ? haceDias : vistaHace),
         historial: [{ fecha: h - haceDias, etapa: 'nueva' }], nota: { asistio: null }, opinada: false,
-        cv: null,
+        cv: null, opcionId: 'o1',
       };
       if (etapa !== 'nueva') p.historial.push({ fecha: p.movida, etapa: etapa });
       if (extra) for (var k in extra) p[k] = extra[k];
@@ -99,8 +120,8 @@
     po('q1', 'a1', 'p-demo', 3, 'interesa', 2, ['si', 'si'], 'Trabajé dos años en una panadería en Comas. Vivo cerca.');
     po('q2', 'a1', 'p-ana', 4, 'entrevista', 1, ['si', 'si'], 'Tengo experiencia en panadería y pastelería.');
     po('q3', 'a1', 'p-jorge', 3, 'nueva', null, ['si', 'no'], '');
-    po('q4', 'a1', 'p-maria', 2, 'nueva', null, ['si', 'no'], 'No tengo experiencia pero aprendo rápido.');
-    po('q5', 'a1', 'p-kevin', 1, 'nueva', null, ['no', 'si'], '');
+    po('q4', 'a1', 'p-maria', 2, 'nueva', null, ['si', 'no'], 'No tengo experiencia pero aprendo rápido.', { opcionId: 'o2' });
+    po('q5', 'a1', 'p-kevin', 1, 'nueva', null, ['no', 'si'], '', { opcionId: 'o2' });
     po('q6', 'a1', 'p-diego', 1, 'nueva', null, ['si', 'si'], 'Puedo empezar mañana mismo.');
     po('q7', 'a1', 'p-mila', 4, 'descartado', 3, ['no', 'no'], '');
     po('q8', 'a2', 'p-lucia', 20, 'nueva', 19, ['si', 'si'], '');
@@ -136,8 +157,17 @@
   function persona(id, cuentaId, nombre, distrito, oficios, experiencia, disponibilidad, celular, whatsapp, cv, estudios) {
     return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, estudios: estudios, consentimiento: hoyReal() - 30 };
   }
-  function empresa(id, cuentaId, nombre, rubro, distrito, rucVerificado, descripcion, historico) {
-    return { id: id, cuentaId: cuentaId, nombre: nombre, rubro: rubro, distrito: distrito, ruc: null, rucVerificado: rucVerificado, descripcion: descripcion, historico: historico };
+  function empresa(id, cuentaId, nombre, rubro, distrito, direccion, referencia, verificacion, descripcion, historico) {
+    return { id: id, cuentaId: cuentaId, nombre: nombre, rubro: rubro, distrito: distrito, direccion: direccion, referencia: referencia, verificacion: verificacion, descripcion: descripcion, historico: historico };
+  }
+  // El aviso guarda arriba los datos de su primera opción: así lo leen las piezas que
+  // muestran un solo sueldo (la tarjeta de ejemplo de la portada, el aviso por WhatsApp).
+  function conPrimeraOpcion(a) {
+    var o = a.opciones[0];
+    a.tipo = o.tipo; a.jornada = o.jornada; a.sueldo = o.sueldo;
+    a.vacantes = a.opciones.reduce(function (t, x) { return t + (Number(x.vacantes) || 0); }, 0);
+    a.distrito = a.lugar.distrito;
+    return a;
   }
 
   // ---------- Ayudas puras ----------
@@ -164,6 +194,57 @@
     if (dv === 10) dv = 0;
     if (dv === 11) dv = 1;
     return dv === Number(r[10]);
+  }
+
+  // ---------- La verificación del negocio ----------
+  function verificada(e) { return !!(e && e.verificacion && e.verificacion.estado === 'verificada'); }
+  function conRuc(e) { return verificada(e) && e.verificacion.camino === 'ruc'; }
+  function enRevision(e) { return !!(e && e.verificacion && e.verificacion.estado === 'en_revision'); }
+  // Lo que diría SUNAT de un RUC. En el prototipo, del padrón de prueba; un RUC con forma
+  // válida que no está en él se toma como activo y habido, sin representantes conocidos.
+  function consultarRuc(ruc) {
+    var r = String(ruc || '').replace(/\D/g, '');
+    if (!rucConFormaValida(r)) return null;
+    var p = D.padronDePrueba.filter(function (x) { return x.ruc === r; })[0];
+    if (p) return { ruc: r, razon: p.razon, estado: p.estado, condicion: p.condicion, representantes: p.representantes, enPadron: true };
+    return { ruc: r, razon: null, estado: D.verificacion.estadoQuePublica, condicion: D.verificacion.condicionQuePublica, representantes: null, enPadron: false };
+  }
+  // El RUC 10 es de una persona: lleva su DNI entre el «10» y el dígito verificador.
+  function dniDeRuc10(ruc) { return String(ruc).slice(0, 2) === '10' ? String(ruc).slice(2, 2 + D.pais.digitosDni) : null; }
+  // Coteja el RUC con quien publica. Dice si se verifica al momento, si pasa a revisión
+  // (y por qué) o si no se puede publicar con ese RUC.
+  function cotejarRuc(ruc, dni) {
+    var c = consultarRuc(ruc);
+    if (!c) return { resultado: 'invalido' };
+    if (c.estado !== D.verificacion.estadoQuePublica || c.condicion !== D.verificacion.condicionQuePublica) return { resultado: 'no_publica', consulta: c };
+    var propio = dniDeRuc10(c.ruc);
+    if (propio) return propio === dni ? { resultado: 'verificada', consulta: c, como: 'titular' } : { resultado: 'dni_distinto', consulta: c };
+    if (c.representantes && c.representantes.indexOf(dni) !== -1) return { resultado: 'verificada', consulta: c, como: 'representante' };
+    return { resultado: 'en_revision', consulta: c, motivo: c.representantes ? 'no_figura' : 'sin_datos' };
+  }
+
+  // ---------- Las opciones de un aviso y el mínimo legal ----------
+  function opcionesDe(a) {
+    return a.opciones && a.opciones.length ? a.opciones : [{ id: 'o1', tipo: a.tipo, jornada: a.jornada, sueldo: a.sueldo, vacantes: a.vacantes }];
+  }
+  function opcionDe(a, id) { var l = opcionesDe(a); return l.filter(function (o) { return o.id === id; })[0] || l[0]; }
+  // El pago más bajo que permite la ley para un tipo de puesto, un horario y un periodo.
+  // Devuelve null cuando no se puede comparar (un sueldo al mes por horas sueltas).
+  // En prácticas, la subvención mínima es el sueldo mínimo en la jornada máxima de esa
+  // modalidad y proporcional si son menos horas.
+  function minimoLegal(tipoClave, jornada, periodo, nocturno) {
+    var M = D.sueldoMinimo;
+    var tp = D.tiposDePuesto.filter(function (t) { return t.clave === tipoClave; })[0] || D.tiposDePuesto[0];
+    var j = D.horasPorJornada[jornada];
+    if (!j) return null;
+    var horasBase = tp.practicas ? D.horasPorJornada[tp.jornadas[0]].horas : M.horasDelDia;
+    var mensual = M.mensual * (nocturno && !tp.practicas ? 1 + M.recargoNocturno : 1);
+    var porHora = mensual / M.diasDelMes / horasBase;
+    if (periodo === 'hora') return porHora;
+    if (!j.horas) return null;
+    if (periodo === 'dia') return porHora * j.horas;
+    if (periodo === 'mes') return j.porMes ? mensual * Math.min(j.horas, horasBase) / horasBase : null;
+    return null;
   }
 
   // ---------- Guardar y leer ----------
@@ -329,5 +410,7 @@
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
+    verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, dniDeRuc10: dniDeRuc10,
+    opcionesDe: opcionesDe, opcionDe: opcionDe, minimoLegal: minimoLegal, conPrimeraOpcion: conPrimeraOpcion,
   };
 })();

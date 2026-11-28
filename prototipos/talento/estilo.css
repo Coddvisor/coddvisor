@@ -481,3 +481,31 @@ input[type=range][data-calculadora]:focus-visible::-webkit-slider-thumb { box-sh
 .estado-plan-datos { list-style: none; padding: 0; margin: var(--espacio-4) 0 0; display: grid; gap: var(--espacio-2); color: var(--texto-claro-2); font-size: var(--tamano-chico); }
 .estado-plan-datos li { display: flex; align-items: center; gap: var(--espacio-2); }
 .estado-plan-datos .icono { color: var(--ambar); }
+
+/* ---------- Las opciones de un aviso: cada una con su tipo, horario y pago ---------- */
+.pila-chica > * + * { margin-top: var(--espacio-2); }
+.opcion-aviso { display: grid; gap: var(--espacio-2); padding: var(--espacio-3); border-radius: 12px; background: var(--superficie); }
+.opcion-aviso .fila { margin: 0; }
+.opcion-elegir { position: relative; display: flex; gap: var(--espacio-3); align-items: flex-start; margin: 0; font-weight: var(--peso-normal); cursor: pointer; border-radius: 14px; border: 2px solid transparent; }
+.opcion-elegir > input { margin: var(--espacio-4) 0 0 var(--espacio-3); flex: none; width: 20px; height: 20px; accent-color: var(--cobalto); }
+.opcion-elegir > .opcion-aviso { flex: 1; min-width: 0; }
+.opcion-elegir:has(input:checked) { border-color: var(--cobalto); }
+.opcion-elegir.cerrada { cursor: not-allowed; opacity: .6; }
+.opcion-editor { border-left: 4px solid var(--hielo); }
+
+/* Lo que dice la ley del pago de una opción, mientras se escribe. */
+.minimo { display: flex; gap: var(--espacio-2); align-items: flex-start; margin: var(--espacio-3) 0 0; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); font-size: var(--tamano-chico); background: var(--superficie); color: var(--texto-2); }
+.minimo .icono { flex: none; margin-top: 3px; }
+.minimo-bien { background: var(--correcto-fondo); color: var(--correcto); }
+.minimo-aviso { background: var(--aviso-fondo); color: var(--aviso); }
+.minimo-error { background: var(--error-fondo); color: var(--error); font-weight: var(--peso-medio); }
+
+/* ---------- Los dos caminos para verificar el negocio ---------- */
+.caminos { display: grid; gap: var(--espacio-2); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.camino { position: relative; display: flex; gap: var(--espacio-3); align-items: flex-start; margin: 0; padding: var(--espacio-4); border-radius: 14px; border: 2px solid var(--borde-fuerte); background: var(--tarjeta); cursor: pointer; font-weight: var(--peso-normal); }
+.camino > input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--cobalto); }
+.camino > span { display: flex; flex-direction: column; gap: var(--espacio-1); }
+.camino:has(input:checked) { border-color: var(--cobalto); background: var(--hielo); }
+.camino:has(input:focus-visible) { outline: var(--linea-del-foco) solid var(--resalte); outline-offset: 2px; }
+details.nota summary { cursor: pointer; }
+details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); }
