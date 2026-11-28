@@ -47,6 +47,8 @@ const APORTE_AJENO = 'CV323';
 const TRANSACCION_COMPARTIDA = 'CV324';
 const OLVIDO_RECIENTE = 'CV325';
 const CASO_NO_CAMBIA = 'CV326';
+const TEXTO_CON_ENLACE = 'CV327';
+const CATALOGO_NO_CAMBIA = 'CV328';
 
 // Cómo se firma cada campo: un UUID son sus 16 bytes; un texto, su UTF-8, y
 // vacío si no viene; los bytes, tal cual.
@@ -211,6 +213,8 @@ const olvidar = (perfil, cuenta) => db.query('select comunidad.olvidar_perfil($1
 // lo de esta prueba) y de los retiros que pidió.
 const llegaLaTanda = (...ids) => migrar(`update comunidad.sin_firma set tanda_en = date_trunc('minute', now()) - interval '30 minutes'
                                          where id = any($1::uuid[]) and publicado_en is null and anulado_en is null`, [ids]);
+const llegaLaEleccion = (...ids) => migrar(`update comunidad.sin_firma set eleccion_en = now() - interval '1 minute'
+                                            where id = any($1::uuid[]) and eleccion_en is not null`, [ids]);
 const llegaElRetiro = (...ids) => migrar(`update comunidad.sin_firma set retiro_en = now() - interval '1 minute'
                                           where id = any($1::uuid[]) and retiro_en is not null and retirado_en is null`, [ids]);
 // Publica algo sin firma y lo saca en su tanda: devuelve su id público.
@@ -444,15 +448,20 @@ describe('publicar', () => {
     const p = await persona('Rosa');
     assert.equal(await codigo(() => publicar(p, { texto: 'Muy corto' })), TEXTO_INVALIDO);
     assert.equal(await codigo(() => publicar(p, { texto: '\n\n\n\n\n\n\n\n\n\n\n\t\t\t\t ok' })), TEXTO_INVALIDO);
+    // Doce letras de ancho cero no se ven: no cuentan para el largo.
+    assert.equal(await codigo(() => publicar(p, { texto: `${'\u200b'.repeat(12)}ok` })), TEXTO_INVALIDO);
     assert.equal(await codigo(() => publicar(p, { texto: 'x'.repeat(1001) })), TEXTO_INVALIDO);
     assert.equal(await codigo(() => publicar(p, { tipo: 'corto', texto: 'x'.repeat(501) })), TEXTO_INVALIDO);
     await publicar(p, { tipo: 'corto', texto: 'x'.repeat(500) });
+    // Una dirección tiene su propio código: la pantalla dice qué cambiar.
     for (const texto of ['Miren mi tienda en https://ejemplo.test/oferta', 'Miren mi tienda en WWW.ejemplo.test', 'Escríbanme a wa.me/51987654321',
-      'Precios en bit.ly/precios-bodega', 'Mi catálogo: mitienda.pe', 'Entren a HTTP:mitienda.pe']) {
-      assert.equal(await codigo(() => publicar(p, { texto })), TEXTO_INVALIDO, texto);
+      'Precios en bit.ly/precios-bodega', 'Mi catálogo: mitienda.pe', 'Entren a HTTP:mitienda.pe', 'Escríbanme por t.me/mibodega',
+      'Síganme en x.com/mibodega', 'Entren a https//mitienda.com']) {
+      assert.equal(await codigo(() => publicar(p, { texto })), TEXTO_CON_ENLACE, texto);
     }
-    // Lo que se escribe a diario no se confunde con una dirección.
-    for (const texto of ['Importo de EE.UU. y pago S/. 1.50 por kilo, p.ej. arroz.', 'Mi bodega vende 1.5 kg de azúcar a S/ 4.50.']) {
+    // Lo que se escribe a diario no se confunde con una dirección, tampoco sin espacio después del punto.
+    for (const texto of ['Importo de EE.UU. y pago S/. 1.50 por kilo, p.ej. arroz.', 'Mi bodega vende 1.5 kg de azúcar a S/ 4.50.',
+      'Tengo una bodega.Quiero saber cómo cobrar con tarjeta.', 'Fui a la SUNAT.Me dijeron que vuelva mañana.']) {
       await publicar(p, { texto });
     }
     assert.equal(await codigo(() => publicar(p, { tipo: 'respuesta' })), TEXTO_INVALIDO);
@@ -609,6 +618,33 @@ describe('«Me sirvió»', () => {
     const raiz = await publicar(rosa);
     // Solo lo que se ve de todos modos: el total, el hilo y su raíz, trabada para leer.
     assert.deepEqual(await tablasQueToca(() => marcar(luz, raiz)), ['comunidad.aporte', 'comunidad.conteo_de_aporte', 'comunidad.hilo']);
+  });
+
+  test('lo firmado no corre después de lo que va solo, en la misma transacción ni en la misma sentencia', async () => {
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    const raiz = await publicar(rosa);
+    const sf = await publicadoSinFirma(rosa);
+    const r1 = await responder(luz, sf.aporte);
+    for (const [nombre, primero] of [
+      ['marcar', () => marcar(luz, raiz)],
+      ['elegir sin firma', () => elegirSinFirma(rosa, sf.llave, r1)],
+      ['la tanda', () => sacarLaTanda()],
+    ]) {
+      await enUnaTransaccionQueSeDeshace(async () => {
+        await comoLaAplicacion();
+        await primero();
+        assert.equal(await codigoDentro(() => responder(rosa, raiz)), TRANSACCION_COMPARTIDA, nombre);
+        assert.equal(await codigoDentro(() => publicar(luz)), TRANSACCION_COMPARTIDA, nombre);
+        assert.equal(await codigoDentro(() => olvidar(luz.perfil, luz.cuenta)), TRANSACCION_COMPARTIDA, nombre);
+      });
+    }
+    // Las dos puertas en una sola sentencia: la segunda encuentra la marca.
+    const id = uuid7();
+    const fp = firmar('comunidad_publicar', [u(id), u(luz.cuenta), t('pregunta'), t('caja'), t(null), t(PREGUNTA)]);
+    const fm = firmar('comunidad_marcar', [u(luz.cuenta), u(raiz), t('si')]);
+    assert.equal(await codigo(() => db.query(
+      'select comunidad.marcar($1, $2, true, $3, $4, $5), comunidad.publicar($6, $1, $7, $8, null, $9, $10, $11, $12)',
+      [luz.cuenta, raiz, ...fm, id, 'pregunta', 'caja', PREGUNTA, ...fp])), TRANSACCION_COMPARTIDA);
   });
 
   test('marcar va sola en su transacción: unida a algo firmado, diría quién marcó', () => enUnaTransaccionQueSeDeshace(async () => {
@@ -817,8 +853,15 @@ describe('publicar sin firma', () => {
     const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
     const sf = await publicadoSinFirma(rosa);
     const r1 = await responder(luz, sf.aporte);
-    await elegirSinFirma(rosa, sf.llave, r1);
+    // No deja rastro: la elección espera la tanda, y ella la ve desde ya.
+    assert.deepEqual(await tablasQueToca(() => elegirSinFirma(rosa, sf.llave, r1)), []);
+    assert.equal(await elegidaDe(sf.aporte), null);
+    const [pedida] = await misSinFirma(rosa, [sf.llave]);
+    assert.deepEqual([pedida.eleccion_pedida, pedida.eleccion_respuesta_id], [true, r1]);
+    await llegaLaEleccion(sf.id);
+    await sacarTodo();
     assert.equal(await elegidaDe(sf.aporte), r1);
+    assert.equal((await misSinFirma(rosa, [sf.llave]))[0].eleccion_pedida, false);
     assert.equal(await codigo(() => elegirSinFirma(luz, sf.llave, r1)), LLAVE_INVALIDA);
     // Su propia respuesta firmada en su hilo sin firma cuenta como de otros, pero no la puede elegir.
     const propia = await responder(rosa, sf.aporte);
@@ -826,6 +869,42 @@ describe('publicar sin firma', () => {
     // Algo corto no tiene respuesta elegida.
     const corto = await publicadoSinFirma(rosa, { tipo: 'corto', texto: 'Algo corto sin firma, para contar.' });
     assert.equal(await codigo(() => elegirSinFirma(rosa, corto.llave, r1)), NO_ES_QUIEN_PREGUNTO);
+  });
+
+  test('la elección pedida no se pone si la respuesta salió de circulación o si la autora pidió que la olviden', async () => {
+    const [rosa, luz, ana] = [await persona('Rosa'), await persona('Luz'), await persona('Ana')];
+    const sf = await publicadoSinFirma(rosa);
+    const r1 = await responder(luz, sf.aporte);
+    const r2 = await responder(ana, sf.aporte);
+    await elegirSinFirma(rosa, sf.llave, r1);
+    await retirar(luz, r1);
+    await llegaLaEleccion(sf.id);
+    await sacarTodo();
+    assert.equal(await elegidaDe(sf.aporte), null);
+    assert.equal((await reservada(sf.id)).eleccion_en, null);
+    await elegirSinFirma(rosa, sf.llave, r2);
+    await olvidar(rosa.perfil, rosa.cuenta);
+    await llegaLaEleccion(sf.id);
+    await sacarTodo();
+    assert.equal(await elegidaDe(sf.aporte), null);
+  });
+
+  test('sin el ajuste de las tandas, retirar y elegir sin firma no fallan: salen la próxima vez que corra la tanda', async () => {
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    const sf = await publicadoSinFirma(rosa);
+    const r1 = await responder(luz, sf.aporte);
+    const ajuste = (valor) => migrar(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'sin_firma_tanda_minutos', clock_timestamp(), $1)`, [valor]);
+    await ajuste(0);
+    try {
+      await elegirSinFirma(rosa, sf.llave, r1);
+      await retirarSinFirma(sf.llave, sf.aporte);
+      const r = await reservada(sf.id);
+      assert.ok(r.retiro_en.getTime() <= Date.now() && r.eleccion_en.getTime() <= Date.now());
+    } finally {
+      await ajuste(30);
+    }
+    await sacarTodo();
+    assert.ok((await aporte(sf.aporte)).retirado_en);
   });
 
   test('la autora marca «Me sirvió» en lo suyo sin firma, y cuenta: si no, el total la delataría', async () => {
@@ -877,6 +956,38 @@ describe('publicar sin firma', () => {
     assert.deepEqual(await misSinFirma(luz, [llave]), []);
     assert.deepEqual(await misSinFirma(rosa, [randomBytes(32)]), []);
     assert.equal(await codigo(() => misSinFirma(rosa, Array.from({ length: 51 }, () => randomBytes(32)))), DEMASIADOS_PEDIDOS);
+  });
+
+  test('lo que esperaba de quien pidió que la olviden se anula la primera vez que corre la tanda, aunque esté cerrado', async () => {
+    await sacarTodo();
+    const eva = await persona('Eva');
+    const sf = await publicarSinFirma(eva);
+    await olvidar(eva.perfil, eva.cuenta);
+    const abrirOCerrar = (escribir) => migrar(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir)
+                                                values ('PE', clock_timestamp(), true, $1)`, [escribir]);
+    await abrirOCerrar(false);
+    try {
+      // Sin que llegue su tanda: la anulación no espera.
+      assert.ok(await sacarTodo() >= 1);
+    } finally {
+      await abrirOCerrar(true);
+    }
+    const r = await reservada(sf.id);
+    assert.deepEqual([r.publicado_en, r.texto, r.anulado_en !== null], [null, null, true]);
+  });
+
+  test('lo que ya llegó sale al azar, no en el orden de su tanda', async () => {
+    await sacarTodo();
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    // La de la tanda más vieja tiene el id más alto: si saliera por su tanda, saldría primero.
+    const vieja = await publicarSinFirma(rosa, { id: 'f0000000-0000-4000-8000-000000000001' });
+    const nueva = await publicarSinFirma(luz, { id: '10000000-0000-4000-8000-000000000001' });
+    await migrar(`update comunidad.sin_firma set tanda_en = now() - interval '3 hours' where id = $1`, [vieja.id]);
+    await migrar(`update comunidad.sin_firma set tanda_en = now() - interval '1 hour' where id = $1`, [nueva.id]);
+    assert.equal(await sacarLaTanda(), 1);
+    assert.ok((await reservada(nueva.id)).publicado_en);
+    assert.equal((await reservada(vieja.id)).publicado_en, null);
+    await sacarTodo();
   });
 
   test('con la comunidad cerrada para escribir, lo que espera no sale y espera a que vuelva a abrir', async () => {
@@ -940,6 +1051,34 @@ describe('el caso de lo sin firma', () => {
       await migrar(`update comunidad.perfil set region_codigo = 'lima' where cuenta_id = any($1::uuid[])`, [vecinas.slice(12, 22).map((v) => v.cuenta)]);
       await migrar('select comunidad.reconstruir_conteo()');
     }
+  });
+
+  test('lo retirado ya no muestra su caso', async () => {
+    const rosa = await persona('Rosa');
+    const sf = await publicadoSinFirma(rosa, { caso: { rubro: 'bodega', region: 'arequipa' } });
+    assert.deepEqual(await casoVisible(sf.aporte), [null, 'comercio', 'arequipa', null]);
+    await retirarSinFirma(sf.llave, sf.aporte);
+    // Hasta su tanda, nada cambia a la vista: ni el caso.
+    assert.deepEqual(await casoVisible(sf.aporte), [null, 'comercio', 'arequipa', null]);
+    await llegaElRetiro(sf.id);
+    await sacarTodo();
+    assert.equal(await casoVisible(sf.aporte), null);
+  });
+
+  test('el caso se puede vaciar entero, si lo pide la ley, pero nunca afinar; ni el catálogo lo afina', async () => {
+    const rosa = await persona('Rosa');
+    const sf = await publicadoSinFirma(rosa, { caso: { rubro: 'bodega', region: 'arequipa' } });
+    const intentar = (sql, parametros) => codigo(() => migrar(sql, parametros));
+    assert.equal(await intentar(`update comunidad.sin_firma set caso_rubro_codigo = 'ropa' where id = $1`, [sf.id]), CASO_NO_CAMBIA);
+    assert.equal(await intentar(`update comunidad.sin_firma set caso_rubro_codigo = null, caso_region_codigo = null, caso_escalon_codigo = null where id = $1`, [sf.id]), null);
+    assert.equal(await casoVisible(sf.aporte), null);
+    assert.equal(await intentar(`update comunidad.escalon set incluye_rubro = true, incluye_rubro_amplio = false where pais_codigo = 'PE' and incluye_rubro_amplio`), CATALOGO_NO_CAMBIA);
+    assert.equal(await intentar(`update comunidad.rubro set rubro_amplio_codigo = 'servicios' where codigo = 'bodega'`), CATALOGO_NO_CAMBIA);
+    // Archivar sí: se archiva y se crea otro.
+    await enUnaTransaccionQueSeDeshace(async () => {
+      await db.exec('reset role');
+      await db.query(`update comunidad.escalon set archivado_en = now() where pais_codigo = 'PE' and incluye_rubro_amplio`);
+    });
   });
 
   test('pide como mucho el tope de publicaciones', async () => {
@@ -1012,6 +1151,32 @@ describe('olvidar a la cuenta entera (Ley 29733)', () => {
     await llegaLaTanda(nueva.id);
     assert.equal(await sacarTodo(), 1);
     assert.equal((await miSinFirma(p, nueva.llave)).estado_codigo, 'salio');
+  });
+
+  test('la espera para volver es la del país que más pide, no la del perfil nuevo', () => enUnaTransaccionQueSeDeshace(async () => {
+    await db.exec('reset role');
+    await db.query(`insert into nucleo.pais (codigo, nombre) values ('CO', 'Colombia')`);
+    await db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('CO', 'dias_para_volver_despues_de_olvidar', now() - interval '1 day', 0)`);
+    const { rows: [{ dias }] } = await db.query('select comunidad.espera_para_volver() as dias');
+    assert.equal(dias, 30);
+    await comoLaAplicacion();
+    const p = await persona('Vuelve');
+    await olvidar(p.perfil, p.cuenta);
+    assert.equal(await codigoDentro(() => crearPerfil(p.cuenta, 'Vuelve', { pais: 'CO', region: null })), OLVIDO_RECIENTE);
+  }));
+
+  test('quien preguntó es la cuenta: si dejó la comunidad y volvió, sigue eligiendo; si pidió que la olviden, ya no', async () => {
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    const raiz = await publicar(rosa);
+    const r1 = await responder(luz, raiz);
+    await db.query('select comunidad.archivar_perfil($1, $2, $3, $4, $5)', [rosa.perfil, rosa.cuenta, ...firmar('comunidad_archivar_perfil', [u(rosa.perfil), u(rosa.cuenta)])]);
+    await crearPerfil(rosa.cuenta, 'Rosa');
+    await elegir(rosa, raiz, r1);
+    assert.equal(await elegidaDe(raiz), r1);
+    await olvidar(rosa.perfil, rosa.cuenta);
+    await migrar(`update comunidad.participante set fecha_del_ultimo_olvido = fecha_del_ultimo_olvido - 30 where cuenta_id = $1`, [rosa.cuenta]);
+    await crearPerfil(rosa.cuenta, 'Rosa');
+    assert.equal(await codigo(() => elegir(rosa, raiz, null)), NO_ES_QUIEN_PREGUNTO);
   });
 
   test('olvidar no toca lo reservado: nadie puede contar cuánto tenía', async () => {
