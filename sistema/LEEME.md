@@ -171,24 +171,26 @@ exige que toda regla tenga al menos un caso.
 
 ## Lo que esto todavía no es
 
-Ninguna migración de esta carpeta se aplicó todavía a una base real. El
-proyecto de base de datos del sistema ya está creado en Supabase
-(`coddvisor-sistema`, región São Paulo) y el camino para llevarle las
-migraciones ya existe (`herramientas/migrador/`): GitHub Actions las aplica al
-unir a `main`, después de `npm run verificar` y con la aprobación del fundador.
-Nadie las aplica a mano. La primera corrida espera esa aprobación, y lo que el
-fundador prepara en GitHub y en Supabase está en `herramientas/migrador/LEEME.md`. El contrato de
-la caja es un borrador: ninguna caja real selló nada.
+Desde el 27-nov-2026, las migraciones de esta carpeta llegan a la base real
+(`coddvisor-sistema`, región São Paulo) por un solo camino
+(`herramientas/migrador/`): GitHub Actions las aplica al unir a `main`, después
+de `npm run verificar` y con la aprobación del fundador. Nadie las aplica a
+mano; lo que el fundador prepara en GitHub y en Supabase está en
+`herramientas/migrador/LEEME.md`. El contrato de la caja es un borrador:
+ninguna caja real selló nada.
 
-El proveedor de cuentas real ya existe (`aplicaciones/servicio/proveedor/supabase.ts`)
-y el arranque como función de Supabase también (`supabase/functions/servicio/`),
-pero ninguno habló todavía con el Supabase de verdad: se prueban contra un
-Supabase Auth falso, en memoria, que responde como GoTrue. La función ya habla
-con la base por el controlador de Postgres (`aplicaciones/servicio/base/postgres.ts`,
-regla SV-02), probado contra la base en memoria detrás de un puerto que imita el
-repartidor de Supabase en modo transacción; lo que falta probar en el proyecto
-real está en `supabase/LEEME.md`. Todavía no se desplegó: lo que va antes, en
-orden, está en `herramientas/desplegar/LEEME.md`. La barrera de
+El proveedor de cuentas real (`aplicaciones/servicio/proveedor/supabase.ts`) y
+el arranque como función de Supabase (`supabase/functions/servicio/`) se
+prueban contra un Supabase Auth falso, en memoria, que responde como GoTrue.
+Desde el 27-nov-2026 la función está desplegada y su comprobación entra con
+contraseña por `app.coddvisor.com` hasta el Supabase de verdad
+(`herramientas/desplegar/LEEME.md`). Habla con la base por el controlador de
+Postgres (`aplicaciones/servicio/base/postgres.ts`, regla SV-02), probado
+contra la base en memoria detrás de un puerto que imita el repartidor de
+Supabase en modo transacción; lo que falta probar en el proyecto real está en
+`supabase/LEEME.md`. Todavía no entró ninguna persona: la primera cuenta, la
+del fundador, nace por una excepción única (`supabase/LEEME.md`, «La primera
+cuenta, la del fundador»). La barrera de
 altas (decisión 8 bis) es el gancho `ganchos.antes_de_crear_cuenta`: deja crear
 una cuenta solo con Google y solo si su correo pasó antes por «Abra su negocio»
 (`POST /api/abrir/permiso`). Ya están la pantalla que pide ese correo antes de

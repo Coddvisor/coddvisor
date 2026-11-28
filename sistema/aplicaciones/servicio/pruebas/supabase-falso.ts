@@ -330,6 +330,15 @@ export async function crearSupabaseFalso(op: OpcionesDelFalso): Promise<Supabase
       }
       cuenta = { id, correo: persona.correo.toLowerCase(), nombre: persona.nombre, contrasena: null, proveedor: "google", confirmada: true, conSegundoPaso: false };
       cuentas.set(id, cuenta);
+    } else if (!cuenta.confirmada) {
+      // La cuenta ya existe con ese correo: Supabase le une Google sin llamar al
+      // gancho ni mirar si el registro está abierto (DetermineAccountLinking da
+      // LinkAccount). Si no estaba confirmada, como la que crea el administrador
+      // en el panel sin «Auto Confirm User», le borra la contraseña y la identidad
+      // de correo, toma los datos de Google y la confirma
+      // (RemoveUnconfirmedIdentities y Confirm, en supabase/auth: internal/models/user.go).
+      cuenta = { ...cuenta, nombre: persona.nombre, contrasena: null, proveedor: "google", confirmada: true };
+      cuentas.set(cuenta.id, cuenta);
     }
     const codigo = uuid7();
     codigos.set(codigo, { desafio, cuenta: cuenta.id });

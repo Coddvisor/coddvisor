@@ -13,10 +13,11 @@ Esta carpeta tiene lo que pide Supabase para desplegar el servicio:
 La función ya habla con la base: el repartidor de Postgres
 (`aplicaciones/servicio/base/postgres.ts`, con postgres.js) entra con el rol
 `coddvisor_entrada` por la dirección de `CODDVISOR_BASE_DIRECCION`. Sin esa
-variable, la función no arranca y dice qué revisar. **Todavía no se desplegó.**
-Lo que tiene que estar antes del primer despliegue, y en qué orden, está en una
-sola lista: `sistema/herramientas/desplegar/LEEME.md`, «Lo que tiene que estar
-antes del primer despliegue».
+variable, la función no arranca y dice qué revisar. Se despliega desde el
+27-nov-2026 con el flujo «Desplegar el servicio». Lo que tuvo que estar antes
+del primer despliegue, y en qué orden, está en una sola lista:
+`sistema/herramientas/desplegar/LEEME.md`, «Lo que tiene que estar antes del
+primer despliegue».
 
 La región no se fija al desplegar. Supabase la elige en cada llamada: el Worker
 de Cloudflare manda cada pedido a `/api` con el encabezado `x-region: sa-east-1`
@@ -98,9 +99,11 @@ incluida: por eso los dos asteriscos del final.
 
 Solo **después** de que la migración
 `base-de-datos/migraciones/20261126233000_barrera_de_altas.sql` esté aplicada a
-la base. Hoy ninguna migración llegó a una base real, y nadie la aplica a mano:
-este paso espera la primera corrida aprobada del flujo «Migraciones a la base
-real» (`sistema/herramientas/migrador/LEEME.md`).
+la base. Nadie la aplica a mano: la aplicó el 27-nov-2026 una corrida aprobada
+del flujo «Migraciones a la base real» (la 46080934059, ya con la corrección
+anotada en `base-de-datos/migraciones.correcciones.json`; la corrida anterior
+falló en ella y se deshizo). La guía del flujo está en
+`sistema/herramientas/migrador/LEEME.md`.
 
 **Authentication → Hooks**, el gancho **Before User Created**:
 
@@ -151,11 +154,63 @@ de pruebas):
 **encendido**, pero solo cuando el paso 5 está hecho **y** cuando existan la
 prueba de que no es un robot y un límite compartido de permisos y de altas por
 día (decisión 8 bis: «las mismas protecciones que el alta con correo»). Las dos
-ya existen en el código (`turnstile.md`): falta que usted cree el widget y ponga
-sus llaves, y desplegar la función. Sin el gancho, cualquiera
+ya existen, y la función se desplegó con las llaves de Turnstile el 27-nov-2026
+(`turnstile.md`). Falta el gancho (paso 5) y hacer las pruebas de «Lo que falta
+probar en el proyecto real», más abajo. Sin el gancho, cualquiera
 podría crear una cuenta con «Continuar con Google» o con correo y contraseña.
 Con el gancho, Supabase crea una cuenta solo con Google y solo si ese correo
 pasó antes por el botón «Abra su negocio».
+
+### La primera cuenta, la del fundador, sin abrir el registro
+
+Es una excepción única a la decisión 10 de
+`arquitectura/propuestas/identidad-y-membresia.md` (su nota del 28-nov-2026
+dice por qué y qué no cambia). Sirve solo para la cuenta del fundador; las
+demás siguen los pasos 5 y 6. Antes: pasos 1 a 4 hechos y el registro (paso 6)
+**apagado**. El gancho (paso 5) no hace falta para esto.
+
+1. **En su celular**, una app de códigos gratuita (Google Authenticator,
+   Microsoft Authenticator u otra).
+2. **En myaccount.google.com → Información personal**, mire el correo principal
+   de la cuenta de Google con que va a entrar, tal como aparece: sin agregar ni
+   quitar puntos.
+3. **En el panel, Authentication → Users → Add user → Create new user** (nunca
+   «Send invitation»):
+   - el correo del paso 2;
+   - una contraseña larga al azar (el formulario la pide; nadie la va a usar y
+     Supabase la borra al unir Google);
+   - **desmarque «Auto Confirm User»**, que viene marcado;
+   - **Create user**.
+
+   Si se equivocó en el correo, no cree otra: avise. Borrar una cuenta del
+   panel no se deshace y se decide aparte.
+4. **En app.coddvisor.com, «Abra su negocio»** (no «Continuar con Google»): el
+   mismo correo, la prueba de que no es un robot y, en Google, esa misma
+   cuenta. La pantalla de Google muestra la dirección de Supabase del proyecto:
+   es lo esperado.
+5. **Inscriba la app de códigos.** Como todavía no hay códigos de respaldo,
+   guarde también la clave que muestra la página en su gestor de contraseñas, o
+   inscríbala en dos celulares a la vez. Nunca la pase por un chat.
+6. **Responda las cuatro preguntas** y toque «Crear mi negocio». Llega a su
+   negocio como Dueño. Desde entonces entra con «Continuar con Google» y su
+   código.
+7. **En el panel, Authentication → Users**, su cuenta muestra solo Google como
+   proveedor. Si muestra también «email» (quedó marcado «Auto Confirm User»),
+   todo funciona igual, pero la contraseña que puso en el paso 3 sigue viva: no
+   repita ni borre nada, avise, y quitarla se decide aparte.
+
+**Si en el paso 4 vuelve a «Abra su negocio» con «No pudimos crear su cuenta
+esta vez...»**, lo más común es que en Google eligiera otra cuenta, o que el
+correo de esa cuenta no sea exactamente el del paso 2. Con el registro apagado,
+ese intento no creó nada: vuelva a intentar una vez, eligiendo en Google la
+cuenta del paso 2. Si falla otra vez con la cuenta correcta, no borre nada ni
+encienda el registro: avise y se decide aparte. El motivo se ve en el panel, en
+**Logs** (en la barra de la izquierda) → **Auth**: `signup_disabled` quiere
+decir que Supabase no unió la cuenta. «Authentication → Audit Logs» no muestra
+los intentos negados.
+
+Si tocó «Continuar con Google» por error, no pasa nada: la página dice que su
+sesión terminó; vuelva por «Abra su negocio».
 
 ## Lo que NO se enciende todavía
 

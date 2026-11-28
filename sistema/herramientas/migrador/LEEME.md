@@ -57,11 +57,12 @@ llegan esperan detrás sin cancelar a otra. Solo ellos ven
    compara antes de anotar. Si un archivo la cerró igual, el migrador se corta
    ahí, no anota nada y dice que lo de antes pudo quedar en la base.
 
-**La primera vez es distinta.** La base real todavía no tiene registro. El
-migrador aplica las diecinueve primeras migraciones (todas las de hoy, hasta la
-que crea el registro) **en una sola transacción**, y las anota juntas. Si algo
-falla, la base queda vacía, como estaba, y no a medias sin saber qué falta.
-Desde la segunda vez, cada archivo nuevo va solo.
+**La primera vez fue distinta.** Así fue la primera corrida del 27-nov-2026,
+cuando la base real todavía no tenía registro: el migrador aplica las
+diecinueve primeras migraciones (hasta la que crea el registro) **en una sola
+transacción**, y las anota juntas. Si algo falla, la base queda vacía, como
+estaba, y no a medias sin saber qué falta. Desde la segunda vez, cada archivo
+nuevo va solo.
 
 Si la base tiene tablas de Coddvisor pero no el registro, alguien la tocó por
 otro camino: el migrador no adivina qué tiene y se detiene.
@@ -82,12 +83,13 @@ Una migración tampoco debe escribir datos en sus avisos (`raise notice`).
 
 ## Antes de la primera corrida
 
-`arquitectura/bases/02-base-de-datos.md` pide cerrar antes la región de la base
-(D30, São Paulo, ya elegida) y el inventario de datos personales (D27), que
-está en `arquitectura/propuestas/datos-personales.md` con la lista de quién
-más trata esos datos. El
-flujo no corre sin su aprobación: mientras no apruebe la primera corrida,
-ninguna migración llega a la base.
+La primera corrida ya ocurrió, el 27-nov-2026. La región de la base está
+elegida (D30, São Paulo). El inventario de datos personales (D27) está en
+`arquitectura/propuestas/datos-personales.md`, con la lista de quién más trata
+esos datos, y el fundador lo aprueba antes de abrir el registro al público
+(`arquitectura/bases/02-base-de-datos.md`). El flujo no corre sin su
+aprobación: mientras no apruebe una corrida, ninguna migración nueva llega a la
+base.
 
 **El orden importa: primero se crea y se protege el entorno `base-real` (paso 3
 de abajo), y solo después se une esta pieza a `main`.** Si se une antes, GitHub
@@ -289,9 +291,11 @@ pidiera `trabajos` igual, la ceremonia lo rechaza antes de tocar la base
 
 ## Lo que no está confirmado
 
-- **El ensayo y la primera corrida no corrieron nunca.** Las pruebas cubren el
-  migrador con PGlite; `psql` y el Postgres del runner se prueban por primera
-  vez en el ensayo del flujo, y Supabase en la primera corrida aprobada.
+- El ensayo y la primera corrida corrieron por primera vez el 27-nov-2026: la
+  primera falló en una migración y se deshizo, y la siguiente aplicó todo con la
+  corrección anotada en `base-de-datos/migraciones.correcciones.json`. Las
+  pruebas siguen cubriendo el migrador con PGlite; `psql`, el Postgres del
+  runner y Supabase se prueban en cada corrida.
 - Que todas las migraciones de hoy se apliquen con el rol `postgres` de
   Supabase, que no es superusuario. Se comprobó para los cimientos y el portero
   en una base parecida (`un-solo-comienzo.md`); las de identidad, no. El ensayo
