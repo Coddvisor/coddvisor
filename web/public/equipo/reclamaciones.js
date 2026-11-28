@@ -3,6 +3,8 @@
    vence primero va arriba, con el plazo en palabras: «Quedan 3 días hábiles», «Vence hoy»,
    «Venció hace 2 días». Responder anexa la respuesta y la manda al correo de la persona; si un
    correo no salió, «Enviar otra vez».
+   Lo que alguien escribe en una respuesta se guarda por hoja (en esta pestaña): la actualización
+   automática, otra acción o volver a entrar no lo borran.
    panel.js abre la pestaña y la actualiza; este archivo solo dibuja y responde.
    Todo texto que viene de la base se pone con textContent, nunca como HTML. */
 (function () {
@@ -25,6 +27,12 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
   var estadoCaja = function () { return $('[data-recl-estado]'); };
+
+  // Borradores de respuesta, por hoja: el texto y el número único de esa respuesta.
+  var BORRADORES = 'coddvisor-recl-borradores';
+  var borradores = {};
+  try { borradores = JSON.parse(sessionStorage.getItem(BORRADORES) || '{}') || {}; } catch (e) {}
+  function guardarBorradores() { try { sessionStorage.setItem(BORRADORES, JSON.stringify(borradores)); } catch (e) {} }
 
   // El plazo en una frase, con su ícono: el estado no depende solo del color.
   function plazo(h) {
@@ -55,8 +63,10 @@
     var acc = el('div', 'pedido-acc');
     var p = plazo(h);
     var respondida = h.respuestas.length > 0;
-    var chip = el('p', 'chip-estado ' + (respondida ? 'hecho' : p.clase), respondida
+    var DESCARTE = { robot: 'la llenó un robot', prueba: 'fue una prueba del equipo' };
+    var chip = el('p', 'chip-estado ' + (respondida || h.descarte ? 'hecho' : p.clase), respondida
       ? '✓ Respondida' + (h.respuestas[0].a_tiempo ? ' a tiempo' : ' fuera de plazo') + ' (vencía el ' + h.responder_hasta_texto + ')'
+      : h.descarte ? '– No es un reclamo: ' + (DESCARTE[h.descarte.motivo] || h.descarte.motivo) + ' (' + h.descarte.descartada_por + ')'
       : p.texto);
     acc.appendChild(chip);
     if (h.tipo === 'queja') acc.appendChild(el('p', 'nota', 'Si lo que cuenta es un reclamo, atiéndalo como reclamo (art. 6).'));
@@ -85,10 +95,10 @@
     aviso.setAttribute('role', 'status');
     function enviar(funcion, args, exito) {
       aviso.textContent = '';
-      $$('button, textarea', li).forEach(function (x) { x.disabled = true; });
+      $$('button, textarea, select', li).forEach(function (x) { x.disabled = true; });
       llamar(funcion, args).then(function (r) {
         if (r.estado === 401) { location.replace('/equipo/entrar/'); return; }
-        $$('button, textarea', li).forEach(function (x) { x.disabled = false; });
+        $$('button, textarea, select', li).forEach(function (x) { x.disabled = false; });
         if (r.estado !== 200) {
           aviso.textContent = r.estado === 0 ? 'No hay conexión. No se guardó.' : ((r.cuerpo && r.cuerpo.message) || 'No pudimos guardar. Intente otra vez.');
           return;
@@ -125,7 +135,14 @@
     });
 
     // Responder: la primera respuesta o, si hace falta, otra comunicación.
+    var borrador = borradores[h.id] || { texto: '', id: nuevoId() };
     var resp = el('textarea', 'pr-respuesta');
+    resp.value = borrador.texto;
+    resp.addEventListener('input', function () {
+      borrador.texto = resp.value;
+      borradores[h.id] = borrador;
+      guardarBorradores();
+    });
     resp.rows = pendiente ? 6 : 3;
     resp.maxLength = 5000;
     resp.placeholder = pendiente
@@ -134,19 +151,40 @@
     resp.setAttribute('aria-label', 'Respuesta a la hoja ' + h.numero);
     li.appendChild(resp);
     var acc2 = el('div', 'pedido-acc');
-    var boton = el('button', pendiente ? 'boton' : 'boton-2', pendiente ? 'Enviar la respuesta' : 'Enviar otra respuesta');
+    var boton = el('button', pendiente ? 'boton' : 'boton-2', pendiente ? 'Enviar la respuesta'
+      : respondida ? 'Enviar otra respuesta' : 'Responder de todas formas');
     boton.type = 'button';
-    var idRespuesta = nuevoId();
     var ultima = respondida ? h.respuestas[h.respuestas.length - 1].id : null;
     boton.addEventListener('click', function () {
       if (resp.value.trim().length < 10) { aviso.textContent = 'Escriba la respuesta: al menos 10 letras.'; resp.focus(); return; }
-      enviar('sitio_responder_reclamacion', { p_id: h.id, p_respuesta_id: idRespuesta, p_texto: resp.value, p_ultima: ultima }, function (c) {
+      borradores[h.id] = borrador;
+      guardarBorradores();
+      enviar('sitio_responder_reclamacion', { p_id: h.id, p_respuesta_id: borrador.id, p_texto: resp.value, p_ultima: ultima }, function (c) {
+        borradores[h.id] = undefined;
+        guardarBorradores();
         return c.resultado === 'no_salio'
           ? 'Respuesta guardada, pero no salió por correo: ' + (MOTIVO[c.motivo] || 'hubo un problema') + '. Envíela desde ' + h.proveedor_correo + '.'
           : 'Respuesta guardada y enviada a ' + h.correo + '.';
       });
     });
     acc2.appendChild(boton);
+    // Una hoja sin respuesta que no es un reclamo: la llenó un robot o fue una prueba del equipo.
+    if (pendiente && !h.descarte) {
+      var descartar = el('select', 'pr-motivo');
+      descartar.setAttribute('aria-label', 'Marcar la hoja ' + h.numero + ' como que no es un reclamo');
+      [['', 'No es un reclamo…'], ['robot', 'La llenó un robot'], ['prueba', 'Fue una prueba del equipo']].forEach(function (m) {
+        var o = el('option', null, m[1]); o.value = m[0]; descartar.appendChild(o);
+      });
+      descartar.addEventListener('change', function () {
+        if (!descartar.value) return;
+        if (!window.confirm('La hoja ' + h.numero + ' sale de «Por responder» y no vuelve. Si la dejó una persona, respóndala en vez de esto. ¿Seguir?')) {
+          descartar.value = '';
+          return;
+        }
+        enviar('sitio_descartar_reclamacion', { p_id: h.id, p_motivo: descartar.value }, function () { return 'La hoja ' + h.numero + ' quedó en «Descartadas».'; });
+      });
+      acc2.appendChild(descartar);
+    }
     li.appendChild(acc2);
     li.appendChild(aviso);
     return li;
@@ -163,7 +201,8 @@
     $('[data-recl-total]').textContent = total ? '(' + total + ')' : '';
     $('[data-recl-cuenta]').textContent = total ? '(' + total + ')' : '';
     [['[data-recl-pendientes]', d.por_responder, true, 'No hay hojas por responder.'],
-     ['[data-recl-respondidas]', d.respondidas, false, 'Todavía no se respondió ninguna hoja.']].forEach(function (x) {
+     ['[data-recl-respondidas]', d.respondidas, false, 'Todavía no se respondió ninguna hoja.'],
+     ['[data-recl-descartadas]', d.descartadas, false, 'No hay hojas descartadas.']].forEach(function (x) {
       var lista = $(x[0]);
       // La actualización automática no borra lo que alguien está escribiendo.
       if (lista.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;

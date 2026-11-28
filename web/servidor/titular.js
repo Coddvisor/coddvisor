@@ -16,3 +16,12 @@ export const titular = {
 
 // El nombre legal si ya está, y si no, el de siempre.
 export const nombreLegal = (t = titular) => t.razon_social || t.nombre;
+
+// El proveedor que encabeza cada hoja del libro de reclamaciones. La base guarda el mismo en
+// sitio.libro_proveedor (no lo recibe del sitio); pruebas/libro.test.mjs revisa que coincidan.
+export const proveedorDelLibro = (t = titular) => ({
+  nombre: nombreLegal(t),
+  ruc: t.ruc || null,
+  domicilio: t.domicilio || null,
+  correo: t.correo,
+});

@@ -11,6 +11,8 @@
 //      y se ve en el panel /equipo/.
 //   4. Si lo llenó un robot (el campo trampa), la hoja se guarda igual, pero no sale ningún correo:
 //      nunca se pierde un reclamo, y nadie usa el libro para mandar correos.
+//   5. El proveedor no viaja desde aquí: la base pone el suyo (sitio.libro_proveedor).
+//   6. Si la base rechaza un dato (una regla de la hoja), responde 400 con qué revisar, no 503.
 // Qué asume: la hoja de servidor/libro.js, el titular de servidor/titular.js y la base de
 // servidor/supabase.js. La clave de Resend (`RESEND_API_KEY`) es opcional: sin ella, el equipo no
 // recibe el aviso, pero el panel muestra la hoja igual.
@@ -18,7 +20,7 @@
 
 import { llamar } from '../../servidor/supabase.js';
 import { validar, tipos, importeTexto } from '../../servidor/libro.js';
-import { titular, nombreLegal } from '../../servidor/titular.js';
+import { titular } from '../../servidor/titular.js';
 import { AVISO_VERSION } from '../../servidor/privacidad.js';
 
 function respuesta(estado, cuerpo) {
@@ -27,14 +29,6 @@ function respuesta(estado, cuerpo) {
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
 }
-
-// Quién es el proveedor, tal como figura en la hoja que vio la persona.
-export const proveedor = () => ({
-  nombre: nombreLegal(titular),
-  ruc: titular.ruc || null,
-  domicilio: titular.domicilio || null,
-  correo: titular.correo,
-});
 
 // El aviso al equipo lleva lo necesario para saber de qué se trata y cuándo vence. El documento,
 // el domicilio y el teléfono se quedan en el panel: el buzón del equipo no los necesita.
@@ -93,11 +87,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let r;
   try {
     r = await llamar(env, 'sitio_registrar_reclamacion', {
-      p: { ...h, proveedor: proveedor(), sospecha, aviso_version: AVISO_VERSION },
+      p: { ...h, sospecha, aviso_version: AVISO_VERSION },
     });
   } catch (e) {
     console.error('libro: no se guardó la hoja', e);
     return respuesta(503, { error: 'sin-base' });
+  }
+  // Un dato que la base no acepta (una regla de la hoja): se dice que lo revise, no que falló todo.
+  if (r.estado === 400 && r.cuerpo && /^(23514|23502|22P02|22001)$/.test(r.cuerpo.code || '')) {
+    return respuesta(400, { error: 'Revise lo que escribió: algún dato no tiene la forma que pide la hoja. Si sigue igual, escríbanos a ' + titular.correo + '.' });
   }
   if (r.estado !== 200 || !r.cuerpo) {
     console.error('libro: Supabase respondió ' + r.estado, JSON.stringify(r.cuerpo));

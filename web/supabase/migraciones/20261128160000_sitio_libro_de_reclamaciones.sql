@@ -15,8 +15,9 @@
 --      año: la norma pide «numeración correlativa» y no dice si se reinicia, y una sola serie
 --      cumple las dos lecturas.
 --   2. Lo que escribió la persona no se cambia ni se borra: un disparador lo impide, también a quien
---      administra la base. Única excepción: pasados los años que fija la ley, se vacían sus datos
---      personales (Ley 29733) y queda el número, la fecha y el tipo.
+--      escribe en el SQL Editor por error. Única excepción: pasados los años que fija la ley, se
+--      vacían sus datos personales (Ley 29733) y queda el número, la fecha y el tipo. Lo que la base
+--      no puede impedir: que el dueño de la tabla apague el disparador a propósito.
 --   3. La copia a su correo se encola en la misma transacción que la hoja (pg_net la manda al
 --      confirmarse). Si no puede salir, la hoja se guarda igual y queda dicho por qué.
 --   4. El plazo se fija al recibirla: los días hábiles que rigen ese día (sitio.parametros_legales),
@@ -27,8 +28,12 @@
 --   6. La respuesta se anexa, no se edita, y sale al correo de la persona. Si pidió además una
 --      carta (arts. 6 y 6-B: «vía carta y/o correo electrónico, según haya sido solicitado»), el
 --      panel lo recuerda.
+--   7. El proveedor de cada hoja sale de la base (sitio.libro_proveedor), nunca de lo que llega:
+--      nadie puede mandar desde el sitio una hoja a nombre de otra empresa.
 -- Qué asume: functions/api/libro.js ya revisó la forma (servidor/libro.js); la base la revisa otra
 -- vez con sus CHECK. La clave de Resend vive en la bóveda (resend_api_key), como la de Preguntas.
+-- Lo que no cubre: la función pública se puede llamar sin pasar por el sitio, con la llave pública.
+-- Por eso los topes de copias, que limitan cuántos correos salen por día y a una misma dirección.
 --
 -- Igual que el resto del esquema `sitio`: anon y authenticated no tocan las tablas; entran solo por
 -- funciones public.sitio_*. Las del panel piden el permiso atender_reclamos. Por qué no llevan
@@ -120,6 +125,26 @@ INSERT INTO sitio.feriados (fecha, nombre, norma) VALUES
   ('2027-12-08', 'Inmaculada Concepción', 'D. Leg. 713, art. 6 (texto de la Ley 31822)'),
   ('2027-12-09', 'Batalla de Ayacucho', 'Ley 31381'),
   ('2027-12-25', 'Navidad', 'D. Leg. 713, art. 6 (texto de la Ley 31822)');
+
+-- ---------------------------------------------------------------------------------------------
+-- El proveedor que encabeza cada hoja: quién es Coddvisor ante la ley. Una sola fila, la misma de
+-- web/servidor/titular.js (pruebas/libro.test.mjs compara las dos). Se cambia con una migración;
+-- cada hoja guarda la copia que vio la persona, así un cambio de domicilio no toca las hojas de antes.
+CREATE TABLE sitio.libro_proveedor (
+  unica     boolean PRIMARY KEY DEFAULT true CHECK (unica),
+  nombre    text NOT NULL CHECK (char_length(btrim(nombre)) BETWEEN 1 AND 200),
+  ruc       text CHECK (ruc IS NULL OR ruc ~ '^\d{11}$'),
+  domicilio text CHECK (domicilio IS NULL OR char_length(btrim(domicilio)) BETWEEN 1 AND 300),
+  correo    text NOT NULL CHECK (correo ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' AND char_length(correo) <= 120)
+);
+COMMENT ON TABLE sitio.libro_proveedor IS 'Quién es el proveedor del libro de reclamaciones: razón social, RUC, domicilio y correo. Una sola fila, igual a web/servidor/titular.js.';
+COMMENT ON COLUMN sitio.libro_proveedor.unica IS 'Siempre true: la tabla tiene una sola fila.';
+COMMENT ON COLUMN sitio.libro_proveedor.nombre IS 'Razón social, o el nombre mientras no esté.';
+COMMENT ON COLUMN sitio.libro_proveedor.ruc IS 'RUC de 11 cifras. Vacío mientras la fundadora no lo complete.';
+COMMENT ON COLUMN sitio.libro_proveedor.domicilio IS 'Domicilio del proveedor.';
+COMMENT ON COLUMN sitio.libro_proveedor.correo IS 'Correo del proveedor: a él responden las personas.';
+-- PENDIENTE de la fundadora: la razón social, el RUC y el domicilio, aquí y en web/servidor/titular.js.
+INSERT INTO sitio.libro_proveedor (unica, nombre, ruc, domicilio, correo) VALUES (true, 'Coddvisor', NULL, NULL, 'equipo@coddvisor.com');
 
 -- ---------------------------------------------------------------------------------------------
 -- La numeración: el último número dado, en una sola fila. Se toma con un candado de esa fila, en la
@@ -243,7 +268,7 @@ DECLARE
   v_anios integer;
 BEGIN
   IF TG_OP = 'UPDATE' AND OLD.olvidada_en IS NULL AND NEW.olvidada_en IS NOT NULL THEN
-    v_anios := sitio.parametro_legal('libro_anios_conservacion', (now() AT TIME ZONE sitio.zona())::date)::integer;
+    v_anios := sitio.parametro_legal('libro_anios_conservacion', OLD.fecha_recibida)::integer;
     IF v_anios IS NOT NULL AND OLD.recibida_en < now() - make_interval(years => v_anios)
        AND (NEW.id, NEW.anio, NEW.correlativo, NEW.recibida_en, NEW.fecha_recibida, NEW.proveedor_nombre,
             NEW.proveedor_ruc, NEW.proveedor_domicilio, NEW.proveedor_correo, NEW.documento_tipo,
@@ -262,6 +287,21 @@ END
 $$;
 CREATE TRIGGER reclamaciones_no_se_cambian BEFORE UPDATE OR DELETE ON sitio.reclamaciones
   FOR EACH ROW EXECUTE FUNCTION sitio.reclamacion_no_se_cambia();
+
+-- Una hoja entra solo con el número que acaba de dar la numeración: nadie anota una hoja a mano
+-- con otro número ni deja un hueco.
+CREATE FUNCTION sitio.reclamacion_con_su_numero() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF NEW.correlativo IS DISTINCT FROM (SELECT n.ultimo FROM sitio.libro_numeracion n WHERE n.unica)
+     OR EXISTS (SELECT 1 FROM sitio.reclamaciones r WHERE r.correlativo >= NEW.correlativo) THEN
+    RAISE EXCEPTION 'Una hoja entra solo con el número que le da el libro (sitio_registrar_reclamacion).' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END
+$$;
+CREATE TRIGGER reclamaciones_con_su_numero BEFORE INSERT ON sitio.reclamaciones
+  FOR EACH ROW EXECUTE FUNCTION sitio.reclamacion_con_su_numero();
 CREATE TRIGGER reclamaciones_no_se_vacian BEFORE TRUNCATE ON sitio.reclamaciones
   FOR EACH STATEMENT EXECUTE FUNCTION sitio.solo_se_anexa();
 
@@ -300,6 +340,25 @@ $$;
 CREATE TRIGGER reclamacion_respuestas_no_se_cambian BEFORE UPDATE OR DELETE ON sitio.reclamacion_respuestas
   FOR EACH ROW EXECUTE FUNCTION sitio.respuesta_no_se_cambia();
 CREATE TRIGGER reclamacion_respuestas_no_se_vacian BEFORE TRUNCATE ON sitio.reclamacion_respuestas
+  FOR EACH STATEMENT EXECUTE FUNCTION sitio.solo_se_anexa();
+
+-- Las hojas que el equipo marcó como «no es un reclamo»: las llenó un robot o fueron una prueba del
+-- equipo. No se borran ni se esconden: salen de «por responder» y quedan en su propia lista, con quién
+-- y cuándo. Solo se anexa: una hoja descartada no vuelve, por eso el panel lo pregunta antes.
+CREATE TABLE sitio.reclamacion_descartes (
+  reclamacion_id uuid        PRIMARY KEY REFERENCES sitio.reclamaciones (id),
+  descartada_en  timestamptz NOT NULL DEFAULT now(),
+  descartada_por text        NOT NULL CHECK (char_length(descartada_por) BETWEEN 1 AND 120),
+  motivo         text        NOT NULL CHECK (motivo IN ('robot', 'prueba'))
+);
+COMMENT ON TABLE sitio.reclamacion_descartes IS 'Hojas que no son un reclamo: las llenó un robot o fueron una prueba del equipo. Solo se anexa.';
+COMMENT ON COLUMN sitio.reclamacion_descartes.reclamacion_id IS 'La hoja.';
+COMMENT ON COLUMN sitio.reclamacion_descartes.descartada_en IS 'Cuándo se marcó.';
+COMMENT ON COLUMN sitio.reclamacion_descartes.descartada_por IS 'Correo de quien del equipo la marcó.';
+COMMENT ON COLUMN sitio.reclamacion_descartes.motivo IS 'robot: la llenó una máquina. prueba: la dejó el equipo para probar el libro.';
+CREATE TRIGGER reclamacion_descartes_solo_se_anexan BEFORE UPDATE OR DELETE ON sitio.reclamacion_descartes
+  FOR EACH ROW EXECUTE FUNCTION sitio.solo_se_anexa();
+CREATE TRIGGER reclamacion_descartes_no_se_vacian BEFORE TRUNCATE ON sitio.reclamacion_descartes
   FOR EACH STATEMENT EXECUTE FUNCTION sitio.solo_se_anexa();
 
 -- Cada correo que salió (o no) por una hoja: la copia al recibirla y cada respuesta. Es la bandeja
@@ -363,12 +422,14 @@ ALTER TABLE sitio.libro_numeracion       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sitio.reclamaciones          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sitio.reclamacion_respuestas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sitio.reclamacion_envios     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sitio.reclamacion_descartes  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sitio.libro_proveedor        ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA sitio FROM PUBLIC, anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- Ajustes y permiso.
 INSERT INTO sitio.ajustes (clave, valor, explicacion, minimo, maximo) VALUES
-  ('reclamaciones_por_dia', '100', 'Cuántas hojas del libro de reclamaciones se aceptan por día en todo el sitio. Frena a quien llena el formulario a máquina.', 1, 10000),
+  ('reclamaciones_por_dia', '1000', 'Cuántas hojas del libro de reclamaciones se aceptan por día en todo el sitio. Solo frena una avalancha a máquina: un libro que no recibe reclamos es una falta.', 100, 100000),
   ('copias_por_dia', '30', 'Cuántas copias de la hoja salen por correo por día. Pasado el tope, la hoja se guarda y la persona la ve en pantalla, pero no sale el correo.', 1, 1000),
   ('copias_por_correo_dia', '3', 'Cuántas copias de la hoja recibe un mismo correo por día. Impide usar el libro para llenarle el correo a alguien.', 1, 20)
 ON CONFLICT (clave) DO NOTHING;
@@ -427,6 +488,15 @@ LANGUAGE sql STABLE SET search_path = '' AS $$
                      WHERE sitio.es_dia_habil(d::date)) END
 $$;
 COMMENT ON FUNCTION sitio.dias_habiles_hasta(date, date) IS 'Días hábiles que quedan hasta el último día (0: vence hoy); si ya venció, los días corridos de atraso en negativo.';
+
+-- El buzón al que llega de verdad un correo, para contar el tope por dirección: sin mayúsculas, sin
+-- «+etiqueta» y sin puntos antes de la arroba. Algunos servicios entregan nombre.apellido+x@ en el
+-- mismo buzón que nombreapellido@. Solo sirve para contar: en otros servicios junta buzones distintos,
+-- y eso solo hace el tope más estricto.
+CREATE FUNCTION sitio.correo_buzon(p_correo text) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
+  SELECT replace(split_part(split_part(lower(p_correo), '@', 1), '+', 1), '.', '') || '@' || split_part(lower(p_correo), '@', 2)
+$$;
 
 -- 000000001-2026: nueve cifras y el año.
 CREATE FUNCTION sitio.numero_hoja(p_anio integer, p_correlativo integer) RETURNS text
@@ -569,7 +639,10 @@ LANGUAGE plpgsql VOLATILE SET search_path = '' AS $$
 DECLARE
   v_ttl interval := coalesce(nullif(current_setting('pg_net.ttl', true), ''), '6 hours')::interval;
 BEGIN
+  -- Si no se puede leer lo que guarda pg_net (otra versión, sin permiso), no rompe el panel: los
+  -- correos quedan en camino y, pasado el tiempo, «sin confirmar».
   IF to_regclass('net._http_response') IS NOT NULL THEN
+   BEGIN
     UPDATE sitio.reclamacion_envios e
        SET resultado = CASE WHEN x.status_code BETWEEN 200 AND 299 THEN 'enviado' ELSE 'fallo' END,
            detalle = CASE WHEN x.status_code BETWEEN 200 AND 299 THEN NULL
@@ -579,6 +652,9 @@ BEGIN
       FROM net._http_response x
      WHERE x.id = e.solicitud_id AND e.resultado = 'en_camino'
        AND (p_reclamacion IS NULL OR e.reclamacion_id = p_reclamacion);
+   EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'No se pudo leer net._http_response: %', SQLERRM;
+   END;
   END IF;
   UPDATE sitio.reclamacion_envios e SET resultado = 'sin_confirmar', resuelto_en = now()
    WHERE e.resultado = 'en_camino' AND e.encolado_en < now() - v_ttl
@@ -593,14 +669,14 @@ COMMENT ON FUNCTION sitio.revisar_envios(uuid) IS 'Pasa los correos en camino a 
 CREATE FUNCTION sitio.olvidar_reclamaciones_vencidas() RETURNS integer
 LANGUAGE plpgsql VOLATILE SET search_path = '' AS $$
 DECLARE
-  v_anios integer := sitio.parametro_legal('libro_anios_conservacion', (now() AT TIME ZONE sitio.zona())::date)::integer;
   v_cuantas integer;
 BEGIN
-  IF v_anios IS NULL THEN RETURN 0; END IF;
+  -- Los años que regían el día de cada hoja (la fecha del hecho, no la de hoy).
   UPDATE sitio.reclamaciones
      SET nombre = NULL, documento_numero = NULL, domicilio = NULL, correo = NULL, telefono = NULL,
          apoderado_nombre = NULL, bien_descripcion = NULL, detalle = NULL, pedido = NULL, olvidada_en = now()
-   WHERE olvidada_en IS NULL AND recibida_en < now() - make_interval(years => v_anios);
+   WHERE olvidada_en IS NULL
+     AND recibida_en < now() - make_interval(years => sitio.parametro_legal('libro_anios_conservacion', fecha_recibida)::integer);
   GET DIAGNOSTICS v_cuantas = ROW_COUNT;
   UPDATE sitio.reclamacion_respuestas x SET texto = NULL, olvidada_en = now()
     FROM sitio.reclamaciones r
@@ -638,6 +714,8 @@ LANGUAGE sql STABLE SET search_path = '' AS $$
                                     'respondida_por', r.respondida_por, 'a_tiempo', (r.respondida_en AT TIME ZONE sitio.zona())::date <= h.responder_hasta)
                                     ORDER BY r.respondida_en, r.id), '[]')
                      FROM sitio.reclamacion_respuestas r WHERE r.reclamacion_id = h.id),
+    'descarte', (SELECT jsonb_build_object('motivo', d.motivo, 'descartada_en', d.descartada_en, 'descartada_por', d.descartada_por)
+                   FROM sitio.reclamacion_descartes d WHERE d.reclamacion_id = h.id),
     'envios', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'que', e.que, 'respuesta_id', e.respuesta_id,
                                  'resultado', e.resultado, 'motivo', e.motivo, 'detalle', e.detalle,
                                  'encolado_en', e.encolado_en, 'pedido_por', e.pedido_por) ORDER BY e.id), '[]')
@@ -656,40 +734,48 @@ CREATE FUNCTION public.sitio_registrar_reclamacion(p jsonb) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   v_id uuid := (p ->> 'id')::uuid;
-  v_fecha date := (now() AT TIME ZONE sitio.zona())::date;
-  v_anio integer := extract(year FROM (now() AT TIME ZONE sitio.zona()))::integer;
-  v_desde timestamptz := date_trunc('day', now() AT TIME ZONE sitio.zona()) AT TIME ZONE sitio.zona();
+  v_ahora timestamptz;
+  v_fecha date;
+  v_anio integer;
+  v_desde timestamptz;
   v_plazo integer;
   v_correlativo integer;
   v_retener text;
+  v_prov sitio.libro_proveedor;
   h sitio.reclamaciones;
 BEGIN
   SELECT * INTO h FROM sitio.reclamaciones WHERE id = v_id;
   IF h.id IS NOT NULL THEN RETURN sitio.recibo_de(h, false); END IF;
-
-  v_plazo := sitio.parametro_legal('libro_dias_habiles_respuesta', v_fecha)::integer;
-  IF v_plazo IS NULL THEN
-    RAISE EXCEPTION 'Falta el plazo legal de respuesta del libro (sitio.parametros_legales).' USING ERRCODE = 'P0001';
-  END IF;
 
   -- El candado de la numeración pone en fila a quien deja una hoja al mismo tiempo.
   PERFORM 1 FROM sitio.libro_numeracion WHERE unica FOR UPDATE;
   -- Ya en fila: si la misma hoja entró mientras esperaba, se devuelve esa, sin gastar un número.
   SELECT * INTO h FROM sitio.reclamaciones WHERE id = v_id;
   IF h.id IS NOT NULL THEN RETURN sitio.recibo_de(h, false); END IF;
-  IF (SELECT count(*) FROM sitio.reclamaciones WHERE recibida_en >= v_desde) >= sitio.ajuste('reclamaciones_por_dia', '100')::integer THEN
+
+  -- La hora se toma ya en fila: así los números y las horas van en el mismo orden, también en el
+  -- cambio de año.
+  v_ahora := clock_timestamp();
+  v_fecha := (v_ahora AT TIME ZONE sitio.zona())::date;
+  v_anio := extract(year FROM v_fecha)::integer;
+  v_desde := date_trunc('day', v_ahora AT TIME ZONE sitio.zona()) AT TIME ZONE sitio.zona();
+  v_plazo := sitio.parametro_legal('libro_dias_habiles_respuesta', v_fecha)::integer;
+  IF v_plazo IS NULL THEN
+    RAISE EXCEPTION 'Falta el plazo legal de respuesta del libro (sitio.parametros_legales).' USING ERRCODE = 'P0001';
+  END IF;
+  SELECT * INTO v_prov FROM sitio.libro_proveedor WHERE unica;
+  IF (SELECT count(*) FROM sitio.reclamaciones WHERE recibida_en >= v_desde) >= sitio.ajuste('reclamaciones_por_dia', '1000')::integer THEN
     RETURN jsonb_build_object('nuevo', false, 'lleno', true);
   END IF;
   UPDATE sitio.libro_numeracion SET ultimo = ultimo + 1 WHERE unica RETURNING ultimo INTO v_correlativo;
 
   INSERT INTO sitio.reclamaciones (
-    id, anio, correlativo, fecha_recibida, proveedor_nombre, proveedor_ruc, proveedor_domicilio, proveedor_correo,
+    id, anio, correlativo, recibida_en, fecha_recibida, proveedor_nombre, proveedor_ruc, proveedor_domicilio, proveedor_correo,
     nombre, documento_tipo, documento_numero, domicilio, correo, telefono, es_menor_de_edad, apoderado_nombre, pide_carta,
     bien_tipo, bien_descripcion, monto, moneda_codigo, tipo, detalle, pedido, plazo_dias_habiles, responder_hasta, aviso_version)
   VALUES (
-    v_id, v_anio, v_correlativo, v_fecha,
-    btrim(p -> 'proveedor' ->> 'nombre'), nullif(btrim(coalesce(p -> 'proveedor' ->> 'ruc', '')), ''),
-    nullif(btrim(coalesce(p -> 'proveedor' ->> 'domicilio', '')), ''), lower(btrim(p -> 'proveedor' ->> 'correo')),
+    v_id, v_anio, v_correlativo, v_ahora, v_fecha,
+    v_prov.nombre, v_prov.ruc, v_prov.domicilio, v_prov.correo,
     btrim(p ->> 'nombre'), p ->> 'documento_tipo', upper(btrim(p ->> 'documento_numero')), btrim(p ->> 'domicilio'),
     lower(btrim(p ->> 'correo')), nullif(btrim(coalesce(p ->> 'telefono', '')), ''),
     coalesce((p ->> 'es_menor_de_edad')::boolean, false), nullif(btrim(coalesce(p ->> 'apoderado_nombre', '')), ''),
@@ -707,7 +793,8 @@ BEGIN
            WHERE e.que = 'copia' AND e.pedido_por IS NULL AND e.solicitud_id IS NOT NULL AND e.encolado_en >= v_desde)
          >= sitio.ajuste('copias_por_dia', '30')::integer THEN 'tope'
     WHEN (SELECT count(*) FROM sitio.reclamacion_envios e JOIN sitio.reclamaciones r ON r.id = e.reclamacion_id
-           WHERE r.correo = h.correo AND e.que = 'copia' AND e.solicitud_id IS NOT NULL AND e.encolado_en >= v_desde)
+           WHERE r.recibida_en >= v_desde AND sitio.correo_buzon(r.correo) = sitio.correo_buzon(h.correo)
+             AND e.que = 'copia' AND e.solicitud_id IS NOT NULL AND e.encolado_en >= v_desde)
          >= sitio.ajuste('copias_por_correo_dia', '3')::integer THEN 'tope'
   END;
   PERFORM sitio.encolar_envio(h.id, 'copia', NULL, NULL, v_retener);
@@ -750,18 +837,23 @@ BEGIN
         SELECT DISTINCT extract(year FROM d)::integer AS a FROM generate_series(v_hoy, v_hoy + 60, interval '1 day') d) y
         WHERE NOT EXISTS (SELECT 1 FROM sitio.feriados f WHERE extract(year FROM f.fecha) = y.a)),
     'por_responder_total', (SELECT count(*) FROM sitio.reclamaciones r WHERE r.olvidada_en IS NULL
-        AND NOT EXISTS (SELECT 1 FROM sitio.reclamacion_respuestas x WHERE x.reclamacion_id = r.id)),
+        AND NOT EXISTS (SELECT 1 FROM sitio.reclamacion_respuestas x WHERE x.reclamacion_id = r.id)
+        AND NOT EXISTS (SELECT 1 FROM sitio.reclamacion_descartes d WHERE d.reclamacion_id = r.id)),
     'por_responder', (SELECT coalesce(jsonb_agg(sitio.hoja_para_equipo(r, v_hoy) ORDER BY r.responder_hasta, r.correlativo), '[]')
         FROM (SELECT * FROM sitio.reclamaciones r WHERE r.olvidada_en IS NULL
                  AND NOT EXISTS (SELECT 1 FROM sitio.reclamacion_respuestas x WHERE x.reclamacion_id = r.id)
+                 AND NOT EXISTS (SELECT 1 FROM sitio.reclamacion_descartes d WHERE d.reclamacion_id = r.id)
                ORDER BY r.responder_hasta, r.correlativo LIMIT 200) r),
     'respondidas', (SELECT coalesce(jsonb_agg(sitio.hoja_para_equipo(r, v_hoy) ORDER BY z.ultima DESC), '[]')
         FROM (SELECT x.reclamacion_id AS id, max(x.respondida_en) AS ultima FROM sitio.reclamacion_respuestas x
                WHERE x.olvidada_en IS NULL GROUP BY x.reclamacion_id ORDER BY ultima DESC LIMIT 50) z
-        JOIN sitio.reclamaciones r ON r.id = z.id));
+        JOIN sitio.reclamaciones r ON r.id = z.id),
+    'descartadas', (SELECT coalesce(jsonb_agg(sitio.hoja_para_equipo(r, v_hoy) ORDER BY d.descartada_en DESC), '[]')
+        FROM (SELECT * FROM sitio.reclamacion_descartes ORDER BY descartada_en DESC LIMIT 50) d
+        JOIN sitio.reclamaciones r ON r.id = d.reclamacion_id AND r.olvidada_en IS NULL));
 END
 $$;
-COMMENT ON FUNCTION public.sitio_reclamaciones_equipo() IS 'La pestaña Reclamaciones del panel: las hojas por responder, con su plazo, y las últimas respondidas.';
+COMMENT ON FUNCTION public.sitio_reclamaciones_equipo() IS 'La pestaña Reclamaciones del panel: las hojas por responder, con su plazo, las últimas respondidas y las descartadas.';
 
 -- 4. Responder una hoja: la respuesta se anexa y sale al correo de la persona. p_ultima es la
 -- última respuesta que vio el panel (vacía si no había): si alguien respondió mientras tanto, no
@@ -785,7 +877,7 @@ BEGIN
   END IF;
   -- La misma respuesta dos veces (doble clic, red que reintenta): una sola, y un solo correo.
   IF EXISTS (SELECT 1 FROM sitio.reclamacion_respuestas WHERE id = p_respuesta_id) THEN
-    SELECT * INTO e FROM sitio.reclamacion_envios WHERE respuesta_id = p_respuesta_id ORDER BY id LIMIT 1;
+    SELECT * INTO e FROM sitio.reclamacion_envios WHERE respuesta_id = p_respuesta_id ORDER BY id DESC LIMIT 1;
     RETURN jsonb_build_object('ok', true, 'repetida', true, 'resultado', e.resultado, 'motivo', e.motivo);
   END IF;
   IF (SELECT x.id FROM sitio.reclamacion_respuestas x WHERE x.reclamacion_id = p_id
@@ -824,6 +916,28 @@ END
 $$;
 COMMENT ON FUNCTION public.sitio_reenviar_reclamacion(bigint) IS 'Vuelve a mandar la copia o una respuesta de una hoja cuyo correo no salió o falló.';
 
+-- 6. Marcar una hoja como «no es un reclamo»: la llenó un robot o fue una prueba del equipo. Solo si
+-- nadie la respondió. No se borra: sale de «por responder» y queda en «Descartadas».
+CREATE FUNCTION public.sitio_descartar_reclamacion(p_id uuid, p_motivo text) RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v sitio.colaboradores := sitio.exigir('atender_reclamos');
+BEGIN
+  IF p_motivo IS NULL OR p_motivo NOT IN ('robot', 'prueba') THEN
+    RAISE EXCEPTION 'Elija por qué no es un reclamo: lo llenó un robot o fue una prueba del equipo.' USING ERRCODE = 'P0001';
+  END IF;
+  PERFORM 1 FROM sitio.reclamaciones WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Esa hoja no existe.' USING ERRCODE = 'P0001'; END IF;
+  IF EXISTS (SELECT 1 FROM sitio.reclamacion_respuestas WHERE reclamacion_id = p_id) THEN
+    RAISE EXCEPTION 'Esa hoja ya tiene respuesta: no se descarta.' USING ERRCODE = 'P0001';
+  END IF;
+  INSERT INTO sitio.reclamacion_descartes (reclamacion_id, descartada_por, motivo) VALUES (p_id, v.correo, p_motivo)
+  ON CONFLICT (reclamacion_id) DO NOTHING;
+  RETURN jsonb_build_object('ok', true);
+END
+$$;
+COMMENT ON FUNCTION public.sitio_descartar_reclamacion(uuid, text) IS 'Marca una hoja que no es un reclamo (robot o prueba del equipo). Queda a la vista en su lista; no se borra.';
+
 -- ---------------------------------------------------------------------------------------------
 -- Permisos de cada función.
 REVOKE ALL ON FUNCTION public.sitio_registrar_reclamacion(jsonb) FROM PUBLIC, anon, authenticated;
@@ -831,9 +945,11 @@ REVOKE ALL ON FUNCTION public.sitio_copia_reclamacion(uuid) FROM PUBLIC, anon, a
 REVOKE ALL ON FUNCTION public.sitio_reclamaciones_equipo() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.sitio_responder_reclamacion(uuid, uuid, text, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.sitio_reenviar_reclamacion(bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.sitio_descartar_reclamacion(uuid, text) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION public.sitio_registrar_reclamacion(jsonb) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sitio_copia_reclamacion(uuid) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sitio_reclamaciones_equipo() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.sitio_responder_reclamacion(uuid, uuid, text, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.sitio_reenviar_reclamacion(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.sitio_descartar_reclamacion(uuid, text) TO authenticated;

@@ -48,6 +48,8 @@ export const listas = { tipos, bienes, documentos, moneda, largos, plazo: PLAZO_
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+// Cuántas letras tiene, como las cuenta la base: un emoji es una, no dos.
+const letras = (s) => Array.from(s).length;
 // Una línea: sin espacios de más ni saltos.
 function linea(v, max) {
   return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -100,20 +102,20 @@ export function validar(d) {
     pedido: parrafos(d.pedido, largos.pedido),
   };
   if (!UUID.test(h.id)) return { error: 'No pudimos leer su hoja. Recargue la página e intente otra vez.' };
-  if (h.nombre.length < 3) return { error: 'Escriba su nombre completo.', campo: 'nombre' };
+  if (letras(h.nombre) < 3) return { error: 'Escriba su nombre completo.', campo: 'nombre' };
   const doc = documentos.find((x) => x.codigo === h.documento_tipo);
   if (!doc) return { error: 'Elija su tipo de documento.', campo: 'documento_tipo' };
   if (!new RegExp(doc.patron).test(h.documento_numero)) return { error: 'Revise su ' + doc.texto + ': ' + doc.ayuda.charAt(0).toLowerCase() + doc.ayuda.slice(1), campo: 'documento_numero' };
-  if (h.domicilio.length < 5) return { error: 'Escriba su domicilio: calle, número y distrito.', campo: 'domicilio' };
+  if (letras(h.domicilio) < 5) return { error: 'Escriba su domicilio: calle, número y distrito.', campo: 'domicilio' };
   if (!CORREO.test(h.correo)) return { error: 'Revise su correo: debe tener la forma nombre@dominio.com. Ahí le llegan la copia y la respuesta.', campo: 'correo' };
   if (h.telefono && !/^\+?\d{6,15}$/.test(h.telefono)) return { error: 'Revise su teléfono: solo números, de 6 a 15.', campo: 'telefono' };
-  if (esMenor && (!h.apoderado_nombre || h.apoderado_nombre.length < 3)) return { error: 'Escriba el nombre de su padre, su madre o quien le represente.', campo: 'apoderado_nombre' };
+  if (esMenor && (!h.apoderado_nombre || letras(h.apoderado_nombre) < 3)) return { error: 'Escriba el nombre de su padre, su madre o quien le represente.', campo: 'apoderado_nombre' };
   if (!bienes.some((x) => x.codigo === h.bien_tipo)) return { error: 'Elija si fue un producto o un servicio.', campo: 'bien_tipo' };
-  if (h.bien_descripcion.length < 3) return { error: 'Cuéntenos qué producto o servicio fue.', campo: 'bien_descripcion' };
+  if (letras(h.bien_descripcion) < 3) return { error: 'Cuéntenos qué producto o servicio fue.', campo: 'bien_descripcion' };
   if (Number.isNaN(h.monto)) return { error: 'Revise el monto: escríbalo en soles, por ejemplo 120.50.', campo: 'monto' };
   if (h.monto !== null) h.moneda_codigo = moneda.codigo;
   if (!tipos.some((x) => x.codigo === h.tipo)) return { error: 'Elija si es un reclamo o una queja.', campo: 'tipo' };
-  if (h.detalle.length < 10) return { error: 'Cuéntenos qué pasó: al menos 10 letras.', campo: 'detalle' };
-  if (h.pedido.length < 3) return { error: 'Díganos qué nos pide que hagamos.', campo: 'pedido' };
+  if (letras(h.detalle) < 10) return { error: 'Cuéntenos qué pasó: al menos 10 letras.', campo: 'detalle' };
+  if (letras(h.pedido) < 3) return { error: 'Díganos qué nos pide que hagamos.', campo: 'pedido' };
   return { hoja: h };
 }

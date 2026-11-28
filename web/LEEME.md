@@ -347,7 +347,7 @@ fuentes están al final de esta sección, para que el abogado las revise):
 | Responder en 15 días hábiles, sin prórroga, reclamos y quejas, por correo o por carta, como lo pida la persona | Código, art. 24.1 (Ley 31435); arts. 6 y 6-B | El plazo se fija al recibirla, desde el día siguiente (Código Civil, art. 183), sin sábados, domingos ni feriados. Siempre por correo; si pide carta, el panel lo recuerda |
 | Guardar la hoja y la respuesta dos años | Art. 12 | Nada se borra; a los dos años se vacían los datos de la persona y queda el número, la fecha y el tipo |
 | Entregar las hojas al Indecopi cuando las pida | Código, art. 152; art. 11 | Se exportan desde Supabase (Table Editor, esquema `sitio`) |
-| Sin cuentas, pagos ni trabas | Código, arts. 24.2 a 24.4 (D. Leg. 1729) | No pide cuenta ni la prueba de que no es un robot: frena a los robots con topes y un campo trampa |
+| Sin cuentas, pagos ni trabas | Código, arts. 24.2 a 24.4 (D. Leg. 1729) | No pide cuenta ni la prueba de que no es un robot: frena a los robots con topes de correos y un campo trampa |
 
 Lo que **no aplica hoy**: el reporte al Indecopi (SIREC) es solo para quien factura 3,000 UIT o más
 al año (art. 16), y el libro físico de respaldo es para quien tiene un local abierto al público
@@ -364,10 +364,14 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
    a 1 cada año: la norma pide numeración correlativa y no dice si se reinicia.
 3. En la misma transacción, la base encola la **copia** al correo de la persona (pg_net y Resend, con
    la clave `resend_api_key` de la bóveda, como los avisos de Preguntas). La pantalla dice si salió.
+   El proveedor que encabeza la hoja lo pone la base (`sitio.libro_proveedor`), nunca lo que llega:
+   nadie puede mandar desde el sitio una hoja a nombre de otra empresa.
 4. Después, la función avisa al equipo en `equipo@coddvisor.com`, sin el documento, el domicilio ni
    el teléfono: esos datos se ven solo en el panel.
-5. La hoja **no se puede cambiar ni borrar**, ni siquiera desde el SQL Editor: un disparador lo
-   impide. La respuesta tampoco: si falta algo, se envía otra.
+5. La hoja **no se puede cambiar ni borrar**, tampoco desde el SQL Editor por error: un disparador
+   lo impide, y otro no deja anotar una hoja a mano con otro número. La respuesta tampoco se cambia:
+   si falta algo, se envía otra. Lo que la base no puede impedir es que el dueño de la tabla apague
+   esos disparadores a propósito.
 
 **Si algo falla:**
 
@@ -376,7 +380,8 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
 | Supabase no responde | La pantalla muestra la hoja en texto, con «Enviar por correo» a `equipo@` y «Copiar» | Lo escrito sigue en el navegador; al reintentar entra con el mismo número único, sin duplicarse |
 | Falta la clave de Resend en la bóveda | La hoja se guarda; la pantalla le pide guardarla en PDF; el panel avisa arriba | La hoja y su plazo |
 | Resend rechaza o no responde | El panel marca «el correo falló» con «Enviar otra vez» | La hoja y la respuesta |
-| Alguien llena el formulario a máquina | Pasados los topes, la hoja se guarda, pero no sale ningún correo | Ningún reclamo de verdad |
+| Alguien llena el formulario a máquina | Pasados los topes de correos, la hoja se guarda, pero no sale la copia. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
+| Alguien llama a la base sin pasar por el sitio, con la llave pública | Puede dejar hojas y hacer salir hasta 30 copias al día, 3 por buzón, siempre a nombre de Coddvisor | Lo de las personas de verdad. Cerrarlo del todo es una decisión pendiente (abajo) |
 | Faltan los feriados del año | El plazo sale más corto, nunca más largo, y el panel lo avisa | — |
 
 ### Atenderlo en el panel
@@ -391,9 +396,20 @@ abierta.
   Si dos personas del equipo responden la misma hoja a la vez, la segunda recibe un aviso.
 - Si pidió **carta**, imprímala, envíela a su domicilio y guarde el cargo: es la constancia.
 - **Enviar otra vez**, si un correo falló.
+- **No es un reclamo…**, solo si la llenó un robot o fue una prueba del equipo. Sale de «Por responder»
+  y queda en «No eran un reclamo», con quién y cuándo. No vuelve: si era de una persona, respóndala
+  desde ahí.
+- Lo que escribe en una respuesta no se pierde si el panel se actualiza solo.
 
-**Topes**, en Configuración: hojas por día en todo el sitio (100), copias por día (30) y copias a un
-mismo correo por día (3). Están cientos de veces sobre lo que se espera.
+**Topes**, en Configuración: copias por día (30) y copias a un mismo buzón por día (3; `a.b+x@` cuenta
+como `ab@`). Pasado un tope, la hoja se guarda igual y la persona la ve en pantalla, pero no sale el
+correo. Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no recibe
+reclamos es una falta.
+
+**Pendiente, para decidir:** la función pública que guarda la hoja se puede llamar sin pasar por el
+sitio, porque la llave pública está en cada página. Para cerrarlo, el sitio tendría que firmar cada
+hoja con una llave que solo conocen la función de Cloudflare y la bóveda de Supabase, y así contar
+también por dirección de internet. Está en la solicitud de revisión del libro.
 
 ### Para encenderlo
 

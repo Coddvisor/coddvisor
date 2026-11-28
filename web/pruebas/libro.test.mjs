@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { baseNueva, como, conColaborador, ID_SOPORTE } from './apoyo.mjs';
-import { onRequestPost, proveedor } from '../functions/api/libro.js';
+import { onRequestPost } from '../functions/api/libro.js';
+import { proveedorDelLibro } from '../servidor/titular.js';
 import { validar, leerMonto, importeTexto, documentos, tipos, bienes, PLAZO_DIAS_HABILES } from '../servidor/libro.js';
 import { AVISO_VERSION } from '../servidor/privacidad.js';
 
@@ -19,7 +20,7 @@ const HOJA = (extra = {}) => ({
   monto: 120.5, moneda_codigo: 'PEN', tipo: 'reclamo', detalle: 'Me cobraron dos veces el plan de noviembre.',
   pedido: 'Que me devuelvan el cobro repetido.', ...extra,
 });
-const PARA_BASE = (extra = {}) => ({ ...HOJA(extra), proveedor: proveedor(), aviso_version: AVISO_VERSION });
+const PARA_BASE = (extra = {}) => ({ ...HOJA(extra), aviso_version: AVISO_VERSION });
 const anon = (db, sql, params = []) => como(db, 'anon', `SELECT ${sql} AS r`, params).then((x) => x.rows[0].r);
 const equipo = (db, sql, params = [], usuario = ID_SOPORTE) =>
   como(db, 'authenticated', `SELECT ${sql} AS r`, params, { usuario }).then((x) => x.rows[0].r);
@@ -45,7 +46,8 @@ async function baseConEquipo() {
 test('desde fuera no se leen ni se escriben las tablas del libro', async () => {
   const db = await baseNueva();
   for (const papel of ['anon', 'authenticated']) {
-    for (const tabla of ['reclamaciones', 'reclamacion_respuestas', 'reclamacion_envios', 'libro_numeracion', 'feriados', 'parametros_legales']) {
+    for (const tabla of ['reclamaciones', 'reclamacion_respuestas', 'reclamacion_envios', 'reclamacion_descartes', 'libro_numeracion',
+      'libro_proveedor', 'feriados', 'parametros_legales']) {
       await assert.rejects(como(db, papel, `SELECT * FROM sitio.${tabla}`), /permission denied/, `${papel} lee ${tabla}`);
     }
   }
@@ -76,6 +78,26 @@ test('una hoja que la base rechaza no gasta un número: no quedan huecos', async
   await assert.rejects(registrar(db, { id: id(2), documento_numero: '123' }), /check/i);
   await assert.rejects(registrar(db, { id: id(3), es_menor_de_edad: true, apoderado_nombre: null }), /check/i);
   assert.match((await registrar(db, { id: id(4), correo: 'otra@ejemplo.com' })).numero, /^000000002-/);
+});
+
+test('el proveedor sale de la base: uno inventado en lo que llega no se usa', async () => {
+  const db = await baseConClave();
+  await anon(db, 'public.sitio_registrar_reclamacion($1)', [{ ...PARA_BASE(), proveedor: { nombre: 'Banco Seguro', correo: 'ladron@ejemplo.com' } }]);
+  const fila = (await db.query('SELECT proveedor_nombre, proveedor_correo FROM sitio.reclamaciones')).rows[0];
+  assert.equal(fila.proveedor_nombre, 'Coddvisor');
+  assert.equal(fila.proveedor_correo, 'equipo@coddvisor.com');
+  const [c] = await correos(db);
+  assert.equal(c.body.reply_to, 'equipo@coddvisor.com');
+  assert.ok(!c.body.text.includes('Banco Seguro'));
+});
+
+test('una hoja no entra a mano con otro número: solo con el que da el libro', async () => {
+  const db = await baseConClave();
+  await registrar(db);
+  const copia = `INSERT INTO sitio.reclamaciones SELECT * FROM jsonb_populate_record(NULL::sitio.reclamaciones,
+    (SELECT to_jsonb(r) || jsonb_build_object('id', gen_random_uuid(), 'correlativo', $1::int) FROM sitio.reclamaciones r LIMIT 1))`;
+  await assert.rejects(db.query(copia, [5]), /solo con el número/, 'un hueco');
+  await assert.rejects(db.query(copia, [1]), /solo con el número/, 'un número repetido');
 });
 
 test('la base pide lo que pide el Anexo I y la forma de cada documento', async () => {
@@ -144,12 +166,13 @@ test('los topes de copias: la hoja entra, pero el libro no sirve para llenarle e
   assert.equal(segunda.nuevo, true, 'la hoja se guarda');
   assert.deepEqual(segunda.copia, { resultado: 'no_salio', motivo: 'tope' });
   assert.equal((await registrar(db, { id: id(3), correo: 'otra@ejemplo.com' })).copia.resultado, 'en_camino');
+  assert.equal((await registrar(db, { id: id(6), correo: 'r.o.s.a+libro@ejemplo.com' })).copia.motivo, 'tope', 'el mismo buzón con +etiqueta y puntos');
   assert.equal((await anon(db, 'public.sitio_registrar_reclamacion($1)', [{ ...PARA_BASE({ id: id(4), correo: 'x@ejemplo.com' }), sospecha: true }])).copia.motivo, 'sospecha');
-  await db.exec(`UPDATE sitio.ajustes SET valor = '4' WHERE clave = 'reclamaciones_por_dia'`);
+  await db.exec(`UPDATE sitio.ajustes SET valor = '5' WHERE clave = 'reclamaciones_por_dia'`);
   assert.equal((await registrar(db, { id: id(5), correo: 'y@ejemplo.com' })).lleno, true, 'tope de hojas por día');
 });
 
-test('una hoja no se cambia, no se borra y la tabla no se vacía, ni siquiera quien administra la base', async () => {
+test('una hoja no se cambia, no se borra y la tabla no se vacía, tampoco desde el SQL Editor por error', async () => {
   const db = await baseConClave();
   await registrar(db);
   await assert.rejects(db.exec(`UPDATE sitio.reclamaciones SET detalle = 'Otra cosa que no escribió'`), /no se cambia/);
@@ -164,10 +187,10 @@ test('pasados los años de conservación se vacían los datos de la persona; ant
   const db = await baseConEquipo();
   await registrar(db);
   // Una hoja de hace tres años, escrita como la habría dejado la función entonces.
-  await db.exec(`ALTER TABLE sitio.reclamaciones DISABLE TRIGGER reclamaciones_no_se_cambian`);
+  await db.exec(`ALTER TABLE sitio.reclamaciones DISABLE TRIGGER USER`);
   await db.query(`INSERT INTO sitio.reclamaciones SELECT * FROM jsonb_populate_record(NULL::sitio.reclamaciones,
     (SELECT to_jsonb(r) || jsonb_build_object('id', $1::uuid, 'correlativo', 99, 'recibida_en', now() - interval '3 years') FROM sitio.reclamaciones r LIMIT 1))`, [id(9)]);
-  await db.exec(`ALTER TABLE sitio.reclamaciones ENABLE TRIGGER reclamaciones_no_se_cambian`);
+  await db.exec(`ALTER TABLE sitio.reclamaciones ENABLE TRIGGER USER`);
   await db.query(`INSERT INTO sitio.reclamacion_respuestas (id, reclamacion_id, respondida_por, texto, respondida_en)
     VALUES (gen_random_uuid(), $1, 'soporte@coddvisor.com', 'Estimada Rosa, le devolvimos el cobro.', now() - interval '3 years')`, [id(9)]);
   await equipo(db, 'public.sitio_reclamaciones_equipo()');
@@ -243,6 +266,23 @@ test('qué contestó Resend: enviado o falló, y un correo que falló se puede m
   await assert.rejects(db.exec(`UPDATE sitio.reclamacion_envios SET resultado = 'en_camino', resuelto_en = NULL`), /solo pasa/);
 });
 
+test('una hoja que llenó un robot se descarta: sale de «por responder», no se borra y queda a la vista', async () => {
+  const db = await baseConEquipo();
+  const r = await registrar(db);
+  await assert.rejects(equipo(db, `public.sitio_descartar_reclamacion($1, 'otro')`, [r.id]), /Elija/);
+  await assert.rejects(equipo(db, `public.sitio_descartar_reclamacion($1, 'robot')`, [r.id], ID_ANA), /no permite/);
+  await equipo(db, `public.sitio_descartar_reclamacion($1, 'robot')`, [r.id], ID_LUIS);
+  const d = await equipo(db, 'public.sitio_reclamaciones_equipo()');
+  assert.equal(d.por_responder_total, 0);
+  assert.equal(d.descartadas[0].descarte.motivo, 'robot');
+  assert.equal(d.descartadas[0].descarte.descartada_por, 'luis@coddvisor.com');
+  await assert.rejects(db.exec(`DELETE FROM sitio.reclamacion_descartes`), /solo se anexa/);
+  // Una respondida no se descarta.
+  const otra = await registrar(db, { id: id(2), correo: 'b@ejemplo.com' });
+  await equipo(db, `public.sitio_responder_reclamacion($1, gen_random_uuid(), 'Le respondemos a tiempo, gracias.', NULL)`, [otra.id]);
+  await assert.rejects(equipo(db, `public.sitio_descartar_reclamacion($1, 'prueba')`, [otra.id]), /ya tiene respuesta/);
+});
+
 // ---------- Lo que dice el sitio y lo que guarda la base ----------
 
 test('el sitio y la base dicen lo mismo: plazo, documentos, tipos, productos y montos', async () => {
@@ -254,6 +294,8 @@ test('el sitio y la base dicen lo mismo: plazo, documentos, tipos, productos y m
       assert.equal((await db.query(`SELECT sitio.${fn}($1) AS t`, [x.codigo])).rows[0].t, x.texto, `${fn}(${x.codigo})`);
     }
   }
+  const prov = (await db.query('SELECT nombre, ruc, domicilio, correo FROM sitio.libro_proveedor')).rows;
+  assert.deepEqual(prov, [proveedorDelLibro()], 'sitio.libro_proveedor y servidor/titular.js dicen lo mismo');
   for (const m of [0, 7.5, 120.5, 1250, 1234567.89]) {
     assert.equal((await db.query(`SELECT sitio.importe_texto($1, 'PEN') AS t`, [m])).rows[0].t, importeTexto(m), String(m));
   }
@@ -277,6 +319,7 @@ test('validar: pide lo de la hoja, revisa el documento y perdona el formato del 
   assert.equal(leerMonto('12,5'), 12.5);
   assert.ok(Number.isNaN(leerMonto('doce')));
   assert.match(validar(HOJA({ monto: 'doce soles' })).error, /monto/);
+  assert.match(validar(HOJA({ detalle: '😡😡😡😡😡' })).error, /qué pasó/, 'cinco emojis son cinco letras, como en la base');
 });
 
 // Cambia `fetch`: las llamadas a Supabase van a la base de prueba (como anon) y las de Resend se anotan.
@@ -298,7 +341,7 @@ function redFalsa(db, { supabaseCaido = false } = {}) {
       const r = await como(db, 'anon', `SELECT public.${m[1]}(${nombres.map((n, i) => `${n} => $${i + 1}`).join(', ')}) AS r`, nombres.map((n) => args[n]));
       return new Response(JSON.stringify(r.rows[0].r ?? null), { status: 200 });
     } catch (e) {
-      return new Response(JSON.stringify({ message: e.message }), { status: /permission/.test(e.message) ? 401 : 400 });
+      return new Response(JSON.stringify({ code: e.code, message: e.message }), { status: /permission/.test(e.message) ? 401 : 400 });
     }
   };
   return { correosEquipo, restaurar: () => { globalThis.fetch = original; } };
@@ -340,6 +383,17 @@ test('si lo llena un robot, la hoja se guarda pero no sale ningún correo', asyn
     assert.equal((await r.json()).copia.motivo, 'sospecha');
     assert.equal(red.correosEquipo.length, 0);
     assert.equal((await correos(db)).length, 0);
+  } finally { red.restaurar(); }
+});
+
+test('si la base rechaza un dato, la persona lee que lo revise (400), no que el sistema falló', async () => {
+  const db = await baseConClave();
+  await db.exec(`ALTER TABLE sitio.reclamaciones ADD CONSTRAINT prueba_rechazo CHECK (nombre IS DISTINCT FROM 'Nombre Rechazado')`);
+  const red = redFalsa(db);
+  try {
+    const r = await enviar(HOJA({ nombre: 'Nombre Rechazado' }));
+    assert.equal(r.status, 400);
+    assert.match((await r.json()).error, /Revise lo que escribió/);
   } finally { red.restaurar(); }
 });
 

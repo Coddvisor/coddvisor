@@ -3,8 +3,11 @@
       la pestaña, para no dejar un DNI en una computadora prestada). Un corte no borra nada.
    2. Al enviar, la hoja va a /api/libro con un número único que se guarda hasta que la hoja entra:
       si la red falla después de guardarla, el reintento recibe el mismo número de hoja, no otro.
+      Si la persona cambia lo escrito antes de reintentar, va con un número único nuevo: así la
+      hoja que ve en pantalla es siempre la que quedó guardada.
    3. Guardada, la pantalla muestra la hoja completa, para imprimir o guardar en PDF, y dice si la
       copia salió hacia su correo (le pregunta a la base unas pocas veces, sitio_copia_reclamacion).
+      Si recarga la página, la vuelve a ver, mientras no cierre la pestaña.
    4. Si la base no responde, muestra la hoja en texto para mandarla por correo o copiarla.
    Todo texto se pone con textContent, nunca como HTML. */
 (function () {
@@ -16,6 +19,7 @@
   try { listas = JSON.parse($('[data-libro-listas]').textContent); } catch (e) {}
   var BORRADOR = 'coddvisor-libro-borrador';
   var ID = 'coddvisor-libro-id';
+  var ULTIMA = 'coddvisor-libro-ultima';
   var estado = $('[data-libro-estado]');
   var boton = form.querySelector('button[type="submit"]');
   var FALTA = { nombre: 'su nombre completo', documento_numero: 'el número de su documento', domicilio: 'su domicilio',
@@ -100,6 +104,7 @@
     return s ? (/^s\//i.test(s) ? s : listas.moneda.simbolo + ' ' + s) : '';
   }
   function mostrarHoja(d, r) {
+    guardar(ULTIMA, JSON.stringify({ d: d, r: r }));
     var hoja = $('[data-libro-hoja]');
     hoja.querySelector('[data-h="numero"]').textContent = r.numero;
     hoja.querySelector('[data-h="correo"]').textContent = d.correo.trim().toLowerCase();
@@ -208,8 +213,12 @@
       return x && x.required && !String(d[c] || '').trim();
     })[0];
     if (falta) { estado.textContent = 'Falta escribir ' + (FALTA[falta] || 'un dato') + '.'; marcar(falta); return; }
-    var id = leer(ID) || nuevoId();
-    guardar(ID, id);
+    // El mismo número único solo si lo escrito no cambió desde el intento anterior.
+    var huella = JSON.stringify(d);
+    var pendiente = null;
+    try { pendiente = JSON.parse(leer(ID) || 'null'); } catch (e) {}
+    var id = pendiente && pendiente.huella === huella ? pendiente.id : nuevoId();
+    guardar(ID, JSON.stringify({ id: id, huella: huella }));
     d.id = id;
     d.sitio_web = form.sitio_web.value;
     boton.disabled = true;
@@ -240,7 +249,13 @@
   });
 
   $('[data-libro-imprimir]').addEventListener('click', function () { window.print(); });
+
+  // Si ya dejó una hoja en esta pestaña y recargó la página, la vuelve a ver con su número.
+  var ultima = null;
+  try { ultima = JSON.parse(leer(ULTIMA) || 'null'); } catch (e) {}
+  if (ultima && ultima.d && ultima.r && ultima.r.numero) mostrarHoja(ultima.d, ultima.r);
   $('[data-libro-otra]').addEventListener('click', function () {
+    quitar(ULTIMA);
     form.reset();
     verMenor(); verDocumento(); verTipo();
     $('[data-libro-hoja]').hidden = true;
