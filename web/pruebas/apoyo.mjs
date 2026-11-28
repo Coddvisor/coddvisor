@@ -16,6 +16,9 @@ const SUPABASE_MINIMO = `
   CREATE TABLE net.enviados (id serial PRIMARY KEY, url text, headers jsonb, body jsonb);
   CREATE FUNCTION net.http_post(url text, body jsonb, params jsonb DEFAULT '{}', headers jsonb DEFAULT '{}', timeout_milliseconds int DEFAULT 5000)
     RETURNS bigint LANGUAGE sql AS $$ INSERT INTO net.enviados (url, headers, body) VALUES (url, headers, body) RETURNING id $$;
+  -- Lo que contestó cada servidor, como la guarda pg_net (las pruebas la llenan a mano).
+  CREATE TABLE net._http_response (id bigint, status_code integer, content_type text, headers jsonb, content text,
+    timed_out boolean, error_msg text, created timestamptz NOT NULL DEFAULT now());
   CREATE SCHEMA vault;
   CREATE TABLE vault.decrypted_secrets (name text PRIMARY KEY, decrypted_secret text);
   CREATE ROLE anon NOLOGIN;

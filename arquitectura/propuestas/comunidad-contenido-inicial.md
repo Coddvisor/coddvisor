@@ -16,17 +16,19 @@ porque escribirlo bien, con fuentes, toma tiempo.
 
 ## En corto
 
-- **72 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
-  respuesta corta y la guía de donde sale.
-- **Todo sale de las 24 guías publicadas.** Lo legal, laboral o tributario lleva
+- **87 preguntas de ejemplo**, en los 9 temas del blog. Cada una lleva una
+  respuesta corta y la guía de donde sale. Las 72 primeras se escribieron el
+  27-nov; las demás llegan con cada guía nueva de «Los huecos».
+- **Todo sale de las 26 guías publicadas.** Lo legal, laboral o tributario lleva
   su norma, la fecha en que la guía se verificó y «Revísela con su contador». Lo
   que ninguna guía respalda está marcado **«Por revisar con el contador»**, y
   esa parte no se publica hasta resolverla.
-- **Cuatro temas no tienen ninguna guía**: Abrir su negocio, Finanzas del
-  negocio, Su equipo y Desarrollo Organizacional. Abren con lo que otras guías
-  dicen de ellos. Desarrollo Organizacional llega a 4 preguntas, no a 5.
-- **Los huecos están donde empieza la mayoría.** 46 de las 72 preguntas dan por
-  hecho que el negocio tiene RUC o alguien en planilla. Casi nueve de cada diez
+- **Tres temas no tienen ninguna guía**: Abrir su negocio, Su equipo y
+  Desarrollo Organizacional. Abren con lo que otras guías dicen de ellos.
+  Desarrollo Organizacional llega a 4 preguntas, no a 5. Finanzas del negocio
+  tiene sus dos primeras guías desde el 28-nov.
+- **Los huecos están donde empieza la mayoría.** De las 72 primeras preguntas,
+  46 dan por hecho que el negocio tiene RUC o alguien en planilla. Casi nueve de cada diez
   dueñas no tienen RUC.
 - **Se publica firmado «Equipo de Coddvisor»**, con la marca «Pregunta de
   ejemplo», sin perfil ni región, y sin nombrar nunca el sistema.
@@ -70,16 +72,19 @@ haría un dueño.
 | SUNAT y comprobantes | 3 | 10 |
 | Inventario y compras | 1 | 9 |
 | Abrir su negocio | 0 | 7 |
-| Finanzas del negocio | 0 | 5 |
+| Finanzas del negocio | 2 | 20 |
 | Marketing y clientes | 3 | 10 |
 | Su equipo | 0 | 7 |
 | Desarrollo Organizacional | 0 | 4 |
-| **Total** | **24** | **72** |
+| **Total** | **26** | **87** |
 
-Las 24 guías son los 18 artículos de `web/src/articulos/` y las 6 herramientas
+Las 26 guías son los 20 artículos de `web/src/articulos/` y las 6 herramientas
 de `web/src/datos/herramientas.ts`. La herramienta de inventario por talla y
 color no cuenta. Su página todavía dice que espera la revisión de la fundadora,
 y le pide a Google que no la muestre.
+
+El 28-nov se sumaron las primeras guías de «Los huecos», cada una con sus
+preguntas: ver la tabla al final de «Los siete que más pesan».
 
 ## Cómo se escribió
 
@@ -914,10 +919,14 @@ verificada el 21-nov-2026. Ley 26790, art. 6; TUO de la Ley MYPE, arts. 50, 63 y
 
 ### Finanzas del negocio (`finanzas`)
 
-Si su negocio gana, cuánto cobrar y cómo pedir un préstamo sin ahogarse.
-**Ninguna guía publicada es de este tema**, y su pregunta principal, cuánto gana
-de verdad el negocio, no la responde ninguna. Estas cinco salen de las guías de
-Yape, IGV, costo real, declarar en cero y precios.
+Si su negocio gana, cuánto cobrar y cómo pedir un préstamo sin ahogarse. Hasta
+el 27-nov ninguna guía publicada era de este tema. Las cinco primeras salen de
+las guías de Yape, IGV, costo real, declarar en cero y precios. Desde el 28-nov,
+su pregunta principal tiene guía: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/). De ella salen
+`finanzas-06` a `finanzas-13`. De [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/) salen `finanzas-14` a
+`finanzas-20`.
 
 #### finanzas-01 «Uso el mismo Yape para las ventas de la bodega y para los gastos de la casa. ¿Está mal?»
 
@@ -1011,6 +1020,226 @@ IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026.
 Código de Protección y Defensa del Consumidor (Ley 29571). Las guías citan
 artículos distintos para esta regla: ver «Lo que se encontró en las guías».
 Revísela con su contador.
+
+#### finanzas-06 «Al cerrar mi bodega tengo S/ 400 en el cajón. ¿Eso es lo que gané hoy?»
+
+*¿Su negocio gana? Rubro: bodega.*
+
+No. En el cajón está lo que había al abrir, lo que vendió en efectivo y lo que
+le pagaron de fiados, menos lo que salió. Y de lo que vendió, una parte es para
+volver a comprar la mercadería, y otra para los gastos, como el alquiler y la
+luz. Hoy sí puede saber cuánto vendió. A lo del cajón réstele lo que había en la
+mañana, y súmele lo que salió del cajón. Súmele también lo que le llegó por Yape
+y lo que fió. Y réstele lo que entró y no fue venta. La ganancia se saca una vez
+al mes, con lo que anota cada día y con el conteo de su mercadería.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
+
+#### finanzas-07 «Este mes compré bastante mercadería para la campaña y casi no me quedó plata. ¿Perdí?»
+
+*¿Su negocio gana?*
+
+No necesariamente. La mercadería que no vendió sigue en sus estantes: es su
+plata, convertida en productos. Por eso la ganancia no se saca restando todo lo
+que compró. Cuente su mercadería el último día del mes, a lo que le costó. Lo
+que le costó lo vendido = mercadería al empezar + lo que compró − mercadería al
+terminar − productos para la casa. Con ese número y sus gastos, sabrá si ganó.
+Si algo de la campaña tendrá que venderlo por menos de lo que le costó, o se
+vence, ahí sí pierde. Si no contó al empezar el mes, este mes no lo sabrá exacto. Cuente el
+último día, y desde el mes que viene ya sabrá.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
+
+#### finanzas-08 «Mi bodega está en mi casa y la luz llega en un solo recibo. ¿Qué parte le cargo al negocio?»
+
+*¿Su negocio gana? Rubro: bodega.*
+
+Cada mes, al recibo réstele lo que pagaba antes de abrir la tienda: eso es de
+la casa, y el resto, de la tienda. Si antes pagaba S/ 90 y este mes le llegó
+S/ 330, S/ 240 son de la tienda. Si no se acuerda, pregunte cuánto paga una
+vecina con una casa parecida y sin tienda, y use eso. Si no resta la parte de la
+tienda como gasto, su ganancia sale más alta de lo que es.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
+
+#### finanzas-09 «Saco de la bodega lo que necesitamos en la casa: arroz, aceite, leche. ¿Cómo lo anoto?»
+
+*¿Su negocio gana? Rubro: bodega.*
+
+Anótelo el mismo día, aparte de la plata, con lo que fue: «arroz y aceite,
+S/ 12.50». Va a lo que le costó, no al precio de venta. Si lo compró por saco,
+saque lo que le costó un kilo: lo que pagó por el saco, entre los kilos que
+trae. Multiplíquelo por los kilos que se llevó. Para su cuenta no es venta ni
+gasto: es parte de lo que se lleva, como la plata. En la cuenta del mes, réstelo
+de lo que le costó lo vendido, porque salió del estante sin venderse. Si tiene
+RUC y no está en el Nuevo RUS, para SUNAT sí es venta y paga IGV: pregúntele a
+su contador cómo declararlo.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/), verificada el
+28-nov-2026. TUO de la Ley del IGV, arts. 3, inc. a), num. 2, y 15. Revísela con
+su contador.
+
+#### finanzas-10 «Compré una congeladora de S/ 1,800. ¿La resto toda este mes?»
+
+*¿Su negocio gana?*
+
+No. Repártala en los meses que piensa usarla. Si le va a durar 5 años, son 60
+meses: cuente S/ 30 cada mes como gasto. Si la resta toda de una vez, ese mes
+parecerá que ganó mucho menos, o que perdió. Y en los siguientes parecerá que
+gana más de lo que gana.
+Haga lo mismo con todo equipo que le dura años, como una vitrina o una balanza.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
+
+#### finanzas-11 «Pago S/ 300 al mes por un préstamo para mi negocio. ¿Todo eso es gasto?»
+
+*Préstamos y crédito.*
+
+No: solo lo que le cobran por prestarle. Cuando le prestaron, esa plata no fue
+venta; cuando la devuelve, no es gasto. Si le prestaron S/ 1,000 y devuelve
+S/ 1,200 en 4 cuotas de S/ 300, el costo es de S/ 200: S/ 50 por cuota. Cada
+mes, esos S/ 50 son gasto, y los otros S/ 250, devolución. Si el banco le dio un
+cronograma, ahí están los intereses, el seguro y las comisiones de cada cuota.
+Lo que devuelve no es gasto, pero sale de su ganancia: lo que se lleva a la casa
+es la ganancia menos esa parte.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
+
+#### finanzas-12 «¿Cuánto me puedo llevar a la casa cada semana sin perjudicar a mi negocio?»
+
+*¿Su negocio gana?*
+
+No más de lo que gana su negocio, menos lo que devuelve de sus préstamos.
+Primero saque la ganancia de un mes flojo: lo que vendió, menos lo que le costó
+lo vendido, menos los gastos. Si gana S/ 1,200 y devuelve S/ 250 de un préstamo,
+le quedan S/ 950. Divídalo entre 5, porque algunos meses tienen cinco semanas:
+son S/ 190 a la semana, en plata y en productos. Si se lleva más, la diferencia
+sale de la plata para reponer. Mientras saca su primera cuenta, anote todo lo que
+se lleva.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
+
+#### finanzas-13 «Estoy en el Nuevo RUS y pago S/ 20 al mes. ¿Eso lo resto de mi ganancia?»
+
+*¿Su negocio gana?*
+
+Sí. La cuota del Nuevo RUS es un gasto más del mes, como el alquiler. Esa cuota
+ya reemplaza al IGV y al impuesto a la renta: no le tiene que sacar el IGV a sus
+ventas. Es de S/ 20 si vende hasta S/ 5,000 al mes y compra hasta S/ 5,000 al
+mes. Si en un mes sus ventas o sus compras pasan de S/ 5,000, hasta S/ 8,000,
+ese mes paga S/ 50. Si pasan de S/ 8,000, desde ese mes ya no está en el Nuevo
+RUS: hable con su contador para elegir su régimen.
+
+Sale de: [¿Cuánto gana de verdad su
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/), verificada el
+28-nov-2026, y [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/),
+verificada el 22-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 3.1, 4, 7.1, 8, 11 y
+12.1. Revísela con su contador.
+
+#### finanzas-14 «Una gaseosa me cuesta S/ 2 y le quiero ganar el 25 %. ¿A cuánto la vendo?»
+
+*Precios. Rubro: bodega.*
+
+A unos S/ 2.70, no a S/ 2.50. Si le suma el 25 % al costo, cobra S/ 2.50, y eso
+le deja S/ 0.50: el 20 % de lo que cobra. Para que le deje el 25 %, divida el
+costo entre 0.75: 2 ÷ 0.75 da 2.666. Quédese con dos números, S/ 2.67, y
+redondee para arriba: S/ 2.70. Eso le deja S/ 0.70, el 26 %. Antes, compare con
+lo que cobran cerca.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-15 «Vendo menú a S/ 10. ¿Cómo sé si me conviene?»
+
+*Precios. Rubro: comida.*
+
+Le conviene si lo que le dejan sus menús en el mes paga sus gastos y lo que
+necesita llevarse a la casa. Saque cuánto le cuesta cada menú: lo que le
+costaron los ingredientes, entre los platos que se comieron. Los que se botan no
+cuentan; los que come su familia, sí, como algo que se lleva a la casa. Si gastó
+S/ 96 y se comieron 18, cada uno le costó S/ 5.33, y le deja S/ 4.67 de cada
+S/ 10. Multiplique esos S/ 4.67 por los menús que vende al mes. Compárelo con
+sus gastos más lo que necesita llevarse. Si no alcanza, baje el costo del plato:
+cambie el segundo o cocine menos para no botar.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-16 «Mi proveedor me subió el precio, pero todavía tengo mercadería que compré más barata. ¿Cuándo subo el mío?»
+
+*Precios.*
+
+Ya, con el costo nuevo, aunque le quede mercadería que compró más barata. Con
+lo que vende tiene que poder volver a comprar. Si compraba a S/ 2.00 y vendía a
+S/ 2.50, le dejaba S/ 0.50, el 20 %. Si ahora le cuesta S/ 2.30, a S/ 2.50 le
+deja S/ 0.20: menos de la mitad. Para que le siga dejando el 20 %, divida el
+costo nuevo entre 0.80: S/ 2.88. Redondee para arriba, a S/ 2.90.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-17 «Si le hago 10 % de descuento a una clienta, ¿pierdo el 10 %?»
+
+*Precios.*
+
+Pierde más. El producto le sigue costando lo mismo: todo lo que descuenta sale
+de lo que le deja. Si un producto le cuesta S/ 8 y lo vende a S/ 10, le deja
+S/ 2. Con 10 % de descuento cobra S/ 9 y le deja S/ 1: la mitad. Para que le deje
+lo mismo, tendría que vender el doble. Antes de dar un descuento, saque cuánto
+le deja después.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-18 «Tengo un puesto de comida. ¿Tengo que poner mis precios a la vista?»
+
+*Precios. Rubro: comida.*
+
+Sí. El Código del Consumidor pide poner los precios a la vista. Si tiene un
+puesto de comida, su lista de precios va afuera, donde se pueda leer antes de
+pedir. El precio que muestra es el total: no puede sumar cobros aparte del
+precio de la lista, como un cobro por la mesa. Si vende para llevar, ponga el
+precio para llevar con el envase ya incluido.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
+28-nov-2026. Ley 29571, arts. 4.1, 5.1 y 5.3. Revísela con su contador.
+
+#### finanzas-19 «¿Cuánto le tengo que ganar a cada producto?»
+
+*Precios.*
+
+Depende de sus gastos y de la ganancia que necesita: lo que su familia necesita
+llevarse a la casa, más lo que devuelve de préstamos. Sume sus gastos del mes y
+esa ganancia, divídalo entre sus ventas del mes y multiplíquelo por 100. Si
+vende S/ 12,000, gasta S/ 1,400 y necesita S/ 1,600, cada venta tiene que
+dejarle el 25 %, en promedio. Para eso, divida el costo de cada producto entre
+0.75. Como siempre algo se vence o se pierde, apúntele un poco más. No todos los
+productos tienen que dejarle lo mismo: lo que importa es el total del mes.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
+
+#### finanzas-20 «¿Cuánto tengo que vender al día para no perder?»
+
+*Precios.*
+
+Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus
+ventas. Si sus gastos son S/ 1,400 y sus ventas le dejan el 21.7 %, son 140,000 ÷
+21.7 = S/ 6,452 al mes. Divídalo entre los días que abre: con 30 días, unos
+S/ 215 al día. Si vende menos, pierde. Lo que le dejan hoy sus ventas sale de su
+cuenta del mes. Es lo que vendió menos lo que le costó lo vendido, dividido entre
+lo que vendió, por 100.
+
+Sale de: [Cómo ponerle precio a lo que
+vende](https://www.coddvisor.com/blog/poner-precio/).
 
 ### Marketing y clientes (`marketing`)
 
@@ -1393,6 +1622,19 @@ planilla.
 Los tres primeros no llevan norma, así que se escriben más rápido que una guía
 de planilla. Cada guía nueva trae sus propias preguntas para la comunidad.
 
+La fundadora eligió el 28-nov escribir los tres primeros, en ese orden, una
+solicitud por guía. Cada uno, al publicarse:
+
+| # | Guía | Preguntas |
+|---|---|---|
+| 1 | [¿Cuánto gana de verdad su negocio?](https://www.coddvisor.com/blog/cuanto-gana/), 28-nov-2026 | `finanzas-06` a `finanzas-13` |
+| 2 | [Cómo ponerle precio a lo que vende](https://www.coddvisor.com/blog/poner-precio/), 28-nov-2026 | `finanzas-14` a `finanzas-20` |
+
+La 1 lleva norma solo en su parte «Si tiene RUC», y de sus preguntas, solo en
+`finanzas-09` (la parte de quien tiene RUC) y en `finanzas-13`. La 2 la lleva en
+«El precio que muestra es el que cobra» y en «Si tiene RUC», y de sus preguntas,
+solo en `finanzas-18`.
+
 ### Por tema
 
 - **Abrir su negocio**
@@ -1492,7 +1734,7 @@ de la comunidad, como la copia de las preguntas de las guías. Guarda
 `origen_codigo = 'contenido_inicial'`, el código, la guía y su fecha de
 verificación. Se puede repetir sin duplicar, porque el código es la clave única.
 DESCARTÉ: cargarlo a mano en la base, que las reglas prohíben. También descarté
-escribirlo una por una desde la pantalla de la comunidad. Serían 72
+escribirlo una por una desde la pantalla de la comunidad. Serían decenas de
 publicaciones sin candado, y la fundadora no revisaría el texto final. SE ROMPE
 SI el archivo de datos y este documento se separan. Por eso el archivo se arma
 desde este texto y se revisa en su propia solicitud.
@@ -1552,8 +1794,8 @@ comunidad:
 
 - «Lo que hace Coddvisor» (punto 3 de los términos) no dice que publica nada.
 - «Lo que publican otros» (punto 9) dice: «Lo que lee aquí lo escriben otras
-  personas, desde su experiencia. Coddvisor no lo comprueba.» Estas 72 las
-  escribe Coddvisor y salen de guías que comprueba.
+  personas, desde su experiencia. Coddvisor no lo comprueba.» Las preguntas de
+  ejemplo las escribe Coddvisor y salen de guías que comprueba.
 
 Se propone sumar, antes de mandarlo al abogado:
 

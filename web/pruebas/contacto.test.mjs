@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseNueva, como } from './apoyo.mjs';
 import { onRequestPost, limpiarRecorrido } from '../functions/api/contacto.js';
+import { AVISO_VERSION } from '../servidor/privacidad.js';
 
 const datos = (extra = {}) => ({
   id: '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b', nombre: 'Rosa', whatsapp: '987 654 321',
@@ -66,7 +67,7 @@ test('el pedido se guarda en Supabase con lo que leyó, y el aviso sale una sola
   assert.equal(filas.length, 1);
   assert.equal(filas[0].whatsapp, '51987654321');
   assert.deepEqual(filas[0].recorrido, ['/blog/liquidacion/', '/']);
-  assert.equal(filas[0].aviso_version, '2026-11-28.2');
+  assert.equal(filas[0].aviso_version, AVISO_VERSION);
   assert.ok(filas[0].aviso_enviado_en, 'queda anotado que el aviso salió');
 });
 

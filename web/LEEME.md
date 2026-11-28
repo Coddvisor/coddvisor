@@ -22,6 +22,10 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/fluido.css`, `public/fluido.js` | La capa «fluida»: acabado (vidrio, sombras suaves, degradados) y movimiento al estilo de las páginas de Apple. Solo agrega; ver «La capa fluida» |
 | `functions/api/contacto.js` | Corre en el servidor: recibe el formulario de contacto, lo guarda en Supabase y avisa por correo |
 | `functions/api/pregunta.js` | Corre en el servidor: recibe «Haga su pregunta» de las guías y la guarda (ver «Preguntas en las guías») |
+| `functions/api/libro.js`, `servidor/libro.js`, `public/libro.js` | El libro de reclamaciones: recibir la hoja, qué pide y cómo se revisa, y la página que la llena (ver «Libro de reclamaciones») |
+| `src/components/EnlaceLibro.astro` | El enlace «Libro de Reclamaciones» del pie. Todo molde público lo lleva |
+| `servidor/titular.js`    | Quién es Coddvisor ante la ley (razón social, RUC, domicilio), en un solo lugar |
+| `servidor/privacidad.js` | La versión del aviso de privacidad que rige hoy, en un solo lugar |
 | `servidor/firma.js`      | Cómo se presenta quien pregunta: roles, rubros, regiones y tamaños, en un solo lugar |
 | `src/components/PreguntasGuia.astro`, `public/preguntas.js` | «¿Le sirvió?» y las preguntas al final de cada guía; `src/pages/pregunta.astro` es `/pregunta/`, donde cada persona ve su respuesta |
 | `public/contador.js`     | El contador de puerta: suma cada página abierta (ver «Visitas y panel del equipo») |
@@ -136,6 +140,7 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | Cuando salga el decreto del mínimo de S/ 1,300 (primer semestre de 2027) | Agregar la fila en `src/datos/laboral.ts` y actualizar `src/articulos/sueldo-minimo.md` (su tabla dice «estimado») |
 | Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
+| Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
 
 ## Una página nueva
 
@@ -324,6 +329,116 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
 3. Volver a publicar el sitio cuando haya respuestas, para que entren al HTML (el navegador ya las
    muestra antes).
 
+## Libro de reclamaciones
+
+Lo pide la ley a toda plataforma que vende por internet, y la fundadora lo puso entre lo obligatorio
+antes de abrir la comunidad (28-nov-2026). Es uno solo para todo el sitio y la comunidad, y se usa sin
+cuenta: `/libro-de-reclamaciones/`.
+
+**Lo que pide la ley** (texto oficial leído el 28-nov-2026 por un asistente, no por un abogado; las
+fuentes están al final de esta sección, para que el abogado las revise):
+
+| Qué | Dónde lo dice | Cómo se cumple |
+|---|---|---|
+| Un enlace visible y permanente, en la página de inicio, con el dibujo de un libro abierto y «Libro de Reclamaciones» | Ley 29571, art. 151 (Ley 32495); D.S. 011-2011-PCM, arts. 4-B y 9, Anexo III | `EnlaceLibro.astro` en el pie de todas las páginas públicas. `pruebas/libro.test.mjs` falla si un molde nuevo (el de la comunidad, por ejemplo) no lo lleva |
+| La hoja: proveedor (razón social, RUC, domicilio), número correlativo, fecha; quien reclama (nombre, documento, domicilio, teléfono, correo; si es menor, su padre, madre o representante); producto o servicio, monto y descripción; reclamo o queja, detalle y pedido | Art. 5 y Anexo I (D.S. 101-2022-PCM) | El formulario y `sitio.reclamaciones`. Sin firma: en el libro virtual no se pide |
+| Al enviarla, imprimirla, mandarla al correo de la persona y dejar la fecha y la hora | Art. 4-B | La pantalla muestra la hoja con «Imprimir o guardar en PDF»; la copia la encola la base en la misma transacción |
+| Reclamo: no está conforme con el producto o el servicio. Queja: con la atención | Arts. 3.3 y 3.4 | Dos botones con su explicación. Si marcó queja y es un reclamo, se atiende como reclamo (art. 6) |
+| Responder en 15 días hábiles, sin prórroga, reclamos y quejas, por correo o por carta, como lo pida la persona | Código, art. 24.1 (Ley 31435); arts. 6 y 6-B | El plazo se fija al recibirla, desde el día siguiente (Código Civil, art. 183), sin sábados, domingos ni feriados. Siempre por correo; si pide carta, el panel lo recuerda |
+| Guardar la hoja y la respuesta dos años | Art. 12 | Nada se borra; a los dos años se vacían los datos de la persona y queda el número, la fecha y el tipo |
+| Entregar las hojas al Indecopi cuando las pida | Código, art. 152; art. 11 | Se exportan desde Supabase (Table Editor, esquema `sitio`) |
+| Sin cuentas, pagos ni trabas | Código, arts. 24.2 a 24.4 (D. Leg. 1729) | No pide cuenta ni la prueba de que no es un robot: frena a los robots con topes de correos y un campo trampa |
+
+Lo que **no aplica hoy**: el reporte al Indecopi (SIREC) es solo para quien factura 3,000 UIT o más
+al año (art. 16), y el libro físico de respaldo es para quien tiene un local abierto al público
+(art. 4-A). Si Coddvisor abre un local, necesita también el libro físico.
+
+### Cómo funciona
+
+1. La persona llena la hoja. Lo escrito se guarda en su navegador mientras escribe (solo en esa
+   pestaña: no queda un DNI en una computadora prestada).
+2. `functions/api/libro.js` la revisa (`servidor/libro.js`) y la manda a `sitio_registrar_reclamacion`.
+   La base le da el **número siguiente, sin huecos ni repetidos**: se toma con un candado, en la misma
+   transacción que la hoja, así dos hojas al mismo tiempo reciben números seguidos y una hoja que
+   falla no gasta número. Se muestra con el año al final (`000000001-2026`), pero la serie no vuelve
+   a 1 cada año: la norma pide numeración correlativa y no dice si se reinicia.
+3. En la misma transacción, la base encola la **copia** al correo de la persona (pg_net y Resend, con
+   la clave `resend_api_key` de la bóveda, como los avisos de Preguntas). La pantalla dice si salió.
+   El proveedor que encabeza la hoja lo pone la base (`sitio.libro_proveedor`), nunca lo que llega:
+   nadie puede mandar desde el sitio una hoja a nombre de otra empresa.
+4. Después, la función avisa al equipo en `equipo@coddvisor.com`, sin el documento, el domicilio ni
+   el teléfono: esos datos se ven solo en el panel.
+5. La hoja **no se puede cambiar ni borrar**, tampoco desde el SQL Editor por error: un disparador
+   lo impide, y otro no deja anotar una hoja a mano con otro número. La respuesta tampoco se cambia:
+   si falta algo, se envía otra. Lo que la base no puede impedir es que el dueño de la tabla apague
+   esos disparadores a propósito.
+
+**Si algo falla:**
+
+| Qué falla | Qué pasa | Qué no se pierde |
+|---|---|---|
+| Supabase no responde | La pantalla muestra la hoja en texto, con «Enviar por correo» a `equipo@` y «Copiar» | Lo escrito sigue en el navegador; al reintentar entra con el mismo número único, sin duplicarse |
+| Falta la clave de Resend en la bóveda | La hoja se guarda; la pantalla le pide guardarla en PDF; el panel avisa arriba | La hoja y su plazo |
+| Resend rechaza o no responde | El panel marca «el correo falló» con «Enviar otra vez» | La hoja y la respuesta |
+| Alguien llena el formulario a máquina | Pasados los topes de correos, la hoja se guarda, pero no sale la copia. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
+| Alguien llama a la base sin pasar por el sitio, con la llave pública | Puede dejar hojas y hacer salir hasta 30 copias al día, 3 por buzón, siempre a nombre de Coddvisor | Lo de las personas de verdad. Cerrarlo del todo es una decisión pendiente (abajo) |
+| Faltan los feriados del año | El plazo sale más corto, nunca más largo, y el panel lo avisa | — |
+
+### Atenderlo en el panel
+
+Pestaña **Reclamaciones** de `/equipo/`, con el permiso nuevo **«Atender el libro de reclamaciones»**
+(al empezar: Líder y Administrador). La pestaña muestra cuántas hojas esperan respuesta aunque no esté
+abierta.
+
+- **Por responder**, lo que vence primero arriba, con el plazo en palabras: «Quedan 3 días hábiles»,
+  «Vence hoy», «Venció hace 2 días». Desde 3 días hábiles, en rojo.
+- **Enviar la respuesta**: queda anexada a la hoja y le llega a la persona a su correo, con el número.
+  Si dos personas del equipo responden la misma hoja a la vez, la segunda recibe un aviso.
+- Si pidió **carta**, imprímala, envíela a su domicilio y guarde el cargo: es la constancia.
+- **Enviar otra vez**, si un correo falló.
+- **No es un reclamo…**, solo si la llenó un robot o fue una prueba del equipo. Sale de «Por responder»
+  y queda en «No eran un reclamo», con quién y cuándo. No vuelve: si era de una persona, respóndala
+  desde ahí.
+- Lo que escribe en una respuesta no se pierde si el panel se actualiza solo.
+
+**Topes**, en Configuración: copias por día (30) y copias a un mismo buzón por día (3; `a.b+x@` cuenta
+como `ab@`). Pasado un tope, la hoja se guarda igual y la persona la ve en pantalla, pero no sale el
+correo. Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no recibe
+reclamos es una falta.
+
+**Pendiente, para decidir:** la función pública que guarda la hoja se puede llamar sin pasar por el
+sitio, porque la llave pública está en cada página. Para cerrarlo, el sitio tendría que firmar cada
+hoja con una llave que solo conocen la función de Cloudflare y la bóveda de Supabase, y así contar
+también por dirección de internet. Está en la solicitud de revisión del libro.
+
+### Para encenderlo
+
+1. **Completar `servidor/titular.js`**: razón social, RUC y domicilio. La hoja los pide por ley; sin
+   ellos, la página y la copia muestran solo el nombre y el correo.
+2. Aprobar la solicitud de revisión.
+3. Aplicar la migración `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` en el
+   proyecto del sitio, con la aprobación de la fundadora. Hasta entonces, la página se ve y al enviar
+   muestra la hoja para mandarla por correo.
+4. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
+5. Probar con una hoja propia y responderla desde el panel. Esa hoja queda en el libro con su número:
+   en la respuesta, diga que fue una prueba del equipo.
+
+### Fuentes
+
+- Código del Consumidor (Ley 29571), texto consolidado al 12-feb-2026: https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=17
+- Ley 32495: https://busquedas.elperuano.pe/dispositivo/NL/2457203-1 y D. Leg. 1729: https://busquedas.elperuano.pe/dispositivo/NL/2486266-3
+- D.S. 011-2011-PCM: https://www.gob.pe/institucion/indecopi/normas-legales/3462732-decreto-supremo-n-011-2011-pcm
+- D.S. 006-2014-PCM: https://busquedas.elperuano.pe/dispositivo/NL/1041477-1
+- D.S. 101-2022-PCM: https://busquedas.elperuano.pe/dispositivo/NL/2095978-1 y su Anexo I: https://cdn.www.gob.pe/uploads/document/file/3510113/Anexo%20I%20DS%20N%20101-2022-PCM_.pdf.pdf
+- Código Civil, arts. 183 y 184: https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=60
+- Feriados (D. Leg. 713, art. 6, con las Leyes 31381, 31530, 31788 y 31822): https://www.gob.pe/feriados
+- Proyecto de cambio del reglamento (R.M. 244-2026-PCM, todavía no aprobado): https://busquedas.elperuano.pe/dispositivo/NL/2536260-1.
+  Si se aprueba, pide que el enlace lleve al formulario con una sola acción (ya lo hace) y prohíbe
+  pedir una cuenta (ya no la pide).
+
+No se encontró un texto consolidado oficial del reglamento: se armó desde cada decreto que lo cambió.
+Tampoco una regla escrita sobre si la numeración vuelve a 1 cada año; por eso es una sola serie.
+
 ## Visitas y panel del equipo
 
 Como en una tienda: **un contador en la puerta** (cuántos entraron y qué miraron), **el cuaderno de
@@ -386,6 +501,13 @@ Las pestañas aparecen según el rol, y la base no entrega lo que el rol no pued
 no le llegan los nombres ni los WhatsApp de los pedidos. El administrador siempre conserva
 «Administrar el equipo» y «Configurar». Nadie cambia su propio rol ni se quita el acceso a sí mismo.
 Cada cambio queda en `sitio.equipo_historial`, que solo crece.
+
+**Si le cambian el rol o le quitan el acceso mientras tiene el panel abierto** (28-nov-2026): el panel
+vuelve a preguntar a la base quién es y qué puede cada 20 segundos (solo con la pestaña a la vista) y
+al volver a la pestaña. Si cambió su rol, o lo que permite su rol, avisa «Su rol cambió. Actualizando
+el panel…» y se recarga solo, así las pestañas y los botones quedan según lo nuevo. Si ya no tiene
+acceso, lo manda a «Entrar». Es una consulta liviana (`sitio_estado_ingreso`) y no cambia la base. El
+intervalo es `REVISAR_ROL_CADA` en `public/equipo/panel.js`.
 
 **Invitar a alguien** (pestaña Equipo): nombre, correo y rol → **Invitar**. A la persona le llega un
 correo de `avisos@coddvisor.com` (ajuste `correo_remitente`) con su enlace; lo abre, crea su

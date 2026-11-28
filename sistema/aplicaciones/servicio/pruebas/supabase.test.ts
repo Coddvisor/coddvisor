@@ -550,6 +550,82 @@ describe("la barrera de altas: «Abra su negocio» con Google", () => {
     assert.equal(nivelDe(jarro), "aal1");
   });
 
+  // La excepción de la decisión 10 para la primera cuenta, la del fundador
+  // (arquitectura/propuestas/identidad-y-membresia.md, nota del 28-nov-2026, y
+  // sistema/supabase/LEEME.md, «La primera cuenta, la del fundador»).
+  it("la primera cuenta, creada en el panel sin confirmar: «Abra su negocio» le une Google sin el gancho, Coddvisor la registra y abre su negocio", async () => {
+    // Como la crea el panel de Supabase («Add user» sin «Auto Confirm User»): con
+    // una contraseña que nadie usa, sin confirmar y fuera de Coddvisor.
+    const delPanel = cuenta("fundador@ejemplo.test", "fundador@ejemplo.test", { confirmada: false, contrasena: "una contraseña larga que nadie sabe" });
+    const otro = await crearSupabaseFalsoCon([delPanel]);
+    const m = crearManejador({ piezas: piezasDe(otro), proveedor: crearProveedorDeSupabase({ direccion: EMISOR, clavePublica: CLAVE_PUBLICA, pedir: otro.pedir }), origen: ORIGEN, captcha: CAPTCHA, puerta: puertaSinWorker });
+    const ir = async (ruta: string, jarro: Jarro): Promise<Response> => {
+      const r = await m(new Request(new URL(ruta, ORIGEN), { headers: jarro.size > 0 ? { cookie: [...jarro].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ") } : {} }));
+      guardar(jarro, r);
+      return r;
+    };
+    const persona = { correo: delPanel.correo, nombre: "Fundador de Ejemplo" };
+
+    // «Abra su negocio»: el permiso de su correo y la ida a Google con esa misma cuenta.
+    assert.equal((await m(peticionDesde("192.0.2.77", RUTAS.permisoDeAlta, { correo: persona.correo, captcha: PRUEBA }))).status, 200);
+    const jarro: Jarro = new Map();
+    const ida = await ir(RUTAS.abrirCuenta, jarro);
+    assert.equal(ida.status, 303);
+    const r = await ir(caminoDe(new URL(await otro.simularGoogle(ida.headers.get("location") ?? "", persona))), jarro);
+
+    // Google se unió a la cuenta del panel: no nació otra, el gancho no corrió y
+    // Supabase la confirmó, sin la contraseña.
+    assert.equal(otro.llamadasAlGancho.length, 0);
+    const unida = otro.cuentaPorCorreo(persona.correo);
+    assert.deepEqual([unida?.id, unida?.confirmada, unida?.proveedor, unida?.contrasena], [delPanel.id, true, "google", null]);
+    // Coddvisor la registra con el nombre que da Google y la lleva a inscribir su app de códigos.
+    assert.equal(caminoDe(lugar(r)), `${PAGINAS.appDeCodigos}?despues=abrir`);
+    const { rows } = await db.query("select nombre from control.cuenta where proveedor_cuenta_id = $1", [delPanel.id]);
+    assert.deepEqual(rows.map((f) => f["nombre"]), [persona.nombre]);
+
+    // Inscribe su app, queda con los dos pasos y abre su negocio: es el dueño.
+    const { factor } = (await json(await m(peticion(RUTAS.inscribirSegundoPaso, undefined, jarro)))) as { factor: string };
+    const listo = await m(peticion(RUTAS.confirmarInscripcion, { factor, codigo: CODIGO_DE_LA_APP }, jarro));
+    assert.equal(listo.status, 200);
+    guardar(jarro, listo);
+    assert.equal(nivelDe(jarro), "aal2");
+    const abierto = await m(peticion(RUTAS.abrir, {
+      operacion: uuid7(), pais: "PE", ruc: "20600000005", regimen: "mype_tributario", rubro: "ferreteria", local: "Ferretería de Ejemplo", localidad: "Lima",
+    }, jarro));
+    assert.equal(abierto.status, 200, JSON.stringify(await json(abierto.clone())));
+    const { negocios } = (await json(await ir(RUTAS.negocios, jarro))) as { negocios: unknown[] };
+    assert.equal(negocios.length, 1);
+  });
+
+  it("si con esa cuenta toca primero «Continuar con Google», Supabase la une igual pero Coddvisor no la registra; después «Abra su negocio» sí", async () => {
+    const delPanel = cuenta("fundador.apurado@ejemplo.test", "fundador.apurado@ejemplo.test", { confirmada: false, contrasena: "otra contraseña larga que nadie sabe" });
+    const otro = await crearSupabaseFalsoCon([delPanel]);
+    const m = crearManejador({ piezas: piezasDe(otro), proveedor: crearProveedorDeSupabase({ direccion: EMISOR, clavePublica: CLAVE_PUBLICA, pedir: otro.pedir }), origen: ORIGEN, captcha: CAPTCHA, puerta: puertaSinWorker });
+    const ir = async (ruta: string, jarro: Jarro): Promise<Response> => {
+      const r = await m(new Request(new URL(ruta, ORIGEN), { headers: jarro.size > 0 ? { cookie: [...jarro].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ") } : {} }));
+      guardar(jarro, r);
+      return r;
+    };
+    const persona = { correo: delPanel.correo, nombre: "Fundador Apurado de Ejemplo" };
+    const idaYVuelta = async (ruta: string, jarro: Jarro): Promise<Response> => {
+      const ida = await ir(ruta, jarro);
+      return await ir(caminoDe(new URL(await otro.simularGoogle(ida.headers.get("location") ?? "", persona))), jarro);
+    };
+
+    // «Continuar con Google»: entra a la lista de negocios, pero la cuenta no está en Coddvisor.
+    const conGoogle: Jarro = new Map();
+    assert.equal(lugar(await idaYVuelta(RUTAS.entrarConGoogle, conGoogle)).pathname, PAGINAS.negocios);
+    assert.equal((await ir(RUTAS.negocios, conGoogle)).status, 401);
+    assert.equal((await db.query("select 1 from control.cuenta where proveedor_cuenta_id = $1", [delPanel.id])).rows.length, 0);
+
+    // Después, «Abra su negocio» con el mismo correo la registra y la lleva a inscribir su app.
+    assert.equal((await m(peticionDesde("192.0.2.78", RUTAS.permisoDeAlta, { correo: persona.correo, captcha: PRUEBA }))).status, 200);
+    const r = await idaYVuelta(RUTAS.abrirCuenta, new Map());
+    assert.equal(caminoDe(lugar(r)), `${PAGINAS.appDeCodigos}?despues=abrir`);
+    assert.equal((await db.query("select 1 from control.cuenta where proveedor_cuenta_id = $1", [delPanel.id])).rows.length, 1);
+    assert.equal(otro.llamadasAlGancho.length, 0);
+  });
+
   it("un permiso pide un correo, y solo desde el panel", async () => {
     for (const malo of [{}, { correo: "" }, { correo: "no es un correo" }, { correo: 7 }, { correo: `${"x".repeat(260)}@ejemplo.test` }]) {
       const r = await pedir(RUTAS.permisoDeAlta, { metodo: "POST", cuerpo: malo });

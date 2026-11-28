@@ -464,6 +464,46 @@ pedidos no la tiene.
   con el registro apagado. No está confirmado en su documentación: se prueba en
   un proyecto de pruebas, nunca en `coddvisor-sistema`, que es la base real.
 
+  > **Nota del 28-nov-2026, excepción única que el fundador aprueba al unir la
+  > solicitud que la trae: la primera cuenta, la suya.** Con el código de hoy,
+  > una cuenta nace solo con el registro encendido (paso 6 de
+  > `sistema/supabase/LEEME.md`, que espera sus pruebas y abriría la puerta a
+  > cualquiera) o con el programa aparte, que todavía no existe. Para que el
+  > fundador sea la primera persona sin abrir el registro:
+  >
+  > - Él crea su cuenta en el panel de `coddvisor-sistema` (**Authentication →
+  >   Users → Add user → Create new user**, nunca «Send invitation»), con el
+  >   correo principal de su Google, **sin** «Auto Confirm User» y con el
+  >   registro apagado. No es SQL: es el alta del administrador de Supabase Auth
+  >   (`POST /admin/users`), que no pasa por el gancho.
+  > - Entra por «Abra su negocio» con ese mismo correo. Como la cuenta ya existe,
+  >   Supabase le une Google sin llamar al gancho ni mirar el registro; como no
+  >   estaba confirmada, le borra la contraseña y la identidad de correo y la
+  >   confirma con el correo que Google ya verificó. Queda una cuenta solo de
+  >   Google (se comprueba en **Authentication → Users**; si la cuenta se creó
+  >   confirmada, la contraseña y la identidad de correo se quedan, y quitarlas
+  >   se decide aparte). La vuelta del alta la registra en Coddvisor, le hace
+  >   inscribir su app de códigos y sigue a las cuatro preguntas.
+  > - Se aparta de esta decisión (las cuentas del panel las crea solo el
+  >   programa aparte) y de la 8 bis (aquí la identidad de Google entra por la
+  >   unión, no detrás del gancho). Nadie más nace así: el programa aparte sigue
+  >   siendo el único camino de las cuentas con correo de los demás, y el
+  >   registro con el gancho, el de Google. El registro (paso 6) y sus pruebas
+  >   no cambian.
+  > - No es la prueba de «Se rompe si...»: una sola alta desde el panel no
+  >   prueba el programa aparte, que se sigue probando en un proyecto de pruebas.
+  > - Lo prueba `sistema/aplicaciones/servicio/pruebas/supabase.test.ts` («la
+  >   primera cuenta, creada en el panel sin confirmar»), con un Supabase Auth
+  >   falso que une las cuentas como el código de GoTrue leído el 28-nov-2026
+  >   (`internal/models/linking.go` y `internal/models/user.go`). Que la versión
+  >   alojada de Supabase una igual no está comprobado: se ve al entrar. Un
+  >   intento con otra cuenta de Google no crea nada (el registro está apagado)
+  >   y se repite con la correcta. Si falla con la correcta, no se repite ni se
+  >   borra nada: se mira por qué en **Logs → Auth** del panel y se decide
+  >   aparte.
+  > - Los pasos, para el fundador: `sistema/supabase/LEEME.md`, «La primera
+  >   cuenta, la del fundador».
+
 ### 11. La caja sin internet
 
 - **El dueño da de alta cada caja**, con internet. La caja crea una llave que
