@@ -16,9 +16,11 @@
 // Cada caso deja una transacción abierta en una conexión, lanza la otra puerta en
 // la segunda conexión, comprueba que la segunda espera a la primera (Postgres
 // dice que espera un candado), termina la primera y mira cómo terminó la segunda.
+// Cada puerta va en su propia transacción, como en el servicio: lo sin firma,
+// «Me sirvió» y la tanda lo exigen.
 
 import assert from 'node:assert/strict';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 import postgres from 'postgres';
 
@@ -82,9 +84,22 @@ async function quedaEsperando(pid) {
   throw new Error(`La conexión ${pid} no quedó esperando a la otra.`);
 }
 
+// Lo contrario: la segunda conexión termina mientras la primera sigue abierta,
+// sin quedar nunca esperando un candado suyo.
+async function terminaSinEsperar(pid, pendiente) {
+  let listo = false;
+  pendiente.then(() => { listo = true; });
+  for (let i = 0; i < 400 && !listo; i += 1) {
+    const [fila] = await sql`select wait_event_type from pg_stat_activity where pid = ${pid}`;
+    if (!listo && fila?.wait_event_type === 'Lock') throw new Error(`La conexión ${pid} esperó a la otra.`);
+    await new Promise((seguir) => setTimeout(seguir, 25));
+  }
+  if (!listo) throw new Error(`La conexión ${pid} no terminó.`);
+}
+
 // Corre «primero» sin terminar su transacción, lanza «segundo» en otra conexión,
-// comprueba que espera, termina la primera y devuelve cómo terminó la segunda:
-// { valor } o { error }.
+// comprueba que espera (o, con segundoEspera: false, que termina sin esperar),
+// termina la primera y devuelve cómo terminó la segunda: { valor } o { error }.
 async function aLaVez(primero, segundo, { segundoEspera = true } = {}) {
   const a = await abrir();
   const b = await abrir();
@@ -92,6 +107,7 @@ async function aLaVez(primero, segundo, { segundoEspera = true } = {}) {
     await primero(a);
     const pendiente = segundo(b).then((valor) => ({ valor }), (error) => ({ error }));
     if (segundoEspera) await quedaEsperando(b.pid);
+    else await terminaSinEsperar(b.pid, pendiente);
     await a.c.unsafe('commit');
     const resultado = await pendiente;
     await b.c.unsafe('commit');
@@ -152,19 +168,29 @@ const puerta = {
     await c.unsafe('select comunidad.retirar($1::uuid, $2::uuid, $3::bigint, $4::integer, $5::bytea)',
       [cuenta, aporte, ...firmar('comunidad_retirar', [u(cuenta), u(aporte)])]);
   },
-  publicarSinFirma: async ({ c }, cuenta, { id = uuid7(), llave = randomBytes(32), texto = SIN_FIRMA } = {}) => {
+  publicarSinFirma: async ({ c }, cuenta, { id = randomUUID(), llave = randomBytes(32), texto = SIN_FIRMA } = {}) => {
     const huella = huellaDe(llave);
     await c.unsafe('select comunidad.publicar_sin_firma($1::uuid, $2::uuid, $3::text, $4::text, $5::bytea, null::text, null::text, null::text, $6::text, $7::bigint, $8::integer, $9::bytea)',
       [id, cuenta, 'pregunta', 'sunat', huella, texto,
         ...firmar('comunidad_publicar_sin_firma', [u(id), u(cuenta), t('pregunta'), t('sunat'), huella, t(null), t(null), t(null), t(texto)])]);
     return { id, llave };
   },
+  responderComoQuienPregunto: async ({ c }, cuenta, llave, padre, { id = randomUUID(), texto = 'Gracias, ya lo pedí en el banco y me dieron el formulario.' } = {}) => {
+    await c.unsafe('select comunidad.responder_como_quien_pregunto($1::uuid, $2::uuid, $3::bytea, $4::uuid, $5::text, $6::bigint, $7::integer, $8::bytea)',
+      [id, cuenta, llave, padre, texto, ...firmar('comunidad_responder_quien_pregunto', [u(id), u(cuenta), llave, u(padre), t(texto)])]);
+    return id;
+  },
+  retirarSinFirma: async ({ c }, llave, aporte) => {
+    await c.unsafe('select comunidad.retirar_sin_firma($1::bytea, $2::uuid, $3::bigint, $4::integer, $5::bytea)',
+      [llave, aporte, ...firmar('comunidad_retirar_sin_firma', [llave, u(aporte)])]);
+  },
   misSinFirma: async ({ c }, cuenta, llave) => c.unsafe(
     'select * from comunidad.mis_sin_firma($1::uuid, array[$2::bytea], $3::bigint, $4::integer, $5::bytea)',
     [cuenta, llave, ...firmar('comunidad_mis_sin_firma', [u(cuenta), llave])]),
+  // Hace una sola cosa de la tanda: devuelve 1 si hizo algo y 0 si no quedaba nada.
   sacarLaTanda: async ({ c }) => {
-    const [r] = await c.unsafe('select comunidad.sacar_la_tanda($1::bigint, $2::integer, $3::bytea) as salieron', firmar('comunidad_sacar_la_tanda', []));
-    return r.salieron;
+    const [r] = await c.unsafe('select comunidad.sacar_la_tanda($1::bigint, $2::integer, $3::bytea) as hizo', firmar('comunidad_sacar_la_tanda', []));
+    return r.hizo;
   },
   olvidar: async ({ c }, perfil, cuenta) => {
     await c.unsafe('select comunidad.olvidar_perfil($1::uuid, $2::uuid, $3::bigint, $4::integer, $5::bytea)',
@@ -180,9 +206,35 @@ async function persona(nombre, datos) {
   });
 }
 
+// Lo que hace el servicio con la tanda: llamarla, cada vez en su transacción,
+// hasta que no quede nada.
+async function sacarTodo() {
+  let hechas = 0;
+  while (await enSuTransaccion((cx) => puerta.sacarLaTanda(cx)) === 1) hechas += 1;
+  return hechas;
+}
+
+// La tanda llega: quien migra pone en el pasado la hora de lo que espera (solo
+// lo de este caso) y de los retiros que se pidieron.
+const llegaLaTanda = (ids) => sql`update comunidad.sin_firma set tanda_en = date_trunc('minute', now()) - interval '30 minutes'
+                                  where id = any(${ids}::uuid[]) and publicado_en is null and anulado_en is null`;
+const llegaElRetiro = (ids) => sql`update comunidad.sin_firma set retiro_en = now() - interval '1 minute'
+                                   where id = any(${ids}::uuid[]) and retiro_en is not null and retirado_en is null`;
+
+// Algo sin firma que ya salió en su tanda, con su id público.
+async function salioSinFirma(p) {
+  const sf = await enSuTransaccion((cx) => puerta.publicarSinFirma(cx, p.cuenta));
+  await llegaLaTanda([sf.id]);
+  await sacarTodo();
+  const [fila] = await sql`select aporte_id from comunidad.sin_firma where id = ${sf.id}`;
+  return { ...sf, aporte: fila.aporte_id };
+}
+
 // Lo que quedó, leído como quien migra.
 const personasDe = async (aporte) => (await sql`select personas from comunidad.conteo_de_aporte where id = ${aporte}`)[0]?.personas ?? 0;
-const hiloDe = async (raiz) => (await sql`select respuestas, personas, esta_en_circulacion from comunidad.hilo where raiz_id = ${raiz} and es_principal`)[0];
+const hiloDe = async (raiz) => (await sql`select respuestas, personas, esta_en_circulacion, ultima_respuesta_en from comunidad.hilo where raiz_id = ${raiz} and es_principal`)[0];
+const reservada = async (id) => (await sql`select * from comunidad.sin_firma where id = ${id}`)[0];
+const aporte = async (id) => (await sql`select * from comunidad.aporte where id = ${id}`)[0];
 const codigo = (resultado) => resultado.error?.code ?? null;
 
 before(async () => {
@@ -191,6 +243,12 @@ before(async () => {
   await sql`insert into portero.llave (numero, secreto, huella, uso)
             values (${LLAVE_DE_PRUEBA.numero}, ${LLAVE_DE_PRUEBA.secreto}, sha256(${LLAVE_DE_PRUEBA.secreto}), 'servicio')
             on conflict (numero) do nothing`;
+  // La llave de prueba nace en cada corrida: si la base ya tiene otra con su
+  // número, ninguna firma valdría y todo fallaría sin decir por qué.
+  const [llave] = await sql`select huella = sha256(${LLAVE_DE_PRUEBA.secreto}) as es_esta from portero.llave where numero = ${LLAVE_DE_PRUEBA.numero}`;
+  if (!llave.es_esta) {
+    throw new Error('Esta base ya corrió el ensayo con otra llave de prueba: créela y migre de nuevo, como dice base-de-datos/ensayo/LEEME.md.');
+  }
   await sql.unsafe(`grant ${ROL_DE_LA_APLICACION} to current_user with set true, inherit false`);
   await sql`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir)
             values ('PE', now() - interval '1 day', true, true)`;
@@ -232,22 +290,123 @@ describe('«Me sirvió» con dos conexiones', () => {
 
 // ---------------------------------------------------------------------------
 describe('la tanda con dos conexiones', () => {
-  test('dos llamadas sacan la misma tanda a la vez: cada cosa sale una vez', async () => {
+  test('dos llamadas a la vez sacan cosas distintas, sin esperarse, y cada cosa sale una vez', async () => {
+    await sacarTodo();
     const personas = [await persona('Rosa'), await persona('Luz'), await persona('Ana')];
     const ids = [];
     for (const p of personas) ids.push((await enSuTransaccion((cx) => puerta.publicarSinFirma(cx, p.cuenta))).id);
-    await sql`update comunidad.sin_firma set tanda_en = date_trunc('minute', now()) - interval '30 minutes'
-              where publicado_en is null and anulado_en is null`;
-    let primera = 0;
+    await llegaLaTanda(ids);
+    let primera;
     const r = await aLaVez(async (a) => { primera = await puerta.sacarLaTanda(a); }, (b) => puerta.sacarLaTanda(b), { segundoEspera: false });
+    // La segunda salta lo que la primera tiene trabado y saca otra cosa.
     assert.equal(codigo(r), null);
-    // La segunda salta lo que la primera tiene trabado y no espera.
+    assert.deepEqual([primera, r.valor], [1, 1]);
+    assert.equal(await sacarTodo(), 1);
+    const filas = await sql`select aporte_id from comunidad.sin_firma where id = any(${ids}::uuid[]) and publicado_en is not null`;
+    assert.equal(new Set(filas.map((f) => f.aporte_id)).size, ids.length);
+    const [{ publicas }] = await sql`select count(*)::int as publicas from comunidad.aporte where id = any(${filas.map((f) => f.aporte_id)}::uuid[])`;
+    assert.equal(publicas, ids.length);
+  });
+
+  test('dos respuestas de «Quien preguntó» en el mismo hilo y la misma tanda: la segunda espera a la primera y salen las dos', async () => {
+    await sacarTodo();
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    const sf = await salioSinFirma(rosa);
+    const r1 = await enSuTransaccion((cx) => puerta.responder(cx, luz.cuenta, sf.aporte));
+    const propias = [
+      await enSuTransaccion((cx) => puerta.responderComoQuienPregunto(cx, rosa.cuenta, sf.llave, sf.aporte)),
+      await enSuTransaccion((cx) => puerta.responderComoQuienPregunto(cx, rosa.cuenta, sf.llave, r1)),
+    ];
+    await llegaLaTanda(propias);
+    const r = await aLaVez((a) => puerta.sacarLaTanda(a), (b) => puerta.sacarLaTanda(b));
+    assert.equal(codigo(r), null);
+    assert.equal(r.valor, 1);
+    for (const id of propias) assert.ok((await reservada(id)).publicado_en, 'salió');
+    // Lo que responde quien preguntó no cuenta como respuesta: la de Luz sí.
+    assert.equal((await hiloDe(sf.aporte)).respuestas, 1);
+  });
+
+  test('la tanda saca una respuesta mientras alguien marca en el mismo hilo: en cualquier orden, terminan los dos', async () => {
+    for (const tandaPrimero of [true, false]) {
+      await sacarTodo();
+      const [rosa, luz, eva] = [await persona('Rosa'), await persona('Luz'), await persona('Eva')];
+      const sf = await salioSinFirma(rosa);
+      const r1 = await enSuTransaccion((cx) => puerta.responder(cx, luz.cuenta, sf.aporte));
+      const propia = await enSuTransaccion((cx) => puerta.responderComoQuienPregunto(cx, rosa.cuenta, sf.llave, r1));
+      await llegaLaTanda([propia]);
+      const tanda = (cx) => puerta.sacarLaTanda(cx);
+      const marca = (cx) => puerta.marcar(cx, eva.cuenta, r1);
+      const r = tandaPrimero ? await aLaVez(tanda, marca) : await aLaVez(marca, tanda);
+      assert.equal(codigo(r), null);
+      assert.ok((await reservada(propia)).publicado_en, 'salió');
+      assert.equal(await personasDe(r1), 1);
+      assert.equal((await hiloDe(sf.aporte)).personas, 1);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('retirar lo sin firma con dos conexiones', () => {
+  test('la tanda retira mientras alguien marca: nunca queda una marca nueva en lo retirado', async () => {
+    await sacarTodo();
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const sf = await salioSinFirma(rosa);
+    await enSuTransaccion((cx) => puerta.retirarSinFirma(cx, sf.llave, sf.aporte));
+    await llegaElRetiro([sf.id]);
+    const r = await aLaVez((a) => puerta.sacarLaTanda(a), (b) => puerta.marcar(b, eva.cuenta, sf.aporte));
+    assert.equal(codigo(r), 'CV313');
+    assert.equal(await personasDe(sf.aporte), 0);
+    assert.ok((await aporte(sf.aporte)).retirado_en);
+  });
+
+  test('alguien marca mientras la tanda retira: la marca cuenta y lo retirado sale de circulación', async () => {
+    await sacarTodo();
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const sf = await salioSinFirma(rosa);
+    await enSuTransaccion((cx) => puerta.retirarSinFirma(cx, sf.llave, sf.aporte));
+    await llegaElRetiro([sf.id]);
+    const r = await aLaVez((a) => puerta.marcar(a, eva.cuenta, sf.aporte), (b) => puerta.sacarLaTanda(b));
+    assert.equal(codigo(r), null);
+    assert.equal(r.valor, 1);
+    assert.equal(await personasDe(sf.aporte), 1);
+    const retirada = await aporte(sf.aporte);
+    assert.ok(retirada.retirado_en);
+    assert.equal(retirada.texto, null);
+    assert.equal((await hiloDe(sf.aporte)).esta_en_circulacion, false);
+  });
+
+  test('la autora retira su respuesta mientras sale en la tanda: sale y se retira en la tanda siguiente', async () => {
+    await sacarTodo();
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    const sf = await salioSinFirma(rosa);
+    const r1 = await enSuTransaccion((cx) => puerta.responder(cx, luz.cuenta, sf.aporte));
+    const propia = await enSuTransaccion((cx) => puerta.responderComoQuienPregunto(cx, rosa.cuenta, sf.llave, r1));
+    await llegaLaTanda([propia]);
+    const r = await aLaVez((a) => puerta.sacarLaTanda(a), (b) => puerta.retirarSinFirma(b, sf.llave, propia));
+    assert.equal(codigo(r), null);
+    const fila = await reservada(propia);
+    assert.ok(fila.publicado_en && fila.retiro_en);
+    await llegaElRetiro([propia]);
+    await sacarTodo();
+    const salida = await aporte(fila.aporte_id);
+    assert.ok(salida.retirado_en);
+    assert.equal(salida.texto, null);
+  });
+
+  test('la autora retira su respuesta antes de que salga: la tanda la salta sin esperar, y nunca sale', async () => {
+    await sacarTodo();
+    const [rosa, luz] = [await persona('Rosa'), await persona('Luz')];
+    const sf = await salioSinFirma(rosa);
+    const r1 = await enSuTransaccion((cx) => puerta.responder(cx, luz.cuenta, sf.aporte));
+    const propia = await enSuTransaccion((cx) => puerta.responderComoQuienPregunto(cx, rosa.cuenta, sf.llave, r1));
+    await llegaLaTanda([propia]);
+    const r = await aLaVez((a) => puerta.retirarSinFirma(a, sf.llave, propia), (b) => puerta.sacarLaTanda(b), { segundoEspera: false });
+    assert.equal(codigo(r), null);
     assert.equal(r.valor, 0);
-    assert.ok(primera >= ids.length);
-    const filas = await sql`select publicado_en, aporte_id from comunidad.sin_firma where id = any(${ids}::uuid[])`;
-    assert.ok(filas.every((f) => f.publicado_en && f.aporte_id));
-    const publicas = await sql`select count(*)::int as n from comunidad.aporte where id = any(${filas.map((f) => f.aporte_id)}::uuid[])`;
-    assert.equal(publicas[0].n, ids.length);
+    await sacarTodo();
+    const fila = await reservada(propia);
+    assert.deepEqual([fila.publicado_en, fila.aporte_id, fila.texto], [null, null, null]);
+    assert.ok(fila.anulado_en);
   });
 });
 
@@ -330,10 +489,10 @@ describe('olvidar con dos conexiones', () => {
     const r = await aLaVez(async (a) => { ({ llave } = await puerta.publicarSinFirma(a, eva.cuenta)); },
       (b) => puerta.olvidar(b, eva.perfil, eva.cuenta));
     assert.equal(codigo(r), null);
-    await sql`update comunidad.sin_firma set tanda_en = date_trunc('minute', now()) - interval '30 minutes'
-              where publicado_en is null and anulado_en is null`;
-    await enSuTransaccion((cx) => puerta.sacarLaTanda(cx));
-    const [fila] = await sql`select publicado_en, anulado_en, texto from comunidad.sin_firma where huella_de_la_llave = ${huellaDe(llave)}`;
+    const [{ id }] = await sql`select id from comunidad.sin_firma where huella_de_la_llave = ${huellaDe(llave)}`;
+    await llegaLaTanda([id]);
+    await sacarTodo();
+    const fila = await reservada(id);
     assert.equal(fila.publicado_en, null);
     assert.ok(fila.anulado_en);
     assert.equal(fila.texto, null);
@@ -341,6 +500,29 @@ describe('olvidar con dos conexiones', () => {
     const otra = await persona('Otra');
     const antes = await aLaVez((a) => puerta.olvidar(a, otra.perfil, otra.cuenta), (b) => puerta.publicarSinFirma(b, otra.cuenta));
     assert.equal(codigo(antes), 'CV310');
+  });
+
+  test('la persona pide que la olviden mientras sale lo suyo sin firma: si la tanda espera, no sale; si no, sale sin nada que la una', async () => {
+    await sacarTodo();
+    const eva = await persona('Eva');
+    const espera = await enSuTransaccion((cx) => puerta.publicarSinFirma(cx, eva.cuenta));
+    await llegaLaTanda([espera.id]);
+    const r = await aLaVez((a) => puerta.olvidar(a, eva.perfil, eva.cuenta), (b) => puerta.sacarLaTanda(b));
+    assert.equal(codigo(r), null);
+    const anulada = await reservada(espera.id);
+    assert.deepEqual([anulada.publicado_en, anulada.texto], [null, null]);
+    assert.ok(anulada.anulado_en);
+
+    await sacarTodo();
+    const sol = await persona('Sol');
+    const sale = await enSuTransaccion((cx) => puerta.publicarSinFirma(cx, sol.cuenta));
+    await llegaLaTanda([sale.id]);
+    const despues = await aLaVez((a) => puerta.sacarLaTanda(a), (b) => puerta.olvidar(b, sol.perfil, sol.cuenta));
+    assert.equal(codigo(despues), null);
+    const salio = await reservada(sale.id);
+    assert.ok(salio.publicado_en);
+    const publica = await aporte(salio.aporte_id);
+    assert.deepEqual([publica.autoria_codigo, publica.perfil_id], ['sin_firma', null]);
   });
 });
 
