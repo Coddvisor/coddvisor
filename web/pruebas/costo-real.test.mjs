@@ -86,6 +86,19 @@ test('EsSalud nunca baja del 9 % de la mínima, aunque la persona gane menos por
   assert.ok(GUIA.includes('EsSalud nunca baja de S/ 110.70 al mes'));
 });
 
+test('con EPS el negocio nunca paga menos de 9 %, y la bonificación baja a 6.75 %', () => {
+  // Ley 26790, art. 16: el crédito por la EPS es hasta 25 % del aporte (2.25 de los 9 puntos), y
+  // nunca más que lo que el negocio paga a la EPS. Lo que no va a EsSalud va a la EPS: el negocio paga
+  // 9 % o más. La guía: «El negocio paga 6.75 % a EsSalud y el resto a la EPS». La bonificación con
+  // EPS es 6.75 % (D.S. 012-2016-TR, art. 6).
+  const x = costoDe(1500, { salud: 'eps' });
+  assert.equal(enSoles(x.saludMes), 135, '9 %, no 6.75 %');
+  assert.equal(enSoles(x.bonifCada), 101.25);
+  assert.equal(enSoles(x.mes), 2047.71);
+  assert.equal(enSoles(costoDe(600, { salud: 'eps', menos4h: true }).saludMes), 110.7, 'tampoco baja del 9 % de la mínima');
+  assert.ok(GUIA.includes('El negocio paga 6.75 % a EsSalud y el resto a la EPS'));
+});
+
 test('el Seguro Vida Ley suma su tasa sobre el sueldo: S/ 7.95 con S/ 1,500 y 0.53 %', () => {
   const x = costoDe(1500, { vidaLey: costo.vidaLey });
   assert.equal(enSoles(x.aparte.vida), 7.95);
@@ -222,6 +235,19 @@ test('sin sueldo, lo de abajo no se queda con el costo de antes', () => {
   p.escribir({ sueldo: '1500' });
   assert.equal(p.de('[data-uno]').hidden, false);
   assert.equal(p.de('[data-tres]').hidden, false, 'sin saber el régimen, vuelven los tres');
+});
+
+test('la pantalla: con EPS, la salud cuesta lo mismo que con EsSalud', () => {
+  // Antes, con EPS la página contaba 6.75 %: S/ 2,013.96 al mes, S/ 33.75 menos de lo que cuesta.
+  const p = pagina();
+  p.escribir({ vida: '0' });
+  p.elegir({ regimen: 'general', salud: 'b' });
+  assert.equal(p.r('costo'), 'S/ 2,047.71');
+  assert.equal(p.de('[data-fila="salud"] b').textContent, 'S/ 135.00');
+  assert.equal(p.r('salud-et'), 'EsSalud y EPS');
+  assert.equal(p.r('salud-ayuda'), 'EsSalud: 9 % del sueldo, nunca menos de S/ 110.70 al mes. Con EPS, paga lo mismo: 6.75 % a EsSalud y el resto a la EPS. Si su plan cuesta más, la diferencia también es costo suyo.');
+  p.elegir({ salud: 'a' });
+  assert.equal(p.r('salud-et'), 'EsSalud');
 });
 
 test('todo lo que el programa escribe existe en la página', () => {

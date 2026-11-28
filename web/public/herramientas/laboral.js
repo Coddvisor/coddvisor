@@ -183,7 +183,10 @@
     var gratiCada = Math.round(o.baseBeneficios * f);
     var bonifCada = Math.round(gratiCada * (o.salud === 'eps' ? 675 : 900) / 10000);
     var cts = (o.menos4h || !f) ? 0 : Math.round((o.baseBeneficios + Math.round(gratiCada / 6)) * f);
-    var saludMes = o.salud === 'sis' ? o.sis : Math.round(Math.max(o.mensual, o.rmv) * (o.salud === 'eps' ? 675 : 900) / 10000);
+    // EsSalud: 9 % del sueldo, nunca sobre menos que la mínima (Ley 26790, art. 6). Con EPS, el negocio
+    // paga 6.75 % a EsSalud y el resto a la EPS: el crédito por la EPS (hasta 2.25 puntos, art. 16) solo
+    // baja lo que va a EsSalud por lo que va a la EPS. Paga 9 % o más; aquí se cuenta lo mínimo, 9 %.
+    var saludMes = o.salud === 'sis' ? o.sis : Math.round(Math.max(o.mensual, o.rmv) * 900 / 10000);
     var vidaMes = Math.round(o.mensual * (o.vidaLey || 0) / 10000);
     var sctrMes = o.sctr || 0;
     var anual = o.mensual * 12 + gratiCada * 2 + bonifCada * 2 + cts + (saludMes + vidaMes + sctrMes) * 12;

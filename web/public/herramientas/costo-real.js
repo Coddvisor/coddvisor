@@ -75,7 +75,7 @@
     r('salud-a').textContent = micro ? 'SIS' : 'EsSalud';
     r('salud-b').textContent = micro ? 'EsSalud' : 'Con EPS';
     r('salud-ayuda').textContent = micro ? 'SIS: S/ 15 al mes por persona. La microempresa también puede pagar EsSalud (9 %) sin salir del régimen especial.'
-                                         : 'EsSalud: 9 % del sueldo, nunca menos de ' + L.soles(Math.round(d.rmv * 9 / 100)) + ' al mes. Con EPS, 6.75 % a EsSalud y el resto a la EPS.';
+                                         : 'EsSalud: 9 % del sueldo, nunca menos de ' + L.soles(Math.round(d.rmv * 9 / 100)) + ' al mes. Con EPS, paga lo mismo: 6.75 % a EsSalud y el resto a la EPS. Si su plan cuesta más, la diferencia también es costo suyo.';
     if (d.porHoras) r('sueldo-horas').textContent = L.soles(d.sueldo) + ' al mes';
 
     // Aviso de la mínima según la jornada
@@ -113,7 +113,7 @@
     fila('salud', x.aparte.salud * n);
     fila('vida', x.aparte.vida * n);
     fila('sctr', x.aparte.sctr * n);
-    r('salud-et').textContent = micro ? (elegido('salud') === 'b' ? 'EsSalud' : 'SIS') : 'EsSalud';
+    r('salud-et').textContent = micro ? (elegido('salud') === 'b' ? 'EsSalud' : 'SIS') : (elegido('salud') === 'b' ? 'EsSalud y EPS' : 'EsSalud');
 
     // Al año: negocio y persona
     r('anual').textContent = L.soles(x.anual * n);
