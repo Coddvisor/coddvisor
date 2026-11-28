@@ -6,6 +6,7 @@
 // La cabeza es el isotipo de la marca (misma figura y mismos ojos huecos), en ámbar como sobre
 // fondo oscuro. Cuerpo, patas y cola siguen la misma geometría: trazos gruesos y redondeados.
 // Con «menos movimiento», el gato se queda dormido junto al ovillo y no se mueve nada.
+import { conVersion } from '../layouts/version';
 ---
 <div class="escena-gato" aria-hidden="true" data-escena-gato>
   <svg class="hilo" data-hilo preserveAspectRatio="none"><path d="" /></svg>
@@ -147,4 +148,4 @@
 .portada--error .interior-in { padding-bottom:0; }
 </style>
 
-<script is:inline src="/gato-error.js" defer></script>
+<script is:inline src={conVersion('/gato-error.js')} defer></script>

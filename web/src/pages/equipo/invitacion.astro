@@ -3,9 +3,10 @@
 // mandó quien administra, crea su contraseña y entra. La cuenta la crea la función de Supabase
 // equipo-invitacion (web/supabase/funciones/). Ver public/equipo/invitacion.js.
 import Equipo from '../../layouts/Equipo.astro';
+import { conVersion } from '../../layouts/version';
 ---
 <Equipo titulo="Su acceso al panel del equipo | Coddvisor">
-<script slot="cabeza" is:inline src="/equipo/invitacion.js" defer></script>
+<script slot="cabeza" is:inline src={conVersion('/equipo/invitacion.js')} defer></script>
 <section class="entrar" aria-labelledby="in-t">
   <p class="rotulo">Coddvisor, equipo</p>
   <h1 id="in-t" data-titulo>Su acceso al panel</h1>

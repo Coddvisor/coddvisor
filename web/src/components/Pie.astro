@@ -1,7 +1,8 @@
 ---
 // Pie de página. Los grupos de enlaces salen de src/datos/navegacion.ts, igual que el menú.
 // Las fuentes de las cifras van aquí porque las citan varias páginas.
-// El libro de reclamaciones va al final, siempre a la vista y fuera de los grupos (EnlaceLibro).
+// El libro de reclamaciones cierra el grupo que lleva `conLibro` en navegacion.ts (hoy, «Coddvisor»),
+// con su dibujo y su nombre, en computadora y en celular (EnlaceLibro).
 import { pie, llamado } from '../datos/navegacion';
 import EnlaceLibro from './EnlaceLibro.astro';
 ---
@@ -18,6 +19,7 @@ import EnlaceLibro from './EnlaceLibro.astro';
           <p class="pie-g-t">{g.titulo}</p>
           <ul>
             {g.enlaces.map((e) => <li><a href={e.href}>{e.texto}</a></li>)}
+            {g.conLibro && <li><EnlaceLibro /></li>}
           </ul>
         </div>
       ))}
@@ -27,9 +29,6 @@ import EnlaceLibro from './EnlaceLibro.astro';
     <ol class="fuentes">
       <li id="fuente-1">ComexPerú, <i>Las micro y pequeñas empresas en el Perú: resultados en 2024</i> (ENAHO). <a href="https://www.comexperu.org.pe/upload/articles/reportes/reporte-mypes-2024.pdf" rel="noopener" target="_blank">comexperu.org.pe</a></li>
     </ol>
-    <div class="pie-legal">
-      <EnlaceLibro />
-      <p class="pie-pie">© 2026 Coddvisor, Perú</p>
-    </div>
+    <p class="pie-pie">© 2026 Coddvisor, Perú</p>
   </div>
 </footer>

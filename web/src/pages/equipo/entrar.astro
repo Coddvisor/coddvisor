@@ -3,9 +3,10 @@
 // sesion.js). La cuenta la crea cada persona al aceptar su invitación
 // (/equipo/invitacion/). Quien olvidó su contraseña pide un enlace nuevo a quien administra.
 import Equipo from '../../layouts/Equipo.astro';
+import { conVersion } from '../../layouts/version';
 ---
 <Equipo titulo="Entrar al panel del equipo | Coddvisor">
-<script slot="cabeza" is:inline src="/equipo/entrar.js" defer></script>
+<script slot="cabeza" is:inline src={conVersion('/equipo/entrar.js')} defer></script>
 <section class="entrar" aria-labelledby="en-t">
   <p class="rotulo">Coddvisor, equipo</p>
   <h1 id="en-t">Entrar al panel</h1>
