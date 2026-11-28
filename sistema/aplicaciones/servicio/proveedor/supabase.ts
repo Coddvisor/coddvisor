@@ -198,7 +198,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
   const pedir = opciones.pedir ?? (async (pedido: Request) => await fetch(pedido));
   const base = opciones.direccion;
 
-  async function llamar(ruta: string, metodo: "GET" | "POST", cuerpo?: unknown, pase?: string, tope = LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelProveedor): Promise<Respuesta> {
+  async function llamar(ruta: string, metodo: "GET" | "POST", cuerpo?: unknown, pase?: string, tope: number = LIMITES_DEL_SERVICIO.largoMaximoDeLaRespuestaDelProveedor): Promise<Respuesta> {
     const encabezados = new Headers({ apikey: opciones.clavePublica, accept: TIPO_JSON });
     if (pase !== undefined) encabezados.set("authorization", `Bearer ${pase}`);
     if (cuerpo !== undefined) encabezados.set("content-type", TIPO_JSON);
