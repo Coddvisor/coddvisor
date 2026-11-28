@@ -116,8 +116,10 @@ for (const [ruta, md] of Object.entries(archivos)) {
           <label for="serie-hasta">Hasta</label>
           <input id="serie-hasta" name="hasta" type="date" required>
         </div>
-        <button type="submit" class="boton-2 boton-chico">Ver esas fechas</button>
-        <button type="button" class="boton-2 boton-chico" data-serie-quitar hidden>Volver al gráfico</button>
+        <div class="tabla-filtro-acciones">
+          <button type="submit" class="boton-2">Ver esas fechas</button>
+          <button type="button" class="boton-2" data-serie-quitar hidden>Volver al gráfico</button>
+        </div>
       </form>
       <p class="estado" data-serie-estado role="status" aria-live="polite"></p>
       <div class="tabla-envoltura"><table data-tabla-serie>
