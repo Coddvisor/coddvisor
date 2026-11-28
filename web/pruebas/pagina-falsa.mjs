@@ -38,8 +38,11 @@ export function cargar(archivo, ventana = {}) {
  * - hoy: la fecha y hora del reloj de la persona, como texto ISO. Sin ella, el reloj de la prueba.
  * - ocultos: los selectores que la página trae ocultos («hidden»), como un aviso que sale solo a veces.
  * - azar: la función que hace de Math.random. Sin ella, una serie fija que varía como el azar.
+ * - listas: los elementos de un selector que el programa recorre con querySelectorAll, cada uno con su
+ *   valor: { '[data-valor]': ['20000', '10000'] } da los elementos [data-valor="20000"] y
+ *   [data-valor="10000"], con ese atributo.
  */
-export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, ventana = {}, animar = false, hoy, ocultos = [], azar } = {}) {
+export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, ventana = {}, animar = false, hoy, ocultos = [], azar, listas = {} } = {}) {
   const elementos = new Map();
   const pedidos = new Set();
   let ahora = 0;
@@ -47,8 +50,12 @@ export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, 
   let portapapeles = null;
 
   function crear(clave) {
+    let valor = '';
     const el = {
-      clave, textContent: '', innerHTML: '', hidden: false, disabled: false, value: '', checked: false,
+      // Como en el navegador, lo que se pone en un campo queda como texto: 3 es «3» y null es «».
+      get value() { return valor; },
+      set value(v) { valor = v == null ? '' : String(v); },
+      clave, textContent: '', innerHTML: '', hidden: false, disabled: false, checked: false,
       placeholder: '', style: {}, atributos: {}, oyentes: {}, clases: new Set(), offsetWidth: 50, offsetLeft: 4,
       classList: {
         toggle(c, si) { if (si === undefined ? !el.clases.has(c) : si) el.clases.add(c); else el.clases.delete(c); },
@@ -78,9 +85,14 @@ export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, 
   }
 
   for (const s of ocultos) elemento(s).hidden = true;
+  const enLista = {};
+  for (const [s, valores] of Object.entries(listas)) {
+    const atributo = s.slice(1, -1);
+    enLista[s] = valores.map((v) => { const el = elemento(`[${atributo}="${v}"]`); el.atributos[atributo] = String(v); return el; });
+  }
   const form = elemento('#' + formulario);
   form.querySelector = buscar;
-  form.querySelectorAll = (s) => [buscar(s)];
+  form.querySelectorAll = (s) => { pedidos.add(s); return enLista[s] || [buscar(s)]; };
   const campo = (nombre) => {
     const el = elemento('campo ' + nombre);
     if (!('puesto' in el)) {
@@ -150,12 +162,14 @@ export function paginaFalsa({ archivos, formulario, campos = {}, elegidos = {}, 
   };
 }
 
-/** Los selectores [data-…] que pidió el programa y que no aparecen en su página .astro. */
+/** Los selectores [data-…] que pidió el programa y que no aparecen en su página .astro. Un atributo con
+    su valor cuenta si está escrito tal cual («data-r="igv"») o si la página lo arma («data-sub={b.c}»). */
 export function faltanEnLaPagina(pedidos, pagina) {
   const html = readFileSync(new URL(pagina, PAGINAS), 'utf8');
   return [...pedidos].filter((s) => /^\[data-/.test(s)).filter((s) => {
     const m = s.match(/^\[(data-[\w-]+)(?:="([^"]*)")?\]$/);
     if (!m) return false;
-    return m[2] === undefined ? !new RegExp(`\\s${m[1]}[\\s>=]`).test(html) : !html.includes(`${m[1]}="${m[2]}"`);
+    if (m[2] === undefined || html.includes(`${m[1]}={`)) return !new RegExp(`\\s${m[1]}[\\s>=]`).test(html);
+    return !html.includes(`${m[1]}="${m[2]}"`);
   });
 }
