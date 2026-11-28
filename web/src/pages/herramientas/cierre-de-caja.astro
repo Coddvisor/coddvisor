@@ -1,9 +1,14 @@
 ---
 // Herramienta gratis: cierre de caja por sede.
 // Promesa: se usa sin registrarse y sin dejar el correo, y lo que la persona escribe NO sale de su
-// computadora (no hay servidor: todo el cálculo está en cierre-de-caja.js, en su navegador).
-// No es una fórmula legal (a diferencia de gratificación o CTS): es una resta. Por eso puede salir
-// antes que las calculadoras laborales, que necesitan un revisor.
+// computadora (no hay servidor: la cuenta está en cuenta-del-dia.js y la hoja en cierre-de-caja.js,
+// en su navegador). No es una fórmula legal (a diferencia de gratificación o CTS): es una suma y una
+// resta. Por eso puede salir antes que las calculadoras laborales, que necesitan un revisor.
+//
+// La cuenta es la misma de las guías «Cómo anotar las ventas» y «¿Cuánto gana?» (28-nov-2026): lo que
+// entró y no es venta, lo que fió y lo que devolvió por el celular. La fundadora eligió «el cuadre
+// primero»: la hoja de siempre, con «Ventas en efectivo» a la vista. Quien no anota cada venta lo deja
+// vacío y recibe la venta del día según la plata, la forma 1 de la guía.
 //
 // Diseño (propuesta aprobada, docs/propuestas-herramientas/): pasos arriba que se marcan al
 // completarse, conteo compacto con + y −, resultado con «Dónde buscar» y balanza, y la hoja final
@@ -25,10 +30,36 @@ const billetes = [
 ];
 const monedas = [500, 200, 100, 50, 20, 10];
 const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
+
+// Un casillero de soles con su nota debajo. La nota dice qué va y qué no va, con las palabras de la
+// libreta de la guía; el lector de pantalla la lee junto con el casillero.
+// «vacio»: el casillero no muestra «0.00» en gris cuando está vacío, porque ahí vacío no es 0. Lo que
+// había al abrir es obligatorio, y unas ventas vacías dicen «no anoto cada venta».
+type Casillero = { id: string; nombre: string; etiqueta: string; aparte?: string; nota?: string; vacio?: boolean };
+const cajon: Casillero[] = [
+  { id: 'cc-fondo', nombre: 'fondo', etiqueta: 'Lo que había al abrir', vacio: true, nota: 'Si abrió con el cajón vacío, escriba 0.' },
+  { id: 'cc-ventas', nombre: 'ventas', etiqueta: 'Ventas en efectivo', aparte: '(si anota cada venta)', vacio: true, nota: 'Ya sin las devoluciones. Si no anota cada venta, déjelo vacío: no escriba 0.' },
+  { id: 'cc-entro', nombre: 'entro', etiqueta: 'Entró y no es venta', nota: 'El pago de un fiado o por adelantado, sencillo de la casa o un préstamo.' },
+  { id: 'cc-salio', nombre: 'salio', etiqueta: 'Salió del cajón', nota: 'Compras, gastos, plata para la casa, depósitos y el cambio por un Yape. Una devolución no va aquí.' },
+];
+const llego: Casillero[] = [
+  { id: 'cc-yape', nombre: 'yape', etiqueta: 'Yape' },
+  { id: 'cc-plin', nombre: 'plin', etiqueta: 'Plin' },
+  { id: 'cc-transf', nombre: 'transf', etiqueta: 'Transferencias' },
+];
+const celular: Casillero[] = [
+  { id: 'cc-entro-cel', nombre: 'entro_cel', etiqueta: 'Entró y no es venta', nota: 'De lo que sumó arriba: un fiado que le pagaron, o el Yape de quien se llevó efectivo. Ese efectivo va en «Salió del cajón».' },
+  { id: 'cc-devolvio', nombre: 'devolvio', etiqueta: 'Lo que devolvió', nota: 'Por Yape o Plin, por algo que le devolvieron.' },
+  { id: 'cc-ventas-cel', nombre: 'ventas_cel', etiqueta: 'Ventas por celular', aparte: '(si anota cada venta)', vacio: true, nota: 'Ya sin las devoluciones. Si no anota cada venta, déjelo vacío: no escriba 0.' },
+];
+const despues: Casillero[] = [
+  { id: 'cc-tarjeta', nombre: 'tarjeta', etiqueta: 'Tarjeta', nota: 'Lo que marca el aparato.' },
+  { id: 'cc-fio', nombre: 'fio', etiqueta: 'Lo que fió', nota: 'Lo que se llevaron sin pagar en el momento. También cada plato de quien pagó por adelantado.' },
+];
 ---
 <Base
   titulo="Cierre de caja gratis: cuadre la caja de su tienda en minutos | Coddvisor"
-  descripcion="Plantilla gratis para el cierre de caja de cada sede: cuente billetes y monedas, reste gastos y retiros, y vea si la caja cuadra, sobra o falta. Sin registrarse.">
+  descripcion="Plantilla gratis para el cierre de caja de cada sede: cuente billetes y monedas y vea si la caja y el Yape cuadran. Con la venta del día, sin registrarse.">
 <link slot="cabeza" rel="stylesheet" href={conVersion('/herramientas/herramienta.css')}>
 
 <section class="portada portada--interior osc" aria-labelledby="hc-t">
@@ -37,7 +68,7 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
     <span class="franja-sello" aria-hidden="true"></span>
     <p class="rotulo portada-rot">Herramienta gratis</p>
     <h1 class="portada-t interior-t" id="hc-t">Cuadre la caja <span class="cel">en pocos minutos.</span></h1>
-    <p class="portada-baj">Cuente los billetes y monedas, anote lo que salió de la caja y vea al instante si cuadra, sobra o falta. Una hoja por sede, lista para imprimir.</p>
+    <p class="portada-baj">Cuente los billetes y monedas, anote lo que entró y salió, y vea al instante si cuadra y cuánto vendió. Una hoja por sede, lista para imprimir.</p>
     <ul class="confianza">
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Gratis y sin registrarse</li>
       <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No le pedimos su correo</li>
@@ -51,13 +82,14 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
     <div class="lienzo">
       <form class="cierre" id="cierre" autocomplete="off" novalidate data-calculadora>
         <div class="riel-caja">
-          <ol class="riel" aria-label="Avance de la hoja">
+          <ol class="riel riel--5" aria-label="Avance de la hoja">
             <li data-riel="1"><i>1</i>El turno</li>
-            <li data-riel="2"><i>2</i>Lo que debería haber</li>
+            <li data-riel="2"><i>2</i>El cajón</li>
             <li data-riel="3"><i>3</i>Billetes y monedas</li>
-            <li data-riel="4"><i>4</i>Otros medios</li>
+            <li data-riel="4"><i>4</i>El celular</li>
+            <li data-riel="5"><i>5</i>Tarjeta y fiado</li>
           </ol>
-          <p class="riel-tx" data-avance-tx>0 de 4 pasos</p>
+          <p class="riel-tx" data-avance-tx>0 de 5 pasos</p>
         </div>
 
         <div class="hoja">
@@ -71,19 +103,22 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
           </fieldset>
 
           <fieldset class="paso">
-            <legend><i>2</i>Lo que debería haber en efectivo</legend>
-            <p class="paso-ayuda">Use los montos de su cuaderno o de su sistema de ventas.</p>
-            <div class="paso-campos paso-campos--4">
-              <div class="campo"><label for="cc-fondo">Fondo con que abrió la caja</label><div class="monto"><span>S/</span><input id="cc-fondo" name="fondo" type="text" inputmode="decimal" placeholder="0.00"></div></div>
-              <div class="campo"><label for="cc-ventas">Ventas cobradas en efectivo</label><div class="monto"><span>S/</span><input id="cc-ventas" name="ventas" type="text" inputmode="decimal" placeholder="0.00"></div></div>
-              <div class="campo"><label for="cc-gastos">Gastos pagados con la caja</label><div class="monto"><span>S/</span><input id="cc-gastos" name="gastos" type="text" inputmode="decimal" placeholder="0.00"></div></div>
-              <div class="campo"><label for="cc-retiros">Retiros y depósitos</label><div class="monto"><span>S/</span><input id="cc-retiros" name="retiros" type="text" inputmode="decimal" placeholder="0.00"></div></div>
+            <legend><i>2</i>Lo que debería haber en el cajón</legend>
+            <p class="paso-ayuda">Use los montos de su libreta, de su cuaderno o de su sistema de ventas. Lo que entró o salió va solo si pasó entre que contó al abrir y al cerrar.</p>
+            <div class="paso-campos paso-campos--2">
+              {cajon.map((f) => (
+                <div class="campo">
+                  <label for={f.id}>{f.etiqueta}{f.aparte && <> <small>{f.aparte}</small></>}</label>
+                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder={f.vacio ? '' : '0.00'} aria-describedby={f.nota ? `${f.id}-n` : undefined}></div>
+                  {f.nota && <small class="campo-nota" id={`${f.id}-n`}>{f.nota}</small>}
+                </div>
+              ))}
             </div>
           </fieldset>
 
           <fieldset class="paso">
             <legend><i>3</i>Lo que hay: cuente billetes y monedas</legend>
-            <p class="paso-ayuda">Escriba cuántos hay de cada uno o use + y −. El total se suma solo.</p>
+            <p class="paso-ayuda">Cuente antes de sacar plata del cajón. Escriba cuántos hay de cada uno o use + y −. El total se suma solo.</p>
             <div class="billetes">
               <div class="conteo-g">
                 <p class="conteo-g-t"><span>BILLETES</span><span>SUBTOTAL</span></p>
@@ -118,13 +153,38 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
           </fieldset>
 
           <fieldset class="paso">
-            <legend><i>4</i>Lo que entró por otros medios <small>(no está en la caja)</small></legend>
-            <p class="paso-ayuda">No cambia el cuadre del efectivo, pero completa la venta del día.</p>
-            <div class="paso-campos paso-campos--4">
-              <div class="campo"><label for="cc-yape">Yape</label><div class="monto"><span>S/</span><input id="cc-yape" name="yape" type="text" inputmode="decimal" placeholder="0.00"></div></div>
-              <div class="campo"><label for="cc-plin">Plin</label><div class="monto"><span>S/</span><input id="cc-plin" name="plin" type="text" inputmode="decimal" placeholder="0.00"></div></div>
-              <div class="campo"><label for="cc-tarjeta">Tarjeta</label><div class="monto"><span>S/</span><input id="cc-tarjeta" name="tarjeta" type="text" inputmode="decimal" placeholder="0.00"></div></div>
-              <div class="campo"><label for="cc-transf">Transferencias</label><div class="monto"><span>S/</span><input id="cc-transf" name="transf" type="text" inputmode="decimal" placeholder="0.00"></div></div>
+            <legend><i>4</i>Lo que llegó al celular <small>(no está en el cajón)</small></legend>
+            <p class="paso-ayuda">Sume lo que le llegó desde que contó al abrir, cobro por cobro en la app, no con el saldo. No sume lo que depositó usted ni lo que pasó de otra cuenta suya, ni lo reste abajo. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya las sumó el día que las cobró.</p>
+            <div class="paso-campos">
+              {llego.map((f) => (
+                <div class="campo">
+                  <label for={f.id}>{f.etiqueta}</label>
+                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder="0.00"></div>
+                </div>
+              ))}
+            </div>
+            <div class="paso-campos paso-campos--2">
+              {celular.map((f) => (
+                <div class="campo">
+                  <label for={f.id}>{f.etiqueta}{f.aparte && <> <small>{f.aparte}</small></>}</label>
+                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder={f.vacio ? '' : '0.00'} aria-describedby={f.nota ? `${f.id}-n` : undefined}></div>
+                  {f.nota && <small class="campo-nota" id={`${f.id}-n`}>{f.nota}</small>}
+                </div>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset class="paso">
+            <legend><i>5</i>Tarjeta y fiado <small>(la plata llega después)</small></legend>
+            <p class="paso-ayuda">Desde que contó al abrir. También son ventas, aunque la plata le llegue otro día.</p>
+            <div class="paso-campos">
+              {despues.map((f) => (
+                <div class="campo">
+                  <label for={f.id}>{f.etiqueta}</label>
+                  <div class="monto"><span>S/</span><input id={f.id} name={f.nombre} type="text" inputmode="decimal" placeholder="0.00" aria-describedby={`${f.id}-n`}></div>
+                  <small class="campo-nota" id={`${f.id}-n`}>{f.nota}</small>
+                </div>
+              ))}
             </div>
           </fieldset>
 
@@ -136,17 +196,28 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
                 <h4>CIERRE DE CAJA</h4>
                 <p class="sub" data-t="cab">Sede, fecha y quién cierra</p>
                 <hr>
-                <p><span>Fondo al abrir</span><span data-t="fondo">0.00</span></p>
-                <p><span>+ Ventas en efectivo</span><span data-t="ventas">0.00</span></p>
-                <p><span>− Gastos</span><span data-t="gastos">0.00</span></p>
-                <p><span>− Retiros y depósitos</span><span data-t="retiros">0.00</span></p>
+                <!-- Sin «Ventas en efectivo», la venta sale de la plata: no hay «debería haber» ni
+                     veredicto, y los signos de la cuenta del cajón se ocultan (data-modo="plata"). -->
+                <p><span>Había al abrir</span><span data-t="fondo">—</span></p>
+                <p data-solo-cuadre><span><i class="sg">+ </i>Ventas en efectivo</span><span data-t="ventas">—</span></p>
+                <p><span><i class="sg">+ </i>Entró y no es venta</span><span data-t="entro">0.00</span></p>
+                <p><span><i class="sg">− </i>Salió del cajón</span><span data-t="salio">0.00</span></p>
                 <hr>
-                <p class="fuerte"><span>Debería haber</span><span data-t="deb">0.00</span></p>
+                <p class="fuerte" data-solo-cuadre><span>Debería haber</span><span data-t="deb">—</span></p>
                 <p class="fuerte"><span>Hay contado</span><span data-t="hay">0.00</span></p>
-                <p class="estado" data-t="estado" data-e="vacio">Sin cerrar</p>
+                <p class="estado" data-t="estado" data-e="vacio" data-solo-cuadre>Sin cerrar</p>
                 <hr>
-                <p><span>Yape, Plin, tarjeta y transf.</span><span data-t="otros">0.00</span></p>
-                <p class="fuerte"><span>Venta total del día</span><span data-t="total">0.00</span></p>
+                <!-- El cuadre del celular, solo si anotó sus ventas por celular: con estos dos números y
+                     sus ventas por celular, de abajo, se revisa en papel. -->
+                <p data-t-celular hidden><span>Le llegó al celular</span><span data-t="llego">0.00</span></p>
+                <p data-t-celular hidden><span>Entró y no es venta</span><span data-t="entro-cel">0.00</span></p>
+                <p class="celular-t" data-t="celular" data-t-celular hidden>Celular: CUADRA</p>
+                <hr data-t-celular hidden>
+                <p><span>En efectivo</span><span data-t="v-efectivo">—</span></p>
+                <p><span>Yape, Plin y transf.</span><span data-t="v-celular">0.00</span></p>
+                <p><span>Tarjeta</span><span data-t="v-tarjeta">0.00</span></p>
+                <p><span>Fiado</span><span data-t="v-fiado">0.00</span></p>
+                <p class="fuerte"><span>Venta del día</span><span data-t="total">—</span></p>
                 <p class="firma" data-t="firma">Firma de quien cierra</p>
                 <p class="pie-t">Hecho con la herramienta gratis de coddvisor.com</p>
               </div>
@@ -164,16 +235,22 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z"/></svg>
             <div><b>DÓNDE BUSCAR</b><p data-sugiere-tx></p></div>
           </div>
-          <div class="balanza">
+          <div class="balanza" data-solo-cuadre>
             <div class="pista--deb"><p><span>Debería haber</span><b data-r="esperado">S/ 0.00</b></p><div class="pista"><span data-pista="deb"></span></div></div>
             <div class="pista--hay"><p><span>Hay contado</span><b data-r="contado">S/ 0.00</b></p><div class="pista"><span data-pista="hay"></span></div></div>
           </div>
-          <p class="ver-dif"><span>Diferencia</span><b data-r="diferencia">S/ 0.00</b></p>
-          <div class="ver-desglose">
-            <p><span>Ventas en efectivo</span><b data-r="v-efectivo">S/ 0.00</b></p>
-            <p><span>Yape, Plin, tarjeta y transferencias</span><b data-r="v-otros">S/ 0.00</b></p>
+          <p class="ver-dif" data-solo-cuadre><span>Diferencia</span><b data-r="diferencia">—</b></p>
+          <div class="ver-celular" data-celular data-e="vacio" hidden>
+            <p><span>Yape, Plin y transferencias</span><b data-r="celular">Cuadra</b></p>
+            <p class="ver-celular-l" data-r="celular-l"></p>
           </div>
-          <p class="ver-dif" style="border:0;padding-top:6px;font-weight:600"><span>Venta total del día</span><b data-r="v-total" style="font-size:17px">S/ 0.00</b></p>
+          <div class="ver-desglose">
+            <p><span>En efectivo</span><b data-r="v-efectivo">—</b></p>
+            <p><span>Por Yape, Plin y transferencias</span><b data-r="v-celular">S/ 0.00</b></p>
+            <p><span>Con tarjeta</span><b data-r="v-tarjeta">S/ 0.00</b></p>
+            <p><span>Al fiado</span><b data-r="v-fiado">S/ 0.00</b></p>
+          </div>
+          <p class="ver-dif ver-total"><span>Venta del día</span><b data-r="v-total">—</b></p>
           <div class="ver-acc">
             <button type="button" class="boton-claro" data-accion="ejemplo">Probar con un ejemplo</button>
             <button type="button" class="boton-claro" data-accion="imprimir">Imprimir o guardar en PDF</button>
@@ -208,14 +285,15 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
 
     <div class="resumen30 guia-sec" id="g-resumen">
       <b class="r">EN 30 SEGUNDOS</b>
-      <p>Al final del turno compare dos números: lo que <b>debería</b> haber en el cajón (fondo + ventas en efectivo − gastos − retiros) y lo que <b>hay</b> al contar. Si son iguales, la caja cuadra.</p>
+      <p>Al final del turno compare dos números: lo que <b>debería</b> haber en el cajón y lo que <b>hay</b> al contar. Debería haber lo que había al abrir, más las ventas en efectivo y lo que entró sin ser venta, menos lo que salió. Si son iguales, la caja cuadra.</p>
     </div>
 
     <section class="guia-sec" id="g-que" aria-labelledby="g-que-t">
       <h3 class="guia-sec-t" id="g-que-t">Qué es el cierre de caja</h3>
       <div class="guia-texto">
-        <p>Es comparar dos números al final del turno: el efectivo que <b>debería</b> haber en el cajón, según lo que se vendió y lo que salió, y el efectivo que <b>hay</b> cuando se cuenta. Si son iguales, la caja cuadra. Si no, hay una diferencia que conviene encontrar el mismo día, cuando todavía se recuerda qué pasó.</p>
+        <p>Es comparar dos números al final del turno. Uno es el efectivo que <b>debería</b> haber en el cajón, según lo que vendió, entró y salió. El otro, el que <b>hay</b> cuando se cuenta. Si son iguales, la caja cuadra. Si no, hay una diferencia que conviene encontrar el mismo día, cuando todavía se recuerda qué pasó.</p>
         <p>Cada caja se cierra por separado. Si tiene dos sedes, son dos cierres: mezclar el efectivo de las dos esconde dónde estuvo el error.</p>
+        <p>La misma hoja le da la venta del día: lo que vendió en efectivo, por Yape o Plin, con tarjeta y al fiado.</p>
       </div>
     </section>
 
@@ -223,25 +301,26 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
       <h3 class="guia-sec-t" id="g-pasos-t">Paso a paso</h3>
       <div class="guia-pro">
         <ol class="pasos-pro" data-pasos>
-          <li data-paso="0"><span class="n">PASO 1</span><h4>Cuente el fondo al abrir.</h4><p>Es el sencillo con que empieza el día, por ejemplo S/ 200. Sin este número, el cierre no tiene contra qué comparar.</p></li>
-          <li data-paso="1"><span class="n">PASO 2</span><h4>Anote cada salida de efectivo en el momento.</h4><p>Gastos (el taxi, el agua) y retiros (un depósito al banco, el dinero que se llevó la persona encargada). Con monto y motivo.</p></li>
-          <li data-paso="2"><span class="n">PASO 3</span><h4>Al cerrar, separe el efectivo del resto.</h4><p>Yape, Plin, tarjeta y transferencias no están en el cajón: se anotan aparte.</p></li>
+          <li data-paso="0"><span class="n">PASO 1</span><h4>Cuente el fondo al abrir.</h4><p>Es lo que había en el cajón al abrir, antes de vender. Por ejemplo, S/ 200.00. Sin este número, el cierre no tiene contra qué comparar.</p></li>
+          <li data-paso="1"><span class="n">PASO 2</span><h4>Anote en el momento lo que sale y lo que entra sin ser venta.</h4><p>Lo que sale: gastos, compras, plata para la casa, un depósito al banco. Lo que entra sin ser venta: el pago de un fiado, sencillo de la casa. Con monto y motivo.</p></li>
+          <li data-paso="2"><span class="n">PASO 3</span><h4>Al cerrar, separe el efectivo del resto.</h4><p>Yape, Plin, transferencias y tarjeta no están en el cajón: se anotan aparte. Lo del celular se suma cobro por cobro, no con el saldo. Y anote lo que fió.</p></li>
           <li data-paso="3"><span class="n">PASO 4</span><h4>Cuente billetes y monedas por tipo.</h4><p>Primero los de S/ 200, luego los de S/ 100, y así. Contar por montones evita saltarse un billete.</p></li>
           <li data-paso="4"><span class="n">PASO 5</span><h4>Compare y firme.</h4><p>Escriba el resultado, aunque haya diferencia, y quién cerró. Una diferencia anotada se puede explicar; una escondida se repite.</p></li>
         </ol>
         <div class="escena" aria-hidden="true">
           <p class="igv-et">El cierre, paso a paso</p>
           <div class="ecu">
-            <p class="ecu-l ecu-fila" data-l="0"><span>Fondo al abrir</span><span>200.00</span></p>
+            <p class="ecu-l ecu-fila" data-l="0"><span>Había al abrir</span><span>200.00</span></p>
             <p class="ecu-l ecu-fila" data-l="1"><span>+ Ventas en efectivo</span><span>1,350.00</span></p>
-            <p class="ecu-l ecu-fila" data-l="1"><span>− Taxi <small>(gasto)</small></span><span>25.00</span></p>
-            <p class="ecu-l ecu-fila" data-l="1"><span>− Depósito <small>(retiro)</small></span><span>1,000.00</span></p>
-            <p class="ecu-l ecu-fila" data-l="2"><span>Yape, Plin y tarjeta</span><span class="ce">aparte</span></p>
-            <p class="ecu-l ecu-fila tot" data-l="3"><span>Debería haber</span><span class="ce">525.00</span></p>
-            <p class="ecu-l ecu-fila tot" data-l="3"><span>Hay contado</span><span class="am">515.00</span></p>
+            <p class="ecu-l ecu-fila" data-l="1"><span>+ Pago de un fiado <small>(no es venta)</small></span><span>30.00</span></p>
+            <p class="ecu-l ecu-fila" data-l="1"><span>− Taxi <small>(salió)</small></span><span>25.00</span></p>
+            <p class="ecu-l ecu-fila" data-l="1"><span>− Depósito <small>(salió)</small></span><span>1,000.00</span></p>
+            <p class="ecu-l ecu-fila" data-l="2"><span>Yape, Plin, tarjeta y fiado</span><span class="ce">aparte</span></p>
+            <p class="ecu-l ecu-fila tot" data-l="3"><span>Debería haber</span><span class="ce">555.00</span></p>
+            <p class="ecu-l ecu-fila tot" data-l="3"><span>Hay contado</span><span class="am">545.00</span></p>
             <div class="ecu-l escena-balanza" data-l="3">
               <p><span>Debería haber</span></p><i class="deb"><span style="--w:100%"></span></i>
-              <p><span>Hay contado</span></p><i class="hay"><span style="--w:98.1%"></span></i>
+              <p><span>Hay contado</span></p><i class="hay"><span style="--w:98.2%"></span></i>
             </div>
             <p class="ecu-l ecu-fila tot" data-l="4"><span>Faltan S/ 10.00</span><span class="ok">anotado y firmado ✓</span></p>
           </div>
@@ -253,20 +332,40 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
       <h3 class="guia-sec-t" id="g-calculo-t">Cómo se calcula</h3>
       <div class="guia-texto">
         <div class="formula" aria-label="Fórmula">
-          <p><b>Debería haber</b> = fondo inicial + ventas en efectivo − gastos − retiros</p>
+          <p><b>Debería haber</b> = lo que había al abrir + ventas en efectivo + entró y no es venta − salió del cajón</p>
           <p><b>Diferencia</b> = lo que hay contado − lo que debería haber</p>
+          <p><b>Venta del día</b> = ventas en efectivo + por Yape, Plin y transferencias + con tarjeta + al fiado</p>
         </div>
-        <p style="margin-top:18px"><b>Un ejemplo.</b> Abrió con S/ 200, vendió S/ 1,350 en efectivo, pagó S/ 25 de un taxi y depositó S/ 1,000. Debería haber S/ 200 + S/ 1,350 − S/ 25 − S/ 1,000 = <b>S/ 525</b>. Si al contar hay S/ 515, faltan S/ 10.</p>
+        <p><b>Un ejemplo.</b> Abrió con S/ 200.00 y vendió S/ 1,350.00 en efectivo. Una clienta le pagó en efectivo S/ 30.00 que le debía. Del cajón salieron S/ 25.00 de un taxi y S/ 1,000.00 que depositó. Debería haber 200 + 1,350 + 30 − 25 − 1,000 = <b>S/ 555.00</b>. Si al contar hay S/ 545.00, faltan S/ 10.00.</p>
+        <p>Los S/ 30.00 de la clienta se suman a lo que debería haber, porque están en el cajón. Pero no a la venta del día: esa venta fue el día que fió.</p>
+        <p><b>El celular se cuadra igual.</b> Sume lo que le llegó por Yape, Plin y transferencias, y réstele lo que devolvió por ahí. Debe ser igual a sus ventas por celular, más lo que llegó y no es venta, como el pago de un fiado. En el ejemplo le llegaron S/ 480.50: S/ 460.50 de ventas y S/ 20.00 de un fiado. Cuadra.</p>
+        <p>En total vendió 1,350 + 460.50 + 120 con tarjeta + 35 al fiado = <b>S/ 1,965.50</b>. Es el ejemplo que llena el botón «Probar con un ejemplo».</p>
+        <p><b>Si no anota cada venta</b>, deje vacíos los dos casilleros de ventas. La venta del día es la misma suma, pero cada parte sale de la plata:</p>
+        <div class="formula" aria-label="Fórmula sin anotar cada venta">
+          <p><b>En efectivo</b> = lo que hay − lo que había al abrir + salió del cajón − entró y no es venta</p>
+          <p><b>Por celular</b> = lo que le llegó − lo que devolvió − entró y no es venta</p>
+          <p><b>Venta del día</b> = en efectivo + por celular + con tarjeta + al fiado</p>
+        </div>
+        <p>Por ejemplo: en la mañana había S/ 50.00 y al cerrar hay S/ 310.00. Salieron S/ 62.00, le llegaron S/ 85.00 por Yape y fió S/ 15.00. Una vecina le pagó en efectivo S/ 20.00 de un fiado. Vendió 310 − 50 + 62 + 85 + 15 − 20 = <b>S/ 402.00</b>.</p>
+        <p>Así no sabrá si faltó plata: un vuelto mal dado sale como una venta menos. Para saberlo, anote cada venta con su forma de pago.</p>
+        <p><b>Lo que suele confundir:</b></p>
+        <ul class="guia-lista">
+          <li><b>Alguien le yapea para llevarse efectivo.</b> Anote el efectivo en «Salió del cajón» y el Yape en «Entró y no es venta», en el celular. La cuenta no cambia.</li>
+          <li><b>Devolvió plata por algo que le devolvieron.</b> Si fue en efectivo, no la anote en «Salió»; si anota cada venta, réstela de sus ventas en efectivo. Si fue por Yape o Plin, va en «Lo que devolvió»; si anota cada venta, réstela también de sus ventas por celular.</li>
+          <li><b>Depósitos.</b> Si sacó la plata del cajón, va en «Salió». No sume en el celular lo que depositó usted, ni lo reste. Tampoco el depósito de la empresa de la tarjeta: esas ventas ya las sumó el día que las cobró.</li>
+          <li><b>Algo pasó después de contar al cerrar.</b> Si saca plata o le pagan cuando ya contó, no va en esta hoja. Anótelo aparte, en su libreta.</li>
+        </ul>
       </div>
     </section>
 
     <section class="guia-sec" id="g-revisar" aria-labelledby="g-revisar-t">
       <h3 class="guia-sec-t" id="g-revisar-t">Si no cuadra, revise esto primero</h3>
       <ol class="errores" style="list-style:none;padding:0">
-        <li class="error-c"><span class="n">1</span><h4>Un Yape anotado como efectivo.</h4><p>Es la causa más común de un «falta»: la venta se cobró, pero no en la caja.</p></li>
-        <li class="error-c"><span class="n">2</span><h4>Un gasto sin anotar.</h4><p>El taxi, el agua, la bolsa de hielo. Pida que se apunte en el momento en que se paga.</p></li>
-        <li class="error-c"><span class="n">3</span><h4>El vuelto.</h4><p>Un billete de S/ 100 recibido como uno de S/ 10, o al revés.</p></li>
-        <li class="error-c"><span class="n">4</span><h4>El fondo inicial.</h4><p>Si no se contó al abrir, cualquier diferencia de la mañana aparece en la noche.</p></li>
+        <li class="error-c"><span class="n">1</span><h4>Un Yape anotado como efectivo.</h4><p>Es la causa más común de un «falta»: la venta se cobró, pero no en la caja. Si en el celular sobra lo mismo que falta en el cajón, es eso.</p></li>
+        <li class="error-c"><span class="n">2</span><h4>Un pago de fiado sin anotar.</h4><p>Es la causa más común de un «sobra»: entró plata que no es venta. Anótela en «Entró y no es venta».</p></li>
+        <li class="error-c"><span class="n">3</span><h4>Un gasto sin anotar.</h4><p>El taxi, el agua, la bolsa de hielo. Pida que se apunte en el momento en que se paga.</p></li>
+        <li class="error-c"><span class="n">4</span><h4>El vuelto.</h4><p>Un billete de S/ 100 recibido como uno de S/ 10, o al revés.</p></li>
+        <li class="error-c"><span class="n">5</span><h4>El fondo inicial.</h4><p>Si no se contó al abrir, cualquier diferencia de la mañana aparece en la noche.</p></li>
       </ol>
     </section>
 
@@ -278,12 +377,20 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
           <p>No. El fondo ya era suyo antes de abrir. Por eso se suma a lo que debería haber, pero no a la venta del día.</p>
         </details>
         <details>
+          <summary>¿El pago de un fiado es venta?<span class="mas" aria-hidden="true">+</span></summary>
+          <p>No. La venta fue el día que fió, y ese día ya la contó. El pago va en «Entró y no es venta»: suma a lo que debería haber en el cajón, pero no a la venta del día.</p>
+        </details>
+        <details>
+          <summary>¿Tengo que anotar cada venta?<span class="mas" aria-hidden="true">+</span></summary>
+          <p>Para saber cuánto vendió, no: deje vacíos los casilleros de ventas y la herramienta lo saca con la plata. Pero así no sabrá si faltó plata. Si otra persona atiende la caja, conviene anotar cada venta.</p>
+        </details>
+        <details>
           <summary>¿Qué hago con una diferencia de pocos céntimos?<span class="mas" aria-hidden="true">+</span></summary>
           <p>Anótela igual. Una diferencia chica todos los días suele tener una causa fija, como el redondeo del vuelto, y anotada se ve.</p>
         </details>
         <details>
           <summary>¿Cada cuánto debo cerrar la caja?<span class="mas" aria-hidden="true">+</span></summary>
-          <p>Al final de cada turno. Si dos personas usan la misma caja en el día, lo más seguro es un cierre al cambiar de turno: así cada diferencia tiene a quién preguntar.</p>
+          <p>Al final de cada turno, si anota cada venta. Si dos personas usan la misma caja en el día, cuenten juntos el cajón al cambiar de turno. Ese número cierra la hoja del que se va y abre la del que llega. Miren también lo que llegó al celular hasta esa hora. Así, si algo falta, sabrán en qué turno pasó. Si no anota cada venta, la cuenta no nota lo que falta: basta un cierre al final del día.</p>
         </details>
       </div>
     </section>
@@ -308,6 +415,7 @@ const nombre = (c: number) => (c >= 100 ? 'S/ ' + c / 100 : c + ' céntimos');
   </div>
 </section>
 
+<script is:inline src={conVersion('/herramientas/cuenta-del-dia.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/cierre-de-caja.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/guia.js')} defer></script>
 </Base>

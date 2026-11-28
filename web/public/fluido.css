@@ -179,6 +179,8 @@
 .fluido .cab--clara:not(.abierta) .menu-a, .fluido .cab--clara:not(.abierta) .menu-b { color:var(--texto-2); }
 .fluido .cab--clara:not(.abierta) .menu-a:hover, .fluido .cab--clara:not(.abierta) .menu-b:hover,
 .fluido .cab--clara:not(.abierta) .menu-d[open] .menu-b { color:var(--cobalto); }
+.fluido .cab--clara:not(.abierta) .menu-des, .fluido .cab--clara:not(.abierta) .menu-des:hover { color:var(--texto-2); }
+.fluido .cab--clara:not(.abierta) .menu-etq { background:var(--hielo); border-color:var(--borde); color:var(--azul-real); }
 .fluido .cab--clara:not(.abierta) .cab-boton { background:var(--superficie); border-color:var(--borde); color:var(--cobalto); }
 .fluido .cab--clara:not(.abierta) .pill--hielo { background:var(--cobalto); color:var(--fondo); }
 .fluido .cab--clara:not(.abierta) :focus-visible { outline-color:var(--azul-real); }

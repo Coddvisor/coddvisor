@@ -5,6 +5,9 @@
 // Regla: solo entra lo que ya existe. Un enlace que lleva a una página vacía le enseña a la
 // persona que el menú no es confiable. Por eso, mientras no tengan página propia, los productos
 // llevan a su parte de la portada. Las herramientas gratis salen de src/datos/herramientas.ts.
+// Lo que se está construyendo puede anunciarse con `enDesarrollo`: sale como texto marcado
+// «En desarrollo», sin enlace, igual que Compras en la portada. No lleva a ninguna parte, así que
+// no promete una página. Cuando exista, se le quita la marca y se le pone su `href`.
 import { herramientas } from './herramientas';
 
 export type Enlace = {
@@ -21,6 +24,8 @@ export type Grupo = {
   href?: string;
   /** Enlace al pie del panel que se abre: el recorrido que une todas las partes. */
   recorrido?: Enlace;
+  /** Se está construyendo: sale como texto con la marca «En desarrollo», sin enlace ni `href`. */
+  enDesarrollo?: boolean;
 };
 
 // Los productos se nombran con un verbo: la persona busca qué puede hacer, no un módulo.
@@ -48,6 +53,8 @@ export const menu: Grupo[] = [
   },
   { texto: 'Para quién es', href: '/#para' },
   { texto: 'Nosotros', href: '/nosotros/' },
+  // La bolsa de trabajo gratis (talento.coddvisor.com). Hoy es un prototipo: se anuncia sin enlace.
+  { texto: 'Talento', enDesarrollo: true },
 ];
 
 // El único botón lleno del sitio (ámbar). Todo lo demás es secundario.

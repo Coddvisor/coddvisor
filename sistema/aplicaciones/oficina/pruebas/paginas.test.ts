@@ -206,6 +206,20 @@ describe("abrir un negocio", () => {
     for (const m of abrir.matchAll(/role="radiogroup" aria-labelledby="([a-z-]+)"/g)) assert.match(abrir, new RegExp(`<h1 id="${m[1] ?? ""}"`));
   });
 
+  // El nombre que se escribe en el último paso es el del negocio, el de su
+  // empresa y el de su primer local (identidad.abrir_negocio). La pantalla lo
+  // pide como el del negocio, dice que su primer local se llamará igual y
+  // aclara que no es la razón social de su RUC (decisión del fundador, 28-nov-2026).
+  it("el último paso pide el nombre del negocio y dice que su primer local se llamará igual", () => {
+    assert.match(abrir, /<label for="local" data-texto="abrir.local.nombre">/);
+    assert.match(catalogo["abrir.local.titulo"] ?? "", /negocio/);
+    assert.match(catalogo["abrir.local.nombre"] ?? "", /negocio/);
+    assert.match(catalogo["abrir.local.bajada"] ?? "", /primer local .*mismo nombre/);
+    assert.match(catalogo["abrir.local.nombre-nota"] ?? "", /RUC/);
+    assert.match(catalogo["abrir.local.distrito"] ?? "", /local/);
+    assert.match(catalogo["abrir.error.local"] ?? "", /negocio/);
+  });
+
   it("«Abra su negocio» lleva a pedir el correo de Google, y la lista vacía, a las preguntas", () => {
     const entrar = paginas.find((p) => p.archivo === path.join("entrar", "index.html"))?.html ?? "";
     const negocios = paginas.find((p) => p.archivo === path.join("entrar", "negocios.html"))?.html ?? "";

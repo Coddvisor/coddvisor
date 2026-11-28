@@ -43,7 +43,7 @@ export const herramientas: Herramienta[] = [
     categoria: 'Caja, cobros y reclamos',
     subtema: 'Cierre de caja',
     publicada: '2026-11-19',
-    lectura: 5,
+    lectura: 6,
   },
   {
     nombre: 'IGV de una venta',
