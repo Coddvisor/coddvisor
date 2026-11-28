@@ -27,11 +27,15 @@ El porqué está en la decisión 1 de `arquitectura/propuestas/desarrollo-aument
   `link`, `login`, `secrets`).
 - Publicar en Cloudflare o Vercel desde la terminal, y escribir por internet en
   GitHub, Cloudflare, Vercel o lo publicado de Coddvisor.
-- De los conectores, todo lo que no sea leer (`list_`, `get_`, `search_`).
-  Aplicar una migración o subir una función pide confirmación, hasta que la
-  base del sitio tenga su camino por GitHub (decisión 2).
+- De los conectores, todo lo que no sea leer (`list_`, `get_`, `search_`,
+  `find_`, `read_`). Aplicar una migración o subir una función pide
+  confirmación, hasta que la base del sitio tenga su camino por GitHub
+  (decisión 2).
 
-Lo que no sabe leer, lo niega. Si el gancho falla o no arranca, también niega.
+Lo que no puede saber, lo niega cuando podría ser algo de lo de arriba: una
+orden, una rama o una dirección que sale de una variable o de lo que imprime
+otra orden. Lo que no sabe leer, también. Si el gancho falla o no arranca,
+niega.
 
 ## Dónde la lee cada sesión
 
@@ -50,3 +54,14 @@ Es una red, no un muro. No ve un programa propio que llega a la base o a GitHub
 archivo y corrida después, ni lo que se hace en un navegador donde alguien
 inició sesión en GitHub o en Supabase. El muro es la segunda pared: una cuenta
 de GitHub propia para las sesiones, sin permiso de administrar.
+
+Todavía no se protege a sí misma: una sesión podría apagarla editando estos
+archivos en la copia principal. Eso lo cierra la solicitud que sigue.
+
+## Si la pared se traba
+
+Si la pared negara todo (por ejemplo, si esta computadora se queda sin Node),
+la fundadora la apaga mientras lo arregla: en la copia principal, en
+`.claude/settings.local.json`, escribe `{ "disableAllHooks": true }`. Las
+reglas de `settings.json` siguen negando lo más común. Se borra esa línea
+apenas se arregle.

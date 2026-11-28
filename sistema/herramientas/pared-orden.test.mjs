@@ -80,6 +80,25 @@ describe('saca las órdenes que van dentro de otra', () => {
     assert.equal(adentro.anidada, true);
     assert.equal(afuera.anidada, false);
   });
+
+  test('una orden dentro de ${...}', () => {
+    assert.ok(contiene('echo ${PR:-$(gh pr merge 99999)}', 'gh pr merge 99999'));
+    assert.ok(contiene('X="${X:-`git push origin main`}"', 'git push origin main'));
+  });
+
+  test('guarda el texto de cada sustitución de la palabra, para saber qué la reemplaza', () => {
+    const afuera = leerOrden('git push origin "$(git branch --show-current)"').find((o) => !o.anidada);
+    assert.deepEqual(afuera.palabras[3].sustituciones, ['git branch --show-current']);
+    assert.deepEqual(afuera.palabras[0].sustituciones, []);
+  });
+});
+
+describe('cómo termina cada orden', () => {
+  test('dice qué la cerró: un «)» de un case, un ;, una tubería', () => {
+    const [cabeza, cuerpo] = leerOrden('case $a in b) echo b;; esac');
+    assert.equal(cabeza.cerradaPor, ')');
+    assert.equal(cuerpo.cerradaPor, ';');
+  });
 });
 
 describe('lo que recibe una orden por su entrada', () => {
@@ -103,6 +122,11 @@ describe('lo que recibe una orden por su entrada', () => {
     assert.equal(leerOrden('bash <<EOF\ngh pr merge 1\nEOF')[0].entrada, 'gh pr merge 1\n');
     assert.equal(leerOrden('bash <<-FIN\n\tgh pr merge 1\n\tFIN')[0].entrada, 'gh pr merge 1\n');
     assert.equal(leerOrden('bash <<< "gh pr merge 1"')[0].entrada, 'gh pr merge 1');
+  });
+
+  test('guarda qué sustituciones lleva el texto de <<<, porque su valor no se conoce', () => {
+    assert.deepEqual(leerOrden('bash <<< "$(cat x.sh)"').find((o) => !o.anidada).entradaSustituciones, ['cat x.sh']);
+    assert.deepEqual(leerOrden('bash <<EOF\nls\nEOF')[0].entradaSustituciones, []);
   });
 
   test('marca la orden que recibe lo que sale de otra por una tubería', () => {

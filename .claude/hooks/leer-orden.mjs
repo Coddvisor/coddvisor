@@ -4,11 +4,14 @@
 //   - Promete partir el texto en órdenes simples, las que la terminal corre por
 //     separado (las separan ; && || | & los saltos de línea, los paréntesis y
 //     las llaves), con sus palabras ya sin comillas. Las órdenes que van dentro
-//     de otra ($(...), `...`, <(...)) salen también, marcadas como anidadas.
+//     de otra ($(...), `...`, <(...), también dentro de ${...}) salen también,
+//     marcadas como anidadas.
 //   - Cada palabra dice si lleva algo que la terminal reemplaza al correr
-//     ($VAR, $(...), `...`): ese valor no se conoce de antemano.
+//     ($VAR, $(...), `...`): ese valor no se conoce de antemano. Y guarda el
+//     texto de cada sustitución, para saber qué orden la reemplaza.
 //   - De cada orden guarda lo que recibe por su entrada cuando está escrito ahí
-//     mismo (<<EOF y <<<), y si recibe lo que sale de otra por una tubería.
+//     mismo (<<EOF y <<<), si recibe lo que sale de otra por una tubería y qué
+//     la cerró (un «;», un «)», una tubería...).
 //   - Asume la sintaxis de bash y zsh de todos los días. Lo que no sabe leer
 //     (comillas, paréntesis o llaves sin cerrar) lo dice con OrdenIlegible.
 //   - No ejecuta nada ni expande variables.
@@ -16,7 +19,7 @@
 export class OrdenIlegible extends Error {}
 
 // Lo que reemplaza en la palabra a una sustitución: su valor no se conoce.
-const DESCONOCIDO = '…';
+export const DESCONOCIDO = '…';
 
 const ESCAPES_ANSI = { a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
 
@@ -25,6 +28,8 @@ export function leerOrden(texto) {
   lector.lista(false);
   return lector.ordenes;
 }
+
+const palabraNueva = () => ({ texto: '', cambia: false, citada: false, sustituciones: [] });
 
 class Lector {
   constructor(texto, anidada = false) {
@@ -50,21 +55,23 @@ class Lector {
         pendientes.push({ orden, delimitador: palabra.texto, literal: palabra.citada, quitarTabs: redireccion === '<<-' });
       } else if (redireccion === '<<<') {
         orden.entrada = palabra.texto;
+        orden.entradaSustituciones = palabra.sustituciones;
       } else if (!redireccion) {
-        orden.palabras.push({ texto: palabra.texto, cambia: palabra.cambia });
+        orden.palabras.push({ texto: palabra.texto, cambia: palabra.cambia, sustituciones: palabra.sustituciones });
       }
       // El destino de > o < es un archivo: no es una palabra de la orden.
       redireccion = null;
       palabra = null;
     };
-    const cerrarOrden = (siguienteDeTuberia) => {
+    const cerrarOrden = (operador, siguienteDeTuberia = false) => {
       cerrarPalabra();
       if (redireccion) throw new OrdenIlegible(`una redirección «${redireccion}» sin su destino`);
+      orden.cerradaPor = operador;
       if (orden.palabras.length > 0 || orden.entrada !== null) this.ordenes.push(orden);
       orden = nuevaOrden(siguienteDeTuberia, anidada);
     };
     const empezar = () => {
-      if (!palabra) palabra = { texto: '', cambia: false, citada: false };
+      if (!palabra) palabra = palabraNueva();
       return palabra;
     };
 
@@ -91,34 +98,34 @@ class Lector {
         continue;
       }
       if (c === '\n') {
-        cerrarOrden(false);
+        cerrarOrden('\n');
         this.i++;
         this.cuerposDeHeredoc(pendientes);
         continue;
       }
       if (c === ';') {
-        cerrarOrden(false);
+        cerrarOrden(';');
         this.i += s === ';' || s === '&' ? 2 : 1;
         continue;
       }
       if (c === '&') {
-        if (s === '&') { cerrarOrden(false); this.i += 2; continue; }
+        if (s === '&') { cerrarOrden('&&'); this.i += 2; continue; }
         if (s === '>') { cerrarPalabra(); redireccion = '>'; this.i += this.t[this.i + 2] === '>' ? 3 : 2; continue; }
-        cerrarOrden(false);
+        cerrarOrden('&');
         this.i++;
         continue;
       }
       if (c === '|') {
-        if (s === '|') { cerrarOrden(false); this.i += 2; continue; }
-        cerrarOrden(true);
+        if (s === '|') { cerrarOrden('||'); this.i += 2; continue; }
+        cerrarOrden('|', true);
         this.i += s === '&' ? 2 : 1;
         continue;
       }
-      if (c === '(') { profundidad++; cerrarOrden(false); this.i++; continue; }
+      if (c === '(') { profundidad++; cerrarOrden('('); this.i++; continue; }
       if (c === ')') {
-        if (hastaCierre && profundidad === 0) { cerrarOrden(false); this.i++; return; }
+        if (hastaCierre && profundidad === 0) { cerrarOrden(')'); this.i++; return; }
         profundidad--;
-        cerrarOrden(false);
+        cerrarOrden(')');
         this.i++;
         continue;
       }
@@ -129,9 +136,10 @@ class Lector {
         if (s === '(') {
           // <(orden) o >(orden): la orden corre y su salida es un archivo.
           this.i += 2;
-          this.anidar();
-          empezar().cambia = true;
-          palabra.texto += DESCONOCIDO;
+          const p = empezar();
+          p.sustituciones.push(this.anidar());
+          p.cambia = true;
+          p.texto += DESCONOCIDO;
           continue;
         }
         if (this.t.startsWith('<<<', this.i)) { redireccion = '<<<'; this.i += 3; continue; }
@@ -145,7 +153,7 @@ class Lector {
       this.i++;
     }
     if (hastaCierre) throw new OrdenIlegible('un «$(» sin su «)»');
-    cerrarOrden(false);
+    cerrarOrden('fin');
     // Un <<EOF sin texto abajo recibe nada: la terminal avisa y sigue.
     for (const { orden: o } of pendientes) if (o.entrada === null) o.entrada = '';
   }
@@ -176,7 +184,7 @@ class Lector {
 
   // El texto de un <<EOF sin comillas: se lee como dentro de comillas dobles.
   textoExpandible() {
-    const p = { texto: '', cambia: false, citada: true };
+    const p = palabraNueva();
     while (this.i < this.t.length) {
       const c = this.t[this.i];
       if (c === '\\') { this.i += 2; continue; }
@@ -228,6 +236,7 @@ class Lector {
         const sub = new Lector(interior, true);
         sub.lista(false);
         this.ordenes.push(...sub.ordenes);
+        p.sustituciones.push(interior);
         p.cambia = true;
         p.texto += DESCONOCIDO;
         return;
@@ -239,13 +248,15 @@ class Lector {
   }
 
   // Lee la orden de un $( o un <( hasta su «)», con las comillas, los <<EOF y
-  // los paréntesis que lleve adentro.
+  // los paréntesis que lleve adentro. Devuelve su texto.
   anidar() {
+    const inicio = this.i;
     const sub = new Lector(this.t, true);
     sub.i = this.i;
     sub.lista(true);
     this.ordenes.push(...sub.ordenes);
     this.i = sub.i;
+    return this.t.slice(inicio, sub.i - 1);
   }
 
   // Empieza en el «$».
@@ -261,19 +272,12 @@ class Lector {
     }
     if (s === '(') {
       this.i += 2;
-      this.anidar();
+      p.sustituciones.push(this.anidar());
       p.cambia = true;
       p.texto += DESCONOCIDO;
       return;
     }
-    if (s === '{') {
-      const fin = this.t.indexOf('}', this.i + 2);
-      if (fin < 0) throw new OrdenIlegible('un «${» sin su «}»');
-      p.cambia = true;
-      p.texto += this.t.slice(this.i, fin + 1);
-      this.i = fin + 1;
-      return;
-    }
+    if (s === '{') { this.parametro(p); return; }
     if (!enComillas && s === "'") { this.i += 2; this.ansi(p); return; }
     if (!enComillas && s === '"') { this.i += 2; this.comillasDobles(p); return; }
     const nombre = /^[A-Za-z_][A-Za-z0-9_]*|^[0-9@*#?$!-]/.exec(this.t.slice(this.i + 1));
@@ -285,6 +289,30 @@ class Lector {
     }
     p.texto += '$';
     this.i++;
+  }
+
+  // ${...}: puede llevar adentro otra orden (${X:-$(orden)}), comillas y llaves.
+  parametro(p) {
+    p.cambia = true;
+    p.texto += '${';
+    this.i += 2;
+    let profundidad = 1;
+    while (this.i < this.t.length) {
+      const c = this.t[this.i];
+      if (c === '\\') { p.texto += this.t.slice(this.i, this.i + 2); this.i += 2; continue; }
+      if (c === "'") { this.comillasSimples(p); continue; }
+      if (c === '"') { this.i++; this.comillasDobles(p); continue; }
+      if (c === '`') { this.i++; this.acentoGrave(p); continue; }
+      if (c === '$') { this.dolar(p, true); continue; }
+      if (c === '{') profundidad++;
+      if (c === '}') {
+        profundidad--;
+        if (profundidad === 0) { p.texto += '}'; this.i++; return; }
+      }
+      p.texto += c;
+      this.i++;
+    }
+    throw new OrdenIlegible('un «${» sin su «}»');
   }
 
   // $'texto' con escapes de C: \x67, \155, g, \n...
@@ -327,5 +355,5 @@ class Lector {
 }
 
 function nuevaOrden(deTuberia, anidada) {
-  return { palabras: [], entrada: null, deTuberia, anidada };
+  return { palabras: [], entrada: null, entradaSustituciones: [], deTuberia, anidada, cerradaPor: null };
 }
