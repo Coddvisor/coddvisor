@@ -33,23 +33,21 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <!-- Cómo firma quien pregunta en una guía: las mismas listas del sitio (servidor/firma.js). -->
 <script type="application/json" data-firma-listas set:html={JSON.stringify(listas).replace(/</g, '\\u003c')}></script>
 
-<header class="eq-cab">
-  <div>
-    <p class="rotulo">Coddvisor, equipo</p>
-    <h1>Visitas y pedidos</h1>
-  </div>
-  <div class="eq-quien">
-    <span data-quien></span>
-    <button type="button" class="boton-2" data-salir>Salir</button>
-  </div>
-</header>
+<div class="eq-quien" slot="barra">
+  <span data-quien></span>
+  <button type="button" class="eq-salir" data-salir>Salir</button>
+</div>
 
-<!-- «Para hoy»: lo que espera respuesta va antes que las cifras. Solo aparece si el rol ve
-     pedidos o responde preguntas (public/equipo/panel.js, paraHoy). -->
-<section class="tarjeta hoy" aria-labelledby="hoy-t" data-hoy hidden>
-  <h2 id="hoy-t">Para hoy</h2>
-  <ul class="hoy-lista" data-hoy-lista></ul>
-</section>
+<!-- «Para hoy», en una franja angosta como el aviso de arriba del sitio: lo que espera respuesta, sin
+     tapar las cifras. Solo si el rol ve pedidos o preguntas (public/equipo/panel.js, paraHoy). -->
+<div class="eq-aviso" slot="aviso" data-hoy hidden>
+  <div class="eq-aviso-in">
+    <p class="eq-aviso-tx"><i class="eq-aviso-punto" aria-hidden="true"></i><span data-hoy-texto></span></p>
+    <div class="eq-aviso-acc" data-hoy-acciones></div>
+  </div>
+</div>
+
+<h1 class="oculto">Panel del equipo: visitas y pedidos</h1>
 
 <!-- Pestañas: cada una aparece solo si el rol tiene su permiso (public/equipo/panel.js). -->
 <nav class="pestanas" role="tablist" aria-label="Secciones del panel" data-pestanas>
@@ -81,6 +79,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
     <div class="tile"><p class="tile-rot">Páginas vistas</p><p class="tile-val" data-tile="paginas"></p><p class="tile-delta" data-delta="paginas"></p></div>
     <div class="tile"><p class="tile-rot">Dejaron sus datos</p><p class="tile-val" data-tile="pedidos"></p><p class="tile-delta" data-delta="pedidos"></p></div>
     <div class="tile"><p class="tile-rot">Les escribimos en</p><p class="tile-val" data-tile="respuesta"></p><p class="tile-delta" data-delta="respuesta"></p></div>
+    <div class="tile"><p class="tile-rot">Pedidos del mes</p><p class="tile-val" data-tile="mes"></p><div class="meta-barra" aria-hidden="true"><span class="meta-resto" data-meta-resto></span></div><p class="tile-delta" data-delta="mes"></p></div>
   </section>
 
   <section class="tarjeta" aria-labelledby="g-t">

@@ -1,16 +1,18 @@
 ---
 // Molde de las páginas del equipo (/equipo/). No lleva el menú, el pie ni el aviso del sitio
-// público: es una herramienta de trabajo. Sigue el modo claro u oscuro del teléfono o la computadora
-// (colores.css cambia la paleta sola porque aquí no se fija data-tema).
+// público: es una herramienta de trabajo. Se ve como el sitio (decisión del 28-nov-2026): una
+// franja cobalto arriba con el logotipo y el contenido sobre fondo claro. Por eso fija
+// data-tema="claro", igual que el sitio, que ya alterna franjas claras y oscuras.
 // Los buscadores no la indexan: robots.txt la excluye y la página lo repite con «noindex».
 import { SUPABASE_URL, SUPABASE_LLAVE_PUBLICA } from '../../servidor/supabase.js';
+import Logotipo from '../components/Logotipo.astro';
 interface Props {
   titulo: string;
 }
 const { titulo } = Astro.props;
 ---
 <!doctype html>
-<html lang="es-PE">
+<html lang="es-PE" data-tema="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,6 +29,16 @@ const { titulo } = Astro.props;
 <!-- La base del sitio (servidor/supabase.js). La llave es la pública; el panel entra con la sesión
      de Supabase Auth de quien inició sesión (public/equipo/sesion.js). -->
 <body data-supabase={SUPABASE_URL} data-supabase-llave={SUPABASE_LLAVE_PUBLICA}>
+<Logotipo />
+<!-- La franja de arriba, como la cabecera del sitio: el logotipo y, en el panel, quién entró. -->
+<header class="eq-barra">
+  <div class="eq-barra-in">
+    <a class="eq-marca" href="/" aria-label="Coddvisor, ir al sitio"><svg aria-hidden="true" viewBox="0 0 444.95 67"><use href="#logotipo"/></svg></a>
+    <span class="eq-etiqueta">Equipo</span>
+    <slot name="barra" />
+  </div>
+</header>
+<slot name="aviso" />
 <main id="contenido" class="eq">
 <slot />
 </main>

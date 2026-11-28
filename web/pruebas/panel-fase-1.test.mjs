@@ -102,6 +102,12 @@ test('«Para hoy»: lo que espera respuesta, según lo que puede ver cada rol', 
   assert.equal(luis.pedidos, 1);
   assert.equal(luis.preguntas, 1, 'el líder responde preguntas');
 
+  // La meta del mes cuenta los pedidos del mes en curso (los de octubre no entran).
+  await db.query(`INSERT INTO sitio.pedidos_contacto (id, nombre, whatsapp, personas, sedes, pagina, aviso_version)
+                  VALUES ('10000000-0000-4000-8000-000000000099', 'Eva', '51900000000', '1 a 5', '1', '/', '2026-11-24')`);
+  assert.equal((await r(db, `public.sitio_panel('dia')`)).mes.pedidos, 1);
+  await db.query(`UPDATE sitio.pedidos_contacto SET atendido_en = now(), atendido_por = 'luis@coddvisor.com' WHERE id = '10000000-0000-4000-8000-000000000099'`);
+
   // Al escribirle, deja de estar pendiente.
   await r(db, 'public.sitio_atender_pedido($1, true)', [PEDIDOS[5][0]], ID_LUIS);
   assert.equal((await r(db, `public.sitio_panel('dia')`)).pendientes.pedidos, 0);
@@ -134,7 +140,11 @@ test('notas del gráfico: se agregan, se validan, se archivan y se ven en su ran
 
 test('los márgenes de las cifras llegan como ajustes y se cambian en Configuración, dentro de su rango', async () => {
   const db = await equipo();
-  assert.deepEqual((await r(db, `public.sitio_panel('dia')`)).ajustes, { margen_azar: 2, minimo_para_porcentaje: 100, minutos_meta_respuesta: 60 });
+  const d = await r(db, `public.sitio_panel('dia')`);
+  assert.deepEqual(d.ajustes, { margen_azar: 2, minimo_para_porcentaje: 100, minutos_meta_respuesta: 60, minutos_meta_preguntas: 1440 });
+  assert.deepEqual({ meta: d.mes.meta, pedidos: d.mes.pedidos }, { meta: 10, pedidos: 0 });
+  await r(db, `public.sitio_configurar_ajuste('meta_pedidos_mes', '25')`);
+  assert.equal((await r(db, `public.sitio_panel('dia')`)).mes.meta, 25);
   const c = await r(db, `public.sitio_configurar_ajuste('margen_azar', '3')`);
   assert.equal(c.ajustes.find((a) => a.clave === 'margen_azar').valor, '3');
   await assert.rejects(r(db, `public.sitio_configurar_ajuste('margen_azar', '9')`), /entre 1 y 4/);

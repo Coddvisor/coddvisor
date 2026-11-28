@@ -1,7 +1,8 @@
 -- Panel del equipo, fase 1 de la investigación del 28-nov-2026 («El panel que viene»): lo que sale
 -- de los datos que ya se guardan, sin medir nada nuevo en el sitio.
 --   - Números honestos: los márgenes para decir «subió», «bajó» o mostrar un porcentaje son ajustes.
---   - «Para hoy»: pedidos y preguntas que esperan respuesta, arriba del panel.
+--   - «Para hoy»: pedidos y preguntas que esperan respuesta, arriba del panel, y cuánto falta para
+--     la meta de pedidos del mes.
 --   - Rapidez para responder: mediana, cuántos dentro de la meta y en qué tramo.
 --   - «Se volvió cliente»: una marca en cada pedido que cierra el embudo.
 --   - Notas del equipo sobre el gráfico de entradas («publicamos la guía», «compartimos en un grupo»).
@@ -13,7 +14,9 @@
 INSERT INTO sitio.ajustes (clave, valor, explicacion, minimo, maximo) VALUES
   ('margen_azar', '2', 'Cuánto tiene que cambiar una cifra para que el panel diga que subió o bajó. Más alto, menos cambios por azar. Recomendado: 2.', 1, 4),
   ('minimo_para_porcentaje', '100', 'Desde cuántas personas el panel muestra porcentajes. Con menos, muestra «2 de 74», que no engaña.', 10, 100000),
-  ('minutos_meta_respuesta', '60', 'Meta para escribirle a quien dejó sus datos, en minutos.', 5, 10080)
+  ('minutos_meta_respuesta', '60', 'Meta para escribirle a quien dejó sus datos, en minutos.', 5, 10080),
+  ('minutos_meta_preguntas', '1440', 'Meta para responder una pregunta de una guía, en minutos. 1440 son 24 horas.', 60, 20160),
+  ('meta_pedidos_mes', '10', 'Meta de pedidos de contacto por mes. «Para hoy» muestra cuánto falta.', 1, 100000)
 ON CONFLICT (clave) DO NOTHING;
 INSERT INTO sitio.ajustes (clave, valor, explicacion) VALUES
   ('tramos_respuesta', '60,240,1440', 'Tramos para contar en cuánto tiempo respondemos, en minutos y separados por comas.')
@@ -83,6 +86,7 @@ DECLARE
   v_hasta timestamptz := ((v_datos ->> 'hasta')::date + 1)::timestamp AT TIME ZONE v_zona;
   v_ant_desde timestamptz := ((v_datos -> 'anterior' ->> 'periodo')::date)::timestamp AT TIME ZONE v_zona;
   v_primero date := (v_datos -> 'serie' -> 0 ->> 'periodo')::date;
+  v_mes date := date_trunc('month', now() AT TIME ZONE v_zona)::date;
   v_meta integer := sitio.ajuste('minutos_meta_respuesta', '60')::int;
   v_tramos integer[] := (SELECT array_agg(btrim(x)::int ORDER BY btrim(x)::int)
                            FROM unnest(string_to_array(sitio.ajuste('tramos_respuesta', '60,240,1440'), ',')) x
@@ -134,7 +138,11 @@ BEGIN
     'ajustes', jsonb_build_object(
       'margen_azar', sitio.ajuste('margen_azar', '2')::numeric,
       'minimo_para_porcentaje', sitio.ajuste('minimo_para_porcentaje', '100')::int,
-      'minutos_meta_respuesta', v_meta),
+      'minutos_meta_respuesta', v_meta,
+      'minutos_meta_preguntas', sitio.ajuste('minutos_meta_preguntas', '1440')::int),
+    -- La meta del mes en curso, sin importar el periodo elegido.
+    'mes', jsonb_build_object('desde', v_mes, 'meta', sitio.ajuste('meta_pedidos_mes', '10')::int,
+      'pedidos', (SELECT count(*) FROM sitio.pedidos_contacto WHERE recibido_en >= v_mes::timestamp AT TIME ZONE v_zona)),
     -- «Para hoy»: lo que espera respuesta, sin importar el periodo elegido.
     'pendientes', jsonb_build_object(
       'pedidos', CASE WHEN v_ver_pedidos THEN (SELECT count(*) FROM sitio.pedidos_contacto WHERE atendido_en IS NULL) END,

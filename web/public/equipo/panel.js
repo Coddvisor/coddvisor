@@ -135,7 +135,21 @@
 
   // Tarjetas honestas: el conteo primero, y «más» o «menos» solo si el cambio supera el azar
   // (ajuste margen_azar). Nunca un porcentaje de cambio sobre números chicos.
+  // La meta de pedidos del mes en curso (ajuste meta_pedidos_mes), con la franja de marca.
+  function tileMes(d) {
+    var mes = d.mes, val = $('[data-tile="mes"]'), delta = $('[data-delta="mes"]');
+    if (!mes) { val.textContent = ''; delta.textContent = ''; return; }
+    val.textContent = numero.format(mes.pedidos);
+    if (mes.meta) val.appendChild(el('small', null, ' de ' + numero.format(mes.meta)));
+    var avance = mes.meta ? Math.min(1, mes.pedidos / mes.meta) : 0;
+    $('[data-meta-resto]').style.width = ((1 - avance) * 100) + '%';
+    var faltan = Math.max(0, mes.meta - mes.pedidos), nombreMes = fmt(mes.desde, { month: 'long' }).toLocaleLowerCase('es-PE');
+    delta.className = 'tile-delta' + (faltan ? '' : ' sube');
+    delta.textContent = faltan ? 'Faltan ' + numero.format(faltan) + ' para la meta de ' + nombreMes + '.' : '✓ Meta de ' + nombreMes + ' cumplida.';
+  }
+
   function tiles(d) {
+    tileMes(d);
     var t = d.totales, a = d.anterior, aj = ajustes(d);
     ['entradas', 'paginas', 'pedidos'].forEach(function (k) {
       var val = $('[data-tile="' + k + '"]');
@@ -339,36 +353,39 @@
     barras($('[data-ayudaron]'), filas, 'Nadie dejó sus datos en este periodo.', total ? 'de ' + numero.format(total) : '');
   }
 
-  // «Para hoy»: lo que espera respuesta, sin importar el periodo elegido. Solo lo que el rol puede ver.
+  // «Para hoy», en una franja angosta arriba, como el aviso del sitio: lo que espera respuesta, con
+  // los estados del sitio (Al día, Al filo, Hay que actuar). Los plazos que los separan son ajustes
+  // (minutos_meta_respuesta, minutos_meta_preguntas). No tapa las cifras.
   function paraHoy(d) {
-    var p = d.pendientes || {}, caja = $('[data-hoy]'), lista = $('[data-hoy-lista]');
-    var veoPedidos = p.pedidos != null, veoPreguntas = p.preguntas != null;
-    caja.hidden = !(veoPedidos || veoPreguntas);
-    lista.textContent = '';
-    if (caja.hidden) return;
-    function item(texto, detalle, boton, accion) {
-      var li = el('li', 'hoy-item');
-      var tx = el('p', 'hoy-texto');
-      tx.appendChild(el('b', null, texto));
-      tx.appendChild(el('span', null, detalle));
-      li.appendChild(tx);
-      var b = el('button', 'boton-2 boton-chico', boton);
+    var p = d.pendientes || {}, aj = ajustes(d), caja = $('[data-hoy]');
+    var veo = p.pedidos != null || p.preguntas != null;
+    caja.hidden = !veo;
+    if (!veo) return;
+    var ahora = Date.now();
+    function espera(t) { return t ? (ahora - new Date(t).getTime()) / 60000 : 0; }
+    var tarde = (p.pedidos && espera(p.pedido_mas_antiguo) > aj.minutos_meta_respuesta)
+      || (p.preguntas && espera(p.pregunta_mas_antigua) > (aj.minutos_meta_preguntas || 1440));
+    var est = !(p.pedidos || p.preguntas) ? 'ok' : tarde ? 'actuar' : 'filo';
+    caja.dataset.nivel = est;
+    var pedidosTx = p.pedidos ? (p.pedidos === 1 ? 'un pedido espera respuesta (desde ' : numero.format(p.pedidos) + ' pedidos esperan respuesta (el más antiguo, desde ')
+      + C.hace(p.pedido_mas_antiguo) + ')' : '';
+    var preguntasTx = p.preguntas ? (p.preguntas === 1 ? 'una pregunta por responder (desde ' : numero.format(p.preguntas) + ' preguntas por responder (la más antigua, desde ')
+      + C.hace(p.pregunta_mas_antigua) + ')' : '';
+    var frase = pedidosTx && preguntasTx ? pedidosTx + ' y ' + preguntasTx
+      : pedidosTx || preguntasTx;
+    var tx = $('[data-hoy-texto]');
+    tx.textContent = '';
+    tx.appendChild(el('b', null, { ok: 'Al día.', filo: 'Al filo:', actuar: 'Hay que actuar:' }[est]));
+    tx.appendChild(document.createTextNode(' ' + (est === 'ok' ? 'no hay pedidos ni preguntas esperando respuesta.' : frase + '.')));
+    var acc = $('[data-hoy-acciones]');
+    acc.textContent = '';
+    if (p.pedidos) acc.appendChild(boton('Ver pedidos', verPendientes));
+    if (p.preguntas) acc.appendChild(boton('Ver preguntas', function () { abrir('preguntas'); }));
+    function boton(texto, accion) {
+      var b = el('button', null, texto);
       b.type = 'button';
       b.addEventListener('click', accion);
-      li.appendChild(b);
-      lista.appendChild(li);
-    }
-    if (veoPedidos && p.pedidos) {
-      item(p.pedidos === 1 ? 'Un pedido espera respuesta' : numero.format(p.pedidos) + ' pedidos esperan respuesta',
-        (p.pedidos === 1 ? 'Llegó ' : 'El más antiguo llegó ') + C.hace(p.pedido_mas_antiguo) + '.', 'Ver pedidos', verPendientes);
-    }
-    if (veoPreguntas && p.preguntas) {
-      item(p.preguntas === 1 ? 'Una pregunta por responder' : numero.format(p.preguntas) + ' preguntas por responder',
-        (p.preguntas === 1 ? 'Llegó ' : 'La más antigua llegó ') + C.hace(p.pregunta_mas_antigua) + '.', 'Ver preguntas', function () { abrir('preguntas'); });
-    }
-    if (!lista.children.length) {
-      lista.appendChild(el('li', 'hoy-item hoy-al-dia', '✓ Al día: ' + (veoPedidos && veoPreguntas ? 'no hay pedidos ni preguntas esperando.'
-        : veoPedidos ? 'no hay pedidos esperando.' : 'no hay preguntas por responder.')));
+      return b;
     }
   }
   function verPendientes() {

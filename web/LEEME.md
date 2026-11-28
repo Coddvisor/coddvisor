@@ -418,9 +418,16 @@ por día: no carga la base. También hay un botón «Actualizar».
 Sale de la investigación «Contar sin reconocer, decidir sin ruido» (28-nov-2026). Usa solo lo que la
 base ya guarda; no mide nada nuevo en el sitio (migración `20261128200000_sitio_panel_fase_1.sql`).
 
-- **«Para hoy»**, arriba de las pestañas: cuántos pedidos esperan respuesta y cuántas preguntas
-  están sin responder, con la más antigua. Solo lo que el rol puede ver. «Ver pedidos» abre la
-  pestaña Pedidos en «Esperan respuesta», que junta los pendientes de cualquier fecha.
+- **Con la estética del sitio y las cifras primero.** Arriba, una franja cobalto con el logotipo y la
+  franja de colores de la marca, como la cabecera del sitio. Debajo, las cifras apenas se abre el
+  panel: sin portada (pedido del equipo, 28-nov-2026). El panel queda en modo claro, como el sitio.
+- **«Para hoy»**, en una franja angosta debajo de la cabecera, como el aviso de arriba del sitio:
+  cuántos pedidos esperan respuesta y cuántas preguntas están sin responder, desde cuándo, con los
+  estados del sitio (Al día, Al filo, Hay que actuar). Pasa a «Hay que actuar» cuando la espera supera
+  `minutos_meta_respuesta` o `minutos_meta_preguntas`. Solo lo que el rol puede ver. «Ver pedidos»
+  abre la pestaña Pedidos en «Esperan respuesta», que junta los pendientes de cualquier fecha.
+- **«Pedidos del mes»**, quinta tarjeta: los pedidos del mes en curso frente a la meta
+  (`meta_pedidos_mes`), con la franja de marca como barra.
 - **Tarjetas honestas.** Con 5 a 15 entradas al día, casi todo cambio es azar. Las tarjetas muestran
   el conteo y dicen «más» o «menos» solo si la diferencia pasa `margen_azar` veces la raíz de la
   suma de los dos periodos; si no, «Parecido al día anterior». Nunca un porcentaje de cambio.
@@ -447,10 +454,11 @@ Las cuentas de azar, votos y tiempos están en `public/equipo/cifras.js`, con su
   Para sumar uno: `INSERT INTO sitio.origenes_visita (patron, grupo) VALUES ('%.ejemplo.com', 'Redes sociales');`
   (`%` es cualquier texto).
 - **La zona horaria del día y los días que dura una invitación:** pestaña Configuración → Ajustes.
-- **Cuándo una cifra «subió» o «bajó», desde cuántas personas se muestran porcentajes y la meta para
-  responder un pedido:** pestaña Configuración → Ajustes (`margen_azar`, `minimo_para_porcentaje`,
-  `minutos_meta_respuesta`). Los tramos de respuesta (`tramos_respuesta`) se cambian en la tabla
-  `sitio.ajustes`.
+- **Cuándo una cifra «subió» o «bajó», desde cuántas personas se muestran porcentajes, las metas
+  para responder pedidos y preguntas, y la meta de pedidos del mes:** pestaña Configuración →
+  Ajustes (`margen_azar`, `minimo_para_porcentaje`, `minutos_meta_respuesta`,
+  `minutos_meta_preguntas`, `meta_pedidos_mes`). Los tramos de respuesta (`tramos_respuesta`) se
+  cambian en la tabla `sitio.ajustes`.
 - **Qué puede ver cada rol:** pestaña Configuración.
 
 ### Seguridad y la excepción a D30
