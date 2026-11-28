@@ -1,4 +1,4 @@
--- Preguntas de las guías: la base publica de cada pregunta lo mismo que muestra la página.
+-- Preguntas de las guías: la base publica cada pregunta con la misma regla que la página.
 -- La página arma la firma con servidor/firma.js: sin firma, «Alguien de la comunidad»; el tamaño,
 -- solo si es de los que se publican y acompaña al negocio descrito («Dueña de una bodega en
 -- Arequipa, 2 a 5 personas»). Desde ahora la base aplica esa misma regla al entregar una pregunta
@@ -6,11 +6,18 @@
 --
 -- Qué promete:
 --   - Sin firma, lo publicado no lleva nada de quien preguntó: ni nombre, ni rol, ni rubro, ni
---     región, ni tamaño. Se sigue guardando, porque el equipo lo usa para responder mejor.
+--     región, ni tamaño. Lo guardado no cambia: sin firma nunca se guardaron el nombre ni el rol, y
+--     el rubro, la región y el tamaño se siguen guardando como antes.
 --   - Un tamaño se publica solo si sitio.tamanos dice que es visible y la firma describe el negocio
 --     (rol, rubro o región). Un código que no figura en sitio.tamanos no se publica: si mañana se
 --     agrega un tamaño y nadie lo anota aquí, queda escondido, no a la vista.
---   - El panel del equipo recibe lo mismo que antes, también lo que no se publica.
+--   - El panel del equipo recibe exactamente lo mismo que antes.
+--
+-- Lo que no promete: la base no conoce las listas de roles, rubros y regiones, que viven en
+-- servidor/firma.js. Con los códigos de esas listas, los que ofrece el formulario, publica lo mismo
+-- que muestra la página. Un código que no está en ellas sale tal como se guardó, y con él puede
+-- salir un tamaño de los que se publican; nunca uno que no se publica, y nunca nada de una pregunta
+-- sin firma.
 --
 -- Dónde vive la regla de qué tamaños se publican: en sitio.tamanos, que es la que manda. La página
 -- lleva una copia en servidor/firma.js (muestra) porque la vista previa «Se verá así» decide antes
@@ -43,7 +50,7 @@ CREATE OR REPLACE FUNCTION sitio.pregunta_publica(q sitio.preguntas) RETURNS jso
 LANGUAGE plpgsql STABLE SET search_path = '' AS $$
 BEGIN
   IF q.sin_firma THEN
-    -- Sin firma: nada de quien preguntó. La firma se guarda igual, para el equipo.
+    -- Sin firma: nada de quien preguntó. Solo cambia lo que se entrega, no lo guardado.
     q.firma_nombre := NULL;
     q.firma_rol := NULL;
     q.rubro := NULL;
@@ -61,11 +68,12 @@ BEGIN
     'tambien', q.tambien);
 END
 $$;
-COMMENT ON FUNCTION sitio.pregunta_publica(sitio.preguntas) IS 'Lo que el sitio publica de una pregunta: lo mismo que muestra la página (servidor/firma.js). Sin firma, nada de quien preguntó; el tamaño, solo si sitio.tamanos lo publica.';
+COMMENT ON FUNCTION sitio.pregunta_publica(sitio.preguntas) IS 'Lo que el sitio publica de una pregunta, con la regla de la página (servidor/firma.js): sin firma, nada de quien preguntó; el tamaño, solo si sitio.tamanos lo publica y la firma describe el negocio.';
 
 -- La firma tal como se guardó, también la de una pregunta sin firma y el tamaño que no se publica.
--- Solo para el equipo: la usa public.sitio_preguntas_equipo, que pide responder_preguntas. El panel
--- la muestra para responder mejor y marca «no se publica» lo que no sale en el sitio.
+-- Solo para el equipo: la usa public.sitio_preguntas_equipo, que pide responder_preguntas, para que
+-- el panel reciba lo mismo que antes. Hoy el panel muestra de ella el tamaño que no se publica, con
+-- la marca «no se publica».
 CREATE FUNCTION sitio.firma_guardada(q sitio.preguntas) RETURNS jsonb
 LANGUAGE sql STABLE SET search_path = '' AS $$
   SELECT jsonb_build_object('firma_nombre', q.firma_nombre, 'firma_rol', q.firma_rol,

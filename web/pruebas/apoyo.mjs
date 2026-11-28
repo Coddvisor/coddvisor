@@ -37,10 +37,14 @@ const SUPABASE_MINIMO = `
   GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 `;
 
-export async function baseNueva() {
+// Sin opciones, la base con todas las migraciones. Con `antesDe` o `hasta` (el nombre de un archivo
+// de migraciones), la base como estaba justo antes o justo después de esa migración: sirve para
+// comparar lo que cambió con una migración sin que las que vengan después muevan la comparación.
+export async function baseNueva({ antesDe = null, hasta = null } = {}) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(SUPABASE_MINIMO);
   for (const archivo of readdirSync(CARPETA).filter((a) => a.endsWith('.sql')).sort()) {
+    if ((antesDe && archivo >= antesDe) || (hasta && archivo > hasta)) continue;
     // pg_net no existe en PGlite: se quitan las líneas que la instalan (aquí la reemplaza net.http_post).
     await db.exec(readFileSync(new URL(archivo, CARPETA), 'utf8').replace(/^(CREATE|DROP) EXTENSION[^\n]*pg_net[^\n]*$/gm, ''));
   }

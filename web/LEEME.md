@@ -286,13 +286,15 @@ Al final de cada guía (las seis herramientas con guía y todos los artículos d
    el apellido, el distrito, el RUC ni el régimen. Puede elegir «Publicar sin firma». Los tamaños
    grandes se guardan pero no se publican.
 
-**Lo que la página no muestra, la base no lo publica.** Sin firma, lo que entrega la base de una
-pregunta no lleva nada de quien preguntó (ni rol, ni rubro, ni región, ni tamaño), y nunca lleva un
-tamaño que la página no muestra. Qué tamaños se publican lo dice la tabla `sitio.tamanos`;
-`servidor/firma.js` lleva la misma lista (`muestra`) para la vista previa «Se verá así», que decide
-antes de enviar. `pruebas/preguntas-lo-que-se-publica.test.mjs` exige que las dos digan lo mismo:
-si cambia una, cambie la otra en la misma solicitud. El panel del equipo sigue viendo la firma tal
-como se guardó (migración `20261128235500_sitio_preguntas_lo_que_se_publica.sql`).
+**La base publica cada pregunta con la misma regla que la página.** Sin firma, lo que entrega la
+base de una pregunta no lleva nada de quien preguntó (ni rol, ni rubro, ni región, ni tamaño), y
+nunca lleva un tamaño de los que no se publican. Qué tamaños se publican lo dice la tabla
+`sitio.tamanos`; `servidor/firma.js` lleva la misma lista (`muestra`) para la vista previa «Se verá
+así», que decide antes de enviar. `pruebas/preguntas-lo-que-se-publica.test.mjs` exige que las dos
+digan lo mismo: si cambia una, cambie la otra en la misma solicitud. La base no conoce las listas de
+roles, rubros y regiones: un código que no está en `servidor/firma.js` sale tal como se guardó. El
+panel del equipo recibe, como antes, la firma tal como se guardó (migración
+`20261128235500_sitio_preguntas_lo_que_se_publica.sql`).
 
 **Nada se publica sin respuesta del equipo.** La pregunta llega a `/api/pregunta`, que la revisa y
 la guarda con `sitio_registrar_pregunta`. Si hay `RESEND_API_KEY` en Cloudflare, avisa al equipo por
@@ -336,6 +338,9 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    pregunta responde «No pudimos enviar su pregunta».
 3. Volver a publicar el sitio cuando haya respuestas, para que entren al HTML (el navegador ya las
    muestra antes).
+4. Aplicar también `supabase/migraciones/20261128235500_sitio_preguntas_lo_que_se_publica.sql`, con el
+   mismo conector y después de aprobar su solicitud: hace que la base publique cada pregunta con la
+   regla de la página. No hace falta volver a publicar el sitio.
 
 ## Libro de reclamaciones
 
