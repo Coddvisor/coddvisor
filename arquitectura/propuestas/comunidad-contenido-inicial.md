@@ -1150,8 +1150,8 @@ verificada el 22-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 3.1, 4, 7.1, 8, 11 y
 A unos S/ 2.70, no a S/ 2.50. Si le suma el 25 % al costo, cobra S/ 2.50, y eso
 le deja S/ 0.50: el 20 % de lo que cobra. Para que le deje el 25 %, divida el
 costo entre 0.75: 2 ÷ 0.75 da 2.666. Quédese con dos números, S/ 2.67, y
-redondee para arriba: S/ 2.70. Eso le deja S/ 0.70, el 26 %. Antes, compare con
-lo que cobran cerca.
+redondee para arriba: S/ 2.70. Eso le deja S/ 0.70, el 26 %. Ese 26 % no es todo
+ganancia: de ahí salen sus gastos. Antes, compare con lo que cobran cerca.
 
 Sale de: [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/).
@@ -1180,7 +1180,8 @@ Ya, con el costo nuevo, aunque le quede mercadería que compró más barata. Con
 lo que vende tiene que poder volver a comprar. Si compraba a S/ 2.00 y vendía a
 S/ 2.50, le dejaba S/ 0.50, el 20 %. Si ahora le cuesta S/ 2.30, a S/ 2.50 le
 deja S/ 0.20: menos de la mitad. Para que le siga dejando el 20 %, divida el
-costo nuevo entre 0.80: S/ 2.88. Redondee para arriba, a S/ 2.90.
+costo nuevo entre 0.80: 2.875. Redondee para arriba, a S/ 2.90. Si cerca todavía
+cobran lo de antes, sepa cuánto le deja ahora, y suba apenas suban los demás.
 
 Sale de: [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/).
@@ -1221,7 +1222,7 @@ llevarse a la casa, más lo que devuelve de préstamos. Sume sus gastos del mes 
 esa ganancia, divídalo entre sus ventas del mes y multiplíquelo por 100. Si
 vende S/ 12,000, gasta S/ 1,400 y necesita S/ 1,600, cada venta tiene que
 dejarle el 25 %, en promedio. Para eso, divida el costo de cada producto entre
-0.75. Como siempre algo se vence o se pierde, apúntele un poco más. No todos los
+0.75. Como algo se vence o se pierde, apúntele un poco más. No todos los
 productos tienen que dejarle lo mismo: lo que importa es el total del mes.
 
 Sale de: [Cómo ponerle precio a lo que
@@ -1234,7 +1235,8 @@ vende](https://www.coddvisor.com/blog/poner-precio/).
 Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus
 ventas. Si sus gastos son S/ 1,400 y sus ventas le dejan el 21.7 %, son 140,000 ÷
 21.7 = S/ 6,452 al mes. Divídalo entre los días que abre: con 30 días, unos
-S/ 215 al día. Si vende menos, pierde. Lo que le dejan hoy sus ventas sale de su
+S/ 215 al día. Si vende menos, pierde. Y con eso no le queda nada para la casa:
+para cubrirla, súmela a los gastos antes de dividir. Lo que le dejan hoy sus ventas sale de su
 cuenta del mes. Es lo que vendió menos lo que le costó lo vendido, dividido entre
 lo que vendió, por 100.
 
