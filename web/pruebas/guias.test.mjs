@@ -28,6 +28,10 @@
 //   Si devuelve 10 por algo que vendió ayer, en efectivo o por Yape, la venta es 525.
 //   Un menú que saca 208 para el mercado antes de contar en la mañana no los suma en el paso 3.
 //   Un pensionista que paga 45 el lunes por 5 almuerzos suma 9 de venta cada día que come.
+//
+// La herramienta de cierre de caja hace esta misma cuenta (public/herramientas/cuenta-del-dia.js).
+// cuenta-del-dia.test.mjs corre estos días con ella y guarda la huella del bloque: si el bloque
+// cambia, esa prueba falla y pide revisar también la herramienta.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

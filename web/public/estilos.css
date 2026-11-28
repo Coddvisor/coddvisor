@@ -137,6 +137,27 @@ sup.ref a { color:var(--azul-real); text-underline-offset:2px; display:inline-bl
 .menu-a:hover, .menu-b:hover, .menu-d[open] .menu-b { color:var(--fondo); }
 .menu-a:hover { text-decoration:underline; text-underline-offset:4px; }
 .menu-b { list-style:none; }
+/* Entrada que se está construyendo: texto con su marca, sin enlace. No cambia al pasar encima. */
+.menu-des, .menu-des:hover { color:var(--texto-claro-2); text-decoration:none; cursor:default; gap:8px; }
+.menu-etq { font:700 10px/1 var(--mono); letter-spacing:.04em; text-transform:uppercase; padding:5px 8px; border-radius:999px; border:1px solid var(--borde-oscuro); background:var(--cobalto-2); color:var(--celeste); white-space:nowrap; }
+/* Computadora angosta (821 a 1100 px): el menú se aprieta para caber en una línea, y la marca
+   «En desarrollo» pasa debajo de su nombre. */
+@media (min-width:821px) and (max-width:1100px) {
+  .menu { gap:18px; }
+  .menu-a, .menu-b { white-space:nowrap; }
+  .menu-des { flex-direction:column; align-items:flex-start; justify-content:center; gap:3px; line-height:1.1; }
+  .menu-etq { font-size:9px; padding:3px 6px; }
+}
+/* Hasta 980 px, la letra del menú baja un punto y el botón de arriba dice «Probar», como en el
+   celular angosto. */
+@media (min-width:821px) and (max-width:980px) {
+  .cab-in { gap:16px; }
+  .cab-nav { font-size:14px; }
+  .menu { gap:12px; }
+  .marca svg { height:26px; }
+  .pill-largo { display:none; }
+  .pill-corto { display:inline; }
+}
 .menu-b::-webkit-details-marker { display:none; }
 .menu-d[open] .menu-flecha { transform:rotate(180deg); }
 .menu-panel {
@@ -754,6 +775,7 @@ html:not(.js) form[data-form] { display:none; }
   .menu { flex-direction:column; align-items:stretch; gap:0; }
   .menu > li { border-bottom:1px solid var(--linea-oscura); }
   .menu-a, .menu-b { width:100%; min-height:60px; justify-content:space-between; color:var(--fondo); font-weight:500; }
+  .menu-des, .menu-des:hover { color:var(--texto-claro-2); }
   .menu-panel { position:static; width:auto; margin:0 0 16px; box-shadow:none; }
   .menu-llamado { display:inline-flex; width:100%; margin-top:auto; }
   .menu-abierto, .menu-abierto body { overflow:hidden; }
