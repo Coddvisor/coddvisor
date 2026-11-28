@@ -17,12 +17,43 @@ window.EMPLEOS_DATOS = {
   },
 
   // Los planes del negocio. Lo que cambia por plan es un dato, nunca un «si el plan es…».
-  // Hoy solo existe el gratis: publicar o renovar un aviso usa una publicación del mes,
-  // y las publicaciones vuelven el día 1. Ver y hablar con los postulantes no se cuenta
-  // ni se cobra en ningún plan. Los planes de pago se suman aquí cuando se decidan.
+  // Publicar o renovar un aviso usa una publicación del mes; vuelven el día 1. Ver y hablar
+  // con los postulantes no se cuenta ni se cobra en ningún plan. Los precios son de
+  // ejemplo, con IGV incluido, para probar con dueños: los decide el fundador.
   planes: [
-    { clave: 'gratis', nombre: 'Gratis', publicacionesPorMes: 3 },
+    {
+      clave: 'gratis', nombre: 'Gratis', precioMensual: 0, publicacionesPorMes: 3, personas: 1,
+      para: 'Para quien contrata de vez en cuando.',
+      incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat y WhatsApp con los postulantes', 'Una persona revisa los postulantes'],
+    },
+    {
+      clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 15, personas: 3,
+      para: 'Para el negocio que siempre está buscando gente: restaurantes, tiendas, reparto.',
+      incluye: ['15 publicaciones al mes', 'Hasta 3 personas del negocio revisan postulantes', 'Plantillas de aviso propias', 'Todo lo del plan gratis'],
+    },
+    {
+      clave: 'sedes', nombre: 'Varias sedes', precioMensual: 99, publicacionesPorMes: 40, personas: 10,
+      para: 'Para el negocio con dos o más locales.',
+      incluye: ['40 publicaciones al mes', 'Hasta 10 personas, cada una con su sede', 'Avisos y postulantes ordenados por sede', 'Todo lo del plan Contrata seguido'],
+    },
   ],
+  // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
+  publicacionSuelta: { precio: 19 },
+  // Quien ya usa el sistema de gestión de Coddvisor suma publicaciones sin pagar aparte.
+  conSistemaDeGestion: { publicacionesExtraPorMes: 10 },
+  // Lo que no se cobra en ningún plan. Es la promesa.
+  siempreGratis: ['Postular, para quien busca trabajo', 'Ver, filtrar y hablar con todos sus postulantes', 'Las cifras de respuesta y las opiniones: nadie paga por mejorar su nota', 'El orden de la lista: nadie paga por salir arriba'],
+  // Cómo se paga. «enFrase» es como se escribe dentro de una oración.
+  mediosDePago: [
+    { clave: 'yape', texto: 'Yape', enFrase: 'Yape' },
+    { clave: 'plin', texto: 'Plin', enFrase: 'Plin' },
+    { clave: 'tarjeta', texto: 'Tarjeta de débito o crédito', enFrase: 'tarjeta de débito o crédito' },
+  ],
+
+  // El sueldo mínimo es un parámetro legal con norma y vigencia (en el sistema real,
+  // nucleo.parametro_legal). S/ 1,230 desde el 1-oct-2026 (DS 015-2026-TR); el decreto
+  // fija S/ 1,300 en un segundo tramo durante el primer semestre de 2027.
+  sueldoMinimo: { mensual: 1230, desde: '1 de octubre de 2026', norma: 'DS 015-2026-TR' },
 
   parametros: {
     planInicial: 'gratis',
@@ -43,13 +74,56 @@ window.EMPLEOS_DATOS = {
 
   rubros: ['Bodega o minimarket', 'Panadería', 'Restaurante o pollería', 'Ferretería', 'Lavandería', 'Taller', 'Tienda de ropa', 'Oficina o servicios', 'Otro'],
 
-  jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas', 'Por turnos', 'Fines de semana'],
+  jornadas: ['Tiempo completo', 'Hasta 6 horas al día', 'Medio tiempo', 'Por horas', 'Por turnos', 'Fines de semana'],
 
   periodosSueldo: [
     { clave: 'mes', texto: 'al mes' },
     { clave: 'dia', texto: 'por día' },
     { clave: 'hora', texto: 'por hora' },
   ],
+
+  // Qué tipo de persona busca el negocio. Las prácticas son modalidades formativas
+  // (Ley 28518): no son un contrato de trabajo y tienen reglas propias. Las horas máximas
+  // vienen de SUNAFIL (El Peruano); hay fuentes que dicen otra cosa: las confirma un abogado.
+  tiposDePuesto: [
+    { clave: 'oficio', nombre: 'Oficios y atención', corto: 'Oficio', descripcion: 'Ventas, cocina, reparto, almacén, limpieza. No pide estudios.', pago: 'Sueldo',
+      jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas', 'Por turnos', 'Fines de semana'] },
+    { clave: 'tecnico', nombre: 'Técnicos', corto: 'Técnico', descripcion: 'Estudios en un instituto: contabilidad, electricidad, cocina, computación.', pago: 'Sueldo',
+      jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas', 'Por turnos'] },
+    { clave: 'profesional', nombre: 'Profesionales', corto: 'Profesional', descripcion: 'Bachiller o título universitario.', pago: 'Sueldo',
+      jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas'] },
+    { clave: 'practicas_pre', nombre: 'Prácticas preprofesionales', corto: 'Prácticas (estudiantes)', descripcion: 'Para quien todavía estudia en un instituto o una universidad.', pago: 'Subvención',
+      practicas: true, estudiosPermitidos: ['tecnico_curso', 'univ_curso'], quien: 'estudiantes de un instituto o una universidad',
+      jornadas: ['Hasta 6 horas al día', 'Medio tiempo', 'Por horas'] },
+    { clave: 'practicas_pro', nombre: 'Prácticas profesionales', corto: 'Prácticas (egresados)', descripcion: 'Para quien ya terminó sus estudios y busca su primera experiencia.', pago: 'Subvención',
+      practicas: true, estudiosPermitidos: ['tecnico', 'univ'], quien: 'egresados de un instituto o una universidad',
+      jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas'] },
+  ],
+
+  estudios: [
+    { clave: 'secundaria', texto: 'Secundaria' },
+    { clave: 'tecnico_curso', texto: 'Estudio en un instituto' },
+    { clave: 'tecnico', texto: 'Terminé un instituto' },
+    { clave: 'univ_curso', texto: 'Estudio en la universidad' },
+    { clave: 'univ', texto: 'Terminé la universidad' },
+  ],
+
+  // Lo que el practicante tiene que saber, y lo que el negocio tiene que hacer.
+  practicas: {
+    derechos: [
+      'Una subvención no menor al sueldo mínimo si cumple la jornada máxima; si son menos horas, proporcional',
+      'Seguro contra accidentes o enfermedades, que paga el negocio',
+      'Descanso semanal y feriados',
+      'Media subvención cada seis meses de prácticas continuas',
+      'Nunca horas extra',
+    ],
+    obligaciones: [
+      'Firmar un convenio de prácticas con la persona y su centro de estudios',
+      'Darle un seguro contra accidentes o enfermedades',
+      'Registrarla en T-Registro de SUNAT como practicante',
+      'Que aprenda de verdad: si solo hace un trabajo normal, la ley lo trata como trabajador',
+    ],
+  },
 
   experiencias: [
     { clave: 'ninguna', texto: 'Sin experiencia' },
@@ -64,74 +138,99 @@ window.EMPLEOS_DATOS = {
   // El nombre del oficio no lleva sexo ni edad: la ley prohíbe discriminar en un aviso.
   oficios: [
     {
-      clave: 'tienda', nombre: 'Atención en tienda',
+      clave: 'tienda', tipos: ['oficio'], nombre: 'Atención en tienda',
       descripcion: 'Buscamos a una persona amable para atender a nuestros clientes y mantener la tienda ordenada.',
       tareas: ['Atender y orientar a los clientes', 'Cobrar en efectivo, Yape o tarjeta', 'Reponer y ordenar los productos'],
       requisitos: ['Trato amable', 'Manejo básico de celular'],
       preguntas: [{ texto: '¿Ha cobrado antes con Yape o con tarjeta?', buena: 'si' }, { texto: '¿Puede trabajar fines de semana?', buena: 'si' }],
     },
     {
-      clave: 'cocina', nombre: 'Ayudante de cocina',
+      clave: 'cocina', tipos: ['oficio'], nombre: 'Ayudante de cocina',
       descripcion: 'Buscamos a una persona ordenada para apoyar en la cocina durante el servicio.',
       tareas: ['Preparar ingredientes', 'Mantener limpia la cocina', 'Apoyar en el despacho de platos'],
       requisitos: ['Carné de sanidad vigente o disposición para sacarlo'],
       preguntas: [{ texto: '¿Ha trabajado antes en una cocina?', buena: 'si' }, { texto: '¿Tiene carné de sanidad?', buena: 'si' }],
     },
     {
-      clave: 'mesas', nombre: 'Atención en mesas',
+      clave: 'mesas', tipos: ['oficio'], nombre: 'Atención en mesas',
       descripcion: 'Buscamos a una persona atenta para atender las mesas de nuestro local.',
       tareas: ['Tomar pedidos', 'Servir y recoger mesas', 'Cobrar la cuenta'],
       requisitos: ['Trato amable', 'Rapidez'],
       preguntas: [{ texto: '¿Puede trabajar en la noche?', buena: 'si' }],
     },
     {
-      clave: 'reparto', nombre: 'Reparto en moto',
+      clave: 'reparto', tipos: ['oficio'], nombre: 'Reparto en moto',
       descripcion: 'Buscamos a una persona responsable para llevar pedidos a nuestros clientes de la zona.',
       tareas: ['Recoger y entregar pedidos', 'Cobrar contra entrega', 'Cuidar la mercadería'],
       requisitos: ['Licencia de conducir de moto vigente', 'Conocer la zona'],
       preguntas: [{ texto: '¿Tiene licencia de moto vigente?', buena: 'si' }, { texto: '¿Tiene moto propia?', buena: null }],
     },
     {
-      clave: 'caja', nombre: 'Caja',
+      clave: 'caja', tipos: ['oficio'], nombre: 'Caja',
       descripcion: 'Buscamos a una persona de confianza para la caja de nuestro negocio.',
       tareas: ['Cobrar y dar vuelto', 'Emitir boletas', 'Cuadrar la caja al cierre'],
       requisitos: ['Orden con el dinero'],
       preguntas: [{ texto: '¿Ha cuadrado una caja antes?', buena: 'si' }],
     },
     {
-      clave: 'almacen', nombre: 'Almacén',
+      clave: 'almacen', tipos: ['oficio'], nombre: 'Almacén',
       descripcion: 'Buscamos a una persona ordenada para recibir, guardar y despachar mercadería.',
       tareas: ['Recibir mercadería', 'Ordenar el almacén', 'Preparar pedidos'],
       requisitos: ['Orden', 'Puede cargar peso moderado'],
       preguntas: [{ texto: '¿Ha trabajado en un almacén?', buena: 'si' }],
     },
     {
-      clave: 'panaderia', nombre: 'Ayudante de panadería',
+      clave: 'panaderia', tipos: ['oficio'], nombre: 'Ayudante de panadería',
       descripcion: 'Buscamos a una persona puntual para apoyar en la elaboración del pan desde temprano.',
       tareas: ['Pesar y mezclar ingredientes', 'Formar y hornear el pan', 'Limpiar el área de trabajo'],
       requisitos: ['Puntualidad', 'Disponibilidad de madrugada'],
       preguntas: [{ texto: '¿Puede empezar a las 4 de la mañana?', buena: 'si' }, { texto: '¿Ha trabajado en panadería?', buena: null }],
     },
     {
-      clave: 'ferreteria', nombre: 'Ayudante de ferretería',
+      clave: 'ferreteria', tipos: ['oficio'], nombre: 'Ayudante de ferretería',
       descripcion: 'Buscamos a una persona con ganas de aprender para atender en nuestra ferretería.',
       tareas: ['Atender y aconsejar a los clientes', 'Despachar productos', 'Ordenar el almacén'],
       requisitos: ['Ganas de aprender'],
       preguntas: [{ texto: '¿Conoce de herramientas o materiales?', buena: null }],
     },
     {
-      clave: 'limpieza', nombre: 'Limpieza',
+      clave: 'limpieza', tipos: ['oficio'], nombre: 'Limpieza',
       descripcion: 'Buscamos a una persona responsable para la limpieza de nuestro local.',
       tareas: ['Limpiar el local', 'Ordenar los ambientes'],
       requisitos: ['Responsabilidad'],
       preguntas: [{ texto: '¿Puede trabajar por horas?', buena: 'si' }],
     },
     {
-      clave: 'oficina', nombre: 'Asistente de oficina',
+      clave: 'oficina', tipos: ['tecnico', 'practicas_pre', 'practicas_pro'], nombre: 'Asistente de oficina',
       descripcion: 'Buscamos a una persona organizada para apoyar en tareas de oficina.',
       tareas: ['Atender llamadas y mensajes', 'Ordenar documentos', 'Registrar ventas y gastos'],
       requisitos: ['Manejo de computadora'],
       preguntas: [{ texto: '¿Maneja hojas de cálculo?', buena: 'si' }],
+    },
+    {
+      clave: 'contabilidad', tipos: ['tecnico', 'practicas_pre', 'practicas_pro'], nombre: 'Asistente de contabilidad',
+      descripcion: 'Buscamos a una persona ordenada para llevar las cuentas del negocio con nuestro contador.',
+      tareas: ['Registrar ventas, compras y gastos', 'Ordenar boletas y facturas', 'Preparar lo que pide el contador cada mes'],
+      requisitos: ['Estudios de contabilidad'],
+      preguntas: [{ texto: '¿Ha emitido boletas o facturas electrónicas?', buena: 'si' }],
+    },
+    {
+      clave: 'administracion', tipos: ['profesional', 'practicas_pro'], nombre: 'Administración del negocio',
+      descripcion: 'Buscamos a una persona que ayude a ordenar y hacer crecer el negocio.',
+      tareas: ['Controlar ventas, caja y compras', 'Coordinar al equipo y los turnos', 'Proponer mejoras'],
+      requisitos: ['Bachiller o título en administración o afines'],
+      preguntas: [{ texto: '¿Ha dirigido un equipo antes?', buena: null }],
+    },
+    {
+      clave: 'redes', tipos: ['tecnico', 'practicas_pre', 'practicas_pro'], nombre: 'Redes sociales y ventas en línea',
+      descripcion: 'Buscamos a una persona creativa para mostrar el negocio en redes y atender pedidos por mensaje.',
+      tareas: ['Tomar fotos y publicar en redes', 'Responder mensajes y pedidos', 'Medir qué publicaciones venden más'],
+      requisitos: ['Manejo de redes sociales'],
+      preguntas: [{ texto: '¿Ha manejado las redes de un negocio?', buena: null }],
+    },
+    {
+      clave: 'otro', tipos: ['oficio', 'tecnico', 'profesional', 'practicas_pre', 'practicas_pro'], nombre: 'Otro puesto',
+      descripcion: '', tareas: [], requisitos: [], preguntas: [],
     },
   ],
 

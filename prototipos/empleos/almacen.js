@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.EMPLEOS_DATOS;
-  var CLAVE = 'coddvisor-empleos-prototipo-v2'; // v2: llegan los planes y el cupo del mes
+  var CLAVE = 'coddvisor-empleos-prototipo-v3'; // v3: tipos de puesto, estudios y planes de pago
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -26,14 +26,14 @@
         { id: 'c-emp', metodo: 'google', nombre: 'Rosa Huamán', contacto: 'rosa.ejemplo@gmail.com' },
       ],
       postulantes: [
-        persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }),
-        persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null),
-        persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null }),
-        persona('p-maria', null, 'María Flores', 'Los Olivos', ['panaderia'], 'ninguna', ['Mañanas', 'Puedo empezar ya'], '934567890', true, null),
-        persona('p-kevin', null, 'Kevin Salazar', 'Independencia', ['panaderia', 'reparto'], '1a3', ['Madrugadas'], '945678901', false, null),
-        persona('p-lucia', null, 'Lucía Paredes', 'Comas', ['tienda', 'caja'], '1a3', ['Fines de semana', 'Tardes'], '956789012', true, { nombre: 'Lucia-Paredes.pdf', kb: 95, datos: null }),
-        persona('p-diego', null, 'Diego Ramos', 'Los Olivos', ['panaderia', 'limpieza'], 'mas3', ['Madrugadas', 'Puedo empezar ya'], '967890123', true, null),
-        persona('p-mila', null, 'Milagros Chávez', 'Ate', ['tienda'], 'ninguna', ['Fines de semana'], '978901234', false, null),
+        persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }, 'secundaria'),
+        persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null, 'tecnico'),
+        persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null }, 'tecnico_curso'),
+        persona('p-maria', null, 'María Flores', 'Los Olivos', ['panaderia'], 'ninguna', ['Mañanas', 'Puedo empezar ya'], '934567890', true, null, 'secundaria'),
+        persona('p-kevin', null, 'Kevin Salazar', 'Independencia', ['panaderia', 'reparto'], '1a3', ['Madrugadas'], '945678901', false, null, 'secundaria'),
+        persona('p-lucia', null, 'Lucía Paredes', 'Comas', ['tienda', 'caja', 'contabilidad'], '1a3', ['Fines de semana', 'Tardes'], '956789012', true, { nombre: 'Lucia-Paredes.pdf', kb: 95, datos: null }, 'univ_curso'),
+        persona('p-diego', null, 'Diego Ramos', 'Los Olivos', ['panaderia', 'limpieza'], 'mas3', ['Madrugadas', 'Puedo empezar ya'], '967890123', true, null, 'secundaria'),
+        persona('p-mila', null, 'Milagros Chávez', 'Ate', ['tienda', 'redes'], 'ninguna', ['Fines de semana'], '978901234', false, null, 'univ_curso'),
       ],
       empresas: [
         empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', true, 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
@@ -48,14 +48,14 @@
       mensajes: [],
       opiniones: [],
       reportes: [],
-      interesEnPlanes: [],
+      compras: [], // libro: lo que pagó cada negocio, nunca se borra
       alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'whatsapp' }],
     };
 
     function av(id, empresaId, oficio, titulo, sueldo, jornada, distrito, vacantes, haceDias, extra) {
       var o = D.oficios.filter(function (x) { return x.clave === oficio; })[0];
       var a = {
-        id: id, empresaId: empresaId, oficio: oficio, titulo: titulo,
+        id: id, empresaId: empresaId, oficio: oficio, tipo: o.tipos[0], sinExperiencia: false, titulo: titulo,
         descripcion: o.descripcion, tareas: o.tareas.slice(), requisitos: o.requisitos.slice(),
         preguntas: o.preguntas.map(function (p) { return { texto: p.texto, buena: p.buena }; }),
         sueldo: sueldo, jornada: jornada, distrito: distrito, vacantes: vacantes,
@@ -66,14 +66,17 @@
       e.avisos.push(a);
       return a;
     }
-    av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1200, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4);
-    av('a2', 'e1', 'tienda', 'Atención en tienda los fines de semana', { tipo: 'fijo', min: 70, max: 70, periodo: 'dia' }, 'Fines de semana', 'Los Olivos', 1, 33, { vence: h - 3 });
+    av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true });
+    av('a2', 'e1', 'tienda', 'Atención en tienda los fines de semana', { tipo: 'fijo', min: 70, max: 70, periodo: 'dia' }, 'Fines de semana', 'Los Olivos', 1, 33, { vence: h - 3, sinExperiencia: true });
     av('a3', 'e2', 'ferreteria', 'Ayudante de ferretería', { tipo: 'fijo', min: 1300, max: 1300, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 6);
     av('a4', 'e3', 'reparto', 'Reparto en moto para pollería', { tipo: 'rango', min: 50, max: 70, periodo: 'dia' }, 'Por turnos', 'San Juan de Lurigancho', 3, 2);
     av('a5', 'e3', 'mesas', 'Atención en mesas, turno noche', { tipo: 'fijo', min: 1250, max: 1250, periodo: 'mes' }, 'Por turnos', 'San Juan de Lurigancho', 1, 9);
     av('a6', 'e4', 'caja', 'Caja en minimarket, medio tiempo', { tipo: 'fijo', min: 750, max: 750, periodo: 'mes' }, 'Medio tiempo', 'Santiago de Surco', 1, 1);
     av('a7', 'e5', 'cocina', 'Ayudante de cocina para el almuerzo', { tipo: 'rango', min: 1300, max: 1500, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 12);
-    av('a8', 'e6', 'limpieza', 'Limpieza y planchado por horas', { tipo: 'fijo', min: 10, max: 10, periodo: 'hora' }, 'Por horas', 'Miraflores', 2, 3);
+    av('a8', 'e6', 'limpieza', 'Limpieza y planchado por horas', { tipo: 'fijo', min: 10, max: 10, periodo: 'hora' }, 'Por horas', 'Miraflores', 2, 3, { sinExperiencia: true });
+    av('a10', 'e2', 'contabilidad', 'Técnico en contabilidad', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 5);
+    av('a11', 'e4', 'contabilidad', 'Prácticas de contabilidad para estudiantes', { tipo: 'fijo', min: 1230, max: 1230, periodo: 'mes' }, 'Hasta 6 horas al día', 'Santiago de Surco', 1, 2, { tipo: 'practicas_pre', sinExperiencia: true });
+    av('a12', 'e5', 'administracion', 'Administración del restaurante', { tipo: 'rango', min: 2500, max: 3000, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 7, { tipo: 'profesional' });
     av('a9', 'e4', 'almacen', 'Almacén para la campaña de fiestas', { tipo: 'fijo', min: 1400, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 1, 45,
       { estado: 'cerrado', vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado', publicacion: true }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
 
@@ -129,8 +132,8 @@
     return e;
   }
 
-  function persona(id, cuentaId, nombre, distrito, oficios, experiencia, disponibilidad, celular, whatsapp, cv) {
-    return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, consentimiento: hoyReal() - 30 };
+  function persona(id, cuentaId, nombre, distrito, oficios, experiencia, disponibilidad, celular, whatsapp, cv, estudios) {
+    return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, estudios: estudios, consentimiento: hoyReal() - 30 };
   }
   function empresa(id, cuentaId, nombre, rubro, distrito, rucVerificado, descripcion, historico) {
     return { id: id, cuentaId: cuentaId, plan: D.parametros.planInicial, nombre: nombre, rubro: rubro, distrito: distrito, ruc: null, rucVerificado: rucVerificado, descripcion: descripcion, historico: historico };
@@ -290,7 +293,7 @@
     var usadas = 0;
     estado.avisos.forEach(function (a) {
       if (a.empresaId !== empresaId) return;
-      a.historial.forEach(function (x) { if (x.publicacion && mesDe(x.fecha) === mes) usadas += 1; });
+      a.historial.forEach(function (x) { if (x.publicacion && !x.pagada && mesDe(x.fecha) === mes) usadas += 1; });
     });
     return { plan: plan, usadas: usadas, total: plan.publicacionesPorMes, quedan: Math.max(0, plan.publicacionesPorMes - usadas), vuelven: primerDiaDelMesSiguiente(estado.hoy) };
   }

@@ -86,7 +86,8 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 2. Al postular entra con Google o con su celular y un código.
 3. Llena un perfil rápido, una sola vez:
    - nombre y distrito;
-   - oficios, experiencia y disponibilidad, que se eligen con botones;
+   - oficios, estudios, experiencia y disponibilidad, que se eligen con
+     botones;
    - su celular, y si autoriza WhatsApp;
    - su CV, si lo tiene.
 4. Responde las preguntas de sí o no del aviso y, si quiere, deja un mensaje.
@@ -104,9 +105,13 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
    ya están.
 2. Cuenta de su negocio y, si quiere, valida su RUC.
 3. Publica en tres pasos:
-   - **El oficio.** Una plantilla llena el título, las tareas, lo que busca y
-     las preguntas, y todo se puede cambiar.
-   - **El sueldo y el horario.** El sueldo es obligatorio.
+   - **El tipo de persona y el puesto.** Oficios, técnicos, profesionales o
+     prácticas («Tipos de trabajador», abajo). Una plantilla llena el título,
+     las tareas, lo que busca y las preguntas, y todo se puede cambiar. Puede
+     marcar «Acepto personas sin experiencia».
+   - **El sueldo y el horario.** El sueldo es obligatorio, y no puede ser
+     menor al mínimo legal a tiempo completo. En las prácticas se llama
+     subvención y tiene sus propias reglas.
    - **Las preguntas y la revisión.** El sistema revisa frases que pueden ser
      discriminación o pedidos de plata. Antes de publicar, la empresa ve cómo
      queda el aviso.
@@ -130,44 +135,147 @@ ejemplo y se deciden aquí.
 | El aviso vence solo | 30 días |
 | Sin respuesta, la postulación se cierra con un mensaje amable | 10 días |
 | Avisos activos a la vez sin RUC verificado | 2 |
+| Sueldo mensual a tiempo completo, o subvención de prácticas en la jornada máxima, no menor al mínimo | S/ 1,230 desde el 1-oct-2026 (DS 015-2026-TR); parámetro legal con vigencia, sube a S/ 1,300 en 2027 |
+| Las prácticas preprofesionales solo para quien estudia; las profesionales, para egresados | Según los estudios del perfil |
 | Opiniones mínimas para mostrar un resumen | 3 |
 | Postulaciones mínimas para mostrar la cifra de respuesta | 5 |
 
-## Los planes: qué se cobra y qué no
+## Tipos de trabajador: qué se busca y por dónde empezar
 
-Hoy hay un solo plan, el gratis, con tres publicaciones al mes. Es una fila en
-la lista de planes (`prototipos/empleos/datos.js`): un plan de pago se suma
-como otra fila, sin tocar las pantallas. Así manda la regla «nada fijo en el
-código»: nunca un «si el plan es…».
+El negocio elige qué tipo de persona busca, y quien busca trabajo filtra por
+lo mismo. Son cinco, y son datos (`tiposDePuesto` en
+`prototipos/empleos/datos.js`):
 
-**Lo que no se cobra en ningún plan.** Es la promesa, y el sitio la puede
-repetir:
+| Tipo | Para quién | Qué cambia |
+|---|---|---|
+| **Oficios y atención** | Ventas, cocina, reparto, almacén, limpieza. No pide estudios | Nada: contrato de trabajo y sueldo mínimo |
+| **Técnicos** | Estudios en un instituto o un CETPRO | Nada |
+| **Profesionales** | Bachiller o título universitario | Nada; suelen pedir CV |
+| **Prácticas preprofesionales** | Quien todavía estudia | Es una modalidad formativa (Ley 28518), no un contrato de trabajo: convenio, subvención, seguro, horas máximas y registro en T-Registro |
+| **Prácticas profesionales** | Egresados | Igual que las preprofesionales, con otra jornada máxima |
+
+Además, cualquier aviso puede marcar **«Acepta personas sin experiencia»**,
+para el primer empleo. Es un filtro en la portada.
+
+**Qué se busca más.** La Encuesta de Demanda Ocupacional del MTPE proyecta
+425,625 contrataciones nuevas en el sector privado para 2026
+([El Peruano](https://elperuano.pe/noticia/286279-mtpe-peru-generaria-mas-de-425-mil-nuevas-oportunidades-laborales-en-este-2026)).
+Las ocupaciones que más se repiten en sus informes son vendedores, personal
+de limpieza, de seguridad y asistentes de oficina
+([MTPE, 2023](https://www.gob.pe/institucion/mtpe/informes-publicaciones/4479189-demanda-de-ocupaciones-en-peru-2023)).
+Entre las carreras técnicas piden gestión y administración, marketing y
+contabilidad. No se encontró una cifra de qué estudios contrata la
+microempresa; eso se mide con el uso.
+
+**Por dónde empezar: oficios y técnicos.**
+
+1. Es lo que más contrata una microempresa. Su dueña busca quien atienda, cocine,
+   reparta o lleve las cuentas, más que un gerente.
+2. No pide ningún trámite fuera del contrato de trabajo. El sistema solo
+   cuida el sueldo mínimo.
+3. Calza con lo que ya tiene el prototipo: perfil rápido, sin CV, desde el
+   celular.
+4. Es donde las bolsas grandes atienden peor. Los profesionales ya tienen
+   dónde buscar, con CV y procesos largos.
+
+**Después, las prácticas.** Interesan a los dos lados: el estudiante gana
+experiencia, que la Ley 31396 reconoce para postular al Estado, y el negocio
+recibe ayuda que aprende. Pero el negocio carga obligaciones. El prototipo
+las muestra antes de publicar:
+
+- convenio con la persona y su centro de estudios;
+- seguro contra accidentes o enfermedades;
+- registro en T-Registro de SUNAT
+  ([SUNAT](https://www.sunat.gob.pe/ayuda/tributos/tregistro-E-P/T-RegistroFormacion-H04.html));
+- una subvención no menor al sueldo mínimo en la jornada máxima.
+
+Si el practicante hace un trabajo normal sin formación, la Corte Suprema lo
+trata como trabajador
+([El Peruano](https://elperuano.pe/noticia/299260-practicante-o-trabajador-corte-suprema-fija-reglas-para-evitar-la-desnaturalizacion)).
+Para abrirlas bien hace falta un convenio modelo y que el abogado confirme
+tres cosas:
+
+- **La jornada máxima.** SUNAFIL dice seis horas al día o 30 a la semana para
+  las preprofesionales
+  ([El Peruano](https://elperuano.pe/noticia/302469-haces-practicas-pre-o-profesionales-sunafil-explica-que-derechos-deben-respetar-las-empresas)),
+  y otras fuentes dicen 36.
+- **El tope de practicantes por número de trabajadores.** Pesa mucho en una
+  microempresa de tres personas.
+- **Si una persona de 16 o 17 años puede hacer prácticas.**
+
+**Los profesionales, al final.** Funcionan con lo mismo, pero no son donde
+Empleos se distingue.
+
+**En el prototipo están los cinco**, para probarlos con dueños:
+
+- En la portada, atajos: Todos, Oficios y atención, Técnicos, Profesionales y
+  Prácticas.
+- El perfil pregunta los estudios. Quien no estudia no puede postular a
+  prácticas para estudiantes, y el sistema le dice por qué.
+- Publicar empieza por el tipo de persona. Si son prácticas, muestra las
+  obligaciones y cambia «sueldo» por «subvención».
+
+## Los planes
+
+### Lo que una microempresa necesita
+
+Una microempresa contrata poco y a ratos: una persona para la campaña, otra
+cuando alguien se va. Una suscripción mensual no le calza: pagaría meses en
+que no busca a nadie. Por eso el plan gratis alcanza para la mayoría, y hay
+dos caminos para quien necesita más:
+
+- **Pagar solo cuando contrata.** Una publicación suelta.
+- **Un plan mensual** para quien busca gente todos los meses: restaurantes,
+  pollerías, tiendas con rotación, reparto.
+
+### La propuesta
+
+Son datos (`planes` en `prototipos/empleos/datos.js`). Los precios, con IGV
+incluido, son **hipótesis para probar con dueños**, no decisiones:
+
+| | Gratis | Publicación suelta | Contrata seguido | Varias sedes |
+|---|---|---|---|---|
+| Precio | S/ 0 | S/ 19 cada una | S/ 49 al mes | S/ 99 al mes |
+| Publicaciones al mes | 3 | Una más, sin cambiar de plan | 15 | 40 |
+| Personas del negocio que revisan postulantes | 1 | | 3 | 10, cada una con su sede |
+| Para quién | Contrata de vez en cuando | Se le acabaron las del mes | Busca gente cada mes | Tiene dos o más locales |
+
+Y una quinta vía, la que conviene a Coddvisor: **quien usa el sistema de
+gestión suma 10 publicaciones al mes sin pagar aparte**, y la persona que
+contrata entra a su equipo con un toque. Así Empleos lleva al sistema y el
+sistema le da más valor a Empleos.
+
+**Por qué estos precios, como punto de partida.** Un aviso de pago en las
+bolsas grandes del país cuesta varias veces más; las cifras con nombre están
+en las notas privadas. Con S/ 19, una publicación suelta cuesta menos que
+medio día de sueldo mínimo y se paga con Yape. S/ 49 al mes se
+justifica si el negocio publica más de dos avisos sueltos al mes. Si el
+sistema de gestión llega a costar alrededor de S/ 70 al mes, como la emisión
+electrónica de referencia del informe de arquitectura, Empleos no debería
+costar más que el sistema entero.
+
+**Cómo se prueban.** En las pruebas con dueños se pregunta en voz alta:
+«¿pagaría S/ 19 por publicar uno más?». Después se mide en el sistema:
+cuántos negocios agotan las tres publicaciones del mes, cuántos pagan una
+suelta y cuántos pasan a un plan. Con eso se ajustan los precios, que son
+datos.
+
+### Lo que no se cobra en ningún plan
+
+Es la promesa, y el sitio la puede repetir:
 
 - Postular, para la persona que busca trabajo.
 - Ver, filtrar y hablar con todos los postulantes de un aviso.
 - Las cifras de respuesta y las opiniones. Nadie paga por mejorar su nota.
-
-**Lo que podría llevar un plan.** Queda por decidir:
-
-- Más publicaciones al mes.
-- Más avisos activos a la vez.
-- Varias personas del negocio revisando postulantes, o varias sedes.
-- Incluido en los planes del sistema de gestión: quien ya usa Coddvisor
-  publica más sin pagar aparte.
-
-**Lo que se recomienda no vender.** No conviene cobrar por «destacar» un
-aviso para que salga arriba. Rompe el orden justo de la lista (primero el RUC
-verificado, después el más nuevo). También choca con lo que decidió la
-comunidad: nadie paga por aparecer (decisión N3, [comunidad.md](comunidad.md)).
-
-**Cómo se decide.** Cuando un negocio usa sus tres publicaciones, ve cuándo
-vuelven y un botón «Quiero publicar más». En el prototipo ese botón anota el
-pedido. En el sistema real, contar cuántos negocios lo tocan dice cuándo vale
-la pena lanzar un plan y para quién.
+- El orden de la lista. Nadie paga por salir arriba. Cobrar por «destacar» un
+  aviso rompería el orden justo (primero el RUC verificado, después el más
+  nuevo). También chocaría con lo que decidió la comunidad: nadie paga por
+  aparecer (decisión N3, [comunidad.md](comunidad.md)).
 
 Cobrarle a la empresa no choca con la prohibición de cobrarle al buscador de
 empleo (DS 020-2012-TR). Igual, el abogado lo confirma junto con la pregunta
-de si Empleos cuenta como agencia de empleo.
+de si Empleos cuenta como agencia de empleo. Los precios se muestran con IGV
+incluido, y cada pago lleva su comprobante.
 
 ## Las calificaciones: hechos, no culpables
 
@@ -244,6 +352,8 @@ culpables, y nada de texto libre en la primera versión.
      sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`):
      falta confirmar que alcanza a Empleos.
    - La edad mínima: en la primera versión, solo mayores de 18.
+   - Las prácticas: la jornada máxima de cada una, el tope de practicantes
+     por número de trabajadores y un convenio modelo.
 3. **Probar el prototipo** con cinco dueños y cinco personas que buscan
    trabajo. Pasa cuando una dueña publica sola en menos de 3 minutos y una
    persona postula sola desde el celular en menos de 2.
@@ -254,6 +364,8 @@ culpables, y nada de texto libre en la primera versión.
    propuesta es que el trabajo viva en Empleos, y que «Oportunidades» enlace
    ahí.
 6. **Confirmar los plazos y topes** de la tabla de reglas.
-7. **Definir los planes de pago** cuando el botón «Quiero publicar más» muestre
-   demanda: qué incluyen, cuánto cuestan y si los planes del sistema de
-   gestión traen más publicaciones.
+7. **Aprobar los planes y sus precios** después de probarlos con dueños, y
+   decidir cuántas publicaciones trae el sistema de gestión.
+8. **Elegir con qué tipos se abre.** La recomendación: oficios y técnicos
+   primero, prácticas cuando el abogado confirme sus reglas, y profesionales
+   después.

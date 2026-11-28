@@ -53,9 +53,20 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 7. **Opinar.** Como Carlos, abra «Almacén para la campaña» (lo contrataron) y
    responda las preguntas cerradas.
 8. **Las publicaciones del mes.** Como Rosa, publique hasta usar las tres
-   publicaciones gratis del mes. Verá cuándo vuelven y el botón «Quiero
-   publicar más». Avance hasta el día 1 del mes siguiente: vuelven solas.
-   Renovar un aviso vencido también usa una.
+   publicaciones gratis del mes. Verá cuándo vuelven, la opción de publicar
+   una suelta por S/ 19 (el pago es simulado) y «Ver planes». Avance hasta
+   el día 1 del mes siguiente: vuelven solas. Renovar un aviso vencido
+   también usa una.
+9. **Los planes.** Como Rosa, entre a «Planes»: Gratis, Contrata seguido y
+   Varias sedes, la publicación suelta y lo que trae el sistema de gestión.
+   Elija uno y pague con Yape, Plin o tarjeta (simulado): su cupo cambia al
+   momento.
+10. **Tipos de trabajador.** En la portada, los atajos Oficios y atención,
+    Técnicos, Profesionales y Prácticas, y el filtro «Acepta sin
+    experiencia». Al publicar, elija «Prácticas preprofesionales»: verá lo
+    que el negocio tiene que hacer y la subvención mínima. Como Carlos (con
+    secundaria), intente postular a «Prácticas de contabilidad para
+    estudiantes».
 
 ## Qué es simulado
 
@@ -71,7 +82,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 | Archivo | Qué tiene |
 |---|---|
 | `index.html` | La página. |
-| `datos.js` | Lo que puede variar: los planes (hoy solo el gratis, con tres publicaciones al mes), oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
+| `datos.js` | Lo que puede variar: los planes y sus precios de ejemplo, la publicación suelta, los tipos de trabajador y sus reglas, los estudios, el sueldo mínimo con su norma, oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
