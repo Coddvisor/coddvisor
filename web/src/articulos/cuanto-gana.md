@@ -3,7 +3,7 @@ titulo: "¿Cuánto gana de verdad su negocio? La cuenta con su cuaderno"
 resumen: "La plata del cajón no es lo que gana. Cómo sacar su ganancia del mes con un cuaderno y la calculadora del celular, aunque nunca haya anotado nada."
 categoria: "Finanzas del negocio"
 subtema: "¿Su negocio gana?"
-lectura: 11
+lectura: 14
 verificada: "2026-11-28"
 publicada: "2026-11-28"
 cierre: "En Coddvisor, las ventas y los gastos de cada sede quedan registrados el mismo día. El resultado del mes se arma con lo que ya pasó, sin pasar cifras a mano."
@@ -15,7 +15,7 @@ fuentes:
     enlace: "https://orientacion.sunat.gob.pe/3109-05-calculo-del-impuesto"
   - norma: "SUNAT, Orientación tributaria, «06. Crédito fiscal» (revisada el 28-nov-2026): el crédito fiscal es el IGV que figura por separado en el comprobante de la compra, con los requisitos que fija SUNAT, y se descuenta del IGV de las ventas. Base legal: arts. 18 y 19 de la Ley del IGV"
     enlace: "https://orientacion.sunat.gob.pe/3111-06-credito-fiscal"
-  - norma: "Reglamento de Comprobantes de Pago (R.S. 007-99/SUNAT), art. 4, num. 3, inc. 3.2: la boleta de venta no da derecho a crédito fiscal ni sustenta gasto o costo para efecto tributario, salvo los casos que la ley permita"
+  - norma: "Reglamento de Comprobantes de Pago (R.S. 007-99/SUNAT), art. 4, num. 1, inc. 1.1 a) y b): se emite factura al comprador con derecho a crédito fiscal o que la pide para sustentar gasto o costo; num. 3, inc. 3.2: la boleta de venta no da derecho a crédito fiscal ni sustenta gasto o costo para efecto tributario, salvo los casos que la ley permita"
     enlace: "https://www.sunat.gob.pe/legislacion/comprob/regla/capituloI.pdf"
   - norma: "Reglamento de Comprobantes de Pago, art. 15: en ventas a consumidores finales de hasta S/ 5, el comprobante es facultativo, salvo que el cliente lo pida; se lleva un control diario y se emite al final del día una boleta por el total de las que no lo tuvieron"
     enlace: "https://www.sunat.gob.pe/legislacion/comprob/regla/capituloIV.pdf"
@@ -23,12 +23,14 @@ fuentes:
     enlace: "https://www.sunat.gob.pe/legislacion/igv/ley/capitul1.pdf"
   - norma: "TUO de la Ley del IGV, art. 15: en el retiro de bienes, el IGV se calcula con el precio de las ventas a terceros o, si no hay, con el valor de mercado; art. 16: ese IGV no es costo ni gasto"
     enlace: "https://www.sunat.gob.pe/legislacion/igv/ley/capitul5.pdf"
-  - norma: "Nuevo RUS (D. Leg. 937, texto actualizado por SUNAT), art. 4: el régimen comprende el Impuesto a la Renta, el IGV y el Impuesto de Promoción Municipal; arts. 7.1 y 8: categoría 1 hasta S/ 5,000 de ingresos y de compras al mes, con cuota de S/ 20, y categoría 2 hasta S/ 8,000, con cuota de S/ 50; art. 11: si en un mes los ingresos o las compras cambian de categoría, ese mes se paga la cuota de la nueva"
+  - norma: "Nuevo RUS (D. Leg. 937, texto actualizado por SUNAT), art. 4: el régimen comprende el Impuesto a la Renta, el IGV y el Impuesto de Promoción Municipal; arts. 7.1 y 8: categoría 1 hasta S/ 5,000 de ingresos y de compras al mes, con cuota de S/ 20, y categoría 2 hasta S/ 8,000, con cuota de S/ 50; art. 7.2: la Categoría Especial, sin cuota, es solo para quien vende únicamente frutas, hortalizas y bienes del Apéndice I de la Ley del IGV en mercados de abastos, o vende lo que cultiva, hasta S/ 60,000 al año; art. 11: si en un mes cambia de categoría, ese mes paga la cuota de la nueva; arts. 3.1 a) y d) y 12.1: si los ingresos o las compras pasan de S/ 96,000 al año o de S/ 8,000 en un mes, desde ese mes pasa al Régimen MYPE Tributario, al Especial o al General, y si no elige, al General"
     enlace: "https://www.sunat.gob.pe/legislacion/rus/rus.pdf"
+  - norma: "SUNAT, Orientación tributaria, «10. Reducción del IGV para micro y pequeñas empresas de restaurantes, hoteles y alojamientos turísticos» (revisada el 28-nov-2026): las que cumplen sus requisitos pagan una tasa especial, menor que el 18 %"
+    enlace: "https://orientacion.sunat.gob.pe/reduccion-del-igv-para-restaurantes-hoteles-y-alojamiento-turisticos-1"
   - norma: "SUNAT, Emprender, «Regímenes tributarios» (revisada el 28-nov-2026): el Nuevo RUS es para ingresos y compras de hasta S/ 8,000 al mes y paga solo la cuota mensual; la Categoría Especial no paga cuota. En el Régimen Especial se paga el IGV de 18 % y, como impuesto a la renta, el 1.5 % de los ingresos netos del mes. En el MYPE Tributario, el IGV y un pago a cuenta del 1 % de los ingresos netos hasta 300 UIT, que se ajusta al año con 10 % y 29.5 % de la ganancia. En el General, el IGV, un pago a cuenta cada mes y 29.5 % de la ganancia al año"
     enlace: "https://emprender.sunat.gob.pe/ruc/regimenes-tributarios-mype/regimenes-tributarios"
 ---
-La plata que hay en el cajón al cerrar no es lo que ganó. Una parte es para volver a comprar lo que vendió, y otra para el alquiler, la luz y lo demás. Esta guía le enseña a sacar cuánto ganó en el mes, con un cuaderno y la calculadora del celular. No necesita RUC ni ningún programa.
+La plata que hay en el cajón al cerrar no es lo que ganó. Una parte es para volver a comprar lo que vendió, y otra para el alquiler, la luz y lo demás. Esta guía le enseña a sacar cuánto ganó en el mes, con un cuaderno y la calculadora del celular. Para esta cuenta no necesita RUC ni ningún programa.
 
 ## La cuenta, en una línea
 
@@ -67,16 +69,16 @@ Use el cuaderno abierto. En la página de la izquierda va lo del negocio, y en l
 | 3 | 40.00 | |
 
 - **Vendí:** el total del día, cobrado o fiado. No tiene que anotar cada venta: más abajo está cómo sacar el total al cerrar.
-- **Compré mercadería:** lo que compró para vender, el día que le llega. Si su distribuidor le cobra otro día, no la anote otra vez cuando le paga. Guarde la boleta o la nota: le dice cuánto le costó cada cosa.
-- **Pagué gastos:** los gastos de este mes. Al lado del número, una palabra que diga qué fue, como «bolsas» o «luz».
-- **Plata:** lo que sacaron del cajón o del Yape para la casa.
-- **Productos:** lo que tomaron de la tienda para la casa, a lo que le costó, no al precio de venta. Su lista de precios del conteo se lo dice. Al lado, qué fue, como «arroz y aceite».
+- **Compré mercadería:** lo que compró para vender, el día que le llega, aunque lo pague otro día. Se anota una sola vez, con la boleta o la nota del proveedor, que además le dice cuánto le costó cada cosa.
+- **Pagué gastos:** lo que pagó ese día para el negocio, aunque el recibo sea del mes pasado. Al lado del número, una palabra que diga qué fue, como «bolsas» o «luz».
+- **Plata:** lo que sacaron del cajón o del Yape para gastar en la casa. Si al cerrar se lleva la plata del cajón para cuidarla, no es «Plata»: sigue siendo del negocio. Si trae plata suya para el negocio, como sus ahorros, anótela aparte y réstela de «Plata» al final del mes.
+- **Productos:** lo que tomaron de la tienda para la casa, a lo que le costó, no al precio de venta. Su lista de costos del conteo se lo dice. Al lado, qué fue, como «arroz y aceite».
 
 Al final del cuaderno, lleve tres listas:
 
-1. **Lo que le deben:** cada fiado y cada pago, con su fecha.
-2. **Lo que debe a sus proveedores:** la mercadería que le dejaron para pagar después.
-3. **Pagos de varios meses:** el alquiler que paga adelantado, un equipo o la cuota de un préstamo. Anote al lado la parte que le toca a cada mes. Estos pagos no van en «Pagué gastos».
+1. **Lo que le deben:** cada fiado y cada pago, con su fecha. Si da un fiado por perdido, márquelo «perdido», con la fecha.
+2. **Lo que debe a sus proveedores:** la mercadería que le dejaron para pagar después. Cuando les pague, márquelo pagado.
+3. **Pagos de varios meses:** el alquiler que paga adelantado, un equipo o la cuota de un préstamo. Al lado, anote la parte de cada mes que es gasto. De la cuota de un préstamo, es solo lo que le cobran por prestarle. Estos pagos no van en «Pagué gastos».
 
 Y junto al cajón, tenga una libreta chica, con una hoja por día. Es para la cuenta de cada noche:
 
@@ -84,7 +86,9 @@ Y junto al cajón, tenga una libreta chica, con una hoja por día. Es para la cu
 - Debajo, en el momento, cada plata que sale del cajón, con una palabra: «distribuidor 300», «bolsas 12», «casa 50».
 - También lo que entra al cajón y no es venta: «pago de Rosa 20».
 
-En la noche, ahí saca la venta del día. Después pase cada cosa a su lugar en el cuaderno. La venta va a «Vendí», los gastos a «Pagué gastos» y lo de la casa a «Plata».
+En la noche, ahí saca la venta del día. Después pase al cuaderno lo que corresponde. La venta va a «Vendí», los gastos a «Pagué gastos» y lo de la casa a «Plata».
+
+Lo que le pagó al distribuidor no se pasa: esa mercadería ya la anotó el día que llegó. El alquiler adelantado, un equipo o la cuota de un préstamo van a la lista 3. Un depósito al banco no se pasa.
 
 Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota. Y anote el mismo día. De memoria, al final del mes, siempre se olvida algo.
 
@@ -95,9 +99,9 @@ No hace falta anotar cada venta. Con la plata del cajón y su Yape, saca el tota
 1. En la mañana, antes de vender, cuente toda la plata del cajón y anótela arriba de la hoja del día.
 2. En la noche, cuéntela otra vez y réstele lo de la mañana.
 3. Súmele lo que salió del cajón ese día, que anotó en la libreta. Por ejemplo: compras, pagos al distribuidor, gastos, plata para la casa o un depósito al banco. Se suma porque esa plata también vino de lo que vendió.
-4. Súmele todo lo que le llegó ese día por Yape, Plin, tarjeta o transferencia. Lo ve en los movimientos de la app o del banco.
+4. Súmele lo que le pagaron ese día por Yape, Plin, transferencia o tarjeta. Lo de Yape, Plin y transferencias lo ve en la app o el banco, y lo de tarjeta, en el aparato con que cobra. No sume un depósito que hizo usted ni la plata que pasó de otra cuenta suya.
 5. Súmele lo que fió ese día. Lo ve en la lista de lo que le deben.
-6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: lo que le pagaron de fiados de otros días, o el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
+6. Réstele todo lo que entró y no fue venta, al cajón o al Yape. Por ejemplo: lo que le pagaron de fiados de otros días, salvo los que ya dio por perdidos. O el sencillo que trajo de la casa después de contar. También un préstamo, la junta que cobró o la plata que le mandó un familiar.
 
 En el paso 3 va solo la plata que salió del cajón. La mercadería que llegó a crédito, lo que pagó por Yape y los productos que se llevaron no van ahí.
 
@@ -107,11 +111,11 @@ La cuenta: 310 − 50 + 62 + 85 + 15 − 20 = **S/ 402.00**. Son las ventas del 
 
 El pago de la vecina se resta porque no es venta de hoy. Esa venta es del día en que fió, aunque ese día usted todavía no anotara. Se resta igual si le pagó por Yape.
 
-En los movimientos de Yape sale el nombre de quién le pagó: así sabe qué no fue venta. Para no revisar uno por uno, lo mejor es un Yape solo para la tienda. Cómo separar la plata del negocio de la suya está en [esta guía](/blog/yape-plin/#separe-el-dinero-del-negocio-del-suyo). Si su tienda es agente de un banco, guarde esa plata en otra caja: tampoco es venta.
+En los movimientos de Yape sale el nombre de quién le pagó: así sabe qué no fue venta. Para no revisar uno por uno, lo mejor es un Yape solo para la tienda. Cómo separar la plata del negocio de la suya está en [esta guía](/blog/yape-plin/#separe-el-dinero-del-negocio-del-suyo). Si su tienda es agente de un banco, guarde esa plata en otra caja: tampoco es venta. Lo que el banco le paga por ser agente sí es ganancia: súmelo en la cuenta del mes.
 
 Con esta cuenta no sabrá si faltó plata: un faltante parece una venta menos. Si otra persona atiende la caja, conviene anotar cada venta.
 
-Para contar billetes y monedas sin equivocarse, use la parte «Lo que hay» de la herramienta gratis de [cierre de caja](/herramientas/cierre-de-caja/). Si solo cuenta billetes, la herramienta le pedirá lo demás: no hace falta llenarlo.
+Para contar billetes y monedas sin equivocarse, use la parte «Lo que hay» de la herramienta gratis de [cierre de caja](/herramientas/cierre-de-caja/). Si solo la usa para contar, la herramienta le pedirá otros datos: no hace falta llenarlos.
 
 ## Al terminar el mes: cuente su mercadería
 
@@ -123,13 +127,13 @@ De cada producto, anote cuántos tiene y lo que le costó uno. Multiplique, y al
 - **Lo suelto, como el arroz o el azúcar**, péselo y multiplique los kilos por lo que le costó un kilo. Un kilo le costó lo que pagó por el saco, dividido entre los kilos que trae.
 - **Use lo que pagó en su última compra**, no el precio al que vende. Si no se acuerda, mire la nota de su proveedor o pregúntele.
 
-La primera vez es la que más demora. Guarde su lista de precios: el mes que viene solo la corrige.
+La primera vez es la que más demora. Guarde su lista de costos: el mes que viene solo la corrige.
 
 **Si vende comida**, su mercadería son los insumos: lo que compra para cocinar. Cuente al cierre lo que le queda, a lo que le costó. El gas, los envases y los descartables van en «Pagué gastos». Lo que come su familia de la cocina va en «Productos», a lo que le costó.
 
 Lo que se venció, se rompió o se lo robaron ya no está cuando cuenta. La cuenta lo toma como si lo hubiera vendido sin cobrarlo, y eso ya le baja la ganancia. No lo anote como gasto. Si quiere saber cuánto pierde así, anótelo aparte el día que lo bota.
 
-**Si un mes no puede contar**, y su tienda está más o menos igual de llena que al empezar, haga una cuenta a ojo. Solo ese mes, lo que le costó lo vendido será lo que compró, menos los productos para la casa. Pero cada S/ 100 que cambie su mercadería cambia su ganancia en S/ 100. No deje pasar más de tres meses sin contar.
+**Si un mes no puede contar**, y su tienda está más o menos igual de llena que al empezar, haga una cuenta a ojo. Solo ese mes, lo que le costó lo vendido será lo que compró, menos los productos para la casa. Pero cada S/ 100 que cambie su mercadería cambia su ganancia en S/ 100. El mes siguiente, use como mercadería al empezar su último conteo de verdad. No deje pasar más de tres meses sin contar.
 
 ## Al terminar el mes: haga la cuenta
 
@@ -147,7 +151,7 @@ Sume cada columna de su cuaderno. Hágalo por semana y después junte las semana
 
 **3. Los gastos** son la suma de la columna «Pagué gastos», más la parte de este mes de sus pagos de varios meses. Revise la lista de abajo, por si se le olvidó algo.
 
-**4. La ganancia** es lo que vendió, menos lo que le costó lo vendido, menos los gastos.
+**4. La ganancia** es lo que vendió, menos lo que le costó lo vendido, menos los gastos. Si el negocio tiene otros ingresos, como lo que le paga el banco por ser agente, súmelos.
 
 ## Los gastos que se olvidan
 
@@ -156,13 +160,13 @@ Los gastos de todos los días se recuerdan. Los que se pagan una vez al mes o al
 - **El alquiler del local**, aunque lo pague por adelantado. Si paga tres meses juntos, cuente la tercera parte cada mes. La garantía no es gasto: es plata suya que le devuelven al dejar el local.
 - **El alquiler de la casa, si la tienda está en ella.** Reparta según el espacio: si la tienda ocupa la cuarta parte de la casa, esa parte es del negocio.
 - **La luz, el agua y el gas.** Si la tienda está en su casa y llega un solo recibo, cada mes réstele al recibo lo que pagaba antes de abrir la tienda. Si antes pagaba S/ 90, la parte de la tienda es el recibo menos S/ 90. Si no se acuerda, pregunte cuánto paga una vecina con una casa parecida y sin tienda, y use eso.
-- **Cuando pague ese recibo**, del cajón o por Yape, anote la parte de la tienda en «Pagué gastos» y la de la casa en «Plata».
+- **Cuando pague el alquiler de la casa o un recibo compartido**, del cajón o por Yape, sepárelo en dos. Anote la parte de la tienda en «Pagué gastos» y la de la casa en «Plata».
 - **El celular o internet** que usa para el negocio.
 - **Las bolsas, los envases y el papel.**
 - **Los pasajes o el flete** para traer la mercadería.
-- **Lo que le paga a alguien para que le ayude**, aunque sea un sobrino. Va en «Pagué gastos». Lo que se llevan usted y su familia no es gasto: es su pago.
+- **Lo que le paga a alguien para que le ayude**, aunque sea un sobrino. Va en «Pagué gastos». Lo que se llevan usted y los de su casa no es gasto: es su pago.
 - **Los arbitrios y otros pagos a la municipalidad.** Si paga el año de una vez, divídalo entre 12.
-- **Las comisiones**, si le cobran alguna por recibir pagos con tarjeta o por celular.
+- **Las comisiones**, si le cobran alguna por recibir pagos con tarjeta o por celular. La ve cuando le llega el depósito: es lo que falta para llegar a lo que cobró.
 - **Lo que le cobran por un préstamo**, pero no lo que devuelve de lo que le prestaron. Vea «Lo que no es gasto».
 - **El fiado que ya no le van a pagar.** Réstelo el mes en que se da cuenta. Si después se lo pagan, no lo reste en la cuenta del día: así vuelve a su ganancia.
 - **Un equipo que le dura años.** Si compró una congeladora de S/ 1,800 y piensa usarla 5 años, son 60 meses. Cuente S/ 30 cada mes, no S/ 1,800 el mes que la compró.
@@ -242,7 +246,7 @@ Por eso la ganancia se saca con la cuenta, no contando la plata.
 
 ## Qué hacer hoy
 
-1. **Prepare su cuaderno**: las dos páginas de cada día y las tres listas del final.
+1. **Prepare su cuaderno**: las dos páginas de cada día, las tres listas del final y la libreta chica para el cajón.
 2. **Cuente su mercadería el último día de este mes**, a lo que le costó. Es su punto de partida.
 3. **Desde el día siguiente**, cuente la plata del cajón cada mañana y saque sus ventas cada noche.
 4. **Junte los recibos** del alquiler, la luz, el agua y lo demás, y anote cada gasto el día que lo paga.
@@ -261,9 +265,15 @@ Por eso la ganancia se saca con la cuenta, no contando la plata.
 
 La cuenta es la misma. Cambia esto:
 
-- **El cuaderno no reemplaza la boleta.** Dé boleta en cada venta de más de S/ 5, aunque no se la pidan. Por las de hasta S/ 5 que no la tuvieron, emita una boleta al final del día por el total.
-- **En el Nuevo RUS**, su cuota del mes, de S/ 20 o S/ 50, es un gasto más. Esa cuota ya reemplaza al IGV y al impuesto a la renta: no le tiene que sacar el IGV a sus ventas. En la Categoría Especial no hay cuota. El Nuevo RUS es para quien vende y compra hasta S/ 8,000 al mes: la bodega del ejemplo ya no cabe en él.
+- **El cuaderno no reemplaza la boleta.** Dé boleta en cada venta de más de S/ 5, aunque no se la pidan, y en las de menos si se la piden. Por las de hasta S/ 5 que no la tuvieron, lleve un control diario y emita una boleta al final del día por el total. Si no está en el Nuevo RUS y un cliente con RUC le pide factura, dele factura.
+- **Al cerrar, compare «Vendí» con lo que suman sus boletas del día.** Si la diferencia es grande, faltó dar boletas.
+- **En el Nuevo RUS**, su cuota del mes, de S/ 20 o S/ 50, es un gasto más. Esa cuota ya reemplaza al IGV y al impuesto a la renta: no le tiene que sacar el IGV a sus ventas.
+- **El Nuevo RUS es para quien vende y compra hasta S/ 8,000 al mes.** Si un mes pasa de eso, desde ese mes ya no está en él: hable con su contador para elegir su régimen. La bodega del ejemplo ya no cabe en el Nuevo RUS.
+- **La Categoría Especial del Nuevo RUS no paga cuota.** Pero es solo para quien vende únicamente frutas, verduras y productos parecidos en un mercado, o lo que cultiva. Una bodega o un puesto de comida no entran.
 - **En el Régimen Especial, el MYPE Tributario o el General**, el IGV que cobra no es suyo: es de SUNAT. Haga la cuenta con sus ventas sin IGV. Si cobra 18 %, divida lo que vendió entre 1.18. Si su tasa es otra, como en algunos restaurantes y hoteles, la [calculadora del IGV](/herramientas/igv/) le dice cuál usar. Si algunos de sus productos no pagan IGV, esos no se dividen: pregúntele a su contador cuáles son.
 - **En esos tres regímenes**, lo que compra con factura va sin el IGV, porque ese IGV lo descuenta del que paga. Para eso, la factura tiene que cumplir los requisitos de SUNAT. Cuente también su mercadería sin ese IGV. Lo que compra con boleta va con todo lo que pagó, porque ese IGV no se descuenta. Por eso conviene pedir factura cuando compra para el negocio.
-- **Lo que se llevan de la tienda**, en esos tres regímenes, paga IGV como si lo vendiera, sobre su precio de venta. Pídale a su contador cómo declararlo.
-- **Además paga cada mes el impuesto a la renta**, aunque ese mes no gane. En el Régimen Especial es el 1.5 % de lo que vendió sin IGV: réstelo como un gasto más, igual que la cuota del Nuevo RUS. En el MYPE Tributario y el General paga cada mes un adelanto sobre lo que vendió, y al año se ajusta con lo que ganó. Aparte ese adelanto antes de llevarse plata a la casa. Su contador le dice cuánto es.
+- **Sus gastos con factura**, como las bolsas o un equipo, también van sin el IGV. Lo mismo los recibos de luz, agua y teléfono que le sirvan para descontar IGV: pregúntele a su contador cuáles.
+- **El IGV que le paga a SUNAT cada mes no va en «Pagué gastos».** Ya lo sacó de sus ventas y de sus compras. Si lo resta otra vez, lo resta dos veces.
+- **Lo que se llevan de la tienda**, en esos tres regímenes, paga IGV como si lo vendiera. Es el 18 % de su precio de venta sin IGV. Pídale a su contador cómo declararlo.
+- **Además paga cada mes el impuesto a la renta**, aunque ese mes no gane. En el Régimen Especial es el 1.5 % de lo que vendió sin IGV: réstelo como un gasto más, igual que la cuota del Nuevo RUS.
+- **En el MYPE Tributario y el General** paga cada mes un adelanto sobre lo que vendió, y al año se ajusta con lo que ganó. Ese adelanto no va en «Pagué gastos»: apártelo antes de llevarse plata a la casa. Su contador le dice cuánto es.

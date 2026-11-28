@@ -1043,9 +1043,9 @@ No necesariamente. La mercadería que no vendió sigue en sus estantes: es su
 plata, convertida en productos. Por eso la ganancia no se saca restando todo lo
 que compró. Cuente su mercadería el último día del mes, a lo que le costó. Lo
 que le costó lo vendido = mercadería al empezar + lo que compró − mercadería al
-terminar − productos que se llevó a la casa. Con ese número y sus gastos, sabrá
-si ganó. Si algo de la campaña ya no se venderá a su precio, o se vence, ahí sí
-pierde. Si no contó al empezar el mes, este mes no lo sabrá exacto. Cuente el
+terminar − productos para la casa. Con ese número y sus gastos, sabrá si ganó.
+Si algo de la campaña tendrá que venderlo por menos de lo que le costó, o se
+vence, ahí sí pierde. Si no contó al empezar el mes, este mes no lo sabrá exacto. Cuente el
 último día, y desde el mes que viene ya sabrá.
 
 Sale de: [¿Cuánto gana de verdad su
@@ -1070,14 +1070,17 @@ negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
 
 Anótelo el mismo día, aparte de la plata, con lo que fue: «arroz y aceite,
 S/ 12.50». Va a lo que le costó, no al precio de venta. Si lo compró por saco,
-divida lo que pagó por el saco entre los kilos. No es venta ni gasto: es parte
-de lo que se lleva, como la plata. En la cuenta del mes, réstelo de lo que le
-costó lo vendido, porque salió del estante sin venderse. Y compare todo lo que
-se llevó con la ganancia: si se llevó más, la diferencia salió de la plata para
-reponer.
+saque lo que le costó un kilo: lo que pagó por el saco, entre los kilos que
+trae. Multiplíquelo por los kilos que se llevó. Para su cuenta no es venta ni
+gasto: es parte de lo que se lleva, como la plata. En la cuenta del mes, réstelo
+de lo que le costó lo vendido, porque salió del estante sin venderse. Si tiene
+RUC y no está en el Nuevo RUS, para SUNAT sí es venta y paga IGV: pregúntele a
+su contador cómo declararlo.
 
 Sale de: [¿Cuánto gana de verdad su
-negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
+negocio?](https://www.coddvisor.com/blog/cuanto-gana/), verificada el
+28-nov-2026. TUO de la Ley del IGV, arts. 3, inc. a), num. 2, y 15. Revísela con
+su contador.
 
 #### finanzas-10 «Compré una congeladora de S/ 1,800. ¿La resto toda este mes?»
 
@@ -1130,13 +1133,14 @@ Sí. La cuota del Nuevo RUS es un gasto más del mes, como el alquiler. Esa cuot
 ya reemplaza al IGV y al impuesto a la renta: no le tiene que sacar el IGV a sus
 ventas. Es de S/ 20 si vende hasta S/ 5,000 al mes y compra hasta S/ 5,000 al
 mes. Si en un mes sus ventas o sus compras pasan de S/ 5,000, hasta S/ 8,000,
-ese mes paga S/ 50.
+ese mes paga S/ 50. Si pasan de S/ 8,000, desde ese mes ya no está en el Nuevo
+RUS: hable con su contador para elegir su régimen.
 
 Sale de: [¿Cuánto gana de verdad su
 negocio?](https://www.coddvisor.com/blog/cuanto-gana/), verificada el
 28-nov-2026, y [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/),
-verificada el 22-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 4, 7.1, 8 y 11.
-Revísela con su contador.
+verificada el 22-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 3.1, 4, 7.1, 8, 11 y
+12.1. Revísela con su contador.
 
 ### Marketing y clientes (`marketing`)
 
@@ -1526,8 +1530,8 @@ solicitud por guía. Cada uno, al publicarse:
 |---|---|---|
 | 1 | [¿Cuánto gana de verdad su negocio?](https://www.coddvisor.com/blog/cuanto-gana/), 28-nov-2026 | `finanzas-06` a `finanzas-13` |
 
-La 1 lleva norma solo en su parte «Si tiene RUC», y de sus preguntas solo
-`finanzas-13`.
+La 1 lleva norma solo en su parte «Si tiene RUC», y de sus preguntas, solo en
+`finanzas-09` (la parte de quien tiene RUC) y en `finanzas-13`.
 
 ### Por tema
 
