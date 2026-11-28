@@ -36,6 +36,35 @@ describe('parte el texto en las órdenes que la terminal corre por separado', ()
     assert.deepEqual(palabras('cat < entrada.txt &> /dev/null'), [['cat']]);
     assert.deepEqual(palabras('npm test >> registro.log'), [['npm', 'test']]);
   });
+
+  test('guarda los archivos a los que la orden escribe, no los que lee ni la salida que copia (2>&1)', () => {
+    const salidas = (texto) => leerOrden(texto).map((o) => o.salidas.map((s) => s.texto));
+    assert.deepEqual(salidas('echo hola > /tmp/x 2>&1'), [['/tmp/x']]);
+    assert.deepEqual(salidas('npm test >> registro.log 2> errores.log'), [['registro.log', 'errores.log']]);
+    assert.deepEqual(salidas('cat < entrada.txt &> /dev/null'), [['/dev/null']]);
+    assert.deepEqual(salidas('a >| forzado.txt; b >&2; exec 3<> doble.txt'), [['forzado.txt'], [], ['doble.txt']]);
+    assert.deepEqual(salidas('a >& todo.log'), [['todo.log']]);
+    assert.deepEqual(salidas("cat > nota.md <<'EOF'\nhola\nEOF"), [['nota.md']]);
+  });
+
+  test('las redirecciones de zsh que escriben aunque el archivo exista (>! >>! &>! >>|)', () => {
+    const salidas = (texto) => leerOrden(texto).map((o) => o.salidas.map((s) => s.texto));
+    assert.deepEqual(salidas('echo a >! uno; echo b >>! dos; echo c &>! tres; echo d >>| cuatro; echo e >!cinco'), [['uno'], ['dos'], ['tres'], ['cuatro'], ['cinco']]);
+    assert.deepEqual(palabras('echo a >! uno'), [['echo', 'a']]);
+  });
+
+  test('una redirección sola, sin programa, también es una orden: vacía el archivo', () => {
+    const [orden, ...otras] = leerOrden('> /tmp/vacio.txt');
+    assert.deepEqual(otras, []);
+    assert.deepEqual(orden.palabras, []);
+    assert.deepEqual(orden.salidas.map((s) => s.texto), ['/tmp/vacio.txt']);
+  });
+
+  test('el archivo de salida que sale de una variable dice que cambia', () => {
+    const [orden] = leerOrden('echo x > "$HOME/notas.txt"');
+    assert.equal(orden.salidas[0].texto, '$HOME/notas.txt');
+    assert.equal(orden.salidas[0].cambia, true);
+  });
 });
 
 describe('quita las comillas como la terminal', () => {

@@ -9,6 +9,7 @@ import { herramientas } from '../../datos/herramientas';
 import { pie } from '../../datos/navegacion';
 import { listas } from '../../../servidor/firma.js';
 import { PLAZO_DIAS_HABILES } from '../../../servidor/libro.js';
+import { conVersion } from '../../layouts/version';
 
 // Nombre de cada página para mostrarlo en vez de su dirección. Sale de las mismas listas que el
 // menú y el blog: una página nueva aparece con su nombre sin tocar el panel.
@@ -29,11 +30,11 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <!-- preguntas.js arma la firma de cada pregunta con la misma regla que el sitio. -->
 <!-- Sin sesión guardada, directo a «Entrar», antes de mostrar nada del panel. sesion.js ya cargó. -->
 <script slot="cabeza" is:inline>if (!window.CoddvisorSesion || !window.CoddvisorSesion.hay()) { document.documentElement.setAttribute('data-saliendo', ''); location.replace('/equipo/entrar/'); }</script>
-<script slot="cabeza" is:inline src="/preguntas.js" defer></script>
-<script slot="cabeza" is:inline src="/equipo/cifras.js" defer></script>
+<script slot="cabeza" is:inline src={conVersion('/preguntas.js')} defer></script>
+<script slot="cabeza" is:inline src={conVersion('/equipo/cifras.js')} defer></script>
 <!-- La pestaña Reclamaciones va antes que panel.js, que la abre. -->
-<script slot="cabeza" is:inline src="/equipo/reclamaciones.js" defer></script>
-<script slot="cabeza" is:inline src="/equipo/panel.js" defer></script>
+<script slot="cabeza" is:inline src={conVersion('/equipo/reclamaciones.js')} defer></script>
+<script slot="cabeza" is:inline src={conVersion('/equipo/panel.js')} defer></script>
 <script type="application/json" id="titulos" set:html={JSON.stringify(titulos).replace(/</g, '\\u003c')}></script>
 <!-- Cómo firma quien pregunta en una guía: las mismas listas del sitio (servidor/firma.js). -->
 <script type="application/json" data-firma-listas set:html={JSON.stringify(listas).replace(/</g, '\\u003c')}></script>
@@ -116,8 +117,10 @@ for (const [ruta, md] of Object.entries(archivos)) {
           <label for="serie-hasta">Hasta</label>
           <input id="serie-hasta" name="hasta" type="date" required>
         </div>
-        <button type="submit" class="boton-2 boton-chico">Ver esas fechas</button>
-        <button type="button" class="boton-2 boton-chico" data-serie-quitar hidden>Volver al gráfico</button>
+        <div class="tabla-filtro-acciones">
+          <button type="submit" class="boton-2">Ver esas fechas</button>
+          <button type="button" class="boton-2" data-serie-quitar hidden>Volver al gráfico</button>
+        </div>
       </form>
       <p class="estado" data-serie-estado role="status" aria-live="polite"></p>
       <div class="tabla-envoltura"><table data-tabla-serie>
@@ -270,6 +273,7 @@ for (const [ruta, md] of Object.entries(archivos)) {
 <div data-panel="reclamaciones" class="eq-panel" hidden>
   <p class="estado" data-recl-estado role="status" aria-live="polite"></p>
   <p class="aviso-panel" data-recl-sin-correo hidden>Las copias y las respuestas no salen por correo: falta la clave de Resend en la bóveda de Supabase (resend_api_key). Avise a quien administra. Mientras tanto, responda desde equipo@coddvisor.com y guarde aquí la respuesta.</p>
+  <p class="aviso-panel" data-recl-sin-sello hidden></p>
   <p class="aviso-panel" data-recl-feriados hidden></p>
   <section class="tarjeta" aria-labelledby="rc-n-t">
     <h2 id="rc-n-t">Por responder <span class="pr-cuenta" data-recl-total></span></h2>

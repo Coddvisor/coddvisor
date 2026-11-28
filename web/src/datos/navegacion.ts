@@ -54,7 +54,8 @@ export const menu: Grupo[] = [
 export const llamado: Enlace = { texto: 'Quiero probarlo', href: '/#contacto' };
 
 // Pie de página: repite el menú agrupado, para quien llega al final y no encontró lo que buscaba.
-export const pie: { titulo: string; enlaces: Enlace[] }[] = [
+// `conLibro`: el grupo termina con el enlace al libro de reclamaciones (EnlaceLibro). Uno solo lo lleva.
+export const pie: { titulo: string; enlaces: Enlace[]; conLibro?: boolean }[] = [
   { titulo: 'Producto', enlaces: [...productos, { texto: 'Cómo una venta mueve todo', href: '/#recorrido' }, { texto: 'Cómo funciona', href: '/como-funciona/' }] },
   {
     titulo: 'Herramientas gratis',
@@ -66,6 +67,7 @@ export const pie: { titulo: string; enlaces: Enlace[] }[] = [
   },
   {
     titulo: 'Coddvisor',
+    conLibro: true,
     enlaces: [
       { texto: 'Para quién es', href: '/#para' },
       { texto: 'En qué etapa estamos', href: '/#etapa' },

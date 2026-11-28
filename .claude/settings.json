@@ -93,7 +93,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^(Bash|Monitor|mcp__.*)$",
+        "matcher": "^(Bash|Monitor|Edit|Write|MultiEdit|NotebookEdit|mcp__.*)$",
         "hooks": [
           {
             "type": "command",

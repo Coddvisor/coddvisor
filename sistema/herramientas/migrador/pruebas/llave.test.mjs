@@ -216,7 +216,10 @@ describe('los flujos de GitHub', () => {
   test('el ensayo en Supabase usa su imagen fijada, migra como postgres y no ve secretos', async () => {
     const texto = await flujo('ensayo-en-supabase.yml');
     assert.match(disparadores(texto), /^\non:\n\s+workflow_call:\s*$/, 'solo lo llaman otros flujos');
-    assert.match(texto, /image: public\.ecr\.aws\/supabase\/postgres:17\.[0-9.]+@sha256:[0-9a-f]{64}/, 'la imagen de Supabase, fijada por su huella');
+    // Del registro de GitHub, con la huella del archivo que publica Supabase. El
+    // registro público de Amazon limita a quien baja sin cuenta: el 28-nov-2026
+    // frenó una revisión de main («toomanyrequests: Data limit exceeded»).
+    assert.match(texto, /image: ghcr\.io\/supabase\/postgres:17\.[0-9.]+@sha256:[0-9a-f]{64}/, 'la imagen de Supabase, del registro de GitHub y fijada por su huella');
     assert.match(texto, /rolsuper/, 'comprueba que postgres no sea superusuario');
     assert.match(texto, /postgresql:\/\/postgres:/, 'migra como postgres');
     assert.match(texto, /permisos-en-supabase\.sql/);
