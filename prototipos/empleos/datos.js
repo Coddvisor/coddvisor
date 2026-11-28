@@ -17,9 +17,13 @@ window.EMPLEOS_DATOS = {
   },
 
   // Los planes del negocio. Lo que cambia por plan es un dato, nunca un «si el plan es…».
-  // Publicar o renovar un aviso usa una publicación del mes; vuelven el día 1. Ver y hablar
-  // con los postulantes no se cuenta ni se cobra en ningún plan. Los precios son de
-  // ejemplo, con IGV incluido, para probar con dueños: los decide el fundador.
+  // Publicar o renovar un aviso usa una publicación. En el plan gratis vuelven el día 1 de
+  // cada mes; un plan pagado dura 30 días desde que se paga. Ver y hablar con los
+  // postulantes no se cuenta ni se cobra en ningún plan. Los precios son de ejemplo, con
+  // IGV incluido, para probar con dueños: los decide el fundador.
+  // Por qué estas cifras (arquitectura/propuestas/empleos.md, «Los planes»): el precio por
+  // publicación baja con el volumen (S/ 19 suelta, S/ 4.08 en Contrata seguido, S/ 3.30 en
+  // Varias sedes) y cada plan conviene desde unas 3 publicaciones sueltas.
   planes: [
     {
       clave: 'gratis', nombre: 'Gratis', precioMensual: 0, publicacionesPorMes: 3, personas: 1,
@@ -27,14 +31,14 @@ window.EMPLEOS_DATOS = {
       incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat y WhatsApp con los postulantes', 'Una persona revisa los postulantes'],
     },
     {
-      clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 15, personas: 3,
+      clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 12, personas: 3,
       para: 'Para el negocio que siempre está buscando gente: restaurantes, tiendas, reparto.',
-      incluye: ['15 publicaciones al mes', 'Hasta 3 personas del negocio revisan postulantes', 'Plantillas de aviso propias', 'Todo lo del plan gratis'],
+      incluye: ['12 publicaciones al mes', 'Hasta 3 personas del negocio revisan postulantes', 'Plantillas de aviso propias', 'Todo lo del plan gratis'],
     },
     {
-      clave: 'sedes', nombre: 'Varias sedes', precioMensual: 99, publicacionesPorMes: 40, personas: 10,
+      clave: 'sedes', nombre: 'Varias sedes', precioMensual: 99, publicacionesPorMes: 30, personas: 10,
       para: 'Para el negocio con dos o más locales.',
-      incluye: ['40 publicaciones al mes', 'Hasta 10 personas, cada una con su sede', 'Avisos y postulantes ordenados por sede', 'Todo lo del plan Contrata seguido'],
+      incluye: ['30 publicaciones al mes', 'Hasta 10 personas, cada una con su sede', 'Avisos y postulantes ordenados por sede', 'Todo lo del plan Contrata seguido'],
     },
   ],
   // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
@@ -64,6 +68,8 @@ window.EMPLEOS_DATOS = {
 
   parametros: {
     planInicial: 'gratis',
+    diasDelPlanPagado: 30,        // un plan pagado dura esto desde el día en que se paga
+    avisoAntesDeVencerDias: 3,    // cuántos días antes se avisa que el plan vence (se renueva a mano: Yape no cobra solo)
     duracionAvisoDias: 30,        // un aviso vence solo; se renueva con un toque
     plazoRespuestaDias: 10,       // sin respuesta en este plazo, la postulación se cierra con un mensaje amable
     avisosActivosSinRuc: 2,       // sin RUC verificado se publica, con este tope a la vez

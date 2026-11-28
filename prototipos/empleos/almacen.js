@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.EMPLEOS_DATOS;
-  var CLAVE = 'coddvisor-empleos-prototipo-v3'; // v3: tipos de puesto, estudios y planes de pago
+  var CLAVE = 'coddvisor-empleos-prototipo-v4'; // v4: planes de 30 días con cobro proporcional
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -49,6 +49,7 @@
       opiniones: [],
       reportes: [],
       compras: [], // libro: lo que pagó cada negocio, nunca se borra
+      suscripciones: [], // libro: cada plan pagado, con su desde y su hasta; nunca se borra
       alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'whatsapp' }],
     };
 
@@ -136,7 +137,7 @@
     return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, estudios: estudios, consentimiento: hoyReal() - 30 };
   }
   function empresa(id, cuentaId, nombre, rubro, distrito, rucVerificado, descripcion, historico) {
-    return { id: id, cuentaId: cuentaId, plan: D.parametros.planInicial, nombre: nombre, rubro: rubro, distrito: distrito, ruc: null, rucVerificado: rucVerificado, descripcion: descripcion, historico: historico };
+    return { id: id, cuentaId: cuentaId, nombre: nombre, rubro: rubro, distrito: distrito, ruc: null, rucVerificado: rucVerificado, descripcion: descripcion, historico: historico };
   }
 
   // ---------- Ayudas puras ----------
@@ -283,19 +284,36 @@
     var d = new Date(dia * DIA_MS);
     return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DIA_MS);
   }
-  function planDe(empresaId) {
-    var clave = empresa_(empresaId).plan || D.parametros.planInicial;
-    return D.planes.filter(function (p) { return p.clave === clave; })[0];
+  // El ciclo vigente del negocio. Un plan pagado dura 30 días desde que se paga; si sube de
+  // plan a mitad de camino, la mejora se anota con el mismo «hasta» y el ciclo sigue siendo
+  // el mismo (las publicaciones usadas siguen contando). Sin plan pagado vigente, el ciclo es
+  // el mes calendario del plan gratis.
+  function cicloActual(empresaId) {
+    var h = estado.hoy;
+    var vigentes = estado.suscripciones.filter(function (x) { return x.empresaId === empresaId && x.desde <= h && h < x.hasta; })
+      .sort(function (x, y) { return y.desde - x.desde || estado.suscripciones.indexOf(y) - estado.suscripciones.indexOf(x); });
+    if (vigentes.length) {
+      var v = vigentes[0];
+      return { id: 'pago-' + v.hasta, pagado: true, plan: planPorClave(v.plan), desde: v.desde, hasta: v.hasta, vuelven: v.hasta };
+    }
+    return { id: 'mes-' + mesDe(h), pagado: false, plan: planPorClave(D.parametros.planInicial), desde: null, hasta: null, vuelven: primerDiaDelMesSiguiente(h) };
   }
+  // Un plan pagado que ya está comprado para después del vigente (renovó antes de que venza).
+  function suscripcionSiguiente(empresaId) {
+    var h = estado.hoy;
+    return estado.suscripciones.filter(function (x) { return x.empresaId === empresaId && x.desde > h; }).sort(function (x, y) { return x.desde - y.desde; })[0] || null;
+  }
+  function planPorClave(clave) { return D.planes.filter(function (p) { return p.clave === clave; })[0]; }
+  function cicloDe(x) { return x.ciclo || ('mes-' + mesDe(x.fecha)); }
   function cupoDelMes(empresaId) {
-    var plan = planDe(empresaId);
-    var mes = mesDe(estado.hoy);
+    var ciclo = cicloActual(empresaId);
     var usadas = 0;
     estado.avisos.forEach(function (a) {
       if (a.empresaId !== empresaId) return;
-      a.historial.forEach(function (x) { if (x.publicacion && !x.pagada && mesDe(x.fecha) === mes) usadas += 1; });
+      a.historial.forEach(function (x) { if (x.publicacion && !x.pagada && cicloDe(x) === ciclo.id) usadas += 1; });
     });
-    return { plan: plan, usadas: usadas, total: plan.publicacionesPorMes, quedan: Math.max(0, plan.publicacionesPorMes - usadas), vuelven: primerDiaDelMesSiguiente(estado.hoy) };
+    var total = ciclo.plan.publicacionesPorMes;
+    return { plan: ciclo.plan, ciclo: ciclo, usadas: usadas, total: total, quedan: Math.max(0, total - usadas), vuelven: ciclo.vuelven };
   }
   function avisosActivosDe(empresaId) {
     return estado.avisos.filter(function (a) { return a.empresaId === empresaId && a.estado === 'activo'; });
@@ -309,6 +327,7 @@
     postulanteDeCuenta: postulanteDeCuenta, empresaDeCuenta: empresaDeCuenta, mensajesDe: mensajesDe,
     postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta,
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
+    cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
   };
 })();

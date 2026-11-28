@@ -57,11 +57,13 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
    una suelta por S/ 19 (el pago es simulado) y «Ver planes». Avance hasta
    el día 1 del mes siguiente: vuelven solas. Renovar un aviso vencido
    también usa una.
-9. **Los planes.** Como Rosa, entre a «Planes»: Gratis, Contrata seguido y
-   Varias sedes, la publicación suelta y lo que trae Coddvisor ERP (el sistema
-   de gestión).
-   Elija uno y pague con Yape, Plin o tarjeta (simulado): su cupo cambia al
-   momento.
+9. **Los planes.** Como Rosa, entre a «Planes». Mueva la calculadora
+   («¿Cuántos avisos publica al mes?») y vea cuál le conviene. Elija
+   Contrata seguido (12 por S/ 49) y pague con Yape, Plin o tarjeta (el pago
+   es simulado): el plan dura 30 días desde hoy. Avance 10 días y suba a
+   Varias sedes (30 por S/ 99): paga solo la diferencia por los días que
+   faltan. A 3 días de vencer, el panel ofrece renovar; si no renueva, vuelve
+   al gratis sin cobros.
 10. **Tipos de trabajador.** En la portada, los atajos Oficios y atención,
     Técnicos, Profesionales y Prácticas, y el filtro «Acepta sin
     experiencia». Al publicar, elija «Prácticas preprofesionales»: verá lo

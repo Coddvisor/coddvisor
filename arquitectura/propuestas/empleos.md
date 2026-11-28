@@ -231,34 +231,89 @@ dos caminos para quien necesita más:
 ### La propuesta
 
 Son datos (`planes` en `prototipos/empleos/datos.js`). Los precios, con IGV
-incluido, son **hipótesis para probar con dueños**, no decisiones:
+incluido, son **hipótesis para probar con dueños**, no decisiones. Se ajustó
+el 28-nov-2026: Contrata seguido baja a 12 publicaciones y Varias sedes a 30.
 
 | | Gratis | Publicación suelta | Contrata seguido | Varias sedes |
 |---|---|---|---|---|
-| Precio | S/ 0 | S/ 19 cada una | S/ 49 al mes | S/ 99 al mes |
-| Publicaciones al mes | 3 | Una más, sin cambiar de plan | 15 | 40 |
+| Precio | S/ 0 | S/ 19 cada una | S/ 49 por 30 días | S/ 99 por 30 días |
+| Publicaciones | 3 al mes | Una más, sin cambiar de plan | 12 | 30 |
+| Precio por publicación | | S/ 19 | S/ 4.08 | S/ 3.30 |
+| Le conviene si publica al mes | 1 a 5 | Cuando se le acaban | 6 a 14 | 15 o más |
 | Personas del negocio que revisan postulantes | 1 | | 3 | 10, cada una con su sede |
-| Para quién | Contrata de vez en cuando | Se le acabaron las del mes | Busca gente cada mes | Tiene dos o más locales |
 
 Y una quinta vía, la que conviene a Coddvisor: **quien usa Coddvisor ERP suma
 10 publicaciones al mes sin pagar aparte**, y la persona que
 contrata entra a su equipo con un toque. Así Empleos lleva al sistema y el
 sistema le da más valor a Empleos.
 
-**Por qué estos precios, como punto de partida.** Un aviso de pago en las
-bolsas grandes del país cuesta varias veces más; las cifras con nombre están
-en las notas privadas. Con S/ 19, una publicación suelta cuesta menos que
-medio día de sueldo mínimo y se paga con Yape. S/ 49 al mes se
-justifica si el negocio publica más de dos avisos sueltos al mes. Si
-Coddvisor ERP llega a costar alrededor de S/ 70 al mes, como la emisión
-electrónica de referencia del informe de arquitectura, Empleos no debería
-costar más que el sistema entero.
+### Por qué estas cifras: un cobro proporcional
 
-**Cómo se prueban.** En las pruebas con dueños se pregunta en voz alta:
-«¿pagaría S/ 19 por publicar uno más?». Después se mide en el sistema:
-cuántos negocios agotan las tres publicaciones del mes, cuántos pagan una
-suelta y cuántos pasan a un plan. Con eso se ajustan los precios, que son
-datos.
+Las cuatro reglas que se usaron:
+
+1. **El precio por publicación baja con el volumen.** S/ 19 la suelta, S/ 4.08
+   en Contrata seguido y S/ 3.30 en Varias sedes, 19 % menos. Quien publica
+   más paga menos por cada aviso, pero nunca menos de lo que cuesta atenderlo
+   (punto 4).
+2. **Cada escalón se salta en el mismo punto.** Un plan conviene cuando el
+   negocio ya compraría unas tres publicaciones sueltas:
+   - Gratis más 3 sueltas cuesta S/ 57, más que Contrata seguido.
+   - Contrata seguido más 3 sueltas cuesta S/ 106, más que Varias sedes.
+   - Por eso los cortes caen en 6 y en 15 avisos al mes.
+   - La página de planes trae una calculadora: el negocio mueve cuántos
+     avisos publica y ve cuál le conviene.
+3. **Nunca conviene comprar dos planes chicos.** Dos Contrata seguido cuestan
+   S/ 98 por 24 publicaciones; Varias sedes cuesta S/ 99 por 30, y además trae
+   las sedes y más personas.
+4. **Cada plan deja margen aunque se usen todas sus publicaciones.**
+   - Los costos por aviso son, sobre todo, los mensajes de WhatsApp a los
+     postulantes y la comisión del pago. Un mensaje cuesta unos S/ 0.10; desde
+     el 1 de octubre de 2026 también se cobran las respuestas. Cobrar con
+     tarjeta cuesta de 3.4 % a 4.5 % más IGV, y con Yape, de 1.5 % a 3 %.
+     Todas son cifras de fuentes secundarias.
+   - Con un costo supuesto de S/ 2 por aviso, Contrata seguido gasta hasta
+     S/ 24 de S/ 49 y Varias sedes hasta S/ 60 de S/ 99.
+   - Para que el costo no crezca con cada postulante, WhatsApp se usa solo
+     para lo importante: le interesa, entrevista, resultado y un resumen de
+     avisos nuevos. Lo demás va dentro de la página.
+
+**Frente a lo que cobra el mercado.** Un aviso de pago en las bolsas grandes
+del país cuesta varias veces más; las cifras con nombre están en las notas
+privadas. Con S/ 19, una publicación suelta cuesta menos que medio día de
+sueldo mínimo. Si Coddvisor ERP llega a costar alrededor de S/ 70 al mes, como
+la emisión electrónica de referencia del informe de arquitectura, Empleos no
+debería costar más que el sistema entero.
+
+### Cómo se cobra
+
+- **Un plan pagado dura 30 días desde el día en que se paga**, no el mes
+  calendario. Así nadie pierde días por pagar a fin de mes. El plan gratis
+  sí va por mes calendario: sus publicaciones vuelven el día 1.
+- **Subir de plan cobra la diferencia proporcional a los días que faltan.** Si
+  quedan 20 de 30 días, pasar de S/ 49 a S/ 99 cuesta S/ 50 × 20 ÷ 30 = S/ 33,
+  redondeado al sol. El plan sigue venciendo el mismo día y las publicaciones
+  usadas siguen contando.
+- **Bajar de plan o volver al gratis empieza cuando termina el plan actual.**
+  No se devuelve nada, porque nada se cobró por adelantado de más.
+- **Nada se cobra solo.** Yape no permite cobros automáticos, y un cargo
+  sorpresa rompe la confianza. Tres días antes de vencer, el panel avisa y
+  ofrece renovar. Si el negocio no renueva, vuelve al gratis y sus avisos
+  siguen activos.
+- **Cada pago queda anotado y no se borra:** qué plan, desde cuándo, hasta
+  cuándo y cuánto. Cada pago lleva su comprobante.
+
+**Pago anual, para después.** Pagar 10 meses y recibir 12 (S/ 490 y S/ 990)
+sirve a quien ya probó un plan. Se suma como un dato cuando haya clientes que
+lo pidan.
+
+**Cómo se prueban.**
+- En las pruebas con dueños se pregunta en voz alta: «¿pagaría S/ 19 por
+  publicar uno más?» y «¿pagaría S/ 49 por 12 al mes?».
+- Después se mide en el sistema:
+  - cuántos negocios agotan las publicaciones gratis;
+  - cuántos pagan sueltas y cuántos pasan a un plan;
+  - cuántas publicaciones de cada plan se usan de verdad.
+- Con eso se ajustan los precios, que son datos.
 
 ### Lo que no se cobra en ningún plan
 

@@ -36,7 +36,19 @@
     return '<span class="etiqueta ' + (t.practicas ? 'etiqueta-marca' : '') + '">' + h(t.corto) + '</span>' +
       (a.sinExperiencia ? '<span class="etiqueta etiqueta-correcta">Acepta sin experiencia</span>' : '');
   }
-  function planActual(e) { return D.planes.filter(function (x) { return x.clave === (e.plan || P.planInicial); })[0]; }
+  function planActual(e) { return A.cicloActual(e.id).plan; }
+  // Lo que cuesta publicar «n» avisos en un mes con un plan, pagando sueltas las que falten.
+  function costoDelMes(plan, n) { return plan.precioMensual + Math.max(0, n - plan.publicacionesPorMes) * D.publicacionSuelta.precio; }
+  // Desde cuántas publicaciones al mes un plan sale más barato que todos los más baratos que él.
+  function convieneDesde(plan) {
+    var menores = D.planes.filter(function (x) { return x.precioMensual < plan.precioMensual; });
+    for (var n = 1; n <= 200; n++) {
+      var mejorMenor = Math.min.apply(null, menores.map(function (x) { return costoDelMes(x, n); }));
+      if (costoDelMes(plan, n) < mejorMenor) return n;
+    }
+    return null;
+  }
+  function soles2(monto) { return new Intl.NumberFormat(D.pais.idioma, { style: 'currency', currency: D.pais.moneda, minimumFractionDigits: 2 }).format(monto); }
   function experiencia(clave) { return D.experiencias.filter(function (x) { return x.clave === clave; })[0].texto; }
   function sesion() {
     var s = E().sesion;
@@ -64,8 +76,37 @@
   }
   function insignia(e) {
     return e.rucVerificado
-      ? '<span class="etiqueta etiqueta-correcta" title="El negocio validó su RUC">✓ RUC verificado</span>'
+      ? '<span class="etiqueta etiqueta-correcta" title="El negocio validó su RUC">' + icono('escudo') + 'RUC verificado</span>'
       : '<span class="etiqueta">Sin RUC verificado</span>';
+  }
+  // Íconos de trazo, del mismo estilo que el sitio. Decorativos: el texto de al lado dice lo mismo.
+  var ICONOS = {
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    maletin: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+    corazon: '<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
+    escudo: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    rayo: '<path d="M13 2 3 14h8l-1 8 10-12h-8z"/>',
+    usuarios: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
+    buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    birrete: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+    moneda: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/>',
+  };
+  function icono(nombre) {
+    return '<svg class="icono" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
+  }
+  // Las iniciales del negocio o de la persona, en un tono de la marca que sale de su nombre.
+  var TONOS_AVATAR = ['var(--cobalto)', 'var(--azul-real)', 'var(--celeste-oscuro)', 'var(--ambar-tostado)', 'var(--correcto)'];
+  function avatar(nombre, grande) {
+    var partes = String(nombre).split(' ').filter(Boolean);
+    var iniciales = (partes[0] || '?').charAt(0) + (partes[1] ? partes[1].charAt(0) : '');
+    var suma = 0;
+    for (var i = 0; i < nombre.length; i++) suma += nombre.charCodeAt(i);
+    return '<span class="avatar' + (grande ? ' avatar-grande' : '') + '" style="background:' + TONOS_AVATAR[suma % TONOS_AVATAR.length] + '" aria-hidden="true">' + h(iniciales.toUpperCase()) + '</span>';
   }
   function lineas(texto) { return String(texto || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); }
 
@@ -155,15 +196,18 @@
     var e = A.empresa(a.empresaId);
     var c = A.cifraDeRespuesta(e.id);
     var ya = s.postulante && E().postulaciones.some(function (p) { return p.avisoId === a.id && p.postulanteId === s.postulante.id; });
+    var nuevo = E().hoy - a.publicado <= 2;
     return '<a class="tarjeta tarjeta-enlace aviso-tarjeta" href="#/aviso/' + a.id + '">' +
+      '<div class="aviso-cabeza">' + avatar(e.nombre) + '<div class="aviso-empresa"><div class="empresa-linea">' + h(e.nombre) +
+      (e.rucVerificado ? '<span class="verificado" title="RUC verificado">' + icono('escudo') + '</span>' : '') + '</div>' +
+      '<div class="nota">' + icono('pin') + h(a.distrito) + '</div></div>' +
+      (ya ? '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Ya postuló</span>' : nuevo ? '<span class="etiqueta etiqueta-nuevo">Nuevo</span>' : '') + '</div>' +
       '<h3>' + h(a.titulo) + '</h3>' +
-      '<div class="empresa-linea">' + h(e.nombre) + '</div>' +
-      '<div>' + (tipoPuesto(a.tipo).practicas ? '<span class="nota">Subvención </span>' : '') + sueldo(a.sueldo) + '</div>' +
-      '<div class="fila separado" style="margin-top:var(--espacio-3)">' + etiquetasTipo(a) + insignia(e) +
-      '<span class="etiqueta">' + h(a.distrito) + '</span><span class="etiqueta">' + h(a.jornada) + '</span>' +
-      (c ? '<span class="etiqueta ' + (c.porcentaje < 60 ? 'etiqueta-aviso' : 'etiqueta-marca') + '">Responde al ' + c.porcentaje + '%</span>' : '') +
-      (ya ? '<span class="etiqueta etiqueta-correcta">Ya postuló</span>' : '') + '</div>' +
-      '<p class="nota" style="margin:var(--espacio-2) 0 0">Publicado ' + h(cuando(a.publicado)) + '</p></a>';
+      '<div class="aviso-sueldo">' + (tipoPuesto(a.tipo).practicas ? '<span class="nota">Subvención </span>' : '') + sueldo(a.sueldo) + '</div>' +
+      '<div class="fila">' + etiquetasTipo(a) + '<span class="etiqueta">' + icono('reloj') + h(a.jornada) + '</span>' +
+      (e.rucVerificado ? '' : '<span class="etiqueta">Sin RUC verificado</span>') + '</div>' +
+      '<div class="aviso-pie"><span class="nota">Publicado ' + h(cuando(a.publicado)) + '</span>' +
+      (c ? '<span class="respuesta' + (c.porcentaje < 60 ? ' baja' : '') + '">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%</span>' : '') + '</div></a>';
   }
   function chat(p, yo) {
     var lista = A.mensajesDe(p.id);
@@ -204,7 +248,7 @@
     }
     return '<header class="cabecera"><div class="cabecera-dentro">' +
       '<a class="marca" href="#/sitio" title="Ir al sitio de Coddvisor"><picture><source srcset="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" media="(prefers-color-scheme: dark)"><img src="../../marca/logo/coddvisor-logotipo-horizontal.svg" alt="Coddvisor"></picture></a>' +
-      '<a class="marca marca-producto" href="#/">Empleos</a>' +
+      '<a class="marca" href="#/"><span class="pildora-empleos">Empleos</span></a>' +
       '<nav class="cabecera-acciones" aria-label="Cuenta">' + derecha + '</nav></div></header>';
   }
   function modoPrueba() {
@@ -270,18 +314,31 @@
       var vx = A.empresa(x.empresaId).rucVerificado ? 1 : 0, vy = A.empresa(y.empresaId).rucVerificado ? 1 : 0;
       return vy - vx || y.publicado - x.publicado;
     });
-    var html = '<section class="portada"><div class="portada-dentro">' +
+    var activos = E().avisos.filter(function (a) { return a.estado === 'activo'; });
+    var conRuc = E().empresas.filter(function (e) { return e.rucVerificado && activos.some(function (a) { return a.empresaId === e.id; }); }).length;
+    var html = '<section class="portada"><div class="portada-dentro portada-rejilla"><div>' +
+      '<p class="ojo ojo-oscuro"><span class="franja-sello"></span>Bolsa de trabajo gratis, hecha en el Perú</p>' +
       '<h1>Trabajo cerca de usted, <span class="resalte">con el sueldo a la vista.</span></h1>' +
       '<p>Postule gratis desde su celular y sepa siempre en qué va su postulación.</p>' +
-      '<form class="buscador" data-form="buscar" role="search">' +
-      '<input type="search" name="q" aria-label="¿Qué trabajo busca?" placeholder="¿Qué trabajo busca? Por ejemplo, cocina" value="' + h(filtros.q) + '">' +
-      '<select name="distrito" aria-label="¿Dónde?"><option value="">Todos los distritos</option>' + D.distritos.map(function (d) { return '<option' + (filtros.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select>' +
+      '<form class="buscador" data-form="buscar" role="search"><label class="buscador-campo">' + icono('buscar') +
+      '<input type="search" name="q" aria-label="¿Qué trabajo busca?" placeholder="¿Qué trabajo busca? Por ejemplo, cocina" value="' + h(filtros.q) + '"></label>' +
+      '<label class="buscador-campo">' + icono('pin') + '<select name="distrito" aria-label="¿Dónde?"><option value="">Todos los distritos</option>' + D.distritos.map(function (d) { return '<option' + (filtros.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></label>' +
       '<button class="boton" type="submit">Buscar</button></form>' +
-      '<div class="promesas"><span>Postular es gratis, siempre</span><span>Sueldo en cada aviso</span><span>Siempre sabrá en qué va su postulación</span></div>' +
-      '</div></section>';
+      '<div class="cifras-portada"><div><span class="cifra">' + activos.length + '</span><span>avisos con sueldo a la vista</span></div>' +
+      '<div><span class="cifra">' + conRuc + '</span><span>negocios con RUC verificado</span></div>' +
+      '<div><span class="cifra">S/ 0</span><span>por postular, siempre</span></div></div>' +
+      '</div>' + panelDemo() + '</div></section>';
     var cuantosFiltros = filtros.jornadas.length + (filtros.soloRuc ? 1 : 0) + (filtros.sinExp ? 1 : 0);
     var gratis = D.planes.filter(function (x) { return x.clave === P.planInicial; })[0];
-    var paraNegocios = '<div class="tarjeta separado"><h3>¿Busca personal?</h3><p class="ayuda">' + gratis.publicacionesPorMes + ' avisos gratis al mes, listos en 3 minutos. Ver y hablar con todos sus postulantes no cuesta nada.</p><a class="boton-3 ancho" href="#/entrar/empresa">Publicar un aviso</a></div>';
+    var paraNegocios = '<section class="franja-negocios"><div><p class="ojo ojo-oscuro"><span class="franja-sello"></span>Para negocios</p><h2>¿Busca personal? Publique gratis y vea a todos sus postulantes.</h2>' +
+      '<p>' + gratis.publicacionesPorMes + ' avisos gratis al mes, listos en 3 minutos. Ver y hablar con todos sus postulantes no cuesta nada, en ningún plan.</p></div>' +
+      '<div class="franja-negocios-acciones"><a class="boton-2" href="#/entrar/empresa">Publicar un aviso</a></div></section>';
+    var comoFunciona = '<section class="como-funciona"><p class="ojo"><span class="franja-sello"></span>Cómo funciona</p><h2>Postular le toma un minuto</h2><div class="pasos-portada">' +
+      [['01', 'buscar', 'Busque sin cuenta', 'Filtre por distrito, horario y tipo de puesto. Cada aviso trae el sueldo.'],
+       ['02', 'rayo', 'Postule en un minuto', 'Entre con Google o con su celular. Un perfil rápido, y el CV solo si lo tiene.'],
+       ['03', 'chat', 'Sepa en qué va', 'Vista, le interesa, entrevista. Si la empresa no responde, se lo decimos.']].map(function (x) {
+        return '<div class="paso-portada"><span class="paso-numero">' + x[0] + '</span>' + icono(x[1]) + '<h3>' + h(x[2]) + '</h3><p class="ayuda" style="margin:0">' + h(x[3]) + '</p></div>';
+      }).join('') + '</div></section>';
     // En el celular los filtros se pliegan para que los avisos se vean primero.
     var abiertos = window.matchMedia('(min-width: 60rem)').matches || filtrosAbiertos;
     html += '<div class="marco"><div class="con-filtros"><aside class="filtros" aria-label="Filtros"><details data-filtros' + (abiertos ? ' open' : '') + '><summary class="boton-3">Filtros' + (cuantosFiltros ? ' (' + cuantosFiltros + ')' : '') + '</summary><form data-form="filtros">' +
@@ -289,7 +346,6 @@
       '<h3>Experiencia</h3><label class="check"><input type="checkbox" name="sinExp"' + (filtros.sinExp ? ' checked' : '') + '> Solo avisos que aceptan personas sin experiencia</label>' +
       '<h3>Confianza</h3><label class="check"><input type="checkbox" name="soloRuc"' + (filtros.soloRuc ? ' checked' : '') + '> Solo negocios con RUC verificado</label>' +
       '</form></details>' +
-      '<div class="solo-pc">' + paraNegocios + '</div>' +
       '</aside><section aria-live="polite"><nav class="selector-columnas" aria-label="Tipo de puesto">' + ATAJOS.map(function (x, i) {
         var activo = x.tipos.join() === filtros.tipos.join();
         return '<button type="button" class="' + (activo ? 'boton-2' : 'boton-3') + '" data-accion="atajo" data-i="' + i + '"' + (activo ? ' aria-pressed="true"' : '') + '>' + h(x.texto) + '</button>';
@@ -298,8 +354,26 @@
     html += lista.length
       ? '<div class="lista-avisos">' + lista.map(function (a) { return tarjetaAviso(a, s); }).join('') + '</div>'
       : '<div class="tarjeta"><p>No encontramos avisos con eso.</p><p class="ayuda">Pruebe con otro distrito o quite algunos filtros.</p></div>';
-    html += '<div class="solo-celular">' + paraNegocios + '</div></section></div></div>';
+    html += '</section></div>' + comoFunciona + paraNegocios + '</div>';
     return { sinMarco: true, html: html };
+  }
+
+  // La tarjeta de la derecha en la portada: cómo se ve una postulación por dentro.
+  // Ilustra el producto con datos de ejemplo; para un lector de pantalla es decorativa.
+  function panelDemo() {
+    var a = E().avisos.filter(function (x) { return x.estado === 'activo'; })[0];
+    if (!a) return '';
+    var e = A.empresa(a.empresaId), c = A.cifraDeRespuesta(e.id);
+    var ejemplo = { etapa: 'interesa', vista: 1, historial: [] };
+    return '<aside class="portada-panel solo-pc" aria-hidden="true"><div class="panel-demo">' +
+      '<div class="panel-demo-cabeza"><span class="punto"></span><span class="punto"></span><span class="punto"></span><span class="nota">Así ve su postulación</span></div>' +
+      '<div class="panel-demo-cuerpo"><div class="aviso-cabeza">' + avatar(e.nombre) + '<div><div class="empresa-linea">' + h(e.nombre) + '</div><div class="nota">' + icono('pin') + h(a.distrito) + '</div></div></div>' +
+      '<h3>' + h(a.titulo) + '</h3>' + sueldo(a.sueldo) +
+      '<p style="margin:var(--espacio-3) 0"><span class="etiqueta etiqueta-correcta">' + icono('corazon') + 'Le interesa a la empresa</span></p>' +
+      lineaDeTiempo(ejemplo) +
+      '<div class="globo">Hola, gracias por postular. ¿Podría venir a conocernos el jueves?<span class="cuando">' + h(e.nombre) + '</span></div>' +
+      (c ? '<div class="panel-demo-pie">' + icono('rayo') + 'Responde al <strong class="cifra">' + c.porcentaje + '%</strong> en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + '</div>' : '') +
+      '</div></div></aside>';
   }
 
   // ---------- Detalle del aviso ----------
@@ -367,8 +441,9 @@
     var ventajas = papel === 'postulante'
       ? { titulo: 'Trabajo cerca de usted, con el sueldo a la vista.', lista: ['Postular es gratis, siempre', 'Un perfil rápido desde su celular, sin CV obligatorio', 'Siempre sabe en qué va su postulación', 'Si la empresa no responde, se lo decimos: nadie se queda esperando'] }
       : { titulo: 'Encuentre a su próximo trabajador sin pagar por ver postulantes.', lista: [gratis.publicacionesPorMes + ' avisos gratis al mes, listos en 3 minutos', 'Ver y hablar con todos sus postulantes no cuesta nada', 'Plantillas por oficio: elige el puesto y el aviso sale casi hecho', 'Si ya usa ' + D.productos.erp + ', sus datos ya están'] };
-    return '<div class="rejilla-entrar"><section class="entrar-ventajas solo-pc"><h2>' + h(ventajas.titulo) + '</h2><ul>' +
-      ventajas.lista.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul></section>' +
+    return '<div class="rejilla-entrar"><section class="entrar-ventajas solo-pc"><img class="entrar-gato" src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="">' +
+      '<p class="ojo ojo-oscuro"><span class="franja-sello"></span>' + (papel === 'postulante' ? 'Para quien busca trabajo' : 'Para negocios') + '</p><h2>' + h(ventajas.titulo) + '</h2><ul>' +
+      ventajas.lista.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul></section>' +
       '<div class="columna entrar-formulario">' + pest + cuerpo + '</div></div>';
   }
   function entrar(papel, cuentaId, volver) {
@@ -466,7 +541,7 @@
     function fila(p) {
       var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
       var nuevos = A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).length;
-      return '<a class="tarjeta tarjeta-enlace" href="#/postulacion/' + p.id + '"><div class="fila entre"><h3 style="margin:0">' + h(a.titulo) + '</h3><span class="etiqueta ' + st.c + '">' + h(st.t) + '</span></div>' +
+      return '<a class="tarjeta tarjeta-enlace" href="#/postulacion/' + p.id + '"><div class="aviso-cabeza">' + avatar(e.nombre) + '<div style="flex:1"><h3 style="margin:0">' + h(a.titulo) + '</h3></div><span class="etiqueta ' + st.c + '">' + h(st.t) + '</span></div>' +
         '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p><div class="solo-pc">' + lineaDeTiempo(p) + '</div></a>';
     }
     var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
@@ -537,41 +612,92 @@
       '<div class="ancho-total"><button class="boton" type="submit">' + (nuevo ? 'Guardar y publicar mi primer aviso' : 'Guardar cambios') + '</button></div></form></div>';
   }
 
-  // ---------- El cupo del mes ----------
+  // ---------- Las publicaciones del ciclo ----------
+  // Un medidor: el relleno va en el color de acento y pasa a ámbar cuando se acaban;
+  // el tramo vacío es un tono claro del mismo azul.
+  function medidor(usadas, total) {
+    var lleno = Math.round((Math.min(usadas, total) / total) * 100);
+    return '<div class="medidor' + (usadas >= total ? ' agotado' : '') + '" role="meter" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + Math.min(usadas, total) + '" aria-label="Publicaciones usadas"><span style="width:' + lleno + '%"></span></div>';
+  }
   function bloqueCupo(cupo) {
-    var barra = '<div class="barra-opinion" aria-hidden="true"><span style="width:' + Math.round((Math.min(cupo.usadas, cupo.total) / cupo.total) * 100) + '%;background:' + (cupo.quedan ? 'var(--grafico)' : 'var(--ambar)') + '"></span></div>';
+    var s = sesion(), hoy = E().hoy;
+    var c = cupo.ciclo;
+    var cuando_ = c.pagado ? 'hasta el ' + fecha(c.hasta) : 'de ' + mes(hoy);
+    var html = '<section class="tarjeta cupo"><p class="ojo">Plan ' + h(cupo.plan.nombre) + '</p>' +
+      '<div class="fila entre"><h3 style="margin:0">Publicaciones ' + h(cuando_) + '</h3><span class="cifra cifra-grande">' + cupo.usadas + '<small> de ' + cupo.total + '</small></span></div>' + medidor(cupo.usadas, cupo.total);
     if (cupo.quedan) {
-      return '<section class="tarjeta"><div class="fila entre"><h3 style="margin:0">Plan ' + h(cupo.plan.nombre) + ': publicaciones de ' + h(mes(E().hoy)) + '</h3><span class="cifra">' + cupo.usadas + ' de ' + cupo.total + '</span></div>' + barra +
-        '<p class="nota" style="margin:0">Le ' + (cupo.quedan === 1 ? 'queda 1' : 'quedan ' + cupo.quedan) + '. Publicar o renovar un aviso usa una. Vuelven el ' + h(fecha(cupo.vuelven)) + '. Ver y hablar con sus postulantes no cuenta. <a href="#/empresa/planes">Ver planes</a></p></section>';
+      html += '<p class="nota" style="margin:0">Le ' + (cupo.quedan === 1 ? 'queda 1' : 'quedan ' + cupo.quedan) + '. Publicar o renovar un aviso usa una. ' + (c.pagado ? 'Su plan vence el ' + h(fecha(c.hasta)) + '.' : 'Vuelven el ' + h(fecha(cupo.vuelven)) + '.') + ' Ver y hablar con sus postulantes no cuenta.</p>';
+    } else {
+      html += '<p style="margin:0"><strong>Usó sus ' + cupo.total + ' publicaciones.</strong> ' + (c.pagado ? 'Su plan vence el ' + h(fecha(c.hasta)) + '.' : 'Vuelven el ' + h(fecha(cupo.vuelven)) + '.') + ' Sus avisos activos siguen recibiendo postulantes.</p>' +
+        '<div class="fila"><a class="boton-2" href="#/empresa/publicar">Publicar uno más por ' + h(dinero.format(D.publicacionSuelta.precio)) + '</a></div>';
     }
-    return '<section class="caja-aviso info"><span aria-hidden="true">📅</span><div><p><strong>Usó sus ' + cupo.total + ' publicaciones de ' + h(mes(E().hoy)) + '.</strong> Vuelven el ' + h(fecha(cupo.vuelven)) + '. Mientras tanto, sus avisos activos siguen recibiendo postulantes.</p>' +
-      '<div class="fila"><a class="boton-2" href="#/empresa/publicar">Publicar uno más por ' + h(dinero.format(D.publicacionSuelta.precio)) + '</a><a class="boton-3" href="#/empresa/planes">Ver planes</a></div></div></section>';
+    // Se renueva a mano: el aviso llega unos días antes, nunca un cobro sorpresa.
+    var siguiente = s.empresa ? A.suscripcionSiguiente(s.empresa.id) : null;
+    if (c.pagado && siguiente) html += '<p class="nota" style="margin:0">Ya está pagado: ' + h(A.planPorClave(siguiente.plan).nombre) + ' desde el ' + h(fecha(siguiente.desde)) + '.</p>';
+    else if (c.pagado && c.hasta - hoy <= P.avisoAntesDeVencerDias) {
+      html += '<div class="caja-aviso atencion"><span aria-hidden="true">⏳</span><div><p>Su plan vence ' + h(cuando(c.hasta)) + '. Si no lo renueva, vuelve al plan gratis, sin cobros.</p>' +
+        '<p><button class="boton-2" type="button" data-accion="renovar-plan">Renovar por ' + h(dinero.format(c.plan.precioMensual)) + '</button></p></div></div>';
+    }
+    return html + '<a class="boton-texto" href="#/empresa/planes">Ver planes</a></section>';
   }
 
   // ---------- Planes ----------
+  var avisosCalculadora = 5;
+  function filasCalculadora(n) {
+    var costos = D.planes.map(function (pl) { return { plan: pl, costo: costoDelMes(pl, n) }; });
+    var minimo = Math.min.apply(null, costos.map(function (x) { return x.costo; }));
+    return costos.map(function (x) {
+      var mejor = x.costo === minimo;
+      var extra = Math.max(0, n - x.plan.publicacionesPorMes);
+      return '<div class="calc-opcion' + (mejor ? ' mejor' : '') + '"><span class="calc-nombre">' + h(x.plan.nombre) + (extra ? ' <small>+ ' + extra + (extra === 1 ? ' suelta' : ' sueltas') + '</small>' : '') + '</span>' +
+        '<span class="cifra">' + h(dinero.format(x.costo)) + '</span>' + (mejor ? '<span class="etiqueta etiqueta-correcta">' + icono('check') + ' Le conviene</span>' : '<span></span>') + '</div>';
+    }).join('');
+  }
   function vistaPlanes() {
     var s = sesion();
     if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
     if (!s.empresa) { ir('/empresa/datos'); return ''; }
-    var actual = planActual(s.empresa);
+    var e = s.empresa, hoy = E().hoy;
+    var ciclo = A.cicloActual(e.id), actual = ciclo.plan, cupo = A.cupoDelMes(e.id);
+    var siguiente = A.suscripcionSiguiente(e.id);
     var recomendado = 'seguido';
     var html = '<div class="pila"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' +
-      '<div><h1>Planes para publicar más</h1><p class="ayuda">Todos incluyen ver y hablar con todos sus postulantes. Cambia o vuelve al gratis cuando quiera.</p></div>' +
-      '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p><strong>Gratis en todos los planes:</strong></p><ul>' + D.siempreGratis.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul></div></div>' +
+      '<div><p class="ojo"><span class="franja-sello"></span>Planes de Empleos</p><h1>Pague solo por lo que publica</h1>' +
+      '<p class="ayuda">Todos incluyen ver y hablar con todos sus postulantes. Ningún plan se cobra solo: usted decide cuándo renovar.</p></div>' +
+      '<section class="tarjeta estado-plan"><div><p class="ojo">Su plan hoy</p><h2 style="margin:0">' + h(actual.nombre) + '</h2>' +
+      '<p class="nota" style="margin:0">' + (ciclo.pagado ? 'Hasta el ' + h(fecha(ciclo.hasta)) + '.' + (siguiente ? ' Después: ' + h(A.planPorClave(siguiente.plan).nombre) + ', ya pagado.' : ' Si no lo renueva, vuelve al gratis.') : 'Sus publicaciones vuelven el ' + h(fecha(cupo.vuelven)) + '.') + '</p></div>' +
+      '<div class="estado-plan-cupo"><span class="cifra cifra-grande">' + cupo.usadas + '<small> de ' + cupo.total + '</small></span><span class="nota">publicaciones usadas</span>' + medidor(cupo.usadas, cupo.total) + '</div></section>' +
+      '<section class="tarjeta calculadora"><div class="fila entre"><h2 style="margin:0">¿Cuántos avisos publica al mes?</h2><output class="cifra cifra-grande" id="calc-n">' + avisosCalculadora + '</output></div>' +
+      '<input type="range" min="1" max="40" value="' + avisosCalculadora + '" data-calculadora aria-label="Avisos al mes">' +
+      '<div class="calc-opciones" id="calc-opciones">' + filasCalculadora(avisosCalculadora) + '</div>' +
+      '<p class="nota" style="margin:0">Si se le acaban las publicaciones de su plan, cada una más cuesta ' + h(dinero.format(D.publicacionSuelta.precio)) + '.</p></section>' +
       '<div class="planes">' + D.planes.map(function (pl) {
         var esActual = pl.clave === actual.clave;
-        var boton = esActual ? '<span class="etiqueta etiqueta-correcta">✓ Su plan actual</span>'
-          : '<button class="' + (pl.clave === recomendado && actual.clave === P.planInicial ? 'boton' : 'boton-2') + ' ancho" type="button" data-accion="plan" data-plan="' + pl.clave + '">' + (pl.precioMensual ? 'Elegir este plan' : 'Volver al gratis') + '</button>';
-        return '<section class="tarjeta plan' + (pl.clave === recomendado ? ' plan-recomendado' : '') + '">' +
-          (pl.clave === recomendado ? '<span class="etiqueta etiqueta-marca">El que más conviene si contrata cada mes</span>' : '') +
-          '<h2>' + h(pl.nombre) + '</h2><p class="sueldo">' + (pl.precioMensual ? h(dinero.format(pl.precioMensual)) + ' <small>al mes</small>' : 'S/ 0 <small>siempre</small>') + '</p>' +
-          '<p class="ayuda">' + h(pl.para) + '</p><ul>' + pl.incluye.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' + boton + '</section>';
+        var porPublicacion = pl.precioMensual ? pl.precioMensual / pl.publicacionesPorMes : 0;
+        var desde = pl.precioMensual ? convieneDesde(pl) : null;
+        var boton;
+        if (esActual) boton = '<span class="etiqueta etiqueta-correcta">' + icono('check') + ' Su plan actual</span>';
+        else if (!pl.precioMensual) boton = '<button class="boton-3 ancho" type="button" data-accion="plan" data-plan="' + pl.clave + '">Volver al gratis</button>';
+        else if (!ciclo.pagado) boton = '<button class="' + (pl.clave === recomendado ? 'boton' : 'boton-2') + ' ancho" type="button" data-accion="plan" data-plan="' + pl.clave + '">Elegir este plan</button>';
+        else if (pl.precioMensual > actual.precioMensual) {
+          var dias = ciclo.hasta - hoy;
+          var monto = Math.round((pl.precioMensual - actual.precioMensual) * dias / P.diasDelPlanPagado);
+          boton = '<button class="boton-2 ancho" type="button" data-accion="plan" data-plan="' + pl.clave + '">Subir hoy por ' + h(dinero.format(monto)) + '</button><p class="nota" style="margin:0">Paga solo la diferencia por los ' + dias + ' días que le quedan.</p>';
+        } else boton = '<button class="boton-3 ancho" type="button" data-accion="plan" data-plan="' + pl.clave + '"' + (siguiente ? ' disabled' : '') + '>Elegir desde el ' + h(fecha(ciclo.hasta)) + '</button>';
+        return '<section class="tarjeta plan' + (pl.clave === recomendado ? ' plan-recomendado' : '') + (esActual ? ' plan-actual' : '') + '">' +
+          (pl.clave === recomendado ? '<span class="etiqueta etiqueta-marca">El más elegido para contratar cada mes</span>' : '') +
+          '<h2>' + h(pl.nombre) + '</h2><p class="precio"><span class="cifra">' + (pl.precioMensual ? h(dinero.format(pl.precioMensual)) : 'S/ 0') + '</span> <small>' + (pl.precioMensual ? 'por ' + P.diasDelPlanPagado + ' días' : 'siempre') + '</small></p>' +
+          '<p class="nota" style="margin:0">' + (pl.precioMensual ? h(soles2(porPublicacion)) + ' por publicación. Le conviene si publica ' + desde + ' o más al mes.' : pl.publicacionesPorMes + ' publicaciones cada mes, sin pagar nada. Vuelven el día 1.') + '</p>' +
+          '<p class="ayuda">' + h(pl.para) + '</p><ul class="lista-check">' + pl.incluye.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul>' + boton + '</section>';
       }).join('') + '</div>' +
-      '<div class="planes planes-dos"><section class="tarjeta"><h2>¿Solo necesita uno más?</h2><p class="sueldo">' + h(dinero.format(D.publicacionSuelta.precio)) + ' <small>por publicación</small></p>' +
-      '<p class="ayuda">Cuando se le acaban las del mes, publica o renueva un aviso más sin cambiar de plan. Paga solo cuando contrata.</p><a class="boton-3" href="#/empresa/publicar">Publicar un aviso</a></section>' +
-      '<section class="tarjeta"><h2>¿Ya usa ' + h(D.productos.erp) + '?</h2><p class="sueldo">+' + D.conCoddvisorERP.publicacionesExtraPorMes + ' <small>publicaciones al mes</small></p>' +
+      '<div class="planes planes-dos"><section class="tarjeta"><p class="ojo">Sin cambiar de plan</p><h2>¿Solo necesita uno más?</h2><p class="precio"><span class="cifra">' + h(dinero.format(D.publicacionSuelta.precio)) + '</span> <small>por publicación</small></p>' +
+      '<p class="ayuda">Cuando se le acaban las de su plan, publica o renueva un aviso más. Paga solo cuando contrata.</p><a class="boton-3" href="#/empresa/publicar">Publicar un aviso</a></section>' +
+      '<section class="tarjeta"><p class="ojo">Para quien ya es cliente</p><h2>¿Ya usa ' + h(D.productos.erp) + '?</h2><p class="precio"><span class="cifra">+' + D.conCoddvisorERP.publicacionesExtraPorMes + '</span> <small>publicaciones al mes</small></p>' +
       '<p class="ayuda">' + h(D.productos.erp) + ' es ' + h(D.productos.erpExplicado) + '. Si su negocio lo usa, suma ' + D.conCoddvisorERP.publicacionesExtraPorMes + ' publicaciones al mes a su plan de Empleos, sin pagar aparte. Y la persona que contrate entra a su equipo con un toque.</p></section></div>' +
-      '<p class="nota">Precios de ejemplo del prototipo, con IGV incluido. Se paga con ' + h(D.mediosDePago.map(function (x) { return x.enFrase; }).join(', ').replace(/, ([^,]*)$/, ' o $1')) + '. Nadie paga por salir arriba en la lista: el orden es el mismo para todos.</p></div>';
+      '<div class="planes planes-dos"><section class="tarjeta"><h2>Cómo se cobra</h2><ul class="lista-check">' +
+      ['Un plan pagado dura ' + P.diasDelPlanPagado + ' días desde el día en que paga.', 'Si sube de plan, paga solo la diferencia por los días que le quedan.', 'Si baja de plan o vuelve al gratis, el cambio empieza cuando termina el suyo. No hay cobros por adelantado que perder.', 'Nada se cobra solo: le avisamos ' + P.avisoAntesDeVencerDias + ' días antes de que venza y usted decide si renueva.', 'Los precios incluyen IGV y cada pago lleva su comprobante.'].map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul></section>' +
+      '<section class="tarjeta"><h2>Gratis en todos los planes</h2><ul class="lista-check">' + D.siempreGratis.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul></section></div>' +
+      '<p class="nota">Precios de ejemplo del prototipo. Se paga con ' + h(D.mediosDePago.map(function (x) { return x.enFrase; }).join(', ').replace(/, ([^,]*)$/, ' o $1')) + '.</p></div>';
     return html;
   }
 
@@ -598,7 +724,14 @@
       var porAviso = esperando[0].avisoId;
       html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
     }
-    html += '</aside><div class="cuerpo pila">';
+    var porRevisar = E().postulaciones.filter(function (p) { return A.aviso(p.avisoId).empresaId === e.id && p.etapa === 'nueva'; }).length;
+    var contratados = E().postulaciones.filter(function (p) { return A.aviso(p.avisoId).empresaId === e.id && p.etapa === 'contratado'; }).length;
+    var respuesta = A.cifraDeRespuesta(e.id);
+    html += '</aside><div class="cuerpo pila"><div class="cifras">' +
+      tile('Avisos activos', A.avisosActivosDe(e.id).length, 'maletin', 'de ' + avisos.length + ' publicados') +
+      tile('Postulantes por revisar', porRevisar, 'usuarios', porRevisar ? 'esperan su respuesta' : 'al día') +
+      tile('Responde a tiempo', respuesta ? respuesta.porcentaje + '%' : '—', 'rayo', respuesta ? 'en ' + respuesta.dias + (respuesta.dias === 1 ? ' día' : ' días') + ' en promedio' : 'se mide con el uso') +
+      tile('Contratados', contratados, 'check', 'por Empleos') + '</div>';
     if (!avisos.length) html += '<div class="tarjeta"><h2>Aquí verá sus avisos</h2><p class="ayuda">Publique el primero: elige el oficio, pone el sueldo y listo. Toma 3 minutos.</p></div>';
     html += '<div class="rejilla-tarjetas">' + avisos.map(function (a) {
       var ps = A.postulacionesDeAviso(a.id);
@@ -615,6 +748,11 @@
     }).join('') + '</div>';
     html += '<section class="tarjeta"><h2>Así lo ven los postulantes</h2>' + bloqueReputacion(e.id) + '</section></div></div>';
     return html;
+  }
+
+  // Una cifra con su nombre: el número es el gráfico.
+  function tile(nombre, valor, icon, nota) {
+    return '<div class="cifra-tile"><span class="cifra-tile-nombre">' + icono(icon) + h(nombre) + '</span><span class="cifra-tile-valor">' + h(valor) + '</span><span class="nota">' + h(nota) + '</span></div>';
   }
 
   // ---------- Publicar un aviso: tres pasos ----------
@@ -732,7 +870,7 @@
         contratado: [],
         descartado: [['interesa', 'Reconsiderar']],
       }[p.etapa] || [];
-      return '<article class="tarjeta"><h4><a href="#/empresa/postulante/' + p.id + '">' + h(per.nombre) + '</a></h4>' +
+      return '<article class="tarjeta"><div class="aviso-cabeza">' + avatar(per.nombre) + '<h4><a href="#/empresa/postulante/' + p.id + '">' + h(per.nombre) + '</a></h4></div>' +
         '<div class="nota">' + h(per.distrito) + ', ' + h(experiencia(per.experiencia).toLowerCase()) + '</div>' +
         (c.de ? '<div class="nota">Respondió como usted busca: ' + c.bien + ' de ' + c.de + '</div>' : '') +
         (per.cv ? '<div class="nota">📎 Con CV</div>' : '') +
@@ -752,7 +890,7 @@
     // Computadora: columnas.
     html += '<div class="tablero">' + ETAPAS_EMPRESA.map(function (et) {
       var lista = ps.filter(function (p) { return p.etapa === et.clave; });
-      return '<section class="columna-tablero" aria-label="' + h(et.texto) + '"><h3><span>' + h(et.texto) + '</span><span class="cifra">' + lista.length + '</span></h3>' +
+      return '<section class="columna-tablero col-' + et.clave + '" aria-label="' + h(et.texto) + '"><h3><span><span class="punto-columna"></span>' + h(et.texto) + '</span><span class="cifra">' + lista.length + '</span></h3>' +
         (lista.length ? lista.map(mini).join('') : '<p class="vacio">' + (et.clave === 'nueva' ? 'Sin postulaciones nuevas.' : 'Nadie por ahora.') + '</p>') + '</section>';
     }).join('') + '</div>';
 
@@ -787,7 +925,7 @@
   }
   function fichaPostulante(p, per) {
     var a = A.aviso(p.avisoId);
-    return '<h2>' + h(per.nombre) + '</h2><p class="ayuda" style="margin:0">' + h(per.distrito) + '. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
+    return '<div class="aviso-cabeza">' + avatar(per.nombre, true) + '<div><h2 style="margin:0">' + h(per.nombre) + '</h2><p class="ayuda" style="margin:0">' + icono('pin') + h(per.distrito) + '. Postuló ' + h(cuando(p.fecha)) + '.</p></div></div>' +
       '<div class="fila" style="margin:var(--espacio-3) 0"><span class="etiqueta">' + h(estudiosTexto(per.estudios)) + '</span><span class="etiqueta">' + h(experiencia(per.experiencia)) + '</span>' + per.disponibilidad.map(function (d) { return '<span class="etiqueta">' + h(d) + '</span>'; }).join('') + '</div>' +
       '<p class="nota">Busca: ' + h(per.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '</p>' +
       (p.mensaje ? '<blockquote class="tarjeta" style="margin:var(--espacio-3) 0;background:var(--superficie)">«' + h(p.mensaje) + '»</blockquote>' : '') +
@@ -915,15 +1053,53 @@
     },
     'cerrar-dialogo': cerrarDialogo,
     plan: function (el) {
-      var s = sesion();
-      var nuevo = D.planes.filter(function (x) { return x.clave === el.getAttribute('data-plan'); })[0];
-      function cambiarPlan() {
-        A.cambiar(function () { s.empresa.plan = nuevo.clave; });
-        ir('/empresa');
-        flotante('Listo: su plan ahora es ' + nuevo.nombre + '.', true);
+      var s = sesion(), e = s.empresa, hoy = E().hoy;
+      var nuevo = A.planPorClave(el.getAttribute('data-plan'));
+      var ciclo = A.cicloActual(e.id), actual = ciclo.plan;
+      function anotar(desde, hasta, monto, tipo, aviso) {
+        return function () {
+          A.cambiar(function (est) { est.suscripciones.push({ id: A.nuevoId('s'), empresaId: e.id, plan: nuevo.clave, desde: desde, hasta: hasta, monto: monto, tipo: tipo, fecha: est.hoy }); });
+          ir('/empresa/planes');
+          flotante(aviso);
+        };
       }
-      if (!nuevo.precioMensual) cambiarPlan();
-      else pedirPago('Plan ' + nuevo.nombre + ', primer mes', nuevo.precioMensual, cambiarPlan);
+      if (!nuevo.precioMensual) {
+        flotante(ciclo.pagado ? 'Su plan sigue hasta el ' + fecha(ciclo.hasta) + '. Si no lo renueva, ese día vuelve al gratis, sin cobros.' : 'Ya está en el plan gratis.');
+        return;
+      }
+      if (!ciclo.pagado) {
+        // Del gratis a un plan pagado: precio completo, 30 días desde hoy.
+        pedirPago('Plan ' + nuevo.nombre + ', ' + P.diasDelPlanPagado + ' días', nuevo.precioMensual,
+          anotar(hoy, hoy + P.diasDelPlanPagado, nuevo.precioMensual, 'nuevo', 'Listo: plan ' + nuevo.nombre + ' hasta el ' + fecha(hoy + P.diasDelPlanPagado) + '.'),
+          'Del ' + fecha(hoy) + ' al ' + fecha(hoy + P.diasDelPlanPagado) + '. Sin cobros automáticos: le avisamos antes de que venza.');
+        return;
+      }
+      var dias = ciclo.hasta - hoy;
+      if (nuevo.precioMensual > actual.precioMensual) {
+        // Subir: solo la diferencia, por los días que le quedan. Las publicaciones usadas siguen contando.
+        var diferencia = nuevo.precioMensual - actual.precioMensual;
+        var monto = Math.round(diferencia * dias / P.diasDelPlanPagado);
+        pedirPago('Subir a ' + nuevo.nombre, monto,
+          anotar(hoy, ciclo.hasta, monto, 'mejora', 'Listo: ahora tiene ' + nuevo.nombre + ' hasta el ' + fecha(ciclo.hasta) + '.'),
+          'Diferencia de ' + dinero.format(diferencia) + ' al mes, por los ' + dias + ' de ' + P.diasDelPlanPagado + ' días que le quedan. Su plan sigue venciendo el ' + fecha(ciclo.hasta) + '.');
+        return;
+      }
+      // Bajar: se compra para cuando termine el plan actual. Nada se devuelve.
+      if (A.suscripcionSiguiente(e.id)) { flotante('Ya tiene un plan comprado para después del ' + fecha(ciclo.hasta) + '.'); return; }
+      pedirPago('Plan ' + nuevo.nombre + ' desde el ' + fecha(ciclo.hasta), nuevo.precioMensual,
+        anotar(ciclo.hasta, ciclo.hasta + P.diasDelPlanPagado, nuevo.precioMensual, 'cambio', 'Listo: desde el ' + fecha(ciclo.hasta) + ' tendrá ' + nuevo.nombre + '.'),
+        'Empieza cuando termine su plan actual, el ' + fecha(ciclo.hasta) + ', y dura ' + P.diasDelPlanPagado + ' días.');
+    },
+    'renovar-plan': function () {
+      var s = sesion(), e = s.empresa;
+      var ciclo = A.cicloActual(e.id);
+      if (!ciclo.pagado || A.suscripcionSiguiente(e.id)) return;
+      var plan = ciclo.plan;
+      pedirPago('Renovar ' + plan.nombre, plan.precioMensual, function () {
+        A.cambiar(function (est) { est.suscripciones.push({ id: A.nuevoId('s'), empresaId: e.id, plan: plan.clave, desde: ciclo.hasta, hasta: ciclo.hasta + P.diasDelPlanPagado, monto: plan.precioMensual, tipo: 'renovacion', fecha: est.hoy }); });
+        render();
+        flotante('Renovado: sigue con ' + plan.nombre + ' hasta el ' + fecha(ciclo.hasta + P.diasDelPlanPagado) + '.');
+      }, 'Del ' + fecha(ciclo.hasta) + ' al ' + fecha(ciclo.hasta + P.diasDelPlanPagado) + '.');
     },
     reportar: function (el) { abrirReporte(el.getAttribute('data-aviso')); },
     retirar: function (el) {
@@ -956,7 +1132,7 @@
       function renovar(pagada) {
         A.cambiar(function (est) {
           a.estado = 'activo'; a.vence = est.hoy + P.duracionAvisoDias;
-          a.historial.push({ fecha: est.hoy, texto: 'Renovado', publicacion: true, pagada: pagada });
+          a.historial.push({ fecha: est.hoy, texto: 'Renovado', publicacion: true, pagada: pagada, ciclo: A.cicloActual(e.id).id });
         });
         render();
         flotante('Renovado hasta el ' + fecha(a.vence) + '.', !pagada);
@@ -1086,7 +1262,7 @@
         var datos = { nombre: f.nombre.value.trim(), rubro: f.rubro.value, distrito: f.distrito.value, descripcion: f.descripcion.value.trim() };
         var emp = s.empresa;
         if (!emp) {
-          emp = { id: A.nuevoId('e'), cuentaId: s.cuenta.id, plan: P.planInicial, ruc: null, rucVerificado: false, historico: { total: 0, respondidas: 0, dias: 0 } };
+          emp = { id: A.nuevoId('e'), cuentaId: s.cuenta.id, ruc: null, rucVerificado: false, historico: { total: 0, respondidas: 0, dias: 0 } };
           e.empresas.push(emp);
         }
         for (var k in datos) emp[k] = datos[k];
@@ -1143,7 +1319,7 @@
           sueldo: { tipo: b.sueldoTipo, min: Number(b.min), max: Number(b.sueldoTipo === 'rango' ? b.max : b.min), periodo: b.periodo },
           jornada: b.jornada, distrito: b.distrito, vacantes: Number(b.vacantes) || 1,
           tipo: b.tipo, sinExperiencia: !!b.sinExperiencia,
-          publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', historial: [{ fecha: est.hoy, texto: 'Publicado', publicacion: true, pagada: pagada }],
+          publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', historial: [{ fecha: est.hoy, texto: 'Publicado', publicacion: true, pagada: pagada, ciclo: A.cicloActual(e.id).id }],
         });
       });
       borrador = null;
@@ -1154,9 +1330,10 @@
 
   // El pago simulado: elige el medio y confirma. En el prototipo no se cobra nada.
   var pagoPendiente = null;
-  function pedirPago(concepto, monto, alPagar) {
+  function pedirPago(concepto, monto, alPagar, detalle) {
     pagoPendiente = { concepto: concepto, monto: monto, alPagar: alPagar };
     dialogo('<form data-form="pago"><h2>' + h(concepto) + '</h2><p class="sueldo">' + h(dinero.format(monto)) + ' <small>IGV incluido</small></p>' +
+      (detalle ? '<p class="nota">' + h(detalle) + '</p>' : '') +
       '<div class="campo"><span class="rotulo">¿Cómo quiere pagar?</span>' + chips('medio', D.mediosDePago, [], 'radio') + '</div>' +
       '<p class="nota">Prototipo: no se cobra nada. En el sistema real se paga aquí mismo y le llega su comprobante.</p>' +
       '<div class="error-campo" data-error hidden></div>' +
@@ -1295,6 +1472,12 @@
     if (fn) fn(f);
   });
   document.addEventListener('input', function (ev) {
+    if (ev.target.hasAttribute && ev.target.hasAttribute('data-calculadora')) {
+      avisosCalculadora = Number(ev.target.value);
+      document.getElementById('calc-n').textContent = avisosCalculadora;
+      document.getElementById('calc-opciones').innerHTML = filasCalculadora(avisosCalculadora);
+      return;
+    }
     var f = ev.target.closest('form[data-vivo]');
     if (f && ev.target.type !== 'radio' && ev.target.type !== 'checkbox') vivo(f);
   });
