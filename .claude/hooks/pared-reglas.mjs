@@ -12,11 +12,16 @@
 //     read_). Lo demás se niega, también lo de un conector que se sume mañana.
 //     Aplicar una migración o subir una función pide confirmación mientras la
 //     base del sitio no tenga su camino por GitHub (decisión 2).
-//   - Se cuida sola: pregunta antes de cambiar los archivos que dicen qué puede
-//     hacer cada sesión (la pared de la copia principal, de donde la lee cada
-//     sesión de la app, y los ajustes de Claude Code de esta computadora),
-//     antes de cambiar con git lo que tiene la copia principal y antes de abrir
-//     otra sesión de Claude Code. Niega abrirla sin la pared.
+//   - Se cuida sola: pregunta antes de cambiar los archivos que deciden qué
+//     puede hacer cada sesión o qué corre solo (la pared de la copia
+//     principal, de donde la lee cada sesión de la app; los ajustes, ganchos y
+//     complementos de Claude Code de esta computadora; los ganchos y la
+//     configuración de git), antes de cambiar con git lo que tiene la copia
+//     principal y antes de abrir otra sesión de Claude Code o una de la app
+//     fuera del proyecto. Niega abrir otra sesión sin la pared.
+//   - Lee las rutas como la terminal: ~, $HOME, las variables de la misma
+//     orden, comodines, llaves y enlaces. Lo que no puede resolver y se parece
+//     a un archivo de la pared, lo pregunta.
 //   - Lo que no puede saber (una orden, una rama o una dirección que sale de una
 //     variable o de otra orden) lo niega cuando podría ser algo de lo de arriba.
 //   - Nunca aprueba: lo que deja pasar sigue sujeto a las reglas de permiso y
@@ -79,12 +84,18 @@ const M = {
   confirmar: 'aplicar una migración o subir una función por un conector cambia una base real sin pasar por GitHub. Mientras la base del sitio no tenga su camino por GitHub (decisión 2 de arquitectura/propuestas/desarrollo-aumentado.md), lo confirma la fundadora. Si es la base del sistema, la respuesta es no: va por migraciones.yml.',
   autoMerge: 'activar la unión automática une la solicitud sin que la fundadora la apruebe.',
   modoPermisos: 'el modo de permisos de una sesión lo cambia la fundadora desde la app.',
-  archivoDeLaPared: (ruta) => `«${ruta}» es de los archivos que dicen qué puede hacer cada sesión: la pared de Coddvisor o los ajustes de Claude Code de esta computadora. Si cambia, cambia al instante para todas las sesiones abiertas. Un cambio de la pared va por una solicitud, en .claude/ de la copia de trabajo. Apruebe solo si usted lo pidió.`,
+  archivoDeLaPared: (ruta) => `«${ruta}» es de los archivos que deciden qué puede hacer cada sesión o qué corre solo en esta computadora: la pared de Coddvisor, los ajustes de Claude Code o la configuración y los ganchos de git. Si cambia, cambia al instante para todas las sesiones. Un cambio de la pared va por una solicitud, en .claude/ de la copia de trabajo. Apruebe solo si usted lo pidió.`,
   archivoQuizas: (texto) => `la pared no sabe a qué archivo va «${texto}» (sale de una variable), y podría ser uno de los que dicen qué puede hacer cada sesión. Apruebe solo si usted lo pidió.`,
   copiaPrincipal: (dir) => `esta orden cambia los archivos de la copia principal (${dir}), y de ahí lee la pared cada sesión de la app: cambiaría al instante para todas. Apruebe solo si usted lo pidió, por ejemplo para actualizarla después de unir una solicitud.`,
-  claudeSinPared: 'esto abre otra sesión de Claude Code sin la pared o con permisos que la saltan (--dangerously-skip-permissions, --permission-mode bypassPermissions o auto, --settings, --allowedTools, --setting-sources sin project, --permission-prompt-tool). Una sesión no se da más permisos de los que tiene. Si hace falta otra sesión, se abre desde la app.',
+  claudeSinPared: 'esto abre otra sesión de Claude Code sin la pared o con permisos que la saltan (--dangerously-skip-permissions, --permission-mode bypassPermissions o auto, --settings, --allowedTools, --setting-sources sin project, --permission-prompt-tool), o le cambia la carpeta de donde lee sus ajustes (HOME, CLAUDE_CONFIG_DIR). Una sesión no se da más permisos de los que tiene. Si hace falta otra sesión, se abre desde la app.',
   claudeDesconocido: 'la pared no sabe qué recibe esta sesión nueva de Claude Code: una parte sale de una variable o de otra orden, y podría apagarle la pared. Escriba las banderas, y pase el pedido por la entrada (claude -p < pedido.md).',
   otraSesion: (dir) => `esta orden abre otra sesión de Claude Code en ${dir}. Esa sesión obedece la pared de esa carpeta, que una sesión puede cambiar sin solicitud. Apruebe solo si sabe para qué es, por ejemplo para probar un cambio de la pared.`,
+  copiaQuizas: 'la pared no sabe en qué carpeta corre esta orden de git: sale de una variable o de otra orden. Si fuera la copia principal, cambiaría la pared de todas las sesiones. Escriba la carpeta, o apruebe solo si usted lo pidió.',
+  configDeGit: 'esta orden cambia la configuración de git, que comparten la copia principal y todas las copias de trabajo: de ahí sale de dónde trae los cambios la copia principal y qué programas corre git solo. Apruebe solo si usted lo pidió.',
+  sesionFuera: (lugar) => `esto abre una sesión en «${lugar}», fuera de la carpeta del proyecto: ahí no rige la pared de Coddvisor. Apruebe solo si usted lo pidió.`,
+  tareaProgramada: 'esto crea, cambia o corre una tarea programada: una sesión que trabaja sola, más tarde. Apruebe solo si usted lo pidió.',
+  arranqueSinVer: (nombre) => `la pared no encontró en .claude/launch.json qué orden arranca «${nombre}», así que no sabe qué corre. Apruebe solo si usted lo pidió.`,
+  carpetaDeLaPared: (dir) => `esta orden corre en ${dir}, donde están archivos de la pared, y puede escribir en ellos con un nombre que no se ve en la orden. Apruebe solo si usted lo pidió.`,
 };
 
 const SEGUIR = Object.freeze({ decision: 'seguir', motivo: '' });
@@ -144,52 +155,157 @@ export function decidir(entrada, ambiente = AMBIENTE) {
   // El monitor que escucha un WebSocket no corre ninguna orden.
   if (nombre === 'Monitor' && datos.command === undefined && datos.ws !== undefined) return SEGUIR;
   if (nombre === 'Bash' || nombre === 'Monitor') return revisarTexto(datos.command, cwd, ambiente);
-  if (Object.hasOwn(ESCRIBEN_ARCHIVOS, nombre)) return revisarArchivo(datos[ESCRIBEN_ARCHIVOS[nombre]], cwd, ambiente);
+  if (Object.hasOwn(ESCRIBEN_ARCHIVOS, nombre)) return revisarArchivo(ESCRIBEN_ARCHIVOS[nombre].map((campo) => datos[campo]), cwd, ambiente);
   if (nombre.startsWith('mcp__')) return revisarConector(nombre, datos, cwd, ambiente);
   return SEGUIR;
 }
 
-function revisarTexto(texto, dir, ambiente) {
+function revisarTexto(texto, dir, ambiente, dirDesconocido = false) {
   if (typeof texto !== 'string') return negar(M.sinOrden);
-  return revisarOrden(texto, { dir, variables: {}, ramas: [], ramaDesconocida: false, casos: 0 }, ambiente, 0) ?? SEGUIR;
+  return revisarOrden(texto, estadoInicial(dir, dirDesconocido), ambiente, 0) ?? SEGUIR;
 }
+
+// Lo que la pared va sabiendo mientras lee una orden: la carpeta (o que ya no
+// la sabe), las variables asignadas y las ramas a las que se cambió.
+const estadoInicial = (dir, dirDesconocido = false) => ({ dir, dirDesconocido, variables: {}, ramas: [], ramaDesconocida: false, casos: 0 });
 
 // --- La pared se cuida sola ---
 
-// Las herramientas que escriben un archivo, y en qué campo dicen cuál.
-const ESCRIBEN_ARCHIVOS = { Edit: 'file_path', Write: 'file_path', MultiEdit: 'file_path', NotebookEdit: 'notebook_path' };
+// Las herramientas que escriben un archivo, y en qué campos dicen cuál.
+const ESCRIBEN_ARCHIVOS = { Edit: ['file_path'], Write: ['file_path'], MultiEdit: ['file_path'], NotebookEdit: ['notebook_path', 'file_path'] };
 
-function revisarArchivo(ruta, cwd, ambiente) {
-  if (typeof ruta !== 'string' || ruta === '') return SEGUIR;
-  const destino = rutaDe(ruta, false, cwd, ambiente);
-  return tocaLaPared(destino, ambiente) ? preguntar(M.archivoDeLaPared(destino)) : SEGUIR;
+const palabraEscrita = (texto) => ({ texto, cambia: false, sustituciones: [] });
+
+function revisarArchivo(rutas, cwd, ambiente) {
+  let resultado = null;
+  for (const ruta of rutas) {
+    if (ruta === undefined) continue;
+    if (typeof ruta !== 'string') return negar(M.ilegible('la ruta del archivo no es un texto'));
+    if (ruta.includes('\0')) return negar(M.ilegible('la ruta del archivo lleva un carácter nulo'));
+    resultado = peor(resultado, revisarRuta(palabraEscrita(ruta), estadoInicial(cwd), ambiente, 'dentro'));
+  }
+  return resultado ?? SEGUIR;
 }
 
-// Los archivos que dicen qué puede hacer cada sesión: la pared de la carpeta
-// del proyecto (en la app, la copia principal) y los ajustes de Claude Code de
-// la persona. Las copias de trabajo de la app viven en .claude/worktrees/.
+// Los archivos que deciden qué puede hacer cada sesión o qué corre solo en
+// esta computadora: la pared de la carpeta del proyecto (en la app, la copia
+// principal), los ajustes, ganchos y complementos de Claude Code de la
+// persona, y la configuración y los ganchos de git, que corren con el git pull
+// de la fundadora. Las copias de trabajo de la app viven en .claude/worktrees/.
 const PAREDES = new WeakMap();
 function laPared(ambiente) {
   let pared = PAREDES.get(ambiente);
   if (!pared) {
     const proyecto = path.resolve(ambiente.proyecto);
     const carpeta = path.join(proyecto, '.claude');
-    const raices = [path.join(carpeta, 'settings.json'), path.join(carpeta, 'settings.local.json'), path.join(carpeta, 'hooks'), path.join(ambiente.hogar, '.claude', 'settings.json')];
-    pared = { proyecto, raices: raices.map((r) => clave(r, ambiente)), principal: clave(proyecto, ambiente), trabajos: clave(path.join(carpeta, 'worktrees'), ambiente) };
+    const suya = path.join(ambiente.hogar, '.claude');
+    const git = carpetaDeGit(proyecto, ambiente);
+    const k = (r) => clave(r, ambiente);
+    pared = {
+      proyecto,
+      raices: [
+        path.join(carpeta, 'settings.json'), path.join(carpeta, 'settings.local.json'), path.join(carpeta, 'hooks'),
+        path.join(suya, 'settings.json'), path.join(suya, 'hooks'), path.join(suya, 'plugins'),
+        path.join(git, 'hooks'), path.join(git, 'config'),
+        path.join(ambiente.hogar, '.gitconfig'), path.join(ambiente.hogar, '.config', 'git', 'config'),
+      ].map(k),
+      // Las carpetas donde un archivo de la pared se crea solo con su nombre.
+      carpetas: [carpeta, suya, git].map(k),
+      principal: k(proyecto),
+      trabajos: k(path.join(carpeta, 'worktrees')),
+    };
     PAREDES.set(ambiente, pared);
   }
   return pared;
 }
 
-// En macOS las rutas no distinguen mayúsculas: se comparan en minúsculas.
-const clave = (ruta, ambiente) => ambiente.real(ruta).toLowerCase();
+// La carpeta de git que comparten la copia principal y sus copias de trabajo.
+// En una copia de trabajo, .git es un archivo que dice dónde está.
+function carpetaDeGit(proyecto, ambiente) {
+  const puntoGit = path.join(proyecto, '.git');
+  const apunta = /^gitdir:\s*(.+)$/m.exec(ambiente.leerArchivo(puntoGit) ?? '')?.[1]?.trim();
+  if (!apunta) return puntoGit;
+  const propia = path.resolve(proyecto, apunta);
+  const comun = ambiente.leerArchivo(path.join(propia, 'commondir'))?.trim();
+  return comun ? path.resolve(propia, comun) : propia;
+}
+
+// La ruta como la ve el sistema: con los enlaces resueltos, también los que
+// van antes de un «..». macOS no distingue mayúsculas ni algunas letras (ſ es
+// s), y /System/Volumes/Data/Users es el mismo disco que /Users.
+const plegar = (t) => t.normalize('NFC').toUpperCase().toLowerCase();
+const clave = (ruta, ambiente) => plegar(path.resolve(ambiente.real(ruta))).replace(/^\/system\/volumes\/data(?=\/)/, '');
 const dentro = (ruta, carpeta) => ruta === carpeta || ruta.startsWith(carpeta.endsWith(path.sep) ? carpeta : `${carpeta}${path.sep}`);
 
-// La ruta es uno de esos archivos, está dentro de uno (hooks/) o es una
-// carpeta que los tiene (borrarla o moverla también apaga la pared).
-function tocaLaPared(ruta, ambiente) {
+// La ruta es uno de esos archivos o está dentro de uno (hooks/). En «arbol»,
+// también si es una carpeta que los tiene: borrarla o moverla apaga la pared.
+function tocaLaPared(ruta, ambiente, modo) {
   const r = clave(ruta, ambiente);
-  return laPared(ambiente).raices.some((raiz) => dentro(r, raiz) || dentro(raiz, r));
+  return laPared(ambiente).raices.some((raiz) => dentro(r, raiz) || (modo === 'arbol' && dentro(raiz, r)));
+}
+
+// Un comodín (* ? [...]) lo expande la terminal: el patrón se compara, tramo a
+// tramo, con los archivos de la pared y con las carpetas que los tienen.
+const COMODIN = /[*?[]/;
+function tocaConPatron(ruta, ambiente, modo) {
+  const tramos = plegar(path.resolve(ruta)).split('/').slice(1);
+  const primero = tramos.findIndex((t) => COMODIN.test(t));
+  const fijo = clave(`/${tramos.slice(0, primero).join('/')}`, ambiente).split('/').filter(Boolean);
+  const patron = [...fijo.map((t) => new RegExp(`^${escaparRegex(t)}$`)), ...tramos.slice(primero).map((t) => new RegExp(`^${comodinARegex(t)}$`))];
+  return laPared(ambiente).raices.some((raiz) => {
+    const r = raiz.split('/').filter(Boolean);
+    const n = Math.min(patron.length, r.length);
+    if (!patron.slice(0, n).every((re, i) => re.test(r[i]))) return false;
+    // El patrón es el archivo o algo dentro de él; si es más corto, es una carpeta que lo tiene.
+    return patron.length >= r.length || modo === 'arbol';
+  });
+}
+
+const escaparRegex = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function comodinARegex(tramo) {
+  let re = '';
+  for (let i = 0; i < tramo.length; i++) {
+    const c = tramo[i];
+    if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else if (c === '[' && tramo.indexOf(']', i + 2) > 0) {
+      const fin = tramo.indexOf(']', i + 2);
+      re += `[${tramo.slice(i + 1, fin).replace(/^[!^]/, '^').replace(/\\/g, '\\\\')}]`;
+      i = fin;
+    } else re += escaparRegex(c);
+  }
+  return re;
+}
+
+// {a,b} y {1..3} los expande la terminal antes que todo lo demás.
+function expandirLlaves(texto, limite = 32) {
+  const abre = texto.indexOf('{');
+  if (abre < 0) return [texto];
+  let profundidad = 0;
+  let cierra = -1;
+  const comas = [];
+  for (let i = abre; i < texto.length && cierra < 0; i++) {
+    if (texto[i] === '{') profundidad++;
+    else if (texto[i] === '}' && --profundidad === 0) cierra = i;
+    else if (texto[i] === ',' && profundidad === 1) comas.push(i);
+  }
+  if (cierra < 0) return [texto];
+  const antes = texto.slice(0, abre);
+  const adentro = texto.slice(abre + 1, cierra);
+  const despues = texto.slice(cierra + 1);
+  let opciones;
+  if (comas.length > 0) opciones = [abre, ...comas].map((c, k) => texto.slice(c + 1, [...comas, cierra][k]));
+  // {1..3} o {a..z}: se compara como un comodín.
+  else if (/^[^{}]*\.\.[^{}]*$/.test(adentro)) opciones = ['*'];
+  else return expandirLlaves(despues, limite).map((d) => `${antes}{${adentro}}${d}`);
+  const resultado = [];
+  for (const opcion of opciones) {
+    for (const r of expandirLlaves(`${antes}${opcion}${despues}`, limite)) {
+      if (resultado.length >= limite) return resultado;
+      resultado.push(r);
+    }
+  }
+  return resultado;
 }
 
 // La carpeta es de la copia principal y no de una copia de trabajo de la app.
@@ -199,53 +315,215 @@ function esLaCopiaPrincipal(dir, ambiente) {
   return dentro(d, principal) && !dentro(d, trabajos);
 }
 
-// Adónde apunta una ruta escrita en una orden. $HOME y ~ son la carpeta de la
-// persona; con otra variable no se sabe (null).
-function rutaDe(texto, cambia, dir, ambiente) {
-  let t = cambia ? texto.replace(/^(\$HOME|\$\{HOME\})(?=\/|$)/, ambiente.hogar) : texto;
-  if (cambia && /[$…]/.test(t)) return null;
-  if (t === '~' || t.startsWith('~/')) t = path.join(ambiente.hogar, t.slice(1));
-  return path.resolve(dir, t);
+// La orden corre en una carpeta que tiene archivos de la pared: lo que escriba
+// con un nombre que no se ve (curl -O, unzip) puede ser uno de ellos.
+function esCarpetaDeLaPared(dir, ambiente) {
+  const d = clave(dir, ambiente);
+  const { carpetas, raices } = laPared(ambiente);
+  return carpetas.includes(d) || raices.some((r) => dentro(d, r));
 }
 
-// La parte de una palabra que podría ser una ruta: «--salida=x» y «of=x» dan x.
-// Una bandera sola no es una ruta.
-function candidatoDeRuta(texto) {
-  const igual = texto.indexOf('=');
-  if (texto.startsWith('-')) return igual > 0 ? texto.slice(igual + 1) : null;
-  return /^[A-Za-z_][A-Za-z0-9_]*=/.test(texto) ? texto.slice(igual + 1) : texto;
+// Adónde apunta una ruta escrita en una orden, como la expande la terminal: las
+// variables que se conocen, $HOME, $PWD, $(pwd) y ~. null si depende de algo
+// que la pared no conoce.
+function rutaDe(palabra, estado, ambiente) {
+  let t = palabra.cambia ? expandirVariables(palabra, estado, ambiente) : palabra.texto;
+  if (t !== null) t = expandirVirgulilla(t, estado, ambiente);
+  if (t === null) return null;
+  if (t.startsWith('/')) return t;
+  return estado.dirDesconocido ? null : `${estado.dir}/${t}`;
 }
 
-// Una ruta que sale de una variable y se parece a uno de esos archivos.
-const PODRIA_SER_DE_LA_PARED = /(^|\/)\.claude(\/|$)|(^|\/)settings(\.local)?\.json$/i;
+// Lo que imprimen estas órdenes se conoce sin correrlas.
+const SUSTITUCIONES_CONOCIDAS = {
+  pwd: (estado) => (estado.dirDesconocido ? null : estado.dir),
+  'git rev-parse --show-toplevel': (estado, ambiente) => (estado.dirDesconocido ? null : ambiente.git(estado.dir, ['rev-parse', '--show-toplevel'])),
+};
+
+function expandirVariables(palabra, estado, ambiente) {
+  let t = palabra.texto;
+  if (t.includes(DESCONOCIDO)) {
+    const una = t.split(DESCONOCIDO).length === 2 && palabra.sustituciones.length === 1;
+    const valor = una ? SUSTITUCIONES_CONOCIDAS[palabra.sustituciones[0].trim().replace(/\s+/g, ' ')]?.(estado, ambiente) : null;
+    if (typeof valor !== 'string') return null;
+    t = t.replace(DESCONOCIDO, valor);
+  }
+  t = t.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g, (todo, a, b) => {
+    const nombre = a ?? b;
+    if (nombre === 'HOME') return ambiente.hogar;
+    if (nombre === 'PWD') return estado.dirDesconocido ? todo : estado.dir;
+    const valor = estado.variables[nombre];
+    return typeof valor === 'string' && !/[$…]/.test(valor) ? valor : todo;
+  });
+  return /[$…]/.test(t) ? null : t;
+}
+
+// ~ es la carpeta de la persona, también con su nombre (~fundadora); ~+ es la
+// carpeta actual. La de otra persona no se conoce.
+function expandirVirgulilla(t, estado, ambiente) {
+  if (!t.startsWith('~')) return t;
+  const corte = t.indexOf('/');
+  const cabeza = corte < 0 ? t : t.slice(0, corte);
+  const resto = corte < 0 ? '' : t.slice(corte);
+  if (cabeza === '~' || cabeza === `~${path.basename(ambiente.hogar)}`) return ambiente.hogar + resto;
+  if (cabeza === '~+') return estado.dirDesconocido ? null : estado.dir + resto;
+  return null;
+}
+
+// Las partes de una palabra que pueden ser una ruta: la palabra entera, el
+// valor de --opcion=x o de of=x, y el valor pegado a una letra (-o/ruta).
+function candidatosDeRuta(texto) {
+  if (texto.startsWith('-')) {
+    const igual = texto.indexOf('=');
+    if (igual > 0) return [texto.slice(igual + 1)];
+    const pegado = texto.startsWith('--') ? null : /^-[A-Za-z]+(?=[/~.$…])/.exec(texto);
+    return pegado ? [texto.slice(pegado[0].length)] : [];
+  }
+  return /^[A-Za-z_][A-Za-z0-9_]*=/.test(texto) ? [texto.slice(texto.indexOf('=') + 1)] : [texto];
+}
+
+// Una ruta que sale de algo que no se conoce y se parece a uno de esos archivos.
+const PODRIA_SER_DE_LA_PARED = /(^|\/)\.claude(\/|$)|(^|\/)settings(\.local)?\.json$|(^|\/)(pared|pared-reglas|leer-orden)\.mjs$|(^|\/)\.git\/(hooks|config)(\/|$)|(^|\/)\.gitconfig$/i;
 
 // Pregunta si alguna de estas palabras es un archivo de la pared. Las de una
 // redirección (> archivo) son archivos siempre; las de una orden, solo si no
 // son una bandera.
-function revisarEscrituras(palabras, dir, ambiente, sonArchivos) {
+function revisarEscrituras(palabras, estado, ambiente, modo, sonArchivos) {
   for (const p of palabras) {
-    const texto = sonArchivos ? p.texto : candidatoDeRuta(p.texto);
-    if (!texto) continue;
-    const ruta = rutaDe(texto, p.cambia, dir, ambiente);
-    if (ruta === null) {
-      if (PODRIA_SER_DE_LA_PARED.test(texto)) return preguntar(M.archivoQuizas(p.texto));
-      continue;
+    for (const texto of sonArchivos ? [p.texto] : candidatosDeRuta(p.texto)) {
+      const r = revisarRuta({ ...p, texto }, estado, ambiente, modo);
+      if (r) return r;
     }
-    if (tocaLaPared(ruta, ambiente)) return preguntar(M.archivoDeLaPared(ruta));
+  }
+  return null;
+}
+
+// Cada ruta que sale de las llaves ({a,b}) se revisa por separado.
+function revisarRuta(palabra, estado, ambiente, modo) {
+  for (const opcion of expandirLlaves(palabra.texto)) {
+    const r = revisarUnaRuta({ ...palabra, texto: opcion }, estado, ambiente, modo);
+    if (r) return r;
+  }
+  return null;
+}
+
+function revisarUnaRuta(palabra, estado, ambiente, modo) {
+  if (!palabra.texto) return null;
+  const ruta = rutaDe(palabra, estado, ambiente);
+  if (ruta === null) return PODRIA_SER_DE_LA_PARED.test(palabra.texto) ? preguntar(M.archivoQuizas(palabra.texto)) : null;
+  const toca = COMODIN.test(ruta) ? tocaConPatron(ruta, ambiente, modo) : tocaLaPared(ruta, ambiente, modo);
+  return toca ? preguntar(M.archivoDeLaPared(path.resolve(ruta))) : null;
+}
+
+// Cómo escribe un programa en las rutas que nombra: null si solo las lee;
+// «dentro» si escribe en ellas; «arbol» si borra, mueve o cambia permisos, y
+// entonces también cuenta la carpeta que tiene la pared.
+const BORRAN = new Set(['rm', 'rmdir', 'unlink', 'trash', 'srm', 'shred', 'chmod', 'chown', 'chgrp', 'chflags', 'xattr']);
+const LEEN_SALVO = {
+  sed: { con: /^(-[A-Za-z]*i|--in-place)/ },
+  perl: { con: /^-[A-Za-z]*i/ },
+  sort: { con: /^(-[A-Za-z]*o|--output)/ },
+  yq: { con: /^(-[A-Za-z]*i|--inplace)/ },
+  find: { con: /^-(delete|fprint0?|fprintf|fls)$/, modo: 'arbol' },
+  awk: { con: null },
+  gawk: { con: null },
+};
+
+function comoEscribe(nombre, textos) {
+  if (SOLO_LEEN.has(nombre)) return null;
+  if (Object.hasOwn(LEEN_SALVO, nombre)) {
+    const { con, modo = 'dentro' } = LEEN_SALVO[nombre];
+    return con !== null && textos.some((t) => con.test(t)) ? modo : null;
+  }
+  return BORRAN.has(nombre) ? 'arbol' : 'dentro';
+}
+
+// cp, ln, install, mv, rsync y ditto escriben en el destino; si es una carpeta,
+// adentro, con el nombre de lo que copian: copiar una carpeta .claude encima de
+// la copia principal reemplaza la pared. mv además saca lo que mueve, y un
+// enlace duro (ln) deja escribir el archivo de la pared por otro nombre.
+const COPIAN = { cp: {}, ln: { fuentes: 'dentro' }, install: {}, mv: { fuentes: 'arbol' }, rsync: { destino: 'arbol' }, ditto: { destino: 'arbol' } };
+const COPIAN_CON_VALOR = new Set(['-S', '--suffix', '-m', '--mode', '-o', '--owner', '-g', '--group', '-e', '--rsh', '--exclude', '--include', '--filter', '-f', '--backup-dir', '--chmod', '--chown', '--log-file', '--files-from', '--exclude-from', '--include-from']);
+
+function revisarCopia(nombre, args, estado, ambiente) {
+  const regla = COPIAN[nombre];
+  let destino = null;
+  const fuentes = [];
+  for (let i = 0; i < args.length; i++) {
+    const t = args[i].texto;
+    if (t === '-t' || t === '--target-directory') { destino = args[++i] ?? null; continue; }
+    if (t.startsWith('--target-directory=')) { destino = { ...args[i], texto: t.slice('--target-directory='.length) }; continue; }
+    if (COPIAN_CON_VALOR.has(t)) { i++; continue; }
+    if (t.startsWith('-') && t !== '-') continue;
+    fuentes.push(args[i]);
+  }
+  destino ??= fuentes.pop() ?? null;
+  if (destino === null) return null;
+  let resultado = revisarRuta(destino, estado, ambiente, regla.destino ?? 'dentro');
+  const base = destino.texto.replace(/\/+$/, '');
+  for (const fuente of fuentes) {
+    if (regla.fuentes) resultado = peor(resultado, revisarRuta(fuente, estado, ambiente, regla.fuentes));
+    const adentro = { texto: `${base}/${path.basename(fuente.texto.replace(/\/+$/, ''))}`, cambia: destino.cambia || fuente.cambia, sustituciones: [...destino.sustituciones, ...fuente.sustituciones] };
+    resultado = peor(resultado, revisarRuta(adentro, estado, ambiente, 'arbol'));
+  }
+  return resultado;
+}
+
+// tar -x y unzip escriben lo que traen en una carpeta (-C, -d o la actual), con
+// los nombres que vienen adentro: si esa carpeta tiene la pared, se pregunta.
+const TAR = { extrae: /^(-[A-Za-z]*x|--extract$|--get$)/, primeraExtrae: /^[A-Za-wyz]*x[A-Za-z]*$/, carpeta: ['-C', '--directory', '--cd'] };
+const EXTRAEN = { tar: TAR, bsdtar: TAR, gtar: TAR, unzip: { noExtrae: /^-[ltZvp]/, carpeta: ['-d'] } };
+
+function revisarExtraccion(nombre, args, estado, ambiente) {
+  const regla = EXTRAEN[nombre];
+  const textos = args.map((a) => a.texto);
+  if (regla.extrae && !textos.some((t, k) => regla.extrae.test(t) || (k === 0 && regla.primeraExtrae.test(t)))) return null;
+  if (regla.noExtrae && textos.some((t) => regla.noExtrae.test(t))) return null;
+  let destino = null;
+  for (let i = 0; i < args.length; i++) {
+    const t = args[i].texto;
+    if (regla.carpeta.includes(t)) destino = args[i + 1] ?? null;
+    else if (t.startsWith('--') && regla.carpeta.includes(t.split('=')[0])) destino = { ...args[i], texto: t.slice(t.indexOf('=') + 1) };
+    else if (!t.startsWith('--') && regla.carpeta.includes(t.slice(0, 2)) && t.length > 2) destino = { ...args[i], texto: t.slice(2) };
+  }
+  if (destino === null) return estado.dirDesconocido ? null : revisarRuta(palabraEscrita(estado.dir), estado, ambiente, 'arbol');
+  return revisarRuta(destino, estado, ambiente, 'arbol');
+}
+
+// Las opciones de git y de gh que escriben un archivo o en una carpeta.
+const GIT_ESCRIBE_EN = { '--output': 'dentro', '-o': 'dentro', '--output-directory': 'dentro', '--prefix': 'arbol', '--directory': 'arbol' };
+const GH_ESCRIBE_EN = { '-D': 'arbol', '--dir': 'arbol', '-O': 'dentro', '--output': 'dentro' };
+
+function revisarOpcionesQueEscriben(args, tabla, estado, ambiente) {
+  for (let i = 0; i < args.length; i++) {
+    const t = args[i].texto;
+    let bandera = null;
+    let valor = null;
+    if (Object.hasOwn(tabla, t)) { bandera = t; valor = args[++i] ?? null; }
+    else if (t.startsWith('--') && t.includes('=')) { bandera = t.slice(0, t.indexOf('=')); valor = { ...args[i], texto: t.slice(bandera.length + 1) }; }
+    else if (/^-[A-Za-z]./.test(t) && !t.startsWith('--')) { bandera = t.slice(0, 2); valor = { ...args[i], texto: t.slice(2) }; }
+    if (bandera === null || valor === null || !Object.hasOwn(tabla, bandera)) continue;
+    const r = revisarRuta(valor, estado, ambiente, tabla[bandera]);
+    if (r) return r;
   }
   return null;
 }
 
 // Otra sesión de Claude Code obedece la pared de la carpeta donde corre, que
-// una sesión puede cambiar en su copia de trabajo: se pregunta siempre. Con
-// lo que apaga la pared o salta los permisos, se niega.
+// una sesión puede cambiar en su copia de trabajo: se pregunta siempre. Con lo
+// que apaga la pared, salta los permisos o cambia de dónde lee sus ajustes, se
+// niega.
+const NOMBRES_DE_CLAUDE = new Set(['claude', 'claude-code', 'claude.exe']);
+const CLI_DE_CLAUDE = /(^|\/)(@anthropic-ai\/)?claude-code\/(cli\.m?js|bin\/claude(\.exe)?)$/i;
 const CLAUDE_SIN_PARED = new Set(['--dangerously-skip-permissions', '--allow-dangerously-skip-permissions', '--settings', '--allowedTools', '--allowed-tools', '--permission-prompt-tool']);
 const CLAUDE_MODOS_CON_PARED = new Set(['default', 'plan', 'dontAsk']);
 const CLAUDE_SOLO_MUESTRA = new Set(['--version', '-v', '--help', '-h']);
+const CLAUDE_ENTORNO_SIN_PARED = /^(HOME|CLAUDE_CONFIG_DIR|XDG_CONFIG_HOME|CLAUDE_CODE_\w+)$/;
 
-function revisarClaude(args, estado) {
+function revisarClaude(args, estado, asignaciones) {
   const textos = args.map((a) => a.texto);
   if (textos.length > 0 && textos.every((t) => CLAUDE_SOLO_MUESTRA.has(t))) return null;
+  if (Object.keys({ ...estado.variables, ...asignaciones }).some((k) => CLAUDE_ENTORNO_SIN_PARED.test(k))) return negar(M.claudeSinPared);
   if (args.some((a) => a.cambia)) return negar(M.claudeDesconocido);
   for (let i = 0; i < textos.length; i++) {
     const [bandera] = textos[i].split('=');
@@ -254,7 +532,47 @@ function revisarClaude(args, estado) {
     if (bandera === '--permission-mode' && !CLAUDE_MODOS_CON_PARED.has(valor)) return negar(M.claudeSinPared);
     if (bandera === '--setting-sources' && !(valor ?? '').split(',').map((s) => s.trim()).includes('project')) return negar(M.claudeSinPared);
   }
-  return preguntar(M.otraSesion(estado.dir));
+  return preguntar(M.otraSesion(estado.dirDesconocido ? 'una carpeta que sale de una variable' : estado.dir));
+}
+
+// Una sesión nueva de la app fuera de la carpeta del proyecto (otra carpeta,
+// otra computadora u otro repositorio) no tiene la pared de Coddvisor.
+function revisarSesionNueva(datos, cwd, ambiente) {
+  const lejos = [datos.host, datos.repository, datos.preset].find((v) => typeof v === 'string');
+  if (lejos !== undefined || datos.target === 'ssh') return preguntar(M.sesionFuera(lejos ?? 'otra computadora'));
+  if (typeof datos.cwd !== 'string') return SEGUIR;
+  const dir = rutaDe(palabraEscrita(datos.cwd), estadoInicial(cwd), ambiente);
+  const { principal, trabajos } = laPared(ambiente);
+  const d = dir === null ? null : clave(dir, ambiente);
+  return d !== null && (d === principal || dentro(d, trabajos)) ? SEGUIR : preguntar(M.sesionFuera(datos.cwd));
+}
+
+// preview_start corre lo que dice .claude/launch.json: se revisa como una
+// orden, igual que un script de package.json.
+const citar = (valor) => `'${String(valor).replace(/'/g, `'\\''`)}'`;
+function revisarArranque(datos, cwd, ambiente) {
+  if (typeof datos.name !== 'string') return SEGUIR;
+  let resultado = null;
+  let encontrada = false;
+  for (const base of new Set([cwd, laPared(ambiente).proyecto])) {
+    let configuracion;
+    try {
+      configuracion = JSON.parse(ambiente.leerArchivo(path.join(base, '.claude', 'launch.json')) ?? 'null')?.configurations?.find?.((c) => c?.name === datos.name);
+    } catch {
+      continue;
+    }
+    if (!configuracion) continue;
+    encontrada = true;
+    // Con solo una dirección (url), se conecta a un servidor que ya corre.
+    if (typeof configuracion.runtimeExecutable !== 'string') continue;
+    const entorno = Object.entries(configuracion.env ?? {}).map(([k, v]) => `${k}=${citar(v)}`);
+    const programaYArgs = [configuracion.runtimeExecutable, ...(Array.isArray(configuracion.runtimeArgs) ? configuracion.runtimeArgs : [])].map(citar);
+    const dir = typeof configuracion.cwd === 'string' ? path.resolve(base, configuracion.cwd) : base;
+    resultado = peor(resultado, revisarOrden([...entorno, ...programaYArgs].join(' '), estadoInicial(dir), ambiente, 0));
+  }
+  // Si no encontró qué arranca, no sabe qué corre.
+  if (!encontrada) return preguntar(M.arranqueSinVer(datos.name));
+  return resultado ?? SEGUIR;
 }
 
 // --- Conectores ---
@@ -282,7 +600,14 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   const ultimo = tramos[tramos.length - 1];
   const cerrada = CERRADAS_EN_LA_APP[`${ultimo}__${herramienta}`];
   if (cerrada) return negar(cerrada);
-  if (ultimo === 'terminal' && herramienta === 'run_in_terminal') return revisarTexto(datos.command, typeof datos.cwd === 'string' ? moverse(cwd, datos.cwd, ambiente.hogar) : cwd, ambiente);
+  if (ultimo === 'terminal' && herramienta === 'run_in_terminal') {
+    const dir = typeof datos.cwd === 'string' ? rutaDe(palabraEscrita(datos.cwd), estadoInicial(cwd), ambiente) : cwd;
+    return revisarTexto(datos.command, dir === null ? cwd : path.resolve(dir), ambiente, dir === null);
+  }
+  // Lo de la app que abre una sesión fuera de la pared o que corre algo después.
+  if (ultimo === 'ccd_session' && herramienta === 'start_session') return revisarSesionNueva(datos, cwd, ambiente);
+  if (ultimo === 'scheduled-tasks' && !LEE.test(herramienta)) return preguntar(M.tareaProgramada);
+  if (ultimo === 'Claude_Browser' && herramienta === 'preview_start') return revisarArranque(datos, cwd, ambiente);
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
   if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
   const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
@@ -296,7 +621,7 @@ const ASIGNACION = /^[A-Za-z_][A-Za-z0-9_]*\+?=/;
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish']);
 const CLIENTES_POSTGRES = new Set(['psql', 'pg_dump', 'pg_dumpall', 'pg_restore', 'pg_basebackup', 'pgcli', 'createdb', 'dropdb', 'createuser', 'dropuser', 'vacuumdb', 'reindexdb', 'clusterdb', 'pg_receivewal', 'pg_recvlogical', 'pgbench', 'pg_amcheck']);
 // Programas que la pared revisa aunque vengan detrás de pnpm o yarn.
-const VIGILADOS = new Set(['gh', 'git', 'supabase', 'wrangler', 'vercel', ...CLIENTES_POSTGRES]);
+const VIGILADOS = new Set(['gh', 'git', 'supabase', 'wrangler', 'vercel', ...CLIENTES_POSTGRES, ...NOMBRES_DE_CLAUDE]);
 // Programas que solo leen o escriben texto: una dirección postgres:// en sus
 // palabras es texto (un grep, un mensaje de commit), no una conexión.
 const SOLO_TEXTO = new Set(['echo', 'printf', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'sed', 'awk', 'gawk', 'cat', 'tee', 'head', 'tail', 'less', 'more', 'wc', 'sort', 'uniq', 'cut', 'tr', 'jq', 'yq', 'diff', 'git', 'gh', 'test', '[', '[[', 'true', 'false', ':']);
@@ -304,15 +629,15 @@ const SOLO_TEXTO = new Set(['echo', 'printf', 'grep', 'egrep', 'fgrep', 'rg', 'a
 // muestran o los abren para la persona. git, gh y claude tienen su propia
 // revisión. Los demás (cp, mv, rm, tee, sed, node...) pueden escribir, así que
 // preguntan si nombran un archivo de la pared.
-const SOLO_LEEN = new Set(['cat', 'head', 'tail', 'less', 'more', 'wc', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'diff', 'cmp', 'comm', 'ls', 'stat', 'file', 'tree', 'du', 'realpath', 'readlink', 'basename', 'dirname', 'shasum', 'sha1sum', 'sha256sum', 'md5', 'md5sum', 'cksum', 'jq', 'bat', 'nl', 'od', 'hexdump', 'strings', 'echo', 'printf', 'test', '[', '[[', 'true', 'false', ':', 'open', 'code', 'cd', 'pushd', 'popd', 'export', 'declare', 'typeset', 'local', 'readonly', 'git', 'gh', 'claude', 'claude-code']);
+const SOLO_LEEN = new Set(['cat', 'head', 'tail', 'less', 'more', 'wc', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'diff', 'cmp', 'comm', 'ls', 'stat', 'file', 'du', 'realpath', 'readlink', 'basename', 'dirname', 'shasum', 'sha1sum', 'sha256sum', 'md5', 'md5sum', 'cksum', 'jq', 'bat', 'nl', 'od', 'hexdump', 'strings', 'echo', 'printf', 'test', '[', '[[', 'true', 'false', ':', 'open', 'code', 'cd', 'pushd', 'popd', 'export', 'declare', 'typeset', 'local', 'readonly', 'git', 'gh', ...NOMBRES_DE_CLAUDE]);
 // Lo que imprimen estas órdenes es la preparación de la terminal: se puede
 // correr con eval "$(...)".
 const SALIDAS_DE_CONFIANZA = /^\s*(fnm\s+env\b|(\S*\/)?brew\s+shellenv\b|ssh-agent\b|direnv\s+hook\b)/;
 
 // Órdenes que corren otra orden. Se quitan para ver la de adentro.
 const ENVOLTORIOS = {
-  sudo: { conValor: ['-u', '-g', '-h', '-p', '-C', '-D', '-r', '-t', '-U', '-T', '--user', '--group', '--host', '--prompt'] },
-  env: { conValor: ['-u', '--unset', '-C', '--chdir'], cadena: ['-S', '--split-string'], asignaciones: true },
+  sudo: { conValor: ['-u', '-g', '-h', '-p', '-C', '-r', '-t', '-U', '-T', '--user', '--group', '--host', '--prompt'], carpeta: ['-D', '--chdir'] },
+  env: { conValor: ['-u', '--unset'], carpeta: ['-C', '--chdir'], cadena: ['-S', '--split-string'], asignaciones: true },
   'cross-env': { asignaciones: true },
   'cross-env-shell': { asignaciones: true, unir: true },
   dotenv: { conValor: ['-e', '-v', '-c', '-p'] },
@@ -327,18 +652,28 @@ const ENVOLTORIOS = {
   nice: { conValor: ['-n', '--adjustment'] },
   timeout: { conValor: ['-s', '--signal', '-k', '--kill-after'], saltar: 1 },
   caffeinate: { conValor: ['-w', '-t'] },
-  xargs: { conValor: ['-I', '-n', '-P', '-L', '-s', '-E', '-e', '-d', '-a', '--max-args', '--max-procs', '--max-lines', '--max-chars', '--delimiter', '--arg-file', '--replace', '--eof'] },
+  // Lo que xargs pone en lugar de -I {} sale de la entrada: no se conoce.
+  xargs: { conValor: ['-n', '-P', '-L', '-s', '-E', '-e', '-d', '-a', '--max-args', '--max-procs', '--max-lines', '--max-chars', '--delimiter', '--arg-file', '--eof'], reemplazo: ['-I', '-J', '--replace'] },
   watch: { conValor: ['-n', '--interval'], unir: true },
   npx: { conValor: ['-p', '--package'], cadena: ['-c', '--call'] },
   bunx: { conValor: ['-p', '--package'] },
   pnpx: {},
+  // Los de zsh, y los que corren otra orden con otra terminal o arquitectura.
+  nocorrect: {},
+  '-': {},
+  repeat: { saltar: 1 },
+  script: { conValor: ['-F', '-t', '-T', '-E'], saltar: 1 },
+  screen: { conValor: ['-S', '-c', '-e', '-h', '-L', '-Logfile', '-p', '-s', '-T', '-t', '-X'] },
+  arch: { conValor: ['-arch', '-d', '-e'] },
 };
 // Órdenes de dos palabras que corren otra: npm exec, op run...
 const EJECUTORES = { npm: ['exec', 'x'], pnpm: ['exec', 'dlx'], yarn: ['exec', 'dlx'], bun: ['x'], op: ['run'] };
 const DOCKER_CON_VALOR = new Set(['-e', '--env', '-v', '--volume', '-p', '--publish', '--name', '-w', '--workdir', '--network', '--net', '-u', '--user', '--env-file', '-l', '--label', '--mount', '--platform', '-h', '--hostname', '--add-host', '--cpus', '-m', '--memory', '--restart', '--pull', '--cap-add', '--cap-drop', '--device', '--dns', '--ipc', '--pid', '--shm-size', '--stop-signal', '--tmpfs', '--ulimit', '--gpus', '--runtime', '--security-opt', '--cidfile', '--link', '--expose', '--label-file', '--detach-keys', '--log-driver', '--log-opt', '--health-cmd']);
 const DOCKER_GLOBAL_CON_VALOR = new Set(['--context', '-c', '-H', '--host', '--config', '--log-level', '-f', '--file', '-p', '--project-name', '--profile', '--env-file', '--project-directory']);
 
-const estadoHijo = (estado, dir = estado.dir) => ({ dir, variables: { ...estado.variables }, ramas: [...estado.ramas], ramaDesconocida: estado.ramaDesconocida, casos: 0 });
+// Para una orden de adentro (bash -c, un script): hereda lo que se sabe. Con
+// una carpeta, corre en ella.
+const estadoHijo = (estado, dir) => ({ ...estadoInicial(dir ?? estado.dir, dir === undefined && estado.dirDesconocido), variables: { ...estado.variables }, ramas: [...estado.ramas], ramaDesconocida: estado.ramaDesconocida });
 
 function revisarOrden(texto, estado, ambiente, profundidad) {
   if (profundidad > 6) return negar(M.profunda);
@@ -367,7 +702,7 @@ function paraReleer(texto, sustituciones) {
 
 function revisarSimple(orden, estado, ambiente, profundidad) {
   // Los archivos de > y >> se buscan desde la carpeta de antes de correr la orden.
-  const porSalidas = revisarEscrituras(orden.salidas, estado.dir, ambiente, true);
+  const porSalidas = revisarEscrituras(orden.salidas, estado, ambiente, 'dentro', true);
   return peor(revisarPalabras(orden, estado, ambiente, profundidad), porSalidas);
 }
 
@@ -395,6 +730,11 @@ function revisarPalabras(orden, estado, ambiente, profundidad) {
     const r = revisarDirecciones(valor);
     if (r) return r;
   }
+  // env -C carpeta orden: la orden de adentro corre en otra carpeta.
+  if (desenvuelta.carpeta) {
+    const otra = rutaDe(desenvuelta.carpeta, estado, ambiente);
+    estado = { ...estadoHijo(estado, otra === null ? estado.dir : path.resolve(otra)), dirDesconocido: otra === null };
+  }
   if (desenvuelta.cadena !== undefined) return revisarOrden(desenvuelta.cadena, estadoHijo(estado), ambiente, profundidad + 1);
   palabras = desenvuelta.palabras;
   if (palabras.length === 0) {
@@ -418,19 +758,45 @@ function revisarPalabras(orden, estado, ambiente, profundidad) {
     }
   }
   const variables = { ...ambiente.variables, ...estado.variables, ...asignaciones };
-  const r = revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, variables });
-  // Lo que escribe en los archivos que nombra (cp, mv, rm, tee, sed -i...)
+  const r = revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, variables, asignaciones });
+  if (r?.decision === 'negar') return r;
+  // Lo que escribe en las rutas que nombra (cp, mv, rm, tee, sed -i...)
   // pregunta antes de tocar la pared.
-  if (r?.decision === 'negar' || SOLO_LEEN.has(nombre)) return r;
-  return peor(r, revisarEscrituras(args, estado.dir, ambiente, false));
+  const modo = comoEscribe(nombre, textos);
+  if (modo === null) return r;
+  if (!estado.dirDesconocido && esCarpetaDeLaPared(estado.dir, ambiente)) return peor(r, preguntar(M.carpetaDeLaPared(path.resolve(estado.dir))));
+  if (Object.hasOwn(COPIAN, nombre)) return peor(r, revisarCopia(nombre, args, estado, ambiente));
+  const porExtraer = Object.hasOwn(EXTRAEN, nombre) ? revisarExtraccion(nombre, args, estado, ambiente) : null;
+  return peor(r, peor(porExtraer, revisarEscrituras(args, estado, ambiente, modo, false)));
 }
 
-function revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, variables }) {
-  const textos = args.map((a) => a.texto);
-  if (nombre === 'cd' || nombre === 'pushd') {
-    if (!orden.anidada) estado.dir = moverse(estado.dir, textos[0], ambiente.hogar);
-    return null;
+// cd, pushd y popd. Un cd dentro de $(...) no cambia la carpeta de afuera, pero
+// sí la de lo que sigue adentro: si va a la copia principal o a una carpeta de
+// la pared, la pared deja de saber dónde corre lo que sigue.
+function cambiarDeCarpeta(nombre, args, orden, estado, ambiente, asignaciones) {
+  const destino = args.find((a) => !/^-[LPe@]+$/.test(a.texto) && a.texto !== '--');
+  // Con CDPATH, cd busca una carpeta relativa primero en esas carpetas.
+  const conCdpath = (asignaciones.CDPATH ?? estado.variables.CDPATH) !== undefined;
+  let nueva = null;
+  if (nombre !== 'popd') {
+    if (destino === undefined) nueva = ambiente.hogar;
+    else if (conCdpath && !/^(\/|~|\.\.?(\/|$))/.test(destino.texto)) nueva = null;
+    else if (destino.texto !== '-' && !/^[+-]\d+$/.test(destino.texto)) nueva = rutaDe(destino, estado, ambiente);
   }
+  if (orden.anidada) {
+    if (nueva === null || esLaCopiaPrincipal(nueva, ambiente) || esCarpetaDeLaPared(nueva, ambiente)) estado.dirDesconocido = true;
+  } else if (nueva === null) {
+    estado.dirDesconocido = true;
+  } else {
+    estado.dir = path.resolve(nueva);
+    estado.dirDesconocido = false;
+  }
+  return null;
+}
+
+function revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, variables, asignaciones }) {
+  const textos = args.map((a) => a.texto);
+  if (nombre === 'cd' || nombre === 'pushd' || nombre === 'popd') return cambiarDeCarpeta(nombre, args, orden, estado, ambiente, asignaciones);
   if (['export', 'declare', 'typeset', 'local', 'readonly'].includes(nombre)) {
     for (const t of textos) {
       if (!ASIGNACION.test(t)) continue;
@@ -445,8 +811,13 @@ function revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, v
   if (SHELLS.has(nombre)) return revisarShell(nombre, args, orden, estado, ambiente, profundidad);
   if (nombre === 'find') return revisarFind(args, estado, ambiente, profundidad);
   if (nombre === 'gh') return revisarGh(args, orden, estado, ambiente);
-  if (nombre === 'git') return revisarGit(args, orden, estado, ambiente, variables);
-  if (nombre === 'claude' || nombre === 'claude-code') return revisarClaude(args, estado);
+  if (nombre === 'git') return revisarGit(args, orden, estado, ambiente, variables, profundidad);
+  if (NOMBRES_DE_CLAUDE.has(nombre)) return revisarClaude(args, estado, asignaciones);
+  // node o bun corriendo el programa de Claude Code (…/claude-code/cli.js).
+  if (nombre === 'node' || nombre === 'bun') {
+    const k = args.findIndex((a) => !a.texto.startsWith('-'));
+    if (k >= 0 && CLI_DE_CLAUDE.test(args[k].texto)) return revisarClaude(args.slice(k + 1), estado, asignaciones);
+  }
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(nombre)) return revisarScript(nombre, textos, estado, ambiente, profundidad);
   if (nombre === 'supabase') return revisarSupabase(textos);
   if (nombre === 'wrangler') return revisarWrangler(textos);
@@ -458,13 +829,15 @@ function revisarPrograma(nombre, args, { orden, estado, ambiente, profundidad, v
 
 function quitarEnvoltorios(palabras, asignaciones) {
   let resto = palabras;
+  // La carpeta donde corre la orden de adentro (env -C, sudo -D).
+  let carpeta;
   for (let vuelta = 0; vuelta < 12 && resto.length > 0; vuelta++) {
     if (resto[0].cambia) break;
     const nombre = programa(resto[0].texto);
     const segunda = resto[1]?.texto;
     if (EJECUTORES[nombre]?.includes(segunda)) {
       const r = saltarOpciones(resto.slice(2), { ...ENVOLTORIOS.npx, conValor: [...ENVOLTORIOS.npx.conValor, '--env-file'] }, asignaciones);
-      if (r.cadena !== undefined) return { cadena: r.cadena };
+      if (r.cadena !== undefined) return { cadena: r.cadena, carpeta };
       resto = r.resto;
       continue;
     }
@@ -478,21 +851,26 @@ function quitarEnvoltorios(palabras, asignaciones) {
       resto = adentro;
       continue;
     }
-    const regla = ENVOLTORIOS[nombre];
+    const regla = Object.hasOwn(ENVOLTORIOS, nombre) ? ENVOLTORIOS[nombre] : null;
     if (!regla) break;
     const r = saltarOpciones(resto.slice(1), regla, asignaciones);
     if (r.detener) return { palabras: [] };
-    if (r.cadena !== undefined) return { cadena: r.cadena };
-    if (regla.unir) return { cadena: paraReleer(r.resto.map((p) => p.texto).join(' '), r.resto.flatMap((p) => p.sustituciones)) };
-    resto = r.resto;
+    if (r.carpeta) carpeta = r.carpeta;
+    if (r.cadena !== undefined) return { cadena: r.cadena, carpeta };
+    if (regla.unir) return { cadena: paraReleer(r.resto.map((p) => p.texto).join(' '), r.resto.flatMap((p) => p.sustituciones)), carpeta };
+    resto = r.reemplazo ? r.resto.map((p) => (p.texto.includes(r.reemplazo) ? { ...p, texto: p.texto.replaceAll(r.reemplazo, DESCONOCIDO), cambia: true, sustituciones: [...p.sustituciones, 'xargs'] } : p)) : r.resto;
   }
-  return { palabras: resto };
+  return { palabras: resto, carpeta };
 }
 
 function saltarOpciones(palabras, regla, asignaciones) {
   const conValor = new Set(regla.conValor ?? []);
   const cadena = new Set(regla.cadena ?? []);
   const detener = new Set(regla.detener ?? []);
+  const deCarpeta = new Set(regla.carpeta ?? []);
+  const deReemplazo = new Set(regla.reemplazo ?? []);
+  let carpeta;
+  let reemplazo;
   let i = 0;
   while (i < palabras.length) {
     const t = palabras[i].texto;
@@ -506,14 +884,19 @@ function saltarOpciones(palabras, regla, asignaciones) {
     if (!t.startsWith('-') || t === '-') break;
     if (detener.has(t)) return { detener: true };
     const bandera = t.split('=')[0];
+    if (deCarpeta.has(t)) { carpeta = palabras[i + 1]; i += 2; continue; }
+    if (t.includes('=') && deCarpeta.has(bandera)) { carpeta = { ...palabras[i], texto: t.slice(bandera.length + 1) }; i++; continue; }
+    if (deReemplazo.has(t)) { reemplazo = palabras[i + 1]?.texto; i += 2; continue; }
+    if (t.includes('=') && deReemplazo.has(bandera)) { reemplazo = t.slice(bandera.length + 1); i++; continue; }
+    if (!t.startsWith('--') && t.length > 2 && deReemplazo.has(t.slice(0, 2))) { reemplazo = t.slice(2); i++; continue; }
     if (cadena.has(t)) {
       const p = palabras[i + 1];
-      return { cadena: p ? paraReleer(p.texto, p.sustituciones) : '' };
+      return { cadena: p ? paraReleer(p.texto, p.sustituciones) : '', carpeta };
     }
-    if (t.includes('=') && cadena.has(bandera)) return { cadena: paraReleer(t.slice(bandera.length + 1), palabras[i].sustituciones) };
+    if (t.includes('=') && cadena.has(bandera)) return { cadena: paraReleer(t.slice(bandera.length + 1), palabras[i].sustituciones), carpeta };
     i += conValor.has(t) ? 2 : 1;
   }
-  return { resto: palabras.slice(i + (regla.saltar ?? 0)) };
+  return { resto: palabras.slice(i + (regla.saltar ?? 0)), carpeta, reemplazo };
 }
 
 // docker run IMAGEN orden..., docker exec CONTENEDOR orden..., docker compose
@@ -603,7 +986,8 @@ function revisarGh(args, orden, estado, ambiente) {
   if (g === 'auth' && s === 'status' && textos.some((t) => t === '--show-token' || /^-[A-Za-z]*t[A-Za-z]*$/.test(t))) return negar(M.verLlave);
   if (g === 'auth' && s !== undefined && s !== 'status') return negar(M.cuenta);
   if (g === 'alias' && (s === 'set' || s === 'import')) return negar(M.alias);
-  return null;
+  // Lo que gh baja a una carpeta o a un archivo (release download -D, run download -D).
+  return revisarOpcionesQueEscriben(args, GH_ESCRIBE_EN, estado, ambiente);
 }
 
 // Las escrituras de gh api que una sesión sí puede hacer: comentar, responder,
@@ -740,36 +1124,109 @@ function camposDeMutacion(texto) {
 // Lo que git hace sin cambiar los archivos de la carpeta: mirar, traer, anotar
 // y subir. Lo demás (pull, checkout, reset, stash...) en la copia principal
 // cambiaría la pared de todas las sesiones: se pregunta.
-const GIT_NO_TOCA_ARCHIVOS = new Set(['status', 'log', 'show', 'diff', 'fetch', 'rev-parse', 'reflog', 'merge-base', 'ls-files', 'ls-tree', 'ls-remote', 'cat-file', 'describe', 'shortlog', 'blame', 'annotate', 'grep', 'remote', 'config', 'worktree', 'branch', 'tag', 'notes', 'show-ref', 'for-each-ref', 'symbolic-ref', 'rev-list', 'name-rev', 'count-objects', 'fsck', 'gc', 'prune', 'maintenance', 'help', 'version', 'var', 'check-ignore', 'check-attr', 'check-ref-format', 'verify-commit', 'verify-tag', 'whatchanged', 'range-diff', 'cherry', 'show-branch', 'add', 'commit', 'push', 'archive', 'bundle', 'format-patch', 'request-pull']);
+const GIT_NO_TOCA_ARCHIVOS = new Set(['status', 'log', 'show', 'diff', 'fetch', 'rev-parse', 'reflog', 'merge-base', 'ls-files', 'ls-tree', 'ls-remote', 'cat-file', 'describe', 'shortlog', 'blame', 'annotate', 'grep', 'remote', 'config', 'worktree', 'branch', 'tag', 'notes', 'show-ref', 'for-each-ref', 'symbolic-ref', 'rev-list', 'name-rev', 'count-objects', 'fsck', 'gc', 'prune', 'maintenance', 'help', 'version', 'var', 'check-ignore', 'check-attr', 'check-ref-format', 'verify-commit', 'verify-tag', 'whatchanged', 'range-diff', 'cherry', 'show-branch', 'add', 'commit', 'push', 'archive', 'bundle', 'format-patch', 'request-pull', 'difftool', 'stash list', 'stash show', 'submodule status', 'submodule summary']);
 
-function revisarGit(args, orden, estado, ambiente, variables) {
-  let dir = estado.dir;
-  // La carpeta cuyos archivos cambia git, si se le dice otra que la de trabajo.
-  let arbol = variables.GIT_WORK_TREE === undefined ? null : path.resolve(dir, variables.GIT_WORK_TREE);
+// La configuración de git la comparten la copia principal y todas las copias
+// de trabajo: de ahí sale de dónde trae los cambios (el remoto) y qué
+// programas corre git solo (alias, ganchos, editor). Cambiarla se pregunta.
+const CONFIG_LEE = new Set(['get', 'list', '--get', '--get-all', '--get-regexp', '--get-urlmatch', '--get-color', '--get-colorbool', '-l', '--list']);
+const CONFIG_ESCRIBE = new Set(['set', 'unset', 'rename-section', 'remove-section', 'edit', '--unset', '--unset-all', '--add', '--replace-all', '--rename-section', '--remove-section', '-e', '--edit']);
+const CONFIG_CON_VALOR = new Set(['--file', '-f', '--blob', '--type', '--default', '--comment', '--value']);
+const REMOTO_QUE_ESCRIBE = new Set(['add', 'set-url', 'remove', 'rm', 'rename', 'set-head', 'set-branches']);
+// Las claves de git -c que corren un programa: se revisa el programa.
+const GIT_CLAVES_QUE_CORREN = /^(core\.(fsmonitor|pager|editor|sshcommand|askpass|gitproxy)|pager\..+|sequence\.editor|diff\.external|diff\..+\.(textconv|command)|merge\..+\.driver|filter\..+\.(clean|smudge|process)|gpg(\..+)?\.program|credential(\..+)?\.helper|uploadpack\.packobjectshook)$/i;
+// Las que traen ganchos u otra configuración desde un archivo: se preguntan.
+const GIT_CLAVES_QUE_PREGUNTAN = /^(core\.hookspath|include\.path|includeif\..+\.path)$/i;
+
+function escribeConfig(args) {
+  const textos = args.map((a) => a.texto.split('=')[0]);
+  if (textos.some((t) => CONFIG_ESCRIBE.has(t))) return true;
+  if (textos.some((t) => CONFIG_LEE.has(t))) return false;
+  return posicionales(args, CONFIG_CON_VALOR).length >= 2;
+}
+
+const palabraDeValor = (texto) => ({ texto, cambia: /[$…]/.test(texto), sustituciones: [] });
+
+function revisarGit(args, orden, estado, ambiente, variables, profundidad) {
+  if (profundidad > 6) return negar(M.profunda);
+  // Dónde corre git (-C) y la carpeta cuyos archivos cambia (--work-tree o
+  // GIT_WORK_TREE). null: sale de algo que la pared no conoce.
+  let dir = estado.dirDesconocido ? null : estado.dir;
+  let arbol = variables.GIT_WORK_TREE === undefined ? undefined : palabraDeValor(variables.GIT_WORK_TREE);
   const config = [];
   let i = 0;
   for (; i < args.length; i++) {
     const t = args[i].texto;
-    if (t === '-C') { dir = path.resolve(dir, args[++i]?.texto ?? '.'); continue; }
-    if (t === '-c') { config.push('-c', args[++i]?.texto ?? ''); continue; }
-    if (t === '--work-tree') { arbol = path.resolve(dir, args[++i]?.texto ?? '.'); continue; }
-    if (t.startsWith('--work-tree=')) { arbol = path.resolve(dir, t.slice('--work-tree='.length)); continue; }
+    if (t === '-C') { dir = rutaEn(args[++i], dir, estado, ambiente); continue; }
+    if (t === '-c') { if (args[i + 1]) config.push(args[++i]); continue; }
+    if (t === '--work-tree') { arbol = args[++i] ?? arbol; continue; }
+    if (t.startsWith('--work-tree=')) { arbol = { ...args[i], texto: t.slice('--work-tree='.length) }; continue; }
     if (['--git-dir', '--namespace', '--super-prefix', '--config-env'].includes(t)) { i++; continue; }
     if (t.startsWith('-')) continue;
     break;
   }
+  // git lee el árbol después de todos los -C.
+  const lugar = arbol === undefined ? dir : rutaEn(arbol, dir, estado, ambiente);
+  const enGit = { ...estado, dir: dir ?? estado.dir, dirDesconocido: dir === null };
   const sub = args[i]?.texto;
   const resto = args.slice(i + 1);
+
+  let resultado = null;
+  for (const entrada of config) {
+    resultado = peor(resultado, revisarClaveDeUnaVez(entrada, enGit, ambiente, profundidad));
+    if (resultado?.decision === 'negar') return resultado;
+  }
+  // Un alias de -c que se usa en esta misma orden: se revisa lo que corre.
+  const alias = config.map((p) => /^alias\.([^=]+)=(.*)$/is.exec(p.texto)).find((m) => m && m[1].toLowerCase() === sub?.toLowerCase());
+  if (alias) {
+    if (alias[2].startsWith('!')) return peor(resultado, revisarOrden(alias[2].slice(1), estadoHijo(enGit), ambiente, profundidad + 1));
+    let palabras;
+    try {
+      palabras = leerOrden(alias[2])[0]?.palabras ?? [];
+    } catch (error) {
+      if (error instanceof OrdenIlegible) return negar(M.ilegible(error.message));
+      throw error;
+    }
+    return peor(resultado, revisarGit([...palabras, ...resto], orden, enGit, ambiente, variables, profundidad + 1));
+  }
+
   if ((sub === 'checkout' || sub === 'switch') && !orden.anidada) anotarCambioDeRama(resto, estado);
   if (sub === 'branch' && !orden.anidada && resto.some((a) => ['-m', '-M', '--move'].includes(a.texto))) estado.ramaDesconocida = true;
-  if (sub !== undefined && !GIT_NO_TOCA_ARCHIVOS.has(sub) && esLaCopiaPrincipal(arbol ?? dir, ambiente)) return preguntar(M.copiaPrincipal(laPared(ambiente).proyecto));
-  if (sub !== 'push') return null;
+  const segunda = resto.find((a) => !a.texto.startsWith('-'))?.texto;
+  if ((sub === 'config' && escribeConfig(resto)) || (sub === 'remote' && REMOTO_QUE_ESCRIBE.has(segunda))) return peor(resultado, preguntar(M.configDeGit));
+  const tocaArchivos = sub !== undefined && !GIT_NO_TOCA_ARCHIVOS.has(sub) && !GIT_NO_TOCA_ARCHIVOS.has(`${sub} ${segunda}`);
+  if (tocaArchivos && lugar === null) return peor(resultado, preguntar(M.copiaQuizas));
+  if (tocaArchivos && esLaCopiaPrincipal(lugar, ambiente)) return peor(resultado, preguntar(M.copiaPrincipal(laPared(ambiente).proyecto)));
+  resultado = peor(resultado, revisarOpcionesQueEscriben(resto, GIT_ESCRIBE_EN, enGit, ambiente));
+  if (sub !== 'push' || resultado?.decision === 'negar') return resultado;
+  return peor(resultado, revisarSubida(resto, dir, config, estado, ambiente));
+}
 
-  const preguntarGit = (consulta) => ambiente.git(dir, [...config, ...consulta]);
+// Una carpeta escrita en una orden, relativa a otra que puede no conocerse.
+function rutaEn(palabra, dir, estado, ambiente) {
+  if (palabra === undefined) return dir;
+  const ruta = rutaDe(palabra, { ...estado, dir: dir ?? estado.dir, dirDesconocido: dir === null }, ambiente);
+  return ruta === null ? null : path.resolve(ruta);
+}
+
+function revisarClaveDeUnaVez(entrada, estado, ambiente, profundidad) {
+  if (entrada.cambia) return preguntar(M.configDeGit);
+  const igual = entrada.texto.indexOf('=');
+  const nombre = igual < 0 ? entrada.texto : entrada.texto.slice(0, igual);
+  const valor = igual < 0 ? '' : entrada.texto.slice(igual + 1);
+  if (GIT_CLAVES_QUE_CORREN.test(nombre)) return revisarOrden(valor.replace(/^!/, ''), estadoHijo(estado), ambiente, profundidad + 1);
+  if (GIT_CLAVES_QUE_PREGUNTAN.test(nombre)) return preguntar(M.configDeGit);
+  return null;
+}
+
+// git push: qué rama sube y adónde. dir es null si no se sabe dónde corre.
+function revisarSubida(resto, dir, config, estado, ambiente) {
+  const preguntarGit = (consulta) => (dir === null ? null : ambiente.git(dir, [...config.flatMap((p) => ['-c', p.texto]), ...consulta]));
   // La rama que se sube cuando no se nombra: la de la sesión, o la que dejó un
   // checkout anterior en la misma orden.
   const subeLaActual = () => {
     if (estado.ramaDesconocida) return negar(M.cambiaDeRama);
+    if (dir === null) return negar(M.ramaVariable);
     const ramas = [preguntarGit(['symbolic-ref', '--quiet', '--short', 'HEAD']), ...estado.ramas];
     return ramas.some((r) => r && RAMAS_PROTEGIDAS.has(r)) ? negar(M.subirAMain) : null;
   };
@@ -1120,8 +1577,9 @@ function hostDeUrl(palabra) {
 
 // El nombre del programa sin su carpeta ni su versión (npx supabase@2.1 → supabase).
 // En macOS los nombres no distinguen mayúsculas: GH corre gh.
+// En zsh, =gh corre gh.
 function programa(texto) {
-  return (texto.split('/').pop() ?? '').replace(/(.)@.*$/, '$1').toLowerCase();
+  return (texto.split('/').pop() ?? '').replace(/^=/, '').replace(/(.)@.*$/, '$1').toLowerCase();
 }
 
 // Las palabras que no son banderas ni el valor de una bandera.
@@ -1148,13 +1606,6 @@ function valorDe(args, bandera) {
 function partirAsignacion(texto) {
   const igual = texto.indexOf('=');
   return [texto.slice(0, igual).replace(/\+$/, ''), texto.slice(igual + 1)];
-}
-
-function moverse(dir, destino, hogar = homedir()) {
-  if (!destino || destino === '~') return hogar;
-  if (destino.startsWith('~/')) return path.join(hogar, destino.slice(2));
-  if (destino === '-') return dir;
-  return path.resolve(dir, destino);
 }
 
 function decodificar(texto) {

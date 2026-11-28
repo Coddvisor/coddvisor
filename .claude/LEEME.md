@@ -34,7 +34,9 @@ El porqué está en la decisión 1 de `arquitectura/propuestas/desarrollo-aument
 - Abrir otra sesión de Claude Code sin la pared o con más permisos
   (`--dangerously-skip-permissions`, `--permission-mode bypassPermissions` o
   `auto`, `--settings`, `--allowedTools`, `--setting-sources` sin `project`,
-  `--permission-prompt-tool`).
+  `--permission-prompt-tool`), o con otra carpeta de ajustes (`HOME`,
+  `CLAUDE_CONFIG_DIR`). También con su nombre de archivo (`claude.exe`), desde
+  `node` o detrás de `screen`, `script` o los atajos de zsh.
 
 Lo que no puede saber, lo niega cuando podría ser algo de lo de arriba: una
 orden, una rama o una dirección que sale de una variable o de lo que imprime
@@ -46,18 +48,30 @@ niega.
 La pared se cuida sola: antes de lo que la cambiaría para todas las sesiones,
 le pregunta a la fundadora.
 
-- Cambiar los archivos que dicen qué puede hacer cada sesión: en la copia
-  principal, `.claude/settings.json`, `.claude/settings.local.json` y
-  `.claude/hooks/`; y los ajustes de Claude Code de la computadora
-  (`~/.claude/settings.json`). Vale para las herramientas que escriben
-  archivos y para las órdenes que escriben, mueven o borran (`cp`, `mv`, `rm`,
-  `tee`, `sed`, `> archivo`). Leerlos sigue abierto.
+- Cambiar los archivos que deciden qué puede hacer cada sesión o qué corre
+  solo: en la copia principal, `.claude/settings.json`,
+  `.claude/settings.local.json` y `.claude/hooks/`; los ajustes, ganchos y
+  complementos de Claude Code de la computadora (`~/.claude/settings.json`,
+  `~/.claude/hooks/`, `~/.claude/plugins/`); y los ganchos y la configuración
+  de git (`.git/hooks/`, `.git/config`, `~/.gitconfig`), que corren con el
+  `git pull` de la fundadora. Vale para las herramientas que escriben
+  archivos y para las órdenes que escriben, mueven, borran, copian encima o
+  descomprimen (`cp`, `mv`, `rm`, `ln`, `tee`, `sed -i`, `tar -x`, `unzip`,
+  `> archivo`), también con `~`, variables de la misma orden, comodines
+  (`*`, `?`) y llaves (`{a,b}`). Leerlos sigue abierto.
 - Cambiar con git lo que tiene la copia principal (`pull`, `checkout`,
-  `reset`, `stash`...). Mirar y traer (`status`, `log`, `diff`, `fetch`)
+  `reset`, `stash`...), también con `-C ~/...`, `--work-tree` o una carpeta
+  que sale de una variable. Mirar y traer (`status`, `log`, `diff`, `fetch`)
   sigue abierto.
+- Cambiar la configuración de git (`git config`, `git remote add` o
+  `set-url`): la comparten todas las copias, y de ahí sale de dónde trae los
+  cambios la copia principal.
 - Abrir otra sesión de Claude Code (`claude -p`): esa sesión obedece la pared
   de la carpeta donde corre, y una sesión puede cambiarla en su copia de
-  trabajo sin solicitud.
+  trabajo sin solicitud. Lo mismo una sesión de la app fuera de la carpeta del
+  proyecto, y crear o correr una tarea programada.
+- Arrancar con `preview_start` algo que la pared no encuentra en
+  `.claude/launch.json`. Lo que sí encuentra lo revisa como cualquier orden.
 
 Cuándo aprobar: solo si usted lo pidió. Lo de siempre es actualizar la copia
 principal después de unir una solicitud de la pared. Si la pregunta llega sin
@@ -80,12 +94,23 @@ actualiza la copia principal.
 
 ## Lo que no ve
 
-Es una red, no un muro. No ve un programa propio que llega a la base o a GitHub
-(un `node` o un `python` con su propia conexión) o que escribe los archivos de
-la pared, una orden guardada en un archivo y corrida después, ni lo que se
-hace en un navegador donde alguien inició sesión en GitHub o en Supabase. El
-muro es la segunda pared: una cuenta de GitHub propia para las sesiones, sin
-permiso de administrar.
+Es una red, no un muro. Atrapa lo que una sesión confundida haría, no lo que
+una decidida a rodearla puede armar. No ve:
+
+- un programa propio que llega a la base o a GitHub, o que escribe los
+  archivos de la pared (un `node`, un `python`, un AppleScript), ni una orden
+  guardada en un archivo y corrida después;
+- lo que una orden recibe por una tubería (`... | xargs rm`), una variable de
+  un `for`, una función o un alias que se definen en la misma orden, un enlace
+  que se crea y se usa en la misma orden, ni la carpeta de otro programa
+  dentro de `docker` o de `tmux`;
+- lo que se hace en un navegador donde alguien inició sesión en GitHub o en
+  Supabase.
+
+El muro es la segunda pared: una cuenta de GitHub propia para las sesiones, sin
+permiso de administrar. Y los archivos de la pared quedarían cerrados de verdad
+si se guardan donde solo un administrador de la computadora puede escribir (los
+ajustes de sistema de Claude Code).
 
 ## Si la pared se traba
 

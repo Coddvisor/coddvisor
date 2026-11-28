@@ -12,8 +12,8 @@
 //   - De cada orden guarda lo que recibe por su entrada cuando está escrito ahí
 //     mismo (<<EOF y <<<), si recibe lo que sale de otra por una tubería, qué
 //     la cerró (un «;», un «)», una tubería...) y los archivos a los que
-//     escribe (> >> >| &> 2> <>). Una redirección sola (> archivo) también es
-//     una orden: vacía el archivo.
+//     escribe (> >> >| &> 2> <>, y >! >>! de zsh). Una redirección sola
+//     (> archivo) también es una orden: vacía el archivo.
 //   - Asume la sintaxis de bash y zsh de todos los días. Lo que no sabe leer
 //     (comillas, paréntesis o llaves sin cerrar) lo dice con OrdenIlegible.
 //   - No ejecuta nada ni expande variables.
@@ -116,7 +116,7 @@ class Lector {
       }
       if (c === '&') {
         if (s === '&') { cerrarOrden('&&'); this.i += 2; continue; }
-        if (s === '>') { cerrarPalabra(); redireccion = '>'; this.i += this.t[this.i + 2] === '>' ? 3 : 2; continue; }
+        if (s === '>') { cerrarPalabra(); redireccion = '>'; this.i = this.finDeSalida(this.i + 2); continue; }
         cerrarOrden('&');
         this.i++;
         continue;
@@ -156,7 +156,7 @@ class Lector {
         const dos = c + (s ?? '');
         if (dos === '>&' || dos === '<&' || dos === '<>') { redireccion = dos; this.i += 2; continue; }
         redireccion = c;
-        this.i += s === '>' || s === '|' ? 2 : 1;
+        this.i = c === '>' ? this.finDeSalida(this.i + 1) : this.i + 1;
         continue;
       }
       empezar().texto += c;
@@ -166,6 +166,14 @@ class Lector {
     cerrarOrden('fin');
     // Un <<EOF sin texto abajo recibe nada: la terminal avisa y sigue.
     for (const { orden: o } of pendientes) if (o.entrada === null) o.entrada = '';
+  }
+
+  // Después de > o de &>: un segundo > agrega al archivo, y | o, en zsh, !
+  // escriben aunque el archivo ya exista.
+  finDeSalida(j) {
+    if (this.t[j] === '>') j++;
+    if (this.t[j] === '|' || this.t[j] === '!') j++;
+    return j;
   }
 
   // Después de un salto de línea vienen los textos de los <<EOF de esa línea,

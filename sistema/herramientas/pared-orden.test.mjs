@@ -47,6 +47,12 @@ describe('parte el texto en las órdenes que la terminal corre por separado', ()
     assert.deepEqual(salidas("cat > nota.md <<'EOF'\nhola\nEOF"), [['nota.md']]);
   });
 
+  test('las redirecciones de zsh que escriben aunque el archivo exista (>! >>! &>! >>|)', () => {
+    const salidas = (texto) => leerOrden(texto).map((o) => o.salidas.map((s) => s.texto));
+    assert.deepEqual(salidas('echo a >! uno; echo b >>! dos; echo c &>! tres; echo d >>| cuatro; echo e >!cinco'), [['uno'], ['dos'], ['tres'], ['cuatro'], ['cinco']]);
+    assert.deepEqual(palabras('echo a >! uno'), [['echo', 'a']]);
+  });
+
   test('una redirección sola, sin programa, también es una orden: vacía el archivo', () => {
     const [orden, ...otras] = leerOrden('> /tmp/vacio.txt');
     assert.deepEqual(otras, []);
