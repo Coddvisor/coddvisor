@@ -135,24 +135,29 @@ begin
 end
 $$;`;
 
-// A cada rol que va a ser dueño, el permiso de crear en los esquemas de la
-// copia donde todavía no lo tiene. Postgres lo exige al nuevo dueño de un objeto.
+// A cada rol que va a ser dueño, los permisos de usar y de crear en los esquemas
+// de sus objetos, donde todavía no los tiene. Postgres exige al dueño nuevo poder
+// crear en el esquema, y para volver a dar los permisos de su objeto tiene que
+// poder nombrarlo (usar el esquema). Se devuelven al terminar.
 export function prestarLaCreacion(roles, esquemas) {
   const lista = (valores) => `array[${valores.map(textoSql).join(', ')}]::name[]`;
   return `
-create temp table copia_creacion_prestada (esquema name, rol name) on commit drop;
+create temp table copia_creacion_prestada (esquema name, rol name, permiso text) on commit drop;
 do $$
 declare
   v_rol name;
   v_esquema name;
+  v_permiso text;
 begin
   foreach v_rol in array ${lista(roles)} loop
     foreach v_esquema in array ${lista(esquemas)} loop
-      if exists (select 1 from pg_catalog.pg_namespace where nspname = v_esquema)
-         and not has_schema_privilege(v_rol, v_esquema, 'CREATE') then
-        execute format('grant create on schema %I to %I', v_esquema, v_rol);
-        insert into pg_temp.copia_creacion_prestada values (v_esquema, v_rol);
-      end if;
+      foreach v_permiso in array array['usage', 'create'] loop
+        if exists (select 1 from pg_catalog.pg_namespace where nspname = v_esquema)
+           and not has_schema_privilege(v_rol, v_esquema, v_permiso) then
+          execute format('grant %s on schema %I to %I', v_permiso, v_esquema, v_rol);
+          insert into pg_temp.copia_creacion_prestada values (v_esquema, v_rol, v_permiso);
+        end if;
+      end loop;
     end loop;
   end loop;
 end
@@ -165,8 +170,8 @@ declare
   v_fila record;
 begin
   if to_regclass('pg_temp.copia_creacion_prestada') is not null then
-    for v_fila in select esquema, rol from pg_temp.copia_creacion_prestada loop
-      execute format('revoke create on schema %I from %I', v_fila.esquema, v_fila.rol);
+    for v_fila in select esquema, rol, permiso from pg_temp.copia_creacion_prestada loop
+      execute format('revoke %s on schema %I from %I', v_fila.permiso, v_fila.esquema, v_fila.rol);
     end loop;
   end if;
   for v_fila in select rol from pg_temp.copia_roles_prestados loop

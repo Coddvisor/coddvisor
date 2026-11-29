@@ -192,7 +192,8 @@ export function textoPublico(texto, lineas) {
     .replace(/"(?:[^"\\\n]|\\.)*"/g, '«…»')
     .replace(/'(?:[^'\\\n]|\\.)*'/g, '«…»')
     .replace(/[^\s«»@]+@[^\s«»@]+\.[^\s«»@]+/g, '«correo»')
-    .replace(/\b[A-Za-z0-9+/=_-]{32,}\b/g, '«…»');
+    // Una llave larga, sin barras: así una ruta de archivo sigue legible.
+    .replace(/\b[A-Za-z0-9+=_-]{32,}\b/g, '«…»');
   return tapado
     .split(/\r?\n/)
     .map((l) => l.trimEnd())
