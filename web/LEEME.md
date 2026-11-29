@@ -19,6 +19,7 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/colores.css`     | Los colores de marca. Copia fiel del archivo de marca: no se edita aquí |
 | `public/estilos.css`     | Tonos de apoyo, qué color usa cada pieza, letras, espacios, celular |
 | `public/sitio.js`        | El movimiento: panel de la portada, pestañas, formularios y aparición al bajar |
+| `public/tablas.js`       | La tabla de un artículo que no cabe recibe el foco del teclado, también en Safari. Lo cargan los artículos (ver «Las tablas y el teclado») |
 | `public/fluido.css`, `public/fluido.js` | La capa «fluida»: acabado (vidrio, sombras suaves, degradados) y movimiento al estilo de las páginas de Apple. Solo agrega; ver «La capa fluida» |
 | `functions/api/contacto.js` | Corre en el servidor: recibe el formulario de contacto, lo guarda en Supabase y avisa por correo |
 | `functions/api/pregunta.js` | Corre en el servidor: recibe «Haga su pregunta» de las guías y la guarda (ver «Preguntas en las guías») |
@@ -94,6 +95,20 @@ Reglas de toda herramienta:
    fecha en que se compararon contra ella, con el aviso «Revísela con su
    contador». Cuando haya un revisor colegiado, su nombre reemplaza el aviso.
 5. **Entra a la lista solo cuando funciona y fue revisada con el fundador.**
+6. **La cuenta vive aparte de la pantalla, y tiene sus pruebas.** La cuenta va
+   en un archivo propio que expone sus funciones en `window`, y sus funciones
+   de cálculo no tocan la página: reciben datos y devuelven números. La del
+   cierre de caja está en `cuenta-del-dia.js`, la del IGV en `igv-cuenta.js`,
+   las laborales en `laboral.js` y la del inventario en `inventario-cuenta.js`.
+   `laboral.js` trae además las piezas de pantalla que comparten las
+   laborales (el número que cuenta, «S/ 0.00» sin la cuenta de antes, la
+   ficha de los botones). Cada pantalla lee los campos, pide la cuenta, decide
+   qué mensaje sale y pinta. Las pruebas de cada herramienta están en
+   `pruebas/<herramienta>.test.mjs`: cargan la cuenta tal cual la recibe el
+   navegador, y en las laborales cada cifra esperada sale de la norma que cita
+   la página. `pruebas/pagina-falsa.mjs` corre la pantalla en Node, sin
+   navegador, para probar lo que ve la persona y el orden de sus mensajes, y
+   revisa que lo que el programa busca exista en la página.
 
 Orden acordado: cierre de caja → IGV → gratificación → vacaciones → CTS →
 costo real de un integrante.
@@ -144,6 +159,13 @@ columnas. Una tabla escrita a mano en HTML no entra sola en su caja: va dentro d
 `<div class="tabla-caja">`. Una tabla de markdown (con `|`) no se envuelve a mano: saldría en dos
 cajas. `pruebas/tablas.test.mjs` falla en los dos casos.
 
+**Las tablas y el teclado.** Si una parte del texto de la tabla queda oculta, su caja recibe el foco
+del teclado, para moverla con las flechas. También recibe un nombre para los lectores de pantalla:
+«Tabla:» y el título bajo el que está. Lo hace `public/tablas.js`, que cargan los artículos.
+Chrome, Edge y Firefox ya daban ese foco solos; Safari no (WebKit, error 277290). Una tabla que se
+ve entera no es una parada del teclado. Lo eligió la fundadora el 28-nov-2026, entre tres
+soluciones. Las otras eran una parada en cada tabla, o esperar a que Safari lo arregle.
+
 **Las fórmulas.** Una fórmula o una dirección larga entre acentos graves (`` `=SI(...)` ``) no tiene
 espacios donde partirse. En el celular se parte donde haga falta, y al copiarla sale entera.
 
@@ -163,7 +185,7 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
 | Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
-| Cuando SUNAT cambie el Reglamento de Comprobantes de Pago, y cada vez que se verifique una guía que lo cita | `pruebas/normas-por-capitulo.json`: abrir los PDF de su carpeta y ver que cada artículo siga en su capítulo. Poner la fecha en `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |
+| Cuando SUNAT cambie una norma del mapa (vea «Las fuentes de una guía»), y cada vez que se verifique una guía que cita una | `pruebas/normas-por-capitulo.json`: abrir los archivos de la carpeta de esa norma y ver que cada artículo siga en su capítulo. Poner la fecha en su `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |
 
 ## Las fuentes de una guía
 
@@ -184,10 +206,14 @@ fuentes:
 - Un enlace en el texto de una guía o de una página lleva la cita en su propio texto:
   `[Reglamento de Comprobantes de Pago, art. 15](https://www.sunat.gob.pe/legislacion/comprob/regla/capituloIV.pdf)`.
 - Una mención sin artículo enlaza el índice de la norma.
+- La norma se nombra como en el mapa, en `se_cita_como`. Con otro nombre, la prueba puede no verla o
+  tomarla por otra: el nombre de la Ley del Impuesto a la Renta está dentro del de su Reglamento.
 
 `pruebas/fuentes.test.mjs` falla si un enlace no lleva al capítulo de su artículo, y dice cuál es.
-Qué artículos trae cada PDF está en `pruebas/normas-por-capitulo.json`. Hoy trae solo el Reglamento
-de Comprobantes de Pago: los enlaces de las demás normas se revisan a mano.
+Qué artículos trae cada archivo está en `pruebas/normas-por-capitulo.json`. Hoy trae el Reglamento de
+Comprobantes de Pago, la Ley del Impuesto a la Renta y su Reglamento. Los enlaces de las demás normas
+se revisan a mano. Faltan la Ley del IGV y su Reglamento. También falta el Código Tributario, que SUNAT
+publica por libros y por tablas.
 
 ## Una página nueva
 

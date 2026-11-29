@@ -7,15 +7,28 @@
      inhábil, el siguiente día hábil (art. 22): se calcula, no se fija.
    - La gratificación se calcula sola con el sueldo y los meses de julio a diciembre, hasta que la
      persona la cambie. Si se va antes del depósito: se le paga directo, dentro de las 48 horas (art. 3).
-   - Menos de 4 horas diarias: no hay CTS (art. 4). */
+   - Menos de 4 horas diarias: no hay CTS (art. 4).
+   - Quien entró en el semestre y al 30 de abril no cumple un mes completo no recibe depósito en mayo:
+     su CTS se deposita con la de noviembre (D.S. 004-97-TR, art. 9). */
 (function () {
   'use strict';
   var L = window.CoddvisorLaboral;
   var form = document.getElementById('cts');
-  if (!form || !L) return;
+  if (!form) return;
+  // La cuenta llega en otro archivo (laboral.js) y la mínima, de la página (CODDVISOR_MINIMAS). Si no
+  // llegaron, la página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar
+  // a la vista las cifras del ejemplo.
+  if (!L || !window.CODDVISOR_MINIMAS) {
+    form.querySelector('[data-r="cts"]').textContent = '—';
+    form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
+    ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
+    return;
+  }
 
   var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027' };
   var GRATI = { desde: '2026-07-01', hasta: '2026-12-31' }; // semestre de la gratificación de diciembre
+  // El depósito siguiente, seis meses después: ahí va lo que todavía no se deposita en este.
+  var siguiente = (function () { var d = L.masMeses(L.fecha(SEMESTRE.deposito), 6); return L.MESES[d.getMonth()] + ' de ' + d.getFullYear(); })();
 
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
@@ -28,12 +41,8 @@
   var gratiTocada = false;
   el('grati').addEventListener('input', function () { gratiTocada = el('grati').value.trim() !== ''; });
 
-  /* Gratificación propuesta para un régimen (la de diciembre, con los meses de julio a diciembre). */
-  function gratiPropuesta(regimen, mensual, mesesGrati) {
-    return L.gratificacion({ regimen: regimen === 'micro' ? 'general' : regimen, base: mensual, meses: mesesGrati }).grati;
-  }
   function ctsPara(regimen, d) {
-    var grati = d.grati != null ? d.grati : gratiPropuesta(regimen, d.mensual, d.mesesGrati);
+    var grati = d.grati != null ? d.grati : L.gratiParaCts(regimen, d.mensual, d.mesesGrati);
     var x = L.cts({ regimen: regimen, mensual: d.mensual, grati: grati, meses: d.t.meses, dias: d.t.dias });
     if (x) x.grati = grati;
     return x;
@@ -54,20 +63,14 @@
     var asig = el('asignacion').checked ? L.asignacion() : 0;
     var mensual = sueldo + asig + L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
 
-    // Tiempo trabajado dentro del semestre, menos las faltas
-    var desde = L.fecha(SEMESTRE.desde), hasta = L.fecha(SEMESTRE.hasta);
-    if (modo === 'entro' && el('ingreso').value) { var i = L.fecha(el('ingreso').value); if (i > desde) desde = i; }
-    if (modo === 'cese' && el('cese').value) { var c = L.fecha(el('cese').value); if (c < hasta) hasta = c; }
-    var t = L.menosFaltas(L.tiempo(desde, hasta), L.entero(el('faltas').value));
-
-    // Meses de la gratificación de diciembre
-    var gDesde = L.fecha(GRATI.desde);
-    if (modo === 'entro' && el('ingreso').value) { var ig = L.fecha(el('ingreso').value); if (ig > gDesde) gDesde = ig; }
-    var mesesGrati = Math.min(6, L.tiempo(gDesde, L.fecha(GRATI.hasta)).meses);
+    // Tiempo trabajado dentro del semestre, menos las faltas, y meses de la gratificación de diciembre
+    var fechaIngreso = modo === 'entro' ? el('ingreso').value : '', fechaCese = modo === 'cese' ? el('cese').value : '';
+    var t = L.tiempoEnPeriodo({ desde: SEMESTRE.desde, hasta: SEMESTRE.hasta, ingreso: fechaIngreso, cese: fechaCese, faltas: L.entero(el('faltas').value) });
+    var mesesGrati = Math.min(6, L.tiempoEnPeriodo({ desde: GRATI.desde, hasta: GRATI.hasta, ingreso: fechaIngreso }).meses);
 
     var d = { mensual: mensual, t: t, mesesGrati: mesesGrati, grati: gratiTocada ? L.centimos(el('grati').value) : null };
 
-    if (!gratiTocada) el('grati').placeholder = (gratiPropuesta(regimen, mensual, mesesGrati) / 100).toFixed(2);
+    if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensual, mesesGrati) / 100).toFixed(2);
     r('grati-ayuda').textContent = gratiTocada ? 'La que usted escribió.' :
       'Calculada con su sueldo y ' + mesesGrati + (mesesGrati === 1 ? ' mes' : ' meses') + ' de julio a diciembre. Cámbiela si fue otra.';
 
@@ -76,11 +79,18 @@
     $('[data-tres]').hidden = !noSabe;
     $('[data-uno]').hidden = noSabe;
 
+    // Cuando no hay depósito, un solo porqué, el primero que aplica: sin jornada de 4 horas o sin sueldo;
+    // la microempresa, que nunca deposita; quien todavía no cumple un mes (D.S. 004-97-TR, art. 9); y
+    // quien no tiene tiempo que contar, porque sus faltas lo cubren todo.
     var sinJornada = !el('horas4').checked;
-    if (sinJornada || sueldo === 0) {
-      r('cts').textContent = 'S/ 0.00';
-      r('frase').textContent = sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.' : 'Escriba el sueldo para ver el depósito.';
-      pintarBarra('S/ 0.00');
+    var porque = sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.'
+      : sueldo === 0 ? 'Escriba el sueldo para ver el depósito.'
+      : !noSabe && regimen === 'micro' ? 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.'
+      : fechaIngreso && !L.cumpleMes(fechaIngreso, SEMESTRE.hasta) ? 'Todavía no cumple un mes de trabajo: este tiempo se deposita en ' + siguiente + ', junto con el semestre que viene.'
+      : !t.meses && !t.dias ? 'Con esas faltas no queda tiempo trabajado en el semestre: no hay CTS que depositar.'
+      : '';
+    if (porque) {
+      L.sinMonto(form, r('cts'), porque);
       return L.fichas(form);
     }
 
@@ -98,12 +108,6 @@
     }
 
     var x = ctsPara(regimen, d);
-    if (!x) {
-      r('cts').textContent = 'S/ 0.00';
-      r('frase').textContent = 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.';
-      pintarBarra('S/ 0.00');
-      return L.fichas(form);
-    }
     var mitad = regimen === 'pequena';
     L.contar(r('cts'), x.total);
     r('frase').textContent = (antes && regSel !== 'general' ? 'Con el régimen general, porque ya trabajaba antes de la inscripción. ' : '') +

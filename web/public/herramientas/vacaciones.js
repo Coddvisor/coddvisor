@@ -17,7 +17,15 @@
   'use strict';
   var L = window.CoddvisorLaboral;
   var form = document.getElementById('vaca');
-  if (!form || !L) return;
+  if (!form) return;
+  // La cuenta llega en otro archivo (laboral.js). Si no llegó, la página no puede responder: se dice qué
+  // hacer, como en el cierre de caja, en vez de dejar a la vista las cifras del ejemplo.
+  if (!L) {
+    form.querySelector('[data-r="total"]').textContent = '—';
+    form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
+    ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
+    return;
+  }
 
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
@@ -32,10 +40,12 @@
     vencidas: 'Debe pagar, además del sueldo por trabajar'
   };
 
+  // Sin monto (total null), L.sinMonto: «S/ 0.00», el porqué y nada de la cuenta de antes debajo.
   function aviso(total, frase) {
-    if (total == null) r('total').textContent = 'S/ 0.00'; else L.contar(r('total'), total);
+    if (total == null) return L.sinMonto(form, r('total'), frase);
+    L.contar(r('total'), total);
     r('frase').textContent = frase;
-    pintarBarra(total == null ? 'S/ 0.00' : L.soles(total));
+    pintarBarra(L.soles(total));
   }
 
   function calcular() {
@@ -56,13 +66,12 @@
     r('nota-mype').hidden = true;
 
     if (!el('horas4').checked) {
-      $('[data-uno]').hidden = true;
       aviso(null, modo === 'anio'
         ? 'Con menos de 4 horas al día no le tocan los días completos, pero sí al menos 6 días de descanso pagado al año: así lo reconocen la SUNAFIL y la Corte Suprema. Désele esos 6 días.'
         : 'Con menos de 4 horas al día le corresponden al menos 6 días de descanso al año. Cómo se pagan si no los tomó o si se va, confírmelo con su contador.');
       return L.fichas(form);
     }
-    if (sueldo === 0) { $('[data-uno]').hidden = true; aviso(null, 'Escriba el sueldo mensual de la persona para ver sus días y su pago.'); return L.fichas(form); }
+    if (sueldo === 0) { aviso(null, 'Escriba el sueldo mensual de la persona para ver sus días y su pago.'); return L.fichas(form); }
 
     if (modo === 'anio') {
       if (noSabe) {
@@ -86,11 +95,8 @@
         '<br>Total: <span class="am">' + L.numero(x.total) + '</span>';
       // Fechas a partir del ingreso: cuándo cumple su año y hasta cuándo debe tomarlas
       if (el('ingreso').value) {
-        var ingreso = L.fecha(el('ingreso').value), hoy = new Date();
-        var anio = new Date(ingreso); anio.setFullYear(ingreso.getFullYear() + 1);
-        while (new Date(anio.getFullYear() + 1, anio.getMonth(), anio.getDate()) <= hoy) anio.setFullYear(anio.getFullYear() + 1);
-        var limite = new Date(anio); limite.setFullYear(anio.getFullYear() + 1);
-        fila('gana', L.corta(anio)); fila('limite', L.corta(limite));
+        var ciclo = L.cicloVacacional(L.fecha(el('ingreso').value), new Date());
+        fila('gana', L.corta(ciclo.gana)); fila('limite', L.corta(ciclo.limite));
       }
       aviso(x.total, x.venta ? L.soles(x.pago) + ' por los 15 días de descanso y ' + L.soles(x.venta) + ' por los 15 vendidos, aparte de su sueldo. Todo por escrito.'
                               : x.dias + ' días de descanso. Lleva los mismos descuentos que el sueldo (ONP o AFP, y renta).');
@@ -99,7 +105,7 @@
 
     if (modo === 'truncas') {
       var t = { meses: L.entero(el('meses').value, 11), dias: L.entero(el('dias').value, 29) };
-      if (t.meses === 0) { $('[data-uno]').hidden = true; aviso(null, 'Las vacaciones truncas se pagan si la persona trabajó al menos un mes completo.'); return L.fichas(form); }
+      if (t.meses === 0) { aviso(null, 'Las vacaciones truncas se pagan si la persona trabajó al menos un mes completo.'); return L.fichas(form); }
       if (noSabe) {
         // Sin saber el régimen, el monto grande es el del régimen general: el más alto, nunca se queda corto.
         $('[data-uno]').hidden = true;

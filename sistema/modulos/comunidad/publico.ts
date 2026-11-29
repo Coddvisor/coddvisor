@@ -11,10 +11,12 @@ export {
 export { armarHilo, type RamaDelHilo, type RespuestaDelHilo } from "./dominio/hilo.ts";
 export { negocioJuntoASusEspacios, type LoQueDiceUnEspacio, type NegocioDescrito } from "./dominio/negocio.ts";
 export {
-  buscar, espaciosDeCadaPerfil, leerHilo, listarEspacios, listarHilos, listarParaElMapa, permiteLeer, presentaciones,
+  buscar, espaciosDeCadaPerfil, leerHilo, listarEspacios, listarHilos, listarParaElMapa, permiteLeer,
   type Alcance, type Autor, type Autoria, type Encontradas, type Espacio, type EspacioDeLaPublicacion, type FirmaDeGuia, type HiloEnLista, type HiloLeido,
   type LoDelMapa,
-  type Origen, type PaginaDeHilos, type Presentacion, type Procedencia, type PublicacionDelHilo, type RespuestaLeida, type TipoDeEspacio,
+  type Origen, type PaginaDeHilos, type Procedencia, type PublicacionDelHilo, type RespuestaLeida, type TipoDeEspacio,
   type TipoDePublicacion,
 } from "./datos/lectura.ts";
-export { casos, sacarUnaDeLaTanda, type Caso } from "./datos/puertas.ts";
+export {
+  casos, perfilDeLaCuenta, presentaciones, sacarUnaDeLaTanda, type Caso, type PerfilDeLaCuenta, type Presentacion,
+} from "./datos/puertas.ts";
