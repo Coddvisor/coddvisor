@@ -1,11 +1,15 @@
 // «Abra su negocio» de punta a punta, contra la base en memoria: la cuenta nueva
-// que vuelve del alta, las opciones de los catálogos, el RUC con su dígito
-// verificador, abrir con RUC y régimen o sin RUC, repetir el envío sin duplicar,
-// el dueño con su rol en la lista y en el inicio, y que nadie ponga una empresa
-// en un negocio ajeno: ni por la puerta con una firma, ni escribiendo directo.
+// que vuelve del alta, las opciones de los catálogos (los rubros en el orden del
+// país con RUC y sin RUC), el RUC con su dígito verificador, abrir con RUC y
+// régimen o sin RUC, lo que escribe al elegir «Otro», repetir el envío sin duplicar
+// (ni sumarle o quitarle el texto), un texto con el carácter nulo, el dueño con
+// su rol en la lista y en el inicio, que nadie ponga una empresa en un negocio
+// ajeno (ni por la puerta con una firma, ni escribiendo directo), y que el rubro
+// se revise contra la lista que toca, con RUC o sin RUC.
 
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { LIMITES_DE_CONFIGURACION } from "#modulos/configuracion";
 import { abrirNegocio, campoTexto, campoTextoOpcional, campoUuid, LIMITES_DE_IDENTIDAD } from "#modulos/identidad";
 import { COOKIES } from "../rutas/http.ts";
 import { PAGINAS, RUTAS } from "../rutas/rutas.ts";
@@ -168,13 +172,30 @@ describe("la app de códigos se inscribe una sola vez", () => {
   });
 });
 
+// Los dos órdenes del Perú (decisión del fundador del 28-nov-2026, 20261128231100_paquete_peru_orden_de_rubros.sql).
+const CON_RUC = ["bodega", "restaurante", "libreria", "distribuidora", "ropa_y_calzado", "taller_que_fabrica", "venta_por_redes", "taller_mecanico", "ferreteria", "puesto_de_mercado", "peluqueria", "botica", "otro"];
+const SIN_RUC = ["bodega", "restaurante", "venta_por_redes", "puesto_de_mercado", "ropa_y_calzado", "taller_que_fabrica", "peluqueria", "libreria", "taller_mecanico", "ferreteria", "botica", "distribuidora", "otro"];
+/** Como los manda el servicio: cada uno dice si deja escribir a qué se dedica (hoy, solo «Otro»). */
+const conDetalle = (codigos: readonly string[]) => codigos.map((codigo) => ({ codigo, pideDetalle: codigo === "otro" }));
+
 describe("lo que se puede elegir y el RUC", () => {
-  it("las opciones salen de los catálogos: ocho rubros y los cuatro regímenes del Perú", async () => {
+  it("las opciones salen de los catálogos: los trece rubros en el orden del Perú con RUC y sin RUC, y sus cuatro regímenes", async () => {
     const jarro = await cuentaNueva();
     const datos = await json(await pedir(`${RUTAS.opcionesParaAbrir}?pais=PE`, { jarro }));
-    assert.deepEqual(datos["rubros"], ["bodega", "ferreteria", "ropa_y_calzado", "restaurante", "botica", "libreria", "servicios", "otro"].map((codigo) => ({ codigo })));
+    // «rubros» sigue siendo la lista de siempre, la de quien tiene RUC: una pantalla de antes la sigue usando.
+    assert.deepEqual(datos["rubros"], conDetalle(CON_RUC));
+    assert.deepEqual(datos["rubrosSinIdentificador"], conDetalle(SIN_RUC));
     assert.deepEqual(datos["regimenes"], ["nuevo_rus", "especial", "mype_tributario", "general"].map((codigo) => ({ codigo })));
     assert.equal(datos["pais"], "PE");
+  });
+
+  it("«servicios» ya no se ofrece: está archivado, no borrado", async () => {
+    const jarro = await cuentaNueva();
+    const datos = await json(await pedir(`${RUTAS.opcionesParaAbrir}?pais=PE`, { jarro }));
+    for (const lista of [datos["rubros"], datos["rubrosSinIdentificador"]] as unknown[][]) {
+      assert.equal(lista.some((r) => (r as { codigo: string }).codigo === "servicios"), false);
+    }
+    assert.deepEqual(await filas("select archivado_en is not null as archivado from configuracion.rubro where codigo = 'servicios'"), [{ archivado: true }]);
   });
 
   it("sin país en el pedido, responde con el del único paquete: la pantalla no lo saca de su idioma", async () => {
@@ -257,6 +278,9 @@ describe("abrir el negocio", () => {
     const antes = await cuantas("select count(*)::int as n from nucleo.tenant");
     for (const malo of [
       conRuc(uuid7(), { rubro: "casino" }),
+      // Archivado: un negocio viejo lo conserva, pero ya no se elige.
+      conRuc(uuid7(), { rubro: "servicios" }),
+      conRuc(uuid7(), { ruc: null, regimen: null, rubro: "servicios" }),
       conRuc(uuid7(), { regimen: "inventado" }),
       conRuc(uuid7(), { ruc: null }),
       conRuc(uuid7(), { local: "   " }),
@@ -266,6 +290,22 @@ describe("abrir el negocio", () => {
       conRuc("00000000-0000-7000-8000-000000000000"),
       conRuc("ffffffff-ffff-7fff-bfff-ffffffffffff"),
       { ...conRuc(uuid7()), rubro: 7 },
+    ]) {
+      const r = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: malo, jarro });
+      assert.equal(r.status, 400, JSON.stringify(malo));
+      assert.deepEqual(await json(r), { error: "pedido_invalido" }, JSON.stringify(malo));
+    }
+    assert.equal(await cuantas("select count(*)::int as n from nucleo.tenant"), antes);
+  });
+
+  // Un texto de Postgres no puede llevar el carácter nulo: sin esta revisión, la base respondía con un error suyo (500).
+  it("un texto con el carácter nulo no se entiende: ni el nombre, ni el distrito, ni lo que escribe al elegir «Otro»", async () => {
+    const jarro = await cuentaNueva();
+    const antes = await cuantas("select count(*)::int as n from nucleo.tenant");
+    for (const malo of [
+      conRuc(uuid7(), { local: "Ferretería\u0000 Los Pinos" }),
+      conRuc(uuid7(), { localidad: "San Juan\u0000" }),
+      conRuc(uuid7(), { rubro: "otro", detalle: "Lavan\u0000dería" }),
     ]) {
       const r = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: malo, jarro });
       assert.equal(r.status, 400, JSON.stringify(malo));
@@ -329,6 +369,97 @@ describe("abrir el negocio", () => {
     const inicio = await json(await pedir(`${RUTAS.negocio}?id=${negocio}`, { jarro }));
     assert.deepEqual(inicio["negocio"], { id: negocio, nombre: "Librería El Lápiz" });
     assert.deepEqual(inicio["roles"], [{ codigo: "dueno", nombre: "Dueño" }]);
+  });
+});
+
+describe("lo que escribe al elegir «Otro»", () => {
+  const detallesDe = async (negocio: string) => await filas(
+    `select d.texto, d.creado_por::text = m.id::text as del_dueno
+     from configuracion.detalle_del_rubro d
+     join configuracion.rubro_elegido e on e.tenant_id = d.tenant_id and e.id = d.rubro_elegido_id
+     join identidad.membresia m on m.tenant_id = d.tenant_id and m.cuenta_id is not null
+     where d.tenant_id = $1`, [negocio]);
+
+  it("con «Otro» y su texto, abre el negocio y guarda el texto tal cual, sin espacios alrededor, en la elección del dueño", async () => {
+    const jarro = await cuentaNueva();
+    const negocio = await negocioCreado(jarro, { operacion: uuid7(), pais: "PE", ruc: null, regimen: null, rubro: "otro", detalle: "  Lavandería de ropa  ", local: "Lavandería La Espuma", localidad: null });
+    assert.deepEqual(await filas("select rubro_codigo from configuracion.rubro_elegido where tenant_id = $1", [negocio]), [{ rubro_codigo: "otro" }]);
+    assert.deepEqual(await detallesDe(negocio), [{ texto: "Lavandería de ropa", del_dueno: true }]);
+  });
+
+  it("con RUC también, y sin texto, o con el campo vacío, no guarda ninguno", async () => {
+    const jarro = await cuentaNueva();
+    const conTexto = await negocioCreado(jarro, conRuc(uuid7(), { rubro: "otro", detalle: "Imprenta" }));
+    assert.deepEqual(await detallesDe(conTexto), [{ texto: "Imprenta", del_dueno: true }]);
+    for (const detalle of [null, "   ", undefined]) {
+      const negocio = await negocioCreado(jarro, conRuc(uuid7(), { rubro: "otro", detalle }));
+      assert.deepEqual(await detallesDe(negocio), [], String(detalle));
+    }
+  });
+
+  it("un texto en un rubro que no lo permite, o de otro largo, no abre nada", async () => {
+    const jarro = await cuentaNueva();
+    const antes = await cuantas("select count(*)::int as n from nucleo.tenant");
+    const L = LIMITES_DE_CONFIGURACION;
+    for (const malo of [
+      conRuc(uuid7(), { rubro: "ferreteria", detalle: "Ferretería y pinturas" }),
+      conRuc(uuid7(), { ruc: null, regimen: null, rubro: "bodega", detalle: "Bodega con juguería" }),
+      conRuc(uuid7(), { rubro: "otro", detalle: "x".repeat(L.largoMinimoDelDetalleDelRubro - 1) }),
+      conRuc(uuid7(), { rubro: "otro", detalle: "x".repeat(L.largoMaximoDelDetalleDelRubro + 1) }),
+      conRuc(uuid7(), { rubro: "otro", detalle: 7 }),
+    ]) {
+      const r = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: malo, jarro });
+      assert.equal(r.status, 400, JSON.stringify(malo));
+      assert.deepEqual(await json(r), { error: "pedido_invalido" }, JSON.stringify(malo));
+    }
+    assert.equal(await cuantas("select count(*)::int as n from nucleo.tenant"), antes);
+  });
+
+  it("cuenta los caracteres como la base: sesenta letras con tilde o emojis caben", async () => {
+    const jarro = await cuentaNueva();
+    const L = LIMITES_DE_CONFIGURACION;
+    for (const detalle of ["á".repeat(L.largoMaximoDelDetalleDelRubro), "🧺".repeat(L.largoMaximoDelDetalleDelRubro)]) {
+      const negocio = await negocioCreado(jarro, conRuc(uuid7(), { rubro: "otro", detalle }));
+      assert.deepEqual(await detallesDe(negocio), [{ texto: detalle, del_dueno: true }]);
+    }
+  });
+
+  it("repetir el envío no duplica el texto, y con otro texto no cambia lo creado", async () => {
+    const jarro = await cuentaNueva();
+    const operacion = uuid7();
+    const primero = await negocioCreado(jarro, conRuc(operacion, { rubro: "otro", detalle: "Vivero" }));
+    assert.equal(await negocioCreado(jarro, conRuc(operacion, { rubro: "otro", detalle: "Vivero" })), primero);
+    assert.equal(await cuantas("select count(*)::int as n from configuracion.detalle_del_rubro where tenant_id = $1", [primero]), 1);
+    const otro = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: conRuc(operacion, { rubro: "otro", detalle: "Imprenta" }), jarro });
+    assert.equal(otro.status, 409);
+    assert.deepEqual(await json(otro), { error: "ya_usado" });
+    assert.deepEqual(await detallesDe(primero), [{ texto: "Vivero", del_dueno: true }]);
+  });
+
+  it("sin texto y después con texto, la misma operación es otra: 409, y el negocio sigue sin texto", async () => {
+    const jarro = await cuentaNueva();
+    const operacion = uuid7();
+    const negocio = await negocioCreado(jarro, conRuc(operacion, { rubro: "otro", detalle: null }));
+    const conTexto = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: conRuc(operacion, { rubro: "otro", detalle: "Imprenta" }), jarro });
+    assert.equal(conTexto.status, 409);
+    assert.deepEqual(await json(conTexto), { error: "ya_usado" });
+    assert.deepEqual(await detallesDe(negocio), []);
+    // El envío de antes, sin texto, sigue respondiendo con su negocio.
+    assert.equal(await negocioCreado(jarro, conRuc(operacion, { rubro: "otro", detalle: null })), negocio);
+  });
+
+  it("con texto y después sin texto, la misma operación es otra: 409, y el texto queda", async () => {
+    const jarro = await cuentaNueva();
+    const operacion = uuid7();
+    const negocio = await negocioCreado(jarro, conRuc(operacion, { rubro: "otro", detalle: "Vivero" }));
+    // Sin texto, con el campo vacío, o desde una pantalla de antes que no lo manda.
+    for (const detalle of [null, "   ", undefined]) {
+      const sinTexto = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: conRuc(operacion, { rubro: "otro", detalle }), jarro });
+      assert.equal(sinTexto.status, 409, String(detalle));
+      assert.deepEqual(await json(sinTexto), { error: "ya_usado" }, String(detalle));
+    }
+    assert.deepEqual(await detallesDe(negocio), [{ texto: "Vivero", del_dueno: true }]);
+    assert.equal(await negocioCreado(jarro, conRuc(operacion, { rubro: "otro", detalle: "Vivero" })), negocio);
   });
 });
 
@@ -409,5 +540,38 @@ describe("nadie pone una empresa en un negocio ajeno", () => {
       assert.equal(await codigoDeError(m.db, async () => await m.db.query(insertar, [propio, uuid7()])), null);
     });
     assert.equal(await cuantas("select count(*)::int as n from nucleo.empresa where tenant_id = $1", [ajeno]), 1);
+  });
+});
+
+// Va al final: suma un rubro a cada orden del Perú, y las pruebas de arriba miran las dos listas enteras.
+describe("el rubro se revisa contra la lista del país que toca, con RUC o sin RUC", () => {
+  before(async () => {
+    await m.db.query("insert into configuracion.rubro (codigo, orden) values ('solo_con_ruc', 900), ('solo_sin_ruc', 901)");
+    await m.db.query(`insert into configuracion.orden_del_rubro (pais_codigo, tiene_numero_tributario, rubro_codigo, orden)
+                      values ('PE', true, 'solo_con_ruc', 900), ('PE', false, 'solo_sin_ruc', 900)`);
+  });
+
+  const sinRuc = (operacion: string, rubro: string) => ({ operacion, pais: "PE", ruc: null, regimen: null, rubro, local: "Taller Don Lucho", localidad: null });
+
+  it("uno que solo está en la lista con RUC abre con RUC, y sin RUC no se entiende", async () => {
+    const jarro = await cuentaNueva();
+    const negocio = await negocioCreado(jarro, conRuc(uuid7(), { rubro: "solo_con_ruc" }));
+    assert.deepEqual(await filas("select rubro_codigo from configuracion.rubro_elegido where tenant_id = $1", [negocio]), [{ rubro_codigo: "solo_con_ruc" }]);
+    const antes = await cuantas("select count(*)::int as n from nucleo.tenant");
+    const r = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: sinRuc(uuid7(), "solo_con_ruc"), jarro });
+    assert.equal(r.status, 400);
+    assert.deepEqual(await json(r), { error: "pedido_invalido" });
+    assert.equal(await cuantas("select count(*)::int as n from nucleo.tenant"), antes);
+  });
+
+  it("y uno que solo está en la lista sin RUC, al revés", async () => {
+    const jarro = await cuentaNueva();
+    const negocio = await negocioCreado(jarro, sinRuc(uuid7(), "solo_sin_ruc"));
+    assert.deepEqual(await filas("select rubro_codigo from configuracion.rubro_elegido where tenant_id = $1", [negocio]), [{ rubro_codigo: "solo_sin_ruc" }]);
+    const antes = await cuantas("select count(*)::int as n from nucleo.tenant");
+    const r = await pedir(RUTAS.abrir, { metodo: "POST", cuerpo: conRuc(uuid7(), { rubro: "solo_sin_ruc" }), jarro });
+    assert.equal(r.status, 400);
+    assert.deepEqual(await json(r), { error: "pedido_invalido" });
+    assert.equal(await cuantas("select count(*)::int as n from nucleo.tenant"), antes);
   });
 });
