@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { avisoDeCorridaVencida, crearGit, nombreDelFlujo, revisarVigencia, rutasDelFlujo, rutasParaGit } from '../sigue-vigente.mjs';
+import { anotarDecision, avisoDeCorridaVencida, crearGit, decidir, nombreDelFlujo, revisarVigencia, rutasDelFlujo, rutasParaGit } from '../sigue-vigente.mjs';
 
 const flujo = (nombre) => readFileSync(new URL(`../../../../.github/workflows/${nombre}`, import.meta.url), 'utf8');
 
@@ -73,6 +73,77 @@ describe('el aviso cuando la corrida ya no está vigente', () => {
     assert.match(aviso, /Actions → Desplegar el servicio → Run workflow, rama main/);
     assert.ok(!/Re-run/.test(aviso));
   });
+});
+
+describe('una corrida reemplazada no es una falla', () => {
+  const VIEJA = 'a'.repeat(40);
+  const NUEVA = 'b'.repeat(40);
+  const nombre = 'Desplegar el servicio';
+
+  test('publica si es lo último de main o si nada de lo que publica cambió; si cambió, no publica y lo dice', () => {
+    assert.equal(decidir({ nombre, version: VIEJA, ultima: VIEJA, cambios: [] }).publicar, true);
+    const sinCambios = decidir({ nombre, version: VIEJA, ultima: NUEVA, cambios: [] });
+    assert.equal(sinCambios.publicar, true);
+    assert.match(sinCambios.mensaje, /de aaaaaaa a bbbbbbb/);
+    const reemplazada = decidir({ nombre, version: VIEJA, ultima: NUEVA, cambios: ['a.ts'] });
+    assert.equal(reemplazada.publicar, false);
+    assert.match(reemplazada.mensaje, /No se publicó nada/);
+    assert.match(reemplazada.mensaje, /queda en gris, no es una falla/);
+  });
+
+  test('deja «publicar» donde lo leen los pasos siguientes, y el resumen para la persona', () => {
+    const escrito = {};
+    const escribir = (archivo, texto) => { escrito[archivo] = (escrito[archivo] ?? '') + texto; };
+    anotarDecision({ publicar: false, mensaje: 'Llegó otro.\nQué hacer: apruebe esa.' }, { GITHUB_OUTPUT: 'salida', GITHUB_STEP_SUMMARY: 'resumen' }, escribir);
+    assert.equal(escrito.salida, 'publicar=false\n');
+    assert.match(escrito.resumen, /^\*\*No se publicó: llegó un cambio más nuevo\.\*\* Llegó otro\.\n\nQué hacer/);
+    anotarDecision({ publicar: true, mensaje: 'Lo último.' }, { GITHUB_OUTPUT: 'otra' }, escribir);
+    assert.equal(escrito.otra, 'publicar=true\n');
+  });
+
+  test('dentro de GitHub Actions, sin dónde dejar la decisión es un error, no un silencio', () => {
+    assert.throws(() => anotarDecision({ publicar: true, mensaje: 'x' }, { GITHUB_ACTIONS: 'true' }, () => {}), /Falta GITHUB_OUTPUT/);
+    // Fuera de GitHub (en una computadora) solo se imprime.
+    assert.doesNotThrow(() => anotarDecision({ publicar: true, mensaje: 'x' }, {}, () => { throw new Error('no debía escribir'); }));
+  });
+
+  for (const archivo of ['desplegar-servicio.yml', 'desplegar-repartidor.yml']) {
+    const texto = flujo(archivo);
+    const inicio = texto.indexOf('\n  desplegar:\n');
+    const finDesplegar = texto.indexOf('\n  anotar:\n');
+    const desplegar = texto.slice(inicio, finDesplegar);
+    const anotar = texto.slice(finDesplegar);
+    const pasos = desplegar.split('\n      - ').slice(1);
+    const vigente = pasos.findIndex((p) => p.includes(`run: node herramientas/desplegar/sigue-vigente.mjs ${archivo}\n`));
+    const GUARDA = "steps.vigente.outputs.publicar == 'true'";
+
+    test(`${archivo}: todo paso después de la revisión corre solo con publicar=true`, () => {
+      assert.ok(inicio > 0 && finDesplegar > inicio, '«anotar» va después de «desplegar», al final del archivo');
+      assert.ok(vigente >= 0, 'está la revisión');
+      assert.match(pasos[vigente], /\n\s+id: vigente\n/, 'con el id que leen los demás');
+      const despues = pasos.slice(vigente + 1);
+      assert.ok(despues.length >= 4, 'hay pasos después');
+      for (const paso of despues) {
+        const condicion = /^(?:name: .*\n\s+)?if: (.*)$/m.exec(paso)?.[1] ?? '';
+        // Primero la guarda: con «||» u otra forma, un paso podría correr igual.
+        assert.ok(condicion === GUARDA || condicion.startsWith(`${GUARDA} && `), `${paso.split('\n')[0]}: ${condicion || 'sin if'}`);
+        assert.equal(paso.match(/^\s*if: /gm)?.length, 1, `${paso.split('\n')[0]}: un solo if`);
+      }
+      // Ningún paso antes de la revisión ve un secreto ni publica.
+      for (const paso of pasos.slice(0, vigente)) assert.ok(!paso.includes('secrets.'), paso.split('\n')[0]);
+      assert.match(desplegar, /\n {4}outputs:\n {6}publicar: \$\{\{ steps\.vigente\.outputs\.publicar \}\}\n/);
+    });
+
+    test(`${archivo}: «anotar» cancela solo la corrida reemplazada, sin secretos ni código de afuera`, () => {
+      assert.match(anotar, /\n {4}needs: desplegar\n/);
+      assert.match(anotar, /\n {4}if: needs\.desplegar\.outputs\.publicar == 'false'\n/);
+      assert.match(anotar, /\n {4}permissions:\n {6}actions: write\n {4}steps:\n/, 'solo el permiso sobre las corridas');
+      assert.ok(!/secrets\.|vars\.|uses:|environment:/.test(anotar), 'no ve secretos, variables ni acciones de afuera');
+      assert.match(anotar, /run: gh run cancel "\$GITHUB_RUN_ID" --repo "\$GITHUB_REPOSITORY"\n$/);
+      assert.equal(texto.match(/actions: write/g)?.length, 1, 'ningún otro trabajo tiene ese permiso');
+      assert.match(texto, /\npermissions:\n {2}contents: read\n/, 'el resto del flujo sigue con solo leer');
+    });
+  }
 });
 
 describe('si la corrida sigue vigente, contra repositorios de verdad', () => {

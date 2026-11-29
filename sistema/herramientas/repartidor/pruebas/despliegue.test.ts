@@ -445,7 +445,7 @@ describe("el flujo de GitHub", () => {
 
   it("el paso que arma recibe de base-real cada dirección que lee construir.ts, y ningún secreto", async () => {
     const f = await flujo("desplegar-repartidor.yml");
-    const pasos = f.slice(f.indexOf("\n  desplegar:\n")).split("\n      - ").slice(1);
+    const pasos = f.slice(f.indexOf("\n  desplegar:\n"), f.indexOf("\n  anotar:\n")).split("\n      - ").slice(1);
     const armar = pasos.find((p) => p.includes("run: node herramientas/repartidor/construir.ts")) ?? "";
     assert.ok(armar !== "");
     for (const nombre of [VARIABLES.proyectoDeSupabase, VARIABLES.regionDeSupabase, VARIABLES.origenDelPanel, VARIABLES.origenDeLaComunidad, VARIABLES.origenDelSitio]) {
@@ -473,7 +473,7 @@ describe("el flujo de GitHub", () => {
 
   it("después de «Publicar», «Comprobar» mira lo publicado sin ningún secreto, y nada se comprueba antes de publicar", async () => {
     const f = await flujo("desplegar-repartidor.yml");
-    const pasos = f.slice(f.indexOf("\n  desplegar:\n")).split("\n      - ").slice(1);
+    const pasos = f.slice(f.indexOf("\n  desplegar:\n"), f.indexOf("\n  anotar:\n")).split("\n      - ").slice(1);
     const publicar = pasos.findIndex((p) => p.startsWith("name: Publicar\n"));
     const comprobar = pasos.findIndex((p) => p.startsWith("name: Comprobar\n"));
     assert.ok(publicar >= 0, "está «Publicar»");
@@ -487,7 +487,7 @@ describe("el flujo de GitHub", () => {
 
   it("antes de tocar nada, se niega si después llegó a main otro cambio de lo que publica", async () => {
     const f = await flujo("desplegar-repartidor.yml");
-    const desplegar = f.slice(f.indexOf("\n  desplegar:\n"));
+    const desplegar = f.slice(f.indexOf("\n  desplegar:\n"), f.indexOf("\n  anotar:\n"));
     const pasos = desplegar.split("\n      - ").slice(1);
     const vigente = pasos.findIndex((p) => p.includes("run: node herramientas/desplegar/sigue-vigente.mjs desplegar-repartidor.yml\n"));
     assert.ok(vigente >= 0, "revisa con el archivo de este mismo flujo");
@@ -502,7 +502,7 @@ describe("el flujo de GitHub", () => {
     const inicioDesplegar = f.indexOf("\n  desplegar:\n");
     assert.ok(inicioRevisar > 0 && inicioDesplegar > inicioRevisar, "dos trabajos: revisar y después desplegar");
     const revisar = f.slice(inicioRevisar, inicioDesplegar);
-    const desplegar = f.slice(inicioDesplegar);
+    const desplegar = f.slice(inicioDesplegar, f.indexOf("\n  anotar:\n"));
     for (const trabajo of [revisar, desplegar]) assert.match(trabajo, /if: github\.ref == 'refs\/heads\/main'/);
     assert.match(revisar, /npm ci --ignore-scripts\n/);
     assert.match(revisar, /npm run verificar/);

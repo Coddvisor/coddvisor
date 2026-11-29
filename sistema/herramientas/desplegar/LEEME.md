@@ -282,9 +282,12 @@ corridas, entre una vez con «Continuar con Google» y su código, como dice
 `sistema/supabase/LEEME.md`, «Al desplegar el segundo paso para lo grave».
 
 **Si mientras una corrida espera se une otro cambio a `main`**, la corrida sigue
-sirviendo, salvo que ese cambio toque lo que ella publica: entonces se niega
-sin desplegar («Después de esta corrida llegó a main otro cambio de lo que
-publica...»), y apruebe la corrida del cambio nuevo, que ya está en la fila.
+sirviendo, salvo que ese cambio toque lo que ella publica: entonces no
+despliega («Después de esta corrida llegó a main otro cambio de lo que
+publica...»), se cancela sola y queda en **gris**, no en rojo, porque no es una
+falla. Apruebe la corrida del cambio nuevo, que ya está en la fila. (Cambio del
+29-nov-2026: antes terminaba en rojo y parecía un problema. Ahora el rojo queda
+para lo que de verdad falló.)
 (Cambio del 28-nov-2026, aprobado por el fundador: antes se negaba con
 cualquier cambio, aunque fuera una guía.) Para volver a desplegar, lo más simple
 es **Run workflow**, rama `main`.
@@ -364,13 +367,17 @@ el acto) y después cree otro con estos pasos.
   termine, **Actions → Desplegar el servicio → Run workflow**, rama `main`.
   Nada se desplegó.
 - **«Después de esta corrida llegó a main otro cambio de lo que publica...»**:
-  el aviso nombra los archivos. Apruebe la corrida de ese cambio, que ya está en
-  la fila; si no la ve, **Run workflow**, rama `main`. Nada se desplegó.
+  el aviso nombra los archivos y la corrida queda en gris (cancelada), no en
+  rojo. Apruebe la corrida de ese cambio, que ya está en la fila; si no la ve,
+  **Run workflow**, rama `main`. Nada se desplegó.
 - **«No se pudo leer main en GitHub...»** (en este flujo o en el del
   repartidor): la corrida no alcanzó a GitHub, casi siempre por un rato. Nada se
   publicó. Vuelva a correrla en unos minutos (**Re-run**, que ya no publica una
   versión vieja: si llegó un cambio de lo que publica, se niega) o **Run
   workflow**, rama `main`.
+- **Una corrida reemplazada quedó en verde y no en gris**: no se desplegó nada
+  (sus pasos dicen «skipped»); solo falló el último trabajo, el que la cancela.
+  No hace falta hacer nada.
 - **«No se entiende esta línea de «paths:»...»**: alguien escribió una ruta del
   flujo de otra forma. Cada ruta va sola en su línea y entre comillas simples;
   se corrige por solicitud de revisión. Nada se publicó.

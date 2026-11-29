@@ -86,6 +86,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: base-real
+    # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
+    outputs:
+      publicar: ${{ steps.vigente.outputs.publicar }}
     defaults:
       run:
         working-directory: sistema
@@ -97,15 +100,18 @@ jobs:
         with:
           node-version-file: sistema/.nvmrc
       # Antes de tocar nada: si mientras esperaba (o al volver a correrla) llegó a
-      # main otro cambio de lo que publica este flujo (las rutas de «push»), se
-      # niega: pondría páginas viejas encima de las nuevas, y ese cambio trae su
-      # propia corrida. Si main avanzó solo en otras cosas, sigue. Lee main sin
-      # credenciales: el repositorio es público.
+      # main otro cambio de lo que publica este flujo (las rutas de «push»), no
+      # publica: pondría páginas viejas encima de las nuevas, y ese cambio trae su
+      # propia corrida. Los pasos siguientes solo corren con «publicar=true» y la
+      # corrida se cancela (gris, no rojo). Si main avanzó solo en otras cosas,
+      # sigue. Lee main sin credenciales: el repositorio es público.
       - name: Nada de lo que publica cambió en main después de esta corrida
+        id: vigente
         run: node herramientas/desplegar/sigue-vigente.mjs desplegar-repartidor.yml
       # Wrangler en la versión exacta de su candado (herramientas/repartidor/wrangler/),
       # instalado fuera del repositorio y sin correr programas al instalarse.
       - name: Instalar Wrangler
+        if: steps.vigente.outputs.publicar == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/wrangler"
           cp herramientas/repartidor/wrangler/package.json herramientas/repartidor/wrangler/package-lock.json "$RUNNER_TEMP/wrangler/"
@@ -113,7 +119,7 @@ jobs:
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" --version
       # La CLI de Supabase, en una versión exacta (la misma de «Llave del portero»).
       # Solo hace falta para guardar un secreto nuevo.
-      - if: inputs.secreto == 'nuevo'
+      - if: steps.vigente.outputs.publicar == 'true' && inputs.secreto == 'nuevo'
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 2.108.0
@@ -125,6 +131,7 @@ jobs:
       # avisos. Sin el origen de la comunidad, el Worker atiende solo el panel y el
       # del sitio ni se lee.
       - name: Armar las páginas y la configuración
+        if: steps.vigente.outputs.publicar == 'true'
         env:
           SUPABASE_PROYECTO_REF: ${{ vars.SUPABASE_PROYECTO_REF }}
           SUPABASE_REGION: ${{ vars.SUPABASE_REGION }}
@@ -135,6 +142,7 @@ jobs:
       # Arma el Worker sin publicarlo y sin ningún token: si la configuración no
       # sirve, se sabe aquí, antes de tocar Supabase o Cloudflare.
       - name: Ensayo sin publicar
+        if: steps.vigente.outputs.publicar == 'true'
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: >-
@@ -142,6 +150,7 @@ jobs:
           --config "$RUNNER_TEMP/repartidor/wrangler.json"
           --outdir "$RUNNER_TEMP/repartidor/ensayo"
       - name: Publicar
+        if: steps.vigente.outputs.publicar == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -166,4 +175,23 @@ jobs:
       # estuviera caído por otra causa, esa comprobación impediría publicar el
       # arreglo.
       - name: Comprobar
+        if: steps.vigente.outputs.publicar == 'true'
         run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"
+
+  # Cuando la corrida quedó reemplazada por un cambio más nuevo, la cancela: así
+  # queda en gris y no en rojo, porque no es una falla. Es el único trabajo con
+  # permiso sobre las corridas, y no ve ningún secreto ni corre código de afuera:
+  # solo la orden gh que ya trae la máquina de GitHub.
+  anotar:
+    name: Cancelar la corrida reemplazada
+    needs: desplegar
+    if: needs.desplegar.outputs.publicar == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancelar esta corrida, que ya no hace falta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
