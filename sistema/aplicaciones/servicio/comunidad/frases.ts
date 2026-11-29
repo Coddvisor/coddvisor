@@ -9,7 +9,7 @@
  * Asume: los códigos vienen de la base, ya achicados por comunidad.descripcion_de
  * o comunidad.caso_de; un código sin texto en el catálogo se calla, no se inventa.
  */
-import type { Autor, Caso, Presentacion, TipoDeEspacio } from "#modulos/comunidad";
+import type { Autor, Caso, EspacioDeLaPublicacion, Presentacion, TipoDeEspacio } from "#modulos/comunidad";
 import type { ClaveDeTexto, Textos } from "./textos.ts";
 
 /** Un texto del catálogo, con sus marcas {nombre} cambiadas por su valor. */
@@ -37,10 +37,14 @@ export interface PartesDelNegocio {
   readonly tamano: string | null;
 }
 
-/** «Dueña de una bodega en Arequipa, 2 a 5 personas», o null si no hay nada que decir. */
+/**
+ * «Dueña de una bodega en Arequipa, 2 a 5 personas», o null si no hay nada que
+ * decir. Sin nada del negocio, el rol dice que es de un negocio («Trabaja en un
+ * negocio»): el sitio dice el rol suelto, pero ahí el rubro se ve casi siempre.
+ */
 export function describir(textos: Textos, partes: PartesDelNegocio): string | null {
   const rolAntes = partes.rol === null ? null : deLaFamilia(textos, `comunidad.rol.${partes.rol}.antes`);
-  const rolSolo = partes.rol === null ? null : deLaFamilia(textos, `comunidad.rol.${partes.rol}`);
+  const rolSolo = partes.rol === null ? null : deLaFamilia(textos, `comunidad.rol.${partes.rol}.solo`);
   const negocio = partes.rubro !== null
     ? deLaFamilia(textos, `comunidad.rubro.${partes.rubro}.frase`)
     : partes.rubroAmplio === null ? null : deLaFamilia(textos, `comunidad.rubro-amplio.${partes.rubroAmplio}.frase`);
@@ -58,9 +62,10 @@ export function describir(textos: Textos, partes: PartesDelNegocio): string | nu
   return detalle;
 }
 
-/** Cómo firma algo: un nombre en negrita y, si hay, lo que se dice de su negocio. */
+/** Cómo firma algo: un nombre en negrita y, si hay, lo que se dice de su negocio. Nunca los dos vacíos. */
 export interface FirmaVisible {
-  readonly nombre: string;
+  /** null solo en lo que vino de una guía sin nombre: como en el sitio, firma su negocio. */
+  readonly nombre: string | null;
   readonly detalle: string | null;
 }
 
@@ -80,10 +85,12 @@ export function firmaDe(textos: Textos, autor: Autor, presentacion: Presentacion
     case "equipo":
       return { nombre: decir(textos, "comunidad.firma.equipo"), detalle: null };
     case "guia": {
+      // Como la página de la guía (web/servidor/firma.js, firmaTexto): sin nombre,
+      // firma su negocio; sin nombre ni negocio, «Alguien de la comunidad».
       const f = autor.firmaDeGuia;
       const detalle = f === null ? null : describir(textos, { rol: f.rol, rubro: f.rubro, rubroAmplio: null, region: f.region, tamano: f.tamano });
       const nombre = f?.nombre ?? null;
-      return { nombre: nombre ?? decir(textos, "comunidad.firma.sin-firma"), detalle };
+      return { nombre: nombre ?? (detalle === null ? decir(textos, "comunidad.firma.sin-firma") : null), detalle };
     }
   }
 }
@@ -137,10 +144,10 @@ export function nombreDelEspacio(textos: Textos, codigo: string, tipo: TipoDeEsp
   return deLaFamilia(textos, `comunidad.espacio.${codigo}`);
 }
 
-/** «Marketing y clientes, y ropa o calzado»: el tema de una publicación y, si también va ahí, su rubro. */
-export function dondeVa(textos: Textos, tema: string, rubro: string | null): string | null {
-  const primero = nombreDelEspacio(textos, tema, "tema");
+/** «Marketing y clientes, y ropa o calzado»: el espacio de una publicación y, si también va en otro, ese otro. */
+export function dondeVa(textos: Textos, espacio: EspacioDeLaPublicacion, segundo: EspacioDeLaPublicacion | null): string | null {
+  const primero = nombreDelEspacio(textos, espacio.codigo, espacio.tipo);
   if (primero === null) return null;
-  const segundo = rubro === null ? null : nombreDelEspacio(textos, rubro, "rubro");
-  return segundo === null ? primero : decir(textos, "comunidad.hilo.dos-espacios", { primero, segundo: conMinuscula(segundo) });
+  const otro = segundo === null ? null : nombreDelEspacio(textos, segundo.codigo, segundo.tipo);
+  return otro === null ? primero : decir(textos, "comunidad.hilo.dos-espacios", { primero, segundo: conMinuscula(otro) });
 }

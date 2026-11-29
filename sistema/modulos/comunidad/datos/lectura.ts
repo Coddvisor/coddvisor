@@ -18,6 +18,7 @@
  */
 import type { Fila, Transaccion } from "#nucleo";
 import type { Cursor, Vista } from "../dominio/vistas.ts";
+import { TOPE_DEL_INSTANTE_US } from "../dominio/vistas.ts";
 import { LIMITES_DE_LA_COMUNIDAD } from "../limites.ts";
 import { booleano, entero, enteroONulo, texto, textoONulo, unoDe } from "./filas.ts";
 
@@ -49,12 +50,18 @@ export interface Autor {
   readonly firmaDeGuia: FirmaDeGuia | null;
 }
 
+/** Un espacio donde va una publicación, con su tipo: así se sabe con qué nombre mostrarlo. */
+export interface EspacioDeLaPublicacion {
+  readonly codigo: string;
+  readonly tipo: TipoDeEspacio;
+}
+
 export interface HiloEnLista {
   readonly raiz: string;
   readonly tipo: TipoDePublicacion;
-  /** El tema de la publicación, y el espacio de su rubro si también va ahí. */
-  readonly espacio: string;
-  readonly segundoEspacio: string | null;
+  /** El espacio de la publicación (un tema, casi siempre), y el de su rubro si también va ahí. */
+  readonly espacio: EspacioDeLaPublicacion;
+  readonly segundoEspacio: EspacioDeLaPublicacion | null;
   readonly texto: string;
   readonly autor: Autor;
   readonly origen: Origen;
@@ -82,14 +89,8 @@ export type Alcance = { readonly pais: string; readonly espacio: string | null }
 // ningún hilo tiene ese puntaje ni ese instante.
 const PRIMER_PUNTAJE = "9223372036854775807";
 // El 1 de enero del año 10000, en microsegundos: después de todo lo publicado.
-const PRIMER_INSTANTE_US = "253402300800000000";
+const PRIMER_INSTANTE_US = TOPE_DEL_INSTANTE_US;
 const PRIMER_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff"; // valor-fijo-permitido: el id más alto, solo para pedir la primera página.
-
-
-
-
-
-
 
 function firmaDeGuia(f: Fila): FirmaDeGuia | null {
   if (texto(f, "autoria_codigo") !== "guia") return null;
@@ -104,13 +105,20 @@ function firmaDeGuia(f: Fila): FirmaDeGuia | null {
 
 const autorDe = (f: Fila): Autor => ({ autoria: unoDe(f, "autoria_codigo", AUTORIAS), perfil: textoONulo(f, "perfil_id"), firmaDeGuia: firmaDeGuia(f) });
 
+const espacioDe = (f: Fila): EspacioDeLaPublicacion => ({ codigo: texto(f, "espacio_codigo"), tipo: unoDe(f, "espacio_tipo_codigo", TIPOS_DE_ESPACIO) });
+
+function segundoEspacioDe(f: Fila): EspacioDeLaPublicacion | null {
+  const codigo = textoONulo(f, "segundo_espacio_codigo");
+  return codigo === null ? null : { codigo, tipo: unoDe(f, "segundo_espacio_tipo_codigo", TIPOS_DE_ESPACIO) };
+}
+
 function hiloDe(f: Fila): HiloEnLista {
   const raiz = texto(f, "raiz_id");
   return {
     raiz,
     tipo: unoDe(f, "tipo_codigo", TIPOS),
-    espacio: texto(f, "espacio_codigo"),
-    segundoEspacio: textoONulo(f, "segundo_espacio_codigo"),
+    espacio: espacioDe(f),
+    segundoEspacio: segundoEspacioDe(f),
     texto: texto(f, "texto"),
     autor: autorDe(f),
     origen: unoDe(f, "origen_codigo", ORIGENES),
@@ -132,7 +140,7 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
   let filas: readonly Fila[];
   if (alcance.espacio === null) {
     if (vista === "sirvio") filas = await t.consultar(`
-  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto,
+  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
          a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo,
          case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
@@ -149,7 +157,7 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
   order by h.puntaje desc, h.raiz_id desc
   limit $4`, [alcance.pais, desde, raiz, pedir]);
     else if (vista === "nuevo") filas = await t.consultar(`
-  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto,
+  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
          a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo,
          case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
@@ -166,7 +174,7 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
   order by h.publicado_en desc, h.raiz_id desc
   limit $4`, [alcance.pais, desde, raiz, pedir]);
     else filas = await t.consultar(`
-  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto,
+  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
          a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo,
          case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
@@ -184,7 +192,7 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
   limit $4`, [alcance.pais, desde, raiz, pedir]);
   } else if (vista === "sirvio") {
     filas = await t.consultar(`
-  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto,
+  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
          a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo,
          case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
@@ -202,7 +210,7 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
   limit $5`, [alcance.pais, alcance.espacio, desde, raiz, pedir]);
   } else if (vista === "nuevo") {
     filas = await t.consultar(`
-  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto,
+  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
          a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo,
          case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
@@ -220,7 +228,7 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
   limit $5`, [alcance.pais, alcance.espacio, desde, raiz, pedir]);
   } else {
     filas = await t.consultar(`
-  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto,
+  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
          a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo,
          case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
@@ -257,8 +265,8 @@ export interface Procedencia {
 export interface PublicacionDelHilo {
   readonly id: string;
   readonly tipo: TipoDePublicacion;
-  readonly espacio: string;
-  readonly segundoEspacio: string | null;
+  readonly espacio: EspacioDeLaPublicacion;
+  readonly segundoEspacio: EspacioDeLaPublicacion | null;
   /** Vacío si salió de circulación: su texto ya no está en lo que lee la aplicación. */
   readonly texto: string | null;
   readonly autor: Autor;
@@ -286,13 +294,9 @@ export interface RespuestaLeida {
 export interface HiloLeido {
   readonly publicacion: PublicacionDelHilo;
   readonly respuestas: readonly RespuestaLeida[];
-  /** Si el hilo tiene más respuestas que las que se leyeron (el tope). */
+  /** Si el hilo tiene más respuestas que las que se leyeron (los topes). */
   readonly hayMas: boolean;
 }
-
-
-// Lo que está en circulación es lo que tiene su texto: la base vacía el texto
-// en la misma transacción en que lo saca (aporte_texto_en_circulacion).
 
 function procedenciaDe(f: Fila): Procedencia {
   const titulo = textoONulo(f, "guia_titulo");
@@ -328,7 +332,7 @@ function respuestaDe(f: Fila): RespuestaLeida {
 /** Un hilo del país, o null si no existe en ese país. Lo que salió de circulación vuelve sin su texto. */
 export async function leerHilo(t: Transaccion, pais: string, id: string): Promise<HiloLeido | null> {
   const [f] = await t.consultar(`
-  select a.id::text as id, a.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto, a.autoria_codigo,
+  select a.id::text as id, a.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto, a.autoria_codigo,
          a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo, a.firma_de_guia_rubro_codigo,
          a.firma_de_guia_region_codigo, case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
          a.tambien_en_la_guia, a.origen_codigo, g.titulo as guia_titulo, g.ruta as guia_ruta,
@@ -346,8 +350,8 @@ export async function leerHilo(t: Transaccion, pais: string, id: string): Promis
   const publicacion: PublicacionDelHilo = {
     id: texto(f, "id"),
     tipo: unoDe(f, "tipo_codigo", TIPOS),
-    espacio: texto(f, "espacio_codigo"),
-    segundoEspacio: textoONulo(f, "segundo_espacio_codigo"),
+    espacio: espacioDe(f),
+    segundoEspacio: segundoEspacioDe(f),
     texto: textoONulo(f, "texto"),
     autor: autorDe(f),
     procedencia: procedenciaDe(f),
@@ -358,9 +362,12 @@ export async function leerHilo(t: Transaccion, pais: string, id: string): Promis
     personas: entero(f, "personas"),
     elegida: textoONulo(f, "elegida"),
   };
-  if (!publicacion.enCirculacion) return { publicacion, respuestas: [], hayMas: false };
-  const tope = LIMITES_DE_LA_COMUNIDAD.respuestasPorHilo;
-  const filas = await t.consultar(`
+  // Las del primer nivel: la elegida primero, después las que sirvieron a más
+  // personas. Lo que está en circulación es lo que tiene su texto: la base lo
+  // vacía en la misma transacción en que lo saca (aporte_texto_en_circulacion).
+  // Aunque la publicación ya no esté, las respuestas de los demás siguen.
+  const tope = LIMITES_DE_LA_COMUNIDAD.respuestasDelPrimerNivel;
+  const primeras = await t.consultar(`
   select a.id::text as id, a.nivel, a.padre_id::text as padre_id, a.texto, a.autoria_codigo,
          a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo, a.firma_de_guia_rubro_codigo,
          a.firma_de_guia_region_codigo, case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
@@ -371,10 +378,36 @@ export async function leerHilo(t: Transaccion, pais: string, id: string): Promis
   left join comunidad.tamano t on t.codigo = a.firma_de_guia_tamano_codigo
   left join comunidad.guia g on g.pais_codigo = a.pais_codigo and g.codigo = a.guia_codigo
   left join comunidad.conteo_de_aporte c on c.id = a.id
-  where a.raiz_id = $1 and a.nivel > 0
-  order by a.nivel, a.publicado_en, a.id
-  limit $2`, [id, tope + 1]);
-  return { publicacion, respuestas: filas.slice(0, tope).map(respuestaDe), hayMas: filas.length > tope };
+  where a.raiz_id = $1 and a.nivel = 1
+  order by coalesce(a.id = $2::uuid, false) desc, coalesce(c.personas, 0) desc, a.publicado_en, a.id
+  limit $3`, [id, publicacion.elegida, tope + 1]);
+  const delPrimerNivel = primeras.slice(0, tope).map(respuestaDe);
+  if (delPrimerNivel.length === 0) return { publicacion, respuestas: [], hayMas: false };
+  // Debajo de cada una, las suyas por orden de llegada, hasta su tope.
+  const porRespuesta = LIMITES_DE_LA_COMUNIDAD.respuestasPorRespuesta;
+  const segundas = await t.consultar(`
+  select x.* from (
+    select a.id::text as id, a.nivel, a.padre_id::text as padre_id, a.texto, a.autoria_codigo,
+           a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo, a.firma_de_guia_rubro_codigo,
+           a.firma_de_guia_region_codigo, case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
+           a.origen_codigo, g.titulo as guia_titulo, g.ruta as guia_ruta, a.fecha_guia_verificada::text as fecha_guia_verificada,
+           (extract(epoch from a.publicado_en) * 1000)::int8::text as publicado_ms,
+           a.texto is not null as en_circulacion, coalesce(c.personas, 0) as personas,
+           row_number() over (partition by a.padre_id order by a.publicado_en, a.id) as orden
+    from comunidad.aporte a
+    left join comunidad.tamano t on t.codigo = a.firma_de_guia_tamano_codigo
+    left join comunidad.guia g on g.pais_codigo = a.pais_codigo and g.codigo = a.guia_codigo
+    left join comunidad.conteo_de_aporte c on c.id = a.id
+    where a.raiz_id = $1 and a.nivel = 2 and a.padre_id = any ($2::uuid[])
+  ) x
+  where x.orden <= $3
+  order by x.padre_id, x.orden`, [id, delPrimerNivel.map((r) => r.id), porRespuesta + 1]);
+  const segundasEnTope = segundas.filter((f) => entero(f, "orden") <= porRespuesta).map(respuestaDe);
+  return {
+    publicacion,
+    respuestas: [...delPrimerNivel, ...segundasEnTope],
+    hayMas: primeras.length > tope || segundas.length > segundasEnTope.length,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -388,21 +421,21 @@ export async function leerHilo(t: Transaccion, pais: string, id: string): Promis
 /** Las publicaciones del país que encuentra un texto, las que más coinciden primero. Hasta una página. */
 export async function buscar(t: Transaccion, pais: string, textoBuscado: string): Promise<readonly HiloEnLista[]> {
   const filas = await t.consultar(`
-  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.segundo_espacio_codigo, a.texto,
+  select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
          a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo,
          case when t.es_visible then a.firma_de_guia_tamano_codigo end as firma_de_guia_tamano_codigo,
          a.origen_codigo, h.respuestas, h.personas, h.puntaje::text as clave,
          (extract(epoch from h.publicado_en) * 1000)::int8::text as publicado_ms,
          e.respuesta_id is not null as tiene_elegida, coalesce(ea.autoria_codigo = 'equipo', false) as elegida_del_equipo
-  from comunidad.aporte a
+  from (select comunidad.para_buscar(comunidad.busqueda_de($1), $2) as q offset 0) consulta
+  cross join comunidad.aporte a
   join comunidad.hilo h on h.raiz_id = a.id and h.es_principal and h.esta_en_circulacion
   left join comunidad.tamano t on t.codigo = a.firma_de_guia_tamano_codigo
   left join comunidad.respuesta_elegida e on e.id = h.raiz_id
   left join comunidad.aporte ea on ea.id = e.respuesta_id
-  where a.pais_codigo = $1 and a.busqueda is not null
-    and a.busqueda @@ comunidad.para_buscar(comunidad.busqueda_de($1), $2)
-  order by ts_rank(a.busqueda, comunidad.para_buscar(comunidad.busqueda_de($1), $2)) desc, h.puntaje desc, a.id desc
+  where a.pais_codigo = $1 and a.busqueda is not null and a.busqueda @@ consulta.q
+  order by ts_rank(a.busqueda, consulta.q) desc, h.puntaje desc, a.id desc
   limit $3`, [pais, textoBuscado, LIMITES_DE_LA_COMUNIDAD.hilosPorPagina]);
   return filas.map(hiloDe);
 }
@@ -414,17 +447,42 @@ export async function buscar(t: Transaccion, pais: string, textoBuscado: string)
 export interface Espacio {
   readonly codigo: string;
   readonly tipo: TipoDeEspacio;
+  /** Lo que el espacio dice de quien publica en él: el rubro de uno de rubro, la región de uno de región. */
+  readonly rubro: string | null;
+  readonly region: string | null;
+  /** Si todavía se usa. Uno archivado ya no sale en el índice, pero lo que se publicó ahí sigue. */
+  readonly vivo: boolean;
 }
 
-
-/** Los espacios vivos del país: primero los temas, después los rubros, las regiones y lo demás. */
+/** Todos los espacios del país, también los archivados: primero los temas, después los rubros, las regiones y lo demás. */
 export async function listarEspacios(t: Transaccion, pais: string): Promise<readonly Espacio[]> {
   const filas = await t.consultar(`
-  select e.codigo, e.tipo_codigo
+  select e.codigo, e.tipo_codigo, e.rubro_codigo, e.region_codigo, e.archivado_en is null as vivo
   from comunidad.espacio e
-  where e.pais_codigo = $1 and e.archivado_en is null
+  where e.pais_codigo = $1
   order by case e.tipo_codigo when 'tema' then 1 when 'rubro' then 2 when 'region' then 3 else 4 end, e.orden, e.codigo`, [pais]);
-  return filas.map((f) => ({ codigo: texto(f, "codigo"), tipo: unoDe(f, "tipo_codigo", TIPOS_DE_ESPACIO) }));
+  return filas.map((f) => ({
+    codigo: texto(f, "codigo"),
+    tipo: unoDe(f, "tipo_codigo", TIPOS_DE_ESPACIO),
+    rubro: textoONulo(f, "rubro_codigo"),
+    region: textoONulo(f, "region_codigo"),
+    vivo: booleano(f, "vivo"),
+  }));
+}
+
+/**
+ * Las publicaciones del país para la lista de páginas de los buscadores: las
+ * que están en circulación, de la más nueva a la más vieja, hasta el tope. Usa
+ * el índice de «Lo nuevo» (hilo_lo_nuevo).
+ */
+export async function listarParaElMapa(t: Transaccion, pais: string): Promise<readonly string[]> {
+  const filas = await t.consultar(`
+  select h.raiz_id::text as raiz_id
+  from comunidad.hilo h
+  where h.pais_codigo = $1 and h.esta_en_circulacion and h.es_principal
+  order by h.publicado_en desc, h.raiz_id desc
+  limit $2`, [pais, LIMITES_DE_LA_COMUNIDAD.paginasEnElMapa]);
+  return filas.map((f) => texto(f, "raiz_id"));
 }
 
 /** Si la comunidad del país está abierta para leer (comunidad.apertura). Sin fila, está cerrada. */
@@ -444,7 +502,6 @@ export interface Presentacion {
   readonly region: string | null;
   readonly tamano: string | null;
 }
-
 
 /** Cómo se presenta cada perfil pedido, por comunidad.descripcion_de. De a tandas de su tope. */
 export async function presentaciones(t: Transaccion, perfiles: readonly string[]): Promise<ReadonlyMap<string, Presentacion>> {

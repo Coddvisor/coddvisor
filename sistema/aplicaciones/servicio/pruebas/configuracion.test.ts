@@ -196,15 +196,30 @@ describe("la dirección de la base", () => {
   });
 });
 
-describe("el país de la comunidad", () => {
-  it("es opcional: sin él no hay comunidad; con él, dos mayúsculas, y nunca se repite un valor mal escrito", async () => {
-    const { leerLaComunidad, VARIABLES_DE_LA_COMUNIDAD } = await import("../configuracion.ts");
+describe("lo de la comunidad", () => {
+  const ORIGENES = { origen: "https://comunidad.ejemplo.test", sitio: "https://www.ejemplo.test" };
+
+  it("es opcional: sin el país no hay comunidad; con él, dos mayúsculas, y nunca se repite un valor mal escrito", async () => {
+    const { leerLaComunidad, VARIABLES_DE_LA_COMUNIDAD: V } = await import("../configuracion.ts");
+    const conOrigenes = { [V.origen]: ORIGENES.origen, [V.sitio]: ORIGENES.sitio };
     assert.deepEqual(leerLaComunidad({}), { ok: true, value: null });
-    assert.deepEqual(leerLaComunidad({ [VARIABLES_DE_LA_COMUNIDAD.pais]: " PE " }), { ok: true, value: { pais: "PE" } });
+    assert.deepEqual(leerLaComunidad({ ...conOrigenes, [V.pais]: " PE " }), { ok: true, value: { pais: "PE", ...ORIGENES } });
     for (const malo of ["pe", "PER", "P", "P3"]) {
-      const r = leerLaComunidad({ [VARIABLES_DE_LA_COMUNIDAD.pais]: malo });
+      const r = leerLaComunidad({ ...conOrigenes, [V.pais]: malo });
       assert.equal(r.ok, false, malo);
       if (!r.ok) assert.ok(!r.error.join(" ").includes(` ${malo} `));
+    }
+  });
+
+  it("con el país pide los dos orígenes: solo https, sin ruta, sin barra final y sin usuario", async () => {
+    const { leerLaComunidad, VARIABLES_DE_LA_COMUNIDAD: V } = await import("../configuracion.ts");
+    const r = leerLaComunidad({ [V.pais]: "PE" });
+    assert.equal(r.ok, false);
+    if (!r.ok) assert.equal(r.error.length, 2);
+    for (const malo of ["http://comunidad.otra.test", "https://comunidad.otra.test/", "https://comunidad.otra.test/hilo", "https://yo:clave@comunidad.otra.test", "comunidad.otra.test"]) {
+      const s = leerLaComunidad({ [V.pais]: "PE", [V.origen]: malo, [V.sitio]: ORIGENES.sitio });
+      assert.equal(s.ok, false, malo);
+      if (!s.ok) assert.ok(s.error.every((e) => !e.includes(malo)), malo);
     }
   });
 });

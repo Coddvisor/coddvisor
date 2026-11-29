@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before, describe, it } from "node:test";
 import {
-  armarHilo, buscar, casos, escribirCursor, leerCursor, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios, listarHilos,
-  permiteLeer, presentaciones, sacarUnaDeLaTanda, type HiloEnLista,
+  armarHilo, buscar, casos, escribirCursor, leerCursor, leerCursorDeLaVista, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios,
+  listarHilos, listarParaElMapa, negocioJuntoASusEspacios, permiteLeer, presentaciones, sacarUnaDeLaTanda, TOPE_DEL_INSTANTE_US, type HiloEnLista,
 } from "#modulos/comunidad";
 import { crearComunidad, PAIS, uuid7, type Comunidad, type Persona } from "./apoyo.ts";
 
@@ -43,6 +43,36 @@ describe("las vistas y el cursor, puros", () => {
     for (const malo of [`9223372036854775808.${raiz}`, `0123.${raiz}`, `-0.${raiz}`, `12.${raiz.toUpperCase()}`, "12", `12.${raiz}.1`, `1e5.${raiz}`, `12 .${raiz}`]) {
       assert.equal(leerCursor(malo), undefined, malo);
     }
+  });
+
+  it("el cursor de «Lo nuevo» y «Sin responder» es un instante: ni negativo ni después del año 10000; el de «Lo que más sirvió», cualquier puntaje", () => {
+    const raiz = uuid7();
+    for (const vista of ["nuevo", "sin_responder"] as const) {
+      assert.deepEqual(leerCursorDeLaVista(`0.${raiz}`, vista), { clave: "0", raiz });
+      assert.deepEqual(leerCursorDeLaVista(`${TOPE_DEL_INSTANTE_US}.${raiz}`, vista), { clave: TOPE_DEL_INSTANTE_US, raiz });
+      for (const malo of ["-1", "-9223372036854775807", "253402300800000001", "999999999999999999", "9223372036854775807"]) {
+        assert.equal(leerCursorDeLaVista(`${malo}.${raiz}`, vista), undefined, `${vista} ${malo}`);
+      }
+      assert.equal(leerCursorDeLaVista(null, vista), null);
+      assert.equal(leerCursorDeLaVista("sin-forma", vista), undefined);
+    }
+    for (const borde of ["-9223372036854775807", "9223372036854775807"]) assert.deepEqual(leerCursorDeLaVista(`${borde}.${raiz}`, "sirvio"), { clave: borde, raiz });
+  });
+
+  it("lo del negocio de quien publica sale junto a sus espacios solo si ya dice lo mismo que ellos", () => {
+    const comercioEnLima = { rubro: null, rubroAmplio: "comercio", region: "lima", tamano: null };
+    const bodegaEnArequipa = { rubro: "bodega", rubroAmplio: null, region: "arequipa", tamano: "2-5" };
+    const nada = { rubro: null, rubroAmplio: null, region: null, tamano: null };
+    const tema = { rubro: null, region: null };
+    assert.deepEqual(negocioJuntoASusEspacios(comercioEnLima, []), comercioEnLima);
+    assert.deepEqual(negocioJuntoASusEspacios(comercioEnLima, [tema]), comercioEnLima);
+    // «Botica» diría el rubro que la descripción calló; «Arequipa», una región que no dice.
+    assert.deepEqual(negocioJuntoASusEspacios(comercioEnLima, [tema, { rubro: "botica", region: null }]), nada);
+    assert.deepEqual(negocioJuntoASusEspacios(comercioEnLima, [{ rubro: null, region: "arequipa" }]), nada);
+    assert.deepEqual(negocioJuntoASusEspacios(comercioEnLima, [{ rubro: null, region: "lima" }]), comercioEnLima);
+    assert.deepEqual(negocioJuntoASusEspacios(bodegaEnArequipa, [tema, { rubro: "bodega", region: null }]), bodegaEnArequipa);
+    // Un espacio que no está en el catálogo podría decir cualquier cosa: se calla.
+    assert.deepEqual(negocioJuntoASusEspacios(bodegaEnArequipa, [undefined]), nada);
   });
 
   it("el hilo: la elegida arriba, después lo que sirvió a más personas, y lo retirado sin respuestas no aparece", () => {
@@ -112,7 +142,7 @@ describe("las tres vistas, con el rol de la aplicación", () => {
       assert.ok(!ids(pagina.hilos).includes(retirada), espacio);
     }
     const hilo = (await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: "bodega" }, "nuevo", null))).hilos.find((h) => h.raiz === doble);
-    assert.deepEqual([hilo?.espacio, hilo?.segundoEspacio], ["caja", "bodega"]);
+    assert.deepEqual([hilo?.espacio, hilo?.segundoEspacio], [{ codigo: "caja", tipo: "tema" }, { codigo: "bodega", tipo: "rubro" }]);
   });
 
   it("un cursor de otra vista o inventado no rompe nada: sigue desde ese punto", async () => {
@@ -143,7 +173,7 @@ describe("un hilo", () => {
     assert.equal(ramas[1]?.respuesta.personas, 1);
   });
 
-  it("lo retirado vuelve sin su texto; un hilo retirado, sin sus respuestas; uno de otro país o que no existe, nada", async () => {
+  it("lo retirado vuelve sin su texto; un hilo retirado, con las respuestas de los demás; uno de otro país o que no existe, nada", async () => {
     const [rosa, luz, ana] = [await c.persona("Rosa"), await c.persona("Luz"), await c.persona("Ana")];
     const raiz = await c.publicar(rosa);
     const r1 = await c.responder(luz, raiz);
@@ -156,9 +186,50 @@ describe("un hilo", () => {
     assert.equal(armarHilo(hilo?.respuestas ?? [], null)[0]?.respuesta.id, r1);
     await c.retirar(rosa, raiz);
     const fuera = await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, raiz));
-    assert.deepEqual([fuera?.publicacion.enCirculacion, fuera?.publicacion.texto, fuera?.respuestas.length], [false, null, 0]);
+    assert.deepEqual([fuera?.publicacion.enCirculacion, fuera?.publicacion.texto], [false, null]);
+    // Siguen las respuestas de los demás (sección 5): la de Ana, colgada del lugar de la de Luz.
+    assert.deepEqual(fuera?.respuestas.filter((x) => x.enCirculacion).map((x) => x.texto), ["Gracias, a mí también me sirvió saberlo."]);
     assert.equal(await c.comoLaAplicacion(async (t) => await leerHilo(t, "CO", raiz)), null);
     assert.equal(await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, uuid7())), null);
+  });
+});
+
+describe("un hilo con muchas respuestas", () => {
+  it("la elegida y lo que más sirvió entran primero aunque lleguen tarde; debajo de cada una, las suyas hasta su tope", async () => {
+    const [rosa, luz, ana, eva] = [await c.persona("Rosa"), await c.persona("Luz"), await c.persona("Ana"), await c.persona("Eva")];
+    const raiz = await c.publicar(rosa, { texto: "¿Cuánto debo cobrar por el envío a otro distrito?" });
+    const primera = await c.responder(luz, raiz, "Yo cobro lo que me cuesta el mototaxi, sin ganarle.");
+    const util = await c.responder(ana, raiz, "Ponga un monto fijo por zona y péguelo en la puerta.");
+    const elegida = await c.responder(eva, raiz, "Pregunte cuánto cobran los demás del barrio y cobre igual.");
+    await c.elegir(rosa, raiz, elegida);
+    await c.marcar(luz, util);
+    await c.marcar(eva, util);
+    const tope = LIMITES_DE_LA_COMUNIDAD.respuestasPorRespuesta;
+    for (let i = 0; i <= tope; i += 1) await c.responder(vecinas[i % vecinas.length] as Persona, primera, `Gracias, me sirvió la número ${String(i)}.`);
+    const hilo = await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, raiz));
+    assert.ok(hilo);
+    // Así las ordena la base, antes del tope del primer nivel: con más respuestas que el tope, igual entran estas.
+    assert.deepEqual(hilo.respuestas.filter((x) => x.nivel === 1).map((x) => x.id), [elegida, util, primera]);
+    const deLaPrimera = hilo.respuestas.filter((x) => x.nivel === 2);
+    assert.equal(deLaPrimera.length, tope);
+    assert.equal(deLaPrimera[0]?.texto, "Gracias, me sirvió la número 0.");
+    assert.equal(hilo.hayMas, true);
+  });
+});
+
+describe("la lista para los buscadores", () => {
+  it("lo publicado en circulación del país, de lo más nuevo a lo más viejo; nada retirado", async () => {
+    const rosa = await c.persona("Rosa");
+    const vieja = await c.publicar(rosa, { texto: "Una pregunta vieja para la lista de los buscadores." });
+    await c.envejecer(vieja, 5000);
+    const nueva = await c.publicar(rosa, { texto: "Una pregunta nueva para la lista de los buscadores." });
+    const retirada = await c.publicar(rosa, { texto: "Una pregunta retirada que los buscadores no ven." });
+    await c.retirar(rosa, retirada);
+    const lista = await c.comoLaAplicacion(async (t) => await listarParaElMapa(t, PAIS));
+    assert.ok(lista.length <= LIMITES_DE_LA_COMUNIDAD.paginasEnElMapa);
+    assert.ok(lista.indexOf(nueva) >= 0 && lista.indexOf(nueva) < lista.indexOf(vieja));
+    assert.ok(!lista.includes(retirada));
+    assert.deepEqual(await c.comoLaAplicacion(async (t) => await listarParaElMapa(t, "CO")), []);
   });
 });
 
@@ -183,8 +254,10 @@ describe("los espacios, la apertura y las firmas", () => {
   it("los espacios del país: los temas primero, en su orden", async () => {
     const espacios = await c.comoLaAplicacion(async (t) => await listarEspacios(t, PAIS));
     assert.deepEqual(espacios.slice(0, 3).map((e) => e.codigo), ["planilla", "caja", "sunat"]);
-    assert.ok(espacios.some((e) => e.tipo === "rubro" && e.codigo === "bodega"));
-    assert.ok(espacios.some((e) => e.tipo === "region" && e.codigo === "arequipa"));
+    // Cada uno dice lo que dice de quien publica en él: su rubro o su región.
+    assert.deepEqual(espacios.find((e) => e.codigo === "bodega"), { codigo: "bodega", tipo: "rubro", rubro: "bodega", region: null, vivo: true });
+    assert.deepEqual(espacios.find((e) => e.codigo === "arequipa"), { codigo: "arequipa", tipo: "region", rubro: null, region: "arequipa", vivo: true });
+    assert.deepEqual(espacios.find((e) => e.codigo === "caja"), { codigo: "caja", tipo: "tema", rubro: null, region: null, vivo: true });
     assert.deepEqual(await c.comoLaAplicacion(async (t) => await listarEspacios(t, "CO")), []);
   });
 

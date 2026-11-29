@@ -1,14 +1,15 @@
 // Las páginas de la comunidad de punta a punta, contra la base en memoria: lo
 // que responde cada dirección, con el país abierto y cerrado; las direcciones
-// sin forma; la tanda, una vez por minuto y aparte del pedido; y que un fallo
-// llegue al registro sin los datos.
+// sin forma o fuera de rango; la tanda, una vez por minuto y aparte del pedido;
+// lo que reciben los buscadores; y que un fallo llegue al registro sin los datos.
 
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { leerCursor } from "#modulos/comunidad";
+import { leerCursor, TOPE_DEL_INSTANTE_US } from "#modulos/comunidad";
 import { uuid7, type Persona } from "../../../../modulos/comunidad/pruebas/apoyo.ts";
+import { DEL_SITIO } from "../paginas.ts";
 import { crearLaComunidad, LIMITES_DE_LAS_PAGINAS, registroSinDatos } from "../rutas.ts";
-import { montarLaComunidad, type MontajeDeLaComunidad } from "./montaje.ts";
+import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "./montaje.ts";
 
 let m: MontajeDeLaComunidad;
 let ahora = Date.UTC(2026, 10, 28, 15, 0, 0);
@@ -52,15 +53,65 @@ describe("con la comunidad abierta", () => {
     assert.equal(leerCursor("no-es-un-cursor"), undefined);
   });
 
-  it("los espacios, y un espacio de un tema o de un rubro; uno de región, inventado o sin forma, no existe", async () => {
-    assert.equal((await m.pedir("/espacios")).status, 200);
+  it("un cursor con forma pero fuera de su vista no existe, en los dos bordes, sin un error de la base", async () => {
+    const id = uuid7();
+    const fallosAntes = m.fallos.length;
+    // «Lo nuevo» y «Sin responder» siguen por un instante: de 0 al 1 de enero del año 10000.
+    for (const vista of ["nuevo", "sin_responder"]) {
+      for (const base of ["/", "/espacio/caja"]) {
+        assert.equal((await m.pedir(`${base}?vista=${vista}&desde=0.${id}`)).status, 200, `${base} ${vista} 0`);
+        assert.equal((await m.pedir(`${base}?vista=${vista}&desde=${TOPE_DEL_INSTANTE_US}.${id}`)).status, 200, `${base} ${vista} tope`);
+        for (const malo of ["-1", "-300000000000000000", "-9223372036854775807", "253402300800000001", "9223372036854775807"]) {
+          const r = await m.pedir(`${base}?vista=${vista}&desde=${malo}.${id}`);
+          assert.equal(r.status, 404, `${base} ${vista} ${malo}`);
+        }
+      }
+    }
+    // «Lo que más sirvió» sigue por un puntaje: cualquier entero de 64 bits.
+    for (const borde of ["-9223372036854775807", "9223372036854775807"]) assert.equal((await m.pedir(`/?desde=${borde}.${id}`)).status, 200, borde);
+    assert.equal(m.fallos.length, fallosAntes);
+  });
+
+  it("los espacios: el índice, y la página de todo espacio del país, de cualquier tipo; uno inventado o sin forma no existe", async () => {
+    const indice = await texto(await m.pedir("/espacios"));
+    assert.ok(indice.includes('href="/espacio/caja"') && indice.includes('href="/espacio/bodega"'));
     const caja = await m.pedir("/espacio/caja");
     assert.equal(caja.status, 200);
     assert.ok((await texto(caja)).includes("¿Cómo cuadro la caja"));
     assert.ok((await texto(await m.pedir("/espacio/bodega"))).includes("¿Cómo cuadro la caja"));
-    for (const camino of ["/espacio/arequipa", "/espacio/no-existe", "/espacio/Caja", "/espacio/caja/otra", `/espacio/${"a".repeat(50)}`]) {
+    // Una región y «Oportunidades» no están en el índice, pero lo que se publique ahí tiene adónde llevar.
+    assert.ok((await texto(await m.pedir("/espacio/arequipa"))).includes("<h1>Arequipa</h1>"));
+    assert.ok((await texto(await m.pedir("/espacio/oportunidades"))).includes("<h1>Oportunidades</h1>"));
+    for (const camino of ["/espacio/no-existe", "/espacio/Caja", "/espacio/caja/otra", `/espacio/${"a".repeat(50)}`]) {
       assert.equal((await m.pedir(camino)).status, 404, camino);
     }
+  });
+
+  it("lo publicado en un espacio de región sale con su nombre y su miga, y la miga lleva a una página que existe", async () => {
+    const enLaRegion = await m.comunidad.publicar(rosa, { espacio: "arequipa", texto: "¿Alguien conoce un proveedor de abarrotes en Arequipa?" });
+    const html = await texto(await m.pedir(`/hilo/${enLaRegion}`));
+    assert.ok(html.includes('<a class="miga-enlace" href="/espacio/arequipa">Arequipa</a>'));
+    assert.ok((await texto(await m.pedir("/?vista=nuevo"))).includes("Arequipa"));
+    await m.comunidad.retirar(rosa, enLaRegion);
+  });
+
+  it("quien publica también en el espacio de su rubro no dice de su negocio más de lo que ese espacio permite (sección 2)", async () => {
+    // Luz es la única botica de Lima. Sola, se presenta como «un comercio»; en el espacio «Botica», eso diría «una botica en Lima».
+    const suya = await m.comunidad.publicar(luz, { segundo: "botica", texto: "¿Qué medicamentos puedo vender sin receta en mi botica?" });
+    await m.comunidad.responder(luz, suya, "Me respondo: lo pregunté también en la guía.");
+    const html = await texto(await m.pedir(`/hilo/${suya}`));
+    assert.ok(html.includes('href="/espacio/botica"'));
+    assert.ok(html.includes("<b>Luz</b>"));
+    assert.ok(!html.includes("un comercio") && !html.includes("una botica"), "ni en su publicación ni en su respuesta");
+    assert.ok(html.includes("de un negocio"));
+    // En el hilo de Rosa, donde no hay espacio de rubro, Luz sigue presentándose como siempre.
+    assert.ok((await texto(await m.pedir(`/hilo/${pregunta}`))).includes("<b>Luz</b>"));
+    for (const camino of ["/", "/espacio/botica", "/?vista=nuevo", "/buscar?q=medicamentos%20receta"]) {
+      const lista = await texto(await m.pedir(camino));
+      assert.ok(lista.includes("¿Qué medicamentos puedo vender"), camino);
+      assert.ok(!lista.includes("un comercio"), camino);
+    }
+    await m.comunidad.retirar(luz, suya);
   });
 
   it("un hilo, con sus respuestas; uno retirado dice que ya no está (410); uno inventado o sin forma, que no existe", async () => {
@@ -82,6 +133,20 @@ describe("con la comunidad abierta", () => {
     assert.equal((await m.pedir(`/hilo/${pregunta.toUpperCase()}`)).status, 404);
   });
 
+  it("si quien publicó la retira, las respuestas de los demás siguen a la vista, sin que Google guarde la página (sección 5)", async () => {
+    const suya = await m.comunidad.publicar(rosa, { texto: "¿Conviene cerrar la caja dos veces al día cuando hay mucha venta?" });
+    await m.comunidad.responder(luz, suya, "Yo la cierro al mediodía y en la noche, y así encuentro antes los descuadres.");
+    await m.comunidad.retirar(rosa, suya);
+    const r = await m.pedir(`/hilo/${suya}`);
+    assert.equal(r.status, 200);
+    const html = await texto(r);
+    assert.ok(html.includes("Quien la escribió retiró esta publicación."));
+    assert.ok(html.includes("Yo la cierro al mediodía"));
+    assert.ok(!html.includes("cerrar la caja dos veces"));
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.ok(!html.includes('rel="canonical"'));
+  });
+
   it("lo sin firma: «Alguien de la comunidad», con su caso fijo, y nunca el nombre de quien lo escribió", async () => {
     const publico = await m.comunidad.publicadoSinFirma(rosa, { texto: "Me llegó una multa de SUNAT por no declarar un mes.", caso: { rubro: "bodega", region: "arequipa" } });
     const html = await texto(await m.pedir(`/hilo/${publico}`));
@@ -98,12 +163,74 @@ describe("con la comunidad abierta", () => {
     assert.ok((await texto(await m.pedir("/buscar?q=zzzz"))).includes("No encontramos nada"));
   });
 
-  it("solo lee: otro método no se atiende, y una dirección que no existe responde que no existe", async () => {
+  it("buscar con caracteres de control (un nulo, un salto) busca las palabras, sin un error de la base", async () => {
+    const fallosAntes = m.fallos.length;
+    for (const q of ["caja%00yape", "caja%01%7Fyape", "caja%0Ayape", "%00"]) {
+      const r = await m.pedir(`/buscar?q=${q}`);
+      assert.equal(r.status, 200, q);
+      if (q !== "%00") assert.ok((await texto(r)).includes("¿Cómo cuadro la caja"), q);
+    }
+    assert.equal(m.fallos.length, fallosAntes);
+  });
+
+  it("solo lee: HEAD responde como GET sin el cuerpo; otro método no se atiende", async () => {
+    const cabeza = await m.pedir("/", "HEAD");
+    assert.equal(cabeza.status, 200);
+    assert.equal(await cabeza.text(), "");
+    assert.equal(cabeza.headers.get("cache-control"), `public, max-age=0, s-maxage=${String(LIMITES_DE_LAS_PAGINAS.guardarEnCloudflareS)}`);
+    assert.equal((await m.pedir(`/hilo/${uuid7()}`, "HEAD")).status, 404);
     const r = await m.pedir("/", "POST");
     assert.equal(r.status, 405);
-    assert.equal(r.headers.get("allow"), "GET");
+    assert.equal(r.headers.get("allow"), "GET, HEAD");
     assert.equal(r.headers.get("cache-control"), "no-store");
-    assert.equal((await m.pedir("/no-existe")).status, 404);
+  });
+
+  it("un camino que no es de ninguna página responde que no existe sin tocar la base", async () => {
+    const ordenes = m.repartidor.ordenes.length;
+    for (const camino of ["/no-existe", "/favicon.ico", "/wp-login.php", "/espacio/", "/hilo/"]) assert.equal((await m.pedir(camino)).status, 404, camino);
+    assert.equal(m.repartidor.ordenes.length, ordenes);
+  });
+
+  it("cada página que Google guarda dice su dirección única, sin lo que sobra en la consulta", async () => {
+    const { origen } = ORIGENES_DE_PRUEBA;
+    const canonico = async (camino: string): Promise<string | undefined> => /<link rel="canonical" href="([^"]*)">/.exec(await texto(await m.pedir(camino)))?.[1];
+    assert.equal(await canonico("/"), `${origen}/`);
+    assert.equal(await canonico("/?vista=sirvio&utm_source=whatsapp"), `${origen}/`);
+    assert.equal(await canonico("/?vista=nuevo"), `${origen}/?vista=nuevo`);
+    assert.equal(await canonico("/espacios"), `${origen}/espacios`);
+    assert.equal(await canonico("/espacio/caja?vista=sin_responder&fbclid=1"), `${origen}/espacio/caja?vista=sin_responder`);
+    assert.equal(await canonico(`/hilo/${pregunta}?ref=1`), `${origen}/hilo/${pregunta}`);
+    assert.equal(await canonico("/buscar?q=yape"), undefined);
+  });
+
+  it("toda página lleva el pie del sitio: el correo del equipo, el libro de reclamaciones y la privacidad", async () => {
+    const { sitio } = ORIGENES_DE_PRUEBA;
+    for (const camino of ["/", "/espacios", "/espacio/caja", `/hilo/${pregunta}`, "/buscar?q=yape", "/no-existe", `/hilo/${uuid7()}`]) {
+      const html = await texto(await m.pedir(camino));
+      assert.ok(html.includes(`href="${sitio}${DEL_SITIO.libro}"`), camino);
+      assert.ok(html.includes(`href="${sitio}${DEL_SITIO.privacidad}"`), camino);
+      assert.ok(html.includes('href="mailto:equipo@coddvisor.com"'), camino);
+      assert.ok(html.includes(`href="${sitio}${DEL_SITIO.guias}"`), camino);
+    }
+  });
+
+  it("los buscadores: la lista de páginas lleva lo publicado en circulación y el índice, y la búsqueda no se recorre", async () => {
+    const { origen } = ORIGENES_DE_PRUEBA;
+    const r = await m.pedir("/sitemap.xml");
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("content-type"), "application/xml; charset=utf-8");
+    const mapa = await texto(r);
+    assert.ok(mapa.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+    assert.ok(mapa.includes(`<loc>${origen}/hilo/${pregunta}</loc>`));
+    assert.ok(mapa.includes(`<loc>${origen}/espacio/caja</loc>`) && mapa.includes(`<loc>${origen}/espacios</loc>`));
+    assert.ok(!mapa.includes("/espacio/arequipa"));
+    assert.ok(!mapa.includes("buscar"));
+    const retirada = await m.comunidad.publicar(rosa, { texto: "Una pregunta que se retira antes de que la vean los buscadores." });
+    await m.comunidad.retirar(rosa, retirada);
+    assert.ok(!(await texto(await m.pedir("/sitemap.xml"))).includes(retirada));
+    const robots = await m.pedir("/robots.txt");
+    assert.equal(robots.headers.get("content-type"), "text/plain; charset=utf-8");
+    assert.equal(await texto(robots), `User-agent: *\nDisallow: /buscar\n\nSitemap: ${origen}/sitemap.xml\n`);
   });
 });
 
@@ -145,7 +272,7 @@ describe("con la comunidad cerrada", () => {
       await t.consultar(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', clock_timestamp(), false, false)`, []);
     });
     try {
-      for (const camino of ["/", "/espacios", "/espacio/caja", `/hilo/${pregunta}`, "/buscar?q=yape", "/no-existe"]) {
+      for (const camino of ["/", "/espacios", "/espacio/caja", `/hilo/${pregunta}`, "/buscar?q=yape"]) {
         const r = await m.pedir(camino);
         assert.equal(r.status, 404, camino);
         const html = await texto(r);
@@ -153,6 +280,10 @@ describe("con la comunidad cerrada", () => {
         assert.ok(!html.includes("¿Cómo cuadro la caja"), camino);
         assert.match(html, /noindex/, camino);
       }
+      // Lo que no es de ninguna página no existe, abierta o cerrada; y la lista para los buscadores va vacía.
+      assert.equal((await m.pedir("/no-existe")).status, 404);
+      const mapa = await texto(await m.pedir("/sitemap.xml"));
+      assert.ok(!mapa.includes("<url>"));
     } finally {
       await m.comunidad.comoQuienMigra(async (t) => {
         await t.consultar(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', clock_timestamp(), true, true)`, []);
@@ -169,6 +300,7 @@ describe("cuando algo falla adentro", () => {
       repartidor: { sesionPropia: true, sacar: async () => await Promise.reject(fallo), devolver: async () => { await Promise.resolve(); } },
       firmar: m.comunidad.firmar,
       pais: "PE",
+      ...ORIGENES_DE_PRUEBA,
       reloj: () => ahora,
       anotarFallo: (f) => { fallos.push(f); },
     });

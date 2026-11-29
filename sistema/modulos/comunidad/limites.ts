@@ -9,14 +9,25 @@ export const LIMITES_DE_LA_COMUNIDAD = {
   /** Cuántos hilos trae cada página de una lista y de la búsqueda (sección 13). */
   hilosPorPagina: 20,
   /**
-   * Cuántas respuestas de un hilo se leen, como mucho: las del primer nivel
-   * primero. Un hilo con más muestra estas y lo dice.
+   * Cuántas respuestas del primer nivel de un hilo se leen, como mucho: la
+   * elegida y las que sirvieron a más personas primero. Un hilo con más muestra
+   * estas y lo dice.
    */
-  respuestasPorHilo: 200,
+  respuestasDelPrimerNivel: 100,
+  /** Cuántas respuestas a una respuesta se leen, como mucho, por orden de llegada. */
+  respuestasPorRespuesta: 20,
+  /** Cuántas publicaciones van, como mucho, en la lista de páginas para los buscadores: las más nuevas. */
+  paginasEnElMapa: 5000,
   /** Cuántos perfiles se describen de una vez: el tope de comunidad.descripcion_de (CV308). */
   perfilesPorLlamada: 100,
   /** Cuántas publicaciones sin firma se preguntan de una vez: el tope de comunidad.caso_de (CV320). */
   casosPorLlamada: 100,
   /** El texto más largo que se busca, en caracteres. */
   largoMaximoDeLaBusqueda: 100,
+  /**
+   * Cuánto espera, como mucho, cada cosa de la tanda por una fila que otra
+   * transacción tiene tomada, en milisegundos. La tanda corre antes de una
+   * página: si espera más, se deja para la próxima y la página sale igual.
+   */
+  esperaPorUnCandadoEnLaTandaMs: 2_000,
 } as const;

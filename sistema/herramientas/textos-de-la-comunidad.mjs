@@ -9,12 +9,15 @@
 //   node herramientas/textos-de-la-comunidad.mjs
 
 import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SISTEMA = fileURLToPath(new URL('../', import.meta.url));
 export const CATALOGO = `${SISTEMA}diseno/textos/es-PE.json`;
 export const COPIA = `${SISTEMA}aplicaciones/servicio/comunidad/textos.ts`;
 export const PREFIJO = 'comunidad.';
+/** El idioma del catálogo, como lo dice el nombre de su archivo: va en el lang de cada página. */
+export const IDIOMA = path.basename(CATALOGO, '.json');
 
 /** El texto de la copia para un catálogo: solo las claves de la comunidad, en su orden. */
 export function textoDeLaCopia(catalogo) {
@@ -24,6 +27,9 @@ export function textoDeLaCopia(catalogo) {
   return [
     '// Lo arma herramientas/textos-de-la-comunidad.mjs desde diseno/textos/es-PE.json.',
     '// No se edita a mano: una prueba exige que diga lo mismo que el catálogo.',
+    '',
+    '/** El idioma de estos textos, como lo dice el nombre del catálogo: va en el lang de cada página. */',
+    `export const IDIOMA = ${JSON.stringify(IDIOMA)};`,
     '',
     '/** Los textos de la comunidad, con su clave del catálogo (EX-19). */',
     'export const TEXTOS = {',

@@ -36,8 +36,12 @@ export interface OpcionesDelArranque {
 /** El manejador del servicio, o un error que dice qué variable revisar: sin su entorno completo no arranca. */
 export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
   const configuracion = exigirConfiguracion(opciones.entorno);
+  // Lo de la comunidad es opcional y periférico: si está mal escrito, la
+  // comunidad no se atiende y queda en el registro, pero el /api de los negocios
+  // arranca igual.
   const comunidad = leerLaComunidad(opciones.entorno);
-  if (!comunidad.ok) throw new Error(`El servicio no arranca. Revise su entorno:\n  - ${comunidad.error.join("\n  - ")}`);
+  if (!comunidad.ok) opciones.anotarFallo?.(new Error(`La comunidad no se atiende. Revise su entorno:\n  - ${comunidad.error.join("\n  - ")}`));
+  const deLaComunidad = comunidad.ok ? comunidad.value : null;
   const reloj = opciones.reloj ?? Date.now;
   const piezas = armarPiezas(configuracion, opciones.repartidor, reloj, opciones.paquetes);
   const proveedor = crearProveedorDeSupabase({
@@ -61,11 +65,13 @@ export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
     },
     ...(opciones.anotarFallo === undefined ? {} : { anotarFallo: opciones.anotarFallo }),
     // Las páginas de la comunidad, solo si la configuración dice su país.
-    ...(comunidad.value === null ? {} : {
+    ...(deLaComunidad === null ? {} : {
       comunidad: crearLaComunidad({
         repartidor: opciones.repartidor,
         firmar: piezas.firmar,
-        pais: comunidad.value.pais,
+        pais: deLaComunidad.pais,
+        origen: deLaComunidad.origen,
+        sitio: deLaComunidad.sitio,
         reloj,
         ...(opciones.anotarFallo === undefined ? {} : { anotarFallo: opciones.anotarFallo }),
       }),

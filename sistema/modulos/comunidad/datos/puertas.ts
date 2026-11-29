@@ -48,6 +48,9 @@ export async function casos(t: Transaccion, firmar: Firmador, aportes: readonly 
 
 /** Hace una sola cosa de la tanda: true si hizo algo, false si no quedaba nada. */
 export async function sacarUnaDeLaTanda(t: Transaccion, firmar: Firmador): Promise<boolean> {
+  // Solo en esta transacción: si una fila está tomada, falla pronto (55P03) y
+  // queda para la próxima tanda, en vez de hacer esperar a la página.
+  await t.consultar("select set_config('lock_timeout', $1, true)", [`${String(LIMITES_DE_LA_COMUNIDAD.esperaPorUnCandadoEnLaTandaMs)}ms`]);
   const f = await firmar("comunidad_sacar_la_tanda", []);
   const [fila] = await t.consultar("select comunidad.sacar_la_tanda($1, $2, $3) as hizo", [f.venceS, f.numero, f.firma]);
   if (fila === undefined) throw new TypeError("La tanda no respondió.");

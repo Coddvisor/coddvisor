@@ -56,7 +56,8 @@ const PUERTO = puertoPedido(argumentos);
 const ORIGEN = `http://localhost:${String(PUERTO)}`;
 
 console.log("\nPreparando la base en memoria y la gente de muestra...");
-const montaje = await montarLaComunidad();
+// La dirección única de cada página apunta aquí; las guías y el pie, al sitio de prueba.
+const montaje = await montarLaComunidad({ origen: ORIGEN });
 const c = montaje.comunidad;
 
 // La gente de muestra: doce bodegas de Arequipa de 2 a 5 (su descripción

@@ -2,21 +2,23 @@
 // sección 11): revisan lo mismo que las de la oficina. Todo texto sale del
 // catálogo, todo texto de una persona sale escapado, un solo botón ámbar, lo que
 // se toca mide 48 px, los colores salen de los papeles de la marca y pasan AA en
-// claro y en oscuro, y ninguna página carga nada de otro sitio ni un programa.
+// claro y en oscuro, ninguna página carga nada de otro sitio ni un programa, y
+// toda página lleva el pie del sitio y la invitación a preguntar en las guías.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import type { Autor, Espacio, HiloEnLista, HiloLeido, Presentacion } from "#modulos/comunidad";
+import type { Autor, Espacio, HiloEnLista, HiloLeido, Presentacion, RespuestaLeida } from "#modulos/comunidad";
 import { describir, firmaDe } from "../frases.ts";
 import { escapar } from "../html.ts";
 import {
-  paginaCerrada, paginaDeBuscar, paginaDeEspacios, paginaDeError, paginaDeInicio, paginaDelEspacio, paginaDelHilo, paginaDeNoExiste, paginaFuera,
-  type Contexto, type Firmas,
+  DEL_SITIO, paginaCerrada, paginaDeBuscar, paginaDeEspacios, paginaDeError, paginaDeInicio, paginaDelEspacio, paginaDelHilo, paginaDeNoExiste,
+  paginaFuera, type Contexto, type Firmas,
 } from "../paginas.ts";
-import { TEXTOS, type ClaveDeTexto, type Textos } from "../textos.ts";
+import { IDIOMA, TEXTOS, type ClaveDeTexto, type Textos } from "../textos.ts";
+import { ORIGENES_DE_PRUEBA } from "./montaje.ts";
 
 const SISTEMA = fileURLToPath(new URL("../../../../", import.meta.url));
 const leer = (...partes: string[]): string => readFileSync(path.join(...partes), "utf8");
@@ -37,14 +39,24 @@ const rosa: Presentacion = { enLaComunidad: true, nombre: "Rosa", rol: "duena", 
 const luz: Presentacion = { enLaComunidad: true, nombre: `Luz ${PELIGROSO}`, rol: "dueno", rubro: null, rubroAmplio: "comercio", region: null, tamano: null };
 const sePeFue: Presentacion = { enLaComunidad: false, nombre: null, rol: null, rubro: null, rubroAmplio: null, region: null, tamano: null };
 const perfil = (n: number): Autor => ({ autoria: "perfil", perfil: id(n), firmaDeGuia: null });
+
+const espacio = (codigo: string, tipo: Espacio["tipo"], vivo = true): Espacio =>
+  ({ codigo, tipo, rubro: tipo === "rubro" ? codigo : null, region: tipo === "region" ? codigo : null, vivo });
+const espacios: readonly Espacio[] = [
+  espacio("planilla", "tema"), espacio("caja", "tema"), espacio("marketing", "tema"), espacio("bodega", "rubro"), espacio("ropa", "rubro"),
+  espacio("botica", "rubro"), espacio("arequipa", "region"), espacio("oportunidades", "oportunidades"), espacio("viejo", "tema", false),
+];
 const firmas: Firmas = {
   presentaciones: new Map([[id(101), rosa], [id(102), luz], [id(103), sePeFue]]),
   casos: new Map([[id(4), { rubro: null, rubroAmplio: "comercio", region: "lima", tamano: null }]]),
+  espacios: new Map(espacios.map((e) => [e.codigo, e])),
 };
+const CAJA = { codigo: "caja", tipo: "tema" } as const;
+const BODEGA = { codigo: "bodega", tipo: "rubro" } as const;
 
 function hilo(n: number, cambios: Partial<HiloEnLista> = {}): HiloEnLista {
   return {
-    raiz: id(n), tipo: "pregunta", espacio: "caja", segundoEspacio: "bodega", texto: `¿Pregunta ${String(n)}? ${PELIGROSO}`,
+    raiz: id(n), tipo: "pregunta", espacio: CAJA, segundoEspacio: BODEGA, texto: `¿Pregunta ${String(n)}? ${PELIGROSO}`,
     autor: perfil(101), origen: "comunidad", respuestas: 2, personas: 14, publicadoMs: AHORA - 3 * HORA,
     tieneElegida: false, elegidaEsDelEquipo: false, siguiente: { clave: "123", raiz: id(n) }, ...cambios,
   };
@@ -54,13 +66,15 @@ const hilos: readonly HiloEnLista[] = [
   hilo(1),
   hilo(2, { autor: { autoria: "equipo", perfil: null, firmaDeGuia: null }, origen: "contenido_inicial", personas: 1, respuestas: 1, segundoEspacio: null }),
   hilo(3, { autor: perfil(103), personas: 0, respuestas: 0, publicadoMs: AHORA - 40 * 24 * HORA }),
-  hilo(4, { autor: { autoria: "sin_firma", perfil: null, firmaDeGuia: null }, tieneElegida: true, elegidaEsDelEquipo: true }),
+  // Lo sin firma va solo en un tema (la base no le deja un segundo espacio).
+  hilo(4, { autor: { autoria: "sin_firma", perfil: null, firmaDeGuia: null }, segundoEspacio: null, tieneElegida: true, elegidaEsDelEquipo: true }),
   hilo(5, { autor: { autoria: "guia", perfil: null, firmaDeGuia: { nombre: "Ana", rol: "duena", rubro: "ropa", region: "lima", tamano: "1" } }, origen: "guia" }),
 ];
 
 const hiloLeido: HiloLeido = {
   publicacion: {
-    id: id(5), tipo: "pregunta", espacio: "marketing", segundoEspacio: "ropa", texto: `¿Puedo mandar ofertas por WhatsApp?\n${PELIGROSO}`,
+    id: id(5), tipo: "pregunta", espacio: { codigo: "marketing", tipo: "tema" }, segundoEspacio: { codigo: "ropa", tipo: "rubro" },
+    texto: `¿Puedo mandar ofertas por WhatsApp?\n${PELIGROSO}`,
     autor: { autoria: "guia", perfil: null, firmaDeGuia: { nombre: "Ana", rol: "duena", rubro: "ropa", region: "lima", tamano: "1" } },
     procedencia: { origen: "guia", guia: { titulo: `Su lista de clientes ${PELIGROSO}`, ruta: "/blog/lista-de-clientes/" }, verificadaEl: "2026-11-25" },
     tambienEnLaGuia: 4, publicadoMs: AHORA - 8 * 24 * HORA, enCirculacion: true, respuestas: 2, personas: 9, elegida: id(20),
@@ -79,22 +93,24 @@ const hiloLeido: HiloLeido = {
   hayMas: true,
 };
 
-const espacios: readonly Espacio[] = [
-  { codigo: "planilla", tipo: "tema" }, { codigo: "caja", tipo: "tema" }, { codigo: "bodega", tipo: "rubro" }, { codigo: "arequipa", tipo: "region" },
-  { codigo: "oportunidades", tipo: "oportunidades" },
-];
+/** Un hilo cuya publicación quien la escribió retiró: siguen las respuestas de los demás. */
+const hiloRetirado: HiloLeido = { ...hiloLeido, publicacion: { ...hiloLeido.publicacion, texto: null, enCirculacion: false } };
+
+const contexto = (textos: Textos): Contexto => ({ textos, idioma: IDIOMA, ahoraMs: AHORA, ...ORIGENES_DE_PRUEBA });
 
 /** Las páginas, armadas con un catálogo dado. */
 function paginas(textos: Textos): ReadonlyArray<{ readonly nombre: string; readonly html: string }> {
-  const c: Contexto = { textos, ahoraMs: AHORA };
-  const lista = { vista: "sirvio" as const, hilos, siguiente: { clave: "123", raiz: id(5) }, firmas };
+  const c = contexto(textos);
+  const lista = { vista: "sirvio" as const, desde: null, hilos, siguiente: { clave: "123", raiz: id(5) }, firmas };
   return [
     { nombre: "inicio", html: paginaDeInicio(c, lista).seguro },
-    { nombre: "inicio, sin responder y vacío", html: paginaDeInicio(c, { vista: "sin_responder", hilos: [], siguiente: null, firmas }).seguro },
+    { nombre: "inicio, sin responder y vacío", html: paginaDeInicio(c, { vista: "sin_responder", desde: null, hilos: [], siguiente: null, firmas }).seguro },
     { nombre: "espacios", html: paginaDeEspacios(c, espacios).seguro },
-    { nombre: "un espacio", html: paginaDelEspacio(c, { codigo: "caja", tipo: "tema" }, textos["comunidad.espacio.caja"], { ...lista, vista: "nuevo" }).seguro },
+    { nombre: "un espacio", html: paginaDelEspacio(c, espacio("caja", "tema"), textos["comunidad.espacio.caja"], { ...lista, vista: "nuevo", desde: { clave: "77", raiz: id(9) } }).seguro },
+    { nombre: "oportunidades", html: paginaDelEspacio(c, espacio("oportunidades", "oportunidades"), textos["comunidad.espacio.oportunidades"], lista).seguro },
     { nombre: "un hilo", html: paginaDelHilo(c, hiloLeido, firmas).seguro },
     { nombre: "un hilo sin respuestas", html: paginaDelHilo(c, { ...hiloLeido, respuestas: [], hayMas: false }, firmas).seguro },
+    { nombre: "un hilo retirado", html: paginaDelHilo(c, hiloRetirado, firmas).seguro },
     { nombre: "buscar, vacío", html: paginaDeBuscar(c, { estado: "vacia" }).seguro },
     { nombre: "buscar, largo", html: paginaDeBuscar(c, { estado: "larga", texto: PELIGROSO, tope: 100 }).seguro },
     { nombre: "buscar, hecho", html: paginaDeBuscar(c, { estado: "hecha", texto: PELIGROSO, hilos, firmas }).seguro },
@@ -166,11 +182,13 @@ describe("el catálogo de textos (EX-19)", () => {
 
   it("toda clave que usan las páginas existe, y cada familia tiene sus textos", () => {
     for (const { nombre, html } of reales) assert.ok(!html.includes("⟦"), nombre);
-    const c: Contexto = { textos: TEXTOS, ahoraMs: AHORA };
+    const c = contexto(TEXTOS);
     assert.equal(describir(c.textos, rosa), "Dueña de una bodega en Arequipa, 2 a 5 personas");
     assert.equal(describir(c.textos, luz), "Dueño de un comercio");
     assert.equal(describir(c.textos, { rol: null, rubro: null, rubroAmplio: "comercio", region: "lima", tamano: null }), "Un comercio en Lima");
-    assert.equal(describir(c.textos, { rol: "cuentas", rubro: null, rubroAmplio: null, region: "cusco", tamano: null }), "Lleva las cuentas en Cusco");
+    // Sin nada del negocio, el rol dice que es de un negocio: nunca «Trabaja en» suelto.
+    assert.equal(describir(c.textos, { rol: "cuentas", rubro: null, rubroAmplio: null, region: "cusco", tamano: null }), "Lleva las cuentas de un negocio en Cusco");
+    assert.equal(describir(c.textos, { rol: "trabaja", rubro: null, rubroAmplio: null, region: null, tamano: null }), "Trabaja en un negocio");
     assert.equal(describir(c.textos, { rol: null, rubro: null, rubroAmplio: null, region: null, tamano: "2-5" }), null);
     assert.deepEqual(firmaDe(c.textos, perfil(103), sePeFue, undefined), { nombre: "Alguien que dejó la comunidad", detalle: null });
   });
@@ -186,10 +204,20 @@ describe("lo que escribe una persona sale escapado", () => {
     assert.ok(hiloHtml.includes(escapar(PELIGROSO)));
   });
 
-  it("ninguna página carga un programa, ni nada de otro sitio", () => {
+  it("ninguna página carga un programa, ni nada de otro sitio; solo enlaza a la comunidad, al sitio y al correo del equipo", () => {
+    const { origen, sitio } = ORIGENES_DE_PRUEBA;
+    const propio = /^\/(?!\/)/;
     for (const { nombre, html } of reales) {
       assert.doesNotMatch(html, /<script\b|\son[a-z]+=/i, nombre);
-      for (const m of html.matchAll(/\s(?:src|href|srcset|action)="([^"]*)"/g)) assert.match(m[1] ?? "", /^\/(?!\/)/, `${nombre}: ${m[1] ?? ""}`);
+      // Lo que se carga (estilos, íconos, imágenes) y adonde va un formulario: solo de la comunidad.
+      for (const m of html.matchAll(/\s(?:src|srcset|action)="([^"]*)"/g)) assert.match(m[1] ?? "", propio, `${nombre}: ${m[1] ?? ""}`);
+      for (const m of html.matchAll(/<link rel="(?:stylesheet|icon)" href="([^"]*)"/g)) assert.match(m[1] ?? "", propio, `${nombre}: ${m[1] ?? ""}`);
+      for (const m of html.matchAll(/<link rel="canonical" href="([^"]*)"/g)) assert.ok((m[1] ?? "").startsWith(`${origen}/`), `${nombre}: ${m[1] ?? ""}`);
+      // Un enlace lleva a la comunidad, al sitio de Coddvisor o al correo del equipo, nunca a otro lado.
+      for (const m of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
+        const destino = m[1] ?? "";
+        assert.ok(propio.test(destino) || destino.startsWith(`${sitio}/`) || destino === `mailto:${TEXTOS["comunidad.pie.correo-del-equipo"]}`, `${nombre}: ${destino}`);
+      }
     }
   });
 });
@@ -202,7 +230,7 @@ describe("cómo se ve y cómo se toca", () => {
   it("todo lo que se toca mide 48 px (EX-18), salvo un enlace dentro de una frase", () => {
     const px = (nombre: string): number => Number(new RegExp(`--${nombre}:\\s*(\\d+)px`).exec(medidas)?.[1]);
     assert.ok(px("toque") >= 48);
-    const CLASES = ["hilo", "boton", "accion", "pestana", "indice-enlace", "miga-enlace", "barra-enlace", "logo"];
+    const CLASES = ["hilo", "boton", "accion", "pestana", "indice-enlace", "miga-enlace", "barra-enlace", "logo", "pie-enlace"];
     for (const clase of CLASES) {
       const regla = new RegExp(`(^|\\n)\\.${clase} \\{[^}]*min-height: var\\(--toque\\)`);
       assert.match(estilos, regla, clase);
@@ -277,7 +305,7 @@ describe("cómo se ve y cómo se toca", () => {
 });
 
 describe("lo que se dice", () => {
-  const c: Contexto = { textos: TEXTOS, ahoraMs: AHORA };
+  const c = contexto(TEXTOS);
   const decirClave = (clave: ClaveDeTexto): string => TEXTOS[clave];
 
   it("las firmas: sin firma con su caso, el equipo, quien preguntó y quien dejó la comunidad", () => {
@@ -305,21 +333,98 @@ describe("lo que se dice", () => {
     assert.ok(h.includes("A mí también me pasa: 4, desde la guía"));
     assert.ok(h.includes(decirClave("comunidad.hilo.hay-mas")));
     assert.ok(h.includes('href="/espacio/marketing"') && h.includes('href="/espacio/ropa"'));
+    // La guía vive en el sitio: su enlace lleva el origen del sitio, no el de la comunidad.
+    assert.ok(h.includes(`href="${ORIGENES_DE_PRUEBA.sitio}/blog/lista-de-clientes/"`));
+    // El título cuenta lo que se muestra: también lo que respondió quien preguntó (la retirada sin texto no cuenta).
+    assert.ok(h.includes("<h2>3 respuestas</h2>"));
     void c;
   });
 
-  it("las páginas que no se guardan en Google lo dicen", () => {
-    for (const nombre of ["no existe", "ya no está", "cerrada", "error", "buscar, hecho"]) {
-      assert.match(reales.find((p) => p.nombre === nombre)?.html ?? "", /<meta name="robots" content="noindex">/, nombre);
+  it("un hilo retirado: queda su lugar, siguen las respuestas de los demás, y Google no lo guarda", () => {
+    const h = reales.find((p) => p.nombre === "un hilo retirado")?.html ?? "";
+    assert.ok(h.includes(decirClave("comunidad.hilo.publicacion-retirada")));
+    assert.ok(h.includes(escapar("Solo a quienes se lo pidieron.")));
+    assert.ok(!h.includes("¿Puedo mandar ofertas por WhatsApp?"));
+    assert.match(h, /<meta name="robots" content="noindex">/);
+    assert.ok(h.includes(`<title>${escapar(decirClave("comunidad.hilo.publicacion-retirada.titulo-de-la-pagina"))}</title>`));
+  });
+
+  it("el pie del sitio y la invitación a preguntar en las guías van en toda página", () => {
+    const { sitio } = ORIGENES_DE_PRUEBA;
+    for (const { nombre, html } of reales) {
+      assert.ok(html.includes(`<a class="pie-enlace" href="${sitio}${DEL_SITIO.libro}">`), nombre);
+      assert.ok(html.includes(`href="${sitio}${DEL_SITIO.privacidad}"`), nombre);
+      assert.ok(html.includes(`href="mailto:${decirClave("comunidad.pie.correo-del-equipo")}"`), nombre);
+      assert.equal(html.split(`href="${sitio}${DEL_SITIO.guias}"`).length - 1, 1, nombre);
+      assert.ok(html.includes(`<html lang="${IDIOMA}">`), nombre);
     }
-    for (const nombre of ["inicio", "un hilo", "espacios", "un espacio"]) {
-      assert.doesNotMatch(reales.find((p) => p.nombre === nombre)?.html ?? "", /noindex/, nombre);
+    // Cerrada no dice que se puede leer: solo lleva a las guías.
+    assert.ok(!(reales.find((p) => p.nombre === "cerrada")?.html ?? "").includes(decirClave("comunidad.solo-leer.titulo")));
+  });
+
+  it("quien publica en un espacio de rubro o de región no dice de su negocio más de lo que el espacio permite", () => {
+    // Luz se presenta como «Dueño de un comercio»: en el espacio «Botica», eso diría su rubro, que no alcanza el mínimo.
+    const enBotica = hilo(6, { autor: perfil(102), segundoEspacio: { codigo: "botica", tipo: "rubro" } });
+    const sinDecir = paginaDeInicio(c, { vista: "sirvio", desde: null, hilos: [enBotica], siguiente: null, firmas }).seguro;
+    assert.ok(!sinDecir.includes("Dueño de un comercio"));
+    assert.ok(sinDecir.includes("Dueño de un negocio"));
+    // Rosa ya dice «una bodega en Arequipa»: en «Bodega» o en «Arequipa» no agrega nada, y se muestra entera.
+    for (const segundo of [BODEGA, null]) {
+      const enSuRubro = hilo(7, { segundoEspacio: segundo, ...(segundo === null ? { espacio: { codigo: "arequipa", tipo: "region" } } : {}) });
+      const dice = paginaDeInicio(c, { vista: "sirvio", desde: null, hilos: [enSuRubro], siguiente: null, firmas }).seguro;
+      assert.ok(dice.includes("Dueña de una bodega en Arequipa, 2 a 5 personas"), String(segundo?.codigo ?? "arequipa"));
+    }
+    // Lo sin firma, igual: su caso no dice nada que el espacio no diga.
+    const sinFirma = hilo(4, { autor: { autoria: "sin_firma", perfil: null, firmaDeGuia: null }, segundoEspacio: BODEGA });
+    assert.ok(!paginaDeInicio(c, { vista: "sirvio", desde: null, hilos: [sinFirma], siguiente: null, firmas }).seguro.includes("Un comercio en Lima"));
+    // En un hilo, quien publicó firma igual en sus respuestas; quien solo responde, como siempre.
+    const suHilo: HiloLeido = {
+      ...hiloLeido,
+      publicacion: { ...hiloLeido.publicacion, autor: perfil(102), segundoEspacio: { codigo: "botica", tipo: "rubro" } },
+      respuestas: [
+        { ...(hiloLeido.respuestas[0] as RespuestaLeida), id: id(30), autor: perfil(102) },
+        { ...(hiloLeido.respuestas[0] as RespuestaLeida), id: id(31), autor: perfil(101) },
+      ],
+    };
+    const h = paginaDelHilo(c, suHilo, firmas).seguro;
+    assert.ok(!h.includes("Dueño de un comercio"));
+    assert.ok(h.includes("Dueña de una bodega en Arequipa, 2 a 5 personas"));
+  });
+
+  it("lo que vino de una guía sin nombre firma con su negocio, como en el sitio", () => {
+    const guia: Autor = { autoria: "guia", perfil: null, firmaDeGuia: { nombre: null, rol: "duena", rubro: "bodega", region: "lima", tamano: null } };
+    assert.deepEqual(firmaDe(TEXTOS, guia, undefined, undefined), { nombre: null, detalle: "Dueña de una bodega en Lima" });
+    const nadie: Autor = { autoria: "guia", perfil: null, firmaDeGuia: { nombre: null, rol: null, rubro: null, region: null, tamano: null } };
+    assert.deepEqual(firmaDe(TEXTOS, nadie, undefined, undefined), { nombre: decirClave("comunidad.firma.sin-firma"), detalle: null });
+    const html = paginaDeInicio(c, { vista: "sirvio", desde: null, hilos: [hilo(8, { autor: guia, origen: "guia" })], siguiente: null, firmas }).seguro;
+    assert.ok(html.includes('<span class="firma"><span>Dueña de una bodega en Lima</span>'));
+  });
+
+  it("las páginas que no se guardan en Google lo dicen; las que sí, dicen su dirección única", () => {
+    for (const nombre of ["no existe", "ya no está", "cerrada", "error", "buscar, hecho", "un hilo retirado"]) {
+      const h = reales.find((p) => p.nombre === nombre)?.html ?? "";
+      assert.match(h, /<meta name="robots" content="noindex">/, nombre);
+      assert.doesNotMatch(h, /rel="canonical"/, nombre);
+    }
+    const { origen } = ORIGENES_DE_PRUEBA;
+    const esperado: Readonly<Record<string, string>> = {
+      inicio: `${origen}/`,
+      "un hilo": `${origen}/hilo/${id(5)}`,
+      espacios: `${origen}/espacios`,
+      "un espacio": `${origen}/espacio/caja?vista=nuevo&amp;desde=77.${id(9)}`,
+    };
+    for (const [nombre, canonico] of Object.entries(esperado)) {
+      const h = reales.find((p) => p.nombre === nombre)?.html ?? "";
+      assert.doesNotMatch(h, /noindex/, nombre);
+      assert.ok(h.includes(`<link rel="canonical" href="${canonico}">`), nombre);
     }
   });
 
-  it("los espacios: temas y rubros; ni regiones ni oportunidades, que todavía no reciben publicaciones", () => {
+  it("el índice de los espacios: los temas y los rubros vivos; ni las regiones, ni «Oportunidades», ni lo archivado", () => {
     const h = reales.find((p) => p.nombre === "espacios")?.html ?? "";
     assert.ok(h.includes('href="/espacio/caja"') && h.includes('href="/espacio/bodega"'));
-    assert.ok(!h.includes('href="/espacio/arequipa"') && !h.includes('href="/espacio/oportunidades"'));
+    assert.ok(!h.includes('href="/espacio/arequipa"') && !h.includes('href="/espacio/oportunidades"') && !h.includes('href="/espacio/viejo"'));
+    // «Oportunidades» tiene su página, y dice de qué trata.
+    assert.ok((reales.find((p) => p.nombre === "oportunidades")?.html ?? "").includes(decirClave("comunidad.espacio.oportunidades.bajada")));
   });
 });

@@ -41,7 +41,7 @@ describe("los textos de la comunidad", () => {
   it("cada código de la base que se muestra tiene su texto", () => {
     assert.ok(roles.length >= 6 && rubros.length >= 10 && regiones.length >= 25 && tamanos.length >= 4 && temas.length >= 10 && amplios.length >= 4);
     const faltan = [
-      ...roles.flatMap((r) => [`comunidad.rol.${r}`, `comunidad.rol.${r}.antes`]),
+      ...roles.flatMap((r) => [`comunidad.rol.${r}`, `comunidad.rol.${r}.antes`, `comunidad.rol.${r}.solo`]),
       ...rubros.flatMap((r) => [`comunidad.rubro.${r}`, `comunidad.rubro.${r}.frase`]),
       ...amplios.map((r) => `comunidad.rubro-amplio.${r}.frase`),
       ...regiones.map((r) => `comunidad.region.${r}`),

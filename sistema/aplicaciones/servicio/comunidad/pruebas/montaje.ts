@@ -7,6 +7,9 @@ import { crearComunidad, PAIS, type Comunidad } from "../../../../modulos/comuni
 import { repartidorDePrueba, type RepartidorDePrueba } from "../../pruebas/repartidor-de-prueba.ts";
 import { crearLaComunidad, PREFIJO_DE_LA_COMUNIDAD, type AtenderLaComunidad } from "../rutas.ts";
 
+/** Los orígenes de prueba: el de la comunidad y el del sitio. */
+export const ORIGENES_DE_PRUEBA = { origen: "https://comunidad.ejemplo.test", sitio: "https://www.ejemplo.test" } as const;
+
 export interface MontajeDeLaComunidad {
   readonly comunidad: Comunidad;
   readonly repartidor: RepartidorDePrueba;
@@ -18,11 +21,18 @@ export interface MontajeDeLaComunidad {
   cerrar(): Promise<void>;
 }
 
-export async function montarLaComunidad({ reloj = Date.now }: { readonly reloj?: () => number } = {}): Promise<MontajeDeLaComunidad> {
+interface OpcionesDelMontaje {
+  readonly reloj?: () => number;
+  /** El origen de la comunidad y el del sitio. Por omisión, los de prueba. */
+  readonly origen?: string;
+  readonly sitio?: string;
+}
+
+export async function montarLaComunidad({ reloj = Date.now, origen = ORIGENES_DE_PRUEBA.origen, sitio = ORIGENES_DE_PRUEBA.sitio }: OpcionesDelMontaje = {}): Promise<MontajeDeLaComunidad> {
   const comunidad = await crearComunidad();
   const repartidor = repartidorDePrueba(comunidad.db, { enFila: true });
   const fallos: unknown[] = [];
-  const atender = crearLaComunidad({ repartidor, firmar: comunidad.firmar, pais: PAIS, reloj, anotarFallo: (f) => { fallos.push(f); } });
+  const atender = crearLaComunidad({ repartidor, firmar: comunidad.firmar, pais: PAIS, origen, sitio, reloj, anotarFallo: (f) => { fallos.push(f); } });
   return {
     comunidad,
     repartidor,
