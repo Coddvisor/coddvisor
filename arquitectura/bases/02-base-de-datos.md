@@ -394,8 +394,9 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 | `mis_sin_firma` | Con las llaves del navegador (hasta 50), lo sin firma de esta cuenta y cómo está, con el texto de lo que espera | `comunidad_mis_sin_firma` |
 | `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: anula lo que esperaba de quien pidió que la olviden, o pone un retiro o una elección sin firma que ya toca, o saca algo de lo que espera, al azar entre lo que ya llegó. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
 | `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar, nunca el de lo retirado (hasta 100 por llamada). Lo que muestra un escalón y el rubro amplio de un rubro no cambian (CV328): se archivan | `comunidad_caso_de` |
-| `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: con un cambio más nuevo en el sitio (la marca firmada), reemplaza la pregunta, la firma y la respuesta sin guardar lo de antes, como el sitio; con uno igual o más viejo, solo sube el «A mí también me pasa». De la firma, un código que la comunidad no conoce se calla, y el tamaño solo va si se publica y acompaña al negocio. Lo que el sitio quitó no vuelve. Una guía que no está en el catálogo (CV330) falla, y se intenta de nuevo en la copia siguiente. El texto se revisa con las reglas de todos solo cuando llega una versión nueva (no copiada, o con una marca más nueva): si no las cumple, falla, y el servicio saca de circulación lo que ya estaba copiado | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
+| `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: con un cambio más nuevo en el sitio (la marca firmada), reemplaza la pregunta, la firma y la respuesta sin guardar lo de antes, como el sitio; con uno igual o más viejo, solo sube el «A mí también me pasa». De la firma, un código que la comunidad no conoce se calla, y el tamaño solo va si se publica y acompaña al negocio. Lo que el sitio quitó no vuelve. Una guía que no está en el catálogo (CV330) falla, y se intenta de nuevo en la copia siguiente. El texto se revisa con las reglas de todos solo cuando llega una versión nueva (no copiada, o con una marca más nueva): si no las cumple, falla. Lo que espera su corrección (ver `apartar_de_guia`) vuelve a circulación con el cambio que esperaba o uno más nuevo, en la misma dirección y con su respuesta elegida; con uno más viejo sigue esperando | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
 | `quitar_de_guia` | Saca de circulación, con su respuesta, la pregunta de una guía que el sitio ya no publica (la archivó, por ejemplo por traer datos de una persona), y lo anota aunque nunca se haya copiado. Se puede repetir | `comunidad_quitar_de_guia`, con la pregunta y el país |
+| `apartar_de_guia` | El servicio la llama cuando una pregunta de la lista del sitio no se pudo copiar, sea por lo que sea (un texto que la comunidad no acepta, una guía que no conoce, una pregunta sin forma, la base), con la marca de esa versión. Si la pregunta ya estaba copiada, no se quitó y lo copiado es más viejo, ella y su respuesta salen de circulación sin guardar su texto ni la firma (es lo de antes de una corrección, y el sitio no lo guarda), y la marca espera en `comunidad.copia_de_guia.cambio_sin_copiar_en`. Así nunca queda a la vista lo que el equipo corrigió en el sitio, por ejemplo un DNI. true solo si sacó algo de la vista. Se puede repetir: con una marca más nueva, la que espera sube (revisión del aviso de privacidad, #162) | `comunidad_apartar_de_guia`, con la pregunta, el país y la marca |
 | `tomar_la_copia_de_guias` | Le dice a una sola copia del servicio, cada vez que pasa el ajuste `copia_de_guias_cada_minutos` (60), menos la holgura de `copia_de_guias_holgura_minutos` (2; si no es menor que cada cuánto, ninguna), que le toca copiar las preguntas de las guías: le da su seña y desde qué marca del sitio basta lo liviano. A las demás, y si falta el ajuste, no les devuelve nada | `comunidad_tomar_la_copia_de_guias`, con el país |
 | `terminar_la_copia_de_guias` | La copia que la tomó avisa que leyó la lista entera. El corte de lo liviano lo pone la base: la marca más nueva que vio la copia, menos lo que tardó y el margen del ajuste `copia_de_guias_margen_minutos` (10; en cero no mueve el corte), antes de la marca de lo que falló, y nunca después de la toma menos el margen. Sin un corte anterior y sin de dónde sacarlo, no pone ninguno. Con otra seña no hace nada | `comunidad_terminar_la_copia_de_guias`, con el país, la seña, la marca más nueva y la de lo que falló |
 | `tambien_de_guia` | Sube, nunca baja, el «A mí también me pasa» de una pregunta copiada que viajó liviana. Si no está copiada, o lo copiado es más viejo que la marca que trae, devuelve false: quien copia la anota como fallida, para que viaje entera la vez siguiente (así un corte mal puesto se corrige solo). Lo que el sitio quitó no vuelve: true, sin tocarlo | `comunidad_tambien_de_guia`, con la pregunta, el país, la marca y el número |
@@ -432,8 +433,9 @@ atado a su última edición y a sus fuentes (CV333), y una pregunta de ejemplo n
 tiene respuesta elegida. Lo copiado de una guía no tiene historial: se
 reemplaza en su lugar, como en el sitio, que no guarda lo que corrige. De cada
 pregunta del sitio, `comunidad.copia_de_guia` (reservada) guarda el último
-cambio copiado y si el sitio la quitó: una lista vieja no pisa una corrección, y
-lo quitado no vuelve. De cada país, `comunidad.copia_de_las_guias` (reservada)
+cambio copiado, el que no entró y si el sitio la quitó: una lista vieja no pisa una
+corrección, lo que espera su corrección no vuelve con una versión anterior, y lo
+quitado no vuelve. De cada país, `comunidad.copia_de_las_guias` (reservada)
 guarda quién tomó la última copia y hasta qué marca ya se copió todo: así corre
 una sola copia por hora entre todas las copias del servicio, y lo que no cambió
 viaja liviano (decisión de la fundadora del 29-nov-2026). En el aporte, `guia_codigo` dice solo dónde se hizo una
@@ -494,7 +496,14 @@ pregunta copiada de una guía, que va en el tema de esa guía, y
   eligen la traban para leer. Así nunca queda algo retirado con una respuesta,
   una marca o una elección nueva. Su texto pasa a `comunidad.texto_retirado`,
   que la aplicación no lee y solo se anexa, y el aporte queda sin texto y fuera
-  de la búsqueda.
+  de la búsqueda. Desde el 29-nov-2026 su cuerpo vive en
+  `comunidad.dejar_fuera_de_circulacion`, que puede no guardar el texto: así sale
+  lo copiado de una guía cuyo cambio no entró (`apartar_de_guia`), porque es lo
+  de antes de una corrección. Lo único que vuelve a circulación es eso, por
+  `comunidad.volver_a_circulacion`, que solo llama `recibir_de_guia`: lo que se
+  guardó en `comunidad.texto_retirado` no vuelve nunca (CV332). La etapa 4, que
+  suma lo oculto y lo retirado por orden legal, tiene que impedir que vuelva algo
+  que se retiró mientras esperaba.
 - **Las filas se traban siempre en el mismo orden**: participante, raíz, hilo.
   La tanda traba primero su fila reservada y después lo mismo, para leer.
 - **La búsqueda usa la configuración del país** (`comunidad.busqueda_por_pais`;

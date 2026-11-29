@@ -216,6 +216,13 @@ const puerta = {
     await c.unsafe('select comunidad.quitar_de_guia($1::uuid, $2::text, $3::bigint, $4::integer, $5::bytea)',
       [pregunta, 'PE', ...firmar('comunidad_quitar_de_guia', [u(pregunta), t('PE')])]);
   },
+  // El cambio del sitio con esa marca no entró: lo que se ve, si es más viejo, sale hasta que entre.
+  apartarDeGuia: async ({ c }, pregunta, cambiadaMs) => {
+    const largo = (ms) => { const x = Buffer.alloc(8); x.writeBigInt64BE(BigInt(ms)); return x; };
+    const [r] = await c.unsafe('select comunidad.apartar_de_guia($1::uuid, $2::text, $3::bigint, $4::bigint, $5::integer, $6::bytea) as hizo',
+      [pregunta, 'PE', cambiadaMs, ...firmar('comunidad_apartar_de_guia', [u(pregunta), t('PE'), largo(cambiadaMs)])]);
+    return r.hizo;
+  },
   // Cuándo corre la copia: tomarla, y el «A mí también me pasa» de lo liviano.
   tomarLaCopia: async ({ c }) => c.unsafe('select tomada_ms from comunidad.tomar_la_copia_de_guias($1::text, $2::bigint, $3::integer, $4::bytea)',
     ['PE', ...firmar('comunidad_tomar_la_copia_de_guias', [t('PE')])]),
@@ -703,6 +710,40 @@ describe('lo que carga el equipo con dos conexiones', () => {
     assert.equal(codigo(r), null);
     const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('guia', ${pregunta}) as id`;
     assert.equal((await hiloDe(raiz)).esta_en_circulacion, false);
+  });
+
+  test('la corrección llega mientras se aparta la versión que no entró: en cualquier orden, queda a la vista la más nueva', async () => {
+    const corregida = 'Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con quien entró antes?';
+    const [fallida, arreglada] = [Date.UTC(2026, 10, 26), Date.UTC(2026, 10, 27)];
+    for (const apartaPrimero of [true, false]) {
+      const pregunta = randomUUID();
+      await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, pregunta));
+      const apartar = (cx) => puerta.apartarDeGuia(cx, pregunta, fallida);
+      const recibir = (cx) => puerta.recibirDeGuia(cx, pregunta, { texto: corregida, cambiadaMs: arreglada });
+      const r = await (apartaPrimero ? aLaVez(apartar, recibir) : aLaVez(recibir, apartar));
+      assert.equal(codigo(r), null);
+      const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('guia', ${pregunta}) as id`;
+      assert.equal((await aporte(raiz)).texto, corregida, apartaPrimero ? 'aparta y después entra' : 'entra y el apartado ya no tiene nada más viejo');
+      const hilo = await hiloDe(raiz);
+      assert.deepEqual([hilo.esta_en_circulacion, hilo.respuestas], [true, 1]);
+      const [eleccion] = await sql`select respuesta_id from comunidad.respuesta_elegida where id = ${raiz}`;
+      assert.notEqual(eleccion.respuesta_id, null);
+    }
+  });
+
+  test('el sitio la quita mientras se aparta: en cualquier orden, termina quitada y no vuelve', async () => {
+    for (const apartaPrimero of [true, false]) {
+      const pregunta = randomUUID();
+      await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, pregunta));
+      const apartar = (cx) => puerta.apartarDeGuia(cx, pregunta, Date.UTC(2026, 10, 26));
+      const quitar = (cx) => puerta.quitarDeGuia(cx, pregunta);
+      const r = await (apartaPrimero ? aLaVez(apartar, quitar) : aLaVez(quitar, apartar));
+      assert.equal(codigo(r), null);
+      await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, pregunta, { cambiadaMs: Date.UTC(2026, 10, 27) }));
+      const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('guia', ${pregunta}) as id`;
+      assert.equal((await aporte(raiz)).texto, null);
+      assert.equal((await hiloDe(raiz)).esta_en_circulacion, false);
+    }
   });
 
   test('la carga de ejemplo corre con el rol de la comunidad, como en la migración, sin superusuario', async () => {
