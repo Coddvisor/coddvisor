@@ -24,45 +24,45 @@ ley pide inscribir un banco desde que existe.
   sección para el envío al extranjero (la VI): ahí se escribe Brasil y la
   empresa que guarda los datos. El trámite «flujo transfronterizo» suelto es
   solo para bancos inscritos antes del 26 de noviembre de 2018.
-- **Cuánto cuesta.** La inscripción es gratis (reglamento, art. 43.3). Si se
-  inscribe a nombre de la empresa, hace falta su vigencia de poder de SUNARP:
-  **S/ 32.10**.
+- **Cuánto cuesta.** La inscripción es gratis (reglamento, art. 43.3). Lo
+  único que se paga es la vigencia de poder de SUNARP de quien firma:
+  **S/ 32.10** por ventanilla o en línea.
 - **Cuánto demora.** **Basta con presentar: no hay resolución que esperar.** La
   aprobación es automática (art. 45.2) y el formulario oficial lo dice: «la
   inscripción solicitada se considera aprobada de forma automática, sin
   embargo, está sujeta a fiscalización posterior». La constancia y el código
   de cada banco salen al terminar. Calcule **una mañana** para los cinco. Lo
-  único que demora es la vigencia de poder: en la ventanilla de SUNARP, unas 3
-  horas si la pide antes del mediodía; en línea, hasta 3 días calendario.
-- **Lo que decide antes de empezar.** A nombre de quién: la empresa o usted
-  como persona natural (sección 1). Esa misma respuesta completa la razón
+  único que demora es la vigencia de poder: al instante con «Vigencia
+  Express» si la empresa ya pidió una antes; si no, unas 3 horas en la
+  ventanilla de SUNARP pidiéndola antes del mediodía (paso 1).
+- **A nombre de quién: de la empresa.** Lo decidió la fundadora el 29 de
+  noviembre de 2026: Coddvisor tiene RUC y está inscrita en SUNARP. Los datos
+  de la empresa (razón social, RUC, domicilio fiscal, partida) y de quien
+  firma se anotan en el archivo local. Los mismos datos completan la razón
   social y el RUC que hoy faltan en el libro de reclamaciones y en el aviso de
-  privacidad.
+  privacidad (`web/servidor/titular.js`).
 - **Lo que confirma antes de firmar.** En qué país guardan los datos Supabase,
   Resend y Zoho, mirando sus paneles, y que nadie lea con un asistente las
-  tablas que tienen datos de personas (sección 2, paso 2). El formulario es una
-  declaración jurada.
+  tablas que tienen datos de personas (sección 2, paso 2). Y el visto bueno de
+  su contador a los textos. El formulario es una declaración jurada.
 - **Las citas del repositorio están bien.** Los arts. 42.1, 21.2 y 51.1 son del
   reglamento vigente, el D.S. 016-2024-JUS, y dicen lo que los documentos dicen
   (sección 7).
 
-## 1. La decisión de antes: a nombre de quién
+## 1. A nombre de quién: la empresa
 
-El formulario empieza por «Datos del titular del banco de datos personales». El
-titular es quien decide para qué se usan los datos y quien responde ante la
-autoridad. Hoy el repositorio no lo sabe: `web/servidor/titular.js` tiene la
-razón social, el RUC y el domicilio en blanco.
+Decidido por la fundadora el 29 de noviembre de 2026. El formulario empieza por
+«Datos del titular del banco de datos personales»: el titular es quien decide
+para qué se usan los datos y quien responde ante la autoridad. Coddvisor tiene
+RUC y está inscrita en SUNARP, así que el titular es la empresa y firma su
+representante, con su vigencia de poder.
 
-| Opción | Gana | Paga |
-|---|---|---|
-| **A. La empresa** (recomendada, si ya tiene RUC) | Responde la empresa, no usted. El registro muestra la razón social y su domicilio fiscal, que ya son públicos en SUNAT. No hay que rehacer nada | Pedir la vigencia de poder de SUNARP: S/ 32.10 y hasta 3 días calendario en línea |
-| B. Usted, como persona natural | Se hace hoy, sin vigencia de poder | Cualquiera puede consultar en el registro «la identidad y ubicación» del titular (ficha [Consultar el Registro](https://www.gob.pe/9254)): su nombre queda ahí. Cuando exista la empresa, hay que cancelar los cinco bancos e inscribirlos de nuevo a su nombre |
-| C. Esperar a que exista la empresa | No se hace dos veces | Mientras tanto, bancos con datos reales siguen sin inscribir: es una infracción leve, de 0,5 a 5 UIT (sección 7) |
-
-DECIDÍ: recomendar A si la empresa ya tiene RUC, y B si todavía no existe.
-DESCARTÉ: C, porque los bancos del sitio ya existen y el atraso no se borra
-inscribiendo después; y B cuando ya hay empresa, porque pone su nombre en un
-registro público sin necesidad.
+DECIDÍ: inscribir a nombre de la empresa.
+DESCARTÉ: inscribir a nombre de una persona, porque su nombre quedaría en un
+registro que cualquiera consulta («la identidad y ubicación» del titular,
+ficha [Consultar el Registro](https://www.gob.pe/9254)) y habría que cancelar e
+inscribir de nuevo después; y esperar, porque los bancos del sitio ya tienen
+datos reales y el atraso no se borra inscribiendo más tarde.
 SE ROMPE SI quien va a firmar no figura como representante en la partida de la
 empresa en SUNARP: no hay vigencia de poder y el SIPDP no acepta la cuenta.
 Entonces firma quien sí figura, o primero se inscribe el nombramiento. Si
@@ -73,26 +73,34 @@ datos», gratis y en el mismo SIPDP.
 
 Antes de empezar, tenga abierto `banco-de-datos-personales.local.md`. Ese
 archivo está en `arquitectura/propuestas/` de la copia principal del
-repositorio en el disco.
+repositorio en el disco, y ahí anota los datos de la empresa y de quien firma.
 
-**Paso 0. Decida el titular** (sección 1) y llene las partes 1 y 2 del archivo
-local.
+**Paso 1. Hoy mismo: pida la vigencia de poder de quien firma.** Es lo único
+que demora. Necesita el número de partida de la empresa y la oficina registral
+donde está. Elija el primer camino que le sirva:
 
-**Paso 1. Si es la empresa, pida la vigencia de poder primero**, porque es lo
-único que demora. Hay tres caminos ([ficha oficial](https://www.gob.pe/380)):
-
-- **En la ventanilla** de la oficina registral donde está la partida: dé el
-  número de partida y pague S/ 32.10. Demora unas 3 horas si la pide antes del
-  mediodía. Es el camino para tenerla hoy.
-- **En línea**, en el Servicio de Publicidad Registral en Línea de SUNARP:
-  «Solicitud de certificado», área «Registro de personas jurídicas»,
-  «Certificado de Vigencia de Poder PJ»; elija la oficina registral, escriba el
-  número de partida y pague S/ 32.10. Llega a su correo en hasta 3 días
-  calendario.
-- **«Vigencia Express»**, al instante y sin crear usuario, solo si la empresa
-  ya pidió una vigencia antes y su partida tiene un solo asiento, entre otras
-  condiciones ([nota de SUNARP del 2-oct-2026](https://www.gob.pe/institucion/sunarp/noticias/1452048-sunarp-lanza-vigencia-express-mas-de-100-mil-mype-podran-beneficiarse-potencialmente-con-este-nuevo-servicio)).
-  Para una empresa nueva, casi seguro no aplica.
+1. **«Vigencia Express», al instante**:
+   <https://vigenciaexpress.sunarp.gob.pe>. Sin crear usuario: elige la
+   oficina registral, escribe la partida y los datos del representante, y
+   paga con tarjeta o Yape; el certificado se descarga en el momento. **Solo
+   funciona si la empresa ya obtuvo antes una vigencia de poder de la misma
+   partida**, la partida tiene un solo asiento, no hay títulos pendientes y el
+   cargo es por tiempo indefinido
+   ([ficha de SUNARP, 26-nov-2026](https://www.gob.pe/institucion/sunarp/campa%C3%B1as/147266-vigencia-express-necesitas-nuevamente-una-vigencia-de-poder)).
+   El monto se muestra antes de pagar. Si no califica, la página se lo dice:
+   pase al camino 2.
+2. **En la ventanilla, hoy**: vaya a la oficina registral donde está la partida
+   ([lista de oficinas](https://www.sunarp.gob.pe/oficinas.asp)), pida un
+   «certificado de vigencia de poder otorgado por persona jurídica», dé el
+   número de partida y pague **S/ 32.10**. Si la pide **antes del mediodía**,
+   se la entregan en unas 3 horas
+   ([ficha oficial](https://www.gob.pe/380)). Puede tardar hasta 3 días
+   calendario si la partida tiene más de 10 páginas o un título pendiente.
+3. **En línea, sin salir**: en el
+   [Servicio de Publicidad Registral en Línea](https://enlinea.sunarp.gob.pe/sunarpweb/pages/acceso/ingreso.faces)
+   (pide usuario): «Solicitud de certificado», área «Registro de personas
+   jurídicas», «Certificado de Vigencia de Poder PJ»; oficina registral,
+   partida y pago de **S/ 32.10**. Llega al correo en hasta 3 días calendario.
 
 Guárdela como PDF de hasta 4 MB, con un nombre simple como
 `vigencia-de-poder.pdf`: el SIPDP solo acepta letras, números y los signos
@@ -124,14 +132,14 @@ una cuenta de usuario».
 
 | Campo | Qué escribir |
 |---|---|
-| Tipo de titular | «Entidad privada» si es la empresa; «Persona natural» si es usted |
-| RUC y razón social (o tipo y número de documento, nombres y apellidos) | Los del archivo local, parte 1 |
-| Representante | Si es la empresa, sus datos (parte 2). Si es usted y lo hace usted, déjelo vacío |
+| Tipo de titular | «Entidad privada» |
+| RUC y razón social | Los del archivo local, parte 1 |
+| Representante: tipo y número de documento, nombres y apellidos | Los de quien firma (archivo local, parte 2) |
 | Tipo de documento de la representación | `Certificado de vigencia de poder de persona jurídica - Sunarp` |
 | Archivo de la representación | El PDF del paso 1 |
-| Domicilio, departamento, provincia, distrito | El domicilio fiscal de la empresa, o el suyo |
+| Domicilio, departamento, provincia, distrito | El domicilio fiscal de la empresa |
 | Email de notificación | `equipo@coddvisor.com` (ver «Por qué ese correo», al final de esta sección) |
-| Nombres, apellidos y email del usuario | Los suyos |
+| Nombres, apellidos y email del usuario | Los de quien registra la cuenta |
 
 Valide la cuenta con el enlace que llega al correo. La ficha no dice cuánto
 tarda: si en dos días hábiles no llega, llame al (01) 204 8020, anexo 2410.
@@ -164,8 +172,7 @@ pierda en un correo personal.
 ### Lo que es igual en los cinco
 
 **I. Datos del titular del banco de datos personales.** Los de la parte 1 del
-archivo local: razón social, «RUC» y el número; o sus nombres, «DNI» y el
-número.
+archivo local: la razón social, como tipo de documento «RUC» y el número.
 
 **II. Dirección a efectos de la notificación.** El domicilio de la parte 1.
 «Nombre de la oficina o dependencia»: déjelo vacío. «Acepto que todo acto
@@ -177,8 +184,7 @@ cancelación y oposición.** El formulario pide llenar «por lo menos algunos de
 los ítems».
 
 - Dirección de correo electrónico: `equipo@coddvisor.com`.
-- Dirección: el domicilio fiscal si es la empresa. Si es usted, déjela vacía:
-  este dato se publica.
+- Dirección: el domicilio fiscal de la empresa, el mismo de la parte 1.
 - Teléfono: vacío. El aviso de privacidad no da un teléfono, y el registro debe
   decir lo mismo que el aviso.
 
@@ -380,9 +386,9 @@ es un «Modificar banco de datos», gratis y automático, con el código del ban
   pide [datos-personales.md](datos-personales.md). Si pasan de cuatro, van en
   un anexo.
 - **Cambia la región de un proveedor**, o se deja de usar: igual, sección VI.
-- **Pasa de persona natural a empresa** (de B a A): se cancelan los bancos
-  ([ficha](https://www.gob.pe/9252)) y se inscriben de nuevo a nombre de la
-  empresa.
+- **Cambia el representante que firma, o la razón social**: se modifica cada
+  banco con los datos nuevos. Si un banco deja de existir, se cancela
+  ([ficha](https://www.gob.pe/9252)).
 
 ## 5. Lo que esta guía no cubre
 
