@@ -15,8 +15,14 @@
   var L = {};
 
   /* ---------- Números ---------- */
+  /** Lo escrito → céntimos, como lo escribe una persona (EX-13): «1500,50», «1500.50», «1,500.50» y
+      «S/ 1,500.50» son lo mismo. La coma es de miles solo si van grupos de tres cifras («1,500»); si
+      no, es la coma decimal. Es la regla del IGV y del cierre de caja. 0 si no es un monto. */
   L.centimos = function (t) {
-    var n = parseFloat(String(t == null ? '' : t).trim().replace(/,/g, ''));
+    var s = String(t == null ? '' : t).replace(/\s/g, '').replace(/^s\//i, '');
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    else s = s.replace(',', '.');
+    var n = parseFloat(s);
     return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
   };
   L.entero = function (t, max) {
@@ -53,6 +59,29 @@
     meses += Math.floor(dias / 30);
     return { meses: meses, dias: dias % 30 };
   };
+  /** La fecha en que se cumplen n meses desde d: el mismo día, o el último del mes si ese día no
+      existe (Código Civil, art. 183). */
+  L.masMeses = function (d, n) {
+    var ultimo = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
+    return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), ultimo));
+  };
+  /** ¿Cumple un mes completo de servicios desde su ingreso hasta esa fecha (ISO, incluidas)? Quien no
+      lo cumple al 30 de abril o al 31 de octubre no recibe depósito de CTS ese semestre: su importe
+      se calcula y se deposita con el del siguiente (D.S. 004-97-TR, art. 9). */
+  L.cumpleMes = function (ingreso, hasta) {
+    var fin = L.masMeses(L.fecha(ingreso), 1);
+    fin.setDate(fin.getDate() - 1);
+    return L.fecha(hasta) >= fin;
+  };
+  /** El tiempo trabajado dentro de un período (fechas ISO, incluidas): desde el ingreso si entró
+      después de que empezó, hasta el cese si se fue antes de que terminara, y menos las faltas.
+      { desde, hasta, ingreso, cese, faltas } → { meses, dias } */
+  L.tiempoEnPeriodo = function (o) {
+    var desde = L.fecha(o.desde), hasta = L.fecha(o.hasta);
+    if (o.ingreso) { var i = L.fecha(o.ingreso); if (i > desde) desde = i; }
+    if (o.cese) { var c = L.fecha(o.cese); if (c < hasta) hasta = c; }
+    return L.menosFaltas(L.tiempo(desde, hasta), o.faltas || 0);
+  };
   /** Resta días de falta a un tiempo { meses, dias }. */
   L.menosFaltas = function (t, faltas) {
     var r = { meses: t.meses, dias: t.dias - (faltas || 0) };
@@ -67,8 +96,11 @@
   };
 
   /* ---------- Remuneración mínima y asignación familiar ---------- */
+  /** La remuneración mínima vigente en una fecha, de window.CODDVISOR_MINIMAS (src/datos/laboral.ts).
+      Sin datos, o antes de la primera fila, NaN: no se inventa una mínima. Las páginas que la usan
+      revisan que la tengan antes de calcular. */
   L.rmv = function (fechaIso) {
-    var f = fechaIso || L.hoy(), rmv = 123000;
+    var f = fechaIso || L.hoy(), rmv = NaN;
     (window.CODDVISOR_MINIMAS || []).forEach(function (m) { if (m.desde <= f) rmv = m.rmv; });
     return rmv;
   };
@@ -112,7 +144,16 @@
     var porMeses = Math.round(rem / 12 * o.meses), porDias = Math.round(rem / 360 * o.dias);
     return { remuneracion: rem, porMeses: porMeses, porDias: porDias, total: porMeses + porDias, criterioMtpe: o.regimen !== 'general' };
   };
-  /** No tomadas a tiempo, solo régimen general: un sueldo por el descanso + uno de indemnización. */
+  /** El año de vacaciones que corre: el día en que cumplió (o cumplirá) su último año de trabajo y
+      el día hasta el que debe tomar esas vacaciones, un año después (D. Leg. 713, arts. 10 y 23).
+      Cada aniversario se cuenta desde el ingreso, con L.masMeses: quien entró un 29 de febrero cumple
+      el 28 en los años que no son bisiestos, y el 29 en los que sí (Código Civil, art. 183).
+      ingreso y hoy son fechas (hoy, con su hora). → { gana, limite } */
+  L.cicloVacacional = function (ingreso, hoy) {
+    var anios = 1;
+    while (L.masMeses(ingreso, 12 * (anios + 1)) <= hoy) anios++;
+    return { gana: L.masMeses(ingreso, 12 * anios), limite: L.masMeses(ingreso, 12 * (anios + 1)) };
+  };
   /** No tomadas a tiempo (D. Leg. 713, art. 23). En la MYPE, 15 días por el descanso + 15 de indemnización:
       criterio adoptado por Coddvisor, la lectura más usada (la literal del art. 23 c) daría un sueldo
       completo de indemnización). mype: true para que la página muestre esa nota. */
@@ -132,6 +173,12 @@
     var porDias = Math.round(base * o.dias / (mitad ? 720 : 360));
     return { base: base, porMeses: porMeses, porDias: porDias, total: porMeses + porDias };
   };
+  /** La gratificación de diciembre que entra en la CTS de mayo si la persona no escribe otra: la de su
+      régimen, con la base del mes y los meses completos de julio a diciembre. Para la microempresa,
+      que no deposita CTS, se propone la del régimen general. */
+  L.gratiParaCts = function (regimen, mensual, meses) {
+    return L.gratificacion({ regimen: regimen === 'micro' ? 'general' : regimen, base: mensual, meses: meses }).grati;
+  };
 
   /* ---------- Costo real de un integrante (Ley 26790; Ley 30334; TUO Ley MYPE arts. 50, 63-64) ---------- */
   /** Factor de gratificación y CTS por régimen. */
@@ -146,7 +193,10 @@
     var gratiCada = Math.round(o.baseBeneficios * f);
     var bonifCada = Math.round(gratiCada * (o.salud === 'eps' ? 675 : 900) / 10000);
     var cts = (o.menos4h || !f) ? 0 : Math.round((o.baseBeneficios + Math.round(gratiCada / 6)) * f);
-    var saludMes = o.salud === 'sis' ? o.sis : Math.round(Math.max(o.mensual, o.rmv) * (o.salud === 'eps' ? 675 : 900) / 10000);
+    // EsSalud: 9 % del sueldo, nunca sobre menos que la mínima (Ley 26790, art. 6). Con EPS, el negocio
+    // paga 6.75 % a EsSalud y el resto a la EPS: el crédito por la EPS (hasta 2.25 puntos, art. 16) solo
+    // baja lo que va a EsSalud por lo que va a la EPS. Paga 9 % o más; aquí se cuenta lo mínimo, 9 %.
+    var saludMes = o.salud === 'sis' ? o.sis : Math.round(Math.max(o.mensual, o.rmv) * 900 / 10000);
     var vidaMes = Math.round(o.mensual * (o.vidaLey || 0) / 10000);
     var sctrMes = o.sctr || 0;
     var anual = o.mensual * 12 + gratiCada * 2 + bonifCada * 2 + cts + (saludMes + vidaMes + sctrMes) * 12;
@@ -160,6 +210,12 @@
       netoMes: netoMes, persona: persona, diferencia: anual - persona
     };
   };
+  /** Sueldo del mes de quien cobra por horas: tarifa × horas a la semana × 52 semanas ÷ 12 meses. */
+  L.sueldoPorHoras = function (tarifa, horasSemana) { return Math.round(tarifa * horasSemana * 52 / 12); };
+  /** ¿Hay retención de renta de quinta? Si lo que gana en el año (12 sueldos, las gratificaciones y su
+      bonificación) pasa de 7 UIT (Ley del Impuesto a la Renta, arts. 46 y 75). La retiene el negocio,
+      pero no es un costo suyo. c es lo que devuelve L.costoReal. */
+  L.retieneQuinta = function (mensual, c, uit) { return mensual * 12 + (c.gratiCada + c.bonifCada) * 2 > uit * 7; };
   /** Descuento mensual de pensión a la persona. p = datos de src/datos/laboral.ts (pensiones).
       { sistema: 'onp'|'afp', afp (nombre), mixta, mensual, fecha } */
   L.pension = function (o, p) {
@@ -186,18 +242,41 @@
   var menos = false;
   try { menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
-  /** El número grande cuenta hasta su valor. */
+  /** El número grande cuenta hasta su valor. Cada cuenta lleva su propia ficha: si otra cuenta o un
+      texto (L.escribir) toma el número mientras cuenta, la anterior se detiene sin escribir. Pero si
+      la cuenta que va ya va hacia ese mismo valor, sigue: al tocar un botón, el navegador avisa dos
+      veces («input» y «change»), y la segunda no debe cortarla. Es lo mismo que hacen el IGV y el
+      cierre de caja. */
   L.contar = function (el, c) {
     if (menos || !animados) { el.textContent = L.soles(c); return; }
-    var desde = animados.has(el) ? animados.get(el) : c;
-    animados.set(el, c);
+    var antes = animados.get(el);
+    if (antes && antes.hasta === c) return;
+    var desde = antes ? antes.hasta : c;
+    var esta = { hasta: c };
+    animados.set(el, esta);
     if (desde === c) { el.textContent = L.soles(c); return; }
     var t0 = performance.now();
     (function paso(ahora) {
+      if (animados.get(el) !== esta) return;
       var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
       el.textContent = L.soles(Math.round(desde + (c - desde) * e));
-      if (p < 1 && animados.get(el) === c) requestAnimationFrame(paso);
+      if (p < 1) requestAnimationFrame(paso);
     })(t0);
+  };
+  /** Escribe un texto en el número grande («S/ 0.00» cuando no corresponde) y detiene la cuenta que
+      iba, para que no lo pise. */
+  L.escribir = function (el, texto) {
+    if (animados) animados.delete(el);
+    el.textContent = texto;
+  };
+  /** Cuando no hay monto: el número grande en «S/ 0.00» y el porqué. Debajo no queda la cuenta de
+      antes: se ocultan la de un régimen ([data-uno]) y la de los tres ([data-tres]). */
+  L.sinMonto = function (form, grande, frase) {
+    L.escribir(grande, 'S/ 0.00');
+    form.querySelector('[data-r="frase"]').textContent = frase;
+    var barra = document.querySelector('[data-barra-n]');
+    if (barra) barra.textContent = 'S/ 0.00';
+    ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
   };
   /** La ficha blanca de los botones de un toque se desliza hasta el elegido. */
   L.fichas = function (raiz) {

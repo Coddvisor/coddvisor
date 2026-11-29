@@ -1,6 +1,7 @@
 ---
 // Herramienta gratis: IGV de una venta. La calculadora arriba y la guía debajo.
-// Tasas por año en public/herramientas/igv.js (tabla TASAS), comparadas contra SUNAT.
+// La cuenta y las tasas por año en public/herramientas/igv-cuenta.js (tabla TASAS), comparadas contra
+// SUNAT; la pantalla en public/herramientas/igv.js. Pruebas: web/pruebas/igv.test.mjs.
 // La guía viene del borrador revisado por la sesión del blog (web/borradores/igv.md).
 //
 // Diseño (propuesta aprobada, docs/propuestas-herramientas/): un monto grande, botones de un toque
@@ -298,6 +299,7 @@ const h = herramientas.find((x) => x.href === '/herramientas/igv/')!;
   </div>
 </section>
 
+<script is:inline src={conVersion('/herramientas/igv-cuenta.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/igv.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/guia.js')} defer></script>
 </Base>
