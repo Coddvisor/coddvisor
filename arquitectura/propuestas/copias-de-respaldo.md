@@ -211,9 +211,12 @@ revisión:
 - **El dueño nuevo tiene que poder usar el esquema** para volver a dar esos
   permisos: la restauración se lo presta y se lo devuelve.
 
-En la quinta vuelta las dos bases se copiaron, se restauraron con `postgres`
-(62 tablas del sistema y 38 del sitio, con 228 y 142 objetos cuya forma se
-comparó), se cifraron, se abrieron y pasaron la prueba de cada trimestre.
+Después la revisión independiente encontró once problemas más, el más grave
+que GitHub publicaba lo que anotaba la base de prueba (están en la solicitud
+de revisión, con su arreglo). En la última vuelta las dos bases se copiaron,
+se restauraron con `postgres` (62 tablas del sistema y 38 del sitio, con 908 y
+531 objetos cuya forma se comparó), se cifraron, se abrieron y pasaron la
+prueba de cada trimestre.
 
 ## Lo que cambia en los datos personales
 
