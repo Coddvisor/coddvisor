@@ -69,7 +69,8 @@
     $('[data-f="cese"]').hidden = modo !== 'cese';
 
     var sueldo = L.centimos(el('sueldo').value);
-    var fechaIngreso = modo === 'entro' ? el('ingreso').value : '', fechaCese = modo === 'cese' ? el('cese').value : '';
+    var cese = modo === 'cese';
+    var fechaIngreso = modo === 'entro' ? el('ingreso').value : '', fechaCese = cese ? el('cese').value : '';
     // La remuneración del mes: la del corte de la CTS (art. 21) o, para quien se va, la del día de su cese
     // (art. 3). La etiqueta dice esa misma asignación: la página la trae escrita y aquí se reescribe con la
     // que entra en la cuenta. La gratificación se pagó con la asignación de su propio corte.
@@ -77,7 +78,7 @@
     var diaDelMes = !fechaCese ? SEMESTRE.corte : fechaCese < SEMESTRE.desde ? SEMESTRE.desde : fechaCese > SEMESTRE.hasta ? SEMESTRE.hasta : fechaCese;
     var asigMes = L.asignacion(diaDelMes), asigGrati = L.asignacion(GRATI.corte);
     r('asig-mes').textContent = L.solesCortos(asigMes);
-    r('sueldo-et').textContent = fechaCese ? 'Sueldo mensual al dejar el trabajo' : 'Sueldo mensual de ' + mesCorte;
+    r('sueldo-et').textContent = cese ? 'Sueldo mensual al dejar el trabajo' : 'Sueldo mensual de ' + mesCorte;
     var conAsig = el('asignacion').checked;
     var prom = L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
     var mensual = sueldo + (conAsig ? asigMes : 0) + prom;
@@ -92,23 +93,27 @@
     if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensualGrati, mesesGrati) / 100).toFixed(2);
     // La gratificación propuesta dice con qué la calcula: el sueldo que se escribió arriba y, si la recibe, la
     // asignación del corte de esa gratificación. Si el sueldo de entonces fue otro, la persona la cambia.
+    // Sin un mes completo en el semestre de la gratificación, no la recibió: se dice eso, no «0 meses».
     r('grati-ayuda').textContent = gratiTocada ? 'La que usted escribió.' :
-      'Calculada con ' + (fechaCese ? 'su último sueldo' : 'su sueldo de ' + mesCorte) +
+      !mesesGrati ? 'No le tocó la gratificación de ' + GRATI.nombre + ': no completó un mes ' + mesesDeGrati + '. Cámbiela si fue otra.' :
+      'Calculada con ' + (cese ? 'su último sueldo' : 'su sueldo de ' + mesCorte) +
       (conAsig ? ', la asignación de ' + mesCorteGrati + ' (' + L.solesCortos(asigGrati) + ')' : '') +
       ' y ' + mesesGrati + (mesesGrati === 1 ? ' mes ' : ' meses ') + mesesDeGrati + '. Cámbiela si fue otra.';
 
-    var cese = modo === 'cese';
     r('et').textContent = cese ? 'Pague directo a la persona, dentro de 48 horas' : 'Deposite hasta el ' + L.larga(limite);
     $('[data-tres]').hidden = !noSabe;
     $('[data-uno]').hidden = noSabe;
 
     // Cuando no hay depósito, un solo porqué, el primero que aplica: sin jornada de 4 horas o sin sueldo;
-    // la microempresa, que nunca deposita; quien todavía no cumple un mes (D.S. 004-97-TR, art. 9); y
-    // quien no tiene tiempo que contar, porque sus faltas lo cubren todo.
+    // la microempresa, que nunca deposita; la fecha que el modo pide y todavía no está escrita; quien
+    // todavía no cumple un mes (D.S. 004-97-TR, art. 9); y quien no tiene tiempo que contar, porque sus
+    // faltas lo cubren todo.
     var sinJornada = !el('horas4').checked;
     var porque = sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.'
       : sueldo === 0 ? 'Escriba el sueldo para ver el depósito.'
       : !noSabe && regimen === 'micro' ? 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.'
+      : cese && !fechaCese ? 'Escriba el último día de trabajo para ver cuánto pagarle.'
+      : modo === 'entro' && !fechaIngreso ? 'Escriba la fecha de ingreso para ver el depósito.'
       : fechaIngreso && !L.cumpleMes(fechaIngreso, SEMESTRE.hasta) ? 'Todavía no cumple un mes de trabajo: este tiempo se deposita en ' + siguiente + ', junto con el semestre que viene.'
       : !t.meses && !t.dias ? 'Con esas faltas no queda tiempo trabajado en el semestre: no hay CTS que depositar.'
       : '';

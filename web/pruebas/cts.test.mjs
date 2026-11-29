@@ -203,6 +203,10 @@ test('la guía dice lo que pinta la página con asignación familiar', () => {
   // Si una mínima nueva cambia estas cifras, la guía se corrige con las que pinta la página.
   const p = pagina();
   p.escribir({ asignacion: true });
+  // El ejemplo nombra una sola asignación, porque la de abril y la de noviembre son la misma. Si una mínima
+  // nueva las separa, el ejemplo tiene que decir las dos: se reescribe, y esta prueba con él.
+  assert.equal(p.r('asig-mes'), solesCortos(L.asignacion(periodos.cts.grati.corte)),
+    'la asignación de abril ya no es la de noviembre: el ejemplo de la guía tiene que nombrar las dos');
   const grati = solesCortos(S(Number(p.de('campo grati').placeholder)));
   const frase = `Con S/ 1,500 de sueldo y ${p.r('asig-mes')} de asignación familiar, la gratificación fue ${grati}, la base queda en ${p.r('base')} y la CTS en ${p.r('cts')}`;
   assert.ok(GUIA.includes(frase), frase);
@@ -377,6 +381,36 @@ test('una mínima que rige desde diciembre entra en la CTS de mayo, pero no en l
   assert.equal(p.r('asig-mes'), 'S/ 130');
   assert.equal(p.r('base-det'), 'S/ 1,630.00 + S/ 270.50 (un sexto de la gratificación)');
   assert.equal(p.de('campo grati').placeholder, '1623.00');
+});
+
+test('un modo que pide una fecha, sin la fecha, dice que falta', () => {
+  // Mientras la persona escribe la fecha, o si la borra, el campo queda vacío: no se calcula el semestre
+  // entero como si no la pidiera, ni se mezclan «Pague directo» y «su sueldo de abril».
+  const p = pagina();
+  p.elegir({ modo: 'cese' });
+  p.escribir({ cese: '' });
+  assert.equal(p.r('cts'), 'S/ 0.00');
+  assert.equal(p.r('frase'), 'Escriba el último día de trabajo para ver cuánto pagarle.');
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual al dejar el trabajo');
+  assert.match(p.r('grati-ayuda'), /^Calculada con su último sueldo/);
+  assert.equal(p.de('[data-uno]').hidden, true);
+  p.elegir({ modo: 'entro' });
+  p.escribir({ ingreso: '' });
+  assert.equal(p.r('frase'), 'Escriba la fecha de ingreso para ver el depósito.');
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual de abril');
+  // Con la fecha, vuelve la cuenta.
+  p.escribir({ ingreso: '2027-01-10' });
+  assert.equal(p.r('tiempo'), '3 meses y 22 días');
+});
+
+test('quien entró después de diciembre no recibió esa gratificación, y la ayuda lo dice', () => {
+  // Entró el 10 de enero: ningún mes completo de julio a diciembre, así que no hay sexto que sumar.
+  const p = pagina();
+  p.elegir({ modo: 'entro' });
+  p.escribir({ asignacion: true, ingreso: '2027-01-10' });
+  assert.equal(p.de('campo grati').placeholder, '0.00');
+  assert.equal(p.r('grati-ayuda'), 'No le tocó la gratificación de diciembre de 2026: no completó un mes de julio a diciembre. Cámbiela si fue otra.');
+  assert.equal(p.r('base-det'), 'S/ 1,623.00 + S/ 0.00 (un sexto de la gratificación)');
 });
 
 test('quien se va cobra con la remuneración del día de su cese, no con la de abril', () => {
