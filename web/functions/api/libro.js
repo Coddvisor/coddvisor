@@ -16,6 +16,11 @@
 //   7. Cada hoja va con el sello del sitio y la IP que da Cloudflare (servidor/sello.js). Sin el
 //      sello (falta SITIO_SELLO o no es el de la bóveda), la hoja se guarda igual, con su número,
 //      pero su copia no sale; el aviso al equipo lo dice y explica qué revisar.
+//   8. Si un tope de copias retiene la copia, el equipo recibe UN aviso por día, con la primera hoja
+//      retenida de ese día (la base la marca: aviso_de_tope, en
+//      web/supabase/migraciones/20261129010000_sitio_libro_aviso_de_tope.sql). Las demás no avisan
+//      por correo: las cuenta el panel. Así un robot que pasa los topes no llena equipo@ ni gasta
+//      la cuota de Resend.
 // Qué asume: la hoja de servidor/libro.js, el titular de servidor/titular.js, la base de
 // servidor/supabase.js y el sello `SITIO_SELLO`, igual al de la bóveda. La clave de Resend
 // (`RESEND_API_KEY`) es opcional: sin ella, el equipo no recibe el aviso, pero el panel muestra
@@ -40,12 +45,20 @@ function respuesta(estado, cuerpo) {
 async function avisarAlEquipo(env, h, recibo) {
   if (!env.RESEND_API_KEY) return false;
   const tipo = tipos.find((t) => t.codigo === h.tipo).texto;
-  const sinSello = recibo.copia && recibo.copia.motivo === 'sin_sello';
+  const motivo = recibo.copia && recibo.copia.motivo;
+  const sinSello = motivo === 'sin_sello';
+  const porTope = motivo === 'tope';
   const lineas = [
     `Llegó la hoja de reclamación N.° ${recibo.numero} (${tipo.toLowerCase()}).`,
     '',
     ...(sinSello ? [
       'Llegó sin el sello del sitio, así que la copia no le salió a la persona. Si la dejó una persona, revise que SITIO_SELLO (Cloudflare) y sitio_sello (bóveda de Supabase) sean iguales, y después use «Enviar otra vez» en el panel. Si la dejó un robot o fue una prueba, márquela «No es un reclamo».',
+      '',
+    ] : []),
+    ...(porTope ? [
+      'Hoy se llegó a un tope de copias del libro, así que la copia de esta hoja no le salió a la persona.',
+      'Es el único aviso de hoy por esto. Las demás hojas de hoy que pasen un tope no avisan por correo: las cuenta el panel, arriba de la pestaña Reclamaciones.',
+      'Si una hoja es de una persona, use «Enviar otra vez». Si la dejó un robot, márquela «No es un reclamo». Quien administra puede cambiar los topes en Configuración.',
       '',
     ] : []),
     `Responder a más tardar el ${recibo.responder_hasta_texto}, en ${recibo.plazo_dias_habiles} días hábiles. El plazo no se puede ampliar.`,
@@ -67,7 +80,7 @@ async function avisarAlEquipo(env, h, recibo) {
     body: JSON.stringify({
       from: env.AVISO_DE || 'Coddvisor <avisos@coddvisor.com>',
       to: [env.AVISO_PARA || titular.correo],
-      subject: `${sinSello ? 'Sin sello: ' : ''}Hoja de reclamación N.° ${recibo.numero}: responder hasta el ${recibo.responder_hasta_texto}`,
+      subject: `${sinSello ? 'Sin sello: ' : porTope ? 'Tope de copias: ' : ''}Hoja de reclamación N.° ${recibo.numero}: responder hasta el ${recibo.responder_hasta_texto}`,
       text: lineas.join('\n'),
     }),
   });
@@ -121,9 +134,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
 
   const recibo = r.cuerpo;
-  // Si la copia se retuvo por un tope o por el campo trampa, tampoco se avisa: el panel la muestra.
-  const retenida = sospecha || (recibo.copia && (recibo.copia.motivo === 'tope' || recibo.copia.motivo === 'sospecha'));
-  if (recibo.nuevo && !retenida) {
+  // Si la llenó un robot (el campo trampa), no se avisa. Si un tope retuvo la copia, avisa solo la
+  // primera hoja retenida del día, que la base marca con aviso_de_tope; las demás las cuenta el panel.
+  const motivo = recibo.copia && recibo.copia.motivo;
+  const callada = sospecha || motivo === 'sospecha' || (motivo === 'tope' && recibo.aviso_de_tope !== true);
+  if (recibo.nuevo && !callada) {
     const avisar = avisarAlEquipo(env, h, recibo).catch((e) => console.error('libro: hoja guardada, pero el aviso al equipo falló', e));
     if (waitUntil) waitUntil(avisar); else await avisar;
   }

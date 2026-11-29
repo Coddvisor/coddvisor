@@ -342,6 +342,48 @@ test('los topes de copias: la hoja entra, pero el libro no sirve para llenarle e
   assert.equal((await registrar(db, { id: id(5), correo: 'y@ejemplo.com' })).lleno, true, 'tope de hojas por día');
 });
 
+test('pasado un tope, la base marca solo la primera hoja retenida del día: la única que avisa al equipo', async () => {
+  const db = await baseConClave();
+  await db.exec(`UPDATE sitio.ajustes SET valor = '1' WHERE clave = 'copias_por_correo_dia'`);
+  const a = await registrar(db, { id: id(1) });
+  assert.equal(a.copia.resultado, 'en_camino');
+  assert.equal(a.aviso_de_tope, false, 'su copia salió');
+  const b = await registrar(db, { id: id(2) });
+  assert.equal(b.copia.motivo, 'tope');
+  assert.equal(b.aviso_de_tope, true, 'la primera retenida del día');
+  // Ni el campo trampa ni la falta del sello son un tope: no gastan el aviso ni lo piden.
+  assert.equal((await guardar(db, { ...PARA_BASE({ id: id(3), correo: 'x@ejemplo.com' }), sospecha: true })).aviso_de_tope, false);
+  assert.equal((await directo(db, {}, { id: id(4), correo: 'z@ejemplo.com' })).aviso_de_tope, false);
+  // Otra retenida el mismo día, por otro tope (el del grupo de direcciones): ya no avisa.
+  await db.exec(`UPDATE sitio.ajustes SET valor = '1' WHERE clave = 'copias_por_ip_dia'`);
+  assert.equal((await registrar(db, { id: id(5), correo: 'c@ejemplo.com' }, conSello('190.42.7.9'))).copia.resultado, 'en_camino');
+  const d = await registrar(db, { id: id(6), correo: 'd@ejemplo.com' }, conSello('190.42.7.9'));
+  assert.equal(d.copia.motivo, 'tope');
+  assert.equal(d.aviso_de_tope, false, 'un solo aviso por día, sea cual sea el tope');
+  // Es un hecho fijo de la hoja: reintentarla responde lo mismo, sin otra copia.
+  const otra = await registrar(db, { id: id(2) });
+  assert.equal(otra.nuevo, false);
+  assert.equal(otra.aviso_de_tope, true);
+  assert.equal((await correos(db)).length, 2, 'salieron solo las dos copias de antes de los topes');
+  // Al día siguiente, la primera retenida vuelve a avisar: la hoja 6, puesta un día después.
+  const manana = (await db.query(`SELECT sitio.abre_el_aviso_de_tope(jsonb_populate_record(r, jsonb_build_object(
+      'fecha_recibida', r.fecha_recibida + 1, 'recibida_en', r.recibida_en + interval '1 day'))) AS a
+    FROM sitio.reclamaciones r WHERE r.id = $1`, [id(6)])).rows[0].a;
+  assert.equal(manana, true);
+  // Las funciones nuevas son internas: desde fuera no se llaman.
+  for (const papel of ['anon', 'authenticated']) {
+    await assert.rejects(como(db, papel, `SELECT sitio.hojas_con_copia_retenida('tope')`), /permission denied/, papel);
+  }
+});
+
+test('la migración del aviso de tope se detiene sin cambiar nada si todavía falta la del sello', async () => {
+  const db = await baseNueva({ antesDe: '20261129000000_sitio_libro_sello.sql' });
+  const sql = readFileSync(new URL('../supabase/migraciones/20261129010000_sitio_libro_aviso_de_tope.sql', import.meta.url), 'utf8');
+  await assert.rejects(db.exec(sql), /Falta la migración del sello del libro/);
+  assert.equal((await db.query(`SELECT to_regprocedure('sitio.hojas_con_copia_retenida(text)') AS f`)).rows[0].f, null);
+  assert.equal((await db.query(`SELECT to_regprocedure('sitio.abre_el_aviso_de_tope(sitio.reclamaciones)') AS f`)).rows[0].f, null);
+});
+
 test('una hoja no se cambia, no se borra y la tabla no se vacía, tampoco desde el SQL Editor por error', async () => {
   const db = await baseConClave();
   await registrar(db);
@@ -557,6 +599,39 @@ test('si lo llena un robot, la hoja se guarda pero no sale ningún correo', asyn
     assert.equal((await r.json()).copia.motivo, 'sospecha');
     assert.equal(red.correosEquipo.length, 0);
     assert.equal((await correos(db)).length, 0);
+  } finally { red.restaurar(); }
+});
+
+test('pasado el tope de copias del día, el equipo recibe un solo aviso, «Tope de copias:», y el panel cuenta las retenidas', async () => {
+  const db = await baseConEquipo();
+  await db.exec(`UPDATE sitio.ajustes SET valor = '1' WHERE clave = 'copias_por_dia'`);
+  const red = redFalsa(db);
+  try {
+    const env = { RESEND_API_KEY: 'clave' };
+    const hoja = async (n) => (await enviar(HOJA({ id: id(n), correo: `p${n}@ejemplo.com` }), env)).json();
+    const primera = await hoja(1);
+    assert.equal(primera.copia.resultado, 'en_camino');
+    assert.equal('aviso_de_tope' in primera, false, 'al navegador no le llega');
+    for (const n of [2, 3, 4]) assert.equal((await hoja(n)).copia.motivo, 'tope', `la hoja ${n} se guarda sin copia`);
+    assert.equal((await hoja(2)).copia.motivo, 'tope', 'reintento');
+    assert.equal(red.correosEquipo.length, 2, 'el de la hoja que salió y uno solo por las tres retenidas');
+    const [normal, tope] = red.correosEquipo;
+    assert.doesNotMatch(normal.subject, /Tope/);
+    assert.match(tope.subject, /^Tope de copias: Hoja de reclamación N\.° 000000002-/);
+    assert.match(tope.text, /único aviso de hoy/);
+    assert.match(tope.text, /Enviar otra vez/);
+    assert.ok(!tope.text.includes('12345678') && !tope.text.includes('Ejército'), 'ni el documento ni el domicilio');
+    // El panel cuenta las tres, y el aviso baja a medida que el equipo resuelve cada una.
+    const panel = () => equipo(db, 'public.sitio_reclamaciones_equipo()');
+    assert.equal((await panel()).tope_pendientes, 3);
+    assert.equal((await panel()).sin_sello_pendientes, 0);
+    const retenidas = (await db.query(`SELECT r.id, e.id AS envio FROM sitio.reclamaciones r JOIN sitio.reclamacion_envios e
+      ON e.reclamacion_id = r.id AND e.motivo = 'tope' ORDER BY r.correlativo`)).rows;
+    await equipo(db, `public.sitio_descartar_reclamacion($1, 'robot')`, [retenidas[0].id]);
+    assert.equal((await panel()).tope_pendientes, 2, 'descartada');
+    assert.equal((await equipo(db, 'public.sitio_reenviar_reclamacion($1)', [retenidas[1].envio])).resultado, 'en_camino',
+      'el equipo puede mandar la copia pasado el tope');
+    assert.equal((await panel()).tope_pendientes, 1, 'su copia salió');
   } finally { red.restaurar(); }
 });
 

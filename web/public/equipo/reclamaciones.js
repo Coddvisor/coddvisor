@@ -43,6 +43,17 @@
   }
   var MOTIVO = { sin_clave: 'falta la clave del correo', tope: 'se pasó el tope de copias del día', sospecha: 'el formulario lo llenó un robot',
     sin_sello: 'la hoja llegó sin el sello del sitio', error: 'el envío falló en la base' };
+  // Lo que se pregunta antes de mandar otra vez una copia que pudo pedir un robot.
+  var DUDA = {
+    sin_sello: function (h) {
+      return 'La hoja ' + h.numero + ' llegó sin el sello del sitio: puede ser de un robot. '
+        + 'Envíe la copia solo si a equipo@coddvisor.com llegó el aviso «Sin sello:» de esta hoja. Saldrá hacia ' + h.correo + '. ¿Enviarla?';
+    },
+    tope: function (h) {
+      return 'La copia de la hoja ' + h.numero + ' no salió porque se llegó a un tope de copias: puede ser de un robot. '
+        + 'Envíela solo si lo que cuenta la hoja es de una persona. Saldrá hacia ' + h.correo + '. ¿Enviarla?';
+    },
+  };
   function envioTexto(e) {
     var que = e.que === 'copia' ? 'Copia de la hoja' : 'Respuesta';
     if (e.resultado === 'enviado') return { mal: false, texto: '✓ ' + que + ': salió por correo.' };
@@ -126,11 +137,10 @@
         var otra = el('button', 'boton-2 boton-chico', 'Enviar otra vez');
         otra.type = 'button';
         otra.addEventListener('click', function () {
-          // Una hoja sin sello pudo dejarla un robot: su copia lleva el texto y va al correo que él eligió.
-          if (e.motivo === 'sin_sello' && !window.confirm('La hoja ' + h.numero + ' llegó sin el sello del sitio: puede ser de un robot. '
-            + 'Envíe la copia solo si a equipo@coddvisor.com llegó el aviso «Sin sello:» de esta hoja. Saldrá hacia ' + h.correo + '. ¿Enviarla?')) {
-            return;
-          }
+          // Una copia que no salió sin el sello o por un tope pudo pedirla un robot: lleva su texto y va
+          // al correo que él eligió. Justo eso es lo que el sello y los topes impiden.
+          var duda = DUDA[e.motivo];
+          if (duda && !window.confirm(duda(h))) return;
           enviar('sitio_reenviar_reclamacion', { p_envio_id: e.id }, function (c) {
             return c.resultado === 'no_salio' ? 'No salió: ' + (MOTIVO[c.motivo] || 'hubo un problema') + '.' : 'Enviado otra vez a ' + h.correo + '.';
           });
@@ -209,6 +219,18 @@
           ? (pendientes === 1 ? 'Hay 1 hoja' : 'Hay ' + pendientes + ' hojas') + ' de los últimos 7 días que llegaron sin el sello del sitio: se guardaron, pero su copia no salió. Si alguna es de una persona, avise a quien administra: el sello de Cloudflare y el de la bóveda no coinciden.' + queHacer
           : '';
       sello.hidden = !sello.textContent;
+    }
+    // Las hojas cuya copia retuvo un tope: el correo al equipo avisa solo la primera de cada día.
+    // tope_pendientes falta si la base todavía no tiene esa migración: entonces no se avisa.
+    var tope = $('[data-recl-tope]');
+    var retenidas = d.tope_pendientes || 0;
+    if (tope) {
+      tope.textContent = retenidas > 0
+        ? (retenidas === 1 ? 'Hay 1 hoja de los últimos 7 días cuya copia no salió' : 'Hay ' + retenidas + ' hojas de los últimos 7 días cuya copia no salió')
+          + ' porque se llegó a un tope de copias. A equipo@coddvisor.com llega un solo aviso por día de esto.'
+          + ' Si una hoja es de una persona, use «Enviar otra vez» en ella. Si la dejó un robot, márquela «No es un reclamo».'
+        : '';
+      tope.hidden = !tope.textContent;
     }
     var fer = $('[data-recl-feriados]');
     fer.hidden = !d.faltan_feriados.length;

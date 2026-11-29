@@ -461,7 +461,8 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
    El proveedor que encabeza la hoja lo pone la base (`sitio.libro_proveedor`), nunca lo que llega:
    nadie puede mandar desde el sitio una hoja a nombre de otra empresa.
 4. Después, la función avisa al equipo en `equipo@coddvisor.com`, sin el documento, el domicilio ni
-   el teléfono: esos datos se ven solo en el panel.
+   el teléfono: esos datos se ven solo en el panel. Si un tope retuvo la copia, avisa solo por la
+   primera hoja retenida del día, con «Tope de copias:» en el asunto; las demás las cuenta el panel.
 5. La hoja **no se puede cambiar ni borrar**, tampoco desde el SQL Editor por error: un disparador
    lo impide, y otro no deja anotar una hoja a mano con otro número. La respuesta tampoco se cambia:
    si falta algo, se envía otra. Lo que la base no puede impedir es que el dueño de la tabla apague
@@ -474,7 +475,7 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
 | Supabase no responde | La pantalla muestra la hoja en texto, con «Enviar por correo» a `equipo@` y «Copiar» | Lo escrito sigue en el navegador; al reintentar entra con el mismo número único, sin duplicarse |
 | Falta la clave de Resend en la bóveda | La hoja se guarda; la pantalla le pide guardarla en PDF; el panel avisa arriba | La hoja y su plazo |
 | Resend rechaza o no responde | El panel marca «el correo falló» con «Enviar otra vez» | La hoja y la respuesta |
-| Alguien llena el formulario a máquina | Pasados los topes de correos (también 3 copias por grupo de direcciones), la hoja se guarda, pero no sale la copia. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
+| Alguien llena el formulario a máquina | Pasados los topes de correos (también 3 copias por grupo de direcciones), la hoja se guarda, pero no sale la copia. A `equipo@` llega un solo aviso por día, «Tope de copias:», y el panel cuenta arriba las hojas retenidas. El equipo envía otra vez las de personas y marca las demás «No es un reclamo» | Ningún reclamo de verdad |
 | Alguien llama a la base sin pasar por el sitio, con la llave pública | La hoja se guarda (hasta 10 al día sin sello), pero no sale ningún correo. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
 | Falta el sello en Cloudflare o en la bóveda, o no son iguales | Las hojas se guardan con su número, pero sus copias no salen. El aviso al equipo llega con «Sin sello:» y el panel lo avisa arriba. Al arreglarlo, «Enviar otra vez» solo en las hojas de las que llegó ese aviso. Pasado el tope de 10 sin sello, la persona recibe su hoja para mandarla por correo | La hoja, su número y su plazo |
 | Faltan los feriados del año | El plazo sale más corto, nunca más largo, y el panel lo avisa | — |
@@ -490,7 +491,8 @@ abierta.
 - **Enviar la respuesta**: queda anexada a la hoja y le llega a la persona a su correo, con el número.
   Si dos personas del equipo responden la misma hoja a la vez, la segunda recibe un aviso.
 - Si pidió **carta**, imprímala, envíela a su domicilio y guarde el cargo: es la constancia.
-- **Enviar otra vez**, si un correo falló.
+- **Enviar otra vez**, si un correo falló. Si la copia no salió por un tope o por llegar sin el sello,
+  el panel pide confirmarlo: pudo pedirla un robot, y saldría hacia el correo que él eligió.
 - **No es un reclamo…**, solo si la llenó un robot o fue una prueba del equipo. Sale de «Por responder»
   y queda en «No eran un reclamo», con quién y cuándo. No vuelve: si era de una persona, respóndala
   desde ahí.
@@ -499,7 +501,21 @@ abierta.
 **Topes**, en Configuración: copias por día (30), copias a un mismo buzón por día (3; `a.b+x@` cuenta
 como `ab@`) y copias desde un mismo grupo de direcciones de internet por día (3). Cuentan solo las
 copias que salieron. Pasado un tope, la hoja se guarda igual y la persona la ve en pantalla, pero no
-sale el correo. Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no
+sale el correo.
+
+**Cuando un tope retiene una copia**, el equipo se entera de dos formas, y ninguna sirve para llenar
+`equipo@`:
+
+- **Un solo correo por día**, «Tope de copias:», con la primera hoja retenida de ese día. Lo cuenta la
+  base, no cada hoja: si un robot pasa los topes con mil hojas, por las retenidas sale un solo correo.
+  Las demás hojas retenidas de ese día no lo mandan.
+- **Un aviso arriba de la pestaña Reclamaciones**, con cuántas hojas de los últimos 7 días siguen sin
+  copia por un tope. Baja a medida que el equipo envía otra vez la copia de las de personas, o marca
+  las demás «No es un reclamo».
+
+Si el correo del día se gastó temprano (alguien dejó cuatro hojas para un mismo correo) y más tarde se
+acaban las copias del día, no llega otro: por eso el correo dice que es el único, y el panel cuenta
+todas. Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no
 recibe reclamos es una falta. Las hojas sin el sello tienen su propio tope (10 por día).
 
 **El sello del sitio.** La llave publicable de Supabase está en cada página, así que cualquiera puede
@@ -549,9 +565,11 @@ Cloudflare cambia las IPv6 por IPv4 inventadas y el cupo por grupo pierde sentid
    Después, vuelva a publicar el sitio para que la función lea `SITIO_SELLO` (**Deployments → Retry
    deployment**). En este orden ninguna copia deja de salir: la base vieja no mira el sello, y la
    nueva ya lo encuentra.
-4. Aplicar las migraciones `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` y,
-   después, `supabase/migraciones/20261129000000_sitio_libro_sello.sql` en el proyecto del sitio,
-   como las demás del sitio y con la aprobación de la fundadora. Hasta entonces, la página se ve y al
+4. Aplicar las migraciones `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql`,
+   después `supabase/migraciones/20261129000000_sitio_libro_sello.sql` y, al final,
+   `supabase/migraciones/20261129010000_sitio_libro_aviso_de_tope.sql` en el proyecto del sitio, como
+   las demás del sitio y con la aprobación de la fundadora. La última se detiene sin cambiar nada si
+   la del sello todavía no está. Hasta entonces, la página se ve y al
    enviar muestra la hoja para mandarla por correo.
 5. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
 6. Probar con una hoja propia y responderla desde el panel. Esa hoja queda en el libro con su número:
