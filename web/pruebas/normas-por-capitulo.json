@@ -15,6 +15,60 @@
       "fuente": "https://www.sunat.gob.pe/legislacion/comprob/regla/",
       "comprobado": "2026-11-28",
       "como_se_comprobo": "Se bajó cada PDF de la carpeta con curl y se leyeron sus títulos «Artículo N.-» con pdftotext -layout. El índice de SUNAT enlaza solo los capítulos I a III, pero el IV y el V existen con el mismo nombre; capituloVI.pdf no existe. El índice nombra también las Disposiciones Finales y Transitorias, sin enlace, y no están en estos PDF."
+    },
+    {
+      "norma": "TUO de la Ley del Impuesto a la Renta (D.S. 179-2004-EF)",
+      "se_cita_como": ["Ley del Impuesto a la Renta", "179-2004-EF"],
+      "carpeta": "https://www.sunat.gob.pe/legislacion/renta/ley/",
+      "capitulos": {
+        "capi.pdf": ["1", "2", "3", "4", "5", "5-A"],
+        "capii.pdf": ["6", "7", "8", "9", "10", "11", "12", "13"],
+        "capiii.pdf": ["14", "14-A", "14-B", "15", "16", "17"],
+        "capiv.pdf": ["18", "19"],
+        "capv.pdf": ["20", "21", "22", "23", "24", "24-A", "24-B", "25", "25-A", "26", "27", "28", "29", "29-A", "30", "31", "32", "32-A", "33", "34"],
+        "capvi.pdf": ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "48-A", "49", "50", "51", "51-A", "52"],
+        "capvii.pdf": ["52-A", "53", "54", "55", "55-A", "56"],
+        "capviii.pdf": ["57", "58", "59"],
+        "capix.pdf": ["60", "61", "62", "63", "64", "65", "66"],
+        "capx.pdf": ["67", "68", "69", "70", "71", "72", "73", "73-A", "73-B", "73-C", "73-D", "74", "75", "76", "76-A", "77", "77-A", "78", "78-A"],
+        "capxi.pdf": ["79", "80", "81", "82", "83", "84", "84-A", "84-B", "85", "86", "87", "88", "89"],
+        "capxii.pdf": ["90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "100", "101", "102"],
+        "capxiii.pdf": ["103", "104", "105", "105-A", "106", "107", "108", "109", "110"],
+        "capxiv.pdf": ["111", "112", "113", "114", "115", "116", "116-A", "116-B"],
+        "capxv.pdf": ["117", "118", "119", "120", "121", "122", "123", "124", "124-A"]
+      },
+      "fuente": "https://www.sunat.gob.pe/legislacion/renta/ley/",
+      "comprobado": "2026-11-28",
+      "como_se_comprobo": "El índice (findice.html) enlaza capi.htm a capxvii.htm, y cada uno lleva a su PDF del mismo nombre. Se bajó cada PDF con curl y se leyeron sus títulos «Artículo N.-» con pdftotext -layout. El art. 52 cierra capvi.pdf y el 52-A abre capvii.pdf. capxvi.pdf (Del Anticipo Adicional, sin efecto) y capxvii.pdf (Disposiciones Transitorias y Finales) no traen artículos. capxiv.htm nombra también capixv.pdf, que no existe."
+    },
+    {
+      "norma": "Reglamento de la Ley del Impuesto a la Renta (D.S. 122-94-EF)",
+      "se_cita_como": ["Reglamento de la Ley del Impuesto a la Renta", "122-94-EF"],
+      "carpeta": "https://www.sunat.gob.pe/legislacion/renta/regla/",
+      "capitulos": {
+        "cap1.pdf": ["1", "1-A", "2", "2-A", "2-B", "2-C"],
+        "cap2.pdf": ["3", "4", "4-A", "4-B"],
+        "cap3.pdf": ["5", "5-A", "6"],
+        "cap4.pdf": ["7", "8", "8-A", "8-B", "8-C", "8-D", "8-E", "8-F", "9"],
+        "cap5.pdf": ["10", "11", "12", "13", "13-A", "13-B", "14", "15", "16", "17", "18", "18-A", "19", "19-A", "19-B", "20"],
+        "cap6.pdf": ["21", "22", "23", "24", "25", "26", "26-A", "27", "28", "28-A", "28-B", "28-C", "29", "29-A", "29-B", "29-C"],
+        "cap7.pdf": ["30", "30-A", "30-B"],
+        "cap8.pdf": ["31", "31-A", "32"],
+        "cap9.pdf": ["33", "34", "35", "36", "37", "37-A", "38"],
+        "cap10.pdf": ["39", "39-A", "39-B", "39-C", "39-E", "39-F", "39-G", "40", "41", "42", "43", "44", "45", "46"],
+        "cap11.pdf": ["47", "48", "49", "50", "51", "52", "53", "53-A", "53-B", "53-C", "54", "54-A", "55", "56", "57", "58", "58-A"],
+        "cap12.pdf": ["59", "60", "60-A", "61"],
+        "cap13.htm": ["62", "63", "64", "64-A", "64-B", "64-C", "64-D"],
+        "cap14.htm": ["65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75"],
+        "cap15.pdf": ["76", "77", "78", "78-A", "79", "80", "81", "82", "83", "84", "85"],
+        "cap16.pdf": ["86", "87"],
+        "cap17.pdf": ["88", "89", "90", "91", "92", "93", "94", "95"],
+        "cap18.htm": ["96", "97", "98", "99", "100", "101", "102", "103", "104", "105", "106", "107"],
+        "cap19.pdf": ["108", "109", "110", "110-A", "111", "112", "113", "113-A", "113-B", "114", "115", "116", "117", "118", "118-A", "119"]
+      },
+      "fuente": "https://www.sunat.gob.pe/legislacion/renta/regla/",
+      "comprobado": "2026-11-28",
+      "como_se_comprobo": "El índice (findice.html) enlaza cap1.htm a cap19.htm. Cada uno lleva a su PDF del mismo nombre, salvo cap13.htm, cap14.htm y cap18.htm, que son páginas HTML: no hay cap13.pdf, cap14.pdf ni cap18.pdf. Se bajó cada archivo con curl y se leyeron sus títulos «Artículo N.-»: los PDF con pdftotext -layout, las páginas como texto. Algunos títulos llevan un punto y su nombre, sin «.-» («Artículo 53-C. PAGOS A CUENTA»). No hay art. 39-D. fdetalle.pdf trae los arts. 1 y 2 del D.S. 122-94-EF, que aprueba el Reglamento: no son suyos. anexo.pdf, dispo.htm y transi.htm no traen artículos."
     }
   ]
 }
