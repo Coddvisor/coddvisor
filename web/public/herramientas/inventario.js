@@ -155,6 +155,9 @@
     ['sede', 'fecha', 'quien'].forEach(function (k) { if (typeof datos[k] === 'string') form.elements[k].value = datos[k]; });
     form.elements.ver.checked = !!datos.ver;
     if (Array.isArray(datos.modelos)) modelos = datos.modelos.filter(function (m) { return m && m.nombre && Array.isArray(m.tallas) && Array.isArray(m.colores) && m.c; });
+    // Una hoja de antes del arreglo de los ids puede traer dos modelos con el mismo: el segundo recibe uno propio.
+    var vistos = {};
+    modelos.forEach(function (m) { if (vistos[m.id]) m.id = idNuevo(); vistos[m.id] = 1; });
   }
   function hoy() {
     var d = new Date(), dos = function (n) { return (n < 10 ? '0' : '') + n; };

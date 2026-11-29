@@ -226,6 +226,22 @@ test('si no cargó la cuenta (inventario-cuenta.js), la página lo dice, y lo gu
   assert.equal(guardado.datos['coddvisor-inventario-v1'], '{"modelos":[]}');
 });
 
+test('una hoja guardada con dos modelos del mismo id se repara al abrirla', () => {
+  // Antes del arreglo de los ids, una de cada mil veces el ejemplo guardaba dos modelos con el mismo id.
+  // Esa hoja sigue guardada en algún navegador: al abrirla, el segundo modelo recibe un id propio.
+  const hoja = { sede: 'Sede Centro', fecha: '2026-11-28', quien: 'Luis', ver: true,
+    modelos: V.EJEMPLO.modelos.map((e) => V.armar(e, 'mlo1234500')) };
+  const guardado = guardadoFalso({ 'coddvisor-inventario-v1': JSON.stringify(hoja) });
+  const p = pagina({ guardado });
+  const ids = [...p.de('[data-modelos]').innerHTML.matchAll(/data-id="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0], ids[1]);
+  assert.equal(ids[0], 'mlo1234500', 'el primero conserva el suyo');
+  // Y lo que se cuenta en el segundo modelo cuenta en el segundo: el jean negro 32, de 4 a 5.
+  celdaDe(p, 1, 'Negro', '32').escribir('5');
+  assert.equal(p.r('veredicto'), 'Faltan 2 unidades');
+});
+
 test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.de('[data-accion="ejemplo"]').oyentes.click[0]();
