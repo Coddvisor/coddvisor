@@ -38,6 +38,7 @@ import { aBase64url, CUPOS, deTexto, igualesSinPrisa, leerNegocioAbierto, leerRe
 import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
 import { anotarLaApp, cerrarLaSesion, cuentaDelPase, negociosDeLaPersona, trabajarEnNegocio, type Piezas, type RechazoAlEntrar } from "../entrar.ts";
 import { abrirElNegocio, opcionesParaAbrir, permitirLaAlta, registrarLaCuentaNueva, revisarElRuc, type PedidoDeAbrir, type RechazoAlAbrirElNegocio } from "../abrir.ts";
+import { avisoPublicado } from "../aviso.ts";
 import { devolver, gastar, quedan } from "../cupos.ts";
 import { ACCIONES_DEL_CAPTCHA, type VerificarCaptcha } from "../proveedor/turnstile.ts";
 import { ProveedorOcupado, PruebaDePersonaRechazada, type EntradaDelProveedor, type ProveedorDeCuentas, type SesionDelProveedor, type VueltaDeGoogle } from "./cuentas.ts";
@@ -144,6 +145,8 @@ const CODIGO_DE_SEIS = /^[0-9]{6}$/;
 const PARECE_UN_CORREO = /^[^\s@]+@[^\s@]+$/;
 const LARGO_DE_UN_ID = 36;
 const SEPARADOR_DE_GOOGLE = ".";
+/** Cómo dice «Abra su negocio con Google» qué aviso de privacidad mostró, en la ida al alta. */
+export const AVISO_EN_LA_IDA = "aviso";
 const PIDE_ESPERAR = 429;
 const PEDIDO_MALO = 400;
 // Lo que se cuenta por todas las personas juntas: una sola clave.
@@ -357,22 +360,30 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
 
   // El ida y vuelta con el proveedor (Google o el alta de una cuenta nueva): el
   // estado y el verificador PKCE viajan en una cookie Lax que vive diez minutos.
-  async function irAlProveedor(ruta: string, direccionDe: (vuelta: VueltaDeGoogle) => string): Promise<Response> {
+  // En el alta viaja también el aviso de privacidad que mostró la página, si es
+  // uno publicado (aviso.ts): va al final, porque el estado y el verificador no
+  // llevan puntos y el aviso sí puede llevarlos («es-PE/2026-11-29.2»).
+  async function irAlProveedor(ruta: string, direccionDe: (vuelta: VueltaDeGoogle) => string, aviso: string | null = null): Promise<Response> {
     const estado = alAzar(BYTES_DEL_ESTADO);
     const verificador = alAzar(BYTES_DEL_VERIFICADOR);
     const direccion = direccionDe({ vuelta: new URL(ruta, origen).href, estado, desafio: await desafioDe(verificador) });
-    const cookie = ponerCookie(COOKIES.google, `${estado}${SEPARADOR_DE_GOOGLE}${verificador}`, "Lax", LIMITES_DEL_SERVICIO.duracionDeLaVueltaDeGoogleS);
+    const partes = aviso === null ? [estado, verificador] : [estado, verificador, aviso];
+    const cookie = ponerCookie(COOKIES.google, partes.join(SEPARADOR_DE_GOOGLE), "Lax", LIMITES_DEL_SERVICIO.duracionDeLaVueltaDeGoogleS);
     return llevarAfuera(direccion, [cookie]);
   }
 
-  /** El código y el verificador de una vuelta, si el estado cuadra con el de la cookie. */
-  function vueltaValida(pedido: Request, url: URL): { readonly codigo: string; readonly verificador: string } | null {
+  /**
+   * El código y el verificador de una vuelta, si el estado cuadra con el de la
+   * cookie, y el aviso que viajó con ella. La cookie la puede cambiar quien la
+   * tiene: el aviso se revisa otra vez contra los publicados.
+   */
+  function vueltaValida(pedido: Request, url: URL): { readonly codigo: string; readonly verificador: string; readonly aviso: string | null } | null {
     const guardado = leerCookies(pedido).get(COOKIES.google) ?? "";
-    const [estado, verificador] = guardado.split(SEPARADOR_DE_GOOGLE);
+    const [estado, verificador, ...resto] = guardado.split(SEPARADOR_DE_GOOGLE);
     const traido = url.searchParams.get("state") ?? "";
     const codigo = url.searchParams.get("code") ?? "";
     if (estado === undefined || verificador === undefined || estado === "" || codigo === "" || !igualesSinPrisa(deTexto(estado), deTexto(traido))) return null;
-    return { codigo, verificador };
+    return { codigo, verificador, aviso: avisoPublicado(resto.join(SEPARADOR_DE_GOOGLE)) };
   }
 
   async function entrarConGoogle(): Promise<Response> {
@@ -401,9 +412,11 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
   }
 
   // «Abra su negocio»: la cuenta nueva nace en el proveedor, vuelve aquí, se
-  // registra en Coddvisor y sigue a las cuatro preguntas.
-  async function abrirCuenta(): Promise<Response> {
-    return await irAlProveedor(RUTAS.vueltaDelAlta, (vuelta) => proveedor.direccionParaAbrir(vuelta));
+  // registra en Coddvisor con el aviso de privacidad que mostró la página
+  // (?aviso=, si es uno publicado) y sigue a las cuatro preguntas.
+  async function abrirCuenta(_pedido: Request, url: URL): Promise<Response> {
+    const aviso = avisoPublicado(url.searchParams.get(AVISO_EN_LA_IDA));
+    return await irAlProveedor(RUTAS.vueltaDelAlta, (vuelta) => proveedor.direccionParaAbrir(vuelta), aviso);
   }
 
   async function vueltaDelAlta(pedido: Request, url: URL): Promise<Response> {
@@ -423,7 +436,7 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     if (vuelta === null) return volverConError;
     const alta = await proveedor.canjearAlta(vuelta.codigo, vuelta.verificador);
     if (alta === null) return volverConError;
-    await registrarLaCuentaNueva(piezas, { proveedorCuentaId: alta.proveedorCuentaId, correo: alta.correo, nombre: alta.nombre });
+    await registrarLaCuentaNueva(piezas, { proveedorCuentaId: alta.proveedorCuentaId, correo: alta.correo, nombre: alta.nombre, aviso: vuelta.aviso });
     await anotarSiTieneApp(alta.entrada);
     // Una cuenta que ya existía y tiene su app de códigos no crea nada en
     // Supabase (el gancho no corre) y vuelve con un pase aal1: antes de seguir,

@@ -50,7 +50,7 @@ const regimenes = [...sqlDe("20261126231100_paquete_peru_regimenes.sql").matchAl
 // avisos fijos que arma su despliegue: los revisa
 // herramientas/repartidor/pruebas/despliegue.test.ts.
 const FAMILIAS = ["rol.", "rubro.", "regimen.", "comunidad.", "repartidor."];
-const CLAVE = /^(?:marca|comun|entrar|segundo|negocios|inicio|pronto|abrir|app|rol)\.[a-z0-9.-]+$/;
+const CLAVE = /^(?:marca|comun|entrar|segundo|negocios|inicio|pronto|abrir|app|rol|privacidad)\.[a-z0-9.-]+$/;
 
 const sinCodigo = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
 const clavesDelHtml = (html: string): string[] => [...html.matchAll(/data-texto(?:-alt|-aria)?="([^"]*)"/g)].map((m) => m[1] ?? "");
@@ -301,7 +301,7 @@ describe("abrir con Google", () => {
 
   it("primero anota el permiso y solo después va a Google", () => {
     const permiso = js.indexOf('pedir("/api/abrir/permiso"');
-    const ida = js.indexOf("irA(IR_A_GOOGLE)");
+    const ida = js.indexOf("irA(IR_A_GOOGLE, ");
     assert.ok(permiso > 0 && ida > permiso);
     assert.match(js, /const IR_A_GOOGLE = "\/api\/abrir\/cuenta";/);
   });

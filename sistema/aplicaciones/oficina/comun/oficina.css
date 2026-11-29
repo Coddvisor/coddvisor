@@ -193,6 +193,11 @@ a.negocio[href]:hover { border-color: var(--enlace); }
 .pie { color: var(--texto-2); margin-top: var(--espacio-5); }
 .pie .enlace { margin-left: var(--espacio-1); }
 
+/* Una página para leer de corrido, como el aviso de privacidad: cada tema con su aire. */
+.lectura section { margin-top: var(--espacio-6); }
+.lectura ul { margin: 0 0 var(--espacio-4); padding-left: var(--espacio-5); }
+.lectura li { margin-bottom: var(--espacio-2); }
+
 @media (min-width: 40rem) {
   .marco { padding-top: var(--espacio-7); }
 }

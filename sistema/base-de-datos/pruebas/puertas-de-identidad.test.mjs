@@ -938,3 +938,97 @@ describe('anotar la app de la cuenta', () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// El aviso de privacidad (29-nov-2026): el servicio anota, al crear la cuenta y
+// en la misma transacción que identidad.registrar_cuenta, el aviso que la página
+// dice que mostró. La cuenta lo guarda una vez, y nadie lo cambia después.
+describe('la versión del aviso de privacidad de la cuenta', () => {
+  const VERSION = 'es-PE/2026-11-29';
+  const anotarAviso = (cuenta, version = VERSION, { firma, proposito = 'identidad_anotar_aviso_de_privacidad' } = {}) => {
+    const f = firma ?? firmar(proposito, [u(cuenta), t(version)]);
+    return db.query('select identidad.anotar_aviso_de_privacidad($1, $2, $3, $4, $5)', [cuenta, version, ...f]);
+  };
+  const versionDelAviso = async (cuenta) => (await mirar('select aviso_version as v from control.cuenta where id = $1', [cuenta]))[0]?.v ?? null;
+
+  test('la cuenta que nace la anota en la misma transacción, y repetirla no la cambia', async () => {
+    await como(async () => {
+      const gina = nuevaCuenta('Gina');
+      await registrar(gina);
+      await anotarAviso(gina.id);
+      assert.equal(await versionDelAviso(gina.id), VERSION);
+      await anotarAviso(gina.id);
+      // Otra versión, en la misma transacción: ya tiene la suya, no anota nada.
+      await anotarAviso(gina.id, 'es-PE/2026-12-01');
+      assert.equal(await versionDelAviso(gina.id), VERSION);
+    });
+  });
+
+  test('una cuenta que ya existía no se anota: a quien vuelve a pasar por el alta no se le inventa un aviso', async () => {
+    await como(async () => {
+      // registrar_cuenta devuelve la de Ana, que nació en otra transacción.
+      const { rows: [fila] } = await registrar(ana);
+      assert.equal(fila.id, ana.id);
+      await anotarAviso(ana.id);
+      assert.equal(await versionDelAviso(ana.id), null);
+      // Una cuenta que no existe tampoco anota nada.
+      await anotarAviso(uuid7());
+    });
+  });
+
+  test('sin la firma del servicio, o con la de otra puerta, no anota', async () => {
+    await como(async () => {
+      const hugo = nuevaCuenta('Hugo');
+      await registrar(hugo);
+      assert.equal(await falla(() => anotarAviso(hugo.id, VERSION, { firma: [Math.floor(Date.now() / 1000) + 60, 900, randomBytes(32)] })), FIRMA_INVALIDA);
+      assert.equal(await falla(() => anotarAviso(hugo.id, VERSION, { proposito: 'identidad_anotar_segundo_paso' })), FIRMA_INVALIDA);
+      // La firma cubre la versión: firmada una, no sirve para otra.
+      const f = firmar('identidad_anotar_aviso_de_privacidad', [u(hugo.id), t(VERSION)]);
+      assert.equal(await falla(() => db.query('select identidad.anotar_aviso_de_privacidad($1, $2, $3, $4, $5)', [hugo.id, 'es-PE/2026-11-30', ...f])), FIRMA_INVALIDA);
+      assert.equal(await versionDelAviso(hugo.id), null);
+    });
+  });
+
+  test('dice de qué aviso es y su versión: «es-PE/2026-11-29», con «.2» si cambió más de una vez ese día', async () => {
+    await como(async () => {
+      const ines = nuevaCuenta('Ines');
+      await registrar(ines);
+      // Sin el catálogo, con una fecha que no existe, con mayúsculas cambiadas o con un «.0».
+      for (const mala of ['', 'ayer', '2026-11-29', 'es-pe/2026-11-29', 'es-PE/2026-13-01', 'es-PE/2026-11-32', 'es-PE/29-11-2026',
+        'es-PE/2026-11-29.', 'es-PE/2026-11-29.0', 'es-PE/2026-11-29 ', 'es-PE/2026-11-29.dos']) {
+        assert.equal(await falla(() => anotarAviso(ines.id, mala)), VIOLA_CHEQUEO, JSON.stringify(mala));
+      }
+      await anotarAviso(ines.id, 'es-PE/2026-11-29.2');
+      assert.equal(await versionDelAviso(ines.id), 'es-PE/2026-11-29.2');
+    });
+  });
+
+  test('ataque: nadie la pone en una cuenta vieja ni la cambia después, ni quien migra, y la aplicación no la toca', async () => {
+    await como(async () => {
+      const julia = nuevaCuenta('Julia');
+      await registrar(julia);
+      await anotarAviso(julia.id);
+      const poner = (version, cuenta) => `update control.cuenta set aviso_version = '${version}' where id = '${cuenta}'`;
+      // Una cuenta que nació antes: ni la puerta de identidad ni quien migra le ponen un aviso que no vio.
+      assert.equal(await falla(() => intentarComo('coddvisor_identidad', poner(VERSION, beto.id))), CAMBIO_DE_CUENTA_NO_PERMITIDO);
+      assert.equal(await falla(() => intentarComo(null, poner(VERSION, beto.id))), CAMBIO_DE_CUENTA_NO_PERMITIDO);
+      // La de Julia ya tiene la suya: nadie la cambia ni la vacía.
+      assert.equal(await falla(() => intentarComo(null, poner('es-PE/2026-12-01', julia.id))), CAMBIO_DE_CUENTA_NO_PERMITIDO);
+      assert.equal(await falla(() => intentarComo(null, `update control.cuenta set aviso_version = null where id = '${julia.id}'`)), CAMBIO_DE_CUENTA_NO_PERMITIDO);
+      assert.equal(await versionDelAviso(julia.id), VERSION);
+      assert.equal(await versionDelAviso(beto.id), null);
+      // La aplicación no ve la cuenta.
+      assert.equal(await falla(() => db.query(poner(VERSION, beto.id))), PERMISO_DENEGADO);
+    });
+  });
+
+  // El aviso dice que cada huella de los intentos «cuenta solo durante cinco
+  // minutos o un día» (privacidad.tiempo.3, en diseno/textos/es-PE.json). Un tope
+  // con otra ventana cambia lo que se guarda: antes, el aviso y su versión.
+  test('los topes de intentos cuentan cinco minutos o un día, como dice el aviso', async () => {
+    await como(async () => {
+      const ventanas = (await mirar('select distinct ventana_segundos as s from identidad.tope_de_cupo order by 1')).map((f) => f.s);
+      assert.deepEqual(ventanas, [300, 86_400], 'Cambió la ventana de un tope: cambie privacidad.tiempo.3 y suba privacidad.version.');
+    });
+  });
+});

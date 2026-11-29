@@ -18,7 +18,7 @@
  */
 import { err, esUuidV7, ok, type Result, type RechazoDelIdentificadorTributario } from "#nucleo";
 import { LIMITES_DE_CONFIGURACION, listarRegimenes, listarRubros, type RubroParaElegir } from "#modulos/configuracion";
-import { abrirNegocioNuevo, detallarRubro, gastarCupos, leerCuenta, permitirAlta, registrarCuenta, verificarPase, type IdsDelNegocioNuevo, type RechazoAlAbrirUnNegocio, type UsoDeCupo } from "#modulos/identidad";
+import { abrirNegocioNuevo, anotarAvisoDePrivacidad, detallarRubro, gastarCupos, leerCuenta, permitirAlta, registrarCuenta, verificarPase, type IdsDelNegocioNuevo, type RechazoAlAbrirUnNegocio, type UsoDeCupo } from "#modulos/identidad";
 import { prestar } from "./base/conexion.ts";
 import { LIMITES_DEL_SERVICIO } from "./configuracion.ts";
 import type { Piezas, RechazoAlEntrar } from "./entrar.ts";
@@ -92,6 +92,11 @@ export interface DatosDelAlta {
   readonly proveedorCuentaId: string;
   readonly correo: string;
   readonly nombre: string;
+  /**
+   * El aviso de privacidad que mostró «Abra su negocio con Google», ya revisado
+   * contra los publicados (aviso.ts). null si la página no dijo uno conocido.
+   */
+  readonly aviso: string | null;
 }
 
 /**
@@ -111,9 +116,18 @@ export async function permitirLaAlta(piezas: Piezas, correo: string, cupos: read
   });
 }
 
-/** Registra en Coddvisor la cuenta que el proveedor acaba de crear. Se puede repetir. */
-export async function registrarLaCuentaNueva(piezas: Piezas, alta: DatosDelAlta): Promise<string> {
-  return await prestar(piezas.repartidor, async (t) => await registrarCuenta(t, piezas.firmar, { cuenta: nuevoUuid7(piezas.reloj), ...alta }));
+/**
+ * Registra en Coddvisor la cuenta que el proveedor acaba de crear y, en la
+ * misma transacción, el aviso de privacidad que le mostró la página, si se
+ * sabe. La base lo anota solo si la cuenta nació en esta transacción: la de
+ * quien vuelve a pasar por el alta queda como estaba. Se puede repetir.
+ */
+export async function registrarLaCuentaNueva(piezas: Piezas, { aviso, ...alta }: DatosDelAlta): Promise<string> {
+  return await prestar(piezas.repartidor, async (t) => {
+    const cuenta = await registrarCuenta(t, piezas.firmar, { cuenta: nuevoUuid7(piezas.reloj), ...alta });
+    if (aviso !== null) await anotarAvisoDePrivacidad(t, piezas.firmar, { cuenta, avisoVersion: aviso });
+    return cuenta;
+  });
 }
 
 // ---------------------------------------------------------------------------

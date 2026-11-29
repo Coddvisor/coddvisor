@@ -11,8 +11,9 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { LIMITES_DE_CONFIGURACION } from "#modulos/configuracion";
 import { abrirNegocio, campoTexto, campoTextoOpcional, campoUuid, LIMITES_DE_IDENTIDAD } from "#modulos/identidad";
+import { AVISOS_PUBLICADOS } from "../aviso.ts";
 import { COOKIES } from "../rutas/http.ts";
-import { PAGINAS, RUTAS } from "../rutas/rutas.ts";
+import { AVISO_EN_LA_IDA, PAGINAS, RUTAS } from "../rutas/rutas.ts";
 import { TURNSTILE_DE_PRUEBA } from "./turnstile-falso.ts";
 import { montarEntrar, type Montaje } from "./montaje.ts";
 import { CODIGO_DE_PRUEBA, CONTRASENA_DE_EJEMPLO } from "./ejemplo.ts";
@@ -57,9 +58,9 @@ const filas = async (texto: string, parametros: readonly unknown[] = []) => (awa
 const cuantas = async (texto: string, parametros: readonly unknown[] = []): Promise<number> => Number((await filas(texto, parametros))[0]?.["n"]);
 
 /** «Abra su negocio» desde la pantalla de entrar: la cuenta nueva nace en el proveedor de prueba y vuelve. */
-async function cuentaNueva(): Promise<Jarro> {
+async function cuentaNueva(camino: string = RUTAS.abrirCuenta): Promise<Jarro> {
   const jarro: Jarro = new Map();
-  const ida = await pedir(RUTAS.abrirCuenta, { jarro });
+  const ida = await pedir(camino, { jarro });
   assert.equal(ida.status, 303);
   guardar(jarro, ida);
   const vuelta = m.proveedor.simularAlta(new URL(ida.headers.get("location") ?? "", ORIGEN), ORIGEN);
@@ -113,6 +114,45 @@ describe("la cuenta nueva", () => {
     // Todavía no tiene negocios: la lista vacía ofrece abrir uno.
     const lista = await json(await pedir(RUTAS.negocios, { jarro }));
     assert.deepEqual(lista["negocios"], []);
+  });
+
+  // La página dice en la ida qué aviso de privacidad mostró. El servicio lo
+  // anota solo si es uno publicado: la página y el servicio se publican por
+  // separado, y una cuenta no guarda un aviso que nadie sabe si vio.
+  describe("el aviso de privacidad que se le mostró", () => {
+    const avisoDeLaUltima = async (): Promise<unknown> => {
+      const nueva = m.proveedor.altas.at(-1);
+      assert.ok(nueva);
+      const [fila] = await filas("select aviso_version from control.cuenta where proveedor_cuenta_id = $1", [nueva.proveedor]);
+      return fila?.["aviso_version"];
+    };
+    const idaCon = (aviso: string): string => `${RUTAS.abrirCuenta}?${new URLSearchParams({ [AVISO_EN_LA_IDA]: aviso }).toString()}`;
+    const [publicado = ""] = Object.keys(AVISOS_PUBLICADOS);
+
+    it("se guarda con la cuenta si es uno publicado", async () => {
+      await cuentaNueva(idaCon(publicado));
+      assert.equal(await avisoDeLaUltima(), publicado);
+    });
+
+    it("si la página no dice ninguno, o dice uno que no se publicó, la cuenta queda sin versión", async () => {
+      await cuentaNueva();
+      assert.equal(await avisoDeLaUltima(), null);
+      await cuentaNueva(idaCon("es-PE/2099-01-01"));
+      assert.equal(await avisoDeLaUltima(), null);
+    });
+
+    it("un aviso puesto a mano en la cookie de la ida tampoco se guarda si no se publicó", async () => {
+      const jarro: Jarro = new Map();
+      const ida = await pedir(idaCon(publicado), { jarro });
+      guardar(jarro, ida);
+      const cookie = jarro.get(COOKIES.google) ?? "";
+      assert.ok(cookie.endsWith(`.${publicado}`), cookie);
+      jarro.set(COOKIES.google, cookie.replace(publicado, "es-PE/2099-01-01"));
+      const vuelta = new URL(m.proveedor.simularAlta(new URL(ida.headers.get("location") ?? "", ORIGEN), ORIGEN) ?? "");
+      const r = await pedir(vuelta.pathname + vuelta.search, { jarro });
+      assert.equal(r.status, 303);
+      assert.equal(await avisoDeLaUltima(), null);
+    });
   });
 
   it("una vuelta sin el estado de la ida no crea nada", async () => {
