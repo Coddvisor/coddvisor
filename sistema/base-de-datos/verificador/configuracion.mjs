@@ -106,6 +106,10 @@ export const configuracion = {
     // lista vieja no pisa una corrección ni trae lo que el sitio archivó.
     'comunidad.edicion',
     'comunidad.copia_de_guia',
+    // Cuándo corre la copia de las guías (quinta solicitud): de cada país, quién la
+    // tomó y hasta qué marca ya se copió todo. La aplicación no la lee: la toma y
+    // la termina por sus puertas.
+    'comunidad.copia_de_las_guias',
   ],
 
   // BD-16. La segunda lista de afuera: las tablas de clase comun, que son de
@@ -240,6 +244,8 @@ export const configuracion = {
       'comunidad.edicion': ['SELECT', 'INSERT'],
       'comunidad.fuente': ['SELECT', 'INSERT'],
       'comunidad.copia_de_guia': ['SELECT', 'INSERT', 'UPDATE'],
+      // Y la fila de cada país que dice cuándo corre la copia de las guías.
+      'comunidad.copia_de_las_guias': ['SELECT', 'INSERT', 'UPDATE'],
     },
   },
 
@@ -347,6 +353,9 @@ export const configuracion = {
     // comunidad, que toma quien migra.
     'comunidad.recibir_de_guia': ['coddvisor_app'],
     'comunidad.quitar_de_guia': ['coddvisor_app'],
+    'comunidad.tomar_la_copia_de_guias': ['coddvisor_app'],
+    'comunidad.terminar_la_copia_de_guias': ['coddvisor_app'],
+    'comunidad.tambien_de_guia': ['coddvisor_app'],
   },
 
   // BD-05. Quién pregunta el permiso de quien actúa. Solo la entrada de abajo
