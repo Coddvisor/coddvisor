@@ -28,11 +28,14 @@
   }
 
   /* Un número que cuenta hasta su valor. Cada cuenta lleva su propia ficha: si otra cuenta o un
-     texto (el del Nuevo RUS) toma el número mientras cuenta, la anterior se detiene sin escribir. */
+     texto (el del Nuevo RUS) toma el número mientras cuenta, la anterior se detiene sin escribir. Pero
+     si la cuenta que va ya va hacia ese mismo valor, sigue: al tocar un botón, el navegador avisa dos
+     veces («input» y «change»), y la segunda no debe cortar la cuenta que empezó la primera. */
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
   function contar(el, c) {
     if (menos || !animados) { el.textContent = soles(c); return; }
     var antes = animados.get(el);
+    if (antes && antes.hasta === c) return;
     var desde = antes ? antes.hasta : c;
     var esta = { hasta: c };
     animados.set(el, esta);

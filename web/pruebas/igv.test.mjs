@@ -196,6 +196,17 @@ test('en el Nuevo RUS la pantalla no muestra ningún IGV', () => {
   assert.equal(p.de('[data-r="por-que"]').hidden, true, 'no se divide entre 1.18');
 });
 
+test('al tocar un botón, el número grande cuenta hasta su valor, y no salta', () => {
+  // El navegador avisa dos veces al tocar un botón, «input» y «change»: la segunda no debe cortar la
+  // cuenta que empezó la primera.
+  const p = pagina({ animar: true });
+  p.elegir({ incluye: 'no' });
+  p.avanzar(100);
+  assert.ok(!['S/ 18.00', 'S/ 21.24'].includes(p.r('igv')), `a medio camino, no ${p.r('igv')}`);
+  p.avanzar(1000);
+  assert.equal(p.r('igv'), 'S/ 21.24');
+});
+
 test('elegir el Nuevo RUS mientras el número grande cuenta deja «No cobra IGV» (el caso de la #125)', () => {
   // Antes de la #125, la cuenta que ya había empezado seguía y terminaba escribiendo un IGV, por
   // ejemplo «S/ 13.73», bajo el rótulo «Nuevo RUS».

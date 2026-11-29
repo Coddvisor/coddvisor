@@ -192,6 +192,17 @@ test('la pantalla: con menos de 4 horas diarias no hay CTS', () => {
   assert.equal(p.r('frase'), 'Con menos de 4 horas diarias en promedio, no corresponde CTS.');
 });
 
+test('al tocar un botón, el número grande cuenta hasta su valor, y no salta', () => {
+  // El navegador avisa dos veces al tocar un botón, «input» y «change»: la segunda no debe cortar la
+  // cuenta que empezó la primera. La revisión independiente lo vio en la vista previa de la #135.
+  const p = pagina({ animar: true });
+  p.elegir({ regimen: 'pequena' });
+  p.avanzar(100);
+  assert.ok(!['S/ 875.00', 'S/ 406.25'].includes(p.r('cts')), `a medio camino, no ${p.r('cts')}`);
+  p.avanzar(1000);
+  assert.equal(p.r('cts'), 'S/ 406.25');
+});
+
 test('elegir «Micro» mientras el número grande cuenta deja S/ 0.00, no la cifra de antes', () => {
   // La misma falla que la #125 arregló en el IGV: la cuenta que iba hacia S/ 406.25 seguía y terminaba
   // escribiéndola junto a «no deposita CTS».

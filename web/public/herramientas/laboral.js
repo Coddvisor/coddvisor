@@ -240,11 +240,14 @@
   try { menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
   /** El número grande cuenta hasta su valor. Cada cuenta lleva su propia ficha: si otra cuenta o un
-      texto (L.escribir) toma el número mientras cuenta, la anterior se detiene sin escribir. Es lo
-      mismo que hace el IGV desde la #125. */
+      texto (L.escribir) toma el número mientras cuenta, la anterior se detiene sin escribir. Pero si
+      la cuenta que va ya va hacia ese mismo valor, sigue: al tocar un botón, el navegador avisa dos
+      veces («input» y «change»), y la segunda no debe cortarla. Es lo mismo que hacen el IGV y el
+      cierre de caja. */
   L.contar = function (el, c) {
     if (menos || !animados) { el.textContent = L.soles(c); return; }
     var antes = animados.get(el);
+    if (antes && antes.hasta === c) return;
     var desde = antes ? antes.hasta : c;
     var esta = { hasta: c };
     animados.set(el, esta);

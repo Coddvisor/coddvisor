@@ -58,13 +58,15 @@
 
   /* Un número que cuenta hasta su valor (sin animación si se pidió menos movimiento). Cada cuenta lleva
      su propia ficha: si otra cuenta o el «—» toman el número mientras cuenta, la anterior se detiene
-     sin escribir. Es lo mismo que hacen el IGV desde la #125 y las laborales (laboral.js). */
+     sin escribir. Si ya va hacia ese mismo valor, sigue. Es lo mismo que hacen el IGV y las laborales
+     (laboral.js). */
   var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
   function contar(el, c, conSigno) {
     if (!el) return;
     if (c == null) { if (animados) animados.delete(el); el.textContent = '—'; return; }
     if (menos || !animados) { el.textContent = C.soles(c, conSigno); return; }
     var antes = animados.get(el);
+    if (antes && antes.hasta === c) return;
     var desde = antes ? antes.hasta : c;
     var esta = { hasta: c };
     animados.set(el, esta);
