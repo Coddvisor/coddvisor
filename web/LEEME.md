@@ -461,15 +461,23 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    Lima). La del sello del libro va después, aunque su archivo va antes (ver «Libro de
    reclamaciones», «Para encenderlo», paso 4).
 5. **Para la comunidad**, aplicar `supabase/migraciones/20261129020000_sitio_preguntas_para_la_comunidad.sql`,
-   con el mismo conector y después de aprobar su solicitud. Agrega
+   con el mismo conector y después de aprobar su solicitud. **Antes, el aviso de privacidad
+   (`src/pages/privacidad.astro`) tiene que decir que las preguntas de las guías se muestran también
+   en la comunidad**: desde que se aplica, cualquiera puede bajar todas las publicadas, también las
+   que pasan de las 20 que muestra cada guía. La migración agrega
    `public.sitio_preguntas_para_la_comunidad`, que entrega todas las preguntas publicadas de a
-   páginas, con lo mismo que muestra la página, la ruta de su guía y su último cambio: así la
-   comunidad (`comunidad.coddvisor.com`) las copia cada hora. No cambia nada de lo que se ve ni hace
-   falta volver a publicar el sitio. **Se puede aplicar antes que la del sello y la del aviso de tope
-   del libro**, aunque su archivo va después: no toca nada de lo que ellas tocan, y
-   `pruebas/preguntas-para-la-comunidad.test.mjs` la aplica en ese orden y exige que la base quede
-   igual que con los archivos por nombre. Si una migración nueva del sitio llega a tocar lo mismo
-   que el libro, esa prueba deja de ser suficiente: revise el orden antes de aplicarla.
+   páginas, con la marca de su último cambio, y, de las que cambiaron, lo mismo que muestra la página
+   y la ruta de su guía: así la comunidad (`comunidad.coddvisor.com`) las copia cada hora. La marca
+   (`sitio.preguntas.cambiada_en`) la pone la base cada vez que cambia lo que se publica de una
+   pregunta, también por fuera del panel. Una migración que cambie la regla de
+   `sitio.pregunta_publica` tiene que subirla ella misma en las preguntas que cambian. No cambia nada
+   de lo que se ve ni hace falta volver a publicar el sitio. **Se puede aplicar antes que la del sello
+   y la del aviso de tope del libro**, aunque su archivo va después: no toca ninguna tabla ni función
+   de las que ellas tocan, y `pruebas/preguntas-para-la-comunidad.test.mjs` la aplica en ese orden y
+   exige que la estructura quede igual (funciones, tablas, columnas, reglas, comentarios, índices,
+   políticas, disparadores y ajustes) que con los archivos por nombre. Si una migración nueva del
+   sitio llega a tocar lo mismo que el libro, esa prueba deja de ser suficiente: revise el orden antes
+   de aplicarla.
 
 ## Libro de reclamaciones
 

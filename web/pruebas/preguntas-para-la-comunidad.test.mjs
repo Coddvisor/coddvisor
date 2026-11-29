@@ -20,7 +20,7 @@ const LLAVES = ['id', 'texto', 'sin_firma', 'firma_nombre', 'firma_rol', 'rubro'
 const anon = (db, sql, params = []) => como(db, 'anon', `SELECT ${sql} AS r`, params).then((x) => x.rows[0].r);
 const equipo = (db, sql, params = []) =>
   como(db, 'authenticated', `SELECT ${sql} AS r`, params, { usuario: ID_SOPORTE }).then((x) => x.rows[0].r);
-const pagina = (db, despues = null) => anon(db, 'public.sitio_preguntas_para_la_comunidad($1)', [despues]);
+const pagina = (db, despues = null, desde = null) => anon(db, 'public.sitio_preguntas_para_la_comunidad($1, $2)', [despues, desde]);
 
 const idDe = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const claveDe = (n) => 'enlace-propio-de-prueba-'.padEnd(40, 'k') + n;
@@ -44,11 +44,11 @@ async function baseConPreguntas() {
 }
 
 // Recorre todas las páginas, como la copia.
-async function todas(db) {
+async function todas(db, desde = null) {
   const vistas = [];
   let despues = null;
   for (let i = 0; i < 100; i += 1) {
-    const p = await pagina(db, despues);
+    const p = await pagina(db, despues, desde);
     vistas.push(...p.preguntas);
     if (p.siguiente === null) return { vistas, paginas: i + 1 };
     despues = p.siguiente;
@@ -63,14 +63,24 @@ test('sin preguntas publicadas, una página vacía y sin siguiente', async () =>
 
 test('recorre todas las publicadas de todas las guías, cada una una vez, de a páginas del tamaño del ajuste', async () => {
   const db = await baseConPreguntas();
-  await db.exec(`UPDATE sitio.ajustes SET valor = '2' WHERE clave = 'preguntas_por_pagina_de_la_comunidad'`);
-  for (let n = 1; n <= 5; n += 1) await pregunta(db, n, { ruta: n % 2 ? '/blog/remype/' : '/herramientas/cts/' });
-  await pregunta(db, 6, { estado: 'nueva' });
-  await pregunta(db, 7, { estado: 'archivada' });
+  await db.exec(`UPDATE sitio.ajustes SET valor = '100' WHERE clave = 'preguntas_por_pagina_de_la_comunidad'`);
+  for (let n = 1; n <= 205; n += 1) await pregunta(db, n, { ruta: n % 2 ? '/blog/remype/' : '/herramientas/cts/' });
+  await pregunta(db, 206, { estado: 'nueva' });
+  await pregunta(db, 207, { estado: 'archivada' });
   const { vistas, paginas } = await todas(db);
   assert.equal(paginas, 3);
-  assert.deepEqual(vistas.map((q) => q.id), [1, 2, 3, 4, 5].map(idDe), 'ni la que espera respuesta ni la archivada');
-  assert.deepEqual(vistas.map((q) => q.ruta), ['/blog/remype/', '/herramientas/cts/', '/blog/remype/', '/herramientas/cts/', '/blog/remype/']);
+  assert.deepEqual(vistas.map((q) => q.id), Array.from({ length: 205 }, (_, i) => idDe(i + 1)), 'ni la que espera respuesta ni la archivada');
+  assert.equal(vistas[1].ruta, '/herramientas/cts/');
+});
+
+test('el tamaño de la página se topa entre 100 y 2000, diga lo que diga el ajuste', async () => {
+  const db = await baseConPreguntas();
+  for (let n = 1; n <= 101; n += 1) await pregunta(db, n);
+  for (const valor of ['0', '-5', '1', 'abc', '3.0', '2147483647', '99999999999']) {
+    await db.query(`UPDATE sitio.ajustes SET valor = $1 WHERE clave = 'preguntas_por_pagina_de_la_comunidad'`, [valor]);
+    const p = await pagina(db);
+    assert.ok([100, 101].includes(p.preguntas.length), `con «${valor}» trae ${p.preguntas.length}`);
+  }
 });
 
 test('más de las 20 por guía que muestra la página', async () => {
@@ -96,23 +106,53 @@ test('cada pregunta trae lo mismo que la página y su ruta: nunca el correo ni q
   assert.ok(!JSON.stringify(con).includes('soporte@coddvisor.com'));
 });
 
-test('«cambiada_en» sube con cada cambio del equipo: corregir la pregunta o editar la respuesta', async () => {
+test('la marca sube con cada cambio de lo que se publica, la pone la base y nunca baja', async () => {
   const db = await baseConPreguntas();
   await pregunta(db, 1);
   const marca = async () => (await pagina(db)).preguntas[0].cambiada_en;
-  const primera = await marca();
-  await db.query(`INSERT INTO sitio.preguntas_cambios (pregunta_id, en, quien, accion) VALUES ($1, now() + interval '1 minute', 'soporte@coddvisor.com', 'corregir_pregunta')`, [idDe(1)]);
-  const despues = await marca();
-  assert.ok(despues > primera, 'una corrección mueve la marca');
+  const marcas = [await marca()];
+  await equipo(db, 'public.sitio_corregir_pregunta($1, $2)', [idDe(1), 'Una pregunta corregida, sin el dato que traía.']);
+  marcas.push(await marca());
+  await equipo(db, 'public.sitio_responder_pregunta($1, $2)', [idDe(1), 'Otra respuesta del equipo, corregida.']);
+  marcas.push(await marca());
+  await anon(db, 'public.sitio_a_mi_tambien($1)', [idDe(1)]);
+  assert.equal(await marca(), marcas.at(-1), '«A mí también me pasa» no la mueve');
+  await db.exec(`UPDATE sitio.tamanos SET es_visible = false WHERE codigo = '2-5'`);
+  marcas.push(await marca());
+  assert.equal((await pagina(db)).preguntas[0].tamano, null, 'el tamaño que ya no se publica');
+  // Un cambio hecho por fuera del panel también la mueve: la pone la base.
+  await db.query(`UPDATE sitio.preguntas SET respuesta = 'Corregida por una migración.' WHERE id = $1`, [idDe(1)]);
+  marcas.push(await marca());
+  for (let i = 1; i < marcas.length; i += 1) assert.ok(marcas[i] > marcas[i - 1], `el cambio ${i} subió la marca`);
+  // Archivar y devolver también la suben, aunque mientras está archivada no sale.
+  await equipo(db, 'public.sitio_archivar_pregunta($1, $2)', [idDe(1), 'datos_personales']);
+  assert.deepEqual((await pagina(db)).preguntas, []);
+  await equipo(db, 'public.sitio_archivar_pregunta($1, $2)', [idDe(1), null]);
+  assert.ok(await marca() > marcas.at(-1));
+  // Nadie la baja a mano.
+  await db.query(`UPDATE sitio.preguntas SET cambiada_en = '2020-01-01', texto = 'Otro texto de la pregunta, más largo.' WHERE id = $1`, [idDe(1)]);
+  assert.ok(new Date(await marca()) > new Date('2026-01-01'));
 });
 
-test('la lee anon, como el sitio; el tamaño de la página no se cambia desde Configuración', async () => {
+test('con «cambiadas desde», trae entero solo lo que cambió; de lo demás, el id y la marca', async () => {
   const db = await baseConPreguntas();
-  const { rows: [r] } = await db.query(`SELECT has_function_privilege('anon', 'public.sitio_preguntas_para_la_comunidad(uuid)', 'execute') AS anon,
-                                               has_function_privilege('authenticated', 'public.sitio_preguntas_para_la_comunidad(uuid)', 'execute') AS autenticado`);
+  for (let n = 1; n <= 3; n += 1) await pregunta(db, n);
+  const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en) AS cambiada_en FROM sitio.preguntas`)).rows;
+  await equipo(db, 'public.sitio_corregir_pregunta($1, $2)', [idDe(2), 'La pregunta dos, corregida por el equipo.']);
+  const { preguntas } = await pagina(db, null, desde);
+  assert.deepEqual(preguntas.map((q) => Object.keys(q).length > 2), [false, true, false]);
+  assert.deepEqual(Object.keys(preguntas[0]).sort(), ['cambiada_en', 'id']);
+  assert.equal(preguntas[1].texto, 'La pregunta dos, corregida por el equipo.');
+});
+
+test('la lee anon, como el sitio; el tamaño de la página tiene su rango', async () => {
+  const db = await baseConPreguntas();
+  const firma = 'public.sitio_preguntas_para_la_comunidad(uuid, timestamptz)';
+  const { rows: [r] } = await db.query(`SELECT has_function_privilege('anon', $1, 'execute') AS anon,
+                                               has_function_privilege('authenticated', $1, 'execute') AS autenticado`, [firma]);
   assert.deepEqual(r, { anon: true, autenticado: false });
   const { rows: [a] } = await db.query(`SELECT minimo, maximo FROM sitio.ajustes WHERE clave = 'preguntas_por_pagina_de_la_comunidad'`);
-  assert.deepEqual(a, { minimo: null, maximo: null });
+  assert.deepEqual(a, { minimo: 100, maximo: 2000 });
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -139,6 +179,15 @@ async function foto(db) {
     disparadores: await q(`SELECT tgrelid::regclass::text AS t, tgname, pg_get_triggerdef(oid) AS d FROM pg_trigger
                             WHERE NOT tgisinternal ORDER BY 1, 2`),
     ajustes: await q(`SELECT clave, valor, minimo, maximo FROM sitio.ajustes ORDER BY clave`),
+    comentarios: await q(`SELECT 'pg_class' AS clase, c.oid::regclass::text AS o, d.objsubid, d.description FROM pg_description d
+                           JOIN pg_class c ON c.oid = d.objoid AND d.classoid = 'pg_class'::regclass
+                          WHERE c.relnamespace IN ('sitio'::regnamespace, 'public'::regnamespace)
+                          UNION ALL
+                         SELECT 'pg_proc', p.oid::regprocedure::text, d.objsubid, d.description FROM pg_description d
+                           JOIN pg_proc p ON p.oid = d.objoid AND d.classoid = 'pg_proc'::regclass
+                          WHERE p.pronamespace IN ('sitio'::regnamespace, 'public'::regnamespace) ORDER BY 1, 2, 3`),
+    indices: await q(`SELECT schemaname, tablename, indexname, indexdef FROM pg_indexes WHERE schemaname IN ('sitio', 'public') ORDER BY 1, 2, 3`),
+    politicas: await q(`SELECT schemaname, tablename, policyname, cmd, roles::text, qual, with_check FROM pg_policies ORDER BY 1, 2, 3`),
   };
 }
 
