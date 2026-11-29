@@ -873,7 +873,9 @@ construya le dará los pasos exactos:
    `CODDVISOR_COMUNIDAD_ORIGEN` (`https://comunidad.coddvisor.com`) y
    `CODDVISOR_SITIO_ORIGEN` (`https://www.coddvisor.com`). La segunda es la
    dirección única de cada página para Google; la tercera, adonde llevan las
-   guías, el libro de reclamaciones y la privacidad del pie.
+   guías, el libro de reclamaciones y la privacidad del pie. Después, abra
+   `comunidad.coddvisor.com`: si no se ve, una de las tres está mal escrita, y
+   el registro del servicio dice cuál.
 
 ## 21. Lo que cambió con la revisión de la primera solicitud
 
