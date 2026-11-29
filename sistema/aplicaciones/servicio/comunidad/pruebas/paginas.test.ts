@@ -95,7 +95,22 @@ const hiloLeido: HiloLeido = {
 };
 
 /** Un hilo cuya publicación quien la escribió retiró: siguen las respuestas de los demás. */
-const hiloRetirado: HiloLeido = { ...hiloLeido, publicacion: { ...hiloLeido.publicacion, texto: null, enCirculacion: false } };
+const hiloRetirado: HiloLeido = { ...hiloLeido, publicacion: { ...hiloLeido.publicacion, autor: perfil(101), texto: null, enCirculacion: false } };
+
+/**
+ * Un hilo de una guía que el equipo quitó (el sitio la archivó, o su corrección
+ * espera): la pregunta y la respuesta del equipo fuera, y siguen las de los demás.
+ */
+const hiloQuitado: HiloLeido = {
+  ...hiloLeido,
+  publicacion: { ...hiloLeido.publicacion, texto: null, enCirculacion: false, elegida: null },
+  respuestas: [
+    ...hiloLeido.respuestas.filter((r) => r.id === id(20)).map((r): RespuestaLeida => ({ ...r, texto: null, enCirculacion: false })),
+    { id: id(24), nivel: 2, padre: id(20), texto: "A mí el contador me dijo lo mismo.", autor: perfil(101), procedencia: { origen: "comunidad", guia: null, verificadaEl: null },
+      personas: 0, publicadoMs: AHORA - HORA, enCirculacion: true },
+  ],
+};
+const deUnaGuia: Autor = hiloLeido.publicacion.autor;
 
 const contexto = (textos: Textos): Contexto => ({ textos, idioma: IDIOMA, ahoraMs: AHORA, ...ORIGENES_DE_PRUEBA });
 
@@ -113,12 +128,14 @@ function paginas(textos: Textos): ReadonlyArray<{ readonly nombre: string; reado
     { nombre: "un hilo", html: paginaDelHilo(c, hiloLeido, firmas).seguro },
     { nombre: "un hilo sin respuestas", html: paginaDelHilo(c, { ...hiloLeido, respuestas: [], hayMas: false }, firmas).seguro },
     { nombre: "un hilo retirado", html: paginaDelHilo(c, hiloRetirado, firmas).seguro },
+    { nombre: "un hilo quitado por el equipo", html: paginaDelHilo(c, hiloQuitado, firmas).seguro },
     { nombre: "buscar, vacío", html: paginaDeBuscar(c, { estado: "vacia" }).seguro },
     { nombre: "buscar, largo", html: paginaDeBuscar(c, { estado: "larga", texto: PELIGROSO, tope: 100 }).seguro },
     { nombre: "buscar, hecho", html: paginaDeBuscar(c, { estado: "hecha", texto: PELIGROSO, hilos, hayMas: true, firmas }).seguro },
     { nombre: "buscar, sin nada", html: paginaDeBuscar(c, { estado: "hecha", texto: "nada", hilos: [], hayMas: false, firmas }).seguro },
     { nombre: "no existe", html: paginaDeNoExiste(c).seguro },
-    { nombre: "ya no está", html: paginaFuera(c).seguro },
+    { nombre: "ya no está", html: paginaFuera(c, perfil(101)).seguro },
+    { nombre: "ya no está, quitada por el equipo", html: paginaFuera(c, deUnaGuia).seguro },
     { nombre: "cerrada", html: paginaCerrada(c).seguro },
     { nombre: "error", html: paginaDeError(c).seguro },
   ];
@@ -143,7 +160,7 @@ const desescapar = (texto: string): string => texto.replace(/&(amp|lt|gt|quot|#3
 
 /** Lo que dicen los datos de muestra, que sí pueden aparecer tal cual. */
 const DATOS = [
-  ...hilos.map((h) => h.texto), hiloLeido.publicacion.texto ?? "", ...hiloLeido.respuestas.map((r) => r.texto ?? ""),
+  ...hilos.map((h) => h.texto), hiloLeido.publicacion.texto ?? "", ...[...hiloLeido.respuestas, ...hiloQuitado.respuestas].map((r) => r.texto ?? ""),
   "Rosa", luz.nombre ?? "", "Ana", `Su lista de clientes ${PELIGROSO}`, "Su lista de clientes", PELIGROSO, "nada",
 ].filter((t) => t !== "").sort((a, b) => b.length - a.length);
 
@@ -350,6 +367,25 @@ describe("lo que se dice", () => {
     assert.ok(!h.includes("¿Puedo mandar ofertas por WhatsApp?"));
     assert.match(h, /<meta name="robots" content="noindex">/);
     assert.ok(h.includes(`<title>${escapar(decirClave("comunidad.hilo.publicacion-retirada.titulo-de-la-pagina"))}</title>`));
+    assert.ok(!h.includes(decirClave("comunidad.hilo.publicacion-quitada-por-el-equipo")));
+  });
+
+  it("lo que quitó el equipo no dice que lo retiró quien lo escribió, ni por qué salió", () => {
+    const h = reales.find((p) => p.nombre === "un hilo quitado por el equipo")?.html ?? "";
+    assert.ok(h.includes(decirClave("comunidad.hilo.publicacion-quitada-por-el-equipo")));
+    assert.ok(h.includes(decirClave("comunidad.hilo.quitada-por-el-equipo")), "la respuesta del equipo también");
+    assert.ok(h.includes(escapar("A mí el contador me dijo lo mismo.")), "siguen las de los demás");
+    assert.ok(!h.includes(decirClave("comunidad.hilo.publicacion-retirada")) && !h.includes(decirClave("comunidad.hilo.retirada")));
+    assert.ok(!h.includes("¿Puedo mandar ofertas por WhatsApp?") && !h.includes("Solo a quienes se lo pidieron."));
+    assert.match(h, /<meta name="robots" content="noindex">/);
+    const fuera = reales.find((p) => p.nombre === "ya no está, quitada por el equipo")?.html ?? "";
+    assert.ok(fuera.includes(decirClave("comunidad.hilo.fuera.texto-del-equipo")));
+    assert.ok(!fuera.includes(decirClave("comunidad.hilo.fuera.texto")));
+    const deUnaPersona = reales.find((p) => p.nombre === "ya no está")?.html ?? "";
+    assert.ok(deUnaPersona.includes(decirClave("comunidad.hilo.fuera.texto")));
+    assert.ok(!deUnaPersona.includes(decirClave("comunidad.hilo.fuera.texto-del-equipo")));
+    // Lo de ejemplo también lo escribe el equipo.
+    assert.ok(paginaFuera(c, { autoria: "equipo", perfil: null, firmaDeGuia: null }).seguro.includes(decirClave("comunidad.hilo.fuera.texto-del-equipo")));
   });
 
   it("la búsqueda que encontró más de una página lo dice", () => {
@@ -418,7 +454,8 @@ describe("lo que se dice", () => {
   });
 
   it("las páginas que no se guardan en Google lo dicen; las que sí, dicen su dirección única", () => {
-    for (const nombre of ["no existe", "ya no está", "cerrada", "error", "buscar, hecho", "un hilo retirado", "un espacio", "inicio, con cursor"]) {
+    for (const nombre of ["no existe", "ya no está", "ya no está, quitada por el equipo", "cerrada", "error", "buscar, hecho", "un hilo retirado",
+      "un hilo quitado por el equipo", "un espacio", "inicio, con cursor"]) {
       const h = reales.find((p) => p.nombre === nombre)?.html ?? "";
       assert.match(h, /<meta name="robots" content="noindex">/, nombre);
       assert.doesNotMatch(h, /rel="canonical"/, nombre);

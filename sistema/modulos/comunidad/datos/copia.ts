@@ -1,8 +1,8 @@
 /**
  * Las puertas de la copia de las preguntas de las guías (comunidad-etapa-2.md,
  * sección 10), firmadas como el servicio: tomar la copia, recibir una pregunta
- * entera, poner al día el «A mí también me pasa» de una liviana, quitar la que
- * el sitio ya no publica y terminar la copia.
+ * entera, poner al día el «A mí también me pasa» de una liviana, apartar la que
+ * cambió y no entró, quitar la que el sitio ya no publica y terminar la copia.
  *
  * Promete:
  *   - cada función hace una sola llamada a su puerta, con los campos firmados en
@@ -78,6 +78,22 @@ export async function tambienDeGuia(t: Transaccion, firmar: Firmador, pais: stri
   select case when comunidad.tambien_de_guia($1::uuid, $2, $3::bigint, $4::integer, $5, $6, $7) then 1 else 0 end as hizo`,
   [id, pais, cambiadaMs, tambien, f.venceS, f.numero, f.firma]);
   if (fila === undefined) throw new TypeError("La puerta del «A mí también me pasa» no respondió.");
+  return entero(fila, "hizo") === 1;
+}
+
+/**
+ * Avisa que el cambio del sitio con esa marca no entró. Si lo copiado es más
+ * viejo, la pregunta y su respuesta esperan fuera de circulación, sin su texto,
+ * hasta que entre ese cambio u otro más nuevo. true solo si sacó algo de la vista
+ * ahora; false si no había nada a la vista que apartar: nunca se copió, ya se
+ * quitó, ya esperaba, o lo copiado es esa versión o una más nueva.
+ */
+export async function apartarDeGuia(t: Transaccion, firmar: Firmador, pais: string, id: string, cambiadaMs: number): Promise<boolean> {
+  const f = await firmar("comunidad_apartar_de_guia", [campoUuid(id), campoTexto(pais), campoEntero64(cambiadaMs)]);
+  const [fila] = await t.consultar(`
+  select case when comunidad.apartar_de_guia($1::uuid, $2, $3::bigint, $4, $5, $6) then 1 else 0 end as hizo`,
+  [id, pais, cambiadaMs, f.venceS, f.numero, f.firma]);
+  if (fila === undefined) throw new TypeError("La puerta para apartar una pregunta no respondió.");
   return entero(fila, "hizo") === 1;
 }
 

@@ -14,6 +14,7 @@ import { crearComunidad, PAIS, type Comunidad } from "../../../../modulos/comuni
 import { repartidorDePrueba } from "../../pruebas/repartidor-de-prueba.ts";
 import { copiarLasGuias, msDeMarca, type ResultadoDeLaCopia } from "../copia.ts";
 import { CAMINO_DE_LA_COPIA, crearLaComunidad, ENCABEZADO_DEL_RELOJ, PREFIJO_DE_LA_COMUNIDAD, RELOJ_DE_LA_COPIA } from "../rutas.ts";
+import { TEXTOS } from "../textos.ts";
 
 const HORA_MS = 3_600_000;
 const DIA_MS = 24 * HORA_MS;
@@ -107,6 +108,17 @@ async function copiada(id: string): Promise<{ texto: string | null; tambien: num
   });
 }
 
+/** La página de una pregunta copiada, como la ve quien lee la comunidad. */
+async function hiloEnLaComunidad(id: string): Promise<{ estado: number; html: string }> {
+  const aporte = await c.comoQuienMigra(async (t) => String((await t.consultar(`select comunidad.id_de_lo_cargado('guia', $1)::text as id`, [id]))[0]?.["id"]));
+  const atender = crearLaComunidad({
+    repartidor: repartidorDePrueba(c.db, { enFila: true }), firmar: c.firmar, pais: PAIS,
+    origen: "https://comunidad.ejemplo.test", sitio: "https://www.ejemplo.test", anotarFallo: (e) => { fallos.push(e); },
+  });
+  const r = await atender(new Request(`https://funcion.ejemplo.test${PREFIJO_DE_LA_COMUNIDAD}/hilo/${aporte}`));
+  return { estado: r.status, html: await r.text() };
+}
+
 const codigos = (): (string | null)[] => fallos.map((f) => (typeof f === "object" && f !== null && "code" in f ? String(f.code) : null));
 
 before(async () => { c = await crearComunidad(); });
@@ -119,7 +131,7 @@ describe("la copia de las guías", () => {
 
   it("la primera vez copia todas, de a páginas, enteras y con la clave pública del sitio", async () => {
     const r = await copiar(sitio.pedir);
-    assert.deepEqual(r, { estado: "terminada", enteras: 5, livianas: 0, fallidas: 0, quitadas: 0, cortePuesto: true });
+    assert.deepEqual(r, { estado: "terminada", enteras: 5, livianas: 0, fallidas: 0, apartadas: 0, quitadas: 0, cortePuesto: true });
     assert.deepEqual(sitio.pedidos.map((p) => p.desde), [null, null, null]);
     assert.ok(sitio.pedidos.every((p) => p.apikey === SITIO.clavePublica));
     for (const q of preguntas) assert.equal((await copiada(q.id))?.texto, q.texto);
@@ -228,12 +240,25 @@ describe("lo que falla en una pregunta", () => {
 });
 
 describe("lo que se quita, con cuidado", () => {
+  /** El corte de lo liviano, en milisegundos, como lo lee quien migra. */
+  const corte = async (): Promise<number> => Number(await c.comoQuienMigra(async (t) =>
+    (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias where pais_codigo = $1`, [PAIS]))[0]?.["c"]));
+  /** Una pregunta con una marca vieja, copiada entera: sin corte, la primera vez viaja entera. */
+  const copiadaHace = async (haceMs: number, datos: Partial<DelSitio> = {}): Promise<DelSitio> => {
+    await pasaLaHora();
+    await c.comoQuienMigra(async (t) => { await t.consultar(`update comunidad.copia_de_las_guias set liviano_hasta_en = null where pais_codigo = $1`, [PAIS]); });
+    const q = delSitio(haceMs, datos);
+    await copiar(sitioDePrueba([q]).pedir);
+    assert.equal((await copiada(q.id))?.texto, q.texto);
+    return q;
+  };
+
   it("un texto que la comunidad no acepta, de una pregunta nunca copiada, se anota sin sacarla para siempre ni dejar clavado el corte", async () => {
     await pasaLaHora();
     const conEnlace = delSitio(30 * 60_000, { texto: "¿Alguien sabe? Lo leí en sunat.gob.pe y no lo entiendo bien." });
     const buena = delSitio(0);
     const r = await copiar(sitioDePrueba([conEnlace, buena]).pedir);
-    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.quitadas] : null, [1, 0]);
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.apartadas, r.quitadas] : null, [1, 0, 0], "nada a la vista que apartar");
     assert.deepEqual(codigos(), ["CV327"]);
     const corte = await c.comoQuienMigra(async (t) => (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
     assert.ok(Number(corte) > (msDeMarca(conEnlace.cambiadaEn) ?? 0), "el corte siguió adelante");
@@ -246,18 +271,106 @@ describe("lo que se quita, con cuidado", () => {
     assert.equal((await copiada(conEnlace.id))?.texto, conEnlace.texto);
   });
 
-  it("si el equipo corrige en el sitio una pregunta ya copiada y el texto nuevo no se acepta, la versión vieja deja de verse", async () => {
+  it("si el equipo corrige en el sitio una pregunta ya copiada y lo nuevo no se acepta, la versión vieja deja de verse hasta que se arregle", async () => {
+    const q = await copiadaHace(3 * HORA_MS, { texto: "Mi ayudante, con DNI 41234567, entró en enero. ¿Qué régimen tiene ahora que me inscribí en el REMYPE?" });
+    await pasaLaHora();
+    // El equipo le quita el DNI, pero la respuesta nueva nombra un dominio: no entra.
+    // Otra pregunta, más nueva, lleva el corte después de esta.
+    q.texto = "Mi ayudante entró en enero. ¿Qué régimen tiene ahora que me inscribí en el REMYPE?";
+    q.respuesta = "Revise los detalles en sunat.gob.pe antes de inscribirse en el régimen.";
+    q.cambiadaEn = marcaHace(90 * 60_000);
+    const sitio = sitioDePrueba([q, delSitio(0)]);
+    const r = await copiar(sitio.pedir);
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.apartadas, r.quitadas] : null, [1, 1, 0]);
+    assert.deepEqual(codigos(), ["CV327"]);
+    assert.equal((await copiada(q.id))?.texto, null, "la versión con el DNI ya no se ve");
+    assert.ok(await corte() > (msDeMarca(q.cambiadaEn) ?? 0), "no baja el corte: se arregla en el sitio");
+    // La página dice que la quitó el equipo, sin decir por qué, y le pide a Google que la olvide.
+    const fuera = await hiloEnLaComunidad(q.id);
+    assert.equal(fuera.estado, 410);
+    assert.ok(fuera.html.includes(TEXTOS["comunidad.hilo.fuera.texto-del-equipo"]));
+    assert.ok(!fuera.html.includes(TEXTOS["comunidad.hilo.fuera.texto"]) && !fuera.html.includes("41234567"));
+    // La hora siguiente, sin cambios en el sitio, llega liviana: la base ya sabe que esa
+    // versión no entró. No cuenta como falla ni baja el corte (antes alternaba cada hora).
+    await pasaLaHora();
+    q.tambien = 2;
+    fallos = [];
+    const intermedia = await copiar(sitio.pedir);
+    assert.deepEqual(intermedia.estado === "terminada" ? [intermedia.livianas >= 1, intermedia.fallidas, intermedia.apartadas] : null, [true, 0, 0]);
+    assert.ok(await corte() > (msDeMarca(q.cambiadaEn) ?? 0));
+    assert.equal((await copiada(q.id))?.texto, null);
+    // El equipo arregla la respuesta en el sitio: vuelve corregida, en la misma dirección.
+    await pasaLaHora();
+    q.respuesta = "Revise los detalles en la página de SUNAT antes de inscribirse en el régimen.";
+    q.cambiadaEn = marcaHace(0, "999999");
+    const r2 = await copiar(sitio.pedir);
+    assert.deepEqual(r2.estado === "terminada" ? [r2.fallidas, r2.apartadas, r2.quitadas] : null, [0, 0, 0]);
+    assert.deepEqual([(await copiada(q.id))?.texto, (await copiada(q.id))?.tambien], [q.texto, 2]);
+    const vuelta = await hiloEnLaComunidad(q.id);
+    assert.equal(vuelta.estado, 200);
+    assert.ok(vuelta.html.includes("la página de SUNAT") && !vuelta.html.includes("41234567"));
+  });
+
+  it("una pregunta copiada que pasa a una guía que la comunidad no conoce deja de verse, y vuelve entera con la misma marca", async () => {
     await pasaLaHora();
     const q = delSitio(0);
-    const sitio = sitioDePrueba([q, delSitio(0)]);
-    await copiar(sitio.pedir);
+    await copiar(sitioDePrueba([q]).pedir);
+    await pasaLaHora();
+    q.ruta = "/blog/una-guia-que-todavia-no-llega/";
+    q.cambiadaEn = marcaHace(0, "999999");
+    const r = await copiar(sitioDePrueba([q]).pedir);
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.apartadas] : null, [1, 1]);
+    assert.deepEqual(codigos(), ["CV330"]);
+    assert.equal((await copiada(q.id))?.texto, null);
+    // El equipo la devuelve a su guía: entra con esa misma marca. (Si en cambio la guía nueva
+    // llegara con su migración, no volvería: lo copiado no cambia de guía, CV332.)
+    await pasaLaHora();
+    q.ruta = "/blog/remype/";
+    await copiar(sitioDePrueba([q]).pedir);
     assert.equal((await copiada(q.id))?.texto, q.texto);
+  });
+
+  it("lo liviano con una marca más nueva que lo copiado (un corte mal puesto) deja de verse si su «A mí también me pasa» creció, y viaja entero la vez siguiente", async () => {
+    const q = await copiadaHace(3 * HORA_MS);
+    await pasaLaHora();
+    // El equipo la corrigió, pero el corte quedó después de su marca nueva: llega liviana.
+    // Si su «A mí también me pasa» no creciera, la copia no llamaría a la base y no lo
+    // sabría: la marca copiada es reservada (está escrito como lo que no cubre).
+    q.texto = "Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con quien ya trabajaba conmigo?";
+    q.cambiadaEn = marcaHace(90 * 60_000);
+    q.tambien = 1;
+    await c.comoQuienMigra(async (t) => { await t.consultar(`update comunidad.copia_de_las_guias set liviano_hasta_en = tomada_en where pais_codigo = $1`, [PAIS]); });
+    const r = await copiar(sitioDePrueba([q, delSitio(0)]).pedir);
+    assert.deepEqual(r.estado === "terminada" ? [r.livianas, r.fallidas, r.apartadas] : null, [1, 1, 1]);
+    assert.equal((await copiada(q.id))?.texto, null, "lo viejo no se ve mientras tanto");
+    assert.ok(await corte() < (msDeMarca(q.cambiadaEn) ?? 0), "el corte bajó hasta antes de su marca");
+    await pasaLaHora();
+    await copiar(sitioDePrueba([q]).pedir);
+    assert.equal((await copiada(q.id))?.texto, q.texto);
+  });
+
+  it("si la base no deja apartar, lo anota y la pregunta vuelve a viajar entera, aunque el texto se arregle en el sitio", async () => {
+    const q = await copiadaHace(3 * HORA_MS);
     await pasaLaHora();
     q.respuesta = "Revise los detalles en sunat.gob.pe antes de inscribirse en el régimen.";
-    q.cambiadaEn = marcaHace(0, "999999");
-    const r = await copiar(sitio.pedir);
-    assert.equal(r.estado === "terminada" ? r.quitadas : null, 1);
-    assert.equal((await copiada(q.id))?.texto, null, "fuera de circulación");
+    q.cambiadaEn = marcaHace(90 * 60_000);
+    const firmar: typeof c.firmar = async (proposito, campos) => {
+      if (proposito === "comunidad_apartar_de_guia") throw new Error("La base no respondió.");
+      return await c.firmar(proposito, campos);
+    };
+    // Otra pregunta, más nueva, llevaría el corte después de esta si no bajara.
+    const sitio = sitioDePrueba([q, delSitio(0)]);
+    const r = await copiarLasGuias({
+      repartidor: repartidorDePrueba(c.db, { enFila: true }), firmar, pais: PAIS, sitio: SITIO, pedir: sitio.pedir, reloj: Date.now,
+      anotar: (e) => { fallos.push(e); },
+    });
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.apartadas] : null, [1, 0]);
+    assert.equal(fallos.length, 2);
+    assert.ok(await corte() < (msDeMarca(q.cambiadaEn) ?? 0), "el corte bajó: la vez siguiente se intenta de nuevo");
+    await pasaLaHora();
+    const r2 = await copiar(sitio.pedir);
+    assert.equal(r2.estado === "terminada" ? r2.apartadas : null, 1);
+    assert.equal((await copiada(q.id))?.texto, null, "la vez siguiente sí se aparta");
   });
 
   it("con dos fallas de marcas distintas en una vuelta, el corte queda antes de la más vieja", async () => {
@@ -273,16 +386,22 @@ describe("lo que se quita, con cuidado", () => {
     assert.ok(Number(corte) < Math.min(msDeMarca(vieja.cambiadaEn) ?? 0, msDeMarca(nueva.cambiadaEn) ?? 0));
   });
 
-  it("una pregunta que el sitio publica pero llega sin forma se anota y no se quita", async () => {
+  it("una pregunta que el sitio publica pero llega sin forma no se quita: si cambió, deja de verse hasta que llegue con forma", async () => {
     await pasaLaHora();
-    const q = delSitio(0);
-    await copiar(sitioDePrueba([q]).pedir);
+    const q = await copiadaHace(3 * HORA_MS);
     await pasaLaHora();
+    const respuesta = q.respuesta;
     q.respuesta = "";
-    q.cambiadaEn = marcaHace(0, "999999");
+    q.cambiadaEn = marcaHace(90 * 60_000);
     const r = await copiar(sitioDePrueba([q, delSitio(0)]).pedir);
-    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.quitadas] : null, [1, 0]);
-    assert.notEqual((await copiada(q.id))?.texto ?? null, null);
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.apartadas, r.quitadas] : null, [1, 1, 0]);
+    assert.equal((await copiada(q.id))?.texto, null);
+    // Se arregla de este lado o en el sitio sin mover la marca: tiene que volver a viajar entera.
+    assert.ok(await corte() < (msDeMarca(q.cambiadaEn) ?? 0), "el corte bajó hasta antes de su marca");
+    await pasaLaHora();
+    q.respuesta = respuesta;
+    await copiar(sitioDePrueba([q]).pedir);
+    assert.equal((await copiada(q.id))?.texto, q.texto, "con forma, entra con la misma marca");
   });
 
   it("una lista a la que le faltan más copiadas que el tope de una vuelta no quita ninguna, y lo anota", async () => {

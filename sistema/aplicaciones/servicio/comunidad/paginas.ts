@@ -379,6 +379,27 @@ function origenDe(c: Contexto, procedencia: Procedencia): Html {
 /** Cómo firma cada cosa dentro de un hilo. */
 type FirmaEnElHilo = (id: string, autor: Autor) => FirmaVisible;
 
+/**
+ * Qué dice la página de algo que salió de circulación, según quién pudo sacarlo.
+ * Lo de una guía y lo del equipo solo lo saca el equipo: quien preguntó en la guía
+ * no tiene cuenta aquí, y lo pide al equipo. Lo de una persona, solo ella, al
+ * retirarlo. Nunca dice el motivo (el sitio lo archivó, o su corrección espera).
+ */
+const SALIDA = {
+  delEquipo: {
+    respuesta: "comunidad.hilo.quitada-por-el-equipo",
+    publicacion: "comunidad.hilo.publicacion-quitada-por-el-equipo",
+    fuera: "comunidad.hilo.fuera.texto-del-equipo",
+  },
+  deQuienLaEscribio: {
+    respuesta: "comunidad.hilo.retirada",
+    publicacion: "comunidad.hilo.publicacion-retirada",
+    fuera: "comunidad.hilo.fuera.texto",
+  },
+} as const satisfies Record<string, Record<string, ClaveDeTexto>>;
+const salidaDe = (autor: Autor): (typeof SALIDA)[keyof typeof SALIDA] =>
+  (autor.autoria === "guia" || autor.autoria === "equipo" ? SALIDA.delEquipo : SALIDA.deQuienLaEscribio);
+
 function verRespuesta(c: Contexto, firma: FirmaEnElHilo, r: RespuestaLeida): Html {
   const leSirvio = sirvio(c.textos, r.personas);
   return html`${verFirma(firma(r.id, r.autor), cuando(c.textos, c.ahoraMs, r.publicadoMs))}
@@ -389,7 +410,7 @@ ${leSirvio === null ? NADA : html`<p class="nota">${leSirvio}</p>`}`;
 
 function verRama(c: Contexto, firma: FirmaEnElHilo, rama: RamaDelHilo<RespuestaLeida>): Html {
   const r = rama.respuesta;
-  const cuerpo = r.enCirculacion ? verRespuesta(c, firma, r) : html`<p class="nota">${d(c, "comunidad.hilo.retirada")}</p>`;
+  const cuerpo = r.enCirculacion ? verRespuesta(c, firma, r) : html`<p class="nota">${d(c, salidaDe(r.autor).respuesta)}</p>`;
   const segundas = rama.respuestas.length === 0 ? NADA
     : html`<div class="respuestas-2">${rama.respuestas.map((x) => html`<div class="respuesta-2">${verRespuesta(c, firma, x)}</div>`)}</div>`;
   const elegida = rama.esLaElegida ? html`<span class="elegida-rotulo">${ICONOS.elegida}${d(c, "comunidad.hilo.elegida")}</span>` : NADA;
@@ -430,7 +451,7 @@ export function paginaDelHilo(c: Contexto, hilo: HiloLeido, firmas: Firmas): Htm
       canonico: null,
       seccion: null,
       contenido: html`${miga(c, espacios)}
-<article class="aporte publicacion"><h1>${d(c, "comunidad.hilo.fuera.titulo")}</h1><p class="nota">${d(c, "comunidad.hilo.publicacion-retirada")}</p></article>
+<article class="aporte publicacion"><h1>${d(c, "comunidad.hilo.fuera.titulo")}</h1><p class="nota">${d(c, salidaDe(p.autor).publicacion)}</p></article>
 ${cuerpo}
 ${hayMas}`,
     });
@@ -501,7 +522,8 @@ function paginaDeUnAviso(c: Contexto, titulo: ClaveDeTexto, encabezado: ClaveDeT
 }
 
 export const paginaDeNoExiste = (c: Contexto): Html => paginaDeUnAviso(c, "comunidad.no-existe.titulo-de-la-pagina", "comunidad.no-existe.titulo", "comunidad.no-existe.texto");
-export const paginaFuera = (c: Contexto): Html => paginaDeUnAviso(c, "comunidad.hilo.fuera.titulo-de-la-pagina", "comunidad.hilo.fuera.titulo", "comunidad.hilo.fuera.texto");
+/** Lo que salió de circulación sin nada de los demás que mostrar: dice quién la sacó, según quién la escribió. */
+export const paginaFuera = (c: Contexto, autor: Autor): Html => paginaDeUnAviso(c, "comunidad.hilo.fuera.titulo-de-la-pagina", "comunidad.hilo.fuera.titulo", salidaDe(autor).fuera);
 export const paginaDeError = (c: Contexto): Html => paginaDeUnAviso(c, "comunidad.error.titulo-de-la-pagina", "comunidad.error.titulo", "comunidad.error.texto");
 
 /** Cerrada, la comunidad no se puede leer: en vez de «Por ahora la comunidad se puede leer», adónde ir mientras tanto. */
