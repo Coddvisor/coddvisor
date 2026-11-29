@@ -466,12 +466,7 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    en la comunidad**: desde que se aplica, cualquiera puede bajar todas las publicadas, también las
    que pasan de las 20 que muestra cada guía. Lo dice desde la versión `2026-11-29.3` del aviso (o la
    que lleve `servidor/privacidad.js` si se publicó otro día): el sitio con esa versión tiene que estar
-   publicado antes de aplicar esta migración. Esa versión dice también que GitHub guarda las copias de
-   respaldo con un contrato que lo obliga como la ley: **antes de publicarla, una persona dueña de la
-   organización de GitHub acepta el contrato de cliente de GitHub** (*GitHub Customer Agreement*, en la
-   configuración de la organización, sección «Terms of Service»; la guía de GitHub no pide cambiar de plan ni pagar). Ese contrato trae el
-   acuerdo de protección de datos de GitHub (reglamento de la Ley 29733, art. 20.1). **Y antes, lo que
-   pide la ley para copiar a otra base**
+   publicado antes de aplicar esta migración. **Y antes, lo que pide la ley para copiar a otra base**
    (reglamento de la Ley 29733, D.S. 016-2024-JUS): inscribir o modificar en el Registro Nacional de
    Protección de Datos Personales el banco de datos de las preguntas y el de la comunidad (arts. 42.1
    y 44), y comunicar a la autoridad el envío de datos a Brasil (art. 21.2). Desde que se aplica, la
@@ -504,6 +499,33 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    quedan solo en su guía, como se le dijo a cada persona. Lo mejor es aplicar los pasos 5, 6 y 7
    juntos, en ese orden, para que la copia no vea nunca la lista sin este filtro. Como las de los
    pasos 5 y 6, se puede aplicar antes que las del libro, y la misma prueba lo exige.
+
+### Pendiente en el aviso: si se encienden las copias en GitHub
+
+Las copias semanales de las dos bases en GitHub (solicitud 165,
+`arquitectura/propuestas/copias-de-respaldo.md`) están construidas y **apagadas**: la fundadora lo
+decidió el 29-nov-2026. El aviso no las nombra, porque no existen. Antes de encenderlas, el aviso
+tiene que decirlo, con una versión nueva en `servidor/privacidad.js`. Este es el texto que ya se
+revisó, para `src/pages/privacidad.astro`:
+
+- En «Quién más los ve», «cinco empresas» pasa a «seis», «Las cuatro primeras» a «Las cinco
+  primeras», y antes de WhatsApp va: «**GitHub**, en Estados Unidos, guarda una copia de respaldo de
+  las dos bases de datos, por si una se daña o se pierde. Cada domingo, una máquina de GitHub saca la
+  copia y la prueba unos minutos, para ver que sirve. Después la cifra: la guarda de forma que nadie
+  puede leerla sin la llave. Esa llave la tiene solo Coddvisor, no GitHub.»
+- En «Sus datos fuera del Perú», GitHub se suma a los que están en Estados Unidos y a los que tienen
+  contrato, y se agrega: «La máquina de GitHub que prueba la copia puede estar en otro país, y el
+  mismo contrato la cubre.»
+- En `#copias`, antes de lo de Supabase: «Cada copia que guarda GitHub se destruye pasados 56 días, la
+  primera semana que sale bien otra: a lo más a los 63. Si las copias dejan de salir, guardamos las
+  últimas hasta que salga una buena, para no quedarnos sin ninguna.» Y en «Cómo pedir», «hasta siete
+  días» pasa a «unas semanas».
+
+Eso solo es cierto con un contrato que obligue a GitHub como la ley (reglamento de la Ley 29733,
+art. 20.1). Hoy no está: el índice de términos de GitHub (`github.com/customer-terms`) dice que su
+acuerdo de protección de datos aplica a Enterprise, Teams y Copilot, y la organización está en el plan
+gratis. Lo que la fundadora decida para tenerlo va primero; después, el aviso; al final, encender.
+Y la inscripción de los bancos de datos (solicitud 161) suma a GitHub en el mismo cambio.
 
 ## Libro de reclamaciones
 
