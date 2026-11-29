@@ -100,25 +100,29 @@
       return L.fichas(form);
     }
 
+    // Lo de varias personas sale del total del año, dividido una sola vez entre 12: así el mes cuadra con
+    // el año que se muestra al lado. Redondear el mes de una persona y multiplicarlo deja céntimos de más
+    // o de menos (3 personas de S/ 24,640 al año: S/ 6,160.00 al mes, no S/ 6,159.99).
+    var n = d.personas;
+    var alMes = function (anualDeUna) { return Math.round(anualDeUna * n / 12); };
     if (noSabe) {
       ['general', 'pequena', 'micro'].forEach(function (g) {
         var y = costoPara(g, d);
-        r('t-' + g).textContent = L.soles(y.mes * d.personas);
+        r('t-' + g).textContent = L.soles(alMes(y.anual));
         r('t-' + g + '-det').textContent = '+' + pct(y.sobreSueldo) + ' sobre el sueldo';
       });
     }
 
     var x = costoPara(regimen, d);
-    var n = d.personas;
-    L.contar(r('costo'), x.mes * n);
+    L.contar(r('costo'), alMes(x.anual));
     r('frase').textContent = (noSabe ? 'Con el régimen general, el más alto: así no se queda corto. ' : '') +
       (el('antes').checked && d.regSel !== 'general' && !noSabe ? 'Con el régimen general, porque ya trabajaba antes de la inscripción. ' : '') +
       pct(x.sobreSueldo) + ' más que lo que gana en el mes' + (n > 1 ? ', por ' + n + ' personas.' : '.');
 
     // Aparte cada mes
-    fila('grati', x.aparte.grati * n);
-    fila('bonif', x.aparte.bonif * n);
-    fila('cts', x.aparte.cts * n);
+    fila('grati', alMes(x.gratiCada * 2));
+    fila('bonif', alMes(x.bonifCada * 2));
+    fila('cts', alMes(x.cts));
     fila('salud', x.aparte.salud * n);
     fila('vida', x.aparte.vida * n);
     fila('sctr', x.aparte.sctr * n);
@@ -141,7 +145,7 @@
     // Quinta categoría: aviso, no costo
     r('quinta').hidden = !L.retieneQuinta(d.mensual, x, D.costo.uit);
 
-    pintarBarra(L.soles(x.mes * n));
+    pintarBarra(L.soles(alMes(x.anual)));
     L.fichas(form);
   }
 

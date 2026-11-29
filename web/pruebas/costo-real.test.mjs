@@ -243,8 +243,14 @@ test('la pantalla: la quinta se avisa y no se suma; varias personas multiplican 
   p.escribir({ sueldo: '2700' });
   assert.equal(p.de('[data-r="quinta"]').hidden, true);
   p.escribir({ sueldo: '1500', vida: '0', personas: '3' });
-  assert.equal(p.r('costo'), 'S/ 6,159.99');
+  // Tres personas como las de la guía: 3 × S/ 24,640 al año, entre 12 meses. Antes la página redondeaba
+  // el mes de una persona y lo multiplicaba: S/ 6,159.99, con «Paga su negocio S/ 73,920.00» al lado.
+  assert.equal(p.r('anual'), 'S/ 73,920.00');
+  assert.equal(p.r('costo'), 'S/ 6,160.00');
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 6,160.00');
   assert.equal(p.r('frase'), '36.9 % más que lo que gana en el mes, por 3 personas.');
+  p.elegir({ regimen: 'nose' });
+  assert.equal(p.r('t-general'), 'S/ 6,160.00');
 });
 
 test('borrar el sueldo mientras el número grande cuenta deja S/ 0.00, no la cifra de antes', () => {
