@@ -137,6 +137,8 @@ test('lo escrito se lee como lo escribe una persona', () => {
   assert.equal(I.centimos('1,234.50'), 123450);
   assert.equal(I.centimos('S/ 12.50'), 1250, 'con el símbolo (EX-13)');
   assert.equal(I.centimos('S/1,180'), 118000);
+  assert.equal(I.centimos('S/. 25.90'), 2590, 'con el símbolo de antes, «S/.»: antes daba S/ 0.25');
+  assert.equal(I.centimos('S/.1,180'), 118000);
   assert.equal(I.centimos(' 25.90 '), 2590);
   assert.equal(I.centimos('1.15'), 115, 'sin errores de decimales');
   assert.equal(I.centimos(''), 0);
