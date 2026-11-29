@@ -187,7 +187,8 @@ fuentes:
 `pruebas/fuentes.test.mjs` falla si un enlace no lleva al capítulo de su artículo, y dice cuál es.
 Qué artículos trae cada PDF está en `pruebas/normas-por-capitulo.json`. Hoy trae el Reglamento de
 Comprobantes de Pago, la Ley del Impuesto a la Renta y su Reglamento. Los enlaces de las demás normas
-se revisan a mano.
+se revisan a mano. Faltan la Ley del IGV y su Reglamento. También falta el Código Tributario, que SUNAT
+publica por libros y por tablas.
 
 ## Una página nueva
 
