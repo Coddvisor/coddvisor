@@ -23,9 +23,10 @@ correo lo decide y lo crea la fundadora (secciones 2, 14 y 20).
 - **Nadie ve quién sigue a quién.** Lo que sigue cada persona va a lo
   reservado, con su número al azar, como sus marcas. No hay contador de
   seguidores ni aviso a quien es seguido.
-- **Los avisos no se escriben: se cuentan al leer.** Cuando alguien responde,
-  no se anota nada para los demás. Cada persona guarda solo hasta dónde vio lo
-  que sigue, y la base cuenta lo nuevo desde ahí.
+- **Los avisos no se escriben: se cuentan al leer.** Cuando alguien publica o
+  responde, no se anota nada: ni para los demás ni para quien escribió. Cada
+  persona guarda solo lo que eligió seguir y hasta dónde vio, y la base cuenta
+  lo nuevo desde ahí. Lo propio se sigue solo, sin escribirlo.
 - **Lo sin firma, con su llave.** Cuántas respuestas nuevas tiene lo que la
   autora publicó sin firma lo cuenta la base cuando ella trae su llave. Lo
   único que se guarda es hasta dónde vio, en una fila de esa publicación, sin
@@ -40,22 +41,23 @@ correo lo decide y lo crea la fundadora (secciones 2, 14 y 20).
   comunidad, el correo se reintenta hasta 20 horas y ninguno sale dos veces.
 - **El servicio de correo, con números**: Resend, en un equipo aparte del
   sitio. Gratis para probar; 20 USD al mes desde las primeras semanas de abrir
-  para escribir; 35 USD al mes al tercer año si se suma el aviso de «espera su
-  ayuda» (sección 14).
+  para escribir; unos 33 USD al mes al tercer año si se suma el aviso de
+  «espera su ayuda» (sección 14).
 - **Cambia dos cosas de la etapa 2 y una de la etapa 1**: los avisos se cuentan
   al leer, en vez de sumarse en `comunidad.al_nacer_un_aporte` y
-  `comunidad.poner_eleccion`; la fila reservada de lo sin firma guarda hasta
-  dónde vio la autora, no un contador (sección 5); y reclamar una pregunta de
-  una guía es seguirla (decisión 3).
+  `comunidad.poner_eleccion`, y la etapa no cambia ninguna función de la etapa
+  2; hasta dónde vio la autora lo sin firma va en una tabla aparte, no un
+  contador en su fila reservada (sección 5); y reclamar una pregunta de una
+  guía es seguirla (decisión 3).
 
 ## Lo que había antes
 
 Se revisó el 28-nov-2026, después de un `git fetch`: `origin/main` en
-`bab717b` y las solicitudes abiertas. **Ninguna trae trabajo de la etapa 3.**
-Hay tres abiertas de la comunidad. La #130 trae las páginas para leer y la
-sección 22 de la etapa 2. La #137 trae el repartidor con la dirección de la
-comunidad. La #140 trae la decisión g y la sección 23. Esta propuesta parte
-de:
+`39fcfa7` y las solicitudes abiertas. **Ninguna trae trabajo de la etapa 3.**
+La #130 (las páginas para leer y la sección 22 de la etapa 2) y la #140 (la
+decisión g y la sección 23) se unieron a sus ramas de base, no a `main`: la
+#142 las lleva a `main` tal como se revisaron. La #137 trae el repartidor con
+la dirección de la comunidad. Esta propuesta parte de:
 
 - la sección 12 de [comunidad-etapa-2.md](comunidad-etapa-2.md), «Lo que la
   etapa 3 necesita de esta»;
@@ -132,7 +134,7 @@ Si no responde, queda así: el camino 1.
      activar la comunidad (avisar a quien sigue el tema, decisión del
      27-nov). A los demás les llega poco.
    - Paga: una opción más en la pantalla, y el doble de correos al tercer
-     año: 35 USD al mes en vez de 20.
+     año: unos 33 USD al mes en vez de 20.
 2. **Una sola llave, solo lo suyo.**
    - Gana: lo más simple y lo más barato.
    - Paga: lo que espera ayuda se ve solo al entrar. Responder lo que nadie
@@ -195,10 +197,12 @@ Si no responde, queda así: el camino 1.
      14) y los datos no salen de Brasil.
    - Paga: una cuenta de AWS, salir de su modo de prueba (AWS responde en
      hasta 96 horas), y llaves y avisos de rebote que se configuran aparte.
-     Son horas suyas y de cada sesión, para ahorrar entre 15 y 25 USD al mes.
+     Son horas suyas y de cada sesión, para ahorrar entre 18 y 26 USD al mes.
 
-Si no responde, queda así: el camino 1, en el plan gratis y con un tope de 90
-correos al día. La sesión le avisa cuando el tope se llene.
+Si no responde, queda así: la tercera solicitud se construye para el camino 1
+y queda sin conectar, porque crear el equipo y su llave es suyo (sección 20).
+Cuando lo cree, empieza en el plan gratis con un tope de 90 correos al día, y
+la sesión le avisa cuando el tope se llene.
 
 ## 3. Seguir
 
@@ -217,22 +221,30 @@ Cómo funciona:
   que ya sigue no hace nada, y un doble toque deja una sola fila. Dejar de
   seguir no borra: apaga la fila. Lo reversible no pregunta «¿Está segura?»:
   se hace y se ofrece deshacer (EX-11).
-- **Lo propio se sigue solo.** Quien publica con su firma sigue su pregunta
-  desde ese momento, y quien responde con su firma sigue la pregunta donde
-  respondió. Así se entera de lo que le responden y de si eligieron su
-  respuesta, sin una regla aparte para cada caso. Si la dejó de seguir,
-  responder otra vez no la vuelve a seguir: lo que la persona apagó queda
-  apagado. Lo hace `comunidad.al_nacer_un_aporte`, el único lugar por donde
-  nace todo aporte (etapa 2, sección 12).
+- **Lo propio se sigue solo, sin escribir nada.** Toda pregunta donde la
+  persona publicó o respondió con su firma cuenta como seguida: la base la
+  encuentra al leer, por el índice de lo que escribió cada perfil
+  (`comunidad.aporte_del_perfil`). Así se entera de lo que le responden y de
+  si eligieron su respuesta, sin una regla aparte para cada caso. Si la deja
+  de seguir, queda una fila apagada, y responder otra vez no la vuelve a
+  seguir: lo que la persona apagó queda apagado. Publicar y responder no
+  escriben nada de esta etapa, y `comunidad.al_nacer_un_aporte` no cambia
+  (sección 5, «Las horas y lo que anota Postgres»).
 - **Lo sin firma no se sigue solo.** Ni la publicación ni lo que responde
   «Quien preguntó» crean nada por cuenta. Sus novedades las ve la autora con
   su llave (sección 5).
 - **A una persona se la sigue desde algo que escribió.** El botón nombra una
   publicación o una respuesta suya, y la base busca el perfil. Las páginas
   nunca llevan el id de un perfil, que dice cuándo se creó (etapa 2, sección 7).
+- **Solo desde algo que las páginas firman con su nombre.** Si una página
+  calla quién escribió algo (la decisión h de la etapa 2, sobre los espacios
+  de rubro y de región), no hay botón, y la puerta lo rechaza con la misma
+  regla: seguir a esa persona mostraría en «Lo que sigo» de quién era.
+- **Se sigue a un perfil, no a una cuenta.** Si la persona deja la comunidad y
+  vuelve con otro perfil, es otra firma, y no se la sigue.
 - **Hay un tope** de personas y de preguntas que se siguen a mano (sección
-  13), para que «Lo que sigo» salga rápido. Lo que se sigue solo, por publicar
-  o responder, no cuenta en el tope: nunca falla publicar por eso.
+  13), para que «Lo que sigo» salga rápido. Lo que sigue por ser suyo no
+  cuenta en el tope: nunca falla publicar por eso.
 
 DECIDÍ: lo que sigue cada persona se guarda con su número al azar
 (`comunidad.participante.marcador_id`), el mismo de sus marcas, en una tabla
@@ -282,8 +294,9 @@ DESCARTÉ: copiar cada publicación nueva a la lista de cada seguidor al momento
 de publicarla, porque un espacio con 2 000 seguidores escribiría 2 000 filas
 por cada pregunta, en la transacción de quien pregunta.
 SE ROMPE SI alguien sigue a miles de cosas: por eso el tope de la sección 13.
-Con 200 personas, todos los espacios y 500 preguntas, una página lee unas
-5 000 filas por índice, en menos de una décima de segundo.
+Con 200 personas, todos los espacios y 500 preguntas, una página lee como
+mucho 20 filas por índice de cada cosa que sigue: unas 15 000 en el peor caso,
+en menos de una décima de segundo.
 
 ### Los avisos dentro de la comunidad
 
@@ -300,7 +313,12 @@ Con 200 personas, todos los espacios y 500 preguntas, una página lee unas
   separa por sus perfiles, nunca por el lazo de lo sin firma (sección 5).
 - **«Visto» es hasta lo que vio, no hasta ahora.** Al abrir una pregunta que
   sigue, la base anota la hora de la última respuesta que la página le
-  mostró. Una respuesta que llegó mientras leía sigue siendo nueva.
+  mostró. Una respuesta que llegó mientras leía sigue siendo nueva. Lo visto
+  nunca retrocede, para que una página vieja que guardó la memoria no reviva
+  avisos que ya vio, y nunca pasa de la hora de la base.
+- **De lo suyo, lo visto empieza en lo último que escribió**: en una pregunta
+  donde respondió y que nunca abrió después, es nuevo lo que llegó después de
+  su respuesta.
 - **Lo que salió de circulación no tiene novedades.**
 
 DECIDÍ: los avisos se cuentan al leer. Por cada cosa que sigue, la persona
@@ -314,7 +332,7 @@ muchos seguidores se pondrían en fila por esos avisos. Cada aviso de algo sin
 firma tendría que esquivar la cuenta de la autora, con un camino aparte. Al
 olvidar a alguien quedarían avisos sin dueño. Y habría que rehacerlos cuando
 se atrasen. Contando al leer, no existe ninguna fila de aviso que proteger, y
-`comunidad.poner_eleccion` no cambia.
+ni `comunidad.al_nacer_un_aporte` ni `comunidad.poner_eleccion` cambian.
 SE ROMPE SI leer los avisos se vuelve caro. Con 500 preguntas seguidas, el
 número de arriba lee unas 500 filas por índice en cada página. A diez veces
 los números de la sección 15 sigue siendo poco. Si un día no alcanza, se
@@ -381,13 +399,19 @@ juntas decían que eran de la misma persona. La regla de esta etapa:
   Seguir, ver, recuperar y el correo escriben solo en lo reservado, y leen lo
   común sin trabarlo. Una prueba corre cada puerta nueva y comprueba que
   ninguna fila legible quedó anotada con su transacción, como en la etapa 2.
-- **Cuando alguien responde, no se escribe nada para las demás personas**: ni
-  para quien sigue ni para la autora sin firma. No queda ninguna fila cuya hora
-  o cuya transacción una la respuesta con quien la va a leer.
-- **El único lugar donde la etapa escribe junto a algo público** es el
-  seguimiento que nace solo, dentro de la transacción firmada de quien publica
-  o responde. Es una fila reservada, y no agrega nada que la publicación no
-  diga ya: quién la escribió.
+- **Cuando alguien publica o responde, no se escribe nada de esta etapa**: ni
+  para quien sigue, ni para la autora sin firma, ni para quien escribió. No
+  queda ninguna fila cuya hora o cuya transacción una lo publicado con quien
+  lo va a leer.
+- **Los contadores de Postgres no delatan a quien publica.** Postgres cuenta,
+  por tabla, cuántas filas se insertaron y cuántas cambiaron, y esos
+  contadores los lee cualquiera, también la aplicación. Si publicar anotara el
+  seguimiento de lo propio, quien mirara los contadores justo cuando sale una
+  respuesta firmada vería si nació una fila o no: si esa persona ya seguía esa
+  pregunta. Por eso lo propio se cuenta al leer, y la transacción de quien
+  publica no toca ninguna tabla de esta etapa. Lo que queda es lo que aceptó
+  la decisión m de la etapa 2 (sección 23): los contadores dicen que corrió
+  una puerta, y cuándo, no de quién ni qué.
 - **El correo del día sale a la misma hora para todos.** La hora del correo no
   dice cuándo llegó la respuesta, y dos personas que lo reciben juntas no
   dicen nada la una de la otra.
@@ -395,7 +419,8 @@ juntas decían que eran de la misma persona. La regla de esta etapa:
 ### Lo que no cubre, a la vista
 
 - **Quien vigile la base en vivo con el rol del servicio** ve el momento en que
-  alguien sigue algo o usa una llave. Es lo mismo que acepta la etapa 2.
+  alguien sigue algo, mira sus avisos o usa una llave, y cuántas llaves cambió
+  una recuperación. No de quién ni de qué. Es lo mismo que acepta la etapa 2.
 - **Quien tome el control del servicio** puede comparar a quién le llega el
   correo del día con los avisos firmados de cada cuenta, y adivinar que
   alguien tiene novedades de algo sin firma, no de cuál. La etapa 2 ya lo
@@ -421,9 +446,13 @@ juntas decían que eran de la misma persona. La regla de esta etapa:
   «Avisos por correo».
 - **Cada cambio es una fila nueva** de `comunidad.consentimiento_de_correo`,
   que solo se anexa: para qué (lo suyo, o lo que espera ayuda), sí o no, con
-  qué texto (su clave y su versión en el catálogo), desde dónde (la comunidad
-  o el enlace del correo) y cuándo. Es la prueba de que lo pidió (Ley 29733), y
-  vale la última fila.
+  qué texto (su clave en el catálogo), desde dónde (la comunidad o el enlace
+  del correo) y cuándo. Es la prueba de que lo pidió (Ley 29733), y vale la
+  última fila.
+- **El texto con que se pide no se edita.** Cada cambio es una clave nueva del
+  catálogo, y una prueba falla si cambia el de una clave ya usada. Así la clave
+  de cada fila dice siempre qué leyó, como el sitio guarda la versión del aviso
+  de privacidad que vio cada persona (`aviso_version`).
 - **Encenderlo** pide un perfil vivo y la comunidad abierta para escribir.
   **Apagarlo** funciona siempre: también después de dejar la comunidad, con el
   país cerrado y sin entrar.
@@ -487,6 +516,10 @@ mismo pedido. Y cuando exista el primer programa de fondo, lo hace él.
   además los encabezados con que Gmail y los demás muestran su propio botón de
   baja y lo hacen de un toque: su servidor manda el pedido a esa misma
   dirección.
+- **Abrir el enlace no apaga nada.** Los programas que revisan el correo abren
+  cada enlace para buscar engaños: si abrirlo apagara, a muchas les llegaría
+  un solo correo. Apaga el botón de la página, o el pedido de un toque de su
+  servicio de correo.
 - **Esa dirección solo apaga, nunca enciende.** Es la única ruta de la
   comunidad que cambia algo sin exigir el origen `comunidad.coddvisor.com`
   (etapa 2, sección 2), porque la baja de un toque llega desde el servidor del
@@ -545,7 +578,7 @@ pedidos de contacto del sitio: si el correo falla, lo anotado queda.
 | Qué falla | Qué pasa | Qué no se pierde |
 |---|---|---|
 | El servicio de correo no responde o da un error | El correo vuelve a «por mandar» y se reintenta en las llamadas siguientes, cada vez más espaciado, hasta 20 horas (ajuste `correo_horas_para_reintentar`). Después vence | Las novedades: siguen en «Avisos». Si el correo venció, el del día siguiente las incluye |
-| Se acabó el cupo del día del plan | El servicio no toma más correos que el tope diario de su configuración (90 en el plan gratis). Los que no caben salen al día siguiente, primero los que esperan más | Lo mismo |
+| Se acabó el cupo del día del plan | El servicio no toma más correos que el tope diario de su configuración (90 en el plan gratis). Los 10 que quedan de los 100 del plan son para los correos de recuperación, que la persona espera en el momento. Los que no caben salen al día siguiente, primero los que esperan más | Lo mismo |
 | El servicio de correo aceptó, pero el servicio se cayó antes de anotarlo | El reintento va con la misma llave, el id del correo. El servicio de correo responde lo de antes y no manda otro | Que salga una sola vez |
 | La dirección cambió entre un intento y otro | El servicio de correo rechaza la llave usada con otros datos: el correo se da por mandado | Puede faltar un correo, nunca sobra uno |
 | La base no responde | No se arma ni se toma nada; se intenta en la página siguiente | Todo |
@@ -578,13 +611,15 @@ Cómo se ve:
    huella (`comunidad.pedir_recuperacion`, sola en su transacción) y manda el
    correo a la dirección de su pase. El código va después del `#` del enlace,
    que el navegador no le manda a nadie. La pantalla dice lo mismo a todos:
-   «Le mandamos un correo. Ábralo en este celular».
+   «Le mandamos un correo. Ábralo en el celular donde quiere tener sus
+   enlaces».
 3. Ella abre el enlace en su celular. El programa del navegador inventa una
    llave nueva por cada cosa (hasta 50, el mismo tope de `mis_sin_firma`) y
    manda sus huellas con el código. `comunidad.recuperar_enlaces` va sola en
    su transacción. Revisa que el código sea de la misma cuenta, no se haya
    usado y esté dentro de su hora. Después cambia la llave de cada publicación
-   sin firma de esa cuenta cuyo lazo no está bloqueado.
+   sin firma de esa cuenta cuyo lazo no está bloqueado. Si tiene más de 50,
+   cambia las de las 50 más recientes, y la pantalla lo dice.
 4. La pantalla dice lo que pasó, y solo ella lo ve: «Recuperamos 2
    publicaciones. Los enlaces de antes ya no sirven», con los nuevos para
    guardar o mandarse por WhatsApp. O «Esta cuenta no tiene publicaciones sin
@@ -647,6 +682,10 @@ decía la etapa 1, que la comunidad encuentre sola el enlace.
   `web/` y su propia solicitud.
 - **Seguir no dice que la preguntó ella**: la base guarda que la sigue, como
   cualquier otra.
+- **Llegar tampoco lo dice.** El botón del sitio no le dice a la comunidad de
+  qué página viene (el enlace no manda su origen), y cada pregunta pública de
+  una guía enlaza también a su copia en la comunidad. Así, quien llega a
+  `/guia/<id>` puede ser cualquiera que leyó la guía, no solo quien preguntó.
 - **Cuando el formulario de las guías escriba en la comunidad** (etapa 4),
   quien pregunte desde una guía la podrá seguir desde ahí mismo. Se diseña
   con la etapa 4.
@@ -667,6 +706,10 @@ etapa 4, con «¿Hay un problema?».
 |---|---|
 | Que la aplicación sepa quién sigue a quién | `comunidad.seguimiento` es de clase `control`: la aplicación no tiene permisos. No hay contador ni lista de seguidores en ninguna tabla común |
 | Que seguir, ver o recuperar deje rastro en lo que lee la aplicación | Las puertas nuevas no escriben ni traban filas comunes: leen sin trabar. Una prueba compara `xmin` y `xmax` de las filas legibles con la transacción de cada puerta |
+| Que publicar o responder diga, en lo que lee cualquiera, si esa persona ya seguía la pregunta | Publicar y responder no tocan ninguna tabla de esta etapa: lo propio se cuenta al leer. Una prueba comprueba que sus contadores de Postgres no se mueven al publicar |
+| Seguir a una persona desde algo que las páginas no firman con su nombre | La puerta aplica la misma regla de firma de las páginas, y lo rechaza |
+| Un «visto» que retrocede o que pasa de ahora | La puerta guarda el mayor entre lo que había y lo que trae, y nunca más que la hora de la base |
+| Que abrir el enlace de baja apague el correo | Abrirlo no cambia nada: apaga solo el botón de la página o el pedido de un toque |
 | Un aviso de algo sin firma guardado por cuenta | No existe ninguna fila de aviso: las novedades se cuentan al leer. Las de lo sin firma, solo con la llave, desde `comunidad.visto_sin_firma`, que no tiene cuenta |
 | Dos correos del día a la misma persona el mismo día | Índice único por el número de la persona y el día en `comunidad.correo_del_dia` |
 | Un correo a quien no lo pidió o ya lo apagó | La puerta que entrega los correos revisa la última fila de `comunidad.consentimiento_de_correo` al tomarlos, no solo al armarlos. Apagar anexa una fila, y lo que no salió ya no sale |
@@ -691,7 +734,7 @@ en las que se editan.
 
 | Tabla | Clase | Qué guarda |
 |---|---|---|
-| `comunidad.seguimiento` | `control` | Lo que sigue cada persona, por su número al azar: una persona, un espacio o una pregunta, si lo sigue, si lo siguió sola al publicar o responder, y hasta dónde lo vio |
+| `comunidad.seguimiento` | `control` | Lo que sigue cada persona, por su número al azar: una persona, un espacio o una pregunta, si lo sigue a mano o por ser suyo, y hasta dónde lo vio |
 | `comunidad.visto_sin_firma` | `control` | Hasta dónde vio la autora, con su llave, las respuestas de lo suyo sin firma. Una fila por publicación |
 | `comunidad.consentimiento_de_correo` | `control`, solo se anexa | Cada vez que alguien pide o apaga el correo: para qué, con qué texto, desde dónde y cuándo |
 | `comunidad.correo_del_dia` | `control` | Cada correo del día: a qué persona, de qué día y de qué país, cómo va y lo que respondió el servicio de correo |
@@ -715,13 +758,17 @@ foránea lo impediría o arrastraría lo seguido al número nuevo.
 | `pais_codigo`, `espacio_codigo` | `[personal]` El espacio que sigue, si es `espacio` |
 | `perfil_id` | `[personal]` La persona que sigue, si es `persona` |
 | `esta_activo` | Si lo sigue. Dejar de seguir lo apaga; no se borra |
-| `es_automatico` | Si lo siguió sola, al publicar o responder. No cuenta en el tope |
+| `es_automatico` | Si lo sigue por ser suyo, sin haberlo seguido a mano. No cuenta en el tope |
 | `visto_en` | Hasta dónde vio sus novedades: la hora de lo último que la página le mostró |
 | sellos | `creado_en`, `creado_por`, `actualizado_en`, `actualizado_por`, `version` |
 
 Una regla de la tabla exige un solo destino según el tipo, y un índice único
 por persona y destino. Lo que la persona sigue dice qué le preocupa: por eso
 todo va marcado `[personal]`.
+
+La fila nace cuando la persona hace algo: seguir, dejar de seguir o mirar.
+Nunca al publicar ni al responder. Lo suyo que nunca miró después no tiene
+fila: la base lo encuentra por lo que escribió (sección 3).
 
 ### `comunidad.correo_del_dia`
 
@@ -747,7 +794,7 @@ No tiene columna para el texto ni para la dirección.
 | `marcador_id` | `[personal]` La persona, por su número al azar |
 | `finalidad_codigo` | `lo_suyo` o `espera_ayuda` (con el camino 1 de la decisión 2) |
 | `esta_dado` | Si lo pidió o lo apagó |
-| `texto_clave`, `texto_version` | El texto que vio, en el catálogo |
+| `texto_clave` | La clave del texto que vio, en el catálogo. Esos textos no se editan: cada cambio es una clave nueva (sección 6) |
 | `canal_codigo` | `comunidad` (desde su cuenta) o `enlace_del_correo` |
 | `correo_del_dia_id` | El correo desde cuyo enlace lo apagó, si fue así |
 | `ocurrido_en` | Cuándo |
@@ -783,12 +830,13 @@ de hasta 30 letras), sobre todos los datos que recibe. Ninguna abre un negocio
 (CV014). Las que escriben por una persona traban primero su fila de
 participante. Las que tocan lo sin firma o los correos del día van solas en su
 transacción (CV324), y ninguna otra corre después de ellas en la misma
-transacción. Los códigos de error nuevos siguen desde CV330.
+transacción. Los códigos de error nuevos siguen a los de la etapa 2: hoy el
+último es CV329, y su tercera solicitud sumará los suyos antes.
 
 | Puerta | Qué hace | Propósito firmado |
 |---|---|---|
 | `seguir` | Sigue o deja de seguir una pregunta, un espacio o a quien escribió un aporte, con el estado que se quiere. Se puede repetir. Encender pide perfil vivo y país abierto para escribir; apagar, nunca | `comunidad_seguir` |
-| `mis_seguimientos` | Lo que sigue, para verlo y dejar de seguir, de 20 en 20 | `comunidad_mis_seguimientos` |
+| `mis_seguimientos` | Lo que sigue, también lo que sigue por ser suyo, para verlo y dejar de seguir, de 20 en 20 | `comunidad_mis_seguimientos` |
 | `lo_que_sigo` | Los hilos de «Lo que sigo», lo más nuevo primero, de 20 en 20 por cursor, con la misma regla de firma de las páginas | `comunidad_lo_que_sigo` |
 | `mis_avisos` | Las preguntas que sigue con novedades desde que las vio, si eligieron su respuesta, y cuántas preguntas de sus espacios esperan ayuda. Nunca mira el lazo de lo sin firma | `comunidad_mis_avisos` |
 | `ya_lo_vi` | Anota hasta dónde vio una pregunta o los avisos de sus espacios, con la hora que le mostró la página | `comunidad_ya_lo_vi` |
@@ -804,12 +852,14 @@ transacción. Los códigos de error nuevos siguen desde CV330.
 
 Y fuera de esta lista:
 
-- **Un reemplazo**: `comunidad.al_nacer_un_aporte` suma el seguimiento que nace
-  solo, para lo que se publica o se responde con perfil, sin tocar lo que la
-  persona apagó. Lo demás queda igual.
-- **Lo que no cambia**: `comunidad.poner_eleccion`, `comunidad.sacar_la_tanda`,
-  `comunidad.olvidar_perfil` y las puertas de lo sin firma de la etapa 2.
-  Olvidar ya cambia el número al azar, y eso suelta todo lo de esta etapa.
+- **Ningún reemplazo de la etapa 2**: `comunidad.al_nacer_un_aporte`,
+  `comunidad.poner_eleccion`, `comunidad.sacar_la_tanda`,
+  `comunidad.olvidar_perfil` y las puertas de lo sin firma quedan como están.
+  Olvidar ya cambia el número al azar, y eso suelta todo lo de esta etapa. La
+  migración de la etapa 2 dice, en un comentario junto a
+  `comunidad.revisar_eleccion`, que la etapa 3 sumaría ahí sus avisos. Las
+  migraciones aceptadas no se editan, así que ese comentario queda: lo que
+  vale es esta propuesta.
 - **Una función de identidad**: `identidad.correo_para_la_comunidad(cuenta)`,
   que devuelve la dirección de una cuenta activa. No lleva firma: solo la
   ejecuta el rol de la comunidad, y solo la llama `tomar_correos`.
@@ -890,12 +940,15 @@ En dólares al mes, sin impuestos.
 
 | Servicio | Cómo cobra | Primer año, camino 1 | Tres años, camino 1 | Tres años, camino 2 | Dónde quedan los datos |
 |---|---|---|---|---|---|
-| **Resend** | Gratis: 3 000 al mes, 100 al día. Pro: 20 USD por 50 000 o 35 USD por 100 000, sin tope diario, 0,90 USD por mil de más. Scale: desde 90 USD por 100 000 | Pro, 20 | Pro, 35 | Pro, 20 | Manda desde la región elegida (hay São Paulo), pero guarda los datos de la cuenta, los registros y los datos de cada correo en Estados Unidos. Guarda 30 días |
+| **Resend** | Gratis: 3 000 al mes, 100 al día. Pro: 20 USD por 50 000 o 35 USD por 100 000, sin tope diario, 0,90 USD por mil de más. Scale: desde 90 USD por 100 000 | Pro, 20 | Pro, unos 33 | Pro, 20 | Manda desde la región elegida (hay São Paulo), pero guarda los datos de la cuenta, los registros y los datos de cada correo en Estados Unidos. Guarda 30 días |
 | **Amazon SES** | 0,10 USD por mil sin plan; 0,16 por mil en Essentials, el plan con que empiezan las cuentas nuevas desde el 21-jul-2026, y se puede volver al precio sin plan. Sin plan gratis: créditos de hasta 200 USD para cuentas nuevas | entre 1,28 y 2,05 | entre 6,40 y 10,24 | entre 3,20 y 5,12 | En la región elegida: tiene São Paulo |
 | **Postmark** | Gratis: 100 al mes, solo para probar. Basic: 15 USD por 10 000 y 1,80 por mil de más. Pro: 16,50 USD por 10 000 y 1,30 por mil de más | Pro, unos 20 | Pro, unos 87 | Pro, unos 45 | No se confirmó |
 
 Lo de Postmark por encima de 10 000 se calculó con su precio por mil de más:
-su página no muestra los tramos más grandes, que pueden costar menos.
+su página no muestra los tramos más grandes, que pueden costar menos. Lo de
+Resend a los tres años con dos llaves, también: con 64 000 correos al mes, el
+plan de 20 USD más lo que pasa de 50 000 (14 000 correos a 0,90 por mil, 12,60
+USD) cuesta unos 33, menos que el plan de 35 por 100 000.
 
 **Cuándo deja de alcanzar el plan gratis de Resend**: el tope de 100 al día se
 llena cuando unas 250 a 400 personas piden el correo (250 con las dos llaves,
@@ -911,7 +964,7 @@ cuenta, con el dominio `comunidad.coddvisor.com` en la región de São Paulo.
 Gratis mientras se prueba, y Pro desde que el tope diario se llene.
 DESCARTÉ: Amazon SES, porque crear y operar una cuenta de AWS (salir de su modo
 de prueba, llaves de AWS, avisos de rebote) cuesta horas suyas y de cada
-sesión, para ahorrar entre 15 y 25 USD al mes. Y Postmark, porque cobra desde
+sesión, para ahorrar entre 18 y 26 USD al mes. Y Postmark, porque cobra desde
 el primer correo y sube más rápido con el volumen.
 SE ROMPE SI el abogado pide que los datos de la comunidad no salgan de Brasil:
 entonces se pasa a Amazon SES en São Paulo. Cambiar es cambiar una pieza del
@@ -954,8 +1007,9 @@ en la solicitud de la identidad que lo necesite, no en esta.
 
 Números estimados a tres años, para elegir los índices y no adivinar:
 
-- **Cuántas filas**: unas 600 000 en `comunidad.seguimiento` (unas 30 por
-  persona, casi todas por publicar o responder); cerca de un millón de correos
+- **Cuántas filas**: hasta unas 600 000 en `comunidad.seguimiento` (unas 30
+  por persona: lo que siguió a mano, lo que dejó de seguir y lo suyo que ya
+  miró); cerca de un millón de correos
   del día en tres años; unas 20 000 en lo visto de lo sin firma, una por
   publicación; las de consentimiento y recuperación, pocas miles. Cabe holgado
   en la base de la etapa 2.
@@ -963,7 +1017,7 @@ Números estimados a tres años, para elegir los índices y no adivinar:
   (casi todos ya existen y no escriben) y unos 5 «ya lo vi». Una respuesta no
   escribe nada para sus seguidores.
 - **Cuántas lecturas**: el número de avisos de cada página con sesión lee unas
-  500 filas por índice; «Lo que sigo», unas 5 000 por página; armar los
+  500 filas por índice; «Lo que sigo», hasta unas 15 000 por página; armar los
   correos del día recorre unas 8 000 personas en tandas de 500, en segundos.
 - **Nada sin límite**: las listas van por cursor y con tope, y lo que se sigue
   a mano tiene tope.
@@ -980,8 +1034,8 @@ ensayo que GitHub ya hace en cada solicitud con un Postgres como el de Supabase:
 
 - Un doble toque en «Seguir»: queda una fila.
 - Seguir y dejar de seguir lo mismo a la vez: queda el último, y nada falla.
-- La misma persona responde por primera vez en dos hilos a la vez: dos
-  seguimientos que nacen solos, sin trabarse.
+- Responde en una pregunta suya mientras la deja de seguir: queda apagada, y
+  su respuesta no la vuelve a seguir.
 - Pide que la olviden mientras sigue algo o publica: lo que siguió queda con
   su número viejo, y ya no le avisa.
 - Abre una pregunta que sigue mientras llega una respuesta: la respuesta nueva
@@ -1004,6 +1058,8 @@ Y en PGlite, con una conexión:
   ella;
 - un correo del día por novedades sin firma es igual a uno por novedades
   firmadas;
+- publicar y responder, con firma o sin ella, no mueven ningún contador de
+  Postgres de las tablas de esta etapa;
 - olvidar después de cada cosa nueva que hace la persona no falla
   (aprendizaje 6).
 
@@ -1021,7 +1077,7 @@ Y en PGlite, con una conexión:
 | Pausar el correo de quien no entra hace un mes | Cuida que no lo marquen como no deseado. Se decide con el uso | Después |
 | Retirar, elegir o firmar una pregunta de una guía desde la comunidad | Decisión 3 | — |
 | Seguir un grupo | Los grupos llegan después | Etapa 6 |
-| Archivar los correos del día y las recuperaciones viejas | Necesita el primer programa de fondo | Decisión 7 de identidad |
+| Archivar los correos del día y las recuperaciones viejas | Necesita el primer programa de fondo. El enlace de baja de cada correo tiene que seguir sirviendo después de archivarlo | Decisión 7 de identidad |
 | Descargar lo que sigue y su elección de correo | Va con «descargar lo suyo» de los términos | Cuando exista |
 | «Lo que sigo» de una persona con lo que las páginas callan | Depende de la decisión h de la etapa 2 | Antes de abrir para escribir |
 
@@ -1067,9 +1123,8 @@ Cada una con sus pruebas primero, `npm run verificar` en verde, sus migraciones
 selladas y una revisión independiente antes de pedir que se una:
 
 1. **Las tablas y las puertas**: las cinco tablas, las puertas de la sección
-   12, el reemplazo de `comunidad.al_nacer_un_aporte`, la función de
-   identidad, el cambio de reglas con su revisión nueva, las pruebas en PGlite
-   y las de dos conexiones en el ensayo.
+   12, la función de identidad, el cambio de reglas con su revisión nueva, las
+   pruebas en PGlite y las de dos conexiones en el ensayo.
 2. **Las pantallas**: el botón «Seguir», «Lo que sigo», «Avisos» con su
    número, las novedades de lo sin firma (en el programa del navegador que
    guarda las llaves), «Avisos por correo» con sus llaves, la página de baja y
