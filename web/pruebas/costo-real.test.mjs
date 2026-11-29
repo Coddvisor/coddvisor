@@ -222,6 +222,9 @@ test('la pantalla: por horas, con el aviso de la mínima de la jornada', () => {
   assert.equal(p.r('aviso-minima'), 'Este sueldo está por debajo de la mínima que corresponde a la jornada: S/ 589.38 al mes. Pagar menos es una infracción ante la SUNAFIL.');
   p.escribir({ tarifa: '8' });
   assert.equal(p.de('[data-r="aviso-minima"]').hidden, true);
+  // Sin las horas, la jornada completa de 48: el costo más alto, para no quedarse corto.
+  p.escribir({ horas: '' });
+  assert.equal(p.r('sueldo-horas'), 'S/ 1,664.00 al mes');
 });
 
 test('la pantalla: el SCTR se suma cada mes, con su fila', () => {

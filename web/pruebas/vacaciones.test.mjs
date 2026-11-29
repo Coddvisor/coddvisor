@@ -127,6 +127,9 @@ test('la pantalla: las truncas, en el régimen general y en la MYPE', () => {
   p.escribir({ meses: '0' });
   assert.equal(p.r('total'), 'S/ 0.00');
   assert.equal(p.r('frase'), 'Las vacaciones truncas se pagan si la persona trabajó al menos un mes completo.');
+  assert.equal(p.de('[data-uno]').hidden, true, 'sin la cuenta de antes debajo');
+  p.elegir({ regimen: 'nose' });
+  assert.equal(p.de('[data-tres]').hidden, true, 'ni los tres regímenes');
 });
 
 test('la pantalla: no las tomó, y sin saber el régimen el monto más alto', () => {

@@ -237,6 +237,8 @@ test('el aviso del DNI sale con la boleta de más de S/ 700', () => {
 
 test('la tasa especial se apaga cuando termina, y un año sin tabla avisa', () => {
   assert.equal(pagina().r('tasa-especial'), '10.5 %');
+  assert.equal(pagina().r('ayuda-tasa'), 'La mayoría de negocios paga 18 %. En 2026: 15.5 % de IGV + 2.5 % municipal.');
+  assert.equal(pagina({ hoy: '2027-03-01T12:00:00' }).r('ayuda-tasa'), 'La mayoría de negocios paga 18 %. En 2027: 15 % de IGV + 3 % municipal.');
   assert.equal(pagina({ hoy: '2027-03-01T12:00:00' }).r('tasa-especial'), '15 %');
   const p = pagina({ hoy: '2028-03-01T12:00:00' });
   assert.equal(p.de('#ig-especial').disabled, true);
