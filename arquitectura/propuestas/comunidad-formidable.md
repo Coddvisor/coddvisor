@@ -47,7 +47,26 @@ tomaron. Las fuentes se citan por sus autores y su año.
 - **La cifra que manda** no es el tiempo en pantalla ni las visitas. Son los
   problemas que a alguien le funcionaron: se pregunta una vez, a las dos
   semanas.
-- **Ocho decisiones** al final, listas para un formulario.
+- **La fundadora decidió siete de ocho preguntas el 29-nov.** Primero va «¿Le
+  funcionó?», y la comunidad se gobierna por sus valoraciones. Queda una: cómo
+  se reconoce a los miembros destacados.
+
+## Lo que decidió la fundadora (29 de noviembre de 2026)
+
+Se le preguntó por el diálogo, con lo que se gana y lo que se paga en cada
+opción y una recomendación. Decidió siete de las ocho preguntas. En la de los
+miembros destacados pidió algo más, que se está investigando.
+
+| Pregunta | Decisión | Qué descartó |
+|---|---|---|
+| ¿Qué va primero después de abrir a escribir? | **«¿Le funcionó?»**. Después, los contadores verificados, los grupos chicos y las alertas. Pidió además que la comunidad sea **autónoma por sus valoraciones** (ver «Una comunidad que se gobierna por sus valoraciones») | Empezar por los contadores, que era lo recomendado; por los grupos, o por las alertas |
+| ¿Qué entra para abrir a escribir? | **Las cuatro**: preguntas parecidas, la primera pregunta primero, la fecha y de dónde lo sabe, y las normas dentro de la conversación. Pidió que sea mejor que las redes grandes | Nada |
+| ¿Cuándo responde el equipo? | **Coddvisor puede responder, pero la comunidad debe ser más independiente.** Se aplica así: el equipo responde a las 24 horas, y su parte tiene que bajar cada mes | Responder al momento, y responder solo lo de ley |
+| ¿Cómo se reúnen los grupos chicos? | **Para empezar, por escrito**: conversación y debates escritos, sin reunión del mes. La reunión se decide después, con el uso. Cambia lo decidido el 26-nov | La videollamada, y el audio dentro de la comunidad, que era lo recomendado |
+| ¿Cómo se comparte al chat? | **Como texto, con su fecha y su advertencia** | Solo el enlace con imagen, y las dos |
+| ¿Cuál es la cifra que manda? | **Problemas que le funcionaron a alguien** | Personas que vuelven, y preguntas respondidas |
+| ¿Suma cuatro preguntas a su prueba con dueños? | **Sí.** Ya están en [prueba-guias-con-duenos.md](prueba-guias-con-duenos.md) | No sumarlas |
+| ¿Quién decide quién es miembro destacado? | **Las valoraciones le parecen bien, pero pidió algo más formidable y dinámico, que promueva crecer**, con insignias y niveles. Se investiga y se le propone (ver «Lo que queda por decidir») | Que lo elija el equipo, y que se vote |
 
 ## Lo que ya está bien, y no se toca
 
@@ -573,8 +592,8 @@ eso cada fila enlaza a su guía, que sí se verifica.
 
 **Qué es.**
 
-- **Los contadores y abogados verificados** son la etapa 8. Esta propuesta
-  recomienda que vaya entre las primeras después de abrir (decisión 1). El
+- **Los contadores y abogados verificados** son la etapa 8. La fundadora
+  decidió que vaya justo después de «¿Le funcionó?». El
   equipo comprueba la colegiatura en el padrón del colegio, con su vigencia.
 - **Un profesional verificado puede revisar la respuesta de otro.** Se ve así:
   «Un contador revisó esta respuesta el 3/3/27. Es su opinión, no la de
@@ -705,6 +724,45 @@ SE ROMPE SI alguien inventa una alerta para asustar. Por eso necesita
 confirmaciones de personas distintas, dice «Sin confirmar» hasta tenerlas y
 pasa por «¿Hay un problema?» como todo.
 
+## Una comunidad que se gobierna por sus valoraciones
+
+La fundadora pidió que la comunidad sea autónoma por sus valoraciones, y que se
+le analice y recomiende cómo. Con lo decidido y lo que propone esta página, las
+valoraciones de los miembros ya deciden casi todo, sin que nadie de Coddvisor
+intervenga:
+
+| Qué se decide | Quién lo decide | Con qué valoración |
+|---|---|---|
+| Qué se ve primero | La comunidad | «Me sirvió», y más todavía «Le funcionó» |
+| Quién gana permisos | La base, desde lo que pasó | La constancia y las respuestas que sirvieron (los niveles) |
+| Quién es miembro destacado | La base, por tema | «Me sirvió» y «Le funcionó» de personas distintas |
+| Qué respuesta se corrige | La comunidad o un profesional | Correcciones confirmadas por personas de grupos distintos |
+| Qué se oculta | La comunidad | Reportes que pesan según el nivel, y un jurado para apelar |
+| Qué responde el equipo | Nadie lo elige | Solo lo que nadie respondió en su plazo |
+
+**El equipo queda para tres cosas**: lo que nadie respondió en su plazo, lo
+grave que le piden y lo que ordena una autoridad. Y su parte tiene que bajar
+cada mes.
+
+**Dos límites, para que las valoraciones no se vuelvan el problema de las redes
+grandes:**
+
+- **En lo de ley, las valoraciones no prueban que algo sea cierto.** Las
+  respuestas inseguras juntaron casi el triple de puntaje en un sitio grande de
+  preguntas (Chen y otros, 2019). Ahí manda la corrección con fuente o el
+  profesional, no la cantidad de marcas.
+- **Solo cuentan las valoraciones de quien ya tiene nivel.** Así nadie las
+  fabrica con cuentas nuevas.
+
+DECIDÍ: que las valoraciones gobiernen el orden, la confianza, el lugar de
+destacado y las correcciones. El equipo solo cubre lo que queda.
+DESCARTÉ: que el equipo modere o elija, que es la comunidad de una empresa y no
+de sus miembros. También descarté que las valoraciones decidan solas en lo de
+ley, porque lo popular no siempre es cierto.
+SE ROMPE SI un grupo organizado se pone de acuerdo para valorar entre sí. Lo
+frenan el nivel, las personas distintas, la revisión del profesional en lo de
+ley y «Le funcionó», que solo da quien preguntó.
+
 ## Quién responde: el equipo, y después los miembros destacados
 
 **Lo que dijo la fundadora el 29-nov**, por la sesión que coordina: después de
@@ -771,6 +829,12 @@ comunidad, y le quitaban su oportunidad.
 SE ROMPE SI la comunidad casi no responde y el equipo termina contestando
 todo. Por eso se mide cada mes qué parte de las respuestas da la comunidad, y
 esa parte tiene que subir.
+
+**Lo que pidió la fundadora: una comunidad más independiente.** La parte del
+equipo tiene que bajar cada mes. Cuando la comunidad ya dé nueve de cada diez
+respuestas, el plazo del equipo sube, por ejemplo a 48 horas. Los dos números
+son ajustes. Así el equipo se retira a medida que la comunidad crece, sin que
+nadie tenga que acordarse.
 
 ### Cómo se gana el lugar un miembro destacado
 
@@ -851,8 +915,15 @@ preguntó.
 La fundadora pidió no reabrir lo decidido sin una razón fuerte. Hay uno que la
 tiene, un texto que conviene corregir y dos cosas que no llegan a reabrirse.
 
-### Los grupos chicos, por audio y no por video
+### Los grupos chicos, por escrito para empezar
 
+**Decidido el 29-nov:** para empezar, los grupos conversan y debaten por
+escrito, sin reunión del mes. La reunión se decide después, con el uso. Sin
+seguimiento, el efecto se apaga (Davies y otros, 2023). Por eso el compromiso
+de cada persona, que ya estaba decidido, se revisa por escrito cada mes en la
+conversación del grupo.
+
+Lo que se le presentó, para cuando se decida la reunión.
 [comunidad.md](comunidad.md) dice que cada grupo tiene «una reunión al mes por
 videollamada». Hay dos razones para cambiarlo:
 
@@ -871,7 +942,7 @@ con su costo. O en persona, si son de la misma ciudad y lo quieren.
 Lo que dice la evidencia, sin exagerar: los grupos de Ghana funcionaron a
 distancia, por mensajería y llamadas. Ningún estudio comparó audio y video. Lo
 que sí se sabe es que sin seguimiento el efecto se apaga (Davies y otros,
-2023). Es la decisión 4 del final, y si no responde, se queda lo decidido.
+2023).
 
 ### Un texto: «Respuesta de otro dueño»
 
@@ -898,9 +969,9 @@ Las dos suposiciones que más pesan aquí no tienen un dato peruano. Una, que
 estos dueños prefieren hablar a escribir. Dos, que lo útil tiene que llegarles
 al chat. Tampoco se sabe dónde buscan consejo hoy.
 
-La fundadora ya va a probar las guías con dos dueños
-([prueba-guias-con-duenos.md](prueba-guias-con-duenos.md)). Se proponen cuatro
-preguntas al final, en cinco minutos:
+La fundadora ya va a probar las guías con dos dueños. El 29-nov decidió sumar
+cuatro preguntas al final, en cinco minutos. Ya están en
+[prueba-guias-con-duenos.md](prueba-guias-con-duenos.md):
 
 1. Cuando tiene una duda del negocio, ¿a quién le pregunta primero?
 2. ¿En qué grupos de chat está por su negocio: de proveedores, de su gremio,
@@ -1076,7 +1147,8 @@ justo lo que hacen las redes grandes.
 - **[comunidad.md](comunidad.md)**: suma lo que la fundadora dijo el 29-nov
   sobre quién responde, y enlaza aquí. La marca pasa a decir «Respuesta de un
   miembro, no revisada». «Lo que cuesta» suma las horas del equipo, y la
-  insignia pasa a ser el lugar de miembro destacado.
+  insignia pasa a ser el lugar de miembro destacado. Los grupos chicos empiezan
+  por escrito, sin la videollamada del mes.
 - **[comunidad-normas.md](comunidad-normas.md)**: la norma 10 dice que el
   equipo responde lo que queda sin respuesta. Y el abogado recibe una pregunta
   nueva: si Coddvisor responde por el consejo que firma el equipo.
@@ -1088,7 +1160,8 @@ justo lo que hacen las redes grandes.
 - **La etapa 4**: diseña lo que entra para abrir. Son las mejoras 2, 3 y 5 y
   la línea del micrófono. También las normas dentro de la conversación, y la
   puerta «responder como equipo» con su lista de lo que pasó el plazo.
-- **La etapa 6** dice cómo se reúnen los grupos, sin números a la vista.
+- **La etapa 6**: los grupos empiezan por escrito, sin números a la vista. La
+  reunión del mes se decide después.
 - **Las reglas**, cada cambio en su solicitud, con su revisión automática y la
   aprobación de la fundadora:
   - EX-20 suma el peso de las páginas de la comunidad (mejora 1);
@@ -1240,90 +1313,14 @@ tiene los enlaces, los sitios estudiados y qué se leyó entero.
   2026.
 - OCDE: PISA 2025.
 
-## Las decisiones de la fundadora
+## Lo que queda por decidir
 
-Ocho preguntas, listas para un formulario. En cada una, la recomendada va
-primero. Si no responde, se sigue con la recomendada, salvo en la 4, que
-cambia lo decidido: ahí se queda lo decidido hasta que responda.
+Siete de las ocho preguntas ya las decidió la fundadora el 29-nov (ver «Lo que
+decidió la fundadora»).
 
-**1. Después de abrir a escribir, ¿en qué orden siguen?**
-*Pide ordenar prioridades. Recomiendo este orden.*
-
-1. Contadores verificados y correcciones con fuente
-2. «¿Le funcionó?»
-3. Grupos chicos
-4. Alertas de estafa
-
-Por qué: primero cuidar lo de ley, donde un error cuesta una multa. Después
-saber si ayuda, y lo que más subió las utilidades en los experimentos. Las
-alertas, al final: necesitan una convivencia que ya funcione.
-
-**2. Para abrir a escribir, ¿qué entra?**
-*Admite varias respuestas. Recomiendo las cuatro: son chicas.*
-
-- «¿Le sirve alguna de estas?» antes de preguntar
-- La primera pregunta de cada persona, primero
-- De cuándo es y de dónde lo sabe cada respuesta
-- Las normas dentro de la conversación, con ejemplos
-
-Por qué: ninguna pide una tabla grande, y cada una evita un error caro desde
-el primer día.
-
-**3. ¿Cuándo responde el equipo una pregunta nueva?**
-*Una sola respuesta.*
-
-- A las 24 horas sin respuesta de la comunidad; en lo de ley, con una guía (recomendada)
-- Al momento, todas
-- Solo las de impuestos y leyes
-
-Por qué: si el equipo responde primero, la comunidad no aprende a responder, y
-el equipo no da abasto. Con una guía, Coddvisor no aconseja más de lo que ya
-verificó.
-
-**4. ¿Cómo se reúnen los grupos chicos?**
-*Una sola respuesta. Cambia lo decidido.*
-
-- Por audio, dentro de la comunidad y sin números a la vista (recomendada)
-- Por videollamada, como está
-- Solo con su conversación escrita, sin reunión
-
-Por qué: el video gasta muchos datos y muestra la cara y la tienda a gente que
-no se conoce.
-
-**5. ¿Quién decide quién es miembro destacado?**
-*Una sola respuesta.*
-
-- La base, por lo que demostró en su tema, y la persona acepta (recomendada)
-- El equipo lo elige
-- La comunidad vota
-
-Por qué: elegir a dedo no escala y parece favoritismo. Votar premia al más
-conocido, no al que acierta.
-
-**6. ¿Cómo se comparte una respuesta al chat?**
-*Una sola respuesta.*
-
-- Como texto, con su fecha y su advertencia (recomendada)
-- Solo el enlace, con imagen
-- Las dos
-
-Por qué: se lee sin abrir la página, y la advertencia viaja pegada al consejo.
-
-**7. ¿Cuál es la cifra que manda?**
-*Una sola respuesta.*
-
-- Problemas que le funcionaron a alguien (recomendada)
-- Personas que vuelven cada mes
-- Preguntas respondidas
-
-Por qué: lo que se pone como meta es lo que el equipo empuja, y que la gente
-vuelva se puede conseguir enganchándola.
-
-**8. ¿Suma cuatro preguntas a su prueba de las guías con dos dueños?**
-*Una sola respuesta.*
-
-- Sí, las cuatro de «Antes de construir», en cinco minutos (recomendada)
-- No, por ahora
-
-Por qué: que prefieren hablar y que todo pasa por el chat son suposiciones sin
-un dato peruano, y probarlas cuesta cinco minutos.
+Queda una. **Cómo se reconoce a los miembros destacados.** Las valoraciones le
+parecen bien. Pero pidió algo más formidable y dinámico, que promueva crecer,
+con insignias y niveles como los de los mapas colaborativos y las redes
+grandes. Se está investigando qué premian esos sistemas, qué les falló y qué
+dice la evidencia. Lo que se proponga respeta lo decidido: sin rachas, sin
+tablas de «los mejores» y sin nada que delate lo publicado sin firma.

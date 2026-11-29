@@ -62,6 +62,26 @@ Cuatro tareas, en este orden:
   así sabe si la guía da el número correcto.
 - Al final, pregúntele: «¿Mañana haría algo distinto? ¿Qué?»
 
+## Al final: cuatro preguntas para la comunidad
+
+Las sumó la fundadora el 29-nov-2026, con
+[comunidad-formidable.md](comunidad-formidable.md). Prueban dos suposiciones
+que no tienen ningún dato peruano: que estos dueños prefieren hablar a
+escribir, y que todo pasa por el chat. Son cinco minutos, después de las
+tareas:
+
+1. «Cuando tiene una duda del negocio, ¿a quién le pregunta primero?»
+2. «¿En qué grupos de chat está por su negocio: de proveedores, de su gremio,
+   de vecinos?» No anote los nombres de los grupos.
+3. «¿Le es más fácil escribir su pregunta o decirla?» Pídale que dicte una
+   pregunta con el micrófono de su teclado, y mire si le sale.
+4. «¿Cuántos datos le alcanzan al mes, y qué hace cuando se le acaban? ¿Abre
+   los enlaces que le mandan?»
+
+Anote las respuestas aparte, sin nombres, como «bodega 1» y «menú 1». Si las
+dos contradicen una suposición, esa mejora de la comunidad se rediseña antes
+de construirla.
+
 ## Sus notas
 
 Una línea por hallazgo. Por ejemplo:
