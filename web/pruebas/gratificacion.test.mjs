@@ -144,6 +144,14 @@ test('la pantalla arma la base con la asignación y las horas extra regulares', 
   assert.equal(p.r('base-det'), 'Sueldo S/ 1,500.00 + asignación S/ 123.00. Las horas extra no entran: se pagaron en menos de 3 meses.');
 });
 
+test('la pantalla: un sueldo con coma decimal se lee como lo escribe la persona', () => {
+  // Antes, «1500,50» daba «Sueldo S/ 150,050.00» y una gratificación de S/ 163,554.50.
+  const p = pagina();
+  p.escribir({ sueldo: '1500,50' });
+  assert.equal(p.r('base'), 'S/ 1,500.50');
+  assert.equal(p.r('total'), 'S/ 1,635.55');
+});
+
 test('la pantalla: pequeña empresa, y quien ya trabajaba antes de la inscripción', () => {
   const p = pagina();
   p.elegir({ regimen: 'pequena' });

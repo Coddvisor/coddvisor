@@ -203,6 +203,14 @@ test('la pantalla: el régimen general de la guía, sin el Vida Ley', () => {
   assert.equal(p.r('salud-et'), 'SIS');
 });
 
+test('la pantalla: una tarifa por hora con coma decimal', () => {
+  // Antes, «8,50» se leía como S/ 850 la hora.
+  const p = pagina();
+  p.elegir({ pago: 'horas', regimen: 'general' });
+  p.escribir({ tarifa: '8,50' });
+  assert.equal(p.r('sueldo-horas'), 'S/ 1,768.00 al mes');
+});
+
 test('la pantalla: por horas, con el aviso de la mínima de la jornada', () => {
   const p = pagina();
   p.elegir({ pago: 'horas', regimen: 'general' });

@@ -11,6 +11,15 @@ const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
 test('lo escrito se lee como lo escribe una persona', () => {
   assert.equal(L.centimos('1500.00'), 150000);
   assert.equal(L.centimos('1,500.50'), 150050, 'coma de miles');
+  // EX-13: un importe se acepta como «12,50», «12.5» o «S/ 12.50». Antes, «1500,50» se leía como
+  // S/ 150,050: cien veces más, en un sueldo.
+  assert.equal(L.centimos('1500,50'), 150050, 'coma decimal');
+  assert.equal(L.centimos('12,50'), 1250);
+  assert.equal(L.centimos('150,00'), 15000);
+  assert.equal(L.centimos('1,500'), 150000, 'tres cifras después de la coma: es de miles');
+  assert.equal(L.centimos('15,000.00'), 1500000);
+  assert.equal(L.centimos('S/ 1,500.50'), 150050, 'con el símbolo');
+  assert.equal(L.centimos('s/1230'), 123000);
   assert.equal(L.centimos(' 1230 '), 123000);
   assert.equal(L.centimos('1.15'), 115, 'sin errores de decimales');
   assert.equal(L.centimos(''), 0);

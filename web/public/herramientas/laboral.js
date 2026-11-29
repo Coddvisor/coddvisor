@@ -15,8 +15,14 @@
   var L = {};
 
   /* ---------- Números ---------- */
+  /** Lo escrito → céntimos, como lo escribe una persona (EX-13): «1500,50», «1500.50», «1,500.50» y
+      «S/ 1,500.50» son lo mismo. La coma es de miles solo si van grupos de tres cifras («1,500»); si
+      no, es la coma decimal. Es la regla del IGV y del cierre de caja. 0 si no es un monto. */
   L.centimos = function (t) {
-    var n = parseFloat(String(t == null ? '' : t).trim().replace(/,/g, ''));
+    var s = String(t == null ? '' : t).replace(/\s/g, '').replace(/^s\//i, '');
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    else s = s.replace(',', '.');
+    var n = parseFloat(s);
     return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
   };
   L.entero = function (t, max) {
