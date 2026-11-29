@@ -318,16 +318,17 @@ Hoy no. Cuando la sesión que construye la comunidad le diga que está lista
    pago, no se conecta el dominio**: la comunidad no se abre para leer, porque
    un pico de lectores dejaría sin `/api` a los negocios hasta la medianoche UTC
    («Lo que el freno no protege», arriba).
-2. **Las cuatro variables, juntas.** En `base-real` (paso 3), **Add environment
+2. **Las tres variables, juntas.** En `base-real` (paso 3), **Add environment
    variable**, una por fila. Ninguna es un secreto. Nunca se escriben a mano en
-   el panel de Supabase: las guarda el flujo del servicio.
+   el panel de Supabase: las guarda el flujo del servicio. El repartidor y el
+   servicio leen las mismas, con las mismas reglas: una sola dirección de la
+   comunidad para los dos.
 
    | Nombre | Valor | La lee |
    |---|---|---|
-   | `CODDVISOR_COMUNIDAD_DIRECCION` | `comunidad.coddvisor.com` (solo el nombre, sin `https://` ni barra) | El repartidor: la dirección que atiende como la comunidad |
+   | `CODDVISOR_COMUNIDAD_ORIGEN` | `https://comunidad.coddvisor.com` (sin barra al final) | El repartidor (de aquí saca la dirección que atiende como la comunidad, como saca la del panel de `CODDVISOR_ORIGEN`) y el servicio (la dirección única de cada página para Google) |
    | `CODDVISOR_SITIO_ORIGEN` | `https://www.coddvisor.com` | El repartidor (el pie de sus avisos) y el servicio (el pie de cada página, las guías, el libro de reclamaciones y la privacidad) |
    | `CODDVISOR_COMUNIDAD_PAIS` | `PE` | El servicio: sin ella, no atiende la comunidad |
-   | `CODDVISOR_COMUNIDAD_ORIGEN` | `https://comunidad.coddvisor.com` | El servicio: la dirección única de cada página para Google |
 
 3. **El servicio.** **Actions → Desplegar el servicio → Run workflow**, rama
    `main`, y apruebe la corrida. Su paso «Revisar las variables del entorno»
@@ -336,9 +337,12 @@ Hoy no. Cuando la sesión que construye la comunidad le diga que está lista
    paso «Guardar las variables...» las guarda en **Edge Functions → Secrets** de
    Supabase (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo»).
 4. **El repartidor.** **Actions → Desplegar el repartidor → Run workflow**, rama
-   `main`, «El secreto»: **conservar**, y apruebe la corrida. El armado revisa
-   que la dirección de la comunidad no sea la del panel ni la del sitio, y arma
-   los avisos de la comunidad.
+   `main`, «El secreto»: **conservar**, y apruebe la corrida. El armado saca la
+   dirección de la comunidad de `CODDVISOR_COMUNIDAD_ORIGEN`, leída igual que la
+   lee el servicio, revisa que no sea la del panel ni la del sitio, y arma los
+   avisos de la comunidad. Sin `CODDVISOR_COMUNIDAD_ORIGEN`, ni mira
+   `CODDVISOR_SITIO_ORIGEN`: una variable de la comunidad mal puesta no detiene
+   los cambios del panel.
 5. **El dominio.** Antes, en Cloudflare, **DNS → Records**, mire que no exista un
    registro `comunidad`: el dominio de un Worker crea el suyo, y uno anterior lo
    estorba. Si existe, averigüe de qué es antes de quitarlo. Después, igual que
@@ -364,7 +368,7 @@ cosa:
   (punto 2) y que el punto 3 haya terminado bien. El registro del servicio
   (**Edge Functions → servicio → Logs**) dice cuál falta o está mal escrita.
 - 404 con `{"error":"no_existe"}` y sin `strict-transport-security`: el Worker no
-  reconoce la dirección. Revise `CODDVISOR_COMUNIDAD_DIRECCION` y corra otra vez
+  reconoce la dirección. Revise `CODDVISOR_COMUNIDAD_ORIGEN` y corra otra vez
   el punto 4. Su registro (**Workers & Pages → coddvisor-app → Logs**) dice por
   qué.
 
@@ -399,21 +403,25 @@ curl -s https://comunidad.coddvisor.com/robots.txt
 ```
 
 Tiene que decir `Disallow: /buscar` y la dirección de `sitemap.xml` con
-`https://comunidad.coddvisor.com`. Si dice otra, `CODDVISOR_COMUNIDAD_ORIGEN`
-está mal escrita: corríjala en `base-real` y corra otra vez el punto 3.
+`https://comunidad.coddvisor.com`. Si dice otra, el servicio guardó otro
+`CODDVISOR_COMUNIDAD_ORIGEN` que el que usó el repartidor (por ejemplo, se
+corrigió en `base-real` y se corrió solo el punto 4): corra otra vez el punto 3.
 
 Abra `https://comunidad.coddvisor.com/comunidad/avisos/demasiados`. Tiene que
 verse el aviso «Hay mucha gente consultando», con el pie del sitio: es lo que ve
 quien lee cuando el freno corta.
 
-**Para dejar de atender la comunidad**: primero quite el dominio del Worker
+**Para dejar de atender la comunidad**: quite el dominio del Worker
 (**Workers & Pages → coddvisor-app → Settings → Domains & Routes**, el menú junto
-a `comunidad.coddvisor.com`). Después, si quiere, quite
-`CODDVISOR_COMUNIDAD_DIRECCION` de `base-real` y corra el punto 4. En ese orden:
-con el dominio puesto y sin la variable, las pantallas del panel saldrían por esa
-dirección sin su aislamiento. El panel sigue igual en los dos casos. Las
-variables del servicio quedan guardadas en Supabase sin efecto: quitarlas de
-`base-real` no las borra de allá.
+a `comunidad.coddvisor.com`). Con eso basta: la dirección deja de llegar al
+Worker, y el panel sigue igual. Si además quiere sacar la comunidad del armado,
+después quite de `base-real` las tres variables del punto 2, las tres juntas, y
+corra el punto 4. Juntas, porque el servicio las lee juntas: con el país y sin
+el origen, «Desplegar el servicio» se niega en su paso «Revisar las variables
+del entorno». Y en ese orden, primero el dominio: con el dominio puesto y sin la
+variable, las pantallas del panel saldrían por esa dirección sin su aislamiento.
+Quitarlas de `base-real` no las borra de Supabase, pero sin el dominio nadie
+llega a esas páginas.
 
 ## Después
 

@@ -33,8 +33,10 @@ export const VARIABLES = {
    */
   panel: "CODDVISOR_PANEL_DIRECCION",
   /**
-   * La dirección de la comunidad (comunidad.coddvisor.com), solo el nombre. Es
-   * opcional: sin ella, el Worker atiende solo app.coddvisor.com, como antes
+   * La dirección de la comunidad (comunidad.coddvisor.com), solo el nombre. La
+   * saca el armado del origen de la comunidad que lee también el servicio
+   * (CODDVISOR_COMUNIDAD_ORIGEN): una sola dirección para los dos. Es opcional:
+   * sin ella, el Worker atiende solo app.coddvisor.com, como antes
    * (comunidad-etapa-2.md, sección 1). A cualquier otra dirección le responde
    * que no existe.
    */

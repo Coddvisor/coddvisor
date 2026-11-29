@@ -28,7 +28,10 @@ const PROYECTO = "abcdefghijklmnopqrst";
 // escribiera a mano en vez de leerla, estas pruebas lo verían.
 const REGION = "xx-ejemplo-9";
 const PANEL = "https://app.coddvisor.test";
-const COMUNIDAD = "comunidad.coddvisor.test";
+/** El origen de la comunidad, como lo pone la fundadora en base-real (lo lee también el servicio). */
+const COMUNIDAD = "https://comunidad.coddvisor.test";
+/** El nombre de su dirección, que el armado saca del origen y le da al Worker. */
+const NOMBRE_DE_LA_COMUNIDAD = "comunidad.coddvisor.test";
 const SITIO = "https://www.coddvisor.test";
 const leer = (archivo: string): Promise<string> => readFile(archivo, "utf8");
 const catalogo = JSON.parse(readFileSync(path.join(SISTEMA, CATALOGO.archivo), "utf8")) as Record<string, string>;
@@ -97,34 +100,50 @@ describe("lo que se arma para Cloudflare", () => {
     assert.ok(!JSON.stringify(c).includes(DEL_WORKER.secreto), "el secreto no va en la configuración");
   });
 
-  it("sin la dirección de la comunidad, no hay nada de la comunidad en lo armado: ni su variable, ni el aislamiento, ni sus avisos", async () => {
+  it("sin el origen de la comunidad, no hay nada de la comunidad en lo armado: ni su variable, ni el aislamiento, ni sus avisos", async () => {
     const c = JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>;
     assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], undefined);
     assert.doesNotMatch(await leer(path.join(armado.paginas, "_headers")), /sandbox/);
     assert.ok(!armado.archivos.some((a) => a.includes("avisos")));
   });
 
-  it("con la dirección de la comunidad, el Worker la recibe, y las páginas de la oficina salen aisladas por ella", async () => {
+  it("con el origen de la comunidad, el Worker recibe el nombre de su dirección, y las páginas de la oficina salen aisladas por ella", async () => {
     const otra = await mkdtemp(path.join(tmpdir(), "coddvisor-armado-comunidad-"));
     try {
       const conComunidad = await armarElDespliegue({ salida: otra, proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: COMUNIDAD, sitio: SITIO });
       const c = JSON.parse(await leer(conComunidad.configuracion)) as Record<string, unknown>;
-      assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], COMUNIDAD);
+      assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], NOMBRE_DE_LA_COMUNIDAD);
       assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.panel], "app.coddvisor.test");
       const encabezados = await leer(path.join(conComunidad.paginas, "_headers"));
       for (const carpeta of ["comun", "entrar", "inicio"]) {
-        assert.ok(encabezados.includes(`https://${COMUNIDAD}/${carpeta}/*\n  content-security-policy: sandbox\n  x-robots-tag: noindex\n`), carpeta);
+        assert.ok(encabezados.includes(`https://${NOMBRE_DE_LA_COMUNIDAD}/${carpeta}/*\n  content-security-policy: sandbox\n  x-robots-tag: noindex\n`), carpeta);
       }
       // Lo de la comunidad no se aísla: son sus estilos, sus avisos, los colores y los logos.
-      for (const carpeta of ["comunidad", "marca", "diseno"]) assert.ok(!encabezados.includes(`https://${COMUNIDAD}/${carpeta}/*`), carpeta);
+      for (const carpeta of ["comunidad", "marca", "diseno"]) assert.ok(!encabezados.includes(`https://${NOMBRE_DE_LA_COMUNIDAD}/${carpeta}/*`), carpeta);
     } finally {
       await rm(otra, { recursive: true, force: true });
     }
   });
 
-  it("una dirección de la comunidad mal escrita, o que es la del panel o la del sitio, no se arma", () => {
-    for (const mala of ["Comunidad", "comunidad", "https://comunidad.coddvisor.test", "comunidad.coddvisor.test/", "app.coddvisor.test", "www.coddvisor.test"]) {
-      assert.throws(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: mala, sitio: SITIO }), /CODDVISOR_COMUNIDAD_DIRECCION/, mala);
+  it("la dirección de la comunidad sale del mismo origen que lee el servicio, leído como él lo lee: también en mayúsculas o con espacios", () => {
+    assert.equal(VARIABLES.origenDeLaComunidad, VARIABLES_DE_LA_COMUNIDAD.origen);
+    for (const escrito of [COMUNIDAD, " HTTPS://Comunidad.Coddvisor.TEST "]) {
+      const vars = configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: escrito, sitio: SITIO })["vars"] as Record<string, string>;
+      assert.equal(vars[DEL_WORKER.comunidad], NOMBRE_DE_LA_COMUNIDAD, escrito);
+    }
+  });
+
+  it("un origen de la comunidad mal escrito, uno que el Worker no puede atender, o el del panel o el del sitio, no se arma", () => {
+    const malos = [
+      // Lo que el servicio tampoco acepta.
+      "comunidad.coddvisor.test", "http://comunidad.coddvisor.test", "https://comunidad.coddvisor.test/", "https://comunidad.coddvisor.test/hilo", "https://comunidad.coddvisor.test.",
+      // Lo que el servicio acepta, pero no es una dirección que el Worker atienda: con puerto, o un nombre sin punto.
+      "https://comunidad.coddvisor.test:8443", "https://comunidad",
+      // La del panel (el panel dejaría de andar) o la del sitio.
+      "https://app.coddvisor.test", "https://APP.coddvisor.test", "https://www.coddvisor.test",
+    ];
+    for (const malo of malos) {
+      assert.throws(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: malo, sitio: SITIO }), /CODDVISOR_COMUNIDAD_ORIGEN/, malo);
     }
   });
 
@@ -137,12 +156,23 @@ describe("lo que se arma para Cloudflare", () => {
 
   it("con la comunidad hace falta el origen del sitio, el mismo que lee el servicio, bien escrito: el pie de sus avisos lleva ahí", () => {
     assert.equal(VARIABLES.origenDelSitio, VARIABLES_DE_LA_COMUNIDAD.sitio);
-    assert.throws(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: COMUNIDAD }), /CODDVISOR_SITIO_ORIGEN/);
-    for (const malo of ["www.coddvisor.test", "https://www.coddvisor.test/", "http://www.coddvisor.test"]) {
+    assert.throws(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: COMUNIDAD }), /falta CODDVISOR_SITIO_ORIGEN/);
+    for (const falta of [null, "", "  "]) {
+      assert.throws(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: COMUNIDAD, sitio: falta }), /falta CODDVISOR_SITIO_ORIGEN/, String(falta));
+    }
+    for (const malo of ["www.coddvisor.test", "https://www.coddvisor.test/", "http://www.coddvisor.test", "https://www.coddvisor.test."]) {
       assert.throws(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: COMUNIDAD, sitio: malo }), /CODDVISOR_SITIO_ORIGEN/, malo);
     }
-    // Sin la comunidad, el sitio no hace falta.
-    assert.doesNotThrow(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL }));
+  });
+
+  it("sin la comunidad, el origen del sitio ni se lee: mal escrito, no detiene el armado del panel", () => {
+    for (const cualquiera of [null, "", "www.coddvisor.test", "https://www.coddvisor.test/", "https://WWW.Coddvisor.test", "http://www.coddvisor.test"]) {
+      assert.doesNotThrow(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, sitio: cualquiera }), String(cualquiera));
+      for (const comunidad of [null, "", "  "]) {
+        const vars = configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad, sitio: cualquiera })["vars"] as Record<string, string>;
+        assert.equal(vars[DEL_WORKER.comunidad], undefined, `${String(cualquiera)} ${String(comunidad)}`);
+      }
+    }
   });
 
   it("sin un proyecto de Supabase con su forma, no se arma", () => {
@@ -169,7 +199,7 @@ describe("lo que se arma para Cloudflare", () => {
 describe("los avisos de la comunidad", () => {
   let salida = "";
   let armado: Awaited<ReturnType<typeof armarElDespliegue>>;
-  const contexto = { textos: TEXTOS, idioma: IDIOMA, ahoraMs: 0, origen: `https://${COMUNIDAD}`, sitio: SITIO };
+  const contexto = { textos: TEXTOS, idioma: IDIOMA, ahoraMs: 0, origen: COMUNIDAD, sitio: SITIO };
   const aviso = (camino: string): Promise<string> => leer(path.join(armado.paginas, `${camino}.html`));
   before(async () => {
     salida = await mkdtemp(path.join(tmpdir(), "coddvisor-armado-avisos-"));
@@ -223,7 +253,7 @@ describe("los avisos de la comunidad", () => {
     assert.deepEqual(delRepartidor, [`${CATALOGO.prefijo}demasiados.texto`, `${CATALOGO.prefijo}demasiados.titulo`, `${CATALOGO.prefijo}demasiados.titulo-de-la-pagina`]);
     for (const clave of delRepartidor) {
       const sinEl = Object.fromEntries(Object.entries(catalogo).filter(([c]) => c !== clave));
-      assert.throws(() => avisosDeLaComunidad({ catalogo: sinEl, origen: `https://${COMUNIDAD}`, sitio: SITIO }), new RegExp(clave.replace(/\./g, "\\.")), clave);
+      assert.throws(() => avisosDeLaComunidad({ catalogo: sinEl, origen: COMUNIDAD, sitio: SITIO }), new RegExp(clave.replace(/\./g, "\\.")), clave);
     }
   });
 
@@ -418,10 +448,18 @@ describe("el flujo de GitHub", () => {
     const pasos = f.slice(f.indexOf("\n  desplegar:\n")).split("\n      - ").slice(1);
     const armar = pasos.find((p) => p.includes("run: node herramientas/repartidor/construir.ts")) ?? "";
     assert.ok(armar !== "");
-    for (const nombre of [VARIABLES.proyectoDeSupabase, VARIABLES.regionDeSupabase, VARIABLES.origenDelPanel, VARIABLES.direccionDeLaComunidad, VARIABLES.origenDelSitio]) {
+    for (const nombre of [VARIABLES.proyectoDeSupabase, VARIABLES.regionDeSupabase, VARIABLES.origenDelPanel, VARIABLES.origenDeLaComunidad, VARIABLES.origenDelSitio]) {
       assert.ok(armar.includes(`${nombre}: \${{ vars.${nombre} }}`), nombre);
     }
     assert.ok(!armar.includes("secrets."), "el armado no ve ningún secreto");
+  });
+
+  it("las direcciones que recibe el Worker no son variables de base-real: salen de los orígenes que lee también el servicio", async () => {
+    const f = await flujo("desplegar-repartidor.yml");
+    for (const nombre of [DEL_WORKER.panel, DEL_WORKER.comunidad]) assert.ok(!f.includes(nombre), nombre);
+    for (const nombre of [VARIABLES.origenDelPanel, VARIABLES.origenDeLaComunidad, VARIABLES.origenDelSitio]) {
+      assert.ok([DE_LA_FUNCION.origenDelPanel, ...Object.values(VARIABLES_DE_LA_COMUNIDAD)].includes(nombre), nombre);
+    }
   });
 
   it("al unir a main conserva el secreto, y el token de Supabase solo llega a la corrida a mano con «nuevo»", async () => {

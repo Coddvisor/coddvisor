@@ -4,8 +4,8 @@
 //   node herramientas/repartidor/construir.ts --salida <carpeta>
 // con las variables SUPABASE_PROYECTO_REF, SUPABASE_REGION y CODDVISOR_ORIGEN del
 // entorno «base-real», las mismas que lee «Desplegar el servicio», y, si ya se
-// abre la comunidad, CODDVISOR_COMUNIDAD_DIRECCION y CODDVISOR_SITIO_ORIGEN. No
-// necesita ningún secreto ni toca nada fuera de <carpeta>.
+// abre la comunidad, CODDVISOR_COMUNIDAD_ORIGEN y CODDVISOR_SITIO_ORIGEN, que lee
+// también el servicio. No necesita ningún secreto ni toca nada fuera de <carpeta>.
 
 import path from 'node:path';
 import { armarElDespliegue, VARIABLES } from './despliegue.ts';
@@ -21,7 +21,7 @@ try {
     proyecto: process.env[VARIABLES.proyectoDeSupabase] ?? '',
     region: process.env[VARIABLES.regionDeSupabase] ?? '',
     panel: process.env[VARIABLES.origenDelPanel] ?? '',
-    comunidad: process.env[VARIABLES.direccionDeLaComunidad] ?? null,
+    comunidad: process.env[VARIABLES.origenDeLaComunidad] ?? null,
     sitio: process.env[VARIABLES.origenDelSitio] ?? null,
   });
   console.log(`Listo: ${String(r.archivos.length)} archivos en ${r.paginas}, y la configuración en ${r.configuracion}.`);

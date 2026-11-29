@@ -118,15 +118,17 @@ jobs:
           version: 2.108.0
       # El proyecto, la región y el origen del panel, las mismas variables que lee
       # «Desplegar el servicio» (del origen sale la única dirección en que el Worker
-      # atiende el panel), y la dirección de la comunidad, que pone la fundadora
-      # cuando se abre para leer, con el origen del sitio, adonde lleva el pie de
-      # sus avisos (sin ellas, el Worker atiende solo el panel).
+      # atiende el panel). Cuando la fundadora abre la comunidad para leer, también
+      # las dos de la comunidad que lee el servicio: de su origen sale la dirección
+      # en que el Worker la atiende, y el del sitio es adonde lleva el pie de sus
+      # avisos. Sin el origen de la comunidad, el Worker atiende solo el panel y el
+      # del sitio ni se lee.
       - name: Armar las páginas y la configuración
         env:
           SUPABASE_PROYECTO_REF: ${{ vars.SUPABASE_PROYECTO_REF }}
           SUPABASE_REGION: ${{ vars.SUPABASE_REGION }}
           CODDVISOR_ORIGEN: ${{ vars.CODDVISOR_ORIGEN }}
-          CODDVISOR_COMUNIDAD_DIRECCION: ${{ vars.CODDVISOR_COMUNIDAD_DIRECCION }}
+          CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
           CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
         run: node herramientas/repartidor/construir.ts --salida "$RUNNER_TEMP/repartidor"
       # Arma el Worker sin publicarlo y sin ningún token: si la configuración no

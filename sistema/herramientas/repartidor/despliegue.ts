@@ -27,11 +27,12 @@ import {
   VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
-// para que lleven su mismo marco; y el origen del panel y el del sitio son las
-// mismas variables que lee el servicio.
+// para que lleven su mismo marco; y los orígenes del panel, de la comunidad y del
+// sitio son las mismas variables que lee el servicio, los dos últimos leídos como
+// él los lee (normalizarOrigen).
 import { paginaDeError } from '../../aplicaciones/servicio/comunidad/paginas.ts';
 import { IDIOMA, TEXTOS, type Textos } from '../../aplicaciones/servicio/comunidad/textos.ts';
-import { VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
+import { normalizarOrigen, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 // La dirección de la función y la forma del proyecto y de la región salen del
 // mismo lugar que usa «Desplegar el servicio» para comprobarla.
 import { DEL_ENTORNO, direccionDeLaFuncion, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO } from '../desplegar/supabase.ts';
@@ -57,14 +58,16 @@ export const VARIABLES = {
    */
   origenDelPanel: DEL_SERVICIO.origenDelPanel,
   /**
-   * La dirección de la comunidad (no es secreto), con el mismo nombre que la
-   * variable del Worker. Opcional: sin ella, el Worker atiende solo el panel.
+   * El origen de la comunidad (https://comunidad.coddvisor.com, no es secreto):
+   * el mismo que lee el servicio. De aquí sale el nombre de la dirección de la
+   * comunidad que recibe el Worker (CODDVISOR_COMUNIDAD_DIRECCION), como el del
+   * panel sale de su origen. Opcional: sin él, el Worker atiende solo el panel.
    */
-  direccionDeLaComunidad: DEL_WORKER.comunidad,
+  origenDeLaComunidad: VARIABLES_DE_LA_COMUNIDAD.origen,
   /**
    * El origen del sitio (https://www.coddvisor.com, no es secreto): el mismo que
    * lee el servicio. Con la comunidad, el pie de sus avisos lleva ahí (el libro de
-   * reclamaciones, la privacidad y las guías).
+   * reclamaciones, la privacidad y las guías). Sin ella, ni se lee.
    */
   origenDelSitio: VARIABLES_DE_LA_COMUNIDAD.sitio,
 } as const;
@@ -152,27 +155,50 @@ export function revisarPanel(origen: string): string {
   return url.hostname;
 }
 
-/** El origen del sitio (CODDVISOR_SITIO_ORIGEN, el mismo que lee el servicio), o null si no viene. */
-export function revisarSitio(origen: string | null): string | null {
-  if (origen === null || origen.trim() === '') return null;
-  if (origenSeguro(origen.trim()) === null) throw new Error(`${VARIABLES.origenDelSitio} no es solo un origen https (https://www.ejemplo.test), sin ruta ni barra final.`);
-  return origen.trim();
+/**
+ * El origen del sitio (CODDVISOR_SITIO_ORIGEN), leído como lo lee el servicio
+ * (normalizarOrigen): https, sin ruta, sin barra ni punto al final, y escrito
+ * como lo escribe el navegador. Solo se lee con la comunidad, que lo necesita
+ * para el pie de sus avisos: sin ella, una variable de la comunidad mal puesta
+ * no detiene los cambios del panel.
+ */
+export function revisarSitio(origen: string | null): string {
+  if (origen === null || origen.trim() === '') throw new Error(`Con ${VARIABLES.origenDeLaComunidad}, falta ${VARIABLES.origenDelSitio}: el pie de los avisos de la comunidad lleva al sitio.`);
+  const normal = normalizarOrigen(origen);
+  if (normal === null) throw new Error(`${VARIABLES.origenDelSitio} debe ser solo un origen https, sin ruta, sin barra ni punto al final (https://www.ejemplo.test).`);
+  return normal;
+}
+
+/** Lo que el armado sabe de la comunidad cuando se abre: su dirección, su origen y el del sitio, siempre juntos. */
+export interface LaComunidad {
+  /** El nombre de su dirección (comunidad.coddvisor.com): el Worker la atiende solo ahí. */
+  readonly nombre: string;
+  /** Su origen, escrito como lo guarda el servicio: la dirección única de cada página. */
+  readonly origen: string;
+  /** El origen del sitio, adonde lleva el pie de sus avisos. */
+  readonly sitio: string;
 }
 
 /**
- * La dirección de la comunidad, si viene: tiene que ser el nombre de una
- * dirección, y no la del panel ni la del sitio. Si dijera la del panel (copiada
- * del paso de al lado de la guía), el panel entero dejaría de andar.
+ * La comunidad, desde su origen (CODDVISOR_COMUNIDAD_ORIGEN, el mismo que lee el
+ * servicio), o null si no viene. Se lee como lo lee el servicio
+ * (normalizarOrigen), y además tiene que ser una dirección que el Worker pueda
+ * atender: un nombre con punto, sin puerto. No puede ser la del panel ni la del
+ * sitio: si dijera la del panel (copiada del paso de al lado de la guía), el
+ * panel entero dejaría de andar.
  */
-export function revisarComunidad(direccion: string | null, otras: { readonly panel?: string; readonly sitio?: string | null } = {}): string | null {
-  if (direccion === null || direccion.trim() === '') return null;
-  const nombre = direccion.trim();
-  if (!esNombreDeDireccion(nombre)) throw new Error(`${VARIABLES.direccionDeLaComunidad} no es el nombre de una dirección (comunidad.ejemplo.test).`);
-  if (nombre === otras.panel) throw new Error(`${VARIABLES.direccionDeLaComunidad} es la misma dirección del panel (${VARIABLES.origenDelPanel}): la comunidad va en la suya.`);
-  if (otras.sitio !== undefined && otras.sitio !== null && nombre === new URL(otras.sitio).hostname) {
-    throw new Error(`${VARIABLES.direccionDeLaComunidad} es la misma dirección del sitio (${VARIABLES.origenDelSitio}): la comunidad va en la suya.`);
+export function revisarComunidad(origen: string | null, otras: { readonly panel: string; readonly sitio: string | null }): LaComunidad | null {
+  if (origen === null || origen.trim() === '') return null;
+  const normal = normalizarOrigen(origen);
+  if (normal === null) throw new Error(`${VARIABLES.origenDeLaComunidad} debe ser solo un origen https, sin ruta, sin barra ni punto al final (https://comunidad.ejemplo.test).`);
+  const url = new URL(normal);
+  if (url.port !== '' || !esNombreDeDireccion(url.hostname)) {
+    throw new Error(`${VARIABLES.origenDeLaComunidad} tiene que ser el nombre de una dirección con punto y sin puerto (https://comunidad.ejemplo.test): es la que atiende el Worker.`);
   }
-  return nombre;
+  if (url.hostname === otras.panel) throw new Error(`${VARIABLES.origenDeLaComunidad} es la misma dirección del panel (${VARIABLES.origenDelPanel}): la comunidad va en la suya.`);
+  const sitio = revisarSitio(otras.sitio);
+  if (url.hostname === new URL(sitio).hostname) throw new Error(`${VARIABLES.origenDeLaComunidad} es la misma dirección del sitio (${VARIABLES.origenDelSitio}): la comunidad va en la suya.`);
+  return { nombre: url.hostname, origen: normal, sitio };
 }
 
 /**
@@ -202,29 +228,24 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
   ];
 }
 
-/** Las direcciones del despliegue, como llegan del entorno «base-real». */
+/** Las direcciones del despliegue, como llegan del entorno «base-real»: los tres son orígenes que lee también el servicio. */
 export interface DireccionesDelDespliegue {
   /** El origen del panel (CODDVISOR_ORIGEN). */
   readonly panel: string;
-  /** La dirección de la comunidad, solo cuando se abre (CODDVISOR_COMUNIDAD_DIRECCION). */
+  /** El origen de la comunidad, solo cuando se abre (CODDVISOR_COMUNIDAD_ORIGEN). */
   readonly comunidad?: string | null;
-  /** El origen del sitio (CODDVISOR_SITIO_ORIGEN). Con la comunidad, hace falta. */
+  /** El origen del sitio (CODDVISOR_SITIO_ORIGEN). Solo se lee con la comunidad. */
   readonly sitio?: string | null;
 }
 
 /**
- * Revisa las direcciones juntas: el nombre del panel (sale de su origen), el de
- * la comunidad, que no puede ser ninguna de las otras dos, y el origen del
- * sitio, que con la comunidad hace falta para el pie de sus avisos.
+ * Revisa las direcciones juntas: el nombre del panel (sale de su origen) y, si
+ * viene el origen de la comunidad, la comunidad entera (revisarComunidad), con
+ * el origen del sitio que pide el pie de sus avisos.
  */
-export function revisarDirecciones({ panel, comunidad = null, sitio = null }: DireccionesDelDespliegue): { readonly panel: string; readonly comunidad: string | null; readonly sitio: string | null } {
+export function revisarDirecciones({ panel, comunidad = null, sitio = null }: DireccionesDelDespliegue): { readonly panel: string; readonly comunidad: LaComunidad | null } {
   const nombreDelPanel = revisarPanel(panel);
-  const origenDelSitio = revisarSitio(sitio);
-  const direccionDeLaComunidad = revisarComunidad(comunidad, { panel: nombreDelPanel, sitio: origenDelSitio });
-  if (direccionDeLaComunidad !== null && origenDelSitio === null) {
-    throw new Error(`Con ${VARIABLES.direccionDeLaComunidad}, falta ${VARIABLES.origenDelSitio}: el pie de los avisos de la comunidad lleva al sitio.`);
-  }
-  return { panel: nombreDelPanel, comunidad: direccionDeLaComunidad, sitio: origenDelSitio };
+  return { panel: nombreDelPanel, comunidad: revisarComunidad(comunidad, { panel: nombreDelPanel, sitio }) };
 }
 
 /**
@@ -279,7 +300,7 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
       [DEL_WORKER.funcion]: direccionDeLaFuncion(revisarProyecto(proyecto)),
       [DEL_WORKER.region]: revisarRegion(region),
       [DEL_WORKER.panel]: panel,
-      ...(comunidad === null ? {} : { [DEL_WORKER.comunidad]: comunidad }),
+      ...(comunidad === null ? {} : { [DEL_WORKER.comunidad]: comunidad.nombre }),
     },
   };
 }
@@ -290,7 +311,7 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
  * archivos (AVISOS_DE_LA_COMUNIDAD): ninguno pisa un archivo del repositorio.
  */
 export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, region, ...entrada }: { sistema?: string; salida: string; proyecto: string; region: string } & DireccionesDelDespliegue): Promise<{ configuracion: string; paginas: string; archivos: string[] }> {
-  const direcciones = revisarDirecciones(entrada);
+  const { comunidad } = revisarDirecciones(entrada);
   const paginas = path.join(salida, 'paginas');
   await rm(paginas, { recursive: true, force: true });
   const archivos: string[] = [];
@@ -298,9 +319,9 @@ export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, r
     const filtro = c.desde.startsWith('../marca') ? DE_LA_MARCA : (): boolean => true;
     archivos.push(...await copiarCarpeta(path.join(sistema, c.desde), path.join(paginas, c.hacia), c.recursiva, filtro));
   }
-  if (direcciones.comunidad !== null && direcciones.sitio !== null) {
+  if (comunidad !== null) {
     const catalogo = JSON.parse(await readFile(path.join(sistema, CATALOGO.archivo), 'utf8')) as Record<string, string>;
-    for (const aviso of avisosDeLaComunidad({ catalogo, origen: `https://${direcciones.comunidad}`, sitio: direcciones.sitio })) {
+    for (const aviso of avisosDeLaComunidad({ catalogo, origen: comunidad.origen, sitio: comunidad.sitio })) {
       const archivo = path.join(paginas, `${aviso.camino}.html`);
       if (existsSync(archivo)) throw new Error(`${path.relative(paginas, archivo)} ya está entre las páginas: el aviso de la comunidad no lo pisa.`);
       await mkdir(path.dirname(archivo), { recursive: true });
@@ -310,7 +331,7 @@ export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, r
   }
   // Las carpetas de primer nivel de lo armado: las que sirven los archivos fijos sin el Worker.
   const carpetasFijas = (await readdir(paginas, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
-  await writeFile(path.join(paginas, '_headers'), textoDeLosEncabezados(direcciones.comunidad, carpetasFijas));
+  await writeFile(path.join(paginas, '_headers'), textoDeLosEncabezados(comunidad?.nombre ?? null, carpetasFijas));
   const configuracion = path.join(salida, 'wrangler.json');
   await writeFile(configuracion, `${JSON.stringify(configuracionDeWrangler({ sistema, paginas, proyecto, region, carpetasFijas, ...entrada }), null, 2)}\n`);
   return { configuracion, paginas, archivos: archivos.map((a) => path.relative(paginas, a).split(path.sep).join('/')) };

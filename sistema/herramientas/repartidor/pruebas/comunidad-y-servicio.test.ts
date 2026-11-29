@@ -19,6 +19,8 @@ import {
   ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_SERVICIO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_SERVICIO,
 } from "../../../aplicaciones/servicio/comunidad/rutas.ts";
 import { COOKIES } from "../../../aplicaciones/servicio/rutas/http.ts";
+import { leerLaComunidad, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
+import { revisarDirecciones } from "../despliegue.ts";
 
 describe("el Worker y el servicio, de acuerdo en la comunidad", () => {
   it("el camino con que el Worker le pasa la comunidad a la función es el que atiende el servicio", () => {
@@ -47,6 +49,72 @@ describe("el Worker y el servicio, de acuerdo en la comunidad", () => {
 
   it("lo que el servicio pide guardar cabe en lo más que guarda el Worker", () => {
     assert.ok(LIMITES_DE_LAS_PAGINAS.guardarEnCloudflareS <= LIMITES_DEL_REPARTIDOR.guardarComoMuchoS);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Las variables de la comunidad que leen los dos
+// ---------------------------------------------------------------------------
+
+/**
+ * Las formas de escribir un origen que se prueban, bien y mal: con espacios,
+ * mayúsculas, barra, punto final, ruta, consulta, sin https, sin protocolo, con
+ * usuario, con puerto, un nombre sin punto y nada.
+ */
+const formasDeEscribir = (nombre: string): readonly string[] => [
+  `https://${nombre}`, `  https://${nombre}  `, `HTTPS://${nombre.toUpperCase()}`, `https://${(nombre[0] ?? "").toUpperCase()}${nombre.slice(1)}`,
+  `https://${nombre}/`, `https://${nombre}.`, `https://${nombre}/blog`, `https://${nombre}?a=1`, `https://${nombre}#a`,
+  `http://${nombre}`, nombre, `https://usuario@${nombre}`, `https://usuario:clave@${nombre}`, `https://${nombre}:443`, `https://${nombre}:8443`,
+  "https://localhost", "https://[::1]", "", "   ",
+];
+
+const PANEL_DE_PRUEBA = "https://app.coddvisor.test";
+const COMUNIDAD_DE_PRUEBA = "https://comunidad.coddvisor.test";
+const SITIO_DE_PRUEBA = "https://www.coddvisor.test";
+
+/** Lo que devuelve una lectura del armado, o null si la rechaza. */
+function loQueAcepta<T>(leer: () => T): T | null {
+  try {
+    return leer();
+  } catch {
+    return null;
+  }
+}
+
+/** Lo que guarda el servicio de la comunidad con estas dos variables (y su país), o null si las rechaza. */
+function delServicio(origen: string, sitio: string): { readonly origen: string; readonly sitio: string } | null {
+  const V = VARIABLES_DE_LA_COMUNIDAD;
+  const leida = leerLaComunidad({ [V.pais]: "PE", [V.origen]: origen, [V.sitio]: sitio, [DEL_SERVICIO.origenDelPanel]: PANEL_DE_PRUEBA });
+  return leida.ok ? leida.value : null;
+}
+
+describe("el armado del repartidor y el servicio leen igual las variables de la comunidad", () => {
+  it("el origen del sitio: aceptan y rechazan lo mismo, y lo guardan escrito igual", () => {
+    const aceptadas: string[] = [];
+    for (const sitio of formasDeEscribir("www.coddvisor.test")) {
+      const servicio = delServicio(COMUNIDAD_DE_PRUEBA, sitio)?.sitio ?? null;
+      const armado = loQueAcepta(() => revisarDirecciones({ panel: PANEL_DE_PRUEBA, comunidad: COMUNIDAD_DE_PRUEBA, sitio }).comunidad?.sitio ?? null);
+      assert.equal(armado, servicio, JSON.stringify(sitio));
+      if (armado !== null) aceptadas.push(sitio);
+    }
+    // Ni todo pasa ni todo se rechaza: la prueba compara de verdad.
+    assert.ok(aceptadas.length > 0 && aceptadas.length < formasDeEscribir("x").length, aceptadas.join(" | "));
+  });
+
+  it("el origen de la comunidad: lo que el servicio rechaza, el armado también; lo que el armado acepta, el servicio lo guarda igual y el Worker atiende esa dirección; y deja fuera solo lo que el Worker no puede atender", () => {
+    const soloElServicio: string[] = [];
+    for (const origen of formasDeEscribir("comunidad.coddvisor.test")) {
+      const servicio = delServicio(origen, SITIO_DE_PRUEBA)?.origen ?? null;
+      const armado = loQueAcepta(() => revisarDirecciones({ panel: PANEL_DE_PRUEBA, comunidad: origen, sitio: SITIO_DE_PRUEBA }).comunidad);
+      if (armado !== null) {
+        assert.equal(armado.origen, servicio, JSON.stringify(origen));
+        assert.equal(new URL(servicio ?? "").hostname, armado.nombre, JSON.stringify(origen));
+      } else if (servicio !== null && origen.trim() !== "") {
+        soloElServicio.push(origen);
+      }
+    }
+    // Con puerto o con un nombre sin punto, el servicio arranca, pero el Worker no la reconocería: el armado se niega.
+    assert.deepEqual(soloElServicio, ["https://comunidad.coddvisor.test:8443", "https://localhost", "https://[::1]"]);
   });
 });
 
