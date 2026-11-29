@@ -47,15 +47,15 @@ tomaron. Las fuentes se citan por sus autores y su año.
 - **La cifra que manda** no es el tiempo en pantalla ni las visitas. Son los
   problemas que a alguien le funcionaron: se pregunta una vez, a las dos
   semanas.
-- **La fundadora decidió siete de ocho preguntas el 29-nov.** Primero va «¿Le
-  funcionó?», y la comunidad se gobierna por sus valoraciones. Queda una: cómo
-  se reconoce a los miembros destacados.
+- **La fundadora decidió las ocho preguntas el 29-nov.** Primero va «¿Le
+  funcionó?», y la comunidad se gobierna por sus valoraciones. Se reconoce con
+  una escalera de tres peldaños por tema, poco pública y muy privada.
 
 ## Lo que decidió la fundadora (29 de noviembre de 2026)
 
 Se le preguntó por el diálogo, con lo que se gana y lo que se paga en cada
-opción y una recomendación. Decidió siete de las ocho preguntas. En la de los
-miembros destacados pidió algo más, que se está investigando.
+opción y una recomendación. Decidió las ocho. En la de los miembros
+destacados pidió algo más, se investigó y eligió la recomendada.
 
 | Pregunta | Decisión | Qué descartó |
 |---|---|---|
@@ -66,7 +66,7 @@ miembros destacados pidió algo más, que se está investigando.
 | ¿Cómo se comparte al chat? | **Como texto, con su fecha y su advertencia** | Solo el enlace con imagen, y las dos |
 | ¿Cuál es la cifra que manda? | **Problemas que le funcionaron a alguien** | Personas que vuelven, y preguntas respondidas |
 | ¿Suma cuatro preguntas a su prueba con dueños? | **Sí.** Ya están en [prueba-guias-con-duenos.md](prueba-guias-con-duenos.md) | No sumarlas |
-| ¿Quién decide quién es miembro destacado? | **Las valoraciones le parecen bien, pero pidió algo más formidable y dinámico, que promueva crecer**, con insignias y niveles. Se investiga y se le propone (ver «Lo que queda por decidir») | Que lo elija el equipo, y que se vote |
+| ¿Quién decide quién es miembro destacado? | **Las valoraciones**, y pidió algo más formidable y dinámico, que promueva crecer. Se le propuso «El reconocimiento: crecer ayudando», una escalera de tres peldaños por tema. Eligió **poco público y mucho privado**. En la respuesta va solo el sello de destacado. En el perfil, los peldaños vigentes y a cuántos les funcionó. Lo demás es privado | Que lo elija el equipo, que se vote, los peldaños junto a cada respuesta, solo el sello y un álbum de insignias públicas |
 
 ## Lo que ya está bien, y no se toca
 
@@ -534,7 +534,8 @@ trámite nuevo. Ahí solo cuidan la fecha a la vista y la corrección con fuente
   responde»), que reemplaza a la insignia «Ayudó a 50 dueños». Su historial lo
   dice: «Le funcionó a 12 dueños en Caja».
 - Lo sin firma lo contesta con su llave, como todo lo suyo, y sale en la
-  tanda, como su elección: la hora no la delata. La pregunta de ejemplo del
+  tanda, como su elección: la hora no la delata. No suma a la reputación de
+  nadie: si a veces sumara y a veces no, la cifra delataría a la autora. La pregunta de ejemplo del
   equipo no lo tiene: nadie preguntó.
 - El aviso no se escribe: se cuenta al leer, como los de la etapa 3.
 
@@ -840,11 +841,12 @@ nadie tenga que acordarse.
 
 - **Se gana por tema**, no en toda la comunidad. Se es miembro destacado en
   Caja o en SUNAT, donde demostró que ayuda. Reemplaza a la insignia «Ayudó a
-  50 dueños»: es una sola señal.
+  50 dueños»: es una sola señal. Es el tercer peldaño de la escalera de «El
+  reconocimiento: crecer ayudando».
 - **Lo calcula la base desde lo que pasó**, como los niveles de confianza
   (aprendizaje 8 de la etapa 1). Nadie lo elige a dedo ni se vota. Pide, en
   ese tema y en los últimos meses (todo es ajuste):
-  - el nivel de confianza alto;
+  - una cuenta con más de 90 días en la comunidad;
   - un mínimo de respuestas firmadas, elegidas o marcadas «Me sirvió» por
     personas distintas;
   - cuando exista, un mínimo de «Le funcionó» (mejora 6);
@@ -852,7 +854,8 @@ nadie tenga que acordarse.
     correcciones confirmadas en ese plazo (mejora 8);
   - ninguna sanción en ese plazo.
 - **Solo cuenta lo firmado.** La evidencia y las sanciones de lo publicado sin
-  firma no suman ni restan. Si contaran, ganar o perder el lugar, que se ve,
+  firma no suman ni restan. Tampoco suma lo que da quien preguntó sin firma:
+  su elección y su «Le funcionó» se ven en el hilo y nada más. Si contaran, ganar o perder el lugar, que se ve,
   delataría a la autora (aprendizaje 4). Se recalcula en tandas.
 - **La persona acepta.** Le llega una invitación. Para aceptar, confirma tres
   líneas: responde lo que sabe, dice de dónde lo sabe y no vende en sus
@@ -909,6 +912,188 @@ SE ROMPE SI un grupo se pone de acuerdo para marcarse «Me sirvió» y subir a
 uno de los suyos. Lo frenan tres cosas. Cuentan personas distintas con nivel.
 En lo de ley pesa la revisión del profesional. Y «Le funcionó» solo lo da quien
 preguntó.
+
+## El reconocimiento: crecer ayudando
+
+### En corto
+
+- **Lo que entusiasma es lo que cada persona ve de sí misma.** Le llega el aviso «le funcionó», con la frase de quien preguntó, y avanza por un camino de tres peldaños por tema. Cada peldaño le abre una tarea real.
+- **Lo público es poco y no sirve para estafar.** En la respuesta va solo el sello de miembro destacado, con su advertencia. El perfil muestra los peldaños vigentes y «Le funcionó a 12 dueños en Caja». No hay puntos, puestos, rachas ni nivel general.
+- **Mi objeción a lo «ultra cool» de puntos y rangos a la vista.** Premian la cantidad y desaniman a quien compara. Con la extorsión en la calle, además, le dan al estafador un título que puede usar. Por eso la energía va a lo privado, y lo público se gana despacio y se sostiene estando presente.
+
+### Las piezas
+
+#### 1. La escalera por tema: «Dio una mano», «Buena mano», «Miembro destacado»
+
+**Qué es.** Cada tema tiene su escalera de tres peldaños. El tercero es el lugar de miembro destacado ya decidido. No hay un nivel para toda la comunidad. Todo número es un ajuste por país, y aquí va el valor con que nace.
+
+- **«Dio una mano en Caja».** Sus respuestas firmadas del tema recibieron «Me sirvió» de 3 personas distintas con nivel. Es un hecho y no vence.
+- **«Buena mano en Caja».** En los últimos 180 días, evidencia de 8 personas distintas. Entre ellas, 2 respuestas elegidas o con «Le funcionó» de quienes preguntaron con firma. Y ninguna sanción sobre lo firmado.
+- **«Miembro destacado en Caja».** En los últimos 180 días, evidencia de 15 personas distintas y 3 «Le funcionó» de 3 personas que preguntaron con firma. Pide también una cuenta con más de 90 días en la comunidad y ninguna sanción sobre lo firmado. La persona acepta las tres líneas ya decididas.
+- **En los temas con ley**, el tercer peldaño pide respuestas revisadas por un profesional. Mientras haya menos profesionales verificados en el tema que un ajuste, pide otra cosa: ninguna corrección confirmada y el origen dicho en cada respuesta. Es un dato del tema, no una excepción en el código.
+- **No se juntan marcas.** Cada persona cuenta una vez por perfil, tema y ventana. Entre dos personas vale una sola marca por ventana, vaya en el sentido que vaya.
+- **Lo que da quien preguntó sin firma no suma a nada.** Su elección, su «Le funcionó» y su frase no cuentan para ningún peldaño, cifra ni hecho. Se ven solo en el hilo.
+- **Se sostiene con el mismo criterio de entrada, en la misma ventana**, al 60 % del umbral (un ajuste), y no con un mínimo plano. Si no lo alcanza, tiene 14 días de gracia (un ajuste). Después baja un peldaño, nunca a cero.
+- **Cada peldaño abre una tarea de ayuda, nunca un poder de moderar.** «Buena mano» puede proponer que una duda pase a «Casos que generan dudas» de su guía. El destacado recibe primero, entre las 12 y las 24 horas, lo que nadie respondió en su tema. Es opcional, tiene un tope por día (un ajuste) y se pausa sin perder el lugar.
+- **Lo que ya es de todos no cambia.** Enlazar «Esto ya se respondió aquí» sigue abierto a todos. Confirmar correcciones sigue la mejora 8. El jurado sigue saliendo de todos los guardianes activos del país.
+
+**Qué se ve y qué es privado.**
+
+- **Público.** En la respuesta, solo «Miembro destacado en Caja», con su advertencia (pieza 3). En el perfil, los peldaños vigentes de cada tema, sin fecha, y «Le funcionó a 12 dueños en Caja». En las respuestas viejas, «Era miembro destacado en Caja al responder (mar-2027)».
+- **Privado, en «Su camino».** Un sendero por tema con su peldaño encendido. Dice en palabras lo que logró y lo que abre el siguiente, sin cifras: «Cuando su ayuda le haya funcionado a varias personas más». No muestra la fecha de vigencia ni cuánto le falta.
+- Si baja, al entrar lee una vez: «Su lugar en Caja está en pausa. Vuelve cuando ayude de nuevo». No le llega un aviso, y nunca dice «lo perdió».
+
+**Por qué.** Los aportes suben antes de alcanzar un rango y caen después (Goes y otros, 2016). Por eso el peldaño de arriba se sostiene y trae trabajo. Comparar baja el desempeño, y más el de quien tiene menos experiencia (Barankay, 2012; Ashraf y otros, 2014). Por eso los umbrales son absolutos. Una racha rota hace caer la conducta (Silverman y Barasch, 2023), y por eso se usa una ventana móvil. El estatus que sigue a la vista da una confianza que ya no se merece (Kar y otros, 2024). Por eso mantener el lugar pide casi lo mismo que ganarlo. Que abrir una tarea evite la caída de Goes es una hipótesis, no un resultado. Se mide así: los aportes de cada persona en el tema, 90 días antes y 90 días después de cada peldaño.
+
+#### 2. «Le funcionó, y se lo contamos»: el momento que entusiasma
+
+**Qué es.**
+
+- Cuando quien preguntó contesta «Sí» o «A medias» a «¿Le funcionó?», le llega un aviso a quien dio la respuesta elegida. Dice: «A quien preguntó por la caja chica le funcionó su respuesta». Sale en la tanda, y su texto es el mismo sea quien sea quien preguntó.
+- Quien preguntó puede contestar «¿Qué hace distinto ahora?». La pregunta es por la costumbre, no por la plata, y el ejemplo de la pantalla no lleva montos. Si el freno encuentra una cifra de plata, avisa y propone un rango (norma 5). La frase queda en el hilo como una respuesta más, como ya decidió la mejora 6. No se le puede responder y no abre ninguna conversación.
+- **Cada frase llega una vez como tarjeta grande**, con el nombre de pila de quien la escribió o «Quien preguntó»: «Ahora cierro caja cada noche». Es lo que más se parece a conocer a quien uno ayudó.
+- **«Su mes en la comunidad»** se ve dentro de la comunidad, solo si lo pidió. Dice: «Este mes su ayuda le funcionó a 4 dueños, en Caja y en Precios». No compara con nadie, ni con un promedio.
+- **El correo no cambia.** Sigue diciendo solo «Hay novedades para usted en la comunidad». Su pie dice que Coddvisor nunca avisa por correo de premios ni de lugares.
+- **«¿Qué va a probar?»** Al elegir una respuesta, quien preguntó puede escribir una línea corta, o saltarla. La línea se guarda solo en su celular. A los 14 días, «¿Le funcionó?» se la recuerda en ese mismo celular: «Dijo que iba a cerrar caja cada noche. ¿Le funcionó?».
+
+**Qué se ve y qué es privado.** Lo público es la frase en el hilo, que ya estaba decidida. El aviso, la tarjeta y el resumen del mes son privados. Se calculan al leer, desde lo común que ya existe: la respuesta elegida y los totales de `comunidad.conteo_de_aporte`. En el resumen, las cifras de personas distintas cuentan solo lo firmado. Si quien preguntó lo hizo sin firma, su caso igual le llega como aviso.
+
+**Por qué.** Decir «su contenido ayudó a otros» aumenta los aportes, y decir «fue mejor que otros» no tiene efecto general (Huang y otros, 2019). Conocer a quien uno ayudó subió 142 % el tiempo dedicado (Grant y otros, 2007). Los comentarios que informan suben la motivación propia, y los premios condicionados la bajan (Deci y otros, 1999). Ver el propio avance motiva más que el reconocimiento ajeno (Amabile y Kramer, 2011). Este último dato apoya la pieza, pero no la prueba: el estudio no es con voluntarios. «¿Qué va a probar?» busca que más personas contesten «¿Le funcionó?», la señal de la que depende toda la escalera.
+
+#### 3. El sello que no sirve para estafar
+
+**Qué es.**
+
+- Dentro del mismo sello, en toda respuesta: «Miembro destacado en Caja. No es del equipo. Nadie de la comunidad le cobra ni le pide su número o su clave». Así la advertencia sale en cualquier captura de pantalla.
+- El sello solo se ve en su tema y no lleva el logo ni el nombre de Coddvisor. Nunca aparece en «Oportunidades», en «Me interesa», en el texto para compartir, en un correo ni en un aviso fuera de la comunidad.
+- No existe una imagen, un certificado ni un enlace para mostrarlo afuera. Ningún reconocimiento lleva región, distrito, rubro con región, montos ni tamaño del negocio.
+- **El estatus nunca abre un canal privado.** El sello no da acceso a las tres conversaciones con un dueño con experiencia. La etapa 7 las diseña con sus propios frenos y las elige por rubro, no por sello.
+- Usar el lugar para cobrar, también fuera de la comunidad, se reporta con «¿Hay un problema?». Lo decide el jurado, no un reporte solo. La mejora 10 trae una alerta ya escrita: «Alguien se hace pasar por miembro destacado».
+- **Temas sin reconocimiento público.** Cada tema del catálogo dice si muestra peldaños. Nacen sin ellos los que delatan un problema del negocio, como uno de deudas, si se suma. Ahí solo hay impacto privado.
+
+**Por qué.** Hay extorsión, hay estafas que se hacen pasar por un pago y por una entidad del Estado, y se compran datos personales (fuentes, sección C). Un estatus junto a un lugar o un monto es una ficha para el extorsionador. Un sello de experto que viaja sirve para cobrar un trámite falso.
+
+#### 4. El libro de evidencia, que lleva la base
+
+**Qué es.**
+
+- La evidencia vive en `comunidad.evidencia_de_destacado` (clase `control`), que ya estaba en la lista. Solo se anexa y sirve para los tres peldaños.
+- Cada fila guarda el perfil que recibe, el tema, el tipo y el aporte. Para «Me sirvió» guarda el número al azar de quien marcó. Para la elección y «Le funcionó» guarda el perfil firmado de quien preguntó, que ya se ve en el hilo. Guarda solo el día de la tanda, nunca la hora exacta.
+- La escriben solo funciones de la base, dentro de las puertas que ya existen. El servicio no tiene permiso para escribirla.
+- **Las subidas** se calculan un perfil y un tema por llamada, como `comunidad.sacar_la_tanda`, saltando lo que otra llamada tiene trabado. El servicio las pide antes de mostrar una página, a partir de la hora de la tanda diaria, que es un ajuste.
+- **Las bajadas** no esperan a nadie. Cada peldaño guarda su «vigente hasta», y lo que se ve se calcula al leer. Sin un programa de fondo, igual nada vencido queda a la vista.
+- Una auditoría rehace cada peldaño desde el libro y lo compara (aprendizaje 8). Si falta un ajuste, el cálculo falla y no da lugares (aprendizaje 12).
+
+**Números.** Son unas 200 000 publicaciones en tres años. Con 3 a 5 evidencias cada una, el libro llega a 0,6 o 1 millón de filas. Basta un índice por perfil, tema y día. Cada día se recalculan unos cientos de perfiles, de a uno por llamada, y eso cabe holgado.
+
+**Por qué.** Lo público nunca mira lo sin firma (aprendizaje 4). El nivel lo decide la base desde su evidencia (aprendizaje 8). La reputación por puntos premia responder mucho (Posnett y otros, 2012). Por eso el libro cuenta personas distintas, no puntos.
+
+#### 5. Hechos con fecha (segunda tanda)
+
+**Qué es.** Son insignias que dicen un hecho único que otra persona confirmó. Se ganan una sola vez, sin escalera ni álbum con huecos.
+
+- **Públicos en el perfil**, sin fecha y solo si pasaron en los últimos 12 meses (un ajuste). Lo anterior va al historial privado.
+  - «Corrigió con fuente»: una corrección suya quedó confirmada (mejora 8).
+  - «Volvió a la guía»: una respuesta suya entró a «Casos que generan dudas».
+  - «Atendió lo que esperaba»: respondió una pregunta que llevaba 12 horas sin respuesta, y a quien preguntó con firma le funcionó.
+- **Privados**:
+  - «Dio la bienvenida»: su respuesta fue elegida en la primera pregunta de alguien. Si fuera pública, sería una señal de confianza hecha a la medida del recién llegado.
+  - «Sirvió de jurado»: si fuera público, quien apeló podría deducir quién lo juzgó.
+
+**Por qué.** Una insignia anunciada por cantidad se vuelve la meta. El 25 % dejó de editar al recibir su primera insignia (Wang y otros, 2018). Lo que cambia la conducta son los reconocimientos que vienen de otros (Moro y Stellacci, 2023).
+
+#### 6. Las temporadas y «Lo que logramos juntos» (segunda tanda)
+
+**Qué es.**
+
+- Las fechas de «Se viene» (mejora 7) abren una temporada en su tema, como la declaración anual o la campaña de fin de año.
+- Arriba del tema se ve una cifra de todos: «Esta temporada, a 214 dueños les funcionó lo que respondió la comunidad. Contestaron 260. Cuenta desde el 1 de marzo».
+- La cifra se mueve en tandas y se cuenta solo por país o por tema. Bajo un mínimo (un ajuste) no se muestra y se suma a la del país. Lo que respondió el equipo se cuenta aparte.
+- La meta de todos cuenta las primeras preguntas que recibieron una respuesta que después se eligió o se marcó «Me sirvió». Una respuesta rápida, sin más, no cuenta. En lo de ley, la meta nunca salta el origen obligatorio.
+- La marca personal de temporada es privada, en «Su camino». Se calcula al cierre, más `dias_para_preguntar_si_funciono`, más una gracia. Así cuentan también las respuestas del vencimiento.
+
+**Por qué.** Comparar baja el desempeño, y quitar el ranking subió las ventas 11 % (Barankay, 2012). El mensaje de impacto colectivo sube los aportes (Huang y otros, 2019). Lo aprendido sin seguimiento se apaga en meses (Davies y otros, 2023), y la temporada vuelve cada año. La cifra que se mueve no es la prueba de que funciona. La prueba sigue siendo el sorteo de los grupos chicos.
+
+#### Cómo se mide si entusiasma
+
+En el primer trimestre, la tarjeta del primer peldaño sale por sorteo. La mitad la ve al llegar y la otra mitad 30 días después (un ajuste). Se compara quién sigue respondiendo a los 30 y a los 90 días. El estudio que la inspira repartió el premio por sorteo (Gallus, 2017), y aquí se da a todo el que cumple. Por eso se mide antes de creerle. Si no retiene, se quita la tarjeta.
+
+### DECIDÍ / DESCARTÉ / SE ROMPE SI
+
+DECIDÍ: una escalera de tres peldaños por tema, calculada por la base desde lo firmado. La acompañan el aviso privado de impacto y un sello con su advertencia adentro. Lo de quien preguntó sin firma nunca suma.
+
+DESCARTÉ: los puntos, niveles y rangos a la vista de los mapas colaborativos y las redes grandes. Premian el volumen, se comparan y se venden con la cuenta. Descarté también un camino privado de «pasos del negocio». Habría guardado, unido a cada cuenta, si el negocio ahorra o emite comprobantes. Y descarté las gracias anónimas con texto libre, que serían un canal para intimidar sin dar la cara.
+
+SE ROMPE SI alguien usa dos cuentas: con una pregunta firmando y con la otra responde. Lo frenan la antigüedad de la cuenta, una marca por par en cada ventana y, en lo de ley, el profesional. No se detecta sin mirar conexiones, que no se miran.
+
+SE ROMPE TAMBIÉN SI en un tema chico nadie llega al primer peldaño en el primer trimestre. Por eso los umbrales son por tema y país, y se revisan con la primera medición.
+
+### Lo que cambia de lo decidido
+
+Una regla no se salta en silencio. Esta sección corrige tres cosas, y la fundadora las aprueba con ella:
+
+1. **El lugar de destacado deja de pedir «el nivel de confianza alto».** Pide una cuenta antigua y ninguna sanción sobre lo firmado. Motivo: las sanciones por lo sin firma bajan el nivel de la cuenta. La caída del sello en la tanda siguiente delataría a la autora. El jurado y los permisos de moderar siguen con el nivel.
+2. **Lo que da quien preguntó sin firma no suma a ninguna cifra, peldaño ni hecho.** Sí se ve en el hilo. A veces sumaría y a veces no, por el tope por par o por ser la misma persona. Y la cifra que no sube delataría a la autora.
+3. **Con la llave, nadie elige su propia respuesta firmada.** La puerta que recibe la llave compara las dos cuentas. Si es la misma, rechaza con el mensaje de toda elección inválida. Solo se entera quien trae la llave, que ya sabe que la pregunta es suya. Así lo permite la regla de la etapa 2, sección 7.
+
+### Los estados que nunca deben existir
+
+| Nunca debe existir | Cómo se impide | Quién lo cuida |
+|---|---|---|
+| Un peldaño sin la evidencia vigente que lo sostiene | Lo crea solo la función de cálculo. La auditoría lo rehace desde el libro | La base |
+| Evidencia en el libro de algo que dio quien preguntó sin firma | La función que escribe evidencia exige el perfil firmado de quien la da, o el número al azar de un «Me sirvió» | La puerta, con su prueba |
+| Una elección propia hecha con la llave | La puerta con llave compara las cuentas y rechaza con el mensaje común | La puerta, con su prueba |
+| Un cambio público distinto cuando se sanciona algo sin firma | El cálculo no lee el nivel ni esas sanciones. Una prueba sanciona algo sin firma y comprueba que ningún peldaño cambió | La puerta, con su prueba |
+| Dos peldaños vigentes del mismo perfil y tema | Índice único parcial por perfil y tema mientras está vigente. Subir cierra el anterior en la misma transacción | La base |
+| Un tercer peldaño sin el segundo | La puerta que lo escribe lee y traba la fila del segundo en la misma transacción | La puerta |
+| Un peldaño que cambia fuera de la tanda | La puerta compara la hora con el ajuste vigente de la tanda. No se fija en el código | La puerta |
+| Un sello vencido a la vista | Lo visible se calcula al leer, desde su «vigente hasta» | La base, al leer |
+| El sello a la vista después de perderlo por errores o por una sanción | Se calcula al leer, desde el motivo de la revocación | La base, al leer |
+| Un peldaño quitado borrando la fila | Se revoca con fecha y motivo, y solo se anexa (aprendizaje 9) | La base |
+| Un peldaño en una cuenta con un rol del personal vigente | Dar el rol revoca los peldaños en la misma transacción | La puerta |
+| Que el servicio escriba en el libro de evidencia | Su rol no tiene permiso de escritura | La base, revisada por el verificador |
+| Una puerta que devuelve cuánto le falta a alguien, o su fecha de vigencia | Las puertas devuelven solo los peldaños ganados | Revisión humana de cada puerta |
+| Un puesto, un percentil, un puntaje acumulado o una lista de destacados | Lista cerrada de las columnas y vistas del reconocimiento, con su tipo, revisada contra la base | El verificador, con su lista cerrada |
+| Puntos, saldo, precio o algo que se canjee o se transfiera | No está en la lista cerrada, y no hay puerta que pase un peldaño de un perfil a otro | El verificador, con su lista cerrada |
+| Una racha | Las ventanas son móviles y ninguna regla del catálogo cuenta días ni temporadas seguidas | Revisión humana del catálogo |
+| El sello en «Oportunidades», «Me interesa», el texto para compartir, un correo o un aviso fuera de la comunidad | Esas claves del catálogo no tienen hueco para él | La prueba de las páginas |
+| Una clave de correo con hueco para un tema, una cifra o un reconocimiento | El correo usa solo la clave genérica | La prueba de las páginas |
+| Un texto de reconocimiento con distrito, teléfono, monto o tamaño del negocio | La clave tiene hueco solo para el tema | La prueba de las páginas |
+| Un peldaño público en un tema marcado «sin reconocimiento público» | La puerta lee la marca del tema en el catálogo | La puerta |
+| Un hecho público que deja deducir la antigüedad de la cuenta | Ningún hecho público depende de los días desde que llegó, ni muestra su fecha | Revisión humana del catálogo |
+| «Su camino», «Dio la bienvenida» o «Sirvió de jurado» a la vista de otra cuenta | Se calculan al leer, o viven en `control` con lectura solo por la puerta de la propia cuenta | La puerta. Esto vale frente a otros miembros, no frente a un servicio comprometido |
+| Una tabla del reconocimiento que impida olvidar a la persona | Ninguna tabla que solo se anexa cita al libro. Se prueba olvidar después de ganar un peldaño (aprendizaje 6) | La prueba de olvidar |
+| Un umbral, una ventana o un nombre de peldaño escrito en el código | Son filas del catálogo de peldaños por tema y ajustes por país | El verificador |
+
+### Lo que no se copia, y por qué
+
+- **Los puntos por cantidad**, tantos por reseña y tantos por foto. Premian subir mucho, y en esos mapas terminaron bloqueando cientos de millones de reseñas falsas en un año.
+- **Los rangos por porcentaje de la región**, recalculados cada mes. Son una tabla de los mejores con otro nombre: se pierden porque otro subió, y dicen dónde vive la persona.
+- **El karma total y su número grande en el perfil.** Se compara, se persigue y se vende con la cuenta.
+- **Los premios que se compran, pagar a quien aporta y los beneficios con valor de plata.** Desplazan la motivación propia (Deci y otros, 1999), atraen fraude y decepcionan cuando se recortan. La ficha lo dice: «Aquí no hay premios». Así nadie cae en un «ganó un premio, deposite para recibirlo».
+- **El álbum con huecos y las insignias por volumen** («100 respuestas»). Convierten ayudar en completar una lista (Wang y otros, 2018).
+- **Las rachas, los puntos por entrar cada día y los avisos de «va a perder su racha»** (Silverman y Barasch, 2023).
+- **Las barras de progreso, el «le faltan 3» y la cuenta regresiva de la vigencia.** Empujan a perseguir el rango y, después, a aflojar (Goes y otros, 2016).
+- **El estatus de por vida a la vista** (Kar y otros, 2024). Aquí solo se ve lo vigente, y lo viejo con su fecha.
+- **Los certificados, las imágenes y los enlaces para mostrar el estatus afuera.** Con extorsión y estafas, un título que viaja es una herramienta para el estafador.
+- **Que el estatus abra un canal privado** o dé poder de moderar. Une la confianza ganada en público con el contacto a solas.
+- **Los seguidores, sus contadores y los perfiles de figura.** Tampoco se ve quién agradece a quién.
+- **Que el equipo nombre a dedo o que se vote.** Lo primero parece favoritismo. Lo segundo premia al más conocido, no al que acierta (Posnett y otros, 2012).
+- **Lo que sí se toma, adaptado.** Calcular por una ventana reciente con una gracia corta. Dar a cada peldaño una tarea real. Perder el lugar cuando las respuestas recientes salen equivocadas, en lo de ley con correcciones confirmadas.
+
+### En qué etapa va cada pieza
+
+| Pieza | Etapa | Qué necesita |
+|---|---|---|
+| Escalera por tema, con «Su camino» | Primera tanda, después de abrir, con «¿Le funcionó?» (mejora 6) | `comunidad.destacado` ampliada a los tres peldaños (`comun`), `comunidad.evidencia_de_destacado` (`control`), un catálogo de peldaños por tema (`catalogo`) y la marca del tema |
+| «Le funcionó, y se lo contamos», con «¿Qué va a probar?» | Primera tanda, con la mejora 6 | Nada nuevo en la base: se calcula al leer, y la línea vive en el celular |
+| El sello que no sirve para estafar | Primera tanda | Claves del catálogo de textos |
+| El libro de evidencia | Primera tanda | La tabla ya listada, y su prueba de olvidar |
+| Lo de ley con profesionales | Después de la etapa 8. Mientras, rige la regla del tema sin profesionales | La mejora 8 |
+| Hechos con fecha | Segunda tanda, si la medición del primer trimestre lo pide | Las mejoras 8 y 9, y una tabla `control` para lo privado |
+| Temporadas y «Lo que logramos juntos» | Segunda tanda, después de la mejora 7 | `comunidad.fecha_del_negocio` y el mínimo de la etapa 5 |
+| Gracias con frases cerradas en los grupos chicos | Etapa 6, solo si la medición lo pide | Los grupos |
+| Pasos del negocio, gracias anónimas con texto libre, insignias por cantidad | No se construyen | Nada |
 
 ## Lo que cuestiono de lo decidido
 
@@ -1315,12 +1500,7 @@ tiene los enlaces, los sitios estudiados y qué se leyó entero.
 
 ## Lo que queda por decidir
 
-Siete de las ocho preguntas ya las decidió la fundadora el 29-nov (ver «Lo que
-decidió la fundadora»).
-
-Queda una. **Cómo se reconoce a los miembros destacados.** Las valoraciones le
-parecen bien. Pero pidió algo más formidable y dinámico, que promueva crecer,
-con insignias y niveles como los de los mapas colaborativos y las redes
-grandes. Se está investigando qué premian esos sistemas, qué les falló y qué
-dice la evidencia. Lo que se proponga respeta lo decidido: sin rachas, sin
-tablas de «los mejores» y sin nada que delate lo publicado sin firma.
+Nada de esta propuesta. La fundadora decidió las ocho preguntas el 29-nov (ver
+«Lo que decidió la fundadora»). Lo que queda va al abogado y a las etapas. Son el
+texto de la revisión de un profesional y si la voz es un dato biométrico.
+También, si Coddvisor responde por el consejo que firma el equipo.
