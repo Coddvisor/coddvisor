@@ -65,6 +65,16 @@ bien([as('return await sql`x`;'), as('return await Promise.allSettled([sql`x`, g
 mal('PR-02', [as('try { return g(); } catch { return 0; }'), as('try { return await g(); } catch { return g(); } finally { h(1); }')], PROMESA);
 mal('PR-03', ['export function f(): void { [1].forEach(async () => { await g(); }); }', 'export function f(): unknown { return [1].filter(async () => (await g()) > 1); }'], PROMESA);
 bien([as('return await g();'), as('return g();'), as('const r = await g(); return r;'), as('const [x, y] = await Promise.all([g(), g()]); return x + y;'), as('return Promise.all([1, 2].map(() => g()));'), as('return await Promise.all([1, 2].map(async () => await g()));'), as('try { return await g(); } catch { return 0; }'), as('try { h(1); } finally { h(2); } return g();'), 'export const f = (): Promise<number> => g();', 'export const f = async (): Promise<number> => (await g()) + 1;', as('return (await g()) > 1 ? g() : 2;'), as('const t = async (): Promise<number> => await g(); return await t();'), as('return await (Math.abs(1) > 0 ? g() : 2);'), 'export interface P { readonly abrir: () => Promise<number> }', 'export function f(p: { readonly abrir: () => Promise<number> }): Promise<number> { return p.abrir(); }'], PROMESA);
+// La promesa que se le entrega sola al waitUntil del contexto de la plataforma (un Worker de Cloudflare): ella la espera después de responder.
+const CONTEXTO = { en: 'aplicaciones/repartidor', cabeza: 'declare function g(): Promise<number>;\ndeclare const ctx: { waitUntil(p: Promise<unknown>): void };\ndeclare const otro: { waitUntil(p: Promise<unknown>): Promise<void> };\ndeclare const suelto: { waitUntil(p: unknown): void };\ndeclare const dos: { waitUntil(p: Promise<unknown>, q?: number): void };\ndeclare const raro: { esperar(p: Promise<unknown>): void };\n' };
+bien([as('ctx.waitUntil(g()); return 1;'), as('ctx.waitUntil((g())); return 1;'), as('ctx.waitUntil(Promise.allSettled([g(), g()])); return 1;')], CONTEXTO);
+mal('PR-01', [as('otro.waitUntil(g()); return 1;'), as('suelto.waitUntil(g()); return 1;'), as('dos.waitUntil(g(), 1); return 1;'), as('raro.esperar(g()); return 1;'), as('const w = ctx.waitUntil.bind(ctx); w(g()); return 1;')], CONTEXTO);
+// Solo en el repartidor, que no toca la base (segunda revisión de la #137). En un módulo o en el servicio, lo que
+// corre después de responder corre fuera de la transacción del pedido: ni un waitUntil propio que suelta la
+// promesa, ni el de la función de Supabase, que tiene la misma forma.
+const SUELTA = 'const ctx = { waitUntil(_p: Promise<unknown>): void { /* la suelta */ } };\n';
+mal('PR-01', [as('ctx.waitUntil(sql`delete from ventas.x`); return 1;'), as('ctx.waitUntil(g()); return 1;')], { en: 'modulos/ventas/datos', cabeza: `${SQL.cabeza}${SUELTA}` });
+mal('PR-01', [as('EdgeRuntime.waitUntil(g()); return 1;'), as('ctx.waitUntil(g()); return 1;')], { en: 'aplicaciones/servicio', cabeza: `declare function g(): Promise<number>;\ndeclare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };\n${SUELTA}` });
 
 // ---------- Fronteras ----------
 const filas = leerModulos();

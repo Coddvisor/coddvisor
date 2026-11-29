@@ -235,7 +235,16 @@ función de Supabase lo hará al arrancar.
 otro negocio. Por eso:
 
 - **PR-01.** Toda promesa está bajo `await`, `return`, `Promise.all` o
-  `Promise.allSettled`.
+  `Promise.allSettled`. Solo en el repartidor (`aplicaciones/repartidor/`), que
+  corre en Cloudflare y no toca la base, una promesa también puede entregarse
+  sola al `waitUntil` del contexto del pedido, que la espera después de
+  responder: así el Worker guarda una página de la comunidad sin hacer esperar a
+  quien la pidió. En un módulo o en el servicio, no, aunque tengan uno (la
+  función de Supabase trae `EdgeRuntime.waitUntil`): lo que corre después de
+  responder queda fuera de la transacción del pedido, justo lo que esta regla
+  impide. (Cambios del 28-nov-2026, con el repartidor de la comunidad: antes no
+  había forma de seguir después de responder sin saltarse la regla; y su segunda
+  revisión, que encontró la excepción valiendo en todo el sistema.)
 - **PR-02.** Dentro de `try`, una promesa se devuelve con `await`.
 - **PR-03.** Una función asíncrona no se pasa donde nadie la espera.
 

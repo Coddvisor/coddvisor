@@ -46,8 +46,10 @@ const regimenes = [...sqlDe("20261126231100_paquete_peru_regimenes.sql").matchAl
 
 /** Las familias de claves que se eligen por un dato (el código del rol, del rubro o del régimen). */
 // Los textos de la comunidad los usan las páginas que arma el servicio: los revisa
-// aplicaciones/servicio/comunidad/pruebas/textos.test.ts.
-const FAMILIAS = ["rol.", "rubro.", "regimen.", "comunidad."];
+// aplicaciones/servicio/comunidad/pruebas/textos.test.ts. Los del repartidor, los
+// avisos fijos que arma su despliegue: los revisa
+// herramientas/repartidor/pruebas/despliegue.test.ts.
+const FAMILIAS = ["rol.", "rubro.", "regimen.", "comunidad.", "repartidor."];
 const CLAVE = /^(?:marca|comun|entrar|segundo|negocios|inicio|pronto|abrir|app|rol)\.[a-z0-9.-]+$/;
 
 const sinCodigo = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");

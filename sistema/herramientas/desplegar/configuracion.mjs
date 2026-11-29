@@ -5,7 +5,7 @@
 //
 // La guía para el fundador está en LEEME.md, en esta misma carpeta.
 
-import { VARIABLES } from '../../aplicaciones/servicio/configuracion.ts';
+import { VARIABLES, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 import { RUTAS } from '../../aplicaciones/servicio/rutas/rutas.ts';
 
 // El nombre de la función, las dos variables del entorno que no son del servicio
@@ -28,6 +28,13 @@ export const VARIABLES_QUE_CARGA_EL_FLUJO = [
   // La llave del sitio de Turnstile es pública: el servicio se la da a las páginas.
   VARIABLES.llaveDelSitioDelCaptcha,
 ];
+
+// Lo que el servicio lee solo para atender la comunidad (comunidad-etapa-2.md,
+// sección 20, paso 7): el país, su origen y el del sitio. Son opcionales: si
+// están en base-real, el flujo los revisa con las mismas reglas del servicio y
+// los guarda como los de arriba; si no, no los pide, y el servicio no atiende la
+// comunidad. Quitarlos de base-real no los borra de Supabase.
+export const VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO = Object.values(VARIABLES_DE_LA_COMUNIDAD);
 
 // Los secretos que no tienen ceremonia propia: el fundador los deja en los
 // secretos del entorno de GitHub «base-real» (supabase/turnstile.md, paso 3) y el

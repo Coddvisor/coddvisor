@@ -1,6 +1,7 @@
-# Publica el repartidor: el Worker de Cloudflare que atiende app.coddvisor.com,
-# sirve las páginas de la oficina y lleva /api a la función «servicio» de
-# Supabase en São Paulo.
+# Publica el repartidor: el Worker de Cloudflare que atiende app.coddvisor.com
+# (y comunidad.coddvisor.com, cuando se abra), sirve las páginas de la oficina y
+# lleva /api a la función «servicio» de Supabase en São Paulo. Al final comprueba,
+# sin ningún secreto, que el panel responde como el panel.
 #
 # Corre solo al unir a main un cambio de lo que publica (el Worker o las
 # páginas), o a mano desde la pestaña Actions; solo desde main y en el entorno
@@ -26,6 +27,8 @@ on:
       - 'sistema/aplicaciones/oficina/**'
       - 'sistema/diseno/**'
       - 'marca/**'
+      # Los avisos fijos de la comunidad se arman con sus páginas.
+      - 'sistema/aplicaciones/servicio/comunidad/**'
       - 'sistema/herramientas/repartidor/**'
       # La dirección de la función a la que llama el Worker sale de aquí.
       - 'sistema/herramientas/desplegar/supabase.ts'
@@ -114,11 +117,20 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 2.108.0
-      # El proyecto y la región, las mismas variables que lee «Desplegar el servicio».
+      # El proyecto, la región y el origen del panel, las mismas variables que lee
+      # «Desplegar el servicio» (del origen sale la única dirección en que el Worker
+      # atiende el panel). Cuando la fundadora abre la comunidad para leer, también
+      # las dos de la comunidad que lee el servicio: de su origen sale la dirección
+      # en que el Worker la atiende, y el del sitio es adonde lleva el pie de sus
+      # avisos. Sin el origen de la comunidad, el Worker atiende solo el panel y el
+      # del sitio ni se lee.
       - name: Armar las páginas y la configuración
         env:
           SUPABASE_PROYECTO_REF: ${{ vars.SUPABASE_PROYECTO_REF }}
           SUPABASE_REGION: ${{ vars.SUPABASE_REGION }}
+          CODDVISOR_ORIGEN: ${{ vars.CODDVISOR_ORIGEN }}
+          CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
+          CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
         run: node herramientas/repartidor/construir.ts --salida "$RUNNER_TEMP/repartidor"
       # Arma el Worker sin publicarlo y sin ningún token: si la configuración no
       # sirve, se sabe aquí, antes de tocar Supabase o Cloudflare.
@@ -141,3 +153,17 @@ jobs:
           node herramientas/repartidor/desplegar.ts "$SECRETO"
           --config "$RUNNER_TEMP/repartidor/wrangler.json"
           --wrangler "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
+      # Después de publicar, el panel tiene que responder como el panel en la
+      # dirección con que se publicó el Worker: la raíz lleva con 303 a /entrar/,
+      # y /entrar/ sale como página. Lo pide como cualquiera desde afuera, sin
+      # ningún secreto, primero espera y después reintenta cada tanto, porque la
+      # publicación tarda en llegar a todo Cloudflare. Si no responde así, el flujo
+      # termina en rojo y dice qué hacer; volver a la versión anterior es a mano
+      # (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la comunidad,
+      # también mira una de sus páginas, pero solo como aviso: su dirección se
+      # conecta aparte.
+      # Antes de publicar no se comprueba nada, a propósito: si el panel ya
+      # estuviera caído por otra causa, esa comprobación impediría publicar el
+      # arreglo.
+      - name: Comprobar
+        run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"
