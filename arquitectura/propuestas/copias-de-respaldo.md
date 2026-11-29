@@ -41,7 +41,7 @@ leyeron en su texto oficial:
 | 51.1 | Copias al menos cada semana, salvo que en esa semana no haya cambiado ningún dato personal, con medidas de seguridad para guardarlas, transferirlas y destruirlas | Cada domingo. Cifrada antes de salir del runner. Se destruye a los 56 días |
 | 51.2 | Verificar la integridad de lo guardado, incluida, cuando corresponda, la recuperación completa al estado de antes del daño | Cada copia se restaura entera antes de guardarse, y se comparan filas, dueños y permisos. Cada trimestre, la fundadora la abre con su llave |
 | 52 | Sacar datos fuera de las instalaciones solo con autorización del titular del banco y con cifrado y verificación de suma (checksum) | La aprueba la fundadora al encenderla. Cifrado con age y dos huellas SHA-256 por copia |
-| 21.2 | Todo flujo transfronterizo se comunica a la Dirección de Protección de Datos para su registro. No comunicarlo es una infracción (lista de infracciones, numeral 8) | **Falta**: es un paso de la fundadora con el abogado, antes de encenderla |
+| 21.2 | Todo flujo transfronterizo se comunica a la Dirección de Protección de Datos para su registro. No comunicarlo es una infracción (lista de infracciones, numeral 8) | **Falta**: es un paso de la fundadora, antes de encenderla (abajo, «Lo que cambia en los datos personales») |
 
 ## Los números
 
@@ -82,6 +82,17 @@ unos 300 bytes, el sistema tendría unos 15 GB, y su copia comprimida, unos 3 o
 4 GB (estimación propia, de orden de magnitud). Eso pasa el tope de 2 GiB por
 archivo de GitHub y el disco de 14 GB del runner que la restaura: ese día hay
 que cambiar (abajo, «Se rompe si»).
+
+**Con el presupuesto de la fundadora** (29-nov-2026: hasta unos US$ 60 al mes
+para abrir la comunidad, con los US$ 5 de Workers adentro): el plan Pro **es
+de la organización, no de cada proyecto**. Los US$ 25 al mes que ya se pagan
+cubren las dos bases, cada una con su copia diaria de 7 días, sin costo
+aparte. Lo que sí se cobra por proyecto es el cómputo (~US$ 10 al mes cada
+uno en Micro; los US$ 10 de crédito del plan cubren uno), y eso ya se paga
+hoy. La recuperación a cualquier momento es por proyecto, US$ 100 al mes cada
+uno: ni una sola base cabe en lo que queda del presupuesto (unos US$ 55).
+No hay nada pagado de Supabase que agregar: lo más robusto que cabe es lo que
+ya se paga más la copia propia, que cuesta S/ 0.
 
 ## Las opciones
 
@@ -200,6 +211,24 @@ comparó), se cifraron, se abrieron y pasaron la prueba de cada trimestre.
 
 ## Lo que cambia en los datos personales
 
+**La conclusión legal** (la fundadora delegó la lectura de la ley; el visto
+bueno final es del contador): la copia en GitHub **es un flujo transfronterizo**
+aunque vaya cifrada. El reglamento lo define como la transferencia de datos a
+un destinatario en otro país «sin importar el soporte en que estos se
+encuentren, los medios por los cuales se efectuó la transferencia ni el
+tratamiento que reciban» (Título Preliminar, art. III, numeral 15). Además,
+GitHub los ve en claro en su runner mientras arma la copia. Por eso:
+
+- se comunica (art. 21.2), en el mismo trámite que los otros envíos a Estados
+  Unidos que ya prepara la guía del banco de datos;
+- el nivel adecuado de un país lo declara la Dirección con una resolución
+  (art. 19.1), y no se encontró una para Estados Unidos. Sin ella hacen falta
+  garantías (arts. 18.2 y 20.1), como cláusulas contractuales: el acuerdo de
+  protección de datos de GitHub. **Por confirmar**: que GitHub lo ofrezca a una
+  organización del plan gratuito, o que su contrato lo incluya;
+- sacarla de la base lo autoriza el titular del banco, que es Coddvisor (art.
+  52): es la aprobación de la fundadora al encenderla.
+
 Hasta hoy, GitHub figura en
 [datos-personales.md](datos-personales.md) entre los que **no** reciben datos
 personales. Con la copia encendida, sí: la ve en claro unos minutos en el
@@ -213,7 +242,8 @@ dos cosas que no son código:
    inscribir los bancos y comunicar los envíos está en revisión
    (`banco-de-datos-personales.md`, solicitud 161): si se aprueba esta
    propuesta, cada banco suma en su punto VI «Estados Unidos: GitHub, Inc., que
-   guarda las copias de respaldo cifradas». Lo ve el abogado.
+   guarda las copias de respaldo cifradas». El visto bueno final es del
+   contador.
 2. **Decirlo en el aviso de privacidad del sitio** (`web/src/pages/privacidad.astro`):
    que hay copias cifradas en GitHub y cuánto duran. Es un cambio aparte, en
    `web/`.
@@ -236,7 +266,7 @@ dos cosas que no son código:
 1. **Elegir la opción** (A, B o C) en la solicitud de revisión.
 2. Si elige B: **unir esta solicitud** y hacer los pasos de
    `sistema/herramientas/copias/LEEME.md`, en orden. El primero que encienda la
-   copia es el paso 5; antes de él, el abogado sabe del envío a Estados Unidos y
-   el aviso de privacidad lo dice.
+   copia es el paso 5; antes de él, el envío a Estados Unidos va en la
+   comunicación del banco de datos y el aviso de privacidad lo dice.
 3. **La primera prueba con su llave**, con la primera copia (paso 6 de la guía),
    y después una cada trimestre.
