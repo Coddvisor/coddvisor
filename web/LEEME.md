@@ -460,6 +460,16 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    regla de la página. No hace falta volver a publicar el sitio. Se aplicó el 28-nov-2026 (hora de
    Lima). La del sello del libro va después, aunque su archivo va antes (ver «Libro de
    reclamaciones», «Para encenderlo», paso 4).
+5. **Para la comunidad**, aplicar `supabase/migraciones/20261129020000_sitio_preguntas_para_la_comunidad.sql`,
+   con el mismo conector y después de aprobar su solicitud. Agrega
+   `public.sitio_preguntas_para_la_comunidad`, que entrega todas las preguntas publicadas de a
+   páginas, con lo mismo que muestra la página, la ruta de su guía y su último cambio: así la
+   comunidad (`comunidad.coddvisor.com`) las copia cada hora. No cambia nada de lo que se ve ni hace
+   falta volver a publicar el sitio. **Se puede aplicar antes que la del sello y la del aviso de tope
+   del libro**, aunque su archivo va después: no toca nada de lo que ellas tocan, y
+   `pruebas/preguntas-para-la-comunidad.test.mjs` la aplica en ese orden y exige que la base quede
+   igual que con los archivos por nombre. Si una migración nueva del sitio llega a tocar lo mismo
+   que el libro, esa prueba deja de ser suficiente: revise el orden antes de aplicarla.
 
 ## Libro de reclamaciones
 
