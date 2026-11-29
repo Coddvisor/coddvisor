@@ -56,17 +56,16 @@
   var C = {};
 
   /* Lo escrito → céntimos. Vacío → null. Acepta «12,50», «12.5», «S/ 12.50», «S/. 12.50» y «1,234.50»;
-     la coma se lee con la regla de montos.js (M.conPunto).
+     el símbolo y la coma se leen con las piezas de montos.js (M.sinSimbolo y M.conPunto).
      El signo menos vale solo en las ventas de la hoja (conSigno): la guía pone ahí las devoluciones
      con un menos, y el total puede quedar negativo. En los demás casilleros, «−62» en «Salió del
      cajón» quiere decir que salieron 62: se lee sin el signo. Lo que no es un número cuenta como 0. */
   C.centimos = function (texto, conSigno) {
     var menos = false;
     var sinSigno = function (t) { return t.replace(/^[-−–]/, function () { menos = true; return ''; }); };
-    // El símbolo se quita antes que los espacios, y su punto solo si va pegado a la barra: el de «S/ .50»
-    // es el punto decimal (pruebas/montos-iguales.test.mjs).
-    var s = sinSigno(String(texto == null ? '' : texto).replace(/^\s+/, '')).replace(/^\s*s\s*\/\.?/i, '').replace(/\s/g, '');
-    s = sinSigno(s);
+    // El símbolo y los espacios se quitan con la pieza de montos.js (M.sinSimbolo), y el signo, antes y
+    // después del símbolo: «−S/ 10» y «S/ −10» son lo mismo.
+    var s = sinSigno(M.sinSimbolo(sinSigno(String(texto == null ? '' : texto).replace(/^\s+/, ''))));
     if (s === '') return null;
     var n = parseFloat(M.conPunto(s));
     if (!isFinite(n)) return 0;

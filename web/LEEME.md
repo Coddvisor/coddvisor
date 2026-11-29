@@ -112,9 +112,10 @@ Reglas de toda herramienta:
    la página. `pruebas/pagina-falsa.mjs` corre la pantalla en Node, sin
    navegador, para probar lo que ve la persona y el orden de sus mensajes, y
    revisa que lo que el programa busca exista en la página.
-7. **Los montos están en un solo lugar: `montos.js`.** Ahí viven la regla de
-   la coma decimal, el lector de montos del IGV y las laborales, el formato de
-   soles y el número grande que cuenta hasta su valor. Cada cuenta toma de ahí sus piezas y ninguna
+7. **Los montos están en un solo lugar: `montos.js`.** Ahí viven la regla del
+   «S/» de delante, la regla de la coma decimal, el lector de montos del IGV y
+   las laborales, el formato de soles y el número grande que cuenta hasta su
+   valor. Cada cuenta toma de ahí sus piezas y ninguna
    tiene copia propia. Antes eran copias, y la misma falla apareció tres veces
    (#135). Toda página de herramientas carga `montos.js` antes que su cuenta.
    Si no llega, la cuenta no se registra y la pantalla dice «No cargó la
@@ -122,7 +123,8 @@ Reglas de toda herramienta:
    decide cada herramienta se queda en su cuenta: el cierre de caja lee el
    signo menos y distingue un casillero vacío de un 0, y el inventario no
    acepta un costo mal escrito. El IGV, las laborales y el cierre quitan el
-   «S/» o el «S/.» de delante igual; el inventario todavía no lo acepta. `pruebas/montos.test.mjs` revisa que cada página cargue
+   «S/» o el «S/.» de delante con la misma pieza; el inventario todavía no lo
+   acepta. `pruebas/montos.test.mjs` revisa que cada página cargue
    `montos.js` primero, con «defer», y busca en las demás herramientas las
    huellas de las copias de antes. Es una red, no un juez: una copia escrita
    de otra forma la atrapa la revisión del cambio.

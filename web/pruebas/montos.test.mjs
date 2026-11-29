@@ -30,6 +30,10 @@ test('la regla de la coma decimal: es de miles solo si la siguen grupos de tres 
     ['1500,500', '1500.500'], ['118', '118'], ['25.90', '25.90'],
   ];
   for (const [escrito, leido] of casos) assert.equal(M.conPunto(escrito), leido, escrito);
+  // El símbolo se quita antes que los espacios, y su punto solo si va pegado a la barra.
+  for (const [escrito, leido] of [['S/. 1,500.50', '1,500.50'], ['S/ .50', '.50'], ['  s / 12,50 ', '12,50'], ['−S/ 10', '−S/10'], ['1 500', '1500']]) {
+    assert.equal(M.sinSimbolo(escrito), leido, escrito);
+  }
   assert.equal(M.centimos('S/ 1,500.50'), 150050);
   assert.equal(M.centimos('1500,50'), 150050);
   assert.equal(M.soles(123450), 'S/ 1,234.50');
@@ -59,6 +63,7 @@ test('ningún otro archivo de herramientas trae las huellas de las copias de ant
   // - los soles: las dos cifras decimales de toLocaleString (una fecha con toLocaleString no es copia);
   // - el número que cuenta: su ficha (WeakMap), su reloj, su curva y sus 450 milésimas.
   const huellas = [
+    ['la regla del «S/» de delante', /\^(?:\\s\*)?s(?:\\s\*)?\\\//],
     ['la regla de la coma decimal', /\{1,3\}\((?:\?:)?,(?:\\d|\[0-9\])\{3\}\)/],
     ['el formato de soles', /minimumFractionDigits/],
     ['el número que cuenta', /performance\.now\(|new WeakMap|Math\.pow\(1 - |\/ 450\b/],
