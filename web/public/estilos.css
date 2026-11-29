@@ -673,6 +673,9 @@ html:not(.js) form[data-form] { display:none; }
     radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--cobalto) 22%, transparent), transparent) right / 14px 100% no-repeat;
 }
 .art-cuerpo .tabla-caja > table { margin-top:0; }
+/* La caja que se desliza recibe el foco del teclado (public/tablas.js). Su anillo va por dentro: en el
+   celular la caja llega al borde de la pantalla, y por fuera no se vería. */
+.tabla-caja:focus-visible { outline-offset:-3px; }
 .art-cierre { margin-top:48px; padding:24px; border-radius:20px; background:var(--superficie); border:1px solid var(--borde); }
 .art-cierre p { color:var(--cobalto); font-size:18px; line-height:1.55; }
 .art-cierre .portada-acc { margin-top:18px; display:grid; gap:10px; }

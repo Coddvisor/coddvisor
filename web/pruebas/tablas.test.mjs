@@ -2,11 +2,13 @@
 // Lo pidió la fundadora el 28-nov-2026: en el celular, una tabla ancha del blog se cortaba y no se
 // podía mover. La caja la pone astro.config.mjs al armar cada artículo (envolverTablas) y su estilo
 // vive en public/estilos.css (.tabla-caja). Estas pruebas arman los artículos de verdad, con el mismo
-// programa y la misma configuración que usa el sitio. También cuidan que una fórmula larga se parta.
+// programa y la misma configuración que usa el sitio. También cuidan que una fórmula larga se parta,
+// y que la tabla que no cabe reciba el foco del teclado, también en Safari (public/tablas.js).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import config from '../astro.config.mjs';
 
 const SITIO = new URL('../', import.meta.url);
@@ -115,4 +117,37 @@ test('package.json nombra a Sätteri en la misma versión que trae Astro', () =>
   assert.equal(propia, deAstro,
     `Astro pide ${nombre} ${deAstro} y package.json dice ${propia}. Al subir Astro, suba también esta línea.`);
   assert.equal(candado['node_modules/astro/node_modules/' + nombre], undefined, `hay dos copias de ${nombre}`);
+});
+
+// ---------- El teclado (public/tablas.js) ----------
+// Se carga el archivo tal cual lo recibe el navegador, sin página: solo expone su decisión.
+const espacio = {};
+vm.runInNewContext(leer('public/tablas.js'), { window: espacio });
+const { estado } = espacio.CoddvisorTablas;
+
+test('solo la tabla que queda en parte oculta recibe el foco del teclado', () => {
+  // Medidas tomadas en el navegador. «Lo que sus ventas le dicen de su cliente», a 375 px: la tabla
+  // de 8 columnas mide 610 px y la caja, de borde a borde, 375.
+  assert.equal(estado({ margen: 20, tabla: 610, caja: 375, total: 650 }), 'foco');
+  // Una tabla ancha dentro de una lista, en la computadora: la caja no tiene margen.
+  assert.equal(estado({ margen: 0, tabla: 957, caja: 677, total: 957 }), 'foco');
+  // A 360 px, una tabla de 345 px empieza en el margen de 20: sus últimos 5 px quedan tras el borde.
+  assert.equal(estado({ margen: 20, tabla: 345, caja: 360, total: 385 }), 'foco');
+  // «medio-tiempo» a 360 px: la tabla (335.6 px) se ve entera, pero la caja se mueve 16 px de margen.
+  // No es una parada del teclado.
+  assert.equal(estado({ margen: 20, tabla: 335.6, caja: 360, total: 376 }), 'quieta');
+  // A 375 px, la misma tabla mide 336 px: se ve entera, y la caja se mueve 1 px.
+  assert.equal(estado({ margen: 20, tabla: 336, caja: 375, total: 376 }), 'quieta');
+  // Una tabla que cabe: ni foco ni parada.
+  assert.equal(estado({ margen: 20, tabla: 335, caja: 375, total: 375 }), 'nada');
+  // Medio píxel de redondeo no la vuelve una parada.
+  assert.equal(estado({ margen: 20, tabla: 335.5, caja: 355, total: 355 }), 'nada');
+});
+
+test('el artículo con tablas carga public/tablas.js, y el anillo del foco se ve en el celular', () => {
+  const pagina = leer('src/pages/blog/[slug].astro');
+  assert.match(pagina, /\{conTablas && <script is:inline src=\{conVersion\('\/tablas\.js'\)\} defer><\/script>\}/);
+  assert.match(pagina, /const conTablas = \(await md\.compiledContent\(\)\)\.includes\('class="tabla-caja"'\)/);
+  // En el celular la caja llega al borde de la pantalla: un anillo por fuera no se vería.
+  assert.match(regla('.tabla-caja:focus-visible'), /outline-offset:-/);
 });
