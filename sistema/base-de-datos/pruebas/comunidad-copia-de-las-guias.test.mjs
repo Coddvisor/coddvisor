@@ -71,7 +71,7 @@ async function tambien(pregunta, numero, pais = 'PE') {
 
 const fila = async (pais = 'PE') => (await leer(
   `select comunidad.ms_de_instante(tomada_en)::text as tomada, comunidad.ms_de_instante(terminada_en)::text as terminada,
-          comunidad.ms_de_instante(liviano_hasta)::text as corte
+          comunidad.ms_de_instante(liviano_hasta_en)::text as corte
    from comunidad.copia_de_las_guias where pais_codigo = $1`, [pais])).map((r) => ({
   tomada: r.tomada === null ? null : Number(r.tomada),
   terminada: r.terminada === null ? null : Number(r.terminada),
@@ -83,7 +83,7 @@ const atrasar = (minutos, pais = 'PE') => comoQuienMigra(() => db.query(
   `update comunidad.copia_de_las_guias
       set tomada_en = tomada_en - make_interval(mins => $2),
           terminada_en = terminada_en - make_interval(mins => $2),
-          liviano_hasta = liviano_hasta - make_interval(mins => $2)
+          liviano_hasta_en = liviano_hasta_en - make_interval(mins => $2)
     where pais_codigo = $1`, [pais, minutos]));
 
 // Una pregunta copiada de una guía, como la copia hoy el servicio.
@@ -243,13 +243,13 @@ describe('el «A mí también me pasa» de lo liviano', () => {
 describe('lo que nunca puede pasar', () => {
   test('la aplicación no lee ni escribe la fila de la copia', async () => {
     assert.equal(await codigo(() => db.query('select * from comunidad.copia_de_las_guias')), PERMISO_DENEGADO);
-    assert.equal(await codigo(() => db.query(`update comunidad.copia_de_las_guias set liviano_hasta = null`)), PERMISO_DENEGADO);
+    assert.equal(await codigo(() => db.query(`update comunidad.copia_de_las_guias set liviano_hasta_en = null`)), PERMISO_DENEGADO);
   });
 
   test('una copia terminada sin tomarse, o un corte después de terminar, no caben en la tabla', async () => {
     assert.equal(await codigo(() => leer(`insert into comunidad.copia_de_las_guias (pais_codigo, terminada_en) values ('CO', now())`)), '23514');
-    assert.equal(await codigo(() => leer(`update comunidad.copia_de_las_guias set liviano_hasta = terminada_en + interval '1 second'`)), '23514');
-    assert.equal(await codigo(() => leer(`insert into comunidad.copia_de_las_guias (pais_codigo, liviano_hasta) values ('CO', now())`)), '23514');
+    assert.equal(await codigo(() => leer(`update comunidad.copia_de_las_guias set liviano_hasta_en = terminada_en + interval '1 second'`)), '23514');
+    assert.equal(await codigo(() => leer(`insert into comunidad.copia_de_las_guias (pais_codigo, liviano_hasta_en) values ('CO', now())`)), '23514');
   });
 
   test('las puertas de la copia no van en la misma transacción que una que va sola', async () => {

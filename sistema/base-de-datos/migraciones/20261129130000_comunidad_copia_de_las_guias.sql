@@ -49,10 +49,10 @@ grant create on schema comunidad to coddvisor_comunidad;
 -- La fila de cada país
 -- ---------------------------------------------------------------------------
 create table comunidad.copia_de_las_guias (
-  pais_codigo text not null references nucleo.pais (codigo),
+  pais_codigo text not null,
   tomada_en timestamptz,
   terminada_en timestamptz,
-  liviano_hasta timestamptz,
+  liviano_hasta_en timestamptz,
   creado_en timestamptz not null,
   creado_por uuid,
   actualizado_en timestamptz not null,
@@ -60,14 +60,14 @@ create table comunidad.copia_de_las_guias (
   version integer not null,
   primary key (pais_codigo),
   constraint copia_de_las_guias_terminada_si_se_tomo check (terminada_en is null or tomada_en is not null),
-  constraint copia_de_las_guias_corte_de_una_terminada check (liviano_hasta is null or (terminada_en is not null and liviano_hasta <= terminada_en))
+  constraint copia_de_las_guias_corte_de_una_terminada check (liviano_hasta_en is null or (terminada_en is not null and liviano_hasta_en <= terminada_en))
 );
 
 comment on table comunidad.copia_de_las_guias is 'De cada país: cuándo se tomó y cuándo terminó entera la última copia de las preguntas de las guías, y desde qué marca del sitio basta con lo liviano. Así corre una sola copia por vez entre todas las copias del servicio. La escriben solo las puertas de la copia.';
 comment on column comunidad.copia_de_las_guias.pais_codigo is 'País de la comunidad que copia.';
 comment on column comunidad.copia_de_las_guias.tomada_en is 'Cuándo una copia del servicio tomó la copia por última vez, al milisegundo. Hasta que pase el ajuste copia_de_guias_cada_minutos, ninguna otra la toma. Es también la seña con que la termina.';
 comment on column comunidad.copia_de_las_guias.terminada_en is 'Cuándo terminó entera la última copia que llegó al final de la lista. Vacío si ninguna terminó todavía.';
-comment on column comunidad.copia_de_las_guias.liviano_hasta is 'Hasta qué marca del sitio ya se copió todo: lo que cambió después viaja entero; lo demás, liviano. Vacío: todo viaja entero.';
+comment on column comunidad.copia_de_las_guias.liviano_hasta_en is 'Hasta qué marca del sitio ya se copió todo: lo que cambió después viaja entero; lo demás, liviano. Vacío: todo viaja entero.';
 comment on column comunidad.copia_de_las_guias.creado_en is 'Cuándo se tomó por primera vez. Lo pone la base.';
 comment on column comunidad.copia_de_las_guias.creado_por is 'Vacío: la escriben las puertas de la comunidad.';
 comment on column comunidad.copia_de_las_guias.actualizado_en is 'Última modificación. Lo pone la base.';
@@ -142,7 +142,7 @@ begin
      set tomada_en = v_ahora
    where c.pais_codigo = p_pais
      and (c.tomada_en is null or c.tomada_en <= v_ahora - make_interval(mins => v_cada))
-  returning comunidad.ms_de_instante(c.tomada_en), comunidad.ms_de_instante(c.liviano_hasta);
+  returning comunidad.ms_de_instante(c.tomada_en), comunidad.ms_de_instante(c.liviano_hasta_en);
 end
 $$;
 
@@ -185,7 +185,7 @@ begin
   end if;
 
   v_margen := comunidad.ajuste_vigente(p_pais, 'copia_de_guias_margen_minutos');
-  v_corte := v_copia.liviano_hasta;
+  v_corte := v_copia.liviano_hasta_en;
   if v_margen is not null and p_vista_ms is not null then
     -- Lo que tardó la copia, medido con el reloj de la base: de que se tomó a ahora.
     v_corte := comunidad.instante_de_ms(p_vista_ms) - (v_ahora - v_copia.tomada_en) - make_interval(mins => v_margen);
@@ -197,7 +197,7 @@ begin
 
   update comunidad.copia_de_las_guias c
      set terminada_en = v_ahora,
-         liviano_hasta = least(v_corte, v_ahora)
+         liviano_hasta_en = least(v_corte, v_ahora)
    where c.pais_codigo = p_pais;
   return true;
 end
