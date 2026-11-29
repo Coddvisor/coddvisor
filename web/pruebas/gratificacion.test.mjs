@@ -14,7 +14,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { minimas, periodos, minimaVigente, asignacionFamiliar } from '../src/datos/laboral.ts';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../src/datos/laboral.ts';
+import { diaYMes } from '../src/datos/herramientas.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
 const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
@@ -65,17 +66,19 @@ test('la asignación familiar es el 10 % de la mínima vigente el 30 de noviembr
 
 test('la página cuenta la gratificación de diciembre de 2026, con la remuneración del 30 de noviembre', () => {
   // D.S. 005-2002-TR, art. 3.2: la remuneración vigente al 30 de noviembre. El período vive en
-  // src/datos/laboral.ts (periodos.gratificacion): la página arma con su fecha de corte la etiqueta de la
-  // asignación y le pasa ese mismo período al programa, que pide la asignación con esa fecha.
+  // src/datos/laboral.ts (periodos.gratificacion). La página escribe con su fecha de corte el texto que la
+  // nombra y la etiqueta de la asignación, y le pasa ese mismo período al programa.
   const P = periodos.gratificacion;
   assert.deepEqual({ ...P }, { desde: '2026-07-01', hasta: '2026-12-31', corte: '2026-11-30', nombre: 'diciembre de 2026' });
   assert.ok(PAGINA.includes('const periodo = periodos.gratificacion;'));
+  assert.ok(PAGINA.includes('const corte = diaYMes(periodo.corte);'));
   assert.ok(PAGINA.includes('asignacionFamiliar(minimaVigente(periodo.corte).rmv)'), 'la etiqueta, con la fecha de corte');
-  assert.ok(PAGINA.includes('<small>({asignacion} al mes)</small>'));
+  assert.ok(PAGINA.includes('<small>(<span data-r="asig-mes">{asignacion}</span> al mes)</small>'));
   assert.ok(PAGINA.includes('define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;'));
-  // La etiqueta (se arma al publicar la página) y la cuenta (corre en el navegador) dan la misma asignación.
-  assert.equal(asignacionFamiliar(minimaVigente(P.corte).rmv), L.asignacion(P.corte));
-  assert.equal(L.asignacion(P.corte), S(123));
+  // La fecha de corte no está escrita a mano en ninguna parte de la página, tampoco en su guía.
+  assert.ok(PAGINA.includes('Sueldo mensual al {corte}'));
+  assert.equal(diaYMes(P.corte), '30 de noviembre');
+  assert.ok(!/30 de (junio|noviembre)/.test(PAGINA), 'una fecha de corte de gratificación escrita a mano');
   assert.ok(!/20\d\d-\d\d-\d\d/.test(readFileSync(new URL('../public/herramientas/gratificacion.js', import.meta.url), 'utf8')), 'el programa no escribe fechas');
 });
 
@@ -132,6 +135,17 @@ test('al abrir, la página pinta lo mismo que trae escrito', () => {
     assert.equal(p.r(clave), escrito[1], clave);
   }
   assert.equal(p.de('[data-barra-n]').textContent, 'S/ 1,635.00');
+});
+
+test('la etiqueta de la asignación dice la misma cifra que la cuenta, desde que se abre', () => {
+  // La página la trae escrita (la arma al publicarse, con minimaVigente) y el programa la reescribe con la
+  // asignación que entra en la cuenta: las dos con la fecha de corte. Al abrir no cambia.
+  const P = periodos.gratificacion;
+  const p = pagina();
+  assert.equal(p.r('asig-mes'), solesCortos(asignacionFamiliar(minimaVigente(P.corte).rmv)));
+  assert.equal(p.r('asig-mes'), 'S/ 123');
+  p.escribir({ asignacion: true });
+  assert.equal(p.r('base-det'), 'Sueldo S/ 1,500.00 + asignación S/ 123.00.');
 });
 
 test('la pantalla: el ejemplo de la tienda con 3 integrantes', () => {
@@ -214,9 +228,21 @@ test('la asignación familiar sale de la mínima del 30 de noviembre, aunque des
   // D.S. 005-2002-TR, art. 3.2: la remuneración vigente al 30 de noviembre.
   const p = pagina({ hoy: '2027-04-15T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }], CODDVISOR_PERIODO: periodos.gratificacion } });
   p.escribir({ asignacion: true });
+  assert.equal(p.r('asig-mes'), 'S/ 123');
   assert.equal(p.r('base'), 'S/ 1,623.00');
   assert.equal(p.r('base-det'), 'Sueldo S/ 1,500.00 + asignación S/ 123.00.');
   assert.equal(p.r('total'), 'S/ 1,769.07');
+});
+
+test('el corte es el 30 de noviembre: una mínima que rige desde ese día entra, una del 1 de diciembre no', () => {
+  // La gratificación se paga en diciembre, pero con la remuneración del 30 de noviembre (art. 3.2).
+  const conMinima = (desde) => {
+    const p = pagina({ hoy: '2026-12-10T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde, rmv: 130000, norma: 'prueba' }], CODDVISOR_PERIODO: periodos.gratificacion } });
+    p.escribir({ asignacion: true });
+    return [p.r('asig-mes'), p.r('base')];
+  };
+  assert.deepEqual(conMinima('2026-12-01'), ['S/ 123', 'S/ 1,623.00']);
+  assert.deepEqual(conMinima('2026-11-30'), ['S/ 130', 'S/ 1,630.00']);
 });
 
 test('el texto que se copia nombra la gratificación del período', async () => {

@@ -34,6 +34,9 @@
   };
   L.numero = function (c) { return (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   L.soles = function (c) { return 'S/ ' + L.numero(c); };
+  /** 12300 → «S/ 123», sin decimales si son cero: como la etiqueta que la página arma al publicarse
+      (solesCortos, en src/datos/laboral.ts), para que el programa la reescriba sin que cambie de forma. */
+  L.solesCortos = function (c) { return 'S/ ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); };
 
   /* ---------- Fechas ---------- */
   L.MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -98,12 +101,14 @@
   };
 
   /* ---------- Remuneración mínima y asignación familiar ---------- */
-  /** La remuneración mínima vigente en una fecha, de window.CODDVISOR_MINIMAS (src/datos/laboral.ts).
-      Sin datos, o antes de la primera fila, NaN: no se inventa una mínima. Las páginas que la usan
-      revisan que la tengan antes de calcular. */
+  /** La remuneración mínima vigente en una fecha (AAAA-MM-DD), de window.CODDVISOR_MINIMAS
+      (src/datos/laboral.ts). La fecha es siempre la del hecho que se calcula, y quien llama la dice: sin
+      fecha, sin datos o antes de la primera fila, NaN. No se inventa una mínima ni se toma la de hoy por
+      descuido (03-nada-fijo-en-el-codigo.md, «Toda regla tiene fecha»). */
   L.rmv = function (fechaIso) {
-    var f = fechaIso || L.hoy(), rmv = NaN;
-    (window.CODDVISOR_MINIMAS || []).forEach(function (m) { if (m.desde <= f) rmv = m.rmv; });
+    var rmv = NaN;
+    if (!fechaIso) return rmv;
+    (window.CODDVISOR_MINIMAS || []).forEach(function (m) { if (m.desde <= fechaIso) rmv = m.rmv; });
     return rmv;
   };
   /** 10 % de la remuneración mínima (Ley 25129). */

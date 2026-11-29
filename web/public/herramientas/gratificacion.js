@@ -39,8 +39,11 @@
     $('[data-antes]').hidden = !(regSel === 'pequena' || regSel === 'micro');
 
     var sueldo = L.centimos(el('sueldo').value);
-    // La asignación de la fecha de corte: la misma que dice la etiqueta de la página.
-    var asig = el('asignacion').checked ? L.asignacion(P.corte) : 0;
+    // La asignación de la fecha de corte. La etiqueta dice esa misma cifra: la página la trae escrita y aquí
+    // se reescribe con la que entra en la cuenta.
+    var asigMes = L.asignacion(P.corte);
+    r('asig-mes').textContent = L.solesCortos(asigMes);
+    var asig = el('asignacion').checked ? asigMes : 0;
     var extras = L.centimos(el('extras').value);
     var prom = L.promedioRegular(extras, el('extras3').checked);
     var d = { base: sueldo + asig + prom, meses: Number(elegido('meses') || 6), faltas: L.entero(el('faltas').value, 180), eps: el('eps').checked };

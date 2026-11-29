@@ -51,7 +51,8 @@ export type Semestre = {
   hasta: string;
   /** El día cuya remuneración entra en la cuenta. La asignación familiar sale de la mínima vigente ese
       día, no de la de hoy (03-nada-fijo-en-el-codigo.md, «Toda regla tiene fecha»): la etiqueta de la
-      página y la cuenta del navegador la piden con esta misma fecha. */
+      página y la cuenta del navegador la piden con esta misma fecha. En la CTS, quien se va antes del
+      depósito cobra con la remuneración del día de su cese (TUO de la Ley de CTS, art. 3). */
   corte: string;
 };
 
