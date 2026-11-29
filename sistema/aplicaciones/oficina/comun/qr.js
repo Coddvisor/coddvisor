@@ -355,5 +355,7 @@ export function dibujarQr(svg, texto) {
   }
   const camino = document.createElementNS(SVG, "path");
   camino.setAttribute("d", trazos.join(""));
-  svg.replaceChildren(camino);
+  // Se vacía así para que sirva desde Chrome y WebView 80 (lo revisa pruebas/paginas.test.ts).
+  svg.textContent = "";
+  svg.append(camino);
 }

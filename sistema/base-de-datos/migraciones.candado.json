@@ -23,5 +23,7 @@
   "20261127233000_clase_comun.sql": "222abd62763c2b31ce68e4cd74b75fea93d0bf8b8904965cdb1de7cba921a5d1",
   "20261127233100_modulo_comunidad.sql": "55bb56976d1c29d779671bb4d18c4c9852bfec5c25bd4c1a8cdbaa417eb4319c",
   "20261127233200_alta_desde_la_comunidad.sql": "46971f456dcb34ff41cb8b530afcc82e58e1397ebdbbe0ff96cc25269c0635fe",
-  "20261128230000_comunidad_conversaciones.sql": "7dd4afbcb349ad753da314d3ddd51e72ecf5d5d6adda3b0fb5714a70388c3446"
+  "20261128230000_comunidad_conversaciones.sql": "7dd4afbcb349ad753da314d3ddd51e72ecf5d5d6adda3b0fb5714a70388c3446",
+  "20261128231000_rubros_con_detalle_y_orden.sql": "e083c74479b4373375a88d3a17f8755abe0f84460bb0afb325e1e53520a28323",
+  "20261128231100_paquete_peru_orden_de_rubros.sql": "f216961ba2adfffa54d0b231edfe4f7b73e575d5996dc4cf6da81e3e9ff5b760"
 }
