@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { minimas, periodos } from '../src/datos/laboral.ts';
+import { minimas, periodos, minimaVigente, asignacionFamiliar } from '../src/datos/laboral.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
 const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
@@ -102,11 +102,18 @@ test('el depósito de mayo vence el lunes 17: el 15 cae sábado', () => {
 
 test('el período de la página: noviembre a abril, el depósito de mayo y la gratificación de diciembre', () => {
   // src/datos/laboral.ts (periodos.cts) es el único lugar de estas fechas: la página las usa en sus campos
-  // de fecha y se las pasa al programa (window.CODDVISOR_PERIODO), que no escribe ninguna.
+  // de fecha y en su etiqueta, y se las pasa al programa (window.CODDVISOR_PERIODO), que no escribe ninguna.
   const P = periodos.cts;
   assert.deepEqual({ desde: P.desde, hasta: P.hasta }, SEMESTRE);
+  assert.equal(P.corte, '2027-04-30', 'la remuneración de abril (art. 21), el último mes del semestre');
   assert.equal(P.deposito, '2027-05-15', 'los primeros 15 días de mayo (art. 22)');
-  assert.deepEqual(P.grati, { desde: '2026-07-01', hasta: '2026-12-31' }, 'la gratificación de diciembre, la última que se pagó');
+  // La gratificación de diciembre, la última que se pagó, con la remuneración del 30 de noviembre
+  // (D.S. 005-2002-TR, art. 3.2).
+  assert.deepEqual({ ...P.grati }, { desde: '2026-07-01', hasta: '2026-12-31', corte: '2026-11-30', nombre: 'diciembre de 2026' });
+  assert.ok(PAGINA.includes('asignacionFamiliar(minimaVigente(periodo.corte).rmv)'), 'la etiqueta, con la fecha de corte');
+  assert.ok(PAGINA.includes('<small>({asignacion} al mes)</small>'));
+  // La etiqueta (se arma al publicar la página) y la cuenta (corre en el navegador) dan la misma asignación.
+  assert.equal(asignacionFamiliar(minimaVigente(P.corte).rmv), L.asignacion(P.corte));
   assert.ok(PAGINA.includes('min={periodo.desde} max={periodo.hasta}'), 'los campos de fecha aceptan solo días del semestre');
   assert.ok(PAGINA.includes('define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;'));
   assert.ok(!/20\d\d-\d\d-\d\d/.test(readFileSync(new URL('../public/herramientas/cts.js', import.meta.url), 'utf8')), 'el programa no escribe fechas');
@@ -293,13 +300,36 @@ test('la pantalla: entró el 10 de abril, así que en mayo no deposita nada', ()
   assert.equal(p.de('[data-tres]').hidden, true);
 });
 
-// Pendiente, para decidir (solicitud #135, «Lo que no se arregló aquí»): la página pide la asignación con la
-// mínima del día en que se abre. Cuando se arregle, test.todo pasa a ser test.
-test.todo('la asignación familiar sale de la mínima del 30 de abril, aunque después rija otra', () => {
-  // TUO de la Ley de CTS, art. 21: la remuneración computable de abril.
-  const p = pagina({ hoy: '2027-05-10T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-05-01', rmv: 130000, norma: 'prueba' }], CODDVISOR_PERIODO: periodos.cts } });
+// Era un pendiente de la solicitud #135: la página pedía la asignación con la mínima del día en que se
+// abría. Esperaba una base de S/ 1,873.00, como si la gratificación no llevara la asignación; la guía y la
+// norma dan S/ 1,893.50: la gratificación de diciembre también la lleva (D.S. 005-2002-TR, art. 3).
+const conOtraMinima = (desde, hoy) => pagina({ hoy, ventana: { CODDVISOR_MINIMAS: [...minimas, { desde, rmv: 130000, norma: 'prueba' }], CODDVISOR_PERIODO: periodos.cts } });
+
+test('la asignación familiar sale de la mínima del 30 de abril, aunque después rija otra', () => {
+  // TUO de la Ley de CTS, art. 21: la remuneración computable de abril. Una mínima que rige desde mayo no entra.
+  const p = conOtraMinima('2027-05-01', '2027-05-10T10:00:00');
   p.escribir({ asignacion: true });
-  assert.equal(p.r('base'), 'S/ 1,873.00', 'S/ 1,500 + S/ 123 de asignación + S/ 250 de la gratificación');
+  // La guía: «Con S/ 1,500 de sueldo y S/ 123 de asignación familiar, la gratificación fue S/ 1,623, la base
+  // queda en S/ 1,893.50 y la CTS en S/ 946.75».
+  assert.equal(p.r('base'), 'S/ 1,893.50');
+  assert.equal(p.r('base-det'), 'S/ 1,623.00 + S/ 270.50 (un sexto de la gratificación)');
+  assert.equal(p.r('cts'), 'S/ 946.75');
+  assert.equal(p.de('campo grati').placeholder, '1623.00');
+});
+
+test('si la mínima sube entre diciembre y abril, la base lleva la nueva y la gratificación, la de noviembre', () => {
+  // La mínima de S/ 1,300 desde el 1 de marzo: la asignación de abril es S/ 130 (art. 21), pero la
+  // gratificación de diciembre se pagó con la del 30 de noviembre, S/ 123 (D.S. 005-2002-TR, art. 3.2).
+  // La que se propone es la que se pagó: S/ 1,623, no S/ 1,630.
+  const p = conOtraMinima('2027-03-01', '2027-04-20T10:00:00');
+  p.escribir({ asignacion: true });
+  assert.equal(p.de('campo grati').placeholder, '1623.00');
+  assert.equal(p.r('base-det'), 'S/ 1,630.00 + S/ 270.50 (un sexto de la gratificación)');
+  assert.equal(p.r('base'), 'S/ 1,900.50');
+  assert.equal(p.r('cts'), 'S/ 950.25');
+  // En la pequeña empresa, la mitad de esa gratificación: S/ 811.50.
+  p.elegir({ regimen: 'pequena' });
+  assert.equal(p.de('campo grati').placeholder, '811.50');
 });
 
 test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse con cifras de ejemplo', () => {

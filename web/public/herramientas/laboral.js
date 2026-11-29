@@ -9,6 +9,8 @@
    - Régimen: 'general' | 'pequena' | 'micro'. Quien ya trabajaba antes de la inscripción en el
      REMYPE se calcula como 'general' (eso lo decide cada página con regimenEfectivo).
    - La remuneración mínima sale de src/datos/laboral.ts (la página la deja en window.CODDVISOR_MINIMAS).
+     La gratificación y la CTS la piden con la fecha de corte de su período (window.CODDVISOR_PERIODO),
+     no con la de hoy.
    Las normas de cada regla están en la guía de cada página. */
 (function () {
   'use strict';

@@ -1,17 +1,20 @@
 ---
 // Herramienta gratis: gratificación de diciembre. La calculadora arriba y la guía debajo.
 // Cuentas en public/herramientas/laboral.js (compartidas con vacaciones, CTS y liquidación);
-// esta página las usa desde public/herramientas/gratificacion.js.
+// esta página las usa desde public/herramientas/gratificacion.js. Su período y su fecha de corte, en
+// src/datos/laboral.ts (periodos.gratificacion).
 // Diseño: el mismo de las herramientas nuevas (herramienta.css). La guía conserva TODO su texto.
 import Base from '../../layouts/Base.astro';
 import PreguntasGuia from '../../components/PreguntasGuia.astro';
 import { llamado } from '../../datos/navegacion';
 import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
-import { minimas, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
 import { conVersion } from '../../layouts/version';
 
 const h = herramientas.find((x) => x.href === '/herramientas/gratificacion/')!;
-const asignacion = solesCortos(asignacionFamiliar(minimaVigente().rmv));
+const periodo = periodos.gratificacion;
+// La asignación de la etiqueta sale de la mínima de la fecha de corte, la misma que usa la cuenta.
+const asignacion = solesCortos(asignacionFamiliar(minimaVigente(periodo.corte).rmv));
 const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 ---
 <Base
@@ -272,8 +275,8 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
   </div>
 </section>
 
-<!-- La remuneración mínima sale de src/datos/laboral.ts: un solo lugar para todas las calculadoras. -->
-<script is:inline define:vars={{ minimas }}>window.CODDVISOR_MINIMAS = minimas;</script>
+<!-- La remuneración mínima y el período de la página salen de src/datos/laboral.ts: un solo lugar para su texto y su cuenta. -->
+<script is:inline define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;</script>
 <script is:inline src={conVersion('/herramientas/laboral.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/gratificacion.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/guia.js')} defer></script>

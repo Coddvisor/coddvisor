@@ -14,7 +14,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { minimas } from '../src/datos/laboral.ts';
+import { minimas, periodos, minimaVigente, asignacionFamiliar } from '../src/datos/laboral.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
 const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
@@ -63,6 +63,22 @@ test('la asignación familiar es el 10 % de la mínima vigente el 30 de noviembr
   assert.ok(GUIA.includes('la base es S/ 1,353 y el total con bonificación es S/ 1,474.77'));
 });
 
+test('la página cuenta la gratificación de diciembre de 2026, con la remuneración del 30 de noviembre', () => {
+  // D.S. 005-2002-TR, art. 3.2: la remuneración vigente al 30 de noviembre. El período vive en
+  // src/datos/laboral.ts (periodos.gratificacion): la página arma con su fecha de corte la etiqueta de la
+  // asignación y le pasa ese mismo período al programa, que pide la asignación con esa fecha.
+  const P = periodos.gratificacion;
+  assert.deepEqual({ ...P }, { desde: '2026-07-01', hasta: '2026-12-31', corte: '2026-11-30', nombre: 'diciembre de 2026' });
+  assert.ok(PAGINA.includes('const periodo = periodos.gratificacion;'));
+  assert.ok(PAGINA.includes('asignacionFamiliar(minimaVigente(periodo.corte).rmv)'), 'la etiqueta, con la fecha de corte');
+  assert.ok(PAGINA.includes('<small>({asignacion} al mes)</small>'));
+  assert.ok(PAGINA.includes('define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;'));
+  // La etiqueta (se arma al publicar la página) y la cuenta (corre en el navegador) dan la misma asignación.
+  assert.equal(asignacionFamiliar(minimaVigente(P.corte).rmv), L.asignacion(P.corte));
+  assert.equal(L.asignacion(P.corte), S(123));
+  assert.ok(!/20\d\d-\d\d-\d\d/.test(readFileSync(new URL('../public/herramientas/gratificacion.js', import.meta.url), 'utf8')), 'el programa no escribe fechas');
+});
+
 test('con EPS, la bonificación es 6.75 %', () => {
   assert.deepEqual(grati({ base: 1500, eps: true }), [1500, 101.25, 1601.25]);
   assert.deepEqual(grati({ base: 1500, eps: true, regimen: 'pequena' }), [750, 50.63, 800.63]);
@@ -104,7 +120,7 @@ test('quien ya trabajaba antes de la inscripción en el REMYPE conserva el régi
 
 // La página falsa abre el 28 de noviembre de 2026: la gratificación de diciembre de 2026, con su mínima.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'gratificacion.js'], formulario: 'grati', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
+  archivos: ['laboral.js', 'gratificacion.js'], formulario: 'grati', ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_PERIODO: periodos.gratificacion }, hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', personas: '1', asignacion: false, extras3: false, eps: false, antes: false },
   elegidos: { regimen: 'general', meses: '6' }, ocultos: ['[data-tres]', '[data-antes]'], ...opciones,
 });
@@ -191,22 +207,30 @@ test('sin sueldo, la cuenta de abajo no se queda con la de antes', () => {
   assert.equal(p.de('[data-tres]').hidden, true);
 });
 
-// Pendiente, para decidir (solicitud #135, «Lo que no se arregló aquí»): la página pide la asignación con la
-// mínima del día en que se abre (L.asignacion() sin fecha). Con una sola fila en src/datos/laboral.ts no
-// cambia nada; cambiará con la fila del decreto de 2027. Cuando se arregle, test.todo pasa a ser test.
-test.todo('la asignación familiar sale de la mínima del 30 de noviembre, aunque después rija otra', () => {
+// Era un pendiente de la solicitud #135: la página pedía la asignación con la mínima del día en que se
+// abría (L.asignacion() sin fecha). Con una sola fila en src/datos/laboral.ts no cambiaba nada; con la fila
+// del decreto de 2027, la gratificación de diciembre habría salido con una mínima que todavía no regía.
+test('la asignación familiar sale de la mínima del 30 de noviembre, aunque después rija otra', () => {
   // D.S. 005-2002-TR, art. 3.2: la remuneración vigente al 30 de noviembre.
-  const p = pagina({ hoy: '2027-04-15T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }] } });
+  const p = pagina({ hoy: '2027-04-15T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }], CODDVISOR_PERIODO: periodos.gratificacion } });
   p.escribir({ asignacion: true });
   assert.equal(p.r('base'), 'S/ 1,623.00');
+  assert.equal(p.r('base-det'), 'Sueldo S/ 1,500.00 + asignación S/ 123.00.');
+  assert.equal(p.r('total'), 'S/ 1,769.07');
+});
+
+test('el texto que se copia nombra la gratificación del período', async () => {
+  const p = pagina();
+  assert.equal(await p.copiar(), 'Gratificación de diciembre de 2026: S/ 1,635.00. Sin descontar AFP, ONP ni EsSalud. (coddvisor.com/herramientas/gratificacion/)');
 });
 
 test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse con cifras de ejemplo', () => {
   // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
   const p = pagina({ archivos: ['gratificacion.js'] });
   assert.equal(p.r('total'), '—');
-  // Lo mismo si la página no dejó la mínima en window.
-  assert.equal(pagina({ ventana: {} }).r('total'), '—');
+  // Lo mismo si la página no dejó en window la mínima o su período.
+  assert.equal(pagina({ ventana: { CODDVISOR_PERIODO: periodos.gratificacion } }).r('total'), '—');
+  assert.equal(pagina({ ventana: { CODDVISOR_MINIMAS: minimas } }).r('total'), '—');
   assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
   assert.equal(p.de('[data-uno]').hidden, true);
 });

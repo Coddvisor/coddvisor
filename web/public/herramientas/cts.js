@@ -6,6 +6,9 @@
    - Las fechas del semestre, del depósito y de la gratificación que entra en la base llegan de la
      página (window.CODDVISOR_PERIODO, de src/datos/laboral.ts): este programa no escribe ninguna.
      Plazo: 15 de mayo o, si cae en día inhábil, el siguiente día hábil (art. 22): se calcula, no se fija.
+   - La asignación familiar sale de la mínima de cada fecha de corte, no de la de hoy: la de abril entra
+     en la base (art. 21), y la gratificación de diciembre se pagó con la del 30 de noviembre
+     (D.S. 005-2002-TR, art. 3.2).
    - La gratificación se calcula sola con el sueldo y los meses de su semestre, hasta que la
      persona la cambie. Si se va antes del depósito: se le paga directo, dentro de las 48 horas (art. 3).
    - Menos de 4 horas diarias: no hay CTS (art. 4).
@@ -45,7 +48,7 @@
   el('grati').addEventListener('input', function () { gratiTocada = el('grati').value.trim() !== ''; });
 
   function ctsPara(regimen, d) {
-    var grati = d.grati != null ? d.grati : L.gratiParaCts(regimen, d.mensual, d.mesesGrati);
+    var grati = d.grati != null ? d.grati : L.gratiParaCts(regimen, d.mensualGrati, d.mesesGrati);
     var x = L.cts({ regimen: regimen, mensual: d.mensual, grati: grati, meses: d.t.meses, dias: d.t.dias });
     if (x) x.grati = grati;
     return x;
@@ -63,17 +66,21 @@
     $('[data-f="cese"]').hidden = modo !== 'cese';
 
     var sueldo = L.centimos(el('sueldo').value);
-    var asig = el('asignacion').checked ? L.asignacion() : 0;
-    var mensual = sueldo + asig + L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
+    var conAsig = el('asignacion').checked;
+    var prom = L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
+    // La remuneración del mes, con la asignación del corte de la CTS: la misma que dice la etiqueta de la
+    // página. Y la del mes con que se pagó la gratificación, con la asignación de su propio corte.
+    var mensual = sueldo + (conAsig ? L.asignacion(SEMESTRE.corte) : 0) + prom;
+    var mensualGrati = sueldo + (conAsig ? L.asignacion(GRATI.corte) : 0) + prom;
 
     // Tiempo trabajado dentro del semestre, menos las faltas, y meses de la gratificación de diciembre
     var fechaIngreso = modo === 'entro' ? el('ingreso').value : '', fechaCese = modo === 'cese' ? el('cese').value : '';
     var t = L.tiempoEnPeriodo({ desde: SEMESTRE.desde, hasta: SEMESTRE.hasta, ingreso: fechaIngreso, cese: fechaCese, faltas: L.entero(el('faltas').value) });
     var mesesGrati = Math.min(6, L.tiempoEnPeriodo({ desde: GRATI.desde, hasta: GRATI.hasta, ingreso: fechaIngreso }).meses);
 
-    var d = { mensual: mensual, t: t, mesesGrati: mesesGrati, grati: gratiTocada ? L.centimos(el('grati').value) : null };
+    var d = { mensual: mensual, mensualGrati: mensualGrati, t: t, mesesGrati: mesesGrati, grati: gratiTocada ? L.centimos(el('grati').value) : null };
 
-    if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensual, mesesGrati) / 100).toFixed(2);
+    if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensualGrati, mesesGrati) / 100).toFixed(2);
     r('grati-ayuda').textContent = gratiTocada ? 'La que usted escribió.' :
       'Calculada con su sueldo y ' + mesesGrati + (mesesGrati === 1 ? ' mes ' : ' meses ') + mesesDeGrati + '. Cámbiela si fue otra.';
 

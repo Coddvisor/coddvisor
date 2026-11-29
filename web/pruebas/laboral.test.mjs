@@ -3,10 +3,24 @@
 // tienen su archivo: gratificacion, cts, vacaciones y costo-real.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minimas } from '../src/datos/laboral.ts';
+import { minimas, periodos, minimaVigente, asignacionFamiliar } from '../src/datos/laboral.ts';
 import { cargar } from './pagina-falsa.mjs';
 
 const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+
+test('cada período tiene su fecha de corte dentro de su semestre, y una mínima ese día', () => {
+  // src/datos/laboral.ts (periodos): la página arma la etiqueta de la asignación al publicarse
+  // (minimaVigente) y el navegador hace la cuenta (L.asignacion), las dos con la fecha de corte. Antes de la
+  // primera fila de la tabla no hay mínima: la cuenta no inventa una, y la etiqueta diría la de la primera fila.
+  const todos = Object.entries(periodos).flatMap(([nombre, p]) => (p.grati ? [[nombre, p], [nombre + '.grati', p.grati]] : [[nombre, p]]));
+  assert.ok(todos.length >= 3, 'la gratificación, la CTS y la gratificación de la CTS');
+  for (const [nombre, p] of todos) {
+    for (const f of ['desde', 'hasta', 'corte']) assert.match(p[f], /^\d{4}-\d{2}-\d{2}$/, `${nombre}.${f}`);
+    assert.ok(p.desde <= p.corte && p.corte <= p.hasta, `${nombre}: el corte ${p.corte} cae entre ${p.desde} y ${p.hasta}`);
+    assert.ok(Number.isFinite(L.rmv(p.corte)), `${nombre}: hay una mínima el ${p.corte}`);
+    assert.equal(asignacionFamiliar(minimaVigente(p.corte).rmv), L.asignacion(p.corte), `${nombre}: la etiqueta y la cuenta`);
+  }
+});
 
 test('lo escrito se lee como lo escribe una persona', () => {
   assert.equal(L.centimos('1500.00'), 150000);

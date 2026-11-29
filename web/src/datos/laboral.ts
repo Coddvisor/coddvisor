@@ -49,6 +49,15 @@ export type Semestre = {
   desde: string;
   /** Último día del semestre que se cuenta. */
   hasta: string;
+  /** El día cuya remuneración entra en la cuenta. La asignación familiar sale de la mínima vigente ese
+      día, no de la de hoy (03-nada-fijo-en-el-codigo.md, «Toda regla tiene fecha»): la etiqueta de la
+      página y la cuenta del navegador la piden con esta misma fecha. */
+  corte: string;
+};
+
+export type PeriodoGratificacion = Semestre & {
+  /** El mes del pago en palabras, para el texto que se copia: «diciembre de 2026». */
+  nombre: string;
 };
 
 export type PeriodoCts = Semestre & {
@@ -56,18 +65,30 @@ export type PeriodoCts = Semestre & {
   deposito: string;
   /** El depósito en palabras, para el texto que se copia: «mayo de 2027». */
   nombre: string;
-  /** El semestre de la gratificación que entra en la base: la última que se pagó. */
-  grati: Semestre;
+  /** La gratificación que entra en la base: la última que se pagó, con su propia fecha de corte. */
+  grati: PeriodoGratificacion;
 };
 
-export const periodos: { cts: PeriodoCts } = {
-  /** CTS de mayo de 2027: el semestre de noviembre a abril, con la gratificación de diciembre de 2026. */
+/** La gratificación de diciembre de 2026: el semestre de julio a diciembre, con la remuneración vigente al
+    30 de noviembre (D.S. 005-2002-TR, art. 3.2). La muestra su página y entra en la CTS de mayo de 2027. */
+const gratiDiciembre2026: PeriodoGratificacion = {
+  desde: '2026-07-01',
+  hasta: '2026-12-31',
+  corte: '2026-11-30',
+  nombre: 'diciembre de 2026',
+};
+
+export const periodos: { gratificacion: PeriodoGratificacion; cts: PeriodoCts } = {
+  gratificacion: gratiDiciembre2026,
+  /** CTS de mayo de 2027: el semestre de noviembre a abril, con la remuneración de abril (TUO de la Ley de
+      CTS, D.S. 001-97-TR, art. 21) y un sexto de la gratificación de diciembre de 2026 (art. 18). */
   cts: {
     desde: '2026-11-01',
     hasta: '2027-04-30',
+    corte: '2027-04-30',
     deposito: '2027-05-15',
     nombre: 'mayo de 2027',
-    grati: { desde: '2026-07-01', hasta: '2026-12-31' },
+    grati: gratiDiciembre2026,
   },
 };
 
