@@ -75,11 +75,11 @@ correo lo decide y lo crea la fundadora (secciones 2, 14 y 20).
 ## Lo que había antes
 
 Se revisó el 28-nov-2026, después de un `git fetch`: `origin/main` en
-`39fcfa7` y las solicitudes abiertas. **Ninguna trae trabajo de la etapa 3.**
+`b751fb9` y las solicitudes abiertas. **Ninguna trae trabajo de la etapa 3.**
 La #130 (las páginas para leer y la sección 22 de la etapa 2) y la #140 (la
-decisión g y la sección 23) se unieron a sus ramas de base, no a `main`: la
-#142 las lleva a `main` tal como se revisaron. La #137 trae el repartidor con
-la dirección de la comunidad. Esta propuesta parte de:
+decisión g y la sección 23) se unieron primero a sus ramas de base, y la #142
+las llevó a `main` tal como se revisaron. La #137 trae el repartidor con la
+dirección de la comunidad. Esta propuesta parte de:
 
 - la sección 12 de [comunidad-etapa-2.md](comunidad-etapa-2.md), «Lo que la
   etapa 3 necesita de esta»;
