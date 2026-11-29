@@ -21,6 +21,14 @@ test('lo escrito se lee como lo escribe una persona', () => {
   assert.equal(L.centimos('15,000.00'), 1500000);
   assert.equal(L.centimos('S/ 1,500.50'), 150050, 'con el símbolo');
   assert.equal(L.centimos('s/1230'), 123000);
+  // «S/.», con punto, es como muchos escriben los soles. Antes de este arreglo, «S/. 1,500.50» se leía
+  // como S/ 0.10: el punto del símbolo pasaba como punto decimal.
+  assert.equal(L.centimos('S/. 1,500.50'), 150050, 'con el símbolo de antes, «S/.»');
+  assert.equal(L.centimos('S/.1500.50'), 150050);
+  assert.equal(L.centimos('s/. 12,50'), 1250);
+  // El punto del «S/.» va pegado a la barra: el de «S/ .50» es el punto decimal, cincuenta céntimos.
+  assert.equal(L.centimos('S/ .50'), 50);
+  assert.equal(L.centimos('S /. 1500'), 150000);
   assert.equal(L.centimos(' 1230 '), 123000);
   assert.equal(L.centimos('1.15'), 115, 'sin errores de decimales');
   assert.equal(L.centimos(''), 0);

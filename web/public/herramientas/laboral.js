@@ -20,8 +20,9 @@
   var L = {};
 
   /* ---------- Números ---------- */
-  /** Lo escrito → céntimos, como lo escribe una persona (EX-13): «1500,50», «1500.50», «1,500.50» y
-      «S/ 1,500.50» son lo mismo. Es el lector de montos.js, el mismo del IGV. 0 si no es un monto. */
+  /** Lo escrito → céntimos, como lo escribe una persona (EX-13): «1500,50», «1500.50», «1,500.50»,
+      «S/ 1,500.50» y «S/. 1,500.50» son lo mismo. Es el lector de montos.js, el mismo del IGV. 0 si no
+      es un monto. */
   L.centimos = M.centimos;
   L.entero = function (t, max) {
     var n = parseInt(String(t == null ? '' : t).trim(), 10);

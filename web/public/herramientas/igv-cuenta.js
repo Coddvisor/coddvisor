@@ -80,7 +80,8 @@
 
   /* ---------- Números ---------- */
   /** Texto escrito → céntimos (EX-13), con el lector de montos.js: coma o punto como decimal, comas de
-      miles y el «S/» delante. 0 si no es un monto. */
+      miles y el «S/» o «S/.» delante; el punto del símbolo, solo pegado a la barra: el de «S/ .50» es el
+      decimal. 0 si no es un monto. */
   I.centimos = M.centimos;
   /** 123450 → «1,234.50» y «S/ 1,234.50», escritos por montos.js. */
   I.numero = M.numero;

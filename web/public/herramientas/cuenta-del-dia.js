@@ -63,7 +63,9 @@
   C.centimos = function (texto, conSigno) {
     var menos = false;
     var sinSigno = function (t) { return t.replace(/^[-−–]/, function () { menos = true; return ''; }); };
-    var s = sinSigno(String(texto == null ? '' : texto).replace(/\s/g, '')).replace(/^s\/\.?/i, '');
+    // El símbolo se quita antes que los espacios, y su punto solo si va pegado a la barra: el de «S/ .50»
+    // es el punto decimal (pruebas/montos-iguales.test.mjs).
+    var s = sinSigno(String(texto == null ? '' : texto).replace(/^\s+/, '')).replace(/^\s*s\s*\/\.?/i, '').replace(/\s/g, '');
     s = sinSigno(s);
     if (s === '') return null;
     var n = parseFloat(M.conPunto(s));

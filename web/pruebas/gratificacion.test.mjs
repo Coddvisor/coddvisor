@@ -150,6 +150,9 @@ test('la pantalla: un sueldo con coma decimal se lee como lo escribe la persona'
   p.escribir({ sueldo: '1500,50' });
   assert.equal(p.r('base'), 'S/ 1,500.50');
   assert.equal(p.r('total'), 'S/ 1,635.55');
+  // Con «S/.» delante, igual. Antes daba «Sueldo S/ 0.10».
+  p.escribir({ sueldo: 'S/. 1,500.50' });
+  assert.equal(p.r('base'), 'S/ 1,500.50');
 });
 
 test('la pantalla: pequeña empresa, y quien ya trabajaba antes de la inscripción', () => {

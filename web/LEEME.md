@@ -121,8 +121,8 @@ Reglas de toda herramienta:
    cuenta», como cuando no llega la cuenta misma: nunca queda a medias. Lo que
    decide cada herramienta se queda en su cuenta: el cierre de caja lee el
    signo menos y distingue un casillero vacío de un 0, y el inventario no
-   acepta un costo mal escrito. Quitar el «S/» de delante todavía cambia de un
-   lector a otro. `pruebas/montos.test.mjs` revisa que cada página cargue
+   acepta un costo mal escrito. El IGV, las laborales y el cierre quitan el
+   «S/» o el «S/.» de delante igual; el inventario todavía no lo acepta. `pruebas/montos.test.mjs` revisa que cada página cargue
    `montos.js` primero, con «defer», y busca en las demás herramientas las
    huellas de las copias de antes. Es una red, no un juez: una copia escrita
    de otra forma la atrapa la revisión del cambio.
