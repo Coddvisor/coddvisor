@@ -395,7 +395,7 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 | `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: anula lo que esperaba de quien pidió que la olviden, o pone un retiro o una elección sin firma que ya toca, o saca algo de lo que espera, al azar entre lo que ya llegó. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
 | `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar, nunca el de lo retirado (hasta 100 por llamada). Lo que muestra un escalón y el rubro amplio de un rubro no cambian (CV328): se archivan | `comunidad_caso_de` |
 | `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: con un cambio más nuevo en el sitio (la marca firmada), reemplaza la pregunta, la firma y la respuesta sin guardar lo de antes, como el sitio; con uno igual o más viejo, solo sube el «A mí también me pasa». De la firma, un código que la comunidad no conoce se calla, y el tamaño solo va si se publica y acompaña al negocio. Lo que el sitio quitó no vuelve. Una guía que no está en el catálogo (CV330) o un texto que no cumple las reglas de todos falla, y se intenta de nuevo en la copia siguiente | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
-| `quitar_de_guia` | Saca de circulación, con su respuesta, la pregunta de una guía que el sitio ya no publica (la archivó, por ejemplo por traer datos de una persona), y lo anota aunque nunca se haya copiado. Se puede repetir | `comunidad_quitar_de_guia`, con la pregunta y el país |
+| `quitar_de_guia` | Saca de circulación, con su respuesta, la pregunta de una guía que el sitio ya no publica (la archivó, por ejemplo por traer datos de una persona, o la quitó a pedido de quien la hizo), y lo anota aunque nunca se haya copiado. De lo copiado no queda nada: ni el texto ni la firma. Se puede repetir | `comunidad_quitar_de_guia`, con la pregunta y el país |
 | `tomar_la_copia_de_guias` | Le dice a una sola copia del servicio, cada vez que pasa el ajuste `copia_de_guias_cada_minutos` (60), que le toca copiar las preguntas de las guías: le da su seña y desde qué marca del sitio basta lo liviano. A las demás, y si falta el ajuste, no les devuelve nada | `comunidad_tomar_la_copia_de_guias`, con el país |
 | `terminar_la_copia_de_guias` | La copia que la tomó avisa que leyó la lista entera. El corte de lo liviano lo pone la base: la marca más nueva que vio la copia, menos lo que tardó y el margen del ajuste `copia_de_guias_margen_minutos` (10; en cero no mueve el corte), antes de la marca de lo que falló, y nunca después de la toma menos el margen. Con otra seña no hace nada | `comunidad_terminar_la_copia_de_guias`, con el país, la seña, la marca más nueva y la de lo que falló |
 | `tambien_de_guia` | Sube, nunca baja, el «A mí también me pasa» de una pregunta copiada que viajó liviana. Si no está copiada, o lo copiado es más viejo que la marca que trae, devuelve false: quien copia la anota como fallida, para que viaje entera la vez siguiente (así un corte mal puesto se corrige solo). Lo que el sitio quitó no vuelve: true, sin tocarlo | `comunidad_tambien_de_guia`, con la pregunta, el país, la marca y el número |
@@ -493,8 +493,12 @@ pregunta copiada de una guía, que va en el tema de esa guía, y
   traba la raíz del hilo para escribir, y las puertas que responden, marcan o
   eligen la traban para leer. Así nunca queda algo retirado con una respuesta,
   una marca o una elección nueva. Su texto pasa a `comunidad.texto_retirado`,
-  que la aplicación no lee y solo se anexa, y el aporte queda sin texto y fuera
-  de la búsqueda.
+  que la aplicación no lee y solo se anexa, y el aporte queda sin texto, sin
+  firma de guía y fuera de la búsqueda (la regla `aporte_retirado_sin_firma_de_guia`
+  lo exige). Lo copiado de una guía no pasa a `texto_retirado`: su original lo
+  guarda el sitio, bloqueado dos años y después vaciado, como promete su aviso
+  de privacidad; aquí no se podría borrar. (Cambio del 29-nov-2026, migración
+  `20261129210000`, pendiente de la aprobación de la fundadora.)
 - **Las filas se traban siempre en el mismo orden**: participante, raíz, hilo.
   La tanda traba primero su fila reservada y después lo mismo, para leer.
 - **La búsqueda usa la configuración del país** (`comunidad.busqueda_por_pais`;
