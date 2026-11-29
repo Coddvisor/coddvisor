@@ -39,7 +39,8 @@ la misma fila que las migraciones y la llave del portero: una corrida a la vez.
       Turnstile, y que sirvan. Si falta una, termina sin tocar nada y dice cuál.
    3. Mira en Supabase que ya estén los secretos que guardan las ceremonias. Si
       falta uno, termina sin desplegar: sin ellos la función no arranca.
-   4. Guarda las variables que no son secretas, y las dos llaves de Turnstile
+   4. Guarda las variables que no son secretas (también las de la comunidad, si
+      ya están en `base-real`), y las dos llaves de Turnstile
       (`CODDVISOR_CAPTCHA_LLAVE_DEL_SITIO` y `CODDVISOR_CAPTCHA_SECRETO`), en
       **Edge Functions → Secrets** de Supabase, para que nadie las escriba a mano
       en el panel.
@@ -130,6 +131,20 @@ secret**), porque no tiene ceremonia propia:
 El flujo no despliega con las llaves de prueba de Cloudflare (`1x...`, `2x...`,
 `3x...`) ni con las dos cruzadas: lo dice en su primer paso.
 
+**Las de la comunidad son opcionales**, y van recién cuando se abra para leer
+(`herramientas/repartidor/LEEME.md`, paso 8, que dice el orden):
+
+| Nombre | Valor |
+|---|---|
+| `CODDVISOR_COMUNIDAD_PAIS` | `PE` |
+| `CODDVISOR_COMUNIDAD_ORIGEN` | `https://comunidad.coddvisor.com` |
+| `CODDVISOR_SITIO_ORIGEN` | `https://www.coddvisor.com` |
+
+Sin el país, el servicio no atiende la comunidad y el flujo no pide ninguna. Con
+el país, pide las otras dos y las revisa con las mismas reglas que el servicio al
+arrancar: si una está mal escrita, termina sin tocar nada y dice cuál. Quitarlas
+de `base-real` no las borra de Supabase (el flujo guarda, no borra).
+
 `SUPABASE_PROYECTO_REF` ya está desde el 27-nov-2026. El flujo comprueba que las
 tres direcciones de Auth sean exactamente las de ese proyecto, sin barra al
 final: si una tiene un error de tipeo, la corrida lo dice antes de tocar nada.
@@ -184,7 +199,9 @@ Esta es la única lista, en el orden en que se hace. Cada paso dice su guía.
    (`herramientas/repartidor/mudar-el-dns.md`), el flujo «Desplegar el
    repartidor» con «nuevo», que guarda `CODDVISOR_REPARTIDOR_SECRETO` en
    Supabase y en el Worker a la vez, y el dominio `app.coddvisor.com` en el
-   Worker (`herramientas/repartidor/LEEME.md`, pasos 1 a 6).
+   Worker (`herramientas/repartidor/LEEME.md`, pasos 1 a 6). Ese flujo lee
+   `CODDVISOR_ORIGEN` del punto 6 (de ahí saca la dirección del panel): póngala
+   antes.
 6. **Las variables del entorno `base-real`** (punto 1 de esta guía), con las
    llaves de Turnstile (`sistema/supabase/turnstile.md`, pasos 1 y 3).
 7. **El candado de Deno** en `main` (punto 2 de esta guía).

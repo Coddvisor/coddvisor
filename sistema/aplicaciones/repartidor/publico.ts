@@ -5,14 +5,40 @@
  * Ninguna otra capa la importa (capas.json); la usan el armado del despliegue
  * y las pruebas.
  */
-import { repartir, type EntornoDelRepartidor } from "./repartidor.ts";
+import { repartir, type ContextoDelWorker, type EntornoDelRepartidor, type Guardado, type OpcionesDelRepartidor } from "./repartidor.ts";
 
-export { claveDelFreno, direccionEnLaFuncion, esDeEntrar, leerEntorno, repartir, type ArchivosFijos, type Configuracion, type EntornoDelRepartidor, type Freno, type LecturaDelEntorno, type OpcionesDelRepartidor } from "./repartidor.ts";
-export { CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, PREFIJO_DE_LA_API, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES } from "./configuracion.ts";
+export {
+  claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esDeEntrar, esNombreDeDireccion, leerEntorno, parametrosDe, repartir, type ArchivosFijos,
+  type Configuracion, type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado, type LecturaDelEntorno, type OpcionesDelRepartidor,
+} from "./repartidor.ts";
+export {
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA, FRENOS,
+  LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETROS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD,
+  PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+} from "./configuracion.ts";
 
-/** El Worker: cada pedido a app.coddvisor.com que no es una página fija llega aquí. */
+/**
+ * La caché del centro de datos de Cloudflare (caches.default). No es parte del
+ * estándar: se busca con cuidado, y donde no existe (en las pruebas, en Node)
+ * no se guarda nada.
+ */
+function guardadoDeCloudflare(): Guardado | undefined {
+  const almacen = (globalThis as { caches?: { default?: Guardado } }).caches;
+  return almacen?.default;
+}
+
+/** Si lo que llegó como tercer argumento es el contexto del pedido (tiene waitUntil). */
+const esContexto = (valor: unknown): valor is ContextoDelWorker =>
+  typeof valor === "object" && valor !== null && typeof (valor as { waitUntil?: unknown }).waitUntil === "function";
+
+/** El Worker: cada pedido que no es una página fija llega aquí, con su entorno y su contexto. */
 export default {
-  fetch(pedido: Request, env: EntornoDelRepartidor): Promise<Response> {
-    return repartir(pedido, env);
+  fetch(pedido: Request, env: EntornoDelRepartidor, contexto?: unknown): Promise<Response> {
+    const guardado = guardadoDeCloudflare();
+    const opciones: OpcionesDelRepartidor = {
+      ...(guardado === undefined ? {} : { guardado }),
+      ...(esContexto(contexto) ? { contexto } : {}),
+    };
+    return repartir(pedido, env, opciones);
   },
 };

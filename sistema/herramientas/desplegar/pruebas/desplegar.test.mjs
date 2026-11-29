@@ -6,10 +6,13 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { leerConfiguracion, VARIABLES } from '../../../aplicaciones/servicio/configuracion.ts';
+import { leerConfiguracion, VARIABLES, VARIABLES_DE_LA_COMUNIDAD } from '../../../aplicaciones/servicio/configuracion.ts';
 import { VARIABLES as DEL_WORKER } from '../../../aplicaciones/repartidor/publico.ts';
 import { configuracionDeWrangler, SISTEMA } from '../../repartidor/despliegue.ts';
-import { COMPROBACION, COMPROBACION_POR_EL_REPARTIDOR, DEL_ENTORNO, FUNCION, NUNCA_LOS_CARGA_EL_FLUJO, SECRETOS_QUE_CARGA_EL_FLUJO, SECRETOS_QUE_DEBEN_ESTAR, SUPABASE, VARIABLES_QUE_CARGA_EL_FLUJO } from '../configuracion.mjs';
+import {
+  COMPROBACION, COMPROBACION_POR_EL_REPARTIDOR, DEL_ENTORNO, FUNCION, NUNCA_LOS_CARGA_EL_FLUJO, SECRETOS_QUE_CARGA_EL_FLUJO, SECRETOS_QUE_DEBEN_ESTAR, SUPABASE,
+  VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO, VARIABLES_QUE_CARGA_EL_FLUJO,
+} from '../configuracion.mjs';
 import {
   archivoDeVariables, comprobar, comprobarPorElRepartidor, guardarVariables, revisarElProyecto, revisarLaComprobacion, revisarVariables, secretosQueFaltan,
 } from '../desplegar.mjs';
@@ -32,6 +35,12 @@ const bueno = {
 };
 /** Todo lo que el flujo guarda en los secretos de la función: las variables y los secretos sin ceremonia. */
 const CARGADOS = [...VARIABLES_QUE_CARGA_EL_FLUJO, ...SECRETOS_QUE_CARGA_EL_FLUJO];
+/** Las de la comunidad, como las pide la sección 20 de su propuesta. */
+const COMUNIDAD = {
+  [VARIABLES_DE_LA_COMUNIDAD.pais]: 'PE',
+  [VARIABLES_DE_LA_COMUNIDAD.origen]: 'https://comunidad.ejemplo.test',
+  [VARIABLES_DE_LA_COMUNIDAD.sitio]: 'https://www.ejemplo.test',
+};
 
 const leer = (relativo) => readFileSync(new URL(relativo, import.meta.url), 'utf8');
 const flujo = (nombre) => leer(`../../../../.github/workflows/${nombre}`);
@@ -67,10 +76,10 @@ describe('las variables del despliegue', () => {
   });
 
   test('no guarda nunca un secreto ni lo que tiene su propio camino', () => {
-    for (const nombre of NUNCA_LOS_CARGA_EL_FLUJO) assert.ok(!CARGADOS.includes(nombre), nombre);
+    for (const nombre of NUNCA_LOS_CARGA_EL_FLUJO) assert.ok(![...CARGADOS, ...VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO].includes(nombre), nombre);
     // Y el servicio no lee ninguna variable que no tenga dueño: o la carga el flujo, o es un secreto con su ceremonia.
-    const conDueno = new Set([...CARGADOS, ...NUNCA_LOS_CARGA_EL_FLUJO]);
-    for (const nombre of Object.values(VARIABLES)) assert.ok(conDueno.has(nombre), nombre);
+    const conDueno = new Set([...CARGADOS, ...VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO, ...NUNCA_LOS_CARGA_EL_FLUJO]);
+    for (const nombre of [...Object.values(VARIABLES), ...Object.values(VARIABLES_DE_LA_COMUNIDAD)]) assert.ok(conDueno.has(nombre), nombre);
     // Los secretos que la función necesita para arrancar se miran antes de desplegar.
     for (const nombre of [VARIABLES.direccionDeLaBase, VARIABLES.secretoDeLaLlaveDelPortero, VARIABLES.secretoDelWorker]) {
       assert.ok(SECRETOS_QUE_DEBEN_ESTAR.includes(nombre), nombre);
@@ -94,6 +103,31 @@ describe('las variables del despliegue', () => {
     ]) {
       assert.notDeepEqual(revisarVariables({ ...bueno, ...cambio }).faltas, [], JSON.stringify(cambio));
     }
+  });
+
+  test('las de la comunidad son opcionales: sin ellas no falta nada; con ellas se guardan, revisadas como las revisa el servicio', () => {
+    const sin = revisarVariables(bueno);
+    assert.deepEqual(sin.faltas, []);
+    for (const nombre of VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO) assert.equal(sin.valores[nombre], undefined, nombre);
+    const con = revisarVariables({ ...bueno, ...COMUNIDAD });
+    assert.deepEqual(con.faltas, []);
+    assert.deepEqual(Object.keys(con.valores).sort(), [...CARGADOS, ...VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO].sort());
+    for (const [nombre, valor] of Object.entries(COMUNIDAD)) assert.equal(con.valores[nombre], valor, nombre);
+    // Con el país, el servicio pide también los dos orígenes, bien escritos; el país, en dos mayúsculas.
+    for (const cambio of [
+      { [VARIABLES_DE_LA_COMUNIDAD.origen]: undefined },
+      { [VARIABLES_DE_LA_COMUNIDAD.sitio]: '' },
+      { [VARIABLES_DE_LA_COMUNIDAD.origen]: 'https://comunidad.ejemplo.test/' },
+      { [VARIABLES_DE_LA_COMUNIDAD.sitio]: 'http://www.ejemplo.test' },
+      { [VARIABLES_DE_LA_COMUNIDAD.pais]: 'pe' },
+      { [VARIABLES_DE_LA_COMUNIDAD.origen]: 'https://comunidad.ejemplo.test/ "x"' },
+    ]) {
+      const r = revisarVariables({ ...bueno, ...COMUNIDAD, ...cambio });
+      assert.notDeepEqual(r.faltas, [], JSON.stringify(cambio));
+    }
+    // Sin el país, el servicio no atiende la comunidad: los orígenes solos no hacen fallar el despliegue.
+    const sinPais = revisarVariables({ ...bueno, ...COMUNIDAD, [VARIABLES_DE_LA_COMUNIDAD.pais]: '' });
+    assert.deepEqual(sinPais.faltas, []);
   });
 
   test('ningún mensaje repite un valor', () => {
@@ -270,7 +304,7 @@ describe('la comprobación por el Worker: la base y Supabase Auth', () => {
 
 describe('el Worker y este flujo hablan de la misma función', () => {
   test('el Worker llama a la dirección y pide la región que comprueba este flujo', async () => {
-    const vars = configuracionDeWrangler({ sistema: SISTEMA, paginas: '/x', proyecto: PROYECTO, region: REGION }).vars;
+    const vars = configuracionDeWrangler({ sistema: SISTEMA, paginas: '/x', proyecto: PROYECTO, region: REGION, panel: 'https://app.ejemplo.test' }).vars;
     let direccion = null;
     let pedida = null;
     await comprobar({
@@ -353,6 +387,13 @@ describe('el flujo que despliega', () => {
   test('carga las variables que pide la herramienta, y el token solo donde habla con Supabase', () => {
     for (const nombre of [DEL_ENTORNO.proyecto, DEL_ENTORNO.region, ...VARIABLES_QUE_CARGA_EL_FLUJO]) {
       assert.match(desplegar, new RegExp(`${nombre}: \\$\\{\\{ vars\\.${nombre} \\}\\}`), nombre);
+    }
+    // Las de la comunidad, opcionales, en los dos pasos que revisan y guardan.
+    const pasos = desplegar.slice(desplegar.indexOf('\n    steps:')).split('\n      - ').slice(1);
+    for (const orden of ['revisar', 'guardar']) {
+      const paso = pasos.find((p) => p.includes(`run: node herramientas/desplegar/desplegar.mjs ${orden}`)) ?? '';
+      assert.ok(paso !== '', orden);
+      for (const nombre of VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO) assert.ok(paso.includes(`${nombre}: \${{ vars.${nombre} }}`), `${orden}: ${nombre}`);
     }
     // Los secretos sin ceremonia salen de los secretos del entorno, con su mismo nombre.
     for (const nombre of SECRETOS_QUE_CARGA_EL_FLUJO) {

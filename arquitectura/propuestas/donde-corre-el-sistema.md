@@ -211,8 +211,11 @@ ventanilla iban a Fly.io.)
 - **Se descartó** el dominio propio que Supabase vende para sus Edge
   Functions: es un gasto, y el Worker ya pone la dirección.
 - **Se rompe si** el Worker repartidor falla, porque todo entra por él. Por
-  eso solo reparte: no guarda nada, no consulta la base y tiene sus propias
-  pruebas.
+  eso solo reparte: no consulta la base, no guarda nada de nadie en particular y
+  tiene sus propias pruebas. (Cambio del 28-nov-2026, con la comunidad: guarda
+  hasta 60 segundos, en la memoria de Cloudflare, las páginas de la comunidad que
+  son iguales para todos, nunca una de alguien en particular;
+  [comunidad-etapa-2.md](comunidad-etapa-2.md), sección 1.)
 - **Se rompe si** la caja empieza a pedir datos a la base sin pasar por la
   ventanilla o la sincronización.
 - **Se rompe si** el Worker olvida el encabezado de la región en algún pedido.

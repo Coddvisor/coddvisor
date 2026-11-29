@@ -389,5 +389,8 @@
   "comunidad.cerrada.texto": "Todavía no está abierta. Vuelva en unos días.",
   "comunidad.error.titulo-de-la-pagina": "Algo falló, en la Comunidad de Coddvisor",
   "comunidad.error.titulo": "Algo falló de nuestro lado",
-  "comunidad.error.texto": "Vuelva a intentar en un momento."
+  "comunidad.error.texto": "Vuelva a intentar en un momento.",
+  "repartidor.demasiados.titulo-de-la-pagina": "Hay mucha gente consultando, en la Comunidad de Coddvisor",
+  "repartidor.demasiados.titulo": "Hay mucha gente consultando",
+  "repartidor.demasiados.texto": "Vuelva a intentar en un minuto."
 }
