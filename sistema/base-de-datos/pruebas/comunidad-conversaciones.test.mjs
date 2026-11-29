@@ -1042,13 +1042,13 @@ describe('el caso de lo sin firma', () => {
     assert.deepEqual(await casoVisible(lima.aporte), [null, 'comercio', 'lima', null]);
     // Diez perfiles pasan a Cusco y salen de Lima: lo de Cusco sigue sin mostrarse
     // (si no, quien cree perfiles falsos vería cuál es), y lo de Lima se esconde.
-    await migrar(`update comunidad.perfil set region_codigo = 'cusco' where cuenta_id = any($1::uuid[])`, [vecinas.slice(12, 22).map((v) => v.cuenta)]);
+    await migrar(`update comunidad.perfil_reservado set region_codigo = 'cusco' where cuenta_id = any($1::uuid[])`, [vecinas.slice(12, 22).map((v) => v.cuenta)]);
     await migrar('select comunidad.reconstruir_conteo()');
     try {
       assert.equal(await casoVisible(cusco.aporte), null);
       assert.equal(await casoVisible(lima.aporte), null);
     } finally {
-      await migrar(`update comunidad.perfil set region_codigo = 'lima' where cuenta_id = any($1::uuid[])`, [vecinas.slice(12, 22).map((v) => v.cuenta)]);
+      await migrar(`update comunidad.perfil_reservado set region_codigo = 'lima' where cuenta_id = any($1::uuid[])`, [vecinas.slice(12, 22).map((v) => v.cuenta)]);
       await migrar('select comunidad.reconstruir_conteo()');
     }
   });
@@ -1123,7 +1123,7 @@ describe('olvidar a la cuenta entera (Ley 29733)', () => {
     await db.query('select comunidad.archivar_perfil($1, $2, $3, $4, $5)', [marta.perfil, marta.cuenta, ...firmar('comunidad_archivar_perfil', [u(marta.perfil), u(marta.cuenta)])]);
     const nuevo = await crearPerfil(marta.cuenta, 'Marta');
     await olvidar(nuevo, marta.cuenta);
-    const filas = (await db.query('select olvidado_en, nombre_visible from comunidad.perfil where id = any($1::uuid[])', [[marta.perfil, nuevo]])).rows;
+    const filas = (await migrar('select olvidado_en, nombre_visible from comunidad.perfil_reservado where id = any($1::uuid[])', [[marta.perfil, nuevo]])).rows;
     assert.ok(filas.every((f) => f.olvidado_en && f.nombre_visible === null));
 
     // Con el id de un perfil ya olvidado, olvida el perfil vivo de la cuenta firmada.
@@ -1132,7 +1132,7 @@ describe('olvidar a la cuenta entera (Ley 29733)', () => {
     await migrar(`update comunidad.participante set fecha_del_ultimo_olvido = fecha_del_ultimo_olvido - 31 where cuenta_id = $1`, [vuelve.cuenta]);
     const otroPerfil = await crearPerfil(vuelve.cuenta, 'Vuelve');
     await olvidar(vuelve.perfil, vuelve.cuenta);
-    assert.ok((await db.query('select olvidado_en from comunidad.perfil where id = $1', [otroPerfil])).rows[0].olvidado_en);
+    assert.ok((await migrar('select olvidado_en from comunidad.perfil_reservado where id = $1', [otroPerfil])).rows[0].olvidado_en);
   });
 
   test('se niega solo a quien nombra el perfil vivo de otra cuenta', async () => {

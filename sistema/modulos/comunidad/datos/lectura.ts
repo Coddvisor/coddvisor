@@ -8,10 +8,10 @@
  *     vista y por cursor, con tope; solo lo que está en circulación;
  *   - un hilo entero: su publicación y sus respuestas, con tope;
  *   - la búsqueda en español del país, sobre las publicaciones en circulación;
- *   - los espacios del país, y si está abierto para leer;
- *   - cómo se presenta cada perfil, solo por comunidad.descripcion_de, que aplica
- *     el mínimo de perfiles: ninguna consulta de aquí lee el rubro, la región o
- *     el tamaño de comunidad.perfil (lo revisa una prueba).
+ *   - los espacios del país, y si está abierto para leer.
+ * Cómo se presenta cada perfil no se lee aquí: lo dice la puerta firmada
+ * comunidad.descripcion_de (datos/puertas.ts), que aplica el mínimo de perfiles.
+ * La aplicación no puede leer lo reservado de un perfil (decisión g).
  * Asume: el país y el espacio vienen ya revisados como códigos; el cursor, ya
  * leído por dominio/vistas.ts. Cada consulta es un texto literal (SV-01): una
  * por vista y alcance, para que cada una use su índice.
@@ -489,41 +489,4 @@ export async function listarParaElMapa(t: Transaccion, pais: string): Promise<re
 export async function permiteLeer(t: Transaccion, pais: string): Promise<boolean> {
   const [f] = await t.consultar("select comunidad.permite_leer($1) as abierta", [pais]);
   return f !== undefined && booleano(f, "abierta");
-}
-
-/** Cómo se presenta un perfil: su nombre, su rol y lo de su negocio que comparten al menos el mínimo de perfiles. */
-export interface Presentacion {
-  /** false si el perfil se archivó o se olvidó: entonces no trae nada más. */
-  readonly enLaComunidad: boolean;
-  readonly nombre: string | null;
-  readonly rol: string | null;
-  readonly rubro: string | null;
-  readonly rubroAmplio: string | null;
-  readonly region: string | null;
-  readonly tamano: string | null;
-}
-
-/** Cómo se presenta cada perfil pedido, por comunidad.descripcion_de. De a tandas de su tope. */
-export async function presentaciones(t: Transaccion, perfiles: readonly string[]): Promise<ReadonlyMap<string, Presentacion>> {
-  const unicos = [...new Set(perfiles)];
-  const resultado = new Map<string, Presentacion>();
-  for (let desde = 0; desde < unicos.length; desde += LIMITES_DE_LA_COMUNIDAD.perfilesPorLlamada) {
-    const parte = unicos.slice(desde, desde + LIMITES_DE_LA_COMUNIDAD.perfilesPorLlamada);
-    const filas = await t.consultar(`
-  select d.perfil_id::text as perfil_id, d.esta_en_la_comunidad, d.nombre_visible, d.rol_codigo,
-         d.rubro_codigo, d.rubro_amplio_codigo, d.region_codigo, d.tamano_codigo
-  from comunidad.descripcion_de($1::uuid[]) d`, [parte]);
-    for (const f of filas) {
-      resultado.set(texto(f, "perfil_id"), {
-        enLaComunidad: booleano(f, "esta_en_la_comunidad"),
-        nombre: textoONulo(f, "nombre_visible"),
-        rol: textoONulo(f, "rol_codigo"),
-        rubro: textoONulo(f, "rubro_codigo"),
-        rubroAmplio: textoONulo(f, "rubro_amplio_codigo"),
-        region: textoONulo(f, "region_codigo"),
-        tamano: textoONulo(f, "tamano_codigo"),
-      });
-    }
-  }
-  return resultado;
 }

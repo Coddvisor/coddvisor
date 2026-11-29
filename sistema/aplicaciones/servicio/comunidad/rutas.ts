@@ -190,7 +190,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
   async function firmasDe(t: Transaccion, espacios: readonly Espacio[], cosas: Parameters<typeof quienesFirman>[0]): Promise<Firmas> {
     const { perfiles, sinFirma } = quienesFirman(cosas);
     return {
-      presentaciones: perfiles.length === 0 ? new Map() : await presentaciones(t, perfiles),
+      presentaciones: perfiles.length === 0 ? new Map() : await presentaciones(t, firmar, perfiles),
       casos: sinFirma.length === 0 ? new Map() : await casos(t, firmar, sinFirma),
       espacios: new Map(espacios.map((e) => [e.codigo, e])),
     };

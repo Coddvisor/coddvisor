@@ -13,7 +13,7 @@
 import type { Transaccion } from "#nucleo";
 import { campoUuid, type Firmador } from "#modulos/identidad";
 import { LIMITES_DE_LA_COMUNIDAD } from "../limites.ts";
-import { entero, texto, textoONulo } from "./filas.ts";
+import { booleano, entero, texto, textoONulo } from "./filas.ts";
 
 /** Lo que se puede mostrar del caso de una publicación sin firma: su escalón fijo, si alcanza. */
 export interface Caso {
@@ -36,6 +36,47 @@ export async function casos(t: Transaccion, firmar: Firmador, aportes: readonly 
   from comunidad.caso_de($1::uuid[], $2, $3, $4) c`, [parte, f.venceS, f.numero, f.firma]);
     for (const fila of filas) {
       resultado.set(texto(fila, "aporte_id"), {
+        rubro: textoONulo(fila, "rubro_codigo"),
+        rubroAmplio: textoONulo(fila, "rubro_amplio_codigo"),
+        region: textoONulo(fila, "region_codigo"),
+        tamano: textoONulo(fila, "tamano_codigo"),
+      });
+    }
+  }
+  return resultado;
+}
+
+/** Cómo se presenta un perfil: su nombre, su rol y lo de su negocio que comparten al menos el mínimo de perfiles. */
+export interface Presentacion {
+  /** false si el perfil se archivó o se olvidó: entonces no trae nada más. */
+  readonly enLaComunidad: boolean;
+  readonly nombre: string | null;
+  readonly rol: string | null;
+  readonly rubro: string | null;
+  readonly rubroAmplio: string | null;
+  readonly region: string | null;
+  readonly tamano: string | null;
+}
+
+/**
+ * Cómo se presenta cada perfil pedido, por la puerta comunidad.descripcion_de,
+ * firmada como el servicio con la lista de perfiles. De a tandas de su tope.
+ */
+export async function presentaciones(t: Transaccion, firmar: Firmador, perfiles: readonly string[]): Promise<ReadonlyMap<string, Presentacion>> {
+  const unicos = [...new Set(perfiles)];
+  const resultado = new Map<string, Presentacion>();
+  for (let desde = 0; desde < unicos.length; desde += LIMITES_DE_LA_COMUNIDAD.perfilesPorLlamada) {
+    const parte = unicos.slice(desde, desde + LIMITES_DE_LA_COMUNIDAD.perfilesPorLlamada);
+    const f = await firmar("comunidad_descripcion_de", parte.map(campoUuid));
+    const filas = await t.consultar(`
+  select d.perfil_id::text as perfil_id, d.esta_en_la_comunidad, d.nombre_visible, d.rol_codigo,
+         d.rubro_codigo, d.rubro_amplio_codigo, d.region_codigo, d.tamano_codigo
+  from comunidad.descripcion_de($1::uuid[], $2, $3, $4) d`, [parte, f.venceS, f.numero, f.firma]);
+    for (const fila of filas) {
+      resultado.set(texto(fila, "perfil_id"), {
+        enLaComunidad: booleano(fila, "esta_en_la_comunidad"),
+        nombre: textoONulo(fila, "nombre_visible"),
+        rol: textoONulo(fila, "rol_codigo"),
         rubro: textoONulo(fila, "rubro_codigo"),
         rubroAmplio: textoONulo(fila, "rubro_amplio_codigo"),
         region: textoONulo(fila, "region_codigo"),
