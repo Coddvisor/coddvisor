@@ -582,7 +582,7 @@ describe('lo que dejó la etapa 1, con dos conexiones', () => {
     const r = await aLaVez(async (a) => { primero = await puerta.crearPerfil(a, cuenta, 'Rosa'); }, (b) => puerta.crearPerfil(b, cuenta, 'Rosa'));
     assert.equal(codigo(r), null);
     assert.equal(r.valor, primero);
-    const [{ vivos }] = await sql`select count(*)::int as vivos from comunidad.perfil where cuenta_id = ${cuenta} and archivado_en is null`;
+    const [{ vivos }] = await sql`select count(*)::int as vivos from comunidad.perfil_reservado where cuenta_id = ${cuenta} and archivado_en is null`;
     assert.equal(vivos, 1);
   });
 
@@ -595,7 +595,7 @@ describe('lo que dejó la etapa 1, con dos conexiones', () => {
 
   test('dos puertas que mueven la misma combinación se ponen en fila y suman las dos', async () => {
     const [{ id: combinacion }] = await sql`select comunidad.id_de_conteo('PE', 'rubro_region_tamano', 'botica', null, 'puno', '1') as id`;
-    const antes = (await sql`select perfiles from comunidad.conteo_descripcion where id = ${combinacion}`)[0]?.perfiles ?? 0;
+    const antes = (await sql`select perfiles from comunidad.conteo_reservado where id = ${combinacion}`)[0]?.perfiles ?? 0;
     const [c1, c2] = [
       await enSuTransaccion((cx) => puerta.registrarCuenta(cx, 'Uno')),
       await enSuTransaccion((cx) => puerta.registrarCuenta(cx, 'Dos')),
@@ -603,7 +603,7 @@ describe('lo que dejó la etapa 1, con dos conexiones', () => {
     const datos = { rubro: 'botica', region: 'puno', tamano: '1' };
     const r = await aLaVez((a) => puerta.crearPerfil(a, c1, 'Uno', datos), (b) => puerta.crearPerfil(b, c2, 'Dos', datos));
     assert.equal(codigo(r), null);
-    const [despues] = await sql`select perfiles from comunidad.conteo_descripcion where id = ${combinacion}`;
+    const [despues] = await sql`select perfiles from comunidad.conteo_reservado where id = ${combinacion}`;
     assert.equal(despues.perfiles, antes + 2);
   });
 });

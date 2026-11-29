@@ -11,7 +11,8 @@
  */
 import type { PaqueteDePais } from "#nucleo";
 import type { Repartidor } from "./base/conexion.ts";
-import { exigirConfiguracion, type Entorno } from "./configuracion.ts";
+import { exigirConfiguracion, leerLaComunidad, type Entorno } from "./configuracion.ts";
+import { crearLaComunidad } from "./comunidad/rutas.ts";
 import { armarPiezas } from "./entrar.ts";
 import { crearProveedorDeSupabase } from "./proveedor/supabase.ts";
 import { crearVerificadorDeTurnstile } from "./proveedor/turnstile.ts";
@@ -35,6 +36,12 @@ export interface OpcionesDelArranque {
 /** El manejador del servicio, o un error que dice qué variable revisar: sin su entorno completo no arranca. */
 export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
   const configuracion = exigirConfiguracion(opciones.entorno);
+  // Lo de la comunidad es opcional y periférico: si está mal escrito, la
+  // comunidad no se atiende y queda en el registro, pero el /api de los negocios
+  // arranca igual.
+  const comunidad = leerLaComunidad(opciones.entorno);
+  if (!comunidad.ok) opciones.anotarFallo?.(new Error(`La comunidad no se atiende. Revise su entorno:\n  - ${comunidad.error.join("\n  - ")}`));
+  const deLaComunidad = comunidad.ok ? comunidad.value : null;
   const reloj = opciones.reloj ?? Date.now;
   const piezas = armarPiezas(configuracion, opciones.repartidor, reloj, opciones.paquetes);
   const proveedor = crearProveedorDeSupabase({
@@ -57,5 +64,17 @@ export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
       }),
     },
     ...(opciones.anotarFallo === undefined ? {} : { anotarFallo: opciones.anotarFallo }),
+    // Las páginas de la comunidad, solo si la configuración dice su país.
+    ...(deLaComunidad === null ? {} : {
+      comunidad: crearLaComunidad({
+        repartidor: opciones.repartidor,
+        firmar: piezas.firmar,
+        pais: deLaComunidad.pais,
+        origen: deLaComunidad.origen,
+        sitio: deLaComunidad.sitio,
+        reloj,
+        ...(opciones.anotarFallo === undefined ? {} : { anotarFallo: opciones.anotarFallo }),
+      }),
+    }),
   });
 }
