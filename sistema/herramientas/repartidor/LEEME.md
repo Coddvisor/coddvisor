@@ -87,6 +87,25 @@ Si al Worker le falta algo de su configuración (el secreto, la dirección de la
 función, la región o los frenos), **no reenvía nada**: responde 503 y anota en
 su registro qué falta, sin escribir ningún valor.
 
+### El reloj de la copia de las guías
+
+Con la comunidad puesta, el Worker tiene un reloj (un Cron Trigger de
+Cloudflare, cada 15 minutos, `DESPLIEGUE.relojDeLaCopia`). En cada vuelta le pide
+a la función, por `POST`, `/comunidad/copia-de-las-guias`, con la región, el
+secreto y `sin-ip` en lugar de la IP de alguien. La función le pregunta a la
+base si toca: la base dice que sí una vez por hora (su ajuste
+`copia_de_guias_cada_minutos`), y entonces la copia corre entera antes de
+responder. Si se corta (el sitio no responde, por ejemplo), la función responde
+503, el Worker lo anota, y la vuelta siguiente lo intenta de nuevo. Desde afuera,
+ese camino no existe: el Worker responde 404 sin llamar a la función. Es
+decisión de la fundadora del 29-nov-2026: el servicio no deja trabajos
+corriendo después de responder (regla PR-01), así que lo despierta el reloj.
+
+Los Cron Triggers vienen con el plan gratuito de Workers y no cuentan como
+pedidos de nadie. La copia necesita, además, las dos variables de la base del
+sitio en el servicio (`herramientas/desplegar/LEEME.md`): sin ellas, la función
+responde que ese camino no existe, y el Worker lo anota en cada vuelta.
+
 ## El freno por IP
 
 Antes de reenviar, el Worker cuenta los pedidos de cada IP con el enlace de

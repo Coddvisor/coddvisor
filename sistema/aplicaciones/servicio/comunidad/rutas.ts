@@ -16,6 +16,10 @@
  *     tanda de lo sin firma: cada cosa en su propia transacción (CV324), aparte
  *     del pedido y sin esperar más que su tope por una fila tomada; si falla, la
  *     página sale igual;
+ *   - CAMINO_DE_LA_COPIA, por POST, corre la copia de las guías (copia.ts) y
+ *     responde cuando termina, con lo que hizo y sin ningún dato de una
+ *     pregunta. Lo llama el reloj del repartidor, que no deja pasar ese camino
+ *     desde afuera. Sin la base del sitio en la configuración, no existe;
  *   - lo que falla adentro va al registro con su código y su mensaje, nunca con
  *     los datos del pedido ni de la base.
  * Asume: el pedido ya pasó la puerta del servicio (llegó por el Worker).
@@ -27,6 +31,7 @@ import {
 } from "#modulos/comunidad";
 import type { Transaccion } from "#nucleo";
 import { prestar, type Repartidor } from "../base/conexion.ts";
+import { copiarLasGuias } from "./copia.ts";
 import { nombreDelEspacio } from "./frases.ts";
 import type { Html } from "./html.ts";
 import { mapaDelSitio, robots, type LoDelMapa as LoDeLaLista } from "./mapa.ts";
@@ -38,6 +43,13 @@ import { IDIOMA, TEXTOS, type Textos } from "./textos.ts";
 
 /** El camino con que el Worker le pasa al servicio lo de comunidad.coddvisor.com. */
 export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
+
+/**
+ * El camino de la copia de las guías, detrás del prefijo. Lo pide solo el reloj
+ * del repartidor (el mismo camino en aplicaciones/repartidor/configuracion.ts;
+ * una prueba exige que digan igual).
+ */
+export const CAMINO_DE_LA_COPIA = "/copia-de-las-guias";
 
 export const LIMITES_DE_LAS_PAGINAS = {
   /**
@@ -68,6 +80,10 @@ export interface OpcionesDeLaComunidad {
   readonly reloj?: () => number;
   /** Recibe lo que falló adentro, ya sin los datos (registroSinDatos). */
   readonly anotarFallo?: (error: unknown) => void;
+  /** La base del sitio, de donde se copian las preguntas de las guías. Sin ella, no se copian. */
+  readonly copia?: { readonly direccion: string; readonly clavePublica: string } | null;
+  /** Quien le hace los pedidos a la base del sitio. Por omisión, fetch. */
+  readonly pedirAlSitio?: (pedido: Request) => Promise<Response>;
 }
 
 export type AtenderLaComunidad = (pedido: Request) => Promise<Response>;
@@ -196,6 +212,23 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
   const anotar = (error: unknown): void => { opciones.anotarFallo?.(registroSinDatos(error)); };
   let proximaTandaMs = 0;
 
+  /** La copia de las guías, entera: la responde cuando termina. Solo con POST; sin la base del sitio, no existe. */
+  async function copia(pedido: Request): Promise<Response> {
+    const sitioDeLaCopia = opciones.copia ?? null;
+    if (sitioDeLaCopia === null) return responder({ estado: 404, cuerpo: "", tipo: "texto", guardar: false }, true);
+    if (pedido.method !== "POST") {
+      const r = responder({ estado: 405, cuerpo: "", tipo: "texto", guardar: false }, true);
+      r.headers.set("allow", "POST");
+      return r;
+    }
+    const resultado = await copiarLasGuias({
+      repartidor, firmar, pais, sitio: sitioDeLaCopia, reloj, anotar,
+      ...(opciones.pedirAlSitio === undefined ? {} : { pedir: opciones.pedirAlSitio }),
+    });
+    // Una copia cortada no es una falla de la página: el reloj la vuelve a pedir. Se le dice con 503.
+    return responder({ estado: resultado.estado === "cortada" ? 503 : 200, cuerpo: JSON.stringify(resultado), tipo: "texto", guardar: false }, true);
+  }
+
   /** Saca lo que toca de la tanda, cada cosa en su transacción. Si falla, se anota y la página sigue. */
   async function tandaSiToca(): Promise<void> {
     const ahora = reloj();
@@ -310,6 +343,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     const camino = url.pathname.slice(PREFIJO_DE_LA_COMUNIDAD.length) || CAMINOS.inicio;
     const contexto = (): Contexto => ({ textos, idioma, ahoraMs: reloj(), origen, sitio });
     const comoHtml = (p: Pagina): Respuesta => ({ estado: p.estado, cuerpo: p.pagina(contexto()).seguro, tipo: "html", guardar: p.guardar });
+    if (camino === CAMINO_DE_LA_COPIA) return await copia(pedido);
     // HEAD responde lo mismo que GET, sin el cuerpo (RFC 9110): lo piden quienes revisan si un enlace sirve.
     const conCuerpo = pedido.method !== "HEAD";
     if (pedido.method !== "GET" && pedido.method !== "HEAD") {

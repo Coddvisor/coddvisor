@@ -11,8 +11,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LAS_COOKIES,
-  PREFIJO_DE_LA_COMUNIDAD, PRIMER_ESTADO_DE_FALLA, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LAS_COOKIES,
+  pedirLaCopia, PREFIJO_DE_LA_COMUNIDAD, PRIMER_ESTADO_DE_FALLA, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
   type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado,
 } from "../publico.ts";
 
@@ -121,7 +121,7 @@ function montar({
     ...(contexto === undefined ? {} : { contexto }),
   };
   const pedir = (camino: string, init: RequestInit = {}, base = `https://${COMUNIDAD}`) => repartir(new Request(`${base}${camino}`, init), env as EntornoDelRepartidor, opciones);
-  return { pedidos, archivos, anotado, guardado, frenoDeLaApi, frenoDeBuscar, pedir, env };
+  return { pedidos, archivos, anotado, guardado, frenoDeLaApi, frenoDeBuscar, pedir, env, opciones };
 }
 
 describe("la dirección de la comunidad", () => {
@@ -590,5 +590,44 @@ describe("el panel, con el Worker delante de todo", () => {
     assert.equal(m.archivos.length, 1);
     assert.equal((m.pedidos[0] as Request).url, `${FUNCION}/api/negocios`);
     assert.equal(api.headers.get("content-type"), "application/json");
+  });
+});
+
+describe("el reloj de la copia de las guías", () => {
+  it("desde afuera, el camino de la copia no existe y no llega a la función, con ningún método", async () => {
+    const m = montar();
+    for (const method of ["GET", "POST", "HEAD"]) {
+      const r = await m.pedir(CAMINO_DE_LA_COPIA, { method });
+      assert.equal(r.status, 404, method);
+    }
+    assert.equal(m.pedidos.length, 0);
+  });
+
+  it("el reloj la pide a la función por POST, con la región, el secreto y sin la IP de nadie", async () => {
+    const m = montar({ respuesta: () => new Response('{"estado":"no_le_toca"}', { status: 200 }) });
+    await pedirLaCopia(m.env as EntornoDelRepartidor, m.opciones);
+    assert.equal(m.pedidos.length, 1);
+    const p = m.pedidos[0] as Request;
+    assert.deepEqual([p.method, p.url], ["POST", `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${CAMINO_DE_LA_COPIA}`]);
+    assert.equal(p.headers.get(ENCABEZADOS.region), "sa-east-1");
+    assert.equal(p.headers.get(ENCABEZADOS.secreto), SECRETO);
+    assert.equal(p.headers.get(ENCABEZADOS.ip), "sin-ip");
+    assert.deepEqual(m.anotado, []);
+  });
+
+  it("si la copia se corta o la función no responde, lo anota sin el secreto y no lanza", async () => {
+    const cortada = montar({ respuesta: () => new Response("{}", { status: 503 }) });
+    await pedirLaCopia(cortada.env as EntornoDelRepartidor, cortada.opciones);
+    assert.equal(cortada.anotado.length, 1);
+    const caida = montar({ funcionCaida: true });
+    await pedirLaCopia(caida.env as EntornoDelRepartidor, caida.opciones);
+    assert.equal(caida.anotado.length, 1);
+    assert.ok([...cortada.anotado, ...caida.anotado].every((a) => !a.includes(SECRETO)));
+  });
+
+  it("sin la comunidad en su configuración, el reloj no pide nada", async () => {
+    const m = montar({ comunidad: null });
+    await pedirLaCopia(m.env as EntornoDelRepartidor, m.opciones);
+    assert.equal(m.pedidos.length, 0);
   });
 });

@@ -139,6 +139,14 @@ export const CAMINO_DE_BUSCAR = "/buscar";
  */
 export const CAMINO_DEL_ICONO = "/favicon.ico";
 
+/**
+ * El camino de la copia de las preguntas de las guías (comunidad-etapa-2.md,
+ * sección 10), el mismo del servicio (aplicaciones/servicio/comunidad/rutas.ts;
+ * una prueba exige que digan igual). Lo pide solo el reloj del Worker: desde
+ * afuera, la comunidad responde que no existe, sin llamar a la función.
+ */
+export const CAMINO_DE_LA_COPIA = "/copia-de-las-guias";
+
 /** Adonde lleva la raíz de app.coddvisor.com: a entrar, como en el modo de prueba local. */
 export const PORTADA_DEL_PANEL = "/entrar/";
 

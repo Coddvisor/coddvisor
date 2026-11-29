@@ -70,6 +70,17 @@ export function campoEntero(valor: number): Bytes {
   return entero32(valor);
 }
 
+/** Un entero de 64 bits con signo (int8send), como los milisegundos de un instante. Solo enteros exactos. */
+export function campoEntero64(valor: number): Bytes {
+  if (!Number.isSafeInteger(valor)) throw new RangeError("Un campo de 64 bits se firma con un entero exacto.");
+  return entero64(BigInt(valor));
+}
+
+/** Un entero de 64 bits que puede venir vacío: sus 8 bytes, o nada (coalesce(int8send(...), '')). */
+export function campoEntero64Opcional(valor: number | null): Bytes {
+  return valor === null ? new Uint8Array(0) : campoEntero64(valor);
+}
+
 // ---------------------------------------------------------------------------
 // El firmador
 // ---------------------------------------------------------------------------

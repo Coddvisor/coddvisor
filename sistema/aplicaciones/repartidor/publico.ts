@@ -5,14 +5,14 @@
  * Ninguna otra capa la importa (capas.json); la usan el armado del despliegue
  * y las pruebas.
  */
-import { repartir, type ContextoDelWorker, type EntornoDelRepartidor, type Guardado, type OpcionesDelRepartidor } from "./repartidor.ts";
+import { pedirLaCopia, repartir, type ContextoDelWorker, type EntornoDelRepartidor, type Guardado, type OpcionesDelRepartidor } from "./repartidor.ts";
 
 export {
-  claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esDeEntrar, esNombreDeDireccion, leerEntorno, parametrosDe, repartir, type ArchivosFijos,
+  claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esDeEntrar, esNombreDeDireccion, leerEntorno, parametrosDe, pedirLaCopia, repartir, type ArchivosFijos,
   type Configuracion, type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado, type LecturaDelEntorno, type OpcionesDelRepartidor,
 } from "./repartidor.ts";
 export {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA, FRENOS,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA, FRENOS,
   LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETROS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD,
   PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
@@ -40,5 +40,12 @@ export default {
       ...(esContexto(contexto) ? { contexto } : {}),
     };
     return repartir(pedido, env, opciones);
+  },
+  /**
+   * El reloj (Cron Trigger, en la configuración que arma despliegue.ts): Cloudflare
+   * espera la promesa que devuelve, hasta que la función responde la copia.
+   */
+  scheduled(_evento: unknown, env: EntornoDelRepartidor): Promise<void> {
+    return pedirLaCopia(env);
   },
 };
