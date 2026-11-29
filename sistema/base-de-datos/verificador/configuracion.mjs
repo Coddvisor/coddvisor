@@ -75,6 +75,24 @@ export const configuracion = {
     // Va en la base porque es lo único que ven todas las copias de la función
     // (plan de despliegue, paso 22; decisión 8 bis). Cupos compartidos, 27-nov-2026.
     'control.cupo_usado',
+    // Lo reservado de la comunidad (etapa 2, comunidad-etapa-2.md, sección 5). Son
+    // de control porque la aplicación no las debe leer, y van afuera porque son de
+    // la comunidad, no de un negocio. Ninguna apunta a lo que lee la aplicación (BD-03).
+    // Una fila por cuenta que participa: el número al azar de sus marcas y cuántas
+    // veces pidió que la olviden. Toda puerta que escribe por la cuenta la traba primero.
+    'comunidad.participante',
+    // Lo publicado sin firma: quién lo escribió, la huella de su llave, su caso y,
+    // mientras espera su tanda, su texto. Si la aplicación lo leyera, un error o un
+    // ataque al servicio sabría quién escribió.
+    'comunidad.sin_firma',
+    // Quién marcó «Me sirvió» en qué, por su número al azar, y cuántas marcas tiene
+    // cada persona en cada hilo. Lo que cada persona marca dice qué problemas tiene
+    // su negocio: la aplicación ve los totales, no las marcas.
+    'comunidad.marca',
+    'comunidad.marca_en_hilo',
+    // El texto de lo que salió de circulación, guardado donde la aplicación no lo
+    // lee: deja de verse y queda por si una autoridad lo pide (revisión de la #117).
+    'comunidad.texto_retirado',
   ],
 
   // BD-16. La segunda lista de afuera: las tablas de clase comun, que son de
@@ -88,6 +106,15 @@ export const configuracion = {
     // Cuántos perfiles vivos comparten cada descripción, en cada escalón: la
     // proyección con que la descripción se achica. Se lee al mostrar.
     'comunidad.conteo_descripcion',
+    // Las publicaciones y las respuestas, en un árbol por hilo. Son de quien las
+    // escribe y se muestran a todos (etapa 2, comunidad-etapa-2.md, sección 5).
+    'comunidad.aporte',
+    // La respuesta que resolvió cada pregunta, elegida por quien preguntó.
+    'comunidad.respuesta_elegida',
+    // Las proyecciones que se leen al mostrar: lo que ordenan las tres vistas, y a
+    // cuántas personas les sirvió cada aporte. Las rehace comunidad.reconstruir_hilos.
+    'comunidad.hilo',
+    'comunidad.conteo_de_aporte',
   ],
   esquemaDeLoComun: 'comunidad',
 
@@ -155,6 +182,24 @@ export const configuracion = {
       'comunidad.rubro': ['SELECT'],
       'comunidad.escalon': ['SELECT'],
       'comunidad.ajuste': ['SELECT'],
+      // Desde la etapa 2 (cambio de BD-05 del 28-nov-2026): escribe lo publicado,
+      // sus proyecciones y lo reservado, y lee los espacios, las regiones y los
+      // tamaños para comprobar lo que recibe, y la apertura de cada país.
+      'comunidad.aporte': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.respuesta_elegida': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.hilo': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.conteo_de_aporte': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.participante': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.sin_firma': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.marca': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.marca_en_hilo': ['SELECT', 'INSERT', 'UPDATE'],
+      // Solo se anexa: sacar de circulación guarda ahí el texto.
+      'comunidad.texto_retirado': ['SELECT', 'INSERT'],
+      'comunidad.espacio': ['SELECT'],
+      'comunidad.region': ['SELECT'],
+      'comunidad.tamano': ['SELECT'],
+      'comunidad.apertura': ['SELECT'],
+      'comunidad.busqueda_por_pais': ['SELECT'],
     },
   },
 
@@ -215,6 +260,11 @@ export const configuracion = {
     // La única que anexa el rubro elegido. Es del rol de los libros y solo la
     // ejecuta la puerta que abre un negocio, dentro del negocio que abrió.
     'configuracion.anotar_rubro': ['coddvisor_identidad'],
+    // Lo que la persona escribe al elegir un rubro que lo permite («Otro»): lo
+    // anexa la única del libro, que solo ejecuta su puerta, y la puerta la llama
+    // el servicio con su firma, después de abrir el negocio (28-nov-2026).
+    'configuracion.anotar_detalle_del_rubro': ['coddvisor_identidad'],
+    'identidad.detallar_rubro': ['coddvisor_app'],
     // La comunidad (etapa 1, 27-nov-2026). Sus puertas las ejecuta solo el
     // servicio, cada una con su firma, que verifica el portero solo para
     // propósitos «comunidad_». De una cuenta, la comunidad sabe solo si está activa.
@@ -224,6 +274,21 @@ export const configuracion = {
     'comunidad.cambiar_perfil': ['coddvisor_app'],
     'comunidad.archivar_perfil': ['coddvisor_app'],
     'comunidad.olvidar_perfil': ['coddvisor_app'],
+    // La etapa 2 de la comunidad (28-nov-2026): publicar, responder, «Me sirvió»,
+    // elegir, retirar, lo sin firma y su tanda, y el caso achicado. Solo el
+    // servicio, cada una con su firma.
+    'comunidad.publicar': ['coddvisor_app'],
+    'comunidad.publicar_sin_firma': ['coddvisor_app'],
+    'comunidad.responder': ['coddvisor_app'],
+    'comunidad.responder_como_quien_pregunto': ['coddvisor_app'],
+    'comunidad.marcar': ['coddvisor_app'],
+    'comunidad.elegir': ['coddvisor_app'],
+    'comunidad.elegir_sin_firma': ['coddvisor_app'],
+    'comunidad.retirar': ['coddvisor_app'],
+    'comunidad.retirar_sin_firma': ['coddvisor_app'],
+    'comunidad.mis_sin_firma': ['coddvisor_app'],
+    'comunidad.sacar_la_tanda': ['coddvisor_app'],
+    'comunidad.caso_de': ['coddvisor_app'],
   },
 
   // Cómo entra el servicio a la base y de dónde sale el cliente activo.

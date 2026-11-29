@@ -2,7 +2,8 @@
  * «Abra su negocio», armado con las piezas de identidad y de configuración:
  * registrar la cuenta que vuelve del alta, decir qué se puede elegir, revisar el
  * RUC con el paquete del país y abrir el negocio con su primera empresa, su
- * primer local y su rubro, en una sola transacción. Sin HTTP: las rutas llaman a
+ * primer local, su rubro y, si eligió uno que lo permite, lo que escribió en
+ * «¿A qué se dedica?», en una sola transacción. Sin HTTP: las rutas llaman a
  * esto.
  *
  * El país llega en el pedido y elige su paquete entre los que le dio a Piezas
@@ -16,8 +17,8 @@
  * nada la segunda vez.
  */
 import { err, esUuidV7, ok, type Result, type RechazoDelIdentificadorTributario } from "#nucleo";
-import { listarRegimenes, listarRubros } from "#modulos/configuracion";
-import { abrirNegocioNuevo, gastarCupos, leerCuenta, permitirAlta, registrarCuenta, verificarPase, type IdsDelNegocioNuevo, type RechazoAlAbrirUnNegocio, type UsoDeCupo } from "#modulos/identidad";
+import { LIMITES_DE_CONFIGURACION, listarRegimenes, listarRubros, type RubroParaElegir } from "#modulos/configuracion";
+import { abrirNegocioNuevo, detallarRubro, gastarCupos, leerCuenta, permitirAlta, registrarCuenta, verificarPase, type IdsDelNegocioNuevo, type RechazoAlAbrirUnNegocio, type UsoDeCupo } from "#modulos/identidad";
 import { prestar } from "./base/conexion.ts";
 import { LIMITES_DEL_SERVICIO } from "./configuracion.ts";
 import type { Piezas, RechazoAlEntrar } from "./entrar.ts";
@@ -35,6 +36,11 @@ export interface PedidoDeAbrir {
   /** null: sin régimen elegido («No estoy seguro»), o sin RUC. */
   readonly regimen: string | null;
   readonly rubro: string;
+  /**
+   * Lo que escribió en «¿A qué se dedica?», tal como llega. Solo vale con un
+   * rubro que lo permite; null si no escribió nada o el campo no se mostró.
+   */
+  readonly detalle: string | null;
   /** El nombre de su primer local. Es también el del negocio. */
   readonly local: string;
   /** Su distrito, o null si no lo dijo. */
@@ -45,7 +51,12 @@ export interface PedidoDeAbrir {
 export type RechazoAlAbrirElNegocio =
   | { readonly tipo: "sesion"; readonly rechazo: RechazoAlEntrar }
   | { readonly tipo: "ruc"; readonly motivo: RechazoDelIdentificadorTributario }
-  /** Un país sin paquete, un rubro o un régimen que no está en el catálogo, un nombre que falta o sobra. */
+  /**
+   * Un país sin paquete, un rubro que no se ofrece en ese país con o sin número
+   * tributario, un régimen que no está en el catálogo, un nombre que falta o
+   * sobra, o un texto de «¿A qué se dedica?» de otro largo o para un rubro que no
+   * lo permite.
+   */
   | { readonly tipo: "pedido" }
   | { readonly tipo: "negocio"; readonly rechazo: RechazoAlAbrirUnNegocio };
 
@@ -56,8 +67,18 @@ async function paseDe(piezas: Piezas, textoDelPase: string) {
   return await verificarPase(textoDelPase, piezas.llavero, piezas.esperado, Math.floor(piezas.reloj() / MILISEGUNDOS_POR_SEGUNDO));
 }
 
-/** Un texto de la persona, sin espacios alrededor. null si viene vacío; undefined si es más largo que el tope. */
+/**
+ * El carácter nulo: un texto de Postgres no lo puede guardar, y la base
+ * respondería con un error suyo (un 500) en vez de un pedido que no se entiende.
+ */
+const CARACTER_NULO = "\u0000";
+
+/**
+ * Un texto de la persona, sin espacios alrededor. null si viene vacío; undefined
+ * si es más largo que el tope o trae el carácter nulo.
+ */
 function limpio(texto: string | null, tope: number): string | null | undefined {
+  if (texto?.includes(CARACTER_NULO) === true) return undefined;
   const t = texto?.trim() ?? "";
   if (t === "") return null;
   return t.length > tope ? undefined : t;
@@ -102,7 +123,10 @@ export async function registrarLaCuentaNueva(piezas: Piezas, alta: DatosDelAlta)
 export interface OpcionesParaAbrir {
   /** El país de estas opciones: el pedido, o el único paquete que hay. */
   readonly pais: string;
-  readonly rubros: readonly string[];
+  /** Los rubros que se ofrecen a una empresa con número tributario, en su orden. */
+  readonly rubros: readonly RubroParaElegir[];
+  /** Los que se ofrecen a una que todavía no lo tiene, en su orden. */
+  readonly rubrosSinIdentificador: readonly RubroParaElegir[];
   /** Vacío si el país no tiene paquete o no tiene regímenes. */
   readonly regimenes: readonly string[];
 }
@@ -115,9 +139,11 @@ function paisDe(piezas: Piezas, pedido: string): string | null {
 }
 
 /**
- * Los rubros y los regímenes de un país que hoy se pueden elegir. Pide una
- * sesión que valga. Con `pais` vacío, el del único paquete; si hubiera más de
- * uno, la pantalla tendrá que preguntarlo.
+ * Los rubros y los regímenes de un país que hoy se pueden elegir. Los rubros van
+ * en dos listas, con y sin número tributario, cada una en el orden que el país
+ * tiene para ella: la pantalla muestra la que toca según lo que contestó en la
+ * primera pregunta. Pide una sesión que valga. Con `pais` vacío, el del único
+ * paquete; si hubiera más de uno, la pantalla tendrá que preguntarlo.
  */
 export async function opcionesParaAbrir(piezas: Piezas, textoDelPase: string, pedido: string): Promise<Result<OpcionesParaAbrir, RechazoAlAbrirElNegocio>> {
   const pais = paisDe(piezas, pedido);
@@ -127,7 +153,12 @@ export async function opcionesParaAbrir(piezas: Piezas, textoDelPase: string, pe
   return await prestar(piezas.repartidor, async (t) => {
     const cuenta = await leerCuenta(t, piezas.firmar, verificado.value);
     if (!cuenta.ok) return err(sesion(cuenta.error));
-    return ok({ pais, rubros: await listarRubros(t), regimenes: await listarRegimenes(t, pais) });
+    return ok({
+      pais,
+      rubros: await listarRubros(t, pais, true),
+      rubrosSinIdentificador: await listarRubros(t, pais, false),
+      regimenes: await listarRegimenes(t, pais),
+    });
   });
 }
 
@@ -167,14 +198,35 @@ async function idsDe(cuenta: string, operacion: string): Promise<IdsDelNegocioNu
     empresa: await de("empresa"),
     establecimiento: await de("establecimiento"),
     rubroElegido: await de("rubro_elegido"),
+    detalleDelRubro: await de("detalle_del_rubro"),
   };
+}
+
+/**
+ * Lo que escribió en «¿A qué se dedica?», sin espacios alrededor. null si no
+ * escribió nada; undefined si no tiene el largo que acepta la base. Se cuenta
+ * como la base (char_length): por caracteres, no por unidades de UTF-16.
+ */
+function detalleLimpio(texto: string | null): string | null | undefined {
+  const t = limpio(texto, LIMITES_DEL_SERVICIO.largoMaximoDeUnNombre);
+  if (t === null || t === undefined) return t;
+  const largo = [...t].length;
+  const L = LIMITES_DE_CONFIGURACION;
+  return largo >= L.largoMinimoDelDetalleDelRubro && largo <= L.largoMaximoDelDetalleDelRubro ? t : undefined;
 }
 
 /**
  * Abre el negocio de la persona de la sesión. Devuelve su id, para entrar a su
  * inicio. Lo que se puede revisar sin la base se revisa antes: el país, la hora
- * de la operación, el RUC y los nombres. El rubro y el régimen se revisan contra sus catálogos dentro de
- * la misma transacción que abre el negocio.
+ * de la operación, el RUC, los nombres y el largo de lo que escribió en «¿A qué
+ * se dedica?». El rubro y el régimen se revisan contra sus catálogos dentro de
+ * la misma transacción que abre el negocio: el rubro tiene que ser de los que se
+ * ofrecen en ese país con o sin número tributario, según venga el RUC, y solo
+ * lleva texto si lo permite. Si lo permite, la puerta del texto se llama siempre,
+ * en esa misma transacción y después de abrir el negocio, con el texto o sin él:
+ * repetir la operación sin texto cuando la de antes lo tenía, o con texto cuando
+ * no lo tenía, es otra operación (409), como con otro rubro. Si no se puede, no
+ * se abre nada.
  */
 export async function abrirElNegocio(piezas: Piezas, textoDelPase: string, pedido: PedidoDeAbrir): Promise<Result<string, RechazoAlAbrirElNegocio>> {
   const paquete = piezas.paquetes.get(pedido.pais);
@@ -182,7 +234,8 @@ export async function abrirElNegocio(piezas: Piezas, textoDelPase: string, pedid
 
   const nombre = limpio(pedido.local, LIMITES_DEL_SERVICIO.largoMaximoDeUnNombre);
   const localidad = limpio(pedido.localidad, LIMITES_DEL_SERVICIO.largoMaximoDeUnNombre);
-  if (nombre === null || nombre === undefined || localidad === undefined) return err(PEDIDO);
+  const detalle = detalleLimpio(pedido.detalle);
+  if (nombre === null || nombre === undefined || localidad === undefined || detalle === undefined) return err(PEDIDO);
 
   let identificador: string | null = null;
   if (pedido.ruc !== null) {
@@ -199,11 +252,16 @@ export async function abrirElNegocio(piezas: Piezas, textoDelPase: string, pedid
   return await prestar(piezas.repartidor, async (t): Promise<Result<string, RechazoAlAbrirElNegocio>> => {
     const cuenta = await leerCuenta(t, piezas.firmar, verificado.value);
     if (!cuenta.ok) return err(sesion(cuenta.error));
-    if (!(await listarRubros(t)).includes(pedido.rubro)) return err(PEDIDO);
+    const ofrecidos = await listarRubros(t, paquete.paisCodigo, identificador !== null);
+    const elegido = ofrecidos.find((r) => r.codigo === pedido.rubro);
+    // Si el rubro permite texto lo dice la base, en la puerta del detalle: así
+    // una repetición exacta sigue valiendo aunque el catálogo cambie entre medio.
+    if (elegido === undefined) return err(PEDIDO);
     if (pedido.regimen !== null && !(await listarRegimenes(t, paquete.paisCodigo)).includes(pedido.regimen)) return err(PEDIDO);
 
+    const ids = await idsDe(cuenta.value.id, pedido.operacion);
     const abierto = await abrirNegocioNuevo(t, piezas.firmar, {
-      ids: await idsDe(cuenta.value.id, pedido.operacion),
+      ids,
       cuenta: cuenta.value.id,
       nombre,
       paisCodigo: paquete.paisCodigo,
@@ -212,6 +270,19 @@ export async function abrirElNegocio(piezas: Piezas, textoDelPase: string, pedid
       localidad,
       rubroCodigo: pedido.rubro,
     });
-    return abierto.ok ? ok(abierto.value) : err({ tipo: "negocio", rechazo: abierto.error });
+    if (!abierto.ok) return err({ tipo: "negocio", rechazo: abierto.error });
+
+    // Siempre, con el texto o con null si no escribió nada, sea cual sea el
+    // rubro: sin texto la puerta no anota nada, pero dice si la operación de
+    // antes sí lo tenía; con texto, dice si el rubro lo permite.
+    const anotado = await detallarRubro(t, piezas.firmar, {
+      tenant: ids.tenant, membresia: ids.membresia, detalle: ids.detalleDelRubro, rubroElegido: ids.rubroElegido, texto: detalle,
+    });
+    if (anotado.ok) return ok(abierto.value);
+    // El mismo envío con otro texto, con texto si antes no lo tenía o sin texto
+    // si antes lo tenía: como repetirlo con otras respuestas (409). Un texto en
+    // un rubro que no lo permite es un pedido que no se entiende (400). En los
+    // dos casos la transacción se deshace entera: el negocio tampoco se abre.
+    return err(anotado.error === "ya_usado" ? { tipo: "negocio", rechazo: "ya_usado" } : PEDIDO);
   });
 }

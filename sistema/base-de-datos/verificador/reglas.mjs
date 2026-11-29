@@ -226,6 +226,15 @@ export const reglas = [
                'Una tabla de un negocio no apunta a una tabla común (' || d_esquema || '.' || d_tabla || '): un negocio no depende de la comunidad.'
         from fk where o_clase in ('raiz', 'negocio', 'libro', 'custodia') and d_clase = 'comun'
         union all
+        -- Una clave foránea traba la fila a la que apunta cada vez que se escribe, y
+        -- Postgres anota en esa fila qué transacción la trabó. La aplicación lee lo
+        -- común y los catálogos: vería cuándo escribió el plano de control, por
+        -- ejemplo cuándo alguien publicó sin firma (cambio de BD-03 del 28-nov-2026,
+        -- etapa 2 de la comunidad).
+        select o_esquema || '.' || o_tabla || ' (' || conname || ')',
+               'Una tabla de control no apunta a una tabla común ni a un catálogo (' || d_esquema || '.' || d_tabla || '): la clave foránea traba la fila apuntada y deja a la vista de la aplicación cuándo escribió el plano de control. Lo comprueba la puerta.'
+        from fk where o_clase = 'control' and d_clase in ('comun', 'catalogo')
+        union all
         select o_esquema || '.' || o_tabla || ' (' || conname || ')',
                'La clave foránea borra o cambia en cascada. Nada se borra: se archiva o se anula.'
         from fk where confdeltype not in ('a', 'r') or confupdtype not in ('a', 'r')

@@ -39,8 +39,8 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/vista-previa.png`| La imagen que sale al compartir el enlace (WhatsApp, redes). Copia de `marca/logo/redes/coddvisor-vista-previa-enlace.png` |
 | `public/fuentes/`       | Space Grotesk y Space Mono, servidas desde el sitio (no desde Google). Licencia en `LICENCIA.txt` |
 | `public/robots.txt`      | Les dice a los buscadores que pueden leer todo el sitio      |
-| `package.json`           | Qué versión de Astro usa el sitio. Va **fija** (sin `^`)      |
-| `astro.config.mjs`       | La configuración de Astro                                     |
+| `package.json`           | Qué versión de Astro usa el sitio, y la de Sätteri, que viene con Astro (ver «La versión de Astro va fija»). Van **fijas** (sin `^`) |
+| `astro.config.mjs`       | La configuración de Astro. También pone cada tabla de un artículo en una caja que se desliza de lado (ver «Artículos del blog sin calculadora») |
 | `dist/`                  | Lo que Astro genera. No se sube a GitHub: Cloudflare lo arma solo |
 
 ## Manifiesto y Constitución
@@ -145,9 +145,21 @@ en `/blog/<nombre>/`, con el mismo molde (`src/pages/blog/[slug].astro`). El
 Para agregar uno: copie el borrador aprobado a `src/articulos/`, sin las notas
 internas, y complete su encabezado: `titulo`, `resumen`, `categoria`,
 `lectura`, `publicada`, `verificada`, `cierre` (la única mención de Coddvisor),
-`enlaces` (una lista de herramientas a las que lleva) y `fuentes`. Si el tema tiene fecha de fin, sume
+`enlaces` (una lista de herramientas a las que lleva) y `fuentes` (vea «Las fuentes de una guía», más abajo). Si el tema tiene fecha de fin, sume
 `vence` y `vencido`: desde el día siguiente el artículo muestra ese aviso
 arriba y el blog lo marca «Terminó», aunque nadie vuelva a publicar el sitio.
+
+**Las tablas.** Al armar el sitio, cada tabla de un artículo queda dentro de una caja: la pone
+`astro.config.mjs` y su estilo es `.tabla-caja`, en `public/estilos.css`. Una tabla más ancha que
+su caja se desliza de lado dentro de ella. Una sombra en el borde avisa que hay más tabla de ese
+lado, y la página no se mueve. En el celular, la caja llega a los bordes de la pantalla. Una tabla
+que cabe se ve igual que sin la caja. Aun así, en el celular se lee mejor una tabla de pocas
+columnas. Una tabla escrita a mano en HTML no entra sola en su caja: va dentro de
+`<div class="tabla-caja">`. Una tabla de markdown (con `|`) no se envuelve a mano: saldría en dos
+cajas. `pruebas/tablas.test.mjs` falla en los dos casos.
+
+**Las fórmulas.** Una fórmula o una dirección larga entre acentos graves (`` `=SI(...)` ``) no tiene
+espacios donde partirse. En el celular se parte donde haga falta, y al copiarla sale entera.
 
 ## Calendario de revisión
 
@@ -160,10 +172,36 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | 31 de diciembre de 2026 | El subsidio termina. El aviso sale solo; decidir si se retira el artículo |
 | Enero de 2027 | `src/articulos/declarar-en-cero.md`: cambiar el enlace al cronograma de SUNAT de 2027 |
 | Enero de 2027 | IGV: el texto dice «en 2026 es 10.5 %» (la tasa especial pasa a 15 %). CTS: revisar si se aprobó el proyecto de ley que amplía el retiro total |
+| Enero de 2027 | `src/articulos/ventas-cliente.md`: la UIT del año nuevo y las multas en soles; el párrafo de diciembre, con los feriados, la gratificación y sus días de la semana; y el reparto del 18 % del IGV en sus fuentes, que cambia cada año (Ley 32387) |
 | Cuando salga el decreto del mínimo de S/ 1,300 (primer semestre de 2027) | Agregar la fila en `src/datos/laboral.ts` y actualizar `src/articulos/sueldo-minimo.md` (su tabla dice «estimado») |
 | Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
 | Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
+| Cuando SUNAT cambie el Reglamento de Comprobantes de Pago, y cada vez que se verifique una guía que lo cita | `pruebas/normas-por-capitulo.json`: abrir los PDF de su carpeta y ver que cada artículo siga en su capítulo. Poner la fecha en `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |
+
+## Las fuentes de una guía
+
+Cada fuente del encabezado es un par: `norma` dice la norma y su artículo, y `enlace`, dónde leerla.
+
+SUNAT publica algunas normas en un PDF por capítulo. Para esas, el enlace va al PDF que trae el
+artículo citado:
+
+```yaml
+fuentes:
+  - norma: "Reglamento de Comprobantes de Pago, art. 15: hasta S/ 5, el comprobante es facultativo"
+    enlace: "https://www.sunat.gob.pe/legislacion/comprob/regla/capituloIV.pdf"
+```
+
+- Primero la norma y después su artículo: «art. 15» o «arts. 4 y 8». Un numeral o un inciso va con
+  su palabra: «num. 1», «inc. 3.10».
+- Una fuente por norma y por capítulo. Si cita artículos de dos capítulos, van en dos fuentes.
+- Un enlace en el texto de una guía o de una página lleva la cita en su propio texto:
+  `[Reglamento de Comprobantes de Pago, art. 15](https://www.sunat.gob.pe/legislacion/comprob/regla/capituloIV.pdf)`.
+- Una mención sin artículo enlaza el índice de la norma.
+
+`pruebas/fuentes.test.mjs` falla si un enlace no lleva al capítulo de su artículo, y dice cuál es.
+Qué artículos trae cada PDF está en `pruebas/normas-por-capitulo.json`. Hoy trae solo el Reglamento
+de Comprobantes de Pago: los enlaces de las demás normas se revisan a mano.
 
 ## Una página nueva
 
@@ -187,6 +225,11 @@ En `package.json` dice `"astro": "7.4.5"`, sin `^` delante. Así, el sitio se
 arma siempre con la misma versión, en tu computadora y en Cloudflare. Una
 versión nueva de Astro no entra sola: se actualiza a propósito, en una rama de
 prueba, y se revisa como cualquier otro cambio.
+
+Con Astro viene `@astrojs/markdown-satteri`, el programa que convierte el markdown de los artículos
+en HTML. `package.json` lo nombra porque `astro.config.mjs` lo usa para poner cada tabla en su caja.
+Va en la misma versión que pide Astro: al subir Astro, se sube también esa línea.
+`pruebas/tablas.test.mjs` falla si no coinciden.
 
 ## Los colores (un solo lugar)
 
