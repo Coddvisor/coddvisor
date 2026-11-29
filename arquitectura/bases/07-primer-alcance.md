@@ -59,7 +59,7 @@ permisos (ver [02-base-de-datos.md](02-base-de-datos.md)).
 
 | Módulo         | Tablas de negocio                                           | Libros (solo se anexan)        |
 |----------------|-------------------------------------------------------------|--------------------------------|
-| `configuracion` | Catálogo `rubro` (existe desde el 26-nov-2026); las plantillas de rubro de `molde-de-rubro.md` | `rubro_elegido` (existe), `plantilla_aplicada` |
+| `configuracion` | Catálogo `rubro` (existe desde el 26-nov-2026; trece rubros que se ofrecen desde el 28-nov-2026) y su orden por país, `orden_del_rubro` (28-nov-2026); las plantillas de rubro de `molde-de-rubro.md` | `rubro_elegido` (existe), `detalle_del_rubro` (existe desde el 28-nov-2026), `plantilla_aplicada` |
 | `terceros`     | `tercero`, `tercero_identificacion`, `tercero_rol`          |                                |
 | `catalogo`     | `producto`, `variante`, `precio`                            |                                |
 | `tesoreria`    | `lugar_dinero`, `cobro`, `pago`, `aplicacion_pago`, `cuenta_por_cobrar`, `cuenta_por_pagar`, `cuota`, `sesion_caja`, `extracto_linea` | `movimiento_dinero` |

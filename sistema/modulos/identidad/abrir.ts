@@ -1,8 +1,9 @@
 /**
- * Abrir un negocio y registrar la cuenta de quien lo abre: las dos puertas de
+ * Abrir un negocio y registrar la cuenta de quien lo abre: las puertas de
  * identidad que usa «Abra su negocio» (propuesta de identidad, decisiones 8 bis
- * y 10). Cada una firma lo mismo que su puerta, en el mismo orden, y manda la
- * firma como parámetro (SV-01).
+ * y 10), y la que anota lo que escribió en «¿A qué se dedica?» al elegir «Otro»
+ * (decisión del fundador del 28-nov-2026). Cada una firma lo mismo que su
+ * puerta, en el mismo orden, y manda la firma como parámetro (SV-01).
  *
  * El número tributario ya llega revisado por el paquete del país: este módulo
  * no conoce ningún país.
@@ -68,6 +69,8 @@ export interface IdsDelNegocioNuevo {
   readonly empresa: string;
   readonly establecimiento: string;
   readonly rubroElegido: string;
+  /** El de lo que escribió en «¿A qué se dedica?», si eligió un rubro que lo permite y escribió algo. */
+  readonly detalleDelRubro: string;
 }
 
 export interface NegocioNuevo {
@@ -137,4 +140,62 @@ export async function abrirNegocioNuevo(t: Transaccion, firmar: Firmador, n: Neg
     return err(rechazo);
   }
   return ok(ids.tenant);
+}
+
+/** Lo que la persona escribió al elegir un rubro que lo permite, para la elección que hizo al abrir su negocio. */
+export interface DetalleDelRubro {
+  readonly tenant: string;
+  /** La membresía que eligió el rubro: la del dueño que acaba de abrir el negocio. */
+  readonly membresia: string;
+  /** El id del detalle (UUID v7): repetir el mismo no anexa otro. */
+  readonly detalle: string;
+  readonly rubroElegido: string;
+  /**
+   * Ya sin espacios alrededor y con su largo revisado por quien llama: la base lo
+   * vuelve a exigir. null si no escribió nada: la puerta no anota nada, pero
+   * revisa que la elección no tenga ya un texto. Nunca vacío.
+   */
+  readonly texto: string | null;
+}
+
+/**
+ * Por qué no se anotó. `ya_usado`: ese id ya es de otro texto o de otra
+ * elección; la elección ya tiene el suyo (con texto o sin él); o la elección no
+ * se hizo en esta transacción, así que un texto nuevo ya no le corresponde.
+ * `detalle_no_permitido`: el rubro elegido no deja escribir a qué se dedica.
+ * `rubro_ajeno`: la elección no es de ese negocio o no la hizo esa membresía.
+ * Los demás errores de la base se lanzan.
+ */
+export type RechazoAlDetallarElRubro = "ya_usado" | "detalle_no_permitido" | "rubro_ajeno";
+
+// Los códigos de identidad.detallar_rubro (migración 20261128231000).
+const RECHAZOS_DEL_DETALLE: ReadonlyMap<string, RechazoAlDetallarElRubro> = new Map([
+  ["CV209", "ya_usado"],
+  ["CV222", "detalle_no_permitido"],
+  ["CV223", "rubro_ajeno"],
+]);
+
+/**
+ * identidad.detallar_rubro: anexa lo que la persona escribió en «¿A qué se
+ * dedica?», en la transacción de quien llama. Va después de abrirNegocioNuevo y
+ * en su misma transacción, siempre que el rubro elegido lo permite, con el texto
+ * o sin él: así repetir la operación no le suma un texto al negocio ni olvida el
+ * que tenía. abrirNegocioNuevo cierra el negocio que abrió: la puerta lo vuelve
+ * a abrir solo mientras anexa. Si responde que no, la transacción ya no sirve.
+ */
+export async function detallarRubro(t: Transaccion, firmar: Firmador, d: DetalleDelRubro): Promise<Result<string, RechazoAlDetallarElRubro>> {
+  const f = await firmar("identidad_detallar_rubro", [
+    campoUuid(d.tenant), campoUuid(d.membresia), campoUuid(d.detalle), campoUuid(d.rubroElegido), campoTextoOpcional(d.texto),
+  ]);
+  try {
+    await t.consultar(
+      "select identidad.detallar_rubro($1, $2, $3, $4, $5, $6, $7, $8)",
+      [d.tenant, d.membresia, d.detalle, d.rubroElegido, d.texto, f.venceS, f.numero, f.firma],
+    );
+  } catch (error) {
+    const rechazo = RECHAZOS_DEL_DETALLE.get(codigoDe(error) ?? "");
+    if (rechazo === undefined) throw error;
+    return err(rechazo);
+  }
+  return ok(d.detalle);
 }

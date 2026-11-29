@@ -6,6 +6,11 @@
 //
 // Nada fijo: los rubros y los regímenes llegan de sus catálogos en la base, y
 // sus nombres del catálogo de textos (rubro.<código>, regimen.<país>.<código>).
+// Los rubros llegan en dos listas, cada una en el orden que tiene el país: la de
+// quien tiene RUC y la de quien todavía no lo tiene, y se muestra la que toca
+// según la primera respuesta. Qué rubro deja escribir a qué se dedica también es
+// un dato (pideDetalle): aquí no se nombra ningún rubro. Esas decisiones están
+// en rubros.js, sin la página, con sus pruebas.
 // El país lo dice el servicio con las opciones, no el idioma de la página. El
 // RUC lo revisa el servicio con el paquete del país: aquí no se sabe cómo es un
 // RUC. Lo escrito y el paso en que va se guardan en esta pestaña (EX-12): una
@@ -14,6 +19,7 @@
 // misma operación.
 
 import { arrancar, avisar, avisarFallo, callar, hayTexto, irA, mientras, PAGINAS, pedir, salir, texto, volverAEntrar } from "../comun/oficina.js";
+import { detalleCorto, detalleQueSeManda, listasDeRubros, opcionesDe, rubroQueSigue, rubrosQueTocan, seVeElDetalle } from "./rubros.js";
 
 /** Las cuatro preguntas, en orden. */
 const PASOS = ["ruc", "regimen", "rubro", "local"];
@@ -42,8 +48,10 @@ function avisoDelRuc(motivo) {
 }
 
 /**
- * @typedef {{ operacion: string, paso: string, tieneRuc: string, ruc: string, regimen: string, rubro: string, local: string, distrito: string }} Respuestas
+ * @typedef {{ operacion: string, paso: string, tieneRuc: string, ruc: string, regimen: string, rubro: string, detalle: string, local: string, distrito: string }} Respuestas
  */
+
+/** @typedef {import("./rubros.js").Opcion} Opcion */
 
 /** Un UUID versión 7: la hora en los primeros 48 bits y lo demás al azar. Nace una vez por negocio. */
 function nuevaOperacion() {
@@ -62,7 +70,7 @@ function nuevaOperacion() {
 /** @returns {Respuestas} */
 function leerLoGuardado() {
   /** @type {Respuestas} */
-  const vacio = { operacion: nuevaOperacion(), paso: PASOS[0] ?? "", tieneRuc: "", ruc: "", regimen: "", rubro: "", local: "", distrito: "" };
+  const vacio = { operacion: nuevaOperacion(), paso: PASOS[0] ?? "", tieneRuc: "", ruc: "", regimen: "", rubro: "", detalle: "", local: "", distrito: "" };
   try {
     const guardado = JSON.parse(window.sessionStorage.getItem(DONDE_SE_GUARDA) ?? "null");
     if (guardado !== null && typeof guardado === "object" && typeof guardado.operacion === "string") return { ...vacio, ...guardado };
@@ -113,7 +121,7 @@ function pintarElegida(grupo) {
 }
 
 /**
- * Llena un grupo con una tarjeta por opción.
+ * Llena un grupo con una tarjeta por opción. Lo que tenía antes se va.
  * @param {string} grupo
  * @param {string} nombre el name de las opciones del grupo
  * @param {ReadonlyArray<{ respuesta: string, clave: string }>} opciones
@@ -122,6 +130,8 @@ function pintarElegida(grupo) {
 function llenar(grupo, nombre, opciones, antes) {
   const plantilla = /** @type {HTMLTemplateElement} */ (document.getElementById("plantilla-opcion"));
   const lugar = porId(grupo);
+  // Se vacía así para que sirva desde Chrome y WebView 80 (lo revisa pruebas/paginas.test.ts).
+  lugar.textContent = "";
   for (const o of opciones) {
     const tarjeta = /** @type {DocumentFragment} */ (plantilla.content.cloneNode(true));
     const input = /** @type {HTMLInputElement} */ (tarjeta.querySelector("input"));
@@ -131,17 +141,6 @@ function llenar(grupo, nombre, opciones, antes) {
     /** @type {HTMLElement} */ (tarjeta.querySelector(".opcion-titulo")).textContent = texto(o.clave);
     lugar.append(tarjeta);
   }
-}
-
-/**
- * Las opciones de un catálogo que tienen su nombre en el catálogo de textos. Una
- * sin nombre no se muestra: sería un código suelto en la pantalla.
- * @param {unknown} lista
- * @param {string} familia
- */
-function opcionesDe(lista, familia) {
-  const codigos = Array.isArray(lista) ? lista.map((o) => (o !== null && typeof o === "object" ? String(o.codigo ?? "") : "")) : [];
-  return codigos.filter((c) => c !== "" && hayTexto(`${familia}${c}`)).map((c) => ({ respuesta: c, clave: `${familia}${c}` }));
 }
 
 arrancar(async () => {
@@ -166,7 +165,8 @@ arrancar(async () => {
     void salir();
   });
 
-  /** @type {{ pais: string, regimenes: unknown, rubros: unknown } | null} */
+  /** @typedef {{ pais: string, regimenes: unknown, rubros: unknown, rubrosSinIdentificador: unknown }} Opciones */
+  /** @type {Opciones | null} */
   let opciones = null;
   // Sin opciones no se sigue: el aviso lo dice y «Seguir» pasa a «Volver a intentar».
   async function traerOpciones() {
@@ -181,7 +181,7 @@ arrancar(async () => {
       seguir.disabled = false;
       return;
     }
-    opciones = { pais: o.datos["pais"], regimenes: o.datos["regimenes"], rubros: o.datos["rubros"] };
+    opciones = { pais: o.datos["pais"], regimenes: o.datos["regimenes"], rubros: o.datos["rubros"], rubrosSinIdentificador: o.datos["rubrosSinIdentificador"] };
   }
 
   alEnviar = () => {
@@ -193,12 +193,13 @@ arrancar(async () => {
   await traerOpciones();
   if (opciones !== null) empezar(opciones);
 
-  /** @param {{ pais: string, regimenes: unknown, rubros: unknown }} o */
+  /** @param {Opciones} o */
   function empezar(o) {
     const { pais } = o;
     callar();
-    llenar("opciones-regimen", "regimen", [...opcionesDe(o.regimenes, `regimen.${pais.toLowerCase()}.`), { respuesta: NO_SABE, clave: "abrir.regimen.no-se" }], r.regimen);
-    llenar("opciones-rubro", "rubro", opcionesDe(o.rubros, "rubro."), r.rubro);
+    llenar("opciones-regimen", "regimen", [...opcionesDe(o.regimenes, `regimen.${pais.toLowerCase()}.`, hayTexto), { respuesta: NO_SABE, clave: "abrir.regimen.no-se" }], r.regimen);
+    // Las dos listas de rubros. Un servicio de antes manda solo la de siempre: sirve para las dos respuestas.
+    const listas = listasDeRubros(o, hayTexto);
     seguir.disabled = false;
 
     const volver = /** @type {HTMLButtonElement} */ (document.getElementById("volver"));
@@ -206,6 +207,8 @@ arrancar(async () => {
     const ruc = /** @type {HTMLInputElement} */ (document.getElementById("ruc"));
     const local = /** @type {HTMLInputElement} */ (document.getElementById("local"));
     const distrito = /** @type {HTMLInputElement} */ (document.getElementById("distrito"));
+    const campoDetalle = porId("campo-detalle");
+    const detalle = /** @type {HTMLInputElement} */ (document.getElementById("detalle"));
     const barra = porId("barra");
     const relleno = porId("barra-relleno");
 
@@ -214,8 +217,32 @@ arrancar(async () => {
       input.checked = input.dataset["respuesta"] === r.tieneRuc;
     });
     ruc.value = r.ruc;
+    detalle.value = r.detalle;
     local.value = r.local;
     distrito.value = r.distrito;
+
+    /** La lista de rubros que toca según la respuesta del RUC. Sin respuesta todavía, la de quien tiene RUC. */
+    const rubrosAhora = () => rubrosQueTocan(listas, r.tieneRuc === NO);
+    /** Si el rubro elegido deja escribir a qué se dedica: entonces se ve el campo. */
+    const pideDetalle = () => seVeElDetalle(rubrosAhora(), r.rubro);
+
+    /** @type {Opcion[] | null} */
+    let rubrosPuestos = null;
+    /**
+     * Llena el grupo de rubros con la lista que toca, si cambió la respuesta del
+     * RUC. La elegida sigue elegida si está en la nueva lista; si no, se elige otra vez.
+     */
+    function ponerRubros() {
+      const lista = rubrosAhora();
+      if (lista === rubrosPuestos) return;
+      rubrosPuestos = lista;
+      const sigue = rubroQueSigue(lista, r.rubro);
+      if (sigue !== r.rubro) {
+        r.rubro = sigue;
+        guardar(r);
+      }
+      llenar("opciones-rubro", "rubro", lista, r.rubro);
+    }
 
     /** Las preguntas que tocan: sin RUC no se pregunta el régimen. */
     const pasos = () => (r.tieneRuc === NO ? PASOS.filter((p) => p !== "regimen") : PASOS);
@@ -231,6 +258,8 @@ arrancar(async () => {
         /** @type {HTMLElement} */ (seccion).hidden = /** @type {HTMLElement} */ (seccion).dataset["paso"] !== paso;
       });
       campoRuc.hidden = r.tieneRuc !== SI;
+      ponerRubros();
+      campoDetalle.hidden = !pideDetalle();
       ["opciones-ruc", "opciones-regimen", "opciones-rubro"].forEach(pintarElegida);
       const numero = String(actual + 1);
       const total = String(lista.length);
@@ -301,6 +330,7 @@ arrancar(async () => {
     });
     formulario.addEventListener("input", () => {
       r.ruc = ruc.value;
+      r.detalle = detalle.value;
       r.local = local.value;
       r.distrito = distrito.value;
       guardar(r);
@@ -344,6 +374,8 @@ arrancar(async () => {
         ruc: tieneRuc ? r.ruc : null,
         regimen: tieneRuc && r.regimen !== NO_SABE ? r.regimen : null,
         rubro: r.rubro,
+        // Solo si el campo se ve y escribió algo. El servicio lo vuelve a revisar.
+        detalle: detalleQueSeManda(rubrosAhora(), r.rubro, detalle.value),
         local: local.value,
         localidad: distrito.value.trim() === "" ? null : distrito.value,
       });
@@ -404,6 +436,12 @@ arrancar(async () => {
       }
       if (paso === "rubro" && r.rubro.length === 0) {
         avisarDelGrupo("abrir.error.elija-rubro", "opciones-rubro");
+        return;
+      }
+      // El texto es opcional; si escribió algo, que tenga el largo mínimo (el minlength del campo).
+      if (paso === "rubro" && pideDetalle() && detalleCorto(detalle.value, detalle.minLength)) {
+        avisar("abrir.error.detalle-corto", { minimo: String(detalle.minLength) }, detalle);
+        detalle.focus();
         return;
       }
       if (paso !== "local") {

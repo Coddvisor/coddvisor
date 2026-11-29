@@ -9,4 +9,13 @@ export const LIMITES = {
    * pasara de esto, la pantalla necesitaría un buscador, no una lista.
    */
   maximoDeOpciones: 50,
+
+  /**
+   * El largo de lo que la persona escribe en «¿A qué se dedica?» al elegir un
+   * rubro que lo permite, en caracteres y sin espacios alrededor. Son los del
+   * check de configuracion.detalle_del_rubro.texto: una prueba exige que
+   * coincidan.
+   */
+  largoMinimoDelDetalleDelRubro: 2,
+  largoMaximoDelDetalleDelRubro: 60,
 } as const;
