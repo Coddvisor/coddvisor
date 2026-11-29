@@ -856,13 +856,13 @@ Después, la etapa 3, con su propia propuesta.
 2. **El plan de Workers de 5 USD al mes**, antes de abrir para leer. Si no se
    contrata, la comunidad no se abre para leer: un pico dejaría sin `/api` a los
    negocios. No se contrata sin su orden. Se recomendaba contratarlo antes de
-   conectar `comunidad.coddvisor.com`, con una alerta diaria de pedidos. Desde
-   el 29-nov-2026 se recomienda contratarlo justo antes de abrir, después de
-   conectar y comprobar la dirección con la comunidad cerrada: cerrada, no tiene
-   nada que circule, y así no se paga mientras se espera lo legal. Cloudflare no
-   tiene una alerta diaria de pedidos para Workers: en su lugar, una alerta de
-   gasto y una mirada cada lunes (la guía del repartidor, paso 8.7). Lo confirma
-   la fundadora.
+   conectar `comunidad.coddvisor.com`, con una alerta diaria de pedidos.
+   Decidido por la fundadora el 29-nov-2026: entra en su presupuesto aprobado y
+   lo contrata ella, en cualquier momento antes de abrir para leer. No hace falta
+   antes de conectar la dirección: cerrada, la comunidad no tiene nada que
+   circule. Cloudflare no tiene una alerta diaria de pedidos para Workers: en su
+   lugar, una alerta de gasto y una mirada cada lunes (la guía del repartidor,
+   paso 8.7).
 
 ## 20. Lo que tiene que hacer la fundadora
 

@@ -368,7 +368,7 @@ variables de `base-real`, sin cambiar nada:
 | El DNS de `coddvisor.com` en Cloudflare ([mudar-el-dns.md](mudar-el-dns.md)) | **Hecho** | `dig +short NS coddvisor.com` da `ajay.ns.cloudflare.com.` y `hadlee.ns.cloudflare.com.`; `app.coddvisor.com` responde por el Worker, y por `http` lleva a `https` con 301 |
 | 8.1 Las tres variables | Falta | `base-real` no tiene ninguna de las tres |
 | 8.2 a 8.6 El servicio, el repartidor, el nombre, el dominio y la comprobación | Falta | `comunidad.coddvisor.com` no existe en el DNS |
-| 8.7 El plan de Workers | Falta: lo decide usted | |
+| 8.7 El plan de Workers | Falta: lo contrata usted, y puede ser hoy | Decidido el 29-nov-2026: entra en el presupuesto aprobado |
 | 8.8 Lo de la sección 3 de la propuesta | En curso | Punto por punto, en el paso 8.8 |
 | 8.9 Abrir | Falta: va al final | La solicitud de la migración espera, con «No unir todavía» en su título |
 
@@ -573,33 +573,32 @@ decisión (8.7), lo legal (8.8) y abrir (8.9).
 
 #### 8.7 El plan de Workers de 5 USD al mes
 
-**Lo decide usted** (sección 19 de la propuesta). Nadie lo contrata sin su
-orden. **Sin el plan de pago, la comunidad no se abre para leer** (paso 8.9):
+**Lo decidió usted el 29-nov-2026**: entra en el presupuesto aprobado, y lo
+contrata usted (sección 19 de la propuesta). **Sin el plan de pago, la
+comunidad no se abre para leer** (paso 8.9):
 un pico de lectores dejaría sin `/api` a los negocios hasta la medianoche UTC
 («Lo que el freno no protege», arriba). Con el plan de pago no se corta nada:
 trae 10 millones de pedidos al mes, y cada millón de más cuesta 0,30 USD
 (developers.cloudflare.com/workers/platform/pricing/, leída el 29-nov-2026).
 
-**Cuándo: justo antes de abrir, no antes de conectar el dominio.** Hasta el
-28-nov-2026 este paso iba primero («sin el plan de pago, no se conecta el
-dominio»). Cambió el 29-nov-2026, y lo confirma usted:
-
-DECIDÍ: el plan se contrata después de comprobar (8.6) y antes de abrir (8.9).
-DESCARTÉ: contratarlo antes de conectar el dominio, porque se pagarían 5 USD
-cada mes mientras se espera lo legal (8.8), sin que proteja de nada nuevo:
-cerrada, la comunidad no tiene ninguna página que alguien quiera compartir, y
-quien quiera gastar el tope diario a propósito ya puede hacerlo hoy con `/api`.
-SE ROMPE SI alguien inunda `comunidad.coddvisor.com` mientras está cerrada y
-sin el plan: `/api` queda sin responder hasta las 7 p. m. de Lima, igual que si
-inundara `app.coddvisor.com/api`. La salida es la misma: quitar el dominio
-(«Para dejar de atender la comunidad») o contratar el plan.
+**Cuándo: en cualquier momento antes de abrir (8.9), también hoy, antes que
+los otros pasos.** No hace falta tenerlo para conectar el dominio: cerrada, la
+comunidad no tiene ninguna página que alguien quiera compartir, y quien quiera
+gastar el tope diario a propósito ya puede hacerlo hoy con `/api`. Sí hace falta
+antes de abrir: abierta, un enlace que circule por WhatsApp puede pasar el tope
+diario del plan gratuito. (Hasta el 28-nov-2026 este paso decía «sin el plan de
+pago, no se conecta el dominio».)
 
 **Qué hacer.**
 
-1. **El plan.** En Cloudflare, **Workers & Pages → Plans** (en algunas cuentas
-   aparece como **Workers plans** o dentro de **Compute**), **Workers Paid** y
-   confirme. La documentación de precios no dice el camino exacto (leída el
-   29-nov-2026): si el menú cambió, búsquelo por lo que hace.
+1. **El plan.** Con la cuenta de Coddvisor abierta en Cloudflare, abra
+   <https://dash.cloudflare.com/?to=/:account/workers/plans>: es **Workers &
+   Pages → Plans** (a veces hay que bajar en la página para verlo). Si le
+   pregunta qué cuenta, elija la de Coddvisor. Elija **Workers Paid** y
+   confirme la compra. La documentación de precios no dice el camino (leída el
+   29-nov-2026); el enlace es el que da la comunidad de Cloudflare
+   (community.cloudflare.com, «How to subscribing to the Workers Paid plan?»).
+   Si el menú cambió, búsquelo por lo que hace.
 2. **Una alerta de gasto**, en lugar de la alerta diaria de pedidos que pedía la
    propuesta, que Cloudflare no tiene para Workers: su lista de avisos no trae
    ninguno de Workers, y el aviso de uso por producto (en **Notifications**, el
@@ -652,8 +651,7 @@ que la solicitud de la migración (paso 8.9) pide completa antes de unirla. Al
 | 7. El plan de Workers y la dirección conectada | Pasos 8.5 y 8.7 |
 
 Y lo que se lee: sin las preguntas de ejemplo (punto 1) ni la copia de las
-preguntas de las guías (Coddvisor/coddvisor#158, «la copia de cada hora», en
-borrador), la comunidad abriría vacía.
+preguntas de las guías (abajo), la comunidad abriría vacía.
 
 **Cómo saber que salió bien.** Cada punto está unido a `main` o aprobado por
 usted, y la solicitud de la migración lo marca.
@@ -661,11 +659,36 @@ usted, y la solicitud de la migración lo marca.
 **Si falla.** Si falta uno, no se abre: la comunidad sigue cerrada, sin costo
 ni riesgo.
 
+**Y después, encender la copia de las guías.** La copia ya está en `main`
+(Coddvisor/coddvisor#158): el reloj del Worker la despierta cada 15 minutos y
+corre una vez por hora («El reloj de la copia de las guías», arriba). Trae a la
+base del sistema las preguntas de las guías con su firma, así que va recién
+cuando estén los puntos 2, 3 y 4. Mientras tanto, cada vuelta del reloj deja en
+el registro del Worker «La copia de las guías respondió 404»: es lo esperado.
+
+- **Qué hacer.** Primero, en la base del sitio, las dos migraciones de
+  `web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», pasos 5 y 6 (el
+  paso 5 pide antes el aviso de privacidad, punto 4). Después, en `base-real`
+  (paso 8.1), las dos variables de la copia, juntas:
+  `CODDVISOR_SITIO_BASE_DIRECCION` y `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA`. Qué
+  valor lleva cada una lo dice `herramientas/desplegar/LEEME.md`, en la tabla
+  de las variables de la comunidad. Y corra otra vez el paso 8.2.
+- **Cómo saber que salió bien.** El paso 8.2 termina en verde, y en la hora
+  siguiente el registro del Worker (**Workers & Pages → coddvisor-app → Logs**)
+  deja de anotar «La copia de las guías respondió...». Lo copiado se ve al abrir
+  (paso 8.9).
+- **Si falla.** Si el registro anota otro número, la copia se cortó: se vuelve
+  a intentar pasada la hora, y el registro del servicio (**Edge Functions →
+  servicio → Logs**) dice por qué. Nada de lo que ya se copió se pierde, y la
+  comunidad sigue cerrada.
+
 #### 8.9 Abrir
 
 **Qué hacer.** Cuando los pasos 8.1 a 8.8 estén listos, una la solicitud de la
-migración que abre la comunidad para leer en Perú: es la que lleva en su título
-«No unir todavía» y una fila nueva en `comunidad.apertura`. Antes de unirla, si
+migración que abre la comunidad para leer en Perú,
+[Coddvisor/coddvisor#160](https://github.com/Coddvisor/coddvisor/pull/160): es
+la que lleva en su título «No unir todavía» y trae una fila nueva en
+`comunidad.apertura`. Su descripción tiene la lista de lo que debe estar antes. Antes de unirla, si
 desde que se abrió entraron a `main` migraciones con un nombre posterior, la
 solicitud se pone al día (lo dice ella misma): el migrador aplica lo nuevo solo
 después de lo último aplicado. Al unirla, arranca solo el flujo «Migraciones a
@@ -800,11 +823,11 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
 ## Lo que decide usted
 
 - **El plan de Workers de 5 USD al mes, antes de abrir la comunidad** (paso 8.7).
-  Sin él, la comunidad no se abre para leer. Se contrata después de conectar y
-  comprobar el dominio con la comunidad cerrada, no antes (cambio del
-  29-nov-2026, que confirma usted). Con él, la alerta de gasto y la mirada de
-  los lunes del mismo paso, en vez de la alerta diaria de pedidos que pedía la
-  propuesta y que Cloudflare no tiene.
+  Decidido el 29-nov-2026: entra en el presupuesto aprobado y lo contrata usted,
+  en cualquier momento antes de abrir. Sin él, la comunidad no se abre para
+  leer. Con él, la alerta de gasto y la mirada de los lunes del mismo paso, en
+  vez de la alerta diaria de pedidos que pedía la propuesta y que Cloudflare no
+  tiene.
 - **Qué protege el tope diario.** El freno no lo protege: corre dentro del
   Worker, y lo que corta ya contó («Lo que el freno no protege», arriba). En el
   plan gratuito, 100 000 pedidos en un día dejan sin `/api` a todos los negocios
