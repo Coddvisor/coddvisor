@@ -1,8 +1,9 @@
 # Propuesta: las copias de respaldo de las dos bases
 
-Estado: **propuesta para aprobar**, con la opción recomendada ya construida y
-apagada. No contrata nada. Nada corre hasta que la fundadora cargue los
-secretos (`sistema/herramientas/copias/LEEME.md`).
+Estado: **la fundadora eligió la opción B** (repositorio privado de GitHub) el
+29-nov-2026, en el diálogo de la sesión. Queda construida y apagada: no
+contrata nada, y nada corre hasta que ella cargue los secretos
+(`sistema/herramientas/copias/LEEME.md`). Se aprueba al unir esta solicitud.
 
 Los datos de proveedores, precios y límites se revisaron el 29 de noviembre de
 2026 contra la documentación oficial y la cuenta de Supabase de Coddvisor (solo
@@ -272,8 +273,8 @@ dos cosas que no son código:
 
 ## Lo que le toca a la fundadora
 
-1. **Elegir la opción** (A, B o C) en la solicitud de revisión.
-2. Si elige B: **unir esta solicitud** y hacer los pasos de
+1. **Elegir la opción.** Hecho: eligió B el 29-nov-2026.
+2. **Unir esta solicitud** y hacer los pasos de
    `sistema/herramientas/copias/LEEME.md`, en orden. El primero que encienda la
    copia es el paso 5; antes de él, el envío a Estados Unidos va en la
    comunicación del banco de datos y el aviso de privacidad lo dice.
