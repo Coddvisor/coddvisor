@@ -336,6 +336,7 @@ const datosCosto = { pensiones, costo };
 
 <!-- Datos que cambian por norma: src/datos/laboral.ts (un solo lugar para todas las calculadoras). -->
 <script is:inline define:vars={{ minimas, datosCosto }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_COSTO = datosCosto;</script>
+<script is:inline src={conVersion('/herramientas/montos.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/laboral.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/costo-real.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/guia.js')} defer></script>

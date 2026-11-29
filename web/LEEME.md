@@ -101,9 +101,12 @@ Reglas de toda herramienta:
    cierre de caja está en `cuenta-del-dia.js`, la del IGV en `igv-cuenta.js`,
    las laborales en `laboral.js` y la del inventario en `inventario-cuenta.js`.
    `laboral.js` trae además las piezas de pantalla que comparten las
-   laborales (el número que cuenta, «S/ 0.00» sin la cuenta de antes, la
-   ficha de los botones). Cada pantalla lee los campos, pide la cuenta, decide
-   qué mensaje sale y pinta. Las pruebas de cada herramienta están en
+   laborales («S/ 0.00» sin la cuenta de antes, la ficha de los botones).
+   Los montos de todas las herramientas están en `montos.js` (regla 8). Leer
+   lo escrito y escribirlo en soles no tocan la página. El número grande que
+   cuenta sí: escribe en ella y usa el reloj y la animación.
+   Cada pantalla lee los campos, pide la cuenta, decide qué mensaje sale y
+   pinta. Las pruebas de cada herramienta están en
    `pruebas/<herramienta>.test.mjs`: cargan la cuenta tal cual la recibe el
    navegador, y en las laborales cada cifra esperada sale de la norma que cita
    la página. `pruebas/pagina-falsa.mjs` corre la pantalla en Node, sin
@@ -120,6 +123,22 @@ Reglas de toda herramienta:
    entra en la cuenta. `L.rmv` sin fecha no da ninguna mínima: cada cuenta dice
    la suya, y el costo real dice «hoy». Los programas no escriben fechas:
    cambiar de período es cambiar ese dato y los textos de la página.
+8. **Los montos están en un solo lugar: `montos.js`.** Ahí viven la regla del
+   «S/» de delante, la regla de la coma decimal, el lector de montos del IGV y
+   las laborales, el formato de soles y el número grande que cuenta hasta su
+   valor. Cada cuenta toma de ahí sus piezas y ninguna
+   tiene copia propia. Antes eran copias, y la misma falla apareció tres veces
+   (#135). Toda página de herramientas carga `montos.js` antes que su cuenta.
+   Si no llega, la cuenta no se registra y la pantalla dice «No cargó la
+   cuenta», como cuando no llega la cuenta misma: nunca queda a medias. Lo que
+   decide cada herramienta se queda en su cuenta: el cierre de caja lee el
+   signo menos y distingue un casillero vacío de un 0, y el inventario no
+   acepta un costo mal escrito. El IGV, las laborales y el cierre quitan el
+   «S/» o el «S/.» de delante con la misma pieza; el inventario todavía no lo
+   acepta. `pruebas/montos.test.mjs` revisa que cada página cargue
+   `montos.js` primero, con «defer», y busca en las demás herramientas las
+   huellas de las copias de antes. Es una red, no un juez: una copia escrita
+   de otra forma la atrapa la revisión del cambio.
 
 Orden acordado: cierre de caja → IGV → gratificación → vacaciones → CTS →
 costo real de un integrante.

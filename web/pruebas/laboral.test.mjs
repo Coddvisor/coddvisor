@@ -1,12 +1,13 @@
-// Las piezas que comparten las calculadoras laborales (public/herramientas/laboral.js): números,
-// fechas, la remuneración mínima por fecha y el tiempo en palabras. Las cuentas de cada beneficio
-// tienen su archivo: gratificacion, cts, vacaciones y costo-real.test.mjs.
+// Las piezas que comparten las calculadoras laborales (public/herramientas/laboral.js): los números
+// (los de montos.js, que laboral.js ofrece con su nombre), las fechas, la remuneración mínima por fecha
+// y el tiempo en palabras. Las cuentas de cada beneficio tienen su archivo: gratificacion, cts,
+// vacaciones y costo-real.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../src/datos/laboral.ts';
 import { cargar } from './pagina-falsa.mjs';
 
-const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+const L = cargar(['montos.js', 'laboral.js'], { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
 
 test('cada período tiene su fecha de corte dentro de su semestre, y una mínima ese día', () => {
   // src/datos/laboral.ts (periodos): la página arma la etiqueta de la asignación al publicarse
@@ -95,12 +96,12 @@ test('la remuneración mínima se busca por fecha: la de cada fila rige desde su
   assert.equal(L.rmv('2026-11-30'), 123000);
   assert.equal(L.asignacion('2026-11-30'), 12300, 'asignación familiar: 10 % (Ley 25129)');
   // Cuando se agregue la fila del decreto de 2027, cada fecha toma la suya.
-  const conOtra = cargar('laboral.js', { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }] }).CoddvisorLaboral;
+  const conOtra = cargar(['montos.js', 'laboral.js'], { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }] }).CoddvisorLaboral;
   assert.equal(conOtra.rmv('2027-02-28'), 123000);
   assert.equal(conOtra.rmv('2027-03-01'), 130000);
   assert.equal(conOtra.asignacion('2027-03-01'), 13000);
   // Sin datos, o antes de la primera fila, no inventa una mínima: antes devolvía S/ 1,230 escrito a mano.
-  assert.ok(Number.isNaN(cargar('laboral.js', {}).CoddvisorLaboral.rmv('2026-11-30')));
+  assert.ok(Number.isNaN(cargar(['montos.js', 'laboral.js'], {}).CoddvisorLaboral.rmv('2026-11-30')));
   assert.ok(Number.isNaN(L.rmv('2026-09-30')), 'en septiembre de 2026 regía otra, que no está en la tabla');
 });
 

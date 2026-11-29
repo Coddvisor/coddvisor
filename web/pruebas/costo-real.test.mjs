@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { minimas, pensiones, costo } from '../src/datos/laboral.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
-const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+const L = cargar(['montos.js', 'laboral.js'], { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
 const PAGINA = readFileSync(new URL('../src/pages/herramientas/costo-real-de-un-integrante.astro', import.meta.url), 'utf8');
 const GUIA = PAGINA.replace(/<[^>]+>/g, '');
 const S = (soles) => Math.round(soles * 100);
@@ -159,7 +159,7 @@ test('la retención de quinta: si lo que gana en el año pasa de 7 UIT, S/ 38,50
 
 // La página falsa abre el 28 de noviembre de 2026: la mínima, el piso de EsSalud y la prima de la AFP de ese día.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'costo-real.js'], formulario: 'costo', hoy: '2026-11-28T10:00:00',
+  archivos: ['montos.js', 'laboral.js', 'costo-real.js'], formulario: 'costo', hoy: '2026-11-28T10:00:00',
   ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_COSTO: { pensiones, costo } },
   campos: { sueldo: '1500.00', tarifa: '8.00', horas: '48', dias: '6', personas: '1', vida: '0.53', afp: 'Habitat',
     asignacion: false, extras3: false, mixta: false, sctr: false, antes: false },
