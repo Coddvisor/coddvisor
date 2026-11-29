@@ -103,6 +103,7 @@ describe("lo que se arma para Cloudflare", () => {
   it("sin el origen de la comunidad, no hay nada de la comunidad en lo armado: ni su variable, ni el aislamiento, ni sus avisos", async () => {
     const c = JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>;
     assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], undefined);
+    assert.equal(c["triggers"], undefined, "sin la comunidad, no hay reloj de la copia");
     assert.doesNotMatch(await leer(path.join(armado.paginas, "_headers")), /sandbox/);
     assert.ok(!armado.archivos.some((a) => a.includes("avisos")));
   });
@@ -114,6 +115,8 @@ describe("lo que se arma para Cloudflare", () => {
       const c = JSON.parse(await leer(conComunidad.configuracion)) as Record<string, unknown>;
       assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], NOMBRE_DE_LA_COMUNIDAD);
       assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.panel], "app.coddvisor.test");
+      // El reloj que despierta la copia de las guías; cada cuánto copia lo dice la base.
+      assert.deepEqual(c["triggers"], { crons: [DESPLIEGUE.relojDeLaCopia] });
       const encabezados = await leer(path.join(conComunidad.paginas, "_headers"));
       for (const carpeta of ["comun", "entrar", "inicio"]) {
         assert.ok(encabezados.includes(`https://${NOMBRE_DE_LA_COMUNIDAD}/${carpeta}/*\n  content-security-policy: sandbox\n  x-robots-tag: noindex\n`), carpeta);

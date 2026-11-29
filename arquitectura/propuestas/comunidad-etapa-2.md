@@ -632,8 +632,12 @@ código es la clave única.
 **La copia de las preguntas de las guías corre sola**, porque la comunidad se lee
 desde el fin de la etapa 2 y el equipo sigue respondiendo en las guías:
 
-- El servicio la corre como mucho una vez por hora, en una transacción propia,
-  cuando alguien pide una página.
+- El servicio la corre como mucho una vez por hora, cada pregunta en su
+  transacción. La despierta el reloj del repartidor, no una página: el servicio
+  no deja trabajos corriendo después de responder (regla PR-01), y así copia
+  aunque nadie visite la comunidad. Cuándo corrió la última la guarda la base,
+  para que corra una sola entre todas las copias del servicio. (Cambio del
+  29-nov-2026, decisiones de la fundadora: «En la base» y «Reloj del Worker».)
 - Lee del sitio por una función nueva del sitio, pública y paginada, que devuelve
   todas las preguntas publicadas con su id, y solo lo que la página muestra. La
   función de hoy devuelve como mucho 20 por guía.
