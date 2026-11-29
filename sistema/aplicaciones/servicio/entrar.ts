@@ -10,6 +10,7 @@
 import { err, esUuid, ok, type PaqueteDePais, type Result, type Transaccion } from "#nucleo";
 import {
   abrirNegocio,
+  anotarSegundoPaso,
   cerrarSesion,
   crearFirmador,
   crearLlavero,
@@ -131,6 +132,23 @@ export async function trabajarEnNegocio<R>(
     const abierto = await abrirNegocio(t, piezas.firmar, { cuenta: cuenta.value.id, tenant, nivel: verificado.value.nivel });
     if (!abierto.ok) return err(abierto.error);
     return ok(await trabajo(t, abierto.value));
+  });
+}
+
+/**
+ * La cuenta del pase tiene una app de códigos confirmada: se anota en la base
+ * (identidad.anotar_segundo_paso), y desde ahí el portero no le abre ningún
+ * negocio con un solo paso, sea cual sea su rol (decisión del fundador del
+ * 28-nov-2026, fase 1). El pase lo acaba de dar el proveedor, pero igual se
+ * verifica: de él sale la cuenta que se anota. Si no vale, no se anota nada.
+ * Anotar otra vez no cambia nada. Si la base falla, el error sigue: la entrada no
+ * se da por buena sin la anotación.
+ */
+export async function anotarLaApp(piezas: Piezas, textoDelPase: string): Promise<void> {
+  const verificado = await pase(piezas, textoDelPase);
+  if (!verificado.ok) return;
+  await prestar(piezas.repartidor, async (t) => {
+    await anotarSegundoPaso(t, piezas.firmar, verificado.value);
   });
 }
 

@@ -101,6 +101,8 @@ export async function crearProveedorDePrueba(op: OpcionesDelProveedorDePrueba): 
 
   const entrada = async (cuenta: CuentaDeEjemplo, nivel: Nivel, sesion?: string): Promise<EntradaDelProveedor> => ({
     sesion: { pase: await emitirPase(cuenta, nivel, sesion === undefined ? {} : { session_id: sesion }), renovacion: null },
+    // Como user.factors en la respuesta de Supabase: si la cuenta tiene su app confirmada.
+    tieneApp: cuenta.segundoPaso,
     faltaSegundoPaso: nivel === "aal1" && cuenta.segundoPaso,
   });
 
@@ -195,7 +197,7 @@ export async function crearProveedorDePrueba(op: OpcionesDelProveedorDePrueba): 
       if (guardado === undefined || !(await cuadraElDesafio(guardado.desafio, verificador))) return null;
       const { cuenta } = guardado;
       // Como en Supabase: la cuenta recién nacida no tiene app de códigos, así
-      // que vuelve sin pedir el código y la inscribe antes de abrir su negocio.
+      // que vuelve sin pedir el código y sigue a las preguntas de su negocio.
       return { entrada: await entrada(cuenta, "aal1"), proveedorCuentaId: cuenta.proveedor, correo: cuenta.correo, nombre: cuenta.nombre };
     },
 

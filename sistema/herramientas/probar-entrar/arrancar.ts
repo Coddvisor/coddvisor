@@ -8,9 +8,9 @@
 //
 // «Abra su negocio» pide un correo (aquí cualquiera sirve: el gancho de
 // Supabase que lo compara no existe en esta computadora), crea una cuenta nueva
-// de ejemplo (como la simulación de Google), le hace inscribir su app de códigos
-// con el código de ejemplo y sigue a las cuatro preguntas. Al crear el negocio,
-// entra a su inicio sin pedir otra vez el código.
+// de ejemplo (como la simulación de Google) y sigue a las cuatro preguntas. Al
+// crear el negocio, entra a su inicio sin código, y el inicio le recuerda
+// «Proteja su negocio»: la app se inscribe con el código de ejemplo.
 //
 // Las rutas son las mismas del producto (crearManejador): aquí solo se pone
 // delante un servidor de Node que traduce sus pedidos a Request y Response, como
@@ -244,15 +244,15 @@ Modo de prueba de entrar, solo en esta computadora: ${ORIGEN}
 
 Negocios de ejemplo: ${NOMBRES_DE_EJEMPLO.bodega} y ${NOMBRES_DE_EJEMPLO.ferreteria}.
 Cuentas de ejemplo (la contraseña y el código están en sistema/LEEME.md y en la pantalla):
-  ${cuentas.duena.correo}       dueña de la bodega, con segundo paso
-  ${cuentas.contador.correo}    contador de los dos negocios, con segundo paso (también es la de Google)
-  ${cuentas.vendedor.correo}    vendedor de la bodega, sin segundo paso
-  ${cuentas.sinCodigo.correo}  dueño de la ferretería que no inscribió su app: al abrir su negocio, el segundo
-                            paso lo lleva a inscribirla (código ${CODIGO_DE_PRUEBA}) y vuelve a la ferretería
+  ${cuentas.duena.correo}       dueña de la bodega, con su app de códigos
+  ${cuentas.contador.correo}    contador de los dos negocios, con su app de códigos (también es la de Google)
+  ${cuentas.vendedor.correo}    vendedor de la bodega, sin app
+  ${cuentas.sinCodigo.correo}  dueño de la ferretería sin app: entra sin código y el inicio le muestra
+                            «Proteja su negocio» (la app se inscribe con el código ${CODIGO_DE_PRUEBA})
 
 «Abra su negocio» pide un correo (cualquiera sirve aquí), crea una cuenta nueva de ejemplo
-(nueva.1@ejemplo.test, nueva.2...), le hace inscribir su app de códigos con el mismo código
-y lleva a las cuatro preguntas. El aviso de un correo que no coincide se ve en
+(nueva.1@ejemplo.test, nueva.2...) y lleva a las cuatro preguntas; la app de códigos se la
+recuerda después el inicio. El aviso de un correo que no coincide se ve en
 ${ORIGEN}/entrar/abrir-con-google?error=correo
 
 Para cerrar: Ctrl+C. La base y las llaves desaparecen al cerrar.

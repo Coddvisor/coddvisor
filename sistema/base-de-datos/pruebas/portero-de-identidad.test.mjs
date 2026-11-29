@@ -76,7 +76,10 @@ const sinRoles = miembro(null);
 const automatica = { id: uuid7(), cuenta: null, tenant: A, rol: 'automatico', estado: 'activa', automatica: true };
 // La misma Ana, en otro negocio.
 const anaEnB = { ...miembro('vendedor'), cuenta: ana.cuenta, tenant: B };
-const TODAS = [ana, beto, carla, suspendida, deBaja, pendiente, vencida, futura, sofia, tito, mixta, exSoporte, soloArchivado, soporteArchivado, sinRoles, automatica, anaEnB];
+// Una membresía cuya cuenta no está en esta base (con varias celdas, la cuenta
+// vive en el plano de control): las demás sí tienen su fila en control.cuenta.
+const sinCuentaAqui = miembro('vendedor', { sinCuentaAqui: true });
+const TODAS = [ana, beto, carla, suspendida, deBaja, pendiente, vencida, futura, sofia, tito, mixta, exSoporte, soloArchivado, soporteArchivado, sinRoles, automatica, anaEnB, sinCuentaAqui];
 
 before(async () => {
   db = await crearBase();
@@ -89,6 +92,13 @@ before(async () => {
   // Un rol de soporte que sí escribe: el que daría el dueño al autorizarlo. No viene en el catálogo.
   await db.query(`insert into identidad.rol (codigo, nombre, requiere_dos_pasos, es_asignable_por_dueno, es_de_soporte) values ('soporte_que_escribe', 'Soporte autorizado a escribir', true, false, true)`);
   await db.query(`insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo) values ('soporte_que_escribe', 'identidad.soporte_puede_escribir')`);
+  // Las cuentas, sin app de códigos anotada: así está cada membresía de persona
+  // en producción, porque fundar e invitar exigen la cuenta activa.
+  const cuentas = new Set(TODAS.filter((m) => m.cuenta !== null && !m.sinCuentaAqui).map((m) => m.cuenta));
+  for (const cuenta of cuentas) {
+    await db.query(`insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, estado) values ($1, $2, $3, 'Persona de prueba', 'activa')`,
+      [cuenta, uuid7(), `${cuenta}@ejemplo.test`]);
+  }
   for (const m of TODAS) {
     await db.query(
       `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, vence_en, motivo)
@@ -176,16 +186,111 @@ describe('forma persona: el portero comprueba la membresía', () => {
 
 // ---------------------------------------------------------------------------
 describe('forma persona: los dos pasos', () => {
-  test('ataque: un rol que pide dos pasos no abre con aal1', () => como(async () => {
-    for (const m of [ana, carla, sofia]) {
+  // Cambia el 28-nov-2026 (decisión del fundador, opción A, fase 1): antes esta
+  // prueba incluía a Ana, la dueña, porque su rol pedía los dos pasos. El rol de
+  // dueño ya no los pide para entrar: los piden el contador y el soporte, y
+  // cualquier cuenta que ya tiene su app anotada (la prueba de abajo).
+  test('ataque: un rol que pide dos pasos (el contador, el soporte) no abre con aal1', () => como(async () => {
+    for (const m of [carla, sofia]) {
       assert.equal(await falla(() => persona(m, { nivel: 'aal1' })), FALTAN_DOS_PASOS);
     }
     assert.equal((await abierto()).tenant, null);
   }));
 
+  test('la dueña sin app de códigos abre con aal1: su rol ya no pide los dos pasos para trabajar', () => como(async () => {
+    await persona(ana, { nivel: 'aal1' });
+    assert.deepEqual(await abierto(), { tenant: A, actor: ana.id, caja: null });
+  }));
+
+  // La cuenta anota su app con identidad.anotar_segundo_paso (lo prueba
+  // puertas-de-identidad.test.mjs); aquí la carga quien migra.
+  const conApp = (m) => mirar(
+    `update control.cuenta set segundo_paso_anotado_en = now() - interval '1 day' where id = $1`, [m.cuenta]);
+
+  test('ataque: una cuenta con su app anotada no abre con aal1, ni de dueña ni de vendedor', () => como(async () => {
+    await conApp(ana);
+    await conApp(beto);
+    for (const m of [ana, beto]) {
+      assert.equal(await falla(() => persona(m, { nivel: 'aal1' })), FALTAN_DOS_PASOS);
+    }
+    assert.equal((await abierto()).tenant, null);
+    await db.exec('savepoint con_dos_pasos');
+    await persona(beto, { nivel: 'aal2' });
+    assert.equal((await abierto()).actor, beto.id);
+    await db.exec('rollback to savepoint con_dos_pasos');
+    await persona(ana, { nivel: 'aal2' });
+    assert.equal((await abierto()).actor, ana.id);
+  }));
+
+  test('la app anotada de otra cuenta no cuenta', () => como(async () => {
+    await conApp(carla);
+    // Beto tiene su cuenta, sin app: abre con aal1 aunque Carla tenga la suya.
+    await persona(beto, { nivel: 'aal1' });
+    assert.equal((await abierto()).actor, beto.id);
+  }));
+
+  // Cambia el 28-nov-2026, en la revisión de esta fase: antes una cuenta que
+  // esta base no tiene abría con aal1, como si no tuviera app («el portero no
+  // inventa la anotación ni falla por ella»). Con varias celdas, las cuentas
+  // viven en el plano de control y la celda no tiene su fila: así, la dueña con
+  // su app anotada allá abriría aquí con un solo paso y nada avisaría. Ahora el
+  // portero falla cerrado, como invitar o fundar cuando no encuentran la cuenta.
+  test('ataque: una cuenta que esta base no tiene no abre con aal1; con aal2, sí', () => como(async () => {
+    assert.equal(await falla(() => persona(sinCuentaAqui, { nivel: 'aal1' })), FALTAN_DOS_PASOS);
+    assert.equal((await abierto()).tenant, null);
+    await persona(sinCuentaAqui, { nivel: 'aal2' });
+    assert.equal((await abierto()).actor, sinCuentaAqui.id);
+  }));
+
   test('con aal2 sí abre', () => como(async () => {
     await persona(carla, { nivel: 'aal2' });
     assert.equal((await abierto()).actor, carla.id);
+  }));
+
+  // Lo lee identidad.exigir_permiso para lo grave (puertas-de-identidad.test.mjs).
+  async function nivelQueVenLasPuertas() {
+    await db.exec('reset role');
+    await db.exec('set local role coddvisor_identidad');
+    try {
+      return (await db.query('select portero.nivel_del_pase() as nivel')).rows[0].nivel;
+    } finally {
+      await db.exec('reset role');
+      await entrar();
+    }
+  }
+
+  test('el nivel del pase queda en el contexto: lo leen las puertas de identidad y la aplicación no', async () => {
+    for (const nivel of ['aal1', 'aal2']) {
+      await como(async () => {
+        await persona(beto, { nivel });
+        assert.equal(await nivelQueVenLasPuertas(), nivel);
+        assert.equal(await falla(() => db.query('select portero.nivel_del_pase()')), PERMISO_DENEGADO);
+      });
+    }
+  });
+
+  test('abierto de otra forma (la caja, un trabajo) o sin negocio, el nivel no está: lo grave falla cerrado', async () => {
+    await como(async () => {
+      assert.equal(await nivelQueVenLasPuertas(), null);
+    });
+    await como(async () => {
+      await abrir(db, { tenant: A, actor: ana.id, dispositivo: CAJA });
+      assert.equal(await nivelQueVenLasPuertas(), null);
+    });
+    await como(async () => {
+      await abrir(db, { tenant: A, dispositivo: CAJA });
+      assert.equal(await nivelQueVenLasPuertas(), null);
+    });
+    await como(async () => {
+      await trabajo(A, automatica.id);
+      assert.equal(await nivelQueVenLasPuertas(), null);
+    });
+  });
+
+  test('ataque: la aplicación no puede escribir el nivel en el contexto', () => como(async () => {
+    await persona(beto, { nivel: 'aal1' });
+    assert.equal(await falla(() => db.query("update pg_temp.contexto_activo set nivel = 'aal2'")), PERMISO_DENEGADO);
+    assert.equal(await nivelQueVenLasPuertas(), 'aal1');
   }));
 
   test('un rol que no los pide abre con aal1, y un rol de dos pasos ya archivado no cuenta', async () => {
@@ -516,7 +621,10 @@ describe('un solo negocio por transacción', () => {
 
 // ---------------------------------------------------------------------------
 describe('quien funda un negocio entra después por el portero', () => {
-  test('con dos pasos, como pide su rol, y el negocio nace con su membresía automática', () => como(async () => {
+  // Cambia el 28-nov-2026 (decisión del fundador, opción A, fase 1): antes quien
+  // fundaba daba CV023 con aal1, porque el rol de dueño pedía los dos pasos. Ahora
+  // entra con un paso mientras su cuenta no tenga app; con la app anotada, solo con dos.
+  test('sin app entra con un paso; con su app anotada, solo con dos; y el negocio nace con su membresía automática', () => como(async () => {
     const cuenta = { id: uuid7(), proveedor: uuid7(), correo: `nueva.${uuid7()}@ejemplo.test`, nombre: 'Nueva' };
     const n = { tenant: uuid7(), nombre: 'Negocio nuevo', membresia: uuid7(), asignacion: uuid7(), automatica: uuid7(), asignacionAutomatica: uuid7(), celda: 'principal' };
     await db.query('select identidad.registrar_cuenta($1, $2, $3, $4, $5, $6, $7)', [cuenta.id, cuenta.proveedor, cuenta.correo, cuenta.nombre,
@@ -525,6 +633,12 @@ describe('quien funda un negocio entra después por el portero', () => {
       [n.tenant, n.nombre, cuenta.id, n.membresia, n.asignacion, n.automatica, n.asignacionAutomatica, n.celda,
         ...firmar('identidad_fundar', [u(n.tenant), t(n.nombre), u(cuenta.id), u(n.membresia), u(n.asignacion), u(n.automatica), u(n.asignacionAutomatica), t(n.celda)])]);
     const dueno = { tenant: n.tenant, id: n.membresia, cuenta: cuenta.id };
+    await db.exec('savepoint sin_app');
+    await persona(dueno, { nivel: 'aal1' });
+    assert.equal((await abierto()).actor, n.membresia);
+    await db.exec('rollback to savepoint sin_app');
+    // El servicio anota su app al confirmarla, con la puerta y su firma.
+    await db.query('select identidad.anotar_segundo_paso($1, $2, $3, $4)', [cuenta.proveedor, ...firmar('identidad_anotar_segundo_paso', [u(cuenta.proveedor)])]);
     assert.equal(await falla(() => persona(dueno, { nivel: 'aal1' })), FALTAN_DOS_PASOS);
     await db.exec('savepoint antes');
     await persona(dueno, { nivel: 'aal2' });

@@ -5,7 +5,7 @@
  */
 import { err, esUuid, ok, type Result, type Transaccion } from "#nucleo";
 import { revisarCuenta, type AfirmacionesDelPase, type Nivel, type RechazoDeLaCuenta } from "./dominio/pase.ts";
-import { abrirPersona, cerrarSesion as anotarSesionCerrada, leerAcceso, leerCuentaDeSesion, listarNegocios as listarFilas } from "./datos/puertas.ts";
+import { abrirPersona, anotarSegundoPaso as anotarLaApp, cerrarSesion as anotarSesionCerrada, leerAcceso, leerCuentaDeSesion, listarNegocios as listarFilas } from "./datos/puertas.ts";
 import type { Firmador } from "./firma/mensaje.ts";
 import { LIMITES } from "./limites.ts";
 
@@ -32,6 +32,16 @@ export async function leerCuenta(t: Transaccion, firmar: Firmador, pase: Afirmac
  */
 export async function cerrarSesion(t: Transaccion, firmar: Firmador, pase: AfirmacionesDelPase): Promise<void> {
   await anotarSesionCerrada(t, firmar, pase.cuentaDelProveedor, pase.sesion);
+}
+
+/**
+ * La cuenta del pase tiene una app de códigos confirmada: se anota en la base, y
+ * desde ahí el portero no le abre ningún negocio con un solo paso, sea cual sea
+ * su rol (decisión del fundador del 28-nov-2026, fase 1). Se llama cada vez que
+ * el proveedor lo dice: anotar otra vez no cambia nada.
+ */
+export async function anotarSegundoPaso(t: Transaccion, firmar: Firmador, pase: AfirmacionesDelPase): Promise<void> {
+  await anotarLaApp(t, firmar, pase.cuentaDelProveedor);
 }
 
 /** Cómo está el acceso de la cuenta a un negocio: lo que la pantalla dice en palabras. */
@@ -100,8 +110,9 @@ export interface NegocioAbierto {
 /**
  * Abre un negocio para esta transacción: busca la membresía de la cuenta en el
  * índice y le pide al portero que abra con ella. El portero comprueba la
- * membresía y los dos pasos. Si responde que no, la transacción ya no sirve:
- * quien llama no sigue y la conexión la deshace.
+ * membresía y los dos pasos: los pide si un rol vigente los pide o si la cuenta
+ * tiene su app anotada, y guarda el nivel para lo grave. Si responde que no, la
+ * transacción ya no sirve: quien llama no sigue y la conexión la deshace.
  */
 export async function abrirNegocio(t: Transaccion, firmar: Firmador, pedido: { readonly cuenta: string; readonly tenant: string; readonly nivel: Nivel }): Promise<Result<NegocioAbierto, RechazoAlAbrir>> {
   if (!esUuid(pedido.tenant)) return err("no_es_miembro");
