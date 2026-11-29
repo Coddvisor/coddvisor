@@ -2,8 +2,9 @@
 // (gratificacion.js). Es plata que se le debe a una persona: cada cifra esperada sale de la norma que
 // cita la página, verificada el 19-nov-2026 (src/datos/herramientas.ts), y casi todas son los
 // ejemplos de su guía:
-// - Un sueldo por semestre completo, y un sexto por cada mes calendario completo: Ley 27735, arts. 2
-//   y 7, y D.S. 005-2002-TR, arts. 2 a 5. La remuneración es la vigente al 30 de noviembre (art. 3.2)
+// - Un sueldo por semestre completo (Ley 27735, art. 2) y, si trabajó menos, un sexto por cada mes
+//   calendario completo (D.S. 005-2002-TR, arts. 3.3 y 3.4). Quien ya se fue cobra la proporcional
+//   (Ley 27735, art. 7). La remuneración es la vigente al 30 de noviembre (D.S. 005-2002-TR, art. 3.2)
 //   y cada día de falta descuenta un treintavo del sexto de su mes (art. 3.4).
 // - Las horas extra y comisiones entran si se pagaron en al menos 3 de los 6 meses
 //   (D.S. 005-2002-TR, art. 3.1), sumadas y divididas entre 6 (Ley 27735, art. 3).
@@ -30,6 +31,7 @@ test('un semestre completo: un sueldo más 9 %; la mitad en la pequeña empresa;
   assert.deepEqual(grati({ base: 1500, regimen: 'micro' }), [0, 0, 0]);
   assert.ok(GUIA.includes('S/ 1,500 + S/ 135 de bonificación = S/ 1,635 por persona'));
   assert.ok(GUIA.includes('S/ 750 + S/ 67.50 = S/ 817.50 por persona'));
+  assert.ok(GUIA.includes('Microempresa inscrita: no corresponde, S/ 0'));
 });
 
 test('quien entró a mitad del semestre o se va antes: un sexto por cada mes completo', () => {
@@ -100,8 +102,9 @@ test('quien ya trabajaba antes de la inscripción en el REMYPE conserva el régi
 
 // ---------- La pantalla, en una página falsa ----------
 
+// La página falsa abre el 28 de noviembre de 2026: la gratificación de diciembre de 2026, con su mínima.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'gratificacion.js'], formulario: 'grati', ventana: { CODDVISOR_MINIMAS: minimas },
+  archivos: ['laboral.js', 'gratificacion.js'], formulario: 'grati', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', personas: '1', asignacion: false, extras3: false, eps: false, antes: false },
   elegidos: { regimen: 'general', meses: '6' }, ocultos: ['[data-tres]', '[data-antes]'], ...opciones,
 });
@@ -170,6 +173,7 @@ test('sin sueldo, la cuenta de abajo no se queda con la de antes', () => {
   const p = pagina();
   p.escribir({ sueldo: '' });
   assert.equal(p.de('[data-uno]').hidden, true);
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 0.00', 'tampoco la barra del celular'); 
   p.escribir({ sueldo: '1500' });
   assert.equal(p.de('[data-uno]').hidden, false);
   p.elegir({ regimen: 'nose' });
@@ -177,7 +181,17 @@ test('sin sueldo, la cuenta de abajo no se queda con la de antes', () => {
   assert.equal(p.de('[data-tres]').hidden, true);
 });
 
-test('todo lo que el programa escribe existe en la página', () => {
+// Pendiente, para decidir (solicitud #135, «Lo que no se arregló aquí»): la página pide la asignación con la
+// mínima del día en que se abre (L.asignacion() sin fecha). Con una sola fila en src/datos/laboral.ts no
+// cambia nada; cambiará con la fila del decreto de 2027. Cuando se arregle, test.todo pasa a ser test.
+test.todo('la asignación familiar sale de la mínima del 30 de noviembre, aunque después rija otra', () => {
+  // D.S. 005-2002-TR, art. 3.2: la remuneración vigente al 30 de noviembre.
+  const p = pagina({ hoy: '2027-04-15T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }] } });
+  p.escribir({ asignacion: true });
+  assert.equal(p.r('base'), 'S/ 1,623.00');
+});
+
+test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.elegir({ regimen: 'nose' });
   assert.deepEqual(faltanEnLaPagina(p.pedidos, 'gratificacion.astro'), []);

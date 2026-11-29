@@ -63,6 +63,12 @@ test('pequeña empresa: S/ 1,838.96 al mes; microempresa con SIS: S/ 1,515', () 
   assert.equal(Math.round(p.sobreSueldo * 10) / 10, 22.6);
   assert.deepEqual([p.aparte.grati, p.aparte.bonif, p.aparte.cts, p.aparte.salud].map(enSoles), [125, 11.25, 67.71, 135]);
   assert.deepEqual([p.gratiCada + p.bonifCada, p.ctsCada].map(enSoles), [817.5, 406.25]);
+  for (const frase of ['Le cuesta S/ 1,838.96 al mes, 22.6 % más: S/ 22,067.50 al año',
+    'aparte S/ 125 de gratificaciones, S/ 11.25 de bonificación, S/ 67.71 de CTS y S/ 135 de EsSalud',
+    'en julio y diciembre, S/ 817.50 más, y en mayo y noviembre se depositan S/ 406.25 de CTS',
+    'Le cuesta S/ 1,515 al mes, 1 % más: S/ 18,180 al año. Cada mes, aparte S/ 15 de SIS']) {
+    assert.ok(GUIA.replace(/\s+/g, ' ').includes(frase), `La guía ya no dice «${frase}»`);
+  }
   const m = costoDe(1500, { regimen: 'micro', salud: 'sis' });
   // «Le cuesta S/ 1,515 al mes, 1 % más: S/ 18,180 al año. Cada mes, aparte S/ 15 de SIS».
   assert.deepEqual([m.anual, m.mes, m.aparte.salud].map(enSoles), [18180, 1515, 15]);
@@ -142,13 +148,18 @@ test('la retención de quinta: si lo que gana en el año pasa de 7 UIT, S/ 38,50
   assert.equal(quinta(2700), false, '12 sueldos y dos gratificaciones con bonificación: S/ 38,286');
   assert.equal(quinta(2750), true, 'S/ 38,995');
   assert.equal(quinta(3000, { regimen: 'pequena' }), true);
+  // «Pasa de» 7 UIT: lo justo no pasa. 12 sueldos de S/ 2,500 y dos gratificaciones de S/ 4,250 cada una,
+  // con su bonificación, suman S/ 38,500 exactos.
+  assert.equal(L.retieneQuinta(S(2500), { gratiCada: S(4000), bonifCada: S(250) }, costo.uit), false);
+  assert.equal(L.retieneQuinta(S(2500), { gratiCada: S(4000), bonifCada: S(250.01) }, costo.uit), true);
   assert.ok(GUIA.includes('7 UIT, S/ 38,500 en 2026'));
 });
 
 // ---------- La pantalla, en una página falsa ----------
 
+// La página falsa abre el 28 de noviembre de 2026: la mínima, el piso de EsSalud y la prima de la AFP de ese día.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'costo-real.js'], formulario: 'costo',
+  archivos: ['laboral.js', 'costo-real.js'], formulario: 'costo', hoy: '2026-11-28T10:00:00',
   ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_COSTO: { pensiones, costo } },
   campos: { sueldo: '1500.00', tarifa: '8.00', horas: '48', dias: '6', personas: '1', vida: '0.53', afp: 'Habitat',
     asignacion: false, extras3: false, mixta: false, sctr: false, antes: false },
@@ -205,6 +216,17 @@ test('la pantalla: por horas, con el aviso de la mínima de la jornada', () => {
   assert.equal(p.de('[data-r="aviso-minima"]').hidden, true);
 });
 
+test('la pantalla: el SCTR se suma cada mes, con su fila', () => {
+  const p = pagina();
+  p.escribir({ vida: '0' });
+  p.elegir({ regimen: 'general' });
+  assert.equal(p.de('[data-fila="sctr"]').hidden, true);
+  p.escribir({ sctr: true, prima: '25.00' });
+  assert.equal(p.de('[data-f="prima"]').hidden, false);
+  assert.equal(p.de('[data-fila="sctr"] b').textContent, 'S/ 25.00');
+  assert.equal(p.r('costo'), 'S/ 2,078.33', 'S/ 2,053.33 más S/ 25 de SCTR');
+});
+
 test('la pantalla: la quinta se avisa y no se suma; varias personas multiplican el costo', () => {
   const p = pagina();
   p.elegir({ regimen: 'general' });
@@ -232,6 +254,7 @@ test('sin sueldo, lo de abajo no se queda con el costo de antes', () => {
   p.escribir({ sueldo: '' });
   assert.equal(p.de('[data-uno]').hidden, true);
   assert.equal(p.de('[data-tres]').hidden, true);
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 0.00', 'tampoco la barra del celular');
   p.escribir({ sueldo: '1500' });
   assert.equal(p.de('[data-uno]').hidden, false);
   assert.equal(p.de('[data-tres]').hidden, false, 'sin saber el régimen, vuelven los tres');
@@ -250,7 +273,7 @@ test('la pantalla: con EPS, la salud cuesta lo mismo que con EsSalud', () => {
   assert.equal(p.r('salud-et'), 'EsSalud');
 });
 
-test('todo lo que el programa escribe existe en la página', () => {
+test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.elegir({ pago: 'horas', pension: 'afp' });
   p.escribir({ sctr: true, prima: '20' });

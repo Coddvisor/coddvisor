@@ -34,13 +34,28 @@ test('la remuneración mínima se busca por fecha: la de cada fila rige desde su
   assert.equal(conOtra.asignacion('2027-03-01'), 13000);
 });
 
-test('las fechas: sin depender de la zona horaria ni del idioma del aparato', () => {
-  const d = L.fecha('2027-05-15');
-  assert.deepEqual([d.getFullYear(), d.getMonth(), d.getDate()], [2027, 4, 15]);
-  assert.equal(L.iso(d), '2027-05-15');
-  assert.equal(L.larga(d), 'sábado 15 de mayo de 2027');
-  assert.equal(L.corta(d), '15 de mayo de 2027');
-  assert.equal(L.iso(L.habil(L.fecha('2027-05-16'))), '2027-05-17', 'un domingo pasa al lunes');
+test('las fechas dan lo mismo en cualquier zona horaria, y en palabras no dependen del idioma del aparato', () => {
+  // El aparato de la persona puede estar en otra zona (un celular comprado afuera, o en UTC): la fecha
+  // se lee y se escribe en el calendario local, sin horas, y da el mismo día.
+  const antes = process.env.TZ;
+  const desfases = new Set();
+  try {
+    for (const zona of ['America/Lima', 'UTC', 'Asia/Tokyo', 'Pacific/Kiritimati', 'America/Los_Angeles', 'Europe/Madrid']) {
+      process.env.TZ = zona;
+      const d = L.fecha('2027-05-15');
+      desfases.add(d.getTimezoneOffset());
+      assert.deepEqual([d.getFullYear(), d.getMonth(), d.getDate()], [2027, 4, 15], zona);
+      assert.equal(L.iso(d), '2027-05-15', zona);
+      assert.equal(L.larga(d), 'sábado 15 de mayo de 2027', zona);
+      assert.equal(L.corta(d), '15 de mayo de 2027', zona);
+      assert.equal(L.iso(L.habil(L.fecha('2027-05-16'))), '2027-05-17', `${zona}: un domingo pasa al lunes`);
+      assert.deepEqual({ ...L.tiempo(L.fecha('2026-11-01'), L.fecha('2027-04-30')) }, { meses: 6, dias: 0 }, zona);
+      assert.equal(L.cumpleMes('2027-04-01', '2027-04-30'), true, zona);
+    }
+  } finally {
+    if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes;
+  }
+  assert.ok(desfases.size >= 5, 'las zonas de verdad cambiaron');
 });
 
 test('el tiempo entre dos fechas: meses calendario completos y días sueltos', () => {

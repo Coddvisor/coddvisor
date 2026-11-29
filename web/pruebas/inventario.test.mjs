@@ -3,7 +3,7 @@
 // celda, y el valor de lo que falta a precio de costo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
+import { cargar, paginaFalsa, faltanEnLaPagina, guardadoFalso } from './pagina-falsa.mjs';
 
 const V = cargar('inventario-cuenta.js').CoddvisorInventario;
 const SEP = V.SEP;
@@ -110,10 +110,34 @@ test('el archivo para Excel: una fila por celda, con la diferencia y su valor', 
 
 // ---------- La pantalla, en una página falsa ----------
 
-const pagina = () => paginaFalsa({
+const pagina = (opciones = {}) => paginaFalsa({
   archivos: ['inventario-cuenta.js', 'inventario.js'], formulario: 'inventario', hoy: '2026-11-28T10:00:00',
-  campos: { sede: '', quien: '', fecha: '', ver: false }, ocultos: ['[data-sugiere]', '[data-r="nota-costo"]'],
+  campos: { sede: '', quien: '', fecha: '', ver: false }, ocultos: ['[data-sugiere]', '[data-r="nota-costo"]'], ...opciones,
 });
+// Una celda de la hoja que pintó el programa, para tocarla: la página falsa no arma el HTML, así que el
+// campo y su bloque se hacen a mano, con los mismos atributos que escribe el programa.
+const celdaDe = (p, modelo, color, talla) => {
+  const id = [...p.de('[data-modelos]').innerHTML.matchAll(/data-id="([^"]+)"/g)].map((m) => m[1])[modelo];
+  const bloque = { getAttribute: (a) => (a === 'data-id' ? id : null) };
+  let contado = '';
+  const n = { get value() { return contado; }, set value(v) { contado = String(v); } };
+  const div = { getAttribute: (a) => ({ 'data-co': color, 'data-t': talla })[a] ?? null, querySelector: () => n };
+  const dentro = (s) => (s === '.inv-celda' ? div : /^details/.test(s) ? bloque : null);
+  return {
+    escribir(valor, cual = 'inv-n') {
+      // Como en el navegador, lo que el programa pone en el campo queda como texto.
+      let texto = valor;
+      const input = { get value() { return texto; }, set value(v) { texto = String(v); }, classList: { contains: (c) => c === cual }, closest: dentro };
+      p.de('[data-modelos]').oyentes.input.forEach((f) => f({ target: input }));
+      return input.value;
+    },
+    mas() {
+      const boton = { closest: (s) => (s === '[data-mas]' ? boton : dentro(s)) };
+      p.de('[data-modelos]').oyentes.click.forEach((f) => f({ target: boton }));
+      return n.value;
+    },
+  };
+};
 
 test('la pantalla: vacía al abrir, y con el ejemplo dice lo que falta', () => {
   const p = pagina();
@@ -149,7 +173,52 @@ test('la pantalla: los dos modelos del ejemplo nunca salen con el mismo id', () 
   assert.notEqual(ids[0], ids[1]);
 });
 
-test('todo lo que el programa escribe existe en la página', () => {
+test('la pantalla: la hoja que arma el programa trae lo que después busca en cada celda', () => {
+  const p = pagina();
+  p.de('[data-accion="ejemplo"]').oyentes.click[0]();
+  const hoja = p.de('[data-modelos]').innerHTML;
+  for (const e of V.EJEMPLO.modelos) {
+    for (const co of e.colores) {
+      for (const t of e.tallas) {
+        assert.ok(hoja.includes(`<div class="inv-celda" data-co="${co}" data-t="${t}">`), `${e.nombre}, ${co}, ${t}`);
+      }
+    }
+  }
+  assert.ok(hoja.includes('class="inv-n"') && hoja.includes('class="inv-d"') && hoja.includes('class="inv-dif"'));
+  assert.ok(hoja.includes('data-tot') && hoja.includes('data-mas'));
+});
+
+test('la pantalla: contar en una celda vuelve a sacar la cuenta, y + suma una sola prenda', () => {
+  const p = pagina();
+  p.de('[data-accion="ejemplo"]').oyentes.click[0]();
+  // El polo blanco M: contó 6 de 7. Al contar 7, falta una prenda menos.
+  const celda = celdaDe(p, 0, 'Blanco', 'M');
+  assert.equal(celda.escribir('7'), '7');
+  assert.equal(p.r('veredicto'), 'Faltan 2 unidades');
+  assert.equal(p.r('linea'), 'A precio de costo: S/ 63.00. Además sobra 1 unidad.');
+  // «3,5» se queda en 3, como dice la cuenta.
+  assert.equal(celda.escribir('3,5'), '3');
+  assert.equal(p.r('veredicto'), 'Faltan 6 unidades');
+  // + suma una, no dos.
+  assert.equal(celda.mas(), '4');
+  assert.equal(p.r('veredicto'), 'Faltan 5 unidades');
+  // «debería haber» también se puede corregir.
+  celda.escribir('4', 'inv-d');
+  assert.equal(p.r('veredicto'), 'Faltan 2 unidades');
+});
+
+test('la pantalla: la hoja se guarda en el navegador y vuelve al abrir la página otra vez', () => {
+  const guardado = guardadoFalso();
+  const p = pagina({ guardado });
+  p.de('[data-accion="ejemplo"]').oyentes.click[0]();
+  assert.ok(guardado.datos['coddvisor-inventario-v1'], 'quedó guardada');
+  const otra = pagina({ guardado });
+  assert.equal(otra.r('veredicto'), 'Faltan 3 unidades');
+  assert.equal(otra.de('campo sede').value, 'Sede Centro (ejemplo)');
+  assert.equal(otra.de('campo ver').checked, true);
+});
+
+test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.de('[data-accion="ejemplo"]').oyentes.click[0]();
   assert.deepEqual(faltanEnLaPagina(p.pedidos, 'inventario-por-talla-y-color.astro'), []);

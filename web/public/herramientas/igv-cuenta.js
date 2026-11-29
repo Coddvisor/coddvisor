@@ -26,8 +26,8 @@
     2028: { general: { igv: 1450, ipm: 350 } },
     2029: { general: { igv: 1400, ipm: 400 } }
   };
-  // S/ 700.00: si la boleta pasa de esto, lleva el nombre y el DNI del cliente
-  // (Reglamento de Comprobantes de Pago, art. 8, inciso 3.10).
+  // S/ 700.00: si la boleta pasa de esto, lleva el nombre y el documento de identidad del cliente, casi
+  // siempre su DNI (Reglamento de Comprobantes de Pago, art. 8, inciso 3.10). También si el cliente los pide.
   I.LIMITE_DNI = 70000;
 
   var ULTIMO = Math.max.apply(null, Object.keys(I.TASAS).map(Number));
@@ -71,7 +71,7 @@
     return { base: base, igv: igv, total: total, ipm: ipm, igvSolo: igv - ipm, tasa: tasa };
   };
 
-  /** ¿La boleta lleva el nombre y el DNI del cliente? Solo si el total pasa de S/ 700. */
+  /** ¿La boleta tiene que llevar el nombre y el documento del cliente? Si el total pasa de S/ 700. */
   I.pideDni = function (total) { return total > I.LIMITE_DNI; };
 
   /* ---------- Números ---------- */

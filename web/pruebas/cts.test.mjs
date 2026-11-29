@@ -35,6 +35,7 @@ test('un semestre completo: la mitad de la base, que es el sueldo más un sexto 
   assert.equal(L.cts({ regimen: 'micro', mensual: S(1500), grati: S(1500), meses: 6, dias: 0 }), null, 'la micro no deposita');
   assert.ok(GUIA.includes('base S/ 1,500 + S/ 250 = S/ 1,750. CTS = S/ 1,750 ÷ 12 × 6 = S/ 875'));
   assert.ok(GUIA.includes('base S/ 1,500 + S/ 125 = S/ 1,625. CTS = S/ 1,625 ÷ 24 × 6 = S/ 406.25'));
+  assert.ok(GUIA.includes('Microempresa inscrita: S/ 0'));
 });
 
 test('la gratificación que entra en la base es la de su régimen, con sus meses de julio a diciembre', () => {
@@ -103,6 +104,9 @@ test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con e
   // D.S. 004-97-TR, art. 9: si al 30 de abril no cumple un mes completo de servicios desde su ingreso,
   // «su importe se calculará y depositará conjuntamente con la que corresponda al siguiente período».
   // La guía lo dice así: «No se pierde. Ese tiempo se deposita junto con el período siguiente, en noviembre».
+  // El mes se cuenta desde el día de ingreso, que también se trabaja: es un criterio de Coddvisor, el de
+  // la práctica laboral. El Código Civil (art. 183) no cuenta el día inicial de un plazo; de él se toma
+  // solo que, si el día no existe en el mes siguiente, vale el último del mes.
   assert.equal(L.cumpleMes('2027-04-01', '2027-04-30'), true, 'abril completo');
   assert.equal(L.cumpleMes('2027-04-02', '2027-04-30'), false);
   assert.equal(L.cumpleMes('2027-04-10', '2027-04-30'), false);
@@ -117,8 +121,9 @@ test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con e
 
 // ---------- La pantalla, en una página falsa ----------
 
+// La página falsa abre el 28 de noviembre de 2026, dentro del semestre de noviembre a abril.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas },
+  archivos: ['laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', ingreso: '2027-01-10', cese: '2027-03-20', horas4: true, asignacion: false, extras3: false, antes: false },
   elegidos: { regimen: 'general', modo: 'completo' },
   ocultos: ['[data-tres]', '[data-antes]', '[data-f="ingreso"]', '[data-f="cese"]'], ...opciones,
@@ -168,6 +173,18 @@ test('la pantalla: se va el 20 de marzo', () => {
   assert.equal(p.de('[data-f="cese"]').hidden, false);
 });
 
+test('la pantalla: quien ya trabajaba antes de la inscripción conserva la CTS completa', () => {
+  const p = pagina();
+  p.elegir({ regimen: 'pequena' });
+  assert.equal(p.r('cts'), 'S/ 406.25');
+  assert.equal(p.de('[data-antes]').hidden, false);
+  p.escribir({ antes: true });
+  assert.equal(p.r('cts'), 'S/ 875.00');
+  assert.match(p.r('frase'), /^Con el régimen general, porque ya trabajaba antes de la inscripción\./);
+  p.elegir({ regimen: 'micro' });
+  assert.equal(p.r('cts'), 'S/ 875.00', 'también en la micro');
+});
+
 test('la pantalla: con menos de 4 horas diarias no hay CTS', () => {
   const p = pagina();
   p.escribir({ horas4: false });
@@ -197,6 +214,7 @@ test('cuando no corresponde CTS, la cuenta de abajo no se queda con la del régi
   const p = pagina();
   p.elegir({ regimen: 'micro' });
   assert.equal(p.de('[data-uno]').hidden, true);
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 0.00', 'tampoco la barra del celular');
   p.elegir({ regimen: 'general' });
   assert.equal(p.de('[data-uno]').hidden, false);
   assert.equal(p.r('cts'), 'S/ 875.00');
@@ -227,7 +245,16 @@ test('la pantalla: entró el 10 de abril, así que en mayo no deposita nada', ()
   assert.equal(p.de('[data-tres]').hidden, true);
 });
 
-test('todo lo que el programa escribe existe en la página', () => {
+// Pendiente, para decidir (solicitud #135, «Lo que no se arregló aquí»): la página pide la asignación con la
+// mínima del día en que se abre. Cuando se arregle, test.todo pasa a ser test.
+test.todo('la asignación familiar sale de la mínima del 30 de abril, aunque después rija otra', () => {
+  // TUO de la Ley de CTS, art. 21: la remuneración computable de abril.
+  const p = pagina({ hoy: '2027-05-10T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-05-01', rmv: 130000, norma: 'prueba' }] } });
+  p.escribir({ asignacion: true });
+  assert.equal(p.r('base'), 'S/ 1,873.00', 'S/ 1,500 + S/ 123 de asignación + S/ 250 de la gratificación');
+});
+
+test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.elegir({ regimen: 'nose', modo: 'cese' });
   assert.deepEqual(faltanEnLaPagina(p.pedidos, 'cts.astro'), []);

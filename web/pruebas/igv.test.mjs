@@ -5,8 +5,9 @@
 // - 18 % y su reparto por año: TUO de la Ley del IGV, art. 17, y Ley 32387.
 // - La tasa especial de restaurantes, hoteles y alojamientos turísticos mype: Ley 31556, modificada
 //   por la Ley 32219. En 2026, 10.5 %; en 2027, 15 %; termina el 31 de diciembre de 2027.
-// - La boleta de más de S/ 700 lleva el nombre y el DNI del cliente: Reglamento de Comprobantes de
-//   Pago, art. 8, inciso 3.10.
+// - La boleta de más de S/ 700 lleva el nombre y el documento de identidad del cliente (casi siempre,
+//   su DNI): Reglamento de Comprobantes de Pago, art. 8, inciso 3.10. También los lleva si el cliente
+//   los pide, por poco que sea: eso la calculadora no lo pregunta.
 // - El Nuevo RUS no cobra IGV: su cuota del mes lo reemplaza (D. Leg. 937, arts. 4 y 8, verificado
 //   el 28-nov-2026).
 import { test } from 'node:test';
@@ -29,18 +30,22 @@ const enSoles = (x) => ({ base: x.base / 100, igv: x.igv / 100, total: x.total /
 // Los objetos que crea la cuenta nacen en otro espacio (vm): se copian para compararlos.
 const plano = (x) => (x === null ? null : { ...x });
 
-test('valor de venta + IGV = precio, al céntimo, en cada precio de S/ 0.01 a S/ 2,000 y con cada tasa', () => {
-  // La guía (paso 5): «revise que valor de venta + IGV dé exactamente el precio». Se revisa también que
-  // el valor de venta sea el precio ÷ (1 + tasa) redondeado al céntimo más cercano, con una cuenta de
-  // enteros que no pasa por decimales: 2 × precio × 10000 + d, dividido entre 2 × d, sin resto.
+test('el valor de venta es el precio ÷ (1 + tasa) al céntimo más cercano, en cada precio de S/ 0.01 a S/ 2,000', () => {
+  // La guía (pasos 3 a 5): divida entre 1.18, reste, y «revise que valor de venta + IGV dé exactamente el
+  // precio». Las cifras esperadas salen de una cuenta de enteros que no pasa por decimales: la mitad
+  // hacia arriba es 2 × a + b, dividido entre 2 × b, sin resto. Así se revisa también la parte
+  // municipal: el IGV × la tasa municipal ÷ la tasa total, al céntimo más cercano. Que las partes sumen
+  // el todo se revisa aparte: lo promete la cuenta, y si alguien la cambia, que no lo rompa.
+  const redondo = (a, b) => Math.floor((2 * a + b) / (2 * b));
   for (const tasa of [{ igv: 1550, ipm: 250 }, { igv: 800, ipm: 250 }, { igv: 1200, ipm: 300 }]) {
-    const d = 10000 + tasa.igv + tasa.ipm;
+    const total = tasa.igv + tasa.ipm, d = 10000 + total;
     for (let precio = 1; precio <= 200000; precio++) {
       const x = I.cuenta({ monto: precio, incluye: true, tasa });
-      if (x.base + x.igv !== precio) assert.fail(`S/ ${precio / 100}: ${x.base} + ${x.igv} no da el precio`);
-      const esperado = Math.floor((2 * precio * 10000 + d) / (2 * d));
-      if (x.base !== esperado) assert.fail(`S/ ${precio / 100} ÷ ${d / 10000}: dio ${x.base}, debía ${esperado}`);
-      if (x.ipm + x.igvSolo !== x.igv) assert.fail(`S/ ${precio / 100}: IGV ${x.igvSolo} + municipal ${x.ipm} no da ${x.igv}`);
+      const base = redondo(precio * 10000, d), igv = precio - base;
+      if (x.base !== base) assert.fail(`S/ ${precio / 100} ÷ ${d / 10000}: dio ${x.base}, debía ${base}`);
+      if (x.igv !== igv) assert.fail(`S/ ${precio / 100}: el IGV dio ${x.igv}, debía ${igv}`);
+      if (x.ipm !== redondo(igv * tasa.ipm, total)) assert.fail(`S/ ${precio / 100}: la parte municipal dio ${x.ipm}`);
+      if (x.base + x.igv !== precio || x.ipm + x.igvSolo !== x.igv) assert.fail(`S/ ${precio / 100}: las partes no suman`);
     }
   }
 });
@@ -116,7 +121,7 @@ test('el Nuevo RUS no cobra IGV: todo el monto es suyo, lo incluya o no', () => 
   }
 });
 
-test('la boleta pide el nombre y el DNI solo si pasa de S/ 700', () => {
+test('la boleta pide el nombre y el documento del cliente solo si pasa de S/ 700', () => {
   assert.equal(I.pideDni(S(700)), false, 'S/ 700 justo no pasa');
   assert.equal(I.pideDni(S(700.01)), true);
   // Cuenta lo que paga el cliente, no el valor de venta: S/ 600 más IGV son S/ 708.
@@ -236,7 +241,47 @@ test('«Copiar resultado» copia la cuenta de la factura', async () => {
   assert.equal(await p.copiar(), 'Precio S/ 1,180.00: valor de venta S/ 1,000.00, IGV S/ 180.00.');
 });
 
-test('todo lo que el programa escribe existe en la página', () => {
+test('al salir del Nuevo RUS, «Ya lo incluye» y «Todavía no» vuelven a encenderse', () => {
+  const p = pagina();
+  p.elegir({ tasa: 'rus' });
+  assert.equal(p.de('input[name="incluye"]').disabled, true);
+  p.elegir({ tasa: 'general' });
+  assert.equal(p.de('input[name="incluye"]').disabled, false);
+  assert.equal(p.de('[data-r="por-que"]').hidden, false, 'y vuelve el enlace de por qué se divide entre 1.18');
+});
+
+test('la barra del celular dice el IGV, no el precio', () => {
+  const p = pagina();
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 18.00');
+  p.escribir({ monto: '100' });
+  p.elegir({ incluye: 'no' });
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 18.00', 'con «Todavía no», el IGV de S/ 100 sigue siendo S/ 18');
+  p.elegir({ tasa: 'especial' });
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 10.50');
+});
+
+test('«Pruebe con su precio», en la guía, hace la misma cuenta con la tasa general del año', () => {
+  const p = pagina({ ids: ['esc-precio'] });
+  // Al abrir, con el precio de la etiqueta del ejemplo de la guía: S/ 118.
+  assert.equal(p.de('[data-e="p"]').textContent, 'S/ 118.00');
+  assert.equal(p.de('[data-e="v"]').textContent, '100.00');
+  assert.equal(p.de('[data-e="i"]').textContent, '18.00');
+  const precio = p.de('#esc-precio');
+  precio.value = '25.90';
+  precio.oyentes.input.forEach((f) => f({}));
+  assert.equal(p.de('[data-e="v"]').textContent, '21.95');
+  assert.equal(p.de('[data-e="i"]').textContent, '3.95');
+  assert.equal(p.de('[data-eb="s"]').textContent, 'Suyo S/ 21.95');
+  assert.equal(p.de('[data-eb="i"]').textContent, 'IGV S/ 3.95');
+  // Las barras aparecen con el paso de la guía que se está leyendo.
+  assert.equal(p.de('[data-eb="s"]').style.flexGrow, 0);
+  p.eventoDePagina('guia:paso', 3);
+  assert.equal(p.de('[data-eb="s"]').style.flexGrow, '84.75');
+  assert.equal(p.de('[data-eb="i"]').style.flexGrow, '15.25');
+  assert.deepEqual(faltanEnLaPagina(p.pedidos, 'igv.astro'), []);
+});
+
+test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.elegir({ tasa: 'rus' });
   assert.deepEqual(faltanEnLaPagina(p.pedidos, 'igv.astro'), []);

@@ -26,6 +26,7 @@ test('las vacaciones del año: 30 días en el régimen general y 15 en la micro 
   assert.deepEqual(enSoles(L.vacacionesAnio({ regimen: 'general', sueldo: S(1500) }), ['dias', 'pago', 'total']), [30, 1500, 1500]);
   assert.deepEqual(enSoles(L.vacacionesAnio({ regimen: 'pequena', sueldo: S(1500) }), ['dias', 'pago', 'total']), [15, 750, 750]);
   assert.deepEqual(enSoles(L.vacacionesAnio({ regimen: 'micro', sueldo: S(1500) }), ['dias', 'pago', 'total']), [15, 750, 750]);
+  assert.ok(GUIA.includes('Régimen general: 30 días, S/ 1,500'));
   assert.ok(GUIA.includes('15 días, S/ 1,500 ÷ 30 × 15 = S/ 750'));
 });
 
@@ -55,6 +56,7 @@ test('no las tomó a tiempo: el descanso más una indemnización', () => {
   // «S/ 750 + S/ 750 = S/ 1,500».
   assert.deepEqual(enSoles(L.vacacionesVencidas({ regimen: 'general', sueldo: S(1500) }), ['descanso', 'indemnizacion', 'total', 'mype']), [1500, 1500, 3000, false]);
   assert.deepEqual(enSoles(L.vacacionesVencidas({ regimen: 'micro', sueldo: S(1500) }), ['descanso', 'indemnizacion', 'total', 'mype']), [750, 750, 1500, true]);
+  assert.ok(GUIA.includes('Con S/ 1,500, son S/ 3,000 además del sueldo que ya le pagó por trabajar'));
   assert.ok(GUIA.includes('S/ 750 + S/ 750 = S/ 1,500'));
 });
 
@@ -157,7 +159,7 @@ test('marcar menos de 4 horas mientras el número grande cuenta deja S/ 0.00, no
   assert.equal(p.r('total'), 'S/ 0.00');
 });
 
-test('todo lo que el programa escribe existe en la página', () => {
+test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.escribir({ ingreso: '2025-03-10', vende: true });
   p.elegir({ modo: 'truncas', regimen: 'nose' });

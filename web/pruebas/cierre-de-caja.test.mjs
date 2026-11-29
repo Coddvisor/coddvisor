@@ -4,18 +4,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
+import { paginaFalsa, faltanEnLaPagina, guardadoFalso } from './pagina-falsa.mjs';
 
 const PAGINA = readFileSync(new URL('../src/pages/herramientas/cierre-de-caja.astro', import.meta.url), 'utf8');
 const GUIA = PAGINA.replace(/<[^>]+>/g, '');
 // Los billetes y monedas de la página, en céntimos, tal como los arma su lista.
 const VALORES = [...PAGINA.match(/const billetes = \[([\s\S]*?)\];/)[1].matchAll(/c: (\d+)/g)].map((m) => m[1])
   .concat(PAGINA.match(/const monedas = \[([^\]]*)\]/)[1].split(',').map((x) => x.trim()));
+// Los casilleros de soles que la página arma de sus listas (cajon, llego, celular, despues).
+const NOMBRES = [...PAGINA.matchAll(/\{ id: 'cc-[\w-]+', nombre: '(\w+)'/g)].map((m) => m[1]);
 
+// Los campos de la hoja: los de arriba, los casilleros de soles y, en la lista, cada billete y moneda.
+const CAMPOS = Object.fromEntries(['sede', 'fecha', 'quien', ...NOMBRES].map((n) => [n, '']));
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['cuenta-del-dia.js', 'cierre-de-caja.js'], formulario: 'cierre', hoy: '2026-11-28T20:00:00',
-  listas: { '[data-valor]': VALORES }, ocultos: ['[data-sugiere]', '[data-celular]', '[data-t-celular]'], ...opciones,
+  archivos: ['cuenta-del-dia.js', 'cierre-de-caja.js'], formulario: 'cierre', hoy: '2026-11-28T20:00:00', campos: CAMPOS,
+  listas: { '[data-valor]': { valores: VALORES, nombre: (v) => 'd' + v } },
+  ocultos: ['[data-sugiere]', '[data-celular]', '[data-t-celular]'], ...opciones,
 });
+// Toca + o − de un billete o una moneda: la página falsa no arma la fila, así que el botón se hace a mano.
+const tocar = (p, valor, d) => {
+  const input = p.de(`[data-valor="${valor}"]`);
+  const boton = { getAttribute: (a) => (a === 'data-d' ? d : null), parentNode: { querySelector: () => input }, closest: () => null };
+  p.evento('click', { closest: (s) => (s === '[data-d]' ? boton : null) });
+  return input.value;
+};
 const ejemplo = (p) => p.de('[data-accion="ejemplo"]').oyentes.click[0]();
 
 test('la página falsa cuenta con los mismos billetes y monedas que la página', () => {
@@ -79,8 +91,42 @@ test('borrar lo de la mañana mientras la venta cuenta deja «—», no una cifr
   assert.equal(p.r('v-total'), '—');
 });
 
-test('todo lo que el programa escribe existe en la página', () => {
+test('el + y el − de cada billete y moneda', () => {
+  const p = pagina();
+  assert.equal(tocar(p, '20000', '1'), '1');
+  assert.equal(tocar(p, '20000', '1'), '2');
+  assert.equal(p.de('[data-sub="20000"]').textContent, 'S/ 400.00');
+  assert.equal(p.r('contado'), 'S/ 400.00');
+  assert.equal(tocar(p, '20000', '-1'), '1');
+  assert.equal(tocar(p, '20000', '-1'), '', 'en cero, el casillero queda vacío');
+  assert.equal(tocar(p, '20000', '-1'), '', 'y no baja de cero');
+  assert.equal(p.de('[data-sub="20000"]').textContent, '—');
+  assert.ok(PAGINA.includes('data-d="1"') && PAGINA.includes('data-d="-1"'), 'la página tiene los dos botones');
+});
+
+test('la hoja se guarda en el navegador y vuelve al abrir la página otra vez', () => {
+  const guardado = guardadoFalso();
+  ejemplo(pagina({ guardado }));
+  const otra = pagina({ guardado });
+  assert.equal(otra.r('veredicto'), 'Faltan S/ 10.00');
+  assert.equal(otra.r('v-total'), 'S/ 1,965.50');
+  assert.equal(otra.de('campo quien').value, 'Ana');
+});
+
+test('una hoja guardada antes de juntar «Gastos» y «Retiros» vuelve con lo que salió del cajón', () => {
+  // Desde el 28-nov-2026, «Salió del cajón» junta los dos casilleros de la hoja de antes.
+  const guardado = guardadoFalso({ 'coddvisor-cierre-de-caja-v1': JSON.stringify({ fondo: '200', gastos: '25', retiros: '1,000', d20000: '1' }) });
+  const p = pagina({ guardado });
+  assert.equal(p.de('campo salio').value, '1025.00');
+  assert.equal(p.de('campo fondo').value, '200');
+  assert.equal(p.de('[data-valor="20000"]').value, '1');
+  assert.ok(guardado.datos['coddvisor-cierre-de-caja-v2'], 'se guarda con la clave nueva');
+  assert.equal(guardado.datos['coddvisor-cierre-de-caja-v1'], undefined, 'y la de antes se borra');
+});
+
+test('lo que el programa busca existe en la página: campos, clases y [data-…]', () => {
+  assert.deepEqual(NOMBRES, ['fondo', 'ventas', 'entro', 'salio', 'yape', 'plin', 'transf', 'entro_cel', 'devolvio', 'ventas_cel', 'tarjeta', 'fio']);
   const p = pagina();
   ejemplo(p);
-  assert.deepEqual(faltanEnLaPagina(p.pedidos, 'cierre-de-caja.astro'), []);
+  assert.deepEqual(faltanEnLaPagina(p.pedidos, 'cierre-de-caja.astro', { name: NOMBRES, 'data-sub': VALORES }), []);
 });
