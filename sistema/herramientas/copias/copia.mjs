@@ -335,7 +335,9 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
 // por fila activa y forzada, y sus políticas; y los permisos por defecto de
 // postgres, en esos esquemas y en toda la base; el texto de cada función (su
 // huella), cada disparador, restricción e índice; y los roles de Coddvisor con
-// sus atributos y quién es miembro de quién. Una copia que trae las filas pero
+// sus atributos y quién es miembro de quién. Las restricciones se comparan sin
+// sus paréntesis: Postgres guarda «((a AND b) AND c)» y, al restaurarla, la
+// escribe «(a AND b AND c)», que es la misma regla. Una copia que trae las filas pero
 // pierde un permiso deja al servicio sin poder entrar.
 export function consultaDeLaEstructura(esquemas) {
   const lista = esquemas.map(textoSql).join(', ');
@@ -380,7 +382,7 @@ from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid joi
 where n.nspname in (${lista}) and not t.tgisinternal
 union all
 select 'restriccion', n.nspname || '.' || coalesce(c.relname, y.typname) || '.' || r.conname, '',
-       pg_catalog.pg_get_constraintdef(r.oid)
+       regexp_replace(pg_catalog.pg_get_constraintdef(r.oid), '[()]', '', 'g')
 from pg_catalog.pg_constraint r
 join pg_catalog.pg_namespace n on n.oid = r.connamespace
 left join pg_catalog.pg_class c on c.oid = r.conrelid
