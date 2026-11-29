@@ -69,6 +69,7 @@ el negocio y Coddvisor los trata por encargo suyo. El abogado lo confirma.
 | **Supabase** (proyecto `coddvisor-sistema`) | Guarda la base, las cuentas (Supabase Auth), corre la función `servicio` y manda los correos de confirmación de cuenta (Coddvisor no tiene un servidor de correo propio, `sistema/supabase/LEEME.md`) | Todo lo de la tabla de arriba, y lo que el sistema guarde después | **São Paulo, Brasil** (D30). Es una transferencia internacional. Se justifica en D30: es la única región de Supabase en Sudamérica, y una más lejana haría lentas las pantallas | Ya: Auth está encendido. La base, desde la primera corrida de las migraciones |
 | **Cloudflare** | El Worker que recibe todo lo que llega a `app.coddvisor.com` y lo reparte (decisión 1 de `donde-corre-el-sistema.md`). Y Turnstile, la prueba de que no es un robot (decisión C del plan de despliegue), en `/entrar/` y en «Abra su negocio con Google» | Por el Worker, todo lo que viaja entre el navegador y el servicio: correos, contraseñas al entrar, y después ventas, DNI y sueldos; no lo guarda, lo deja pasar. Para el freno contra intentos a la fuerza, cuenta los pedidos de cada IP (con IPv6, de su red `/64`) durante 60 segundos, en el centro de datos que atiende a la persona; su registro anota solo errores, sin la IP (`sistema/herramientas/repartidor/LEEME.md`). Por Turnstile, de cada visitante de esas dos pantallas: su dirección de internet y señales de su navegador y del uso de la página, para decidir si es una persona | Su red en muchos países. El Worker corre en el centro de Cloudflare más cercano a la persona | Desde el primer despliegue del repartidor. Hasta entonces no pasa nada del sistema por ahí |
 | **Google** (no es encargado) | El botón «Continuar con Google» | Google sabe que la persona entró a Coddvisor. A Coddvisor le entrega correo, nombre y foto, solo con los permisos `openid`, `email` y `profile` (decisión 8 bis) | Los suyos | Ya: Google está encendido en Supabase |
+| **GitHub** (copias de respaldo) | Saca la copia semanal de la base, la restaura en una base de prueba para comprobarla, la cifra y la guarda en un repositorio privado (`arquitectura/propuestas/copias-de-respaldo.md`) | Todo lo de la base, en claro, solo mientras corre la copia en su runner (unos minutos, en una máquina que se tira al terminar). Lo guardado va cifrado con llaves que GitHub no tiene: no lo puede leer | **Estados Unidos.** Es una transferencia internacional, y se comunica como la de Brasil (art. 21.2 del reglamento) | Desde que la fundadora encienda las copias. Hasta entonces, nada |
 
 ## Quién más los trata: el sitio (`www.coddvisor.com`)
 
@@ -84,12 +85,13 @@ en `web/src/pages/privacidad.astro`.
 | **Supabase** (proyecto `coddvisor-web`) | Guarda los pedidos, las preguntas y el conteo de visitas | Lo de los formularios | La organización está en São Paulo; la región del proyecto se confirma en el panel | Sí |
 | **Resend** | Manda el aviso al equipo cuando llega un pedido o una pregunta, y el aviso de respuesta a quien lo pidió | El nombre y el WhatsApp de cada pedido, el texto de cada pregunta y el correo de aviso | **Por confirmar** en su panel (la cuenta elige la región) | Sí |
 | **Zoho** | Lleva el buzón `equipo@coddvisor.com`, donde llegan esos avisos (los registros públicos del dominio apuntan a `mx.zoho.com`) | Lo mismo que Resend: cada aviso queda en el buzón | **Por confirmar** (el registro `mx.zoho.com` suele ser su centro de Estados Unidos) | **No.** El aviso de privacidad nombra tres empresas y le falta esta |
+| **GitHub** (copias de respaldo) | Lo mismo que en el sistema, con la base del sitio | Todo lo de la base del sitio, también el libro de reclamaciones, en claro solo mientras corre la copia; guardado, cifrado | **Estados Unidos** | **No.** Antes de encender las copias, el aviso dice que hay copias cifradas y cuánto duran (56 días) |
 
 ## Los que no reciben datos personales, y con qué condición
 
 | Proveedor | Qué hace | Por qué no recibe datos personales |
 |---|---|---|
-| GitHub | Guarda el repositorio y corre los flujos que migran y despliegan | El registro de cada corrida es público: el migrador corre con `VERBOSITY=terse` y las migraciones no escriben datos en sus avisos (`sistema/herramientas/migrador/LEEME.md`). Si una corrida llegara a mostrar un dato de un negocio, es un incidente |
+| GitHub | Guarda el repositorio y corre los flujos que migran y despliegan | El registro de cada corrida es público: el migrador corre con `VERBOSITY=terse` y las migraciones no escriben datos en sus avisos (`sistema/herramientas/migrador/LEEME.md`). Si una corrida llegara a mostrar un dato de un negocio, es un incidente. **Las copias de respaldo son la excepción**: ahí GitHub sí trata los datos (está arriba, en las dos tablas). Sus programas escriben en el registro nombres de tablas, nunca filas (`sistema/herramientas/copias/`) |
 | GoDaddy | Registra el dominio y hoy lleva su DNS | Solo ve las direcciones de los servidores. Si el DNS pasa a Cloudflare, sigue solo como registrador |
 | Anthropic | El revisor de cambios con IA (`sistema/herramientas/revisor-ia.mjs`) | Lee solo el código que cambió, en la computadora de quien revisa. El código es público y no lleva datos de nadie |
 
@@ -125,3 +127,6 @@ cuándo.
 3. **Confirmar en los paneles** la región de `coddvisor-web` en Supabase, la de
    Resend y la del buzón de Zoho, y corregir aquí lo que diga «por confirmar».
 4. **Llevarle al abogado** esta lista junto con lo demás de D27.
+5. **Antes de encender las copias de respaldo**, comunicar el envío a Estados
+   Unidos (art. 21.2) y agregarlo al aviso de privacidad del sitio
+   (`arquitectura/propuestas/copias-de-respaldo.md`).
