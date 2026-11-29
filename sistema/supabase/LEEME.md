@@ -188,12 +188,18 @@ demás siguen los pasos 5 y 6. Antes: pasos 1 a 4 hechos y el registro (paso 6)
    mismo correo, la prueba de que no es un robot y, en Google, esa misma
    cuenta. La pantalla de Google muestra la dirección de Supabase del proyecto:
    es lo esperado.
-5. **Inscriba la app de códigos.** Como todavía no hay códigos de respaldo,
-   guarde también la clave que muestra la página en su gestor de contraseñas, o
-   inscríbala en dos celulares a la vez. Nunca la pase por un chat.
-6. **Responda las cuatro preguntas** y toque «Crear mi negocio». Llega a su
-   negocio como Dueño. Desde entonces entra con «Continuar con Google» y su
-   código.
+5. **Responda las cuatro preguntas** y toque «Crear mi negocio». Llega a su
+   negocio como Dueño, todavía sin código: desde el 28-nov-2026 el dueño no
+   necesita la app para abrir ni para trabajar (decisión 8 ter de
+   `arquitectura/propuestas/identidad-y-membresia.md`).
+6. **En su inicio, «Proteja su negocio» → «Protegerlo ahora»**: inscriba la app
+   de códigos enseguida, sin tocar «Más tarde». Como todavía no hay códigos de
+   respaldo, guarde también la clave que muestra la página en un gestor de
+   contraseñas que no sea el de su cuenta de Google, o inscríbala en dos
+   celulares a la vez. Nunca la pase por un chat. Desde entonces su cuenta
+   queda anotada y entra siempre con «Continuar con Google» y su código. Si ya
+   tenía la app inscrita de antes, siga «Al desplegar el segundo paso para lo
+   grave», abajo.
 7. **En el panel, Authentication → Users**, su cuenta muestra solo Google como
    proveedor. Si muestra también «email» (quedó marcado «Auto Confirm User»),
    todo funciona igual, pero la contraseña que puso en el paso 3 sigue viva: no
@@ -211,6 +217,33 @@ los intentos negados.
 
 Si tocó «Continuar con Google» por error, no pasa nada: la página dice que su
 sesión terminó; vuelva por «Abra su negocio».
+
+### Al desplegar el segundo paso para lo grave
+
+Desde la migración `20261128234000_segundo_paso_para_lo_grave.sql`
+(decisión 8 ter de `arquitectura/propuestas/identidad-y-membresia.md`), el rol
+de dueño ya no pide los dos pasos: lo que hace que una cuenta con app entre
+siempre con su código es que la base la tenga anotada
+(`control.cuenta.segundo_paso_anotado_en`). La migración anota sola las cuentas
+que ya tenían app, leyendo los factores confirmados de Supabase Auth. Si quien
+migra no puede leerlos, la migración sigue sin anotarlas y la base da un aviso
+sin ningún dato de las cuentas («Quien migra no puede leer los factores de
+Supabase Auth...»). El registro de «Migrar la base real» no muestra los avisos
+de una migración que sale bien, así que no se sabe desde ahí si anotó.
+
+Por eso este paso se hace siempre: si la cuenta ya estaba anotada, no cambia
+nada.
+
+1. Espere a que estén **las dos cosas**: la migración aplicada en la base real
+   y la función nueva desplegada con «Desplegar el servicio». La función de
+   antes no anota nada, así que entrar antes no sirve.
+2. **Apenas estén**, entre una vez por app.coddvisor.com con «Continuar con
+   Google» y escriba el código de su app. Al escribirlo, su cuenta queda
+   anotada. Desde ahí el portero no le abre ningún negocio con un solo paso.
+3. Si la migración no la anotó, hasta esa entrada su cuenta abre su negocio con
+   un solo paso: quien tenga su Gmail podría pedirle a Supabase un pase de un
+   paso y usarlo en Coddvisor. Por eso ninguna ruta nueva que abra un negocio
+   se une antes de este paso.
 
 ## Lo que NO se enciende todavía
 

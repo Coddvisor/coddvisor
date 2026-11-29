@@ -242,6 +242,11 @@ describe('identidad', () => {
       });
     });
 
+    // Cambia el 28-nov-2026 (decisión del fundador, opción A, fase 1): el dueño
+    // deja de pedir los dos pasos para entrar. Antes esta prueba esperaba
+    // «dueno» con requiere_dos_pasos en true. Ahora los pide al entrar quien ya
+    // tiene su app anotada, sea cual sea su rol, y para lo grave (los permisos
+    // marcados como graves), que la prueba de abajo mira.
     test('los cinco roles y cuáles piden dos pasos son datos del catálogo', async () => {
       await enTransaccion(db, async () => {
         await actuarComo(db, { tenant: bodega.tenant });
@@ -249,10 +254,24 @@ describe('identidad', () => {
         assert.deepEqual(rows, [
           { codigo: 'automatico', requiere_dos_pasos: false, es_asignable_por_dueno: false },
           { codigo: 'contador', requiere_dos_pasos: true, es_asignable_por_dueno: true },
-          { codigo: 'dueno', requiere_dos_pasos: true, es_asignable_por_dueno: true },
+          { codigo: 'dueno', requiere_dos_pasos: false, es_asignable_por_dueno: true },
           { codigo: 'soporte', requiere_dos_pasos: true, es_asignable_por_dueno: false },
           { codigo: 'vendedor', requiere_dos_pasos: false, es_asignable_por_dueno: true },
         ]);
+        await volverADueno(db);
+      });
+    });
+
+    test('qué permiso es grave y cada cuántos días se recuerda inscribir la app son datos de sus catálogos', async () => {
+      await enTransaccion(db, async () => {
+        await actuarComo(db, { tenant: bodega.tenant });
+        const { rows: graves } = await db.query('select codigo from identidad.permiso where es_grave order by codigo');
+        assert.deepEqual(graves.map((r) => r.codigo), ['identidad.administrar', 'identidad.invitar']);
+        const { rows: recordatorios } = await db.query('select rol_codigo, vigente_desde::text as desde, cada_dias from identidad.recordatorio_de_app order by 1, 2');
+        assert.deepEqual(recordatorios, [{ rol_codigo: 'dueno', desde: '2026-11-28', cada_dias: 7 }]);
+        // La aplicación los lee y no los cambia.
+        assert.equal(await codigoDeError(db, () => db.query("update identidad.permiso set es_grave = false where codigo = 'identidad.invitar'")), PERMISO_DENEGADO);
+        assert.equal(await codigoDeError(db, () => db.query("insert into identidad.recordatorio_de_app (rol_codigo, vigente_desde, cada_dias) values ('dueno', current_date, 365)")), PERMISO_DENEGADO);
         await volverADueno(db);
       });
     });

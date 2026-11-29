@@ -6,7 +6,8 @@
 
    Promete:
    - Los montos entran y salen en céntimos (números enteros), como en todas las cuentas.
-   - M.conPunto, M.centimos, M.numero y M.soles no tocan la página: reciben un dato y devuelven otro.
+   - M.conPunto, M.centimos, M.numero, M.soles y M.solesCortos no tocan la página: reciben un dato y
+     devuelven otro.
    - M.contar y M.escribir sí la tocan: escriben en el número grande. M.contar además usa el reloj
      (performance.now) y la animación (requestAnimationFrame).
    - Si este archivo no llegó, ninguna cuenta se registra y la pantalla dice «No cargó la cuenta».
@@ -48,6 +49,10 @@
   M.numero = function (c) { return (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   /** 123456 → «S/ 1,234.56». */
   M.soles = function (c) { return 'S/ ' + M.numero(c); };
+  /** 12300 → «S/ 123», sin decimales si son cero; 12350 → «S/ 123.50». Es la forma de la etiqueta de la
+      asignación familiar de la gratificación y la CTS: la página la arma igual al publicarse
+      (solesCortos, en src/datos/laboral.ts), y el programa la reescribe sin que cambie de forma. */
+  M.solesCortos = function (c) { return 'S/ ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); };
 
   /* ---------- El número grande ---------- */
   var menos = false;

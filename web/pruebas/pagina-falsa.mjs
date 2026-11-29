@@ -50,7 +50,7 @@ export function guardadoFalso(datos = {}) {
  * - formulario: el id del formulario («cts»).
  * - campos: el valor de cada campo por su nombre: texto, o true/false para una casilla.
  * - elegidos: el botón de un toque elegido en cada grupo («regimen: 'pequena'»).
- * - ventana: lo que la página deja en window antes de los programas (CODDVISOR_MINIMAS, ...).
+ * - ventana: lo que la página deja en window antes de los programas (CODDVISOR_MINIMAS, CODDVISOR_PERIODO...).
  * - animar: si el número grande cuenta hasta su valor. Sin animar (por defecto) se escribe de una vez,
  *   como para quien pide menos movimiento.
  * - hoy: la fecha y hora del reloj de la persona, como texto ISO. Sin ella, el reloj de la prueba.

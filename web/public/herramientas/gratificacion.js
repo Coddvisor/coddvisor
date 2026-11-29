@@ -5,22 +5,26 @@
    Reglas propias de esta página (verificadas contra la norma el 19-nov-2026):
    - Base = sueldo + asignación familiar + promedio de horas extra y comisiones si se pagaron en
      3 de los 6 meses (D.S. 005-2002-TR, art. 3).
+   - La remuneración es la vigente a la fecha de corte: el 30 de noviembre para la de diciembre (art. 3.2).
+     La asignación sale de la mínima de ese día, no de la de hoy. El período llega de la página
+     (window.CODDVISOR_PERIODO, de src/datos/laboral.ts): este programa no escribe ninguna fecha.
    - Plazo: hasta el 15 de diciembre (Ley 27735, art. 5). */
 (function () {
   'use strict';
   var L = window.CoddvisorLaboral;
   var form = document.getElementById('grati');
   if (!form) return;
-  // La cuenta llega en otro archivo (laboral.js) y la mínima, de la página (CODDVISOR_MINIMAS). Si no
-  // llegaron, la página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar
-  // a la vista las cifras del ejemplo.
-  if (!L || !window.CODDVISOR_MINIMAS) {
+  // La cuenta llega en otro archivo (laboral.js); la mínima y el período, de la página (CODDVISOR_MINIMAS y
+  // CODDVISOR_PERIODO). Si no llegaron, la página no puede responder: se dice qué hacer, como en el cierre
+  // de caja, en vez de dejar a la vista las cifras del ejemplo.
+  if (!L || !window.CODDVISOR_MINIMAS || !window.CODDVISOR_PERIODO) {
     form.querySelector('[data-r="total"]').textContent = '—';
     form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
     ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
     return;
   }
 
+  var P = window.CODDVISOR_PERIODO; // la gratificación que cuenta esta página (periodos.gratificacion)
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
   var el = function (n) { return form.elements[n]; };
@@ -35,7 +39,11 @@
     $('[data-antes]').hidden = !(regSel === 'pequena' || regSel === 'micro');
 
     var sueldo = L.centimos(el('sueldo').value);
-    var asig = el('asignacion').checked ? L.asignacion() : 0;
+    // La asignación de la fecha de corte. La etiqueta dice esa misma cifra: la página la trae escrita y aquí
+    // se reescribe con la que entra en la cuenta.
+    var asigMes = L.asignacion(P.corte);
+    r('asig-mes').textContent = L.solesCortos(asigMes);
+    var asig = el('asignacion').checked ? asigMes : 0;
     var extras = L.centimos(el('extras').value);
     var prom = L.promedioRegular(extras, el('extras3').checked);
     var d = { base: sueldo + asig + prom, meses: Number(elegido('meses') || 6), faltas: L.entero(el('faltas').value, 180), eps: el('eps').checked };
@@ -93,7 +101,7 @@
   form.addEventListener('change', calcular);
   form.addEventListener('submit', function (e) { e.preventDefault(); });
   L.copiar($('[data-copiar]'), $('[data-copiado]'), function () {
-    return 'Gratificación de diciembre: ' + r('total').textContent + '. ' + r('frase').textContent + ' (coddvisor.com/herramientas/gratificacion/)';
+    return 'Gratificación de ' + P.nombre + ': ' + r('total').textContent + '. ' + r('frase').textContent + ' (coddvisor.com/herramientas/gratificacion/)';
   });
   window.addEventListener('resize', function () { L.fichas(form); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { L.fichas(form); });

@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { minimas, pensiones, costo } from '../src/datos/laboral.ts';
+import { minimas, pensiones, costo, periodos } from '../src/datos/laboral.ts';
 import { cargar, paginaFalsa } from './pagina-falsa.mjs';
 
 const CARPETA = new URL('../public/herramientas/', import.meta.url);
@@ -38,6 +38,10 @@ test('la regla de la coma decimal: es de miles solo si la siguen grupos de tres 
   assert.equal(M.centimos('1500,50'), 150050);
   assert.equal(M.soles(123450), 'S/ 1,234.50');
   assert.equal(M.numero(4166), '41.66');
+  // La forma corta, la de la etiqueta de la asignación familiar: sin decimales solo si son cero.
+  for (const [centimos, escrito] of [[12300, 'S/ 123'], [12350, 'S/ 123.50'], [123000, 'S/ 1,230'], [11305, 'S/ 113.05'], [0, 'S/ 0']]) {
+    assert.equal(M.solesCortos(centimos), escrito, String(centimos));
+  }
 });
 
 test('el IGV, las laborales y el inventario usan las piezas de montos.js, no una copia', () => {
@@ -46,6 +50,7 @@ test('el IGV, las laborales y el inventario usan las piezas de montos.js, no una
     ['I.centimos', I.centimos, M.centimos], ['L.centimos', L.centimos, M.centimos],
     ['I.numero', I.numero, M.numero], ['L.numero', L.numero, M.numero],
     ['I.soles', I.soles, M.soles], ['L.soles', L.soles, M.soles], ['V.soles', V.soles, M.soles],
+    ['L.solesCortos', L.solesCortos, M.solesCortos],
     ['L.contar', L.contar, M.contar], ['L.escribir', L.escribir, M.escribir],
   ]) assert.equal(pieza, de, `${nombre} debe ser la de montos.js`);
   // El cierre de caja y el inventario deciden lo suyo (el signo, el vacío, lo estricto), con la misma coma.
@@ -104,19 +109,20 @@ test('cada página carga montos.js antes que todo programa que lo usa, y los dos
 });
 
 // Lo mínimo para abrir cada herramienta en la página falsa: sus programas en el orden de la página, su
-// formulario, el nombre con que se registra su cuenta y dónde dice que no cargó.
+// formulario, el nombre con que se registra su cuenta y dónde dice que no cargó. La gratificación y la
+// CTS llevan además su período, que la página les pasa (window.CODDVISOR_PERIODO): sin él tampoco abren.
 const NO_CARGO = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
 const HERRAMIENTAS = [
   { nombre: 'IGV', archivos: ['montos.js', 'igv-cuenta.js', 'igv.js'], formulario: 'igv', cuenta: 'CoddvisorIgv', dice: ['frase', NO_CARGO] },
-  { nombre: 'gratificación', archivos: ['montos.js', 'laboral.js', 'gratificacion.js'], formulario: 'grati', cuenta: 'CoddvisorLaboral', dice: ['frase', NO_CARGO] },
+  { nombre: 'gratificación', archivos: ['montos.js', 'laboral.js', 'gratificacion.js'], formulario: 'grati', cuenta: 'CoddvisorLaboral', dice: ['frase', NO_CARGO], periodo: periodos.gratificacion },
   { nombre: 'vacaciones', archivos: ['montos.js', 'laboral.js', 'vacaciones.js'], formulario: 'vaca', cuenta: 'CoddvisorLaboral', dice: ['frase', NO_CARGO] },
-  { nombre: 'CTS', archivos: ['montos.js', 'laboral.js', 'cts.js'], formulario: 'cts', cuenta: 'CoddvisorLaboral', dice: ['frase', NO_CARGO] },
+  { nombre: 'CTS', archivos: ['montos.js', 'laboral.js', 'cts.js'], formulario: 'cts', cuenta: 'CoddvisorLaboral', dice: ['frase', NO_CARGO], periodo: periodos.cts },
   { nombre: 'costo real', archivos: ['montos.js', 'laboral.js', 'costo-real.js'], formulario: 'costo', cuenta: 'CoddvisorLaboral', dice: ['frase', NO_CARGO] },
   { nombre: 'cierre de caja', archivos: ['montos.js', 'cuenta-del-dia.js', 'cierre-de-caja.js'], formulario: 'cierre', cuenta: 'CoddvisorCuentaDelDia', dice: ['veredicto', 'No cargó la cuenta'] },
   { nombre: 'inventario', archivos: ['montos.js', 'inventario-cuenta.js', 'inventario.js'], formulario: 'inventario', cuenta: 'CoddvisorInventario', dice: ['veredicto', 'No cargó la cuenta'] },
 ];
 const abrir = (h, archivos) => paginaFalsa({ archivos, formulario: h.formulario, hoy: '2026-11-28T10:00:00',
-  ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_COSTO: { pensiones, costo } } });
+  ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_COSTO: { pensiones, costo }, ...(h.periodo ? { CODDVISOR_PERIODO: h.periodo } : {}) } });
 // Lo que pintó la página, elemento por elemento, y lo que guardó en el navegador.
 const pintado = (p) => ({
   elementos: Object.fromEntries([...p.elementos].map(([k, e]) => [k, [e.textContent, e.innerHTML, e.hidden, e.disabled,

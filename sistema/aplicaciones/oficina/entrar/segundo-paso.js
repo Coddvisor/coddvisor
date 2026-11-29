@@ -1,8 +1,10 @@
 // @ts-check
-// El segundo paso: el código de seis números de la app del celular. Si se llegó
-// aquí desde un negocio que lo pide, al confirmar se vuelve a ese negocio. Quien
-// todavía no tiene la app va a inscribirla (app-de-codigos.js), y vuelve a ese
-// mismo negocio; si el servicio dice que no hay app inscrita, se va solo.
+// El segundo paso: el código de seis números de la app del celular. Lo pide un
+// rol que lo necesita (el contador, el soporte) o una cuenta que ya tiene su app,
+// tenga el rol que tenga. Si se llegó aquí desde un negocio que lo pide, al
+// confirmar se vuelve a ese negocio. Quien todavía no tiene la app va a
+// inscribirla (app-de-codigos.js), y vuelve a ese mismo negocio; si el servicio
+// dice que no hay app inscrita, se va solo.
 
 import { arrancar, avisar, avisarFallo, callar, irA, mientras, PAGINAS, pedir, salir, texto, volverAEntrar } from "../comun/oficina.js";
 

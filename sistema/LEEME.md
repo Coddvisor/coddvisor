@@ -25,10 +25,10 @@ un aviso amarillo, «Modo de prueba», con las cuentas y el código.
 
 | Cuenta de ejemplo | Qué es | Qué se ve |
 |---|---|---|
-| `duena@ejemplo.test` | Dueña de la Bodega de Ejemplo, con segundo paso | Pide el código y entra a la bodega como dueña |
-| `contador@ejemplo.test` | Contador de la Bodega y de la Ferretería de Ejemplo, con segundo paso | Pide el código y elige entre sus dos negocios |
-| `vendedor@ejemplo.test` | Vendedor de la bodega | Entra sin código: su rol no lo pide |
-| `sin.codigo@ejemplo.test` | Dueño de la ferretería que no inscribió su app de códigos | Al abrir su negocio, el segundo paso lo lleva a inscribir su app (con el código `123456`) y vuelve a la ferretería |
+| `duena@ejemplo.test` | Dueña de la Bodega de Ejemplo, con su app de códigos | Pide el código (su cuenta tiene app) y entra a la bodega como dueña |
+| `contador@ejemplo.test` | Contador de la Bodega y de la Ferretería de Ejemplo, con su app de códigos | Pide el código y elige entre sus dos negocios |
+| `vendedor@ejemplo.test` | Vendedor de la bodega | Entra sin código: su rol no lo pide y su cuenta no tiene app |
+| `sin.codigo@ejemplo.test` | Dueño de la ferretería que no inscribió su app de códigos | Entra a la ferretería sin código, y el inicio le muestra «Proteja su negocio». «Protegerlo ahora» inscribe su app (con el código `123456`) y vuelve a la ferretería; desde ahí entra con el código |
 
 - **Contraseña de todas:** `una frase de ejemplo para entrar`.
 - **Código del segundo paso:** `123456`. Se muestra también en pantalla.
@@ -40,14 +40,18 @@ un aviso amarillo, «Modo de prueba», con las cuentas y el código.
   aviso de un correo que no coincide se ve en
   `http://localhost:8080/entrar/abrir-con-google?error=correo`. Después crea una
   cuenta nueva de ejemplo (`nueva.1@ejemplo.test`, `nueva.2@ejemplo.test`...),
-  como la simulación de Google, y le hace **inscribir su app de códigos**: un
-  código QR, un botón para abrirla en el mismo celular y la clave para copiar.
-  El QR es de ejemplo: no lo escanee; confirme con `123456`. Luego vienen las
-  cuatro preguntas: si tiene RUC (pruebe `20600000005` o `10123456781`; con
-  `20600000004` el dígito verificador no cuadra), su régimen (solo con RUC), a qué
-  se dedica (trece rubros, en otro orden si no tiene RUC; con «Otro» aparece un
-  campo para escribirlo, si quiere) y el nombre de su negocio. «Crear mi negocio» lo crea y entra a su inicio
-  sin pedir otra vez el código: la sesión ya hizo el segundo paso al inscribir la app.
+  como la simulación de Google, y sigue a las cuatro preguntas: si tiene RUC
+  (pruebe `20600000005` o `10123456781`; con `20600000004` el dígito verificador
+  no cuadra), su régimen (solo con RUC), a qué se dedica (trece rubros, en otro
+  orden si no tiene RUC; con «Otro» aparece un campo para escribirlo, si quiere)
+  y el nombre de su negocio. «Crear mi negocio» lo crea y entra a su inicio sin
+  código: el dueño ya no necesita la app de códigos para abrir ni para trabajar
+  (decisión del fundador del 28-nov-2026). El inicio le muestra **«Proteja su
+  negocio»**: «Protegerlo ahora» lleva a inscribir la app (un código QR, un botón
+  para abrirla en el mismo celular y la clave para copiar; el QR es de ejemplo:
+  no lo escanee, confirme con `123456`) y vuelve al inicio; «Más tarde» lo
+  esconde por los días que dice el catálogo (`identidad.recordatorio_de_app`). Una
+  vez inscrita, la cuenta entra siempre con el código.
 - «Olvidé mi contraseña» y los códigos de respaldo llevan a una página que dice
   que llegan pronto. Los códigos de respaldo todavía no existen: la pantalla de
   la app de códigos dice que llegan después, y ahí se mostrarán al confirmarla.
