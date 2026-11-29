@@ -14,8 +14,10 @@
  *   - una pregunta que no entra, sea por lo que sea, se aparta con su marca
  *     (comunidad.apartar_de_guia): si la comunidad mostraba una versión más
  *     vieja, esa deja de verse, sin guardar su texto, hasta que entre ese cambio u
- *     otro más nuevo. Así nunca queda a la vista lo que el equipo corrigió en el
- *     sitio, por ejemplo un DNI. Lo que nunca se copió no tiene nada que apartar;
+ *     otro más nuevo. Así no queda a la vista lo que el equipo corrigió en el
+ *     sitio, por ejemplo un DNI. Lo que nunca se copió no tiene nada que apartar.
+ *     Sin una marca legible no hay con qué comparar: se anota, y todo vuelve a
+ *     viajar entero. De lo liviano, lo descubre solo si llama a la base (abajo);
  *   - quita lo que el sitio ya no publica solo después de leer la lista entera,
  *     hasta la página sin «siguiente». Si el sitio no responde, responde algo sin
  *     forma o se pasa el tiempo, no quita nada ni termina la copia: la comunidad

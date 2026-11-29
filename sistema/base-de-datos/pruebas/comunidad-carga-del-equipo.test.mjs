@@ -134,6 +134,9 @@ async function recibir(datos = {}, { firma } = {}) {
 const SQL_DE_APARTAR = 'select comunidad.apartar_de_guia($1, $2, $3, $4, $5, $6) as hizo';
 const apartar = async (pregunta, cambiadaMs, { pais = 'PE', firma } = {}) => (await db.query(SQL_DE_APARTAR,
   [pregunta, pais, cambiadaMs, ...(firma ?? firmar('comunidad_apartar_de_guia', [u(pregunta), t(pais), largo(cambiadaMs)]))])).rows[0].hizo;
+const tambienDe = async (pregunta, cambiadaMs, numero, pais = 'PE') => (await db.query(
+  'select comunidad.tambien_de_guia($1, $2, $3, $4, $5, $6, $7) as hizo',
+  [pregunta, pais, cambiadaMs, numero, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t(pais), largo(cambiadaMs), entero(numero)])])).rows[0].hizo;
 // Lo reservado de la copia de una pregunta, en milisegundos, como lo lee quien migra.
 const copiaDe = async (pregunta) => (await leer(`
   select comunidad.ms_de_instante(cambiada_en)::text as copiada, comunidad.ms_de_instante(cambio_sin_copiar_en)::text as espera,
@@ -576,7 +579,7 @@ describe('una corrección del sitio que no entra', () => {
     assert.deepEqual(await copiaDe(p.id), { copiada: AYER, espera: FALLIDA, quitada: false });
   });
 
-  test('vuelve cuando entra ese cambio u otro más nuevo: la misma dirección, su respuesta elegida y sus «Me sirvió»', async () => {
+  test('vuelve cuando entra ese cambio u otro más nuevo: la misma dirección y su respuesta elegida, sin tocar sus «Me sirvió»', async () => {
     const p = await recibir({ texto: CON_DNI });
     const [r] = await respuestasDe(p.aporte);
     await comoQuienMigra(() => db.query(
@@ -664,7 +667,7 @@ describe('una corrección del sitio que no entra', () => {
 
   test('apartar y volver dejan las listas como las rehace la base', async () => {
     const p = await recibir();
-    const filas = () => leer('select raiz_id, espacio_codigo, respuestas, personas, esta_en_circulacion, ultima_respuesta_en from comunidad.hilo where raiz_id = $1', [p.aporte]);
+    const filas = () => leer('select raiz_id, espacio_codigo, respuestas, personas, puntaje, esta_en_circulacion, ultima_respuesta_en from comunidad.hilo where raiz_id = $1', [p.aporte]);
     await apartar(p.id, FALLIDA);
     const apartada = await filas();
     await comoQuienMigra(() => db.query('select comunidad.reconstruir_hilos()'));
@@ -684,6 +687,28 @@ describe('una corrección del sitio que no entra', () => {
     await quitar(nunca);
     assert.equal(await codigo(() => comoQuienMigra(() => db.query(
       `update comunidad.copia_de_guia set cambio_sin_copiar_en = now() where pregunta_del_sitio_id = $1`, [nunca]))), VIOLA_CHEQUEO);
+  });
+
+  test('lo liviano de la versión que espera no la hace viajar entera: «A mí también me pasa» devuelve true sin tocarla', async () => {
+    const p = await recibir();
+    await apartar(p.id, FALLIDA);
+    assert.equal(await tambienDe(p.id, FALLIDA, 9), true, 'la versión que no entró');
+    assert.equal(await tambienDe(p.id, FALLIDA - 1, 9), true, 'una más vieja');
+    assert.equal(await tambienDe(p.id, FALLIDA + 1, 9), false, 'una más nueva tiene que viajar entera');
+    assert.equal((await aporte(p.aporte)).tambien_en_la_guia, 3, 'fuera de circulación no se toca');
+  });
+
+  test('una marca del futuro no la deja esperando hasta esa fecha: la corrección real la trae de vuelta', async () => {
+    const p = await recibir();
+    const enUnAno = Date.now() + 365 * 86_400_000;
+    assert.equal(await apartar(p.id, enUnAno), true);
+    assert.ok((await copiaDe(p.id)).espera <= Date.now(), 'la que espera no pasa de ahora');
+    await recibir({ id: p.id, texto: SIN_DNI, cambiadaMs: Date.now() });
+    assert.equal((await aporte(p.aporte)).texto, SIN_DNI);
+    // Lo copiado con una marca del futuro: la que espera queda igual después de lo copiado.
+    const q = await recibir({ cambiadaMs: enUnAno });
+    assert.equal(await apartar(q.id, enUnAno + 60_000), true);
+    assert.equal((await copiaDe(q.id)).espera, enUnAno + 1);
   });
 
   test('pide la firma del servicio sobre la pregunta, el país y la marca', async () => {

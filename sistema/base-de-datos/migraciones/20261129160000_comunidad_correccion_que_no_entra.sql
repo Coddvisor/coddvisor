@@ -27,6 +27,9 @@
 --   * comunidad.volver_a_circulacion: lo inverso, solo para lo que salió sin
 --     guardar su texto. Lo que se guardó en comunidad.texto_retirado (lo retiró
 --     su autor, o el sitio lo archivó) no vuelve nunca.
+--   * tambien_de_guia: la versión que ya se sabe que no entró, viajando liviana,
+--     no hace bajar el corte (antes, todo volvía a viajar entero una hora sí y
+--     otra no).
 --
 -- Estados que la tabla hace imposibles:
 --   * una marca que espera sin una copia anterior, o que no es más nueva que lo
@@ -38,14 +41,23 @@
 --   * Lo que espera y el sitio archiva después no queda anotado como quitado (la
 --     copia compara con lo que está en circulación): sigue fuera, y si el sitio la
 --     vuelve a publicar con un cambio más nuevo, vuelve.
+--   * Una pregunta que el equipo pasa a otra guía en el sitio deja de verse y no
+--     vuelve: lo copiado no cambia de guía ni de tema (CV332, como antes).
+--   * Lo copiado con una marca del futuro (un reloj del sitio adelantado) toma
+--     por más vieja una corrección real, que entonces ni se copia ni se aparta.
+--     Ya pasaba antes; la marca que espera, en cambio, nunca pasa de ahora.
+--   * Lo que viaja liviano con una marca más nueva que lo copiado (un corte mal
+--     puesto) solo se descubre si su «A mí también me pasa» creció: la marca
+--     copiada es reservada, y el servicio no la ve. Ya pasaba antes.
 --   * La etapa 4, que suma lo oculto y lo retirado por orden legal, tiene que
 --     impedir que vuelva algo que se retiró mientras esperaba.
 --
 -- Códigos de error nuevos: ninguno. Lo que no tiene forma es CV332 (carga_invalida).
 --
 -- Solo agrega: una columna, una regla de la tabla, tres funciones y el cuerpo
--- nuevo de dos.
+-- nuevo de tres.
 -- reemplaza: comunidad.sacar_de_circulacion, para que su cuerpo viva en comunidad.dejar_fuera_de_circulacion, que puede no guardar el texto. Lo que hace no cambia.
+-- reemplaza: comunidad.tambien_de_guia (de 20261129130000), para que la versión que ya se sabe que no entró devuelva true y no haga bajar el corte. Lo demás queda igual.
 -- reemplaza: comunidad.recibir_de_guia (de 20261129150000), para que lo que espera su corrección vuelva a circulación con un cambio igual o más nuevo que el que esperaba. Lo demás queda igual.
 
 -- ---------------------------------------------------------------------------
@@ -208,7 +220,13 @@ begin
     return false;
   end if;
 
-  v_espera := greatest(v_copia.cambio_sin_copiar_en, comunidad.instante_de_ms(p_cambiada_ms));
+  -- La marca que espera nunca pasa de ahora: una marca del futuro (un reloj del
+  -- sitio adelantado, un dato roto) dejaría la pregunta fuera hasta esa fecha,
+  -- porque la corrección de verdad llegaría con una marca menor. Y siempre queda
+  -- después de lo copiado, aunque lo copiado venga del futuro.
+  v_espera := greatest(v_copia.cambio_sin_copiar_en,
+                       least(comunidad.instante_de_ms(p_cambiada_ms), date_trunc('milliseconds', now())),
+                       comunidad.instante_de_ms(comunidad.ms_de_instante(v_copia.cambiada_en) + 1));
   update comunidad.copia_de_guia c set cambio_sin_copiar_en = v_espera
    where c.pais_codigo = p_pais and c.pregunta_del_sitio_id = p_pregunta
      and c.cambio_sin_copiar_en is distinct from v_espera;
@@ -240,6 +258,62 @@ create or replace function comunidad.sacar_de_circulacion(p_aporte uuid) returns
   as $$
 begin
   perform comunidad.dejar_fuera_de_circulacion(p_aporte, true);
+end
+$$;
+
+-- El cuerpo de 20261129130000, con una sola diferencia (marcada abajo): si esa
+-- versión es la que ya se sabe que no entró, o una más vieja, devuelve true.
+-- Antes devolvía false, porque lo copiado es más viejo que su marca, y la copia
+-- bajaba el corte: todo lo cambiado después volvía a viajar entero una hora sí y
+-- otra no, mientras el sitio no la corrigiera. La corrección mueve su marca, y
+-- entonces viaja entera sola.
+create or replace function comunidad.tambien_de_guia(p_pregunta uuid, p_pais text, p_cambiada_ms bigint, p_tambien integer,
+                                                     p_vence bigint, p_numero integer, p_firma bytea) returns boolean
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v_id uuid := comunidad.id_de_lo_cargado('guia', p_pregunta::text);
+  v_raiz comunidad.aporte;
+  v_copia comunidad.copia_de_guia;
+begin
+  perform comunidad.exigir_que_nada_vaya_solo();
+  perform portero.exigir_firma_de_comunidad('comunidad_tambien_de_guia',
+    array[uuid_send(p_pregunta), convert_to(p_pais, 'UTF8'), int8send(p_cambiada_ms), int4send(p_tambien)], p_vence, p_numero, p_firma);
+  perform comunidad.sin_negocio_abierto();
+  if p_tambien is null or p_tambien < 0 or p_cambiada_ms is null then
+    raise exception 'carga_invalida' using errcode = 'CV332';
+  end if;
+
+  -- En el mismo orden que recibir_de_guia y quitar_de_guia: primero la copia.
+  select * into v_copia from comunidad.copia_de_guia c
+   where c.pais_codigo = p_pais and c.pregunta_del_sitio_id = p_pregunta
+   for update;
+  if not found then
+    return false;
+  end if;
+  if v_copia.quitada_en is not null then
+    return true;
+  end if;
+  -- Nuevo: la versión que espera su corrección, o una más vieja. Fuera de
+  -- circulación no hay «A mí también me pasa» que mostrar.
+  if v_copia.cambio_sin_copiar_en is not null and p_cambiada_ms <= comunidad.ms_de_instante(v_copia.cambio_sin_copiar_en) then
+    return true;
+  end if;
+  if v_copia.cambiada_en is null or comunidad.ms_de_instante(v_copia.cambiada_en) < p_cambiada_ms then
+    return false;
+  end if;
+  select * into v_raiz from comunidad.aporte a
+   where a.id = v_id and a.pais_codigo = p_pais and a.origen_codigo = 'guia'
+   for update;
+  if not found then
+    return false;
+  end if;
+  if comunidad.fuera_de_circulacion(v_raiz) then
+    return true;
+  end if;
+  update comunidad.aporte a set tambien_en_la_guia = p_tambien where a.id = v_id and a.tambien_en_la_guia < p_tambien;
+  return true;
 end
 $$;
 
@@ -383,6 +457,7 @@ begin
 end
 $$;
 
+comment on function comunidad.tambien_de_guia(uuid, text, bigint, integer, bigint, integer, bytea) is 'Puerta: sube el «A mí también me pasa» de una pregunta de una guía que viajó liviana. Nunca lo baja. false si la pregunta no está copiada o lo copiado es más viejo que su marca: entonces tiene que viajar entera. true, sin tocarla, si el sitio la quitó o si esa versión es la que espera su corrección.';
 comment on function comunidad.sacar_de_circulacion(uuid) is 'Saca un aporte de circulación guardando su texto aparte, donde la aplicación no lo lee: lo hace comunidad.dejar_fuera_de_circulacion. Se puede repetir.';
 comment on function comunidad.recibir_de_guia(uuid, text, text, text, text, text, text, text, text, text, bigint, bigint, integer, bigint, integer, bytea) is 'Puerta: copia o pone al día una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía. Lo más nuevo reemplaza, sin guardar lo de antes, y solo eso se revisa con las reglas del texto; lo más viejo no pisa. Lo que espera su corrección vuelve con el cambio que esperaba o uno más nuevo. Lo que el sitio dejó de publicar no vuelve.';
 

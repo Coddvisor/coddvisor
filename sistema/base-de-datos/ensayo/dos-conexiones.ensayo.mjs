@@ -733,6 +733,25 @@ describe('lo que carga el equipo con dos conexiones', () => {
     }
   });
 
+  test('alguien responde mientras se aparta la pregunta: la respuesta entra antes, o no entra, y al volver la cuenta es la de la base', async () => {
+    for (const apartaPrimero of [false, true]) {
+      const pregunta = randomUUID();
+      const raiz = await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, pregunta));
+      const luz = await persona('Luz');
+      const responder = (cx) => puerta.responder(cx, luz.cuenta, raiz);
+      const apartar = (cx) => puerta.apartarDeGuia(cx, pregunta, Date.UTC(2026, 10, 26));
+      const r = await (apartaPrimero ? aLaVez(apartar, responder) : aLaVez(responder, apartar));
+      assert.equal(codigo(r), apartaPrimero ? 'CV313' : null, apartaPrimero ? 'fuera de circulación no se responde' : 'la respuesta entró antes');
+      await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, pregunta,
+        { texto: 'Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con quien ya trabajaba conmigo?', cambiadaMs: Date.UTC(2026, 10, 27) }));
+      const hilo = await hiloDe(raiz);
+      assert.deepEqual([hilo.esta_en_circulacion, hilo.respuestas], [true, apartaPrimero ? 1 : 2]);
+      const [{ cuantas }] = await sql`select count(*)::int as cuantas from comunidad.aporte a
+                                      where a.raiz_id = ${raiz} and a.nivel = 1 and a.texto is not null`;
+      assert.equal(hilo.respuestas, cuantas, 'lo que contaría reconstruir_hilos');
+    }
+  });
+
   test('el sitio la quita mientras se aparta: en cualquier orden, termina quitada y no vuelve', async () => {
     for (const apartaPrimero of [true, false]) {
       const pregunta = randomUUID();
