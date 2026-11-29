@@ -16,7 +16,9 @@
 //     comparten el Worker y la función del servicio y lo guarda en los dos lados,
 //     sin escribirlo nunca en el registro ni en el repositorio.
 //   - comprobarLoPublicado: después de publicar, pide el panel como cualquiera
-//     desde afuera, sin secretos, y falla si no responde como el panel.
+//     desde afuera, sin secretos, y falla si no responde como el panel. Con la
+//     comunidad, hace las comprobaciones del paso 8.6 de la guía
+//     (comprobarLaComunidad) y dice un veredicto, sin fallar.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -25,8 +27,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
-  SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
 // para que lleven su mismo marco; y los orígenes del panel, de la comunidad y del
@@ -96,6 +98,28 @@ export const DESPLIEGUE = {
    * que se cortó después de tomarse espera la hora del ajuste.
    */
   relojDeLaCopia: '*/15 * * * *',
+  /**
+   * El registro del Worker en Workers Logs (LEEME.md, «El registro del Worker»):
+   * guarda lo que el Worker anota (anotar, en repartidor.ts: lo que falta en su
+   * configuración, la función que no respondió, cada vuelta del reloj que
+   * falló) para mirarlo después, no solo en vivo. Viene con el plan gratuito
+   * (developers.cloudflare.com/workers/observability/logs/workers-logs/, leída
+   * el 29-nov-2026).
+   *
+   * Sin la línea de cada pedido (invocation_logs: false): esa la escribe
+   * Cloudflare sola, una por pedido, con la dirección pedida (y con ella lo que
+   * alguien busca en la comunidad) y lo que Cloudflare sabe del pedido, y la
+   * guarda donde elija. Lo que anota el Worker no lleva la IP, las cookies, la
+   * consulta ni ningún secreto (una prueba lo exige). Lo que no se sabe es si
+   * Cloudflare le agrega a cada línea la dirección del pedido en que pasó: su
+   * documentación no lo dice (LEEME.md, «Lo que no está confirmado»). Se guarda
+   * cada línea (head_sampling_rate 1): el Worker anota solo cuando algo falla.
+   *
+   * Sin trazas (traces): anotarían cada pedido del Worker a la función, con su
+   * consulta. Mientras estén en prueba, «enabled» no las enciende, pero cuando
+   * dejen de estarlo podría: por eso se apagan por su nombre.
+   */
+  registro: { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false }, traces: { enabled: false } },
 } as const;
 
 /** Lo que entra en las páginas: qué carpeta del repositorio va a qué camino. */
@@ -304,6 +328,8 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
     },
     // El reloj de la copia de las guías, solo con la comunidad (pedirLaCopia).
     ...(comunidad === null ? {} : { triggers: { crons: [DESPLIEGUE.relojDeLaCopia] } }),
+    // Lo que el Worker anota queda guardado para mirarlo después (DESPLIEGUE.registro).
+    observability: DESPLIEGUE.registro,
     ratelimits: Object.values(FRENOS).map((f) => ({
       name: f.binding,
       namespace_id: f.espacio,
@@ -464,20 +490,39 @@ export async function publicar(opciones: OpcionesDePublicar): Promise<void> {
 
 /**
  * Lo que mira «Comprobar», el paso del flujo después de «Publicar», y cuánto
- * espera. Mira solo lo que garantiza este código: la raíz del panel la responde
- * el Worker, que lleva con ESTADO_HACIA_LA_PORTADA a PORTADA_DEL_PANEL (con la
+ * espera. Del panel, solo lo que garantiza este código: la raíz la responde el
+ * Worker, que lleva con ESTADO_HACIA_LA_PORTADA a PORTADA_DEL_PANEL (con la
  * dirección del panel equivocada, da su 404), y entrar lo sirven los archivos
- * fijos, como página. Con la comunidad, que una página suya salga como página y
- * sin el encabezado con que la función dice su tipo; eso es solo un aviso:
- * su dirección se conecta aparte, en Cloudflare (LEEME.md, paso 8.5), y la
- * comprueba a mano el paso 8.6. La guía dice estos mismos tiempos, con su
- * cuenta: una prueba exige que digan igual.
+ * fijos, como página. Con la comunidad, además, las comprobaciones del paso 8.6
+ * de la guía que no piden un navegador (comprobarLaComunidad), con un veredicto
+ * en palabras simples. Eso es solo un aviso, nunca un rojo: su dirección se
+ * conecta aparte, en Cloudflare (LEEME.md, paso 8.5). La guía dice estos mismos
+ * tiempos, con su cuenta: una prueba exige que digan igual.
  */
 export const COMPROBACION = {
   /** Con qué estado responde entrar cuando está: la página, sin redirección. */
   estadoDeEntrar: 200,
   /** La página de la comunidad que se pide, la misma del paso 8.6 de la guía. */
   paginaDeLaComunidad: CAMINOS.espacios,
+  /** Con qué estado puede responder esa página: 404 con la comunidad cerrada («La comunidad abre pronto»), 200 abierta. */
+  estadosDeLaComunidad: [200, 404] as readonly number[],
+  /** Con qué estado responde una dirección de la comunidad que no existe: la página «Esta página no existe». */
+  estadoDeLaQueNoExiste: 404,
+  /** Con qué estado responde Supabase a un HEAD, si le llega: no lo atiende (supabase.com/docs/guides/functions/status-codes). */
+  estadoDeSupabaseSinHead: 405,
+  /** Con qué estado sale el aviso del freno de los archivos fijos: la página, sin redirección. */
+  estadoDelAviso: 200,
+  /**
+   * Cómo empieza la dirección que no existe a la que se le pide un HEAD. Le
+   * sigue la hora en milésimas: es nueva cada vez y no puede estar guardada.
+   */
+  laQueNoExiste: '/comprobar-',
+  /**
+   * Cuántas veces se pide la página otra vez, como mucho, hasta que salga de lo
+   * guardado: el Worker la guarda después de responder, y el segundo pedido
+   * puede llegar antes.
+   */
+  intentosDeLoGuardado: 3,
   /**
    * Cuánto se espera antes del primer intento, en milisegundos. Cloudflare dice
    * que una publicación tarda en llegar a cada uno de sus centros de datos, y que
@@ -495,10 +540,11 @@ export const COMPROBACION = {
   esperaPorRespuestaMs: 10_000,
 } as const;
 
-/** Lo que se mira de una respuesta: su estado y sus encabezados. */
+/** Lo que se mira de una respuesta: su estado, sus encabezados y, solo si se pidió, su cuerpo. */
 export interface LoQueRespondio {
   readonly status: number;
   readonly headers: Headers;
+  readonly cuerpo?: string;
 }
 
 /** El tipo de una respuesta sin sus parámetros y en minúsculas: «text/html» de «text/html; charset=utf-8». */
@@ -539,16 +585,176 @@ export function revisarEntrar(r: LoQueRespondio, origen: string): string | null 
   return `${origen}${PORTADA_DEL_PANEL} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDeEntrar)} con una página (html)`;
 }
 
+// ---------- Comprobar la comunidad (paso 8.6) ----------
+
 /**
- * Una página de la comunidad: tiene que salir como página y sin el encabezado
- * con que la función dice su tipo, que el Worker quita. Su estado no importa: con
- * la comunidad cerrada, cada página responde 404 («La comunidad abre pronto»).
+ * Lo que salió mal en una comprobación de la comunidad: lo que se vio, en los
+ * términos de la guía, para quien revisa el registro; y qué quiere decir y qué
+ * hacer, en palabras simples, para quien no lee encabezados.
  */
-export function revisarLaPaginaDeLaComunidad(r: LoQueRespondio, direccion: string): string | null {
+export interface Falla {
+  readonly visto: string;
+  readonly queHacer: string;
+  /**
+   * Si pide no seguir: las pantallas del panel sin aislar o sin protección, o
+   * la página que se vería como código. Va primero en el veredicto, aunque haya
+   * salido mal después de otra.
+   */
+  readonly urgente?: boolean;
+}
+
+/** Si una comprobación no recibió respuesta, cuando la dirección ya había respondido. */
+const SE_CORTO = 'La comunidad dejó de responder a mitad de la comprobación. Corra otra vez la comprobación en unos minutos; si vuelve a pasar, avise.';
+
+/** Las partes de un encabezado, separadas por coma o punto y coma, y en minúsculas: así se busca «sandbox» en una política. */
+const partesDe = (r: LoQueRespondio, nombre: string): readonly string[] =>
+  (r.headers.get(nombre) ?? '').split(/[,;]/).map((parte) => parte.trim().toLowerCase()).filter((parte) => parte !== '');
+
+const POLITICA = 'content-security-policy';
+const TIPO_JSON = 'application/json';
+const QUEDARSE_EN_HTTPS = Object.keys(SOLO_CON_CIFRADO)[0] ?? 'strict-transport-security';
+const MAX_AGE_DE_HTTPS = /(?:^|;)\s*max-age=(\d+)/i;
+
+/**
+ * Si la respuesta le pide al navegador quedarse en https: con cualquier max-age
+ * mayor que 0. El Worker pone el suyo (SOLO_CON_CIFRADO), pero la zona de
+ * Cloudflare puede cambiarlo por el propio si alguien lo enciende en su panel, y
+ * eso no es una falla de la comunidad.
+ */
+const pideQuedarseEnHttps = (r: LoQueRespondio): boolean => Number(MAX_AGE_DE_HTTPS.exec(r.headers.get(QUEDARSE_EN_HTTPS) ?? '')?.[1] ?? '0') > 0;
+
+/**
+ * Qué quiere decir una página de la comunidad que no salió bien: los casos del
+ * paso 8.6 de la guía, en su orden y con lo que hay que hacer en cada uno.
+ */
+function queHacerConLaPagina(r: LoQueRespondio): Omit<Falla, 'visto'> {
+  const tipo = esenciaDelTipo(r.headers.get('content-type'));
+  const conSuPolitica = r.headers.get(POLITICA) === SEGURIDAD_DE_LA_COMUNIDAD[POLITICA];
+  if (tipo === esenciaDelTipo(TIPOS_DE_LA_COMUNIDAD.texto)) {
+    return { urgente: true, queHacer: 'Las páginas de la comunidad salen como texto: quien entre vería el código de la página. No siga: corra otra vez el paso 8.3 y avise.' };
+  }
+  if (tipo === TIPO_JSON && conSuPolitica) {
+    return { queHacer: 'El servicio no atiende la comunidad. Revise las tres variables (paso 8.1) y que el paso 8.2 haya terminado bien: el registro del servicio dice cuál falta o está mal escrita.' };
+  }
+  if (tipo === TIPO_JSON) {
+    return {
+      urgente: true,
+      queHacer: `El Worker no reconoce la dirección de la comunidad, y mientras tanto las pantallas del panel salen por ella sin protección. Casi siempre es ${VARIABLES.origenDeLaComunidad} mal escrita: siga el paso 8.6 para este caso, que empieza por quitar el dominio.`,
+    };
+  }
+  if (r.status >= PRIMER_ESTADO_DE_FALLA && esPagina(r)) {
+    return { queHacer: 'La comunidad responde «Algo falló de nuestro lado»: lo más común es que la función no arranque. El registro del servicio dice por qué; si no dice nada, mire el del Worker.' };
+  }
+  return { queHacer: 'Las páginas de la comunidad no salen como deben. No siga y avise.' };
+}
+
+/**
+ * Una página de la comunidad (paso 8.6, la primera comprobación): tiene que
+ * salir como página, con 404 si está cerrada o 200 si está abierta, con la
+ * seguridad que pone el Worker (la política de la comunidad y quedarse en
+ * https) y sin el encabezado con que la función dice su tipo, que el Worker quita.
+ */
+export function revisarLaPaginaDeLaComunidad(r: LoQueRespondio, direccion: string): Falla | null {
   const faltas: string[] = [];
   if (!esPagina(r)) faltas.push(`salió con ${tipoQueTrae(r)} y no como página (html)`);
+  if (!COMPROBACION.estadosDeLaComunidad.includes(r.status)) faltas.push('con un estado que no es 404 (cerrada) ni 200 (abierta)');
+  const sinSeguridad = Object.entries(SEGURIDAD_DE_LA_COMUNIDAD).filter(([nombre, valor]) => r.headers.get(nombre) !== valor).map(([nombre]) => nombre);
+  if (sinSeguridad.length > 0) faltas.push(`sin ${sinSeguridad.join(' ni ')} de la comunidad`);
+  if (!pideQuedarseEnHttps(r)) faltas.push(`sin ${QUEDARSE_EN_HTTPS} con un max-age`);
   if (r.headers.has(ENCABEZADOS.tipo)) faltas.push(`trae ${ENCABEZADOS.tipo}, que el Worker quita`);
-  return faltas.length === 0 ? null : `${direccion} respondió ${String(r.status)}: ${faltas.join(', y ')}`;
+  if (faltas.length === 0) return null;
+  return { visto: `${direccion} respondió ${String(r.status)}: ${faltas.join(', ')}`, ...queHacerConLaPagina(r) };
+}
+
+/**
+ * Entrar, pedida por la dirección de la comunidad: la sirven los archivos fijos,
+ * y tiene que salir aislada (OFICINA_FUERA_DE_SU_DIRECCION, que pone _headers):
+ * «sandbox» en su política, después de la del panel, y «noindex».
+ */
+export function revisarElAislamiento(r: LoQueRespondio, direccion: string): Falla | null {
+  const faltan = Object.entries(OFICINA_FUERA_DE_SU_DIRECCION)
+    .filter(([nombre, valor]) => !partesDe(r, nombre).includes(valor.toLowerCase()))
+    .map(([nombre, valor]) => `${valor} en ${nombre}`);
+  if (faltan.length === 0) return null;
+  return {
+    visto: `${direccion} respondió ${String(r.status)} sin ${faltan.join(' ni ')}`,
+    queHacer: 'Las pantallas del panel salen por la dirección de la comunidad sin su aislamiento. No siga: quite el dominio de la comunidad («Para dejar de atender la comunidad», en el paso 8) y avise.',
+    urgente: true,
+  };
+}
+
+/**
+ * Un HEAD a una dirección que no existe ni está guardada, como el de quien
+ * revisa si un enlace sirve: el Worker se lo pide a la función como GET, y
+ * responde la página «Esta página no existe», sin cuerpo.
+ */
+export function revisarLaQueNoExiste(r: LoQueRespondio, direccion: string): Falla | null {
+  if (r.status === COMPROBACION.estadoDeLaQueNoExiste && esPagina(r)) return null;
+  return {
+    visto: `un HEAD a ${direccion} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDeLaQueNoExiste)} con una página (html)`,
+    queHacer: r.status === COMPROBACION.estadoDeSupabaseSinHead
+      ? 'Un pedido HEAD, el de quien revisa si un enlace sirve, llega hasta Supabase y recibe un error. Avise.'
+      : 'Una dirección de la comunidad que no existe no responde con la página «Esta página no existe». Avise.',
+  };
+}
+
+const MAX_AGE = /(?:^|,)\s*max-age=(\d+)/i;
+
+/** Si el navegador no guarda la respuesta: max-age=0, como el servicio marca lo que Cloudflare puede guardar. */
+const elNavegadorNoLaGuarda = (r: LoQueRespondio): boolean => MAX_AGE.exec(r.headers.get('cache-control') ?? '')?.[1] === '0';
+
+/**
+ * La misma página, pedida dos veces: la segunda sale de lo guardado (con
+ * ENCABEZADOS.guardada), y las dos le dicen al navegador que no la guarde
+ * (max-age=0). Si el navegador la guardara, lo retirado seguiría a la vista.
+ */
+export function revisarLoGuardado(primera: LoQueRespondio, segunda: LoQueRespondio, direccion: string): Falla | null {
+  const faltas: string[] = [];
+  for (const [cual, r] of [['la primera', primera], ['la segunda', segunda]] as const) {
+    if (!elNavegadorNoLaGuarda(r)) faltas.push(`${cual} trae cache-control: ${r.headers.get('cache-control') ?? 'nada'}, sin max-age=0`);
+  }
+  const enElNavegador = faltas.length > 0;
+  const deLoGuardado = segunda.headers.get(ENCABEZADOS.guardada) === SALIO_DE_LO_GUARDADO;
+  if (!deLoGuardado) faltas.push(`la segunda no trae ${ENCABEZADOS.guardada}: ${SALIO_DE_LO_GUARDADO}`);
+  if (faltas.length === 0) return null;
+  return {
+    visto: `${direccion}, pedida dos veces: ${faltas.join(', y ')}`,
+    queHacer: enElNavegador
+      ? 'El navegador guardaría las páginas de la comunidad: lo que se retire seguiría a la vista para quien ya lo abrió. Avise.'
+      : `La memoria de ${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)} segundos no guarda: cada persona que lea haría trabajar a la función y a la base. Avise.`,
+  };
+}
+
+/**
+ * robots.txt: le pide a los buscadores que no guarden la búsqueda y les da la
+ * lista de páginas en la dirección de la comunidad, la misma que usó el
+ * repartidor. Si da otra, el servicio guardó otro origen de la comunidad.
+ */
+export function revisarRobots(r: LoQueRespondio, origen: string, direccion: string): Falla | null {
+  const lineas = (r.cuerpo ?? '').split(/\r?\n/).map((linea) => linea.trim());
+  const sinBuscar = `Disallow: ${CAMINOS.buscar}`;
+  const mapa = `Sitemap: ${origen}${CAMINOS.mapa}`;
+  const faltan = [sinBuscar, mapa].filter((linea) => !lineas.includes(linea));
+  if (r.status === 200 && faltan.length === 0) return null;
+  const otroMapa = faltan.includes(mapa) ? lineas.find((linea) => linea.toLowerCase().startsWith('sitemap:')) : undefined;
+  return {
+    visto: `${direccion} respondió ${String(r.status)}${faltan.length === 0 ? '' : ` sin ${faltan.map((linea) => `«${linea}»`).join(' ni ')}`}${otroMapa === undefined ? '' : `: dice «${otroMapa}»`}`,
+    queHacer: otroMapa === undefined
+      ? 'robots.txt no les dice a los buscadores lo que debe. Avise.'
+      : 'robots.txt les da a los buscadores otra dirección que la de la comunidad: el servicio guardó otra. Corra otra vez el paso 8.2.',
+  };
+}
+
+/**
+ * El aviso del freno, que sirven los archivos fijos desde su .html: si no sale
+ * como página, el Worker no lo encuentra y quien lee vería el freno en JSON.
+ */
+export function revisarElAviso(r: LoQueRespondio, direccion: string): Falla | null {
+  if (r.status === COMPROBACION.estadoDelAviso && esPagina(r)) return null;
+  return {
+    visto: `${direccion} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDelAviso)} con una página (html)`,
+    queHacer: 'El aviso «Hay mucha gente consultando» no está donde lo busca el Worker: cuando el freno corte, quien lee vería un código en vez del aviso. Avise.',
+  };
 }
 
 /**
@@ -566,6 +772,19 @@ export function direccionesPublicadas(configuracion: unknown): { readonly panel:
   return { panel, comunidad: leer(DEL_WORKER.comunidad) };
 }
 
+/**
+ * La dirección de la comunidad que se comprueba a mano (comprobar.ts
+ * --comunidad), desde su origen, leído como lo lee el servicio.
+ */
+export function direccionDeLaComunidadParaComprobar(origen: string): string {
+  const normal = normalizarOrigen(origen);
+  const url = normal === null ? null : new URL(normal);
+  if (url === null || url.port !== '' || !esNombreDeDireccion(url.hostname)) {
+    throw new Error('Después de --comunidad va el origen de la comunidad, como https://comunidad.coddvisor.com: con https, sin ruta ni barra al final.');
+  }
+  return url.hostname;
+}
+
 /** Por qué no respondió un pedido, con su causa (en Node, fetch dice «fetch failed» y la causa va aparte). */
 function motivo(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
@@ -581,17 +800,33 @@ export interface OpcionesDeComprobar {
   readonly dormir?: (ms: number) => Promise<void>;
   /** Lo que se escribe en el registro de la corrida. */
   readonly informar?: (mensaje: string) => void;
+  /** La hora, en milésimas: hace nueva cada vez la dirección que no existe. */
+  readonly ahora?: () => number;
 }
 
 const dormirDeVerdad = (ms: number): Promise<void> => new Promise((listo) => { setTimeout(listo, ms); });
+const informarDeVerdad = (mensaje: string): void => { console.log(mensaje); };
 
-/** Pide una dirección como cualquiera desde afuera: sin seguir la redirección y con su tope de espera. Si no respondió, lo dice. */
-async function pedirSinSeguir(pedir: NonNullable<OpcionesDeComprobar['pedir']>, direccion: string): Promise<LoQueRespondio | string> {
+/**
+ * Pide una dirección como cualquiera desde afuera: sin seguir la redirección y
+ * con su tope de espera. El cuerpo se suelta, salvo que se pida. Si no respondió,
+ * lo dice.
+ */
+async function pedirSinSeguir(
+  pedir: NonNullable<OpcionesDeComprobar['pedir']>, direccion: string, { metodo = 'GET', conCuerpo = false }: { readonly metodo?: string; readonly conCuerpo?: boolean } = {},
+): Promise<LoQueRespondio | string> {
   let r: Response;
   try {
-    r = await pedir(direccion, { redirect: 'manual', signal: AbortSignal.timeout(COMPROBACION.esperaPorRespuestaMs) });
+    r = await pedir(direccion, { method: metodo, redirect: 'manual', signal: AbortSignal.timeout(COMPROBACION.esperaPorRespuestaMs) });
   } catch (error) {
     return `${direccion} no respondió (${motivo(error)})`;
+  }
+  if (conCuerpo) {
+    try {
+      return { status: r.status, headers: r.headers, cuerpo: await r.text() };
+    } catch (error) {
+      return `${direccion} no terminó de responder (${motivo(error)})`;
+    }
   }
   // Lo que importa está en el estado y los encabezados: el cuerpo se suelta.
   try {
@@ -603,15 +838,102 @@ async function pedirSinSeguir(pedir: NonNullable<OpcionesDeComprobar['pedir']>, 
 }
 
 /** Prueba hasta que pase o se acaben los intentos, con su espera entre uno y otro. null si pasó; si no, lo último que vio. */
-async function hastaQuePase(que: string, probar: () => Promise<string | null>, dormir: (ms: number) => Promise<void>, informar: (mensaje: string) => void): Promise<string | null> {
+async function hastaQuePase(
+  que: string, probar: () => Promise<string | null>, dormir: (ms: number) => Promise<void>, informar: (mensaje: string) => void, intentos: number = COMPROBACION.intentos,
+): Promise<string | null> {
   let visto: string | null = null;
-  for (let intento = 1; intento <= COMPROBACION.intentos; intento += 1) {
+  for (let intento = 1; intento <= intentos; intento += 1) {
     if (intento > 1) await dormir(COMPROBACION.esperaEntreIntentosMs);
     visto = await probar();
     if (visto === null) return null;
-    informar(`${que}, intento ${String(intento)} de ${String(COMPROBACION.intentos)}: ${visto}.`);
+    informar(`${que}, intento ${String(intento)} de ${String(intentos)}: ${visto}.`);
   }
   return visto;
+}
+
+/** El veredicto de la comunidad: si pasó todo, y qué quiere decir, en una frase que no pide leer encabezados. */
+export interface VeredictoDeLaComunidad {
+  readonly lista: boolean;
+  readonly veredicto: string;
+}
+
+/**
+ * Las comprobaciones del paso 8.6 de la guía que no piden un navegador, en su
+ * orden, como cualquiera desde afuera: la página (hasta que responda bien,
+ * porque la versión nueva tarda en llegar), entrar aislada, un HEAD a una
+ * dirección nueva, la misma página otra vez (que salga de lo guardado),
+ * robots.txt y el aviso del freno. Escribe en el registro qué salió bien (✔) y
+ * qué no (✘), y termina con un solo veredicto: o está lista, o qué hacer con lo
+ * primero que salió mal. Si la dirección no responde nunca, no sigue: todavía
+ * no está conectada. Nunca lanza.
+ */
+export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad, ahora = Date.now }: Omit<OpcionesDeComprobar, 'configuracion'> & { readonly comunidad: string }): Promise<VeredictoDeLaComunidad> {
+  const origen = origenDe(comunidad);
+  const pagina = `${origen}${COMPROBACION.paginaDeLaComunidad}`;
+  const fallas: Falla[] = [];
+  let pasaron = 0;
+  const anotar = (que: string, falla: Falla | null): void => {
+    if (falla === null) {
+      pasaron += 1;
+      informar(`✔ ${que}.`);
+    } else {
+      fallas.push(falla);
+      informar(`✘ ${que}: ${falla.visto}.`);
+    }
+  };
+  const revisar = async (que: string, direccion: string, revisarla: (r: LoQueRespondio) => Falla | null, opciones: { readonly metodo?: string; readonly conCuerpo?: boolean } = {}): Promise<void> => {
+    const r = await pedirSinSeguir(pedir, direccion, opciones);
+    anotar(que, typeof r === 'string' ? { visto: r, queHacer: SE_CORTO } : revisarla(r));
+  };
+  informar(`Se comprueba la comunidad en ${origen}, como el paso 8.6 de la guía.`);
+
+  const ultima: { respuesta: LoQueRespondio | string; falla: Falla | null } = { respuesta: '', falla: null };
+  await hastaQuePase('La comunidad', async () => {
+    ultima.respuesta = await pedirSinSeguir(pedir, pagina);
+    ultima.falla = typeof ultima.respuesta === 'string' ? { visto: ultima.respuesta, queHacer: SE_CORTO } : revisarLaPaginaDeLaComunidad(ultima.respuesta, pagina);
+    return ultima.falla?.visto ?? null;
+  }, dormir, informar);
+  const primera = ultima.respuesta;
+  if (typeof primera === 'string') {
+    return {
+      lista: false,
+      veredicto: `La comunidad todavía no responde en ${origen}. Si todavía no agregó su dominio al Worker (paso 8.5), es lo esperado. ` +
+        `Si ya lo agregó, compare primero esta dirección con la que agregó: si no son iguales, ${VARIABLES.origenDeLaComunidad} está mal escrita, ` +
+        'y mientras tanto las pantallas del panel salen sin protección por la que agregó: siga el paso 8.6 para este caso, que empieza por quitar el dominio. ' +
+        'Si son iguales, espere unos minutos, que el certificado tarda, y compruebe otra vez.',
+    };
+  }
+  anotar(`${pagina} sale como página, con la seguridad de la comunidad`, ultima.falla);
+
+  await revisar(`${PORTADA_DEL_PANEL} sale aislada por la dirección de la comunidad`, `${origen}${PORTADA_DEL_PANEL}`, (r) => revisarElAislamiento(r, `${origen}${PORTADA_DEL_PANEL}`));
+  const nueva = `${origen}${COMPROBACION.laQueNoExiste}${String(ahora())}`;
+  await revisar('Un HEAD a una dirección que no existe responde «Esta página no existe»', nueva, (r) => revisarLaQueNoExiste(r, nueva), { metodo: 'HEAD' });
+
+  if (ultima.falla === null) {
+    const guardada: { falla: Falla | null } = { falla: null };
+    await hastaQuePase('Lo guardado', async () => {
+      const segunda = await pedirSinSeguir(pedir, pagina);
+      guardada.falla = typeof segunda === 'string' ? { visto: segunda, queHacer: SE_CORTO } : revisarLoGuardado(primera, segunda, pagina);
+      return guardada.falla?.visto ?? null;
+    }, dormir, informar, COMPROBACION.intentosDeLoGuardado);
+    anotar(`${pagina}, pedida otra vez, sale de lo guardado, y el navegador no la guarda`, guardada.falla);
+  } else {
+    informar('– Lo guardado no se comprueba: la página no salió bien.');
+  }
+
+  const robots = `${origen}${CAMINOS.robots}`;
+  await revisar(`${CAMINOS.robots} lleva la dirección de la comunidad`, robots, (r) => revisarRobots(r, origen, robots), { conCuerpo: true });
+  const aviso = `${origen}${AVISOS_DE_LA_COMUNIDAD.demasiados}`;
+  await revisar('El aviso del freno sale como página', aviso, (r) => revisarElAviso(r, aviso));
+
+  // Lo que pide no seguir va primero; lo demás, en el orden del paso 8.6.
+  const [primeraFalla] = [...fallas.filter((f) => f.urgente === true), ...fallas.filter((f) => f.urgente !== true)];
+  if (primeraFalla === undefined) {
+    return { lista: true, veredicto: `La comunidad está lista: pasó las ${String(pasaron)} comprobaciones del paso 8.6 en ${origen}. Falta solo lo que se mira en el navegador, en el mismo paso.` };
+  }
+  const mas = fallas.length - 1;
+  const ademas = mas === 0 ? '' : ` Además, ${mas === 1 ? 'otra comprobación no salió bien' : `otras ${String(mas)} comprobaciones no salieron bien`}: arregle esto primero y compruebe otra vez.`;
+  return { lista: false, veredicto: `La comunidad no está lista. ${primeraFalla.queHacer}${ademas}` };
 }
 
 /**
@@ -619,10 +941,10 @@ async function hastaQuePase(que: string, probar: () => Promise<string | null>, d
  * espera a que la versión nueva llegue, y prueba el panel hasta que responde
  * como el panel. Si se acaban los intentos, lanza un error que dice qué vio y
  * qué hacer (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la
- * comunidad, prueba después una página suya y devuelve lo que vio como aviso,
- * sin lanzar: su dirección se conecta aparte.
+ * comunidad, después la comprueba (comprobarLaComunidad) y devuelve su
+ * veredicto, sin lanzar: su dirección se conecta aparte.
  */
-export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = (m: string): void => { console.log(m); } }: OpcionesDeComprobar): Promise<{ readonly avisoDeLaComunidad: string | null }> {
+export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad, ahora = Date.now }: OpcionesDeComprobar): Promise<{ readonly comunidad: VeredictoDeLaComunidad | null }> {
   const { panel, comunidad } = direccionesPublicadas(configuracion);
   const origen = origenDe(panel);
   informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}.`);
@@ -643,18 +965,17 @@ export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormi
       'Si respondió 403, mire antes en Cloudflare, Security → Events, si le pidió a la máquina de GitHub que pruebe que es una persona: entonces el panel puede estar bien.');
   }
   informar(`El panel responde como el panel: ${origen}/ lleva a ${PORTADA_DEL_PANEL}, y ${PORTADA_DEL_PANEL} sale como página.`);
-  if (comunidad === null) return { avisoDeLaComunidad: null };
+  if (comunidad === null) return { comunidad: null };
+  return { comunidad: await comprobarLaComunidad({ comunidad, pedir, dormir, informar, ahora }) };
+}
 
-  const pagina = `${origenDe(comunidad)}${COMPROBACION.paginaDeLaComunidad}`;
-  const deLaComunidad = await hastaQuePase('La comunidad', async () => {
-    const r = await pedirSinSeguir(pedir, pagina);
-    return typeof r === 'string' ? r : revisarLaPaginaDeLaComunidad(r, pagina);
-  }, dormir, informar);
-  if (deLaComunidad === null) {
-    informar(`La comunidad responde como página en ${pagina}.`);
-    return { avisoDeLaComunidad: null };
-  }
-  return {
-    avisoDeLaComunidad: `La comunidad no responde como página: ${deLaComunidad}. Si todavía no agregó su dominio al Worker (LEEME.md, paso 8.5), es lo esperado. Si ya lo agregó, haga las comprobaciones del paso 8.6.`,
-  };
+/**
+ * Una línea que GitHub muestra en el resumen de la corrida sin hacerla fallar:
+ * una nota (notice) o un aviso (warning), con su título. GitHub corta el mensaje
+ * en un salto de línea y lee «%» como el comienzo de un código: se escriben con
+ * su código (docs.github.com, «Workflow commands for GitHub Actions»).
+ */
+export function anotacionDeGitHub(tipo: 'notice' | 'warning', titulo: string, texto: string): string {
+  const escapar = (t: string): string => t.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  return `::${tipo} title=${escapar(titulo).replace(/:/g, '%3A').replace(/,/g, '%2C')}::${escapar(texto)}`;
 }
