@@ -8,9 +8,8 @@
 // rol lo podría todo). Las puertas de la copia se usan como el servicio: con el
 // rol de entrada y su firma, cada una en su transacción.
 //
-// Lo que esta base en memoria no ve: dos copias a la vez de la misma pregunta.
-// Chocan en la misma fila porque su id sale de la pregunta del sitio; se prueba
-// con dos conexiones en base-de-datos/ensayo/.
+// Lo que esta base en memoria no ve: dos copias a la vez de la misma pregunta,
+// o una copia y un quitar. Se prueba con dos conexiones en base-de-datos/ensayo/.
 
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -21,14 +20,18 @@ import { firmar, instalarLlaveDePrueba, ROL_DE_ENTRADA } from './apoyo.mjs';
 
 const PERMISO_DENEGADO = '42501';
 const VIOLA_CHEQUEO = '23514';
+const VIOLA_CLAVE_FORANEA = '23503';
 const LIBRO_SOLO_SE_ANEXA = 'CV002';
 const FIRMA_INVALIDA = 'CV104';
 const ESPACIO_INVALIDO = 'CV311';
 const TEXTO_INVALIDO = 'CV312';
+const RESPUESTA_NO_ELEGIBLE = 'CV317';
+const TRANSACCION_COMPARTIDA = 'CV324';
 const TEXTO_CON_ENLACE = 'CV327';
 const GUIA_DESCONOCIDA = 'CV330';
 const FUENTES_INVALIDAS = 'CV331';
 const CARGA_INVALIDA = 'CV332';
+const CARGA_DESATADA = 'CV333';
 
 const u = (valor) => Buffer.from(valor.replaceAll('-', ''), 'hex');
 const t = (texto) => (texto == null ? Buffer.alloc(0) : Buffer.from(texto, 'utf8'));
@@ -56,6 +59,23 @@ async function codigo(accion) {
   }
 }
 
+// Algo hecho por el rol de la comunidad, en una transacción que se confirma,
+// como en la migración que carga.
+function comoLaComunidad(accion) {
+  return comoQuienMigra(async () => {
+    await db.exec('begin');
+    try {
+      await db.exec('set local role coddvisor_comunidad');
+      const r = await accion();
+      await db.exec('commit');
+      return r;
+    } catch (error) {
+      await db.exec('rollback');
+      throw error;
+    }
+  });
+}
+
 // ---------------------------------------------------------------------------
 // La carga, como en la migración que la usa
 // ---------------------------------------------------------------------------
@@ -70,26 +90,17 @@ const EJEMPLO = {
   fechas: ['2026-11-19', '2026-11-22', '2026-11-19'],
 };
 
-function cargar(datos = {}) {
+const cargar = (datos = {}) => {
   const d = { ...EJEMPLO, ...datos };
-  return comoQuienMigra(async () => {
-    await db.exec('begin');
-    try {
-      await db.exec('set local role coddvisor_comunidad');
-      const { rows: [r] } = await db.query('select comunidad.cargar_del_equipo($1, $2, $3, $4, $5, $6, $7::text[], $8::date[]) as id',
-        [d.pais, d.codigo, d.espacio, d.segundo, d.pregunta, d.respuesta, d.guias, d.fechas]);
-      await db.exec('commit');
-      return r.id;
-    } catch (error) {
-      await db.exec('rollback');
-      throw error;
-    }
-  });
-}
+  return comoLaComunidad(async () => (await db.query(
+    'select comunidad.cargar_del_equipo($1, $2, $3, $4, $5, $6, $7::text[], $8::date[]) as id',
+    [d.pais, d.codigo, d.espacio, d.segundo, d.pregunta, d.respuesta, d.guias, d.fechas])).rows[0].id);
+};
 
 // ---------------------------------------------------------------------------
 // La copia de las guías, como la llama el servicio
 // ---------------------------------------------------------------------------
+const AYER = Date.now() - 86_400_000;
 const DEL_SITIO = {
   pais: 'PE',
   ruta: '/blog/remype/',
@@ -100,31 +111,34 @@ const DEL_SITIO = {
   region: 'arequipa',
   tamano: '2-5',
   respuesta: 'Su ayudante conserva el régimen general, porque ya trabajaba con usted antes de la inscripción.',
-  publicadaMs: Date.now() - 86_400_000,
+  publicadaMs: AYER,
+  cambiadaMs: AYER,
   tambien: 3,
 };
 
 function camposDeRecibir(p) {
   return [u(p.id), t(p.pais), t(p.ruta), t(p.texto), t(p.nombre), t(p.rol), t(p.rubro), t(p.region), t(p.tamano),
-    t(p.respuesta), largo(p.publicadaMs), entero(p.tambien)];
+    t(p.respuesta), largo(p.publicadaMs), largo(p.cambiadaMs), entero(p.tambien)];
 }
+
+const SQL_DE_RECIBIR = 'select comunidad.recibir_de_guia($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) as id';
+const argumentosDeRecibir = (p, firma) => [p.id, p.pais, p.ruta, p.texto, p.nombre, p.rol, p.rubro, p.region, p.tamano, p.respuesta,
+  p.publicadaMs, p.cambiadaMs, p.tambien, ...(firma ?? firmar('comunidad_recibir_de_guia', camposDeRecibir(p)))];
 
 async function recibir(datos = {}, { firma } = {}) {
   const p = { id: randomUUID(), ...DEL_SITIO, ...datos };
-  const { rows: [r] } = await db.query(
-    'select comunidad.recibir_de_guia($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) as id',
-    [p.id, p.pais, p.ruta, p.texto, p.nombre, p.rol, p.rubro, p.region, p.tamano, p.respuesta, p.publicadaMs, p.tambien,
-      ...(firma ?? firmar('comunidad_recibir_de_guia', camposDeRecibir(p)))]);
+  const { rows: [r] } = await db.query(SQL_DE_RECIBIR, argumentosDeRecibir(p, firma));
   return { ...p, aporte: r.id };
 }
 
-const quitar = (pregunta, pais = 'PE') => db.query('select comunidad.quitar_de_guia($1, $2, $3, $4, $5)',
-  [pregunta, pais, ...firmar('comunidad_quitar_de_guia', [u(pregunta), t(pais)])]);
+const SQL_DE_QUITAR = 'select comunidad.quitar_de_guia($1, $2, $3, $4, $5)';
+const quitar = (pregunta, pais = 'PE') => db.query(SQL_DE_QUITAR, [pregunta, pais, ...firmar('comunidad_quitar_de_guia', [u(pregunta), t(pais)])]);
+const idDeLaGuia = async (pregunta, sufijo = '') => (await leer(`select comunidad.id_de_lo_cargado('guia', $1) as id`, [pregunta + sufijo]))[0].id;
 
-// Lo que se lee, como lo lee la aplicación.
+// Lo que se lee, como lo lee la aplicación (las ediciones, como quien migra: son reservadas).
 const aporte = async (id) => (await db.query('select * from comunidad.aporte where id = $1', [id])).rows[0];
 const respuestasDe = async (raiz) => (await db.query('select * from comunidad.aporte where raiz_id = $1 and nivel = 1 order by id', [raiz])).rows;
-const ediciones = async (id) => (await db.query('select numero, texto from comunidad.edicion where aporte_id = $1 order by numero', [id])).rows;
+const ediciones = (id) => leer('select numero, texto from comunidad.edicion where aporte_id = $1 order by numero', [id]);
 const fuentes = async (id, numero) => (await db.query(
   `select guia_codigo, fecha_guia_verificada::text as fecha from comunidad.fuente
    where aporte_id = $1 and numero_de_edicion = $2 order by orden`, [id, numero])).rows;
@@ -132,6 +146,7 @@ const filasDelHilo = async (raiz) => (await db.query(
   'select espacio_codigo, es_principal, respuestas, esta_en_circulacion, esta_sin_responder from comunidad.hilo where raiz_id = $1 order by es_principal desc',
   [raiz])).rows;
 const elegidaDe = async (pregunta) => (await db.query('select respuesta_id from comunidad.respuesta_elegida where id = $1', [pregunta])).rows[0]?.respuesta_id ?? null;
+const firmaDe = (a) => [a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo, a.firma_de_guia_rubro_codigo, a.firma_de_guia_region_codigo, a.firma_de_guia_tamano_codigo];
 
 before(async () => {
   db = await crearBase();
@@ -165,15 +180,11 @@ describe('las preguntas de ejemplo', () => {
   test('carga la pregunta y la respuesta del equipo, en su tema y en el de su rubro, sin elegirla', async () => {
     const id = await cargar();
     const p = await aporte(id);
-    assert.equal(p.autoria_codigo, 'equipo');
-    assert.equal(p.origen_codigo, 'contenido_inicial');
-    assert.equal(p.origen_clave, 'planilla-01');
-    assert.equal(p.guia_codigo, null, 'sus guías están en las fuentes');
-    assert.equal(p.texto, EJEMPLO.pregunta);
+    assert.deepEqual([p.autoria_codigo, p.origen_codigo, p.origen_clave, p.guia_codigo, p.texto, p.numero_de_edicion],
+      ['equipo', 'contenido_inicial', 'planilla-01', null, EJEMPLO.pregunta, 1]);
     assert.ok(Math.abs(new Date(p.publicado_en).getTime() - Date.now()) < 60_000, 'con la hora real de la carga');
     const [r] = await respuestasDe(id);
-    assert.equal(r.autoria_codigo, 'equipo');
-    assert.equal(r.texto, EJEMPLO.respuesta);
+    assert.deepEqual([r.autoria_codigo, r.texto, r.numero_de_edicion], ['equipo', EJEMPLO.respuesta, 1]);
     assert.equal(await elegidaDe(id), null, 'nadie preguntó de verdad: nadie eligió');
     assert.deepEqual((await filasDelHilo(id)).map((h) => [h.espacio_codigo, h.es_principal, h.respuestas, h.esta_sin_responder]),
       [['planilla', true, 1, false], ['bodega', false, 1, false]]);
@@ -191,24 +202,25 @@ describe('las preguntas de ejemplo', () => {
     assert.deepEqual(await ediciones(id), [{ numero: 1, texto: EJEMPLO.pregunta }], 'la pregunta también tiene su edición');
   });
 
-  test('se puede repetir: con lo mismo no hace nada', async () => {
+  test('se puede repetir: con lo mismo no cambia nada, ni el aporte, ni sus ediciones, ni sus fuentes', async () => {
     const id = await cargar({ codigo: 'planilla-03' });
-    const antes = await aporte(id);
+    const [r] = await respuestasDe(id);
+    const antes = [(await aporte(id)).version, r.version];
     assert.equal(await cargar({ codigo: 'planilla-03' }), id);
-    const despues = await aporte(id);
-    assert.equal(despues.version, antes.version);
-    assert.equal((await respuestasDe(id)).length, 1);
-    assert.equal((await ediciones((await respuestasDe(id))[0].id)).length, 1);
+    const [despues] = await respuestasDe(id);
+    assert.deepEqual([(await aporte(id)).version, despues.version], antes);
+    assert.equal((await ediciones(id)).length, 1);
+    assert.equal((await ediciones(r.id)).length, 1);
+    assert.equal((await fuentes(r.id, 1)).length, 3);
   });
 
-  test('con otro texto anexa una edición: la misma dirección y la misma hora, y el texto de antes queda', async () => {
+  test('con otro texto anexa una edición: la misma dirección y la misma hora, y el texto de antes queda en lo reservado', async () => {
     const id = await cargar({ codigo: 'planilla-04' });
     const [r] = await respuestasDe(id);
     const otra = 'Le paga la liquidación dentro de las 48 horas después de que se va. Revísela con su contador.';
     assert.equal(await cargar({ codigo: 'planilla-04', respuesta: otra }), id);
-    const despues = (await respuestasDe(id))[0];
-    assert.equal(despues.id, r.id);
-    assert.equal(despues.texto, otra);
+    const [despues] = await respuestasDe(id);
+    assert.deepEqual([despues.id, despues.texto, despues.numero_de_edicion], [r.id, otra, 2]);
     assert.equal(despues.publicado_en.getTime(), r.publicado_en.getTime());
     assert.deepEqual((await ediciones(r.id)).map((e) => e.texto), [EJEMPLO.respuesta, otra]);
     assert.equal((await fuentes(r.id, 2)).length, 3, 'la edición nueva lleva sus fuentes');
@@ -223,10 +235,11 @@ describe('las preguntas de ejemplo', () => {
     assert.equal((await fuentes(r.id, 1)).length, 3, 'las de antes quedan');
   });
 
-  test('una guía que no se verifica contra una norma va sin fecha', async () => {
+  test('una guía que no se verifica contra una norma va sin fecha; una que sí, siempre con la suya', async () => {
     const id = await cargar({ codigo: 'caja-01', espacio: 'caja', segundo: 'minimarket', guias: ['cierre-de-caja'], fechas: [null] });
     const [r] = await respuestasDe(id);
     assert.deepEqual(await fuentes(r.id, 1), [{ guia_codigo: 'cierre-de-caja', fecha: null }]);
+    assert.equal(await codigo(() => cargar({ codigo: 'x-00', guias: ['remype'], fechas: [null] })), FUENTES_INVALIDAS);
   });
 
   test('las fuentes son guías del catálogo, de a pares con una fecha en que se verificaron, sin repetir', async () => {
@@ -257,9 +270,74 @@ describe('las preguntas de ejemplo', () => {
     assert.equal(await codigo(() => cargar({ codigo: 'planilla-06', segundo: null })), CARGA_INVALIDA);
   });
 
-  test('una carga que falla no deja nada', async () => {
-    assert.equal(await codigo(() => cargar({ codigo: 'x-30', fechas: ['2026-11-19', '2026-11-22', '2026-01-01'] })), GUIA_DESCONOCIDA);
-    assert.equal((await leer(`select count(*)::int as n from comunidad.aporte where origen_clave like 'x-30%'`))[0].n, 0);
+  test('una carga que falla después de escribir no deja nada', async () => {
+    // Escribe la pregunta, su edición y sus listas, y falla al revisar el espacio de lo ya cargado.
+    await cargar({ codigo: 'planilla-10' });
+    const antes = await leer(`select count(*)::int as n from comunidad.edicion`);
+    assert.equal(await codigo(() => comoLaComunidad(async () => {
+      await db.query(`select comunidad.cargar_del_equipo('PE', 'planilla-11', 'planilla', null, $1, $2, '{remype}', '{2026-11-19}')`,
+        [EJEMPLO.pregunta, EJEMPLO.respuesta]);
+      await db.query(`select comunidad.cargar_del_equipo('PE', 'planilla-10', 'caja', null, $1, $2, '{remype}', '{2026-11-19}')`,
+        [EJEMPLO.pregunta, EJEMPLO.respuesta]);
+    })), CARGA_INVALIDA);
+    assert.equal((await leer(`select count(*)::int as n from comunidad.aporte where origen_clave like 'planilla-11%'`))[0].n, 0);
+    assert.deepEqual(await leer(`select count(*)::int as n from comunidad.edicion`), antes);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('lo que la base hace imposible en lo de ejemplo', () => {
+  // Cada intento, por el rol de la comunidad, en su transacción.
+  const intentar = (sql, parametros) => codigo(() => comoLaComunidad(() => db.query(sql, parametros)));
+
+  test('el aporte lleva siempre el texto y el número de su última edición', async () => {
+    const id = await cargar({ codigo: 'planilla-20' });
+    assert.equal(await intentar(`update comunidad.aporte set texto = 'Otro texto de la pregunta' where id = $1`, [id]), CARGA_DESATADA);
+    assert.equal(await intentar(`insert into comunidad.edicion (aporte_id, numero, texto) values ($1, 2, 'Otro texto de la pregunta')`, [id]), CARGA_DESATADA);
+    assert.equal(await intentar(`update comunidad.aporte set numero_de_edicion = 2 where id = $1`, [id]), CARGA_DESATADA);
+    assert.equal(await intentar(`update comunidad.aporte set numero_de_edicion = null where id = $1`, [id]), VIOLA_CHEQUEO);
+  });
+
+  test('una respuesta de ejemplo no queda sin fuentes, ni una fuente cuelga de otra cosa', async () => {
+    const id = await cargar({ codigo: 'planilla-21' });
+    const [r] = await respuestasDe(id);
+    assert.equal(await codigo(() => comoLaComunidad(async () => {
+      await db.query(`insert into comunidad.edicion (aporte_id, numero, texto) values ($1, 2, 'Una respuesta sin fuentes, a mano.')`, [r.id]);
+      await db.query(`update comunidad.aporte set texto = 'Una respuesta sin fuentes, a mano.', numero_de_edicion = 2 where id = $1`, [r.id]);
+    })), CARGA_DESATADA);
+    const fuenteDe = (aporteId, pais, nivel) => intentar(
+      `insert into comunidad.fuente (id, aporte_id, pais_codigo, origen_codigo, nivel, numero_de_edicion, orden, guia_codigo, fecha_guia_verificada)
+       values (gen_random_uuid(), $1, $2, 'contenido_inicial', $3, 1, 9, 'igv', '2026-11-19')`, [aporteId, pais, nivel]);
+    assert.equal(await fuenteDe(id, 'PE', 1), VIOLA_CLAVE_FORANEA, 'la pregunta no tiene fuentes');
+    assert.equal(await fuenteDe(r.id, 'CO', 1), VIOLA_CLAVE_FORANEA, 'una guía de otro país');
+    const { aporte: copiada } = await recibir();
+    const [rc] = await respuestasDe(copiada);
+    assert.equal(await fuenteDe(rc.id, 'PE', 1), VIOLA_CLAVE_FORANEA, 'lo copiado de una guía no tiene fuentes');
+  });
+
+  test('una pregunta de ejemplo no tiene respuesta elegida', async () => {
+    const id = await cargar({ codigo: 'planilla-22' });
+    const [r] = await respuestasDe(id);
+    assert.equal(await intentar(`insert into comunidad.respuesta_elegida (id, tipo_codigo, respuesta_id, nivel_de_la_respuesta, elegida_en)
+                                 values ($1, 'pregunta', $2, 1, now())`, [id, r.id]), RESPUESTA_NO_ELEGIBLE);
+  });
+
+  test('lo de ejemplo no lleva guía en el aporte, lo copiado de una guía sí, en su tema, y la fecha vive solo en las fuentes', async () => {
+    const id = await cargar({ codigo: 'planilla-23' });
+    assert.equal(await intentar(`update comunidad.aporte set guia_codigo = 'remype' where id = $1`, [id]), VIOLA_CHEQUEO);
+    assert.equal(await intentar(`update comunidad.aporte set fecha_guia_verificada = '2026-11-19' where id = $1`, [id]), VIOLA_CHEQUEO);
+    const { aporte: copiada } = await recibir();
+    assert.equal(await intentar(`update comunidad.aporte set guia_codigo = null where id = $1`, [copiada]), VIOLA_CHEQUEO);
+    assert.equal(await intentar(`update comunidad.aporte set espacio_codigo = 'caja' where id = $1`, [copiada]), VIOLA_CLAVE_FORANEA);
+  });
+
+  test('si lo de ejemplo sale de circulación, su texto no queda en nada que lea la aplicación', async () => {
+    const id = await cargar({ codigo: 'planilla-24' });
+    const [r] = await respuestasDe(id);
+    await comoLaComunidad(() => db.query('select comunidad.sacar_de_circulacion($1)', [r.id]));
+    assert.equal((await aporte(r.id)).texto, null);
+    assert.equal((await aporte(r.id)).numero_de_edicion, 1, 'sigue atada a su edición, que es reservada');
+    assert.equal(await codigo(() => db.query('select * from comunidad.edicion limit 1')), PERMISO_DENEGADO);
   });
 });
 
@@ -275,34 +353,15 @@ describe('quién puede cargar', () => {
     }
   });
 
-  test('la aplicación lee las ediciones y las fuentes, pero no las escribe; nadie las cambia', async () => {
-    const id = await cargar({ codigo: 'planilla-07' });
+  test('la aplicación lee las fuentes pero no las escribe; no lee las ediciones ni la copia; nadie las cambia', async () => {
+    const id = await cargar({ codigo: 'planilla-25' });
     const [r] = await respuestasDe(id);
-    assert.equal((await ediciones(r.id)).length, 1);
-    assert.equal(await codigo(() => db.query(`insert into comunidad.edicion (id, aporte_id, autoria_codigo, numero, texto) values (gen_random_uuid(), $1, 'equipo', 9, 'otro texto')`, [r.id])), PERMISO_DENEGADO);
-    assert.equal(await codigo(() => db.query(`update comunidad.edicion set texto = 'otro'`)), PERMISO_DENEGADO);
+    assert.equal((await fuentes(r.id, 1)).length, 3);
+    assert.equal(await codigo(() => db.query('select * from comunidad.edicion limit 1')), PERMISO_DENEGADO);
+    assert.equal(await codigo(() => db.query('select * from comunidad.copia_de_guia limit 1')), PERMISO_DENEGADO);
+    assert.equal(await codigo(() => db.query(`update comunidad.fuente set orden = 9`)), PERMISO_DENEGADO);
     assert.equal(await codigo(() => comoQuienMigra(() => db.query(`update comunidad.edicion set texto = 'otro' where aporte_id = $1`, [r.id]))), LIBRO_SOLO_SE_ANEXA);
     assert.equal(await codigo(() => comoQuienMigra(() => db.query(`delete from comunidad.fuente where aporte_id = $1`, [r.id]))), LIBRO_SOLO_SE_ANEXA);
-  });
-
-  test('solo lo del equipo tiene ediciones', async () => {
-    const { aporte: pregunta } = await recibir();
-    assert.equal(await codigo(() => comoQuienMigra(() => db.query(
-      `insert into comunidad.edicion (id, aporte_id, autoria_codigo, numero, texto) values (gen_random_uuid(), $1, 'guia', 1, 'otro texto')`,
-      [pregunta]))), VIOLA_CHEQUEO);
-    assert.deepEqual(await ediciones(pregunta), [], 'la pregunta de una guía la escribió una persona');
-  });
-
-  test('lo de ejemplo no lleva guía en el aporte, lo copiado de una guía sí, y la fecha vive solo en las fuentes', async () => {
-    const id = await cargar({ codigo: 'planilla-08' });
-    for (const sql of [
-      `update comunidad.aporte set guia_codigo = 'remype' where id = $1`,
-      `update comunidad.aporte set fecha_guia_verificada = '2026-11-19' where id = $1`,
-    ]) {
-      assert.equal(await codigo(() => comoQuienMigra(() => db.query(sql, [id]))), VIOLA_CHEQUEO, sql);
-    }
-    const { aporte: copiada } = await recibir();
-    assert.equal(await codigo(() => comoQuienMigra(() => db.query(`update comunidad.aporte set guia_codigo = null where id = $1`, [copiada]))), VIOLA_CHEQUEO);
   });
 });
 
@@ -311,69 +370,76 @@ describe('la copia de las preguntas de las guías', () => {
   test('copia la pregunta en el tema de su guía, con la firma del sitio y la respuesta del equipo elegida', async () => {
     const p = await recibir();
     const q = await aporte(p.aporte);
-    assert.equal(q.autoria_codigo, 'guia');
-    assert.equal(q.origen_codigo, 'guia');
-    assert.equal(q.origen_clave, p.id);
-    assert.equal(q.guia_codigo, 'remype');
-    assert.equal(q.espacio_codigo, 'planilla');
-    assert.equal(q.segundo_espacio_codigo, null);
-    assert.deepEqual([q.firma_de_guia_nombre, q.firma_de_guia_rol_codigo, q.firma_de_guia_rubro_codigo, q.firma_de_guia_region_codigo, q.firma_de_guia_tamano_codigo],
-      ['Rosa', 'duena', 'bodega', 'arequipa', '2-5']);
+    assert.deepEqual([q.autoria_codigo, q.origen_codigo, q.origen_clave, q.guia_codigo, q.espacio_codigo, q.segundo_espacio_codigo, q.numero_de_edicion],
+      ['guia', 'guia', p.id, 'remype', 'planilla', null, null]);
+    assert.deepEqual(firmaDe(q), ['Rosa', 'duena', 'bodega', 'arequipa', '2-5']);
     assert.equal(q.tambien_en_la_guia, 3);
     assert.equal(q.publicado_en.getTime(), p.publicadaMs, 'con la hora en que el sitio la publicó');
     const [r] = await respuestasDe(p.aporte);
-    assert.equal(r.autoria_codigo, 'equipo');
-    assert.equal(r.texto, DEL_SITIO.respuesta);
+    assert.deepEqual([r.autoria_codigo, r.texto, r.guia_codigo], ['equipo', DEL_SITIO.respuesta, 'remype']);
     assert.equal(await elegidaDe(p.aporte), r.id, 'aquí sí preguntó una persona');
-    assert.deepEqual(await ediciones(r.id), [{ numero: 1, texto: DEL_SITIO.respuesta }]);
+    assert.deepEqual(await ediciones(r.id), [], 'lo copiado no tiene historial');
     assert.deepEqual((await filasDelHilo(p.aporte)).map((h) => [h.espacio_codigo, h.respuestas, h.esta_sin_responder]), [['planilla', 1, false]]);
   });
 
-  test('sin firma en el sitio, sin firma aquí; lo que la comunidad no conoce de la firma se calla', async () => {
+  test('sin firma en el sitio, sin firma aquí; lo que la comunidad no conoce se calla, y el tamaño solo acompaña al negocio', async () => {
     const sin = await recibir({ nombre: null, rol: null, rubro: null, region: null, tamano: null });
-    const q = await aporte(sin.aporte);
-    assert.deepEqual([q.firma_de_guia_nombre, q.firma_de_guia_rol_codigo, q.firma_de_guia_rubro_codigo, q.firma_de_guia_region_codigo, q.firma_de_guia_tamano_codigo],
-      [null, null, null, null, null]);
-    const rara = await aporte((await recibir({ rol: 'astronauta', rubro: 'nave', region: 'marte', tamano: '1000' })).aporte);
-    assert.deepEqual([rara.firma_de_guia_nombre, rara.firma_de_guia_rol_codigo, rara.firma_de_guia_rubro_codigo, rara.firma_de_guia_region_codigo, rara.firma_de_guia_tamano_codigo],
-      ['Rosa', null, null, null, null]);
+    assert.deepEqual(firmaDe(await aporte(sin.aporte)), [null, null, null, null, null]);
+    const rara = await recibir({ rol: 'astronauta', rubro: 'nave', region: 'marte', tamano: '2-5' });
+    assert.deepEqual(firmaDe(await aporte(rara.aporte)), ['Rosa', null, null, null, null], 'sin negocio que acompañar, el tamaño se calla');
+    const grande = await recibir({ tamano: '16+' });
+    assert.deepEqual(firmaDe(await aporte(grande.aporte)), ['Rosa', 'duena', 'bodega', 'arequipa', null], 'un tamaño que no se publica');
   });
 
   test('se puede repetir: con lo mismo no cambia nada', async () => {
     const p = await recibir();
-    const antes = await aporte(p.aporte);
-    await recibir({ id: p.id, publicadaMs: p.publicadaMs });
-    assert.equal((await aporte(p.aporte)).version, antes.version);
+    const antes = [(await aporte(p.aporte)).version, (await respuestasDe(p.aporte))[0].version];
+    await recibir({ id: p.id });
+    assert.deepEqual([(await aporte(p.aporte)).version, (await respuestasDe(p.aporte))[0].version], antes);
     assert.equal((await respuestasDe(p.aporte)).length, 1);
   });
 
-  test('pone al día «A mí también me pasa», el texto corregido (sin guardar el de antes) y la respuesta por su edición', async () => {
-    const p = await recibir();
+  test('un cambio más nuevo del sitio reemplaza la pregunta y la respuesta, sin guardar lo de antes', async () => {
+    const p = await recibir({ texto: 'Mi bodega se inscribió en el REMYPE. Mi ayudante, con DNI 41234567, ¿qué régimen tiene?',
+      respuesta: 'Rosa, su ayudante con DNI 41234567 conserva el régimen general.' });
     const corregida = 'Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con quien entró antes?';
     const otra = 'Quien ya trabajaba con usted antes de la inscripción conserva el régimen general.';
-    await recibir({ id: p.id, publicadaMs: p.publicadaMs, tambien: 7, texto: corregida, respuesta: otra });
+    await recibir({ id: p.id, texto: corregida, respuesta: otra, tambien: 7, cambiadaMs: AYER + 60_000 });
     const q = await aporte(p.aporte);
-    assert.equal(q.tambien_en_la_guia, 7);
-    assert.equal(q.texto, corregida);
-    assert.deepEqual(await ediciones(p.aporte), [], 'el texto de la persona no se guarda en ninguna edición');
     const [r] = await respuestasDe(p.aporte);
-    assert.equal(r.texto, otra);
-    assert.deepEqual((await ediciones(r.id)).map((e) => e.texto), [DEL_SITIO.respuesta, otra]);
-    const busca = await db.query(`select id from comunidad.aporte where busqueda @@ comunidad.para_buscar(comunidad.busqueda_de('PE'), 'quien entró antes') and id = $1`, [p.aporte]);
-    assert.equal(busca.rows.length, 1, 'la búsqueda encuentra el texto corregido');
+    assert.deepEqual([q.texto, q.tambien_en_la_guia, r.texto], [corregida, 7, otra]);
+    const conElDni = await leer(`select 'aporte' as donde from comunidad.aporte where texto like '%41234567%'
+                                 union all select 'edicion' from comunidad.edicion where texto like '%41234567%'
+                                 union all select 'retirado' from comunidad.texto_retirado where texto like '%41234567%'`);
+    assert.deepEqual(conElDni, [], 'el DNI no queda en ningún lado');
+    const busca = await db.query(`select id from comunidad.aporte where busqueda @@ comunidad.para_buscar(comunidad.busqueda_de('PE'), '41234567')`);
+    assert.equal(busca.rows.length, 0);
+  });
+
+  test('una lista más vieja no pisa una corrección: solo sube «A mí también me pasa»', async () => {
+    const p = await recibir();
+    const corregida = 'Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con quien entró antes?';
+    await recibir({ id: p.id, texto: corregida, cambiadaMs: AYER + 60_000 });
+    await recibir({ id: p.id, tambien: 9 });
+    const q = await aporte(p.aporte);
+    assert.deepEqual([q.texto, q.tambien_en_la_guia], [corregida, 9]);
+    await recibir({ id: p.id, texto: corregida, cambiadaMs: AYER + 60_000, tambien: 4 });
+    assert.equal((await aporte(p.aporte)).tambien_en_la_guia, 9, 'lo que en el sitio solo crece no baja');
   });
 
   test('una hora del sitio en el futuro queda en la de la base', async () => {
-    const p = await recibir({ publicadaMs: Date.now() + 86_400_000 });
+    const manana = Date.now() + 86_400_000;
+    const p = await recibir({ publicadaMs: manana, cambiadaMs: manana });
     assert.ok((await aporte(p.aporte)).publicado_en.getTime() <= Date.now());
   });
 
-  test('una guía que no está en el catálogo, o un texto que no cumple, no se copia', async () => {
+  test('una guía que no está en el catálogo, un texto que no cumple o un dato que falta no se copian', async () => {
     assert.equal(await codigo(() => recibir({ ruta: '/blog/no-existe/' })), GUIA_DESCONOCIDA);
     assert.equal(await codigo(() => recibir({ pais: 'CO' })), GUIA_DESCONOCIDA);
     assert.equal(await codigo(() => recibir({ respuesta: 'Vea https://www.sunat.gob.pe para más.' })), TEXTO_CON_ENLACE);
     assert.equal(await codigo(() => recibir({ texto: 'Corta' })), TEXTO_INVALIDO);
     assert.equal(await codigo(() => recibir({ tambien: -1 })), CARGA_INVALIDA);
+    assert.equal(await codigo(() => recibir({ cambiadaMs: AYER - 1 })), CARGA_INVALIDA, 'no cambió antes de publicarse');
   });
 
   test('pide la firma del servicio sobre todo lo que recibe', async () => {
@@ -381,38 +447,72 @@ describe('la copia de las preguntas de las guías', () => {
     const firma = firmar('comunidad_recibir_de_guia', camposDeRecibir(p));
     assert.equal(await codigo(() => recibir({ id: p.id, nombre: 'Otra' }, { firma })), FIRMA_INVALIDA);
     assert.equal(await codigo(() => recibir({ id: p.id, tambien: 4 }, { firma })), FIRMA_INVALIDA);
+    assert.equal(await codigo(() => recibir({ id: p.id, cambiadaMs: AYER + 1 }, { firma })), FIRMA_INVALIDA);
     assert.equal(await codigo(() => recibir({ id: p.id }, { firma: firmar('comunidad_publicar', camposDeRecibir(p)) })), FIRMA_INVALIDA);
   });
 
-  test('lo que el sitio ya no publica sale de circulación, su texto a lo reservado, y no vuelve', async () => {
+  test('lo que el sitio ya no publica sale de circulación con su respuesta, sus textos a lo reservado, y no vuelve', async () => {
     const p = await recibir();
+    const [r] = await respuestasDe(p.aporte);
     await quitar(p.id);
     const q = await aporte(p.aporte);
-    assert.notEqual(q.retirado_en, null);
-    assert.equal(q.texto, null);
+    const despues = await aporte(r.id);
+    assert.deepEqual([q.texto, despues.texto], [null, null]);
+    assert.notEqual(despues.retirado_en, null, 'la respuesta del equipo también sale');
     assert.deepEqual((await filasDelHilo(p.aporte)).map((h) => h.esta_en_circulacion), [false]);
-    assert.equal((await leer('select texto from comunidad.texto_retirado where aporte_id = $1', [p.aporte]))[0].texto, DEL_SITIO.texto);
+    assert.deepEqual((await leer('select texto from comunidad.texto_retirado where aporte_id = any($1::uuid[]) order by texto', [[p.aporte, r.id]])).map((x) => x.texto).sort(),
+      [DEL_SITIO.texto, DEL_SITIO.respuesta].sort());
     await quitar(p.id);
-    await recibir({ id: p.id, publicadaMs: p.publicadaMs });
+    await recibir({ id: p.id, texto: 'Ahora sin nada personal, ¿qué pasa con mi ayudante?', cambiadaMs: Date.now() });
     assert.equal((await aporte(p.aporte)).texto, null, 'si el sitio la vuelve a publicar, la copia no la resucita');
-    await quitar(randomUUID());
+  });
+
+  test('quitar antes de la primera copia queda anotado: una lista vieja no la trae', async () => {
+    const pregunta = randomUUID();
+    await quitar(pregunta);
+    await recibir({ id: pregunta });
+    assert.equal(await aporte(await idDeLaGuia(pregunta)), undefined);
   });
 
   test('quitar pide la firma del servicio y solo quita lo copiado de una guía', async () => {
-    const id = await cargar({ codigo: 'planilla-09' });
     const pregunta = randomUUID();
-    assert.equal(await codigo(() => db.query('select comunidad.quitar_de_guia($1, $2, $3, $4, $5)',
-      [pregunta, 'PE', ...firmar('comunidad_quitar_de_guia', [u(randomUUID()), t('PE')])])), FIRMA_INVALIDA);
-    await quitar(id);
+    assert.equal(await codigo(() => db.query(SQL_DE_QUITAR, [pregunta, 'PE', ...firmar('comunidad_quitar_de_guia', [u(randomUUID()), t('PE')])])), FIRMA_INVALIDA);
+    // Un aporte de ejemplo cuyo id coincidiera con el de una pregunta del sitio no se toca: solo lo de origen guía.
+    const id = await cargar({ codigo: 'planilla-26' });
+    const deUnaGuia = await idDeLaGuia('planilla-26');
+    assert.notEqual(deUnaGuia, id);
+    assert.equal(await codigo(() => quitar(pregunta, 'XX')), GUIA_DESCONOCIDA);
+    await quitar(randomUUID());
     assert.equal((await aporte(id)).retirado_en, null);
   });
 
-  test('las dos puertas van firmadas para la aplicación, y no dentro de un negocio abierto', async () => {
-    const { rows } = await leer(`
+  // Lo de no trabajar con un negocio abierto lo prueba comunidad.test.mjs en la pieza común
+  // (comunidad.sin_negocio_abierto); aquí, que las dos puertas la llaman.
+  test('las dos puertas no corren dentro de un negocio abierto ni después de algo que va solo', async () => {
+    const p = { id: randomUUID(), ...DEL_SITIO };
+    for (const [sql, args] of [[SQL_DE_RECIBIR, () => argumentosDeRecibir(p)],
+      [SQL_DE_QUITAR, () => [p.id, 'PE', ...firmar('comunidad_quitar_de_guia', [u(p.id), t('PE')])]]]) {
+      await db.exec('begin');
+      try {
+        await db.query(`select set_config('coddvisor.va_sola', 'si', true)`);
+        assert.equal(await codigo(() => db.query(sql, args())), TRANSACCION_COMPARTIDA);
+      } finally {
+        await db.exec('rollback');
+      }
+      const { rows: [{ dentro }] } = await leer(`select pg_get_functiondef(p.oid) like '%sin_negocio_abierto%' as dentro
+        from pg_proc p where p.oid = $1::regprocedure`, [sql.includes('recibir')
+        ? 'comunidad.recibir_de_guia(uuid, text, text, text, text, text, text, text, text, text, bigint, bigint, integer, bigint, integer, bytea)'
+        : 'comunidad.quitar_de_guia(uuid, text, bigint, integer, bytea)']).then((rows) => ({ rows }));
+      assert.equal(dentro, true);
+    }
+  });
+
+  test('las dos puertas van firmadas para la aplicación; la carga, solo para el rol de la comunidad', async () => {
+    const rows = await leer(`
       select p.proname, p.prosecdef, r.rolname as dueno,
              has_function_privilege('coddvisor_app', p.oid, 'execute') as app
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
-      where n.nspname = 'comunidad' and p.proname in ('recibir_de_guia', 'quitar_de_guia', 'cargar_del_equipo') order by 1`).then((rows) => ({ rows }));
+      where n.nspname = 'comunidad' and p.proname in ('recibir_de_guia', 'quitar_de_guia', 'cargar_del_equipo') order by 1`);
     assert.deepEqual(rows.map((r) => [r.proname, r.prosecdef, r.dueno, r.app]), [
       ['cargar_del_equipo', false, 'coddvisor_comunidad', false],
       ['quitar_de_guia', true, 'coddvisor_comunidad', true],

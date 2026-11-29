@@ -394,8 +394,8 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 | `mis_sin_firma` | Con las llaves del navegador (hasta 50), lo sin firma de esta cuenta y cómo está, con el texto de lo que espera | `comunidad_mis_sin_firma` |
 | `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: anula lo que esperaba de quien pidió que la olviden, o pone un retiro o una elección sin firma que ya toca, o saca algo de lo que espera, al azar entre lo que ya llegó. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
 | `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar, nunca el de lo retirado (hasta 100 por llamada). Lo que muestra un escalón y el rubro amplio de un rubro no cambian (CV328): se archivan | `comunidad_caso_de` |
-| `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: pone al día el texto (sin guardar el de antes, como el sitio), la firma y el «A mí también me pasa», y la respuesta por una edición nueva. De la firma, un código que la comunidad no conoce se calla. Lo que salió de circulación no vuelve. Una guía que no está en el catálogo falla (CV330) y se intenta de nuevo en la copia siguiente | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
-| `quitar_de_guia` | Saca de circulación la pregunta de una guía que el sitio ya no publica (la archivó, por ejemplo por traer datos de una persona). Se puede repetir | `comunidad_quitar_de_guia`, con la pregunta y el país |
+| `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: con un cambio más nuevo en el sitio (la marca firmada), reemplaza la pregunta, la firma y la respuesta sin guardar lo de antes, como el sitio; con uno igual o más viejo, solo sube el «A mí también me pasa». De la firma, un código que la comunidad no conoce se calla, y el tamaño solo va si se publica y acompaña al negocio. Lo que el sitio quitó no vuelve. Una guía que no está en el catálogo (CV330) o un texto que no cumple las reglas de todos falla, y se intenta de nuevo en la copia siguiente | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
+| `quitar_de_guia` | Saca de circulación, con su respuesta, la pregunta de una guía que el sitio ya no publica (la archivó, por ejemplo por traer datos de una persona), y lo anota aunque nunca se haya copiado. Se puede repetir | `comunidad_quitar_de_guia`, con la pregunta y el país |
 
 Desde la decisión g de la etapa 2, `comunidad.descripcion_de` (hasta 100
 perfiles por llamada, CV308) también es una puerta, firmada como `caso_de`
@@ -412,18 +412,28 @@ migra en la migración que carga (`grant ... with set true`, y se retira al
 final). Va así porque todo aporte nace por `comunidad.al_nacer_un_aporte`, que
 es de ese rol, y en Supabase quien migra no hereda sus permisos.
 
-**Lo que carga el equipo, desde la cuarta solicitud de la etapa 2.** Lo que
-escribe el equipo nace con su primera edición (`comunidad.edicion`, común, solo
-se anexa), y el aporte lleva siempre el texto de la última: rehacer una
-respuesta anexa otra, con la misma dirección y sus «Me sirvió». Las guías de
-donde sale cada edición de una respuesta de ejemplo, en orden y con la fecha de
-la guía que se usó, están en `comunidad.fuente` (común, solo se anexa): de ahí
-sale «Sale de», porque el texto no lleva enlaces. Cada fecha en que una guía se
-verificó está en `comunidad.guia_verificada` (catálogo, solo se anexa), y una
-fuente solo cita una de esas fechas: la respuesta cuya fuente es más vieja que
-la última fecha de su guía quedó para revisar. En el aporte, `guia_codigo` dice
-solo dónde se hizo una pregunta copiada de una guía, y `fecha_guia_verificada`
-queda siempre vacía (decisiones de la fundadora del 29-nov-2026).
+**Lo que carga el equipo, desde la cuarta solicitud de la etapa 2.** Cada texto
+que el equipo escribe para lo de ejemplo es una edición (`comunidad.edicion`,
+reservada, solo se anexa), y el aporte lleva el número y el texto de la última:
+rehacer una respuesta anexa otra, con la misma dirección y sus «Me sirvió». Es
+reservada porque un texto que sale de circulación no puede seguir a la vista en
+sus ediciones. Las guías de donde sale cada edición de una respuesta de ejemplo,
+en orden y con la fecha de la guía que se usó, están en `comunidad.fuente`
+(común, solo se anexa): de ahí sale «Sale de», porque el texto no lleva
+enlaces. Cada fecha en que una guía se verificó está en
+`comunidad.guia_verificada` (catálogo, solo se anexa); una fuente cita una de
+esas fechas, y la lleva siempre si la guía se verifica contra una norma. La
+respuesta cuya fuente es más vieja que la última fecha de su guía quedó para
+revisar. Al terminar cada transacción, la base revisa que lo de ejemplo siga
+atado a su última edición y a sus fuentes (CV333), y una pregunta de ejemplo no
+tiene respuesta elegida. Lo copiado de una guía no tiene historial: se
+reemplaza en su lugar, como en el sitio, que no guarda lo que corrige. De cada
+pregunta del sitio, `comunidad.copia_de_guia` (reservada) guarda el último
+cambio copiado y si el sitio la quitó: una lista vieja no pisa una corrección, y
+lo quitado no vuelve. En el aporte, `guia_codigo` dice solo dónde se hizo una
+pregunta copiada de una guía, que va en el tema de esa guía, y
+`fecha_guia_verificada` queda siempre vacía (decisiones de la fundadora del
+29-nov-2026).
 
 **Lo publicado, desde la etapa 2**
 ([comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), secciones 4 a 8):
@@ -696,8 +706,7 @@ Las excepciones las saca la base de un dato que ya existe, con un UUID versión
 8 (el SHA-256 de lo que lo define), y no llevan la hora: la combinación de la
 descripción (`comunidad.conteo_reservado`), la fila de un hilo en un espacio
 (`comunidad.hilo`), y lo que carga el equipo o se copia de una guía, que sale
-de su origen y de su clave (`comunidad.id_de_lo_cargado`), con sus ediciones y
-sus fuentes. Lo sin firma usa UUID versión 4, al azar: su fila
+de su origen y de su clave (`comunidad.id_de_lo_cargado`), con sus fuentes. Lo sin firma usa UUID versión 4, al azar: su fila
 reservada (`comunidad.sin_firma`, que la tabla comprueba) y su id público, que
 la base sortea en la tanda. Uno con la hora diría cuándo se escribió, y uno que
 saliera del id reservado lo uniría con su fila. `respuesta_elegida` y
@@ -835,8 +844,9 @@ es una falta, y una de la lista que no exista también. Entra a la lista con su
 porqué, y lo aprueba el fundador. (Cambio del 27-nov-2026, etapa 1 de la
 comunidad. El 28-nov-2026, con la etapa 2, entran `comunidad.aporte`,
 `comunidad.respuesta_elegida`, `comunidad.hilo` y `comunidad.conteo_de_aporte`.
-El 29-nov-2026, con la cuarta solicitud de la etapa 2, `comunidad.edicion` y
-`comunidad.fuente`. Pendiente de su aprobación.)
+El 29-nov-2026, con la cuarta solicitud de la etapa 2, `comunidad.fuente`; y a
+la lista de control, `comunidad.edicion` y `comunidad.copia_de_guia`. Pendiente de
+su aprobación.)
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
@@ -909,7 +919,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | La lista de páginas para los buscadores en varias partes (un índice de listas): hoy `/sitemap.xml` lleva las 5000 publicaciones más nuevas | Cuando la comunidad pase de 5000 publicaciones en circulación |
 | Que la fundadora decida cómo firma quien publica en el espacio de su rubro o de su región (decisión h de comunidad-etapa-2.md). Hoy las páginas callan lo del negocio cuando el espacio diría algo que su descripción no dice (`modulos/comunidad/dominio/negocio.ts`) | Antes de abrir para escribir (tercera solicitud de la etapa 2) |
 | Que el índice de los espacios muestre las regiones y «Oportunidades» (decisión i). La puerta deja publicar ahí y sus páginas existen, pero el índice muestra los temas y los rubros | Decisión de la fundadora, antes de abrir para escribir |
-| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Faltan: la función pública y paginada del sitio; el servicio que copia cada hora, quita lo que el sitio ya no publica solo después de leer la lista entera, y muestra «Sale de» y el aviso de la respuesta vieja; y la migración de las preguntas de ejemplo, armada por `herramientas/comunidad/armar-carga.mjs` | Solicitudes 2 a 4 de «Lo que carga el equipo» (cuarta de la etapa 2 de la comunidad) |
+| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Faltan: la función pública y paginada del sitio, con la marca del último cambio de cada pregunta; el servicio que copia cada hora, quita lo que el sitio ya no publica solo después de leer la lista entera, y muestra «Sale de» y el aviso de la respuesta vieja; y la migración de las preguntas de ejemplo, armada por `herramientas/comunidad/armar-carga.mjs` | Solicitudes 2 a 4 de «Lo que carga el equipo» (cuarta de la etapa 2 de la comunidad) |
 | Borrar el lazo de lo sin firma cuando vence su plazo legal (`comunidad.sin_firma.lazo_borrado_en` nace vacío) | Primer trabajo de fondo (decisión 7) y el plazo que fije el abogado (N7) |
 | Los topes por día de lo que se publica, que en lo sin firma se aplicarán al salir en la tanda, y la confirmación de N4, que en lo sin firma vivirá en lo reservado | Etapa 4 de la comunidad |
 | Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados, para que su fila no diga a qué hora actuó cada quien. Hoy se mueven al momento | Etapa 4 de la comunidad |

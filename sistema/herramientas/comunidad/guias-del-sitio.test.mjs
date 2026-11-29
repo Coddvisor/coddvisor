@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { literal, sqlDeLasGuias } from './armar-carga.mjs';
+import { literal, sqlDeLasGuias, yaCargado } from './armar-carga.mjs';
 import { guiasDelSitio, leerArticulo, leerHerramientas, leerTemas } from './guias-del-sitio.mjs';
 
 const TEMAS = leerTemas(`export const temas = [
@@ -47,5 +47,26 @@ describe('el SQL que arma', () => {
     assert.equal(literal(null), 'null');
     const sql = sqlDeLasGuias('PE', [{ codigo: 'a', ruta: '/blog/a/', titulo: "La 'a'", tema: 'caja', verificada: null }]);
     assert.match(sql, /\('PE', 'a', '\/blog\/a\/', 'La ''a''', 'caja', 'tema'\);/);
+  });
+
+  test('sin fechas no arma un INSERT vacío', () => {
+    const sql = sqlDeLasGuias('PE', [{ codigo: 'a', ruta: '/blog/a/', titulo: 'A', tema: 'caja', verificada: null }]);
+    assert.doesNotMatch(sql, /guia_verificada/);
+  });
+
+  test('imprime solo lo que falta: lo que ya armó en una migración lo reconoce', () => {
+    const guias = [
+      { codigo: 'a', ruta: '/blog/a/', titulo: "La 'a'", tema: 'caja', verificada: '2026-11-19' },
+      { codigo: 'b', ruta: '/blog/b/', titulo: 'B', tema: 'caja', verificada: '2026-11-20' },
+    ];
+    const antes = sqlDeLasGuias('PE', guias.slice(0, 1));
+    const cargado = yaCargado([`-- una migración\n${antes}\n`]);
+    assert.deepEqual([...cargado.guias], ['PE|a']);
+    assert.deepEqual([...cargado.fechas], ['PE|a|2026-11-19']);
+    const despues = sqlDeLasGuias('PE', [{ ...guias[0], verificada: '2026-12-01' }, guias[1]], cargado);
+    assert.match(despues, /\('PE', 'b', '\/blog\/b\/', 'B', 'caja', 'tema'\);/);
+    assert.doesNotMatch(despues, /'PE', 'a', '\/blog/, 'la guía a ya está');
+    assert.match(despues, /\('PE', 'a', '2026-12-01'\),/, 'su fecha nueva sí');
+    assert.equal(sqlDeLasGuias('PE', guias.slice(0, 1), cargado), '');
   });
 });
