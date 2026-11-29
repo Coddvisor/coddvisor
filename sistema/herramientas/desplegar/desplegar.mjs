@@ -25,10 +25,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { leerConfiguracion, VARIABLES } from '../../aplicaciones/servicio/configuracion.ts';
+import { leerConfiguracion, leerLaComunidad, VARIABLES } from '../../aplicaciones/servicio/configuracion.ts';
 import {
   COMPROBACION, COMPROBACION_POR_EL_REPARTIDOR, DEL_ENTORNO, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO,
-  NUNCA_LOS_CARGA_EL_FLUJO, SECRETOS_QUE_CARGA_EL_FLUJO, SECRETOS_QUE_DEBEN_ESTAR, SUPABASE, VARIABLES_QUE_CARGA_EL_FLUJO,
+  NUNCA_LOS_CARGA_EL_FLUJO, SECRETOS_QUE_CARGA_EL_FLUJO, SECRETOS_QUE_DEBEN_ESTAR, SUPABASE, VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO, VARIABLES_QUE_CARGA_EL_FLUJO,
 } from './configuracion.mjs';
 import { direccionDeLaFuncion, direccionDelProyecto } from './supabase.ts';
 
@@ -92,7 +92,8 @@ export function revisarLaComprobacion(entorno) {
  * Revisa las variables del entorno de GitHub antes de tocar nada. Devuelve el
  * proyecto, la región, lo que se va a guardar y la lista de lo que falta o no
  * sirve, sin repetir ningún valor. Es la revisión de «revisar» y «guardar»: la
- * única que lee la llave secreta de Turnstile.
+ * única que lee la llave secreta de Turnstile. Las de la comunidad son
+ * opcionales: se guardan solo las que están, revisadas como las revisa el servicio.
  */
 export function revisarVariables(entorno) {
   const { proyecto, region, faltas } = revisarElProyecto(entorno);
@@ -112,6 +113,16 @@ export function revisarVariables(entorno) {
     if (v !== '' && !VALOR_SIMPLE.test(v)) faltas.push(`${nombre} no puede llevar espacios, comillas ni barras invertidas.`);
     valores[nombre] = v;
   }
+  for (const nombre of VARIABLES_OPCIONALES_QUE_CARGA_EL_FLUJO) {
+    if (NUNCA_LOS_CARGA_EL_FLUJO.includes(nombre)) {
+      faltas.push(`${nombre} es un secreto o tiene su propio camino: este flujo no lo guarda.`);
+      continue;
+    }
+    const v = entorno[nombre]?.trim() ?? '';
+    if (v === '') continue;
+    if (!VALOR_SIMPLE.test(v)) faltas.push(`${nombre} no puede llevar espacios, comillas ni barras invertidas.`);
+    valores[nombre] = v;
+  }
 
   // Todo lo de Supabase Auth es del mismo proyecto que se despliega.
   if (FORMA_DEL_PROYECTO.test(proyecto)) {
@@ -128,10 +139,13 @@ export function revisarVariables(entorno) {
     }
   }
 
-  // Y las mismas reglas con que el servicio revisa su entorno al arrancar.
+  // Y las mismas reglas con que el servicio revisa su entorno al arrancar: con
+  // el país de la comunidad pide también su origen y el del sitio.
   if (faltas.length === 0) {
     const r = leerConfiguracion({ ...valores, ...SOLO_LA_FORMA });
     if (!r.ok) faltas.push(...r.error);
+    const comunidad = leerLaComunidad(valores);
+    if (!comunidad.ok) faltas.push(...comunidad.error);
   }
   return { proyecto, region, valores, faltas };
 }

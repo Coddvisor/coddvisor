@@ -1,7 +1,7 @@
 # Despliega la función «servicio» de Supabase (la que atiende /api de
 # app.coddvisor.com) en el proyecto de la base real, y carga en sus secretos las
-# variables que no son secretas y la llave secreta de Turnstile, que no tiene
-# ceremonia propia. Nadie despliega desde su computadora
+# variables que no son secretas (también las de la comunidad, si ya están en
+# base-real) y la llave secreta de Turnstile, que no tiene ceremonia propia. Nadie despliega desde su computadora
 # (donde-corre-el-sistema.md, decisión 8).
 #
 # Corre solo al unir a main un cambio de lo que lleva la función (o a mano, desde
@@ -150,6 +150,11 @@ jobs:
           # pública; la secreta va en los secretos del entorno, y GitHub la tapa en el registro.
           CODDVISOR_CAPTCHA_LLAVE_DEL_SITIO: ${{ vars.CODDVISOR_CAPTCHA_LLAVE_DEL_SITIO }}
           CODDVISOR_CAPTCHA_SECRETO: ${{ secrets.CODDVISOR_CAPTCHA_SECRETO }}
+          # La comunidad (comunidad-etapa-2.md, sección 20, paso 7), opcional: sin el
+          # país, el servicio no la atiende. Quitarlas de base-real no las borra de Supabase.
+          CODDVISOR_COMUNIDAD_PAIS: ${{ vars.CODDVISOR_COMUNIDAD_PAIS }}
+          CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
+          CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
         run: node herramientas/desplegar/desplegar.mjs revisar
       - name: Revisar que los secretos de las ceremonias ya estén en Supabase
         env:
@@ -168,6 +173,11 @@ jobs:
           # pública; la secreta va en los secretos del entorno, y GitHub la tapa en el registro.
           CODDVISOR_CAPTCHA_LLAVE_DEL_SITIO: ${{ vars.CODDVISOR_CAPTCHA_LLAVE_DEL_SITIO }}
           CODDVISOR_CAPTCHA_SECRETO: ${{ secrets.CODDVISOR_CAPTCHA_SECRETO }}
+          # La comunidad (comunidad-etapa-2.md, sección 20, paso 7), opcional: sin el
+          # país, el servicio no la atiende. Quitarlas de base-real no las borra de Supabase.
+          CODDVISOR_COMUNIDAD_PAIS: ${{ vars.CODDVISOR_COMUNIDAD_PAIS }}
+          CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
+          CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
         run: node herramientas/desplegar/desplegar.mjs guardar
       # Sin revisión del pase de Supabase en el encabezado, como pide config.toml:
       # las rutas revisan la cookie. La CLI arma la función con Docker, que trae el runner.
