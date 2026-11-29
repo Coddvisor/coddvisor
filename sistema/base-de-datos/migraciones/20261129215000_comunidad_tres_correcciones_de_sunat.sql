@@ -1,0 +1,41 @@
+-- La comunidad: tres correcciones a respuestas de ejemplo de SUNAT, ya publicadas.
+--
+-- La sesión de privacidad comprobó en fuentes oficiales tres respuestas de
+-- 20261129140000_comunidad_preguntas_de_ejemplo.sql, y la fundadora aprobó
+-- corregirlas ya («Sí, ya; Dante revisa al final», 29-nov-2026):
+--   * sunat-10: la tasa de restaurantes pide también no estar vinculado
+--     económicamente con otras empresas (Ley 32219). Eran tres requisitos; son
+--     cuatro.
+--   * sunat-08: la multa de 1 UIT es antes de la rebaja: si declara apenas le
+--     notifican, baja entre 90 % y 99 %, según sus ingresos (R.S. 063-2007/SUNAT,
+--     art. 13-B, texto de la R.S. 000007-2025/SUNAT).
+--   * sunat-04: para la microempresa de hasta 150 UIT, el curso de la primera
+--     falta es obligatorio, y si no lo termina en 5 días hábiles va la multa
+--     (R.S. 000010-2026/SUNAT).
+--
+-- Lo de abajo no se escribió a mano: lo imprimió, desde el documento aprobado
+-- (arquitectura/propuestas/comunidad-contenido-inicial.md, que se corrige en la
+-- misma solicitud),
+--   node herramientas/comunidad/armar-carga.mjs ejemplos PE
+-- Cada llamada anexa una edición: la misma dirección, el texto nuevo a la vista,
+-- y el de antes en lo reservado. Las guías y sus fechas no cambian.
+--
+-- Va antes de 20261129220000_comunidad_se_lee_en_peru.sql (la #160), que abre la
+-- comunidad: así abre ya con el texto corregido.
+--
+-- Solo agrega.
+
+-- Las preguntas, con el rol de la comunidad: solo él ejecuta cargar_del_equipo.
+grant coddvisor_comunidad to current_user with set true, inherit false;
+set role coddvisor_comunidad;
+select comunidad.cargar_del_equipo('PE', 'sunat-04', 'sunat', null, 'Casi todos mis clientes me pagan por Yape. ¿La captura del yapeo vale como comprobante?', 'No. A noviembre de 2026, ninguna norma reconoce la constancia de Yape o Plin como comprobante. Cuando le pagan por celular, emita la boleta igual que en efectivo. Entregar la captura en vez de la boleta es no emitir comprobante. En un local, se sanciona con el cierre: 3 días la primera vez. Si la falta no ocurre en un local, como en una venta por redes con delivery, es una multa. En el MYPE Tributario y el General es de 1 UIT, S/ 5,500 en 2026, y la primera vez baja a S/ 3,575. Una microempresa de hasta 150 UIT de ventas al año, la primera vez, tiene que hacer un curso obligatorio: si no lo termina en 5 días hábiles, le ponen la multa.
+
+D.L. 25632, art. 1; Reglamento de Comprobantes de Pago, art. 2; Código Tributario, art. 174, num. 1, y Tablas I a III; R.S. 226-2019/SUNAT; Ley 32335 y R.S. 000010-2026/SUNAT. Revísela con su contador.', array['yape-plin']::text[], array['2026-11-22']::date[]);
+select comunidad.cargar_del_equipo('PE', 'sunat-08', 'sunat', null, 'Me olvidé de declarar un mes. ¿Qué hago para no pagar una multa grande?', 'Primero, revise si ese mes le tocaba declarar. Si le tocaba, póngase al día hoy, antes de que SUNAT le avise. En el Especial, el MYPE Tributario y el General, la multa se rebaja al 100 % si declara antes de que SUNAT le notifique. Es decir, no paga. Vale si sus ingresos del año anterior no pasaron de 150 UIT. En el Nuevo RUS, si paga la cuota atrasada antes de que le notifiquen el cierre, no le cierran ni le multan, aunque paga intereses. Si espera a que SUNAT lo detecte, en el MYPE Tributario y el General la multa es de 1 UIT, S/ 5,500 en 2026, antes de la rebaja: si declara apenas le notifican, baja entre 90 % y 99 %, según sus ingresos.
+
+Código Tributario, art. 176, num. 1, y Tablas I a III; R.S. 063-2007/SUNAT, art. 13-B (texto de la R.S. 000007-2025/SUNAT); RSNATI 000012-2021-SUNAT/700000. Revísela con su contador.', array['declarar-en-cero']::text[], array['2026-11-22']::date[]);
+select comunidad.cargar_del_equipo('PE', 'sunat-10', 'sunat', 'comida', 'Tengo un restaurante chico. ¿Cobro 18 % de IGV, como todos?', 'No necesariamente. Puede pagar una tasa especial si cumple cuatro cosas. Su negocio es micro o pequeña empresa, vende hasta 1,700 UIT al año, al menos el 70 % de sus ingresos viene del restaurante y no está vinculado económicamente con otras empresas. En 2026 la tasa es 10.5 %, y en 2027 será 15 %. Con 10.5 %, un menú de S/ 50 lleva S/ 4.75 de IGV. Si deja de cumplir un requisito, vuelve al 18 % desde el mes siguiente. Confirme su tasa con su contador cada enero, porque cambia de año en año.
+
+Ley 31556, modificada por la Ley 32219; la tasa especial termina el 31-dic-2027. Revísela con su contador.', array['igv']::text[], array['2026-11-19']::date[]);
+reset role;
+revoke coddvisor_comunidad from current_user;

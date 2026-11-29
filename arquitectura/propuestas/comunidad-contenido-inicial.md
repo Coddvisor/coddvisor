@@ -658,8 +658,9 @@ efectivo. Entregar la captura en vez de la boleta es no emitir comprobante. En
 un local, se sanciona con el cierre: 3 días la primera vez. Si la falta no
 ocurre en un local, como en una venta por redes con delivery, es una multa. En
 el MYPE Tributario y el General es de 1 UIT, S/ 5,500 en 2026, y la primera vez
-baja a S/ 3,575. Una microempresa de hasta 150 UIT de ventas al año recibe
-primero un curso, la primera vez.
+baja a S/ 3,575. Una microempresa de hasta 150 UIT de ventas al año, la primera
+vez, tiene que hacer un curso obligatorio: si no lo termina en 5 días hábiles,
+le ponen la multa.
 
 Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), verificada el
 22-nov-2026. D.L. 25632, art. 1; Reglamento de Comprobantes de Pago, art. 2;
@@ -727,7 +728,9 @@ multa se rebaja al 100 % si declara antes de que SUNAT le notifique. Es decir,
 no paga. Vale si sus ingresos del año anterior no pasaron de 150 UIT. En el
 Nuevo RUS, si paga la cuota atrasada antes de que le notifiquen el cierre, no le
 cierran ni le multan, aunque paga intereses. Si espera a que SUNAT lo detecte,
-en el MYPE Tributario y el General la multa es de 1 UIT: S/ 5,500 en 2026.
+en el MYPE Tributario y el General la multa es de 1 UIT, S/ 5,500 en 2026, antes
+de la rebaja: si declara apenas le notifican, baja entre 90 % y 99 %, según sus
+ingresos.
 
 Sale de: [Declarar en cero](https://www.coddvisor.com/blog/declarar-en-cero/),
 verificada el 22-nov-2026. Código Tributario, art. 176, num. 1, y Tablas I a
@@ -754,9 +757,10 @@ vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
 
 *IGV y compras. Rubro: comida.*
 
-No necesariamente. Puede pagar una tasa especial si cumple tres cosas. Su
-negocio es micro o pequeña empresa, vende hasta 1,700 UIT al año y al menos el
-70 % de sus ingresos viene del restaurante. En 2026 la tasa es 10.5 %, y en 2027
+No necesariamente. Puede pagar una tasa especial si cumple cuatro cosas. Su
+negocio es micro o pequeña empresa, vende hasta 1,700 UIT al año, al menos el
+70 % de sus ingresos viene del restaurante y no está vinculado económicamente
+con otras empresas. En 2026 la tasa es 10.5 %, y en 2027
 será 15 %. Con 10.5 %, un menú de S/ 50 lleva S/ 4.75 de IGV. Si deja de cumplir
 un requisito, vuelve al 18 % desde el mes siguiente. Confirme su tasa con su
 contador cada enero, porque cambia de año en año.

@@ -15,7 +15,9 @@ import { contenidoInicial } from '../../herramientas/comunidad/contenido-inicial
 import { guiasDelSitio } from '../../herramientas/comunidad/guias-del-sitio.mjs';
 import { crearBase } from '../verificador/base.mjs';
 
-const MIGRACION = new URL('../migraciones/20261129140000_comunidad_preguntas_de_ejemplo.sql', import.meta.url);
+// La última migración que carga preguntas de ejemplo: la que dice lo que la base tiene hoy.
+const ULTIMA_CARGA = join(MIGRACIONES, readdirSync(MIGRACIONES).filter((n) => n.endsWith('.sql')).sort()
+  .filter((n) => readFileSync(join(MIGRACIONES, n), 'utf8').includes('select comunidad.cargar_del_equipo(')).at(-1));
 
 let db;
 const filas = async (sql, parametros = []) => (await db.query(sql, parametros)).rows;
@@ -24,6 +26,14 @@ before(async () => { db = await crearBase(); });
 after(async () => { await db.close(); });
 
 describe('las preguntas de ejemplo en la base', () => {
+  test('las tres de SUNAT corregidas el 29-nov tienen su segunda edición, con el texto de antes en lo reservado', async () => {
+    const r = await filas(`
+      select p.origen_clave as codigo, r.numero_de_edicion, (select count(*) from comunidad.edicion e where e.aporte_id = r.id)::int as ediciones
+      from comunidad.aporte p join comunidad.aporte r on r.padre_id = p.id and r.origen_codigo = 'contenido_inicial'
+      where p.origen_clave in ('sunat-04', 'sunat-08', 'sunat-10') order by 1`);
+    assert.deepEqual(r.map((x) => [x.codigo, x.numero_de_edicion, x.ediciones]), [['sunat-04', 2, 2], ['sunat-08', 2, 2], ['sunat-10', 2, 2]]);
+  });
+
   test('están las 94, cada una con una sola respuesta del equipo, que no queda elegida', async () => {
     const [r] = await filas(`
       select count(*) filter (where a.tipo_codigo = 'pregunta')::int as preguntas,
@@ -89,13 +99,13 @@ describe('las preguntas de ejemplo en la base', () => {
     assert.equal(r.n, 94);
   });
 
-  test('correr la migración otra vez no agrega preguntas, respuestas, ediciones ni fuentes', async () => {
+  test('correr otra vez la última carga no agrega preguntas, respuestas, ediciones ni fuentes', async () => {
     const contar = async () => (await filas(`
       select (select count(*) from comunidad.aporte where origen_codigo = 'contenido_inicial')::int as aportes,
              (select count(*) from comunidad.edicion)::int as ediciones,
              (select count(*) from comunidad.fuente)::int as fuentes`))[0];
     const antes = await contar();
-    await db.exec(readFileSync(MIGRACION, 'utf8'));
+    await db.exec(readFileSync(ULTIMA_CARGA, 'utf8'));
     assert.deepEqual(await contar(), antes);
   });
 });
