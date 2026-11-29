@@ -1,5 +1,5 @@
 // Las preguntas de las guías para la comunidad: todas las publicadas, de a páginas, con lo mismo
-// que muestra la página (migración 20261129020000). Leen como anon, igual que la copia de la
+// que muestra la página (migraciones 20261129020000 y 20261129030000). Leen como anon, igual que la copia de la
 // comunidad, sobre la base de prueba (PGlite) con todas las migraciones.
 //
 // Y el orden: en la base del sitio, la del sello y la del aviso de tope del libro todavía no están
@@ -129,7 +129,10 @@ test('la marca sube con cada cambio de lo que se publica, la pone la base y nunc
   assert.deepEqual((await pagina(db)).preguntas, []);
   await equipo(db, 'public.sitio_archivar_pregunta($1, $2)', [idDe(1), null]);
   assert.ok(await marca() > marcas.at(-1));
-  // Nadie la baja a mano.
+  // Nadie la baja a mano, ni sola ni junto con otro cambio (migración 20261129030000).
+  const antesDeBajarla = await marca();
+  await db.query(`UPDATE sitio.preguntas SET cambiada_en = '2020-01-01' WHERE id = $1`, [idDe(1)]);
+  assert.ok(await marca() >= antesDeBajarla, "sola no la baja");
   await db.query(`UPDATE sitio.preguntas SET cambiada_en = '2020-01-01', texto = 'Otro texto de la pregunta, más largo.' WHERE id = $1`, [idDe(1)]);
   assert.ok(new Date(await marca()) > new Date('2026-01-01'));
 });
@@ -137,11 +140,12 @@ test('la marca sube con cada cambio de lo que se publica, la pone la base y nunc
 test('con «cambiadas desde», trae entero solo lo que cambió; de lo demás, el id, la marca y «A mí también me pasa»', async () => {
   const db = await baseConPreguntas();
   for (let n = 1; n <= 3; n += 1) await pregunta(db, n);
-  const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en) AS cambiada_en FROM sitio.preguntas`)).rows;
+  const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en)::text AS cambiada_en FROM sitio.preguntas`)).rows;
   await equipo(db, 'public.sitio_corregir_pregunta($1, $2)', [idDe(2), 'La pregunta dos, corregida por el equipo.']);
   const { preguntas } = await pagina(db, null, desde);
   assert.deepEqual(preguntas.map((q) => 'texto' in q), [false, true, false]);
   assert.deepEqual(Object.keys(preguntas[0]).sort(), ['cambiada_en', 'id', 'tambien']);
+  assert.deepEqual(Object.keys(preguntas[2]).sort(), ['cambiada_en', 'id', 'tambien']);
   assert.equal(preguntas[1].texto, 'La pregunta dos, corregida por el equipo.');
 });
 
@@ -150,7 +154,7 @@ test('lo que viaja liviano trae su «A mí también me pasa» de ahora, aunque l
   // congelado en lo que tenía la primera copia (migración 20261129030000).
   const db = await baseConPreguntas();
   await pregunta(db, 1);
-  const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en) AS cambiada_en FROM sitio.preguntas`)).rows;
+  const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en)::text AS cambiada_en FROM sitio.preguntas`)).rows;
   for (let i = 0; i < 3; i += 1) await anon(db, 'public.sitio_a_mi_tambien($1)', [idDe(1)]);
   const { preguntas: [liviana] } = await pagina(db, null, desde);
   assert.deepEqual(Object.keys(liviana).sort(), ['cambiada_en', 'id', 'tambien']);
