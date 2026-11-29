@@ -48,7 +48,7 @@ guía para mudar el DNS sin cortar el correo está en
 | `aplicaciones/repartidor/configuracion.ts` | Los nombres que acuerda con Cloudflare y con la función, los encabezados de seguridad de las páginas, los frenos y los límites |
 | `aplicaciones/repartidor/publico.ts` | Su puerta y su archivo de entrada (`export default { fetch }`) |
 | `herramientas/repartidor/despliegue.ts` | Arma lo que recibe Cloudflare (las páginas, los avisos de la comunidad, `_headers` y `wrangler.json`), lo publica con Wrangler y comprueba lo publicado. Ya no arma `_redirects`: la raíz corre el Worker, y Cloudflare no aplica `_redirects` a lo que él responde |
-| `herramientas/repartidor/construir.ts`, `desplegar.ts`, `comprobar.ts` | Las tres órdenes que corre el flujo: armar, publicar y comprobar |
+| `herramientas/repartidor/construir.ts`, `desplegar.ts`, `comprobar.ts` | Las tres órdenes que corre el flujo: armar, publicar y comprobar. `comprobar.ts --comunidad` se corre también a mano: solo lee (paso 8.6) |
 | `herramientas/repartidor/wrangler/` | La versión exacta de Wrangler y su candado. El flujo la instala fuera del repositorio, sin correr programas al instalarse |
 | `.github/workflows/desplegar-repartidor.yml` | El flujo «Desplegar el repartidor» |
 
@@ -108,6 +108,39 @@ Los Cron Triggers vienen con el plan gratuito de Workers y no cuentan como
 pedidos de nadie. La copia necesita, además, las dos variables de la base del
 sitio en el servicio (`herramientas/desplegar/LEEME.md`): sin ellas, la función
 responde que ese camino no existe, y el Worker lo anota en cada vuelta.
+
+## El registro del Worker
+
+Lo que el Worker anota cuando algo falla queda guardado en Cloudflare, en
+**Workers Logs**, para mirarlo después: le falta algo de su configuración, la
+función o un freno no respondieron, una vuelta del reloj de la copia falló, o
+llegó un pedido a una dirección que no atiende. Se mira en **Workers & Pages →
+coddvisor-app → Observability**
+(developers.cloudflare.com/workers/observability/logs/workers-logs/, leída el
+29-nov-2026). Lo enciende la configuración que arma el despliegue
+(`DESPLIEGUE.registro`, en `despliegue.ts`) en cada publicación: no se toca en
+el panel de Cloudflare. Hasta el 29-nov-2026 no estaba encendido, y el registro
+solo se veía en vivo, mientras alguien lo tenía abierto.
+
+- **Cuánto guarda.** Viene con el plan gratuito. Desde el 1-dic-2026, el plan
+  gratuito guarda hasta 0,5 GB al día para toda la cuenta, y cada línea siete
+  días. Al llegar al tope del día, Cloudflare deja de guardar líneas nuevas
+  hasta las 00:00 UTC, las 7 p. m. de Lima; la página habla solo de lo que
+  guarda, no de los pedidos. El plan de pago trae 50 GB al mes, y cada GB de
+  más cuesta 0,25 USD (developers.cloudflare.com/observability/pricing/, leída
+  el 29-nov-2026). Hasta el 30-nov-2026 eran 200 000 líneas al día y tres días
+  en el plan gratuito. No se llega al tope: el Worker anota solo cuando algo
+  falla. Aun si cada uno de los 100 000 pedidos que permite el plan gratuito
+  en un día dejara una línea de 2 KB, serían 0,2 GB.
+- **Lo que no guarda.** Cloudflare puede escribir sola, además, una línea por
+  cada pedido, con la dirección pedida (y con ella lo que alguien busca en la
+  comunidad) y lo que sabe del pedido, y guardarla en sus centros de datos de
+  cualquier país. Esa línea está apagada (`invocation_logs: false`): el
+  registro tiene solo lo que anota el Worker, que no lleva la IP, las cookies,
+  lo buscado ni ningún secreto. Una prueba lo exige con cada falla que el
+  Worker anota. Por eso una página que salió bien no deja rastro en el registro:
+  lo que se ve son las fallas. Para contar pedidos están las métricas (paso
+  8.7, «Una mirada cada lunes»).
 
 ## El freno por IP
 
@@ -481,107 +514,70 @@ siempre es un registro que ya existe (paso 8.4). Para quitar el dominio, vea
 
 #### 8.6 Comprobar, con la comunidad cerrada
 
-**Qué hacer.** Desde una terminal cualquiera y desde el navegador, lo de abajo.
-Si prefiere no leer encabezados, pídale a una sesión de Claude que corra estas
-órdenes y le diga, en palabras simples, si todo salió como dice aquí: solo
-leen, no cambian nada. Cada página responde «La comunidad abre pronto», y cada comprobación funciona
-igual que con la comunidad abierta. Lo que depende de Cloudflare o de Supabase
-de verdad (el tipo que cambia Supabase, la memoria de 60 segundos, el aislamiento
-de `/entrar/`, el `HEAD`) se ve así antes de abrir.
+**Qué hacer.** **Actions → Desplegar el repartidor → Run workflow**, rama `main`,
+«El secreto»: **conservar**, **Run workflow**, y apruebe la corrida, igual que
+en el paso 8.3. Publica otra vez el mismo Worker, y su paso «Comprobar» pide la
+comunidad como cualquiera desde afuera: la página `/espacios`, la pantalla
+`/entrar/` por la dirección de la comunidad, un pedido `HEAD` a una dirección
+nueva, la misma página otra vez (para ver que la memoria de 60 segundos
+guarda), `robots.txt` y el aviso del freno. Al final dice un solo veredicto en
+palabras simples: no hace falta leer encabezados. La corrida tarda unos minutos.
 
-**Cómo saber que salió bien, y si falla**, comprobación por comprobación:
+Hágalo con la comunidad todavía cerrada: cada página responde «La comunidad
+abre pronto», y cada comprobación funciona igual que con la comunidad abierta.
+Lo que depende de Cloudflare o de Supabase de verdad (el tipo que cambia
+Supabase, la memoria de 60 segundos, el aislamiento de `/entrar/`, el `HEAD`) se
+ve así antes de abrir.
 
-```bash
-curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios
-```
+Lo mismo, sin publicar: una sesión de Claude puede correr, dentro de `sistema/`,
+`node herramientas/repartidor/comprobar.ts --comunidad https://comunidad.coddvisor.com`.
+Solo lee, no cambia nada y dice el mismo veredicto. Sirve también después de
+cambiar algo en el panel de Cloudflare, que no publica el Worker, y para ver un
+caso que el flujo no puede ver (abajo, la variable mal escrita).
 
-Muestra solo los encabezados de la respuesta (`-o /dev/null` tira el cuerpo).
-Con la comunidad cerrada, tiene que responder 404 con `content-type: text/html;
-charset=utf-8`, `content-security-policy: default-src 'none'; ...` y
-`strict-transport-security`: es la página «La comunidad abre pronto». Ya
-abierta, lo mismo con 200. Si sale otra cosa:
+**Cómo saber que salió bien.** La corrida termina en verde. Ábrala: arriba, en
+su resumen, una nota titulada «La comunidad» dice **«La comunidad está lista:
+pasó las 6 comprobaciones del paso 8.6...»**. Falta solo lo que se mira en el
+navegador:
 
-- `content-type: text/plain`: el Worker no está poniendo el tipo, y quien entre
-  verá el código de la página. No siga: corra otra vez el paso 8.3 y avise.
-- `content-type: application/json` (con `content-security-policy`): el
-  servicio no atiende la comunidad. Revise las tres variables (paso 8.1) y que
-  el paso 8.2 haya terminado bien. El registro del servicio (**Edge Functions →
-  servicio → Logs**) dice cuál falta o está mal escrita.
-- 500 o más, con `content-type: text/html`: es el aviso «Algo falló de nuestro
-  lado». Lo más común es que la función no arranque (por ejemplo, le falta una
-  variable o un secreto) y responda Supabase en lugar del servicio. El registro
-  del servicio dice por qué; si no dice nada, mire el del Worker (abajo).
-- 404 con `content-type: application/json` y sin `content-security-policy` ni
-  `strict-transport-security`: el Worker no reconoce la dirección. Casi siempre
-  es `CODDVISOR_COMUNIDAD_ORIGEN` mal escrita (por ejemplo, `codvisor`), y
-  mientras tanto las pantallas del panel salen por esa dirección sin su
-  aislamiento. En este orden: quite el dominio («Para dejar de atender la
-  comunidad»), corrija la variable (paso 8.1), corra los pasos 8.2 y 8.3 (el
-  servicio también guardó la dirección mala) y vuelva a agregar el dominio
-  (paso 8.5). El registro en vivo del Worker (**Workers & Pages → coddvisor-app
-  → Logs**) dice por qué mientras lo tiene abierto: el Worker todavía no guarda
-  su registro para mirarlo después. El texto del error va en el cuerpo, que
-  este `curl` no muestra: se ve con el de abajo.
+- Abra `https://comunidad.coddvisor.com` en la computadora y en un celular.
+  Tiene que verse la página «La comunidad abre pronto» (ya abierta, la de la
+  comunidad), con su logo y sus colores. Si ve letras y signos (el código de la
+  página), no siga y avise.
+- Abra `https://comunidad.coddvisor.com/comunidad/avisos/demasiados`. Tiene que
+  verse el aviso «Hay mucha gente consultando», con el pie del sitio: es lo que
+  ve quien lee cuando el freno corta.
 
-```bash
-curl -s https://comunidad.coddvisor.com/espacios
-```
+Si todo salió así, lo técnico está listo. Lo que queda es su decisión (8.7), lo
+legal (8.8) y abrir (8.9).
 
-Escribe el cuerpo, sin los encabezados: la página entera o, en el último caso
-de arriba, `{"error":"no_existe"}`.
+**Si falla.** La corrida sigue en verde, a propósito: el panel está bien. Lo que
+no salió bien es un aviso titulado «La comunidad» que empieza con «La comunidad
+no está lista» y dice qué hacer con lo primero que salió mal. Es uno de estos
+casos:
 
-Abra `https://comunidad.coddvisor.com` en el navegador, en la computadora y en
-un celular. Tiene que verse la página «La comunidad abre pronto» (ya abierta,
-la de la comunidad), con su logo y sus colores. Si ve letras y signos (el
-código de la página), es el caso `text/plain` de arriba.
+| Si el aviso dice... | Qué pasó | Qué hacer |
+|---|---|---|
+| «todavía no responde» | La dirección no existe todavía, o su certificado no salió | Si no hizo el paso 8.5, es lo esperado. Si lo hizo hace poco, espere unos minutos y compruebe otra vez. Si ya pasó una hora, compare la dirección que dice el aviso con la que agregó: si no son iguales, es el caso de «no reconoce la dirección», abajo |
+| «salen como texto» | El Worker no pone el tipo: quien entre vería el código de la página | No siga: corra otra vez el paso 8.3 y avise |
+| «El servicio no atiende la comunidad» | Al servicio le falta una de las tres variables, o tiene una mal escrita | Revise las tres (paso 8.1) y que el paso 8.2 haya terminado bien. El registro del servicio (**Edge Functions → servicio → Logs**) dice cuál falta o está mal escrita |
+| «Algo falló de nuestro lado» | Lo más común: la función no arranca (por ejemplo, le falta una variable o un secreto) y responde Supabase en su lugar | El registro del servicio dice por qué; si no dice nada, el del Worker («El registro del Worker», arriba) |
+| «El Worker no reconoce la dirección» | Casi siempre, `CODDVISOR_COMUNIDAD_ORIGEN` mal escrita (por ejemplo, `codvisor`). Mientras tanto, las pantallas del panel salen por esa dirección sin protección | En este orden: quite el dominio («Para dejar de atender la comunidad», abajo), corrija la variable (paso 8.1), corra los pasos 8.2 y 8.3 (el servicio también guardó la dirección mala) y vuelva a agregar el dominio (paso 8.5). El registro del Worker anota «Llegó un pedido a una dirección que este Worker no atiende» |
+| «sin su aislamiento» | Las pantallas del panel salen por la dirección de la comunidad sin lo que las aísla | No siga: quite el dominio («Para dejar de atender la comunidad») y avise |
+| «robots.txt les da a los buscadores otra dirección» | El servicio guardó otro `CODDVISOR_COMUNIDAD_ORIGEN` que el repartidor (por ejemplo, se corrigió en `base-real` y se corrió solo el paso 8.3) | Corra otra vez el paso 8.2 |
+| «dejó de responder a mitad» | La dirección respondió y después no | Compruebe otra vez en unos minutos; si vuelve a pasar, avise |
+| Cualquier otra cosa (el `HEAD`, la memoria, el navegador, el aviso del freno) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
 
-```bash
-curl -sI https://comunidad.coddvisor.com/entrar/
-```
+El flujo comprueba la dirección con que se publicó el Worker: si
+`CODDVISOR_COMUNIDAD_ORIGEN` está mal escrita, pide la dirección mal escrita,
+que no existe, y dice «todavía no responde» con esa dirección. Por eso, si ya
+pasó una hora, se comparan las dos. La orden a mano, con la dirección de verdad,
+dice directamente «El Worker no reconoce la dirección».
 
-Tiene que traer `sandbox` en `content-security-policy` (después de la política
-del panel, separada por una coma) y `x-robots-tag: noindex`. Es lo único que
-aísla las pantallas del panel cuando alguien las pide por la dirección de la
-comunidad. Si no los trae, no siga y avise.
-
-```bash
-curl -sI "https://comunidad.coddvisor.com/comprobar-$(date +%s)"
-```
-
-Es un pedido `HEAD`, como los de quienes revisan si un enlace sirve, a una
-dirección nueva cada vez, que no puede estar guardada. Tiene que responder 404
-con `content-type: text/html; charset=utf-8`: es la página «Esta página no
-existe», que el Worker le pidió a la función como `GET`. Si responde 405, el
-`HEAD` llegó hasta Supabase: avise.
-
-```bash
-curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios | grep -i -e cache-control -e x-coddvisor-guardada
-curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios | grep -i -e cache-control -e x-coddvisor-guardada
-```
-
-Pida dos veces seguidas la misma página: la segunda tiene que traer
-`x-coddvisor-guardada: si` (salió de lo guardado, sin llamar a São Paulo), y
-las dos, `cache-control` con `max-age=0`. Si la segunda nunca trae la marca, la
-memoria no guarda y cada lector llama a la función: avise. Si `max-age` no es
-0, el navegador guardaría la página: lo retirado seguiría a la vista para quien
-ya la abrió.
-
-```bash
-curl -s https://comunidad.coddvisor.com/robots.txt
-```
-
-Tiene que decir `Disallow: /buscar` y la dirección de `sitemap.xml` con
-`https://comunidad.coddvisor.com`. Si dice otra, el servicio guardó otro
-`CODDVISOR_COMUNIDAD_ORIGEN` que el que usó el repartidor (por ejemplo, se
-corrigió en `base-real` y se corrió solo el paso 8.3): corra otra vez el paso
-8.2.
-
-Abra `https://comunidad.coddvisor.com/comunidad/avisos/demasiados`. Tiene que
-verse el aviso «Hay mucha gente consultando», con el pie del sitio: es lo que ve
-quien lee cuando el freno corta.
-
-Si todo salió como dice aquí, lo técnico está listo. Lo que queda es su
-decisión (8.7), lo legal (8.8) y abrir (8.9).
+Si además dice cuántas comprobaciones más no salieron bien, cada una está en el
+registro del paso «Comprobar» de la corrida, en una línea con ✘ y lo que se
+vio; las que salieron bien llevan ✔. Son para quien revisa, o para una sesión
+de Claude: usted no necesita leerlas.
 
 #### 8.7 El plan de Workers de 5 USD al mes
 
@@ -686,11 +682,12 @@ registro del Worker «La copia de las guías respondió 404»: es lo esperado.
   `CODDVISOR_SITIO_BASE_DIRECCION` y `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA`. Qué
   valor lleva cada una lo dice `herramientas/desplegar/LEEME.md`, en la tabla
   de las variables de la comunidad. Y corra otra vez el paso 8.2.
-- **Cómo saber que salió bien.** El paso 8.2 termina en verde. Después abra el
-  registro en vivo del Worker (**Workers & Pages → coddvisor-app → Logs**) y
-  déjelo abierto 15 minutos, hasta la vuelta siguiente del reloj: ya no aparece
-  «La copia de las guías respondió...». El Worker todavía no guarda su registro,
-  así que hay que mirarlo mientras pasa. Lo copiado se ve al abrir (paso 8.9).
+- **Cómo saber que salió bien.** El paso 8.2 termina en verde. Pasados 15
+  minutos, hasta la vuelta siguiente del reloj, abra el registro del Worker
+  (**Workers & Pages → coddvisor-app → Observability**, «El registro del
+  Worker», arriba): después de la hora de la corrida, ya no aparece «La copia de
+  las guías respondió...». No hace falta mirarlo mientras pasa: guarda cada
+  línea siete días. Lo copiado se ve al abrir (paso 8.9).
 - **Si falla.** Si el registro anota otro número, la copia se cortó: se vuelve
   a intentar pasada la hora, y el registro del servicio (**Edge Functions →
   servicio → Logs**) dice por qué. Nada de lo que ya se copió se pierde, y la
@@ -805,9 +802,10 @@ prueba hasta 6 veces, con 10 segundos entre una y otra. Si el panel nunca
 responde bien, tarda como mucho 200 segundos en terminar en rojo: 30 de
 espera, 50 entre los 6 intentos (5 esperas de 10) y hasta 120 en los pedidos (2
 por intento, de hasta 10 segundos cada uno). Si la comunidad está publicada,
-también pide `/espacios` en su dirección, pero eso solo deja un aviso en el
-resumen de la corrida, nunca la pone en rojo: su dirección se conecta aparte
-(paso 8.5) y se comprueba a mano (paso 8.6).
+después hace en su dirección las comprobaciones del paso 8.6, con la página
+hasta 6 veces y la memoria hasta 3, y deja su veredicto en el resumen de la
+corrida: con la comunidad, tarda hasta 200 segundos más. Nunca la pone en
+rojo: su dirección se conecta aparte (paso 8.5).
 
 Si termina en rojo, el Worker nuevo **ya está publicado**, y puede que ningún
 negocio pueda entrar al panel. En este orden:
@@ -867,20 +865,30 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
 
 - Que la caché del centro de datos (`caches.default`) guarde de verdad lo que
   el Worker le pone en `comunidad.coddvisor.com`: las pruebas usan una caché de
-  prueba en Node. Se ve con `x-coddvisor-guardada` (paso 8.6). Si no guardara,
+  prueba en Node. Lo comprueba «Comprobar» (paso 8.6). Si no guardara,
   cada página llamaría a la función.
 - Que Cloudflare sirva los avisos de la comunidad (`/comunidad/avisos/demasiados`)
   desde su archivo `.html`, como sirve `/entrar/segundo-paso`. Si no, quien lee
-  vería el freno en JSON y el Worker lo anota en su registro. Se ve en el paso
-  8.6.
+  vería el freno en JSON y el Worker lo anota en su registro. Lo comprueba
+  «Comprobar» (paso 8.6).
 - Que el «Browser Cache TTL» de la zona no cambie el `max-age=0` de las páginas
   de la comunidad (developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/).
-  Se ve en el paso 8.6.
+  Lo comprueba «Comprobar» (paso 8.6).
 - Que el enlace de límite de velocidad esté en el plan gratuito (ver «El freno
   por IP»).
 - Que «Workers Scripts: Edit» alcance para todo lo que hace `wrangler deploy`
-  aquí (archivos fijos, frenos, apagar `*.workers.dev`). El primer despliegue lo
-  dice.
+  aquí (archivos fijos, frenos, apagar `*.workers.dev`, encender el registro).
+  El primer despliegue lo dice. Para el registro, el primero que lo trae: si el
+  permiso no alcanza, «Publicar» falla con el permiso que falta y el Worker
+  sigue como estaba. Agregue solo ese permiso al token (paso 2) y anótelo aquí.
+- Que Wrangler lea `invocation_logs` dentro de `observability.logs`, como dice
+  la documentación de su configuración. Si no lo conociera, lo diría como
+  advertencia («Unexpected fields») en el paso «Ensayo sin publicar», y Cloudflare
+  guardaría la línea de cada pedido («El registro del Worker»).
+- Que Cloudflare no les agregue a las líneas que anota el Worker la dirección del
+  pedido en que pasaron. La documentación no lo dice. Si se la agrega, una falla
+  durante una búsqueda dejaría guardado lo buscado, siete días. Se ve abriendo
+  una línea en **Observability** (abajo de cada una están sus datos).
 - Que un `wrangler deploy` sin rutas en la configuración no le quite al Worker
   el dominio que se agregó en el panel. La documentación no lo dice. Si pasara,
   `app.coddvisor.com` dejaría de responder después de un despliegue: el paso

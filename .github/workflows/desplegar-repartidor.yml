@@ -169,8 +169,9 @@ jobs:
       # publicación tarda en llegar a todo Cloudflare. Si no responde así, el flujo
       # termina en rojo y dice qué hacer; volver a la versión anterior es a mano
       # (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la comunidad,
-      # también mira una de sus páginas, pero solo como aviso: su dirección se
-      # conecta aparte.
+      # también hace las comprobaciones del paso 8.6 de la guía y deja su
+      # veredicto en el resumen de la corrida, como nota si está lista o como
+      # aviso si no; nunca la pone en rojo: su dirección se conecta aparte.
       # Antes de publicar no se comprueba nada, a propósito: si el panel ya
       # estuviera caído por otra causa, esa comprobación impediría publicar el
       # arreglo.
