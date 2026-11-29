@@ -182,6 +182,22 @@ restaura, y los de la base copiada vuelven al final. Las dos cosas tienen su
 prueba, con la versión que falla y la que no
 (`sistema/herramientas/copias/pruebas/roles.test.mjs`).
 
+El ensayo en GitHub encontró tres más, y quedaron arregladas antes de pedir esta
+revisión:
+
+- **Una tabla sin columnas** (`portero.marca`, que el portero solo traba) no
+  tiene bloque en la copia. La copia se detenía porque faltaba; ahora se exige
+  que esté vacía.
+- **Un permiso que el dueño le da a postgres mismo** (`portero.contexto`) se
+  perdía al cambiar el dueño al final: Postgres se lo pasa al dueño nuevo. Ahora
+  los permisos de cada objeto se vuelven a dar actuando como su dueño.
+- **El dueño nuevo tiene que poder usar el esquema** para volver a dar esos
+  permisos: la restauración se lo presta y se lo devuelve.
+
+En la quinta vuelta las dos bases se copiaron, se restauraron con `postgres`
+(62 tablas del sistema y 38 del sitio, con 228 y 142 objetos cuya forma se
+comparó), se cifraron, se abrieron y pasaron la prueba de cada trimestre.
+
 ## Lo que cambia en los datos personales
 
 Hasta hoy, GitHub figura en
