@@ -201,8 +201,8 @@ aquella no puede: que **el archivo guardado se abre con su llave**. Hágala en
 su computadora, con la llave que guardó en el paso 1.
 
 1. En `coddvisor-copias` → **Releases**, baje la copia más nueva de una base (el
-   archivo `.tar.gz.age`).
-2. En una terminal, en la carpeta donde lo bajó, saque su llave del gestor a un
+   archivo `.tar.gz.age`) a su carpeta de Descargas, nunca a la del repositorio.
+2. En una terminal, en Descargas (`cd ~/Downloads`), saque su llave del gestor a un
    archivo (`~/llave-copias-fundadora.txt`) y escriba:
 
    ```bash
@@ -225,31 +225,44 @@ su computadora, con la llave que guardó en el paso 1.
    `tar -tzf copia.tar.gz` tiene que listar los seis archivos de la tabla de
    arriba.
 
-4. Borre lo abierto y la llave: `rm copia.tar.gz ~/llave-copias-fundadora.txt`.
+4. Borre lo abierto y la llave: `rm ~/Downloads/copia.tar.gz ~/llave-copias-fundadora.txt`.
 5. Anote en el `README.md` de `coddvisor-copias` la fecha, qué copia probó y si
    coincidieron las dos huellas. Ese registro es la prueba, ante la autoridad,
-   de que las copias se verifican (reglamento de la Ley 29733, art. 51.2).
+   de que las copias se verifican (reglamento de la Ley 29733, art. 51.2). La
+   primera vez, empiece la tabla así:
+
+   ```text
+   | Fecha | Copia | Llave | ¿Coincidieron las dos huellas? | ¿Se restauró entera? |
+   |---|---|---|---|---|
+   | 2026-12-06 | sistema-20261206-0917 | la de la fundadora | Sí | No se probó |
+   ```
 
 Haga la prueba una vez con cada llave: la suya y la de reserva.
 
 **Si quiere restaurarla entera** en su computadora (lo que hace la copia de
-cada semana, con Docker encendido):
+cada semana), hágalo antes del paso 4, con `copia.tar.gz` todavía en
+Descargas. Necesita Docker encendido, Node y el cliente de PostgreSQL 17
+(`brew install postgresql@17`). Trabaje siempre en una carpeta **fuera** del
+repositorio: una copia abierta tiene datos personales y el repositorio es
+público.
 
 ```bash
 docker run -d --name copia-de-prueba -e POSTGRES_PASSWORD=solo-en-esta-computadora -p 54329:5432 ghcr.io/supabase/postgres:17.12.0.005
 ```
 
 ```bash
-mkdir -m 700 abierta && tar -xzf copia.tar.gz -C abierta
+mkdir -m 700 ~/prueba-de-copia && tar -xzf ~/Downloads/copia.tar.gz -C ~/prueba-de-copia
 ```
 
+Desde la carpeta del repositorio:
+
 ```bash
-CODDVISOR_COPIA_RESTAURAR_ADMINISTRADOR=postgresql://supabase_admin:solo-en-esta-computadora@localhost:54329/postgres?sslmode=disable CODDVISOR_COPIA_RESTAURAR=postgresql://postgres:solo-en-esta-computadora@localhost:54329/postgres?sslmode=disable node sistema/herramientas/copias/restaurar.mjs --carpeta abierta --es-una-base-de-prueba
+CODDVISOR_COPIA_RESTAURAR_ADMINISTRADOR=postgresql://supabase_admin:solo-en-esta-computadora@localhost:54329/postgres?sslmode=disable CODDVISOR_COPIA_RESTAURAR=postgresql://postgres:solo-en-esta-computadora@localhost:54329/postgres?sslmode=disable node sistema/herramientas/copias/restaurar.mjs --carpeta ~/prueba-de-copia --es-una-base-de-prueba
 ```
 
 Tiene que terminar con «✔ La copia se restauró entera». Al final borre todo:
-`docker rm -f copia-de-prueba` y `rm -r abierta copia.tar.gz`. El ensayo del
-flujo hace exactamente esto en cada solicitud que toca las copias.
+`docker rm -f copia-de-prueba` y `rm -r ~/prueba-de-copia`, y siga con el paso 4. El
+ensayo del flujo hace exactamente esto en cada solicitud que toca las copias.
 
 ## Si hay que restaurar de verdad
 
