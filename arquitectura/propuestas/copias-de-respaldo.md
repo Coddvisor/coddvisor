@@ -169,7 +169,17 @@ función y enseguida le pone sus permisos, que solo puede poner el dueño. Como
 `postgres` ya no lo es, **Postgres no pone el permiso y solo avisa, sin error**:
 la base restaurada se vería entera y el servicio no podría entrar. Por eso
 `restaurar.mjs` deja los cambios de dueño para el final, y por eso se compara la
-forma además de las filas. Una prueba lo muestra con las dos versiones
+forma además de las filas.
+
+Lo segundo es de seguridad. Un proyecto nuevo de Supabase les da permisos por
+defecto a `anon` (cualquiera en internet), `authenticated` y `service_role` sobre
+todo lo que postgres crea en `public`. Las migraciones del sitio se los quitan a
+funciones como `public.sitio_equipo_dar_acceso`, la que da acceso al panel del
+equipo. pg_dump no puede reproducir eso: escribe los permisos contra los de
+fábrica de Postgres. Restaurada como dice la guía, **esa función habría quedado
+abierta a cualquiera**. `restaurar.mjs` apaga esos permisos por defecto mientras
+restaura, y los de la base copiada vuelven al final. Las dos cosas tienen su
+prueba, con la versión que falla y la que no
 (`sistema/herramientas/copias/pruebas/roles.test.mjs`).
 
 ## Lo que cambia en los datos personales

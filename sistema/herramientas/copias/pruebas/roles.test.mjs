@@ -195,5 +195,51 @@ describe('prestar y devolver los roles al restaurar', () => {
     const { rows } = await db.query(`select has_function_privilege('anon_de_prueba', 'prueba.cerrada()', 'execute') as anon`);
     assert.equal(rows[0].anon, true);
   });
+  // Como portero.contexto: su dueño le da permiso a postgres mismo. Al cambiar el
+  // dueño al final, Postgres pasaría ese permiso al dueño nuevo y se perdería.
+  test('el permiso que el dueño le da a quien restaura sobrevive al cambio de dueño', async () => {
+    const original = new PGlite();
+    await original.exec(`create role migra createrole; grant create on database postgres to migra; set role migra;
+      create role r_uno nologin;
+      grant r_uno to migra with set true, inherit false;
+      create schema copiada;
+      grant usage, create on schema copiada to r_uno;
+      create function copiada.contexto() returns integer language sql as $$ select 1 $$;
+      alter function copiada.contexto() owner to r_uno;
+      set role r_uno;
+      revoke all on function copiada.contexto() from public;
+      grant execute on function copiada.contexto() to migra;
+      set role migra;
+      revoke create on schema copiada from r_uno;
+      revoke r_uno from migra;`);
+    const { rows: deLaBase } = await original.query(consultaDeLaEstructura(['copiada']), [], { rowMode: 'array' });
+    await original.close();
+
+    const comoPgDump = [
+      'CREATE SCHEMA IF NOT EXISTS "copiada";',
+      'CREATE OR REPLACE FUNCTION "copiada"."contexto"() RETURNS integer',
+      '    LANGUAGE "sql"',
+      '    AS $$ select 1 $$;',
+      'ALTER FUNCTION "copiada"."contexto"() OWNER TO "r_uno";',
+      'REVOKE ALL ON FUNCTION "copiada"."contexto"() FROM PUBLIC;',
+      'GRANT ALL ON FUNCTION "copiada"."contexto"() TO "migra";',
+      'GRANT USAGE ON SCHEMA "copiada" TO "r_uno";',
+    ].join('\n');
+    const { resto, duenos, permisos, roles } = separarLosDuenos(comoPgDump, 'migra');
+    assert.equal(permisos, 'SET ROLE "r_uno";\nREVOKE ALL ON FUNCTION "copiada"."contexto"() FROM PUBLIC;\nGRANT ALL ON FUNCTION "copiada"."contexto"() TO "migra";\nRESET ROLE;\n');
+    await db.exec('reset role; grant create on database postgres to migra; set role migra;');
+    await db.exec('begin');
+    await db.exec(PRESTAR_LOS_ROLES);
+    await db.exec(resto);
+    await db.exec(prestarLaCreacion(roles, ['copiada']));
+    await db.exec(duenos);
+    await db.exec(permisos);
+    await db.exec(DEVOLVER_LOS_ROLES);
+    await db.exec('commit');
+    const { rows: restaurada } = await db.query(consultaDeLaEstructura(['copiada']), [], { rowMode: 'array' });
+    assert.deepEqual(estructurasQueNoCoinciden(estructuraDe(deLaBase), estructuraDe(restaurada)), []);
+    const { rows } = await db.query(`select has_function_privilege('migra', 'copiada.contexto()', 'execute') as puede`);
+    assert.equal(rows[0].puede, true);
+  });
 });
 

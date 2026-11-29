@@ -18,7 +18,9 @@
 //      dueño de todo, puede poner cada permiso, comentario y regla
 //      (copia.mjs, separarLosDuenos).
 //   4. Les presta a esos roles el permiso de crear en los esquemas, que Postgres
-//      exige al nuevo dueño, y aplica los cambios de dueño apartados.
+//      exige al nuevo dueño, aplica los cambios de dueño apartados y vuelve a
+//      dar los permisos de esos objetos actuando como su dueño (al cambiar de
+//      dueño, Postgres pierde los que la base le daba a postgres mismo).
 //   5. Devuelve todo lo prestado: queda como estaba en la base copiada.
 // Si algo falla, la transacción se deshace entera: la base queda como estaba.
 //
@@ -238,7 +240,7 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
     return ruta;
   };
   const opciones = { heredado };
-  const { resto, duenos, roles } = separarLosDuenos(readFileSync(archivo(ARCHIVOS.esquema), 'utf8'));
+  const { resto, duenos, permisos, roles } = separarLosDuenos(readFileSync(archivo(ARCHIVOS.esquema), 'utf8'));
   // Un esquema cuyo dueño es un rol de Coddvisor pediría además el permiso de
   // crear en la base entera. Ninguno lo es hoy: si aparece, se detiene en vez
   // de restaurar a medias.
@@ -247,8 +249,10 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
   }
   const sinDuenos = join(carpeta, 'esquema-sin-duenos.sql');
   const soloDuenos = join(carpeta, 'duenos.sql');
+  const permisosOtraVez = join(carpeta, 'permisos-otra-vez.sql');
   writeFileSync(sinDuenos, resto, { mode: 0o600 });
   writeFileSync(soloDuenos, duenos, { mode: 0o600 });
+  writeFileSync(permisosOtraVez, permisos, { mode: 0o600 });
   try {
     if (esUnaBaseDePrueba) {
       psql(administrador, VARIABLES.restaurarAdministrador, [
@@ -265,12 +269,15 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
       '--command', APAGAR_LOS_PERMISOS_POR_DEFECTO,
       '--file', sinDuenos,
       '--file', archivo(ARCHIVOS.datos),
-      ...(roles.length > 0 ? ['--command', prestarLaCreacion(roles, esquemasDe(duenos)), '--file', soloDuenos] : []),
+      ...(roles.length > 0
+        ? ['--command', prestarLaCreacion(roles, esquemasDe(duenos)), '--file', soloDuenos, '--file', permisosOtraVez]
+        : []),
       '--command', DEVOLVER_LOS_ROLES,
     ], opciones);
   } finally {
     rmSync(sinDuenos, { force: true });
     rmSync(soloDuenos, { force: true });
+    rmSync(permisosOtraVez, { force: true });
   }
 }
 

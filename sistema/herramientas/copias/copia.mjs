@@ -249,27 +249,48 @@ export function estadoDeLasCopias(valores) {
 // superusuario y no hereda los roles de Coddvisor: si el dueño ya cambió, Postgres
 // no lo deja poner esos permisos, y a veces solo avisa, sin error. Por eso los
 // cambios de dueño a otro rol se apartan y se aplican al final, cuando todo lo
-// demás ya está puesto: al cambiar de dueño, Postgres le pasa los permisos que
-// dio el dueño anterior.
+// demás ya está puesto.
+//
+// Al cambiar de dueño, Postgres reemplaza al dueño anterior por el nuevo en
+// cada permiso. Uno que la base le daba a postgres mismo (portero.contexto se lo
+// da) se perdería. Por eso, después de cada cambio de dueño, los permisos de ese
+// objeto se vuelven a dar actuando como su dueño nuevo (`permisos`).
 //
 // Una línea se aparta si es entera un «ALTER ... OWNER TO "rol";» a un rol que no
 // es postgres, y no está dentro del cuerpo de una función ($$ ... $$).
-const CAMBIO_DE_DUENO = /^ALTER [A-Z][A-Z ]* .+ OWNER TO ("(?:[^"]|"")+"|[a-z_][a-z0-9_$]*);$/;
+const CAMBIO_DE_DUENO = /^ALTER ([A-Z][A-Z ]* .+) OWNER TO ("(?:[^"]|"")+"|[a-z_][a-z0-9_$]*);$/;
+const UN_PERMISO = /^(?:GRANT|REVOKE) .*? ON (.+) (?:TO|FROM) (?:"(?:[^"]|"")+"|PUBLIC|[a-z_][a-z0-9_$]*)(?: WITH GRANT OPTION)?;$/;
 const MARCA_DE_CUERPO = /\$([A-Za-z_][A-Za-z0-9_]*)?\$/g;
+
+// «VIEW "a"."b"» en el cambio de dueño es «TABLE "a"."b"» en sus permisos.
+function mismoObjeto(objeto) {
+  return objeto
+    .replace(/^(?:MATERIALIZED VIEW|VIEW|FOREIGN TABLE) /, 'TABLE ')
+    .replace(/^DOMAIN /, 'TYPE ');
+}
 
 export function separarLosDuenos(texto, quienRestaura = 'postgres') {
   const resto = [];
   const duenos = [];
   const roles = new Set();
+  const duenoDe = new Map();
+  const permisosDe = new Map();
   let cuerpo = null;
   for (const linea of texto.split('\n')) {
     if (cuerpo === null) {
       const m = CAMBIO_DE_DUENO.exec(linea);
-      const rol = m ? sinComillas(m[1]) : null;
+      const rol = m ? sinComillas(m[2]) : null;
       if (rol !== null && rol !== quienRestaura) {
         duenos.push(linea);
         roles.add(rol);
+        duenoDe.set(mismoObjeto(m[1]), m[2]);
         continue;
+      }
+      const p = UN_PERMISO.exec(linea);
+      if (p) {
+        const objeto = mismoObjeto(p[1]);
+        if (!permisosDe.has(objeto)) permisosDe.set(objeto, []);
+        permisosDe.get(objeto).push(linea);
       }
     }
     resto.push(linea);
@@ -278,7 +299,17 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
       else if (marca === cuerpo) cuerpo = null;
     }
   }
-  return { resto: resto.join('\n'), duenos: `${duenos.join('\n')}\n`, roles: [...roles].sort() };
+  const permisos = [];
+  for (const [objeto, dueno] of duenoDe) {
+    const lineas = permisosDe.get(objeto);
+    if (lineas) permisos.push(`SET ROLE ${dueno};`, ...lineas, 'RESET ROLE;');
+  }
+  return {
+    resto: resto.join('\n'),
+    duenos: `${duenos.join('\n')}\n`,
+    permisos: `${permisos.join('\n')}\n`,
+    roles: [...roles].sort(),
+  };
 }
 
 // --- La forma de la base -----------------------------------------------------------
@@ -292,21 +323,23 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
 // pierde un permiso deja al servicio sin poder entrar.
 export function consultaDeLaEstructura(esquemas) {
   const lista = esquemas.map(textoSql).join(', ');
+  // Sin permisos escritos (null), un objeto tiene los de fábrica: se comparan
+  // esos, así «todo para el dueño» escrito o no escrito es lo mismo.
   const permisos = (columna) => `coalesce((select string_agg(a::text, ',' order by a::text) from unnest(${columna}) a), '')`;
-  return `select 'esquema', n.nspname, n.nspowner::regrole::text, ${permisos('n.nspacl')}
+  return `select 'esquema', n.nspname, n.nspowner::regrole::text, ${permisos("coalesce(n.nspacl, acldefault('n', n.nspowner))")}
 from pg_catalog.pg_namespace n where n.nspname in (${lista}) and n.nspname <> 'public'
 union all
 select 'relacion', n.nspname || '.' || c.relname || ' (' || c.relkind::text || ')', c.relowner::regrole::text,
-       ${permisos('c.relacl')} || ' rls=' || c.relrowsecurity::text || ' forzada=' || c.relforcerowsecurity::text
+       ${permisos(`coalesce(c.relacl, acldefault(case when c.relkind = 'S' then 's' else 'r' end::"char", c.relowner))`)} || ' rls=' || c.relrowsecurity::text || ' forzada=' || c.relforcerowsecurity::text
 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname in (${lista}) and c.relkind in ('r', 'p', 'v', 'm', 'S', 'f')
 union all
 select 'funcion', n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')', p.proowner::regrole::text,
-       ${permisos('p.proacl')} || ' definidor=' || p.prosecdef::text
+       ${permisos("coalesce(p.proacl, acldefault('f', p.proowner))")} || ' definidor=' || p.prosecdef::text
 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
 where n.nspname in (${lista})
 union all
-select 'tipo', n.nspname || '.' || t.typname, t.typowner::regrole::text, ${permisos('t.typacl')}
+select 'tipo', n.nspname || '.' || t.typname, t.typowner::regrole::text, ${permisos("coalesce(t.typacl, acldefault('T', t.typowner))")}
 from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid = t.typnamespace
 where n.nspname in (${lista}) and t.typtype in ('d', 'e', 'c') and (t.typtype <> 'c' or t.typrelid = 0
   or (select c.relkind from pg_catalog.pg_class c where c.oid = t.typrelid) = 'c')
