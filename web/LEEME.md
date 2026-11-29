@@ -464,7 +464,13 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    con el mismo conector y después de aprobar su solicitud. **Antes, el aviso de privacidad
    (`src/pages/privacidad.astro`) tiene que decir que las preguntas de las guías se muestran también
    en la comunidad**: desde que se aplica, cualquiera puede bajar todas las publicadas, también las
-   que pasan de las 20 que muestra cada guía. La migración agrega
+   que pasan de las 20 que muestra cada guía. Lo dice desde la versión `2026-11-29.3` del aviso (o la
+   que lleve `servidor/privacidad.js` si se publicó otro día): el sitio con esa versión tiene que estar
+   publicado antes de aplicar esta migración. **Y antes, lo que pide la ley para copiar a otra base**
+   (reglamento de la Ley 29733, D.S. 016-2024-JUS): inscribir o modificar en el Registro Nacional de
+   Protección de Datos Personales el banco de datos de las preguntas y el de la comunidad (arts. 42.1
+   y 44), y comunicar a la autoridad el envío de datos a Brasil (art. 21.2). Desde que se aplica, la
+   copia de la comunidad empieza a enviar datos a la otra base. La migración agrega
    `public.sitio_preguntas_para_la_comunidad`, que entrega todas las preguntas publicadas de a
    páginas, con la marca de su último cambio, y, de las que cambiaron, lo mismo que muestra la página
    y la ruta de su guía: así la comunidad (`comunidad.coddvisor.com`) las copia cada hora. La marca
@@ -485,6 +491,14 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    lo dejaba congelado en lo que tenía la primera copia. Y la marca ya no se puede bajar a mano, ni
    desde una migración. Solo reemplaza la función y su disparador; como la del paso 5, se puede
    aplicar antes que las del libro, y la misma prueba lo exige.
+7. **Para la comunidad, después del paso 6 y antes de encender la copia**, aplicar
+   `supabase/migraciones/20261129040000_sitio_preguntas_para_la_comunidad_con_el_aviso.sql`, con el
+   mismo conector y después de aprobar su solicitud. La lista que copia la comunidad entrega solo las
+   preguntas de quien leyó un aviso que dice que se publican también en la comunidad (versión
+   `2026-11-29.3` o posterior, por fecha y número: `sitio.aviso_dice_la_comunidad`). Las de antes se
+   quedan solo en su guía, como se le dijo a cada persona. Lo mejor es aplicar los pasos 5, 6 y 7
+   juntos, en ese orden, para que la copia no vea nunca la lista sin este filtro. Como las de los
+   pasos 5 y 6, se puede aplicar antes que las del libro, y la misma prueba lo exige.
 
 ## Libro de reclamaciones
 
