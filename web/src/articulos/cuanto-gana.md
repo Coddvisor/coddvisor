@@ -64,7 +64,7 @@ Use el cuaderno abierto. En la página de la izquierda va lo del negocio, y en l
 
 | Día | Plata | Productos |
 |---|---|---|
-| 1 | 50.00 | 8.50 |
+| 1 | 50.00 | 8.50 aceite |
 | 2 | | |
 | 3 | 40.00 | |
 

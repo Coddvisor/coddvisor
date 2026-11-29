@@ -1145,9 +1145,10 @@ No. En el cajón está lo que había al abrir, lo que vendió en efectivo y lo q
 le pagaron de fiados, menos lo que salió. Y de lo que vendió, una parte es para
 volver a comprar la mercadería, y otra para los gastos, como el alquiler y la
 luz. Hoy sí puede saber cuánto vendió. A lo del cajón réstele lo que había en la
-mañana, y súmele lo que salió del cajón. Súmele también lo que le llegó por Yape
-y lo que fió. Y réstele lo que entró y no fue venta. La ganancia se saca una vez
-al mes, con lo que anota cada día y con el conteo de su mercadería.
+mañana, y súmele lo que salió del cajón. Súmele también lo que le llegó por
+Yape, Plin, transferencia o tarjeta, y lo que fió. Y réstele lo que entró y no
+fue venta. La ganancia se saca una vez al mes, con lo que anota cada día y con
+el conteo de su mercadería.
 
 Sale de: [¿Cuánto gana de verdad su
 negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
@@ -1185,8 +1186,8 @@ negocio?](https://www.coddvisor.com/blog/cuanto-gana/).
 
 *¿Su negocio gana? Rubro: bodega.*
 
-Anótelo el mismo día, aparte de la plata, con lo que fue: «arroz y aceite,
-S/ 12.50». Va a lo que le costó, no al precio de venta. Si lo compró por saco,
+Anótelo el mismo día, aparte de la plata, con lo que fue: «12.50 arroz y
+aceite». Va a lo que le costó, no al precio de venta. Si lo compró por saco,
 saque lo que le costó un kilo: lo que pagó por el saco, entre los kilos que
 trae. Multiplíquelo por los kilos que se llevó. Para su cuenta no es venta ni
 gasto: es parte de lo que se lleva, como la plata. En la cuenta del mes, réstelo
@@ -1266,8 +1267,8 @@ verificada el 22-nov-2026. D. Leg. 937 (Nuevo RUS), arts. 3.1, 4, 7.1, 8, 11 y
 A unos S/ 2.70, no a S/ 2.50. Si le suma el 25 % al costo, cobra S/ 2.50, y eso
 le deja S/ 0.50: el 20 % de lo que cobra. Para que le deje el 25 %, divida el
 costo entre 0.75: 2 ÷ 0.75 da 2.6666…, y redondeado para arriba, S/ 2.70. Eso le
-deja S/ 0.70, el 26 %. Ese 26 % no es todo ganancia: de ahí salen sus gastos.
-Antes, compare con lo que cobran cerca.
+deja S/ 0.70, casi el 26 %. Ese 26 % no es todo ganancia: de ahí salen sus
+gastos. Antes, compare con lo que cobran cerca.
 
 Sale de: [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/).
@@ -1350,15 +1351,15 @@ vende](https://www.coddvisor.com/blog/poner-precio/).
 *Precios.*
 
 Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus
-ventas. Si sus gastos son S/ 1,400 y sus ventas le dejan el 21.7 %, son 140,000
-÷ 21.7 = S/ 6,452 al mes. Divídalo entre los días que abre: con 30 días, unos S/
-215 al día. Si vende menos, pierde. Y si vende justo eso, no le queda nada para
-la casa. Para eso, sume a los gastos la ganancia que necesita antes de dividir.
-Lo que le dejan hoy sus ventas sale de su cuenta del mes. Es lo que vendió menos
-lo que le costó lo vendido, dividido entre lo que vendió, por 100. Si todavía no
-hace esa cuenta, empiece a anotar: con su primer mes lo tendrá. No use lo que
-necesita que le dejen: con ese porcentaje, la cuenta le devuelve lo que ya
-vende, y creería que le alcanza.
+ventas, con sus decimales. Con S/ 1,400 de gastos y el 21.666… %, son 140,000 ÷
+21.666… = unos S/ 6,462 al mes. Divídalo entre los días que abre ese mes: con 30
+días, unos S/ 216 al día. Si vende menos, pierde, y si vende justo eso, no le
+queda nada para la casa: sume a los gastos la ganancia que necesita, antes de
+dividir. No use lo que necesita que le dejen: la cuenta le devolvería lo que ya
+vende. Lo que le dejan hoy sale de su cuenta del mes: lo que vendió menos lo que
+le costó lo vendido, entre lo que vendió, por 100. Si no la hace, cuente su
+mercadería al cerrar este mes y anote todo desde el día siguiente: con el conteo
+del mes que viene, lo tendrá.
 
 Sale de: [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/).
