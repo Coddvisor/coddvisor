@@ -43,10 +43,18 @@ ley pide inscribir un banco desde que existe.
   firma se anotan en el archivo local. Los mismos datos completan la razón
   social y el RUC que hoy faltan en el libro de reclamaciones y en el aviso de
   privacidad (`web/servidor/titular.js`).
-- **Lo que confirma antes de firmar.** La región de Supabase y la empresa y el
-  centro de datos de Zoho, en sus paneles, y si alguna vez se pasaron filas con
-  datos de personas a un asistente (sección 2, paso 2). Y el visto bueno de su
-  contador a los textos. El formulario es una declaración jurada.
+- **Lo que confirma antes de firmar.** La región de Supabase, la empresa y el
+  centro de datos de Zoho y el plan de la organización de GitHub, en sus
+  paneles, y si alguna vez se pasaron filas con datos de personas a un
+  asistente (sección 2, paso 2). Y el visto bueno de su contador a los textos.
+  El formulario es una declaración jurada.
+- **GitHub, por las copias de respaldo.** La fundadora eligió el 29 de
+  noviembre de 2026 guardar cada semana una copia de las dos bases en GitHub
+  ([solicitud #165](https://github.com/Coddvisor/coddvisor/pull/165)), y eso
+  va en la sección VI de los cinco bancos. Pero el acuerdo de protección de
+  datos de GitHub no cubre su plan gratis: se puede inscribir igual, y las
+  copias no se encienden hasta resolverlo (sección 3, «Por qué se puede
+  mandar a Brasil y a Estados Unidos»).
 - **Las citas del repositorio están bien.** Los arts. 42.1, 21.2 y 51.1 son del
   reglamento vigente, el D.S. 016-2024-JUS, y dicen lo que los documentos dicen
   (sección 7).
@@ -129,6 +137,11 @@ del archivo local:
    esas tablas, las filas pasaron por los servidores del asistente, en Estados
    Unidos, y ese envío se declara en la sección VI del banco que corresponda.
    Desde hoy, lo simple es no hacerlo.
+4. En qué plan está la organización `Coddvisor` de GitHub: lo muestra su
+   página de facturación. El acuerdo de protección de datos de GitHub cubre los
+   planes Team y Enterprise, no el gratis (sección 3). Si está en el plan
+   gratis, puede firmar igual: lo que no se hace es encender las copias de
+   respaldo.
 
 Resend no necesita confirmación: su página de regiones dice que guarda los
 datos en Estados Unidos aunque mande desde otra región
@@ -217,8 +230,26 @@ como firman sus contratos: Supabase, en su
 [contrato de tratamiento de datos](https://supabase.com/legal/customer-resources/data-processing-addendum)
 del 1 de agosto de 2026, es Supabase Pte. Ltd.; Resend, en el
 [suyo](https://resend.com/legal/dpa), es Plus Five Five, Inc.; WhatsApp, fuera
-de Europa, es WhatsApp LLC ([sus condiciones](https://www.whatsapp.com/legal/terms-of-service)).
-Zoho, la que figura en su factura (paso 2).
+de Europa, es WhatsApp LLC ([sus condiciones](https://www.whatsapp.com/legal/terms-of-service));
+GitHub, en su
+[acuerdo de protección de datos](https://github.com/customer-terms/github-data-protection-agreement),
+es GitHub, Inc., de San Francisco. Zoho, la que figura en su factura (paso 2).
+
+**La fila de GitHub va en los cinco.** La fundadora eligió el 29 de noviembre
+de 2026 guardar cada domingo una copia de las dos bases en un repositorio
+privado de GitHub ([solicitud #165](https://github.com/Coddvisor/coddvisor/pull/165)).
+Para armarla, los datos pasan unos minutos sin cifrar por los servidores de
+GitHub en Estados Unidos, donde la copia se comprueba; la que se guarda va
+cifrada, con una llave que solo tiene Coddvisor. Aun cifrada es un envío al
+extranjero: el reglamento lo llama así «sin importar el soporte en que estos se
+encuentren» (Título Preliminar, art. III, numeral 15). Las copias no se
+encienden hasta que el envío esté comunicado, así que la fila va desde ya. Si
+al final las copias no van a GitHub, no la escriba.
+
+**Si no caben las filas.** El formulario en papel tiene cuatro filas: el banco
+1 lleva seis y los bancos 2 y 3, cinco. Si la pantalla del SIPDP tampoco deja
+más, escriba las que faltan en un anexo, como indica el pie del formulario
+(«agregarla en un anexo»).
 
 ### Banco 1. Pedidos de «Quiero ser de los primeros»
 
@@ -244,10 +275,7 @@ Zoho, la que figura en su factura (paso 2).
 | Estados Unidos | Plus Five Five, Inc. (Resend), que envía al equipo el correo de aviso de cada pedido |
 | Estados Unidos | La empresa de Zoho que figura en su factura, que guarda el buzón de correo del equipo donde llega ese aviso |
 | Estados Unidos | WhatsApp LLC, por donde el equipo le escribe a la persona |
-
-El formulario en papel tiene cuatro filas: si la pantalla del SIPDP tampoco
-deja una quinta, escriba la de WhatsApp en un anexo, como indica el pie del
-formulario («agregarla en un anexo»).
+| Estados Unidos | GitHub, Inc., que cada semana saca en sus servidores la copia de respaldo de la base de datos del sitio, la comprueba unos minutos sin cifrar y la guarda cifrada, con una llave que solo tiene Coddvisor |
 
 ### Banco 2. Libro de reclamaciones
 
@@ -274,6 +302,7 @@ formulario («agregarla en un anexo»).
 | Estados Unidos | Cloudflare, Inc., que publica el sitio y recibe la hoja |
 | Estados Unidos | Plus Five Five, Inc. (Resend), que envía la copia de la hoja y la respuesta a la persona, y el aviso al equipo |
 | Estados Unidos | La empresa de Zoho que figura en su factura, que guarda el buzón de correo del equipo donde llegan el aviso y las respuestas de la persona |
+| Estados Unidos | GitHub, Inc., que cada semana saca en sus servidores la copia de respaldo de la base de datos del sitio, la comprueba unos minutos sin cifrar y la guarda cifrada, con una llave que solo tiene Coddvisor |
 
 ### Banco 3. Preguntas de las guías
 
@@ -299,6 +328,7 @@ formulario («agregarla en un anexo»).
 | Estados Unidos | Cloudflare, Inc., que publica el sitio y la comunidad y recibe la pregunta |
 | Estados Unidos | Plus Five Five, Inc. (Resend), que envía el aviso de respuesta a quien lo pidió y el aviso al equipo |
 | Estados Unidos | La empresa de Zoho que figura en su factura, que guarda el buzón de correo del equipo donde llega ese aviso |
+| Estados Unidos | GitHub, Inc., que cada semana saca en sus servidores la copia de respaldo de la base de datos del sitio y la de la comunidad, la comprueba unos minutos sin cifrar y la guarda cifrada, con una llave que solo tiene Coddvisor |
 
 Esta finalidad dice lo mismo que el aviso de privacidad nuevo, que prepara
 otra sesión («Las preguntas, para responderlas y publicarlas en la guía y en
@@ -327,6 +357,7 @@ la comunidad»). Si ese texto cambia antes de inscribir, este también.
 |---|---|
 | Brasil | Supabase Pte. Ltd., que guarda la base de datos del sistema y las cuentas en servidores de São Paulo |
 | Estados Unidos | Cloudflare, Inc., que recibe y reparte cada pedido al sistema y comprueba que quien entra no es un robot |
+| Estados Unidos | GitHub, Inc., que cada semana saca en sus servidores la copia de respaldo de la base de datos del sistema, la comprueba unos minutos sin cifrar y la guarda cifrada, con una llave que solo tiene Coddvisor |
 
 Se inscribe ahora aunque el sistema todavía no tenga negocios de fuera del
 equipo: la base ya guarda cuentas y las huellas de quien intenta entrar, y
@@ -353,6 +384,7 @@ equipo de Coddvisor`.
 | Brasil | Supabase Pte. Ltd., que guarda la base de datos del sitio y las cuentas del panel en servidores de São Paulo |
 | Estados Unidos | Plus Five Five, Inc. (Resend), que envía las invitaciones al panel |
 | Estados Unidos | WhatsApp LLC, por donde a veces se manda el enlace de la invitación |
+| Estados Unidos | GitHub, Inc., que cada semana saca en sus servidores la copia de respaldo de la base de datos del sitio, la comprueba unos minutos sin cifrar y la guarda cifrada, con una llave que solo tiene Coddvisor |
 
 Si los integrantes son colaboradores con contrato, los datos de su contrato y
 su planilla son otro banco («Trabajadores»), que vive fuera de este
@@ -370,6 +402,7 @@ garantía en su art. 20.1. Así queda cada banco:
 |---|---|---|
 | A Supabase, Cloudflare, Resend y Zoho, en los cinco bancos | **Garantía contractual** (reglamento, art. 20.1): «cláusulas contractuales modelo u otros instrumentos jurídicos en los que se establezcan cuando menos las mismas obligaciones» | El contrato de tratamiento de datos de cada proveedor, que forma parte de sus condiciones del servicio: el de Supabase dice que «forma parte» de ellas, sin firma aparte |
 | A WhatsApp, en los bancos 1 y 5 | **Consentimiento** (Ley 29733, art. 15.7) | La persona deja su número para que le escriban por WhatsApp. Vale si el formulario y el aviso de privacidad dicen que se le escribirá por WhatsApp y que WhatsApp está en Estados Unidos: el aviso nuevo tiene que decirlo |
+| A GitHub, en los cinco bancos (las copias de respaldo) | **Garantía contractual** (art. 20.1), **solo en un plan pagado** | El acuerdo de protección de datos de GitHub, que se aplica a sus planes Team, Enterprise y Copilot ([su lista de condiciones](https://github.com/customer-terms)). **En el plan gratis no hay garantía**: ver abajo |
 | Las cuentas del sistema (banco 4), además | **Excepción del contrato** (Ley 29733, art. 15.4): lo necesario para el contrato del que la persona es parte, «incluyendo lo necesario para actividades como la autentificación de usuario, mejora y soporte del servicio» | Las condiciones del servicio del sistema, que **todavía no existen** (sección 9). Mientras tanto, el banco 4 se sostiene en la garantía de la primera fila |
 
 La excepción del contrato no sirve para los bancos 1, 2, 3 y 5, ni para quien
@@ -398,6 +431,32 @@ privacidad tiene que nombrarlo, y el uso de WhatsApp para estos fines tiene que
 quedar aprobado por escrito (reglamento, art. 46.4), por ejemplo en el
 documento de seguridad.
 
+**GitHub, en el plan gratis, no tiene garantía.** Se leyó el 29-nov-2026 en
+las páginas de GitHub. Su acuerdo de protección de datos forma parte del
+contrato de cliente de GitHub («GitHub Customer Agreement») y cubre los
+servicios que da bajo un contrato escrito; su lista de condiciones lo aplica a
+los planes Team, Enterprise y Copilot. Las condiciones del servicio que acepta
+una organización gratis no lo nombran. La declaración de privacidad de GitHub
+menciona cláusulas modelo europeas, pero habla de cómo GitHub trata los datos
+de sus propios usuarios: no es un instrumento en que GitHub asuma, sobre los
+datos de las personas de los bancos de Coddvisor, «cuando menos las mismas
+obligaciones» (art. 20.1). Y ninguna excepción del art. 15 de la ley sirve para
+una copia de respaldo: no hay contrato con cada persona, no se puede pedir
+permiso a todos los que ya están en las bases, y el libro de reclamaciones lo
+exige la ley. Sin garantía ni excepción, el art. 18.2 no permite el envío. Es
+el mismo criterio que para los otros proveedores: lo que sostiene el envío es
+el contrato de datos del proveedor, y aquí, en el plan gratis, no lo hay.
+
+Por eso **la fila de GitHub se declara, pero las copias no se encienden**
+mientras la organización siga en el plan gratis. Declarar no depende de la
+garantía: el art. 21.2 pide comunicar el envío «en cualquier caso». El camino
+lo decide la fundadora en la solicitud #165: pasar la organización al plan
+Team (US$ 4 por usuario al mes, según la
+[página de precios de GitHub](https://github.com/pricing); es contratar), o
+dejar las copias apagadas y seguir con las copias diarias de Supabase mientras
+tanto. Guardar las copias en Cloudflare (la opción C de esa propuesta) no lo
+resuelve por sí solo: el runner que arma la copia sigue siendo de GitHub.
+
 ## 4. Lo que obliga a volver al SIPDP
 
 La inscripción tiene que estar al día «en todo momento» (art. 44.1). Cada caso
@@ -420,6 +479,10 @@ es un «Modificar banco de datos», gratis y automático, con el código del ban
   pide [datos-personales.md](datos-personales.md). Si pasan de cuatro, van en
   un anexo.
 - **Cambia la región de un proveedor**, o se deja de usar: igual, sección VI.
+- **Las copias de respaldo cambian de lugar** (por ejemplo, a Cloudflare, la
+  opción C de la [solicitud #165](https://github.com/Coddvisor/coddvisor/pull/165)):
+  se corrigen las filas de GitHub y de Cloudflare en los cinco bancos. Si la
+  fila de GitHub se declaró y las copias nunca se encendieron, se quita.
 - **Cambia el representante que firma, o la razón social**: se modifica cada
   banco con los datos nuevos. Si un banco deja de existir, se cancela
   ([ficha](https://www.gob.pe/9252)).
@@ -433,7 +496,8 @@ Son obligaciones del mismo reglamento que no se resuelven en el SIPDP:
   datos que diga cuáles son sensibles. La sección 8 sirve de base, y ahí
   queda escrita la aprobación de WhatsApp (art. 46.4).
 - **Las copias de respaldo semanales** (art. 51.1), de las dos bases. Las
-  prepara la sesión «Copias de respaldo semanales de las dos bases».
+  prepara la [solicitud #165](https://github.com/Coddvisor/coddvisor/pull/165).
+  Lo único de ellas que va en el SIPDP es la fila de GitHub de la sección 3.
 - **El registro de lo que hace cada persona con los datos, guardado dos años**
   (art. 46.3).
 - **La evaluación de impacto** (art. 40, voluntaria) y **el oficial de datos
@@ -530,6 +594,8 @@ repositorio cita la numeración del reglamento anterior.
 | Arts. 132.4 y 132.8 | Infracciones leves: no inscribir o no actualizar los actos del art. 34 de la ley; no comunicar el flujo transfronterizo | Sí |
 | Art. 133.13 | Infracción grave: no inscribir o no actualizar «luego de que ello hubiera sido requerido» por la autoridad | Sí |
 | Arts. 46.3, 46.4, 47.1 y 47.3 | Registro de lo que se hace con los datos, guardado dos años; mensajería no institucional aprobada formalmente; documento de seguridad con fecha cierta e inventario | Sí |
+| Título Preliminar, art. III, numeral 15 (en la solicitud #165) | Flujo transfronterizo es la transferencia a un destinatario en otro país «sin importar el soporte en que estos se encuentren, los medios por los cuales se efectuó la transferencia ni el tratamiento que reciban» | Sí |
+| Arts. 18.2 y 20.1 (en la solicitud #165) | Sin nivel adecuado, el emisor «debe otorgar las garantías adecuadas», salvo las excepciones del art. 15 de la ley; para eso sirven «cláusulas contractuales modelo u otros instrumentos jurídicos» | Sí |
 
 No hay que corregir ninguna. Dos precisiones para quien cite después:
 
@@ -635,4 +701,8 @@ Todas leídas el 29 de noviembre de 2026.
 - [Data Processing Addendum de Resend](https://resend.com/legal/dpa): el contrato es con Plus Five Five, Inc.
 - [Condiciones del servicio de WhatsApp](https://www.whatsapp.com/legal/terms-of-service): fuera de Europa, el servicio lo da WhatsApp LLC.
 - [Empresas con que contrata Zoho](https://www.zoho.com/legal/zoho-contracting-entities.html), según el país del cliente.
+- [Acuerdo de protección de datos de GitHub](https://github.com/customer-terms/github-data-protection-agreement): forma parte del contrato de cliente de GitHub; el contrato es con GitHub, Inc., de San Francisco.
+- [Condiciones de cliente de GitHub](https://github.com/customer-terms): el acuerdo de protección de datos se aplica a Team, Enterprise y Copilot.
+- [Condiciones del servicio de GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), vigentes desde el 27-abr-2026: no nombran el acuerdo de protección de datos.
+- [Precios de GitHub](https://github.com/pricing): Team, US$ 4 por usuario al mes.
 - [Vigencia Express: ¿Necesitas nuevamente una Vigencia de Poder?](https://www.gob.pe/institucion/sunarp/campa%C3%B1as/147266-vigencia-express-necesitas-nuevamente-una-vigencia-de-poder), SUNARP, último cambio 26-nov-2026.
