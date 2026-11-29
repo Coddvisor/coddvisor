@@ -100,6 +100,20 @@ describe("lo que se arma para Cloudflare", () => {
     assert.ok(!JSON.stringify(c).includes(DEL_WORKER.secreto), "el secreto no va en la configuración");
   });
 
+  it("el registro del Worker queda guardado, con cada línea que él anota y sin la línea que Cloudflare escribe por cada pedido", async () => {
+    // Sin «observability», el registro solo se ve en vivo. La línea de cada pedido
+    // lleva la dirección pedida (lo que alguien busca) y la guarda Cloudflare: no va.
+    const esperado = { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false } };
+    assert.deepEqual((JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>)["observability"], esperado);
+    const otra = await mkdtemp(path.join(tmpdir(), "coddvisor-armado-registro-"));
+    try {
+      const conComunidad = await armarElDespliegue({ salida: otra, proyecto: PROYECTO, region: REGION, panel: PANEL, comunidad: COMUNIDAD, sitio: SITIO });
+      assert.deepEqual((JSON.parse(await leer(conComunidad.configuracion)) as Record<string, unknown>)["observability"], esperado, "también con la comunidad: ahí anota el reloj");
+    } finally {
+      await rm(otra, { recursive: true, force: true });
+    }
+  });
+
   it("sin el origen de la comunidad, no hay nada de la comunidad en lo armado: ni su variable, ni el aislamiento, ni sus avisos", async () => {
     const c = JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>;
     assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], undefined);

@@ -96,6 +96,22 @@ export const DESPLIEGUE = {
    * que se cortó después de tomarse espera la hora del ajuste.
    */
   relojDeLaCopia: '*/15 * * * *',
+  /**
+   * El registro del Worker en Workers Logs (LEEME.md, «El registro del Worker»):
+   * guarda lo que el Worker anota (anotar, en repartidor.ts: lo que falta en su
+   * configuración, la función que no respondió, cada vuelta del reloj que
+   * falló) para mirarlo después, no solo en vivo. Viene con el plan gratuito
+   * (developers.cloudflare.com/workers/observability/logs/workers-logs/, leída
+   * el 29-nov-2026).
+   *
+   * Sin la línea de cada pedido (invocation_logs: false): esa la escribe
+   * Cloudflare sola, una por pedido, con la dirección pedida (y con ella lo que
+   * alguien busca en la comunidad) y lo que Cloudflare sabe del pedido, y la
+   * guarda donde elija. Lo que anota el Worker no lleva la IP, las cookies, la
+   * consulta ni ningún secreto (una prueba lo exige). Se guarda cada línea
+   * (head_sampling_rate 1): el Worker anota solo cuando algo falla.
+   */
+  registro: { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false } },
 } as const;
 
 /** Lo que entra en las páginas: qué carpeta del repositorio va a qué camino. */
@@ -304,6 +320,8 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
     },
     // El reloj de la copia de las guías, solo con la comunidad (pedirLaCopia).
     ...(comunidad === null ? {} : { triggers: { crons: [DESPLIEGUE.relojDeLaCopia] } }),
+    // Lo que el Worker anota queda guardado para mirarlo después (DESPLIEGUE.registro).
+    observability: DESPLIEGUE.registro,
     ratelimits: Object.values(FRENOS).map((f) => ({
       name: f.binding,
       namespace_id: f.espacio,

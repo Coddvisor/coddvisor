@@ -638,3 +638,42 @@ describe("el reloj de la copia de las guías", () => {
     assert.equal(m.pedidos.length, 0);
   });
 });
+
+describe("lo que anota el Worker, que queda guardado en su registro", () => {
+  // El registro del Worker se guarda en Cloudflare, días, para mirarlo después
+  // (herramientas/repartidor/despliegue.ts, DESPLIEGUE.registro). Por eso lo que
+  // anota no puede llevar nada de la persona que pidió: ni su IP, ni sus cookies,
+  // ni lo que buscó. Los errores de esta prueba los traen a propósito en su
+  // mensaje: el Worker anota solo su nombre.
+  const IP = "203.0.113.77";
+  const BUSCADO = "Rosa Quispe 987654321";
+  const COOKIE = "valor-de-la-cookie-de-rosa";
+  const DE_LA_PERSONA = [IP, "Rosa", "Quispe", "987654321", COOKIE, SECRETO];
+  const busqueda = `${CAMINO_DE_BUSCAR}?${new URLSearchParams({ q: BUSCADO }).toString()}`;
+  const conCookie = { headers: { [ENCABEZADOS.ipDeCloudflare]: IP, cookie: `${PREFIJO_DE_LAS_COOKIES}sesion=${COOKIE}; otra=${COOKIE}` } };
+  const sinCookie = { headers: { [ENCABEZADOS.ipDeCloudflare]: IP } };
+  const roto = (): never => { throw new TypeError(`fetch failed para ${IP}: ${BUSCADO}`); };
+  const frenoRoto = (): Freno & { claves: string[] } => ({ claves: [], limit: () => Promise.reject(new Error(`sin cupo para ${IP}`)) });
+  const guardadoRoto = (): Guardado & { guardadas: Map<string, Response> } => ({
+    guardadas: new Map(), match: () => Promise.reject(new Error(`sin memoria para ${BUSCADO}`)), put: () => Promise.reject(new Error(`sin espacio para ${BUSCADO}`)),
+  });
+
+  const casos: ReadonlyArray<readonly [string, () => Promise<string[]>]> = [
+    ["el freno ancho no responde", async () => { const m = montar({ frenoDeLaApi: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["el freno de la búsqueda no responde", async () => { const m = montar({ frenoDeBuscar: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["la función no responde", async () => { const m = montar({ respuesta: roto }); await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["Supabase responde su falla", async () => { const m = montar({ respuesta: () => new Response(`{"msg":"${BUSCADO}"}`, { status: 546 }) }); await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["el aviso no está entre los archivos fijos", async () => { const m = montar({ avisos: false, respuesta: roto }); await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["lo guardado no responde, y guardar falla", async () => { const m = montar({ guardado: guardadoRoto() }); await m.pedir(busqueda, sinCookie); return m.anotado; }],
+    ["la variable de la comunidad está mal escrita", async () => { const m = montar({ comunidad: "Comunidad Coddvisor" }); await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["falta el secreto", async () => { const m = montar(); delete m.env[VARIABLES.secreto]; await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["la copia de las guías se corta", async () => { const m = montar({ respuesta: roto }); await pedirLaCopia(m.env as EntornoDelRepartidor, m.opciones); return m.anotado; }],
+  ];
+  for (const [nombre, anotar] of casos) {
+    it(`${nombre}: lo anota, sin nada de la persona ni el secreto`, async () => {
+      const anotado = await anotar();
+      assert.ok(anotado.length > 0, "hay algo anotado que revisar");
+      for (const linea of anotado) for (const dato of DE_LA_PERSONA) assert.ok(!linea.includes(dato), `«${dato}» en «${linea}»`);
+    });
+  }
+});
