@@ -118,7 +118,8 @@ Reglas de toda herramienta:
    cuenta», como cuando no llega la cuenta misma: nunca queda a medias. Lo que
    decide cada herramienta se queda en su cuenta: el cierre de caja lee el
    signo menos y distingue un casillero vacío de un 0, y el inventario no
-   acepta un costo mal escrito.
+   acepta un costo mal escrito. `pruebas/montos.test.mjs` revisa que ninguna
+   herramienta tenga su copia y que cada página cargue `montos.js` primero.
 
 Orden acordado: cierre de caja → IGV → gratificación → vacaciones → CTS →
 costo real de un integrante.
