@@ -17,7 +17,9 @@
 // - un texto de consulta que llega por la conexión del servicio o por su repartidor de Postgres,
 //   los únicos que lo reciben como dato (para pasárselo al controlador);
 // - una pieza de Node pedida por un nombre armado al correr (globalThis[nombre]) o una que
-//   Deno no trae y no está en la lista de PO-01: la prueba en Deno, cuando exista, la atrapa.
+//   Deno no trae y no está en la lista de PO-01: la prueba en Deno, cuando exista, la atrapa;
+// - un método propio que se llama waitUntil, recibe una promesa y no devuelve nada, pero no la
+//   espera: PR-01 lo toma por el del contexto de la plataforma.
 
 import path from 'node:path';
 import ts from 'typescript';
@@ -44,7 +46,7 @@ export const REGLAS = {
   'PL-02': 'La plata no se ordena, se busca ni se desarma como un objeto cualquiera',
   'PL-03': 'Los valores con marca nacen solo en su archivo',
   'PL-04': 'Los decimales de una moneda son un dato: monedaDesdeCatalogo no se llama con valores escritos a mano',
-  'PR-01': 'Toda promesa está bajo await, return, Promise.all o Promise.allSettled',
+  'PR-01': 'Toda promesa está bajo await, return, Promise.all o Promise.allSettled, o se le entrega sola al waitUntil de la plataforma',
   'PR-02': 'Dentro de try, una promesa se devuelve con await',
   'PR-03': 'Una función asíncrona no se pasa donde nadie la espera',
   'SV-01': 'El texto de una consulta es un literal, nunca se arma: los datos y las firmas viajan como parámetros',
@@ -485,7 +487,26 @@ function promesas(n, anotar, tipos) {
   if (!promesa && esArgumentoDeReunir(n)) return;
   if (ts.isSpreadElement(p) && ts.isArrayLiteralExpression(p.parent) && esArgumentoDeReunir(p.parent)) return;
   if (ts.isArrayLiteralExpression(p)) return; // la lista es la que se mira
+  if (promesa && seLaEntregaALaPlataforma(n, tipos)) return;
   anotar('PR-01', n, n.getText().slice(0, 60));
+}
+
+// PR-01 acepta una entrega más: la promesa que se le da, sola, al waitUntil del
+// contexto del pedido (el ExecutionContext de un Worker de Cloudflare). La
+// plataforma la espera después de responder: es su forma de esperarla
+// (developers.cloudflare.com/workers/runtime-apis/context/). Se reconoce por lo
+// que es: un método waitUntil que pide una promesa y no devuelve nada.
+// (Cambio del 28-nov-2026, el repartidor de la comunidad.)
+const ESPERA_DESPUES_DE_RESPONDER = 'waitUntil';
+function seLaEntregaALaPlataforma(n, tipos) {
+  const llamada = n.parent;
+  if (!ts.isCallExpression(llamada) || llamada.arguments.length !== 1 || llamada.arguments[0] !== n) return false;
+  if (!ts.isPropertyAccessExpression(llamada.expression) || llamada.expression.name.text !== ESPERA_DESPUES_DE_RESPONDER) return false;
+  const firma = tipos.getResolvedSignature(llamada);
+  const pide = firma?.getParameters()[0];
+  if (firma === undefined || pide === undefined) return false;
+  const noDevuelveNada = (firma.getReturnType().flags & ts.TypeFlags.Void) !== 0;
+  return noDevuelveNada && esEsperable(tipos, tipos.getTypeOfSymbolAtLocation(pide, llamada));
 }
 
 const esArgumentoDeReunir = (n) => ts.isCallExpression(n.parent) && n.parent.arguments.includes(n) && ts.isPropertyAccessExpression(n.parent.expression) && n.parent.expression.expression.getText() === 'Promise' && REUNIR.has(n.parent.expression.name.text);

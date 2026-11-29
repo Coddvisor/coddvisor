@@ -235,7 +235,11 @@ función de Supabase lo hará al arrancar.
 otro negocio. Por eso:
 
 - **PR-01.** Toda promesa está bajo `await`, `return`, `Promise.all` o
-  `Promise.allSettled`.
+  `Promise.allSettled`, o se le entrega sola al `waitUntil` del contexto de la
+  plataforma, que la espera después de responder. Así el Worker de Cloudflare
+  guarda una página de la comunidad sin hacer esperar a quien la pidió. (Cambio
+  del 28-nov-2026, con el repartidor de la comunidad: antes no había forma de
+  seguir después de responder sin saltarse la regla.)
 - **PR-02.** Dentro de `try`, una promesa se devuelve con `await`.
 - **PR-03.** Una función asíncrona no se pasa donde nadie la espera.
 
