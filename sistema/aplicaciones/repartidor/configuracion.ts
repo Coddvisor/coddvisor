@@ -58,6 +58,13 @@ export const ENCABEZADOS = {
   /** Donde Cloudflare pone la IP de quien pide. El Worker la lee de aquí. */
   ipDeCloudflare: "cf-connecting-ip",
   /**
+   * Lo pone solo el reloj (pedirLaCopia) en el pedido de la copia de las guías:
+   * así el servicio la reconoce por algo propio, no solo porque el Worker cierra
+   * su camino. Si alguien de afuera lo manda, el Worker lo descarta (NO_SE_REENVIAN).
+   * Es el mismo del servicio (una prueba exige que digan igual).
+   */
+  reloj: "x-coddvisor-reloj",
+  /**
    * El tipo de lo que responde la comunidad, por su nombre (TIPOS_DE_LA_COMUNIDAD).
    * Lo pone la función, porque Supabase cambia a text/plain el text/html de lo
    * que responde una función por su dirección
@@ -93,7 +100,7 @@ export const SALIO_DE_LO_GUARDADO = "si";
  * repartidor (si la persona los manda, se descartan). `host` lo pone fetch con
  * la dirección de la función.
  */
-export const NO_SE_REENVIAN: readonly string[] = [ENCABEZADOS.secreto, ENCABEZADOS.ip, ENCABEZADOS.region, "host"];
+export const NO_SE_REENVIAN: readonly string[] = [ENCABEZADOS.secreto, ENCABEZADOS.ip, ENCABEZADOS.region, ENCABEZADOS.reloj, "host"];
 
 /** El prefijo de todo lo que atiende la función del servicio. */
 export const PREFIJO_DE_LA_API = "/api/";
@@ -146,6 +153,9 @@ export const CAMINO_DEL_ICONO = "/favicon.ico";
  * afuera, la comunidad responde que no existe, sin llamar a la función.
  */
 export const CAMINO_DE_LA_COPIA = "/copia-de-las-guias";
+
+/** Lo que lleva ENCABEZADOS.reloj en el pedido de la copia: el mismo valor del servicio. */
+export const RELOJ_DE_LA_COPIA = "copia-de-las-guias";
 
 /** Adonde lleva la raíz de app.coddvisor.com: a entrar, como en el modo de prueba local. */
 export const PORTADA_DEL_PANEL = "/entrar/";

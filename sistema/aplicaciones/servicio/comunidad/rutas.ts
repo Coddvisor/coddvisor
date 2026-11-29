@@ -51,6 +51,14 @@ export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
  */
 export const CAMINO_DE_LA_COPIA = "/copia-de-las-guias";
 
+/**
+ * El encabezado con que el reloj del repartidor pide la copia, y su valor. El
+ * Worker lo descarta de todo pedido de afuera: sin él, la copia no corre aunque
+ * alguien llegue al camino. Los mismos del repartidor (una prueba lo exige).
+ */
+export const ENCABEZADO_DEL_RELOJ = "x-coddvisor-reloj";
+export const RELOJ_DE_LA_COPIA = "copia-de-las-guias";
+
 export const LIMITES_DE_LAS_PAGINAS = {
   /**
    * Cuánto puede guardar Cloudflare una página que es igual para todos, en
@@ -215,7 +223,9 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
   /** La copia de las guías, entera: la responde cuando termina. Solo con POST; sin la base del sitio, no existe. */
   async function copia(pedido: Request): Promise<Response> {
     const sitioDeLaCopia = opciones.copia ?? null;
-    if (sitioDeLaCopia === null) return responder({ estado: 404, cuerpo: "", tipo: "texto", guardar: false }, true);
+    if (sitioDeLaCopia === null || pedido.headers.get(ENCABEZADO_DEL_RELOJ) !== RELOJ_DE_LA_COPIA) {
+      return responder({ estado: 404, cuerpo: "", tipo: "texto", guardar: false }, true);
+    }
     if (pedido.method !== "POST") {
       const r = responder({ estado: 405, cuerpo: "", tipo: "texto", guardar: false }, true);
       r.headers.set("allow", "POST");

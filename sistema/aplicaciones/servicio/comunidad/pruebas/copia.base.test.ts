@@ -12,7 +12,7 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { crearComunidad, PAIS, type Comunidad } from "../../../../modulos/comunidad/pruebas/apoyo.ts";
 import { repartidorDePrueba } from "../../pruebas/repartidor-de-prueba.ts";
 import { copiarLasGuias, msDeMarca, type ResultadoDeLaCopia } from "../copia.ts";
-import { CAMINO_DE_LA_COPIA, crearLaComunidad, PREFIJO_DE_LA_COMUNIDAD } from "../rutas.ts";
+import { CAMINO_DE_LA_COPIA, crearLaComunidad, ENCABEZADO_DEL_RELOJ, PREFIJO_DE_LA_COMUNIDAD, RELOJ_DE_LA_COPIA } from "../rutas.ts";
 
 const HORA_MS = 3_600_000;
 const DIA_MS = 24 * HORA_MS;
@@ -197,20 +197,18 @@ describe("la copia de las guías", () => {
 describe("lo que falla en una pregunta", () => {
   it("una guía que la comunidad no conoce se anota, las demás se copian, y la vez siguiente vuelve entera", async () => {
     await pasaLaHora();
-    // Recién publicadas: su marca es de ahora, después del corte.
-    const desconocida = delSitio(0, { ruta: "/blog/una-guia-que-no-existe/" });
-    const buena = delSitio(1000);
+    // Las dos llegan enteras; la que falla es media hora más vieja que la buena, así el
+    // corte (diez minutos antes de la más nueva) quedaría después de ella si no bajara.
+    const desconocida = delSitio(30 * 60_000, { ruta: "/blog/una-guia-que-no-existe/" });
+    const buena = delSitio(0);
     const sitio = sitioDePrueba([desconocida, buena]);
     const r = await copiar(sitio.pedir);
     assert.equal(r.estado === "terminada" ? r.fallidas : null, 1);
     assert.deepEqual(codigos(), ["CV330"]);
     assert.equal((await copiada(buena.id))?.texto, buena.texto);
-    // El corte quedó antes de su marca: la copia siguiente la pide entera.
-    await pasaLaHora();
-    sitio.pedidos.length = 0;
-    await copiar(sitio.pedir);
-    const desde = sitio.pedidos[0]?.desde ?? null;
-    assert.ok(desde !== null && Date.parse(desde) < (msDeMarca(desconocida.cambiadaEn) ?? 0));
+    // El corte quedó antes de su marca, leído en la base: la copia siguiente la pide entera.
+    const corte = await c.comoQuienMigra(async (t) => (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
+    assert.ok(Number(corte) < (msDeMarca(desconocida.cambiadaEn) ?? 0), "el corte bajó hasta antes de lo que falló");
   });
 
   it("lo liviano que nunca se copió vuelve a viajar entero", async () => {
@@ -221,6 +219,45 @@ describe("lo que falla en una pregunta", () => {
     assert.equal(r.estado === "terminada" ? r.fallidas : null, 1);
     const corte = await c.comoQuienMigra(async (t) => (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
     assert.ok(Number(corte) < (msDeMarca(perdida.cambiada_en) ?? 0));
+  });
+});
+
+describe("lo que se quita, con cuidado", () => {
+  it("un texto que la comunidad no acepta se anota sin dejar clavado el corte: se arregla en el sitio, y eso mueve su marca", async () => {
+    await pasaLaHora();
+    const conEnlace = delSitio(30 * 60_000, { texto: "¿Alguien sabe? Lo leí en https://ejemplo.test/remype y no lo entiendo." });
+    const buena = delSitio(0);
+    const sitio = sitioDePrueba([conEnlace, buena]);
+    const r = await copiar(sitio.pedir);
+    assert.equal(r.estado === "terminada" ? r.fallidas : null, 1);
+    assert.deepEqual(codigos(), ["CV327"]);
+    const corte = await c.comoQuienMigra(async (t) => (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
+    assert.ok(Number(corte) > (msDeMarca(conEnlace.cambiadaEn) ?? 0), "el corte siguió adelante");
+  });
+
+  it("una pregunta que el sitio publica pero llega sin forma se anota y no se quita", async () => {
+    await pasaLaHora();
+    const q = delSitio(0);
+    await copiar(sitioDePrueba([q]).pedir);
+    await pasaLaHora();
+    q.respuesta = "";
+    q.cambiadaEn = marcaHace(0, "999999");
+    const r = await copiar(sitioDePrueba([q, delSitio(0)]).pedir);
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.quitadas] : null, [1, 0]);
+    assert.notEqual((await copiada(q.id))?.texto ?? null, null);
+  });
+
+  it("una lista a la que le faltan más copiadas que el tope de una vuelta no quita ninguna, y lo anota", async () => {
+    await pasaLaHora();
+    const muchas = Array.from({ length: 30 }, () => delSitio(0));
+    await copiar(sitioDePrueba(muchas, { porPagina: 1000 }).pedir);
+    await pasaLaHora();
+    fallos = [];
+    // Otra base del sitio, con una sola pregunta: parece una lista entera.
+    const r = await copiar(sitioDePrueba([delSitio(0)]).pedir);
+    assert.equal(r.estado === "terminada" ? r.quitadas : null, 0);
+    assert.equal(fallos.length, 1);
+    for (const q of muchas) assert.equal((await copiada(q.id))?.texto, q.texto);
   });
 });
 
@@ -241,12 +278,13 @@ describe("la ruta que llama el reloj del repartidor", () => {
     anotarFallo: (e) => { fallos.push(e); },
   });
   const camino = `https://funcion.ejemplo.test${PREFIJO_DE_LA_COMUNIDAD}${CAMINO_DE_LA_COPIA}`;
+  const DEL_RELOJ = { [ENCABEZADO_DEL_RELOJ]: RELOJ_DE_LA_COPIA };
 
   it("por POST corre la copia entera y responde lo que hizo, sin datos de ninguna pregunta y sin guardarse", async () => {
     await pasaLaHora();
     const q = delSitio(0);
     const atender = armar(SITIO, sitioDePrueba([q]).pedir);
-    const r = await atender(new Request(camino, { method: "POST" }));
+    const r = await atender(new Request(camino, { method: "POST", headers: DEL_RELOJ }));
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("cache-control"), "no-store");
     const cuerpo = await r.text();
@@ -257,21 +295,23 @@ describe("la ruta que llama el reloj del repartidor", () => {
 
   it("si no le toca responde enseguida; si el sitio se cae, 503 para que el reloj lo anote", async () => {
     const atender = armar(SITIO, sitioDePrueba([]).pedir);
-    const r = await atender(new Request(camino, { method: "POST" }));
+    const r = await atender(new Request(camino, { method: "POST", headers: DEL_RELOJ }));
     assert.deepEqual([r.status, JSON.parse(await r.text())], [200, { estado: "no_le_toca" }]);
     await pasaLaHora();
     const caido = armar(SITIO, async () => new Response("caído", { status: 503 }));
-    assert.equal((await caido(new Request(camino, { method: "POST" }))).status, 503);
+    assert.equal((await caido(new Request(camino, { method: "POST", headers: DEL_RELOJ }))).status, 503);
   });
 
   it("con GET no corre nada, y sin la base del sitio en la configuración no existe", async () => {
     await pasaLaHora();
     const pedidos: Request[] = [];
     const atender = armar(SITIO, async (p) => { pedidos.push(p); return new Response("{}"); });
-    const r = await atender(new Request(camino));
+    const r = await atender(new Request(camino, { headers: DEL_RELOJ }));
     assert.deepEqual([r.status, r.headers.get("allow")], [405, "POST"]);
+    // Sin el encabezado del reloj, que el Worker descarta de afuera, no existe.
+    assert.equal((await atender(new Request(camino, { method: "POST" }))).status, 404);
     const sinCopia = armar(null, async (p) => { pedidos.push(p); return new Response("{}"); });
-    assert.equal((await sinCopia(new Request(camino, { method: "POST" }))).status, 404);
+    assert.equal((await sinCopia(new Request(camino, { method: "POST", headers: DEL_RELOJ }))).status, 404);
     assert.equal(pedidos.length, 0);
   });
 });

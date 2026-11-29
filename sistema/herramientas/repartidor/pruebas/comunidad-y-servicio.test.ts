@@ -10,13 +10,13 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import {
-  CAMINO_DE_LA_COPIA as COPIA_DEL_WORKER, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PARAMETROS_DE_LA_COMUNIDAD, parametrosDe, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA,
+  CAMINO_DE_LA_COPIA as COPIA_DEL_WORKER, RELOJ_DE_LA_COPIA as RELOJ_DEL_WORKER, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PARAMETROS_DE_LA_COMUNIDAD, parametrosDe, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA,
   repartir, SALIO_DE_LO_GUARDADO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_WORKER, VARIABLES, type EntornoDelRepartidor, type Guardado,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { CAMINOS, PARAMETROS } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "../../../aplicaciones/servicio/comunidad/pruebas/montaje.ts";
 import {
-  CAMINO_DE_LA_COPIA as COPIA_DEL_SERVICIO, crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_SERVICIO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_SERVICIO,
+  CAMINO_DE_LA_COPIA as COPIA_DEL_SERVICIO, ENCABEZADO_DEL_RELOJ, RELOJ_DE_LA_COPIA as RELOJ_DEL_SERVICIO, crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_SERVICIO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_SERVICIO,
 } from "../../../aplicaciones/servicio/comunidad/rutas.ts";
 import { COOKIES } from "../../../aplicaciones/servicio/rutas/http.ts";
 import { leerLaComunidad, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
@@ -29,6 +29,7 @@ describe("el Worker y el servicio, de acuerdo en la comunidad", () => {
 
   it("el camino de la copia de las guías que pide el reloj es el que atiende el servicio", () => {
     assert.equal(COPIA_DEL_WORKER, COPIA_DEL_SERVICIO);
+    assert.deepEqual([ENCABEZADOS.reloj, RELOJ_DEL_WORKER], [ENCABEZADO_DEL_RELOJ, RELOJ_DEL_SERVICIO]);
   });
 
   it("el tipo de lo que responde se dice con el mismo encabezado y los mismos nombres, y cada nombre es el mismo tipo", () => {

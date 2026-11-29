@@ -91,7 +91,9 @@ export const DESPLIEGUE = {
    * Cada cuánto el reloj del Worker despierta la copia de las guías, solo con la
    * comunidad. Cada cuánto copia de verdad lo dice la base (su ajuste
    * copia_de_guias_cada_minutos, 60): el reloj va más seguido para que un ajuste
-   * más corto sirva sin desplegar, y si una vuelta falla, la siguiente llega pronto.
+   * más corto sirva sin desplegar, y si una vuelta falla antes de que la base la
+   * dé por tomada (la función no respondió), la siguiente llega pronto. Una copia
+   * que se cortó después de tomarse espera la hora del ajuste.
    */
   relojDeLaCopia: '*/15 * * * *',
 } as const;

@@ -96,8 +96,11 @@ secreto y `sin-ip` en lugar de la IP de alguien. La función le pregunta a la
 base si toca: la base dice que sí una vez por hora (su ajuste
 `copia_de_guias_cada_minutos`), y entonces la copia corre entera antes de
 responder. Si se corta (el sitio no responde, por ejemplo), la función responde
-503, el Worker lo anota, y la vuelta siguiente lo intenta de nuevo. Desde afuera,
-ese camino no existe: el Worker responde 404 sin llamar a la función. Es
+503 y el Worker lo anota: como la base ya la dio por tomada, se intenta de nuevo
+pasada la hora, no en la vuelta siguiente. Si la función ni siquiera respondió,
+la vuelta siguiente, en 15 minutos, vuelve a probar. Desde afuera, ese camino no
+existe: el Worker responde 404 sin llamar a la función, y descarta el encabezado
+`x-coddvisor-reloj`, sin el cual la función tampoco corre la copia. Es
 decisión de la fundadora del 29-nov-2026: el servicio no deja trabajos
 corriendo después de responder (regla PR-01), así que lo despierta el reloj.
 

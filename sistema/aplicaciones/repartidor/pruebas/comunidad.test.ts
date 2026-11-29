@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LAS_COOKIES,
-  pedirLaCopia, PREFIJO_DE_LA_COMUNIDAD, PRIMER_ESTADO_DE_FALLA, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  pedirLaCopia, PREFIJO_DE_LA_COMUNIDAD, PRIMER_ESTADO_DE_FALLA, RELOJ_DE_LA_COPIA, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
   type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado,
 } from "../publico.ts";
 
@@ -612,7 +612,14 @@ describe("el reloj de la copia de las guías", () => {
     assert.equal(p.headers.get(ENCABEZADOS.region), "sa-east-1");
     assert.equal(p.headers.get(ENCABEZADOS.secreto), SECRETO);
     assert.equal(p.headers.get(ENCABEZADOS.ip), "sin-ip");
+    assert.equal(p.headers.get(ENCABEZADOS.reloj), RELOJ_DE_LA_COPIA);
     assert.deepEqual(m.anotado, []);
+  });
+
+  it("el encabezado del reloj que manda alguien de afuera no llega a la función", async () => {
+    const m = montar();
+    await m.pedir("/", { headers: { [ENCABEZADOS.reloj]: RELOJ_DE_LA_COPIA } });
+    assert.equal((m.pedidos[0] as Request).headers.get(ENCABEZADOS.reloj), null);
   });
 
   it("si la copia se corta o la función no responde, lo anota sin el secreto y no lanza", async () => {

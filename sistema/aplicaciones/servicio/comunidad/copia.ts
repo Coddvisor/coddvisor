@@ -8,14 +8,16 @@
  *     una sola copia por hora entre todas las copias del servicio;
  *   - cada pregunta va en su propia transacción: lo que falla en una (un texto
  *     con enlace, CV327; un texto que no cumple las reglas, CV312; una guía que
- *     la comunidad no conoce, CV330) se anota sin sus datos y la copia sigue; esa
- *     pregunta vuelve a viajar entera la vez siguiente;
+ *     la comunidad no conoce, CV330) se anota sin sus datos y la copia sigue. Lo
+ *     que se arregla de este lado vuelve a viajar entera la vez siguiente; un
+ *     texto, cuando el sitio lo corrige;
  *   - quita lo que el sitio ya no publica solo después de leer la lista entera,
  *     hasta la página sin «siguiente». Si el sitio no responde, responde algo sin
  *     forma o se pasa el tiempo, no quita nada ni termina la copia: la comunidad
  *     sigue mostrando lo que ya tenía, y la copia vuelve a correr en una hora;
- *   - una lista vacía no quita nada: es más probable un sitio mal configurado que
- *     un sitio sin ninguna pregunta publicada;
+ *   - una lista vacía no quita nada, ni una a la que le faltan más de
+ *     salidasComoMuchoPorVuelta: es más probable un sitio mal configurado que
+ *     uno que archivó todo de golpe. Lo quitado no vuelve;
  *   - de lo liviano, llama a la base solo si el «A mí también me pasa» del sitio
  *     es más grande que el copiado: la mayoría de las horas, casi nada.
  * Asume: lo llama el servicio fuera de toda página, sin que nadie lo espere.
@@ -30,14 +32,27 @@ import { prestar, type Repartidor } from "../base/conexion.ts";
 export const LIMITES_DE_LA_COPIA = {
   /** Cuánto se espera al sitio por una página, en milisegundos. */
   esperaPorPaginaMs: 15_000,
-  /** La página más larga que se lee, en bytes: 2000 preguntas enteras (el tope del sitio) son unos 4 MB. */
-  largoMaximoDeUnaPagina: 8_388_608,
-  /** Cuántas páginas se leen como mucho: 500 de 2000 son un millón de preguntas. Si hay más, la lista no tiene fin. */
+  /**
+   * La página más larga que se lee, en bytes. El sitio admite 600 letras de
+   * pregunta y 3000 de respuesta: en el peor caso, unos 7,5 KB por pregunta, y
+   * 2000 (el tope de su ajuste) dan unos 15 MB.
+   */
+  largoMaximoDeUnaPagina: 20_971_520,
+  /** Cuántas páginas se leen como mucho. Si hay más, la lista no tiene fin. */
   paginasComoMucho: 500,
+  /**
+   * Cuántas preguntas se quitan, como mucho, en una vuelta. Lo quitado no vuelve,
+   * y una lista equivocada (otra base del sitio, una función que corta antes)
+   * parecería entera: si faltan más que esto, no se quita ninguna y se anota.
+   * El equipo archiva unas pocas por semana.
+   */
+  salidasComoMuchoPorVuelta: 25,
   /**
    * Cuánto puede durar una copia, en milisegundos. Una función de Supabase vive
    * como mucho 150 s en el plan gratuito (supabase.com/docs/guides/functions/limits):
-   * pasado esto, la copia se corta sin terminar y la siguiente empieza de nuevo.
+   * pasado esto, la copia se corta sin terminar, y la siguiente, una hora
+   * después, empieza de nuevo. Con unos 15 ms por pregunta entera, alcanza para
+   * unas 8000 en la primera copia; después casi todo viaja liviano.
    */
   duracionMaximaMs: 120_000,
 } as const;
@@ -90,6 +105,13 @@ interface Pagina {
   readonly preguntas: readonly DeLaLista[];
   readonly siguiente: string | null;
 }
+
+/**
+ * Lo que falla por el texto del sitio (CV312, un texto que no cumple las reglas;
+ * CV327, uno con enlace): se arregla corrigiéndolo en el sitio, y eso mueve su marca.
+ */
+const SE_ARREGLA_EN_EL_SITIO: ReadonlySet<string> = new Set(["CV312", "CV327"]);
+const codigoDe = (error: unknown): string => (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : "");
 
 /** Un fallo de la lista del sitio: corta la copia sin terminarla. */
 class ListaSinForma extends Error {
@@ -160,13 +182,13 @@ export function leerDeLaLista(valor: unknown): DeLaLista {
 }
 
 /** La lista entera, como la entrega el sitio: lo que tiene forma, y la marca de lo que no. */
-function leerPagina(cuerpo: unknown): { pagina: Pagina; sinForma: { readonly marcaMs: number | null }[] } {
+function leerPagina(cuerpo: unknown): { pagina: Pagina; sinForma: { readonly id: string; readonly marcaMs: number | null }[] } {
   if (typeof cuerpo !== "object" || cuerpo === null) throw new ListaSinForma("La página no es un objeto.");
   const { preguntas, siguiente } = cuerpo as { preguntas?: unknown; siguiente?: unknown };
   if (!Array.isArray(preguntas)) throw new ListaSinForma("La página no trae su lista.");
   if (siguiente !== null && (typeof siguiente !== "string" || !ID.test(siguiente))) throw new ListaSinForma("La página no dice cuál sigue.");
   const leidas: DeLaLista[] = [];
-  const sinForma: { marcaMs: number | null }[] = [];
+  const sinForma: { id: string; marcaMs: number | null }[] = [];
   for (const valor of preguntas) {
     try {
       leidas.push(leerDeLaLista(valor));
@@ -175,7 +197,7 @@ function leerPagina(cuerpo: unknown): { pagina: Pagina; sinForma: { readonly mar
       // Sin el id no hay cómo saber qué pregunta es: la lista entera queda en duda.
       const id = (valor as { id?: unknown } | null)?.id;
       if (typeof id !== "string" || !ID.test(id)) throw error;
-      sinForma.push({ marcaMs: msDeMarca((valor as { cambiada_en?: unknown }).cambiada_en) });
+      sinForma.push({ id, marcaMs: msDeMarca((valor as { cambiada_en?: unknown }).cambiada_en) });
     }
   }
   return { pagina: { preguntas: leidas, siguiente }, sinForma };
@@ -225,7 +247,9 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
       o.anotar(error);
       return cortada(error instanceof ListaSinForma ? "sin_forma" : "el_sitio_fallo");
     }
-    for (const { marcaMs } of leida.sinForma) {
+    for (const { id, marcaMs } of leida.sinForma) {
+      // El sitio la publica, aunque no se entienda: no se quita.
+      vistos.add(id);
       o.anotar(new ListaSinForma("Una pregunta del sitio no tiene la forma que promete."));
       fallo(marcaMs);
     }
@@ -252,7 +276,12 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
         }
       } catch (error) {
         o.anotar(error);
-        fallo(cambiadaMs);
+        // Un texto que la comunidad no acepta se arregla en el sitio, y eso mueve su
+        // marca: llega entero solo. No hace falta bajar el corte, que dejaría viajando
+        // entero todo lo demás cada hora. Lo demás (la base, la red, una guía que la
+        // comunidad no tiene) se arregla de este lado: vuelve a viajar entera.
+        if (SE_ARREGLA_EN_EL_SITIO.has(codigoDe(error))) fallidas += 1;
+        else fallo(cambiadaMs);
       }
     }
     if (leida.pagina.siguiente === null) break;
@@ -264,8 +293,12 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   if (vistos.size > 0) {
     try {
       const enCirculacion = await prestar(o.repartidor, async (t) => await copiasEnCirculacion(t, o.pais));
-      for (const id of enCirculacion.keys()) {
-        if (vistos.has(id) || !ID.test(id)) continue;
+      const faltan = [...enCirculacion.keys()].filter((id) => !vistos.has(id) && ID.test(id));
+      if (faltan.length > LIMITES_DE_LA_COPIA.salidasComoMuchoPorVuelta) {
+        o.anotar(new ListaSinForma(`La lista del sitio deja afuera ${String(faltan.length)} preguntas copiadas: más que el tope de una vuelta. No se quitó ninguna; revise la base del sitio de la configuración.`));
+        faltan.length = 0;
+      }
+      for (const id of faltan) {
         try {
           await prestar(o.repartidor, async (t) => { await quitarDeGuia(t, o.firmar, o.pais, id); });
           quitadas += 1;
