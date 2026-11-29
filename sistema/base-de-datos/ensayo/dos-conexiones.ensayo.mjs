@@ -219,9 +219,10 @@ const puerta = {
   // Cuándo corre la copia: tomarla, y el «A mí también me pasa» de lo liviano.
   tomarLaCopia: async ({ c }) => c.unsafe('select tomada_ms from comunidad.tomar_la_copia_de_guias($1::text, $2::bigint, $3::integer, $4::bytea)',
     ['PE', ...firmar('comunidad_tomar_la_copia_de_guias', [t('PE')])]),
-  tambienDeGuia: async ({ c }, pregunta, tambien) => {
-    const [r] = await c.unsafe('select comunidad.tambien_de_guia($1::uuid, $2::text, $3::integer, $4::bigint, $5::integer, $6::bytea) as hizo',
-      [pregunta, 'PE', tambien, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t('PE'), n(tambien)])]);
+  tambienDeGuia: async ({ c }, pregunta, tambien, cambiadaMs = Date.UTC(2026, 10, 25)) => {
+    const largo = (ms) => { const x = Buffer.alloc(8); x.writeBigInt64BE(BigInt(ms)); return x; };
+    const [r] = await c.unsafe('select comunidad.tambien_de_guia($1::uuid, $2::text, $3::bigint, $4::integer, $5::bigint, $6::integer, $7::bytea) as hizo',
+      [pregunta, 'PE', cambiadaMs, tambien, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t('PE'), largo(cambiadaMs), n(tambien)])]);
     return r.hizo;
   },
 };

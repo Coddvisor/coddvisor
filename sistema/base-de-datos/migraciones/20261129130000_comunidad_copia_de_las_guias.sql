@@ -33,7 +33,8 @@
 -- Estados que la tabla hace imposibles:
 --   * terminada sin haberse tomado nunca (después de terminar, la que toma la
 --     siguiente deja la toma más nueva que el término: eso sí cabe);
---   * un corte sin una copia terminada, o un corte posterior a esa copia.
+--   * un corte sin una copia terminada, o un corte posterior a la toma de la copia
+--     (la toma solo sube, así que eso vale siempre).
 --
 -- Códigos de error nuevos: ninguno. Lo que no tiene forma es CV332 (carga_invalida).
 --
@@ -60,7 +61,8 @@ create table comunidad.copia_de_las_guias (
   version integer not null,
   primary key (pais_codigo),
   constraint copia_de_las_guias_terminada_si_se_tomo check (terminada_en is null or tomada_en is not null),
-  constraint copia_de_las_guias_corte_de_una_terminada check (liviano_hasta_en is null or (terminada_en is not null and liviano_hasta_en <= terminada_en))
+  -- El corte nunca pasa de cuándo se tomó la copia: lo que cambió mientras se leía tiene que viajar entero.
+  constraint copia_de_las_guias_corte_de_una_terminada check (liviano_hasta_en is null or (terminada_en is not null and liviano_hasta_en <= tomada_en))
 );
 
 comment on table comunidad.copia_de_las_guias is 'De cada país: cuándo se tomó y cuándo terminó entera la última copia de las preguntas de las guías, y desde qué marca del sitio basta con lo liviano. Así corre una sola copia por vez entre todas las copias del servicio. La escriben solo las puertas de la copia.';
@@ -81,7 +83,9 @@ create trigger sello before insert or update on comunidad.copia_de_las_guias
 insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values
   -- Cada cuánto, como mucho, se copian las preguntas de las guías (sección 10).
   ('PE', 'copia_de_guias_cada_minutos', '2026-11-29 00:00:00-05', 60),
-  -- Cuánto antes del corte se vuelve a traer entero, por si los relojes no van iguales.
+  -- Cuánto antes del corte se vuelve a traer entero. No cubre la diferencia entre los relojes
+  -- de la base y del sitio (esa se anula en la cuenta): cubre lo que tarda el sitio entre poner
+  -- la marca y confirmar el cambio, y un salto de reloj. En cero cuenta como si faltara.
   ('PE', 'copia_de_guias_margen_minutos', '2026-11-29 00:00:00-05', 10);
 
 -- Un milisegundo del sitio como instante, o nada.
@@ -184,7 +188,7 @@ begin
     return false;
   end if;
 
-  v_margen := comunidad.ajuste_vigente(p_pais, 'copia_de_guias_margen_minutos');
+  v_margen := nullif(comunidad.ajuste_vigente(p_pais, 'copia_de_guias_margen_minutos'), 0);
   v_corte := v_copia.liviano_hasta_en;
   if v_margen is not null and p_vista_ms is not null then
     -- Lo que tardó la copia, medido con el reloj de la base: de que se tomó a ahora.
@@ -197,7 +201,9 @@ begin
 
   update comunidad.copia_de_las_guias c
      set terminada_en = v_ahora,
-         liviano_hasta_en = least(v_corte, v_ahora)
+         -- Nunca después de la toma menos el margen: si el reloj del sitio iba adelantado, la
+         -- marca más nueva puede ser del futuro. Bajar el corte siempre es seguro.
+         liviano_hasta_en = least(v_corte, v_copia.tomada_en - make_interval(mins => coalesce(v_margen, 0)))
    where c.pais_codigo = p_pais;
   return true;
 end
@@ -209,11 +215,13 @@ comment on function comunidad.terminar_la_copia_de_guias(text, bigint, bigint, b
 -- c. El «A mí también me pasa» de lo que viajó liviano
 -- ---------------------------------------------------------------------------
 -- Solo sube: en el sitio, ese número solo crece. Si la pregunta no se copió
--- nunca, el sitio la dejó de publicar o salió de circulación, no hace nada y
--- devuelve false; quien copia la anota como fallida, para que viaje entera la
--- vez siguiente. Firma «comunidad_tambien_de_guia»: la pregunta, el país y el
--- número.
-create function comunidad.tambien_de_guia(p_pregunta uuid, p_pais text, p_tambien integer,
+-- nunca, o lo copiado es más viejo que la marca que trae lo liviano, no hace
+-- nada y devuelve false: quien copia la anota como fallida, para que viaje
+-- entera la vez siguiente. Así un corte mal puesto se corrige solo. Lo que el
+-- sitio quitó o salió de circulación no vuelve: devuelve true, no hay nada que
+-- hacer. Firma «comunidad_tambien_de_guia»: la pregunta, el país, la marca en
+-- milisegundos y el número.
+create function comunidad.tambien_de_guia(p_pregunta uuid, p_pais text, p_cambiada_ms bigint, p_tambien integer,
                                           p_vence bigint, p_numero integer, p_firma bytea) returns boolean
   language plpgsql volatile security definer
   set search_path = pg_catalog, pg_temp
@@ -221,20 +229,27 @@ create function comunidad.tambien_de_guia(p_pregunta uuid, p_pais text, p_tambie
 declare
   v_id uuid := comunidad.id_de_lo_cargado('guia', p_pregunta::text);
   v_raiz comunidad.aporte;
+  v_copia comunidad.copia_de_guia;
 begin
   perform comunidad.exigir_que_nada_vaya_solo();
   perform portero.exigir_firma_de_comunidad('comunidad_tambien_de_guia',
-    array[uuid_send(p_pregunta), convert_to(p_pais, 'UTF8'), int4send(p_tambien)], p_vence, p_numero, p_firma);
+    array[uuid_send(p_pregunta), convert_to(p_pais, 'UTF8'), int8send(p_cambiada_ms), int4send(p_tambien)], p_vence, p_numero, p_firma);
   perform comunidad.sin_negocio_abierto();
-  if p_tambien is null or p_tambien < 0 then
+  if p_tambien is null or p_tambien < 0 or p_cambiada_ms is null then
     raise exception 'carga_invalida' using errcode = 'CV332';
   end if;
 
   -- En el mismo orden que recibir_de_guia y quitar_de_guia: primero la copia.
-  perform 1 from comunidad.copia_de_guia c
-   where c.pais_codigo = p_pais and c.pregunta_del_sitio_id = p_pregunta and c.quitada_en is null
+  select * into v_copia from comunidad.copia_de_guia c
+   where c.pais_codigo = p_pais and c.pregunta_del_sitio_id = p_pregunta
    for update;
   if not found then
+    return false;
+  end if;
+  if v_copia.quitada_en is not null then
+    return true;
+  end if;
+  if v_copia.cambiada_en is null or comunidad.ms_de_instante(v_copia.cambiada_en) < p_cambiada_ms then
     return false;
   end if;
   select * into v_raiz from comunidad.aporte a
@@ -251,7 +266,7 @@ begin
 end
 $$;
 
-comment on function comunidad.tambien_de_guia(uuid, text, integer, bigint, integer, bytea) is 'Puerta: sube el «A mí también me pasa» de una pregunta de una guía que viajó liviana. Nunca lo baja. false si la pregunta no está copiada o el sitio la quitó: entonces tiene que viajar entera.';
+comment on function comunidad.tambien_de_guia(uuid, text, bigint, integer, bigint, integer, bytea) is 'Puerta: sube el «A mí también me pasa» de una pregunta de una guía que viajó liviana. Nunca lo baja. false si la pregunta no está copiada o lo copiado es más viejo que su marca: entonces tiene que viajar entera.';
 
 -- ---------------------------------------------------------------------------
 -- Permisos
@@ -262,7 +277,7 @@ revoke all on function comunidad.instante_de_ms(bigint) from public;
 revoke all on function comunidad.ms_de_instante(timestamptz) from public;
 revoke all on function comunidad.tomar_la_copia_de_guias(text, bigint, integer, bytea) from public;
 revoke all on function comunidad.terminar_la_copia_de_guias(text, bigint, bigint, bigint, bigint, integer, bytea) from public;
-revoke all on function comunidad.tambien_de_guia(uuid, text, integer, bigint, integer, bytea) from public;
+revoke all on function comunidad.tambien_de_guia(uuid, text, bigint, integer, bigint, integer, bytea) from public;
 
 grant execute on function comunidad.instante_de_ms(bigint) to coddvisor_comunidad;
 grant execute on function comunidad.ms_de_instante(timestamptz) to coddvisor_comunidad;
@@ -270,7 +285,7 @@ grant execute on function comunidad.ms_de_instante(timestamptz) to coddvisor_com
 -- Las puertas, para el servicio.
 grant execute on function comunidad.tomar_la_copia_de_guias(text, bigint, integer, bytea) to coddvisor_app;
 grant execute on function comunidad.terminar_la_copia_de_guias(text, bigint, bigint, bigint, bigint, integer, bytea) to coddvisor_app;
-grant execute on function comunidad.tambien_de_guia(uuid, text, integer, bigint, integer, bytea) to coddvisor_app;
+grant execute on function comunidad.tambien_de_guia(uuid, text, bigint, integer, bigint, integer, bytea) to coddvisor_app;
 
 -- Ninguno de los roles de la API de Supabase usa la comunidad (como en la
 -- migración de la etapa 2): solo sobre lo que todavía es de quien migra.
@@ -305,7 +320,7 @@ $$;
 -- Al final: después de cambiar de dueño, quien migra ya no toca sus permisos.
 alter function comunidad.tomar_la_copia_de_guias(text, bigint, integer, bytea) owner to coddvisor_comunidad;
 alter function comunidad.terminar_la_copia_de_guias(text, bigint, bigint, bigint, bigint, integer, bytea) owner to coddvisor_comunidad;
-alter function comunidad.tambien_de_guia(uuid, text, integer, bigint, integer, bytea) owner to coddvisor_comunidad;
+alter function comunidad.tambien_de_guia(uuid, text, bigint, integer, bigint, integer, bytea) owner to coddvisor_comunidad;
 
 revoke create on schema comunidad from coddvisor_comunidad;
 revoke coddvisor_comunidad from current_user;

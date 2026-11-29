@@ -63,9 +63,9 @@ async function terminar(tomadaMs, vistaMs, fallidaMs = null, pais = 'PE') {
   return r.hizo;
 }
 
-async function tambien(pregunta, numero, pais = 'PE') {
-  const { rows: [r] } = await db.query('select comunidad.tambien_de_guia($1, $2, $3, $4, $5, $6) as hizo',
-    [pregunta, pais, numero, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t(pais), entero(numero)])]);
+async function tambien(pregunta, numero, { cambiadaMs = AYER, pais = 'PE' } = {}) {
+  const { rows: [r] } = await db.query('select comunidad.tambien_de_guia($1, $2, $3, $4, $5, $6, $7) as hizo',
+    [pregunta, pais, cambiadaMs, numero, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t(pais), largo(cambiadaMs), entero(numero)])]);
   return r.hizo;
 }
 
@@ -195,8 +195,8 @@ describe('terminar la copia', () => {
     await atrasar(61);
     [{ tomadaMs }] = await tomar();
     assert.equal(await terminar(tomadaMs, Date.now() + 365 * 24 * 60 * MINUTO_MS), true);
-    const { corte, terminada } = await fila();
-    assert.ok(corte <= terminada);
+    // Nunca después de la toma menos el margen: lo que cambió mientras se leía viaja entero.
+    assert.ok((await fila()).corte <= tomadaMs - MARGEN_MS);
   });
 
   test('sin seña, o con otra firma, no hace nada', async () => {
@@ -223,18 +223,26 @@ describe('el «A mí también me pasa» de lo liviano', () => {
     assert.equal(await tambien(randomUUID(), 4), false);
   });
 
-  test('de una que el sitio quitó devuelve false y no la toca', async () => {
+  test('de una copiada más vieja que la marca de lo liviano devuelve false: el corte estaba mal y tiene que viajar entera', async () => {
+    const { pregunta, aporte } = await copiada(2);
+    assert.equal(await tambien(pregunta, 8, { cambiadaMs: AYER + 1 }), false);
+    assert.equal(await tambienEnLaComunidad(aporte), 2);
+    assert.equal(await tambien(pregunta, 8, { cambiadaMs: AYER }), true);
+    assert.equal(await tambienEnLaComunidad(aporte), 8);
+  });
+
+  test('de una que el sitio quitó devuelve true, sin tocarla: lo quitado no vuelve, y no hay que traerla entera', async () => {
     const { pregunta, aporte } = await copiada(2);
     await quitar(pregunta);
-    assert.equal(await tambien(pregunta, 9), false);
+    assert.equal(await tambien(pregunta, 9), true);
     assert.equal(await tambienEnLaComunidad(aporte), 2);
   });
 
   test('un número negativo o con otra firma no hace nada', async () => {
     const { pregunta, aporte } = await copiada(1);
     assert.equal(await codigo(() => tambien(pregunta, -1)), CARGA_INVALIDA);
-    assert.equal(await codigo(() => db.query('select comunidad.tambien_de_guia($1, $2, $3, $4, $5, $6)',
-      [pregunta, 'PE', 99, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t('PE'), entero(98)])])), FIRMA_INVALIDA);
+    assert.equal(await codigo(() => db.query('select comunidad.tambien_de_guia($1, $2, $3, $4, $5, $6, $7)',
+      [pregunta, 'PE', AYER, 99, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t('PE'), largo(AYER), entero(98)])])), FIRMA_INVALIDA);
     assert.equal(await tambienEnLaComunidad(aporte), 1);
   });
 });
@@ -265,6 +273,15 @@ describe('lo que nunca puede pasar', () => {
 
 // ---------------------------------------------------------------------------
 describe('sin el ajuste', () => {
+  test('con el margen en cero, la copia termina pero el corte no se mueve', async () => {
+    await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'copia_de_guias_margen_minutos', now(), 0)`));
+    await atrasar(61);
+    const [{ tomadaMs }] = await tomar();
+    const antes = (await fila()).corte;
+    assert.equal(await terminar(tomadaMs, Date.now() - MINUTO_MS), true);
+    assert.equal((await fila()).corte, antes);
+  });
+
   test('si el ajuste de cada cuánto queda en cero, la copia no se toma', async () => {
     await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'copia_de_guias_cada_minutos', now(), 0)`));
     await atrasar(24 * 60);
