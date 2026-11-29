@@ -7,16 +7,12 @@
 // identidad): a quien entró sin ella, el inicio le recuerda «Proteja su negocio».
 // El resto del sistema llega después.
 //
-// «Más tarde» guarda su hora en este navegador, con la membresía (una persona en
-// un negocio): así no se la salta otra persona que use el mismo navegador. Cada
-// cuántos días vuelve a aparecer lo dice el servicio, que lo lee de su catálogo.
-// Sin dónde guardar (modo privado), el aviso vuelve a aparecer la próxima vez.
+// «Más tarde» guarda su hora en este navegador, con la membresía (cómo, en
+// inicio/proteja.js). Cada cuántos días vuelve a aparecer lo dice el servicio,
+// que lo lee de su catálogo.
 
 import { arrancar, avisar, avisarFallo, hayTexto, irA, PAGINAS, pedir, salir, texto, volverAEntrar } from "../comun/oficina.js";
-import { conectarProteja, proteccionDe } from "./proteja.js";
-
-/** Dónde se guarda la hora de «Más tarde»: más la membresía. */
-const DONDE_SE_GUARDA = "coddvisor.proteja.";
+import { conectarProteja, masTardeEnLaMemoria, proteccionDe } from "./proteja.js";
 
 /**
  * @typedef {{ codigo: string, nombre: string }} Rol
@@ -29,33 +25,6 @@ const DONDE_SE_GUARDA = "coddvisor.proteja.";
 function nombreDelRol(rol) {
   const clave = `rol.${rol.codigo}`;
   return hayTexto(clave) ? texto(clave) : rol.nombre;
-}
-
-/**
- * Cuándo tocó «Más tarde» esta membresía, en milisegundos, o null.
- * @param {string} membresia
- * @returns {number | null}
- */
-function masTardeEn(membresia) {
-  try {
-    const guardado = Number(window.localStorage.getItem(DONDE_SE_GUARDA + membresia));
-    return Number.isFinite(guardado) && guardado > 0 ? guardado : null;
-  } catch {
-    // Sin dónde guardar, no hay «Más tarde» guardado.
-    return null;
-  }
-}
-
-/**
- * @param {string} membresia
- * @param {number} cuando en milisegundos
- */
-function guardarMasTarde(membresia, cuando) {
-  try {
-    window.localStorage.setItem(DONDE_SE_GUARDA + membresia, String(cuando));
-  } catch {
-    // Igual que arriba: sin guardar, se sigue.
-  }
 }
 
 arrancar(async () => {
@@ -104,8 +73,7 @@ arrancar(async () => {
     proteger: /** @type {HTMLAnchorElement} */ (document.getElementById("proteger")),
     masTarde: /** @type {HTMLButtonElement} */ (document.getElementById("mas-tarde")),
     destino: `${PAGINAS.appDeCodigos}?${new URLSearchParams({ negocio }).toString()}`,
-    leer: masTardeEn,
-    guardar: guardarMasTarde,
+    ...masTardeEnLaMemoria(() => window.localStorage),
     ahora: Date.now,
     // El botón desaparece: el foco vuelve al nombre del negocio, para no perderse.
     despues: () => {

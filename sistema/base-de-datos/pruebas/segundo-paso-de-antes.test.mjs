@@ -49,28 +49,32 @@ describe('al migrar, las cuentas que ya tenían su app quedan anotadas', () => {
       await db.exec(`
         create schema auth;
         create type auth.factor_status as enum ('unverified', 'verified');
-        create table auth.mfa_factors (id uuid primary key, user_id uuid not null, status auth.factor_status not null);`);
+        create type auth.factor_type as enum ('totp', 'webauthn', 'phone', 'recovery_code');
+        create table auth.mfa_factors (id uuid primary key, user_id uuid not null, status auth.factor_status not null, factor_type auth.factor_type not null);`);
       const conApp = await cuentaNueva(db, 'Con App');
       const sinConfirmar = await cuentaNueva(db, 'Sin Confirmar');
       const sinApp = await cuentaNueva(db, 'Sin App');
       const conDos = await cuentaNueva(db, 'Con Dos');
+      const soloTelefono = await cuentaNueva(db, 'Solo Telefono');
       const factores = [
-        [conApp.proveedor, 'verified'],
-        [sinConfirmar.proveedor, 'unverified'],
-        [conDos.proveedor, 'unverified'],
-        [conDos.proveedor, 'verified'],
+        [conApp.proveedor, 'verified', 'totp'],
+        [sinConfirmar.proveedor, 'unverified', 'totp'],
+        [conDos.proveedor, 'unverified', 'totp'],
+        [conDos.proveedor, 'verified', 'totp'],
+        // Un teléfono confirmado no es la app de códigos: el servicio no lo cuenta, y la migración tampoco.
+        [soloTelefono.proveedor, 'verified', 'phone'],
         // Una cuenta de Supabase que Coddvisor no tiene: no anota nada.
-        [uuid7(), 'verified'],
+        [uuid7(), 'verified', 'totp'],
       ];
-      for (const [cuenta, estado] of factores) {
-        await db.query('insert into auth.mfa_factors (id, user_id, status) values ($1, $2, $3)', [uuid7(), cuenta, estado]);
+      for (const [cuenta, estado, tipo] of factores) {
+        await db.query('insert into auth.mfa_factors (id, user_id, status, factor_type) values ($1, $2, $3, $4)', [uuid7(), cuenta, estado, tipo]);
       }
 
       assert.deepEqual(await migrarDesdeAqui(db), []);
 
       assert.deepEqual(await anotadas(db), [conApp.id, conDos.id].sort());
       const { rows } = await db.query('select id::text as id from control.cuenta where segundo_paso_anotado_en is null order by 1');
-      assert.deepEqual(rows.map((r) => r.id), [sinConfirmar.id, sinApp.id].sort());
+      assert.deepEqual(rows.map((r) => r.id), [sinConfirmar.id, sinApp.id, soloTelefono.id].sort());
     } finally {
       await db.close();
     }
@@ -84,13 +88,13 @@ describe('al migrar, las cuentas que ya tenían su app quedan anotadas', () => {
       // que la base no se salte la lectura por saber de antemano que no hay nada.
       await db.exec(`
         create schema auth;
-        create table auth.factor_guardado (user_id uuid not null, status text not null);
+        create table auth.factor_guardado (user_id uuid not null, status text not null, factor_type text not null default 'totp');
         create function auth.negar() returns boolean language plpgsql as $$
         begin
           raise exception 'permission denied for table mfa_factors' using errcode = '42501';
         end
         $$;
-        create view auth.mfa_factors as select user_id, status from auth.factor_guardado where auth.negar();`);
+        create view auth.mfa_factors as select user_id, status, factor_type from auth.factor_guardado where auth.negar();`);
       const conApp = await cuentaNueva(db, 'Con App');
       await db.query(`insert into auth.factor_guardado (user_id, status) values ($1, 'verified')`, [conApp.proveedor]);
 

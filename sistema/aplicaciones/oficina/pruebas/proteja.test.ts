@@ -4,7 +4,9 @@
 // que manda el servicio, que los lee de su catálogo. Ningún número de días está
 // escrito en la página. Y cómo se conecta con la página (conectarProteja), con
 // una página de mentira: que muestre el aviso cuando toca, y que «Más tarde»
-// guarde la hora y lo esconda.
+// guarde la hora y lo esconda. Y la memoria del navegador (masTardeEnLaMemoria),
+// con una memoria de mentira: lo que guarda «Más tarde» se lee igual la próxima
+// vez, separado por membresía, y sin memoria se sigue sin error.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,11 +23,14 @@ type Piezas = {
   ahora: () => number;
   despues: () => void;
 };
+type Memoria = { getItem: (clave: string) => string | null; setItem: (clave: string, valor: string) => void };
 type Modulo = {
   MS_POR_DIA: number;
+  DONDE_SE_GUARDA: string;
   proteccionDe: (valor: unknown) => Proteccion | null;
   tocaRecordar: (proteccion: Proteccion | null, masTardeEn: number | null, ahora: number) => boolean;
   conectarProteja: (proteccion: Proteccion | null, piezas: Piezas) => boolean;
+  masTardeEnLaMemoria: (memoria: () => Memoria) => Pick<Piezas, "leer" | "guardar">;
 };
 
 // La ruta va en una variable: el módulo es JavaScript del navegador y aquí solo se llama.
@@ -127,6 +132,57 @@ describe("«Proteja su negocio» en el inicio", () => {
     const pagina = paginaDePrueba(AHORA - 7 * DIA);
     assert.equal(p.conectarProteja(conRecordatorio(7), pagina.piezas), true);
     assert.equal(p.conectarProteja(conRecordatorio(7), paginaDePrueba(AHORA - 7 * DIA + 1).piezas), false);
+  });
+
+  /** Una memoria de mentira, como window.localStorage: guarda textos por clave. */
+  function memoriaDePrueba() {
+    const guardado = new Map<string, string>();
+    const memoria: Memoria = {
+      getItem: (clave) => guardado.get(clave) ?? null,
+      setItem: (clave, valor) => { guardado.set(clave, valor); },
+    };
+    return { memoria, guardado };
+  }
+
+  it("lo que guarda «Más tarde» en la memoria se lee igual la próxima vez, y separado por membresía", () => {
+    const { memoria, guardado } = memoriaDePrueba();
+    const enLaMemoria = p.masTardeEnLaMemoria(() => memoria);
+    assert.equal(enLaMemoria.leer("m-1"), null);
+    enLaMemoria.guardar("m-1", AHORA);
+    assert.deepEqual([...guardado], [[`${p.DONDE_SE_GUARDA}m-1`, String(AHORA)]]);
+    // Otra vez en la página (un módulo nuevo sobre la misma memoria) lee la misma hora.
+    assert.equal(p.masTardeEnLaMemoria(() => memoria).leer("m-1"), AHORA);
+    // Otra persona en el mismo navegador no hereda el «Más tarde».
+    assert.equal(enLaMemoria.leer("m-2"), null);
+  });
+
+  it("de punta a punta: «Más tarde» en una visita lo esconde en la siguiente hasta que pasan los días", () => {
+    const { memoria } = memoriaDePrueba();
+    const visita = (hora: number) => {
+      const pagina = paginaDePrueba();
+      Object.assign(pagina.piezas, p.masTardeEnLaMemoria(() => memoria), { ahora: () => hora });
+      return { mostro: p.conectarProteja(conRecordatorio(7), pagina.piezas), pagina };
+    };
+    const primera = visita(AHORA);
+    assert.equal(primera.mostro, true);
+    primera.pagina.tocarMasTarde();
+    assert.equal(visita(AHORA + 7 * DIA - 1).mostro, false);
+    assert.equal(visita(AHORA + 7 * DIA).mostro, true);
+  });
+
+  it("lo que no es una hora, o una memoria que falla, se toma como si no hubiera «Más tarde», sin error", () => {
+    const { memoria, guardado } = memoriaDePrueba();
+    for (const malo of ["", "abc", "0", "-5", "Infinity"]) {
+      guardado.set(`${p.DONDE_SE_GUARDA}m-1`, malo);
+      assert.equal(p.masTardeEnLaMemoria(() => memoria).leer("m-1"), null, malo);
+    }
+    // En modo privado, o con un navegador que la bloquea, hasta pedir la memoria falla.
+    const sinMemoria = p.masTardeEnLaMemoria(() => { throw new Error("SecurityError"); });
+    assert.equal(sinMemoria.leer("m-1"), null);
+    assert.doesNotThrow(() => sinMemoria.guardar("m-1", AHORA));
+    // Una memoria llena: guardar falla, y se sigue.
+    const llena = p.masTardeEnLaMemoria(() => ({ getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); } }));
+    assert.doesNotThrow(() => llena.guardar("m-1", AHORA));
   });
 
   it("los días no están escritos en la página: llegan del servicio", () => {

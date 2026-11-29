@@ -30,7 +30,7 @@
 --   * Las cuentas que ya tenían su app antes de esta migración (la del fundador,
 --     al menos) no esperan a volver a entrar: esta misma migración las anota,
 --     leyendo los factores confirmados de Supabase Auth (auth.mfa_factors con
---     status «verified»). Fuera de Supabase esa tabla no existe y no se anota
+--     status «verified» y factor_type «totp»). Fuera de Supabase esa tabla no existe y no se anota
 --     nada. Si quien migra no la puede leer (en Supabase migra postgres, que no
 --     es superusuario), la migración sigue sin anotar y lo dice con un aviso sin
 --     datos, que el registro del migrador no muestra. Por eso, en todo caso,
@@ -101,7 +101,11 @@ begin
   if to_regclass('auth.mfa_factors') is not null then
     update control.cuenta c set segundo_paso_anotado_en = now()
     where c.segundo_paso_anotado_en is null
-      and exists (select 1 from auth.mfa_factors f where f.user_id = c.proveedor_cuenta_id and f.status = 'verified');
+      -- Solo la app de códigos (totp), lo mismo que cuenta el servicio
+      -- (proveedor/supabase.ts): una cuenta con otro factor confirmado (teléfono)
+      -- y sin app quedaría anotada sin poder escribir ningún código.
+      and exists (select 1 from auth.mfa_factors f
+                  where f.user_id = c.proveedor_cuenta_id and f.status = 'verified' and f.factor_type::text = 'totp');
   end if;
 exception when insufficient_privilege then
   raise notice 'Quien migra no puede leer los factores de Supabase Auth: las cuentas que ya tenían app se anotan al entrar. El fundador entra una vez con Google y su código.';

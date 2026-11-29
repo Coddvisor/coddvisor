@@ -60,6 +60,43 @@ export function tocaRecordar(proteccion, masTardeEn, ahora) {
  * }} PiezasDeProteja
  */
 
+/** Dónde se guarda la hora de «Más tarde» en la memoria del navegador: más la membresía. */
+export const DONDE_SE_GUARDA = "coddvisor.proteja.";
+
+/**
+ * Lo que usa de la memoria del navegador: lo mismo que tiene window.localStorage.
+ * @typedef {{ getItem: (clave: string) => string | null, setItem: (clave: string, valor: string) => void }} Memoria
+ */
+
+/**
+ * Leer y guardar la hora de «Más tarde» en la memoria del navegador, con la
+ * membresía (una persona en un negocio): así no se la salta otra persona que use
+ * el mismo navegador. `memoria` es una función porque en el navegador hasta pedir
+ * la memoria puede fallar (modo privado, o un navegador que la bloquea): entonces
+ * no hay «Más tarde» guardado y el aviso vuelve a aparecer la próxima vez.
+ * @param {() => Memoria} memoria
+ * @returns {Pick<PiezasDeProteja, "leer" | "guardar">}
+ */
+export function masTardeEnLaMemoria(memoria) {
+  return {
+    leer(membresia) {
+      try {
+        const guardado = Number(memoria().getItem(DONDE_SE_GUARDA + membresia));
+        return Number.isFinite(guardado) && guardado > 0 ? guardado : null;
+      } catch {
+        return null;
+      }
+    },
+    guardar(membresia, cuando) {
+      try {
+        memoria().setItem(DONDE_SE_GUARDA + membresia, String(cuando));
+      } catch {
+        // Sin dónde guardar, se sigue: el aviso volverá la próxima vez.
+      }
+    },
+  };
+}
+
 /**
  * Conecta «Proteja su negocio» con la página: si toca recordar, muestra el aviso
  * y hace que «Protegerlo ahora» lleve a `destino`; al tocar «Más tarde», guarda

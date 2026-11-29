@@ -329,7 +329,9 @@ export const configuracion = {
   // saltaría lo grave sin que nada avise (decisión del fundador del 28-nov-2026,
   // fase 1). Hoy ninguna otra lo pregunta: las cuatro que lo hacían (invitar,
   // cambiar_estado, dar_asignacion y archivar_asignacion) son las que dan o
-  // quitan roles y membresías, y pasaron a esta entrada.
+  // quitan roles y membresías, y pasaron a esta entrada. Ninguna vista lo
+  // pregunta: una función que leyera la vista se saltaría lo grave sin nombrar
+  // a actor_tiene_permiso (segunda revisión del 28-nov-2026).
   //
   // Tampoco se pregunta leyendo directo la tabla de donde sale el permiso: una
   // función que uniera identidad.asignacion con identidad.permiso_de_rol se

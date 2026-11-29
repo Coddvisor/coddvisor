@@ -333,7 +333,9 @@ negocio pide los dos pasos aunque se tenga el permiso.
   `portero.nivel_del_pase`; si falta, cuenta como `aal1`.
 - **La revisión automática no deja preguntar el permiso de otra forma**: en
   BD-05, ninguna función, corra o no con los permisos de su dueño, llama a
-  `identidad.actor_tiene_permiso` salvo `identidad.exigir_permiso`, y ninguna
+  `identidad.actor_tiene_permiso` salvo `identidad.exigir_permiso`, ninguna
+  vista la llama (una puerta que leyera la vista se saltaría lo grave sin
+  nombrarla; se suma en la segunda revisión del 28-nov-2026), y ninguna
   función ni vista lee `identidad.permiso_de_rol` por su cuenta, salvo tres con
   su porqué escrito: `identidad.actor_tiene_permiso` (la que pregunta),
   `identidad.quedan_duenos` (si al negocio le queda un dueño, no el permiso de

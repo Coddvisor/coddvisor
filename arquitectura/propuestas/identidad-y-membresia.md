@@ -444,7 +444,7 @@ Decisión del fundador del 26 de noviembre de 2026. Condiciones:
    al abrir con `portero.abrir_persona`; si el negocio se abrió de otra forma
    (la caja, un trabajo), no está y cuenta como `aal1`. El verificador (BD-05) no
    deja que ninguna función llame a `identidad.actor_tiene_permiso` sin pasar
-   por esa entrada, ni que una función o una vista lea
+   por esa entrada, ni que una vista la llame, ni que una función o una vista lea
    `identidad.permiso_de_rol` por su cuenta, salvo tres con su porqué escrito
    en la configuración del verificador: así marcar otro permiso como grave es
    cambiar su fila, sin tocar ninguna puerta. Es una red: un nombre armado con

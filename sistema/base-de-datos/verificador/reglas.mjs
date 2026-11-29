@@ -473,6 +473,15 @@ export const reglas = [
         where (coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), '')) ~ ('\\m' || $3::text || '\\M')
           and f.esquema || '.' || f.nombre <> $1::text
           and not (f.esquema || '.' || f.nombre = any($2::text[]))
+        union all
+        -- Una vista que lo pregunta: una puerta que la leyera se saltaría lo grave sin nombrar la función.
+        select n.nspname || '.' || c.relname,
+               'La vista pregunta el permiso con ' || $1::text || ': una función que la usara se saltaría lo grave. Use ' || array_to_string($2::text[], ', ') || '.'
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where c.relkind in ('v', 'm')
+          and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_'
+          and pg_get_viewdef(c.oid) ~ ('\\m' || $3::text || '\\M')
         order by 1`, [cfg.preguntarElPermiso.funcion, cfg.preguntarElPermiso.soloDesde, preguntado]));
 
       // La tabla de donde sale el permiso (identidad.permiso_de_rol): una función
