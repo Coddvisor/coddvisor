@@ -1,7 +1,9 @@
 # Propuesta: las copias de respaldo de las dos bases
 
 Estado: **la fundadora eligió la opción B** (repositorio privado de GitHub) el
-29-nov-2026, en el diálogo de la sesión. Queda construida y apagada: no
+29-nov-2026, en el diálogo de la sesión. Después se encontró que la garantía
+legal de GitHub solo viene con su plan Team (US$ 16 al mes): está pendiente de
+su decisión («Lo que cambia en los datos personales»). Queda construida y apagada: no
 contrata nada, y nada corre hasta que ella cargue los secretos
 (`sistema/herramientas/copias/LEEME.md`). Se aprueba al unir esta solicitud.
 
@@ -234,8 +236,12 @@ GitHub los ve en claro en su runner mientras arma la copia. Por eso:
 - el nivel adecuado de un país lo declara la Dirección con una resolución
   (art. 19.1), y no se encontró una para Estados Unidos. Sin ella hacen falta
   garantías (arts. 18.2 y 20.1), como cláusulas contractuales: el acuerdo de
-  protección de datos de GitHub. **Por confirmar**: que GitHub lo ofrezca a una
-  organización del plan gratuito, o que su contrato lo incluya;
+  protección de datos de GitHub, que trae las cláusulas contractuales tipo.
+  **Ese acuerdo cubre el plan Team y no el gratuito** (github.com/customer-terms,
+  revisado el 29-nov-2026). La organización tiene 4 integrantes: el plan Team
+  cuesta 4 × US$ 4 = **US$ 16 al mes (S/ 56)**, dentro del presupuesto. Sin
+  él, la copia propia no se enciende, y quedan solo las copias diarias de
+  Supabase. Pasar a Team es contratar: lo hace la fundadora;
 - sacarla de la base lo autoriza el titular del banco, que es Coddvisor (art.
   52): es la aprobación de la fundadora al encenderla.
 
