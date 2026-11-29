@@ -3,9 +3,14 @@
    Las cuentas están en laboral.js (CoddvisorLaboral): aquí solo se leen los campos y se pinta.
 
    Reglas propias de esta página (verificadas contra la norma el 21-nov-2026):
-   - Semestre del depósito de mayo: 1-nov-2026 a 30-abr-2027. Plazo: 15 de mayo o, si cae en día
-     inhábil, el siguiente día hábil (art. 22): se calcula, no se fija.
-   - La gratificación se calcula sola con el sueldo y los meses de julio a diciembre, hasta que la
+   - Las fechas del semestre, del depósito y de la gratificación que entra en la base llegan de la
+     página (window.CODDVISOR_PERIODO, de src/datos/laboral.ts): este programa no escribe ninguna.
+     Plazo: 15 de mayo o, si cae en día inhábil, el siguiente día hábil (art. 22): se calcula, no se fija.
+   - La asignación familiar sale de la mínima de cada fecha de corte, no de la de hoy: la de abril entra
+     en la base (art. 21), salvo para quien se va, que cobra con la del día de su cese (art. 3). La
+     gratificación que entra en la base se pagó con la de su propio corte, el 30 de noviembre para la de
+     diciembre (D.S. 005-2002-TR, art. 3.2).
+   - La gratificación se calcula sola con el sueldo y los meses de su semestre, hasta que la
      persona la cambie. Si se va antes del depósito: se le paga directo, dentro de las 48 horas (art. 3).
    - Menos de 4 horas diarias: no hay CTS (art. 4).
    - Quien entró en el semestre y al 30 de abril no cumple un mes completo no recibe depósito en mayo:
@@ -15,18 +20,22 @@
   var L = window.CoddvisorLaboral;
   var form = document.getElementById('cts');
   if (!form) return;
-  // La cuenta llega en otro archivo (laboral.js) y la mínima, de la página (CODDVISOR_MINIMAS). Si no
-  // llegaron, la página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar
-  // a la vista las cifras del ejemplo.
-  if (!L || !window.CODDVISOR_MINIMAS) {
+  // La cuenta llega en otro archivo (laboral.js); la mínima y el período, de la página (CODDVISOR_MINIMAS y
+  // CODDVISOR_PERIODO). Si no llegaron, la página no puede responder: se dice qué hacer, como en el cierre
+  // de caja, en vez de dejar a la vista las cifras del ejemplo.
+  if (!L || !window.CODDVISOR_MINIMAS || !window.CODDVISOR_PERIODO) {
     form.querySelector('[data-r="cts"]').textContent = '—';
     form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
     ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
     return;
   }
 
-  var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027' };
-  var GRATI = { desde: '2026-07-01', hasta: '2026-12-31' }; // semestre de la gratificación de diciembre
+  // El semestre del depósito y el de la gratificación que entra en su base (src/datos/laboral.ts, periodos.cts).
+  var SEMESTRE = window.CODDVISOR_PERIODO, GRATI = SEMESTRE.grati;
+  // En palabras: los meses de esa gratificación («de julio a diciembre»), el mes de su corte («noviembre») y
+  // el del corte de la CTS («abril»).
+  var mes = function (iso) { return L.MESES[L.fecha(iso).getMonth()]; };
+  var mesesDeGrati = 'de ' + mes(GRATI.desde) + ' a ' + mes(GRATI.hasta), mesCorteGrati = mes(GRATI.corte), mesCorte = mes(SEMESTRE.corte);
   // El depósito siguiente, seis meses después: ahí va lo que todavía no se deposita en este.
   var siguiente = (function () { var d = L.masMeses(L.fecha(SEMESTRE.deposito), 6); return L.MESES[d.getMonth()] + ' de ' + d.getFullYear(); })();
 
@@ -42,7 +51,7 @@
   el('grati').addEventListener('input', function () { gratiTocada = el('grati').value.trim() !== ''; });
 
   function ctsPara(regimen, d) {
-    var grati = d.grati != null ? d.grati : L.gratiParaCts(regimen, d.mensual, d.mesesGrati);
+    var grati = d.grati != null ? d.grati : L.gratiParaCts(regimen, d.mensualGrati, d.mesesGrati);
     var x = L.cts({ regimen: regimen, mensual: d.mensual, grati: grati, meses: d.t.meses, dias: d.t.dias });
     if (x) x.grati = grati;
     return x;
@@ -60,32 +69,51 @@
     $('[data-f="cese"]').hidden = modo !== 'cese';
 
     var sueldo = L.centimos(el('sueldo').value);
-    var asig = el('asignacion').checked ? L.asignacion() : 0;
-    var mensual = sueldo + asig + L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
+    var cese = modo === 'cese';
+    var fechaIngreso = modo === 'entro' ? el('ingreso').value : '', fechaCese = cese ? el('cese').value : '';
+    // La remuneración del mes: la del corte de la CTS (art. 21) o, para quien se va, la del día de su cese
+    // (art. 3). La etiqueta dice esa misma asignación: la página la trae escrita y aquí se reescribe con la
+    // que entra en la cuenta. La gratificación se pagó con la asignación de su propio corte.
+    // El cese cuenta dentro del semestre, como en el tiempo trabajado: una fecha escrita fuera de él no lo alarga.
+    var diaDelMes = !fechaCese ? SEMESTRE.corte : fechaCese < SEMESTRE.desde ? SEMESTRE.desde : fechaCese > SEMESTRE.hasta ? SEMESTRE.hasta : fechaCese;
+    var asigMes = L.asignacion(diaDelMes), asigGrati = L.asignacion(GRATI.corte);
+    r('asig-mes').textContent = L.solesCortos(asigMes);
+    r('sueldo-et').textContent = cese ? 'Sueldo mensual al dejar el trabajo' : 'Sueldo mensual de ' + mesCorte;
+    var conAsig = el('asignacion').checked;
+    var prom = L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
+    var mensual = sueldo + (conAsig ? asigMes : 0) + prom;
+    var mensualGrati = sueldo + (conAsig ? asigGrati : 0) + prom;
 
     // Tiempo trabajado dentro del semestre, menos las faltas, y meses de la gratificación de diciembre
-    var fechaIngreso = modo === 'entro' ? el('ingreso').value : '', fechaCese = modo === 'cese' ? el('cese').value : '';
     var t = L.tiempoEnPeriodo({ desde: SEMESTRE.desde, hasta: SEMESTRE.hasta, ingreso: fechaIngreso, cese: fechaCese, faltas: L.entero(el('faltas').value) });
     var mesesGrati = Math.min(6, L.tiempoEnPeriodo({ desde: GRATI.desde, hasta: GRATI.hasta, ingreso: fechaIngreso }).meses);
 
-    var d = { mensual: mensual, t: t, mesesGrati: mesesGrati, grati: gratiTocada ? L.centimos(el('grati').value) : null };
+    var d = { mensual: mensual, mensualGrati: mensualGrati, t: t, mesesGrati: mesesGrati, grati: gratiTocada ? L.centimos(el('grati').value) : null };
 
-    if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensual, mesesGrati) / 100).toFixed(2);
+    if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensualGrati, mesesGrati) / 100).toFixed(2);
+    // La gratificación propuesta dice con qué la calcula: el sueldo que se escribió arriba y, si la recibe, la
+    // asignación del corte de esa gratificación. Si el sueldo de entonces fue otro, la persona la cambia.
+    // Sin un mes completo en el semestre de la gratificación, no la recibió: se dice eso, no «0 meses».
     r('grati-ayuda').textContent = gratiTocada ? 'La que usted escribió.' :
-      'Calculada con su sueldo y ' + mesesGrati + (mesesGrati === 1 ? ' mes' : ' meses') + ' de julio a diciembre. Cámbiela si fue otra.';
+      !mesesGrati ? 'No le tocó la gratificación de ' + GRATI.nombre + ': no completó un mes ' + mesesDeGrati + '. Cámbiela si fue otra.' :
+      'Calculada con ' + (cese ? 'su último sueldo' : 'su sueldo de ' + mesCorte) +
+      (conAsig ? ', la asignación de ' + mesCorteGrati + ' (' + L.solesCortos(asigGrati) + ')' : '') +
+      ' y ' + mesesGrati + (mesesGrati === 1 ? ' mes ' : ' meses ') + mesesDeGrati + '. Cámbiela si fue otra.';
 
-    var cese = modo === 'cese';
     r('et').textContent = cese ? 'Pague directo a la persona, dentro de 48 horas' : 'Deposite hasta el ' + L.larga(limite);
     $('[data-tres]').hidden = !noSabe;
     $('[data-uno]').hidden = noSabe;
 
     // Cuando no hay depósito, un solo porqué, el primero que aplica: sin jornada de 4 horas o sin sueldo;
-    // la microempresa, que nunca deposita; quien todavía no cumple un mes (D.S. 004-97-TR, art. 9); y
-    // quien no tiene tiempo que contar, porque sus faltas lo cubren todo.
+    // la microempresa, que nunca deposita; la fecha que el modo pide y todavía no está escrita; quien
+    // todavía no cumple un mes (D.S. 004-97-TR, art. 9); y quien no tiene tiempo que contar, porque sus
+    // faltas lo cubren todo.
     var sinJornada = !el('horas4').checked;
     var porque = sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.'
       : sueldo === 0 ? 'Escriba el sueldo para ver el depósito.'
       : !noSabe && regimen === 'micro' ? 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.'
+      : cese && !fechaCese ? 'Escriba el último día de trabajo para ver cuánto pagarle.'
+      : modo === 'entro' && !fechaIngreso ? 'Escriba la fecha de ingreso para ver el depósito.'
       : fechaIngreso && !L.cumpleMes(fechaIngreso, SEMESTRE.hasta) ? 'Todavía no cumple un mes de trabajo: este tiempo se deposita en ' + siguiente + ', junto con el semestre que viene.'
       : !t.meses && !t.dias ? 'Con esas faltas no queda tiempo trabajado en el semestre: no hay CTS que depositar.'
       : '';

@@ -1,17 +1,22 @@
 ---
 // Herramienta gratis: gratificación de diciembre. La calculadora arriba y la guía debajo.
 // Cuentas en public/herramientas/laboral.js (compartidas con vacaciones, CTS y liquidación);
-// esta página las usa desde public/herramientas/gratificacion.js.
+// esta página las usa desde public/herramientas/gratificacion.js. Su período y su fecha de corte, en
+// src/datos/laboral.ts (periodos.gratificacion).
 // Diseño: el mismo de las herramientas nuevas (herramienta.css). La guía conserva TODO su texto.
 import Base from '../../layouts/Base.astro';
 import PreguntasGuia from '../../components/PreguntasGuia.astro';
 import { llamado } from '../../datos/navegacion';
-import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
-import { minimas, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
+import { herramientas, autor, fechaLarga, diaYMes } from '../../datos/herramientas';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
 import { conVersion } from '../../layouts/version';
 
 const h = herramientas.find((x) => x.href === '/herramientas/gratificacion/')!;
-const asignacion = solesCortos(asignacionFamiliar(minimaVigente().rmv));
+const periodo = periodos.gratificacion;
+// La fecha de corte en palabras y la asignación de la etiqueta salen del mismo dato que usa la cuenta.
+// El programa reescribe esa cifra con la que calcula.
+const corte = diaYMes(periodo.corte);
+const asignacion = solesCortos(asignacionFamiliar(minimaVigente(periodo.corte).rmv));
 const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 ---
 <Base
@@ -40,7 +45,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
     <div class="lienzo">
       <form class="igv" id="grati" autocomplete="off" novalidate data-calculadora>
         <div>
-          <label class="igv-et" for="gr-sueldo">Sueldo mensual al 30 de noviembre</label>
+          <label class="igv-et" for="gr-sueldo">Sueldo mensual al {corte}</label>
           <div class="igv-monto"><span>S/</span><input id="gr-sueldo" name="sueldo" type="text" inputmode="decimal" value="1500.00"></div>
 
           <div class="igv-grupo">
@@ -79,7 +84,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
             <div class="caja-campos">
               <div class="campo campo--monto"><label for="gr-extras">Horas extra y comisiones <small>(total del semestre)</small></label><div class="monto"><span>S/</span><input id="gr-extras" name="extras" type="text" inputmode="decimal" placeholder="0.00"></div></div>
             </div>
-            <label class="casilla"><input type="checkbox" name="asignacion"> Recibe asignación familiar <small>({asignacion} al mes)</small></label>
+            <label class="casilla"><input type="checkbox" name="asignacion"> Recibe asignación familiar <small>(<span data-r="asig-mes">{asignacion}</span> al mes)</small></label>
             <label class="casilla"><input type="checkbox" name="extras3"> Las horas extra o comisiones se pagaron en 3 meses o más <small>(si no, no entran)</small></label>
             <label class="casilla"><input type="checkbox" name="eps"> Está afiliada a una EPS <small>(la bonificación baja a 6.75 %)</small></label>
           </div>
@@ -160,7 +165,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
         <ol class="pasos-pro" data-pasos>
           <li data-paso="0"><span class="n">PASO 1</span><h4>Confirme su régimen.</h4><p>Busque su RUC en la consulta del REMYPE. Si no está inscrito, paga como el régimen general, aunque su negocio sea pequeño.</p></li>
           <li data-paso="1"><span class="n">PASO 2</span><h4>Cuente los meses completos.</h4><p>Cuente de julio a diciembre solo los meses calendario enteros trabajados. Si alguien entró el 10 de agosto, agosto no cuenta.</p></li>
-          <li data-paso="2"><span class="n">PASO 3</span><h4>Arme la base.</h4><p>Tome el sueldo vigente al 30 de noviembre y súmele la asignación familiar si la recibe. Si hubo horas extra o comisiones en al menos 3 meses del semestre, súmelas, divida el total entre 6 y agréguelo.</p></li>
+          <li data-paso="2"><span class="n">PASO 3</span><h4>Arme la base.</h4><p>Tome el sueldo vigente al {corte} y súmele la asignación familiar si la recibe. Si hubo horas extra o comisiones en al menos 3 meses del semestre, súmelas, divida el total entre 6 y agréguelo.</p></li>
           <li data-paso="3"><span class="n">PASO 4</span><h4>Calcule la gratificación.</h4><p>Es la base completa si trabajó los 6 meses, o un sexto por cada mes completo. En la pequeña empresa, es la mitad.</p></li>
           <li data-paso="4"><span class="n">PASO 5</span><h4>Sume la bonificación.</h4><p>Agregue el 9 % de la gratificación, o el 6.75 % si la persona tiene EPS.</p></li>
           <li data-paso="5"><span class="n">PASO 6</span><h4>Pague sin descontar AFP ni ONP.</h4><p>Hágalo hasta el 15 de diciembre y entregue la boleta de pago.</p></li>
@@ -170,7 +175,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
           <div class="ecu" aria-live="polite">
             <p class="ecu-l" data-l="0"><span>Régimen general</span> <small>gratificación completa</small></p>
             <p class="ecu-l" data-l="1"><span>6 meses</span> <small>de julio a diciembre</small></p>
-            <p class="ecu-l" data-l="2">Base = <span class="ce">1,500.00</span> <small>sueldo al 30 de noviembre</small></p>
+            <p class="ecu-l" data-l="2">Base = <span class="ce">1,500.00</span> <small>sueldo al {corte}</small></p>
             <p class="ecu-l" data-l="3">1,500.00 ÷ 6 × 6 = <span class="ce">1,500.00</span></p>
             <p class="ecu-l" data-l="4">1,500.00 × 9 % = <span class="am">135.00</span> <small>bonificación</small></p>
             <p class="ecu-l" data-l="5"><span class="ok">Pagar S/ 1,635.00 hasta el 15 ✓</span></p>
@@ -272,8 +277,8 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
   </div>
 </section>
 
-<!-- La remuneración mínima sale de src/datos/laboral.ts: un solo lugar para todas las calculadoras. -->
-<script is:inline define:vars={{ minimas }}>window.CODDVISOR_MINIMAS = minimas;</script>
+<!-- La remuneración mínima y el período de la página salen de src/datos/laboral.ts: un solo lugar para su texto y su cuenta. -->
+<script is:inline define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;</script>
 <script is:inline src={conVersion('/herramientas/laboral.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/gratificacion.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/guia.js')} defer></script>

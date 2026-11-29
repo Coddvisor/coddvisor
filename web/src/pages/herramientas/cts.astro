@@ -1,17 +1,22 @@
 ---
 // Herramienta gratis: CTS (depósito de mayo de 2027). La calculadora arriba y la guía debajo.
-// Reglas en public/herramientas/cts.js. Guía del borrador aprobado (web/borradores/cts.md, commit 6d844eb).
+// Reglas en public/herramientas/cts.js; las fechas del período, en src/datos/laboral.ts (periodos.cts).
+// Guía del borrador aprobado (web/borradores/cts.md, commit 6d844eb).
 // Diseño: el mismo de las herramientas nuevas (herramienta.css): tarjeta grande, botones de un toque,
 // el número que cuenta, la cuenta con los números de la persona y la barra fija del celular.
 import Base from '../../layouts/Base.astro';
 import PreguntasGuia from '../../components/PreguntasGuia.astro';
 import { llamado } from '../../datos/navegacion';
-import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
-import { minimas, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
+import { herramientas, autor, fechaLarga, mesDe } from '../../datos/herramientas';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
 import { conVersion } from '../../layouts/version';
 
 const h = herramientas.find((x) => x.href === '/herramientas/cts/')!;
-const asignacion = solesCortos(asignacionFamiliar(minimaVigente().rmv));
+const periodo = periodos.cts;
+// El mes de la fecha de corte («abril») y la asignación de la etiqueta salen del mismo dato que usa la
+// cuenta. El programa reescribe los dos: para quien se va, cuentan el sueldo y la mínima de su cese.
+const mesCorte = mesDe(periodo.corte);
+const asignacion = solesCortos(asignacionFamiliar(minimaVigente(periodo.corte).rmv));
 const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 ---
 <Base
@@ -40,7 +45,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
     <div class="lienzo">
       <form class="igv" id="cts" autocomplete="off" novalidate data-calculadora>
         <div>
-          <label class="igv-et" for="ct-sueldo">Sueldo mensual de abril</label>
+          <label class="igv-et" for="ct-sueldo" data-r="sueldo-et">Sueldo mensual de {mesCorte}</label>
           <div class="igv-monto"><span>S/</span><input id="ct-sueldo" name="sueldo" type="text" inputmode="decimal" value="1500.00"></div>
 
           <div class="igv-grupo">
@@ -65,8 +70,8 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
               <input type="radio" name="modo" id="ct-cese" value="cese"><label for="ct-cese">Se va</label>
             </div>
             <div class="caja-campos">
-              <div class="campo" data-f="ingreso" hidden><label for="ct-ingreso">Fecha de ingreso</label><input id="ct-ingreso" name="ingreso" type="date" min="2026-11-01" max="2027-04-30" value="2027-01-10"></div>
-              <div class="campo" data-f="cese" hidden><label for="ct-cese-f">Último día de trabajo</label><input id="ct-cese-f" name="cese" type="date" min="2026-11-01" max="2027-04-30" value="2027-03-20"></div>
+              <div class="campo" data-f="ingreso" hidden><label for="ct-ingreso">Fecha de ingreso</label><input id="ct-ingreso" name="ingreso" type="date" min={periodo.desde} max={periodo.hasta} value="2027-01-10"></div>
+              <div class="campo" data-f="cese" hidden><label for="ct-cese-f">Último día de trabajo</label><input id="ct-cese-f" name="cese" type="date" min={periodo.desde} max={periodo.hasta} value="2027-03-20"></div>
               <div class="campo"><label for="ct-faltas">Días de falta sin justificar</label><input id="ct-faltas" name="faltas" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></div>
             </div>
           </div>
@@ -77,7 +82,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
               <div class="campo campo--monto"><label for="ct-grati">Gratificación de diciembre</label><div class="monto"><span>S/</span><input id="ct-grati" name="grati" type="text" inputmode="decimal" placeholder="1500.00"></div><p class="igv-ayuda" data-r="grati-ayuda">Calculada con su sueldo. Cámbiela si fue otra.</p></div>
               <div class="campo campo--monto"><label for="ct-extras">Horas extra y comisiones <small>(total del semestre)</small></label><div class="monto"><span>S/</span><input id="ct-extras" name="extras" type="text" inputmode="decimal" placeholder="0.00"></div></div>
             </div>
-            <label class="casilla"><input type="checkbox" name="asignacion"> Recibe asignación familiar <small>({asignacion} al mes)</small></label>
+            <label class="casilla"><input type="checkbox" name="asignacion"> Recibe asignación familiar <small>(<span data-r="asig-mes">{asignacion}</span> al mes)</small></label>
             <label class="casilla"><input type="checkbox" name="extras3"> Las horas extra o comisiones se pagaron en 3 meses o más <small>(si no, no entran)</small></label>
             <label class="casilla"><input type="checkbox" name="horas4" checked> Trabaja 4 horas diarias o más en promedio <small>(si no, no corresponde CTS)</small></label>
           </div>
@@ -157,7 +162,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
         <ol class="pasos-pro" data-pasos>
           <li data-paso="0"><span class="n">PASO 1</span><h4>Confirme su régimen.</h4><p>Busque su RUC en la consulta del REMYPE. La pequeña empresa que no está inscrita paga la CTS completa, como el régimen general.</p></li>
           <li data-paso="1"><span class="n">PASO 2</span><h4>Pida a cada persona que elija su banco.</h4><p>Debe hacerlo por escrito hasta el 30 de abril. Si no elige, usted deposita a plazo fijo en el banco que prefiera.</p></li>
-          <li data-paso="2"><span class="n">PASO 3</span><h4>Arme la base.</h4><p>Sume el sueldo de abril, la asignación familiar si la recibe y un sexto de la gratificación de diciembre. Si hubo horas extra o comisiones en al menos 3 de los 6 meses, súmelas, divida el total entre 6 y agréguelo.</p></li>
+          <li data-paso="2"><span class="n">PASO 3</span><h4>Arme la base.</h4><p>Sume el sueldo de {mesCorte}, la asignación familiar si la recibe y un sexto de la gratificación de diciembre. Si hubo horas extra o comisiones en al menos 3 de los 6 meses, súmelas, divida el total entre 6 y agréguelo.</p></li>
           <li data-paso="3"><span class="n">PASO 4</span><h4>Cuente los meses y días.</h4><p>Use solo el tiempo trabajado de noviembre a abril. Cada falta injustificada resta un día.</p></li>
           <li data-paso="4"><span class="n">PASO 5</span><h4>Deposite y entregue la constancia.</h4><p>Deposite el monto completo, sin descontar nada. Entregue la constancia del depósito dentro de los 5 días hábiles siguientes.</p></li>
         </ol>
@@ -265,8 +270,8 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
   </div>
 </section>
 
-<!-- La remuneración mínima sale de src/datos/laboral.ts: un solo lugar para todas las calculadoras. -->
-<script is:inline define:vars={{ minimas }}>window.CODDVISOR_MINIMAS = minimas;</script>
+<!-- La remuneración mínima y el período de la página salen de src/datos/laboral.ts: un solo lugar para su texto y su cuenta. -->
+<script is:inline define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;</script>
 <script is:inline src={conVersion('/herramientas/laboral.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/cts.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/guia.js')} defer></script>

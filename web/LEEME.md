@@ -109,6 +109,17 @@ Reglas de toda herramienta:
    la página. `pruebas/pagina-falsa.mjs` corre la pantalla en Node, sin
    navegador, para probar lo que ve la persona y el orden de sus mensajes, y
    revisa que lo que el programa busca exista en la página.
+7. **Una cuenta laboral usa la mínima de su fecha de corte, no la de hoy.** La
+   gratificación de diciembre toma la remuneración del 30 de noviembre y la CTS
+   de mayo, la de abril. Quien se va antes del depósito de la CTS cobra con la del
+   día de su cese (TUO de la Ley de CTS, art. 3). El período de cada calculadora y
+   su fecha de corte viven en `src/datos/laboral.ts` (`periodos`). La página
+   escribe con esa fecha lo que la nombra («Sueldo mensual al 30 de noviembre»)
+   y la etiqueta de la asignación familiar. Además le pasa el período al programa
+   (`window.CODDVISOR_PERIODO`), que reescribe esa etiqueta con la cifra que
+   entra en la cuenta. `L.rmv` sin fecha no da ninguna mínima: cada cuenta dice
+   la suya, y el costo real dice «hoy». Los programas no escriben fechas:
+   cambiar de período es cambiar ese dato y los textos de la página.
 
 Orden acordado: cierre de caja → IGV → gratificación → vacaciones → CTS →
 costo real de un integrante.
@@ -181,8 +192,9 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | Enero de 2027 | `src/articulos/declarar-en-cero.md`: cambiar el enlace al cronograma de SUNAT de 2027 |
 | Enero de 2027 | IGV: el texto dice «en 2026 es 10.5 %» (la tasa especial pasa a 15 %). CTS: revisar si se aprobó el proyecto de ley que amplía el retiro total |
 | Enero de 2027 | `src/articulos/ventas-cliente.md`: la UIT del año nuevo y las multas en soles; el párrafo de diciembre, con los feriados, la gratificación y sus días de la semana; y el reparto del 18 % del IGV en sus fuentes, que cambia cada año (Ley 32387) |
-| Cuando salga el decreto del mínimo de S/ 1,300 (primer semestre de 2027) | Agregar la fila en `src/datos/laboral.ts` y actualizar `src/articulos/sueldo-minimo.md` (su tabla dice «estimado») |
-| Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
+| Cuando salga el decreto del mínimo de S/ 1,300 (primer semestre de 2027) | Agregar la fila en `src/datos/laboral.ts` y actualizar `src/articulos/sueldo-minimo.md` (su tabla dice «estimado»). La gratificación y la CTS toman solas la mínima de su fecha de corte. Si la fila rige desde el 30 de abril de 2027 o antes, cambia la asignación de la CTS de mayo: su prueba compara el ejemplo de la guía («S/ 123 de asignación familiar») con lo que pinta la página, y la guía se corrige con eso. Si la fila rige después del 30 de noviembre de 2026, la asignación de abril ya no es la de la gratificación de diciembre: el ejemplo tiene que nombrar las dos, y la prueba lo pide |
+| Después del 17 de mayo de 2027 | CTS: pasar al depósito de noviembre de 2027. En `periodos.cts` de `src/datos/laboral.ts`: el semestre de mayo a octubre, la fecha de corte del 31 de octubre (TUO de la Ley de CTS, art. 21), el depósito y la gratificación de julio de 2027, con su corte del 30 de junio. Después, los textos de la página, las fechas de ejemplo de sus campos de fecha (`value` en `cts.astro`; una prueba revisa que caigan en el semestre) y la ficha de la CTS en `src/datos/herramientas.ts`, que dice «mayo» |
+| Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio. En `src/datos/laboral.ts`, el período nuevo en `periodos.gratificacion`, con la fecha de corte del 30 de junio (D.S. 005-2002-TR, art. 3.2); después, los textos de la página y la ficha de la gratificación en `src/datos/herramientas.ts`, que dice «diciembre» y «antes del 15». Si la fecha no cambia, la asignación sale con la mínima del 30 de noviembre |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
 | Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
 | Cuando SUNAT cambie una norma del mapa (vea «Las fuentes de una guía»), y cada vez que se verifique una guía que cita una | `pruebas/normas-por-capitulo.json`: abrir los archivos de la carpeta de esa norma y ver que cada artículo siga en su capítulo. Poner la fecha en su `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |

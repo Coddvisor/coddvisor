@@ -13,7 +13,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { minimas } from '../src/datos/laboral.ts';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../src/datos/laboral.ts';
+import { mesDe } from '../src/datos/herramientas.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
 const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
@@ -49,10 +50,16 @@ test('la gratificación que entra en la base es la de su régimen, con sus meses
 
 test('con asignación familiar: el ejemplo de la guía', () => {
   // La guía: «Con S/ 1,500 de sueldo y S/ 123 de asignación familiar, la gratificación fue S/ 1,623, la
-  // base queda en S/ 1,893.50 y la CTS en S/ 946.75».
-  assert.equal(L.asignacion('2027-04-30'), S(123));
-  assert.deepEqual(cts({ mensual: 1623, grati: L.gratiParaCts('general', S(1623), 6) / 100 }), [1893.5, 946.75, 0, 946.75]);
-  assert.ok(GUIA.includes('la gratificación fue S/ 1,623, la base queda en S/ 1,893.50 y la CTS en S/ 946.75'));
+  // base queda en S/ 1,893.50 y la CTS en S/ 946.75». Cada asignación sale de su propio corte: la del mes,
+  // de abril (art. 21), y la de la gratificación, del 30 de noviembre (D.S. 005-2002-TR, art. 3.2). Más
+  // abajo, la misma frase se compara con lo que pinta la página.
+  const P = periodos.cts;
+  const asigMes = L.asignacion(P.corte), asigGrati = L.asignacion(P.grati.corte);
+  assert.deepEqual([asigMes, asigGrati], [S(123), S(123)]);
+  const grati = L.gratiParaCts('general', S(1500) + asigGrati, 6);
+  assert.equal(grati, S(1623));
+  assert.deepEqual(cts({ mensual: (S(1500) + asigMes) / 100, grati: grati / 100 }), [1893.5, 946.75, 0, 946.75]);
+  assert.ok(GUIA.includes('Con S/ 1,500 de sueldo y S/ 123 de asignación familiar, la gratificación fue S/ 1,623, la base queda en S/ 1,893.50 y la CTS en S/ 946.75'));
 });
 
 test('se va entre depósitos: los meses completos y los días sueltos', () => {
@@ -100,6 +107,32 @@ test('el depósito de mayo vence el lunes 17: el 15 cae sábado', () => {
   assert.ok(GUIA.includes('Depósito de mayo: hasta el lunes 17 de mayo de 2027. El 15 cae sábado'));
 });
 
+test('el período de la página: noviembre a abril, el depósito de mayo y la gratificación de diciembre', () => {
+  // src/datos/laboral.ts (periodos.cts) es el único lugar de estas fechas: la página las usa en sus campos
+  // de fecha y en su etiqueta, y se las pasa al programa (window.CODDVISOR_PERIODO), que no escribe ninguna.
+  const P = periodos.cts;
+  assert.deepEqual({ desde: P.desde, hasta: P.hasta }, SEMESTRE);
+  assert.equal(P.corte, '2027-04-30', 'la remuneración de abril (art. 21), el último mes del semestre');
+  assert.equal(P.deposito, '2027-05-15', 'los primeros 15 días de mayo (art. 22)');
+  // La gratificación de diciembre, la última que se pagó, con la remuneración del 30 de noviembre
+  // (D.S. 005-2002-TR, art. 3.2).
+  assert.deepEqual({ ...P.grati }, { desde: '2026-07-01', hasta: '2026-12-31', corte: '2026-11-30', nombre: 'diciembre de 2026' });
+  assert.ok(PAGINA.includes('asignacionFamiliar(minimaVigente(periodo.corte).rmv)'), 'la etiqueta, con la fecha de corte');
+  assert.ok(PAGINA.includes('<small>(<span data-r="asig-mes">{asignacion}</span> al mes)</small>'));
+  // El mes de corte no está escrito a mano: «Sueldo mensual de {mesCorte}», también en su guía.
+  assert.ok(PAGINA.includes('const mesCorte = mesDe(periodo.corte);'));
+  assert.ok(PAGINA.includes('data-r="sueldo-et">Sueldo mensual de {mesCorte}</label>'));
+  assert.ok(!/sueldo (mensual )?de (abril|octubre)/i.test(PAGINA), 'un mes de corte escrito a mano');
+  // Las fechas de ejemplo de sus campos caen dentro del semestre: al cambiar de período, también se cambian.
+  for (const campo of ['ingreso', 'cese']) {
+    const valor = PAGINA.match(new RegExp(`name="${campo}" type="date" min=\\{periodo\\.desde\\} max=\\{periodo\\.hasta\\} value="([\\d-]+)"`));
+    assert.ok(valor && P.desde <= valor[1] && valor[1] <= P.hasta, `la fecha de ejemplo de «${campo}» cae en el semestre`);
+  }
+  assert.ok(PAGINA.includes('min={periodo.desde} max={periodo.hasta}'), 'los campos de fecha aceptan solo días del semestre');
+  assert.ok(PAGINA.includes('define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;'));
+  assert.ok(!/20\d\d-\d\d-\d\d/.test(readFileSync(new URL('../public/herramientas/cts.js', import.meta.url), 'utf8')), 'el programa no escribe fechas');
+});
+
 test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con el siguiente', () => {
   // D.S. 004-97-TR, art. 9: si al 30 de abril no cumple un mes completo de servicios desde su ingreso,
   // «su importe se calculará y depositará conjuntamente con la que corresponda al siguiente período».
@@ -123,7 +156,7 @@ test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con e
 
 // La página falsa abre el 28 de noviembre de 2026, dentro del semestre de noviembre a abril.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
+  archivos: ['laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_PERIODO: periodos.cts }, hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', ingreso: '2027-01-10', cese: '2027-03-20', horas4: true, asignacion: false, extras3: false, antes: false },
   elegidos: { regimen: 'general', modo: 'completo' },
   ocultos: ['[data-tres]', '[data-antes]', '[data-f="ingreso"]', '[data-f="cese"]'], ...opciones,
@@ -141,7 +174,7 @@ test('al abrir, la página pinta lo mismo que trae escrito', () => {
 
 test('la pantalla: los tres regímenes, y la gratificación que se calcula sola', () => {
   const p = pagina();
-  assert.equal(p.r('grati-ayuda'), 'Calculada con su sueldo y 6 meses de julio a diciembre. Cámbiela si fue otra.');
+  assert.equal(p.r('grati-ayuda'), 'Calculada con su sueldo de abril y 6 meses de julio a diciembre. Cámbiela si fue otra.');
   assert.equal(p.de('campo grati').placeholder, '1500.00');
   p.elegir({ regimen: 'pequena' });
   assert.equal(p.r('cts'), 'S/ 406.25');
@@ -155,12 +188,41 @@ test('la pantalla: los tres regímenes, y la gratificación que se calcula sola'
   assert.equal(p.r('t-micro-det'), 'No corresponde');
 });
 
+test('la etiqueta de la asignación y el sueldo del mes dicen lo mismo que la cuenta, desde que se abre', () => {
+  // La página los trae escritos (al publicarse, con la fecha de corte) y el programa los reescribe con lo
+  // que entra en la cuenta. Al abrir no cambian.
+  const P = periodos.cts;
+  const p = pagina();
+  assert.equal(p.r('asig-mes'), solesCortos(asignacionFamiliar(minimaVigente(P.corte).rmv)));
+  assert.equal(p.r('asig-mes'), 'S/ 123');
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual de ' + mesDe(P.corte));
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual de abril');
+});
+
+test('la guía dice lo que pinta la página con asignación familiar', () => {
+  // Si una mínima nueva cambia estas cifras, la guía se corrige con las que pinta la página.
+  const p = pagina();
+  p.escribir({ asignacion: true });
+  // El ejemplo nombra una sola asignación, porque la de abril y la de noviembre son la misma. Si una mínima
+  // nueva las separa, el ejemplo tiene que decir las dos: se reescribe, y esta prueba con él.
+  assert.equal(p.r('asig-mes'), solesCortos(L.asignacion(periodos.cts.grati.corte)),
+    'la asignación de abril ya no es la de noviembre: el ejemplo de la guía tiene que nombrar las dos');
+  const grati = solesCortos(S(Number(p.de('campo grati').placeholder)));
+  const frase = `Con S/ 1,500 de sueldo y ${p.r('asig-mes')} de asignación familiar, la gratificación fue ${grati}, la base queda en ${p.r('base')} y la CTS en ${p.r('cts')}`;
+  assert.ok(GUIA.includes(frase), frase);
+});
+
 test('la pantalla: la gratificación que escribe la persona manda sobre la calculada', () => {
   const p = pagina();
   p.escribir({ grati: '1623', sueldo: '1623' });
   assert.equal(p.r('grati-ayuda'), 'La que usted escribió.');
   assert.equal(p.r('cts'), 'S/ 946.75');
   assert.equal(p.r('base-det'), 'S/ 1,623.00 + S/ 270.50 (un sexto de la gratificación)');
+});
+
+test('el texto que se copia nombra el depósito del período', async () => {
+  const p = pagina();
+  assert.equal(await p.copiar(), 'CTS de mayo de 2027: S/ 875.00. Completo, sin descontar nada, en el banco que eligió la persona. (coddvisor.com/herramientas/cts/)');
 });
 
 test('la pantalla: se va el 20 de marzo', () => {
@@ -276,21 +338,117 @@ test('la pantalla: entró el 10 de abril, así que en mayo no deposita nada', ()
   assert.equal(p.de('[data-tres]').hidden, true);
 });
 
-// Pendiente, para decidir (solicitud #135, «Lo que no se arregló aquí»): la página pide la asignación con la
-// mínima del día en que se abre. Cuando se arregle, test.todo pasa a ser test.
-test.todo('la asignación familiar sale de la mínima del 30 de abril, aunque después rija otra', () => {
-  // TUO de la Ley de CTS, art. 21: la remuneración computable de abril.
-  const p = pagina({ hoy: '2027-05-10T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-05-01', rmv: 130000, norma: 'prueba' }] } });
+// Era un pendiente de la solicitud #135: la página pedía la asignación con la mínima del día en que se
+// abría. Esperaba una base de S/ 1,873.00, como si la gratificación no llevara la asignación; la guía y la
+// norma dan S/ 1,893.50: la gratificación de diciembre también la lleva (D.S. 005-2002-TR, art. 3).
+const conOtraMinima = (desde, hoy) => pagina({ hoy, ventana: { CODDVISOR_MINIMAS: [...minimas, { desde, rmv: 130000, norma: 'prueba' }], CODDVISOR_PERIODO: periodos.cts } });
+
+test('la asignación familiar sale de la mínima del 30 de abril, aunque después rija otra', () => {
+  // TUO de la Ley de CTS, art. 21: la remuneración computable de abril. Una mínima que rige desde mayo no entra.
+  const p = conOtraMinima('2027-05-01', '2027-05-10T10:00:00');
   p.escribir({ asignacion: true });
-  assert.equal(p.r('base'), 'S/ 1,873.00', 'S/ 1,500 + S/ 123 de asignación + S/ 250 de la gratificación');
+  assert.equal(p.r('asig-mes'), 'S/ 123');
+  // La guía: «Con S/ 1,500 de sueldo y S/ 123 de asignación familiar, la gratificación fue S/ 1,623, la base
+  // queda en S/ 1,893.50 y la CTS en S/ 946.75».
+  assert.equal(p.r('base'), 'S/ 1,893.50');
+  assert.equal(p.r('base-det'), 'S/ 1,623.00 + S/ 270.50 (un sexto de la gratificación)');
+  assert.equal(p.r('cts'), 'S/ 946.75');
+  assert.equal(p.de('campo grati').placeholder, '1623.00');
+});
+
+test('si la mínima sube entre diciembre y abril, la base lleva la nueva y la gratificación, la de noviembre', () => {
+  // La mínima de S/ 1,300 desde el 1 de marzo: la asignación de abril es S/ 130 (art. 21), pero la
+  // gratificación de diciembre se pagó con la del 30 de noviembre, S/ 123 (D.S. 005-2002-TR, art. 3.2).
+  // La que se propone es la que se pagó: S/ 1,623, no S/ 1,630.
+  const p = conOtraMinima('2027-03-01', '2027-04-20T10:00:00');
+  p.escribir({ asignacion: true });
+  assert.equal(p.r('asig-mes'), 'S/ 130');
+  assert.equal(p.de('campo grati').placeholder, '1623.00');
+  // La ayuda dice con qué se calculó, para que no parezca un error que no sea S/ 1,630.
+  assert.equal(p.r('grati-ayuda'), 'Calculada con su sueldo de abril, la asignación de noviembre (S/ 123) y 6 meses de julio a diciembre. Cámbiela si fue otra.');
+  assert.equal(p.r('base-det'), 'S/ 1,630.00 + S/ 270.50 (un sexto de la gratificación)');
+  assert.equal(p.r('base'), 'S/ 1,900.50');
+  assert.equal(p.r('cts'), 'S/ 950.25');
+  // En la pequeña empresa, la mitad de esa gratificación: S/ 811.50.
+  p.elegir({ regimen: 'pequena' });
+  assert.equal(p.de('campo grati').placeholder, '811.50');
+});
+
+test('una mínima que rige desde diciembre entra en la CTS de mayo, pero no en la gratificación de diciembre', () => {
+  // Rige después del 30 de noviembre (el corte de la gratificación) y antes del 30 de abril (el de la CTS).
+  const p = conOtraMinima('2026-12-01', '2027-04-20T10:00:00');
+  p.escribir({ asignacion: true });
+  assert.equal(p.r('asig-mes'), 'S/ 130');
+  assert.equal(p.r('base-det'), 'S/ 1,630.00 + S/ 270.50 (un sexto de la gratificación)');
+  assert.equal(p.de('campo grati').placeholder, '1623.00');
+});
+
+test('un modo que pide una fecha, sin la fecha, dice que falta', () => {
+  // Mientras la persona escribe la fecha, o si la borra, el campo queda vacío: no se calcula el semestre
+  // entero como si no la pidiera, ni se mezclan «Pague directo» y «su sueldo de abril».
+  const p = pagina();
+  p.elegir({ modo: 'cese' });
+  p.escribir({ cese: '' });
+  assert.equal(p.r('cts'), 'S/ 0.00');
+  assert.equal(p.r('frase'), 'Escriba el último día de trabajo para ver cuánto pagarle.');
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual al dejar el trabajo');
+  assert.match(p.r('grati-ayuda'), /^Calculada con su último sueldo/);
+  assert.equal(p.de('[data-uno]').hidden, true);
+  p.elegir({ modo: 'entro' });
+  p.escribir({ ingreso: '' });
+  assert.equal(p.r('frase'), 'Escriba la fecha de ingreso para ver el depósito.');
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual de abril');
+  // Con la fecha, vuelve la cuenta.
+  p.escribir({ ingreso: '2027-01-10' });
+  assert.equal(p.r('tiempo'), '3 meses y 22 días');
+});
+
+test('quien entró después de diciembre no recibió esa gratificación, y la ayuda lo dice', () => {
+  // Entró el 10 de enero: ningún mes completo de julio a diciembre, así que no hay sexto que sumar.
+  const p = pagina();
+  p.elegir({ modo: 'entro' });
+  p.escribir({ asignacion: true, ingreso: '2027-01-10' });
+  assert.equal(p.de('campo grati').placeholder, '0.00');
+  assert.equal(p.r('grati-ayuda'), 'No le tocó la gratificación de diciembre de 2026: no completó un mes de julio a diciembre. Cámbiela si fue otra.');
+  assert.equal(p.r('base-det'), 'S/ 1,623.00 + S/ 0.00 (un sexto de la gratificación)');
+});
+
+test('quien se va cobra con la remuneración del día de su cese, no con la de abril', () => {
+  // TUO de la Ley de CTS, art. 3: «La remuneración computable será la vigente a la fecha del cese». Con una
+  // mínima de S/ 1,300 desde el 1 de marzo, quien se va el 15 de febrero cobra con S/ 123 de asignación.
+  const p = conOtraMinima('2027-03-01', '2027-02-16T10:00:00');
+  p.escribir({ asignacion: true });
+  assert.equal(p.r('asig-mes'), 'S/ 130', 'mientras cuenta el semestre entero, la de abril');
+  p.elegir({ modo: 'cese' });
+  p.escribir({ cese: '2027-02-15' });
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual al dejar el trabajo');
+  assert.equal(p.r('asig-mes'), 'S/ 123');
+  assert.equal(p.r('base'), 'S/ 1,893.50');
+  assert.equal(p.r('tiempo'), '3 meses y 15 días');
+  assert.equal(p.r('cts'), 'S/ 552.28');
+  assert.equal(p.r('grati-ayuda'), 'Calculada con su último sueldo, la asignación de noviembre (S/ 123) y 6 meses de julio a diciembre. Cámbiela si fue otra.');
+  // Si se va el 20 de marzo, ya regía la de S/ 1,300.
+  p.escribir({ cese: '2027-03-20' });
+  assert.equal(p.r('asig-mes'), 'S/ 130');
+  assert.equal(p.r('base'), 'S/ 1,900.50');
+  // Un cese escrito a mano fuera del semestre se cuenta dentro de él: la etiqueta no queda en «S/ NaN».
+  p.escribir({ cese: '2026-09-15' });
+  assert.equal(p.r('asig-mes'), 'S/ 123');
+  p.escribir({ cese: '2027-06-10' });
+  assert.equal(p.r('asig-mes'), 'S/ 130');
+  // Y al volver a contar el semestre entero, otra vez la de abril.
+  p.elegir({ modo: 'completo' });
+  assert.equal(p.r('sueldo-et'), 'Sueldo mensual de abril');
+  assert.equal(p.r('asig-mes'), 'S/ 130');
 });
 
 test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse con cifras de ejemplo', () => {
   // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
   const p = pagina({ archivos: ['cts.js'] });
   assert.equal(p.r('cts'), '—');
-  // Lo mismo si la página no dejó la mínima en window.
-  assert.equal(pagina({ ventana: {} }).r('cts'), '—');
+  // Lo mismo si la página no dejó en window la mínima o su período.
+  assert.equal(pagina({ ventana: { CODDVISOR_PERIODO: periodos.cts } }).r('cts'), '—');
+  assert.equal(pagina({ ventana: { CODDVISOR_MINIMAS: minimas } }).r('cts'), '—');
   assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
   assert.equal(p.de('[data-uno]').hidden, true);
 });
