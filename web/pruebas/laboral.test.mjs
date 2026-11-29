@@ -41,6 +41,9 @@ test('la remuneración mínima se busca por fecha: la de cada fila rige desde su
   assert.equal(conOtra.rmv('2027-02-28'), 123000);
   assert.equal(conOtra.rmv('2027-03-01'), 130000);
   assert.equal(conOtra.asignacion('2027-03-01'), 13000);
+  // Sin datos, o antes de la primera fila, no inventa una mínima: antes devolvía S/ 1,230 escrito a mano.
+  assert.ok(Number.isNaN(cargar('laboral.js', {}).CoddvisorLaboral.rmv('2026-11-30')));
+  assert.ok(Number.isNaN(L.rmv('2026-09-30')), 'en septiembre de 2026 regía otra, que no está en la tabla');
 });
 
 test('las fechas dan lo mismo en cualquier zona horaria, y en palabras no dependen del idioma del aparato', () => {

@@ -294,6 +294,9 @@ test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse
   // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
   const p = pagina({ archivos: ['costo-real.js'] });
   assert.equal(p.r('costo'), '—');
+  // Lo mismo si la página no dejó la mínima o sus datos en window.
+  assert.equal(pagina({ ventana: { CODDVISOR_COSTO: { pensiones, costo } } }).r('costo'), '—');
+  assert.equal(pagina({ ventana: { CODDVISOR_MINIMAS: minimas } }).r('costo'), '—');
   assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
   assert.equal(p.de('[data-uno]').hidden, true);
 });

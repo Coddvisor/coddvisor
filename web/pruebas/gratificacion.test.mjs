@@ -205,6 +205,8 @@ test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse
   // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
   const p = pagina({ archivos: ['gratificacion.js'] });
   assert.equal(p.r('total'), '—');
+  // Lo mismo si la página no dejó la mínima en window.
+  assert.equal(pagina({ ventana: {} }).r('total'), '—');
   assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
   assert.equal(p.de('[data-uno]').hidden, true);
 });

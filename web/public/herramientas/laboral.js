@@ -96,8 +96,11 @@
   };
 
   /* ---------- Remuneración mínima y asignación familiar ---------- */
+  /** La remuneración mínima vigente en una fecha, de window.CODDVISOR_MINIMAS (src/datos/laboral.ts).
+      Sin datos, o antes de la primera fila, NaN: no se inventa una mínima. Las páginas que la usan
+      revisan que la tengan antes de calcular. */
   L.rmv = function (fechaIso) {
-    var f = fechaIso || L.hoy(), rmv = 123000;
+    var f = fechaIso || L.hoy(), rmv = NaN;
     (window.CODDVISOR_MINIMAS || []).forEach(function (m) { if (m.desde <= f) rmv = m.rmv; });
     return rmv;
   };

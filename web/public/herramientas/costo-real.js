@@ -17,10 +17,10 @@
   var D = window.CODDVISOR_COSTO;
   var form = document.getElementById('costo');
   if (!form) return;
-  // La cuenta llega en otro archivo (laboral.js) y sus datos en CODDVISOR_COSTO. Si no llegaron, la
-  // página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar a la vista
-  // las cifras del ejemplo.
-  if (!(L && D)) {
+  // La cuenta llega en otro archivo (laboral.js), y la mínima y los datos del costo, de la página
+  // (CODDVISOR_MINIMAS y CODDVISOR_COSTO). Si no llegaron, la página no puede responder: se dice qué
+  // hacer, como en el cierre de caja, en vez de dejar a la vista las cifras del ejemplo.
+  if (!(L && D && window.CODDVISOR_MINIMAS)) {
     form.querySelector('[data-r="costo"]').textContent = '—';
     form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
     ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
