@@ -357,7 +357,7 @@ y qué pasa si falla.
 **Todo se hace con la comunidad cerrada.** Mientras la base no tenga la fila que
 la abre (paso 8.9), cada página responde «La comunidad abre pronto» y le pide a
 Google que no la guarde. Así lo que depende de Cloudflare y de Supabase de verdad
-se comprueba antes de que llegue la primera lectora, y si algo sale mal no lo ve
+se comprueba antes de que llegue la primera persona que lea, y si algo sale mal no lo ve
 nadie.
 
 **Dónde está cada paso**, leído el 29-nov-2026 con `dig`, `curl` y la lista de
@@ -370,7 +370,7 @@ variables de `base-real`, sin cambiar nada:
 | 8.2 a 8.6 El servicio, el repartidor, el nombre, el dominio y la comprobación | Falta | `comunidad.coddvisor.com` no existe en el DNS |
 | 8.7 El plan de Workers | Falta: lo contrata usted, y puede ser hoy | Decidido el 29-nov-2026: entra en el presupuesto aprobado |
 | 8.8 Lo de la sección 3 de la propuesta | En curso | Punto por punto, en el paso 8.8 |
-| 8.9 Abrir | Falta: va al final | La solicitud de la migración espera, con «No unir todavía» en su título |
+| 8.9 Abrir | Falta: va al final | La migración espera en Coddvisor/coddvisor#160, con «No unir todavía» en su título; antes se une Coddvisor/coddvisor#166, la de las pruebas |
 
 #### 8.1 Las tres variables
 
@@ -387,8 +387,12 @@ tal cual, sin espacios antes ni después.
 | `CODDVISOR_SITIO_ORIGEN` | `https://www.coddvisor.com` | El repartidor (el pie de sus avisos) y el servicio (el pie de cada página, las guías, el libro de reclamaciones y la privacidad) |
 | `CODDVISOR_COMUNIDAD_PAIS` | `PE` | El servicio: sin ella, no atiende la comunidad |
 
-Nunca en **Repository variables**, y nunca a mano en el panel de Supabase: las
-guarda el flujo del servicio (paso 8.2). El repartidor y el servicio leen las
+Solo estas tres. Las dos de la copia de las guías
+(`CODDVISOR_SITIO_BASE_DIRECCION` y `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA`, que
+están en la misma tabla de `herramientas/desplegar/LEEME.md`) van mucho
+después, en el paso 8.8: encienden la copia de datos personales. Nunca en
+**Repository variables**, y nunca a mano en el panel de Supabase: las guarda el
+flujo del servicio (paso 8.2). El repartidor y el servicio leen las
 mismas, con las mismas reglas: una sola dirección de la comunidad para los dos.
 
 **Cómo saber que salió bien.** La página de `base-real` muestra las tres entre
@@ -478,7 +482,9 @@ siempre es un registro que ya existe (paso 8.4). Para quitar el dominio, vea
 #### 8.6 Comprobar, con la comunidad cerrada
 
 **Qué hacer.** Desde una terminal cualquiera y desde el navegador, lo de abajo.
-Cada página responde «La comunidad abre pronto», y cada comprobación funciona
+Si prefiere no leer encabezados, pídale a una sesión de Claude que corra estas
+órdenes y le diga, en palabras simples, si todo salió como dice aquí: solo
+leen, no cambian nada. Cada página responde «La comunidad abre pronto», y cada comprobación funciona
 igual que con la comunidad abierta. Lo que depende de Cloudflare o de Supabase
 de verdad (el tipo que cambia Supabase, la memoria de 60 segundos, el aislamiento
 de `/entrar/`, el `HEAD`) se ve así antes de abrir.
@@ -506,10 +512,16 @@ abierta, lo mismo con 200. Si sale otra cosa:
   variable o un secreto) y responda Supabase en lugar del servicio. El registro
   del servicio dice por qué; si no dice nada, mire el del Worker (abajo).
 - 404 con `content-type: application/json` y sin `content-security-policy` ni
-  `strict-transport-security`: el Worker no reconoce la dirección. Revise
-  `CODDVISOR_COMUNIDAD_ORIGEN` y corra otra vez el paso 8.3. Su registro
-  (**Workers & Pages → coddvisor-app → Logs**) dice por qué. El texto del error
-  va en el cuerpo, que este `curl` no muestra: se ve con el de abajo.
+  `strict-transport-security`: el Worker no reconoce la dirección. Casi siempre
+  es `CODDVISOR_COMUNIDAD_ORIGEN` mal escrita (por ejemplo, `codvisor`), y
+  mientras tanto las pantallas del panel salen por esa dirección sin su
+  aislamiento. En este orden: quite el dominio («Para dejar de atender la
+  comunidad»), corrija la variable (paso 8.1), corra los pasos 8.2 y 8.3 (el
+  servicio también guardó la dirección mala) y vuelva a agregar el dominio
+  (paso 8.5). El registro en vivo del Worker (**Workers & Pages → coddvisor-app
+  → Logs**) dice por qué mientras lo tiene abierto: el Worker todavía no guarda
+  su registro para mirarlo después. El texto del error va en el cuerpo, que
+  este `curl` no muestra: se ve con el de abajo.
 
 ```bash
 curl -s https://comunidad.coddvisor.com/espacios
@@ -646,7 +658,7 @@ que la solicitud de la migración (paso 8.9) pide completa antes de unirla. Al
 | 2. Las copias de respaldo semanales (reglamento de datos, art. 51.1) | En preparación, en otra sesión |
 | 3. El banco de datos inscrito y el envío a Brasil comunicado (arts. 42.1 y 21.2) | En preparación, en otra sesión |
 | 4. El aviso de privacidad del sitio dice que las preguntas de las guías se muestran también en la comunidad, y dónde | En preparación, en otra sesión |
-| 5. La corrección del sitio: sus funciones públicas devuelven solo lo que muestra la página | Unida a `main` en Coddvisor/coddvisor#113 (28-nov-2026). Falta confirmar que esté aplicada en la base del sitio |
+| 5. La corrección del sitio: sus funciones públicas devuelven solo lo que muestra la página | **Hecho.** Unida en Coddvisor/coddvisor#113 y aplicada en la base del sitio el 28-nov-2026 (`web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», paso 4) |
 | 6. Un camino para quien aparece en una pregunta y quiere que se quite: el correo del equipo y el libro de reclamaciones, al pie de cada página | En las páginas desde la segunda solicitud de la etapa 2 (sección 22 de la propuesta). Si el abogado pide algo más para abrir solo para leer, se suma |
 | 7. El plan de Workers y la dirección conectada | Pasos 8.5 y 8.7 |
 
@@ -663,20 +675,22 @@ ni riesgo.
 (Coddvisor/coddvisor#158): el reloj del Worker la despierta cada 15 minutos y
 corre una vez por hora («El reloj de la copia de las guías», arriba). Trae a la
 base del sistema las preguntas de las guías con su firma, así que va recién
-cuando estén los puntos 2, 3 y 4. Mientras tanto, cada vuelta del reloj deja en
-el registro del Worker «La copia de las guías respondió 404»: es lo esperado.
+cuando estén los puntos 2 a 5. Mientras tanto, cada vuelta del reloj deja en el
+registro del Worker «La copia de las guías respondió 404»: es lo esperado.
 
-- **Qué hacer.** Primero, en la base del sitio, las dos migraciones de
+- **Qué hacer.** Primero, una sesión de Claude aplica en la base del sitio,
+  con el conector de Supabase y su visto bueno, las dos migraciones de
   `web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», pasos 5 y 6 (el
   paso 5 pide antes el aviso de privacidad, punto 4). Después, en `base-real`
   (paso 8.1), las dos variables de la copia, juntas:
   `CODDVISOR_SITIO_BASE_DIRECCION` y `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA`. Qué
   valor lleva cada una lo dice `herramientas/desplegar/LEEME.md`, en la tabla
   de las variables de la comunidad. Y corra otra vez el paso 8.2.
-- **Cómo saber que salió bien.** El paso 8.2 termina en verde, y en la hora
-  siguiente el registro del Worker (**Workers & Pages → coddvisor-app → Logs**)
-  deja de anotar «La copia de las guías respondió...». Lo copiado se ve al abrir
-  (paso 8.9).
+- **Cómo saber que salió bien.** El paso 8.2 termina en verde. Después abra el
+  registro en vivo del Worker (**Workers & Pages → coddvisor-app → Logs**) y
+  déjelo abierto 15 minutos, hasta la vuelta siguiente del reloj: ya no aparece
+  «La copia de las guías respondió...». El Worker todavía no guarda su registro,
+  así que hay que mirarlo mientras pasa. Lo copiado se ve al abrir (paso 8.9).
 - **Si falla.** Si el registro anota otro número, la copia se cortó: se vuelve
   a intentar pasada la hora, y el registro del servicio (**Edge Functions →
   servicio → Logs**) dice por qué. Nada de lo que ya se copió se pierde, y la
@@ -684,17 +698,29 @@ el registro del Worker «La copia de las guías respondió 404»: es lo esperado
 
 #### 8.9 Abrir
 
-**Qué hacer.** Cuando los pasos 8.1 a 8.8 estén listos, una la solicitud de la
-migración que abre la comunidad para leer en Perú,
-[Coddvisor/coddvisor#160](https://github.com/Coddvisor/coddvisor/pull/160): es
+**Qué hacer.** Cuando los pasos 8.1 a 8.8 estén listos, se une la solicitud de
+la migración que abre la comunidad para leer en Perú,
+[Coddvisor/coddvisor#160](https://github.com/Coddvisor/coddvisor/pull/160). Es
 la que lleva en su título «No unir todavía» y trae una fila nueva en
-`comunidad.apertura`. Su descripción tiene la lista de lo que debe estar antes. Antes de unirla, si
-desde que se abrió entraron a `main` migraciones con un nombre posterior, la
-solicitud se pone al día (lo dice ella misma): el migrador aplica lo nuevo solo
-después de lo último aplicado. Al unirla, arranca solo el flujo «Migraciones a
-la base real» y espera su aprobación (**Review deployments**, `base-real`,
-**Approve and deploy**). La comunidad abre en el instante en que la migración se
-aplica; escribir sigue cerrado hasta la etapa 4.
+`comunidad.apertura`. Su descripción tiene la lista de lo que debe estar antes.
+
+1. **Que la pongan al día.** Pídale a una sesión de Claude que ponga al día la
+   #160: si en `main` hay una migración con un nombre posterior al suyo, la
+   renombra con uno posterior a la última, y vuelve a sellarla. Casi seguro va a
+   hacer falta, porque la carga de las preguntas de ejemplo (8.8, punto 1)
+   llega después. **No use el botón «Update branch» de GitHub**: no cambia el
+   nombre. Una migración que queda antes de la última ya aplicada no se aplica,
+   y además traba todo despliegue del servicio y toda migración siguiente, y
+   sacarla de `main` pide un cambio de reglas.
+2. **Únala.** En la #160, **Ready for review** (está en borrador para que nadie
+   la una sin querer) y después **Merge pull request**. Antes tiene que estar
+   unida la de las pruebas,
+   [Coddvisor/coddvisor#166](https://github.com/Coddvisor/coddvisor/pull/166): así unir la #160 arranca solo
+   «Migraciones a la base real».
+3. **Apruebe la migración.** Ese flujo espera su aprobación (**Review
+   deployments**, `base-real`, **Approve and deploy**). La comunidad abre en el
+   instante en que la migración se aplica; escribir sigue cerrado hasta la
+   etapa 4.
 
 **Cómo saber que salió bien.** La corrida termina en verde. Abra
 `https://comunidad.coddvisor.com/espacios`: en lugar de «La comunidad abre

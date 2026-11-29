@@ -136,7 +136,8 @@ guardada. Con 20 páginas por segundo en la hora más alta y un cuarto de eso en
 promedio, salen unas 430 000 al día. Si una publicación circula por WhatsApp,
 el `/api` dejaría de responder a los negocios por el resto del día. Por eso,
 antes de abrir para leer, la fundadora decide el plan de 5 USD al mes, que trae
-10 millones de pedidos al mes, con una alerta diaria (sección 19).
+10 millones de pedidos al mes (sección 19: lo decidió el 29-nov-2026, y la
+alerta diaria que se pedía no existe para Workers).
 
 ## 2. Cómo firma el servicio y lo que la base protege
 
