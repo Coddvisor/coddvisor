@@ -9,8 +9,8 @@
 //   0. Comprueba que el repositorio sea privado. Si no, no sube nada.
 //   1. Sube la copia como una publicación («release») del repositorio privado,
 //      con sus notas: las dos huellas y cuántas filas trae.
-//   2. La vuelve a bajar y compara la huella. Si GitHub no la tiene entera, se
-//      detiene aquí y no destruye nada.
+//   2. La vuelve a bajar y compara la huella. Si GitHub no la tiene entera,
+//      borra esa publicación, se detiene aquí y no destruye nada más.
 //   3. Solo entonces destruye las copias de esa base que pasaron el plazo, nunca
 //      las más nuevas (configuracion.mjs, LIMITES).
 // Si GitHub no responde en cualquier paso, la corrida falla en rojo y las copias
@@ -66,13 +66,22 @@ export function guardar({ carpeta, repositorio, ahora = new Date(), gh, huellaDe
     '--notes-file', notas,
   ]);
 
-  // 2. Bajar otra vez y comparar.
+  // 2. Bajar otra vez y comparar. Si no coincide, o no se puede bajar, esa
+  // publicación se borra: sus notas dicen que la copia está entera, y entre las
+  // más nuevas sería la que se baja en la prueba de cada trimestre.
   const bajada = carpetaTemporal ?? mkdtempSync(join(tmpdir(), 'copia-bajada-'));
   try {
     gh(['release', 'download', resumen.etiqueta, '--repo', repositorio, '--pattern', resumen.archivo, '--dir', bajada]);
     if (huellaDe(join(bajada, resumen.archivo)) !== resumen.huellaCifrada) {
       throw new Error(`La copia ${resumen.etiqueta} no quedó entera en ${repositorio}: la huella de lo bajado no es la de lo subido. No se destruye ninguna copia vieja.`);
     }
+  } catch (error) {
+    try {
+      gh(['release', 'delete', resumen.etiqueta, '--repo', repositorio, '--cleanup-tag', '--yes']);
+    } catch {
+      throw new Error(`${error.message}\nTampoco se pudo borrar esa publicación: bórrela a mano en ${repositorio} → Releases (${resumen.etiqueta}).`);
+    }
+    throw error;
   } finally {
     if (!carpetaTemporal) rmSync(bajada, { recursive: true, force: true });
   }

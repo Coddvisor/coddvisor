@@ -6,11 +6,11 @@
 # sistema/herramientas/copias/LEEME.md.
 #
 # Dos trabajos:
-#   1. «ensayo», sin secretos, en cada solicitud que toca las copias: llena una
-#      base igual a la de Supabase con las migraciones de verdad (y una versión de
-#      Supabase Auth más nueva que la de la imagen, como la real), la copia, la
-#      restaura en otra, cifra con una llave de prueba y la vuelve a abrir. Y
-#      hace la prueba de cada trimestre tal como dice la guía.
+#   1. «ensayo», sin secretos, en cada solicitud que toca las copias o las
+#      migraciones: llena una base igual a la de Supabase con las migraciones de
+#      verdad (y una versión de Supabase Auth más nueva que la de la imagen, como
+#      la real), la copia, la restaura en otra, cifra con una llave de prueba y
+#      la vuelve a abrir. Y hace la prueba de cada trimestre tal como dice la guía.
 #   2. «copiar», cada domingo y a mano, solo desde main y en el entorno «copias»:
 #      lo mismo con la base real, y guarda la copia cifrada en el repositorio
 #      privado de las copias. No hace nada mientras la fundadora no cargue los
@@ -19,7 +19,9 @@
 # Nada se guarda como artefacto de este repositorio, que es público: la copia
 # sale cifrada, solo hacia el repositorio privado. El registro de cada corrida es
 # público: los programas escriben nombres de tablas, nunca filas
-# (herramientas/copias/copia.mjs, textoPublico).
+# (herramientas/copias/copia.mjs, textoPublico). Las bases donde se restaura la
+# copia no son «servicios» del flujo, porque GitHub publica lo que anota cada
+# servicio: las arranca herramientas/copias/base-de-prueba.mjs, sin registro.
 name: Copias de respaldo
 
 on:
@@ -28,11 +30,16 @@ on:
   schedule:
     - cron: '17 9 * * 0'
   workflow_dispatch:
+  # Una migración nueva puede dejar algo que la copia todavía no sabe restaurar
+  # (así salieron los arreglos de portero.marca y portero.contexto): el ensayo
+  # corre también cuando cambian.
   pull_request:
     paths:
       - '.github/workflows/copias-de-respaldo.yml'
       - 'sistema/herramientas/copias/**'
       - 'sistema/herramientas/migrador/psql.mjs'
+      - 'sistema/base-de-datos/migraciones/**'
+      - 'web/supabase/migraciones/**'
 
 permissions:
   contents: read
@@ -44,6 +51,11 @@ concurrency:
   group: copias-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# La imagen de las bases de prueba: la misma que el ensayo de las migraciones,
+# igual a la base real (PostgreSQL 17.12), fijada por su huella.
+env:
+  CODDVISOR_COPIA_IMAGEN: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
+
 jobs:
   ensayo:
     name: Ensayo de la copia (${{ matrix.base }})
@@ -54,9 +66,8 @@ jobs:
       fail-fast: false
       matrix:
         base: [sitio, sistema]
-    # Tres bases iguales a la de Supabase, que viven solo dentro del runner: la
-    # que se copia, la que recibe la prueba de cada semana y la que recibe la
-    # prueba de cada trimestre. Su contraseña no protege nada.
+    # La base que se copia vive solo dentro del runner, con datos de prueba: su
+    # registro puede publicarse. Las que reciben la copia las arranca un paso.
     services:
       origen:
         image: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
@@ -69,34 +80,13 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 30
-      restaurada:
-        image: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
-        env:
-          POSTGRES_PASSWORD: ensayo-dentro-del-runner
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 30
-      trimestral:
-        image: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
-        env:
-          POSTGRES_PASSWORD: ensayo-dentro-del-runner
-        ports:
-          - 5434:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 30
     defaults:
       run:
         working-directory: sistema
     env:
       PGHOST: localhost
       PGPASSWORD: ensayo-dentro-del-runner
+      CODDVISOR_COPIA_CLAVE_DE_PRUEBA: ensayo-dentro-del-runner
     steps:
       # Las acciones van fijadas a una versión exacta por su huella.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,9 +104,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq age
           age --version
-      # La base real tiene Supabase Auth más nuevo que la imagen: columnas y una
-      # tabla que la imagen no trae (las migraciones del sitio ya usan una). Y
-      # una cuenta de prueba.
+      # La que recibe la prueba de cada semana y la que recibe la de cada
+      # trimestre, sin registro, como en la copia de verdad.
+      - name: Las bases de prueba, sin registro
+        run: |
+          node herramientas/copias/base-de-prueba.mjs restaurada 5433
+          node herramientas/copias/base-de-prueba.mjs trimestral 5434
+      # La base real tiene Supabase Auth más nuevo que la imagen: columnas, una
+      # función y una tabla que la imagen no trae (las migraciones del sitio ya
+      # usan algunas). Y una cuenta de prueba.
       - name: Un Auth más nuevo que el de la imagen, y una cuenta de prueba
         run: |
           psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -p 5432 <<'SQL'
@@ -184,23 +180,13 @@ jobs:
             secreto: CODDVISOR_COPIA_SITIO_CONEXION
           - base: sistema
             secreto: CODDVISOR_COPIA_SISTEMA_CONEXION
-    # La base desechable donde se restaura cada copia antes de guardarla. Vive
-    # solo dentro del runner y se tira al terminar.
-    services:
-      restaurada:
-        image: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
-        env:
-          POSTGRES_PASSWORD: base-de-prueba-dentro-del-runner
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 30
+    # Sin «services»: GitHub publicaría lo que anota la base donde se restaura
+    # la copia de verdad.
     defaults:
       run:
         working-directory: sistema
+    env:
+      CODDVISOR_COPIA_CLAVE_DE_PRUEBA: base-de-prueba-dentro-del-runner
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,14 +195,15 @@ jobs:
         with:
           node-version-file: sistema/.nvmrc
       # Sin nada cargado, termina aquí en verde y con un aviso. Con una parte,
-      # falla en rojo y dice qué nombres faltan.
+      # falla en rojo y dice qué nombres faltan. Este paso no ve ningún valor:
+      # solo si cada uno está cargado.
       - name: ¿Están encendidas las copias?
         id: encendidas
         env:
-          CODDVISOR_COPIA_CONEXION: ${{ secrets[matrix.secreto] }}
-          CODDVISOR_COPIA_TOKEN: ${{ secrets.CODDVISOR_COPIA_TOKEN }}
-          CODDVISOR_COPIA_REPOSITORIO: ${{ vars.CODDVISOR_COPIA_REPOSITORIO }}
-          CODDVISOR_COPIA_DESTINATARIOS: ${{ vars.CODDVISOR_COPIA_DESTINATARIOS }}
+          CODDVISOR_COPIA_CONEXION: ${{ secrets[matrix.secreto] != '' && 'cargado' || '' }}
+          CODDVISOR_COPIA_TOKEN: ${{ secrets.CODDVISOR_COPIA_TOKEN != '' && 'cargado' || '' }}
+          CODDVISOR_COPIA_REPOSITORIO: ${{ vars.CODDVISOR_COPIA_REPOSITORIO != '' && 'cargado' || '' }}
+          CODDVISOR_COPIA_DESTINATARIOS: ${{ secrets.CODDVISOR_COPIA_DESTINATARIOS != '' && 'cargado' || '' }}
         run: node herramientas/copias/encendidas.mjs CODDVISOR_COPIA_CONEXION CODDVISOR_COPIA_TOKEN CODDVISOR_COPIA_REPOSITORIO CODDVISOR_COPIA_DESTINATARIOS
       - if: steps.encendidas.outputs.encendidas == 'true'
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
@@ -228,7 +215,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq age
           age --version
-      # Solo este paso ve la conexión a la base real.
+      - name: La base de prueba, sin registro
+        if: steps.encendidas.outputs.encendidas == 'true'
+        run: node herramientas/copias/base-de-prueba.mjs restaurada 5433
+      # Solo este paso ve la conexión a la base real y las llaves públicas.
       - name: Copiar, restaurar en la base de prueba y cifrar
         if: steps.encendidas.outputs.encendidas == 'true'
         env:
@@ -236,7 +226,7 @@ jobs:
           CODDVISOR_COPIA_CONEXION: ${{ secrets[matrix.secreto] }}
           CODDVISOR_COPIA_RESTAURAR_ADMINISTRADOR: postgresql://supabase_admin:base-de-prueba-dentro-del-runner@localhost:5433/postgres?sslmode=disable
           CODDVISOR_COPIA_RESTAURAR: postgresql://postgres:base-de-prueba-dentro-del-runner@localhost:5433/postgres?sslmode=disable
-          CODDVISOR_COPIA_DESTINATARIOS: ${{ vars.CODDVISOR_COPIA_DESTINATARIOS }}
+          CODDVISOR_COPIA_DESTINATARIOS: ${{ secrets.CODDVISOR_COPIA_DESTINATARIOS }}
         run: node herramientas/copias/copiar.mjs --base "${{ matrix.base }}" --carpeta "$RUNNER_TEMP/copia"
       # Solo este paso ve el token del repositorio privado.
       - name: Guardar en el repositorio privado y destruir las vencidas

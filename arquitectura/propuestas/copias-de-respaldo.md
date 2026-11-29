@@ -38,7 +38,7 @@ leyeron en su texto oficial:
 | Artículo | Qué pide | Cómo lo cumple la opción recomendada |
 |---|---|---|
 | 48.1, numeral 3 | Controles para que las copias de respaldo sean seguras, continuas y con su integridad verificada | Las tres partes de abajo |
-| 51.1 | Copias al menos cada semana, salvo que en esa semana no haya cambiado ningún dato personal, con medidas de seguridad para guardarlas, transferirlas y destruirlas | Cada domingo. Cifrada antes de salir del runner. Se destruye a los 56 días |
+| 51.1 | Copias al menos cada semana, salvo que en esa semana no haya cambiado ningún dato personal, con medidas de seguridad para guardarlas, transferirlas y destruirlas | Cada domingo. Cifrada antes de salir del runner. Se destruye pasados 56 días (a lo más 63) |
 | 51.2 | Verificar la integridad de lo guardado, incluida, cuando corresponda, la recuperación completa al estado de antes del daño | Cada copia se restaura entera antes de guardarse, y se comparan filas, dueños y permisos. Cada trimestre, la fundadora la abre con su llave |
 | 52 | Sacar datos fuera de las instalaciones solo con autorización del titular del banco y con cifrado y verificación de suma (checksum) | La aprueba la fundadora al encenderla. Cifrado con age y dos huellas SHA-256 por copia |
 | 21.2 | Todo flujo transfronterizo se comunica a la Dirección de Protección de Datos para su registro. No comunicarlo es una infracción (lista de infracciones, numeral 8) | **Falta**: es un paso de la fundadora, antes de encenderla (abajo, «Lo que cambia en los datos personales») |
@@ -138,18 +138,20 @@ copia vieja si la nueva no quedó entera.**
 
 | Si falla... | Qué pasa | Qué no se pierde |
 |---|---|---|
-| Supabase no responde | La corrida falla en rojo y le llega un correo a la fundadora. El domingo siguiente lo intenta otra vez | Las copias anteriores, y las diarias de Supabase |
+| Supabase no responde | La corrida falla en rojo y GitHub manda un correo a quien cambió por última vez la línea del reloj. El domingo siguiente lo intenta otra vez | Las copias anteriores, y las diarias de Supabase |
 | La copia no trae una tabla, o al restaurarla no quedan las mismas filas, dueños o permisos | No se cifra ni se guarda. Falla en rojo y dice qué tabla u objeto, nunca sus datos | Lo mismo |
-| GitHub no responde al subir, o lo subido no es idéntico al bajarlo | Se detiene antes de destruir nada | Todas las copias guardadas |
+| GitHub no responde al subir, o lo subido no es idéntico al bajarlo | Borra esa publicación nueva y se detiene antes de destruir ninguna vieja | Todas las copias guardadas |
 | El token venció | Falla en rojo al subir | Lo mismo. Se renueva con el paso 3 de la guía |
 | Alguien volvió público el repositorio de las copias | No sube nada | Lo mismo |
 | Una migración llega justo mientras copia | La comparación de la forma falla y no se guarda | La copia del domingo siguiente |
 | GitHub apagó el reloj (60 días sin cambios) | No corre ni avisa | Las copias que ya estaban, que no se destruyen solas: se destruyen solo cuando entra una nueva. El chequeo mensual lo ve |
 | Se pierde una de las dos llaves | Las copias se abren con la otra | Por eso son dos, guardadas en lugares distintos |
 
-Cuánto se guarda: 56 días, y siempre las 4 más nuevas, aunque sean viejas. Una
-persona que pidió que la borren sigue en las copias hasta que salen; ese plazo
-se le dice en el aviso de privacidad.
+Cuánto se guarda: cada copia se destruye en la primera corrida buena después de
+cumplir 56 días, así que dura a lo más 63 días si todo corre; siempre quedan las
+4 más nuevas, y si las copias dejan de salir, las que ya están se quedan hasta
+que salga una buena. Una persona que pidió que la borren sigue en las copias
+hasta que salen; ese plazo se le dice en el aviso de privacidad.
 
 ## La prueba de restauración
 
@@ -159,10 +161,14 @@ distintas:
 1. **Cada domingo, sola, antes de guardar.** La copia se restaura en una base
    desechable igual a la de Supabase (la misma imagen que el ensayo de las
    migraciones, PostgreSQL 17.12), con el rol `postgres`, que no es
-   superusuario, como en un proyecto nuevo. Después se comparan con la base
-   real: cuántas filas tiene cada tabla, y de cada esquema, tabla, función y
-   tipo propio, su dueño, sus permisos, la seguridad por fila y sus políticas.
-   Si algo no coincide, no se guarda.
+   superusuario, como en un proyecto nuevo. Después se comparan las filas de
+   cada tabla entre la copia y lo restaurado (y se exige que la copia traiga
+   todas las tablas de la base real, y que quien copia vea todas las filas). Y
+   se compara con la base real su forma: de cada esquema, tabla, función y tipo
+   propio, su dueño y sus permisos; la seguridad por fila y sus políticas; el
+   texto de cada función, cada disparador, restricción e índice; y los roles de
+   Coddvisor. Si algo no coincide, no se guarda. La base de prueba arranca sin
+   registro: GitHub publica lo que anota un «servicio» del flujo.
 2. **Cada trimestre, la fundadora con su llave.** Baja la copia guardada, la abre
    con su llave y comprueba sus dos huellas. Eso es lo que la prueba del domingo
    no puede ver: que lo guardado se abre con la llave de verdad. Lo anota en el

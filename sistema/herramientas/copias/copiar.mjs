@@ -139,9 +139,12 @@ function copiarConSupabase(conexion, carpeta, registro) {
   );
   const dump = (nombre, archivo, extra) =>
     correr('supabase', ['db', 'dump', '--db-url', conexion, '--file', join(carpeta, archivo), ...extra], { registro, entorno, nombre });
-  dump('roles', ARCHIVOS.roles, ['--role-only']);
-  dump('esquema', ARCHIVOS.esquema, []);
-  dump('estructura-de-supabase', ARCHIVOS.estructuraDeSupabase, ['--schema', 'auth,storage']);
+  // --keep-comments: sin él, la herramienta borra toda línea que empieza con
+  // «--», también dentro del cuerpo de una función. Lo que comenta a propósito
+  // (los roles de Supabase) queda como comentario, que no hace nada.
+  dump('roles', ARCHIVOS.roles, ['--role-only', '--keep-comments']);
+  dump('esquema', ARCHIVOS.esquema, ['--keep-comments']);
+  dump('estructura-de-supabase', ARCHIVOS.estructuraDeSupabase, ['--schema', 'auth,storage', '--keep-comments']);
   dump('datos', ARCHIVOS.datos, ['--data-only', '--use-copy']);
 }
 

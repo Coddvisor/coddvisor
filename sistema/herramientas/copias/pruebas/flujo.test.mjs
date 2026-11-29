@@ -41,7 +41,8 @@ describe('cuándo corre', () => {
     assert.match(diaDeLaSemana, /^[0-6]$/);
     assert.match(on, /^ {2}workflow_dispatch:\s*$/m);
     assert.match(on, /^ {2}pull_request:\n {4}paths:\n(?: {6}- .*\n)+/m);
-    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs']) {
+    // También las migraciones: una nueva puede dejar algo que la copia no sabe restaurar.
+    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs', 'sistema/base-de-datos/migraciones/**', 'web/supabase/migraciones/**']) {
       assert.ok(on.includes(`- '${ruta}'`), ruta);
     }
   });
@@ -85,11 +86,20 @@ describe('lo que ve cada parte', () => {
     }
   });
 
-  test('la conexión a la base la ven solo el paso que pregunta si está y el que copia; el token, solo el que pregunta y el que guarda', () => {
-    const conConexion = pasos(copiar).filter((p) => p.includes('secrets[matrix.secreto]'));
-    const conToken = pasos(copiar).filter((p) => p.includes('secrets.CODDVISOR_COPIA_TOKEN'));
-    assert.deepEqual(conConexion.map((p) => /name: (.*)/.exec(p)?.[1]), ['¿Están encendidas las copias?', 'Copiar, restaurar en la base de prueba y cifrar']);
-    assert.deepEqual(conToken.map((p) => /name: (.*)/.exec(p)?.[1]), ['¿Están encendidas las copias?', 'Guardar en el repositorio privado y destruir las vencidas']);
+  test('la conexión y las llaves las ve solo el paso que copia; el token, solo el que guarda; el que pregunta, solo si están cargados', () => {
+    const nombre = (p) => /name: (.*)/.exec(p)?.[1];
+    const ve = (expresion) => pasos(copiar).filter((p) => new RegExp(`\\$\\{\\{ ${expresion} \\}\\}`).test(p)).map(nombre);
+    assert.deepEqual(ve('secrets\\[matrix\\.secreto\\]'), ['Copiar, restaurar en la base de prueba y cifrar']);
+    assert.deepEqual(ve('secrets\\.CODDVISOR_COPIA_DESTINATARIOS'), ['Copiar, restaurar en la base de prueba y cifrar']);
+    assert.deepEqual(ve('secrets\\.CODDVISOR_COPIA_TOKEN'), ['Guardar en el repositorio privado y destruir las vencidas']);
+    const pregunta = pasos(copiar).find((p) => p.includes('id: encendidas'));
+    for (const [, valor] of pregunta.matchAll(/^ {10}CODDVISOR_[A-Z_]+: (.*)$/gm)) {
+      assert.match(valor, /^\$\{\{ \S+ != '' && 'cargado' \|\| '' \}\}$/, valor);
+    }
+  });
+
+  test('las llaves públicas van como secreto: si alguien pega la privada, GitHub la tapa', () => {
+    assert.ok(!flujo.includes('vars.CODDVISOR_COPIA_DESTINATARIOS'));
   });
 
   test('los nombres del flujo son los que leen los programas', () => {
@@ -134,9 +144,21 @@ describe('lo que nunca pasa', () => {
   test('la imagen de las bases de prueba es la del ensayo de las migraciones, igual a la base real', () => {
     const imagen = /image: (ghcr\.io\/supabase\/postgres:\S+)/.exec(leer('.github/workflows/ensayo-en-supabase.yml'))?.[1];
     assert.ok(imagen);
+    assert.match(flujo, new RegExp(`^ {2}CODDVISOR_COPIA_IMAGEN: ${imagen.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
     const imagenes = [...flujo.matchAll(/image: (\S+)/g)].map((m) => m[1]);
-    assert.equal(imagenes.length, 4);
-    for (const i of imagenes) assert.equal(i, imagen);
+    assert.deepEqual(imagenes, [imagen]);
+  });
+
+  test('ninguna base donde se restaura una copia es un servicio del flujo: GitHub publica lo que anotan', () => {
+    assert.ok(!/^ {4}services:/m.test(copiar), 'la copia de verdad no tiene servicios');
+    const servicios = /^ {4}services:\n((?: {6}.*\n)+)/m.exec(ensayo)?.[1] ?? '';
+    assert.deepEqual([...servicios.matchAll(/^ {6}([a-z-]+):$/gm)].map((m) => m[1]), ['origen']);
+    assert.ok(!flujo.includes('docker logs'));
+    // Las arranca base-de-prueba.mjs, antes de copiar, en sus puertos.
+    const iBase = (t) => pasos(t).findIndex((p) => p.includes('copias/base-de-prueba.mjs restaurada 5433'));
+    const iCopiar = (t) => pasos(t).findIndex((p) => p.includes('copias/copiar.mjs'));
+    for (const t of [ensayo, copiar]) assert.ok(iBase(t) >= 0 && iBase(t) < iCopiar(t));
+    assert.match(ensayo, /copias\/base-de-prueba\.mjs trimestral 5434/);
   });
 
   test('la CLI de Supabase es la misma versión que la del despliegue, y baja su imagen de ghcr.io', () => {

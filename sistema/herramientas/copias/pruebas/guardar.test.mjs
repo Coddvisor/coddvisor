@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
+import { etiquetaDeLaCopia } from '../copia.mjs';
 import { guardar } from '../guardar.mjs';
 
 const RESUMEN = {
@@ -26,11 +27,14 @@ const RESUMEN = {
   herramienta: 'prueba',
 };
 
-const dias = (n) => new Date(Date.UTC(2026, 10, 29) - n * 86400000).toISOString();
+const dias = (n) => new Date(Date.UTC(2026, 10, 29) - n * 86400000);
+const copia = (base, d) => ({ tagName: etiquetaDeLaCopia(base, dias(d)), createdAt: dias(d).toISOString() });
 const VIEJAS = [
-  { tagName: 'sistema-20261129-0917', createdAt: dias(0) },
-  ...[7, 14, 21, 28, 60, 90].map((d) => ({ tagName: `sistema-hace-${d}`, createdAt: dias(d) })),
-  { tagName: 'sitio-hace-90', createdAt: dias(90) },
+  { tagName: 'sistema-20261129-0917', createdAt: dias(0).toISOString() },
+  ...[7, 14, 21, 28, 60, 90].map((d) => copia('sistema', d)),
+  copia('sitio', 90),
+  // Una publicación hecha a mano, vieja: no es de este programa y no se toca.
+  { tagName: 'sistema-prueba-a-mano', createdAt: dias(200).toISOString() },
 ];
 
 let carpeta;
@@ -67,7 +71,8 @@ describe('guardar una copia', () => {
     const github = githubDeMentira();
     const { destruidas } = guardar(opciones(github.gh));
     assert.deepEqual(github.quienes(), ['repo view', 'release create', 'release download', 'release list', 'release delete', 'release delete']);
-    assert.deepEqual(destruidas, ['sistema-hace-60', 'sistema-hace-90']);
+    assert.deepEqual(destruidas, [etiquetaDeLaCopia('sistema', dias(60)), etiquetaDeLaCopia('sistema', dias(90))]);
+    assert.ok(!destruidas.includes('sistema-prueba-a-mano'));
     const borrados = github.pedidos.filter((a) => a[1] === 'delete');
     for (const a of borrados) assert.ok(a.includes('--cleanup-tag') && a.includes('--yes'));
     // La de la otra base no se toca.
@@ -92,18 +97,37 @@ describe('guardar una copia', () => {
     }
   });
 
-  test('si lo bajado no es idéntico, no destruye ninguna copia vieja', () => {
+  test('si lo bajado no es idéntico, borra solo esa publicación y no destruye ninguna copia vieja', () => {
     const github = githubDeMentira();
     assert.throws(() => guardar(opciones(github.gh, () => 'e'.repeat(64))), /no quedó entera/);
-    assert.deepEqual(github.quienes(), ['repo view', 'release create', 'release download']);
+    assert.deepEqual(github.quienes(), ['repo view', 'release create', 'release download', 'release delete']);
+    assert.equal(github.pedidos.at(-1)[2], RESUMEN.etiqueta);
   });
 
-  test('si GitHub no responde al subir o al bajar, tampoco', () => {
-    for (const fallaAl of ['release create', 'release download', 'release list']) {
-      const github = githubDeMentira({ fallaAl });
-      assert.throws(() => guardar(opciones(github.gh)), /GitHub no responde/);
-      assert.ok(!github.quienes().includes('release delete'), fallaAl);
-    }
+  test('si GitHub no responde al subir, no borra nada; si no responde al bajar, borra solo la nueva', () => {
+    const alSubir = githubDeMentira({ fallaAl: 'release create' });
+    assert.throws(() => guardar(opciones(alSubir.gh)), /GitHub no responde/);
+    assert.ok(!alSubir.quienes().includes('release delete'));
+
+    const alBajar = githubDeMentira({ fallaAl: 'release download' });
+    assert.throws(() => guardar(opciones(alBajar.gh)), /GitHub no responde/);
+    const borradas = alBajar.pedidos.filter((a) => a[1] === 'delete').map((a) => a[2]);
+    assert.deepEqual(borradas, [RESUMEN.etiqueta]);
+
+    const alListar = githubDeMentira({ fallaAl: 'release list' });
+    assert.throws(() => guardar(opciones(alListar.gh)), /GitHub no responde/);
+    assert.ok(!alListar.quienes().includes('release delete'));
+  });
+
+  test('si tampoco puede borrar la nueva, dice cuál borrar a mano', () => {
+    let borrar = 0;
+    const github = githubDeMentira();
+    const gh = (a) => {
+      if (`${a[0]} ${a[1]}` === 'release delete') { borrar += 1; throw new Error('sin red'); }
+      return github.gh(a);
+    };
+    assert.throws(() => guardar(opciones(gh, () => 'e'.repeat(64))), new RegExp(`bórrela a mano.*${RESUMEN.etiqueta}`, 's'));
+    assert.equal(borrar, 1);
   });
 
   test('si la lista no trae la copia recién guardada, no destruye nada', () => {

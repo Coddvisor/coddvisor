@@ -183,23 +183,28 @@ describe('cómo se llama cada copia y cuáles se destruyen', () => {
   const ahora = new Date('2026-11-29T00:00:00Z');
   const limites = { diasQueSeGuarda: 56, copiasQueNuncaSeDestruyen: 4 };
 
+  const de = (base, d) => ({ etiqueta: etiquetaDeLaCopia(base, new Date(dia(d))), creada: dia(d) });
+
   test('destruye las de más de 56 días y deja las demás, también la de 56 justos', () => {
-    const copias = [0, 7, 14, 21, 28, 35, 42, 49, 56, 63, 70].map((d) => ({ etiqueta: `sistema-${d}`, creada: dia(d) }));
-    assert.deepEqual(cualesSeDestruyen(copias, 'sistema', ahora, limites), ['sistema-63', 'sistema-70']);
+    const copias = [0, 7, 14, 21, 28, 35, 42, 49, 56, 63, 70].map((d) => de('sistema', d));
+    assert.deepEqual(cualesSeDestruyen(copias, 'sistema', ahora, limites), [de('sistema', 63).etiqueta, de('sistema', 70).etiqueta]);
   });
 
   test('nunca destruye las cuatro más nuevas, aunque sean viejas: si el flujo dejó de correr, la vieja es mejor que ninguna', () => {
-    const copias = [100, 107, 114, 121, 128].map((d) => ({ etiqueta: `sistema-${d}`, creada: dia(d) }));
-    assert.deepEqual(cualesSeDestruyen(copias, 'sistema', ahora, limites), ['sistema-128']);
+    const copias = [100, 107, 114, 121, 128].map((d) => de('sistema', d));
+    assert.deepEqual(cualesSeDestruyen(copias, 'sistema', ahora, limites), [de('sistema', 128).etiqueta]);
   });
 
-  test('solo mira las de su base, y no destruye lo que no puede fechar', () => {
+  test('solo mira las de su base con la forma exacta, y no destruye lo que no puede fechar', () => {
     const copias = [
-      { etiqueta: 'sitio-1', creada: dia(200) },
-      { etiqueta: 'sistema-a', creada: dia(0) }, { etiqueta: 'sistema-b', creada: dia(1) },
-      { etiqueta: 'sistema-c', creada: dia(2) }, { etiqueta: 'sistema-d', creada: dia(3) },
-      { etiqueta: 'sistema-sin-fecha', creada: 'ayer' },
-      { etiqueta: 'sistemas-otra-cosa', creada: dia(300) },
+      de('sitio', 200),
+      de('sistema', 0), de('sistema', 1), de('sistema', 2), de('sistema', 3),
+      { etiqueta: 'sistema-20260101-0000', creada: 'ayer' },
+      // Hechas a mano o de otra cosa: viejas, pero no son de este programa.
+      { etiqueta: 'sistema-v1', creada: dia(300) },
+      { etiqueta: 'sistema-manual-prueba', creada: dia(300) },
+      { etiqueta: 'sistemas-20260101-0000', creada: dia(300) },
+      { etiqueta: 'sistema-20260101-0000-copia', creada: dia(300) },
     ];
     assert.deepEqual(cualesSeDestruyen(copias, 'sistema', ahora, limites), []);
     assert.deepEqual(cualesSeDestruyen(copias, 'sitio', ahora, { ...limites, copiasQueNuncaSeDestruyen: 1 }), []);
@@ -228,6 +233,25 @@ describe('lo que se puede escribir en el registro público', () => {
     }
     assert.match(publico, /ERROR:  invalid input syntax for type uuid: «…»/);
     assert.match(publico, /«dirección»@aws-0-sa-east-1/);
+  });
+
+  test('quita las líneas de detalle de Postgres y tapa lo que va entre paréntesis o acentos graves', () => {
+    const error = [
+      'ERROR:  23505',
+      'DETAIL:  Key (dni)=(45871236) already exists.',
+      '2026-11-29 UTC [62] postgres@postgres CONTEXT:  COPY u, line 1: "2\tjuan.perez@gmail.com"',
+      'STATEMENT:  insert into sitio.pedidos values (7)',
+      'ERROR:  new row violates check constraint',
+      'Failing row contains (7, Juan Pérez, 987654321, null).',
+      'clave duplicada: Key (correo)=(una@persona.pe)',
+      'valor `Juan Pérez` no válido',
+    ].join('\n');
+    const publico = textoPublico(error, 20);
+    for (const secreto of ['45871236', 'juan.perez', 'Juan Pérez', '987654321', 'una@persona.pe', 'sitio.pedidos values']) {
+      assert.ok(!publico.includes(secreto), `se ve ${secreto}`);
+    }
+    assert.match(publico, /ERROR:  23505/);
+    assert.match(publico, /Key \(correo\)=\(«…»\)/);
   });
 
   test('muestra solo las últimas líneas, y corta las muy largas', () => {

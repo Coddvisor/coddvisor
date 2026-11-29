@@ -22,6 +22,7 @@ termina en verde con el aviso «Copias apagadas».
 | `restaurar.mjs` | La restauración: la usa `copiar.mjs` cada semana y la prueba de cada trimestre. Solo restaura en una base de prueba |
 | `guardar.mjs` | Sube la copia cifrada al repositorio privado, la vuelve a bajar para comprobarla y recién entonces destruye las vencidas |
 | `encendidas.mjs` | Dice si las copias están encendidas, apagadas o a medias |
+| `base-de-prueba.mjs` | Arranca la base de prueba donde se restaura la copia, sin registro: lo que anota un «servicio» del flujo, GitHub lo publica |
 | `copia.mjs` | Las decisiones, sin hablar con nadie: qué trae la copia, qué le falta, qué se destruye, qué se puede escribir en el registro |
 | `configuracion.mjs` | Los nombres de las variables, las dos bases y cuánto se guarda cada copia |
 | `pruebas/` | Sus pruebas. Corren dentro de `npm run verificar` |
@@ -49,10 +50,12 @@ funciones (las llaves del portero: se rotan, como dice
 `arquitectura/propuestas/donde-corre-el-sistema.md`), los archivos de Storage
 (hoy no hay) ni la configuración de Supabase Auth (Google, el gancho).
 
-Cada copia se guarda **56 días** y después se destruye, pero las **4 más
-nuevas** se quedan siempre, aunque sean viejas (`configuracion.mjs`, `LIMITES`).
-Una persona que pidió que la borren sigue en las copias hasta que salen: a lo
-más, 56 días.
+Cada copia se destruye en la primera corrida buena después de cumplir **56
+días**: si todo corre cada domingo, dura **a lo más 63 días**. Las **4 más
+nuevas** se quedan siempre, aunque sean viejas, y si las copias dejan de salir
+(una falla que nadie arregla), las que ya están no se destruyen hasta que salga
+una buena (`configuracion.mjs`, `LIMITES`). Una persona que pidió que la borren
+sigue en las copias hasta que salen: eso es lo que dice el aviso de privacidad.
 
 ## Qué pasa si algo falla
 
@@ -68,14 +71,18 @@ corrida termina en rojo y GitHub le manda un correo (paso 7).
 | «no se salta la seguridad por fila» | La conexión no es del rol `postgres` | Use la dirección del rol `postgres` (paso 5) |
 | «La copia no trae ... tablas» o «no quedó igual» | La copia no sirve: le falta algo o no se restaura igual | **No se guardó**, y las anteriores siguen ahí. Pásele el registro de la corrida al equipo. Mientras tanto, siguen las copias diarias de Supabase (7 días) |
 | «no es privado» | Alguien volvió público el repositorio de las copias | Vuélvalo privado. No se subió nada |
-| «gh release ... 401» o «Bad credentials» | El token venció o se revocó | Haga otro (paso 3) y reemplácelo |
+| «gh repo view ... 401» o «Bad credentials» | El token venció o se revocó | Haga otro (paso 3) y reemplácelo |
+| «gh repo view ... Could not resolve to a Repository» | El token no llega a `coddvisor-copias`: falta aprobarlo en la organización, o al hacerlo no se eligió ese repositorio | Paso 3: elija el repositorio y apruebe el token |
 | «psql terminó con el código 2» al mirar la base | Supabase no respondió o la contraseña cambió | Si Supabase está caído, la de la semana que viene la toma. Si cambió la contraseña, reemplace el secreto |
 | No corrió ningún domingo | GitHub apaga los relojes de un repositorio público que pasa 60 días sin cambios | Actions → «Copias de respaldo» → **Enable workflow** |
 
 El registro de cada corrida es público, como el repositorio. Los programas
 escriben nombres de tablas y nunca filas: lo que dicen psql y la herramienta de
 Supabase se guarda en archivos del runner, y al registro llega solo una versión
-tapada (sin lo que va entre comillas, sin correos ni direcciones).
+tapada (sin las líneas de detalle de Postgres, sin lo que va entre comillas,
+sin correos ni direcciones). La base de prueba donde se restaura la copia
+arranca sin registro y se comprueba antes de usarla: GitHub publica lo que anota
+un «servicio» del flujo, y por eso no lo es.
 
 ## Lo que hace la fundadora, una sola vez
 
@@ -97,13 +104,16 @@ se pierde. Sin una de las dos, **ninguna copia se puede abrir nunca**.
    `AGE-SECRET-KEY-1...` es la privada) en su gestor de contraseñas, una nota
    segura por llave. La de reserva, además, imprímala y guárdela en un sobre
    cerrado, en un lugar distinto de su computadora.
-5. Copie aparte las dos líneas públicas (`age1...`): van en el paso 5.
+5. Copie aparte **solo** las dos líneas públicas: en cada archivo, la que dice
+   `# public key: age1...`, desde `age1` hasta el final. Van en el paso 5.
 6. Borre los dos archivos de la computadora (`rm ~/llave-copias-*.txt`) solo
    cuando las dos estén guardadas. Para la prueba de cada trimestre las vuelve
    a sacar del gestor.
 
 La llave privada **nunca** va a GitHub. Si alguna vez la pega ahí por error, la
-corrida se detiene y avisa: haga una llave nueva y cambie la pública.
+corrida se detiene antes de cifrar nada y avisa. Entonces: borre ese secreto,
+borre los registros de esa corrida (Actions → la corrida → **Delete all logs**),
+haga una llave nueva como en este paso y ponga su línea pública.
 
 ### 2. El repositorio privado
 
@@ -159,16 +169,26 @@ En **Environment secrets** → **Add environment secret**:
 | `CODDVISOR_COPIA_SISTEMA_CONEXION` | La dirección de `coddvisor-sistema` con el rol `postgres`, por el **Session pooler**, con `?sslmode=require` al final. Es la misma que `CODDVISOR_MIGRAR_CONEXION` del entorno `base-real`: cómo se arma está en `herramientas/migrador/LEEME.md`, paso 1 |
 | `CODDVISOR_COPIA_SITIO_CONEXION` | Lo mismo, pero del proyecto **coddvisor-web**. Compruebe arriba a la izquierda que el proyecto abierto es ese. Si no tiene su contraseña, **Project Settings → Database → Reset database password**: el sitio no entra con ella (usa las llaves de la API), así que cambiarla no corta nada |
 | `CODDVISOR_COPIA_TOKEN` | El token del paso 3 |
+| `CODDVISOR_COPIA_DESTINATARIOS` | Las dos líneas públicas del paso 1 (`age1...`), una por línea. Van como secreto aunque no lo sean: si alguna vez se pega una privada por error, GitHub la tapa en el registro |
 
 En **Environment variables** → **Add environment variable** (no son secretas):
 
 | Nombre | Valor |
 |---|---|
 | `CODDVISOR_COPIA_REPOSITORIO` | `Coddvisor/coddvisor-copias` |
-| `CODDVISOR_COPIA_DESTINATARIOS` | Las dos llaves públicas del paso 1 (`age1...`), una por línea |
 
 Póngalos siempre en el entorno, **nunca** en **Settings → Secrets and variables →
 Actions** del repositorio: lo del repositorio lo lee cualquier flujo.
+
+### 5 bis. Que las dos bases exijan la conexión cifrada
+
+La herramienta de Supabase saca la copia con su propio cliente, que no recibe
+el `?sslmode=require` de la dirección: si la base acepta conexiones sin cifrar,
+la copia podría viajar sin cifrar. En **cada** proyecto (`coddvisor-sistema` y
+`coddvisor-web`): **Project Settings → Database → SSL Configuration** → encienda
+**Enforce SSL on incoming connections**. Si algo del sistema o del sitio se
+conectara sin cifrar, dejaría de entrar; hoy todo entra cifrado (el migrador, el
+servicio y la ceremonia lo exigen).
 
 ### 6. La primera copia
 
@@ -185,6 +205,11 @@ que no la abra con su llave, la copia no cuenta.**
 
 Su foto → **Settings** → **Notifications** → **Actions**: marque **Email** y
 **Only notify for failed workflows**.
+
+Ojo: cuando falla una corrida **del domingo**, GitHub le avisa a quien cambió por
+última vez la línea del reloj en el flujo (hoy, la cuenta que firmó este
+cambio), no a quien marcó la casilla. Por eso la alarma de verdad es el chequeo
+del primer lunes, abajo.
 
 Y en su calendario:
 
@@ -241,13 +266,21 @@ Haga la prueba una vez con cada llave: la suya y la de reserva.
 
 **Si quiere restaurarla entera** en su computadora (lo que hace la copia de
 cada semana), hágalo antes del paso 4, con `copia.tar.gz` todavía en
-Descargas. Necesita Docker encendido, Node y el cliente de PostgreSQL 17
-(`brew install postgresql@17`). Trabaje siempre en una carpeta **fuera** del
+Descargas. Necesita Docker encendido, Node y el cliente de PostgreSQL:
+`brew install libpq && brew link --force libpq` (con `postgresql@17` el
+programa no queda a mano y sale «No se encontró psql»). Trabaje siempre en una carpeta **fuera** del
 repositorio: una copia abierta tiene datos personales y el repositorio es
 público.
 
 ```bash
 docker run -d --name copia-de-prueba -e POSTGRES_PASSWORD=solo-en-esta-computadora -p 54329:5432 ghcr.io/supabase/postgres:17.12.0.005
+```
+
+Espere a que esté lista (tarda unos segundos; si no, sale «psql terminó con el
+código 2»):
+
+```bash
+until docker exec copia-de-prueba pg_isready -U postgres -h 127.0.0.1; do sleep 2; done
 ```
 
 ```bash

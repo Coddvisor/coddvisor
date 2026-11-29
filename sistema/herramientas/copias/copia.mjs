@@ -161,14 +161,17 @@ const DIA_MS = 24 * 60 * 60 * 1000;
 // Las copias de una base que ya se pueden destruir: las que pasaron
 // `diasQueSeGuarda`, salvo las `copiasQueNuncaSeDestruyen` más nuevas, que se
 // quedan aunque sean viejas. Una copia cuya fecha no se entiende no se destruye:
-// lo que no se puede fechar no se borra. Solo mira las etiquetas de esa base.
+// lo que no se puede fechar no se borra. Solo mira las etiquetas de esa base con
+// la forma exacta de etiquetaDeLaCopia.
 export function cualesSeDestruyen(copias, base, ahora, { diasQueSeGuarda, copiasQueNuncaSeDestruyen }) {
   if (!(diasQueSeGuarda > 0) || !(copiasQueNuncaSeDestruyen >= 1)) {
     throw new Error('Los límites de las copias tienen que ser al menos un día y al menos una copia.');
   }
-  const prefijo = `${base}-`;
+  // Solo las que hizo este programa: «base-AAAAMMDD-HHMM» exacto. Una publicación
+  // hecha a mano («sistema-prueba») no se toca.
+  const forma = new RegExp(`^${base}-\\d{8}-\\d{4}$`);
   const deEstaBase = copias
-    .filter((c) => typeof c.etiqueta === 'string' && c.etiqueta.startsWith(prefijo))
+    .filter((c) => typeof c.etiqueta === 'string' && forma.test(c.etiqueta))
     .map((c) => ({ etiqueta: c.etiqueta, ms: Date.parse(c.creada) }))
     .filter((c) => Number.isFinite(c.ms))
     .sort((a, b) => b.ms - a.ms);
@@ -183,11 +186,21 @@ export function cualesSeDestruyen(copias, base, ahora, { diasQueSeGuarda, copias
 
 // El registro de cada corrida de GitHub es público, como el repositorio. Un
 // error de psql o de pg_dump puede traer un valor de una fila (un correo que se
-// repite, un texto que no es un número). Antes de mostrarlo se tapa todo lo que
-// va entre comillas, todo lo que parece un correo o una dirección con usuario y
-// contraseña, y se muestran solo las últimas líneas.
+// repite, un texto que no es un número). Antes de mostrarlo se quitan las líneas
+// de detalle de Postgres, se tapa todo lo que va entre comillas, entre acentos
+// graves o después de «=(», todo lo que parece un correo o una dirección con
+// usuario y contraseña, y se muestran solo las últimas líneas.
+// Las líneas de detalle de Postgres (DETAIL, CONTEXT, STATEMENT...) son las que
+// traen filas: se quitan enteras.
+const LINEA_CON_DATOS = /\b(?:DETAIL|CONTEXT|STATEMENT|HINT|QUERY|LINE \d+|DETALLE|CONTEXTO|SENTENCIA|PISTA|CONSULTA|LÍNEA \d+):/;
+
 export function textoPublico(texto, lineas) {
   const tapado = String(texto ?? '')
+    .split(/\r?\n/)
+    .filter((l) => !LINEA_CON_DATOS.test(l) && !/Failing row contains/i.test(l))
+    .join('\n')
+    .replace(/=\([^)\n]*\)/g, '=(«…»)')
+    .replace(/`[^`\n]*`/g, '«…»')
     .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s/@]*@/gi, '«dirección»@')
     .replace(/"(?:[^"\\\n]|\\.)*"/g, '«…»')
     .replace(/'(?:[^'\\\n]|\\.)*'/g, '«…»')
@@ -320,7 +333,9 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
 // Supabase trae los suyos); de cada tabla, vista, secuencia,
 // función y tipo, su dueño y sus permisos; de cada tabla, si tiene la seguridad
 // por fila activa y forzada, y sus políticas; y los permisos por defecto de
-// postgres, en esos esquemas y en toda la base. Una copia que trae las filas pero
+// postgres, en esos esquemas y en toda la base; el texto de cada función (su
+// huella), cada disparador, restricción e índice; y los roles de Coddvisor con
+// sus atributos y quién es miembro de quién. Una copia que trae las filas pero
 // pierde un permiso deja al servicio sin poder entrar.
 export function consultaDeLaEstructura(esquemas) {
   const lista = esquemas.map(textoSql).join(', ');
@@ -352,8 +367,49 @@ where d.defaclrole = (select oid from pg_catalog.pg_roles where rolname = 'postg
 union all
 select 'politica', schemaname || '.' || tablename || '.' || policyname, '',
        cmd || ' ' || permissive || ' ' || roles::text || ' ' || coalesce(qual, '') || ' ' || coalesce(with_check, '')
-from pg_catalog.pg_policies where schemaname in (${lista})`;
+from pg_catalog.pg_policies where schemaname in (${lista})
+union all
+select 'cuerpo', n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')', '',
+       md5(pg_catalog.pg_get_functiondef(p.oid))
+from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname in (${lista}) and p.prokind in ('f', 'p')
+union all
+select 'disparador', n.nspname || '.' || c.relname || '.' || t.tgname, '',
+       pg_catalog.pg_get_triggerdef(t.oid) || ' activo=' || t.tgenabled::text
+from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+where n.nspname in (${lista}) and not t.tgisinternal
+union all
+select 'restriccion', n.nspname || '.' || coalesce(c.relname, y.typname) || '.' || r.conname, '',
+       pg_catalog.pg_get_constraintdef(r.oid)
+from pg_catalog.pg_constraint r
+join pg_catalog.pg_namespace n on n.oid = r.connamespace
+left join pg_catalog.pg_class c on c.oid = r.conrelid
+left join pg_catalog.pg_type y on y.oid = r.contypid
+where n.nspname in (${lista})
+union all
+select 'indice', schemaname || '.' || indexname, '', indexdef
+from pg_catalog.pg_indexes where schemaname in (${lista})
+union all
+select 'rol', r.rolname, '',
+       'entra=' || r.rolcanlogin::text || ' hereda=' || r.rolinherit::text || ' crea_roles=' || r.rolcreaterole::text
+       || ' crea_bases=' || r.rolcreatedb::text || ' salta_rls=' || r.rolbypassrls::text
+       || ' ajustes=' || coalesce(array_to_string(r.rolconfig, ','), '')
+from pg_catalog.pg_roles r where ${ROLES_PROPIOS('r.rolname')}
+union all
+select 'miembro', g.rolname || ' de ' || u.rolname, '',
+       'administra=' || bool_or(m.admin_option)::text || ' hereda=' || bool_or(m.inherit_option)::text || ' se_vuelve=' || bool_or(m.set_option)::text
+from pg_catalog.pg_auth_members m
+join pg_catalog.pg_roles g on g.oid = m.roleid
+join pg_catalog.pg_roles u on u.oid = m.member
+where ${ROLES_PROPIOS('g.rolname')} and ${ROLES_PROPIOS('u.rolname')}
+group by g.rolname, u.rolname`;
 }
+
+// Los roles que no son de Supabase ni de Postgres: los de Coddvisor. Son los
+// mismos que la herramienta de Supabase deja fuera de roles.sql (los demás los
+// trae cada proyecto).
+const ROLES_PROPIOS = (columna) => `${columna} not in ('postgres', 'anon', 'authenticated', 'authenticator', 'dashboard_user', 'pgbouncer', 'service_role', 'pgtle_admin')
+  and ${columna} not like 'supabase%' and ${columna} not like 'pg\\_%' and ${columna} not like 'cli\\_login\\_%' and ${columna} not like 'pgsodium%'`;
 
 // Las filas de la consulta de arriba, como «tipo nombre» → «dueño permisos».
 export function estructuraDe(filas) {
