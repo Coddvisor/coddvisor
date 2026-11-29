@@ -128,6 +128,8 @@ describe('mirar la base antes de copiarla', () => {
     assert.match(sql, /'nucleo'/);
     assert.match(sql, /'auth'/);
     assert.match(sql, /relkind = 'r'/);
+    // Las tablas sin columnas se nombran aparte: pg_dump no escribe su bloque.
+    assert.match(sql, /'sin_columnas'/);
   });
 
   test('se detiene si la conexión es de la otra base', () => {
@@ -139,7 +141,10 @@ describe('mirar la base antes de copiarla', () => {
   });
 
   test('devuelve la versión y las tablas', () => {
-    assert.deepEqual(leerLaBase([['version', '17.12'], ['ve_todo', 'true'], ['marca', 'true'], ['tabla', 'nucleo.tenant'], ['tabla', 'auth.users']], 'sistema'), { version: '17.12', tablas: ['nucleo.tenant', 'auth.users'] });
+    assert.deepEqual(
+      leerLaBase([['version', '17.12'], ['ve_todo', 'true'], ['marca', 'true'], ['tabla', 'nucleo.tenant'], ['sin_columnas', 'portero.marca'], ['tabla', 'auth.users']], 'sistema'),
+      { version: '17.12', tablas: ['nucleo.tenant', 'auth.users'], sinColumnas: ['portero.marca'] },
+    );
   });
 });
 

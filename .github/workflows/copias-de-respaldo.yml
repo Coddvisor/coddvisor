@@ -114,6 +114,19 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq age
           age --version
+      # La base real tiene Supabase Auth más nuevo que la imagen: columnas y una
+      # tabla que la imagen no trae (las migraciones del sitio ya usan una). Y
+      # una cuenta de prueba.
+      - name: Un Auth más nuevo que el de la imagen, y una cuenta de prueba
+        run: |
+          psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -p 5432 <<'SQL'
+          alter table auth.users add column if not exists email_confirmed_at timestamptz;
+          alter table auth.users add column ensayo_de_una_version_nueva text default 'nueva';
+          create table auth.ensayo_tabla_nueva (id integer primary key, nota text);
+          insert into auth.ensayo_tabla_nueva values (1, 'una tabla que la imagen no trae');
+          insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, created_at, updated_at)
+          values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'ensayo@coddvisor.invalid', now(), now(), now());
+          SQL
       - name: Llenar la base del sistema con sus migraciones
         if: matrix.base == 'sistema'
         run: |
@@ -125,17 +138,6 @@ jobs:
           for archivo in ../web/supabase/migraciones/*.sql; do
             psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U postgres -d postgres -p 5432 -f "$archivo" > /dev/null
           done
-      # La base real tiene Supabase Auth más nuevo que la imagen: una columna y
-      # una tabla que la imagen no trae. Y una cuenta de prueba.
-      - name: Una cuenta de prueba y un Auth más nuevo que el de la imagen
-        run: |
-          psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -p 5432 <<'SQL'
-          alter table auth.users add column ensayo_de_una_version_nueva text default 'nueva';
-          create table auth.ensayo_tabla_nueva (id integer primary key, nota text);
-          insert into auth.ensayo_tabla_nueva values (1, 'una tabla que la imagen no trae');
-          insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
-          values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'ensayo@coddvisor.invalid', now(), now());
-          SQL
       - name: Una llave de prueba, que se tira al terminar
         id: llave
         run: |

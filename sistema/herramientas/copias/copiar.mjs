@@ -42,7 +42,7 @@ import {
   textoSql,
   totalDeFilas,
 } from './copia.mjs';
-import { exigirQueCoincida, leer, leerLaEstructura, restaurarYComparar } from './restaurar.mjs';
+import { contarFilas, exigirQueCoincida, leer, leerLaEstructura, restaurarYComparar } from './restaurar.mjs';
 
 // La herramienta de Supabase deja fuera a propósito el registro de versiones de
 // Auth (lo escribe Supabase Auth en cada proyecto nuevo). Está en su guion de
@@ -101,7 +101,10 @@ select 've_todo', (select (rolsuper or rolbypassrls)::text from pg_catalog.pg_ro
 union all
 select 'marca', (to_regclass(${textoSql(marca)}) is not null)::text
 union all
-select 'tabla', n.nspname || '.' || c.relname
+select case when exists (select 1 from pg_catalog.pg_attribute a
+                          where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)
+            then 'tabla' else 'sin_columnas' end,
+       n.nspname || '.' || c.relname
 from pg_catalog.pg_class c
 join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where c.relkind = 'r' and n.nspname in (${lista})`;
@@ -116,7 +119,13 @@ export function leerLaBase(filas, base) {
   if (unico('ve_todo') !== 'true') {
     throw new Error('El rol de la conexión no se salta la seguridad por fila: la copia saldría sin las filas de los negocios. Use el rol postgres (LEEME.md, paso 2).');
   }
-  return { version, tablas: filas.filter(([k]) => k === 'tabla').map(([, t]) => t) };
+  return {
+    version,
+    tablas: filas.filter(([k]) => k === 'tabla').map(([, t]) => t),
+    // Una tabla sin columnas (portero.marca: el portero solo la traba) no tiene
+    // nada que copiar, y pg_dump no escribe su bloque. Se exige que esté vacía.
+    sinColumnas: filas.filter(([k]) => k === 'sin_columnas').map(([, t]) => t),
+  };
 }
 
 function copiarConSupabase(conexion, carpeta, registro) {
@@ -179,6 +188,10 @@ export function copiar({ base, carpeta, ensayo }) {
   const esquemasDeLaEstructura = [...BASES[base].esquemas, ESQUEMA_PUBLICO];
   const estructura = leerLaEstructura(conexion, VARIABLES.conexion, esquemasDeLaEstructura);
   console.log(`PostgreSQL ${laBase.version}. ${laBase.tablas.length} tablas que la copia tiene que traer y ${Object.keys(estructura).length} objetos cuya forma se compara.`);
+  const conFilas = [...contarFilas(conexion, VARIABLES.conexion, laBase.sinColumnas)].filter(([, n]) => n > 0).map(([t]) => t);
+  if (conFilas.length > 0) {
+    throw new Error(`${conFilas.join(', ')} no tiene columnas y sí filas: la copia no las puede traer. No se copia.`);
+  }
 
   paso('Copiar con la herramienta de Supabase');
   copiarConSupabase(conexion, carpeta, registro);
