@@ -121,7 +121,9 @@ describe('las preguntas de ejemplo en la base', () => {
              (select count(*) from comunidad.edicion)::int as ediciones,
              (select count(*) from comunidad.fuente)::int as fuentes`))[0];
     const antes = await contar();
-    await db.exec(readFileSync(ULTIMA_CARGA, 'utf8'));
+    // Sin las fechas del catálogo, que ya están y no se repiten (su clave lo impide): lo que se
+    // puede repetir son las cargas.
+    await db.exec(readFileSync(ULTIMA_CARGA, 'utf8').replace(/insert into comunidad\.guia_verificada[\s\S]*?;\n/g, ''));
     assert.deepEqual(await contar(), antes);
   });
 });

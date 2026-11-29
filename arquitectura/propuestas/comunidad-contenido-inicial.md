@@ -772,7 +772,7 @@ un requisito, vuelve al 18 % desde el mes siguiente. Confirme su tasa con su
 contador cada enero, porque cambia de año en año.
 
 Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
-verificada el 19-nov-2026. Ley 31556, art. 2.4 para la vinculación, modificada
+verificada el 29-nov-2026. Ley 31556, art. 2.4 para la vinculación, modificada
 por la Ley 32219; la tasa especial termina el 31-dic-2027. Revísela con su contador.
 
 ### Inventario y compras (`inventario`)

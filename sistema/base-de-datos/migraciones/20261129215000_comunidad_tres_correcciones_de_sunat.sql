@@ -17,17 +17,30 @@
 --     curso obligatorio en vez del cierre o la multa, avisado en su buzón; si no
 --     lo termina en 5 días hábiles, va la sanción (R.S. 000010-2026/SUNAT).
 --
--- Lo de abajo no se escribió a mano: lo imprimió, desde el documento aprobado
+-- La guía del IGV del sitio dice desde el 29-nov-2026 los cuatro requisitos
+-- (web/src/pages/herramientas/igv.astro, en la misma solicitud), y queda
+-- verificada ese día: su fecha entra al catálogo, y sunat-10 la cita. Así la
+-- respuesta corregida no aparece como vieja frente a la guía al día.
+--
+-- Lo de abajo no se escribió a mano: lo imprimieron, desde los archivos del sitio
+-- y el documento aprobado,
+--   node herramientas/comunidad/armar-carga.mjs guias PE
+-- y, desde el documento aprobado
 -- (arquitectura/propuestas/comunidad-contenido-inicial.md, que se corrige en la
 -- misma solicitud),
 --   node herramientas/comunidad/armar-carga.mjs ejemplos PE
 -- Cada llamada anexa una edición: la misma dirección, el texto nuevo a la vista,
--- y el de antes en lo reservado. Las guías y sus fechas no cambian.
+-- y el de antes en lo reservado. Las guías no cambian; la fecha del IGV de
+-- sunat-10 pasa al 29-nov-2026.
 --
 -- Va antes de 20261129220000_comunidad_se_lee_en_peru.sql (la #160), que abre la
 -- comunidad: así abre ya con el texto corregido.
 --
 -- Solo agrega.
+
+-- La fecha nueva de la guía del IGV.
+insert into comunidad.guia_verificada (pais_codigo, guia_codigo, fecha_verificada) values
+  ('PE', 'igv', '2026-11-29');
 
 -- Las preguntas, con el rol de la comunidad: solo él ejecuta cargar_del_equipo.
 grant coddvisor_comunidad to current_user with set true, inherit false;
@@ -40,6 +53,6 @@ select comunidad.cargar_del_equipo('PE', 'sunat-08', 'sunat', null, 'Me olvidé 
 Código Tributario, art. 176, num. 1, y Tablas I a III; R.S. 063-2007/SUNAT, art. 13-B (texto de la R.S. 000007-2025/SUNAT); RSNATI 000012-2021-SUNAT/700000; Ley 32335 y R.S. 000010-2026/SUNAT. Revísela con su contador.', array['declarar-en-cero']::text[], array['2026-11-22']::date[]);
 select comunidad.cargar_del_equipo('PE', 'sunat-10', 'sunat', 'comida', 'Tengo un restaurante chico. ¿Cobro 18 % de IGV, como todos?', 'No necesariamente. Puede pagar una tasa especial si cumple cuatro cosas. Su negocio es micro o pequeña empresa, vende hasta 1,700 UIT al año, al menos el 70 % de sus ingresos viene del restaurante y no está vinculado económicamente con otras empresas, por ejemplo, con otra que tiene los mismos dueños. En 2026 la tasa es 10.5 %, y en 2027 será 15 %. Con 10.5 %, un menú de S/ 50 lleva S/ 4.75 de IGV. Si deja de cumplir un requisito, vuelve al 18 % desde el mes siguiente. Confirme su tasa con su contador cada enero, porque cambia de año en año.
 
-Ley 31556, art. 2.4 para la vinculación, modificada por la Ley 32219; la tasa especial termina el 31-dic-2027. Revísela con su contador.', array['igv']::text[], array['2026-11-19']::date[]);
+Ley 31556, art. 2.4 para la vinculación, modificada por la Ley 32219; la tasa especial termina el 31-dic-2027. Revísela con su contador.', array['igv']::text[], array['2026-11-29']::date[]);
 reset role;
 revoke coddvisor_comunidad from current_user;
