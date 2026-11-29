@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, test } from 'node:test';
 import { consultaDeLaEstructura, estructuraDe, estructurasQueNoCoinciden, separarLosDuenos } from '../copia.mjs';
-import { DEVOLVER_LOS_ROLES, PRESTAR_LOS_ROLES, prestarLaCreacion } from '../restaurar.mjs';
+import { APAGAR_LOS_PERMISOS_POR_DEFECTO, DEVOLVER_LOS_ROLES, PRESTAR_LOS_ROLES, prestarLaCreacion } from '../restaurar.mjs';
 
 let db;
 
@@ -160,6 +160,40 @@ describe('prestar y devolver los roles al restaurar', () => {
     await db.exec(DEVOLVER_LOS_ROLES);
     await db.exec('commit');
     assert.deepEqual(estructurasQueNoCoinciden(await laBaseCopiada(), await restaurada()), ['funcion copiada.puerta()']);
+  });
+  // Como en un proyecto de Supabase: lo que postgres crea en public queda abierto
+  // a anon por defecto. La base copiada se lo había cerrado a una función.
+  test('mientras restaura, los permisos por defecto del proyecto nuevo no abren lo que la base cerró', async () => {
+    await db.exec(`reset role;
+      create role anon_de_prueba nologin;
+      set role migra;
+      alter default privileges for role migra in schema prueba grant execute on functions to anon_de_prueba;
+      alter default privileges for role migra revoke execute on functions from public;`);
+    const porDefecto = async () => (await db.query(`select count(*)::int as n from pg_default_acl where defaclrole = 'migra'::regrole`)).rows[0].n;
+    assert.equal(await porDefecto(), 2);
+    await db.exec('begin');
+    await db.exec(APAGAR_LOS_PERMISOS_POR_DEFECTO);
+    assert.equal(await porDefecto(), 0);
+    // Lo que escribe esquema.sql: la función, sus permisos contra los de fábrica
+    // y, al final, los permisos por defecto de la base copiada.
+    await db.exec(`create function prueba.cerrada() returns integer language sql as 'select 3';
+      revoke all on function prueba.cerrada() from public;
+      alter default privileges for role migra in schema prueba grant execute on functions to anon_de_prueba;
+      alter default privileges for role migra revoke execute on functions from public;`);
+    await db.exec('commit');
+    const { rows } = await db.query(`select has_function_privilege('anon_de_prueba', 'prueba.cerrada()', 'execute') as anon`);
+    assert.equal(rows[0].anon, false);
+    assert.equal(await porDefecto(), 2);
+  });
+  test('sin apagarlos, la función que la base había cerrado queda abierta a anon', async () => {
+    await db.exec(`reset role;
+      create role anon_de_prueba nologin;
+      set role migra;
+      alter default privileges for role migra in schema prueba grant execute on functions to anon_de_prueba;
+      create function prueba.cerrada() returns integer language sql as 'select 3';
+      revoke all on function prueba.cerrada() from public;`);
+    const { rows } = await db.query(`select has_function_privilege('anon_de_prueba', 'prueba.cerrada()', 'execute') as anon`);
+    assert.equal(rows[0].anon, true);
   });
 });
 

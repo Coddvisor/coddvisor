@@ -287,7 +287,8 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
 // cada esquema propio, su dueño y sus permisos (de public no: cada proyecto de
 // Supabase trae los suyos); de cada tabla, vista, secuencia,
 // función y tipo, su dueño y sus permisos; de cada tabla, si tiene la seguridad
-// por fila activa y forzada, y sus políticas. Una copia que trae las filas pero
+// por fila activa y forzada, y sus políticas; y los permisos por defecto de
+// postgres, en esos esquemas y en toda la base. Una copia que trae las filas pero
 // pierde un permiso deja al servicio sin poder entrar.
 export function consultaDeLaEstructura(esquemas) {
   const lista = esquemas.map(textoSql).join(', ');
@@ -309,6 +310,11 @@ select 'tipo', n.nspname || '.' || t.typname, t.typowner::regrole::text, ${permi
 from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid = t.typnamespace
 where n.nspname in (${lista}) and t.typtype in ('d', 'e', 'c') and (t.typtype <> 'c' or t.typrelid = 0
   or (select c.relkind from pg_catalog.pg_class c where c.oid = t.typrelid) = 'c')
+union all
+select 'por defecto', coalesce(n.nspname, '(toda la base)') || ' ' || d.defaclobjtype::text, d.defaclrole::regrole::text, ${permisos('d.defaclacl')}
+from pg_catalog.pg_default_acl d left join pg_catalog.pg_namespace n on n.oid = d.defaclnamespace
+where d.defaclrole = (select oid from pg_catalog.pg_roles where rolname = 'postgres')
+  and (d.defaclnamespace = 0 or n.nspname in (${lista}))
 union all
 select 'politica', schemaname || '.' || tablename || '.' || policyname, '',
        cmd || ' ' || permissive || ' ' || roles::text || ' ' || coalesce(qual, '') || ' ' || coalesce(with_check, '')

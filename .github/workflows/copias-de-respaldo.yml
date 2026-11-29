@@ -121,6 +121,11 @@ jobs:
         run: |
           psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -p 5432 <<'SQL'
           alter table auth.users add column if not exists email_confirmed_at timestamptz;
+          create or replace function auth.jwt() returns jsonb language sql stable as $$
+            select coalesce(nullif(current_setting('request.jwt.claim', true), ''), nullif(current_setting('request.jwt.claims', true), ''))::jsonb
+          $$;
+          alter function auth.jwt() owner to supabase_auth_admin;
+          grant execute on function auth.jwt() to postgres, anon, authenticated, service_role;
           alter table auth.users add column ensayo_de_una_version_nueva text default 'nueva';
           create table auth.ensayo_tabla_nueva (id integer primary key, nota text);
           insert into auth.ensayo_tabla_nueva values (1, 'una tabla que la imagen no trae');

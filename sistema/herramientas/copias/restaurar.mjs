@@ -11,6 +11,8 @@
 //   1. roles.sql: los roles de Coddvisor, sin contraseñas.
 //   2. Postgres se presta los roles que acaba de crear («set», sin heredar
 //      nada), como hacen las migraciones. En Supabase postgres no es superusuario.
+//      Y apaga los permisos por defecto del proyecto nuevo, que abrirían a anon
+//      lo que la base le había cerrado (APAGAR_LOS_PERMISOS_POR_DEFECTO).
 //   3. esquema.sql sin sus cambios de dueño a los roles de Coddvisor, y datos.sql
 //      (los datos sin disparadores, como pide Supabase). Mientras postgres es el
 //      dueño de todo, puede poner cada permiso, comentario y regla
@@ -68,6 +70,65 @@ begin
   loop
     execute format('grant %I to current_user with set true, inherit false', v_rol);
     insert into pg_temp.copia_roles_prestados values (v_rol);
+  end loop;
+end
+$$;`;
+
+// Un proyecto de Supabase da permisos por defecto a todo lo que postgres crea en
+// public (anon, authenticated, service_role). pg_dump escribe los permisos de cada
+// objeto contra los de fábrica de Postgres, no contra esos: si quedaran
+// encendidos, una función de la que la base había quitado a anon (por ejemplo,
+// public.sitio_equipo_dar_acceso) volvería a quedar abierta a cualquiera. Por
+// eso, mientras restaura, postgres vuelve sus permisos por defecto a los de
+// fábrica. Los de la base copiada vuelven solos: esquema.sql los escribe al
+// final, después de todos los objetos.
+export const APAGAR_LOS_PERMISOS_POR_DEFECTO = `
+do $$
+declare
+  v_fila record;
+  v_permiso record;
+  v_clase text;
+  v_esquema text;
+  v_quien text;
+begin
+  for v_fila in
+    select d.defaclobjtype, d.defaclnamespace, d.defaclacl, n.nspname
+    from pg_catalog.pg_default_acl d
+    left join pg_catalog.pg_namespace n on n.oid = d.defaclnamespace
+    where d.defaclrole = (select oid from pg_catalog.pg_roles where rolname = current_user)
+  loop
+    v_clase := case v_fila.defaclobjtype
+      when 'r' then 'tables' when 'S' then 'sequences' when 'f' then 'functions'
+      when 'T' then 'types' when 'n' then 'schemas' end;
+    if v_clase is null then
+      raise exception 'Un permiso por defecto de una clase que esta restauración no conoce (%).', v_fila.defaclobjtype;
+    end if;
+    v_esquema := case when v_fila.defaclnamespace = 0 then '' else format(' in schema %I', v_fila.nspname) end;
+    -- Lo que sobra respecto de lo de fábrica (en un esquema, lo de fábrica es nada).
+    for v_permiso in
+      select a.grantee, a.privilege_type
+      from aclexplode(v_fila.defaclacl) a
+      except
+      select f.grantee, f.privilege_type
+      from aclexplode(acldefault(case v_fila.defaclobjtype when 'S' then 's' else v_fila.defaclobjtype end::"char", (select oid from pg_catalog.pg_roles where rolname = current_user))) f
+      where v_fila.defaclnamespace = 0
+    loop
+      v_quien := case when v_permiso.grantee = 0 then 'public' else format('%I', (select rolname from pg_catalog.pg_roles where oid = v_permiso.grantee)) end;
+      execute format('alter default privileges for role %I%s revoke %s on %s from %s', current_user, v_esquema, v_permiso.privilege_type, v_clase, v_quien);
+    end loop;
+    -- Y lo de fábrica que falta (solo en los de toda la base).
+    if v_fila.defaclnamespace = 0 then
+      for v_permiso in
+        select f.grantee, f.privilege_type
+        from aclexplode(acldefault(case v_fila.defaclobjtype when 'S' then 's' else v_fila.defaclobjtype end::"char", (select oid from pg_catalog.pg_roles where rolname = current_user))) f
+        except
+        select a.grantee, a.privilege_type from aclexplode(v_fila.defaclacl) a
+      loop
+        continue when v_permiso.grantee = (select oid from pg_catalog.pg_roles where rolname = current_user);
+        v_quien := case when v_permiso.grantee = 0 then 'public' else format('%I', (select rolname from pg_catalog.pg_roles where oid = v_permiso.grantee)) end;
+        execute format('alter default privileges for role %I grant %s on %s to %s', current_user, v_permiso.privilege_type, v_clase, v_quien);
+      end loop;
+    end if;
   end loop;
 end
 $$;`;
@@ -201,6 +262,7 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
       '--single-transaction',
       '--file', archivo(ARCHIVOS.roles),
       '--command', PRESTAR_LOS_ROLES,
+      '--command', APAGAR_LOS_PERMISOS_POR_DEFECTO,
       '--file', sinDuenos,
       '--file', archivo(ARCHIVOS.datos),
       ...(roles.length > 0 ? ['--command', prestarLaCreacion(roles, esquemasDe(duenos)), '--file', soloDuenos] : []),
@@ -226,19 +288,28 @@ export function restaurarYComparar({ carpeta, administrador, destino, esUnaBaseD
   restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, heredado });
   const restauradas = contarFilas(administrador, VARIABLES.restaurarAdministrador, [...filas.keys()], { heredado });
   const estructura = leerLaEstructura(administrador, VARIABLES.restaurarAdministrador, conteo.esquemasDeLaEstructura, { heredado });
+  const distintas = estructurasQueNoCoinciden(conteo.estructura, estructura);
   return {
     filas,
     malas: tablasQueNoCoinciden(filas, restauradas),
-    distintas: estructurasQueNoCoinciden(conteo.estructura, estructura),
+    distintas,
+    // Cómo quedó cada objeto distinto, en las dos bases: dueños, permisos y
+    // reglas, que son públicos (los escriben las migraciones del repositorio).
+    // Nunca filas.
+    detalle: distintas.map((n) => ({ objeto: n, enLaBase: conteo.estructura[n] ?? '(no está)', restaurada: estructura[n] ?? '(no está)' })),
   };
 }
 
 // Si algo no coincide, se detiene y dice qué, sin cuántas filas.
-export function exigirQueCoincida({ malas, distintas }, despues = '') {
+export function exigirQueCoincida({ malas, distintas, detalle = [] }, despues = '') {
   const partes = [];
   if (malas.length > 0) partes.push(`${malas.length} tabla${malas.length === 1 ? '' : 's'} sin las mismas filas: ${malas.join(', ')}`);
   if (distintas.length > 0) partes.push(`${distintas.length} objeto${distintas.length === 1 ? '' : 's'} sin el mismo dueño, permisos o reglas: ${distintas.join(', ')}`);
-  if (partes.length > 0) throw new Error(`La copia se restauró, pero no quedó igual. ${partes.join('. ')}.${despues}`);
+  if (partes.length === 0) return;
+  for (const { objeto, enLaBase, restaurada } of detalle.slice(0, 20)) {
+    console.error(`  ${objeto}\n    en la base:  ${enLaBase}\n    restaurada:  ${restaurada}`);
+  }
+  throw new Error(`La copia se restauró, pero no quedó igual. ${partes.join('. ')}.${despues}`);
 }
 
 function principal() {
