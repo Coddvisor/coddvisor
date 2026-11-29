@@ -32,6 +32,22 @@ describe('las preguntas de ejemplo en la base', () => {
       from comunidad.aporte p join comunidad.aporte r on r.padre_id = p.id and r.origen_codigo = 'contenido_inicial'
       where p.origen_clave in ('sunat-04', 'sunat-08', 'sunat-10') order by 1`);
     assert.deepEqual(r.map((x) => [x.codigo, x.numero_de_edicion, x.ediciones]), [['sunat-04', 2, 2], ['sunat-08', 2, 2], ['sunat-10', 2, 2]]);
+    // La primera edición guarda el texto que cargó 20261129140000, en lo reservado.
+    const primera = readFileSync(join(MIGRACIONES, '20261129140000_comunidad_preguntas_de_ejemplo.sql'), 'utf8');
+    const reservadas = await filas(`
+      select p.origen_clave as codigo, e.texto from comunidad.edicion e
+      join comunidad.aporte r on r.id = e.aporte_id join comunidad.aporte p on p.id = r.padre_id
+      where p.origen_clave in ('sunat-04', 'sunat-08', 'sunat-10') and e.numero = 1 order by 1`);
+    assert.equal(reservadas.length, 3);
+    for (const x of reservadas) assert.ok(primera.includes(`'${x.texto.replaceAll("'", "''")}'`), x.codigo);
+  });
+
+  test('fuera de esas tres, ninguna respuesta de ejemplo cambió: siguen en su primera edición', async () => {
+    const [r] = await filas(`
+      select count(*)::int as n from comunidad.aporte p join comunidad.aporte r on r.padre_id = p.id and r.origen_codigo = 'contenido_inicial'
+      where p.origen_codigo = 'contenido_inicial' and p.origen_clave not in ('sunat-04', 'sunat-08', 'sunat-10')
+        and (r.numero_de_edicion <> 1 or p.numero_de_edicion <> 1)`);
+    assert.equal(r.n, 0);
   });
 
   test('están las 94, cada una con una sola respuesta del equipo, que no queda elegida', async () => {

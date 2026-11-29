@@ -658,9 +658,10 @@ efectivo. Entregar la captura en vez de la boleta es no emitir comprobante. En
 un local, se sanciona con el cierre: 3 días la primera vez. Si la falta no
 ocurre en un local, como en una venta por redes con delivery, es una multa. En
 el MYPE Tributario y el General es de 1 UIT, S/ 5,500 en 2026, y la primera vez
-baja a S/ 3,575. Una microempresa de hasta 150 UIT de ventas al año, la primera
-vez, tiene que hacer un curso obligatorio: si no lo termina en 5 días hábiles,
-le ponen la multa.
+baja a S/ 3,575. Si su negocio es una microempresa de hasta 150 UIT de ventas al
+año, la primera vez no le cierran ni le multan de frente: SUNAT le avisa en su
+buzón que tiene que hacer un curso obligatorio. Si no lo termina en 5 días
+hábiles, le aplican la sanción. Revise su buzón seguido.
 
 Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), verificada el
 22-nov-2026. D.L. 25632, art. 1; Reglamento de Comprobantes de Pago, art. 2;
@@ -729,8 +730,9 @@ no paga. Vale si sus ingresos del año anterior no pasaron de 150 UIT. En el
 Nuevo RUS, si paga la cuota atrasada antes de que le notifiquen el cierre, no le
 cierran ni le multan, aunque paga intereses. Si espera a que SUNAT lo detecte,
 en el MYPE Tributario y el General la multa es de 1 UIT, S/ 5,500 en 2026, antes
-de la rebaja: si declara apenas le notifican, baja entre 90 % y 99 %, según sus
-ingresos.
+de la rebaja. Si sus ingresos no pasaron de 150 UIT y declara apenas le
+notifican, baja entre 90 % y 99 %, según sus ingresos y si paga la multa. Si
+pasaron de 150 UIT, la rebaja es menor.
 
 Sale de: [Declarar en cero](https://www.coddvisor.com/blog/declarar-en-cero/),
 verificada el 22-nov-2026. Código Tributario, art. 176, num. 1, y Tablas I a
@@ -760,14 +762,14 @@ vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
 No necesariamente. Puede pagar una tasa especial si cumple cuatro cosas. Su
 negocio es micro o pequeña empresa, vende hasta 1,700 UIT al año, al menos el
 70 % de sus ingresos viene del restaurante y no está vinculado económicamente
-con otras empresas. En 2026 la tasa es 10.5 %, y en 2027
+con otras empresas, por ejemplo, con otra que tiene los mismos dueños. En 2026 la tasa es 10.5 %, y en 2027
 será 15 %. Con 10.5 %, un menú de S/ 50 lleva S/ 4.75 de IGV. Si deja de cumplir
 un requisito, vuelve al 18 % desde el mes siguiente. Confirme su tasa con su
 contador cada enero, porque cambia de año en año.
 
 Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
-verificada el 19-nov-2026. Ley 31556, modificada por la Ley 32219; la tasa
-especial termina el 31-dic-2027. Revísela con su contador.
+verificada el 19-nov-2026. Ley 31556, art. 2.4 para la vinculación, modificada
+por la Ley 32219; la tasa especial termina el 31-dic-2027. Revísela con su contador.
 
 ### Inventario y compras (`inventario`)
 
