@@ -89,16 +89,21 @@ su registro qué falta, sin escribir ningún valor.
 
 ### El reloj de la copia de las guías
 
-Con la comunidad puesta, el Worker tiene un reloj (un Cron Trigger de
+Con la comunidad puesta (`CODDVISOR_COMUNIDAD_ORIGEN` en `base-real` al
+desplegarlo; sin ella, el Worker sale sin reloj, y uno que ya estaba se borra),
+el Worker tiene un reloj (un Cron Trigger de
 Cloudflare, cada 15 minutos, `DESPLIEGUE.relojDeLaCopia`). En cada vuelta le pide
 a la función, por `POST`, `/comunidad/copia-de-las-guias`, con la región, el
 secreto y `sin-ip` en lugar de la IP de alguien. La función le pregunta a la
 base si toca: la base dice que sí una vez por hora (su ajuste
 `copia_de_guias_cada_minutos`), y entonces la copia corre entera antes de
-responder. Si se corta (el sitio no responde, por ejemplo), la función responde
-503 y el Worker lo anota: como la base ya la dio por tomada, se intenta de nuevo
-pasada la hora, no en la vuelta siguiente. Si la función ni siquiera respondió,
-la vuelta siguiente, en 15 minutos, vuelve a probar. Desde afuera, ese camino no
+responder. Si se corta después de tomarla (el sitio no responde, por ejemplo),
+la función responde 503 y el Worker lo anota: la base ya la dio por tomada, y se
+intenta de nuevo pasada la hora. Si se corta antes (la base no respondió al
+tomarla) o la función ni siquiera respondió, la vuelta siguiente, en 15 minutos,
+vuelve a probar. La toma tiene una holgura de 2 minutos (ajuste
+`copia_de_guias_holgura_minutos`): la vuelta que llega unos segundos antes que la
+anterior no espera otra vuelta entera. Desde afuera, ese camino no
 existe: el Worker responde 404 sin llamar a la función, y descarta el encabezado
 `x-coddvisor-reloj`, sin el cual la función tampoco corre la copia. Es
 decisión de la fundadora del 29-nov-2026: el servicio no deja trabajos

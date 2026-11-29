@@ -6,11 +6,12 @@
  * Promete:
  *   - corre solo si la base dice que le toca (comunidad.tomar_la_copia_de_guias):
  *     una sola copia por hora entre todas las copias del servicio;
- *   - cada pregunta va en su propia transacción: lo que falla en una (un texto
- *     con enlace, CV327; un texto que no cumple las reglas, CV312; una guía que
- *     la comunidad no conoce, CV330) se anota sin sus datos y la copia sigue. Lo
- *     que se arregla de este lado vuelve a viajar entera la vez siguiente; un
- *     texto, cuando el sitio lo corrige;
+ *   - cada pregunta va en su propia transacción: lo que falla en una se anota sin
+ *     sus datos y la copia sigue. Lo que se arregla de este lado (la base, la
+ *     red, una guía que la comunidad no conoce, CV330) vuelve a viajar entera la
+ *     vez siguiente. Un texto que la comunidad no acepta (CV312, CV327) sale de
+ *     circulación para siempre, también si ya estaba copiado: así nunca queda a
+ *     la vista una versión que el sitio ya corrigió;
  *   - quita lo que el sitio ya no publica solo después de leer la lista entera,
  *     hasta la página sin «siguiente». Si el sitio no responde, responde algo sin
  *     forma o se pasa el tiempo, no quita nada ni termina la copia: la comunidad
@@ -20,7 +21,8 @@
  *     uno que archivó todo de golpe. Lo quitado no vuelve;
  *   - de lo liviano, llama a la base solo si el «A mí también me pasa» del sitio
  *     es más grande que el copiado: la mayoría de las horas, casi nada.
- * Asume: lo llama el servicio fuera de toda página, sin que nadie lo espere.
+ * Asume: lo llama la ruta de la copia (rutas.ts), que responde cuando termina; la
+ * espera el reloj del repartidor, nunca una persona.
  */
 import { leerConTope } from "#modulos/identidad";
 import type { Firmador } from "#modulos/identidad";
@@ -107,10 +109,10 @@ interface Pagina {
 }
 
 /**
- * Lo que falla por el texto del sitio (CV312, un texto que no cumple las reglas;
- * CV327, uno con enlace): se arregla corrigiéndolo en el sitio, y eso mueve su marca.
+ * Lo que falla porque la comunidad no acepta el texto que el sitio publica (CV312,
+ * uno que no cumple sus reglas; CV327, uno con lo que parece una dirección web).
  */
-const SE_ARREGLA_EN_EL_SITIO: ReadonlySet<string> = new Set(["CV312", "CV327"]);
+const NO_SE_ACEPTA: ReadonlySet<string> = new Set(["CV312", "CV327"]);
 const codigoDe = (error: unknown): string => (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : "");
 
 /** Un fallo de la lista del sitio: corta la copia sin terminarla. */
@@ -226,6 +228,7 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   let vistaMs: number | null = null;
   let fallidaMs: number | null = null;
   let enteras = 0;
+  let quitadas = 0;
   let livianas = 0;
   let fallidas = 0;
   const fallo = (marcaMs: number | null): void => {
@@ -276,12 +279,23 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
         }
       } catch (error) {
         o.anotar(error);
-        // Un texto que la comunidad no acepta se arregla en el sitio, y eso mueve su
-        // marca: llega entero solo. No hace falta bajar el corte, que dejaría viajando
-        // entero todo lo demás cada hora. Lo demás (la base, la red, una guía que la
-        // comunidad no tiene) se arregla de este lado: vuelve a viajar entera.
-        if (SE_ARREGLA_EN_EL_SITIO.has(codigoDe(error))) fallidas += 1;
-        else fallo(cambiadaMs);
+        // Un texto que la comunidad no acepta (CV312, CV327): el sitio lo publica igual,
+        // porque sus reglas son otras, y nadie del sitio ve el error. Si lo de antes se
+        // quedara, la comunidad mostraría para siempre la versión vieja, también la que
+        // el equipo corrigió para quitar un dato de alguien. Por eso sale de
+        // circulación, explícita y para siempre, como lo que el sitio archiva: no deja
+        // el corte clavado ni vuelve cada hora. Lo demás (la base, la red, una guía que
+        // la comunidad no tiene) se arregla de este lado: vuelve a viajar entera.
+        if (q.es === "entera" && NO_SE_ACEPTA.has(codigoDe(error))) {
+          fallidas += 1;
+          try {
+            await prestar(o.repartidor, async (t) => { await quitarDeGuia(t, o.firmar, o.pais, id); });
+            quitadas += 1;
+          } catch (otro) {
+            o.anotar(otro);
+            fallo(cambiadaMs);
+          }
+        } else fallo(cambiadaMs);
       }
     }
     if (leida.pagina.siguiente === null) break;
@@ -289,7 +303,6 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   }
 
   // La lista entera, sin falla del sitio: ahora sí, lo que ya no publica sale.
-  let quitadas = 0;
   if (vistos.size > 0) {
     try {
       const enCirculacion = await prestar(o.repartidor, async (t) => await copiasEnCirculacion(t, o.pais));

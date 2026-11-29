@@ -103,7 +103,7 @@ describe("lo que se arma para Cloudflare", () => {
   it("sin el origen de la comunidad, no hay nada de la comunidad en lo armado: ni su variable, ni el aislamiento, ni sus avisos", async () => {
     const c = JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>;
     assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], undefined);
-    assert.equal(c["triggers"], undefined, "sin la comunidad, no hay reloj de la copia");
+    assert.deepEqual(c["triggers"], { crons: [] }, "sin la comunidad, el reloj se borra: Cloudflare solo lo borra con la lista vacía");
     assert.doesNotMatch(await leer(path.join(armado.paginas, "_headers")), /sandbox/);
     assert.ok(!armado.archivos.some((a) => a.includes("avisos")));
   });

@@ -28,6 +28,8 @@ interface DelSitio {
   publicadaEn: string;
   cambiadaEn: string;
   publicada: boolean;
+  /** La firma como la entrega el sitio: null, sin firma. */
+  firma: { nombre: string; rol: string | null; rubro: string | null; region: string | null; tamano: string | null } | null;
 }
 
 /** Una marca del sitio, con microsegundos como en Postgres. */
@@ -44,6 +46,7 @@ function delSitio(haceMs: number, datos: Partial<DelSitio> = {}): DelSitio {
     publicadaEn: marca,
     cambiadaEn: marca,
     publicada: true,
+    firma: null,
     ...datos,
   };
 }
@@ -66,7 +69,8 @@ function sitioDePrueba(preguntas: DelSitio[], opciones: { porPagina?: number; fa
       preguntas: pagina.map((q) => (corte !== null && (msDeMarca(q.cambiadaEn) ?? 0) <= corte
         ? { id: q.id, cambiada_en: q.cambiadaEn, tambien: q.tambien }
         : {
-          id: q.id, texto: q.texto, sin_firma: true, firma_nombre: null, firma_rol: null, rubro: null, region: null, tamano: null,
+          id: q.id, texto: q.texto, sin_firma: q.firma === null, firma_nombre: q.firma?.nombre ?? null, firma_rol: q.firma?.rol ?? null,
+          rubro: q.firma?.rubro ?? null, region: q.firma?.region ?? null, tamano: q.firma?.tamano ?? null,
           respuesta: q.respuesta, respondida_en: q.publicadaEn, publicada_en: q.publicadaEn, tambien: q.tambien, ruta: q.ruta, cambiada_en: q.cambiadaEn,
         })),
       siguiente: publicadas.length > porPagina ? (pagina.at(-1)?.id ?? null) : null,
@@ -223,16 +227,52 @@ describe("lo que falla en una pregunta", () => {
 });
 
 describe("lo que se quita, con cuidado", () => {
-  it("un texto que la comunidad no acepta se anota sin dejar clavado el corte: se arregla en el sitio, y eso mueve su marca", async () => {
+  it("un texto que la comunidad no acepta sale de circulación para siempre, sin dejar clavado el corte ni volver cada hora", async () => {
     await pasaLaHora();
-    const conEnlace = delSitio(30 * 60_000, { texto: "¿Alguien sabe? Lo leí en https://ejemplo.test/remype y no lo entiendo." });
+    const conEnlace = delSitio(30 * 60_000, { texto: "¿Alguien sabe? Lo leí en sunat.gob.pe y no lo entiendo bien." });
     const buena = delSitio(0);
     const sitio = sitioDePrueba([conEnlace, buena]);
     const r = await copiar(sitio.pedir);
-    assert.equal(r.estado === "terminada" ? r.fallidas : null, 1);
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.quitadas] : null, [1, 1]);
     assert.deepEqual(codigos(), ["CV327"]);
     const corte = await c.comoQuienMigra(async (t) => (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
     assert.ok(Number(corte) > (msDeMarca(conEnlace.cambiadaEn) ?? 0), "el corte siguió adelante");
+    // La vuelta siguiente llega liviana (su marca quedó antes del corte): está quitada, no hay
+    // nada que traer, nada que falle ni nada que baje el corte.
+    await pasaLaHora();
+    fallos = [];
+    const liviana = { id: conEnlace.id, cambiada_en: conEnlace.cambiadaEn, tambien: 5 };
+    const otra = await copiar(async () => new Response(JSON.stringify({ preguntas: [liviana, ...[buena].map((q) => ({ id: q.id, cambiada_en: q.cambiadaEn, tambien: 0 }))], siguiente: null })));
+    assert.equal(otra.estado === "terminada" ? otra.fallidas : null, 0);
+    assert.deepEqual(fallos, []);
+    assert.equal(await copiada(conEnlace.id), null);
+  });
+
+  it("si el equipo corrige en el sitio una pregunta ya copiada y el texto nuevo no se acepta, la versión vieja deja de verse", async () => {
+    await pasaLaHora();
+    const q = delSitio(0);
+    const sitio = sitioDePrueba([q, delSitio(0)]);
+    await copiar(sitio.pedir);
+    assert.equal((await copiada(q.id))?.texto, q.texto);
+    await pasaLaHora();
+    q.respuesta = "Revise los detalles en sunat.gob.pe antes de inscribirse en el régimen.";
+    q.cambiadaEn = marcaHace(0, "999999");
+    const r = await copiar(sitio.pedir);
+    assert.equal(r.estado === "terminada" ? r.quitadas : null, 1);
+    assert.equal((await copiada(q.id))?.texto, null, "fuera de circulación");
+  });
+
+  it("con dos fallas de marcas distintas en una vuelta, el corte queda antes de la más vieja", async () => {
+    await pasaLaHora();
+    const vieja = delSitio(40 * 60_000, { ruta: "/blog/otra-guia-que-no-existe/" });
+    const nueva = delSitio(20 * 60_000, { ruta: "/blog/una-guia-que-no-existe/" });
+    // La más nueva va primero en la lista: Math.max en vez de Math.min dejaría el corte entre las dos.
+    const [primera, segunda] = [nueva, vieja].sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (primera === undefined || segunda === undefined) throw new Error("faltan preguntas");
+    [primera.cambiadaEn, segunda.cambiadaEn] = [nueva.cambiadaEn, vieja.cambiadaEn];
+    await copiar(sitioDePrueba([vieja, nueva, delSitio(0)]).pedir);
+    const corte = await c.comoQuienMigra(async (t) => (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
+    assert.ok(Number(corte) < Math.min(msDeMarca(vieja.cambiadaEn) ?? 0, msDeMarca(nueva.cambiadaEn) ?? 0));
   });
 
   it("una pregunta que el sitio publica pero llega sin forma se anota y no se quita", async () => {
@@ -258,6 +298,45 @@ describe("lo que se quita, con cuidado", () => {
     assert.equal(r.estado === "terminada" ? r.quitadas : null, 0);
     assert.equal(fallos.length, 1);
     for (const q of muchas) assert.equal((await copiada(q.id))?.texto, q.texto);
+  });
+});
+
+describe("lo que llega del sitio", () => {
+  it("la firma y la fecha de publicación llegan como las entrega el sitio", async () => {
+    await pasaLaHora();
+    const q = delSitio(0, { firma: { nombre: "Rosa", rol: "duena", rubro: "bodega", region: "arequipa", tamano: "2-5" } });
+    q.publicadaEn = marcaHace(3 * DIA_MS);
+    await copiar(sitioDePrueba([q]).pedir);
+    const [f] = await c.comoQuienMigra(async (t) => await t.consultar(`
+      select a.firma_de_guia_nombre as nombre, a.firma_de_guia_rol_codigo as rol, a.firma_de_guia_rubro_codigo as rubro,
+             a.firma_de_guia_region_codigo as region, a.firma_de_guia_tamano_codigo as tamano, comunidad.ms_de_instante(a.publicado_en)::text as publicada
+      from comunidad.aporte a where a.id = comunidad.id_de_lo_cargado('guia', $1)`, [q.id]));
+    assert.deepEqual({ ...f, publicada: Number(f?.["publicada"]) },
+      { nombre: "Rosa", rol: "duena", rubro: "bodega", region: "arequipa", tamano: "2-5", publicada: msDeMarca(q.publicadaEn) });
+  });
+
+  it("una pregunta sin id deja toda la lista en duda: corta la copia sin quitar nada", async () => {
+    await pasaLaHora();
+    const r = await copiar(async () => new Response(JSON.stringify({ preguntas: [{ texto: "sin id", cambiada_en: marcaHace(0), tambien: 0 }], siguiente: null })));
+    assert.deepEqual(r, { estado: "cortada", motivo: "sin_forma" });
+  });
+
+  it("una lista que no termina se corta al llegar al tope de páginas, sin quitar nada", async () => {
+    await pasaLaHora();
+    const siempre = randomUUID();
+    const r = await copiar(async () => new Response(JSON.stringify({ preguntas: [], siguiente: siempre })));
+    assert.deepEqual(r, { estado: "cortada", motivo: "sin_fin" });
+  });
+
+  it("una copia que se pasa del tiempo se corta sin terminar", async () => {
+    await pasaLaHora();
+    let ahora = Date.now();
+    const lento = sitioDePrueba([delSitio(0), delSitio(0), delSitio(0)], { porPagina: 1 });
+    const r = await copiarLasGuias({
+      repartidor: repartidorDePrueba(c.db, { enFila: true }), firmar: c.firmar, pais: PAIS, sitio: SITIO, reloj: () => ahora,
+      pedir: async (p) => { ahora += 70_000; return await lento.pedir(p); }, anotar: (e) => { fallos.push(e); },
+    });
+    assert.deepEqual(r, { estado: "cortada", motivo: "se_paso_el_tiempo" });
   });
 });
 

@@ -10,7 +10,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
+import Worker, {
   AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LAS_COOKIES,
   pedirLaCopia, PREFIJO_DE_LA_COMUNIDAD, PRIMER_ESTADO_DE_FALLA, RELOJ_DE_LA_COPIA, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
   type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado,
@@ -630,6 +630,20 @@ describe("el reloj de la copia de las guías", () => {
     await pedirLaCopia(caida.env as EntornoDelRepartidor, caida.opciones);
     assert.equal(caida.anotado.length, 1);
     assert.ok([...cortada.anotado, ...caida.anotado].every((a) => !a.includes(SECRETO)));
+  });
+
+  it("el Worker que despliega Cloudflare atiende su reloj con scheduled, y espera la copia", async () => {
+    const m = montar();
+    const original = globalThis.fetch;
+    const pedidos: Request[] = [];
+    globalThis.fetch = (async (p: Request) => { pedidos.push(p); return new Response("{}", { status: 200 }); }) as typeof fetch;
+    try {
+      await Worker.scheduled({}, m.env as EntornoDelRepartidor);
+    } finally {
+      globalThis.fetch = original;
+    }
+    assert.equal(pedidos.length, 1);
+    assert.equal(pedidos[0]?.url, `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${CAMINO_DE_LA_COPIA}`);
   });
 
   it("sin la comunidad en su configuración, el reloj no pide nada", async () => {

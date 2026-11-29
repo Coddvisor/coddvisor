@@ -127,12 +127,14 @@ describe('tomar la copia', () => {
   test('a la que pregunta antes de que pase la hora del ajuste no le toca, aunque la otra no haya terminado', async () => {
     const antes = await fila();
     assert.deepEqual(await tomar(), []);
-    await atrasar(59);
+    // La holgura del ajuste es de 2 minutos: a los 57 todavía no le toca.
+    await atrasar(57);
     assert.deepEqual(await tomar(), []);
-    assert.equal((await fila()).tomada, antes.tomada - 59 * MINUTO_MS);
+    assert.equal((await fila()).tomada, antes.tomada - 57 * MINUTO_MS);
   });
 
-  test('pasada la hora le toca otra vez, aunque la anterior nunca haya terminado', async () => {
+  test('pasada la hora, menos la holgura, le toca otra vez, aunque la anterior nunca haya terminado', async () => {
+    // A los 58 minutos: la vuelta del reloj que llega un poco antes no espera otra vuelta entera.
     await atrasar(1);
     const [tomada] = await tomar();
     assert.ok(tomada !== undefined);
@@ -272,7 +274,35 @@ describe('lo que nunca puede pasar', () => {
 });
 
 // ---------------------------------------------------------------------------
+describe('la primera copia, sin corte anterior', () => {
+  test('sin una marca vista, termina sin poner corte, aunque algo haya fallado: la vez siguiente todo viaja entero', async () => {
+    // Una base nueva: su primera copia.
+    const otra = await crearBase();
+    await instalarLlaveDePrueba(otra);
+    const anterior = db;
+    db = otra;
+    try {
+      await comoLaAplicacion();
+      const [{ tomadaMs }] = await tomar();
+      assert.equal(await terminar(tomadaMs, null, Date.now() - 60 * MINUTO_MS), true);
+      assert.equal((await fila()).corte, null);
+    } finally {
+      db = anterior;
+      await otra.close();
+    }
+  });
+});
+
 describe('sin el ajuste', () => {
+  test('con el margen en cero y sin corte anterior, la copia termina sin poner uno', async () => {
+    await comoQuienMigra(() => db.query(`update comunidad.copia_de_las_guias set liviano_hasta_en = null`));
+    await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'copia_de_guias_margen_minutos', now(), 0)`));
+    await atrasar(61);
+    const [{ tomadaMs }] = await tomar();
+    assert.equal(await terminar(tomadaMs, Date.now() - MINUTO_MS, Date.now() - 30 * MINUTO_MS), true);
+    assert.equal((await fila()).corte, null);
+  });
+
   test('con el margen en cero, la copia termina pero el corte no se mueve', async () => {
     await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'copia_de_guias_margen_minutos', now(), 0)`));
     await atrasar(61);

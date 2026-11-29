@@ -106,9 +106,23 @@ export async function terminarLaCopia(t: Transaccion, firmar: Firmador, pais: st
  * sitio, con su «A mí también me pasa». Lo que salió de circulación no está.
  */
 export async function copiasEnCirculacion(t: Transaccion, pais: string): Promise<ReadonlyMap<string, number>> {
-  const filas = await t.consultar(`
+  // Por cursor, de a páginas (02-base-de-datos.md, regla 1): el mapa entero sí
+  // vive en memoria, una fila por pregunta copiada, y es lo que la copia compara.
+  const copias = new Map<string, number>();
+  let despues = "";
+  for (;;) {
+    const filas = await t.consultar(`
   select a.origen_clave, a.tambien_en_la_guia
   from comunidad.aporte a
-  where a.pais_codigo = $1 and a.origen_codigo = 'guia' and a.tipo_codigo = 'pregunta' and a.texto is not null`, [pais]);
-  return new Map(filas.map((f) => [texto(f, "origen_clave"), entero(f, "tambien_en_la_guia")]));
+  where a.pais_codigo = $1 and a.origen_codigo = 'guia' and a.tipo_codigo = 'pregunta' and a.texto is not null and a.origen_clave > $2
+  order by a.origen_clave
+  limit $3`, [pais, despues, COPIAS_POR_PAGINA]);
+    for (const f of filas) copias.set(texto(f, "origen_clave"), entero(f, "tambien_en_la_guia"));
+    const ultima = filas.at(-1);
+    if (ultima === undefined || filas.length < COPIAS_POR_PAGINA) return copias;
+    despues = texto(ultima, "origen_clave");
+  }
 }
+
+/** Cuántas preguntas copiadas lee cada página de copiasEnCirculacion. */
+const COPIAS_POR_PAGINA = 1000;

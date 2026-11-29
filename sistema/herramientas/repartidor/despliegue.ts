@@ -302,8 +302,10 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
       html_handling: 'auto-trailing-slash',
       not_found_handling: 'none',
     },
-    // El reloj de la copia de las guías, solo con la comunidad (pedirLaCopia).
-    ...(comunidad === null ? {} : { triggers: { crons: [DESPLIEGUE.relojDeLaCopia] } }),
+    // El reloj de la copia de las guías, solo con la comunidad (pedirLaCopia). Sin
+    // ella, la lista vacía: Cloudflare borra un reloj ya desplegado solo si se le
+    // dice crons: []; sin la llave, lo deja (developers.cloudflare.com/workers/configuration/cron-triggers/).
+    triggers: { crons: comunidad === null ? [] : [DESPLIEGUE.relojDeLaCopia] },
     ratelimits: Object.values(FRENOS).map((f) => ({
       name: f.binding,
       namespace_id: f.espacio,
