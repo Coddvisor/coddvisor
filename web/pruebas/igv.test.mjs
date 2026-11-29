@@ -294,6 +294,12 @@ test('«Pruebe con su precio», en la guía, hace la misma cuenta con la tasa ge
   assert.deepEqual(faltanEnLaPagina(p.pedidos, 'igv.astro'), []);
 });
 
+test('si no cargó la cuenta (igv-cuenta.js), la página lo dice en vez de quedarse en S/ 18.00', () => {
+  const p = pagina({ archivos: ['igv.js'] });
+  assert.equal(p.r('igv'), '—');
+  assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
+});
+
 test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.elegir({ tasa: 'rus' });

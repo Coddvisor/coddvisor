@@ -159,6 +159,14 @@ test('marcar menos de 4 horas mientras el número grande cuenta deja S/ 0.00, no
   assert.equal(p.r('total'), 'S/ 0.00');
 });
 
+test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse con cifras de ejemplo', () => {
+  // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
+  const p = pagina({ archivos: ['vacaciones.js'] });
+  assert.equal(p.r('total'), '—');
+  assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
+  assert.equal(p.de('[data-uno]').hidden, true);
+});
+
 test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.escribir({ ingreso: '2025-03-10', vende: true });

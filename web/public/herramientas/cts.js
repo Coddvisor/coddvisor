@@ -14,7 +14,15 @@
   'use strict';
   var L = window.CoddvisorLaboral;
   var form = document.getElementById('cts');
-  if (!form || !L) return;
+  if (!form) return;
+  // La cuenta llega en otro archivo (laboral.js). Si no llegó, la página no puede responder: se dice qué
+  // hacer, como en el cierre de caja, en vez de dejar a la vista las cifras del ejemplo.
+  if (!L) {
+    form.querySelector('[data-r="cts"]').textContent = '—';
+    form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
+    ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
+    return;
+  }
 
   var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027' };
   var GRATI = { desde: '2026-07-01', hasta: '2026-12-31' }; // semestre de la gratificación de diciembre

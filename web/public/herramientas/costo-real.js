@@ -16,7 +16,16 @@
   var L = window.CoddvisorLaboral;
   var D = window.CODDVISOR_COSTO;
   var form = document.getElementById('costo');
-  if (!form || !L || !D) return;
+  if (!form) return;
+  // La cuenta llega en otro archivo (laboral.js) y sus datos en CODDVISOR_COSTO. Si no llegaron, la
+  // página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar a la vista
+  // las cifras del ejemplo.
+  if (!(L && D)) {
+    form.querySelector('[data-r="costo"]').textContent = '—';
+    form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
+    ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
+    return;
+  }
 
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };

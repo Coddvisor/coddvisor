@@ -201,6 +201,14 @@ test.todo('la asignación familiar sale de la mínima del 30 de noviembre, aunqu
   assert.equal(p.r('base'), 'S/ 1,623.00');
 });
 
+test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse con cifras de ejemplo', () => {
+  // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
+  const p = pagina({ archivos: ['gratificacion.js'] });
+  assert.equal(p.r('total'), '—');
+  assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
+  assert.equal(p.de('[data-uno]').hidden, true);
+});
+
 test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.elegir({ regimen: 'nose' });

@@ -17,7 +17,14 @@
   'use strict';
   var V = window.CoddvisorInventario;
   var form = document.getElementById('inventario');
-  if (!form || !V) return;
+  if (!form) return;
+  // La cuenta llega en otro archivo (inventario-cuenta.js). Si no llegó, la hoja no puede responder: se
+  // dice qué hacer, como en el cierre de caja. Lo guardado en el navegador no se toca.
+  if (!V) {
+    form.querySelector('[data-r="veredicto"]').textContent = 'No cargó la cuenta';
+    form.querySelector('[data-r="linea"]').textContent = 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.';
+    return;
+  }
 
   var CLAVE = 'coddvisor-inventario-v1';
   var MAX = V.MAX, SEP = V.SEP;

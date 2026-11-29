@@ -281,6 +281,14 @@ test('la pantalla: con EPS, la salud cuesta lo mismo que con EsSalud', () => {
   assert.equal(p.r('salud-et'), 'EsSalud');
 });
 
+test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse con cifras de ejemplo', () => {
+  // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
+  const p = pagina({ archivos: ['costo-real.js'] });
+  assert.equal(p.r('costo'), '—');
+  assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
+  assert.equal(p.de('[data-uno]').hidden, true);
+});
+
 test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.elegir({ pago: 'horas', pension: 'afp' });

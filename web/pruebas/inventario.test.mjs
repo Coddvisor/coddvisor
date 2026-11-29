@@ -218,6 +218,14 @@ test('la pantalla: la hoja se guarda en el navegador y vuelve al abrir la págin
   assert.equal(otra.de('campo ver').checked, true);
 });
 
+test('si no cargó la cuenta (inventario-cuenta.js), la página lo dice, y lo guardado no se toca', () => {
+  const guardado = guardadoFalso({ 'coddvisor-inventario-v1': '{"modelos":[]}' });
+  const p = pagina({ archivos: ['inventario.js'], guardado });
+  assert.equal(p.r('veredicto'), 'No cargó la cuenta');
+  assert.equal(p.r('linea'), 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.');
+  assert.equal(guardado.datos['coddvisor-inventario-v1'], '{"modelos":[]}');
+});
+
 test('lo que el programa busca existe en la página: campos, ids, clases y [data-…]', () => {
   const p = pagina();
   p.de('[data-accion="ejemplo"]').oyentes.click[0]();
