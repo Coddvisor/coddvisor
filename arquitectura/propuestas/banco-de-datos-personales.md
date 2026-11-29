@@ -21,12 +21,14 @@ ley pide inscribir un banco desde que existe.
   las guías, las cuentas del sistema y el equipo del panel. El texto de cada
   campo está escrito en la sección 3: se copia y se pega.
 - **El envío a Brasil no es un trámite aparte.** Cada formulario trae una
-  sección para el envío al extranjero (la VI): ahí se escribe Brasil y la
-  empresa que guarda los datos. El trámite «flujo transfronterizo» suelto es
+  sección para el envío al extranjero (la VI): ahí se escriben Brasil y
+  Estados Unidos, y las empresas que reciben los datos. El trámite «flujo transfronterizo» suelto es
   solo para bancos inscritos antes del 26 de noviembre de 2018.
 - **Cuánto cuesta.** La inscripción es gratis (reglamento, art. 43.3). Lo
   único que se paga es la vigencia de poder de SUNARP de quien firma:
-  **S/ 32.10** por ventanilla o en línea.
+  **S/ 32.10** según la ficha oficial, que es de febrero de 2025. La tasa se
+  calcula sobre la UIT, así que en 2026 puede ser algo más, cerca de S/ 33: el
+  monto exacto lo da la caja o la pantalla de pago.
 - **Cuánto demora.** **Basta con presentar: no hay resolución que esperar.** La
   aprobación es automática (art. 45.2) y el formulario oficial lo dice: «la
   inscripción solicitada se considera aprobada de forma automática, sin
@@ -41,10 +43,10 @@ ley pide inscribir un banco desde que existe.
   firma se anotan en el archivo local. Los mismos datos completan la razón
   social y el RUC que hoy faltan en el libro de reclamaciones y en el aviso de
   privacidad (`web/servidor/titular.js`).
-- **Lo que confirma antes de firmar.** En qué país guardan los datos Supabase,
-  Resend y Zoho, mirando sus paneles, y que nadie lea con un asistente las
-  tablas que tienen datos de personas (sección 2, paso 2). Y el visto bueno de
-  su contador a los textos. El formulario es una declaración jurada.
+- **Lo que confirma antes de firmar.** La región de Supabase y la empresa y el
+  centro de datos de Zoho, en sus paneles, y si alguna vez se pasaron filas con
+  datos de personas a un asistente (sección 2, paso 2). Y el visto bueno de su
+  contador a los textos. El formulario es una declaración jurada.
 - **Las citas del repositorio están bien.** Los arts. 42.1, 21.2 y 51.1 son del
   reglamento vigente, el D.S. 016-2024-JUS, y dicen lo que los documentos dicen
   (sección 7).
@@ -74,6 +76,8 @@ datos», gratis y en el mismo SIPDP.
 Antes de empezar, tenga abierto `banco-de-datos-personales.local.md`. Ese
 archivo está en `arquitectura/propuestas/` de la copia principal del
 repositorio en el disco, y ahí anota los datos de la empresa y de quien firma.
+El repositorio no lo guarda: vive solo en ese disco. Si cambia de computadora,
+cópielo a mano.
 
 **Paso 1. Hoy mismo: pida la vigencia de poder de quien firma.** Es lo único
 que demora. Necesita el número de partida de la empresa y la oficina registral
@@ -92,7 +96,7 @@ donde está. Elija el primer camino que le sirva:
 2. **En la ventanilla, hoy**: vaya a la oficina registral donde está la partida
    ([lista de oficinas](https://www.sunarp.gob.pe/oficinas.asp)), pida un
    «certificado de vigencia de poder otorgado por persona jurídica», dé el
-   número de partida y pague **S/ 32.10**. Si la pide **antes del mediodía**,
+   número de partida y pague (S/ 32.10 según la ficha; ver «Cuánto cuesta»). Si la pide **antes del mediodía**,
    se la entregan en unas 3 horas
    ([ficha oficial](https://www.gob.pe/380)). Puede tardar hasta 3 días
    calendario si la partida tiene más de 10 páginas o un título pendiente.
@@ -100,7 +104,7 @@ donde está. Elija el primer camino que le sirva:
    [Servicio de Publicidad Registral en Línea](https://enlinea.sunarp.gob.pe/sunarpweb/pages/acceso/ingreso.faces)
    (pide usuario): «Solicitud de certificado», área «Registro de personas
    jurídicas», «Certificado de Vigencia de Poder PJ»; oficina registral,
-   partida y pago de **S/ 32.10**. Llega al correo en hasta 3 días calendario.
+   partida y pago (el mismo monto). Llega al correo en hasta 3 días calendario.
 
 Guárdela como PDF de hasta 4 MB, con un nombre simple como
 `vigencia-de-poder.pdf`: el SIPDP solo acepta letras, números y los signos
@@ -110,18 +114,25 @@ Guárdela como PDF de hasta 4 MB, con un nombre simple como
 del archivo local:
 
 1. La región de los dos proyectos de Supabase: el del sitio (`coddvisor`) y
-   `coddvisor-sistema`. En cada uno, Project Settings, General. Se espera São
-   Paulo.
-2. Que el correo del sitio sale de Resend. Su página de regiones dice que
-   guarda los datos en Estados Unidos aunque mande desde otra región
-   ([comunidad-etapa-3.md](comunidad-etapa-3.md), sección 20).
-3. El centro de datos de la cuenta de Zoho Mail de `equipo@coddvisor.com`. Se
-   espera Estados Unidos (el dominio apunta a `mx.zoho.com`).
-4. **Que nadie lea con un asistente las tablas que tienen datos de personas.**
-   Las migraciones del sitio se aplican con el conector de Supabase
-   (`web/LEEME.md`, paso 6). Si con él se abre una tabla de pedidos, preguntas
-   o reclamos, esas filas pasan por los servidores del asistente, en Estados
-   Unidos, y habría que declararlo. Lo simple es no hacerlo.
+   `coddvisor-sistema`. La muestra la configuración de cada proyecto en el
+   panel de Supabase. Se espera São Paulo.
+2. El nombre de la empresa de Zoho que figura en su factura de Zoho Mail y el
+   centro de datos de la cuenta de `equipo@coddvisor.com`. Zoho firma con una
+   empresa distinta según el país del cliente
+   ([su tabla](https://www.zoho.com/legal/zoho-contracting-entities.html)), y
+   el dominio apunta a `mx.zoho.com`, que es su centro de Estados Unidos. Ese
+   nombre es el que va en la sección VI en lugar de «la empresa de Zoho».
+3. **Pregunte al equipo si alguna vez se pasó a un asistente una fila de
+   pedidos, preguntas o reclamos**, incluida la copia de los pedidos viejos que
+   estaban en Cloudflare D1. Las migraciones del sitio se aplican con el
+   conector de Supabase (`web/LEEME.md`, paso 6): si con él se abrió una de
+   esas tablas, las filas pasaron por los servidores del asistente, en Estados
+   Unidos, y ese envío se declara en la sección VI del banco que corresponda.
+   Desde hoy, lo simple es no hacerlo.
+
+Resend no necesita confirmación: su página de regiones dice que guarda los
+datos en Estados Unidos aunque mande desde otra región
+([comunidad-etapa-3.md](comunidad-etapa-3.md), sección 20).
 
 Si algo no es lo esperado, no firme: pídale a una sesión que corrija la
 sección 3 primero.
@@ -141,11 +152,20 @@ una cuenta de usuario».
 | Email de notificación | `equipo@coddvisor.com` (ver «Por qué ese correo», al final de esta sección) |
 | Nombres, apellidos y email del usuario | Los de quien registra la cuenta |
 
-Valide la cuenta con el enlace que llega al correo. La ficha no dice cuánto
-tarda: si en dos días hábiles no llega, llame al (01) 204 8020, anexo 2410.
+Valide la cuenta con el enlace que llega por correo. Búsquelo en los dos
+correos que escribió (el de notificación y el del usuario), también en la
+carpeta de correo no deseado. La ficha no dice cuánto tarda: si en dos días
+hábiles no llega, llame al (01) 204 8020, anexo 2410.
 
 **Paso 4. Un formulario por banco**, con el texto de la sección 3. Los cinco
-ahora. El orden no importa.
+ahora; el orden no importa. Nadie de Coddvisor vio todavía el SIPDP por dentro:
+si la pantalla pide un archivo, use las reglas del paso 1 (PDF de hasta 4 MB y
+un nombre simple).
+
+No espere al aviso de privacidad nuevo para inscribir: la inscripción ya
+corresponde. Pero el aviso nuevo, que nombra la comunidad y WhatsApp, tiene que
+estar publicado antes de que la copia de las preguntas a la comunidad empiece,
+y lo antes posible por WhatsApp: el registro y el aviso deben decir lo mismo.
 
 **Paso 5. Visto bueno, firma y subida.** Antes de firmar, que su contador lea
 los textos de la sección 3 y dé el visto bueno. La ficha pide «adjuntar el
@@ -155,7 +175,10 @@ firme ese. Si no, llene el
 con el mismo texto. Fírmelo a mano y escanéelo, o con firma digital, y súbalo.
 Si la pantalla le pregunta algo que esta guía no responde, tome una captura y
 no lo invente: el formulario advierte que una declaración falsa se multa con 5
-a 10 UIT (Ley 27444, art. 33.3).
+a 10 UIT (cita el numeral 33.3 del art. 33 del Texto Único Ordenado de la Ley
+27444). Además, dar información falsa o inexacta a la autoridad es una
+infracción muy grave de la ley de datos (reglamento, art. 134.2), de más de 50
+y hasta 100 UIT (Ley 29733, art. 39).
 
 **Paso 6. Guarde la constancia y el código.** Anote el código de cada banco en
 la parte 5 del archivo local y guarde las constancias en PDF fuera del
@@ -192,9 +215,10 @@ los ítems».
 transfronterizo).** Va distinta en cada banco, abajo. Las empresas se nombran
 como firman sus contratos: Supabase, en su
 [contrato de tratamiento de datos](https://supabase.com/legal/customer-resources/data-processing-addendum)
-del 1 de agosto de 2026, es Supabase Pte. Ltd.; Resend, en sus
-[condiciones](https://resend.com/legal/enterprise-terms), es Plus Five Five,
-Inc.
+del 1 de agosto de 2026, es Supabase Pte. Ltd.; Resend, en el
+[suyo](https://resend.com/legal/dpa), es Plus Five Five, Inc.; WhatsApp, fuera
+de Europa, es WhatsApp LLC ([sus condiciones](https://www.whatsapp.com/legal/terms-of-service)).
+Zoho, la que figura en su factura (paso 2).
 
 ### Banco 1. Pedidos de «Quiero ser de los primeros»
 
@@ -203,21 +227,22 @@ Inc.
 **V. Finalidad:**
 
 > Responder a las personas que dejan sus datos en el formulario «Quiero ser de
-> los primeros» del sitio www.coddvisor.com, para conversar con ellas por
+> los primeros» del sitio www.coddvisor.com, para conversar con cada una por
 > WhatsApp sobre si el sistema de gestión Coddvisor le sirve a su negocio, y
-> anotar si ya se les escribió y si empezaron a usarlo. Se guarda su nombre, su
-> número de WhatsApp, qué vende, cuántas personas trabajan con ella, cuántas
-> sedes tiene y qué páginas del sitio leyó antes de escribir. No se usan para
-> publicidad ni se entregan a otras empresas para sus propios fines.
+> anotar si ya se le escribió y si empezó a usarlo. De cada persona se guarda
+> su nombre, su número de WhatsApp, qué vende, cuántas personas trabajan con
+> ella, cuántas sedes tiene y qué páginas del sitio leyó antes de escribir. No
+> se usan para publicidad ni se entregan a otras empresas para sus propios
+> fines.
 
 **VI. Flujo transfronterizo:**
 
 | País destinatario | Entidad receptora |
 |---|---|
 | Brasil | Supabase Pte. Ltd., que guarda la base de datos del sitio en servidores de São Paulo |
-| Estados Unidos | Cloudflare, Inc., que publica el sitio y recibe el formulario |
+| Estados Unidos | Cloudflare, Inc., que publica el sitio, recibe el formulario y guarda en su base D1 los pedidos recibidos hasta el 24 de noviembre de 2026 |
 | Estados Unidos | Plus Five Five, Inc. (Resend), que envía al equipo el correo de aviso de cada pedido |
-| Estados Unidos | Zoho Corporation, que guarda el buzón de correo del equipo donde llega ese aviso |
+| Estados Unidos | La empresa de Zoho que figura en su factura, que guarda el buzón de correo del equipo donde llega ese aviso |
 | Estados Unidos | WhatsApp LLC, por donde el equipo le escribe a la persona |
 
 El formulario en papel tiene cuatro filas: si la pantalla del SIPDP tampoco
@@ -248,7 +273,7 @@ formulario («agregarla en un anexo»).
 | Brasil | Supabase Pte. Ltd., que guarda la base de datos del sitio en servidores de São Paulo |
 | Estados Unidos | Cloudflare, Inc., que publica el sitio y recibe la hoja |
 | Estados Unidos | Plus Five Five, Inc. (Resend), que envía la copia de la hoja y la respuesta a la persona, y el aviso al equipo |
-| Estados Unidos | Zoho Corporation, que guarda el buzón de correo del equipo donde llegan el aviso y las respuestas de la persona |
+| Estados Unidos | La empresa de Zoho que figura en su factura, que guarda el buzón de correo del equipo donde llegan el aviso y las respuestas de la persona |
 
 ### Banco 3. Preguntas de las guías
 
@@ -273,7 +298,7 @@ formulario («agregarla en un anexo»).
 | Brasil | Supabase Pte. Ltd., que guarda en servidores de São Paulo la base de datos del sitio y la de la comunidad |
 | Estados Unidos | Cloudflare, Inc., que publica el sitio y la comunidad y recibe la pregunta |
 | Estados Unidos | Plus Five Five, Inc. (Resend), que envía el aviso de respuesta a quien lo pidió y el aviso al equipo |
-| Estados Unidos | Zoho Corporation, que guarda el buzón de correo del equipo donde llega ese aviso |
+| Estados Unidos | La empresa de Zoho que figura en su factura, que guarda el buzón de correo del equipo donde llega ese aviso |
 
 Esta finalidad dice lo mismo que el aviso de privacidad nuevo, que prepara
 otra sesión («Las preguntas, para responderlas y publicarlas en la guía y en
@@ -288,8 +313,9 @@ la comunidad»). Si ese texto cambia antes de inscribir, este también.
 > Crear y administrar las cuentas de las personas que usan el sistema de
 > gestión Coddvisor (app.coddvisor.com) y de los negocios que lo contratan,
 > para dejarlas entrar, proteger sus cuentas de intentos de entrar a la fuerza
-> y prestar el servicio. Se guarda el correo y el nombre de cada persona (los
-> que entrega Google si entra con él), su segundo paso de verificación y las
+> y prestar el servicio. Se guarda el correo y el nombre de cada persona (y la
+> dirección de su foto, si entra con Google), su contraseña cifrada si la
+> crea, su segundo paso de verificación y las
 > direcciones de internet desde las que entra o intenta entrar; y el nombre, el
 > RUC, el régimen tributario y el distrito de cada negocio, y a qué se dedica.
 > Los datos que cada negocio carga sobre sus propios clientes y trabajadores no
@@ -317,7 +343,8 @@ equipo de Coddvisor`.
 > al panel interno del sitio www.coddvisor.com, y dejar constancia de quién
 > atendió cada pedido, pregunta o reclamo y de cada cambio en el equipo. Se
 > guarda el nombre, el correo y el rol de cada integrante y de cada persona
-> invitada, y el historial de lo que hizo en el panel.
+> invitada, su contraseña cifrada y el historial de lo que hizo en el panel; y
+> se le envía por correo la invitación y el enlace para crear su contraseña.
 
 **VI. Flujo transfronterizo:**
 
@@ -339,21 +366,26 @@ ni Estados Unidos tienen una declaración de nivel adecuado de la autoridad
 excepción. La ley da las excepciones en su art. 15 y el reglamento, la
 garantía en su art. 20.1. Así queda cada banco:
 
-| Banco | Base | Qué la sostiene |
+| Envío | Base | Qué la sostiene |
 |---|---|---|
-| 4. Cuentas y negocios | **Excepción de la ley** (art. 15.4): el envío es necesario para el contrato del que la persona es parte, «incluyendo lo necesario para actividades como la autentificación de usuario, mejora y soporte del servicio» | Las condiciones del servicio que acepta quien abre su cuenta |
-| 1, 2, 3 y 5 | **Garantía contractual** (reglamento, art. 20.1): «cláusulas contractuales modelo u otros instrumentos jurídicos en los que se establezcan cuando menos las mismas obligaciones» | El contrato de tratamiento de datos que cada proveedor firmó con Coddvisor al aceptar sus condiciones (Supabase, Cloudflare, Resend y Zoho tienen uno) |
+| A Supabase, Cloudflare, Resend y Zoho, en los cinco bancos | **Garantía contractual** (reglamento, art. 20.1): «cláusulas contractuales modelo u otros instrumentos jurídicos en los que se establezcan cuando menos las mismas obligaciones» | El contrato de tratamiento de datos de cada proveedor, que forma parte de sus condiciones del servicio: el de Supabase dice que «forma parte» de ellas, sin firma aparte |
+| A WhatsApp, en los bancos 1 y 5 | **Consentimiento** (Ley 29733, art. 15.7) | La persona deja su número para que le escriban por WhatsApp. Vale si el formulario y el aviso de privacidad dicen que se le escribirá por WhatsApp y que WhatsApp está en Estados Unidos: el aviso nuevo tiene que decirlo |
+| Las cuentas del sistema (banco 4), además | **Excepción del contrato** (Ley 29733, art. 15.4): lo necesario para el contrato del que la persona es parte, «incluyendo lo necesario para actividades como la autentificación de usuario, mejora y soporte del servicio» | Las condiciones del servicio del sistema, que **todavía no existen** (sección 9). Mientras tanto, el banco 4 se sostiene en la garantía de la primera fila |
 
-Para los bancos 1, 2, 3 y 5 no sirve la excepción del contrato: quien deja un
-pedido, un reclamo o una pregunta todavía no es parte de un contrato con
+La excepción del contrato no sirve para los bancos 1, 2, 3 y 5, ni para quien
+solo intenta entrar al sistema: esas personas no son parte de un contrato con
 Coddvisor, y el libro de reclamaciones lo exige la ley, así que tampoco cabe
-pedir permiso. Lo que hace falta, entonces, es **guardar una copia fechada del
-contrato de tratamiento de datos de cada proveedor** (un PDF de su página
-legal, con la fecha en que se descargó) junto con las constancias. Es lo que
-se muestra si la autoridad fiscaliza. Si algún día se quiere el camino más
-seguro, la autoridad adoptó unas cláusulas modelo (RD 74-2022-JUS/DGTAIPD,
-[nota del Ministerio de Justicia](https://www.gob.pe/institucion/minjus/noticias/663844-peru-aprueba-guia-de-implementacion-para-la-transferencia-internacional-de-datos-personales-en-linea-con-estandares-internacionales));
-con proveedores de este tamaño no se negocian, así que no se recomiendan hoy.
+pedir permiso. Por eso la base común es la garantía del art. 20.1, que es el
+criterio de esta guía: el reglamento no dice qué instrumento basta, y estos
+contratos obligan a cada proveedor a usar los datos solo para Coddvisor, a
+protegerlos y a borrarlos al terminar. Lo que hace falta es **guardar una
+copia fechada del contrato de tratamiento de datos de cada proveedor** (un PDF
+de su página legal, con la fecha en que se descargó) junto con las
+constancias. Es lo que se muestra si la autoridad fiscaliza. El camino más
+seguro serían las cláusulas modelo que adoptó la autoridad (RD
+74-2022-JUS/DGTAIPD,
+[nota del Ministerio de Justicia](https://www.gob.pe/institucion/minjus/noticias/663844-peru-aprueba-guia-de-implementacion-para-la-transferencia-internacional-de-datos-personales-en-linea-con-estandares-internacionales)),
+pero estos proveedores no las firman con un cliente de este tamaño.
 
 **WhatsApp va declarado** en los bancos 1 y 5. La ley llama flujo
 transfronterizo a la transferencia a un destinatario en otro país «sin
@@ -378,8 +410,10 @@ es un «Modificar banco de datos», gratis y automático, con el código del ban
   ([comunidad-etapa-3.md](comunidad-etapa-3.md), sección 20); y la del banco
   4, porque las mismas cuentas sirven para entrar a la comunidad. Es una
   modificación y no un banco nuevo: son las mismas personas, los usuarios de
-  la página web, con la misma finalidad de publicar preguntas y respuestas.
-  Responde la pregunta 1 de la P5 en [comunidad-normas.md](comunidad-normas.md).
+  la página web, y la finalidad de fondo es la misma, publicar preguntas y
+  respuestas. Lo que las etapas 3 y 4 suman (seguir temas, el correo del día,
+  los perfiles) entra como fines nuevos en esa misma modificación. Responde la
+  pregunta 1 de la P5 en [comunidad-normas.md](comunidad-normas.md).
 - **Un proveedor nuevo recibe datos fuera del Perú** (el operador de
   comprobantes, la sincronización con el celular, un proveedor de IA): se
   modifica la sección VI del banco que lo use, antes del primer dato, como
@@ -479,8 +513,9 @@ se hace solo en el SIPDP.
 ## 7. Las citas, comprobadas contra el texto oficial
 
 Texto leído: el D.S. 016-2024-JUS tal como salió en El Peruano el sábado 30 de
-noviembre de 2024. Rige desde el 31 de marzo de 2025 (primera disposición
-complementaria final: 120 días calendario después de publicado). El reglamento
+noviembre de 2024. Rige desde el 31 de marzo de 2025, como dicen las fichas
+oficiales (la primera disposición complementaria final da 120 días calendario
+desde la publicación). El reglamento
 anterior, el D.S. 003-2013-JUS, solo rige lo ocurrido antes de esa fecha
 (primera disposición complementaria transitoria). Ningún documento del
 repositorio cita la numeración del reglamento anterior.
@@ -502,9 +537,10 @@ No hay que corregir ninguna. Dos precisiones para quien cite después:
   cuando se crea el banco (art. 42.1). El «plazo, sin confirmar» de
   [comunidad-riesgos-legales.md](comunidad-riesgos-legales.md) tiene respuesta:
   no hay plazo de gracia.
-- **Lo que cuesta no hacerlo.** Una infracción leve se multa con 0,5 a 5 UIT
-  (Ley 29733, art. 39): con la UIT de 2026 (S/ 5 500), de S/ 2 750 a S/ 27 500.
-  Una grave, hasta 50 UIT.
+- **Lo que cuesta no hacerlo.** Una infracción leve se multa con 0.5 a 5 UIT
+  (Ley 29733, art. 39): con la UIT de 2026 (S/ 5 500, D.S. 301-2025-EF), de
+  S/ 2 750 a S/ 27 500. Una grave, hasta 50 UIT. La multa no pasa del 10 % de
+  los ingresos brutos del año anterior (mismo artículo).
 
 ## 8. Los bancos, leídos en el código
 
@@ -542,24 +578,36 @@ aparte, o si los cupos empiezan a usarse para otra cosa, como estadísticas.
 No cambian lo que se escribe en el SIPDP, pero sí lo que una fiscalización
 después de inscribir podría comparar:
 
+- **El sistema y el panel del equipo no tienen aviso de privacidad ni
+  condiciones del servicio.** El aviso de `/privacidad/` cubre el formulario,
+  las preguntas, el libro y las visitas del sitio. A quien tiene una cuenta en
+  `app.coddvisor.com` (banco 4) o en el panel (banco 5) nadie le informa lo que
+  pide la ley (Ley 29733, art. 18). Hoy son cuentas del equipo; antes de que
+  entre el primer negocio de fuera, el sistema necesita su aviso y sus
+  condiciones, que además sostienen la excepción del contrato (sección 3).
+
 - **Lo que el aviso promete borrar no se borra solo.** Los pedidos, a los doce
   meses: ningún código los borra, el `web/LEEME.md` pide revisarlos a mano cada
   mes. Las hojas del libro, a los dos años: se vacían solo cuando alguien abre
   la pestaña Reclamaciones del panel. El correo de aviso de una pregunta, a los
   60 días: se borra solo cuando llega otra pregunta o el equipo abre la
   pestaña. Y las copias que llegan a `equipo@coddvisor.com` (Zoho) no tienen
-  plazo.
+  plazo. No borrar un dato cuando vence su plazo es infracción leve
+  (reglamento, art. 132.3).
 - **Los pedidos de antes del 24 de noviembre** quedaron en la base D1
   `coddvisor-contacto` de Cloudflare. El `web/LEEME.md` dice que ya no se usa,
-  no que se haya borrado.
+  no que se haya borrado. Por eso la sección VI del banco 1 la declara. Si se
+  confirma que están copiados en Supabase y se vacía la base D1, se modifica
+  esa fila.
 - **Dos columnas del sistema sin la marca de dato personal** (regla BD-13):
   `nucleo.establecimiento.nombre`, que recibe el nombre del negocio, y
   `nucleo.empresa.regimen_codigo`. El régimen de una persona natural deja ver
   su rango de ingresos, y la ley cuenta los ingresos entre los datos sensibles
   (Ley 29733, art. 2.5).
 - **[datos-personales.md](datos-personales.md) quedó atrás.** No tiene el libro
-  de reclamaciones, el equipo del panel, la comunidad ni Turnstile, que se
-  encendió el 27-nov. Y dice que el sistema guarda la IP de cada entrada: la
+  de reclamaciones, el equipo del panel ni la comunidad, y pone la prueba de
+  que no es un robot entre «los que llegan después», aunque Turnstile funciona
+  desde el 27-nov. Y dice que el sistema guarda la IP de cada entrada: la
   tabla existe, pero nadie la escribe todavía.
 - **El proyecto del sitio se llama `coddvisor` en el código**
   (`web/servidor/supabase.js`); [datos-personales.md](datos-personales.md) lo
@@ -585,3 +633,6 @@ Todas leídas el 29 de noviembre de 2026.
 - [Solicitar certificado de vigencia de poder otorgado por persona jurídica](https://www.gob.pe/380), SUNARP, último cambio 17-feb-2025.
 - [Data Processing Addendum de Supabase](https://supabase.com/legal/customer-resources/data-processing-addendum), versión 1 del 1-ago-2026: el contrato es con Supabase Pte. Ltd.
 - [Data Processing Addendum de Resend](https://resend.com/legal/dpa): el contrato es con Plus Five Five, Inc.
+- [Condiciones del servicio de WhatsApp](https://www.whatsapp.com/legal/terms-of-service): fuera de Europa, el servicio lo da WhatsApp LLC.
+- [Empresas con que contrata Zoho](https://www.zoho.com/legal/zoho-contracting-entities.html), según el país del cliente.
+- [Vigencia Express: ¿Necesitas nuevamente una Vigencia de Poder?](https://www.gob.pe/institucion/sunarp/campa%C3%B1as/147266-vigencia-express-necesitas-nuevamente-una-vigencia-de-poder), SUNARP, último cambio 26-nov-2026.
