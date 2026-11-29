@@ -21,5 +21,5 @@ export {
   casos, perfilDeLaCuenta, presentaciones, sacarUnaDeLaTanda, type Caso, type PerfilDeLaCuenta, type Presentacion,
 } from "./datos/puertas.ts";
 export {
-  copiasEnCirculacion, quitarDeGuia, recibirDeGuia, tambienDeGuia, terminarLaCopia, tomarLaCopia, type CopiaTomada, type PreguntaDelSitio,
+  apartarDeGuia, copiasEnCirculacion, quitarDeGuia, recibirDeGuia, tambienDeGuia, terminarLaCopia, tomarLaCopia, type CopiaTomada, type PreguntaDelSitio,
 } from "./datos/copia.ts";
