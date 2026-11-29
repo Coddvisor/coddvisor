@@ -142,6 +142,9 @@ export const CAMINO_DEL_ICONO = "/favicon.ico";
 /** Adonde lleva la raíz de app.coddvisor.com: a entrar, como en el modo de prueba local. */
 export const PORTADA_DEL_PANEL = "/entrar/";
 
+/** Con qué estado lleva la raíz a la portada: 303, «véase otra» (RFC 9110, sección 15.4.4), que el navegador sigue siempre con GET. */
+export const ESTADO_HACIA_LA_PORTADA = 303;
+
 /**
  * Cómo empiezan las cookies de Coddvisor: las del panel
  * (aplicaciones/servicio/rutas/http.ts) y la de la comunidad que llega con
