@@ -469,7 +469,10 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    publicado antes de aplicar esta migración, y con quién es responsable de los datos y su domicilio
    en `servidor/titular.js` (reglamento de la Ley 29733, art. 6.1.1). Hoy está vacío porque la empresa
    todavía no está constituida: se llena con la persona natural o con la empresa, y el aviso lo muestra
-   solo. **Y antes, lo que pide la ley para copiar a otra base**
+   solo. La versión `2026-11-29.3` dice que las preguntas de las guías se mostrarán en la comunidad
+   «más adelante» y que el aviso lo dirá: **al encender la copia, el aviso pasa a decir que ya se
+   muestran**, con una versión nueva en `servidor/privacidad.js` (sección «Su pregunta en la
+   comunidad»). **Y antes, lo que pide la ley para copiar a otra base**
    (reglamento de la Ley 29733, D.S. 016-2024-JUS): inscribir o modificar en el Registro Nacional de
    Protección de Datos Personales el banco de datos de las preguntas y el de la comunidad (arts. 42.1
    y 44), y comunicar a la autoridad el envío de datos a Brasil (art. 21.2). Desde que se aplica, la
