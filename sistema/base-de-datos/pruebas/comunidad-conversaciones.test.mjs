@@ -265,7 +265,10 @@ let aperturasDeLaMigracion;
 before(async () => {
   db = await crearBase();
   await instalarLlaveDePrueba(db);
-  aperturasDeLaMigracion = (await db.query('select count(*)::int as n from comunidad.apertura')).rows[0].n;
+  aperturasDeLaMigracion = {
+    filas: (await db.query('select pais_codigo, permite_leer, permite_escribir from comunidad.apertura order by pais_codigo, vigente_desde_en')).rows,
+    peru: (await db.query(`select comunidad.permite_leer('PE') as leer, comunidad.permite_escribir('PE') as escribir`)).rows[0],
+  };
   // La comunidad del Perú, abierta para leer y escribir mientras corren las pruebas.
   // Desde now(): más nueva que la fila de cualquier migración que abra el Perú,
   // porque rige la más reciente. La base en memoria mide la hora en milésimas:
@@ -1315,8 +1318,10 @@ describe('los números con que nace', () => {
     assert.equal(configuracion, 'spanish');
   });
 
-  test('la migración no abre la comunidad: no trae ninguna apertura', async () => {
-    assert.equal(aperturasDeLaMigracion, 0);
+  test('las migraciones abren el Perú solo para leer, y ningún otro país', async () => {
+    // Abrir para escribir es otra fila, en otra migración que aprueba la fundadora (etapa 4).
+    assert.deepEqual(aperturasDeLaMigracion.filas, [{ pais_codigo: 'PE', permite_leer: true, permite_escribir: false }]);
+    assert.deepEqual(aperturasDeLaMigracion.peru, { leer: true, escribir: false });
     const [{ leer: lee, escribir }] = await leer(`select comunidad.permite_leer('XX') as leer, comunidad.permite_escribir('XX') as escribir`);
     assert.deepEqual([lee, escribir], [false, false]);
   });

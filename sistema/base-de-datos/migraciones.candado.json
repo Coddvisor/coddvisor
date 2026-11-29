@@ -29,5 +29,6 @@
   "20261128232000_comunidad_perfil_reservado.sql": "39553d291f9b2293fe4a056e0ff2b616f9c50b83ee9d0eab1ff66ee768b06404",
   "20261128234000_segundo_paso_para_lo_grave.sql": "f1d3f0ecfac4c29a5d38ef7f8a89cd00d18677886f73292cff974696ebb285b4",
   "20261129120000_comunidad_carga_del_equipo.sql": "459e786f6d111cc7619003186cf565c1243edcef92ff034968df0b77b02ad6a9",
-  "20261129130000_comunidad_copia_de_las_guias.sql": "7dc5fc2c96181f102f9f26db74cc9e47f25d7a0dd55db234871f6f349dcf82b4"
+  "20261129130000_comunidad_copia_de_las_guias.sql": "7dc5fc2c96181f102f9f26db74cc9e47f25d7a0dd55db234871f6f349dcf82b4",
+  "20261129200000_comunidad_se_lee_en_peru.sql": "cc78da8d7273628faedbd8a11118f2e677672cde1203293a57bb91041e24eee7"
 }
