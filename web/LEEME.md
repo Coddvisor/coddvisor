@@ -102,6 +102,9 @@ Reglas de toda herramienta:
    las laborales en `laboral.js` y la del inventario en `inventario-cuenta.js`.
    `laboral.js` trae además las piezas de pantalla que comparten las
    laborales («S/ 0.00» sin la cuenta de antes, la ficha de los botones).
+   Los montos de todas las herramientas están en `montos.js` (regla 7). Leer
+   lo escrito y escribirlo en soles no tocan la página. El número grande que
+   cuenta sí: escribe en ella y usa el reloj y la animación.
    Cada pantalla lee los campos, pide la cuenta, decide qué mensaje sale y
    pinta. Las pruebas de cada herramienta están en
    `pruebas/<herramienta>.test.mjs`: cargan la cuenta tal cual la recibe el

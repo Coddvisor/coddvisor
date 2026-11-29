@@ -6,7 +6,9 @@
 
    Promete:
    - Los montos entran y salen en céntimos (números enteros), como en todas las cuentas.
-   - Leer y escribir no tocan la página. contar y escribir son las piezas del número grande.
+   - M.conPunto, M.centimos, M.numero y M.soles no tocan la página: reciben un dato y devuelven otro.
+   - M.contar y M.escribir sí la tocan: escriben en el número grande. M.contar además usa el reloj
+     (performance.now) y la animación (requestAnimationFrame).
    - Si este archivo no llegó, ninguna cuenta se registra y la pantalla dice «No cargó la cuenta».
      Nunca queda una cuenta a medias.
 
