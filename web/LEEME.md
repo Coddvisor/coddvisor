@@ -438,7 +438,38 @@ Líder y Administrador; se cambia en Configuración):
   historial (`sitio.preguntas_cambios`) dice quién y cuándo, sin guardar el texto anterior.
 - **Archivar por…** (spam, ofensiva, no es del tema, datos personales, repetida, otro): deja de
   verse y se borra el correo de aviso. **Devolver** la trae de vuelta. Nada se borra.
+- **Quitar a pedido de quien la hizo**: solo cuando la persona lo pidió. No se deshace (ver «Quitar
+  una pregunta a pedido»).
 - **¿Le sirvió la guía?** de los últimos 30 días y **lo que les faltó**.
+
+### Quitar una pregunta a pedido
+
+El aviso de privacidad (`src/pages/privacidad.astro`, «Cuánto tiempo los guardamos») promete que una
+pregunta que se quita a pedido de quien la hizo deja de verse en la guía y en la comunidad, se guarda
+sin publicarse por si alguien reclama, y a los dos años se borran su texto y su firma (Código Civil,
+art. 2001 inc. 4; reglamento de la Ley 29733, arts. III.2 y 82.3). Lo cumple la base del sitio
+(migración `20261129050000_sitio_preguntas_quitadas_a_pedido.sql`):
+
+- El botón llama a `sitio_quitar_pregunta_a_pedido`, que la archiva con el motivo `a_pedido`. Desde
+  ahí la base no la deja cambiar: nadie la devuelve, la responde ni la corrige, ni desde el panel ni
+  a mano. El panel no la vuelve a listar, y el enlace propio de la persona dice que se quitó, sin el
+  texto. Si alguien reclama, la ve el dueño del proyecto en el editor de Supabase (esquema `sitio`).
+- Los dos años son un parámetro legal (`sitio.parametros_legales`, `preguntas_quitadas_anios_bloqueo`),
+  como los del libro, y se cuentan desde que se quitó, con el valor que regía ese día. Al abrir la
+  pestaña Preguntas, la base vacía el texto, la firma y la respuesta de lo que ya pasó sus años, y
+  anota `olvidada_en`. Si nadie abre la pestaña, el borrado espera a que alguien la abra.
+- La comunidad la deja de mostrar en su copia siguiente (cada hora): la lista que lee solo trae las
+  publicadas. La comunidad no guarda nada de lo que el sitio deja de publicar.
+- **Lo que no hace sola:** la pregunta sigue en el HTML de la guía hasta que se vuelve a publicar el
+  sitio. Después de quitarla, hay que volver a publicar el sitio ese mismo día (el panel lo recuerda),
+  y revisar la guía y la comunidad antes de confirmárselo a la persona. Tampoco encuentra una pregunta
+  que ya no está entre las 50 publicadas o las 20 archivadas más nuevas del panel.
+
+**Para encenderlo:** aplicar `supabase/migraciones/20261129050000_sitio_preguntas_quitadas_a_pedido.sql`
+con el conector, después de aprobar su solicitud, y antes de publicar el aviso que lo promete. No toca
+nada del libro de reclamaciones: se puede aplicar antes que la del sello y la del aviso de tope
+(`pruebas/preguntas-para-la-comunidad.test.mjs` lo exige). No hace falta volver a publicar el sitio
+para la base, pero sí para que el panel tenga el botón.
 
 ### Topes y ajustes
 

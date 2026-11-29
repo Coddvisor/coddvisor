@@ -943,6 +943,7 @@
   $$('[data-pestana]').forEach(function (b) { b.addEventListener('click', function () { abrir(b.dataset.pestana); }); });
 
   function cuando(t) { return new Date(t).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }); }
+  function fechaCorta(t) { return new Date(t).toLocaleDateString('es-PE', { dateStyle: 'long' }); }
   function respuesta(caja, exito, despues) {
     return function (r) {
       if (r.estado === 401) { location.replace('/equipo/entrar/'); return; }
@@ -1299,6 +1300,21 @@
       devolver.addEventListener('click', function () { enviar('sitio_archivar_pregunta', { p_id: q.id, p_motivo: null }, 'Devuelta.'); });
       acc.appendChild(devolver);
     }
+
+    // Quitar a pedido de quien preguntó (aviso de privacidad, «Cuánto tiempo los guardamos»). No se
+    // deshace: la base no la deja volver, y a los dos años borra su texto y su firma.
+    var quitar = el('button', 'boton-2', 'Quitar a pedido de quien la hizo');
+    quitar.type = 'button';
+    quitar.addEventListener('click', function () {
+      if (!window.confirm('Úselo solo si quien la hizo pidió quitarla. Deja de verse en la guía ahora y en la comunidad en su copia siguiente, dentro de una hora. '
+        + 'No se puede devolver: la guardamos sin publicarla dos años y después se borran su texto y su firma. ¿Seguir?')) return;
+      enviar('sitio_quitar_pregunta_a_pedido', { p_id: q.id }, function (c) {
+        return 'Quitada a su pedido. Ya no se ve en la guía y, dentro de una hora, tampoco en la comunidad: revise las dos antes de confirmárselo. '
+          + 'Sigue en el HTML de la guía hasta que se vuelva a publicar el sitio: pídalo hoy.'
+          + (c.se_olvida_desde ? ' Su texto y su firma se borran el ' + fechaCorta(c.se_olvida_desde) + '.' : '');
+      });
+    });
+    acc.appendChild(quitar);
     li.appendChild(acc);
     li.appendChild(aviso);
     return li;
