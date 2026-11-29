@@ -76,9 +76,11 @@
 
   /* ---------- Números ---------- */
   /** Texto escrito → céntimos. Acepta coma o punto como decimal, comas de miles y el «S/» o «S/.»
-      delante (EX-13). 0 si no es un monto. */
+      delante (EX-13); el punto del símbolo, solo pegado a la barra: el de «S/ .50» es el decimal. Es
+      la regla de las laborales y del cierre de caja (pruebas/montos-iguales.test.mjs). 0 si no es un
+      monto. */
   I.centimos = function (texto) {
-    var s = String(texto || '').replace(/\s/g, '').replace(/^s\/\.?/i, '');
+    var s = String(texto || '').replace(/^\s*s\s*\/\.?/i, '').replace(/\s/g, '');
     if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
     else s = s.replace(',', '.');
     var n = parseFloat(s);

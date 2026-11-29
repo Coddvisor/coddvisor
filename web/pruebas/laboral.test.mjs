@@ -25,6 +25,9 @@ test('lo escrito se lee como lo escribe una persona', () => {
   assert.equal(L.centimos('S/. 1,500.50'), 150050, 'con el símbolo de antes, «S/.»');
   assert.equal(L.centimos('S/.1500.50'), 150050);
   assert.equal(L.centimos('s/. 12,50'), 1250);
+  // El punto del «S/.» va pegado a la barra: el de «S/ .50» es el punto decimal, cincuenta céntimos.
+  assert.equal(L.centimos('S/ .50'), 50);
+  assert.equal(L.centimos('S /. 1500'), 150000);
   assert.equal(L.centimos(' 1230 '), 123000);
   assert.equal(L.centimos('1.15'), 115, 'sin errores de decimales');
   assert.equal(L.centimos(''), 0);

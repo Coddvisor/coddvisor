@@ -16,11 +16,12 @@
 
   /* ---------- Números ---------- */
   /** Lo escrito → céntimos, como lo escribe una persona (EX-13): «1500,50», «1500.50», «1,500.50»,
-      «S/ 1,500.50» y «S/. 1,500.50» son lo mismo. La coma es de miles solo si van grupos de tres
-      cifras («1,500»); si no, es la coma decimal. Es la regla del IGV y del cierre de caja. 0 si no es
-      un monto. */
+      «S/ 1,500.50» y «S/. 1,500.50» son lo mismo. El símbolo se quita antes que los espacios, y su
+      punto solo si va pegado a la barra: el de «S/ .50» es el decimal. La coma es de miles solo si van
+      grupos de tres cifras («1,500»); si no, es la coma decimal. Es la regla del IGV y del cierre de
+      caja (pruebas/montos-iguales.test.mjs). 0 si no es un monto. */
   L.centimos = function (t) {
-    var s = String(t == null ? '' : t).replace(/\s/g, '').replace(/^s\/\.?/i, '');
+    var s = String(t == null ? '' : t).replace(/^\s*s\s*\/\.?/i, '').replace(/\s/g, '');
     if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
     else s = s.replace(',', '.');
     var n = parseFloat(s);
