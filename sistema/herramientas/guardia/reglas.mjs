@@ -18,8 +18,9 @@
 //   los únicos que lo reciben como dato (para pasárselo al controlador);
 // - una pieza de Node pedida por un nombre armado al correr (globalThis[nombre]) o una que
 //   Deno no trae y no está en la lista de PO-01: la prueba en Deno, cuando exista, la atrapa;
-// - un método propio que se llama waitUntil, recibe una promesa y no devuelve nada, pero no la
-//   espera: PR-01 lo toma por el del contexto de la plataforma.
+// - en el repartidor (aplicaciones/repartidor/), un método propio que se llama waitUntil,
+//   recibe una promesa y no devuelve nada, pero no la espera: PR-01 lo toma por el del
+//   contexto de la plataforma. Fuera del repartidor, PR-01 no acepta ningún waitUntil.
 
 import path from 'node:path';
 import ts from 'typescript';
@@ -46,7 +47,7 @@ export const REGLAS = {
   'PL-02': 'La plata no se ordena, se busca ni se desarma como un objeto cualquiera',
   'PL-03': 'Los valores con marca nacen solo en su archivo',
   'PL-04': 'Los decimales de una moneda son un dato: monedaDesdeCatalogo no se llama con valores escritos a mano',
-  'PR-01': 'Toda promesa está bajo await, return, Promise.all o Promise.allSettled, o se le entrega sola al waitUntil de la plataforma',
+  'PR-01': 'Toda promesa está bajo await, return, Promise.all o Promise.allSettled, o, solo en el repartidor, se le entrega sola al waitUntil de la plataforma',
   'PR-02': 'Dentro de try, una promesa se devuelve con await',
   'PR-03': 'Una función asíncrona no se pasa donde nadie la espera',
   'SV-01': 'El texto de una consulta es un literal, nunca se arma: los datos y las firmas viajan como parámetros',
@@ -118,7 +119,7 @@ export function revisarPrograma({ programa, archivos, tipos, options, host }, { 
       if (pura) pureza(n, anotar, tipos, programa);
       if (portatil) portabilidad(n, anotar, tipos);
       plata(n, archivo, anotar, tipos);
-      promesas(n, anotar, tipos);
+      promesas(n, archivo, anotar, tipos);
       consultas(n, archivo, anotar, tipos);
       ts.forEachChild(n, mirar);
     };
@@ -458,7 +459,7 @@ const dentroDeTry = (n) => {
   return false;
 };
 
-function promesas(n, anotar, tipos) {
+function promesas(n, archivo, anotar, tipos) {
   const comoValor = ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ((ts.isIdentifier(n) || ts.isPropertyAccessExpression(n)) && (n.parent?.arguments?.includes(n) || ((ts.isVariableDeclaration(n.parent) || ts.isPropertyAssignment(n.parent)) && n.parent.initializer === n) || ts.isReturnStatement(n.parent)));
   if (comoValor) {
     const firmas = tipos.getTypeAtLocation(n).getCallSignatures();
@@ -487,18 +488,25 @@ function promesas(n, anotar, tipos) {
   if (!promesa && esArgumentoDeReunir(n)) return;
   if (ts.isSpreadElement(p) && ts.isArrayLiteralExpression(p.parent) && esArgumentoDeReunir(p.parent)) return;
   if (ts.isArrayLiteralExpression(p)) return; // la lista es la que se mira
-  if (promesa && seLaEntregaALaPlataforma(n, tipos)) return;
+  if (promesa && seLaEntregaALaPlataforma(n, archivo, tipos)) return;
   anotar('PR-01', n, n.getText().slice(0, 60));
 }
 
-// PR-01 acepta una entrega más: la promesa que se le da, sola, al waitUntil del
-// contexto del pedido (el ExecutionContext de un Worker de Cloudflare). La
-// plataforma la espera después de responder: es su forma de esperarla
-// (developers.cloudflare.com/workers/runtime-apis/context/). Se reconoce por lo
-// que es: un método waitUntil que pide una promesa y no devuelve nada.
-// (Cambio del 28-nov-2026, el repartidor de la comunidad.)
+// PR-01 acepta una entrega más, y solo en el repartidor: la promesa que se le da,
+// sola, al waitUntil del contexto del pedido (el ExecutionContext de un Worker de
+// Cloudflare). La plataforma la espera después de responder: es su forma de
+// esperarla (developers.cloudflare.com/workers/runtime-apis/context/). Se
+// reconoce por lo que es: un método waitUntil que pide una promesa y no devuelve
+// nada. Solo vale en aplicaciones/repartidor/, que no toca la base. En un módulo
+// o en el servicio, lo que corre después de responder corre fuera de la
+// transacción del pedido, justo lo que PR-01 impide; y la función de Supabase
+// también trae un waitUntil con esa forma (EdgeRuntime.waitUntil). (Cambios del
+// 28-nov-2026: el repartidor de la comunidad, y su segunda revisión, que la
+// encontró valiendo en todo el sistema.)
 const ESPERA_DESPUES_DE_RESPONDER = 'waitUntil';
-function seLaEntregaALaPlataforma(n, tipos) {
+const DONDE_SE_ESPERA_DESPUES_DE_RESPONDER = 'aplicaciones/repartidor/';
+function seLaEntregaALaPlataforma(n, archivo, tipos) {
+  if (!archivo.startsWith(DONDE_SE_ESPERA_DESPUES_DE_RESPONDER)) return false;
   const llamada = n.parent;
   if (!ts.isCallExpression(llamada) || llamada.arguments.length !== 1 || llamada.arguments[0] !== n) return false;
   if (!ts.isPropertyAccessExpression(llamada.expression) || llamada.expression.name.text !== ESPERA_DESPUES_DE_RESPONDER) return false;

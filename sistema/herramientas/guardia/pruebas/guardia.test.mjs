@@ -69,6 +69,12 @@ bien([as('return await g();'), as('return g();'), as('const r = await g(); retur
 const CONTEXTO = { en: 'aplicaciones/repartidor', cabeza: 'declare function g(): Promise<number>;\ndeclare const ctx: { waitUntil(p: Promise<unknown>): void };\ndeclare const otro: { waitUntil(p: Promise<unknown>): Promise<void> };\ndeclare const suelto: { waitUntil(p: unknown): void };\ndeclare const dos: { waitUntil(p: Promise<unknown>, q?: number): void };\ndeclare const raro: { esperar(p: Promise<unknown>): void };\n' };
 bien([as('ctx.waitUntil(g()); return 1;'), as('ctx.waitUntil((g())); return 1;'), as('ctx.waitUntil(Promise.allSettled([g(), g()])); return 1;')], CONTEXTO);
 mal('PR-01', [as('otro.waitUntil(g()); return 1;'), as('suelto.waitUntil(g()); return 1;'), as('dos.waitUntil(g(), 1); return 1;'), as('raro.esperar(g()); return 1;'), as('const w = ctx.waitUntil.bind(ctx); w(g()); return 1;')], CONTEXTO);
+// Solo en el repartidor, que no toca la base (segunda revisión de la #137). En un módulo o en el servicio, lo que
+// corre después de responder corre fuera de la transacción del pedido: ni un waitUntil propio que suelta la
+// promesa, ni el de la función de Supabase, que tiene la misma forma.
+const SUELTA = 'const ctx = { waitUntil(_p: Promise<unknown>): void { /* la suelta */ } };\n';
+mal('PR-01', [as('ctx.waitUntil(sql`delete from ventas.x`); return 1;'), as('ctx.waitUntil(g()); return 1;')], { en: 'modulos/ventas/datos', cabeza: `${SQL.cabeza}${SUELTA}` });
+mal('PR-01', [as('EdgeRuntime.waitUntil(g()); return 1;'), as('ctx.waitUntil(g()); return 1;')], { en: 'aplicaciones/servicio', cabeza: `declare function g(): Promise<number>;\ndeclare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };\n${SUELTA}` });
 
 // ---------- Fronteras ----------
 const filas = leerModulos();
