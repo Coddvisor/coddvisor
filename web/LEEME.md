@@ -418,7 +418,9 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    muestra antes).
 4. Aplicar también `supabase/migraciones/20261129003000_sitio_preguntas_lo_que_se_publica.sql`, con el
    mismo conector y después de aprobar su solicitud: hace que la base publique cada pregunta con la
-   regla de la página. No hace falta volver a publicar el sitio.
+   regla de la página. No hace falta volver a publicar el sitio. Se aplicó el 28-nov-2026 (hora de
+   Lima), antes que la del sello del libro, aunque su archivo va después (ver «Libro de
+   reclamaciones», «Para encenderlo», paso 4).
 
 ## Libro de reclamaciones
 
@@ -552,7 +554,20 @@ Cloudflare cambia las IPv6 por IPv4 inventadas y el cupo por grupo pierde sentid
 4. Aplicar las migraciones `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` y,
    después, `supabase/migraciones/20261129000000_sitio_libro_sello.sql` en el proyecto del sitio,
    como las demás del sitio y con la aprobación de la fundadora. Hasta entonces, la página se ve y al
-   enviar muestra la hoja para mandarla por correo.
+   enviar muestra la hoja para mandarla por correo. La del libro se aplicó el 28-nov-2026. La del
+   sello va **recién cuando el paso 3 esté completo**: el sello en los dos lugares y el sitio
+   publicado de nuevo. Si se aplica antes, todas las hojas cuentan como sin sello: ninguna copia sale
+   por correo y, pasadas 10 en un día, las demás ya no entran al libro.
+
+   **En la base, la del sello va después de la de las preguntas.** La de las preguntas
+   (`20261129003000_sitio_preguntas_lo_que_se_publica.sql`) se aplicó el 28-nov-2026 (hora de Lima),
+   antes que la del sello, aunque su archivo va después. No cambia lo que hacen: tocan cosas
+   distintas, y el 28-nov-2026 las pruebas del sitio pasaron con los dos órdenes. Lo que sí hay que
+   cuidar: la del sello reemplaza enteras `public.sitio_registrar_reclamacion` y
+   `public.sitio_reclamaciones_equipo`, y la regla de motivos de `sitio.reclamacion_envios`. Si una
+   migración nueva cambiara una de ellas y se aplicara antes, la del sello borraría ese cambio al
+   aplicarse, y las pruebas no lo verían: aplican los archivos por nombre, y la del sello va antes.
+   Si hace falta cambiar una, primero van el paso 3 y la del sello.
 5. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
 6. Probar con una hoja propia y responderla desde el panel. Esa hoja queda en el libro con su número:
    en la respuesta, diga que fue una prueba del equipo. Si la copia llega, el sello funciona.
