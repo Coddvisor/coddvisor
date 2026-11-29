@@ -127,7 +127,9 @@
 .ver-estado { margin-top:10px; padding:18px; border-radius:18px; background:var(--superficie); transition:background-color .5s var(--suave); }
 .ver-estado[data-e="cuadra"] { background:var(--correcto-fondo); }
 .ver-estado[data-e="falta"] { background:var(--error-fondo); }
-.ver-estado[data-e="sobra"] { background:var(--ambar-claro); }
+/* «Sobra» va sobre el fondo de aviso: el ámbar claro es solo de la franja de marca y no lleva texto
+   (colores.css), y el ámbar tostado sobre él no llegaba a 4.5 en letra chica. */
+.ver-estado[data-e="sobra"] { background:var(--aviso-fondo); }
 .ver-v { font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1.1; }
 .ver-estado[data-e="cuadra"] .ver-v { color:var(--correcto); }
 .ver-estado[data-e="falta"] .ver-v { color:var(--error); }
@@ -143,6 +145,34 @@
 .pista--hay .pista span { background:var(--franja); }
 .ver-dif { margin-top:16px; display:flex; justify-content:space-between; align-items:baseline; padding-top:14px; border-top:1px solid var(--borde); font-weight:700; }
 .ver-dif b { font:700 22px var(--mono); }
+/* La cuenta del día (28-nov-2026): cinco pasos, una nota bajo cada casillero que la necesita, el
+   cuadre del celular y la venta del día. Sin «Ventas en efectivo» (data-modo="plata") la venta sale de
+   la plata: se ocultan «debería haber», la diferencia y los signos de la cuenta del cajón. */
+.riel--5 { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+/* Dos columnas: cabe «Ventas en efectivo (si anota cada venta)» en una línea y los casilleros quedan parejos. */
+.paso-campos--2 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.paso-campos + .paso-campos { margin-top:12px; }
+.campo-nota { font-size:13px; line-height:1.4; color:var(--texto-2); }
+/* «(si anota cada venta)» decide qué cuenta hace la hoja: se lee sin forzar la vista. */
+.cierre .campo label small { font-size:13px; }
+.guia-texto .formula + p { margin-top:18px; }
+.ver-estado[data-e="venta"] { background:var(--hielo); }
+.ver-estado[data-e="venta"] .ver-v { color:var(--cobalto); }
+.ver-celular { margin-top:16px; padding:12px 14px; border-radius:14px; background:var(--superficie); }
+.ver-celular p:first-child { display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:14px; font-weight:600; }
+.ver-celular b { font-family:var(--mono); white-space:nowrap; color:var(--cobalto); }
+.ver-celular[data-e="cuadra"] { background:var(--correcto-fondo); }
+.ver-celular[data-e="cuadra"] b { color:var(--correcto); }
+.ver-celular[data-e="falta"] { background:var(--error-fondo); }
+.ver-celular[data-e="falta"] b { color:var(--error); }
+.ver-celular[data-e="sobra"] { background:var(--aviso-fondo); }
+.ver-celular[data-e="sobra"] b { color:var(--ambar-tostado); }
+.ver-celular-l { margin-top:4px; font-size:13px; line-height:1.45; color:var(--texto-2); }
+.ver-total { border:0; padding-top:6px; font-weight:600; }
+.ver-total b { font-size:17px; }
+.cierre[data-modo="plata"] [data-solo-cuadre], .cierre[data-modo="plata"] .ticket .sg { display:none !important; }
+.ticket .sg { font-style:normal; }
+.ticket .celular-t { justify-content:center; font-size:11px; font-weight:700; color:var(--texto-2); }
 .ver-acc { margin-top:18px; display:grid; gap:8px; }
 .ver-acc .btn { width:100%; }
 .enlace-boton { border:0; background:none; color:var(--texto-2); font:500 15px var(--sans); text-decoration:underline; text-underline-offset:3px; cursor:pointer; min-height:40px; }
@@ -223,7 +253,7 @@
 .ticket .estado { margin-top:8px; text-align:center; padding:6px; border-radius:6px; font-weight:700; background:var(--superficie); }
 .ticket .estado[data-e="cuadra"] { background:var(--correcto-fondo); color:var(--correcto); }
 .ticket .estado[data-e="falta"] { background:var(--error-fondo); color:var(--error); }
-.ticket .estado[data-e="sobra"] { background:var(--ambar-claro); color:var(--ambar-tostado); }
+.ticket .estado[data-e="sobra"] { background:var(--aviso-fondo); color:var(--ambar-tostado); }
 .ticket .estado, .ticket .firma { display:block; }
 .ticket .firma { margin-top:26px; border-top:1px solid var(--cobalto); padding-top:4px; text-align:center; font-size:11px; color:var(--texto-2); }
 

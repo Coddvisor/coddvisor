@@ -63,3 +63,7 @@ arquitectura/research_notes/Referencia de dise*o y primer alcance/
 .claude/worktrees/
 .claude/settings.local.json
 .claude/launch.json
+
+# --- Lo que arma un prototipo para subirlo a Cloudflare Pages ---
+# Se vuelve a armar con su herramienta (por ejemplo prototipos/empleos/empaquetar.py).
+prototipos/*/*.zip

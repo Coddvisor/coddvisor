@@ -78,7 +78,9 @@ Lo que le deja una venta es el precio menos lo que le costó el producto. Con es
 
 Para saber cuánto necesita que le deje, junte tres números de un mes:
 
-1. **Lo que vende al mes.** Si no lo anota, saque la venta de cada noche durante una semana, [con la cuenta del cajón](/blog/cuanto-gana/#cómo-sacar-lo-que-vendió-en-el-día). Elija una semana común, sin feriados ni fiestas. Sume los 7 días y multiplique por 4. Si vende menú, multiplique los menús de un día por su precio y por los días que abre.
+1. **Lo que vende al mes.** Si no lo anota, sáquelo de una semana común, sin feriados ni fiestas. Si en su barrio se vende más cuando la gente cobra, en quincena o a fin de mes, no use esa semana. Cada noche, saque lo que vendió en el día, [con la cuenta del cajón](/blog/cuanto-gana/#cómo-sacar-lo-que-vendió-en-el-día). Si vende menú, también puede contar cada noche los menús que vendió y multiplicarlos por su precio.
+
+   Al final de la semana, sume lo que vendió y divídalo entre los días que abrió, aunque sea unas horas. Eso es lo que vende en un día. Multiplíquelo por los días que abre en un mes normal: unos 30 si abre todos los días, aunque esa semana haya cerrado uno. Si descansa un día cada semana, unos 26. Por ejemplo, abrió los 7 días y vendió S/ 2,800: 2,800 ÷ 7 = 400 al día. Al mes, 400 × 30 = **S/ 12,000**.
 2. **Sus gastos del mes:** el alquiler, la luz, el agua, las bolsas y lo demás. Revise la lista de [los gastos que se olvidan](/blog/cuanto-gana/#los-gastos-que-se-olvidan).
 3. **La ganancia que necesita:** lo que su familia necesita llevarse a la casa al mes. Cuente la plata y también los productos, como la comida de la olla. Súmele lo que devuelve de préstamos.
 
