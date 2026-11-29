@@ -17,4 +17,6 @@ export {
   type Origen, type PaginaDeHilos, type Procedencia, type PublicacionDelHilo, type RespuestaLeida, type TipoDeEspacio,
   type TipoDePublicacion,
 } from "./datos/lectura.ts";
-export { casos, presentaciones, sacarUnaDeLaTanda, type Caso, type Presentacion } from "./datos/puertas.ts";
+export {
+  casos, perfilDeLaCuenta, presentaciones, sacarUnaDeLaTanda, type Caso, type PerfilDeLaCuenta, type Presentacion,
+} from "./datos/puertas.ts";

@@ -621,7 +621,7 @@ describe('lo que ve la aplicación cuando un perfil cambia (decisión g)', () =>
   }
   const nuevas = (antes, despues) => [...despues].filter((f) => !antes.has(f));
 
-  test('crear un perfil agrega solo su fila común; cambiarlo, dejar la comunidad u olvidarlo no cambia nada que ella lea', () => como(async () => {
+  test('crear un perfil agrega solo su fila común; cambiarlo, dejar la comunidad u olvidarlo no cambia ninguna fila que ella lea (la prueba fuerte, con cada puerta en su transacción, está en comunidad-conversaciones)', () => como(async () => {
     assert.ok((await loQueVe()).size > 0);
     const rosa = perfil(cuentas[0]);
     let antes = await loQueVe();
@@ -652,8 +652,9 @@ describe('la proyección se puede rehacer desde los perfiles', () => {
     const antes = await foto();
     // Alguien la desordena a mano: la reconstrucción la deja como estaba.
     await migrar('update comunidad.conteo_reservado set perfiles = perfiles + 7');
-    await migrar(`insert into comunidad.conteo_reservado (id, pais_codigo, escalon_codigo, rubro_codigo, perfiles, esta_abierta)
-                  values (comunidad.id_de_conteo('PE', 'rubro_region', 'botica', null, null, null), 'PE', 'rubro_region', 'botica', 4, false)`);
+    // Una combinación sin nadie con perfiles de más (todas están sembradas desde la migración, decisión g).
+    await migrar(`update comunidad.conteo_reservado set perfiles = 4
+                  where id = comunidad.id_de_conteo('PE', 'rubro_region', 'botica', null, null, null)`);
     await migrar('select comunidad.reconstruir_conteo()');
     const despues = (await foto()).filter((f) => f.perfiles > 0 || antes.some((a) => a.id === f.id));
     assert.deepEqual(despues, antes);

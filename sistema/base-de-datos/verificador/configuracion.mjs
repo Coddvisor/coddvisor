@@ -306,6 +306,8 @@ export const configuracion = {
     // Cómo se presenta cada perfil, leído de lo reservado con la firma del servicio
     // (decisión g de la etapa 2).
     'comunidad.descripcion_de': ['coddvisor_app'],
+    // El perfil vivo de la cuenta firmada, para «Mi perfil» y para firmar un cambio.
+    'comunidad.perfil_de_la_cuenta': ['coddvisor_app'],
   },
 
   // Cómo entra el servicio a la base y de dónde sale el cliente activo.

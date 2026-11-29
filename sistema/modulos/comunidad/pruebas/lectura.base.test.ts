@@ -10,7 +10,8 @@ import { readFile } from "node:fs/promises";
 import { after, before, describe, it } from "node:test";
 import {
   armarHilo, buscar, casos, escribirCursor, espaciosDeCadaPerfil, leerCursor, leerCursorDeLaVista, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios,
-  listarHilos, listarParaElMapa, negocioJuntoASusEspacios, permiteLeer, presentaciones, sacarUnaDeLaTanda, TOPE_DEL_INSTANTE_US, type HiloEnLista,
+  listarHilos, listarParaElMapa, negocioJuntoASusEspacios, perfilDeLaCuenta, permiteLeer, presentaciones, sacarUnaDeLaTanda, TOPE_DEL_INSTANTE_US,
+  type HiloEnLista,
 } from "#modulos/comunidad";
 import { crearComunidad, PAIS, uuid7, type Comunidad, type Persona } from "./apoyo.ts";
 
@@ -316,6 +317,15 @@ describe("los espacios, la apertura y las firmas", () => {
     assert.deepEqual([hilo?.publicacion.autor.autoria, hilo?.publicacion.autor.perfil], ["sin_firma", null]);
   });
 
+  it("el perfil propio sale de su puerta firmada con la cuenta, con la versión que se firma al cambiarlo", async () => {
+    const rosa = await c.persona("Rosa");
+    const propio = await c.comoLaAplicacion(async (t) => await perfilDeLaCuenta(t, c.firmar, rosa.cuenta));
+    assert.deepEqual(propio, { id: rosa.perfil, nombre: "Rosa", rol: "duena", rubro: "bodega", region: "arequipa", tamano: "2-5", pais: PAIS, version: 1 });
+    // Una cuenta sin perfil vivo no devuelve nada.
+    const sinPerfil = await c.comoLaAplicacion(async (t) => await perfilDeLaCuenta(t, c.firmar, uuid7()));
+    assert.equal(sinPerfil, null);
+  });
+
   it("la tanda, sola en su transacción: hace una cosa o dice que no quedaba nada", async () => {
     assert.equal(await c.comoLaAplicacion(async (t) => await sacarUnaDeLaTanda(t, c.firmar)), false);
   });
@@ -342,15 +352,16 @@ describe("ninguna consulta lee el negocio de un perfil sin el mínimo de perfile
     assert.equal(viejos?.["n"], 0);
   });
 
-  it("las consultas del módulo no sacan rubro, región ni tamaño de comunidad.perfil", async () => {
+  it("las consultas del módulo no nombran la tabla de perfiles: lo de un perfil sale solo de sus puertas firmadas", async () => {
     const carpeta = new URL("../datos/", import.meta.url);
     for (const archivo of ["lectura.ts", "puertas.ts"]) {
       // Solo el código: los comentarios pueden nombrar la tabla para explicar por qué no se lee.
       const codigo = (await readFile(new URL(archivo, carpeta), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
       // Si alguna consulta nombra la tabla de perfiles, es solo por descripcion_de.
       const nombraLaTabla = /comunidad\.perfil\b(?!_)/.test(codigo);
+      // Desde la decisión g, la base tampoco lo deja (la prueba de arriba): lo del
+      // negocio de un perfil sale de descripcion_de, y el propio, de perfil_de_la_cuenta.
       assert.equal(nombraLaTabla, false, `${archivo} lee comunidad.perfil directo`);
-      assert.ok(!/\bp\.(rubro|region|tamano)_codigo\b/.test(codigo), archivo);
     }
   });
 });

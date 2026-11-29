@@ -418,8 +418,12 @@ fundadora del 26-nov-2026). Se calcula al leer, con los ajustes que rigen ahora,
 sobre la proyección `comunidad.conteo_reservado`, que las puertas mueven en la
 misma transacción que el perfil y `comunidad.reconstruir_conteo` rehace. Es
 reservada desde la decisión g: si la aplicación la leyera, por xmin y por las
-horas uniría cada perfil con su descripción entera. La proyección de la etapa 1,
-`comunidad.conteo_descripcion`, queda vacía (una tabla registrada no se borra). Sube
+horas uniría cada perfil con su descripción entera. Todas sus combinaciones se
+siembran de antemano (`comunidad.sembrar_conteos`), así ninguna puerta inserta
+una fila y los contadores de Postgres no dicen si una combinación existía: la
+migración que sume un rubro, una región, un tamaño o un escalón vuelve a
+sembrar. La proyección de la etapa 1, `comunidad.conteo_descripcion`, queda vacía
+(una tabla registrada no se borra). Sube
 rápido y baja despacio: la primera vez abre con el mínimo; si cae bajo el
 mínimo, cierra al momento y vuelve recién con el mínimo más `descripcion_margen`.
 Cada escalón muestra lo mismo o menos que el anterior, y si ninguno alcanza la
@@ -799,7 +803,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Archivar los permisos de alta vencidos (`control.alta_permitida`): solo importan diez minutos | Primer trabajo de fondo (decisión 7) |
 | Archivar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, y la tabla crece con cada clave y cada ventana | Primer trabajo de fondo (decisión 7) |
 | Que cada rubro proponga sus plantillas (la tabla que une `configuracion.rubro` con `plantilla`) | La primera plantilla publicada (`molde-de-rubro.md`) |
-| Las pantallas para escribir en la comunidad (preguntar, responder, «Me sirvió», elegir, retirar, lo sin firma y su enlace) y el código que firma esas puertas. Las páginas para leer, lo que leen y los textos de sus catálogos ya existen (`modulos/comunidad/`, `aplicaciones/servicio/comunidad/`) | Tercera solicitud de la etapa 2 de la comunidad, con «Entrar a la comunidad» |
+| Las pantallas para escribir en la comunidad (preguntar, responder, «Me sirvió», elegir, retirar, lo sin firma y su enlace) y el código que firma esas puertas. Las páginas para leer, lo que leen y los textos de sus catálogos ya existen (`modulos/comunidad/`, `aplicaciones/servicio/comunidad/`). La tercera solicitud pasa siempre el perfil de la propia cuenta (de `comunidad.perfil_de_la_cuenta`), nunca uno que venga del pedido: dejar la comunidad y olvidar responden distinto con el perfil de otra cuenta, y eso diría quién pidió que la olviden | Tercera solicitud de la etapa 2 de la comunidad, con «Entrar a la comunidad» |
 | Que comunidad.coddvisor.com llegue a las páginas: el repartidor en dos direcciones, que guarda 60 segundos lo que es igual para todos (con la llave de la memoria armada por ruta: `vista` y `desde` en el inicio y en cada espacio, `q` en `/buscar`, nada en lo demás; con el tipo de cada página desde el encabezado `x-coddvisor-tipo`, porque Supabase cambia el HTML a texto; y un freno más corto para `/buscar`), y en el despliegue del servicio las variables `CODDVISOR_COMUNIDAD_PAIS`, `CODDVISOR_COMUNIDAD_ORIGEN` y `CODDVISOR_SITIO_ORIGEN`. Sin el país, el servicio no atiende la comunidad; con algo mal escrito, tampoco, y lo deja en el registro, pero el `/api` de los negocios arranca igual | La solicitud del repartidor de la etapa 2, y los pasos de la fundadora antes de abrir para leer (comunidad-etapa-2.md, sección 20) |
 | Seguir con «Ver más» la búsqueda (sección 9 de comunidad-etapa-2.md) y las respuestas de un hilo después de sus topes (50 del primer nivel, la elegida y las que más sirvieron primero, y 3 debajo de cada una: como mucho 200 por página). Hoy la búsqueda muestra una página y dice si hay más, y el hilo dice que hay más | Su propia solicitud, antes de que una búsqueda o un hilo pasen de esos topes |
 | La lista de páginas para los buscadores en varias partes (un índice de listas): hoy `/sitemap.xml` lleva las 5000 publicaciones más nuevas | Cuando la comunidad pase de 5000 publicaciones en circulación |

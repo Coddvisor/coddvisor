@@ -180,11 +180,11 @@ y su revisión, no la base.
 **La aplicación lee la descripción del negocio solo a través de lo que aplica el
 mínimo de 10 perfiles.** Las listas y los hilos se leen con `SELECT`, pero la
 descripción de quien escribe sale solo de `comunidad.descripcion_de`, y el caso
-de una pregunta sin firma, solo de `comunidad.caso_de`. La base no lo puede
-impedir con permisos (BD-05 da permisos por tabla, nunca por columna), así que lo
-revisa una prueba: lee cada consulta del módulo y falla si alguna saca el rubro,
-la región o el tamaño de `comunidad.perfil`. La única excepción es «Mi perfil»,
-que lee solo el de la propia cuenta.
+de una pregunta sin firma, solo de `comunidad.caso_de`. Desde la decisión g
+(sección 23) lo impide la base: lo privado de un perfil y sus conteos están en lo
+reservado, que la aplicación no lee, y las dos son puertas firmadas. «Mi perfil»
+lee el de la propia cuenta por otra puerta firmada con esa cuenta,
+`comunidad.perfil_de_la_cuenta`.
 
 **La sesión de la comunidad es aparte de la del panel.** Una cookie propia,
 `__Host-coddvisor-comunidad`, que solo existe en `comunidad.coddvisor.com`:
@@ -1032,9 +1032,24 @@ el país, las normas y las horas) pasa a `comunidad.perfil_reservado`, y los
 conteos a `comunidad.conteo_reservado`: dos tablas reservadas, que la aplicación
 no lee. `comunidad.perfil` queda con su id, para que lo publicado lo siga
 citando: nace con el perfil y no se actualiza nunca. `comunidad.descripcion_de`
-pasa a ser una puerta firmada, y devuelve lo mismo de antes. Una prueba lo
-comprueba fila por fila: crear un perfil agrega solo su fila común; cambiarlo,
-dejar la comunidad u olvidarlo no cambia nada que la aplicación pueda leer.
+pasa a ser una puerta firmada, y devuelve lo mismo de antes. El servicio lee el
+perfil propio de una cuenta (para «Mi perfil» y para firmar un cambio) por otra
+puerta firmada con esa cuenta, `comunidad.perfil_de_la_cuenta`. Una prueba lo
+comprueba fila por fila, con cada puerta en su transacción, mirando quién
+escribió y quién trabó cada fila que la aplicación puede leer: crear un perfil
+agrega solo su fila común; cambiarlo, dejar la comunidad u olvidarlo no toca
+ninguna fila que la aplicación lee, tampoco lo que la persona publicó.
+
+**Lo que encontró su revisión.** Un revisor que no partió de las conclusiones de
+la sesión no encontró nada grave, y sí tres cosas medianas, ya corregidas:
+Postgres lleva contadores por tabla que cualquier rol puede leer, y con ellos
+la aplicación podía sondear si una combinación de negocio ya existía (ahora
+todas las combinaciones de cada país se siembran de antemano, y ninguna puerta
+inserta un conteo, solo suma); lo reservado había perdido el candado de
+identidad de la fila (ahora lo tiene, y los códigos del perfil los comprueba la
+tabla misma); y el servicio ya no tenía cómo leer el perfil propio (ahora tiene
+su puerta). La migración, además, ya no copia: exige que no haya perfiles, y en
+la base real no hay ninguno.
 
 - **k. Dos tablas reservadas nuevas, y los permisos de su rol.** Es un cambio
   de las reglas BD-05 y BD-16: la lista de lo reservado suma
@@ -1045,6 +1060,12 @@ dejar la comunidad u olvidarlo no cambia nada que la aplicación pueda leer.
   partirlas. Una tabla registrada no cambia de clase ni se borra: es una regla
   del núcleo, y está bien que lo sea.
 - **l. La proyección de la etapa 1 queda vacía.** `comunidad.conteo_descripcion`
-  no se puede borrar (BD-01): se vacía y nadie la vuelve a escribir. En la base
-  real ya está vacía, porque no hay ningún perfil.
+  no se puede borrar (BD-01): queda vacía y nadie la vuelve a escribir. En la
+  base real ya está vacía, porque no hay ningún perfil, y la migración lo exige.
+- **m. Lo que los contadores de Postgres todavía dicen.** Con las combinaciones
+  sembradas, ya no dicen si una combinación existía. Siguen diciendo que corrió
+  una puerta del perfil y cuándo, y si se cambió el nombre o el negocio, pero no
+  de quién ni qué. Se acepta, como BD-17 acepta que se estime cuántas filas tiene
+  una tabla: los contadores son de Postgres, y Supabase no deja apagarlos para un
+  rol. Si no responde, queda así.
 

@@ -1,5 +1,5 @@
 -- La comunidad, etapa 2: lo privado del perfil y los conteos de su descripción, a lo reservado.
--- contraer: las columnas de comunidad.perfil que dicen quién es la persona (la cuenta, el nombre, el rol, el negocio, el país, las normas y las horas) pasan a comunidad.perfil_reservado, y las filas de comunidad.conteo_descripcion a comunidad.conteo_reservado. La migración las copia antes de soltarlas y reemplaza en ella misma cada puerta que las leía. En la base real no hay ningún perfil ni ningún conteo (decisión g, comunidad-etapa-2.md, sección 21)
+-- contraer: las columnas de comunidad.perfil que dicen quién es la persona (la cuenta, el nombre, el rol, el negocio, el país, las normas y las horas) pasan a comunidad.perfil_reservado, y los conteos de comunidad.conteo_descripcion a comunidad.conteo_reservado. La migración exige que no haya ningún perfil ni ningún conteo (en la base real no hay ninguno: «Entrar a la comunidad» llega después) y falla si los hay, y reemplaza en ella misma cada puerta que los leía (decisión g, comunidad-etapa-2.md, sección 21)
 -- contraer: comunidad.perfil_vivo cambia de tipo de fila, y comunidad.mover_conteo y comunidad.descripcion_de cambian de parámetros: se sueltan las de antes. Ningún programa las usa después de esta migración: el módulo de la comunidad llama a la descripción firmada desde esta misma solicitud
 -- reemplaza: crear, cambiar, archivar y olvidar un perfil, publicar, publicar sin firma, responder, marcar, elegir, retirar, revisar la elección, el caso de lo sin firma (caso_de y escalon_del_caso) y rehacer los conteos leen y escriben lo reservado en vez de comunidad.perfil y comunidad.conteo_descripcion; crear y cambiar un perfil, además, comprueban sus códigos (antes lo hacían las claves foráneas). Lo demás de cada una queda igual
 --
@@ -16,16 +16,23 @@
 --
 -- Qué hace:
 --   * comunidad.perfil_reservado (control): lo de la persona, como estaba en
---     comunidad.perfil, con sus reglas, sus índices y su candado. Sin clave
+--     comunidad.perfil, con sus reglas, sus índices y sus candados (que lo
+--     pasado no vuelva y que la identidad de una fila no cambie). Sin clave
 --     foránea a los catálogos ni a comunidad.perfil (BD-03): los códigos los
---     comprueba comunidad.exigir_codigos_del_perfil, y la fila común la escribe
---     la misma puerta, en la misma transacción.
+--     comprueba la tabla con un disparador, y la fila común la escribe la misma
+--     puerta, en la misma transacción.
 --   * comunidad.perfil (común) queda con su id y su sello, para que lo publicado
 --     siga citando a su perfil con clave foránea. Nace con el perfil y no se
 --     actualiza nunca: no hay xmin ni hora que una un perfil con otro.
---   * comunidad.conteo_reservado (control): los conteos, como estaban. Una tabla
+--   * comunidad.conteo_reservado (control): los conteos, como estaban, con todas
+--     las combinaciones de cada país sembradas desde el comienzo: ninguna puerta
+--     inserta una fila, así los contadores de Postgres (pg_stat_user_tables, que
+--     lee cualquiera) no dicen si una combinación ya existía. Una tabla
 --     registrada no cambia de clase ni se borra (BD-01): comunidad.conteo_descripcion
 --     queda vacía y nadie la escribe.
+--   * comunidad.perfil_de_la_cuenta: puerta firmada con la cuenta, para que el
+--     servicio lea el perfil vivo de esa persona («Mi perfil» y la versión que
+--     firma al cambiarlo), que ya no puede leer de la tabla.
 --   * comunidad.descripcion_de: puerta security definer, firmada como caso_de
 --     (propósito comunidad_descripcion_de, con la lista de perfiles). Devuelve
 --     lo mismo de antes. La aplicación ya no lee nada de un perfil fuera de ella.
@@ -113,6 +120,37 @@ create trigger sello before insert or update on comunidad.perfil_reservado
 create trigger no_vuelve before update on comunidad.perfil_reservado
   for each row execute function comunidad.rechazar_vuelta_del_perfil();
 
+-- La identidad de una fila no cambia, como en toda tabla que se edita: sin esto,
+-- una puerta con un error podría pasar lo de una persona al perfil de otra.
+create trigger identidad before update of id on comunidad.perfil_reservado
+  for each row execute function nucleo.rechazar_cambio_de_identidad();
+
+-- Los códigos de un perfil existen: el país, el rol, el rubro, la región de ese
+-- país y el tamaño. Antes lo comprobaban las claves foráneas de comunidad.perfil;
+-- lo reservado no cita catálogos (BD-03), así que lo comprueba la tabla misma, y
+-- no cada puerta.
+create function comunidad.revisar_codigos_del_perfil() returns trigger
+  language plpgsql
+  set search_path = pg_catalog, pg_temp
+  as $$
+begin
+  if not exists (select 1 from nucleo.pais x where x.codigo = new.pais_codigo)
+     or (new.rol_codigo is not null and not exists (select 1 from comunidad.rol x where x.codigo = new.rol_codigo))
+     or (new.rubro_codigo is not null and not exists (select 1 from comunidad.rubro x where x.codigo = new.rubro_codigo))
+     or (new.region_codigo is not null
+         and not exists (select 1 from comunidad.region x where x.pais_codigo = new.pais_codigo and x.codigo = new.region_codigo))
+     or (new.tamano_codigo is not null and not exists (select 1 from comunidad.tamano x where x.codigo = new.tamano_codigo)) then
+    raise exception 'codigo_desconocido' using errcode = 'CV329';
+  end if;
+  return new;
+end
+$$;
+
+comment on function comunidad.revisar_codigos_del_perfil() is 'Falla con codigo_desconocido (CV329) si el país, el rol, el rubro, la región de ese país o el tamaño de lo reservado de un perfil no existen. Lo opcional vacío pasa.';
+
+create trigger codigos_del_perfil before insert or update on comunidad.perfil_reservado
+  for each row execute function comunidad.revisar_codigos_del_perfil();
+
 -- ---------------------------------------------------------------------------
 -- b. Lo reservado de los conteos
 -- ---------------------------------------------------------------------------
@@ -158,33 +196,32 @@ comment on column comunidad.conteo_reservado.version is 'Sube en cada modificaci
 select nucleo.preparar_tabla('comunidad.conteo_reservado', 'control');
 create trigger sello before insert or update on comunidad.conteo_reservado
   for each row execute function nucleo.sellar_fila();
+create trigger identidad before update of id on comunidad.conteo_reservado
+  for each row execute function nucleo.rechazar_cambio_de_identidad();
 
 -- ---------------------------------------------------------------------------
--- c. Lo que hubiera, copiado; y lo que la aplicación ya no lee
+-- c. Sin perfiles todavía; y lo que la aplicación ya no lee
 -- ---------------------------------------------------------------------------
--- En la base real no hay ningún perfil: estas copias no mueven nada. En las
--- bases de prueba, sí, y los conteos quedan como estaban.
-insert into comunidad.perfil_reservado
-  (id, cuenta_id, nombre_visible, rol_codigo, rubro_codigo, pais_codigo, region_codigo, tamano_codigo,
-   normas_version, descripcion_cambiada_en, archivado_en, olvidado_en)
-select p.id, p.cuenta_id, p.nombre_visible, p.rol_codigo, p.rubro_codigo, p.pais_codigo, p.region_codigo, p.tamano_codigo,
-       p.normas_version, p.descripcion_cambiada_en, p.archivado_en, p.olvidado_en
-from comunidad.perfil p
-order by p.id;
+-- En la base real no hay ningún perfil ni ningún conteo: «Entrar a la
+-- comunidad», que los crea, llega después. La migración lo exige en vez de
+-- copiar. Copiar dejaría en la fila común la versión, la hora y el xmin de su
+-- último cambio (dos perfiles olvidados juntos quedarían unidos), y una puerta de
+-- antes a mitad de camino podría dejar un perfil sin lo reservado. Las dos tablas
+-- se traban primero, así ninguna puerta escribe mientras se revisa. Si un día
+-- hubiera perfiles, hace falta otra migración, pensada para copiarlos.
+do $$
+begin
+  -- Dentro del bloque: el migrador corre cada archivo en su transacción, y el
+  -- candado dura hasta que termine; fuera de una transacción, Postgres no lo acepta.
+  lock table comunidad.perfil, comunidad.conteo_descripcion in access exclusive mode;
+  if exists (select 1 from comunidad.perfil) or exists (select 1 from comunidad.conteo_descripcion) then
+    raise exception 'Ya hay perfiles o conteos de la comunidad, y esta migración se pensó para una base sin ninguno: hace falta otra que los copie.';
+  end if;
+end
+$$;
 
-insert into comunidad.conteo_reservado
-  (id, pais_codigo, escalon_codigo, rubro_codigo, rubro_amplio_codigo, region_codigo, tamano_codigo, perfiles, esta_abierta, cerrada_en)
-select n.id, n.pais_codigo, n.escalon_codigo, n.rubro_codigo, n.rubro_amplio_codigo, n.region_codigo, n.tamano_codigo,
-       n.perfiles, n.esta_abierta, n.cerrada_en
-from comunidad.conteo_descripcion n
-order by n.id;
-
--- La proyección vieja queda vacía (está copiada arriba) y nadie la vuelve a
--- escribir: la aplicación todavía la puede leer, porque una tabla común no
--- cambia de clase, pero ya no dice nada.
-delete from comunidad.conteo_descripcion;
 revoke insert, update on table comunidad.conteo_descripcion from coddvisor_comunidad;
-comment on table comunidad.conteo_descripcion is 'Vacía desde la decisión g de la etapa 2: los conteos viven en comunidad.conteo_reservado, que la aplicación no lee. Queda porque una tabla registrada no se borra (BD-01). Nadie la escribe.';
+comment on table comunidad.conteo_descripcion is 'Vacía: desde la decisión g de la etapa 2, los conteos viven en comunidad.conteo_reservado, que la aplicación no lee. Queda porque una tabla registrada no se borra (BD-01). Nadie la escribe.';
 
 -- La fila común del perfil queda con su id y su sello: lo publicado la cita con
 -- clave foránea, y no dice nada de la persona.
@@ -216,26 +253,6 @@ grant select on table nucleo.pais to coddvisor_comunidad;
 -- ---------------------------------------------------------------------------
 -- d. Piezas nuevas, de quien migra
 -- ---------------------------------------------------------------------------
--- Los códigos de un perfil existen: el país, el rol, el rubro, la región de ese
--- país y el tamaño. Antes lo comprobaban las claves foráneas de comunidad.perfil;
--- lo reservado no cita catálogos (BD-03).
-create function comunidad.exigir_codigos_del_perfil(p_pais text, p_rol text, p_rubro text, p_region text, p_tamano text) returns void
-  language plpgsql stable
-  set search_path = pg_catalog, pg_temp
-  as $$
-begin
-  if not exists (select 1 from nucleo.pais x where x.codigo = p_pais)
-     or (p_rol is not null and not exists (select 1 from comunidad.rol x where x.codigo = p_rol))
-     or (p_rubro is not null and not exists (select 1 from comunidad.rubro x where x.codigo = p_rubro))
-     or (p_region is not null and not exists (select 1 from comunidad.region x where x.pais_codigo = p_pais and x.codigo = p_region))
-     or (p_tamano is not null and not exists (select 1 from comunidad.tamano x where x.codigo = p_tamano)) then
-    raise exception 'codigo_desconocido' using errcode = 'CV329';
-  end if;
-end
-$$;
-
-comment on function comunidad.exigir_codigos_del_perfil(text, text, text, text, text) is 'Falla con codigo_desconocido (CV329) si el país, el rol, el rubro, la región de ese país o el tamaño de un perfil no existen. Lo opcional vacío pasa.';
-
 -- El perfil vivo de una cuenta, ahora de lo reservado.
 drop function comunidad.perfil_vivo(uuid);
 create function comunidad.perfil_vivo(p_cuenta uuid) returns comunidad.perfil_reservado
@@ -288,6 +305,9 @@ create or replace function comunidad.reconstruir_conteo() returns void
   as $$
 begin
   lock table comunidad.conteo_reservado in share row exclusive mode;
+  -- Primero lo que falte sembrar: así lo que rehace solo actualiza.
+  perform comunidad.sembrar_conteos(e.pais_codigo)
+  from (select distinct x.pais_codigo from comunidad.escalon x where x.archivado_en is null) e;
   with cuenta as (
     select c.conteo_id, p.pais_codigo, c.escalon_codigo, c.rubro_codigo, c.rubro_amplio_codigo,
            c.region_codigo, c.tamano_codigo, count(*)::integer as perfiles
@@ -431,6 +451,65 @@ begin
 end
 $$;
 
+-- Todas las combinaciones de un país, en cada escalón vivo, con cero perfiles:
+-- cada rubro (con su rubro amplio), cada región del país y cada tamaño, y también
+-- sin cada uno, porque cada parte de la descripción es opcional. Así ninguna
+-- puerta inserta una fila de conteo: solo actualiza. La corre quien migra al
+-- crear esta tabla, y otra vez cada migración que sume un rubro, una región, un
+-- tamaño o un escalón (si no, la primera vez que alguien tenga esa combinación,
+-- la puerta la inserta, y los contadores de Postgres dirían que era nueva).
+create function comunidad.sembrar_conteos(p_pais text) returns integer
+  language sql volatile
+  set search_path = pg_catalog, pg_temp
+  as $$
+  with rubros as (select r.codigo from comunidad.rubro r union all select null),
+       regiones as (select g.codigo from comunidad.region g where g.pais_codigo = p_pais union all select null),
+       tamanos as (select t.codigo from comunidad.tamano t union all select null),
+       todas as (
+         select distinct c.conteo_id, c.escalon_codigo, c.rubro_codigo, c.rubro_amplio_codigo, c.region_codigo, c.tamano_codigo
+         from rubros r cross join regiones g cross join tamanos t
+         cross join lateral comunidad.combinaciones(p_pais, r.codigo, g.codigo, t.codigo) c
+       ),
+       puestas as (
+         insert into comunidad.conteo_reservado as n
+           (id, pais_codigo, escalon_codigo, rubro_codigo, rubro_amplio_codigo, region_codigo, tamano_codigo, perfiles, esta_abierta)
+         select x.conteo_id, p_pais, x.escalon_codigo, x.rubro_codigo, x.rubro_amplio_codigo, x.region_codigo, x.tamano_codigo, 0, false
+         from todas x
+         order by x.conteo_id
+         on conflict (id) do nothing
+         returning n.id
+       )
+  select count(*)::integer from puestas
+$$;
+
+comment on function comunidad.sembrar_conteos(text) is 'Siembra con cero perfiles todas las combinaciones de un país en cada escalón vivo, también sin cada parte de la descripción, para que ninguna puerta inserte un conteo. Devuelve cuántas sembró. La corre quien migra, otra vez al sumar un rubro, una región, un tamaño o un escalón.';
+
+select comunidad.sembrar_conteos(e.pais_codigo)
+from (select distinct x.pais_codigo from comunidad.escalon x where x.archivado_en is null order by x.pais_codigo) e;
+
+-- El perfil vivo de la cuenta firmada, para el servicio: «Mi perfil», si ya
+-- tiene uno, y la versión que firma al cambiarlo. Es lo de la propia persona: la
+-- firma lleva su cuenta, como la de cambiar su perfil. Una cuenta sin perfil vivo
+-- no devuelve fila.
+create function comunidad.perfil_de_la_cuenta(p_cuenta uuid, p_vence bigint, p_numero integer, p_firma bytea)
+  returns table (perfil_id uuid, nombre_visible text, rol_codigo text, rubro_codigo text, region_codigo text,
+                 tamano_codigo text, pais_codigo text, version integer, descripcion_cambiada_en timestamptz)
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+  as $$
+begin
+  perform portero.exigir_firma_de_comunidad('comunidad_perfil_de_la_cuenta', array[uuid_send(p_cuenta)], p_vence, p_numero, p_firma);
+  perform comunidad.sin_negocio_abierto();
+  return query
+    select p.id, p.nombre_visible, p.rol_codigo, p.rubro_codigo, p.region_codigo, p.tamano_codigo, p.pais_codigo, p.version,
+           p.descripcion_cambiada_en
+    from comunidad.perfil_reservado p
+    where p.cuenta_id = p_cuenta and p.archivado_en is null;
+end
+$$;
+
+comment on function comunidad.perfil_de_la_cuenta(uuid, bigint, integer, bytea) is 'Puerta: el perfil vivo de la cuenta firmada (su id, su nombre, su rol, su negocio, su país, su versión y cuándo cambió su descripción), para «Mi perfil» y para firmar un cambio. Sin perfil vivo, ninguna fila.';
+
 comment on function comunidad.descripcion_de(uuid[], bigint, integer, bytea) is 'Puerta: cómo se presenta cada perfil de una lista: nombre, rol y la parte de su descripción que comparten al menos el mínimo de perfiles, con el escalón que rige ahora. Lee lo reservado con los permisos de su dueño, con la firma del servicio. Tope de perfiles por llamada.';
 
 
@@ -466,7 +545,6 @@ begin
   if not identidad.cuenta_activa(p_cuenta) then
     raise exception 'cuenta_inactiva' using errcode = 'CV301';
   end if;
-  perform comunidad.exigir_codigos_del_perfil(p_pais_codigo, p_rol_codigo, p_rubro_codigo, p_region_codigo, p_tamano_codigo);
   v_participante := comunidad.trabar_participante(p_cuenta);
 
   select p.id into v_id from comunidad.perfil_reservado p where p.cuenta_id = p_cuenta and p.archivado_en is null;
@@ -528,7 +606,6 @@ begin
   if not identidad.cuenta_activa(p_cuenta) then
     raise exception 'cuenta_inactiva' using errcode = 'CV301';
   end if;
-  perform comunidad.exigir_codigos_del_perfil(p_pais_codigo, p_rol_codigo, p_rubro_codigo, p_region_codigo, p_tamano_codigo);
   perform comunidad.trabar_participante(p_cuenta);
 
   select * into v_antes from comunidad.perfil_reservado p where p.id = p_perfil for update;
@@ -1030,12 +1107,14 @@ select set_config('coddvisor.quien_migra', '', false);
 -- ---------------------------------------------------------------------------
 -- g. Permisos y dueños
 -- ---------------------------------------------------------------------------
-revoke all on function comunidad.exigir_codigos_del_perfil(text, text, text, text, text) from public;
+revoke all on function comunidad.revisar_codigos_del_perfil() from public;
+revoke all on function comunidad.sembrar_conteos(text) from public;
+revoke all on function comunidad.perfil_de_la_cuenta(uuid, bigint, integer, bytea) from public;
 revoke all on function comunidad.perfil_vivo(uuid) from public;
 revoke all on function comunidad.mover_conteo(comunidad.perfil_reservado, comunidad.perfil_reservado) from public;
 revoke all on function comunidad.descripcion_de(uuid[], bigint, integer, bytea) from public;
 
-grant execute on function comunidad.exigir_codigos_del_perfil(text, text, text, text, text) to coddvisor_comunidad;
+grant execute on function comunidad.perfil_de_la_cuenta(uuid, bigint, integer, bytea) to coddvisor_app;
 grant execute on function comunidad.perfil_vivo(uuid) to coddvisor_comunidad;
 grant execute on function comunidad.descripcion_de(uuid[], bigint, integer, bytea) to coddvisor_app;
 
@@ -1074,6 +1153,7 @@ $$;
 -- tocar los permisos de la función.
 alter function comunidad.mover_conteo(comunidad.perfil_reservado, comunidad.perfil_reservado) owner to coddvisor_comunidad;
 alter function comunidad.descripcion_de(uuid[], bigint, integer, bytea) owner to coddvisor_comunidad;
+alter function comunidad.perfil_de_la_cuenta(uuid, bigint, integer, bytea) owner to coddvisor_comunidad;
 
 revoke create on schema comunidad from coddvisor_comunidad;
 revoke coddvisor_comunidad from current_user;

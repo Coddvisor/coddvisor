@@ -1087,6 +1087,50 @@ describe('el caso de lo sin firma', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Decisión g: lo que pasa con un perfil no deja rastro en lo que lee la
+// aplicación. Cada puerta corre en su transacción, como la llama el servicio, y
+// se mira cada fila que la aplicación puede leer: quién la escribió (xmin), quién
+// la trabó (xmax) y dónde está (ctid). Antes, la fila del perfil y las de sus
+// conteos cambiaban juntas, y la aplicación unía cada perfil con su descripción.
+describe('lo que ve la aplicación de un perfil (decisión g)', () => {
+  const perfilPropio = async (cuenta) => (await db.query('select * from comunidad.perfil_de_la_cuenta($1, $2, $3, $4)',
+    [cuenta, ...firmar('comunidad_perfil_de_la_cuenta', [u(cuenta)])])).rows[0];
+  const cambiarPerfil = async (p, cambios) => {
+    const actual = await perfilPropio(p.cuenta);
+    const d = { nombre: actual.nombre_visible, rol: actual.rol_codigo, rubro: actual.rubro_codigo, region: actual.region_codigo,
+      tamano: actual.tamano_codigo, pais: actual.pais_codigo, ...cambios };
+    const v = Buffer.alloc(4);
+    v.writeInt32BE(actual.version);
+    await db.query('select comunidad.cambiar_perfil($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
+      [p.perfil, p.cuenta, actual.version, d.nombre, d.rol, d.rubro, d.region, d.tamano, d.pais,
+        ...firmar('comunidad_cambiar_perfil', [u(p.perfil), u(p.cuenta), v, t(d.nombre), t(d.rol), t(d.rubro), t(d.region), t(d.tamano), t(d.pais)])]);
+  };
+  const archivarPerfil = (p) => db.query('select comunidad.archivar_perfil($1, $2, $3, $4, $5)',
+    [p.perfil, p.cuenta, ...firmar('comunidad_archivar_perfil', [u(p.perfil), u(p.cuenta)])]);
+
+  test('crear un perfil toca solo su fila común; cambiarlo, dejar la comunidad u olvidarlo no toca ninguna fila que la aplicación lee, tampoco lo que publicó', async () => {
+    const cuenta = await registrarCuenta('Lucia');
+    const id = uuid7();
+    assert.deepEqual(await tablasQueToca(() => crearPerfil(cuenta, 'Lucia', { id })), ['comunidad.perfil']);
+    const lucia = { cuenta, perfil: id };
+    // Lo que publicó y lo que respondió llevan su perfil: tampoco se tocan.
+    const suya = await publicar(lucia, { texto: '¿Cómo llevo la caja chica de mi bodega?' });
+    await responder(lucia, await publicar(vecinas[0], { texto: '¿Cada cuánto cuentan el inventario?' }), { texto: 'Yo lo cuento cada quincena.' });
+    await responder(vecinas[1], suya, { texto: 'Con un sobre por semana.' });
+    assert.equal((await perfilPropio(cuenta)).version, 1);
+    for (const [nombre, accion] of [
+      ['cambiar el nombre', () => cambiarPerfil(lucia, { nombre: 'Lucía' })],
+      ['cambiar el negocio', () => cambiarPerfil(lucia, { rubro: 'minimarket', tamano: '6-15' })],
+      ['dejar la comunidad', () => archivarPerfil(lucia)],
+      ['olvidar', () => olvidar(lucia.perfil, lucia.cuenta)],
+    ]) {
+      assert.deepEqual(await tablasQueToca(accion), [], nombre);
+    }
+    // Lo propio, por su puerta: después de dejar la comunidad, ya no hay perfil vivo.
+    assert.equal(await perfilPropio(cuenta), undefined);
+  });
+});
+
 describe('olvidar a la cuenta entera (Ley 29733)', () => {
   test('olvida todos sus perfiles, suelta el número de sus marcas y bloquea lo sin firma, sin que nada falle', async () => {
     const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
