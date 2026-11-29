@@ -27,6 +27,8 @@
   "entrar.error.faltan": "Escriba su correo y su contraseña.",
   "entrar.error.credenciales": "El correo o la contraseña no coinciden. Revise los dos y vuelva a intentar.",
   "entrar.error.google": "No pudimos entrar con Google. Vuelva a intentar o use su correo.",
+  "entrar.error.sin-cuenta": "Esa cuenta de Google no tiene un negocio en Coddvisor. Toque «Continuar con Google» y elija la cuenta con la que abrió su negocio. Si todavía no usa Coddvisor, toque «Abra su negocio».",
+  "entrar.error.cancelado": "Salió de Google sin elegir una cuenta. Cuando quiera, vuelva a intentar.",
 
   "segundo.titulo-de-la-pagina": "Segundo paso",
   "segundo.titulo": "Escriba su código",

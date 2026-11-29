@@ -384,6 +384,28 @@ describe("continuar con Google", () => {
     assert.equal((await pedir(b.vuelta.pathname + b.vuelta.search, { jarro: b.jarro })).headers.get("location"), errorDeGoogle);
   });
 
+  it("si Google o Supabase vuelven con un error, la página dice cuál fue y no entra", async () => {
+    const vueltaCon = async (consulta: string): Promise<Response> => {
+      const { jarro } = await irAGoogle();
+      return await pedir(`${RUTAS.vueltaDeGoogle}?${consulta}`, { jarro });
+    };
+    const casos: readonly (readonly [string, string])[] = [
+      // Lo que llegó al celular el 29-nov-2026: una cuenta de Google sin cuenta en Coddvisor.
+      ["error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed+for+this+instance&state=s", "sin-cuenta"],
+      ["error=access_denied&error_code=&error_description=alta_no_permitida&state=s", "sin-cuenta"],
+      ["error=access_denied&error_description=The+user+denied+the+request&state=s", "cancelado"],
+      ["error=access_denied&error_code=user_banned&error_description=User+is+banned&state=s", "google"],
+      ["error=server_error&error_code=unexpected_failure&state=s", "google"],
+    ];
+    for (const [consulta, motivo] of casos) {
+      const r = await vueltaCon(consulta);
+      assert.equal(r.status, 303);
+      assert.equal(r.headers.get("location"), new URL(`${PAGINAS.entrar}?error=${motivo}`, ORIGEN).href, consulta);
+      assert.ok(r.headers.getSetCookie().some((c) => c.startsWith(`${COOKIES.google}=;`)), consulta);
+      assert.ok(!r.headers.getSetCookie().some((c) => c.startsWith(`${COOKIES.sesion}=`) && !c.includes("Max-Age=0")), consulta);
+    }
+  });
+
   it("la simulación no vuelve a otro origen", () => {
     assert.equal(m.proveedor.simularGoogle(new URL(`${ORIGEN}/prueba/google?redirect_to=https://otro.test/x&state=s&code_challenge=d`), ORIGEN), null);
   });

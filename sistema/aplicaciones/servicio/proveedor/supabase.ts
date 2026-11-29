@@ -8,7 +8,7 @@
  * es openapi.yaml de github.com/supabase/auth, pero está atrasada en dos cosas
  * (no lista code_challenge en /authorize y marca scopes como obligatorio), así
  * que lo dudoso se confirmó en el código de GoTrue (leído el 26-nov-2026):
- *   - GET  /authorize?provider=google&redirect_to&code_challenge&code_challenge_method=s256
+ *   - GET  /authorize?provider=google&redirect_to&code_challenge&code_challenge_method=s256&prompt=select_account
  *     El navegador va ahí. internal/api/external.go lee code_challenge y
  *     code_challenge_method (validatePKCEParams; ParseCodeChallengeMethod acepta
  *     «s256» sin mirar mayúsculas) y trata scopes como opcional. A la vuelta,
@@ -93,6 +93,13 @@ export interface OpcionesDeSupabase {
 /** El proveedor de Google, tal como lo nombra Supabase Auth en /authorize y en app_metadata.provider. */
 const GOOGLE = "google";
 const METODO_DEL_DESAFIO = "s256";
+// Google pregunta siempre con qué cuenta seguir. Sin esto, un celular con una
+// sola sesión abierta en Google la elige solo, y si esa cuenta no tiene negocio
+// en Coddvisor la persona no tiene cómo elegir otra. Supabase Auth le pasa a
+// Google todo parámetro de /authorize que no sea suyo (ExternalProviderRedirect
+// en internal/api/external.go; prompt no está en reservedOAuthParams, leído el
+// 29-nov-2026).
+const ELEGIR_LA_CUENTA = { prompt: "select_account" } as const;
 const TIPO_DEL_FACTOR = "totp";
 const FACTOR_LISTO = "verified";
 const SIN_SEGUNDO_PASO = "aal1";
@@ -244,6 +251,7 @@ export function crearProveedorDeSupabase(opciones: OpcionesDeSupabase): Proveedo
       redirect_to: destino.href,
       code_challenge: vuelta.desafio,
       code_challenge_method: METODO_DEL_DESAFIO,
+      ...ELEGIR_LA_CUENTA,
     });
     return `${base}/authorize?${consulta.toString()}`;
   }

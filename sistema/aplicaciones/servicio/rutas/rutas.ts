@@ -162,6 +162,20 @@ const CODIGO_DEL_ERROR = "error_code";
 const DESCRIPCION_DEL_ERROR = "error_description";
 const ACCESO_NEGADO = "access_denied";
 const NEGADO_POR_EL_GANCHO = "alta_no_permitida";
+// Con las altas apagadas, una cuenta de Google que no tiene cuenta en Coddvisor
+// vuelve con este código (ErrorCodeSignupDisabled en supabase/auth).
+const ALTAS_APAGADAS = "signup_disabled";
+
+/** Lo que dicen a la página de entrar, en la dirección, las vueltas de «Continuar con Google». */
+const VUELTAS_DE_GOOGLE = {
+  // No se pudo canjear el código, o la vuelta no cuadra: vale volver a intentar.
+  fallo: `${PAGINAS.entrar}?error=google`,
+  // La cuenta elegida en Google no tiene cuenta en Coddvisor: volver a intentar
+  // con la misma no sirve. El aviso dice que elija otra o que abra su negocio.
+  sinCuenta: `${PAGINAS.entrar}?error=sin-cuenta`,
+  // La persona salió de Google sin elegir una cuenta.
+  cancelado: `${PAGINAS.entrar}?error=cancelado`,
+} as const;
 
 const fallo = (estado: number, error: CodigoDeError, cookies: readonly string[] = []): Response => responder(estado, { error }, cookies);
 
@@ -367,7 +381,16 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
 
   async function vueltaDeGoogle(pedido: Request, url: URL): Promise<Response> {
     const sinGoogle = borrarCookie(COOKIES.google);
-    const volverConError = llevarA(origen, `${PAGINAS.entrar}?error=google`, [sinGoogle]);
+    const volverConError = llevarA(origen, VUELTAS_DE_GOOGLE.fallo, [sinGoogle]);
+    const error = url.searchParams.get(ERROR_EN_LA_VUELTA);
+    if (error !== null) {
+      // Si canceló en Google, la vuelta no trae error_code (ver arriba).
+      if (error === ACCESO_NEGADO && !url.searchParams.has(CODIGO_DEL_ERROR)) return llevarA(origen, VUELTAS_DE_GOOGLE.cancelado, [sinGoogle]);
+      // Sin cuenta: Supabase no la crea porque las altas están apagadas, o, si
+      // algún día se encienden, el gancho la niega porque no hay permiso de alta.
+      const sinCuenta = url.searchParams.get(CODIGO_DEL_ERROR) === ALTAS_APAGADAS || url.searchParams.get(DESCRIPCION_DEL_ERROR) === NEGADO_POR_EL_GANCHO;
+      return sinCuenta ? llevarA(origen, VUELTAS_DE_GOOGLE.sinCuenta, [sinGoogle]) : volverConError;
+    }
     const vuelta = vueltaValida(pedido, url);
     if (vuelta === null) return volverConError;
     const entrada = await proveedor.canjearGoogle(vuelta.codigo, vuelta.verificador);
