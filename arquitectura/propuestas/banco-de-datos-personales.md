@@ -5,7 +5,8 @@ contrata nada y no toca ninguna base. El trámite lo hace la fundadora, con esta
 guía al lado. Se investigó el 29 de noviembre de 2026 en las fichas de gob.pe,
 en el formulario oficial del Ministerio de Justicia, en la pantalla de alta del
 SIPDP y en el texto del reglamento publicado en El Peruano. Los datos que no
-deben ser públicos (su DNI, el número de partida, la cuenta) se anotan en
+deben ser públicos (el DNI de quien firma, la cuenta, la partida si es la
+empresa) se anotan en
 `banco-de-datos-personales.local.md`, que el repositorio no sube.
 
 Es el punto 3 de «Lo que tiene que estar antes de abrir para leer» en
@@ -24,25 +25,29 @@ ley pide inscribir un banco desde que existe.
   sección para el envío al extranjero (la VI): ahí se escriben Brasil y
   Estados Unidos, y las empresas que reciben los datos. El trámite «flujo transfronterizo» suelto es
   solo para bancos inscritos antes del 26 de noviembre de 2018.
-- **Cuánto cuesta.** La inscripción es gratis (reglamento, art. 43.3). Lo
-  único que se paga es la vigencia de poder de SUNARP de quien firma:
-  **S/ 32.10** según la ficha oficial, que es de febrero de 2025. La tasa se
-  calcula sobre la UIT, así que en 2026 puede ser algo más, cerca de S/ 33: el
-  monto exacto lo da la caja o la pantalla de pago.
+- **Dos caminos, y la fundadora elige al final de la semana.** La empresa
+  todavía no está constituida: el trámite está en curso. (A) Inscribir ya, a
+  nombre de la fundadora como persona natural, con su DNI. (B) Esperar a la
+  empresa y que firme su representante. El texto de los formularios es el
+  mismo en los dos; cambian el titular, la cuenta y la sección 1.
+- **Lo que cuesta esperar.** El sitio ya guarda datos de personas, y no
+  inscribir un banco es infracción leve (reglamento, art. 132.4): multa de 0.5
+  a 5 UIT (Ley 29733, art. 39), de S/ 2 750 a S/ 27 500 con la UIT de 2026. Si
+  la autoridad lo pide y no se inscribe, pasa a grave (art. 133.13), hasta 50
+  UIT.
+- **Cuánto cuesta.** La inscripción es gratis (reglamento, art. 43.3). En el
+  camino A no se paga nada. En el B se paga la vigencia de poder de SUNARP de
+  quien firma: **S/ 32.10** según la ficha oficial, que es de febrero de 2025.
+  La tasa se calcula sobre la UIT, así que en 2026 puede ser algo más, cerca de
+  S/ 33: el monto exacto lo da la caja o la pantalla de pago.
 - **Cuánto demora.** **Basta con presentar: no hay resolución que esperar.** La
   aprobación es automática (art. 45.2) y el formulario oficial lo dice: «la
   inscripción solicitada se considera aprobada de forma automática, sin
   embargo, está sujeta a fiscalización posterior». La constancia y el código
-  de cada banco salen al terminar. Calcule **una mañana** para los cinco. Lo
-  único que demora es la vigencia de poder: al instante con «Vigencia
-  Express» si la empresa ya pidió una antes; si no, unas 3 horas en la
-  ventanilla de SUNARP pidiéndola antes del mediodía (paso 1).
-- **A nombre de quién: de la empresa.** Lo decidió la fundadora el 29 de
-  noviembre de 2026: Coddvisor tiene RUC y está inscrita en SUNARP. Los datos
-  de la empresa (razón social, RUC, domicilio fiscal, partida) y de quien
-  firma se anotan en el archivo local. Los mismos datos completan la razón
-  social y el RUC que hoy faltan en el libro de reclamaciones y en el aviso de
-  privacidad (`web/servidor/titular.js`).
+  de cada banco salen al terminar. Calcule **una mañana** para los cinco. En el
+  camino B, lo único que demora es la vigencia de poder: al instante con
+  «Vigencia Express» si la empresa ya pidió una antes; si no, unas 3 horas en
+  la ventanilla de SUNARP pidiéndola antes del mediodía (paso 1).
 - **Lo que confirma antes de firmar.** La región de Supabase y la empresa y el
   centro de datos de Zoho, en sus paneles, y si alguna vez se pasaron filas con
   datos de personas a un asistente (sección 2, paso 2). Y el visto bueno de su
@@ -58,36 +63,64 @@ ley pide inscribir un banco desde que existe.
   reglamento vigente, el D.S. 016-2024-JUS, y dicen lo que los documentos dicen
   (sección 7).
 
-## 1. A nombre de quién: la empresa
+## 1. A nombre de quién: dos caminos
 
-Decidido por la fundadora el 29 de noviembre de 2026. El formulario empieza por
-«Datos del titular del banco de datos personales»: el titular es quien decide
-para qué se usan los datos y quien responde ante la autoridad. Coddvisor tiene
-RUC y está inscrita en SUNARP, así que el titular es la empresa y firma su
-representante, con su vigencia de poder.
+El formulario empieza por «Datos del titular del banco de datos personales»: el
+titular es quien decide para qué se usan los datos y quien responde ante la
+autoridad. La empresa Coddvisor todavía no está constituida (corrección de la
+fundadora del 29 de noviembre de 2026: el trámite está en curso). Ella elige al
+final de la semana, antes de abrir la comunidad:
 
-DECIDÍ: inscribir a nombre de la empresa.
-DESCARTÉ: inscribir a nombre de una persona, porque su nombre quedaría en un
-registro que cualquiera consulta («la identidad y ubicación» del titular,
-ficha [Consultar el Registro](https://www.gob.pe/9254)) y habría que cancelar e
-inscribir de nuevo después; y esperar, porque los bancos del sitio ya tienen
-datos reales y el atraso no se borra inscribiendo más tarde.
-SE ROMPE SI quien va a firmar no figura como representante en la partida de la
-empresa en SUNARP: no hay vigencia de poder y el SIPDP no acepta la cuenta.
-Entonces firma quien sí figura, o primero se inscribe el nombramiento. Si
-después cambia la razón social o el representante, se usa «Modificar banco de
-datos», gratis y en el mismo SIPDP.
+| | A. Ya, a nombre de la fundadora | B. Cuando exista la empresa |
+|---|---|---|
+| Titular | Ella, como persona natural, con su DNI | La empresa, con su RUC |
+| Tipo de titular en el SIPDP | «Persona natural» (el representante es opcional) | «Entidad privada» |
+| Vigencia de poder | No hace falta | Sí (paso 1) |
+| Costo | S/ 0 | La vigencia, cerca de S/ 33 |
+| Domicilio (secciones II y III) | El de la futura empresa, donde ella pueda recibir notificaciones | El domicilio fiscal de la empresa |
+| Qué queda público en el registro | Su nombre y ese domicilio («la identidad y ubicación» del titular, ficha [Consultar el Registro](https://www.gob.pe/9254)) | Los de la empresa |
+| Después | Cambiar al titular empresa (abajo) | Nada |
+
+**Cómo se pasa del camino A al B.** El reglamento no tiene un trámite para
+cambiar de titular. Lo que dice es que quien crea, modifica o cancela un banco
+inscribe cada acto (art. 42.1), gratis (art. 43.3), con el formulario de
+modificación o de cancelación (art. 44.3). Como la cuenta del SIPDP se crea
+por titular, el cambio es en dos pasos, el mismo día:
+
+1. La empresa crea su propia cuenta (camino B, pasos 1 y 3) e inscribe sus
+   cinco bancos con el mismo texto de la sección 3.
+2. La fundadora cancela los suyos desde su cuenta, con el código de cada uno
+   ([ficha Cancelar banco de datos](https://www.gob.pe/9252)).
+
+En medio, los datos pasan de la fundadora a la empresa. Para que ese paso no
+sorprenda a nadie, el aviso de privacidad tiene que decir, mientras dure el
+camino A, que la responsable es la fundadora y que los datos pasarán a la
+empresa Coddvisor cuando se constituya, para los mismos fines. Es el criterio
+de esta guía: la ley no trae un caso igual, y avisarlo desde el inicio es lo
+que hace que el cambio sea parte de lo que la persona ya aceptó.
+
+DECIDÍ: dejar los dos caminos listos y recomendar el A si la empresa no va a
+existir antes de abrir la comunidad.
+DESCARTÉ: esperar sin inscribir, porque los bancos del sitio ya tienen datos
+reales desde el 21 de noviembre y el atraso no se borra inscribiendo más
+tarde; y elegir hoy por ella, porque pone su nombre en un registro público.
+SE ROMPE SI en el camino A el aviso de privacidad sigue nombrando a una empresa
+que no existe: el registro diría una cosa y el aviso otra. O, en el camino B, si
+quien va a firmar no figura como representante en la partida de la empresa en
+SUNARP: no hay vigencia de poder y el SIPDP no acepta la cuenta. Si después
+cambia la razón social o el representante, se usa «Modificar banco de datos»,
+gratis y en el mismo SIPDP.
 
 ## 2. Paso a paso
 
 Antes de empezar, tenga abierto `banco-de-datos-personales.local.md`. Ese
 archivo está en `arquitectura/propuestas/` de la copia principal del
-repositorio en el disco, y ahí anota los datos de la empresa y de quien firma.
+repositorio en el disco, y ahí anota los datos del titular y de quien firma.
 El repositorio no lo guarda: vive solo en ese disco. Si cambia de computadora,
 cópielo a mano.
 
-**Paso 1. Hoy mismo: pida la vigencia de poder de quien firma.** Es lo único
-que demora. Necesita el número de partida de la empresa y la oficina registral
+**Paso 1. Solo en el camino B: pida la vigencia de poder de quien firma.** En
+el camino A, sáltelo. Es lo único que demora. Necesita el número de partida de la empresa y la oficina registral
 donde está. Elija el primer camino que le sirva:
 
 1. **«Vigencia Express», al instante**:
@@ -148,14 +181,14 @@ sección 3 primero.
 <https://sipdp.minjus.gob.pe/sipdp-virtual/public/login.xhtml> y elija «Crear
 una cuenta de usuario».
 
-| Campo | Qué escribir |
-|---|---|
-| Tipo de titular | «Entidad privada» |
-| RUC y razón social | Los del archivo local, parte 1 |
-| Representante: tipo y número de documento, nombres y apellidos | Los de quien firma (archivo local, parte 2) |
-| Tipo de documento de la representación | `Certificado de vigencia de poder de persona jurídica - Sunarp` |
-| Archivo de la representación | El PDF del paso 1 |
-| Domicilio, departamento, provincia, distrito | El domicilio fiscal de la empresa |
+| Campo | Camino A (persona natural) | Camino B (empresa) |
+|---|---|---|
+| Tipo de titular | «Persona natural» | «Entidad privada» |
+| Documento y nombre del titular | DNI, nombres y apellidos de la fundadora (archivo local, parte 1) | RUC y razón social (archivo local, parte 1) |
+| Representante | Déjelo vacío: es opcional | Tipo y número de documento, nombres y apellidos de quien firma (archivo local, parte 2) |
+| Tipo de documento de la representación | No aplica | `Certificado de vigencia de poder de persona jurídica - Sunarp` |
+| Archivo de la representación | No aplica | El PDF del paso 1 |
+| Domicilio, departamento, provincia, distrito | El de la futura empresa (archivo local, parte 1) | El domicilio fiscal de la empresa |
 | Email de notificación | `equipo@coddvisor.com` (ver «Por qué ese correo», al final de esta sección) |
 | Nombres, apellidos y email del usuario | Los de quien registra la cuenta |
 
@@ -202,7 +235,9 @@ pierda en un correo personal.
 ### Lo que es igual en los cinco
 
 **I. Datos del titular del banco de datos personales.** Los de la parte 1 del
-archivo local: la razón social, como tipo de documento «RUC» y el número.
+archivo local. Camino A: nombres y apellidos de la fundadora, tipo de documento
+«DNI» y el número. Camino B: la razón social, tipo de documento «RUC» y el
+número.
 
 **II. Dirección a efectos de la notificación.** El domicilio de la parte 1.
 «Nombre de la oficina o dependencia»: déjelo vacío. «Acepto que todo acto
@@ -214,7 +249,8 @@ cancelación y oposición.** El formulario pide llenar «por lo menos algunos de
 los ítems».
 
 - Dirección de correo electrónico: `equipo@coddvisor.com`.
-- Dirección: el domicilio fiscal de la empresa, el mismo de la parte 1.
+- Dirección: el domicilio de la parte 1 (camino A, el de la futura empresa;
+  camino B, el fiscal).
 - Teléfono: vacío. El aviso de privacidad no da un teléfono, y el registro debe
   decir lo mismo que el aviso.
 
@@ -482,6 +518,9 @@ es un «Modificar banco de datos», gratis y automático, con el código del ban
   ([solicitud #165](https://github.com/Coddvisor/coddvisor/pull/165)): antes de
   la primera, se suma la fila de GitHub en los cinco bancos (sección 3, «GitHub,
   si se encienden las copias»).
+- **Se constituye la empresa, si se inscribió por el camino A**: la empresa
+  inscribe sus cinco bancos y la fundadora cancela los suyos (sección 1, «Cómo
+  se pasa del camino A al B»).
 - **Cambia el representante que firma, o la razón social**: se modifica cada
   banco con los datos nuevos. Si un banco deja de existir, se cancela
   ([ficha](https://www.gob.pe/9252)).
