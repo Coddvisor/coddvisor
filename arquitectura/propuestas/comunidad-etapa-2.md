@@ -980,3 +980,37 @@ Lo que este revisor pidió al Worker de la comunidad (armar la llave de la
 memoria solo con `vista`, `desde` y `q`, no guardar nada con la cookie de la
 comunidad, un freno más corto para `/buscar`, y no llamar a la función por
 `favicon.ico`) va en la solicitud del repartidor, con sus pruebas.
+
+## 23. La decisión g, hecha
+
+La decisión g de la sección 21 va en su propia solicitud, antes de «Entrar a la
+comunidad». Lo que encontró al construirla, y lo que es una decisión suya, con
+lo recomendado, que es lo que ya está hecho. Si no responde, queda así.
+
+**El problema era más grande.** No era solo olvidar: cada vez que se crea o se
+cambia un perfil, la puerta escribe su fila y las filas de sus conteos en la
+misma transacción. La aplicación podía unirlas por xmin y por las horas, y ver
+la descripción entera de ese perfil, también la parte que el mínimo de 10 tenía
+que esconder.
+
+**Lo que se hizo.** Lo de la persona (la cuenta, el nombre, el rol, el negocio,
+el país, las normas y las horas) pasa a `comunidad.perfil_reservado`, y los
+conteos a `comunidad.conteo_reservado`: dos tablas reservadas, que la aplicación
+no lee. `comunidad.perfil` queda con su id, para que lo publicado lo siga
+citando: nace con el perfil y no se actualiza nunca. `comunidad.descripcion_de`
+pasa a ser una puerta firmada, y devuelve lo mismo de antes. Una prueba lo
+comprueba fila por fila: crear un perfil agrega solo su fila común; cambiarlo,
+dejar la comunidad u olvidarlo no cambia nada que la aplicación pueda leer.
+
+- **k. Dos tablas reservadas nuevas, y los permisos de su rol.** Es un cambio
+  de las reglas BD-05 y BD-16: la lista de lo reservado suma
+  `comunidad.perfil_reservado` y `comunidad.conteo_reservado`, y el rol de la
+  comunidad lee además los roles y los países, para comprobar los códigos de un
+  perfil (antes lo hacían las claves foráneas, que lo reservado no puede tener).
+  Descartado: pasar las tablas de la etapa 1 enteras a lo reservado, sin
+  partirlas. Una tabla registrada no cambia de clase ni se borra: es una regla
+  del núcleo, y está bien que lo sea.
+- **l. La proyección de la etapa 1 queda vacía.** `comunidad.conteo_descripcion`
+  no se puede borrar (BD-01): se vacía y nadie la vuelve a escribir. En la base
+  real ya está vacía, porque no hay ningún perfil.
+
