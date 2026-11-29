@@ -41,7 +41,7 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/fuentes/`       | Space Grotesk y Space Mono, servidas desde el sitio (no desde Google). Licencia en `LICENCIA.txt` |
 | `public/robots.txt`      | Les dice a los buscadores que pueden leer todo el sitio      |
 | `package.json`           | Qué versión de Astro usa el sitio, y la de Sätteri, que viene con Astro (ver «La versión de Astro va fija»). Van **fijas** (sin `^`) |
-| `astro.config.mjs`       | La configuración de Astro. También pone cada tabla de un artículo en una caja que se desliza de lado (ver «Artículos del blog sin calculadora») |
+| `astro.config.mjs`       | La configuración de Astro. También pone cada tabla de un artículo en una caja que se desliza de lado, y deja «S/» junto a su número en todas las páginas (ver «Artículos del blog sin calculadora») |
 | `dist/`                  | Lo que Astro genera. No se sube a GitHub: Cloudflare lo arma solo |
 
 ## Manifiesto y Constitución
@@ -168,6 +168,13 @@ soluciones. Las otras eran una parada en cada tabla, o esperar a que Safari lo a
 
 **Las fórmulas.** Una fórmula o una dirección larga entre acentos graves (`` `=SI(...)` ``) no tiene
 espacios donde partirse. En el celular se parte donde haga falta, y al copiarla sale entera.
+
+**Los soles.** «S/» y su número van siempre en la misma línea. Al terminar de armar el sitio,
+`astro.config.mjs` cambia el espacio que sigue a cada «S/» por uno que no se parte (`&nbsp;`). Lo hace
+en todas las páginas, así que en una guía se escribe «S/ 12,000», con un espacio común. Solo cambia
+el texto que se lee: no toca atributos, programas ni código. Con `npm run dev` no se ve; se ve con
+`npm run build` y en la vista previa. Lo que las calculadoras escriben en el navegador no pasa por
+ahí. `pruebas/soles.test.mjs` lo cuida.
 
 ## Calendario de revisión
 

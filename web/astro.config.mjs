@@ -1,5 +1,8 @@
 // Configuración del sitio. Astro arma páginas HTML estáticas: al visitante no le llega
 // ningún programa extra, solo HTML, CSS y el sitio.js de siempre.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 // Sätteri es el programa con el que Astro 7 convierte el markdown de los artículos en HTML. Viene
 // con Astro: package.json lo nombra en la misma versión que pide Astro (pruebas/tablas.test.mjs).
@@ -22,8 +25,60 @@ export const envolverTablas = {
   },
 };
 
+// «S/» y su número van siempre en la misma línea. En el celular, «vendió S/ 2,800» se partía en
+// «vendió S/» al final de una línea y «2,800» al principio de la otra. Al terminar de armar el
+// sitio, el espacio que va después de cada «S/» pasa a ser un espacio que no se parte (&nbsp;), en
+// todas las páginas: las guías, sus encabezados y fuentes, y las herramientas. Así nadie tiene que
+// acordarse de escribirlo en cada guía.
+// Solo se cambia el texto que se lee. No se tocan las etiquetas ni sus atributos (un valor de
+// formulario no cambia), ni lo que va dentro de <script>, <style>, <textarea>, <pre> o <code>.
+// Lo que las calculadoras escriben en el navegador, con sitio.js o public/herramientas/, no pasa
+// por aquí. pruebas/soles.test.mjs cuida todo esto.
+// Los símbolos de moneda que escriben las guías: los soles y, en la de Yape y Plin, los dólares.
+// Una guía con otra moneda suma aquí su símbolo.
+export const MONEDAS = ['S/', 'US$'];
+const SIN_TOCAR = /<(script|style|textarea|pre|code)\b[\s\S]*?<\/\1\s*>/gi;
+const literal = (texto) => texto.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+// Un símbolo pegado a una letra no es moneda: «US/ 5» no tiene soles.
+const SIMBOLO = new RegExp(`(?<![\\w/$])(${MONEDAS.map(literal).join('|')})[ \\t\\r\\n]+`, 'g');
+const unirEnTexto = (trozo) =>
+  trozo.split(/(<[^>]*>)/).map((parte, i) => (i % 2 ? parte : parte.replace(SIMBOLO, '$1&nbsp;'))).join('');
+
+export function unirSoles(html) {
+  let salida = '';
+  let desde = 0;
+  for (const bloque of html.matchAll(SIN_TOCAR)) {
+    salida += unirEnTexto(html.slice(desde, bloque.index)) + bloque[0];
+    desde = bloque.index + bloque[0].length;
+  }
+  return salida + unirEnTexto(html.slice(desde));
+}
+
+const paginasHtml = (carpeta) =>
+  readdirSync(carpeta, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? paginasHtml(join(carpeta, e.name)) : e.name.endsWith('.html') ? [join(carpeta, e.name)] : []);
+
+export const unirSolesAlArmar = {
+  name: 'unir-soles',
+  hooks: {
+    'astro:build:done': ({ dir, logger }) => {
+      let cambiadas = 0;
+      for (const archivo of paginasHtml(fileURLToPath(dir))) {
+        const antes = readFileSync(archivo, 'utf8');
+        const despues = unirSoles(antes);
+        if (despues !== antes) {
+          writeFileSync(archivo, despues);
+          cambiadas++;
+        }
+      }
+      logger.info(`«S/» quedó junto a su número en ${cambiadas} ${cambiadas === 1 ? 'página' : 'páginas'}.`);
+    },
+  },
+};
+
 export default defineConfig({
   site: 'https://www.coddvisor.com',
+  integrations: [unirSolesAlArmar],
   // El HTML sale tal cual lo escribimos (con sus comentarios y saltos de línea),
   // para que cualquiera pueda leer el código de la página publicada.
   compressHTML: false,
