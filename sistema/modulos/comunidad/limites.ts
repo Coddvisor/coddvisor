@@ -11,11 +11,12 @@ export const LIMITES_DE_LA_COMUNIDAD = {
   /**
    * Cuántas respuestas del primer nivel de un hilo se leen, como mucho: la
    * elegida y las que sirvieron a más personas primero. Un hilo con más muestra
-   * estas y lo dice.
+   * estas y lo dice. Con las de abajo, una página lleva como mucho 200
+   * respuestas: lo que baja un celular (revisión de la #130).
    */
-  respuestasDelPrimerNivel: 100,
-  /** Cuántas respuestas a una respuesta se leen, como mucho, por orden de llegada. */
-  respuestasPorRespuesta: 20,
+  respuestasDelPrimerNivel: 50,
+  /** Cuántas respuestas a una respuesta se leen, como mucho, por orden de llegada, hasta que exista «Ver más». */
+  respuestasPorRespuesta: 3,
   /** Cuántas publicaciones van, como mucho, en la lista de páginas para los buscadores: las más nuevas. */
   paginasEnElMapa: 5000,
   /** Cuántos perfiles se describen de una vez: el tope de comunidad.descripcion_de (CV308). */

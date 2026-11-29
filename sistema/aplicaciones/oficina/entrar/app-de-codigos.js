@@ -124,7 +124,8 @@ arrancar(async () => {
   copiar.addEventListener("click", () => {
     if (inscripcion === null) return;
     const secreto = inscripcion.secreto;
-    copiada.replaceChildren();
+    // Se vacía así para que sirva desde Chrome y WebView 80 (lo revisa pruebas/paginas.test.ts).
+    copiada.textContent = "";
     // Sin portapapeles (un navegador viejo), la clave queda marcada para copiarla con el dedo.
     const aMano = () => {
       window.getSelection()?.selectAllChildren(clave);

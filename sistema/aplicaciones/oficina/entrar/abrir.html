@@ -71,11 +71,18 @@
         <div class="opciones" role="radiogroup" aria-labelledby="titulo-regimen" id="opciones-regimen"></div>
       </section>
 
-      <!-- 3. ¿A qué se dedica? -->
+      <!-- 3. ¿A qué se dedica? La lista sale en el orden que toca con RUC o sin RUC.
+           El campo de texto se ve solo con un rubro que lo permite (un dato del catálogo).
+           Su largo es el de LIMITES_DE_CONFIGURACION: una prueba exige que coincidan. -->
       <section class="paso" id="paso-rubro" data-paso="rubro" hidden>
         <h1 id="titulo-rubro" tabindex="-1" data-texto="abrir.rubro.titulo"></h1>
         <p class="ayuda" data-texto="abrir.rubro.bajada"></p>
         <div class="opciones" role="radiogroup" aria-labelledby="titulo-rubro" id="opciones-rubro"></div>
+        <div class="campo" id="campo-detalle" hidden>
+          <label for="detalle" data-texto="abrir.rubro.detalle"></label>
+          <input id="detalle" type="text" autocomplete="off" minlength="2" maxlength="60" aria-describedby="nota-detalle">
+          <p class="nota" id="nota-detalle" data-texto="abrir.rubro.detalle-nota"></p>
+        </div>
       </section>
 
       <!-- 4. El nombre de su negocio, que es también el de su primer local -->

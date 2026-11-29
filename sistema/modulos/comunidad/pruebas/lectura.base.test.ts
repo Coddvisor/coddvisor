@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before, describe, it } from "node:test";
 import {
-  armarHilo, buscar, casos, escribirCursor, leerCursor, leerCursorDeLaVista, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios,
+  armarHilo, buscar, casos, escribirCursor, espaciosDeCadaPerfil, leerCursor, leerCursorDeLaVista, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios,
   listarHilos, listarParaElMapa, negocioJuntoASusEspacios, permiteLeer, presentaciones, sacarUnaDeLaTanda, TOPE_DEL_INSTANTE_US, type HiloEnLista,
 } from "#modulos/comunidad";
 import { crearComunidad, PAIS, uuid7, type Comunidad, type Persona } from "./apoyo.ts";
@@ -225,26 +225,52 @@ describe("la lista para los buscadores", () => {
     const nueva = await c.publicar(rosa, { texto: "Una pregunta nueva para la lista de los buscadores." });
     const retirada = await c.publicar(rosa, { texto: "Una pregunta retirada que los buscadores no ven." });
     await c.retirar(rosa, retirada);
-    const lista = await c.comoLaAplicacion(async (t) => await listarParaElMapa(t, PAIS));
-    assert.ok(lista.length <= LIMITES_DE_LA_COMUNIDAD.paginasEnElMapa);
-    assert.ok(lista.indexOf(nueva) >= 0 && lista.indexOf(nueva) < lista.indexOf(vieja));
-    assert.ok(!lista.includes(retirada));
-    assert.deepEqual(await c.comoLaAplicacion(async (t) => await listarParaElMapa(t, "CO")), []);
+    const { publicaciones, espaciosConPublicaciones } = await c.comoLaAplicacion(async (t) => await listarParaElMapa(t, PAIS));
+    assert.ok(publicaciones.length <= LIMITES_DE_LA_COMUNIDAD.paginasEnElMapa);
+    assert.ok(publicaciones.indexOf(nueva) >= 0 && publicaciones.indexOf(nueva) < publicaciones.indexOf(vieja));
+    assert.ok(!publicaciones.includes(retirada));
+    // Los espacios con algo publicado en circulación; uno vacío no es una página para buscar.
+    assert.ok(espaciosConPublicaciones.has("caja"));
+    assert.ok(!espaciosConPublicaciones.has("belleza"));
+    const deOtroPais = await c.comoLaAplicacion(async (t) => await listarParaElMapa(t, "CO"));
+    assert.deepEqual([deOtroPais.publicaciones, [...deOtroPais.espaciosConPublicaciones]], [[], []]);
+  });
+
+  it("los espacios de un rubro o de una región donde cada perfil tiene algo en circulación (decisión h)", async () => {
+    const [ana, eva] = [await c.persona("Ana"), await c.persona("Eva")];
+    await c.publicar(ana, { espacio: "caja", segundo: "bodega", texto: "¿Cómo ordeno la caja de la bodega los domingos?" });
+    await c.publicar(ana, { espacio: "arequipa", texto: "¿Quién vende harina por mayor en Arequipa?" });
+    await c.publicar(ana, { espacio: "sunat", texto: "¿Qué comprobante doy si me pagan con Yape?" });
+    const retirada = await c.publicar(eva, { espacio: "caja", segundo: "botica", texto: "Una pregunta en botica que se retira." });
+    await c.retirar(eva, retirada);
+    const mapa = await c.comoLaAplicacion(async (t) => await espaciosDeCadaPerfil(t, [ana.perfil, eva.perfil, ana.perfil]));
+    const deAna = [...(mapa.get(ana.perfil) ?? [])].sort((a, b) => a.codigo.localeCompare(b.codigo));
+    assert.deepEqual(deAna, [{ codigo: "arequipa", tipo: "region" }, { codigo: "bodega", tipo: "rubro" }]);
+    // Lo retirado ya no cuenta, y lo que va solo en un tema no dice nada.
+    assert.equal(mapa.has(eva.perfil), false);
   });
 });
 
 describe("la búsqueda", () => {
+  it("trae una página, y dice si hay más", async () => {
+    const rosa = await c.persona("Rosa");
+    const tope = LIMITES_DE_LA_COMUNIDAD.hilosPorPagina;
+    for (let i = 0; i <= tope; i += 1) await c.publicar(rosa, { texto: `¿Cómo cuido la zanahoria número ${String(i)} en el almacén?` });
+    const todas = await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, "zanahoria"));
+    assert.deepEqual([todas.hilos.length, todas.hayMas], [tope, true]);
+  });
+
   it("encuentra sin tildes y por la raíz de la palabra, solo publicaciones en circulación del país", async () => {
     const rosa = await c.persona("Rosa");
     const credito = await c.publicar(rosa, { espacio: "finanzas", texto: "¿Dónde saco un Crédito para mi bodega en Tacna sin tanto papeleo?" });
     const ventas = await c.publicar(rosa, { espacio: "finanzas", texto: "Las ventas del último año bajaron en mi panadería de Tacna." });
-    const encontradas = async (texto: string) => ids(await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, texto)));
+    const encontradas = async (texto: string) => ids((await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, texto))).hilos);
     assert.deepEqual(await encontradas("credito tacna"), [credito]);
     assert.deepEqual(await encontradas("venta panaderia"), [ventas]);
     assert.deepEqual(await encontradas("tacna"), (await encontradas("tacna")).filter((id) => id === credito || id === ventas));
     await c.retirar(rosa, credito);
     assert.deepEqual(await encontradas("credito tacna"), []);
-    assert.deepEqual(await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, "")), []);
+    assert.deepEqual(await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, "")), { hilos: [], hayMas: false });
     // Un país sin su búsqueda configurada no busca: un ajuste que falta rechaza la acción (CV306).
     await assert.rejects(c.comoLaAplicacion(async (t) => await buscar(t, "CO", "tacna")), { code: "CV306" });
   });

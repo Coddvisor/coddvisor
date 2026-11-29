@@ -45,7 +45,8 @@ un aviso amarillo, «Modo de prueba», con las cuentas y el código.
   El QR es de ejemplo: no lo escanee; confirme con `123456`. Luego vienen las
   cuatro preguntas: si tiene RUC (pruebe `20600000005` o `10123456781`; con
   `20600000004` el dígito verificador no cuadra), su régimen (solo con RUC), a qué
-  se dedica y el nombre de su negocio. «Crear mi negocio» lo crea y entra a su inicio
+  se dedica (trece rubros, en otro orden si no tiene RUC; con «Otro» aparece un
+  campo para escribirlo, si quiere) y el nombre de su negocio. «Crear mi negocio» lo crea y entra a su inicio
   sin pedir otra vez el código: la sesión ya hizo el segundo paso al inscribir la app.
 - «Olvidé mi contraseña» y los códigos de respaldo llevan a una página que dice
   que llegan pronto. Los códigos de respaldo todavía no existen: la pantalla de
@@ -122,7 +123,7 @@ dentro de Node (con PGlite) y desaparece al terminar.
 | `contratos/caja/`                         | Lo que la caja y el servidor se dicen. Está en **borrador** |
 | `contratos/caja/vectores/` y `candado.json` | Los casos que fijan el contrato, y su huella              |
 | `paquetes/pe/`                            | El paquete del Perú: la revisión del RUC (11 números, su inicio y su dígito verificador). Los módulos y las aplicaciones no lo importan: lo reciben como un `PaqueteDePais` del núcleo |
-| `modulos/configuracion/`                  | Lo que se puede elegir al abrir un negocio: los rubros y los regímenes de un país, leídos de sus catálogos |
+| `modulos/configuracion/`                  | Lo que se puede elegir al abrir un negocio: los rubros de un país, en su orden con RUC y sin RUC, y sus regímenes, leídos de sus catálogos |
 | `modulos/comunidad/`                      | Lo que la comunidad lee para sus páginas (las tres vistas por cursor, un hilo, la búsqueda y los espacios), cómo se presenta cada perfil, solo por `comunidad.descripcion_de`, y sus puertas firmadas (el caso de lo sin firma y la tanda). Su puerta es `publico.ts` |
 | `modulos/identidad/`                      | Verificar el pase de Supabase (ES256) y firmar como el servicio, con WebCrypto, que traen igual Node y Deno; llamar a las puertas de identidad para entrar y leer el negocio abierto. Su puerta es `publico.ts` |
 | `aplicaciones/servicio/`                  | El programa del servidor: la conexión con la base (transacción por pedido, con la sesión limpia antes de terminarla, y el controlador de Postgres en `base/postgres.ts`), la configuración del entorno, cómo entra una persona y sus rutas bajo `/api` (`rutas/`), escritas con Request y Response para correr igual en Node y en una función de Supabase |

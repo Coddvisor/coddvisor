@@ -211,12 +211,25 @@ describe("lo de la comunidad", () => {
     }
   });
 
+  it("los orígenes se guardan como los escribe el navegador, y el de la comunidad no puede ser el del sitio ni el del panel", async () => {
+    const { leerLaComunidad, VARIABLES, VARIABLES_DE_LA_COMUNIDAD: V } = await import("../configuracion.ts");
+    const r = leerLaComunidad({ [V.pais]: "PE", [V.origen]: "https://Comunidad.Ejemplo.test", [V.sitio]: "https://WWW.ejemplo.test" });
+    assert.deepEqual(r, { ok: true, value: { pais: "PE", ...ORIGENES } });
+    for (const igual of [ORIGENES.sitio, "https://app.ejemplo.test"]) {
+      const s = leerLaComunidad({ [V.pais]: "PE", [V.origen]: igual, [V.sitio]: ORIGENES.sitio, [VARIABLES.origenDelPanel]: "https://app.ejemplo.test" });
+      assert.equal(s.ok, false, igual);
+    }
+    // El mensaje de cada variable da su propio ejemplo.
+    const t = leerLaComunidad({ [V.pais]: "PE", [V.origen]: ORIGENES.origen, [V.sitio]: "www.ejemplo.test" });
+    assert.ok(!t.ok && t.error.some((e) => e.startsWith(V.sitio) && e.includes("https://www.ejemplo.test")));
+  });
+
   it("con el país pide los dos orígenes: solo https, sin ruta, sin barra final y sin usuario", async () => {
     const { leerLaComunidad, VARIABLES_DE_LA_COMUNIDAD: V } = await import("../configuracion.ts");
     const r = leerLaComunidad({ [V.pais]: "PE" });
     assert.equal(r.ok, false);
     if (!r.ok) assert.equal(r.error.length, 2);
-    for (const malo of ["http://comunidad.otra.test", "https://comunidad.otra.test/", "https://comunidad.otra.test/hilo", "https://yo:clave@comunidad.otra.test", "comunidad.otra.test"]) {
+    for (const malo of ["http://comunidad.otra.test", "https://comunidad.otra.test/", "https://comunidad.otra.test/hilo", "https://yo:clave@comunidad.otra.test", "comunidad.otra.test", "https://comunidad.otra.test."]) {
       const s = leerLaComunidad({ [V.pais]: "PE", [V.origen]: malo, [V.sitio]: ORIGENES.sitio });
       assert.equal(s.ok, false, malo);
       if (!s.ok) assert.ok(s.error.every((e) => !e.includes(malo)), malo);

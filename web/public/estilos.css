@@ -641,15 +641,38 @@ html:not(.js) form[data-form] { display:none; }
 .art-cuerpo { margin-top:0; }
 .art-cuerpo > p:first-of-type { font-size:20px; color:var(--cobalto); }
 .art-cuerpo h2 { margin-top:40px; font-size:24px; line-height:1.2; letter-spacing:-.01em; font-weight:700; }
-.art-cuerpo ul, .art-cuerpo ol { margin:14px 0 0; padding-left:1.3em; display:grid; gap:10px; color:var(--texto-2); }
+/* minmax(0, 1fr): la columna de la lista nunca es más ancha que la del artículo. Sin esto, una tabla
+   o una fórmula larga dentro de un punto ensancha toda la lista y la saca de la pantalla del celular. */
+.art-cuerpo ul, .art-cuerpo ol { margin:14px 0 0; padding-left:1.3em; display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; color:var(--texto-2); }
 .art-cuerpo ol li::marker { font:700 15px var(--mono); color:var(--azul-real); }
-.art-cuerpo blockquote { margin:0 0 24px; padding:16px 18px; border-radius:14px; background:var(--aviso-fondo); color:var(--aviso); font-size:17px; line-height:1.55; }
+/* Una fórmula o una dirección larga (=SI(...), https://wa.me/...) no tiene espacios donde partirse.
+   Sin esto se sale de la pantalla del celular. Se parte donde haga falta y al copiarla sale entera.
+   break-word y no anywhere: dentro de una tabla, la fórmula queda entera y la tabla se desliza. Además,
+   anywhere no existe en Safari anterior a 15.4 ni en Chrome anterior a 80. */
+.art-cuerpo code { overflow-wrap:break-word; }
+.art-cuerpo blockquote { margin:0 0 24px; padding:16px 18px; border-radius:14px; background:var(--aviso-fondo); --velo:var(--aviso-fondo); color:var(--aviso); font-size:17px; line-height:1.55; }
 .art-cuerpo blockquote p { margin:0; color:inherit; }
 .art-cuerpo blockquote p::before { content:"▲ "; font-size:.8em; }
 .art-cuerpo table { margin-top:16px; width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums; }
 .art-cuerpo th, .art-cuerpo td { padding:10px 12px; border-bottom:1px solid var(--borde); text-align:left; }
 .art-cuerpo th { font:700 12px/1.4 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--texto-2); }
 .art-cuerpo td:not(:first-child), .art-cuerpo th:not(:first-child) { text-align:right; font-family:var(--mono); }
+/* Cada tabla va dentro de una caja (.tabla-caja) que pone astro.config.mjs al armar el artículo.
+   Una tabla ancha se desliza de lado dentro de su caja, y la página no se mueve. Una sombra en el
+   borde avisa que hay más tabla de ese lado. Al llegar al final, la tapa un velo que se mueve con la
+   tabla. El velo es del color de lo que está detrás (--velo): el fondo, una cita o una casilla. Así,
+   una tabla que cabe tiene los dos velos encima de sus sombras y se ve igual que antes.
+   El border-radius de 1 px no se ve. Sin él, Samsung Internet no mueve el velo con la tabla y la
+   sombra no aparece nunca (caniuse, background-attachment, nota 4). */
+.tabla-caja {
+  margin-top:16px; overflow-x:auto; overscroll-behavior-x:contain; border-radius:1px;
+  background:
+    linear-gradient(to right, var(--velo, var(--fondo)) 30%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--velo, var(--fondo)) 30%, transparent) right / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--cobalto) 22%, transparent), transparent) left / 14px 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--cobalto) 22%, transparent), transparent) right / 14px 100% no-repeat;
+}
+.art-cuerpo .tabla-caja > table { margin-top:0; }
 .art-cierre { margin-top:48px; padding:24px; border-radius:20px; background:var(--superficie); border:1px solid var(--borde); }
 .art-cierre p { color:var(--cobalto); font-size:18px; line-height:1.55; }
 .art-cierre .portada-acc { margin-top:18px; display:grid; gap:10px; }
@@ -660,7 +683,7 @@ html:not(.js) form[data-form] { display:none; }
 .tarjeta-fin { color:var(--error); }
 /* Listas para marcar (- [ ] en Markdown): una casilla grande por línea, sin el punto de la lista. */
 .art-cuerpo .contains-task-list { list-style:none; padding-left:0; }
-.art-cuerpo .task-list-item { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid var(--borde); border-radius:12px; background:var(--tarjeta); }
+.art-cuerpo .task-list-item { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid var(--borde); border-radius:12px; background:var(--tarjeta); --velo:var(--tarjeta); }
 .art-cuerpo .task-list-item input { flex:none; width:20px; height:20px; margin:3px 0 0; accent-color:var(--azul-real); }
 .art-cierre .btn-2 { text-align:center; }
 
@@ -780,6 +803,11 @@ html:not(.js) form[data-form] { display:none; }
   .sedes-fila > span:nth-child(4)::before { content:"STOCK"; }
   .sedes-fila > span:nth-child(5)::before { content:"EQUIPO"; }
   .pestana-det { padding-left:0; }
+  /* La caja de una tabla llega a los bordes de la pantalla: usa los márgenes de los lados. Una tabla
+     que cabe empieza y termina donde antes. Una que se pasa un poco de la columna se sigue viendo
+     entera, como antes de la caja (a 360 px, las de «medio-tiempo»). Una ancha se desliza de borde a
+     borde. Solo en la columna del artículo: en una lista o una cita, la caja se queda en su lugar. */
+  .art-cuerpo > .tabla-caja { margin-inline:calc(-1 * var(--gutter)); padding-inline:var(--gutter); }
 }
 @media (max-width:560px) {
   .cab-in { gap:12px; }
@@ -820,6 +848,9 @@ html:not(.js) form[data-form] { display:none; }
   .conteo-fila { padding:2px 0; }
   .conteo-fila input, .campo input { min-height:0; border:0; padding:0; background:none; }
   .osc { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  /* En papel no hay cómo deslizar: la caja no corta la tabla. Una tabla más ancha que la hoja se corta
+     en el borde de la hoja, como cualquier cosa ancha al imprimir. */
+  .tabla-caja { overflow:visible; }
 }
 
 /* ---------- Textos largos (Manifiesto y Constitución) ----------

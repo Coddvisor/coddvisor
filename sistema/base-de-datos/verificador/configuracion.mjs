@@ -274,6 +274,11 @@ export const configuracion = {
     // La única que anexa el rubro elegido. Es del rol de los libros y solo la
     // ejecuta la puerta que abre un negocio, dentro del negocio que abrió.
     'configuracion.anotar_rubro': ['coddvisor_identidad'],
+    // Lo que la persona escribe al elegir un rubro que lo permite («Otro»): lo
+    // anexa la única del libro, que solo ejecuta su puerta, y la puerta la llama
+    // el servicio con su firma, después de abrir el negocio (28-nov-2026).
+    'configuracion.anotar_detalle_del_rubro': ['coddvisor_identidad'],
+    'identidad.detallar_rubro': ['coddvisor_app'],
     // La comunidad (etapa 1, 27-nov-2026). Sus puertas las ejecuta solo el
     // servicio, cada una con su firma, que verifica el portero solo para
     // propósitos «comunidad_». De una cuenta, la comunidad sabe solo si está activa.

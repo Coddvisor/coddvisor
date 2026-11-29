@@ -33,6 +33,7 @@
  *     falta o no vale, se responde «captcha» y no se cuenta como un intento.
  */
 import { err, ok, type Result } from "#nucleo";
+import type { RubroParaElegir } from "#modulos/configuracion";
 import { aBase64url, CUPOS, deTexto, igualesSinPrisa, leerNegocioAbierto, type NegocioEnPalabras, type Nivel, type UsoDeCupo } from "#modulos/identidad";
 import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
 import { cerrarLaSesion, cuentaDelPase, negociosDeLaPersona, trabajarEnNegocio, type Piezas, type RechazoAlEntrar } from "../entrar.ts";
@@ -384,7 +385,16 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     if (sesion === null) return fallo(401, "sin_sesion");
     const r = await opcionesParaAbrir(piezas, sesion.pase, url.searchParams.get("pais") ?? "");
     if (!r.ok) return responderRechazoAlAbrir(r.error);
-    return responder(200, { pais: r.value.pais, rubros: r.value.rubros.map((codigo) => ({ codigo })), regimenes: r.value.regimenes.map((codigo) => ({ codigo })) });
+    // «rubros» es la lista con número tributario, como antes, y cada uno dice si
+    // permite escribir a qué se dedica; «rubrosSinIdentificador», la de quien
+    // todavía no lo tiene. Una pantalla que no conoce la segunda usa la primera.
+    const rubros = (lista: readonly RubroParaElegir[]) => lista.map(({ codigo, pideDetalle }) => ({ codigo, pideDetalle }));
+    return responder(200, {
+      pais: r.value.pais,
+      rubros: rubros(r.value.rubros),
+      rubrosSinIdentificador: rubros(r.value.rubrosSinIdentificador),
+      regimenes: r.value.regimenes.map((codigo) => ({ codigo })),
+    });
   }
 
   async function revisarRuc(pedido: Request): Promise<Response> {
@@ -410,10 +420,12 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     const ruc = textoONulo(cuerpo?.["ruc"], L.largoMaximoDelNumeroTributario);
     const regimen = textoONulo(cuerpo?.["regimen"], L.largoMaximoDeUnCodigo);
     const localidad = textoONulo(cuerpo?.["localidad"] ?? null, L.largoMaximoDeUnNombre);
+    // Opcional: una pantalla de antes no lo manda. Su largo lo revisa abrirElNegocio.
+    const detalle = textoONulo(cuerpo?.["detalle"] ?? null, L.largoMaximoDeUnNombre);
     if (!esTexto(operacion, L.largoMaximoDeUnCodigo) || !esTexto(pais, L.largoMaximoDeUnCodigo) || !esTexto(rubro, L.largoMaximoDeUnCodigo)
       || typeof local !== "string" || local.length > L.largoMaximoDeUnNombre
-      || ruc === undefined || regimen === undefined || localidad === undefined) return null;
-    return { operacion, pais, ruc, regimen, rubro, local, localidad };
+      || ruc === undefined || regimen === undefined || localidad === undefined || detalle === undefined) return null;
+    return { operacion, pais, ruc, regimen, rubro, detalle, local, localidad };
   }
 
   async function abrir(pedido: Request): Promise<Response> {
