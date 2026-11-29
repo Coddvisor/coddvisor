@@ -199,7 +199,9 @@ Esta es la única lista, en el orden en que se hace. Cada paso dice su guía.
    (`herramientas/repartidor/mudar-el-dns.md`), el flujo «Desplegar el
    repartidor» con «nuevo», que guarda `CODDVISOR_REPARTIDOR_SECRETO` en
    Supabase y en el Worker a la vez, y el dominio `app.coddvisor.com` en el
-   Worker (`herramientas/repartidor/LEEME.md`, pasos 1 a 6).
+   Worker (`herramientas/repartidor/LEEME.md`, pasos 1 a 6). Ese flujo lee
+   `CODDVISOR_ORIGEN` del punto 6 (de ahí saca la dirección del panel): póngala
+   antes.
 6. **Las variables del entorno `base-real`** (punto 1 de esta guía), con las
    llaves de Turnstile (`sistema/supabase/turnstile.md`, pasos 1 y 3).
 7. **El candado de Deno** en `main` (punto 2 de esta guía).

@@ -1,6 +1,6 @@
-# Publica el repartidor: el Worker de Cloudflare que atiende app.coddvisor.com,
-# sirve las páginas de la oficina y lleva /api a la función «servicio» de
-# Supabase en São Paulo.
+# Publica el repartidor: el Worker de Cloudflare que atiende app.coddvisor.com
+# (y comunidad.coddvisor.com, cuando se abra), sirve las páginas de la oficina y
+# lleva /api a la función «servicio» de Supabase en São Paulo.
 #
 # Corre solo al unir a main un cambio de lo que publica (el Worker o las
 # páginas), o a mano desde la pestaña Actions; solo desde main y en el entorno
@@ -26,6 +26,8 @@ on:
       - 'sistema/aplicaciones/oficina/**'
       - 'sistema/diseno/**'
       - 'marca/**'
+      # Los avisos fijos de la comunidad se arman con sus páginas.
+      - 'sistema/aplicaciones/servicio/comunidad/**'
       - 'sistema/herramientas/repartidor/**'
       # La dirección de la función a la que llama el Worker sale de aquí.
       - 'sistema/herramientas/desplegar/supabase.ts'
@@ -114,14 +116,18 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 2.108.0
-      # El proyecto y la región, las mismas variables que lee «Desplegar el servicio»,
-      # y la dirección de la comunidad, que pone la fundadora cuando se abre para
-      # leer (sin ella, el Worker atiende solo el panel).
+      # El proyecto, la región y el origen del panel, las mismas variables que lee
+      # «Desplegar el servicio» (del origen sale la única dirección en que el Worker
+      # atiende el panel), y la dirección de la comunidad, que pone la fundadora
+      # cuando se abre para leer, con el origen del sitio, adonde lleva el pie de
+      # sus avisos (sin ellas, el Worker atiende solo el panel).
       - name: Armar las páginas y la configuración
         env:
           SUPABASE_PROYECTO_REF: ${{ vars.SUPABASE_PROYECTO_REF }}
           SUPABASE_REGION: ${{ vars.SUPABASE_REGION }}
+          CODDVISOR_ORIGEN: ${{ vars.CODDVISOR_ORIGEN }}
           CODDVISOR_COMUNIDAD_DIRECCION: ${{ vars.CODDVISOR_COMUNIDAD_DIRECCION }}
+          CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
         run: node herramientas/repartidor/construir.ts --salida "$RUNNER_TEMP/repartidor"
       # Arma el Worker sin publicarlo y sin ningún token: si la configuración no
       # sirve, se sabe aquí, antes de tocar Supabase o Cloudflare.

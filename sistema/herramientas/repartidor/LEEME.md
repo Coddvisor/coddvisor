@@ -5,7 +5,9 @@ El repartidor es el programa chico de Cloudflare que recibe todo lo que llega a
 (`arquitectura/propuestas/donde-corre-el-sistema.md`, decisión 1, y
 `comunidad-etapa-2.md`, sección 1). No consulta la base: solo cuenta los pedidos
 de cada IP durante un minuto, para el freno, y guarda hasta 60 segundos las
-páginas de la comunidad que son iguales para todos.
+páginas de la comunidad que son iguales para todos. Atiende cada parte solo en
+su dirección: a cualquier otro dominio que se le conecte le responde que no
+existe.
 
 | Lo que se pide | Quién lo atiende |
 |---|---|
@@ -13,21 +15,26 @@ páginas de la comunidad que son iguales para todos.
 | `/` | El Worker: lleva a `/entrar/`, como en el modo de prueba de la computadora |
 | `/api/...` | El Worker: frena por IP y lo pasa a la función `servicio` de Supabase, en São Paulo |
 | En `comunidad.coddvisor.com`, sus estilos, colores y logos (`/comunidad/`, `/marca/`, `/diseno/`) | Los archivos fijos, sin correr el Worker |
-| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. De la consulta pasan solo `vista`, `desde` y `q`. Lo que la función marca como igual para todos se guarda hasta 60 segundos, nunca para quien trae la cookie de la comunidad. `/favicon.ico` responde que no existe, sin llamar a la función |
+| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Si un freno corta o la función no responde, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
+| Cualquier otra dirección | El Worker responde que no existe (404) a todo lo que pasa por él (la raíz, `/api`, las páginas de la comunidad), sin llamar a nadie. Las carpetas de archivos fijos no pasan por el Worker y salen en cualquier dominio conectado: en la comunidad las aísla `_headers`, que solo conoce la dirección de su variable. Por eso un dominio se conecta después de poner su variable, y se quita antes que ella (paso 8) |
 
 Sin la variable de la comunidad (paso 8), el Worker atiende solo
-`app.coddvisor.com`, como antes. Con ella, cada página de la comunidad que no
-está guardada cuenta para el tope diario del plan gratuito (100 000 pedidos):
-por eso la sección 19 de la propuesta pide decidir el plan de Workers antes de
-abrir para leer.
+`app.coddvisor.com`, como antes. Con ella, **toda** página de la comunidad corre
+el Worker, también la que sale de lo guardado, y cada una cuenta para el tope
+diario del plan gratuito: 100 000 pedidos al día para toda la cuenta, los de la
+comunidad y los de `/api` juntos
+(developers.cloudflare.com/workers/static-assets/billing-and-limitations/). Lo
+guardado ahorra viajes a São Paulo, no pedidos del Worker. Por eso la sección 19
+de la propuesta pide el plan de pago antes de abrir para leer (paso 8.1).
 
 Todo esto se publica **solo** con el flujo «Desplegar el repartidor» de GitHub
 Actions, desde `main` y con su aprobación. Arranca solo al unir a `main` un
 cambio del Worker o de las pantallas (una guía `.md` sola no cuenta), y también
 a mano desde la pestaña Actions (cambio del 27-nov-2026, aprobado por el
 fundador). Nadie lo publica desde su
-computadora (decisión 8). No se contrata nada: el Worker va en el plan gratuito
-de Cloudflare.
+computadora (decisión 8). Para `app.coddvisor.com` no se contrata nada: el
+Worker va en el plan gratuito de Cloudflare. La comunidad sí pide el plan de pago
+antes de conectar su dirección (paso 8.1).
 
 Antes del primer despliegue, `coddvisor.com` tiene que estar en Cloudflare: la
 guía para mudar el DNS sin cortar el correo está en
@@ -40,7 +47,7 @@ guía para mudar el DNS sin cortar el correo está en
 | `aplicaciones/repartidor/repartidor.ts` | El Worker. Código portátil (PO-01), con sus pruebas en Node |
 | `aplicaciones/repartidor/configuracion.ts` | Los nombres que acuerda con Cloudflare y con la función, los encabezados de seguridad de las páginas, los frenos y los límites |
 | `aplicaciones/repartidor/publico.ts` | Su puerta y su archivo de entrada (`export default { fetch }`) |
-| `herramientas/repartidor/despliegue.ts` | Arma lo que recibe Cloudflare (las páginas, `_headers`, `_redirects` y `wrangler.json`) y lo publica con Wrangler |
+| `herramientas/repartidor/despliegue.ts` | Arma lo que recibe Cloudflare (las páginas, los avisos de la comunidad, `_headers` y `wrangler.json`) y lo publica con Wrangler. Ya no arma `_redirects`: la raíz corre el Worker, y Cloudflare no aplica `_redirects` a lo que él responde |
 | `herramientas/repartidor/construir.ts`, `desplegar.ts` | Las dos órdenes que corre el flujo |
 | `herramientas/repartidor/wrangler/` | La versión exacta de Wrangler y su candado. El flujo la instala fuera del repositorio, sin correr programas al instalarse |
 | `.github/workflows/desplegar-repartidor.yml` | El flujo «Desplegar el repartidor» |
@@ -59,6 +66,14 @@ Es el contrato entre las dos piezas. Cada pedido a `/api/...` llega a
 Si la persona manda alguno de esos tres, el Worker lo descarta y pone el suyo.
 Lo demás (las cookies, el `origin`, el cuerpo) pasa igual, y la respuesta vuelve
 igual: el Worker no sigue las redirecciones, las sigue el navegador.
+
+Y al revés: en lo que responde a la comunidad, la función dice su tipo en
+`x-coddvisor-tipo` (`html`, `xml` o `texto`). Supabase cambia a `text/plain` el
+`text/html` que responde una función por su dirección
+(supabase.com/docs/guides/functions/limits): sin esto, quien entre a la comunidad
+vería el código de la página. El Worker pone el tipo de verdad desde su propia
+lista, la misma del servicio (una prueba exige que digan igual), y quita ese
+encabezado. Si el nombre falta o no está en su lista, deja el tipo que vino.
 
 `/api` solo se reenvía por `https`: un pedido por `http` recibe 403 «origen» (lo
 mismo que responde la función cuando el origen no es el del panel). Las páginas
@@ -88,7 +103,13 @@ está guardada; lo guardado no gasta ningún freno.
 
 Quien pasa el freno recibe 429 con `{"error":"demasiados_intentos"}` (lo mismo
 que responde el servicio, así la pantalla ya sabe qué decir) y `retry-after: 60`.
-Los números están en `aplicaciones/repartidor/configuracion.ts` (`FRENOS`).
+En la comunidad, que no tiene un programa que traduzca ese código, recibe el
+mismo 429 con el aviso «Hay mucha gente consultando. Vuelva a intentar en un
+minuto.», una página con el marco y el pie de la comunidad; y si la función o el
+freno no responden, el aviso «Algo falló de nuestro lado» con 502 o 503. Los
+arma el despliegue con las páginas del servicio y el catálogo de textos, entre
+los archivos fijos de la comunidad (`/comunidad/avisos/`). Los números están en
+`aplicaciones/repartidor/configuracion.ts` (`FRENOS`).
 
 Con IPv4 el freno cuenta por la dirección entera. Con IPv6 cuenta por la red
 `/64` (las cuatro primeras partes de la dirección): una casa, un celular o un
@@ -114,6 +135,17 @@ Lo que este freno es y lo que no es, según la documentación de Cloudflare
   Workers no lo cobra aparte ni lo menciona. Se confirma en el primer despliegue:
   si Cloudflare rechaza el enlace, el flujo falla en «Publicar» con su motivo y
   nada cambia.
+
+**Lo que el freno no protege: el tope diario.** El freno corre dentro del
+Worker, así que un pedido que el freno corta ya contó como pedido del Worker. En
+el plan gratuito, 100 000 pedidos en un día (de un programa que insiste, o de un
+enlace a la comunidad que circula por WhatsApp) dejan sin `/api` a todos los
+negocios hasta la medianoche UTC, las 7 p. m. en Lima: Cloudflare responde su
+error 1027 (developers.cloudflare.com/workers/platform/limits/). Esto ya podía
+pasar con `/api`; la comunidad lo vuelve público y fácil de disparar sin querer.
+Solo actúan antes del Worker una regla del WAF de Cloudflare (el plan gratuito
+trae una) o el plan de pago, que no corta: cobra lo que pase de 10 millones al
+mes. Lo decide usted («Lo que decide usted», abajo).
 
 **Si el enlace no estuviera en el plan gratuito**, la alternativa sin costo es una
 regla de límite de velocidad del WAF: el plan gratuito trae **una** regla, que
@@ -174,6 +206,9 @@ En GitHub, `Coddvisor/coddvisor` → **Settings → Environments → base-real**
   servicio (`herramientas/desplegar/LEEME.md`, punto 1). El flujo lee las dos:
   con ellas le dice al Worker adónde llamar y qué región pedir, las mismas que
   comprueba «Desplegar el servicio».
+- `CODDVISOR_ORIGEN` (`https://app.coddvisor.com`) también la pone la guía del
+  servicio, en el mismo punto. El flujo saca de ahí la única dirección en que el
+  Worker atiende el panel: sin ella, o mal escrita, no arma nada y lo dice.
 
 Nunca en **Repository secrets**: un secreto del repositorio lo lee cualquier
 flujo, sin aprobación.
@@ -217,7 +252,9 @@ Una sola vez, después del primer despliegue: en Cloudflare, **Workers & Pages �
 coddvisor-app → Settings → Domains & Routes → Add → Custom Domain**, escriba
 `app.coddvisor.com` y guarde (developers.cloudflare.com/workers/configuration/routing/custom-domains/).
 Cloudflare crea el registro del DNS y el certificado. No debe existir antes un
-registro `app` en el DNS: hoy no existe.
+registro `app` en el DNS: hoy no existe. El Worker atiende el panel solo en la
+dirección de `CODDVISOR_ORIGEN`: a cualquier otro dominio que se le agregue le
+responde que no existe (404).
 
 El dominio se agrega en el panel y no en la configuración del Worker a
 propósito: así el token de GitHub no necesita permisos sobre el DNS.
@@ -274,33 +311,109 @@ vale antes de abrir el registro.
 ### 8. La comunidad, cuando se abra para leer
 
 Hoy no. Cuando la sesión que construye la comunidad le diga que está lista
-(`arquitectura/propuestas/comunidad-etapa-2.md`, sección 20):
+(`arquitectura/propuestas/comunidad-etapa-2.md`, sección 20), en este orden:
 
-1. Decida el plan de Workers (sección 19 de la propuesta). Sin decidirlo, no se
-   abre.
-2. En `base-real` (paso 3), **Add environment variable**:
-   `CODDVISOR_COMUNIDAD_DIRECCION`, con el valor `comunidad.coddvisor.com` (solo
-   el nombre, sin `https://` ni barra). Corra el flujo a mano con «conservar».
-3. En Cloudflare, igual que el paso 6, agregue `comunidad.coddvisor.com` como
-   **Custom Domain** del mismo Worker.
-4. Ponga las variables de la comunidad en el servicio (sección 20, paso 7).
-5. Compruebe:
+1. **El plan de Workers de 5 USD al mes** (sección 19 de la propuesta), con una
+   alerta diaria de pedidos. Lo contrata usted, si lo decide. **Sin el plan de
+   pago, no se conecta el dominio**: la comunidad no se abre para leer, porque
+   un pico de lectores dejaría sin `/api` a los negocios hasta la medianoche UTC
+   («Lo que el freno no protege», arriba).
+2. **Las cuatro variables, juntas.** En `base-real` (paso 3), **Add environment
+   variable**, una por fila. Ninguna es un secreto. Nunca se escriben a mano en
+   el panel de Supabase: las guarda el flujo del servicio.
+
+   | Nombre | Valor | La lee |
+   |---|---|---|
+   | `CODDVISOR_COMUNIDAD_DIRECCION` | `comunidad.coddvisor.com` (solo el nombre, sin `https://` ni barra) | El repartidor: la dirección que atiende como la comunidad |
+   | `CODDVISOR_SITIO_ORIGEN` | `https://www.coddvisor.com` | El repartidor (el pie de sus avisos) y el servicio (el pie de cada página, las guías, el libro de reclamaciones y la privacidad) |
+   | `CODDVISOR_COMUNIDAD_PAIS` | `PE` | El servicio: sin ella, no atiende la comunidad |
+   | `CODDVISOR_COMUNIDAD_ORIGEN` | `https://comunidad.coddvisor.com` | El servicio: la dirección única de cada página para Google |
+
+3. **El servicio.** **Actions → Desplegar el servicio → Run workflow**, rama
+   `main`, y apruebe la corrida. Su paso «Revisar las variables del entorno»
+   revisa las tres del servicio con las mismas reglas que él usa al arrancar; si
+   una está mal escrita, la corrida termina ahí, dice cuál y no toca nada. Su
+   paso «Guardar las variables...» las guarda en **Edge Functions → Secrets** de
+   Supabase (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo»).
+4. **El repartidor.** **Actions → Desplegar el repartidor → Run workflow**, rama
+   `main`, «El secreto»: **conservar**, y apruebe la corrida. El armado revisa
+   que la dirección de la comunidad no sea la del panel ni la del sitio, y arma
+   los avisos de la comunidad.
+5. **El dominio.** Antes, en Cloudflare, **DNS → Records**, mire que no exista un
+   registro `comunidad`: el dominio de un Worker crea el suyo, y uno anterior lo
+   estorba. Si existe, averigüe de qué es antes de quitarlo. Después, igual que
+   el paso 6, agregue `comunidad.coddvisor.com` como **Custom Domain** del mismo
+   Worker. Va al final a propósito: cuando la dirección empieza a responder, el
+   servicio y el Worker ya la conocen.
+6. **Compruebe**, desde una terminal cualquiera y desde el navegador:
 
 ```bash
-curl -sI https://comunidad.coddvisor.com/
+curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios
 ```
 
-Tiene que responder 200 (o 404 con «La comunidad abre pronto», si todavía no se
-abre en la base) con `content-security-policy: default-src 'none'; ...` y
-`strict-transport-security`.
+Tiene que responder 200 con `content-type: text/html; charset=utf-8`,
+`content-security-policy: default-src 'none'; ...` y
+`strict-transport-security`. Si la base todavía no abrió la comunidad, responde
+404 con el mismo tipo: es la página «La comunidad abre pronto». Si sale otra
+cosa:
+
+- `content-type: text/plain`: el Worker no está poniendo el tipo, y quien entre
+  verá el código de la página. No siga: corra otra vez el punto 4 y avise.
+- `content-type: application/json` (con `content-security-policy`): el
+  servicio no atiende la comunidad. Revise las tres variables del servicio
+  (punto 2) y que el punto 3 haya terminado bien. El registro del servicio
+  (**Edge Functions → servicio → Logs**) dice cuál falta o está mal escrita.
+- 404 con `{"error":"no_existe"}` y sin `strict-transport-security`: el Worker no
+  reconoce la dirección. Revise `CODDVISOR_COMUNIDAD_DIRECCION` y corra otra vez
+  el punto 4. Su registro (**Workers & Pages → coddvisor-app → Logs**) dice por
+  qué.
+
+Abra `https://comunidad.coddvisor.com` en el navegador, en la computadora y en
+un celular. Tiene que verse la página de la comunidad, con su logo y sus
+colores. Si ve letras y signos (el código de la página), es el caso
+`text/plain` de arriba.
+
+```bash
+curl -sI https://comunidad.coddvisor.com/entrar/
+```
+
+Tiene que traer `sandbox` en `content-security-policy` (después de la política
+del panel, separada por una coma) y `x-robots-tag: noindex`. Es lo único que
+aísla las pantallas del panel cuando alguien las pide por la dirección de la
+comunidad. Si no los trae, no siga y avise.
+
+```bash
+curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios | grep -i -e cache-control -e x-coddvisor-guardada
+curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios | grep -i -e cache-control -e x-coddvisor-guardada
+```
+
+Pida dos veces seguidas la misma página: la segunda tiene que traer
+`x-coddvisor-guardada: si` (salió de lo guardado, sin llamar a São Paulo), y
+las dos, `cache-control` con `max-age=0`. Si la segunda nunca trae la marca, la
+memoria no guarda y cada lector llama a la función: avise. Si `max-age` no es
+0, el navegador guardaría la página: lo retirado seguiría a la vista para quien
+ya la abrió.
 
 ```bash
 curl -s https://comunidad.coddvisor.com/robots.txt
 ```
 
 Tiene que decir `Disallow: /buscar` y la dirección de `sitemap.xml` con
-`https://comunidad.coddvisor.com`. Si dice otra, la variable
-`CODDVISOR_COMUNIDAD_ORIGEN` del servicio está mal escrita.
+`https://comunidad.coddvisor.com`. Si dice otra, `CODDVISOR_COMUNIDAD_ORIGEN`
+está mal escrita: corríjala en `base-real` y corra otra vez el punto 3.
+
+Abra `https://comunidad.coddvisor.com/comunidad/avisos/demasiados`. Tiene que
+verse el aviso «Hay mucha gente consultando», con el pie del sitio: es lo que ve
+quien lee cuando el freno corta.
+
+**Para dejar de atender la comunidad**: primero quite el dominio del Worker
+(**Workers & Pages → coddvisor-app → Settings → Domains & Routes**, el menú junto
+a `comunidad.coddvisor.com`). Después, si quiere, quite
+`CODDVISOR_COMUNIDAD_DIRECCION` de `base-real` y corra el punto 4. En ese orden:
+con el dominio puesto y sin la variable, las pantallas del panel saldrían por esa
+dirección sin su aislamiento. El panel sigue igual en los dos casos. Las
+variables del servicio quedan guardadas en Supabase sin efecto: quitarlas de
+`base-real` no las borra de allá.
 
 ## Después
 
@@ -323,13 +436,32 @@ Tiene que decir `Disallow: /buscar` y la dirección de `sitemap.xml` con
   `herramientas/desplegar/LEEME.md`, «Renovar o cambiar el token de
   Cloudflare».
 
+## Lo que decide usted
+
+- **El plan de Workers de 5 USD al mes, antes de abrir la comunidad** (paso 8.1).
+  Sin él, no se conecta `comunidad.coddvisor.com`.
+- **Qué protege el tope diario.** El freno no lo protege: corre dentro del
+  Worker, y lo que corta ya contó («Lo que el freno no protege», arriba). En el
+  plan gratuito, 100 000 pedidos en un día dejan sin `/api` a todos los negocios
+  hasta las 7 p. m. de Lima. Lo que actúa antes del Worker es una regla del WAF
+  de Cloudflare, en **Security → WAF**, o el plan de pago, que no corta y cobra
+  lo que pase de 10 millones al mes. Esta guía no configura ni contrata ninguna
+  de las dos. Si elige la regla, vive en el panel y no en el repositorio:
+  anótela en esta guía.
+
 ## Lo que no está confirmado
 
 - Que la caché del centro de datos (`caches.default`) guarde de verdad lo que
   el Worker le pone en `comunidad.coddvisor.com`: las pruebas usan una caché de
-  prueba en Node. Si no guardara, cada página llamaría a la función: se nota en
-  el registro de la función, con dos pedidos seguidos a la misma página.
-
+  prueba en Node. Se ve con `x-coddvisor-guardada` (paso 8.6). Si no guardara,
+  cada página llamaría a la función.
+- Que Cloudflare sirva los avisos de la comunidad (`/comunidad/avisos/demasiados`)
+  desde su archivo `.html`, como sirve `/entrar/segundo-paso`. Si no, quien lee
+  vería el freno en JSON y el Worker lo anota en su registro. Se ve en el paso
+  8.6.
+- Que el «Browser Cache TTL» de la zona no cambie el `max-age=0` de las páginas
+  de la comunidad (developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/).
+  Se ve en el paso 8.6.
 - Que el enlace de límite de velocidad esté en el plan gratuito (ver «El freno
   por IP»).
 - Que «Workers Scripts: Edit» alcance para todo lo que hace `wrangler deploy`

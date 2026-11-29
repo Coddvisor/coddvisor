@@ -2,10 +2,10 @@
 //
 // Uso (dentro de sistema/; lo corre el flujo «Desplegar el repartidor»):
 //   node herramientas/repartidor/construir.ts --salida <carpeta>
-// con las variables SUPABASE_PROYECTO_REF y SUPABASE_REGION del entorno
-// «base-real», las mismas que lee «Desplegar el servicio», y, si ya se abre la
-// comunidad, CODDVISOR_COMUNIDAD_DIRECCION. No necesita ningún secreto ni toca
-// nada fuera de <carpeta>.
+// con las variables SUPABASE_PROYECTO_REF, SUPABASE_REGION y CODDVISOR_ORIGEN del
+// entorno «base-real», las mismas que lee «Desplegar el servicio», y, si ya se
+// abre la comunidad, CODDVISOR_COMUNIDAD_DIRECCION y CODDVISOR_SITIO_ORIGEN. No
+// necesita ningún secreto ni toca nada fuera de <carpeta>.
 
 import path from 'node:path';
 import { armarElDespliegue, VARIABLES } from './despliegue.ts';
@@ -20,7 +20,9 @@ try {
     salida: path.resolve(salida),
     proyecto: process.env[VARIABLES.proyectoDeSupabase] ?? '',
     region: process.env[VARIABLES.regionDeSupabase] ?? '',
+    panel: process.env[VARIABLES.origenDelPanel] ?? '',
     comunidad: process.env[VARIABLES.direccionDeLaComunidad] ?? null,
+    sitio: process.env[VARIABLES.origenDelSitio] ?? null,
   });
   console.log(`Listo: ${String(r.archivos.length)} archivos en ${r.paginas}, y la configuración en ${r.configuracion}.`);
 } catch (error) {

@@ -1,13 +1,21 @@
 /**
- * El repartidor: el Worker de Cloudflare que atiende app.coddvisor.com
- * (donde-corre-el-sistema.md, decisión 1). No consulta la base ni guarda lo que
- * pasa por él: solo reparte (el freno cuenta pedidos por IP durante un minuto).
+ * El repartidor: el Worker de Cloudflare que atiende app.coddvisor.com y, si su
+ * variable está puesta, comunidad.coddvisor.com (donde-corre-el-sistema.md,
+ * decisión 1, y comunidad-etapa-2.md, sección 1). No consulta la base ni guarda
+ * nada de nadie en particular: reparte, el freno cuenta pedidos por IP durante un
+ * minuto, y en la comunidad guarda hasta 60 segundos las páginas que son iguales
+ * para todos.
  *
+ * - Atiende el panel solo en su dirección (VARIABLES.panel) y la comunidad solo
+ *   en la suya. A cualquier otra dirección le responde que no existe (404), sin
+ *   tocar nada: un dominio conectado sin su variable no sirve la raíz ni /api
+ *   del panel con otro nombre. (Las carpetas de archivos fijos no pasan por
+ *   aquí: en la comunidad las aísla _headers, que conoce solo su dirección.)
  * - Las páginas de la oficina las sirve Cloudflare desde sus archivos fijos,
- *   sin correr este código (run_worker_first solo para /api/*). Sus
+ *   sin correr este código (run_worker_first deja fuera sus carpetas). Sus
  *   encabezados de seguridad van en el archivo _headers, que se arma con
  *   SEGURIDAD_DE_LAS_PAGINAS. Si alguna vez una página llega hasta aquí, se
- *   sirve igual y con los mismos encabezados.
+ *   sirve igual y con los mismos encabezados. La raíz lleva a entrar.
  * - /api/* va a la función «servicio» de Supabase, con la región (x-region),
  *   el secreto compartido (x-coddvisor-repartidor) y la IP de la persona
  *   (x-coddvisor-ip). La función no puede leer la IP de cf-connecting-ip: en
@@ -24,21 +32,32 @@
  *   puesta): sus archivos fijos salen de Cloudflare; lo demás va a la función
  *   con PREFIJO_DE_LA_COMUNIDAD delante, por el mismo freno ancho (y la
  *   búsqueda, además, por el suyo), con su política de seguridad y solo con
- *   cifrado. De la consulta pasan solo PARAMETROS_DE_LA_COMUNIDAD. Lo que la
- *   función marca como igual para todos (s-maxage) se guarda hasta 60 segundos
- *   en el centro de datos, nunca para quien trae la cookie de la comunidad.
+ *   cifrado. De la consulta pasa solo lo que lee cada página
+ *   (PARAMETROS_DE_LA_COMUNIDAD). Lo que responde la función sale con el tipo
+ *   que ella dice (ENCABEZADOS.tipo): Supabase cambia el de las páginas. Lo que
+ *   marca como igual para todos (s-maxage, sin private ni no-store) se guarda
+ *   hasta 60 segundos en el centro de datos, después de responder, y nunca para
+ *   quien trae una cookie de Coddvisor; un HEAD también sale de ahí. Si un freno
+ *   corta o la función no responde, quien lee ve un aviso fijo
+ *   (AVISOS_DE_LA_COMUNIDAD), no un JSON.
  *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
- * función sin el secreto ni manda pedidos a otra región.
+ * función sin el secreto ni manda pedidos a otra región. La dirección de la
+ * comunidad es opcional: mal escrita, o igual a la del panel, la comunidad no se
+ * atiende y el panel sigue, como hace el servicio con sus variables de la
+ * comunidad (comunidad-etapa-2.md, sección 22).
  *
  * Es código portátil (PO-01): solo Request, Response, Headers y fetch. Lo
- * propio de Cloudflare son las dos piezas de `env` que se describen abajo.
+ * propio de Cloudflare son las piezas de `env` que se describen abajo, la caché
+ * del centro de datos (Guardado) y el contexto del pedido (ContextoDelWorker),
+ * que llegan como opciones.
  */
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES,
   LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API,
-  PREFIJO_DE_LA_COMUNIDAD, PROTOCOLO_DE_LA_API, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SIN_IP, SOLO_CON_CIFRADO, VARIABLES,
+  PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS,
+  SIN_IP, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
 /** Los archivos fijos del Worker (Workers static assets, el enlace ASSETS). */
@@ -57,6 +76,15 @@ export interface Guardado {
   put(pedido: Request, respuesta: Response): Promise<void>;
 }
 
+/**
+ * Lo que Cloudflare le da al Worker con cada pedido (ExecutionContext): con
+ * waitUntil, lo que sigue después de responder termina sin que la persona lo
+ * espere (developers.cloudflare.com/workers/runtime-apis/context/).
+ */
+export interface ContextoDelWorker {
+  waitUntil(tarea: Promise<unknown>): void;
+}
+
 /** Lo que Cloudflare le entrega al Worker. Todo se revisa antes de usarlo. */
 export type EntornoDelRepartidor = Readonly<Record<string, unknown>>;
 
@@ -69,11 +97,20 @@ export interface Configuracion {
   readonly funcion: URL;
   readonly region: string;
   readonly secreto: string;
+  /** El nombre de la dirección del panel: el Worker atiende el panel solo ahí. */
+  readonly panel: string;
   /** El nombre de la dirección de la comunidad, o null si este Worker no la atiende. */
   readonly comunidad: string | null;
 }
 
-export type LecturaDelEntorno = { readonly ok: true; readonly valor: Configuracion } | { readonly ok: false; readonly faltas: readonly string[] };
+/**
+ * La lectura del entorno: lo que sirve, o lo que falta. Los avisos dicen por qué
+ * no se atiende la comunidad aunque su variable esté puesta: se anotan cuando
+ * llega un pedido a una dirección que no se atiende.
+ */
+export type LecturaDelEntorno =
+  | { readonly ok: true; readonly valor: Configuracion; readonly avisos: readonly string[] }
+  | { readonly ok: false; readonly faltas: readonly string[] };
 
 const tieneFetch = (valor: unknown): valor is ArchivosFijos =>
   typeof valor === "object" && valor !== null && typeof (valor as { fetch?: unknown }).fetch === "function";
@@ -118,16 +155,21 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
     faltas.push(`${VARIABLES.secreto}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
   }
 
-  // La comunidad es opcional; si está, tiene que ser un nombre de dirección.
-  const comunidad = texto(env[VARIABLES.comunidad]);
-  if (comunidad !== "" && !NOMBRE_DE_DIRECCION.test(comunidad)) {
-    faltas.push(`${VARIABLES.comunidad}: no es el nombre de una dirección (comunidad.ejemplo.test)`);
-  }
+  const panel = texto(env[VARIABLES.panel]);
+  if (!NOMBRE_DE_DIRECCION.test(panel)) faltas.push(`${VARIABLES.panel}: falta, o no es el nombre de una dirección (app.ejemplo.test)`);
+
+  // La comunidad es opcional. Mal escrita, o igual a la del panel, no se
+  // atiende y el panel sigue: lo mismo hace el servicio con las suyas.
+  const escrita = texto(env[VARIABLES.comunidad]);
+  const avisos: string[] = [];
+  if (escrita !== "" && !NOMBRE_DE_DIRECCION.test(escrita)) avisos.push(`${VARIABLES.comunidad}: no es el nombre de una dirección (comunidad.ejemplo.test), y la comunidad no se atiende`);
+  else if (escrita !== "" && escrita === panel) avisos.push(`${VARIABLES.comunidad}: es la misma dirección de ${VARIABLES.panel}, y la comunidad no se atiende`);
+  const comunidad = escrita === "" || avisos.length > 0 ? null : escrita;
 
   if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeEntrar) || !tieneLimit(frenoDeBuscar)) {
     return { ok: false, faltas };
   }
-  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, frenoDeBuscar, funcion, region, secreto, comunidad: comunidad === "" ? null : comunidad } };
+  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, frenoDeBuscar, funcion, region, secreto, panel, comunidad }, avisos };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -283,6 +325,13 @@ export interface OpcionesDelRepartidor {
   readonly pedirALaFuncion?: (pedido: Request) => Promise<Response>;
   /** Donde se guardan las páginas de la comunidad que son iguales para todos. Sin él, no se guarda nada. */
   readonly guardado?: Guardado;
+  /**
+   * El contexto del pedido: con él, lo que se guarda se guarda después de
+   * responder, como en el ejemplo de la Cache API
+   * (developers.cloudflare.com/workers/examples/cache-api/). Sin él, se espera a
+   * que termine antes de responder.
+   */
+  readonly contexto?: ContextoDelWorker;
 }
 
 // ---------------------------------------------------------------------------
@@ -290,17 +339,23 @@ export interface OpcionesDelRepartidor {
 // ---------------------------------------------------------------------------
 
 const esArchivoDeLaComunidad = (camino: string): boolean => ARCHIVOS_DE_LA_COMUNIDAD.some((prefijo) => camino.startsWith(prefijo));
+const nombreDelError = (error: unknown): string => (error instanceof Error ? error.name : "error");
+
+/** Lo que lee de la consulta la página de un camino (PARAMETROS_DE_LA_COMUNIDAD): nada, si no está en la lista. */
+export function parametrosDe(camino: string): readonly string[] {
+  return PARAMETROS_DE_LA_COMUNIDAD.find((p) => (p.exacto ? camino === p.camino : camino.startsWith(p.camino)))?.parametros ?? [];
+}
 
 /**
  * La dirección de una página de la comunidad con solo lo que la cambia: cada
- * parámetro de PARAMETROS_DE_LA_COMUNIDAD, una vez (el primero, como lo lee el
- * servicio) y siempre en el mismo orden. Es la que se reenvía y la llave de lo
- * guardado: «?utm_source=…» o «?fbclid=…» no arman otra página.
+ * parámetro que lee esa página, una vez (el primero, como lo lee el servicio) y
+ * siempre en el mismo orden. Es la que se reenvía y la llave de lo guardado:
+ * «?utm_source=…» o «?fbclid=…», o la vista en un hilo, no arman otra página.
  */
 export function direccionDeLaComunidad(pedida: URL): URL {
   const normal = new URL(pedida.href);
   normal.search = "";
-  for (const nombre of PARAMETROS_DE_LA_COMUNIDAD) {
+  for (const nombre of parametrosDe(pedida.pathname)) {
     const valor = pedida.searchParams.get(nombre);
     if (valor !== null) normal.searchParams.set(nombre, valor);
   }
@@ -308,32 +363,107 @@ export function direccionDeLaComunidad(pedida: URL): URL {
   return normal;
 }
 
-/** La respuesta con lo que toda página de la comunidad lleva: su política de seguridad y solo con cifrado. */
-function conSeguridadDeLaComunidad(respuesta: Response): Response {
+/** El tipo de verdad para el nombre que mandó la función, o undefined si no está en la lista. */
+const tipoDe = (nombre: string | null): string | undefined => Object.entries(TIPOS_DE_LA_COMUNIDAD).find(([n]) => n === nombre)?.[1];
+
+/**
+ * La respuesta con lo que todo lo de la comunidad lleva: el tipo que dice la
+ * función (si lo dice y está en la lista; si no, el que vino), sin el encabezado
+ * con que lo dice, su política de seguridad y solo con cifrado.
+ */
+function deLaComunidad(respuesta: Response): Response {
   const copia = new Response(respuesta.body, respuesta);
+  const tipo = tipoDe(copia.headers.get(ENCABEZADOS.tipo));
+  if (tipo !== undefined) copia.headers.set("content-type", tipo);
+  copia.headers.delete(ENCABEZADOS.tipo);
   for (const [nombre, valor] of Object.entries({ ...SEGURIDAD_DE_LA_COMUNIDAD, ...SOLO_CON_CIFRADO })) copia.headers.set(nombre, valor);
   return copia;
 }
 
-/** Si el pedido trae la cookie de la comunidad: entonces la página puede ser de alguien en particular. */
-function traeLaCookie(pedido: Request): boolean {
-  const cookies = pedido.headers.get("cookie") ?? "";
-  return cookies.split(";").some((c) => c.trim().startsWith(`${COOKIE_DE_LA_COMUNIDAD}=`));
+/**
+ * Si el pedido trae una cookie de Coddvisor (de la comunidad o del panel, sin
+ * importar mayúsculas): entonces la página puede ser de alguien en particular.
+ */
+function traeUnaCookieDeCoddvisor(pedido: Request): boolean {
+  const prefijo = PREFIJO_DE_LAS_COOKIES.toLowerCase();
+  return (pedido.headers.get("cookie") ?? "").split(";").some((c) => c.trim().toLowerCase().startsWith(prefijo));
 }
 
 const S_MAXAGE = /(?:^|,)\s*s-maxage=(\d+)/i;
+// Lo que una caché compartida no puede guardar, o no puede servir sin volver a
+// preguntarle a la función (no-cache): el Worker no vuelve a preguntar.
+const NO_SE_GUARDA = /(?:^|,)\s*(?:private|no-store|no-cache)\b/i;
 const SE_PUEDEN_GUARDAR: ReadonlySet<number> = new Set([200, 404, 410]);
 
 /**
  * Por cuántos segundos se puede guardar una respuesta de la función, o 0. Solo
  * lo que ella marca para cachés compartidas (s-maxage), sin cookies que poner,
- * y nunca más que el tope.
+ * sin private, no-store ni no-cache (la segunda defensa, por si el servicio
+ * marca mal una página), y nunca más que el tope.
  */
 function segundosParaGuardar(respuesta: Response): number {
-  if (!SE_PUEDEN_GUARDAR.has(respuesta.status) || respuesta.headers.has("set-cookie")) return 0;
-  const marca = S_MAXAGE.exec(respuesta.headers.get("cache-control") ?? "");
+  const marcas = respuesta.headers.get("cache-control") ?? "";
+  if (!SE_PUEDEN_GUARDAR.has(respuesta.status) || respuesta.headers.has("set-cookie") || NO_SE_GUARDA.test(marcas)) return 0;
+  const marca = S_MAXAGE.exec(marcas);
   const segundos = marca === null ? 0 : Number(marca[1]);
   return Math.min(segundos, LIMITES_DEL_REPARTIDOR.guardarComoMuchoS);
+}
+
+/** Lo guardado para una llave, o undefined si no está o si lo guardado no responde (entonces va a la función). */
+async function buscarLoGuardado(guardado: Guardado, clave: Request, anotar: (mensaje: string) => void): Promise<Response | undefined> {
+  try {
+    return await guardado.match(clave);
+  } catch (error) {
+    anotar(`Lo guardado no respondió: ${nombreDelError(error)}`);
+    return undefined;
+  }
+}
+
+/**
+ * Lo que sale de lo guardado, marcado (ENCABEZADOS.guardada). A un HEAD, sin el
+ * cuerpo: no se lee, y el Worker lo suelta al terminar el pedido (cancelarlo
+ * esperaría a la otra copia, si lo guardado es una copia de otra respuesta).
+ */
+function deLoGuardado(guardada: Response, metodo: string): Response {
+  const salida = deLaComunidad(new Response(metodo === "HEAD" ? null : guardada.body, guardada));
+  salida.headers.set(ENCABEZADOS.guardada, SALIO_DE_LO_GUARDADO);
+  return salida;
+}
+
+/** Guarda una página. Si no se puede, lo anota: la persona ya tiene su respuesta. */
+async function guardar(guardado: Guardado, clave: Request, respuesta: Response, anotar: (mensaje: string) => void): Promise<void> {
+  try {
+    await guardado.put(clave, respuesta);
+  } catch (error) {
+    anotar(`No se pudo guardar la página: ${nombreDelError(error)}`);
+  }
+}
+
+/**
+ * Lo que ve quien lee cuando el Worker no trae la página de la función: el aviso
+ * fijo que armó el despliegue (AVISOS_DE_LA_COMUNIDAD), con el estado de lo que
+ * pasó, lo que dice cuánto esperar y sin guardar. A un HEAD, sin el cuerpo. Si
+ * el aviso no está entre los archivos fijos, lo de siempre en JSON, y lo anota.
+ */
+async function avisoDeLaComunidad(
+  pedido: Request, paginas: ArchivosFijos, aviso: keyof typeof AVISOS_DE_LA_COMUNIDAD, estado: number, error: string,
+  anotar: (mensaje: string) => void, extra: Readonly<Record<string, string>> = {},
+): Promise<Response> {
+  const camino = AVISOS_DE_LA_COMUNIDAD[aviso];
+  let archivo: Response | null;
+  try {
+    archivo = await paginas.fetch(new Request(new URL(camino, pedido.url), { method: "GET" }));
+  } catch {
+    archivo = null;
+  }
+  if (archivo === null || archivo.status !== 200) {
+    anotar(`El aviso ${camino} no está entre los archivos fijos: la comunidad respondió ${String(estado)} en JSON.`);
+    return deLaComunidad(fallo(estado, error, extra));
+  }
+  return deLaComunidad(new Response(pedido.method === "HEAD" ? null : archivo.body, {
+    status: estado,
+    headers: { "content-type": TIPOS_DE_LA_COMUNIDAD.html, "cache-control": "no-store", ...extra },
+  }));
 }
 
 /**
@@ -342,64 +472,61 @@ function segundosParaGuardar(respuesta: Response): number {
  */
 async function repartirLaComunidad(pedido: Request, configuracion: Configuracion, opciones: Required<Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion">> & OpcionesDelRepartidor): Promise<Response> {
   const direccion = new URL(pedido.url);
+  const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
   if (direccion.protocol !== PROTOCOLO_DE_LA_API) {
     // Sin cifrar: a la misma página por https, si es para leer; si no, no sigue.
-    if (pedido.method !== "GET" && pedido.method !== "HEAD") return fallo(403, ERRORES.sinCifrar);
+    if (!paraLeer) return fallo(403, ERRORES.sinCifrar);
     const segura = new URL(direccion.href);
     segura.protocol = PROTOCOLO_DE_LA_API;
     return new Response(null, { status: 301, headers: { location: segura.href, "cache-control": "no-store" } });
   }
-  if (esArchivoDeLaComunidad(direccion.pathname)) return conSeguridadDeLaComunidad(await configuracion.paginas.fetch(pedido));
+  if (esArchivoDeLaComunidad(direccion.pathname)) return deLaComunidad(await configuracion.paginas.fetch(pedido));
   if (direccion.pathname === CAMINO_DEL_ICONO) {
-    return conSeguridadDeLaComunidad(new Response(null, { status: 404, headers: { "cache-control": `public, max-age=${String(LIMITES_DEL_REPARTIDOR.guardarElIconoS)}` } }));
+    return deLaComunidad(new Response(null, { status: 404, headers: { "cache-control": `public, max-age=${String(LIMITES_DEL_REPARTIDOR.guardarElIconoS)}` } }));
   }
 
   const normal = direccionDeLaComunidad(direccion);
-  const guardable = pedido.method === "GET" && !traeLaCookie(pedido) && opciones.guardado !== undefined;
-  // Lo guardado se busca por la dirección sola, con solo lo que cambia la página: sin cookies ni encabezados de nadie.
+  // Lo guardado se busca por la dirección sola, con solo lo que cambia la página:
+  // sin cookies ni encabezados de nadie. Un HEAD, con la misma llave del GET.
   const clave = new Request(normal.href, { method: "GET" });
-  if (guardable && opciones.guardado !== undefined) {
-    try {
-      const guardada = await opciones.guardado.match(clave);
-      if (guardada !== undefined) return conSeguridadDeLaComunidad(guardada);
-    } catch (error) {
-      opciones.anotar(`Lo guardado no respondió: ${error instanceof Error ? error.name : "error"}`);
-    }
+  const guardado = paraLeer && !traeUnaCookieDeCoddvisor(pedido) ? opciones.guardado : undefined;
+  if (guardado !== undefined) {
+    const guardada = await buscarLoGuardado(guardado, clave, opciones.anotar);
+    if (guardada !== undefined) return deLoGuardado(guardada, pedido.method);
   }
 
   const ip = ipDe(pedido);
   const esperar = { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) };
   const ancho = await pasaElFreno(configuracion.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, opciones.anotar);
-  if (ancho === null) return fallo(503, ERRORES.interno);
-  if (!ancho) return fallo(429, ERRORES.demasiados, esperar);
+  if (ancho === null) return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", 503, ERRORES.interno, opciones.anotar);
+  if (!ancho) return await avisoDeLaComunidad(pedido, configuracion.paginas, "demasiados", 429, ERRORES.demasiados, opciones.anotar, esperar);
   // La búsqueda que no estaba guardada es lo que más le cuesta a la base: además, su propio freno.
   if (direccion.pathname === CAMINO_DE_BUSCAR) {
     const corto = await pasaElFreno(configuracion.frenoDeBuscar, claveDelFreno(ip), VARIABLES.frenoDeBuscar, opciones.anotar);
-    if (corto === null) return fallo(503, ERRORES.interno);
-    if (!corto) return fallo(429, ERRORES.demasiados, esperar);
+    if (corto === null) return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", 503, ERRORES.interno, opciones.anotar);
+    if (!corto) return await avisoDeLaComunidad(pedido, configuracion.paginas, "demasiados", 429, ERRORES.demasiados, opciones.anotar, esperar);
   }
 
   const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal);
-  if (reenviado === null) return fallo(413, ERRORES.largo);
+  if (reenviado === null) return deLaComunidad(fallo(413, ERRORES.largo));
   let respuesta: Response;
   try {
     respuesta = await opciones.pedirALaFuncion(reenviado);
   } catch (error) {
-    opciones.anotar(`La función no respondió: ${error instanceof Error ? error.name : "error"}`);
-    return fallo(502, ERRORES.interno);
+    opciones.anotar(`La función no respondió: ${nombreDelError(error)}`);
+    return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", 502, ERRORES.interno, opciones.anotar);
   }
-  const copia = conSeguridadDeLaComunidad(respuesta);
-  const segundos = guardable ? segundosParaGuardar(copia) : 0;
-  if (segundos > 0 && opciones.guardado !== undefined) {
-    const paraGuardar = copia.clone();
+  const pagina = deLaComunidad(respuesta);
+  // Solo un GET trae el cuerpo que se guarda; un HEAD que no estaba guardado no guarda nada.
+  const segundos = guardado !== undefined && pedido.method === "GET" ? segundosParaGuardar(pagina) : 0;
+  if (segundos > 0 && guardado !== undefined) {
+    const paraGuardar = pagina.clone();
     paraGuardar.headers.set("cache-control", `public, max-age=0, s-maxage=${String(segundos)}`);
-    try {
-      await opciones.guardado.put(clave, paraGuardar);
-    } catch (error) {
-      opciones.anotar(`No se pudo guardar la página: ${error instanceof Error ? error.name : "error"}`);
-    }
+    // Con el contexto del Worker, la persona recibe su página sin esperar a que termine de guardarse.
+    if (opciones.contexto === undefined) await guardar(guardado, clave, paraGuardar, opciones.anotar);
+    else opciones.contexto.waitUntil(guardar(guardado, clave, paraGuardar, opciones.anotar));
   }
-  return copia;
+  return pagina;
 }
 
 /** Atiende un pedido que llegó al Worker. */
@@ -416,9 +543,15 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
   if (configuracion.comunidad !== null && direccion.hostname === configuracion.comunidad) {
     return await repartirLaComunidad(pedido, configuracion, { ...opciones, anotar, pedirALaFuncion });
   }
+  // Ni el panel ni la comunidad: no existe. Un dominio conectado al Worker sin su
+  // variable (o con ella mal escrita) no sirve la raíz ni /api del panel con otro nombre.
+  if (direccion.hostname !== configuracion.panel) {
+    anotar(["Llegó un pedido a una dirección que este Worker no atiende: respondió que no existe.", ...lectura.avisos].join("\n  - "));
+    return fallo(404, ERRORES.noExiste);
+  }
   const camino = direccion.pathname;
-  // La raíz del panel lleva a entrar. Antes lo hacía el archivo _redirects, que
-  // no se aplica a lo que responde el Worker.
+  // La raíz del panel lleva a entrar. Ya no hay archivo _redirects: no se
+  // aplica a lo que responde el Worker, y el Worker corre primero en la raíz.
   if (camino === "/") return new Response(null, { status: 303, headers: { location: PORTADA_DEL_PANEL, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   if (!esDeLaApi(camino)) return servirPagina(pedido, configuracion.paginas);
   // Sin cifrar, la contraseña ya viajó en claro hasta aquí; al menos no sigue.

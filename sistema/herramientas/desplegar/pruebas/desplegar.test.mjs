@@ -304,7 +304,7 @@ describe('la comprobación por el Worker: la base y Supabase Auth', () => {
 
 describe('el Worker y este flujo hablan de la misma función', () => {
   test('el Worker llama a la dirección y pide la región que comprueba este flujo', async () => {
-    const vars = configuracionDeWrangler({ sistema: SISTEMA, paginas: '/x', proyecto: PROYECTO, region: REGION }).vars;
+    const vars = configuracionDeWrangler({ sistema: SISTEMA, paginas: '/x', proyecto: PROYECTO, region: REGION, panel: 'https://app.ejemplo.test' }).vars;
     let direccion = null;
     let pedida = null;
     await comprobar({

@@ -27,9 +27,16 @@ export const VARIABLES = {
   /** El secreto que la función exige para creer que el pedido viene del repartidor. */
   secreto: "CODDVISOR_REPARTIDOR_SECRETO",
   /**
+   * La dirección del panel (app.coddvisor.com), solo el nombre. La saca el
+   * armado del origen del panel que lee también el servicio (CODDVISOR_ORIGEN).
+   * El Worker atiende el panel solo en esta dirección.
+   */
+  panel: "CODDVISOR_PANEL_DIRECCION",
+  /**
    * La dirección de la comunidad (comunidad.coddvisor.com), solo el nombre. Es
    * opcional: sin ella, el Worker atiende solo app.coddvisor.com, como antes
-   * (comunidad-etapa-2.md, sección 1).
+   * (comunidad-etapa-2.md, sección 1). A cualquier otra dirección le responde
+   * que no existe.
    */
   comunidad: "CODDVISOR_COMUNIDAD_DIRECCION",
 } as const;
@@ -48,7 +55,36 @@ export const ENCABEZADOS = {
   ip: "x-coddvisor-ip",
   /** Donde Cloudflare pone la IP de quien pide. El Worker la lee de aquí. */
   ipDeCloudflare: "cf-connecting-ip",
+  /**
+   * El tipo de lo que responde la comunidad, por su nombre (TIPOS_DE_LA_COMUNIDAD).
+   * Lo pone la función, porque Supabase cambia a text/plain el text/html de lo
+   * que responde una función por su dirección
+   * (supabase.com/docs/guides/functions/limits, leída el 28-nov-2026). El Worker
+   * pone el tipo de verdad desde su lista y lo quita de la respuesta. Es el
+   * ENCABEZADO_DEL_TIPO del servicio; una prueba exige que digan igual.
+   */
+  tipo: "x-coddvisor-tipo",
+  /**
+   * Lo pone el Worker en lo que sirve de lo guardado, para que se pueda ver con
+   * curl que la memoria guarda (herramientas/repartidor/LEEME.md, paso 8).
+   */
+  guardada: "x-coddvisor-guardada",
 } as const;
+
+/**
+ * El tipo de cada cosa que responde la comunidad, por el nombre que manda la
+ * función en ENCABEZADOS.tipo. Son los TIPOS_DE_LA_COMUNIDAD del servicio
+ * (aplicaciones/servicio/comunidad/rutas.ts); una prueba exige que digan igual.
+ * Un nombre que no está aquí deja el tipo que vino.
+ */
+export const TIPOS_DE_LA_COMUNIDAD = {
+  html: "text/html; charset=utf-8",
+  xml: "application/xml; charset=utf-8",
+  texto: "text/plain; charset=utf-8",
+} as const;
+
+/** Lo que dice ENCABEZADOS.guardada en lo que sale de lo guardado. */
+export const SALIO_DE_LO_GUARDADO = "si";
 
 /**
  * Lo que nunca se reenvía tal como llega. Los dos del contrato los pone el
@@ -76,13 +112,20 @@ export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
 export const ARCHIVOS_DE_LA_COMUNIDAD: readonly string[] = ["/comunidad/", "/marca/", "/diseno/"];
 
 /**
- * Lo único de la consulta que cambia una página de la comunidad: la vista, desde
- * dónde sigue la lista y lo que se busca (los PARAMETROS de
- * aplicaciones/servicio/comunidad/paginas.ts; una prueba exige que digan igual).
- * Lo demás (utm_source, fbclid) no llega a la función ni arma otra página
- * guardada: si no, cada enlace compartido saltaría la memoria.
+ * Lo único de la consulta que cambia cada página de la comunidad, por su camino:
+ * la vista y desde dónde sigue la lista, en el inicio y en cada espacio; lo que
+ * se busca, en la búsqueda. Las demás páginas (un hilo, los espacios, la lista
+ * para los buscadores, robots.txt) no leen nada de la consulta. Son los CAMINOS
+ * y PARAMETROS de aplicaciones/servicio/comunidad/paginas.ts; una prueba exige
+ * que digan igual. Lo demás (utm_source, fbclid, o la vista en un hilo) no llega
+ * a la función ni arma otra página guardada: si no, cada enlace compartido
+ * saltaría la memoria. Con «exacto», el camino entero; si no, lo que empieza así.
  */
-export const PARAMETROS_DE_LA_COMUNIDAD: readonly string[] = ["vista", "desde", "q"];
+export const PARAMETROS_DE_LA_COMUNIDAD: ReadonlyArray<{ readonly camino: string; readonly exacto: boolean; readonly parametros: readonly string[] }> = [
+  { camino: "/", exacto: true, parametros: ["vista", "desde"] },
+  { camino: "/espacio/", exacto: false, parametros: ["vista", "desde"] },
+  { camino: "/buscar", exacto: true, parametros: ["q"] },
+];
 
 /** La búsqueda de la comunidad: tiene su propio freno (FRENOS.buscar). Es el camino del servicio (CAMINOS.buscar). */
 export const CAMINO_DE_BUSCAR = "/buscar";
@@ -94,14 +137,30 @@ export const CAMINO_DE_BUSCAR = "/buscar";
  */
 export const CAMINO_DEL_ICONO = "/favicon.ico";
 
-/** Adonde lleva la raíz de app.coddvisor.com: a entrar, como hacía el archivo _redirects. */
+/** Adonde lleva la raíz de app.coddvisor.com: a entrar, como en el modo de prueba local. */
 export const PORTADA_DEL_PANEL = "/entrar/";
 
 /**
- * La cookie de la comunidad (sección 2). Una página pedida con ella puede ser
- * de alguien en particular: no se guarda ni se sirve de lo guardado.
+ * Cómo empiezan las cookies de Coddvisor: las del panel
+ * (aplicaciones/servicio/rutas/http.ts) y la de la comunidad que llega con
+ * «Entrar a la comunidad» (comunidad-etapa-2.md, sección 2). Una página pedida
+ * con cualquiera de ellas puede ser de alguien en particular: no se guarda ni se
+ * sirve de lo guardado. Una prueba exige que toda cookie del servicio empiece así.
  */
-export const COOKIE_DE_LA_COMUNIDAD = "__Host-coddvisor-comunidad";
+export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
+
+/**
+ * Los avisos fijos de la comunidad: lo que ve quien lee cuando el Worker no trae
+ * la página de la función, porque un freno cortó (demasiados) o porque el freno
+ * o la función no respondieron (interno). Los arma el despliegue con las
+ * páginas del servicio y el catálogo de textos (herramientas/repartidor/despliegue.ts),
+ * entre los archivos fijos de la comunidad, y el Worker los sirve con el estado
+ * de lo que pasó. Si no están, responde lo de siempre, en JSON.
+ */
+export const AVISOS_DE_LA_COMUNIDAD = {
+  demasiados: "/comunidad/avisos/demasiados",
+  interno: "/comunidad/avisos/interno",
+} as const;
 
 /**
  * Los caminos del freno corto: entrar (contraseña, Google, segundo paso) y
@@ -161,13 +220,20 @@ export const SOLO_CON_CIFRADO: Readonly<Record<string, string>> = {
   "strict-transport-security": "max-age=31536000",
 };
 
-/** Lo que responde el repartidor cuando no reenvía. La página lo busca en su catálogo, como los del servicio. */
+/**
+ * Lo que responde el repartidor cuando no reenvía. La página del panel lo busca
+ * en su catálogo, como los del servicio. En la comunidad, que no tiene programa
+ * que lo traduzca, el freno y la falla salen como un aviso fijo
+ * (AVISOS_DE_LA_COMUNIDAD).
+ */
 export const ERRORES = {
   demasiados: "demasiados_intentos",
   interno: "interno",
   largo: "pedido_invalido",
   /** Un pedido a /api sin cifrar (http). Es el mismo que da la función cuando el origen no es el del panel. */
   sinCifrar: "origen",
+  /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
+  noExiste: "no_existe",
 } as const;
 
 /** El único protocolo por el que /api se reenvía. */
