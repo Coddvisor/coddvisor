@@ -27,6 +27,8 @@ const YA_ES_MIEMBRO = 'CV210';
 const CORREO_OCUPADO = 'CV211';
 const AISLAMIENTO_NO_ADMITIDO = 'CV213';
 const VERSION_DISTINTA = 'CV214';
+const FALTA_EL_PASO = 'CV224';
+const CAMBIO_DE_CUENTA_NO_PERMITIDO = 'CV225';
 
 // Cómo se firma cada campo: un UUID son sus 16 bytes (vacío si no viene), un texto, su UTF-8.
 const u = (valor) => (valor == null ? Buffer.alloc(0) : Buffer.from(valor.replaceAll('-', ''), 'hex'));
@@ -218,6 +220,9 @@ describe('sin la firma del servicio ninguna puerta hace nada', () => {
         'select identidad.bloquear_duenos()',
         `select identidad.copiar_al_indice('${deBeto.membresia}', 'principal')`,
         `select identidad.actor_tiene_permiso('identidad.administrar', null, null)`,
+        `select identidad.exigir_permiso('identidad.administrar', null, null)`,
+        `select identidad.cuenta_tiene_segundo_paso('${ana.id}')`,
+        'select portero.nivel_del_pase()',
         'select identidad.quedan_duenos()',
       ]) {
         assert.equal(await falla(() => db.query(sql)), PERMISO_DENEGADO, sql);
@@ -649,7 +654,6 @@ describe('el permiso vale solo donde vale el rol', () => {
 // La copia de los roles en el índice (migración 20261126230000_rol_en_el_indice):
 // solo para mostrar en «¿A qué negocio entra?». Nunca decide nada.
 describe('la copia de los roles en el índice', () => {
-  const FALTAN_DOS_PASOS = 'CV023';
   const rolesDe = async (membresia) => (await mirar('select rol_codigos from control.acceso where membresia_id = $1', [membresia]))[0]?.rol_codigos;
   // Lo que haría quien migra a mano: cambiar la copia sin pasar por ninguna puerta.
   const tocarLaCopia = (membresia, roles) => cargar('update control.acceso set rol_codigos = $2 where membresia_id = $1', [membresia, roles]);
@@ -711,8 +715,8 @@ describe('la copia de los roles en el índice', () => {
   test('ataque: la copia no deja entrar ni administrar, aunque diga «dueño»', async () => {
     await como(async () => {
       await tocarLaCopia(deBeto.membresia, ['dueno']);
-      // El rol de dueño pide dos pasos, pero el portero mira adentro: Beto es
-      // vendedor y entra sin ellos.
+      // Beto entra con un paso: el portero mira adentro, y Beto es vendedor. Ni
+      // siendo dueño le daría lo grave: eso pide los dos pasos.
       await abrir(db, { tenant: negocio.tenant, actor: deBeto.membresia, nivel: 'aal1' });
       const quien = { tenant: negocio.tenant, actor: deBeto.membresia };
       assert.equal(await falla(() => darAsignacion(quien, { asignacion: uuid7(), membresia: deBeto.membresia, rol: 'dueno' })), SIN_PERMISO);
@@ -721,11 +725,19 @@ describe('la copia de los roles en el índice', () => {
     });
   });
 
+  // Cambia el 28-nov-2026 (decisión del fundador, opción A, fase 1): antes Ana
+  // daba CV023 con aal1, porque el rol de dueño pedía los dos pasos para entrar.
+  // Ahora entra con un paso (su cuenta no tiene app), pero lo grave se los pide.
   test('ataque: borrar los roles de la copia no le quita nada a quien los tiene', async () => {
     await como(async () => {
       await tocarLaCopia(negocio.membresia, []);
-      // Ana sigue siendo dueña: el portero le pide los dos pasos y la deja administrar.
-      assert.equal(await falla(() => abrir(db, { tenant: negocio.tenant, actor: negocio.membresia, nivel: 'aal1' })), FALTAN_DOS_PASOS);
+      // Ana sigue siendo dueña: con un paso entra, pero no suspende a nadie...
+      await db.exec('savepoint con_un_paso');
+      const conUnPaso = { tenant: negocio.tenant, actor: negocio.membresia };
+      await abrir(db, { ...conUnPaso, nivel: 'aal1' });
+      assert.equal(await falla(() => cambiarEstado(conUnPaso, deBeto.membresia, 'suspendida')), FALTA_EL_PASO);
+      await db.exec('rollback to savepoint con_un_paso');
+      // ...y con los dos pasos la deja administrar.
       const quien = await comoAna();
       await cambiarEstado(quien, deBeto.membresia, 'suspendida');
       assert.equal(await estadoDe(deBeto.membresia), 'suspendida');
@@ -760,6 +772,169 @@ describe('la aplicación sigue sin escribir en custodia ni leer el plano de cont
       ]) {
         assert.equal(await falla(() => db.query(sql)), PERMISO_DENEGADO, sql);
       }
+    });
+  });
+});
+
+// Hace algo como otro rol (null: quien migra) y vuelve a ser la aplicación. Si
+// falla no vuelve: la transacción quedó abortada, y falla() regresa al punto de
+// guardado, y con él al rol de antes.
+async function intentarComo(rol, sql, parametros = []) {
+  await db.exec('reset role');
+  if (rol !== null) await db.exec(`set local role ${rol}`);
+  await db.query(sql, parametros);
+  await db.exec('reset role');
+  await entrar();
+}
+
+// ---------------------------------------------------------------------------
+// Lo grave (decisión del fundador del 28-nov-2026, opción A, fase 1): dar o
+// quitar quién manda en el negocio pide los dos pasos, aunque se tenga el
+// permiso. Qué es grave lo dice identidad.permiso.es_grave, y lo comprueba
+// identidad.exigir_permiso con el nivel que guardó el portero.
+describe('lo grave pide los dos pasos', () => {
+  const conUnPaso = async (membresia = negocio.membresia) => {
+    await abrir(db, { tenant: negocio.tenant, actor: membresia, nivel: 'aal1' });
+    return { tenant: negocio.tenant, actor: membresia };
+  };
+  const deDario = () => ({ membresia: uuid7(), asignacion: uuid7(), cuenta: dario.id, rol: 'vendedor' });
+
+  test('con un paso, la dueña no invita, ni cambia estados, ni da ni quita roles: CV224, y nada cambia', async () => {
+    await como(async () => {
+      const quien = await conUnPaso();
+      const invitada = deDario();
+      assert.equal(await falla(() => invitar(quien, invitada)), FALTA_EL_PASO);
+      assert.equal(await falla(() => cambiarEstado(quien, deBeto.membresia, 'suspendida')), FALTA_EL_PASO);
+      assert.equal(await falla(() => darAsignacion(quien, { asignacion: uuid7(), membresia: deBeto.membresia, rol: 'contador' })), FALTA_EL_PASO);
+      assert.equal(await falla(() => archivarAsignacion(quien, deBeto.asignacion)), FALTA_EL_PASO);
+      assert.equal(await estadoDe(deBeto.membresia), 'activa');
+      assert.equal(await estadoDe(invitada.membresia), undefined);
+    });
+  });
+
+  test('con los dos pasos, sí', async () => {
+    await como(async () => {
+      const quien = await comoAna();
+      const invitada = deDario();
+      await invitar(quien, invitada);
+      assert.equal(await estadoDe(invitada.membresia), 'pendiente');
+      await cambiarEstado(quien, deBeto.membresia, 'suspendida');
+      assert.equal(await estadoDe(deBeto.membresia), 'suspendida');
+    });
+  });
+
+  test('quien no tiene el permiso sigue recibiendo CV202, con un paso o con dos', async () => {
+    for (const nivel of ['aal1', 'aal2']) {
+      await como(async () => {
+        await abrir(db, { tenant: negocio.tenant, actor: deBeto.membresia, nivel });
+        const quien = { tenant: negocio.tenant, actor: deBeto.membresia };
+        assert.equal(await falla(() => invitar(quien, deDario())), SIN_PERMISO, nivel);
+        assert.equal(await falla(() => cambiarEstado(quien, negocio.membresia, 'suspendida')), SIN_PERMISO, nivel);
+      });
+    }
+  });
+
+  test('ataque: abierto por la caja con la membresía de la dueña, el nivel no está y lo grave falla cerrado', async () => {
+    await como(async () => {
+      await abrir(db, { tenant: negocio.tenant, actor: negocio.membresia, dispositivo: uuid7() });
+      const quien = { tenant: negocio.tenant, actor: negocio.membresia };
+      assert.equal(await falla(() => invitar(quien, deDario())), FALTA_EL_PASO);
+      assert.equal(await falla(() => cambiarEstado(quien, deBeto.membresia, 'suspendida')), FALTA_EL_PASO);
+    });
+  });
+
+  test('qué es grave es un dato: con la fila apagada pasa con un paso, y con la fila encendida no', async () => {
+    await como(async () => {
+      await cargar("update identidad.permiso set es_grave = false where codigo = 'identidad.invitar'");
+      await db.exec('savepoint apagado');
+      await invitar(await conUnPaso(), deDario());
+      await db.exec('rollback to savepoint apagado');
+      await cargar("update identidad.permiso set es_grave = true where codigo = 'identidad.invitar'");
+      assert.equal(await falla(async () => invitar(await conUnPaso(), deDario())), FALTA_EL_PASO);
+    });
+  });
+
+  test('un permiso nuevo marcado grave con una fila queda protegido, sin tocar ninguna puerta', async () => {
+    await como(async () => {
+      // Lo que traería un módulo nuevo en su migración: el permiso, grave, y el rol que lo da.
+      await cargar("insert into identidad.permiso (codigo, descripcion, es_grave) values ('cobros.cambiar_cuenta', 'Cambiar dónde le pagan.', true), ('cobros.ver', 'Ver lo cobrado.', false)");
+      await cargar("insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo) values ('dueno', 'cobros.cambiar_cuenta'), ('dueno', 'cobros.ver')");
+      // Su puerta preguntaría por identidad.exigir_permiso: aquí se la llama como lo haría ella.
+      const exigir = (permiso) => intentarComo('coddvisor_identidad', 'select identidad.exigir_permiso($1, null, null)', [permiso]);
+      await db.exec('savepoint antes');
+      await conUnPaso();
+      assert.equal(await falla(() => exigir('cobros.cambiar_cuenta')), FALTA_EL_PASO);
+      assert.equal(await falla(() => exigir('cobros.ver')), null);
+      await db.exec('rollback to savepoint antes');
+      await comoAna();
+      assert.equal(await falla(() => exigir('cobros.cambiar_cuenta')), null);
+      // Sin el permiso, el de siempre.
+      assert.equal(await falla(() => exigir('cobros.otra_cosa')), SIN_PERMISO);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// La cuenta anota su app de códigos (fase 1): lo pide el servicio al confirmar la
+// app y cada vez que Supabase le dice que la cuenta ya tiene una.
+describe('anotar la app de la cuenta', () => {
+  const anotar = (proveedor, { firma, proposito = 'identidad_anotar_segundo_paso' } = {}) => {
+    const f = firma ?? firmar(proposito, [u(proveedor)]);
+    return db.query('select identidad.anotar_segundo_paso($1, $2, $3, $4)', [proveedor, ...f]);
+  };
+  const anotadaEn = async (cuenta) => (await mirar('select segundo_paso_anotado_en as en from control.cuenta where id = $1', [cuenta]))[0]?.en ?? null;
+
+  test('pone la hora solo si estaba vacía: repetirla no la cambia', async () => {
+    await como(async () => {
+      assert.equal(await anotadaEn(carla.id), null);
+      await anotar(carla.proveedor);
+      assert.ok((await anotadaEn(carla.id)) instanceof Date);
+    });
+    await como(async () => {
+      // Anotada ayer, como si hubiera entrado ayer: anotar otra vez no la mueve.
+      await cargar("update control.cuenta set segundo_paso_anotado_en = now() - interval '1 day' where id = $1", [carla.id]);
+      const ayer = await anotadaEn(carla.id);
+      await anotar(carla.proveedor);
+      assert.deepEqual(await anotadaEn(carla.id), ayer);
+    });
+  });
+
+  test('una cuenta que Coddvisor no tiene no anota nada, y sin firma no anota', async () => {
+    await como(async () => {
+      await anotar(uuid7());
+      assert.equal(await falla(() => anotar(carla.proveedor, { firma: [Math.floor(Date.now() / 1000) + 60, 900, randomBytes(32)] })), FIRMA_INVALIDA);
+      assert.equal(await falla(() => anotar(carla.proveedor, { proposito: 'identidad_registrar_cuenta' })), FIRMA_INVALIDA);
+      assert.equal(await anotadaEn(carla.id), null);
+    });
+  });
+
+  test('desde ahí el portero no le abre ningún negocio con un paso, y con dos sí', async () => {
+    await como(async () => {
+      await anotar(ana.proveedor);
+      assert.equal(await falla(() => abrir(db, { tenant: negocio.tenant, actor: negocio.membresia, nivel: 'aal1' })), 'CV023');
+      await comoAna();
+      assert.equal(await negocioAbierto(), negocio.tenant);
+    });
+  });
+
+  test('ataque: nadie quita la anotación, ni quien migra, y la puerta no cambia nada más de la cuenta', async () => {
+    await como(async () => {
+      await anotar(beto.proveedor);
+      assert.equal(await falla(() => intentarComo(null, 'update control.cuenta set segundo_paso_anotado_en = null where id = $1', [beto.id])), CAMBIO_DE_CUENTA_NO_PERMITIDO);
+      // Lo que haría una puerta con un error: reactivar la cuenta o cambiarle el correo.
+      const comoIdentidad = (sql) => intentarComo('coddvisor_identidad', sql, [dario.id]);
+      await cargar("update control.cuenta set estado = 'suspendida' where id = $1", [dario.id]);
+      for (const sql of [
+        "update control.cuenta set estado = 'activa' where id = $1",
+        "update control.cuenta set correo = 'otro@ejemplo.test' where id = $1",
+        'update control.cuenta set pases_revocados_en = now() where id = $1',
+      ]) {
+        assert.equal(await falla(() => comoIdentidad(sql)), CAMBIO_DE_CUENTA_NO_PERMITIDO, sql);
+      }
+      // Anotar sí puede, y los sellos los pone la base.
+      assert.equal(await falla(() => comoIdentidad('update control.cuenta set segundo_paso_anotado_en = now() where id = $1')), null);
+      // La aplicación, ni eso: no ve la cuenta.
+      assert.equal(await falla(() => db.query('update control.cuenta set segundo_paso_anotado_en = now()')), PERMISO_DENEGADO);
     });
   });
 });

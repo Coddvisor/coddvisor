@@ -78,21 +78,23 @@ Lo que le deja una venta es el precio menos lo que le costó el producto. Con es
 
 Para saber cuánto necesita que le deje, junte tres números de un mes:
 
-1. **Lo que vende al mes.** Si no lo anota, sáquelo de una semana común, sin feriados ni fiestas. Si en su barrio se vende más cuando la gente cobra, en quincena o a fin de mes, no use esa semana. Cada noche, saque lo que vendió en el día, [con la cuenta del cajón](/blog/cuanto-gana/#cómo-sacar-lo-que-vendió-en-el-día). Si vende menú, también puede contar cada noche los menús que vendió y multiplicarlos por su precio.
+1. **Lo que vende al mes.** Si no lo anota, sáquelo de una semana común, sin feriados ni fiestas. Si en su barrio se vende más cuando la gente cobra, en quincena o a fin de mes, no use esa semana. Cada noche, saque lo que vendió en el día, [con una libreta y la cuenta del cajón](/blog/anotar-ventas/#lo-que-necesita). Si vende menú, también puede contar cada noche los menús que vendió y multiplicarlos por su precio.
 
    Al final de la semana, sume lo que vendió y divídalo entre los días que abrió, aunque sea unas horas. Eso es lo que vende en un día. Multiplíquelo por los días que abre en un mes normal: unos 30 si abre todos los días, aunque esa semana haya cerrado uno. Si descansa un día cada semana, unos 26. Por ejemplo, abrió los 7 días y vendió S/ 2,800: 2,800 ÷ 7 = 400 al día. Al mes, 400 × 30 = **S/ 12,000**.
 2. **Sus gastos del mes:** el alquiler, la luz, el agua, las bolsas y lo demás. Revise la lista de [los gastos que se olvidan](/blog/cuanto-gana/#los-gastos-que-se-olvidan).
 3. **La ganancia que necesita:** lo que su familia necesita llevarse a la casa al mes. Cuente la plata y también los productos, como la comida de la olla. Súmele lo que devuelve de préstamos.
 
-En la calculadora: sume los gastos y la ganancia que necesita. Divida el resultado entre lo que vende al mes. Multiplique por 100. Eso es lo que cada venta tiene que dejarle, en promedio.
+En la calculadora: sume los gastos y la ganancia que necesita. Divida el resultado entre lo que vende al mes. Multiplique por 100. Eso es lo que cada venta tiene que dejarle, en promedio. Si le sale con decimales, úselo así o redondéelo para arriba: para abajo, sus precios le dejarían menos de lo que necesita.
 
 **Ejemplo en una bodega.** Vende S/ 12,000 al mes, tiene S/ 1,400 de gastos y su familia necesita S/ 1,600. No tiene préstamos. La cuenta: 1,400 + 1,600 = 3,000. Después, 3,000 ÷ 12,000 = 0.25, y 0.25 × 100 = 25. Cada venta tiene que dejarle el **25 %**, en promedio.
 
 Es la bodega de la guía [«¿Cuánto gana de verdad su negocio?»](/blog/cuanto-gana/). Ese mes la familia se llevó S/ 1,700, más de lo que el negocio ganó, y decidió que necesita S/ 1,600.
 
-**Lo que le dejan hoy sus ventas** sale de su cuenta del mes. A lo que vendió réstele lo que le costó lo vendido, divida entre lo que vendió y multiplique por 100. En la bodega: 12,000 − 9,400 = 2,600. Después, 2,600 ÷ 12,000 da 0.21666…, y por 100 da 21.666…: unos 21.7. Le dejan unos S/ 22 de cada S/ 100, antes de los gastos.
+**Lo que le dejan hoy sus ventas** sale de su cuenta del mes. A lo que vendió réstele lo que le costó lo vendido, divida entre lo que vendió y multiplique por 100. En la bodega: 12,000 − 9,400 = 2,600. Después, 2,600 ÷ 12,000 da 0.21666…, y por 100 da 21.666…: le dejan casi S/ 22 de cada S/ 100, antes de los gastos.
 
 Necesitaba S/ 3,000 y sus ventas le dejaron S/ 2,600: le faltan S/ 400 al mes. Tiene tres caminos: subir algunos precios, vender más o gastar menos.
+
+Si todavía no hace su cuenta del mes, no tiene este número. No lo necesita para poner sus precios: para eso le basta lo que cada venta tiene que dejarle. Para tenerlo, siga la guía [«¿Cuánto gana de verdad su negocio?»](/blog/cuanto-gana/): cuente su mercadería al cerrar este mes y anote todo desde el día siguiente. Con su primera cuenta del mes, haga también esta.
 
 **Ejemplo en un puesto de menú.** Vende 30 menús al día a S/ 10, y abre 26 días: 30 × 10 × 26 = S/ 7,800 al mes. Tiene S/ 1,500 de gastos y su familia necesita S/ 2,400. La cuenta: 1,500 + 2,400 = 3,900. Después, 3,900 ÷ 7,800 = 0.5, y 0.5 × 100 = 50. Cada menú tiene que dejarle la **mitad** de lo que cobra.
 
@@ -138,15 +140,19 @@ No todos los productos tienen que dejarle lo mismo. A lo que su cliente compara 
 
 ## ¿Cuánto tiene que vender para no perder?
 
-Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus ventas. Aquí el porcentaje se escribe entero, como 21.7 o 25: el 0.75 de la tabla es solo para sacar el precio.
+Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus ventas, como lo sacó en el paso 2. Use ese porcentaje con sus decimales, como 21.666…, y no el 0.75 de la tabla, que es solo para sacar el precio. Si lo redondea, hágalo para abajo: para arriba, le saldría que necesita vender menos.
 
-**Ejemplo.** La bodega tiene S/ 1,400 de gastos, y hoy sus ventas le dejan el 21.7 %. La cuenta: 1,400 × 100 = 140,000, y 140,000 ÷ 21.7 = **S/ 6,452** al mes. Divídalo entre los días que abre: con 30 días, son unos S/ 215 al día.
+**Ejemplo.** La bodega tiene S/ 1,400 de gastos, y hoy sus ventas le dejan el 21.666… %. La cuenta: 1,400 × 100 = 140,000, y 140,000 ÷ 21.666… = 6,461.5…: unos **S/ 6,462** al mes. Divídalo entre los días que abre ese mes: con 30 días, 6,462 ÷ 30 = 215.4: unos S/ 216 al día.
 
-Si vende menos que eso, pierde: lo que le dejan sus ventas no alcanza para los gastos. Y si vende justo eso, no le queda nada para la casa. Para cubrir también la ganancia que necesita, como en el paso 2, súmela a los gastos: 1,400 + 1,600 = 3,000. Después, 3,000 × 100 = 300,000, y 300,000 ÷ 21.7 = **S/ 13,825** al mes, unos S/ 461 al día.
+Si vende menos que eso, pierde: lo que le dejan sus ventas no alcanza para los gastos. Y si vende justo eso, no le queda nada para la casa. Para cubrir también la ganancia que necesita, como en el paso 2, súmela a los gastos: 1,400 + 1,600 = 3,000. Después, 3,000 × 100 = 300,000, y 300,000 ÷ 21.666… = 13,846.1…: unos **S/ 13,847** al mes, y 13,847 ÷ 30 = 461.5…: unos S/ 462 al día.
 
 Por eso le conviene llegar al 25 %: con él, sus S/ 12,000 de hoy le alcanzan justo para los gastos y para la casa.
 
-**Si vende menú, hágalo en platos.** Divida sus gastos entre lo que le deja un plato. Si cada menú le deja S/ 5 y sus gastos son S/ 1,500: 1,500 ÷ 5 = 300 menús al mes. Si abre 26 días, son unos 12 al día. Con los S/ 2,400 de la casa: 1,500 + 2,400 = 3,900, y 3,900 ÷ 5 = 780 menús al mes. Entre 26 días, son 30 al día.
+**Haga esta cuenta con lo que le dejan hoy, no con lo que necesita que le dejen.** Con el 25 % de la bodega, la cuenta le devuelve lo que ya vende: 3,000 × 100 ÷ 25 = 12,000. Creería que le alcanza, y le faltan S/ 400 al mes.
+
+**Si vende menú, hágalo en platos.** Para esto no necesita la cuenta del mes. Divida sus gastos entre lo que le deja hoy un plato: su precio menos lo que le cuesta, como en el paso 1. Si cada plato le cuesta S/ 5.33, como en el paso 1, a S/ 10 le deja 10 − 5.33 = 4.67. Con S/ 1,500 de gastos: 1,500 ÷ 4.67 = 321.1…, unos 322 menús al mes. Si ese mes abre 26 días, 322 ÷ 26 = 12.3…: unos 13 al día. Con los S/ 2,400 de la casa: 1,500 + 2,400 = 3,900, y 3,900 ÷ 4.67 = 835.1…: unos 836 menús al mes. Entre 26 días, 836 ÷ 26 = 32.1…: unos 33 al día.
+
+Hoy vende 30 al día: 30 × 26 = 780 menús, que le dejan 780 × 4.67 = 3,642.60. Le faltan 3,900 − 3,642.60 = 257.40: unos S/ 257 al mes. Para llegar, tiene que vender 33 al día, 3 más que hoy, o bajar el costo del plato, como en el paso 3.
 
 ## Cuando le suben el precio
 
@@ -196,16 +202,16 @@ Si cobra un precio distinto cuando le pagan con tarjeta, debe avisarlo antes, co
 ## Si tiene RUC
 
 - **En el Nuevo RUS**, no cobra IGV: su cuota del mes lo reemplaza. Su precio es el que cobra, y la cuota es un gasto más. Su costo es todo lo que pagó, aunque tenga factura.
-- **Si al subir sus precios sus ventas pasan de S/ 5,000 en un mes**, ese mes su cuota es de S/ 50. Si sus ventas o sus compras pasan de S/ 8,000 en un mes, desde ese mes ya no está en el Nuevo RUS. Hable antes con su contador.
+- **Si al subir sus precios o vender más, sus ventas pasan de S/ 5,000 en un mes**, ese mes su cuota es de S/ 50. Si sus ventas o sus compras pasan de S/ 8,000 en un mes, desde ese mes ya no está en el Nuevo RUS. Hable antes con su contador. El puesto de menú del paso 2 ya no cabe: en un mes en que abre 27 días, vende 30 × 10 × 27 = S/ 8,100.
 - **En el Régimen Especial, el MYPE Tributario o el General**, parte de lo que cobra es IGV, y es de SUNAT. Haga todas las cuentas de esta guía sin IGV: sus ventas del mes y lo que le dejan hoy sus ventas. Lo que compró con factura va sin IGV; lo que compró con boleta, con todo lo que pagó. Si cobra 18 %, divida lo que vendió entre 1.18; si su tasa es otra, use la calculadora del IGV. Al final, súmele el IGV al precio antes de ponerlo en el letrero, no en la caja.
-- **Lo que le sale para no perder también es sin IGV.** Multiplíquelo por 1.18 antes de compararlo con su venta de cada noche. Y si parte del precio de su zona, primero divídalo entre 1.18.
+- **Lo que le sale para no perder también es sin IGV.** Multiplíquelo por 1.18 antes de compararlo con lo que vende en un día, como lo sacó en el paso 2. Si lo sacó en platos, no multiplique: use lo que le deja un plato con su precio sin IGV. Y si hace la cuenta al revés del paso 3, desde el precio de su zona, primero divida ese precio entre 1.18.
 
-**Ejemplo.** Si la bodega del paso 2 está en uno de estos regímenes, sus S/ 12,000 traen IGV. Sin IGV, 12,000 ÷ 1.18 da 10,169.49…: unos S/ 10,169. Sin contar sus impuestos, que se suman abajo, necesita S/ 3,000. La cuenta: 3,000 ÷ 10,169 da 0.295…, y por 100 da 29.5. Cada venta tiene que dejarle el **29.5 %**, no el 25 %. Si hace la cuenta con IGV, el precio le sale corto.
+**Ejemplo.** Si la bodega del paso 2 está en uno de estos regímenes, sus S/ 12,000 traen IGV. Sin IGV, 12,000 ÷ 1.18 da 10,169.49…: unos S/ 10,169. Sin contar sus impuestos, que se suman abajo, necesita S/ 3,000. La cuenta: 3,000 ÷ 10,169.49 da 0.295, y por 100 da 29.5. Cada venta tiene que dejarle el **29.5 %**, no el 25 %. Si hace la cuenta con IGV, el precio le sale corto.
 
-**Ejemplo con 18 %.** El producto le costó S/ 3.00 sin IGV, con factura. Su cuenta sin IGV le dio que cada venta debe dejarle el 25 %. El precio sin IGV es 3 ÷ 0.75 = S/ 4.00. El precio con IGV es 4.00 × 1.18 = S/ 4.72. Redondeado para arriba, **S/ 4.80**.
+**Ejemplo con 18 %.** En esa bodega, un producto le costó S/ 3.00 sin IGV, con factura. Cada venta debe dejarle el 29.5 %: 100 − 29.5 = 70.5, y 70.5 ÷ 100 = 0.705. El precio sin IGV es 3 ÷ 0.705 = 4.2553… El precio con IGV es 4.2553… × 1.18 = 5.0212… Redondeado para arriba, **S/ 5.10**. Con el 25 % le habría salido S/ 4.80, y cada venta le dejaría menos de lo que necesita. A los S/ 5.10 todavía les falta el impuesto a la renta: está en el último punto.
 
 - **En esos tres regímenes, para descontar el IGV de una compra**, la factura tiene que cumplir los requisitos de SUNAT.
 - **Si un producto no paga IGV**, no divida su venta entre 1.18 ni le sume IGV al precio. Pregúntele a su contador cuáles son.
 - **Lo que se llevan de la tienda**, en esos tres regímenes, paga IGV como si lo vendiera. Es el 18 % de su precio de venta sin IGV: súmele ese IGV a la ganancia que necesita.
 - **Si tiene un restaurante, un puesto de comida o un hospedaje**, su tasa de IGV puede ser otra. Pregúntele a su contador si le toca, y la [calculadora del IGV](/herramientas/igv/) hace la cuenta.
-- **El impuesto a la renta.** En el Régimen Especial, sume a sus gastos el 1.5 % de lo que vende sin IGV. En el MYPE Tributario o el General, sume a la ganancia que necesita lo que aparta cada mes para ese impuesto.
+- **El impuesto a la renta.** En el Régimen Especial, sume a sus gastos el 1.5 % de lo que vende sin IGV. Es lo mismo que sumarle 1.5 al porcentaje. En la bodega, 29.5 + 1.5 = 31, y el producto de S/ 3.00 sale 3 ÷ 0.69 × 1.18 = 5.1304…: **S/ 5.20**. En el MYPE Tributario o el General, sume a la ganancia que necesita lo que aparta cada mes para ese impuesto.

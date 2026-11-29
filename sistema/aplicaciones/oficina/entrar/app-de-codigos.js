@@ -1,6 +1,11 @@
 // @ts-check
-// Inscribir la app de códigos, la primera vez (decisión 8: el segundo paso se
-// inscribe al crear la cuenta). Al llegar se pide al servicio una inscripción
+// Inscribir la app de códigos, la primera vez. Se llega desde «Proteja su
+// negocio» en el inicio, o desde el segundo paso de quien todavía no la tiene
+// (el contador, que la necesita para entrar). Desde el 28-nov-2026 el dueño no
+// la necesita para abrir su negocio ni para trabajar (decisión 8 ter de
+// identidad, que reemplaza a la 8: «el segundo paso se inscribe al crear la
+// cuenta»). Una vez confirmada, la cuenta queda anotada y entra siempre con el
+// código, tenga el rol que tenga. Al llegar se pide al servicio una inscripción
 // nueva (/api/entrar/segundo-paso/inscribir): vuelve el enlace otpauth:// y su
 // clave. El enlace se muestra como código QR, para escanearlo con otro celular,
 // y como botón, para abrirlo en la app de este mismo celular. La clave se puede
@@ -16,9 +21,10 @@
 // esta pantalla dice que llegan después. Cuando existan, se muestran aquí,
 // después de confirmar, para guardarlos antes de seguir.
 //
-// A dónde se sigue: a las preguntas de «Abra su negocio» si se llegó desde el
-// alta (?despues=abrir), al inicio del negocio que pidió los dos pasos
-// (?negocio=), o a la lista de negocios.
+// A dónde se sigue: a las preguntas de «Abra su negocio» si se llegó con
+// ?despues=abrir (una dirección de antes, que el servicio ya no da), al inicio
+// del negocio de donde vino (?negocio=: «Proteja su negocio» o el segundo paso),
+// o a la lista de negocios.
 
 import { arrancar, avisar, avisarFallo, callar, irA, mientras, PAGINAS, pedir, salir, texto, volverAEntrar } from "../comun/oficina.js";
 import { dibujarQr } from "../comun/qr.js";

@@ -276,6 +276,11 @@ Si igual aprueba esta antes, no pasa nada malo: su primer paso lo nota, termina
 sin desplegar y lo dice («A la base real le faltan N migraciones de main»).
 Siga entonces como en el segundo caso.
 
+**Con la solicitud del segundo paso para lo grave** (la migración
+`20261128234000_segundo_paso_para_lo_grave.sql`), cuando terminen las dos
+corridas, entre una vez con «Continuar con Google» y su código, como dice
+`sistema/supabase/LEEME.md`, «Al desplegar el segundo paso para lo grave».
+
 **Si mientras una corrida espera se une otro cambio a `main`**, la corrida sigue
 sirviendo, salvo que ese cambio toque lo que ella publica: entonces se niega
 sin desplegar («Después de esta corrida llegó a main otro cambio de lo que

@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
-const L = cargar('laboral.js').CoddvisorLaboral;
+const L = cargar(['montos.js', 'laboral.js']).CoddvisorLaboral;
 const PAGINA = readFileSync(new URL('../src/pages/herramientas/vacaciones.astro', import.meta.url), 'utf8');
 const GUIA = PAGINA.replace(/<[^>]+>/g, '');
 const S = (soles) => Math.round(soles * 100);
@@ -87,7 +87,7 @@ test('quien entró un 29 de febrero cumple su año el 28 en los años que no son
 // ---------- La pantalla, en una página falsa ----------
 
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'vacaciones.js'], formulario: 'vaca', hoy: '2026-11-28T10:00:00',
+  archivos: ['montos.js', 'laboral.js', 'vacaciones.js'], formulario: 'vaca', hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', ingreso: '', meses: '7', dias: '10', horas4: true, vende: false },
   elegidos: { modo: 'anio', regimen: 'general' },
   ocultos: ['[data-tres]', '[data-modo="truncas"]', '[data-r="nota"]', '[data-r="nota-mype"]'], ...opciones,

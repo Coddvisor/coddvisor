@@ -352,6 +352,48 @@ describe("la app de códigos", () => {
   });
 });
 
+describe("el inicio: «Proteja su negocio»", () => {
+  const html = paginas.find((p) => p.archivo === path.join("inicio", "index.html"))?.html ?? "";
+  const js = programas.find((p) => p.archivo === path.join("inicio", "inicio.js"))?.js ?? "";
+
+  it("nace escondido, con su título, «Protegerlo ahora» hacia la app y «Más tarde»", () => {
+    assert.match(html, /<section class="tarjeta" id="proteja" aria-labelledby="proteja-titulo" hidden>/);
+    assert.match(html, /<h2 id="proteja-titulo" data-texto="inicio.proteja.titulo">/);
+    assert.match(html, /<a class="boton boton-principal boton-ancho" id="proteger" href="\/entrar\/app-de-codigos" data-texto="inicio.proteja.boton">/);
+    assert.match(html, /<button class="boton boton-secundario boton-ancho" id="mas-tarde" type="button" data-texto="inicio.proteja.mas-tarde">/);
+    assert.equal(catalogo["inicio.proteja.mas-tarde"], "Más tarde");
+    assert.equal(catalogo["inicio.proteja.boton"], "Protegerlo ahora");
+  });
+
+  // Cambia en la revisión del 28-nov-2026: antes la página mostraba el aviso y
+  // conectaba «Más tarde» por su cuenta, y ninguna prueba lo veía (quitar esas
+  // líneas no hacía fallar nada). Ahora lo hace inicio/proteja.js, que
+  // proteja.test.ts prueba con una página de mentira; aquí se mira que la página
+  // le pase sus piezas de verdad y no lo haga por su cuenta.
+  it("«Protegerlo ahora» vuelve al mismo negocio, y mostrar el aviso y «Más tarde» los conecta inicio/proteja.js con lo que manda el servicio", () => {
+    assert.match(js, /destino: `\$\{PAGINAS\.appDeCodigos\}\?\$\{new URLSearchParams\(\{ negocio \}\)\.toString\(\)\}`/);
+    assert.match(js, /import \{ conectarProteja, masTardeEnLaMemoria, proteccionDe \} from "\.\/proteja\.js"/);
+    assert.match(js, /conectarProteja\(proteccionDe\(datos\.proteccion\), \{/);
+    for (const [pieza, id] of [["aviso", "proteja"], ["proteger", "proteger"], ["masTarde", "mas-tarde"]] as const) {
+      assert.match(js, new RegExp(`${pieza}: /\\*\\* @type \\{HTML\\w*Element\\} \\*/ \\(document\\.getElementById\\("${id}"\\)\\),`), pieza);
+      assert.match(html, new RegExp(` id="${id}"`), id);
+    }
+    assert.match(js, /\.\.\.masTardeEnLaMemoria\(\(\) => window\.localStorage\),\s*ahora: Date\.now,/);
+    assert.match(js, /despues: \(\) => \{\s*titulo\.focus\(\);\s*\}/);
+    assert.doesNotMatch(js, /tocaRecordar|proteja\.hidden|addEventListener\("click"[^)]*\) => \{\s*[^}]*Mas[Tt]arde/);
+  });
+
+  // Cambia en la segunda revisión del 28-nov-2026: la página leía y escribía la
+  // memoria por su cuenta, y solo se miraba el texto. Ahora lo hace
+  // inicio/proteja.js (masTardeEnLaMemoria), que proteja.test.ts prueba de ida y
+  // vuelta, por membresía y sin memoria. La página solo le dice qué memoria usar,
+  // con una función: en el navegador hasta pedirla puede fallar.
+  it("la hora de «Más tarde» la guarda inicio/proteja.js en la memoria del navegador: la página solo le dice cuál", () => {
+    assert.equal([...js.matchAll(/localStorage/g)].length, 1);
+    assert.doesNotMatch(js, /getItem|setItem|DONDE_SE_GUARDA/);
+  });
+});
+
 describe("el código QR (comun/qr.js)", async () => {
   type Qr = { matrizQr: (texto: string) => boolean[][]; correccionDe: (datos: readonly number[], divisor: readonly number[]) => number[]; divisor: (grado: number) => number[] };
   const qr = (await import(pathToFileURL(path.join(OFICINA, "comun", "qr.js")).href)) as Qr;

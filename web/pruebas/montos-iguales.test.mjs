@@ -2,14 +2,15 @@
 // laborales), I.centimos (igv-cuenta.js) y C.centimos (cuenta-del-dia.js, el cierre de caja).
 //
 // Por qué: la falla de «S/. 1,500.50», que se leía como S/ 0.10, nació de una diferencia entre copias.
-// El cierre de caja ya aceptaba el «S/.» y las otras dos no. Mientras sean tres copias, esta prueba
-// exige que digan lo mismo. Cuando sean una sola pieza (la sesión de montos.js), sobra.
+// El cierre de caja ya aceptaba el «S/.» y las otras dos no. Desde montos.js, L.centimos e I.centimos
+// son la misma pieza (M.centimos), y C.centimos lee con las mismas reglas más el signo y el vacío del
+// cierre. Esta prueba sigue exigiendo que los lectores digan lo mismo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar } from './pagina-falsa.mjs';
 
 const w = {};
-for (const archivo of ['laboral.js', 'igv-cuenta.js', 'cuenta-del-dia.js']) cargar(archivo, w);
+for (const archivo of ['montos.js', 'laboral.js', 'igv-cuenta.js', 'cuenta-del-dia.js']) cargar(archivo, w);
 const L = w.CoddvisorLaboral, I = w.CoddvisorIgv, C = w.CoddvisorCuentaDelDia;
 
 // [lo que escribe la persona, los céntimos que son]

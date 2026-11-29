@@ -1,12 +1,63 @@
-// Las piezas que comparten las calculadoras laborales (public/herramientas/laboral.js): números,
-// fechas, la remuneración mínima por fecha y el tiempo en palabras. Las cuentas de cada beneficio
-// tienen su archivo: gratificacion, cts, vacaciones y costo-real.test.mjs.
+// Las piezas que comparten las calculadoras laborales (public/herramientas/laboral.js): los números
+// (los de montos.js, que laboral.js ofrece con su nombre), las fechas, la remuneración mínima por fecha
+// y el tiempo en palabras. Las cuentas de cada beneficio tienen su archivo: gratificacion, cts,
+// vacaciones y costo-real.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minimas } from '../src/datos/laboral.ts';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../src/datos/laboral.ts';
 import { cargar } from './pagina-falsa.mjs';
 
-const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+const L = cargar(['montos.js', 'laboral.js'], { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+
+test('cada período tiene su fecha de corte dentro de su semestre, y una mínima ese día', () => {
+  // src/datos/laboral.ts (periodos): la página arma la etiqueta de la asignación al publicarse
+  // (minimaVigente) y el navegador hace la cuenta (L.asignacion), las dos con la fecha de corte. Antes de la
+  // primera fila de la tabla no hay mínima: la cuenta no inventa una, y la etiqueta diría la de la primera fila.
+  const todos = Object.entries(periodos).flatMap(([nombre, p]) => (p.grati ? [[nombre, p], [nombre + '.grati', p.grati]] : [[nombre, p]]));
+  assert.ok(todos.length >= 3, 'la gratificación, la CTS y la gratificación de la CTS');
+  for (const [nombre, p] of todos) {
+    for (const f of ['desde', 'hasta', 'corte']) assert.match(p[f], /^\d{4}-\d{2}-\d{2}$/, `${nombre}.${f}`);
+    assert.ok(p.desde <= p.corte && p.corte <= p.hasta, `${nombre}: el corte ${p.corte} cae entre ${p.desde} y ${p.hasta}`);
+    assert.ok(Number.isFinite(L.rmv(p.corte)), `${nombre}: hay una mínima el ${p.corte}`);
+    assert.equal(asignacionFamiliar(minimaVigente(p.corte).rmv), L.asignacion(p.corte), `${nombre}: la etiqueta y la cuenta`);
+    assert.ok(typeof p.nombre === 'string' && p.nombre.length > 0, `${nombre}: el nombre del período, para lo que se copia`);
+  }
+});
+
+test('la fecha de corte de cada período es la que pide su norma', () => {
+  // Gratificación: la remuneración vigente al 30 de junio para la de julio y al 30 de noviembre para la de
+  // diciembre (D.S. 005-2002-TR, art. 3.2). CTS: la de abril para el depósito de mayo y la de octubre para el
+  // de noviembre, el último mes de su semestre (TUO de la Ley de CTS, art. 21). Se revisa la regla, no la
+  // fecha de hoy: vale también para el período que venga.
+  const anio = (f) => f.slice(0, 4);
+  const corteDeGrati = (p) => (p.hasta.endsWith('-06-30') ? anio(p.hasta) + '-06-30' : p.hasta.endsWith('-12-31') ? anio(p.hasta) + '-11-30' : 'sin regla');
+  for (const [nombre, p] of [['gratificacion', periodos.gratificacion], ['cts.grati', periodos.cts.grati]]) {
+    assert.equal(p.corte, corteDeGrati(p), `${nombre}: un semestre de ${p.desde} a ${p.hasta}`);
+  }
+  const C = periodos.cts;
+  assert.ok(C.hasta.endsWith('-04-30') || C.hasta.endsWith('-10-31'), 'el semestre de la CTS termina en abril u octubre');
+  assert.equal(C.corte, C.hasta);
+  // Quien se va cobra con la mínima de su cese, que cae dentro del semestre: desde su primer día hay una.
+  assert.ok(Number.isFinite(L.rmv(C.desde)), `hay una mínima el ${C.desde}`);
+  // El depósito, el día 15 del mes siguiente (art. 22).
+  const siguiente = L.masMeses(L.fecha(C.hasta), 1);
+  assert.equal(C.deposito, L.iso(new Date(siguiente.getFullYear(), siguiente.getMonth(), 15)));
+});
+
+test('la tabla de mínimas va en orden de fecha, sin dos filas el mismo día', () => {
+  // La mínima de una fecha es la de la última fila que ya rige: con una fila fuera de orden, la página y la
+  // cuenta tomarían otra.
+  for (let i = 1; i < minimas.length; i++) assert.ok(minimas[i - 1].desde < minimas[i].desde, `${minimas[i - 1].desde} antes de ${minimas[i].desde}`);
+});
+
+test('sin fecha no hay mínima: nadie la pide con la de hoy por descuido', () => {
+  // 03-nada-fijo-en-el-codigo.md: toda consulta lleva la fecha del hecho. El costo real dice la suya, hoy.
+  assert.ok(Number.isNaN(L.rmv()));
+  assert.ok(Number.isNaN(L.rmv('')));
+  assert.ok(Number.isNaN(L.asignacion()));
+  // La cifra corta de la etiqueta, igual en la página y en el programa.
+  for (const c of [12300, 13000, 12350, 123000]) assert.equal(L.solesCortos(c), solesCortos(c));
+});
 
 test('lo escrito se lee como lo escribe una persona', () => {
   assert.equal(L.centimos('1500.00'), 150000);
@@ -45,12 +96,12 @@ test('la remuneración mínima se busca por fecha: la de cada fila rige desde su
   assert.equal(L.rmv('2026-11-30'), 123000);
   assert.equal(L.asignacion('2026-11-30'), 12300, 'asignación familiar: 10 % (Ley 25129)');
   // Cuando se agregue la fila del decreto de 2027, cada fecha toma la suya.
-  const conOtra = cargar('laboral.js', { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }] }).CoddvisorLaboral;
+  const conOtra = cargar(['montos.js', 'laboral.js'], { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-03-01', rmv: 130000, norma: 'prueba' }] }).CoddvisorLaboral;
   assert.equal(conOtra.rmv('2027-02-28'), 123000);
   assert.equal(conOtra.rmv('2027-03-01'), 130000);
   assert.equal(conOtra.asignacion('2027-03-01'), 13000);
   // Sin datos, o antes de la primera fila, no inventa una mínima: antes devolvía S/ 1,230 escrito a mano.
-  assert.ok(Number.isNaN(cargar('laboral.js', {}).CoddvisorLaboral.rmv('2026-11-30')));
+  assert.ok(Number.isNaN(cargar(['montos.js', 'laboral.js'], {}).CoddvisorLaboral.rmv('2026-11-30')));
   assert.ok(Number.isNaN(L.rmv('2026-09-30')), 'en septiembre de 2026 regía otra, que no está en la tabla');
 });
 

@@ -17,7 +17,7 @@ const NOMBRES = [...PAGINA.matchAll(/\{ id: 'cc-[\w-]+', nombre: '(\w+)'/g)].map
 // Los campos de la hoja: los de arriba, los casilleros de soles y, en la lista, cada billete y moneda.
 const CAMPOS = Object.fromEntries(['sede', 'fecha', 'quien', ...NOMBRES].map((n) => [n, '']));
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['cuenta-del-dia.js', 'cierre-de-caja.js'], formulario: 'cierre', hoy: '2026-11-28T20:00:00', campos: CAMPOS,
+  archivos: ['montos.js', 'cuenta-del-dia.js', 'cierre-de-caja.js'], formulario: 'cierre', hoy: '2026-11-28T20:00:00', campos: CAMPOS,
   listas: { '[data-valor]': { valores: VALORES, nombre: (v) => 'd' + v } },
   ocultos: ['[data-sugiere]', '[data-celular]', '[data-t-celular]'], ...opciones,
 });
