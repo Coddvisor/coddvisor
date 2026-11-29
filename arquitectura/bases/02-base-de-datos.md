@@ -396,6 +396,9 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 | `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar, nunca el de lo retirado (hasta 100 por llamada). Lo que muestra un escalón y el rubro amplio de un rubro no cambian (CV328): se archivan | `comunidad_caso_de` |
 | `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: con un cambio más nuevo en el sitio (la marca firmada), reemplaza la pregunta, la firma y la respuesta sin guardar lo de antes, como el sitio; con uno igual o más viejo, solo sube el «A mí también me pasa». De la firma, un código que la comunidad no conoce se calla, y el tamaño solo va si se publica y acompaña al negocio. Lo que el sitio quitó no vuelve. Una guía que no está en el catálogo (CV330) o un texto que no cumple las reglas de todos falla, y se intenta de nuevo en la copia siguiente | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
 | `quitar_de_guia` | Saca de circulación, con su respuesta, la pregunta de una guía que el sitio ya no publica (la archivó, por ejemplo por traer datos de una persona), y lo anota aunque nunca se haya copiado. Se puede repetir | `comunidad_quitar_de_guia`, con la pregunta y el país |
+| `tomar_la_copia_de_guias` | Le dice a una sola copia del servicio, cada vez que pasa el ajuste `copia_de_guias_cada_minutos` (60), que le toca copiar las preguntas de las guías: le da su seña y desde qué marca del sitio basta lo liviano. A las demás, y si falta el ajuste, no les devuelve nada | `comunidad_tomar_la_copia_de_guias`, con el país |
+| `terminar_la_copia_de_guias` | La copia que la tomó avisa que leyó la lista entera. El corte de lo liviano lo pone la base: la marca más nueva que vio la copia, menos lo que tardó y el margen del ajuste `copia_de_guias_margen_minutos` (10; en cero no mueve el corte), antes de la marca de lo que falló, y nunca después de la toma menos el margen. Con otra seña no hace nada | `comunidad_terminar_la_copia_de_guias`, con el país, la seña, la marca más nueva y la de lo que falló |
+| `tambien_de_guia` | Sube, nunca baja, el «A mí también me pasa» de una pregunta copiada que viajó liviana. Si no está copiada, o lo copiado es más viejo que la marca que trae, devuelve false: quien copia la anota como fallida, para que viaje entera la vez siguiente (así un corte mal puesto se corrige solo). Lo que el sitio quitó no vuelve: true, sin tocarlo | `comunidad_tambien_de_guia`, con la pregunta, el país, la marca y el número |
 
 Desde la decisión g de la etapa 2, `comunidad.descripcion_de` (hasta 100
 perfiles por llamada, CV308) también es una puerta, firmada como `caso_de`
@@ -430,7 +433,10 @@ tiene respuesta elegida. Lo copiado de una guía no tiene historial: se
 reemplaza en su lugar, como en el sitio, que no guarda lo que corrige. De cada
 pregunta del sitio, `comunidad.copia_de_guia` (reservada) guarda el último
 cambio copiado y si el sitio la quitó: una lista vieja no pisa una corrección, y
-lo quitado no vuelve. En el aporte, `guia_codigo` dice solo dónde se hizo una
+lo quitado no vuelve. De cada país, `comunidad.copia_de_las_guias` (reservada)
+guarda quién tomó la última copia y hasta qué marca ya se copió todo: así corre
+una sola copia por hora entre todas las copias del servicio, y lo que no cambió
+viaja liviano (decisión de la fundadora del 29-nov-2026). En el aporte, `guia_codigo` dice solo dónde se hizo una
 pregunta copiada de una guía, que va en el tema de esa guía, y
 `fecha_guia_verificada` queda siempre vacía (decisiones de la fundadora del
 29-nov-2026).
@@ -845,8 +851,8 @@ porqué, y lo aprueba el fundador. (Cambio del 27-nov-2026, etapa 1 de la
 comunidad. El 28-nov-2026, con la etapa 2, entran `comunidad.aporte`,
 `comunidad.respuesta_elegida`, `comunidad.hilo` y `comunidad.conteo_de_aporte`.
 El 29-nov-2026, con la cuarta solicitud de la etapa 2, `comunidad.fuente`; y a
-la lista de control, `comunidad.edicion` y `comunidad.copia_de_guia`. Pendiente de
-su aprobación.)
+la lista de control, `comunidad.edicion` y `comunidad.copia_de_guia`, y con la
+quinta, `comunidad.copia_de_las_guias`. Pendiente de su aprobación.)
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
@@ -919,7 +925,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | La lista de páginas para los buscadores en varias partes (un índice de listas): hoy `/sitemap.xml` lleva las 5000 publicaciones más nuevas | Cuando la comunidad pase de 5000 publicaciones en circulación |
 | Que la fundadora decida cómo firma quien publica en el espacio de su rubro o de su región (decisión h de comunidad-etapa-2.md). Hoy las páginas callan lo del negocio cuando el espacio diría algo que su descripción no dice (`modulos/comunidad/dominio/negocio.ts`) | Antes de abrir para escribir (tercera solicitud de la etapa 2) |
 | Que el índice de los espacios muestre las regiones y «Oportunidades» (decisión i). La puerta deja publicar ahí y sus páginas existen, pero el índice muestra los temas y los rubros | Decisión de la fundadora, antes de abrir para escribir |
-| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Faltan: la función pública y paginada del sitio, con la marca del último cambio de cada pregunta; el servicio que copia cada hora, quita lo que el sitio ya no publica solo después de leer la lista entera, y muestra «Sale de» y el aviso de la respuesta vieja; y la migración de las preguntas de ejemplo, armada por `herramientas/comunidad/armar-carga.mjs` | Solicitudes 2 a 4 de «Lo que carga el equipo» (cuarta de la etapa 2 de la comunidad) |
+| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Ya existen también la función pública y paginada del sitio, con la marca del último cambio de cada pregunta, y en la base la fila que dice cuándo corre la copia y desde qué marca basta lo liviano (`comunidad.copia_de_las_guias`, con sus tres puertas). Faltan: el servicio que copia cada hora, quita lo que el sitio ya no publica solo después de leer la lista entera, y muestra «Sale de» y el aviso de la respuesta vieja; y la migración de las preguntas de ejemplo, armada por `herramientas/comunidad/armar-carga.mjs` | La copia de cada hora (3 de 3) y la carga de las preguntas de ejemplo |
 | Borrar el lazo de lo sin firma cuando vence su plazo legal (`comunidad.sin_firma.lazo_borrado_en` nace vacío) | Primer trabajo de fondo (decisión 7) y el plazo que fije el abogado (N7) |
 | Los topes por día de lo que se publica, que en lo sin firma se aplicarán al salir en la tanda, y la confirmación de N4, que en lo sin firma vivirá en lo reservado | Etapa 4 de la comunidad |
 | Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados, para que su fila no diga a qué hora actuó cada quien. Hoy se mueven al momento | Etapa 4 de la comunidad |

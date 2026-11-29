@@ -216,6 +216,15 @@ const puerta = {
     await c.unsafe('select comunidad.quitar_de_guia($1::uuid, $2::text, $3::bigint, $4::integer, $5::bytea)',
       [pregunta, 'PE', ...firmar('comunidad_quitar_de_guia', [u(pregunta), t('PE')])]);
   },
+  // Cuándo corre la copia: tomarla, y el «A mí también me pasa» de lo liviano.
+  tomarLaCopia: async ({ c }) => c.unsafe('select tomada_ms from comunidad.tomar_la_copia_de_guias($1::text, $2::bigint, $3::integer, $4::bytea)',
+    ['PE', ...firmar('comunidad_tomar_la_copia_de_guias', [t('PE')])]),
+  tambienDeGuia: async ({ c }, pregunta, tambien, cambiadaMs = Date.UTC(2026, 10, 25)) => {
+    const largo = (ms) => { const x = Buffer.alloc(8); x.writeBigInt64BE(BigInt(ms)); return x; };
+    const [r] = await c.unsafe('select comunidad.tambien_de_guia($1::uuid, $2::text, $3::bigint, $4::integer, $5::bigint, $6::integer, $7::bytea) as hizo',
+      [pregunta, 'PE', cambiadaMs, tambien, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t('PE'), largo(cambiadaMs), n(tambien)])]);
+    return r.hizo;
+  },
 };
 
 // Una persona nueva para cada caso, con su cuenta y su perfil, guardada.
@@ -675,6 +684,25 @@ describe('lo que carga el equipo con dos conexiones', () => {
     assert.equal(codigo(r), null);
     const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('guia', ${pregunta}) as id`;
     assert.deepEqual([(await aporte(raiz)).texto, (await aporte(raiz)).tambien_en_la_guia], [corregida, 4]);
+  });
+
+  test('dos copias del servicio la toman a la vez: a una sola le toca', async () => {
+    // Que a la primera le toque: como si la última se hubiera tomado hace un día.
+    await sql`update comunidad.copia_de_las_guias set tomada_en = tomada_en - interval '1 day', terminada_en = null, liviano_hasta_en = null
+              where pais_codigo = 'PE'`;
+    let primera = null;
+    const r = await aLaVez(async (a) => { primera = await puerta.tomarLaCopia(a); }, (b) => puerta.tomarLaCopia(b));
+    assert.equal(codigo(r), null);
+    assert.deepEqual([primera.length, r.valor.length], [1, 0], 'a la primera le toca; la segunda espera y ya no');
+  });
+
+  test('el sitio la quita mientras se pone al día su «A mí también me pasa»: termina fuera de circulación', async () => {
+    const pregunta = randomUUID();
+    await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, pregunta, { tambien: 1 }));
+    const r = await aLaVez((a) => puerta.tambienDeGuia(a, pregunta, 6), (b) => puerta.quitarDeGuia(b, pregunta));
+    assert.equal(codigo(r), null);
+    const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('guia', ${pregunta}) as id`;
+    assert.equal((await hiloDe(raiz)).esta_en_circulacion, false);
   });
 
   test('la carga de ejemplo corre con el rol de la comunidad, como en la migración, sin superusuario', async () => {
