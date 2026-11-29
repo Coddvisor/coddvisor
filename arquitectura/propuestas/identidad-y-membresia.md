@@ -421,11 +421,20 @@ Decisión del fundador del 26 de noviembre de 2026. Condiciones:
    `control.cuenta.segundo_paso_anotado_en`, que pone la puerta
    `identidad.anotar_segundo_paso`. El servicio la llama al confirmar la app, al
    escribir el código y cada vez que Supabase le dice, al entrar con contraseña
-   o con Google, al volver del alta o al renovar, que la cuenta tiene un factor
-   confirmado (`user.factors` con `status` «verified»). Así las cuentas que ya
-   tenían app, como la del fundador, quedan anotadas la próxima vez que
-   entran. La anotación solo se pone: un disparador no deja quitarla, ni cambiar
-   otra cosa de la cuenta desde las puertas.
+   o con Google o al volver del alta, que la cuenta tiene un factor confirmado
+   (`user.factors` con `status` «verified»). (La ruta de renovar también la
+   llama, pero hoy ninguna página renueva: no cuenta como camino.) Las cuentas
+   que ya tenían app, como la del fundador, las anota la misma migración,
+   leyendo los factores confirmados de Supabase Auth (`auth.mfa_factors`). Si
+   quien migra no puede leer esa tabla, la migración sigue sin anotarlas y lo
+   dice con un aviso sin datos, que el registro del migrador no muestra. Por
+   eso, en todo caso, el fundador entra una vez con Google y su código apenas
+   estén la migración y la función nueva (`sistema/supabase/LEEME.md`, «Al
+   desplegar el segundo paso para lo grave»): si ya estaba anotada, no cambia
+   nada. La anotación solo se pone: un disparador no deja quitarla, ni
+   cambiar otra cosa de la cuenta desde las puertas. Si la cuenta de la
+   membresía no está en la base del negocio (con varias celdas), el portero la
+   cuenta como cuenta con app y pide `aal2`: falla cerrado.
 3. **Lo grave es un dato**: `identidad.permiso.es_grave`. Hoy son graves
    `identidad.invitar` e `identidad.administrar`, porque dan o quitan quién
    manda en el negocio. Las puertas que dan o quitan roles y membresías
@@ -434,8 +443,12 @@ Decisión del fundador del 26 de noviembre de 2026. Condiciones:
    `aal2`, CV224 (`falta_el_paso_para_lo_grave`). El nivel lo guarda el portero
    al abrir con `portero.abrir_persona`; si el negocio se abrió de otra forma
    (la caja, un trabajo), no está y cuenta como `aal1`. El verificador (BD-05) no
-   deja que ninguna función pregunte el permiso sin pasar por esa entrada: así
-   marcar otro permiso como grave es cambiar su fila, sin tocar ninguna puerta.
+   deja que ninguna función llame a `identidad.actor_tiene_permiso` sin pasar
+   por esa entrada, ni que una función o una vista lea
+   `identidad.permiso_de_rol` por su cuenta, salvo tres con su porqué escrito
+   en la configuración del verificador: así marcar otro permiso como grave es
+   cambiar su fila, sin tocar ninguna puerta. Es una red: un nombre armado con
+   texto en un `EXECUTE` no lo ve, y eso lo mira quien revisa.
 4. **«Proteja su negocio»**: el inicio se lo recuerda a quien entró sin app, con
    «Protegerlo ahora» (lleva a inscribir la app y vuelve al inicio) y «Más
    tarde». Cada cuántos días vuelve después de «Más tarde» es un dato por rol,
@@ -451,6 +464,12 @@ grave pide `aal2`, que sin app no se tiene: hoy ningún dueño sin app puede
 invitar a nadie, y ninguna pantalla lo intenta todavía. Quien tenga el Gmail de
 un dueño sin app puede inscribir su propia app antes que él, y desde ahí el
 dueño queda afuera; la fase 2 trae la espera y la recuperación que lo cubren.
+Y si la migración no pudo leer los factores de Supabase Auth, una cuenta que
+ya tenía app (la del fundador) abre su negocio con un solo paso hasta que entra
+una vez por el servicio nuevo con su código: quien tenga su Gmail podría pedir
+un pase de un paso directo a Supabase y usarlo en Coddvisor. Por eso esa
+entrada del fundador es un paso del despliegue, y ninguna ruta nueva que abra
+un negocio llega antes de ella.
 
 **Fase 2: condición antes de que exista cualquier ruta del servicio que llame a
 `identidad.invitar`, `identidad.cambiar_estado`, `identidad.dar_asignacion` o
@@ -637,7 +656,9 @@ pedidos no la tiene.
   >   inscribir su app de códigos y sigue a las cuatro preguntas. (Desde el
   >   28-nov-2026, decisión 8 ter, sigue directo a las preguntas; el fundador
   >   inscribe su app desde «Proteja su negocio» en el inicio, y su cuenta queda
-  >   anotada. Si ya la tenía, se anota la próxima vez que entra.)
+  >   anotada. Si ya la tenía, la anota la migración de la fase 1 o, si esta no
+  >   pudo leer los factores, su primera entrada con Google y su código después
+  >   del despliegue.)
   > - Se aparta de esta decisión (las cuentas del panel las crea solo el
   >   programa aparte) y de la 8 bis (aquí la identidad de Google entra por la
   >   unión, no detrás del gancho). Nadie más nace así: el programa aparte sigue

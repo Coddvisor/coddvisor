@@ -76,7 +76,10 @@ const sinRoles = miembro(null);
 const automatica = { id: uuid7(), cuenta: null, tenant: A, rol: 'automatico', estado: 'activa', automatica: true };
 // La misma Ana, en otro negocio.
 const anaEnB = { ...miembro('vendedor'), cuenta: ana.cuenta, tenant: B };
-const TODAS = [ana, beto, carla, suspendida, deBaja, pendiente, vencida, futura, sofia, tito, mixta, exSoporte, soloArchivado, soporteArchivado, sinRoles, automatica, anaEnB];
+// Una membresía cuya cuenta no está en esta base (con varias celdas, la cuenta
+// vive en el plano de control): las demás sí tienen su fila en control.cuenta.
+const sinCuentaAqui = miembro('vendedor', { sinCuentaAqui: true });
+const TODAS = [ana, beto, carla, suspendida, deBaja, pendiente, vencida, futura, sofia, tito, mixta, exSoporte, soloArchivado, soporteArchivado, sinRoles, automatica, anaEnB, sinCuentaAqui];
 
 before(async () => {
   db = await crearBase();
@@ -89,6 +92,13 @@ before(async () => {
   // Un rol de soporte que sí escribe: el que daría el dueño al autorizarlo. No viene en el catálogo.
   await db.query(`insert into identidad.rol (codigo, nombre, requiere_dos_pasos, es_asignable_por_dueno, es_de_soporte) values ('soporte_que_escribe', 'Soporte autorizado a escribir', true, false, true)`);
   await db.query(`insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo) values ('soporte_que_escribe', 'identidad.soporte_puede_escribir')`);
+  // Las cuentas, sin app de códigos anotada: así está cada membresía de persona
+  // en producción, porque fundar e invitar exigen la cuenta activa.
+  const cuentas = new Set(TODAS.filter((m) => m.cuenta !== null && !m.sinCuentaAqui).map((m) => m.cuenta));
+  for (const cuenta of cuentas) {
+    await db.query(`insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, estado) values ($1, $2, $3, 'Persona de prueba', 'activa')`,
+      [cuenta, uuid7(), `${cuenta}@ejemplo.test`]);
+  }
   for (const m of TODAS) {
     await db.query(
       `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, vence_en, motivo)
@@ -195,8 +205,7 @@ describe('forma persona: los dos pasos', () => {
   // La cuenta anota su app con identidad.anotar_segundo_paso (lo prueba
   // puertas-de-identidad.test.mjs); aquí la carga quien migra.
   const conApp = (m) => mirar(
-    `insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, estado, segundo_paso_anotado_en)
-     values ($1, $2, $3, 'Con app', 'activa', now() - interval '1 day')`, [m.cuenta, uuid7(), `${m.cuenta}@ejemplo.test`]);
+    `update control.cuenta set segundo_paso_anotado_en = now() - interval '1 day' where id = $1`, [m.cuenta]);
 
   test('ataque: una cuenta con su app anotada no abre con aal1, ni de dueña ni de vendedor', () => como(async () => {
     await conApp(ana);
@@ -213,11 +222,24 @@ describe('forma persona: los dos pasos', () => {
     assert.equal((await abierto()).actor, ana.id);
   }));
 
-  test('ataque: la app anotada de otra cuenta no cuenta, ni una cuenta que Coddvisor no tiene', () => como(async () => {
+  test('la app anotada de otra cuenta no cuenta', () => como(async () => {
     await conApp(carla);
-    // Beto no tiene fila en control.cuenta: el portero no inventa la anotación ni falla por ella.
+    // Beto tiene su cuenta, sin app: abre con aal1 aunque Carla tenga la suya.
     await persona(beto, { nivel: 'aal1' });
     assert.equal((await abierto()).actor, beto.id);
+  }));
+
+  // Cambia el 28-nov-2026, en la revisión de esta fase: antes una cuenta que
+  // esta base no tiene abría con aal1, como si no tuviera app («el portero no
+  // inventa la anotación ni falla por ella»). Con varias celdas, las cuentas
+  // viven en el plano de control y la celda no tiene su fila: así, la dueña con
+  // su app anotada allá abriría aquí con un solo paso y nada avisaría. Ahora el
+  // portero falla cerrado, como invitar o fundar cuando no encuentran la cuenta.
+  test('ataque: una cuenta que esta base no tiene no abre con aal1; con aal2, sí', () => como(async () => {
+    assert.equal(await falla(() => persona(sinCuentaAqui, { nivel: 'aal1' })), FALTAN_DOS_PASOS);
+    assert.equal((await abierto()).tenant, null);
+    await persona(sinCuentaAqui, { nivel: 'aal2' });
+    assert.equal((await abierto()).actor, sinCuentaAqui.id);
   }));
 
   test('con aal2 sí abre', () => como(async () => {

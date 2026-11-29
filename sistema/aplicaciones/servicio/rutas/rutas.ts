@@ -310,8 +310,9 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
    * Si el proveedor dice que la cuenta tiene su app de códigos, se anota en la
    * base antes de responder: desde ahí el portero no le abre ningún negocio con un
    * solo paso, sea cual sea su rol (decisión 8 ter de identidad). Así quedan
-   * anotadas también las cuentas que ya tenían app antes de este cambio, la
-   * próxima vez que entran o renuevan. Si la base falla, la entrada falla.
+   * anotadas también las cuentas que ya tenían app y la migración no pudo
+   * anotar, la próxima vez que entran (renovar también anota, pero hoy ninguna
+   * página renueva). Si la base falla, la entrada falla.
    */
   async function anotarSiTieneApp(entrada: EntradaDelProveedor): Promise<void> {
     if (entrada.tieneApp) await anotarLaApp(piezas, entrada.sesion.pase);

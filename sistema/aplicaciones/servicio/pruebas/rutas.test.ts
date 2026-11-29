@@ -254,6 +254,21 @@ describe("elegir un negocio", () => {
       await m.db.query("delete from identidad.recordatorio_de_app where rol_codigo = 'vendedor'");
     }
   });
+  it("con dos roles vigentes, rige el plazo más corto de los dos", async () => {
+    // El dueño de la ferretería (7 días) también es vendedor, con una fila de 3 días.
+    const asignacion = uuid7();
+    await m.db.query("insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, 'vendedor')", [m.ejemplo.ferreteria.tenant, asignacion, m.ejemplo.ferreteria.membresia]);
+    await m.db.query("insert into identidad.recordatorio_de_app (rol_codigo, vigente_desde, cada_dias) values ('vendedor', current_date, 3)");
+    try {
+      const r = await abrir(await entrar(m.ejemplo.cuentas.sinCodigo), m.ejemplo.ferreteria.tenant);
+      const inicio = (await cuerpo(r)) as Inicio;
+      assert.deepEqual((inicio.roles as Array<{ codigo: string }>).map((x) => x.codigo).toSorted(), ["dueno", "vendedor"]);
+      assert.deepEqual([inicio.proteccion.recordar, inicio.proteccion.cadaDias], [true, 3]);
+    } finally {
+      await m.db.query("delete from identidad.recordatorio_de_app where rol_codigo = 'vendedor'");
+      await m.db.query("update identidad.asignacion set archivado_en = now() where tenant_id = $1 and id = $2", [m.ejemplo.ferreteria.tenant, asignacion]);
+    }
+  });
   it("el vendedor entra con aal1: su rol no pide los dos pasos", async () => {
     const r = await abrir(await entrar(m.ejemplo.cuentas.vendedor), m.ejemplo.bodega.tenant);
     assert.deepEqual(((await cuerpo(r)) as { roles: unknown }).roles, [{ codigo: "vendedor", nombre: "Vendedor" }]);

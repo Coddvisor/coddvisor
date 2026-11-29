@@ -330,9 +330,25 @@ export const configuracion = {
   // fase 1). Hoy ninguna otra lo pregunta: las cuatro que lo hacían (invitar,
   // cambiar_estado, dar_asignacion y archivar_asignacion) son las que dan o
   // quitan roles y membresías, y pasaron a esta entrada.
+  //
+  // Tampoco se pregunta leyendo directo la tabla de donde sale el permiso: una
+  // función que uniera identidad.asignacion con identidad.permiso_de_rol se
+  // saltaría lo grave igual (revisión del 28-nov-2026). Ninguna función ni vista
+  // nombra esa tabla, salvo estas, cada una con su porqué:
+  //   - identidad.actor_tiene_permiso: es la que pregunta el permiso, y solo la
+  //     llama identidad.exigir_permiso (la línea de arriba).
+  //   - identidad.quedan_duenos: no pregunta por quien actúa, sino si al negocio
+  //     le queda algún dueño después de un cambio. No da permiso para nada.
+  //   - portero.abrir_persona: mira si un rol vigente del soporte le da
+  //     identidad.soporte_puede_escribir, para dejarlo escribir o solo leer. El
+  //     soporte entra siempre con aal2, así que no hay nada grave que saltarse.
+  // Una función nueva que la lea entra a esta lista con su porqué, y lo aprueba
+  // el fundador. Es una red: no ve un nombre armado con texto en un EXECUTE.
   preguntarElPermiso: {
     funcion: 'identidad.actor_tiene_permiso',
     soloDesde: ['identidad.exigir_permiso'],
+    tabla: 'identidad.permiso_de_rol',
+    leenLaTabla: ['identidad.actor_tiene_permiso', 'identidad.quedan_duenos', 'portero.abrir_persona'],
   },
 
   // Cómo entra el servicio a la base y de dónde sale el cliente activo.

@@ -13,7 +13,7 @@
 // Sin dónde guardar (modo privado), el aviso vuelve a aparecer la próxima vez.
 
 import { arrancar, avisar, avisarFallo, hayTexto, irA, PAGINAS, pedir, salir, texto, volverAEntrar } from "../comun/oficina.js";
-import { proteccionDe, tocaRecordar } from "./proteja.js";
+import { conectarProteja, proteccionDe } from "./proteja.js";
 
 /** Dónde se guarda la hora de «Más tarde»: más la membresía. */
 const DONDE_SE_GUARDA = "coddvisor.proteja.";
@@ -46,10 +46,13 @@ function masTardeEn(membresia) {
   }
 }
 
-/** @param {string} membresia */
-function guardarMasTarde(membresia) {
+/**
+ * @param {string} membresia
+ * @param {number} cuando en milisegundos
+ */
+function guardarMasTarde(membresia, cuando) {
   try {
-    window.localStorage.setItem(DONDE_SE_GUARDA + membresia, String(Date.now()));
+    window.localStorage.setItem(DONDE_SE_GUARDA + membresia, String(cuando));
   } catch {
     // Igual que arriba: sin guardar, se sigue.
   }
@@ -94,18 +97,20 @@ arrancar(async () => {
   const roles = new Intl.ListFormat(document.documentElement.lang, { type: "conjunction" }).format(datos.roles.map(nombreDelRol));
   /** @type {HTMLElement} */ (document.getElementById("rol")).textContent = texto("inicio.rol", { roles });
 
-  // «Protegerlo ahora» inscribe la app y vuelve a este negocio.
-  const proteja = /** @type {HTMLElement} */ (document.getElementById("proteja"));
-  const proteccion = proteccionDe(datos.proteccion);
-  if (proteccion !== null && tocaRecordar(proteccion, masTardeEn(proteccion.membresia), Date.now())) {
-    /** @type {HTMLAnchorElement} */ (document.getElementById("proteger")).href = `${PAGINAS.appDeCodigos}?${new URLSearchParams({ negocio }).toString()}`;
-    /** @type {HTMLButtonElement} */ (document.getElementById("mas-tarde")).addEventListener("click", () => {
-      guardarMasTarde(proteccion.membresia);
-      proteja.hidden = true;
-      // El botón desaparece: el foco vuelve al nombre del negocio, para no perderse.
+  // «Proteja su negocio»: lo decide y lo conecta inicio/proteja.js. «Protegerlo
+  // ahora» inscribe la app y vuelve a este negocio.
+  conectarProteja(proteccionDe(datos.proteccion), {
+    aviso: /** @type {HTMLElement} */ (document.getElementById("proteja")),
+    proteger: /** @type {HTMLAnchorElement} */ (document.getElementById("proteger")),
+    masTarde: /** @type {HTMLButtonElement} */ (document.getElementById("mas-tarde")),
+    destino: `${PAGINAS.appDeCodigos}?${new URLSearchParams({ negocio }).toString()}`,
+    leer: masTardeEn,
+    guardar: guardarMasTarde,
+    ahora: Date.now,
+    // El botón desaparece: el foco vuelve al nombre del negocio, para no perderse.
+    despues: () => {
       titulo.focus();
-    });
-    proteja.hidden = false;
-  }
+    },
+  });
   /** @type {HTMLElement} */ (document.getElementById("negocio")).hidden = false;
 });

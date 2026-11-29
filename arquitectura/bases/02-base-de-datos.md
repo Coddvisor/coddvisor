@@ -103,7 +103,7 @@ reemplazar, y que se vacía sola al terminar la transacción.
 
 | Forma | Función | Propósito firmado | Campos firmados | Qué comprueba después de abrir |
 |---|---|---|---|---|
-| Persona | `portero.abrir_persona` | `abrir_persona` | negocio, cuenta, membresía, nivel del pase (`aal1` o `aal2`) | Que la membresía sea de esa cuenta y de ese negocio, esté activa, ya valga, no haya vencido y tenga al menos un rol vigente (si no, CV025), y que el nivel sea `aal2` si algún rol vigente pide dos pasos o si la cuenta tiene su app de códigos anotada (`control.cuenta.segundo_paso_anotado_en`, que lee por `identidad.cuenta_tiene_segundo_paso`), sea cual sea su rol (CV023). Una membresía del soporte entra siempre con `aal2` y en solo lectura, salvo que un rol vigente suyo dé `identidad.soporte_puede_escribir`. Guarda el nivel en el contexto, para lo grave |
+| Persona | `portero.abrir_persona` | `abrir_persona` | negocio, cuenta, membresía, nivel del pase (`aal1` o `aal2`) | Que la membresía sea de esa cuenta y de ese negocio, esté activa, ya valga, no haya vencido y tenga al menos un rol vigente (si no, CV025), y que el nivel sea `aal2` si algún rol vigente pide dos pasos o si la cuenta tiene su app de códigos anotada (`control.cuenta.segundo_paso_anotado_en`, que lee por `identidad.cuenta_tiene_segundo_paso`), sea cual sea su rol (CV023). Una cuenta que esta base no tiene cuenta como cuenta con app: pide `aal2` (falla cerrado). Una membresía del soporte entra siempre con `aal2` y en solo lectura, salvo que un rol vigente suyo dé `identidad.soporte_puede_escribir`. Guarda el nivel en el contexto, para lo grave |
 | Caja sola | `portero.abrir` | `abrir_caja` | negocio, caja | Nada más que la firma, igual que antes |
 | Caja con vendedor | `portero.abrir_caja_con_vendedor` | `abrir_caja_vendedor` | negocio, caja, membresía del vendedor | Que la membresía exista en el negocio y sea de una persona, aunque esté de baja. Que estuviera activa a la hora de la venta lo comprueba el servicio. Una membresía con un rol de soporte, vigente o archivado, no abre: el soporte no vende en una caja (CV020) |
 | Trabajo automático | `portero.abrir_trabajo` | `abrir_trabajo` | negocio, membresía | Que sea la membresía automática, activa y vigente. Solo con una llave de uso `trabajos` |
@@ -259,7 +259,7 @@ contador con 40 negocios tiene que salir rápido en funciones con poco tiempo.
 | `aceptar_invitacion` | La cuenta invitada activa su propia membresía | `identidad_aceptar` | No: lo abre mientras escribe y lo cierra |
 | `cambiar_estado` | Suspender, reactivar o dar de baja. La firma lleva la versión de la membresía | `identidad_cambiar_estado` | Sí, `identidad.administrar` en todo el negocio, que es grave: con `aal2` |
 | `dar_asignacion`, `archivar_asignacion` | Dar o quitar un rol. La firma de archivar lleva la versión de la asignación | `identidad_dar_asignacion`, `identidad_archivar_asignacion` | Sí, `identidad.administrar` en ese lugar, que es grave: con `aal2` |
-| `anotar_segundo_paso` | Anota que la cuenta del proveedor tiene una app de códigos confirmada (`control.cuenta.segundo_paso_anotado_en`). Pone la hora solo si estaba vacía, así que se puede repetir; una cuenta que Coddvisor no tiene no anota nada. El servicio la llama al confirmar la app, al escribir el código y cada vez que entra o renueva una cuenta cuyo `user.factors` trae un factor confirmado. Nace el 28-nov-2026 | `identidad_anotar_segundo_paso`, sobre el id de la cuenta en el proveedor | No |
+| `anotar_segundo_paso` | Anota que la cuenta del proveedor tiene una app de códigos confirmada (`control.cuenta.segundo_paso_anotado_en`). Pone la hora solo si estaba vacía, así que se puede repetir; una cuenta que Coddvisor no tiene no anota nada. El servicio la llama al confirmar la app, al escribir el código y cada vez que entra (con contraseña, con Google o al volver del alta) una cuenta cuyo `user.factors` trae un factor confirmado. La ruta de renovar también la llama, pero hoy ninguna página renueva. Las cuentas que ya tenían app las anota su migración, desde `auth.mfa_factors`, si quien migra la puede leer. Nace el 28-nov-2026 | `identidad_anotar_segundo_paso`, sobre el id de la cuenta en el proveedor | No |
 | `registrar_entrada` | Anota en el libro `identidad.entrada` quién entró, cuándo, desde qué caja o dirección de internet y cómo (`contrasena`, `google`, `pin`, `soporte`, `automatico`). Una vez por sesión y negocio, aparte del pedido. Se puede repetir. Las entradas `automatico` las firma el programa de los trabajos con su llave; las demás, el servicio | `identidad_registrar_entrada` | No: lo abre mientras anota y lo cierra. Si ya hay un negocio abierto, no anota (CV014). Que vaya en su propia transacción, y no antes del pedido en la misma, lo cumple el servicio |
 
 **El rubro lo anexa su módulo.** `configuracion.rubro_elegido` es un libro de
@@ -333,10 +333,16 @@ negocio pide los dos pasos aunque se tenga el permiso.
   `portero.nivel_del_pase`; si falta, cuenta como `aal1`.
 - **La revisión automática no deja preguntar el permiso de otra forma**: en
   BD-05, ninguna función, corra o no con los permisos de su dueño, llama a
-  `identidad.actor_tiene_permiso` salvo `identidad.exigir_permiso`
-  (`preguntarElPermiso` en la configuración del verificador). Así marcar un
-  permiso como grave es solo cambiar su fila. Es una red: no ve un nombre
-  armado con texto en un `EXECUTE`.
+  `identidad.actor_tiene_permiso` salvo `identidad.exigir_permiso`, y ninguna
+  función ni vista lee `identidad.permiso_de_rol` por su cuenta, salvo tres con
+  su porqué escrito: `identidad.actor_tiene_permiso` (la que pregunta),
+  `identidad.quedan_duenos` (si al negocio le queda un dueño, no el permiso de
+  quien actúa) y `portero.abrir_persona` (si el soporte puede escribir; entra
+  siempre con `aal2`). Las dos listas están en `preguntarElPermiso`, en la
+  configuración del verificador, y una función nueva entra con su porqué y la
+  aprobación del fundador. Así marcar un permiso como grave es solo cambiar su
+  fila. Es una red: no ve un nombre armado con texto en un `EXECUTE`, y eso lo
+  mira quien revisa. (Lo de la tabla se suma en la revisión del 28-nov-2026.)
 - **Cuándo se recuerda inscribir la app** también es un dato:
   `identidad.recordatorio_de_app`, por rol y con su fecha (hoy, al dueño, cada 7
   días). El servicio lo lee dentro del negocio abierto y la página guarda la
@@ -638,8 +644,10 @@ no pueden saltarse la seguridad por fila. Además:
 - Una función que corre con los permisos de su dueño es una puerta: quién puede
   ejecutarla figura, con nombre, en la lista de puertas.
 - El permiso de quien actúa se pregunta solo por `identidad.exigir_permiso`:
-  ninguna otra función llama a `identidad.actor_tiene_permiso`, así lo grave no
-  se salta (ver «Lo grave»). (Cambio del 28-nov-2026.)
+  ninguna otra función llama a `identidad.actor_tiene_permiso`, y ninguna
+  función ni vista lee `identidad.permiso_de_rol` salvo las tres de su lista,
+  cada una con su porqué; así lo grave no se salta (ver «Lo grave»). (Cambio
+  del 28-nov-2026.)
 - Un solo rol que no es de Coddvisor figura en esa lista: `supabase_auth_admin`,
   con el que Supabase Auth ejecuta su gancho «antes de crear una cuenta»
   (`ganchos.antes_de_crear_cuenta`). No recibe ninguna tabla: solo ejecutar esa
@@ -854,7 +862,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Archivar las filas de `control.sesion_cerrada` cuyo pase ya venció: solo importan una hora, y la tabla crece con cada salida | Primer trabajo de fondo (decisión 7) |
 | Copiar el índice de accesos (su estado y la copia de los roles) con un trabajo que se puede repetir, en vez de en la misma transacción, y el trabajo que revisa que coincida con lo de adentro | Enrutador de celdas, cuando haya más de una |
 | Confirmar en el proyecto real lo que la base en memoria no puede probar del controlador de Postgres: el portero y la limpieza detrás de Supavisor en modo transacción (la tabla temporal del contexto en una sesión que comparten varias conexiones), el cifrado con `sslmode=verify-full`, la contraseña de `coddvisor_entrada` y el usuario `coddvisor_entrada.<proyecto>`. La lista está en `sistema/supabase/LEEME.md`. El controlador ya existe (`aplicaciones/servicio/base/postgres.ts`, postgres.js), solo él lo importa (SV-02) y lo prueban `postgres.test.ts` y la prueba de la función contra la base en memoria detrás de un puerto que se comporta como el modo transacción | Primera base real (decisiones D27 y D30) y la contraseña de `coddvisor_entrada`, que pone el fundador |
-| El enrutador de celdas para más de una celda, los intentos fallidos y los códigos de respaldo en el esquema `control` (los códigos de respaldo son también condición de la fase 2 de lo grave). La lista de en qué celda vive cada negocio ya existe (`control.negocio`, tramo 3, parte 1) | Propuesta de identidad, decisiones 13 y 14 |
+| El enrutador de celdas para más de una celda, los intentos fallidos y los códigos de respaldo en el esquema `control` (los códigos de respaldo son también condición de la fase 2 de lo grave). La lista de en qué celda vive cada negocio ya existe (`control.negocio`, tramo 3, parte 1). Con más de una celda, antes de abrir la segunda, la anotación de la app de la cuenta (`control.cuenta.segundo_paso_anotado_en`) tiene que llegar a la celda: firmada en `portero.abrir_persona` o copiada como el índice. Mientras no llegue, el portero de esa celda pide `aal2` a toda cuenta cuya fila no tiene (falla cerrado), así que nadie entraría ahí con un solo paso | Propuesta de identidad, decisiones 13 y 14 |
 | Auditoría por disparador y su partición por fecha | Primer módulo de negocio |
 | Una clase de tabla para los saldos: los lee la aplicación y solo los escriben las funciones de los libros | Primer libro (tesorería o inventario) |
 | Tablas de intercambio entre dos clientes, con regla de dos partes | Red entre negocios (después del primer alcance) |

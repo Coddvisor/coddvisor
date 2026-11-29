@@ -363,15 +363,27 @@ describe("el inicio: «Proteja su negocio»", () => {
     assert.equal(catalogo["inicio.proteja.boton"], "Protegerlo ahora");
   });
 
-  it("«Protegerlo ahora» vuelve al mismo negocio, y la decisión de mostrarlo la toma inicio/proteja.js con lo que manda el servicio", () => {
-    assert.match(js, /PAGINAS\.appDeCodigos\}\?\$\{new URLSearchParams\(\{ negocio \}\)/);
-    assert.match(js, /from "\.\/proteja\.js"/);
-    assert.match(js, /tocaRecordar\(proteccion, masTardeEn\(proteccion\.membresia\), Date\.now\(\)\)/);
+  // Cambia en la revisión del 28-nov-2026: antes la página mostraba el aviso y
+  // conectaba «Más tarde» por su cuenta, y ninguna prueba lo veía (quitar esas
+  // líneas no hacía fallar nada). Ahora lo hace inicio/proteja.js, que
+  // proteja.test.ts prueba con una página de mentira; aquí se mira que la página
+  // le pase sus piezas de verdad y no lo haga por su cuenta.
+  it("«Protegerlo ahora» vuelve al mismo negocio, y mostrar el aviso y «Más tarde» los conecta inicio/proteja.js con lo que manda el servicio", () => {
+    assert.match(js, /destino: `\$\{PAGINAS\.appDeCodigos\}\?\$\{new URLSearchParams\(\{ negocio \}\)\.toString\(\)\}`/);
+    assert.match(js, /import \{ conectarProteja, proteccionDe \} from "\.\/proteja\.js"/);
+    assert.match(js, /conectarProteja\(proteccionDe\(datos\.proteccion\), \{/);
+    for (const [pieza, id] of [["aviso", "proteja"], ["proteger", "proteger"], ["masTarde", "mas-tarde"]] as const) {
+      assert.match(js, new RegExp(`${pieza}: /\\*\\* @type \\{HTML\\w*Element\\} \\*/ \\(document\\.getElementById\\("${id}"\\)\\),`), pieza);
+      assert.match(html, new RegExp(` id="${id}"`), id);
+    }
+    assert.match(js, /leer: masTardeEn,\s*guardar: guardarMasTarde,\s*ahora: Date\.now,/);
+    assert.match(js, /despues: \(\) => \{\s*titulo\.focus\(\);\s*\}/);
+    assert.doesNotMatch(js, /tocaRecordar|proteja\.hidden|addEventListener\("click", \(\) => \{\s*guardarMasTarde/);
   });
 
   it("la hora de «Más tarde» se guarda por membresía, y sin dónde guardar la página sigue", () => {
     assert.match(js, /try \{\s*const guardado = Number\(window\.localStorage\.getItem\(DONDE_SE_GUARDA \+ membresia\)\)/);
-    assert.match(js, /try \{\s*window\.localStorage\.setItem\(DONDE_SE_GUARDA \+ membresia, String\(Date\.now\(\)\)\)/);
+    assert.match(js, /try \{\s*window\.localStorage\.setItem\(DONDE_SE_GUARDA \+ membresia, String\(cuando\)\)/);
     assert.equal([...js.matchAll(/localStorage/g)].length, 2);
   });
 });

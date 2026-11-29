@@ -1,8 +1,9 @@
 // @ts-check
-// Lo que decide el inicio sobre «Proteja su negocio»: si toca mostrarlo ahora.
-// Es una pieza pura, como entrar/rubros.js: recibe lo que dijo el servicio, la
-// hora en que se tocó «Más tarde» y la de ahora, y no toca la página ni el
-// navegador, para que las pruebas la puedan llamar sin él.
+// Lo que decide el inicio sobre «Proteja su negocio»: si toca mostrarlo ahora, y
+// cómo se conecta con la página. Como entrar/rubros.js, no toca la página ni el
+// navegador por su cuenta: recibe lo que dijo el servicio, la hora en que se tocó
+// «Más tarde», la de ahora y las piezas de la página, para que las pruebas la
+// puedan llamar sin navegador.
 //
 // Nada fijo: a quién se le recuerda y cada cuántos días lo dice el servicio, que
 // lo lee de su catálogo en la base (identidad.recordatorio_de_app, por rol).
@@ -40,4 +41,44 @@ export function proteccionDe(valor) {
 export function tocaRecordar(proteccion, masTardeEn, ahora) {
   if (proteccion === null || !proteccion.recordar || proteccion.cadaDias === null) return false;
   return masTardeEn === null || ahora - masTardeEn >= proteccion.cadaDias * MS_POR_DIA;
+}
+
+/**
+ * Las piezas de la página y del navegador que usa «Proteja su negocio». En la
+ * página son los elementos de inicio/index.html y la memoria del navegador; en
+ * las pruebas, objetos que hacen de ellos. (El hidden de un elemento también
+ * acepta un texto, «until-found»: aquí solo se pone verdadero o falso.)
+ * @typedef {{
+ *   aviso: { hidden: boolean | string },
+ *   proteger: { href: string },
+ *   masTarde: { addEventListener: (tipo: "click", alTocar: () => void) => void },
+ *   destino: string,
+ *   leer: (membresia: string) => number | null,
+ *   guardar: (membresia: string, cuando: number) => void,
+ *   ahora: () => number,
+ *   despues: () => void,
+ * }} PiezasDeProteja
+ */
+
+/**
+ * Conecta «Proteja su negocio» con la página: si toca recordar, muestra el aviso
+ * y hace que «Protegerlo ahora» lleve a `destino`; al tocar «Más tarde», guarda
+ * la hora con la membresía, esconde el aviso y llama a `despues` (la página
+ * devuelve el foco al nombre del negocio). Si no toca, no cambia nada: el aviso
+ * nace escondido.
+ * @param {Proteccion | null} proteccion lo que mandó el servicio, ya revisado con proteccionDe
+ * @param {PiezasDeProteja} piezas
+ * @returns {boolean} si mostró el aviso
+ */
+export function conectarProteja(proteccion, piezas) {
+  if (proteccion === null || !tocaRecordar(proteccion, piezas.leer(proteccion.membresia), piezas.ahora())) return false;
+  const { membresia } = proteccion;
+  piezas.proteger.href = piezas.destino;
+  piezas.masTarde.addEventListener("click", () => {
+    piezas.guardar(membresia, piezas.ahora());
+    piezas.aviso.hidden = true;
+    piezas.despues();
+  });
+  piezas.aviso.hidden = false;
+  return true;
 }

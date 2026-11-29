@@ -1,6 +1,6 @@
 -- El segundo paso deja de pedirse al dueño para trabajar y pasa a cuidar lo grave (fase 1).
 -- reemplaza: portero.poner crea la tabla del contexto con el nivel del pase (aal1 o aal2), y se lo agrega a la tabla de una conexión que ya la tenía; sus parámetros y lo demás que guarda quedan iguales
--- reemplaza: portero.abrir_persona guarda el nivel del pase en el contexto y, si la cuenta tiene anotada una app de códigos, exige aal2 (CV023) sea cual sea su rol; sus parámetros, lo que firma y lo demás que revisa quedan iguales
+-- reemplaza: portero.abrir_persona guarda el nivel del pase en el contexto y, si la cuenta tiene anotada una app de códigos o no está en esta base, exige aal2 (CV023) sea cual sea su rol; sus parámetros, lo que firma y lo demás que revisa quedan iguales
 -- reemplaza: identidad.invitar, identidad.cambiar_estado, identidad.dar_asignacion e identidad.archivar_asignacion revisan el permiso con identidad.exigir_permiso, que además pide aal2 si el permiso es grave; sus parámetros, lo que firman y lo demás que revisan quedan iguales
 --
 -- Decisión del fundador del 28-nov-2026: opción A, «libre para trabajar,
@@ -21,12 +21,27 @@
 --   * Una cuenta que ya tiene una app de códigos confirmada nunca abre un negocio
 --     con un solo paso, tenga el rol que tenga. El portero lo sabe por un dato de
 --     la base, control.cuenta.segundo_paso_anotado_en, que anota la puerta
---     identidad.anotar_segundo_paso. El servicio la llama al confirmar la app y
---     cada vez que Supabase le dice, al entrar o al renovar, que la cuenta tiene
---     un factor confirmado. Así las cuentas que ya tenían app quedan anotadas la
---     próxima vez que entran. La anotación solo se pone, nunca se quita: un
---     disparador lo impide, y tampoco deja a las puertas cambiar otra cosa de la
---     cuenta.
+--     identidad.anotar_segundo_paso. El servicio la llama al confirmar la app, al
+--     escribir el código y cada vez que Supabase le dice, al entrar con
+--     contraseña o con Google o al volver del alta, que la cuenta tiene un factor
+--     confirmado. (La ruta de renovar también anota, pero hoy ninguna página la
+--     llama.) La anotación solo se pone, nunca se quita: un disparador lo
+--     impide, y tampoco deja a las puertas cambiar otra cosa de la cuenta.
+--   * Las cuentas que ya tenían su app antes de esta migración (la del fundador,
+--     al menos) no esperan a volver a entrar: esta misma migración las anota,
+--     leyendo los factores confirmados de Supabase Auth (auth.mfa_factors con
+--     status «verified»). Fuera de Supabase esa tabla no existe y no se anota
+--     nada. Si quien migra no la puede leer (en Supabase migra postgres, que no
+--     es superusuario), la migración sigue sin anotar y lo dice con un aviso sin
+--     datos, que el registro del migrador no muestra. Por eso, en todo caso,
+--     apenas estén aplicada esta migración y desplegada la función nueva (las
+--     dos), el fundador entra una vez por app.coddvisor.com con «Continuar con
+--     Google» y su código, y su cuenta queda anotada (sistema/supabase/LEEME.md,
+--     «Al desplegar el segundo paso para lo grave»). Si la migración no la
+--     anotó, hasta esa entrada su cuenta abre con un solo paso.
+--   * Si la cuenta de la membresía no está en esta base (con varias celdas, las
+--     cuentas viven en el plano de control), el portero la cuenta como cuenta
+--     con app y pide aal2: falla cerrado, como las demás lecturas de la cuenta.
 --   * Lo grave es un dato: identidad.permiso.es_grave. Hoy son graves
 --     identidad.invitar e identidad.administrar, porque dan o quitan quién manda
 --     en el negocio. Las puertas preguntan el permiso por una sola entrada,
@@ -37,7 +52,11 @@
 --     otra forma (la caja, un trabajo, una puerta que abre mientras escribe), el
 --     nivel no está y cuenta como aal1: lo grave falla cerrado. Marcar otro
 --     permiso como grave es solo cambiar su fila: el verificador (BD-05) no deja
---     que una función pregunte el permiso sin pasar por identidad.exigir_permiso.
+--     que una función llame a identidad.actor_tiene_permiso salvo
+--     identidad.exigir_permiso, ni que una función o una vista lea
+--     identidad.permiso_de_rol salvo las tres que tienen su porqué escrito en
+--     la configuración del verificador. Es una red: no ve un nombre armado con
+--     texto en un EXECUTE, y eso lo mira quien revisa.
 --   * Cada cuántos días se le vuelve a recordar «Proteja su negocio» a quien no
 --     tiene app es un dato por rol, con su fecha: identidad.recordatorio_de_app.
 --
@@ -70,7 +89,24 @@ grant create on schema identidad to coddvisor_identidad;
 -- ---------------------------------------------------------------------------
 alter table control.cuenta add column segundo_paso_anotado_en timestamptz;
 
-comment on column control.cuenta.segundo_paso_anotado_en is 'Desde cuándo Coddvisor sabe que la cuenta tiene una app de códigos confirmada. Con este dato, el portero no abre ningún negocio con un solo paso (aal1), sea cual sea el rol. Lo pone identidad.anotar_segundo_paso y no se quita. Vacío: la cuenta no tiene app, o todavía no entró desde que la tiene.';
+comment on column control.cuenta.segundo_paso_anotado_en is 'Desde cuándo Coddvisor sabe que la cuenta tiene una app de códigos confirmada. Con este dato, el portero no abre ningún negocio con un solo paso (aal1), sea cual sea el rol. Lo pone identidad.anotar_segundo_paso (y, una sola vez, la migración que crea la columna, para las cuentas que ya tenían app) y no se quita. Vacío: la cuenta no tiene app, o todavía no entró desde que la tiene.';
+
+-- Las cuentas que ya tenían su app: se anotan aquí, sin esperar a que vuelvan a
+-- entrar. Los factores confirmados los guarda Supabase Auth en
+-- auth.mfa_factors; fuera de Supabase la tabla no existe y no se anota nada. Si
+-- quien migra no la puede leer, la migración sigue: el aviso no lleva ningún
+-- dato, y el fundador entra una vez con Google y su código (ver el encabezado).
+do $$
+begin
+  if to_regclass('auth.mfa_factors') is not null then
+    update control.cuenta c set segundo_paso_anotado_en = now()
+    where c.segundo_paso_anotado_en is null
+      and exists (select 1 from auth.mfa_factors f where f.user_id = c.proveedor_cuenta_id and f.status = 'verified');
+  end if;
+exception when insufficient_privilege then
+  raise notice 'Quien migra no puede leer los factores de Supabase Auth: las cuentas que ya tenían app se anotan al entrar. El fundador entra una vez con Google y su código.';
+end
+$$;
 
 -- La puerta que anota necesita cambiar la cuenta (cambio de BD-05). Los
 -- permisos se dan por tabla, así que este disparador cuida lo demás: quien no es
@@ -158,7 +194,8 @@ insert into identidad.recordatorio_de_app (rol_codigo, vigente_desde, cada_dias)
 -- ---------------------------------------------------------------------------
 -- El servicio la llama cuando Supabase le dice que la cuenta tiene una app de
 -- códigos confirmada: al confirmarla, al escribir el código y cada vez que entra
--- o renueva su sesión con una cuenta que ya la tiene. Pone la hora solo si la
+-- con una cuenta que ya la tiene (la ruta de renovar también, pero hoy ninguna
+-- página la llama). Pone la hora solo si la
 -- anotación estaba vacía: se puede repetir sin cambiar nada. Una cuenta que
 -- Coddvisor todavía no tiene no anota nada: sin cuenta no hay negocio que cuidar,
 -- y cuando se registre y entre, se anota.
@@ -183,13 +220,16 @@ grant execute on function identidad.anotar_segundo_paso(uuid, bigint, integer, b
 -- Lo único que el portero lee de una cuenta: si tiene su app anotada. Como
 -- identidad.cuenta_activa para la comunidad, el portero no recibe ningún permiso
 -- sobre control.cuenta: los permisos se dan por tabla, y con la tabla leería
--- todos los correos.
+-- todos los correos. Si la cuenta no está en esta base responde vacío, no «no»:
+-- con varias celdas, las cuentas viven en el plano de control, y una celda sin
+-- la fila no debe abrir con un solo paso a quien ya tiene su app. El portero
+-- cuenta el vacío como «tiene app» (falla cerrado).
 create function identidad.cuenta_tiene_segundo_paso(p_cuenta uuid) returns boolean
   language sql stable security definer
   set search_path = pg_catalog, pg_temp
-  as $$ select exists (select 1 from control.cuenta c where c.id = p_cuenta and c.segundo_paso_anotado_en is not null) $$;
+  as $$ select c.segundo_paso_anotado_en is not null from control.cuenta c where c.id = p_cuenta $$;
 
-comment on function identidad.cuenta_tiene_segundo_paso(uuid) is 'Si la cuenta tiene anotada una app de códigos confirmada. Es lo único que el portero lee de una cuenta. Solo la ejecuta el portero.';
+comment on function identidad.cuenta_tiene_segundo_paso(uuid) is 'Si la cuenta tiene anotada una app de códigos confirmada; vacío si la cuenta no está en esta base, y quien lo lea lo cuenta como «tiene app». Es lo único que el portero lee de una cuenta. Solo la ejecuta el portero.';
 
 revoke all on function identidad.cuenta_tiene_segundo_paso(uuid) from public;
 grant execute on function identidad.cuenta_tiene_segundo_paso(uuid) to coddvisor_portero;
@@ -343,7 +383,8 @@ $$;
 comment on function portero.poner(uuid, uuid, uuid, timestamptz) is 'Uso interno del portero: fija el negocio activo de la transacción, con la persona, la caja o las dos. El nivel del pase lo pone después portero.abrir_persona; abierto de otra forma, queda vacío. El programa no la puede ejecutar.';
 
 -- El cuerpo de 20261126200000, con dos cosas nuevas: el nivel queda en el
--- contexto, y una cuenta con su app anotada entra solo con aal2.
+-- contexto, y una cuenta con su app anotada (o que esta base no tiene) entra
+-- solo con aal2.
 create or replace function portero.abrir_persona(p_tenant uuid, p_cuenta uuid, p_membresia uuid, p_nivel text, p_vence bigint, p_numero integer, p_firma bytea) returns void
   language plpgsql volatile security definer
   set search_path = pg_catalog, pg_temp
@@ -390,9 +431,10 @@ begin
     join identidad.rol r on r.codigo = a.rol_codigo
     where a.tenant_id = p_tenant and a.membresia_id = p_membresia and r.es_de_soporte);
 
-  -- Lo nuevo: una cuenta con su app anotada entra solo con aal2, sea cual sea su rol.
+  -- Lo nuevo: una cuenta con su app anotada entra solo con aal2, sea cual sea su
+  -- rol. Una cuenta que esta base no tiene, también: falla cerrado.
   if p_nivel <> 'aal2' and (v_es_de_soporte
-       or identidad.cuenta_tiene_segundo_paso(p_cuenta)
+       or coalesce(identidad.cuenta_tiene_segundo_paso(p_cuenta), true)
        or exists (
          select 1 from identidad.asignacion a
          join identidad.rol r on r.codigo = a.rol_codigo
@@ -418,7 +460,7 @@ begin
 end
 $$;
 
-comment on function portero.abrir_persona(uuid, uuid, uuid, text, bigint, integer, bytea) is 'Abre un negocio para una persona, con la firma del servicio sobre el negocio, la cuenta, la membresía y el nivel del pase, y guarda ese nivel en el contexto. Comprueba que la membresía sea de esa cuenta, esté activa y vigente, tenga un rol vigente, y el nivel aal2 si un rol lo pide o si la cuenta tiene su app de códigos anotada. Una membresía que tiene o tuvo un rol de soporte entra siempre con aal2 y en solo lectura, salvo que un rol vigente suyo le dé el permiso de escribir.';
+comment on function portero.abrir_persona(uuid, uuid, uuid, text, bigint, integer, bytea) is 'Abre un negocio para una persona, con la firma del servicio sobre el negocio, la cuenta, la membresía y el nivel del pase, y guarda ese nivel en el contexto. Comprueba que la membresía sea de esa cuenta, esté activa y vigente, tenga un rol vigente, y el nivel aal2 si un rol lo pide, si la cuenta tiene su app de códigos anotada o si la cuenta no está en esta base (falla cerrado). Una membresía que tiene o tuvo un rol de soporte entra siempre con aal2 y en solo lectura, salvo que un rol vigente suyo le dé el permiso de escribir.';
 
 do $$
 begin
