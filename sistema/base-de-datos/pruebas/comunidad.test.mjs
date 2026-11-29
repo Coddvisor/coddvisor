@@ -34,6 +34,7 @@ const AJUSTE_FALTANTE = 'CV306';
 const IDENTIFICADOR_USADO = 'CV307';
 const DEMASIADOS_PERFILES = 'CV308';
 const PERFIL_NO_VUELVE = 'CV309';
+const OLVIDO_RECIENTE = 'CV325';
 
 // Cómo se firma cada campo: un UUID son sus 16 bytes; un texto, su UTF-8, y vacío
 // si no viene; un número, sus 4 bytes.
@@ -556,11 +557,15 @@ describe('olvidar a una persona (Ley 29733)', () => {
     assert.equal(await falla(() => olvidar({ ...rosa, id: uuid7() })), PERFIL_AJENO);
   }));
 
-  test('después de olvidar, la cuenta puede crear otro perfil, que no se une con el olvidado', () => como(async () => {
+  test('después de olvidar, la cuenta espera los días del ajuste y puede crear otro perfil, que no se une con el olvidado', () => como(async () => {
     const rosa = perfil(cuentas[0]);
     await crear(rosa);
     await olvidar(rosa);
+    // Desde la etapa 2: sin la espera, una cuenta sumaría «Me sirvió» sin límite
+    // olvidándose y volviendo (dias_para_volver_despues_de_olvidar).
     const nueva = perfil(cuentas[0]);
+    assert.equal(await falla(() => crear(nueva)), OLVIDO_RECIENTE);
+    await migrar('update comunidad.participante set fecha_del_ultimo_olvido = fecha_del_ultimo_olvido - 30 where cuenta_id = $1', [cuentas[0]]);
     await crear(nueva);
     const { rows } = await db.query('select id from comunidad.perfil where cuenta_id = $1', [cuentas[0]]);
     assert.deepEqual(rows.map((r) => r.id), [nueva.id]);

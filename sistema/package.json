@@ -24,7 +24,8 @@
     "contratos:sellar": "node herramientas/candados/contratos.mjs sellar",
     "contratos:publicar": "node herramientas/candados/contratos.mjs publicar",
     "revisor-ia": "node herramientas/revisor-ia.mjs",
-    "probar:entrar": "node herramientas/probar-entrar/arrancar.ts --solo-en-esta-computadora"
+    "probar:entrar": "node herramientas/probar-entrar/arrancar.ts --solo-en-esta-computadora",
+    "probar:comunidad": "node herramientas/probar-comunidad/arrancar.ts --solo-en-esta-computadora"
   },
   "dependencies": {
     "postgres": "3.4.9"

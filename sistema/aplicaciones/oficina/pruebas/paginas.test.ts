@@ -36,7 +36,9 @@ const rubros = [...sqlDe("20261126231200_configuracion_rubros.sql").matchAll(/\(
 const regimenes = [...sqlDe("20261126231100_paquete_peru_regimenes.sql").matchAll(/\('([A-Z]{2})', '([a-z_]+)', \d+, '[0-9-]+'\)/g)].map((m) => `${(m[1] ?? "").toLowerCase()}.${m[2] ?? ""}`);
 
 /** Las familias de claves que se eligen por un dato (el código del rol, del rubro o del régimen). */
-const FAMILIAS = ["rol.", "rubro.", "regimen."];
+// Los textos de la comunidad los usan las páginas que arma el servicio: los revisa
+// aplicaciones/servicio/comunidad/pruebas/textos.test.ts.
+const FAMILIAS = ["rol.", "rubro.", "regimen.", "comunidad."];
 const CLAVE = /^(?:marca|comun|entrar|segundo|negocios|inicio|pronto|abrir|app|rol)\.[a-z0-9.-]+$/;
 
 const sinCodigo = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");

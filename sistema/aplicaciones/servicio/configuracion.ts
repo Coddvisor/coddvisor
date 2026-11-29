@@ -127,6 +127,47 @@ export const VARIABLES = {
   secretoDelWorker: "CODDVISOR_REPARTIDOR_SECRETO",
 } as const;
 
+/**
+ * Lo que lee la comunidad (comunidad-etapa-2.md). Va aparte porque es opcional:
+ * sin el país, el servicio no atiende las páginas de la comunidad y lo demás
+ * sigue igual. Con el país, pide también su origen y el del sitio.
+ */
+export const VARIABLES_DE_LA_COMUNIDAD = {
+  /** El país de comunidad.coddvisor.com, como código de nucleo.pais (PE). */
+  pais: "CODDVISOR_COMUNIDAD_PAIS",
+  /** El origen público de la comunidad (https://comunidad.coddvisor.com): la dirección única de cada página. */
+  origen: "CODDVISOR_COMUNIDAD_ORIGEN",
+  /** El origen del sitio (https://www.coddvisor.com): las guías, el libro de reclamaciones y la privacidad. */
+  sitio: "CODDVISOR_SITIO_ORIGEN",
+} as const;
+
+const CODIGO_DE_PAIS = /^[A-Z]{2}$/;
+
+export interface ConfiguracionDeLaComunidad {
+  readonly pais: string;
+  readonly origen: string;
+  readonly sitio: string;
+}
+
+/**
+ * Lo de la comunidad: null si la configuración no dice su país, o lo que falta o
+ * está mal escrito. Nunca repite un valor.
+ */
+export function leerLaComunidad(entorno: Entorno): Result<ConfiguracionDeLaComunidad | null, readonly string[]> {
+  const pais = entorno[VARIABLES_DE_LA_COMUNIDAD.pais]?.trim() ?? "";
+  if (pais.length === 0) return ok(null);
+  const faltas: string[] = [];
+  if (!CODIGO_DE_PAIS.test(pais)) faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.pais} debe ser el código de un país, en dos mayúsculas (PE).`);
+  const origenes = [VARIABLES_DE_LA_COMUNIDAD.origen, VARIABLES_DE_LA_COMUNIDAD.sitio].map((nombre) => {
+    const escrito = entorno[nombre]?.trim() ?? "";
+    const url = escrito.length === 0 ? null : direccionSegura(escrito);
+    if (url === null || url.origin !== escrito) faltas.push(`${nombre} debe ser solo un origen https, sin ruta ni barra final (https://comunidad.ejemplo.test).`);
+    return escrito;
+  });
+  if (faltas.length > 0) return err(faltas);
+  return ok({ pais, origen: origenes[0] ?? "", sitio: origenes[1] ?? "" });
+}
+
 export interface Configuracion {
   /** El origen público del panel (https://app.coddvisor.com): todo pedido que cambia algo debe venir de aquí. */
   readonly origen: string;

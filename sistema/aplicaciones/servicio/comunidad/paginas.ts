@@ -1,0 +1,503 @@
+/**
+ * Las páginas de la comunidad, armadas en el servidor para que Google las lea
+ * (comunidad-etapa-2.md, sección 11), como las del prototipo aprobado al
+ * terminar la etapa 2: la comunidad se puede leer y nadie escribe todavía.
+ *
+ * Promete: cada página es HTML completo, sin programas del navegador, con todo
+ * su texto del catálogo y todo texto de una persona escapado (html.ts). La
+ * descripción de quien escribe sale solo de lo que la base dejó mostrar, y
+ * junto a los espacios de su publicación solo si no dice de más
+ * (dominio/negocio.ts). Toda página lleva el pie del sitio (el correo del
+ * equipo, el libro de reclamaciones y la privacidad) y la invitación a
+ * preguntar en las guías; las que Google guarda, su dirección única.
+ * Asume: los datos ya vienen leídos y revisados; aquí no se consulta nada.
+ */
+import {
+  armarHilo, escribirCursor, LIMITES_DE_LA_COMUNIDAD, negocioJuntoASusEspacios, VISTA_POR_OMISION, VISTAS,
+  type Autor, type Caso, type Cursor, type Espacio, type EspacioDeLaPublicacion, type HiloEnLista, type HiloLeido, type Presentacion,
+  type Procedencia, type RamaDelHilo, type RespuestaLeida, type Vista,
+} from "#modulos/comunidad";
+import { cuando, decir, dondeVa, fecha, firmaDe, nombreDelEspacio, respuestas, sirvio, type FirmaVisible } from "./frases.ts";
+import { html, NADA, type Html } from "./html.ts";
+import type { ClaveDeTexto, Textos } from "./textos.ts";
+
+/** Las direcciones de la comunidad, en su propia dirección (comunidad.coddvisor.com). */
+export const CAMINOS = {
+  inicio: "/",
+  espacios: "/espacios",
+  espacio: "/espacio/",
+  hilo: "/hilo/",
+  buscar: "/buscar",
+  /** La lista de páginas para los buscadores, y lo que pueden recorrer. */
+  mapa: "/sitemap.xml",
+  robots: "/robots.txt",
+} as const;
+
+/** Las páginas del sitio (www.coddvisor.com) a las que lleva la comunidad. El origen del sitio es un dato de la configuración. */
+export const DEL_SITIO = {
+  guias: "/blog/",
+  libro: "/libro-de-reclamaciones/",
+  privacidad: "/privacidad/",
+} as const;
+
+/** Lo que pide la dirección para una vista y su cursor. */
+export const PARAMETROS = { vista: "vista", desde: "desde", texto: "q" } as const;
+
+/** Los archivos fijos que usan las páginas: los sirve Cloudflare. */
+const ARCHIVOS = {
+  colores: "/marca/colores.css",
+  medidas: "/diseno/medidas.css",
+  estilos: "/comunidad/comunidad.css",
+  icono: "/marca/logo/favicon.svg",
+  logo: "/marca/logo/coddvisor-logotipo-horizontal.svg",
+  logoOscuro: "/marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg",
+} as const;
+
+/** El largo de lo que se muestra de una publicación en el título de su página y en su descripción para Google. */
+const LARGO_DEL_TITULO = 70;
+const LARGO_DE_LA_DESCRIPCION = 160;
+
+export interface Contexto {
+  readonly textos: Textos;
+  /** El idioma de los textos, para el lang de la página (es-PE). */
+  readonly idioma: string;
+  readonly ahoraMs: number;
+  /** El origen de la comunidad (https://comunidad.coddvisor.com): la dirección única de cada página. */
+  readonly origen: string;
+  /** El origen del sitio (https://www.coddvisor.com): las guías, el libro de reclamaciones y la privacidad. */
+  readonly sitio: string;
+}
+
+/** Corta un texto en una palabra, sin pasar del largo. */
+function corto(texto: string, largo: number): string {
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  if (limpio.length <= largo) return limpio;
+  const cortado = limpio.slice(0, largo);
+  const espacio = cortado.lastIndexOf(" ");
+  return (espacio > largo / 2 ? cortado.slice(0, espacio) : cortado).replace(/[\s,;:.]+$/, "");
+}
+
+const d = (c: Contexto, clave: ClaveDeTexto, valores?: Readonly<Record<string, string | number>>): string => decir(c.textos, clave, valores);
+
+// ---------------------------------------------------------------------------
+// El marco de toda página
+// ---------------------------------------------------------------------------
+
+type Seccion = "inicio" | "espacios" | "buscar" | null;
+
+interface Marco {
+  readonly titulo: string;
+  readonly descripcion: string | null;
+  /**
+   * Si Google la puede guardar, con su dirección única (camino y consulta), o
+   * null si no: las de un error, de una búsqueda o de algo que ya no está.
+   */
+  readonly canonico: string | null;
+  readonly seccion: Seccion;
+  readonly contenido: Html;
+  /** Si la página ya trae en su contenido la invitación a preguntar en las guías; si no, va al final. */
+  readonly yaInvita?: boolean;
+}
+
+const ICONOS: Readonly<Record<"inicio" | "espacios" | "buscar" | "elegida" | "libro", Html>> = {
+  inicio: html`<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>`,
+  espacios: html`<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
+  buscar: html`<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`,
+  elegida: html`<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+  // El mismo dibujo del libro que el pie del sitio (web/src/components/EnlaceLibro.astro): propio de Coddvisor.
+  libro: html`<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7"/><path d="M9 12h5"/></svg>`,
+};
+
+/** Un texto del catálogo con un enlace en el lugar de su marca: «Escríbanos a {correo}». */
+function conEnlace(texto: string, marca: string, enlace: Html): Html {
+  const [antes = "", despues = ""] = texto.split(`{${marca}}`);
+  return html`${antes}${enlace}${despues}`;
+}
+
+/**
+ * Lo que el sitio pone al pie de toda página pública: el correo del equipo, el
+ * libro de reclamaciones (Ley 29571, arts. 150 y 151: un enlace visible y
+ * permanente) y la privacidad. En la comunidad también (sección 3, punto 6).
+ */
+function pie(c: Contexto): Html {
+  const correo = d(c, "comunidad.pie.correo-del-equipo");
+  const escribanos = conEnlace(d(c, "comunidad.pie.correo"), "correo", html`<a class="enlace-en-el-texto" href="mailto:${correo}">${correo}</a>`);
+  return html`<footer class="pie">
+<p>${escribanos}</p>
+<nav class="pie-enlaces" aria-label="${d(c, "comunidad.pie")}">
+<a class="pie-enlace" href="${c.sitio}${DEL_SITIO.libro}">${ICONOS.libro}<span>${d(c, "comunidad.pie.libro")}</span></a>
+<a class="pie-enlace" href="${c.sitio}${DEL_SITIO.privacidad}">${d(c, "comunidad.pie.privacidad")}</a>
+</nav>
+</footer>`;
+}
+
+/** La invitación a preguntar en las guías, mientras la comunidad solo se lee (sección 3). */
+const soloLeer = (c: Contexto): Html =>
+  html`<div class="caja caja-hielo"><p><b>${d(c, "comunidad.solo-leer.titulo")}</b> ${d(c, "comunidad.solo-leer.texto")}</p><a class="boton boton-linea" href="${c.sitio}${DEL_SITIO.guias}">${d(c, "comunidad.solo-leer.enlace")}</a></div>`;
+
+function enlaceDeLaBarra(c: Contexto, seccion: "inicio" | "espacios" | "buscar", actual: Seccion, camino: string, clave: ClaveDeTexto): Html {
+  const marca = seccion === actual ? html` aria-current="page"` : NADA;
+  return html`<a class="barra-enlace" href="${camino}"${marca}>${ICONOS[seccion]}<span>${d(c, clave)}</span></a>`;
+}
+
+function marco(c: Contexto, m: Marco): Html {
+  return html`<!doctype html>
+<html lang="${c.idioma}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+${m.canonico === null ? html`<meta name="robots" content="noindex">` : html`<link rel="canonical" href="${c.origen}${m.canonico}">`}
+<title>${m.titulo}</title>
+${m.descripcion === null ? NADA : html`<meta name="description" content="${m.descripcion}">`}
+<link rel="icon" href="${ARCHIVOS.icono}" type="image/svg+xml">
+<link rel="stylesheet" href="${ARCHIVOS.colores}">
+<link rel="stylesheet" href="${ARCHIVOS.medidas}">
+<link rel="stylesheet" href="${ARCHIVOS.estilos}">
+</head>
+<body>
+<div class="app">
+<header class="cabecera">
+<div class="cabecera-in">
+<a class="logo" href="${CAMINOS.inicio}" aria-label="${d(c, "comunidad.inicio-del-logo")}">
+<picture><source srcset="${ARCHIVOS.logoOscuro}" media="(prefers-color-scheme: dark)"><img src="${ARCHIVOS.logo}" width="160" height="24" alt=""></picture>
+<span class="logo-seccion">${d(c, "comunidad.marca.seccion")}</span>
+</a>
+</div>
+<div class="franja"></div>
+</header>
+<main class="pantalla">
+${m.contenido}
+${m.yaInvita === true ? NADA : soloLeer(c)}
+</main>
+${pie(c)}
+<nav class="barra" aria-label="${d(c, "comunidad.barra")}">
+<div class="barra-in">
+${enlaceDeLaBarra(c, "inicio", m.seccion, CAMINOS.inicio, "comunidad.barra.inicio")}
+${enlaceDeLaBarra(c, "espacios", m.seccion, CAMINOS.espacios, "comunidad.barra.espacios")}
+${enlaceDeLaBarra(c, "buscar", m.seccion, CAMINOS.buscar, "comunidad.barra.buscar")}
+</div>
+</nav>
+</div>
+</body>
+</html>
+`;
+}
+
+// ---------------------------------------------------------------------------
+// Las listas
+// ---------------------------------------------------------------------------
+
+/** Lo que se sabe de quien escribió cada cosa de una página: cómo se presenta, su caso si fue sin firma, y lo que dice cada espacio. */
+export interface Firmas {
+  readonly presentaciones: ReadonlyMap<string, Presentacion>;
+  readonly casos: ReadonlyMap<string, Caso>;
+  /** Los espacios del país, por su código: lo que cada uno dice de quien publica en él. */
+  readonly espacios: ReadonlyMap<string, Espacio>;
+}
+
+/** Los espacios de una publicación: el suyo y, si va también en otro, ese otro. */
+const espaciosDe = (p: { readonly espacio: EspacioDeLaPublicacion; readonly segundoEspacio: EspacioDeLaPublicacion | null }): readonly EspacioDeLaPublicacion[] =>
+  p.segundoEspacio === null ? [p.espacio] : [p.espacio, p.segundoEspacio];
+
+/**
+ * La firma de algo, con lo que la base dejó mostrar. `espacios` son los de la
+ * publicación cuando firma quien la publicó: entonces lo de su negocio sale
+ * solo si no dice más que ellos (dominio/negocio.ts). Para los demás, ninguno.
+ */
+function firmaDelAporte(c: Contexto, firmas: Firmas, id: string, autor: Autor, espacios: readonly EspacioDeLaPublicacion[]): FirmaVisible {
+  const enSusEspacios = espacios.map((e) => firmas.espacios.get(e.codigo));
+  const presentacion = autor.perfil === null ? undefined : firmas.presentaciones.get(autor.perfil);
+  const caso = firmas.casos.get(id);
+  return firmaDe(
+    c.textos,
+    autor,
+    presentacion === undefined ? undefined : { ...presentacion, ...negocioJuntoASusEspacios(presentacion, enSusEspacios) },
+    caso === undefined ? undefined : { ...caso, ...negocioJuntoASusEspacios(caso, enSusEspacios) },
+  );
+}
+
+function verFirma(firma: FirmaVisible, cuandoTexto: string | null, clase = "firma"): Html {
+  return html`<span class="${clase}">${firma.nombre === null ? NADA : html`<b>${firma.nombre}</b>`}${firma.detalle === null ? NADA : html`<span>${firma.detalle}</span>`}${cuandoTexto === null ? NADA : html`<span class="cuando">${cuandoTexto}</span>`}</span>`;
+}
+
+const marcaDeEjemplo = (c: Contexto, origen: HiloEnLista["origen"]): Html =>
+  origen === "contenido_inicial" ? html`<span class="acciones"><span class="marca-ejemplo">${d(c, "comunidad.hilo.ejemplo")}</span></span>` : NADA;
+
+function tarjeta(c: Contexto, firmas: Firmas, h: HiloEnLista, mostrarEspacio: boolean): Html {
+  const donde = mostrarEspacio ? dondeVa(c.textos, h.espacio, h.segundoEspacio) : null;
+  const leSirvio = sirvio(c.textos, h.personas);
+  const estado = h.elegidaEsDelEquipo ? d(c, "comunidad.hilo.respondida-por-el-equipo") : respuestas(c.textos, h.respuestas);
+  const resuelta = h.tieneElegida && !h.elegidaEsDelEquipo ? html`<span>${d(c, "comunidad.hilo.resuelta")}</span>` : NADA;
+  return html`<a class="hilo" href="${CAMINOS.hilo}${h.raiz}">
+${donde === null ? NADA : html`<span class="hilo-espacio">${donde}</span>`}
+<span class="hilo-texto">${h.texto}</span>
+${marcaDeEjemplo(c, h.origen)}
+${verFirma(firmaDelAporte(c, firmas, h.raiz, h.autor, espaciosDe(h)), null)}
+<span class="hilo-meta">${leSirvio === null ? NADA : html`<span>${leSirvio}</span>`}<span>${estado}</span>${resuelta}<span class="cuando">${cuando(c.textos, c.ahoraMs, h.publicadoMs)}</span></span>
+</a>`;
+}
+
+function direccionDeLaVista(base: string, vista: Vista, cursor: Cursor | null): string {
+  const consulta = new URLSearchParams();
+  if (vista !== VISTA_POR_OMISION) consulta.set(PARAMETROS.vista, vista);
+  if (cursor !== null) consulta.set(PARAMETROS.desde, escribirCursor(cursor));
+  const texto = consulta.toString();
+  return texto === "" ? base : `${base}?${texto}`;
+}
+
+const CLAVE_DE_LA_VISTA: Readonly<Record<Vista, ClaveDeTexto>> = {
+  sirvio: "comunidad.vista.sirvio",
+  nuevo: "comunidad.vista.nuevo",
+  sin_responder: "comunidad.vista.sin_responder",
+};
+
+function pestanas(c: Contexto, base: string, actual: Vista): Html {
+  const enlaces = VISTAS.map((v) => html`<a class="pestana" href="${direccionDeLaVista(base, v, null)}"${v === actual ? html` aria-current="page"` : NADA}>${d(c, CLAVE_DE_LA_VISTA[v])}</a>`);
+  return html`<nav class="pestanas" aria-label="${d(c, "comunidad.vistas")}">${enlaces}</nav>`;
+}
+
+export interface Lista {
+  readonly vista: Vista;
+  /** Desde dónde sigue esta página, o null si es la primera: va en su dirección única. */
+  readonly desde: Cursor | null;
+  readonly hilos: readonly HiloEnLista[];
+  readonly siguiente: Cursor | null;
+  readonly firmas: Firmas;
+}
+
+function verLista(c: Contexto, base: string, lista: Lista, mostrarEspacio: boolean): Html {
+  const nota = lista.vista === "sin_responder" ? html`<p class="nota">${d(c, "comunidad.vista.sin_responder.nota")}</p>` : NADA;
+  const contenido = lista.hilos.length === 0
+    ? html`<p class="nota">${d(c, "comunidad.lista.vacia")}</p>`
+    : html`<div class="lista">${lista.hilos.map((h) => tarjeta(c, lista.firmas, h, mostrarEspacio))}</div>`;
+  const mas = lista.siguiente === null ? NADA
+    : html`<a class="boton boton-linea boton-ancho" href="${direccionDeLaVista(base, lista.vista, lista.siguiente)}">${d(c, "comunidad.lista.mas")}</a>`;
+  return html`${pestanas(c, base, lista.vista)}${nota}${contenido}${mas}`;
+}
+
+function formularioDeBuscar(c: Contexto, id: string, valor: string, primario: boolean): Html {
+  const clase = primario ? "boton boton-principal" : "boton boton-secundario";
+  return html`<form class="campo" role="search" action="${CAMINOS.buscar}" method="get">
+<label for="${id}">${d(c, primario ? "comunidad.buscar.campo" : "comunidad.buscar.etiqueta")}</label>
+<div class="buscar-fila"><input id="${id}" name="${PARAMETROS.texto}" type="search" value="${valor}" placeholder="${d(c, "comunidad.buscar.ejemplo")}" maxlength="${LIMITES_DE_LA_COMUNIDAD.largoMaximoDeLaBusqueda}" autocomplete="off"><button class="${clase}" type="submit">${d(c, "comunidad.buscar.boton")}</button></div>
+</form>`;
+}
+
+// ---------------------------------------------------------------------------
+// Las páginas
+// ---------------------------------------------------------------------------
+
+export function paginaDeInicio(c: Contexto, lista: Lista): Html {
+  return marco(c, {
+    titulo: d(c, "comunidad.inicio.titulo-de-la-pagina"),
+    descripcion: d(c, "comunidad.inicio.descripcion"),
+    canonico: direccionDeLaVista(CAMINOS.inicio, lista.vista, lista.desde),
+    seccion: "inicio",
+    // Arriba, antes de la lista: quien llega por primera vez sabe enseguida dónde preguntar.
+    yaInvita: true,
+    contenido: html`<div class="encabezado"><h1>${d(c, "comunidad.inicio.titulo")}</h1><p class="bajada">${d(c, "comunidad.inicio.bajada")}</p></div>
+${soloLeer(c)}
+${formularioDeBuscar(c, "buscar-inicio", "", false)}
+${verLista(c, CAMINOS.inicio, lista, true)}`,
+  });
+}
+
+/**
+ * Los espacios del índice, y de la lista para los buscadores: los vivos de un
+ * tema o de un rubro, como el prototipo. Los de una región y «Oportunidades»
+ * tienen su página, a la que se llega desde lo que se publicó ahí; si el índice
+ * los muestra, lo decide la fundadora.
+ */
+export const espaciosDelIndice = (espacios: readonly Espacio[]): readonly Espacio[] =>
+  espacios.filter((e) => e.vivo && (e.tipo === "tema" || e.tipo === "rubro"));
+
+export function paginaDeEspacios(c: Contexto, espacios: readonly Espacio[]): Html {
+  const delIndice = espaciosDelIndice(espacios);
+  const temas = delIndice.filter((e) => e.tipo === "tema");
+  const rubros = delIndice.filter((e) => e.tipo === "rubro");
+  const enlace = (e: Espacio, clase: string): Html => {
+    const nombre = nombreDelEspacio(c.textos, e.codigo, e.tipo);
+    return nombre === null ? NADA : html`<a class="${clase}" href="${CAMINOS.espacio}${e.codigo}">${nombre}</a>`;
+  };
+  return marco(c, {
+    titulo: d(c, "comunidad.espacios.titulo-de-la-pagina"),
+    descripcion: d(c, "comunidad.espacios.bajada"),
+    canonico: CAMINOS.espacios,
+    seccion: "espacios",
+    contenido: html`<div class="encabezado"><h1>${d(c, "comunidad.espacios.titulo")}</h1><p class="bajada">${d(c, "comunidad.espacios.bajada")}</p></div>
+<h2>${d(c, "comunidad.espacios.temas")}</h2>
+<nav class="indice" aria-label="${d(c, "comunidad.espacios.temas")}">${temas.map((e) => enlace(e, "indice-enlace"))}</nav>
+<h2>${d(c, "comunidad.espacios.rubros")}</h2>
+<nav class="acciones" aria-label="${d(c, "comunidad.espacios.rubros")}">${rubros.map((e) => enlace(e, "accion"))}</nav>`,
+  });
+}
+
+export function paginaDelEspacio(c: Contexto, espacio: Espacio, nombre: string, lista: Lista): Html {
+  // Los temas y «Oportunidades» dicen de qué tratan; un rubro o una región se entiende por su nombre.
+  const bajada = espacio.tipo === "rubro" || espacio.tipo === "region" ? null : deLaBajada(c, espacio.codigo);
+  const base = `${CAMINOS.espacio}${espacio.codigo}`;
+  return marco(c, {
+    titulo: d(c, "comunidad.espacio.titulo-de-la-pagina", { espacio: nombre }),
+    descripcion: bajada,
+    canonico: direccionDeLaVista(base, lista.vista, lista.desde),
+    seccion: "espacios",
+    contenido: html`<nav class="miga"><a class="miga-enlace" href="${CAMINOS.espacios}">${d(c, "comunidad.miga.espacios")}</a></nav>
+<div class="encabezado"><h1>${nombre}</h1>${bajada === null ? NADA : html`<p class="bajada">${bajada}</p>`}</div>
+${verLista(c, base, lista, false)}`,
+  });
+}
+
+function deLaBajada(c: Contexto, codigo: string): string | null {
+  const clave = `comunidad.espacio.${codigo}.bajada`;
+  return Object.prototype.hasOwnProperty.call(c.textos, clave) ? (c.textos as Readonly<Record<string, string>>)[clave] ?? null : null;
+}
+
+function origenDe(c: Contexto, procedencia: Procedencia): Html {
+  if (procedencia.origen !== "guia" || procedencia.guia === null) return NADA;
+  const guia = procedencia.guia;
+  const [antes = "", despues = ""] = d(c, "comunidad.hilo.origen.guia").split("{guia}");
+  const verificada = procedencia.verificadaEl === null ? null : fecha(c.textos, procedencia.verificadaEl);
+  // Un enlace dentro de una frase: mide lo que la frase (WCAG 2.5.8, en una oración).
+  // La guía vive en el sitio, no en la comunidad: su dirección lleva el origen del sitio.
+  return html`<p class="origen">${antes}<a class="enlace-en-el-texto" href="${c.sitio}${guia.ruta}">${guia.titulo}</a>${despues}${verificada === null ? NADA : html` ${d(c, "comunidad.hilo.origen.verificada", { fecha: verificada })}`}</p>`;
+}
+
+/** Cómo firma cada cosa dentro de un hilo. */
+type FirmaEnElHilo = (id: string, autor: Autor) => FirmaVisible;
+
+function verRespuesta(c: Contexto, firma: FirmaEnElHilo, r: RespuestaLeida): Html {
+  const leSirvio = sirvio(c.textos, r.personas);
+  return html`${verFirma(firma(r.id, r.autor), cuando(c.textos, c.ahoraMs, r.publicadoMs))}
+<p class="texto">${r.texto ?? ""}</p>
+${origenDe(c, r.procedencia)}
+${leSirvio === null ? NADA : html`<p class="nota">${leSirvio}</p>`}`;
+}
+
+function verRama(c: Contexto, firma: FirmaEnElHilo, rama: RamaDelHilo<RespuestaLeida>): Html {
+  const r = rama.respuesta;
+  const cuerpo = r.enCirculacion ? verRespuesta(c, firma, r) : html`<p class="nota">${d(c, "comunidad.hilo.retirada")}</p>`;
+  const segundas = rama.respuestas.length === 0 ? NADA
+    : html`<div class="respuestas-2">${rama.respuestas.map((x) => html`<div class="respuesta-2">${verRespuesta(c, firma, x)}</div>`)}</div>`;
+  const elegida = rama.esLaElegida ? html`<span class="elegida-rotulo">${ICONOS.elegida}${d(c, "comunidad.hilo.elegida")}</span>` : NADA;
+  return html`<article class="aporte${rama.esLaElegida ? " elegida" : ""}">${elegida}${cuerpo}${segundas}</article>`;
+}
+
+/** La miga de un hilo: el nombre de cada uno de sus espacios, según su tipo, con su enlace. */
+function miga(c: Contexto, espacios: readonly EspacioDeLaPublicacion[]): Html {
+  const enlaces = espacios.map((e) => {
+    const nombre = nombreDelEspacio(c.textos, e.codigo, e.tipo);
+    return nombre === null ? NADA : html`<a class="miga-enlace" href="${CAMINOS.espacio}${e.codigo}">${nombre}</a>`;
+  });
+  return html`<nav class="miga">${enlaces}</nav>`;
+}
+
+/**
+ * Un hilo. Si quien publicó lo retiró, queda su lugar y siguen las respuestas
+ * de los demás (sección 5), sin que Google guarde la página: el que no tiene
+ * ninguna respuesta que mostrar ya respondió 410 antes de llegar aquí.
+ */
+export function paginaDelHilo(c: Contexto, hilo: HiloLeido, firmas: Firmas): Html {
+  const p = hilo.publicacion;
+  const ramas = armarHilo(hilo.respuestas, p.elegida);
+  const espacios = espaciosDe(p);
+  // Quien publicó firma igual en todo su hilo: lo de su negocio, junto a los espacios de su publicación.
+  const firma: FirmaEnElHilo = (id, autor) =>
+    firmaDelAporte(c, firmas, id, autor, autor.perfil !== null && autor.perfil === p.autor.perfil ? espacios : []);
+  // Cuenta lo que se muestra: también lo que respondió quien preguntó.
+  const mostradas = ramas.reduce((n, r) => n + (r.respuesta.enCirculacion ? 1 : 0) + r.respuestas.length, 0);
+  const cuerpo = ramas.length === 0
+    ? html`<div class="caja"><p><b>${d(c, "comunidad.hilo.sin-respuestas")}</b></p></div>`
+    : html`<h2>${respuestas(c.textos, mostradas)}</h2>${ramas.map((r) => verRama(c, firma, r))}`;
+  const hayMas = hilo.hayMas ? html`<p class="nota">${d(c, "comunidad.hilo.hay-mas")}</p>` : NADA;
+
+  if (!p.enCirculacion || p.texto === null) {
+    return marco(c, {
+      titulo: d(c, "comunidad.hilo.publicacion-retirada.titulo-de-la-pagina"),
+      descripcion: null,
+      canonico: null,
+      seccion: null,
+      contenido: html`${miga(c, espacios)}
+<article class="aporte publicacion"><p class="nota">${d(c, "comunidad.hilo.publicacion-retirada")}</p></article>
+${cuerpo}
+${hayMas}`,
+    });
+  }
+
+  const texto = p.texto;
+  const leSirvio = sirvio(c.textos, p.personas);
+  const enLaGuia = p.procedencia.origen === "guia" && p.procedencia.guia !== null && p.autor.autoria === "guia"
+    ? html`<p class="nota">${d(c, "comunidad.hilo.pregunto-en-la-guia", { guia: p.procedencia.guia.titulo })}</p>` : NADA;
+  const tambien = p.tambienEnLaGuia === null || p.tambienEnLaGuia <= 0 ? NADA
+    : html`<span class="nota">${d(c, "comunidad.hilo.tambien-en-la-guia", { n: p.tambienEnLaGuia })}</span>`;
+  return marco(c, {
+    titulo: d(c, "comunidad.hilo.titulo-de-la-pagina", { texto: corto(texto, LARGO_DEL_TITULO) }),
+    descripcion: corto(texto, LARGO_DE_LA_DESCRIPCION),
+    canonico: `${CAMINOS.hilo}${p.id}`,
+    seccion: null,
+    contenido: html`${miga(c, espacios)}
+<article class="aporte publicacion">
+${marcaDeEjemplo(c, p.procedencia.origen)}
+${verFirma(firma(p.id, p.autor), cuando(c.textos, c.ahoraMs, p.publicadoMs), "firma firma-grande")}
+${enLaGuia}
+<h1 class="hilo-texto texto">${texto}</h1>
+${leSirvio === null && tambien === NADA ? NADA : html`<div class="acciones">${leSirvio === null ? NADA : html`<span class="nota">${leSirvio}</span>`}${tambien}</div>`}
+</article>
+${cuerpo}
+${hayMas}`,
+  });
+}
+
+/** Lo que dice la búsqueda: nada que buscar, un texto muy largo, o lo que encontró. */
+export type Busqueda =
+  | { readonly estado: "vacia" }
+  | { readonly estado: "larga"; readonly texto: string; readonly tope: number }
+  | { readonly estado: "hecha"; readonly texto: string; readonly hilos: readonly HiloEnLista[]; readonly firmas: Firmas };
+
+export function paginaDeBuscar(c: Contexto, busqueda: Busqueda): Html {
+  const valor = busqueda.estado === "vacia" ? "" : busqueda.texto;
+  let resultado: Html;
+  if (busqueda.estado === "vacia") resultado = html`<p class="nota">${d(c, "comunidad.buscar.vacio")}</p>`;
+  else if (busqueda.estado === "larga") resultado = html`<p class="aviso">${d(c, "comunidad.buscar.largo", { n: busqueda.tope })}</p>`;
+  else if (busqueda.hilos.length === 0) resultado = html`<p class="nota">${d(c, "comunidad.buscar.sin-resultados")}</p>`;
+  else resultado = html`<div class="lista">${busqueda.hilos.map((h) => tarjeta(c, busqueda.firmas, h, true))}</div>`;
+  return marco(c, {
+    titulo: d(c, "comunidad.buscar.titulo-de-la-pagina"),
+    descripcion: null,
+    // Cada búsqueda es otra dirección: Google no guarda resultados.
+    canonico: null,
+    seccion: "buscar",
+    contenido: html`<div class="encabezado"><h1>${d(c, "comunidad.buscar.titulo")}</h1></div>
+${formularioDeBuscar(c, "buscar-texto", valor, true)}
+<p class="nota">${d(c, "comunidad.buscar.nota")}</p>
+${resultado}`,
+  });
+}
+
+function paginaDeUnAviso(c: Contexto, titulo: ClaveDeTexto, encabezado: ClaveDeTexto, texto: ClaveDeTexto): Html {
+  return marco(c, {
+    titulo: d(c, titulo),
+    descripcion: null,
+    canonico: null,
+    seccion: null,
+    contenido: html`<div class="encabezado"><h1>${d(c, encabezado)}</h1><p class="bajada">${d(c, texto)}</p></div>
+<a class="boton boton-secundario boton-ancho" href="${CAMINOS.inicio}">${d(c, "comunidad.volver-al-inicio")}</a>`,
+  });
+}
+
+export const paginaDeNoExiste = (c: Contexto): Html => paginaDeUnAviso(c, "comunidad.no-existe.titulo-de-la-pagina", "comunidad.no-existe.titulo", "comunidad.no-existe.texto");
+export const paginaFuera = (c: Contexto): Html => paginaDeUnAviso(c, "comunidad.hilo.fuera.titulo-de-la-pagina", "comunidad.hilo.fuera.titulo", "comunidad.hilo.fuera.texto");
+export const paginaDeError = (c: Contexto): Html => paginaDeUnAviso(c, "comunidad.error.titulo-de-la-pagina", "comunidad.error.titulo", "comunidad.error.texto");
+
+/** Cerrada, la comunidad no se puede leer: en vez de «Por ahora la comunidad se puede leer», adónde ir mientras tanto. */
+export function paginaCerrada(c: Contexto): Html {
+  return marco(c, {
+    titulo: d(c, "comunidad.cerrada.titulo-de-la-pagina"),
+    descripcion: null,
+    canonico: null,
+    seccion: null,
+    yaInvita: true,
+    contenido: html`<div class="encabezado"><h1>${d(c, "comunidad.cerrada.titulo")}</h1><p class="bajada">${d(c, "comunidad.cerrada.texto")}</p></div>
+<a class="boton boton-secundario boton-ancho" href="${c.sitio}${DEL_SITIO.guias}">${d(c, "comunidad.solo-leer.enlace")}</a>`,
+  });
+}
