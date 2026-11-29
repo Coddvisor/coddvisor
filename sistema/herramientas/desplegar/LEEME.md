@@ -153,6 +153,11 @@ ninguna, y recién cuando:
 - en la base del sitio ya están las migraciones `20261129020000` y
   `20261129030000` (`web/LEEME.md`, «Preguntas en las guías», «Para
   encenderlo», pasos 5 y 6).
+- ya están los puntos 2 a 5 de la sección 3 de
+  `arquitectura/propuestas/comunidad-etapa-2.md` (las copias de respaldo, el
+  banco de datos, el aviso de privacidad y la corrección del sitio): la copia
+  trae a la base del sistema las firmas de las preguntas
+  (`herramientas/repartidor/LEEME.md`, paso 8.8).
 
 Sin ellas, la comunidad se lee igual y no copia.
 
