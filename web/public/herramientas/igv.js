@@ -9,13 +9,13 @@
    la barra fija del celular y, en la guía, «Pruebe con su precio». */
 (function () {
   'use strict';
-  var I = window.CoddvisorIgv;
+  var I = window.CoddvisorIgv, M = window.CoddvisorMontos;
   var form = document.getElementById('igv');
   if (!form) return;
-  // La cuenta llega en otro archivo (igv-cuenta.js), que se registra solo si llegó montos.js. Si no llegó,
+  // La cuenta llega en otro archivo (igv-cuenta.js) y el número que cuenta, en montos.js. Si no llegó alguno,
   // la página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar a la vista
   // las cifras del ejemplo.
-  if (!I) {
+  if (!I || !M) {
     form.querySelector('[data-r="igv"]').textContent = '—';
     form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
     return;
@@ -25,7 +25,6 @@
   var tasasAnio = I.tasas(anio);
   var conocido = tasasAnio.conocido;
   var soles = I.soles, numero = I.numero, pct = I.pct, divisor = I.divisor;
-  var M = window.CoddvisorMontos;
 
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };

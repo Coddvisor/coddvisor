@@ -20,10 +20,10 @@
   'use strict';
   var form = document.getElementById('cierre');
   if (!form) return;
-  var C = window.CoddvisorCuentaDelDia;
-  if (!C) {
-    // La cuenta llega en otro archivo, que se registra solo si llegó montos.js. Si no llegó, la hoja no
-    // puede responder: se dice qué hacer.
+  var C = window.CoddvisorCuentaDelDia, M = window.CoddvisorMontos;
+  if (!C || !M) {
+    // La cuenta llega en otro archivo (cuenta-del-dia.js) y el número que cuenta, en montos.js. Si no llegó
+    // alguno, la hoja no puede responder: se dice qué hacer.
     var aviso = form.querySelector('[data-r="veredicto"]'), linea = form.querySelector('[data-r="linea"]');
     if (aviso) aviso.textContent = 'No cargó la cuenta';
     if (linea) linea.textContent = 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.';
@@ -61,7 +61,6 @@
   /* El número que cuenta hasta su valor es el de montos.js, el mismo del IGV y las laborales, escrito
      con C.soles («− S/» si es negativo). Un monto que todavía no se puede sacar muestra «—», y
      M.escribir detiene la cuenta que iba, para que no lo pise. */
-  var M = window.CoddvisorMontos;
   function contar(el, c) {
     if (!el) return;
     if (c == null) M.escribir(el, '—'); else M.contar(el, c, C.soles);
