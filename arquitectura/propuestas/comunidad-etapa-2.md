@@ -263,7 +263,9 @@ fundadora y de «Antes de abrir: lo mínimo» en
    de las preguntas de las guías.
 3. **El banco de datos inscrito y el envío a Brasil comunicado** (arts. 42.1 y
    21.2). Las firmas de las guías pasan de la base del sitio a la del sistema: es
-   un banco de datos nuevo o uno que cambia.
+   un banco de datos nuevo o uno que cambia. Los pasos y el texto de cada campo
+   están en [banco-de-datos-personales.md](banco-de-datos-personales.md): el
+   envío a Brasil va dentro del mismo formulario.
 4. **El aviso de privacidad del sitio** dice que las preguntas de las guías se
    muestran también en la comunidad, y dónde.
 5. **Una corrección del sitio, con su propia solicitud**: que sus funciones
