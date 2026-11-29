@@ -19,6 +19,7 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/colores.css`     | Los colores de marca. Copia fiel del archivo de marca: no se edita aquí |
 | `public/estilos.css`     | Tonos de apoyo, qué color usa cada pieza, letras, espacios, celular |
 | `public/sitio.js`        | El movimiento: panel de la portada, pestañas, formularios y aparición al bajar |
+| `public/tablas.js`       | La tabla de un artículo que no cabe recibe el foco del teclado, también en Safari. Lo cargan los artículos (ver «Las tablas y el teclado») |
 | `public/fluido.css`, `public/fluido.js` | La capa «fluida»: acabado (vidrio, sombras suaves, degradados) y movimiento al estilo de las páginas de Apple. Solo agrega; ver «La capa fluida» |
 | `functions/api/contacto.js` | Corre en el servidor: recibe el formulario de contacto, lo guarda en Supabase y avisa por correo |
 | `functions/api/pregunta.js` | Corre en el servidor: recibe «Haga su pregunta» de las guías y la guarda (ver «Preguntas en las guías») |
@@ -157,6 +158,13 @@ que cabe se ve igual que sin la caja. Aun así, en el celular se lee mejor una t
 columnas. Una tabla escrita a mano en HTML no entra sola en su caja: va dentro de
 `<div class="tabla-caja">`. Una tabla de markdown (con `|`) no se envuelve a mano: saldría en dos
 cajas. `pruebas/tablas.test.mjs` falla en los dos casos.
+
+**Las tablas y el teclado.** Si una parte del texto de la tabla queda oculta, su caja recibe el foco
+del teclado, para moverla con las flechas. También recibe un nombre para los lectores de pantalla:
+«Tabla:» y el título bajo el que está. Lo hace `public/tablas.js`, que cargan los artículos.
+Chrome, Edge y Firefox ya daban ese foco solos; Safari no (WebKit, error 277290). Una tabla que se
+ve entera no es una parada del teclado. Lo eligió la fundadora el 28-nov-2026, entre tres
+soluciones. Las otras eran una parada en cada tabla, o esperar a que Safari lo arregle.
 
 **Las fórmulas.** Una fórmula o una dirección larga entre acentos graves (`` `=SI(...)` ``) no tiene
 espacios donde partirse. En el celular se parte donde haga falta, y al copiarla sale entera.
