@@ -7,10 +7,11 @@
  */
 import { repartir, type EntornoDelRepartidor, type Guardado } from "./repartidor.ts";
 
-export { claveDelFreno, direccionEnLaFuncion, esDeEntrar, esNombreDeDireccion, leerEntorno, repartir, type ArchivosFijos, type Configuracion, type EntornoDelRepartidor, type Freno, type Guardado, type LecturaDelEntorno, type OpcionesDelRepartidor } from "./repartidor.ts";
+export { claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esDeEntrar, esNombreDeDireccion, leerEntorno, repartir, type ArchivosFijos, type Configuracion, type EntornoDelRepartidor, type Freno, type Guardado, type LecturaDelEntorno, type OpcionesDelRepartidor } from "./repartidor.ts";
 export {
-  ARCHIVOS_DE_LA_COMUNIDAD, CAMINOS_DE_ENTRAR, COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION,
-  PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
+  ARCHIVOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, FRENOS,
+  LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETROS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD,
+  SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
 } from "./configuracion.ts";
 
 /**

@@ -18,6 +18,8 @@ export const VARIABLES = {
   frenoDeLaApi: "FRENO_DE_LA_API",
   /** El freno por IP, más corto, de entrar y abrir un negocio. */
   frenoDeEntrar: "FRENO_DE_ENTRAR",
+  /** El freno por IP de la búsqueda de la comunidad, la página que más le cuesta a la base. */
+  frenoDeBuscar: "FRENO_DE_BUSCAR",
   /** La dirección de la función «servicio»: https://<ref>.supabase.co/functions/v1/servicio. */
   funcion: "CODDVISOR_FUNCION_DIRECCION",
   /** La región donde debe correr la función, la misma de la base (sa-east-1). */
@@ -72,6 +74,25 @@ export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
  * sus estilos, los colores y los logos. El resto de su dirección son páginas.
  */
 export const ARCHIVOS_DE_LA_COMUNIDAD: readonly string[] = ["/comunidad/", "/marca/", "/diseno/"];
+
+/**
+ * Lo único de la consulta que cambia una página de la comunidad: la vista, desde
+ * dónde sigue la lista y lo que se busca (los PARAMETROS de
+ * aplicaciones/servicio/comunidad/paginas.ts; una prueba exige que digan igual).
+ * Lo demás (utm_source, fbclid) no llega a la función ni arma otra página
+ * guardada: si no, cada enlace compartido saltaría la memoria.
+ */
+export const PARAMETROS_DE_LA_COMUNIDAD: readonly string[] = ["vista", "desde", "q"];
+
+/** La búsqueda de la comunidad: tiene su propio freno (FRENOS.buscar). Es el camino del servicio (CAMINOS.buscar). */
+export const CAMINO_DE_BUSCAR = "/buscar";
+
+/**
+ * El ícono que el navegador pide solo, sin que ninguna página lo nombre (las de
+ * la comunidad dicen el suyo, /marca/logo/favicon.svg). Se responde que no
+ * existe sin llamar a la función.
+ */
+export const CAMINO_DEL_ICONO = "/favicon.ico";
 
 /** Adonde lleva la raíz de app.coddvisor.com: a entrar, como hacía el archivo _redirects. */
 export const PORTADA_DEL_PANEL = "/entrar/";
@@ -170,6 +191,8 @@ export const LIMITES_DEL_REPARTIDOR = {
    * vista como mucho esto).
    */
   guardarComoMuchoS: 60,
+  /** Cuánto guarda el navegador la respuesta al ícono que pide solo, en segundos: así no lo vuelve a pedir en el día. */
+  guardarElIconoS: 86_400,
 } as const;
 
 /**
@@ -182,6 +205,10 @@ export const LIMITES_DEL_REPARTIDOR = {
 export const FRENOS = {
   api: { binding: VARIABLES.frenoDeLaApi, espacio: "1001", pedidos: 600, periodoS: 60 },
   entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1002", pedidos: 30, periodoS: 60 },
+  // Una búsqueda que no está guardada cuesta una consulta entera a la base: 60
+  // por minuto deja buscar a una persona sin apuro, y aun detrás de la IP
+  // compartida de una operadora de celular.
+  buscar: { binding: VARIABLES.frenoDeBuscar, espacio: "1003", pedidos: 60, periodoS: 60 },
 } as const;
 
 /** La clave del freno cuando Cloudflare no dijo la IP (no debería pasar detrás de Cloudflare). */

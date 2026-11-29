@@ -1,14 +1,15 @@
 // El repartidor en dos direcciones (comunidad-etapa-2.md, sección 1): lo de la
 // comunidad va a la función con su propio camino, sus archivos fijos salen de
 // Cloudflare, solo con cifrado y con su política de seguridad, por el freno
-// ancho; lo que es igual para todos se guarda hasta 60 segundos y nunca para
+// ancho (y la búsqueda, por el suyo); de la consulta pasa solo lo que cambia la
+// página; lo que es igual para todos se guarda hasta 60 segundos y nunca para
 // quien trae la cookie de la comunidad. Y la raíz del panel sigue llevando a entrar.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LA_COMUNIDAD,
-  SOLO_CON_CIFRADO, VARIABLES, type EntornoDelRepartidor, type Freno, type Guardado,
+  CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir,
+  SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, VARIABLES, type EntornoDelRepartidor, type Freno, type Guardado,
 } from "../publico.ts";
 
 const FUNCION = "https://abcdefghijklmnopqrst.supabase.co/functions/v1/servicio";
@@ -35,9 +36,10 @@ interface Opciones {
   readonly respuesta?: () => Response;
   readonly comunidad?: string | null;
   readonly frenoDeLaApi?: Freno & { claves: string[] };
+  readonly frenoDeBuscar?: Freno & { claves: string[] };
 }
 
-function montar({ respuesta = (): Response => new Response("<!doctype html>", { headers: { "content-type": "text/html", "cache-control": "public, max-age=0, s-maxage=60" } }), comunidad = COMUNIDAD, frenoDeLaApi = freno() }: Opciones = {}) {
+function montar({ respuesta = (): Response => new Response("<!doctype html>", { headers: { "content-type": "text/html", "cache-control": "public, max-age=0, s-maxage=60" } }), comunidad = COMUNIDAD, frenoDeLaApi = freno(), frenoDeBuscar = freno() }: Opciones = {}) {
   const pedidos: Request[] = [];
   const archivos: Request[] = [];
   const anotado: string[] = [];
@@ -46,6 +48,7 @@ function montar({ respuesta = (): Response => new Response("<!doctype html>", { 
     [VARIABLES.paginas]: { fetch: (p: Request) => { archivos.push(p); return Promise.resolve(new Response("body { }", { headers: { "content-type": "text/css" } })); } },
     [VARIABLES.frenoDeLaApi]: frenoDeLaApi,
     [VARIABLES.frenoDeEntrar]: freno(),
+    [VARIABLES.frenoDeBuscar]: frenoDeBuscar,
     [VARIABLES.funcion]: FUNCION,
     [VARIABLES.region]: "sa-east-1",
     [VARIABLES.secreto]: SECRETO,
@@ -57,7 +60,7 @@ function montar({ respuesta = (): Response => new Response("<!doctype html>", { 
     guardado,
   };
   const pedir = (camino: string, init: RequestInit = {}, base = `https://${COMUNIDAD}`) => repartir(new Request(`${base}${camino}`, init), env as EntornoDelRepartidor, opciones);
-  return { pedidos, archivos, anotado, guardado, frenoDeLaApi, pedir, env };
+  return { pedidos, archivos, anotado, guardado, frenoDeLaApi, frenoDeBuscar, pedir, env };
 }
 
 describe("la dirección de la comunidad", () => {
@@ -90,6 +93,37 @@ describe("la dirección de la comunidad", () => {
     }
     assert.equal(m.pedidos.length, 0);
     assert.equal(m.archivos.length, 3);
+  });
+
+  it("de la consulta pasa solo lo que cambia la página: la vista, desde dónde sigue y lo que se busca, una vez y en orden", async () => {
+    const m = montar();
+    await m.pedir("/espacio/caja?utm_source=whatsapp&desde=5.abc&fbclid=x&vista=nuevo&vista=sirvio");
+    assert.equal((m.pedidos[0] as Request).url, `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}/espacio/caja?vista=nuevo&desde=5.abc`);
+    await m.pedir("/hilo/abc?ref=1");
+    assert.equal((m.pedidos[1] as Request).url, `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}/hilo/abc`);
+    await m.pedir(`${CAMINO_DE_BUSCAR}?q=yape%20caja&pagina=2`);
+    assert.equal((m.pedidos[2] as Request).url, `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${CAMINO_DE_BUSCAR}?q=yape+caja`);
+  });
+
+  it("la búsqueda pasa además por su propio freno; las demás páginas, no", async () => {
+    const m = montar({ frenoDeBuscar: freno(1) });
+    assert.equal((await m.pedir(`${CAMINO_DE_BUSCAR}?q=yape`, { headers: { "cf-connecting-ip": "203.0.113.7" } })).status, 200);
+    const r = await m.pedir(`${CAMINO_DE_BUSCAR}?q=boleta`, { headers: { "cf-connecting-ip": "203.0.113.7" } });
+    assert.equal(r.status, 429);
+    assert.equal(r.headers.get("retry-after"), String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS));
+    assert.equal((await m.pedir("/espacios", { headers: { "cf-connecting-ip": "203.0.113.7" } })).status, 200);
+    assert.deepEqual(m.frenoDeBuscar.claves, ["203.0.113.7", "203.0.113.7"]);
+    // Lo que ya está guardado no gasta ningún freno.
+    assert.equal((await m.pedir(`${CAMINO_DE_BUSCAR}?q=yape`, { headers: { "cf-connecting-ip": "203.0.113.7" } })).status, 200);
+    assert.equal(m.frenoDeBuscar.claves.length, 2);
+  });
+
+  it("el ícono que el navegador pide solo no llama a la función ni gasta el freno", async () => {
+    const m = montar();
+    const r = await m.pedir(CAMINO_DEL_ICONO);
+    assert.equal(r.status, 404);
+    assert.equal(r.headers.get("cache-control"), `public, max-age=${String(LIMITES_DEL_REPARTIDOR.guardarElIconoS)}`);
+    assert.equal(m.pedidos.length + m.archivos.length + m.frenoDeLaApi.claves.length, 0);
   });
 
   it("sin cifrar: una página para leer va a la misma por https; lo que cambia algo no sigue", async () => {
@@ -172,6 +206,16 @@ describe("lo que se guarda", () => {
     await m.pedir("/espacios", { headers: { cookie: "otra=1", "cf-connecting-ip": "203.0.113.7" } });
     const [clave] = [...m.guardado.guardadas.keys()];
     assert.equal(clave, `https://${COMUNIDAD}/espacios`);
+  });
+
+  it("un enlace compartido con algo de más en la consulta sale de lo guardado: no arma otra página", async () => {
+    const m = montar();
+    await m.pedir("/?vista=nuevo");
+    for (const otra of ["/?vista=nuevo&utm_source=whatsapp", "/?fbclid=abc&vista=nuevo", "/?vista=nuevo&vista=sirvio"]) {
+      assert.equal((await m.pedir(otra)).status, 200, otra);
+    }
+    assert.equal(m.pedidos.length, 1);
+    assert.deepEqual([...m.guardado.guardadas.keys()], [`https://${COMUNIDAD}/?vista=nuevo`]);
   });
 });
 

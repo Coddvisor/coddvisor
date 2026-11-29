@@ -56,6 +56,7 @@ function montar({ respuesta = (): Response => Response.json({ ok: true }), cambi
     },
     [VARIABLES.frenoDeLaApi]: frenoDeLaApi,
     [VARIABLES.frenoDeEntrar]: frenoDeEntrar,
+    [VARIABLES.frenoDeBuscar]: freno(),
     [VARIABLES.funcion]: FUNCION,
     [VARIABLES.region]: "sa-east-1",
     [VARIABLES.secreto]: SECRETO,
@@ -349,6 +350,7 @@ describe("sin su configuración completa, no reenvía nada", () => {
     ["con una región mal escrita", { [VARIABLES.region]: "sao paulo" }],
     ["sin el freno de /api", { [VARIABLES.frenoDeLaApi]: undefined }],
     ["sin el freno de entrar", { [VARIABLES.frenoDeEntrar]: undefined }],
+    ["sin el freno de buscar en la comunidad", { [VARIABLES.frenoDeBuscar]: undefined }],
     ["sin los archivos fijos", { [VARIABLES.paginas]: undefined }],
   ];
   for (const [nombre, cambios] of casos) {

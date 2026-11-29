@@ -22,10 +22,11 @@
  *
  * - La dirección de la comunidad (comunidad.coddvisor.com, si su variable está
  *   puesta): sus archivos fijos salen de Cloudflare; lo demás va a la función
- *   con PREFIJO_DE_LA_COMUNIDAD delante, por el mismo freno ancho, con su
- *   política de seguridad y solo con cifrado. Lo que la función marca como
- *   igual para todos (s-maxage) se guarda hasta 60 segundos en el centro de
- *   datos, nunca para quien trae la cookie de la comunidad.
+ *   con PREFIJO_DE_LA_COMUNIDAD delante, por el mismo freno ancho (y la
+ *   búsqueda, además, por el suyo), con su política de seguridad y solo con
+ *   cifrado. De la consulta pasan solo PARAMETROS_DE_LA_COMUNIDAD. Lo que la
+ *   función marca como igual para todos (s-maxage) se guarda hasta 60 segundos
+ *   en el centro de datos, nunca para quien trae la cookie de la comunidad.
  *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
@@ -35,9 +36,9 @@
  * propio de Cloudflare son las dos piezas de `env` que se describen abajo.
  */
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, CAMINOS_DE_ENTRAR, COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN,
-  PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PROTOCOLO_DE_LA_API, SEGURIDAD_DE_LA_COMUNIDAD,
-  SEGURIDAD_DE_LAS_PAGINAS, SIN_IP, SOLO_CON_CIFRADO, VARIABLES,
+  ARCHIVOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES,
+  LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API,
+  PREFIJO_DE_LA_COMUNIDAD, PROTOCOLO_DE_LA_API, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SIN_IP, SOLO_CON_CIFRADO, VARIABLES,
 } from "./configuracion.ts";
 
 /** Los archivos fijos del Worker (Workers static assets, el enlace ASSETS). */
@@ -64,6 +65,7 @@ export interface Configuracion {
   readonly paginas: ArchivosFijos;
   readonly frenoDeLaApi: Freno;
   readonly frenoDeEntrar: Freno;
+  readonly frenoDeBuscar: Freno;
   readonly funcion: URL;
   readonly region: string;
   readonly secreto: string;
@@ -91,9 +93,11 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
   const paginas = env[VARIABLES.paginas];
   const frenoDeLaApi = env[VARIABLES.frenoDeLaApi];
   const frenoDeEntrar = env[VARIABLES.frenoDeEntrar];
+  const frenoDeBuscar = env[VARIABLES.frenoDeBuscar];
   if (!tieneFetch(paginas)) faltas.push(`${VARIABLES.paginas}: faltan los archivos fijos de las páginas`);
   if (!tieneLimit(frenoDeLaApi)) faltas.push(`${VARIABLES.frenoDeLaApi}: falta el freno de /api`);
   if (!tieneLimit(frenoDeEntrar)) faltas.push(`${VARIABLES.frenoDeEntrar}: falta el freno de entrar`);
+  if (!tieneLimit(frenoDeBuscar)) faltas.push(`${VARIABLES.frenoDeBuscar}: falta el freno de buscar en la comunidad`);
 
   let funcion: URL | null = null;
   try {
@@ -120,10 +124,10 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
     faltas.push(`${VARIABLES.comunidad}: no es el nombre de una dirección (comunidad.ejemplo.test)`);
   }
 
-  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeEntrar)) {
+  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeEntrar) || !tieneLimit(frenoDeBuscar)) {
     return { ok: false, faltas };
   }
-  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, funcion, region, secreto, comunidad: comunidad === "" ? null : comunidad } };
+  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, frenoDeBuscar, funcion, region, secreto, comunidad: comunidad === "" ? null : comunidad } };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -249,8 +253,12 @@ async function pasaElFreno(freno: Freno, clave: string, nombre: string, anotar: 
   }
 }
 
-/** Lo que se le manda a la función: el mismo pedido, con lo del contrato puesto por el repartidor. */
-async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion, ip: string, prefijo = ""): Promise<Request | null> {
+/**
+ * Lo que se le manda a la función: el mismo pedido, con lo del contrato puesto
+ * por el repartidor. `pedida` es la dirección que se reenvía (por omisión, la del
+ * pedido; en la comunidad, la que dejó solo lo que cambia la página).
+ */
+async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion, ip: string, prefijo = "", pedida = new URL(pedido.url)): Promise<Request | null> {
   const encabezados = new Headers(pedido.headers);
   for (const nombre of NO_SE_REENVIAN) encabezados.delete(nombre);
   encabezados.set(ENCABEZADOS.region, configuracion.region);
@@ -260,7 +268,7 @@ async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion
   const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido);
   if (!sinCuerpo && cuerpo === null) return null;
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
-  return new Request(direccionEnLaFuncion(configuracion.funcion, new URL(pedido.url), prefijo), {
+  return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
     method: pedido.method,
     headers: encabezados,
     redirect: "manual",
@@ -282,6 +290,23 @@ export interface OpcionesDelRepartidor {
 // ---------------------------------------------------------------------------
 
 const esArchivoDeLaComunidad = (camino: string): boolean => ARCHIVOS_DE_LA_COMUNIDAD.some((prefijo) => camino.startsWith(prefijo));
+
+/**
+ * La dirección de una página de la comunidad con solo lo que la cambia: cada
+ * parámetro de PARAMETROS_DE_LA_COMUNIDAD, una vez (el primero, como lo lee el
+ * servicio) y siempre en el mismo orden. Es la que se reenvía y la llave de lo
+ * guardado: «?utm_source=…» o «?fbclid=…» no arman otra página.
+ */
+export function direccionDeLaComunidad(pedida: URL): URL {
+  const normal = new URL(pedida.href);
+  normal.search = "";
+  for (const nombre of PARAMETROS_DE_LA_COMUNIDAD) {
+    const valor = pedida.searchParams.get(nombre);
+    if (valor !== null) normal.searchParams.set(nombre, valor);
+  }
+  normal.hash = "";
+  return normal;
+}
 
 /** La respuesta con lo que toda página de la comunidad lleva: su política de seguridad y solo con cifrado. */
 function conSeguridadDeLaComunidad(respuesta: Response): Response {
@@ -325,10 +350,14 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     return new Response(null, { status: 301, headers: { location: segura.href, "cache-control": "no-store" } });
   }
   if (esArchivoDeLaComunidad(direccion.pathname)) return conSeguridadDeLaComunidad(await configuracion.paginas.fetch(pedido));
+  if (direccion.pathname === CAMINO_DEL_ICONO) {
+    return conSeguridadDeLaComunidad(new Response(null, { status: 404, headers: { "cache-control": `public, max-age=${String(LIMITES_DEL_REPARTIDOR.guardarElIconoS)}` } }));
+  }
 
+  const normal = direccionDeLaComunidad(direccion);
   const guardable = pedido.method === "GET" && !traeLaCookie(pedido) && opciones.guardado !== undefined;
-  // Lo guardado se busca por la dirección sola: sin cookies ni encabezados de nadie.
-  const clave = new Request(direccion.href, { method: "GET" });
+  // Lo guardado se busca por la dirección sola, con solo lo que cambia la página: sin cookies ni encabezados de nadie.
+  const clave = new Request(normal.href, { method: "GET" });
   if (guardable && opciones.guardado !== undefined) {
     try {
       const guardada = await opciones.guardado.match(clave);
@@ -339,11 +368,18 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   }
 
   const ip = ipDe(pedido);
+  const esperar = { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) };
   const ancho = await pasaElFreno(configuracion.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, opciones.anotar);
   if (ancho === null) return fallo(503, ERRORES.interno);
-  if (!ancho) return fallo(429, ERRORES.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
+  if (!ancho) return fallo(429, ERRORES.demasiados, esperar);
+  // La búsqueda que no estaba guardada es lo que más le cuesta a la base: además, su propio freno.
+  if (direccion.pathname === CAMINO_DE_BUSCAR) {
+    const corto = await pasaElFreno(configuracion.frenoDeBuscar, claveDelFreno(ip), VARIABLES.frenoDeBuscar, opciones.anotar);
+    if (corto === null) return fallo(503, ERRORES.interno);
+    if (!corto) return fallo(429, ERRORES.demasiados, esperar);
+  }
 
-  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD);
+  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal);
   if (reenviado === null) return fallo(413, ERRORES.largo);
   let respuesta: Response;
   try {
