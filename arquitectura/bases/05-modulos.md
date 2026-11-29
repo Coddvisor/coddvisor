@@ -57,7 +57,10 @@ esquema y sus puertas; el código que las llama llega con la etapa 2 (cambio del
 base (sus tablas, en el esquema `identidad` y en el plano de control, y sus
 puertas, que son funciones de la base) y en `modulos/identidad/`, que verifica
 el pase de Supabase, firma como el servicio y llama a esas puertas. La puerta que abre un negocio (`identidad.abrir_negocio`)
-le pide a `configuracion` que anexe el rubro elegido (`configuracion.anotar_rubro`):
+le pide a `configuracion` que anexe el rubro elegido (`configuracion.anotar_rubro`),
+y la que anota lo que la persona escribió al elegir «Otro»
+(`identidad.detallar_rubro`) le pide que lo anexe en su libro
+(`configuracion.anotar_detalle_del_rubro`, desde el 28-nov-2026):
 por eso identidad usa a configuracion, y configuracion no usa a identidad
 (cambio del 26-nov-2026, abrir un negocio). La contabilidad no
 llama a ningún módulo de negocio: cada uno le entrega el hecho, y el motor
@@ -89,7 +92,8 @@ sistema/
                             con el portero, decir el negocio abierto en palabras, abrir
                             un negocio nuevo y firmar como el servicio. Con WebCrypto:
                             corre en Node y en Deno.
-    configuracion/          Lo que se elige al abrir un negocio: los rubros (suyos) y los
+    configuracion/          Lo que se elige al abrir un negocio: los rubros (suyos), en el
+                            orden de cada país con o sin número tributario, y los
                             regímenes, que lee del núcleo (nucleo.regimen_tributario) para
                             ofrecerlos, sin ser su dueño.
   aplicaciones/
