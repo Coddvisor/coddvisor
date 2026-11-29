@@ -478,6 +478,12 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    políticas, disparadores y ajustes) que con los archivos por nombre. Si una migración nueva del
    sitio llega a tocar lo mismo que el libro, esa prueba deja de ser suficiente: revise el orden antes
    de aplicarla.
+6. **Para la comunidad, después del paso 5**, aplicar también
+   `supabase/migraciones/20261129030000_sitio_preguntas_para_la_comunidad_tambien.sql`, con el mismo
+   conector y después de aprobar su solicitud. Hace que cada pregunta que viaja liviana (la que no
+   cambió) traiga también su «A mí también me pasa», que no mueve la marca: sin esto, la comunidad
+   lo dejaba congelado en lo que tenía la primera copia. Solo reemplaza la función; como la del paso
+   5, se puede aplicar antes que las del libro, y la misma prueba lo exige.
 
 ## Libro de reclamaciones
 

@@ -134,15 +134,30 @@ test('la marca sube con cada cambio de lo que se publica, la pone la base y nunc
   assert.ok(new Date(await marca()) > new Date('2026-01-01'));
 });
 
-test('con «cambiadas desde», trae entero solo lo que cambió; de lo demás, el id y la marca', async () => {
+test('con «cambiadas desde», trae entero solo lo que cambió; de lo demás, el id, la marca y «A mí también me pasa»', async () => {
   const db = await baseConPreguntas();
   for (let n = 1; n <= 3; n += 1) await pregunta(db, n);
   const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en) AS cambiada_en FROM sitio.preguntas`)).rows;
   await equipo(db, 'public.sitio_corregir_pregunta($1, $2)', [idDe(2), 'La pregunta dos, corregida por el equipo.']);
   const { preguntas } = await pagina(db, null, desde);
-  assert.deepEqual(preguntas.map((q) => Object.keys(q).length > 2), [false, true, false]);
-  assert.deepEqual(Object.keys(preguntas[0]).sort(), ['cambiada_en', 'id']);
+  assert.deepEqual(preguntas.map((q) => 'texto' in q), [false, true, false]);
+  assert.deepEqual(Object.keys(preguntas[0]).sort(), ['cambiada_en', 'id', 'tambien']);
   assert.equal(preguntas[1].texto, 'La pregunta dos, corregida por el equipo.');
+});
+
+test('lo que viaja liviano trae su «A mí también me pasa» de ahora, aunque la marca no se mueva', async () => {
+  // «A mí también me pasa» no mueve la marca: si lo liviano no lo trajera, la comunidad lo dejaría
+  // congelado en lo que tenía la primera copia (migración 20261129030000).
+  const db = await baseConPreguntas();
+  await pregunta(db, 1);
+  const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en) AS cambiada_en FROM sitio.preguntas`)).rows;
+  for (let i = 0; i < 3; i += 1) await anon(db, 'public.sitio_a_mi_tambien($1)', [idDe(1)]);
+  const { preguntas: [liviana] } = await pagina(db, null, desde);
+  assert.deepEqual(Object.keys(liviana).sort(), ['cambiada_en', 'id', 'tambien']);
+  assert.equal(liviana.tambien, 3);
+  const { preguntas: [entera] } = await pagina(db, null, null);
+  assert.equal(entera.tambien, 3);
+  assert.equal(entera.cambiada_en, liviana.cambiada_en);
 });
 
 test('la lee anon, como el sitio; el tamaño de la página tiene su rango', async () => {
@@ -205,9 +220,8 @@ async function baseEnOrden(archivos) {
 test('aplicada antes que la del sello y la del aviso de tope, la base queda igual que por nombre', async () => {
   const porNombre = readdirSync(CARPETA).filter((a) => a.endsWith('.sql')).sort();
   assert.ok(porNombre.includes(SELLO) && porNombre.includes(AVISO) && porNombre.includes(MIGRACION));
-  // El orden real de la base: todo lo aplicado, después esta, y al final las dos del libro.
-  const comoEnLaBase = [...porNombre.filter((a) => a !== SELLO && a !== AVISO && a <= MIGRACION && a !== MIGRACION),
-    MIGRACION, SELLO, AVISO, ...porNombre.filter((a) => a > MIGRACION)];
+  // El orden real de la base: todo lo demás, también las de la comunidad, y al final las dos del libro.
+  const comoEnLaBase = [...porNombre.filter((a) => a !== SELLO && a !== AVISO), SELLO, AVISO];
   assert.notDeepEqual(comoEnLaBase, porNombre);
   const [a, b] = [await baseEnOrden(porNombre), await baseEnOrden(comoEnLaBase)];
   assert.deepEqual(await foto(b), await foto(a));
