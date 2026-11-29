@@ -154,15 +154,28 @@ export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
 /**
  * Los avisos fijos de la comunidad: lo que ve quien lee cuando el Worker no trae
  * la página de la función, porque un freno cortó (demasiados) o porque el freno
- * o la función no respondieron (interno). Los arma el despliegue con las
- * páginas del servicio y el catálogo de textos (herramientas/repartidor/despliegue.ts),
- * entre los archivos fijos de la comunidad, y el Worker los sirve con el estado
- * de lo que pasó. Si no están, responde lo de siempre, en JSON.
+ * o la función no respondieron, o respondió Supabase en su lugar (interno). Los
+ * arma el despliegue con las páginas del servicio y el catálogo de textos
+ * (herramientas/repartidor/despliegue.ts), entre los archivos fijos de la
+ * comunidad, y el Worker los sirve con el estado de lo que pasó. Si no están,
+ * responde lo de siempre, en JSON.
  */
 export const AVISOS_DE_LA_COMUNIDAD = {
   demasiados: "/comunidad/avisos/demasiados",
   interno: "/comunidad/avisos/interno",
 } as const;
+
+/**
+ * Desde este estado, una respuesta es una falla del servidor (los 5xx de RFC
+ * 9110, sección 15.6). En la comunidad, una así que no trae ENCABEZADOS.tipo no
+ * la armó el servicio, que lo pone en todo lo suyo, también en su propia página
+ * de falla: la respondió Supabase, porque la función no arrancó o se pasó de su
+ * tiempo o de sus recursos (supabase.com/docs/guides/functions/status-codes,
+ * leída el 28-nov-2026). Quien lee ve el aviso «interno» con ese mismo estado.
+ * Lo de menos de 500 sale como venga: el paso 8.6 de la guía lo usa para saber
+ * que el servicio no atiende la comunidad.
+ */
+export const PRIMER_ESTADO_DE_FALLA = 500;
 
 /**
  * Los caminos del freno corto: entrar (contraseña, Google, segundo paso) y

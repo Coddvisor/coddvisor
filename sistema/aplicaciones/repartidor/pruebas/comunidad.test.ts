@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LAS_COOKIES,
-  PREFIJO_DE_LA_COMUNIDAD, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  PREFIJO_DE_LA_COMUNIDAD, PRIMER_ESTADO_DE_FALLA, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
   type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado,
 } from "../publico.ts";
 
@@ -293,6 +293,45 @@ describe("lo que ve quien lee cuando el Worker no trae la página", () => {
     assert.equal(await r503.text(), `<!doctype html><title>${AVISOS_DE_LA_COMUNIDAD.interno}</title>`);
   });
 
+  it("si Supabase responde su propia falla (500 o más, sin el tipo del servicio), el aviso «interno» con el mismo estado, sin guardar y sin el JSON de Supabase", async () => {
+    // Lo que responde Supabase cuando la función no arranca (503 BOOT_ERROR), se pasa de su
+    // tiempo (504) o de sus recursos (546): supabase.com/docs/guides/functions/status-codes,
+    // leída el 28-nov-2026. Su cuerpo no está documentado: aquí, un JSON.
+    for (const estado of [PRIMER_ESTADO_DE_FALLA, 503, 504, 546]) {
+      const m = montar({
+        respuesta: () => new Response('{"code":"BOOT_ERROR","message":"Function failed to start"}', {
+          status: estado, headers: { "content-type": "application/json", "sb-error-code": "BOOT_ERROR", "cache-control": "public, max-age=0, s-maxage=60" },
+        }),
+      });
+      for (const metodo of ["GET", "HEAD"]) {
+        const r = await m.pedir("/espacios", { method: metodo });
+        assert.equal(r.status, estado, `${metodo} ${String(estado)}`);
+        assert.equal(r.headers.get("content-type"), HTML);
+        assert.equal(r.headers.get("cache-control"), "no-store");
+        assert.equal(await r.text(), metodo === "HEAD" ? "" : `<!doctype html><title>${AVISOS_DE_LA_COMUNIDAD.interno}</title>`);
+        for (const [nombre, valor] of Object.entries({ ...SEGURIDAD_DE_LA_COMUNIDAD, ...SOLO_CON_CIFRADO })) assert.equal(r.headers.get(nombre), valor, nombre);
+      }
+      assert.equal(m.guardado.guardadas.size, 0, String(estado));
+      assert.ok(m.anotado.some((a) => a.includes(String(estado))), m.anotado.join("\n"));
+    }
+  });
+
+  it("la falla que arma el propio servicio (con su tipo) sale tal cual, y lo de menos de 500 sin el tipo también, en JSON: el paso 8.6 lo usa", async () => {
+    const propia = montar({ respuesta: () => pagina("<!doctype html><p>Algo falló</p>", { estado: PRIMER_ESTADO_DE_FALLA, guardar: false }) });
+    const r = await propia.pedir("/espacios");
+    assert.equal(r.status, PRIMER_ESTADO_DE_FALLA);
+    assert.equal(r.headers.get("content-type"), HTML);
+    assert.equal(await r.text(), "<!doctype html><p>Algo falló</p>");
+    assert.equal(propia.archivos.length, 0, "no buscó el aviso");
+    for (const estado of [400, 404, 405, 429, PRIMER_ESTADO_DE_FALLA - 1]) {
+      const m = montar({ respuesta: () => new Response('{"error":"no_existe"}', { status: estado, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }) });
+      const r4 = await m.pedir("/espacios");
+      assert.equal(r4.status, estado);
+      assert.equal(r4.headers.get("content-type"), "application/json; charset=utf-8");
+      assert.deepEqual(await r4.json(), { error: "no_existe" });
+    }
+  });
+
   it("a un pedido HEAD, el mismo aviso sin cuerpo", async () => {
     const r = await montar({ frenoDeLaApi: freno(0) }).pedir("/espacios", { method: "HEAD" });
     assert.equal(r.status, 429);
@@ -317,6 +356,13 @@ describe("lo que ve quien lee cuando el Worker no trae la página", () => {
     const caida = await montar({ funcionCaida: true }).pedir("/api/negocios", {}, APP);
     assert.equal(caida.status, 502);
     assert.deepEqual(await caida.json(), { error: ERRORES.interno });
+    // Y la falla de Supabase pasa tal cual, como antes: el aviso es solo de la comunidad.
+    const m = montar({ respuesta: () => new Response('{"code":"BOOT_ERROR"}', { status: 503, headers: { "content-type": "application/json" } }) });
+    const deSupabase = await m.pedir("/api/negocios", {}, APP);
+    assert.equal(deSupabase.status, 503);
+    assert.equal(deSupabase.headers.get("content-type"), "application/json");
+    assert.deepEqual(await deSupabase.json(), { code: "BOOT_ERROR" });
+    assert.equal(m.archivos.length, 0);
   });
 });
 

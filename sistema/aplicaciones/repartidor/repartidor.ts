@@ -38,8 +38,9 @@
  *   marca como igual para todos (s-maxage, sin private ni no-store) se guarda
  *   hasta 60 segundos en el centro de datos, después de responder, y nunca para
  *   quien trae una cookie de Coddvisor; un HEAD también sale de ahí. Si un freno
- *   corta o la función no responde, quien lee ve un aviso fijo
- *   (AVISOS_DE_LA_COMUNIDAD), no un JSON.
+ *   corta, la función no responde o en su lugar responde Supabase con su propia
+ *   falla (PRIMER_ESTADO_DE_FALLA o más, sin el tipo del servicio), quien lee ve
+ *   un aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON.
  *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
@@ -56,7 +57,7 @@
 import {
   ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES,
   LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API,
-  PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS,
+  PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS,
   SIN_IP, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
@@ -440,10 +441,11 @@ async function guardar(guardado: Guardado, clave: Request, respuesta: Response, 
 }
 
 /**
- * Lo que ve quien lee cuando el Worker no trae la página de la función: el aviso
- * fijo que armó el despliegue (AVISOS_DE_LA_COMUNIDAD), con el estado de lo que
- * pasó, lo que dice cuánto esperar y sin guardar. A un HEAD, sin el cuerpo. Si
- * el aviso no está entre los archivos fijos, lo de siempre en JSON, y lo anota.
+ * Lo que ve quien lee cuando el Worker no trae la página de la función (o trae
+ * la falla de Supabase en su lugar): el aviso fijo que armó el despliegue
+ * (AVISOS_DE_LA_COMUNIDAD), con el estado de lo que pasó, lo que dice cuánto
+ * esperar y sin guardar. A un HEAD, sin el cuerpo. Si el aviso no está entre los
+ * archivos fijos, lo de siempre en JSON, y lo anota.
  */
 async function avisoDeLaComunidad(
   pedido: Request, paginas: ArchivosFijos, aviso: keyof typeof AVISOS_DE_LA_COMUNIDAD, estado: number, error: string,
@@ -515,6 +517,14 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   } catch (error) {
     opciones.anotar(`La función no respondió: ${nombreDelError(error)}`);
     return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", 502, ERRORES.interno, opciones.anotar);
+  }
+  // Una falla del servidor sin el tipo que pone el servicio no la armó él: es la de
+  // Supabase (la función no arrancó, o se pasó de su tiempo o de sus recursos). Quien
+  // lee ve el aviso con el mismo estado, no ese JSON. La página de falla del propio
+  // servicio trae su tipo y pasa como cualquier otra.
+  if (respuesta.status >= PRIMER_ESTADO_DE_FALLA && !respuesta.headers.has(ENCABEZADOS.tipo)) {
+    opciones.anotar(`La función respondió ${String(respuesta.status)} sin el tipo del servicio: se mostró el aviso ${AVISOS_DE_LA_COMUNIDAD.interno}.`);
+    return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", respuesta.status, ERRORES.interno, opciones.anotar);
   }
   const pagina = deLaComunidad(respuesta);
   // Solo un GET trae el cuerpo que se guarda; un HEAD que no estaba guardado no guarda nada.

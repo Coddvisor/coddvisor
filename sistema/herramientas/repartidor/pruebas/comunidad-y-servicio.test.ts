@@ -10,13 +10,13 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import {
-  ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PARAMETROS_DE_LA_COMUNIDAD, parametrosDe, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, repartir,
-  SALIO_DE_LO_GUARDADO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_WORKER, VARIABLES, type EntornoDelRepartidor, type Guardado,
+  ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PARAMETROS_DE_LA_COMUNIDAD, parametrosDe, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA,
+  repartir, SALIO_DE_LO_GUARDADO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_WORKER, VARIABLES, type EntornoDelRepartidor, type Guardado,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { CAMINOS, PARAMETROS } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
-import { montarLaComunidad, type MontajeDeLaComunidad } from "../../../aplicaciones/servicio/comunidad/pruebas/montaje.ts";
+import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "../../../aplicaciones/servicio/comunidad/pruebas/montaje.ts";
 import {
-  ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_SERVICIO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_SERVICIO,
+  crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_SERVICIO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_SERVICIO,
 } from "../../../aplicaciones/servicio/comunidad/rutas.ts";
 import { COOKIES } from "../../../aplicaciones/servicio/rutas/http.ts";
 import { leerLaComunidad, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
@@ -210,6 +210,20 @@ describe("la cadena entera: el Worker, Supabase y las páginas del servicio", ()
     assert.equal(head.status, 200);
     assert.equal(head.headers.get("content-type"), TIPOS_DEL_SERVICIO.html);
     assert.equal(await head.text(), "");
+  });
+
+  it("la falla que arma el servicio llega con su página y su tipo, no como el aviso: el aviso es para lo que Supabase responde en su lugar", async () => {
+    const llamadas: string[] = [];
+    // El servicio de verdad, con la base que no responde: arma su propia página de «algo falló».
+    const rota = crearLaComunidad({
+      repartidor: { sesionPropia: true, sacar: async () => await Promise.reject(new Error("se cortó la base")), devolver: async () => { await Promise.resolve(); } },
+      firmar: m.comunidad.firmar, pais: "PE", ...ORIGENES_DE_PRUEBA, reloj: () => AHORA, anotarFallo: () => undefined,
+    });
+    const r = await repartir(new Request(`https://${COMUNIDAD}${CAMINOS.espacios}`), ENTORNO, { anotar: () => undefined, pedirALaFuncion: supabase(rota, llamadas), guardado: guardadoDePrueba() });
+    assert.equal(r.status, PRIMER_ESTADO_DE_FALLA);
+    assert.equal(r.headers.get("content-type"), TIPOS_DEL_SERVICIO.html);
+    // Los archivos fijos de esta prueba dicen «archivo fijo»: si hubiera salido el aviso, diría eso.
+    assert.ok((await r.text()).startsWith("<!doctype html>"));
   });
 
   it("el Worker deja pasar un parámetro a una página justo cuando la página cambia con él", async () => {

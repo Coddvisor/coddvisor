@@ -15,7 +15,7 @@ existe.
 | `/` | El Worker: lleva a `/entrar/`, como en el modo de prueba de la computadora |
 | `/api/...` | El Worker: frena por IP y lo pasa a la función `servicio` de Supabase, en São Paulo |
 | En `comunidad.coddvisor.com`, sus estilos, colores y logos (`/comunidad/`, `/marca/`, `/diseno/`) | Los archivos fijos, sin correr el Worker |
-| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Si un freno corta o la función no responde, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
+| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
 | Cualquier otra dirección | El Worker responde que no existe (404) a todo lo que pasa por él (la raíz, `/api`, las páginas de la comunidad), sin llamar a nadie. Las carpetas de archivos fijos no pasan por el Worker y salen en cualquier dominio conectado: en la comunidad las aísla `_headers`, que solo conoce la dirección de su variable. Por eso un dominio se conecta después de poner su variable, y se quita antes que ella (paso 8) |
 
 Sin la variable de la comunidad (paso 8), el Worker atiende solo
@@ -106,10 +106,16 @@ que responde el servicio, así la pantalla ya sabe qué decir) y `retry-after: 6
 En la comunidad, que no tiene un programa que traduzca ese código, recibe el
 mismo 429 con el aviso «Hay mucha gente consultando. Vuelva a intentar en un
 minuto.», una página con el marco y el pie de la comunidad; y si la función o el
-freno no responden, el aviso «Algo falló de nuestro lado» con 502 o 503. Los
-arma el despliegue con las páginas del servicio y el catálogo de textos, entre
-los archivos fijos de la comunidad (`/comunidad/avisos/`). Los números están en
-`aplicaciones/repartidor/configuracion.ts` (`FRENOS`).
+freno no responden, el aviso «Algo falló de nuestro lado» con 502 o 503. Ese
+mismo aviso sale, con el estado que dio Supabase, cuando Supabase responde en
+lugar del servicio una falla de 500 o más: la función no arrancó (503), o se
+pasó de su tiempo (504) o de sus recursos (546)
+(supabase.com/docs/guides/functions/status-codes, leída el 28-nov-2026). Se
+reconoce porque no trae `x-coddvisor-tipo`, que el servicio pone en todo lo
+suyo, también en su propia página de falla. Lo de menos de 500 sale como viene.
+Los avisos los arma el despliegue con las páginas del servicio y el catálogo de
+textos, entre los archivos fijos de la comunidad (`/comunidad/avisos/`). Los
+números están en `aplicaciones/repartidor/configuracion.ts` (`FRENOS`).
 
 Con IPv4 el freno cuenta por la dirección entera. Con IPv6 cuenta por la red
 `/64` (las cuatro primeras partes de la dirección): una casa, un celular o un
