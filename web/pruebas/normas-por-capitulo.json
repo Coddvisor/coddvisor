@@ -1,5 +1,5 @@
 {
-  "leame": "Normas que SUNAT publica partidas en un PDF por capítulo, y qué artículos trae cada PDF. Lo lee pruebas/fuentes.test.mjs: una guía que cita uno de estos artículos debe enlazar el PDF que lo trae. Describe documentos de SUNAT, que pueden cambiar sin aviso: cada norma dice de dónde salió y cuándo se comprobó. Para volver a comprobarla, siga «como_se_comprobo» y ponga la fecha en «comprobado». «se_cita_como» son los nombres que la prueba reconoce, sin importar mayúsculas, espacios ni «/» o «-». Una norma nueva entra igual: se bajan sus PDF, se leen sus artículos y se agrega aquí.",
+  "leame": "Normas que SUNAT publica partidas en un archivo por capítulo (casi siempre un PDF), y qué artículos trae cada archivo. Lo lee pruebas/fuentes.test.mjs: una guía que cita uno de estos artículos debe enlazar el archivo que lo trae. Describe documentos de SUNAT, que pueden cambiar sin aviso: cada norma dice de dónde salió y cuándo se comprobó. Para volver a comprobarla, siga «como_se_comprobo» y ponga la fecha en «comprobado». «se_cita_como» son los nombres que la prueba reconoce, sin importar mayúsculas, espacios ni «/» o «-». Una norma nueva entra igual: se bajan sus PDF, se leen sus artículos y se agrega aquí.",
   "normas": [
     {
       "norma": "Reglamento de Comprobantes de Pago (R.S. 007-99/SUNAT)",
@@ -39,11 +39,11 @@
       },
       "fuente": "https://www.sunat.gob.pe/legislacion/renta/ley/",
       "comprobado": "2026-11-28",
-      "como_se_comprobo": "El índice (findice.html) enlaza capi.htm a capxvii.htm, y cada uno lleva a su PDF del mismo nombre. Se bajó cada PDF con curl y se leyeron sus títulos «Artículo N.-» con pdftotext -layout. El art. 52 cierra capvi.pdf y el 52-A abre capvii.pdf. capxvi.pdf (Del Anticipo Adicional, sin efecto) y capxvii.pdf (Disposiciones Transitorias y Finales) no traen artículos. capxiv.htm nombra también capixv.pdf, que no existe."
+      "como_se_comprobo": "El índice (findice.html) enlaza capi.htm a capxvii.htm, y cada uno lleva a su PDF del mismo nombre. Se bajó cada PDF con curl y se leyeron sus títulos «Artículo N.-» con pdftotext -layout. El art. 52 cierra capvi.pdf y el 52-A abre capvii.pdf. capxvi.pdf (Del Anticipo Adicional, sin efecto) y capxvii.pdf (Disposiciones Transitorias y Finales) no traen artículos. capxiv.htm nombra también capixv.pdf, que no existe. fdetalle.pdf trae los arts. 1 a 3 del D.S. 179-2004-EF, que aprueba el TUO: no son suyos."
     },
     {
       "norma": "Reglamento de la Ley del Impuesto a la Renta (D.S. 122-94-EF)",
-      "se_cita_como": ["Reglamento de la Ley del Impuesto a la Renta", "122-94-EF"],
+      "se_cita_como": ["Reglamento de la Ley del Impuesto a la Renta", "Reglamento del TUO de la Ley del Impuesto a la Renta", "122-94-EF"],
       "carpeta": "https://www.sunat.gob.pe/legislacion/renta/regla/",
       "capitulos": {
         "cap1.pdf": ["1", "1-A", "2", "2-A", "2-B", "2-C"],
