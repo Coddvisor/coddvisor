@@ -584,6 +584,9 @@ describe("Google ida y vuelta con PKCE y estado", () => {
     assert.equal(`${destino.origin}${destino.pathname}`, `${EMISOR}/authorize`);
     assert.equal(destino.searchParams.get("provider"), "google");
     assert.equal(destino.searchParams.get("code_challenge_method"), "s256");
+    // Google pregunta siempre con qué cuenta seguir, también en «Abra su negocio».
+    assert.equal(destino.searchParams.get("prompt"), "select_account");
+    assert.equal(lugar(await pedir(RUTAS.abrirCuenta)).searchParams.get("prompt"), "select_account");
     const vuelta = new URL(destino.searchParams.get("redirect_to") ?? "");
     assert.equal(`${vuelta.origin}${vuelta.pathname}`, `${ORIGEN}${RUTAS.vueltaDeGoogle}`);
     assert.ok(vuelta.searchParams.get("state"));
@@ -640,11 +643,11 @@ describe("la barrera de altas: «Abra su negocio» con Google", () => {
     assert.equal((await pedir(RUTAS.opcionesParaAbrir, { jarro })).status, 200);
   });
 
-  it("«Continuar con Google» de alguien sin cuenta no la crea: el gancho la niega y vuelve con error", async () => {
+  it("«Continuar con Google» de alguien sin cuenta no la crea: el gancho la niega y la página dice que esa cuenta no tiene negocio", async () => {
     const persona = { correo: "sin.permiso@ejemplo.test", nombre: "Sin Permiso de Ejemplo" };
     const { r } = await idaYVueltaConGoogle(RUTAS.entrarConGoogle, persona);
     assert.deepEqual(falso.llamadasAlGancho.at(-1)?.respuesta, { error: { http_code: 403, message: "alta_no_permitida" } });
-    assert.equal(caminoDe(lugar(r)), `${PAGINAS.entrar}?error=google`);
+    assert.equal(caminoDe(lugar(r)), `${PAGINAS.entrar}?error=sin-cuenta`);
     assert.equal(falso.cuentaPorCorreo(persona.correo), undefined);
   });
 

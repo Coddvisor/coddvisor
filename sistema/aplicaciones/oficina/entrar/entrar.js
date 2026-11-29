@@ -12,13 +12,19 @@ import { arrancar, avisar, avisarFallo, callar, irA, mientras, PAGINAS, pedir } 
 import { prepararCaptcha, pruebaLista, renovarCaptcha } from "../comun/captcha.js";
 
 /** Los avisos que trae la dirección, cuando se vuelve a esta página por algo. */
-const AVISOS_DE_LA_DIRECCION = { google: "entrar.error.google", sesion: "comun.error.sesion" };
+// «sin-cuenta»: la cuenta elegida en Google no tiene cuenta en Coddvisor, así que
+// volver a intentar con la misma no sirve. «cancelado»: salió de Google sin elegir.
+const AVISOS_DE_LA_DIRECCION = {
+  google: "entrar.error.google",
+  "sin-cuenta": "entrar.error.sin-cuenta",
+  cancelado: "entrar.error.cancelado",
+  sesion: "comun.error.sesion",
+};
 
 /** @param {string | null} motivo */
 function avisoDeLaDireccion(motivo) {
-  if (motivo === "google") return AVISOS_DE_LA_DIRECCION.google;
-  if (motivo === "sesion") return AVISOS_DE_LA_DIRECCION.sesion;
-  return null;
+  if (motivo === null || !Object.prototype.hasOwnProperty.call(AVISOS_DE_LA_DIRECCION, motivo)) return null;
+  return AVISOS_DE_LA_DIRECCION[/** @type {keyof typeof AVISOS_DE_LA_DIRECCION} */ (motivo)];
 }
 
 arrancar(async () => {
