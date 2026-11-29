@@ -59,6 +59,12 @@ export async function leerMigraciones(carpeta = CARPETA_MIGRACIONES) {
   }));
 }
 
+// Cómo queda escrito el candado: una línea por migración, en orden.
+export function textoDelCandado(candado) {
+  const ordenado = Object.fromEntries(Object.entries(candado).sort(([a], [b]) => a.localeCompare(b)));
+  return `${JSON.stringify(ordenado, null, 2)}\n`;
+}
+
 export async function leerCandado(archivo = ARCHIVO_CANDADO) {
   try {
     return JSON.parse(await readFile(archivo, 'utf8'));
