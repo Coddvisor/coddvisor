@@ -63,16 +63,49 @@ describe("lo que se arma para Cloudflare", () => {
     assert.match(await leer(path.join(armado.paginas, "_redirects")), /^\/ \/entrar\/ 303$/m);
   });
 
-  it("la configuración corre el Worker solo para /api, sin workers.dev, con sus frenos y sus variables", async () => {
+  it("la configuración corre el Worker en todo menos los archivos fijos, sin workers.dev, con sus frenos y sus variables", async () => {
     const c = JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>;
     assert.equal(c["name"], DESPLIEGUE.nombre);
     assert.equal(c["workers_dev"], false);
     assert.equal(c["preview_urls"], false);
     assert.ok(existsSync(String(c["main"])));
-    assert.deepEqual(c["assets"], { directory: armado.paginas, binding: DEL_WORKER.paginas, run_worker_first: ["/api/*"], html_handling: "auto-trailing-slash", not_found_handling: "none" });
+    // Cada carpeta de primer nivel de lo armado sale sin correr el Worker; lo demás, con él.
+    const carpetas = (await readdir(armado.paginas, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+    assert.ok(["comun", "diseno", "entrar", "inicio", "marca"].every((c) => carpetas.includes(c)));
+    const fijas = carpetas.map((c) => `!/${c}/*`);
+    assert.deepEqual(c["assets"], { directory: armado.paginas, binding: DEL_WORKER.paginas, run_worker_first: ["/*", ...fijas], html_handling: "auto-trailing-slash", not_found_handling: "none" });
     assert.deepEqual(c["ratelimits"], Object.values(FRENOS).map((f) => ({ name: f.binding, namespace_id: f.espacio, simple: { limit: f.pedidos, period: f.periodoS } })));
     assert.deepEqual(c["vars"], { [DEL_WORKER.funcion]: `https://${PROYECTO}.supabase.co/functions/v1/servicio`, [DEL_WORKER.region]: REGION });
     assert.ok(!JSON.stringify(c).includes(DEL_WORKER.secreto), "el secreto no va en la configuración");
+  });
+
+  it("sin la dirección de la comunidad, no hay nada de la comunidad en lo armado", async () => {
+    const c = JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>;
+    assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], undefined);
+    assert.doesNotMatch(await leer(path.join(armado.paginas, "_headers")), /sandbox/);
+  });
+
+  it("con la dirección de la comunidad, el Worker la recibe, y las páginas de la oficina salen aisladas por ella", async () => {
+    const otra = await mkdtemp(path.join(tmpdir(), "coddvisor-armado-comunidad-"));
+    try {
+      const conComunidad = await armarElDespliegue({ salida: otra, proyecto: PROYECTO, region: REGION, comunidad: "comunidad.coddvisor.test" });
+      const c = JSON.parse(await leer(conComunidad.configuracion)) as Record<string, unknown>;
+      assert.equal((c["vars"] as Record<string, string>)[DEL_WORKER.comunidad], "comunidad.coddvisor.test");
+      const encabezados = await leer(path.join(conComunidad.paginas, "_headers"));
+      for (const carpeta of ["comun", "entrar", "inicio"]) {
+        assert.ok(encabezados.includes(`https://comunidad.coddvisor.test/${carpeta}/*\n  content-security-policy: sandbox\n  x-robots-tag: noindex\n`), carpeta);
+      }
+      // Lo de la comunidad no se aísla: son sus estilos, los colores y los logos.
+      for (const carpeta of ["comunidad", "marca", "diseno"]) assert.ok(!encabezados.includes(`https://comunidad.coddvisor.test/${carpeta}/*`), carpeta);
+    } finally {
+      await rm(otra, { recursive: true, force: true });
+    }
+  });
+
+  it("una dirección de la comunidad mal escrita no se arma", () => {
+    for (const mala of ["Comunidad", "comunidad", "https://comunidad.coddvisor.test", "comunidad.coddvisor.test/"]) {
+      assert.throws(() => configuracionDeWrangler({ sistema: SISTEMA, paginas: "/x", proyecto: PROYECTO, region: REGION, comunidad: mala }), /CODDVISOR_COMUNIDAD_DIRECCION/, mala);
+    }
   });
 
   it("sin un proyecto de Supabase con su forma, no se arma", () => {

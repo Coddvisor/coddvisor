@@ -20,6 +20,13 @@
  *   recibe 429 «demasiados_intentos», lo mismo que responde el servicio. Si el
  *   freno mismo falla, 503 «interno», nunca la página de error de Cloudflare.
  *
+ * - La dirección de la comunidad (comunidad.coddvisor.com, si su variable está
+ *   puesta): sus archivos fijos salen de Cloudflare; lo demás va a la función
+ *   con PREFIJO_DE_LA_COMUNIDAD delante, por el mismo freno ancho, con su
+ *   política de seguridad y solo con cifrado. Lo que la función marca como
+ *   igual para todos (s-maxage) se guarda hasta 60 segundos en el centro de
+ *   datos, nunca para quien trae la cookie de la comunidad.
+ *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
  * función sin el secreto ni manda pedidos a otra región.
@@ -28,8 +35,9 @@
  * propio de Cloudflare son las dos piezas de `env` que se describen abajo.
  */
 import {
-  CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARTES_DE_LA_RED_IPV6, PREFIJO_DE_LA_API,
-  PROTOCOLO_DE_LA_API, SEGURIDAD_DE_LAS_PAGINAS, SIN_IP, SOLO_CON_CIFRADO, VARIABLES,
+  ARCHIVOS_DE_LA_COMUNIDAD, CAMINOS_DE_ENTRAR, COOKIE_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN,
+  PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PROTOCOLO_DE_LA_API, SEGURIDAD_DE_LA_COMUNIDAD,
+  SEGURIDAD_DE_LAS_PAGINAS, SIN_IP, SOLO_CON_CIFRADO, VARIABLES,
 } from "./configuracion.ts";
 
 /** Los archivos fijos del Worker (Workers static assets, el enlace ASSETS). */
@@ -40,6 +48,12 @@ export interface ArchivosFijos {
 /** Un enlace de límite de velocidad de Workers (rate limiting binding). */
 export interface Freno {
   limit(opciones: { readonly key: string }): Promise<{ readonly success: boolean }>;
+}
+
+/** Donde se guardan las páginas iguales para todos: la caché del centro de datos (Cache API, caches.default). */
+export interface Guardado {
+  match(pedido: Request): Promise<Response | undefined>;
+  put(pedido: Request, respuesta: Response): Promise<void>;
 }
 
 /** Lo que Cloudflare le entrega al Worker. Todo se revisa antes de usarlo. */
@@ -53,6 +67,8 @@ export interface Configuracion {
   readonly funcion: URL;
   readonly region: string;
   readonly secreto: string;
+  /** El nombre de la dirección de la comunidad, o null si este Worker no la atiende. */
+  readonly comunidad: string | null;
 }
 
 export type LecturaDelEntorno = { readonly ok: true; readonly valor: Configuracion } | { readonly ok: false; readonly faltas: readonly string[] };
@@ -63,6 +79,11 @@ const tieneLimit = (valor: unknown): valor is Freno =>
   typeof valor === "object" && valor !== null && typeof (valor as { limit?: unknown }).limit === "function";
 const texto = (valor: unknown): string => (typeof valor === "string" ? valor.trim() : "");
 const REGION = /^[a-z]{2}-[a-z]+-[0-9]$/;
+// Un nombre de dirección, en minúsculas y con al menos un punto (comunidad.coddvisor.com).
+const NOMBRE_DE_DIRECCION = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+
+/** Si un texto es el nombre de una dirección, como lo pide la variable de la comunidad. */
+export const esNombreDeDireccion = (texto: string): boolean => NOMBRE_DE_DIRECCION.test(texto);
 
 /** Revisa el entorno. Las faltas nombran la variable, nunca su valor. */
 export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
@@ -93,10 +114,16 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
     faltas.push(`${VARIABLES.secreto}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
   }
 
+  // La comunidad es opcional; si está, tiene que ser un nombre de dirección.
+  const comunidad = texto(env[VARIABLES.comunidad]);
+  if (comunidad !== "" && !NOMBRE_DE_DIRECCION.test(comunidad)) {
+    faltas.push(`${VARIABLES.comunidad}: no es el nombre de una dirección (comunidad.ejemplo.test)`);
+  }
+
   if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeEntrar)) {
     return { ok: false, faltas };
   }
-  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, funcion, region, secreto } };
+  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, funcion, region, secreto, comunidad: comunidad === "" ? null : comunidad } };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -164,10 +191,10 @@ export function claveDelFreno(ip: string): string {
   return `${partes.slice(0, PARTES_DE_LA_RED_IPV6).map((p) => p.toString(16).padStart(4, "0")).join(":")}::/${String(PARTES_DE_LA_RED_IPV6 * 16)}`;
 }
 
-/** La dirección de la función para un camino de /api: la de la función, más el camino y la consulta. */
-export function direccionEnLaFuncion(funcion: URL, pedida: URL): URL {
+/** La dirección de la función para un camino: la de la función, más el prefijo (si hay), el camino y la consulta. */
+export function direccionEnLaFuncion(funcion: URL, pedida: URL, prefijo = ""): URL {
   const destino = new URL(funcion.href);
-  destino.pathname = `${destino.pathname.replace(/\/+$/, "")}${pedida.pathname}`;
+  destino.pathname = `${destino.pathname.replace(/\/+$/, "")}${prefijo}${pedida.pathname}`;
   destino.search = pedida.search;
   return destino;
 }
@@ -223,7 +250,7 @@ async function pasaElFreno(freno: Freno, clave: string, nombre: string, anotar: 
 }
 
 /** Lo que se le manda a la función: el mismo pedido, con lo del contrato puesto por el repartidor. */
-async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion, ip: string): Promise<Request | null> {
+async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion, ip: string, prefijo = ""): Promise<Request | null> {
   const encabezados = new Headers(pedido.headers);
   for (const nombre of NO_SE_REENVIAN) encabezados.delete(nombre);
   encabezados.set(ENCABEZADOS.region, configuracion.region);
@@ -233,7 +260,7 @@ async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion
   const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido);
   if (!sinCuerpo && cuerpo === null) return null;
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
-  return new Request(direccionEnLaFuncion(configuracion.funcion, new URL(pedido.url)), {
+  return new Request(direccionEnLaFuncion(configuracion.funcion, new URL(pedido.url), prefijo), {
     method: pedido.method,
     headers: encabezados,
     redirect: "manual",
@@ -246,6 +273,97 @@ export interface OpcionesDelRepartidor {
   readonly anotar?: (mensaje: string) => void;
   /** El fetch con que se llama a la función. En el Worker, el de Cloudflare. */
   readonly pedirALaFuncion?: (pedido: Request) => Promise<Response>;
+  /** Donde se guardan las páginas de la comunidad que son iguales para todos. Sin él, no se guarda nada. */
+  readonly guardado?: Guardado;
+}
+
+// ---------------------------------------------------------------------------
+// La comunidad
+// ---------------------------------------------------------------------------
+
+const esArchivoDeLaComunidad = (camino: string): boolean => ARCHIVOS_DE_LA_COMUNIDAD.some((prefijo) => camino.startsWith(prefijo));
+
+/** La respuesta con lo que toda página de la comunidad lleva: su política de seguridad y solo con cifrado. */
+function conSeguridadDeLaComunidad(respuesta: Response): Response {
+  const copia = new Response(respuesta.body, respuesta);
+  for (const [nombre, valor] of Object.entries({ ...SEGURIDAD_DE_LA_COMUNIDAD, ...SOLO_CON_CIFRADO })) copia.headers.set(nombre, valor);
+  return copia;
+}
+
+/** Si el pedido trae la cookie de la comunidad: entonces la página puede ser de alguien en particular. */
+function traeLaCookie(pedido: Request): boolean {
+  const cookies = pedido.headers.get("cookie") ?? "";
+  return cookies.split(";").some((c) => c.trim().startsWith(`${COOKIE_DE_LA_COMUNIDAD}=`));
+}
+
+const S_MAXAGE = /(?:^|,)\s*s-maxage=(\d+)/i;
+const SE_PUEDEN_GUARDAR: ReadonlySet<number> = new Set([200, 404, 410]);
+
+/**
+ * Por cuántos segundos se puede guardar una respuesta de la función, o 0. Solo
+ * lo que ella marca para cachés compartidas (s-maxage), sin cookies que poner,
+ * y nunca más que el tope.
+ */
+function segundosParaGuardar(respuesta: Response): number {
+  if (!SE_PUEDEN_GUARDAR.has(respuesta.status) || respuesta.headers.has("set-cookie")) return 0;
+  const marca = S_MAXAGE.exec(respuesta.headers.get("cache-control") ?? "");
+  const segundos = marca === null ? 0 : Number(marca[1]);
+  return Math.min(segundos, LIMITES_DEL_REPARTIDOR.guardarComoMuchoS);
+}
+
+/**
+ * Un pedido a la dirección de la comunidad. Sus archivos fijos no suelen llegar
+ * aquí (los sirve Cloudflare); si llegan, salen igual de los archivos.
+ */
+async function repartirLaComunidad(pedido: Request, configuracion: Configuracion, opciones: Required<Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion">> & OpcionesDelRepartidor): Promise<Response> {
+  const direccion = new URL(pedido.url);
+  if (direccion.protocol !== PROTOCOLO_DE_LA_API) {
+    // Sin cifrar: a la misma página por https, si es para leer; si no, no sigue.
+    if (pedido.method !== "GET" && pedido.method !== "HEAD") return fallo(403, ERRORES.sinCifrar);
+    const segura = new URL(direccion.href);
+    segura.protocol = PROTOCOLO_DE_LA_API;
+    return new Response(null, { status: 301, headers: { location: segura.href, "cache-control": "no-store" } });
+  }
+  if (esArchivoDeLaComunidad(direccion.pathname)) return conSeguridadDeLaComunidad(await configuracion.paginas.fetch(pedido));
+
+  const guardable = pedido.method === "GET" && !traeLaCookie(pedido) && opciones.guardado !== undefined;
+  // Lo guardado se busca por la dirección sola: sin cookies ni encabezados de nadie.
+  const clave = new Request(direccion.href, { method: "GET" });
+  if (guardable && opciones.guardado !== undefined) {
+    try {
+      const guardada = await opciones.guardado.match(clave);
+      if (guardada !== undefined) return conSeguridadDeLaComunidad(guardada);
+    } catch (error) {
+      opciones.anotar(`Lo guardado no respondió: ${error instanceof Error ? error.name : "error"}`);
+    }
+  }
+
+  const ip = ipDe(pedido);
+  const ancho = await pasaElFreno(configuracion.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, opciones.anotar);
+  if (ancho === null) return fallo(503, ERRORES.interno);
+  if (!ancho) return fallo(429, ERRORES.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
+
+  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD);
+  if (reenviado === null) return fallo(413, ERRORES.largo);
+  let respuesta: Response;
+  try {
+    respuesta = await opciones.pedirALaFuncion(reenviado);
+  } catch (error) {
+    opciones.anotar(`La función no respondió: ${error instanceof Error ? error.name : "error"}`);
+    return fallo(502, ERRORES.interno);
+  }
+  const copia = conSeguridadDeLaComunidad(respuesta);
+  const segundos = guardable ? segundosParaGuardar(copia) : 0;
+  if (segundos > 0 && opciones.guardado !== undefined) {
+    const paraGuardar = copia.clone();
+    paraGuardar.headers.set("cache-control", `public, max-age=0, s-maxage=${String(segundos)}`);
+    try {
+      await opciones.guardado.put(clave, paraGuardar);
+    } catch (error) {
+      opciones.anotar(`No se pudo guardar la página: ${error instanceof Error ? error.name : "error"}`);
+    }
+  }
+  return copia;
 }
 
 /** Atiende un pedido que llegó al Worker. */
@@ -259,7 +377,13 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
   }
   const configuracion = lectura.valor;
   const direccion = new URL(pedido.url);
+  if (configuracion.comunidad !== null && direccion.hostname === configuracion.comunidad) {
+    return await repartirLaComunidad(pedido, configuracion, { ...opciones, anotar, pedirALaFuncion });
+  }
   const camino = direccion.pathname;
+  // La raíz del panel lleva a entrar. Antes lo hacía el archivo _redirects, que
+  // no se aplica a lo que responde el Worker.
+  if (camino === "/") return new Response(null, { status: 303, headers: { location: PORTADA_DEL_PANEL, "cache-control": "no-store", ...SOLO_CON_CIFRADO } });
   if (!esDeLaApi(camino)) return servirPagina(pedido, configuracion.paginas);
   // Sin cifrar, la contraseña ya viajó en claro hasta aquí; al menos no sigue.
   if (direccion.protocol !== PROTOCOLO_DE_LA_API) return fallo(403, ERRORES.sinCifrar);

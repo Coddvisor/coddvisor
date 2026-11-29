@@ -24,6 +24,12 @@ export const VARIABLES = {
   region: "CODDVISOR_FUNCION_REGION",
   /** El secreto que la función exige para creer que el pedido viene del repartidor. */
   secreto: "CODDVISOR_REPARTIDOR_SECRETO",
+  /**
+   * La dirección de la comunidad (comunidad.coddvisor.com), solo el nombre. Es
+   * opcional: sin ella, el Worker atiende solo app.coddvisor.com, como antes
+   * (comunidad-etapa-2.md, sección 1).
+   */
+  comunidad: "CODDVISOR_COMUNIDAD_DIRECCION",
 } as const;
 
 /**
@@ -53,6 +59,30 @@ export const NO_SE_REENVIAN: readonly string[] = [ENCABEZADOS.secreto, ENCABEZAD
 export const PREFIJO_DE_LA_API = "/api/";
 
 /**
+ * El camino con que el Worker le pasa a la función lo de la comunidad: la
+ * página «/hilo/...» de comunidad.coddvisor.com llega como «/comunidad/hilo/...».
+ * Es el mismo del servicio (aplicaciones/servicio/comunidad/rutas.ts); una
+ * prueba exige que digan igual. Así ninguna página de la comunidad sale por
+ * app.coddvisor.com, ni una ruta de /api por la comunidad.
+ */
+export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
+
+/**
+ * Lo que la comunidad sirve de los archivos fijos, sin pasar por la función:
+ * sus estilos, los colores y los logos. El resto de su dirección son páginas.
+ */
+export const ARCHIVOS_DE_LA_COMUNIDAD: readonly string[] = ["/comunidad/", "/marca/", "/diseno/"];
+
+/** Adonde lleva la raíz de app.coddvisor.com: a entrar, como hacía el archivo _redirects. */
+export const PORTADA_DEL_PANEL = "/entrar/";
+
+/**
+ * La cookie de la comunidad (sección 2). Una página pedida con ella puede ser
+ * de alguien en particular: no se guarda ni se sirve de lo guardado.
+ */
+export const COOKIE_DE_LA_COMUNIDAD = "__Host-coddvisor-comunidad";
+
+/**
  * Los caminos del freno corto: entrar (contraseña, Google, segundo paso) y
  * abrir un negocio (el permiso de alta, la cuenta). Son los que un programa
  * prueba a la fuerza. Cada uno vale solo (`/api/abrir`, la ruta que abre el
@@ -75,6 +105,29 @@ export const SEGURIDAD_DE_LAS_PAGINAS: Readonly<Record<string, string>> = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "same-origin",
   "cache-control": "no-cache",
+};
+
+/**
+ * Las páginas de la comunidad: sin programas, nada de afuera y solo sus estilos
+ * e imágenes. Las pone también el servicio; el Worker las pone otra vez, por si
+ * una respuesta llega sin ellas.
+ */
+export const SEGURIDAD_DE_LA_COMUNIDAD: Readonly<Record<string, string>> = {
+  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+};
+
+/**
+ * Las páginas de la oficina, si alguien las pide por la dirección de la
+ * comunidad: los archivos fijos no saben de direcciones y las entregan igual.
+ * Con «sandbox», el navegador las trata como de ningún sitio: un error en una
+ * página de la oficina no llega a lo que la comunidad guarda en el navegador
+ * (las llaves de lo sin firma). Y Google no las guarda.
+ */
+export const OFICINA_FUERA_DE_SU_DIRECCION: Readonly<Record<string, string>> = {
+  "content-security-policy": "sandbox",
+  "x-robots-tag": "noindex",
 };
 
 /**
@@ -111,6 +164,12 @@ export const LIMITES_DEL_REPARTIDOR = {
   esperaTrasElFrenoS: 60,
   /** El secreto compartido más corto que se acepta (43 caracteres son 32 bytes en base64url). */
   largoMinimoDelSecreto: 43,
+  /**
+   * Lo más que se guarda una página de la comunidad que es igual para todos, en
+   * segundos, aunque la función pida más (sección 1: algo retirado sigue a la
+   * vista como mucho esto).
+   */
+  guardarComoMuchoS: 60,
 } as const;
 
 /**

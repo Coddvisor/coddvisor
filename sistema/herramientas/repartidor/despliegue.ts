@@ -17,7 +17,9 @@ import { copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FRENOS, PREFIJO_DE_LA_API, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER } from '../../aplicaciones/repartidor/publico.ts';
+import {
+  ARCHIVOS_DE_LA_COMUNIDAD, esNombreDeDireccion, FRENOS, OFICINA_FUERA_DE_SU_DIRECCION, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
+} from '../../aplicaciones/repartidor/publico.ts';
 // La dirección de la función y la forma del proyecto y de la región salen del
 // mismo lugar que usa «Desplegar el servicio» para comprobarla.
 import { DEL_ENTORNO, direccionDeLaFuncion, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO } from '../desplegar/supabase.ts';
@@ -36,6 +38,11 @@ export const VARIABLES = {
   tokenDeCloudflare: 'CLOUDFLARE_API_TOKEN',
   /** La cuenta de Cloudflare (no es secreto). Lo lee Wrangler con este nombre. */
   cuentaDeCloudflare: 'CLOUDFLARE_ACCOUNT_ID',
+  /**
+   * La dirección de la comunidad (no es secreto), con el mismo nombre que la
+   * variable del Worker. Opcional: sin ella, el Worker atiende solo el panel.
+   */
+  direccionDeLaComunidad: DEL_WORKER.comunidad,
 } as const;
 
 export const DESPLIEGUE = {
@@ -95,10 +102,30 @@ async function copiarCarpeta(desde: string, hacia: string, recursiva: boolean, f
   return copiados;
 }
 
-/** El archivo _headers: los encabezados de seguridad en toda página (developers.cloudflare.com/workers/static-assets/headers/). */
-export function textoDeLosEncabezados(): string {
-  const lineas = Object.entries({ ...SEGURIDAD_DE_LAS_PAGINAS, ...SOLO_CON_CIFRADO }).map(([nombre, valor]) => `  ${nombre}: ${valor}`);
-  return `# Lo arma herramientas/repartidor/despliegue.ts desde SEGURIDAD_DE_LAS_PAGINAS y SOLO_CON_CIFRADO. No se edita a mano.\n/*\n${lineas.join('\n')}\n`;
+/** Las carpetas de lo armado que sirven los archivos fijos de la comunidad: sus estilos, los colores y los logos. */
+const DE_LA_COMUNIDAD = new Set(ARCHIVOS_DE_LA_COMUNIDAD.map((prefijo) => prefijo.replace(/^\/|\/$/g, '')));
+
+/** La dirección de la comunidad, si viene: tiene que ser el nombre de una dirección. */
+export function revisarComunidad(direccion: string | null): string | null {
+  if (direccion === null || direccion.trim() === '') return null;
+  if (!esNombreDeDireccion(direccion.trim())) throw new Error(`${VARIABLES.direccionDeLaComunidad} no es el nombre de una dirección (comunidad.ejemplo.test).`);
+  return direccion.trim();
+}
+
+/**
+ * El archivo _headers: los encabezados de seguridad en toda página
+ * (developers.cloudflare.com/workers/static-assets/headers/). Si hay comunidad,
+ * las carpetas de la oficina, pedidas por su dirección, salen aisladas
+ * (OFICINA_FUERA_DE_SU_DIRECCION): los archivos fijos no saben de direcciones.
+ */
+export function textoDeLosEncabezados(comunidad: string | null = null, carpetas: readonly string[] = []): string {
+  const bloque = (camino: string, encabezados: Readonly<Record<string, string>>): string =>
+    `${camino}\n${Object.entries(encabezados).map(([nombre, valor]) => `  ${nombre}: ${valor}`).join('\n')}\n`;
+  const partes = [bloque('/*', { ...SEGURIDAD_DE_LAS_PAGINAS, ...SOLO_CON_CIFRADO })];
+  if (comunidad !== null) {
+    for (const carpeta of carpetas.filter((c) => !DE_LA_COMUNIDAD.has(c))) partes.push(bloque(`https://${comunidad}/${carpeta}/*`, OFICINA_FUERA_DE_SU_DIRECCION));
+  }
+  return `# Lo arma herramientas/repartidor/despliegue.ts desde SEGURIDAD_DE_LAS_PAGINAS y SOLO_CON_CIFRADO. No se edita a mano.\n${partes.join('')}`;
 }
 
 /** El archivo _redirects: la raíz lleva a entrar, como en el modo de prueba local. */
@@ -106,8 +133,16 @@ export function textoDeLasRedirecciones(): string {
   return '# Lo arma herramientas/repartidor/despliegue.ts. No se edita a mano.\n/ /entrar/ 303\n';
 }
 
-/** La configuración de Wrangler, con caminos absolutos para que no dependa de dónde se corre. */
-export function configuracionDeWrangler({ sistema, paginas, proyecto, region }: { sistema: string; paginas: string; proyecto: string; region: string }): Record<string, unknown> {
+/**
+ * La configuración de Wrangler, con caminos absolutos para que no dependa de
+ * dónde se corre. El Worker corre primero en todo menos en las carpetas de
+ * archivos fijos: así la portada de la comunidad llega a la función, y las
+ * páginas, los estilos y los logos siguen saliendo gratis, sin correrlo. Las
+ * reglas de Cloudflare miran solo el camino, nunca la dirección: lo que es de
+ * cada dirección lo decide el Worker.
+ */
+export function configuracionDeWrangler({ sistema, paginas, proyecto, region, comunidad = null, carpetasFijas = [] }: { sistema: string; paginas: string; proyecto: string; region: string; comunidad?: string | null; carpetasFijas?: readonly string[] }): Record<string, unknown> {
+  const direccionDeLaComunidad = revisarComunidad(comunidad);
   return {
     name: DESPLIEGUE.nombre,
     main: path.join(sistema, 'aplicaciones/repartidor/publico.ts'),
@@ -119,8 +154,8 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region }: 
     assets: {
       directory: paginas,
       binding: DEL_WORKER.paginas,
-      // Las páginas no corren el Worker: son gratis y no cuentan para el tope diario.
-      run_worker_first: [`${PREFIJO_DE_LA_API}*`],
+      // Las carpetas de archivos fijos no corren el Worker: son gratis y no cuentan para el tope diario.
+      run_worker_first: ['/*', ...[...carpetasFijas].sort().map((c) => `!/${c}/*`)],
       html_handling: 'auto-trailing-slash',
       not_found_handling: 'none',
     },
@@ -132,12 +167,13 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region }: 
     vars: {
       [DEL_WORKER.funcion]: direccionDeLaFuncion(revisarProyecto(proyecto)),
       [DEL_WORKER.region]: revisarRegion(region),
+      ...(direccionDeLaComunidad === null ? {} : { [DEL_WORKER.comunidad]: direccionDeLaComunidad }),
     },
   };
 }
 
 /** Arma en `salida` las páginas (salida/paginas) y la configuración (salida/wrangler.json). */
-export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, region }: { sistema?: string; salida: string; proyecto: string; region: string }): Promise<{ configuracion: string; paginas: string; archivos: string[] }> {
+export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, region, comunidad = null }: { sistema?: string; salida: string; proyecto: string; region: string; comunidad?: string | null }): Promise<{ configuracion: string; paginas: string; archivos: string[] }> {
   const paginas = path.join(salida, 'paginas');
   await rm(paginas, { recursive: true, force: true });
   const archivos: string[] = [];
@@ -145,10 +181,13 @@ export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, r
     const filtro = c.desde.startsWith('../marca') ? DE_LA_MARCA : (): boolean => true;
     archivos.push(...await copiarCarpeta(path.join(sistema, c.desde), path.join(paginas, c.hacia), c.recursiva, filtro));
   }
-  await writeFile(path.join(paginas, '_headers'), textoDeLosEncabezados());
+  // Las carpetas de primer nivel de lo armado: las que sirven los archivos fijos sin el Worker.
+  const carpetasFijas = (await readdir(paginas, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
+  const direccionDeLaComunidad = revisarComunidad(comunidad);
+  await writeFile(path.join(paginas, '_headers'), textoDeLosEncabezados(direccionDeLaComunidad, carpetasFijas));
   await writeFile(path.join(paginas, '_redirects'), textoDeLasRedirecciones());
   const configuracion = path.join(salida, 'wrangler.json');
-  await writeFile(configuracion, `${JSON.stringify(configuracionDeWrangler({ sistema, paginas, proyecto, region }), null, 2)}\n`);
+  await writeFile(configuracion, `${JSON.stringify(configuracionDeWrangler({ sistema, paginas, proyecto, region, comunidad: direccionDeLaComunidad, carpetasFijas }), null, 2)}\n`);
   return { configuracion, paginas, archivos: archivos.map((a) => path.relative(paginas, a).split(path.sep).join('/')) };
 }
 
