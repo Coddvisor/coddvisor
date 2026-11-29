@@ -226,6 +226,26 @@ test('cuando no corresponde CTS, la cuenta de abajo no se queda con la del régi
   assert.equal(p.de('[data-tres]').hidden, true);
 });
 
+test('la pantalla: cuando no hay depósito, un solo porqué, el que manda', () => {
+  // La microempresa inscrita nunca deposita CTS: aunque haya entrado en abril, no se le dice que deposite
+  // en noviembre. La revisión independiente lo encontró en el arreglo del primer mes.
+  const p = pagina();
+  p.elegir({ modo: 'entro', regimen: 'micro' });
+  p.escribir({ ingreso: '2027-04-10' });
+  assert.equal(p.r('cts'), 'S/ 0.00');
+  assert.equal(p.r('frase'), 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.');
+  // Si ya trabajaba antes de la inscripción, conserva el régimen general: entonces sí, va en noviembre.
+  p.escribir({ antes: true });
+  assert.match(p.r('frase'), /^Todavía no cumple un mes de trabajo/);
+  // Con más faltas que días, no queda tiempo que depositar: no es un depósito «completo».
+  p.escribir({ antes: false });
+  p.elegir({ modo: 'completo', regimen: 'general' });
+  p.escribir({ faltas: '200' });
+  assert.equal(p.r('cts'), 'S/ 0.00');
+  assert.equal(p.r('frase'), 'Con esas faltas no queda tiempo trabajado en el semestre: no hay CTS que depositar.');
+  assert.equal(p.de('[data-uno]').hidden, true);
+});
+
 test('la pantalla: entró el 10 de abril, así que en mayo no deposita nada', () => {
   // Antes, la página pedía depositar S/ 87.50 hasta el 17 de mayo por esos 21 días.
   const p = pagina();

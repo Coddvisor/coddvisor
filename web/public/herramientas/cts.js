@@ -16,8 +16,10 @@
   var form = document.getElementById('cts');
   if (!form || !L) return;
 
-  var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027', siguiente: 'noviembre de 2027' };
+  var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027' };
   var GRATI = { desde: '2026-07-01', hasta: '2026-12-31' }; // semestre de la gratificación de diciembre
+  // El depósito siguiente, seis meses después: ahí va lo que todavía no se deposita en este.
+  var siguiente = (function () { var d = L.masMeses(L.fecha(SEMESTRE.deposito), 6); return L.MESES[d.getMonth()] + ' de ' + d.getFullYear(); })();
 
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
@@ -53,9 +55,9 @@
     var mensual = sueldo + asig + L.promedioRegular(L.centimos(el('extras').value), el('extras3').checked);
 
     // Tiempo trabajado dentro del semestre, menos las faltas, y meses de la gratificación de diciembre
-    var ingreso = modo === 'entro' ? el('ingreso').value : '', cese = modo === 'cese' ? el('cese').value : '';
-    var t = L.tiempoEnPeriodo({ desde: SEMESTRE.desde, hasta: SEMESTRE.hasta, ingreso: ingreso, cese: cese, faltas: L.entero(el('faltas').value) });
-    var mesesGrati = Math.min(6, L.tiempoEnPeriodo({ desde: GRATI.desde, hasta: GRATI.hasta, ingreso: ingreso }).meses);
+    var fechaIngreso = modo === 'entro' ? el('ingreso').value : '', fechaCese = modo === 'cese' ? el('cese').value : '';
+    var t = L.tiempoEnPeriodo({ desde: SEMESTRE.desde, hasta: SEMESTRE.hasta, ingreso: fechaIngreso, cese: fechaCese, faltas: L.entero(el('faltas').value) });
+    var mesesGrati = Math.min(6, L.tiempoEnPeriodo({ desde: GRATI.desde, hasta: GRATI.hasta, ingreso: fechaIngreso }).meses);
 
     var d = { mensual: mensual, t: t, mesesGrati: mesesGrati, grati: gratiTocada ? L.centimos(el('grati').value) : null };
 
@@ -68,14 +70,18 @@
     $('[data-tres]').hidden = !noSabe;
     $('[data-uno]').hidden = noSabe;
 
+    // Cuando no hay depósito, un solo porqué, el primero que aplica: sin jornada de 4 horas o sin sueldo;
+    // la microempresa, que nunca deposita; quien todavía no cumple un mes (D.S. 004-97-TR, art. 9); y
+    // quien no tiene tiempo que contar, porque sus faltas lo cubren todo.
     var sinJornada = !el('horas4').checked;
-    if (sinJornada || sueldo === 0) {
-      L.sinMonto(form, r('cts'), sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.' : 'Escriba el sueldo para ver el depósito.');
-      return L.fichas(form);
-    }
-
-    if (ingreso && !L.cumpleMes(ingreso, SEMESTRE.hasta)) {
-      L.sinMonto(form, r('cts'), 'Todavía no cumple un mes de trabajo: este tiempo se deposita en ' + SEMESTRE.siguiente + ', junto con el semestre que viene.');
+    var porque = sinJornada ? 'Con menos de 4 horas diarias en promedio, no corresponde CTS.'
+      : sueldo === 0 ? 'Escriba el sueldo para ver el depósito.'
+      : !noSabe && regimen === 'micro' ? 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.'
+      : fechaIngreso && !L.cumpleMes(fechaIngreso, SEMESTRE.hasta) ? 'Todavía no cumple un mes de trabajo: este tiempo se deposita en ' + siguiente + ', junto con el semestre que viene.'
+      : !t.meses && !t.dias ? 'Con esas faltas no queda tiempo trabajado en el semestre: no hay CTS que depositar.'
+      : '';
+    if (porque) {
+      L.sinMonto(form, r('cts'), porque);
       return L.fichas(form);
     }
 
@@ -93,10 +99,6 @@
     }
 
     var x = ctsPara(regimen, d);
-    if (!x) {
-      L.sinMonto(form, r('cts'), 'La microempresa inscrita en el REMYPE no deposita CTS. Si no está inscrita, paga como el régimen general.');
-      return L.fichas(form);
-    }
     var mitad = regimen === 'pequena';
     L.contar(r('cts'), x.total);
     r('frase').textContent = (antes && regSel !== 'general' ? 'Con el régimen general, porque ya trabajaba antes de la inscripción. ' : '') +

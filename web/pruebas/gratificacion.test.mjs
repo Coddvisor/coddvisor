@@ -164,6 +164,8 @@ test('la pantalla: pequeña empresa, y quien ya trabajaba antes de la inscripci�
   p.elegir({ regimen: 'micro' });
   assert.equal(p.r('total'), 'S/ 0.00');
   assert.equal(p.r('frase'), 'La microempresa inscrita en el REMYPE no paga gratificación. Si no está inscrita, paga como el régimen general.');
+  assert.equal(p.de('[data-uno]').hidden, true, 'como en la CTS: debajo no queda una cuenta en ceros');
+  assert.equal(p.de('[data-barra-n]').textContent, 'S/ 0.00');
 });
 
 test('borrar el sueldo mientras el número grande cuenta deja S/ 0.00, no la cifra de antes', () => {

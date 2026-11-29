@@ -54,15 +54,17 @@
       return L.fichas(form);
     }
 
+    // La microempresa inscrita no paga: S/ 0.00 y el porqué, como en la CTS, sin una cuenta en ceros debajo.
+    if (regimen === 'micro') {
+      L.sinMonto(form, r('total'), 'La microempresa inscrita en el REMYPE no paga gratificación. Si no está inscrita, paga como el régimen general.');
+      return L.fichas(form);
+    }
+
     var x = L.gratificacion({ regimen: regimen, base: d.base, meses: d.meses, faltas: d.faltas, eps: d.eps });
     L.contar(r('total'), x.total * personas);
     pintarBarra(L.soles(x.total * personas));
-    if (regimen === 'micro') {
-      r('frase').textContent = 'La microempresa inscrita en el REMYPE no paga gratificación. Si no está inscrita, paga como el régimen general.';
-    } else {
-      r('frase').textContent = (antes && regSel !== 'general' ? 'Con el régimen general, porque ya trabajaba antes de la inscripción. ' : '') +
-        (personas > 1 ? 'Por ' + personas + ' personas, ' + L.soles(x.total) + ' a cada una. ' : '') + 'Sin descontar AFP, ONP ni EsSalud.';
-    }
+    r('frase').textContent = (antes && regSel !== 'general' ? 'Con el régimen general, porque ya trabajaba antes de la inscripción. ' : '') +
+      (personas > 1 ? 'Por ' + personas + ' personas, ' + L.soles(x.total) + ' a cada una. ' : '') + 'Sin descontar AFP, ONP ni EsSalud.';
     r('base').textContent = L.soles(d.base);
     r('grati').textContent = L.soles(x.grati);
     r('bonif-tasa').textContent = pct;
@@ -71,8 +73,7 @@
     r('base-det').textContent = 'Sueldo ' + L.soles(sueldo) + (asig ? ' + asignación ' + L.soles(asig) : '') +
       (prom ? ' + horas extra ' + L.soles(prom) : '') + (extras && !prom ? '. Las horas extra no entran: se pagaron en menos de 3 meses.' : '.');
     var mitad = regimen === 'pequena';
-    r('cuenta').innerHTML = regimen === 'micro' ? 'Microempresa inscrita: no corresponde.' :
-      (mitad ? 'Pequeña empresa: la mitad.<br>' : '') +
+    r('cuenta').innerHTML = (mitad ? 'Pequeña empresa: la mitad.<br>' : '') +
       L.numero(d.base) + ' ÷ 6 × ' + d.meses + (mitad ? ' ÷ 2' : '') + (d.faltas ? ' − faltas' : '') + ' = <span class="ce">' + L.numero(x.grati) + '</span>' +
       '<br>' + L.numero(x.grati) + ' × ' + pct + ' = <span class="ce">' + L.numero(x.bonif) + '</span>' +
       '<br>Total: <span class="am">' + L.numero(x.total) + '</span>';
