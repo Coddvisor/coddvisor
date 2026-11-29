@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { LIMITES_DE_CONFIGURACION } from "#modulos/configuracion";
 import { abrirNegocio, campoTexto, campoTextoOpcional, campoUuid, LIMITES_DE_IDENTIDAD } from "#modulos/identidad";
+import { AVISO_DE_PRIVACIDAD } from "../aviso.ts";
 import { COOKIES } from "../rutas/http.ts";
 import { PAGINAS, RUTAS } from "../rutas/rutas.ts";
 import { TURNSTILE_DE_PRUEBA } from "./turnstile-falso.ts";
@@ -113,6 +114,14 @@ describe("la cuenta nueva", () => {
     // Todavía no tiene negocios: la lista vacía ofrece abrir uno.
     const lista = await json(await pedir(RUTAS.negocios, { jarro }));
     assert.deepEqual(lista["negocios"], []);
+  });
+
+  it("guarda la versión del aviso de privacidad que regía al nacer, en la misma transacción", async () => {
+    await cuentaNueva();
+    const nueva = m.proveedor.altas.at(-1);
+    assert.ok(nueva);
+    const [fila] = await filas("select aviso_version from control.cuenta where proveedor_cuenta_id = $1", [nueva.proveedor]);
+    assert.equal(fila?.["aviso_version"], AVISO_DE_PRIVACIDAD.version);
   });
 
   it("una vuelta sin el estado de la ida no crea nada", async () => {

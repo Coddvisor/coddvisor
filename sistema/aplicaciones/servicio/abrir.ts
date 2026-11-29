@@ -18,7 +18,8 @@
  */
 import { err, esUuidV7, ok, type Result, type RechazoDelIdentificadorTributario } from "#nucleo";
 import { LIMITES_DE_CONFIGURACION, listarRegimenes, listarRubros, type RubroParaElegir } from "#modulos/configuracion";
-import { abrirNegocioNuevo, detallarRubro, gastarCupos, leerCuenta, permitirAlta, registrarCuenta, verificarPase, type IdsDelNegocioNuevo, type RechazoAlAbrirUnNegocio, type UsoDeCupo } from "#modulos/identidad";
+import { abrirNegocioNuevo, anotarAvisoDePrivacidad, detallarRubro, gastarCupos, leerCuenta, permitirAlta, registrarCuenta, verificarPase, type IdsDelNegocioNuevo, type RechazoAlAbrirUnNegocio, type UsoDeCupo } from "#modulos/identidad";
+import { AVISO_DE_PRIVACIDAD } from "./aviso.ts";
 import { prestar } from "./base/conexion.ts";
 import { LIMITES_DEL_SERVICIO } from "./configuracion.ts";
 import type { Piezas, RechazoAlEntrar } from "./entrar.ts";
@@ -111,9 +112,18 @@ export async function permitirLaAlta(piezas: Piezas, correo: string, cupos: read
   });
 }
 
-/** Registra en Coddvisor la cuenta que el proveedor acaba de crear. Se puede repetir. */
+/**
+ * Registra en Coddvisor la cuenta que el proveedor acaba de crear y, en la
+ * misma transacción, la versión del aviso de privacidad que rige hoy. La base
+ * la anota solo si la cuenta nació en esta transacción: la de quien vuelve a
+ * pasar por el alta queda como estaba. Se puede repetir.
+ */
 export async function registrarLaCuentaNueva(piezas: Piezas, alta: DatosDelAlta): Promise<string> {
-  return await prestar(piezas.repartidor, async (t) => await registrarCuenta(t, piezas.firmar, { cuenta: nuevoUuid7(piezas.reloj), ...alta }));
+  return await prestar(piezas.repartidor, async (t) => {
+    const cuenta = await registrarCuenta(t, piezas.firmar, { cuenta: nuevoUuid7(piezas.reloj), ...alta });
+    await anotarAvisoDePrivacidad(t, piezas.firmar, { cuenta, avisoVersion: AVISO_DE_PRIVACIDAD.version });
+    return cuenta;
+  });
 }
 
 // ---------------------------------------------------------------------------
