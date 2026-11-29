@@ -37,10 +37,12 @@
  *   que ella dice (ENCABEZADOS.tipo): Supabase cambia el de las páginas. Lo que
  *   marca como igual para todos (s-maxage, sin private ni no-store) se guarda
  *   hasta 60 segundos en el centro de datos, después de responder, y nunca para
- *   quien trae una cookie de Coddvisor; un HEAD también sale de ahí. Si un freno
- *   corta, la función no responde o en su lugar responde Supabase con su propia
- *   falla (PRIMER_ESTADO_DE_FALLA o más, sin el tipo del servicio), quien lee ve
- *   un aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON.
+ *   quien trae una cookie de Coddvisor; un HEAD también sale de ahí, y si no
+ *   estaba guardado se le pide a la función como GET (Supabase no atiende HEAD),
+ *   se guarda igual que un GET y sale sin cuerpo. Si un freno corta, la función
+ *   no responde o en su lugar responde Supabase con su propia falla
+ *   (PRIMER_ESTADO_DE_FALLA o más, sin el tipo del servicio), quien lee ve un
+ *   aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON.
  *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
@@ -299,20 +301,22 @@ async function pasaElFreno(freno: Freno, clave: string, nombre: string, anotar: 
 /**
  * Lo que se le manda a la función: el mismo pedido, con lo del contrato puesto
  * por el repartidor. `pedida` es la dirección que se reenvía (por omisión, la del
- * pedido; en la comunidad, la que dejó solo lo que cambia la página).
+ * pedido; en la comunidad, la que dejó solo lo que cambia la página), y `metodo`
+ * el método con que se pide (por omisión, el del pedido; en la comunidad, un
+ * HEAD se pide como GET).
  */
-async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion, ip: string, prefijo = "", pedida = new URL(pedido.url)): Promise<Request | null> {
+async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
   const encabezados = new Headers(pedido.headers);
   for (const nombre of NO_SE_REENVIAN) encabezados.delete(nombre);
   encabezados.set(ENCABEZADOS.region, configuracion.region);
   encabezados.set(ENCABEZADOS.secreto, configuracion.secreto);
   encabezados.set(ENCABEZADOS.ip, ip);
-  const sinCuerpo = pedido.method === "GET" || pedido.method === "HEAD";
+  const sinCuerpo = metodo === "GET" || metodo === "HEAD";
   const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido);
   if (!sinCuerpo && cuerpo === null) return null;
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
-    method: pedido.method,
+    method: metodo,
     headers: encabezados,
     redirect: "manual",
     ...(cuerpo === null ? {} : { body: cuerpo }),
@@ -509,7 +513,12 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     if (!corto) return await avisoDeLaComunidad(pedido, configuracion.paginas, "demasiados", 429, ERRORES.demasiados, opciones.anotar, esperar);
   }
 
-  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal);
+  // Un HEAD se le pide a la función como GET: Supabase dice qué métodos atienden sus
+  // funciones y no nombra HEAD (supabase.com/docs/guides/functions/status-codes, el
+  // 405, leída el 28-nov-2026). Así la misma página responde igual a un HEAD, esté
+  // guardada o no, y lo que trae se guarda como lo de un GET.
+  const metodo = pedido.method === "HEAD" ? "GET" : pedido.method;
+  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal, metodo);
   if (reenviado === null) return deLaComunidad(fallo(413, ERRORES.largo));
   let respuesta: Response;
   try {
@@ -527,16 +536,19 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", respuesta.status, ERRORES.interno, opciones.anotar);
   }
   const pagina = deLaComunidad(respuesta);
-  // Solo un GET trae el cuerpo que se guarda; un HEAD que no estaba guardado no guarda nada.
-  const segundos = guardado !== undefined && pedido.method === "GET" ? segundosParaGuardar(pagina) : 0;
+  // A un HEAD, la página sin su cuerpo; si se guarda, lo guardado lleva el cuerpo
+  // entero, el que trajo la función con GET. A un GET, su copia.
+  const esHead = pedido.method === "HEAD";
+  const salida = esHead ? new Response(null, pagina) : pagina;
+  const segundos = guardado === undefined ? 0 : segundosParaGuardar(pagina);
   if (segundos > 0 && guardado !== undefined) {
-    const paraGuardar = pagina.clone();
+    const paraGuardar = esHead ? pagina : pagina.clone();
     paraGuardar.headers.set("cache-control", `public, max-age=0, s-maxage=${String(segundos)}`);
     // Con el contexto del Worker, la persona recibe su página sin esperar a que termine de guardarse.
     if (opciones.contexto === undefined) await guardar(guardado, clave, paraGuardar, opciones.anotar);
     else opciones.contexto.waitUntil(guardar(guardado, clave, paraGuardar, opciones.anotar));
   }
-  return pagina;
+  return salida;
 }
 
 /** Atiende un pedido que llegó al Worker. */

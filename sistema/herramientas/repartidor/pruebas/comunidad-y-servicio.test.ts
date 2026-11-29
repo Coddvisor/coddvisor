@@ -132,12 +132,16 @@ function guardadoDePrueba(): Guardado & { guardadas: Map<string, Response> } {
   return { guardadas, match: (p) => Promise.resolve(guardadas.get(p.url)?.clone()), put: (p, r) => { guardadas.set(p.url, r); return Promise.resolve(); } };
 }
 
+/** Los métodos que atiende una función de Supabase (supabase.com/docs/guides/functions/status-codes, el 405). */
+const METODOS_DE_SUPABASE: ReadonlySet<string> = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+
 /**
- * Lo que hace Supabase con un pedido a la función, según su documentación: le
- * entrega el camino que sigue a la función (el arranque,
- * supabase/functions/servicio/index.ts, quita el nombre) y «GET requests that
+ * Lo que hace Supabase con un pedido a la función, según su documentación: a un
+ * método que no está en su lista (HEAD) le responde 405 sin llamarla; a los
+ * demás les entrega el camino que sigue a la función (el arranque,
+ * supabase/functions/servicio/index.ts, quita el nombre), y «GET requests that
  * return text/html will be rewritten to text/plain»
- * (supabase.com/docs/guides/functions/limits, leída el 28-nov-2026).
+ * (supabase.com/docs/guides/functions/limits). Las dos, leídas el 28-nov-2026.
  */
 function supabase(atender: (pedido: Request) => Promise<Response>, llamadas: string[]): (pedido: Request) => Promise<Response> {
   const base = new URL(FUNCION).pathname;
@@ -146,6 +150,7 @@ function supabase(atender: (pedido: Request) => Promise<Response>, llamadas: str
     assert.ok(url.pathname.startsWith(`${base}/`), url.pathname);
     const camino = `${url.pathname.slice(base.length)}${url.search}`;
     llamadas.push(`${pedido.method} ${camino}`);
+    if (!METODOS_DE_SUPABASE.has(pedido.method)) return new Response('{"code":"METHOD_NOT_ALLOWED"}', { status: 405, headers: { "content-type": "application/json" } });
     const respuesta = await atender(new Request(new URL(camino, "https://funcion.ejemplo.test"), { method: pedido.method, headers: pedido.headers }));
     if (pedido.method !== "GET" || !(respuesta.headers.get("content-type") ?? "").startsWith("text/html")) return respuesta;
     const reescrita = new Response(respuesta.body, respuesta);
@@ -210,6 +215,19 @@ describe("la cadena entera: el Worker, Supabase y las páginas del servicio", ()
     assert.equal(head.status, 200);
     assert.equal(head.headers.get("content-type"), TIPOS_DEL_SERVICIO.html);
     assert.equal(await head.text(), "");
+  });
+
+  it("un HEAD que no está guardado llega a la función como GET, y lo que trae queda guardado para el que sigue", async () => {
+    const llamadas: string[] = [];
+    const guardado = guardadoDePrueba();
+    const camino = `${CAMINOS.hilo}${hilo}`;
+    const head = await pedir(camino, llamadas, guardado, "HEAD");
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), "");
+    const despues = await pedir(camino, llamadas, guardado);
+    assert.equal(despues.headers.get(ENCABEZADOS.guardada), SALIO_DE_LO_GUARDADO);
+    assert.ok((await despues.text()).startsWith("<!doctype html>"));
+    assert.deepEqual(llamadas, [`GET ${PREFIJO_DEL_SERVICIO}${camino}`]);
   });
 
   it("la falla que arma el servicio llega con su página y su tipo, no como el aviso: el aviso es para lo que Supabase responde en su lugar", async () => {

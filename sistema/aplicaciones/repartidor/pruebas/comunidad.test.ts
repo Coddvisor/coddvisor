@@ -52,14 +52,21 @@ function pagina(cuerpo: string | null = "<!doctype html>", { tipo = "html", esta
   });
 }
 
+/** Los métodos que atiende una función de Supabase: «Edge Functions only support: GET, POST, PUT, PATCH, DELETE, and OPTIONS». */
+const METODOS_DE_SUPABASE: ReadonlySet<string> = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+
 /**
- * Lo que hace Supabase con lo que responde una función por su dirección, según
- * su documentación: «GET requests that return text/html will be rewritten to
- * text/plain» (supabase.com/docs/guides/functions/limits, leída el 28-nov-2026).
+ * Lo que hace Supabase con un pedido a una función por su dirección, según su
+ * documentación: a un método que no está en su lista (HEAD) le responde 405 sin
+ * llamar a la función (supabase.com/docs/guides/functions/status-codes), y «GET
+ * requests that return text/html will be rewritten to text/plain»
+ * (supabase.com/docs/guides/functions/limits). Las dos, leídas el 28-nov-2026.
  */
-function comoSupabase(respuesta: Response, metodo: string): Response {
-  if (metodo !== "GET" || !(respuesta.headers.get("content-type") ?? "").startsWith("text/html")) return respuesta;
-  const reescrita = new Response(respuesta.body, respuesta);
+function comoSupabase(respuesta: () => Response, metodo: string): Response {
+  if (!METODOS_DE_SUPABASE.has(metodo)) return new Response('{"code":"METHOD_NOT_ALLOWED"}', { status: 405, headers: { "content-type": "application/json" } });
+  const original = respuesta();
+  if (metodo !== "GET" || !(original.headers.get("content-type") ?? "").startsWith("text/html")) return original;
+  const reescrita = new Response(original.body, original);
   reescrita.headers.set("content-type", "text/plain");
   return reescrita;
 }
@@ -108,7 +115,7 @@ function montar({
     anotar: (m: string): void => { anotado.push(m); },
     pedirALaFuncion: (p: Request): Promise<Response> => {
       pedidos.push(p);
-      return funcionCaida ? Promise.reject(new TypeError("red caída")) : Promise.resolve(comoSupabase(respuesta(p), p.method));
+      return funcionCaida ? Promise.reject(new TypeError("red caída")) : Promise.resolve(comoSupabase(() => respuesta(p), p.method));
     },
     guardado,
     ...(contexto === undefined ? {} : { contexto }),
@@ -230,21 +237,22 @@ describe("el tipo de lo que responde la función", () => {
     assert.equal(m.pedidos.length, 1);
   });
 
-  it("la lista para los buscadores es XML, robots.txt es texto, y un pedido HEAD (que Supabase no cambia) también lleva su tipo", async () => {
+  it("la lista para los buscadores es XML, robots.txt es texto, y un pedido HEAD, que llega a la función como GET, también lleva su tipo", async () => {
     const m = montar({
       respuesta: (p) => {
         const camino = new URL(p.url).pathname;
         if (camino.endsWith("/sitemap.xml")) return pagina("<urlset/>", { tipo: "xml" });
         if (camino.endsWith("/robots.txt")) return pagina("User-agent: *", { tipo: "texto" });
-        // Un HEAD del servicio trae lo mismo que el GET, sin el cuerpo (RFC 9110).
-        return pagina(p.method === "HEAD" ? null : "<!doctype html>");
+        return pagina();
       },
     });
     assert.equal((await m.pedir("/sitemap.xml")).headers.get("content-type"), TIPOS_DE_LA_COMUNIDAD.xml);
     assert.equal((await m.pedir("/robots.txt")).headers.get("content-type"), TIPOS_DE_LA_COMUNIDAD.texto);
     const head = await m.pedir("/hilo/abc", { method: "HEAD" });
+    assert.equal(head.status, 200);
     assert.equal(head.headers.get("content-type"), HTML);
     assert.equal(head.headers.get(ENCABEZADOS.tipo), null);
+    assert.equal(await head.text(), "");
   });
 
   it("sin el nombre del tipo, o con uno que no está en su lista, deja el tipo que vino", async () => {
@@ -437,7 +445,7 @@ describe("lo que se guarda", () => {
     assert.deepEqual([...m.guardado.guardadas.keys()], [`https://${COMUNIDAD}/?vista=nuevo`, `https://${COMUNIDAD}/hilo/abc`]);
   });
 
-  it("un pedido HEAD sale de lo guardado con la llave del GET, sin cuerpo; si no está guardado, va a la función y no guarda nada", async () => {
+  it("un pedido HEAD sale de lo guardado con la llave del GET, sin cuerpo", async () => {
     const m = montar();
     await m.pedir("/espacios");
     for (let i = 0; i < 3; i += 1) {
@@ -448,10 +456,29 @@ describe("lo que se guarda", () => {
       assert.equal(await r.text(), "");
     }
     assert.equal(m.pedidos.length, 1);
-    await m.pedir("/hilo/abc", { method: "HEAD" });
-    assert.equal(m.pedidos.length, 2);
-    assert.equal(m.pedidos[1]?.method, "HEAD");
-    assert.equal(m.guardado.guardadas.has(`https://${COMUNIDAD}/hilo/abc`), false);
+  });
+
+  it("un HEAD que no está guardado se le pide a la función como GET (Supabase no atiende HEAD), se guarda como un GET y sale sin cuerpo", async () => {
+    const m = montar();
+    const r = await m.pedir("/hilo/abc?utm_source=x", { method: "HEAD" });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("content-type"), HTML);
+    assert.equal(r.headers.get(ENCABEZADOS.guardada), null);
+    assert.equal(await r.text(), "");
+    assert.equal(m.pedidos.length, 1);
+    assert.equal(m.pedidos[0]?.method, "GET");
+    assert.equal(m.pedidos[0]?.url, `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}/hilo/abc`);
+    // Lo que trajo quedó guardado entero: el que sigue, por GET, sale de ahí con su cuerpo.
+    const despues = await m.pedir("/hilo/abc");
+    assert.equal(despues.headers.get(ENCABEZADOS.guardada), SALIO_DE_LO_GUARDADO);
+    assert.equal(await despues.text(), "<!doctype html>");
+    assert.equal(m.pedidos.length, 1);
+    // Con una cookie de Coddvisor, también va como GET, sin cuerpo, y no guarda nada.
+    const conCookie = await m.pedir("/mio", { method: "HEAD", headers: { cookie: `${PREFIJO_DE_LAS_COOKIES}comunidad=pase` } });
+    assert.equal(conCookie.status, 200);
+    assert.equal(await conCookie.text(), "");
+    assert.equal(m.pedidos.at(-1)?.method, "GET");
+    assert.equal(m.guardado.guardadas.has(`https://${COMUNIDAD}/mio`), false);
   });
 
   it("con el contexto del Worker, guarda después de responder (waitUntil): la persona no espera a que termine", async () => {
