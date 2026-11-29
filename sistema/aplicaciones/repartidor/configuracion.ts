@@ -18,12 +18,29 @@ export const VARIABLES = {
   frenoDeLaApi: "FRENO_DE_LA_API",
   /** El freno por IP, más corto, de entrar y abrir un negocio. */
   frenoDeEntrar: "FRENO_DE_ENTRAR",
+  /** El freno por IP de la búsqueda de la comunidad, la página que más le cuesta a la base. */
+  frenoDeBuscar: "FRENO_DE_BUSCAR",
   /** La dirección de la función «servicio»: https://<ref>.supabase.co/functions/v1/servicio. */
   funcion: "CODDVISOR_FUNCION_DIRECCION",
   /** La región donde debe correr la función, la misma de la base (sa-east-1). */
   region: "CODDVISOR_FUNCION_REGION",
   /** El secreto que la función exige para creer que el pedido viene del repartidor. */
   secreto: "CODDVISOR_REPARTIDOR_SECRETO",
+  /**
+   * La dirección del panel (app.coddvisor.com), solo el nombre. La saca el
+   * armado del origen del panel que lee también el servicio (CODDVISOR_ORIGEN).
+   * El Worker atiende el panel solo en esta dirección.
+   */
+  panel: "CODDVISOR_PANEL_DIRECCION",
+  /**
+   * La dirección de la comunidad (comunidad.coddvisor.com), solo el nombre. La
+   * saca el armado del origen de la comunidad que lee también el servicio
+   * (CODDVISOR_COMUNIDAD_ORIGEN): una sola dirección para los dos. Es opcional:
+   * sin ella, el Worker atiende solo app.coddvisor.com, como antes
+   * (comunidad-etapa-2.md, sección 1). A cualquier otra dirección le responde
+   * que no existe.
+   */
+  comunidad: "CODDVISOR_COMUNIDAD_DIRECCION",
 } as const;
 
 /**
@@ -40,7 +57,36 @@ export const ENCABEZADOS = {
   ip: "x-coddvisor-ip",
   /** Donde Cloudflare pone la IP de quien pide. El Worker la lee de aquí. */
   ipDeCloudflare: "cf-connecting-ip",
+  /**
+   * El tipo de lo que responde la comunidad, por su nombre (TIPOS_DE_LA_COMUNIDAD).
+   * Lo pone la función, porque Supabase cambia a text/plain el text/html de lo
+   * que responde una función por su dirección
+   * (supabase.com/docs/guides/functions/limits, leída el 28-nov-2026). El Worker
+   * pone el tipo de verdad desde su lista y lo quita de la respuesta. Es el
+   * ENCABEZADO_DEL_TIPO del servicio; una prueba exige que digan igual.
+   */
+  tipo: "x-coddvisor-tipo",
+  /**
+   * Lo pone el Worker en lo que sirve de lo guardado, para que se pueda ver con
+   * curl que la memoria guarda (herramientas/repartidor/LEEME.md, paso 8).
+   */
+  guardada: "x-coddvisor-guardada",
 } as const;
+
+/**
+ * El tipo de cada cosa que responde la comunidad, por el nombre que manda la
+ * función en ENCABEZADOS.tipo. Son los TIPOS_DE_LA_COMUNIDAD del servicio
+ * (aplicaciones/servicio/comunidad/rutas.ts); una prueba exige que digan igual.
+ * Un nombre que no está aquí deja el tipo que vino.
+ */
+export const TIPOS_DE_LA_COMUNIDAD = {
+  html: "text/html; charset=utf-8",
+  xml: "application/xml; charset=utf-8",
+  texto: "text/plain; charset=utf-8",
+} as const;
+
+/** Lo que dice ENCABEZADOS.guardada en lo que sale de lo guardado. */
+export const SALIO_DE_LO_GUARDADO = "si";
 
 /**
  * Lo que nunca se reenvía tal como llega. Los dos del contrato los pone el
@@ -51,6 +97,92 @@ export const NO_SE_REENVIAN: readonly string[] = [ENCABEZADOS.secreto, ENCABEZAD
 
 /** El prefijo de todo lo que atiende la función del servicio. */
 export const PREFIJO_DE_LA_API = "/api/";
+
+/**
+ * El camino con que el Worker le pasa a la función lo de la comunidad: la
+ * página «/hilo/...» de comunidad.coddvisor.com llega como «/comunidad/hilo/...».
+ * Es el mismo del servicio (aplicaciones/servicio/comunidad/rutas.ts); una
+ * prueba exige que digan igual. Así ninguna página de la comunidad sale por
+ * app.coddvisor.com, ni una ruta de /api por la comunidad.
+ */
+export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
+
+/**
+ * Lo que la comunidad sirve de los archivos fijos, sin pasar por la función:
+ * sus estilos, los colores y los logos. El resto de su dirección son páginas.
+ */
+export const ARCHIVOS_DE_LA_COMUNIDAD: readonly string[] = ["/comunidad/", "/marca/", "/diseno/"];
+
+/**
+ * Lo único de la consulta que cambia cada página de la comunidad, por su camino:
+ * la vista y desde dónde sigue la lista, en el inicio y en cada espacio; lo que
+ * se busca, en la búsqueda. Las demás páginas (un hilo, los espacios, la lista
+ * para los buscadores, robots.txt) no leen nada de la consulta. Son los CAMINOS
+ * y PARAMETROS de aplicaciones/servicio/comunidad/paginas.ts; una prueba exige
+ * que digan igual. Lo demás (utm_source, fbclid, o la vista en un hilo) no llega
+ * a la función ni arma otra página guardada: si no, cada enlace compartido
+ * saltaría la memoria. Con «exacto», el camino entero; si no, lo que empieza así.
+ */
+export const PARAMETROS_DE_LA_COMUNIDAD: ReadonlyArray<{ readonly camino: string; readonly exacto: boolean; readonly parametros: readonly string[] }> = [
+  { camino: "/", exacto: true, parametros: ["vista", "desde"] },
+  { camino: "/espacio/", exacto: false, parametros: ["vista", "desde"] },
+  { camino: "/buscar", exacto: true, parametros: ["q"] },
+];
+
+/** La búsqueda de la comunidad: tiene su propio freno (FRENOS.buscar). Es el camino del servicio (CAMINOS.buscar). */
+export const CAMINO_DE_BUSCAR = "/buscar";
+
+/**
+ * El ícono que el navegador pide solo, sin que ninguna página lo nombre (las de
+ * la comunidad dicen el suyo, /marca/logo/favicon.svg). Se responde que no
+ * existe sin llamar a la función.
+ */
+export const CAMINO_DEL_ICONO = "/favicon.ico";
+
+/** Adonde lleva la raíz de app.coddvisor.com: a entrar, como en el modo de prueba local. */
+export const PORTADA_DEL_PANEL = "/entrar/";
+
+/**
+ * Con qué estado lleva la raíz a la portada: 303, «véase otra» (RFC 9110,
+ * sección 15.4.4), que el navegador sigue siempre con GET. La comprobación de
+ * después de publicar exige este mismo estado (herramientas/repartidor/despliegue.ts).
+ */
+export const ESTADO_HACIA_LA_PORTADA = 303;
+
+/**
+ * Cómo empiezan las cookies de Coddvisor: las del panel
+ * (aplicaciones/servicio/rutas/http.ts) y la de la comunidad que llega con
+ * «Entrar a la comunidad» (comunidad-etapa-2.md, sección 2). Una página pedida
+ * con cualquiera de ellas puede ser de alguien en particular: no se guarda ni se
+ * sirve de lo guardado. Una prueba exige que toda cookie del servicio empiece así.
+ */
+export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
+
+/**
+ * Los avisos fijos de la comunidad: lo que ve quien lee cuando el Worker no trae
+ * la página de la función, porque un freno cortó (demasiados) o porque el freno
+ * o la función no respondieron, o respondió Supabase en su lugar (interno). Los
+ * arma el despliegue con las páginas del servicio y el catálogo de textos
+ * (herramientas/repartidor/despliegue.ts), entre los archivos fijos de la
+ * comunidad, y el Worker los sirve con el estado de lo que pasó. Si no están,
+ * responde lo de siempre, en JSON.
+ */
+export const AVISOS_DE_LA_COMUNIDAD = {
+  demasiados: "/comunidad/avisos/demasiados",
+  interno: "/comunidad/avisos/interno",
+} as const;
+
+/**
+ * Desde este estado, una respuesta es una falla del servidor (los 5xx de RFC
+ * 9110, sección 15.6). En la comunidad, una así que no trae ENCABEZADOS.tipo no
+ * la armó el servicio, que lo pone en todo lo suyo, también en su propia página
+ * de falla: la respondió Supabase, porque la función no arrancó o se pasó de su
+ * tiempo o de sus recursos (supabase.com/docs/guides/functions/status-codes,
+ * leída el 28-nov-2026). Quien lee ve el aviso «interno» con ese mismo estado.
+ * Lo de menos de 500 sale como venga: el paso 8.6 de la guía lo usa para saber
+ * que el servicio no atiende la comunidad.
+ */
+export const PRIMER_ESTADO_DE_FALLA = 500;
 
 /**
  * Los caminos del freno corto: entrar (contraseña, Google, segundo paso) y
@@ -78,6 +210,29 @@ export const SEGURIDAD_DE_LAS_PAGINAS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Las páginas de la comunidad: sin programas, nada de afuera y solo sus estilos
+ * e imágenes. Las pone también el servicio; el Worker las pone otra vez, por si
+ * una respuesta llega sin ellas.
+ */
+export const SEGURIDAD_DE_LA_COMUNIDAD: Readonly<Record<string, string>> = {
+  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+};
+
+/**
+ * Las páginas de la oficina, si alguien las pide por la dirección de la
+ * comunidad: los archivos fijos no saben de direcciones y las entregan igual.
+ * Con «sandbox», el navegador las trata como de ningún sitio: un error en una
+ * página de la oficina no llega a lo que la comunidad guarda en el navegador
+ * (las llaves de lo sin firma). Y Google no las guarda.
+ */
+export const OFICINA_FUERA_DE_SU_DIRECCION: Readonly<Record<string, string>> = {
+  "content-security-policy": "sandbox",
+  "x-robots-tag": "noindex",
+};
+
+/**
  * Lo que solo dice app.coddvisor.com, y no el modo local (que corre sin cifrar en
  * la computadora): el navegador que ya entró una vez por https no vuelve a pedir
  * por http durante un año. Sin includeSubDomains a propósito: no toca a www ni a
@@ -87,13 +242,20 @@ export const SOLO_CON_CIFRADO: Readonly<Record<string, string>> = {
   "strict-transport-security": "max-age=31536000",
 };
 
-/** Lo que responde el repartidor cuando no reenvía. La página lo busca en su catálogo, como los del servicio. */
+/**
+ * Lo que responde el repartidor cuando no reenvía. La página del panel lo busca
+ * en su catálogo, como los del servicio. En la comunidad, que no tiene programa
+ * que lo traduzca, el freno y la falla salen como un aviso fijo
+ * (AVISOS_DE_LA_COMUNIDAD).
+ */
 export const ERRORES = {
   demasiados: "demasiados_intentos",
   interno: "interno",
   largo: "pedido_invalido",
   /** Un pedido a /api sin cifrar (http). Es el mismo que da la función cuando el origen no es el del panel. */
   sinCifrar: "origen",
+  /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
+  noExiste: "no_existe",
 } as const;
 
 /** El único protocolo por el que /api se reenvía. */
@@ -111,6 +273,14 @@ export const LIMITES_DEL_REPARTIDOR = {
   esperaTrasElFrenoS: 60,
   /** El secreto compartido más corto que se acepta (43 caracteres son 32 bytes en base64url). */
   largoMinimoDelSecreto: 43,
+  /**
+   * Lo más que se guarda una página de la comunidad que es igual para todos, en
+   * segundos, aunque la función pida más (sección 1: algo retirado sigue a la
+   * vista como mucho esto).
+   */
+  guardarComoMuchoS: 60,
+  /** Cuánto guarda el navegador la respuesta al ícono que pide solo, en segundos: así no lo vuelve a pedir en el día. */
+  guardarElIconoS: 86_400,
 } as const;
 
 /**
@@ -123,6 +293,10 @@ export const LIMITES_DEL_REPARTIDOR = {
 export const FRENOS = {
   api: { binding: VARIABLES.frenoDeLaApi, espacio: "1001", pedidos: 600, periodoS: 60 },
   entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1002", pedidos: 30, periodoS: 60 },
+  // Una búsqueda que no está guardada cuesta una consulta entera a la base: 60
+  // por minuto deja buscar a una persona sin apuro, y aun detrás de la IP
+  // compartida de una operadora de celular.
+  buscar: { binding: VARIABLES.frenoDeBuscar, espacio: "1003", pedidos: 60, periodoS: 60 },
 } as const;
 
 /** La clave del freno cuando Cloudflare no dijo la IP (no debería pasar detrás de Cloudflare). */

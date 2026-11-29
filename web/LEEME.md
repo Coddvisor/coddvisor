@@ -457,7 +457,9 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    muestra antes).
 4. Aplicar también `supabase/migraciones/20261129003000_sitio_preguntas_lo_que_se_publica.sql`, con el
    mismo conector y después de aprobar su solicitud: hace que la base publique cada pregunta con la
-   regla de la página. No hace falta volver a publicar el sitio.
+   regla de la página. No hace falta volver a publicar el sitio. Se aplicó el 28-nov-2026 (hora de
+   Lima). La del sello del libro va después, aunque su archivo va antes (ver «Libro de
+   reclamaciones», «Para encenderlo», paso 4).
 
 ## Libro de reclamaciones
 
@@ -616,12 +618,31 @@ Cloudflare cambia las IPv6 por IPv4 inventadas y el cupo por grupo pierde sentid
    `supabase/migraciones/20261129000000_sitio_libro_sello.sql` y
    `supabase/migraciones/20261129010000_sitio_libro_aviso_de_tope.sql`. Se aplican como las demás del
    sitio, con la aprobación de la fundadora. Hasta aplicar la primera, la página se ve
-   y al enviar muestra la hoja para mandarla por correo. La última se detiene sin cambiar nada si la
-   del sello todavía no está. Da igual si se aplica antes o después de publicar el sitio: la copia
-   retenida sigue diciendo «tope», como lee la función de antes, y cuál tope fue va aparte.
+   y al enviar muestra la hoja para mandarla por correo. La del libro se aplicó el 28-nov-2026. La del
+   sello se aplica en este paso **recién cuando el paso 3 esté completo**: el sello en los dos
+   lugares y el sitio publicado de nuevo. Si se aplica antes, todas las hojas cuentan como sin sello:
+   ninguna copia sale por correo y, pasadas 10 en un día, las demás ya no entran al libro (la persona
+   recibe su hoja para mandarla por correo). La del aviso de tope se detiene sin cambiar nada si la
+   del sello todavía no está. Para esa última, a diferencia de la del sello, da igual si se aplica
+   antes o después de publicar el sitio: la copia retenida sigue diciendo «tope», como lee la función
+   de antes, y cuál tope fue va aparte.
+
+   **En la base, la del sello va después de la de las preguntas**, aunque su archivo va antes: la de
+   las preguntas (`20261129003000_sitio_preguntas_lo_que_se_publica.sql`) se aplicó el 28-nov-2026
+   (hora de Lima). No comparten nada, así que ese orden no cambia lo que hacen. Lo que sí hay que
+   cuidar: **mientras la del sello no esté aplicada, no se aplica ninguna migración nueva del
+   libro.** Una que parta de lo que hay en el repositorio usaría funciones que crea la del sello y
+   que la base todavía no tiene: el libro dejaría de recibir hojas. Una que cambie lo que la del
+   sello reemplaza entero (`public.sitio_registrar_reclamacion`, `public.sitio_reclamaciones_equipo`
+   y la regla de motivos de `sitio.reclamacion_envios`) perdería ese cambio al aplicarse la del
+   sello. Las pruebas no verían ninguna de las dos cosas: aplican los archivos por nombre, y la del
+   sello va antes. La del aviso de tope cumple esta regla sola: antes de cambiar nada pregunta por
+   `sitio.sello_listo()`, que crea la del sello, y si no la encuentra se detiene con un mensaje que
+   dice cuál falta.
 5. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
-6. Probar con una hoja propia y responderla desde el panel. Esa hoja queda en el libro con su número:
-   en la respuesta, diga que fue una prueba del equipo. Si la copia llega, el sello funciona.
+6. Con la del sello ya aplicada (paso 4), probar con una hoja propia y responderla desde el panel.
+   Esa hoja queda en el libro con su número: en la respuesta, diga que fue una prueba del equipo. Si
+   la copia llega, el sello funciona.
 7. En Supabase → **Logs**, en los registros de la API y en los de Postgres, buscar el pedido de esa
    hoja y revisar si guardan el encabezado `x-coddvisor-sello`. Si lo guardan, quien vea los
    registros ve el sello: avise. Que guarden la IP (`x-coddvisor-ip`) ya lo dice el aviso de

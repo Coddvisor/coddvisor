@@ -172,18 +172,22 @@ export function leerLaComunidad(entorno: Entorno): Result<ConfiguracionDeLaComun
 
 /**
  * Un origen https, sin ruta, sin usuario y sin punto al final del nombre, como
- * lo escribe el navegador (en minúsculas). null si falta o está mal escrito; el
- * mensaje dice qué variable y da su ejemplo, nunca el valor.
+ * lo escribe el navegador (en minúsculas). null si falta o está mal escrito. Lo
+ * usa también el armado del repartidor (herramientas/repartidor/despliegue.ts):
+ * así el Worker y el servicio aceptan y rechazan lo mismo en una variable que
+ * leen los dos.
  */
+export function normalizarOrigen(escrito: string): string | null {
+  const texto = escrito.trim();
+  const url = texto.length === 0 ? null : direccionSegura(texto);
+  return url !== null && url.origin.toLowerCase() === texto.toLowerCase() && !url.hostname.endsWith(".") ? url.origin : null;
+}
+
+/** Un origen de la comunidad, o null; si falta o está mal escrito, el mensaje dice qué variable y da su ejemplo, nunca el valor. */
 function leerUnOrigen(entorno: Entorno, nombre: string, ejemplo: string, faltas: string[]): string | null {
-  const escrito = entorno[nombre]?.trim() ?? "";
-  const url = escrito.length === 0 ? null : direccionSegura(escrito);
-  const valido = url !== null && url.origin.toLowerCase() === escrito.toLowerCase() && !url.hostname.endsWith(".");
-  if (!valido) {
-    faltas.push(`${nombre} debe ser solo un origen https, sin ruta, sin barra ni punto al final (${ejemplo}).`);
-    return null;
-  }
-  return url.origin;
+  const origen = normalizarOrigen(entorno[nombre] ?? "");
+  if (origen === null) faltas.push(`${nombre} debe ser solo un origen https, sin ruta, sin barra ni punto al final (${ejemplo}).`);
+  return origen;
 }
 
 export interface Configuracion {
