@@ -471,15 +471,17 @@ num. 1, y art. 15. Revísela con su contador.
 
 Emita una nota de crédito ligada a esa boleta: es el documento que corrige o
 anula una venta. Sin ella, para SUNAT la venta sigue existiendo y, si cobra IGV,
-paga también el IGV de lo que le devolvieron. Si le devolvieron solo una parte
-de la compra, también va con nota de crédito, por esa parte. Si fue un cambio
-por otra talla de la misma prenda, su venta no cambia. Anote qué talla regresó y
-cuál salió.
+paga también el IGV de lo que le devolvieron. En el Nuevo RUS, esa venta sigue
+contando en sus ingresos del mes, que deciden su cuota. Si le devolvieron solo
+una parte de la compra, también va con nota de crédito, por esa parte. Si fue un
+cambio por otra talla de la misma prenda, su venta no cambia. Anote qué talla
+regresó y cuál salió.
 
 Sale de: [Lo que sus ventas le dicen de su
 cliente](https://www.coddvisor.com/blog/ventas-cliente/), verificada el
 28-nov-2026. Reglamento de Comprobantes de Pago, art. 10, num. 1.1 y 1.3; TUO
-de la Ley del IGV, art. 26, inc. b) y último párrafo. Revísela con su contador.
+de la Ley del IGV, art. 26, inc. b) y último párrafo; D. Leg. 937 (Nuevo RUS),
+arts. 7.1, 8 y 11. Revísela con su contador.
 
 #### caja-11 «En mi bodega vendo cosas de S/ 1 y S/ 2 todo el día. ¿Cómo anoto tanta venta?»
 

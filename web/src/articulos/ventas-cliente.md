@@ -21,7 +21,7 @@ fuentes:
     enlace: "https://orientacion.sunat.gob.pe/3109-05-calculo-del-impuesto"
   - norma: "SUNAT, Emprender, «Regímenes tributarios» (revisada el 28-nov-2026): en el Régimen Especial, el MYPE Tributario y el General se paga el IGV de 18 %, que incluye el Impuesto de Promoción Municipal; en el Nuevo RUS se paga solo la cuota mensual"
     enlace: "https://emprender.sunat.gob.pe/ruc/regimenes-tributarios-mype/regimenes-tributarios"
-  - norma: "D. Leg. 937 (Nuevo RUS), art. 4: el régimen comprende el Impuesto a la Renta, el IGV y el Impuesto de Promoción Municipal"
+  - norma: "D. Leg. 937 (Nuevo RUS), art. 4: el régimen comprende el Impuesto a la Renta, el IGV y el Impuesto de Promoción Municipal; arts. 7.1 y 8: categoría 1 hasta S/ 5,000 de ingresos y de compras al mes, con cuota de S/ 20, y categoría 2 hasta S/ 8,000, con cuota de S/ 50; art. 11: si los ingresos del mes cambian de categoría, se paga la cuota nueva desde ese mes"
     enlace: "https://www.sunat.gob.pe/legislacion/rus/rus.pdf"
   - norma: "TUO de la Ley del IGV, art. 26, inc. b) y último párrafo: del IGV del mes se descuenta el de una venta anulada con devolución del bien y del pago, y ese descuento tiene que estar respaldado por una nota de crédito"
     enlace: "https://www.sunat.gob.pe/legislacion/igv/ley/capitul7.htm"
@@ -103,7 +103,7 @@ El ticket promedio es lo que vendió en un periodo dividido entre el **número d
 **¿Con IGV o sin IGV?** Use siempre la misma forma: si una semana lo calcula con IGV y la siguiente sin IGV, parecerá que sus ventas bajaron sin que nada haya cambiado. Lo más simple es usar lo cobrado, que cuadra con su caja: los S/ 3,540.00 del ejemplo. Si está en el Régimen Especial, el MYPE Tributario o el General y quiere ver sus ventas sin el IGV, divida entre 1.18 (3,540 ÷ 1.18 = S/ 3,000.00, y el ticket queda en S/ 75.00); en el Nuevo RUS no hay IGV que separar, así que use lo cobrado.
 
 **Devoluciones, cambios y fiado.**
-- **Devolución de toda la compra:** reste lo devuelto, las prendas y esa compra, y emita una nota de crédito ligada a la boleta. Sin ella, para SUNAT la venta sigue existiendo y, si cobra IGV, paga también el IGV de lo que le devolvieron. Si en la semana del ejemplo le devuelven una compra de 2 prendas por S/ 120.00, quedan 3,420 ÷ 39 = S/ 87.69 de ticket y 62 ÷ 39 = 1.59 prendas por compra.
+- **Devolución de toda la compra:** reste lo devuelto, las prendas y esa compra, y emita una nota de crédito ligada a la boleta. Sin ella, para SUNAT la venta sigue existiendo y, si cobra IGV, paga también el IGV de lo que le devolvieron. En el Nuevo RUS, esa venta sigue contando en sus ingresos del mes, que deciden su cuota. Si en la semana del ejemplo le devuelven una compra de 2 prendas por S/ 120.00, quedan 3,420 ÷ 39 = S/ 87.69 de ticket y 62 ÷ 39 = 1.59 prendas por compra.
 - **Devolución de una parte:** reste lo devuelto y esas prendas, pero la compra sigue contando; también lleva nota de crédito.
 - **Cambio de talla o color por la misma prenda:** no cambia sus ventas, pero anote qué talla regresó y cuál salió. Si no, creerá que se vendió una talla que en realidad volvió al gancho.
 - **Venta al fiado:** cuéntela el día que entregó la prenda y emita ese mismo día la boleta, aunque todavía no le paguen: la ley pide el comprobante al entregar o al cobrar, lo que pase primero. Lleve aparte una lista de lo que le deben, y no cuente la venta otra vez el día que le pagan.
