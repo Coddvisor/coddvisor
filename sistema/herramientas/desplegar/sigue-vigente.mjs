@@ -1,8 +1,14 @@
 // Antes de publicar, cada flujo de despliegue mira si su corrida sigue vigente.
-// Si después de ella llegó a main otro cambio de lo que ese flujo publica, se
-// niega: pondría una versión vieja encima de la nueva, y ese cambio trae su
+// Si después de ella llegó a main otro cambio de lo que ese flujo publica, no
+// publica: pondría una versión vieja encima de la nueva, y ese cambio trae su
 // propia corrida. Si main avanzó solo en otras cosas (una guía, otro módulo que
 // este flujo no publica), sigue: lo que publica es igual a lo que hay en main.
+//
+// Que la corrida quede reemplazada no es una falla: no termina en rojo. Deja
+// «publicar=false» en las salidas del paso; los pasos siguientes solo corren con
+// «publicar=true», y el trabajo «anotar» del flujo cancela la corrida, que queda
+// en gris. El rojo queda para lo que de verdad falló (no se pudo leer main, una
+// ruta mal escrita).
 //
 // Lo que publica cada flujo es la misma lista de rutas que lo arranca al unir a
 // main (on.push.paths de su archivo). Se lee de ahí, para que no haya dos listas
@@ -13,9 +19,10 @@
 //
 // Lee GITHUB_SHA (la versión de esta corrida) y GITHUB_REPOSITORY. De GitHub trae
 // solo la última versión de main, sin credenciales: el repositorio es público.
+// Escribe «publicar» en GITHUB_OUTPUT y, si está, el resumen en GITHUB_STEP_SUMMARY.
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -111,8 +118,30 @@ export function revisarVigencia({ texto, version, origen, git }) {
 export function avisoDeCorridaVencida({ nombre, cambios }) {
   const resto = cambios.length - MUESTRA;
   const muestra = cambios.slice(0, MUESTRA).join(', ') + (resto > 0 ? ` y ${resto} más` : '');
-  return `Después de esta corrida llegó a main otro cambio de lo que publica «${nombre}» (${muestra}). No se publicó nada: esta versión quedaría encima de la nueva.\n`
+  return `Después de esta corrida llegó a main otro cambio de lo que publica «${nombre}» (${muestra}). No se publicó nada: esta versión quedaría encima de la nueva, así que la corrida se cancela (queda en gris, no es una falla).\n`
     + `Qué hacer: ese cambio trae su propia corrida de «${nombre}»; apruebe esa. Si no la ve, lánzela: Actions → ${nombre} → Run workflow, rama main.`;
+}
+
+/**
+ * Qué decide la revisión: si se publica y qué se dice. Solo publica si la
+ * corrida es lo último de main o si nada de lo que publica cambió después.
+ */
+export function decidir({ nombre, version, ultima, cambios }) {
+  if (ultima === version) return { publicar: true, mensaje: 'Esta corrida es de lo último de main.' };
+  if (cambios.length === 0) {
+    return { publicar: true, mensaje: `main avanzó (de ${version.slice(0, 7)} a ${ultima.slice(0, 7)}), pero nada de lo que publica «${nombre}» cambió: esta corrida publica lo mismo que hay en main.` };
+  }
+  return { publicar: false, mensaje: avisoDeCorridaVencida({ nombre, cambios }) };
+}
+
+/**
+ * Deja la decisión donde la leen los pasos siguientes. Dentro de GitHub Actions
+ * la salida es obligatoria: sin ella los pasos no correrían y nadie sabría por qué.
+ */
+export function anotarDecision({ publicar, mensaje }, entorno = process.env, escribir = appendFileSync) {
+  if (entorno.GITHUB_OUTPUT) escribir(entorno.GITHUB_OUTPUT, `publicar=${publicar}\n`);
+  else if (entorno.GITHUB_ACTIONS === 'true') throw new Error('Falta GITHUB_OUTPUT: los pasos siguientes no sabrían si publicar. Lo pone GitHub Actions.');
+  if (entorno.GITHUB_STEP_SUMMARY) escribir(entorno.GITHUB_STEP_SUMMARY, `${publicar ? '' : '**No se publicó: llegó un cambio más nuevo.** '}${mensaje.replace(/\n/g, '\n\n')}\n`);
 }
 
 function principal(archivo) {
@@ -123,13 +152,11 @@ function principal(archivo) {
   const texto = readFileSync(path.join(RAIZ, '.github', 'workflows', archivo), 'utf8');
   const nombre = nombreDelFlujo(texto);
   const { ultima, cambios } = revisarVigencia({ texto, version, origen: `https://github.com/${repositorio}.git`, git: crearGit(RAIZ) });
-  if (ultima === version) {
-    console.log('Esta corrida es de lo último de main.');
-  } else if (cambios.length === 0) {
-    console.log(`main avanzó (de ${version.slice(0, 7)} a ${ultima.slice(0, 7)}), pero nada de lo que publica «${nombre}» cambió: esta corrida publica lo mismo que hay en main.`);
-  } else {
-    throw new Error(avisoDeCorridaVencida({ nombre, cambios }));
-  }
+  const decision = decidir({ nombre, version, ultima, cambios });
+  anotarDecision(decision);
+  // «::notice::» sale en el resumen de la corrida, sin pintarla de rojo.
+  if (!decision.publicar) console.log(`::notice::${decision.mensaje.split('\n')[0]}`);
+  console.log(decision.mensaje);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

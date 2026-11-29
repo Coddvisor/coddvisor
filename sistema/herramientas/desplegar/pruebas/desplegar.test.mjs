@@ -323,7 +323,7 @@ describe('el Worker y este flujo hablan de la misma función', () => {
 
 describe('el flujo que despliega', () => {
   const texto = flujo('desplegar-servicio.yml');
-  const desplegar = texto.slice(texto.indexOf('\n  desplegar:'));
+  const desplegar = texto.slice(texto.indexOf('\n  desplegar:'), texto.indexOf('\n  anotar:'));
   const verificar = texto.slice(0, texto.indexOf('\n  desplegar:'));
 
   test('corre al unir a main lo que lleva la función, o a mano, y la parte que despliega solo en el entorno protegido', () => {
