@@ -163,7 +163,13 @@ function factorListo(usuario: Campos | null): string | null {
   return null;
 }
 
-/** La sesión de una respuesta de /token o de /factors/{id}/verify. Lanza si no tiene la forma de una sesión. */
+/**
+ * La sesión de una respuesta de /token o de /factors/{id}/verify, y si la cuenta
+ * tiene una app de códigos confirmada según su user.factors. Lanza si no tiene la
+ * forma de una sesión. Si la respuesta no trae los factores, dice que no tiene
+ * app: por eso, al confirmar la app o escribir el código, el servicio anota la
+ * app sin mirar esto (ya sabe que la tiene).
+ */
 function entradaDe(cuerpo: unknown): EntradaDelProveedor {
   const c = objeto(cuerpo);
   const pase = textoLleno(c?.["access_token"]);
@@ -171,7 +177,8 @@ function entradaDe(cuerpo: unknown): EntradaDelProveedor {
   if (pase === null || renovacion === null) throw new Error("Supabase Auth devolvió una sesión sin pase o sin renovación.");
   const nivel = nivelDelPase(pase);
   if (nivel === null) throw new Error("Supabase Auth devolvió un pase sin nivel (aal).");
-  return { sesion: { pase, renovacion }, faltaSegundoPaso: nivel === SIN_SEGUNDO_PASO && tieneSegundoPaso(objeto(c?.["user"])) };
+  const tieneApp = tieneSegundoPaso(objeto(c?.["user"]));
+  return { sesion: { pase, renovacion }, tieneApp, faltaSegundoPaso: nivel === SIN_SEGUNDO_PASO && tieneApp };
 }
 
 /** Un «no» de Supabase Auth: el pedido no valía. Un 429 o un 5xx no lo es. */

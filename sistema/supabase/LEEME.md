@@ -188,12 +188,17 @@ demás siguen los pasos 5 y 6. Antes: pasos 1 a 4 hechos y el registro (paso 6)
    mismo correo, la prueba de que no es un robot y, en Google, esa misma
    cuenta. La pantalla de Google muestra la dirección de Supabase del proyecto:
    es lo esperado.
-5. **Inscriba la app de códigos.** Como todavía no hay códigos de respaldo,
-   guarde también la clave que muestra la página en su gestor de contraseñas, o
-   inscríbala en dos celulares a la vez. Nunca la pase por un chat.
-6. **Responda las cuatro preguntas** y toque «Crear mi negocio». Llega a su
-   negocio como Dueño. Desde entonces entra con «Continuar con Google» y su
-   código.
+5. **Responda las cuatro preguntas** y toque «Crear mi negocio». Llega a su
+   negocio como Dueño, todavía sin código: desde el 28-nov-2026 el dueño no
+   necesita la app para abrir ni para trabajar (decisión 8 ter de
+   `arquitectura/propuestas/identidad-y-membresia.md`).
+6. **En su inicio, «Proteja su negocio» → «Protegerlo ahora»**: inscriba la app
+   de códigos enseguida, sin tocar «Más tarde». Como todavía no hay códigos de
+   respaldo, guarde también la clave que muestra la página en un gestor de
+   contraseñas que no sea el de su cuenta de Google, o inscríbala en dos
+   celulares a la vez. Nunca la pase por un chat. Desde entonces su cuenta
+   queda anotada y entra siempre con «Continuar con Google» y su código. Si ya
+   tenía la app inscrita de antes, se anota sola la próxima vez que entra.
 7. **En el panel, Authentication → Users**, su cuenta muestra solo Google como
    proveedor. Si muestra también «email» (quedó marcado «Auto Confirm User»),
    todo funciona igual, pero la contraseña que puso en el paso 3 sigue viva: no

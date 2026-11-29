@@ -350,6 +350,32 @@ describe("la app de códigos", () => {
   });
 });
 
+describe("el inicio: «Proteja su negocio»", () => {
+  const html = paginas.find((p) => p.archivo === path.join("inicio", "index.html"))?.html ?? "";
+  const js = programas.find((p) => p.archivo === path.join("inicio", "inicio.js"))?.js ?? "";
+
+  it("nace escondido, con su título, «Protegerlo ahora» hacia la app y «Más tarde»", () => {
+    assert.match(html, /<section class="tarjeta" id="proteja" aria-labelledby="proteja-titulo" hidden>/);
+    assert.match(html, /<h2 id="proteja-titulo" data-texto="inicio.proteja.titulo">/);
+    assert.match(html, /<a class="boton boton-principal boton-ancho" id="proteger" href="\/entrar\/app-de-codigos" data-texto="inicio.proteja.boton">/);
+    assert.match(html, /<button class="boton boton-secundario boton-ancho" id="mas-tarde" type="button" data-texto="inicio.proteja.mas-tarde">/);
+    assert.equal(catalogo["inicio.proteja.mas-tarde"], "Más tarde");
+    assert.equal(catalogo["inicio.proteja.boton"], "Protegerlo ahora");
+  });
+
+  it("«Protegerlo ahora» vuelve al mismo negocio, y la decisión de mostrarlo la toma inicio/proteja.js con lo que manda el servicio", () => {
+    assert.match(js, /PAGINAS\.appDeCodigos\}\?\$\{new URLSearchParams\(\{ negocio \}\)/);
+    assert.match(js, /from "\.\/proteja\.js"/);
+    assert.match(js, /tocaRecordar\(proteccion, masTardeEn\(proteccion\.membresia\), Date\.now\(\)\)/);
+  });
+
+  it("la hora de «Más tarde» se guarda por membresía, y sin dónde guardar la página sigue", () => {
+    assert.match(js, /try \{\s*const guardado = Number\(window\.localStorage\.getItem\(DONDE_SE_GUARDA \+ membresia\)\)/);
+    assert.match(js, /try \{\s*window\.localStorage\.setItem\(DONDE_SE_GUARDA \+ membresia, String\(Date\.now\(\)\)\)/);
+    assert.equal([...js.matchAll(/localStorage/g)].length, 2);
+  });
+});
+
 describe("el código QR (comun/qr.js)", async () => {
   type Qr = { matrizQr: (texto: string) => boolean[][]; correccionDe: (datos: readonly number[], divisor: readonly number[]) => number[]; divisor: (grado: number) => number[] };
   const qr = (await import(pathToFileURL(path.join(OFICINA, "comun", "qr.js")).href)) as Qr;

@@ -28,9 +28,19 @@
     </p>
 
     <section id="negocio" hidden>
-      <h1 id="nombre"></h1>
+      <h1 id="nombre" tabindex="-1"></h1>
       <p class="ayuda" data-texto="inicio.saludo"></p>
       <p id="rol"></p>
+
+      <!-- «Proteja su negocio»: a quien entró sin app de códigos, cada tantos días (un dato del catálogo). -->
+      <section class="tarjeta" id="proteja" aria-labelledby="proteja-titulo" hidden>
+        <h2 id="proteja-titulo" data-texto="inicio.proteja.titulo"></h2>
+        <p data-texto="inicio.proteja.texto"></p>
+        <div class="acciones">
+          <a class="boton boton-principal boton-ancho" id="proteger" href="/entrar/app-de-codigos" data-texto="inicio.proteja.boton"></a>
+          <button class="boton boton-secundario boton-ancho" id="mas-tarde" type="button" data-texto="inicio.proteja.mas-tarde"></button>
+        </div>
+      </section>
 
       <section class="tarjeta">
         <h2 data-texto="inicio.pronto.titulo"></h2>

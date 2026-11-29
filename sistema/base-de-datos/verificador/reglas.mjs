@@ -455,6 +455,24 @@ export const reglas = [
         }
       }
 
+      // El permiso de quien actúa se pregunta por una sola entrada, la que además
+      // exige los dos pasos si el permiso es grave. Se mira el cuerpo de toda
+      // función, corra o no con los permisos de su dueño: una pieza interna que
+      // lo preguntara por su cuenta, llamada desde una puerta, se lo saltaría
+      // igual. Es una red: no ve un nombre armado con texto en un EXECUTE.
+      const [, preguntado] = cfg.preguntarElPermiso.funcion.split('.');
+      violaciones.push(...await filas(db, `
+        ${con(FUNCIONES)}
+        select f.esquema || '.' || f.nombre || '(' || f.argumentos || ')' as objeto,
+               'Pregunta el permiso con ' || $1::text || ' sin pasar por ' || array_to_string($2::text[], ', ')
+                 || ', que además exige los dos pasos si el permiso es grave (identidad.permiso.es_grave). Use esa entrada: así marcar un permiso como grave es solo un dato.' as detalle
+        from f
+        join pg_proc p on p.oid = f.oid
+        where (coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), '')) ~ ('\\m' || $3::text || '\\M')
+          and f.esquema || '.' || f.nombre <> $1::text
+          and not (f.esquema || '.' || f.nombre = any($2::text[]))
+        order by 1`, [cfg.preguntarElPermiso.funcion, cfg.preguntarElPermiso.soloDesde, preguntado]));
+
       // El cliente activo vive en una tabla temporal del portero. Si otro rol
       // pudiera crear tablas temporales, podría poner la suya en su lugar.
       violaciones.push(...await filas(db, `

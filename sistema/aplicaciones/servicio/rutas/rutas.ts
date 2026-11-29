@@ -34,9 +34,9 @@
  */
 import { err, ok, type Result } from "#nucleo";
 import type { RubroParaElegir } from "#modulos/configuracion";
-import { aBase64url, CUPOS, deTexto, igualesSinPrisa, leerNegocioAbierto, type NegocioEnPalabras, type Nivel, type UsoDeCupo } from "#modulos/identidad";
+import { aBase64url, CUPOS, deTexto, igualesSinPrisa, leerNegocioAbierto, leerRecordatorioDeApp, type NegocioEnPalabras, type Nivel, type UsoDeCupo } from "#modulos/identidad";
 import { LIMITES_DEL_SERVICIO } from "../configuracion.ts";
-import { cerrarLaSesion, cuentaDelPase, negociosDeLaPersona, trabajarEnNegocio, type Piezas, type RechazoAlEntrar } from "../entrar.ts";
+import { anotarLaApp, cerrarLaSesion, cuentaDelPase, negociosDeLaPersona, trabajarEnNegocio, type Piezas, type RechazoAlEntrar } from "../entrar.ts";
 import { abrirElNegocio, opcionesParaAbrir, permitirLaAlta, registrarLaCuentaNueva, revisarElRuc, type PedidoDeAbrir, type RechazoAlAbrirElNegocio } from "../abrir.ts";
 import { devolver, gastar, quedan } from "../cupos.ts";
 import { ACCIONES_DEL_CAPTCHA, type VerificarCaptcha } from "../proveedor/turnstile.ts";
@@ -109,7 +109,7 @@ export const PAGINAS = {
   abrir: "/entrar/abrir",
   // «Abra su negocio con Google»: pide el correo antes de ir a Google, y dice si no coincidió al volver.
   abrirConGoogle: "/entrar/abrir-con-google",
-  // Inscribir la app de códigos la primera vez.
+  // Inscribir la app de códigos: desde el segundo paso, o desde «Proteja su negocio» en el inicio.
   appDeCodigos: "/entrar/app-de-codigos",
 } as const;
 
@@ -122,8 +122,9 @@ const VUELTAS_DEL_ALTA = {
   // Supabase no dejó crear la cuenta por otra razón (cuenta bloqueada, altas
   // apagadas, un error suyo): no se le dice que revise el correo ni que canceló.
   otro: `${PAGINAS.abrirConGoogle}?error=otro`,
-  // La cuenta nueva no tiene app de códigos: la inscribe primero y después sigue a las preguntas.
-  inscribir: `${PAGINAS.appDeCodigos}?despues=abrir`,
+  // La cuenta nueva no tiene app de códigos: sigue directo a las preguntas. La app
+  // se la recuerda el inicio, con «Proteja su negocio» (decisión 8 ter de identidad).
+  preguntas: PAGINAS.abrir,
 } as const;
 
 /** Lo que responde cada ruta cuando no puede: un código que la página busca en su catálogo. */
@@ -233,10 +234,26 @@ const pruebaDe = (cuerpo: Readonly<Record<string, unknown>> | null): string | nu
 };
 const sinPrueba = (): Response => fallo(PEDIDO_MALO, "captcha");
 
+/**
+ * «Proteja su negocio» en el inicio (decisión 8 ter de identidad). `recordar`: la
+ * persona entró sin app de códigos y algún rol suyo vigente tiene recordatorio.
+ * Sin app quiere decir con un paso (aal1): el portero no abre con aal1 a una
+ * cuenta que ya tiene su app anotada. `cadaDias`: cada cuántos días vuelve a
+ * aparecer después de «Más tarde», del catálogo identidad.recordatorio_de_app;
+ * null si no se recuerda. `membresia`: con qué guarda la página la hora de «Más
+ * tarde», para no compartirla con otra persona que use el mismo navegador.
+ */
+export interface ProteccionDelInicio {
+  readonly recordar: boolean;
+  readonly cadaDias: number | null;
+  readonly membresia: string;
+}
+
 export interface InicioDelNegocio {
   readonly negocio: { readonly id: string; readonly nombre: string };
   readonly roles: NegocioEnPalabras["roles"];
   readonly nivel: Nivel;
+  readonly proteccion: ProteccionDelInicio;
 }
 
 /** Crea el manejador de las rutas de entrar. */
@@ -289,6 +306,17 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     return { r };
   }
 
+  /**
+   * Si el proveedor dice que la cuenta tiene su app de códigos, se anota en la
+   * base antes de responder: desde ahí el portero no le abre ningún negocio con un
+   * solo paso, sea cual sea su rol (decisión 8 ter de identidad). Así quedan
+   * anotadas también las cuentas que ya tenían app antes de este cambio, la
+   * próxima vez que entran o renuevan. Si la base falla, la entrada falla.
+   */
+  async function anotarSiTieneApp(entrada: EntradaDelProveedor): Promise<void> {
+    if (entrada.tieneApp) await anotarLaApp(piezas, entrada.sesion.pase);
+  }
+
   /** La clave con que se cuentan los códigos de una sesión: su cuenta. null si el pase no vale. */
   async function claveDeLaCuenta(sesion: SesionDelProveedor): Promise<string | null> {
     return await cuentaDelPase(piezas, sesion.pase);
@@ -308,6 +336,7 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     if (intento === null) return demasiados();
     const entrada = intento.r;
     if (entrada === null) return fallo(401, "credenciales", BORRAR_LA_SESION);
+    await anotarSiTieneApp(entrada);
     return responder(200, { siguiente: siguienteDe(entrada) }, cookiesDeLaSesion(entrada.sesion));
   }
 
@@ -342,6 +371,7 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     if (vuelta === null) return volverConError;
     const entrada = await proveedor.canjearGoogle(vuelta.codigo, vuelta.verificador);
     if (entrada === null) return volverConError;
+    await anotarSiTieneApp(entrada);
     const pagina = entrada.faltaSegundoPaso ? PAGINAS.segundoPaso : PAGINAS.negocios;
     return llevarA(origen, pagina, [sinGoogle, ...cookiesDeLaSesion(entrada.sesion)]);
   }
@@ -370,13 +400,16 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     const alta = await proveedor.canjearAlta(vuelta.codigo, vuelta.verificador);
     if (alta === null) return volverConError;
     await registrarLaCuentaNueva(piezas, { proveedorCuentaId: alta.proveedorCuentaId, correo: alta.correo, nombre: alta.nombre });
+    await anotarSiTieneApp(alta.entrada);
     // Una cuenta que ya existía y tiene su app de códigos no crea nada en
-    // Supabase (el gancho no corre) y vuelve con un pase aal1: antes de abrir, el código.
-    // Si no tiene app (la cuenta recién nacida, o una vieja que nunca la inscribió),
-    // la inscribe antes de las preguntas: el rol de dueño pide los dos pasos, y
-    // así entra a su negocio nuevo sin otra parada (decisión 8: «el segundo paso
-    // se inscribe al crear la cuenta»).
-    const pagina = alta.entrada.faltaSegundoPaso ? PAGINAS.segundoPaso : VUELTAS_DEL_ALTA.inscribir;
+    // Supabase (el gancho no corre) y vuelve con un pase aal1: antes de seguir,
+    // el código, porque el portero no le abriría nada con un solo paso. Si no
+    // tiene app (la cuenta recién nacida, o una vieja que nunca la inscribió),
+    // sigue directo a las preguntas: el dueño ya no necesita la app para abrir ni
+    // para trabajar, y el inicio se la recuerda con «Proteja su negocio»
+    // (decisión 8 ter de identidad, que reemplaza a la 8: «el segundo paso se
+    // inscribe al crear la cuenta»).
+    const pagina = alta.entrada.faltaSegundoPaso ? PAGINAS.segundoPaso : VUELTAS_DEL_ALTA.preguntas;
     return llevarA(origen, pagina, [sinGoogle, ...cookiesDeLaSesion(alta.entrada.sesion)]);
   }
 
@@ -495,6 +528,8 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     if (intento === null) return demasiados();
     const r = intento.r;
     if (!r.ok) return fallo(401, r.error);
+    // La app quedó confirmada: se anota aunque la respuesta no traiga los factores.
+    await anotarLaApp(piezas, r.value.sesion.pase);
     return responder(200, { siguiente: "negocios" satisfies Siguiente }, cookiesDeLaSesion(r.value.sesion));
   }
 
@@ -503,6 +538,7 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     if (sesion === null) return fallo(401, "sin_sesion");
     const entrada = await proveedor.renovar(sesion);
     if (entrada === null) return fallo(401, "sin_sesion", BORRAR_LA_SESION);
+    await anotarSiTieneApp(entrada);
     return responder(200, { siguiente: siguienteDe(entrada) }, cookiesDeLaSesion(entrada.sesion));
   }
 
@@ -518,6 +554,8 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
     if (intento === null) return demasiados();
     const r = intento.r;
     if (!r.ok) return fallo(401, r.error);
+    // Escribió el código de su app: la tiene. Se anota aunque la respuesta no traiga los factores.
+    await anotarLaApp(piezas, r.value.sesion.pase);
     return responder(200, { siguiente: "negocios" satisfies Siguiente }, cookiesDeLaSesion(r.value.sesion));
   }
 
@@ -540,10 +578,20 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
   }
 
   async function abrirParaElInicio(pase: string, tenant: string): Promise<Result<InicioDelNegocio, RechazoAlEntrar>> {
-    const r = await trabajarEnNegocio(piezas, pase, tenant, async (t, abierto) => ({ abierto, palabras: await leerNegocioAbierto(t, abierto) }));
+    const r = await trabajarEnNegocio(piezas, pase, tenant, async (t, abierto) => ({
+      abierto,
+      palabras: await leerNegocioAbierto(t, abierto),
+      // Con los dos pasos la cuenta ya tiene su app: no hay nada que recordar.
+      cadaDias: abierto.nivel === "aal1" ? await leerRecordatorioDeApp(t, abierto) : null,
+    }));
     if (!r.ok) return err(r.error);
-    const { abierto, palabras } = r.value;
-    return ok({ negocio: { id: abierto.tenantId, nombre: palabras.nombre }, roles: palabras.roles, nivel: abierto.nivel });
+    const { abierto, palabras, cadaDias } = r.value;
+    return ok({
+      negocio: { id: abierto.tenantId, nombre: palabras.nombre },
+      roles: palabras.roles,
+      nivel: abierto.nivel,
+      proteccion: { recordar: cadaDias !== null, cadaDias, membresia: abierto.membresiaId },
+    });
   }
 
   // Salir anota la sesión como cerrada en Coddvisor (así el pase copiado ya no

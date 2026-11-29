@@ -103,11 +103,22 @@ reemplazar, y que se vacía sola al terminar la transacción.
 
 | Forma | Función | Propósito firmado | Campos firmados | Qué comprueba después de abrir |
 |---|---|---|---|---|
-| Persona | `portero.abrir_persona` | `abrir_persona` | negocio, cuenta, membresía, nivel del pase (`aal1` o `aal2`) | Que la membresía sea de esa cuenta y de ese negocio, esté activa, ya valga, no haya vencido y tenga al menos un rol vigente (si no, CV025), y que el nivel sea `aal2` si algún rol vigente pide dos pasos. Una membresía del soporte entra siempre con `aal2` y en solo lectura, salvo que un rol vigente suyo dé `identidad.soporte_puede_escribir` |
+| Persona | `portero.abrir_persona` | `abrir_persona` | negocio, cuenta, membresía, nivel del pase (`aal1` o `aal2`) | Que la membresía sea de esa cuenta y de ese negocio, esté activa, ya valga, no haya vencido y tenga al menos un rol vigente (si no, CV025), y que el nivel sea `aal2` si algún rol vigente pide dos pasos o si la cuenta tiene su app de códigos anotada (`control.cuenta.segundo_paso_anotado_en`, que lee por `identidad.cuenta_tiene_segundo_paso`), sea cual sea su rol (CV023). Una membresía del soporte entra siempre con `aal2` y en solo lectura, salvo que un rol vigente suyo dé `identidad.soporte_puede_escribir`. Guarda el nivel en el contexto, para lo grave |
 | Caja sola | `portero.abrir` | `abrir_caja` | negocio, caja | Nada más que la firma, igual que antes |
 | Caja con vendedor | `portero.abrir_caja_con_vendedor` | `abrir_caja_vendedor` | negocio, caja, membresía del vendedor | Que la membresía exista en el negocio y sea de una persona, aunque esté de baja. Que estuviera activa a la hora de la venta lo comprueba el servicio. Una membresía con un rol de soporte, vigente o archivado, no abre: el soporte no vende en una caja (CV020) |
 | Trabajo automático | `portero.abrir_trabajo` | `abrir_trabajo` | negocio, membresía | Que sea la membresía automática, activa y vigente. Solo con una llave de uso `trabajos` |
 
+- **El dueño entra a trabajar con un paso; una cuenta con app, nunca.** Desde
+  el 28-nov-2026 (decisión del fundador, opción A, fase 1; decisión 8 ter de
+  `../propuestas/identidad-y-membresia.md`) el rol de dueño no pide los dos
+  pasos para entrar (`identidad.rol.requiere_dos_pasos` en falso). Los piden el
+  contador y el soporte, y toda cuenta que ya tiene su app anotada, tenga el
+  rol que tenga: la anota `identidad.anotar_segundo_paso` cada vez que Supabase
+  le dice al servicio que la cuenta tiene un factor confirmado, y nadie la
+  quita. El nivel del pase queda en el contexto del portero, y solo las puertas
+  de identidad lo leen (`portero.nivel_del_pase`). Si el negocio se abrió de
+  otra forma (la caja, un trabajo, una puerta que abre mientras escribe), el
+  nivel no está y cuenta como `aal1`: lo grave falla cerrado.
 - **La persona ya no entra por `portero.abrir`.** Su propósito se versionó
   (`abrir` pasó a `abrir_persona`, con la cuenta y el nivel), y `portero.abrir`
   con una persona falla (CV016). Así la caja sola sigue byte por byte igual.
@@ -195,7 +206,9 @@ empresa y su primer local y leer el país y sus regímenes. Ninguna otra tabla d
 negocio, y nunca edita la empresa ni el local. (La empresa y el local entran el
 26-nov-2026, con abrir un negocio: fundar y escribir la empresa en dos pedidos
 dejaría un negocio sin empresa que su dueño, sin los dos pasos todavía, no
-puede abrir para completar.)
+puede abrir para completar. Desde el 28-nov-2026 el dueño sin app sí lo abre
+con un paso, pero fundar y abrir siguen juntos: un negocio no nace sin su
+empresa.)
 
 La aplicación llega a esas tablas solo por sus puertas, en el esquema
 `identidad`. Cada una:
@@ -209,7 +222,9 @@ La aplicación llega a esas tablas solo por sus puertas, en el esquema
   la firma lleva también ese negocio y la membresía que actúa;
 - comprueba el permiso de quien actúa (`nucleo.actor_actual()`, su membresía)
   en `identidad.permiso_de_rol`, en el lugar donde vale el rol. Nunca pregunta
-  por el nombre de un rol;
+  por el nombre de un rol. Desde el 28-nov-2026 lo pregunta por una sola
+  entrada, `identidad.exigir_permiso`, que además pide los dos pasos si el
+  permiso es grave (ver «Lo grave», abajo);
 - copia el estado de la membresía al índice (`control.acceso`) en la misma
   transacción. Hoy hay una sola celda; con varias, esa copia pasa a ser un
   trabajo que se puede repetir sin duplicar.
@@ -240,10 +255,11 @@ contador con 40 negocios tiene que salir rápido en funciones con poco tiempo.
 | `fundar_negocio` | El negocio, su dueño activo en todo el negocio, su membresía automática, el índice y su fila en `control.negocio`, juntos. Se puede repetir | `identidad_fundar` | No: lo abre mientras escribe y lo cierra |
 | `abrir_negocio` | Lo mismo que fundar y, en la misma transacción, la primera empresa (con o sin número tributario, con su régimen o sin régimen elegido, en la moneda del país), el primer local (con su localidad y la zona horaria del país) y el rubro elegido por esa empresa, que anexa `configuracion.anotar_rubro`. Se puede repetir con los mismos datos; si el negocio ya existe, solo acepta su propia repetición (el dueño firmado con el rol del fundador, su membresía automática y la empresa firmada ya creada), y con otra cuenta, otro miembro, otra empresa u otros datos falla (CV209). Una cuenta abre a lo más 5 negocios en 24 horas, un tope con nombre dentro de la puerta (CV220, que el servicio responde 429); la repetición no cuenta. El tope de altas de cuentas queda para el proveedor real. La forma del número la revisa antes el paquete del país | `identidad_abrir_negocio`, sobre todos los datos | No: lo abre mientras escribe y lo cierra |
 | `detallar_rubro` | Lo que la persona escribió en «¿A qué se dedica?» al elegir un rubro que lo permite («Otro»), sobre la elección del rubro que hizo esa misma membresía al abrir el negocio; lo anexa `configuracion.anotar_detalle_del_rubro`. El servicio la llama en la misma transacción, después de `abrir_negocio`, siempre que el rubro elegido lo permite: con el texto, o sin él (null) si no escribió nada, y entonces no anexa nada. Si el rubro no lo permite falla (CV222), y si la elección no es de ese negocio o no la hizo esa membresía, también (CV223). Se puede repetir con los mismos datos; falla (CV209) con el mismo id y otro texto u otra elección, con otro id para la misma elección, sin texto si la elección ya tiene uno, y con un texto nuevo para una elección que no se hizo en esta transacción (`rubro_elegido.creado_en = now()`): repetir la operación nunca le agrega ni le quita el texto a un negocio. El largo (de 2 a 60 caracteres) y los espacios alrededor (los que quita `trim()` de JavaScript, con los de Unicode) los revisa la tabla. Nace el 28-nov-2026, con la decisión del fundador de los trece rubros | `identidad_detallar_rubro`, sobre el negocio, la membresía, el detalle, la elección y el texto (sin texto, nada, como los textos opcionales de `abrir_negocio`) | No: lo abre mientras anexa y lo cierra. Si ya hay un negocio abierto, no anexa (CV014) |
-| `invitar` | Una membresía pendiente para una cuenta ya registrada, con un rol que puede dar el dueño | `identidad_invitar` | Sí, `identidad.invitar` |
+| `invitar` | Una membresía pendiente para una cuenta ya registrada, con un rol que puede dar el dueño | `identidad_invitar` | Sí, `identidad.invitar`, que es grave: con el negocio abierto con `aal2` (CV224 si no) |
 | `aceptar_invitacion` | La cuenta invitada activa su propia membresía | `identidad_aceptar` | No: lo abre mientras escribe y lo cierra |
-| `cambiar_estado` | Suspender, reactivar o dar de baja. La firma lleva la versión de la membresía | `identidad_cambiar_estado` | Sí, `identidad.administrar` en todo el negocio |
-| `dar_asignacion`, `archivar_asignacion` | Dar o quitar un rol. La firma de archivar lleva la versión de la asignación | `identidad_dar_asignacion`, `identidad_archivar_asignacion` | Sí, `identidad.administrar` en ese lugar |
+| `cambiar_estado` | Suspender, reactivar o dar de baja. La firma lleva la versión de la membresía | `identidad_cambiar_estado` | Sí, `identidad.administrar` en todo el negocio, que es grave: con `aal2` |
+| `dar_asignacion`, `archivar_asignacion` | Dar o quitar un rol. La firma de archivar lleva la versión de la asignación | `identidad_dar_asignacion`, `identidad_archivar_asignacion` | Sí, `identidad.administrar` en ese lugar, que es grave: con `aal2` |
+| `anotar_segundo_paso` | Anota que la cuenta del proveedor tiene una app de códigos confirmada (`control.cuenta.segundo_paso_anotado_en`). Pone la hora solo si estaba vacía, así que se puede repetir; una cuenta que Coddvisor no tiene no anota nada. El servicio la llama al confirmar la app, al escribir el código y cada vez que entra o renueva una cuenta cuyo `user.factors` trae un factor confirmado. Nace el 28-nov-2026 | `identidad_anotar_segundo_paso`, sobre el id de la cuenta en el proveedor | No |
 | `registrar_entrada` | Anota en el libro `identidad.entrada` quién entró, cuándo, desde qué caja o dirección de internet y cómo (`contrasena`, `google`, `pin`, `soporte`, `automatico`). Una vez por sesión y negocio, aparte del pedido. Se puede repetir. Las entradas `automatico` las firma el programa de los trabajos con su llave; las demás, el servicio | `identidad_registrar_entrada` | No: lo abre mientras anota y lo cierra. Si ya hay un negocio abierto, no anota (CV014). Que vaya en su propia transacción, y no antes del pedido en la misma, lo cumple el servicio |
 
 **El rubro lo anexa su módulo.** `configuracion.rubro_elegido` es un libro de
@@ -298,6 +314,40 @@ membresía automática no se toca** por estas puertas.
 
 Lo que todavía no hacen: invitar a un correo que no tiene cuenta (tramo 3). Una
 invitación así no es una membresía sin cuenta.
+
+## Lo grave
+
+Desde el 28-nov-2026 (decisión del fundador, opción A, fase 1; decisión 8 ter
+de `../propuestas/identidad-y-membresia.md`), dar o quitar quién manda en un
+negocio pide los dos pasos aunque se tenga el permiso.
+
+- **Qué es grave es un dato**: `identidad.permiso.es_grave`. Hoy,
+  `identidad.invitar` e `identidad.administrar`. Un permiso que nace grave (dónde
+  le pagan, archivar un negocio, cerrar una cuenta, aprobar al soporte, dar de
+  alta una caja) llega con su fila en la misma migración que su módulo.
+- **Una sola entrada pregunta el permiso**: `identidad.exigir_permiso(permiso,
+  empresa, local)`. Sin el permiso, CV202, como antes. Con un permiso grave y un
+  negocio que no se abrió con `aal2`, CV224 (`falta_el_paso_para_lo_grave`). Las
+  cuatro puertas que dan o quitan roles y membresías la llaman en el mismo lugar
+  donde preguntaban por `identidad.actor_tiene_permiso`. El nivel lo lee de
+  `portero.nivel_del_pase`; si falta, cuenta como `aal1`.
+- **La revisión automática no deja preguntar el permiso de otra forma**: en
+  BD-05, ninguna función, corra o no con los permisos de su dueño, llama a
+  `identidad.actor_tiene_permiso` salvo `identidad.exigir_permiso`
+  (`preguntarElPermiso` en la configuración del verificador). Así marcar un
+  permiso como grave es solo cambiar su fila. Es una red: no ve un nombre
+  armado con texto en un `EXECUTE`.
+- **Cuándo se recuerda inscribir la app** también es un dato:
+  `identidad.recordatorio_de_app`, por rol y con su fecha (hoy, al dueño, cada 7
+  días). El servicio lo lee dentro del negocio abierto y la página guarda la
+  hora de «Más tarde».
+- **Lo que falta, la fase 2**, es condición antes de que exista cualquier ruta
+  del servicio que llame a esas cuatro puertas (hoy ninguna; una prueba,
+  `aplicaciones/servicio/pruebas/lo-grave.test.ts`, falla si aparece una): la
+  espera después de la primera app, el factor con que se escribió el código, el
+  gancho de Supabase que anota las apps y su prueba en un proyecto de pruebas,
+  volver a entrar con Google antes de inscribir, los códigos de respaldo y la
+  recuperación de la cuenta.
 
 ## Las puertas de la comunidad
 
@@ -544,6 +594,17 @@ no pueden saltarse la seguridad por fila. Además:
   lee el catálogo `identidad.tope_de_cupo` y lee, anexa y actualiza
   `control.cupo_usado`, solo por su puerta `identidad.usar_cupos`, que el
   servicio ejecuta con su firma. (Cambio del 27-nov-2026, pendiente de la
+  aprobación del fundador.) Desde el segundo paso para lo grave, la de
+  identidad actualiza también `control.cuenta`, solo para anotar que tiene su
+  app (`identidad.anotar_segundo_paso`); como los permisos se dan por tabla, un
+  disparador (`identidad.revisar_cambio_de_cuenta`, CV225) no deja que quien no
+  es el dueño de la tabla cambie otra columna, y no deja que nadie quite la
+  anotación. Y lee el catálogo `identidad.permiso`, para saber qué es grave. El
+  portero no recibe `control.cuenta`: pregunta solo si la cuenta tiene su app,
+  por la puerta `identidad.cuenta_tiene_segundo_paso`, que solo él ejecuta, como
+  la comunidad pregunta por `identidad.cuenta_activa`. Y la de identidad lee el
+  nivel del pase por `portero.nivel_del_pase`, que solo ella ejecuta. (Cambio
+  del 28-nov-2026, fase 1 de la decisión 8 ter de identidad; pendiente de la
   aprobación del fundador.)
 - Una tabla de custodia, la aplicación y el rol de los libros solo la leen. La
   escribe una puerta, y nadie por su clase. Las de identidad las escriben las
@@ -576,6 +637,9 @@ no pueden saltarse la seguridad por fila. Además:
 - La aplicación no crea tablas temporales.
 - Una función que corre con los permisos de su dueño es una puerta: quién puede
   ejecutarla figura, con nombre, en la lista de puertas.
+- El permiso de quien actúa se pregunta solo por `identidad.exigir_permiso`:
+  ninguna otra función llama a `identidad.actor_tiene_permiso`, así lo grave no
+  se salta (ver «Lo grave»). (Cambio del 28-nov-2026.)
 - Un solo rol que no es de Coddvisor figura en esa lista: `supabase_auth_admin`,
   con el que Supabase Auth ejecuta su gancho «antes de crear una cuenta»
   (`ganchos.antes_de_crear_cuenta`). No recibe ninguna tabla: solo ejecutar esa
@@ -784,12 +848,13 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | La tarea anotada de la que nace cada trabajo automático, y que el portero compruebe que el negocio firmado es el de esa tarea. Trae un propósito nuevo, con el id de la tarea en la firma, y el programa de los trabajos cambia su firma | Primer trabajo de fondo (decisión 7) |
 | La tabla de cajas, a la que apunten la caja del contexto y la de cada entrada. Y si el sello guarda también la caja (hoy guarda solo `actor_actual()`, así que una fila escrita desde la caja no se distingue de una escrita desde el panel): se decide antes de crear la primera tabla de la caja, porque un libro no se corrige hacia atrás | Contrato de la caja, al publicarse (decisiones 6 y 11) |
 | Cuánto se guardan las entradas (al menos dos años, como dato) y los intentos fallidos (`control.intento`) | Conservación de datos y propuesta de identidad, decisiones 13 y 14 |
+| La fase 2 del segundo paso para lo grave: la espera después de la primera app (como dato), el factor con que se escribió el código, el gancho de Supabase que anota las apps (con su prueba en un proyecto de pruebas), volver a entrar con Google antes de inscribir la app, los códigos de respaldo y la recuperación de la cuenta. Y lo que dejó la revisión de seguridad: el código reciente para lo grave, las formas de entrar aceptadas por cuenta (y cambiar el correo), un aviso para el dueño que queda afuera, el gancho que falla abierto para entrar y cerrado para lo grave, el freno de volver a entrar dentro del gancho, los códigos probados directo en Supabase y las otras acciones graves con su fila en `identidad.permiso.es_grave`. Quitar `identidad.rol.requiere_dos_pasos` del dueño no hace falta: ya está en falso | Antes de la primera ruta del servicio que llame a `identidad.invitar`, `identidad.cambiar_estado`, `identidad.dar_asignacion` o `identidad.archivar_asignacion` (decisión 8 ter de identidad; `aplicaciones/servicio/pruebas/lo-grave.test.ts`) |
 | Que pasarse del cupo de códigos fallidos cierre la sesión aal1. Los cupos compartidos ya cuentan en la base, para todas las copias del servicio, por IP, por correo y por cuenta (`control.cupo_usado`, con sus topes como datos en `identidad.tope_de_cupo`; cupos compartidos, 27-nov-2026). Los códigos se cuentan por cuenta, en todas sus sesiones: renovar el pase o entrar otra vez no da intentos nuevos | Proveedor de cuentas real y `control.intento` (decisiones 13 y 14) |
 | Revocar todos los pases de una cuenta (cambiar la contraseña, suspender a alguien) con una puerta que fije `control.cuenta.pases_revocados_en`. Cerrar una sesión al salir ya existe (`control.sesion_cerrada`, tramo 3, parte 2) | Recuperar la contraseña y suspender membresías (decisiones 5 y 9) |
 | Archivar las filas de `control.sesion_cerrada` cuyo pase ya venció: solo importan una hora, y la tabla crece con cada salida | Primer trabajo de fondo (decisión 7) |
 | Copiar el índice de accesos (su estado y la copia de los roles) con un trabajo que se puede repetir, en vez de en la misma transacción, y el trabajo que revisa que coincida con lo de adentro | Enrutador de celdas, cuando haya más de una |
 | Confirmar en el proyecto real lo que la base en memoria no puede probar del controlador de Postgres: el portero y la limpieza detrás de Supavisor en modo transacción (la tabla temporal del contexto en una sesión que comparten varias conexiones), el cifrado con `sslmode=verify-full`, la contraseña de `coddvisor_entrada` y el usuario `coddvisor_entrada.<proyecto>`. La lista está en `sistema/supabase/LEEME.md`. El controlador ya existe (`aplicaciones/servicio/base/postgres.ts`, postgres.js), solo él lo importa (SV-02) y lo prueban `postgres.test.ts` y la prueba de la función contra la base en memoria detrás de un puerto que se comporta como el modo transacción | Primera base real (decisiones D27 y D30) y la contraseña de `coddvisor_entrada`, que pone el fundador |
-| El enrutador de celdas para más de una celda, los intentos fallidos y los códigos de respaldo en el esquema `control`. La lista de en qué celda vive cada negocio ya existe (`control.negocio`, tramo 3, parte 1) | Propuesta de identidad, decisiones 13 y 14 |
+| El enrutador de celdas para más de una celda, los intentos fallidos y los códigos de respaldo en el esquema `control` (los códigos de respaldo son también condición de la fase 2 de lo grave). La lista de en qué celda vive cada negocio ya existe (`control.negocio`, tramo 3, parte 1) | Propuesta de identidad, decisiones 13 y 14 |
 | Auditoría por disparador y su partición por fecha | Primer módulo de negocio |
 | Una clase de tabla para los saldos: los lee la aplicación y solo los escriben las funciones de los libros | Primer libro (tesorería o inventario) |
 | Tablas de intercambio entre dos clientes, con regla de dos partes | Red entre negocios (después del primer alcance) |

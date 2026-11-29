@@ -157,7 +157,11 @@ export const configuracion = {
       'nucleo.establecimiento': ['SELECT', 'INSERT'],
       'nucleo.pais': ['SELECT'],
       'nucleo.regimen_tributario': ['SELECT'],
-      'control.cuenta': ['SELECT', 'INSERT'],
+      // Desde el 28-nov-2026 también la actualiza, solo para anotar que tiene su
+      // app de códigos (identidad.anotar_segundo_paso). Un disparador
+      // (identidad.revisar_cambio_de_cuenta) no le deja cambiar nada más de la
+      // cuenta ni quitar esa anotación: el permiso se da por tabla.
+      'control.cuenta': ['SELECT', 'INSERT', 'UPDATE'],
       'control.acceso': ['SELECT', 'INSERT', 'UPDATE'],
       // Fundar copia el nombre y la celda; listar los negocios los lee (tramo 3).
       'control.negocio': ['SELECT', 'INSERT'],
@@ -167,6 +171,8 @@ export const configuracion = {
       'identidad.asignacion': ['SELECT', 'INSERT', 'UPDATE'],
       'identidad.rol': ['SELECT'],
       'identidad.permiso_de_rol': ['SELECT'],
+      // Si el permiso es grave (identidad.permiso.es_grave), para identidad.exigir_permiso (28-nov-2026).
+      'identidad.permiso': ['SELECT'],
       // El registro de entradas: solo anexa, por su puerta (tramo 2b).
       'identidad.entrada': ['SELECT', 'INSERT'],
       // El botón «Abra su negocio» anota un permiso de alta y el gancho de
@@ -271,6 +277,12 @@ export const configuracion = {
     'ganchos.antes_de_crear_cuenta': ['supabase_auth_admin'],
     // Los cupos compartidos de intentos y de permisos de alta (27-nov-2026).
     'identidad.usar_cupos': ['coddvisor_app'],
+    // El segundo paso para lo grave, fase 1 (28-nov-2026). El servicio anota que
+    // la cuenta tiene su app; el portero pregunta solo eso de la cuenta; y las
+    // puertas de identidad leen con qué nivel del pase se abrió el negocio.
+    'identidad.anotar_segundo_paso': ['coddvisor_app'],
+    'identidad.cuenta_tiene_segundo_paso': ['coddvisor_portero'],
+    'portero.nivel_del_pase': ['coddvisor_identidad'],
     // La única que anexa el rubro elegido. Es del rol de los libros y solo la
     // ejecuta la puerta que abre un negocio, dentro del negocio que abrió.
     'configuracion.anotar_rubro': ['coddvisor_identidad'],
@@ -308,6 +320,19 @@ export const configuracion = {
     'comunidad.descripcion_de': ['coddvisor_app'],
     // El perfil vivo de la cuenta firmada, para «Mi perfil» y para firmar un cambio.
     'comunidad.perfil_de_la_cuenta': ['coddvisor_app'],
+  },
+
+  // BD-05. Quién pregunta el permiso de quien actúa. Solo la entrada de abajo
+  // llama a identidad.actor_tiene_permiso: además del permiso, exige los dos
+  // pasos si es grave (identidad.permiso.es_grave). Una función que lo
+  // preguntara por su cuenta, con los permisos de su dueño o sin ellos, se
+  // saltaría lo grave sin que nada avise (decisión del fundador del 28-nov-2026,
+  // fase 1). Hoy ninguna otra lo pregunta: las cuatro que lo hacían (invitar,
+  // cambiar_estado, dar_asignacion y archivar_asignacion) son las que dan o
+  // quitan roles y membresías, y pasaron a esta entrada.
+  preguntarElPermiso: {
+    funcion: 'identidad.actor_tiene_permiso',
+    soloDesde: ['identidad.exigir_permiso'],
   },
 
   // Cómo entra el servicio a la base y de dónde sale el cliente activo.

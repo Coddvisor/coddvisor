@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { campoTexto, campoUuid, campoUuidOpcional, type Firmador } from "#modulos/identidad";
 import { ABRIR_LA_TRANSACCION, LIMPIEZA_DE_LA_SESION, prestar, PUNTO_DEL_PEDIDO } from "../base/conexion.ts";
-import { negociosDeLaPersona, trabajarEnNegocio, type Piezas } from "../entrar.ts";
+import { anotarLaApp, negociosDeLaPersona, trabajarEnNegocio, type Piezas } from "../entrar.ts";
 import {
   ahoraS, crearBase, cuerpoDePase, ESPERADO, firmarConHs256, firmarPase, fundar, llaveDelPortero, llaveroDe, nuevaCuenta,
   nuevaLlaveDeSupabase, registrar, sinFirma, uuid7, type Base, type CuentaDePrueba, type NegocioDePrueba,
@@ -26,6 +26,7 @@ const beto = nuevaCuenta("Beto");
 const carla = nuevaCuenta("Carla");
 const dario = nuevaCuenta("Dario");
 const elena = nuevaCuenta("Elena");
+const fabiola = nuevaCuenta("Fabiola");
 let bodega: NegocioDePrueba;
 let ferreteria: NegocioDePrueba;
 let panaderia: NegocioDePrueba;
@@ -41,7 +42,7 @@ before(async () => {
   db = await crearBase();
   ({ firmar } = await llaveDelPortero(db));
   await db.exec("set role coddvisor_entrada");
-  for (const c of [ana, beto, carla, dario, elena]) await registrar(db, firmar, c);
+  for (const c of [ana, beto, carla, dario, elena, fabiola]) await registrar(db, firmar, c);
   bodega = await fundar(db, firmar, ana.id, "Bodega Rosita");
   ferreteria = await fundar(db, firmar, ana.id, "Ferretería El Clavo");
   panaderia = await fundar(db, firmar, beto.id, "Panadería de Beto");
@@ -57,6 +58,21 @@ after(async () => {
 const contexto = async (t: Parameters<Parameters<typeof prestar>[1]>[0]) => (await t.consultar(
   `select (portero.contexto()).tenant_id::text as tenant, (portero.contexto()).actor_id::text as actor,
           (select string_agg(nombre, ', ') from nucleo.tenant) as negocios_visibles`, []))[0];
+
+// Invita desde la dueña de la bodega, con los dos pasos (invitar es grave), y la invitada acepta.
+async function invitarEn(t: Parameters<Parameters<typeof prestar>[1]>[0], negocio: { readonly tenantId: string; readonly membresiaId: string }, invitacion: { readonly membresia: string; readonly asignacion: string }, cuenta: string, rol: string): Promise<void> {
+  const f = await firmar("identidad_invitar", [campoUuid(negocio.tenantId), campoUuid(negocio.membresiaId), campoUuid(invitacion.membresia), campoUuid(invitacion.asignacion), campoUuid(cuenta), campoTexto(rol), campoUuidOpcional(null), campoUuidOpcional(null)]);
+  await t.consultar("select identidad.invitar($1, $2, $3, $4, $5, $6, $7, $8, $9)", [invitacion.membresia, invitacion.asignacion, cuenta, rol, null, null, f.venceS, f.numero, f.firma]);
+}
+async function invitarYAceptar(c: CuentaDePrueba, rol: string): Promise<void> {
+  const invitacion = { membresia: uuid7(), asignacion: uuid7() };
+  const invito = await trabajarEnNegocio(piezas, pase(ana), bodega.tenant, async (t, negocio) => { await invitarEn(t, negocio, invitacion, c.id, rol); });
+  assert.ok(invito.ok);
+  await prestar(repartidor, async (t) => {
+    const f = await firmar("identidad_aceptar", [campoUuid(bodega.tenant), campoUuid(c.id), campoUuid(invitacion.membresia)]);
+    await t.consultar("select identidad.aceptar_invitacion($1, $2, $3, $4, $5, $6)", [bodega.tenant, c.id, invitacion.membresia, f.venceS, f.numero, f.firma]);
+  });
+}
 
 describe("entrar de punta a punta", () => {
   it("con un pase válido, lista los dos negocios de la cuenta con su nombre", async () => {
@@ -151,13 +167,44 @@ describe("las cuentas y los negocios que no entran", () => {
     }
   });
 
-  it("un dueño con un pase aal1: faltan los dos pasos, y se deshace todo", async () => {
+  // Cambia el 28-nov-2026 (decisión del fundador, opción A, fase 1): antes esta
+  // prueba usaba a la dueña, porque su rol pedía los dos pasos. Ahora la dueña sin
+  // app trabaja con un paso (la prueba que sigue), y los dos pasos al entrar los
+  // pide el contador. Se conserva lo que probaba: que el «no» del portero se deshace entero.
+  it("un contador con un pase aal1: faltan los dos pasos, y se deshace todo", async () => {
+    await invitarYAceptar(fabiola, "contador");
     const antes = repartidor.ordenes.length;
-    assert.deepEqual(await trabajarEnNegocio(piezas, pase(ana, { aal: "aal1" }), bodega.tenant, async () => await Promise.resolve(null)), { ok: false, error: "faltan_dos_pasos" });
+    assert.deepEqual(await trabajarEnNegocio(piezas, pase(fabiola, { aal: "aal1" }), bodega.tenant, async () => await Promise.resolve(null)), { ok: false, error: "faltan_dos_pasos" });
     const ordenes = repartidor.ordenes.slice(antes).filter((o) => !o.startsWith("select") || o === "select pg_advisory_unlock_all()");
     // Se vuelve al punto del comienzo, se limpia la sesión y recién se deshace: nada se confirma.
     assert.deepEqual(ordenes, [ABRIR_LA_TRANSACCION, PUNTO_DEL_PEDIDO, "rollback to savepoint antes_del_pedido", ...LIMPIEZA_DE_LA_SESION, "rollback", "discard all"]);
     assert.equal(repartidor.devoluciones.at(-1), true);
+  });
+
+  it("la dueña sin app trabaja con un paso, pero lo grave (invitar) falla con CV224 y se deshace todo", async () => {
+    const invitacion = { membresia: uuid7(), asignacion: uuid7() };
+    const conUnPaso = pase(ana, { aal: "aal1" });
+    assert.deepEqual(await trabajarEnNegocio(piezas, conUnPaso, bodega.tenant, async (t) => await contexto(t)), {
+      ok: true, value: { tenant: bodega.tenant, actor: bodega.membresia, negocios_visibles: bodega.nombre },
+    });
+    const antes = repartidor.ordenes.length;
+    await assert.rejects(trabajarEnNegocio(piezas, conUnPaso, bodega.tenant, async (t, negocio) => {
+      await invitarEn(t, negocio, invitacion, dario.id, "vendedor");
+    }), (error: unknown) => typeof error === "object" && error !== null && "code" in error && error.code === "CV224");
+    const ordenes = repartidor.ordenes.slice(antes).filter((o) => !o.startsWith("select") || o === "select pg_advisory_unlock_all()");
+    assert.deepEqual(ordenes, [ABRIR_LA_TRANSACCION, PUNTO_DEL_PEDIDO, "rollback to savepoint antes_del_pedido", ...LIMPIEZA_DE_LA_SESION, "rollback", "discard all"]);
+    assert.deepEqual(await comoQuienMigra("select count(*)::int as n from identidad.membresia where id = $1", [invitacion.membresia]), [{ n: 0 }]);
+  });
+
+  it("anotar la app de la cuenta del pase: desde ahí no abre con un paso; repetir no cambia nada, y un pase que no vale no anota", async () => {
+    const anotada = async () => (await comoQuienMigra("select segundo_paso_anotado_en as en from control.cuenta where id = $1", [elena.id]))[0]?.["en"] ?? null;
+    await anotarLaApp(piezas, firmarPase(otraLlave, cuerpoDePase(elena.proveedor)));
+    assert.equal(await anotada(), null);
+    await anotarLaApp(piezas, pase(elena, { aal: "aal1" }));
+    const primera = await anotada();
+    assert.ok(primera instanceof Date);
+    await anotarLaApp(piezas, pase(elena));
+    assert.deepEqual(await anotada(), primera);
   });
 
   it("si el índice dice una membresía que no es de la cuenta, manda el portero (CV020)", async () => {

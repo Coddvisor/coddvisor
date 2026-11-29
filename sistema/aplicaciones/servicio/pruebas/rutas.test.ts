@@ -1,7 +1,8 @@
 // Las rutas de entrar de punta a punta, contra la base en memoria: entrar con
 // correo o con Google, el segundo paso, la lista de negocios, elegir uno y salir.
-// Con la cookie, el origen, los pases vencidos o de otro, los negocios ajenos y
-// el dueño que llega sin los dos pasos.
+// Con la cookie, el origen, los pases vencidos o de otro, los negocios ajenos, la
+// cuenta con app que llega sin los dos pasos, el dueño sin app que trabaja con
+// uno y el recordatorio «Proteja su negocio» (decisión 8 ter de identidad).
 
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
@@ -83,7 +84,19 @@ async function entrar(c: CuentaDeEjemplo, { segundoPaso = true } = {}): Promise<
   return jarro;
 }
 
+const anotadaEn = async (c: CuentaDeEjemplo): Promise<unknown> =>
+  (await m.db.query("select segundo_paso_anotado_en as en from control.cuenta where id = $1", [c.id])).rows[0]?.["en"] ?? null;
+
 describe("entrar con correo y contraseña", () => {
+  // Va primero: mira la cuenta antes de que ninguna otra prueba entre con ella.
+  it("una cuenta que ya tiene su app queda anotada al entrar, aunque todavía no escriba el código; una sin app, no", async () => {
+    assert.equal(await anotadaEn(m.ejemplo.cuentas.duena), null);
+    await entrar(m.ejemplo.cuentas.duena, { segundoPaso: false });
+    assert.ok((await anotadaEn(m.ejemplo.cuentas.duena)) instanceof Date);
+    await entrar(m.ejemplo.cuentas.vendedor);
+    assert.equal(await anotadaEn(m.ejemplo.cuentas.vendedor), null);
+  });
+
   it("con la contraseña correcta deja la sesión en una cookie __Host-, HttpOnly, Secure y SameSite=Strict", async () => {
     const r = await pedir(RUTAS.entrarConCorreo, { metodo: "POST", cuerpo: { correo: m.ejemplo.cuentas.duena.correo, contrasena: CONTRASENA_DE_EJEMPLO, captcha: TURNSTILE_DE_PRUEBA.prueba } });
     assert.equal(r.status, 200);
@@ -201,18 +214,45 @@ describe("¿a qué negocio entra?", () => {
 describe("elegir un negocio", () => {
   const abrir = async (jarro: Jarro, id: string) => await pedir(`${RUTAS.negocio}?id=${encodeURIComponent(id)}`, { jarro });
 
-  it("el contador con los dos pasos entra a la bodega: su nombre, su rol y su nivel", async () => {
+  type Inicio = { negocio: unknown; roles: unknown; nivel: unknown; proteccion: { recordar: boolean; cadaDias: number | null; membresia: string } };
+
+  it("el contador con los dos pasos entra a la bodega: su nombre, su rol y su nivel, sin recordatorio", async () => {
     const r = await abrir(await entrar(m.ejemplo.cuentas.contador), m.ejemplo.bodega.tenant);
     assert.equal(r.status, 200);
-    assert.deepEqual(await cuerpo(r), { negocio: { id: m.ejemplo.bodega.tenant, nombre: NOMBRES_DE_EJEMPLO.bodega }, roles: [{ codigo: "contador", nombre: "Contador" }], nivel: "aal2" });
+    const { proteccion, ...resto } = (await cuerpo(r)) as Inicio;
+    assert.deepEqual(resto, { negocio: { id: m.ejemplo.bodega.tenant, nombre: NOMBRES_DE_EJEMPLO.bodega }, roles: [{ codigo: "contador", nombre: "Contador" }], nivel: "aal2" });
+    assert.deepEqual([proteccion.recordar, proteccion.cadaDias, typeof proteccion.membresia], [false, null, "string"]);
   });
-  it("la dueña sin el segundo paso (aal1) no entra: su rol lo pide", async () => {
+  it("el contador con aal1 sigue sin entrar: su rol pide los dos pasos", async () => {
+    const r = await abrir(await entrar(m.ejemplo.cuentas.contador, { segundoPaso: false }), m.ejemplo.bodega.tenant);
+    assert.deepEqual([r.status, await cuerpo(r)], [403, { error: "faltan_dos_pasos" }]);
+  });
+  // Cambia el 28-nov-2026 (decisión del fundador, opción A, fase 1): antes la
+  // dueña con aal1 no entraba porque su rol pedía los dos pasos. El rol ya no los
+  // pide; no entra porque su cuenta tiene app, anotada al entrar.
+  it("la dueña con app y sin el segundo paso (aal1) no entra: su cuenta tiene app", async () => {
     const r = await abrir(await entrar(m.ejemplo.cuentas.duena, { segundoPaso: false }), m.ejemplo.bodega.tenant);
     assert.deepEqual([r.status, await cuerpo(r)], [403, { error: "faltan_dos_pasos" }]);
   });
-  it("el dueño que no inscribió su app tampoco: el rol manda, no la cuenta", async () => {
+  // Cambia el 28-nov-2026, por lo mismo: antes «el dueño que no inscribió su app
+  // tampoco» entraba. Ahora trabaja con un paso, y el inicio le recuerda la app.
+  it("el dueño que no inscribió su app entra con aal1, y el inicio le recuerda protegerlo cada tantos días, como dice el catálogo", async () => {
     const r = await abrir(await entrar(m.ejemplo.cuentas.sinCodigo), m.ejemplo.ferreteria.tenant);
-    assert.deepEqual([r.status, await cuerpo(r)], [403, { error: "faltan_dos_pasos" }]);
+    assert.equal(r.status, 200);
+    const inicio = (await cuerpo(r)) as Inicio;
+    assert.deepEqual([inicio.nivel, inicio.roles], ["aal1", [{ codigo: "dueno", nombre: "Dueño" }]]);
+    assert.deepEqual(inicio.proteccion, { recordar: true, cadaDias: 7, membresia: m.ejemplo.ferreteria.membresia });
+  });
+  it("cada cuántos días es un dato por rol, con su fecha: rige la fila que ya llegó, y un rol sin fila no lo ve", async () => {
+    const jarro = await entrar(m.ejemplo.cuentas.vendedor);
+    const proteccion = async (): Promise<Inicio["proteccion"]> => ((await cuerpo(await abrir(jarro, m.ejemplo.bodega.tenant))) as Inicio).proteccion;
+    assert.deepEqual([(await proteccion()).recordar, (await proteccion()).cadaDias], [false, null]);
+    await m.db.query("insert into identidad.recordatorio_de_app (rol_codigo, vigente_desde, cada_dias) values ('vendedor', current_date, 3), ('vendedor', current_date + 1, 30)");
+    try {
+      assert.deepEqual([(await proteccion()).recordar, (await proteccion()).cadaDias], [true, 3]);
+    } finally {
+      await m.db.query("delete from identidad.recordatorio_de_app where rol_codigo = 'vendedor'");
+    }
   });
   it("el vendedor entra con aal1: su rol no pide los dos pasos", async () => {
     const r = await abrir(await entrar(m.ejemplo.cuentas.vendedor), m.ejemplo.bodega.tenant);

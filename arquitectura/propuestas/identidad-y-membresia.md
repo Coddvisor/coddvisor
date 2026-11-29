@@ -39,9 +39,13 @@ una interpretación o no se pudo confirmar se marca como tal.
   negocio**: su membresía y su rol. Afuera solo queda un índice de a qué
   negocios puede entrar.
 - **Cada cambio queda sellado con la membresía**, no con la cuenta.
-- **Se entra con correo y contraseña, o con la cuenta de Google.** Dueños,
-  contadores, soporte y el personal de Coddvisor hacen además la verificación
-  en dos pasos, con una app gratuita del celular.
+- **Se entra con correo y contraseña, o con la cuenta de Google.** Contadores,
+  soporte y el personal de Coddvisor hacen además la verificación en dos pasos
+  al entrar, con una app gratuita del celular. El dueño la usa para lo grave
+  (sumar o quitar personas y roles) y, desde que inscribe su app, cada vez que
+  entra. Una cuenta con app nunca entra con un solo paso. (Cambio del
+  28-nov-2026, decisión del fundador: antes el dueño la hacía siempre al entrar.
+  Decisión 8 ter.)
 - **Cualquiera puede abrir su negocio solo**, con su cuenta de Google o con su
   correo, pero nadie lo abre sin probar que el correo es suyo, y nadie entra a
   un negocio ajeno sin aceptar la invitación con ese mismo correo.
@@ -110,7 +114,7 @@ módulo nuevo, `identidad`:
 |---|---|
 | `identidad.membresia` | La cuenta, el estado (pendiente, activa, suspendida o de baja), desde cuándo vale (`vigente_desde_en`), cuándo vence (`vence_en`), quién la dio y por qué |
 | `identidad.asignacion` | Qué rol tiene esa membresía, en toda la empresa o en un local |
-| `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | Catálogos: los roles, sus permisos y si exigen dos pasos. El código pregunta por el permiso, nunca por el nombre del rol |
+| `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | Catálogos: los roles, sus permisos y si exigen dos pasos. El código pregunta por el permiso, nunca por el nombre del rol. Desde el 28-nov-2026 también qué permiso es grave (`identidad.permiso.es_grave`), y en `identidad.recordatorio_de_app`, con su fecha, cada cuántos días se le recuerda a cada rol inscribir su app (decisión 8 ter) |
 
 Así una persona puede ser dueña de una empresa y vendedora en un local de
 otra, dentro del mismo negocio.
@@ -177,9 +181,12 @@ Para quien lo programe:
 4. El portero comprueba la firma, abre el negocio y recién ahí comprueba la
    membresía, porque antes la seguridad por fila no se la deja ver. Exige que
    sea de esa cuenta, de ese negocio, que esté activa y no haya vencido, y que
-   el nivel sea `aal2` si algún rol de esa membresía pide dos pasos. Si algo no
-   cuadra, lanza un error que deshace todo.
-5. Ya adentro, el servicio comprueba el permiso de la operación.
+   el nivel sea `aal2` si algún rol de esa membresía pide dos pasos o, desde el
+   28-nov-2026, si la cuenta ya tiene su app anotada. Si algo no cuadra, lanza
+   un error que deshace todo. Guarda el nivel, para lo grave.
+5. Ya adentro, el servicio comprueba el permiso de la operación. Si el permiso
+   es grave, la puerta exige además que el negocio se haya abierto con `aal2`
+   (decisión 8 ter).
 
 El negocio activo no va dentro del pase: viaja en cada pedido y se comprueba
 cada vez. Así el contador cambia de negocio sin volver a entrar.
@@ -258,16 +265,24 @@ Cada negocio nace con una **membresía automática**. En los sellos aparece como
   todos los dueños ya tienen una. Es una forma más de entrar, no la única:
   correo y contraseña quedan para quien no tiene Gmail o no quiere usarlo. Lo
   que pide la decisión 8 bis está más abajo.
-- **El segundo paso lo exige el rol**: dueño, contador, soporte y personal de
+- **El segundo paso al entrar lo exige el rol**: contador, soporte y personal de
   Coddvisor. Es un dato del catálogo de roles, no una regla en el código. Se hace
-  con una app de códigos (TOTP), que Supabase incluye sin costo.
+  con una app de códigos (TOTP), que Supabase incluye sin costo. (Cambio del
+  28-nov-2026, decisión 8 ter: el dueño sale de esta lista. Lo usa para lo
+  grave y, desde que inscribe su app, al entrar: toda cuenta con app entra con
+  los dos pasos, tenga el rol que tenga.)
 - **El vendedor no usa segundo paso.** Es una excepción escrita a propósito:
   vende en la caja con su PIN y en el panel solo ve lo que su rol le deja. Para
   la guía ASVS 5.0 de OWASP, en su nivel 2, es un desvío documentado. Se revisa
   si el vendedor llega a ver datos delicados.
 - **El segundo paso se inscribe al crear la cuenta**, antes de entrar por
   primera vez a un negocio con un rol que lo pide. Inscribir o borrar un
-  celular pide el segundo paso y avisa por correo.
+  celular pide el segundo paso y avisa por correo. (Cambio del 28-nov-2026,
+  decisión 8 ter: ya no se inscribe al crear la cuenta. El dueño abre su
+  negocio y trabaja sin él, y el inicio le recuerda «Proteja su negocio», con
+  «Protegerlo ahora» y «Más tarde». El contador lo inscribe antes de entrar
+  por primera vez a un negocio, porque su rol lo pide. El aviso por correo
+  espera al correo propio.)
 - **Coddvisor da diez códigos de respaldo** de un solo uso, porque Supabase no
   los da. Se recomienda además inscribir dos celulares.
 
@@ -313,7 +328,9 @@ Decisión del fundador del 26 de noviembre de 2026. Condiciones:
 - **No reemplaza el segundo paso.** Para Supabase, entrar con Google vale lo
   mismo que una contraseña (`aal1`): el dueño y el contador igual escriben el
   código de su app. El segundo paso que la persona tenga en su cuenta de
-  Google no se ve desde Coddvisor.
+  Google no se ve desde Coddvisor. (Cambio del 28-nov-2026, decisión 8 ter: el
+  contador igual escribe el código; el dueño, si su cuenta ya tiene app y
+  siempre para lo grave.)
 - **La persona se reconoce por su identificador de Google** (`sub`), que no
   cambia, y no por el correo, que sí puede cambiar.
 - **La confirmación de correo de Supabase queda encendida.** Si se apaga,
@@ -380,6 +397,135 @@ Decisión del fundador del 26 de noviembre de 2026. Condiciones:
   > cupos (topes como filas de `identidad.tope_de_cupo`) y que abrir un negocio
   > le pida a una cuenta nacida en la comunidad las mismas protecciones que a
   > las demás.
+
+### 8 ter. Libre para trabajar, candado en lo grave
+
+> **Nota del 28-nov-2026, decisión del fundador: opción A, en dos fases.**
+> Pedir la app de códigos para entrar frenaba al dueño nuevo justo cuando abre
+> su negocio, y lo que de verdad hay que cuidar es quién manda en él. Esta
+> decisión cambia la 8 («el segundo paso lo exige el rol», «se inscribe al
+> crear la cuenta»), la 8 bis («el dueño y el contador igual escriben el
+> código»), el paso 4 de la decisión 4 y la decisión D26 del informe («MFA para
+> dueños»). Se cambia como pide `06-antes-de-unir.md`: la regla, por qué ya no
+> sirve y qué la reemplaza, con su revisión automática y sus pruebas.
+
+**Fase 1, la que ya está** (migración
+`sistema/base-de-datos/migraciones/20261128234000_segundo_paso_para_lo_grave.sql`):
+
+1. **El dueño entra a trabajar con un solo paso.** El rol de dueño deja de
+   pedir los dos pasos (`identidad.rol.requiere_dos_pasos` en falso). El
+   contador, el soporte y el personal de Coddvisor siguen igual: el código al
+   entrar.
+2. **Una cuenta con app nunca entra con un solo paso**, tenga el rol que tenga.
+   El portero lo sabe por un dato de la base,
+   `control.cuenta.segundo_paso_anotado_en`, que pone la puerta
+   `identidad.anotar_segundo_paso`. El servicio la llama al confirmar la app, al
+   escribir el código y cada vez que Supabase le dice, al entrar con contraseña
+   o con Google, al volver del alta o al renovar, que la cuenta tiene un factor
+   confirmado (`user.factors` con `status` «verified»). Así las cuentas que ya
+   tenían app, como la del fundador, quedan anotadas la próxima vez que
+   entran. La anotación solo se pone: un disparador no deja quitarla, ni cambiar
+   otra cosa de la cuenta desde las puertas.
+3. **Lo grave es un dato**: `identidad.permiso.es_grave`. Hoy son graves
+   `identidad.invitar` e `identidad.administrar`, porque dan o quitan quién
+   manda en el negocio. Las puertas que dan o quitan roles y membresías
+   preguntan el permiso por una sola entrada, `identidad.exigir_permiso`: sin el
+   permiso, CV202 como antes; con un permiso grave y un negocio abierto sin
+   `aal2`, CV224 (`falta_el_paso_para_lo_grave`). El nivel lo guarda el portero
+   al abrir con `portero.abrir_persona`; si el negocio se abrió de otra forma
+   (la caja, un trabajo), no está y cuenta como `aal1`. El verificador (BD-05) no
+   deja que ninguna función pregunte el permiso sin pasar por esa entrada: así
+   marcar otro permiso como grave es cambiar su fila, sin tocar ninguna puerta.
+4. **«Proteja su negocio»**: el inicio se lo recuerda a quien entró sin app, con
+   «Protegerlo ahora» (lleva a inscribir la app y vuelve al inicio) y «Más
+   tarde». Cada cuántos días vuelve después de «Más tarde» es un dato por rol,
+   con su fecha: `identidad.recordatorio_de_app` (hoy, al dueño, cada 7 días).
+   El servicio dice en el inicio si hay que recordar y cada cuántos días; la
+   página guarda la hora de «Más tarde» en el navegador, por membresía.
+5. **La vuelta del alta ya no manda a inscribir la app**: sin app sigue a las
+   cuatro preguntas; con app, al segundo paso, como antes.
+
+Lo que la fase 1 **no** protege, y se acepta mientras dure: para el dueño sin
+app, su Gmail o su contraseña cuidan solos lo diario (vender, cobrar, ver). Lo
+grave pide `aal2`, que sin app no se tiene: hoy ningún dueño sin app puede
+invitar a nadie, y ninguna pantalla lo intenta todavía. Quien tenga el Gmail de
+un dueño sin app puede inscribir su propia app antes que él, y desde ahí el
+dueño queda afuera; la fase 2 trae la espera y la recuperación que lo cubren.
+
+**Fase 2: condición antes de que exista cualquier ruta del servicio que llame a
+`identidad.invitar`, `identidad.cambiar_estado`, `identidad.dar_asignacion` o
+`identidad.archivar_asignacion`.** Hoy no hay ninguna: el 28-nov-2026, `git
+grep` las encuentra solo en las pruebas y en los datos de ejemplo
+(`sistema/aplicaciones/servicio/pruebas/ejemplo.ts`), y una prueba
+(`sistema/aplicaciones/servicio/pruebas/lo-grave.test.ts`) falla si aparece una
+fuera de las pruebas. Antes de esa ruta hay que construir:
+
+- **la espera después de la primera app** (por ejemplo, 72 horas), como dato
+  con su fecha, y lo que pasa si la app ya estaba cuando nació la membresía;
+- **el factor con que se escribió el código**: que el portero sepa con qué app
+  se hizo el `aal2`, y que lo grave exija que esa app esté anotada y haya
+  cumplido su espera. Sin esto, una segunda app inscrita con una sesión `aal2`
+  robada se salta la espera;
+- **el gancho de Supabase** que anota las apps al emitir cada pase
+  («Customize Access Token»), y **su prueba en un proyecto de pruebas**, nunca
+  en `coddvisor-sistema`: que corra dentro de la confirmación del factor, que su
+  escritura quede, que responda en menos de dos segundos, y qué pasa si falla
+  (que falle abierto para entrar y cerrado para lo grave);
+- **volver a entrar con Google antes de inscribir la app** (y de confirmarla),
+  con su plazo como dato;
+- **los códigos de respaldo** (los de Supabase, si el soporte de Supabase los
+  enciende sin costo, o propios con el programa de administrador);
+- **la recuperación de la cuenta** (decisión 9), con el procedimiento completo
+  para un dueño al que otro le inscribió la app: bloquear al usuario, quitar el
+  factor, revisar si quedó una contraseña, comparar con qué datos se comprueba
+  la identidad, y la excepción a las decisiones 9 y 10 con su fecha de fin.
+
+Y, de la revisión de seguridad de esta decisión, quedan para la fase 2:
+
+- **El código reciente**: hoy el código con que la persona entró sirve para lo
+  grave mientras dure el pase. La pantalla tendrá que pedirlo justo antes de lo
+  grave, y el plazo será un dato corto.
+- **Las formas de entrar de cada cuenta**: quien tiene el Gmail de un dueño sin
+  app puede ponerle una contraseña en Supabase con un solo paso, y esa
+  contraseña sobrevive a que el dueño recupere su Gmail. Se cierra con un dato
+  de las formas de entrar aceptadas (hoy, solo Google) y sacando la contraseña
+  de lo que cuenta como entrada reciente. Lo mismo para cambiar el correo
+  (decisión 9), que hoy Supabase deja con `aal1`.
+- **Un aviso para el dueño que queda afuera** porque otro inscribió una app:
+  en el segundo paso, mientras la app de la cuenta esté en su espera, un texto
+  y un canal que no dependan de ese Gmail ni de Meta.
+- **El gancho que falla**: con el factor de la sesión en el pase, el gancho
+  puede fallar abierto para entrar y cerrado para lo grave, en vez de dejar a
+  todos afuera. Se escribe en BD-05 y BD-14 por qué corre con los permisos de
+  Supabase Auth.
+- **El freno de volver a entrar dentro del gancho**: si la prueba confirma que
+  el gancho corre dentro de la confirmación y su error la deshace, el gancho
+  niega la primera app de una cuenta cuya entrada con Google es vieja. Así
+  también frena a quien llama directo a Supabase con la clave pública.
+- **Probar códigos directo en Supabase**, a 15 por minuto por IP, fuera de los
+  cupos de Coddvisor: con la opción A el código es la única llave de lo grave.
+  Lo frenaría el gancho de intentos de MFA, que es del plan Teams: se acepta a
+  sabiendas o es un gasto que decide el fundador.
+- **Las otras acciones graves**, que nacen con su permiso marcado grave y pasan
+  por `identidad.exigir_permiso`: dónde le pagan, archivar un negocio y dar de
+  baja sus accesos, cerrar una cuenta, aprobar al soporte y su permiso de
+  escribir, y dar de alta una caja con su llave. Si anular un comprobante y
+  exportar son graves lo decide el fundador. «Marcar la caja como robada» no
+  debe ser grave: sirve para defenderse rápido.
+- **Si la espera es por permiso o por rol**: el catálogo por permiso no
+  distingue invitar a un vendedor de invitar a otro dueño. Si la espera vale
+  solo para dar el rol de dueño, la clave necesita el rol que se da.
+- **Detalles**: gastar los 20 códigos fallidos del día deja al dueño con app sin
+  entrar, no solo sin lo grave; y la espera también frena invitar al contador a
+  quien tocó «Más tarde» el primer día.
+
+- **Se descartó** pedir la app al crear la cuenta (la decisión 8 de antes):
+  frena al dueño nuevo. Y se descartó dejar la app opcional sin candado: un Gmail
+  robado sumaría a un dueño ajeno y sacaría al de verdad.
+- **Se rompe si** alguna puerta que da o quita quién manda pregunta el permiso
+  sin `identidad.exigir_permiso` (lo atrapa BD-05), si una ruta del servicio
+  llama a una puerta grave antes de la fase 2 (lo atrapa su prueba), o si el
+  servicio deja de anotar la app al ver `user.factors`.
 
 ### 9. Recuperar una cuenta
 
@@ -452,6 +598,11 @@ pedidos no la tiene.
   > servicio responde 409 `ya_inscrita`. La recomendación de inscribir dos
   > celulares espera a que el segundo paso sepa elegir entre varias apps
   > confirmadas.
+  >
+  > **Nota del 28-nov-2026 (decisión 8 ter):** la vuelta del alta ya no lleva a
+  > inscribir la app. Sin app sigue a las cuatro preguntas y entra a su negocio
+  > con un solo paso; el inicio le recuerda «Proteja su negocio». Con app va al
+  > segundo paso, como antes.
 - **Aceptar una invitación**: el dueño invita desde el panel. La membresía
   queda pendiente hasta que el invitado la acepte con su sesión abierta y con el
   mismo correo. El enlace es de un solo uso y vence. El panel responde igual
@@ -483,7 +634,10 @@ pedidos no la tiene.
   >   Google (se comprueba en **Authentication → Users**; si la cuenta se creó
   >   confirmada, la contraseña y la identidad de correo se quedan, y quitarlas
   >   se decide aparte). La vuelta del alta la registra en Coddvisor, le hace
-  >   inscribir su app de códigos y sigue a las cuatro preguntas.
+  >   inscribir su app de códigos y sigue a las cuatro preguntas. (Desde el
+  >   28-nov-2026, decisión 8 ter, sigue directo a las preguntas; el fundador
+  >   inscribe su app desde «Proteja su negocio» en el inicio, y su cuenta queda
+  >   anotada. Si ya la tenía, se anota la próxima vez que entra.)
   > - Se aparta de esta decisión (las cuentas del panel las crea solo el
   >   programa aparte) y de la 8 bis (aquí la identidad de Google entra por la
   >   unión, no detrás del gancho). Nadie más nace así: el programa aparte sigue
@@ -635,6 +789,7 @@ negocio. No revela datos de nadie y se acepta, escrito.
 | D28: la huella del PIN se copia a todas las cajas | Cada vendedor marca su PIN en cada caja | Con una caja robada, no se exponen los PIN de todos |
 | El portero: persona o caja | También caja con vendedor, trabajo automático, fundar un negocio, soporte y emergencia | Para que el sello diga quién hizo cada cosa y nadie entre sin forma propia |
 | `05-modulos.md`: sin módulo de identidad | Módulo `identidad`, que solo depende de `nucleo` | Las tablas de membresía necesitan su lugar, y la revisión automática solo acepta módulos de esa tabla |
+| D26: MFA obligatoria para dueños (cambio del 28-nov-2026) | El dueño usa los dos pasos para lo grave y, desde que inscribe su app, al entrar; contador, soporte y personal, siempre al entrar | Pedir la app para trabajar frenaba al dueño nuevo; lo que hay que cuidar es quién manda en el negocio (decisión 8 ter) |
 
 Esta propuesta lleva cuatro cambios de regla. Llegan con la entrega de las
 tablas, cada uno con su prueba, como manda
@@ -682,6 +837,14 @@ tablas, cada uno con su prueba, como manda
 4. **Contratar un servicio de correo con dominio de Coddvisor** antes de la
    entrega de las tablas. Sin él no llegan las invitaciones ni los enlaces de
    alta: el correo incluido de Supabase solo entrega al equipo del proyecto.
+5. **Con la fase 1 de la decisión 8 ter (28-nov-2026)**, al unir su solicitud:
+   aprobar el cambio de BD-05 (las puertas de identidad actualizan
+   `control.cuenta`, solo para anotar la app, y leen `identidad.permiso`; el
+   portero pregunta por `identidad.cuenta_tiene_segundo_paso` si la cuenta tiene
+   app) y el primer valor del recordatorio (al dueño, cada 7 días). Antes de la
+   fase 2: si anular un comprobante y exportar son graves, si la espera vale por
+   permiso o solo al dar el rol de dueño, y si se acepta probar códigos directo
+   en Supabase o se paga el gancho de intentos del plan Teams.
 
 Los tiempos que propone esta página (72 horas del soporte, 24 horas de sesión
 y los demás) son datos: se cambian después sin tocar el código.

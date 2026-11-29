@@ -19,6 +19,12 @@ export interface SesionDelProveedor {
 
 export interface EntradaDelProveedor {
   readonly sesion: SesionDelProveedor;
+  /**
+   * Si la cuenta tiene una app de códigos confirmada (en Supabase, un factor de
+   * user.factors con status «verified»). El servicio lo anota en la base cada
+   * vez que lo ve: desde ahí el portero no le abre ningún negocio con un solo paso.
+   */
+  readonly tieneApp: boolean;
   /** Si la cuenta tiene inscrito el segundo paso y este pase todavía no lo hizo (aal1 con aal2 posible). */
   readonly faltaSegundoPaso: boolean;
 }
@@ -112,8 +118,9 @@ export interface ProveedorDeCuentas {
   /** El código de seis dígitos de la app del celular: devuelve la sesión con aal2. */
   confirmarSegundoPaso(sesion: SesionDelProveedor, codigo: string): Promise<Result<EntradaDelProveedor, RechazoDelSegundoPaso>>;
   /**
-   * Empieza a inscribir la app de códigos de la cuenta (decisión 8: «el segundo
-   * paso se inscribe al crear la cuenta»).
+   * Empieza a inscribir la app de códigos de la cuenta. Desde el 28-nov-2026 es
+   * opcional para el dueño: el inicio se la recuerda con «Proteja su negocio»
+   * (decisión 8 ter de identidad). El contador y el soporte la necesitan para entrar.
    */
   inscribirSegundoPaso(sesion: SesionDelProveedor): Promise<Result<InscripcionDelSegundoPaso, RechazoDeLaInscripcion>>;
   /** Confirma la inscripción con el primer código de la app: la deja lista y devuelve la sesión con aal2. */

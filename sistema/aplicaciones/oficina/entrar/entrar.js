@@ -1,8 +1,9 @@
 // @ts-check
 // Entrar: con Google (un enlace al servicio, que hace el ida y vuelta) o con
 // correo y contraseña. «Abra su negocio» lleva a pedir el correo de Google
-// (abrir-con-google.js), y de ahí al servicio, que crea la cuenta, le hace
-// inscribir su app de códigos y sigue a las cuatro preguntas (abrir.js). Un correo que no existe y una contraseña equivocada
+// (abrir-con-google.js), y de ahí al servicio, que crea la cuenta y sigue a las
+// cuatro preguntas (abrir.js); la app de códigos se la recuerda después el
+// inicio («Proteja su negocio»). Un correo que no existe y una contraseña equivocada
 // reciben el mismo aviso: el servicio no dice cuál de los dos fue. Con la
 // contraseña va la prueba de que es una persona (comun/captcha.js), que revisa
 // Supabase Auth.
