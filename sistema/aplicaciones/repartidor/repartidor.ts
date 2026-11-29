@@ -57,7 +57,7 @@
  * que llegan como opciones.
  */
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DEL_ICONO, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, RELOJ_DE_LA_COPIA, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA,
   LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API,
   PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS,
   SIN_IP, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
@@ -490,6 +490,8 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   if (direccion.pathname === CAMINO_DEL_ICONO) {
     return deLaComunidad(new Response(null, { status: 404, headers: { "cache-control": `public, max-age=${String(LIMITES_DEL_REPARTIDOR.guardarElIconoS)}` } }));
   }
+  // La copia de las guías la pide solo el reloj (pedirLaCopia): desde afuera no existe.
+  if (direccion.pathname === CAMINO_DE_LA_COPIA) return deLaComunidad(new Response(null, { status: 404, headers: { "cache-control": "no-store" } }));
 
   const normal = direccionDeLaComunidad(direccion);
   // Lo guardado se busca por la dirección sola, con solo lo que cambia la página:
@@ -552,6 +554,38 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
 }
 
 /** Atiende un pedido que llegó al Worker. */
+/**
+ * El reloj del Worker (un Cron Trigger): le pide a la función la copia de las
+ * preguntas de las guías, con lo mismo que un pedido de la comunidad (la región,
+ * el secreto y, en lugar de la IP de alguien, SIN_IP). La función decide con la
+ * base si le toca: el reloj solo la despierta. Sin la comunidad en su
+ * configuración, no hace nada. Nunca lanza: lo que falla va al registro.
+ */
+export async function pedirLaCopia(env: EntornoDelRepartidor, opciones: Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion"> = {}): Promise<void> {
+  const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
+  const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
+  const lectura = leerEntorno(env);
+  if (!lectura.ok) {
+    anotar(`El repartidor no está bien configurado: no pidió la copia de las guías.\n  - ${lectura.faltas.join("\n  - ")}`);
+    return;
+  }
+  const { comunidad, funcion, region, secreto } = lectura.valor;
+  if (comunidad === null) return;
+  const pedida = new URL(`${PROTOCOLO_DE_LA_API}//${comunidad}${CAMINO_DE_LA_COPIA}`);
+  const pedido = new Request(direccionEnLaFuncion(funcion, pedida, PREFIJO_DE_LA_COMUNIDAD), {
+    method: "POST",
+    headers: { [ENCABEZADOS.region]: region, [ENCABEZADOS.secreto]: secreto, [ENCABEZADOS.ip]: SIN_IP, [ENCABEZADOS.reloj]: RELOJ_DE_LA_COPIA },
+    redirect: "manual",
+  });
+  try {
+    const respuesta = await pedirALaFuncion(pedido);
+    if (!respuesta.ok) anotar(`La copia de las guías respondió ${String(respuesta.status)}: se vuelve a pedir en la próxima vuelta del reloj.`);
+    await respuesta.body?.cancel();
+  } catch (error) {
+    anotar(`La función no respondió a la copia de las guías: ${nombreDelError(error)}`);
+  }
+}
+
 export async function repartir(pedido: Request, env: EntornoDelRepartidor, opciones: OpcionesDelRepartidor = {}): Promise<Response> {
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));

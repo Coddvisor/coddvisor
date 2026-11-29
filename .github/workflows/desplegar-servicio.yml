@@ -163,6 +163,9 @@ jobs:
           CODDVISOR_COMUNIDAD_PAIS: ${{ vars.CODDVISOR_COMUNIDAD_PAIS }}
           CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
           CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
+          # La copia de las guías (sección 10), opcional: la base del sitio y su clave pública.
+          CODDVISOR_SITIO_BASE_DIRECCION: ${{ vars.CODDVISOR_SITIO_BASE_DIRECCION }}
+          CODDVISOR_SITIO_BASE_CLAVE_PUBLICA: ${{ vars.CODDVISOR_SITIO_BASE_CLAVE_PUBLICA }}
         run: node herramientas/desplegar/desplegar.mjs revisar
       - name: Revisar que los secretos de las ceremonias ya estén en Supabase
         if: steps.vigente.outputs.publicar == 'true'
@@ -188,6 +191,9 @@ jobs:
           CODDVISOR_COMUNIDAD_PAIS: ${{ vars.CODDVISOR_COMUNIDAD_PAIS }}
           CODDVISOR_COMUNIDAD_ORIGEN: ${{ vars.CODDVISOR_COMUNIDAD_ORIGEN }}
           CODDVISOR_SITIO_ORIGEN: ${{ vars.CODDVISOR_SITIO_ORIGEN }}
+          # La copia de las guías (sección 10), opcional: la base del sitio y su clave pública.
+          CODDVISOR_SITIO_BASE_DIRECCION: ${{ vars.CODDVISOR_SITIO_BASE_DIRECCION }}
+          CODDVISOR_SITIO_BASE_CLAVE_PUBLICA: ${{ vars.CODDVISOR_SITIO_BASE_CLAVE_PUBLICA }}
         run: node herramientas/desplegar/desplegar.mjs guardar
       # Sin revisión del pase de Supabase en el encabezado, como pide config.toml:
       # las rutas revisan la cookie. La CLI arma la función con Docker, que trae el runner.

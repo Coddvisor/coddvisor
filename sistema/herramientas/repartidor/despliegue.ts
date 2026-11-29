@@ -87,6 +87,15 @@ export const DESPLIEGUE = {
   fechaDeCompatibilidad: '2026-11-01',
   /** Cuánto se espera a Wrangler o a la CLI de Supabase, en milisegundos. */
   esperaPorUnProgramaMs: 300_000,
+  /**
+   * Cada cuánto el reloj del Worker despierta la copia de las guías, solo con la
+   * comunidad. Cada cuánto copia de verdad lo dice la base (su ajuste
+   * copia_de_guias_cada_minutos, 60): el reloj va más seguido para que un ajuste
+   * más corto sirva sin desplegar, y si una vuelta falla antes de que la base la
+   * dé por tomada (la función no respondió), la siguiente llega pronto. Una copia
+   * que se cortó después de tomarse espera la hora del ajuste.
+   */
+  relojDeLaCopia: '*/15 * * * *',
 } as const;
 
 /** Lo que entra en las páginas: qué carpeta del repositorio va a qué camino. */
@@ -293,6 +302,8 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
       html_handling: 'auto-trailing-slash',
       not_found_handling: 'none',
     },
+    // El reloj de la copia de las guías, solo con la comunidad (pedirLaCopia).
+    ...(comunidad === null ? {} : { triggers: { crons: [DESPLIEGUE.relojDeLaCopia] } }),
     ratelimits: Object.values(FRENOS).map((f) => ({
       name: f.binding,
       namespace_id: f.espacio,
