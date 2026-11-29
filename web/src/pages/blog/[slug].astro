@@ -31,8 +31,6 @@ const Contenido = md.Content;
 // Si el sitio se vuelve a publicar después del vencimiento, el aviso ya sale visible desde el servidor.
 const hoy = new Date().toISOString().slice(0, 10);
 const vencidoYa = a.vence && hoy > a.vence;
-// Cada tabla sale en su caja (astro.config.mjs). Si el artículo tiene alguna, va public/tablas.js.
-const conTablas = (await md.compiledContent()).includes('class="tabla-caja"');
 ---
 <Base titulo={a.titulo + ' | Coddvisor'} descripcion={a.resumen}>
 
@@ -77,8 +75,9 @@ const conTablas = (await md.compiledContent()).includes('class="tabla-caja"');
 <!-- «¿Le sirvió?» y las preguntas de otros dueños: src/components/PreguntasGuia.astro. -->
 <PreguntasGuia />
 
-<!-- La tabla que no cabe recibe el foco del teclado y un nombre (también en Safari): public/tablas.js. -->
-{conTablas && <script is:inline src={conVersion('/tablas.js')} defer></script>}
+<!-- La tabla que no cabe recibe el foco del teclado y un nombre, también en Safari: public/tablas.js.
+     Va en todo artículo: sin tablas no hace nada, y es el mismo archivo guardado para todos. -->
+<script is:inline src={conVersion('/tablas.js')} defer></script>
 
 {a.vence && (
   <script is:inline>
