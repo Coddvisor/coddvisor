@@ -1,10 +1,13 @@
 // @ts-check
 // El aviso de privacidad del sistema. Todo su texto sale del catálogo (las
-// claves privacidad.*) y lo pone iniciarPagina. Aquí solo se escriben dos
-// cosas que salen de un dato: la fecha desde la que rige, que es la de su
-// versión (privacidad.version: AAAA-MM-DD, con «.2» si cambió más de una vez
-// ese día), escrita por el formateador del idioma de la página (EX-19); y el
-// enlace del correo del equipo, que es el mismo texto que se lee.
+// claves privacidad.*) y lo pone iniciarPagina. Aquí solo se escriben tres
+// cosas que salen de un dato o de dónde se llegó:
+//   - la fecha de la versión (privacidad.version: AAAA-MM-DD, con «.2» si cambió
+//     más de una vez ese día), escrita por el formateador del idioma (EX-19);
+//   - el enlace del correo del equipo, que es el mismo texto que se lee;
+//   - «Volver»: si se llegó desde otra pantalla de Coddvisor, vuelve a ella, al
+//     mismo paso y con lo escrito, que esa pantalla guardó en la pestaña. Si no,
+//     lleva a entrar.
 
 import { arrancar, texto } from "../comun/oficina.js";
 
@@ -14,9 +17,24 @@ function fechaDeLaVersion() {
   return new Date(Date.UTC(anio, mes - 1, dia));
 }
 
+/** Si se llegó desde una pantalla de Coddvisor: la dirección de antes es de este mismo origen. */
+function vieneDeCoddvisor() {
+  try {
+    return document.referrer !== "" && new URL(document.referrer).origin === window.location.origin && window.history.length > 1;
+  } catch {
+    return false;
+  }
+}
+
 arrancar(async () => {
   const fecha = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" }).format(fechaDeLaVersion());
   /** @type {HTMLElement} */ (document.getElementById("vigente")).textContent = texto("privacidad.vigente", { fecha });
   /** @type {HTMLAnchorElement} */ (document.getElementById("correo")).href = `mailto:${texto("privacidad.correo")}`;
+  if (vieneDeCoddvisor()) {
+    /** @type {HTMLAnchorElement} */ (document.getElementById("volver")).addEventListener("click", (evento) => {
+      evento.preventDefault();
+      window.history.back();
+    });
+  }
   await Promise.resolve();
 });

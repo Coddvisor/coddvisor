@@ -311,7 +311,7 @@ export const configuracion = {
     // puertas de identidad leen con qué nivel del pase se abrió el negocio.
     'identidad.anotar_segundo_paso': ['coddvisor_app'],
     // El aviso de privacidad del sistema (29-nov-2026): al crear la cuenta, el
-    // servicio anota qué versión regía, en la misma transacción.
+    // servicio anota qué aviso se le mostró, en la misma transacción.
     'identidad.anotar_aviso_de_privacidad': ['coddvisor_app'],
     'identidad.cuenta_tiene_segundo_paso': ['coddvisor_portero'],
     'portero.nivel_del_pase': ['coddvisor_identidad'],

@@ -1,19 +1,28 @@
 /**
- * La versión del aviso de privacidad del sistema que rige hoy
+ * Las versiones publicadas del aviso de privacidad del sistema
  * (app.coddvisor.com/privacidad/, arquitectura/propuestas/aviso-de-privacidad-del-sistema.md).
  *
- * El texto del aviso vive en el catálogo de textos (diseno/textos/es-PE.json,
- * las claves privacidad.*), y su versión, en privacidad.version. El servicio no
- * lee el catálogo: esta es su copia, y una prueba exige que digan lo mismo
- * (pruebas/aviso.test.ts). Así, cambiar el aviso cambia también este archivo,
- * y su despliegue lleva el servicio nuevo junto con la página nueva.
+ * El texto del aviso vive en el catálogo de textos (diseno/textos/<idioma>.json,
+ * las claves privacidad.*), y su versión, en privacidad.version. La página y el
+ * servicio se publican por separado («Desplegar el repartidor» y «Desplegar el
+ * servicio», cada uno con su aprobación). Por eso el servicio no anota la versión
+ * que él cree vigente: anota la que dice la página que la mostró, si es una de
+ * esta lista. Si la página es más nueva que el servicio, o no dice ninguna, la
+ * cuenta queda sin versión, que es lo cierto: no se sabe qué aviso vio.
  *
- * Al crear una cuenta, el servicio la anota con esta versión
- * (identidad.anotar_aviso_de_privacidad, en abrir.ts).
+ * Cada versión lleva la huella de lo que decía (las claves de la página, en su
+ * orden, con su texto, y las notas cortas de las pantallas que piden datos). La
+ * prueba pruebas/aviso.test.ts exige que la del catálogo esté aquí con la huella
+ * de lo que dice hoy: si el aviso cambia, se sube privacidad.version y se agrega
+ * aquí. Las de antes no se tocan: son lo que se le mostró a cada cuenta.
  */
-export const AVISO_DE_PRIVACIDAD = {
-  /** El catálogo de este aviso: el idioma y el país de la página que lo muestra. */
-  idioma: "es-PE",
-  /** AAAA-MM-DD, con «.2», «.3» si el aviso cambia más de una vez el mismo día (la forma del sitio). */
-  version: "2026-11-29",
-} as const;
+
+/** «<idioma>/<AAAA-MM-DD>», con «.2», «.3» si el aviso cambió más de una vez ese día. */
+export const AVISOS_PUBLICADOS: Readonly<Record<string, string>> = {
+  "es-PE/2026-11-29": "cdbda2158a327e2d1df3c6f3c2135c9050f0b41b096a1bdb17c4ceb3f6b50bbc",
+};
+
+/** El aviso que dice la página, si es uno publicado; si no, null (la cuenta queda sin versión). */
+export function avisoPublicado(traido: string | null | undefined): string | null {
+  return typeof traido === "string" && Object.hasOwn(AVISOS_PUBLICADOS, traido) ? traido : null;
+}

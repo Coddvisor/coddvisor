@@ -9,19 +9,24 @@
 -- negocio con Google» y las cuatro preguntas de «Abra su negocio». La ley pide
 -- informar antes de recopilar (reglamento de la Ley 29733, D.S. 016-2024-JUS,
 -- art. 6.1), y quien informa tiene que poder mostrar qué le informó a cada
--- persona. Por eso cada cuenta guarda la versión del aviso que regía cuando
--- nació, como guarda el sitio la de cada formulario.
+-- persona. Por eso cada cuenta guarda la versión del aviso que se le mostró
+-- cuando nació, como guarda el sitio la de cada formulario.
 --
 -- Qué trae:
---   * control.cuenta.aviso_version, con la misma forma que usa el sitio
---     (AAAA-MM-DD, y «.2», «.3» si cambia más de una vez el mismo día). Vacía en
---     las cuentas que nacieron antes de este cambio: a nadie se le mostró un
---     aviso entonces, y llenarla diría lo contrario.
+--   * control.cuenta.aviso_version: de qué aviso y qué versión, como
+--     «es-PE/2026-11-29». Primero el catálogo del aviso (idioma y país: otro país
+--     tendrá otro aviso, con su ley), y después la fecha con la forma del sitio,
+--     con «.2», «.3» si cambió más de una vez el mismo día. Vacía si no se sabe
+--     qué aviso vio: las cuentas que nacieron antes de este cambio (a nadie se le
+--     mostró uno, y llenarla diría lo contrario) y las de una página que no dijo
+--     un aviso publicado.
 --   * identidad.anotar_aviso_de_privacidad, la puerta que la anota. El servicio
---     la llama después de identidad.registrar_cuenta, en la misma transacción.
---     Anota solo si la cuenta nació en esa transacción y todavía no tiene
---     versión: la cuenta de quien vuelve a pasar por el alta queda como estaba.
---     Se puede repetir sin cambiar nada.
+--     la llama después de identidad.registrar_cuenta, en la misma transacción,
+--     con el aviso que dice «Abra su negocio con Google» que mostró, si es uno
+--     publicado (la página y el servicio se publican por separado: el servicio
+--     no supone cuál se vio). Anota solo si la cuenta nació en esa transacción y
+--     todavía no tiene versión: la cuenta de quien vuelve a pasar por el alta
+--     queda como estaba. Se puede repetir sin cambiar nada.
 --   * El disparador de la cuenta lo cuida para todos, también para el dueño de
 --     la tabla: la versión se pone una sola vez, en la transacción que creó la
 --     cuenta, y después no cambia.
@@ -36,9 +41,10 @@
 -- La versión del aviso, en la cuenta
 -- ---------------------------------------------------------------------------
 alter table control.cuenta add column aviso_version text
-  constraint cuenta_aviso_version_forma check (aviso_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}([.][0-9]+)?$');
+  constraint cuenta_aviso_version_forma
+    check (aviso_version ~ '^[a-z]{2}-[A-Z]{2}/[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])([.][1-9][0-9]*)?$');
 
-comment on column control.cuenta.aviso_version is 'La versión del aviso de privacidad del sistema (app.coddvisor.com/privacidad/) que regía cuando nació la cuenta: AAAA-MM-DD, con «.2», «.3» si el aviso cambió más de una vez ese día. La pone identidad.anotar_aviso_de_privacidad, en la misma transacción que crea la cuenta, y no cambia después. Vacía: la cuenta nació antes del 29-nov-2026, cuando el sistema no tenía aviso.';
+comment on column control.cuenta.aviso_version is 'El aviso de privacidad del sistema (app.coddvisor.com/privacidad/) que se le mostró al crear la cuenta: su catálogo y su versión, como es-PE/2026-11-29, con «.2», «.3» si cambió más de una vez ese día. La pone identidad.anotar_aviso_de_privacidad, en la misma transacción que crea la cuenta, y no cambia después. Vacía si no se sabe qué aviso vio: la cuenta nació antes del 29-nov-2026, o la página no dijo un aviso publicado.';
 
 -- ---------------------------------------------------------------------------
 -- El disparador de la cuenta
@@ -54,7 +60,7 @@ create or replace function identidad.revisar_cambio_de_cuenta() returns trigger
 declare
   -- Lo que pone la base en cada cambio.
   c_sellos constant text[] := array['actualizado_en', 'actualizado_por', 'version'];
-  -- Lo único que una puerta puede poner: que la cuenta tiene su app y qué aviso regía al nacer.
+  -- Lo único que una puerta puede poner: que la cuenta tiene su app y qué aviso se le mostró al nacer.
   c_anotaciones constant text[] := array['segundo_paso_anotado_en', 'aviso_version'];
   v_dueno text;
 begin
@@ -74,7 +80,7 @@ begin
 end
 $$;
 
-comment on function identidad.revisar_cambio_de_cuenta() is 'Disparador de control.cuenta: quien no es el dueño de la tabla (las puertas de identidad) solo puede anotar que la cuenta tiene su app de códigos y qué versión del aviso de privacidad regía al nacer. Nadie quita la anotación de la app, y la versión del aviso se pone una sola vez, en la transacción que creó la cuenta. Así el permiso de cambiar la cuenta, que se da por tabla, no sirve para reactivar una cuenta suspendida ni para cambiarle el correo.';
+comment on function identidad.revisar_cambio_de_cuenta() is 'Disparador de control.cuenta: quien no es el dueño de la tabla (las puertas de identidad) solo puede anotar que la cuenta tiene su app de códigos y qué aviso de privacidad se le mostró al nacer. Nadie quita la anotación de la app, y la versión del aviso se pone una sola vez, en la transacción que creó la cuenta. Así el permiso de cambiar la cuenta, que se da por tabla, no sirve para reactivar una cuenta suspendida ni para cambiarle el correo.';
 
 -- ---------------------------------------------------------------------------
 -- La puerta que anota la versión
@@ -99,7 +105,7 @@ begin
 end
 $$;
 
-comment on function identidad.anotar_aviso_de_privacidad(uuid, text, bigint, integer, bytea) is 'Puerta: anota en la cuenta la versión del aviso de privacidad que regía al crearla. Solo en la misma transacción que la creó y si no tenía versión; si no, no anota nada. Se puede repetir.';
+comment on function identidad.anotar_aviso_de_privacidad(uuid, text, bigint, integer, bytea) is 'Puerta: anota en la cuenta el aviso de privacidad que se le mostró al crearla (catálogo y versión). Solo en la misma transacción que la creó y si no tenía versión; si no, no anota nada. Se puede repetir.';
 
 revoke all on function identidad.anotar_aviso_de_privacidad(uuid, text, bigint, integer, bytea) from public;
 grant execute on function identidad.anotar_aviso_de_privacidad(uuid, text, bigint, integer, bytea) to coddvisor_app;

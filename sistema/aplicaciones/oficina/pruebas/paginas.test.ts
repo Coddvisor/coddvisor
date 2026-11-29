@@ -301,7 +301,7 @@ describe("abrir con Google", () => {
 
   it("primero anota el permiso y solo después va a Google", () => {
     const permiso = js.indexOf('pedir("/api/abrir/permiso"');
-    const ida = js.indexOf("irA(IR_A_GOOGLE)");
+    const ida = js.indexOf("irA(IR_A_GOOGLE, ");
     assert.ok(permiso > 0 && ida > permiso);
     assert.match(js, /const IR_A_GOOGLE = "\/api\/abrir\/cuenta";/);
   });

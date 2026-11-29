@@ -17,8 +17,9 @@
        art. 6.1). Lo enlazan «Entre a su negocio», «Abra su negocio con Google» y las cuatro
        preguntas de «Abra su negocio», antes de pedir nada. Su versión es privacidad.version
        del catálogo, y cada cuenta guarda la que regía al nacer (control.cuenta.aviso_version).
-       Si cambia lo que se guarda, para qué, por cuánto tiempo o quién más lo ve, se sube la
-       versión: pruebas/privacidad.test.ts lo exige. -->
+       La anota el servicio con la que dice «Abra su negocio con Google» que mostró, si es una
+       publicada (aplicaciones/servicio/aviso.ts). Si cambia lo que se guarda, para qué, por
+       cuánto tiempo o quién más lo ve, se sube la versión: servicio/pruebas/aviso.test.ts lo exige. -->
   <main class="marco lectura">
     <header class="cabecera">
       <picture>
@@ -53,6 +54,7 @@
       <p data-texto="privacidad.intentos.2"></p>
       <p data-texto="privacidad.intentos.3"></p>
       <p data-texto="privacidad.intentos.4"></p>
+      <p data-texto="privacidad.intentos.5"></p>
     </section>
 
     <section aria-labelledby="negocio">
@@ -93,7 +95,9 @@
         <li data-texto="privacidad.quien.cloudflare"></li>
       </ul>
       <p data-texto="privacidad.quien.2"></p>
+      <p data-texto="privacidad.quien.turnstile"></p>
       <p data-texto="privacidad.quien.3"></p>
+      <p data-texto="privacidad.quien.registro"></p>
       <p data-texto="privacidad.quien.google"></p>
     </section>
 
@@ -102,7 +106,6 @@
       <p data-texto="privacidad.fuera.1"></p>
       <p data-texto="privacidad.fuera.2"></p>
       <p data-texto="privacidad.fuera.3"></p>
-      <p data-texto="privacidad.fuera.4"></p>
     </section>
 
     <section aria-labelledby="tiempo">
@@ -110,6 +113,8 @@
       <p data-texto="privacidad.tiempo.1"></p>
       <p data-texto="privacidad.tiempo.2"></p>
       <p data-texto="privacidad.tiempo.3"></p>
+      <p data-texto="privacidad.tiempo.4"></p>
+      <p data-texto="privacidad.tiempo.5"></p>
     </section>
 
     <section aria-labelledby="derechos">
@@ -127,7 +132,7 @@
     </section>
 
     <div class="acciones">
-      <a class="boton boton-secundario boton-ancho" href="/entrar/" data-texto="privacidad.volver"></a>
+      <a class="boton boton-secundario boton-ancho" id="volver" href="/entrar/" data-texto="privacidad.volver"></a>
     </div>
   </main>
 </body>

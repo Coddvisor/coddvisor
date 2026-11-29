@@ -39,13 +39,13 @@ export async function registrarCuenta(t: Transaccion, firmar: Firmador, c: Cuent
 export interface AvisoDeLaCuenta {
   /** El id de la cuenta en Coddvisor: el que devolvió registrarCuenta en esta misma transacción. */
   readonly cuenta: string;
-  /** La versión del aviso de privacidad que regía al crearla (AAAA-MM-DD, con «.2» si cambió más de una vez ese día). */
+  /** El aviso de privacidad que se le mostró al crearla: su catálogo y su versión, como «es-PE/2026-11-29» (con «.2» si cambió más de una vez ese día). */
   readonly avisoVersion: string;
 }
 
 /**
- * identidad.anotar_aviso_de_privacidad: anota en la cuenta qué versión del
- * aviso de privacidad regía al crearla. Va en la misma transacción que
+ * identidad.anotar_aviso_de_privacidad: anota en la cuenta qué aviso de
+ * privacidad se le mostró al crearla. Va en la misma transacción que
  * registrarCuenta: la base anota solo si la cuenta nació en esa transacción y
  * todavía no tiene versión. Se puede repetir; con una cuenta que ya existía no
  * anota nada.
