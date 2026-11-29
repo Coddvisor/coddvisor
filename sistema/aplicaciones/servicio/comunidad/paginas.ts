@@ -366,7 +366,34 @@ function deLaBajada(c: Contexto, codigo: string): string | null {
   return Object.prototype.hasOwnProperty.call(c.textos, clave) ? (c.textos as Readonly<Record<string, string>>)[clave] ?? null : null;
 }
 
+/**
+ * «Sale de» de una respuesta de ejemplo: cada guía de su última edición, en
+ * orden, con el día en que se verificó la versión que se usó. Si una guía se
+ * verificó después, el aviso de la respuesta vieja, con el enlace a la guía al
+ * día (comunidad-contenido-inicial.md, «Atada a su guía»). Las guías viven en el
+ * sitio: su dirección lleva el origen del sitio.
+ */
+function saleDe(c: Contexto, procedencia: Procedencia): Html {
+  if (procedencia.origen !== "contenido_inicial" || procedencia.fuentes.length === 0) return NADA;
+  const enlace = (f: { readonly titulo: string; readonly ruta: string }): Html => html`<a class="enlace-en-el-texto" href="${c.sitio}${f.ruta}">${f.titulo}</a>`;
+  const elDia = (iso: string | null): string | null => (iso === null ? null : fecha(c.textos, iso));
+  const guias = procedencia.fuentes.map((f, i) => {
+    const dia = elDia(f.verificadaEl);
+    return html`${i === 0 ? NADA : html`; `}${enlace(f)}${dia === null ? NADA : html`, ${d(c, "comunidad.hilo.sale-de.verificada", { fecha: dia })}`}`;
+  });
+  const vieja = procedencia.fuentes.find((f) => f.hayVersionNueva);
+  const diaDeLaVieja = vieja === undefined ? null : elDia(vieja.verificadaEl);
+  let aviso: Html = NADA;
+  if (vieja !== undefined && diaDeLaVieja !== null) {
+    // {guia} queda en el texto para poner ahí el enlace; la fecha ya va escrita.
+    const [antes = "", despues = ""] = d(c, "comunidad.hilo.respuesta-vieja", { fecha: diaDeLaVieja, guia: "{guia}" }).split("{guia}");
+    aviso = html`<p class="aviso-vieja">${antes}${enlace(vieja)}${despues}</p>`;
+  }
+  return html`<p class="origen">${d(c, "comunidad.hilo.sale-de")} ${guias}.</p>${aviso}`;
+}
+
 function origenDe(c: Contexto, procedencia: Procedencia): Html {
+  if (procedencia.origen === "contenido_inicial") return saleDe(c, procedencia);
   if (procedencia.origen !== "guia" || procedencia.guia === null) return NADA;
   const guia = procedencia.guia;
   const [antes = "", despues = ""] = d(c, "comunidad.hilo.origen.guia").split("{guia}");

@@ -254,12 +254,27 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
 // Un hilo
 // ---------------------------------------------------------------------------
 
+/** Una guía de donde sale una respuesta del equipo (comunidad.fuente), en su orden. */
+export interface FuenteLeida {
+  readonly titulo: string;
+  readonly ruta: string;
+  /** El día en que se verificó la versión de la guía que se usó, como AAAA-MM-DD, o null si la guía no se verifica. */
+  readonly verificadaEl: string | null;
+  /**
+   * Si la guía se verificó después: entonces la respuesta quedó para revisar y
+   * la guía tiene la versión al día (comunidad-contenido-inicial.md, «Atada a su guía»).
+   */
+  readonly hayVersionNueva: boolean;
+}
+
 /** Lo que trae una publicación o una respuesta de una guía o del equipo: de dónde vino. */
 export interface Procedencia {
   readonly origen: Origen;
   readonly guia: { readonly titulo: string; readonly ruta: string } | null;
   /** El día en que el equipo la verificó contra la norma, como AAAA-MM-DD, o null. */
   readonly verificadaEl: string | null;
+  /** De una respuesta de ejemplo: las guías de su última edición, en orden («Sale de»). Vacío en lo demás. */
+  readonly fuentes: readonly FuenteLeida[];
 }
 
 export interface PublicacionDelHilo {
@@ -305,7 +320,34 @@ function procedenciaDe(f: Fila): Procedencia {
     origen: unoDe(f, "origen_codigo", ORIGENES),
     guia: titulo === null || ruta === null ? null : { titulo, ruta },
     verificadaEl: textoONulo(f, "fecha_guia_verificada"),
+    fuentes: [],
   };
+}
+
+/**
+ * Las guías de cada respuesta de ejemplo pedida, de su última edición y en su
+ * orden, con la fecha de la versión que se usó y si la guía se verificó después.
+ * Una sola consulta para todo el hilo.
+ */
+async function fuentesDe(t: Transaccion, respuestas: readonly string[]): Promise<ReadonlyMap<string, readonly FuenteLeida[]>> {
+  const porRespuesta = new Map<string, FuenteLeida[]>();
+  if (respuestas.length === 0) return porRespuesta;
+  const filas = await t.consultar(`
+  select f.aporte_id::text as aporte_id, g.titulo, g.ruta, f.fecha_guia_verificada::text as fecha,
+         exists (select 1 from comunidad.guia_verificada v
+                 where v.pais_codigo = f.pais_codigo and v.guia_codigo = f.guia_codigo and v.fecha_verificada > f.fecha_guia_verificada) as hay_version_nueva
+  from comunidad.fuente f
+  join comunidad.aporte a on a.id = f.aporte_id and a.numero_de_edicion = f.numero_de_edicion
+  join comunidad.guia g on g.pais_codigo = f.pais_codigo and g.codigo = f.guia_codigo
+  where f.aporte_id = any ($1::uuid[])
+  order by f.aporte_id, f.orden`, [respuestas]);
+  for (const f of filas) {
+    const id = texto(f, "aporte_id");
+    const lista = porRespuesta.get(id) ?? [];
+    lista.push({ titulo: texto(f, "titulo"), ruta: texto(f, "ruta"), verificadaEl: textoONulo(f, "fecha"), hayVersionNueva: booleano(f, "hay_version_nueva") });
+    porRespuesta.set(id, lista);
+  }
+  return porRespuesta;
 }
 
 function nivelDe(f: Fila): 1 | 2 {
@@ -403,9 +445,15 @@ export async function leerHilo(t: Transaccion, pais: string, id: string): Promis
   where x.orden <= $3
   order by x.padre_id, x.orden`, [id, delPrimerNivel.map((r) => r.id), porRespuesta + 1]);
   const segundasEnTope = segundas.filter((f) => entero(f, "orden") <= porRespuesta).map(respuestaDe);
+  // «Sale de»: solo las respuestas de ejemplo que siguen a la vista tienen fuentes que mostrar.
+  const todas = [...delPrimerNivel, ...segundasEnTope];
+  const fuentes = await fuentesDe(t, todas.filter((r) => r.procedencia.origen === "contenido_inicial" && r.enCirculacion).map((r) => r.id));
   return {
     publicacion,
-    respuestas: [...delPrimerNivel, ...segundasEnTope],
+    respuestas: todas.map((r) => {
+      const deLaRespuesta = fuentes.get(r.id);
+      return deLaRespuesta === undefined ? r : { ...r, procedencia: { ...r.procedencia, fuentes: deLaRespuesta } };
+    }),
     hayMas: primeras.length > tope || segundas.length > segundasEnTope.length,
   };
 }
