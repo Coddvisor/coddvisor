@@ -99,6 +99,13 @@ export const configuracion = {
     // que el mínimo de perfiles esconde (decisión g de la etapa 2, sección 21).
     'comunidad.perfil_reservado',
     'comunidad.conteo_reservado',
+    // Lo que carga el equipo (cuarta solicitud de la etapa 2). Cada texto que el
+    // equipo escribió para lo de ejemplo: si fuera común, un texto que sale de
+    // circulación seguiría a la vista en sus ediciones, que no se borran. Y de cada
+    // pregunta del sitio, el último cambio copiado y si el sitio la quitó: así una
+    // lista vieja no pisa una corrección ni trae lo que el sitio archivó.
+    'comunidad.edicion',
+    'comunidad.copia_de_guia',
   ],
 
   // BD-16. La segunda lista de afuera: las tablas de clase comun, que son de
@@ -121,6 +128,10 @@ export const configuracion = {
     // cuántas personas les sirvió cada aporte. Las rehace comunidad.reconstruir_hilos.
     'comunidad.hilo',
     'comunidad.conteo_de_aporte',
+    // Lo que carga el equipo (etapa 2, cuarta solicitud): las guías de donde sale
+    // cada respuesta de ejemplo, en orden y con su fecha. Se muestran a todos
+    // («Sale de») y solo se anexan (decisión de la fundadora del 29-nov-2026).
+    'comunidad.fuente',
   ],
   esquemaDeLoComun: 'comunidad',
 
@@ -220,6 +231,15 @@ export const configuracion = {
       'comunidad.tamano': ['SELECT'],
       'comunidad.apertura': ['SELECT'],
       'comunidad.busqueda_por_pais': ['SELECT'],
+      // Lo que carga el equipo (cuarta solicitud de la etapa 2): lee el catálogo
+      // de las guías y sus fechas para atar cada pregunta a su guía, y anexa las
+      // ediciones y las fuentes, que nadie actualiza, y lleva la copia de cada
+      // pregunta del sitio.
+      'comunidad.guia': ['SELECT'],
+      'comunidad.guia_verificada': ['SELECT'],
+      'comunidad.edicion': ['SELECT', 'INSERT'],
+      'comunidad.fuente': ['SELECT', 'INSERT'],
+      'comunidad.copia_de_guia': ['SELECT', 'INSERT', 'UPDATE'],
     },
   },
 
@@ -320,6 +340,13 @@ export const configuracion = {
     'comunidad.descripcion_de': ['coddvisor_app'],
     // El perfil vivo de la cuenta firmada, para «Mi perfil» y para firmar un cambio.
     'comunidad.perfil_de_la_cuenta': ['coddvisor_app'],
+    // La copia de las preguntas de las guías (cuarta solicitud de la etapa 2):
+    // copiar o poner al día una pregunta que el sitio publica, y quitar la que ya
+    // no publica. Solo el servicio, cada una con su firma. La carga de las
+    // preguntas de ejemplo no es una puerta: la ejecuta solo el rol de la
+    // comunidad, que toma quien migra.
+    'comunidad.recibir_de_guia': ['coddvisor_app'],
+    'comunidad.quitar_de_guia': ['coddvisor_app'],
   },
 
   // BD-05. Quién pregunta el permiso de quien actúa. Solo la entrada de abajo

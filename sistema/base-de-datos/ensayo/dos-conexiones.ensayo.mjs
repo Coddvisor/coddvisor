@@ -200,6 +200,22 @@ const puerta = {
     await c.unsafe('select comunidad.olvidar_perfil($1::uuid, $2::uuid, $3::bigint, $4::integer, $5::bytea)',
       [perfil, cuenta, ...firmar('comunidad_olvidar_perfil', [u(perfil), u(cuenta)])]);
   },
+  // La copia de una pregunta de una guía, como la llama el servicio.
+  recibirDeGuia: async ({ c }, pregunta, { tambien = 0, cambiadaMs = Date.UTC(2026, 10, 25), texto = 'Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con mi ayudante?' } = {}) => {
+    const respuesta = 'Su ayudante conserva el régimen general, porque ya trabajaba con usted.';
+    const publicadaMs = Date.UTC(2026, 10, 25);
+    const largo = (ms) => { const b = Buffer.alloc(8); b.writeBigInt64BE(BigInt(ms)); return b; };
+    const [r] = await c.unsafe(`select comunidad.recibir_de_guia($1::uuid, $2::text, $3::text, $4::text, null::text, null::text, null::text,
+                                  null::text, null::text, $5::text, $6::bigint, $7::bigint, $8::integer, $9::bigint, $10::integer, $11::bytea) as id`,
+      [pregunta, 'PE', '/blog/remype/', texto, respuesta, publicadaMs, cambiadaMs, tambien,
+        ...firmar('comunidad_recibir_de_guia', [u(pregunta), t('PE'), t('/blog/remype/'), t(texto), t(null), t(null), t(null), t(null), t(null),
+          t(respuesta), largo(publicadaMs), largo(cambiadaMs), n(tambien)])]);
+    return r.id;
+  },
+  quitarDeGuia: async ({ c }, pregunta) => {
+    await c.unsafe('select comunidad.quitar_de_guia($1::uuid, $2::text, $3::bigint, $4::integer, $5::bytea)',
+      [pregunta, 'PE', ...firmar('comunidad_quitar_de_guia', [u(pregunta), t('PE')])]);
+  },
 };
 
 // Una persona nueva para cada caso, con su cuenta y su perfil, guardada.
@@ -605,6 +621,78 @@ describe('lo que dejó la etapa 1, con dos conexiones', () => {
     assert.equal(codigo(r), null);
     const [despues] = await sql`select perfiles from comunidad.conteo_reservado where id = ${combinacion}`;
     assert.equal(despues.perfiles, antes + 2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('lo que carga el equipo con dos conexiones', () => {
+  const respuestasDe = (raiz) => sql`select id, texto from comunidad.aporte where raiz_id = ${raiz} and nivel = 1`;
+
+  test('dos copias a la vez de la misma pregunta nueva: la segunda espera, y queda una sola con su respuesta elegida', async () => {
+    const pregunta = randomUUID();
+    const r = await aLaVez((a) => puerta.recibirDeGuia(a, pregunta), (b) => puerta.recibirDeGuia(b, pregunta, { tambien: 2 }));
+    assert.equal(codigo(r), null);
+    const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('guia', ${pregunta}) as id`;
+    assert.equal(r.valor, raiz);
+    const respuestas = await respuestasDe(raiz);
+    assert.equal(respuestas.length, 1);
+    const [eleccion] = await sql`select respuesta_id from comunidad.respuesta_elegida where id = ${raiz}`;
+    assert.equal(eleccion.respuesta_id, respuestas[0].id);
+    assert.equal((await aporte(raiz)).tambien_en_la_guia, 2, 'la segunda pone al día lo que la primera dejó');
+    assert.equal((await hiloDe(raiz)).respuestas, 1);
+  });
+
+  test('el sitio deja de publicarla mientras se copia: en cualquier orden, termina fuera de circulación', async () => {
+    const primero = randomUUID();
+    await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, primero));
+    const r1 = await aLaVez((a) => puerta.recibirDeGuia(a, primero, { tambien: 5 }), (b) => puerta.quitarDeGuia(b, primero));
+    assert.equal(codigo(r1), null);
+    const [{ id: raiz1 }] = await sql`select comunidad.id_de_lo_cargado('guia', ${primero}) as id`;
+    assert.equal((await hiloDe(raiz1)).esta_en_circulacion, false);
+
+    const segundo = randomUUID();
+    await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, segundo));
+    const r2 = await aLaVez((a) => puerta.quitarDeGuia(a, segundo), (b) => puerta.recibirDeGuia(b, segundo, { tambien: 5 }));
+    assert.equal(codigo(r2), null);
+    const [{ id: raiz2 }] = await sql`select comunidad.id_de_lo_cargado('guia', ${segundo}) as id`;
+    assert.equal((await hiloDe(raiz2)).esta_en_circulacion, false);
+    assert.equal((await aporte(raiz2)).texto, null, 'la copia no la resucita');
+
+    // Quitada antes de que la primera copia termine: la copia espera y no la trae.
+    const tercero = randomUUID();
+    const r3 = await aLaVez((a) => puerta.quitarDeGuia(a, tercero), (b) => puerta.recibirDeGuia(b, tercero));
+    assert.equal(codigo(r3), null);
+    const [{ id: raiz3 }] = await sql`select comunidad.id_de_lo_cargado('guia', ${tercero}) as id`;
+    assert.equal(await aporte(raiz3), undefined);
+  });
+
+  test('dos copias con listas de distinto momento: gana la del cambio más nuevo, termine primero cuál termine', async () => {
+    const pregunta = randomUUID();
+    await enSuTransaccion((cx) => puerta.recibirDeGuia(cx, pregunta));
+    const corregida = 'Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con quien entró antes?';
+    const r = await aLaVez((a) => puerta.recibirDeGuia(a, pregunta, { texto: corregida, cambiadaMs: Date.UTC(2026, 10, 26) }),
+      (b) => puerta.recibirDeGuia(b, pregunta, { tambien: 4 }));
+    assert.equal(codigo(r), null);
+    const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('guia', ${pregunta}) as id`;
+    assert.deepEqual([(await aporte(raiz)).texto, (await aporte(raiz)).tambien_en_la_guia], [corregida, 4]);
+  });
+
+  test('la carga de ejemplo corre con el rol de la comunidad, como en la migración, sin superusuario', async () => {
+    const codigoDeEjemplo = `ensayo-${Date.now()}`;
+    await sql.begin(async (tx) => {
+      await tx.unsafe('grant coddvisor_comunidad to current_user with set true, inherit false');
+      await tx.unsafe('set local role coddvisor_comunidad');
+      await tx.unsafe('select 1');
+      await tx.unsafe(`select comunidad.cargar_del_equipo('PE', $1, 'planilla', 'bodega',
+                         'Tengo una bodega con dos ayudantes. ¿Les toca gratificación en diciembre?',
+                         'Depende de si su negocio está inscrito en el REMYPE. Revísela con su contador.',
+                         '{gratificacion,remype}', '{2026-11-19,2026-11-19}')`, [codigoDeEjemplo]);
+      await tx.unsafe('reset role');
+      await tx.unsafe('revoke coddvisor_comunidad from current_user');
+    });
+    const [{ id: raiz }] = await sql`select comunidad.id_de_lo_cargado('contenido_inicial', ${codigoDeEjemplo}) as id`;
+    assert.equal((await respuestasDe(raiz)).length, 1);
+    assert.equal((await hiloDe(raiz)).respuestas, 1);
   });
 });
 
