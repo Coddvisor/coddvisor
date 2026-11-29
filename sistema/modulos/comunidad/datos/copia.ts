@@ -101,11 +101,14 @@ export async function terminarLaCopia(t: Transaccion, firmar: Firmador, pais: st
   return entero(fila, "hizo") === 1;
 }
 
+/** Cuántas preguntas copiadas lee cada página de copiasEnCirculacion. */
+const COPIAS_POR_PAGINA = 1000;
+
 /**
  * Las preguntas del sitio copiadas y a la vista en un país, por su id en el
  * sitio, con su «A mí también me pasa». Lo que salió de circulación no está.
  */
-export async function copiasEnCirculacion(t: Transaccion, pais: string): Promise<ReadonlyMap<string, number>> {
+export async function copiasEnCirculacion(t: Transaccion, pais: string, porPagina: number = COPIAS_POR_PAGINA): Promise<ReadonlyMap<string, number>> {
   // Por cursor, de a páginas (02-base-de-datos.md, regla 1): el mapa entero sí
   // vive en memoria, una fila por pregunta copiada, y es lo que la copia compara.
   const copias = new Map<string, number>();
@@ -116,13 +119,11 @@ export async function copiasEnCirculacion(t: Transaccion, pais: string): Promise
   from comunidad.aporte a
   where a.pais_codigo = $1 and a.origen_codigo = 'guia' and a.tipo_codigo = 'pregunta' and a.texto is not null and a.origen_clave > $2
   order by a.origen_clave
-  limit $3`, [pais, despues, COPIAS_POR_PAGINA]);
+  limit $3`, [pais, despues, porPagina]);
     for (const f of filas) copias.set(texto(f, "origen_clave"), entero(f, "tambien_en_la_guia"));
     const ultima = filas.at(-1);
-    if (ultima === undefined || filas.length < COPIAS_POR_PAGINA) return copias;
+    if (ultima === undefined || filas.length < porPagina) return copias;
     despues = texto(ultima, "origen_clave");
   }
 }
 
-/** Cuántas preguntas copiadas lee cada página de copiasEnCirculacion. */
-const COPIAS_POR_PAGINA = 1000;

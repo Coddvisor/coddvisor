@@ -636,12 +636,20 @@ describe("el reloj de la copia de las guías", () => {
     const m = montar();
     const original = globalThis.fetch;
     const pedidos: Request[] = [];
-    globalThis.fetch = (async (p: Request) => { pedidos.push(p); return new Response("{}", { status: 200 }); }) as typeof fetch;
+    let respondio = false;
+    // La función tarda en responder: si scheduled no esperara la copia, volvería antes.
+    globalThis.fetch = (async (p: Request) => {
+      pedidos.push(p);
+      await new Promise((listo) => { setTimeout(listo, 10); });
+      respondio = true;
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
     try {
       await Worker.scheduled({}, m.env as EntornoDelRepartidor);
     } finally {
       globalThis.fetch = original;
     }
+    assert.ok(respondio, "scheduled esperó a que la función respondiera");
     assert.equal(pedidos.length, 1);
     assert.equal(pedidos[0]?.url, `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${CAMINO_DE_LA_COPIA}`);
   });

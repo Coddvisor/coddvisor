@@ -88,12 +88,12 @@ const atrasar = (minutos, pais = 'PE') => comoQuienMigra(() => db.query(
 
 // Una pregunta copiada de una guía, como la copia hoy el servicio.
 const AYER = Date.now() - 86_400_000;
-async function copiada(tambienDelSitio = 3) {
+async function copiada(tambienDelSitio = 3, datos = {}) {
   const p = {
     id: randomUUID(), pais: 'PE', ruta: '/blog/remype/', nombre: 'Rosa', rol: 'duena', rubro: 'bodega', region: 'arequipa', tamano: '2-5',
     texto: 'Mi bodega se inscribió en el REMYPE en marzo. ¿Qué pasa con mi ayudante que entró en enero?',
     respuesta: 'Su ayudante conserva el régimen general, porque ya trabajaba con usted antes de la inscripción.',
-    publicadaMs: AYER, cambiadaMs: AYER, tambien: tambienDelSitio,
+    publicadaMs: AYER, cambiadaMs: AYER, tambien: tambienDelSitio, ...datos,
   };
   const campos = [u(p.id), t(p.pais), t(p.ruta), t(p.texto), t(p.nombre), t(p.rol), t(p.rubro), t(p.region), t(p.tamano),
     t(p.respuesta), largo(p.publicadaMs), largo(p.cambiadaMs), entero(p.tambien)];
@@ -250,6 +250,24 @@ describe('el «A mí también me pasa» de lo liviano', () => {
 });
 
 // ---------------------------------------------------------------------------
+describe('una regla nueva de la comunidad', () => {
+  test('no rechaza lo que el sitio no cambió: solo revisa el texto de una versión nueva', async () => {
+    const larga = 'Su ayudante conserva el régimen general, porque ya trabajaba con usted antes de la inscripción. '.repeat(3);
+    const { pregunta, aporte } = await copiada(1, { respuesta: larga });
+    // La comunidad acorta el largo de una respuesta; la que ya estaba copiada pasa de ese largo.
+    await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'largo_maximo_respuesta', now(), 100)`));
+    try {
+      // La misma marca, otra vuelta entera: sube el número y no se revisa el texto.
+      assert.equal(await codigo(() => copiada(4, { id: pregunta, respuesta: larga })), null);
+      assert.equal(await tambienEnLaComunidad(aporte), 4);
+      // Una versión nueva sí se revisa.
+      assert.equal(await codigo(() => copiada(4, { id: pregunta, respuesta: `${larga}Corregida.`, cambiadaMs: AYER + 1000 })), 'CV312');
+    } finally {
+      await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'largo_maximo_respuesta', now(), 3000)`));
+    }
+  });
+});
+
 describe('lo que nunca puede pasar', () => {
   test('la aplicación no lee ni escribe la fila de la copia', async () => {
     assert.equal(await codigo(() => db.query('select * from comunidad.copia_de_las_guias')), PERMISO_DENEGADO);
@@ -274,6 +292,27 @@ describe('lo que nunca puede pasar', () => {
 });
 
 // ---------------------------------------------------------------------------
+describe('la holgura', () => {
+  test('una holgura que no es menor que cada cuánto copia no vale: cuenta como ninguna', async () => {
+    const otra = await crearBase();
+    await instalarLlaveDePrueba(otra);
+    const anterior = db;
+    db = otra;
+    try {
+      await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'copia_de_guias_holgura_minutos', now(), 60)`));
+      await comoLaAplicacion();
+      assert.equal((await tomar()).length, 1);
+      await atrasar(59);
+      assert.deepEqual(await tomar(), [], 'con la holgura recortada, le habría tocado al minuto');
+      await atrasar(1);
+      assert.equal((await tomar()).length, 1);
+    } finally {
+      db = anterior;
+      await otra.close();
+    }
+  });
+});
+
 describe('la primera copia, sin corte anterior', () => {
   test('sin una marca vista, termina sin poner corte, aunque algo haya fallado: la vez siguiente todo viaja entero', async () => {
     // Una base nueva: su primera copia.
@@ -307,7 +346,10 @@ describe('sin el ajuste', () => {
     await comoQuienMigra(() => db.query(`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'copia_de_guias_margen_minutos', now(), 0)`));
     await atrasar(61);
     const [{ tomadaMs }] = await tomar();
+    // Un corte puesto, para ver que no se mueve (la prueba anterior lo dejó vacío).
+    await comoQuienMigra(() => db.query(`update comunidad.copia_de_las_guias set terminada_en = tomada_en, liviano_hasta_en = tomada_en - interval '2 hours'`));
     const antes = (await fila()).corte;
+    assert.notEqual(antes, null);
     assert.equal(await terminar(tomadaMs, Date.now() - MINUTO_MS), true);
     assert.equal((await fila()).corte, antes);
   });

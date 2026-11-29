@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, describe, it } from "node:test";
+import { copiasEnCirculacion } from "#modulos/comunidad";
 import { crearComunidad, PAIS, type Comunidad } from "../../../../modulos/comunidad/pruebas/apoyo.ts";
 import { repartidorDePrueba } from "../../pruebas/repartidor-de-prueba.ts";
 import { copiarLasGuias, msDeMarca, type ResultadoDeLaCopia } from "../copia.ts";
@@ -227,25 +228,22 @@ describe("lo que falla en una pregunta", () => {
 });
 
 describe("lo que se quita, con cuidado", () => {
-  it("un texto que la comunidad no acepta sale de circulación para siempre, sin dejar clavado el corte ni volver cada hora", async () => {
+  it("un texto que la comunidad no acepta, de una pregunta nunca copiada, se anota sin sacarla para siempre ni dejar clavado el corte", async () => {
     await pasaLaHora();
     const conEnlace = delSitio(30 * 60_000, { texto: "¿Alguien sabe? Lo leí en sunat.gob.pe y no lo entiendo bien." });
     const buena = delSitio(0);
-    const sitio = sitioDePrueba([conEnlace, buena]);
-    const r = await copiar(sitio.pedir);
-    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.quitadas] : null, [1, 1]);
+    const r = await copiar(sitioDePrueba([conEnlace, buena]).pedir);
+    assert.deepEqual(r.estado === "terminada" ? [r.fallidas, r.quitadas] : null, [1, 0]);
     assert.deepEqual(codigos(), ["CV327"]);
     const corte = await c.comoQuienMigra(async (t) => (await t.consultar(`select comunidad.ms_de_instante(liviano_hasta_en)::text as c from comunidad.copia_de_las_guias`, []))[0]?.["c"]);
     assert.ok(Number(corte) > (msDeMarca(conEnlace.cambiadaEn) ?? 0), "el corte siguió adelante");
-    // La vuelta siguiente llega liviana (su marca quedó antes del corte): está quitada, no hay
-    // nada que traer, nada que falle ni nada que baje el corte.
-    await pasaLaHora();
-    fallos = [];
-    const liviana = { id: conEnlace.id, cambiada_en: conEnlace.cambiadaEn, tambien: 5 };
-    const otra = await copiar(async () => new Response(JSON.stringify({ preguntas: [liviana, ...[buena].map((q) => ({ id: q.id, cambiada_en: q.cambiadaEn, tambien: 0 }))], siguiente: null })));
-    assert.equal(otra.estado === "terminada" ? otra.fallidas : null, 0);
-    assert.deepEqual(fallos, []);
     assert.equal(await copiada(conEnlace.id), null);
+    // Cuando el equipo la corrige en el sitio, su marca sube y llega sola.
+    await pasaLaHora();
+    conEnlace.texto = "¿Alguien sabe? Lo leí en la página de SUNAT y no lo entiendo bien.";
+    conEnlace.cambiadaEn = marcaHace(0, "999999");
+    await copiar(sitioDePrueba([conEnlace, buena]).pedir);
+    assert.equal((await copiada(conEnlace.id))?.texto, conEnlace.texto);
   });
 
   it("si el equipo corrige en el sitio una pregunta ya copiada y el texto nuevo no se acepta, la versión vieja deja de verse", async () => {
@@ -337,6 +335,15 @@ describe("lo que llega del sitio", () => {
       pedir: async (p) => { ahora += 70_000; return await lento.pedir(p); }, anotar: (e) => { fallos.push(e); },
     });
     assert.deepEqual(r, { estado: "cortada", motivo: "se_paso_el_tiempo" });
+  });
+});
+
+describe("lo copiado, por cursor", () => {
+  it("de a dos por página trae lo mismo que de a mil: cada copia a la vista una vez, y nada de lo quitado", async () => {
+    const deAMil = await c.comoLaAplicacion(async (t) => await copiasEnCirculacion(t, PAIS));
+    const deADos = await c.comoLaAplicacion(async (t) => await copiasEnCirculacion(t, PAIS, 2));
+    assert.ok(deAMil.size > 4, "hay más de dos páginas");
+    assert.deepEqual([...deADos].sort(), [...deAMil].sort());
   });
 });
 

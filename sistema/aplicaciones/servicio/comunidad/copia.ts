@@ -9,9 +9,10 @@
  *   - cada pregunta va en su propia transacción: lo que falla en una se anota sin
  *     sus datos y la copia sigue. Lo que se arregla de este lado (la base, la
  *     red, una guía que la comunidad no conoce, CV330) vuelve a viajar entera la
- *     vez siguiente. Un texto que la comunidad no acepta (CV312, CV327) sale de
- *     circulación para siempre, también si ya estaba copiado: así nunca queda a
- *     la vista una versión que el sitio ya corrigió;
+ *     vez siguiente. Un texto nuevo que la comunidad no acepta (CV312, CV327):
+ *     si ya estaba copiada, sale de circulación para siempre, para que no quede a
+ *     la vista una versión que el sitio ya corrigió; si nunca se copió, se anota y
+ *     llega sola cuando el sitio la corrige;
  *   - quita lo que el sitio ya no publica solo después de leer la lista entera,
  *     hasta la página sin «siguiente». Si el sitio no responde, responde algo sin
  *     forma o se pasa el tiempo, no quita nada ni termina la copia: la comunidad
@@ -231,11 +232,14 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   let quitadas = 0;
   let livianas = 0;
   let fallidas = 0;
-  const fallo = (marcaMs: number | null): void => {
-    fallidas += 1;
+  const bajarElCorte = (marcaMs: number | null): void => {
     // Sin marca, el corte vuelve al principio: todo viaja entero la vez siguiente.
     const ms = marcaMs ?? 0;
     fallidaMs = fallidaMs === null ? ms : Math.min(fallidaMs, ms);
+  };
+  const fallo = (marcaMs: number | null): void => {
+    fallidas += 1;
+    bajarElCorte(marcaMs);
   };
   const vio = (ms: number): void => { vistaMs = vistaMs === null ? ms : Math.max(vistaMs, ms); };
 
@@ -279,22 +283,26 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
         }
       } catch (error) {
         o.anotar(error);
-        // Un texto que la comunidad no acepta (CV312, CV327): el sitio lo publica igual,
-        // porque sus reglas son otras, y nadie del sitio ve el error. Si lo de antes se
-        // quedara, la comunidad mostraría para siempre la versión vieja, también la que
-        // el equipo corrigió para quitar un dato de alguien. Por eso sale de
-        // circulación, explícita y para siempre, como lo que el sitio archiva: no deja
-        // el corte clavado ni vuelve cada hora. Lo demás (la base, la red, una guía que
-        // la comunidad no tiene) se arregla de este lado: vuelve a viajar entera.
         if (q.es === "entera" && NO_SE_ACEPTA.has(codigoDe(error))) {
+          // Un texto que la comunidad no acepta (CV312, CV327). La base lo revisa solo
+          // cuando llega una versión nueva, así que esto es una versión nueva del
+          // sitio, que el sitio publica igual porque sus reglas son otras.
           fallidas += 1;
-          try {
-            await prestar(o.repartidor, async (t) => { await quitarDeGuia(t, o.firmar, o.pais, id); });
-            quitadas += 1;
-          } catch (otro) {
-            o.anotar(otro);
-            fallo(cambiadaMs);
+          copiadas ??= await prestar(o.repartidor, async (t) => await copiasEnCirculacion(t, o.pais));
+          if (copiadas.has(id)) {
+            // Ya estaba copiada: si lo de antes se quedara, la comunidad mostraría para
+            // siempre la versión vieja, también la que el equipo corrigió para quitar un
+            // dato de alguien. Sale de circulación, como lo que el sitio archiva.
+            try {
+              await prestar(o.repartidor, async (t) => { await quitarDeGuia(t, o.firmar, o.pais, id); });
+              quitadas += 1;
+            } catch (otro) {
+              o.anotar(otro);
+              bajarElCorte(cambiadaMs);
+            }
           }
+          // Si nunca se copió, no hay nada a la vista: llega sola cuando el sitio la
+          // corrige, porque eso mueve su marca. No baja el corte.
         } else fallo(cambiadaMs);
       }
     }

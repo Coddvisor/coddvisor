@@ -163,8 +163,12 @@ flujo guarda, no borra, y la función las sigue teniendo. Hay dos caminos:
   (`insert into comunidad.ajuste ... valor 0`): la base ya no la deja tomar, y
   volver a encenderla es otra fila con 60. Es el camino de siempre, revisado en
   su solicitud;
-- o borrar los dos secretos de la función, en Supabase → Edge Functions →
-  Secrets, y volver a desplegar el servicio. Lo hace usted en el panel.
+- o, en este orden: quitar las dos variables de `base-real` en GitHub; después,
+  borrar los dos secretos de la función en Supabase → Edge Functions → Secrets
+  (los dos: uno solo deja la configuración a medias, y el servicio no atiende la
+  comunidad hasta arreglarlo); y volver a desplegar el servicio. Mientras las
+  variables sigan en `base-real`, cualquier despliegue las vuelve a guardar y la
+  copia se enciende de nuevo. Lo hace usted, en GitHub y en el panel.
 
 Sin el país, el servicio no atiende la comunidad y el flujo no pide ninguna. Con
 el país, pide las otras dos y las revisa con las mismas reglas que el servicio al
