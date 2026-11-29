@@ -31,5 +31,8 @@
   "20261129120000_comunidad_carga_del_equipo.sql": "459e786f6d111cc7619003186cf565c1243edcef92ff034968df0b77b02ad6a9",
   "20261129130000_comunidad_copia_de_las_guias.sql": "7dc5fc2c96181f102f9f26db74cc9e47f25d7a0dd55db234871f6f349dcf82b4",
   "20261129140000_comunidad_preguntas_de_ejemplo.sql": "3a72ad35faf07bddf4efbbded45409b3b21d79be999e02519d48f8a6478bd25c",
-  "20261129200000_comunidad_se_lee_en_peru.sql": "cc78da8d7273628faedbd8a11118f2e677672cde1203293a57bb91041e24eee7"
+  "20261129150000_comunidad_copia_de_las_guias_correcciones.sql": "f1153766beaf64f8ed8b60a279fb101a2261cfb5bc8d8b0a8651fa70da787998",
+  "20261129160000_comunidad_correccion_que_no_entra.sql": "1ec6f4eb299e384df6db53e00a6f62638902817147b3d3f8eb88fce00e00c7ac",
+  "20261129210000_aviso_de_privacidad_de_la_cuenta.sql": "70f6fcf1419a8f7d0562513e15d2ed3d3cf429967c9298b356ef4c577e906e49",
+  "20261129220000_comunidad_se_lee_en_peru.sql": "cc78da8d7273628faedbd8a11118f2e677672cde1203293a57bb91041e24eee7"
 }

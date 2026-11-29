@@ -1,8 +1,8 @@
 /**
  * Las puertas de la copia de las preguntas de las guías (comunidad-etapa-2.md,
  * sección 10), firmadas como el servicio: tomar la copia, recibir una pregunta
- * entera, poner al día el «A mí también me pasa» de una liviana, quitar la que
- * el sitio ya no publica y terminar la copia.
+ * entera, poner al día el «A mí también me pasa» de una liviana, apartar la que
+ * cambió y no entró, quitar la que el sitio ya no publica y terminar la copia.
  *
  * Promete:
  *   - cada función hace una sola llamada a su puerta, con los campos firmados en
@@ -81,6 +81,22 @@ export async function tambienDeGuia(t: Transaccion, firmar: Firmador, pais: stri
   return entero(fila, "hizo") === 1;
 }
 
+/**
+ * Avisa que el cambio del sitio con esa marca no entró. Si lo copiado es más
+ * viejo, la pregunta y su respuesta esperan fuera de circulación, sin su texto,
+ * hasta que entre ese cambio u otro más nuevo. true solo si sacó algo de la vista
+ * ahora; false si no había nada a la vista que apartar: nunca se copió, ya se
+ * quitó, ya esperaba, o lo copiado es esa versión o una más nueva.
+ */
+export async function apartarDeGuia(t: Transaccion, firmar: Firmador, pais: string, id: string, cambiadaMs: number): Promise<boolean> {
+  const f = await firmar("comunidad_apartar_de_guia", [campoUuid(id), campoTexto(pais), campoEntero64(cambiadaMs)]);
+  const [fila] = await t.consultar(`
+  select case when comunidad.apartar_de_guia($1::uuid, $2, $3::bigint, $4, $5, $6) then 1 else 0 end as hizo`,
+  [id, pais, cambiadaMs, f.venceS, f.numero, f.firma]);
+  if (fila === undefined) throw new TypeError("La puerta para apartar una pregunta no respondió.");
+  return entero(fila, "hizo") === 1;
+}
+
 /** Saca de circulación la pregunta que el sitio ya no publica, con su respuesta. */
 export async function quitarDeGuia(t: Transaccion, firmar: Firmador, pais: string, id: string): Promise<void> {
   const f = await firmar("comunidad_quitar_de_guia", [campoUuid(id), campoTexto(pais)]);
@@ -101,14 +117,29 @@ export async function terminarLaCopia(t: Transaccion, firmar: Firmador, pais: st
   return entero(fila, "hizo") === 1;
 }
 
+/** Cuántas preguntas copiadas lee cada página de copiasEnCirculacion. */
+const COPIAS_POR_PAGINA = 1000;
+
 /**
  * Las preguntas del sitio copiadas y a la vista en un país, por su id en el
  * sitio, con su «A mí también me pasa». Lo que salió de circulación no está.
  */
-export async function copiasEnCirculacion(t: Transaccion, pais: string): Promise<ReadonlyMap<string, number>> {
-  const filas = await t.consultar(`
+export async function copiasEnCirculacion(t: Transaccion, pais: string, porPagina: number = COPIAS_POR_PAGINA): Promise<ReadonlyMap<string, number>> {
+  // Por cursor, de a páginas (02-base-de-datos.md, regla 1): el mapa entero sí
+  // vive en memoria, una fila por pregunta copiada, y es lo que la copia compara.
+  const copias = new Map<string, number>();
+  let despues = "";
+  for (;;) {
+    const filas = await t.consultar(`
   select a.origen_clave, a.tambien_en_la_guia
   from comunidad.aporte a
-  where a.pais_codigo = $1 and a.origen_codigo = 'guia' and a.tipo_codigo = 'pregunta' and a.texto is not null`, [pais]);
-  return new Map(filas.map((f) => [texto(f, "origen_clave"), entero(f, "tambien_en_la_guia")]));
+  where a.pais_codigo = $1 and a.origen_codigo = 'guia' and a.tipo_codigo = 'pregunta' and a.texto is not null and a.origen_clave > $2
+  order by a.origen_clave
+  limit $3`, [pais, despues, porPagina]);
+    for (const f of filas) copias.set(texto(f, "origen_clave"), entero(f, "tambien_en_la_guia"));
+    const ultima = filas.at(-1);
+    if (ultima === undefined || filas.length < porPagina) return copias;
+    despues = texto(ultima, "origen_clave");
+  }
 }
+

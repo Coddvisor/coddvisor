@@ -303,7 +303,10 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     if (encontrado === null) return NO_EXISTE;
     const leido = encontrado.publicacion.enCirculacion ? encontrado : { ...encontrado, respuestas: soloLoDeLosDemas(encontrado.respuestas, encontrado.publicacion.autor) };
     // Retirado y sin nada de los demás que mostrar: 410 le dice a Google que lo olvide.
-    if (!leido.publicacion.enCirculacion && !leido.respuestas.some((r) => r.enCirculacion)) return { estado: 410, pagina: paginaFuera, guardar: true };
+    if (!leido.publicacion.enCirculacion && !leido.respuestas.some((r) => r.enCirculacion)) {
+      const autor = leido.publicacion.autor;
+      return { estado: 410, pagina: (c) => paginaFuera(c, autor), guardar: true };
+    }
     const cosas = [
       { id: leido.publicacion.id, autor: leido.publicacion.autor, esPublicacion: true },
       ...leido.respuestas.map((r) => ({ id: r.id, autor: r.autor, esPublicacion: false })),

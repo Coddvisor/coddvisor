@@ -131,6 +131,20 @@ async function recibir(datos = {}, { firma } = {}) {
   return { ...p, aporte: r.id };
 }
 
+const SQL_DE_APARTAR = 'select comunidad.apartar_de_guia($1, $2, $3, $4, $5, $6) as hizo';
+const apartar = async (pregunta, cambiadaMs, { pais = 'PE', firma } = {}) => (await db.query(SQL_DE_APARTAR,
+  [pregunta, pais, cambiadaMs, ...(firma ?? firmar('comunidad_apartar_de_guia', [u(pregunta), t(pais), largo(cambiadaMs)]))])).rows[0].hizo;
+const tambienDe = async (pregunta, cambiadaMs, numero, pais = 'PE') => (await db.query(
+  'select comunidad.tambien_de_guia($1, $2, $3, $4, $5, $6, $7) as hizo',
+  [pregunta, pais, cambiadaMs, numero, ...firmar('comunidad_tambien_de_guia', [u(pregunta), t(pais), largo(cambiadaMs), entero(numero)])])).rows[0].hizo;
+// Lo reservado de la copia de una pregunta, en milisegundos, como lo lee quien migra.
+const copiaDe = async (pregunta) => (await leer(`
+  select comunidad.ms_de_instante(cambiada_en)::text as copiada, comunidad.ms_de_instante(cambio_sin_copiar_en)::text as espera,
+         quitada_en is not null as quitada
+  from comunidad.copia_de_guia where pregunta_del_sitio_id = $1`, [pregunta])).map((r) => ({
+  copiada: r.copiada === null ? null : Number(r.copiada), espera: r.espera === null ? null : Number(r.espera), quitada: r.quitada,
+}))[0];
+
 const SQL_DE_QUITAR = 'select comunidad.quitar_de_guia($1, $2, $3, $4, $5)';
 const quitar = (pregunta, pais = 'PE') => db.query(SQL_DE_QUITAR, [pregunta, pais, ...firmar('comunidad_quitar_de_guia', [u(pregunta), t(pais)])]);
 const idDeLaGuia = async (pregunta, sufijo = '') => (await leer(`select comunidad.id_de_lo_cargado('guia', $1) as id`, [pregunta + sufijo]))[0].id;
@@ -488,10 +502,14 @@ describe('la copia de las preguntas de las guías', () => {
 
   // Lo de no trabajar con un negocio abierto lo prueba comunidad.test.mjs en la pieza común
   // (comunidad.sin_negocio_abierto); aquí, que las dos puertas la llaman.
-  test('las dos puertas no corren dentro de un negocio abierto ni después de algo que va solo', async () => {
+  test('las tres puertas no corren dentro de un negocio abierto ni después de algo que va solo', async () => {
     const p = { id: randomUUID(), ...DEL_SITIO };
-    for (const [sql, args] of [[SQL_DE_RECIBIR, () => argumentosDeRecibir(p)],
-      [SQL_DE_QUITAR, () => [p.id, 'PE', ...firmar('comunidad_quitar_de_guia', [u(p.id), t('PE')])]]]) {
+    const firmas = {
+      'comunidad.recibir_de_guia(uuid, text, text, text, text, text, text, text, text, text, bigint, bigint, integer, bigint, integer, bytea)': [SQL_DE_RECIBIR, () => argumentosDeRecibir(p)],
+      'comunidad.quitar_de_guia(uuid, text, bigint, integer, bytea)': [SQL_DE_QUITAR, () => [p.id, 'PE', ...firmar('comunidad_quitar_de_guia', [u(p.id), t('PE')])]],
+      'comunidad.apartar_de_guia(uuid, text, bigint, bigint, integer, bytea)': [SQL_DE_APARTAR, () => [p.id, 'PE', AYER, ...firmar('comunidad_apartar_de_guia', [u(p.id), t('PE'), largo(AYER)])]],
+    };
+    for (const [funcion, [sql, args]] of Object.entries(firmas)) {
       await db.exec('begin');
       try {
         await db.query(`select set_config('coddvisor.va_sola', 'si', true)`);
@@ -500,23 +518,205 @@ describe('la copia de las preguntas de las guías', () => {
         await db.exec('rollback');
       }
       const { rows: [{ dentro }] } = await leer(`select pg_get_functiondef(p.oid) like '%sin_negocio_abierto%' as dentro
-        from pg_proc p where p.oid = $1::regprocedure`, [sql.includes('recibir')
-        ? 'comunidad.recibir_de_guia(uuid, text, text, text, text, text, text, text, text, text, bigint, bigint, integer, bigint, integer, bytea)'
-        : 'comunidad.quitar_de_guia(uuid, text, bigint, integer, bytea)']).then((rows) => ({ rows }));
-      assert.equal(dentro, true);
+        from pg_proc p where p.oid = $1::regprocedure`, [funcion]).then((rows) => ({ rows }));
+      assert.equal(dentro, true, funcion);
     }
   });
 
-  test('las dos puertas van firmadas para la aplicación; la carga, solo para el rol de la comunidad', async () => {
+  test('las tres puertas van firmadas para la aplicación; la carga y las piezas de la circulación, solo para el rol de la comunidad', async () => {
     const rows = await leer(`
       select p.proname, p.prosecdef, r.rolname as dueno,
              has_function_privilege('coddvisor_app', p.oid, 'execute') as app
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
-      where n.nspname = 'comunidad' and p.proname in ('recibir_de_guia', 'quitar_de_guia', 'cargar_del_equipo') order by 1`);
+      where n.nspname = 'comunidad'
+        and p.proname in ('recibir_de_guia', 'quitar_de_guia', 'apartar_de_guia', 'cargar_del_equipo',
+                          'sacar_de_circulacion', 'dejar_fuera_de_circulacion', 'volver_a_circulacion') order by 1`);
     assert.deepEqual(rows.map((r) => [r.proname, r.prosecdef, r.dueno, r.app]), [
+      ['apartar_de_guia', true, 'coddvisor_comunidad', true],
       ['cargar_del_equipo', false, 'coddvisor_comunidad', false],
+      ['dejar_fuera_de_circulacion', false, 'coddvisor_comunidad', false],
       ['quitar_de_guia', true, 'coddvisor_comunidad', true],
       ['recibir_de_guia', true, 'coddvisor_comunidad', true],
+      ['sacar_de_circulacion', false, 'coddvisor_comunidad', false],
+      ['volver_a_circulacion', false, 'coddvisor_comunidad', false],
     ]);
+    const p = await recibir();
+    for (const sql of [`select comunidad.dejar_fuera_de_circulacion('${p.aporte}', false)`, `select comunidad.volver_a_circulacion('${p.aporte}', 'otro texto')`]) {
+      assert.equal(await codigo(() => db.query(sql)), PERMISO_DENEGADO, sql);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Una corrección del sitio que no entra (revisión del aviso de privacidad, #162)
+// ---------------------------------------------------------------------------
+describe('una corrección del sitio que no entra', () => {
+  const CON_DNI = 'Mi bodega se inscribió en el REMYPE. Mi ayudante, con DNI 41234567, ¿qué régimen tiene?';
+  const SIN_DNI = 'Mi bodega se inscribió en el REMYPE. ¿Qué régimen tiene mi ayudante que entró antes?';
+  const CON_DOMINIO = 'Revise sunat.gob.pe antes de decidir qué régimen le toca.';
+  const BIEN = 'Revise la página de SUNAT antes de decidir qué régimen le toca.';
+  const FALLIDA = AYER + 60_000;
+  const conElDni = () => leer(`select 'aporte' as donde from comunidad.aporte where texto like '%41234567%'
+                               union all select 'edicion' from comunidad.edicion where texto like '%41234567%'
+                               union all select 'retirado' from comunidad.texto_retirado where texto like '%41234567%'`);
+
+  test('lo de antes deja de verse, sin guardar su texto ni la firma: ni el DNI ni la búsqueda quedan en ningún lado', async () => {
+    const p = await recibir({ texto: CON_DNI });
+    const [r] = await respuestasDe(p.aporte);
+    // El equipo le quita el DNI en el sitio, pero la respuesta nueva nombra un dominio.
+    assert.equal(await codigo(() => recibir({ id: p.id, texto: SIN_DNI, respuesta: CON_DOMINIO, cambiadaMs: FALLIDA })), TEXTO_CON_ENLACE);
+    assert.equal((await aporte(p.aporte)).texto, CON_DNI, 'la puerta que falla no deja nada escrito');
+    assert.equal(await apartar(p.id, FALLIDA), true);
+    const q = await aporte(p.aporte);
+    assert.deepEqual([q.texto, (await aporte(r.id)).texto], [null, null]);
+    assert.notEqual(q.retirado_en, null);
+    assert.deepEqual(firmaDe(q), [null, null, null, null, null], 'la firma también es de la versión de antes');
+    assert.deepEqual((await filasDelHilo(p.aporte)).map((h) => [h.esta_en_circulacion, h.respuestas]), [[false, 0]]);
+    assert.equal(await elegidaDe(p.aporte), null);
+    assert.deepEqual(await conElDni(), [], 'el DNI no queda ni en lo reservado');
+    const busca = await db.query(`select id from comunidad.aporte where busqueda @@ comunidad.para_buscar(comunidad.busqueda_de('PE'), '41234567')`);
+    assert.equal(busca.rows.length, 0);
+    assert.deepEqual(await copiaDe(p.id), { copiada: AYER, espera: FALLIDA, quitada: false });
+  });
+
+  test('vuelve cuando entra ese cambio u otro más nuevo: la misma dirección y su respuesta elegida, sin tocar sus «Me sirvió»', async () => {
+    const p = await recibir({ texto: CON_DNI });
+    const [r] = await respuestasDe(p.aporte);
+    await comoQuienMigra(() => db.query(
+      'insert into comunidad.conteo_de_aporte (id, personas) values ($1, 3) on conflict (id) do update set personas = 3', [r.id]));
+    await apartar(p.id, FALLIDA);
+    const arreglada = { id: p.id, texto: SIN_DNI, respuesta: BIEN, nombre: 'Rosa M.', tambien: 5, cambiadaMs: FALLIDA + 60_000 };
+    const vuelta = await recibir(arreglada);
+    assert.equal(vuelta.aporte, p.aporte, 'la misma dirección');
+    const q = await aporte(p.aporte);
+    const [despues] = await respuestasDe(p.aporte);
+    assert.deepEqual([q.texto, q.retirado_en, despues.id, despues.texto, despues.retirado_en], [SIN_DNI, null, r.id, BIEN, null]);
+    assert.deepEqual(firmaDe(q), ['Rosa M.', 'duena', 'bodega', 'arequipa', '2-5'], 'con la firma nueva');
+    assert.equal(q.tambien_en_la_guia, 5);
+    assert.deepEqual((await filasDelHilo(p.aporte)).map((h) => [h.esta_en_circulacion, h.respuestas]), [[true, 1]]);
+    assert.equal(await elegidaDe(p.aporte), r.id);
+    assert.equal((await db.query('select personas from comunidad.conteo_de_aporte where id = $1', [r.id])).rows[0].personas, 3);
+    assert.deepEqual(await copiaDe(p.id), { copiada: arreglada.cambiadaMs, espera: null, quitada: false });
+    const busca = await db.query(`select id from comunidad.aporte where busqueda @@ comunidad.para_buscar(comunidad.busqueda_de('PE'), 'ayudante')`);
+    assert.ok(busca.rows.some((f) => f.id === p.aporte), 'vuelve a la búsqueda');
+    assert.deepEqual(await conElDni(), []);
+  });
+
+  test('con el mismo cambio que esperaba también vuelve, si ahora entra (lo que se arregla de este lado)', async () => {
+    const p = await recibir();
+    await apartar(p.id, FALLIDA);
+    await recibir({ id: p.id, texto: SIN_DNI, cambiadaMs: FALLIDA });
+    assert.equal((await aporte(p.aporte)).texto, SIN_DNI);
+    assert.deepEqual(await copiaDe(p.id), { copiada: FALLIDA, espera: null, quitada: false });
+  });
+
+  test('una versión más vieja que la que espera no la trae, aunque entre bien: podría traer lo que la corrección quitó', async () => {
+    const p = await recibir({ texto: CON_DNI });
+    await apartar(p.id, FALLIDA + 60_000);
+    await recibir({ id: p.id, texto: CON_DNI.replace('41234567', '4123'), cambiadaMs: FALLIDA, tambien: 8 });
+    const q = await aporte(p.aporte);
+    assert.deepEqual([q.texto, q.tambien_en_la_guia], [null, 3]);
+    assert.deepEqual(await copiaDe(p.id), { copiada: AYER, espera: FALLIDA + 60_000, quitada: false });
+    // Un apartado con una marca más vieja tampoco baja la que espera.
+    assert.equal(await apartar(p.id, FALLIDA), false, 'ya no estaba a la vista');
+    assert.equal((await copiaDe(p.id)).espera, FALLIDA + 60_000);
+  });
+
+  test('sin nada más viejo a la vista no aparta nada: lo nunca copiado, lo quitado y lo que ya está al día', async () => {
+    const nunca = randomUUID();
+    assert.equal(await apartar(nunca, Date.now()), false);
+    assert.equal(await copiaDe(nunca), undefined, 'ni lo anota');
+    const p = await recibir();
+    assert.equal(await apartar(p.id, AYER), false, 'lo copiado es esa versión');
+    assert.equal(await apartar(p.id, AYER - 60_000), false, 'lo copiado es más nuevo');
+    assert.equal((await aporte(p.aporte)).texto, DEL_SITIO.texto);
+    assert.deepEqual(await copiaDe(p.id), { copiada: AYER, espera: null, quitada: false });
+    await quitar(p.id);
+    assert.equal(await apartar(p.id, FALLIDA), false, 'lo quitado ya está fuera, para siempre');
+    assert.equal((await copiaDe(p.id)).espera, null);
+  });
+
+  test('se puede repetir: lo que ya espera sigue fuera, y con una marca más nueva la que espera sube', async () => {
+    const p = await recibir();
+    assert.equal(await apartar(p.id, FALLIDA), true);
+    assert.equal(await apartar(p.id, FALLIDA), false);
+    assert.equal(await apartar(p.id, FALLIDA + 60_000), false);
+    assert.equal((await copiaDe(p.id)).espera, FALLIDA + 60_000);
+    assert.equal((await aporte(p.aporte)).texto, null);
+    assert.deepEqual((await filasDelHilo(p.aporte)).map((h) => [h.esta_en_circulacion, h.respuestas]), [[false, 0]], 'resta su respuesta una sola vez');
+  });
+
+  test('lo que el sitio quita mientras espera ya no vuelve', async () => {
+    const p = await recibir();
+    await apartar(p.id, FALLIDA);
+    await quitar(p.id);
+    await recibir({ id: p.id, texto: SIN_DNI, cambiadaMs: FALLIDA + 60_000 });
+    assert.equal((await aporte(p.aporte)).texto, null);
+    assert.equal((await copiaDe(p.id)).quitada, true);
+  });
+
+  test('lo que salió guardando su texto no vuelve nunca a circulación', async () => {
+    const p = await recibir();
+    await quitar(p.id);
+    assert.equal(await codigo(() => comoLaComunidad(() => db.query('select comunidad.volver_a_circulacion($1, $2)', [p.aporte, SIN_DNI]))), CARGA_INVALIDA);
+    // Lo de ejemplo tampoco: no es de una guía.
+    const ejemplo = await cargar({ codigo: 'planilla-27' });
+    await comoLaComunidad(() => db.query('select comunidad.dejar_fuera_de_circulacion($1, false)', [ejemplo]));
+    assert.equal(await codigo(() => comoLaComunidad(() => db.query('select comunidad.volver_a_circulacion($1, $2)', [ejemplo, SIN_DNI]))), CARGA_INVALIDA);
+  });
+
+  test('apartar y volver dejan las listas como las rehace la base', async () => {
+    const p = await recibir();
+    const filas = () => leer('select raiz_id, espacio_codigo, respuestas, personas, puntaje, esta_en_circulacion, ultima_respuesta_en from comunidad.hilo where raiz_id = $1', [p.aporte]);
+    await apartar(p.id, FALLIDA);
+    const apartada = await filas();
+    await comoQuienMigra(() => db.query('select comunidad.reconstruir_hilos()'));
+    assert.deepEqual(await filas(), apartada);
+    await recibir({ id: p.id, texto: SIN_DNI, cambiadaMs: FALLIDA });
+    const devuelta = await filas();
+    await comoQuienMigra(() => db.query('select comunidad.reconstruir_hilos()'));
+    assert.deepEqual(await filas(), devuelta);
+    assert.deepEqual(devuelta.map((h) => [h.respuestas, h.esta_en_circulacion]), [[1, true]]);
+  });
+
+  test('la marca que espera es siempre más nueva que lo copiado, y nunca sin una copia', async () => {
+    const p = await recibir();
+    assert.equal(await codigo(() => comoQuienMigra(() => db.query(
+      'update comunidad.copia_de_guia set cambio_sin_copiar_en = cambiada_en where pregunta_del_sitio_id = $1', [p.id]))), VIOLA_CHEQUEO);
+    const nunca = randomUUID();
+    await quitar(nunca);
+    assert.equal(await codigo(() => comoQuienMigra(() => db.query(
+      `update comunidad.copia_de_guia set cambio_sin_copiar_en = now() where pregunta_del_sitio_id = $1`, [nunca]))), VIOLA_CHEQUEO);
+  });
+
+  test('lo liviano de la versión que espera no la hace viajar entera: «A mí también me pasa» devuelve true sin tocarla', async () => {
+    const p = await recibir();
+    await apartar(p.id, FALLIDA);
+    assert.equal(await tambienDe(p.id, FALLIDA, 9), true, 'la versión que no entró');
+    assert.equal(await tambienDe(p.id, FALLIDA - 1, 9), true, 'una más vieja');
+    assert.equal(await tambienDe(p.id, FALLIDA + 1, 9), false, 'una más nueva tiene que viajar entera');
+    assert.equal((await aporte(p.aporte)).tambien_en_la_guia, 3, 'fuera de circulación no se toca');
+  });
+
+  test('una marca del futuro no la deja esperando hasta esa fecha: la corrección real la trae de vuelta', async () => {
+    const p = await recibir();
+    const enUnAno = Date.now() + 365 * 86_400_000;
+    assert.equal(await apartar(p.id, enUnAno), true);
+    assert.ok((await copiaDe(p.id)).espera <= Date.now(), 'la que espera no pasa de ahora');
+    await recibir({ id: p.id, texto: SIN_DNI, cambiadaMs: Date.now() });
+    assert.equal((await aporte(p.aporte)).texto, SIN_DNI);
+    // Lo copiado con una marca del futuro: la que espera queda igual después de lo copiado.
+    const q = await recibir({ cambiadaMs: enUnAno });
+    assert.equal(await apartar(q.id, enUnAno + 60_000), true);
+    assert.equal((await copiaDe(q.id)).espera, enUnAno + 1);
+  });
+
+  test('pide la firma del servicio sobre la pregunta, el país y la marca', async () => {
+    const p = await recibir();
+    const firma = firmar('comunidad_apartar_de_guia', [u(p.id), t('PE'), largo(FALLIDA)]);
+    assert.equal(await codigo(() => apartar(p.id, FALLIDA + 1, { firma })), FIRMA_INVALIDA);
+    assert.equal(await codigo(() => apartar(randomUUID(), FALLIDA, { firma })), FIRMA_INVALIDA);
+    assert.equal(await codigo(() => apartar(p.id, FALLIDA, { firma: firmar('comunidad_quitar_de_guia', [u(p.id), t('PE'), largo(FALLIDA)]) })), FIRMA_INVALIDA);
+    assert.equal((await aporte(p.aporte)).texto, DEL_SITIO.texto);
   });
 });
