@@ -369,7 +369,7 @@ variables de `base-real`, sin cambiar nada:
 | 8.1 Las tres variables | Falta | `base-real` no tiene ninguna de las tres |
 | 8.2 a 8.6 El servicio, el repartidor, el nombre, el dominio y la comprobación | Falta | `comunidad.coddvisor.com` no existe en el DNS |
 | 8.7 El plan de Workers | Falta: lo contrata usted, y puede ser hoy | Decidido el 29-nov-2026: entra en el presupuesto aprobado |
-| 8.8 Lo de la sección 3 de la propuesta | En curso | Punto por punto, en el paso 8.8 |
+| 8.8 Lo de la sección 3 de la propuesta | En revisión | Cada punto tiene su solicitud o ya está hecho: en el paso 8.8 |
 | 8.9 Abrir | Falta: va al final | La migración espera en Coddvisor/coddvisor#160, con «No unir todavía» en su título; antes se une Coddvisor/coddvisor#166, la de las pruebas |
 
 #### 8.1 Las tres variables
@@ -654,10 +654,10 @@ que la solicitud de la migración (paso 8.9) pide completa antes de unirla. Al
 
 | Lo que tiene que estar | Dónde está |
 |---|---|
-| 1. Usted aprueba las respuestas de ejemplo, y un contador revisa las de SUNAT y planilla | Falta. La migración que las carga («Lo que carga el equipo», 4 de 4) todavía no existe: unirla es aprobar su texto |
-| 2. Las copias de respaldo semanales (reglamento de datos, art. 51.1) | En preparación, en otra sesión |
-| 3. El banco de datos inscrito y el envío a Brasil comunicado (arts. 42.1 y 21.2) | En preparación, en otra sesión |
-| 4. El aviso de privacidad del sitio dice que las preguntas de las guías se muestran también en la comunidad, y dónde | En preparación, en otra sesión |
+| 1. Usted aprueba las respuestas de ejemplo, y un contador revisa las de SUNAT y planilla | En revisión: la carga («Lo que carga el equipo», 4 de 4) espera en Coddvisor/coddvisor#164. Unirla es aprobar su texto |
+| 2. Las copias de respaldo semanales (reglamento de datos, art. 51.1) | En revisión: Coddvisor/coddvisor#165 (nace apagada) |
+| 3. El banco de datos inscrito y el envío a Brasil comunicado (arts. 42.1 y 21.2) | En revisión: la guía para hacerlo, en Coddvisor/coddvisor#161 |
+| 4. El aviso de privacidad del sitio dice que las preguntas de las guías se muestran también en la comunidad, y dónde | En revisión: Coddvisor/coddvisor#162 |
 | 5. La corrección del sitio: sus funciones públicas devuelven solo lo que muestra la página | **Hecho.** Unida en Coddvisor/coddvisor#113 y aplicada en la base del sitio el 28-nov-2026 (`web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», paso 4) |
 | 6. Un camino para quien aparece en una pregunta y quiere que se quite: el correo del equipo y el libro de reclamaciones, al pie de cada página | En las páginas desde la segunda solicitud de la etapa 2 (sección 22 de la propuesta). Si el abogado pide algo más para abrir solo para leer, se suma |
 | 7. El plan de Workers y la dirección conectada | Pasos 8.5 y 8.7 |
