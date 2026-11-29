@@ -50,6 +50,7 @@ const firmas: Firmas = {
   presentaciones: new Map([[id(101), rosa], [id(102), luz], [id(103), sePeFue]]),
   casos: new Map([[id(4), { rubro: null, rubroAmplio: "comercio", region: "lima", tamano: null }]]),
   espacios: new Map(espacios.map((e) => [e.codigo, e])),
+  espaciosDeCadaPerfil: new Map(),
 };
 const CAJA = { codigo: "caja", tipo: "tema" } as const;
 const BODEGA = { codigo: "bodega", tipo: "rubro" } as const;
@@ -108,13 +109,14 @@ function paginas(textos: Textos): ReadonlyArray<{ readonly nombre: string; reado
     { nombre: "espacios", html: paginaDeEspacios(c, espacios).seguro },
     { nombre: "un espacio", html: paginaDelEspacio(c, espacio("caja", "tema"), textos["comunidad.espacio.caja"], { ...lista, vista: "nuevo", desde: { clave: "77", raiz: id(9) } }).seguro },
     { nombre: "oportunidades", html: paginaDelEspacio(c, espacio("oportunidades", "oportunidades"), textos["comunidad.espacio.oportunidades"], lista).seguro },
+    { nombre: "inicio, con cursor", html: paginaDeInicio(c, { ...lista, desde: { clave: "77", raiz: id(9) } }).seguro },
     { nombre: "un hilo", html: paginaDelHilo(c, hiloLeido, firmas).seguro },
     { nombre: "un hilo sin respuestas", html: paginaDelHilo(c, { ...hiloLeido, respuestas: [], hayMas: false }, firmas).seguro },
     { nombre: "un hilo retirado", html: paginaDelHilo(c, hiloRetirado, firmas).seguro },
     { nombre: "buscar, vacío", html: paginaDeBuscar(c, { estado: "vacia" }).seguro },
     { nombre: "buscar, largo", html: paginaDeBuscar(c, { estado: "larga", texto: PELIGROSO, tope: 100 }).seguro },
-    { nombre: "buscar, hecho", html: paginaDeBuscar(c, { estado: "hecha", texto: PELIGROSO, hilos, firmas }).seguro },
-    { nombre: "buscar, sin nada", html: paginaDeBuscar(c, { estado: "hecha", texto: "nada", hilos: [], firmas }).seguro },
+    { nombre: "buscar, hecho", html: paginaDeBuscar(c, { estado: "hecha", texto: PELIGROSO, hilos, hayMas: true, firmas }).seguro },
+    { nombre: "buscar, sin nada", html: paginaDeBuscar(c, { estado: "hecha", texto: "nada", hilos: [], hayMas: false, firmas }).seguro },
     { nombre: "no existe", html: paginaDeNoExiste(c).seguro },
     { nombre: "ya no está", html: paginaFuera(c).seguro },
     { nombre: "cerrada", html: paginaCerrada(c).seguro },
@@ -335,31 +337,40 @@ describe("lo que se dice", () => {
     assert.ok(h.includes('href="/espacio/marketing"') && h.includes('href="/espacio/ropa"'));
     // La guía vive en el sitio: su enlace lleva el origen del sitio, no el de la comunidad.
     assert.ok(h.includes(`href="${ORIGENES_DE_PRUEBA.sitio}/blog/lista-de-clientes/"`));
-    // El título cuenta lo que se muestra: también lo que respondió quien preguntó (la retirada sin texto no cuenta).
-    assert.ok(h.includes("<h2>3 respuestas</h2>"));
+    // Sin número: la tarjeta cuenta solo las de otros, y aquí se ven también las de quien preguntó.
+    assert.ok(h.includes(`<h2>${decirClave("comunidad.hilo.respuestas.titulo")}</h2>`));
     void c;
   });
 
   it("un hilo retirado: queda su lugar, siguen las respuestas de los demás, y Google no lo guarda", () => {
     const h = reales.find((p) => p.nombre === "un hilo retirado")?.html ?? "";
     assert.ok(h.includes(decirClave("comunidad.hilo.publicacion-retirada")));
+    assert.ok(h.includes(`<h1>${escapar(decirClave("comunidad.hilo.fuera.titulo"))}</h1>`));
     assert.ok(h.includes(escapar("Solo a quienes se lo pidieron.")));
     assert.ok(!h.includes("¿Puedo mandar ofertas por WhatsApp?"));
     assert.match(h, /<meta name="robots" content="noindex">/);
     assert.ok(h.includes(`<title>${escapar(decirClave("comunidad.hilo.publicacion-retirada.titulo-de-la-pagina"))}</title>`));
   });
 
+  it("la búsqueda que encontró más de una página lo dice", () => {
+    assert.ok((reales.find((p) => p.nombre === "buscar, hecho")?.html ?? "").includes(decirClave("comunidad.buscar.hay-mas")));
+    assert.ok(!(reales.find((p) => p.nombre === "buscar, sin nada")?.html ?? "").includes(decirClave("comunidad.buscar.hay-mas")));
+  });
+
   it("el pie del sitio y la invitación a preguntar en las guías van en toda página", () => {
     const { sitio } = ORIGENES_DE_PRUEBA;
     for (const { nombre, html } of reales) {
-      assert.ok(html.includes(`<a class="pie-enlace" href="${sitio}${DEL_SITIO.libro}">`), nombre);
-      assert.ok(html.includes(`href="${sitio}${DEL_SITIO.privacidad}"`), nombre);
+      assert.ok(html.includes(`<a class="pie-enlace" href="${sitio}${decirClave("comunidad.pie.libro.camino")}">`), nombre);
+      assert.ok(html.includes(`href="${sitio}${decirClave("comunidad.pie.privacidad.camino")}"`), nombre);
       assert.ok(html.includes(`href="mailto:${decirClave("comunidad.pie.correo-del-equipo")}"`), nombre);
       assert.equal(html.split(`href="${sitio}${DEL_SITIO.guias}"`).length - 1, 1, nombre);
       assert.ok(html.includes(`<html lang="${IDIOMA}">`), nombre);
     }
     // Cerrada no dice que se puede leer: solo lleva a las guías.
     assert.ok(!(reales.find((p) => p.nombre === "cerrada")?.html ?? "").includes(decirClave("comunidad.solo-leer.titulo")));
+    // Un país cuyo catálogo no da un camino legal no lleva ese enlace.
+    const sinLibro = paginaDeNoExiste({ ...contexto({ ...TEXTOS, "comunidad.pie.libro.camino": "" }) }).seguro;
+    assert.ok(!sinLibro.includes(decirClave("comunidad.pie.libro")) && sinLibro.includes(decirClave("comunidad.pie.privacidad")));
   });
 
   it("quien publica en un espacio de rubro o de región no dice de su negocio más de lo que el espacio permite", () => {
@@ -374,6 +385,12 @@ describe("lo que se dice", () => {
       const dice = paginaDeInicio(c, { vista: "sirvio", desde: null, hilos: [enSuRubro], siguiente: null, firmas }).seguro;
       assert.ok(dice.includes("Dueña de una bodega en Arequipa, 2 a 5 personas"), String(segundo?.codigo ?? "arequipa"));
     }
+    // Por persona: si Luz tiene algo en «Botica», su descripción se calla también en su otra tarjeta y en lo que responde.
+    const porPersona: Firmas = { ...firmas, espaciosDeCadaPerfil: new Map([[id(102), [{ codigo: "botica", tipo: "rubro" as const }]]]) };
+    const dosTarjetas = paginaDeInicio(c, { vista: "sirvio", desde: null, hilos: [enBotica, hilo(9, { autor: perfil(102), segundoEspacio: null })], siguiente: null, firmas: porPersona }).seguro;
+    assert.ok(!dosTarjetas.includes("Dueño de un comercio") && dosTarjetas.split("Dueño de un negocio").length - 1 === 2);
+    const respondeEnOtro = paginaDelHilo(c, { ...hiloLeido, respuestas: [{ ...(hiloLeido.respuestas[0] as RespuestaLeida), id: id(40), autor: perfil(102) }] }, porPersona).seguro;
+    assert.ok(!respondeEnOtro.includes("Dueño de un comercio") && respondeEnOtro.includes("Dueño de un negocio"));
     // Lo sin firma, igual: su caso no dice nada que el espacio no diga.
     const sinFirma = hilo(4, { autor: { autoria: "sin_firma", perfil: null, firmaDeGuia: null }, segundoEspacio: BODEGA });
     assert.ok(!paginaDeInicio(c, { vista: "sirvio", desde: null, hilos: [sinFirma], siguiente: null, firmas }).seguro.includes("Un comercio en Lima"));
@@ -401,17 +418,18 @@ describe("lo que se dice", () => {
   });
 
   it("las páginas que no se guardan en Google lo dicen; las que sí, dicen su dirección única", () => {
-    for (const nombre of ["no existe", "ya no está", "cerrada", "error", "buscar, hecho", "un hilo retirado"]) {
+    for (const nombre of ["no existe", "ya no está", "cerrada", "error", "buscar, hecho", "un hilo retirado", "un espacio", "inicio, con cursor"]) {
       const h = reales.find((p) => p.nombre === nombre)?.html ?? "";
       assert.match(h, /<meta name="robots" content="noindex">/, nombre);
       assert.doesNotMatch(h, /rel="canonical"/, nombre);
     }
     const { origen } = ORIGENES_DE_PRUEBA;
+    // Con cursor (un espacio, el inicio con cursor) no la guarda: su dirección cambia con cada publicación.
     const esperado: Readonly<Record<string, string>> = {
       inicio: `${origen}/`,
       "un hilo": `${origen}/hilo/${id(5)}`,
       espacios: `${origen}/espacios`,
-      "un espacio": `${origen}/espacio/caja?vista=nuevo&amp;desde=77.${id(9)}`,
+      oportunidades: `${origen}/espacio/oportunidades`,
     };
     for (const [nombre, canonico] of Object.entries(esperado)) {
       const h = reales.find((p) => p.nombre === nombre)?.html ?? "";

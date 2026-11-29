@@ -957,18 +957,36 @@ romperla con siete programas contra la base en memoria. Encontró 20 problemas:
 Lo que es una decisión suya va aquí, con lo recomendado, que es lo que ya está
 hecho. Si no responde, queda así.
 
-- **h. Cómo firma quien publica en el espacio de su rubro o de su región.** El
-  espacio también dice algo de quien publica ahí. Luz, la única botica de Lima,
-  se presenta como «Dueña de un comercio en Lima»; si publica también en
-  «Botica», las dos cosas juntas dirían «una botica en Lima»: un solo perfil, lo
-  que el mínimo de 10 tiene que esconder. Hoy, cuando el espacio diría algo que
-  su descripción no dice, las páginas callan lo de su negocio: queda su nombre y
-  «Dueña de un negocio», en su publicación y en lo que ella responde en ese
-  hilo. Se decide al mostrar, con la descripción de hoy. Descartado: que la
-  puerta deje usar el espacio solo si la descripción ya lo dice, porque la
-  descripción cambia con los perfiles y lo publicado ayer quedaría diciendo de
-  más; y aceptarlo con un aviso al publicar, porque la persona no ve cuántos
-  comparten su negocio y no puede juzgarlo.
+- **h. Cómo firma quien publica en el espacio de un rubro o de una región.**
+  El espacio también dice algo de quien publica ahí, y su nombre une todo lo
+  que publica. Luz, la única botica de Lima, se presenta como «Dueña de un
+  comercio en Lima». Si publica en «Botica», su nombre junto a ese espacio dice
+  «una botica en Lima»: un solo perfil, lo que el mínimo de 10 tiene que
+  esconder. Las páginas ya callan su negocio en toda página, en sus
+  publicaciones y en lo que responde, mientras tenga algo en circulación en un
+  espacio que diga lo que su descripción no dice. Eso no alcanza (segunda
+  revisión de la segunda solicitud): si publica una vez en «Botica» y otra en
+  «Cusco», los dos espacios dicen con su nombre «una botica en el Cusco», aunque
+  las descripciones vayan calladas, y un espacio solo ya puede ser de pocos
+  negocios. Para decidir antes de abrir para escribir:
+  1. **Sin nombre en esos espacios (recomendado).** Lo que se publica en un
+     espacio de rubro o de región sale como «Alguien de la comunidad», en toda
+     página, y lo que su autora responde en ese hilo, como «Quien preguntó».
+     Gana: nada une ese espacio con una persona, y se puede preguntar lo
+     delicado de su rubro. Paga: ahí nadie se reconoce por su nombre.
+  2. **Solo lo que ya dice su descripción.** La puerta deja publicar en un
+     espacio de rubro o de región solo si la descripción de hoy ya dice ese
+     rubro o esa región, y lo mismo lo de sus otras publicaciones. Gana: el
+     nombre queda. Paga: justo los negocios de un rubro o una región chicos, que
+     más lo necesitan, no podrán usar su espacio; y si la descripción se achica
+     después, lo publicado sigue diciendo lo de antes.
+  3. **Decirlo a la vista.** Publicar en esos espacios es decirlo con su nombre,
+     y el formulario lo avisa. Gana: lo más simple. Paga: la persona no sabe
+     cuántos comparten lo que dice; en un rubro chico de una región chica, queda
+     reconocible.
+  Si no responde: la tercera solicitud no deja publicar con perfil en un
+  espacio de rubro o de región hasta que usted elija, y las páginas siguen
+  callando por persona.
 - **i. El índice de los espacios** muestra los temas y los rubros, como el
   prototipo. La puerta deja publicar en una región y en «Oportunidades», y esas
   páginas existen y tienen su nombre, pero el índice no las muestra. Mostrarlas
@@ -980,3 +998,20 @@ Lo que este revisor pidió al Worker de la comunidad (armar la llave de la
 memoria solo con `vista`, `desde` y `q`, no guardar nada con la cookie de la
 comunidad, un freno más corto para `/buscar`, y no llamar a la función por
 `favicon.ico`) va en la solicitud del repartidor, con sus pruebas.
+
+**La segunda revisión de la segunda solicitud.** Otro revisor comprobó los 20
+hallazgos contra el código corregido (15 corregidos, uno aceptado, uno anotado,
+dos a medias y uno con un efecto nuevo) y atacó lo nuevo. Se corrigió:
+callar el negocio por persona y no por publicación (la decisión h, reescrita
+arriba, cuenta lo que todavía queda); en una publicación retirada, tampoco se
+ve lo que respondió la misma persona, y la página tiene su título; un hilo
+lleva como mucho unas 200 respuestas por página (50 del primer nivel y 3 debajo
+de cada una); el aviso de «hay más» dice lo que de verdad muestra; el hilo ya no
+da un número distinto del de su tarjeta; Google no guarda las listas con cursor,
+y la lista para los buscadores deja fuera los espacios vacíos; la búsqueda dice
+si hay más; la configuración no acepta que el origen de la comunidad sea el del
+sitio o el del panel; los enlaces legales del pie salen del catálogo de cada
+país. La llave de lo guardado en el Worker va por ruta, y el servicio dice el
+tipo de cada página en un encabezado propio, porque Supabase cambia el HTML a
+texto (revisión de la solicitud del repartidor).
+

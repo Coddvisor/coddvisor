@@ -33,12 +33,12 @@ export const CAMINOS = {
   robots: "/robots.txt",
 } as const;
 
-/** Las páginas del sitio (www.coddvisor.com) a las que lleva la comunidad. El origen del sitio es un dato de la configuración. */
-export const DEL_SITIO = {
-  guias: "/blog/",
-  libro: "/libro-de-reclamaciones/",
-  privacidad: "/privacidad/",
-} as const;
+/**
+ * Las guías del sitio, adonde lleva la invitación a preguntar. El origen del
+ * sitio es un dato de la configuración; los enlaces legales del pie dependen del
+ * país y van en su catálogo de textos (comunidad.pie.*.camino).
+ */
+export const DEL_SITIO = { guias: "/blog/" } as const;
 
 /** Lo que pide la dirección para una vista y su cursor. */
 export const PARAMETROS = { vista: "vista", desde: "desde", texto: "q" } as const;
@@ -114,6 +114,12 @@ function conEnlace(texto: string, marca: string, enlace: Html): Html {
   return html`${antes}${enlace}${despues}`;
 }
 
+/** Un enlace legal del pie, en el sitio, si el catálogo del país le da un camino. Sin camino, no va. */
+function enlaceDelPie(c: Contexto, camino: ClaveDeTexto, contenido: Html): Html {
+  const adonde = d(c, camino);
+  return adonde === "" ? NADA : html`<a class="pie-enlace" href="${c.sitio}${adonde}">${contenido}</a>`;
+}
+
 /**
  * Lo que el sitio pone al pie de toda página pública: el correo del equipo, el
  * libro de reclamaciones (Ley 29571, arts. 150 y 151: un enlace visible y
@@ -125,8 +131,8 @@ function pie(c: Contexto): Html {
   return html`<footer class="pie">
 <p>${escribanos}</p>
 <nav class="pie-enlaces" aria-label="${d(c, "comunidad.pie")}">
-<a class="pie-enlace" href="${c.sitio}${DEL_SITIO.libro}">${ICONOS.libro}<span>${d(c, "comunidad.pie.libro")}</span></a>
-<a class="pie-enlace" href="${c.sitio}${DEL_SITIO.privacidad}">${d(c, "comunidad.pie.privacidad")}</a>
+${enlaceDelPie(c, "comunidad.pie.libro.camino", html`${ICONOS.libro}<span>${d(c, "comunidad.pie.libro")}</span>`)}
+${enlaceDelPie(c, "comunidad.pie.privacidad.camino", html`${d(c, "comunidad.pie.privacidad")}`)}
 </nav>
 </footer>`;
 }
@@ -194,6 +200,8 @@ export interface Firmas {
   readonly casos: ReadonlyMap<string, Caso>;
   /** Los espacios del país, por su código: lo que cada uno dice de quien publica en él. */
   readonly espacios: ReadonlyMap<string, Espacio>;
+  /** Por perfil, los espacios de un rubro o de una región donde tiene algo publicado en circulación. */
+  readonly espaciosDeCadaPerfil: ReadonlyMap<string, readonly EspacioDeLaPublicacion[]>;
 }
 
 /** Los espacios de una publicación: el suyo y, si va también en otro, ese otro. */
@@ -201,19 +209,23 @@ const espaciosDe = (p: { readonly espacio: EspacioDeLaPublicacion; readonly segu
   p.segundoEspacio === null ? [p.espacio] : [p.espacio, p.segundoEspacio];
 
 /**
- * La firma de algo, con lo que la base dejó mostrar. `espacios` son los de la
- * publicación cuando firma quien la publicó: entonces lo de su negocio sale
- * solo si no dice más que ellos (dominio/negocio.ts). Para los demás, ninguno.
+ * La firma de algo, con lo que la base dejó mostrar, y lo de su negocio solo si
+ * no dice más que los espacios donde publicó (dominio/negocio.ts, decisión h).
+ * Con perfil, se decide por persona: su nombre une sus publicaciones, así que
+ * cuentan todos los espacios de un rubro o de una región donde tiene algo, en
+ * toda página y también en lo que responde. Lo sin firma, por su publicación.
  */
-function firmaDelAporte(c: Contexto, firmas: Firmas, id: string, autor: Autor, espacios: readonly EspacioDeLaPublicacion[]): FirmaVisible {
-  const enSusEspacios = espacios.map((e) => firmas.espacios.get(e.codigo));
+function firmaDelAporte(c: Contexto, firmas: Firmas, id: string, autor: Autor, espaciosDeLaPublicacion: readonly EspacioDeLaPublicacion[]): FirmaVisible {
+  const enLosEspacios = (espacios: readonly EspacioDeLaPublicacion[]) => espacios.map((e) => firmas.espacios.get(e.codigo));
   const presentacion = autor.perfil === null ? undefined : firmas.presentaciones.get(autor.perfil);
+  const deLaPersona = autor.perfil === null ? [] : firmas.espaciosDeCadaPerfil.get(autor.perfil) ?? [];
   const caso = firmas.casos.get(id);
   return firmaDe(
     c.textos,
     autor,
-    presentacion === undefined ? undefined : { ...presentacion, ...negocioJuntoASusEspacios(presentacion, enSusEspacios) },
-    caso === undefined ? undefined : { ...caso, ...negocioJuntoASusEspacios(caso, enSusEspacios) },
+    presentacion === undefined ? undefined
+      : { ...presentacion, ...negocioJuntoASusEspacios(presentacion, enLosEspacios([...deLaPersona, ...espaciosDeLaPublicacion])) },
+    caso === undefined ? undefined : { ...caso, ...negocioJuntoASusEspacios(caso, enLosEspacios(espaciosDeLaPublicacion)) },
   );
 }
 
@@ -292,7 +304,8 @@ export function paginaDeInicio(c: Contexto, lista: Lista): Html {
   return marco(c, {
     titulo: d(c, "comunidad.inicio.titulo-de-la-pagina"),
     descripcion: d(c, "comunidad.inicio.descripcion"),
-    canonico: direccionDeLaVista(CAMINOS.inicio, lista.vista, lista.desde),
+    // Con cursor, Google no la guarda: su dirección cambia con cada publicación. Sigue sus enlaces igual.
+    canonico: lista.desde === null ? direccionDeLaVista(CAMINOS.inicio, lista.vista, null) : null,
     seccion: "inicio",
     // Arriba, antes de la lista: quien llega por primera vez sabe enseguida dónde preguntar.
     yaInvita: true,
@@ -340,7 +353,7 @@ export function paginaDelEspacio(c: Contexto, espacio: Espacio, nombre: string, 
   return marco(c, {
     titulo: d(c, "comunidad.espacio.titulo-de-la-pagina", { espacio: nombre }),
     descripcion: bajada,
-    canonico: direccionDeLaVista(base, lista.vista, lista.desde),
+    canonico: lista.desde === null ? direccionDeLaVista(base, lista.vista, null) : null,
     seccion: "espacios",
     contenido: html`<nav class="miga"><a class="miga-enlace" href="${CAMINOS.espacios}">${d(c, "comunidad.miga.espacios")}</a></nav>
 <div class="encabezado"><h1>${nombre}</h1>${bajada === null ? NADA : html`<p class="bajada">${bajada}</p>`}</div>
@@ -401,14 +414,13 @@ export function paginaDelHilo(c: Contexto, hilo: HiloLeido, firmas: Firmas): Htm
   const p = hilo.publicacion;
   const ramas = armarHilo(hilo.respuestas, p.elegida);
   const espacios = espaciosDe(p);
-  // Quien publicó firma igual en todo su hilo: lo de su negocio, junto a los espacios de su publicación.
+  // Quien publicó firma con los espacios de esta publicación; cada perfil, además, con los suyos de siempre.
   const firma: FirmaEnElHilo = (id, autor) =>
     firmaDelAporte(c, firmas, id, autor, autor.perfil !== null && autor.perfil === p.autor.perfil ? espacios : []);
-  // Cuenta lo que se muestra: también lo que respondió quien preguntó.
-  const mostradas = ramas.reduce((n, r) => n + (r.respuesta.enCirculacion ? 1 : 0) + r.respuestas.length, 0);
+  // Sin número: la tarjeta de la lista cuenta solo las de otros, y aquí se ven también las de quien preguntó.
   const cuerpo = ramas.length === 0
     ? html`<div class="caja"><p><b>${d(c, "comunidad.hilo.sin-respuestas")}</b></p></div>`
-    : html`<h2>${respuestas(c.textos, mostradas)}</h2>${ramas.map((r) => verRama(c, firma, r))}`;
+    : html`<h2>${d(c, "comunidad.hilo.respuestas.titulo")}</h2>${ramas.map((r) => verRama(c, firma, r))}`;
   const hayMas = hilo.hayMas ? html`<p class="nota">${d(c, "comunidad.hilo.hay-mas")}</p>` : NADA;
 
   if (!p.enCirculacion || p.texto === null) {
@@ -418,7 +430,7 @@ export function paginaDelHilo(c: Contexto, hilo: HiloLeido, firmas: Firmas): Htm
       canonico: null,
       seccion: null,
       contenido: html`${miga(c, espacios)}
-<article class="aporte publicacion"><p class="nota">${d(c, "comunidad.hilo.publicacion-retirada")}</p></article>
+<article class="aporte publicacion"><h1>${d(c, "comunidad.hilo.fuera.titulo")}</h1><p class="nota">${d(c, "comunidad.hilo.publicacion-retirada")}</p></article>
 ${cuerpo}
 ${hayMas}`,
     });
@@ -452,7 +464,7 @@ ${hayMas}`,
 export type Busqueda =
   | { readonly estado: "vacia" }
   | { readonly estado: "larga"; readonly texto: string; readonly tope: number }
-  | { readonly estado: "hecha"; readonly texto: string; readonly hilos: readonly HiloEnLista[]; readonly firmas: Firmas };
+  | { readonly estado: "hecha"; readonly texto: string; readonly hilos: readonly HiloEnLista[]; readonly hayMas: boolean; readonly firmas: Firmas };
 
 export function paginaDeBuscar(c: Contexto, busqueda: Busqueda): Html {
   const valor = busqueda.estado === "vacia" ? "" : busqueda.texto;
@@ -460,7 +472,10 @@ export function paginaDeBuscar(c: Contexto, busqueda: Busqueda): Html {
   if (busqueda.estado === "vacia") resultado = html`<p class="nota">${d(c, "comunidad.buscar.vacio")}</p>`;
   else if (busqueda.estado === "larga") resultado = html`<p class="aviso">${d(c, "comunidad.buscar.largo", { n: busqueda.tope })}</p>`;
   else if (busqueda.hilos.length === 0) resultado = html`<p class="nota">${d(c, "comunidad.buscar.sin-resultados")}</p>`;
-  else resultado = html`<div class="lista">${busqueda.hilos.map((h) => tarjeta(c, busqueda.firmas, h, true))}</div>`;
+  else {
+    const hayMas = busqueda.hayMas ? html`<p class="nota">${d(c, "comunidad.buscar.hay-mas")}</p>` : NADA;
+    resultado = html`<div class="lista">${busqueda.hilos.map((h) => tarjeta(c, busqueda.firmas, h, true))}</div>${hayMas}`;
+  }
   return marco(c, {
     titulo: d(c, "comunidad.buscar.titulo-de-la-pagina"),
     descripcion: null,

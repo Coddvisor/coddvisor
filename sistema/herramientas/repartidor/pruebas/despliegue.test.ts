@@ -211,7 +211,10 @@ describe("los avisos de la comunidad", () => {
       assert.match(html, /<meta name="robots" content="noindex">/, camino);
       assert.doesNotMatch(html, /<script\b|\son[a-z]+=|⟦/i, camino);
       for (const m of html.matchAll(/<link rel="(?:stylesheet|icon)" href="([^"]*)"/g)) assert.match(m[1] ?? "", /^\/(?!\/)/, camino);
-      for (const destino of [DEL_SITIO.libro, DEL_SITIO.privacidad, DEL_SITIO.guias]) assert.ok(html.includes(`href="${SITIO}${destino}"`), `${camino}: ${destino}`);
+      // Los enlaces legales del pie salen del catálogo del país (segunda revisión de la #130).
+      for (const destino of [catalogo["comunidad.pie.libro.camino"], catalogo["comunidad.pie.privacidad.camino"], DEL_SITIO.guias]) {
+        assert.ok(html.includes(`href="${SITIO}${destino ?? ""}"`), `${camino}: ${destino ?? ""}`);
+      }
     }
   });
 
