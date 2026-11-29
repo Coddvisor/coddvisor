@@ -31,6 +31,8 @@ export interface OpcionesDelArranque {
   readonly pedirAlCaptcha?: (pedido: Request) => Promise<Response>;
   /** Recibe lo que falla adentro, para el registro del servidor. */
   readonly anotarFallo?: (error: unknown) => void;
+  /** Quien le hace los pedidos a la base del sitio, para la copia de las guías. Por omisión, fetch. */
+  readonly pedirAlSitio?: (pedido: Request) => Promise<Response>;
 }
 
 /** El manejador del servicio, o un error que dice qué variable revisar: sin su entorno completo no arranca. */
@@ -73,7 +75,9 @@ export function arrancarElServicio(opciones: OpcionesDelArranque): Manejador {
         origen: deLaComunidad.origen,
         sitio: deLaComunidad.sitio,
         reloj,
+        copia: deLaComunidad.copia,
         ...(opciones.anotarFallo === undefined ? {} : { anotarFallo: opciones.anotarFallo }),
+        ...(opciones.pedirAlSitio === undefined ? {} : { pedirAlSitio: opciones.pedirAlSitio }),
       }),
     }),
   });

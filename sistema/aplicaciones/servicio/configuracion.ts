@@ -139,6 +139,14 @@ export const VARIABLES_DE_LA_COMUNIDAD = {
   origen: "CODDVISOR_COMUNIDAD_ORIGEN",
   /** El origen del sitio (https://www.coddvisor.com): las guías, el libro de reclamaciones y la privacidad. */
   sitio: "CODDVISOR_SITIO_ORIGEN",
+  /**
+   * La dirección de la base del sitio (https://<proyecto>.supabase.co), de donde
+   * se copian cada hora las preguntas de las guías (sección 10). Opcional: sin
+   * ella, la comunidad se lee igual y no copia.
+   */
+  baseDelSitio: "CODDVISOR_SITIO_BASE_DIRECCION",
+  /** La clave pública de la base del sitio, la misma que usan sus páginas. No es un secreto. */
+  clavePublicaDelSitio: "CODDVISOR_SITIO_BASE_CLAVE_PUBLICA",
 } as const;
 
 const CODIGO_DE_PAIS = /^[A-Z]{2}$/;
@@ -147,6 +155,8 @@ export interface ConfiguracionDeLaComunidad {
   readonly pais: string;
   readonly origen: string;
   readonly sitio: string;
+  /** De dónde se copian las preguntas de las guías, o null si la configuración no lo dice: entonces no se copian. */
+  readonly copia: { readonly direccion: string; readonly clavePublica: string } | null;
 }
 
 /**
@@ -166,8 +176,9 @@ export function leerLaComunidad(entorno: Entorno): Result<ConfiguracionDeLaComun
   if (origen !== null && (origen === sitio || origen === delPanel)) {
     faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.origen} tiene que ser otro que el del sitio (${VARIABLES_DE_LA_COMUNIDAD.sitio}) y el del panel (${VARIABLES.origenDelPanel}).`);
   }
+  const copia = leerLaCopia(entorno, faltas);
   if (faltas.length > 0 || origen === null || sitio === null) return err(faltas);
-  return ok({ pais, origen, sitio });
+  return ok({ pais, origen, sitio, copia });
 }
 
 /**
@@ -181,6 +192,25 @@ export function normalizarOrigen(escrito: string): string | null {
   const texto = escrito.trim();
   const url = texto.length === 0 ? null : direccionSegura(texto);
   return url !== null && url.origin.toLowerCase() === texto.toLowerCase() && !url.hostname.endsWith(".") ? url.origin : null;
+}
+
+/**
+ * De dónde se copian las preguntas de las guías: las dos variables, o ninguna.
+ * Una sola es un error de quien configura, y se dice cuál falta.
+ */
+function leerLaCopia(entorno: Entorno, faltas: string[]): ConfiguracionDeLaComunidad["copia"] {
+  const escrita = (entorno[VARIABLES_DE_LA_COMUNIDAD.baseDelSitio]?.trim() ?? "") !== "";
+  const clave = entorno[VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio]?.trim() ?? "";
+  if (!escrita && clave === "") return null;
+  const direccion = leerUnOrigen(entorno, VARIABLES_DE_LA_COMUNIDAD.baseDelSitio, "https://proyecto.supabase.co", faltas);
+  // La de servicio del sitio abriría todo lo suyo: la copia lee como cualquiera desde afuera.
+  const deServicio = CLAVE_DE_SERVICIO.test(clave) || esJwtDeServicio(clave);
+  if (!CLAVE_PUBLICA.test(clave)) {
+    faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio} debe ser la clave pública de la base del sitio (la «publishable» o la «anon»), sin espacios.`);
+  } else if (deServicio) {
+    faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio} parece la llave de servicio del sitio. La copia usa solo la pública.`);
+  }
+  return direccion === null || !CLAVE_PUBLICA.test(clave) || deServicio ? null : { direccion, clavePublica: clave };
 }
 
 /** Un origen de la comunidad, o null; si falta o está mal escrito, el mensaje dice qué variable y da su ejemplo, nunca el valor. */

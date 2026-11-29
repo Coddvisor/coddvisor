@@ -40,6 +40,9 @@ const COMUNIDAD = {
   [VARIABLES_DE_LA_COMUNIDAD.pais]: 'PE',
   [VARIABLES_DE_LA_COMUNIDAD.origen]: 'https://comunidad.ejemplo.test',
   [VARIABLES_DE_LA_COMUNIDAD.sitio]: 'https://www.ejemplo.test',
+  // La copia de las guías: la base del sitio y su clave pública.
+  [VARIABLES_DE_LA_COMUNIDAD.baseDelSitio]: 'https://sitio.supabase.ejemplo.test',
+  [VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio]: 'sb_publishable_de_ejemplo_0123456789',
 };
 
 const leer = (relativo) => readFileSync(new URL(relativo, import.meta.url), 'utf8');
@@ -121,6 +124,9 @@ describe('las variables del despliegue', () => {
       { [VARIABLES_DE_LA_COMUNIDAD.sitio]: 'http://www.ejemplo.test' },
       { [VARIABLES_DE_LA_COMUNIDAD.pais]: 'pe' },
       { [VARIABLES_DE_LA_COMUNIDAD.origen]: 'https://comunidad.ejemplo.test/ "x"' },
+      // La base del sitio sin su clave, o con la de servicio.
+      { [VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio]: '' },
+      { [VARIABLES_DE_LA_COMUNIDAD.clavePublicaDelSitio]: 'sb_secret_de_ejemplo_0123456789' },
     ]) {
       const r = revisarVariables({ ...bueno, ...COMUNIDAD, ...cambio });
       assert.notDeepEqual(r.faltas, [], JSON.stringify(cambio));

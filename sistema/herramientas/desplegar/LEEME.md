@@ -139,6 +139,17 @@ El flujo no despliega con las llaves de prueba de Cloudflare (`1x...`, `2x...`,
 | `CODDVISOR_COMUNIDAD_PAIS` | `PE` |
 | `CODDVISOR_COMUNIDAD_ORIGEN` | `https://comunidad.coddvisor.com` |
 | `CODDVISOR_SITIO_ORIGEN` | `https://www.coddvisor.com` |
+| `CODDVISOR_SITIO_BASE_DIRECCION` | La dirección de la base del sitio, `https://<proyecto>.supabase.co` (Supabase → proyecto `coddvisor` → Project Settings → API → Project URL), sin barra al final |
+| `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA` | La clave pública de esa misma base (la «publishable» o la «anon»), la que ya usan las páginas del sitio. Nunca la de servicio: el flujo la rechaza |
+
+Las dos últimas encienden la copia de las preguntas de las guías: van juntas o
+ninguna, y recién después de aplicar en la base del sitio las migraciones
+`20261129020000` y `20261129030000` (`web/LEEME.md`, «Preguntas en las guías»,
+pasos 5 y 6) y de que estén los puntos 2 a 5 de la sección 3 de
+`arquitectura/propuestas/comunidad-etapa-2.md` (las copias de respaldo, el banco
+de datos, el aviso de privacidad y la corrección del sitio): la copia trae a la
+base del sistema las firmas de las preguntas (`herramientas/repartidor/LEEME.md`,
+paso 8.8). Sin ellas, la comunidad se lee igual y no copia.
 
 Sin el país, el servicio no atiende la comunidad y el flujo no pide ninguna. Con
 el país, pide las otras dos y las revisa con las mismas reglas que el servicio al

@@ -203,7 +203,7 @@ describe("lo de la comunidad", () => {
     const { leerLaComunidad, VARIABLES_DE_LA_COMUNIDAD: V } = await import("../configuracion.ts");
     const conOrigenes = { [V.origen]: ORIGENES.origen, [V.sitio]: ORIGENES.sitio };
     assert.deepEqual(leerLaComunidad({}), { ok: true, value: null });
-    assert.deepEqual(leerLaComunidad({ ...conOrigenes, [V.pais]: " PE " }), { ok: true, value: { pais: "PE", ...ORIGENES } });
+    assert.deepEqual(leerLaComunidad({ ...conOrigenes, [V.pais]: " PE " }), { ok: true, value: { pais: "PE", ...ORIGENES, copia: null } });
     for (const malo of ["pe", "PER", "P", "P3"]) {
       const r = leerLaComunidad({ ...conOrigenes, [V.pais]: malo });
       assert.equal(r.ok, false, malo);
@@ -214,7 +214,7 @@ describe("lo de la comunidad", () => {
   it("los orígenes se guardan como los escribe el navegador, y el de la comunidad no puede ser el del sitio ni el del panel", async () => {
     const { leerLaComunidad, VARIABLES, VARIABLES_DE_LA_COMUNIDAD: V } = await import("../configuracion.ts");
     const r = leerLaComunidad({ [V.pais]: "PE", [V.origen]: "https://Comunidad.Ejemplo.test", [V.sitio]: "https://WWW.ejemplo.test" });
-    assert.deepEqual(r, { ok: true, value: { pais: "PE", ...ORIGENES } });
+    assert.deepEqual(r, { ok: true, value: { pais: "PE", ...ORIGENES, copia: null } });
     for (const igual of [ORIGENES.sitio, "https://app.ejemplo.test"]) {
       const s = leerLaComunidad({ [V.pais]: "PE", [V.origen]: igual, [V.sitio]: ORIGENES.sitio, [VARIABLES.origenDelPanel]: "https://app.ejemplo.test" });
       assert.equal(s.ok, false, igual);
@@ -234,5 +234,24 @@ describe("lo de la comunidad", () => {
       assert.equal(s.ok, false, malo);
       if (!s.ok) assert.ok(s.error.every((e) => !e.includes(malo)), malo);
     }
+  });
+
+  it("la base del sitio, para la copia de las guías: las dos variables o ninguna, y nunca la llave de servicio", async () => {
+    const { leerLaComunidad, VARIABLES_DE_LA_COMUNIDAD: V } = await import("../configuracion.ts");
+    const base = { [V.pais]: "PE", [V.origen]: ORIGENES.origen, [V.sitio]: ORIGENES.sitio };
+    const clave = "sb_publishable_0123456789abcdefghij";
+    assert.deepEqual(leerLaComunidad({ ...base, [V.baseDelSitio]: "https://proyecto.supabase.co", [V.clavePublicaDelSitio]: ` ${clave} ` }),
+      { ok: true, value: { pais: "PE", ...ORIGENES, copia: { direccion: "https://proyecto.supabase.co", clavePublica: clave } } });
+    // Una sola es un error de quien configura: se dice cuál falta.
+    const sinClave = leerLaComunidad({ ...base, [V.baseDelSitio]: "https://proyecto.supabase.co" });
+    assert.ok(!sinClave.ok && sinClave.error.some((e) => e.startsWith(V.clavePublicaDelSitio)));
+    const sinDireccion = leerLaComunidad({ ...base, [V.clavePublicaDelSitio]: clave });
+    assert.ok(!sinDireccion.ok && sinDireccion.error.some((e) => e.startsWith(V.baseDelSitio)));
+    for (const deServicio of ["sb_secret_0123456789abcdefghij"]) {
+      const r = leerLaComunidad({ ...base, [V.baseDelSitio]: "https://proyecto.supabase.co", [V.clavePublicaDelSitio]: deServicio });
+      assert.ok(!r.ok && r.error.some((e) => e.includes("servicio")) && r.error.every((e) => !e.includes(deServicio)));
+    }
+    const conRuta = leerLaComunidad({ ...base, [V.baseDelSitio]: "https://proyecto.supabase.co/rest/v1", [V.clavePublicaDelSitio]: clave });
+    assert.equal(conRuta.ok, false);
   });
 });

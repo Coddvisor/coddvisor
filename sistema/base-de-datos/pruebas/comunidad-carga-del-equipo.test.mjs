@@ -81,7 +81,7 @@ function comoLaComunidad(accion) {
 // ---------------------------------------------------------------------------
 const EJEMPLO = {
   pais: 'PE',
-  codigo: 'planilla-01',
+  codigo: 'prueba-planilla-01',
   espacio: 'planilla',
   segundo: 'bodega',
   pregunta: 'Tengo una bodega con dos ayudantes que ganan el mínimo. ¿Les toca gratificación en diciembre?',
@@ -181,7 +181,7 @@ describe('las preguntas de ejemplo', () => {
     const id = await cargar();
     const p = await aporte(id);
     assert.deepEqual([p.autoria_codigo, p.origen_codigo, p.origen_clave, p.guia_codigo, p.texto, p.numero_de_edicion],
-      ['equipo', 'contenido_inicial', 'planilla-01', null, EJEMPLO.pregunta, 1]);
+      ['equipo', 'contenido_inicial', 'prueba-planilla-01', null, EJEMPLO.pregunta, 1]);
     assert.ok(Math.abs(new Date(p.publicado_en).getTime() - Date.now()) < 60_000, 'con la hora real de la carga');
     const [r] = await respuestasDe(id);
     assert.deepEqual([r.autoria_codigo, r.texto, r.numero_de_edicion], ['equipo', EJEMPLO.respuesta, 1]);
@@ -191,7 +191,7 @@ describe('las preguntas de ejemplo', () => {
   });
 
   test('cada respuesta queda atada a todas sus guías, en orden y con su fecha', async () => {
-    const id = await cargar({ codigo: 'planilla-02' });
+    const id = await cargar({ codigo: 'prueba-planilla-02' });
     const [r] = await respuestasDe(id);
     assert.deepEqual(await ediciones(r.id), [{ numero: 1, texto: EJEMPLO.respuesta }]);
     assert.deepEqual(await fuentes(r.id, 1), [
@@ -203,10 +203,10 @@ describe('las preguntas de ejemplo', () => {
   });
 
   test('se puede repetir: con lo mismo no cambia nada, ni el aporte, ni sus ediciones, ni sus fuentes', async () => {
-    const id = await cargar({ codigo: 'planilla-03' });
+    const id = await cargar({ codigo: 'prueba-planilla-03' });
     const [r] = await respuestasDe(id);
     const antes = [(await aporte(id)).version, r.version];
-    assert.equal(await cargar({ codigo: 'planilla-03' }), id);
+    assert.equal(await cargar({ codigo: 'prueba-planilla-03' }), id);
     const [despues] = await respuestasDe(id);
     assert.deepEqual([(await aporte(id)).version, despues.version], antes);
     assert.equal((await ediciones(id)).length, 1);
@@ -215,10 +215,10 @@ describe('las preguntas de ejemplo', () => {
   });
 
   test('con otro texto anexa una edición: la misma dirección y la misma hora, y el texto de antes queda en lo reservado', async () => {
-    const id = await cargar({ codigo: 'planilla-04' });
+    const id = await cargar({ codigo: 'prueba-planilla-04' });
     const [r] = await respuestasDe(id);
     const otra = 'Le paga la liquidación dentro de las 48 horas después de que se va. Revísela con su contador.';
-    assert.equal(await cargar({ codigo: 'planilla-04', respuesta: otra }), id);
+    assert.equal(await cargar({ codigo: 'prueba-planilla-04', respuesta: otra }), id);
     const [despues] = await respuestasDe(id);
     assert.deepEqual([despues.id, despues.texto, despues.numero_de_edicion], [r.id, otra, 2]);
     assert.equal(despues.publicado_en.getTime(), r.publicado_en.getTime());
@@ -227,60 +227,60 @@ describe('las preguntas de ejemplo', () => {
   });
 
   test('con otras fuentes y el mismo texto también anexa una edición: así se ve qué guía se usó', async () => {
-    const id = await cargar({ codigo: 'planilla-05' });
+    const id = await cargar({ codigo: 'prueba-planilla-05' });
     const [r] = await respuestasDe(id);
-    await cargar({ codigo: 'planilla-05', guias: ['feriado-trabajado'], fechas: ['2026-11-21'] });
+    await cargar({ codigo: 'prueba-planilla-05', guias: ['feriado-trabajado'], fechas: ['2026-11-21'] });
     assert.deepEqual((await ediciones(r.id)).map((e) => e.numero), [1, 2]);
     assert.deepEqual(await fuentes(r.id, 2), [{ guia_codigo: 'feriado-trabajado', fecha: '2026-11-21' }]);
     assert.equal((await fuentes(r.id, 1)).length, 3, 'las de antes quedan');
   });
 
   test('una guía que no se verifica contra una norma va sin fecha; una que sí, siempre con la suya', async () => {
-    const id = await cargar({ codigo: 'caja-01', espacio: 'caja', segundo: 'minimarket', guias: ['cierre-de-caja'], fechas: [null] });
+    const id = await cargar({ codigo: 'prueba-caja-01', espacio: 'caja', segundo: 'minimarket', guias: ['cierre-de-caja'], fechas: [null] });
     const [r] = await respuestasDe(id);
     assert.deepEqual(await fuentes(r.id, 1), [{ guia_codigo: 'cierre-de-caja', fecha: null }]);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-00', guias: ['remype'], fechas: [null] })), FUENTES_INVALIDAS);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-00', guias: ['remype'], fechas: [null] })), FUENTES_INVALIDAS);
   });
 
   test('las fuentes son guías del catálogo, de a pares con una fecha en que se verificaron, sin repetir', async () => {
-    assert.equal(await codigo(() => cargar({ codigo: 'x-01', guias: ['no-existe'], fechas: [null] })), GUIA_DESCONOCIDA);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-02', guias: ['remype'], fechas: ['2026-11-20'] })), GUIA_DESCONOCIDA);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-03', guias: ['remype'], fechas: [] })), FUENTES_INVALIDAS);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-04', guias: ['remype', 'remype'], fechas: ['2026-11-19', '2026-11-19'] })), FUENTES_INVALIDAS);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-05', guias: [], fechas: [] })), FUENTES_INVALIDAS);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-06', guias: [null], fechas: [null] })), FUENTES_INVALIDAS);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-01', guias: ['no-existe'], fechas: [null] })), GUIA_DESCONOCIDA);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-02', guias: ['remype'], fechas: ['2026-11-20'] })), GUIA_DESCONOCIDA);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-03', guias: ['remype'], fechas: [] })), FUENTES_INVALIDAS);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-04', guias: ['remype', 'remype'], fechas: ['2026-11-19', '2026-11-19'] })), FUENTES_INVALIDAS);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-05', guias: [], fechas: [] })), FUENTES_INVALIDAS);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-06', guias: [null], fechas: [null] })), FUENTES_INVALIDAS);
   });
 
   test('sigue las reglas del texto de todos: su largo y sin direcciones web', async () => {
-    assert.equal(await codigo(() => cargar({ codigo: 'x-10', respuesta: 'Corta.' })), TEXTO_INVALIDO);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-11', respuesta: 'x'.repeat(3001) })), TEXTO_INVALIDO);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-12', respuesta: 'Lea la guía en www.coddvisor.com/blog/remype/ para más.' })), TEXTO_CON_ENLACE);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-10', respuesta: 'Corta.' })), TEXTO_INVALIDO);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-11', respuesta: 'x'.repeat(3001) })), TEXTO_INVALIDO);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-12', respuesta: 'Lea la guía en www.coddvisor.com/blog/remype/ para más.' })), TEXTO_CON_ENLACE);
   });
 
   test('el espacio es un tema, y el segundo un rubro; el código tiene su forma', async () => {
-    assert.equal(await codigo(() => cargar({ codigo: 'x-20', espacio: 'bodega', segundo: null })), ESPACIO_INVALIDO);
-    assert.equal(await codigo(() => cargar({ codigo: 'x-21', segundo: 'caja' })), ESPACIO_INVALIDO);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-20', espacio: 'bodega', segundo: null })), ESPACIO_INVALIDO);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-x-21', segundo: 'caja' })), ESPACIO_INVALIDO);
     assert.equal(await codigo(() => cargar({ codigo: 'Planilla 01' })), CARGA_INVALIDA);
     assert.equal(await codigo(() => cargar({ codigo: null })), CARGA_INVALIDA);
   });
 
   test('lo cargado no cambia de espacio: es otra pregunta', async () => {
-    await cargar({ codigo: 'planilla-06' });
-    assert.equal(await codigo(() => cargar({ codigo: 'planilla-06', espacio: 'caja' })), CARGA_INVALIDA);
-    assert.equal(await codigo(() => cargar({ codigo: 'planilla-06', segundo: null })), CARGA_INVALIDA);
+    await cargar({ codigo: 'prueba-planilla-06' });
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-planilla-06', espacio: 'caja' })), CARGA_INVALIDA);
+    assert.equal(await codigo(() => cargar({ codigo: 'prueba-planilla-06', segundo: null })), CARGA_INVALIDA);
   });
 
   test('una carga que falla después de escribir no deja nada', async () => {
     // Escribe la pregunta, su edición y sus listas, y falla al revisar el espacio de lo ya cargado.
-    await cargar({ codigo: 'planilla-10' });
+    await cargar({ codigo: 'prueba-planilla-10' });
     const antes = await leer(`select count(*)::int as n from comunidad.edicion`);
     assert.equal(await codigo(() => comoLaComunidad(async () => {
-      await db.query(`select comunidad.cargar_del_equipo('PE', 'planilla-11', 'planilla', null, $1, $2, '{remype}', '{2026-11-19}')`,
+      await db.query(`select comunidad.cargar_del_equipo('PE', 'prueba-planilla-11', 'planilla', null, $1, $2, '{remype}', '{2026-11-19}')`,
         [EJEMPLO.pregunta, EJEMPLO.respuesta]);
-      await db.query(`select comunidad.cargar_del_equipo('PE', 'planilla-10', 'caja', null, $1, $2, '{remype}', '{2026-11-19}')`,
+      await db.query(`select comunidad.cargar_del_equipo('PE', 'prueba-planilla-10', 'caja', null, $1, $2, '{remype}', '{2026-11-19}')`,
         [EJEMPLO.pregunta, EJEMPLO.respuesta]);
     })), CARGA_INVALIDA);
-    assert.equal((await leer(`select count(*)::int as n from comunidad.aporte where origen_clave like 'planilla-11%'`))[0].n, 0);
+    assert.equal((await leer(`select count(*)::int as n from comunidad.aporte where origen_clave like 'prueba-planilla-11%'`))[0].n, 0);
     assert.deepEqual(await leer(`select count(*)::int as n from comunidad.edicion`), antes);
   });
 });
@@ -291,7 +291,7 @@ describe('lo que la base hace imposible en lo de ejemplo', () => {
   const intentar = (sql, parametros) => codigo(() => comoLaComunidad(() => db.query(sql, parametros)));
 
   test('el aporte lleva siempre el texto y el número de su última edición', async () => {
-    const id = await cargar({ codigo: 'planilla-20' });
+    const id = await cargar({ codigo: 'prueba-planilla-20' });
     assert.equal(await intentar(`update comunidad.aporte set texto = 'Otro texto de la pregunta' where id = $1`, [id]), CARGA_DESATADA);
     assert.equal(await intentar(`insert into comunidad.edicion (aporte_id, numero, texto) values ($1, 2, 'Otro texto de la pregunta')`, [id]), CARGA_DESATADA);
     assert.equal(await intentar(`update comunidad.aporte set numero_de_edicion = 2 where id = $1`, [id]), CARGA_DESATADA);
@@ -299,7 +299,7 @@ describe('lo que la base hace imposible en lo de ejemplo', () => {
   });
 
   test('una respuesta de ejemplo no queda sin fuentes, ni una fuente cuelga de otra cosa', async () => {
-    const id = await cargar({ codigo: 'planilla-21' });
+    const id = await cargar({ codigo: 'prueba-planilla-21' });
     const [r] = await respuestasDe(id);
     assert.equal(await codigo(() => comoLaComunidad(async () => {
       await db.query(`insert into comunidad.edicion (aporte_id, numero, texto) values ($1, 2, 'Una respuesta sin fuentes, a mano.')`, [r.id]);
@@ -316,14 +316,14 @@ describe('lo que la base hace imposible en lo de ejemplo', () => {
   });
 
   test('una pregunta de ejemplo no tiene respuesta elegida', async () => {
-    const id = await cargar({ codigo: 'planilla-22' });
+    const id = await cargar({ codigo: 'prueba-planilla-22' });
     const [r] = await respuestasDe(id);
     assert.equal(await intentar(`insert into comunidad.respuesta_elegida (id, tipo_codigo, respuesta_id, nivel_de_la_respuesta, elegida_en)
                                  values ($1, 'pregunta', $2, 1, now())`, [id, r.id]), RESPUESTA_NO_ELEGIBLE);
   });
 
   test('lo de ejemplo no lleva guía en el aporte, lo copiado de una guía sí, en su tema, y la fecha vive solo en las fuentes', async () => {
-    const id = await cargar({ codigo: 'planilla-23' });
+    const id = await cargar({ codigo: 'prueba-planilla-23' });
     assert.equal(await intentar(`update comunidad.aporte set guia_codigo = 'remype' where id = $1`, [id]), VIOLA_CHEQUEO);
     assert.equal(await intentar(`update comunidad.aporte set fecha_guia_verificada = '2026-11-19' where id = $1`, [id]), VIOLA_CHEQUEO);
     const { aporte: copiada } = await recibir();
@@ -332,7 +332,7 @@ describe('lo que la base hace imposible en lo de ejemplo', () => {
   });
 
   test('si lo de ejemplo sale de circulación, su texto no queda en nada que lea la aplicación', async () => {
-    const id = await cargar({ codigo: 'planilla-24' });
+    const id = await cargar({ codigo: 'prueba-planilla-24' });
     const [r] = await respuestasDe(id);
     await comoLaComunidad(() => db.query('select comunidad.sacar_de_circulacion($1)', [r.id]));
     assert.equal((await aporte(r.id)).texto, null);
@@ -345,7 +345,7 @@ describe('lo que la base hace imposible en lo de ejemplo', () => {
 describe('quién puede cargar', () => {
   test('la aplicación no carga ni ejecuta las piezas de la carga', async () => {
     for (const sql of [
-      `select comunidad.cargar_del_equipo('PE', 'x-40', 'planilla', null, 'Una pregunta de prueba', 'Una respuesta de prueba', '{remype}', '{2026-11-19}')`,
+      `select comunidad.cargar_del_equipo('PE', 'prueba-x-40', 'planilla', null, 'Una pregunta de prueba', 'Una respuesta de prueba', '{remype}', '{2026-11-19}')`,
       `select comunidad.poner_texto_del_equipo(gen_random_uuid(), 'Un texto de prueba', '{}', '{}')`,
       `select comunidad.exigir_fuentes('PE', '{remype}', '{2026-11-19}')`,
     ]) {
@@ -354,7 +354,7 @@ describe('quién puede cargar', () => {
   });
 
   test('la aplicación lee las fuentes pero no las escribe; no lee las ediciones ni la copia; nadie las cambia', async () => {
-    const id = await cargar({ codigo: 'planilla-25' });
+    const id = await cargar({ codigo: 'prueba-planilla-25' });
     const [r] = await respuestasDe(id);
     assert.equal((await fuentes(r.id, 1)).length, 3);
     assert.equal(await codigo(() => db.query('select * from comunidad.edicion limit 1')), PERMISO_DENEGADO);
@@ -478,8 +478,8 @@ describe('la copia de las preguntas de las guías', () => {
     const pregunta = randomUUID();
     assert.equal(await codigo(() => db.query(SQL_DE_QUITAR, [pregunta, 'PE', ...firmar('comunidad_quitar_de_guia', [u(randomUUID()), t('PE')])])), FIRMA_INVALIDA);
     // Un aporte de ejemplo cuyo id coincidiera con el de una pregunta del sitio no se toca: solo lo de origen guía.
-    const id = await cargar({ codigo: 'planilla-26' });
-    const deUnaGuia = await idDeLaGuia('planilla-26');
+    const id = await cargar({ codigo: 'prueba-planilla-26' });
+    const deUnaGuia = await idDeLaGuia('prueba-planilla-26');
     assert.notEqual(deUnaGuia, id);
     assert.equal(await codigo(() => quitar(pregunta, 'XX')), GUIA_DESCONOCIDA);
     await quitar(randomUUID());

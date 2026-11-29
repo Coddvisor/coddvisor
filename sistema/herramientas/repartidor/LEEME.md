@@ -25,7 +25,7 @@ diario del plan gratuito: 100 000 pedidos al día para toda la cuenta, los de la
 comunidad y los de `/api` juntos
 (developers.cloudflare.com/workers/static-assets/billing-and-limitations/). Lo
 guardado ahorra viajes a São Paulo, no pedidos del Worker. Por eso la sección 19
-de la propuesta pide el plan de pago antes de abrir para leer (paso 8.1).
+de la propuesta pide el plan de pago antes de abrir para leer (paso 8.7).
 
 Todo esto se publica **solo** con el flujo «Desplegar el repartidor» de GitHub
 Actions, desde `main` y con su aprobación. Arranca solo al unir a `main` un
@@ -34,7 +34,7 @@ a mano desde la pestaña Actions (cambio del 27-nov-2026, aprobado por el
 fundador). Nadie lo publica desde su
 computadora (decisión 8). Para `app.coddvisor.com` no se contrata nada: el
 Worker va en el plan gratuito de Cloudflare. La comunidad sí pide el plan de pago
-antes de conectar su dirección (paso 8.1).
+antes de abrir para leer (paso 8.7).
 
 Antes del primer despliegue, `coddvisor.com` tiene que estar en Cloudflare: la
 guía para mudar el DNS sin cortar el correo está en
@@ -86,6 +86,28 @@ vez por `https` no vuelve a probar `http` en un año. Lo que de verdad cierra
 Si al Worker le falta algo de su configuración (el secreto, la dirección de la
 función, la región o los frenos), **no reenvía nada**: responde 503 y anota en
 su registro qué falta, sin escribir ningún valor.
+
+### El reloj de la copia de las guías
+
+Con la comunidad puesta, el Worker tiene un reloj (un Cron Trigger de
+Cloudflare, cada 15 minutos, `DESPLIEGUE.relojDeLaCopia`). En cada vuelta le pide
+a la función, por `POST`, `/comunidad/copia-de-las-guias`, con la región, el
+secreto y `sin-ip` en lugar de la IP de alguien. La función le pregunta a la
+base si toca: la base dice que sí una vez por hora (su ajuste
+`copia_de_guias_cada_minutos`), y entonces la copia corre entera antes de
+responder. Si se corta (el sitio no responde, por ejemplo), la función responde
+503 y el Worker lo anota: como la base ya la dio por tomada, se intenta de nuevo
+pasada la hora, no en la vuelta siguiente. Si la función ni siquiera respondió,
+la vuelta siguiente, en 15 minutos, vuelve a probar. Desde afuera, ese camino no
+existe: el Worker responde 404 sin llamar a la función, y descarta el encabezado
+`x-coddvisor-reloj`, sin el cual la función tampoco corre la copia. Es
+decisión de la fundadora del 29-nov-2026: el servicio no deja trabajos
+corriendo después de responder (regla PR-01), así que lo despierta el reloj.
+
+Los Cron Triggers vienen con el plan gratuito de Workers y no cuentan como
+pedidos de nadie. La copia necesita, además, las dos variables de la base del
+sitio en el servicio (`herramientas/desplegar/LEEME.md`): sin ellas, la función
+responde que ese camino no existe, y el Worker lo anota en cada vuelta.
 
 ## El freno por IP
 
@@ -324,88 +346,150 @@ servicio», que entra con contraseña por `app.coddvisor.com`
 (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2, punto 7). Esa es la que
 vale antes de abrir el registro.
 
-### 8. La comunidad, cuando se abra para leer
+### 8. La comunidad, para abrirla a la lectura
 
-Hoy no. Cuando la sesión que construye la comunidad le diga que está lista
-(`arquitectura/propuestas/comunidad-etapa-2.md`, sección 20), en este orden:
+Son los pasos que pide la sección 20 de
+`arquitectura/propuestas/comunidad-etapa-2.md` antes de abrir
+`comunidad.coddvisor.com` para leer. Van en orden y de a uno: no empiece un paso
+si el anterior no salió bien. Cada uno dice qué hacer, cómo saber que salió bien
+y qué pasa si falla.
 
-1. **El plan de Workers de 5 USD al mes** (sección 19 de la propuesta). Lo
-   contrata usted, si lo decide. **Sin el plan de pago, no se conecta el
-   dominio**: la comunidad no se abre para leer, porque un pico de lectores
-   dejaría sin `/api` a los negocios hasta la medianoche UTC («Lo que el freno
-   no protege», arriba). Con el plan de pago no se corta nada: trae 10 millones
-   de pedidos al mes, y cada millón de más cuesta 0,30 USD
-   (developers.cloudflare.com/workers/platform/pricing/, leída el 28-nov-2026).
+**Todo se hace con la comunidad cerrada.** Mientras la base no tenga la fila que
+la abre (paso 8.9), cada página responde «La comunidad abre pronto» y le pide a
+Google que no la guarde. Así lo que depende de Cloudflare y de Supabase de verdad
+se comprueba antes de que llegue la primera persona que lea, y si algo sale mal no lo ve
+nadie.
 
-   La propuesta pedía también una alerta diaria de pedidos. **Cloudflare no la
-   tiene para Workers**: su lista de avisos no trae ninguno de Workers, y el
-   aviso de uso por producto (en **Notifications**, el de «Billable Usage») es
-   para los planes Pro o más
-   (developers.cloudflare.com/notifications/notification-available/ y
-   developers.cloudflare.com/billing/understand/usage-based-billing/, leídas el
-   28-nov-2026). En su lugar, dos cosas, y una que no se hace:
+**Dónde está cada paso**, leído el 29-nov-2026 con `dig`, `curl` y la lista de
+variables de `base-real`, sin cambiar nada:
 
-   - **Una alerta de gasto**, que sí existe: **Manage Account → Billing →
-     Billable Usage → Create budget alert**, con su correo y un monto de 1 USD
-     (developers.cloudflare.com/billing/manage/budget-alerts/, leída el
-     28-nov-2026). Mira lo que se cobra por uso, aparte de los 5 USD del plan, y
-     avisa una sola vez en cada periodo de cobro (un mes), cuando eso pasa del
-     monto. No corta nada. 1 USD son unos 3,3 millones de pedidos de más en el
-     mes (1 ÷ 0,30 = 3,3). Cloudflare la calcula una vez al día: avisa al día
-     siguiente, no en el momento (su anuncio del 21-abr-2026, en
-     developers.cloudflare.com/changelog). Es para cuentas que pagan por uso; si
-     en su cuenta no aparece «Create budget alert», queda la mirada de los
-     lunes.
-   - **Una mirada cada lunes** a los pedidos de la semana: **Workers & Pages →
-     coddvisor-app**, sus métricas, que se ven de a una semana
-     (developers.cloudflare.com/workers/observability/metrics-and-analytics/).
-     Si en la semana pasan de 2,3 millones, el mes va camino de pasar los 10
-     millones del plan: 10 millones ÷ 4,3 semanas que tiene un mes = 2,3
-     millones por semana. Avise: hay que ver de dónde salen.
-   - **No ponga un tope de gasto** (**Billing → Spend Management**): al llegar al
-     tope, Cloudflare corta todos los Workers de la cuenta hasta el periodo
-     siguiente, también el `/api` de los negocios
-     (developers.cloudflare.com/workers/platform/spend-management/, leída el
-     28-nov-2026). Es justo lo que el plan de pago viene a evitar.
-2. **Las tres variables, juntas.** En `base-real` (paso 3), **Add environment
-   variable**, una por fila. Ninguna es un secreto. Nunca se escriben a mano en
-   el panel de Supabase: las guarda el flujo del servicio. El repartidor y el
-   servicio leen las mismas, con las mismas reglas: una sola dirección de la
-   comunidad para los dos.
+| Paso | Estado | Cómo se supo |
+|---|---|---|
+| El DNS de `coddvisor.com` en Cloudflare ([mudar-el-dns.md](mudar-el-dns.md)) | **Hecho** | `dig +short NS coddvisor.com` da `ajay.ns.cloudflare.com.` y `hadlee.ns.cloudflare.com.`; `app.coddvisor.com` responde por el Worker, y por `http` lleva a `https` con 301 |
+| 8.1 Las tres variables | Falta | `base-real` no tiene ninguna de las tres |
+| 8.2 a 8.6 El servicio, el repartidor, el nombre, el dominio y la comprobación | Falta | `comunidad.coddvisor.com` no existe en el DNS |
+| 8.7 El plan de Workers | Falta: lo contrata usted, y puede ser hoy | Decidido el 29-nov-2026: entra en el presupuesto aprobado |
+| 8.8 Lo de la sección 3 de la propuesta | En revisión | Cada punto tiene su solicitud o ya está hecho: en el paso 8.8 |
+| 8.9 Abrir | Falta: va al final | La migración espera en Coddvisor/coddvisor#160, con «No unir todavía» en su título; antes se une Coddvisor/coddvisor#166, la de las pruebas |
 
-   | Nombre | Valor | La lee |
-   |---|---|---|
-   | `CODDVISOR_COMUNIDAD_ORIGEN` | `https://comunidad.coddvisor.com` (sin barra al final) | El repartidor (de aquí saca la dirección que atiende como la comunidad, como saca la del panel de `CODDVISOR_ORIGEN`) y el servicio (la dirección única de cada página para Google) |
-   | `CODDVISOR_SITIO_ORIGEN` | `https://www.coddvisor.com` | El repartidor (el pie de sus avisos) y el servicio (el pie de cada página, las guías, el libro de reclamaciones y la privacidad) |
-   | `CODDVISOR_COMUNIDAD_PAIS` | `PE` | El servicio: sin ella, no atiende la comunidad |
+#### 8.1 Las tres variables
 
-3. **El servicio.** **Actions → Desplegar el servicio → Run workflow**, rama
-   `main`, y apruebe la corrida. Su paso «Revisar las variables del entorno»
-   revisa las tres del servicio con las mismas reglas que él usa al arrancar; si
-   una está mal escrita, la corrida termina ahí, dice cuál y no toca nada. Su
-   paso «Guardar las variables...» las guarda en **Edge Functions → Secrets** de
-   Supabase (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo»).
-4. **El repartidor.** **Actions → Desplegar el repartidor → Run workflow**, rama
-   `main`, «El secreto»: **conservar**, y apruebe la corrida. El armado saca la
-   dirección de la comunidad de `CODDVISOR_COMUNIDAD_ORIGEN`, leída igual que la
-   lee el servicio, revisa que no sea la del panel ni la del sitio, y arma los
-   avisos de la comunidad. Sin `CODDVISOR_COMUNIDAD_ORIGEN`, ni mira
-   `CODDVISOR_SITIO_ORIGEN`: una variable de la comunidad mal puesta no detiene
-   los cambios del panel. Su paso «Comprobar» termina en verde si el panel
-   responde, y deja un aviso de que la comunidad no responde como página: es lo
-   esperado hasta el punto 5.
-5. **El dominio.** Antes, en Cloudflare, **DNS → Records**, mire que no exista un
-   registro `comunidad`: el dominio de un Worker crea el suyo, y uno anterior lo
-   estorba. Si existe, averigüe de qué es antes de quitarlo. Después, igual que
-   el paso 6, agregue `comunidad.coddvisor.com` como **Custom Domain** del mismo
-   Worker. Va al final a propósito: cuando la dirección empieza a responder, el
-   servicio y el Worker ya la conocen.
-6. **Compruebe**, desde una terminal cualquiera y desde el navegador. **Hágalo
-   mientras la base todavía tiene la comunidad cerrada**: cada página responde
-   «La comunidad abre pronto», y cada comprobación de aquí funciona igual. Lo
-   que dependa de Cloudflare o de Supabase de verdad (el tipo que cambia
-   Supabase, la memoria de 60 segundos, el aislamiento de `/entrar/`, el `HEAD`)
-   se ve así antes de que llegue la primera lectora.
+**Qué hacer.** En GitHub, `Coddvisor/coddvisor` → **Settings → Environments →
+base-real** (directo:
+<https://github.com/Coddvisor/coddvisor/settings/environments/28766945274/edit>).
+En **Environment variables**, **Add environment variable** (agregar variable del
+entorno), una por cada fila. Ninguna es un secreto. Copie el nombre y el valor
+tal cual, sin espacios antes ni después.
+
+| Nombre | Valor | La lee |
+|---|---|---|
+| `CODDVISOR_COMUNIDAD_ORIGEN` | `https://comunidad.coddvisor.com` (sin barra al final) | El repartidor (de aquí saca la dirección que atiende como la comunidad, como saca la del panel de `CODDVISOR_ORIGEN`) y el servicio (la dirección única de cada página para Google) |
+| `CODDVISOR_SITIO_ORIGEN` | `https://www.coddvisor.com` | El repartidor (el pie de sus avisos) y el servicio (el pie de cada página, las guías, el libro de reclamaciones y la privacidad) |
+| `CODDVISOR_COMUNIDAD_PAIS` | `PE` | El servicio: sin ella, no atiende la comunidad |
+
+Solo estas tres. Las dos de la copia de las guías
+(`CODDVISOR_SITIO_BASE_DIRECCION` y `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA`, que
+están en la misma tabla de `herramientas/desplegar/LEEME.md`) van mucho
+después, en el paso 8.8: encienden la copia de datos personales. Nunca en
+**Repository variables**, y nunca a mano en el panel de Supabase: las guarda el
+flujo del servicio (paso 8.2). El repartidor y el servicio leen las
+mismas, con las mismas reglas: una sola dirección de la comunidad para los dos.
+
+**Cómo saber que salió bien.** La página de `base-real` muestra las tres entre
+sus variables, con esos valores. Todavía no cambia nada para nadie: ningún
+programa las lee hasta el paso 8.2.
+
+**Si falla.** Si escribió mal una, corríjala con el lápiz junto a su nombre. No
+hay apuro: el paso 8.2 las revisa antes de tocar nada y dice cuál está mal.
+
+#### 8.2 El servicio
+
+**Qué hacer.** **Actions → Desplegar el servicio → Run workflow**, rama `main`,
+**Run workflow**, y apruebe la corrida (**Review deployments**, marque
+`base-real`, **Approve and deploy**). Su paso «Revisar las variables del entorno»
+revisa las tres del servicio con las mismas reglas que él usa al arrancar. Su
+paso «Guardar las variables...» las guarda en **Edge Functions → Secrets** de
+Supabase (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo»). Como todo
+despliegue, publica lo que hoy está en `main`: si `main` trae otros cambios del
+servicio que todavía no se publicaron, salen también.
+
+**Cómo saber que salió bien.** La corrida termina en verde. En Supabase, en el
+proyecto **coddvisor-sistema**, **Edge Functions → Secrets** muestra los tres
+nombres. El panel sigue igual: `curl -sI https://app.coddvisor.com/` responde
+303.
+
+**Si falla.** Si una variable está mal escrita, la corrida termina en «Revisar
+las variables del entorno», dice cuál y no toca nada: corríjala (paso 8.1) y
+corra otra vez. Una variable de la comunidad mal escrita nunca deja sin `/api` a
+los negocios: el servicio no atiende la comunidad y lo anota en su registro. Si
+falla en otro paso, siga lo que dice `herramientas/desplegar/LEEME.md` para ese
+paso.
+
+#### 8.3 El repartidor
+
+**Qué hacer.** **Actions → Desplegar el repartidor → Run workflow**, rama `main`,
+«El secreto»: **conservar**, **Run workflow**, y apruebe la corrida. El armado
+saca la dirección de la comunidad de `CODDVISOR_COMUNIDAD_ORIGEN`, leída igual
+que la lee el servicio, revisa que no sea la del panel ni la del sitio, y arma
+los avisos de la comunidad. Sin `CODDVISOR_COMUNIDAD_ORIGEN`, ni mira
+`CODDVISOR_SITIO_ORIGEN`: una variable de la comunidad mal puesta no detiene los
+cambios del panel.
+
+**Cómo saber que salió bien.** La corrida termina en verde. Su paso «Comprobar»
+deja en el resumen un aviso de que la comunidad no responde como página: es lo
+esperado hasta el paso 8.5.
+
+**Si falla.** Si falla antes de «Publicar», nada cambió: el mensaje dice por qué.
+Si «Comprobar» termina en rojo, puede que el panel no responda: siga
+[Si el paso Comprobar termina en rojo](#si-el-paso-comprobar-termina-en-rojo),
+que empieza por volver a la versión anterior.
+
+#### 8.4 El nombre libre
+
+**Qué hacer.** En Cloudflare, `coddvisor.com` → **DNS → Records**: busque
+`comunidad`.
+
+**Cómo saber que salió bien.** No hay ningún registro con ese nombre. El
+29-nov-2026, `dig +short comunidad.coddvisor.com` no devolvía nada.
+
+**Si falla.** Si hay uno, no lo borre sin saber de qué es: anótelo y pregunte.
+El dominio de un Worker crea su propio registro, y uno anterior lo estorba: la
+documentación de Cloudflare dice que no se puede crear sobre un nombre que ya
+tiene un CNAME; de un A o un AAAA no dice nada
+(developers.cloudflare.com/workers/configuration/routing/custom-domains/, leída
+el 29-nov-2026).
+
+#### 8.5 El dominio
+
+**Qué hacer.** Igual que el paso 6: **Workers & Pages → coddvisor-app → Settings
+→ Domains & Routes → Add → Custom Domain**, escriba `comunidad.coddvisor.com` y
+toque **Add Custom Domain**. Cloudflare crea el registro del DNS y el
+certificado. Va después de los pasos 8.1 a 8.3 a propósito: cuando la dirección
+empieza a responder, el servicio y el Worker ya la conocen. Al revés, con el
+dominio puesto y sin la variable, las pantallas del panel saldrían por esa
+dirección sin su aislamiento.
+
+**Cómo saber que salió bien.** En **Domains & Routes** aparece
+`comunidad.coddvisor.com` junto a `app.coddvisor.com`, y en unos minutos
+`dig +short comunidad.coddvisor.com` devuelve direcciones de Cloudflare. Si en
+los primeros minutos el navegador dice que la conexión no es segura, espere: el
+certificado tarda en salir. Si sigue así después de una hora, avise.
+
+**Si falla.** Si Cloudflare no deja agregarlo, su mensaje dice por qué; casi
+siempre es un registro que ya existe (paso 8.4). Para quitar el dominio, vea
+«Para dejar de atender la comunidad», al final de este paso.
+
+#### 8.6 Comprobar, con la comunidad cerrada
+
+**Qué hacer.** Desde una terminal cualquiera y desde el navegador, lo de abajo.
+Si prefiere no leer encabezados, pídale a una sesión de Claude que corra estas
+órdenes y le diga, en palabras simples, si todo salió como dice aquí: solo
+leen, no cambian nada. Cada página responde «La comunidad abre pronto», y cada comprobación funciona
+igual que con la comunidad abierta. Lo que depende de Cloudflare o de Supabase
+de verdad (el tipo que cambia Supabase, la memoria de 60 segundos, el aislamiento
+de `/entrar/`, el `HEAD`) se ve así antes de abrir.
+
+**Cómo saber que salió bien, y si falla**, comprobación por comprobación:
 
 ```bash
 curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios
@@ -418,20 +502,26 @@ charset=utf-8`, `content-security-policy: default-src 'none'; ...` y
 abierta, lo mismo con 200. Si sale otra cosa:
 
 - `content-type: text/plain`: el Worker no está poniendo el tipo, y quien entre
-  verá el código de la página. No siga: corra otra vez el punto 4 y avise.
+  verá el código de la página. No siga: corra otra vez el paso 8.3 y avise.
 - `content-type: application/json` (con `content-security-policy`): el
-  servicio no atiende la comunidad. Revise las tres variables del servicio
-  (punto 2) y que el punto 3 haya terminado bien. El registro del servicio
-  (**Edge Functions → servicio → Logs**) dice cuál falta o está mal escrita.
+  servicio no atiende la comunidad. Revise las tres variables (paso 8.1) y que
+  el paso 8.2 haya terminado bien. El registro del servicio (**Edge Functions →
+  servicio → Logs**) dice cuál falta o está mal escrita.
 - 500 o más, con `content-type: text/html`: es el aviso «Algo falló de nuestro
   lado». Lo más común es que la función no arranque (por ejemplo, le falta una
   variable o un secreto) y responda Supabase en lugar del servicio. El registro
   del servicio dice por qué; si no dice nada, mire el del Worker (abajo).
 - 404 con `content-type: application/json` y sin `content-security-policy` ni
-  `strict-transport-security`: el Worker no reconoce la dirección. Revise
-  `CODDVISOR_COMUNIDAD_ORIGEN` y corra otra vez el punto 4. Su registro
-  (**Workers & Pages → coddvisor-app → Logs**) dice por qué. El texto del error
-  va en el cuerpo, que este `curl` no muestra: se ve con el de abajo.
+  `strict-transport-security`: el Worker no reconoce la dirección. Casi siempre
+  es `CODDVISOR_COMUNIDAD_ORIGEN` mal escrita (por ejemplo, `codvisor`), y
+  mientras tanto las pantallas del panel salen por esa dirección sin su
+  aislamiento. En este orden: quite el dominio («Para dejar de atender la
+  comunidad»), corrija la variable (paso 8.1), corra los pasos 8.2 y 8.3 (el
+  servicio también guardó la dirección mala) y vuelva a agregar el dominio
+  (paso 8.5). El registro en vivo del Worker (**Workers & Pages → coddvisor-app
+  → Logs**) dice por qué mientras lo tiene abierto: el Worker todavía no guarda
+  su registro para mirarlo después. El texto del error va en el cuerpo, que
+  este `curl` no muestra: se ve con el de abajo.
 
 ```bash
 curl -s https://comunidad.coddvisor.com/espacios
@@ -483,23 +573,205 @@ curl -s https://comunidad.coddvisor.com/robots.txt
 Tiene que decir `Disallow: /buscar` y la dirección de `sitemap.xml` con
 `https://comunidad.coddvisor.com`. Si dice otra, el servicio guardó otro
 `CODDVISOR_COMUNIDAD_ORIGEN` que el que usó el repartidor (por ejemplo, se
-corrigió en `base-real` y se corrió solo el punto 4): corra otra vez el punto 3.
+corrigió en `base-real` y se corrió solo el paso 8.3): corra otra vez el paso
+8.2.
 
 Abra `https://comunidad.coddvisor.com/comunidad/avisos/demasiados`. Tiene que
 verse el aviso «Hay mucha gente consultando», con el pie del sitio: es lo que ve
 quien lee cuando el freno corta.
 
-**Para dejar de atender la comunidad**: quite el dominio del Worker
-(**Workers & Pages → coddvisor-app → Settings → Domains & Routes**, el menú junto
-a `comunidad.coddvisor.com`). Con eso basta: la dirección deja de llegar al
-Worker, y el panel sigue igual. Si además quiere sacar la comunidad del armado,
-después quite de `base-real` las tres variables del punto 2, las tres juntas, y
-corra el punto 4. Juntas, porque el servicio las lee juntas: con el país y sin
-el origen, «Desplegar el servicio» se niega en su paso «Revisar las variables
-del entorno». Y en ese orden, primero el dominio: con el dominio puesto y sin la
-variable, las pantallas del panel saldrían por esa dirección sin su aislamiento.
-Quitarlas de `base-real` no las borra de Supabase, pero sin el dominio nadie
-llega a esas páginas.
+Si todo salió como dice aquí, lo técnico está listo. Lo que queda es su
+decisión (8.7), lo legal (8.8) y abrir (8.9).
+
+#### 8.7 El plan de Workers de 5 USD al mes
+
+**Lo decidió usted el 29-nov-2026**: entra en el presupuesto aprobado, y lo
+contrata usted (sección 19 de la propuesta). **Sin el plan de pago, la
+comunidad no se abre para leer** (paso 8.9):
+un pico de lectores dejaría sin `/api` a los negocios hasta la medianoche UTC
+(«Lo que el freno no protege», arriba). Con el plan de pago no se corta nada:
+trae 10 millones de pedidos al mes, y cada millón de más cuesta 0,30 USD
+(developers.cloudflare.com/workers/platform/pricing/, leída el 29-nov-2026).
+
+**Cuándo: en cualquier momento antes de abrir (8.9), también hoy, antes que
+los otros pasos.** No hace falta tenerlo para conectar el dominio: cerrada, la
+comunidad no tiene ninguna página que alguien quiera compartir, y quien quiera
+gastar el tope diario a propósito ya puede hacerlo hoy con `/api`. Sí hace falta
+antes de abrir: abierta, un enlace que circule por WhatsApp puede pasar el tope
+diario del plan gratuito. (Hasta el 28-nov-2026 este paso decía «sin el plan de
+pago, no se conecta el dominio».)
+
+**Qué hacer.**
+
+1. **El plan.** Con la cuenta de Coddvisor abierta en Cloudflare, abra
+   <https://dash.cloudflare.com/?to=/:account/workers/plans>: es **Workers &
+   Pages → Plans** (a veces hay que bajar en la página para verlo). Si le
+   pregunta qué cuenta, elija la de Coddvisor. Elija **Workers Paid** y
+   confirme la compra. La documentación de precios no dice el camino (leída el
+   29-nov-2026); el enlace es el que da la comunidad de Cloudflare
+   (community.cloudflare.com, «How to subscribing to the Workers Paid plan?»).
+   Si el menú cambió, búsquelo por lo que hace.
+2. **Una alerta de gasto**, en lugar de la alerta diaria de pedidos que pedía la
+   propuesta, que Cloudflare no tiene para Workers: su lista de avisos no trae
+   ninguno de Workers, y el aviso de uso por producto (en **Notifications**, el
+   de «Usage Based Billing») es para los planes Pro o más
+   (developers.cloudflare.com/notifications/notification-available/, leída el
+   29-nov-2026). La alerta de gasto sí existe: **Manage Account → Billing →
+   Billable Usage → Create budget alert**, con su correo y un monto de 1 USD, y
+   **Save** (developers.cloudflare.com/billing/manage/budget-alerts/, leída el
+   29-nov-2026). Mira lo que se cobra por uso, aparte de los 5 USD del plan, y
+   avisa con un solo correo en cada periodo de cobro (un mes), cuando eso pasa
+   del monto. No corta nada. 1 USD son unos 3,3 millones de pedidos de más en
+   el mes (1 ÷ 0,30 = 3,3). Según el anuncio de Cloudflare del 21-abr-2026
+   (developers.cloudflare.com/changelog), la calcula una vez al día: avisa al
+   día siguiente, no en el momento. Es solo para cuentas que pagan por uso
+   («Pay-as-you-go»); si en su cuenta no aparece «Create budget alert», queda
+   la mirada de los lunes.
+3. **Una mirada cada lunes** a los pedidos de la semana: **Workers & Pages →
+   coddvisor-app**, sus métricas, que se ven de a una semana
+   (developers.cloudflare.com/workers/observability/metrics-and-analytics/).
+   Si en la semana pasan de 2,3 millones, el mes va camino de pasar los 10
+   millones del plan: 10 millones ÷ 4,3 semanas que tiene un mes = 2,3
+   millones por semana. Avise: hay que ver de dónde salen.
+4. **No ponga un tope de gasto** (**Billing → Spend Management**): al llegar al
+   tope, Cloudflare corta todos los Workers de la cuenta hasta el periodo
+   siguiente, también el `/api` de los negocios
+   (developers.cloudflare.com/workers/platform/spend-management/, leída el
+   28-nov-2026). Es justo lo que el plan de pago viene a evitar.
+
+**Cómo saber que salió bien.** En **Workers & Pages**, el plan dice que es el de
+pago. En **Manage Account → Billing** aparece la suscripción de 5 USD al mes, y
+en **Billable Usage**, la alerta de 1 USD.
+
+**Si falla.** Si el pago no pasa, nada cambia: el Worker sigue en el plan
+gratuito y la comunidad sigue cerrada. No siga al paso 8.9.
+
+#### 8.8 Lo de la sección 3 de la propuesta
+
+**Qué hacer.** Nada aquí: cada punto tiene su propio camino. Esta es la lista
+que la solicitud de la migración (paso 8.9) pide completa antes de unirla. Al
+29-nov-2026:
+
+| Lo que tiene que estar | Dónde está |
+|---|---|
+| 1. Usted aprueba las respuestas de ejemplo, y un contador revisa las de SUNAT y planilla | En revisión: la carga («Lo que carga el equipo», 4 de 4) espera en Coddvisor/coddvisor#164. Unirla es aprobar su texto |
+| 2. Las copias de respaldo semanales (reglamento de datos, art. 51.1) | En revisión: Coddvisor/coddvisor#165 (nace apagada) |
+| 3. El banco de datos inscrito y el envío a Brasil comunicado (arts. 42.1 y 21.2) | En revisión: la guía para hacerlo, en Coddvisor/coddvisor#161 |
+| 4. El aviso de privacidad del sitio dice que las preguntas de las guías se muestran también en la comunidad, y dónde | En revisión: Coddvisor/coddvisor#162 |
+| 5. La corrección del sitio: sus funciones públicas devuelven solo lo que muestra la página | **Hecho.** Unida en Coddvisor/coddvisor#113 y aplicada en la base del sitio el 28-nov-2026 (`web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», paso 4) |
+| 6. Un camino para quien aparece en una pregunta y quiere que se quite: el correo del equipo y el libro de reclamaciones, al pie de cada página | En las páginas desde la segunda solicitud de la etapa 2 (sección 22 de la propuesta). Si el abogado pide algo más para abrir solo para leer, se suma |
+| 7. El plan de Workers y la dirección conectada | Pasos 8.5 y 8.7 |
+
+Y lo que se lee: sin las preguntas de ejemplo (punto 1) ni la copia de las
+preguntas de las guías (abajo), la comunidad abriría vacía.
+
+**Cómo saber que salió bien.** Cada punto está unido a `main` o aprobado por
+usted, y la solicitud de la migración lo marca.
+
+**Si falla.** Si falta uno, no se abre: la comunidad sigue cerrada, sin costo
+ni riesgo.
+
+**Y después, encender la copia de las guías.** La copia ya está en `main`
+(Coddvisor/coddvisor#158): el reloj del Worker la despierta cada 15 minutos y
+corre una vez por hora («El reloj de la copia de las guías», arriba). Trae a la
+base del sistema las preguntas de las guías con su firma, así que va recién
+cuando estén los puntos 2 a 5. Mientras tanto, cada vuelta del reloj deja en el
+registro del Worker «La copia de las guías respondió 404»: es lo esperado.
+
+- **Qué hacer.** Primero, una sesión de Claude aplica en la base del sitio,
+  con el conector de Supabase y su visto bueno, las dos migraciones de
+  `web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», pasos 5 y 6 (el
+  paso 5 pide antes el aviso de privacidad, punto 4). Después, en `base-real`
+  (paso 8.1), las dos variables de la copia, juntas:
+  `CODDVISOR_SITIO_BASE_DIRECCION` y `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA`. Qué
+  valor lleva cada una lo dice `herramientas/desplegar/LEEME.md`, en la tabla
+  de las variables de la comunidad. Y corra otra vez el paso 8.2.
+- **Cómo saber que salió bien.** El paso 8.2 termina en verde. Después abra el
+  registro en vivo del Worker (**Workers & Pages → coddvisor-app → Logs**) y
+  déjelo abierto 15 minutos, hasta la vuelta siguiente del reloj: ya no aparece
+  «La copia de las guías respondió...». El Worker todavía no guarda su registro,
+  así que hay que mirarlo mientras pasa. Lo copiado se ve al abrir (paso 8.9).
+- **Si falla.** Si el registro anota otro número, la copia se cortó: se vuelve
+  a intentar pasada la hora, y el registro del servicio (**Edge Functions →
+  servicio → Logs**) dice por qué. Nada de lo que ya se copió se pierde, y la
+  comunidad sigue cerrada.
+
+#### 8.9 Abrir
+
+**Qué hacer.** Cuando los pasos 8.1 a 8.8 estén listos, se une la solicitud de
+la migración que abre la comunidad para leer en Perú,
+[Coddvisor/coddvisor#160](https://github.com/Coddvisor/coddvisor/pull/160). Es
+la que lleva en su título «No unir todavía» y trae una fila nueva en
+`comunidad.apertura`. Su descripción tiene la lista de lo que debe estar antes.
+
+1. **Que la pongan al día.** Pídale a una sesión de Claude que ponga al día la
+   #160: si en `main` hay una migración con un nombre posterior al suyo, la
+   renombra con uno posterior a la última, y vuelve a sellarla. Casi seguro va a
+   hacer falta, porque la carga de las preguntas de ejemplo (8.8, punto 1)
+   llega después. **No use el botón «Update branch» de GitHub**: no cambia el
+   nombre. Una migración que queda antes de la última ya aplicada no se aplica,
+   y además traba todo despliegue del servicio y toda migración siguiente, y
+   sacarla de `main` pide un cambio de reglas.
+2. **Únala.** En la #160, **Ready for review** (está en borrador para que nadie
+   la una sin querer) y después **Merge pull request**. Antes tiene que estar
+   unida la de las pruebas,
+   [Coddvisor/coddvisor#166](https://github.com/Coddvisor/coddvisor/pull/166): así unir la #160 arranca solo
+   «Migraciones a la base real».
+3. **Apruebe la migración.** Ese flujo espera su aprobación (**Review
+   deployments**, `base-real`, **Approve and deploy**). La comunidad abre en el
+   instante en que la migración se aplica; escribir sigue cerrado hasta la
+   etapa 4.
+
+**Cómo saber que salió bien.** La corrida termina en verde. Abra
+`https://comunidad.coddvisor.com/espacios`: en lugar de «La comunidad abre
+pronto», se ven los espacios. Puede tardar hasta 60 segundos, lo que el Worker
+guarda una página. Y desde una terminal:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://comunidad.coddvisor.com/espacios
+```
+
+Tiene que responder `200`.
+
+**Si falla.** Si la migración falla, su transacción se deshace entera, la
+comunidad sigue cerrada y el registro de la corrida dice por qué. Para cerrarla
+otra vez después de abrir, lo más rápido es quitar el dominio («Para dejar de
+atender la comunidad», abajo). Para cerrarla en la base hace falta otra
+migración, con una fila nueva que diga que no se lee: la fila que abrió no se
+borra, porque la tabla solo se anexa.
+
+#### Lo que no hace falta para leer: Google y Turnstile
+
+La sección 20 de la propuesta pide también permitir en Supabase la vuelta de
+Google a `comunidad.coddvisor.com`, y el dominio en Turnstile. Los dos sirven
+para «Entrar a la comunidad», la tercera solicitud de la etapa 2, que todavía no
+existe: para leer no hay botón «Entrar» ni nada que pida Google o la prueba de
+que es una persona (sección 3 de la propuesta). Por eso no van ahora, sino con
+esa solicitud:
+
+- **La vuelta de Google.** Su dirección exacta la fija esa solicitud. Agregar
+  hoy `https://comunidad.coddvisor.com/**` en **Authentication → URL
+  Configuration → Redirect URLs** dejaría que Supabase mande la vuelta de
+  Google a cualquier página de la comunidad sin que nada la necesite. Va con su
+  camino exacto, como las dos de `app.coddvisor.com` (`sistema/supabase/LEEME.md`,
+  paso 2).
+- **Turnstile.** Esa solicitud decide si la comunidad usa el widget de
+  `app.coddvisor.com` o uno propio. Si usa el mismo, se agrega
+  `comunidad.coddvisor.com` a sus dominios (**Hostname management** del widget
+  `Coddvisor app`, `sistema/supabase/turnstile.md`, paso 1).
+
+#### Para dejar de atender la comunidad
+
+Quite el dominio del Worker (**Workers & Pages → coddvisor-app → Settings →
+Domains & Routes**, el menú junto a `comunidad.coddvisor.com`). Con eso basta:
+la dirección deja de llegar al Worker, y el panel sigue igual. Si además quiere
+sacar la comunidad del armado, después quite de `base-real` las tres variables
+del paso 8.1, las tres juntas, y corra el paso 8.3. Juntas, porque el servicio
+las lee juntas: con el país y sin el origen, «Desplegar el servicio» se niega en
+su paso «Revisar las variables del entorno». Y en ese orden, primero el dominio:
+con el dominio puesto y sin la variable, las pantallas del panel saldrían por
+esa dirección sin su aislamiento. Quitarlas de `base-real` no las borra de
+Supabase, pero sin el dominio nadie llega a esas páginas.
 
 ## Después
 
@@ -576,10 +848,12 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
 
 ## Lo que decide usted
 
-- **El plan de Workers de 5 USD al mes, antes de abrir la comunidad** (paso 8.1).
-  Sin él, no se conecta `comunidad.coddvisor.com`. Con él, la alerta de gasto y
-  la mirada de los lunes del mismo paso, en vez de la alerta diaria de pedidos
-  que pedía la propuesta y que Cloudflare no tiene.
+- **El plan de Workers de 5 USD al mes, antes de abrir la comunidad** (paso 8.7).
+  Decidido el 29-nov-2026: entra en el presupuesto aprobado y lo contrata usted,
+  en cualquier momento antes de abrir. Sin él, la comunidad no se abre para
+  leer. Con él, la alerta de gasto y la mirada de los lunes del mismo paso, en
+  vez de la alerta diaria de pedidos que pedía la propuesta y que Cloudflare no
+  tiene.
 - **Qué protege el tope diario.** El freno no lo protege: corre dentro del
   Worker, y lo que corta ya contó («Lo que el freno no protege», arriba). En el
   plan gratuito, 100 000 pedidos en un día dejan sin `/api` a todos los negocios
