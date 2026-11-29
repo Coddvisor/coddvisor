@@ -732,12 +732,16 @@ cierran ni le multan, aunque paga intereses. Si espera a que SUNAT lo detecte,
 en el MYPE Tributario y el General la multa es de 1 UIT, S/ 5,500 en 2026, antes
 de la rebaja. Si sus ingresos no pasaron de 150 UIT y declara apenas le
 notifican, baja entre 90 % y 99 %, según sus ingresos y si paga la multa. Si
-pasaron de 150 UIT, la rebaja es menor.
+pasaron de 150 UIT, la rebaja es menor. Si su negocio es una microempresa de
+hasta 150 UIT de ventas al año, la primera vez no le multan de frente: SUNAT le
+avisa en su buzón que tiene que hacer un curso obligatorio. Si no lo termina en
+5 días hábiles, le aplican la multa. Revise su buzón seguido.
 
 Sale de: [Declarar en cero](https://www.coddvisor.com/blog/declarar-en-cero/),
 verificada el 22-nov-2026. Código Tributario, art. 176, num. 1, y Tablas I a
 III; R.S. 063-2007/SUNAT, art. 13-B (texto de la R.S. 000007-2025/SUNAT); RSNATI
-000012-2021-SUNAT/700000. Revísela con su contador.
+000012-2021-SUNAT/700000; Ley 32335 y R.S. 000010-2026/SUNAT. Revísela con su
+contador.
 
 #### sunat-09 «Vendo un producto a S/ 59, con IGV incluido. ¿Cuánto de eso es IGV?»
 
