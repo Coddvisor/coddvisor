@@ -136,7 +136,8 @@ guardada. Con 20 páginas por segundo en la hora más alta y un cuarto de eso en
 promedio, salen unas 430 000 al día. Si una publicación circula por WhatsApp,
 el `/api` dejaría de responder a los negocios por el resto del día. Por eso,
 antes de abrir para leer, la fundadora decide el plan de 5 USD al mes, que trae
-10 millones de pedidos al mes, con una alerta diaria (sección 19).
+10 millones de pedidos al mes (sección 19: lo decidió el 29-nov-2026, y la
+alerta diaria que se pedía no existe para Workers).
 
 ## 2. Cómo firma el servicio y lo que la base protege
 
@@ -853,16 +854,25 @@ Después, la etapa 3, con su propia propuesta.
 
 1. **Aprobar o corregir esta propuesta** en su solicitud de revisión. Incluye el
    cambio de reglas de la sección 17.
-2. **El plan de Workers de 5 USD al mes**, antes de abrir para leer. Se
-   recomienda contratarlo antes de conectar `comunidad.coddvisor.com`, con una
-   alerta diaria de pedidos. Si no se contrata, la comunidad no se abre para leer:
-   un pico dejaría sin `/api` a los negocios. No se contrata sin su orden.
+2. **El plan de Workers de 5 USD al mes**, antes de abrir para leer. Si no se
+   contrata, la comunidad no se abre para leer: un pico dejaría sin `/api` a los
+   negocios. No se contrata sin su orden. Se recomendaba contratarlo antes de
+   conectar `comunidad.coddvisor.com`, con una alerta diaria de pedidos.
+   Decidido por la fundadora el 29-nov-2026: entra en su presupuesto aprobado y
+   lo contrata ella, en cualquier momento antes de abrir para leer. No hace falta
+   antes de conectar la dirección: cerrada, la comunidad no tiene nada que
+   circule. Cloudflare no tiene una alerta diaria de pedidos para Workers: en su
+   lugar, una alerta de gasto y una mirada cada lunes (la guía del repartidor,
+   paso 8.7).
 
 ## 20. Lo que tiene que hacer la fundadora
 
-**Hoy, nada en Supabase ni en Cloudflare.** Esta propuesta no se aplica a
-ninguna base real y no contrata nada. Antes de abrir para leer, la sesión que lo
-construya le dará los pasos exactos:
+**Los pasos exactos, en orden y con lo que ya está hecho**, están en el paso 8
+de la guía del repartidor
+([LEEME.md](../../sistema/herramientas/repartidor/LEEME.md), «8. La comunidad,
+para abrirla a la lectura», del 29-nov-2026). El DNS ya está en Cloudflare; los
+pasos 3 y 4 de esta lista no hacen falta para leer y van con «Entrar a la
+comunidad». La lista de la propuesta era esta:
 
 1. Mudar el DNS de `coddvisor.com` a Cloudflare, si no lo hizo todavía
    ([mudar-el-dns.md](../../sistema/herramientas/repartidor/mudar-el-dns.md)).
