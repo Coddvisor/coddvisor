@@ -8,7 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { leerCursor, TOPE_DEL_INSTANTE_US } from "#modulos/comunidad";
 import { uuid7, type Persona } from "../../../../modulos/comunidad/pruebas/apoyo.ts";
 import { DEL_SITIO } from "../paginas.ts";
-import { crearLaComunidad, LIMITES_DE_LAS_PAGINAS, registroSinDatos } from "../rutas.ts";
+import { crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, registroSinDatos } from "../rutas.ts";
 import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "./montaje.ts";
 
 let m: MontajeDeLaComunidad;
@@ -43,6 +43,8 @@ describe("con la comunidad abierta", () => {
     assert.equal(r.headers.get("cache-control"), `public, max-age=0, s-maxage=${String(LIMITES_DE_LAS_PAGINAS.guardarEnCloudflareS)}`);
     assert.match(r.headers.get("content-security-policy") ?? "", /default-src 'none'/);
     assert.equal(r.headers.get("content-type"), "text/html; charset=utf-8");
+    // Supabase cambia el text/html a text/plain: el Worker pone el tipo desde este nombre.
+    assert.equal(r.headers.get(ENCABEZADO_DEL_TIPO), "html");
   });
 
   it("las tres vistas y su cursor; una vista o un cursor sin forma no existen", async () => {
@@ -219,6 +221,7 @@ describe("con la comunidad abierta", () => {
     const r = await m.pedir("/sitemap.xml");
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("content-type"), "application/xml; charset=utf-8");
+    assert.equal(r.headers.get(ENCABEZADO_DEL_TIPO), "xml");
     const mapa = await texto(r);
     assert.ok(mapa.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
     assert.ok(mapa.includes(`<loc>${origen}/hilo/${pregunta}</loc>`));

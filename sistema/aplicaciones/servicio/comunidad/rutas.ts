@@ -101,23 +101,37 @@ const SEGURIDAD: Readonly<Record<string, string>> = {
   "referrer-policy": "strict-origin-when-cross-origin",
 };
 
-const TIPOS = {
+/** El tipo de cada cosa que responde la comunidad, por su nombre. */
+export const TIPOS_DE_LA_COMUNIDAD = {
   html: "text/html; charset=utf-8",
   xml: "application/xml; charset=utf-8",
   texto: "text/plain; charset=utf-8",
 } as const;
+type Tipo = keyof typeof TIPOS_DE_LA_COMUNIDAD;
+
+/**
+ * El encabezado con que el servicio le dice al Worker qué tipo es lo que
+ * responde, por su nombre. Hace falta porque Supabase cambia a text/plain el
+ * text/html de lo que responde una función por su dirección
+ * (supabase.com/docs/guides/functions/limits): el Worker pone el tipo de
+ * verdad desde su propia lista (revisión de la #137).
+ */
+export const ENCABEZADO_DEL_TIPO = "x-coddvisor-tipo";
 
 /** Lo que responde una página: su estado, su cuerpo y su tipo, y si Cloudflare la puede guardar. */
 interface Respuesta {
   readonly estado: number;
   readonly cuerpo: string;
-  readonly tipo: string;
+  readonly tipo: Tipo;
   readonly guardar: boolean;
 }
 
 function responder(r: Respuesta, conCuerpo: boolean): Response {
   const guardado = r.guardar ? `public, max-age=0, s-maxage=${String(LIMITES_DE_LAS_PAGINAS.guardarEnCloudflareS)}` : "no-store";
-  return new Response(conCuerpo ? r.cuerpo : null, { status: r.estado, headers: { ...SEGURIDAD, "content-type": r.tipo, "cache-control": guardado } });
+  return new Response(conCuerpo ? r.cuerpo : null, {
+    status: r.estado,
+    headers: { ...SEGURIDAD, "content-type": TIPOS_DE_LA_COMUNIDAD[r.tipo], [ENCABEZADO_DEL_TIPO]: r.tipo, "cache-control": guardado },
+  });
 }
 
 /** Lo que firma cada cosa de una página, para pedir de una vez cómo se presenta cada perfil y el caso de lo sin firma. */
@@ -261,7 +275,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     if (ruta.es === "mapa") {
       // Cerrada, la lista va vacía: nada de la comunidad para los buscadores.
       const lo = abierta ? { publicaciones: await listarParaElMapa(t, pais), espacios: espaciosDelIndice(await listarEspacios(t, pais)) } : null;
-      return { estado: 200, cuerpo: mapaDelSitio(origen, lo), tipo: TIPOS.xml, guardar: true };
+      return { estado: 200, cuerpo: mapaDelSitio(origen, lo), tipo: "xml", guardar: true };
     }
     if (!abierta) return CERRADA;
     switch (ruta.es) {
@@ -277,7 +291,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     const url = new URL(pedido.url);
     const camino = url.pathname.slice(PREFIJO_DE_LA_COMUNIDAD.length) || CAMINOS.inicio;
     const contexto = (): Contexto => ({ textos, idioma, ahoraMs: reloj(), origen, sitio });
-    const comoHtml = (p: Pagina): Respuesta => ({ estado: p.estado, cuerpo: p.pagina(contexto()).seguro, tipo: TIPOS.html, guardar: p.guardar });
+    const comoHtml = (p: Pagina): Respuesta => ({ estado: p.estado, cuerpo: p.pagina(contexto()).seguro, tipo: "html", guardar: p.guardar });
     // HEAD responde lo mismo que GET, sin el cuerpo (RFC 9110): lo piden quienes revisan si un enlace sirve.
     const conCuerpo = pedido.method !== "HEAD";
     if (pedido.method !== "GET" && pedido.method !== "HEAD") {
@@ -287,7 +301,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     }
     const ruta = rutaDe(camino);
     if (ruta === null) return responder(comoHtml(NO_EXISTE), conCuerpo);
-    if (ruta.es === "robots") return responder({ estado: 200, cuerpo: robots(origen), tipo: TIPOS.texto, guardar: true }, conCuerpo);
+    if (ruta.es === "robots") return responder({ estado: 200, cuerpo: robots(origen), tipo: "texto", guardar: true }, conCuerpo);
     await tandaSiToca();
     try {
       const atendida = await prestar(repartidor, async (t) => await atenderRuta(t, ruta, url));
