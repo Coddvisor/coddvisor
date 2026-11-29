@@ -20,7 +20,6 @@ import { actuarComo, codigoDeError, comoQuienMigra, enTransaccion, firmar, insta
 
 const PERMISO_DENEGADO = '42501';
 const VIOLA_CHEQUEO = '23514';
-const VIOLA_CLAVE_FORANEA = '23503';
 const LIBRO_SOLO_SE_ANEXA = 'CV002';
 const YA_HAY_NEGOCIO_ABIERTO = 'CV014';
 const FIRMA_INCOMPLETA = 'CV101';
@@ -35,6 +34,7 @@ const IDENTIFICADOR_USADO = 'CV307';
 const DEMASIADOS_PERFILES = 'CV308';
 const PERFIL_NO_VUELVE = 'CV309';
 const OLVIDO_RECIENTE = 'CV325';
+const CODIGO_DESCONOCIDO = 'CV329';
 
 // Cómo se firma cada campo: un UUID son sus 16 bytes; un texto, su UTF-8, y vacío
 // si no viene; un número, sus 4 bytes.
@@ -76,7 +76,9 @@ function crear(p, { firma, proposito = 'comunidad_crear_perfil' } = {}) {
     [p.id, p.cuenta, p.nombre, p.rol, p.rubro, p.region, p.tamano, p.pais, ...f]);
 }
 
-const versionDe = async (id) => (await db.query('select version from comunidad.perfil where id = $1', [id])).rows[0]?.version ?? 0;
+// Lo reservado del perfil y sus conteos se leen como quien migra: la aplicación ya no puede (decisión g).
+const reservado = (sql, parametros = []) => migrar(sql, parametros);
+const versionDe = async (id) => (await reservado('select version from comunidad.perfil_reservado where id = $1', [id])).rows[0]?.version ?? 0;
 
 async function cambiar(p, cambios, { version, firma } = {}) {
   const v = version ?? await versionDe(p.id);
@@ -105,7 +107,11 @@ async function crearVarios(desde, cantidad, datos = {}) {
   return creados;
 }
 
-const describir = async (ids) => (await db.query('select * from comunidad.descripcion_de($1::uuid[])', [ids])).rows;
+// La descripción, como la pide el servicio: con su firma y la lista de perfiles.
+const describir = async (ids) => {
+  const f = firmar('comunidad_descripcion_de', ids.map(u));
+  return (await db.query('select * from comunidad.descripcion_de($1::uuid[], $2, $3, $4)', [ids, ...f])).rows;
+};
 const descripcionDe = async (p) => {
   const [d] = await describir([p.id]);
   return { rubro: d.rubro_codigo, amplio: d.rubro_amplio_codigo, region: d.region_codigo, tamano: d.tamano_codigo };
@@ -113,8 +119,8 @@ const descripcionDe = async (p) => {
 const NADA = { rubro: null, amplio: null, region: null, tamano: null };
 
 async function conteo(escalon, { pais = 'PE', rubro = null, amplio = null, region = null, tamano = null } = {}) {
-  const { rows } = await db.query(
-    'select perfiles, esta_abierta from comunidad.conteo_descripcion where id = comunidad.id_de_conteo($1, $2, $3, $4, $5, $6)',
+  const { rows } = await reservado(
+    'select perfiles, esta_abierta from comunidad.conteo_reservado where id = comunidad.id_de_conteo($1, $2, $3, $4, $5, $6)',
     [pais, escalon, rubro, amplio, region, tamano]);
   return rows[0] ?? null;
 }
@@ -147,7 +153,7 @@ describe('crear un perfil', () => {
     const rosa = perfil(cuentas[0]);
     const { rows: [r] } = await crear(rosa);
     assert.equal(r.id, rosa.id);
-    const { rows: [fila] } = await db.query('select * from comunidad.perfil where id = $1', [rosa.id]);
+    const { rows: [fila] } = await reservado('select * from comunidad.perfil_reservado where id = $1', [rosa.id]);
     assert.equal(fila.cuenta_id, cuentas[0]);
     assert.equal(fila.nombre_visible, 'Rosa');
     assert.deepEqual([fila.rol_codigo, fila.rubro_codigo, fila.region_codigo, fila.tamano_codigo, fila.pais_codigo], ['duena', 'bodega', 'arequipa', '2-5', 'PE']);
@@ -221,12 +227,17 @@ describe('crear un perfil', () => {
   }));
 
   test('los códigos salen de los catálogos, y la región es del país del perfil', () => como(async () => {
-    assert.equal(await falla(() => crear(perfil(cuentas[0], { rubro: 'panaderia' }))), VIOLA_CLAVE_FORANEA);
-    assert.equal(await falla(() => crear(perfil(cuentas[0], { tamano: '3' }))), VIOLA_CLAVE_FORANEA);
-    assert.equal(await falla(() => crear(perfil(cuentas[0], { rol: 'gerente' }))), VIOLA_CLAVE_FORANEA);
+    // Lo reservado no cita catálogos (BD-03): los comprueba la puerta, al crear y al cambiar (decisión g).
+    assert.equal(await falla(() => crear(perfil(cuentas[0], { rubro: 'panaderia' }))), CODIGO_DESCONOCIDO);
+    assert.equal(await falla(() => crear(perfil(cuentas[0], { tamano: '3' }))), CODIGO_DESCONOCIDO);
+    assert.equal(await falla(() => crear(perfil(cuentas[0], { rol: 'gerente' }))), CODIGO_DESCONOCIDO);
+    assert.equal(await falla(() => crear(perfil(cuentas[0], { pais: 'ZZ', region: null }))), CODIGO_DESCONOCIDO);
     await cargarPais('ZY', { descripcion_minimo: 10, descripcion_margen: 3, dias_entre_cambios_de_descripcion: 30 });
-    assert.equal(await falla(() => crear(perfil(cuentas[0], { pais: 'ZY', region: 'arequipa' }))), VIOLA_CLAVE_FORANEA);
-    await crear(perfil(cuentas[0], { pais: 'ZY', region: 'capital' }));
+    assert.equal(await falla(() => crear(perfil(cuentas[0], { pais: 'ZY', region: 'arequipa' }))), CODIGO_DESCONOCIDO);
+    const enZy = perfil(cuentas[0], { pais: 'ZY', region: 'capital' });
+    await crear(enZy);
+    assert.equal(await falla(() => cambiar(enZy, { rubro: 'panaderia' })), CODIGO_DESCONOCIDO);
+    assert.equal(await falla(() => cambiar(enZy, { region: 'arequipa' })), CODIGO_DESCONOCIDO);
   }));
 
   test('dentro de un negocio abierto, la comunidad no trabaja', () => enTransaccion(db, async () => {
@@ -245,13 +256,17 @@ describe('crear un perfil', () => {
 
 // ---------------------------------------------------------------------------
 describe('quién puede qué', () => {
-  test('la aplicación lee los perfiles y la proyección sin abrir un negocio, pero no los escribe', () => como(async () => {
+  test('la aplicación ve que el perfil existe, pero no lee lo reservado ni los conteos, y no escribe nada', () => como(async () => {
     const rosa = perfil(cuentas[0]);
     await crear(rosa);
     assert.equal((await db.query('select count(*)::int as n from comunidad.perfil')).rows[0].n, 1);
-    assert.ok((await db.query('select count(*)::int as n from comunidad.conteo_descripcion')).rows[0].n > 0);
-    assert.equal(await falla(() => db.query(`insert into comunidad.perfil (id, cuenta_id, nombre_visible, pais_codigo) values ($1, $2, 'Intrusa', 'PE')`, [uuid7(), cuentas[1]])), PERMISO_DENEGADO);
-    assert.equal(await falla(() => db.query(`update comunidad.perfil set nombre_visible = 'Tomada'`)), PERMISO_DENEGADO);
+    // La proyección vieja quedó vacía; lo de verdad vive en lo reservado (decisión g).
+    assert.equal((await db.query('select count(*)::int as n from comunidad.conteo_descripcion')).rows[0].n, 0);
+    assert.ok((await reservado('select count(*)::int as n from comunidad.conteo_reservado')).rows[0].n > 0);
+    assert.equal(await falla(() => db.query('select * from comunidad.perfil_reservado')), PERMISO_DENEGADO);
+    assert.equal(await falla(() => db.query('select * from comunidad.conteo_reservado')), PERMISO_DENEGADO);
+    assert.equal(await falla(() => db.query('insert into comunidad.perfil (id) values ($1)', [uuid7()])), PERMISO_DENEGADO);
+    assert.equal(await falla(() => db.query('update comunidad.perfil set version = 2')), PERMISO_DENEGADO);
     assert.equal(await falla(() => db.query('update comunidad.conteo_descripcion set perfiles = 99, esta_abierta = true')), PERMISO_DENEGADO);
     assert.equal(await falla(() => db.query('delete from comunidad.perfil')), PERMISO_DENEGADO);
   }));
@@ -344,9 +359,10 @@ describe('la descripción que se achica sola', () => {
     // Un perfil cargado a mano en un país sin ajustes, con su proyección llena.
     await cargarPais('ZW', {});
     const p = perfil(cuentas[0], { pais: 'ZW', region: 'capital' });
-    await migrar(`insert into comunidad.perfil (id, cuenta_id, nombre_visible, rol_codigo, rubro_codigo, region_codigo, tamano_codigo, pais_codigo)
+    await migrar('insert into comunidad.perfil (id) values ($1)', [p.id]);
+    await migrar(`insert into comunidad.perfil_reservado (id, cuenta_id, nombre_visible, rol_codigo, rubro_codigo, region_codigo, tamano_codigo, pais_codigo)
                   values ($1, $2, 'Rosa', 'duena', 'bodega', 'capital', '2-5', 'ZW')`, [p.id, p.cuenta]);
-    await migrar(`insert into comunidad.conteo_descripcion (id, pais_codigo, escalon_codigo, rubro_codigo, region_codigo, tamano_codigo, perfiles, esta_abierta)
+    await migrar(`insert into comunidad.conteo_reservado (id, pais_codigo, escalon_codigo, rubro_codigo, region_codigo, tamano_codigo, perfiles, esta_abierta)
                   values (comunidad.id_de_conteo('ZW', 'rubro_region_tamano', 'bodega', null, 'capital', '2-5'), 'ZW', 'rubro_region_tamano', 'bodega', 'capital', '2-5', 50, true)`);
     assert.deepEqual(await descripcionDe(p), NADA);
   }));
@@ -391,7 +407,7 @@ describe('cambiar un perfil', () => {
     await crear(rosa);
     assert.equal(await cambiar(rosa, { nombre: 'Rosita', rol: 'administra' }), 2);
     assert.equal(await cambiar(rosa, { nombre: 'Rosa' }), 3);
-    const { rows: [fila] } = await db.query('select nombre_visible, rol_codigo, descripcion_cambiada_en from comunidad.perfil where id = $1', [rosa.id]);
+    const { rows: [fila] } = await reservado('select nombre_visible, rol_codigo, descripcion_cambiada_en from comunidad.perfil_reservado where id = $1', [rosa.id]);
     assert.deepEqual(fila, { nombre_visible: 'Rosa', rol_codigo: 'administra', descripcion_cambiada_en: null });
     assert.equal((await conteo('rubro_region', { rubro: 'bodega', region: 'arequipa' })).perfiles, 1);
   }));
@@ -413,7 +429,7 @@ describe('cambiar un perfil', () => {
     assert.equal(await falla(() => cambiar(rosa, { region: 'cusco' })), DESCRIPCION_RECIENTE);
     assert.equal(await falla(() => cambiar(rosa, { tamano: null })), DESCRIPCION_RECIENTE);
     // Pasado el plazo, sí.
-    await migrar(`update comunidad.perfil set descripcion_cambiada_en = now() - interval '31 days' where id = $1`, [rosa.id]);
+    await migrar(`update comunidad.perfil_reservado set descripcion_cambiada_en = now() - interval '31 days' where id = $1`, [rosa.id]);
     await cambiar(rosa, { region: 'cusco' });
     assert.equal((await conteo('rubro_region', { rubro: 'bodega', region: 'cusco' })).perfiles, 1);
   }));
@@ -454,7 +470,7 @@ describe('dejar la comunidad', () => {
   test('archiva el perfil y resta su descripción', () => como(async () => {
     const [rosa] = await crearVarios(0, 2);
     await archivar(rosa);
-    const { rows: [fila] } = await db.query('select archivado_en, nombre_visible from comunidad.perfil where id = $1', [rosa.id]);
+    const { rows: [fila] } = await reservado('select archivado_en, nombre_visible from comunidad.perfil_reservado where id = $1', [rosa.id]);
     assert.ok(fila.archivado_en);
     assert.equal(fila.nombre_visible, 'Rosa');
     assert.equal((await conteo('rubro_region_tamano', { rubro: 'bodega', region: 'arequipa', tamano: '2-5' })).perfiles, 1);
@@ -485,16 +501,16 @@ describe('dejar la comunidad', () => {
     assert.equal(r.id, nueva.id);
     // Repetir el alta vieja no la revive.
     assert.equal(await falla(() => crear({ ...rosa, cuenta: cuentas[1] })), IDENTIFICADOR_USADO);
-    assert.equal(await fallaComoQuienMigra('update comunidad.perfil set archivado_en = null where id = $1', [rosa.id]), PERFIL_NO_VUELVE);
+    assert.equal(await fallaComoQuienMigra('update comunidad.perfil_reservado set archivado_en = null where id = $1', [rosa.id]), PERFIL_NO_VUELVE);
   }));
 });
 
 // ---------------------------------------------------------------------------
 describe('olvidar a una persona (Ley 29733)', () => {
   async function filaDe(p) {
-    return (await db.query(`select cuenta_id, nombre_visible, rol_codigo, rubro_codigo, region_codigo, tamano_codigo,
+    return (await reservado(`select cuenta_id, nombre_visible, rol_codigo, rubro_codigo, region_codigo, tamano_codigo,
                                    archivado_en is not null as archivado, olvidado_en is not null as olvidado
-                            from comunidad.perfil where id = $1`, [p.id])).rows[0];
+                            from comunidad.perfil_reservado where id = $1`, [p.id])).rows[0];
   }
   const OLVIDADO = { cuenta_id: null, nombre_visible: null, rol_codigo: null, rubro_codigo: null, region_codigo: null, tamano_codigo: null, archivado: true, olvidado: true };
 
@@ -543,7 +559,8 @@ describe('olvidar a una persona (Ley 29733)', () => {
   test('no falla aunque falte el mínimo de su país, ni aunque la proyección se haya atrasado', () => como(async () => {
     await cargarPais('ZU', {});
     const p = perfil(cuentas[0], { pais: 'ZU', region: 'capital' });
-    await migrar(`insert into comunidad.perfil (id, cuenta_id, nombre_visible, rubro_codigo, region_codigo, pais_codigo)
+    await migrar('insert into comunidad.perfil (id) values ($1)', [p.id]);
+    await migrar(`insert into comunidad.perfil_reservado (id, cuenta_id, nombre_visible, rubro_codigo, region_codigo, pais_codigo)
                   values ($1, $2, 'Rosa', 'bodega', 'capital', 'ZU')`, [p.id, p.cuenta]);
     // La proyección no tiene su fila (se atrasó): bajar no la hace negativa.
     await olvidar(p);
@@ -567,7 +584,7 @@ describe('olvidar a una persona (Ley 29733)', () => {
     assert.equal(await falla(() => crear(nueva)), OLVIDO_RECIENTE);
     await migrar('update comunidad.participante set fecha_del_ultimo_olvido = fecha_del_ultimo_olvido - 30 where cuenta_id = $1', [cuentas[0]]);
     await crear(nueva);
-    const { rows } = await db.query('select id from comunidad.perfil where cuenta_id = $1', [cuentas[0]]);
+    const { rows } = await reservado('select id from comunidad.perfil_reservado where cuenta_id = $1', [cuentas[0]]);
     assert.deepEqual(rows.map((r) => r.id), [nueva.id]);
   }));
 
@@ -575,26 +592,69 @@ describe('olvidar a una persona (Ley 29733)', () => {
     const [rosa, otra] = [perfil(cuentas[0]), perfil(cuentas[1])];
     await crear(rosa);
     await crear(otra);
-    assert.equal(await fallaComoQuienMigra('update comunidad.perfil set cuenta_id = $1 where id = $2', [cuentas[2], otra.id]), PERFIL_NO_VUELVE);
+    assert.equal(await fallaComoQuienMigra('update comunidad.perfil_reservado set cuenta_id = $1 where id = $2', [cuentas[2], otra.id]), PERFIL_NO_VUELVE);
     await olvidar(rosa);
-    assert.equal(await fallaComoQuienMigra('update comunidad.perfil set olvidado_en = null where id = $1', [rosa.id]), PERFIL_NO_VUELVE);
-    assert.equal(await fallaComoQuienMigra(`update comunidad.perfil set nombre_visible = 'Rosa' where id = $1`, [rosa.id]), VIOLA_CHEQUEO);
+    assert.equal(await fallaComoQuienMigra('update comunidad.perfil_reservado set olvidado_en = null where id = $1', [rosa.id]), PERFIL_NO_VUELVE);
+    assert.equal(await fallaComoQuienMigra(`update comunidad.perfil_reservado set nombre_visible = 'Rosa' where id = $1`, [rosa.id]), VIOLA_CHEQUEO);
   }));
 });
 
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Decisión g de la etapa 2: lo que pasa con un perfil no deja rastro en lo que
+// lee la aplicación. Antes, la fila del perfil y las de sus conteos cambiaban en
+// la misma transacción: por xmin y por las horas, la aplicación unía cada perfil
+// con su descripción entera, la que el mínimo de 10 esconde.
+describe('lo que ve la aplicación cuando un perfil cambia (decisión g)', () => {
+  // Cada fila de la comunidad que la aplicación puede leer, con su lugar y su xmin.
+  async function loQueVe() {
+    const { rows: tablas } = await db.query(`
+      select format('%I.%I', n.nspname, c.relname) as tabla
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'comunidad' and c.relkind = 'r' and has_table_privilege(current_user, c.oid, 'SELECT')
+      order by 1`);
+    const filas = new Set();
+    for (const { tabla } of tablas) {
+      for (const r of (await db.query(`select ctid::text as lugar, xmin::text as xmin from ${tabla}`)).rows) filas.add(`${tabla} ${r.lugar} ${r.xmin}`);
+    }
+    return filas;
+  }
+  const nuevas = (antes, despues) => [...despues].filter((f) => !antes.has(f));
+
+  test('crear un perfil agrega solo su fila común; cambiarlo, dejar la comunidad u olvidarlo no cambia ninguna fila que ella lea (la prueba fuerte, con cada puerta en su transacción, está en comunidad-conversaciones)', () => como(async () => {
+    assert.ok((await loQueVe()).size > 0);
+    const rosa = perfil(cuentas[0]);
+    let antes = await loQueVe();
+    await crear(rosa);
+    const alCrear = nuevas(antes, await loQueVe());
+    assert.equal(alCrear.length, 1);
+    assert.match(alCrear[0] ?? '', /^comunidad\.perfil /);
+    for (const [nombre, accion] of [
+      ['cambiar el nombre', () => cambiar(rosa, { nombre: 'Rosita' })],
+      ['cambiar el negocio', () => cambiar(rosa, { rubro: 'minimarket', tamano: '6-15' })],
+      ['dejar la comunidad', () => archivar(rosa)],
+      ['olvidar', () => olvidar(rosa)],
+    ]) {
+      antes = await loQueVe();
+      await accion();
+      assert.deepEqual(nuevas(antes, await loQueVe()), [], nombre);
+    }
+  }));
+});
+
 describe('la proyección se puede rehacer desde los perfiles', () => {
   test('reconstruir da lo mismo que las puertas, y guarda la memoria de cada combinación', () => como(async () => {
     const todos = await crearVarios(0, 10);
     await archivar(todos[9]);
     await crearVarios(10, 1, { rubro: 'minimarket' });
-    const foto = async () => (await db.query(`select id, perfiles, esta_abierta, cerrada_en is not null as se_cerro
-                                              from comunidad.conteo_descripcion order by id`)).rows;
+    const foto = async () => (await reservado(`select id, perfiles, esta_abierta, cerrada_en is not null as se_cerro
+                                              from comunidad.conteo_reservado order by id`)).rows;
     const antes = await foto();
     // Alguien la desordena a mano: la reconstrucción la deja como estaba.
-    await migrar('update comunidad.conteo_descripcion set perfiles = perfiles + 7');
-    await migrar(`insert into comunidad.conteo_descripcion (id, pais_codigo, escalon_codigo, rubro_codigo, perfiles, esta_abierta)
-                  values (comunidad.id_de_conteo('PE', 'rubro_region', 'botica', null, null, null), 'PE', 'rubro_region', 'botica', 4, false)`);
+    await migrar('update comunidad.conteo_reservado set perfiles = perfiles + 7');
+    // Una combinación sin nadie con perfiles de más (todas están sembradas desde la migración, decisión g).
+    await migrar(`update comunidad.conteo_reservado set perfiles = 4
+                  where id = comunidad.id_de_conteo('PE', 'rubro_region', 'botica', null, null, null)`);
     await migrar('select comunidad.reconstruir_conteo()');
     const despues = (await foto()).filter((f) => f.perfiles > 0 || antes.some((a) => a.id === f.id));
     assert.deepEqual(despues, antes);

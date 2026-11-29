@@ -44,6 +44,7 @@ import { ProveedorOcupado, PruebaDePersonaRechazada, type EntradaDelProveedor, t
 import { claveDeLaIp } from "./ip.ts";
 import type { Puerta } from "./puerta.ts";
 import { borrarCookie, COOKIES, leerCookies, leerCuerpo, llevarA, llevarAfuera, ponerCookie, responder, vieneDelPanel } from "./http.ts";
+import { esDeLaComunidad, type AtenderLaComunidad } from "../comunidad/rutas.ts";
 
 export interface OpcionesDeLasRutas {
   readonly piezas: Piezas;
@@ -63,6 +64,12 @@ export interface OpcionesDeLasRutas {
   readonly puerta: Puerta;
   /** Recibe lo que falló adentro, para el registro del servidor. A la persona solo le llega «interno». */
   readonly anotarFallo?: (error: unknown) => void;
+  /**
+   * Las páginas de la comunidad (comunidad/rutas.ts), que el Worker reenvía con
+   * su propio camino. Sin ellas, ese camino no existe: así queda el servicio
+   * mientras la configuración no dice el país de la comunidad.
+   */
+  readonly comunidad?: AtenderLaComunidad;
 }
 
 export type Manejador = (pedido: Request) => Promise<Response>;
@@ -592,6 +599,7 @@ export function crearManejador(opciones: OpcionesDeLasRutas): Manejador {
       // Antes que nada, ni siquiera decir si la ruta existe: ¿vino por el Worker?
       const entrada = await opciones.puerta(pedido);
       if (entrada === null) return fallo(403, "sin_repartidor");
+      if (esDeLaComunidad(url.pathname)) return opciones.comunidad === undefined ? fallo(404, "no_existe") : await opciones.comunidad(pedido);
       if (cambia !== undefined) {
         if (pedido.method !== "POST") return fallo(405, "metodo");
         if (!vieneDelPanel(pedido, origen)) return fallo(403, "origen");

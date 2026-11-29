@@ -180,11 +180,11 @@ y su revisión, no la base.
 **La aplicación lee la descripción del negocio solo a través de lo que aplica el
 mínimo de 10 perfiles.** Las listas y los hilos se leen con `SELECT`, pero la
 descripción de quien escribe sale solo de `comunidad.descripcion_de`, y el caso
-de una pregunta sin firma, solo de `comunidad.caso_de`. La base no lo puede
-impedir con permisos (BD-05 da permisos por tabla, nunca por columna), así que lo
-revisa una prueba: lee cada consulta del módulo y falla si alguna saca el rubro,
-la región o el tamaño de `comunidad.perfil`. La única excepción es «Mi perfil»,
-que lee solo el de la propia cuenta.
+de una pregunta sin firma, solo de `comunidad.caso_de`. Desde la decisión g
+(sección 23) lo impide la base: lo privado de un perfil y sus conteos están en lo
+reservado, que la aplicación no lee, y las dos son puertas firmadas. «Mi perfil»
+lee el de la propia cuenta por otra puerta firmada con esa cuenta,
+`comunidad.perfil_de_la_cuenta`.
 
 **La sesión de la comunidad es aparte de la del panel.** Una cookie propia,
 `__Host-coddvisor-comunidad`, que solo existe en `comunidad.coddvisor.com`:
@@ -595,6 +595,11 @@ respuesta a una respuesta. Más hondo no se lee en un celular.
 | «Lo nuevo» | Publicaciones en circulación | La más nueva primero |
 | «Sin responder» | Preguntas en circulación sin respuestas de otros. Lo que responde quien preguntó no cuenta | La más nueva primero |
 
+«Lo que más sirvió» se sigue por su puntaje: si alguien marca entre una página y
+la siguiente, una publicación puede subir a la que la persona ya vio y no salir
+en ninguna de las dos. Se acepta (decisión j): con pocas marcas pesa poco, y
+«Lo nuevo» no salta nada.
+
 ## 9. La búsqueda en español
 
 - **Sin tildes**: «credito» encuentra «crédito». La base guarda, junto a cada
@@ -608,7 +613,10 @@ respuesta a una respuesta. Más hondo no se lee en un celular.
 - **Solo publicaciones en circulación**: nada que espera y nada retirado.
 - **Ordenada por cuánto se parece**, de a 20, con cursor. Ordenar cuesta lo que
   suman todas las coincidencias, aunque se muestren 20: con los números de la
-  sección 14 alcanza, y se mide con el primer millón de publicaciones.
+  sección 14 alcanza, y se mide con el primer millón de publicaciones. La
+  consulta de búsqueda se arma una sola vez, no en cada fila (revisión de la
+  segunda solicitud: cinco veces menos). La segunda solicitud trae la primera
+  página; el «Ver más» queda anotado en «Lo que todavía no existe».
 
 ## 10. Lo que carga el equipo
 
@@ -861,6 +869,13 @@ construya le dará los pasos exactos:
 5. Decidir el plan de Workers (sección 19).
 6. Lo de la sección 3: las respuestas de ejemplo, el contador, las copias
    semanales, el banco de datos y el aviso de privacidad.
+7. En el servicio de Supabase, tres variables: `CODDVISOR_COMUNIDAD_PAIS` (`PE`),
+   `CODDVISOR_COMUNIDAD_ORIGEN` (`https://comunidad.coddvisor.com`) y
+   `CODDVISOR_SITIO_ORIGEN` (`https://www.coddvisor.com`). La segunda es la
+   dirección única de cada página para Google; la tercera, adonde llevan las
+   guías, el libro de reclamaciones y la privacidad del pie. Después, abra
+   `comunidad.coddvisor.com`: si no se ve, una de las tres está mal escrita, y
+   el registro del servicio dice cuál.
 
 ## 21. Lo que cambió con la revisión de la primera solicitud
 
@@ -907,3 +922,150 @@ juntas; la espera para volver (decisión d); retirar sin firma sin el ajuste de
 las tandas; el caso de lo retirado y los catálogos que lo afinaban; el filtro
 de direcciones, que ahora tiene su propio aviso; y elegir, que reconoce a quien
 preguntó por su cuenta. El otro grave es la decisión g.
+
+## 22. Lo que cambió con la revisión de la segunda solicitud
+
+Antes de pedir que se una la segunda solicitud (el servicio y las páginas para
+leer), un revisor que no partió de las conclusiones de la sesión intentó
+romperla con siete programas contra la base en memoria. Encontró 20 problemas:
+1 grave, 5 medianos y 14 menores. Lo que dependía del código se corrigió:
+
+- Las direcciones con forma que hacían fallar a la base (un cursor fuera del
+  rango de su vista, una búsqueda con un carácter nulo) dicen que no existen, o
+  buscan las palabras. Un camino que no es de ninguna página no toca la base.
+- El enlace a una guía lleva al sitio. Toda página lleva el pie del sitio (el
+  correo del equipo, el libro de reclamaciones y la privacidad) y la invitación
+  a preguntar, que enlaza a las guías.
+- La búsqueda arma su consulta una sola vez.
+- Un hilo largo lee primero la elegida y lo que más sirvió: hasta 100 respuestas
+  del primer nivel, y 20 debajo de cada una.
+- Si quien publicó retira su publicación, queda su lugar y siguen las respuestas
+  de los demás (sección 5), sin que Google guarde la página. Sin respuestas que
+  mostrar, responde 410.
+- HEAD; el título que cuenta lo que se muestra; los espacios de una región y
+  «Oportunidades», con su página y su nombre; la tanda, que no espera más de dos
+  segundos por una fila tomada; los textos («Trabaja en un negocio», «Quien
+  preguntó ya eligió…», sin «salió de circulación»); la firma de una guía sin
+  nombre, como en el sitio; un solo tope para la búsqueda; el idioma de la
+  página, desde el catálogo.
+- La dirección única de cada página, la lista para los buscadores
+  (`/sitemap.xml`, con las 5000 publicaciones más nuevas) y `/robots.txt`, que
+  no deja recorrer la búsqueda, lo más caro.
+- Una variable de la comunidad mal escrita ya no deja sin `/api` a los
+  negocios: la comunidad no se atiende y queda en el registro.
+
+Lo que es una decisión suya va aquí, con lo recomendado, que es lo que ya está
+hecho. Si no responde, queda así.
+
+- **h. Cómo firma quien publica en el espacio de un rubro o de una región.**
+  El espacio también dice algo de quien publica ahí, y su nombre une todo lo
+  que publica. Luz, la única botica de Lima, se presenta como «Dueña de un
+  comercio en Lima». Si publica en «Botica», su nombre junto a ese espacio dice
+  «una botica en Lima»: un solo perfil, lo que el mínimo de 10 tiene que
+  esconder. Las páginas ya callan su negocio en toda página, en sus
+  publicaciones y en lo que responde, mientras tenga algo en circulación en un
+  espacio que diga lo que su descripción no dice. Eso no alcanza (segunda
+  revisión de la segunda solicitud): si publica una vez en «Botica» y otra en
+  «Cusco», los dos espacios dicen con su nombre «una botica en el Cusco», aunque
+  las descripciones vayan calladas, y un espacio solo ya puede ser de pocos
+  negocios. Para decidir antes de abrir para escribir:
+  1. **Sin nombre en esos espacios (recomendado).** Lo que se publica en un
+     espacio de rubro o de región sale como «Alguien de la comunidad», en toda
+     página, y lo que su autora responde en ese hilo, como «Quien preguntó».
+     Gana: nada une ese espacio con una persona, y se puede preguntar lo
+     delicado de su rubro. Paga: ahí nadie se reconoce por su nombre.
+  2. **Solo lo que ya dice su descripción.** La puerta deja publicar en un
+     espacio de rubro o de región solo si la descripción de hoy ya dice ese
+     rubro o esa región, y lo mismo lo de sus otras publicaciones. Gana: el
+     nombre queda. Paga: justo los negocios de un rubro o una región chicos, que
+     más lo necesitan, no podrán usar su espacio; y si la descripción se achica
+     después, lo publicado sigue diciendo lo de antes.
+  3. **Decirlo a la vista.** Publicar en esos espacios es decirlo con su nombre,
+     y el formulario lo avisa. Gana: lo más simple. Paga: la persona no sabe
+     cuántos comparten lo que dice; en un rubro chico de una región chica, queda
+     reconocible.
+  Si no responde: la tercera solicitud no deja publicar con perfil en un
+  espacio de rubro o de región hasta que usted elija, y las páginas siguen
+  callando por persona.
+- **i. El índice de los espacios** muestra los temas y los rubros, como el
+  prototipo. La puerta deja publicar en una región y en «Oportunidades», y esas
+  páginas existen y tienen su nombre, pero el índice no las muestra. Mostrarlas
+  es una línea.
+- **j. «Lo que más sirvió»** puede saltar una publicación entre una página y la
+  siguiente (sección 8). Se acepta.
+
+Lo que este revisor pidió al Worker de la comunidad (armar la llave de la
+memoria solo con `vista`, `desde` y `q`, no guardar nada con la cookie de la
+comunidad, un freno más corto para `/buscar`, y no llamar a la función por
+`favicon.ico`) va en la solicitud del repartidor, con sus pruebas.
+
+**La segunda revisión de la segunda solicitud.** Otro revisor comprobó los 20
+hallazgos contra el código corregido (15 corregidos, uno aceptado, uno anotado,
+dos a medias y uno con un efecto nuevo) y atacó lo nuevo. Se corrigió:
+callar el negocio por persona y no por publicación (la decisión h, reescrita
+arriba, cuenta lo que todavía queda); en una publicación retirada, tampoco se
+ve lo que respondió la misma persona, y la página tiene su título; un hilo
+lleva como mucho unas 200 respuestas por página (50 del primer nivel y 3 debajo
+de cada una); el aviso de «hay más» dice lo que de verdad muestra; el hilo ya no
+da un número distinto del de su tarjeta; Google no guarda las listas con cursor,
+y la lista para los buscadores deja fuera los espacios vacíos; la búsqueda dice
+si hay más; la configuración no acepta que el origen de la comunidad sea el del
+sitio o el del panel; los enlaces legales del pie salen del catálogo de cada
+país. La llave de lo guardado en el Worker va por ruta, y el servicio dice el
+tipo de cada página en un encabezado propio, porque Supabase cambia el HTML a
+texto (revisión de la solicitud del repartidor).
+
+## 23. La decisión g, hecha
+
+La decisión g de la sección 21 va en su propia solicitud, antes de «Entrar a la
+comunidad». Lo que encontró al construirla, y lo que es una decisión suya, con
+lo recomendado, que es lo que ya está hecho. Si no responde, queda así.
+
+**El problema era más grande.** No era solo olvidar: cada vez que se crea o se
+cambia un perfil, la puerta escribe su fila y las filas de sus conteos en la
+misma transacción. La aplicación podía unirlas por xmin y por las horas, y ver
+la descripción entera de ese perfil, también la parte que el mínimo de 10 tenía
+que esconder.
+
+**Lo que se hizo.** Lo de la persona (la cuenta, el nombre, el rol, el negocio,
+el país, las normas y las horas) pasa a `comunidad.perfil_reservado`, y los
+conteos a `comunidad.conteo_reservado`: dos tablas reservadas, que la aplicación
+no lee. `comunidad.perfil` queda con su id, para que lo publicado lo siga
+citando: nace con el perfil y no se actualiza nunca. `comunidad.descripcion_de`
+pasa a ser una puerta firmada, y devuelve lo mismo de antes. El servicio lee el
+perfil propio de una cuenta (para «Mi perfil» y para firmar un cambio) por otra
+puerta firmada con esa cuenta, `comunidad.perfil_de_la_cuenta`. Una prueba lo
+comprueba fila por fila, con cada puerta en su transacción, mirando quién
+escribió y quién trabó cada fila que la aplicación puede leer: crear un perfil
+agrega solo su fila común; cambiarlo, dejar la comunidad u olvidarlo no toca
+ninguna fila que la aplicación lee, tampoco lo que la persona publicó.
+
+**Lo que encontró su revisión.** Un revisor que no partió de las conclusiones de
+la sesión no encontró nada grave, y sí tres cosas medianas, ya corregidas:
+Postgres lleva contadores por tabla que cualquier rol puede leer, y con ellos
+la aplicación podía sondear si una combinación de negocio ya existía (ahora
+todas las combinaciones de cada país se siembran de antemano, y ninguna puerta
+inserta un conteo, solo suma); lo reservado había perdido el candado de
+identidad de la fila (ahora lo tiene, y los códigos del perfil los comprueba la
+tabla misma); y el servicio ya no tenía cómo leer el perfil propio (ahora tiene
+su puerta). La migración, además, ya no copia: exige que no haya perfiles, y en
+la base real no hay ninguno.
+
+- **k. Dos tablas reservadas nuevas, y los permisos de su rol.** Es un cambio
+  de las reglas BD-05 y BD-16: la lista de lo reservado suma
+  `comunidad.perfil_reservado` y `comunidad.conteo_reservado`, y el rol de la
+  comunidad lee además los roles y los países, para comprobar los códigos de un
+  perfil (antes lo hacían las claves foráneas, que lo reservado no puede tener).
+  Descartado: pasar las tablas de la etapa 1 enteras a lo reservado, sin
+  partirlas. Una tabla registrada no cambia de clase ni se borra: es una regla
+  del núcleo, y está bien que lo sea.
+- **l. La proyección de la etapa 1 queda vacía.** `comunidad.conteo_descripcion`
+  no se puede borrar (BD-01): queda vacía y nadie la vuelve a escribir. En la
+  base real ya está vacía, porque no hay ningún perfil, y la migración lo exige.
+- **m. Lo que los contadores de Postgres todavía dicen.** Con las combinaciones
+  sembradas, ya no dicen si una combinación existía. Siguen diciendo que corrió
+  una puerta del perfil y cuándo, y si se cambió el nombre o el negocio, pero no
+  de quién ni qué. Se acepta, como BD-17 acepta que se estime cuántas filas tiene
+  una tabla: los contadores son de Postgres, y Supabase no deja apagarlos para un
+  rol. Si no responde, queda así.
+

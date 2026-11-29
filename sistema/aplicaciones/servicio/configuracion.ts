@@ -127,6 +127,65 @@ export const VARIABLES = {
   secretoDelWorker: "CODDVISOR_REPARTIDOR_SECRETO",
 } as const;
 
+/**
+ * Lo que lee la comunidad (comunidad-etapa-2.md). Va aparte porque es opcional:
+ * sin el país, el servicio no atiende las páginas de la comunidad y lo demás
+ * sigue igual. Con el país, pide también su origen y el del sitio.
+ */
+export const VARIABLES_DE_LA_COMUNIDAD = {
+  /** El país de comunidad.coddvisor.com, como código de nucleo.pais (PE). */
+  pais: "CODDVISOR_COMUNIDAD_PAIS",
+  /** El origen público de la comunidad (https://comunidad.coddvisor.com): la dirección única de cada página. */
+  origen: "CODDVISOR_COMUNIDAD_ORIGEN",
+  /** El origen del sitio (https://www.coddvisor.com): las guías, el libro de reclamaciones y la privacidad. */
+  sitio: "CODDVISOR_SITIO_ORIGEN",
+} as const;
+
+const CODIGO_DE_PAIS = /^[A-Z]{2}$/;
+
+export interface ConfiguracionDeLaComunidad {
+  readonly pais: string;
+  readonly origen: string;
+  readonly sitio: string;
+}
+
+/**
+ * Lo de la comunidad: null si la configuración no dice su país, o lo que falta o
+ * está mal escrito. Nunca repite un valor.
+ */
+export function leerLaComunidad(entorno: Entorno): Result<ConfiguracionDeLaComunidad | null, readonly string[]> {
+  const pais = entorno[VARIABLES_DE_LA_COMUNIDAD.pais]?.trim() ?? "";
+  if (pais.length === 0) return ok(null);
+  const faltas: string[] = [];
+  if (!CODIGO_DE_PAIS.test(pais)) faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.pais} debe ser el código de un país, en dos mayúsculas (PE).`);
+  const origen = leerUnOrigen(entorno, VARIABLES_DE_LA_COMUNIDAD.origen, "https://comunidad.ejemplo.test", faltas);
+  const sitio = leerUnOrigen(entorno, VARIABLES_DE_LA_COMUNIDAD.sitio, "https://www.ejemplo.test", faltas);
+  // La dirección única de cada página apunta al origen de la comunidad: si fuera
+  // el del sitio o el del panel, Google buscaría las páginas donde no están.
+  const delPanel = direccionSegura(entorno[VARIABLES.origenDelPanel]?.trim() ?? "")?.origin ?? null;
+  if (origen !== null && (origen === sitio || origen === delPanel)) {
+    faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.origen} tiene que ser otro que el del sitio (${VARIABLES_DE_LA_COMUNIDAD.sitio}) y el del panel (${VARIABLES.origenDelPanel}).`);
+  }
+  if (faltas.length > 0 || origen === null || sitio === null) return err(faltas);
+  return ok({ pais, origen, sitio });
+}
+
+/**
+ * Un origen https, sin ruta, sin usuario y sin punto al final del nombre, como
+ * lo escribe el navegador (en minúsculas). null si falta o está mal escrito; el
+ * mensaje dice qué variable y da su ejemplo, nunca el valor.
+ */
+function leerUnOrigen(entorno: Entorno, nombre: string, ejemplo: string, faltas: string[]): string | null {
+  const escrito = entorno[nombre]?.trim() ?? "";
+  const url = escrito.length === 0 ? null : direccionSegura(escrito);
+  const valido = url !== null && url.origin.toLowerCase() === escrito.toLowerCase() && !url.hostname.endsWith(".");
+  if (!valido) {
+    faltas.push(`${nombre} debe ser solo un origen https, sin ruta, sin barra ni punto al final (${ejemplo}).`);
+    return null;
+  }
+  return url.origin;
+}
+
 export interface Configuracion {
   /** El origen público del panel (https://app.coddvisor.com): todo pedido que cambia algo debe venir de aquí. */
   readonly origen: string;
