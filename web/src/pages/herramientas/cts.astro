@@ -1,16 +1,18 @@
 ---
 // Herramienta gratis: CTS (depósito de mayo de 2027). La calculadora arriba y la guía debajo.
-// Reglas en public/herramientas/cts.js. Guía del borrador aprobado (web/borradores/cts.md, commit 6d844eb).
+// Reglas en public/herramientas/cts.js; las fechas del período, en src/datos/laboral.ts (periodos.cts).
+// Guía del borrador aprobado (web/borradores/cts.md, commit 6d844eb).
 // Diseño: el mismo de las herramientas nuevas (herramienta.css): tarjeta grande, botones de un toque,
 // el número que cuenta, la cuenta con los números de la persona y la barra fija del celular.
 import Base from '../../layouts/Base.astro';
 import PreguntasGuia from '../../components/PreguntasGuia.astro';
 import { llamado } from '../../datos/navegacion';
 import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
-import { minimas, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../../datos/laboral';
 import { conVersion } from '../../layouts/version';
 
 const h = herramientas.find((x) => x.href === '/herramientas/cts/')!;
+const periodo = periodos.cts;
 const asignacion = solesCortos(asignacionFamiliar(minimaVigente().rmv));
 const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 ---
@@ -65,8 +67,8 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
               <input type="radio" name="modo" id="ct-cese" value="cese"><label for="ct-cese">Se va</label>
             </div>
             <div class="caja-campos">
-              <div class="campo" data-f="ingreso" hidden><label for="ct-ingreso">Fecha de ingreso</label><input id="ct-ingreso" name="ingreso" type="date" min="2026-11-01" max="2027-04-30" value="2027-01-10"></div>
-              <div class="campo" data-f="cese" hidden><label for="ct-cese-f">Último día de trabajo</label><input id="ct-cese-f" name="cese" type="date" min="2026-11-01" max="2027-04-30" value="2027-03-20"></div>
+              <div class="campo" data-f="ingreso" hidden><label for="ct-ingreso">Fecha de ingreso</label><input id="ct-ingreso" name="ingreso" type="date" min={periodo.desde} max={periodo.hasta} value="2027-01-10"></div>
+              <div class="campo" data-f="cese" hidden><label for="ct-cese-f">Último día de trabajo</label><input id="ct-cese-f" name="cese" type="date" min={periodo.desde} max={periodo.hasta} value="2027-03-20"></div>
               <div class="campo"><label for="ct-faltas">Días de falta sin justificar</label><input id="ct-faltas" name="faltas" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></div>
             </div>
           </div>
@@ -266,7 +268,7 @@ const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 </section>
 
 <!-- La remuneración mínima sale de src/datos/laboral.ts: un solo lugar para todas las calculadoras. -->
-<script is:inline define:vars={{ minimas }}>window.CODDVISOR_MINIMAS = minimas;</script>
+<script is:inline define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;</script>
 <script is:inline src={conVersion('/herramientas/laboral.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/cts.js')} defer></script>
 <script is:inline src={conVersion('/herramientas/guia.js')} defer></script>

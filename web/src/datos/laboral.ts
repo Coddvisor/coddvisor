@@ -2,6 +2,7 @@
 // Las calculadoras de gratificación, CTS y costo real los leen de aquí, tanto el texto de la página
 // como el cálculo en el navegador (cada página los pasa a su script con define:vars).
 // Cuando salga una norma nueva, se agrega una fila con su fecha y no se toca nada más.
+// Aquí vive también el período que cuenta cada calculadora (más abajo), que cambia con el calendario.
 //
 // Montos en céntimos. Solo entran valores publicados en El Peruano: el segundo tramo de la subida
 // a S/ 1,300 (D.S. 015-2026-TR) se fijará por decreto en el primer semestre de 2027; cuando salga,
@@ -36,6 +37,39 @@ export function solesCortos(c: number): string {
   const s = (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
   return 'S/ ' + s;
 }
+
+// ---------- El período de cada calculadora ----------
+// Cada calculadora laboral cuenta un período, y sus fechas viven aquí, no en su programa. La página
+// las usa en su texto y se las pasa al programa con define:vars (window.CODDVISOR_PERIODO). Cambian
+// dos veces al año, cuando la página pasa al período siguiente: vea el calendario de web/LEEME.md.
+// Fechas AAAA-MM-DD.
+
+export type Semestre = {
+  /** Primer día del semestre que se cuenta. */
+  desde: string;
+  /** Último día del semestre que se cuenta. */
+  hasta: string;
+};
+
+export type PeriodoCts = Semestre & {
+  /** Día 15 del mes del depósito; si es inhábil, el programa pasa al día hábil siguiente. */
+  deposito: string;
+  /** El depósito en palabras, para el texto que se copia: «mayo de 2027». */
+  nombre: string;
+  /** El semestre de la gratificación que entra en la base: la última que se pagó. */
+  grati: Semestre;
+};
+
+export const periodos: { cts: PeriodoCts } = {
+  /** CTS de mayo de 2027: el semestre de noviembre a abril, con la gratificación de diciembre de 2026. */
+  cts: {
+    desde: '2026-11-01',
+    hasta: '2027-04-30',
+    deposito: '2027-05-15',
+    nombre: 'mayo de 2027',
+    grati: { desde: '2026-07-01', hasta: '2026-12-31' },
+  },
+};
 
 // ---------- Pensiones (solo cambian lo que recibe la persona, no el costo del negocio) ----------
 // ONP: 13 % (Ley 32123, art. 8.1). AFP: 10 % de aporte + prima de seguro + comisión sobre flujo

@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { minimas } from '../src/datos/laboral.ts';
+import { minimas, periodos } from '../src/datos/laboral.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
 const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
@@ -100,6 +100,18 @@ test('el depósito de mayo vence el lunes 17: el 15 cae sábado', () => {
   assert.ok(GUIA.includes('Depósito de mayo: hasta el lunes 17 de mayo de 2027. El 15 cae sábado'));
 });
 
+test('el período de la página: noviembre a abril, el depósito de mayo y la gratificación de diciembre', () => {
+  // src/datos/laboral.ts (periodos.cts) es el único lugar de estas fechas: la página las usa en sus campos
+  // de fecha y se las pasa al programa (window.CODDVISOR_PERIODO), que no escribe ninguna.
+  const P = periodos.cts;
+  assert.deepEqual({ desde: P.desde, hasta: P.hasta }, SEMESTRE);
+  assert.equal(P.deposito, '2027-05-15', 'los primeros 15 días de mayo (art. 22)');
+  assert.deepEqual(P.grati, { desde: '2026-07-01', hasta: '2026-12-31' }, 'la gratificación de diciembre, la última que se pagó');
+  assert.ok(PAGINA.includes('min={periodo.desde} max={periodo.hasta}'), 'los campos de fecha aceptan solo días del semestre');
+  assert.ok(PAGINA.includes('define:vars={{ minimas, periodo }}>window.CODDVISOR_MINIMAS = minimas; window.CODDVISOR_PERIODO = periodo;'));
+  assert.ok(!/20\d\d-\d\d-\d\d/.test(readFileSync(new URL('../public/herramientas/cts.js', import.meta.url), 'utf8')), 'el programa no escribe fechas');
+});
+
 test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con el siguiente', () => {
   // D.S. 004-97-TR, art. 9: si al 30 de abril no cumple un mes completo de servicios desde su ingreso,
   // «su importe se calculará y depositará conjuntamente con la que corresponda al siguiente período».
@@ -123,7 +135,7 @@ test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con e
 
 // La página falsa abre el 28 de noviembre de 2026, dentro del semestre de noviembre a abril.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
+  archivos: ['laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_PERIODO: periodos.cts }, hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', ingreso: '2027-01-10', cese: '2027-03-20', horas4: true, asignacion: false, extras3: false, antes: false },
   elegidos: { regimen: 'general', modo: 'completo' },
   ocultos: ['[data-tres]', '[data-antes]', '[data-f="ingreso"]', '[data-f="cese"]'], ...opciones,
@@ -161,6 +173,11 @@ test('la pantalla: la gratificación que escribe la persona manda sobre la calcu
   assert.equal(p.r('grati-ayuda'), 'La que usted escribió.');
   assert.equal(p.r('cts'), 'S/ 946.75');
   assert.equal(p.r('base-det'), 'S/ 1,623.00 + S/ 270.50 (un sexto de la gratificación)');
+});
+
+test('el texto que se copia nombra el depósito del período', async () => {
+  const p = pagina();
+  assert.equal(await p.copiar(), 'CTS de mayo de 2027: S/ 875.00. Completo, sin descontar nada, en el banco que eligió la persona. (coddvisor.com/herramientas/cts/)');
 });
 
 test('la pantalla: se va el 20 de marzo', () => {
@@ -280,7 +297,7 @@ test('la pantalla: entró el 10 de abril, así que en mayo no deposita nada', ()
 // mínima del día en que se abre. Cuando se arregle, test.todo pasa a ser test.
 test.todo('la asignación familiar sale de la mínima del 30 de abril, aunque después rija otra', () => {
   // TUO de la Ley de CTS, art. 21: la remuneración computable de abril.
-  const p = pagina({ hoy: '2027-05-10T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-05-01', rmv: 130000, norma: 'prueba' }] } });
+  const p = pagina({ hoy: '2027-05-10T10:00:00', ventana: { CODDVISOR_MINIMAS: [...minimas, { desde: '2027-05-01', rmv: 130000, norma: 'prueba' }], CODDVISOR_PERIODO: periodos.cts } });
   p.escribir({ asignacion: true });
   assert.equal(p.r('base'), 'S/ 1,873.00', 'S/ 1,500 + S/ 123 de asignación + S/ 250 de la gratificación');
 });
@@ -289,8 +306,9 @@ test('si no cargó la cuenta (laboral.js), la página lo dice en vez de quedarse
   // Como el cierre de caja: la pantalla sola no puede responder, y dice qué hacer.
   const p = pagina({ archivos: ['cts.js'] });
   assert.equal(p.r('cts'), '—');
-  // Lo mismo si la página no dejó la mínima en window.
-  assert.equal(pagina({ ventana: {} }).r('cts'), '—');
+  // Lo mismo si la página no dejó en window la mínima o su período.
+  assert.equal(pagina({ ventana: { CODDVISOR_PERIODO: periodos.cts } }).r('cts'), '—');
+  assert.equal(pagina({ ventana: { CODDVISOR_MINIMAS: minimas } }).r('cts'), '—');
   assert.equal(p.r('frase'), 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.');
   assert.equal(p.de('[data-uno]').hidden, true);
 });

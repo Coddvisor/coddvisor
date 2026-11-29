@@ -3,9 +3,10 @@
    Las cuentas están en laboral.js (CoddvisorLaboral): aquí solo se leen los campos y se pinta.
 
    Reglas propias de esta página (verificadas contra la norma el 21-nov-2026):
-   - Semestre del depósito de mayo: 1-nov-2026 a 30-abr-2027. Plazo: 15 de mayo o, si cae en día
-     inhábil, el siguiente día hábil (art. 22): se calcula, no se fija.
-   - La gratificación se calcula sola con el sueldo y los meses de julio a diciembre, hasta que la
+   - Las fechas del semestre, del depósito y de la gratificación que entra en la base llegan de la
+     página (window.CODDVISOR_PERIODO, de src/datos/laboral.ts): este programa no escribe ninguna.
+     Plazo: 15 de mayo o, si cae en día inhábil, el siguiente día hábil (art. 22): se calcula, no se fija.
+   - La gratificación se calcula sola con el sueldo y los meses de su semestre, hasta que la
      persona la cambie. Si se va antes del depósito: se le paga directo, dentro de las 48 horas (art. 3).
    - Menos de 4 horas diarias: no hay CTS (art. 4).
    - Quien entró en el semestre y al 30 de abril no cumple un mes completo no recibe depósito en mayo:
@@ -15,18 +16,20 @@
   var L = window.CoddvisorLaboral;
   var form = document.getElementById('cts');
   if (!form) return;
-  // La cuenta llega en otro archivo (laboral.js) y la mínima, de la página (CODDVISOR_MINIMAS). Si no
-  // llegaron, la página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar
-  // a la vista las cifras del ejemplo.
-  if (!L || !window.CODDVISOR_MINIMAS) {
+  // La cuenta llega en otro archivo (laboral.js); la mínima y el período, de la página (CODDVISOR_MINIMAS y
+  // CODDVISOR_PERIODO). Si no llegaron, la página no puede responder: se dice qué hacer, como en el cierre
+  // de caja, en vez de dejar a la vista las cifras del ejemplo.
+  if (!L || !window.CODDVISOR_MINIMAS || !window.CODDVISOR_PERIODO) {
     form.querySelector('[data-r="cts"]').textContent = '—';
     form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
     ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
     return;
   }
 
-  var SEMESTRE = { desde: '2026-11-01', hasta: '2027-04-30', deposito: '2027-05-15', nombre: 'mayo de 2027' };
-  var GRATI = { desde: '2026-07-01', hasta: '2026-12-31' }; // semestre de la gratificación de diciembre
+  // El semestre del depósito y el de la gratificación que entra en su base (src/datos/laboral.ts, periodos.cts).
+  var SEMESTRE = window.CODDVISOR_PERIODO, GRATI = SEMESTRE.grati;
+  // Los meses de esa gratificación en palabras: «de julio a diciembre».
+  var mesesDeGrati = 'de ' + L.MESES[L.fecha(GRATI.desde).getMonth()] + ' a ' + L.MESES[L.fecha(GRATI.hasta).getMonth()];
   // El depósito siguiente, seis meses después: ahí va lo que todavía no se deposita en este.
   var siguiente = (function () { var d = L.masMeses(L.fecha(SEMESTRE.deposito), 6); return L.MESES[d.getMonth()] + ' de ' + d.getFullYear(); })();
 
@@ -72,7 +75,7 @@
 
     if (!gratiTocada) el('grati').placeholder = (L.gratiParaCts(regimen, mensual, mesesGrati) / 100).toFixed(2);
     r('grati-ayuda').textContent = gratiTocada ? 'La que usted escribió.' :
-      'Calculada con su sueldo y ' + mesesGrati + (mesesGrati === 1 ? ' mes' : ' meses') + ' de julio a diciembre. Cámbiela si fue otra.';
+      'Calculada con su sueldo y ' + mesesGrati + (mesesGrati === 1 ? ' mes ' : ' meses ') + mesesDeGrati + '. Cámbiela si fue otra.';
 
     var cese = modo === 'cese';
     r('et').textContent = cese ? 'Pague directo a la persona, dentro de 48 horas' : 'Deposite hasta el ' + L.larga(limite);
