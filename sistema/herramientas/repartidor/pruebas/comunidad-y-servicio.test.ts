@@ -8,6 +8,9 @@
 // memoria de sus pruebas.
 
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
   CAMINO_DE_LA_COPIA as COPIA_DEL_WORKER, RELOJ_DE_LA_COPIA as RELOJ_DEL_WORKER, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PARAMETROS_DE_LA_COMUNIDAD, parametrosDe, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA,
@@ -20,7 +23,8 @@ import {
 } from "../../../aplicaciones/servicio/comunidad/rutas.ts";
 import { COOKIES } from "../../../aplicaciones/servicio/rutas/http.ts";
 import { leerLaComunidad, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
-import { revisarDirecciones } from "../despliegue.ts";
+import { armarElDespliegue, comprobarLaComunidad, revisarDirecciones } from "../despliegue.ts";
+import { cloudflareDePrueba, leerLoArmado } from "./cloudflare-de-prueba.ts";
 
 describe("el Worker y el servicio, de acuerdo en la comunidad", () => {
   it("el camino con que el Worker le pasa la comunidad a la función es el que atiende el servicio", () => {
@@ -130,6 +134,8 @@ describe("el armado del repartidor y el servicio leen igual las variables de la 
 const FUNCION = "https://abcdefghijklmnopqrst.supabase.co/functions/v1/servicio";
 const COMUNIDAD = "comunidad.ejemplo.test";
 const AHORA = Date.now();
+/** Los orígenes de la comunidad y del sitio con que se arma el despliegue: los mismos del servicio de prueba. */
+const ORIGENES_DE_PRUEBA_DEL_ARMADO = { comunidad: ORIGENES_DE_PRUEBA.origen, sitio: ORIGENES_DE_PRUEBA.sitio } as const;
 
 /** Una caché como la del centro de datos, en memoria: guarda por la dirección. */
 function guardadoDePrueba(): Guardado & { guardadas: Map<string, Response> } {
@@ -247,6 +253,25 @@ describe("la cadena entera: el Worker, Supabase y las páginas del servicio", ()
     assert.equal(r.headers.get("content-type"), TIPOS_DEL_SERVICIO.html);
     // Los archivos fijos de esta prueba dicen «archivo fijo»: si hubiera salido el aviso, diría eso.
     assert.ok((await r.text()).startsWith("<!doctype html>"));
+  });
+
+  it("«Comprobar» con la cadena entera: lo que arma el despliegue, el Worker y el servicio de verdad pasan las comprobaciones del paso 8.6", async () => {
+    const carpeta = await mkdtemp(path.join(tmpdir(), "coddvisor-cadena-"));
+    try {
+      const armado = await leerLoArmado(await armarElDespliegue({
+        salida: carpeta, proyecto: new URL(FUNCION).hostname.split(".")[0] ?? "", region: "sa-east-1", panel: `https://${String(ENTORNO[VARIABLES.panel])}`, ...ORIGENES_DE_PRUEBA_DEL_ARMADO,
+      }));
+      const llamadas: string[] = [];
+      const informado: string[] = [];
+      const { lista, veredicto } = await comprobarLaComunidad({
+        comunidad: COMUNIDAD, pedir: cloudflareDePrueba({ armado, conectadas: [COMUNIDAD], funcion: supabase(m.atender, llamadas) }), dormir: () => Promise.resolve(), informar: (i) => { informado.push(i); },
+      });
+      assert.equal(lista, true, `${veredicto}\n${informado.join("\n")}`);
+      // La página llegó una sola vez a la función: la segunda salió de lo guardado.
+      assert.deepEqual(llamadas.filter((l) => l.endsWith(CAMINOS.espacios)), [`GET ${PREFIJO_DEL_SERVICIO}${CAMINOS.espacios}`]);
+    } finally {
+      await rm(carpeta, { recursive: true, force: true });
+    }
   });
 
   it("el Worker deja pasar un parámetro a una página justo cuando la página cambia con él", async () => {
