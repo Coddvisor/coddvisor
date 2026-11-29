@@ -329,11 +329,44 @@ vale antes de abrir el registro.
 Hoy no. Cuando la sesión que construye la comunidad le diga que está lista
 (`arquitectura/propuestas/comunidad-etapa-2.md`, sección 20), en este orden:
 
-1. **El plan de Workers de 5 USD al mes** (sección 19 de la propuesta), con una
-   alerta diaria de pedidos. Lo contrata usted, si lo decide. **Sin el plan de
-   pago, no se conecta el dominio**: la comunidad no se abre para leer, porque
-   un pico de lectores dejaría sin `/api` a los negocios hasta la medianoche UTC
-   («Lo que el freno no protege», arriba).
+1. **El plan de Workers de 5 USD al mes** (sección 19 de la propuesta). Lo
+   contrata usted, si lo decide. **Sin el plan de pago, no se conecta el
+   dominio**: la comunidad no se abre para leer, porque un pico de lectores
+   dejaría sin `/api` a los negocios hasta la medianoche UTC («Lo que el freno
+   no protege», arriba). Con el plan de pago no se corta nada: trae 10 millones
+   de pedidos al mes, y cada millón de más cuesta 0,30 USD
+   (developers.cloudflare.com/workers/platform/pricing/, leída el 28-nov-2026).
+
+   La propuesta pedía también una alerta diaria de pedidos. **Cloudflare no la
+   tiene para Workers**: su lista de avisos no trae ninguno de Workers, y el
+   aviso de uso por producto (en **Notifications**, el de «Billable Usage») es
+   para los planes Pro o más
+   (developers.cloudflare.com/notifications/notification-available/ y
+   developers.cloudflare.com/billing/understand/usage-based-billing/, leídas el
+   28-nov-2026). En su lugar, dos cosas, y una que no se hace:
+
+   - **Una alerta de gasto**, que sí existe: **Manage Account → Billing →
+     Billable Usage → Create budget alert**, con su correo y un monto de 1 USD
+     (developers.cloudflare.com/billing/manage/budget-alerts/, leída el
+     28-nov-2026). Mira lo que se cobra por uso, aparte de los 5 USD del plan, y
+     avisa una sola vez en cada periodo de cobro (un mes), cuando eso pasa del
+     monto. No corta nada. 1 USD son unos 3,3 millones de pedidos de más en el
+     mes (1 ÷ 0,30 = 3,3). Cloudflare la calcula una vez al día: avisa al día
+     siguiente, no en el momento (su anuncio del 21-abr-2026, en
+     developers.cloudflare.com/changelog). Es para cuentas que pagan por uso; si
+     en su cuenta no aparece «Create budget alert», queda la mirada de los
+     lunes.
+   - **Una mirada cada lunes** a los pedidos de la semana: **Workers & Pages →
+     coddvisor-app**, sus métricas, que se ven de a una semana
+     (developers.cloudflare.com/workers/observability/metrics-and-analytics/).
+     Si en la semana pasan de 2,3 millones, el mes va camino de pasar los 10
+     millones del plan: 10 millones ÷ 4,3 semanas que tiene un mes = 2,3
+     millones por semana. Avise: hay que ver de dónde salen.
+   - **No ponga un tope de gasto** (**Billing → Spend Management**): al llegar al
+     tope, Cloudflare corta todos los Workers de la cuenta hasta el periodo
+     siguiente, también el `/api` de los negocios
+     (developers.cloudflare.com/workers/platform/spend-management/, leída el
+     28-nov-2026). Es justo lo que el plan de pago viene a evitar.
 2. **Las tres variables, juntas.** En `base-real` (paso 3), **Add environment
    variable**, una por fila. Ninguna es un secreto. Nunca se escriben a mano en
    el panel de Supabase: las guarda el flujo del servicio. El repartidor y el
@@ -358,24 +391,31 @@ Hoy no. Cuando la sesión que construye la comunidad le diga que está lista
    lee el servicio, revisa que no sea la del panel ni la del sitio, y arma los
    avisos de la comunidad. Sin `CODDVISOR_COMUNIDAD_ORIGEN`, ni mira
    `CODDVISOR_SITIO_ORIGEN`: una variable de la comunidad mal puesta no detiene
-   los cambios del panel.
+   los cambios del panel. Su paso «Comprobar» termina en verde si el panel
+   responde, y deja un aviso de que la comunidad no responde como página: es lo
+   esperado hasta el punto 5.
 5. **El dominio.** Antes, en Cloudflare, **DNS → Records**, mire que no exista un
    registro `comunidad`: el dominio de un Worker crea el suyo, y uno anterior lo
    estorba. Si existe, averigüe de qué es antes de quitarlo. Después, igual que
    el paso 6, agregue `comunidad.coddvisor.com` como **Custom Domain** del mismo
    Worker. Va al final a propósito: cuando la dirección empieza a responder, el
    servicio y el Worker ya la conocen.
-6. **Compruebe**, desde una terminal cualquiera y desde el navegador:
+6. **Compruebe**, desde una terminal cualquiera y desde el navegador. **Hágalo
+   mientras la base todavía tiene la comunidad cerrada**: cada página responde
+   «La comunidad abre pronto», y cada comprobación de aquí funciona igual. Lo
+   que dependa de Cloudflare o de Supabase de verdad (el tipo que cambia
+   Supabase, la memoria de 60 segundos, el aislamiento de `/entrar/`, el `HEAD`)
+   se ve así antes de que llegue la primera lectora.
 
 ```bash
 curl -s -D - -o /dev/null https://comunidad.coddvisor.com/espacios
 ```
 
-Tiene que responder 200 con `content-type: text/html; charset=utf-8`,
-`content-security-policy: default-src 'none'; ...` y
-`strict-transport-security`. Si la base todavía no abrió la comunidad, responde
-404 con el mismo tipo: es la página «La comunidad abre pronto». Si sale otra
-cosa:
+Muestra solo los encabezados de la respuesta (`-o /dev/null` tira el cuerpo).
+Con la comunidad cerrada, tiene que responder 404 con `content-type: text/html;
+charset=utf-8`, `content-security-policy: default-src 'none'; ...` y
+`strict-transport-security`: es la página «La comunidad abre pronto». Ya
+abierta, lo mismo con 200. Si sale otra cosa:
 
 - `content-type: text/plain`: el Worker no está poniendo el tipo, y quien entre
   verá el código de la página. No siga: corra otra vez el punto 4 y avise.
@@ -383,15 +423,27 @@ cosa:
   servicio no atiende la comunidad. Revise las tres variables del servicio
   (punto 2) y que el punto 3 haya terminado bien. El registro del servicio
   (**Edge Functions → servicio → Logs**) dice cuál falta o está mal escrita.
-- 404 con `{"error":"no_existe"}` y sin `strict-transport-security`: el Worker no
-  reconoce la dirección. Revise `CODDVISOR_COMUNIDAD_ORIGEN` y corra otra vez
-  el punto 4. Su registro (**Workers & Pages → coddvisor-app → Logs**) dice por
-  qué.
+- 500 o más, con `content-type: text/html`: es el aviso «Algo falló de nuestro
+  lado». Lo más común es que la función no arranque (por ejemplo, le falta una
+  variable o un secreto) y responda Supabase en lugar del servicio. El registro
+  del servicio dice por qué; si no dice nada, mire el del Worker (abajo).
+- 404 con `content-type: application/json` y sin `content-security-policy` ni
+  `strict-transport-security`: el Worker no reconoce la dirección. Revise
+  `CODDVISOR_COMUNIDAD_ORIGEN` y corra otra vez el punto 4. Su registro
+  (**Workers & Pages → coddvisor-app → Logs**) dice por qué. El texto del error
+  va en el cuerpo, que este `curl` no muestra: se ve con el de abajo.
+
+```bash
+curl -s https://comunidad.coddvisor.com/espacios
+```
+
+Escribe el cuerpo, sin los encabezados: la página entera o, en el último caso
+de arriba, `{"error":"no_existe"}`.
 
 Abra `https://comunidad.coddvisor.com` en el navegador, en la computadora y en
-un celular. Tiene que verse la página de la comunidad, con su logo y sus
-colores. Si ve letras y signos (el código de la página), es el caso
-`text/plain` de arriba.
+un celular. Tiene que verse la página «La comunidad abre pronto» (ya abierta,
+la de la comunidad), con su logo y sus colores. Si ve letras y signos (el
+código de la página), es el caso `text/plain` de arriba.
 
 ```bash
 curl -sI https://comunidad.coddvisor.com/entrar/
@@ -525,7 +577,9 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
 ## Lo que decide usted
 
 - **El plan de Workers de 5 USD al mes, antes de abrir la comunidad** (paso 8.1).
-  Sin él, no se conecta `comunidad.coddvisor.com`.
+  Sin él, no se conecta `comunidad.coddvisor.com`. Con él, la alerta de gasto y
+  la mirada de los lunes del mismo paso, en vez de la alerta diaria de pedidos
+  que pedía la propuesta y que Cloudflare no tiene.
 - **Qué protege el tope diario.** El freno no lo protege: corre dentro del
   Worker, y lo que corta ya contó («Lo que el freno no protege», arriba). En el
   plan gratuito, 100 000 pedidos en un día dejan sin `/api` a todos los negocios
