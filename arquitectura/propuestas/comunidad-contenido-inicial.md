@@ -1355,7 +1355,10 @@ ventas. Si sus gastos son S/ 1,400 y sus ventas le dejan el 21.7 %, son 140,000
 215 al día. Si vende menos, pierde. Y si vende justo eso, no le queda nada para
 la casa. Para eso, sume a los gastos la ganancia que necesita antes de dividir.
 Lo que le dejan hoy sus ventas sale de su cuenta del mes. Es lo que vendió menos
-lo que le costó lo vendido, dividido entre lo que vendió, por 100.
+lo que le costó lo vendido, dividido entre lo que vendió, por 100. Si todavía no
+hace esa cuenta, empiece a anotar: con su primer mes lo tendrá. No use lo que
+necesita que le dejen: con ese porcentaje, la cuenta le devuelve lo que ya
+vende, y creería que le alcanza.
 
 Sale de: [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/).

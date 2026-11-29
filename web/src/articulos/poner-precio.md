@@ -94,6 +94,8 @@ Es la bodega de la guía [«¿Cuánto gana de verdad su negocio?»](/blog/cuanto
 
 Necesitaba S/ 3,000 y sus ventas le dejaron S/ 2,600: le faltan S/ 400 al mes. Tiene tres caminos: subir algunos precios, vender más o gastar menos.
 
+Si todavía no hace su cuenta del mes, no tiene este número. No lo necesita para poner sus precios: para eso le basta lo que cada venta tiene que dejarle. Cuando tenga su primer mes anotado, como explica la guía [«¿Cuánto gana de verdad su negocio?»](/blog/cuanto-gana/), haga también esta cuenta.
+
 **Ejemplo en un puesto de menú.** Vende 30 menús al día a S/ 10, y abre 26 días: 30 × 10 × 26 = S/ 7,800 al mes. Tiene S/ 1,500 de gastos y su familia necesita S/ 2,400. La cuenta: 1,500 + 2,400 = 3,900. Después, 3,900 ÷ 7,800 = 0.5, y 0.5 × 100 = 50. Cada menú tiene que dejarle la **mitad** de lo que cobra.
 
 El costo de cada producto no incluye lo que se le vence o se rompe, y eso también lo paga usted. A lo que se le vence o se rompe seguido, como el pan, la leche o los huevos, pídale un poco más. Si cocina, no hace falta: lo que bota, cocinado o sin cocinar, ya está en el costo del plato.
@@ -138,7 +140,7 @@ No todos los productos tienen que dejarle lo mismo. A lo que su cliente compara 
 
 ## ¿Cuánto tiene que vender para no perder?
 
-Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus ventas. Aquí el porcentaje se escribe entero, como 21.7 o 25: el 0.75 de la tabla es solo para sacar el precio.
+Multiplique sus gastos del mes por 100 y divídalos entre lo que le dejan hoy sus ventas, como lo sacó en el paso 2. Aquí el porcentaje se escribe entero, como 21.7: el 0.75 de la tabla es solo para sacar el precio.
 
 **Ejemplo.** La bodega tiene S/ 1,400 de gastos, y hoy sus ventas le dejan el 21.7 %. La cuenta: 1,400 × 100 = 140,000, y 140,000 ÷ 21.7 = **S/ 6,452** al mes. Divídalo entre los días que abre: con 30 días, son unos S/ 215 al día.
 
@@ -146,7 +148,11 @@ Si vende menos que eso, pierde: lo que le dejan sus ventas no alcanza para los g
 
 Por eso le conviene llegar al 25 %: con él, sus S/ 12,000 de hoy le alcanzan justo para los gastos y para la casa.
 
-**Si vende menú, hágalo en platos.** Divida sus gastos entre lo que le deja un plato. Si cada menú le deja S/ 5 y sus gastos son S/ 1,500: 1,500 ÷ 5 = 300 menús al mes. Si abre 26 días, son unos 12 al día. Con los S/ 2,400 de la casa: 1,500 + 2,400 = 3,900, y 3,900 ÷ 5 = 780 menús al mes. Entre 26 días, son 30 al día.
+**Haga esta cuenta con lo que le dejan hoy, no con lo que necesita que le dejen.** Con el 25 % de la bodega, la cuenta le devuelve lo que ya vende: 3,000 × 100 ÷ 25 = 12,000. Creería que le alcanza, y le faltan S/ 400 al mes.
+
+**Si vende menú, hágalo en platos.** Para esto no necesita la cuenta del mes. Divida sus gastos entre lo que le deja hoy un plato: su precio menos lo que le cuesta, como en el paso 1. El plato de la olla le cuesta S/ 5.33: a S/ 10, le deja 10 − 5.33 = 4.67. Con S/ 1,500 de gastos: 1,500 ÷ 4.67 = 321.1…, unos 322 menús al mes. Si abre 26 días, 322 ÷ 26 = 12.3…: unos 13 al día. Con los S/ 2,400 de la casa: 1,500 + 2,400 = 3,900, y 3,900 ÷ 4.67 = 835.1…: unos 836 menús al mes. Entre 26 días, 836 ÷ 26 = 32.1…: unos 33 al día.
+
+Hoy vende 30 al día: 30 × 26 = 780 menús, que le dejan 780 × 4.67 = 3,642.60. Le faltan 3,900 − 3,642.60 = 257.40: unos S/ 257 al mes. Para llegar, tiene que vender 33 al día, 3 más que hoy, o bajar el costo del plato, como en el paso 3.
 
 ## Cuando le suben el precio
 
