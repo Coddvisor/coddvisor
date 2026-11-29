@@ -261,10 +261,13 @@ export interface FuenteLeida {
   /** El día en que se verificó la versión de la guía que se usó, como AAAA-MM-DD, o null si la guía no se verifica. */
   readonly verificadaEl: string | null;
   /**
-   * Si la guía se verificó después: entonces la respuesta quedó para revisar y
-   * la guía tiene la versión al día (comunidad-contenido-inicial.md, «Atada a su guía»).
+   * Si la guía se verificó después (también por primera vez, si se citó sin
+   * fecha): entonces la respuesta quedó para revisar y la guía tiene la versión
+   * al día (comunidad-contenido-inicial.md, «Atada a su guía»).
    */
   readonly hayVersionNueva: boolean;
+  /** Si el sitio ya no publica la guía: se nombra sin enlace, y nunca como «al día». */
+  readonly archivada: boolean;
 }
 
 /** Lo que trae una publicación o una respuesta de una guía o del equipo: de dónde vino. */
@@ -333,9 +336,10 @@ async function fuentesDe(t: Transaccion, respuestas: readonly string[]): Promise
   const porRespuesta = new Map<string, FuenteLeida[]>();
   if (respuestas.length === 0) return porRespuesta;
   const filas = await t.consultar(`
-  select f.aporte_id::text as aporte_id, g.titulo, g.ruta, f.fecha_guia_verificada::text as fecha,
+  select f.aporte_id::text as aporte_id, g.titulo, g.ruta, f.fecha_guia_verificada::text as fecha, g.archivado_en is not null as archivada,
          exists (select 1 from comunidad.guia_verificada v
-                 where v.pais_codigo = f.pais_codigo and v.guia_codigo = f.guia_codigo and v.fecha_verificada > f.fecha_guia_verificada) as hay_version_nueva
+                 where v.pais_codigo = f.pais_codigo and v.guia_codigo = f.guia_codigo
+                   and (f.fecha_guia_verificada is null or v.fecha_verificada > f.fecha_guia_verificada)) as hay_version_nueva
   from comunidad.fuente f
   join comunidad.aporte a on a.id = f.aporte_id and a.numero_de_edicion = f.numero_de_edicion
   join comunidad.guia g on g.pais_codigo = f.pais_codigo and g.codigo = f.guia_codigo
@@ -344,7 +348,10 @@ async function fuentesDe(t: Transaccion, respuestas: readonly string[]): Promise
   for (const f of filas) {
     const id = texto(f, "aporte_id");
     const lista = porRespuesta.get(id) ?? [];
-    lista.push({ titulo: texto(f, "titulo"), ruta: texto(f, "ruta"), verificadaEl: textoONulo(f, "fecha"), hayVersionNueva: booleano(f, "hay_version_nueva") });
+    lista.push({
+      titulo: texto(f, "titulo"), ruta: texto(f, "ruta"), verificadaEl: textoONulo(f, "fecha"),
+      hayVersionNueva: booleano(f, "hay_version_nueva"), archivada: booleano(f, "archivada"),
+    });
     porRespuesta.set(id, lista);
   }
   return porRespuesta;

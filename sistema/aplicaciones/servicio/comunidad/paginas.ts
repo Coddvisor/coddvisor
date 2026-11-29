@@ -15,7 +15,7 @@
 import {
   armarHilo, escribirCursor, LIMITES_DE_LA_COMUNIDAD, negocioJuntoASusEspacios, VISTA_POR_OMISION, VISTAS,
   type Autor, type Caso, type Cursor, type Espacio, type EspacioDeLaPublicacion, type HiloEnLista, type HiloLeido, type Presentacion,
-  type Procedencia, type RamaDelHilo, type RespuestaLeida, type Vista,
+  type FuenteLeida, type Procedencia, type RamaDelHilo, type RespuestaLeida, type Vista,
 } from "#modulos/comunidad";
 import { cuando, decir, dondeVa, fecha, firmaDe, nombreDelEspacio, respuestas, sirvio, type FirmaVisible } from "./frases.ts";
 import { html, NADA, type Html } from "./html.ts";
@@ -367,29 +367,54 @@ function deLaBajada(c: Contexto, codigo: string): string | null {
 }
 
 /**
+ * Una frase del catálogo con pedazos de HTML adentro (un enlace): cada {nombre}
+ * de partes va en su lugar, y lo demás del texto, escapado. Así la frase entera
+ * vive en el catálogo y el código no pega pedazos ni signos (EX-19).
+ */
+function conPartes(c: Contexto, clave: ClaveDeTexto, partes: Readonly<Record<string, Html>>, valores: Readonly<Record<string, string>> = {}): Html {
+  const marcas = Object.fromEntries(Object.keys(partes).map((k) => [k, `{${k}}`]));
+  const trozos = d(c, clave, { ...valores, ...marcas }).split(/\{([a-z]+)\}/);
+  return html`${trozos.map((t, i) => (i % 2 === 1 ? partes[t] ?? NADA : html`${t}`))}`;
+}
+
+/** Una lista de pedazos unidos con las dos frases del catálogo: la de las del medio y la de la última. */
+function enLista(c: Contexto, items: readonly Html[], dos: ClaveDeTexto, mas: ClaveDeTexto): Html {
+  const [primero, ...resto] = items;
+  if (primero === undefined) return NADA;
+  return resto.reduce<Html>((antes, siguiente, i) => (i === resto.length - 1
+    ? conPartes(c, dos, { primera: antes, ultima: siguiente })
+    : conPartes(c, mas, { antes, siguiente })), primero);
+}
+
+/**
  * «Sale de» de una respuesta de ejemplo: cada guía de su última edición, en
- * orden, con el día en que se verificó la versión que se usó. Si una guía se
- * verificó después, el aviso de la respuesta vieja, con el enlace a la guía al
- * día (comunidad-contenido-inicial.md, «Atada a su guía»). Las guías viven en el
- * sitio: su dirección lleva el origen del sitio.
+ * orden, con el día en que se verificó la versión que se usó. Si alguna guía se
+ * verificó después, el aviso de la respuesta vieja, con el enlace a cada una
+ * (comunidad-contenido-inicial.md, «Atada a su guía»). Las guías viven en el
+ * sitio: su dirección lleva el origen del sitio. Una que el sitio ya no publica
+ * se nombra sin enlace y nunca se anuncia como al día.
  */
 function saleDe(c: Contexto, procedencia: Procedencia): Html {
   if (procedencia.origen !== "contenido_inicial" || procedencia.fuentes.length === 0) return NADA;
-  const enlace = (f: { readonly titulo: string; readonly ruta: string }): Html => html`<a class="enlace-en-el-texto" href="${c.sitio}${f.ruta}">${f.titulo}</a>`;
+  const nombre = (f: FuenteLeida): Html => (f.archivada ? html`${f.titulo}` : html`<a class="enlace-en-el-texto" href="${c.sitio}${f.ruta}">${f.titulo}</a>`);
   const elDia = (iso: string | null): string | null => (iso === null ? null : fecha(c.textos, iso));
-  const guias = procedencia.fuentes.map((f, i) => {
+  const guias = procedencia.fuentes.map((f) => {
     const dia = elDia(f.verificadaEl);
-    return html`${i === 0 ? NADA : html`; `}${enlace(f)}${dia === null ? NADA : html`, ${d(c, "comunidad.hilo.sale-de.verificada", { fecha: dia })}`}`;
+    return dia === null ? nombre(f) : conPartes(c, "comunidad.hilo.sale-de.verificada", { guia: nombre(f) }, { fecha: dia });
   });
-  const vieja = procedencia.fuentes.find((f) => f.hayVersionNueva);
-  const diaDeLaVieja = vieja === undefined ? null : elDia(vieja.verificadaEl);
-  let aviso: Html = NADA;
-  if (vieja !== undefined && diaDeLaVieja !== null) {
-    // {guia} queda en el texto para poner ahí el enlace; la fecha ya va escrita.
-    const [antes = "", despues = ""] = d(c, "comunidad.hilo.respuesta-vieja", { fecha: diaDeLaVieja, guia: "{guia}" }).split("{guia}");
-    aviso = html`<p class="aviso-vieja">${antes}${enlace(vieja)}${despues}</p>`;
-  }
-  return html`<p class="origen">${d(c, "comunidad.hilo.sale-de")} ${guias}.</p>${aviso}`;
+  const linea = html`<p class="origen">${conPartes(c, "comunidad.hilo.sale-de", { guias: enLista(c, guias, "comunidad.hilo.sale-de.dos", "comunidad.hilo.sale-de.mas") })}</p>`;
+  const viejas = procedencia.fuentes.filter((f) => f.hayVersionNueva && !f.archivada);
+  if (viejas.length === 0) return linea;
+  // La fecha de la respuesta: la de la versión más vieja que se usó de esas guías.
+  const fechas = viejas.map((f) => f.verificadaEl).filter((x): x is string => x !== null).sort();
+  const dia = elDia(fechas[0] ?? null);
+  const lista = enLista(c, viejas.map((f) => conPartes(c, "comunidad.hilo.respuesta-vieja.guia", { guia: nombre(f) })),
+    "comunidad.hilo.respuesta-vieja.dos", "comunidad.hilo.respuesta-vieja.mas");
+  const varias = viejas.length > 1;
+  const aviso = dia === null
+    ? conPartes(c, varias ? "comunidad.hilo.respuesta-vieja.sin-fecha.varias" : "comunidad.hilo.respuesta-vieja.sin-fecha.una", { guias: lista })
+    : conPartes(c, varias ? "comunidad.hilo.respuesta-vieja.varias" : "comunidad.hilo.respuesta-vieja.una", { guias: lista }, { fecha: dia });
+  return html`${linea}<p class="aviso aviso-vieja">${aviso}</p>`;
 }
 
 function origenDe(c: Contexto, procedencia: Procedencia): Html {
