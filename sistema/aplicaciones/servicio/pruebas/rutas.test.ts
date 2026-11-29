@@ -333,3 +333,30 @@ describe("continuar con Google", () => {
     assert.equal(m.proveedor.simularGoogle(new URL(`${ORIGEN}/prueba/google?redirect_to=https://otro.test/x&state=s&code_challenge=d`), ORIGEN), null);
   });
 });
+
+describe("las páginas de la comunidad, detrás de la misma puerta", () => {
+  const conComunidad = (puerta = puertaSinWorker) => crearManejador({
+    piezas: m.piezas, proveedor: m.proveedor, origen: ORIGEN, captcha: m.captcha, puerta,
+    comunidad: async (pedido) => await Promise.resolve(new Response(`comunidad ${new URL(pedido.url).pathname}`)),
+  });
+
+  it("lo que trae el camino de la comunidad va a sus páginas, con el camino entero", async () => {
+    const r = await conComunidad()(new Request(new URL("/comunidad/hilo/x", ORIGEN)));
+    assert.equal(await r.text(), "comunidad /comunidad/hilo/x");
+    assert.equal(await (await conComunidad()(new Request(new URL("/comunidad", ORIGEN)))).text(), "comunidad /comunidad");
+    // Un camino que solo empieza parecido no es de la comunidad.
+    assert.equal((await conComunidad()(new Request(new URL("/comunidades", ORIGEN)))).status, 404);
+  });
+
+  it("sin el Worker, ni la comunidad responde: la puerta va antes", async () => {
+    const r = await conComunidad(async () => await Promise.resolve(null))(new Request(new URL("/comunidad/", ORIGEN)));
+    assert.equal(r.status, 403);
+    assert.deepEqual(await r.json(), { error: "sin_repartidor" });
+  });
+
+  it("sin la comunidad configurada, su camino no existe", async () => {
+    const r = await m.manejador(new Request(new URL("/comunidad/", ORIGEN)));
+    assert.equal(r.status, 404);
+    assert.deepEqual(await r.json(), { error: "no_existe" });
+  });
+});

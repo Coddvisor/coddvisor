@@ -51,13 +51,17 @@ inventario, contabilidad. Cada módulo tiene:
 Nadie usa a ventas ni a compras: están arriba de todo. Ningún módulo de negocio
 usa a `comunidad`: la comunidad no lee nada de los negocios, y de identidad usa
 solo la cuenta (si está activa, por `identidad.cuenta_activa`). Sus tablas son de
-la clase `comun` (02-base-de-datos.md). Hoy vive solo en la base: sus tablas, su
-esquema y sus puertas; el código que las llama llega con la etapa 2 (cambio del
-27-nov-2026, etapa 1 de la comunidad). La identidad vive en la
+la clase `comun` (02-base-de-datos.md). Vive en la base (sus tablas, su esquema
+y sus puertas) y, desde la etapa 2, en `modulos/comunidad/`, que lee lo que
+muestran sus páginas y llama a sus puertas firmando como el servicio (cambios
+del 27-nov-2026, etapa 1, y del 28-nov-2026, etapa 2 de la comunidad). La identidad vive en la
 base (sus tablas, en el esquema `identidad` y en el plano de control, y sus
 puertas, que son funciones de la base) y en `modulos/identidad/`, que verifica
 el pase de Supabase, firma como el servicio y llama a esas puertas. La puerta que abre un negocio (`identidad.abrir_negocio`)
-le pide a `configuracion` que anexe el rubro elegido (`configuracion.anotar_rubro`):
+le pide a `configuracion` que anexe el rubro elegido (`configuracion.anotar_rubro`),
+y la que anota lo que la persona escribió al elegir «Otro»
+(`identidad.detallar_rubro`) le pide que lo anexe en su libro
+(`configuracion.anotar_detalle_del_rubro`, desde el 28-nov-2026):
 por eso identidad usa a configuracion, y configuracion no usa a identidad
 (cambio del 26-nov-2026, abrir un negocio). La contabilidad no
 llama a ningún módulo de negocio: cada uno le entrega el hecho, y el motor
@@ -89,13 +93,18 @@ sistema/
                             con el portero, decir el negocio abierto en palabras, abrir
                             un negocio nuevo y firmar como el servicio. Con WebCrypto:
                             corre en Node y en Deno.
-    configuracion/          Lo que se elige al abrir un negocio: los rubros (suyos) y los
+    comunidad/              Lo que lee la comunidad para sus páginas: las listas, un hilo, la
+                            búsqueda y los espacios; cómo se presenta cada perfil, solo por
+                            comunidad.descripcion_de; y sus puertas firmadas.
+    configuracion/          Lo que se elige al abrir un negocio: los rubros (suyos), en el
+                            orden de cada país con o sin número tributario, y los
                             regímenes, que lee del núcleo (nucleo.regimen_tributario) para
                             ofrecerlos, sin ser su dueño.
   aplicaciones/
     servicio/               El programa del servidor. Hoy: la conexión con la base,
                             cómo entra una persona y sus rutas bajo /api (rutas/),
-                            hechas con Request y Response para Node y para Deno.
+                            hechas con Request y Response para Node y para Deno, y
+                            las páginas de la comunidad (comunidad/), que arma él.
     oficina/                Las páginas del navegador. Hoy: entrar, el segundo paso,
                             elegir negocio, abrir un negocio y un inicio provisional. HTML, CSS y poco
                             JavaScript, sin construir; Cloudflare las servirá tal cual.
@@ -106,6 +115,7 @@ sistema/
                             (textos/es-PE.json). Los colores siguen en marca/colores.css.
   herramientas/
     probar-entrar/          El modo de prueba local de entrar. Solo para la computadora.
+    probar-comunidad/       El modo de prueba local de la comunidad. Solo para la computadora.
     migrador/               El camino de las migraciones a la base real y la ceremonia de
                             la llave del portero, que corre GitHub Actions. Su guía: LEEME.md.
     repartidor/             El despliegue del repartidor con Wrangler, que corre GitHub Actions,
@@ -119,6 +129,14 @@ Las páginas de entrar viven en `aplicaciones/oficina/` y no en el servicio
 (cambio del 26-nov-2026): desde que el panel se arma en el navegador
 (`donde-corre-el-sistema.md`, decisión 2), el servicio solo entrega datos y las
 pantallas son archivos fijos. Las rutas que ellas llaman sí son del servicio.
+
+La comunidad es la excepción: sus páginas las arma el servicio
+(`aplicaciones/servicio/comunidad/`), porque Google tiene que leerlas sin correr
+programas (comunidad-etapa-2.md, sección 11). Se arman con el mismo catálogo de
+textos, por una copia en TypeScript que una prueba compara con el JSON, y sus
+estilos son un archivo fijo más (`aplicaciones/oficina/comunidad/comunidad.css`).
+Sus pruebas revisan lo mismo que las de la oficina. (Cambio del 28-nov-2026,
+aprobado con la propuesta de la etapa 2.)
 
 `supabase/` es un **arranque**, no una capa (cambio de frontera del 26-nov-2026,
 proveedor de cuentas real; lo aprueba el fundador): Supabase exige el archivo de

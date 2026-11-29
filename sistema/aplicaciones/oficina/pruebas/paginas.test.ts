@@ -3,12 +3,15 @@
 // punto medio ni frases largas (EX-02), un solo botón ámbar por pantalla
 // (EX-10), objetivos táctiles de 48 px (EX-18), colores solo por su papel y con
 // contraste AA en claro y en oscuro (EX-17, EX-18), y poco JavaScript (EX-20).
+// También, que sus programas no usen lo que la página no tiene en el celular
+// más viejo que se admite (Chrome y WebView 80).
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { LIMITES_DE_CONFIGURACION } from "#modulos/configuracion";
 
 const OFICINA = fileURLToPath(new URL("../", import.meta.url));
 const SISTEMA = path.resolve(OFICINA, "../..");
@@ -32,11 +35,19 @@ const roles = [...leer(SISTEMA, "base-de-datos/migraciones/20261126180200_identi
 
 /** Los rubros y los regímenes de los catálogos de la base: cada uno necesita su nombre en el catálogo de textos. */
 const sqlDe = (archivo: string): string => leer(SISTEMA, "base-de-datos/migraciones", archivo);
-const rubros = [...sqlDe("20261126231200_configuracion_rubros.sql").matchAll(/\('([a-z_]+)', \d+\)/g)].map((m) => m[1] ?? "");
+// Los ocho del 26-nov-2026 (con «servicios», que se archivó y sigue en el catálogo) y los seis del 28-nov-2026.
+const rubros = ["20261126231200_configuracion_rubros.sql", "20261128231000_rubros_con_detalle_y_orden.sql"]
+  .flatMap((archivo) => [...sqlDe(archivo).matchAll(/\('([a-z_]+)', \d+\)/g)].map((m) => m[1] ?? ""));
+/** Los rubros que ofrece el Perú con RUC y sin RUC (configuracion.orden_del_rubro), en su orden. */
+const ordenDelPeru = (conRuc: boolean): string[] =>
+  [...sqlDe("20261128231100_paquete_peru_orden_de_rubros.sql").matchAll(/\('PE', (true|false), '([a-z_]+)', \d+\)/g)]
+    .filter((m) => m[1] === String(conRuc)).map((m) => m[2] ?? "");
 const regimenes = [...sqlDe("20261126231100_paquete_peru_regimenes.sql").matchAll(/\('([A-Z]{2})', '([a-z_]+)', \d+, '[0-9-]+'\)/g)].map((m) => `${(m[1] ?? "").toLowerCase()}.${m[2] ?? ""}`);
 
 /** Las familias de claves que se eligen por un dato (el código del rol, del rubro o del régimen). */
-const FAMILIAS = ["rol.", "rubro.", "regimen."];
+// Los textos de la comunidad los usan las páginas que arma el servicio: los revisa
+// aplicaciones/servicio/comunidad/pruebas/textos.test.ts.
+const FAMILIAS = ["rol.", "rubro.", "regimen.", "comunidad."];
 const CLAVE = /^(?:marca|comun|entrar|segundo|negocios|inicio|pronto|abrir|app|rol)\.[a-z0-9.-]+$/;
 
 const sinCodigo = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
@@ -63,7 +74,8 @@ describe("el catálogo de textos (EX-19)", () => {
   it("los programas no escriben HTML armado ni frases: solo textContent con texto() del catálogo", () => {
     for (const { archivo, js } of programas) {
       assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(/, archivo);
-      assert.doesNotMatch(js, /textContent\s*=\s*["'`]/, archivo);
+      // Vaciar un lugar con textContent = "" sí: no escribe nada.
+      assert.doesNotMatch(js, /textContent\s*=\s*(?!(?:""|''|``)\s*;)["'`]/, archivo);
     }
   });
 
@@ -73,8 +85,14 @@ describe("el catálogo de textos (EX-19)", () => {
   });
 
   it("cada rubro y cada régimen de la base tiene su nombre en el catálogo", () => {
-    assert.equal(rubros.length, 8);
+    assert.equal(rubros.length, 14);
     assert.deepEqual(rubros.filter((r) => !(`rubro.${r}` in catalogo)), []);
+    // Los trece que ofrece el Perú, en las dos listas (decisión del fundador del 28-nov-2026).
+    for (const conRuc of [true, false]) {
+      const lista = ordenDelPeru(conRuc);
+      assert.equal(lista.length, 13, String(conRuc));
+      assert.deepEqual(lista.filter((r) => !(`rubro.${r}` in catalogo)), [], String(conRuc));
+    }
     assert.equal(regimenes.length, 4);
     assert.deepEqual(regimenes.filter((r) => !(`regimen.${r}` in catalogo)), []);
   });
@@ -89,6 +107,24 @@ describe("el catálogo de textos (EX-19)", () => {
       assert.ok(!valor.includes("\u00b7"), clave);
       assert.equal(valor, valor.trim(), clave);
       for (const frase of valor.split(/[.!?:]\s/)) assert.ok(frase.split(/\s+/).length <= 25, `${clave}: ${frase}`);
+    }
+  });
+});
+
+describe("el celular más viejo que se admite (Chrome y WebView 80)", () => {
+  // tsconfig.navegador.json frena lo que llegó a JavaScript después de ES2020,
+  // pero no lo que llegó a la página: sus tipos (DOM) son los de hoy. Esto es lo
+  // de la página que llegó después de Chrome 80 y ya se usó o es fácil de usar.
+  const DESPUES_DE_CHROME_80: ReadonlyArray<readonly [RegExp, string]> = [
+    [/\.replaceChildren\(/, "replaceChildren (Chrome 86): para vaciar, textContent = \"\""],
+    [/\bstructuredClone\(/, "structuredClone (Chrome 98)"],
+    [/\bAbortSignal\.timeout\(/, "AbortSignal.timeout (Chrome 103)"],
+  ];
+
+  it("los programas no usan lo que la página no tiene en Chrome 80", () => {
+    assert.ok(programas.length > 5);
+    for (const { archivo, js } of programas) {
+      for (const [patron, que] of DESPUES_DE_CHROME_80) assert.doesNotMatch(js, patron, `${archivo}: ${que}`);
     }
   });
 });
@@ -195,11 +231,34 @@ describe("abrir un negocio", () => {
   });
 
   it("lo que se escribe no lleva name: si el formulario se enviara solo, el RUC no iría en la dirección", () => {
-    for (const id of ["ruc", "local", "distrito"]) {
+    for (const id of ["ruc", "detalle", "local", "distrito"]) {
       const campo = new RegExp(`<input id="${id}"[^>]*>`).exec(abrir)?.[0] ?? "";
       assert.ok(campo !== "", id);
       assert.doesNotMatch(campo, /\bname=/, id);
     }
+  });
+
+  // «¿A qué se dedica?» se muestra solo con un rubro que lo permite: lo dice el
+  // dato pideDetalle de cada rubro, nunca su código (decisión del 28-nov-2026).
+  it("el campo de «¿A qué se dedica?» nace escondido, con su ayuda, y con el largo que acepta la base", () => {
+    assert.match(abrir, /<div class="campo" id="campo-detalle" hidden>\s*<label for="detalle" data-texto="abrir.rubro.detalle">/);
+    const campo = /<input id="detalle"[^>]*>/.exec(abrir)?.[0] ?? "";
+    assert.match(campo, /aria-describedby="nota-detalle"/);
+    assert.equal(Number(/minlength="(\d+)"/.exec(campo)?.[1]), LIMITES_DE_CONFIGURACION.largoMinimoDelDetalleDelRubro);
+    assert.equal(Number(/maxlength="(\d+)"/.exec(campo)?.[1]), LIMITES_DE_CONFIGURACION.largoMaximoDelDetalleDelRubro);
+    assert.match(catalogo["abrir.rubro.detalle-nota"] ?? "", /^Por ejemplo/);
+    assert.match(catalogo["abrir.error.detalle-corto"] ?? "", /\{minimo\}/);
+  });
+
+  it("el programa no nombra ningún rubro: la lista y el campo salen de los datos", () => {
+    // La página y sus decisiones sobre los rubros (entrar/rubros.js, que prueba pruebas/rubros.test.ts).
+    const deLaPagina = (nombre: string): string => programas.find((p) => p.archivo === path.join("entrar", nombre))?.js ?? "";
+    const [pagina, decisiones] = [deLaPagina("abrir.js"), deLaPagina("rubros.js")];
+    assert.match(pagina, /from "\.\/rubros\.js"/);
+    for (const js of [pagina, decisiones]) assert.deepEqual(rubros.filter((r) => js.includes(`"${r}"`) || js.includes(`'${r}'`)), []);
+    assert.match(decisiones, /pideDetalle/);
+    assert.match(pagina, /rubrosSinIdentificador/);
+    assert.match(decisiones, /rubrosSinIdentificador/);
   });
 
   it("cada grupo de respuestas se nombra con su pregunta", () => {

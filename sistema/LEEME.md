@@ -45,7 +45,8 @@ un aviso amarillo, «Modo de prueba», con las cuentas y el código.
   El QR es de ejemplo: no lo escanee; confirme con `123456`. Luego vienen las
   cuatro preguntas: si tiene RUC (pruebe `20600000005` o `10123456781`; con
   `20600000004` el dígito verificador no cuadra), su régimen (solo con RUC), a qué
-  se dedica y el nombre de su negocio. «Crear mi negocio» lo crea y entra a su inicio
+  se dedica (trece rubros, en otro orden si no tiene RUC; con «Otro» aparece un
+  campo para escribirlo, si quiere) y el nombre de su negocio. «Crear mi negocio» lo crea y entra a su inicio
   sin pedir otra vez el código: la sesión ya hizo el segundo paso al inscribir la app.
 - «Olvidé mi contraseña» y los códigos de respaldo llevan a una página que dice
   que llegan pronto. Los códigos de respaldo todavía no existen: la pantalla de
@@ -65,6 +66,24 @@ real del servicio (`CODDVISOR_*`) o señales de un despliegue. Otro puerto:
 La sesión va en una cookie `__Host-` con `Secure`. Chrome, Edge y Firefox la
 aceptan en `http://localhost`; si su navegador no guarda la sesión (algunas
 versiones de Safari), use uno de esos.
+
+## Cómo ver la comunidad en su computadora
+
+Como se verá en `comunidad.coddvisor.com` al abrir para leer. Dentro de
+`sistema/`:
+
+```bash
+npm run probar:comunidad
+```
+
+Abra **http://localhost:8081**. Hay gente de muestra que pregunta, responde,
+marca «Me sirvió», elige la respuesta que le sirvió, retira lo suyo y publica
+sin firma, por las mismas puertas que usará el servicio: doce bodegas de
+Arequipa (su negocio se muestra, porque lo comparten al menos 10) y una botica
+de Lima (su negocio no se muestra entero: no alcanza el mínimo). Las páginas son
+las del producto; delante hay un servidor de Node que hace lo del Worker de
+Cloudflare. Tiene el mismo candado que el modo de prueba de entrar. Ctrl+C lo
+cierra y la base desaparece.
 
 ## Cómo comprobar que todo está en orden
 
@@ -104,14 +123,17 @@ dentro de Node (con PGlite) y desaparece al terminar.
 | `contratos/caja/`                         | Lo que la caja y el servidor se dicen. Está en **borrador** |
 | `contratos/caja/vectores/` y `candado.json` | Los casos que fijan el contrato, y su huella              |
 | `paquetes/pe/`                            | El paquete del Perú: la revisión del RUC (11 números, su inicio y su dígito verificador). Los módulos y las aplicaciones no lo importan: lo reciben como un `PaqueteDePais` del núcleo |
-| `modulos/configuracion/`                  | Lo que se puede elegir al abrir un negocio: los rubros y los regímenes de un país, leídos de sus catálogos |
+| `modulos/configuracion/`                  | Lo que se puede elegir al abrir un negocio: los rubros de un país, en su orden con RUC y sin RUC, y sus regímenes, leídos de sus catálogos |
+| `modulos/comunidad/`                      | Lo que la comunidad lee para sus páginas (las tres vistas por cursor, un hilo, la búsqueda y los espacios), cómo se presenta cada perfil, solo por `comunidad.descripcion_de`, y sus puertas firmadas (el caso de lo sin firma y la tanda). Su puerta es `publico.ts` |
 | `modulos/identidad/`                      | Verificar el pase de Supabase (ES256) y firmar como el servicio, con WebCrypto, que traen igual Node y Deno; llamar a las puertas de identidad para entrar y leer el negocio abierto. Su puerta es `publico.ts` |
 | `aplicaciones/servicio/`                  | El programa del servidor: la conexión con la base (transacción por pedido, con la sesión limpia antes de terminarla, y el controlador de Postgres en `base/postgres.ts`), la configuración del entorno, cómo entra una persona y sus rutas bajo `/api` (`rutas/`), escritas con Request y Response para correr igual en Node y en una función de Supabase |
+| `aplicaciones/servicio/comunidad/`        | Las páginas de la comunidad, que arma el servicio en el servidor para que Google las lea: HTML que escapa todo lo que escribe una persona (`html.ts`), sus frases y la copia de sus textos del catálogo (`textos.ts`, que arma `herramientas/textos-de-la-comunidad.mjs`) |
 | `aplicaciones/oficina/`                   | Las páginas del sistema en el navegador. Hoy: entrar, el segundo paso, inscribir la app de códigos (con su código QR, hecho en `comun/qr.js` sin librerías), elegir negocio, abrir un negocio con Google y sus preguntas, y un inicio provisional. HTML, CSS y poco JavaScript, sin construir |
 | `diseno/`                                 | Lo que comparten las pantallas: las medidas (`medidas.css`) y el catálogo de textos (`textos/es-PE.json`). Los colores siguen en `marca/colores.css` |
 | `aplicaciones/servicio/proveedor/`        | El proveedor de cuentas real: Supabase Auth por su API HTTP, con `fetch` y sin librerías (contraseña, Google con PKCE, el segundo paso y su inscripción, renovar y salir). Se prueba contra un Supabase Auth falso (`pruebas/supabase-falso.ts`) |
 | `supabase/`                               | Lo que pide Supabase para desplegar: `config.toml` y el arranque del servicio como función (`functions/servicio/index.ts`, en Deno). Su guía, con los pasos del panel: `supabase/LEEME.md` |
 | `herramientas/probar-entrar/`             | El modo de prueba local de entrar (`npm run probar:entrar`): solo para esta computadora |
+| `herramientas/probar-comunidad/`          | El modo de prueba local de la comunidad (`npm run probar:comunidad`), con el mismo candado |
 | `herramientas/migrador/`                  | El migrador que lleva las migraciones nuevas a la base real, con su registro (`control.migracion_aplicada`), y la ceremonia de la llave del portero. Los corre GitHub Actions (`.github/workflows/migraciones.yml` y `llave-del-portero.yml`). Su guía: `LEEME.md` |
 | `herramientas/desplegar/`                 | El despliegue de la función del servicio en Supabase, que corre GitHub Actions (`.github/workflows/desplegar-servicio.yml`, con su candado de Deno en `candado-de-deno.yml`). Su guía: `LEEME.md` |
 | `base-de-datos/migraciones/`              | Cada cambio de la base, con fecha en el nombre. Solo se agregan archivos |

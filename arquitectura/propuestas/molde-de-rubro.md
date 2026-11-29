@@ -14,6 +14,15 @@ tabla de `catalogo`.
 > cambio de la línea de perfiles de 03 sigue pendiente, como dice «Lo que pide
 > cambiar en las bases», punto 2. Las plantillas de esta página todavía no
 > existen.
+>
+> **Nota del 28-nov-2026 (decisión del fundador):** la pregunta pasa a trece
+> rubros, con los códigos de antes y seis nuevos (`distribuidora`,
+> `taller_que_fabrica`, `venta_por_redes`, `taller_mecanico`,
+> `puesto_de_mercado` y `peluqueria`); «Servicios» se archiva. El orden es un
+> dato de cada país, con RUC y sin RUC (`configuracion.orden_del_rubro`), y al
+> elegir «Otro» la persona puede escribir a qué se dedica
+> (`configuracion.detalle_del_rubro`). Cada rubro nuevo propondrá su plantilla
+> cuando exista; hasta entonces, como los demás, es solo la respuesta.
 
 ## El problema, en la tienda
 
