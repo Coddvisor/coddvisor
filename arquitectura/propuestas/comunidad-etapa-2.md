@@ -889,7 +889,9 @@ comunidad». La lista de la propuesta era esta:
    dirección única de cada página para Google; la tercera, adonde llevan las
    guías, el libro de reclamaciones y la privacidad del pie. Después, abra
    `comunidad.coddvisor.com`: si no se ve, una de las tres está mal escrita, y
-   el registro del servicio dice cuál.
+   el registro del servicio dice cuál. Dos más, opcionales, encienden la copia de
+   las preguntas de las guías (sección 10): `CODDVISOR_SITIO_BASE_DIRECCION` y
+   `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA` (`sistema/herramientas/desplegar/LEEME.md`).
 
 ## 21. Lo que cambió con la revisión de la primera solicitud
 

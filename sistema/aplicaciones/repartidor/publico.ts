@@ -1,6 +1,7 @@
 /**
  * La puerta del repartidor, y también su archivo de entrada: Cloudflare llama
- * al `fetch` del objeto que se exporta por defecto (la configuración del Worker
+ * al `fetch` del objeto que se exporta por defecto con cada pedido, y a su
+ * `scheduled` con cada vuelta del reloj (la configuración del Worker
  * la arma herramientas/repartidor/construir.ts y lo nombra como `main`).
  * Ninguna otra capa la importa (capas.json); la usan el armado del despliegue
  * y las pruebas.

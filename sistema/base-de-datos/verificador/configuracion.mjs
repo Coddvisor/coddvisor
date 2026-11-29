@@ -362,6 +362,10 @@ export const configuracion = {
     'comunidad.tomar_la_copia_de_guias': ['coddvisor_app'],
     'comunidad.terminar_la_copia_de_guias': ['coddvisor_app'],
     'comunidad.tambien_de_guia': ['coddvisor_app'],
+    // Una pregunta copiada cuyo cambio del sitio no entró espera fuera de
+    // circulación, sin su texto, hasta que entre (revisión del aviso de
+    // privacidad, #162). Solo el servicio, con su firma.
+    'comunidad.apartar_de_guia': ['coddvisor_app'],
   },
 
   // BD-05. Quién pregunta el permiso de quien actúa. Solo la entrada de abajo
