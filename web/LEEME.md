@@ -131,7 +131,7 @@ en `/blog/<nombre>/`, con el mismo molde (`src/pages/blog/[slug].astro`). El
 Para agregar uno: copie el borrador aprobado a `src/articulos/`, sin las notas
 internas, y complete su encabezado: `titulo`, `resumen`, `categoria`,
 `lectura`, `publicada`, `verificada`, `cierre` (la única mención de Coddvisor),
-`enlaces` (una lista de herramientas a las que lleva) y `fuentes`. Si el tema tiene fecha de fin, sume
+`enlaces` (una lista de herramientas a las que lleva) y `fuentes` (vea «Las fuentes de una guía», más abajo). Si el tema tiene fecha de fin, sume
 `vence` y `vencido`: desde el día siguiente el artículo muestra ese aviso
 arriba y el blog lo marca «Terminó», aunque nadie vuelva a publicar el sitio.
 
@@ -162,6 +162,31 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
 | Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
+| Cuando SUNAT cambie el Reglamento de Comprobantes de Pago, y cada vez que se verifique una guía que lo cita | `pruebas/normas-por-capitulo.json`: abrir los PDF de su carpeta y ver que cada artículo siga en su capítulo. Poner la fecha en `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |
+
+## Las fuentes de una guía
+
+Cada fuente del encabezado es un par: `norma` dice la norma y su artículo, y `enlace`, dónde leerla.
+
+SUNAT publica algunas normas en un PDF por capítulo. Para esas, el enlace va al PDF que trae el
+artículo citado:
+
+```yaml
+fuentes:
+  - norma: "Reglamento de Comprobantes de Pago, art. 15: hasta S/ 5, el comprobante es facultativo"
+    enlace: "https://www.sunat.gob.pe/legislacion/comprob/regla/capituloIV.pdf"
+```
+
+- Primero la norma y después su artículo: «art. 15» o «arts. 4 y 8». Un numeral o un inciso va con
+  su palabra: «num. 1», «inc. 3.10».
+- Una fuente por norma y por capítulo. Si cita artículos de dos capítulos, van en dos fuentes.
+- Un enlace en el texto de una guía o de una página lleva la cita en su propio texto:
+  `[Reglamento de Comprobantes de Pago, art. 15](https://www.sunat.gob.pe/legislacion/comprob/regla/capituloIV.pdf)`.
+- Una mención sin artículo enlaza el índice de la norma.
+
+`pruebas/fuentes.test.mjs` falla si un enlace no lleva al capítulo de su artículo, y dice cuál es.
+Qué artículos trae cada PDF está en `pruebas/normas-por-capitulo.json`. Hoy trae solo el Reglamento
+de Comprobantes de Pago: los enlaces de las demás normas se revisan a mano.
 
 ## Una página nueva
 
