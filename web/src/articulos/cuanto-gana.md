@@ -57,14 +57,14 @@ Use el cuaderno abierto. En la página de la izquierda va lo del negocio, y en l
 | Día | Vendí | Compré mercadería | Pagué gastos |
 |---|---|---|---|
 | 1 | 402.00 | | 12.00 bolsas |
-| 2 | 385.50 | 350.00 | 6.00 hielo |
-| 3 | 418.00 | | 85.00 luz |
+| 2 | 385.50 | 350.00 | 10.00 pasajes |
+| 3 | 418.00 | | 240.00 luz |
 
 **Página de la derecha: lo que se llevan a la casa**
 
 | Día | Plata | Productos |
 |---|---|---|
-| 1 | 50.00 | 8.50 |
+| 1 | 50.00 | 8.50 aceite |
 | 2 | | |
 | 3 | 40.00 | |
 
