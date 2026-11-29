@@ -7,7 +7,10 @@
 import Base from '../layouts/Base.astro';
 import { fechaLarga } from '../datos/herramientas';
 import { AVISO_VIGENTE_DESDE } from '../../servidor/privacidad.js';
-// PENDIENTE antes de publicar: razón social y RUC de quien es responsable de los datos (servidor/titular.js).
+// PENDIENTE antes de abrir la comunidad: quién es responsable de los datos y su domicilio
+// (servidor/titular.js; reglamento de la Ley 29733, art. 6.1.1). La empresa todavía no está constituida:
+// se llena con la persona natural o con la empresa. Mientras esté vacío, el aviso muestra solo el
+// nombre de siempre y el correo, sin dar por hecha una razón social ni un RUC.
 import { titular, nombreLegal } from '../../servidor/titular.js';
 
 const vigente = AVISO_VIGENTE_DESDE;

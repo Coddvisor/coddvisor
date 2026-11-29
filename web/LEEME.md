@@ -466,7 +466,10 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    en la comunidad**: desde que se aplica, cualquiera puede bajar todas las publicadas, también las
    que pasan de las 20 que muestra cada guía. Lo dice desde la versión `2026-11-29.3` del aviso (o la
    que lleve `servidor/privacidad.js` si se publicó otro día): el sitio con esa versión tiene que estar
-   publicado antes de aplicar esta migración. **Y antes, lo que pide la ley para copiar a otra base**
+   publicado antes de aplicar esta migración, y con quién es responsable de los datos y su domicilio
+   en `servidor/titular.js` (reglamento de la Ley 29733, art. 6.1.1). Hoy está vacío porque la empresa
+   todavía no está constituida: se llena con la persona natural o con la empresa, y el aviso lo muestra
+   solo. **Y antes, lo que pide la ley para copiar a otra base**
    (reglamento de la Ley 29733, D.S. 016-2024-JUS): inscribir o modificar en el Registro Nacional de
    Protección de Datos Personales el banco de datos de las preguntas y el de la comunidad (arts. 42.1
    y 44), y comunicar a la autoridad el envío de datos a Brasil (art. 21.2). Desde que se aplica, la
