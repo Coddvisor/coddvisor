@@ -113,16 +113,19 @@ Reglas de toda herramienta:
    navegador, para probar lo que ve la persona y el orden de sus mensajes, y
    revisa que lo que el programa busca exista en la página.
 7. **Los montos están en un solo lugar: `montos.js`.** Ahí viven la regla de
-   la coma decimal, el lector de montos, el formato de soles y el número grande
-   que cuenta hasta su valor. Cada cuenta toma de ahí sus piezas y ninguna
+   la coma decimal, el lector de montos del IGV y las laborales, el formato de
+   soles y el número grande que cuenta hasta su valor. Cada cuenta toma de ahí sus piezas y ninguna
    tiene copia propia. Antes eran copias, y la misma falla apareció tres veces
    (#135). Toda página de herramientas carga `montos.js` antes que su cuenta.
    Si no llega, la cuenta no se registra y la pantalla dice «No cargó la
    cuenta», como cuando no llega la cuenta misma: nunca queda a medias. Lo que
    decide cada herramienta se queda en su cuenta: el cierre de caja lee el
    signo menos y distingue un casillero vacío de un 0, y el inventario no
-   acepta un costo mal escrito. `pruebas/montos.test.mjs` revisa que ninguna
-   herramienta tenga su copia y que cada página cargue `montos.js` primero.
+   acepta un costo mal escrito. Quitar el «S/» de delante todavía cambia de un
+   lector a otro. `pruebas/montos.test.mjs` revisa que cada página cargue
+   `montos.js` primero, con «defer», y busca en las demás herramientas las
+   huellas de las copias de antes. Es una red, no un juez: una copia escrita
+   de otra forma la atrapa la revisión del cambio.
 
 Orden acordado: cierre de caja → IGV → gratificación → vacaciones → CTS →
 costo real de un integrante.

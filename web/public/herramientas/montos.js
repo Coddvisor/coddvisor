@@ -14,15 +14,18 @@
 
    Aquí va solo lo que usan dos herramientas o más. Lo que decide cada una se queda en su cuenta: el
    cierre de caja lee el signo menos y distingue un casillero vacío de un 0, y el inventario no acepta
-   lo que no sea un monto. Las dos leen la coma con la misma regla (M.conPunto). */
+   lo que no sea un monto. Las dos leen la coma con la misma regla (M.conPunto). Quitar el «S/» de
+   delante todavía cambia de un lector a otro: el IGV y las laborales quitan «S/», el cierre también
+   «S/.», y el inventario no lo acepta. */
 (function (raiz) {
   'use strict';
   var M = {};
 
   /* ---------- Leer lo escrito ---------- */
   /** La regla de la coma decimal (EX-13): la coma es de miles solo si la siguen grupos de tres cifras
-      («1,500» y «1,500.50»); si no, es la coma decimal («12,50» es 12.50). Recibe lo escrito ya sin
-      espacios ni «S/», y lo devuelve con punto decimal y sin comas de miles. */
+      («1,500» y «1,500.50»); si no, es la coma decimal («12,50» es 12.50). Recibe lo escrito sin
+      espacios y solo mira las comas: lo demás, como un «S/» delante, lo deja como está, y cada lector
+      decide qué hacer con eso. Devuelve el texto con punto decimal y sin comas de miles. */
   M.conPunto = function (s) {
     return /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
   };
