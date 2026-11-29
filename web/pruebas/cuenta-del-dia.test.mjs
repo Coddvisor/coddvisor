@@ -13,9 +13,11 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
-// Se carga el archivo tal cual lo recibe el navegador.
+// Se carga el archivo tal cual lo recibe el navegador: después de montos.js, como en la página.
 const espacio = {};
-vm.runInNewContext(readFileSync(new URL('../public/herramientas/cuenta-del-dia.js', import.meta.url), 'utf8'), { window: espacio });
+for (const archivo of ['montos.js', 'cuenta-del-dia.js']) {
+  vm.runInNewContext(readFileSync(new URL(`../public/herramientas/${archivo}`, import.meta.url), 'utf8'), { window: espacio });
+}
 const C = espacio.CoddvisorCuentaDelDia;
 
 // Soles → céntimos, para escribir los casos como los escribe la guía.

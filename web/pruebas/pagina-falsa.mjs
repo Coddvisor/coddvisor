@@ -20,11 +20,15 @@ const PAGINAS = new URL('../src/pages/herramientas/', import.meta.url);
 // Números entre 0 y 1 que parecen al azar y salen siempre en el mismo orden.
 const serie = () => { let x = 1; return () => (x = (x * 9301 + 49297) % 233280) / 233280; };
 
-/** Corre un programa de public/herramientas/ tal cual lo recibe el navegador, sin página, y devuelve
-    su window: ahí deja sus cuentas (window.CoddvisorIgv, window.CoddvisorLaboral...). `ventana` es lo
-    que la página le deja antes (CODDVISOR_MINIMAS...). */
-export function cargar(archivo, ventana = {}) {
-  vm.runInNewContext(readFileSync(new URL(archivo, HERRAMIENTAS), 'utf8'), { window: ventana }, { filename: archivo });
+/** Corre programas de public/herramientas/ tal cual los recibe el navegador, sin página, y devuelve
+    su window: ahí dejan sus cuentas (window.CoddvisorIgv, window.CoddvisorLaboral...). `archivos` es
+    uno o la lista en el orden de la página: «['montos.js', 'igv-cuenta.js']». `ventana` es lo que la
+    página les deja antes (CODDVISOR_MINIMAS...). */
+export function cargar(archivos, ventana = {}) {
+  const contexto = vm.createContext({ window: ventana });
+  for (const archivo of [].concat(archivos)) {
+    vm.runInContext(readFileSync(new URL(archivo, HERRAMIENTAS), 'utf8'), contexto, { filename: archivo });
+  }
   return ventana;
 }
 

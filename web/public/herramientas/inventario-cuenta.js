@@ -1,6 +1,7 @@
 /* Coddvisor, herramientas gratis: la cuenta del conteo de inventario por talla y color, en UN solo lugar.
-   La pantalla es public/herramientas/inventario.js: arma la hoja, guarda lo escrito y pinta. Las
-   pruebas cargan este archivo tal cual (web/pruebas/inventario.test.mjs).
+   La pantalla es public/herramientas/inventario.js: arma la hoja, guarda lo escrito y pinta. Lee la coma
+   y escribe los soles con montos.js, que la página carga antes. Las pruebas cargan los dos archivos tal
+   cual (web/pruebas/inventario.test.mjs).
 
    Un modelo es { id, nombre, costo, tallas, colores, c }. costo va en céntimos, o null si no se anotó.
    c guarda cada celda con la clave color + SEP + talla: { n: lo que contó, d: lo que debería haber },
@@ -14,23 +15,26 @@
    - No toca la página ni cambia los modelos que recibe. */
 (function (raiz) {
   'use strict';
+  // Sin montos.js no hay cuenta: no se registra, y la hoja dice «No cargó la cuenta».
+  var M = raiz.CoddvisorMontos;
+  if (!M) return;
   var V = {};
   V.SEP = '\u0001';
   V.MAX = 30; // tallas o colores por modelo: más que eso ya no es un modelo, son varios
 
   /* ---------- Números ---------- */
-  /** Lo escrito → céntimos. Vacío → null; lo que no es un monto con hasta dos decimales → NaN. */
+  /** Lo escrito → céntimos. Vacío → null; lo que no es un monto con hasta dos decimales → NaN. Es más
+      estricto que el lector del IGV a propósito: un costo mal escrito se avisa, no se adivina. La coma
+      se lee con la regla de montos.js (M.conPunto). */
   V.centimos = function (texto) {
     var s = String(texto || '').trim().replace(/\s/g, '');
     if (s === '') return null;
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else s = s.replace(',', '.');
+    s = M.conPunto(s);
     if (!/^\d+(\.\d{0,2})?$/.test(s)) return NaN;
     return Math.round(parseFloat(s) * 100);
   };
-  V.soles = function (c) {
-    return 'S/ ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
+  /** 123450 → «S/ 1,234.50», escrito por montos.js. */
+  V.soles = M.soles;
   /** Solo enteros desde 0. Se toman las cifras del comienzo: «3,5» es 3 (no 35) y «-4» queda vacío.
       Vacío = null, que no es lo mismo que 0. */
   V.entero = function (texto) {

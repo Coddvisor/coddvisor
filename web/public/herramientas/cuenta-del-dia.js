@@ -10,6 +10,8 @@
    - Todo monto entra y sale en céntimos (números enteros). Un casillero vacío entra como null, porque
      «no lo escribió» no es lo mismo que «escribió 0», como un cajón que abrió vacío.
    - No toca la página: recibe montos y devuelve montos, estados y lo que hay que decir.
+   - Lee la coma y escribe los soles con montos.js, que la página carga antes. Sin ese archivo, esta
+     cuenta no se registra y la hoja dice «No cargó la cuenta».
    - La venta del día es lo vendido en efectivo, por el celular (Yape, Plin y transferencias), con
      tarjeta y al fiado, ya sin las devoluciones. Lo que entró y no es venta nunca la cambia.
 
@@ -49,9 +51,12 @@
      se lleva, en lo que fió. */
 (function (raiz) {
   'use strict';
+  var M = raiz.CoddvisorMontos;
+  if (!M) return;
   var C = {};
 
-  /* Lo escrito → céntimos. Vacío → null. Acepta «12,50», «12.5», «S/ 12.50», «S/. 12.50» y «1,234.50».
+  /* Lo escrito → céntimos. Vacío → null. Acepta «12,50», «12.5», «S/ 12.50», «S/. 12.50» y «1,234.50»;
+     la coma se lee con la regla de montos.js (M.conPunto).
      El signo menos vale solo en las ventas de la hoja (conSigno): la guía pone ahí las devoluciones
      con un menos, y el total puede quedar negativo. En los demás casilleros, «−62» en «Salió del
      cajón» quiere decir que salieron 62: se lee sin el signo. Lo que no es un número cuenta como 0. */
@@ -61,21 +66,18 @@
     var s = sinSigno(String(texto == null ? '' : texto).replace(/\s/g, '')).replace(/^s\/\.?/i, '');
     s = sinSigno(s);
     if (s === '') return null;
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else s = s.replace(',', '.');
-    var n = parseFloat(s);
+    var n = parseFloat(M.conPunto(s));
     if (!isFinite(n)) return 0;
     var c = Math.round(Math.abs(n) * 100);
     return menos && conSigno && c > 0 ? -c : c;
   };
 
-  /* 123456 → «1,234.56» y «S/ 1,234.56»; con signo cuando se pide. */
-  C.numero = function (c) {
-    return (c < 0 ? '−' : '') + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
+  /* 123456 → «1,234.56» y «S/ 1,234.56», escritos por montos.js. Lo negativo lleva «−» delante, y con
+     conSigno lo positivo lleva «+»: así la hoja dice si sobra o falta. */
+  C.numero = function (c) { return (c < 0 ? '−' : '') + M.numero(Math.abs(c)); };
   C.soles = function (c, conSigno) {
     var signo = c < 0 ? '− ' : (conSigno && c > 0 ? '+ ' : '');
-    return signo + 'S/ ' + C.numero(Math.abs(c));
+    return signo + M.soles(Math.abs(c));
   };
 
   function cero(x) { return x == null ? 0 : x; }

@@ -15,8 +15,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
-// La cuenta, tal cual la recibe el navegador.
-const I = cargar('igv-cuenta.js').CoddvisorIgv;
+// La cuenta, tal cual la recibe el navegador: después de montos.js, como en la página.
+const I = cargar(['montos.js', 'igv-cuenta.js']).CoddvisorIgv;
 const PAGINA = readFileSync(new URL('../src/pages/herramientas/igv.astro', import.meta.url), 'utf8');
 // Lo que lee la persona en la guía, sin las etiquetas: «S/ 118 ÷ 1.18 = <b>S/ 100</b>» se lee sin <b>.
 const GUIA = PAGINA.replace(/<[^>]+>/g, '');
@@ -155,7 +155,7 @@ test('lo escrito se lee como lo escribe una persona', () => {
 // La página trae escritas las cifras de 2026 para quien todavía no carga el programa: la página falsa
 // abre ese año, con lo que la página trae elegido y lo que trae oculto.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['igv-cuenta.js', 'igv.js'], formulario: 'igv', hoy: '2026-11-28T12:00:00',
+  archivos: ['montos.js', 'igv-cuenta.js', 'igv.js'], formulario: 'igv', hoy: '2026-11-28T12:00:00',
   campos: { monto: '118.00' }, elegidos: { incluye: 'si', tasa: 'general' },
   ocultos: ['[data-r="aviso-anio"]', '[data-c="sin-factura"]'], ...opciones,
 });

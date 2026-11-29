@@ -101,14 +101,24 @@ Reglas de toda herramienta:
    cierre de caja está en `cuenta-del-dia.js`, la del IGV en `igv-cuenta.js`,
    las laborales en `laboral.js` y la del inventario en `inventario-cuenta.js`.
    `laboral.js` trae además las piezas de pantalla que comparten las
-   laborales (el número que cuenta, «S/ 0.00» sin la cuenta de antes, la
-   ficha de los botones). Cada pantalla lee los campos, pide la cuenta, decide
-   qué mensaje sale y pinta. Las pruebas de cada herramienta están en
+   laborales («S/ 0.00» sin la cuenta de antes, la ficha de los botones).
+   Cada pantalla lee los campos, pide la cuenta, decide qué mensaje sale y
+   pinta. Las pruebas de cada herramienta están en
    `pruebas/<herramienta>.test.mjs`: cargan la cuenta tal cual la recibe el
    navegador, y en las laborales cada cifra esperada sale de la norma que cita
    la página. `pruebas/pagina-falsa.mjs` corre la pantalla en Node, sin
    navegador, para probar lo que ve la persona y el orden de sus mensajes, y
    revisa que lo que el programa busca exista en la página.
+7. **Los montos están en un solo lugar: `montos.js`.** Ahí viven la regla de
+   la coma decimal, el lector de montos, el formato de soles y el número grande
+   que cuenta hasta su valor. Cada cuenta toma de ahí sus piezas y ninguna
+   tiene copia propia. Antes eran copias, y la misma falla apareció tres veces
+   (#135). Toda página de herramientas carga `montos.js` antes que su cuenta.
+   Si no llega, la cuenta no se registra y la pantalla dice «No cargó la
+   cuenta», como cuando no llega la cuenta misma: nunca queda a medias. Lo que
+   decide cada herramienta se queda en su cuenta: el cierre de caja lee el
+   signo menos y distingue un casillero vacío de un 0, y el inventario no
+   acepta un costo mal escrito.
 
 Orden acordado: cierre de caja → IGV → gratificación → vacaciones → CTS →
 costo real de un integrante.

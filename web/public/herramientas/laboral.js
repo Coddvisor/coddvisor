@@ -9,29 +9,28 @@
    - Régimen: 'general' | 'pequena' | 'micro'. Quien ya trabajaba antes de la inscripción en el
      REMYPE se calcula como 'general' (eso lo decide cada página con regimenEfectivo).
    - La remuneración mínima sale de src/datos/laboral.ts (la página la deja en window.CODDVISOR_MINIMAS).
+   - Los montos (leer lo escrito, escribirlo en soles y el número que cuenta) son los de montos.js, que
+     la página carga antes. Sin ese archivo, esta cuenta no se registra y la página dice «No cargó la
+     cuenta».
    Las normas de cada regla están en la guía de cada página. */
 (function () {
   'use strict';
+  var M = window.CoddvisorMontos;
+  if (!M) return;
   var L = {};
 
   /* ---------- Números ---------- */
   /** Lo escrito → céntimos, como lo escribe una persona (EX-13): «1500,50», «1500.50», «1,500.50» y
-      «S/ 1,500.50» son lo mismo. La coma es de miles solo si van grupos de tres cifras («1,500»); si
-      no, es la coma decimal. Es la regla del IGV y del cierre de caja. 0 si no es un monto. */
-  L.centimos = function (t) {
-    var s = String(t == null ? '' : t).replace(/\s/g, '').replace(/^s\//i, '');
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else s = s.replace(',', '.');
-    var n = parseFloat(s);
-    return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
-  };
+      «S/ 1,500.50» son lo mismo. Es el lector de montos.js, el mismo del IGV. 0 si no es un monto. */
+  L.centimos = M.centimos;
   L.entero = function (t, max) {
     var n = parseInt(String(t == null ? '' : t).trim(), 10);
     if (!isFinite(n) || n < 0) return 0;
     return max != null ? Math.min(n, max) : n;
   };
-  L.numero = function (c) { return (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-  L.soles = function (c) { return 'S/ ' + L.numero(c); };
+  /** 123450 → «1,234.50» y «S/ 1,234.50», escritos por montos.js. */
+  L.numero = M.numero;
+  L.soles = M.soles;
 
   /* ---------- Fechas ---------- */
   L.MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -239,43 +238,17 @@
   };
 
   /* ---------- Piezas de la página (iguales en todas las calculadoras) ---------- */
-  var menos = false;
-  try { menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
-  /** El número grande cuenta hasta su valor. Cada cuenta lleva su propia ficha: si otra cuenta o un
-      texto (L.escribir) toma el número mientras cuenta, la anterior se detiene sin escribir. Pero si
-      la cuenta que va ya va hacia ese mismo valor, sigue: al tocar un botón, el navegador avisa dos
-      veces («input» y «change»), y la segunda no debe cortarla. Es lo mismo que hacen el IGV y el
-      cierre de caja. */
-  L.contar = function (el, c) {
-    if (menos || !animados) { el.textContent = L.soles(c); return; }
-    var antes = animados.get(el);
-    if (antes && antes.hasta === c) return;
-    var desde = antes ? antes.hasta : c;
-    var esta = { hasta: c };
-    animados.set(el, esta);
-    if (desde === c) { el.textContent = L.soles(c); return; }
-    var t0 = performance.now();
-    (function paso(ahora) {
-      if (animados.get(el) !== esta) return;
-      var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = L.soles(Math.round(desde + (c - desde) * e));
-      if (p < 1) requestAnimationFrame(paso);
-    })(t0);
-  };
-  /** Escribe un texto en el número grande («S/ 0.00» cuando no corresponde) y detiene la cuenta que
-      iba, para que no lo pise. */
-  L.escribir = function (el, texto) {
-    if (animados) animados.delete(el);
-    el.textContent = texto;
-  };
+  /** El número grande cuenta hasta su valor, y L.escribir pone un texto y detiene la cuenta que iba,
+      para que no lo pise. Son los de montos.js, los mismos del IGV y del cierre de caja. */
+  L.contar = M.contar;
+  L.escribir = M.escribir;
   /** Cuando no hay monto: el número grande en «S/ 0.00» y el porqué. Debajo no queda la cuenta de
       antes: se ocultan la de un régimen ([data-uno]) y la de los tres ([data-tres]). */
   L.sinMonto = function (form, grande, frase) {
-    L.escribir(grande, 'S/ 0.00');
+    L.escribir(grande, L.soles(0));
     form.querySelector('[data-r="frase"]').textContent = frase;
     var barra = document.querySelector('[data-barra-n]');
-    if (barra) barra.textContent = 'S/ 0.00';
+    if (barra) barra.textContent = L.soles(0);
     ['[data-uno]', '[data-tres]'].forEach(function (s) { var x = form.querySelector(s); if (x) x.hidden = true; });
   };
   /** La ficha blanca de los botones de un toque se desliza hasta el elegido. */

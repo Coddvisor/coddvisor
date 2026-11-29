@@ -1,6 +1,7 @@
 /* Coddvisor, herramientas gratis: la cuenta del IGV de una venta, en UN solo lugar.
    La pantalla es public/herramientas/igv.js: lee lo que escribe la persona, pide aquí la cuenta y la
-   pinta. Las pruebas cargan este archivo tal cual (web/pruebas/igv.test.mjs).
+   pinta. Los montos se leen y se escriben con montos.js, que la página carga antes. Las pruebas cargan
+   los dos archivos tal cual (web/pruebas/igv.test.mjs).
 
    Promete:
    - Los montos entran y salen en céntimos y las tasas en centésimas de punto (18 % = 1800), todo
@@ -17,6 +18,9 @@
    que la página avise en vez de adivinar. */
 (function (raiz) {
   'use strict';
+  // Sin montos.js no hay cuenta: no se registra, y la pantalla dice «No cargó la cuenta».
+  var M = raiz.CoddvisorMontos;
+  if (!M) return;
   var I = {};
 
   // Año → tasas en centésimas de punto. Al cambiar la norma, se cambia SOLO esta tabla.
@@ -75,17 +79,12 @@
   I.pideDni = function (total) { return total > I.LIMITE_DNI; };
 
   /* ---------- Números ---------- */
-  /** Texto escrito → céntimos. Acepta coma o punto como decimal, comas de miles y el «S/» delante
-      (EX-13). 0 si no es un monto. */
-  I.centimos = function (texto) {
-    var s = String(texto || '').replace(/\s/g, '').replace(/^s\//i, '');
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else s = s.replace(',', '.');
-    var n = parseFloat(s);
-    return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
-  };
-  I.numero = function (c) { return (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-  I.soles = function (c) { return 'S/ ' + I.numero(c); };
+  /** Texto escrito → céntimos (EX-13), con el lector de montos.js: coma o punto como decimal, comas de
+      miles y el «S/» delante. 0 si no es un monto. */
+  I.centimos = M.centimos;
+  /** 123450 → «1,234.50» y «S/ 1,234.50», escritos por montos.js. */
+  I.numero = M.numero;
+  I.soles = M.soles;
   /** 1550 → «15.5 %». */
   I.pct = function (p) { return String(p / 100).replace(/\.0+$/, '') + ' %'; };
   /** Entre cuánto se divide un precio con IGV: 1800 → «1.18», 1050 → «1.105». */

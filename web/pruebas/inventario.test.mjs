@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cargar, paginaFalsa, faltanEnLaPagina, guardadoFalso } from './pagina-falsa.mjs';
 
-const V = cargar('inventario-cuenta.js').CoddvisorInventario;
+const V = cargar(['montos.js', 'inventario-cuenta.js']).CoddvisorInventario;
 const SEP = V.SEP;
 // Un modelo como lo guarda la página: cada celda, por su color y su talla.
 const modelo = (nombre, costo, tallas, colores, contado, deberia) =>
@@ -111,7 +111,7 @@ test('el archivo para Excel: una fila por celda, con la diferencia y su valor', 
 // ---------- La pantalla, en una página falsa ----------
 
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['inventario-cuenta.js', 'inventario.js'], formulario: 'inventario', hoy: '2026-11-28T10:00:00',
+  archivos: ['montos.js', 'inventario-cuenta.js', 'inventario.js'], formulario: 'inventario', hoy: '2026-11-28T10:00:00',
   campos: { sede: '', quien: '', fecha: '', ver: false }, ocultos: ['[data-sugiere]', '[data-r="nota-costo"]'], ...opciones,
 });
 // Una celda de la hoja que pintó el programa, para tocarla: la página falsa no arma el HTML, así que el
@@ -164,7 +164,7 @@ test('la pantalla: los dos modelos del ejemplo nunca salen con el mismo id', () 
   // crean en la misma milésima: una de cada mil veces salían con el mismo id, y el segundo bloque no
   // se podía contar (lo escrito iba al primer modelo). Con un azar que siempre da lo mismo, se ve.
   const p = paginaFalsa({
-    archivos: ['inventario-cuenta.js', 'inventario.js'], formulario: 'inventario', hoy: '2026-11-28T10:00:00',
+    archivos: ['montos.js', 'inventario-cuenta.js', 'inventario.js'], formulario: 'inventario', hoy: '2026-11-28T10:00:00',
     campos: { sede: '', quien: '', fecha: '', ver: false }, azar: () => 0.5,
   });
   p.de('[data-accion="ejemplo"]').oyentes.click[0]();

@@ -1,7 +1,8 @@
 /* Herramienta gratis: IGV de una venta.
    Todo ocurre en el navegador: no se envía nada a ningún servidor.
-   La cuenta y las tasas por año están en igv-cuenta.js (CoddvisorIgv): aquí solo se leen los campos
-   y se pinta. Si el año del visitante no está en la tabla, la página lo dice en vez de adivinar.
+   La cuenta y las tasas por año están en igv-cuenta.js (CoddvisorIgv), y el número grande que cuenta,
+   en montos.js (CoddvisorMontos): aquí solo se leen los campos y se pinta. Si el año del visitante no
+   está en la tabla, la página lo dice en vez de adivinar.
 
    Además de la cuenta: botones de un toque (con una ficha que se desliza), montos de ejemplo,
    la barra «suyo / SUNAT», la cuenta escrita con los números de la persona, «Copiar resultado»,
@@ -11,8 +12,9 @@
   var I = window.CoddvisorIgv;
   var form = document.getElementById('igv');
   if (!form) return;
-  // La cuenta llega en otro archivo (igv-cuenta.js). Si no llegó, la página no puede responder: se dice qué
-  // hacer, como en el cierre de caja, en vez de dejar a la vista las cifras del ejemplo.
+  // La cuenta llega en otro archivo (igv-cuenta.js), que se registra solo si llegó montos.js. Si no llegó,
+  // la página no puede responder: se dice qué hacer, como en el cierre de caja, en vez de dejar a la vista
+  // las cifras del ejemplo.
   if (!I) {
     form.querySelector('[data-r="igv"]').textContent = '—';
     form.querySelector('[data-r="frase"]').textContent = 'No cargó la cuenta. Revise su conexión a internet y vuelva a cargar la página.';
@@ -23,8 +25,7 @@
   var tasasAnio = I.tasas(anio);
   var conocido = tasasAnio.conocido;
   var soles = I.soles, numero = I.numero, pct = I.pct, divisor = I.divisor;
-  var menos = false;
-  try { menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var M = window.CoddvisorMontos;
 
   var $ = function (s) { return form.querySelector(s); };
   var r = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
@@ -32,32 +33,6 @@
   function elegido(nombre) {
     var el = form.querySelector('input[name="' + nombre + '"]:checked');
     return el ? el.value : '';
-  }
-
-  /* Un número que cuenta hasta su valor. Cada cuenta lleva su propia ficha: si otra cuenta o un
-     texto (el del Nuevo RUS) toma el número mientras cuenta, la anterior se detiene sin escribir. Pero
-     si la cuenta que va ya va hacia ese mismo valor, sigue: al tocar un botón, el navegador avisa dos
-     veces («input» y «change»), y la segunda no debe cortar la cuenta que empezó la primera. */
-  var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function contar(el, c) {
-    if (menos || !animados) { el.textContent = soles(c); return; }
-    var antes = animados.get(el);
-    if (antes && antes.hasta === c) return;
-    var desde = antes ? antes.hasta : c;
-    var esta = { hasta: c };
-    animados.set(el, esta);
-    if (desde === c) { el.textContent = soles(c); return; }
-    var t0 = performance.now();
-    (function paso(ahora) {
-      if (animados.get(el) !== esta) return;
-      var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = soles(Math.round(desde + (c - desde) * e));
-      if (p < 1) requestAnimationFrame(paso);
-    })(t0);
-  }
-  function escribir(el, texto) {
-    if (animados) animados.delete(el);
-    el.textContent = texto;
   }
 
   /* La ficha blanca de los botones de un toque se desliza hasta el elegido. */
@@ -102,7 +77,9 @@
 
     // Resultado.
     r('et').textContent = !t ? 'Nuevo RUS' : 'De esta venta, es de la SUNAT';
-    if (!t) escribir(r('igv'), 'No cobra IGV'); else contar(r('igv'), igv);
+    // El número grande cuenta hasta el IGV (montos.js). En el Nuevo RUS, el texto detiene la cuenta que
+    // iba, para que no lo pise: el caso de la #125.
+    if (!t) M.escribir(r('igv'), 'No cobra IGV'); else M.contar(r('igv'), igv);
     r('frase').textContent = vacio ? (t ? 'Escriba el precio de una venta y verá cuánto es del IGV.' : 'Escriba el precio de una venta.')
       : (!t ? 'El cliente paga ' + soles(total) + '. Usted paga su cuota fija del Nuevo RUS.'
         : (incluye ? 'De los ' + soles(total) + ' que paga el cliente, ' + soles(base) + ' son suyos.'

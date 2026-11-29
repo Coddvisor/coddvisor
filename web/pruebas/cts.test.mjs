@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { minimas } from '../src/datos/laboral.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
-const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+const L = cargar(['montos.js', 'laboral.js'], { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
 const PAGINA = readFileSync(new URL('../src/pages/herramientas/cts.astro', import.meta.url), 'utf8');
 const GUIA = PAGINA.replace(/<[^>]+>/g, '');
 const S = (soles) => Math.round(soles * 100);
@@ -123,7 +123,7 @@ test('quien no cumple un mes al cerrar el semestre no recibe depósito: va con e
 
 // La página falsa abre el 28 de noviembre de 2026, dentro del semestre de noviembre a abril.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
+  archivos: ['montos.js', 'laboral.js', 'cts.js'], formulario: 'cts', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', ingreso: '2027-01-10', cese: '2027-03-20', horas4: true, asignacion: false, extras3: false, antes: false },
   elegidos: { regimen: 'general', modo: 'completo' },
   ocultos: ['[data-tres]', '[data-antes]', '[data-f="ingreso"]', '[data-f="cese"]'], ...opciones,

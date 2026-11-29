@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { minimas } from '../src/datos/laboral.ts';
 import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
 
-const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+const L = cargar(['montos.js', 'laboral.js'], { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
 const PAGINA = readFileSync(new URL('../src/pages/herramientas/gratificacion.astro', import.meta.url), 'utf8');
 const GUIA = PAGINA.replace(/<[^>]+>/g, '');
 const S = (soles) => Math.round(soles * 100);
@@ -104,7 +104,7 @@ test('quien ya trabajaba antes de la inscripción en el REMYPE conserva el régi
 
 // La página falsa abre el 28 de noviembre de 2026: la gratificación de diciembre de 2026, con su mínima.
 const pagina = (opciones = {}) => paginaFalsa({
-  archivos: ['laboral.js', 'gratificacion.js'], formulario: 'grati', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
+  archivos: ['montos.js', 'laboral.js', 'gratificacion.js'], formulario: 'grati', ventana: { CODDVISOR_MINIMAS: minimas }, hoy: '2026-11-28T10:00:00',
   campos: { sueldo: '1500.00', personas: '1', asignacion: false, extras3: false, eps: false, antes: false },
   elegidos: { regimen: 'general', meses: '6' }, ocultos: ['[data-tres]', '[data-antes]'], ...opciones,
 });

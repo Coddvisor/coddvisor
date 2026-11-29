@@ -2,7 +2,8 @@
    Todo ocurre en el navegador de la persona: no se envía nada a ningún servidor.
 
    La cuenta vive en cuenta-del-dia.js, que es la misma de las guías del blog, con lo que hay que decir
-   de cada resultado. Este archivo solo lee la hoja, le pide la cuenta y la muestra.
+   de cada resultado, y el número que cuenta, en montos.js. Este archivo solo lee la hoja, le pide la
+   cuenta y la muestra.
 
    Lo que muestra:
    - El resultado de toda la hoja: el peor de los dos cuadres, el del cajón y el del celular. Si la
@@ -21,7 +22,8 @@
   if (!form) return;
   var C = window.CoddvisorCuentaDelDia;
   if (!C) {
-    // La cuenta llega en otro archivo. Si no llegó, la hoja no puede responder: se dice qué hacer.
+    // La cuenta llega en otro archivo, que se registra solo si llegó montos.js. Si no llegó, la hoja no
+    // puede responder: se dice qué hacer.
     var aviso = form.querySelector('[data-r="veredicto"]'), linea = form.querySelector('[data-r="linea"]');
     if (aviso) aviso.textContent = 'No cargó la cuenta';
     if (linea) linea.textContent = 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.';
@@ -56,28 +58,13 @@
   function solesO(c) { return c == null ? '—' : C.soles(c); }
   function numeroO(c) { return c == null ? '—' : C.numero(c); }
 
-  /* Un número que cuenta hasta su valor (sin animación si se pidió menos movimiento). Cada cuenta lleva
-     su propia ficha: si otra cuenta o el «—» toman el número mientras cuenta, la anterior se detiene
-     sin escribir. Si ya va hacia ese mismo valor, sigue. Es lo mismo que hacen el IGV y las laborales
-     (laboral.js). */
-  var animados = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function contar(el, c, conSigno) {
+  /* El número que cuenta hasta su valor es el de montos.js, el mismo del IGV y las laborales, escrito
+     con C.soles («− S/» si es negativo). Un monto que todavía no se puede sacar muestra «—», y
+     M.escribir detiene la cuenta que iba, para que no lo pise. */
+  var M = window.CoddvisorMontos;
+  function contar(el, c) {
     if (!el) return;
-    if (c == null) { if (animados) animados.delete(el); el.textContent = '—'; return; }
-    if (menos || !animados) { el.textContent = C.soles(c, conSigno); return; }
-    var antes = animados.get(el);
-    if (antes && antes.hasta === c) return;
-    var desde = antes ? antes.hasta : c;
-    var esta = { hasta: c };
-    animados.set(el, esta);
-    if (desde === c) { el.textContent = C.soles(c, conSigno); return; }
-    var t0 = performance.now();
-    (function paso(ahora) {
-      if (animados.get(el) !== esta) return;
-      var p = Math.min(1, (ahora - t0) / 450), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = C.soles(Math.round(desde + (c - desde) * e), conSigno);
-      if (p < 1) requestAnimationFrame(paso);
-    })(t0);
+    if (c == null) M.escribir(el, '—'); else M.contar(el, c, C.soles);
   }
 
   /* Lo que dice la hoja impresa de un cuadre: CUADRA, SOBRAN 10.00, FALTAN 10.00 o REVISAR. */

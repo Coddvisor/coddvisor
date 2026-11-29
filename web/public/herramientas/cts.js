@@ -97,7 +97,7 @@
     if (noSabe) {
       ['general', 'pequena', 'micro'].forEach(function (g) {
         var x = ctsPara(g, d);
-        r('t-' + g).textContent = x ? L.soles(x.total) : 'S/ 0.00';
+        r('t-' + g).textContent = L.soles(x ? x.total : 0);
         r('t-' + g + '-det').textContent = x ? 'Base ' + L.soles(x.base) : 'No corresponde';
       });
       var g0 = ctsPara('general', d);
