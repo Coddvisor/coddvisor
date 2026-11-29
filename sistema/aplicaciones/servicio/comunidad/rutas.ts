@@ -23,13 +23,13 @@
 import type { Firmador } from "#modulos/identidad";
 import {
   buscar, casos, leerCursorDeLaVista, leerHilo, leerVista, LIMITES_DE_LA_COMUNIDAD, listarEspacios, listarHilos, listarParaElMapa, permiteLeer,
-  presentaciones, sacarUnaDeLaTanda, type Autor, type Espacio, type HiloEnLista, type Vista,
+  presentaciones, sacarUnaDeLaTanda, espaciosDeCadaPerfil, type Autor, type Espacio, type HiloEnLista, type RespuestaLeida, type Vista,
 } from "#modulos/comunidad";
 import type { Transaccion } from "#nucleo";
 import { prestar, type Repartidor } from "../base/conexion.ts";
 import { nombreDelEspacio } from "./frases.ts";
 import type { Html } from "./html.ts";
-import { mapaDelSitio, robots } from "./mapa.ts";
+import { mapaDelSitio, robots, type LoDelMapa as LoDeLaLista } from "./mapa.ts";
 import {
   CAMINOS, espaciosDelIndice, PARAMETROS, paginaCerrada, paginaDeBuscar, paginaDeEspacios, paginaDeError, paginaDeInicio, paginaDelEspacio,
   paginaDelHilo, paginaDeNoExiste, paginaFuera, type Busqueda, type Contexto, type Firmas, type Lista,
@@ -143,6 +143,17 @@ function quienesFirman(cosas: readonly { readonly id: string; readonly autor: Au
 
 const deLaLista = (hilos: readonly HiloEnLista[]) => hilos.map((h) => ({ id: h.raiz, autor: h.autor, esPublicacion: true }));
 
+/**
+ * Lo que queda a la vista de un hilo cuya publicación se retiró (sección 5): las
+ * respuestas de los demás. Lo que respondió quien publicó (su mismo perfil, o
+ * «Quien preguntó» en lo sin firma) se calla como lo retirado: queda su lugar
+ * solo si otros le respondieron. Retirar es no querer que se vea lo suyo.
+ */
+function soloLoDeLosDemas(respuestas: readonly RespuestaLeida[], quienPublico: Autor): readonly RespuestaLeida[] {
+  const esSuya = (r: RespuestaLeida): boolean => r.autor.autoria === "quien_pregunto" || (quienPublico.perfil !== null && r.autor.perfil === quienPublico.perfil);
+  return respuestas.map((r) => (esSuya(r) ? { ...r, texto: null, enCirculacion: false } : r));
+}
+
 /** Una página, todavía sin su contexto: así la de un fallo se arma igual, sin haber leído nada. */
 type Pagina = { readonly estado: number; readonly pagina: (c: Contexto) => Html; readonly guardar: boolean };
 
@@ -205,6 +216,7 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     const { perfiles, sinFirma } = quienesFirman(cosas);
     return {
       presentaciones: perfiles.length === 0 ? new Map() : await presentaciones(t, perfiles),
+      espaciosDeCadaPerfil: perfiles.length === 0 ? new Map() : await espaciosDeCadaPerfil(t, perfiles),
       casos: sinFirma.length === 0 ? new Map() : await casos(t, firmar, sinFirma),
       espacios: new Map(espacios.map((e) => [e.codigo, e])),
     };
@@ -244,8 +256,9 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
   }
 
   async function hilo(t: Transaccion, id: string): Promise<Pagina> {
-    const leido = await leerHilo(t, pais, id);
-    if (leido === null) return NO_EXISTE;
+    const encontrado = await leerHilo(t, pais, id);
+    if (encontrado === null) return NO_EXISTE;
+    const leido = encontrado.publicacion.enCirculacion ? encontrado : { ...encontrado, respuestas: soloLoDeLosDemas(encontrado.respuestas, encontrado.publicacion.autor) };
     // Retirado y sin nada de los demás que mostrar: 410 le dice a Google que lo olvide.
     if (!leido.publicacion.enCirculacion && !leido.respuestas.some((r) => r.enCirculacion)) return { estado: 410, pagina: paginaFuera, guardar: true };
     const cosas = [
@@ -263,8 +276,8 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     if (texto === "") busqueda = { estado: "vacia" };
     else if (texto.length > tope) busqueda = { estado: "larga", texto, tope };
     else {
-      const hilos = await buscar(t, pais, texto);
-      busqueda = { estado: "hecha", texto, hilos, firmas: await firmasDe(t, await listarEspacios(t, pais), deLaLista(hilos)) };
+      const { hilos, hayMas } = await buscar(t, pais, texto);
+      busqueda = { estado: "hecha", texto, hilos, hayMas, firmas: await firmasDe(t, await listarEspacios(t, pais), deLaLista(hilos)) };
     }
     return { estado: 200, pagina: (c) => paginaDeBuscar(c, busqueda), guardar: true };
   }
@@ -274,7 +287,12 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     const abierta = await permiteLeer(t, pais);
     if (ruta.es === "mapa") {
       // Cerrada, la lista va vacía: nada de la comunidad para los buscadores.
-      const lo = abierta ? { publicaciones: await listarParaElMapa(t, pais), espacios: espaciosDelIndice(await listarEspacios(t, pais)) } : null;
+      let lo: LoDeLaLista | null = null;
+      if (abierta) {
+        const { publicaciones, espaciosConPublicaciones } = await listarParaElMapa(t, pais);
+        // Del índice, solo los espacios con algo publicado: uno vacío no es una página para buscar.
+        lo = { publicaciones, espacios: espaciosDelIndice(await listarEspacios(t, pais)).filter((e) => espaciosConPublicaciones.has(e.codigo)) };
+      }
       return { estado: 200, cuerpo: mapaDelSitio(origen, lo), tipo: "xml", guardar: true };
     }
     if (!abierta) return CERRADA;

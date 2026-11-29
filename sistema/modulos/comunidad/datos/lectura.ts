@@ -418,8 +418,15 @@ export async function leerHilo(t: Transaccion, pais: string, id: string): Promis
 // está en circulación. Lo retirado ya no tiene búsqueda: la base la vacía con
 // su texto.
 
-/** Las publicaciones del país que encuentra un texto, las que más coinciden primero. Hasta una página. */
-export async function buscar(t: Transaccion, pais: string, textoBuscado: string): Promise<readonly HiloEnLista[]> {
+/** Lo que encontró una búsqueda: hasta una página, y si había más. */
+export interface Encontradas {
+  readonly hilos: readonly HiloEnLista[];
+  readonly hayMas: boolean;
+}
+
+/** Las publicaciones del país que encuentra un texto, las que más coinciden primero. Hasta una página, y si hay más. */
+export async function buscar(t: Transaccion, pais: string, textoBuscado: string): Promise<Encontradas> {
+  const tope = LIMITES_DE_LA_COMUNIDAD.hilosPorPagina;
   const filas = await t.consultar(`
   select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
@@ -436,8 +443,8 @@ export async function buscar(t: Transaccion, pais: string, textoBuscado: string)
   left join comunidad.aporte ea on ea.id = e.respuesta_id
   where a.pais_codigo = $1 and a.busqueda is not null and a.busqueda @@ consulta.q
   order by ts_rank(a.busqueda, consulta.q) desc, h.puntaje desc, a.id desc
-  limit $3`, [pais, textoBuscado, LIMITES_DE_LA_COMUNIDAD.hilosPorPagina]);
-  return filas.map(hiloDe);
+  limit $3`, [pais, textoBuscado, tope + 1]);
+  return { hilos: filas.slice(0, tope).map(hiloDe), hayMas: filas.length > tope };
 }
 
 // ---------------------------------------------------------------------------
@@ -470,19 +477,59 @@ export async function listarEspacios(t: Transaccion, pais: string): Promise<read
   }));
 }
 
+/** Lo que va en la lista de páginas de los buscadores. */
+export interface LoDelMapa {
+  /** Las publicaciones en circulación, de la más nueva a la más vieja, hasta el tope. */
+  readonly publicaciones: readonly string[];
+  /** Los espacios vivos con algo publicado en circulación: uno vacío no es una página para buscar. */
+  readonly espaciosConPublicaciones: ReadonlySet<string>;
+}
+
 /**
- * Las publicaciones del país para la lista de páginas de los buscadores: las
- * que están en circulación, de la más nueva a la más vieja, hasta el tope. Usa
- * el índice de «Lo nuevo» (hilo_lo_nuevo).
+ * Lo del país para la lista de páginas de los buscadores. Las publicaciones
+ * usan el índice de «Lo nuevo» (hilo_lo_nuevo); cada espacio, una consulta al
+ * índice de su lista (hilo_lo_nuevo_en_el_espacio), que se detiene en la primera fila.
  */
-export async function listarParaElMapa(t: Transaccion, pais: string): Promise<readonly string[]> {
+export async function listarParaElMapa(t: Transaccion, pais: string): Promise<LoDelMapa> {
   const filas = await t.consultar(`
   select h.raiz_id::text as raiz_id
   from comunidad.hilo h
   where h.pais_codigo = $1 and h.esta_en_circulacion and h.es_principal
   order by h.publicado_en desc, h.raiz_id desc
   limit $2`, [pais, LIMITES_DE_LA_COMUNIDAD.paginasEnElMapa]);
-  return filas.map((f) => texto(f, "raiz_id"));
+  const espacios = await t.consultar(`
+  select e.codigo
+  from comunidad.espacio e
+  where e.pais_codigo = $1 and e.archivado_en is null
+    and exists (select 1 from comunidad.hilo h where h.pais_codigo = e.pais_codigo and h.espacio_codigo = e.codigo and h.esta_en_circulacion)`, [pais]);
+  return { publicaciones: filas.map((f) => texto(f, "raiz_id")), espaciosConPublicaciones: new Set(espacios.map((f) => texto(f, "codigo"))) };
+}
+
+/**
+ * Los espacios de un rubro o de una región donde cada perfil tiene algo
+ * publicado en circulación (decisión h). Lo que su descripción diga se calla en
+ * toda página si alguno de esos espacios dice algo que ella no dice: su nombre
+ * une sus publicaciones, así que se decide por persona y no por publicación.
+ * Usa el índice de lo publicado por cada perfil (aporte_del_perfil).
+ */
+export async function espaciosDeCadaPerfil(t: Transaccion, perfiles: readonly string[]): Promise<ReadonlyMap<string, readonly EspacioDeLaPublicacion[]>> {
+  const resultado = new Map<string, EspacioDeLaPublicacion[]>();
+  const unicos = [...new Set(perfiles)];
+  for (let desde = 0; desde < unicos.length; desde += LIMITES_DE_LA_COMUNIDAD.perfilesPorLlamada) {
+    const parte = unicos.slice(desde, desde + LIMITES_DE_LA_COMUNIDAD.perfilesPorLlamada);
+    const filas = await t.consultar(`
+  select distinct a.perfil_id::text as perfil_id, x.codigo as espacio_codigo, x.tipo as espacio_tipo_codigo
+  from comunidad.aporte a
+  cross join lateral (values (a.espacio_codigo, a.espacio_tipo_codigo), (a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo)) as x (codigo, tipo)
+  where a.perfil_id = any ($1::uuid[]) and a.nivel = 0 and a.texto is not null and x.tipo in ('rubro', 'region')`, [parte]);
+    for (const f of filas) {
+      const perfil = texto(f, "perfil_id");
+      const lista = resultado.get(perfil) ?? [];
+      lista.push(espacioDe(f));
+      resultado.set(perfil, lista);
+    }
+  }
+  return resultado;
 }
 
 /** Si la comunidad del país está abierta para leer (comunidad.apertura). Sin fila, está cerrada. */

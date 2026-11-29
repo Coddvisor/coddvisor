@@ -158,14 +158,32 @@ export function leerLaComunidad(entorno: Entorno): Result<ConfiguracionDeLaComun
   if (pais.length === 0) return ok(null);
   const faltas: string[] = [];
   if (!CODIGO_DE_PAIS.test(pais)) faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.pais} debe ser el código de un país, en dos mayúsculas (PE).`);
-  const origenes = [VARIABLES_DE_LA_COMUNIDAD.origen, VARIABLES_DE_LA_COMUNIDAD.sitio].map((nombre) => {
-    const escrito = entorno[nombre]?.trim() ?? "";
-    const url = escrito.length === 0 ? null : direccionSegura(escrito);
-    if (url === null || url.origin !== escrito) faltas.push(`${nombre} debe ser solo un origen https, sin ruta ni barra final (https://comunidad.ejemplo.test).`);
-    return escrito;
-  });
-  if (faltas.length > 0) return err(faltas);
-  return ok({ pais, origen: origenes[0] ?? "", sitio: origenes[1] ?? "" });
+  const origen = leerUnOrigen(entorno, VARIABLES_DE_LA_COMUNIDAD.origen, "https://comunidad.ejemplo.test", faltas);
+  const sitio = leerUnOrigen(entorno, VARIABLES_DE_LA_COMUNIDAD.sitio, "https://www.ejemplo.test", faltas);
+  // La dirección única de cada página apunta al origen de la comunidad: si fuera
+  // el del sitio o el del panel, Google buscaría las páginas donde no están.
+  const delPanel = direccionSegura(entorno[VARIABLES.origenDelPanel]?.trim() ?? "")?.origin ?? null;
+  if (origen !== null && (origen === sitio || origen === delPanel)) {
+    faltas.push(`${VARIABLES_DE_LA_COMUNIDAD.origen} tiene que ser otro que el del sitio (${VARIABLES_DE_LA_COMUNIDAD.sitio}) y el del panel (${VARIABLES.origenDelPanel}).`);
+  }
+  if (faltas.length > 0 || origen === null || sitio === null) return err(faltas);
+  return ok({ pais, origen, sitio });
+}
+
+/**
+ * Un origen https, sin ruta, sin usuario y sin punto al final del nombre, como
+ * lo escribe el navegador (en minúsculas). null si falta o está mal escrito; el
+ * mensaje dice qué variable y da su ejemplo, nunca el valor.
+ */
+function leerUnOrigen(entorno: Entorno, nombre: string, ejemplo: string, faltas: string[]): string | null {
+  const escrito = entorno[nombre]?.trim() ?? "";
+  const url = escrito.length === 0 ? null : direccionSegura(escrito);
+  const valido = url !== null && url.origin.toLowerCase() === escrito.toLowerCase() && !url.hostname.endsWith(".");
+  if (!valido) {
+    faltas.push(`${nombre} debe ser solo un origen https, sin ruta, sin barra ni punto al final (${ejemplo}).`);
+    return null;
+  }
+  return url.origin;
 }
 
 export interface Configuracion {

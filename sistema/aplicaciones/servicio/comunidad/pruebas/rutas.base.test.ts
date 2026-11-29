@@ -8,6 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { leerCursor, TOPE_DEL_INSTANTE_US } from "#modulos/comunidad";
 import { uuid7, type Persona } from "../../../../modulos/comunidad/pruebas/apoyo.ts";
 import { DEL_SITIO } from "../paginas.ts";
+import { TEXTOS } from "../textos.ts";
 import { crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, registroSinDatos } from "../rutas.ts";
 import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "./montaje.ts";
 
@@ -99,6 +100,8 @@ describe("con la comunidad abierta", () => {
 
   it("quien publica también en el espacio de su rubro no dice de su negocio más de lo que ese espacio permite (sección 2)", async () => {
     // Luz es la única botica de Lima. Sola, se presenta como «un comercio»; en el espacio «Botica», eso diría «una botica en Lima».
+    // Se decide por persona: su nombre une sus publicaciones y sus respuestas (segunda revisión de la #130, N1).
+    const otra = await m.comunidad.publicar(luz, { espacio: "sunat", texto: "¿Cada cuánto declaro a SUNAT si vendo poco en mi negocio?" });
     const suya = await m.comunidad.publicar(luz, { segundo: "botica", texto: "¿Qué medicamentos puedo vender sin receta en mi botica?" });
     await m.comunidad.responder(luz, suya, "Me respondo: lo pregunté también en la guía.");
     const html = await texto(await m.pedir(`/hilo/${suya}`));
@@ -106,14 +109,18 @@ describe("con la comunidad abierta", () => {
     assert.ok(html.includes("<b>Luz</b>"));
     assert.ok(!html.includes("un comercio") && !html.includes("una botica"), "ni en su publicación ni en su respuesta");
     assert.ok(html.includes("de un negocio"));
-    // En el hilo de Rosa, donde no hay espacio de rubro, Luz sigue presentándose como siempre.
-    assert.ok((await texto(await m.pedir(`/hilo/${pregunta}`))).includes("<b>Luz</b>"));
-    for (const camino of ["/", "/espacio/botica", "/?vista=nuevo", "/buscar?q=medicamentos%20receta"]) {
+    // En el hilo de Rosa, y en su otra publicación, tampoco: Luz no dice su negocio en ninguna parte.
+    const enElDeRosa = await texto(await m.pedir(`/hilo/${pregunta}`));
+    assert.ok(enElDeRosa.includes("<b>Luz</b>") && !enElDeRosa.includes("un comercio"));
+    assert.ok(!(await texto(await m.pedir(`/hilo/${otra}`))).includes("un comercio"));
+    for (const camino of ["/", "/espacio/botica", "/?vista=nuevo", "/buscar?q=medicamentos%20receta", "/buscar?q=sunat"]) {
       const lista = await texto(await m.pedir(camino));
-      assert.ok(lista.includes("¿Qué medicamentos puedo vender"), camino);
       assert.ok(!lista.includes("un comercio"), camino);
     }
+    // Cuando retira lo de «Botica», su descripción vuelve donde alcanza.
     await m.comunidad.retirar(luz, suya);
+    assert.ok((await texto(await m.pedir(`/hilo/${otra}`))).includes("un comercio"));
+    await m.comunidad.retirar(luz, otra);
   });
 
   it("un hilo, con sus respuestas; uno retirado dice que ya no está (410); uno inventado o sin forma, que no existe", async () => {
@@ -133,6 +140,22 @@ describe("con la comunidad abierta", () => {
     assert.equal((await m.pedir(`/hilo/${uuid7()}`)).status, 404);
     assert.equal((await m.pedir("/hilo/no-es-un-id")).status, 404);
     assert.equal((await m.pedir(`/hilo/${pregunta.toUpperCase()}`)).status, 404);
+  });
+
+  it("si quien publicó la retira, lo que ella misma respondió tampoco se ve; sin nada de los demás, ya no está (410)", async () => {
+    const suya = await m.comunidad.publicar(rosa, { texto: "¿Puedo tener a mi sobrino trabajando sin planilla unos meses?" });
+    await m.comunidad.responder(rosa, suya, "Les cuento: tengo a mi sobrino y a dos chicas más sin planilla desde enero.");
+    await m.comunidad.responder(luz, suya, "Mejor regularícelo: la multa sale más cara que la planilla.");
+    await m.comunidad.retirar(rosa, suya);
+    const html = await texto(await m.pedir(`/hilo/${suya}`));
+    assert.ok(html.includes("Mejor regularícelo"));
+    assert.ok(!html.includes("mi sobrino") && !html.includes("dos chicas más"));
+    assert.match(html, /<h1>/);
+    // Si solo había respondido ella, no queda nada de los demás.
+    const sola = await m.comunidad.publicar(rosa, { texto: "¿Cómo le pido a mi proveedor que me dé factura?" });
+    await m.comunidad.responder(rosa, sola, "Ya me dio, gracias igual.");
+    await m.comunidad.retirar(rosa, sola);
+    assert.equal((await m.pedir(`/hilo/${sola}`)).status, 410);
   });
 
   it("si quien publicó la retira, las respuestas de los demás siguen a la vista, sin que Google guarde la página (sección 5)", async () => {
@@ -203,14 +226,17 @@ describe("con la comunidad abierta", () => {
     assert.equal(await canonico("/espacio/caja?vista=sin_responder&fbclid=1"), `${origen}/espacio/caja?vista=sin_responder`);
     assert.equal(await canonico(`/hilo/${pregunta}?ref=1`), `${origen}/hilo/${pregunta}`);
     assert.equal(await canonico("/buscar?q=yape"), undefined);
+    // Una lista con cursor no se guarda: su dirección cambia con cada publicación.
+    const conCursor = await texto(await m.pedir(`/?vista=nuevo&desde=0.${uuid7()}`));
+    assert.ok(!conCursor.includes('rel="canonical"') && conCursor.includes('<meta name="robots" content="noindex">'));
   });
 
   it("toda página lleva el pie del sitio: el correo del equipo, el libro de reclamaciones y la privacidad", async () => {
     const { sitio } = ORIGENES_DE_PRUEBA;
     for (const camino of ["/", "/espacios", "/espacio/caja", `/hilo/${pregunta}`, "/buscar?q=yape", "/no-existe", `/hilo/${uuid7()}`]) {
       const html = await texto(await m.pedir(camino));
-      assert.ok(html.includes(`href="${sitio}${DEL_SITIO.libro}"`), camino);
-      assert.ok(html.includes(`href="${sitio}${DEL_SITIO.privacidad}"`), camino);
+      assert.ok(html.includes(`href="${sitio}${TEXTOS["comunidad.pie.libro.camino"]}"`), camino);
+      assert.ok(html.includes(`href="${sitio}${TEXTOS["comunidad.pie.privacidad.camino"]}"`), camino);
       assert.ok(html.includes('href="mailto:equipo@coddvisor.com"'), camino);
       assert.ok(html.includes(`href="${sitio}${DEL_SITIO.guias}"`), camino);
     }
@@ -227,6 +253,8 @@ describe("con la comunidad abierta", () => {
     assert.ok(mapa.includes(`<loc>${origen}/hilo/${pregunta}</loc>`));
     assert.ok(mapa.includes(`<loc>${origen}/espacio/caja</loc>`) && mapa.includes(`<loc>${origen}/espacios</loc>`));
     assert.ok(!mapa.includes("/espacio/arequipa"));
+    // Un espacio del índice sin nada publicado no es una página para buscar.
+    assert.ok(!mapa.includes("/espacio/belleza"));
     assert.ok(!mapa.includes("buscar"));
     const retirada = await m.comunidad.publicar(rosa, { texto: "Una pregunta que se retira antes de que la vean los buscadores." });
     await m.comunidad.retirar(rosa, retirada);
