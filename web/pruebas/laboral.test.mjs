@@ -1,6 +1,7 @@
-// Las piezas que comparten las calculadoras laborales (public/herramientas/laboral.js): números,
-// fechas, la remuneración mínima por fecha y el tiempo en palabras. Las cuentas de cada beneficio
-// tienen su archivo: gratificacion, cts, vacaciones y costo-real.test.mjs.
+// Las piezas que comparten las calculadoras laborales (public/herramientas/laboral.js): los números
+// (los de montos.js, que laboral.js ofrece con su nombre), las fechas, la remuneración mínima por fecha
+// y el tiempo en palabras. Las cuentas de cada beneficio tienen su archivo: gratificacion, cts,
+// vacaciones y costo-real.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { minimas } from '../src/datos/laboral.ts';

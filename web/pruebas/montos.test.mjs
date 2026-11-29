@@ -3,8 +3,10 @@
 // herramienta tenía la suya, y la misma falla apareció tres veces (#135).
 //
 // Aquí se prueba que siga siendo una sola: que las cuentas usen esas piezas y no otras, que ningún
-// archivo de herramientas tenga su copia, que cada página cargue montos.js antes que lo que lo usa, y
-// que si no llega, la persona lea «No cargó la cuenta», como cuando no llega la cuenta misma.
+// archivo de herramientas traiga las huellas de las copias de antes, que cada página cargue montos.js
+// antes que lo que lo usa, y que si no llega, la persona lea «No cargó la cuenta», como cuando no llega
+// la cuenta misma. La de las huellas es una red, no un juez, como la guardia de valores fijos: una copia
+// escrita de otra forma la atrapa la revisión del cambio.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -51,36 +53,47 @@ test('el IGV, las laborales y el inventario usan las piezas de montos.js, no una
   assert.equal(C.soles(-1050), '− S/ 10.50', 'el cierre pone «− S/» a lo negativo');
 });
 
-test('ningún otro archivo de herramientas tiene su copia de los montos', () => {
-  // La huella de cada pieza en el texto del programa: la regla de la coma, el formato de los soles, y la
-  // ficha y el reloj del número que cuenta.
+test('ningún otro archivo de herramientas trae las huellas de las copias de antes', () => {
+  // La huella de cada pieza en el texto del programa, escrita como estaban las copias o parecido:
+  // - la coma: «{1,3}(,\d{3})», también con «(?:» o con «[0-9]»;
+  // - los soles: las dos cifras decimales de toLocaleString (una fecha con toLocaleString no es copia);
+  // - el número que cuenta: su ficha (WeakMap), su reloj, su curva y sus 450 milésimas.
   const huellas = [
-    ['la regla de la coma decimal', /\\d\{1,3\}\(,\\d\{3\}\)/],
-    ['el formato de soles', /toLocaleString\(/],
-    ['el número que cuenta', /performance\.now\(|new WeakMap/],
+    ['la regla de la coma decimal', /\{1,3\}\((?:\?:)?,(?:\\d|\[0-9\])\{3\}\)/],
+    ['el formato de soles', /minimumFractionDigits/],
+    ['el número que cuenta', /performance\.now\(|new WeakMap|Math\.pow\(1 - |\/ 450\b/],
   ];
   for (const archivo of programas.filter((a) => a !== 'montos.js')) {
     for (const [pieza, huella] of huellas) {
-      assert.doesNotMatch(programa(archivo), huella, `${archivo} tiene su propia copia de ${pieza}: use la de montos.js`);
+      assert.doesNotMatch(programa(archivo), huella, `${archivo} parece traer su propia copia: ${pieza}. Use la de montos.js.`);
     }
   }
   // Y montos.js sí las tiene: si cambia su forma de escribirlas, esta prueba se ajusta, no se queda sin revisar nada.
   for (const [pieza, huella] of huellas) assert.match(programa('montos.js'), huella, `montos.js: ${pieza}`);
 });
 
-test('cada página carga montos.js antes que todo programa que lo usa', () => {
+test('cada página carga montos.js antes que todo programa que lo usa, y los dos con «defer»', () => {
   const usan = new Set(programas.filter((a) => a !== 'montos.js' && /CoddvisorMontos/.test(programa(a))));
   for (const cuenta of ['igv-cuenta.js', 'laboral.js', 'cuenta-del-dia.js', 'inventario-cuenta.js']) assert.ok(usan.has(cuenta), cuenta);
   const revisadas = [];
-  for (const pagina of readdirSync(PAGINAS).filter((a) => a.endsWith('.astro'))) {
-    const html = readFileSync(new URL(pagina, PAGINAS), 'utf8');
-    // Los programas de la página, en su orden: con «defer», el navegador los corre en ese orden.
-    const orden = [...html.matchAll(/<script\b[^>]*\bsrc=\{conVersion\('\/herramientas\/([\w-]+\.js)'\)\}[^>]*>/g)].map((m) => m[1]);
+  // Todas las páginas, también las de una subcarpeta.
+  for (const pagina of readdirSync(PAGINAS, { recursive: true }).filter((a) => String(a).endsWith('.astro'))) {
+    const html = readFileSync(new URL(String(pagina), PAGINAS), 'utf8');
+    // Los programas de la página, en su orden. Con «defer», el navegador los corre en ese orden después de
+    // leer la página. Con «async» o sin «defer», el orden ya no está asegurado: montos.js podría llegar tarde.
+    const programasDe = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => {
+      const archivo = m[0].match(/\/herramientas\/([\w-]+\.js)/);
+      return archivo && { archivo: archivo[1], defer: /\sdefer\b/.test(m[0]) && !/\sasync\b/.test(m[0]) };
+    }).filter(Boolean);
+    const orden = programasDe.map((x) => x.archivo);
     const primero = orden.findIndex((a) => usan.has(a));
     if (primero < 0) continue;
-    revisadas.push(pagina);
+    revisadas.push(String(pagina));
     const montos = orden.indexOf('montos.js');
     assert.ok(montos >= 0 && montos < primero, `${pagina} debe cargar montos.js antes que ${orden[primero]}. Hoy: ${orden.join(', ')}`);
+    for (const x of programasDe.filter((y) => y.archivo === 'montos.js' || usan.has(y.archivo))) {
+      assert.ok(x.defer, `${pagina}: ${x.archivo} debe llevar «defer» y no «async», para que corra en su orden`);
+    }
   }
   assert.ok(revisadas.length >= 7, `las siete herramientas: ${revisadas.join(', ')}`);
 });
@@ -99,8 +112,12 @@ const HERRAMIENTAS = [
 ];
 const abrir = (h, archivos) => paginaFalsa({ archivos, formulario: h.formulario, hoy: '2026-11-28T10:00:00',
   ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_COSTO: { pensiones, costo } } });
-// Lo que pintó la página, elemento por elemento.
-const pintado = (p) => Object.fromEntries([...p.elementos].map(([k, e]) => [k, [e.textContent, e.innerHTML, e.hidden]]));
+// Lo que pintó la página, elemento por elemento, y lo que guardó en el navegador.
+const pintado = (p) => ({
+  elementos: Object.fromEntries([...p.elementos].map(([k, e]) => [k, [e.textContent, e.innerHTML, e.hidden, e.disabled,
+    e.checked, e.value, JSON.stringify(e.style), JSON.stringify(e.atributos), [...e.clases].sort().join(' ')]])),
+  guardado: JSON.stringify(p.guardado.datos),
+});
 
 test('si montos.js no llega, cada herramienta dice «No cargó la cuenta», igual que si no llega su cuenta', () => {
   for (const h of HERRAMIENTAS) {
