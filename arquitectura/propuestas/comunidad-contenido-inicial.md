@@ -1447,7 +1447,7 @@ de la Ley 29733, arts. 10.2, 10.4 y 26.5. Revísela con su contador.
 *Que lo encuentren.*
 
 Cree el Perfil de Negocio de Google de su tienda: es gratis. Hágalo desde la app
-de Google Maps o en business.google.com, con una cuenta de Google. Escriba el
+de Google Maps, con una cuenta de Google. Escriba el
 nombre, elija la categoría, marque su dirección en el mapa y agregue su
 teléfono. Si está en un mercado o una galería, ponga el nombre del lugar y su
 número de puesto. Agregue su horario y una foto de la entrada. Google le pedirá
