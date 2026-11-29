@@ -288,8 +288,10 @@ before(async () => {
     throw new Error('Esta base ya corrió el ensayo con otra llave de prueba: créela y migre de nuevo, como dice base-de-datos/ensayo/LEEME.md.');
   }
   await sql.unsafe(`grant ${ROL_DE_LA_APLICACION} to current_user with set true, inherit false`);
+  // Desde now(): más nueva que la fila de cualquier migración que abra el Perú,
+  // porque rige la más reciente.
   await sql`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir)
-            values ('PE', now() - interval '1 day', true, true)`;
+            values ('PE', now(), true, true)`;
 });
 after(async () => { await sql.end(); });
 
