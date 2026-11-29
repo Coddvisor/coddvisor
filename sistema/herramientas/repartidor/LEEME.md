@@ -135,12 +135,15 @@ solo se veía en vivo, mientras alguien lo tenía abierto.
 - **Lo que no guarda.** Cloudflare puede escribir sola, además, una línea por
   cada pedido, con la dirección pedida (y con ella lo que alguien busca en la
   comunidad) y lo que sabe del pedido, y guardarla en sus centros de datos de
-  cualquier país. Esa línea está apagada (`invocation_logs: false`): el
-  registro tiene solo lo que anota el Worker, que no lleva la IP, las cookies,
-  lo buscado ni ningún secreto. Una prueba lo exige con cada falla que el
-  Worker anota. Por eso una página que salió bien no deja rastro en el registro:
-  lo que se ve son las fallas. Para contar pedidos están las métricas (paso
-  8.7, «Una mirada cada lunes»).
+  cualquier país. Esa línea está apagada (`invocation_logs: false`), y también
+  las trazas, que anotarían cada pedido del Worker a la función, con su
+  consulta (`traces`). El registro tiene solo lo que anota el Worker, que no
+  lleva la IP, las cookies, lo buscado ni ningún secreto: una prueba lo exige
+  con cada falla que el Worker anota. Lo que no se sabe es si Cloudflare le
+  agrega a cada una de esas líneas la dirección del pedido en que pasó («Lo que
+  no está confirmado», abajo). Una página que salió bien no deja rastro en el
+  registro: lo que se ve son las fallas. Para contar pedidos están las métricas
+  (paso 8.7, «Una mirada cada lunes»).
 
 ## El freno por IP
 
@@ -469,7 +472,7 @@ los avisos de la comunidad. Sin `CODDVISOR_COMUNIDAD_ORIGEN`, ni mira
 cambios del panel.
 
 **Cómo saber que salió bien.** La corrida termina en verde. Su paso «Comprobar»
-deja en el resumen un aviso de que la comunidad no responde como página: es lo
+deja en el resumen un aviso, «La comunidad todavía no responde...»: es lo
 esperado hasta el paso 8.5.
 
 **Si falla.** Si falla antes de «Publicar», nada cambió: el mensaje dice por qué.
@@ -551,14 +554,14 @@ navegador:
 Si todo salió así, lo técnico está listo. Lo que queda es su decisión (8.7), lo
 legal (8.8) y abrir (8.9).
 
-**Si falla.** La corrida sigue en verde, a propósito: el panel está bien. Lo que
-no salió bien es un aviso titulado «La comunidad» que empieza con «La comunidad
-no está lista» y dice qué hacer con lo primero que salió mal. Es uno de estos
-casos:
+**Si falla.** La corrida sigue en verde, a propósito: el panel está bien. En el
+resumen, en lugar de la nota, hay un aviso titulado «La comunidad» que dice qué
+pasó y qué hacer. Si salió mal más de una cosa, dice primero la que pide no
+seguir. Es uno de estos casos:
 
 | Si el aviso dice... | Qué pasó | Qué hacer |
 |---|---|---|
-| «todavía no responde» | La dirección no existe todavía, o su certificado no salió | Si no hizo el paso 8.5, es lo esperado. Si lo hizo hace poco, espere unos minutos y compruebe otra vez. Si ya pasó una hora, compare la dirección que dice el aviso con la que agregó: si no son iguales, es el caso de «no reconoce la dirección», abajo |
+| «todavía no responde» | La dirección no existe todavía, su certificado no salió, o `CODDVISOR_COMUNIDAD_ORIGEN` está mal escrita | Si no hizo el paso 8.5, es lo esperado. Si lo hizo, compare primero la dirección que dice el aviso con la que agregó: si no son iguales, es el caso de «no reconoce la dirección», abajo, y no espere. Si son iguales, espere unos minutos, que el certificado tarda, y compruebe otra vez |
 | «salen como texto» | El Worker no pone el tipo: quien entre vería el código de la página | No siga: corra otra vez el paso 8.3 y avise |
 | «El servicio no atiende la comunidad» | Al servicio le falta una de las tres variables, o tiene una mal escrita | Revise las tres (paso 8.1) y que el paso 8.2 haya terminado bien. El registro del servicio (**Edge Functions → servicio → Logs**) dice cuál falta o está mal escrita |
 | «Algo falló de nuestro lado» | Lo más común: la función no arranca (por ejemplo, le falta una variable o un secreto) y responde Supabase en su lugar | El registro del servicio dice por qué; si no dice nada, el del Worker («El registro del Worker», arriba) |
@@ -570,14 +573,15 @@ casos:
 
 El flujo comprueba la dirección con que se publicó el Worker: si
 `CODDVISOR_COMUNIDAD_ORIGEN` está mal escrita, pide la dirección mal escrita,
-que no existe, y dice «todavía no responde» con esa dirección. Por eso, si ya
-pasó una hora, se comparan las dos. La orden a mano, con la dirección de verdad,
+que no existe, y dice «todavía no responde» con esa dirección. Por eso se
+comparan las dos antes de esperar. La orden a mano, con la dirección de verdad,
 dice directamente «El Worker no reconoce la dirección».
 
-Si además dice cuántas comprobaciones más no salieron bien, cada una está en el
-registro del paso «Comprobar» de la corrida, en una línea con ✘ y lo que se
-vio; las que salieron bien llevan ✔. Son para quien revisa, o para una sesión
-de Claude: usted no necesita leerlas.
+Si además dice que otras comprobaciones no salieron bien, arregle primero lo
+que dice y compruebe otra vez: el aviso siguiente dice lo que quede. Cada
+comprobación está en el registro del paso «Comprobar» de la corrida, en una
+línea con ✔ si salió bien, o con ✘ y lo que se vio. Son para quien revisa, o
+para una sesión de Claude: usted no necesita leerlas.
 
 #### 8.7 El plan de Workers de 5 USD al mes
 
@@ -887,8 +891,19 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
   guardaría la línea de cada pedido («El registro del Worker»).
 - Que Cloudflare no les agregue a las líneas que anota el Worker la dirección del
   pedido en que pasaron. La documentación no lo dice. Si se la agrega, una falla
-  durante una búsqueda dejaría guardado lo buscado, siete días. Se ve abriendo
-  una línea en **Observability** (abajo de cada una están sus datos).
+  durante una búsqueda dejaría guardado lo buscado, siete días, en Cloudflare.
+  Se ve abriendo en **Observability** una línea que el Worker anotó al atender
+  un pedido (no una del reloj, que no atiende a nadie): abajo de cada una están
+  sus datos. Si la trae, lo tiene que saber quien revisa la privacidad antes de
+  abrir (paso 8.8, puntos 3 y 4): se decide si se deja así o se apaga el
+  registro guardado.
+- Que `traces: { enabled: false }` apague las trazas, que anotan la dirección
+  entera de cada pedido del Worker a la función, con su consulta. La página dice
+  cómo encenderlas, no cómo apagarlas. Hoy «enabled» enciende solo el registro,
+  porque las trazas están en prueba, pero Cloudflare anuncia que más adelante
+  las encenderá también
+  (developers.cloudflare.com/workers/observability/traces/, leída el
+  29-nov-2026). Apagadas por su nombre, eso no debería cambiar nada.
 - Que un `wrangler deploy` sin rutas en la configuración no le quite al Worker
   el dominio que se agregó en el panel. La documentación no lo dice. Si pasara,
   `app.coddvisor.com` dejaría de responder después de un despliegue: el paso

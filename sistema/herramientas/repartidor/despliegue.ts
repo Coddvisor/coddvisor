@@ -110,10 +110,16 @@ export const DESPLIEGUE = {
    * Cloudflare sola, una por pedido, con la dirección pedida (y con ella lo que
    * alguien busca en la comunidad) y lo que Cloudflare sabe del pedido, y la
    * guarda donde elija. Lo que anota el Worker no lleva la IP, las cookies, la
-   * consulta ni ningún secreto (una prueba lo exige). Se guarda cada línea
-   * (head_sampling_rate 1): el Worker anota solo cuando algo falla.
+   * consulta ni ningún secreto (una prueba lo exige). Lo que no se sabe es si
+   * Cloudflare le agrega a cada línea la dirección del pedido en que pasó: su
+   * documentación no lo dice (LEEME.md, «Lo que no está confirmado»). Se guarda
+   * cada línea (head_sampling_rate 1): el Worker anota solo cuando algo falla.
+   *
+   * Sin trazas (traces): anotarían cada pedido del Worker a la función, con su
+   * consulta. Mientras estén en prueba, «enabled» no las enciende, pero cuando
+   * dejen de estarlo podría: por eso se apagan por su nombre.
    */
-  registro: { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false } },
+  registro: { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false }, traces: { enabled: false } },
 } as const;
 
 /** Lo que entra en las páginas: qué carpeta del repositorio va a qué camino. */
@@ -589,6 +595,12 @@ export function revisarEntrar(r: LoQueRespondio, origen: string): string | null 
 export interface Falla {
   readonly visto: string;
   readonly queHacer: string;
+  /**
+   * Si pide no seguir: las pantallas del panel sin aislar o sin protección, o
+   * la página que se vería como código. Va primero en el veredicto, aunque haya
+   * salido mal después de otra.
+   */
+  readonly urgente?: boolean;
 }
 
 /** Si una comprobación no recibió respuesta, cuando la dirección ya había respondido. */
@@ -599,30 +611,41 @@ const partesDe = (r: LoQueRespondio, nombre: string): readonly string[] =>
   (r.headers.get(nombre) ?? '').split(/[,;]/).map((parte) => parte.trim().toLowerCase()).filter((parte) => parte !== '');
 
 const POLITICA = 'content-security-policy';
+const TIPO_JSON = 'application/json';
+const QUEDARSE_EN_HTTPS = Object.keys(SOLO_CON_CIFRADO)[0] ?? 'strict-transport-security';
+const MAX_AGE_DE_HTTPS = /(?:^|;)\s*max-age=(\d+)/i;
 
-/** Lo que pone el Worker en toda página de la comunidad: su política de seguridad y quedarse en https. */
-const SEGURIDAD_DE_CADA_PAGINA: Readonly<Record<string, string>> = { ...SEGURIDAD_DE_LA_COMUNIDAD, ...SOLO_CON_CIFRADO };
+/**
+ * Si la respuesta le pide al navegador quedarse en https: con cualquier max-age
+ * mayor que 0. El Worker pone el suyo (SOLO_CON_CIFRADO), pero la zona de
+ * Cloudflare puede cambiarlo por el propio si alguien lo enciende en su panel, y
+ * eso no es una falla de la comunidad.
+ */
+const pideQuedarseEnHttps = (r: LoQueRespondio): boolean => Number(MAX_AGE_DE_HTTPS.exec(r.headers.get(QUEDARSE_EN_HTTPS) ?? '')?.[1] ?? '0') > 0;
 
 /**
  * Qué quiere decir una página de la comunidad que no salió bien: los casos del
  * paso 8.6 de la guía, en su orden y con lo que hay que hacer en cada uno.
  */
-function queHacerConLaPagina(r: LoQueRespondio): string {
+function queHacerConLaPagina(r: LoQueRespondio): Omit<Falla, 'visto'> {
   const tipo = esenciaDelTipo(r.headers.get('content-type'));
   const conSuPolitica = r.headers.get(POLITICA) === SEGURIDAD_DE_LA_COMUNIDAD[POLITICA];
   if (tipo === esenciaDelTipo(TIPOS_DE_LA_COMUNIDAD.texto)) {
-    return 'Las páginas de la comunidad salen como texto: quien entre vería el código de la página. No siga: corra otra vez el paso 8.3 y avise.';
+    return { urgente: true, queHacer: 'Las páginas de la comunidad salen como texto: quien entre vería el código de la página. No siga: corra otra vez el paso 8.3 y avise.' };
   }
-  if (tipo === 'application/json' && conSuPolitica) {
-    return 'El servicio no atiende la comunidad. Revise las tres variables (paso 8.1) y que el paso 8.2 haya terminado bien: el registro del servicio dice cuál falta o está mal escrita.';
+  if (tipo === TIPO_JSON && conSuPolitica) {
+    return { queHacer: 'El servicio no atiende la comunidad. Revise las tres variables (paso 8.1) y que el paso 8.2 haya terminado bien: el registro del servicio dice cuál falta o está mal escrita.' };
   }
-  if (tipo === 'application/json') {
-    return `El Worker no reconoce la dirección de la comunidad, y mientras tanto las pantallas del panel salen por ella sin protección. Casi siempre es ${VARIABLES.origenDeLaComunidad} mal escrita: siga el paso 8.6 para este caso, que empieza por quitar el dominio.`;
+  if (tipo === TIPO_JSON) {
+    return {
+      urgente: true,
+      queHacer: `El Worker no reconoce la dirección de la comunidad, y mientras tanto las pantallas del panel salen por ella sin protección. Casi siempre es ${VARIABLES.origenDeLaComunidad} mal escrita: siga el paso 8.6 para este caso, que empieza por quitar el dominio.`,
+    };
   }
   if (r.status >= PRIMER_ESTADO_DE_FALLA && esPagina(r)) {
-    return 'La comunidad responde «Algo falló de nuestro lado»: lo más común es que la función no arranque. El registro del servicio dice por qué; si no dice nada, mire el del Worker.';
+    return { queHacer: 'La comunidad responde «Algo falló de nuestro lado»: lo más común es que la función no arranque. El registro del servicio dice por qué; si no dice nada, mire el del Worker.' };
   }
-  return 'Las páginas de la comunidad no salen como deben. No siga y avise.';
+  return { queHacer: 'Las páginas de la comunidad no salen como deben. No siga y avise.' };
 }
 
 /**
@@ -635,11 +658,12 @@ export function revisarLaPaginaDeLaComunidad(r: LoQueRespondio, direccion: strin
   const faltas: string[] = [];
   if (!esPagina(r)) faltas.push(`salió con ${tipoQueTrae(r)} y no como página (html)`);
   if (!COMPROBACION.estadosDeLaComunidad.includes(r.status)) faltas.push('con un estado que no es 404 (cerrada) ni 200 (abierta)');
-  const sinSeguridad = Object.entries(SEGURIDAD_DE_CADA_PAGINA).filter(([nombre, valor]) => r.headers.get(nombre) !== valor).map(([nombre]) => nombre);
+  const sinSeguridad = Object.entries(SEGURIDAD_DE_LA_COMUNIDAD).filter(([nombre, valor]) => r.headers.get(nombre) !== valor).map(([nombre]) => nombre);
   if (sinSeguridad.length > 0) faltas.push(`sin ${sinSeguridad.join(' ni ')} de la comunidad`);
+  if (!pideQuedarseEnHttps(r)) faltas.push(`sin ${QUEDARSE_EN_HTTPS} con un max-age`);
   if (r.headers.has(ENCABEZADOS.tipo)) faltas.push(`trae ${ENCABEZADOS.tipo}, que el Worker quita`);
   if (faltas.length === 0) return null;
-  return { visto: `${direccion} respondió ${String(r.status)}: ${faltas.join(', ')}`, queHacer: queHacerConLaPagina(r) };
+  return { visto: `${direccion} respondió ${String(r.status)}: ${faltas.join(', ')}`, ...queHacerConLaPagina(r) };
 }
 
 /**
@@ -655,6 +679,7 @@ export function revisarElAislamiento(r: LoQueRespondio, direccion: string): Fall
   return {
     visto: `${direccion} respondió ${String(r.status)} sin ${faltan.join(' ni ')}`,
     queHacer: 'Las pantallas del panel salen por la dirección de la comunidad sin su aislamiento. No siga: quite el dominio de la comunidad («Para dejar de atender la comunidad», en el paso 8) y avise.',
+    urgente: true,
   };
 }
 
@@ -696,7 +721,7 @@ export function revisarLoGuardado(primera: LoQueRespondio, segunda: LoQueRespond
     visto: `${direccion}, pedida dos veces: ${faltas.join(', y ')}`,
     queHacer: enElNavegador
       ? 'El navegador guardaría las páginas de la comunidad: lo que se retire seguiría a la vista para quien ya lo abrió. Avise.'
-      : `La memoria de ${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)} segundos no guarda: cada persona que lea llamaría a la función en São Paulo. Avise.`,
+      : `La memoria de ${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)} segundos no guarda: cada persona que lea haría trabajar a la función y a la base. Avise.`,
   };
 }
 
@@ -873,8 +898,9 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
     return {
       lista: false,
       veredicto: `La comunidad todavía no responde en ${origen}. Si todavía no agregó su dominio al Worker (paso 8.5), es lo esperado. ` +
-        'Si lo agregó hace poco, espere unos minutos, que el certificado tarda, y compruebe otra vez. ' +
-        `Si ya pasó una hora, compare esta dirección con la que agregó: si no son iguales, ${VARIABLES.origenDeLaComunidad} está mal escrita, y el paso 8.6 dice qué hacer.`,
+        `Si ya lo agregó, compare primero esta dirección con la que agregó: si no son iguales, ${VARIABLES.origenDeLaComunidad} está mal escrita, ` +
+        'y mientras tanto las pantallas del panel salen sin protección por la que agregó: siga el paso 8.6 para este caso, que empieza por quitar el dominio. ' +
+        'Si son iguales, espere unos minutos, que el certificado tarda, y compruebe otra vez.',
     };
   }
   anotar(`${pagina} sale como página, con la seguridad de la comunidad`, ultima.falla);
@@ -900,12 +926,13 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
   const aviso = `${origen}${AVISOS_DE_LA_COMUNIDAD.demasiados}`;
   await revisar('El aviso del freno sale como página', aviso, (r) => revisarElAviso(r, aviso));
 
-  const [primeraFalla] = fallas;
+  // Lo que pide no seguir va primero; lo demás, en el orden del paso 8.6.
+  const [primeraFalla] = [...fallas.filter((f) => f.urgente === true), ...fallas.filter((f) => f.urgente !== true)];
   if (primeraFalla === undefined) {
     return { lista: true, veredicto: `La comunidad está lista: pasó las ${String(pasaron)} comprobaciones del paso 8.6 en ${origen}. Falta solo lo que se mira en el navegador, en el mismo paso.` };
   }
   const mas = fallas.length - 1;
-  const ademas = mas === 0 ? '' : ` Además, ${mas === 1 ? 'otra comprobación no salió bien' : `otras ${String(mas)} comprobaciones no salieron bien`}: las líneas con ✘ dicen cuáles.`;
+  const ademas = mas === 0 ? '' : ` Además, ${mas === 1 ? 'otra comprobación no salió bien' : `otras ${String(mas)} comprobaciones no salieron bien`}: arregle esto primero y compruebe otra vez.`;
   return { lista: false, veredicto: `La comunidad no está lista. ${primeraFalla.queHacer}${ademas}` };
 }
 

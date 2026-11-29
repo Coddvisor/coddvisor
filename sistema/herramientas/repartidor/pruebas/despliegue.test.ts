@@ -103,7 +103,8 @@ describe("lo que se arma para Cloudflare", () => {
   it("el registro del Worker queda guardado, con cada línea que él anota y sin la línea que Cloudflare escribe por cada pedido", async () => {
     // Sin «observability», el registro solo se ve en vivo. La línea de cada pedido
     // lleva la dirección pedida (lo que alguien busca) y la guarda Cloudflare: no va.
-    const esperado = { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false } };
+    // Las trazas, apagadas por su nombre: anotarían cada pedido a la función, con su consulta.
+    const esperado = { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false }, traces: { enabled: false } };
     assert.deepEqual((JSON.parse(await leer(armado.configuracion)) as Record<string, unknown>)["observability"], esperado);
     const otra = await mkdtemp(path.join(tmpdir(), "coddvisor-armado-registro-"));
     try {

@@ -12,9 +12,10 @@
 //     en rojo. Lo de la comunidad nunca: su veredicto queda como nota o aviso en
 //     el resumen de la corrida.
 //   node herramientas/repartidor/comprobar.ts --comunidad https://comunidad.coddvisor.com
-//     Solo la comunidad, sin publicar nada y sin esperar: las mismas
-//     comprobaciones, para correrlas cuando se quiera (paso 8.6). Solo lee.
-//     Termina con 1 si la comunidad no está lista.
+//     Solo la comunidad, sin publicar nada: las mismas comprobaciones, para
+//     correrlas cuando se quiera (paso 8.6). No espera a ninguna publicación,
+//     pero sí vuelve a pedir la página si no responde (hasta unos 200 segundos).
+//     Solo lee. Termina con 1 si la comunidad no está lista.
 
 import { readFile } from 'node:fs/promises';
 import { anotacionDeGitHub, comprobarLaComunidad, comprobarLoPublicado, direccionDeLaComunidadParaComprobar } from './despliegue.ts';

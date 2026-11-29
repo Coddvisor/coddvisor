@@ -324,7 +324,13 @@ async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion
 }
 
 export interface OpcionesDelRepartidor {
-  /** Recibe lo que salió mal, para el registro del Worker. Nunca lleva un valor secreto. */
+  /**
+   * Recibe lo que salió mal, para el registro del Worker, que Cloudflare guarda
+   * días (herramientas/repartidor/despliegue.ts, DESPLIEGUE.registro). Nunca lleva
+   * un valor secreto ni nada de quien pidió: su IP, sus cookies, la consulta ni el
+   * mensaje de un error, que puede traerlos; del error, solo su nombre. Una prueba
+   * lo exige (pruebas/comunidad.test.ts, «lo que anota el Worker»).
+   */
   readonly anotar?: (mensaje: string) => void;
   /** El fetch con que se llama a la función. En el Worker, el de Cloudflare. */
   readonly pedirALaFuncion?: (pedido: Request) => Promise<Response>;

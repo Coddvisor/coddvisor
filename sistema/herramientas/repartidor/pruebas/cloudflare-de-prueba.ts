@@ -11,6 +11,11 @@
 //   - lo demás lo atiende el Worker de verdad (repartir), con las variables
 //     publicadas, sus archivos fijos sin _headers, frenos que dejan pasar y una
 //     memoria por dirección como la del centro de datos.
+// Lo que no hace: guarda antes de responder (el Worker de verdad, después; por
+// eso «Comprobar» vuelve a pedir), su memoria no vence a los 60 segundos ni es
+// una por centro de datos, un archivo que falta en una carpeta fija responde
+// 404 en vez de pasar al Worker, y no cambia encabezados como podría hacerlo la
+// zona (por ejemplo, su HSTS).
 // No es un archivo de pruebas: lo usan comprobar.test.ts y comunidad-y-servicio.test.ts.
 
 import { readFile } from "node:fs/promises";

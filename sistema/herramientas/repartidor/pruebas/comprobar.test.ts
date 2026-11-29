@@ -132,6 +132,7 @@ describe("lo que mira «Comprobar» de la comunidad: el paso 8.6, una por una", 
       ["«Algo falló», con 500 o más", deLaComunidad(503), /Algo falló/],
       ["con el encabezado del tipo, que el Worker quita", deLaComunidad(404, { [ENCABEZADOS.tipo]: "html" }), /avise/],
       ["sin quedarse en https", deLaComunidad(404, { "strict-transport-security": null }), /avise/],
+      ["con quedarse en https apagado", deLaComunidad(404, { "strict-transport-security": "max-age=0" }), /avise/],
       ["con otra política", deLaComunidad(404, { "content-security-policy": SEGURIDAD_DE_LAS_PAGINAS["content-security-policy"] ?? "" }), /avise/],
       ["con otro estado", deLaComunidad(302), /avise/],
     ] as const) {
@@ -139,6 +140,12 @@ describe("lo que mira «Comprobar» de la comunidad: el paso 8.6, una por una", 
       assert.ok(falla !== null, nombre);
       assert.match(falla.visto, new RegExp(`respondió ${String(r.status)}`), nombre);
       assert.match(falla.queHacer, queHacer, nombre);
+    }
+  });
+
+  it("quedarse en https vale con cualquier max-age, también el que pone la zona si alguien lo enciende en Cloudflare", () => {
+    for (const hsts of ["max-age=31536000", "max-age=63072000; includeSubDomains; preload", "MAX-AGE=1"]) {
+      assert.equal(revisarLaPaginaDeLaComunidad(deLaComunidad(404, { "strict-transport-security": hsts }), pagina), null, hsts);
     }
   });
 
@@ -272,6 +279,9 @@ describe("«Comprobar» después de publicar", () => {
     assert.ok(comunidad !== null);
     assert.equal(comunidad.lista, true, comunidad.veredicto);
     assert.match(comunidad.veredicto, /^La comunidad está lista: pasó las 6 comprobaciones del paso 8\.6/);
+    // La guía dice el mismo veredicto que espera la fundadora.
+    const guia = readFileSync(path.join(SISTEMA, "herramientas/repartidor/LEEME.md"), "utf8").replace(/\s+/g, " ");
+    assert.ok(guia.includes(comunidad.veredicto.slice(0, comunidad.veredicto.indexOf(" en https://"))), comunidad.veredicto);
     const origen = `https://${COMUNIDAD}`;
     assert.deepEqual(pedidas.slice(2), [
       `GET manual ${origen}${CAMINOS.espacios}`,
@@ -380,6 +390,18 @@ describe("«Comprobar» después de publicar", () => {
       assert.match(veredicto, /no reconoce la dirección.*quitar el dominio/);
       assert.ok(informado.some((m) => m.startsWith("✘") && m.includes(PORTADA_DEL_PANEL) && m.includes("sandbox")), informado.join("\n"));
     });
+  });
+
+  it("varias fallas: lo que pide no seguir va primero en el veredicto, aunque haya salido mal después", async () => {
+    // La función no arranca («Algo falló», la primera comprobación) y, además, las pantallas salen sin aislar (la segunda).
+    const sinAislar = { ...conComunidad, encabezados: textoDeLosEncabezados(null) };
+    const pedir = cloudflareDePrueba({ armado: sinAislar, conectadas: [PANEL, COMUNIDAD], funcion: () => Promise.resolve(Response.json({ msg: "boot error" }, { status: 503 })) });
+    const informado: string[] = [];
+    const { veredicto } = await comprobarLaComunidad({ comunidad: COMUNIDAD, pedir, dormir: reloj().dormir, informar: (m) => { informado.push(m); } });
+    assert.ok(informado.some((m) => m.startsWith("✘") && m.includes(CAMINOS.espacios) && m.includes("503")), informado.join("\n"));
+    assert.match(veredicto, /^La comunidad no está lista\. Las pantallas del panel salen por la dirección de la comunidad sin su aislamiento\. No siga/);
+    // La página, el HEAD y robots.txt reciben también el aviso de la falla.
+    assert.match(veredicto, /Además, otras 3 comprobaciones no salieron bien: arregle esto primero/);
   });
 
   it("varias fallas: el veredicto dice qué hacer con la primera y cuántas más hay", async () => {
