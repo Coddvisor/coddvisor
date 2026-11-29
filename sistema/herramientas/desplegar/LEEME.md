@@ -144,8 +144,12 @@ El flujo no despliega con las llaves de prueba de Cloudflare (`1x...`, `2x...`,
 
 Las dos últimas encienden la copia de las preguntas de las guías: van juntas o
 ninguna, y recién después de aplicar en la base del sitio las migraciones
-`20261129020000` y `20261129030000` (`web/LEEME.md`, «Preguntas de las guías»,
-pasos 5 y 6). Sin ellas, la comunidad se lee igual y no copia.
+`20261129020000` y `20261129030000` (`web/LEEME.md`, «Preguntas en las guías»,
+pasos 5 y 6) y de que estén los puntos 2 a 5 de la sección 3 de
+`arquitectura/propuestas/comunidad-etapa-2.md` (las copias de respaldo, el banco
+de datos, el aviso de privacidad y la corrección del sitio): la copia trae a la
+base del sistema las firmas de las preguntas (`herramientas/repartidor/LEEME.md`,
+paso 8.8). Sin ellas, la comunidad se lee igual y no copia.
 
 Sin el país, el servicio no atiende la comunidad y el flujo no pide ninguna. Con
 el país, pide las otras dos y las revisa con las mismas reglas que el servicio al

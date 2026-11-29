@@ -267,7 +267,16 @@ before(async () => {
   await instalarLlaveDePrueba(db);
   aperturasDeLaMigracion = (await db.query('select count(*)::int as n from comunidad.apertura')).rows[0].n;
   // La comunidad del Perú, abierta para leer y escribir mientras corren las pruebas.
-  await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', now() - interval '1 day', true, true)`);
+  // Desde now(): más nueva que la fila de cualquier migración que abra el Perú,
+  // porque rige la más reciente. La base en memoria mide la hora en milésimas:
+  // se espera a que pase la última, para no caer en la misma y chocar por la clave.
+  for (let intento = 0; ; intento += 1) {
+    const [{ paso }] = (await db.query(`select now() > coalesce(max(vigente_desde_en), '-infinity'::timestamptz) as paso from comunidad.apertura where pais_codigo = 'PE'`)).rows;
+    if (paso) break;
+    if (intento >= 1000) throw new Error('La hora de la base no pasó la última apertura del Perú.');
+    await new Promise((listo) => { setTimeout(listo, 1); });
+  }
+  await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', now(), true, true)`);
   await comoLaAplicacion();
   // Doce bodegas de Arequipa de 2 a 5 y diez boticas de Lima de 1: comercio en
   // Arequipa y en Lima alcanza el mínimo de 10.
@@ -489,7 +498,8 @@ describe('publicar', () => {
     const otra = await persona('Luz');
     const raiz = await publicar(otra);
     await db.exec('reset role');
-    await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', now() - interval '1 second', true, false)`);
+    // now() es el comienzo de esta transacción: rige dentro de ella y es más nueva que la de las pruebas.
+    await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', now(), true, false)`);
     await comoLaAplicacion();
     assert.equal(await codigoDentro(() => publicar(p)), COMUNIDAD_CERRADA);
     assert.equal(await codigoDentro(() => responder(p, raiz)), COMUNIDAD_CERRADA);

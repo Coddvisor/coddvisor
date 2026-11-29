@@ -21,8 +21,9 @@ porque escribirlo bien, con fuentes, toma tiempo.
   27-nov; las demás llegan con cada guía nueva de «Los huecos».
 - **Todo sale de las 27 guías publicadas.** Lo legal, laboral o tributario lleva
   su norma, la fecha en que la guía se verificó y «Revísela con su contador». Lo
-  que ninguna guía respalda está marcado **«Por revisar con el contador»**, y
-  esa parte no se publica hasta resolverla.
+  que ninguna guía respaldaba estaba marcado **«Por revisar con el contador»**.
+  Las cuatro se resolvieron el 29-nov-2026 y se publican con un aviso (punto 5
+  de «Cómo se escribió»).
 - **Tres temas no tienen ninguna guía**: Abrir su negocio, Su equipo y
   Desarrollo Organizacional. Abren con lo que otras guías dicen de ellos.
   Desarrollo Organizacional llega a 4 preguntas, no a 5. Finanzas del negocio
@@ -30,7 +31,7 @@ porque escribirlo bien, con fuentes, toma tiempo.
 - **Los huecos están donde empieza la mayoría.** De las 72 primeras preguntas,
   46 dan por hecho que el negocio tiene RUC o alguien en planilla. Casi nueve de cada diez
   dueñas no tienen RUC.
-- **Se publica firmado «Equipo de Coddvisor»**, con la marca «Pregunta de
+- **Se publica firmado «Equipo Coddvisor»**, con la marca «Pregunta de
   ejemplo», sin perfil ni región, y sin nombrar nunca el sistema.
 - **Cada respuesta queda atada a su guía.** Si la comunidad abre en 2027,
   cambian la UIT y quizá el sueldo mínimo. Se revisa antes de abrir y cada vez
@@ -106,10 +107,17 @@ preguntas: ver la tabla al final de «Los siete que más pesan».
 4. **Lo legal sale solo de guías publicadas**, con la norma que cita la guía, la
    fecha en que se verificó y «Revísela con su contador». Ninguna norma se leyó
    aparte.
-5. **«Por revisar con el contador»** marca la duda que sigue a la pregunta y que
-   ninguna guía responde. Esa parte no se publica hasta que la resuelva una guía
-   nueva o un contador. Son cuatro: `abrir-03`, `finanzas-04`, `equipo-06` y
-   `desarrollo-03`.
+5. **«Por revisar con el contador»** marcaba la duda que sigue a la pregunta y
+   que ninguna guía responde. Eran cuatro: `abrir-03`, `finanzas-04`, `equipo-06`
+   y `desarrollo-03`. El 29-nov-2026 la fundadora pidió resolverlas: las
+   investigaron agentes con las fuentes oficiales y dos revisores intentaron
+   refutarlas. **No es la revisión de un contador colegiado.** Se publican con el
+   texto revisado y un aviso al final: «Revisado por el Equipo Coddvisor con la
+   norma vigente al 29 de noviembre de 2026. Es orientación general, no
+   asesoría: revíselo con su contador». Queda abierto: el reglamento de la Ley
+   32353 (nueva Ley MYPE) no se encontró publicado; si sale antes de abrir, se
+   revisan `equipo-06` y `desarrollo-03`. Y la regla «15 de cada 100 soles» de
+   `abrir-03` es una cuenta, no una norma.
 6. **Las dudas de la guía pasan a la respuesta.** La guía del REMYPE anota en
    sus fuentes dos dudas. Una: si salió el reglamento de la nueva Ley MYPE, la
    Ley 32353, entre el 1 de octubre y el 22 de noviembre de 2026. Otra: si
@@ -382,8 +390,8 @@ un mensaje de texto con un pago que nunca se hizo. No se fíe de la pantalla del
 cliente ni de un SMS. Revise también, de vez en cuando, que nadie haya pegado
 otro código QR encima del suyo.
 
-Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), que cita la
-Alerta Integrada 216-2024 del Centro Nacional de Seguridad Digital.
+Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/). La guía cita
+la Alerta Integrada 216-2024 del Centro Nacional de Seguridad Digital.
 
 #### caja-05 «Me cobran comisión por cada pago con tarjeta. ¿Puedo cobrarle un poco más al cliente que paga así?»
 
@@ -816,10 +824,11 @@ podrían estar en las tallas que sí salen. Si anuncia el descuento, el precio
 «antes» tiene que ser el que de verdad cobraba.
 
 Sale de: [Inventario de ropa por talla y
-color](https://www.coddvisor.com/blog/inventario-talla-color/), y [Vender más en
-su tienda de ropa](https://www.coddvisor.com/blog/vender-mas-cliente/),
-verificada el 24-nov-2026, para la regla del descuento: Resolución
-186-2021/CCD-INDECOPI. Revísela con su contador.
+color](https://www.coddvisor.com/blog/inventario-talla-color/), verificada el
+22-nov-2026, y [Vender más en su tienda de
+ropa](https://www.coddvisor.com/blog/vender-mas-cliente/), verificada el
+24-nov-2026. Resolución 186-2021/CCD-INDECOPI, para la regla del descuento.
+Revísela con su contador.
 
 #### inventario-05 «Quiero traer un modelo nuevo de casaca. ¿Cuánto pido la primera vez?»
 
@@ -954,14 +963,25 @@ Revísela con su contador.
 No. El Nuevo RUS es solo para personas naturales con un negocio pequeño, que
 pagan una cuota fija al mes. Una empresa, como una EIRL o una SAC, no puede
 estar en él. En el Régimen Especial, el MYPE Tributario o el General, su EIRL
-emite comprobantes electrónicos desde el día en que se inscribe en el RUC.
+emite factura y boleta electrónicas desde el día en que se inscribe en el RUC.
 
-**Por revisar con el contador** (no se publica hasta resolverlo): qué régimen le
-conviene a una EIRL que empieza. Ninguna guía compara todavía los regímenes.
+Para la mayoría conviene el Régimen MYPE Tributario. Adelanta 1 % de sus ventas
+al mes. Al cerrar el año paga 10 % de la ganancia hasta S/ 82,500 y 29.5 % del
+resto. El Régimen Especial cobra 1.5 % de sus ventas al mes, gane o pierda.
+Conviene si gana más de 15 de cada 100 soles vendidos. Además, sus ventas y sus
+compras no deben pasar de S/ 525,000 al año, con hasta 10 trabajadores por turno
+y un rubro permitido. El General cobra 29.5 % de toda la ganancia. En los tres
+paga además IGV. El MYPE se elige presentando a tiempo la declaración del primer
+mes; el Especial, presentándola y pagándola a tiempo. Si se atrasa, puede quedar
+en el General, el más caro.
 
 Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), verificada el
-22-nov-2026. D. Leg. 937 (Nuevo RUS); R.S. 000075-2026/SUNAT, art. 1. Revísela
-con su contador.
+22-nov-2026. D. Leg. 937, art. 2.1 (literal c derogado por el D. Leg. 1270);
+R.S. 155-2017/SUNAT, art. 2.1 c), modificado por la R.S. 000075-2026/SUNAT
+(vigente desde el 1-6-2026); D. Leg. 1269, arts. 1, 5, 6.1 y 7; TUO de la Ley
+del Impuesto a la Renta, arts. 55, 117, 118, 119 a) y 120. Revisado por el
+Equipo Coddvisor con la norma vigente al 29 de noviembre de 2026. Es orientación
+general, no asesoría: revíselo con su contador.
 
 #### abrir-04 «Voy a abrir un taller de confección que le vende a tiendas. ¿Me sirve el Nuevo RUS?»
 
@@ -1098,19 +1118,29 @@ contador.
 
 *Préstamos y crédito.*
 
-Por depósito o transferencia bancaria, y devuélvalo de la misma forma. Con un
-préstamo, eso vale sea cual sea el monto. Déjelo en un contrato. Antes de
-recibirlo, consulte a su contador. Si en vez de prestárselo se lo regala, y pasa
-de S/ 1,375 en 2026, debe constar en un documento de fecha cierta. Por ejemplo,
-con las firmas legalizadas ante notario el mismo día en que recibe el dinero.
+Por depósito o transferencia bancaria, y devuélvalo de la misma forma. En un
+préstamo eso vale sea cual sea el monto. Si puede probar que es un préstamo, no
+paga impuestos por recibirlo. Si no, SUNAT puede tratar los S/ 8,000 como
+ingreso no declarado.
 
-**Por revisar con el contador** (no se publica hasta resolverlo): si un préstamo
-de un familiar, sin intereses, tiene otra consecuencia en sus impuestos. La guía
-no lo dice.
+Hagan un contrato con el nombre y DNI de su hermana, el monto, la fecha de
+entrega y cómo lo devolverá. Legalicen las firmas ante notario antes de comprar
+la mercadería. Si lo devuelve en efectivo, SUNAT puede tratar esa devolución
+como ingreso no justificado. Aunque no haya intereses, la ley supone que los
+hay; eso toca a su hermana, no a usted. Antes de recibirlo, consulte a su
+contador.
+
+Si en vez de prestárselo se lo regala, y pasa de S/ 1,375 en 2026, debe constar
+en un documento de fecha cierta, es decir, con una fecha que nadie pueda
+discutir. Por ejemplo, con las firmas legalizadas ante notario, a más tardar el
+día en que recibe el dinero.
 
 Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), verificada el
-22-nov-2026. TUO de la Ley 28194 (D.S. 150-2007-EF), con el D. Leg. 1529; Ley
-del Impuesto a la Renta, art. 52, incs. a) y e). Revísela con su contador.
+22-nov-2026. TUO de la Ley 28194, art. 3, modificado por el D. Leg. 1529; Ley
+del Impuesto a la Renta, arts. 26 y 52 a) (D. Leg. 1527); Reglamento de la Ley
+del Impuesto a la Renta, art. 60-A (D.S. 233-2022-EF). Revisado por el Equipo
+Coddvisor con la norma vigente al 29 de noviembre de 2026. Es orientación
+general, no asesoría: revíselo con su contador.
 
 #### finanzas-05 «En mi minimarket pongo los precios sin IGV, y lo sumo al cobrar. ¿Está bien?»
 
@@ -1133,9 +1163,7 @@ IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026;
 y [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
 28-nov-2026. Código de Protección y Defensa del Consumidor (Ley 29571);
-D. Leg. 937 (Nuevo RUS), arts. 4 y 8. Las guías citan artículos distintos para
-la regla del precio: ver «Lo que se encontró en las guías». Revísela con su
-contador.
+D. Leg. 937 (Nuevo RUS), arts. 4 y 8. Revísela con su contador.
 
 #### finanzas-06 «Al cerrar mi bodega tengo S/ 400 en el cajón. ¿Eso es lo que gané hoy?»
 
@@ -1309,8 +1337,8 @@ vende](https://www.coddvisor.com/blog/poner-precio/).
 *Precios.*
 
 Pierde más. El producto le sigue costando lo mismo: todo lo que descuenta sale
-de lo que le deja. Si un producto le cuesta S/ 8 y lo vende a S/ 10, le deja S/
-2. Con 10 % de descuento cobra S/ 9 y le deja S/ 1: la mitad. Para que le deje
+de lo que le deja. Si un producto le cuesta S/ 8 y lo vende a S/ 10, le deja
+S/ 2. Con 10 % de descuento cobra S/ 9 y le deja S/ 1: la mitad. Para que le deje
 lo mismo, tendría que vender el doble. Antes de dar un descuento, saque cuánto
 le deja después.
 
@@ -1369,7 +1397,7 @@ vende](https://www.coddvisor.com/blog/poner-precio/).
 Cómo vender más y lograr que el cliente vuelva. Sus 3 guías son de tiendas de
 ropa. Los demás rubros van en «Los huecos».
 
-#### marketing-01 «Tengo los números de mis clientas guardados en el celular. ¿Les puedo mandar las ofertas de la temporada por WhatsApp?»
+#### marketing-01 «Tengo los números de mis clientes guardados en el celular. ¿Les puedo mandar las ofertas de la temporada por WhatsApp?»
 
 *WhatsApp y redes. Rubro: ropa.*
 
@@ -1447,7 +1475,7 @@ de la Ley 29733, arts. 10.2, 10.4 y 26.5. Revísela con su contador.
 *Que lo encuentren.*
 
 Cree el Perfil de Negocio de Google de su tienda: es gratis. Hágalo desde la app
-de Google Maps o en business.google.com, con una cuenta de Google. Escriba el
+de Google Maps, con una cuenta de Google. Escriba el
 nombre, elija la categoría, marque su dirección en el mapa y agregue su
 teléfono. Si está en un mercado o una galería, ponga el nombre del lugar y su
 número de puesto. Agregue su horario y una foto de la entrada. Google le pedirá
@@ -1617,18 +1645,25 @@ movilidad](https://www.coddvisor.com/blog/bonos-movilidad/), verificada el
 
 *Elegir a quién contratar.*
 
-Si tiene horario, recibe sus órdenes y cobra cada mes, la ley la considera parte
-de su planilla, aunque emita recibos por honorarios. Valen los hechos, no el
-papel. No registrarla en planilla es una infracción muy grave, una por cada
-persona. Además, se le deben todos los beneficios desde que empezó.
+No le conviene. Si ella tiene horario, recibe sus órdenes y cobra cada mes, la
+ley presume que es su trabajadora, aunque emita recibos por honorarios. Valen
+los hechos, no el papel. No registrarla en planilla es una infracción muy grave,
+una por cada persona. Además, le deberá sus beneficios desde el primer día.
 
-**Por revisar con el contador** (no se publica hasta resolverlo): cómo probar a
-alguien antes de quedarse con él. Ninguna guía lo trata todavía.
+Sí puede probarla, pero en planilla. La ley ya le da tres meses de prueba,
+aunque no firmen contrato. Si no funciona, puede terminar dentro de esos meses
+sin indemnización. Igual le paga los días trabajados y los beneficios que ya
+acumuló. Ojo: el tiempo con recibos cuenta, y la prueba puede haber vencido ya.
+Un contrato a plazo fijo no sirve para probar, porque exige por escrito una
+causa temporal real. Y no puede despedirla por estar embarazada si ella le avisó
+por escrito.
 
 Sale de: [Costo real de un
 integrante](https://www.coddvisor.com/herramientas/costo-real-de-un-integrante/),
-verificada el 21-nov-2026. TUO del D. Leg. 728, arts. 4, 6 y 7; D.S.
-019-2006-TR, art. 25, num. 25.20. Revísela con su contador.
+verificada el 21-nov-2026. TUO del D. Leg. 728 (D.S. 003-97-TR), arts. 4, 10, 29
+e) (modificado por la Ley 31152), 38, 53 y 72; D.S. 019-2006-TR, art. 25, num.
+25.20. Revisado por el Equipo Coddvisor con la norma vigente al 29 de noviembre
+de 2026. Es orientación general, no asesoría: revíselo con su contador.
 
 #### equipo-07 «En mi juguería necesito a alguien solo para la hora del almuerzo. ¿Cómo armo ese turno?»
 
@@ -1686,18 +1721,27 @@ Tabla 22 del PLAME. Revísela con su contador.
 
 *Clima y permanencia.*
 
-No, si son lo que parecen. La canasta de Navidad se entrega una vez al año y no
-es sueldo. Un bono que se da de vez en cuando, como regalo, tampoco. La ley
-trata como sueldo el bono fijo que se paga cada mes y que la persona usa como
-quiera. Da igual cómo se llame. Los dos pagan el impuesto a la renta de quinta
-categoría.
+No, si son lo que parecen. La canasta de Navidad no es sueldo. Un bono que usted
+da de vez en cuando, como regalo, tampoco. La ley trata como sueldo todo lo que
+usted paga a cambio del trabajo y que la persona usa como quiera, sea fijo o
+variable. Da igual cómo se llame. Ojo: si da el mismo bono siempre y en la misma
+fecha, puede volverse sueldo. Los dos cuentan para el impuesto a la renta de
+quinta categoría, pero solo se descuenta si la persona gana más de S/ 38,500 en
+el año.
 
-**Por revisar con el contador** (no se publica hasta resolverlo): un bono que se
-promete por llegar a una meta de ventas. La guía no dice cómo se trata.
+El bono que se promete por llegar a una meta de ventas sí es sueldo: usted lo da
+a cambio del trabajo. Ponga la meta por escrito y registre el bono en la boleta
+con su nombre. Si la persona lo cobra en tres o más de los seis meses que se
+toman para cada cálculo, entra en sus vacaciones y, si su negocio los paga, en
+la gratificación y la CTS. Una microempresa inscrita en el REMYPE no paga
+gratificación ni CTS.
 
 Sale de: [Bonos y movilidad](https://www.coddvisor.com/blog/bonos-movilidad/),
-verificada el 21-nov-2026. TUO de la Ley de CTS, art. 19, inc. a); TUO del D.
-Leg. 728, arts. 6 y 7; SUNAT, Tabla 22 del PLAME. Revísela con su contador.
+verificada el 21-nov-2026. TUO del D. Leg. 728, arts. 6 y 7; TUO de la Ley de
+CTS (D.S. 001-97-TR), arts. 9, 16, 18 y 19 a); Ley del Impuesto a la Renta,
+arts. 34 a) y 46; SUNAT, Tabla 22 del PLAME (códigos 0402 y 0403). Revisado por
+el Equipo Coddvisor con la norma vigente al 29 de noviembre de 2026. Es
+orientación general, no asesoría: revíselo con su contador.
 
 #### desarrollo-04 «Mi ayudante a medio tiempo me pide más horas, porque necesita ganar más. ¿Qué cambia si se las doy?»
 
@@ -1813,17 +1857,19 @@ solo en `caja-15` y en `caja-17`.
 
 ### La firma y la marca
 
-- **Firma: «Equipo de Coddvisor»**, en la pregunta y en la respuesta. Sin
+- **Firma: «Equipo Coddvisor»**, en la pregunta y en la respuesta. Sin
   perfil, sin descripción del negocio y sin insignias.
 - **La pregunta lleva la marca «Pregunta de ejemplo»**, en la lista y en su
   página. Habla como una dueña, así que sin la marca parecería de una.
-- **La respuesta lleva su origen**: «Respuesta del Equipo de Coddvisor, de la
+- **La respuesta lleva su origen**: «Respuesta del Equipo Coddvisor, de la
   guía [título], verificada contra la norma el [fecha]. Revísela con su
   contador.» Si la guía no es legal, va sin la fecha de la norma. Es una tercera
   marca, junto a «Respuesta de otro dueño, no revisada» y el sello del
   profesional verificado, y la trae la etapa 4.
 
-DECIDÍ: la firma «Equipo de Coddvisor» y la marca «Pregunta de ejemplo».
+DECIDÍ: la firma «Equipo Coddvisor», la misma de las guías (decisión de la
+fundadora del 29-nov-2026, que antes decía «Equipo de Coddvisor»), y la marca
+«Pregunta de ejemplo».
 DESCARTÉ: «Pregunta frecuente», porque hoy las guías tienen 0 preguntas y no se
 puede decir que lo sean. También descarté publicarlas desde perfiles con nombres
 de dueños: sería hacerse pasar por ellos. SE ROMPE SI la marca se ve solo al
@@ -1904,10 +1950,12 @@ que estas respuestas usan. Una semana antes de abrir:
    salió el reglamento de la nueva Ley MYPE (Ley 32353), cambian `planilla-01`,
    `planilla-04`, `planilla-05`, `planilla-09`, `planilla-10`, `sunat-06`,
    `abrir-02`, `abrir-07` y `finanzas-03`.
-4. **Resolver los cuatro «Por revisar con el contador»**, o publicar esas
-   respuestas sin esa parte.
+4. ~~Resolver los cuatro «Por revisar con el contador»~~. Hecho el 29-nov-2026,
+   sin contador (punto 5 de «Cómo se escribió»).
 5. **Si los contadores invitados ya aceptaron, pedirles que lean las de SUNAT y
-   planilla.** Es optativo: la firma sigue siendo del equipo.
+   planilla.** Es optativo: la firma sigue siendo del equipo. Decisión de la
+   fundadora del 29-nov-2026: se publican con la revisión hecha y «Revísela con
+   su contador», sin esperar a un contador.
 
 | Respuesta | La cifra con fecha | Cambia cuando |
 |---|---|---|
@@ -1930,14 +1978,14 @@ comunidad:
 Se propone sumar, antes de mandarlo al abogado:
 
 - **En el punto 3**: «Antes de abrir, publica preguntas de ejemplo, firmadas
-  “Equipo de Coddvisor”, con respuestas sacadas de sus guías. Las mantiene al
+  “Equipo Coddvisor”, con respuestas sacadas de sus guías. Las mantiene al
   día con ellas.»
-- **En el punto 9**: «Salvo lo firmado “Equipo de Coddvisor”, que sale de sus
+- **En el punto 9**: «Salvo lo firmado “Equipo Coddvisor”, que sale de sus
   guías, verificadas contra la norma en la fecha que dice. Revíselo con su
   contador.»
 - **En los textos de pantalla que revisa el abogado**, tres textos:
   - «Pregunta de ejemplo».
-  - «Respuesta del Equipo de Coddvisor, de la guía [título], verificada contra
+  - «Respuesta del Equipo Coddvisor, de la guía [título], verificada contra
     la norma el [fecha]. Revísela con su contador.»
   - «Esta respuesta es del [fecha]. La guía tiene la versión al día.»
 
@@ -1950,7 +1998,7 @@ Este documento no cambia [comunidad-normas.md](comunidad-normas.md). La sesión
 de normas suma estas frases en su propia solicitud, en la rama
 `propuesta/comunidad-riesgos-legales`, y cita esta. Así ese archivo lo edita una
 sola sesión, y la fundadora lo decide en un solo lugar. Esa sesión agrega además
-una pregunta para el abogado. Lo firmado «Equipo de Coddvisor» es contenido
+una pregunta para el abogado. Lo firmado «Equipo Coddvisor» es contenido
 propio, así que los términos no pueden decir que Coddvisor no responde por él.
 
 ## Lo que se encontró en las guías
@@ -1959,9 +2007,11 @@ Al escribir aparecieron tres cosas de las guías publicadas. No se corrigen aqu�
 se anotan para quien las cuida.
 
 1. **Dos nombres para el mismo autor.** Las guías firman «Equipo Coddvisor»
-   (`web/src/datos/herramientas.ts`), y las propuestas de comunidad dicen
-   «Equipo de Coddvisor». Conviene uno solo, para que la dueña reconozca al
-   mismo autor en la guía y en la comunidad.
+   (`web/src/datos/herramientas.ts`), y las propuestas de comunidad decían
+   «Equipo de Coddvisor». Resuelto el 29-nov-2026: la fundadora eligió
+   «Equipo Coddvisor» también en la comunidad, para que la dueña reconozca al
+   mismo autor en la guía y en la comunidad. Falta llevarlo a las frases de
+   `comunidad-normas.md`, que va con su propia sesión.
 2. **La regla del precio total se cita con artículos distintos.** Para «el
    precio exhibido es el total, con impuestos», cada guía cita otros artículos
    del Código del Consumidor. La de boletas, los arts. IV, num. 1 y 4. La de
@@ -1986,7 +2036,7 @@ contratación.
 
 1. Leer las preguntas y aprobarlas o corregirlas en la solicitud de revisión.
    Cada una se nombra por su código.
-2. Aprobar la firma y la marca: «Equipo de Coddvisor» y «Pregunta de ejemplo».
+2. Aprobar la firma y la marca: «Equipo Coddvisor» y «Pregunta de ejemplo».
 3. Elegir qué huecos se escriben como guías antes de abrir.
 4. Decidir las frases de «Lo que cambia en los términos» en la solicitud de la
    sesión de normas, no en esta.

@@ -49,11 +49,28 @@ const PREGUNTA = "¿Cómo cuadro la caja cuando un cliente me paga con Yape?";
 const RESPUESTA = "Yo anoto cada pago de Yape en el cuaderno y lo cruzo al cerrar.";
 const SIN_FIRMA = "Me llegó una multa de SUNAT y no sé si la puedo fraccionar.";
 
+/**
+ * Espera a que la hora de la base pase la apertura más reciente del país. La base
+ * en memoria mide la hora en milésimas: sin esperar, la fila de las pruebas podría
+ * caer en la misma milésima que la de una migración, chocar por su clave y no ser
+ * la más nueva.
+ */
+async function esperarQueElRelojPase(db: Base, pais: string): Promise<void> {
+  for (let intento = 0; intento < 1000; intento += 1) {
+    const { rows } = await db.query(`select now() > coalesce(max(vigente_desde_en), '-infinity'::timestamptz) as paso from comunidad.apertura where pais_codigo = $1`, [pais]);
+    if (rows[0]?.["paso"] === true) return;
+    await new Promise((listo) => { setTimeout(listo, 1); });
+  }
+  throw new Error("La hora de la base no pasó la última apertura del país.");
+}
+
 /** La comunidad sobre la base en memoria, abierta en el Perú. */
 export async function crearComunidad(): Promise<Comunidad> {
   const db = await crearBase();
   const { firmar } = await llaveDelPortero(db);
-  await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ($1, now() - interval '1 day', true, true)`, [PAIS]);
+  // Desde now(): más nueva que la fila de cualquier migración que abra el Perú, porque rige la más reciente.
+  await esperarQueElRelojPase(db, PAIS);
+  await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ($1, now(), true, true)`, [PAIS]);
 
   // Una puerta a la vez, cada una en su transacción, como el servicio.
   let enCurso: Promise<unknown> = Promise.resolve();
