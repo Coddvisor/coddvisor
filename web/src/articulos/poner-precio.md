@@ -78,13 +78,13 @@ Lo que le deja una venta es el precio menos lo que le costó el producto. Con es
 
 Para saber cuánto necesita que le deje, junte tres números de un mes:
 
-1. **Lo que vende al mes.** Si no lo anota, sáquelo de una semana común, sin feriados ni fiestas. Si en su barrio se vende más cuando la gente cobra, en quincena o a fin de mes, no use esa semana. Cada noche, saque lo que vendió en el día, [con la cuenta del cajón](/blog/cuanto-gana/#cómo-sacar-lo-que-vendió-en-el-día). Si vende menú, también puede contar cada noche los menús que vendió y multiplicarlos por su precio.
+1. **Lo que vende al mes.** Si no lo anota, sáquelo de una semana común, sin feriados ni fiestas. Si en su barrio se vende más cuando la gente cobra, en quincena o a fin de mes, no use esa semana. Cada noche, saque lo que vendió en el día, [con una libreta y la cuenta del cajón](/blog/anotar-ventas/#lo-que-necesita). Si vende menú, también puede contar cada noche los menús que vendió y multiplicarlos por su precio.
 
    Al final de la semana, sume lo que vendió y divídalo entre los días que abrió, aunque sea unas horas. Eso es lo que vende en un día. Multiplíquelo por los días que abre en un mes normal: unos 30 si abre todos los días, aunque esa semana haya cerrado uno. Si descansa un día cada semana, unos 26. Por ejemplo, abrió los 7 días y vendió S/ 2,800: 2,800 ÷ 7 = 400 al día. Al mes, 400 × 30 = **S/ 12,000**.
 2. **Sus gastos del mes:** el alquiler, la luz, el agua, las bolsas y lo demás. Revise la lista de [los gastos que se olvidan](/blog/cuanto-gana/#los-gastos-que-se-olvidan).
 3. **La ganancia que necesita:** lo que su familia necesita llevarse a la casa al mes. Cuente la plata y también los productos, como la comida de la olla. Súmele lo que devuelve de préstamos.
 
-En la calculadora: sume los gastos y la ganancia que necesita. Divida el resultado entre lo que vende al mes. Multiplique por 100. Eso es lo que cada venta tiene que dejarle, en promedio.
+En la calculadora: sume los gastos y la ganancia que necesita. Divida el resultado entre lo que vende al mes. Multiplique por 100. Eso es lo que cada venta tiene que dejarle, en promedio. Si le sale con decimales, úselo así o redondéelo para arriba, nunca para abajo.
 
 **Ejemplo en una bodega.** Vende S/ 12,000 al mes, tiene S/ 1,400 de gastos y su familia necesita S/ 1,600. No tiene préstamos. La cuenta: 1,400 + 1,600 = 3,000. Después, 3,000 ÷ 12,000 = 0.25, y 0.25 × 100 = 25. Cada venta tiene que dejarle el **25 %**, en promedio.
 
@@ -198,11 +198,11 @@ Si cobra un precio distinto cuando le pagan con tarjeta, debe avisarlo antes, co
 - **En el Nuevo RUS**, no cobra IGV: su cuota del mes lo reemplaza. Su precio es el que cobra, y la cuota es un gasto más. Su costo es todo lo que pagó, aunque tenga factura.
 - **Si al subir sus precios sus ventas pasan de S/ 5,000 en un mes**, ese mes su cuota es de S/ 50. Si sus ventas o sus compras pasan de S/ 8,000 en un mes, desde ese mes ya no está en el Nuevo RUS. Hable antes con su contador.
 - **En el Régimen Especial, el MYPE Tributario o el General**, parte de lo que cobra es IGV, y es de SUNAT. Haga todas las cuentas de esta guía sin IGV: sus ventas del mes y lo que le dejan hoy sus ventas. Lo que compró con factura va sin IGV; lo que compró con boleta, con todo lo que pagó. Si cobra 18 %, divida lo que vendió entre 1.18; si su tasa es otra, use la calculadora del IGV. Al final, súmele el IGV al precio antes de ponerlo en el letrero, no en la caja.
-- **Lo que le sale para no perder también es sin IGV.** Multiplíquelo por 1.18 antes de compararlo con su venta de cada noche. Y si parte del precio de su zona, primero divídalo entre 1.18.
+- **Lo que le sale para no perder también es sin IGV.** Multiplíquelo por 1.18 antes de compararlo con lo que vende en un día, como lo sacó en el paso 2. Y si parte del precio de su zona, primero divídalo entre 1.18.
 
 **Ejemplo.** Si la bodega del paso 2 está en uno de estos regímenes, sus S/ 12,000 traen IGV. Sin IGV, 12,000 ÷ 1.18 da 10,169.49…: unos S/ 10,169. Sin contar sus impuestos, que se suman abajo, necesita S/ 3,000. La cuenta: 3,000 ÷ 10,169 da 0.295…, y por 100 da 29.5. Cada venta tiene que dejarle el **29.5 %**, no el 25 %. Si hace la cuenta con IGV, el precio le sale corto.
 
-**Ejemplo con 18 %.** El producto le costó S/ 3.00 sin IGV, con factura. Su cuenta sin IGV le dio que cada venta debe dejarle el 25 %. El precio sin IGV es 3 ÷ 0.75 = S/ 4.00. El precio con IGV es 4.00 × 1.18 = S/ 4.72. Redondeado para arriba, **S/ 4.80**.
+**Ejemplo con 18 %.** En esa bodega, un producto le costó S/ 3.00 sin IGV, con factura. Cada venta debe dejarle el 29.5 %: 100 − 29.5 = 70.5, y 70.5 ÷ 100 = 0.705. El precio sin IGV es 3 ÷ 0.705 = 4.2553… El precio con IGV es 4.2553… × 1.18 = 5.0212… Redondeado para arriba, **S/ 5.10**. Con el 25 % le habría salido S/ 4.80, y cada venta le dejaría menos de lo que necesita.
 
 - **En esos tres regímenes, para descontar el IGV de una compra**, la factura tiene que cumplir los requisitos de SUNAT.
 - **Si un producto no paga IGV**, no divida su venta entre 1.18 ni le sume IGV al precio. Pregúntele a su contador cuáles son.

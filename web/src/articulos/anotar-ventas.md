@@ -189,6 +189,6 @@ De la persona, anote solo el nombre: no hace falta su DNI ni su dirección. Lo q
 - **En el Nuevo RUS solo puede dar boleta.** Si da una factura, desde ese mes sale del Nuevo RUS.
 - **Fuera del Nuevo RUS, si un cliente con RUC le pide factura**, dele factura.
 - **En el Nuevo RUS, lleve dos sumas cada mes: lo que vende y lo que compra para el negocio.** Los equipos, como una congeladora, no cuentan. Cada suma tiene su tope: S/ 5,000 al mes en la categoría 1 y S/ 8,000 en la 2. Si una de las dos pasa de S/ 8,000 en un mes, desde ese mes ya no está en el Nuevo RUS. Hable con su contador.
-- **S/ 8,000 al mes son unos S/ 260 al día si abre todos los días, o unos S/ 300 si abre 26.** La bodega y el menú de los ejemplos de esta guía venden más: ya no caben en el Nuevo RUS.
+- **S/ 8,000 al mes son unos S/ 258 al día si abre todos los días.** El tope vale para cada mes, también para uno de 31 días: 8,000 ÷ 31 = 258. Si descansa un día por semana, hay meses en que abre 27 días: 8,000 ÷ 27 = 296 al día. La bodega y el menú de los ejemplos de esta guía venden más: ya no caben en el Nuevo RUS.
 
 Si todavía no tiene RUC, anotar sus ventas le sirve igual. Sabrá si la tienda le da para vivir y cuánto le deben. Con la forma 2, sabrá también en qué turno se pierde plata. Y el día que saque su RUC, sabrá cuánto vende al mes. Es lo primero que le preguntarán para elegir su régimen, que es la forma en que pagará sus impuestos.
