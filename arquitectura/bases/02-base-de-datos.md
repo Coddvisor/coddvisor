@@ -788,6 +788,27 @@ el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
 
+Una migración nueva va después de todas las que `main` ya tiene selladas: la
+fecha y hora de su nombre es posterior a la de la última. El migrador aplica
+en orden de nombre y se niega a aplicar una nueva que va antes de la última
+que la base ya tiene; desde ese momento tampoco se despliega el servicio, y
+sacar el archivo de `main` no se puede, porque lo aceptado no desaparece. Por
+eso se revisa antes de unir: CT-01 compara cada migración de la solicitud que
+`main` todavía no tiene con la última sellada en `main`. Si mientras una
+solicitud espera entra a `main` una migración posterior, la de la solicitud se
+cambia de nombre con una fecha después de esa, se quita su línea vieja de
+`migraciones.candado.json` y se vuelve a sellar con `npm run candado`. No hace
+falta exigir que toda solicitud esté al día con `main`: dos solicitudes que
+sellan una migración nueva cada una siempre chocan en las últimas líneas del
+candado, así que la segunda tiene que traer `main` y su revisión vuelve a
+correr. Una prueba de CT-01 lo comprueba con git. Eso vale mientras el
+candado tenga una línea por migración, en orden, como lo escribe
+`npm run candado`: escrito a mano fuera de orden, dos solicitudes se podrían
+unir sin chocar. Por eso BD-15 rechaza un candado que no está escrito así. La corrección que permite la
+excepción de abajo no cuenta como nueva: el archivo ya está en `main`. (Cambio
+del 29-nov-2026, por la revisión de la solicitud que abre la comunidad para
+leer. Pendiente de aprobación.)
+
 Hay una sola excepción: corregir una migración aceptada que **nunca llegó a
 una base real y que no se puede aplicar**. Que no se puede aplicar lo demuestra
 una corrida contra la base real que falló en ella, con su transacción deshecha
