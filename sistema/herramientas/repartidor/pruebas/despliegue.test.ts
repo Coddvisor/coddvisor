@@ -471,6 +471,20 @@ describe("el flujo de GitHub", () => {
     assert.deepEqual(conToken, ["SUPABASE_ACCESS_TOKEN: ${{ inputs.secreto == 'nuevo' && secrets.SUPABASE_ACCESS_TOKEN || '' }}"]);
   });
 
+  it("después de «Publicar», «Comprobar» mira lo publicado sin ningún secreto, y nada se comprueba antes de publicar", async () => {
+    const f = await flujo("desplegar-repartidor.yml");
+    const pasos = f.slice(f.indexOf("\n  desplegar:\n")).split("\n      - ").slice(1);
+    const publicar = pasos.findIndex((p) => p.startsWith("name: Publicar\n"));
+    const comprobar = pasos.findIndex((p) => p.startsWith("name: Comprobar\n"));
+    assert.ok(publicar >= 0, "está «Publicar»");
+    assert.equal(comprobar, pasos.length - 1, "«Comprobar» es el último paso");
+    assert.ok(comprobar > publicar, "y va después de publicar");
+    const paso = pasos[comprobar] ?? "";
+    assert.ok(paso.includes('run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"'), paso);
+    assert.ok(!paso.includes("secrets.") && !paso.includes("env:"), "no ve ningún secreto ni variable: lee lo que se publicó");
+    assert.deepEqual(pasos.filter((p) => p.includes("comprobar.ts")), [paso], "una sola comprobación, la de después");
+  });
+
   it("antes de tocar nada, se niega si después llegó a main otro cambio de lo que publica", async () => {
     const f = await flujo("desplegar-repartidor.yml");
     const desplegar = f.slice(f.indexOf("\n  desplegar:\n"));

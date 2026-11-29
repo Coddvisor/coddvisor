@@ -5,7 +5,7 @@
 // (donde-corre-el-sistema.md, decisión 8). La guía está en LEEME.md, en esta
 // misma carpeta.
 //
-// Dos partes:
+// Tres partes:
 //   - armarElDespliegue: copia las páginas de la oficina, con solo lo que ellas
 //     usan de diseno/ y marca/, arma los avisos fijos de la comunidad (si hay
 //     comunidad), escribe _headers y la configuración de Wrangler (wrangler.json)
@@ -15,6 +15,8 @@
 //   - desplegar: publica con Wrangler. Con «nuevo», antes genera el secreto que
 //     comparten el Worker y la función del servicio y lo guarda en los dos lados,
 //     sin escribirlo nunca en el registro ni en el repositorio.
+//   - comprobarLoPublicado: después de publicar, pide el panel como cualquiera
+//     desde afuera, sin secretos, y falla si no responde como el panel.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -23,14 +25,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, esNombreDeDireccion, FRENOS, OFICINA_FUERA_DE_SU_DIRECCION, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO,
-  VARIABLES as DEL_WORKER,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
 // para que lleven su mismo marco; y los orígenes del panel, de la comunidad y del
 // sitio son las mismas variables que lee el servicio, los dos últimos leídos como
 // él los lee (normalizarOrigen).
-import { paginaDeError } from '../../aplicaciones/servicio/comunidad/paginas.ts';
+import { CAMINOS, paginaDeError } from '../../aplicaciones/servicio/comunidad/paginas.ts';
 import { IDIOMA, TEXTOS, type Textos } from '../../aplicaciones/servicio/comunidad/textos.ts';
 import { normalizarOrigen, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 // La dirección de la función y la forma del proyecto y de la región salen del
@@ -445,4 +447,203 @@ export async function publicar(opciones: OpcionesDePublicar): Promise<void> {
   } finally {
     await rm(carpeta, { recursive: true, force: true });
   }
+}
+
+// ---------- Comprobar ----------
+
+/**
+ * Lo que mira «Comprobar», el paso del flujo después de «Publicar», y cuánto
+ * espera. Mira solo lo que garantiza este código: la raíz del panel la responde
+ * el Worker, que lleva con ESTADO_HACIA_LA_PORTADA a PORTADA_DEL_PANEL (con la
+ * dirección del panel equivocada, da su 404), y entrar lo sirven los archivos
+ * fijos, como página. Con la comunidad, que una página suya salga como página y
+ * sin el encabezado con que la función dice su tipo; eso es solo un aviso:
+ * su dirección se conecta aparte, en Cloudflare (LEEME.md, paso 8.5), y la
+ * comprueba a mano el paso 8.6. La guía dice estos mismos tiempos, con su
+ * cuenta: una prueba exige que digan igual.
+ */
+export const COMPROBACION = {
+  /** Con qué estado responde entrar cuando está: la página, sin redirección. */
+  estadoDeEntrar: 200,
+  /** La página de la comunidad que se pide, la misma del paso 8.6 de la guía. */
+  paginaDeLaComunidad: CAMINOS.espacios,
+  /**
+   * Cuánto se espera antes del primer intento, en milisegundos. Cloudflare dice
+   * que una publicación tarda en llegar a cada uno de sus centros de datos, y que
+   * mientras tanto pueden responder versiones distintas, sin decir cuánto
+   * (developers.cloudflare.com/workers/configuration/versions-and-deployments/,
+   * leída el 28-nov-2026). Sin esta espera, la versión anterior podría responder
+   * por la nueva, y la comprobación pasaría con la nueva rota.
+   */
+  esperaAntesDeEmpezarMs: 30_000,
+  /** Cuántas veces se prueba, como mucho, antes de dar la comprobación por fallida. */
+  intentos: 6,
+  /** Cuánto se espera entre un intento y el siguiente, en milisegundos. */
+  esperaEntreIntentosMs: 10_000,
+  /** Cuánto se espera cada respuesta, en milisegundos. */
+  esperaPorRespuestaMs: 10_000,
+} as const;
+
+/** Lo que se mira de una respuesta: su estado y sus encabezados. */
+export interface LoQueRespondio {
+  readonly status: number;
+  readonly headers: Headers;
+}
+
+/** El tipo de una respuesta sin sus parámetros y en minúsculas: «text/html» de «text/html; charset=utf-8». */
+const esenciaDelTipo = (tipo: string | null): string => (tipo ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+
+/** Si una respuesta es una página: el tipo html, el mismo de las pantallas y de la comunidad. */
+const esPagina = (r: LoQueRespondio): boolean => esenciaDelTipo(r.headers.get('content-type')) === esenciaDelTipo(TIPOS_DE_LA_COMUNIDAD.html);
+
+/** El tipo que trae una respuesta, para decirlo en un mensaje. */
+const tipoQueTrae = (r: LoQueRespondio): string => r.headers.get('content-type') ?? 'ningún tipo';
+
+/** Una dirección escrita entera, o null si no se puede leer. */
+function direccionEntera(direccion: string, base: string): string | null {
+  try {
+    return new URL(direccion, base).href;
+  } catch {
+    return null;
+  }
+}
+
+/** El origen de una dirección del Worker: solo se atienden con cifrado. */
+const origenDe = (nombre: string): string => `https://${nombre}`;
+
+/**
+ * La raíz del panel: tiene que llevar a entrar con ESTADO_HACIA_LA_PORTADA, como
+ * la responde el Worker. null si está bien; si no, lo que respondió, en palabras.
+ */
+export function revisarLaRaiz(r: LoQueRespondio, origen: string): string | null {
+  const hacia = r.headers.get('location');
+  const aEntrar = hacia !== null && direccionEntera(hacia, origen) === direccionEntera(PORTADA_DEL_PANEL, origen);
+  if (r.status === ESTADO_HACIA_LA_PORTADA && aEntrar) return null;
+  return `${origen}/ respondió ${String(r.status)}${hacia === null ? '' : ` hacia ${hacia}`}, y tenía que llevar con ${String(ESTADO_HACIA_LA_PORTADA)} a ${PORTADA_DEL_PANEL}`;
+}
+
+/** Entrar: tiene que responder la página, sin redirección. null si está bien; si no, lo que respondió. */
+export function revisarEntrar(r: LoQueRespondio, origen: string): string | null {
+  if (r.status === COMPROBACION.estadoDeEntrar && esPagina(r)) return null;
+  return `${origen}${PORTADA_DEL_PANEL} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDeEntrar)} con una página (html)`;
+}
+
+/**
+ * Una página de la comunidad: tiene que salir como página y sin el encabezado
+ * con que la función dice su tipo, que el Worker quita. Su estado no importa: con
+ * la comunidad cerrada, cada página responde 404 («La comunidad abre pronto»).
+ */
+export function revisarLaPaginaDeLaComunidad(r: LoQueRespondio, direccion: string): string | null {
+  const faltas: string[] = [];
+  if (!esPagina(r)) faltas.push(`salió con ${tipoQueTrae(r)} y no como página (html)`);
+  if (r.headers.has(ENCABEZADOS.tipo)) faltas.push(`trae ${ENCABEZADOS.tipo}, que el Worker quita`);
+  return faltas.length === 0 ? null : `${direccion} respondió ${String(r.status)}: ${faltas.join(', y ')}`;
+}
+
+/**
+ * Las direcciones con que se publicó el Worker, de las variables de su
+ * configuración (wrangler.json): son las que él atiende, y las que se piden.
+ */
+export function direccionesPublicadas(configuracion: unknown): { readonly panel: string; readonly comunidad: string | null } {
+  const vars = typeof configuracion === 'object' && configuracion !== null ? (configuracion as { readonly vars?: unknown }).vars : undefined;
+  const leer = (nombre: string): string | null => {
+    const valor = typeof vars === 'object' && vars !== null ? (vars as Readonly<Record<string, unknown>>)[nombre] : undefined;
+    return typeof valor === 'string' && esNombreDeDireccion(valor) ? valor : null;
+  };
+  const panel = leer(DEL_WORKER.panel);
+  if (panel === null) throw new Error(`La configuración publicada no dice la dirección del panel (${DEL_WORKER.panel}): no hay qué comprobar. Revise el paso «Armar las páginas y la configuración».`);
+  return { panel, comunidad: leer(DEL_WORKER.comunidad) };
+}
+
+/** Por qué no respondió un pedido, con su causa (en Node, fetch dice «fetch failed» y la causa va aparte). */
+function motivo(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
+}
+
+export interface OpcionesDeComprobar {
+  /** La configuración que se acaba de publicar (wrangler.json). */
+  readonly configuracion: unknown;
+  /** Cómo se pide una dirección. En el flujo, el fetch de Node. */
+  readonly pedir?: (direccion: string, opciones: RequestInit) => Promise<Response>;
+  /** Cómo se espera. */
+  readonly dormir?: (ms: number) => Promise<void>;
+  /** Lo que se escribe en el registro de la corrida. */
+  readonly informar?: (mensaje: string) => void;
+}
+
+const dormirDeVerdad = (ms: number): Promise<void> => new Promise((listo) => { setTimeout(listo, ms); });
+
+/** Pide una dirección como cualquiera desde afuera: sin seguir la redirección y con su tope de espera. Si no respondió, lo dice. */
+async function pedirSinSeguir(pedir: NonNullable<OpcionesDeComprobar['pedir']>, direccion: string): Promise<LoQueRespondio | string> {
+  let r: Response;
+  try {
+    r = await pedir(direccion, { redirect: 'manual', signal: AbortSignal.timeout(COMPROBACION.esperaPorRespuestaMs) });
+  } catch (error) {
+    return `${direccion} no respondió (${motivo(error)})`;
+  }
+  // Lo que importa está en el estado y los encabezados: el cuerpo se suelta.
+  try {
+    await r.body?.cancel();
+  } catch {
+    // Si no se puede soltar, se suelta solo al terminar el programa.
+  }
+  return { status: r.status, headers: r.headers };
+}
+
+/** Prueba hasta que pase o se acaben los intentos, con su espera entre uno y otro. null si pasó; si no, lo último que vio. */
+async function hastaQuePase(que: string, probar: () => Promise<string | null>, dormir: (ms: number) => Promise<void>, informar: (mensaje: string) => void): Promise<string | null> {
+  let visto: string | null = null;
+  for (let intento = 1; intento <= COMPROBACION.intentos; intento += 1) {
+    if (intento > 1) await dormir(COMPROBACION.esperaEntreIntentosMs);
+    visto = await probar();
+    if (visto === null) return null;
+    informar(`${que}, intento ${String(intento)} de ${String(COMPROBACION.intentos)}: ${visto}.`);
+  }
+  return visto;
+}
+
+/**
+ * Comprueba lo publicado como cualquiera desde afuera, sin ningún secreto:
+ * espera a que la versión nueva llegue, y prueba el panel hasta que responde
+ * como el panel. Si se acaban los intentos, lanza un error que dice qué vio y
+ * qué hacer (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la
+ * comunidad, prueba después una página suya y devuelve lo que vio como aviso,
+ * sin lanzar: su dirección se conecta aparte.
+ */
+export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = (m: string): void => { console.log(m); } }: OpcionesDeComprobar): Promise<{ readonly avisoDeLaComunidad: string | null }> {
+  const { panel, comunidad } = direccionesPublicadas(configuracion);
+  const origen = origenDe(panel);
+  informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}.`);
+  await dormir(COMPROBACION.esperaAntesDeEmpezarMs);
+  const delPanel = await hastaQuePase('El panel', async () => {
+    const raiz = await pedirSinSeguir(pedir, `${origen}/`);
+    if (typeof raiz === 'string') return raiz;
+    const mal = revisarLaRaiz(raiz, origen);
+    if (mal !== null) return mal;
+    const entrar = await pedirSinSeguir(pedir, `${origen}${PORTADA_DEL_PANEL}`);
+    return typeof entrar === 'string' ? entrar : revisarEntrar(entrar, origen);
+  }, dormir, informar);
+  if (delPanel !== null) {
+    throw new Error(
+      `Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel: ${delPanel}. El Worker nuevo ya está publicado. ` +
+      'Si es la primera vez y todavía no agregó el dominio del panel (LEEME.md, paso 6), es lo esperado: agréguelo y publique otra vez. ' +
+      `Si no, vuelva a la versión anterior en Cloudflare, revise ${VARIABLES.origenDelPanel} en base-real y publique otra vez (LEEME.md, «Si el paso Comprobar termina en rojo»). ` +
+      'Si respondió 403, mire antes en Cloudflare, Security → Events, si le pidió a la máquina de GitHub que pruebe que es una persona: entonces el panel puede estar bien.');
+  }
+  informar(`El panel responde como el panel: ${origen}/ lleva a ${PORTADA_DEL_PANEL}, y ${PORTADA_DEL_PANEL} sale como página.`);
+  if (comunidad === null) return { avisoDeLaComunidad: null };
+
+  const pagina = `${origenDe(comunidad)}${COMPROBACION.paginaDeLaComunidad}`;
+  const deLaComunidad = await hastaQuePase('La comunidad', async () => {
+    const r = await pedirSinSeguir(pedir, pagina);
+    return typeof r === 'string' ? r : revisarLaPaginaDeLaComunidad(r, pagina);
+  }, dormir, informar);
+  if (deLaComunidad === null) {
+    informar(`La comunidad responde como página en ${pagina}.`);
+    return { avisoDeLaComunidad: null };
+  }
+  return {
+    avisoDeLaComunidad: `La comunidad no responde como página: ${deLaComunidad}. Si todavía no agregó su dominio al Worker (LEEME.md, paso 8.5), es lo esperado. Si ya lo agregó, haga las comprobaciones del paso 8.6.`,
+  };
 }

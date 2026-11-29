@@ -47,8 +47,8 @@ guía para mudar el DNS sin cortar el correo está en
 | `aplicaciones/repartidor/repartidor.ts` | El Worker. Código portátil (PO-01), con sus pruebas en Node |
 | `aplicaciones/repartidor/configuracion.ts` | Los nombres que acuerda con Cloudflare y con la función, los encabezados de seguridad de las páginas, los frenos y los límites |
 | `aplicaciones/repartidor/publico.ts` | Su puerta y su archivo de entrada (`export default { fetch }`) |
-| `herramientas/repartidor/despliegue.ts` | Arma lo que recibe Cloudflare (las páginas, los avisos de la comunidad, `_headers` y `wrangler.json`) y lo publica con Wrangler. Ya no arma `_redirects`: la raíz corre el Worker, y Cloudflare no aplica `_redirects` a lo que él responde |
-| `herramientas/repartidor/construir.ts`, `desplegar.ts` | Las dos órdenes que corre el flujo |
+| `herramientas/repartidor/despliegue.ts` | Arma lo que recibe Cloudflare (las páginas, los avisos de la comunidad, `_headers` y `wrangler.json`), lo publica con Wrangler y comprueba lo publicado. Ya no arma `_redirects`: la raíz corre el Worker, y Cloudflare no aplica `_redirects` a lo que él responde |
+| `herramientas/repartidor/construir.ts`, `desplegar.ts`, `comprobar.ts` | Las tres órdenes que corre el flujo: armar, publicar y comprobar |
 | `herramientas/repartidor/wrangler/` | La versión exacta de Wrangler y su candado. El flujo la instala fuera del repositorio, sin correr programas al instalarse |
 | `.github/workflows/desplegar-repartidor.yml` | El flujo «Desplegar el repartidor» |
 
@@ -234,9 +234,10 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
    deployments**, marque `base-real`, **Approve and deploy**).
 3. El flujo tiene dos trabajos. «Revisar el sistema» corre `npm run verificar`
    sin ver ningún secreto. Solo si pasa, «Desplegar el repartidor» le pide su
-   aprobación, instala Wrangler, arma las páginas, hace un ensayo sin publicar y
-   publica. Ese segundo trabajo no instala las dependencias del sistema: así
-   ninguna de ellas puede leer los tokens. Con «nuevo»:
+   aprobación, instala Wrangler, arma las páginas, hace un ensayo sin publicar,
+   publica y comprueba que el panel responde como el panel. Ese segundo trabajo
+   no instala las dependencias del sistema: así ninguna de ellas puede leer los
+   tokens. Con «nuevo»:
    1. genera en la máquina de GitHub 32 bytes al azar y le pide a GitHub que los
       tape en el registro;
    2. los guarda en Supabase como `CODDVISOR_REPARTIDOR_SECRETO` (desde ese
@@ -245,12 +246,19 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
 
    Nadie ve el secreto: ni usted, ni el registro, ni el repositorio. Viaja por
    dos archivos temporales que solo lee el programa y que se borran al terminar.
-4. El registro termina con «Listo: el repartidor está publicado, y el Worker y
+4. «Publicar» termina con «Listo: el repartidor está publicado, y el Worker y
    la función comparten un secreto nuevo».
+5. Después viene el paso «Comprobar», que pide `app.coddvisor.com`. **La
+   primera vez termina en rojo**, porque el dominio todavía no está en el Worker
+   (es el paso 6): es lo esperado, y lo dice el mensaje. Agregue el dominio y
+   corra el flujo otra vez, con «conservar»: esa corrida tiene que terminar en
+   verde.
 
 **Si falla en el paso 2** (Supabase), nada cambió. **Si falla en el paso 3**
 (Wrangler), Supabase ya tiene el secreto nuevo y el Worker no: `/api` responde
-403 hasta que corra otra vez el flujo con «nuevo». El error lo dice.
+403 hasta que corra otra vez el flujo con «nuevo». El error lo dice. **Si falla
+«Comprobar»** después de la primera vez, siga
+[Si el paso Comprobar termina en rojo](#si-el-paso-comprobar-termina-en-rojo).
 
 ### 6. El dominio `app.coddvisor.com`
 
@@ -265,9 +273,11 @@ responde que no existe (404).
 El dominio se agrega en el panel y no en la configuración del Worker a
 propósito: así el token de GitHub no necesita permisos sobre el DNS.
 
-### 7. Comprobar
+### 7. Comprobar a mano
 
-Desde una terminal cualquiera:
+Cada corrida del flujo ya termina comprobando lo más importante (su paso
+«Comprobar»: la raíz y `/entrar/`). Esto es lo demás, una vez, desde una
+terminal cualquiera:
 
 ```bash
 curl -sI https://app.coddvisor.com/entrar/
@@ -460,6 +470,58 @@ llega a esas páginas.
   `herramientas/desplegar/LEEME.md`, «Renovar o cambiar el token de
   Cloudflare».
 
+## Si el paso Comprobar termina en rojo
+
+El último paso del flujo, «Comprobar», pide el panel como cualquiera desde
+afuera, sin ningún secreto, en la dirección con que se publicó el Worker (la
+que sale de `CODDVISOR_ORIGEN`). La raíz tiene que llevar con 303 a `/entrar/`,
+y `/entrar/` tiene que responder 200 con una página. Primero espera 30
+segundos, porque la publicación tarda en llegar a todo Cloudflare, y después
+prueba hasta 6 veces, con 10 segundos entre una y otra. Si el panel nunca
+responde bien, tarda como mucho 200 segundos en terminar en rojo: 30 de
+espera, 50 entre los 6 intentos (5 esperas de 10) y hasta 120 en los pedidos (2
+por intento, de hasta 10 segundos cada uno). Si la comunidad está publicada,
+también pide `/espacios` en su dirección, pero eso solo deja un aviso en el
+resumen de la corrida, nunca la pone en rojo: su dirección se conecta aparte
+(paso 8.5) y se comprueba a mano (paso 8.6).
+
+Si termina en rojo, el Worker nuevo **ya está publicado**, y puede que ningún
+negocio pueda entrar al panel. En este orden:
+
+1. **Vuelva a la versión anterior**, sin esperar: en Cloudflare, **Workers &
+   Pages → coddvisor-app → Deployments**, el ícono de tres puntos a la derecha
+   de la versión que estaba antes de esta corrida → **Rollback**
+   (developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/,
+   leída el 28-nov-2026). La vuelta también tarda unos segundos en llegar a
+   todo Cloudflare. Después, `curl -sI https://app.coddvisor.com/` (paso 7)
+   tiene que volver a responder 303.
+2. **Revise `CODDVISOR_ORIGEN`** en `base-real` (paso 3): tiene que ser
+   exactamente `https://app.coddvisor.com`. Con una letra cambiada, el armado la
+   acepta, el Worker atiende el panel en otra dirección y a `app.coddvisor.com`
+   le responde que no existe (404).
+3. **Publique otra vez**: **Actions → Desplegar el repartidor → Run workflow**,
+   rama `main`, «conservar». Tiene que terminar en verde.
+
+Dos casos en que el rojo no viene del Worker, y no hace falta volver atrás:
+
+- **La primera vez** (paso 5), antes de agregar el dominio (paso 6): no hay
+  versión anterior y `app.coddvisor.com` todavía no existe. Agregue el dominio y
+  publique otra vez.
+- **Si el mensaje dice 403**: mire en Cloudflare, **Security → Events**, si le
+  pidió a la máquina de GitHub que pruebe que es una persona. Entonces el panel
+  puede estar bien: compruébelo a mano (paso 7) antes de volver atrás.
+
+Si la corrida que terminó en rojo era con «nuevo», la versión anterior puede
+traer el secreto viejo: Cloudflare crea una versión nueva cada vez que cambia
+un secreto, y no dice qué hace con él la vuelta atrás (leída el 28-nov-2026).
+Después de volver, si `/api/negocios` responde 403 (paso 7), el Worker y la
+función ya no comparten el secreto: cuando el panel ande, corra el flujo con
+«nuevo».
+
+La vuelta atrás no la hace el flujo solo, a propósito: si el rojo viniera de la
+comprobación y no del Worker (el caso del 403), una vuelta automática desharía
+un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
+
 ## Lo que decide usted
 
 - **El plan de Workers de 5 USD al mes, antes de abrir la comunidad** (paso 8.1).
@@ -493,8 +555,8 @@ llega a esas páginas.
   dice.
 - Que un `wrangler deploy` sin rutas en la configuración no le quite al Worker
   el dominio que se agregó en el panel. La documentación no lo dice. Si pasara,
-  `app.coddvisor.com` dejaría de responder después de un despliegue: se ve en la
-  comprobación del paso 7, y la salida es declarar el dominio en la
+  `app.coddvisor.com` dejaría de responder después de un despliegue: el paso
+  «Comprobar» del flujo terminaría en rojo, y la salida es declarar el dominio en la
   configuración (`routes` con `custom_domain: true`), con un token que además
   tenga permiso sobre la zona.
 - Que Wrangler funcione instalado sin sus programas de instalación

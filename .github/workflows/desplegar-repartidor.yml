@@ -1,6 +1,7 @@
 # Publica el repartidor: el Worker de Cloudflare que atiende app.coddvisor.com
 # (y comunidad.coddvisor.com, cuando se abra), sirve las páginas de la oficina y
-# lleva /api a la función «servicio» de Supabase en São Paulo.
+# lleva /api a la función «servicio» de Supabase en São Paulo. Al final comprueba,
+# sin ningún secreto, que el panel responde como el panel.
 #
 # Corre solo al unir a main un cambio de lo que publica (el Worker o las
 # páginas), o a mano desde la pestaña Actions; solo desde main y en el entorno
@@ -152,3 +153,17 @@ jobs:
           node herramientas/repartidor/desplegar.ts "$SECRETO"
           --config "$RUNNER_TEMP/repartidor/wrangler.json"
           --wrangler "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
+      # Después de publicar, el panel tiene que responder como el panel en la
+      # dirección con que se publicó el Worker: la raíz lleva con 303 a /entrar/,
+      # y /entrar/ sale como página. Lo pide como cualquiera desde afuera, sin
+      # ningún secreto, primero espera y después reintenta cada tanto, porque la
+      # publicación tarda en llegar a todo Cloudflare. Si no responde así, el flujo
+      # termina en rojo y dice qué hacer; volver a la versión anterior es a mano
+      # (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la comunidad,
+      # también mira una de sus páginas, pero solo como aviso: su dirección se
+      # conecta aparte.
+      # Antes de publicar no se comprueba nada, a propósito: si el panel ya
+      # estuviera caído por otra causa, esa comprobación impediría publicar el
+      # arreglo.
+      - name: Comprobar
+        run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"
