@@ -185,7 +185,7 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
 | Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
-| Cuando SUNAT cambie el Reglamento de Comprobantes de Pago, y cada vez que se verifique una guía que lo cita | `pruebas/normas-por-capitulo.json`: abrir los PDF de su carpeta y ver que cada artículo siga en su capítulo. Poner la fecha en `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |
+| Cuando SUNAT cambie una norma del mapa (vea «Las fuentes de una guía»), y cada vez que se verifique una guía que cita una | `pruebas/normas-por-capitulo.json`: abrir los archivos de la carpeta de esa norma y ver que cada artículo siga en su capítulo. Poner la fecha en su `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |
 
 ## Las fuentes de una guía
 
@@ -206,10 +206,14 @@ fuentes:
 - Un enlace en el texto de una guía o de una página lleva la cita en su propio texto:
   `[Reglamento de Comprobantes de Pago, art. 15](https://www.sunat.gob.pe/legislacion/comprob/regla/capituloIV.pdf)`.
 - Una mención sin artículo enlaza el índice de la norma.
+- La norma se nombra como en el mapa, en `se_cita_como`. Con otro nombre, la prueba puede no verla o
+  tomarla por otra: el nombre de la Ley del Impuesto a la Renta está dentro del de su Reglamento.
 
 `pruebas/fuentes.test.mjs` falla si un enlace no lleva al capítulo de su artículo, y dice cuál es.
-Qué artículos trae cada PDF está en `pruebas/normas-por-capitulo.json`. Hoy trae solo el Reglamento
-de Comprobantes de Pago: los enlaces de las demás normas se revisan a mano.
+Qué artículos trae cada archivo está en `pruebas/normas-por-capitulo.json`. Hoy trae el Reglamento de
+Comprobantes de Pago, la Ley del Impuesto a la Renta y su Reglamento. Los enlaces de las demás normas
+se revisan a mano. Faltan la Ley del IGV y su Reglamento. También falta el Código Tributario, que SUNAT
+publica por libros y por tablas.
 
 ## Una página nueva
 
