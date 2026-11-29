@@ -1,11 +1,14 @@
 # Propuesta: las copias de respaldo de las dos bases
 
-Estado: **la fundadora eligió la opción B** (repositorio privado de GitHub) el
-29-nov-2026, en el diálogo de la sesión. Después se encontró que la garantía
-legal de GitHub solo viene con su plan Team (US$ 16 al mes): está pendiente de
-su decisión («Lo que cambia en los datos personales»). Queda construida y apagada: no
-contrata nada, y nada corre hasta que ella cargue los secretos
-(`sistema/herramientas/copias/LEEME.md`). Se aprueba al unir esta solicitud.
+Estado: **construida y apagada por decisión de la fundadora** (29-nov-2026,
+«Copias apagadas»). Primero eligió la opción B (repositorio privado de
+GitHub). Después se encontró que el acuerdo de protección de datos de GitHub
+cubre su plan Team y no el gratuito, y sin esa garantía el envío a Estados
+Unidos no está permitido (arts. 18.2 y 20.1). Mientras tanto se usan las
+copias diarias de Supabase. Para encenderla: pasar la organización al plan
+Team (US$ 16 al mes con 4 integrantes), sumar GitHub a los bancos de datos
+(guía de la #161, sección 3, «GitHub, si se encienden las copias») y al aviso
+de privacidad, y seguir `sistema/herramientas/copias/LEEME.md`.
 
 Los datos de proveedores, precios y límites se revisaron el 29 de noviembre de
 2026 contra la documentación oficial y la cuenta de Supabase de Coddvisor (solo
