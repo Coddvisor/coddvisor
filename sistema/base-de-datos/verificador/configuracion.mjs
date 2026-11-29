@@ -93,6 +93,12 @@ export const configuracion = {
     // El texto de lo que salió de circulación, guardado donde la aplicación no lo
     // lee: deja de verse y queda por si una autoridad lo pide (revisión de la #117).
     'comunidad.texto_retirado',
+    // Lo reservado de cada perfil (la cuenta, el nombre, el rol, el negocio y sus
+    // horas) y cuántos comparten cada descripción. Si la aplicación los leyera,
+    // por xmin y por las horas uniría cada perfil con su descripción entera, la
+    // que el mínimo de perfiles esconde (decisión g de la etapa 2, sección 21).
+    'comunidad.perfil_reservado',
+    'comunidad.conteo_reservado',
   ],
 
   // BD-16. La segunda lista de afuera: las tablas de clase comun, que son de
@@ -100,11 +106,11 @@ export const configuracion = {
   // en su esquema; una que no figure es una falta. Entra con su porqué y lo
   // aprueba el fundador (comunidad-etapa-1.md, «Lo que la clase comun exige»).
   tablasComunes: [
-    // Cómo se presenta cada persona: nombre de pila, rol y negocio descrito.
-    // Es de la persona y se muestra a todos, sin entrar a ningún negocio.
+    // Cada perfil, sin nada de quién es: su id, para que lo publicado lo cite con
+    // clave foránea. Lo de la persona vive en comunidad.perfil_reservado.
     'comunidad.perfil',
-    // Cuántos perfiles vivos comparten cada descripción, en cada escalón: la
-    // proyección con que la descripción se achica. Se lee al mostrar.
+    // Vacía desde la decisión g: los conteos viven en comunidad.conteo_reservado.
+    // Queda porque una tabla registrada no se borra (BD-01).
     'comunidad.conteo_descripcion',
     // Las publicaciones y las respuestas, en un árbol por hilo. Son de quien las
     // escribe y se muestran a todos (etapa 2, comunidad-etapa-2.md, sección 5).
@@ -177,8 +183,16 @@ export const configuracion = {
     // control: de una cuenta solo sabe si está activa, por identidad.cuenta_activa
     // (cambio de BD-05 del 27-nov-2026, etapa 1 de la comunidad).
     coddvisor_comunidad: {
-      'comunidad.perfil': ['SELECT', 'INSERT', 'UPDATE'],
-      'comunidad.conteo_descripcion': ['SELECT', 'INSERT', 'UPDATE'],
+      // Desde la decisión g (cambio de BD-05 del 28-nov-2026): la fila común del
+      // perfil nace y no se actualiza; la proyección vieja ya no se escribe; lo
+      // reservado del perfil y sus conteos sí. Lee el país y los roles para
+      // comprobar los códigos de un perfil, que antes comprobaban sus claves foráneas.
+      'comunidad.perfil': ['SELECT', 'INSERT'],
+      'comunidad.conteo_descripcion': ['SELECT'],
+      'comunidad.perfil_reservado': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.conteo_reservado': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.rol': ['SELECT'],
+      'nucleo.pais': ['SELECT'],
       'comunidad.rubro': ['SELECT'],
       'comunidad.escalon': ['SELECT'],
       'comunidad.ajuste': ['SELECT'],
@@ -289,6 +303,11 @@ export const configuracion = {
     'comunidad.mis_sin_firma': ['coddvisor_app'],
     'comunidad.sacar_la_tanda': ['coddvisor_app'],
     'comunidad.caso_de': ['coddvisor_app'],
+    // Cómo se presenta cada perfil, leído de lo reservado con la firma del servicio
+    // (decisión g de la etapa 2).
+    'comunidad.descripcion_de': ['coddvisor_app'],
+    // El perfil vivo de la cuenta firmada, para «Mi perfil» y para firmar un cambio.
+    'comunidad.perfil_de_la_cuenta': ['coddvisor_app'],
   },
 
   // Cómo entra el servicio a la base y de dónde sale el cliente activo.

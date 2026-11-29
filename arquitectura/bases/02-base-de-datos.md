@@ -306,7 +306,7 @@ la respuesta elegida y sus proyecciones desde la etapa 2) no las escribe la
 aplicación: las escribe `coddvisor_comunidad`, un rol como el de identidad, que
 no inicia sesión, no hereda, no se salta la seguridad por fila y solo es dueño
 de sus funciones. Toca solo las tablas de su lista cerrada (`permisosPorTabla`):
-las comunes, sus cinco tablas reservadas del plano de control, y para leer los
+las comunes, sus siete tablas reservadas del plano de control, y para leer los
 catálogos con que comprueba lo que recibe. Ninguna tabla de un negocio, y del
 resto del plano de control nada: de una cuenta solo sabe si está activa, por
 `identidad.cuenta_activa`.
@@ -337,8 +337,10 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 | `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: anula lo que esperaba de quien pidió que la olviden, o pone un retiro o una elección sin firma que ya toca, o saca algo de lo que espera, al azar entre lo que ya llegó. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
 | `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar, nunca el de lo retirado (hasta 100 por llamada). Lo que muestra un escalón y el rubro amplio de un rubro no cambian (CV328): se archivan | `comunidad_caso_de` |
 
-La lectura `comunidad.descripcion_de` (hasta 100 perfiles por llamada, CV308)
-no es una puerta: corre con los permisos de quien la llama. Tampoco lo son
+Desde la decisión g de la etapa 2, `comunidad.descripcion_de` (hasta 100
+perfiles por llamada, CV308) también es una puerta, firmada como `caso_de`
+(`comunidad_descripcion_de`, con la lista de perfiles): lee lo reservado del
+perfil y sus conteos, que la aplicación ya no lee. No lo son
 `comunidad.para_buscar`, `comunidad.busqueda_de`, `comunidad.permite_leer` y
 `comunidad.permite_escribir`.
 Dos funciones no llevan firma porque solo las ejecuta quien migra:
@@ -413,8 +415,15 @@ Dos funciones no llevan firma porque solo las ejecuta quien migra:
 `comunidad.escalon`, por orden, cuya combinación comparten al menos
 `descripcion_minimo` perfiles vivos del mismo país (nace en 10, decisión de la
 fundadora del 26-nov-2026). Se calcula al leer, con los ajustes que rigen ahora,
-sobre la proyección `comunidad.conteo_descripcion`, que las puertas mueven en la
-misma transacción que el perfil y `comunidad.reconstruir_conteo` rehace. Sube
+sobre la proyección `comunidad.conteo_reservado`, que las puertas mueven en la
+misma transacción que el perfil y `comunidad.reconstruir_conteo` rehace. Es
+reservada desde la decisión g: si la aplicación la leyera, por xmin y por las
+horas uniría cada perfil con su descripción entera. Todas sus combinaciones se
+siembran de antemano (`comunidad.sembrar_conteos`), así ninguna puerta inserta
+una fila y los contadores de Postgres no dicen si una combinación existía: la
+migración que sume un rubro, una región, un tamaño o un escalón vuelve a
+sembrar. La proyección de la etapa 1, `comunidad.conteo_descripcion`, queda vacía
+(una tabla registrada no se borra). Sube
 rápido y baja despacio: la primera vez abre con el mínimo; si cae bajo el
 mínimo, cierra al momento y vuelve recién con el mínimo más `descripcion_margen`.
 Cada escalón muestra lo mismo o menos que el anterior, y si ninguno alcanza la
@@ -557,7 +566,11 @@ no pueden saltarse la seguridad por fila. Además:
   leer, los espacios, las regiones, los tamaños, la apertura y la búsqueda de
   cada país. Del resto del plano de control, nada. (Cambio del 28-nov-2026,
   aprobado con la propuesta de la etapa 2; el texto de lo retirado, pendiente
-  de su aprobación.)
+  de su aprobación.) Desde la decisión g suma dos reservadas más, lo del perfil
+  y sus conteos, y para leer los roles y los países, con que comprueba los
+  códigos de un perfil; de la fila común del perfil ya solo inserta, y la
+  proyección vieja ya no la escribe. (Cambio del 28-nov-2026, decisión g de la
+  etapa 2; lo aprueba la fundadora.)
 - Los permisos se dan por tabla, nunca por columna.
 - Ningún rol de la aplicación es dueño de una tabla ni crea objetos.
 - La aplicación no crea tablas temporales.
@@ -586,7 +599,7 @@ servidor o la caja sin internet), no la base.
 
 Las excepciones las saca la base de un dato que ya existe, con un UUID versión
 8 (el SHA-256 de lo que lo define), y no llevan la hora: la combinación de la
-descripción (`comunidad.conteo_descripcion`), la fila de un hilo en un espacio
+descripción (`comunidad.conteo_reservado`), la fila de un hilo en un espacio
 (`comunidad.hilo`). Lo sin firma usa UUID versión 4, al azar: su fila
 reservada (`comunidad.sin_firma`, que la tabla comprueba) y su id público, que
 la base sortea en la tanda. Uno con la hora diría cuándo se escribió, y uno que
@@ -700,7 +713,9 @@ correo o la sesión que se cuentan no tienen negocio todavía) y lo
 reservado de la comunidad, que la aplicación no lee: quién participa, lo
 publicado sin firma, las marcas de «Me sirvió» y el texto de lo retirado
 (`comunidad.participante`, `comunidad.sin_firma`, `comunidad.marca`,
-`comunidad.marca_en_hilo` y `comunidad.texto_retirado`, desde la etapa 2). Lo
+`comunidad.marca_en_hilo` y `comunidad.texto_retirado`, desde la etapa 2), y lo
+del perfil y cuántos comparten cada descripción (`comunidad.perfil_reservado` y
+`comunidad.conteo_reservado`, desde la decisión g). Lo
 que es de un negocio vive dentro del negocio, donde lo cuidan el aislamiento y
 los sellos. La lista está en la configuración del verificador
 (`tablasDeControl`). Una tabla de control que no figura en ella es una falta, y
@@ -788,7 +803,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Archivar los permisos de alta vencidos (`control.alta_permitida`): solo importan diez minutos | Primer trabajo de fondo (decisión 7) |
 | Archivar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, y la tabla crece con cada clave y cada ventana | Primer trabajo de fondo (decisión 7) |
 | Que cada rubro proponga sus plantillas (la tabla que une `configuracion.rubro` con `plantilla`) | La primera plantilla publicada (`molde-de-rubro.md`) |
-| Las pantallas para escribir en la comunidad (preguntar, responder, «Me sirvió», elegir, retirar, lo sin firma y su enlace) y el código que firma esas puertas. Las páginas para leer, lo que leen y los textos de sus catálogos ya existen (`modulos/comunidad/`, `aplicaciones/servicio/comunidad/`) | Tercera solicitud de la etapa 2 de la comunidad, con «Entrar a la comunidad» |
+| Las pantallas para escribir en la comunidad (preguntar, responder, «Me sirvió», elegir, retirar, lo sin firma y su enlace) y el código que firma esas puertas. Las páginas para leer, lo que leen y los textos de sus catálogos ya existen (`modulos/comunidad/`, `aplicaciones/servicio/comunidad/`). La tercera solicitud pasa siempre el perfil de la propia cuenta (de `comunidad.perfil_de_la_cuenta`), nunca uno que venga del pedido: dejar la comunidad y olvidar responden distinto con el perfil de otra cuenta, y eso diría quién pidió que la olviden | Tercera solicitud de la etapa 2 de la comunidad, con «Entrar a la comunidad» |
 | Que comunidad.coddvisor.com llegue a las páginas: el repartidor en dos direcciones, que guarda 60 segundos lo que es igual para todos (con la llave de la memoria armada por ruta: `vista` y `desde` en el inicio y en cada espacio, `q` en `/buscar`, nada en lo demás; con el tipo de cada página desde el encabezado `x-coddvisor-tipo`, porque Supabase cambia el HTML a texto; y un freno más corto para `/buscar`), y en el despliegue del servicio las variables `CODDVISOR_COMUNIDAD_PAIS`, `CODDVISOR_COMUNIDAD_ORIGEN` y `CODDVISOR_SITIO_ORIGEN`. Sin el país, el servicio no atiende la comunidad; con algo mal escrito, tampoco, y lo deja en el registro, pero el `/api` de los negocios arranca igual | La solicitud del repartidor de la etapa 2, y los pasos de la fundadora antes de abrir para leer (comunidad-etapa-2.md, sección 20) |
 | Seguir con «Ver más» la búsqueda (sección 9 de comunidad-etapa-2.md) y las respuestas de un hilo después de sus topes (50 del primer nivel, la elegida y las que más sirvieron primero, y 3 debajo de cada una: como mucho 200 por página). Hoy la búsqueda muestra una página y dice si hay más, y el hilo dice que hay más | Su propia solicitud, antes de que una búsqueda o un hilo pasen de esos topes |
 | La lista de páginas para los buscadores en varias partes (un índice de listas): hoy `/sitemap.xml` lleva las 5000 publicaciones más nuevas | Cuando la comunidad pase de 5000 publicaciones en circulación |
@@ -798,7 +813,6 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Borrar el lazo de lo sin firma cuando vence su plazo legal (`comunidad.sin_firma.lazo_borrado_en` nace vacío) | Primer trabajo de fondo (decisión 7) y el plazo que fije el abogado (N7) |
 | Los topes por día de lo que se publica, que en lo sin firma se aplicarán al salir en la tanda, y la confirmación de N4, que en lo sin firma vivirá en lo reservado | Etapa 4 de la comunidad |
 | Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados, para que su fila no diga a qué hora actuó cada quien. Hoy se mueven al momento | Etapa 4 de la comunidad |
-| Que la aplicación lea los perfiles sin la cuenta que los creó (`comunidad.perfil.cuenta_id`, que lee desde la etapa 1) | Su propia solicitud, antes de abrir la comunidad para escribir (revisión de la primera solicitud de la etapa 2) |
 | Que la descripción de lo firmado (`comunidad.descripcion_de`, etapa 1) se muestre con un escalón fijo, como el caso de lo sin firma | Su propia solicitud (revisión de la primera solicitud de la etapa 2) |
 | Comprobar que ni la base ni el servicio guardan en sus registros los datos que reciben las puertas de la comunidad (los textos y las llaves de lo sin firma) | Segunda solicitud de la etapa 2 de la comunidad |
 | Recuperar el enlace de lo sin firma por correo, y reclamar una pregunta de una guía | Etapa 3 de la comunidad, con los avisos |
