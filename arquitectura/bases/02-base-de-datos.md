@@ -239,6 +239,7 @@ contador con 40 negocios tiene que salir rápido en funciones con poco tiempo.
 | `listar_negocios` | Los negocios de una cuenta que no están de baja, con su membresía, su estado, su nombre (de `control.negocio`) y la copia de sus roles (`rol_codigos`, solo para mostrar), ordenados por negocio y por cursor. El tamaño de la página va de 1 a un tope con nombre dentro de la puerta (50); fuera de eso falla (CV217). Nunca correos ni una lista sin límite. Una cuenta sin membresías recibe una lista vacía. Lista lo mismo que deja entrar `leer_acceso`: quién entra lo dice solo `control.acceso`, y la puerta que archive un negocio dará de baja sus accesos en la misma transacción | `identidad_listar_negocios`, sobre la cuenta, el cursor (vacío en la primera página) y el tamaño | No |
 | `fundar_negocio` | El negocio, su dueño activo en todo el negocio, su membresía automática, el índice y su fila en `control.negocio`, juntos. Se puede repetir | `identidad_fundar` | No: lo abre mientras escribe y lo cierra |
 | `abrir_negocio` | Lo mismo que fundar y, en la misma transacción, la primera empresa (con o sin número tributario, con su régimen o sin régimen elegido, en la moneda del país), el primer local (con su localidad y la zona horaria del país) y el rubro elegido por esa empresa, que anexa `configuracion.anotar_rubro`. Se puede repetir con los mismos datos; si el negocio ya existe, solo acepta su propia repetición (el dueño firmado con el rol del fundador, su membresía automática y la empresa firmada ya creada), y con otra cuenta, otro miembro, otra empresa u otros datos falla (CV209). Una cuenta abre a lo más 5 negocios en 24 horas, un tope con nombre dentro de la puerta (CV220, que el servicio responde 429); la repetición no cuenta. El tope de altas de cuentas queda para el proveedor real. La forma del número la revisa antes el paquete del país | `identidad_abrir_negocio`, sobre todos los datos | No: lo abre mientras escribe y lo cierra |
+| `detallar_rubro` | Lo que la persona escribió en «¿A qué se dedica?» al elegir un rubro que lo permite («Otro»), sobre la elección del rubro que hizo esa misma membresía al abrir el negocio; lo anexa `configuracion.anotar_detalle_del_rubro`. El servicio la llama en la misma transacción, después de `abrir_negocio`, siempre que el rubro elegido lo permite: con el texto, o sin él (null) si no escribió nada, y entonces no anexa nada. Si el rubro no lo permite falla (CV222), y si la elección no es de ese negocio o no la hizo esa membresía, también (CV223). Se puede repetir con los mismos datos; falla (CV209) con el mismo id y otro texto u otra elección, con otro id para la misma elección, sin texto si la elección ya tiene uno, y con un texto nuevo para una elección que no se hizo en esta transacción (`rubro_elegido.creado_en = now()`): repetir la operación nunca le agrega ni le quita el texto a un negocio. El largo (de 2 a 60 caracteres) y los espacios alrededor (los que quita `trim()` de JavaScript, con los de Unicode) los revisa la tabla. Nace el 28-nov-2026, con la decisión del fundador de los trece rubros | `identidad_detallar_rubro`, sobre el negocio, la membresía, el detalle, la elección y el texto (sin texto, nada, como los textos opcionales de `abrir_negocio`) | No: lo abre mientras anexa y lo cierra. Si ya hay un negocio abierto, no anexa (CV014) |
 | `invitar` | Una membresía pendiente para una cuenta ya registrada, con un rol que puede dar el dueño | `identidad_invitar` | Sí, `identidad.invitar` |
 | `aceptar_invitacion` | La cuenta invitada activa su propia membresía | `identidad_aceptar` | No: lo abre mientras escribe y lo cierra |
 | `cambiar_estado` | Suspender, reactivar o dar de baja. La firma lleva la versión de la membresía | `identidad_cambiar_estado` | Sí, `identidad.administrar` en todo el negocio |
@@ -252,6 +253,20 @@ escribe solo `configuracion.anotar_rubro`, del rol de los
 libros, que corre con sus permisos, anexa en el negocio abierto y se puede
 repetir con el mismo id. La ejecuta solo `coddvisor_identidad`, desde
 `abrir_negocio`: la aplicación no la puede llamar.
+
+Lo mismo vale, desde el 28-nov-2026, para lo que la persona escribe al elegir
+«Otro»: `configuracion.detalle_del_rubro` es un libro, una fila por elección
+del rubro, con el texto tal cual (`[personal]`, porque la persona puede poner
+datos suyos). Lo escribe solo `configuracion.anotar_detalle_del_rubro`, del rol
+de los libros, que exige que la elección sea del negocio abierto y la haya
+hecho quien actúa, que su rubro lo permita (`configuracion.rubro.permite_detalle`,
+un dato del catálogo) y, para un texto nuevo, que la elección se haya hecho en
+la misma transacción. La ejecuta solo `coddvisor_identidad`, desde
+`detallar_rubro`. Qué rubros se ofrecen, y en qué orden, también es un dato:
+`configuracion.orden_del_rubro`, por país y según la empresa tenga o no número
+tributario, con `configuracion.rubro.orden` como orden de respaldo para un país
+sin el suyo. Un rubro que deja de ofrecerse se archiva (`archivado_en`), no se
+borra.
 
 Dos reglas valen en todas: **un negocio nunca se queda sin dueño**, es decir,
 sin una membresía activa con `identidad.administrar` en todo el negocio; y **la

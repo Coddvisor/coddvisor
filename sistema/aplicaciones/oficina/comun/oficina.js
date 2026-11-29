@@ -87,7 +87,8 @@ export function avisar(clave, valores, campo) {
   const lugar = document.getElementById("aviso-texto");
   if (aviso === null || lugar === null) return;
   const frase = texto(clave, valores);
-  lugar.replaceChildren();
+  // Se vacía así para que sirva desde Chrome y WebView 80 (lo revisa pruebas/paginas.test.ts).
+  lugar.textContent = "";
   aviso.hidden = false;
   if (campo !== undefined) {
     // El aviso se suma a lo que ya describe el campo (su nota de ayuda), sin reemplazarlo.

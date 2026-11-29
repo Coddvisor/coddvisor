@@ -1,0 +1,20 @@
+{
+  "leame": "Normas que SUNAT publica partidas en un PDF por capítulo, y qué artículos trae cada PDF. Lo lee pruebas/fuentes.test.mjs: una guía que cita uno de estos artículos debe enlazar el PDF que lo trae. Describe documentos de SUNAT, que pueden cambiar sin aviso: cada norma dice de dónde salió y cuándo se comprobó. Para volver a comprobarla, siga «como_se_comprobo» y ponga la fecha en «comprobado». «se_cita_como» son los nombres que la prueba reconoce, sin importar mayúsculas, espacios ni «/» o «-». Una norma nueva entra igual: se bajan sus PDF, se leen sus artículos y se agrega aquí.",
+  "normas": [
+    {
+      "norma": "Reglamento de Comprobantes de Pago (R.S. 007-99/SUNAT)",
+      "se_cita_como": ["Reglamento de Comprobante", "Reglamento de los Comprobantes", "007-99/SUNAT"],
+      "carpeta": "https://www.sunat.gob.pe/legislacion/comprob/regla/",
+      "capitulos": {
+        "capituloI.pdf": ["1", "2", "3", "4", "5"],
+        "capituloII.pdf": ["6", "7"],
+        "capituloIII.pdf": ["8", "9", "10"],
+        "capituloIV.pdf": ["11", "12", "13", "14", "15", "16", "16-A"],
+        "capituloV.pdf": ["17", "18", "19", "20", "21", "22", "23"]
+      },
+      "fuente": "https://www.sunat.gob.pe/legislacion/comprob/regla/",
+      "comprobado": "2026-11-28",
+      "como_se_comprobo": "Se bajó cada PDF de la carpeta con curl y se leyeron sus títulos «Artículo N.-» con pdftotext -layout. El índice de SUNAT enlaza solo los capítulos I a III, pero el IV y el V existen con el mismo nombre; capituloVI.pdf no existe. El índice nombra también las Disposiciones Finales y Transitorias, sin enlace, y no están en estos PDF."
+    }
+  ]
+}

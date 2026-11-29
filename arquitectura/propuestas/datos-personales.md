@@ -4,7 +4,9 @@ Estado: **propuesta para aprobar**. Es la parte de la decisión D27 que tiene
 que estar escrita antes de que la primera migración llegue a la base real
 (`02-base-de-datos.md`, `sistema/herramientas/migrador/LEEME.md`). No contrata
 nada ni cambia ningún servicio. Revisado el 27 de noviembre de 2026 contra el
-repositorio, los registros públicos del dominio y lo que ya está encendido.
+repositorio, los registros públicos del dominio y lo que ya está encendido. El
+28 de noviembre de 2026 se sumó lo que la persona escribe al elegir «Otro» en
+«Abra su negocio».
 
 Lo demás de D27 va en paralelo, con un abogado y el texto del D.S. 016-2024-JUS:
 el contrato de encargo en los términos del servicio, el consentimiento con su
@@ -17,7 +19,8 @@ sentido de todos los días, y el abogado confirma cómo se llaman en la ley.
 
 - **Hoy el sistema guarda pocos datos personales**: el correo y el nombre de
   quien entra, la dirección de internet desde la que entró, el nombre del
-  negocio, su RUC y su distrito. Ninguna venta, DNI de un cliente final ni
+  negocio, su RUC, su distrito y, si eligió «Otro», lo que escribió sobre a qué
+  se dedica. Ninguna venta, DNI de un cliente final ni
   sueldo: esas tablas todavía no existen.
 - **Dos empresas tratan esos datos por cuenta de Coddvisor**: Supabase, que
   los guarda en São Paulo (Brasil), y Cloudflare, por donde van a pasar todos
@@ -45,6 +48,7 @@ que esta tabla es una foto del día y la fuente es la base.
 | `nucleo.tenant.nombre`, `control.negocio.nombre`, `nucleo.empresa.nombre` | El nombre del negocio, que puede ser el de su dueña | personal | Cliente de Coddvisor |
 | `nucleo.empresa.identificador_tributario` | El RUC. El de una persona natural lleva dentro su DNI | personal | Cliente de Coddvisor |
 | `nucleo.establecimiento.localidad` | El distrito del local, que puede ser donde vive su dueña | personal | Cliente de Coddvisor |
+| `configuracion.detalle_del_rubro.texto` | Lo que la persona escribió en «¿A qué se dedica?» al elegir «Otro», tal cual (de 2 a 60 caracteres). Se marca porque puede escribir datos suyos, como su nombre. Se guarda sin resúmenes de la base (BD-17). Desde el 28-nov-2026 | personal | Cliente de Coddvisor |
 | `portero.llave.secreto` | La llave con que firma el servicio. No es de una persona: se marca `[sensible]` para que nunca salga | sensible | Coddvisor |
 
 Fuera de las tablas de Coddvisor, **Supabase Auth** guarda, para cada cuenta, el
