@@ -11,9 +11,10 @@
 //     Las preguntas de ejemplo de arquitectura/propuestas/comunidad-contenido-inicial.md
 //     que todavía no están, o que cambiaron, en ninguna migración: cada una por
 //     comunidad.cargar_del_equipo, con el rol de la comunidad, que toma quien
-//     migra. Antes, las fechas de verificación que el documento cita y el
-//     catálogo no tiene. A la guía que se verifica y «Sale de» no le da fecha, la
-//     fecha de la guía el día en que se arma (decisión de la fundadora del
+//     migra. Compara con la última carga de cada pregunta. Nunca inventa una
+//     fecha de verificación: si el documento cita una que la guía no tuvo, falla.
+//     A la guía que se verifica y «Sale de» no le da fecha, la de su última carga,
+//     o la de la guía el día en que se arma (decisión de la fundadora del
 //     29-nov-2026). Si no falta nada, lo dice y no imprime SQL.
 //
 // Promete: el mismo texto para los mismos archivos, con cada valor como un
@@ -77,18 +78,51 @@ const LLAMADA = new RegExp(`^select comunidad\\.cargar_del_equipo\\(${TEXTO}, ${
 /** Lo que se carga de una pregunta, como la línea que lo imprime: sirve para ver si ya está. */
 const llamadaDe = (pais, e) => `select comunidad.cargar_del_equipo(${[pais, e.codigo, e.espacio].map(literal).join(', ')}, ${literal(e.segundo)}, ${literal(e.pregunta)}, ${literal(e.respuesta)}, ${lista(e.guias, 'text')}, ${lista(e.fechas, 'date')});`;
 
+// Una lista de SQL, como la imprime lista(), de vuelta a sus valores.
+const valoresDe = (texto) => [...texto.matchAll(/'((?:[^']|'')*)'|null/g)].map((m) => (m[1] === undefined ? null : m[1].replaceAll("''", "'")));
+
+/** La última carga de cada pregunta en las migraciones, en su orden: es la que la base tiene. */
+export function ultimasCargas(textos) {
+  const ultimas = new Map();
+  for (const texto of textos) {
+    for (const m of texto.matchAll(LLAMADA)) {
+      ultimas.set(`${m[1]}|${m[2]}`, { linea: m[0], guias: valoresDe(m[7]), fechas: valoresDe(m[8]) });
+    }
+  }
+  return ultimas;
+}
+
 /**
  * Las preguntas de ejemplo como las recibe comunidad.cargar_del_equipo: cada
- * fuente por el código de su guía, con su fecha, y la de hoy de la guía si
- * «Sale de» no la dice y la guía se verifica.
+ * fuente por el código de su guía, con su fecha.
+ *   - La fecha que da el documento tiene que ser una en que la guía se verificó:
+ *     la que muestra hoy o una que el catálogo ya tiene. Nunca se inventa una.
+ *   - Si el documento no la da y la guía se verifica, va la de la última carga de
+ *     esa pregunta, si citaba la misma guía en el mismo lugar; si no, la que la
+ *     guía muestra el día en que se arma (decisión de la fundadora del 29-nov-2026).
+ *     Así volver a verificar una guía no cambia en silencio sus respuestas.
+ *   - Lo que sigue «Por revisar con el contador» no se arma.
  */
-export function ejemplosParaCargar(preguntas, guias) {
+export function ejemplosParaCargar(pais, preguntas, guias, textos = []) {
   const porRuta = new Map(guias.map((g) => [g.ruta, g]));
+  const { fechas: conocidas } = yaCargado(textos);
+  const ultimas = ultimasCargas(textos);
   return preguntas.map((p) => {
-    const fuentes = p.fuentes.map((f) => {
+    if (p.porRevisar) throw new Error(`${p.codigo}: todavía tiene una parte «Por revisar con el contador». No se arma hasta resolverla.`);
+    const antes = ultimas.get(`${pais}|${p.codigo}`);
+    const fuentes = p.fuentes.map((f, i) => {
       const g = porRuta.get(f.ruta);
       if (g === undefined) throw new Error(`${p.codigo}: «Sale de» cita ${f.ruta}, que no es una guía del sitio.`);
-      return { guia: g.codigo, fecha: f.fecha ?? g.verificada };
+      if (f.fecha !== null) {
+        if (g.verificada === null) throw new Error(`${p.codigo}: «Sale de» le da fecha a ${g.codigo}, que no se verifica contra una norma.`);
+        if (f.fecha !== g.verificada && !conocidas.has(`${pais}|${g.codigo}|${f.fecha}`)) {
+          throw new Error(`${p.codigo}: «Sale de» dice que ${g.codigo} se verificó el ${f.fecha}, pero la guía dice ${g.verificada} y el catálogo no tiene esa fecha.`);
+        }
+        return { guia: g.codigo, fecha: f.fecha };
+      }
+      if (g.verificada === null) return { guia: g.codigo, fecha: null };
+      const migrada = antes !== undefined && antes.guias[i] === g.codigo ? antes.fechas[i] : null;
+      return { guia: g.codigo, fecha: migrada ?? g.verificada };
     });
     return {
       codigo: p.codigo, espacio: p.tema, segundo: codigoDeRubro(p.rubro), pregunta: p.pregunta, respuesta: p.respuesta,
@@ -97,30 +131,20 @@ export function ejemplosParaCargar(preguntas, guias) {
   });
 }
 
-/** El SQL de las preguntas de ejemplo que faltan o cambiaron, o '' si no falta nada. */
+/**
+ * El SQL de las preguntas de ejemplo que faltan o cambiaron frente a su última
+ * carga en las migraciones, o '' si no falta nada.
+ */
 export function sqlDeLosEjemplos(pais, ejemplos, textos = []) {
-  const cargadas = new Set();
-  for (const texto of textos) for (const m of texto.matchAll(LLAMADA)) cargadas.add(m[0]);
-  const fechas = yaCargado(textos).fechas;
-  const faltan = ejemplos.filter((e) => !cargadas.has(llamadaDe(pais, e)));
+  const ultimas = ultimasCargas(textos);
+  const faltan = ejemplos.filter((e) => ultimas.get(`${pais}|${e.codigo}`)?.linea !== llamadaDe(pais, e));
   if (faltan.length === 0) return '';
-  const nuevas = [...new Set(faltan.flatMap((e) => e.guias.flatMap((g, i) => {
-    const fecha = e.fechas[i];
-    return fecha === null || fechas.has(`${pais}|${g}|${fecha}`) ? [] : [`${g}|${fecha}`];
-  })))].sort();
-  const partes = [];
-  if (nuevas.length > 0) {
-    partes.push('-- Las fechas de verificación que cita el documento y el catálogo no tenía.',
-      'insert into comunidad.guia_verificada (pais_codigo, guia_codigo, fecha_verificada) values',
-      `${nuevas.map((x) => { const [g, f] = x.split('|'); return `  (${literal(pais)}, ${literal(g)}, ${literal(f)})`; }).join(',\n')};`, '');
-  }
-  partes.push('-- Las preguntas, con el rol de la comunidad: solo él ejecuta cargar_del_equipo.',
+  return ['-- Las preguntas, con el rol de la comunidad: solo él ejecuta cargar_del_equipo.',
     'grant coddvisor_comunidad to current_user with set true, inherit false;',
     'set role coddvisor_comunidad;',
     ...faltan.map((e) => llamadaDe(pais, e)),
     'reset role;',
-    'revoke coddvisor_comunidad from current_user;');
-  return partes.join('\n');
+    'revoke coddvisor_comunidad from current_user;'].join('\n');
 }
 
 const leerMigraciones = () => readdirSync(MIGRACIONES).filter((n) => n.endsWith('.sql')).sort()
@@ -135,7 +159,7 @@ if (import.meta.main) {
   const textos = leerMigraciones();
   const sql = que === 'guias'
     ? sqlDeLasGuias(pais, guiasDelSitio(), yaCargado(textos))
-    : sqlDeLosEjemplos(pais, ejemplosParaCargar(contenidoInicial(), guiasDelSitio()), textos);
+    : sqlDeLosEjemplos(pais, ejemplosParaCargar(pais, contenidoInicial(), guiasDelSitio(), textos), textos);
   if (sql === '') console.error(que === 'guias' ? 'No falta nada: cada guía del sitio y su fecha ya están en una migración.' : 'No falta nada: cada pregunta de ejemplo del documento ya está, igual, en una migración.');
   else console.log(sql);
 }

@@ -7,7 +7,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { codigoDeRubro, ejemplosParaCargar, MIGRACIONES } from '../../herramientas/comunidad/armar-carga.mjs';
 import { contenidoInicial } from '../../herramientas/comunidad/contenido-inicial.mjs';
+import { guiasDelSitio } from '../../herramientas/comunidad/guias-del-sitio.mjs';
 import { crearBase } from '../verificador/base.mjs';
 
 const MIGRACION = new URL('../migraciones/20261129140000_comunidad_preguntas_de_ejemplo.sql', import.meta.url);
@@ -40,7 +45,7 @@ describe('las preguntas de ejemplo en la base', () => {
       const p = delDocumento.get(f.codigo);
       assert.ok(p !== undefined, f.codigo);
       assert.equal(f.espacio_codigo, p.tema, f.codigo);
-      assert.equal(f.segundo_espacio_codigo !== null, p.rubro !== null, f.codigo);
+      assert.equal(f.segundo_espacio_codigo, codigoDeRubro(p.rubro), f.codigo);
       assert.equal(f.pregunta, p.pregunta, f.codigo);
       assert.equal(f.respuesta, p.respuesta, f.codigo);
     }
@@ -56,6 +61,27 @@ describe('las preguntas de ejemplo en la base', () => {
     assert.deepEqual(r, { con_fuentes: 94, sin_fecha: 0 });
   });
 
+  test('cada respuesta tiene exactamente las guías del documento, en su orden y con su fecha', async () => {
+    const textos = readdirSync(MIGRACIONES).filter((n) => n.endsWith('.sql')).sort().map((n) => readFileSync(join(MIGRACIONES, n), 'utf8'));
+    const esperado = new Map(ejemplosParaCargar('PE', contenidoInicial(), guiasDelSitio(), textos).map((e) => [e.codigo, e.guias.map((g, i) => `${g}|${e.fechas[i] ?? ''}`)]));
+    const enLaBase = await filas(`
+      select p.origen_clave as codigo, array_agg(f.guia_codigo || '|' || coalesce(f.fecha_guia_verificada::text, '') order by f.orden) as fuentes
+      from comunidad.aporte p
+      join comunidad.aporte r on r.padre_id = p.id and r.origen_codigo = 'contenido_inicial'
+      join comunidad.fuente f on f.aporte_id = r.id and f.numero_de_edicion = r.numero_de_edicion
+      where p.origen_codigo = 'contenido_inicial' and p.tipo_codigo = 'pregunta'
+      group by p.origen_clave`);
+    assert.equal(enLaBase.length, 94);
+    for (const f of enLaBase) assert.deepEqual(f.fuentes, esperado.get(f.codigo), f.codigo);
+  });
+
+  test('quedan a la vista, en las listas de su tema y de su rubro', async () => {
+    const [r] = await filas(`
+      select count(*)::int as n from comunidad.aporte a join comunidad.hilo h on h.raiz_id = a.id and h.espacio_codigo = a.segundo_espacio_codigo
+      where a.origen_codigo = 'contenido_inicial' and a.segundo_espacio_codigo is not null and h.esta_en_circulacion`);
+    assert.equal(r.n, 38);
+  });
+
   test('quedan a la vista, en las listas de su tema', async () => {
     const [r] = await filas(`
       select count(*)::int as n from comunidad.hilo h join comunidad.aporte a on a.id = h.raiz_id
@@ -69,9 +95,7 @@ describe('las preguntas de ejemplo en la base', () => {
              (select count(*) from comunidad.edicion)::int as ediciones,
              (select count(*) from comunidad.fuente)::int as fuentes`))[0];
     const antes = await contar();
-    // Sin las fechas del catálogo, que ya están y no se repiten: su clave lo impide.
-    const sql = readFileSync(MIGRACION, 'utf8').replace(/insert into comunidad\.guia_verificada[\s\S]*?;\n/, '');
-    await db.exec(sql);
+    await db.exec(readFileSync(MIGRACION, 'utf8'));
     assert.deepEqual(await contar(), antes);
   });
 });

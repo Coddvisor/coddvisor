@@ -390,8 +390,8 @@ un mensaje de texto con un pago que nunca se hizo. No se fíe de la pantalla del
 cliente ni de un SMS. Revise también, de vez en cuando, que nadie haya pegado
 otro código QR encima del suyo.
 
-Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), que cita la
-Alerta Integrada 216-2024 del Centro Nacional de Seguridad Digital.
+Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/). La guía cita
+la Alerta Integrada 216-2024 del Centro Nacional de Seguridad Digital.
 
 #### caja-05 «Me cobran comisión por cada pago con tarjeta. ¿Puedo cobrarle un poco más al cliente que paga así?»
 
@@ -824,10 +824,11 @@ podrían estar en las tallas que sí salen. Si anuncia el descuento, el precio
 «antes» tiene que ser el que de verdad cobraba.
 
 Sale de: [Inventario de ropa por talla y
-color](https://www.coddvisor.com/blog/inventario-talla-color/), y [Vender más en
-su tienda de ropa](https://www.coddvisor.com/blog/vender-mas-cliente/),
-verificada el 24-nov-2026, para la regla del descuento: Resolución
-186-2021/CCD-INDECOPI. Revísela con su contador.
+color](https://www.coddvisor.com/blog/inventario-talla-color/), verificada el
+22-nov-2026, y [Vender más en su tienda de
+ropa](https://www.coddvisor.com/blog/vender-mas-cliente/), verificada el
+24-nov-2026. Resolución 186-2021/CCD-INDECOPI, para la regla del descuento.
+Revísela con su contador.
 
 #### inventario-05 «Quiero traer un modelo nuevo de casaca. ¿Cuánto pido la primera vez?»
 
@@ -1162,9 +1163,7 @@ IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026;
 y [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
 28-nov-2026. Código de Protección y Defensa del Consumidor (Ley 29571);
-D. Leg. 937 (Nuevo RUS), arts. 4 y 8. Las guías citan artículos distintos para
-la regla del precio: ver «Lo que se encontró en las guías». Revísela con su
-contador.
+D. Leg. 937 (Nuevo RUS), arts. 4 y 8. Revísela con su contador.
 
 #### finanzas-06 «Al cerrar mi bodega tengo S/ 400 en el cajón. ¿Eso es lo que gané hoy?»
 
@@ -1338,8 +1337,8 @@ vende](https://www.coddvisor.com/blog/poner-precio/).
 *Precios.*
 
 Pierde más. El producto le sigue costando lo mismo: todo lo que descuenta sale
-de lo que le deja. Si un producto le cuesta S/ 8 y lo vende a S/ 10, le deja S/
-2. Con 10 % de descuento cobra S/ 9 y le deja S/ 1: la mitad. Para que le deje
+de lo que le deja. Si un producto le cuesta S/ 8 y lo vende a S/ 10, le deja
+S/ 2. Con 10 % de descuento cobra S/ 9 y le deja S/ 1: la mitad. Para que le deje
 lo mismo, tendría que vender el doble. Antes de dar un descuento, saque cuánto
 le deja después.
 
@@ -1398,7 +1397,7 @@ vende](https://www.coddvisor.com/blog/poner-precio/).
 Cómo vender más y lograr que el cliente vuelva. Sus 3 guías son de tiendas de
 ropa. Los demás rubros van en «Los huecos».
 
-#### marketing-01 «Tengo los números de mis clientas guardados en el celular. ¿Les puedo mandar las ofertas de la temporada por WhatsApp?»
+#### marketing-01 «Tengo los números de mis clientes guardados en el celular. ¿Les puedo mandar las ofertas de la temporada por WhatsApp?»
 
 *WhatsApp y redes. Rubro: ropa.*
 
