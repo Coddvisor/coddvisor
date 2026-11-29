@@ -62,6 +62,10 @@
   "inicio.rol": "Entra como: {roles}",
   "inicio.pronto.titulo": "Lo demás llega pronto",
   "inicio.pronto.texto": "Desde aquí va a vender, comprar y ver cuánto tiene. Estamos construyendo esas partes.",
+  "inicio.proteja.titulo": "Proteja su negocio",
+  "inicio.proteja.texto": "Inscriba una app de códigos en su celular. Así, aunque alguien sepa su contraseña o entre a su cuenta de Google, no podrá entrar a su negocio sin su celular. Toma unos dos minutos.",
+  "inicio.proteja.boton": "Protegerlo ahora",
+  "inicio.proteja.mas-tarde": "Más tarde",
   "inicio.otro": "Elegir otro negocio",
   "inicio.error.sin-acceso": "No puede entrar a este negocio ahora. Pida al dueño que revise su acceso.",
 

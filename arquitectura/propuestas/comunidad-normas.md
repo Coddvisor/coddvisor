@@ -226,7 +226,7 @@ revisión de la comunidad. Este borrador parte de:
 >
 > La comunidad de Coddvisor es el lugar donde dueños de negocio, y quienes
 > trabajan con ellos, preguntan, responden y cuentan lo que les sirvió. Está en
-> www.coddvisor.com/comunidad/.
+> comunidad.coddvisor.com.
 >
 > Estos términos dicen qué hace Coddvisor y qué no, y qué pasa con lo que usted
 > publica. Van junto con las normas de la comunidad y el aviso de privacidad.
@@ -413,8 +413,8 @@ revisión de la comunidad. Este borrador parte de:
 > - No tiene publicidad. Nadie paga por aparecer, por subir una publicación ni
 >   por quitarla. Coddvisor muestra su propio sistema solo en el menú y al pie
 >   de la página, como en el resto del sitio.
-> - Los avisos por correo solo le cuentan lo que pasó en la comunidad. No le
->   mandamos promociones, salvo que usted las pida aparte.
+> - Los avisos por correo solo le avisan que hay novedades en la comunidad. No
+>   le mandamos promociones, salvo que usted las pida aparte.
 > - No vendemos ni prestamos sus datos.
 >
 > **12. Si algo falla**

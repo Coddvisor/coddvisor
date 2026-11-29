@@ -1,8 +1,9 @@
 // @ts-check
 // Abra su negocio: cuatro preguntas, una por pantalla, con su avance arriba
 // («Paso 2 de 4»). Si no tiene RUC, el régimen se salta y son tres. Al final,
-// «Crear mi negocio» lo crea y entra a su inicio, que pide el segundo paso si
-// el rol lo necesita.
+// «Crear mi negocio» lo crea y entra a su inicio. El dueño entra con un paso
+// mientras no tenga app de códigos, y el inicio le recuerda inscribirla; si su
+// cuenta ya la tiene, el inicio pide antes el código.
 //
 // Nada fijo: los rubros y los regímenes llegan de sus catálogos en la base, y
 // sus nombres del catálogo de textos (rubro.<código>, regimen.<país>.<código>).

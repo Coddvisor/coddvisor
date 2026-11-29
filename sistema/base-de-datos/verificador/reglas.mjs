@@ -455,6 +455,58 @@ export const reglas = [
         }
       }
 
+      // El permiso de quien actúa se pregunta por una sola entrada, la que además
+      // exige los dos pasos si el permiso es grave. Se mira el cuerpo de toda
+      // función, corra o no con los permisos de su dueño: una pieza interna que
+      // lo preguntara por su cuenta, llamada desde una puerta, se lo saltaría
+      // igual. Y se mira que nadie lea la tabla de donde sale el permiso por su
+      // cuenta (abajo). Es una red: no ve un nombre armado con texto en un
+      // EXECUTE, y eso lo mira quien revisa.
+      const [, preguntado] = cfg.preguntarElPermiso.funcion.split('.');
+      violaciones.push(...await filas(db, `
+        ${con(FUNCIONES)}
+        select f.esquema || '.' || f.nombre || '(' || f.argumentos || ')' as objeto,
+               'Pregunta el permiso con ' || $1::text || ' sin pasar por ' || array_to_string($2::text[], ', ')
+                 || ', que además exige los dos pasos si el permiso es grave (identidad.permiso.es_grave). Use esa entrada: así marcar un permiso como grave es solo un dato.' as detalle
+        from f
+        join pg_proc p on p.oid = f.oid
+        where (coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), '')) ~ ('\\m' || $3::text || '\\M')
+          and f.esquema || '.' || f.nombre <> $1::text
+          and not (f.esquema || '.' || f.nombre = any($2::text[]))
+        union all
+        -- Una vista que lo pregunta: una puerta que la leyera se saltaría lo grave sin nombrar la función.
+        select n.nspname || '.' || c.relname,
+               'La vista pregunta el permiso con ' || $1::text || ': una función que la usara se saltaría lo grave. Use ' || array_to_string($2::text[], ', ') || '.'
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where c.relkind in ('v', 'm')
+          and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_'
+          and pg_get_viewdef(c.oid) ~ ('\\m' || $3::text || '\\M')
+        order by 1`, [cfg.preguntarElPermiso.funcion, cfg.preguntarElPermiso.soloDesde, preguntado]));
+
+      // La tabla de donde sale el permiso (identidad.permiso_de_rol): una función
+      // o una vista que la leyera directo preguntaría el permiso sin mirar si es
+      // grave. Solo la nombran las de la lista, cada una con su porqué en la
+      // configuración. Se busca el nombre de la tabla, con o sin su esquema.
+      const [, tablaDelPermiso] = cfg.preguntarElPermiso.tabla.split('.');
+      violaciones.push(...await filas(db, `
+        ${con(FUNCIONES)}
+        select f.esquema || '.' || f.nombre || '(' || f.argumentos || ')' as objeto,
+               'Lee ' || $1::text || ' por su cuenta: preguntaría el permiso sin mirar si es grave. Use identidad.exigir_permiso; si de verdad tiene que leerla, vaya a la lista leenLaTabla de la configuración del verificador, con su porqué.' as detalle
+        from f
+        join pg_proc p on p.oid = f.oid
+        where (coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), '')) ~ ('\\m' || $2::text || '\\M')
+          and not (f.esquema || '.' || f.nombre = any($3::text[]))
+        union all
+        select n.nspname || '.' || c.relname,
+               'La vista lee ' || $1::text || ': una función que la usara preguntaría el permiso sin mirar si es grave. Use identidad.exigir_permiso.'
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where c.relkind in ('v', 'm')
+          and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_'
+          and pg_get_viewdef(c.oid) ~ ('\\m' || $2::text || '\\M')
+        order by 1`, [cfg.preguntarElPermiso.tabla, tablaDelPermiso, cfg.preguntarElPermiso.leenLaTabla]));
+
       // El cliente activo vive en una tabla temporal del portero. Si otro rol
       // pudiera crear tablas temporales, podría poner la suya en su lugar.
       violaciones.push(...await filas(db, `

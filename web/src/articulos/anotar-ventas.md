@@ -52,7 +52,7 @@ En la hoja del día de la libreta, arriba, anote lo que había en el cajón en l
 - **Entró y no es venta:** lo que entra al cajón o al Yape sin ser una venta, como el pago de un fiado. Si llegó por Yape, dígalo: «pagó Luis 10, Yape». Lo que usted pasa de otra cuenta suya, o le deposita la empresa de la tarjeta, no se anota.
 - **Fié:** cada fiado, con el nombre y el monto. Lo que se llevó va en el cuaderno del fiado.
 
-Al pie de la hoja, escriba el total del día. Y en la última hoja de la libreta, una línea por día: a fin de mes, los suma.
+Al pie de la hoja, escriba el total del día: más abajo está cómo sacarlo. Y en la última hoja de la libreta, una línea por día: a fin de mes, los suma.
 
 Pónganse de acuerdo en la familia: el que saca plata o productos, lo anota en el momento. De memoria, al final del día, es fácil olvidar algo.
 
@@ -188,7 +188,7 @@ De la persona, anote solo el nombre: no hace falta su DNI ni su dirección. Lo q
 - **Si un pensionista le paga por adelantado, dele la boleta ese día, por todo lo que pagó.** Al comparar, no cuente esa boleta ni los platos que después le entrega.
 - **En el Nuevo RUS solo puede dar boleta.** Si da una factura, desde ese mes sale del Nuevo RUS.
 - **Fuera del Nuevo RUS, si un cliente con RUC le pide factura**, dele factura.
-- **En el Nuevo RUS, lleve dos sumas cada mes: lo que vende y lo que compra para el negocio.** Los equipos, como una congeladora, no cuentan. Cada suma tiene su tope: S/ 5,000 al mes en la categoría 1 y S/ 8,000 en la 2. Si una de las dos pasa de S/ 8,000 en un mes, desde ese mes ya no está en el Nuevo RUS. Hable con su contador.
-- **S/ 8,000 al mes son unos S/ 260 al día si abre todos los días, o unos S/ 300 si abre 26.** La bodega y el menú de los ejemplos de esta guía venden más: ya no caben en el Nuevo RUS.
+- **En el Nuevo RUS, lleve dos sumas cada mes: lo que vende y lo que compra para el negocio.** Los equipos, como una congeladora, no cuentan. Cada suma tiene su tope: S/ 5,000 al mes en la categoría 1 y S/ 8,000 en la 2. Si una de las dos pasa de S/ 8,000 en un mes, desde ese mes ya no está en el Nuevo RUS. Cuide los meses de campaña. Si compra S/ 6,000 al mes y en diciembre suma S/ 2,500 de panetones, ese mes compra 6,000 + 2,500 = 8,500: sale del Nuevo RUS. Hable con su contador.
+- **S/ 8,000 al mes son unos S/ 258 al día si abre todos los días.** El tope vale para cada mes, también para uno de 31 días: 8,000 ÷ 31 da 258.06…, unos 258. Si descansa un día por semana, hay meses en que abre 27 días: 8,000 ÷ 27 da 296.29…, unos S/ 296 al día. Son promedios del mes: no los compare con una semana común. Lo que cuenta es la suma del mes, con la quincena y el fin de mes. La bodega y el menú de los ejemplos de esta guía venden más: ya no caben en el Nuevo RUS.
 
 Si todavía no tiene RUC, anotar sus ventas le sirve igual. Sabrá si la tienda le da para vivir y cuánto le deben. Con la forma 2, sabrá también en qué turno se pierde plata. Y el día que saque su RUC, sabrá cuánto vende al mes. Es lo primero que le preguntarán para elegir su régimen, que es la forma en que pagará sus impuestos.

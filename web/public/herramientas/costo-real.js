@@ -38,12 +38,14 @@
   function datos() {
     var regSel = elegido('regimen') || 'nose';
     var porHoras = elegido('pago') === 'horas';
-    var rmv = L.rmv();
+    // El costo real es el de hoy: la mínima y la asignación del día en que se calcula.
+    var hoy = L.hoy();
+    var rmv = L.rmv(hoy);
     var horasSem = parseFloat(String(el('horas').value).replace(',', '.')) || 48; // sin dato, jornada completa: el costo más alto
     var dias = L.entero(el('dias').value, 7) || 6;
     var sueldo = porHoras ? L.sueldoPorHoras(L.centimos(el('tarifa').value), horasSem) : L.centimos(el('sueldo').value);
     var j = L.jornada(rmv, horasSem, dias);
-    var asig = el('asignacion').checked ? L.asignacion() : 0;
+    var asig = el('asignacion').checked ? L.asignacion(hoy) : 0;
     var extras = L.centimos(el('extras').value);
     var regulares = el('extras3').checked ? extras : 0;
     return {

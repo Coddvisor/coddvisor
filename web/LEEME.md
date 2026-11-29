@@ -41,7 +41,7 @@ cada página y alguna quedaría desactualizada. Con Astro viven en un solo lugar
 | `public/fuentes/`       | Space Grotesk y Space Mono, servidas desde el sitio (no desde Google). Licencia en `LICENCIA.txt` |
 | `public/robots.txt`      | Les dice a los buscadores que pueden leer todo el sitio      |
 | `package.json`           | Qué versión de Astro usa el sitio, y la de Sätteri, que viene con Astro (ver «La versión de Astro va fija»). Van **fijas** (sin `^`) |
-| `astro.config.mjs`       | La configuración de Astro. También pone cada tabla de un artículo en una caja que se desliza de lado (ver «Artículos del blog sin calculadora») |
+| `astro.config.mjs`       | La configuración de Astro. También pone cada tabla de un artículo en una caja que se desliza de lado, y deja «S/» y «%» junto a su número en todas las páginas (ver «Artículos del blog sin calculadora») |
 | `dist/`                  | Lo que Astro genera. No se sube a GitHub: Cloudflare lo arma solo |
 
 ## Manifiesto y Constitución
@@ -109,6 +109,17 @@ Reglas de toda herramienta:
    la página. `pruebas/pagina-falsa.mjs` corre la pantalla en Node, sin
    navegador, para probar lo que ve la persona y el orden de sus mensajes, y
    revisa que lo que el programa busca exista en la página.
+7. **Una cuenta laboral usa la mínima de su fecha de corte, no la de hoy.** La
+   gratificación de diciembre toma la remuneración del 30 de noviembre y la CTS
+   de mayo, la de abril. Quien se va antes del depósito de la CTS cobra con la del
+   día de su cese (TUO de la Ley de CTS, art. 3). El período de cada calculadora y
+   su fecha de corte viven en `src/datos/laboral.ts` (`periodos`). La página
+   escribe con esa fecha lo que la nombra («Sueldo mensual al 30 de noviembre»)
+   y la etiqueta de la asignación familiar. Además le pasa el período al programa
+   (`window.CODDVISOR_PERIODO`), que reescribe esa etiqueta con la cifra que
+   entra en la cuenta. `L.rmv` sin fecha no da ninguna mínima: cada cuenta dice
+   la suya, y el costo real dice «hoy». Los programas no escriben fechas:
+   cambiar de período es cambiar ese dato y los textos de la página.
 
 Orden acordado: cierre de caja → IGV → gratificación → vacaciones → CTS →
 costo real de un integrante.
@@ -169,6 +180,14 @@ soluciones. Las otras eran una parada en cada tabla, o esperar a que Safari lo a
 **Las fórmulas.** Una fórmula o una dirección larga entre acentos graves (`` `=SI(...)` ``) no tiene
 espacios donde partirse. En el celular se parte donde haga falta, y al copiarla sale entera.
 
+**Los soles y el %.** «S/» y su número van siempre en la misma línea, y el número y su «%» también.
+Al terminar de armar el sitio, `astro.config.mjs` cambia ese espacio por uno que no se parte
+(`&nbsp;`). Lo hace en todas las páginas, así que en una guía se escribe «S/ 12,000» o «25 %», con un
+espacio común. Vale también para «US$». Solo cambia el texto que se lee: no toca atributos,
+programas ni código. Con `npm run dev` no se ve; se ve con `npm run build` y en la vista previa. Lo
+que las calculadoras escriben en el navegador no pasa por ahí. `pruebas/con-su-numero.test.mjs` lo
+cuida.
+
 ## Calendario de revisión
 
 Fechas en que algo del sitio queda viejo si nadie lo revisa:
@@ -181,8 +200,9 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
 | Enero de 2027 | `src/articulos/declarar-en-cero.md`: cambiar el enlace al cronograma de SUNAT de 2027 |
 | Enero de 2027 | IGV: el texto dice «en 2026 es 10.5 %» (la tasa especial pasa a 15 %). CTS: revisar si se aprobó el proyecto de ley que amplía el retiro total |
 | Enero de 2027 | `src/articulos/ventas-cliente.md`: la UIT del año nuevo y las multas en soles; el párrafo de diciembre, con los feriados, la gratificación y sus días de la semana; y el reparto del 18 % del IGV en sus fuentes, que cambia cada año (Ley 32387) |
-| Cuando salga el decreto del mínimo de S/ 1,300 (primer semestre de 2027) | Agregar la fila en `src/datos/laboral.ts` y actualizar `src/articulos/sueldo-minimo.md` (su tabla dice «estimado») |
-| Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio |
+| Cuando salga el decreto del mínimo de S/ 1,300 (primer semestre de 2027) | Agregar la fila en `src/datos/laboral.ts` y actualizar `src/articulos/sueldo-minimo.md` (su tabla dice «estimado»). La gratificación y la CTS toman solas la mínima de su fecha de corte. Si la fila rige desde el 30 de abril de 2027 o antes, cambia la asignación de la CTS de mayo: su prueba compara el ejemplo de la guía («S/ 123 de asignación familiar») con lo que pinta la página, y la guía se corrige con eso. Si la fila rige después del 30 de noviembre de 2026, la asignación de abril ya no es la de la gratificación de diciembre: el ejemplo tiene que nombrar las dos, y la prueba lo pide |
+| Después del 17 de mayo de 2027 | CTS: pasar al depósito de noviembre de 2027. En `periodos.cts` de `src/datos/laboral.ts`: el semestre de mayo a octubre, la fecha de corte del 31 de octubre (TUO de la Ley de CTS, art. 21), el depósito y la gratificación de julio de 2027, con su corte del 30 de junio. Después, los textos de la página, las fechas de ejemplo de sus campos de fecha (`value` en `cts.astro`; una prueba revisa que caigan en el semestre) y la ficha de la CTS en `src/datos/herramientas.ts`, que dice «mayo» |
+| Junio de 2027 | Gratificación: pasar al semestre de enero a junio y al plazo del 15 de julio. En `src/datos/laboral.ts`, el período nuevo en `periodos.gratificacion`, con la fecha de corte del 30 de junio (D.S. 005-2002-TR, art. 3.2); después, los textos de la página y la ficha de la gratificación en `src/datos/herramientas.ts`, que dice «diciembre» y «antes del 15». Si la fecha no cambia, la asignación sale con la mínima del 30 de noviembre |
 | Abril y octubre de cada año | Revisión de las fórmulas laborales antes de los depósitos de CTS y las gratificaciones |
 | Noviembre de cada año | Libro de reclamaciones: cargar los feriados nacionales del año que viene en `sitio.feriados` (una migración nueva). El panel avisa si faltan. Si el Gobierno traslada feriados, también es una fila |
 | Cuando SUNAT cambie una norma del mapa (vea «Las fuentes de una guía»), y cada vez que se verifique una guía que cita una | `pruebas/normas-por-capitulo.json`: abrir los archivos de la carpeta de esa norma y ver que cada artículo siga en su capítulo. Poner la fecha en su `comprobado` y, si algo cambió, corregir el mapa. `pruebas/fuentes.test.mjs` falla si una guía se verificó después de esa fecha |
@@ -463,7 +483,8 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
    El proveedor que encabeza la hoja lo pone la base (`sitio.libro_proveedor`), nunca lo que llega:
    nadie puede mandar desde el sitio una hoja a nombre de otra empresa.
 4. Después, la función avisa al equipo en `equipo@coddvisor.com`, sin el documento, el domicilio ni
-   el teléfono: esos datos se ven solo en el panel.
+   el teléfono: esos datos se ven solo en el panel. Si un tope retuvo la copia, avisa solo por la
+   primera hoja que retuvo ese tope en el día; las demás las cuenta el panel.
 5. La hoja **no se puede cambiar ni borrar**, tampoco desde el SQL Editor por error: un disparador
    lo impide, y otro no deja anotar una hoja a mano con otro número. La respuesta tampoco se cambia:
    si falta algo, se envía otra. Lo que la base no puede impedir es que el dueño de la tabla apague
@@ -475,8 +496,8 @@ al año (art. 16), y el libro físico de respaldo es para quien tiene un local a
 |---|---|---|
 | Supabase no responde | La pantalla muestra la hoja en texto, con «Enviar por correo» a `equipo@` y «Copiar» | Lo escrito sigue en el navegador; al reintentar entra con el mismo número único, sin duplicarse |
 | Falta la clave de Resend en la bóveda | La hoja se guarda; la pantalla le pide guardarla en PDF; el panel avisa arriba | La hoja y su plazo |
-| Resend rechaza o no responde | El panel marca «el correo falló» con «Enviar otra vez» | La hoja y la respuesta |
-| Alguien llena el formulario a máquina | Pasados los topes de correos (también 3 copias por grupo de direcciones), la hoja se guarda, pero no sale la copia. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
+| Resend rechaza o no responde | El panel marca «el correo falló» con «Enviar otra vez». Si falla justo el aviso de un tope al equipo, ese día no llega otro de ese tope: lo cuenta el panel | La hoja y la respuesta |
+| Alguien llena el formulario a máquina | Pasados los topes de correos (también 3 copias por grupo de direcciones), la hoja se guarda, pero no sale la copia. Por las retenidas llega a `equipo@` un solo aviso por día de cada tope, y el panel las cuenta arriba. El equipo envía otra vez las de personas y marca las demás «No es un reclamo» | Ningún reclamo de verdad |
 | Alguien llama a la base sin pasar por el sitio, con la llave pública | La hoja se guarda (hasta 10 al día sin sello), pero no sale ningún correo. El equipo la marca «No es un reclamo» | Ningún reclamo de verdad |
 | Falta el sello en Cloudflare o en la bóveda, o no son iguales | Las hojas se guardan con su número, pero sus copias no salen. El aviso al equipo llega con «Sin sello:» y el panel lo avisa arriba. Al arreglarlo, «Enviar otra vez» solo en las hojas de las que llegó ese aviso. Pasado el tope de 10 sin sello, la persona recibe su hoja para mandarla por correo | La hoja, su número y su plazo |
 | Faltan los feriados del año | El plazo sale más corto, nunca más largo, y el panel lo avisa | — |
@@ -492,7 +513,9 @@ abierta.
 - **Enviar la respuesta**: queda anexada a la hoja y le llega a la persona a su correo, con el número.
   Si dos personas del equipo responden la misma hoja a la vez, la segunda recibe un aviso.
 - Si pidió **carta**, imprímala, envíela a su domicilio y guarde el cargo: es la constancia.
-- **Enviar otra vez**, si un correo falló.
+- **Enviar otra vez**, si un correo falló. Si la copia no salió por un tope, por llegar sin el sello o
+  por el campo trampa, el panel pide confirmarlo: pudo pedirla un robot, y saldría hacia el correo que
+  él eligió.
 - **No es un reclamo…**, solo si la llenó un robot o fue una prueba del equipo. Sale de «Por responder»
   y queda en «No eran un reclamo», con quién y cuándo. No vuelve: si era de una persona, respóndala
   desde ahí.
@@ -501,8 +524,28 @@ abierta.
 **Topes**, en Configuración: copias por día (30), copias a un mismo buzón por día (3; `a.b+x@` cuenta
 como `ab@`) y copias desde un mismo grupo de direcciones de internet por día (3). Cuentan solo las
 copias que salieron. Pasado un tope, la hoja se guarda igual y la persona la ve en pantalla, pero no
-sale el correo. Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no
-recibe reclamos es una falta. Las hojas sin el sello tienen su propio tope (10 por día).
+sale el correo.
+
+**Cuando un tope retiene una copia**, el equipo se entera de dos formas, y ninguna sirve para llenar
+`equipo@`:
+
+- **Un correo por día de cada tope**, con la primera hoja que ese tope retuvo ese día. Son tres como
+  mucho, además del aviso de siempre por cada copia que sí salió:
+  - «Se acabaron las copias de hoy:», cuando ya salieron las copias del día. Es el que importa: hasta
+    el día siguiente, también las hojas de personas quedan sin copia.
+  - «Tope de copias:», cuando un mismo correo o un mismo grupo de direcciones ya recibió las suyas.
+    Esos dos frenan sobre todo a quien abusa. Las demás personas siguen recibiendo su copia, salvo
+    quien comparta esa conexión, como pasa con los datos del celular.
+
+  Lo cuenta la base, no cada hoja: si un robot pasa los topes con mil hojas, salen esos tres correos
+  como mucho. Gastar temprano el aviso del tope de un correo no apaga el de las copias del día.
+- **Un aviso arriba de la pestaña Reclamaciones**, con cuántas hojas de los últimos 7 días siguen sin
+  copia por un tope. Cada hoja dice cuál fue. El aviso baja a medida que el equipo envía otra vez la
+  copia de las de personas, o marca las demás «No es un reclamo». Una hoja ya respondida no se marca:
+  sigue contada hasta que se le envía la copia.
+
+Las hojas por día en todo el sitio (1,000) solo frenan una avalancha: un libro que no recibe reclamos es
+una falta. Las hojas sin el sello tienen su propio tope (10 por día).
 
 **El sello del sitio.** La llave publicable de Supabase está en cada página, así que cualquiera puede
 llamar a la base sin pasar por el sitio. Por eso la copia de una hoja sale solo si la hoja trae el
@@ -551,14 +594,19 @@ Cloudflare cambia las IPv6 por IPv4 inventadas y el cupo por grupo pierde sentid
    Después, vuelva a publicar el sitio para que la función lea `SITIO_SELLO` (**Deployments → Retry
    deployment**). En este orden ninguna copia deja de salir: la base vieja no mira el sello, y la
    nueva ya lo encuentra.
-4. Aplicar las migraciones `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql` y,
-   después, `supabase/migraciones/20261129000000_sitio_libro_sello.sql` en el proyecto del sitio,
-   como las demás del sitio y con la aprobación de la fundadora. Hasta entonces, la página se ve y al
-   enviar muestra la hoja para mandarla por correo. La del libro se aplicó el 28-nov-2026. La del
+4. Aplicar en el proyecto del sitio, en este orden, las migraciones
+   `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql`,
+   `supabase/migraciones/20261129000000_sitio_libro_sello.sql` y
+   `supabase/migraciones/20261129010000_sitio_libro_aviso_de_tope.sql`. Se aplican como las demás del
+   sitio, con la aprobación de la fundadora. Hasta aplicar la primera, la página se ve
+   y al enviar muestra la hoja para mandarla por correo. La del libro se aplicó el 28-nov-2026. La del
    sello se aplica en este paso **recién cuando el paso 3 esté completo**: el sello en los dos
    lugares y el sitio publicado de nuevo. Si se aplica antes, todas las hojas cuentan como sin sello:
    ninguna copia sale por correo y, pasadas 10 en un día, las demás ya no entran al libro (la persona
-   recibe su hoja para mandarla por correo).
+   recibe su hoja para mandarla por correo). La del aviso de tope se detiene sin cambiar nada si la
+   del sello todavía no está. Para esa última, a diferencia de la del sello, da igual si se aplica
+   antes o después de publicar el sitio: la copia retenida sigue diciendo «tope», como lee la función
+   de antes, y cuál tope fue va aparte.
 
    **En la base, la del sello va después de la de las preguntas**, aunque su archivo va antes: la de
    las preguntas (`20261129003000_sitio_preguntas_lo_que_se_publica.sql`) se aplicó el 28-nov-2026
@@ -569,7 +617,9 @@ Cloudflare cambia las IPv6 por IPv4 inventadas y el cupo por grupo pierde sentid
    sello reemplaza entero (`public.sitio_registrar_reclamacion`, `public.sitio_reclamaciones_equipo`
    y la regla de motivos de `sitio.reclamacion_envios`) perdería ese cambio al aplicarse la del
    sello. Las pruebas no verían ninguna de las dos cosas: aplican los archivos por nombre, y la del
-   sello va antes.
+   sello va antes. La del aviso de tope cumple esta regla sola: antes de cambiar nada pregunta por
+   `sitio.sello_listo()`, que crea la del sello, y si no la encuentra se detiene con un mensaje que
+   dice cuál falta.
 5. Confirmar que la clave `resend_api_key` está en la bóveda (paso 6 de «Pasos para publicarlo»).
 6. Con la del sello ya aplicada (paso 4), probar con una hoja propia y responderla desde el panel.
    Esa hoja queda en el libro con su número: en la respuesta, diga que fue una prueba del equipo. Si

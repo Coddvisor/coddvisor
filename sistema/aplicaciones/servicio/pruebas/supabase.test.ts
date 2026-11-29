@@ -6,7 +6,12 @@
 // Google ida y vuelta con PKCE y estado, correo bueno y malo (mismo mensaje),
 // segundo paso bueno y malo, inscripción de la app de códigos, renovación,
 // salir (también con el pase vencido), alta con Google por «Abra su negocio» y
-// rechazo de un alta por otro camino. Y lo que protege el cupo compartido de
+// rechazo de un alta por otro camino. Y que la base anote la app de la cuenta cada
+// vez que Supabase dice que la tiene (user.factors): al entrar con contraseña o
+// con Google, al volver del alta, al renovar, al confirmarla y al escribir el
+// código, y que si la base falla al anotar la entrada falle (decisión 8 ter de
+// identidad). Cada anotación tiene una prueba con una cuenta que nadie anotó
+// antes, así que quitar una la hace fallar. Y lo que protege el cupo compartido de
 // Supabase: un 429 suyo no borra la sesión, y los cupos compartidos por IP, por
 // correo y por cuenta (en la base) cortan antes de llamarlo. Y la prueba de que
 // es una persona (Turnstile): la de la contraseña la revisa Supabase, la del
@@ -178,7 +183,75 @@ async function idaYVueltaConGoogle(ruta: string, persona: { correo: string; nomb
   return { r, jarro: guardar(jarro, r) };
 }
 
+/** Si la base tiene anotada la app de la cuenta de Supabase con ese id. */
+const anotada = async (proveedorCuentaId: string): Promise<unknown> =>
+  (await db.query("select segundo_paso_anotado_en is not null as si from control.cuenta where proveedor_cuenta_id = $1", [proveedorCuentaId])).rows[0]?.["si"];
+
+/**
+ * Una cuenta con su app de códigos que ninguna otra prueba usó, en su propio
+ * Supabase falso y registrada en Coddvisor, todavía sin anotar: como la del
+ * fundador antes de este cambio. Con un manejador para ese falso.
+ */
+async function cuentaConAppSinAnotar(correo: string, nombre: string, cambios: Partial<CuentaDelFalso> = {}, piezas?: (f: SupabaseFalso) => Piezas): Promise<{ persona: CuentaDelFalso; otro: SupabaseFalso; m: Manejador }> {
+  const persona = cuenta(correo, nombre, { conSegundoPaso: true, ...cambios });
+  const otro = await crearSupabaseFalsoCon([persona]);
+  await db.exec("set role coddvisor_entrada");
+  await registrar(db, piezasBase.firmar, { id: uuid7(), proveedor: persona.id, correo: persona.correo, nombre: persona.nombre });
+  await db.exec("reset role");
+  const m = crearManejador({ piezas: (piezas ?? piezasDe)(otro), proveedor: crearProveedorDeSupabase({ direccion: EMISOR, clavePublica: CLAVE_PUBLICA, pedir: otro.pedir }), origen: ORIGEN, captcha: CAPTCHA, puerta: puertaSinWorker });
+  assert.equal(await anotada(persona.id), false);
+  return { persona, otro, m };
+}
+
+/** Una sesión que Supabase dio directo, sin pasar por esta versión del servicio: su pase y su renovación en el jarro. */
+async function sesionDirecta(otro: SupabaseFalso, persona: CuentaDelFalso): Promise<Jarro> {
+  const sesion = await otro.pedir(new Request(`${EMISOR}/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: CLAVE_PUBLICA, "content-type": "application/json" },
+    body: JSON.stringify({ email: persona.correo, password: CONTRASENA, gotrue_meta_security: { captcha_token: PRUEBA } }),
+  }));
+  const { access_token: pase, refresh_token: renovacion } = (await sesion.json()) as { access_token: string; refresh_token: string };
+  return new Map([[COOKIES.sesion, pase], [COOKIES.renovacion, renovacion]]);
+}
+
+/** Ida y vuelta con Google por un manejador y un falso cualquiera: la respuesta de la vuelta. */
+async function idaYVueltaCon(m: Manejador, otro: SupabaseFalso, ruta: string, persona: { correo: string; nombre: string }, jarro: Jarro = new Map()): Promise<{ r: Response; jarro: Jarro }> {
+  const ir = async (camino: string): Promise<Response> => {
+    const r = await m(new Request(new URL(camino, ORIGEN), { headers: jarro.size > 0 ? { cookie: [...jarro].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ") } : {} }));
+    guardar(jarro, r);
+    return r;
+  };
+  const ida = await ir(ruta);
+  assert.equal(ida.status, 303);
+  const r = await ir(caminoDe(new URL(await otro.simularGoogle(ida.headers.get("location") ?? "", persona))));
+  return { r, jarro };
+}
+
 describe("entrar con correo y contraseña contra Supabase Auth", () => {
+  // Va primero: mira la cuenta antes de que ninguna otra prueba entre con ella.
+  it("si user.factors trae una app confirmada, la base la anota al entrar, antes del código; sin app, no", async () => {
+    assert.equal(await anotada(CUENTAS.duena.id), false);
+    await entrarConCorreo(CUENTAS.duena.correo);
+    assert.equal(await anotada(CUENTAS.duena.id), true);
+    await entrarConCorreo(CUENTAS.vendedor.correo);
+    assert.equal(await anotada(CUENTAS.vendedor.id), false);
+  });
+
+  it("si la base falla al anotar la app, la entrada falla: 500, sin sesión en las cookies y la cuenta sin anotar", async () => {
+    // La base «se corta» justo en la puerta que anota (identidad.anotar_segundo_paso).
+    const conLaBaseRota = (f: SupabaseFalso): Piezas => ({
+      ...piezasDe(f),
+      repartidor: repartidorDePrueba(db, { enFila: true, fallarEn: "select identidad.anotar_segundo_paso($1, $2, $3, $4)" }),
+    });
+    const { persona, m } = await cuentaConAppSinAnotar("base.rota@ejemplo.test", "Base Rota de Ejemplo", {}, conLaBaseRota);
+    const r = await m(peticion(RUTAS.entrarConCorreo, { correo: persona.correo, contrasena: CONTRASENA, captcha: PRUEBA }));
+    // Por si la conexión que falló quedó con el rol del servicio: para mirar, quien migra.
+    await db.exec("reset role");
+    assert.deepEqual([r.status, await json(r)], [500, { error: "interno" }]);
+    assert.ok(!r.headers.getSetCookie().some((c) => c.startsWith("__Host-")), JSON.stringify(r.headers.getSetCookie()));
+    assert.equal(await anotada(persona.id), false);
+  });
+
   it("la contraseña buena deja el pase y su renovación en cookies, y pide el segundo paso si la cuenta lo tiene", async () => {
     const { r, jarro } = await entrarConCorreo(CUENTAS.duena.correo);
     assert.equal(r.status, 200);
@@ -224,6 +297,17 @@ describe("el segundo paso con la app de códigos", () => {
     assert.deepEqual(await json(r), { error: "sin_segundo_paso" });
   });
 
+  it("escribir el código anota la app, aunque la sesión no haya entrado por el servicio", async () => {
+    // Una sesión que Supabase dio directo: ninguna entrada del servicio anotó la
+    // app. Es la red para cuando la anotación de antes no llegó a la base.
+    const { persona, otro, m } = await cuentaConAppSinAnotar("codigo.anota@ejemplo.test", "Código que Anota");
+    const jarro = await sesionDirecta(otro, persona);
+    const r = await m(peticion(RUTAS.segundoPaso, { codigo: CODIGO_DE_LA_APP }, jarro));
+    assert.deepEqual([r.status, await json(r)], [200, { siguiente: "negocios" }]);
+    assert.equal(nivelDe(guardar(jarro, r)), "aal2");
+    assert.equal(await anotada(persona.id), true);
+  });
+
   it("el QR de Supabase pesa más que las demás respuestas de Supabase Auth, y la inscripción tiene tope para leerlo entero", () => {
     // Así las pruebas de la inscripción pasan por el tamaño de verdad (el 28-nov-2026
     // el tope general cortó la primera inscripción real).
@@ -250,6 +334,8 @@ describe("el segundo paso con la app de códigos", () => {
     const recarga = await pedir(RUTAS.inscribirSegundoPaso, { metodo: "POST", jarro });
     assert.deepEqual([recarga.status, await json(recarga)], [409, { error: "ya_inscrita" }]);
     assert.deepEqual(recarga.headers.getSetCookie(), []);
+    // Confirmarla la anota en la base: desde ahí no abre ningún negocio con un solo paso.
+    assert.equal(await anotada(CUENTAS.vendedor.id), true);
     // Desde ahora, al entrar con su contraseña le pide el código.
     const otraVez = await entrarConCorreo(CUENTAS.vendedor.correo);
     assert.deepEqual(await json(otraVez.r), { siguiente: "segundo_paso" });
@@ -315,6 +401,16 @@ describe("el segundo paso con la app de códigos", () => {
 });
 
 describe("renovar y salir", () => {
+  // Hoy ninguna página llama a renovar: esto cuida la ruta para cuando la llamen.
+  it("renovar la sesión de una cuenta que ya tenía su app la anota", async () => {
+    const { persona, otro, m } = await cuentaConAppSinAnotar("con.app.de.antes@ejemplo.test", "Con App de Antes");
+    // Una sesión que Supabase dio antes, sin pasar por esta versión del servicio.
+    const jarro = await sesionDirecta(otro, persona);
+    const r = await m(peticion(RUTAS.renovar, {}, jarro));
+    assert.deepEqual([r.status, await json(r)], [200, { siguiente: "segundo_paso" }]);
+    assert.equal(await anotada(persona.id), true);
+  });
+
   it("renovar da un pase nuevo de la misma sesión; la renovación vieja ya no sirve", async () => {
     const { jarro } = await entrarConCorreo(CUENTAS.duena.correo);
     const antes = { pase: jarro.get(COOKIES.sesion), renovacion: jarro.get(COOKIES.renovacion) ?? "" };
@@ -514,6 +610,16 @@ describe("Google ida y vuelta con PKCE y estado", () => {
     const repetida = await pedir(caminoDe(vuelta), { jarro: new Map(jarro) });
     assert.equal(caminoDe(lugar(repetida)), `${PAGINAS.entrar}?error=google`);
   });
+
+  // Es el camino del fundador: su cuenta ya tenía app y entra con Google.
+  it("una cuenta que ya tenía su app queda anotada al volver de Google, antes del código, y la vuelta lleva al segundo paso", async () => {
+    const { persona, otro, m } = await cuentaConAppSinAnotar("con.app.google@ejemplo.test", "Con App y Google", { contrasena: null, proveedor: "google" });
+    const { r, jarro } = await idaYVueltaCon(m, otro, RUTAS.entrarConGoogle, persona);
+    assert.equal(r.status, 303);
+    assert.equal(caminoDe(lugar(r)), PAGINAS.segundoPaso);
+    assert.equal(nivelDe(jarro), "aal1");
+    assert.equal(await anotada(persona.id), true);
+  });
 });
 
 describe("la barrera de altas: «Abra su negocio» con Google", () => {
@@ -523,7 +629,9 @@ describe("la barrera de altas: «Abra su negocio» con Google", () => {
     assert.deepEqual([permiso.status, await json(permiso)], [200, { siguiente: "abrir_cuenta" }]);
     const { r, jarro } = await idaYVueltaConGoogle(RUTAS.abrirCuenta, persona);
     assert.deepEqual(falso.llamadasAlGancho.at(-1)?.respuesta, {});
-    assert.equal(caminoDe(lugar(r)), `${PAGINAS.appDeCodigos}?despues=abrir`);
+    // Sin app de códigos sigue directo a las preguntas. Cambia el 28-nov-2026
+    // (decisión del fundador, opción A, fase 1): antes iba a inscribir la app.
+    assert.equal(caminoDe(lugar(r)), PAGINAS.abrir);
     const nueva = falso.cuentaPorCorreo(persona.correo);
     assert.ok(nueva);
     const { rows } = await db.query("select nombre from control.cuenta where proveedor_cuenta_id = $1", [nueva.id]);
@@ -550,11 +658,17 @@ describe("la barrera de altas: «Abra su negocio» con Google", () => {
     assert.equal(rows.length, 0);
   });
 
-  it("«Abra su negocio» con una cuenta que ya existe y tiene su app de códigos pide antes el código", async () => {
-    await pedir(RUTAS.permisoDeAlta, { metodo: "POST", cuerpo: { correo: CUENTAS.duena.correo, captcha: PRUEBA }, ip: "192.0.2.40" });
-    const { r, jarro } = await idaYVueltaConGoogle(RUTAS.abrirCuenta, { correo: CUENTAS.duena.correo, nombre: CUENTAS.duena.nombre });
+  // Cambia en la revisión del 28-nov-2026: antes usaba a la dueña, que ya quedaba
+  // anotada en la primera prueba del archivo, así que mirar la anotación no
+  // probaba nada. Ahora es una cuenta con app que nadie anotó antes.
+  it("«Abra su negocio» con una cuenta que ya existe y tiene su app de códigos la anota al volver y pide antes el código, como antes", async () => {
+    const { persona, otro, m } = await cuentaConAppSinAnotar("con.app.abre@ejemplo.test", "Con App que Abre");
+    assert.equal((await m(peticionDesde("192.0.2.40", RUTAS.permisoDeAlta, { correo: persona.correo, captcha: PRUEBA }))).status, 200);
+    const { r, jarro } = await idaYVueltaCon(m, otro, RUTAS.abrirCuenta, persona);
+    assert.equal(otro.llamadasAlGancho.length, 0);
     assert.equal(lugar(r).pathname, PAGINAS.segundoPaso);
     assert.equal(nivelDe(jarro), "aal1");
+    assert.equal(await anotada(persona.id), true);
   });
 
   // La excepción de la decisión 10 para la primera cuenta, la del fundador
@@ -585,17 +699,20 @@ describe("la barrera de altas: «Abra su negocio» con Google", () => {
     assert.equal(otro.llamadasAlGancho.length, 0);
     const unida = otro.cuentaPorCorreo(persona.correo);
     assert.deepEqual([unida?.id, unida?.confirmada, unida?.proveedor, unida?.contrasena], [delPanel.id, true, "google", null]);
-    // Coddvisor la registra con el nombre que da Google y la lleva a inscribir su app de códigos.
-    assert.equal(caminoDe(lugar(r)), `${PAGINAS.appDeCodigos}?despues=abrir`);
+    // Coddvisor la registra con el nombre que da Google y la lleva a las preguntas
+    // (cambia el 28-nov-2026: antes la llevaba a inscribir su app de códigos).
+    assert.equal(caminoDe(lugar(r)), PAGINAS.abrir);
     const { rows } = await db.query("select nombre from control.cuenta where proveedor_cuenta_id = $1", [delPanel.id]);
     assert.deepEqual(rows.map((f) => f["nombre"]), [persona.nombre]);
 
-    // Inscribe su app, queda con los dos pasos y abre su negocio: es el dueño.
+    // Elige inscribir su app antes de abrir («Proteja su negocio»): queda anotada
+    // y con los dos pasos, y abre su negocio. Es el dueño.
     const { factor } = (await json(await m(peticion(RUTAS.inscribirSegundoPaso, undefined, jarro)))) as { factor: string };
     const listo = await m(peticion(RUTAS.confirmarInscripcion, { factor, codigo: CODIGO_DE_LA_APP }, jarro));
     assert.equal(listo.status, 200);
     guardar(jarro, listo);
     assert.equal(nivelDe(jarro), "aal2");
+    assert.equal(await anotada(delPanel.id), true);
     const abierto = await m(peticion(RUTAS.abrir, {
       operacion: uuid7(), pais: "PE", ruc: "20600000005", regimen: "mype_tributario", rubro: "ferreteria", local: "Ferretería de Ejemplo", localidad: "Lima",
     }, jarro));
@@ -625,10 +742,10 @@ describe("la barrera de altas: «Abra su negocio» con Google", () => {
     assert.equal((await ir(RUTAS.negocios, conGoogle)).status, 401);
     assert.equal((await db.query("select 1 from control.cuenta where proveedor_cuenta_id = $1", [delPanel.id])).rows.length, 0);
 
-    // Después, «Abra su negocio» con el mismo correo la registra y la lleva a inscribir su app.
+    // Después, «Abra su negocio» con el mismo correo la registra y la lleva a las preguntas.
     assert.equal((await m(peticionDesde("192.0.2.78", RUTAS.permisoDeAlta, { correo: persona.correo, captcha: PRUEBA }))).status, 200);
     const r = await idaYVuelta(RUTAS.abrirCuenta, new Map());
-    assert.equal(caminoDe(lugar(r)), `${PAGINAS.appDeCodigos}?despues=abrir`);
+    assert.equal(caminoDe(lugar(r)), PAGINAS.abrir);
     assert.equal((await db.query("select 1 from control.cuenta where proveedor_cuenta_id = $1", [delPanel.id])).rows.length, 1);
     assert.equal(otro.llamadasAlGancho.length, 0);
   });

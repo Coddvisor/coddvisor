@@ -76,6 +76,19 @@ export async function leerCuentaDeSesion(t: Transaccion, firmar: Firmador, prove
   return { cuentaId: texto(fila, "cuenta_id"), estado: texto(fila, "estado"), pasesRevocadosEnS: enteroOVacio(fila, "revocados_en_s"), sesionCerrada: cerrada };
 }
 
+/**
+ * identidad.anotar_segundo_paso: anota que la cuenta del proveedor tiene una app
+ * de códigos confirmada. Solo pone la hora si estaba vacía, así que se puede
+ * repetir; una cuenta que Coddvisor no tiene no anota nada.
+ */
+export async function anotarSegundoPaso(t: Transaccion, firmar: Firmador, proveedorCuentaId: string): Promise<void> {
+  const f = await firmar("identidad_anotar_segundo_paso", [campoUuid(proveedorCuentaId)]);
+  await t.consultar(
+    "select identidad.anotar_segundo_paso($1, $2, $3, $4)",
+    [proveedorCuentaId, f.venceS, f.numero, f.firma],
+  );
+}
+
 /** identidad.cerrar_sesion: anota la sesión del pase como cerrada. Se puede repetir. */
 export async function cerrarSesion(t: Transaccion, firmar: Firmador, proveedorCuentaId: string, sesion: string): Promise<void> {
   const f = await firmar("identidad_cerrar_sesion", [campoUuid(proveedorCuentaId), campoUuid(sesion)]);

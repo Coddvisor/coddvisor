@@ -12,8 +12,8 @@ export type { AfirmacionesDelPase, EsperadoDelPase, Nivel, RechazoDeLaCuenta, Re
 export { crearLlavero, leerConTope, pedirJuegoDeLlaves, verificarPase, type Llavero, type OpcionesDelLlavero } from "./pase/es256.ts";
 export { abrirNegocioNuevo, detallarRubro, permitirAlta, registrarCuenta, type CuentaNueva, type DetalleDelRubro, type PermisoDeAlta, type IdsDelNegocioNuevo, type NegocioNuevo, type RechazoAlAbrirUnNegocio, type RechazoAlDetallarElRubro } from "./abrir.ts";
 export { campoEntero, campoTexto, campoTextoOpcional, campoUuid, campoUuidOpcional, crearFirmador, mensajeDeFirma, type FirmaDelServicio, type Firmador, type LlaveDelPortero } from "./firma/mensaje.ts";
-export { abrirNegocio, cerrarSesion, leerCuenta, listarNegocios, type Cuenta, type EstadoDelAcceso, type NegocioAbierto, type NegocioDeLaCuenta, type PaginaDeNegocios, type RechazoAlAbrir } from "./entrar.ts";
-export { leerNegocioAbierto, type NegocioEnPalabras, type RolDeLaMembresia } from "./datos/negocio-abierto.ts";
+export { abrirNegocio, anotarSegundoPaso, cerrarSesion, leerCuenta, listarNegocios, type Cuenta, type EstadoDelAcceso, type NegocioAbierto, type NegocioDeLaCuenta, type PaginaDeNegocios, type RechazoAlAbrir } from "./entrar.ts";
+export { leerNegocioAbierto, leerRecordatorioDeApp, type NegocioEnPalabras, type RolDeLaMembresia } from "./datos/negocio-abierto.ts";
 export { aBase64url, deBase64, deBase64url, deTexto, igualesSinPrisa, type Bytes, type LlaveDeWebCrypto } from "./bytes.ts";
 export { LIMITES as LIMITES_DE_IDENTIDAD } from "./limites.ts";
 export { CUPOS, devolverCupos, gastarCupos, PARES_POR_LLAMADA, quedanCupos, type Cupo, type UsoDeCupo } from "./cupos.ts";

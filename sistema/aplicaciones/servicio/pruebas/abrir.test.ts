@@ -67,8 +67,10 @@ async function cuentaNueva(): Promise<Jarro> {
   const url = new URL(vuelta);
   const r = await pedir(url.pathname + url.search, { jarro });
   assert.equal(r.status, 303);
-  // La cuenta nueva no tiene app de códigos: la inscribe antes de las preguntas.
-  assert.equal(r.headers.get("location"), new URL(`${PAGINAS.appDeCodigos}?despues=abrir`, ORIGEN).href);
+  // La cuenta nueva no tiene app de códigos: sigue directo a las preguntas. Cambia
+  // el 28-nov-2026 (decisión del fundador, opción A, fase 1): antes iba a
+  // inscribir la app (app-de-codigos?despues=abrir). Ahora se la recuerda el inicio.
+  assert.equal(r.headers.get("location"), new URL(PAGINAS.abrir, ORIGEN).href);
   return guardar(jarro, r);
 }
 
@@ -354,21 +356,35 @@ describe("abrir el negocio", () => {
     assert.notEqual(deOtra, deUna);
   });
 
-  it("el dueño queda con su rol: la lista de negocios lo muestra y el inicio, después de inscribir su app", async () => {
+  // Cambia el 28-nov-2026 (decisión del fundador, opción A, fase 1): antes, sin
+  // la app inscrita, el inicio no se abría (el rol de dueño pedía los dos pasos).
+  // Ahora el dueño trabaja con un paso y el inicio le recuerda «Proteja su negocio».
+  it("el dueño queda con su rol: la lista lo muestra, el inicio se abre sin app y le recuerda protegerlo", async () => {
     const jarro = await cuentaNueva();
     const negocio = await negocioCreado(jarro, conRuc(uuid7(), { local: "Librería El Lápiz", rubro: "libreria" }));
     const lista = await json(await pedir(RUTAS.negocios, { jarro }));
     assert.deepEqual(lista["negocios"], [{ id: negocio, nombre: "Librería El Lápiz", estado: "activa", roles: [{ codigo: "dueno" }] }]);
-    // Su rol pide los dos pasos: sin la app inscrita, el inicio no se abre.
-    const sinCodigo = await pedir(`${RUTAS.negocio}?id=${negocio}`, { jarro });
-    assert.deepEqual(await json(sinCodigo), { error: "faltan_dos_pasos" });
-    // El código del segundo paso todavía no sirve: no hay app inscrita.
-    const antesDeInscribir = await pedir(RUTAS.segundoPaso, { metodo: "POST", cuerpo: { codigo: CODIGO_DE_PRUEBA }, jarro });
-    assert.deepEqual(await json(antesDeInscribir), { error: "sin_segundo_paso" });
-    await inscribirLaApp(jarro);
     const inicio = await json(await pedir(`${RUTAS.negocio}?id=${negocio}`, { jarro }));
     assert.deepEqual(inicio["negocio"], { id: negocio, nombre: "Librería El Lápiz" });
     assert.deepEqual(inicio["roles"], [{ codigo: "dueno", nombre: "Dueño" }]);
+    assert.equal(inicio["nivel"], "aal1");
+    assert.deepEqual([(inicio["proteccion"] as Record<string, unknown>)["recordar"], (inicio["proteccion"] as Record<string, unknown>)["cadaDias"]], [true, 7]);
+    // El código del segundo paso todavía no sirve: no hay app inscrita.
+    const antesDeInscribir = await pedir(RUTAS.segundoPaso, { metodo: "POST", cuerpo: { codigo: CODIGO_DE_PRUEBA }, jarro });
+    assert.deepEqual(await json(antesDeInscribir), { error: "sin_segundo_paso" });
+    // «Protegerlo ahora»: inscribe su app y el servicio la anota en la base.
+    const conUnPaso = new Map(jarro);
+    const nueva = m.proveedor.altas.at(-1);
+    assert.ok(nueva);
+    const anotada = async () => (await filas("select segundo_paso_anotado_en is not null as si from control.cuenta where proveedor_cuenta_id = $1", [nueva.proveedor]))[0]?.["si"];
+    assert.equal(await anotada(), false);
+    await inscribirLaApp(jarro);
+    assert.equal(await anotada(), true);
+    const protegido = await json(await pedir(`${RUTAS.negocio}?id=${negocio}`, { jarro }));
+    assert.equal(protegido["nivel"], "aal2");
+    assert.equal((protegido["proteccion"] as Record<string, unknown>)["recordar"], false);
+    // Desde ahí, ningún pase de un solo paso de esa cuenta abre su negocio.
+    assert.deepEqual(await json(await pedir(`${RUTAS.negocio}?id=${negocio}`, { jarro: conUnPaso })), { error: "faltan_dos_pasos" });
   });
 });
 

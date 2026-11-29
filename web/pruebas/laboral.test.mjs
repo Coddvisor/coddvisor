@@ -3,10 +3,60 @@
 // tienen su archivo: gratificacion, cts, vacaciones y costo-real.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minimas } from '../src/datos/laboral.ts';
+import { minimas, periodos, minimaVigente, asignacionFamiliar, solesCortos } from '../src/datos/laboral.ts';
 import { cargar } from './pagina-falsa.mjs';
 
 const L = cargar('laboral.js', { CODDVISOR_MINIMAS: minimas }).CoddvisorLaboral;
+
+test('cada período tiene su fecha de corte dentro de su semestre, y una mínima ese día', () => {
+  // src/datos/laboral.ts (periodos): la página arma la etiqueta de la asignación al publicarse
+  // (minimaVigente) y el navegador hace la cuenta (L.asignacion), las dos con la fecha de corte. Antes de la
+  // primera fila de la tabla no hay mínima: la cuenta no inventa una, y la etiqueta diría la de la primera fila.
+  const todos = Object.entries(periodos).flatMap(([nombre, p]) => (p.grati ? [[nombre, p], [nombre + '.grati', p.grati]] : [[nombre, p]]));
+  assert.ok(todos.length >= 3, 'la gratificación, la CTS y la gratificación de la CTS');
+  for (const [nombre, p] of todos) {
+    for (const f of ['desde', 'hasta', 'corte']) assert.match(p[f], /^\d{4}-\d{2}-\d{2}$/, `${nombre}.${f}`);
+    assert.ok(p.desde <= p.corte && p.corte <= p.hasta, `${nombre}: el corte ${p.corte} cae entre ${p.desde} y ${p.hasta}`);
+    assert.ok(Number.isFinite(L.rmv(p.corte)), `${nombre}: hay una mínima el ${p.corte}`);
+    assert.equal(asignacionFamiliar(minimaVigente(p.corte).rmv), L.asignacion(p.corte), `${nombre}: la etiqueta y la cuenta`);
+    assert.ok(typeof p.nombre === 'string' && p.nombre.length > 0, `${nombre}: el nombre del período, para lo que se copia`);
+  }
+});
+
+test('la fecha de corte de cada período es la que pide su norma', () => {
+  // Gratificación: la remuneración vigente al 30 de junio para la de julio y al 30 de noviembre para la de
+  // diciembre (D.S. 005-2002-TR, art. 3.2). CTS: la de abril para el depósito de mayo y la de octubre para el
+  // de noviembre, el último mes de su semestre (TUO de la Ley de CTS, art. 21). Se revisa la regla, no la
+  // fecha de hoy: vale también para el período que venga.
+  const anio = (f) => f.slice(0, 4);
+  const corteDeGrati = (p) => (p.hasta.endsWith('-06-30') ? anio(p.hasta) + '-06-30' : p.hasta.endsWith('-12-31') ? anio(p.hasta) + '-11-30' : 'sin regla');
+  for (const [nombre, p] of [['gratificacion', periodos.gratificacion], ['cts.grati', periodos.cts.grati]]) {
+    assert.equal(p.corte, corteDeGrati(p), `${nombre}: un semestre de ${p.desde} a ${p.hasta}`);
+  }
+  const C = periodos.cts;
+  assert.ok(C.hasta.endsWith('-04-30') || C.hasta.endsWith('-10-31'), 'el semestre de la CTS termina en abril u octubre');
+  assert.equal(C.corte, C.hasta);
+  // Quien se va cobra con la mínima de su cese, que cae dentro del semestre: desde su primer día hay una.
+  assert.ok(Number.isFinite(L.rmv(C.desde)), `hay una mínima el ${C.desde}`);
+  // El depósito, el día 15 del mes siguiente (art. 22).
+  const siguiente = L.masMeses(L.fecha(C.hasta), 1);
+  assert.equal(C.deposito, L.iso(new Date(siguiente.getFullYear(), siguiente.getMonth(), 15)));
+});
+
+test('la tabla de mínimas va en orden de fecha, sin dos filas el mismo día', () => {
+  // La mínima de una fecha es la de la última fila que ya rige: con una fila fuera de orden, la página y la
+  // cuenta tomarían otra.
+  for (let i = 1; i < minimas.length; i++) assert.ok(minimas[i - 1].desde < minimas[i].desde, `${minimas[i - 1].desde} antes de ${minimas[i].desde}`);
+});
+
+test('sin fecha no hay mínima: nadie la pide con la de hoy por descuido', () => {
+  // 03-nada-fijo-en-el-codigo.md: toda consulta lleva la fecha del hecho. El costo real dice la suya, hoy.
+  assert.ok(Number.isNaN(L.rmv()));
+  assert.ok(Number.isNaN(L.rmv('')));
+  assert.ok(Number.isNaN(L.asignacion()));
+  // La cifra corta de la etiqueta, igual en la página y en el programa.
+  for (const c of [12300, 13000, 12350, 123000]) assert.equal(L.solesCortos(c), solesCortos(c));
+});
 
 test('lo escrito se lee como lo escribe una persona', () => {
   assert.equal(L.centimos('1500.00'), 150000);

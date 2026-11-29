@@ -26,7 +26,11 @@ export interface CuentasDeEjemplo {
   readonly contador: CuentaDeEjemplo;
   /** Vendedor de la bodega: su rol no pide segundo paso. */
   readonly vendedor: CuentaDeEjemplo;
-  /** Dueño de la ferretería que no inscribió su app de códigos: al abrir su negocio, el segundo paso lo lleva a inscribirla y vuelve a la ferretería. */
+  /**
+   * Dueño de la ferretería que no inscribió su app de códigos: entra a su negocio
+   * con un solo paso, y el inicio le recuerda «Proteja su negocio» (decisión 8 ter
+   * de identidad). Si la inscribe, vuelve a la ferretería y desde ahí entra con el código.
+   */
   readonly sinCodigo: CuentaDeEjemplo;
 }
 
@@ -76,7 +80,9 @@ export async function cargarEjemplo(db: Base, firmar: Firmador, piezas: Piezas, 
   const ferreteria = await fundar(db, firmar, cuentas.sinCodigo.id, NOMBRES_DE_EJEMPLO.ferreteria);
   await db.exec("reset role");
 
-  // Para invitar, el dueño entra con los dos pasos: el pase lo emite el proveedor de prueba.
+  // Para invitar, el dueño entra con los dos pasos (invitar es grave): el pase lo
+  // emite el proveedor de prueba. La app de la dueña y la del contador se anotan
+  // en la base la primera vez que entran por las rutas, como en el producto.
   const deLaDuena = await proveedor.emitirPase(cuentas.duena, "aal2");
   const delDuenoDeLaFerreteria = await proveedor.emitirPase(cuentas.sinCodigo, "aal2");
   await invitarYAceptar(piezas, firmar, deLaDuena, bodega, cuentas.contador, "contador");

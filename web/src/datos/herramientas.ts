@@ -107,9 +107,21 @@ export const herramientas: Herramienta[] = [
   },
 ];
 
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
 /** "2026-11-19" → "19 de noviembre de 2026" (sin depender del reloj del visitante). */
 export function fechaLarga(iso: string): string {
-  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const [a, m, d] = iso.split('-').map(Number);
-  return `${d} de ${meses[m - 1]} de ${a}`;
+  return `${d} de ${MESES[m - 1]} de ${a}`;
+}
+
+/** "2026-11-30" → "30 de noviembre": la fecha de corte en el texto de una página. */
+export function diaYMes(iso: string): string {
+  const [, m, d] = iso.split('-').map(Number);
+  return `${d} de ${MESES[m - 1]}`;
+}
+
+/** "2027-04-30" → "abril": el mes de una fecha de corte. */
+export function mesDe(iso: string): string {
+  return MESES[Number(iso.split('-')[1]) - 1];
 }
