@@ -504,8 +504,8 @@ Sale del sueldo mínimo, que es un parámetro legal con vigencia:
 | Pago | Mínimo | Qué hace el sistema |
 |---|---|---|
 | Al mes, tiempo completo o por turnos | S/ 1,230 | Bloquea si es menos |
-| Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos |
-| Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos |
+| Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes no baja de S/ 1,230 |
+| Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes no baja de S/ 1,230: en ese punto la hora vale entre S/ 11.83 y S/ 14.19, no S/ 5.13 (cálculo de la investigación) |
 | Por semana, jornada completa | S/ 283.85 (S/ 1,230 × 12 ÷ 52), cifra de referencia que confirma el abogado | Bloquea si es menos |
 | Al mes, medio tiempo | Si el promedio es de 4 horas o más al día, S/ 1,230 completo; si es menos, proporcional a la jornada del local | El promedio son las horas por semana divididas entre los días de la semana laboral del negocio, 5 o 6 (Tribunal de SUNAFIL, resolución 942-2022, y Casación 18749-2016). Bloquea si es menos. La regla de lo proporcional (RM 091-92-TR) se leyó solo en una transcripción: la confirma el abogado |
 | De noche (10 p. m. a 6 a. m.) | 35 % más: S/ 1,660.50 al mes | El negocio lo marca en el aviso y el mínimo sube |
@@ -1098,8 +1098,9 @@ no hace falta una cola ni una memoria especial. Lo que sí cuesta:
 - Un aviso con 40 visitas al día se pide una vez cada 36 minutos, así que los
   60 segundos de memoria no lo ayudan: casi toda visita llega a São Paulo. El
   plan Pro trae 2 millones de llamadas a la función al mes
-  ([donde-corre-el-sistema.md](donde-corre-el-sistema.md)), para toda la
-  organización. Lo que pase de eso cuesta 2 USD por millón, contando también
+  ([donde-corre-el-sistema.md](donde-corre-el-sistema.md)); Supabase no dice
+  si es por proyecto o por organización. Lo que pase de eso cuesta 2 USD por
+  millón, contando también
   las llamadas que terminan en error
   ([Supabase, precios](https://supabase.com/pricing), leída el 30-nov-2026).
   La portada y las listas por lugar y oficio sí se guardan, porque se piden
@@ -1114,8 +1115,10 @@ visitas, puede dejar sin panel a los negocios que pagan, como una tienda que
 se queda sin luz porque el vecino gastó toda la del edificio. Apagar el tope
 quita el freno para todo a la vez. Las páginas de Supabase no coinciden en si
 el freno es inmediato o tiene un plazo de gracia: se confirma con su soporte.
-Es una decisión de la fundadora antes de abrir («Lo que falta antes de
-construir», punto 14).
+En el tercer año, Talento sola gastaría las llamadas incluidas antes del día 7
+de cada mes, y el tope ahorraría unos 20 USD a cambio de arriesgar el panel. La
+comunidad ya comparte ese mismo cupo. Es una decisión de la fundadora antes
+de abrir («Lo que falta antes de construir», punto 14).
 
 **Cuánto cuesta Talento en el tercer año**, con supuestos que se miden antes
 de abrir: los programas de Cloudflare, la función, los datos que salen y el
@@ -1226,7 +1229,9 @@ En este orden. Lo que puede cambiar la estructura va primero.
      de manera gratuita u onerosa, para la difusión de avisos de terceros».
      La pregunta para el abogado es si recibir y ordenar postulaciones dentro
      de Talento sigue siendo «difusión», y en qué artículo está esa
-     exclusión. Operar como agencia sin registro es infracción muy grave
+     exclusión. La exclusión habla de una persona jurídica: Talento abre a
+     nombre de la empresa de Coddvisor, nunca de una persona. Operar como
+     agencia sin registro es infracción muy grave
      (reglamento de inspección, num. 31.1), y cobrar a quien busca empleo
      también (num. 31.5, desde 2021). Por prudencia, el diseño no selecciona,
      no recomienda ni ordena candidatos con inteligencia artificial: ordenar o
@@ -1263,8 +1268,9 @@ En este orden. Lo que puede cambiar la estructura va primero.
    - Los plazos de conservación de «Lo que guarda la ley», punto 2 de «La
      estructura de la plataforma».
    - El medio tiempo: el texto oficial de la regla de lo proporcional
-     (RM 091-92-TR) y el mínimo por semana («El mínimo de ley en cada
-     opción»).
+     (RM 091-92-TR), el mínimo por semana («El mínimo de ley en cada
+     opción») y cómo se paga el descanso semanal de quien cobra por día o por
+     hora.
    - Guardar el número de DNI para verificar al negocio: el texto del
      consentimiento y cuánto tiempo se guarda.
    - Las prácticas: la investigación encontró 6 horas al día y 30 a la
@@ -1297,10 +1303,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
    Sin ellos Talento no puede recibir su primer perfil real. Van antes: ese
    aviso y esas condiciones, las condiciones para negocios con su cláusula de
    encargo, el banco de postulantes inscrito, el procedimiento de 48 horas si
-   se filtran datos y el protocolo de trata («Confianza y estafas»). Con 50 000
-   personas o más, el volumen es «alto» para la directiva del oficial de
-   datos personales (R.D. 100-2025-JUS/DGTAIPD): Coddvisor tiene que nombrar
-   uno, con la fecha que le toque por su tamaño. También
+   se filtran datos y el protocolo de trata («Confianza y estafas»). Con la
+   base fuera del país, la directiva del oficial de datos personales
+   (R.D. 100-2025-JUS/DGTAIPD) cuenta el volumen como alto desde unas 10 000
+   personas: Coddvisor tiene que nombrar uno, con la fecha que le toque por
+   su tamaño (para una microempresa, el 30-nov-2028). También
    la llave de trabajos de fondo (`trabajos`), que hoy no existe: sin ella, la
    postulación sin respuesta no se cierra con su mensaje y lo que vence no se
    anonimiza ([talento-modulo-empleo.md](talento-modulo-empleo.md), «Lo que
@@ -1366,7 +1373,37 @@ En este orden. Lo que puede cambiar la estructura va primero.
     entrar deciden el celular. Y decidir, con las cifras medidas, **qué hacer
     con el tope de gasto de Supabase** («Los números»): mantenerlo y vigilar
     el consumo con margen, o apagarlo con un presupuesto escrito. La
-    recomendación es medir primero y decidir antes de abrir; hasta entonces
-    nada cambia, porque Talento no recibe visitas reales.
+    recomendación de la investigación es apagarlo antes de abrir Talento, con
+    el freno por IP en la puerta de Cloudflare, una mirada semanal al consumo
+    y un presupuesto escrito, como ya se decidió no poner tope de gasto en
+    Cloudflare. Como la comunidad ya comparte ese cupo, la decisión vale
+    también para ella.
 15. **Aprobar los planes y sus precios** después de probarlos con dueños, y
     decidir cuántas publicaciones trae Coddvisor ERP.
+16. **Las decisiones que dejó la segunda investigación**, cada una con su
+    recomendación. Si la fundadora no dice otra cosa, quedan así:
+    - **El tope de gasto de Supabase**: apagarlo antes de que Talento reciba
+      visitas reales, con su freno en la puerta, una mirada semanal y un
+      presupuesto escrito (punto 14).
+    - **A nombre de quién opera Talento**: solo de la empresa constituida.
+    - **El correo**: empezar con el proveedor de la comunidad y cambiar a uno
+      más barato cuando Talento pase de 100 000 correos al mes. Al negocio,
+      un resumen diario, no un correo por postulación.
+    - **El celular del negocio**: WhatsApp primero y SMS si no llega (punto
+      11).
+    - **El oficial de datos**: una persona como contacto desde que Talento
+      abra, aunque la obligación llegue después.
+    - **La recuperación a un punto en el tiempo**: no encenderla al abrir,
+      y prometer 7 días en las copias de respaldo.
+    - **Qué se guarda del padrón**: RUC, estado, condición y ubigeo, y la
+      razón social solo de las empresas (RUC 20). El nombre de un RUC 10 es
+      el de una persona.
+    - **La línea «figura como representante legal»**: se suma cuando el
+      equipo lo coteja, el mismo día. No hay una fuente automática de
+      representantes.
+    - **El libro de reclamaciones**: esperar al abogado; si no responde,
+      enlazar el del sitio desde Talento el día en que se cobre la primera
+      publicación.
+    - **Si cada negocio inscribe su banco de postulantes**: si el abogado lo
+      confirma, Talento le da el texto listo y un recordatorio, sin bloquear
+      la publicación.
