@@ -27,7 +27,7 @@ queda esperando una respuesta que no llega.
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
-| **Chat interno y WhatsApp** | El chat se abre cuando la empresa marca ♥. WhatsApp, solo si la persona lo autoriza |
+| **Chat interno, sin WhatsApp** | El chat se abre cuando la empresa marca ♥. La conversación queda dentro de Talento. Cambió el 30-nov-2026: antes, WhatsApp si la persona lo autorizaba |
 | **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google o con su correo (un enlace que vale 5 minutos). El CV es un añadido opcional |
 | **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango, y si es al mes, por día o por hora |
 
@@ -79,6 +79,10 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
   ([El Peruano](https://elperuano.pe/noticia/298476-mtpe-activa-alertas-laborales-en-whatsapp-y-linkedin-para-acceso-agil-al-empleo-formal-informate-mas)).
 - No encontramos ninguna que obligue a la empresa a responder.
 
+*Cambió el 30-nov-2026:* Talento no avisa por WhatsApp. Avisa en la página y
+por correo ([talento-avisos.md](talento-avisos.md)), así que ese punto ya no es
+un diferenciador.
+
 ## Cómo funciona
 
 ### Quien busca trabajo
@@ -92,7 +96,7 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
    - nombre y distrito;
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
      botones;
-   - su celular, y si autoriza WhatsApp;
+   - su celular (sirve para entrar; la empresa no lo ve);
    - su CV, si lo tiene.
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
@@ -281,16 +285,16 @@ Las cuatro reglas que se usaron:
    S/ 98 por 24 publicaciones; Varias sedes cuesta S/ 99 por 30, y además trae
    las sedes y más personas.
 4. **Cada plan deja margen aunque se usen todas sus publicaciones.**
-   - Los costos por aviso son, sobre todo, los mensajes de WhatsApp a los
-     postulantes y la comisión del pago. Un mensaje cuesta unos S/ 0.10; desde
-     el 1 de octubre de 2026 también se cobran las respuestas. Cobrar con
+   - Los costos por aviso son, sobre todo, la comisión del pago. (Hasta el
+     30-nov-2026 se contaban también los mensajes de WhatsApp, a unos S/ 0.10
+     cada uno; ya no se usan para avisar, y el correo cuesta casi nada.) Cobrar con
      tarjeta cuesta de 3.4 % a 4.5 % más IGV, y con Yape, de 1.5 % a 3 %.
      Todas son cifras de fuentes secundarias.
    - Con un costo supuesto de S/ 2 por aviso, Contrata seguido gasta hasta
      S/ 24 de S/ 49 y Varias sedes hasta S/ 60 de S/ 99.
-   - Para que el costo no crezca con cada postulante, WhatsApp se usa solo
-     para lo importante: le interesa, entrevista, resultado y un resumen de
-     avisos nuevos. Lo demás va dentro de la página.
+   - Los avisos van en la página y, si la persona lo pide, por correo, solo
+     cuando hay algo que hacer o cambia una postulación. El costo no crece con
+     cada postulante.
 
 **Frente a lo que cobra el mercado.** Un aviso de pago en las bolsas grandes
 del país cuesta varias veces más; las cifras con nombre están en las notas
@@ -624,6 +628,8 @@ En el celular, lo mismo va en una columna, en el orden más útil.
    - El libro de reclamaciones de las plataformas digitales (Ley 32495). El
      sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`):
      falta confirmar que alcanza a Talento.
+     La propuesta de qué enlazar, qué decir y qué pedirle al abogado está en
+     [talento-terminos-privacidad-y-libro.md](talento-terminos-privacidad-y-libro.md).
    - La edad mínima: en la primera versión, solo mayores de 18.
    - El medio tiempo: si con 4 horas o más al día corresponde el sueldo
      mínimo completo, y cómo se calcula el pago de los fines de semana.

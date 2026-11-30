@@ -562,3 +562,23 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .tabla-ve-fila > span:not(:first-child) { text-align: center; }
 .ve-si { color: var(--correcto); }
 .ve-no { color: var(--texto-3); }
+
+/* Valoración: las respuestas como lista de pregunta y respuesta */
+.respuestas { margin: var(--espacio-2) 0; display: grid; gap: 0; }
+.respuestas > div { display: flex; justify-content: space-between; gap: var(--espacio-3); padding: var(--espacio-2) 0; border-top: 1px solid var(--borde); }
+.respuestas dt { color: var(--texto-2); }
+.respuestas dd { margin: 0; font-weight: 600; text-align: right; flex: none; }
+
+/* La campana de avisos y su página */
+.campana { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--toque); min-height: var(--toque); color: var(--texto-2); border-radius: var(--radio-chico); text-decoration: none; }
+.campana:hover { color: var(--tinta); background: var(--superficie); }
+.campana .icono { width: 1.35em; height: 1.35em; }
+.campana-cifra { position: absolute; top: 4px; right: 2px; min-width: 1.3em; height: 1.3em; padding: 0 .3em; border-radius: 999px; background: var(--error); color: var(--blanco); font-size: .72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.aviso-item { display: flex; gap: var(--espacio-3); align-items: center; padding: var(--espacio-3) var(--espacio-4); border: 1px solid var(--borde); border-radius: 14px; background: var(--tarjeta); text-decoration: none; color: var(--tinta); }
+.aviso-item:hover { border-color: var(--borde-fuerte); }
+.aviso-item.accion { border-left: 4px solid var(--grafico-hoy); }
+.aviso-cuerpo { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.aviso-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
+.aviso-item.nuevo .aviso-punto, .aviso-item.accion .aviso-punto { background: var(--grafico-hoy); }
+.correo-ejemplo { border: 1px dashed var(--borde-fuerte); border-radius: 12px; padding: var(--espacio-3); margin: var(--espacio-2) 0; }
+.correo-ejemplo p { margin: 0 0 var(--espacio-2); }

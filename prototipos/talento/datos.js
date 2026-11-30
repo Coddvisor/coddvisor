@@ -29,7 +29,7 @@ window.TALENTO_DATOS = {
     {
       clave: 'gratis', nombre: 'Gratis', precioMensual: 0, publicacionesPorMes: 3, personas: 1,
       para: 'Para quien contrata de vez en cuando.',
-      incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat y WhatsApp con los postulantes', 'Una persona revisa los postulantes'],
+      incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat con los postulantes', 'Una persona revisa los postulantes'],
     },
     {
       clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 12, personas: 3,
@@ -214,6 +214,16 @@ window.TALENTO_DATOS = {
   rubros: ['Bodega o minimarket', 'Panadería', 'Restaurante o pollería', 'Cafetería', 'Ferretería', 'Lavandería', 'Taller', 'Tienda de ropa', 'Botica o farmacia', 'Peluquería o barbería', 'Librería o bazar', 'Transporte o reparto', 'Construcción', 'Colegio o academia', 'Oficina o servicios', 'Otro'],
   rubroOtro: 'Otro',
 
+  // Cuántas personas piensa contratar el negocio este año. Es privado (solo lo ve el equipo) y
+  // sirve para sugerirle un plan y para notar un negocio que dice contratar poco y publica mucho.
+  // «avisosAlMes» es una estimación gruesa: un aviso puede traer varias vacantes.
+  contratacionesAlAnio: [
+    { texto: '1 a 5 personas', avisosAlMes: 1 },
+    { texto: '6 a 15 personas', avisosAlMes: 1 },
+    { texto: '16 a 40 personas', avisosAlMes: 3 },
+    { texto: 'Más de 40 personas', avisosAlMes: 5 },
+  ],
+
   // Cuántas personas trabajan hoy en el negocio. Se muestra en rangos: nunca la cifra.
   tamanos: ['1 a 3 personas', '4 a 10 personas', '11 a 50 personas', 'Más de 50 personas'],
 
@@ -247,6 +257,18 @@ window.TALENTO_DATOS = {
     metrosParaCambiarLaZona: 150,
     // Un punto a más de esto del centro de su distrito no es de ese distrito.
     kmMaximosDelDistrito: 15,
+    // Un negocio ya verificado que cambia de local no lo muestra hasta que una persona del
+    // equipo lo revise: sin esto, se verifica un local y se publica otro. Mientras tanto se
+    // sigue mostrando el anterior. Lo demás (nombre, frase, año) cambia al momento.
+    cambioDeLocal: {
+      metrosQueSeRevisan: 1000,
+      motivos: {
+        distrito: 'Cambió de distrito.',
+        lejos: 'Movió el punto del mapa más de 1 km.',
+        direccion: 'Cambió la dirección, y su negocio se verificó por esa dirección.',
+        cuidado: 'Pasó de una casa a otro tipo de local: se quita un cuidado.',
+      },
+    },
     // Perú, para descartar puntos fuera del país al leer un enlace.
     caja: { latMin: -18.5, latMax: 0.2, lngMin: -81.5, lngMax: -68.5 },
     // Desde qué etapa de la postulación se ve la dirección exacta y la referencia.
@@ -267,7 +289,7 @@ window.TALENTO_DATOS = {
       { dato: 'Dirección exacta y referencia', ve: [false, false, true] },
       { dato: 'El punto exacto en el mapa', ve: [false, false, true] },
     ],
-    soloEquipo: 'Solo lo ve el equipo de Coddvisor: su nombre como titular, su celular, su correo y, si su RUC empieza con 10, el RUC (lleva su DNI dentro).',
+    soloEquipo: 'Solo lo ve el equipo de Coddvisor: su nombre como titular, su celular, su correo, cuántas personas piensa contratar este año y, si su RUC empieza con 10, el RUC (lleva su DNI dentro).',
   },
 
   // Lo que el sistema ofrece cuando el negocio no encuentra su rubro o su cargo. Se agrupa lo
@@ -642,7 +664,71 @@ window.TALENTO_DATOS = {
     { clave: 'sueldo', texto: '¿El sueldo era el del aviso?', respuestas: ['Sí', 'No', 'No llegué a saberlo'], positiva: 'Sí', resumen: 'dicen que el sueldo era el del aviso' },
     { clave: 'respeto', texto: '¿Recibió un trato respetuoso?', respuestas: ['Sí', 'No'], positiva: 'Sí', resumen: 'dicen que recibieron un trato respetuoso' },
     { clave: 'pago', texto: '¿Le pagaron en la fecha acordada?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí', resumen: 'dicen que les pagaron en la fecha acordada', soloContratados: true },
+    { clave: 'certificado', texto: '¿Le entregaron su certificado de trabajo al terminar?', respuestas: ['Sí', 'No'], positiva: 'Sí', resumen: 'dicen que les entregaron su certificado de trabajo', soloContratados: true },
   ],
+
+  // La valoración de quien trabajó con un negocio, en las dos direcciones (fase 1 de
+  // arquitectura/propuestas/talento-valoracion.md). Preguntas cerradas sobre hechos; la
+  // persona valora al negocio con las preguntas de opinión de arriba. Ver el prototipo:
+  // nadie ve lo que puso la otra parte hasta que las dos valoran o vence el plazo (doble ciego).
+  valoracion: {
+    diasMinimosDeRelacion: 30,  // una relación más corta no se valora: evita valoraciones entre amigos
+    plazoDias: 14,              // para valorar, desde que el cierre vale
+    diasParaDisputar: 7,        // si la persona pide el cierre, el negocio tiene este plazo para disputarlo
+    largoTexto: 300,            // el mensaje privado y la respuesta de la persona
+    motivosDeCierre: [
+      { clave: 'fin_contrato', texto: 'Terminó el contrato' },
+      { clave: 'renuncia', texto: 'La persona renunció' },
+      { clave: 'otro', texto: 'Otro motivo' },
+    ],
+    // Del negocio a la persona: hechos, nunca rasgos. Jamás se pregunta nada que la Ley 26772 prohíbe.
+    preguntasDelNegocio: [
+      { clave: 'puntual', texto: '¿Llegaba a la hora acordada?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'tareas', texto: '¿Hacía las tareas del puesto?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'avisaba', texto: '¿Avisaba cuando no podía ir?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'respeto', texto: '¿Trató con respeto a compañeros y clientes?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'volveria', texto: '¿Volvería a contratar a esta persona?', respuestas: ['Sí', 'No'], positiva: 'Sí' },
+    ],
+  },
+
+  // Los avisos de la campana. Se arman del estado (no se guardan): cambia la etapa, llega un
+  // mensaje, hay algo que hacer. Los canales son dos: la página y el correo. No hay WhatsApp
+  // para avisar (decisión del 30-nov-2026). Un aviso nunca lleva un enlace ni pide nada: el
+  // correo dice que hay una novedad y manda a entrar al sitio, sin detalles ni enlaces.
+  avisos: {
+    diasQueSeMuestran: 30,
+    etapas: {
+      interesa: { titulo: 'Le interesa su perfil', texto: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar.', correo: true },
+      entrevista: { titulo: 'Le invitaron a una entrevista', texto: '{empresa} le invitó a una entrevista para {puesto}.', correo: true },
+      contratado: { titulo: '¡Consiguió el puesto!', texto: '{empresa} le eligió para {puesto}.', correo: true },
+      descartado: { titulo: 'Resultado de su postulación', texto: 'Esta vez {empresa} siguió con otras personas para {puesto}.', correo: true },
+      sin_respuesta: { titulo: 'La empresa no respondió', texto: '{empresa} no respondió a tiempo a su postulación a {puesto}. La cerramos.' },
+      cerrada: { titulo: 'El aviso se cerró', texto: '{empresa} cerró el aviso {puesto}.' },
+    },
+    persona: {
+      mensaje: { titulo: 'Tiene un mensaje', texto: '{empresa} le escribió por {puesto}.' },
+      valorar: { titulo: 'Valore su trabajo en {empresa}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
+      publicada: { titulo: 'Se publicó su valoración', texto: 'Ya puede leer lo que {empresa} respondió y contestar.' },
+    },
+    empresa: {
+      nueva: { titulo: 'Nueva postulación', texto: '{persona} postuló a {puesto}.' },
+      urgente: { titulo: 'Una persona espera su respuesta', texto: '{persona} espera su respuesta a {puesto}. Responda antes del {fecha}, o se cerrará su postulación.' },
+      mensaje: { titulo: 'Tiene un mensaje', texto: '{persona} le escribió por {puesto}.' },
+      valorar: { titulo: 'Valore a {persona}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
+      cierre: { titulo: '{persona} dice que dejó de trabajar', texto: 'Confirme o dispute antes del {fecha}; si no, el cierre vale.' },
+      local: { titulo: 'Revisamos el cambio de su local', texto: 'Mientras tanto sus avisos siguen mostrando el local de antes.' },
+      verificacion: { titulo: 'Revisamos su negocio', texto: 'Podrá publicar en cuanto terminemos.' },
+      plan: { titulo: 'Su plan vence pronto', texto: 'Vence el {fecha}. Si no lo renueva, vuelve al gratis, sin cobros.' },
+      publicada: { titulo: 'Se publicó su valoración', texto: 'Ya puede leer lo que {persona} respondió.' },
+    },
+    // El correo: sin nombres, sin detalles y sin enlaces. Solo avisa que hay una novedad.
+    correo: {
+      sitio: 'talento.coddvisor.com',
+      asunto: 'Talento: tiene una novedad',
+      cuerpo: 'Hola. Tiene una novedad en Talento. Para verla, entre a {sitio} con su cuenta. Coddvisor nunca le pide plata, claves ni documentos por correo. Si alguien se lo pide, repórtelo.',
+      cuando: 'Le escribimos solo cuando hay algo que hacer o cambia el estado de una postulación: le interesa, entrevista y resultado. Nada más, y nunca promociones.',
+    },
+  },
 
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
   mensajes: {

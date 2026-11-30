@@ -101,7 +101,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     Arrastre un PDF a la zona del CV: se ve dentro de la página (en Chrome o
     Safari). Sin CV, Coddvisor le arma uno con su perfil. La empresa también
     ve el PDF en la ficha del postulante.
-11. **Mi negocio.** Como Rosa, en «Mi negocio» la ficha que ven los
+11. **Mi negocio.** Como Rosa, en «Mi negocio» (y en «Cuántas personas piensa contratar», que mueve la calculadora de «Planes») la ficha que ven los
     postulantes cambia mientras escribe, con uno de sus avisos tal como sale
     en la lista. En la portada, el eslogan y la tarjeta de la derecha le
     hablan al negocio.
@@ -141,6 +141,35 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     el domicilio). Elija «Otro» en rubro y escriba uno: queda en la cola de
     sugerencias. Como negocio nuevo con RUC, elija el cargo «Administrador»:
     pasa a revisión aunque el RUC esté activo y habido.
+16. **Cambiar el local de un negocio verificado.** Como Rosa, en «Mi negocio»
+    cambie el distrito a Comas y guarde: el cambio queda «en revisión», el
+    aviso sigue mostrando Los Olivos y el formulario muestra lo que pidió.
+    «Prototipo: el equipo aprueba el cambio» hace de equipo: el aviso pasa al
+    local nuevo. «Cancelar el cambio» lo deja como estaba. Mover el punto
+    menos de 1 km en el mismo distrito se aplica al momento.
+17. **Valorar al terminar un trabajo.** Como Carlos, abra «Mis postulaciones»:
+    avisa que terminó en el minimercado. En «Almacén para la campaña», valore
+    al negocio: su valoración queda guardada y nadie la ve (las cifras públicas
+    del negocio no cambian). «Prototipo: que el negocio valore ahora» hace de
+    la otra parte: se publican las dos, y Carlos lee el mensaje privado del
+    negocio y puede responder. Como Rosa, valore a Bruno (renunció hace 4
+    días): escriba «solo mujeres» en el mensaje y vea el revisor. Avance 15
+    días y la valoración que dio se publica sola. Abra a Sara (sigue
+    trabajando): «Marcar que terminó» con un día a los 10 de empezar y vea que
+    una relación de menos de 30 días no se valora.
+    Es la fase 1 de [talento-valoracion.md](../../arquitectura/propuestas/talento-valoracion.md):
+    nada de esto se ve en otros negocios todavía.
+18. **La campana de avisos.** Como Carlos, la campana de arriba muestra 1
+    pendiente (valorar al minimercado) y 3 novedades sin leer. Ábrala: «Para
+    hacer» arriba, «Novedades» abajo; al salir y volver, las novedades quedan
+    leídas, pero lo de hacer sigue hasta que lo hace. Valore al minimercado y
+    la campana queda en cero. Active «También por correo» y mire «Ver cómo es
+    el correo»: no lleva enlaces ni detalles. Como Rosa, la campana avisa de
+    quien espera respuesta y de la valoración de Bruno. Los avisos no usan
+    WhatsApp, ni la conversación con la empresa tampoco (decisión del
+    30-nov-2026): el perfil ya no pregunta por WhatsApp y el negocio no ve el
+    celular de la persona.
+
 
 ## Lo nuevo de la ronda del 30-nov-2026
 
@@ -175,18 +204,19 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 
 ## Qué es simulado
 
-- Entrar con Google y el enlace por correo, y el código al correo.
-- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y nombres
+- Entrar con Google, el código por SMS y el enlace por correo.
+- El correo de avisos: se muestra cómo sería, no se envía.
+- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y DNI
   inventados (`padronDePrueba` en `datos.js`). Un RUC con forma válida que no
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
 - La revisión del equipo para los negocios sin RUC: la hace un botón.
+- La otra parte de cada valoración (Don Pancho y Bruno no tienen cuenta: un botón
+  valora por ellos) y las decisiones sobre cuándo se disputa un cierre (un botón hace de equipo).
 - Los mapas (son un dibujo; el mapa real se abre en Google Maps), el correo del
   negocio (queda confirmado al enviar) y el servidor que decide qué ve cada
   quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
   seguridad).
-- Las alertas por WhatsApp y el botón «Escribir por WhatsApp», que abre
-  WhatsApp de verdad con un mensaje listo.
 - El CV: se guarda en el navegador solo si pesa poco.
 
 ## Archivos
