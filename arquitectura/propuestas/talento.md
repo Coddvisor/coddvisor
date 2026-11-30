@@ -37,7 +37,7 @@ queda esperando una respuesta que no llega.
 La fundadora pidió que Talento sea una plataforma aparte, con la forma de una
 bolsa de trabajo, y no una pantalla más del panel. Se decidieron seis cosas,
 explicadas en «La estructura de la plataforma» y en «Lo que cambió con la
-investigación», abajo. Una séptima, la puerta, sigue como recomendación.
+investigación», abajo. Una séptima, la puerta, quedó para después. Otras diez del mismo día, revisadas una por una, están en «Lo que falta antes de construir», punto 16.
 
 | Decisión | Qué quiere decir |
 |---|---|
@@ -432,7 +432,7 @@ planilla electrónica, que pide RUC. Su primer aviso lo revisa siempre una
 persona del equipo antes de publicar, y su cupo de postulaciones leídas al día
 es más bajo. Son datos.
 
-Los dos confirman su celular con un código. Un RUC de baja, suspendido o no
+Los dos confirman su celular («Lo que falta antes de construir», punto 11). Un RUC de baja, suspendido o no
 habido no publica: SUNAT no ubica ese negocio, y la persona no debería ir a
 una entrevista ahí. Si el negocio sin RUC saca su RUC, lo registra y la
 verificación anterior queda en su historial: nada se borra.
@@ -442,10 +442,10 @@ verificación anterior queda en su historial: nada se borra.
 | Dato | Fuente | Costo | Quién lo ve |
 |---|---|---|---|
 | Estado y condición del RUC, razón social, domicilio fiscal | Padrón reducido de SUNAT, que se descarga entero cada día | Gratis | El RUC 20 se muestra; es público |
-| Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: solo se dice «figura como representante» |
+| Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: se usa por dentro para decidir si el aviso sale al momento |
 | DNI de quien publica | Lo escribe la persona | — | Nadie fuera del equipo. El dueño ve solo sus últimos 3 dígitos |
 | Nombre según el DNI | Al inicio, revisión del equipo. Cotejar con RENIEC pide un convenio pagado: queda para después | Convenio | Nadie |
-| Celular | Código por SMS | El del SMS | El postulante solo si la empresa lo escribe |
+| Celular | Un mensaje de WhatsApp que envía el dueño; si no tiene WhatsApp, un SMS («Lo que falta», punto 11) | Casi nada | El postulante solo si la empresa lo escribe |
 | Dirección del local | La escribe el negocio | — | Quien postula a ese aviso |
 
 Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
@@ -463,9 +463,19 @@ Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
 ### Lo que ve quien postula
 
 Cada aviso dice qué se revisó, punto por punto, no solo «verificado»: «RUC
-activo y habido en SUNAT», «Quien publica figura como representante legal»,
-«Celular confirmado», o, sin RUC, «Una persona de Coddvisor revisó el DNI del
-dueño y la dirección del local», con la fecha de la revisión.
+activo y habido en SUNAT, revisado el [fecha]», «Celular confirmado», o, sin
+RUC, «Una persona de Coddvisor revisó el DNI del dueño y la dirección del
+local», con la fecha de la revisión. Debajo va un aviso fijo: Coddvisor no
+comprobó la identidad de quien publica, y ningún negocio puede cobrar por
+postular.
+
+Decidido el 30-nov-2026: **no se muestra «Quien publica figura como
+representante legal»**, en ninguna redacción. Ese cotejo prueba que un DNI es
+representante, no que quien escribe sea esa persona, y en un experimento con
+3 600 personas ver un sello hizo que más gente creyera que la plataforma lo
+había revisado todo (de 35 % a 52 %; Oficina de Seguridad de Productos del
+Reino Unido, 2023). El cotejo se usa por dentro: si cuadra, el aviso sale al
+momento; si no, pasa al equipo.
 
 ### Para después
 
@@ -857,13 +867,16 @@ confirma el abogado:
   la cuenta quedara, uniría todo lo de la persona, y eso es solo disociar, que
   la ley trata como reversible. Por eso quien fue olvidada puede volver a
   postular al mismo aviso: es una relación nueva, con su propio consentimiento.
-- **Lo que se promete al olvidar** es «al instante en Talento, y en 7 días en
-  las copias de respaldo». Siete días es lo que guarda hoy el plan Pro de
-  Supabase en sus copias diarias ([Supabase, copias de
+- **Lo que se promete al olvidar** es «al instante en Talento, y en las
+  copias de respaldo a más tardar en 8 días». Siete días es lo que guarda hoy
+  el plan Pro de Supabase en sus copias diarias ([Supabase, copias de
   respaldo](https://supabase.com/docs/guides/platform/backups), leída el
-  30-nov-2026). Si algún día se enciende la recuperación a un punto en el
-  tiempo, la promesa pasa a ser lo que dure su ventana. Una fila vaciada sigue
-  en las copias de respaldo hasta que vencen.
+  30-nov-2026), y un día más es el margen, porque Supabase no publica cuándo
+  destruye una copia vencida. Decidido el 30-nov-2026: la recuperación a un
+  punto en el tiempo no se enciende por Talento. Se enciende con 7 días cuando
+  pague el primer cliente del ERP, como ya decide la arquitectura (D31), y la
+  promesa no cambia. Si alguna vez se restaura una copia, se vuelve a olvidar
+  a quienes lo pidieron, con su lista guardada fuera de la base restaurada.
 - **Si se filtran datos**, en los casos que fija el reglamento (DS
   016-2024-JUS, art. 34), se avisa a la autoridad y a las personas en 48
   horas. El procedimiento se escribe antes de abrir.
@@ -1109,7 +1122,9 @@ no hace falta una cola ni una memoria especial. Lo que sí cuesta:
 **El tope de gasto de Supabase puede frenar el panel.** El plan Pro trae
 encendido un tope de gasto: cuando se acaba lo incluido del mes (llamadas a la
 función, datos que salen, disco o personas activas), lo que sigue queda
-frenado hasta el mes siguiente. Talento comparte la función y lo incluido con
+frenado hasta el mes siguiente, después de unos días de gracia que Supabase
+no publica, y en todos los proyectos de la cuenta, también el del sitio.
+Talento comparte la función y lo incluido con
 el panel donde los negocios venden y cobran. Si un mes Talento recibe muchas
 visitas, puede dejar sin panel a los negocios que pagan, como una tienda que
 se queda sin luz porque el vecino gastó toda la del edificio. Apagar el tope
@@ -1256,12 +1271,14 @@ En este orden. Lo que puede cambiar la estructura va primero.
      por discriminar a un postulante (cálculo de la investigación con la
      tabla del DS 008-2020-TR, si está inscrita como micro o pequeña
      empresa; si no, el doble).
-   - El libro de reclamaciones de las plataformas digitales (Ley 32495). El
-     sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`).
-     La ley habla de plataformas de comercio electrónico y su reglamento
-     sigue en proyecto (julio de 2026): una bolsa gratuita probablemente
-     queda fuera, pero puede verse como gancho para clientes de pago, y lo
-     confirma el abogado.
+   - El libro de reclamaciones de las plataformas digitales (Ley 32495).
+     Decidido el 30-nov-2026: Talento enlaza el libro del sitio
+     (`web/src/pages/libro-de-reclamaciones.astro`) desde cada pantalla, desde
+     el día en que abra a negocios, porque INDECOPI ya exigió el libro a un
+     portal que solo promocionaba servicios y el microempresario cuenta como
+     consumidor. El libro se arregla antes para mostrar siempre el RUC y
+     dejar adjuntar archivos, como pide el reglamento en proyecto (RM
+     244-2026-PCM). El abogado confirma si el reglamento final pide más.
    - La edad mínima: decidido el 30-nov-2026, al abrir solo mayores de 18.
      Falta confirmar la edad y la autorización para trabajar en comercio, si
      algún día se abre a adolescentes.
@@ -1295,7 +1312,14 @@ En este orden. Lo que puede cambiar la estructura va primero.
    ERP. Además, el ERP también va a preguntar si un RUC está activo y habido,
    al vender con factura y al recibir una compra. Por eso se diseña una sola
    vez, para los dos, en el paquete del Perú y no dentro de Talento. Nada se
-   contrata sin que la fundadora lo pida.
+   contrata sin que la fundadora lo pida. Decidido el 30-nov-2026 **qué se
+   guarda**: de todos los RUC, el número, el estado, la condición, el ubigeo
+   y la fecha en que apareció por primera vez en el padrón (delata al RUC
+   creado ayer); la razón social y el domicilio fiscal, solo de las empresas
+   (RUC 20). Ningún nombre ni domicilio de una persona. Del negocio que se
+   verifica se guarda una foto de su fila en ese momento. Unos 1 GB. Un RUC
+   10 sigue siendo dato personal aunque no tenga el nombre, porque lleva el
+   DNI adentro: ese banco se inscribe igual.
 5. **Antes de la primera tabla con datos de personas, lo que pide la ley.**
    Talento usa la cuenta de Coddvisor, y esa cuenta todavía no tiene su aviso
    de privacidad ni sus condiciones del servicio
@@ -1348,17 +1372,24 @@ En este orden. Lo que puede cambiar la estructura va primero.
     `identidad.invitar`. Esa puerta pide antes la fase 2 del segundo paso
     para lo grave (02-base-de-datos.md). Hasta entonces revisa postulantes
     solo el dueño, que es lo que trae el plan gratis.
-11. **Cómo se confirma el celular del negocio.** La verificación del
-    28-nov-2026 lo pide con un código, que tampoco existe hoy. Precios
-    leídos el 30-nov-2026, sin IGV, para 500 negocios nuevos al mes: por
-    WhatsApp, unos 0,03 USD por código (sube en el Perú desde el
-    1-oct-2026; se confirma en la tarifa oficial), unos 15 USD al mes; por
-    SMS, entre 0,185 y 0,38 USD según la empresa de telefonía, unos 124 USD
-    al mes. La recomendación de la investigación es WhatsApp primero y SMS
-    solo si no llega, unos 39 USD al mes. Contra el fraude de los SMS, el
-    código se manda solo a números del Perú, después de que el RUC pasa el
-    cotejo, con la prueba de que es una persona y con topes por RUC y por
-    número. Decide la fundadora, porque es contratar un servicio.
+11. **Cómo se confirma el celular del negocio.** Decidido el 30-nov-2026,
+    por la vía casi gratuita. El dueño toca un botón, su WhatsApp abre un
+    mensaje ya escrito con un código de esa sesión y lo envía al número de
+    Coddvisor; el servicio compara el número que llega con el que escribió
+    el negocio, y la confirmación aparece en la página, sin responder por
+    WhatsApp. Meta no cobra lo que la persona envía. El mensaje nunca lleva
+    el RUC, porque un RUC 10 lleva el DNI y las reglas de WhatsApp prohíben
+    pedir números de documentos. Quien no tiene WhatsApp recibe un SMS por
+    el servicio de Google (0,10 USD cada uno, con 10 gratis al día; solo a
+    números del Perú y con un tope de gasto diario). Si eso falla, revisa el
+    equipo. Con 500 negocios al mes cuesta unos 3 a 8 USD, la línea de
+    Coddvisor. El celular confirmado se guarda en una tabla de Talento ligada
+    al RUC, no en el teléfono de la cuenta, para que el dueño y su encargada
+    puedan confirmar el mismo número. Falta: una cuenta de Google con tarjeta
+    para el SMS (se contrata solo si la fundadora lo pide), y medir cada
+    semana cuántos mensajes llegan sin número, por los nombres de usuario de
+    WhatsApp: si pasan del 5 %, se suma el código que manda Coddvisor, que
+    necesita a la empresa verificada por Meta.
 12. **Abrir por partes.** Primero oficios y técnicos, con negocios con RUC,
     que se verifican solos. Después, los negocios sin RUC, cuando la cola del
     equipo esté lista (decidido el 30-nov-2026). Las prácticas, cuando el abogado
@@ -1370,40 +1401,34 @@ En este orden. Lo que puede cambiar la estructura va primero.
     ahí.
 14. **Confirmar los plazos y topes** de la tabla de reglas, y los nuevos:
     cuánto vale el último padrón bueno y cuántas personas que se traban al
-    entrar deciden el celular. Y decidir, con las cifras medidas, **qué hacer
-    con el tope de gasto de Supabase** («Los números»): mantenerlo y vigilar
-    el consumo con margen, o apagarlo con un presupuesto escrito. La
-    recomendación de la investigación es apagarlo antes de abrir Talento, con
-    el freno por IP en la puerta de Cloudflare, una mirada semanal al consumo
-    y un presupuesto escrito, como ya se decidió no poner tope de gasto en
-    Cloudflare. Como la comunidad ya comparte ese cupo, la decisión vale
-    también para ella.
+    entrar deciden el celular. Y **el tope de gasto de Supabase** («Los
+    números»): el 30-nov-2026 la fundadora decidió dejarlo como está,
+    encendido. Se vuelve a decidir antes de abrir, y la investigación
+    recomienda apagarlo solo con tres cosas puestas: un tope diario de
+    pedidos de Talento contado en su puerta (al llenarse, Talento sirve solo
+    lo guardado y el panel sigue), una alerta diaria que compare lo que pasó
+    por la puerta con lo que cuenta Supabase, y un presupuesto escrito. El
+    freno por IP solo no pone techo: cien direcciones durante una semana
+    costarían entre 1 900 y 4 100 USD. Y la función se puede llamar directo
+    en su dirección de Supabase, sin pasar por Cloudflare: responde 403,
+    pero igual se cobra. El tope de gasto tendrá que salir de todos modos,
+    porque en el tercer año el disco del ERP solo pasa los 8 GB incluidos.
+    Como la comunidad comparte ese cupo, la decisión vale también para
+    ella.
 15. **Aprobar los planes y sus precios** después de probarlos con dueños, y
     decidir cuántas publicaciones trae Coddvisor ERP.
-16. **Las decisiones que dejó la segunda investigación**, cada una con su
-    recomendación. Si la fundadora no dice otra cosa, quedan así:
-    - **El tope de gasto de Supabase**: apagarlo antes de que Talento reciba
-      visitas reales, con su freno en la puerta, una mirada semanal y un
-      presupuesto escrito (punto 14).
-    - **A nombre de quién opera Talento**: solo de la empresa constituida.
-    - **El correo**: empezar con el proveedor de la comunidad y cambiar a uno
-      más barato cuando Talento pase de 100 000 correos al mes. Al negocio,
-      un resumen diario, no un correo por postulación.
-    - **El celular del negocio**: WhatsApp primero y SMS si no llega (punto
-      11).
-    - **El oficial de datos**: una persona como contacto desde que Talento
-      abra, aunque la obligación llegue después.
-    - **La recuperación a un punto en el tiempo**: no encenderla al abrir,
-      y prometer 7 días en las copias de respaldo.
-    - **Qué se guarda del padrón**: RUC, estado, condición y ubigeo, y la
-      razón social solo de las empresas (RUC 20). El nombre de un RUC 10 es
-      el de una persona.
-    - **La línea «figura como representante legal»**: se suma cuando el
-      equipo lo coteja, el mismo día. No hay una fuente automática de
-      representantes.
-    - **El libro de reclamaciones**: esperar al abogado; si no responde,
-      enlazar el del sitio desde Talento el día en que se cobre la primera
-      publicación.
-    - **Si cada negocio inscribe su banco de postulantes**: si el abogado lo
-      confirma, Talento le da el texto listo y un recordatorio, sin bloquear
-      la publicación.
+16. **Las diez decisiones del 30-nov-2026**, que la fundadora revisó una por
+    una después de investigarlas a fondo:
+
+    | Decisión | Qué se decidió |
+    |---|---|
+    | El tope de gasto de Supabase | Queda como está, encendido; se decide antes de abrir (punto 14) |
+    | A nombre de quién opera Talento | Solo de la empresa ya inscrita, nunca de una persona ni de una empresa en trámite |
+    | El correo | Sin decidir: la fundadora pidió investigar cómo avisar sin costo y que la gente vuelva seguido |
+    | El celular del negocio | WhatsApp que envía el dueño, SMS de Google si no tiene, y el equipo como último recurso (punto 11) |
+    | Los datos personales | Un contacto y un suplente desde que Talento abra, sin llamarlos «Oficial» hasta que la ley lo pida y tengan la formación acreditada |
+    | La copia continua de la base | No por Talento; con 7 días cuando pague el primer cliente del ERP, y «a más tardar en 8 días» en la promesa al olvidar |
+    | Qué se guarda del padrón | Lo mínimo, sin nombres ni domicilios de personas (punto 4) |
+    | La línea de representante legal | No se muestra; el cotejo se usa por dentro («Verificación del negocio») |
+    | El libro de reclamaciones | Se enlaza desde que Talento abra a negocios, con el libro arreglado (punto 2) |
+    | El registro de postulantes de cada negocio | Talento le da el texto listo y le avisa con su primera postulación y a los 30 días, guardando la fecha de cada aviso, sin bloquear la publicación. Las condiciones para negocios llevan la cláusula de encargo, y Coddvisor avisa antes de cambiar un proveedor que toque postulaciones |
