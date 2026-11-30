@@ -1,10 +1,11 @@
 // El IGV de una venta: la cuenta (public/herramientas/igv-cuenta.js) y su pantalla (igv.js).
 //
 // Las cifras esperadas salen de la guía de la página y de las normas que cita, comparadas contra
-// SUNAT el 19-nov-2026 (src/datos/herramientas.ts, «verificada»):
+// SUNAT el 19-nov-2026, y la tasa de restaurantes otra vez el 29-nov-2026 (src/datos/herramientas.ts, «verificada»):
 // - 18 % y su reparto por año: TUO de la Ley del IGV, art. 17, y Ley 32387.
 // - La tasa especial de restaurantes, hoteles y alojamientos turísticos mype: Ley 31556, modificada
-//   por la Ley 32219. En 2026, 10.5 %; en 2027, 15 %; termina el 31 de diciembre de 2027.
+//   por la Ley 32219. En 2026, 10.5 %; en 2027, 15 %; termina el 31 de diciembre de 2027. Pide
+//   cuatro requisitos: el cuarto, no estar vinculado económicamente (art. 2.4).
 // - La boleta de más de S/ 700 lleva el nombre y el documento de identidad del cliente (casi siempre,
 //   su DNI): Reglamento de Comprobantes de Pago, art. 8, inciso 3.10. También los lleva si el cliente
 //   los pide, por poco que sea: eso la calculadora no lo pregunta.
@@ -309,4 +310,15 @@ test('lo que el programa busca existe en la página: campos, ids, clases y [data
   const p = pagina();
   p.elegir({ tasa: 'rus' });
   assert.deepEqual(faltanEnLaPagina(p.pedidos, 'igv.astro'), []);
+});
+
+test('la página dice los cuatro requisitos de la tasa de restaurantes, con el de la vinculación', async () => {
+  const { readFileSync } = await import('node:fs');
+  const pagina = readFileSync(new URL('../src/pages/herramientas/igv.astro', import.meta.url), 'utf8');
+  const parrafo = pagina.slice(pagina.indexOf('<b>Restaurantes, hoteles y alojamientos turísticos.</b>'));
+  const hasta = parrafo.slice(0, parrafo.indexOf('</p>'));
+  for (const requisito of ['micro o pequeña empresa', '1,700 UIT', '70 %', 'no está vinculado económicamente']) {
+    assert.ok(hasta.includes(requisito), requisito);
+  }
+  assert.ok(pagina.includes('art. 2.4'), 'cita el artículo del requisito');
 });
