@@ -65,7 +65,15 @@ Es el contrato entre las dos piezas. Cada pedido a `/api/...` llega a
 
 Si la persona manda alguno de esos tres, el Worker lo descarta y pone el suyo.
 Lo demás (las cookies, el `origin`, el cuerpo) pasa igual, y la respuesta vuelve
-igual: el Worker no sigue las redirecciones, las sigue el navegador.
+igual: el Worker no sigue las redirecciones, las sigue el navegador. Hay una sola
+excepción: el Worker quita de la respuesta las cookies que el navegador
+rechazaría porque su `Domain` no es la dirección pedida ni una que la contiene.
+Hoy es la cookie de bots que pone el frente de Cloudflare de Supabase en cada
+respuesta de la función (`__cf_bm`, `Domain=supabase.co`). No es del servicio,
+ningún navegador la guarda, y como el Worker no guarda nada que ponga una cookie,
+con ella ninguna página de la comunidad se guardaba. Las cookies de Coddvisor
+(sin `Domain`, o con el de la dirección) pasan iguales y siguen impidiendo que se
+guarde la página (corrección del 30-nov-2026).
 
 Y al revés: en lo que responde a la comunidad, la función dice su tipo en
 `x-coddvisor-tipo` (`html`, `xml` o `texto`). Supabase cambia a `text/plain` el
@@ -574,6 +582,8 @@ seguir. Es uno de estos casos:
 | «sin su aislamiento» | Las pantallas del panel salen por la dirección de la comunidad sin lo que las aísla | No siga: quite el dominio («Para dejar de atender la comunidad») y avise |
 | «robots.txt les da a los buscadores otra dirección» | El servicio guardó otro `CODDVISOR_COMUNIDAD_ORIGEN` que el repartidor (por ejemplo, se corrigió en `base-real` y se corrió solo el paso 8.3) | Corra otra vez el paso 8.2 |
 | «dejó de responder a mitad» | La dirección respondió y después no | Compruebe otra vez en unos minutos; si vuelve a pasar, avise |
+| «la memoria no guarda porque las páginas traen una cookie que pone Supabase» | El Worker que responde es anterior al que quita la cookie de bots de Supabase (`__cf_bm`, `Domain=supabase.co`), o recién se está publicando | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor» |
+| «la memoria no guarda porque las páginas traen una cookie de esta dirección» | Una página igual para todos pone una cookie de Coddvisor: el Worker nunca guarda lo que pone una cookie, a propósito | Avise |
 | Cualquier otra cosa (el `HEAD`, la memoria, el navegador, el aviso del freno) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
 
 El flujo comprueba la dirección con que se publicó el Worker: si

@@ -182,6 +182,35 @@ describe("lo que mira «Comprobar» de la comunidad: el paso 8.6, una por una", 
     }
   });
 
+  it("si no guarda porque las páginas traen una cookie, lo dice con la misma regla del Worker", () => {
+    const dos = (cookie: string): readonly [ReturnType<typeof deLaComunidad>, ReturnType<typeof deLaComunidad>] => [deLaComunidad(404, { "set-cookie": cookie }), deLaComunidad(404, { "set-cookie": cookie })];
+    // La de Supabase (también con espacios alrededor del =): el Worker publicado todavía no la quita.
+    for (const deSupabase of ["__cf_bm=x; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co", "__cf_bm=x; Domain = supabase.co"]) {
+      const falla = revisarLoGuardado(...dos(deSupabase), pagina);
+      assert.match(falla?.visto ?? "", /__cf_bm/, deSupabase);
+      assert.match(falla?.queHacer ?? "", /Supabase/, deSupabase);
+      assert.match(falla?.queHacer ?? "", /Desplegar el repartidor/, deSupabase);
+    }
+    // Una de esta dirección, aunque antes diga supabase.co (vale el último Domain): no la arregla publicar, hay que avisar.
+    for (const propia of ["a=b; Path=/", `a=b; Domain=supabase.co; Domain=${COMUNIDAD}`]) {
+      const falla = revisarLoGuardado(...dos(propia), pagina);
+      assert.match(falla?.queHacer ?? "", /cookie de esta dirección/, propia);
+      assert.match(falla?.queHacer ?? "", /Avise/, propia);
+      assert.doesNotMatch(falla?.queHacer ?? "", /Desplegar el repartidor/, propia);
+    }
+    // Con las dos, manda la propia: publicar no la quita.
+    const ambas = new Headers({ "content-type": HTML, "cache-control": "public, max-age=0, s-maxage=60" });
+    ambas.append("set-cookie", "a=b; Path=/");
+    ambas.append("set-cookie", "__cf_bm=x; Domain=supabase.co");
+    const conAmbas = revisarLoGuardado({ status: 404, headers: ambas }, { status: 404, headers: ambas }, pagina);
+    assert.match(conAmbas?.queHacer ?? "", /cookie de esta dirección/);
+    assert.match(conAmbas?.visto ?? "", /__cf_bm/);
+    // Si además el navegador la guardaría, se dicen las dos cosas.
+    const navegador = revisarLoGuardado(deLaComunidad(404, { "cache-control": "public, s-maxage=60", "set-cookie": "__cf_bm=x; Domain=supabase.co" }), deLaComunidad(404, { "set-cookie": "__cf_bm=x; Domain=supabase.co" }), pagina);
+    assert.match(navegador?.queHacer ?? "", /navegador/);
+    assert.match(navegador?.queHacer ?? "", /Además/);
+  });
+
   it("robots.txt: no a la búsqueda, y la lista de páginas en la dirección de la comunidad", () => {
     const origen = `https://${COMUNIDAD}`;
     const direccion = `${origen}${CAMINOS.robots}`;
