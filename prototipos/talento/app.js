@@ -74,6 +74,20 @@
     return null;
   }
   function soles2(monto) { return new Intl.NumberFormat(D.pais.idioma, { style: 'currency', currency: D.pais.moneda, minimumFractionDigits: 2 }).format(monto); }
+  // «Responde rápido»: responde a casi todos y en pocos días. Sale de la cifra, no de una opinión.
+  function etiquetaRapido(c) {
+    var R = P.respondeRapido;
+    if (!c || c.dias == null || c.porcentaje < R.porcentaje || c.dias > R.dias) return '';
+    return '<span class="etiqueta etiqueta-correcta" title="Responde al ' + c.porcentaje + ' % en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + ' o menos">' + icono('rayo') + 'Responde rápido</span>';
+  }
+  // Postular en un toque: el aviso no hace preguntas, tiene una sola opción y la persona puede con ella.
+  function puedePostularRapido(a, per) {
+    if (!per || a.preguntas.length) return false;
+    var ops = A.opcionesDe(a);
+    if (ops.length !== 1) return false;
+    var t = tipoPuesto(ops[0].tipo);
+    return !t.practicas || t.estudiosPermitidos.indexOf(per.estudios) !== -1;
+  }
   function habilidadTexto(c) { var x = D.habilidades.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : c; }
   function tiempoTexto(c) { var x = D.tiemposDeTrabajo.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : ''; }
   // Las habilidades que se ofrecen: las de los oficios elegidos, las de todos y las que ya estaban marcadas.
@@ -310,14 +324,17 @@
       '<div class="fila">' + etiquetasTipo(a) + unicos(A.opcionesDe(a).map(function (o) { return o.jornada; })).map(function (j) { return '<span class="etiqueta">' + icono('reloj') + h(j) + '</span>'; }).join('') +
       (A.conRuc(e) ? '' : insignia(e)) + '</div>' +
       '<div class="aviso-pie"><span class="nota">Publicado ' + h(cuando(a.publicado)) + '</span>' +
-      (c ? '<span class="respuesta' + (c.porcentaje < 60 ? ' baja' : '') + '">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%</span>' : '') + '</div></a>';
+      (etiquetaRapido(c) || (c ? '<span class="respuesta' + (c.porcentaje < 60 ? ' baja' : '') + '">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%</span>' : '')) + '</div></a>';
   }
   function chat(p, yo) {
     var lista = A.mensajesDe(p.id);
     var puedeEscribir = ['interesa', 'entrevista', 'contratado'].indexOf(p.etapa) !== -1;
-    var alerta = lista.some(function (m) { return m.alerta && m.de !== yo; });
+    var alertas = lista.filter(function (m) { return m.alerta && m.de !== yo; });
+    var alerta = alertas.length > 0;
+    // Pedir plata pesa más que pedir cambiar de aplicación: si hay las dos, se avisa de la primera.
+    var textoAlerta = alertas.some(function (m) { return m.alerta !== 'canal'; }) ? D.mensajes.alertaEstafa : D.mensajes.alertaCanal;
     var html = '';
-    if (alerta) html += '<div class="caja-aviso peligro" role="alert"><span aria-hidden="true">⚠</span><div><p><strong>' + h(D.mensajes.alertaEstafa) + '</strong></p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + p.avisoId + '">Reportar</button></p></div></div>';
+    if (alerta) html += '<div class="caja-aviso peligro" role="alert"><span aria-hidden="true">⚠</span><div><p><strong>' + h(textoAlerta) + '</strong></p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + p.avisoId + '">Reportar</button></p></div></div>';
     html += '<div class="chat" aria-live="polite">' + (lista.length ? lista.map(function (m) {
       var clase = m.de === 'sistema' ? 'sistema' : m.de === yo ? 'mio' : '';
       return '<div class="globo ' + clase + '">' + h(m.texto) + '<span class="cuando">' + h(m.de === 'sistema' ? 'Coddvisor, ' : '') + h(cuando(m.fecha)) + '</span></div>';
@@ -523,6 +540,7 @@
     if (a.estado !== 'activo') accion = '<div class="caja-aviso atencion"><span aria-hidden="true">⏸</span><p>Este aviso ya no recibe postulaciones.</p></div>';
     else if (mia) accion = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Usted postuló ' + h(cuando(mia.fecha)) + '. Estado: <strong>' + h(estadoParaPostulante(mia).t) + '</strong>.</p><p><a class="boton-2" href="#/postulacion/' + mia.id + '">Ver mi postulación</a></p></div></div>';
     else if (s.papel === 'empresa') accion = '<p class="nota">Está viendo el aviso como negocio.</p>';
+    else if (puedePostularRapido(a, s.postulante)) accion = '<button class="boton ancho" type="button" data-accion="postular-rapido" data-aviso="' + a.id + '">Postular en un toque</button><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Se envía su perfil' + (s.postulante.cv ? ' y su CV' : '') + '. Gratis. <a href="#/postular/' + a.id + '">Revisar antes de enviar</a></p>';
     else accion = '<a class="boton ancho" href="#/postular/' + a.id + '">Postular</a><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Gratis. Toma un minuto.</p>';
 
     var ops = A.opcionesDe(a), l = lugarDe(a), mod = modalidad(l.modalidad);
@@ -609,7 +627,7 @@
     return {
       nombre: f.nombre.value.trim(), distrito: f.distrito.value, celular: f.celular.value.replace(/\D/g, ''), whatsapp: f.whatsapp.checked,
       oficios: valores(f, 'oficios'), estudios: valores(f, 'estudios')[0] || '', experiencia: valores(f, 'experiencia')[0] || '', disponibilidad: valores(f, 'disponibilidad'),
-      correo: f.correo.value.trim(), habilidades: valores(f, 'habilidades'), jornadaBusca: valores(f, 'jornadaBusca'), distritosPosibles: valores(f, 'distritosPosibles'),
+      correo: f.correo.value.trim(), avisarVencimiento: f.avisarVencimiento ? f.avisarVencimiento.checked : true, habilidades: valores(f, 'habilidades'), jornadaBusca: valores(f, 'jornadaBusca'), distritosPosibles: valores(f, 'distritosPosibles'),
       experiencias: leerExperiencias(f),
       oficiosSugeridos: f.otroOficio.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, P.maxOficiosSugeridos),
     };
@@ -649,6 +667,118 @@
       d.disponibilidad.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' +
       '<p class="nota" style="margin:0">Busca: ' + h(d.oficios.length ? d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ') : 'elija al menos un trabajo') + '</p>' + bloqueExtra(d) +
       (d.whatsapp ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('chat') + 'Acepta que le escriban por WhatsApp cuando lo marquen con ♥</p>' : '');
+  }
+  // ---------- «Su CV, gratis»: un PDF armado con el perfil ----------
+  // Se arma aquí mismo, sin servicio de afuera. Los anchos son los de Helvetica, para partir las líneas.
+  var ANCHOS_HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  function anchoPdf(t, tam, negrita) {
+    var w = 0;
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i), k = c.charCodeAt(0);
+      if (k < 32 || k > 126) { c = c.normalize('NFD').charAt(0); k = c.charCodeAt(0); }
+      w += k >= 32 && k <= 126 ? ANCHOS_HELV[k - 32] : 556;
+    }
+    return w * tam / 1000 * (negrita ? 1.06 : 1);
+  }
+  function partirPdf(t, tam, negrita, ancho) {
+    var palabras = String(t).split(' '), lineas = [], actual = '';
+    palabras.forEach(function (w) {
+      var prueba = actual ? actual + ' ' + w : w;
+      if (actual && anchoPdf(prueba, tam, negrita) > ancho) { lineas.push(actual); actual = w; } else actual = prueba;
+    });
+    if (actual) lineas.push(actual);
+    return lineas;
+  }
+  function textoPdf(t) {
+    return String(t).replace(/[\\()]/g, '\\$&').replace(/[\u0080-\u00ff]/g, function (c) { return '\\' + c.charCodeAt(0).toString(8); }).replace(/\u2022/g, '\\225').replace(/[^\u0000-\u00ff]/g, '?');
+  }
+  // Los colores salen de la marca (marca/colores.css), no se escriben aquí.
+  function colorPdf(nombre, defecto) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
+    var m = /^#([0-9a-f]{6})$/i.exec(v) || /^#([0-9a-f]{6})$/i.exec(defecto), n = parseInt(m[1], 16);
+    return ((n >> 16) / 255).toFixed(3) + ' ' + (((n >> 8) & 255) / 255).toFixed(3) + ' ' + ((n & 255) / 255).toFixed(3);
+  }
+  function celularBonito(n) { n = String(n || '').replace(/\D/g, ''); return n.length === 9 ? n.slice(0, 3) + ' ' + n.slice(3, 6) + ' ' + n.slice(6) : n; }
+  function pdfCv(d, documentos) {
+    var W = 595.28, H = 841.89, M = 44, ANCHO = W - 2 * M;
+    var cob = colorPdf('--cobalto', '#0B1841'), azul = colorPdf('--azul-real', '#1554E0'), cel = colorPdf('--celeste', '#2CB7F5'), celc = colorPdf('--celeste-claro', '#BFE8FC');
+    var ambc = colorPdf('--ambar-claro', '#FFD3A1'), amb = colorPdf('--ambar', '#FF8F1F'), ambt = colorPdf('--ambar-tostado', '#B05008'), gris = colorPdf('--texto-2', '#3A476B');
+    var franja = [cob, azul, cel, celc, ambc, amb, ambt];
+    var paginas = [], pag = null, y = 0;
+    function rect(x, yy, w, h, col) { pag.push(col + ' rg ' + x.toFixed(2) + ' ' + yy.toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2) + ' re f'); }
+    function texto(t, x, yy, tam, neg, col, sep) { pag.push('BT ' + (neg ? '/F2 ' : '/F1 ') + tam + ' Tf ' + col + ' rg ' + (sep || 0) + ' Tc ' + x.toFixed(2) + ' ' + yy.toFixed(2) + ' Td (' + textoPdf(t) + ') Tj ET'); }
+    function ajustado(t, tam, neg, ancho, minimo) { while (anchoPdf(t, tam, neg) > ancho && tam > minimo) tam -= 0.5; return tam; }
+    function nueva(primera) {
+      pag = []; paginas.push(pag);
+      if (primera) {
+        rect(0, H - 150, W, 150, cob);
+        var nombre = d.nombre || 'Su nombre', tam = ajustado(nombre, 30, true, ANCHO, 16);
+        texto(nombre, M, H - 80, tam, true, '1 1 1');
+        var contacto = [d.distrito, celularBonito(d.celular), d.correo].filter(Boolean).join(', ');
+        if (contacto) texto(contacto, M, H - 104, ajustado(contacto, 11, false, ANCHO, 8), false, celc);
+        var busca = d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ');
+        if (busca) { var t2 = partirPdf('Busca trabajo de ' + busca, 12, true, ANCHO)[0]; texto(t2, M, H - 130, 12, true, amb); }
+        franja.forEach(function (c, i) { rect(i * W / 7, H - 157, W / 7 + 0.5, 7, c); });
+        y = H - 157 - 40;
+      } else y = H - 56;
+      franja.forEach(function (c, i) { rect(i * W / 7, 0, W / 7 + 0.5, 4, c); });
+      texto('CV hecho con Coddvisor Talento. Coddvisor no verifica estos datos.', M, 18, 8, false, gris);
+    }
+    function seccion(titulo, lineas, lista) {
+      if (!lineas.length) return;
+      if (y < 130) nueva(false);
+      texto(titulo.toUpperCase(), M, y, 8.5, true, azul, 1.4);
+      rect(M, y - 7, 26, 2, amb);
+      y -= 26;
+      lineas.forEach(function (l) {
+        var nota = l.charAt(0) === '~'; // una línea que empieza con «~» es una nota: sin viñeta y en gris
+        if (nota) l = l.slice(1);
+        partirPdf(l, 11, false, ANCHO - (lista && !nota ? 14 : 0)).forEach(function (ln, i) {
+          if (y < 56) nueva(false);
+          if (lista && !nota && i === 0) texto('\u2022', M, y, 11, true, amb);
+          texto(ln, M + (lista && !nota ? 14 : 0), y, nota ? 10 : 11, false, nota ? gris : cob);
+          y -= 16;
+        });
+      });
+      y -= 14;
+    }
+    nueva(true);
+    seccion('Estudios y experiencia', [d.estudios ? estudiosTexto(d.estudios) : '', d.experiencia ? 'Experiencia: ' + experiencia(d.experiencia) : ''].filter(Boolean));
+    seccion('Dónde trabajó antes', (d.experiencias || []).map(textoExperiencia).filter(Boolean), true);
+    seccion('Lo que sabe hacer', (d.habilidades || []).map(habilidadTexto), true);
+    seccion('Cuándo y dónde puede trabajar', [
+      d.disponibilidad && d.disponibilidad.length ? 'Disponible: ' + d.disponibilidad.join(', ') : '',
+      (d.jornadaBusca || []).length ? 'Horario que busca: ' + d.jornadaBusca.join(', ') : '',
+      (d.distritosPosibles || []).length ? 'Puede ir a: ' + d.distritosPosibles.join(', ') : ''].filter(Boolean));
+    seccion('Documentos que puede mostrar', (documentos || []).map(function (x) { return tipoDoc(x.clase).texto + (x.vence ? ', vence el ' + fechaCompleta(x.vence) : ''); }).concat((documentos || []).length ? ['~Los envía aparte, si la empresa los pide.'] : []), true);
+    if (paginas.length > 1) paginas.forEach(function (c, i) { pag = c; texto('Página ' + (i + 1) + ' de ' + paginas.length, W - M - 60, 18, 8, false, gris); });
+    // Los objetos del PDF: 1 catálogo, 2 páginas, 3 y 4 las dos letras, 5 la ficha, y luego una página y su contenido por hoja.
+    var objs = [], kids = [];
+    paginas.forEach(function (c, i) {
+      var po = 6 + i * 2, co = 7 + i * 2, flujo = c.join('\n');
+      kids.push(po + ' 0 R');
+      objs[po] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Contents ' + co + ' 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>';
+      objs[co] = '<< /Length ' + flujo.length + ' >>\nstream\n' + flujo + '\nendstream';
+    });
+    objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + paginas.length + ' >>';
+    objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    objs[5] = '<< /Title (' + textoPdf('CV de ' + (d.nombre || '')) + ') /Producer (Coddvisor Talento) >>';
+    var salida = '%PDF-1.4\n', pos = [];
+    for (var n = 1; n < objs.length; n++) { pos[n] = salida.length; salida += n + ' 0 obj\n' + objs[n] + '\nendobj\n'; }
+    var xref = salida.length;
+    salida += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+    for (var k = 1; k < objs.length; k++) salida += ('0000000000' + pos[k]).slice(-10) + ' 00000 n \n';
+    salida += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+    return new Blob([salida], { type: 'application/pdf' });
+  }
+  function cvPdfDelFormulario() {
+    var f = document.querySelector('form[data-form="perfil"]'), s = sesion();
+    if (!f) return null;
+    var d = datosDelPerfil(f);
+    if (!d.nombre) { flotante('Escriba su nombre para armar el CV.'); return null; }
+    return { blob: pdfCv(d, docsVigentes(s.postulante)), nombre: 'CV ' + d.nombre.replace(/[^\wÁÉÍÓÚÜÑáéíóúüñ ]/g, '').trim() + '.pdf' };
   }
   // Un CV armado con el perfil: lo que ven las empresas cuando la persona no sube uno.
   function cvArmado(d) {
@@ -803,6 +933,18 @@
     return '<div class="separado"><span class="rotulo">Documentos que envió</span><p class="nota">Los subió la persona. Coddvisor no los verificó.</p>' + docs.map(function (d) { return filaDocumento(d, false); }).join('') + '</div>';
   }
   // Un aviso a tiempo le sirve a la persona: el carné de sanidad vence.
+  // Avisos nuevos que coinciden con sus oficios y con los distritos a los que puede ir: la alerta, dentro del sitio.
+  function avisosParaUsted(per, s) {
+    var mios = E().postulaciones.filter(function (x) { return x.postulanteId === per.id; }).map(function (x) { return x.avisoId; });
+    var zonas = [per.distrito].concat(per.distritosPosibles || []);
+    var lista = E().avisos.filter(function (a) {
+      var l = lugarDe(a);
+      return a.estado === 'activo' && mios.indexOf(a.id) === -1 && per.oficios.indexOf(a.oficio) !== -1 && (zonas.indexOf(l.distrito) !== -1 || l.modalidad === 'remoto');
+    }).sort(function (x, y) { return y.publicado - x.publicado; }).slice(0, 3);
+    if (!lista.length) return '';
+    return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('rayo') + 'Avisos nuevos para usted</h2><p class="nota" style="margin-top:0">Según sus oficios y los distritos a los que puede ir.</p>' +
+      '<div class="rejilla-tarjetas">' + lista.map(function (a) { return tarjetaAviso(a, s); }).join('') + '</div></section>';
+  }
   function avisoDocumentos(p) {
     var por = (p.documentos || []).map(function (d) { return { d: d, st: estadoVence(d) }; }).filter(function (x) { return x.st && x.st.c; });
     if (!por.length) return '';
@@ -956,7 +1098,8 @@
       '<p class="nota" style="margin-top:0">Carné de sanidad, licencia de conducir o certificados. Sirven en avisos que los piden. No suba su DNI.</p>' +
       '<div id="perfil-docs">' + bloqueDocs() + '</div>' +
       '<label class="boton-3 boton-archivo" style="margin-top:var(--espacio-3)">' + icono('subir') + 'Subir un documento<input class="oculto-visual" name="doc" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>' +
-      '<p class="nota">PDF o foto de hasta ' + Math.round(P.pesoMaximoDocumentoKb / 1024) + ' MB. Lo subió usted: Coddvisor no lo verifica.</p></section>' +
+      '<p class="nota">PDF o foto de hasta ' + Math.round(P.pesoMaximoDocumentoKb / 1024) + ' MB. Lo subió usted: Coddvisor no lo verifica.</p>' +
+      '<label class="check"><input type="checkbox" name="avisarVencimiento"' + (p.avisarVencimiento === false ? '' : ' checked') + '> Avisarme por correo ' + P.diasAvisoVencimiento + ' días antes de que venza un documento</label></section>' +
       '<section class="tarjeta">' + titulo('calendario', 'Su CV', ' <span class="etiqueta">Opcional</span>') +
       '<label class="zona-cv" data-zona-cv>' + icono('flecha') + '<strong>Arrastre su CV aquí o elija un archivo</strong><span class="nota">PDF o Word. Si no tiene, su perfil basta: Coddvisor le arma uno.</span>' +
       '<input class="oculto-visual" id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></label>' +
@@ -966,7 +1109,9 @@
       '<div><button class="boton" type="submit">' + (nuevo ? 'Guardar y seguir' : 'Guardar cambios') + '</button></div></form>' +
       '<aside class="lado pila"><section class="tarjeta" id="perfil-completo">' + bloqueCompletitud(d, cv) + '</section>' +
       '<section class="tarjeta"><p class="ojo">Así lo ven las empresas</p><div id="perfil-empresa">' + vistaComoEmpresa(d) + '</div></section>' +
-      '<section class="tarjeta"><p class="ojo">Su CV</p><div id="perfil-cv">' + visorCv(cv, d) + '</div></section></aside></div>';
+      '<section class="tarjeta"><p class="ojo">Su CV</p><div id="perfil-cv">' + visorCv(cv, d) + '</div></section>' +
+      '<section class="tarjeta"><h3 style="margin-top:0">Su CV en PDF, gratis</h3><p class="nota" style="margin-top:0">Lo armamos con su perfil, listo para mandarlo por fuera. Incluye su celular y su correo, porque usted lo va a compartir.</p>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="ver-cv-pdf">' + icono('ojo') + 'Verlo</button><button class="boton-3" type="button" data-accion="descargar-cv-pdf">' + icono('descargar') + 'Descargar</button></div></section></aside></div>';
   }
   function leerArchivo(archivo) {
     return new Promise(function (resolver) {
@@ -1042,11 +1187,11 @@
         '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p><div class="solo-pc">' + lineaDeTiempo(p) + '</div></a>';
     }
     var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
-    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' + avisoDocumentos(s.postulante) +
+    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' + avisoDocumentos(s.postulante) + avisosParaUsted(s.postulante, s) +
       (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa a la empresa y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
       (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
       (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
-      '</div><aside class="lado pila"><section class="tarjeta"><h2>Avisos nuevos por WhatsApp</h2>' +
+      '</div><aside class="lado pila"><section class="tarjeta"><h2>Alertas de avisos</h2>' +
       (alertas.length ? '<p class="ayuda">Le avisamos cuando salga un aviso de:</p><div class="fila">' + alertas.map(function (x) { return '<span class="etiqueta etiqueta-marca">' + h(oficio(x.oficio).nombre) + '</span>'; }).join('') + '</div>' : '<p class="ayuda">Todavía no tiene alertas.</p>') +
       '<p class="nota separado">En el prototipo no se envían mensajes de verdad.</p>' +
       '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section>' +
@@ -1082,7 +1227,10 @@
           (punto ? mapaZona({ radio: 1, exacto: true, etiqueta: 'Punto exacto de ' + e.nombre }) : '') +
           '<p><a class="boton-3" target="_blank" rel="noopener" href="' + (punto ? enlacePunto(punto) : enlaceMapa(l)) + '">' + icono('pin') + 'Ver en Google Maps</a></p>' +
           '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><div><p>Antes de ir, avise a alguien de confianza dónde va y a qué hora. Si le piden plata o algo le incomoda, no entre y repórtelo.</p>' +
-          '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Voy a una entrevista de trabajo en ' + l.direccion + ', ' + l.distrito + ' (' + e.nombre + '). Te aviso cuando salga.') + '">Avisar por WhatsApp a alguien de confianza</a></p></div></div>' +
+          '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(textoAvisoConfianza(p, l, e)) + '">Avisar por WhatsApp a alguien de confianza</a></p>' +
+          (p.etapa === 'entrevista' ? (p.entrevista && p.entrevista.llego
+            ? '<p style="margin:0"><span class="etiqueta etiqueta-correcta">' + icono('check') + 'Avisó a la empresa que ya llegó</span></p>'
+            : '<p style="margin:0"><button class="boton-3" type="button" data-accion="ya-llegue" data-pid="' + p.id + '">' + icono('pin') + 'Ya llegué: avisar a la empresa</button></p><p class="nota" style="margin:var(--espacio-1) 0 0">Es opcional. Le llega a la empresa en el chat.</p>') : '') + '</div></div>' +
           '<p class="nota" style="margin:0">Esta dirección solo la ven quienes tienen una entrevista.</p>'
         : bloqueZona(e) + '<p style="margin:0"><strong>' + h(l.distrito) + '</strong>. La dirección exacta se la damos cuando la empresa le proponga una entrevista: así el negocio y usted se cuidan.</p>') + avisoDeCasa(e)
       : '<p style="margin:0"><strong>' + h(mod.texto) + '</strong>, ' + h(l.distrito) + '. ' + h(mod.explica) + '</p>') + '</section>';
@@ -1117,7 +1265,7 @@
     return '<div class="aviso-cabeza">' + avatar(d.nombre || '?', true) + '<div style="flex:1;min-width:0"><h3 style="margin:0;font-size:var(--tamano-subtitulo)">' + h(d.nombre || 'El nombre de su negocio') + '</h3>' +
       '<p class="nota" style="margin:0">' + h(nombreDelRubro(d) || 'Su rubro') + ', ' + icono('pin') + h(d.distrito || 'su distrito') + '</p></div></div>' +
       '<div class="fila" style="margin:var(--espacio-3) 0">' + insignia({ verificacion: d.verificacion }) +
-      (c ? '<span class="respuesta">' + icono('rayo') + 'Responde al ' + c.porcentaje + '% en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + '</span>' : '<span class="etiqueta">Sin cifras todavía</span>') + '</div>' +
+      etiquetaRapido(c) + (c ? '<span class="respuesta">' + icono('rayo') + 'Responde al ' + c.porcentaje + '% en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + '</span>' : '<span class="etiqueta">Sin cifras todavía</span>') + '</div>' +
       '<p style="margin:0">' + h(d.descripcion || 'Aquí va la frase que cuenta cómo es su negocio.') + '</p>' +
       (datos.length ? '<div class="fila" style="margin-top:var(--espacio-3)">' + datos.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' : '') +
       (o.suficientes && o.lineas[0] ? '<p class="nota" style="margin:var(--espacio-3) 0 0">' + icono('check') + o.lineas[0].positivas + ' de ' + o.lineas[0].de + ' ' + h(o.lineas[0].texto) + '</p>' : '');
@@ -1370,6 +1518,15 @@
     var lleno = Math.round((Math.min(usadas, total) / total) * 100);
     return '<div class="medidor' + (usadas >= total ? ' agotado' : '') + '" role="meter" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + Math.min(usadas, total) + '" aria-label="Publicaciones usadas"><span style="width:' + lleno + '%"></span></div>';
   }
+  // Las personas que el negocio quiere volver a llamar. Es privado: la persona no se entera ni se califica.
+  function bloqueFavoritos(e) {
+    var lista = (e.favoritos || []).map(function (id) { return A.postulante(id); }).filter(Boolean);
+    return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('corazon') + 'Para volver a llamar</h2><p class="nota" style="margin-top:0">Personas que le gustaron. Solo usted las ve.</p>' +
+      (lista.length ? lista.map(function (per) {
+        return '<div class="fila entre" style="margin-bottom:var(--espacio-2)"><div><strong>' + h(per.nombre) + '</strong><div class="nota">' + h(per.distrito) + ', ' + h(per.oficios.slice(0, 2).map(function (o) { return oficio(o).nombre; }).join(', ')) + '</div></div>' +
+          '<button class="boton-texto" type="button" data-accion="favorito" data-id="' + h(per.id) + '">Quitar</button></div>';
+      }).join('') : '<p class="nota">Cuando alguien le guste, toque «Guardar para volver a llamar» en su ficha.</p>') + '</section>';
+  }
   function bloqueCupo(cupo) {
     var s = sesion(), hoy = E().hoy;
     var c = cupo.ciclo;
@@ -1495,7 +1652,7 @@
     var cupo = A.cupoDelMes(e.id);
     var html = '<div class="rejilla-2"><div class="cabeza fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div>' +
       (cupo.quedan && A.verificada(e) ? '<a class="boton" href="#/empresa/publicar">Publicar un aviso</a>' : '') + '</div>';
-    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + bloqueCupo(cupo);
+    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + bloqueCupo(cupo) + bloqueFavoritos(e);
     if (esperando.length) {
       var porAviso = esperando[0].avisoId;
       html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
@@ -1659,7 +1816,9 @@
             '<div class="fila entre" style="margin-top:var(--espacio-2)"><label class="fila" style="margin:0;font-weight:normal">Busca que respondan <select name="b' + i + '" style="width:auto"><option value="si"' + (q.buena === 'si' ? ' selected' : '') + '>Sí</option><option value="no"' + (q.buena === 'no' ? ' selected' : '') + '>No</option><option value=""' + (!q.buena ? ' selected' : '') + '>Me da igual</option></select></label>' +
             '<button class="boton-texto" type="button" data-accion="quitar-pregunta" data-i="' + i + '">Quitar</button></div></div>';
         }).join('') +
-        '<p><button class="boton-texto" type="button" data-accion="sumar-pregunta">+ Sumar una pregunta</button></p>' +
+        (b.preguntas.length < P.maxPreguntasPorAviso
+          ? '<p><button class="boton-texto" type="button" data-accion="sumar-pregunta">+ Sumar una pregunta</button></p>'
+          : '<p class="nota">Con ' + P.maxPreguntasPorAviso + ' preguntas basta: cada una de más hace que menos personas postulen.</p>') +
         (disc ? '<div class="caja-aviso peligro" role="alert"><span aria-hidden="true">⚠</span><div><p><strong>Revise estas palabras: ' + h(disc.join(', ')) + '.</strong> La ley prohíbe pedir edad, sexo, aspecto o estado civil en un aviso. Cámbielas si son un requisito.</p>' +
           '<label class="check"><input type="checkbox" name="revisado"' + (b.revisado ? ' checked' : '') + '> Revisé el texto: no es un requisito para contratar</label></div></div>' : '') +
         (estafa ? '<div class="caja-aviso atencion" role="alert"><span aria-hidden="true">⚠</span><p>Su aviso menciona <strong>' + h(estafa.join(', ')) + '</strong>. En Coddvisor nunca se le cobra al postulante: ni uniforme, ni examen, ni curso. Si lo da usted, dígalo así: «le damos el uniforme».</p></div>' : '') +
@@ -1767,11 +1926,20 @@
     }
     return { html: html + '</div>', montar: montarDeslizar };
   }
+  // Lo que se le manda a alguien de confianza: cuándo y dónde, no solo el lugar.
+  function textoAvisoConfianza(p, l, e) {
+    var en = p.entrevista;
+    var cuandoEs = en ? ' el ' + new Date(en.dia + 'T00:00:00Z').toLocaleDateString(D.pais.idioma, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' a las ' + en.hora : '';
+    var donde = en && en.lugar ? en.lugar : l.direccion + ', ' + l.distrito;
+    return 'Voy a una entrevista de trabajo' + cuandoEs + ' en ' + donde + ' (' + e.nombre + '). Te aviso cuando llegue y cuando salga.';
+  }
   function fichaPostulante(p, per) {
     var a = A.aviso(p.avisoId);
+    var emp = sesion().empresa, fav = !!(emp && (emp.favoritos || []).indexOf(per.id) !== -1);
     return '<div class="aviso-cabeza">' + avatar(per.nombre, true) + '<div><h2 style="margin:0">' + h(per.nombre) + '</h2><p class="ayuda" style="margin:0">' + icono('pin') + h(per.distrito) + '. Postuló ' + h(cuando(p.fecha)) + '.</p></div></div>' +
       '<div class="fila" style="margin:var(--espacio-3) 0"><span class="etiqueta">' + h(estudiosTexto(per.estudios)) + '</span><span class="etiqueta">' + h(experiencia(per.experiencia)) + '</span>' + disponibilidadDe(per).map(function (d) { return '<span class="etiqueta">' + h(d) + '</span>'; }).join('') + '</div>' +
       '<p class="nota">Busca: ' + h(per.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '</p>' + bloqueExtra(per) +
+      '<p style="margin:var(--espacio-2) 0 0"><button class="boton-texto" type="button" data-accion="favorito" data-id="' + h(per.id) + '">' + icono('corazon') + (fav ? 'Guardada para volver a llamar. Quitar' : 'Guardar para volver a llamar') + '</button> <span class="nota">Solo usted lo ve.</span></p>' +
       '<div class="separado-chico"><span class="rotulo">Postuló a</span>' + filaOpcion(A.opcionDe(a, p.opcionId)) + '</div>' +
       (p.mensaje ? '<blockquote class="tarjeta" style="margin:var(--espacio-3) 0;background:var(--superficie)">«' + h(p.mensaje) + '»</blockquote>' : '') +
       (a.preguntas.length ? '<div>' + a.preguntas.map(function (q, i) {
@@ -1958,6 +2126,58 @@
       el.closest('[data-exp]').remove();
       actualizarVistaPerfil(f);
     },
+    // Postular en un toque: se envía el perfil y el CV. Se puede deshacer unos segundos y retirar después.
+    'postular-rapido': function (el) {
+      var a = A.aviso(el.getAttribute('data-aviso')), s = sesion();
+      if (!a || !puedePostularRapido(a, s.postulante)) { ir('/postular/' + (a ? a.id : '')); return; }
+      var op = A.opcionesDe(a)[0], id = A.nuevoId('q');
+      A.cambiar(function (e) {
+        e.postulaciones.push({ id: id, avisoId: a.id, postulanteId: s.postulante.id, fecha: e.hoy, respuestas: [], mensaje: '', etapa: 'nueva', vista: null, movida: e.hoy,
+          historial: [{ fecha: e.hoy, etapa: 'nueva' }], nota: { asistio: null }, opinada: false, cv: s.postulante.cv || null, documentos: [], opcionId: op.id });
+      });
+      render();
+      flotante('¡Listo! Su postulación llegó a ' + A.empresa(a.empresaId).nombre + '. Se envió su perfil' + (s.postulante.cv ? ' y su CV' : '') + '.', true);
+    },
+    'descargar-cv-pdf': function () {
+      var r = cvPdfDelFormulario();
+      if (!r) return;
+      var url = URL.createObjectURL(r.blob), a = document.createElement('a');
+      a.href = url; a.download = r.nombre; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      flotante('Descargamos su CV en PDF.');
+    },
+    'ver-cv-pdf': function () {
+      var r = cvPdfDelFormulario();
+      if (!r) return;
+      var url = URL.createObjectURL(r.blob);
+      dialogo('<div class="dialogo-cv"><h2>' + h(r.nombre) + '</h2><iframe class="visor-cv visor-grande" src="' + url + '" title="Vista previa de su CV en PDF"></iframe>' +
+        '<div class="fila"><a class="boton-3" href="' + url + '" download="' + h(r.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo" autofocus>Cerrar</button></div></div>');
+    },
+    // Guardar o quitar a alguien de «Para volver a llamar». Se puede deshacer.
+    favorito: function (el) {
+      var emp = sesion().empresa, id = el.getAttribute('data-id');
+      if (!emp) return;
+      var estaba = (emp.favoritos || []).indexOf(id) !== -1;
+      A.cambiar(function () {
+        emp.favoritos = emp.favoritos || [];
+        var i = emp.favoritos.indexOf(id);
+        if (i === -1) emp.favoritos.push(id); else emp.favoritos.splice(i, 1);
+      });
+      render();
+      flotante(estaba ? 'La quitamos de «Para volver a llamar».' : 'Guardada en «Para volver a llamar». Solo usted la ve.', true);
+    },
+    // «Ya llegué»: un mensaje del sistema en el chat, para quien llega a una entrevista.
+    'ya-llegue': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid'));
+      if (!p) return;
+      A.cambiar(function () {
+        p.entrevista = p.entrevista || {};
+        p.entrevista.llego = E().hoy;
+        A.agregarMensaje(p.id, 'sistema', A.postulante(p.postulanteId).nombre + ' avisó que ya llegó a la entrevista.');
+      });
+      render();
+      flotante('Le avisamos a la empresa que ya llegó.');
+    },
     'quitar-cv-extra': function () {
       var antes = cvPostulacion, f = document.querySelector('form[data-form="postular"]');
       cvPostulacion = null; pintarCvExtra(); if (f) actualizarResumenEnvio(f);
@@ -2057,11 +2277,11 @@
       var s = sesion();
       A.cambiar(function (e) {
         s.postulante.oficios.forEach(function (o) {
-          if (!e.alertas.some(function (x) { return x.postulanteId === s.postulante.id && x.oficio === o; })) e.alertas.push({ postulanteId: s.postulante.id, oficio: o, canal: 'whatsapp' });
+          if (!e.alertas.some(function (x) { return x.postulanteId === s.postulante.id && x.oficio === o; })) e.alertas.push({ postulanteId: s.postulante.id, oficio: o, canal: 'correo' });
         });
       });
       render();
-      flotante('Le avisaremos por WhatsApp de los avisos nuevos.');
+      flotante('Le avisaremos por correo y aquí de los avisos nuevos.');
     },
     gesto: function (el) { gesto(el.getAttribute('data-pid'), el.getAttribute('data-gesto')); },
     ver: function (el) { ir('/empresa/postulante/' + el.getAttribute('data-pid')); },
@@ -2146,7 +2366,10 @@
       guardarBorrador(); render();
     },
     'quitar-opcion': function (el) { borrador.opciones.splice(Number(el.getAttribute('data-i')), 1); guardarBorrador(); render(); },
-    'sumar-pregunta': function () { borrador.preguntas.push({ texto: '', buena: 'si' }); guardarBorrador(); render(); },
+    'sumar-pregunta': function () {
+      if (borrador.preguntas.length >= P.maxPreguntasPorAviso) { flotante('Con ' + P.maxPreguntasPorAviso + ' preguntas basta.'); return; }
+      borrador.preguntas.push({ texto: '', buena: 'si' }); guardarBorrador(); render();
+    },
     'quitar-pregunta': function (el) { borrador.preguntas.splice(Number(el.getAttribute('data-i')), 1); guardarBorrador(); render(); },
   };
 
@@ -2231,7 +2454,7 @@
       var m;
       A.cambiar(function () { m = A.agregarMensaje(f.getAttribute('data-pid'), f.getAttribute('data-de'), texto); });
       render();
-      if (m.alerta && f.getAttribute('data-de') === 'empresa') flotante('Su mensaje habla de pagos. Recuerde: al postulante no se le cobra nada.');
+      if (m.alerta && f.getAttribute('data-de') === 'empresa') flotante(m.alerta === 'canal' ? 'Su mensaje quiere pasar a otra aplicación o a un enlace. Hasta conocer a la persona, siga por aquí.' : 'Su mensaje habla de pagos. Recuerde: al postulante no se le cobra nada.');
       var campo = document.querySelector('[data-form="mensaje"] input');
       if (campo) campo.focus();
     },
@@ -2414,7 +2637,7 @@
       var dia = new Date(f.dia.value + 'T00:00:00Z');
       var texto = 'Entrevista: ' + dia.toLocaleDateString(D.pais.idioma, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' a las ' + f.hora.value + ', ' + f.lugar.value.trim() + '.';
       cerrarDialogo();
-      A.cambiar(function () { A.moverEtapa(p, 'entrevista', texto); });
+      A.cambiar(function () { A.moverEtapa(p, 'entrevista', texto); p.entrevista = { dia: f.dia.value, hora: f.hora.value, lugar: f.lugar.value.trim() }; });
       render();
       flotante('Le enviamos la invitación a ' + A.postulante(p.postulanteId).nombre + '.', true);
     },

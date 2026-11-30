@@ -142,6 +142,23 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     sugerencias. Como negocio nuevo con RUC, elija el cargo «Administrador»:
     pasa a revisión aunque el RUC esté activo y habido.
 
+## Lo nuevo de la ronda del 30-nov-2026
+
+Para probarlo, empiece con «Empezar de cero»:
+
+- **Postular en un toque.** Como Carlos, abra «Ayudante de ferretería, medio tiempo»
+  (no hace preguntas) y toque «Postular en un toque». Dura unos segundos el «Deshacer».
+- **Responde rápido.** La panadería de Rosa lleva la etiqueta; las demás muestran su cifra.
+- **Su CV en PDF.** En «Mi perfil», a la derecha: «Verlo» y «Descargar».
+- **Para volver a llamar.** Como Rosa, abra una postulación y toque «Guardar para volver a
+  llamar». Aparece en su panel. La persona no lo ve.
+- **Otro canal.** Como Rosa, escriba en un chat «escríbame a mi telegram»: sale un aviso, y
+  la persona ve su alerta.
+- **Entrevista segura.** Invite a Carlos a una entrevista. Él ve el aviso a alguien de
+  confianza con día y hora, y el botón «Ya llegué».
+- **Avisos nuevos para usted.** En «Mis postulaciones».
+- **Oficios nuevos.** En «Mi perfil» y al publicar: electricidad, gasfitería, conducción y más.
+
 ## Diseño y movimiento
 
 `fluido.css` y `fluido.js` son la capa de acabado y movimiento, la misma idea que

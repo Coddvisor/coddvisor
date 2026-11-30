@@ -23,8 +23,8 @@
       // La cola de sugerencias: rubros, cargos y oficios que se escribieron y no están en la lista.
       // Una sola cola para los negocios y para las personas que buscan trabajo.
       sugerencias: [
-        { id: 's1', tipo: 'oficio', clave: 'electricidad', textos: ['Electricista'], empresas: ['n1', 'n2', 'n3', 'n4'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12'], descartada: false },
-        { id: 's2', tipo: 'oficio', clave: 'recepcion', textos: ['Recepcionista'], empresas: ['n1', 'n2'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], descartada: false },
+        { id: 's1', tipo: 'oficio', clave: 'jardineria', textos: ['Jardinería'], empresas: ['n1', 'n2', 'n3', 'n4'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12'], descartada: false },
+        { id: 's2', tipo: 'oficio', clave: 'barista', textos: ['Barista'], empresas: ['n1', 'n2'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], descartada: false },
       ],
       sesion: { papel: null, cuentaId: null },
       cuentas: [
@@ -110,6 +110,9 @@
     av('a9', 'e4', 'almacen', 'Almacén para la campaña de fiestas', { tipo: 'fijo', min: 1400, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 1, 45,
       { estado: 'cerrado', vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado', publicacion: true }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
 
+    // Un aviso sin preguntas y con una sola opción: sirve para probar «Postular en un toque».
+    av('a13', 'e2', 'ferreteria', 'Ayudante de ferretería, medio tiempo', { tipo: 'fijo', min: 900, max: 900, periodo: 'mes' }, 'Medio tiempo', 'Comas', 1, 1, { preguntas: [], sinExperiencia: true });
+
     function po(id, avisoId, postulanteId, haceDias, etapa, vistaHace, respuestas, mensaje, extra) {
       var p = {
         id: id, avisoId: avisoId, postulanteId: postulanteId, fecha: h - haceDias,
@@ -139,7 +142,7 @@
     po('q11', 'a9', 'p-demo', 40, 'contratado', 30, ['si'], '');
 
     function msj(postulacionId, de, haceDias, texto) {
-      e.mensajes.push({ id: 'm' + (e.mensajes.length + 1), postulacionId: postulacionId, de: de, fecha: h - haceDias, texto: texto, alerta: tieneFrase(texto, D.frasesDeEstafa) });
+      e.mensajes.push({ id: 'm' + (e.mensajes.length + 1), postulacionId: postulacionId, de: de, fecha: h - haceDias, texto: texto, alerta: alertaDe(texto) });
     }
     msj('q1', 'sistema', 2, plantilla(D.mensajes.meInteresa, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
     msj('q1', 'empresa', 2, 'Hola Carlos, gracias por postular. ¿Podría venir a conocernos esta semana?');
@@ -332,6 +335,12 @@
   }
 
   // ---------- Las sugerencias: lo que el negocio escribe cuando no está en la lista ----------
+  // Qué tipo de alerta merece un mensaje: pide plata, o quiere llevar la conversación a otro canal.
+  function alertaDe(texto) {
+    if (tieneFrase(texto, D.frasesDeEstafa)) return 'pago';
+    if (tieneFrase(texto, D.frasesDeOtroCanal)) return 'canal';
+    return null;
+  }
   function claveDeSugerencia(texto) {
     return normalizar(texto).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean).map(function (w) { w = D.sinonimosOficio[w] || w; return w.length > 3 ? w.replace(/(es|s)$/, '') : w; }).join(' ');
   }
@@ -340,7 +349,13 @@
     var clave = claveDeSugerencia(t);
     if (clave.length < 3) return null;
     var catalogo = tipo === 'rubro' ? D.rubros : tipo === 'oficio' ? D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return o.nombre; }) : D.verificacion.cargos.map(function (c) { return c.texto; });
-    if (catalogo.some(function (x) { return claveDeSugerencia(x) === clave; })) return { duplicado: true, texto: t };
+    var palabras = clave.split(' ');
+    var yaEsta = catalogo.some(function (x) {
+      var c = claveDeSugerencia(x);
+      // «Costurera» ya está en «Confección y costura»: las palabras de lo escrito están dentro del nombre.
+      return c === clave || (tipo === 'oficio' && palabras.every(function (w) { return c.split(' ').indexOf(w) !== -1; }));
+    });
+    if (yaEsta) return { duplicado: true, texto: t };
     if (!estado.sugerencias) estado.sugerencias = [];
     var s = estado.sugerencias.filter(function (x) { return x.tipo === tipo && x.clave === clave; })[0];
     if (!s) {
@@ -449,7 +464,7 @@
     if (textoSistema) agregarMensaje(p.id, 'sistema', textoSistema);
   }
   function agregarMensaje(postulacionId, de, texto) {
-    var m = { id: nuevoId('m'), postulacionId: postulacionId, de: de, fecha: estado.hoy, texto: texto, alerta: de === 'sistema' ? null : tieneFrase(texto, D.frasesDeEstafa) };
+    var m = { id: nuevoId('m'), postulacionId: postulacionId, de: de, fecha: estado.hoy, texto: texto, alerta: de === 'sistema' ? null : alertaDe(texto) };
     estado.mensajes.push(m);
     return m;
   }

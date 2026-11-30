@@ -1,12 +1,42 @@
 # Talento: qué se aprende de las bolsas de trabajo del mundo
 
-**Estado:** propuesta para decisión del fundador. Fecha: 30-nov-2026.
+**Estado:** aprobada por el fundador el 30-nov-2026 y construida en `prototipos/talento/`,
+salvo lo que se dice abajo en «Qué quedó hecho». Fecha: 30-nov-2026.
 Completa [talento.md](talento.md), [talento-perfil.md](talento-perfil.md) y
 [talento-negocio.md](talento-negocio.md).
 
 Como manda el proyecto, aquí no se nombra ni se compara a otras empresas: se
 cuentan los patrones. La comparación con nombres, y sus fuentes, se entregó al
 fundador por fuera del repositorio.
+
+## Qué quedó hecho en el prototipo
+
+- **Postular en un toque:** en avisos sin preguntas y con una sola opción, un botón
+  envía el perfil y el CV. Se puede deshacer unos segundos y retirar después. Los
+  avisos con preguntas siguen pasando por la pantalla de revisión.
+- **«Responde rápido»:** la etiqueta sale de la cifra, con 80 % o más y 3 días o menos
+  (`respondeRapido` en `datos.js`).
+- **Otro canal:** la conversación avisa cuando alguien quiere pasar a otra aplicación o
+  a un enlace, además de cuando pide plata. Si hay las dos, se avisa del pago.
+- **«Para volver a llamar»:** favoritos privados del negocio. La persona no se entera.
+- **«Su CV, gratis»:** un PDF armado con el perfil, con la marca, que se ve y se descarga.
+  Incluye celular y correo porque la persona lo va a compartir.
+- **Entrevista segura:** el aviso a alguien de confianza lleva día, hora y lugar, y hay un
+  «Ya llegué» opcional que le llega a la empresa en el chat.
+- **Avisos nuevos para usted** en «Mis postulaciones», según oficios y distritos, y alertas
+  por correo y aquí. El aviso de vencimiento de documentos se puede apagar.
+- **Hasta 3 preguntas por aviso** (`maxPreguntasPorAviso`).
+- **Nueve oficios nuevos:** recepción, electricidad, gasfitería, mecánica, confección y
+  costura, peluquería y barbería, conducción, repostería y digitación. Con sus plantillas
+  y habilidades. «Costurera» ya no se sugiere: está dentro de «Confección y costura».
+
+**Lo que no se hizo, a propósito:**
+
+- Los tres oficios sensibles (construcción, cuidado de personas, seguridad) quedan en
+  `oficiosEnRevision`, sin ofrecerse, hasta la revisión del abogado.
+- La segunda tanda de oficios, WhatsApp y los turnos por horas. Dependen del costo, de lo
+  que se aprenda con personas reales y de la decisión del fundador.
+- **El correo y las alertas son simulados** en el prototipo: no se envía nada.
 
 ## Qué se investigó y qué tan firme es
 
