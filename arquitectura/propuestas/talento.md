@@ -47,7 +47,7 @@ investigación», abajo. Una séptima, la puerta, sigue como recomendación.
 | **El nombre va siempre completo: «Coddvisor Talento»** | Nunca «Talento» solo. El portal de empleo público del Estado tiene un nombre parecido, y los estafadores ya imitan nombres oficiales para parecer de confianza. Cada página dice en una línea fija que es un servicio privado de Coddvisor, no del Estado |
 | **Al abrir, solo negocios con RUC** | Los negocios sin RUC entran después, cuando la cola del equipo pueda con su revisión, y con límites: sin prácticas y con su primer aviso siempre revisado antes de publicar. Las prácticas existen solo con un convenio escrito y el practicante se declara en la planilla electrónica, que pide RUC. Sin RUC, además, es más difícil ubicar a quien estafa |
 | **Al abrir, solo postulan mayores de 18** | La fecha de nacimiento la guarda Coddvisor y el negocio no la ve: solo sabe que la persona cumple. Un adolescente necesita al menos 14 años y la autorización de la autoridad de trabajo, y para el comercio se cita una edad mayor (por confirmar con el abogado). Además, muchas de las víctimas de las ofertas falsas son adolescentes. La edad mínima es un dato del país |
-| **Su propia puerta de entrada (recomendación)** | Talento entra por su propio programa de Cloudflare, `coddvisor-talento`, con el mismo código que la puerta del panel y su propia llave. La fundadora pidió investigarla más: lo encontrado en el código está en «La estructura de la plataforma», punto 3. Se confirma o se cambia al aprobar esta solicitud |
+| **Su propia puerta de entrada (recomendación)** | Talento entra por su propio programa de Cloudflare, `coddvisor-talento`, con el mismo código que la puerta del panel y su propia llave. La fundadora pidió investigarla más, y con lo encontrado en el código («La estructura de la plataforma», punto 3) decidió dejarla para después: por ahora queda como está hoy, con el prototipo en su propio portero. Se decide antes de construir la puerta del producto («Lo que falta antes de construir», punto 8) |
 
 ## Lo que encontró la investigación
 
@@ -951,7 +951,7 @@ Lo que se encontró en el código el 30-nov-2026, a pedido de la fundadora:
    publica con el flujo «Desplegar el repartidor». Con un solo portero, cada
    cambio de Talento volvería a publicar el del panel.
 
-DECIDÍ (recomendación, falta la confirmación de la fundadora): Talento entra
+DECIDÍ (recomendación; el 30-nov-2026 la fundadora la dejó para después, y por ahora queda como está hoy): Talento entra
 por su propia puerta, `coddvisor-talento`, con el mismo código del repartidor
 (`aplicaciones/repartidor/`), configurado solo para `talento.coddvisor.com`, y
 con su propia llave. La puerta sirve sus archivos fijos, frena por IP, guarda
