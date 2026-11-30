@@ -208,6 +208,16 @@ window.TALENTO_DATOS = {
     'Miraflores', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Martín de Porres',
     'Santiago de Surco', 'Villa El Salvador', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo',
   ],
+  // Cómo se agrupan para elegir: una provincia con sus distritos, y las ciudades que son una sola
+  // provincia aparte. Quien busca puede elegir «toda la provincia» o un distrito. Los distritos de
+  // arriba y los de aquí son los mismos: si se suma uno, se suma en los dos.
+  provincias: [
+    { nombre: 'Lima', distritos: ['Ate', 'Cercado de Lima', 'Comas', 'Independencia', 'La Victoria', 'Los Olivos', 'Miraflores', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Martín de Porres', 'Santiago de Surco', 'Villa El Salvador'] },
+    { nombre: 'Callao', distritos: ['Callao'] },
+    { nombre: 'Arequipa', distritos: ['Arequipa'] },
+    { nombre: 'Trujillo', distritos: ['Trujillo'] },
+    { nombre: 'Chiclayo', distritos: ['Chiclayo'] },
+  ],
 
   // Los rubros son un catálogo, no código. «Otro» pide escribir cuál y va a la cola de
   // sugerencias; con el uso, el equipo suma a la lista los que más se repiten.

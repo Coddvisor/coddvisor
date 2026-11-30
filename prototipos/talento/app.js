@@ -54,6 +54,23 @@
       '<span class="etiqueta ' + (t.practicas ? 'etiqueta-marca' : '') + '">' + h(t.corto) + '</span>' + (o.jornada ? '<span class="etiqueta">' + icono('reloj') + h(o.jornada) + '</span>' : '') +
       '<span class="etiqueta">' + o.vacantes + (Number(o.vacantes) === 1 ? ' vacante' : ' vacantes') + '</span></div>' + (extra || '') + '</div>';
   }
+  // Dónde: el distrito, o toda una provincia («prov:Lima»). La lista se agrupa por provincia.
+  function provinciaDe(distrito) {
+    var p = D.provincias.filter(function (x) { return x.distritos.indexOf(distrito) !== -1; })[0];
+    return p ? p.nombre : '';
+  }
+  function coincideLugar(elegido, distrito) {
+    if (!elegido) return true;
+    if (elegido.indexOf('prov:') === 0) return provinciaDe(distrito) === elegido.slice(5);
+    return distrito === elegido;
+  }
+  function opcionesLugar(elegido, conProvincias) {
+    function op(v, t) { return '<option value="' + h(v) + '"' + (elegido === v ? ' selected' : '') + '>' + h(t) + '</option>'; }
+    var varias = D.provincias.filter(function (p) { return p.distritos.length > 1; }), unicas = D.provincias.filter(function (p) { return p.distritos.length === 1; });
+    return varias.map(function (p) {
+      return '<optgroup label="Provincia de ' + h(p.nombre) + '">' + (conProvincias ? op('prov:' + p.nombre, 'Toda la provincia de ' + p.nombre) : '') + p.distritos.map(function (d) { return op(d, d); }).join('') + '</optgroup>';
+    }).join('') + (unicas.length ? '<optgroup label="Otras provincias">' + unicas.map(function (p) { return op(p.distritos[0], p.nombre + ' (provincia)'); }).join('') + '</optgroup>' : '');
+  }
   function modalidad(clave) { return D.modalidades.filter(function (m) { return m.clave === clave; })[0] || D.modalidades[0]; }
   function lugarDe(a) { return a.lugar || { modalidad: 'presencial', direccion: '', distrito: a.distrito, referencia: '' }; }
   // Dónde es, como lo ve cualquiera: el distrito y, si no es presencial, la modalidad.
@@ -474,7 +491,7 @@
       if (a.estado !== 'activo') return false;
       var e = A.empresa(a.empresaId);
       if (q && A.normalizar(a.titulo + ' ' + oficio(a.oficio).nombre + ' ' + e.nombre).indexOf(q) === -1) return false;
-      if (filtros.distrito && a.distrito !== filtros.distrito) return false;
+      if (!coincideLugar(filtros.distrito, a.distrito)) return false;
       // Un aviso con varias opciones aparece si alguna de ellas cumple el filtro.
       var ops = A.opcionesDe(a);
       if (filtros.jornadas.length && !ops.some(function (o) { return filtros.jornadas.indexOf(o.jornada) !== -1; })) return false;
@@ -496,7 +513,7 @@
       '<p>' + h(T.bajada) + '</p>' +
       (esNegocio ? heroNegocio(s.empresa) : '<form class="buscador" data-form="buscar" role="search"><label class="buscador-campo">' + icono('buscar') +
       '<input type="search" name="q" aria-label="¿Qué trabajo busca?" placeholder="¿Qué trabajo busca? Por ejemplo, cocina" value="' + h(filtros.q) + '"></label>' +
-      '<label class="buscador-campo">' + icono('pin') + '<select name="distrito" aria-label="¿Dónde?"><option value="">Todos los distritos</option>' + D.distritos.map(function (d) { return '<option' + (filtros.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="buscador-campo">' + icono('pin') + '<select name="distrito" aria-label="¿Dónde? Elija una provincia o un distrito"><option value="">Todo el Perú</option>' + opcionesLugar(filtros.distrito, true) + '</select></label>' +
       '<button class="boton" type="submit">Buscar</button></form>' +
       '<div class="cifras-portada"><div><span class="cifra">' + activos.length + '</span><span>avisos con sueldo a la vista</span></div>' +
       '<div><span class="cifra">' + conRuc + '</span><span>negocios con RUC activo y habido</span></div>' +
@@ -1126,7 +1143,7 @@
       '<form class="cuerpo pila" data-form="perfil" data-vivo="perfil" data-volver="' + h(consulta.volver || '') + '">' +
       '<section class="tarjeta">' + titulo('usuarios', 'Sus datos') + '<div class="campos-dos">' +
       '<div class="campo"><label for="nombre">Su nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(p.nombre) + '"></div>' +
-      '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (x) { return '<option' + (p.distrito === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito o ciudad</option>' + opcionesLugar(p.distrito, false) + '</select></div>' +
       '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"><p class="nota" style="margin:var(--espacio-1) 0 0">No lo ve la empresa. Las empresas le escriben por el chat de Talento.</p></div>' +
       '<div class="campo"><label for="correo">Su correo <span class="etiqueta">Opcional</span></label><input id="correo" name="correo" type="email" autocomplete="email" value="' + h(extra.correo) + '" placeholder="nombre@correo.com"><p class="nota">Sirve para recuperar su cuenta y avisarle. Las empresas no lo ven.</p></div>' +
       '</div></section>' +
@@ -1140,7 +1157,7 @@
       '<details class="tarjeta plegable"' + (abierto ? ' open' : '') + '><summary>' + icono('rayo') + '<span>Para destacar ante las empresas</span> <span class="etiqueta">Opcional</span></summary>' +
       '<div class="campo"><span class="rotulo">Lo que sabe hacer</span><div id="perfil-habilidades" data-oficios="' + h(p.oficios.join(',')) + '">' + chips('habilidades', habilidadesPara(p.oficios, extra.habilidades), extra.habilidades) + '</div></div>' +
       '<div class="campo"><span class="rotulo">Horario que busca</span>' + chips('jornadaBusca', D.jornadas, extra.jornadaBusca) + '</div>' +
-      '<div class="campo"><span class="rotulo">Distritos a los que puede ir</span>' + chips('distritosPosibles', D.distritos, extra.distritosPosibles) + '</div>' +
+      '<div class="campo"><span class="rotulo">Lugares a los que puede ir</span>' + chips('distritosPosibles', D.distritos, extra.distritosPosibles) + '</div>' +
       '<div class="campo" style="margin:0"><span class="rotulo">Dónde trabajó antes</span><div id="perfil-experiencias">' + extra.experiencias.map(filaExperiencia).join('') + '</div>' +
       '<p class="nota">Con uno o dos basta. Elija qué hizo, en qué negocio y cuánto tiempo estuvo.</p><button class="boton-texto" type="button" data-accion="sumar-experiencia">+ Sumar un trabajo anterior</button></div></details>' +
       '<section class="tarjeta">' + titulo('documento', 'Sus documentos', ' <span class="etiqueta">Opcional</span>') +
@@ -1542,7 +1559,7 @@
       '<div id="local-cuidado"' + (A.tipoDeLocal(tipo).cuidado && !nuevo ? '' : ' hidden') + '><div class="caja-aviso atencion"><span aria-hidden="true">🏠</span><p>Un negocio en una casa se cuida más, por usted y por quien va: la zona del mapa es más amplia y la primera entrevista se hace en un lugar público o por videollamada.</p></div></div>' +
       '<div class="campos-dos">' +
       '<div class="campo"><label for="edir">Dirección</label><input id="edir" name="direccion" type="text" maxlength="120" autocomplete="street-address" placeholder="Av. Los Trigales 245" value="' + h(v.direccion || '') + '"></div>' +
-      '<div class="campo"><label for="ed">Distrito</label><select id="ed" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (x) { return '<option' + (v.distrito === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="ed">Distrito o ciudad</label><select id="ed" name="distrito" required><option value="">Elija su distrito o ciudad</option>' + opcionesLugar(v.distrito, false) + '</select></div>' +
       '<div class="campo ancho-total" style="margin:0"><label for="eref">Referencia <span class="nota">(opcional)</span></label><input id="eref" name="referencia" type="text" maxlength="120" placeholder="Frente al parque" value="' + h(v.referencia || '') + '"></div>' +
       '<div class="campo ancho-total" style="margin:0"><label for="eubi">Ubicación en Google Maps <span class="nota">(opcional)</span></label><input id="eubi" name="ubicacion" type="text" autocomplete="off" placeholder="Pegue el enlace largo o las coordenadas: -11.9684, -77.0716" value="' + h(textoPunto) + '">' +
       '<div id="ubic-estado" class="separado-chico"></div>' +
@@ -1863,7 +1880,7 @@
         '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('pin') + '¿Dónde se trabaja?</h2>' +
         '<div class="campo">' + chips('modalidad', D.modalidades, [l.modalidad], 'radio') + '<p class="nota">' + h(mod.explica) + '</p></div>' +
         '<div class="campos-dos">' + (mod.pideDireccion ? '<div class="campo"><label for="ldir">Dirección del local</label><input id="ldir" name="direccion" type="text" maxlength="120" placeholder="Av. Los Trigales 245" value="' + h(l.direccion) + '"></div>' : '') +
-        '<div class="campo"><label for="sd">Distrito</label><select id="sd" name="distrito">' + D.distritos.map(function (d) { return '<option' + (l.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="campo"><label for="sd">Distrito o ciudad</label><select id="sd" name="distrito">' + opcionesLugar(l.distrito, false) + '</select></div>' +
         (mod.pideDireccion ? '<div class="campo ancho-total" style="margin:0"><label for="lref">Referencia <span class="nota">(opcional)</span></label><input id="lref" name="referencia" type="text" maxlength="120" value="' + h(l.referencia) + '"></div>' : '') + '</div>' +
         (mod.pideDireccion ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('escudo') + 'En el aviso se ve el distrito y la zona de su mapa. La dirección exacta la ve quien usted invite a una entrevista.</p>' : '') + '</section>' +
         (practicas ? '<div class="caja-aviso info"><span aria-hidden="true">🎓</span><div><p><strong>Las prácticas no son un contrato de trabajo.</strong> Antes de que empiece, su negocio tiene que:</p><ul>' +
