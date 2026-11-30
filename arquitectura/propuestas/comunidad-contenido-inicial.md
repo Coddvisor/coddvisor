@@ -658,13 +658,16 @@ efectivo. Entregar la captura en vez de la boleta es no emitir comprobante. En
 un local, se sanciona con el cierre: 3 días la primera vez. Si la falta no
 ocurre en un local, como en una venta por redes con delivery, es una multa. En
 el MYPE Tributario y el General es de 1 UIT, S/ 5,500 en 2026, y la primera vez
-baja a S/ 3,575. Una microempresa de hasta 150 UIT de ventas al año recibe
-primero un curso, la primera vez.
+baja a S/ 3,575. Si su negocio es una microempresa de hasta 150 UIT de ventas al
+año, la primera vez no le cierran ni le multan de frente: SUNAT le avisa en su
+buzón que tiene que hacer un curso obligatorio. Si no lo termina en 5 días
+hábiles, le aplican la sanción. Revise su buzón seguido. No vale si el año
+anterior dejó de presentar más de una declaración mensual.
 
 Sale de: [Yape y Plin](https://www.coddvisor.com/blog/yape-plin/), verificada el
 22-nov-2026. D.L. 25632, art. 1; Reglamento de Comprobantes de Pago, art. 2;
 Código Tributario, art. 174, num. 1, y Tablas I a III; R.S. 226-2019/SUNAT; Ley
-32335 y R.S. 000010-2026/SUNAT. Revísela con su contador.
+32335, D.S. 288-2025-EF y R.S. 000010-2026/SUNAT. Revísela con su contador.
 
 #### sunat-05 «Me yapean todo el día. ¿SUNAT ve cada yapeo que recibo?»
 
@@ -727,12 +730,21 @@ multa se rebaja al 100 % si declara antes de que SUNAT le notifique. Es decir,
 no paga. Vale si sus ingresos del año anterior no pasaron de 150 UIT. En el
 Nuevo RUS, si paga la cuota atrasada antes de que le notifiquen el cierre, no le
 cierran ni le multan, aunque paga intereses. Si espera a que SUNAT lo detecte,
-en el MYPE Tributario y el General la multa es de 1 UIT: S/ 5,500 en 2026.
+depende de su negocio. Si es una microempresa de hasta 150 UIT de ventas al año
+y es la primera vez, no le multan de frente: SUNAT le avisa en su buzón que
+tiene que hacer un curso obligatorio, y si no lo termina en 5 días hábiles, le
+aplican la sanción. Revise su buzón seguido. No vale si el año anterior dejó de
+presentar más de una declaración mensual. Si no le toca el curso, en el MYPE
+Tributario y el General la multa es de 1 UIT, S/ 5,500 en 2026, antes de la
+rebaja. Si sus ingresos no pasaron de 150 UIT y declara apenas le notifican,
+baja entre 90 % y 99 %, según sus ingresos y si paga la multa. Si pasaron de 150
+UIT, la rebaja es menor.
 
 Sale de: [Declarar en cero](https://www.coddvisor.com/blog/declarar-en-cero/),
 verificada el 22-nov-2026. Código Tributario, art. 176, num. 1, y Tablas I a
 III; R.S. 063-2007/SUNAT, art. 13-B (texto de la R.S. 000007-2025/SUNAT); RSNATI
-000012-2021-SUNAT/700000. Revísela con su contador.
+000012-2021-SUNAT/700000; Ley 32335, D.S. 288-2025-EF y R.S. 000010-2026/SUNAT.
+Revísela con su contador.
 
 #### sunat-09 «Vendo un producto a S/ 59, con IGV incluido. ¿Cuánto de eso es IGV?»
 
@@ -745,7 +757,7 @@ final. Si está en el Nuevo RUS, los S/ 59 son suyos: no cobra IGV, porque su
 cuota del mes lo reemplaza.
 
 Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
-verificada el 19-nov-2026, y [Cómo ponerle precio a lo que
+verificada el 29-nov-2026, y [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
 28-nov-2026. TUO de la Ley del IGV, art. 17; Ley 32387; D. Leg. 937
 (Nuevo RUS), arts. 4 y 8. Revísela con su contador.
@@ -754,22 +766,24 @@ vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
 
 *IGV y compras. Rubro: comida.*
 
-No necesariamente. Puede pagar una tasa especial si cumple tres cosas. Su
-negocio es micro o pequeña empresa, vende hasta 1,700 UIT al año y al menos el
-70 % de sus ingresos viene del restaurante. En 2026 la tasa es 10.5 %, y en 2027
-será 15 %. Con 10.5 %, un menú de S/ 50 lleva S/ 4.75 de IGV. Si deja de cumplir
-un requisito, vuelve al 18 % desde el mes siguiente. Confirme su tasa con su
-contador cada enero, porque cambia de año en año.
+No necesariamente. Puede pagar una tasa especial si cumple cuatro cosas. Su
+negocio es micro o pequeña empresa, vende hasta 1,700 UIT al año, al menos el 70
+% de sus ingresos viene del restaurante y no está vinculado económicamente con
+otras empresas. Estar vinculado no es solo tener los mismos dueños: también
+cuenta, por ejemplo, que usted, su pareja o un pariente cercano tenga más del 30
+% de otra empresa, que compartan gerente o que le venda casi todo a una sola
+empresa. En 2026 la tasa es 10.5 %, y en 2027 será 15 %. Con 10.5 %, un menú de
+S/ 50 lleva S/ 4.75 de IGV. Si deja de cumplir un requisito, vuelve al 18 %
+desde el mes siguiente. Confirme su tasa con su contador cada enero, porque
+cambia de año en año.
 
 Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
-verificada el 19-nov-2026. Ley 31556, modificada por la Ley 32219; la tasa
-especial termina el 31-dic-2027. Revísela con su contador.
-
-### Inventario y compras (`inventario`)
-
-Qué tiene, qué se vende, qué comprar y a quién. Su única guía es de ropa, así
-que estas preguntas son de tiendas de ropa. El inventario de una bodega va en
-«Los huecos».
+verificada el 29-nov-2026. Ley 31556, art. 2.4 para la vinculación, modificada
+por la Ley 32219; D.S. 237-2022-EF, art. 7, y D.S. 008-2008-TR, art. 4, para qué
+es estar vinculado; la tasa especial termina el 31-dic-2027. Revísela con su
+contador.  ### Inventario y compras (`inventario`)  Qué tiene, qué se vende, qué
+comprar y a quién. Su única guía es de ropa, así que estas preguntas son de
+tiendas de ropa. El inventario de una bodega va en «Los huecos».
 
 #### inventario-01 «En mi tienda de ropa siempre se me acaba la talla M y me sobran las XL. ¿Cómo reparto mi pedido entre tallas?»
 
@@ -1089,7 +1103,7 @@ saber cuánto ganó, a los S/ 10,000 le falta restar lo que le costó la mercade
 y sus gastos.
 
 Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
-verificada el 19-nov-2026, y [Declarar en
+verificada el 29-nov-2026, y [Declarar en
 cero](https://www.coddvisor.com/blog/declarar-en-cero/), verificada el
 22-nov-2026. TUO de la Ley del IGV, arts. 17, 18 y 19; D. Leg. 1269, art. 6.
 Revísela con su contador.
@@ -1159,7 +1173,7 @@ ropa](https://www.coddvisor.com/blog/vender-mas-cliente/), verificada el
 24-nov-2026; [Boleta o
 factura](https://www.coddvisor.com/blog/boleta-o-factura/), verificada el
 22-nov-2026; [Cómo calcular el
-IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 19-nov-2026;
+IGV](https://www.coddvisor.com/herramientas/igv/), verificada el 29-nov-2026;
 y [Cómo ponerle precio a lo que
 vende](https://www.coddvisor.com/blog/poner-precio/), verificada el
 28-nov-2026. Código de Protección y Defensa del Consumidor (Ley 29571);
