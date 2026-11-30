@@ -247,7 +247,11 @@ describe("lo de la comunidad", () => {
     assert.ok(!sinClave.ok && sinClave.error.some((e) => e.startsWith(V.clavePublicaDelSitio)));
     const sinDireccion = leerLaComunidad({ ...base, [V.clavePublicaDelSitio]: clave });
     assert.ok(!sinDireccion.ok && sinDireccion.error.some((e) => e.startsWith(V.baseDelSitio)));
-    for (const deServicio of ["sb_secret_0123456789abcdefghij"]) {
+    // Las llaves antiguas de Supabase son un JWT: la «anon» y la «service_role» tienen la misma forma.
+    const jwt = (rol: string): string => ["eyJhbGciOiJIUzI1NiJ9", btoa(JSON.stringify({ role: rol, iss: "supabase" })).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"), "firma-de-prueba-0123"].join(".");
+    const conAnon = leerLaComunidad({ ...base, [V.baseDelSitio]: "https://proyecto.supabase.co", [V.clavePublicaDelSitio]: jwt("anon") });
+    assert.ok(conAnon.ok && conAnon.value?.copia?.clavePublica === jwt("anon"), "la anon antigua sirve");
+    for (const deServicio of ["sb_secret_0123456789abcdefghij", jwt("service_role")]) {
       const r = leerLaComunidad({ ...base, [V.baseDelSitio]: "https://proyecto.supabase.co", [V.clavePublicaDelSitio]: deServicio });
       assert.ok(!r.ok && r.error.some((e) => e.includes("servicio")) && r.error.every((e) => !e.includes(deServicio)));
     }

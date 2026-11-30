@@ -55,7 +55,7 @@ export const herramientas: Herramienta[] = [
     subtema: 'IGV y compras',
     publicada: '2026-11-19',
     lectura: 5,
-    verificada: '2026-11-19',
+    verificada: '2026-11-29',
   },
   {
     nombre: 'Gratificación',

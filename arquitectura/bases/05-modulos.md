@@ -281,7 +281,8 @@ que lo use la primera caja real.
   renombrar o borrar la carpeta también. Publicar y editar van en cambios distintos. Lo
   mismo vale para las migraciones selladas, salvo la corrección que permite
   BD-15: una migración que nunca llegó a una base real, anotada en
-  `migraciones.correcciones.json`.
+  `migraciones.correcciones.json`. Y toda migración que `main` todavía no
+  tiene va después de la última que `main` ya tiene sellada (BD-15).
 
 ## Cuándo nace un módulo nuevo
 

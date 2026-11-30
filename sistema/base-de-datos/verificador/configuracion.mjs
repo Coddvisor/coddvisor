@@ -175,7 +175,10 @@ export const configuracion = {
       // Desde el 28-nov-2026 también la actualiza, solo para anotar que tiene su
       // app de códigos (identidad.anotar_segundo_paso). Un disparador
       // (identidad.revisar_cambio_de_cuenta) no le deja cambiar nada más de la
-      // cuenta ni quitar esa anotación: el permiso se da por tabla.
+      // cuenta ni quitar esa anotación: el permiso se da por tabla. Desde el
+      // 29-nov-2026 también anota la versión del aviso de privacidad
+      // (identidad.anotar_aviso_de_privacidad), una sola vez y solo en la
+      // transacción que creó la cuenta: lo cuida el mismo disparador.
       'control.cuenta': ['SELECT', 'INSERT', 'UPDATE'],
       'control.acceso': ['SELECT', 'INSERT', 'UPDATE'],
       // Fundar copia el nombre y la celda; listar los negocios los lee (tramo 3).
@@ -307,6 +310,9 @@ export const configuracion = {
     // la cuenta tiene su app; el portero pregunta solo eso de la cuenta; y las
     // puertas de identidad leen con qué nivel del pase se abrió el negocio.
     'identidad.anotar_segundo_paso': ['coddvisor_app'],
+    // El aviso de privacidad del sistema (29-nov-2026): al crear la cuenta, el
+    // servicio anota qué aviso se le mostró, en la misma transacción.
+    'identidad.anotar_aviso_de_privacidad': ['coddvisor_app'],
     'identidad.cuenta_tiene_segundo_paso': ['coddvisor_portero'],
     'portero.nivel_del_pase': ['coddvisor_identidad'],
     // La única que anexa el rubro elegido. Es del rol de los libros y solo la
@@ -356,6 +362,10 @@ export const configuracion = {
     'comunidad.tomar_la_copia_de_guias': ['coddvisor_app'],
     'comunidad.terminar_la_copia_de_guias': ['coddvisor_app'],
     'comunidad.tambien_de_guia': ['coddvisor_app'],
+    // Una pregunta copiada cuyo cambio del sitio no entró espera fuera de
+    // circulación, sin su texto, hasta que entre (revisión del aviso de
+    // privacidad, #162). Solo el servicio, con su firma.
+    'comunidad.apartar_de_guia': ['coddvisor_app'],
   },
 
   // BD-05. Quién pregunta el permiso de quien actúa. Solo la entrada de abajo

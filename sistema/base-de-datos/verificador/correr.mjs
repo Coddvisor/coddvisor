@@ -5,12 +5,12 @@
 // unirse a main.
 
 import { crearBase, revisarBase, contarTablas } from './base.mjs';
-import { leerCandado, leerMigraciones, reglaDeArchivos, revisarArchivos } from './migraciones.mjs';
+import { leerCandado, leerMigraciones, leerTextoDelCandado, reglaDeArchivos, revisarArchivos } from './migraciones.mjs';
 
 const migraciones = await leerMigraciones();
 const candado = await leerCandado();
 
-const resultados = [{ ...reglaDeArchivos, violaciones: revisarArchivos(migraciones, candado) }];
+const resultados = [{ ...reglaDeArchivos, violaciones: revisarArchivos(migraciones, candado, await leerTextoDelCandado()) }];
 
 let db;
 try {

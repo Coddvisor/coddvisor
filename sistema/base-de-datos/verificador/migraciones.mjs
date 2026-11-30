@@ -59,6 +59,29 @@ export async function leerMigraciones(carpeta = CARPETA_MIGRACIONES) {
   }));
 }
 
+// Cómo queda escrito el candado: una línea por migración, en orden de punto
+// de código, el mismo del migrador (no el del idioma de la computadora). Que la
+// migración nueva quede siempre al final es lo que hace chocar a dos
+// solicitudes que sellan una nueva cada una, y así la segunda tiene que traer
+// main y su revisión vuelve a correr (CT-01, BD-15). Por eso el candado se
+// escribe solo con «npm run candado»: uno escrito a mano fuera de orden se
+// puede unir sin choque, y BD-15 lo rechaza.
+const porPuntoDeCodigo = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function textoDelCandado(candado) {
+  const ordenado = Object.fromEntries(Object.entries(candado).sort(porPuntoDeCodigo));
+  return `${JSON.stringify(ordenado, null, 2)}\n`;
+}
+
+export async function leerTextoDelCandado(archivo = ARCHIVO_CANDADO) {
+  try {
+    return await readFile(archivo, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
 export async function leerCandado(archivo = ARCHIVO_CANDADO) {
   try {
     return JSON.parse(await readFile(archivo, 'utf8'));
@@ -68,8 +91,14 @@ export async function leerCandado(archivo = ARCHIVO_CANDADO) {
   }
 }
 
-export function revisarArchivos(migraciones, candado) {
+export function revisarArchivos(migraciones, candado, textoDelArchivo = null) {
   const violaciones = [];
+  if (textoDelArchivo !== null && textoDelArchivo !== textoDelCandado(candado)) {
+    violaciones.push({
+      objeto: 'migraciones.candado.json',
+      detalle: 'No está escrito como lo escribe «npm run candado»: una línea por migración, en orden. Corra «npm run candado» y suba el archivo. Escrito a mano, dos solicitudes con una migración nueva cada una podrían unirse sin chocar.',
+    });
+  }
   const marcas = new Map();
 
   for (const m of migraciones) {

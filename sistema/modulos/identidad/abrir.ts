@@ -36,6 +36,28 @@ export async function registrarCuenta(t: Transaccion, firmar: Firmador, c: Cuent
   return id;
 }
 
+export interface AvisoDeLaCuenta {
+  /** El id de la cuenta en Coddvisor: el que devolvió registrarCuenta en esta misma transacción. */
+  readonly cuenta: string;
+  /** El aviso de privacidad que se le mostró al crearla: su catálogo y su versión, como «es-PE/2026-11-29» (con «.2» si cambió más de una vez ese día). */
+  readonly avisoVersion: string;
+}
+
+/**
+ * identidad.anotar_aviso_de_privacidad: anota en la cuenta qué aviso de
+ * privacidad se le mostró al crearla. Va en la misma transacción que
+ * registrarCuenta: la base anota solo si la cuenta nació en esa transacción y
+ * todavía no tiene versión. Se puede repetir; con una cuenta que ya existía no
+ * anota nada.
+ */
+export async function anotarAvisoDePrivacidad(t: Transaccion, firmar: Firmador, a: AvisoDeLaCuenta): Promise<void> {
+  const f = await firmar("identidad_anotar_aviso_de_privacidad", [campoUuid(a.cuenta), campoTexto(a.avisoVersion)]);
+  await t.consultar(
+    "select identidad.anotar_aviso_de_privacidad($1, $2, $3, $4, $5)",
+    [a.cuenta, a.avisoVersion, f.venceS, f.numero, f.firma],
+  );
+}
+
 export interface PermisoDeAlta {
   /** El id del permiso (UUID v7): repetir el mismo no anota otro. */
   readonly permiso: string;

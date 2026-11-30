@@ -259,6 +259,7 @@ contador con 40 negocios tiene que salir rápido en funciones con poco tiempo.
 | `aceptar_invitacion` | La cuenta invitada activa su propia membresía | `identidad_aceptar` | No: lo abre mientras escribe y lo cierra |
 | `cambiar_estado` | Suspender, reactivar o dar de baja. La firma lleva la versión de la membresía | `identidad_cambiar_estado` | Sí, `identidad.administrar` en todo el negocio, que es grave: con `aal2` |
 | `dar_asignacion`, `archivar_asignacion` | Dar o quitar un rol. La firma de archivar lleva la versión de la asignación | `identidad_dar_asignacion`, `identidad_archivar_asignacion` | Sí, `identidad.administrar` en ese lugar, que es grave: con `aal2` |
+| `anotar_aviso_de_privacidad` | Anota en la cuenta el aviso de privacidad del sistema que se le mostró al crearla, con su catálogo y su versión (`control.cuenta.aviso_version`, como `es-PE/2026-11-29`). El servicio la llama después de `registrar_cuenta`, en la misma transacción, con el aviso que dice la página, si es uno publicado. Anota solo si la cuenta nació en esa transacción y no tenía versión: la de quien vuelve a pasar por el alta queda como estaba, y las que nacieron antes del aviso quedan vacías. Se puede repetir. El disparador de la cuenta lo cuida para todos, también para quien migra: la versión se pone una vez y no cambia. Nace el 29-nov-2026 | `identidad_anotar_aviso_de_privacidad`, sobre la cuenta y la versión | No |
 | `anotar_segundo_paso` | Anota que la cuenta del proveedor tiene una app de códigos confirmada (`control.cuenta.segundo_paso_anotado_en`). Pone la hora solo si estaba vacía, así que se puede repetir; una cuenta que Coddvisor no tiene no anota nada. El servicio la llama al confirmar la app, al escribir el código y cada vez que entra (con contraseña, con Google o al volver del alta) una cuenta cuyo `user.factors` trae un factor confirmado. La ruta de renovar también la llama, pero hoy ninguna página renueva. Las cuentas que ya tenían app las anota su migración, desde `auth.mfa_factors`, si quien migra la puede leer. Nace el 28-nov-2026 | `identidad_anotar_segundo_paso`, sobre el id de la cuenta en el proveedor | No |
 | `registrar_entrada` | Anota en el libro `identidad.entrada` quién entró, cuándo, desde qué caja o dirección de internet y cómo (`contrasena`, `google`, `pin`, `soporte`, `automatico`). Una vez por sesión y negocio, aparte del pedido. Se puede repetir. Las entradas `automatico` las firma el programa de los trabajos con su llave; las demás, el servicio | `identidad_registrar_entrada` | No: lo abre mientras anota y lo cierra. Si ya hay un negocio abierto, no anota (CV014). Que vaya en su propia transacción, y no antes del pedido en la misma, lo cumple el servicio |
 
@@ -394,11 +395,12 @@ revés). Ninguna abre un negocio: si la transacción tiene uno abierto, fallan
 | `mis_sin_firma` | Con las llaves del navegador (hasta 50), lo sin firma de esta cuenta y cómo está, con el texto de lo que espera | `comunidad_mis_sin_firma` |
 | `sacar_la_tanda` | Hace una sola cosa de la tanda por llamada: anula lo que esperaba de quien pidió que la olviden, o pone un retiro o una elección sin firma que ya toca, o saca algo de lo que espera, al azar entre lo que ya llegó. Devuelve 1 si hizo algo y 0 si no queda nada: el servicio la llama, cada vez en su transacción, hasta que devuelva 0. Con el país cerrado para escribir, lo que espera no sale | `comunidad_sacar_la_tanda`, sin campos |
 | `caso_de` | El caso de lo sin firma, con su escalón fijo: lee lo reservado y devuelve solo lo que se puede mostrar, nunca el de lo retirado (hasta 100 por llamada). Lo que muestra un escalón y el rubro amplio de un rubro no cambian (CV328): se archivan | `comunidad_caso_de` |
-| `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: con un cambio más nuevo en el sitio (la marca firmada), reemplaza la pregunta, la firma y la respuesta sin guardar lo de antes, como el sitio; con uno igual o más viejo, solo sube el «A mí también me pasa». De la firma, un código que la comunidad no conoce se calla, y el tamaño solo va si se publica y acompaña al negocio. Lo que el sitio quitó no vuelve. Una guía que no está en el catálogo (CV330) o un texto que no cumple las reglas de todos falla, y se intenta de nuevo en la copia siguiente | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
+| `recibir_de_guia` | Copia una pregunta que el sitio publica, con su respuesta del equipo elegida, en el tema de su guía (`comunidad.guia`, por la ruta) y con la firma como la muestra la página. Se puede repetir: con un cambio más nuevo en el sitio (la marca firmada), reemplaza la pregunta, la firma y la respuesta sin guardar lo de antes, como el sitio; con uno igual o más viejo, solo sube el «A mí también me pasa». De la firma, un código que la comunidad no conoce se calla, y el tamaño solo va si se publica y acompaña al negocio. Lo que el sitio quitó no vuelve. Una guía que no está en el catálogo (CV330) falla, y se intenta de nuevo en la copia siguiente. El texto se revisa con las reglas de todos solo cuando llega una versión nueva (no copiada, o con una marca más nueva): si no las cumple, falla. Lo que espera su corrección (ver `apartar_de_guia`) vuelve a circulación con el cambio que esperaba o uno más nuevo, en la misma dirección y con su respuesta elegida; con uno más viejo sigue esperando | `comunidad_recibir_de_guia`, sobre todo lo que recibe |
 | `quitar_de_guia` | Saca de circulación, con su respuesta, la pregunta de una guía que el sitio ya no publica (la archivó, por ejemplo por traer datos de una persona, o la quitó a pedido de quien la hizo), y lo anota aunque nunca se haya copiado. De lo copiado no queda nada: ni el texto ni la firma. Se puede repetir | `comunidad_quitar_de_guia`, con la pregunta y el país |
-| `tomar_la_copia_de_guias` | Le dice a una sola copia del servicio, cada vez que pasa el ajuste `copia_de_guias_cada_minutos` (60), que le toca copiar las preguntas de las guías: le da su seña y desde qué marca del sitio basta lo liviano. A las demás, y si falta el ajuste, no les devuelve nada | `comunidad_tomar_la_copia_de_guias`, con el país |
-| `terminar_la_copia_de_guias` | La copia que la tomó avisa que leyó la lista entera. El corte de lo liviano lo pone la base: la marca más nueva que vio la copia, menos lo que tardó y el margen del ajuste `copia_de_guias_margen_minutos` (10; en cero no mueve el corte), antes de la marca de lo que falló, y nunca después de la toma menos el margen. Con otra seña no hace nada | `comunidad_terminar_la_copia_de_guias`, con el país, la seña, la marca más nueva y la de lo que falló |
-| `tambien_de_guia` | Sube, nunca baja, el «A mí también me pasa» de una pregunta copiada que viajó liviana. Si no está copiada, o lo copiado es más viejo que la marca que trae, devuelve false: quien copia la anota como fallida, para que viaje entera la vez siguiente (así un corte mal puesto se corrige solo). Lo que el sitio quitó no vuelve: true, sin tocarlo | `comunidad_tambien_de_guia`, con la pregunta, el país, la marca y el número |
+| `apartar_de_guia` | El servicio la llama cuando una pregunta de la lista del sitio no se pudo copiar, sea por lo que sea (un texto que la comunidad no acepta, una guía que no conoce, una pregunta sin forma, la base), con la marca de esa versión. Si la pregunta ya estaba copiada, no se quitó y lo copiado es más viejo, ella y su respuesta salen de circulación sin guardar su texto ni la firma (es lo de antes de una corrección, y el sitio no lo guarda), y la marca espera en `comunidad.copia_de_guia.cambio_sin_copiar_en`. Así no queda a la vista lo que el equipo corrigió en el sitio, por ejemplo un DNI. La marca que espera nunca pasa de ahora: una del futuro la dejaría esperando hasta esa fecha. true solo si sacó algo de la vista. Se puede repetir: con una marca más nueva, la que espera sube (revisión del aviso de privacidad, #162) | `comunidad_apartar_de_guia`, con la pregunta, el país y la marca |
+| `tomar_la_copia_de_guias` | Le dice a una sola copia del servicio, cada vez que pasa el ajuste `copia_de_guias_cada_minutos` (60), menos la holgura de `copia_de_guias_holgura_minutos` (2; si no es menor que cada cuánto, ninguna), que le toca copiar las preguntas de las guías: le da su seña y desde qué marca del sitio basta lo liviano. A las demás, y si falta el ajuste, no les devuelve nada | `comunidad_tomar_la_copia_de_guias`, con el país |
+| `terminar_la_copia_de_guias` | La copia que la tomó avisa que leyó la lista entera. El corte de lo liviano lo pone la base: la marca más nueva que vio la copia, menos lo que tardó y el margen del ajuste `copia_de_guias_margen_minutos` (10; en cero no mueve el corte), antes de la marca de lo que falló, y nunca después de la toma menos el margen. Sin un corte anterior y sin de dónde sacarlo, no pone ninguno. Con otra seña no hace nada | `comunidad_terminar_la_copia_de_guias`, con el país, la seña, la marca más nueva y la de lo que falló |
+| `tambien_de_guia` | Sube, nunca baja, el «A mí también me pasa» de una pregunta copiada que viajó liviana. Si no está copiada, o lo copiado es más viejo que la marca que trae, devuelve false: quien copia la anota como fallida, para que viaje entera la vez siguiente (así un corte mal puesto se corrige solo). Lo que el sitio quitó no vuelve: true, sin tocarlo. La versión que espera su corrección, o una más vieja, también: true, para que no vuelva a viajar entera cada hora mientras el sitio no la corrija | `comunidad_tambien_de_guia`, con la pregunta, el país, la marca y el número |
 
 Desde la decisión g de la etapa 2, `comunidad.descripcion_de` (hasta 100
 perfiles por llamada, CV308) también es una puerta, firmada como `caso_de`
@@ -432,8 +434,9 @@ atado a su última edición y a sus fuentes (CV333), y una pregunta de ejemplo n
 tiene respuesta elegida. Lo copiado de una guía no tiene historial: se
 reemplaza en su lugar, como en el sitio, que no guarda lo que corrige. De cada
 pregunta del sitio, `comunidad.copia_de_guia` (reservada) guarda el último
-cambio copiado y si el sitio la quitó: una lista vieja no pisa una corrección, y
-lo quitado no vuelve. De cada país, `comunidad.copia_de_las_guias` (reservada)
+cambio copiado, el que no entró y si el sitio la quitó: una lista vieja no pisa una
+corrección, lo que espera su corrección no vuelve con una versión anterior, y lo
+quitado no vuelve. De cada país, `comunidad.copia_de_las_guias` (reservada)
 guarda quién tomó la última copia y hasta qué marca ya se copió todo: así corre
 una sola copia por hora entre todas las copias del servicio, y lo que no cambió
 viaja liviano (decisión de la fundadora del 29-nov-2026). En el aporte, `guia_codigo` dice solo dónde se hizo una
@@ -493,14 +496,27 @@ pregunta copiada de una guía, que va en el tema de esa guía, y
   traba la raíz del hilo para escribir, y las puertas que responden, marcan o
   eligen la traban para leer. Así nunca queda algo retirado con una respuesta,
   una marca o una elección nueva. Su texto pasa a `comunidad.texto_retirado`,
-  que la aplicación no lee y solo se anexa, y el aporte queda sin texto, sin
-  firma de guía y fuera de la búsqueda (la regla `aporte_retirado_sin_firma_de_guia`
-  lo exige). Lo copiado de una guía no pasa a `texto_retirado`: su original lo
-  guarda el sitio, bloqueado dos años y después vaciado, como promete su aviso
-  de privacidad; aquí no se podría borrar. (Cambio del 29-nov-2026, migración
-  `20261129210000`, pendiente de la aprobación de la fundadora.)
+  que la aplicación no lee y solo se anexa, y el aporte queda sin texto y fuera
+  de la búsqueda. Desde el 29-nov-2026 su cuerpo vive en
+  `comunidad.dejar_fuera_de_circulacion`, que puede no guardar el texto: así sale
+  lo copiado de una guía cuyo cambio no entró (`apartar_de_guia`), porque es lo
+  de antes de una corrección. Lo único que vuelve a circulación es eso, por
+  `comunidad.volver_a_circulacion`, que solo llama `recibir_de_guia`: lo que se
+  guardó en `comunidad.texto_retirado` no vuelve nunca (CV332). La etapa 4, que
+  suma lo oculto y lo retirado por orden legal, tiene que impedir que vuelva algo
+  que se retiró mientras esperaba. Lo que el sitio dejó de publicar también sale
+  sin guardar el texto (`quitar_de_guia`): su original lo guarda el sitio,
+  bloqueado dos años y después vaciado, como promete su aviso de privacidad, y
+  aquí no se podría borrar. No vuelve por la marca de `comunidad.copia_de_guia`.
+  Todo lo que sale de circulación queda además sin firma de guía, en la misma
+  sentencia que el texto (la regla `aporte_retirado_sin_firma_de_guia`). (Cambio
+  del 29-nov-2026, migración `20261129230000`, pendiente de la aprobación de la
+  fundadora.)
 - **Las filas se traban siempre en el mismo orden**: participante, raíz, hilo.
-  La tanda traba primero su fila reservada y después lo mismo, para leer.
+  La tanda traba primero su fila reservada y después lo mismo, para leer. Las
+  puertas de la copia de las guías traban primero la copia de la pregunta
+  (`comunidad.copia_de_guia`) y después la raíz y el hilo; las de las personas
+  nunca la traban.
 - **La búsqueda usa la configuración del país** (`comunidad.busqueda_por_pais`;
   el Perú, en español), guardada en cada aporte, sin tildes ni mayúsculas.
 - **Todo aporte nace por `comunidad.al_nacer_un_aporte`, y toda elección pasa
@@ -792,6 +808,27 @@ el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
 
+Una migración nueva va después de todas las que `main` ya tiene selladas: la
+fecha y hora de su nombre es posterior a la de la última. El migrador aplica
+en orden de nombre y se niega a aplicar una nueva que va antes de la última
+que la base ya tiene; desde ese momento tampoco se despliega el servicio, y
+sacar el archivo de `main` no se puede, porque lo aceptado no desaparece. Por
+eso se revisa antes de unir: CT-01 compara cada migración de la solicitud que
+`main` todavía no tiene con la última sellada en `main`. Si mientras una
+solicitud espera entra a `main` una migración posterior, la de la solicitud se
+cambia de nombre con una fecha después de esa, se quita su línea vieja de
+`migraciones.candado.json` y se vuelve a sellar con `npm run candado`. No hace
+falta exigir que toda solicitud esté al día con `main`: dos solicitudes que
+sellan una migración nueva cada una siempre chocan en las últimas líneas del
+candado, así que la segunda tiene que traer `main` y su revisión vuelve a
+correr. Una prueba de CT-01 lo comprueba con git. Eso vale mientras el
+candado tenga una línea por migración, en orden, como lo escribe
+`npm run candado`: escrito a mano fuera de orden, dos solicitudes se podrían
+unir sin chocar. Por eso BD-15 rechaza un candado que no está escrito así. La corrección que permite la
+excepción de abajo no cuenta como nueva: el archivo ya está en `main`. (Cambio
+del 29-nov-2026, por la revisión de la solicitud que abre la comunidad para
+leer. Pendiente de aprobación.)
+
 Hay una sola excepción: corregir una migración aceptada que **nunca llegó a
 una base real y que no se puede aplicar**. Que no se puede aplicar lo demuestra
 una corrida contra la base real que falló en ella, con su transacción deshecha
@@ -929,7 +966,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | La lista de páginas para los buscadores en varias partes (un índice de listas): hoy `/sitemap.xml` lleva las 5000 publicaciones más nuevas | Cuando la comunidad pase de 5000 publicaciones en circulación |
 | Que la fundadora decida cómo firma quien publica en el espacio de su rubro o de su región (decisión h de comunidad-etapa-2.md). Hoy las páginas callan lo del negocio cuando el espacio diría algo que su descripción no dice (`modulos/comunidad/dominio/negocio.ts`) | Antes de abrir para escribir (tercera solicitud de la etapa 2) |
 | Que el índice de los espacios muestre las regiones y «Oportunidades» (decisión i). La puerta deja publicar ahí y sus páginas existen, pero el índice muestra los temas y los rubros | Decisión de la fundadora, antes de abrir para escribir |
-| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Ya existen también la función pública y paginada del sitio, con la marca del último cambio de cada pregunta, y en la base la fila que dice cuándo corre la copia y desde qué marca basta lo liviano (`comunidad.copia_de_las_guias`, con sus tres puertas). Y el servicio que copia: lo despierta el reloj del repartidor, copia cada pregunta en su transacción y quita lo que el sitio ya no publica solo después de leer la lista entera (`aplicaciones/servicio/comunidad/copia.ts`). Y las 94 preguntas de ejemplo, cargadas por la migración `20261129140000`, que arma `herramientas/comunidad/armar-carga.mjs ejemplos PE` desde el documento aprobado. Falta: mostrar «Sale de» y el aviso de la respuesta vieja en la página del hilo | «Sale de», la solicitud siguiente |
+| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Ya existen también la función pública y paginada del sitio, con la marca del último cambio de cada pregunta, y en la base la fila que dice cuándo corre la copia y desde qué marca basta lo liviano (`comunidad.copia_de_las_guias`, con sus tres puertas). Y el servicio que copia: lo despierta el reloj del repartidor, copia cada pregunta en su transacción y quita lo que el sitio ya no publica solo después de leer la lista entera (`aplicaciones/servicio/comunidad/copia.ts`). Y las 94 preguntas de ejemplo, cargadas por la migración `20261129140000`, que arma `herramientas/comunidad/armar-carga.mjs ejemplos PE` desde el documento aprobado. Y en la página del hilo, «Sale de» con las guías de cada respuesta y el aviso de la respuesta vieja. No falta nada de esta fila | Hecho |
 | Borrar el lazo de lo sin firma cuando vence su plazo legal (`comunidad.sin_firma.lazo_borrado_en` nace vacío) | Primer trabajo de fondo (decisión 7) y el plazo que fije el abogado (N7) |
 | Los topes por día de lo que se publica, que en lo sin firma se aplicarán al salir en la tanda, y la confirmación de N4, que en lo sin firma vivirá en lo reservado | Etapa 4 de la comunidad |
 | Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados, para que su fila no diga a qué hora actuó cada quien. Hoy se mueven al momento | Etapa 4 de la comunidad |

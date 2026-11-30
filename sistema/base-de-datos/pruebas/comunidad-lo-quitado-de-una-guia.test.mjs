@@ -1,5 +1,5 @@
 // La comunidad no guarda nada de lo copiado de una guía que sale de circulación
-// (migración 20261129210000): el aviso de privacidad del sitio promete borrar a
+// (migración 20261129230000): el aviso de privacidad del sitio promete borrar a
 // los dos años el texto y la firma de lo que se quita a pedido, y el original lo
 // guarda el sitio. Que lo quitado salga sin texto ni firma, y que no vuelva, lo
 // prueba comunidad-carga-del-equipo.test.mjs; aquí, la regla nueva de la tabla y
@@ -13,7 +13,7 @@ import { crearBase } from '../verificador/base.mjs';
 import { leerMigraciones } from '../verificador/migraciones.mjs';
 import { firmar, instalarLlaveDePrueba, ROL_DE_ENTRADA } from './apoyo.mjs';
 
-const ESTA_MIGRACION = '20261129210000_comunidad_lo_quitado_de_una_guia.sql';
+const ESTA_MIGRACION = '20261129230000_comunidad_lo_quitado_de_una_guia.sql';
 const VIOLA_CHEQUEO = '23514';
 
 const u = (valor) => Buffer.from(valor.replaceAll('-', ''), 'hex');

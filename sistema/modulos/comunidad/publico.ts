@@ -12,7 +12,7 @@ export { armarHilo, type RamaDelHilo, type RespuestaDelHilo } from "./dominio/hi
 export { negocioJuntoASusEspacios, type LoQueDiceUnEspacio, type NegocioDescrito } from "./dominio/negocio.ts";
 export {
   buscar, espaciosDeCadaPerfil, leerHilo, listarEspacios, listarHilos, listarParaElMapa, permiteLeer,
-  type Alcance, type Autor, type Autoria, type Encontradas, type Espacio, type EspacioDeLaPublicacion, type FirmaDeGuia, type HiloEnLista, type HiloLeido,
+  type Alcance, type Autor, type Autoria, type Encontradas, type Espacio, type EspacioDeLaPublicacion, type FirmaDeGuia, type FuenteLeida, type HiloEnLista, type HiloLeido,
   type LoDelMapa,
   type Origen, type PaginaDeHilos, type Procedencia, type PublicacionDelHilo, type RespuestaLeida, type TipoDeEspacio,
   type TipoDePublicacion,
@@ -21,5 +21,5 @@ export {
   casos, perfilDeLaCuenta, presentaciones, sacarUnaDeLaTanda, type Caso, type PerfilDeLaCuenta, type Presentacion,
 } from "./datos/puertas.ts";
 export {
-  copiasEnCirculacion, quitarDeGuia, recibirDeGuia, tambienDeGuia, terminarLaCopia, tomarLaCopia, type CopiaTomada, type PreguntaDelSitio,
+  apartarDeGuia, copiasEnCirculacion, quitarDeGuia, recibirDeGuia, tambienDeGuia, terminarLaCopia, tomarLaCopia, type CopiaTomada, type PreguntaDelSitio,
 } from "./datos/copia.ts";

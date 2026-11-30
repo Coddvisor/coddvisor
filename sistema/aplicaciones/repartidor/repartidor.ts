@@ -44,6 +44,12 @@
  *   (PRIMER_ESTADO_DE_FALLA o más, sin el tipo del servicio), quien lee ve un
  *   aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON.
  *
+ * - El reloj (un Cron Trigger, solo con la comunidad): cada 15 minutos le pide a
+ *   la función, por POST, la copia de las preguntas de las guías
+ *   (CAMINO_DE_LA_COPIA), con la región, el secreto, SIN_IP y ENCABEZADOS.reloj.
+ *   Desde afuera, ese camino responde que no existe sin llamar a la función, y el
+ *   encabezado del reloj se descarta de todo pedido.
+ *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
  * función sin el secreto ni manda pedidos a otra región. La dirección de la
@@ -324,7 +330,13 @@ async function pedidoParaLaFuncion(pedido: Request, configuracion: Configuracion
 }
 
 export interface OpcionesDelRepartidor {
-  /** Recibe lo que salió mal, para el registro del Worker. Nunca lleva un valor secreto. */
+  /**
+   * Recibe lo que salió mal, para el registro del Worker, que Cloudflare guarda
+   * días (herramientas/repartidor/despliegue.ts, DESPLIEGUE.registro). Nunca lleva
+   * un valor secreto ni nada de quien pidió: su IP, sus cookies, la consulta ni el
+   * mensaje de un error, que puede traerlos; del error, solo su nombre. Una prueba
+   * lo exige (pruebas/comunidad.test.ts, «lo que anota el Worker»).
+   */
   readonly anotar?: (mensaje: string) => void;
   /** El fetch con que se llama a la función. En el Worker, el de Cloudflare. */
   readonly pedirALaFuncion?: (pedido: Request) => Promise<Response>;
@@ -553,7 +565,6 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   return salida;
 }
 
-/** Atiende un pedido que llegó al Worker. */
 /**
  * El reloj del Worker (un Cron Trigger): le pide a la función la copia de las
  * preguntas de las guías, con lo mismo que un pedido de la comunidad (la región,
@@ -586,6 +597,7 @@ export async function pedirLaCopia(env: EntornoDelRepartidor, opciones: Pick<Opc
   }
 }
 
+/** Atiende un pedido que llegó al Worker. */
 export async function repartir(pedido: Request, env: EntornoDelRepartidor, opciones: OpcionesDelRepartidor = {}): Promise<Response> {
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
