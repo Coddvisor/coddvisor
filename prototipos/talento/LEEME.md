@@ -70,7 +70,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 
 1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Talento».
 2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con su
-   celular: el código aparece en pantalla. Llene el perfil rápido (el CV es
+   correo: el enlace aparece en pantalla y vale 5 minutos. Llene el perfil rápido (el CV es
    opcional), responda las preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
    En el celular, una tarjeta por persona con tres gestos: ✕ No esta vez,
@@ -114,31 +114,46 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 13. **Verificar el negocio.** Entre como negocio nuevo y, en «Cuéntenos de su
     negocio», elija un camino:
     - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` (RUC 10,
-      DNI `45678912`) se verifica al momento; `20605117342` está de baja y
-      `20604998213` no habido, y ninguno publica. Otro RUC 10 con el DNI de
-      otra persona se rechaza. Un RUC 20 que no está en la lista, o con un
-      DNI que no es de su representante, pasa a revisión.
-    - **Sin RUC.** DNI del dueño y dirección del local: queda en revisión y
+      a nombre de LUIS QUISPE MAMANI) se verifica al momento si escribe ese
+      nombre; `20605117342` está de baja y `20604998213` no habido, y
+      ninguno publica. Un RUC 10 con el nombre de otra persona se rechaza.
+      Un RUC 20 activo y habido se verifica al momento. Solo pasa a revisión
+      si el cargo es de apoyo.
+    - **Sin RUC.** Nombre del dueño, celular y dirección del local: queda en revisión y
       no puede publicar. El botón «Prototipo: el equipo aprueba la revisión»
       hace de equipo. Después puede registrar su RUC.
-    En los dos, confirme el celular con el código que sale en pantalla.
+    En los dos, confirme el correo: quien entró con Google ya lo tiene confirmado;
+    con otro correo, el código de 6 dígitos sale en pantalla y vale 5 minutos.
 14. **Dónde y varias opciones.** Al publicar, en el paso 2, elija presencial,
     híbrido o remoto: la dirección sale de su local. Sume opciones (tiempo
     completo, medio tiempo, por horas, prácticas), cada una con su pago.
     Ponga S/ 1,000 a tiempo completo o S/ 4 por hora: no lo deja. Marque
     «de noche» y vea subir el mínimo. Como Carlos, abra «Técnico en
     contabilidad»: tiene tres opciones, la de prácticas cerrada para él. Al
-    postular verá la dirección exacta y el enlace al mapa; en el aviso solo
-    el distrito.
+    postular verá la zona aproximada del mapa; la dirección exacta y el
+    punto, solo desde que la empresa lo invita a una entrevista (Rosa: ♥ y
+    luego «Entrevista»). En el aviso, el distrito y la zona.
+15. **Mi negocio, la ubicación.** Como Rosa, en «Mi negocio» pegue
+    `-11.9690, -77.0720` en «Ubicación en Google Maps»: a la derecha ve su
+    local dentro de un círculo, fuera del centro. Pruebe un enlace corto
+    (`maps.app.goo.gl/x`), un punto de otro distrito y «En una casa o
+    departamento» (el círculo crece a 600 m y las entrevistas no pueden ser en
+    el domicilio). Elija «Otro» en rubro y escriba uno: queda en la cola de
+    sugerencias. Como negocio nuevo con RUC, elija el cargo «Administrador»:
+    pasa a revisión aunque el RUC esté activo y habido.
 
 ## Qué es simulado
 
-- Entrar con Google, el código por SMS y el enlace por correo.
-- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y DNI
+- Entrar con Google y el enlace por correo, y el código al correo.
+- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y nombres
   inventados (`padronDePrueba` en `datos.js`). Un RUC con forma válida que no
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
 - La revisión del equipo para los negocios sin RUC: la hace un botón.
+- Los mapas (son un dibujo; el mapa real se abre en Google Maps), el correo del
+  negocio (queda confirmado al enviar) y el servidor que decide qué ve cada
+  quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
+  seguridad).
 - Las alertas por WhatsApp y el botón «Escribir por WhatsApp», que abre
   WhatsApp de verdad con un mensaje listo.
 - El CV: se guarda en el navegador solo si pesa poco.

@@ -543,3 +543,22 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .resumen-envio ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); }
 .resumen-envio li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
 .resumen-envio li .icono { flex: none; margin-top: 3px; color: var(--azul-real); }
+
+/* Mi negocio: el mapa de la zona, la tabla de quién ve qué y el cuidado de una casa */
+.mapa { width: 100%; height: auto; display: block; border-radius: 12px; }
+.mapa-fondo { fill: var(--superficie); }
+.mapa-calles line { stroke: var(--borde-fuerte); stroke-width: 7; stroke-linecap: round; opacity: .55; }
+.mapa-zona { fill: var(--grafico); fill-opacity: .2; stroke: var(--grafico); stroke-width: 2.5; stroke-dasharray: 7 5; }
+.mapa-pin path { fill: var(--grafico); }
+.mapa-pin circle { fill: var(--tarjeta); }
+.mapa-pin.propio path { fill: var(--grafico-hoy); }
+.mapa-escala line { stroke: var(--tinta); stroke-width: 2; }
+.mapa-escala text { fill: var(--tinta); font-size: 11px; }
+.zona-caja { display: grid; gap: var(--espacio-3); grid-template-columns: minmax(0, 1fr); margin-top: var(--espacio-3); }
+@media (min-width: 720px) { .zona-caja { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: center; } }
+.tabla-ve { display: grid; font-size: .9rem; }
+.tabla-ve-fila { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: var(--espacio-2); align-items: center; padding: var(--espacio-2) 0; border-top: 1px solid var(--borde); }
+.tabla-ve-fila.cabeza-ve { border-top: 0; font-weight: 600; font-size: .8rem; }
+.tabla-ve-fila > span:not(:first-child) { text-align: center; }
+.ve-si { color: var(--correcto); }
+.ve-no { color: var(--texto-3); }

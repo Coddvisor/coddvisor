@@ -59,7 +59,8 @@ El catálogo vive como datos, no como código. Cada oficio lleva un código de l
 clasificación nacional de ocupaciones. Así sirve para un segundo país, que
 comparte la base internacional.
 
-**Cuando el oficio no está en la lista:**
+**Cuando el oficio no está en la lista** (es la misma cola que usa «Mi negocio» para
+rubros y cargos, ver [talento-negocio.md](talento-negocio.md): una sola):
 
 1. La persona elige «Otro» y escribe el nombre. Puede postular igual.
 2. El sistema lo normaliza: minúsculas, sin tildes, sinónimos conocidos.
