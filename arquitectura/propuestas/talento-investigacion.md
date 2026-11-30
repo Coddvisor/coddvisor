@@ -1,0 +1,141 @@
+# Talento: qué se aprende de las bolsas de trabajo del mundo
+
+**Estado:** propuesta para decisión del fundador. Fecha: 30-nov-2026.
+Completa [talento.md](talento.md), [talento-perfil.md](talento-perfil.md) y
+[talento-negocio.md](talento-negocio.md).
+
+Como manda el proyecto, aquí no se nombra ni se compara a otras empresas: se
+cuentan los patrones. La comparación con nombres, y sus fuentes, se entregó al
+fundador por fuera del repositorio.
+
+## Qué se investigó y qué tan firme es
+
+Se leyeron las ayudas públicas y la prensa de bolsas generales, de una
+plataforma de turnos por horas, de una aplicación para obreros de la India y de
+servicios de WhatsApp en México. La evidencia es **débil casi siempre**: casi
+todas las cifras de resultados las publica la misma empresa que las vende. Se
+usan como pista, no como prueba.
+
+| Tema | Firmeza |
+|---|---|
+| Qué datos pide cada perfil y qué muestra al empleador | Comprobado en la ayuda pública |
+| Cifras de «más postulaciones con tal función» | Autoinformadas por las empresas |
+| Un formulario más corto completa más: a partir de 50 preguntas, casi la mitad menos | De un proveedor de avisos; el método no se pudo ver |
+| Una foto con rostro atractivo recibe más llamadas | Un estudio, en un país |
+| Una etiqueta de empleador que responde | Comprobada su existencia; el umbral (algo más de la mitad en 30 días) lo da la propia plataforma |
+| Detalle de los servicios de WhatsApp para obreros | Solo lo dicen sus fundadores |
+| Costos de WhatsApp por mensaje en el Perú | Las fuentes no coinciden: no se usa como dato |
+
+## Lo que ya tenemos y las bolsas grandes no hacen bien
+
+- **Sueldo a la vista y obligatorio.** Se promete en la portada.
+- **Quien no responde se dice.** La cifra de respuesta es pública y la
+  postulación se cierra a los 10 días.
+- **Verificación punto por punto.** No una insignia sola.
+- **Perfil sin CV, con un CV armado.**
+- **Seguridad antes de ir:** zona aproximada, dirección solo desde la
+  entrevista, aviso a alguien de confianza.
+- **Nada de pagar por destacar ni por ver postulantes.**
+
+Esto es el centro de la diferencia. No hay que diluirlo con funciones que se ven
+bien en una presentación.
+
+## Qué copiar (poco costo, buena razón)
+
+| Idea | Por qué | Costo | Recomendación |
+|---|---|---|---|
+| **Postular en un toque** con el perfil completo | Las grandes dicen que casi todo se postula desde el celular y en menos de un minuto | Bajo: ya hay perfil guardado | **Sí.** Que el botón «Postular» no pida nada que ya se sabe |
+| **Distintivo «Responde rápido»** | Una etiqueta de empleador que responde cambia a quién se postula | Bajo: la cifra ya existe | **Sí.** Con umbral propio, por ejemplo 80 % en 3 días, escrito en palabras |
+| **Alertas por oficio y distrito** | Es lo que hace volver | Medio si es por WhatsApp | Sí, primero dentro del sitio y por correo |
+| **Detectar que pasan la conversación a otro canal** | Las plataformas grandes dicen que ahí empieza la estafa | Bajo | **Sí.** Sumar a la lista de frases de estafa: pasar a otra aplicación, enlaces, «escríbame a» |
+| **Favoritos privados del negocio** («volver a llamar») | Las plataformas de turnos lo usan para repetir con quien ya funcionó | Bajo | Sí, y **privado**: nadie se califica en público |
+| **Preguntas de filtro cortas** | Ya hay, y cada pregunta extra cuesta postulantes | Cero | Mantener hasta 3 por aviso |
+
+## Qué no copiar, y por qué
+
+- **Calificar en público a quien postula.** Choca con lo decidido: la persona no
+  se califica; el negocio anota hechos que solo él ve.
+- **Foto de perfil como centro.** Ya está en pausa y por buenas razones.
+- **Pedir el sueldo que espera, a la vista.** Baja la oferta; el aviso ya trae el sueldo.
+- **Formularios largos o cuestionarios al postular.**
+- **Cobrar por ver el contacto de los postulantes.** Es lo que se prometió no hacer.
+- **Chat con inteligencia artificial como única vía.** EX-16: nunca es la única forma.
+
+## Cargos y oficios: ampliar con fuentes abiertas
+
+Hoy hay **13 oficios** en el catálogo. Es poco para la variedad de las mypes.
+
+**De dónde sacar el catálogo sin pagar:**
+
+- La **clasificación nacional de ocupaciones** del INEI (2015), que sigue la
+  internacional. Da el código y el nombre oficial. Es la columna vertebral.
+- Una **base abierta de ocupaciones de otro país** (licencia de atribución,
+  verificada) con tareas y habilidades por ocupación. Sirve de punto de partida
+  para las plantillas, que se adaptan y se traducen.
+- Una **clasificación europea de ocupaciones y habilidades**, que se descarga
+  gratis en español. **No se pudo comprobar su licencia de uso**: antes de usarla
+  hay que leerla.
+
+**Cómo entran:** por tandas, con revisión de una persona y de un abogado cuando el
+oficio pide un permiso. Cada oficio nuevo lleva su código, su plantilla de aviso,
+sus habilidades y, si corresponde, el documento que se pide. Todo como datos.
+
+**Primera tanda propuesta** (la ordena el uso real de la cola de sugerencias):
+
+| Oficio | Documento o permiso que suele pedir | Cuidado |
+|---|---|---|
+| Recepción y atención al público | Ninguno | — |
+| Ayudante de construcción | Seguro de trabajo de riesgo | A confirmar con el abogado |
+| Electricidad | Certificación o experiencia | Riesgo físico |
+| Gasfitería | Experiencia | — |
+| Mecánica | Experiencia | — |
+| Confección y costura | Ninguno | — |
+| Peluquería y barbería | Carné de sanidad o curso | — |
+| Cuidado de personas | Antecedentes | **Sensible: revisión legal antes** |
+| Seguridad y vigilancia | Licencia vigente de la autoridad del sector | **Se exige que la tenga: a confirmar** |
+| Conducción | Licencia de conducir de la categoría | Se pide el documento |
+| Repostería | Carné de sanidad | — |
+| Digitación y datos | Ninguno | — |
+
+**Segunda tanda:** barista, mozo, cajero de grifo, vendedor de campo, repartidor
+a pie, limpieza de oficinas, jardinería, carpintería.
+
+**Cargos del que publica** ya están ordenados en `talento-negocio.md` (los que
+firman y los de apoyo). No hay más que agregar por ahora.
+
+## Cómo diferenciarnos
+
+Ordenadas por lo que más cuenta con menos riesgo:
+
+1. **«Su CV, gratis».** Hoy el CV armado se ve; falta que se **descargue en PDF**
+   bien diseñado y se pueda mandar por fuera. Es lo que más piden quienes no
+   tienen CV, y las bolsas grandes lo cobran o lo esconden. Costo bajo, valor claro.
+2. **Entrevista segura como función, no como aviso.** Ya hay zona y dirección
+   tardía. Falta: compartir con alguien de confianza la hora y el lugar en un
+   toque, y un «ya llegué» opcional.
+3. **Documentos con vencimiento** (carné de sanidad, licencia). Ya está el aviso
+   dentro del sitio; sumar el recordatorio por correo.
+4. **Postular y recibir respuestas por WhatsApp.** Es el canal que ya usan.
+   **No se recomienda construirla antes de saber el costo real por mensaje**, que
+   no se pudo confirmar, y antes de probar con personas.
+5. **Turnos por horas con «volver a llamar».** Para negocios que necesitan
+   refuerzo un fin de semana. Es una línea nueva: se decide después del piloto.
+
+Lo que **no** hace falta inventar: un puntaje de confiabilidad, un asistente de
+voz, una comunidad. Se pueden probar después, si las personas lo piden.
+
+## Lo que no se pudo comprobar
+
+- La licencia de la clasificación europea.
+- Los costos actuales de WhatsApp en el Perú.
+- Si alguna de las bolsas peruanas tiene alertas por WhatsApp o funciones de
+  matching hoy.
+- Que los permisos de cada oficio de la tabla sean exactamente esos.
+
+## Orden recomendado
+
+1. Postular en un toque, «Responde rápido» y la detección de otro canal.
+2. «Su CV, gratis» en PDF.
+3. Primera tanda de oficios, con revisión legal de los sensibles.
+4. Probar con cinco personas reales por rubro, como pide `04-experiencia.md`.
+5. Decidir WhatsApp y turnos con lo que se aprenda.

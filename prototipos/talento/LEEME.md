@@ -142,6 +142,18 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     sugerencias. Como negocio nuevo con RUC, elija el cargo «Administrador»:
     pasa a revisión aunque el RUC esté activo y habido.
 
+## Diseño y movimiento
+
+`fluido.css` y `fluido.js` son la capa de acabado y movimiento, la misma idea que
+`web/public/fluido.css` del sitio: una barra de lectura con la franja de siete
+tonos, cabecera con sombra al bajar, entrada de cada pantalla, aparición de lo que
+está más abajo, cifras que cuentan, botones que se levantan y chips que dan un
+salto. Todo el movimiento vive dentro de `prefers-reduced-motion: no-preference`
+y solo anima `transform`, `opacity` y `translate`, para que corra bien en un
+Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
+`index.html`), el prototipo se ve como antes. Para probar sin movimiento, active
+«Reducir movimiento» en el sistema.
+
 ## Qué es simulado
 
 - Entrar con Google y el enlace por correo, y el código al correo.
