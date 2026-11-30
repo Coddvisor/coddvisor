@@ -719,6 +719,18 @@ export function revisarLoGuardado(primera: LoQueRespondio, segunda: LoQueRespond
   const deLoGuardado = segunda.headers.get(ENCABEZADOS.guardada) === SALIO_DE_LO_GUARDADO;
   if (!deLoGuardado) faltas.push(`la segunda no trae ${ENCABEZADOS.guardada}: ${SALIO_DE_LO_GUARDADO}`);
   if (faltas.length === 0) return null;
+  // El Worker no guarda lo que pone una cookie. Si la página trae una, esa es la causa.
+  const cookies = segunda.headers.getSetCookie();
+  if (!enElNavegador && !deLoGuardado && cookies.length > 0) {
+    const deSupabase = cookies.some((cookie) => /;\s*domain=\.?supabase\.co\s*(?:;|$)/i.test(cookie));
+    faltas.push(`trae ${String(cookies.length)} cookie${cookies.length === 1 ? '' : 's'} (${cookies.map((c) => c.split(';')[0]?.split('=')[0]?.trim() ?? '').join(', ')}${deSupabase ? ', de supabase.co' : ''})`);
+    return {
+      visto: `${direccion}, pedida dos veces: ${faltas.join(', y ')}`,
+      queHacer: deSupabase
+        ? 'La memoria no guarda porque cada página trae la cookie que pone Supabase, y el Worker no guarda nada con una cookie. El Worker publicado todavía no la quita: corra «Desplegar el repartidor» con la versión que la quita, y compruebe otra vez.'
+        : 'La memoria no guarda porque cada página trae una cookie, y el Worker no guarda nada con una cookie: cada persona que lea haría trabajar a la función y a la base. Avise.',
+    };
+  }
   return {
     visto: `${direccion}, pedida dos veces: ${faltas.join(', y ')}`,
     queHacer: enElNavegador

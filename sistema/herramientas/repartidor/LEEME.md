@@ -65,7 +65,15 @@ Es el contrato entre las dos piezas. Cada pedido a `/api/...` llega a
 
 Si la persona manda alguno de esos tres, el Worker lo descarta y pone el suyo.
 Lo demás (las cookies, el `origin`, el cuerpo) pasa igual, y la respuesta vuelve
-igual: el Worker no sigue las redirecciones, las sigue el navegador.
+igual: el Worker no sigue las redirecciones, las sigue el navegador. Hay una sola
+excepción: el Worker quita de la respuesta las cookies que el navegador
+rechazaría porque su `Domain` no es la dirección pedida ni una que la contiene.
+Hoy es la cookie de bots que pone el frente de Cloudflare de Supabase en cada
+respuesta de la función (`__cf_bm`, `Domain=supabase.co`). No es del servicio,
+ningún navegador la guarda, y como el Worker no guarda nada que ponga una cookie,
+con ella ninguna página de la comunidad se guardaba. Las cookies de Coddvisor
+(sin `Domain`, o con el de la dirección) pasan iguales y siguen impidiendo que se
+guarde la página (corrección del 30-nov-2026).
 
 Y al revés: en lo que responde a la comunidad, la función dice su tipo en
 `x-coddvisor-tipo` (`html`, `xml` o `texto`). Supabase cambia a `text/plain` el

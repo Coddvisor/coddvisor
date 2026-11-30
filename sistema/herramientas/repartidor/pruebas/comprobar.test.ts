@@ -182,6 +182,18 @@ describe("lo que mira «Comprobar» de la comunidad: el paso 8.6, una por una", 
     }
   });
 
+  it("si no guarda porque la página trae una cookie, lo dice: la de Supabase pide publicar el repartidor; otra, avisar", () => {
+    const deSupabase = "__cf_bm=x; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co";
+    const conLaDeSupabase = revisarLoGuardado(deLaComunidad(404, { "set-cookie": deSupabase }), deLaComunidad(404, { "set-cookie": deSupabase }), pagina);
+    assert.match(conLaDeSupabase?.visto ?? "", /supabase\.co/);
+    assert.match(conLaDeSupabase?.queHacer ?? "", /cookie/);
+    assert.match(conLaDeSupabase?.queHacer ?? "", /Desplegar el repartidor/);
+    const conOtra = revisarLoGuardado(deLaComunidad(404, { "set-cookie": "a=b; Path=/" }), deLaComunidad(404, { "set-cookie": "a=b; Path=/" }), pagina);
+    assert.match(conOtra?.queHacer ?? "", /cookie/);
+    assert.match(conOtra?.queHacer ?? "", /Avise/);
+    assert.doesNotMatch(conOtra?.queHacer ?? "", /Desplegar el repartidor/);
+  });
+
   it("robots.txt: no a la búsqueda, y la lista de páginas en la dirección de la comunidad", () => {
     const origen = `https://${COMUNIDAD}`;
     const direccion = `${origen}${CAMINOS.robots}`;

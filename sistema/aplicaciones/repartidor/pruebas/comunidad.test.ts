@@ -412,6 +412,52 @@ describe("lo que se guarda", () => {
     }
   });
 
+  it("la cookie de bots que pone el frente de Supabase (Domain=supabase.co) no impide guardar ni llega al navegador", async () => {
+    // La pone Cloudflare delante de las funciones de Supabase, no el servicio: el
+    // navegador la rechaza igual, porque su Domain no es el de la comunidad.
+    const deSupabase = "__cf_bm=abc.def-1764460800-1.0.1.1-xyz; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co";
+    const m = montar({ respuesta: () => new Response("<p>espacios</p>", { headers: { "cache-control": "public, max-age=0, s-maxage=60", "set-cookie": deSupabase } }) });
+    const primera = await m.pedir("/espacios");
+    assert.deepEqual(primera.headers.getSetCookie(), []);
+    assert.ok(m.guardado.guardadas.has(`https://${COMUNIDAD}/espacios`));
+    assert.deepEqual(m.guardado.guardadas.get(`https://${COMUNIDAD}/espacios`)?.headers.getSetCookie(), []);
+    const segunda = await m.pedir("/espacios");
+    assert.equal(segunda.headers.get(ENCABEZADOS.guardada), SALIO_DE_LO_GUARDADO);
+    assert.deepEqual(segunda.headers.getSetCookie(), []);
+    assert.equal(m.pedidos.length, 1);
+  });
+
+  it("se quita solo la cookie que el navegador rechazaría por su Domain; la de la comunidad pasa y no se guarda la página", async () => {
+    for (const [nombre, cookies, pasan] of [
+      ["sin Domain", ["a=b; Path=/"], ["a=b; Path=/"]],
+      ["Domain de la comunidad", [`a=b; Domain=${COMUNIDAD}`], [`a=b; Domain=${COMUNIDAD}`]],
+      ["Domain de lo que la contiene, con punto y en mayúsculas", ["a=b; domain=.CODDVISOR.TEST"], ["a=b; domain=.CODDVISOR.TEST"]],
+      ["Domain vacío vale como sin Domain", ["a=b; Domain="], ["a=b; Domain="]],
+      ["una propia y una de Supabase", ["a=b; Path=/", "__cf_bm=x; Domain=supabase.co; Path=/"], ["a=b; Path=/"]],
+      ["vale el último Domain", ["a=b; Domain=supabase.co; Domain=coddvisor.test"], ["a=b; Domain=supabase.co; Domain=coddvisor.test"]],
+    ] as const) {
+      const m = montar({
+        respuesta: () => {
+          const h = new Headers({ "cache-control": "public, max-age=0, s-maxage=60" });
+          for (const c of cookies) h.append("set-cookie", c);
+          return new Response("x", { headers: h });
+        },
+      });
+      const r = await m.pedir("/espacios");
+      assert.deepEqual(r.headers.getSetCookie(), [...pasan], nombre);
+      assert.equal(m.guardado.guardadas.size, 0, nombre);
+    }
+  });
+
+  it("una cookie de un nombre que solo se parece al de la comunidad es ajena: se quita, y la página se guarda", async () => {
+    for (const ajena of ["a=b; Domain=otrocoddvisor.test", `a=b; Domain=${COMUNIDAD}.otro.test`, "a=b; Domain=supabase.co; Domain=otro.test"]) {
+      const m = montar({ respuesta: () => new Response("x", { headers: { "cache-control": "public, max-age=0, s-maxage=60", "set-cookie": ajena } }) });
+      const r = await m.pedir("/espacios");
+      assert.deepEqual(r.headers.getSetCookie(), [], ajena);
+      assert.equal(m.guardado.guardadas.size, 1, ajena);
+    }
+  });
+
   it("quien trae cualquier cookie de Coddvisor nunca recibe lo guardado, ni deja nada guardado", async () => {
     const m = montar();
     await m.pedir("/espacios");
