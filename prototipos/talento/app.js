@@ -827,7 +827,8 @@
   }
   // Ver y descargar son íconos con nombre accesible. Ver solo existe para PDF: un Word no se puede mostrar aquí.
   function tarjetaArchivo(cv, conQuitar) {
-    var ver = conQuitar && esPdf(cv) ? '<button class="boton-icono" type="button" data-accion="ver-cv" aria-label="Ver mi CV" title="Ver mi CV">' + icono('ojo') + '</button>' : '';
+    // El ojito lo ven la persona y la empresa. Un CV con archivo se busca por su archivoId.
+    var ver = esPdf(cv) && (cv.archivoId || conQuitar) ? '<button class="boton-icono" type="button" data-accion="ver-cv"' + (cv.archivoId ? ' data-archivo="' + h(cv.archivoId) + '"' : '') + ' aria-label="Ver ' + (conQuitar ? 'mi CV' : h(cv.nombre)) + '" title="Ver">' + icono('ojo') + '</button>' : '';
     var bajar = tieneArchivo(cv) ? '<a class="boton-icono" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '" aria-label="Descargar ' + h(cv.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
     return '<div class="archivo-cv">' + icono('maletin') + '<div><strong>' + h(cv.nombre) + '</strong><span class="nota">' + cv.kb + ' KB' + (esPdf(cv) ? ', PDF' : '') + '</span></div>' +
       ver + bajar +
@@ -1587,9 +1588,43 @@
       }).join('') + '</div>' : '') +
       cvHtml(p.cv || per.cv) + docsHtml(p.documentos);
   }
+  // Los CV y documentos de ejemplo traen un PDF mínimo, armado al abrir el prototipo, para poder probar ver y descargar.
+  function pdfDemo(titulo, lineas) {
+    function txt(t) { return String(t).replace(/[\\()]/g, '\\$&').replace(/[\u0080-\u00ff]/g, function (c) { return '\\' + c.charCodeAt(0).toString(8); }).replace(/[^\u0000-\u00ff]/g, '?'); }
+    var flujo = 'BT /F1 20 Tf 50 780 Td (' + txt(titulo) + ') Tj /F1 12 Tf' + lineas.map(function (l) { return ' 0 -22 Td (' + txt(l) + ') Tj'; }).join('') + ' ET';
+    var objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+      '<< /Length ' + flujo.length + ' >>\nstream\n' + flujo + '\nendstream', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
+    var salida = '%PDF-1.4\n', pos = [];
+    objs.forEach(function (o, i) { pos.push(salida.length); salida += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+    var xref = salida.length;
+    salida += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + pos.map(function (p) { return ('0000000000' + p).slice(-10) + ' 00000 n \n'; }).join('') +
+      'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+    return new Blob([salida], { type: 'application/pdf' });
+  }
+  function sembrarArchivosDemo() {
+    function falta(x) { return x && x.archivoId && /^demo-/.test(x.archivoId) && !Archivos.blob(x.archivoId); }
+    E().postulantes.forEach(function (per) {
+      if (falta(per.cv)) {
+        Archivos.guardar(per.cv.archivoId, pdfDemo('CV de ' + per.nombre, ['Ejemplo del prototipo de Coddvisor Talento.', 'Vive en ' + per.distrito + '.',
+          'Busca: ' + per.oficios.map(function (o) { return oficio(o).nombre; }).join(', ') + '.', 'Estudios: ' + estudiosTexto(per.estudios) + '.', 'Experiencia: ' + experiencia(per.experiencia) + '.']));
+      }
+      (per.documentos || []).forEach(function (d) {
+        if (falta(d)) Archivos.guardar(d.archivoId, pdfDemo(tipoDoc(d.clase).texto, ['Documento de ejemplo del prototipo.', 'Titular: ' + per.nombre + '.']));
+      });
+    });
+  }
+  // El CV que se quiere ver: el que se está editando, el del perfil o el que vino en una postulación.
+  function buscarCv(archivoId) {
+    var s = sesion(), propio = cvVigente(s.postulante);
+    if (!archivoId) return propio;
+    var todos = [propio];
+    E().postulantes.forEach(function (x) { todos.push(x.cv); });
+    E().postulaciones.forEach(function (x) { todos.push(x.cv); });
+    return todos.filter(function (c) { return c && c.archivoId === archivoId; })[0];
+  }
   function cvHtml(cv) {
     if (!cv) return '<p class="nota separado">Sin CV: postuló con su perfil.</p>';
-    if (esPdf(cv)) return '<div class="separado">' + tarjetaArchivo(cv, false) + '<iframe class="visor-cv" src="' + urlDeArchivo(cv) + '" title="CV de la persona"></iframe></div>';
     return '<div class="separado">' + tarjetaArchivo(cv, false) + (tieneArchivo(cv) ? '' : '<p class="nota">En el prototipo no se guardó el archivo.</p>') + '</div>';
   }
   function montarDeslizar() {
@@ -1706,11 +1741,11 @@
       entrar('empresa', id, '');
     },
     'cerrar-dialogo': cerrarDialogo,
-    'ver-cv': function () {
-      var cv = cvVigente(sesion().postulante);
+    'ver-cv': function (el) {
+      var cv = buscarCv(el.getAttribute('data-archivo'));
       if (!esPdf(cv)) return;
       dialogo('<div class="dialogo-cv"><h2>' + h(cv.nombre) + '</h2><iframe class="visor-cv visor-grande" src="' + urlDeArchivo(cv) + '" title="Vista previa del CV ' + h(cv.nombre) + '"></iframe>' +
-        '<div class="fila"><a class="boton-3" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cerrar</button></div></div>');
+        '<div class="fila"><a class="boton-3" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo" autofocus>Cerrar</button></div></div>');
     },
     // Quitar no pregunta (EX-11): se hace y se ofrece Deshacer. El archivo sigue guardado hasta que se guarde el perfil.
     'sumar-experiencia': function (el) {
@@ -1731,7 +1766,7 @@
       var url = urlDeArchivo(d);
       dialogo('<div class="dialogo-cv"><h2>' + h(d.nombre) + '</h2>' +
         (esImagen(d) ? '<img class="visor-doc" src="' + url + '" alt="' + h(tipoDoc(d.clase).texto) + ': ' + h(d.nombre) + '">' : '<iframe class="visor-cv visor-grande" src="' + url + '" title="Vista previa de ' + h(d.nombre) + '"></iframe>') +
-        '<div class="fila"><a class="boton-3" href="' + url + '" download="' + h(d.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cerrar</button></div></div>');
+        '<div class="fila"><a class="boton-3" href="' + url + '" download="' + h(d.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo" autofocus>Cerrar</button></div></div>');
     },
     // Quitar no pregunta (EX-11): se hace y se ofrece Deshacer. El archivo sigue guardado hasta guardar el perfil.
     'quitar-doc': function (el) {
@@ -2252,6 +2287,7 @@
   ];
   var rutaAnterior = null;
   function render() {
+    sembrarArchivosDemo();
     var completo = location.hash.replace(/^#/, '') || '/';
     var partes = completo.split('?');
     var camino = partes[0], consulta = {};
