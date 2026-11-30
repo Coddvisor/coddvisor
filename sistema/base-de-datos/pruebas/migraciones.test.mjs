@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { huella, leerCandado, leerMigraciones, revisarArchivos } from '../verificador/migraciones.mjs';
+import { huella, leerCandado, leerMigraciones, leerTextoDelCandado, revisarArchivos, textoDelCandado } from '../verificador/migraciones.mjs';
 
 const migracion = (nombre, contenido = 'create table nucleo.algo (id uuid);') =>
   ({ nombre, contenido, huella: huella(contenido) });
@@ -49,6 +49,21 @@ describe('archivos de migración', () => {
   test('rechaza que se borre una migración sellada', () => {
     const m = migracion('20270102030405_agrega_algo.sql');
     assert.match(detalles(revisarArchivos([], sellar(m))), /no se borra/);
+  });
+
+  test('rechaza un candado que no está escrito como lo escribe npm run candado', () => {
+    const a = migracion('20270102030405_primera.sql');
+    const b = migracion('20270102030406_segunda.sql');
+    const candado = { ...sellar(a), ...sellar(b) };
+    assert.deepEqual(revisarArchivos([a, b], candado, textoDelCandado(candado)), []);
+    const desordenado = `${JSON.stringify({ [b.nombre]: b.huella, [a.nombre]: a.huella }, null, 2)}\n`;
+    assert.match(detalles(revisarArchivos([a, b], candado, desordenado)), /npm run candado/);
+    assert.match(detalles(revisarArchivos([a, b], candado, JSON.stringify(candado))), /npm run candado/, 'en una sola línea');
+    assert.deepEqual(revisarArchivos([a, b], candado), [], 'sin el texto no se compara');
+  });
+
+  test('el candado de hoy está escrito como lo escribe npm run candado', async () => {
+    assert.equal(await leerTextoDelCandado(), textoDelCandado(await leerCandado()));
   });
 
   test('rechaza una migración nueva con fecha anterior a una ya sellada', () => {
