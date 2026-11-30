@@ -1531,6 +1531,14 @@
         '<div class="fila"><a class="boton-3" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cerrar</button></div></div>');
     },
     'quitar-cv': function () {
+      var cv = cvVigente(sesion().postulante);
+      if (!cv) return;
+      dialogo('<div><h2>¿Quitar su CV?</h2><p>Va a quitar <strong>' + h(cv.nombre) + '</strong> de su perfil. Las empresas ya no podrán verlo ni descargarlo.</p>' +
+        '<p class="nota">Si se arrepiente, suba el archivo otra vez.</p>' +
+        '<div class="fila"><button class="boton" type="button" data-accion="cerrar-dialogo">No, conservar mi CV</button><button class="boton-3" type="button" data-accion="confirmar-quitar-cv">Sí, quitarlo</button></div></div>');
+    },
+    'confirmar-quitar-cv': function () {
+      cerrarDialogo();
       cvEnEdicion = null;
       var f = document.querySelector('form[data-form="perfil"]');
       var entrada = f && f.cv; if (entrada) entrada.value = '';
