@@ -7,6 +7,10 @@
 window.TALENTO_DATOS = {
   pais: {
     nombre: 'Perú',
+    // El punto de un local tiene que caer dentro de estos límites; si no, se rechaza (un enlace mal copiado, un GPS fuera del país).
+    limitesMapa: { latMin: -18.5, latMax: 0.1, lngMin: -81.5, lngMax: -68.5 },
+    // Los únicos sitios cuyos enlaces se aceptan como ubicación. Cualquier otro enlace se rechaza.
+    sitiosMapa: ['google.com', 'www.google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl'],
     idioma: 'es-PE',
     moneda: 'PEN',
     prefijoTelefono: '51',

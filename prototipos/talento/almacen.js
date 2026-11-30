@@ -73,7 +73,7 @@
         descripcion: o.descripcion, tareas: o.tareas.slice(), requisitos: o.requisitos.slice(),
         preguntas: o.preguntas.map(function (p) { return { texto: p.texto, buena: p.buena }; }),
         sueldo: sueldo, jornada: jornada, distrito: distrito, vacantes: vacantes, nocturno: false,
-        lugar: { modalidad: 'presencial', direccion: neg.direccion, distrito: distrito, referencia: neg.referencia },
+        lugar: { modalidad: 'presencial', direccion: neg.direccion, distrito: distrito, referencia: neg.referencia, ubicacion: neg.ubicacion || null },
         publicado: h - haceDias, vence: h - haceDias + D.parametros.duracionAvisoDias,
         estado: 'activo', historial: [{ fecha: h - haceDias, texto: 'Publicado', publicacion: true }],
       };
@@ -167,7 +167,9 @@
     return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, estudios: estudios, consentimiento: hoyReal() - 30 };
   }
   function empresa(id, cuentaId, nombre, rubro, distrito, direccion, referencia, verificacion, descripcion, historico) {
-    return { id: id, cuentaId: cuentaId, nombre: nombre, rubro: rubro, distrito: distrito, direccion: direccion, referencia: referencia, verificacion: verificacion, descripcion: descripcion, historico: historico };
+    return { id: id, cuentaId: cuentaId, nombre: nombre, rubro: rubro, distrito: distrito, direccion: direccion, referencia: referencia, verificacion: verificacion, descripcion: descripcion, historico: historico,
+      // Punto de ejemplo: solo la panadería de Rosa lo tiene marcado.
+      ubicacion: id === 'e1' ? { lat: -11.9703, lng: -77.0702, precision: 12 } : null };
   }
   // El aviso guarda arriba los datos de su primera opción: así lo leen las piezas que
   // muestran un solo sueldo (la tarjeta de ejemplo de la portada, el aviso por WhatsApp).

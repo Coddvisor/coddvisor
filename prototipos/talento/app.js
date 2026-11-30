@@ -58,6 +58,59 @@
   function lugarDe(a) { return a.lugar || { modalidad: 'presencial', direccion: '', distrito: a.distrito, referencia: '' }; }
   // Dónde es, como lo ve cualquiera: el distrito y, si no es presencial, la modalidad.
   function dondePublico(a) { var l = lugarDe(a); return l.distrito + (l.modalidad !== 'presencial' ? ', ' + modalidad(l.modalidad).texto.toLowerCase() : ''); }
+  // ---------- Ubicación exacta (sin llave de Google: el punto sale del celular o de un enlace) ----------
+  function enMapaDelPais(lat, lng) { var b = D.pais.limitesMapa; return lat >= b.latMin && lat <= b.latMax && lng >= b.lngMin && lng <= b.lngMax; }
+  // Lee lo que la persona pegó: coordenadas o un enlace de Google Maps. Cualquier otro enlace se rechaza.
+  function leerUbicacion(texto) {
+    var t = String(texto || '').trim(), m;
+    if (!t) return { error: 'Pegue el enlace de Google Maps o las coordenadas.' };
+    function conPunto(lat, lng, enlace) {
+      lat = Number(lat); lng = Number(lng);
+      if (!enMapaDelPais(lat, lng)) return { error: 'Ese punto no está en ' + D.pais.nombre + '. Revise el enlace.' };
+      var u = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+      if (enlace) u.enlace = enlace;
+      return { u: u };
+    }
+    m = t.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+    if (m) return conPunto(m[1], m[2]);
+    var url;
+    try { url = new URL(t); } catch (err) { return { error: 'Eso no parece un enlace de Google Maps. Copie el enlace desde «Compartir» en Google Maps.' }; }
+    var sitioOk = url.protocol === 'https:' && D.pais.sitiosMapa.indexOf(url.hostname) !== -1;
+    var rutaOk = url.hostname === 'maps.app.goo.gl' || /^\/maps/.test(url.pathname);
+    if (!sitioOk || !rutaOk || t.length > 400) return { error: 'Solo aceptamos enlaces de Google Maps. Copie el enlace desde «Compartir» en Google Maps.' };
+    m = url.href.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || url.href.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/) || url.href.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if (m) return conPunto(m[1], m[2], url.href);
+    return { u: { enlace: url.href } }; // un enlace corto: se guarda tal cual y Google lo abre
+  }
+  function enlaceUbicacion(u) { return u.lat != null ? 'https://www.google.com/maps/search/?api=1&query=' + u.lat + ',' + u.lng : u.enlace; }
+  // El punto exacto no es del público: lo ve quien postuló, y si el negocio no tiene RUC, solo desde «Le interesa».
+  function puedeVerPunto(p, e) {
+    if (A.conRuc(e)) return ABIERTAS.indexOf(p.etapa) !== -1 || p.etapa === 'contratado';
+    return ['interesa', 'entrevista', 'contratado'].indexOf(p.etapa) !== -1;
+  }
+  function leerUbicacionGuardada(texto) { try { var u = JSON.parse(texto); return u && (u.lat != null || u.enlace) ? u : null; } catch (err) { return null; } }
+  function estadoUbicacion(u) {
+    if (!u) return '<p class="nota" style="margin:0">Todavía no marcó el punto. La dirección escrita sigue valiendo.</p>';
+    return '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Ubicación guardada</span>' + (u.precision ? ' <span class="nota">precisión de unos ' + Math.round(u.precision) + ' m</span>' : '') +
+      ' <a class="boton-texto" target="_blank" rel="noopener" href="' + h(enlaceUbicacion(u)) + '">Ver en el mapa</a><button class="boton-texto" type="button" data-accion="ubicacion-quitar">Quitar</button>';
+  }
+  var contadorUbicacion = 0;
+  function campoUbicacion(u, intro) {
+    var n = ++contadorUbicacion;
+    return '<div class="campo ancho-total ubicacion" data-ubicacion><span class="rotulo">Ubicación exacta <span class="etiqueta">Opcional</span></span>' +
+      '<input type="hidden" name="ubicacion" value="' + h(u ? JSON.stringify(u) : '') + '">' +
+      '<div class="ubicacion-estado" data-ubicacion-estado>' + estadoUbicacion(u) + '</div>' +
+      '<div class="fila" style="margin-top:var(--espacio-2)"><button class="boton-3" type="button" data-accion="ubicacion-actual">' + icono('pin') + 'Estoy en el local: usar mi ubicación</button></div>' +
+      '<label for="ubi' + n + '" class="nota" style="font-weight:normal;margin-top:var(--espacio-2);display:block">O pegue el enlace de Google Maps</label>' +
+      '<div class="fila"><input id="ubi' + n + '" name="ubicacionEnlace" type="text" inputmode="url" placeholder="https://maps.app.goo.gl/..." style="flex:1"><button class="boton-3" type="button" data-accion="ubicacion-pegada">Guardar enlace</button></div>' +
+      '<p class="nota" style="margin:var(--espacio-2) 0 0">' + (intro || 'En Google Maps toque su local, luego «Compartir» y copie el enlace.') + ' ' + icono('escudo') + 'El punto no sale en el aviso. Lo ve quien postuló. Si el negocio no tiene RUC, solo cuando usted marca ♥ Me interesa.</p></div>';
+  }
+  function ponerUbicacion(raiz, u) {
+    raiz.querySelector('[name="ubicacion"]').value = u ? JSON.stringify(u) : '';
+    raiz.querySelector('[data-ubicacion-estado]').innerHTML = estadoUbicacion(u);
+    var f = raiz.closest('form');
+    if (f && f.hasAttribute('data-vivo')) vivo(f);
+  }
   function enlaceMapa(l) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(l.direccion + ', ' + l.distrito + ', ' + D.pais.nombre); }
   // Un monto mínimo: sin céntimos si es entero; con céntimos si no (el mínimo por hora).
   function plata(x) { return Math.abs(x - Math.round(x)) < 0.005 ? dinero.format(Math.round(x)) : soles2(x); }
@@ -1030,7 +1083,12 @@
     var donde = '<section class="tarjeta"><h2>Dónde es</h2>' + (mod.pideDireccion && l.direccion
       ? '<p style="margin:0"><strong>' + h(l.direccion) + '</strong>, ' + h(l.distrito) + '</p>' + (l.referencia ? '<p class="nota" style="margin:0">' + h(l.referencia) + '</p>' : '') +
         (l.modalidad === 'hibrido' ? '<p class="nota" style="margin:0">Híbrido: unos días aquí y otros desde casa.</p>' : '') +
-        '<p><a class="boton-3" target="_blank" rel="noopener" href="' + enlaceMapa(l) + '">' + icono('pin') + 'Ver en Google Maps</a></p><p class="nota" style="margin:0">Esta dirección solo la ven quienes postularon.</p>'
+        (l.ubicacion && puedeVerPunto(p, e)
+          ? '<p><a class="boton-3" target="_blank" rel="noopener" href="' + h(enlaceUbicacion(l.ubicacion)) + '">' + icono('pin') + 'Cómo llegar: punto exacto</a></p>'
+          : '<p><a class="boton-3" target="_blank" rel="noopener" href="' + enlaceMapa(l) + '">' + icono('pin') + 'Ver en Google Maps</a></p>' +
+            (l.ubicacion ? '<p class="nota" style="margin:0">La empresa marcó el punto exacto. Lo verá cuando le interese su perfil.</p>' : '')) +
+        (p.ubicacionEntrevista && p.etapa === 'entrevista' && !(l.ubicacion && enlaceUbicacion(l.ubicacion) === enlaceUbicacion(p.ubicacionEntrevista)) ? '<p><a class="boton-2" target="_blank" rel="noopener" href="' + h(enlaceUbicacion(p.ubicacionEntrevista)) + '">' + icono('pin') + 'Cómo llegar a la entrevista</a></p>' : '') +
+        '<p class="nota" style="margin:0">Esta dirección solo la ven quienes postularon.</p>'
       : '<p style="margin:0"><strong>' + h(mod.texto) + '</strong>, ' + h(l.distrito) + '. ' + h(mod.explica) + '</p>') + '</section>';
     var puedeOpinar = !p.opinada && p.historial.some(function (x) { return ['interesa', 'entrevista', 'contratado'].indexOf(x.etapa) !== -1; }) && ABIERTAS.indexOf(p.etapa) === -1 || (!p.opinada && p.etapa === 'contratado');
     var opinion = '';
@@ -1161,6 +1219,7 @@
       '<div class="campo"><label for="edir">Dirección</label><input id="edir" name="direccion" type="text" maxlength="120" autocomplete="street-address" placeholder="Av. Los Trigales 245" value="' + h(e.direccion || '') + '"></div>' +
       '<div class="campo"><label for="ed">Distrito</label><select id="ed" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (x) { return '<option' + (e.distrito === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo ancho-total" style="margin:0"><label for="eref">Referencia <span class="nota">(opcional)</span></label><input id="eref" name="referencia" type="text" maxlength="120" placeholder="Frente al parque" value="' + h(e.referencia || '') + '"></div></div>' +
+      '<div class="separado">' + campoUbicacion(e.ubicacion || null) + '</div>' +
       '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('escudo') + 'Con esto se llenan sus avisos. Los postulantes ven solo el distrito; la dirección la ve quien postula.</p></section>' +
       '<section class="tarjeta">' + titulo('escudo', 'Verificación del negocio', verificar ? ' <span class="etiqueta etiqueta-aviso">Obligatoria para publicar</span>' : ' ' + insignia(e)) + seccionVerif + '</section>' +
       '<div class="error-campo" data-error hidden></div>' +
@@ -1346,7 +1405,7 @@
   function opcionNueva(tipo) { return { tipo: tipo || '', jornada: '', sueldoTipo: 'fijo', min: '', max: '', periodo: 'mes', vacantes: 1 }; }
   function borradorNuevo(e) {
     return { paso: 1, oficio: '', titulo: '', descripcion: '', tareas: '', requisitos: '', sinExperiencia: false, preguntas: [],
-      lugar: { modalidad: D.modalidades[0].clave, direccion: e.direccion || '', distrito: e.distrito, referencia: e.referencia || '' },
+      lugar: { modalidad: D.modalidades[0].clave, direccion: e.direccion || '', distrito: e.distrito, referencia: e.referencia || '', ubicacion: e.ubicacion || null },
       nocturno: false, opciones: [opcionNueva('')], revisado: false };
   }
   function guardarBorrador() { try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(borrador)); } catch (err) { /* sin almacenamiento */ } }
@@ -1364,7 +1423,7 @@
     var pide = modalidad(b.lugar.modalidad).pideDireccion;
     return {
       titulo: b.titulo.trim(), sinExperiencia: !!b.sinExperiencia, nocturno: !!b.nocturno,
-      lugar: { modalidad: b.lugar.modalidad, direccion: pide ? b.lugar.direccion.trim() : '', distrito: b.lugar.distrito, referencia: pide ? b.lugar.referencia.trim() : '' },
+      lugar: { modalidad: b.lugar.modalidad, direccion: pide ? b.lugar.direccion.trim() : '', distrito: b.lugar.distrito, referencia: pide ? b.lugar.referencia.trim() : '', ubicacion: pide ? (b.lugar.ubicacion || null) : null },
       opciones: b.opciones.filter(function (o) { return o.tipo; }).map(function (o, i) {
         var min = Number(o.min) || 0;
         return { id: 'o' + (i + 1), tipo: o.tipo, jornada: o.jornada, vacantes: Number(o.vacantes) || 1,
@@ -1448,7 +1507,7 @@
         '<div class="campos-dos">' + (mod.pideDireccion ? '<div class="campo"><label for="ldir">Dirección del local</label><input id="ldir" name="direccion" type="text" maxlength="120" placeholder="Av. Los Trigales 245" value="' + h(l.direccion) + '"></div>' : '') +
         '<div class="campo"><label for="sd">Distrito</label><select id="sd" name="distrito">' + D.distritos.map(function (d) { return '<option' + (l.distrito === d ? ' selected' : '') + '>' + h(d) + '</option>'; }).join('') + '</select></div>' +
         (mod.pideDireccion ? '<div class="campo ancho-total" style="margin:0"><label for="lref">Referencia <span class="nota">(opcional)</span></label><input id="lref" name="referencia" type="text" maxlength="120" value="' + h(l.referencia) + '"></div>' : '') + '</div>' +
-        (mod.pideDireccion ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('escudo') + 'En el aviso se ve solo el distrito. La dirección exacta la ve quien postula.</p>' : '') + '</section>' +
+        (mod.pideDireccion ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('escudo') + 'En el aviso se ve solo el distrito. La dirección exacta la ve quien postula.</p>' + campoUbicacion(l.ubicacion || null) : '') + '</section>' +
         (practicas ? '<div class="caja-aviso info"><span aria-hidden="true">🎓</span><div><p><strong>Las prácticas no son un contrato de trabajo.</strong> Antes de que empiece, su negocio tiene que:</p><ul>' +
           D.practicas.obligaciones.map(function (o) { return '<li>' + h(o) + '</li>'; }).join('') + '</ul></div></div>' : '') +
         b.opciones.map(function (o, i) { return editorOpcion(o, i, b); }).join('') +
@@ -1685,6 +1744,7 @@
         '<div class="campo"><label for="ef">Día</label><input id="ef" name="dia" type="date" required value="' + new Date((E().hoy + 2) * 86400000).toISOString().slice(0, 10) + '"></div>' +
         '<div class="campo"><label for="eh">Hora</label><input id="eh" name="hora" type="time" required value="10:00"></div>' +
         '<div class="campo"><label for="el">¿Dónde?</label><input id="el" name="lugar" type="text" required value="' + h(lugarDe(a).direccion ? 'En ' + lugarDe(a).direccion + ', ' + lugarDe(a).distrito : 'En el local de ' + e.distrito) + '"></div>' +
+        campoUbicacion(lugarDe(a).ubicacion || null, 'Si marca el punto, la persona verá «Cómo llegar».') +
         '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Enviar invitación</button></div></form>');
       return;
     }
@@ -1759,6 +1819,34 @@
       var f = el.closest('form');
       el.closest('[data-exp]').remove();
       actualizarVistaPerfil(f);
+    },
+    'ubicacion-actual': function (el) {
+      var raiz = el.closest('[data-ubicacion]');
+      if (!navigator.geolocation || !window.isSecureContext) { flotante('Este navegador no da la ubicación en esta dirección. Pegue el enlace de Google Maps.'); return; }
+      var texto = el.innerHTML; el.disabled = true; el.textContent = 'Buscando su ubicación...';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        el.disabled = false; el.innerHTML = texto;
+        var lat = pos.coords.latitude, lng = pos.coords.longitude;
+        if (!enMapaDelPais(lat, lng)) { flotante('Su ubicación actual no parece estar en ' + D.pais.nombre + '. ¿Está en su local?'); return; }
+        ponerUbicacion(raiz, { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, precision: Math.round(pos.coords.accuracy || 0) || null });
+        flotante(pos.coords.accuracy > 100 ? 'Se guardó, pero con poca precisión (unos ' + Math.round(pos.coords.accuracy) + ' m). Pruebe de nuevo desde el local.' : 'Listo, guardamos la ubicación del local.');
+      }, function (err) {
+        el.disabled = false; el.innerHTML = texto;
+        flotante(err.code === 1 ? 'No nos dio permiso para ver su ubicación. Actívelo en el navegador o pegue el enlace de Google Maps.' : 'No pudimos ubicarlo. Pruebe de nuevo o pegue el enlace de Google Maps.');
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    },
+    'ubicacion-pegada': function (el) {
+      var raiz = el.closest('[data-ubicacion]'), campo = raiz.querySelector('[name="ubicacionEnlace"]');
+      var r = leerUbicacion(campo.value);
+      if (r.error) { flotante(r.error); return; }
+      ponerUbicacion(raiz, r.u); campo.value = '';
+      flotante('Listo, guardamos la ubicación del local.');
+    },
+    // Quitar no pregunta (EX-11): se hace y se ofrece Deshacer.
+    'ubicacion-quitar': function (el) {
+      var raiz = el.closest('[data-ubicacion]'), antes = leerUbicacionGuardada(raiz.querySelector('[name="ubicacion"]').value);
+      ponerUbicacion(raiz, null);
+      flotante('Quitamos la ubicación.', function () { ponerUbicacion(raiz, antes); });
     },
     'ver-doc': function (el) {
       var d = buscarDoc(el.getAttribute('data-id'));
@@ -2038,7 +2126,7 @@
     empresa: function (f) {
       var s = sesion();
       var nuevo = !s.empresa;
-      var datos = { nombre: f.nombre.value.trim(), rubro: f.rubro.value, distrito: f.distrito.value, direccion: f.direccion.value.trim(), referencia: f.referencia.value.trim(), descripcion: f.descripcion.value.trim() };
+      var datos = { nombre: f.nombre.value.trim(), rubro: f.rubro.value, distrito: f.distrito.value, direccion: f.direccion.value.trim(), referencia: f.referencia.value.trim(), descripcion: f.descripcion.value.trim(), ubicacion: leerUbicacionGuardada(f.ubicacion.value) };
       var verif = null, mensaje = 'Datos guardados.';
       if (pideVerificar(s.empresa)) {
         var camino = valores(f, 'camino')[0];
@@ -2169,8 +2257,10 @@
       var p = A.postulacion(f.getAttribute('data-pid'));
       var dia = new Date(f.dia.value + 'T00:00:00Z');
       var texto = 'Entrevista: ' + dia.toLocaleDateString(D.pais.idioma, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' a las ' + f.hora.value + ', ' + f.lugar.value.trim() + '.';
+      var punto = leerUbicacionGuardada(f.ubicacion.value);
+      if (punto) texto += ' El punto exacto está en el mapa.';
       cerrarDialogo();
-      A.cambiar(function () { A.moverEtapa(p, 'entrevista', texto); });
+      A.cambiar(function () { A.moverEtapa(p, 'entrevista', texto); p.ubicacionEntrevista = punto; });
       render();
       flotante('Le enviamos la invitación a ' + A.postulante(p.postulanteId).nombre + '.', true);
     },
@@ -2221,6 +2311,7 @@
       if (modo && modo !== b.lugar.modalidad) { b.lugar.modalidad = modo; otraForma = true; }
       if (f.direccion) b.lugar.direccion = f.direccion.value;
       if (f.referencia) b.lugar.referencia = f.referencia.value;
+      if (f.ubicacion) b.lugar.ubicacion = leerUbicacionGuardada(f.ubicacion.value);
       b.lugar.distrito = f.distrito.value;
       b.nocturno = !!f.nocturno.checked;
       b.opciones.forEach(function (op, i) {
@@ -2330,6 +2421,13 @@
     ev.preventDefault();
     var fn = formularios[f.getAttribute('data-form')];
     if (fn) fn(f);
+  });
+  // Enter en el campo del enlace guarda el enlace, no envía todo el formulario.
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target.name === 'ubicacionEnlace') {
+      ev.preventDefault();
+      ev.target.closest('[data-ubicacion]').querySelector('[data-accion="ubicacion-pegada"]').click();
+    }
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.hasAttribute && ev.target.hasAttribute('data-calculadora')) {

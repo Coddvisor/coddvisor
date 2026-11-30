@@ -96,7 +96,10 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
    y, si quiere, deja un mensaje.
-5. Al postular ve la dirección exacta del local, con un enlace al mapa.
+5. Al postular ve la dirección exacta del local, con un enlace al mapa. El
+   negocio puede marcar además el punto exacto, desde el celular o con un enlace
+   de Google Maps, sin llave ni costo. El punto no sale en el aviso: lo ve quien
+   postuló y, si el negocio no tiene RUC, solo desde «Le interesa».
 6. Ve su postulación avanzar: Enviada, Vista, Le interesa, Entrevista y
    Resultado. Una sola postulación por aviso: no hace falta volver a postular
    para que lo vean.
