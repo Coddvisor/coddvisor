@@ -68,16 +68,16 @@ Lo trajo la sesión que coordina la comunidad. No estaba en el repositorio:
 ## Lo que había antes
 
 Se revisó el 30-nov-2026, después de un `git fetch`: `origin/main` en
-`1423c79` y las solicitudes abiertas, la #180 (las decisiones de la etapa 3) y
-la #181 (Talento). **Ninguna trae trabajo de la etapa 4.** Esta propuesta parte
-de:
+`0b1b164`, que ya trae la #180 (las decisiones de la etapa 3), y la solicitud
+abierta #181 (Talento). **Ninguna trae trabajo de la etapa 4.** Esta propuesta
+parte de:
 
 - la fila 4 de «Las ocho etapas» y los trece aprendizajes de la #85, en
   [comunidad-etapa-1.md](comunidad-etapa-1.md);
 - lo que la etapa 2 dejó para esta (su sección 16, y las decisiones e y h) y su
   tercera solicitud, «Entrar a la comunidad», que todavía no se construye;
-- la sección 1 de la etapa 3 y sus cinco decisiones, todas en el camino 1
-  (#180, todavía abierta);
+- la sección 1 de la etapa 3, aprobada, y sus cinco decisiones, todas en el
+  camino 1 (unidas en la #180 el 30-nov-2026);
 - las quince cosas de «Lo que este borrador supone y la etapa 4 tiene que
   diseñar», en [comunidad-normas.md](comunidad-normas.md), y sus doce preguntas
   para el abogado;
@@ -422,7 +422,7 @@ la etapa.
 | El botón «Entrar» | Esta | El servicio lo muestra si el país deja escribir |
 | Publicar, responder, «Me sirvió», elegir, publicar sin firma | 2 | Las puertas dejan de fallar con CV322. Lo sin firma que espera sale en su tanda |
 | Seguir, «Lo que sigo», los avisos dentro de la comunidad | 3 | Sus puertas fallan con el país cerrado (sección 1 de la etapa 3) |
-| El correo del día | 3 | Igual, y además pide el equipo de Resend que crea la fundadora (#180, decisión 4). Sin él, el interruptor del correo no aparece |
+| El correo del día | 3 | Igual, y además pide el equipo de Resend que crea la fundadora (etapa 3, decisión 4). Sin él, el interruptor del correo no aparece |
 | «¿Hay un problema?», la cola, los niveles, los guardianes, «Pedir ayuda» | Esta | Las puertas que escriben por una persona revisan la apertura |
 | «Responder como equipo» y su lista | Esta | Igual |
 
@@ -463,7 +463,7 @@ solicitud, punto por punto. Si falta uno, la solicitud no se une.
 | 9 | `nucleo.parametro_legal` con la UIT y la remuneración mínima, revisadas | Una sesión; visto bueno de Dante | Formidable, mejora 5 |
 | 10 | En Supabase, la vuelta de Google a `comunidad.coddvisor.com`; en Turnstile, el dominio | La fundadora | Etapa 2, sección 20, pasos 3 y 4 |
 | 11 | Respondidas en `/equipo/` las preguntas de las guías que pidieron aviso por correo | El equipo | Etapa 1, «El día que abre la comunidad» |
-| 12 | Las seis decisiones de la sección 2, y la #180 unida | La fundadora | |
+| 12 | Las seis decisiones de la sección 2 | La fundadora | |
 | 13 | Las solicitudes de código de la sección 25, unidas y con su revisión independiente | Las sesiones | |
 
 ## 5. Los frenos al escribir
@@ -1465,9 +1465,8 @@ Cada una con sus pruebas primero, `npm run verificar` en verde, sus migraciones
 selladas y una revisión independiente antes de pedir que se una. Ninguna abre
 nada: todo queda escondido hasta la última.
 
-**Antes, de otras etapas:** la #180 unida (las decisiones de la etapa 3), y la
-decisión de aislar la comunidad en otro proyecto, que la etapa 3 pide antes de
-su solicitud del correo. El código de la etapa 3 va antes que la solicitud 5
+**Antes, de otras etapas:** la decisión de aislar la comunidad en otro
+proyecto, que la etapa 3 pide antes de su solicitud del correo. El código de la etapa 3 va antes que la solicitud 5
 de esta lista, porque las dos cambian `comunidad.al_nacer_un_aporte`. Las demás
 pueden ir en paralelo con él.
 
