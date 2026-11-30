@@ -1,0 +1,60 @@
+{
+  "fecha": "2026-11-30T22:27:32.148Z",
+  "ciclos": 25,
+  "modos": {
+    "sahpool-delete": {
+      "confirmadas": 8941,
+      "perdidas": 0,
+      "incompletas": 0,
+      "integridad_mala": 0,
+      "errores": [],
+      "ciclos": 25,
+      "ventas_finales": 8965
+    },
+    "sahpool-truncate": {
+      "confirmadas": 13536,
+      "perdidas": 0,
+      "incompletas": 0,
+      "integridad_mala": 0,
+      "errores": [],
+      "ciclos": 25,
+      "ventas_finales": 13574
+    },
+    "sahpool-persist": {
+      "confirmadas": 15674,
+      "perdidas": 0,
+      "incompletas": 0,
+      "integridad_mala": 0,
+      "errores": [],
+      "ciclos": 25,
+      "ventas_finales": 15712
+    },
+    "sahpool-wal": {
+      "confirmadas": 36384,
+      "perdidas": 0,
+      "incompletas": 0,
+      "integridad_mala": 0,
+      "errores": [],
+      "ciclos": 25,
+      "ventas_finales": 36448
+    },
+    "indexeddb-strict": {
+      "confirmadas": 14685,
+      "perdidas": 0,
+      "incompletas": 0,
+      "integridad_mala": 0,
+      "errores": [],
+      "ciclos": 25,
+      "ventas_finales": 14707
+    },
+    "indexeddb-relaxed": {
+      "confirmadas": 21448,
+      "perdidas": 0,
+      "incompletas": 0,
+      "integridad_mala": 0,
+      "errores": [],
+      "ciclos": 25,
+      "ventas_finales": 21472
+    }
+  }
+}

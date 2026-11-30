@@ -1,0 +1,99 @@
+# Mediciones de la investigación del stack
+
+Código de las mediciones del informe
+`arquitectura/research_notes/investigacion-stack-2026-11-30.md`.
+No es parte del sistema: no lo revisa `npm run verificar` y nada de aquí viaja
+a un cliente. Se guarda para que cualquiera repita las cifras.
+
+## Qué hay
+
+| Carpeta | Qué mide |
+|---|---|
+| `sqlite/` | Bases en el navegador: SQLite oficial con sus VFS (sistemas de archivos virtuales) opfs-sahpool, opfs y opfs-wl, y en memoria, wa-sqlite (OPFSCoopSyncVFS, IDBBatchAtomicVFS), PGlite (IndexedDB y OPFS) e IndexedDB a secas. Abrir, sembrar 5,000 variantes, buscar, vender y volver a abrir |
+| `sqlite/durabilidad.mjs` | Cierre brusco: vende sin parar, mata el navegador entero con SIGKILL (la señal que mata un proceso sin aviso) y revisa que ninguna venta confirmada falte ni quede a medias |
+| `sqlite/arranque.mjs` | Si opfs-sahpool borra la base cuando su arranque falla, con y sin `preserveOnInitFailure` |
+| `pantallas/` | La misma pantalla de caja (lista virtualizada de 5,000 variantes, grilla talla x color, carrito) en siete versiones: sin marco, Preact 11, Preact por preact/compat, React 19, React 19 con React Compiler, Svelte 5 y Solid 1.9 |
+| `pantallas/compat/` | Si react-hook-form, @tanstack/react-virtual y react-i18next corren sobre preact/compat, y qué funciones de React 19 faltan |
+| `comun/probar-freno.mjs` | Demuestra que el freno de DevTools no alcanza al Worker |
+| `comun/` | El servidor de archivos (con y sin las cabeceras COOP/COEP de aislamiento entre orígenes) y el freno de CPU (procesador) |
+| `resumir.mjs` | Arma las tablas del informe a partir de `resultados/` |
+| `resultados/` | Lo que salió el 30-nov-2026, en JSON (formato de datos en texto) |
+
+## El freno de CPU: por qué no se usa el de DevTools
+
+El freno de Chrome DevTools (`Emulation.setCPUThrottlingRate`) **no frena los
+Workers**. Medido el 30-nov-2026 con Chromium 1243 (Playwright 1.63): un mismo
+cálculo tardó 64 ms en un Worker con freno 1x y 65 ms con freno 4x, mientras en la
+página pasó de 65 a 277 ms. Pedirle el freno al Worker por CDP (el protocolo de las herramientas de Chrome) responde
+«Operation is only supported for pages, not workers». Como SQLite corre en un
+Worker, una medición con el freno de DevTools saldría hasta cuatro veces más
+optimista de lo real.
+
+Por eso `comun/con-freno.sh` limita la CPU con cgroups (v1) del sistema
+operativo: un cuarto de núcleo para todo el navegador, en periodos de 10 ms.
+Calibrado: el mismo cálculo pasó de 65 a 260 ms en el Worker y en la página.
+Es un freno pesimista para lo que cruza procesos: en un teléfono de ocho núcleos
+el proceso del navegador corre en paralelo, y aquí comparte el mismo cuarto de
+núcleo con la página y el Worker. Hace falta poder escribir en `/sys/fs/cgroup/cpu` (en el contenedor de la
+investigación, sí).
+
+Qué equivale a un Galaxy A16 o A07 es una **estimación**: este procesador
+(Xeon a 2.1 GHz) con freno 4x se toma como más lento que esos teléfonos. Lo
+confirma solo una medición en el teléfono real (prueba 2 del informe).
+
+## Cómo se repite
+
+Hace falta Node 22 o superior y el Chromium de Playwright (en el contenedor ya
+estaba; `require('playwright')` lo encuentra).
+
+```bash
+cd bench && npm install
+```
+
+```bash
+node comun/probar-freno.mjs
+```
+
+```bash
+node sqlite/correr.mjs --etiqueta=x1 --rep=3
+```
+
+```bash
+comun/con-freno.sh 4 node sqlite/correr.mjs --etiqueta=x4 --rep=3
+```
+
+```bash
+node sqlite/durabilidad.mjs --ciclos=20
+```
+
+```bash
+node sqlite/arranque.mjs
+```
+
+```bash
+node pantallas/armar.mjs
+```
+
+```bash
+comun/con-freno.sh 4 node pantallas/correr.mjs --etiqueta=x4 --rep=5
+```
+
+```bash
+node pantallas/compat/armar-y-probar.mjs
+```
+
+```bash
+node resumir.mjs
+```
+
+`sqlite/todo.sh` corre la medición de bases completa (unos 40 minutos).
+
+## Límites
+
+- Chromium en Linux, no Safari ni un teléfono. Nada de esto prueba el iPhone.
+- El cierre brusco mata procesos; no corta la luz. En Linux lo escrito queda en
+  la memoria del sistema operativo aunque el navegador muera, así que un corte
+  de batería puede ser peor que lo medido.
+- Las versiones de las librerías están fijas en `package.json`. Varias tienen
+  menos de siete días (React DOM y Svelte, entre otras): la regla de los siete
+  días es del sistema, no de esta carpeta.
