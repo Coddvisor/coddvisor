@@ -1,6 +1,6 @@
 # Talento: «Mi negocio», qué se pide, qué se oculta y cuándo se muestra
 
-Estado: **propuesta para decisión del fundador**. Fecha: 30-nov-2026.
+Estado: **decidida el 30-nov-2026** (las cuatro recomendaciones de «Lo que se decidió», abajo); la unión a `main` la aprueba la fundadora. Fecha: 30-nov-2026.
 Completa la sección «Verificación del negocio» y «El lugar y las opciones del
 aviso» de [talento.md](talento.md), y es la pareja de
 «Mi perfil» (el lado de quien busca trabajo, que se trabaja en otra rama). El prototipo con estos cambios está en
@@ -198,19 +198,16 @@ dudosas.** Lo demás es ajuste.
 - El texto que se muestra al negocio sobre quién ve qué (el prototipo lo
   lleva en una tabla).
 
-## Lo que le pido decidir
+## Lo que se decidió el 30 de noviembre de 2026
 
-1. **¿Se aprueba el cambio de «dirección al postular» a «dirección desde la
-   entrevista»?** Recomendación: sí. Es el que más protege a las dos partes y el
-   que menos cuesta.
-2. **¿Se activa un servicio de mapas con facturación para dibujar el círculo
-   sobre calles reales?** Recomendación: no todavía. El esquema y el enlace a
-   Google Maps alcanzan para probar con cinco dueños. Se contrata cuando el
-   uso lo pida.
-3. **¿Los negocios en casa solo pueden citar en un lugar público?**
-   Recomendación: sí, en la primera entrevista.
-4. **¿El cargo de apoyo siempre pasa por el equipo?** Recomendación: sí al
-   inicio; se afloja con datos.
+1. **La dirección exacta se ve desde la entrevista, no al postular.**
+2. **No se activa un servicio de mapas con facturación todavía.** El esquema y
+   el enlace a Google Maps alcanzan para probar con cinco dueños; se contrata
+   cuando el uso lo pida y lo apruebe el fundador.
+3. **Un negocio en una casa solo cita en un lugar público o por videollamada**
+   la primera vez.
+4. **El cargo de apoyo siempre pasa por el equipo** al inicio; se afloja con
+   datos.
 
 Todo esto es una hipótesis hasta probarla con cinco dueños, como pide
 [04-experiencia.md](../bases/04-experiencia.md).
