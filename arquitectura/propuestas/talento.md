@@ -46,7 +46,7 @@ investigación», abajo. Una séptima, la puerta, sigue como recomendación.
 | **Se entra con Google; el celular, después** | Con Google, que ya existe y no cuesta. El alta con correo todavía no existe en Coddvisor y llega cuando la construya identidad. El código por celular se decide cuando se mida cuántas personas se traban al entrar |
 | **El nombre va siempre completo: «Coddvisor Talento»** | Nunca «Talento» solo. El portal de empleo público del Estado tiene un nombre parecido, y los estafadores ya imitan nombres oficiales para parecer de confianza. Cada página dice en una línea fija que es un servicio privado de Coddvisor, no del Estado |
 | **Al abrir, solo negocios con RUC** | Los negocios sin RUC entran después, cuando la cola del equipo pueda con su revisión, y con límites: sin prácticas y con su primer aviso siempre revisado antes de publicar. Las prácticas existen solo con un convenio escrito y el practicante se declara en la planilla electrónica, que pide RUC. Sin RUC, además, es más difícil ubicar a quien estafa |
-| **Al abrir, solo postulan mayores de 18** | La fecha de nacimiento la guarda Coddvisor y el negocio no la ve: solo sabe que la persona cumple. Un adolescente necesita al menos 14 años y la autorización de la autoridad de trabajo, y para el comercio se cita una edad mayor (por confirmar con el abogado). Además, muchas de las víctimas de las ofertas falsas son adolescentes. La edad mínima es un dato del país |
+| **Al abrir, solo postulan mayores de 18** | La fecha de nacimiento la guarda Coddvisor y el negocio no la ve: solo sabe que la persona cumple. Para trabajar en comercio, un adolescente necesita 16 años y la autorización de la autoridad de trabajo, y entre 15 y 17 trabaja como mucho 6 horas al día y nunca de 7 de la noche a 7 de la mañana (Ley 27337, art. 51 y siguientes): eso deja fuera los turnos de tarde y noche de una tienda. Además, muchas de las víctimas de las ofertas falsas son adolescentes. La edad mínima es un dato del país |
 | **Su propia puerta de entrada (recomendación)** | Talento entra por su propio programa de Cloudflare, `coddvisor-talento`, con el mismo código que la puerta del panel y su propia llave. La fundadora pidió investigarla más, y con lo encontrado en el código («La estructura de la plataforma», punto 3) decidió dejarla para después: por ahora queda como está hoy, con el prototipo en su propio portero. Se decide antes de construir la puerta del producto («Lo que falta antes de construir», punto 8) |
 
 ## Lo que encontró la investigación
@@ -238,8 +238,11 @@ tres cosas:
   las preprofesionales
   ([El Peruano](https://elperuano.pe/noticia/302469-haces-practicas-pre-o-profesionales-sunafil-explica-que-derechos-deben-respetar-las-empresas)),
   y otras fuentes dicen 36.
-- **El tope de practicantes por número de trabajadores.** Pesa mucho en una
-  microempresa de tres personas.
+- **El tope de practicantes por número de trabajadores.** (Cambio del
+  30-nov-2026: la investigación no encontró un tope para las prácticas
+  preprofesionales ni profesionales. Los topes del 20 % son de otras dos
+  modalidades, la capacitación laboral juvenil y la reinserción. Lo confirma
+  el abogado.)
 - **Si una persona de 16 o 17 años puede hacer prácticas.**
 
 **Los profesionales, al final.** Funcionan con lo mismo, pero no son donde
@@ -500,8 +503,8 @@ Sale del sueldo mínimo, que es un parámetro legal con vigencia:
 | Al mes, tiempo completo o por turnos | S/ 1,230 | Bloquea si es menos |
 | Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos |
 | Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos |
-| Por semana, jornada completa | S/ 287 (S/ 41 × 7), por confirmar con el abogado | Bloquea si es menos |
-| Al mes, medio tiempo | S/ 615, proporcional | Bloquea si es menos, y **avisa** si es menos de S/ 1,230: con 4 horas o más al día, SUNAFIL ha pedido el mínimo completo |
+| Por semana, jornada completa | S/ 283.85 (S/ 1,230 × 12 ÷ 52), cifra de referencia que confirma el abogado | Bloquea si es menos |
+| Al mes, medio tiempo | Si el promedio es de 4 horas o más al día, S/ 1,230 completo; si es menos, proporcional a la jornada del local | El promedio son las horas por semana divididas entre los días de la semana laboral del negocio, 5 o 6 (Tribunal de SUNAFIL, resolución 942-2022, y Casación 18749-2016). Bloquea si es menos. La regla de lo proporcional (RM 091-92-TR) se leyó solo en una transcripción: la confirma el abogado |
 | De noche (10 p. m. a 6 a. m.) | 35 % más: S/ 1,660.50 al mes | El negocio lo marca en el aviso y el mínimo sube |
 | Prácticas en su jornada máxima | S/ 1,230 de subvención | Bloquea si es menos; con menos horas, proporcional |
 
@@ -851,10 +854,13 @@ confirma el abogado:
   la cuenta quedara, uniría todo lo de la persona, y eso es solo disociar, que
   la ley trata como reversible. Por eso quien fue olvidada puede volver a
   postular al mismo aviso: es una relación nueva, con su propio consentimiento.
-- **Lo que se promete al olvidar** es «al instante en Talento, y en N días en
-  las copias de respaldo», con N igual a lo que de verdad guarda el plan de
-  Supabase, que falta confirmar. Una fila vaciada sigue en las copias de
-  respaldo hasta que vencen.
+- **Lo que se promete al olvidar** es «al instante en Talento, y en 7 días en
+  las copias de respaldo». Siete días es lo que guarda hoy el plan Pro de
+  Supabase en sus copias diarias ([Supabase, copias de
+  respaldo](https://supabase.com/docs/guides/platform/backups), leída el
+  30-nov-2026). Si algún día se enciende la recuperación a un punto en el
+  tiempo, la promesa pasa a ser lo que dure su ventana. Una fila vaciada sigue
+  en las copias de respaldo hasta que vencen.
 - **Si se filtran datos**, en los casos que fija el reglamento (DS
   016-2024-JUS, art. 34), se avisa a la autoridad y a las personas en 48
   horas. El procedimiento se escribe antes de abrir.
@@ -1089,9 +1095,43 @@ no hace falta una cola ni una memoria especial. Lo que sí cuesta:
 - Un aviso con 40 visitas al día se pide una vez cada 36 minutos, así que los
   60 segundos de memoria no lo ayudan: casi toda visita llega a São Paulo. El
   plan Pro trae 2 millones de llamadas a la función al mes
-  ([donde-corre-el-sistema.md](donde-corre-el-sistema.md)). Lo que pase de eso
-  se paga aparte, y su precio se confirma antes de abrir. La portada y las
-  listas por lugar y oficio sí se guardan, porque se piden seguido.
+  ([donde-corre-el-sistema.md](donde-corre-el-sistema.md)), para toda la
+  organización. Lo que pase de eso cuesta 2 USD por millón, contando también
+  las llamadas que terminan en error
+  ([Supabase, precios](https://supabase.com/pricing), leída el 30-nov-2026).
+  La portada y las listas por lugar y oficio sí se guardan, porque se piden
+  seguido.
+
+**El tope de gasto de Supabase puede frenar el panel.** El plan Pro trae
+encendido un tope de gasto: cuando se acaba lo incluido del mes (llamadas a la
+función, datos que salen, disco o personas activas), lo que sigue queda
+frenado hasta el mes siguiente. Talento comparte la función y lo incluido con
+el panel donde los negocios venden y cobran. Si un mes Talento recibe muchas
+visitas, puede dejar sin panel a los negocios que pagan, como una tienda que
+se queda sin luz porque el vecino gastó toda la del edificio. Apagar el tope
+quita el freno para todo a la vez. Las páginas de Supabase no coinciden en si
+el freno es inmediato o tiene un plazo de gracia: se confirma con su soporte.
+Es una decisión de la fundadora antes de abrir («Lo que falta antes de
+construir», punto 14).
+
+**Cuánto cuesta Talento en el tercer año**, con supuestos que se miden antes
+de abrir: los programas de Cloudflare, la función, los datos que salen y el
+disco suman entre 30 y 70 USD al mes. Lo que mueve la cifra es el correo
+(entre 335 000 y 560 000 correos al mes, según cuántos se manden por
+postulación) y si cada persona que postula cuenta como «persona activa» de
+Supabase, que trae 100 000 al mes y cobra 0,00325 USD por cada una de más.
+Con todo, entre unos 64 y unos 740 USD al mes, según el proveedor de correo.
+
+**Google.** La herramienta que le avisa a Google de un aviso nuevo admite 200
+avisos al día y, desde el 16-oct-2026, Google ya no ofrece pedir más. En el
+tercer año llegan unos 250 avisos nuevos al día: se dan a conocer por el mapa
+del sitio, y esa herramienta queda para avisar los cierres.
+
+**El correo.** Gmail trata como remitente masivo a quien manda unos 5 000
+correos al día o más a sus cuentas, sumando todo `coddvisor.com` y sus
+subdominios, y desde noviembre de 2025 rechaza el correo de un remitente
+masivo que no cumple sus reglas (las firmas del dominio, la regla DMARC y la
+baja con un toque). Talento pone a todo Coddvisor en esa categoría.
 
 **Lo que se midió el 30-nov-2026**, en un Postgres de prueba en una
 computadora, sin red y sin el aislamiento por fila: un servidor de Supabase irá
@@ -1102,14 +1142,15 @@ varias veces más lento, y las cifras se repiten allí antes de abrir.
   15 búsquedas por segundo, Postgres alcanza sin un buscador aparte. Hay que
   enseñarle a ignorar las tildes: sin eso, quien escribe «panaderia» no
   encuentra «panadería», y lo mismo con 7 de 15 oficios probados. Los títulos
-  se ordenan con un catálogo propio ligado al Clasificador Nacional de
+  se ordenan con un catálogo propio, con los nombres de todos los días,
+  ligado al Clasificador Nacional de
   Ocupaciones (CNO 2015), que también junta «ingeniero» e «ingeniera».
 - **Espacio.** Unos 2,5 GB las postulaciones y 3,6 GB los eventos: con los
   mensajes, el total del tercer año ronda los 8 a 10 GB. A eso se suman dos
   cosas nuevas de esta página, estimadas y no medidas: la copia de lo enviado,
   de medio a un kilobyte por postulación (2 a 4 GB), y las vistas, unos 2,4 GB
   al año con el ritmo del tercer año. Con todo, entre 13 y 18 GB. El plan Pro
-  trae 8 GB de disco, y lo que pase se paga aparte (precio por confirmar). Si
+  trae 8 GB de disco, y cada GB de más cuesta 0,125 USD al mes. Si
   la copia pesa, se guarda una vez por versión del perfil y cada postulación
   apunta a la suya.
 - **No hace falta partir las tablas por fecha** en el tercer año, y partirlas
@@ -1143,6 +1184,25 @@ compara con otras plataformas. Lo que cambia en esta página:
 | Las estafas se cortan por diseño, con revisión humana y un protocolo de trata | La falsa oferta de trabajo es la forma más común de captar víctimas de trata | «Confianza y estafas» |
 | La puerta propia necesita que la función reconozca cada llave | Sin eso, una llave propia no separa nada dentro del servicio | Punto 3 |
 
+Una segunda ronda, el mismo día, cerró con textos oficiales y documentación
+pública lo que se podía cerrar sin abogado ni sistema construido:
+
+- **Mostrar una postulación en pantalla ya es entregar datos.** La Autoridad
+  de protección de datos lo dijo en febrero de 2026 (Opinión Consultiva
+  001-2026-DGTAIPD): dar acceso dentro de una plataforma es transferencia,
+  sin importar la forma. Confirma el permiso en cada postulación.
+- **Talento probablemente no es una agencia de empleo**, si se limita a
+  difundir avisos de terceros; la pregunta fina va al abogado.
+- **Difundir un aviso discriminatorio puede multar también a quien lo
+  difunde**, no solo al negocio.
+- **Las cifras del mínimo** por semana y en medio tiempo, las de las prácticas
+  y la edad para el comercio.
+- **Los precios** de la función, el disco, las copias de respaldo (la promesa
+  al olvidar pasa a 7 días), el correo y confirmar el celular, y el riesgo del
+  tope de gasto de Supabase.
+- **El padrón de SUNAT**, el ubigeo y las ocupaciones: tamaños, fuentes y
+  cómo cambian.
+
 ## Lo que falta antes de construir
 
 En este orden. Lo que puede cambiar la estructura va primero.
@@ -1156,12 +1216,21 @@ En este orden. Lo que puede cambiar la estructura va primero.
    Coddvisor («La estructura de la plataforma», punto 1). Son las preguntas
    que la investigación no pudo cerrar:
    - ¿Una bolsa gratuita que solo publica avisos es una «agencia privada de
-     empleo», que debe inscribirse en el RENAPE (DS 020-2012-TR)? No hay una
-     definición oficial que lo diga. Por prudencia, el diseño no selecciona,
+     empleo», que debe inscribirse en el RENAPE (DS 020-2012-TR)? La página
+     del registro en el Ministerio de Trabajo reproduce una exclusión que
+     calza con Talento: no es agencia «aquella persona jurídica que se limita
+     a poner a disposición un espacio, en cualquier medio físico o virtual,
+     de manera gratuita u onerosa, para la difusión de avisos de terceros».
+     La pregunta para el abogado es si recibir y ordenar postulaciones dentro
+     de Talento sigue siendo «difusión», y en qué artículo está esa
+     exclusión. Operar como agencia sin registro es infracción muy grave
+     (reglamento de inspección, num. 31.1), y cobrar a quien busca empleo
+     también (num. 31.5, desde 2021). Por prudencia, el diseño no selecciona,
      no recomienda ni ordena candidatos con inteligencia artificial: ordenar o
      filtrar postulantes con IA es de «riesgo alto» (DS 115-2025-PCM, art.
      24), con obligaciones que empiezan desde setiembre de 2027 según el
-     tamaño de la empresa.
+     tamaño de la empresa. La prohibición de clasificar personas con un
+     resultado discriminatorio (art. 23) ya rige.
    - Quién responde por qué dato: Coddvisor por el perfil y las alertas, y
      cada negocio por las postulaciones que recibe, con Coddvisor como su
      encargado para lo que hace dentro de Talento. Es una lectura de la ley,
@@ -1171,21 +1240,36 @@ En este orden. Lo que puede cambiar la estructura va primero.
      (Ley 29733 y su reglamento, DS 016-2024-JUS): el formulario no tiene la
      opción «postulantes», así que va como «Otros».
    - La lista de frases que discriminan (Ley 26772 y sus cambios), y hasta
-     dónde responde Talento por un aviso que difunde.
+     dónde responde Talento por un aviso que difunde. El reglamento de
+     inspección castiga como muy grave «la publicidad y realización, por
+     cualquier medio de difusión, de ofertas de empleo discriminatorias»
+     (num. 31.3), y la Ley 28806 (art. 32) alcanza también a quien no es el
+     empleador. Una microempresa de 5 trabajadores puede pagar unos S/ 10 849
+     por discriminar a un postulante (cálculo de la investigación con la
+     tabla del DS 008-2020-TR, si está inscrita como micro o pequeña
+     empresa; si no, el doble).
    - El libro de reclamaciones de las plataformas digitales (Ley 32495). El
-     sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`):
-     falta confirmar que alcanza a Talento.
+     sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`).
+     La ley habla de plataformas de comercio electrónico y su reglamento
+     sigue en proyecto (julio de 2026): una bolsa gratuita probablemente
+     queda fuera, pero puede verse como gancho para clientes de pago, y lo
+     confirma el abogado.
    - La edad mínima: decidido el 30-nov-2026, al abrir solo mayores de 18.
      Falta confirmar la edad y la autorización para trabajar en comercio, si
      algún día se abre a adolescentes.
    - Los plazos de conservación de «Lo que guarda la ley», punto 2 de «La
      estructura de la plataforma».
-   - El medio tiempo: si con 4 horas o más al día corresponde el sueldo
-     mínimo completo, y cómo se calcula el pago de los fines de semana.
+   - El medio tiempo: el texto oficial de la regla de lo proporcional
+     (RM 091-92-TR) y el mínimo por semana («El mínimo de ley en cada
+     opción»).
    - Guardar el número de DNI para verificar al negocio: el texto del
      consentimiento y cuánto tiempo se guarda.
-   - Las prácticas: la jornada máxima de cada una, el tope de practicantes
-     por número de trabajadores y un convenio modelo.
+   - Las prácticas: la investigación encontró 6 horas al día y 30 a la
+     semana en las preprofesionales, y 8 y 48 en las profesionales, con la
+     subvención proporcional a esa jornada máxima (unas prácticas
+     profesionales de 40 horas pueden pagar S/ 1,025), sin tope de
+     practicantes y con los convenios modelo de la RM 069-2007-TR, que no se
+     leyeron. Falta su visto bueno.
    - Cuánto tiempo ve el negocio la copia de una postulación después de
      cerrarla («La estructura de la plataforma», punto 2, «Lo que guarda la
      ley»).
@@ -1193,8 +1277,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
    trabajo. Pasa cuando una dueña publica sola en menos de 3 minutos y una
    persona postula sola desde el celular en menos de 2.
 4. **Decidir dónde vive el padrón de SUNAT.** La propuesta lo descarga entero
-   cada día, gratis. Tiene unos diez millones de filas: es una cifra inferida
-   de un programa publicado en 2022, que se confirma al descargarlo. Cargarlo
+   cada día, gratis. El archivo comprimido pesaba unos 396 MB el
+   30-nov-2026 y se actualiza cada día, aunque SUNAT no lo promete por
+   escrito. Fuentes no oficiales le dan entre 11 y 14,5 millones de filas: se
+   confirma al descargarlo. Trae los nombres de los dueños de cada RUC 10,
+   que son datos personales. Cargarlo
    cada día en la base donde trabajan los negocios la volvería pesada para el
    ERP. Además, el ERP también va a preguntar si un RUC está activo y habido,
    al vender con factura y al recibir una compra. Por eso se diseña una sola
@@ -1207,7 +1294,10 @@ En este orden. Lo que puede cambiar la estructura va primero.
    Sin ellos Talento no puede recibir su primer perfil real. Van antes: ese
    aviso y esas condiciones, las condiciones para negocios con su cláusula de
    encargo, el banco de postulantes inscrito, el procedimiento de 48 horas si
-   se filtran datos y el protocolo de trata («Confianza y estafas»). También
+   se filtran datos y el protocolo de trata («Confianza y estafas»). Con 50 000
+   personas o más, el volumen es «alto» para la directiva del oficial de
+   datos personales (R.D. 100-2025-JUS/DGTAIPD): Coddvisor tiene que nombrar
+   uno, con la fecha que le toque por su tamaño. También
    la llave de trabajos de fondo (`trabajos`), que hoy no existe: sin ella, la
    postulación sin respuesta no se cierra con su mensaje y lo que vence no se
    anonimiza ([talento-modulo-empleo.md](talento-modulo-empleo.md), «Lo que
@@ -1247,10 +1337,16 @@ En este orden. Lo que puede cambiar la estructura va primero.
     para lo grave (02-base-de-datos.md). Hasta entonces revisa postulantes
     solo el dueño, que es lo que trae el plan gratis.
 11. **Cómo se confirma el celular del negocio.** La verificación del
-    28-nov-2026 lo pide con un código, que tampoco existe hoy. Con esos 500
-    negocios nuevos al mes y entre 0,18 y 0,35 USD por SMS, serían unos 90 a
-    175 USD al mes. Decide la fundadora entre un proveedor de SMS, WhatsApp o
-    una llamada del equipo.
+    28-nov-2026 lo pide con un código, que tampoco existe hoy. Precios
+    leídos el 30-nov-2026, sin IGV, para 500 negocios nuevos al mes: por
+    WhatsApp, unos 0,03 USD por código (sube en el Perú desde el
+    1-oct-2026; se confirma en la tarifa oficial), unos 15 USD al mes; por
+    SMS, entre 0,185 y 0,38 USD según la empresa de telefonía, unos 124 USD
+    al mes. La recomendación de la investigación es WhatsApp primero y SMS
+    solo si no llega, unos 39 USD al mes. Contra el fraude de los SMS, el
+    código se manda solo a números del Perú, después de que el RUC pasa el
+    cotejo, con la prueba de que es una persona y con topes por RUC y por
+    número. Decide la fundadora, porque es contratar un servicio.
 12. **Abrir por partes.** Primero oficios y técnicos, con negocios con RUC,
     que se verifican solos. Después, los negocios sin RUC, cuando la cola del
     equipo esté lista (decidido el 30-nov-2026). Las prácticas, cuando el abogado
@@ -1262,6 +1358,10 @@ En este orden. Lo que puede cambiar la estructura va primero.
     ahí.
 14. **Confirmar los plazos y topes** de la tabla de reglas, y los nuevos:
     cuánto vale el último padrón bueno y cuántas personas que se traban al
-    entrar deciden el celular.
+    entrar deciden el celular. Y decidir, con las cifras medidas, **qué hacer
+    con el tope de gasto de Supabase** («Los números»): mantenerlo y vigilar
+    el consumo con margen, o apagarlo con un presupuesto escrito. La
+    recomendación es medir primero y decidir antes de abrir; hasta entonces
+    nada cambia, porque Talento no recibe visitas reales.
 15. **Aprobar los planes y sus precios** después de probarlos con dueños, y
     decidir cuántas publicaciones trae Coddvisor ERP.
