@@ -582,6 +582,8 @@ seguir. Es uno de estos casos:
 | «sin su aislamiento» | Las pantallas del panel salen por la dirección de la comunidad sin lo que las aísla | No siga: quite el dominio («Para dejar de atender la comunidad») y avise |
 | «robots.txt les da a los buscadores otra dirección» | El servicio guardó otro `CODDVISOR_COMUNIDAD_ORIGEN` que el repartidor (por ejemplo, se corrigió en `base-real` y se corrió solo el paso 8.3) | Corra otra vez el paso 8.2 |
 | «dejó de responder a mitad» | La dirección respondió y después no | Compruebe otra vez en unos minutos; si vuelve a pasar, avise |
+| «la memoria no guarda porque las páginas traen una cookie que pone Supabase» | El Worker que responde es anterior al que quita la cookie de bots de Supabase (`__cf_bm`, `Domain=supabase.co`), o recién se está publicando | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor» |
+| «la memoria no guarda porque las páginas traen una cookie de esta dirección» | Una página igual para todos pone una cookie de Coddvisor: el Worker nunca guarda lo que pone una cookie, a propósito | Avise |
 | Cualquier otra cosa (el `HEAD`, la memoria, el navegador, el aviso del freno) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
 
 El flujo comprueba la dirección con que se publicó el Worker: si

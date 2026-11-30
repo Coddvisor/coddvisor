@@ -406,37 +406,51 @@ function traeUnaCookieDeCoddvisor(pedido: Request): boolean {
   return (pedido.headers.get("cookie") ?? "").split(";").some((c) => c.trim().toLowerCase().startsWith(prefijo));
 }
 
+// Lo que el navegador quita alrededor de un nombre o un valor de una cookie: solo
+// el espacio y la tabulación (RFC 6265, 5.2). No el trim() de JavaScript, que
+// quita también otros espacios, y leería como Domain lo que el navegador no lee.
+const ESPACIOS_DE_LA_COOKIE = /^[ \t]+|[ \t]+$/g;
+
 /**
- * El Domain de una cookie (Set-Cookie), como lo lee el navegador: el último que
- * trae, sin el punto del comienzo y en minúsculas. null si no trae ninguno, o si
- * viene vacío: entonces es solo de la dirección que la pidió (RFC 6265, 5.2.3).
+ * El Domain de una cookie (Set-Cookie), como lo lee el navegador (RFC 6265, 5.2):
+ * el último que trae, sin el punto del comienzo y en minúsculas. Un Domain vacío
+ * no cuenta y deja el anterior (5.2.3). null si no trae ninguno: entonces es solo
+ * de la dirección que la pidió.
  */
 function dominioDeLaCookie(cookie: string): string | null {
   let dominio: string | null = null;
   for (const parte of cookie.split(";").slice(1)) {
     const igual = parte.indexOf("=");
-    const nombre = (igual === -1 ? parte : parte.slice(0, igual)).trim().toLowerCase();
+    const nombre = (igual === -1 ? parte : parte.slice(0, igual)).replace(ESPACIOS_DE_LA_COOKIE, "").toLowerCase();
     if (nombre !== "domain") continue;
-    const valor = igual === -1 ? "" : parte.slice(igual + 1).trim().replace(/^\./, "").toLowerCase();
-    dominio = valor === "" ? null : valor;
+    const valor = igual === -1 ? "" : parte.slice(igual + 1).replace(ESPACIOS_DE_LA_COOKIE, "").replace(/^\./, "").toLowerCase();
+    if (valor !== "") dominio = valor;
   }
   return dominio;
 }
 
 /**
- * Quita las cookies (Set-Cookie) que el navegador rechazaría porque su Domain no
- * es la dirección pedida ni una que la contiene (RFC 6265, 5.3, paso 6). Hoy es la
- * cookie de bots que pone el frente de Cloudflare de Supabase en cada respuesta de
- * la función (__cf_bm, Domain=supabase.co): no es del servicio, nadie la guarda, y
- * con ella el Worker no guardaba ninguna página de la comunidad. Las de Coddvisor
- * (sin Domain, o con el de la dirección) pasan iguales y siguen impidiendo guardar.
+ * Si el navegador rechazaría esta cookie (Set-Cookie) en esta dirección, porque
+ * su Domain no es la dirección ni una que la contiene (RFC 6265, 5.3, paso 6).
+ * La misma regla la usa «Comprobar» para decir por qué no se guarda una página.
+ */
+export function esCookieAjena(cookie: string, direccion: string): boolean {
+  const dominio = dominioDeLaCookie(cookie);
+  const host = direccion.toLowerCase();
+  return dominio !== null && host !== dominio && !host.endsWith(`.${dominio}`);
+}
+
+/**
+ * Quita las cookies (Set-Cookie) que el navegador rechazaría (esCookieAjena). Hoy
+ * es la cookie de bots que pone el frente de Cloudflare de Supabase en cada
+ * respuesta de la función (__cf_bm, Domain=supabase.co): no es del servicio,
+ * ningún navegador la guarda, y con ella el Worker no guardaba ninguna página de
+ * la comunidad. Las de Coddvisor (sin Domain, o con el de la dirección) pasan
+ * iguales y siguen impidiendo guardar.
  */
 function quitarLasCookiesAjenas(encabezados: Headers, direccion: string): void {
   const cookies = encabezados.getSetCookie();
-  const propias = cookies.filter((cookie) => {
-    const dominio = dominioDeLaCookie(cookie);
-    return dominio === null || direccion === dominio || direccion.endsWith(`.${dominio}`);
-  });
+  const propias = cookies.filter((cookie) => !esCookieAjena(cookie, direccion));
   if (propias.length === cookies.length) return;
   encabezados.delete("set-cookie");
   for (const cookie of propias) encabezados.append("set-cookie", cookie);

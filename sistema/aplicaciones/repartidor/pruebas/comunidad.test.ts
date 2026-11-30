@@ -435,6 +435,8 @@ describe("lo que se guarda", () => {
       ["Domain vacío vale como sin Domain", ["a=b; Domain="], ["a=b; Domain="]],
       ["una propia y una de Supabase", ["a=b; Path=/", "__cf_bm=x; Domain=supabase.co; Path=/"], ["a=b; Path=/"]],
       ["vale el último Domain", ["a=b; Domain=supabase.co; Domain=coddvisor.test"], ["a=b; Domain=supabase.co; Domain=coddvisor.test"]],
+      // El navegador recorta solo el espacio y la tabulación: con un espacio duro delante, el atributo no se llama Domain.
+      ["un espacio duro delante de Domain no es Domain", ["a=b;\u00a0Domain=supabase.co"], ["a=b;\u00a0Domain=supabase.co"]],
     ] as const) {
       const m = montar({
         respuesta: () => {
@@ -450,7 +452,9 @@ describe("lo que se guarda", () => {
   });
 
   it("una cookie de un nombre que solo se parece al de la comunidad es ajena: se quita, y la página se guarda", async () => {
-    for (const ajena of ["a=b; Domain=otrocoddvisor.test", `a=b; Domain=${COMUNIDAD}.otro.test`, "a=b; Domain=supabase.co; Domain=otro.test"]) {
+    // munidad.coddvisor.test termina igual que la dirección, pero sin el punto que la separa: es otro nombre.
+    // Un Domain vacío no cuenta y deja el anterior (RFC 6265, 5.2.3); con espacios alrededor del = sigue siendo Domain.
+    for (const ajena of ["a=b; Domain=otrocoddvisor.test", "a=b; Domain=munidad.coddvisor.test", `a=b; Domain=${COMUNIDAD}.otro.test`, "a=b; Domain=supabase.co; Domain=otro.test", "a=b; Domain=supabase.co; Domain=", "a=b; Domain = supabase.co"]) {
       const m = montar({ respuesta: () => new Response("x", { headers: { "cache-control": "public, max-age=0, s-maxage=60", "set-cookie": ajena } }) });
       const r = await m.pedir("/espacios");
       assert.deepEqual(r.headers.getSetCookie(), [], ajena);

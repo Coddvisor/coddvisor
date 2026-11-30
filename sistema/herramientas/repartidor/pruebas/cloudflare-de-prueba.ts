@@ -124,14 +124,22 @@ export function cloudflareDePrueba({ armado, conectadas, funcion, sinMemoria = f
   };
 }
 
-/** Lo que hace Supabase delante de la función: a un HEAD, 405 sin llamarla; a un GET que responde text/html, se lo cambia a text/plain (supabase.com/docs/guides/functions/limits y status-codes). */
+/** La cookie de bots que pone el frente de Cloudflare de Supabase en cada respuesta de una función (vista el 30-nov-2026). */
+export const COOKIE_DE_SUPABASE = "__cf_bm=prueba-1764460800-1.0.1.1-x; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co";
+
+/**
+ * Lo que hace Supabase delante de la función: a un HEAD, 405 sin llamarla; a un
+ * GET que responde text/html, se lo cambia a text/plain
+ * (supabase.com/docs/guides/functions/limits y status-codes); y a toda respuesta
+ * le agrega su cookie de bots (COOKIE_DE_SUPABASE).
+ */
 export function detrasDeSupabase(atender: (pedido: Request) => Promise<Response>): (pedido: Request) => Promise<Response> {
   return async (pedido) => {
-    if (pedido.method === "HEAD") return new Response('{"code":"METHOD_NOT_ALLOWED"}', { status: 405, headers: { "content-type": "application/json" } });
+    if (pedido.method === "HEAD") return new Response('{"code":"METHOD_NOT_ALLOWED"}', { status: 405, headers: { "content-type": "application/json", "set-cookie": COOKIE_DE_SUPABASE } });
     const respuesta = await atender(pedido);
-    if (pedido.method !== "GET" || !(respuesta.headers.get("content-type") ?? "").startsWith("text/html")) return respuesta;
     const reescrita = new Response(respuesta.body, respuesta);
-    reescrita.headers.set("content-type", "text/plain");
+    reescrita.headers.append("set-cookie", COOKIE_DE_SUPABASE);
+    if (pedido.method === "GET" && (respuesta.headers.get("content-type") ?? "").startsWith("text/html")) reescrita.headers.set("content-type", "text/plain");
     return reescrita;
   };
 }

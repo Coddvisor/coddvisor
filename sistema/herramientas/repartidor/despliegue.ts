@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
   PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
@@ -719,24 +719,29 @@ export function revisarLoGuardado(primera: LoQueRespondio, segunda: LoQueRespond
   const deLoGuardado = segunda.headers.get(ENCABEZADOS.guardada) === SALIO_DE_LO_GUARDADO;
   if (!deLoGuardado) faltas.push(`la segunda no trae ${ENCABEZADOS.guardada}: ${SALIO_DE_LO_GUARDADO}`);
   if (faltas.length === 0) return null;
-  // El Worker no guarda lo que pone una cookie. Si la página trae una, esa es la causa.
-  const cookies = segunda.headers.getSetCookie();
-  if (!enElNavegador && !deLoGuardado && cookies.length > 0) {
-    const deSupabase = cookies.some((cookie) => /;\s*domain=\.?supabase\.co\s*(?:;|$)/i.test(cookie));
-    faltas.push(`trae ${String(cookies.length)} cookie${cookies.length === 1 ? '' : 's'} (${cookies.map((c) => c.split(';')[0]?.split('=')[0]?.trim() ?? '').join(', ')}${deSupabase ? ', de supabase.co' : ''})`);
-    return {
-      visto: `${direccion}, pedida dos veces: ${faltas.join(', y ')}`,
-      queHacer: deSupabase
-        ? 'La memoria no guarda porque cada página trae la cookie que pone Supabase, y el Worker no guarda nada con una cookie. El Worker publicado todavía no la quita: corra «Desplegar el repartidor» con la versión que la quita, y compruebe otra vez.'
-        : 'La memoria no guarda porque cada página trae una cookie, y el Worker no guarda nada con una cookie: cada persona que lea haría trabajar a la función y a la base. Avise.',
-    };
-  }
-  return {
-    visto: `${direccion}, pedida dos veces: ${faltas.join(', y ')}`,
-    queHacer: enElNavegador
-      ? 'El navegador guardaría las páginas de la comunidad: lo que se retire seguiría a la vista para quien ya lo abrió. Avise.'
-      : `La memoria de ${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)} segundos no guarda: cada persona que lea haría trabajar a la función y a la base. Avise.`,
-  };
+  // El Worker no guarda lo que pone una cookie: si las páginas traen una, esa es la
+  // causa. Se separan con la misma regla del Worker (esCookieAjena): las ajenas las
+  // quita el Worker nuevo; las propias impiden guardar a propósito.
+  const host = new URL(direccion).hostname;
+  const cookies = [...new Set([...primera.headers.getSetCookie(), ...segunda.headers.getSetCookie()])];
+  const nombres = (lista: readonly string[]): string => [...new Set(lista.map((c) => (c.split(';')[0] ?? '').split('=')[0]?.trim() ?? ''))].join(', ');
+  const ajenas = cookies.filter((c) => esCookieAjena(c, host));
+  const propias = cookies.filter((c) => !esCookieAjena(c, host));
+  if (ajenas.length > 0) faltas.push(`traen cookies que el navegador rechaza (${nombres(ajenas)})`);
+  if (propias.length > 0) faltas.push(`traen cookies de esta dirección (${nombres(propias)})`);
+  const porLasCookies = deLoGuardado
+    ? ''
+    : propias.length > 0
+      ? ` La memoria no guarda porque las páginas traen una cookie de esta dirección (${nombres(propias)}), y el Worker no guarda nada que ponga una cookie. Una página igual para todos no debería ponerla. Avise.`
+      : ajenas.length > 0
+        ? ` La memoria no guarda porque las páginas traen una cookie que pone Supabase (${nombres(ajenas)}), y el Worker que responde todavía no la quita. Si acaba de publicar el repartidor, espere un minuto y compruebe otra vez. Si sigue igual, el Worker publicado es anterior al que la quita: corra «Desplegar el repartidor».`
+        : '';
+  const queHacer = enElNavegador
+    ? `El navegador guardaría las páginas de la comunidad: lo que se retire seguiría a la vista para quien ya lo abrió. Avise.${porLasCookies === '' ? '' : ` Además:${porLasCookies}`}`
+    : porLasCookies !== ''
+      ? porLasCookies.trim()
+      : `La memoria de ${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)} segundos no guarda: cada persona que lea haría trabajar a la función y a la base. Avise.`;
+  return { visto: `${direccion}, pedida dos veces: ${faltas.join(', y ')}`, queHacer };
 }
 
 /**
