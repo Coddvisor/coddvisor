@@ -135,6 +135,19 @@ describe("el repartidor reenvía /api a la función", () => {
     assert.deepEqual(r.headers.getSetCookie(), ["__Host-vuelta=1; Path=/; Secure; HttpOnly", "__Host-verificador=2; Path=/; Secure; HttpOnly"]);
   });
 
+  it("en el panel también se quita la cookie que el navegador rechazaría por su Domain, y las del panel pasan", async () => {
+    const m = montar({
+      respuesta: () => {
+        const h = new Headers({ "content-type": "application/json" });
+        h.append("set-cookie", "__cf_bm=x; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co");
+        h.append("set-cookie", "__Host-coddvisor-sesion=1; Path=/; Secure; HttpOnly");
+        return new Response("{}", { headers: h });
+      },
+    });
+    const r = await m.pedir(new Request(`${APP}/api/negocios`));
+    assert.deepEqual(r.headers.getSetCookie(), ["__Host-coddvisor-sesion=1; Path=/; Secure; HttpOnly"]);
+  });
+
   it("si la función no responde, dice «interno» y no cuenta nada más", async () => {
     const m = montar();
     const r = await repartir(new Request(`${APP}/api/negocios`), m.env as EntornoDelRepartidor, { anotar: m.opciones.anotar, pedirALaFuncion: () => Promise.reject(new TypeError("red caída")) });

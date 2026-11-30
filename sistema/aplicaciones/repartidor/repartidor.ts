@@ -406,6 +406,56 @@ function traeUnaCookieDeCoddvisor(pedido: Request): boolean {
   return (pedido.headers.get("cookie") ?? "").split(";").some((c) => c.trim().toLowerCase().startsWith(prefijo));
 }
 
+// Lo que el navegador quita alrededor de un nombre o un valor de una cookie: solo
+// el espacio y la tabulación (RFC 6265, 5.2). No el trim() de JavaScript, que
+// quita también otros espacios, y leería como Domain lo que el navegador no lee.
+const ESPACIOS_DE_LA_COOKIE = /^[ \t]+|[ \t]+$/g;
+
+/**
+ * El Domain de una cookie (Set-Cookie), como lo lee el navegador (RFC 6265, 5.2):
+ * el último que trae, sin el punto del comienzo y en minúsculas. Un Domain vacío
+ * no cuenta y deja el anterior (5.2.3). null si no trae ninguno: entonces es solo
+ * de la dirección que la pidió.
+ */
+function dominioDeLaCookie(cookie: string): string | null {
+  let dominio: string | null = null;
+  for (const parte of cookie.split(";").slice(1)) {
+    const igual = parte.indexOf("=");
+    const nombre = (igual === -1 ? parte : parte.slice(0, igual)).replace(ESPACIOS_DE_LA_COOKIE, "").toLowerCase();
+    if (nombre !== "domain") continue;
+    const valor = igual === -1 ? "" : parte.slice(igual + 1).replace(ESPACIOS_DE_LA_COOKIE, "").replace(/^\./, "").toLowerCase();
+    if (valor !== "") dominio = valor;
+  }
+  return dominio;
+}
+
+/**
+ * Si el navegador rechazaría esta cookie (Set-Cookie) en esta dirección, porque
+ * su Domain no es la dirección ni una que la contiene (RFC 6265, 5.3, paso 6).
+ * La misma regla la usa «Comprobar» para decir por qué no se guarda una página.
+ */
+export function esCookieAjena(cookie: string, direccion: string): boolean {
+  const dominio = dominioDeLaCookie(cookie);
+  const host = direccion.toLowerCase();
+  return dominio !== null && host !== dominio && !host.endsWith(`.${dominio}`);
+}
+
+/**
+ * Quita las cookies (Set-Cookie) que el navegador rechazaría (esCookieAjena). Hoy
+ * es la cookie de bots que pone el frente de Cloudflare de Supabase en cada
+ * respuesta de la función (__cf_bm, Domain=supabase.co): no es del servicio,
+ * ningún navegador la guarda, y con ella el Worker no guardaba ninguna página de
+ * la comunidad. Las de Coddvisor (sin Domain, o con el de la dirección) pasan
+ * iguales y siguen impidiendo guardar.
+ */
+function quitarLasCookiesAjenas(encabezados: Headers, direccion: string): void {
+  const cookies = encabezados.getSetCookie();
+  const propias = cookies.filter((cookie) => !esCookieAjena(cookie, direccion));
+  if (propias.length === cookies.length) return;
+  encabezados.delete("set-cookie");
+  for (const cookie of propias) encabezados.append("set-cookie", cookie);
+}
+
 const S_MAXAGE = /(?:^|,)\s*s-maxage=(\d+)/i;
 // Lo que una caché compartida no puede guardar, o no puede servir sin volver a
 // preguntarle a la función (no-cache): el Worker no vuelve a preguntar.
@@ -414,7 +464,8 @@ const SE_PUEDEN_GUARDAR: ReadonlySet<number> = new Set([200, 404, 410]);
 
 /**
  * Por cuántos segundos se puede guardar una respuesta de la función, o 0. Solo
- * lo que ella marca para cachés compartidas (s-maxage), sin cookies que poner,
+ * lo que ella marca para cachés compartidas (s-maxage), sin cookies que poner
+ * (las ajenas ya se quitaron: quitarLasCookiesAjenas),
  * sin private, no-store ni no-cache (la segunda defensa, por si el servicio
  * marca mal una página), y nunca más que el tope.
  */
@@ -550,6 +601,7 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", respuesta.status, ERRORES.interno, opciones.anotar);
   }
   const pagina = deLaComunidad(respuesta);
+  quitarLasCookiesAjenas(pagina.headers, direccion.hostname);
   // A un HEAD, la página sin su cuerpo; si se guarda, lo guardado lleva el cuerpo
   // entero, el que trajo la función con GET. A un GET, su copia.
   const esHead = pedido.method === "HEAD";
@@ -646,8 +698,10 @@ export async function repartir(pedido: Request, env: EntornoDelRepartidor, opcio
     anotar(`La función no respondió: ${error instanceof Error ? error.name : "error"}`);
     return fallo(502, ERRORES.interno);
   }
-  // Una copia con encabezados que se pueden tocar; las cookies (Set-Cookie) pasan todas.
+  // Una copia con encabezados que se pueden tocar; las cookies (Set-Cookie) pasan,
+  // salvo las que el navegador rechazaría por su Domain.
   const copia = new Response(respuesta.body, respuesta);
+  quitarLasCookiesAjenas(copia.headers, direccion.hostname);
   for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) copia.headers.set(nombre, valor);
   return copia;
 }
