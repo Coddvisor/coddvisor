@@ -1473,7 +1473,8 @@ En este orden. Lo que puede cambiar la estructura va primero.
       rechaza por parecer solo una web (su regla 4.2). Antes de construir se
       prueba en ese celular: la página en Chrome, la misma envuelta, y dos
       impresoras térmicas, una solo de Bluetooth clásico y otra que también
-      habla con el iPhone.
+      habla con el iPhone. Esa prueba pide comprar el celular y las
+      impresoras: se hace cuando la fundadora lo pida.
     - **Ver un aviso y postular nunca exigen instalar**, ni entrar antes de
       ver el sueldo. La aplicación se ofrece después de la primera
       postulación, para recibir las notificaciones. Una pantalla de «ábralo
@@ -1488,13 +1489,20 @@ En este orden. Lo que puede cambiar la estructura va primero.
       incluso esa línea, en el iPhone se quita, y el negocio publica sus
       avisos pagados desde la web.
     - **En el iPhone hay que ofrecer «Iniciar sesión con Apple»** si la
-      aplicación deja entrar con Google (regla 4.8 de Apple). La decisión de
-      entrar solo con Google vale para la web y Android; en el iPhone se suma
-      Apple, o la aplicación no pasa la revisión.
+      aplicación deja entrar con Google (regla 4.8 de Apple). Se suma también
+      en la web, para que quien entró con Apple en su iPhone pueda entrar
+      igual desde una computadora. Eso abre el punto 18.
     - **Las cuentas de las tiendas se abren a nombre de la empresa**, cuando
       esté inscrita y tenga su número D-U-N-S (gratis; Apple dice unos 7
       días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
-      nombre, y en Google la dirección, de una persona como vendedora.
+      nombre, y en Google la dirección, de una persona como vendedora. Son
+      dos fichas, una de Talento y otra de la caja, hechas con la misma
+      envoltura: si Apple rechaza una, la otra sigue. Como las cuentas
+      llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
+      primero en la web, y las aplicaciones llegan cuando estén aprobadas.
+    - **Lo que muestra una notificación con el celular bloqueado** no junta
+      el nombre de quien postula con su sueldo ni con el negocio: cualquiera
+      que mire la pantalla lo vería.
     - **La impresora que recomiende Coddvisor para la caja** pesa tanto como
       la técnica: una que solo usa Bluetooth clásico no funciona con el
       iPhone, se construya como se construya.
@@ -1505,3 +1513,15 @@ En este orden. Lo que puede cambiar la estructura va primero.
     - **La regla pública contra las copias falsas**, repetida en la
       aplicación, el canal y cada correo: «Coddvisor Talento nunca le pide
       dinero ni le escribe primero por WhatsApp».
+18. **Una persona, una sola cuenta, aunque entre de dos formas.** Hoy cada
+    cuenta de Coddvisor se reconoce por un solo identificador del proveedor
+    de cuentas (`control.cuenta.proveedor_cuenta_id`, único). Con «Iniciar
+    sesión con Apple», quien entró con Google en la web y después entra con
+    Apple en su iPhone, eligiendo ocultar su correo, quedaría con dos
+    cuentas: dos perfiles, dos historias de postulaciones y dos lugares que
+    olvidar, contra lo que promete «La estructura de la plataforma», punto 2.
+    Antes de construir hay que decidir cómo se une una segunda forma de
+    entrar a la misma cuenta (por ejemplo, pedir que la persona entre con
+    la primera para sumar la segunda) y comprobar qué permite Supabase. Es
+    un cambio del modelo de identidad, que se propone aparte, con su
+    revisión independiente.
