@@ -503,11 +503,13 @@ async function buscarLoGuardado(guardado: Guardado, clave: Request, anotar: (men
 function deLoGuardado(guardada: Response, metodo: string): Response {
   const salida = deLaComunidad(new Response(metodo === "HEAD" ? null : guardada.body, guardada));
   salida.headers.set(ENCABEZADOS.guardada, SALIO_DE_LO_GUARDADO);
-  // Cloudflare devuelve lo guardado con el «Browser Cache TTL» de la zona en
-  // max-age (4 horas, medido el 30-nov-2026), y la primera respuesta, que no pasa
-  // por lo guardado, sale como la marcó la función. El navegador recibe siempre
-  // max-age=0, como la primera, sin depender de un ajuste de la zona: si guardara
-  // la página, lo retirado seguiría a la vista para quien ya la abrió.
+  // Medido el 30-nov-2026 en lo que recibe el navegador: lo que sale de lo guardado
+  // llega con el «Browser Cache TTL» de la zona en max-age (4 horas), y la primera
+  // respuesta, que no pasa por lo guardado, sale como la marcó la función. Se
+  // deduce (Cloudflare no lo documenta) que la zona lo pone en lo que devuelve
+  // cache.match: entonces aquí se puede reponer, y lo confirma «Comprobar». El
+  // navegador recibe siempre max-age=0, como la primera, sin depender de un ajuste
+  // de la zona: si guardara la página, lo retirado seguiría a la vista.
   const marca = S_MAXAGE.exec(guardada.headers.get("cache-control") ?? "");
   salida.headers.set("cache-control", marcaDeLoGuardado(marca === null ? LIMITES_DEL_REPARTIDOR.guardarComoMuchoS : Number(marca[1])));
   return salida;

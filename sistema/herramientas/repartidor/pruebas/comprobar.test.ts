@@ -217,10 +217,22 @@ describe("lo que mira «Comprobar» de la comunidad: el paso 8.6, una por una", 
     assert.match(falla?.visto ?? "", /max-age=14400/);
     assert.match(falla?.queHacer ?? "", /Browser Cache TTL/);
     assert.match(falla?.queHacer ?? "", /Desplegar el repartidor/);
-    // Si también la primera trae otro max-age, no es la zona: el servicio marca mal la página.
+    // Si también la primera trae otro max-age sin salir de lo guardado, no es la zona: el servicio marca mal la página.
     const lasDos = revisarLoGuardado(deLaComunidad(404, { "cache-control": "public, max-age=14400, s-maxage=60" }), deLaZona, pagina);
     assert.doesNotMatch(lasDos?.queHacer ?? "", /Browser Cache TTL/);
     assert.match(lasDos?.queHacer ?? "", /navegador/);
+    // Si las dos salieron de lo guardado (la primera también), sigue siendo la zona, y lo dice.
+    const ambasGuardadas = revisarLoGuardado(deLaZona, deLaZona, pagina);
+    assert.match(ambasGuardadas?.queHacer ?? "", /Browser Cache TTL/);
+    assert.match(ambasGuardadas?.queHacer ?? "", /las dos pedidas salieron de la memoria/);
+    // Sin la marca de lo guardado, o con no-store o sin marca para el navegador, no se culpa a la zona.
+    for (const segunda of [
+      deLaComunidad(404, { "cache-control": "public, max-age=14400, s-maxage=60" }),
+      deLaComunidad(404, { "cache-control": "no-store", [ENCABEZADOS.guardada]: SALIO_DE_LO_GUARDADO }),
+      deLaComunidad(404, { "cache-control": null, [ENCABEZADOS.guardada]: SALIO_DE_LO_GUARDADO }),
+    ]) assert.doesNotMatch(revisarLoGuardado(deLaComunidad(404), segunda, pagina)?.queHacer ?? "", /Browser Cache TTL/);
+    // El consejo no nombra encabezados: eso va en lo visto.
+    for (const encabezado of ENCABEZADOS_QUE_NO_SE_NOMBRAN) assert.ok(!(falla?.queHacer ?? "").toLowerCase().includes(encabezado), encabezado);
   });
 
   it("robots.txt: no a la búsqueda, y la lista de páginas en la dirección de la comunidad", () => {
@@ -379,6 +391,16 @@ describe("«Comprobar» después de publicar", () => {
         return cambiada;
       }),
     }), /navegador guardaría/],
+    ["solo lo que sale de la memoria le dice al navegador que lo guarde (la zona)", () => ({
+      armado: conComunidad,
+      pedir: cambiando(cloudflareDePrueba({ armado: conComunidad, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado() }), async (d, _metodo, r) => {
+        const original = await r();
+        if (d.hostname !== COMUNIDAD || original.headers.get(ENCABEZADOS.guardada) !== SALIO_DE_LO_GUARDADO) return original;
+        const cambiada = new Response(original.body, original);
+        cambiada.headers.set("cache-control", "public, max-age=14400, s-maxage=60");
+        return cambiada;
+      }),
+    }), /Browser Cache TTL.*Desplegar el repartidor/],
     ["el servicio guardó otro origen de la comunidad que el repartidor", () => ({
       armado: conComunidad, pedir: cloudflareDePrueba({ armado: conComunidad, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado({ origen: "https://comunidad.codvisor.test" }) }),
     }), /robots\.txt.*paso 8\.2/],

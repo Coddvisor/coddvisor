@@ -584,7 +584,8 @@ seguir. Es uno de estos casos:
 | «dejó de responder a mitad» | La dirección respondió y después no | Compruebe otra vez en unos minutos; si vuelve a pasar, avise |
 | «la memoria no guarda porque las páginas traen una cookie que pone Supabase» | El Worker que responde es anterior al que quita la cookie de bots de Supabase (`__cf_bm`, `Domain=supabase.co`), o recién se está publicando | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor» |
 | «la memoria no guarda porque las páginas traen una cookie de esta dirección» | Una página igual para todos pone una cookie de Coddvisor: el Worker nunca guarda lo que pone una cookie, a propósito | Avise |
-| Cualquier otra cosa (el `HEAD`, la memoria, el navegador, el aviso del freno) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
+| «le dicen al navegador que las guarde»: «Browser Cache TTL» | Las páginas que salen de la memoria llegan al navegador con las 4 horas que la zona pone por defecto. Lo que se retire seguiría a la vista para quien ya lo abrió | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor». Si después sigue igual, el plan B de «Lo que no está confirmado», abajo |
+| Cualquier otra cosa (el `HEAD`, la memoria, el aviso del freno, o el navegador cuando no es la zona) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
 
 El flujo comprueba la dirección con que se publicó el Worker: si
 `CODDVISOR_COMUNIDAD_ORIGEN` está mal escrita, pide la dirección mal escrita,
