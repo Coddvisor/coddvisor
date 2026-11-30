@@ -314,6 +314,33 @@
     return puedeVerExacta(p) && e && e.ubicacion ? { lat: e.ubicacion.lat, lng: e.ubicacion.lng } : null;
   }
 
+  // ---------- El cambio de local de un negocio ya verificado ----------
+  // Los motivos por los que un cambio de local se revisa antes de mostrarse. Vacío si se puede
+  // aplicar al momento. «nuevo» trae distrito, direccion, tipoLocal y ubicacion (o null).
+  function motivosDeCambioDeLocal(e, nuevo) {
+    if (!verificada(e)) return [];
+    var m = [];
+    if (nuevo.distrito !== e.distrito) m.push('distrito');
+    if (e.ubicacion && nuevo.ubicacion && metrosEntre(e.ubicacion, nuevo.ubicacion) > D.ubicacion.cambioDeLocal.metrosQueSeRevisan) m.push('lejos');
+    if (!conRuc(e) && normalizar(nuevo.direccion) !== normalizar(e.direccion)) m.push('direccion');
+    if (e.tipoLocal && tipoDeLocal(e.tipoLocal).cuidado && !tipoDeLocal(nuevo.tipoLocal).cuidado) m.push('cuidado');
+    return m;
+  }
+  // Pone el local nuevo como el del negocio. Lo anterior queda en su historial (nada se borra)
+  // y los avisos activos que mostraban el local anterior pasan al nuevo.
+  function aplicarCambioDeLocal(e, c, hoy) {
+    var antes = { direccion: e.direccion, distrito: e.distrito, referencia: e.referencia, tipoLocal: e.tipoLocal };
+    e.cambiosDeLocal = (e.cambiosDeLocal || []).concat([{ fecha: hoy, de: antes, a: c.datos, motivos: c.motivos }]);
+    if (e.ubicacion && (!c.ubicacion || c.ubicacion.lat !== e.ubicacion.lat || c.ubicacion.lng !== e.ubicacion.lng)) e.ubicacionesAnteriores = (e.ubicacionesAnteriores || []).concat([{ lat: e.ubicacion.lat, lng: e.ubicacion.lng, hasta: hoy }]);
+    for (var k in c.datos) e[k] = c.datos[k];
+    e.ubicacion = c.ubicacion;
+    estado.avisos.forEach(function (a) {
+      if (a.empresaId !== e.id || a.estado !== 'activo' || !a.lugar || a.lugar.direccion !== antes.direccion) return;
+      a.lugar.direccion = c.datos.direccion; a.lugar.distrito = c.datos.distrito; a.lugar.referencia = c.datos.referencia; a.distrito = c.datos.distrito;
+    });
+    e.cambioDeLocal = null;
+  }
+
   // ---------- Las sugerencias: lo que el negocio escribe cuando no está en la lista ----------
   function claveDeSugerencia(texto) {
     return normalizar(texto).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean).map(function (w) { return w.length > 3 ? w.replace(/(es|s)$/, '') : w; }).join(' ');
@@ -533,5 +560,6 @@
     metrosEntre: metrosEntre, tipoDeLocal: tipoDeLocal, centroDelDistrito: centroDelDistrito, leerUbicacion: leerUbicacion,
     puntoCuadraConDistrito: puntoCuadraConDistrito, sortearZona: sortearZona, zonaPublica: zonaPublica, puedeVerExacta: puedeVerExacta,
     ubicacionExacta: ubicacionExacta, sugerir: sugerir, colaDeSugerencias: colaDeSugerencias,
+    motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
   };
 })();

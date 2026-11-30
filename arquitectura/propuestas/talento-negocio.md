@@ -104,10 +104,19 @@ Lo que **no** se agregó, a propósito:
   dedica el negocio, acota mucho. Por eso la referencia también se oculta.
 - Quien se haga invitar a una entrevista conoce la dirección. Por eso la
   entrevista exige negocio verificado y la empresa decide a quién invita.
-- **Cambiar la dirección después de verificado es un hueco.** Un negocio sin
-  RUC se verificó por su dirección; si la cambia sin que el equipo lo sepa, la
-  verificación ya no vale. Regla propuesta: mover el punto más de 1 km o cambiar
-  de distrito vuelve a poner el negocio «en revisión». No está en el prototipo.
+- **Cambiar el local después de verificado era un hueco, y ya está cubierto.**
+  Un negocio verificado por un local podía pasar a publicar otro. Regla: el
+  cambio **no se muestra hasta que una persona del equipo lo revisa**, y
+  mientras tanto los avisos siguen mostrando el local anterior. Se revisa si
+  cambia de **distrito**, si mueve el punto del mapa **más de 1 km**, si
+  cambia la **dirección** de un negocio sin RUC (se verificó por ella) o si
+  pasa de una **casa** a otro tipo de local (se quita un cuidado). Lo demás
+  (nombre, frase, año, tamaño) cambia al momento. Al aprobarse, los avisos
+  activos que mostraban el local anterior pasan al nuevo y todo queda en el
+  historial; nada se borra. El negocio puede cancelar el cambio. Los umbrales
+  son datos (`ubicacion.cambioDeLocal` en `datos.js`).
+  **Sigue abierto:** cambiar el nombre o el rubro de un negocio verificado
+  también cambia lo que se comprobó; hoy cambia al momento.
 - **Con RUC, falta cotejar el punto con el domicilio fiscal** del padrón de
   SUNAT. Es dato público y gratuito; en el prototipo no hay padrón real.
 

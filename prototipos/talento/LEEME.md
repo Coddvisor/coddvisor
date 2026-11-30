@@ -139,6 +139,12 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     el domicilio). Elija «Otro» en rubro y escriba uno: queda en la cola de
     sugerencias. Como negocio nuevo con RUC, elija el cargo «Administrador»:
     pasa a revisión aunque su DNI figure en SUNAT.
+16. **Cambiar el local de un negocio verificado.** Como Rosa, en «Mi negocio»
+    cambie el distrito a Comas y guarde: el cambio queda «en revisión», el
+    aviso sigue mostrando Los Olivos y el formulario muestra lo que pidió.
+    «Prototipo: el equipo aprueba el cambio» hace de equipo: el aviso pasa al
+    local nuevo. «Cancelar el cambio» lo deja como estaba. Mover el punto
+    menos de 1 km en el mismo distrito se aplica al momento.
 
 ## Qué es simulado
 

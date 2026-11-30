@@ -235,6 +235,18 @@ window.TALENTO_DATOS = {
     metrosParaCambiarLaZona: 150,
     // Un punto a más de esto del centro de su distrito no es de ese distrito.
     kmMaximosDelDistrito: 15,
+    // Un negocio ya verificado que cambia de local no lo muestra hasta que una persona del
+    // equipo lo revise: sin esto, se verifica un local y se publica otro. Mientras tanto se
+    // sigue mostrando el anterior. Lo demás (nombre, frase, año) cambia al momento.
+    cambioDeLocal: {
+      metrosQueSeRevisan: 1000,
+      motivos: {
+        distrito: 'Cambió de distrito.',
+        lejos: 'Movió el punto del mapa más de 1 km.',
+        direccion: 'Cambió la dirección, y su negocio se verificó por esa dirección.',
+        cuidado: 'Pasó de una casa a otro tipo de local: se quita un cuidado.',
+      },
+    },
     // Perú, para descartar puntos fuera del país al leer un enlace.
     caja: { latMin: -18.5, latMax: 0.2, lngMin: -81.5, lngMax: -68.5 },
     // Desde qué etapa de la postulación se ve la dirección exacta y la referencia.

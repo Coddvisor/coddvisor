@@ -131,6 +131,12 @@
   // quien postula de los avisos falsos.
   function bloqueVerificacion(e) {
     var v = e.verificacion;
+    if (e.cambioDeLocal && !enMiNegocio()) return avisoCambioDeLocal(e) + bloqueVerificacionBase(e);
+    return bloqueVerificacionBase(e);
+  }
+  function enMiNegocio() { return location.hash.indexOf('#/empresa/datos') === 0; }
+  function bloqueVerificacionBase(e) {
+    var v = e.verificacion;
     if (A.verificada(e)) {
       if (e.verificacionPendiente) return '<div class="caja-aviso info"><span aria-hidden="true">⏳</span><div><p>Estamos revisando su RUC. Mientras tanto sigue publicando como negocio revisado.</p>' + botonAprobar() + '</div></div>';
       if (A.conRuc(e)) return '';
@@ -926,7 +932,7 @@
     var l = leerPuntoDelFormulario(f), tipo = valores(f, 'tipoLocal')[0] || 'calle';
     if (l.vacio) { zonaEnCurso = null; return { estado: '', mapa: '<p class="nota" style="margin:0">Si deja la ubicación, quien mira sus avisos ve una zona del mapa, nunca su puerta. Es opcional.</p>' }; }
     if (l.error) { zonaEnCurso = null; return { estado: '<span class="etiqueta etiqueta-error">' + h(l.error) + '</span>', mapa: '' }; }
-    var previa = zonaEnCurso || (e && e.ubicacion ? e.ubicacion : null);
+    var previa = zonaEnCurso || (e && e.cambioDeLocal ? e.cambioDeLocal.ubicacion : e && e.ubicacion) || null;
     var z = A.sortearZona(l.punto, tipo, previa);
     zonaEnCurso = { lat: l.punto.lat, lng: l.punto.lng, zona: z };
     var m = A.metrosEntre(l.punto, z);
@@ -1001,21 +1007,32 @@
       }).join('') + '</div><p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('escudo') + h(D.quienVe.soloEquipo) + '</p>';
   }
 
+  // El cambio de local que espera al equipo: qué se pidió, por qué se revisa y qué se muestra mientras tanto.
+  function avisoCambioDeLocal(e) {
+    var c = e && e.cambioDeLocal;
+    if (!c) return '';
+    return '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><div><p><strong>Estamos revisando el cambio de su local.</strong> Mientras tanto, sus avisos siguen mostrando ' + h(e.distrito) + ' y el local de antes. Lo revisamos porque su negocio ya está verificado y un local nuevo cambia lo que comprobamos.</p>' +
+      '<ul class="lista-check">' + c.motivos.map(function (m) { return '<li>' + icono('check') + h(D.ubicacion.cambioDeLocal.motivos[m]) + '</li>'; }).join('') + '</ul>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="aprobar-cambio-local">Prototipo: el equipo aprueba el cambio</button><button class="boton-texto" type="button" data-accion="cancelar-cambio-local">Cancelar el cambio</button></div></div></div>';
+  }
+
   function vistaDatosEmpresa() {
     var s = sesion();
     if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
     var e = s.empresa || { nombre: '', rubro: '', distrito: '', direccion: '', referencia: '', descripcion: '', verificacion: null };
     var nuevo = !s.empresa;
+    // Si hay un cambio de local esperando al equipo, el formulario muestra lo que se pidió.
+    var v = e.cambioDeLocal ? Object.assign({}, e, e.cambioDeLocal.datos, { ubicacion: e.cambioDeLocal.ubicacion }) : e;
     var verificar = pideVerificar(s.empresa);
-    var tipo = e.tipoLocal || 'calle';
-    var d = { nombre: e.nombre, rubro: e.rubro, rubroTexto: e.rubroTexto || '', distrito: e.distrito, descripcion: e.descripcion || '', desde: e.desde || '', tamano: e.tamano || '', tipoLocal: nuevo ? '' : tipo, verificacion: verificar ? null : e.verificacion };
+    var tipo = v.tipoLocal || 'calle';
+    var d = { nombre: e.nombre, rubro: e.rubro, rubroTexto: e.rubroTexto || '', distrito: v.distrito, descripcion: e.descripcion || '', desde: e.desde || '', tamano: e.tamano || '', tipoLocal: nuevo ? '' : tipo, verificacion: verificar ? null : e.verificacion };
     var ultimo = s.empresa ? E().avisos.filter(function (a) { return a.empresaId === e.id && a.estado === 'activo'; })[0] : null;
     zonaEnCurso = null;
     function titulo(icon, texto, extra) { return '<h2 class="titulo-seccion">' + icono(icon) + h(texto) + (extra || '') + '</h2>'; }
     var seccionVerif = verificar ? seccionVerificar(e)
       : bloqueVerificacion(e) + queRevisamos(e, true) +
         (A.verificada(e) && !A.conRuc(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="registrar-ruc">Ya tengo RUC: registrarlo</button></p>' : '');
-    var textoPunto = e.ubicacion ? e.ubicacion.lat.toFixed(6) + ', ' + e.ubicacion.lng.toFixed(6) : '';
+    var textoPunto = v.ubicacion ? v.ubicacion.lat.toFixed(6) + ', ' + v.ubicacion.lng.toFixed(6) : '';
     var anios = new Date().getFullYear();
     var html = '<div class="rejilla-2 lado-al-final">' +
       '<div class="cabeza aviso-cabeza"><span id="negocio-avatar">' + avatar(e.nombre || '?', true) + '</span><div><h1 style="margin:0">' + (nuevo ? 'Cuéntenos de su negocio' : 'Mi negocio') + '</h1>' +
@@ -1030,15 +1047,15 @@
       '<div class="campo ancho-total" style="margin:0"><label for="ex">En una frase, ¿cómo es su negocio? <span class="nota">(opcional)</span></label>' +
       '<textarea id="ex" name="descripcion" maxlength="' + LARGO_FRASE_NEGOCIO + '" rows="2" placeholder="Por ejemplo: panadería de barrio con veinte años en la zona.">' + h(e.descripcion) + '</textarea>' +
       '<p class="nota" style="margin:var(--espacio-1) 0 0;text-align:right">Le quedan <span id="negocio-largo">' + (LARGO_FRASE_NEGOCIO - (e.descripcion || '').length) + '</span> letras</p></div></div></section>' +
-      '<section class="tarjeta">' + titulo('pin', 'Su local') +
+      '<section class="tarjeta">' + titulo('pin', 'Su local') + avisoCambioDeLocal(e) +
       '<div class="campo"><span class="rotulo">¿Cómo es su local?</span><div class="caminos">' + D.tiposDeLocal.map(function (t) {
         return '<label class="camino"><input type="radio" name="tipoLocal" value="' + t.clave + '"' + (!nuevo && t.clave === tipo ? ' checked' : nuevo && t.clave === 'calle' ? ' checked' : '') + '><span><strong>' + h(t.texto) + '</strong><span class="nota">' + h(t.nota) + '</span></span></label>';
       }).join('') + '</div></div>' +
       '<div id="local-cuidado"' + (A.tipoDeLocal(tipo).cuidado && !nuevo ? '' : ' hidden') + '><div class="caja-aviso atencion"><span aria-hidden="true">🏠</span><p>Un negocio en una casa se cuida más, por usted y por quien va: la zona del mapa es más amplia y la primera entrevista se hace en un lugar público o por videollamada.</p></div></div>' +
       '<div class="campos-dos">' +
-      '<div class="campo"><label for="edir">Dirección</label><input id="edir" name="direccion" type="text" maxlength="120" autocomplete="street-address" placeholder="Av. Los Trigales 245" value="' + h(e.direccion || '') + '"></div>' +
-      '<div class="campo"><label for="ed">Distrito</label><select id="ed" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (x) { return '<option' + (e.distrito === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="campo ancho-total" style="margin:0"><label for="eref">Referencia <span class="nota">(opcional)</span></label><input id="eref" name="referencia" type="text" maxlength="120" placeholder="Frente al parque" value="' + h(e.referencia || '') + '"></div>' +
+      '<div class="campo"><label for="edir">Dirección</label><input id="edir" name="direccion" type="text" maxlength="120" autocomplete="street-address" placeholder="Av. Los Trigales 245" value="' + h(v.direccion || '') + '"></div>' +
+      '<div class="campo"><label for="ed">Distrito</label><select id="ed" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (x) { return '<option' + (v.distrito === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo ancho-total" style="margin:0"><label for="eref">Referencia <span class="nota">(opcional)</span></label><input id="eref" name="referencia" type="text" maxlength="120" placeholder="Frente al parque" value="' + h(v.referencia || '') + '"></div>' +
       '<div class="campo ancho-total" style="margin:0"><label for="eubi">Ubicación en Google Maps <span class="nota">(opcional)</span></label><input id="eubi" name="ubicacion" type="text" autocomplete="off" placeholder="Pegue el enlace largo o las coordenadas: -11.9684, -77.0716" value="' + h(textoPunto) + '">' +
       '<div id="ubic-estado" class="separado-chico"></div>' +
       '<details class="nota"><summary>¿Cómo la consigo?</summary><p style="margin:var(--espacio-1) 0 0">En Google Maps, mantenga apretado el lugar de su local. Abajo aparecen dos números (las coordenadas): cópielos y péguelos aquí. También sirve el enlace largo de la barra del navegador. Si copia un enlace corto (maps.app.goo.gl), ábralo primero y copie el largo.</p></details></div></div>' +
@@ -1047,7 +1064,7 @@
       '<div class="error-campo" data-error hidden></div>' +
       '<div><button class="boton" type="submit">' + (nuevo ? 'Guardar y verificar' : verificar ? 'Guardar y verificar' : 'Guardar cambios') + '</button></div></form>' +
       '<aside class="lado pila"><section class="tarjeta"><p class="ojo">Así ven su negocio los postulantes</p><div id="negocio-ficha">' + fichaNegocio(d, s.empresa) + '</div></section>' +
-      '<section class="tarjeta"><div id="negocio-mapa">' + (e.ubicacion ? '' : '<p class="nota" style="margin:0">Si deja la ubicación, quien mira sus avisos ve una zona del mapa, nunca su puerta. Es opcional.</p>') + '</div></section>' +
+      '<section class="tarjeta"><div id="negocio-mapa">' + (v.ubicacion ? '' : '<p class="nota" style="margin:0">Si deja la ubicación, quien mira sus avisos ve una zona del mapa, nunca su puerta. Es opcional.</p>') + '</div></section>' +
       '<section class="tarjeta"><h3 style="margin-top:0">Qué ve cada persona, y cuándo</h3>' + tablaQuienVe() + '</section>' +
       (ultimo ? '<div><p class="ojo">Uno de sus avisos, en la lista</p>' + tarjetaAviso(ultimo, s) + '</div>' : '') +
       colaDeSugerenciasPrototipo() +
@@ -1734,6 +1751,18 @@
       render();
       flotante('El equipo aprobó su negocio. Ya puede publicar.');
     },
+    'aprobar-cambio-local': function () {
+      var e = sesion().empresa;
+      A.cambiar(function (est) { A.aplicarCambioDeLocal(e, e.cambioDeLocal, est.hoy); });
+      render();
+      flotante('El equipo aprobó el cambio. Su aviso ya muestra el local nuevo.');
+    },
+    'cancelar-cambio-local': function () {
+      var e = sesion().empresa;
+      A.cambiar(function () { e.cambioDeLocal = null; });
+      render();
+      flotante('Cancelamos el cambio. Sigue el local de antes.');
+    },
     'registrar-ruc': function () { registrandoRuc = true; render(); },
     'cancelar-ruc': function () { registrandoRuc = false; render(); },
     paso: function (el) { borrador.paso = Number(el.getAttribute('data-paso')); guardarBorrador(); render(); },
@@ -1897,16 +1926,29 @@
           mensaje = 'Recibimos sus datos. Una persona del equipo los revisa.';
         }
       }
+      var enRevisionElLocal = false;
       A.cambiar(function (est) {
         var emp = s.empresa;
         if (!emp) {
           emp = { id: A.nuevoId('e'), cuentaId: s.cuenta.id, verificacion: null, historico: { total: 0, respondidas: 0, dias: 0 } };
           est.empresas.push(emp);
         }
-        for (var k in datos) emp[k] = datos[k];
-        // Nada se borra: si quita o cambia el punto, el anterior queda en su historial.
-        if (emp.ubicacion && (!ubicacion || ubicacion.lat !== emp.ubicacion.lat || ubicacion.lng !== emp.ubicacion.lng)) emp.ubicacionesAnteriores = (emp.ubicacionesAnteriores || []).concat([{ lat: emp.ubicacion.lat, lng: emp.ubicacion.lng, hasta: est.hoy }]);
-        emp.ubicacion = ubicacion;
+        // El local de un negocio ya verificado, si cambia de verdad, espera al equipo y no se
+        // muestra; lo demás (nombre, frase, año) cambia al momento.
+        var local = { direccion: datos.direccion, distrito: datos.distrito, referencia: datos.referencia, tipoLocal: datos.tipoLocal };
+        var motivos = A.motivosDeCambioDeLocal(emp, { distrito: datos.distrito, direccion: datos.direccion, tipoLocal: datos.tipoLocal, ubicacion: ubicacion });
+        if (motivos.length) {
+          emp.cambioDeLocal = { fecha: est.hoy, motivos: motivos, datos: local, ubicacion: ubicacion };
+          enRevisionElLocal = true;
+          for (var k0 in local) delete datos[k0];
+          for (var k1 in datos) emp[k1] = datos[k1];
+        } else {
+          for (var k in datos) emp[k] = datos[k];
+          // Nada se borra: si quita o cambia el punto, el anterior queda en su historial.
+          if (emp.ubicacion && (!ubicacion || ubicacion.lat !== emp.ubicacion.lat || ubicacion.lng !== emp.ubicacion.lng)) emp.ubicacionesAnteriores = (emp.ubicacionesAnteriores || []).concat([{ lat: emp.ubicacion.lat, lng: emp.ubicacion.lng, hasta: est.hoy }]);
+          emp.ubicacion = ubicacion;
+          emp.cambioDeLocal = null;
+        }
         sugerencias.forEach(function (x) { A.sugerir(x[0], x[1], emp.id); });
         if (!verif) return;
         // Nada se borra: la verificación anterior queda en el historial del negocio.
@@ -1916,6 +1958,7 @@
         emp.verificacionPendiente = null;
       });
       verifCelular = null; registrandoRuc = false; zonaEnCurso = null;
+      if (enRevisionElLocal) mensaje = 'Guardamos sus datos. El cambio de local lo revisa una persona del equipo; mientras tanto se sigue mostrando el de antes.';
       flotante(mensaje);
       ir(nuevo && verif && verif.estado === 'verificada' ? '/empresa/publicar' : '/empresa');
     },
