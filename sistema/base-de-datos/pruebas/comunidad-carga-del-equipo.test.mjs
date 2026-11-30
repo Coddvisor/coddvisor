@@ -465,17 +465,21 @@ describe('la copia de las preguntas de las guías', () => {
     assert.equal(await codigo(() => recibir({ id: p.id }, { firma: firmar('comunidad_publicar', camposDeRecibir(p)) })), FIRMA_INVALIDA);
   });
 
-  test('lo que el sitio ya no publica sale de circulación con su respuesta, sus textos a lo reservado, y no vuelve', async () => {
+  test('lo que el sitio ya no publica sale de circulación con su respuesta, sin dejar texto ni firma en la comunidad, y no vuelve', async () => {
+    // El sitio guarda el original bloqueado y lo borra a su plazo (aviso de privacidad,
+    // «Cuánto tiempo los guardamos»; migración 20261129230000): aquí no queda nada.
     const p = await recibir();
     const [r] = await respuestasDe(p.aporte);
+    assert.deepEqual(firmaDe(await aporte(p.aporte)), ['Rosa', 'duena', 'bodega', 'arequipa', '2-5']);
     await quitar(p.id);
     const q = await aporte(p.aporte);
     const despues = await aporte(r.id);
     assert.deepEqual([q.texto, despues.texto], [null, null]);
+    assert.deepEqual(firmaDe(q), [null, null, null, null, null], 'ni su firma');
     assert.notEqual(despues.retirado_en, null, 'la respuesta del equipo también sale');
     assert.deepEqual((await filasDelHilo(p.aporte)).map((h) => h.esta_en_circulacion), [false]);
-    assert.deepEqual((await leer('select texto from comunidad.texto_retirado where aporte_id = any($1::uuid[]) order by texto', [[p.aporte, r.id]])).map((x) => x.texto).sort(),
-      [DEL_SITIO.texto, DEL_SITIO.respuesta].sort());
+    assert.deepEqual(await leer('select texto from comunidad.texto_retirado where aporte_id = any($1::uuid[])', [[p.aporte, r.id]]), [],
+      'ni en lo reservado');
     await quitar(p.id);
     await recibir({ id: p.id, texto: 'Ahora sin nada personal, ¿qué pasa con mi ayudante?', cambiadaMs: Date.now() });
     assert.equal((await aporte(p.aporte)).texto, null, 'si el sitio la vuelve a publicar, la copia no la resucita');
@@ -655,7 +659,7 @@ describe('una corrección del sitio que no entra', () => {
     assert.equal((await copiaDe(p.id)).quitada, true);
   });
 
-  test('lo que salió guardando su texto no vuelve nunca a circulación', async () => {
+  test('lo que el sitio quitó, y lo que salió guardando su texto, no vuelve nunca a circulación', async () => {
     const p = await recibir();
     await quitar(p.id);
     assert.equal(await codigo(() => comoLaComunidad(() => db.query('select comunidad.volver_a_circulacion($1, $2)', [p.aporte, SIN_DNI]))), CARGA_INVALIDA);

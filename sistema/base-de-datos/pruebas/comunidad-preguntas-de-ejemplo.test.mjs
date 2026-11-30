@@ -15,7 +15,7 @@ import { contenidoInicial } from '../../herramientas/comunidad/contenido-inicial
 import { guiasDelSitio } from '../../herramientas/comunidad/guias-del-sitio.mjs';
 import { crearBase } from '../verificador/base.mjs';
 
-// Las que la migración 20261129230000 corrigió (sunat-04, 08 y 10) o pasó a citar la guía del
+// Las que la migración 20261130010000 corrigió (sunat-04, 08 y 10) o pasó a citar la guía del
 // IGV verificada el 29-nov (sunat-09, finanzas-02 y 05): cada una con su segunda edición.
 const CORREGIDAS_EL_29_NOV = ['sunat-04', 'sunat-08', 'sunat-09', 'sunat-10', 'finanzas-02', 'finanzas-05'];
 

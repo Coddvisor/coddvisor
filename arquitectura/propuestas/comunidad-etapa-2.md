@@ -244,8 +244,11 @@ se escriba recién con la etapa 4.
   equipo no dependen de eso.
 - **Lo cumple el servicio para leer.** Sin la fila de leer, cada página dice que
   la comunidad abre pronto y le pide a Google que no la guarde.
-- **Qué se lee al terminar la etapa 2**: las preguntas de ejemplo (87 al 28-nov) y las
-  preguntas de las guías, con la respuesta del equipo. No se ve «Entrar» ni nada
+- **Qué se lee al terminar la etapa 2**: las 94 preguntas de ejemplo, con la
+  respuesta del equipo y «Sale de». Las preguntas de las guías se suman cuando se
+  encienda su copia (abajo, «Antes de encender la copia de las guías»): la
+  fundadora decidió el 29-nov-2026 abrir solo con los ejemplos («Sí, solo
+  ejemplos»), y la copia queda sin configurar hasta que exista la empresa. No se ve «Entrar» ni nada
   para escribir. Cada página invita a preguntar en las guías, con «Haga su
   pregunta», que sigue funcionando como hoy hasta la etapa 4.
 - **Lo que lee Google**: cada página va armada en el HTML, con su título, su
@@ -257,16 +260,11 @@ fundadora y de «Antes de abrir: lo mínimo» en
 [comunidad-normas.md](comunidad-normas.md), revisado contra
 [comunidad-riesgos-legales.md](comunidad-riesgos-legales.md):
 
-1. La fundadora aprueba las respuestas de ejemplo, y un contador revisa las de
-   SUNAT y planilla.
-2. **Las copias de respaldo semanales** (reglamento de datos, art. 51.1). Aplican
-   desde que la base guarda datos personales, y la comunidad guardará las firmas
-   de las preguntas de las guías.
-3. **El banco de datos inscrito y el envío a Brasil comunicado** (arts. 42.1 y
-   21.2). Las firmas de las guías pasan de la base del sitio a la del sistema: es
-   un banco de datos nuevo o uno que cambia. Los pasos y el texto de cada campo
-   están en [banco-de-datos-personales.md](banco-de-datos-personales.md): el
-   envío a Brasil va dentro del mismo formulario.
+1. La fundadora aprueba las respuestas de ejemplo (hecho: la #164, el 29-nov-2026,
+   con SUNAT y planilla revisadas y «Revísela con su contador», sin esperar a un
+   contador).
+2. *(Pasó a «Antes de encender la copia de las guías», abajo.)*
+3. *(Pasó a «Antes de encender la copia de las guías», abajo.)*
 4. **El aviso de privacidad del sitio** dice que las preguntas de las guías se
    muestran también en la comunidad, y dónde.
 5. **Una corrección del sitio, con su propia solicitud**: que sus funciones
@@ -279,6 +277,22 @@ fundadora y de «Antes de abrir: lo mínimo» en
    para abrir solo para leer, se suma.
 7. **El plan de Workers** (sección 1) y la dirección `comunidad.coddvisor.com`
    conectada (sección 18).
+
+**Antes de encender la copia de las guías.** Abrir para leer con solo los
+ejemplos no copia nada de nadie: las preguntas de ejemplo son textos del equipo.
+La copia trae a la base del sistema las firmas de las preguntas de las guías, y
+eso pide antes (decisión de la fundadora del 29-nov-2026):
+
+- **Las copias de respaldo semanales** (reglamento de datos, art. 51.1). Aplican
+  desde que la base guarda datos personales, y la comunidad guardará las firmas
+  de las preguntas de las guías. Era el punto 2.
+- **El banco de datos inscrito y el envío a Brasil comunicado** (arts. 42.1 y
+  21.2). Las firmas de las guías pasan de la base del sitio a la del sistema: es
+  un banco de datos nuevo o uno que cambia. Los pasos y el texto de cada campo
+  están en [banco-de-datos-personales.md](banco-de-datos-personales.md): el
+  envío a Brasil va dentro del mismo formulario. Era el punto 3.
+- Las correcciones de la copia en `main` (la #163 y las que la siguen) y sus dos
+  variables (`sistema/herramientas/desplegar/LEEME.md`).
 
 Las normas y los términos no se aceptan para leer: se aceptan al entrar, en la
 etapa 4.
