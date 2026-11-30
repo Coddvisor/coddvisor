@@ -63,16 +63,17 @@ hay promociones.
   no verificada). Un aviso de estado de una postulación propia no debería ser
   publicidad.
 
-## Lo que queda por decidir
+## Lo que quedó decidido y lo que falta
 
 1. **¿Qué se hace con la persona sin correo?** Recomendación: la salida 2
    (notificaciones del navegador) junto con la 3 en la primera versión.
-2. **¿Se quita el botón «Escribir por WhatsApp» del negocio a la persona?** No
-   es un aviso sino una conversación fuera de Talento. La investigación de
-   fraude encontró que casi todas las estafas laborales sacan la conversación a
-   mensajería privada. Recomendación: dejarlo apagado por defecto y que solo
-   exista si la persona lo autoriza, como ya dice la propuesta, y revisarlo con
-   las primeras denuncias.
-3. **El botón «avisar por WhatsApp a alguien de confianza»** antes de una
-   entrevista es de seguridad y lo envía la propia persona, no Talento. Se
-   queda.
+2. **Se quitó el botón «Escribir por WhatsApp»** del negocio a la persona, y
+   con él la casilla del perfil que lo autorizaba. La conversación queda dentro
+   de Talento (decidido el 30-nov-2026). Es también una defensa: la
+   investigación de fraude halló que casi todas las estafas laborales sacan la
+   conversación a mensajería privada. El celular de la persona ya no lo ve la
+   empresa; sirve para entrar y recuperar la cuenta.
+3. **Se quedan dos botones que abren WhatsApp** y los envía quien los toca, no
+   Talento: «avisar a alguien de confianza» antes de una entrevista (seguridad
+   de la persona) y «compartir el aviso» del negocio. No son avisos ni
+   conversación de Talento.

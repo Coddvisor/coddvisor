@@ -36,6 +36,7 @@ siendo útil.
 | Dato | Se pide | Quién lo ve |
 |---|---|---|
 | Nombre, rubro, frase | Sí (la frase es opcional) | Todos |
+| Cuántas personas piensa contratar este año (rangos) | Opcional | Solo el equipo. Sirve para sugerir el plan y para notar al negocio que dice contratar poco y publica mucho |
 | Año de inicio y tamaño en rangos («4 a 10 personas») | Opcional | Todos. Muestran que el negocio existe hace tiempo; nunca la cifra exacta |
 | Distrito y tipo de local | Sí | Todos |
 | **Zona aproximada en el mapa** | Opcional | Todos |

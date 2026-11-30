@@ -27,7 +27,7 @@ queda esperando una respuesta que no llega.
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
-| **Chat interno y WhatsApp** | El chat se abre cuando la empresa marca ♥. WhatsApp, solo si la persona lo autoriza |
+| **Chat interno, sin WhatsApp** | El chat se abre cuando la empresa marca ♥. La conversación queda dentro de Talento. Cambió el 30-nov-2026: antes, WhatsApp si la persona lo autorizaba |
 | **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google o con el celular y un código. El CV es un añadido opcional |
 | **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango, y si es al mes, por día o por hora |
 
@@ -95,7 +95,7 @@ un diferenciador.
    - nombre y distrito;
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
      botones;
-   - su celular, y si autoriza WhatsApp;
+   - su celular (sirve para entrar; la empresa no lo ve);
    - su CV, si lo tiene.
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no

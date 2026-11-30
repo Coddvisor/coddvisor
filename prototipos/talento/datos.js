@@ -30,7 +30,7 @@ window.TALENTO_DATOS = {
     {
       clave: 'gratis', nombre: 'Gratis', precioMensual: 0, publicacionesPorMes: 3, personas: 1,
       para: 'Para quien contrata de vez en cuando.',
-      incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat y WhatsApp con los postulantes', 'Una persona revisa los postulantes'],
+      incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat con los postulantes', 'Una persona revisa los postulantes'],
     },
     {
       clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 12, personas: 3,
@@ -202,6 +202,16 @@ window.TALENTO_DATOS = {
   rubros: ['Bodega o minimarket', 'Panadería', 'Restaurante o pollería', 'Cafetería', 'Ferretería', 'Lavandería', 'Taller', 'Tienda de ropa', 'Botica o farmacia', 'Peluquería o barbería', 'Librería o bazar', 'Transporte o reparto', 'Construcción', 'Colegio o academia', 'Oficina o servicios', 'Otro'],
   rubroOtro: 'Otro',
 
+  // Cuántas personas piensa contratar el negocio este año. Es privado (solo lo ve el equipo) y
+  // sirve para sugerirle un plan y para notar un negocio que dice contratar poco y publica mucho.
+  // «avisosAlMes» es una estimación gruesa: un aviso puede traer varias vacantes.
+  contratacionesAlAnio: [
+    { texto: '1 a 5 personas', avisosAlMes: 1 },
+    { texto: '6 a 15 personas', avisosAlMes: 1 },
+    { texto: '16 a 40 personas', avisosAlMes: 3 },
+    { texto: 'Más de 40 personas', avisosAlMes: 5 },
+  ],
+
   // Cuántas personas trabajan hoy en el negocio. Se muestra en rangos: nunca la cifra.
   tamanos: ['1 a 3 personas', '4 a 10 personas', '11 a 50 personas', 'Más de 50 personas'],
 
@@ -267,7 +277,7 @@ window.TALENTO_DATOS = {
       { dato: 'Dirección exacta y referencia', ve: [false, false, true] },
       { dato: 'El punto exacto en el mapa', ve: [false, false, true] },
     ],
-    soloEquipo: 'Solo lo ve el equipo de Coddvisor: su DNI, su celular, su correo y, si su RUC empieza con 10, el RUC (lleva su DNI dentro).',
+    soloEquipo: 'Solo lo ve el equipo de Coddvisor: su DNI, su celular, su correo, cuántas personas piensa contratar este año y, si su RUC empieza con 10, el RUC (lleva su DNI dentro).',
   },
 
   // Lo que el sistema ofrece cuando el negocio no encuentra su rubro o su cargo. Se agrupa lo

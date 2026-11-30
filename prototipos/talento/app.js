@@ -624,7 +624,7 @@
   var cvEnEdicion;
   function datosDelPerfil(f) {
     return {
-      nombre: f.nombre.value.trim(), distrito: f.distrito.value, celular: f.celular.value.replace(/\D/g, ''), whatsapp: f.whatsapp.checked,
+      nombre: f.nombre.value.trim(), distrito: f.distrito.value, celular: f.celular.value.replace(/\D/g, ''),
       oficios: valores(f, 'oficios'), estudios: valores(f, 'estudios')[0] || '', experiencia: valores(f, 'experiencia')[0] || '', disponibilidad: valores(f, 'disponibilidad'),
     };
   }
@@ -646,13 +646,12 @@
       '<div class="fila" style="margin:var(--espacio-3) 0">' + (d.estudios ? '<span class="etiqueta">' + icono('birrete') + h(estudiosTexto(d.estudios)) + '</span>' : '') +
       (d.experiencia ? '<span class="etiqueta">' + icono('maletin') + h(experiencia(d.experiencia)) + '</span>' : '') +
       d.disponibilidad.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' +
-      '<p class="nota" style="margin:0">Busca: ' + h(d.oficios.length ? d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ') : 'elija al menos un trabajo') + '</p>' +
-      (d.whatsapp ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('chat') + 'Acepta que le escriban por WhatsApp cuando lo marquen con ♥</p>' : '');
+      '<p class="nota" style="margin:0">Busca: ' + h(d.oficios.length ? d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ') : 'elija al menos un trabajo') + '</p>';
   }
   // Un CV armado con el perfil: lo que ven las empresas cuando la persona no sube uno.
   function cvArmado(d) {
     function seccion(t, v) { return v ? '<section><h4>' + h(t) + '</h4><p>' + h(v) + '</p></section>' : ''; }
-    return '<article class="hoja-cv" aria-label="CV armado con su perfil"><header><h3>' + h(d.nombre || 'Su nombre') + '</h3><p>' + h(d.distrito || 'Su distrito') + (d.whatsapp && d.celular ? ', WhatsApp ' + h(d.celular) : '') + '</p></header>' +
+    return '<article class="hoja-cv" aria-label="CV armado con su perfil"><header><h3>' + h(d.nombre || 'Su nombre') + '</h3><p>' + h(d.distrito || 'Su distrito')  + '</p></header>' +
       seccion('Busca trabajo de', d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) +
       seccion('Estudios', d.estudios ? estudiosTexto(d.estudios) : '') +
       seccion('Experiencia', d.experiencia ? experiencia(d.experiencia) : '') +
@@ -711,10 +710,10 @@
   function vistaPerfil(consulta) {
     var s = sesion();
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
-    var p = s.postulante || { nombre: s.cuenta.metodo === 'celular' ? '' : s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', whatsapp: false, cv: null };
+    var p = s.postulante || { nombre: s.cuenta.metodo === 'celular' ? '' : s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', cv: null };
     var nuevo = !s.postulante;
     var cv = cvVigente(s.postulante);
-    var d = { nombre: p.nombre, distrito: p.distrito, celular: p.celular || '', whatsapp: p.whatsapp, oficios: p.oficios, estudios: p.estudios || '', experiencia: p.experiencia || '', disponibilidad: p.disponibilidad };
+    var d = { nombre: p.nombre, distrito: p.distrito, celular: p.celular || '', oficios: p.oficios, estudios: p.estudios || '', experiencia: p.experiencia || '', disponibilidad: p.disponibilidad };
     function titulo(icon, texto, extra) { return '<h2 class="titulo-seccion">' + icono(icon) + h(texto) + (extra || '') + '</h2>'; }
     return '<div class="rejilla-2 lado-al-final">' +
       '<div class="cabeza aviso-cabeza"><span id="perfil-avatar">' + avatar(p.nombre || '?', true) + '</span><div><h1 style="margin:0">' + (nuevo ? 'Su perfil rápido' : 'Mi perfil') + '</h1><p class="ayuda" style="margin:0">' +
@@ -723,8 +722,7 @@
       '<section class="tarjeta">' + titulo('usuarios', 'Sus datos') + '<div class="campos-dos">' +
       '<div class="campo"><label for="nombre">Su nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(p.nombre) + '"></div>' +
       '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (x) { return '<option' + (p.distrito === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"></div>' +
-      '<label class="check" style="align-self:end"><input type="checkbox" name="whatsapp"' + (p.whatsapp ? ' checked' : '') + '> Que las empresas que me marquen ♥ puedan escribirme por WhatsApp</label></div></section>' +
+      '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"><p class="nota" style="margin:var(--espacio-1) 0 0">No lo ve la empresa: sirve para entrar y recuperar su cuenta. Las empresas le escriben por el chat de Talento.</p></div></div></section>' +
       '<section class="tarjeta">' + titulo('maletin', 'Qué trabajo busca') +
       '<div class="campo">' + chips('oficios', D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return { clave: o.clave, texto: o.nombre }; }), p.oficios) + '</div>' +
       '<div class="campo" style="margin:0"><span class="rotulo">¿Cuándo puede trabajar?</span>' + chips('disponibilidad', D.disponibilidades, p.disponibilidad) + '</div></section>' +
@@ -1090,6 +1088,7 @@
       '<div class="campo ancho-total" id="rubro-otro"' + (e.rubro === D.rubroOtro ? '' : ' hidden') + ' style="margin:0"><label for="ero">¿A qué se dedica, entonces?</label><input id="ero" name="rubroOtro" type="text" maxlength="60" placeholder="Por ejemplo: venta de mascotas" value="' + h(e.rubroTexto || '') + '"><p class="nota" style="margin:var(--espacio-1) 0 0">Lo anotamos para sumarlo a la lista si lo piden otros negocios.</p></div>' +
       '<div class="campo"><label for="ea">Desde qué año <span class="nota">(opcional)</span></label><input id="ea" name="desde" type="text" inputmode="numeric" maxlength="4" placeholder="' + (anios - 10) + '" value="' + h(e.desde || '') + '"></div>' +
       '<div class="campo"><label for="et">¿Cuántas personas trabajan? <span class="nota">(opcional)</span></label><select id="et" name="tamano"><option value="">Prefiero no decirlo</option>' + D.tamanos.map(function (t) { return '<option' + (e.tamano === t ? ' selected' : '') + '>' + h(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo ancho-total" style="margin:0"><label for="ec">¿Cuántas personas piensa contratar este año? <span class="nota">(opcional)</span></label><select id="ec" name="contrataciones"><option value="">Prefiero no decirlo</option>' + D.contratacionesAlAnio.map(function (t) { return '<option' + (e.contrataciones === t.texto ? ' selected' : '') + '>' + h(t.texto) + '</option>'; }).join('') + '</select><p class="nota" style="margin:var(--espacio-1) 0 0">Solo lo vemos nosotros. Sirve para sugerirle el plan que le conviene.</p></div>' +
       '<div class="campo ancho-total" style="margin:0"><label for="ex">En una frase, ¿cómo es su negocio? <span class="nota">(opcional)</span></label>' +
       '<textarea id="ex" name="descripcion" maxlength="' + LARGO_FRASE_NEGOCIO + '" rows="2" placeholder="Por ejemplo: panadería de barrio con veinte años en la zona.">' + h(e.descripcion) + '</textarea>' +
       '<p class="nota" style="margin:var(--espacio-1) 0 0;text-align:right">Le quedan <span id="negocio-largo">' + (LARGO_FRASE_NEGOCIO - (e.descripcion || '').length) + '</span> letras</p></div></div></section>' +
@@ -1158,6 +1157,7 @@
 
   // ---------- Planes ----------
   var avisosCalculadora = 5;
+  var calculadoraTocada = false;
   // Cuánto pagaría con cada opción si publica «n» avisos al mes. Un solo dato por barra
   // (el costo), así que un solo tono: la opción que conviene en azul y las demás en gris.
   function filasCalculadora(n) {
@@ -1194,6 +1194,9 @@
     if (s.papel !== 'empresa') { ir('/entrar/empresa'); return ''; }
     if (!s.empresa) { ir('/empresa/datos'); return ''; }
     var e = s.empresa, hoy = E().hoy;
+    // Si el negocio contó cuántas personas piensa contratar, la calculadora parte de ahí.
+    var dicho = D.contratacionesAlAnio.filter(function (t) { return t.texto === e.contrataciones; })[0];
+    if (dicho && !calculadoraTocada) avisosCalculadora = dicho.avisosAlMes;
     var ciclo = A.cicloActual(e.id), actual = ciclo.plan, cupo = A.cupoDelMes(e.id);
     var siguiente = A.suscripcionSiguiente(e.id);
     var recomendado = 'seguido';
@@ -1211,7 +1214,7 @@
       '<input type="range" min="1" max="40" value="' + avisosCalculadora + '" data-calculadora aria-label="Avisos al mes" style="--relleno:' + rellenoDeslizador(avisosCalculadora) + '%">' +
       '<div class="calc-marcas" aria-hidden="true"><span>1</span><span>10</span><span>20</span><span>30</span><span>40</span></div>' +
       '<div id="calc-opciones">' + filasCalculadora(avisosCalculadora) + '</div>' +
-      '<p class="nota" style="margin:0">Si se le acaban las publicaciones de su plan, cada una más cuesta ' + h(dinero.format(D.publicacionSuelta.precio)) + '.</p></section></div>' +
+      (dicho ? '<p class="nota" style="margin:0">Usted nos contó que piensa contratar ' + h(dicho.texto.toLowerCase()) + ' este año: es un cálculo aproximado, y un aviso puede traer varias vacantes.</p>' : '') + '<p class="nota" style="margin:0">Si se le acaban las publicaciones de su plan, cada una más cuesta ' + h(dinero.format(D.publicacionSuelta.precio)) + '.</p></section></div>' +
       '<div class="planes">' + D.planes.map(function (pl) {
         var esActual = pl.clave === actual.clave;
         var porPublicacion = pl.precioMensual ? pl.precioMensual / pl.publicacionesPorMes : 0;
@@ -1595,8 +1598,6 @@
       (huboEntrevista ? '<section class="tarjeta"><h2>Solo para su negocio</h2><p class="nota">Esto no se publica ni lo ven otros negocios.</p><span class="rotulo">¿Vino a la entrevista?</span><div class="fila">' +
         [['si', 'Sí vino'], ['no', 'No vino']].map(function (o) { return '<button class="' + (p.nota.asistio === o[0] ? 'boton-2' : 'boton-3') + '" type="button" data-accion="asistio" data-pid="' + p.id + '" data-valor="' + o[0] + '"' + (p.nota.asistio === o[0] ? ' aria-pressed="true"' : '') + '>' + h(o[1]) + '</button>'; }).join('') + '</div></section>' : '') +
       '</div><aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' +
-      (conversan && per.whatsapp && per.celular ? '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/' + D.pais.prefijoTelefono + h(per.celular.replace(/\D/g, '')) + '?text=' + encodeURIComponent('Hola ' + per.nombre + ', le escribimos de ' + s.empresa.nombre + ' por su postulación a ' + a.titulo + '.') + '">Escribir por WhatsApp</a></p><p class="nota">Esta persona autorizó que le escriban por WhatsApp. Lo que se habla allá no queda aquí.</p>' : '') +
-      (conversan && !per.whatsapp ? '<p class="nota">Esta persona prefiere conversar por aquí.</p>' : '') +
       chat(p, 'empresa') + '</section></aside></div></div>';
   }
 
@@ -1979,7 +1980,6 @@
       if (!d.oficios.length) return error(f, 'Elija al menos un trabajo que busca.');
       if (!d.estudios) return error(f, 'Cuéntenos qué estudios tiene.');
       if (!d.experiencia) return error(f, 'Cuéntenos cuánta experiencia tiene.');
-      if (d.whatsapp && d.celular.length !== D.pais.digitosCelular) return error(f, 'Para que le escriban por WhatsApp, escriba su celular.');
       var s = sesion();
       var cv = cvVigente(s.postulante);
       A.cambiar(function (e) {
@@ -2047,7 +2047,7 @@
       var s = sesion();
       var nuevo = !s.empresa;
       var datos = { nombre: f.nombre.value.trim(), rubro: f.rubro.value, rubroTexto: f.rubroOtro ? f.rubroOtro.value.trim() : '', distrito: f.distrito.value, direccion: f.direccion.value.trim(), referencia: f.referencia.value.trim(),
-        descripcion: f.descripcion.value.trim(), desde: f.desde.value.replace(/\D/g, ''), tamano: f.tamano.value, tipoLocal: valores(f, 'tipoLocal')[0] || '' };
+        descripcion: f.descripcion.value.trim(), desde: f.desde.value.replace(/\D/g, ''), tamano: f.tamano.value, contrataciones: f.contrataciones.value, tipoLocal: valores(f, 'tipoLocal')[0] || '' };
       if (datos.rubro === D.rubroOtro && datos.rubroTexto.length < 3) return error(f, 'Escriba a qué se dedica su negocio.');
       if (datos.rubro !== D.rubroOtro) datos.rubroTexto = '';
       if (!datos.tipoLocal) return error(f, 'Elija cómo es su local.');
@@ -2410,7 +2410,7 @@
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.hasAttribute && ev.target.hasAttribute('data-calculadora')) {
-      avisosCalculadora = Number(ev.target.value);
+      avisosCalculadora = Number(ev.target.value); calculadoraTocada = true;
       document.getElementById('calc-n').textContent = avisosCalculadora;
       ev.target.style.setProperty('--relleno', rellenoDeslizador(avisosCalculadora) + '%');
       document.getElementById('calc-opciones').innerHTML = filasCalculadora(avisosCalculadora);

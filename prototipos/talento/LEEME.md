@@ -101,7 +101,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     Arrastre un PDF a la zona del CV: se ve dentro de la página (en Chrome o
     Safari). Sin CV, Coddvisor le arma uno con su perfil. La empresa también
     ve el PDF en la ficha del postulante.
-11. **Mi negocio.** Como Rosa, en «Mi negocio» la ficha que ven los
+11. **Mi negocio.** Como Rosa, en «Mi negocio» (y en «Cuántas personas piensa contratar», que mueve la calculadora de «Planes») la ficha que ven los
     postulantes cambia mientras escribe, con uno de sus avisos tal como sale
     en la lista. En la portada, el eslogan y la tarjeta de la derecha le
     hablan al negocio.
@@ -164,7 +164,9 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     la campana queda en cero. Active «También por correo» y mire «Ver cómo es
     el correo»: no lleva enlaces ni detalles. Como Rosa, la campana avisa de
     quien espera respuesta y de la valoración de Bruno. Los avisos no usan
-    WhatsApp (decisión del 30-nov-2026).
+    WhatsApp, ni la conversación con la empresa tampoco (decisión del
+    30-nov-2026): el perfil ya no pregunta por WhatsApp y el negocio no ve el
+    celular de la persona.
 
 ## Qué es simulado
 
@@ -181,8 +183,6 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
   negocio (queda confirmado al enviar) y el servidor que decide qué ve cada
   quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
   seguridad).
-- Las alertas por WhatsApp y el botón «Escribir por WhatsApp», que abre
-  WhatsApp de verdad con un mensaje listo.
 - El CV: se guarda en el navegador solo si pesa poco.
 
 ## Archivos
