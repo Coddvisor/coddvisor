@@ -142,14 +142,38 @@ El flujo no despliega con las llaves de prueba de Cloudflare (`1x...`, `2x...`,
 | `CODDVISOR_SITIO_BASE_DIRECCION` | La dirección de la base del sitio, `https://<proyecto>.supabase.co` (Supabase → proyecto `coddvisor` → Project Settings → API → Project URL), sin barra al final |
 | `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA` | La clave pública de esa misma base (la «publishable» o la «anon»), la que ya usan las páginas del sitio. Nunca la de servicio: el flujo la rechaza |
 
-Las dos últimas encienden la copia de las preguntas de las guías: van juntas o
-ninguna, y recién después de aplicar en la base del sitio las migraciones
-`20261129020000` y `20261129030000` (`web/LEEME.md`, «Preguntas en las guías»,
-pasos 5 y 6) y de que estén los puntos 2 a 5 de la sección 3 de
-`arquitectura/propuestas/comunidad-etapa-2.md` (las copias de respaldo, el banco
-de datos, el aviso de privacidad y la corrección del sitio): la copia trae a la
-base del sistema las firmas de las preguntas (`herramientas/repartidor/LEEME.md`,
-paso 8.8). Sin ellas, la comunidad se lee igual y no copia.
+Las dos últimas encienden la copia de las preguntas de las guías. Van juntas o
+ninguna, y recién cuando:
+
+- la comunidad ya está abierta para leer (`herramientas/repartidor/LEEME.md`,
+  paso 8, con el plan de Workers): sin el país, el servicio no lee estas dos, y
+  sin el origen de la comunidad, el Worker sale sin su reloj;
+- el aviso de privacidad del sitio ya dice que sus preguntas se muestran en la
+  comunidad;
+- en la base del sitio ya están las migraciones `20261129020000` y
+  `20261129030000` (`web/LEEME.md`, «Preguntas en las guías», «Para
+  encenderlo», pasos 5 y 6).
+- ya están los puntos 2 a 5 de la sección 3 de
+  `arquitectura/propuestas/comunidad-etapa-2.md` (las copias de respaldo, el
+  banco de datos, el aviso de privacidad y la corrección del sitio): la copia
+  trae a la base del sistema las firmas de las preguntas
+  (`herramientas/repartidor/LEEME.md`, paso 8.8).
+
+Sin ellas, la comunidad se lee igual y no copia.
+
+**Para apagar la copia**, quitar las dos variables de `base-real` no alcanza: el
+flujo guarda, no borra, y la función las sigue teniendo. Hay dos caminos:
+
+- una migración que ponga en 0 el ajuste `copia_de_guias_cada_minutos` del país
+  (`insert into comunidad.ajuste ... valor 0`): la base ya no la deja tomar, y
+  volver a encenderla es otra fila con 60. Es el camino de siempre, revisado en
+  su solicitud;
+- o, en este orden: quitar las dos variables de `base-real` en GitHub; después,
+  borrar los dos secretos de la función en Supabase → Edge Functions → Secrets
+  (los dos: uno solo deja la configuración a medias, y el servicio no atiende la
+  comunidad hasta arreglarlo); y volver a desplegar el servicio. Mientras las
+  variables sigan en `base-real`, cualquier despliegue las vuelve a guardar y la
+  copia se enciende de nuevo. Lo hace usted, en GitHub y en el panel.
 
 Sin el país, el servicio no atiende la comunidad y el flujo no pide ninguna. Con
 el país, pide las otras dos y las revisa con las mismas reglas que el servicio al

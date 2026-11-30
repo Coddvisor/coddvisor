@@ -12,7 +12,7 @@
 // CT-01 la rechaza.
 
 import { writeFile } from 'node:fs/promises';
-import { ARCHIVO_CANDADO, leerCandado, leerMigraciones } from './migraciones.mjs';
+import { ARCHIVO_CANDADO, leerCandado, leerMigraciones, textoDelCandado } from './migraciones.mjs';
 
 const argumentos = process.argv.slice(2);
 const rehacer = new Set();
@@ -42,8 +42,7 @@ if (cambiadas.length > 0) {
   process.exit(1);
 }
 
-const ordenado = Object.fromEntries(Object.entries(candado).sort(([a], [b]) => a.localeCompare(b)));
-await writeFile(ARCHIVO_CANDADO, `${JSON.stringify(ordenado, null, 2)}\n`);
+await writeFile(ARCHIVO_CANDADO, textoDelCandado(candado));
 
 console.log(nuevas.length > 0
   ? `\nSelladas: ${nuevas.join(', ')}\n`

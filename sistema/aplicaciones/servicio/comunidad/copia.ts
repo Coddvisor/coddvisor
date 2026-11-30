@@ -6,11 +6,18 @@
  * Promete:
  *   - corre solo si la base dice que le toca (comunidad.tomar_la_copia_de_guias):
  *     una sola copia por hora entre todas las copias del servicio;
- *   - cada pregunta va en su propia transacción: lo que falla en una (un texto
- *     con enlace, CV327; un texto que no cumple las reglas, CV312; una guía que
- *     la comunidad no conoce, CV330) se anota sin sus datos y la copia sigue. Lo
- *     que se arregla de este lado vuelve a viajar entera la vez siguiente; un
- *     texto, cuando el sitio lo corrige;
+ *   - cada pregunta va en su propia transacción: lo que falla en una se anota sin
+ *     sus datos y la copia sigue. Lo que se arregla de este lado (la base, la
+ *     red, una guía que la comunidad no conoce, CV330) vuelve a viajar entera la
+ *     vez siguiente; un texto nuevo que la comunidad no acepta (CV312, CV327),
+ *     cuando el sitio lo corrige, porque eso mueve su marca;
+ *   - una pregunta que no entra, sea por lo que sea, se aparta con su marca
+ *     (comunidad.apartar_de_guia): si la comunidad mostraba una versión más
+ *     vieja, esa deja de verse, sin guardar su texto, hasta que entre ese cambio u
+ *     otro más nuevo. Así no queda a la vista lo que el equipo corrigió en el
+ *     sitio, por ejemplo un DNI. Lo que nunca se copió no tiene nada que apartar.
+ *     Sin una marca legible no hay con qué comparar: se anota, y todo vuelve a
+ *     viajar entero. De lo liviano, lo descubre solo si llama a la base (abajo);
  *   - quita lo que el sitio ya no publica solo después de leer la lista entera,
  *     hasta la página sin «siguiente». Si el sitio no responde, responde algo sin
  *     forma o se pasa el tiempo, no quita nada ni termina la copia: la comunidad
@@ -20,12 +27,13 @@
  *     uno que archivó todo de golpe. Lo quitado no vuelve;
  *   - de lo liviano, llama a la base solo si el «A mí también me pasa» del sitio
  *     es más grande que el copiado: la mayoría de las horas, casi nada.
- * Asume: lo llama el servicio fuera de toda página, sin que nadie lo espere.
+ * Asume: lo llama la ruta de la copia (rutas.ts), que responde cuando termina; la
+ * espera el reloj del repartidor, nunca una persona.
  */
 import { leerConTope } from "#modulos/identidad";
 import type { Firmador } from "#modulos/identidad";
 import {
-  copiasEnCirculacion, quitarDeGuia, recibirDeGuia, tambienDeGuia, terminarLaCopia, tomarLaCopia, type PreguntaDelSitio,
+  apartarDeGuia, copiasEnCirculacion, quitarDeGuia, recibirDeGuia, tambienDeGuia, terminarLaCopia, tomarLaCopia, type PreguntaDelSitio,
 } from "#modulos/comunidad";
 import { prestar, type Repartidor } from "../base/conexion.ts";
 
@@ -91,6 +99,8 @@ export type ResultadoDeLaCopia =
     readonly enteras: number;
     readonly livianas: number;
     readonly fallidas: number;
+    /** Las que cambiaron en el sitio, no entraron y dejaron de verse hasta que entren. */
+    readonly apartadas: number;
     readonly quitadas: number;
     /** false si otra copia la tomó mientras esta leía: el corte lo pone la otra. */
     readonly cortePuesto: boolean;
@@ -107,10 +117,10 @@ interface Pagina {
 }
 
 /**
- * Lo que falla por el texto del sitio (CV312, un texto que no cumple las reglas;
- * CV327, uno con enlace): se arregla corrigiéndolo en el sitio, y eso mueve su marca.
+ * Lo que falla porque la comunidad no acepta el texto que el sitio publica (CV312,
+ * uno que no cumple sus reglas; CV327, uno con lo que parece una dirección web).
  */
-const SE_ARREGLA_EN_EL_SITIO: ReadonlySet<string> = new Set(["CV312", "CV327"]);
+const NO_SE_ACEPTA: ReadonlySet<string> = new Set(["CV312", "CV327"]);
 const codigoDe = (error: unknown): string => (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : "");
 
 /** Un fallo de la lista del sitio: corta la copia sin terminarla. */
@@ -226,13 +236,32 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   let vistaMs: number | null = null;
   let fallidaMs: number | null = null;
   let enteras = 0;
+  let apartadas = 0;
+  let quitadas = 0;
   let livianas = 0;
   let fallidas = 0;
-  const fallo = (marcaMs: number | null): void => {
-    fallidas += 1;
+  const bajarElCorte = (marcaMs: number | null): void => {
     // Sin marca, el corte vuelve al principio: todo viaja entero la vez siguiente.
     const ms = marcaMs ?? 0;
     fallidaMs = fallidaMs === null ? ms : Math.min(fallidaMs, ms);
+  };
+  /**
+   * Una pregunta de la lista que no entró. Se aparta con su marca: la base decide
+   * si la comunidad mostraba una versión más vieja, y la saca hasta que entre esta
+   * u otra más nueva. Si se arregla de este lado, además, baja el corte para que
+   * viaje entera la vez siguiente. Sin marca no hay con qué comparar: no se aparta.
+   */
+  const noEntro = async (id: string, marcaMs: number | null, bajar: boolean): Promise<void> => {
+    fallidas += 1;
+    if (bajar) bajarElCorte(marcaMs);
+    if (marcaMs === null) return;
+    try {
+      if (await prestar(o.repartidor, async (t) => await apartarDeGuia(t, o.firmar, o.pais, id, marcaMs))) apartadas += 1;
+    } catch (error) {
+      o.anotar(error);
+      // La versión vieja puede seguir a la vista: que viaje entera y se intente otra vez.
+      bajarElCorte(marcaMs);
+    }
   };
   const vio = (ms: number): void => { vistaMs = vistaMs === null ? ms : Math.max(vistaMs, ms); };
 
@@ -248,10 +277,10 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
       return cortada(error instanceof ListaSinForma ? "sin_forma" : "el_sitio_fallo");
     }
     for (const { id, marcaMs } of leida.sinForma) {
-      // El sitio la publica, aunque no se entienda: no se quita.
+      // El sitio la publica, aunque no se entienda: no se quita. Si cambió, se aparta.
       vistos.add(id);
       o.anotar(new ListaSinForma("Una pregunta del sitio no tiene la forma que promete."));
-      fallo(marcaMs);
+      await noEntro(id, marcaMs, true);
     }
     for (const q of leida.pagina.preguntas) {
       if (o.reloj() - empezo > LIMITES_DE_LA_COPIA.duracionMaximaMs) return cortada("se_paso_el_tiempo");
@@ -271,17 +300,17 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
           // dice por qué: false si nunca se copió (tiene que viajar entera), true si se quitó.
           if (tenia === undefined || q.tambien > tenia) {
             const hizo = await prestar(o.repartidor, async (t) => await tambienDeGuia(t, o.firmar, o.pais, id, cambiadaMs, q.tambien));
-            if (!hizo) fallo(cambiadaMs);
+            // false: nunca se copió, o lo copiado es más viejo que esta marca (el corte
+            // estaba mal). Viaja entera la vez siguiente y, mientras, lo viejo no se ve.
+            if (!hizo) await noEntro(id, cambiadaMs, true);
           }
         }
       } catch (error) {
         o.anotar(error);
-        // Un texto que la comunidad no acepta se arregla en el sitio, y eso mueve su
-        // marca: llega entero solo. No hace falta bajar el corte, que dejaría viajando
-        // entero todo lo demás cada hora. Lo demás (la base, la red, una guía que la
-        // comunidad no tiene) se arregla de este lado: vuelve a viajar entera.
-        if (SE_ARREGLA_EN_EL_SITIO.has(codigoDe(error))) fallidas += 1;
-        else fallo(cambiadaMs);
+        // Un texto nuevo que la comunidad no acepta (CV312, CV327) lo publica el sitio
+        // porque sus reglas son otras: se arregla allá, y eso mueve su marca, así que
+        // no hace falta bajar el corte. Lo demás se arregla de este lado.
+        await noEntro(id, cambiadaMs, !(q.es === "entera" && NO_SE_ACEPTA.has(codigoDe(error))));
       }
     }
     if (leida.pagina.siguiente === null) break;
@@ -289,7 +318,6 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   }
 
   // La lista entera, sin falla del sitio: ahora sí, lo que ya no publica sale.
-  let quitadas = 0;
   if (vistos.size > 0) {
     try {
       const enCirculacion = await prestar(o.repartidor, async (t) => await copiasEnCirculacion(t, o.pais));
@@ -317,7 +345,7 @@ export async function copiarLasGuias(o: OpcionesDeLaCopia): Promise<ResultadoDeL
   } catch (error) {
     o.anotar(error);
   }
-  return { estado: "terminada", enteras, livianas, fallidas, quitadas, cortePuesto };
+  return { estado: "terminada", enteras, livianas, fallidas, apartadas, quitadas, cortePuesto };
 
   function cortada(motivo: Motivo): ResultadoDeLaCopia {
     return { estado: "cortada", motivo };

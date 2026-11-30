@@ -367,7 +367,9 @@
         guardadasAqui.unshift({ clave: clave, ruta: q.ruta, en: q.recibida_en });
         escribir(GUARDADAS, guardadasAqui.slice(0, 10));
       }
-      $('[data-mi-texto]', mia).textContent = q.texto;
+      // De una pregunta quitada a su pedido, la base no trae el texto: está bloqueada.
+      $('[data-mi-texto]', mia).textContent = q.texto || '';
+      $('[data-mi-texto]', mia).hidden = !q.texto;
       $('[data-mi-guia]', mia).href = q.ruta + (q.estado === 'publicada' ? '#preguntas' : '');
       var r = $('[data-mi-respuesta]', mia);
       if (q.estado === 'publicada') {
@@ -377,6 +379,8 @@
         $('[data-mi-espera]', mia).hidden = true;
       } else if (q.estado === 'archivada') {
         $('[data-mi-espera]', mia).textContent = 'Esta pregunta no se publicó. Si quiere, hágala de nuevo en la guía con más detalle.';
+      } else if (q.estado === 'quitada') {
+        $('[data-mi-espera]', mia).textContent = 'Quitamos esta pregunta a su pedido: ya no se publica en la guía ni en la comunidad. Si quiere, puede preguntar de nuevo en la guía.';
       }
       var quitar = $('[data-mi-quitar]', mia);
       quitar.hidden = !q.pidio_aviso;

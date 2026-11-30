@@ -288,7 +288,9 @@ eso pide antes (decisión de la fundadora del 29-nov-2026):
   de las preguntas de las guías. Era el punto 2.
 - **El banco de datos inscrito y el envío a Brasil comunicado** (arts. 42.1 y
   21.2). Las firmas de las guías pasan de la base del sitio a la del sistema: es
-  un banco de datos nuevo o uno que cambia. Era el punto 3.
+  un banco de datos nuevo o uno que cambia. Los pasos y el texto de cada campo
+  están en [banco-de-datos-personales.md](banco-de-datos-personales.md): el
+  envío a Brasil va dentro del mismo formulario. Era el punto 3.
 - Las correcciones de la copia en `main` (la #163 y las que la siguen) y sus dos
   variables (`sistema/herramientas/desplegar/LEEME.md`).
 
@@ -903,7 +905,9 @@ comunidad». La lista de la propuesta era esta:
    dirección única de cada página para Google; la tercera, adonde llevan las
    guías, el libro de reclamaciones y la privacidad del pie. Después, abra
    `comunidad.coddvisor.com`: si no se ve, una de las tres está mal escrita, y
-   el registro del servicio dice cuál.
+   el registro del servicio dice cuál. Dos más, opcionales, encienden la copia de
+   las preguntas de las guías (sección 10): `CODDVISOR_SITIO_BASE_DIRECCION` y
+   `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA` (`sistema/herramientas/desplegar/LEEME.md`).
 
 ## 21. Lo que cambió con la revisión de la primera solicitud
 

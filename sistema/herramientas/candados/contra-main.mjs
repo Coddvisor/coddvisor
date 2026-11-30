@@ -3,6 +3,8 @@
 // Un candado que solo se compara con su propia lista se burla editando el archivo y
 // su huella en el mismo cambio. Este compara con el candado que ya está en main.
 // Vale para los vectores publicados de los contratos y para las migraciones selladas.
+// Y revisa que toda migración que main todavía no tiene vaya después de la
+// última que main ya tiene sellada (BD-15).
 //
 // La única excepción es la de BD-15: una migración aceptada que nunca llegó a
 // una base real y quedó anotada en migraciones.correcciones.json.
@@ -61,6 +63,26 @@ export function compararCandados(enMain, ahora, correcciones = []) {
   return faltas;
 }
 
+// Toda migración que main todavía no tiene va después de la última que main ya
+// tiene sellada (BD-15). La base real recibe solo lo que llega a main, y el
+// migrador se niega a aplicar una nueva que va antes de la última aplicada:
+// desde ahí no se migra ni se despliega, y el archivo ya no se puede sacar de
+// main. Se compara la fecha y hora del nombre, no el nombre entero: con la
+// misma hora que la última, el orden lo decidiría la descripción, y BD-15 pide
+// una hora propia para cada migración. La última se busca entre todas las de
+// main, no en lo de hoy, para que borrar la última de main no baje el tope.
+// Una migración corregida por la excepción de BD-15 ya está en main: no es nueva.
+const marca = (nombre) => nombre.slice(0, 14);
+
+export function ordenContraMain(enMain, ahora) {
+  const ultima = Object.keys(enMain ?? {}).sort().at(-1);
+  if (ultima === undefined) return [];
+  return Object.keys(ahora ?? {})
+    .filter((nombre) => !Object.hasOwn(enMain, nombre) && marca(nombre) <= marca(ultima))
+    .sort()
+    .map((nombre) => `${nombre}: main todavía no la tiene y su fecha no va después de ${ultima}, la última que main ya tiene sellada. La base real se negaría a aplicarla. Cámbiele el nombre con una fecha posterior, quite la línea vieja de migraciones.candado.json y vuelva a sellar con «npm run candado».`);
+}
+
 // Las correcciones que trae este cambio: las que main todavía no tiene. Solo
 // estas abren paso en compararCandados. Una corrección ya unida no vuelve a
 // servir, ni se puede dejar anotada de antemano para usarla en otro cambio.
@@ -99,6 +121,24 @@ export function compararCorrecciones(enMain, ahora, candadoDeMain = null, candad
   return faltas;
 }
 
+const CANDADO_DE_MIGRACIONES = 'base-de-datos/migraciones.candado.json';
+const CORRECCIONES = 'base-de-datos/migraciones.correcciones.json';
+
+// Todo lo que CT-01 revisa de las migraciones, con lo de main y lo de hoy ya
+// leídos: el libro de correcciones, que lo sellado en main no cambie salvo por
+// una corrección nueva de este cambio, y el orden. Así la prueba ejercita lo
+// mismo que corre la revisión automática, no cada pieza por separado.
+export function revisarMigraciones({ deMain, deHoy }) {
+  const candadoDeMain = deMain?.candado ?? null;
+  const candadoDeHoy = deHoy?.candado ?? {};
+  const permitidas = correccionesNuevas(deMain?.correcciones, deHoy?.correcciones);
+  return [
+    ...compararCorrecciones(deMain?.correcciones, deHoy?.correcciones, candadoDeMain ?? {}, candadoDeHoy).map((f) => `${CORRECCIONES}: ${f}`),
+    ...compararCandados(candadoDeMain, candadoDeHoy, permitidas).map((f) => `${CANDADO_DE_MIGRACIONES}: ${f}`),
+    ...ordenContraMain(candadoDeMain, candadoDeHoy).map((f) => `${CANDADO_DE_MIGRACIONES}: ${f}`),
+  ];
+}
+
 const git =(...args) => execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 function leerDeMain(ref, ruta) {
@@ -124,23 +164,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   const deMain = git('ls-tree', '-r', '--name-only', ref, '--', 'contratos').split('\n').filter((r) => /^contratos\/[^/]+\/candado\.json$/.test(r));
-  const CANDADO_DE_MIGRACIONES = 'base-de-datos/migraciones.candado.json';
-  const CORRECCIONES = 'base-de-datos/migraciones.correcciones.json';
   const leerHoy = (ruta, vacio) => (existsSync(path.join(RAIZ, ruta)) ? JSON.parse(readFileSync(path.join(RAIZ, ruta), 'utf8')) : vacio);
-  const correcciones = leerHoy(CORRECCIONES, []);
-  const correccionesDeMain = leerDeMain(ref, CORRECCIONES);
-  faltas.push(...compararCorrecciones(correccionesDeMain, correcciones, leerDeMain(ref, CANDADO_DE_MIGRACIONES) ?? {}, leerHoy(CANDADO_DE_MIGRACIONES, {})).map((f) => `${CORRECCIONES}: ${f}`));
+  const migraciones = {
+    deMain: { candado: leerDeMain(ref, CANDADO_DE_MIGRACIONES), correcciones: leerDeMain(ref, CORRECCIONES) },
+    deHoy: { candado: leerHoy(CANDADO_DE_MIGRACIONES, {}), correcciones: leerHoy(CORRECCIONES, []) },
+  };
+  faltas.push(...revisarMigraciones(migraciones));
   const rutas = rutasAComparar([CANDADO_DE_MIGRACIONES, ...listarContratos().map((c) => `contratos/${c}/candado.json`)], deMain);
-  for (const ruta of rutas) {
-    const ahora = leerHoy(ruta, {});
-    // Las correcciones valen solo para el candado de las migraciones, y solo
-    // las que trae este cambio.
-    const permitidas = ruta === CANDADO_DE_MIGRACIONES ? correccionesNuevas(correccionesDeMain, correcciones) : [];
-    faltas.push(...compararCandados(leerDeMain(ref, ruta), ahora, permitidas).map((f) => `${ruta}: ${f}`));
+  for (const ruta of rutas.filter((r) => r !== CANDADO_DE_MIGRACIONES)) {
+    faltas.push(...compararCandados(leerDeMain(ref, ruta), leerHoy(ruta, {})).map((f) => `${ruta}: ${f}`));
   }
   for (const f of faltas) console.error(`✘ CT-01  ${f}`);
   if (faltas.length > 0) process.exit(1);
-  const corregidas = correccionesNuevas(correccionesDeMain, correcciones).map((c) => c.archivo);
+  const corregidas = correccionesNuevas(migraciones.deMain.correcciones, migraciones.deHoy.correcciones).map((c) => c.archivo);
   console.log(corregidas.length > 0
     ? `Candados: de lo aceptado en ${ref} cambió solo lo que anotan las correcciones de BD-15 (${corregidas.join(', ')}).`
     : `Candados: nada de lo aceptado en ${ref} cambió (${rutas.length} candados).`);

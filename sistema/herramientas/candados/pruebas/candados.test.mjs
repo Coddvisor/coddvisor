@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { devNull, tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
-import { compararCandados, compararCorrecciones, correccionesNuevas, rutasAComparar } from '../contra-main.mjs';
+import { textoDelCandado } from '../../../base-de-datos/verificador/migraciones.mjs';
+import { compararCandados, compararCorrecciones, correccionesNuevas, ordenContraMain, revisarMigraciones, rutasAComparar } from '../contra-main.mjs';
 import { faltas, huellasDe, leerCandado, listarContratos, publicar, sellar } from '../contratos.mjs';
 
 const pub = (huella) => ({ estado: 'publicado', huella, publicado_el: '2026-12-01', motivo: 'primera caja' });
@@ -91,5 +96,125 @@ describe('candado contra main', () => {
   it('renombrar o borrar la carpeta entera de un contrato se nota', () => {
     assert.deepEqual(rutasAComparar(['m', 'contratos/nueva/candado.json'], ['contratos/caja/candado.json']), ['contratos/caja/candado.json', 'contratos/nueva/candado.json', 'm']);
     assert.match(compararCandados({ a: pub('1') }, {})[0], /desapareció/);
+  });
+});
+
+describe('las migraciones nuevas van después de la última de main (BD-15)', () => {
+  const h = 'a'.repeat(64);
+  const vieja = '20261129130000_comunidad_copia_de_las_guias.sql';
+  const deMain = { '20261129120000_comunidad_carga_del_equipo.sql': h, [vieja]: h };
+  const conNueva = (...nombres) => ({ ...deMain, ...Object.fromEntries(nombres.map((n) => [n, h])) });
+
+  it('una nueva con fecha posterior a la última de main pasa', () => {
+    assert.deepEqual(ordenContraMain(deMain, conNueva('20261129200000_comunidad_se_lee_en_peru.sql')), []);
+    assert.deepEqual(ordenContraMain(deMain, deMain), [], 'sin migraciones nuevas');
+  });
+  it('la solicitud que esperó: entró a main una posterior y la suya quedó atrás', () => {
+    const esperando = '20261129200000_comunidad_se_lee_en_peru.sql';
+    const entro = { ...deMain, '20261129210000_otra_cosa.sql': h };
+    const faltas = ordenContraMain(entro, { ...entro, [esperando]: h });
+    assert.equal(faltas.length, 1);
+    assert.match(faltas[0], new RegExp(`^${esperando}: .*20261129210000_otra_cosa\\.sql`));
+    assert.match(faltas[0], /npm run candado/);
+  });
+  it('dos solicitudes con la misma fecha y hora: la segunda no pasa, vaya antes o después su descripción', () => {
+    const entro = { ...deMain, '20261129200000_m.sql': h };
+    for (const segunda of ['20261129200000_a.sql', '20261129200000_z.sql']) {
+      assert.equal(ordenContraMain(entro, { ...entro, [segunda]: h }).length, 1, segunda);
+    }
+  });
+  it('una migración renombrada', () => {
+    const { [vieja]: _, ...sinLaVieja } = deMain;
+    // De main, hacia atrás: desaparece una aceptada y la nueva queda antes.
+    const atras = { ...sinLaVieja, '20261129110000_comunidad_copia_de_las_guias.sql': h };
+    assert.match(compararCandados(deMain, atras)[0], /desapareció/);
+    assert.equal(ordenContraMain(deMain, atras).length, 1);
+    // De main, hacia adelante: igual desaparece una aceptada.
+    const adelante = { ...sinLaVieja, '20261129230000_comunidad_copia_de_las_guias.sql': h };
+    assert.match(compararCandados(deMain, adelante)[0], /desapareció/);
+    // La de la solicitud, renombrada con una fecha después de la última de main: así se arregla.
+    const arreglada = conNueva('20261129140000_comunidad_se_lee_en_peru.sql');
+    assert.deepEqual(compararCandados(deMain, arreglada), []);
+    assert.deepEqual(ordenContraMain(deMain, arreglada), []);
+  });
+  it('borrar la última de main no baja el tope', () => {
+    const { [vieja]: _, ...sinLaVieja } = deMain;
+    assert.equal(ordenContraMain(deMain, { ...sinLaVieja, '20261129125000_tardia.sql': h }).length, 1);
+  });
+  it('el tope es la más tardía de main, aunque su candado venga desordenado', () => {
+    const desordenado = { [vieja]: h, '20261129120000_comunidad_carga_del_equipo.sql': h };
+    assert.equal(ordenContraMain(desordenado, { ...desordenado, '20261129125000_tardia.sql': h }).length, 1);
+  });
+  it('main sin el candado, o con el candado vacío, no pone tope', () => {
+    for (const enMain of [null, undefined, {}]) {
+      assert.deepEqual(ordenContraMain(enMain, { '20200101000000_primera.sql': h }), [], String(enMain));
+    }
+  });
+  it('la corrección de BD-15 no cuenta como nueva, aunque vaya antes de la última', () => {
+    const [antes, despues] = ['b'.repeat(64), 'c'.repeat(64)];
+    const x = '20261129120000_comunidad_carga_del_equipo.sql';
+    const corregida = { ...deMain, [x]: despues };
+    assert.deepEqual(ordenContraMain({ ...deMain, [x]: antes }, corregida), []);
+    assert.deepEqual(compararCandados({ ...deMain, [x]: antes }, corregida, [{ archivo: x, antes, despues }]), []);
+  });
+  it('basta con que difieran en los segundos', () => {
+    assert.equal(ordenContraMain(deMain, conNueva('20261129125959_un_segundo_antes.sql')).length, 1);
+    assert.deepEqual(ordenContraMain(deMain, conNueva('20261129130001_un_segundo_despues.sql')), []);
+  });
+  it('la revisión completa de las migraciones (la que corre el programa) incluye el orden', () => {
+    const entro = { ...deMain, '20261129210000_otra_cosa.sql': h };
+    const esperando = '20261129200000_comunidad_se_lee_en_peru.sql';
+    const faltas = revisarMigraciones({ deMain: { candado: entro, correcciones: [] }, deHoy: { candado: { ...entro, [esperando]: h }, correcciones: [] } });
+    assert.equal(faltas.length, 1, faltas.join('\n'));
+    assert.match(faltas[0], new RegExp(`^base-de-datos/migraciones\\.candado\\.json: ${esperando}: main todavía no la tiene`));
+    // Con main y hoy al revés, la falta sería otra: lo de main «desaparecería».
+    assert.deepEqual(revisarMigraciones({ deMain: { candado: entro, correcciones: [] }, deHoy: { candado: { ...entro, '20261129220000_bien.sql': h }, correcciones: [] } }), []);
+    assert.deepEqual(revisarMigraciones({ deMain: { candado: null, correcciones: null }, deHoy: { candado: deMain, correcciones: [] } }), [], 'main sin candado');
+  });
+  it('la revisión completa deja pasar la corrección de BD-15 que trae el cambio, y nada más', () => {
+    const [antes, despues] = ['b'.repeat(64), 'c'.repeat(64)];
+    const x = '20261129120000_comunidad_carga_del_equipo.sql';
+    const correccion = { archivo: x, antes, despues, fecha: '2026-11-29', motivo: 'falló en la base real y no llegó a aplicarse', aprobo: 'fundador' };
+    const deMainConX = { candado: { ...deMain, [x]: antes }, correcciones: [] };
+    assert.deepEqual(revisarMigraciones({ deMain: deMainConX, deHoy: { candado: { ...deMain, [x]: despues }, correcciones: [correccion] } }), []);
+    assert.match(revisarMigraciones({ deMain: deMainConX, deHoy: { candado: { ...deMain, [x]: despues }, correcciones: [] } }).join(' '), /cambió respecto de main/);
+  });
+  it('nombra solo las nuevas que van atrás, en orden', () => {
+    const faltas = ordenContraMain(deMain, conNueva('20261129300000_bien.sql', '20261129125900_atras_b.sql', '20261129125800_atras_a.sql'));
+    assert.deepEqual(faltas.map((f) => f.split(':')[0]), ['20261129125800_atras_a.sql', '20261129125900_atras_b.sql']);
+  });
+
+  // La revisión de una solicitud vale para el main que tenía al correr. GitHub
+  // no exige que la solicitud esté al día con main (strict: false), así que la
+  // revisión vuelve a correr solo si la solicitud trae main. Lo que la obliga es
+  // el candado: dos solicitudes que sellan una migración nueva cada una tocan
+  // las mismas últimas líneas, y git no las une solo.
+  it('dos solicitudes que sellan una migración nueva cada una chocan en el candado', () => {
+    const entorno = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+    Object.assign(entorno, { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' });
+    for (const [suya, laQueEntro] of [
+      ['20261129200000_esperando.sql', '20261129210000_entro_antes.sql'],
+      ['20261129220000_esperando.sql', '20261129210000_entro_antes.sql'],
+    ]) {
+      const carpeta = mkdtempSync(path.join(tmpdir(), 'coddvisor-candado-'));
+      const git = (...args) => execFileSync('git', ['-c', 'user.name=Prueba', '-c', 'user.email=prueba@ejemplo.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: carpeta, env: entorno, encoding: 'utf8', stdio: 'pipe' });
+      const sellar = (candado, mensaje) => {
+        writeFileSync(path.join(carpeta, 'migraciones.candado.json'), textoDelCandado(candado));
+        git('add', '.');
+        git('commit', '-q', '-m', mensaje);
+      };
+      try {
+        git('init', '-q', '-b', 'main');
+        sellar(deMain, 'main');
+        git('checkout', '-q', '-b', 'suya');
+        sellar(conNueva(suya), 'la suya');
+        git('checkout', '-q', 'main');
+        sellar(conNueva(laQueEntro), 'la que entró antes');
+        assert.throws(() => git('merge', '-q', '--no-edit', 'suya'), (e) => /CONFLICT/.test(`${e.stdout}${e.stderr}`), `${suya} contra ${laQueEntro}`);
+        assert.equal(git('diff', '--name-only', '--diff-filter=U').trim(), 'migraciones.candado.json');
+      } finally {
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    }
   });
 });

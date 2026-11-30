@@ -13,9 +13,16 @@
 // aviso dice solo eso. Si Supabase no dejó crear la cuenta por otra razón,
 // vuelve con ?error=otro. Con el correo va la prueba de que es una persona
 // (comun/captcha.js), que revisa el servicio. El correo escrito se guarda en esta pestaña para no escribirlo de
-// nuevo (EX-12): vive solo en este navegador y se borra al cerrar la pestaña.
+// nuevo (EX-12), también mientras se escribe: así no se pierde si la persona va a
+// leer el aviso de privacidad y vuelve. Vive solo en este navegador y se borra al
+// cerrar la pestaña.
+//
+// La ida a Google dice qué aviso de privacidad mostró esta página: el idioma de
+// la página y privacidad.version de su catálogo. El servicio lo anota en la
+// cuenta nueva si es uno publicado. La página y el servicio se publican por
+// separado, y así la cuenta guarda el aviso que de verdad se vio.
 
-import { arrancar, avisar, avisarFallo, callar, irA, mientras, pedir } from "../comun/oficina.js";
+import { arrancar, avisar, avisarFallo, callar, irA, mientras, pedir, texto } from "../comun/oficina.js";
 import { prepararCaptcha, pruebaLista, renovarCaptcha } from "../comun/captcha.js";
 
 /** La ida a Google para crear la cuenta: una ruta del servicio, no una página. */
@@ -69,6 +76,9 @@ arrancar(async () => {
     avisar(AVISOS_DE_LA_DIRECCION[motivo]);
   }
   correo.focus();
+  correo.addEventListener("input", () => {
+    guardarCorreo(correo.value.trim());
+  });
 
   formulario.addEventListener("submit", (evento) => {
     evento.preventDefault();
@@ -91,7 +101,7 @@ arrancar(async () => {
       renovarCaptcha(captcha);
       if (r.estado === 200) {
         guardarCorreo(escrito);
-        irA(IR_A_GOOGLE);
+        irA(IR_A_GOOGLE, { aviso: `${document.documentElement.lang}/${texto("privacidad.version")}` });
         return;
       }
       if (r.datos["error"] === "pedido_invalido") {
