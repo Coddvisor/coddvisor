@@ -22,7 +22,7 @@ queda esperando una respuesta que no llega.
 | **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `talento.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Talento» |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
 | **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa el DNI del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo |
-| **El aviso muestra el distrito; la dirección, quien postula** | La dirección del local es obligatoria si el trabajo es presencial o híbrido |
+| **El aviso muestra el distrito y una zona; la dirección, quien va a entrevista** | La dirección del local es obligatoria si el trabajo es presencial o híbrido. Cambió el 30-nov-2026: antes la veía quien postulaba |
 | **Un aviso, varias opciones** | El mismo puesto se ofrece de varias formas (tiempo completo, medio tiempo, por horas, prácticas), cada una con su tipo de persona, horario, pago y vacantes. Quien postula elige una |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
@@ -96,7 +96,8 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
    y, si quiere, deja un mensaje.
-5. Al postular ve la dirección exacta del local, con un enlace al mapa.
+5. Ve la zona aproximada del local en el mapa. La dirección exacta y el punto, desde que la empresa lo invita a una entrevista
+   ([talento-negocio.md](talento-negocio.md)).
 6. Ve su postulación avanzar: Enviada, Vista, Le interesa, Entrevista y
    Resultado. Una sola postulación por aviso: no hace falta volver a postular
    para que lo vean.
@@ -432,9 +433,11 @@ dueño y la dirección del local», con la fecha de la revisión.
 ## El lugar y las opciones del aviso
 
 - **Dónde.** Presencial, híbrido o remoto. El aviso muestra siempre el
-  distrito; la dirección exacta y la referencia las ve solo quien postula,
-  con un enlace al mapa. Así nadie arma una lista de locales con sus
-  horarios, y la persona sabe a dónde va antes de la entrevista. La dirección
+  distrito y una zona aproximada del mapa; la dirección exacta, la referencia
+  y el punto las ve quien la empresa invita a una entrevista (cambió el
+  30-nov-2026, ver [talento-negocio.md](talento-negocio.md)). Así nadie arma
+  una lista de locales con sus horarios, y la persona sabe a dónde va antes
+  de ir. La dirección
   es obligatoria si es presencial o híbrido.
 - **Las opciones.** Un aviso puede ofrecer el mismo puesto de hasta 4 formas.
   Cada opción tiene su tipo de persona, su horario, su pago (fijo o un rango

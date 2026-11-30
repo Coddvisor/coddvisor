@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v2'; // v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v3'; // v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -151,6 +151,24 @@
     op('e5', 3, function (i) { return { coincidia: i === 0 ? 'No' : 'Sí', sueldo: 'Sí', respeto: 'Sí', pago: null }; });
     op('e3', 1, function () { return { coincidia: 'No', sueldo: 'No', respeto: 'Sí', pago: null }; });
 
+    // El tipo de local y, en la mayoría, el punto exacto con su zona. Los puntos son
+    // inventados, cerca del centro de cada distrito. Lavandería Burbujas no dejó punto: sus
+    // avisos solo dicen el distrito.
+    var locales = {
+      e1: { tipoLocal: 'calle', desde: 2006, tamano: '4 a 10 personas', punto: [-11.9684, -77.0716] },
+      e2: { tipoLocal: 'calle', desde: 2014, tamano: '1 a 3 personas', punto: [-11.9402, -77.0463] },
+      e3: { tipoLocal: 'casa', desde: 2022, tamano: '4 a 10 personas', punto: [-11.9871, -77.0132] },
+      e4: { tipoLocal: 'galeria', desde: 2018, tamano: '11 a 50 personas', punto: [-12.1388, -76.9951] },
+      e5: { tipoLocal: 'calle', desde: 2011, tamano: '4 a 10 personas', punto: [-12.0471, -77.0419] },
+      e6: { tipoLocal: 'calle', desde: 2024, tamano: '1 a 3 personas', punto: null },
+    };
+    e.empresas.forEach(function (n) {
+      var l = locales[n.id];
+      if (!l) return;
+      n.tipoLocal = l.tipoLocal; n.desde = l.desde; n.tamano = l.tamano;
+      if (l.punto) n.ubicacion = { lat: l.punto[0], lng: l.punto[1], zona: sortearZona({ lat: l.punto[0], lng: l.punto[1] }, l.tipoLocal, null) };
+    });
+
     return e;
   }
 
@@ -213,14 +231,114 @@
   function dniDeRuc10(ruc) { return String(ruc).slice(0, 2) === '10' ? String(ruc).slice(2, 2 + D.pais.digitosDni) : null; }
   // Coteja el RUC con quien publica. Dice si se verifica al momento, si pasa a revisión
   // (y por qué) o si no se puede publicar con ese RUC.
-  function cotejarRuc(ruc, dni) {
+  function cotejarRuc(ruc, dni, cargo) {
     var c = consultarRuc(ruc);
     if (!c) return { resultado: 'invalido' };
     if (c.estado !== D.verificacion.estadoQuePublica || c.condicion !== D.verificacion.condicionQuePublica) return { resultado: 'no_publica', consulta: c };
     var propio = dniDeRuc10(c.ruc);
     if (propio) return propio === dni ? { resultado: 'verificada', consulta: c, como: 'titular' } : { resultado: 'dni_distinto', consulta: c };
+    // Quien administra o encarga el local, aunque figure en SUNAT, no es quien firma por el
+    // negocio: una persona del equipo confirma con el titular que puede publicar en su nombre.
+    if (cargo && cargo.representa === false) return { resultado: 'en_revision', consulta: c, motivo: 'cargo_de_apoyo' };
     if (c.representantes && c.representantes.indexOf(dni) !== -1) return { resultado: 'verificada', consulta: c, como: 'representante' };
     return { resultado: 'en_revision', consulta: c, motivo: c.representantes ? 'no_figura' : 'sin_datos' };
+  }
+
+
+  // ---------- El mapa: la zona que se muestra y lo que se oculta ----------
+  // El negocio puede dejar el punto de su local. Se guarda exacto, pero el público y quien
+  // postula solo ven una zona: un círculo que contiene el local sin estar centrado en él.
+  // El punto exacto se entrega desde la entrevista (puedeVerExacta). En el sistema real esta
+  // regla corre en la base: el navegador de quien no puede verlo nunca recibe el punto.
+  var METROS_POR_GRADO = 111320;
+  function metrosEntre(a, b) {
+    var rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+  function tipoDeLocal(clave) { return D.tiposDeLocal.filter(function (t) { return t.clave === clave; })[0] || D.tiposDeLocal[0]; }
+  function centroDelDistrito(distrito) {
+    var c = D.centrosDeDistrito[distrito];
+    return c ? { lat: c[0], lng: c[1] } : null;
+  }
+  function enPeru(lat, lng) {
+    var c = D.ubicacion.caja;
+    return lat >= c.latMin && lat <= c.latMax && lng >= c.lngMin && lng <= c.lngMax;
+  }
+  // Lee un punto de lo que el dueño pegó: un enlace largo de Google Maps o dos coordenadas.
+  function leerUbicacion(texto) {
+    var t = String(texto || '').trim();
+    if (!t) return { ok: false, motivo: 'vacio' };
+    try { t = decodeURIComponent(t); } catch (err) { /* se lee tal cual */ }
+    if (D.ubicacion.dominiosCortos.some(function (d) { return t.indexOf(d) !== -1; })) return { ok: false, motivo: 'corto' };
+    var NUM = '(-?\\d{1,3}\\.\\d{3,})';
+    var patrones = [
+      new RegExp('!3d' + NUM + '!4d' + NUM),           // el pin del lugar
+      new RegExp('[?&](?:q|ll|query|center|destination)=' + NUM + '\\s*,\\s*' + NUM),
+      new RegExp('@' + NUM + ',' + NUM),               // el centro de la vista
+      new RegExp('^\\(?\\s*' + NUM + '\\s*[,; ]\\s*' + NUM + '\\s*\\)?$'),
+    ];
+    for (var i = 0; i < patrones.length; i++) {
+      var m = t.match(patrones[i]);
+      if (m) {
+        var lat = Number(m[1]), lng = Number(m[2]);
+        return enPeru(lat, lng) ? { ok: true, lat: lat, lng: lng } : { ok: false, motivo: 'fuera' };
+      }
+    }
+    return { ok: false, motivo: 'ilegible' };
+  }
+  // El punto tiene que ser del distrito que el negocio dice: si cae lejos, algo no cuadra.
+  function puntoCuadraConDistrito(punto, distrito) {
+    var c = centroDelDistrito(distrito);
+    return !c || metrosEntre(punto, c) / 1000 <= D.ubicacion.kmMaximosDelDistrito;
+  }
+  function azar() {
+    try { var v = new Uint32Array(1); crypto.getRandomValues(v); return v[0] / 4294967296; } catch (err) { return Math.random(); }
+  }
+  // Sortea la zona: un círculo de ese radio cuyo centro se corre del local entre el 20 % y el
+  // 55 % del radio, en una dirección al azar. Se sortea una vez y se guarda. Si el punto casi
+  // no se movió, se conserva la zona anterior.
+  function sortearZona(punto, tipoClave, previa) {
+    var radio = tipoDeLocal(tipoClave).radio;
+    if (previa && previa.zona && previa.zona.radio === radio && metrosEntre(previa, punto) < D.ubicacion.metrosParaCambiarLaZona) return previa.zona;
+    var d = radio * (D.ubicacion.desplazamiento.desde + azar() * (D.ubicacion.desplazamiento.hasta - D.ubicacion.desplazamiento.desde));
+    var ang = azar() * 2 * Math.PI;
+    var dn = d * Math.cos(ang), de = d * Math.sin(ang);
+    return { lat: punto.lat + dn / METROS_POR_GRADO, lng: punto.lng + de / (METROS_POR_GRADO * Math.cos(punto.lat * Math.PI / 180)), radio: radio };
+  }
+  // Lo que ve cualquiera: la zona, nunca el punto.
+  function zonaPublica(e) { return e && e.ubicacion && e.ubicacion.zona ? e.ubicacion.zona : null; }
+  function puedeVerExacta(p) { return !!(p && D.ubicacion.verExactaDesde.indexOf(p.etapa) !== -1); }
+  // Lo que ve quien postuló: el punto exacto solo desde la etapa que dice la regla.
+  function ubicacionExacta(e, p) {
+    return puedeVerExacta(p) && e && e.ubicacion ? { lat: e.ubicacion.lat, lng: e.ubicacion.lng } : null;
+  }
+
+  // ---------- Las sugerencias: lo que el negocio escribe cuando no está en la lista ----------
+  function claveDeSugerencia(texto) {
+    return normalizar(texto).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean).map(function (w) { return w.length > 3 ? w.replace(/(es|s)$/, '') : w; }).join(' ');
+  }
+  function sugerir(tipo, texto, empresaId) {
+    var t = String(texto || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    var clave = claveDeSugerencia(t);
+    if (clave.length < 3) return null;
+    var catalogo = tipo === 'rubro' ? D.rubros : D.verificacion.cargos.map(function (c) { return c.texto; });
+    if (catalogo.some(function (x) { return claveDeSugerencia(x) === clave; })) return { duplicado: true, texto: t };
+    if (!estado.sugerencias) estado.sugerencias = [];
+    var s = estado.sugerencias.filter(function (x) { return x.tipo === tipo && x.clave === clave; })[0];
+    if (!s) {
+      s = { id: nuevoId('s'), tipo: tipo, clave: clave, textos: [], empresas: [], descartada: !!tieneFrase(t, D.sugerencias.prohibidas) };
+      estado.sugerencias.push(s);
+    }
+    if (s.textos.indexOf(t) === -1) s.textos.push(t);
+    if (empresaId && s.empresas.indexOf(empresaId) === -1) s.empresas.push(empresaId);
+    return s;
+  }
+  // La cola del equipo: lo que ya lo piden varios negocios distintos, y lo que se descartó solo.
+  function colaDeSugerencias() {
+    return (estado.sugerencias || []).map(function (s) {
+      return { id: s.id, tipo: s.tipo, textos: s.textos, negocios: s.empresas.length, descartada: s.descartada, paraRevisar: !s.descartada && s.empresas.length >= D.sugerencias.negociosParaRevisar };
+    });
   }
 
   // ---------- Las opciones de un aviso y el mínimo legal ----------
@@ -412,5 +530,8 @@
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
     verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, dniDeRuc10: dniDeRuc10,
     opcionesDe: opcionesDe, opcionDe: opcionDe, minimoLegal: minimoLegal, conPrimeraOpcion: conPrimeraOpcion,
+    metrosEntre: metrosEntre, tipoDeLocal: tipoDeLocal, centroDelDistrito: centroDelDistrito, leerUbicacion: leerUbicacion,
+    puntoCuadraConDistrito: puntoCuadraConDistrito, sortearZona: sortearZona, zonaPublica: zonaPublica, puedeVerExacta: puedeVerExacta,
+    ubicacionExacta: ubicacionExacta, sugerir: sugerir, colaDeSugerencias: colaDeSugerencias,
   };
 })();

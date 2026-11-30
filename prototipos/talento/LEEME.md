@@ -128,8 +128,17 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     Ponga S/ 1,000 a tiempo completo o S/ 4 por hora: no lo deja. Marque
     «de noche» y vea subir el mínimo. Como Carlos, abra «Técnico en
     contabilidad»: tiene tres opciones, la de prácticas cerrada para él. Al
-    postular verá la dirección exacta y el enlace al mapa; en el aviso solo
-    el distrito.
+    postular verá la zona aproximada del mapa; la dirección exacta y el
+    punto, solo desde que la empresa lo invita a una entrevista (Rosa: ♥ y
+    luego «Entrevista»). En el aviso, el distrito y la zona.
+15. **Mi negocio, la ubicación.** Como Rosa, en «Mi negocio» pegue
+    `-11.9690, -77.0720` en «Ubicación en Google Maps»: a la derecha ve su
+    local dentro de un círculo, fuera del centro. Pruebe un enlace corto
+    (`maps.app.goo.gl/x`), un punto de otro distrito y «En una casa o
+    departamento» (el círculo crece a 600 m y las entrevistas no pueden ser en
+    el domicilio). Elija «Otro» en rubro y escriba uno: queda en la cola de
+    sugerencias. Como negocio nuevo con RUC, elija el cargo «Administrador»:
+    pasa a revisión aunque su DNI figure en SUNAT.
 
 ## Qué es simulado
 
@@ -139,6 +148,10 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
 - La revisión del equipo para los negocios sin RUC: la hace un botón.
+- Los mapas (son un dibujo; el mapa real se abre en Google Maps), el correo del
+  negocio (queda confirmado al enviar) y el servidor que decide qué ve cada
+  quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
+  seguridad).
 - Las alertas por WhatsApp y el botón «Escribir por WhatsApp», que abre
   WhatsApp de verdad con un mensaje listo.
 - El CV: se guarda en el navegador solo si pesa poco.
