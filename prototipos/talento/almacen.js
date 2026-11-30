@@ -87,11 +87,11 @@
     function porRuc(ruc, dni, nombre, cargo, haceDias) {
       var p = D.padronDePrueba.filter(function (x) { return x.ruc === ruc; })[0];
       return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, dni: dni, nombre: nombre, cargo: cargo,
-        celularConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: 'representante', nota: null };
+        correoConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: 'representante', nota: null };
     }
     function porRevision(dni, nombre, haceDias) {
       return { camino: 'sinRuc', estado: 'verificada', ruc: null, dni: dni, nombre: nombre, cargo: 'Titular o dueño',
-        celularConfirmado: true, enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
+        correoConfirmado: true, enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
     }
     av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true,
       opciones: [op1('o1', 'oficio', 'Tiempo completo', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 2), op1('o2', 'oficio', 'Fines de semana', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 1)] });

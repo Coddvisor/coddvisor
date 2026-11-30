@@ -383,13 +383,13 @@ que un estafador no consigue fácil.
 
 | | Con RUC | Sin RUC |
 |---|---|---|
-| Qué pide | RUC, DNI de quien publica, sus nombres, su cargo, celular | DNI del dueño, sus nombres, dirección del local, celular |
+| Qué pide | RUC, DNI de quien publica, sus nombres, su cargo, correo, celular de contacto | DNI del dueño, sus nombres, dirección del local, correo, celular de contacto (obligatorio) |
 | Cómo se comprueba | El RUC debe estar **activo y habido** en el padrón reducido de SUNAT. RUC 10: el DNI tiene que ser el que va dentro del RUC. RUC 20: el DNI tiene que figurar entre los representantes legales; si no figura, pasa a una persona del equipo | Una persona del equipo revisa el DNI y la dirección, y llama o escribe al celular si falta algo |
 | Cuándo publica | Al momento | Cuando el equipo aprueba, normalmente en 1 día |
 | Insignia | «RUC activo y habido» | «Negocio revisado por Coddvisor» |
 | Tope de avisos activos | El de su plan | 2 a la vez, hasta que registre su RUC |
 
-Los dos confirman su celular con un código. Un RUC de baja, suspendido o no
+Los dos confirman su **correo**, no su celular. Quien entró con Google o con un enlace a su correo ya lo confirmó. Si escribe otro correo, le llega un código de 6 dígitos que vale 5 minutos y sirve una sola vez. Tras 5 intentos fallidos se anula, y no se puede pedir otro antes de 60 segundos. El celular se pide solo como contacto: no se verifica, y el equipo lo usa si necesita aclarar algo. (Cambio del 30-nov-2026: el SMS cuesta por mensaje y el correo no.) Un RUC de baja, suspendido o no
 habido no publica: SUNAT no ubica ese negocio, y la persona no debería ir a
 una entrevista ahí. Si el negocio sin RUC saca su RUC, lo registra y la
 verificación anterior queda en su historial: nada se borra.
@@ -402,7 +402,8 @@ verificación anterior queda en su historial: nada se borra.
 | Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: solo se dice «figura como representante» |
 | DNI de quien publica | Lo escribe la persona | — | Nadie fuera del equipo. El dueño ve solo sus últimos 3 dígitos |
 | Nombre según el DNI | Al inicio, revisión del equipo. Cotejar con RENIEC pide un convenio pagado: queda para después | Convenio | Nadie |
-| Celular | Código por SMS | El del SMS | El postulante solo si la empresa lo escribe |
+| Correo | Cuenta de Google, enlace al correo o código de 6 dígitos por correo, de 5 minutos | Gratis | Nadie |
+| Celular de contacto | Lo escribe la persona; no se verifica | — | El postulante solo si la empresa lo escribe |
 | Dirección del local | La escribe el negocio | — | Quien postula a ese aviso |
 
 Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
@@ -421,7 +422,7 @@ Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
 
 Cada aviso dice qué se revisó, punto por punto, no solo «verificado»: «RUC
 activo y habido en SUNAT», «Quien publica figura como representante legal»,
-«Celular confirmado», o, sin RUC, «Una persona de Coddvisor revisó el DNI del
+«Correo confirmado», o, sin RUC, «Una persona de Coddvisor revisó el DNI del
 dueño y la dirección del local», con la fecha de la revisión.
 
 ### Para después

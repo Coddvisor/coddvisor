@@ -216,7 +216,8 @@
       items.push(v.estado === 'verificada' ? 'Una persona de Coddvisor revisó el DNI del dueño' : 'Una persona de Coddvisor revisará el DNI del dueño');
       items.push((v.estado === 'verificada' ? 'Revisó' : 'Revisará') + ' la dirección del local, en ' + e.distrito);
     }
-    if (v.celularConfirmado) items.push('Celular confirmado con un código');
+    if (v.correoConfirmado) items.push('Correo confirmado con un código');
+    if (v.celularConfirmado) items.push('Celular confirmado con un código'); // verificaciones guardadas antes del cambio
     if (paraDueno) items.push('DNI terminado en ' + v.dni.slice(-3) + ': no lo ven los postulantes');
     return '<ul class="lista-check">' + items.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul>' +
       (v.revisada ? '<p class="nota" style="margin:0">Revisado el ' + h(fecha(v.revisada)) + '.</p>' : '');
@@ -1122,9 +1123,9 @@
       '<p style="margin:0">' + h(d.descripcion || 'Aquí va la frase que cuenta cómo es su negocio.') + '</p>' +
       (o.suficientes && o.lineas[0] ? '<p class="nota" style="margin:var(--espacio-3) 0 0">' + icono('check') + o.lineas[0].positivas + ' de ' + o.lineas[0].de + ' ' + h(o.lineas[0].texto) + '</p>' : '');
   }
-  // Mientras verifica: el celular y su código, y si está registrando un RUC encima de una
+  // Mientras verifica: el correo y su código, y si está registrando un RUC encima de una
   // verificación sin RUC. Viven en la pantalla, no en el almacén, hasta que se guarda.
-  var verifCelular = null; // { numero, codigo, confirmado }
+  var verifCorreo = null; // { correo, codigo, vence, intentos, enviadoEn, confirmado }
   var registrandoRuc = false;
   function pideVerificar(e) { return registrandoRuc || !e || !(A.verificada(e) || A.enRevision(e)); }
   function datosDelNegocio(f, e) {
@@ -1143,14 +1144,27 @@
       (c.razon ? '<p class="nota" style="margin:var(--espacio-1) 0 0">' + h(c.razon) + '</p>' : '<p class="nota" style="margin:var(--espacio-1) 0 0">No está en el padrón de prueba: el prototipo lo toma como activo y habido.</p>') +
       (!publica ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Con este RUC no se puede publicar.</p>' : A.dniDeRuc10(c.ruc) ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Es un RUC de persona: el DNI de abajo tiene que ser el que va dentro del RUC.</p>' : '');
   }
-  function estadoCelular() {
-    if (!verifCelular) return '';
-    if (verifCelular.confirmado) return '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Celular confirmado</span>';
-    return '<div class="caja-aviso info"><span aria-hidden="true">📱</span><div><p>Le enviamos un código por SMS al ' + h(verifCelular.numero) + '. En el prototipo, su código es <span class="codigo-prueba">' + h(verifCelular.codigo) + '</span>.</p>' +
-      '<div class="fila"><input id="ecod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código de 6 dígitos" placeholder="Código" style="max-width:10rem">' +
-      '<button class="boton-2" type="button" data-accion="confirmar-celular">Confirmar</button></div></div></div>';
+  // Quien entró con Google o con un enlace a su correo ya lo confirmó: no hace falta otro código.
+  function correoDeLaCuenta() { var c = sesion().cuenta; return c && c.metodo !== 'celular' ? String(c.contacto || '').toLowerCase() : ''; }
+  function correoConfirmadoPara(correo) {
+    var c = String(correo || '').trim().toLowerCase();
+    return !!c && (c === correoDeLaCuenta() || !!(verifCorreo && verifCorreo.confirmado && verifCorreo.correo === c));
   }
-  function pintarCelular() { var el = document.getElementById('celular-estado'); if (el) el.innerHTML = estadoCelular(); }
+  function estadoCorreo(correo) {
+    var c = String(correo || '').trim().toLowerCase();
+    if (!c) return '';
+    if (correoConfirmadoPara(c)) return '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Correo confirmado' + (c === correoDeLaCuenta() ? ' con su cuenta' : '') + '</span>';
+    if (!verifCorreo || verifCorreo.correo !== c) return '';
+    return '<div class="caja-aviso info"><span aria-hidden="true">✉</span><div><p>Le enviamos un código a ' + h(c) + '. Vale ' + P.minutosCodigoCorreo + ' minutos y sirve una sola vez. En el prototipo, su código es <span class="codigo-prueba">' + h(verifCorreo.codigo) + '</span>.</p>' +
+      '<div class="fila"><input id="ecod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código de 6 dígitos" placeholder="Código" style="max-width:10rem">' +
+      '<button class="boton-2" type="button" data-accion="confirmar-correo">Confirmar</button></div></div></div>';
+  }
+  // El recuadro del código se redibuja solo cuando cambia el correo: si no, se borraría lo que la persona escribe.
+  var correoPintado = '';
+  function pintarCorreo() {
+    var el = document.getElementById('correo-estado'), c = document.getElementById('ecor');
+    if (el && c) { el.innerHTML = estadoCorreo(c.value); correoPintado = c.value.trim().toLowerCase(); }
+  }
   function actualizarVistaNegocio(f) {
     var s = sesion();
     var d = datosDelNegocio(f, s.empresa);
@@ -1165,9 +1179,10 @@
     if (comun) comun.hidden = !camino;
     poner('dni-rotulo', camino === 'sinRuc' ? 'DNI del dueño' : 'Su DNI');
     if (f.ruc) poner('ruc-estado', estadoRuc(f.ruc.value.replace(/\D/g, '')));
-    // Si cambia el número, el código ya no vale.
-    var n = f.celular.value.replace(/\D/g, '');
-    if (verifCelular && verifCelular.numero !== n) { verifCelular = null; pintarCelular(); }
+    // Si cambia el correo, el código ya no vale.
+    var c = f.correo.value.trim().toLowerCase();
+    if (verifCorreo && verifCorreo.correo !== c) verifCorreo = null;
+    if (c !== correoPintado) pintarCorreo();
   }
   // Los dos caminos para comprobar que el negocio es real.
   function seccionVerificar(e) {
@@ -1186,8 +1201,12 @@
       '<div id="verif-comun"' + (camino ? '' : ' hidden') + '><div class="campos-dos">' +
       '<div class="campo"><label for="edni" id="dni-rotulo">Su DNI</label><input id="edni" name="dni" type="text" inputmode="numeric" maxlength="' + D.pais.digitosDni + '" autocomplete="off"></div>' +
       '<div class="campo"><label for="enom">Nombres y apellidos, como en el DNI</label><input id="enom" name="nombreDni" type="text" autocomplete="name"></div></div>' +
-      '<div class="campo"><label for="ecel">Celular de contacto</label><div class="fila"><input id="ecel" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="987 654 321" value="' + h(verifCelular ? verifCelular.numero : '') + '" style="flex:1;min-width:10rem">' +
-      '<button class="boton-3" type="button" data-accion="codigo-negocio">Enviarme un código</button></div><div id="celular-estado" class="separado-chico">' + estadoCelular() + '</div></div>' +
+      (correoPintado = (verifCorreo ? verifCorreo.correo : correoDeLaCuenta()), '') +
+      '<div class="campo"><label for="ecor">Correo del negocio</label><div class="fila"><input id="ecor" name="correo" type="email" autocomplete="email" placeholder="nombre@correo.com" value="' + h(verifCorreo ? verifCorreo.correo : correoDeLaCuenta()) + '" style="flex:1;min-width:10rem">' +
+      '<button class="boton-3" type="button" data-accion="codigo-correo">Enviarme un código</button></div><div id="correo-estado" class="separado-chico">' + estadoCorreo(verifCorreo ? verifCorreo.correo : correoDeLaCuenta()) + '</div>' +
+      '<p class="nota" style="margin:var(--espacio-1) 0 0">El código llega a su correo y vale ' + P.minutosCodigoCorreo + ' minutos.</p></div>' +
+      '<div class="campo"><label for="ecel">Celular de contacto <span class="etiqueta">Sin RUC es obligatorio</span></label><input id="ecel" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="987 654 321">' +
+      '<p class="nota" style="margin:var(--espacio-1) 0 0">No lo verificamos. El equipo lo usa solo si necesita aclarar algo.</p></div>' +
       '<label class="check"><input type="checkbox" name="consiento"> ' + h(D.verificacion.consentimiento) + '</label>' +
       '<p class="nota" style="margin:0">Nunca le pediremos su Clave SOL.' + (registrandoRuc ? ' <button class="boton-texto" type="button" data-accion="cancelar-ruc">Ahora no</button>' : '') + '</p></div>';
   }
@@ -1979,21 +1998,33 @@
       render();
       flotante('Aviso cerrado.' + (abiertas.length ? ' Les avisamos a ' + abiertas.length + (abiertas.length === 1 ? ' persona.' : ' personas.') : ''), true);
     },
-    'codigo-negocio': function () {
-      var campo = document.getElementById('ecel');
-      var n = campo.value.replace(/\D/g, '');
-      if (n.length !== D.pais.digitosCelular) { campo.setCustomValidity('Escriba los ' + D.pais.digitosCelular + ' dígitos de su celular.'); campo.reportValidity(); campo.setCustomValidity(''); return; }
-      verifCelular = { numero: n, codigo: String(Math.floor(100000 + Math.random() * 900000)), confirmado: false };
-      pintarCelular();
+    'codigo-correo': function () {
+      var campo = document.getElementById('ecor'), c = campo.value.trim().toLowerCase();
+      if (!campo.checkValidity() || !c) { campo.setCustomValidity('Escriba un correo válido, por ejemplo nombre@correo.com.'); campo.reportValidity(); campo.setCustomValidity(''); return; }
+      if (correoConfirmadoPara(c)) { pintarCorreo(); return; }
+      if (verifCorreo && verifCorreo.correo === c) {
+        var falta = Math.ceil((verifCorreo.enviadoEn + P.esperaReenvioSegundos * 1000 - Date.now()) / 1000);
+        if (falta > 0) { flotante('Espere ' + falta + (falta === 1 ? ' segundo' : ' segundos') + ' para pedir otro código.'); return; }
+      }
+      var azar = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(azar);
+      verifCorreo = { correo: c, codigo: String(100000 + azar[0] % 900000), vence: Date.now() + P.minutosCodigoCorreo * 60000, intentos: 0, enviadoEn: Date.now(), confirmado: false };
+      pintarCorreo();
       var cod = document.getElementById('ecod'); if (cod) cod.focus();
     },
-    'confirmar-celular': function () {
+    'confirmar-correo': function () {
       var campo = document.getElementById('ecod');
-      if (!verifCelular || campo.value.trim() !== verifCelular.codigo) { campo.setCustomValidity('Ese código no es. Revise el mensaje.'); campo.reportValidity(); campo.setCustomValidity(''); return; }
-      verifCelular.confirmado = true;
-      pintarCelular();
+      function mal(msg) { campo.setCustomValidity(msg); campo.reportValidity(); campo.setCustomValidity(''); }
+      if (!verifCorreo) return;
+      if (Date.now() > verifCorreo.vence) { verifCorreo = null; pintarCorreo(); flotante('Ese código venció. Pida uno nuevo.'); return; }
+      if (campo.value.trim() !== verifCorreo.codigo) {
+        verifCorreo.intentos += 1;
+        if (verifCorreo.intentos >= P.intentosCodigoCorreo) { verifCorreo = null; pintarCorreo(); flotante('Se acabaron los intentos. Pida un código nuevo.'); return; }
+        mal('Ese código no es. Le quedan ' + (P.intentosCodigoCorreo - verifCorreo.intentos) + ' intentos.'); return;
+      }
+      verifCorreo.confirmado = true; verifCorreo.codigo = null; // sirve una sola vez
+      pintarCorreo();
       var aviso = document.querySelector('form[data-form="empresa"] [data-error]'); if (aviso) aviso.hidden = true;
-      flotante('Celular confirmado.');
+      flotante('Correo confirmado.');
     },
     'aprobar-revision': function () {
       var e = sesion().empresa;
@@ -2141,10 +2172,14 @@
         if (dni.length !== D.pais.digitosDni) return error(f, 'Escriba los ' + D.pais.digitosDni + ' dígitos del DNI.');
         if (c && c.resultado === 'dni_distinto') return error(f, 'Un RUC que empieza con 10 lleva dentro el DNI de su titular, y no es el que escribió. Escriba el DNI del titular.');
         if (!nombreDni) return error(f, 'Escriba sus nombres y apellidos, como en el DNI.');
-        if (!verifCelular || !verifCelular.confirmado) return error(f, 'Confirme su celular con el código que le enviamos.');
+        var correo = f.correo.value.trim().toLowerCase(), cel = f.celular.value.replace(/\D/g, '');
+        if (!correo || !f.correo.checkValidity()) return error(f, 'Escriba su correo para confirmarlo con un código.');
+        if (!correoConfirmadoPara(correo)) return error(f, 'Confirme su correo con el código que le enviamos.');
+        if (camino === 'sinRuc' && cel.length !== D.pais.digitosCelular) return error(f, 'Sin RUC, escriba su celular de ' + D.pais.digitosCelular + ' dígitos. El equipo lo usa si necesita aclarar algo.');
+        if (cel && cel.length !== D.pais.digitosCelular) return error(f, 'El celular tiene ' + D.pais.digitosCelular + ' dígitos.');
         if (!f.consiento.checked) return error(f, 'Para verificar su negocio, acepte cómo usamos su DNI.');
         verif = { camino: camino, estado: 'en_revision', ruc: null, dni: dni, nombre: nombreDni, cargo: camino === 'ruc' ? f.cargo.value : D.verificacion.cargos[0],
-          celular: verifCelular.numero, celularConfirmado: true, enviada: E().hoy, revisada: null, nota: null };
+          correo: correo, correoConfirmado: true, celular: cel || null, enviada: E().hoy, revisada: null, nota: null };
         if (c) {
           verif.ruc = c.consulta.ruc; verif.razon = c.consulta.razon; verif.estadoSunat = c.consulta.estado; verif.condicionSunat = c.consulta.condicion;
           if (c.resultado === 'verificada') { verif.estado = 'verificada'; verif.revisada = E().hoy; verif.como = c.como; mensaje = 'Listo: su RUC está activo y habido. Ya puede publicar.'; }
@@ -2171,7 +2206,7 @@
         emp.verificacion = verif;
         emp.verificacionPendiente = null;
       });
-      verifCelular = null; registrandoRuc = false;
+      verifCorreo = null; registrandoRuc = false;
       flotante(mensaje);
       ir(nuevo && verif && verif.estado === 'verificada' ? '/empresa/publicar' : '/empresa');
     },

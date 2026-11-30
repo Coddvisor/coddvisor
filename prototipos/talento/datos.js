@@ -147,7 +147,7 @@ window.TALENTO_DATOS = {
     diasDeRevision: 1,
     insignias: {
       ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido, y que quien publica es su titular o su representante.' },
-      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó el DNI del dueño y la dirección del local.' },
+      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó el DNI del dueño y la dirección del local, y el correo está confirmado.' },
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
@@ -177,6 +177,9 @@ window.TALENTO_DATOS = {
     minimoOpinionesParaMostrar: 3,// menos opiniones que esto no se muestran (evita reconocer a quien opinó)
     minimoPostulacionesParaCifra: 5,
     largoMensajePostulacion: 300,
+    minutosCodigoCorreo: 5,       // el código que llega al correo vale solo este tiempo
+    intentosCodigoCorreo: 5,      // con más intentos fallidos el código se anula y hay que pedir otro
+    esperaReenvioSegundos: 60,    // no se puede pedir otro código antes de este tiempo
     maxOficiosPorPersona: 5,      // más de cinco oficios hace un perfil que no dice nada
     maxExperiencias: 3,           // «dónde trabajó antes»: con tres basta
     maxOficiosSugeridos: 2,       // oficios que la persona escribe cuando no encuentra el suyo
