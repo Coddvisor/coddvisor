@@ -106,7 +106,7 @@ const hiloQuitado: HiloLeido = {
   publicacion: { ...hiloLeido.publicacion, texto: null, enCirculacion: false, elegida: null },
   respuestas: [
     ...hiloLeido.respuestas.filter((r) => r.id === id(20)).map((r): RespuestaLeida => ({ ...r, texto: null, enCirculacion: false })),
-    { id: id(24), nivel: 2, padre: id(20), texto: "A mí el contador me dijo lo mismo.", autor: perfil(101), procedencia: { origen: "comunidad", guia: null, verificadaEl: null },
+    { id: id(24), nivel: 2, padre: id(20), texto: "A mí el contador me dijo lo mismo.", autor: perfil(101), procedencia: { origen: "comunidad", guia: null, verificadaEl: null, fuentes: [] },
       personas: 0, publicadoMs: AHORA - HORA, enCirculacion: true },
   ],
 };
