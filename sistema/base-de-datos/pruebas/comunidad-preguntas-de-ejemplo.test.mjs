@@ -10,14 +10,14 @@ import { after, before, describe, test } from 'node:test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { codigoDeRubro, ejemplosParaCargar, MIGRACIONES } from '../../herramientas/comunidad/armar-carga.mjs';
+import { codigoDeRubro, ejemplosParaCargar, MIGRACIONES, ultimasCargas } from '../../herramientas/comunidad/armar-carga.mjs';
 import { contenidoInicial } from '../../herramientas/comunidad/contenido-inicial.mjs';
 import { guiasDelSitio } from '../../herramientas/comunidad/guias-del-sitio.mjs';
 import { crearBase } from '../verificador/base.mjs';
 
-// La última migración que carga preguntas de ejemplo: la que dice lo que la base tiene hoy.
-const ULTIMA_CARGA = join(MIGRACIONES, readdirSync(MIGRACIONES).filter((n) => n.endsWith('.sql')).sort()
-  .filter((n) => readFileSync(join(MIGRACIONES, n), 'utf8').includes('select comunidad.cargar_del_equipo(')).at(-1));
+// Las que la migración 20261129215000 corrigió (sunat-04, 08 y 10) o pasó a citar la guía del
+// IGV verificada el 29-nov (sunat-09, finanzas-02 y 05): cada una con su segunda edición.
+const CORREGIDAS_EL_29_NOV = ['sunat-04', 'sunat-08', 'sunat-09', 'sunat-10', 'finanzas-02', 'finanzas-05'];
 
 let db;
 const filas = async (sql, parametros = []) => (await db.query(sql, parametros)).rows;
@@ -26,27 +26,27 @@ before(async () => { db = await crearBase(); });
 after(async () => { await db.close(); });
 
 describe('las preguntas de ejemplo en la base', () => {
-  test('las tres de SUNAT corregidas el 29-nov tienen su segunda edición, con el texto de antes en lo reservado', async () => {
+  test('las corregidas el 29-nov tienen su segunda edición, con el texto de antes en lo reservado', async () => {
     const r = await filas(`
       select p.origen_clave as codigo, r.numero_de_edicion, (select count(*) from comunidad.edicion e where e.aporte_id = r.id)::int as ediciones
       from comunidad.aporte p join comunidad.aporte r on r.padre_id = p.id and r.origen_codigo = 'contenido_inicial'
-      where p.origen_clave in ('sunat-04', 'sunat-08', 'sunat-10') order by 1`);
-    assert.deepEqual(r.map((x) => [x.codigo, x.numero_de_edicion, x.ediciones]), [['sunat-04', 2, 2], ['sunat-08', 2, 2], ['sunat-10', 2, 2]]);
+      where p.origen_clave = any ($1) order by 1`, [CORREGIDAS_EL_29_NOV]);
+    assert.deepEqual(r.map((x) => [x.codigo, x.numero_de_edicion, x.ediciones]), [...CORREGIDAS_EL_29_NOV].sort().map((c) => [c, 2, 2]));
     // La primera edición guarda el texto que cargó 20261129140000, en lo reservado.
     const primera = readFileSync(join(MIGRACIONES, '20261129140000_comunidad_preguntas_de_ejemplo.sql'), 'utf8');
     const reservadas = await filas(`
       select p.origen_clave as codigo, e.texto from comunidad.edicion e
       join comunidad.aporte r on r.id = e.aporte_id join comunidad.aporte p on p.id = r.padre_id
-      where p.origen_clave in ('sunat-04', 'sunat-08', 'sunat-10') and e.numero = 1 order by 1`);
-    assert.equal(reservadas.length, 3);
+      where p.origen_clave = any ($1) and e.numero = 1 order by 1`, [CORREGIDAS_EL_29_NOV]);
+    assert.equal(reservadas.length, CORREGIDAS_EL_29_NOV.length);
     for (const x of reservadas) assert.ok(primera.includes(`'${x.texto.replaceAll("'", "''")}'`), x.codigo);
   });
 
-  test('fuera de esas tres, ninguna respuesta de ejemplo cambió: siguen en su primera edición', async () => {
+  test('fuera de esas, ninguna respuesta de ejemplo cambió: siguen en su primera edición', async () => {
     const [r] = await filas(`
       select count(*)::int as n from comunidad.aporte p join comunidad.aporte r on r.padre_id = p.id and r.origen_codigo = 'contenido_inicial'
-      where p.origen_codigo = 'contenido_inicial' and p.origen_clave not in ('sunat-04', 'sunat-08', 'sunat-10')
-        and (r.numero_de_edicion <> 1 or p.numero_de_edicion <> 1)`);
+      where p.origen_codigo = 'contenido_inicial' and not (p.origen_clave = any ($1))
+        and (r.numero_de_edicion <> 1 or p.numero_de_edicion <> 1)`, [CORREGIDAS_EL_29_NOV]);
     assert.equal(r.n, 0);
   });
 
@@ -115,15 +115,18 @@ describe('las preguntas de ejemplo en la base', () => {
     assert.equal(r.n, 94);
   });
 
-  test('correr otra vez la última carga no agrega preguntas, respuestas, ediciones ni fuentes', async () => {
+  test('correr otra vez la última carga de cada una no agrega preguntas, respuestas, ediciones ni fuentes', async () => {
     const contar = async () => (await filas(`
       select (select count(*) from comunidad.aporte where origen_codigo = 'contenido_inicial')::int as aportes,
              (select count(*) from comunidad.edicion)::int as ediciones,
              (select count(*) from comunidad.fuente)::int as fuentes`))[0];
     const antes = await contar();
-    // Sin las fechas del catálogo, que ya están y no se repiten (su clave lo impide): lo que se
-    // puede repetir son las cargas.
-    await db.exec(readFileSync(ULTIMA_CARGA, 'utf8').replace(/insert into comunidad\.guia_verificada[\s\S]*?;\n/g, ''));
+    // La última carga de cada una de las 94, como la base la tiene hoy, con el rol de la comunidad.
+    const textos = readdirSync(MIGRACIONES).filter((n) => n.endsWith('.sql')).sort().map((n) => readFileSync(join(MIGRACIONES, n), 'utf8'));
+    const lineas = [...ultimasCargas(textos).values()].map((x) => x.linea);
+    assert.equal(lineas.length, 94);
+    await db.exec(['grant coddvisor_comunidad to current_user with set true, inherit false;', 'set role coddvisor_comunidad;',
+      ...lineas, 'reset role;', 'revoke coddvisor_comunidad from current_user;'].join('\n'));
     assert.deepEqual(await contar(), antes);
   });
 });
