@@ -135,7 +135,22 @@ window.TALENTO_DATOS = {
       { clave: 'ruc', texto: 'Sí, tiene RUC', nota: 'Lo revisamos en SUNAT al momento y puede publicar hoy.' },
       { clave: 'sinRuc', texto: 'Todavía no tiene RUC', nota: 'Una persona del equipo revisa sus datos antes de que publique.' },
     ],
-    cargos: ['Titular o dueño', 'Gerente general', 'Representante legal', 'Administrador', 'Otro cargo'],
+    // El cargo dice qué relación tiene con el negocio quien publica. Los que «representan»
+    // pueden verificarse al momento si su DNI figura en SUNAT; los de apoyo (quien administra
+    // o encarga, no quien firma) siempre pasan por una persona del equipo, que confirma con el
+    // titular que pueden publicar en su nombre. «Otro cargo» se escribe y va a la cola de
+    // sugerencias (más abajo): el equipo decide si pasa a la lista.
+    cargos: [
+      { clave: 'titular', texto: 'Titular o dueño', representa: true },
+      { clave: 'gerente', texto: 'Gerente general', representa: true },
+      { clave: 'representante', texto: 'Representante legal', representa: true },
+      { clave: 'socio', texto: 'Socio o accionista', representa: true },
+      { clave: 'administrador', texto: 'Administrador', representa: false },
+      { clave: 'encargado', texto: 'Encargado o jefe de local', representa: false },
+      { clave: 'personal', texto: 'Jefe de personal o recursos humanos', representa: false },
+      { clave: 'contador', texto: 'Contador o contadora', representa: false },
+      { clave: 'otro', texto: 'Otro cargo', representa: false, otro: true },
+    ],
     // Los estados de SUNAT con los que se puede publicar. Los demás (baja, suspensión, no
     // habido) no publican: un postulante no debería ir a un negocio que SUNAT no ubica.
     estadoQuePublica: 'ACTIVO',
@@ -182,7 +197,75 @@ window.TALENTO_DATOS = {
     'Santiago de Surco', 'Villa El Salvador', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo',
   ],
 
-  rubros: ['Bodega o minimarket', 'Panadería', 'Restaurante o pollería', 'Ferretería', 'Lavandería', 'Taller', 'Tienda de ropa', 'Oficina o servicios', 'Otro'],
+  // Los rubros son un catálogo, no código. «Otro» pide escribir cuál y va a la cola de
+  // sugerencias; con el uso, el equipo suma a la lista los que más se repiten.
+  rubros: ['Bodega o minimarket', 'Panadería', 'Restaurante o pollería', 'Cafetería', 'Ferretería', 'Lavandería', 'Taller', 'Tienda de ropa', 'Botica o farmacia', 'Peluquería o barbería', 'Librería o bazar', 'Transporte o reparto', 'Construcción', 'Colegio o academia', 'Oficina o servicios', 'Otro'],
+  rubroOtro: 'Otro',
+
+  // Cuántas personas trabajan hoy en el negocio. Se muestra en rangos: nunca la cifra.
+  tamanos: ['1 a 3 personas', '4 a 10 personas', '11 a 50 personas', 'Más de 50 personas'],
+
+  // El centro de cada distrito, aproximado, para ubicar el mapa cuando el negocio no
+  // pega su punto. Latitud y longitud en grados decimales.
+  centrosDeDistrito: {
+    'Ate': [-12.0258, -76.9170], 'Cercado de Lima': [-12.0464, -77.0428], 'Comas': [-11.9390, -77.0490],
+    'Independencia': [-11.9925, -77.0540], 'La Victoria': [-12.0650, -77.0150], 'Los Olivos': [-11.9700, -77.0700],
+    'Miraflores': [-12.1190, -77.0300], 'San Juan de Lurigancho': [-11.9850, -77.0100], 'San Juan de Miraflores': [-12.1590, -76.9710],
+    'San Martín de Porres': [-12.0000, -77.0850], 'Santiago de Surco': [-12.1400, -76.9930], 'Villa El Salvador': [-12.2060, -76.9380],
+    'Callao': [-12.0560, -77.1180], 'Arequipa': [-16.3990, -71.5370], 'Trujillo': [-8.1120, -79.0290], 'Chiclayo': [-6.7710, -79.8400],
+  },
+
+  // Qué tipo de local es. Del tipo salen el radio de la zona que se muestra y el cuidado
+  // extra: una casa se protege más que un local a la calle, para el dueño y para quien va.
+  tiposDeLocal: [
+    { clave: 'calle', texto: 'Local a la calle', nota: 'Tienda, taller o restaurante con puerta a la calle.', radio: 300 },
+    { clave: 'galeria', texto: 'Dentro de un mercado, galería o centro comercial', nota: 'El puesto está dentro de un edificio conocido.', radio: 300, pidePuesto: true },
+    { clave: 'casa', texto: 'En una casa o departamento', nota: 'Se trabaja en un domicilio.', radio: 600, cuidado: true },
+  ],
+
+  // El mapa. Lo que ve cada quien depende de la etapa, y la regla corre en el servidor: el
+  // punto exacto no viaja al navegador de quien todavía no puede verlo.
+  ubicacion: {
+    // El local queda siempre dentro del círculo, pero nunca en el centro: el centro lleva un
+    // desplazamiento al azar, de entre estas fracciones del radio, que se sortea una vez y
+    // se guarda. Si se sorteara en cada consulta, repetir la consulta lo promediaría.
+    desplazamiento: { desde: 0.2, hasta: 0.55 },
+    // Si el negocio mueve su punto menos de esto, la zona se conserva: así no se puede
+    // mover de a poco para ir descubriendo el centro.
+    metrosParaCambiarLaZona: 150,
+    // Un punto a más de esto del centro de su distrito no es de ese distrito.
+    kmMaximosDelDistrito: 15,
+    // Perú, para descartar puntos fuera del país al leer un enlace.
+    caja: { latMin: -18.5, latMax: 0.2, lngMin: -81.5, lngMax: -68.5 },
+    // Desde qué etapa de la postulación se ve la dirección exacta y la referencia.
+    verExactaDesde: ['entrevista', 'contratado'],
+    // Los enlaces cortos de Google Maps no dicen dónde apuntan sin abrirlos: el sistema real
+    // los resuelve en el servidor; aquí se pide el enlace largo o las coordenadas.
+    dominiosCortos: ['maps.app.goo.gl', 'goo.gl'],
+  },
+
+  // Qué ve cada quien y cuándo. La tabla que ve el dueño sale de aquí, y la regla que la
+  // cumple es ubicacion.verExactaDesde: si una cambia, se cambia la otra.
+  quienVe: {
+    columnas: ['Quien mira los avisos', 'Quien postuló', 'Desde la entrevista'],
+    filas: [
+      { dato: 'Nombre, rubro, frase, año y tamaño de su negocio', ve: [true, true, true] },
+      { dato: 'Distrito, tipo de local y zona aproximada en el mapa', ve: [true, true, true] },
+      { dato: 'Qué revisó Coddvisor, su cifra de respuesta y las opiniones', ve: [true, true, true] },
+      { dato: 'Dirección exacta y referencia', ve: [false, false, true] },
+      { dato: 'El punto exacto en el mapa', ve: [false, false, true] },
+    ],
+    soloEquipo: 'Solo lo ve el equipo de Coddvisor: su DNI, su celular, su correo y, si su RUC empieza con 10, el RUC (lleva su DNI dentro).',
+  },
+
+  // Lo que el sistema ofrece cuando el negocio no encuentra su rubro o su cargo. Se agrupa lo
+  // parecido y se cuentan negocios distintos; al pasar el umbral entra a la cola del equipo.
+  // El sistema propone y una persona decide: nunca declara «legal» una actividad por su
+  // cuenta, solo descarta lo prohibido y avisa lo dudoso.
+  sugerencias: {
+    negociosParaRevisar: 3,
+    prohibidas: ['sicario', 'trata', 'escort', 'cobranza violenta', 'gota a gota', 'venta de armas', 'pirata'],
+  },
 
   jornadas: ['Tiempo completo', 'Hasta 6 horas al día', 'Medio tiempo', 'Por horas', 'Por turnos', 'Fines de semana'],
 
