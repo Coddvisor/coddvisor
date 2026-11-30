@@ -156,6 +156,8 @@
     buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    descargar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     birrete: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
     moneda: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/>',
@@ -621,9 +623,12 @@
     return urlsDeCv[clave];
   }
   function esPdf(cv) { return !!(cv && cv.datos && cv.datos.indexOf('data:application/pdf') === 0); }
+  // Ver y descargar son íconos con nombre accesible. Ver solo existe para PDF: un Word no se puede mostrar aquí.
   function tarjetaArchivo(cv, conQuitar) {
+    var ver = conQuitar && esPdf(cv) ? '<button class="boton-icono" type="button" data-accion="ver-cv" aria-label="Ver mi CV" title="Ver mi CV">' + icono('ojo') + '</button>' : '';
+    var bajar = cv.datos ? '<a class="boton-icono" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '" aria-label="Descargar ' + h(cv.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
     return '<div class="archivo-cv">' + icono('maletin') + '<div><strong>' + h(cv.nombre) + '</strong><span class="nota">' + cv.kb + ' KB' + (esPdf(cv) ? ', PDF' : '') + '</span></div>' +
-      (esPdf(cv) ? '<a class="boton-texto" target="_blank" rel="noopener" href="' + urlDeArchivo(cv) + '">Abrir</a>' : '') +
+      ver + bajar +
       (conQuitar ? '<button class="boton-texto" type="button" data-accion="quitar-cv">Quitar</button>' : '') + '</div>';
   }
   function visorCv(cv, d) {
@@ -1357,7 +1362,7 @@
   function cvHtml(cv) {
     if (!cv) return '<p class="nota separado">Sin CV: postuló con su perfil.</p>';
     if (esPdf(cv)) return '<div class="separado">' + tarjetaArchivo(cv, false) + '<iframe class="visor-cv" src="' + urlDeArchivo(cv) + '" title="CV de la persona"></iframe></div>';
-    return '<div class="separado">' + tarjetaArchivo(cv, false) + (cv.datos ? '<a class="boton-texto" href="' + cv.datos + '" download="' + h(cv.nombre) + '">Descargar</a>' : '<p class="nota">En el prototipo no se guardó el archivo.</p>') + '</div>';
+    return '<div class="separado">' + tarjetaArchivo(cv, false) + (cv.datos ? '' : '<p class="nota">En el prototipo no se guardó el archivo.</p>') + '</div>';
   }
   function montarDeslizar() {
     var el = document.querySelector('[data-deslizar]');
@@ -1471,6 +1476,12 @@
       entrar('empresa', id, '');
     },
     'cerrar-dialogo': cerrarDialogo,
+    'ver-cv': function () {
+      var cv = cvVigente(sesion().postulante);
+      if (!esPdf(cv)) return;
+      dialogo('<div class="dialogo-cv"><h2>' + h(cv.nombre) + '</h2><iframe class="visor-cv visor-grande" src="' + urlDeArchivo(cv) + '" title="Vista previa del CV ' + h(cv.nombre) + '"></iframe>' +
+        '<div class="fila"><a class="boton-3" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cerrar</button></div></div>');
+    },
     'quitar-cv': function () {
       cvEnEdicion = null;
       var f = document.querySelector('form[data-form="perfil"]');

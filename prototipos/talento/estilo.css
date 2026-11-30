@@ -445,6 +445,12 @@ select {
 .archivo-cv > .icono { width: 22px; height: 22px; color: var(--ambar-tostado); }
 .archivo-cv > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .archivo-cv strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boton-icono { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--toque); height: var(--toque); border-radius: var(--radio-pildora); border: var(--linea) solid var(--borde-fuerte); background: var(--tarjeta); color: var(--enlace); cursor: pointer; padding: 0; }
+.boton-icono:hover { background: var(--superficie); }
+.boton-icono .icono { width: 20px; height: 20px; }
+dialog:has(.dialogo-cv) { width: min(56rem, calc(100% - var(--espacio-5))); max-width: none; }
+.dialogo-cv .fila { margin-top: var(--espacio-3); }
+.visor-cv.visor-grande { height: min(70vh, 40rem); }
 .visor-cv { display: block; width: 100%; height: 34rem; border: var(--linea) solid var(--borde); border-radius: 14px; background: var(--superficie); margin-top: var(--espacio-3); }
 /* El CV armado con el perfil: una hoja blanca, como un documento. Fija en blanco y tinta también en modo oscuro. */
 .hoja-cv { background: var(--blanco); color: var(--cobalto); border: var(--linea) solid var(--borde); border-radius: 6px; padding: var(--espacio-5); box-shadow: var(--sombra-tarjeta); font-size: var(--tamano-chico); }
