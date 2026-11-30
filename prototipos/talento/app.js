@@ -880,6 +880,69 @@
       ver + bajar +
       (conQuitar ? '<button class="boton-texto" type="button" data-accion="quitar-cv">Quitar</button>' : '') + '</div>';
   }
+  // ---------- Lo que se envía al postular: cada archivo se puede ver antes de enviarlo ----------
+  var cvPostulacion = null; // un CV que se suma solo a esta postulación
+  function accionesCv(cv) {
+    var ver = esPdf(cv) ? '<button class="boton-icono" type="button" data-accion="ver-cv"' + (cv.archivoId ? ' data-archivo="' + h(cv.archivoId) + '"' : '') + ' aria-label="Ver ' + h(cv.nombre) + '" title="Ver">' + icono('ojo') + '</button>' : '';
+    var bajar = tieneArchivo(cv) ? '<a class="boton-icono" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '" aria-label="Descargar ' + h(cv.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
+    return ver + bajar;
+  }
+  function accionesDoc(d) {
+    var ver = esPdf(d) || esImagen(d) ? '<button class="boton-icono" type="button" data-accion="ver-doc" data-id="' + h(d.id) + '" aria-label="Ver ' + h(d.nombre) + '" title="Ver">' + icono('ojo') + '</button>' : '';
+    var bajar = tieneArchivo(d) ? '<a class="boton-icono" href="' + urlDeArchivo(d) + '" download="' + h(d.nombre) + '" aria-label="Descargar ' + h(d.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
+    return ver + bajar;
+  }
+  // Una fila con casilla para marcar qué se envía, el nombre, y los íconos de ver y descargar.
+  function filaEnvio(o) {
+    return '<div class="archivo-cv envio">' + (o.campo ? '<input class="envio-check" type="checkbox" name="' + o.campo + '"' + (o.valor ? ' value="' + h(o.valor) + '"' : '') + (o.marcado ? ' checked' : '') + ' aria-label="Enviar ' + h(o.nombre) + '">' : '') +
+      icono(o.icono) + '<div><strong>' + h(o.nombre) + '</strong><span class="nota">' + o.detalle + '</span></div>' + o.acciones + (o.extra || '') + '</div>';
+  }
+  function resumenEnvioHtml(x) {
+    function li(ic, t) { return '<li>' + icono(ic) + '<span>' + t + '</span></li>'; }
+    var items = [li('check', 'Su perfil: nombre, distrito, estudios, experiencia y horario')];
+    if (x.extra) items.push(li('check', 'CV: <strong>' + h(x.extra) + '</strong>, el que sumó para esta postulación'));
+    else if (x.cv) items.push(li('check', 'CV: <strong>' + h(x.cv) + '</strong>'));
+    else items.push(li('documento', 'Sin CV: la empresa verá su perfil armado'));
+    items.push(x.docs.length ? li('check', 'Documentos: ' + x.docs.map(function (n) { return '<strong>' + h(n) + '</strong>'; }).join(', ')) : li('documento', 'Sin documentos'));
+    return '<h3 class="envio-sub" style="margin-top:0">Se enviará a la empresa</h3><ul>' + items.join('') + '</ul>';
+  }
+  function actualizarResumenEnvio(f) {
+    var s = sesion(), p = s.postulante;
+    var usar = f.querySelector('[name="usarCv"]');
+    // Con un CV extra, el del perfil no se envía. Al quitar el extra, vuelve a como estaba.
+    if (usar) {
+      if (cvPostulacion) { if (!usar.disabled) usar.dataset.antes = usar.checked ? '1' : ''; usar.disabled = true; usar.checked = false; }
+      else if (usar.disabled) { usar.disabled = false; usar.checked = usar.dataset.antes !== ''; }
+    }
+    var ids = valores(f, 'docs');
+    var nombres = (p.documentos || []).filter(function (d) { return ids.indexOf(d.id) !== -1; }).map(function (d) { return d.nombre; });
+    var el = document.getElementById('resumen-envio');
+    if (el) el.innerHTML = resumenEnvioHtml({ cv: usar && usar.checked && p.cv ? p.cv.nombre : null, extra: cvPostulacion ? cvPostulacion.nombre : null, docs: nombres });
+  }
+  function pintarCvExtra() {
+    var el = document.getElementById('cv-extra');
+    if (!el) return;
+    el.innerHTML = cvPostulacion ? filaEnvio({ icono: 'maletin', nombre: cvPostulacion.nombre, detalle: cvPostulacion.kb + ' KB <span class="etiqueta etiqueta-correcta">' + icono('check') + 'Se enviará</span>', acciones: accionesCv(cvPostulacion),
+      extra: '<button class="boton-texto" type="button" data-accion="quitar-cv-extra">Quitar</button>' }) : '';
+  }
+  function bloqueAdjuntos(p, id) {
+    var docs = p.documentos || [];
+    return '<section class="tarjeta envio-bloque"><h2 class="titulo-seccion">' + icono('maletin') + 'Lo que enviará</h2><p class="nota" style="margin-top:0">Revise cada archivo antes de enviar. Toque el ojo para verlo y la flecha para descargarlo.</p>' +
+      '<h3 class="envio-sub">Su CV <span class="etiqueta">Opcional</span></h3>' +
+      (p.cv ? filaEnvio({ campo: 'usarCv', marcado: true, icono: 'maletin', nombre: p.cv.nombre, detalle: p.cv.kb + ' KB' + (esPdf(p.cv) ? ', PDF' : '') + (tieneArchivo(p.cv) ? '' : ', sin archivo en el prototipo'), acciones: accionesCv(p.cv) })
+        : '<p class="nota envio-vacio">Todavía no tiene un CV guardado. Si no suma uno, la empresa verá su perfil armado.</p>') +
+      '<div id="cv-extra"></div>' +
+      '<div class="fila" style="margin-top:var(--espacio-2)"><label class="boton-3 boton-archivo">' + icono('subir') + (p.cv ? 'Sumar otro CV solo para esta postulación' : 'Subir un CV') + '<input class="oculto-visual" name="cvExtra" type="file" accept=".pdf,.doc,.docx,application/pdf"></label>' +
+      '<button class="boton-texto" type="button" data-accion="ver-perfil-armado">Ver mi perfil como lo verá la empresa</button></div>' +
+      '<h3 class="envio-sub">Documentos <span class="etiqueta">Opcional</span></h3>' +
+      (docs.length
+        ? '<p class="nota" style="margin-top:0">Ninguno se envía solo. La empresa ve únicamente los que marque.</p>' + docs.map(function (dc) {
+            var st = estadoVence(dc);
+            return filaEnvio({ campo: 'docs', valor: dc.id, marcado: false, icono: 'documento', nombre: dc.nombre, detalle: h(tipoDoc(dc.clase).texto) + ', ' + dc.kb + ' KB' + (st ? ' <span class="etiqueta ' + st.c + '">' + icono('reloj') + h(st.t) + '</span>' : '') + (tieneArchivo(dc) ? '' : ', sin archivo en el prototipo'), acciones: accionesDoc(dc) });
+          }).join('')
+        : '<p class="nota envio-vacio">Todavía no tiene documentos guardados. Puede sumar su carné o sus certificados en <a href="#/perfil?volver=' + encodeURIComponent('/postular/' + id) + '">Mi perfil</a>.</p>') +
+      '<div class="resumen-envio" id="resumen-envio" aria-live="polite">' + resumenEnvioHtml({ cv: p.cv ? p.cv.nombre : null, extra: null, docs: [] }) + '</div></section>';
+  }
   function visorCv(cv, d) {
     if (esPdf(cv)) return '<iframe class="visor-cv" src="' + urlDeArchivo(cv) + '" title="Vista previa del CV ' + h(cv.nombre) + '"></iframe>';
     var nota = !cv ? 'No subió un CV: las empresas ven su perfil así.'
@@ -1018,12 +1081,8 @@
       a.preguntas.map(function (q, i) {
         return '<div class="campo separado"><span class="rotulo">' + h(q.texto) + '</span>' + chips('r' + i, [{ clave: 'si', texto: 'Sí' }, { clave: 'no', texto: 'No' }], [], 'radio') + '</div>';
       }).join('') +
-      '<div class="campo separado"><span class="rotulo">Su CV</span>' +
-      (p.cv ? '<label class="check"><input type="checkbox" name="usarCv" checked> Enviar mi CV (' + h(p.cv.nombre) + ')</label>' : '') +
-      '<label for="cv-post" class="nota" style="font-weight:normal">' + (p.cv ? 'O súmele otro:' : 'Opcional: súmelo si lo tiene.') + '</label><input id="cv-post" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></div>' +
-      ((p.documentos || []).length ? '<div class="campo separado"><span class="rotulo">Documentos que quiere enviar</span><p class="nota">Ninguno se envía solo. La empresa ve únicamente los que marque.</p>' +
-        p.documentos.map(function (dc) { var st = estadoVence(dc); return '<label class="check"><input type="checkbox" name="docs" value="' + h(dc.id) + '"> ' + h(tipoDoc(dc.clase).texto) + ': ' + h(dc.nombre) + (st ? ' (' + h(st.t.charAt(0).toLowerCase() + st.t.slice(1)) + ')' : '') + '</label>'; }).join('') + '</div>' : '') +
-      '<div class="campo"><label for="mensaje">Un mensaje para la empresa (opcional)</label><textarea id="mensaje" name="mensaje" maxlength="' + P.largoMensajePostulacion + '" placeholder="Por ejemplo: vivo cerca y puedo empezar ya."></textarea></div>' +
+      bloqueAdjuntos(p, id) +
+      '<section class="tarjeta"><div class="campo" style="margin:0"><label for="mensaje">Un mensaje para la empresa <span class="etiqueta">Opcional</span></label><textarea id="mensaje" name="mensaje" maxlength="' + P.largoMensajePostulacion + '" placeholder="Por ejemplo: vivo cerca y puedo empezar ya."></textarea></div></section>' +
       '<div class="error-campo" data-error hidden></div>' +
       '<button class="boton ancho" type="submit">Enviar postulación</button>' +
       '<p class="nota" style="margin-top:var(--espacio-2)">' + (modalidad(l.modalidad).pideDireccion ? 'Al enviar verá la dirección exacta del local. ' : '') + 'Le avisaremos en cada paso. Si la empresa no responde en ' + P.plazoRespuestaDias + ' días, se lo diremos.</p></form></div></div>';
@@ -1073,6 +1132,9 @@
     }[p.etapa];
     var op = A.opcionDe(a, p.opcionId), l = lugarDe(a), mod = modalidad(l.modalidad);
     // La dirección exacta: solo quien postuló la ve. Se abre en el mapa del celular.
+    var enviado = '<section class="tarjeta"><h2>Lo que envió</h2>' +
+      (p.cv ? filaEnvio({ icono: 'maletin', nombre: p.cv.nombre, detalle: p.cv.kb + ' KB' + (esPdf(p.cv) ? ', PDF' : ''), acciones: accionesCv(p.cv) }) : '<p class="nota">No envió un CV: la empresa vio su perfil armado.</p>') +
+      ((p.documentos || []).length ? (p.documentos || []).map(function (dc) { return filaDocumento(dc, false); }).join('') : '<p class="nota">No envió documentos.</p>') + '</section>';
     var donde = '<section class="tarjeta"><h2>Dónde es</h2>' + (mod.pideDireccion && l.direccion
       ? '<p style="margin:0"><strong>' + h(l.direccion) + '</strong>, ' + h(l.distrito) + '</p>' + (l.referencia ? '<p class="nota" style="margin:0">' + h(l.referencia) + '</p>' : '') +
         (l.modalidad === 'hibrido' ? '<p class="nota" style="margin:0">Híbrido: unos días aquí y otros desde casa.</p>' : '') +
@@ -1095,7 +1157,7 @@
     return '<div class="pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a><div class="rejilla-2 lado-al-final">' +
       '<div class="cabeza"><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
       '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>' + lineaDeTiempo(p) + '<p>' + h(queSigue) + '</p></div>' +
-      '<div class="cuerpo pila">' + opinion + '<section class="tarjeta"><h2>Usted postuló a</h2>' + filaOpcion(op) + '</section>' + donde +
+      '<div class="cuerpo pila">' + opinion + '<section class="tarjeta"><h2>Usted postuló a</h2>' + filaOpcion(op) + '</section>' + donde + enviado +
       (ABIERTAS.indexOf(p.etapa) !== -1 ? '<p><button class="boton-texto" type="button" data-accion="retirar" data-pid="' + p.id + '">Retirar mi postulación</button></p>' : '') + '</div>' +
       '<aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' + chat(p, 'postulante') + '</section></aside></div>' +
       (['descartado', 'sin_respuesta', 'cerrada'].indexOf(p.etapa) !== -1 ? avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; })) : '') +
@@ -1687,7 +1749,7 @@
   function buscarCv(archivoId) {
     var s = sesion(), propio = cvVigente(s.postulante);
     if (!archivoId) return propio;
-    var todos = [propio];
+    var todos = [propio, cvPostulacion];
     E().postulantes.forEach(function (x) { todos.push(x.cv); });
     E().postulaciones.forEach(function (x) { todos.push(x.cv); });
     return todos.filter(function (c) { return c && c.archivoId === archivoId; })[0];
@@ -1861,6 +1923,15 @@
       var raiz = el.closest('[data-ubicacion]'), antes = leerUbicacionGuardada(raiz.querySelector('[name="ubicacion"]').value);
       ponerUbicacion(raiz, null);
       flotante('Quitamos la ubicación.', function () { ponerUbicacion(raiz, antes); });
+    },
+    'quitar-cv-extra': function () {
+      var antes = cvPostulacion, f = document.querySelector('form[data-form="postular"]');
+      cvPostulacion = null; pintarCvExtra(); if (f) actualizarResumenEnvio(f);
+      flotante('Quitamos ese CV.', function () { cvPostulacion = antes; pintarCvExtra(); var g = document.querySelector('form[data-form="postular"]'); if (g) actualizarResumenEnvio(g); });
+    },
+    'ver-perfil-armado': function () {
+      var per = sesion().postulante;
+      if (per) dialogo('<div class="dialogo-cv"><h2>Así verá la empresa su perfil</h2>' + cvArmado(per) + '<div class="fila" style="margin-top:var(--espacio-3)"><button class="boton-3" type="button" data-accion="cerrar-dialogo" autofocus>Cerrar</button></div></div>');
     },
     'ver-doc': function (el) {
       var d = buscarDoc(el.getAttribute('data-id'));
@@ -2102,7 +2173,7 @@
       if (!elegida) return error(f, 'Elija a cuál opción postula.');
       var respuestas = a.preguntas.map(function (q, i) { return valores(f, 'r' + i)[0]; });
       if (respuestas.some(function (r) { return !r; })) return error(f, 'Responda todas las preguntas con Sí o No.');
-      leerArchivo(f.cv.files[0]).then(function (cvNuevo) {
+      Promise.resolve(cvPostulacion).then(function (cvNuevo) {
         var s = sesion();
         var usar = f.usarCv && f.usarCv.checked ? s.postulante.cv : null;
         var docsEnviados = valores(f, 'docs').map(function (i) { return (s.postulante.documentos || []).filter(function (x) { return x.id === i; })[0]; }).filter(Boolean).map(function (x) { return JSON.parse(JSON.stringify(x)); });
@@ -2114,6 +2185,7 @@
             historial: [{ fecha: e.hoy, etapa: 'nueva' }], nota: { asistio: null }, opinada: false, cv: cvNuevo || usar, documentos: docsEnviados, opcionId: elegida.value,
           });
         });
+        cvPostulacion = null;
         ir('/postulacion/' + id);
         flotante('¡Listo! Su postulación llegó a ' + A.empresa(a.empresaId).nombre + '.');
       });
@@ -2418,6 +2490,7 @@
       }
     }
     if (camino !== '/perfil') { cvEnEdicion = undefined; docsEnEdicion = undefined; }
+    if (camino.indexOf('/postular/') !== 0) cvPostulacion = null;
     if (resultado === '') return; // la vista pidió ir a otra ruta
     var v = typeof resultado === 'string' ? { html: resultado } : resultado;
     var desplazamiento = window.scrollY;
@@ -2469,6 +2542,17 @@
       ir(id === 'c-emp' ? '/empresa' : id === 'c-post' ? '/mis-postulaciones' : '/');
       return;
     }
+    if (t.name === 'cvExtra' && t.closest('form[data-form="postular"]')) {
+      var f = t.form, arch = t.files[0]; t.value = '';
+      if (!arch) return;
+      if (!/\.(pdf|docx?)$/i.test(arch.name)) { flotante('Suba su CV en PDF o en Word.'); return; }
+      leerArchivo(arch).then(function (cv) {
+        if (!tieneArchivo(cv)) { flotante('Ese CV pesa más de ' + Math.round(P.pesoMaximoCvKb / 1024) + ' MB. Pruebe con uno más liviano.'); return; }
+        cvPostulacion = cv; pintarCvExtra(); actualizarResumenEnvio(f);
+      });
+      return;
+    }
+    if ((t.name === 'usarCv' || t.name === 'docs') && t.closest('form[data-form="postular"]')) { actualizarResumenEnvio(t.form); return; }
     if (t.type === 'file' && t.closest('form[data-form="perfil"]')) {
       if (t.name === 'doc') { elegirDocumentos(t.files); t.value = ''; } else elegirCv(t.files[0]);
       return;

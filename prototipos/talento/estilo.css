@@ -531,3 +531,15 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .boton-archivo { position: relative; cursor: pointer; }
 .boton-archivo:focus-within { outline: 3px solid var(--resalte); outline-offset: 2px; }
 .visor-doc { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 14px; border: var(--linea) solid var(--borde); }
+
+/* Postular: lo que se envía, con casilla, vista previa y un resumen. */
+.envio-bloque .envio-sub { font-size: 1rem; margin: var(--espacio-4) 0 var(--espacio-2); display: flex; align-items: center; gap: var(--espacio-2); }
+.archivo-cv.envio { transition: border-color .15s, background-color .15s; }
+.archivo-cv.envio + .archivo-cv.envio { margin-top: var(--espacio-2); }
+.envio-check { width: 24px; height: 24px; flex: none; accent-color: var(--azul-real); cursor: pointer; margin: 0; }
+.archivo-cv.envio:has(.envio-check:checked) { border-color: var(--azul-real); background: var(--hielo); }
+.envio-vacio { margin: 0; padding: var(--espacio-3) var(--espacio-4); border: var(--linea) dashed var(--borde-fuerte); border-radius: 14px; }
+.resumen-envio { margin-top: var(--espacio-4); padding: var(--espacio-3) var(--espacio-4); border-radius: 14px; background: var(--hielo); border: var(--linea) solid var(--borde); }
+.resumen-envio ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); }
+.resumen-envio li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
+.resumen-envio li .icono { flex: none; margin-top: 3px; color: var(--azul-real); }
