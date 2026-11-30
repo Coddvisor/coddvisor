@@ -864,6 +864,9 @@ Queda para después la evaluación de impacto, que es voluntaria.
 
 ## Lo que este borrador supone y la etapa 4 tiene que diseñar
 
+(30-nov-2026: lo diseña [comunidad-etapa-4.md](comunidad-etapa-4.md), en
+borrador para aprobar. Sus preguntas P1 a P12 se cierran en su sección 20.)
+
 Los textos prometen cosas que todavía no tienen diseño. Si la etapa 4 no las
 construye, el texto se corrige antes de publicarse, porque lo que no existe no
 se anuncia.
