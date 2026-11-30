@@ -198,8 +198,10 @@
     buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
     ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     descargar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+    subir: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     birrete: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
     moneda: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/>',
@@ -616,6 +618,8 @@
   // ---------- Perfil del postulante ----------
   // El CV mientras se edita el perfil: sin tocar (undefined), quitado (null) o uno nuevo.
   var cvEnEdicion;
+  // Los documentos mientras se edita el perfil: sin tocar (undefined) o la copia de trabajo.
+  var docsEnEdicion;
   function datosDelPerfil(f) {
     return {
       nombre: f.nombre.value.trim(), distrito: f.distrito.value, celular: f.celular.value.replace(/\D/g, ''), whatsapp: f.whatsapp.checked,
@@ -639,6 +643,7 @@
       '<select name="exp_tiempo" aria-label="Cuánto tiempo estuvo"><option value="">¿Cuánto tiempo?</option>' + opciones(D.tiemposDeTrabajo.map(function (r) { return { v: r.clave, t: r.texto }; }), x.tiempo) + '</select>' +
       '<button class="boton-texto" type="button" data-accion="quitar-experiencia" aria-label="Quitar este trabajo anterior">Quitar</button></div>';
   }
+  function docsVigentes(p) { return docsEnEdicion === undefined ? (p && p.documentos ? p.documentos : []) : docsEnEdicion; }
   function cvVigente(p) { return cvEnEdicion === undefined ? (p ? p.cv : null) : cvEnEdicion; }
   // Lo que falta para un perfil completo. El CV suma, pero no es obligatorio.
   function completitud(d, cv) {
@@ -734,6 +739,92 @@
     return urlsDeCv[clave];
   }
   function esPdf(cv) { return !!(tieneArchivo(cv) && (cv.tipo === 'application/pdf' || (cv.datos && cv.datos.indexOf('data:application/pdf') === 0))); }
+  // ---------- Documentos y certificados ----------
+  function tipoDoc(c) { return D.tiposDeDocumento.filter(function (x) { return x.clave === c; })[0] || D.tiposDeDocumento[D.tiposDeDocumento.length - 1]; }
+  function esImagen(d) { return !!(tieneArchivo(d) && d.tipo && d.tipo.indexOf('image/') === 0); }
+  function fechaCompleta(dia) { return new Date(dia * 86400000).toLocaleDateString(D.pais.idioma, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+  // El estado lleva ícono y texto: nunca depende solo del color.
+  function estadoVence(d) {
+    if (!d.vence) return null;
+    var dias = d.vence - E().hoy;
+    if (dias < 0) return { t: 'Venció el ' + fechaCompleta(d.vence), c: 'etiqueta-aviso' };
+    if (dias <= P.diasAvisoVencimiento) return { t: dias === 0 ? 'Vence hoy' : 'Vence en ' + dias + (dias === 1 ? ' día' : ' días'), c: 'etiqueta-aviso' };
+    return { t: 'Vigente hasta el ' + fechaCompleta(d.vence), c: '' };
+  }
+  function adivinarClase(nombre) {
+    var n = normalizarOficio(nombre);
+    if (/sanidad|carne/.test(n)) return 'sanidad';
+    if (/brevete|licencia/.test(n)) return 'licencia';
+    if (/constancia|titulo|bachiller|estudios/.test(n)) return 'estudios';
+    if (/curso|certificad|diploma/.test(n)) return 'curso';
+    return 'otro';
+  }
+  function docsEditables() {
+    if (docsEnEdicion === undefined) {
+      var s = sesion();
+      docsEnEdicion = JSON.parse(JSON.stringify(s.postulante && s.postulante.documentos ? s.postulante.documentos : []));
+    }
+    return docsEnEdicion;
+  }
+  function buscarDoc(id) {
+    var s = sesion(), todos = (docsEnEdicion || []).concat(s.postulante && s.postulante.documentos || []);
+    E().postulaciones.forEach(function (p) { todos = todos.concat(p.documentos || []); });
+    return todos.filter(function (d) { return d.id === id; })[0];
+  }
+  function filaDocumento(d, editable) {
+    var st = estadoVence(d), t = tipoDoc(d.clase);
+    var ver = esPdf(d) || esImagen(d) ? '<button class="boton-icono" type="button" data-accion="ver-doc" data-id="' + h(d.id) + '" aria-label="Ver ' + h(d.nombre) + '" title="Ver">' + icono('ojo') + '</button>' : '';
+    var bajar = tieneArchivo(d) ? '<a class="boton-icono" href="' + urlDeArchivo(d) + '" download="' + h(d.nombre) + '" aria-label="Descargar ' + h(d.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
+    var campos = editable
+      ? '<div class="campos-dos doc-campos"><div class="campo"><label for="dc-' + h(d.id) + '">Qué es</label><select id="dc-' + h(d.id) + '" name="docClase" data-doc-id="' + h(d.id) + '">' +
+        D.tiposDeDocumento.map(function (x) { return '<option value="' + x.clave + '"' + (x.clave === d.clase ? ' selected' : '') + '>' + h(x.texto) + '</option>'; }).join('') + '</select></div>' +
+        (t.vence ? '<div class="campo"><label for="dv-' + h(d.id) + '">Vence el <span class="etiqueta">Opcional</span></label><input id="dv-' + h(d.id) + '" name="docVence" type="date" data-doc-id="' + h(d.id) + '" value="' + (d.vence ? new Date(d.vence * 86400000).toISOString().slice(0, 10) : '') + '"></div>' : '') + '</div>'
+      : '';
+    return '<div class="doc-fila"><div class="archivo-cv">' + icono('documento') + '<div><strong>' + h(d.nombre) + '</strong><span class="nota">' + h(t.texto) + ', ' + d.kb + ' KB</span></div>' + ver + bajar +
+      (editable ? '<button class="boton-texto" type="button" data-accion="quitar-doc" data-id="' + h(d.id) + '">Quitar</button>' : '') + '</div>' +
+      '<p class="nota" data-estado-doc="' + h(d.id) + '" style="margin:var(--espacio-2) 0 0">' + (st ? '<span class="etiqueta ' + st.c + '">' + icono('reloj') + h(st.t) + '</span>' : '') + (tieneArchivo(d) ? '' : ' En el prototipo no se guardó el archivo.') + '</p>' + campos + '</div>';
+  }
+  function bloqueDocs() {
+    var lista = docsEditables();
+    return (lista.length ? lista.map(function (d) { return filaDocumento(d, true); }).join('')
+      : '<p class="nota">Aquí guarda su carné de sanidad, su licencia o sus certificados. En cada postulación usted decide cuáles envía.</p>') +
+      (lista.length >= P.maxDocumentos ? '<p class="nota">Ya tiene ' + P.maxDocumentos + ' documentos. Quite uno para sumar otro.</p>' : '');
+  }
+  function pintarDocs() { var el = document.getElementById('perfil-docs'); if (el) el.innerHTML = bloqueDocs(); }
+  function guardarDocumento(archivo) {
+    var kb = Math.round(archivo.size / 1024);
+    if (!/\.(pdf|jpe?g|png)$/i.test(archivo.name)) return Promise.resolve({ error: 'Suba su documento en PDF o en foto (JPG o PNG).' });
+    if (kb > P.pesoMaximoDocumentoKb) return Promise.resolve({ error: 'Ese archivo pesa más de ' + Math.round(P.pesoMaximoDocumentoKb / 1024) + ' MB. Pruebe con una foto más liviana.' });
+    var tipo = archivo.type || (/\.pdf$/i.test(archivo.name) ? 'application/pdf' : /\.png$/i.test(archivo.name) ? 'image/png' : 'image/jpeg');
+    var azar = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    return Archivos.guardar('doc-' + azar, new Blob([archivo], { type: tipo })).then(function (ok) {
+      if (!ok) return { error: 'Este navegador no pudo guardar el archivo. Pruebe con otro navegador.' };
+      return { ficha: { id: 'd-' + azar, clase: adivinarClase(archivo.name), nombre: archivo.name, kb: kb, tipo: tipo, archivoId: 'doc-' + azar, vence: null } };
+    });
+  }
+  function elegirDocumentos(archivos) {
+    var lista = docsEditables(), libres = P.maxDocumentos - lista.length;
+    if (libres <= 0) { flotante('Ya tiene ' + P.maxDocumentos + ' documentos. Quite uno para sumar otro.'); return; }
+    var elegidos = Array.prototype.slice.call(archivos, 0, libres);
+    if (archivos.length > libres) flotante('Solo caben ' + libres + ' más. Sumamos los primeros.');
+    Promise.all(elegidos.map(guardarDocumento)).then(function (res) {
+      res.forEach(function (r) { if (r.error) flotante(r.error); else lista.push(r.ficha); });
+      pintarDocs();
+    });
+  }
+  // Lo que ve la empresa: los documentos que la persona eligió enviar en esa postulación.
+  function docsHtml(docs) {
+    if (!docs || !docs.length) return '';
+    return '<div class="separado"><span class="rotulo">Documentos que envió</span><p class="nota">Los subió la persona. Coddvisor no los verificó.</p>' + docs.map(function (d) { return filaDocumento(d, false); }).join('') + '</div>';
+  }
+  // Un aviso a tiempo le sirve a la persona: el carné de sanidad vence.
+  function avisoDocumentos(p) {
+    var por = (p.documentos || []).map(function (d) { return { d: d, st: estadoVence(d) }; }).filter(function (x) { return x.st && x.st.c; });
+    if (!por.length) return '';
+    return '<div class="caja-aviso atencion"><span aria-hidden="true">⏰</span><div>' + por.map(function (x) {
+      return '<p><strong>' + h(tipoDoc(x.d.clase).texto) + ':</strong> ' + h(x.st.t.charAt(0).toLowerCase() + x.st.t.slice(1)) + '.</p>';
+    }).join('') + '<p><a class="boton-texto" href="#/perfil">Actualizar mis documentos</a></p></div></div>';
+  }
   // Ver y descargar son íconos con nombre accesible. Ver solo existe para PDF: un Word no se puede mostrar aquí.
   function tarjetaArchivo(cv, conQuitar) {
     var ver = conQuitar && esPdf(cv) ? '<button class="boton-icono" type="button" data-accion="ver-cv" aria-label="Ver mi CV" title="Ver mi CV">' + icono('ojo') + '</button>' : '';
@@ -812,6 +903,11 @@
       '<div class="campo"><span class="rotulo">Distritos a los que puede ir</span>' + chips('distritosPosibles', D.distritos, extra.distritosPosibles) + '</div>' +
       '<div class="campo" style="margin:0"><span class="rotulo">Dónde trabajó antes</span><div id="perfil-experiencias">' + extra.experiencias.map(filaExperiencia).join('') + '</div>' +
       '<p class="nota">Con uno o dos basta. Elija qué hizo, en qué negocio y cuánto tiempo estuvo.</p><button class="boton-texto" type="button" data-accion="sumar-experiencia">+ Sumar un trabajo anterior</button></div></details>' +
+      '<section class="tarjeta">' + titulo('documento', 'Sus documentos', ' <span class="etiqueta">Opcional</span>') +
+      '<p class="nota" style="margin-top:0">Carné de sanidad, licencia de conducir o certificados. Sirven en avisos que los piden. No suba su DNI.</p>' +
+      '<div id="perfil-docs">' + bloqueDocs() + '</div>' +
+      '<label class="boton-3 boton-archivo" style="margin-top:var(--espacio-3)">' + icono('subir') + 'Subir un documento<input class="oculto-visual" name="doc" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>' +
+      '<p class="nota">PDF o foto de hasta ' + Math.round(P.pesoMaximoDocumentoKb / 1024) + ' MB. Lo subió usted: Coddvisor no lo verifica.</p></section>' +
       '<section class="tarjeta">' + titulo('calendario', 'Su CV', ' <span class="etiqueta">Opcional</span>') +
       '<label class="zona-cv" data-zona-cv>' + icono('flecha') + '<strong>Arrastre su CV aquí o elija un archivo</strong><span class="nota">PDF o Word. Si no tiene, su perfil basta: Coddvisor le arma uno.</span>' +
       '<input class="oculto-visual" id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></label>' +
@@ -878,6 +974,8 @@
       '<div class="campo separado"><span class="rotulo">Su CV</span>' +
       (p.cv ? '<label class="check"><input type="checkbox" name="usarCv" checked> Enviar mi CV (' + h(p.cv.nombre) + ')</label>' : '') +
       '<label for="cv-post" class="nota" style="font-weight:normal">' + (p.cv ? 'O súmele otro:' : 'Opcional: súmelo si lo tiene.') + '</label><input id="cv-post" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></div>' +
+      ((p.documentos || []).length ? '<div class="campo separado"><span class="rotulo">Documentos que quiere enviar</span><p class="nota">Ninguno se envía solo. La empresa ve únicamente los que marque.</p>' +
+        p.documentos.map(function (dc) { var st = estadoVence(dc); return '<label class="check"><input type="checkbox" name="docs" value="' + h(dc.id) + '"> ' + h(tipoDoc(dc.clase).texto) + ': ' + h(dc.nombre) + (st ? ' (' + h(st.t.charAt(0).toLowerCase() + st.t.slice(1)) + ')' : '') + '</label>'; }).join('') + '</div>' : '') +
       '<div class="campo"><label for="mensaje">Un mensaje para la empresa (opcional)</label><textarea id="mensaje" name="mensaje" maxlength="' + P.largoMensajePostulacion + '" placeholder="Por ejemplo: vivo cerca y puedo empezar ya."></textarea></div>' +
       '<div class="error-campo" data-error hidden></div>' +
       '<button class="boton ancho" type="submit">Enviar postulación</button>' +
@@ -899,7 +997,7 @@
         '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p><div class="solo-pc">' + lineaDeTiempo(p) + '</div></a>';
     }
     var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
-    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' +
+    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' + avisoDocumentos(s.postulante) +
       (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa a la empresa y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
       (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
       (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
@@ -1487,7 +1585,7 @@
         var r = p.respuestas[i], bien = !!q.buena && r === q.buena;
         return '<div class="respuesta-filtro"><span>' + h(q.texto) + '</span><strong style="color:' + (bien ? 'var(--correcto)' : 'var(--texto-2)') + '">' + (bien ? '✓ ' : '') + (r === 'si' ? 'Sí' : 'No') + '</strong></div>';
       }).join('') + '</div>' : '') +
-      cvHtml(p.cv || per.cv);
+      cvHtml(p.cv || per.cv) + docsHtml(p.documentos);
   }
   function cvHtml(cv) {
     if (!cv) return '<p class="nota separado">Sin CV: postuló con su perfil.</p>';
@@ -1626,6 +1724,23 @@
       var f = el.closest('form');
       el.closest('[data-exp]').remove();
       actualizarVistaPerfil(f);
+    },
+    'ver-doc': function (el) {
+      var d = buscarDoc(el.getAttribute('data-id'));
+      if (!d || !tieneArchivo(d)) return;
+      var url = urlDeArchivo(d);
+      dialogo('<div class="dialogo-cv"><h2>' + h(d.nombre) + '</h2>' +
+        (esImagen(d) ? '<img class="visor-doc" src="' + url + '" alt="' + h(tipoDoc(d.clase).texto) + ': ' + h(d.nombre) + '">' : '<iframe class="visor-cv visor-grande" src="' + url + '" title="Vista previa de ' + h(d.nombre) + '"></iframe>') +
+        '<div class="fila"><a class="boton-3" href="' + url + '" download="' + h(d.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cerrar</button></div></div>');
+    },
+    // Quitar no pregunta (EX-11): se hace y se ofrece Deshacer. El archivo sigue guardado hasta guardar el perfil.
+    'quitar-doc': function (el) {
+      var id = el.getAttribute('data-id'), antes = docsEditables().slice();
+      var d = antes.filter(function (x) { return x.id === id; })[0];
+      if (!d) return;
+      docsEnEdicion = antes.filter(function (x) { return x.id !== id; });
+      pintarDocs();
+      flotante('Quitamos «' + d.nombre + '». Se guarda al tocar «Guardar cambios».', function () { docsEnEdicion = antes; pintarDocs(); });
     },
     'quitar-cv': function () {
       var anterior = cvVigente(sesion().postulante);
@@ -1820,6 +1935,7 @@
       if (malEscrito) return error(f, 'Escriba el nombre del trabajo sin decir sexo, edad ni estado civil.');
       var s = sesion();
       var cv = cvVigente(s.postulante);
+      d.documentos = docsVigentes(s.postulante);
       A.cambiar(function (e) {
         d.disponibleDesde = d.disponibilidad.indexOf('Puedo empezar ya') !== -1 ? e.hoy : null;
         if (s.postulante) {
@@ -1831,7 +1947,7 @@
         }
         registrarSugerencias(e, d.oficiosSugeridos, 'personas', s.postulante ? s.postulante.id : d.id);
       });
-      cvEnEdicion = undefined;
+      cvEnEdicion = undefined; docsEnEdicion = undefined;
       var volver = f.getAttribute('data-volver');
       flotante('Perfil guardado.');
       ir(volver || '/mis-postulaciones');
@@ -1845,12 +1961,13 @@
       leerArchivo(f.cv.files[0]).then(function (cvNuevo) {
         var s = sesion();
         var usar = f.usarCv && f.usarCv.checked ? s.postulante.cv : null;
+        var docsEnviados = valores(f, 'docs').map(function (i) { return (s.postulante.documentos || []).filter(function (x) { return x.id === i; })[0]; }).filter(Boolean).map(function (x) { return JSON.parse(JSON.stringify(x)); });
         var id = A.nuevoId('q');
         A.cambiar(function (e) {
           e.postulaciones.push({
             id: id, avisoId: a.id, postulanteId: s.postulante.id, fecha: e.hoy, respuestas: respuestas,
             mensaje: f.mensaje.value.trim(), etapa: 'nueva', vista: null, movida: e.hoy,
-            historial: [{ fecha: e.hoy, etapa: 'nueva' }], nota: { asistio: null }, opinada: false, cv: cvNuevo || usar, opcionId: elegida.value,
+            historial: [{ fecha: e.hoy, etapa: 'nueva' }], nota: { asistio: null }, opinada: false, cv: cvNuevo || usar, documentos: docsEnviados, opcionId: elegida.value,
           });
         });
         ir('/postulacion/' + id);
@@ -2153,7 +2270,7 @@
         break;
       }
     }
-    if (camino !== '/perfil') cvEnEdicion = undefined;
+    if (camino !== '/perfil') { cvEnEdicion = undefined; docsEnEdicion = undefined; }
     if (resultado === '') return; // la vista pidió ir a otra ruta
     var v = typeof resultado === 'string' ? { html: resultado } : resultado;
     var desplazamiento = window.scrollY;
@@ -2198,7 +2315,21 @@
       ir(id === 'c-emp' ? '/empresa' : id === 'c-post' ? '/mis-postulaciones' : '/');
       return;
     }
-    if (t.type === 'file' && t.closest('form[data-form="perfil"]')) { elegirCv(t.files[0]); return; }
+    if (t.type === 'file' && t.closest('form[data-form="perfil"]')) {
+      if (t.name === 'doc') { elegirDocumentos(t.files); t.value = ''; } else elegirCv(t.files[0]);
+      return;
+    }
+    if (t.hasAttribute('data-doc-id') && t.closest('form[data-form="perfil"]')) {
+      var doc = docsEditables().filter(function (x) { return x.id === t.getAttribute('data-doc-id'); })[0];
+      if (!doc) return;
+      if (t.name === 'docClase') { doc.clase = t.value; if (!tipoDoc(t.value).vence) doc.vence = null; pintarDocs(); }
+      else {
+        doc.vence = t.value ? Math.floor(Date.parse(t.value) / 86400000) : null;
+        var est = document.querySelector('[data-estado-doc="' + doc.id + '"]'), st = estadoVence(doc);
+        if (est) est.innerHTML = st ? '<span class="etiqueta ' + st.c + '">' + icono('reloj') + h(st.t) + '</span>' : '';
+      }
+      return;
+    }
     if (t.name === 'oficios' && t.checked && valores(t.form, 'oficios').length > P.maxOficiosPorPersona) {
       t.checked = false; flotante('Puede elegir hasta ' + P.maxOficiosPorPersona + ' trabajos.'); return;
     }

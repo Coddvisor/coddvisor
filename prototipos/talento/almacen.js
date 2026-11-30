@@ -33,7 +33,8 @@
       ],
       postulantes: [
         conExtra(persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }, 'secundaria'),
-          { habilidades: ['yape', 'vuelto', 'peso'], jornadaBusca: ['Tiempo completo'], distritosPosibles: ['Los Olivos', 'Comas', 'San Martín de Porres'], experiencias: [{ oficio: 'panaderia', negocio: 'Panadería', tiempo: '1a3' }] }),
+          { habilidades: ['yape', 'vuelto', 'peso'], jornadaBusca: ['Tiempo completo'], distritosPosibles: ['Los Olivos', 'Comas', 'San Martín de Porres'], experiencias: [{ oficio: 'panaderia', negocio: 'Panadería', tiempo: '1a3' }],
+            documentos: [{ id: 'd-demo1', clase: 'sanidad', nombre: 'Carne-de-sanidad.pdf', kb: 310, tipo: 'application/pdf', archivoId: null, vence: h + 20 }] }),
         persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null, 'tecnico'),
         persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null }, 'tecnico_curso'),
         persona('p-maria', null, 'María Flores', 'Los Olivos', ['panaderia'], 'ninguna', ['Mañanas', 'Puedo empezar ya'], '934567890', true, null, 'secundaria'),

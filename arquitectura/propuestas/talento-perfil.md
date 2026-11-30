@@ -1,6 +1,6 @@
 # Talento: el perfil de quien busca trabajo
 
-**Estado:** aprobada por el fundador el 30-nov-2026. La fase 1 está construida en `prototipos/talento/`. Las fases 2 y 3 siguen pendientes.
+**Estado:** aprobada por el fundador el 30-nov-2026. Las fases 1 y 2 están construidas en `prototipos/talento/`. La fase 3 (foto) sigue pendiente.
 **Alcance:** la pantalla «Mi perfil» de `prototipos/talento/` y lo que
 guarda por detrás. Completa la sección «Quien busca trabajo» de
 [talento.md](talento.md).
@@ -87,7 +87,7 @@ vigente), conducción, repostería, digitación.
 
 - Tipos desde un catálogo: carné de sanidad, licencia de conducir, certificado
   de curso, constancia o título de estudios, otro.
-- Hasta cinco documentos de 5 MB cada uno. Fecha de vencimiento opcional: el
+- PDF o foto (JPG o PNG), porque muchos documentos están en el celular. Hasta cinco documentos de 5 MB cada uno. Fecha de vencimiento opcional: el
   carné de sanidad vence, y un aviso a tiempo le sirve a la persona.
 - Las mismas tres acciones que el CV: **ver, descargar y quitar**, y quitar sin
   preguntar, con Deshacer (EX-11).

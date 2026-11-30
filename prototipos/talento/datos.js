@@ -178,6 +178,9 @@ window.TALENTO_DATOS = {
     maxOficiosSugeridos: 2,       // oficios que la persona escribe cuando no encuentra el suyo
     diasDisponibleAhora: 14,      // «Puedo empezar ya» se apaga solo: una disponibilidad vieja frustra a las empresas
     umbralSugerencia: { personas: 10, negocios: 3 }, // desde aquí un oficio escrito a mano pasa a la cola de revisión
+    maxDocumentos: 5,             // carné, licencia y certificados: con cinco basta
+    pesoMaximoDocumentoKb: 5120,  // una foto de celular entra; el prototipo los guarda en el navegador
+    diasAvisoVencimiento: 30,     // desde aquí se le avisa a la persona que un documento está por vencer
     pesoMaximoCvKb: 5120,         // el prototipo guarda el CV en el navegador (IndexedDB): se limita su peso
   },
 
@@ -262,6 +265,14 @@ window.TALENTO_DATOS = {
     { clave: 'ingles', texto: 'Inglés básico', oficios: [] },
     { clave: 'quechua', texto: 'Quechua', oficios: [] },
     { clave: 'equipo', texto: 'Trabajo en equipo', oficios: [] },
+  ],
+  // Los documentos que se piden seguido en oficios y técnicos. «vence» pide una fecha opcional.
+  tiposDeDocumento: [
+    { clave: 'sanidad', texto: 'Carné de sanidad', vence: true },
+    { clave: 'licencia', texto: 'Licencia de conducir', vence: true },
+    { clave: 'curso', texto: 'Certificado de curso', vence: false },
+    { clave: 'estudios', texto: 'Constancia o título de estudios', vence: false },
+    { clave: 'otro', texto: 'Otro documento', vence: false },
   ],
   tiemposDeTrabajo: [
     { clave: 'menos6', texto: 'Menos de 6 meses' },
