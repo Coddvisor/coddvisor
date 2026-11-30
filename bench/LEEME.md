@@ -11,6 +11,7 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 |---|---|
 | `sqlite/` | Bases en el navegador: SQLite oficial con sus VFS (sistemas de archivos virtuales) opfs-sahpool, opfs y opfs-wl, y en memoria, wa-sqlite (OPFSCoopSyncVFS, IDBBatchAtomicVFS), PGlite (IndexedDB y OPFS) e IndexedDB a secas. Abrir, sembrar 5,000 variantes, buscar, vender y volver a abrir |
 | `sqlite/durabilidad.mjs` | Cierre brusco: vende sin parar, mata el navegador entero con SIGKILL (la señal que mata un proceso sin aviso) y revisa que ninguna venta confirmada falte ni quede a medias |
+| `sqlite/pesos.mjs` | Lo que baja cada motor la primera vez, con su JavaScript minificado |
 | `sqlite/arranque.mjs` | Si opfs-sahpool borra la base cuando su arranque falla, con y sin `preserveOnInitFailure` |
 | `pantallas/` | La misma pantalla de caja (lista virtualizada de 5,000 variantes, grilla talla x color, carrito) en siete versiones: sin marco, Preact 11, Preact por preact/compat, React 19, React 19 con React Compiler, Svelte 5 y Solid 1.9 |
 | `pantallas/compat/` | Si react-hook-form, @tanstack/react-virtual y react-i18next corren sobre preact/compat, y qué funciones de React 19 faltan |
@@ -31,7 +32,8 @@ optimista de lo real.
 
 Por eso `comun/con-freno.sh` limita la CPU con cgroups (v1) del sistema
 operativo: un cuarto de núcleo para todo el navegador, en periodos de 10 ms.
-Calibrado: el mismo cálculo pasó de 65 a 260 ms en el Worker y en la página.
+Calibrado (`resultados/freno-x1.json` y `freno-cgroup-x4.json`): el mismo cálculo
+pasó de unos 65 ms a entre 254 y 299 ms, en el Worker y en la página.
 Es un freno pesimista para lo que cruza procesos: en un teléfono de ocho núcleos
 el proceso del navegador corre en paralelo, y aquí comparte el mismo cuarto de
 núcleo con la página y el Worker. Hace falta poder escribir en `/sys/fs/cgroup/cpu` (en el contenedor de la
@@ -51,7 +53,15 @@ cd bench && npm install
 ```
 
 ```bash
-node comun/probar-freno.mjs
+node comun/probar-freno.mjs --etiqueta=x1
+```
+
+```bash
+comun/con-freno.sh 4 node comun/probar-freno.mjs --etiqueta=cgroup-x4
+```
+
+```bash
+node sqlite/pesos.mjs
 ```
 
 ```bash
@@ -63,7 +73,7 @@ comun/con-freno.sh 4 node sqlite/correr.mjs --etiqueta=x4 --rep=3
 ```
 
 ```bash
-node sqlite/durabilidad.mjs --ciclos=20
+node sqlite/durabilidad.mjs --ciclos=25
 ```
 
 ```bash

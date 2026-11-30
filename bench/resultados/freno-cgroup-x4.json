@@ -1,0 +1,34 @@
+{
+  "fecha": "2026-11-30T23:24:23.520Z",
+  "etiqueta": "cgroup-x4",
+  "corridas": [
+    {
+      "freno_devtools": 1,
+      "worker_ms": [
+        299,
+        261,
+        254
+      ],
+      "pagina_ms": [
+        280,
+        269,
+        262
+      ],
+      "respuesta_del_worker": null
+    },
+    {
+      "freno_devtools": 4,
+      "worker_ms": [
+        480,
+        507,
+        461
+      ],
+      "pagina_ms": [
+        1319,
+        1381,
+        1351
+      ],
+      "respuesta_del_worker": "{\"id\":1,\"error\":{\"code\":-32000,\"message\":\"Operation is only supported for pages, not workers\"}}"
+    }
+  ]
+}

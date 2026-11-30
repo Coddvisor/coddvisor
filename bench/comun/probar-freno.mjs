@@ -1,9 +1,15 @@
 // Demuestra que el freno de CPU de DevTools no alcanza a los Workers dedicados.
 // Corre el mismo cálculo en la página y en un Worker, con freno 1x y 4x, y pide
 // el freno también al Worker por CDP para mostrar la respuesta de Chrome.
-// Uso: node comun/probar-freno.mjs     (y, para comparar: comun/con-freno.sh 4 node comun/probar-freno.mjs)
+// Uso: node comun/probar-freno.mjs --etiqueta=x1
+//      comun/con-freno.sh 4 node comun/probar-freno.mjs --etiqueta=cgroup-x4   (calibra el freno del sistema)
 import { createRequire } from "node:module";
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { arrancar } from "./servidor.mjs";
+
+const etiqueta = process.argv.find((a) => a.startsWith("--etiqueta="))?.split("=")[1] ?? "x1";
+const salida = { fecha: new Date().toISOString(), etiqueta, corridas: [] };
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const PAGINA = `<script>
@@ -38,8 +44,10 @@ for (const tasa of [1, 4]) {
     pagina.push(Math.round(await p.evaluate(() => window.enPagina())));
   }
   console.log(`freno ${tasa}x: Worker ${worker.join(", ")} ms; página ${pagina.join(", ")} ms`);
+  salida.corridas.push({ freno_devtools: tasa, worker_ms: worker, pagina_ms: pagina, respuesta_del_worker: tasa > 1 ? respuestaDelWorker : null });
   if (tasa > 1) console.log("Chrome, al pedirle el freno al Worker:", respuestaDelWorker);
   await contexto.close();
 }
 await navegador.close();
 servidor.close();
+writeFileSync(fileURLToPath(new URL(`../resultados/freno-${etiqueta}.json`, import.meta.url)), JSON.stringify(salida, null, 2));

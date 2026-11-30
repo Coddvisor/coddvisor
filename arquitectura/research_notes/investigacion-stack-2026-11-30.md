@@ -20,7 +20,8 @@ Cada dato lleva su nivel:
 
 **Límite importante.** La red de esta sesión no dejó abrir webkit.org,
 bugs.webkit.org, sqlite.org, supabase.com, developer.chrome.com, chromestatus.com,
-caniuse.com, sunat.gob.pe, developers.facebook.com ni powersync.com. Además se
+caniuse.com, postgresql.org, pgbouncer.org, sunat.gob.pe, cpe.sunat.gob.pe,
+developers.facebook.com, powersync.com ni docs.powersync.com. Además se
 agotó el cupo de 200 búsquedas del turno. Por eso buena parte de lo externo es
 «extracto». Para subirlo a «leído» hay que permitir esos dominios en la red de la
 sesión y repetir la parte que corresponda (lista en «Preguntas que solo Felipe
@@ -28,33 +29,34 @@ decide»).
 
 ## Veredicto en cinco líneas
 
-1. La dirección se sostiene: TypeScript, la caja como PWA (página web instalable) con SQLite oficial en un Worker, y PostgreSQL con seguridad por fila en São Paulo. Pero tres piezas, tal como están escritas, pueden perder ventas o datos: la bajada «por un número que solo crece», el almacén opfs-sahpool (el modo de SQLite que guarda en el OPFS, el sistema de archivos privado del navegador) con sus opciones por omisión, y la caja en iPhone con iOS 26.x.
-2. En la caja, opfs-sahpool sigue siendo la mejor opción medida, con cuatro condiciones: `preserveOnInitFailure` (sin ella, un error pasajero al abrir borró 100 de 100 ventas, medido), una sola pestaña dueña, WAL (registro de escritura anticipada) en modo exclusivo, con el que cobrar baja de 219 a 99 ms con la CPU (procesador) a un cuarto (medido), y una segunda copia de lo que no subió. Buscar una prenda por código toma 1 ms.
-3. Preact se sostiene por peso (7.3 frente a 69.4 KiB comprimidos para la misma pantalla, medido), pero la IA (inteligencia artificial) escribirá React 19: preact/compat no trae `useActionState`, `useOptimistic` ni `useFormStatus`, y `useTransition` nunca marca «pendiente» (medido). Hace falta una regla escrita y una revisión que lo atrape.
-4. El servidor en Edge Functions sirve para empezar, con dos deudas que el análisis no tenía: Deno (extracto: su equipo pasó a Cloudflare el 9-oct-2026) y el portero, que no puede correr en una réplica de lectura. La recuperación al minuto cuesta unos US$ 130 al mes, no 100: exige el tamaño Small (leído).
-5. El costo que decide el margen no es la infraestructura (estimado: US$ 25 a 330 al mes de 5 a 500 tiendas) sino el comprobante y WhatsApp. Y la boleta impresa sin red choca con el «valor resumen» que SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) pide en el código QR (código de barras bidimensional), según un extracto de la norma: hay que confirmarlo con un contador antes de diseñar la emisión de la ola 2.
+1. La dirección se sostiene: TypeScript, la caja como PWA (página web instalable) con SQLite en un Worker, y PostgreSQL en São Paulo. Pero tres piezas, tal como están escritas, pueden perder ventas. Son la bajada «por un número que solo crece», el almacén opfs-sahpool con sus opciones por omisión y la caja en iPhone con iOS 26.x. (opfs-sahpool es el modo de SQLite que guarda en el OPFS, el sistema de archivos privado del navegador.)
+2. En la caja, opfs-sahpool con WAL (registro de escritura anticipada) fue lo mejor medido. Pide además `preserveOnInitFailure`, una sola pestaña dueña y una segunda copia de lo que no subió. Sin esa opción, un error pasajero al abrir borró 100 de 100 ventas (medido). Con WAL, cobrar baja de 219 a 99 ms con la CPU (procesador) a un cuarto (medido).
+3. Preact se sostiene por peso: 7.3 frente a 69.4 KiB (kibibytes, de 1,024 bytes) comprimidos para la misma pantalla (medido). Pero la IA (inteligencia artificial) escribirá React 19, y preact/compat no trae `useActionState`, `useOptimistic` ni `useFormStatus` (medido). Su `useTransition` nunca marca «pendiente». Hace falta una regla escrita y una revisión que lo atrape.
+4. Las Edge Functions sirven para empezar, con dos deudas nuevas. Una es Deno: según un extracto, su equipo pasó a Cloudflare el 9-oct-2026. La otra es el portero, que no puede correr en una réplica de lectura. Con recuperación al minuto, el proyecto cuesta unos US$ 130 al mes, porque exige el tamaño Small (leído).
+5. El costo que decide el margen es el comprobante, no la infraestructura (US$ 25 a 329 al mes de 5 a 500 tiendas, estimado). Además, el código QR (código de barras bidimensional) de la boleta llevaría el «valor resumen» de la firma, según un extracto de la norma. Sin red, la caja no tiene ese valor. Hay que confirmarlo con un contador antes de diseñar la emisión de la ola 2.
 
 ## El stack capa por capa, después de esta revisión
 
 | Capa | Elección | Alternativa seria | Evidencia | Confianza |
 |---|---|---|---|---|
 | Lenguaje | TypeScript en la caja, el servidor y el paquete fiscal | Java o Kotlin solo en el servidor | Un solo cálculo de precios e impuestos sin red y en el servidor. En TypeScript generado por modelos, el 94 % de los errores de compilación son de tipos (arXiv 2504.09246, extracto). En tareas reales de repositorio, los agentes resuelven menos en TypeScript que en Java o Python (Multi-SWE-bench, SWE-PolyBench, extracto) | Alta |
-| Envoltura de la caja | PWA instalada desde el enlace, en las tres plataformas | Android: Trusted Web Activity (usa Chrome por dentro) si algún día hace falta un APK (paquete de instalación de Android) | El WebView de Capacitor no tiene Web Serial ni Web Bluetooth (blink-dev, extracto). Capacitor 9.0.0 salió hoy (leído en npm) | Media |
-| Base en el equipo | SQLite 3.54.1 oficial, VFS (sistema de archivos virtual de SQLite) opfs-sahpool, `preserveOnInitFailure: true`, una pestaña dueña con Web Locks | wa-sqlite con OPFSCoopSyncVFS (lo que usa PowerSync) | Mediciones de esta investigación. Código de 3.54.1 (leído) | Alta en Android, baja en iPhone hasta la prueba 1 |
-| Segunda copia local | Cada venta no subida también en IndexedDB con `durability: 'strict'` | Solo SQLite | Cuesta 1.6 ms por venta sin freno (medido). Reportes de páginas en ceros en iPad (extracto) | Media |
+| Envoltura de la caja | PWA instalada desde el enlace, en las tres plataformas | Android: Trusted Web Activity (usa Chrome por dentro) si algún día hace falta un APK (paquete de instalación de Android) | El WebView de Capacitor no tiene Web Serial ni Web Bluetooth (las conexiones serie y Bluetooth del navegador) (blink-dev, extracto). Capacitor 9.0.0 salió hoy (leído en npm) | Media |
+| Base en el equipo | SQLite 3.54.1 oficial, VFS (sistema de archivos virtual de SQLite) opfs-sahpool, `preserveOnInitFailure: true`, una pestaña dueña con Web Locks, y WAL en modo exclusivo (provisional hasta la prueba 2) | wa-sqlite con OPFSCoopSyncVFS (lo que usa PowerSync): con el diario por omisión rindió igual que opfs-sahpool; con WAL no se midió | Mediciones de esta investigación. Código de 3.54.1 (leído) | Media en Android hasta las pruebas 2 y 4; baja en iPhone hasta la prueba 1 |
+| Segunda copia local | Cada venta no subida también en IndexedDB con `durability: 'strict'` | Solo SQLite | Una venta escrita sola en IndexedDB tarda 1.6 ms sin freno y 10.4 ms con freno (medido); la doble escritura, sin medir. Reportes de páginas en ceros en iPad (leído en el issue) | Media |
 | Subida | El contrato propio de comandos sellados | La cola de subida de PowerSync, que igual llama a un servidor propio | Contrato leído en `sistema/contratos/caja/`. Sus huecos, en la sección «El contrato de la caja» | Alta en el diseño, media en lo que cubre |
 | Bajada | Propia, con un contador por negocio que se incrementa bajo bloqueo de fila, en la misma transacción del cambio | PowerSync Cloud en su región BR (Brasil) (sa-east-1) o PowerSync autoalojado, Apache-2.0 desde el 3-nov-2026 (leído en npm) | Documentación de PostgreSQL sobre secuencias; estrategia «per-space version» de Replicache (extracto) | Media |
-| Pantallas | Preact 11 con TSX (TypeScript con marcado de pantallas) y Vite, con una regla escrita de qué API (interfaz para programas) usar | Solid si el peso manda (sin talento en el Perú); React 19 si una librería lo exige | Medido: peso, interacción y compatibilidad | Alta en peso, media en talento |
-| Servidor | Edge Functions de Supabase en sa-east-1, código con Request y Response que corre en Node y Deno, y la salida a Node **probada** | Cloud Run en southamerica-east1, o Fly.io en gru | Límites leídos en la documentación de Supabase. Deno: extracto | Media |
+| Pantallas | Preact 11 con TSX (TypeScript con marcado de pantallas) y Vite, con una regla escrita de qué API (interfaz para programas) usar | Solid si el peso manda (cero ofertas de empleo halladas en el Perú, extracto); React 19 si una librería lo exige | Medido: peso, interacción y compatibilidad | Alta en peso, media en talento |
+| Servidor | Edge Functions de Supabase en sa-east-1, con código de Request y Response. Sus pruebas ya corren en Node; falta correrlo una vez en el motor real de Supabase | Un contenedor con Node en São Paulo: Fly.io en gru o Cloud Run en southamerica-east1 | Límites leídos en la documentación de Supabase. Deno: extracto | Media |
+| Reparto | El Worker de Cloudflare delante de todo (`aplicaciones/repartidor/`, ya en main): archivos fijos gratis y `/api` hacia São Paulo | El dominio propio de Supabase | Plan gratis de 100,000 pedidos al día (extracto). Suma un salto a cada pedido | Alta |
 | Base de datos | PostgreSQL 17 en Supabase Pro. Micro sin recuperación al minuto, o Small con ella | RDS (base de datos administrada de Amazon) en sa-east-1 | Documentación de Supabase leída | Alta |
 | Portero | Tabla temporal de la conexión, solo en el primario, nunca en réplicas | `set_config` local a la transacción en una réplica (otro diseño, otros riesgos) | PostgreSQL Hot Standby y PgBouncer (extracto) | Media |
-| Trabajo de fondo | pgmq y pg_cron, en pasos cortos | — | Queues sin costo aparte (extracto) | Media |
+| Trabajo de fondo | pgmq y pg_cron, en pasos cortos | — | Queues sin costo aparte según el blog de lanzamiento de Supabase (extracto); pg_cron, sin precio hallado | Media |
 | Entrada | Supabase Auth en la oficina. La caja se vincula con un código, una llave WebCrypto que no se exporta y el PIN (clave numérica) de cada vendedor (como ya dice `identidad-y-membresia.md`) | Passkeys: en Supabase están en beta desde el 28-may-2026 (extracto) | Ver sección de riesgos | Media |
-| Impresión | Android: Web Serial por Bluetooth clásico (Chrome 138 o superior) y WebUSB por cable. iPhone: comprobante por WhatsApp, o impresora de red que consulte al servidor (CloudPRNT) | App nativa con plugin de impresión | Extractos; nada medido | Baja hasta la prueba 3 |
+| Impresión | Android: Web Serial por Bluetooth clásico (Chrome 138 o superior) y WebUSB (la conexión USB del navegador) por cable. iPhone: comprobante por WhatsApp, o impresora de red que consulte al servidor (CloudPRNT) | App nativa con plugin de impresión | Extractos; nada medido | Baja hasta la prueba 3 |
 | Cámara | BarcodeDetector en Android; zxing-wasm en iPhone; lector Bluetooth que escribe como teclado | — | BarcodeDetector sigue tras una bandera en Safari (bug WebKit 281848, extracto) | Media |
 | Comprobantes | Un PSE (proveedor de servicios electrónicos) u OSE (operador de servicios electrónicos) que reciba el XML (formato de documento con etiquetas) ya armado y lo devuelva firmado sin reescribirlo, o firmar en el servidor | Un PSE que reciba JSON (formato de datos en texto) y arme su propio XML | Extractos | Baja |
 | WhatsApp | Enlace wa.me desde el teléfono de la caja; la API solo para envíos diferidos, con plantilla y consentimiento | La API para todo | Extractos de Meta | Media |
-| Respaldo | Recuperación al minuto, o PITR (recuperación a un punto en el tiempo), desde la primera tienda que paga, o cambiar N-19 por escrito | Solo la copia diaria | Documentación de Supabase leída | Alta |
+| Respaldo | Recuperación al minuto, o PITR (recuperación a un punto en el tiempo), desde la primera tienda que paga, o cambiar N-19 (la regla que pide recuperar la base al minuto) por escrito | Solo la copia diaria | Documentación de Supabase leída | Alta |
 
 ## Dónde el análisis previo está equivocado o incompleto
 
@@ -69,7 +71,7 @@ secuencias, extracto; Sequin, «Postgres sequences can commit out-of-order»,
 extracto). La salida correcta y barata es un contador por negocio:
 `update ... set n = n + 1 where tenant_id = $1 returning n`, dentro de la misma
 transacción del cambio. El bloqueo de fila ordena los números en el orden en que se
-confirman. Serializa las escrituras de un mismo negocio; con tres cajas y 200 ventas
+confirman. Serializa las escrituras de un mismo negocio; con dos o tres cajas y 200 ventas
 al día no importa (estrategia «per-space version» de Replicache, extracto). Faltan
 además, y el análisis no los nombra: las bajas (lápidas), la salida de alcance (un
 vendedor dado de baja, un local cerrado), el reinicio completo con una «época»,
@@ -81,18 +83,24 @@ Leído en el código de `@sqlite.org/sqlite-wasm` 3.54.1: si la instalación del
 falla, llama a `removeVfs()`, que hace `removeEntry(..., { recursive: true })`
 sobre la carpeta del almacén, con la base adentro. La opción
 `preserveOnInitFailure` (por omisión `false`) lo evita y existe recién en 3.54.1;
-en 3.53.4 no estaba. Un fallo de arranque pasa: segunda pestaña abierta, recarga
-rápida en Safari 26.1 que encuentra los archivos aún tomados (powersync-js #808,
-leído), o un entorno inestable (el propio código habla de «flaky
+en 3.53.4 no estaba. Un fallo de arranque pasa: una recarga rápida en Safari 26.1
+que encuentra los archivos aún tomados (powersync-js #808, leído), o un entorno
+inestable (el propio código habla de «flaky
 environments»). Con la base que guarda ventas sin subir, esto es pérdida de
 ventas. Medido en `bench/sqlite/arranque.mjs`: un solo error pasajero simulado al
 abrir un archivo borró las 100 ventas de la base; con `preserveOnInitFailure:
-true` quedaron las 100. La caja debe pasar esa opción, nunca `clearOnInit`, y
-reintentar con espera.
+true` quedaron las 100. Con una segunda pestaña que tiene los archivos tomados, el
+borrado probablemente falla porque no puede quitarlos (sin medir). La caja debe
+pasar esa opción y nunca `clearOnInit`. Y ojo: en el mismo Worker, el fallo queda
+guardado y reintentar devuelve el mismo error (leído en el código); se reintenta
+con un Worker nuevo o recargando la página, no con `forceReinitIfPreviouslyFailed`,
+que su propia documentación desaconseja.
 
-**3. El peso de SQLite está contado a la mitad.**
+**3. El peso de SQLite está contado sin su JavaScript.**
 «859 KiB, 397 KiB comprimido» es solo el `.wasm`. Con su JavaScript minificado
-son 1,072 KiB crudos, 463 KiB en gzip y 402 KiB en brotli (medido). Se baja una
+son 1,072 KiB crudos, 463 KiB en gzip (el compresor común) y 402 KiB en brotli (el
+compresor más fuerte de los navegadores), medido con `bench/sqlite/pesos.mjs`. Es
+un 17 % más. Se baja una
 vez, pero cuenta en la primera instalación con datos móviles.
 
 **4. El iPhone tiene fallas abiertas que el análisis no menciona.**
@@ -141,14 +149,15 @@ lenguaje de órdenes de las tiqueteras), según un extracto.
 Tiene región en São Paulo (sa-east-1, «BR»), su plan gratis alcanzaría para unas 5
 tiendas, y el servicio pasó de licencia FSL (licencia de fuente funcional, que prohíbe competir con su autor) a Apache-2.0 el 3-nov-2026 (leído en
 npm: `@powersync/service-core` 1.27.0 dice FSL-1.1-ALv2 y 1.28.0 dice
-Apache-2.0). Se puede autoalojar sin sumar un encargado de datos. Lo que sí es
+Apache-2.0). Autoalojado en una máquina propia en São Paulo, no suma una empresa
+que reciba datos personales, aunque sí una máquina que pagar (inferencia). Lo que sí es
 cierto: el plan gratis se desactiva tras una semana sin uso y no tiene garantía de
 servicio (extracto). La bajada propia sigue siendo razonable hoy, pero por
 simplicidad y control, no por precio ni por región.
 
 **9. El portero no corre en una réplica de lectura.**
-El informe del 18-nov propone «empezar por una réplica de lectura» para la
-analítica. En una réplica PostgreSQL prohíbe crear y escribir tablas temporales:
+El informe del 18-nov dice que la analítica entre clientes debe empezar «por una
+réplica de lectura cuando haga falta». En una réplica PostgreSQL prohíbe crear y escribir tablas temporales:
 «This restriction applies even to temporary tables» (documentación Hot Standby,
 extracto). El portero crea y escribe `pg_temp.contexto_activo`, así que falla.
 Además, PgBouncer documenta las temporales `ON COMMIT DELETE ROWS` como no
@@ -162,9 +171,12 @@ Extracto: el equipo de Deno se unió a Cloudflare el 9-oct-2026; el motor tendr�
 año de versiones de mantenimiento y Deno Deploy cerraría. Supabase corre su propio
 motor (edge-runtime, en Rust) y no depende de los servicios de Deno; un empleado
 de Supabase dijo en Hacker News que su próximo producto aceptará Node y Bun (sin
-confirmar). El riesgo está acotado porque el servicio ya corre en Node y en Deno
-(`sistema/dependencias.md`), pero «la salida está escrita» no basta: hay que
-correrla en la revisión automática.
+confirmar). El riesgo está acotado: las pruebas del servicio ya corren en Node en
+la revisión automática (`npm run verificar` en `.github/workflows/bases.yml`), y el
+arranque en Deno se prueba con «un Deno de mentira». Lo que nunca corrió es el
+servicio en el motor real de Supabase: la prueba 6 de `sistema/supabase/LEEME.md`
+dice que «en esta computadora no hay Deno». La mudanza a Node es justo la parte
+probada; lo que costaría es la máquina.
 
 Si hubiera que salir de Edge Functions, esto es lo que hay en São Paulo para un
 servicio pequeño siempre encendido (extractos; precios a confirmar en cada página):
@@ -172,17 +184,19 @@ servicio pequeño siempre encendido (extractos; precios a confirmar en cada pág
 | Opción | Costo al mes | Nota |
 |---|---|---|
 | Fly.io, región gru, shared-cpu-1x con 512 MB | US$ 5 a 6 (estimado con el recargo de 1.615 de São Paulo) | La región gru no está entre las que Fly.io retiró |
-| Google Cloud Run en southamerica-east1, 1 vCPU y 0.5 GiB siempre encendido | US$ 45 a 55 (estimado, ya restado el nivel gratis) | El nivel de precio de esa región está sin confirmar |
+| Google Cloud Run en southamerica-east1, 1 vCPU (procesador virtual) y 0.5 GiB siempre encendido | US$ 45 a 55 (estimado, ya restado el nivel gratis) | El nivel de precio de esa región está sin confirmar |
 | App Runner de AWS (la nube de Amazon) | — | Cerrado a clientes nuevos desde el 30-abr-2026 |
 | RDS PostgreSQL db.t4g.micro en sa-east-1 | unos US$ 25 | Solo si algún día se sale de Supabase |
-| Zona local de AWS en Lima | sin confirmar | Existe desde ene-2023, pero depende de Virginia (us-east-1), no de São Paulo. Ofrece servidores EC2 (los virtuales de Amazon) de tipo T3, C5, R5, M5 y G4dn, discos gp2 y balanceador. RDS en Lima, sin confirmar. Supabase no tiene nada en Lima: habría que operar Postgres propio |
+| Zona local de AWS en Lima | sin confirmar | Existe desde ene-2023, pero depende de Virginia (us-east-1), no de São Paulo. Ofrece servidores EC2 (los virtuales de Amazon) de tipo T3, C5, R5, M5 y G4dn, discos gp2 (un tipo de disco de Amazon) y balanceador. RDS en Lima, sin confirmar. Supabase no tiene nada en Lima: habría que operar Postgres propio |
 
 Entre servidores de Lima y São Paulo hay 76 a 78 ms de ida y vuelta (WonderNetwork,
 oct-nov 2025, extracto). La latencia del 4G peruano de 2026 no se pudo leer. Dentro
-de São Paulo, cada pedido hace al menos cuatro viajes entre la función, el
-repartidor y la base (empezar, portero, consulta, confirmar), porque el servicio
-manda una orden a la vez a propósito (`sistema/dependencias.md`). Supavisor corre en
-otro servidor y suma un salto: es lo que mide la prueba 9.
+de São Paulo, cada pedido hace unos 11 viajes entre la función, el repartidor de
+conexiones y la base, porque el servicio manda una orden a la vez a propósito: dos
+para abrir la transacción y su punto de guardado, seis de limpieza, uno para
+confirmar, más el portero y la consulta (prueba 5 de `sistema/supabase/LEEME.md`).
+Supavisor corre en otro servidor y suma un salto a cada viaje. Delante va además el
+Worker de Cloudflare. La prueba 9 mide el total desde un 4G.
 
 **11. preact/compat no es «un cambio mecánico» para todo.**
 Medido con Preact 11.2.0: react-hook-form, @tanstack/react-virtual y react-i18next
@@ -196,16 +210,17 @@ no lo atrapa nadie.
 - WhatsApp: los S/ 0.10 por mensaje de utilidad coinciden con un post de LinkedIn,
   no con la tarifa de Meta. Lo que sí está en páginas de Meta (extracto): desde el
   1-oct-2026 se cobra la utilidad también dentro de la ventana de 24 horas, y los
-  mensajes de servicio pasan de 1,000 gratis al mes por número. Desde el
+  mensajes de servicio se cobran pasados los 1,000 gratis al mes por número. Desde el
   1-abr-2026 Meta factura en soles. El envío diferido necesita una plantilla
   aprobada y el consentimiento previo de quien compra.
 - Comprobantes: el plan de Nubefact de S/ 70 al mes recibe JSON o TXT (texto plano) y arma su
   propio XML (extracto). No sirve para «firmar sin cambiar» el XML de la caja. Y
-  trae 500 comprobantes; una tienda con 200 ventas al día emite unos 6,000.
+  trae 500 comprobantes al mes; una tienda con 200 ventas al día emite unos 6,000
+  al mes.
 
 **13. La boleta impresa sin red puede no ser posible tal como se pensó.**
 Desde el 1-ene-2020 la representación impresa lleva código QR, y su contenido
-incluye el «valor resumen» (el DigestValue de la firma) según el anexo de la R.S.
+incluye el «valor resumen» (el DigestValue de la firma) según el anexo de la R.S. (resolución de superintendencia)
 113-2018 y el anexo B de la R.S. 114-2019 (extracto; no se pudo abrir el texto
 vigente). Sin red y sin firma, la caja no tiene ese valor. Hay tres salidas, y las
 tres se prueban con el PSE: calcularlo en la caja (el DigestValue de una firma
@@ -217,12 +232,12 @@ aplazada por la 000143-2026, extracto): eso cae antes de la ola 2.
 
 **14. Otros puntos menores.**
 - «400 segundos de vida» en Edge Functions es la vida del worker, no del pedido;
-  el pedido tiene 150 segundos sin responder antes del error 504 (leído). El p99
+  el pedido tiene 150 segundos sin responder antes del error 504 (leído). El p99 (el tiempo que no supera el 99 % de los casos)
   de 460 ms de arranque en frío no tiene fuente oficial; el promedio de 42 ms sí
   (extracto del blog de Supabase del 18-jul-2025).
 - `x-region` fija São Paulo, pero si esa región cae no se muda sola (leído). Con
   la base en una sola región, mover la función tampoco salvaría nada.
-- Google OAuth en la app instalada en iPhone no se abre «en Safari»: se abre en
+- Google OAuth (el protocolo de «entrar con Google») en la app instalada en iPhone no se abre «en Safari»: se abre en
   una hoja de Safari dentro de la app que no comparte el almacenamiento de la app
   (según la WWDC23, la conferencia de Apple para desarrolladores de 2023; extracto).
   La conclusión del análisis se mantiene: la caja no depende de Google.
@@ -230,22 +245,23 @@ aplazada por la 000143-2026, extracto): eso cae antes de la ola 2.
   frente a 7.3 de Preact (medido). Solid 2.0 salió el 17-nov-2026, pero su
   compilador sigue en 1.9 (`babel-preset-solid` 1.9.19; el de 2.0 está en
   candidata, leído en npm).
-- Un banco de pruebas que frene la CPU con DevTools no frena el Worker (medido).
+- Un banco de pruebas que frene la CPU con DevTools (las herramientas para desarrolladores de Chrome) no frena el Worker (medido).
   Cualquier medición de SQLite en Worker hecha así sale hasta cuatro veces más
   optimista.
 
 ## Mediciones
 
 Todo el código está en `bench/` (fuera de `sistema/`), con su `LEEME.md`.
-Chromium 1243 (Playwright 1.63) en Linux, Xeon a 2.1 GHz. Datos: 500 productos de
+Chromium 158.0.8127.36 (compilación 1243 de Playwright 1.63) en Linux, Xeon a 2.1 GHz. Datos: 500 productos de
 ropa y calzado, 5,000 variantes (5 tallas por 2 colores), generados con semilla.
 
 **El freno.** El freno de DevTools no alcanza a los Workers: el mismo cálculo tardó
 64 ms en un Worker con freno 1x y 65 ms con 4x, mientras en la página pasó de 65 a
 277 ms (medido). Chrome responde «Operation is only supported for pages, not
-workers» si se le pide al Worker. Por eso se frenó con cgroups del sistema
-operativo: un cuarto de núcleo para todo el navegador (calibrado: 65 a 260 ms en
-página y Worker). Es un freno **pesimista** para lo que cruza procesos: en un
+workers» si se le pide al Worker. Por eso se frenó con cgroups (el límite de CPU del
+sistema operativo): un cuarto de núcleo para todo el navegador. Calibrado: el mismo
+cálculo pasó de unos 65 ms a entre 254 y 299 ms en página y Worker. Ambas cifras
+quedan en `bench/resultados/freno-*.json`. Es un freno **pesimista** para lo que cruza procesos: en un
 teléfono de ocho núcleos el proceso del navegador corre en paralelo, aquí comparte
 el mismo cuarto de núcleo. La verdad está entre la columna «sin freno» y la de
 «freno 4x», y solo la dice el Galaxy A16 real (prueba 2).
@@ -292,14 +308,15 @@ que no supera el 95 % de las operaciones.
 | pglite-idb | 20570 | 8529 | 70.90 | 78.80 | 70.90 | — | 71.30 | 1401.1 | 1629.9 | 7401 | 71.70 |
 | pglite-opfs | 53023 | 3510 | 10.10 | 18.10 | 18.10 | — | 10.50 | 49.8 | 98.9 | 10538 | 10.30 |
 
-**Lo que se baja la primera vez (medido).**
+**Lo que se baja la primera vez** (medido con `bench/sqlite/pesos.mjs`, JavaScript minificado con esbuild).
 
 | Motor | Qué se baja | gzip (KiB) | brotli (KiB) |
 |---|---|---|---|
-| SQLite oficial 3.54.1 (todos sus VFS) | sqlite3.wasm y su JavaScript minificado con esbuild | 463.2 | 402.1 |
+| SQLite oficial 3.54.1, opfs-sahpool | sqlite3.wasm y su JavaScript minificado | 463.2 | 402.1 |
+| SQLite oficial 3.54.1, opfs y opfs-wl | Lo mismo, más su Worker auxiliar | 468.4 | 406.6 |
 | wa-sqlite síncrono (OPFSCoopSyncVFS) | wa-sqlite.wasm y su JavaScript minificado | 528.2 | 443.0 |
 | wa-sqlite asíncrono (IDBBatchAtomicVFS) | wa-sqlite-async.wasm y su JavaScript minificado | 792.5 | 613.2 |
-| PGlite 0.5.17 | pglite.wasm, pglite.data e initdb.wasm | 5,426.6 | 3,640.9 |
+| PGlite 0.5.17 | pglite.wasm, pglite.data e initdb.wasm, sin su JavaScript | 5,426.6 | 3,640.9 |
 
 Lo que dicen:
 
@@ -312,28 +329,29 @@ Lo que dicen:
   omisión (DELETE), una venta tarda 219 ms con freno; con WAL y
   `locking_mode=exclusive`, 99 ms. La misma venta en memoria tarda 0.2 ms: casi
   todo el costo es guardar en disco (medido). Con el freno pesimista, DELETE pasa
-  la meta de 200 ms para responder a un toque (EX-20) y WAL queda dentro.
-- **WAL tiene un costo al abrir:** 1.45 s frente a 0.67 s con freno, porque
-  recorre el registro que no se consolidó. Se corrige consolidando (`PRAGMA
+  la meta de 200 ms para responder a un toque (EX-20 (la regla de velocidad de `04-experiencia.md`)) y WAL queda dentro.
+- **WAL tiene un costo al abrir:** 1.45 s frente a 0.67 s con freno. La causa
+  probable es que recorre el registro que no se consolidó (sin confirmar). Se corrige consolidando (`PRAGMA
   wal_checkpoint`) después de subir cada lote y al ocultar la página. Falta
   medirlo.
 - **Con el modo exclusivo, también las lecturas mejoran:** 0.0 a 0.3 ms frente a 1
-  a 8 ms, porque SQLite conserva su caché entre transacciones. Es probable que
-  pase lo mismo con DELETE en modo exclusivo (sin medir).
+  a 8 ms. La causa probable es que en modo exclusivo SQLite conserva su caché
+  entre transacciones (sin confirmar); quizá pase lo mismo con DELETE en modo
+  exclusivo (sin medir).
 - **opfs y opfs-wl son peores en todo:** 310 ms por venta con freno, piden las
   cabeceras COOP/COEP (aislamiento entre orígenes) y cada consulta cruza a un
   Worker auxiliar. Sus 10 ms por consulta con freno son en parte un efecto del
-  freno (periodos de 10 ms), pero sin freno ya eran 1.6 veces más lentos al vender
-  y 2 a 3 veces al buscar que opfs-sahpool. Las COOP/COEP además estorban a las ventanas emergentes de
-  entrada (inferencia).
+  freno (periodos de 10 ms), pero sin freno ya eran 1.6 a 1.8 veces más lentos al
+  vender y 2 a 3.7 veces al buscar que opfs-sahpool. Las COOP/COEP además
+  estorban a las ventanas emergentes de entrada (sin confirmar).
 - **wa-sqlite con OPFSCoopSyncVFS** rinde como opfs-sahpool al vender (200 ms con
-  freno) pero siembra cuatro veces más lento. Con IDBBatchAtomicVFS cobra en 40 ms,
+  freno) pero siembra entre cuatro y cinco veces más lento. Con IDBBatchAtomicVFS cobra en 40 ms,
   paga 10 ms por consulta y pesa unos 790 KiB comprimido.
-- **PGlite no es para la caja:** pesa 5.3 MiB comprimido, tarda 2.7 s en abrir sin
+- **PGlite no es para la caja:** pesa 5.3 MiB (mebibytes) comprimido, tarda 2.7 s en abrir sin
   freno y 290 ms por venta guardando en IndexedDB; con freno, 20.6 s en abrir y 1.4
   s por venta (medido). Con OPFS vende rápido, pero abre en 6 s sin freno y en 53 s con freno. Es la
   versión 0.5.17: la 0.6.1 corrigió el 27-nov-2026 que guardar en disco
-  respondiera antes de terminar (extracto de su registro de cambios), así que las
+  respondiera antes de terminar (leído en su registro de cambios), así que las
   cifras de la 0.5.17 pueden ser optimistas.
 - **IndexedDB a secas** cobra en 10 ms con freno, pero buscar una palabra recorre
   todo: 818 ms. No sirve como base de la caja; sí como segunda copia de lo que no
@@ -387,10 +405,12 @@ abrir **no quedaba ningún archivo: las 100 ventas se borraron**. Con
 La misma pantalla de caja en siete versiones: buscador, lista virtualizada de
 5,000 variantes, grilla talla por color y venta en curso. Todas armadas con
 esbuild 0.28.2, minificadas y en modo producción; todas terminan con el mismo
-total en la venta (control de que hacen lo mismo). Se mide desde que el navegador
+total en la venta (control de que hacen lo mismo, revisado en la primera corrida
+de cada una e impreso en la consola, no guardado en el JSON). Se mide desde que el navegador
 crea el evento hasta el cuadro pintado después, como la métrica INP de Chrome
-(respuesta a la interacción), pero con todas las muestras, en cinco corridas: 11 teclas, 9 desplazamientos, 4 prendas elegidas y
-20 agregadas por corrida.
+(respuesta a la interacción), pero con todas las muestras. Tres corridas sin freno y cinco
+con freno; en cada una, 11 teclas, unos 9 desplazamientos, 4 prendas elegidas y 20
+agregadas. Con 12 a 20 muestras, el p95 de «elegir prenda» es casi el máximo.
 
 **Sin freno** (tres corridas).
 
@@ -420,22 +440,22 @@ Lo que dicen:
 
 - **La biblioteca no decide la velocidad de la caja.** Con el freno, todas las
   versiones agregan una prenda en 18 a 20 ms (p50) y 28 a 38 ms (p95), y eligen
-  una prenda en 20 a 39 ms (p50). Sumada la consulta en SQLite (1 ms) y la ida y
-  vuelta al Worker (1.2 ms), queda muy por debajo de los 100 ms de EX-20
-  (medido). Lo que la haría lenta es el diseño de la pantalla, no el marco.
+  una prenda en 20 a 39 ms (p50), medido. Sumada la búsqueda por código con su
+  ida y vuelta al Worker (1.2 ms), queda muy por debajo de los 100 ms de EX-20
+  (estimado). Lo que la haría lenta es el diseño de la pantalla, no el marco.
 - **React se nota al abrir y en la cola.** La lista aparece en 571 ms con React
-  frente a 450 con Preact (freno 4x): unos 120 ms más por leer y correr 62 KiB
-  más de JavaScript, sin contar la descarga (aquí el servidor es local). Al escribir y al elegir prenda, su p95 es el peor (70 ms
-  frente a 39 a 60).
-- **React Compiler no cambió nada medible** en esta pantalla: la misma cola al
-  escribir y una apertura algo más lenta (599 frente a 571 ms).
+  frente a 450 con Preact (freno 4x): unos 120 ms más por leer y correr unos 205
+  KiB más de JavaScript sin comprimir (62 comprimidos), sin contar la descarga.
+  Al escribir y al elegir prenda, su p95 es el peor (70 ms frente a 39 a 60).
+- **React Compiler apenas cambió algo** en esta pantalla. Con freno, el p95 al
+  elegir prenda bajó de 70.6 a 59.7 ms, pero el de las teclas quedó igual (69 a
+  70 ms) y abrir fue algo más lento (599 frente a 571 ms). Son pocas muestras.
 - **Preact y Solid empatan en peso** (7.3 y 7.8 KiB) y quedan parecidos en
-  velocidad. Svelte pesa
-  casi cuatro veces más (27.5 KiB) sin ganar nada aquí.
+  velocidad. Svelte pesa casi cuatro veces más (27.5 KiB) sin ganar nada aquí.
 - **preact/compat cuesta 4.7 KiB más que Preact** y rinde igual. Con tres
   librerías típicas de React encima, la diferencia contra React es de 52 frente a
   110 KiB (tabla de abajo).
-- Sin freno, todas responden dentro de un cuadro (unos 15 ms): ahí no se
+- Sin freno, la mediana de todas queda dentro de un cuadro (16.7 ms): ahí no se
   distinguen.
 
 ### preact/compat con librerías de React
@@ -460,10 +480,10 @@ huella y la caja nunca borra. Lo que falta, con una propuesta para cada uno:
 
 | Caso | Qué hace hoy | El hueco | Propuesta |
 |---|---|---|---|
-| La caja perdió su base (iPhone borrado, ícono quitado, caché limpiada) | Vuelve a sellar desde la secuencia 1 sin huella anterior. El servidor ve «ya visto» con otra huella | Nada le avisa a la caja **antes** de vender. Vende todo el día en una cadena que el servidor no aceptará | Que la respuesta a cada lote (y la bajada) traiga la cabeza del servidor para ese aparato: secuencia y huella. Al arrancar, si la cabeza local es menor que la del servidor, la caja no abre y pide volver a vincular |
+| La caja perdió su base pero no su llave (por ejemplo, el borrado de opfs-sahpool del punto 2; si se pierde todo el almacenamiento, también se pierde la llave y la caja queda desvinculada) | Vuelve a sellar desde la secuencia 1 sin huella anterior. El servidor ve «ya visto» con otra huella | Nada le avisa a la caja **antes** de vender. Vende todo el día en una cadena que el servidor no aceptará | Que la respuesta a cada lote (y la bajada) traiga la cabeza del servidor para ese aparato: secuencia y huella. Al arrancar con red, si la cabeza local es menor que la del servidor, la caja no abre y pide volver a vincular. Sin red no se puede saber: por eso importa la segunda copia local |
 | Cadena con hueco que la caja no puede llenar | `enlace()` dice «hueco» y la caja reenvía desde la cabeza | Si lo que falta se perdió en el equipo, la caja queda trabada para siempre | Un verbo de servidor, con permiso de dueño y a la vista en el libro, que declara perdido un tramo de secuencias de un aparato y reabre la cadena. Nunca se rellena a mano |
 | Bifurcación (la misma caja con dos historias) | «conflicto»: la caja deja de subir, sigue vendiendo y avisa | No hay camino de salida: todo lo que venda después queda sin subir. Pasa si se copia el almacenamiento, si se restaura un respaldo del teléfono o si dos pestañas sellan a la vez | Dar de alta una caja nueva y subir lo pendiente envuelto en un verbo de rescate que lleve los sobres viejos tal cual, para que sus huellas sigan probando lo que pasó |
-| Dos pestañas o dos ventanas | `sellar()` dice: «quien llama sella de a uno por caja» | No lo garantiza nada. opfs-sahpool impide la segunda conexión, pero si su arranque falla con las opciones por omisión, borra (punto 2) | Una sola pestaña dueña con Web Locks (`navigator.locks.request` exclusivo); las demás muestran «La caja ya está abierta en otra ventana». Se comprueba en la prueba 1 |
+| Dos pestañas o dos ventanas | `sellar()` dice: «quien llama sella de a uno por caja» | No lo garantiza nada. opfs-sahpool impide la segunda conexión, pero si su arranque falla con las opciones por omisión, borra (punto 2) | Una sola pestaña dueña con Web Locks (`navigator.locks.request` exclusivo); las demás muestran «La caja ya está abierta en otra ventana». Se comprueba en la prueba 4 |
 | Reloj mal puesto | `ocurrido_en_ms` sin corregir; `contexto.desfase_ms` medido en la última subida. «Nunca se rechaza por la hora» | (a) El contexto, por regla, no cambia cómo se aplica un comando, pero la fecha de negocio y la del comprobante dependen de la hora corregida. (b) Con la batería agotada, un Android puede arrancar sin hora de red y vender días con una fecha falsa: la boleta sale con fecha de emisión equivocada y puede caer fuera del plazo de SUNAT. (c) Nada detecta que la hora retrocede entre dos ventas | Llevar en los datos del verbo la última hora del servidor vista y el tiempo transcurrido desde entonces. Regla en la caja: si la hora del equipo es anterior a la última hora del servidor, no emite comprobantes y pide corregir la hora. El servidor marca toda venta cuya hora retrocede frente a la anterior de esa caja. Coincide con lo que ya dice `identidad-y-membresia.md` («la hora que vale es la de la última sincronización»), pero el contrato todavía no lo lleva |
 | «recibido» sin aplicar | La caja lo marca subido y no vuelve a preguntar | Si después el dueño lo rechaza o lo aplica, la caja no se entera; la cajera no ve «venta observada» | Que la bajada traiga el estado final de los comandos de esa caja |
 | `vender` versión 1 | Solo el total | Sin líneas no hay stock por talla y color ni versión de precios | `vender` 2 con líneas, variante, cantidad, precio y versión de la lista de precios antes de la primera tienda de ropa |
@@ -485,13 +505,13 @@ Pedidos a la función por tienda y mes: 20,640 en el caso base y 55,200 en el al
 |---|---|---|---|---|
 | Supabase Pro | 25 | 25 | 25 | Leído |
 | Cómputo (menos US$ 10 de crédito) | 0 (Micro) o 5 (Small) | 5 (Small) a 50 (Medium) | 50 (Medium) a 100 (Large) | Leído; el tamaño es estimado |
-| Recuperación al minuto, 7 días (exige Small) | 0 o 100 | 100 | 100 | Leído |
+| Recuperación al minuto, 7 días (exige Small: con ella, el proyecto cuesta unos US$ 130; sobre Pro con Micro suma US$ 105) | 0 o 100 | 100 | 100 | Leído |
 | Pedidos a la función (2 millones incluidos, US$ 2 por millón más) | 0 | 0 a 2 | 17 a 51 | Leído |
-| Disco (8 GB incluidos, US$ 0.125 por GB) | 0 | 0 a 3 | 2 a 18 (crece 12 GB al mes) | Leído; volumen estimado |
-| Cloudflare Workers (100,000 pedidos al día gratis) | 0 | 0 a 5 | 5 a 10 | Extracto |
+| Disco (8 GB incluidos, US$ 0.125 por GB), del primer mes al mes 12 | 0 | 0 a 1 | 1 a 17 (crece 12 GB al mes) | Leído; volumen estimado |
+| Cloudflare Workers (100,000 pedidos al día gratis) | 0 | 0 (92,000 al día en el caso alto, cerca del tope) | 5 a 10 | Extracto |
 | Monitoreo de errores (Sentry) | 0 | 0 a 26 | 26 | Del análisis previo, sin reconfirmar |
-| **Infraestructura** | **25 a 130** | **130 a 211** | **225 a 330** | Estimado |
-| Por tienda | 5 a 26 | 2.6 a 4.2 | 0.45 a 0.66 | Estimado |
+| **Infraestructura** | **25 a 130** | **130 a 204** | **224 a 329** | Estimado |
+| Por tienda | 5 a 26 | 2.6 a 4.1 | 0.45 a 0.66 | Estimado |
 | PowerSync Cloud, si se eligiera | 0 (gratis) | 49 | 49 a 132 | Extracto |
 
 Notas:
@@ -509,8 +529,8 @@ Notas:
 | Concepto | Por tienda | 5 tiendas | 50 tiendas | 500 tiendas | Supuesto |
 |---|---|---|---|---|---|
 | PSE como reseller: S/ 40 por RUC (Registro Único de Contribuyentes) con 500 documentos, S/ 0.01 por documento más | S/ 95 | S/ 475 | S/ 4,750 | S/ 47,500 (más S/ 1,000 una vez) | 6,000 documentos por tienda. Precio de reseller visto en extracto y en una factura de muestra |
-| OSE por documento a S/ 0.04 (tope de la tarifa pública vista) | S/ 270 | S/ 1,350 | S/ 13,495 | S/ 134,950 | Extracto |
-| API de WhatsApp para el 10 % de las ventas | S/ 60 | S/ 300 | S/ 3,000 | S/ 30,000 | 600 mensajes a S/ 0.0998, tarifa sin confirmar |
+| OSE con S/ 29.90 de suscripción y S/ 0.04 por documento (tope de la tarifa pública vista) | S/ 270 | S/ 1,350 | S/ 13,495 | S/ 134,950 | Extracto |
+| API de WhatsApp para el 10 % de las ventas | S/ 60 | S/ 300 | S/ 3,000 | S/ 30,000 | 600 mensajes a S/ 0.0998: la cifra sale del mismo post de LinkedIn criticado en el punto 12. Sin confirmar |
 | Enlace wa.me | S/ 0 | S/ 0 | S/ 0 | S/ 0 | Lo envía la cajera |
 
 A 500 tiendas, el comprobante cuesta entre 40 y 160 veces la infraestructura
@@ -534,11 +554,11 @@ previo siguen; aquí se endurecen y se agregan las que faltaban.
 | 5 | La bajada salta un cambio | Prueba automática: dos transacciones que cambian precios del mismo negocio, intercaladas, y una caja que lee entre ambas | La caja termina con los dos cambios | No se publica la bajada |
 | 6 | El portero falla detrás del repartidor | La prueba 1 de `sistema/supabase/LEEME.md`, más 50 clientes alternando negocios por una hora, más `n_dead_tup` del catálogo antes y después de 24 horas | Cero cruces entre negocios y el catálogo no crece sin límite | Otro mecanismo para fijar el negocio activo |
 | 7 | Una réplica rompe el portero | En una réplica, abrir una transacción y llamar al portero | Falla cerrado, con error, sin mostrar filas | Se escribe en las bases: nada del sistema corre en réplicas |
-| 8 | Deno deja de mantenerse | En la revisión automática, levantar el servicio en Node 24 y correr las mismas pruebas de rutas que en Deno | Pasan las mismas pruebas | Mudarse a un contenedor en São Paulo (gasto nuevo, US$ 5 a 55 al mes, extracto) |
+| 8 | El servicio nunca corrió en el motor real de Supabase, y Deno puede quedar sin mantenimiento | La prueba 6 de `sistema/supabase/LEEME.md` en un proyecto de pruebas: el servicio en el edge-runtime, con postgres.js y una venta real. Las pruebas en Node ya corren en la revisión automática | El servicio responde igual que en Node | Mudarse a un contenedor con Node en São Paulo (gasto nuevo, US$ 5 a 55 al mes, estimado) |
 | 9 | La ventanilla es lenta desde provincias | 4G desde Lima y dos provincias hacia São Paulo, en frío y en caliente, con el portero y una venta real | Un comando sube en menos de 1 s | El motor se muda a un servidor siempre encendido en São Paulo |
 | 10 | El QR de la boleta no se puede armar sin red | Con un contador: la norma vigente de la representación impresa. Con el PSE: armar el XML en la caja, calcular el DigestValue, enviarlo y comparar con el firmado | El valor calculado en la caja es igual al del PSE en 100 de 100 boletas | Firmar en el servidor y entregar el comprobante al volver la red, si la norma lo permite |
 | 11 | El PSE reescribe el XML | Mandar 100 XML armados por la caja y comparar el hash de lo enviado con lo firmado, sin la firma | Iguales | Otro PSE u OSE |
-| 12 | Instalar un APK fuera de Play se vuelve imposible | En el A07, instalar un APK firmado desde un enlace, antes y después de enero de 2027 | 3 pasos o menos, sin modo desarrollador | Play Store para Android, si R-55 se cambia |
+| 12 | Instalar un APK fuera de Play se vuelve imposible | En el A07, instalar un APK firmado desde un enlace, antes y después de enero de 2027 | 3 pasos o menos, sin modo desarrollador | Play Store para Android, si R-55 (el requisito de instalar desde un enlace, sin tiendas de apps) se cambia |
 | 13 | El reloj del equipo está mal | Android con la hora atrasada 3 días y sin red: vender y luego conectar | La caja no emite comprobantes con hora menor a la última del servidor; el servidor marca las ventas | Se agrega la regla al contrato |
 | 14 | El sondeo agota el plan gratis de Cloudflare | Contar pedidos por día en el primer mes real | Bajo 70,000 al día | Plan pagado de US$ 5 o sondeo más espaciado |
 
@@ -556,17 +576,19 @@ previo siguen; aquí se endurecen y se agregan las que faltaban.
    grande del costo.
 4. **Si Web Serial no imprime en Android.** ¿Se acepta la Play Store (lo que
    cambia R-55) o un APK con la verificación de Google desde enero de 2027?
-5. **Deno.** ¿Se prueba ya la salida a Node en la revisión automática (sin gasto),
-   y se decide mudar solo si se confirma el fin del mantenimiento?
+5. **Deno.** La salida a Node ya está probada por las pruebas del servicio. ¿Se
+   corre ya la prueba 6 en el motor real de Supabase, y se decide mudar solo si se
+   confirma el fin del mantenimiento de Deno?
 6. **La bajada.** Propia con contador por negocio (recomendado hoy) o PowerSync en
-   su región BR o autoalojado (gasto nuevo desde unas 50 tiendas).
+   su región BR o autoalojado (gasto nuevo pasadas unas 5 tiendas: Pro cuesta
+   US$ 49 al mes, extracto).
 7. **WhatsApp.** ¿Coddvisor paga los envíos diferidos por la API (unos S/ 60 por
    tienda al mes, estimado) o solo se usa el enlace?
 8. **Una segunda vuelta de fuentes.** Permitir en la red de la sesión: webkit.org,
    bugs.webkit.org, sqlite.org, supabase.com, developer.chrome.com,
-   chromestatus.com, caniuse.com, www.sunat.gob.pe, cpe.sunat.gob.pe,
-   developers.facebook.com, docs.powersync.com, powersync.com, deno.com y
-   postgresql.org, para pasar de «extracto» a «leído» lo que hoy decide algo
+   chromestatus.com, caniuse.com, pgbouncer.org, www.sunat.gob.pe,
+   cpe.sunat.gob.pe, developers.facebook.com, powersync.com, docs.powersync.com,
+   deno.com y postgresql.org (los mismos del encabezado, más los que harían falta), para pasar de «extracto» a «leído» lo que hoy decide algo
    (Deno, el valor resumen, las tarifas de WhatsApp).
 
 ## Fuentes
@@ -633,7 +655,7 @@ Consultadas el 30-nov-2026. «Nivel» dice cómo se usó cada una.
 | [Protocolo de las «cat printer»](https://github.com/rbaron/catprinter) | 2021 | extracto |
 | [Star CloudPRNT](https://star-m.jp/starcloudprnt-introduction.html) | sin fecha | extracto |
 | [Announcing Capacitor 8](https://ionic.io/blog/announcing-capacitor-8) | 8-dic-2025 | extracto |
-| [@capacitor/core 9.0.0](https://www.npmjs.com/package/@capacitor/core) | 30-nov-2026 | leído |
+| [@capacitor/core 8.0.0 y 9.0.0](https://www.npmjs.com/package/@capacitor/core) | 8-dic-2025 y 30-nov-2026 | leído |
 | [Android: verificación de desarrolladores](https://android-developers.googleblog.com/2026/03/android-developer-verification-rolling-out-to-all-developers.html) | mar-2026 | extracto |
 | [heise: verificación en todo el mundo desde enero de 2027](https://heise.de/en/news/Starting-January-2027-Google-expands-Android-developer-verification-worldwide-11534186.html) | nov-2026 | extracto |
 | [9to5Google: el flujo avanzado para instalar fuera de Play](https://9to5google.com/2026/08/18/google-gradually-rolling-out-androids-advanced-sideloading-ahead-of-developer-verification/) | 18-ago-2026 | extracto |
@@ -672,6 +694,7 @@ Consultadas el 30-nov-2026. «Nivel» dice cómo se usó cada una.
 | [Supabase: Manage Read Replica usage](https://supabase.com/docs/guides/platform/manage-your-usage/read-replicas) | sin fecha | leído |
 | [Supabase: Egress](https://supabase.com/docs/guides/platform/manage-your-usage/egress) | sin fecha | leído |
 | [Supabase: Control your costs](https://supabase.com/docs/guides/platform/cost-control) | sin fecha | leído |
+| [Supabase Queues (blog de lanzamiento)](https://supabase.com/blog/supabase-queues) | sin confirmar | extracto |
 | [Supabase: Persistent Storage and 97% Faster Cold Starts](https://supabase.com/blog/persistent-storage-for-faster-edge-functions) | 18-jul-2025 | extracto |
 | [Supabase: todas las regiones con Deno 2.1](https://supabase.com/changelog/37941-all-regions-now-run-deno-2-1-compatible-release) | 15-ago-2025 | extracto |
 | [Supabase status: pooler compartido en sa-east-1](https://status.supabase.com/incidents/jqsj3pb3mnx7) | 14-may-2026 | extracto |
