@@ -16,13 +16,13 @@ deja la planilla fuera. Hay dos versiones; se elige según el rubro validado.
 **Versión A. Comercio en general (bodega, ferretería, tienda)**
 
 - Rótulo: Software de gestión para negocios del Perú
-- Título: Sepa cómo le va. Decida mejor.
+- Título: Vea cómo le va. Decida mejor.
 - Subtítulo: Vea cuánto tiene, cuánto le deben y cuánto debe. Coddvisor ordena sus ventas y su caja para que usted decida con números, no de memoria.
 - Botón: Quiero probarlo
 
 **Versión B. Tienda con varias sedes (la actual)**
 
-- Título: Sepa cómo le va. Decida mejor.
+- Título: Vea cómo le va. Decida mejor.
 - Subtítulo: Venta, caja e inventario de cada sede en un solo lugar. Usted ve cómo va su negocio y decide qué hacer hoy.
 - Botón: Quiero probarlo
 
@@ -32,7 +32,7 @@ lleva la etiqueta «En desarrollo» o sale de la portada.
 ## Nosotros (`web/src/pages/nosotros.astro`)
 
 - Frase inicial actual: «Hacemos software para que un negocio pequeño sepa cada día cómo le va.»
-- Propuesta: **«Hacemos software para que un negocio pequeño sepa cómo le va y aprenda a decidir mejor.»**
+- Propuesta: **«Hacemos software para que un negocio pequeño vea cómo le va y aprenda a decidir mejor.»**
 - Bloque nuevo, después de «El nombre»:
 
 > **Una empresa con propósito escrito.** Coddvisor se constituirá como
@@ -67,7 +67,7 @@ planes, y usted puede llevarse sus datos completos cuando quiera.
 ## Pie de página y descripción para buscadores
 
 - Descripción: «Software de gestión para negocios del Perú. Venta, caja e inventario en un solo lugar, con palabras que se entienden.»
-- Pie: «Coddvisor. Sepa cómo le va. Decida mejor.»
+- Pie: «Coddvisor. Vea cómo le va. Decida mejor.»
 
 ## Lo que no se cambia
 

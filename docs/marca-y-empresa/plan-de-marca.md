@@ -104,11 +104,11 @@ austeridad.
 
 ### Eslogan (hipótesis de trabajo)
 
-> **Sepa cómo le va. Decida mejor.**
+> **Vea cómo le va. Decida mejor.**
 
 Por qué esta y no otras:
 
-- Conserva el lema que el sitio ya usa («Sepa cada día cómo le va a su negocio»), así que no hay que reeducar a nadie.
+- Conserva el lema que la portada del sitio ya usa («Vea cada día cómo le va a su negocio»; la guía de marca dice «Sepa» y debe alinearse), así que no hay que reeducar a nadie.
 - Suma el segundo peldaño que el fundador pidió: decidir.
 - Son dos frases cortas, de usted, sin jerga y sin promesas que no controlamos.
 

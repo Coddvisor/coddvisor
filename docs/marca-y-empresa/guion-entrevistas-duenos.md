@@ -8,7 +8,7 @@ Decide tres cosas que ningún documento puede decidir:
 
 1. **El primer rubro**: bodega o comercio simple, ferretería, tienda con sedes, otro.
 2. **La promesa que más pesa**: saber cuánta plata tiene, saber cómo le va, o decidir mejor.
-3. **Si el eslogan funciona** («Sepa cómo le va. Decida mejor.»).
+3. **Si el eslogan funciona** («Vea cómo le va. Decida mejor.»).
 
 No sirve para vender ni para validar una idea que ya nos gusta. Esa es la trampa
 más fácil de caer: preguntar de modo que la persona diga que sí.
@@ -57,7 +57,7 @@ No familiares ni amigos cercanos, porque dicen lo que uno quiere oír.
 
 **Parte 4. La promesa (cinco minutos)**
 
-12. Si le dijera «Sepa cómo le va. Decida mejor», ¿qué entiende? ¿Qué le promete?
+12. Si le dijera «Vea cómo le va. Decida mejor», ¿qué entiende? ¿Qué le promete?
 13. ¿Qué le haría desconfiar de un sistema así?
 14. ¿Qué le importaría más: saber cuánta plata tiene, saber cómo le va, o aprender a gestionar?
 15. ¿Qué haría falta para que lo usara todos los días?
@@ -79,7 +79,7 @@ datos personales van en `*.local.md` o fuera del repositorio.
 | Plata que no puede ver | Lo que le deben |
 | Lo que ya pagó | Un programa a S/ 60 al mes, lo dejó |
 | Frase textual más fuerte | «Yo creo que me va bien» |
-| Reacción al eslogan | Entendió «sepa»; «decida mejor» le sonó a curso |
+| Reacción al eslogan | Entendió «vea»; «decida mejor» le sonó a curso |
 
 ## Cómo se lee el resultado
 
