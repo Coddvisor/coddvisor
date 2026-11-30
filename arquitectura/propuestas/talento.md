@@ -21,14 +21,14 @@ queda esperando una respuesta que no llega.
 |---|---|
 | **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `talento.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Talento» |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
-| **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa el DNI del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo |
+| **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa los datos del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo |
 | **El aviso muestra el distrito; la dirección, quien postula** | La dirección del local es obligatoria si el trabajo es presencial o híbrido |
 | **Un aviso, varias opciones** | El mismo puesto se ofrece de varias formas (tiempo completo, medio tiempo, por horas, prácticas), cada una con su tipo de persona, horario, pago y vacantes. Quien postula elige una |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
 | **Chat interno y WhatsApp** | El chat se abre cuando la empresa marca ♥. WhatsApp, solo si la persona lo autoriza |
-| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google o con el celular y un código. El CV es un añadido opcional |
+| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google o con su correo (un enlace que vale 5 minutos). El CV es un añadido opcional |
 | **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango, y si es al mes, por día o por hora |
 
 ## Lo que encontró la investigación
@@ -86,7 +86,8 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 1. Mira y filtra avisos sin cuenta: qué, dónde, horario y «solo RUC activo y
    habido». Cada aviso muestra el sueldo de cada opción, el distrito, qué
    revisó Coddvisor del negocio y cuánto responde.
-2. Al postular entra con Google o con su celular y un código.
+2. Al postular entra con Google o con su correo: le llega un enlace que vale 5
+   minutos y sirve una sola vez.
 3. Llena un perfil rápido, una sola vez:
    - nombre y distrito;
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
@@ -383,8 +384,8 @@ que un estafador no consigue fácil.
 
 | | Con RUC | Sin RUC |
 |---|---|---|
-| Qué pide | RUC, DNI de quien publica, sus nombres, su cargo, correo, celular de contacto | DNI del dueño, sus nombres, dirección del local, correo, celular de contacto (obligatorio) |
-| Cómo se comprueba | El RUC debe estar **activo y habido** en el padrón reducido de SUNAT. RUC 10: el DNI tiene que ser el que va dentro del RUC. RUC 20: el DNI tiene que figurar entre los representantes legales; si no figura, pasa a una persona del equipo | Una persona del equipo revisa el DNI y la dirección, y llama o escribe al celular si falta algo |
+| Qué pide | RUC, nombres de quien publica, su cargo, correo, celular de contacto | Nombres del dueño, dirección del local, correo, celular de contacto (obligatorio) |
+| Cómo se comprueba | El RUC debe estar **activo y habido** en el padrón reducido de SUNAT. RUC 10: el nombre escrito tiene que coincidir con el titular, que sale del padrón. RUC 20: se comprueba que esté activo y habido, y **no** que quien publica sea su representante: no hay una fuente gratuita para eso | Una persona del equipo revisa los datos y la dirección, y llama o escribe al celular si falta algo |
 | Cuándo publica | Al momento | Cuando el equipo aprueba, normalmente en 1 día |
 | Insignia | «RUC activo y habido» | «Negocio revisado por Coddvisor» |
 | Tope de avisos activos | El de su plan | 2 a la vez, hasta que registre su RUC |
@@ -399,35 +400,36 @@ verificación anterior queda en su historial: nada se borra.
 | Dato | Fuente | Costo | Quién lo ve |
 |---|---|---|---|
 | Estado y condición del RUC, razón social, domicilio fiscal | Padrón reducido de SUNAT, que se descarga entero cada día | Gratis | El RUC 20 se muestra; es público |
-| Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: solo se dice «figura como representante» |
-| DNI de quien publica | Lo escribe la persona | — | Nadie fuera del equipo. El dueño ve solo sus últimos 3 dígitos |
-| Nombre según el DNI | Al inicio, revisión del equipo. Cotejar con RENIEC pide un convenio pagado: queda para después | Convenio | Nadie |
+| Nombre del titular de un RUC 10 | Razón social del padrón reducido | Gratis | Nadie |
+| Nombres de quien publica | Los escribe la persona | — | Nadie fuera del equipo |
 | Correo | Cuenta de Google, enlace al correo o código de 6 dígitos por correo, de 5 minutos | Gratis | Nadie |
 | Celular de contacto | Lo escribe la persona; no se verifica | — | El postulante solo si la empresa lo escribe |
 | Dirección del local | La escribe el negocio | — | Quien postula a ese aviso |
 
 Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
 
-- Del DNI se guarda **solo el número**, para cotejar, nunca una foto. No se
-  muestra a los postulantes ni se usa para otra cosa, y la persona lo acepta
-  con un texto claro antes de enviarlo.
+- **No se pide el DNI** (decidido el 30-nov-2026). Sin una fuente legal para
+  cotejarlo, un número escrito a mano no verifica nada y suma obligaciones de
+  datos personales. Cotejarlo con RENIEC exige un convenio de pago. Si algún día
+  se contrata, se vuelve a pedir con su consentimiento. Nunca una foto.
 - El RUC 10 **no se muestra**: lleva el DNI del dueño dentro.
 - **Nunca se pide la Clave SOL.** No hay forma segura de entrar con ella desde
   otro sitio, y pedirla enseña a la gente a darla.
-- No se usan servicios de terceros que devuelven el nombre de un DNI: su
-  fuente no es clara.
+- No se usan servicios de terceros que devuelven datos de un DNI: su fuente
+  no es clara y la autoridad de datos personales ya examinó casos parecidos.
 - El banco de datos de verificación se inscribe junto con el de postulantes.
 
 ### Lo que ve quien postula
 
 Cada aviso dice qué se revisó, punto por punto, no solo «verificado»: «RUC
-activo y habido en SUNAT», «Quien publica figura como representante legal»,
-«Correo confirmado», o, sin RUC, «Una persona de Coddvisor revisó el DNI del
+activo y habido en SUNAT», «El nombre de quien publica coincide con el titular del RUC»,
+«Correo confirmado», o, sin RUC, «Una persona de Coddvisor revisó los datos del
 dueño y la dirección del local», con la fecha de la revisión.
 
 ### Para después
 
-- La verificación de identidad con foto del DNI y la cara, con un proveedor,
+- La verificación de identidad con foto del DNI y la cara, o el cotejo del DNI
+  con RENIEC, con un proveedor,
   si los avisos falsos de negocios sin RUC crecen. Se contrata solo si el
   fundador lo pide.
 - Revisar de nuevo el RUC cada día contra el padrón: si pasa a baja o no
@@ -600,7 +602,7 @@ En el celular, lo mismo va en una columna, en el orden más útil.
 |---|---|---|
 | `aviso` | `negocio` | Es del negocio que publica |
 | `aviso_opcion` | `negocio` | Cada forma del puesto: tipo de persona, horario, pago y vacantes |
-| `verificacion_negocio` | `custodia` | Solo la mueven las puertas de verificación y el equipo; guarda el número de DNI y nunca se publica |
+| `verificacion_negocio` | `custodia` | Solo la mueven las puertas de verificación y el equipo; no guarda el DNI y nunca se publica |
 | `aviso_publicado` | `comun` | Lo que se ve sin entrar a ningún negocio; lo escribe la puerta que publica |
 | `postulacion` | `custodia` | Es del negocio, pero su etapa solo la mueven las puertas: un error no puede contratar ni descartar a nadie |
 | `postulacion_evento`, `mensaje` | `libro` | Solo se anexan |
@@ -625,8 +627,8 @@ En el celular, lo mismo va en una columna, en el orden más útil.
    - La edad mínima: en la primera versión, solo mayores de 18.
    - El medio tiempo: si con 4 horas o más al día corresponde el sueldo
      mínimo completo, y cómo se calcula el pago de los fines de semana.
-   - Guardar el número de DNI para verificar al negocio: el texto del
-     consentimiento y cuánto tiempo se guarda.
+   - Cuánto tiempo se guardan los datos de verificación del negocio y con qué
+     texto de consentimiento.
    - Las prácticas: la jornada máxima de cada una, el tope de practicantes
      por número de trabajadores y un convenio modelo.
 3. **Probar el prototipo** con cinco dueños y cinco personas que buscan

@@ -16,7 +16,6 @@ window.TALENTO_DATOS = {
     prefijoTelefono: '51',
     digitosCelular: 9,
     digitosRuc: 11,
-    digitosDni: 8,
     // Forma del RUC: once dígitos y un dígito verificador (los mismos factores
     // que revisa sistema/paquetes/pe). La consulta real a SUNAT queda para después.
     factoresRuc: [5, 4, 3, 2, 7, 6, 5, 4, 3, 2],
@@ -131,9 +130,10 @@ window.TALENTO_DATOS = {
 
   // Cómo se comprueba que el negocio es real antes de que publique (decisión del 28-nov-2026).
   // Dos caminos: con RUC se coteja con SUNAT y publica al momento; sin RUC, una persona del
-  // equipo revisa el DNI del dueño y la dirección del local. Los dos confirman su celular.
-  // Del DNI se guarda solo el número, para cotejarlo; nunca se muestra a los postulantes
-  // (Ley 29733: finalidad y proporcionalidad). Nunca se pide la Clave SOL.
+  // equipo revisa los datos del dueño y la dirección del local. Los dos confirman su correo.
+  // No se pide el DNI (30-nov-2026): sin una fuente legal para cotejarlo no verifica nada y suma
+  // obligaciones de datos personales. El RUC 10 se coteja por el nombre del titular, que está
+  // en el padrón. Nunca se pide la Clave SOL.
   verificacion: {
     caminos: [
       { clave: 'ruc', texto: 'Sí, tiene RUC', nota: 'Lo revisamos en SUNAT al momento y puede publicar hoy.' },
@@ -146,25 +146,25 @@ window.TALENTO_DATOS = {
     condicionQuePublica: 'HABIDO',
     diasDeRevision: 1,
     insignias: {
-      ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido, y que quien publica es su titular o su representante.' },
-      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó el DNI del dueño y la dirección del local, y el correo está confirmado.' },
+      ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido.' },
+      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local, y el correo está confirmado.' },
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
-    consentimiento: 'Acepto que Coddvisor use mi DNI solo para comprobar que el negocio es real. No se muestra a los postulantes ni se usa para nada más.',
+    consentimiento: 'Acepto que Coddvisor use estos datos solo para comprobar que el negocio es real. No se muestran a los postulantes ni se usan para nada más.',
   },
   // El padrón de prueba. En el sistema real es el padrón reducido de SUNAT, que se descarga
-  // gratis cada día: trae el estado, la condición y el domicilio de cada RUC. Los
-  // representantes legales de un RUC 20 salen de la consulta RUC. Números y nombres
-  // inventados: si alguno coincide con uno real, es casualidad.
+  // gratis: trae el estado, la condición y el domicilio de cada RUC (cada cuánto se
+  // actualiza está por confirmar con SUNAT). Números y nombres inventados: si alguno
+  // coincide con uno real, es casualidad.
   padronDePrueba: [
-    { ruc: '20609182734', razon: 'TRIGO DORADO E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['41234567'] },
-    { ruc: '20608456121', razon: 'EL TORNILLO FELIZ S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['42345678'] },
-    { ruc: '20607334197', razon: 'DON PANCHO MARKET S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['43456789'] },
-    { ruc: '20606225874', razon: 'SABORES DEL NORTE E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['44567890'] },
-    { ruc: '20605117342', razon: 'COMERCIAL LOS ANDES S.R.L.', estado: 'BAJA DE OFICIO', condicion: 'HABIDO', representantes: ['45678901'] },
-    { ruc: '20604998213', razon: 'DISTRIBUIDORA SOL NACIENTE S.A.C.', estado: 'ACTIVO', condicion: 'NO HABIDO', representantes: ['46789012'] },
-    { ruc: '10456789124', razon: 'QUISPE MAMANI LUIS', estado: 'ACTIVO', condicion: 'HABIDO', representantes: [] },
+    { ruc: '20609182734', razon: 'TRIGO DORADO E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20608456121', razon: 'EL TORNILLO FELIZ S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20607334197', razon: 'DON PANCHO MARKET S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20606225874', razon: 'SABORES DEL NORTE E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20605117342', razon: 'COMERCIAL LOS ANDES S.R.L.', estado: 'BAJA DE OFICIO', condicion: 'HABIDO' },
+    { ruc: '20604998213', razon: 'DISTRIBUIDORA SOL NACIENTE S.A.C.', estado: 'ACTIVO', condicion: 'NO HABIDO' },
+    { ruc: '10456789124', razon: 'QUISPE MAMANI LUIS', estado: 'ACTIVO', condicion: 'HABIDO' },
   ],
 
   parametros: {

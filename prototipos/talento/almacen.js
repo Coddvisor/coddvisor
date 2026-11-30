@@ -44,14 +44,14 @@
         persona('p-mila', null, 'Milagros Chávez', 'Ate', ['tienda', 'redes'], 'ninguna', ['Fines de semana'], '978901234', false, null, 'univ_curso'),
       ],
       // Cuatro negocios verificados con su RUC y dos sin RUC, ya revisados por el equipo.
-      // Direcciones, RUC y DNI inventados.
+      // Direcciones y RUC inventados.
       empresas: [
-        empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', 'Av. Los Trigales 245', 'Frente al parque Las Flores', porRuc('20609182734', '41234567', 'Rosa Huamán Quispe', 'Titular o dueño', 60), 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
-        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', 'Av. Los Metales 1180', 'A media cuadra del mercado', porRuc('20608456121', '42345678', 'Julio Paredes Soto', 'Gerente general', 90), 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
-        empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', 'Jr. Las Brasas 312', 'Paradero 8', porRevision('47890123', 'Martín Salas Vega', 20), 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
-        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', 'Calle Los Olivares 456', 'Esquina con la avenida principal', porRuc('20607334197', '43456789', 'Francisco Ríos León', 'Titular o dueño', 120), 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
-        empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', 'Jr. Los Algarrobos 789', 'Segundo piso', porRuc('20606225874', '44567890', 'Elena Castro Díaz', 'Administrador', 45), 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
-        empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', 'Calle Las Burbujas 150', 'Al lado de la farmacia', porRevision('48901234', 'Sofía Mendoza Ruiz', 8), 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
+        empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', 'Av. Los Trigales 245', 'Frente al parque Las Flores', porRuc('20609182734', 'Rosa Huamán Quispe', 'Titular o dueño', 60), 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
+        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', 'Av. Los Metales 1180', 'A media cuadra del mercado', porRuc('20608456121', 'Julio Paredes Soto', 'Gerente general', 90), 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
+        empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', 'Jr. Las Brasas 312', 'Paradero 8', porRevision('Martín Salas Vega', 20), 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
+        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', 'Calle Los Olivares 456', 'Esquina con la avenida principal', porRuc('20607334197', 'Francisco Ríos León', 'Titular o dueño', 120), 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
+        empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', 'Jr. Los Algarrobos 789', 'Segundo piso', porRuc('20606225874', 'Elena Castro Díaz', 'Administrador', 45), 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
+        empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', 'Calle Las Burbujas 150', 'Al lado de la farmacia', porRevision('Sofía Mendoza Ruiz', 8), 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
       ],
       avisos: [],
       postulaciones: [],
@@ -84,13 +84,13 @@
       return a;
     }
     function op1(id, tipo, jornada, sueldo, vacantes) { return { id: id, tipo: tipo, jornada: jornada, sueldo: sueldo, vacantes: vacantes }; }
-    function porRuc(ruc, dni, nombre, cargo, haceDias) {
+    function porRuc(ruc, nombre, cargo, haceDias) {
       var p = D.padronDePrueba.filter(function (x) { return x.ruc === ruc; })[0];
-      return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, dni: dni, nombre: nombre, cargo: cargo,
-        correoConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: 'representante', nota: null };
+      return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, nombre: nombre, cargo: cargo,
+        correoConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: ruc.slice(0, 2) === '10' ? 'titular' : 'padron', nota: null };
     }
-    function porRevision(dni, nombre, haceDias) {
-      return { camino: 'sinRuc', estado: 'verificada', ruc: null, dni: dni, nombre: nombre, cargo: 'Titular o dueño',
+    function porRevision(nombre, haceDias) {
+      return { camino: 'sinRuc', estado: 'verificada', ruc: null, nombre: nombre, cargo: 'Titular o dueño',
         correoConfirmado: true, enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
     }
     av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true,
@@ -212,26 +212,34 @@
   function conRuc(e) { return verificada(e) && e.verificacion.camino === 'ruc'; }
   function enRevision(e) { return !!(e && e.verificacion && e.verificacion.estado === 'en_revision'); }
   // Lo que diría SUNAT de un RUC. En el prototipo, del padrón de prueba; un RUC con forma
-  // válida que no está en él se toma como activo y habido, sin representantes conocidos.
+  // válida que no está en él se toma como activo y habido.
   function consultarRuc(ruc) {
     var r = String(ruc || '').replace(/\D/g, '');
     if (!rucConFormaValida(r)) return null;
     var p = D.padronDePrueba.filter(function (x) { return x.ruc === r; })[0];
-    if (p) return { ruc: r, razon: p.razon, estado: p.estado, condicion: p.condicion, representantes: p.representantes, enPadron: true };
-    return { ruc: r, razon: null, estado: D.verificacion.estadoQuePublica, condicion: D.verificacion.condicionQuePublica, representantes: null, enPadron: false };
+    if (p) return { ruc: r, razon: p.razon, estado: p.estado, condicion: p.condicion, enPadron: true };
+    return { ruc: r, razon: null, estado: D.verificacion.estadoQuePublica, condicion: D.verificacion.condicionQuePublica, enPadron: false };
   }
-  // El RUC 10 es de una persona: lleva su DNI entre el «10» y el dígito verificador.
-  function dniDeRuc10(ruc) { return String(ruc).slice(0, 2) === '10' ? String(ruc).slice(2, 2 + D.pais.digitosDni) : null; }
-  // Coteja el RUC con quien publica. Dice si se verifica al momento, si pasa a revisión
-  // (y por qué) o si no se puede publicar con ese RUC.
-  function cotejarRuc(ruc, dni) {
+  // El RUC 10 es de una persona: empieza con «10». Su razón social en el padrón es su nombre.
+  function esRucDePersona(ruc) { return String(ruc).slice(0, 2) === '10'; }
+  function palabrasDeNombre(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').split(' ').filter(function (w) { return w.length > 2; });
+  }
+  // El nombre escrito tiene que estar dentro de la razón social, en cualquier orden y sin tildes.
+  function nombreCoincide(escrito, razon) {
+    var w = palabrasDeNombre(escrito), r = palabrasDeNombre(razon);
+    return w.length >= 2 && w.every(function (x) { return r.indexOf(x) !== -1; });
+  }
+  // Coteja el RUC con quien publica. Dice si se verifica al momento, si el nombre no
+  // coincide con el titular de un RUC de persona, o si no se puede publicar con ese RUC.
+  function cotejarRuc(ruc, nombre) {
     var c = consultarRuc(ruc);
     if (!c) return { resultado: 'invalido' };
     if (c.estado !== D.verificacion.estadoQuePublica || c.condicion !== D.verificacion.condicionQuePublica) return { resultado: 'no_publica', consulta: c };
-    var propio = dniDeRuc10(c.ruc);
-    if (propio) return propio === dni ? { resultado: 'verificada', consulta: c, como: 'titular' } : { resultado: 'dni_distinto', consulta: c };
-    if (c.representantes && c.representantes.indexOf(dni) !== -1) return { resultado: 'verificada', consulta: c, como: 'representante' };
-    return { resultado: 'en_revision', consulta: c, motivo: c.representantes ? 'no_figura' : 'sin_datos' };
+    // RUC de persona: el nombre de quien publica tiene que ser el del titular, que sale del padrón.
+    if (esRucDePersona(c.ruc)) return nombreCoincide(nombre, c.razon) ? { resultado: 'verificada', consulta: c, como: 'titular' } : { resultado: 'nombre_distinto', consulta: c };
+    // RUC de empresa: se comprueba que esté activo y habido. No hay fuente gratuita de representantes.
+    return { resultado: 'verificada', consulta: c, como: 'padron' };
   }
 
   // ---------- Las opciones de un aviso y el mínimo legal ----------
@@ -421,7 +429,7 @@
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
-    verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, dniDeRuc10: dniDeRuc10,
+    verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, esRucDePersona: esRucDePersona,
     opcionesDe: opcionesDe, opcionDe: opcionDe, minimoLegal: minimoLegal, conPrimeraOpcion: conPrimeraOpcion,
   };
 })();

@@ -201,24 +201,23 @@
     var clase = { ruc: 'etiqueta-correcta', sinRuc: 'etiqueta-marca', revision: 'etiqueta-aviso', ninguna: '' }[k];
     return '<span class="etiqueta ' + clase + '" title="' + h(t.explica) + '">' + (k === 'ruc' || k === 'sinRuc' ? icono('escudo') : '') + h(t.texto) + '</span>';
   }
-  // Lo que Coddvisor comprobó del negocio, punto por punto. El DNI nunca se muestra a los
-  // postulantes; el RUC 10 tampoco, porque lleva el DNI dentro. El dueño ve el final de su DNI.
+  // Lo que Coddvisor comprobó del negocio, punto por punto: solo lo que de verdad se comprobó.
+  // El RUC 10 no se muestra a los postulantes, porque lleva el DNI de la persona dentro.
   function queRevisamos(e, paraDueno) {
     var v = e.verificacion;
     if (!v) return '';
     var items = [];
     if (v.camino === 'ruc') {
-      var ruc10 = !!A.dniDeRuc10(v.ruc);
+      var ruc10 = A.esRucDePersona(v.ruc);
       items.push((ruc10 && !paraDueno ? 'Su RUC de persona natural' : 'RUC ' + v.ruc) + (v.estado === 'verificada' ? ': activo y habido en SUNAT' : ': lo estamos revisando'));
-      if (v.estado === 'verificada') items.push({ titular: 'Quien publica es el titular del RUC', representante: 'Quien publica figura como representante legal en SUNAT' }[v.como] || 'Una persona de Coddvisor confirmó que quien publica representa al negocio');
+      if (v.estado === 'verificada' && v.como === 'titular') items.push('El nombre de quien publica coincide con el titular del RUC');
       if (ruc10 && !paraDueno) items.push('El número no se muestra: lleva el DNI del dueño');
     } else {
-      items.push(v.estado === 'verificada' ? 'Una persona de Coddvisor revisó el DNI del dueño' : 'Una persona de Coddvisor revisará el DNI del dueño');
+      items.push(v.estado === 'verificada' ? 'Una persona de Coddvisor revisó los datos del dueño' : 'Una persona de Coddvisor revisará los datos del dueño');
       items.push((v.estado === 'verificada' ? 'Revisó' : 'Revisará') + ' la dirección del local, en ' + e.distrito);
     }
     if (v.correoConfirmado) items.push('Correo confirmado con un código');
     if (v.celularConfirmado) items.push('Celular confirmado con un código'); // verificaciones guardadas antes del cambio
-    if (paraDueno) items.push('DNI terminado en ' + v.dni.slice(-3) + ': no lo ven los postulantes');
     return '<ul class="lista-check">' + items.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul>' +
       (v.revisada ? '<p class="nota" style="margin:0">Revisado el ' + h(fecha(v.revisada)) + '.</p>' : '');
   }
@@ -597,7 +596,7 @@
       '<span class="etiqueta">' + a.vacantes + (a.vacantes === 1 ? ' vacante' : ' vacantes') + '</span></div>' +
       '<p class="nota" style="margin-top:var(--espacio-2)">Publicado ' + h(cuando(a.publicado)) + '. Recibe postulaciones hasta el ' + h(fecha(a.vence)) + '.</p></div>' +
       '<aside class="lado fijo pila"><section class="tarjeta pila">' + accion + '</section>' +
-      (A.conRuc(e) ? '' : '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Este negocio todavía no tiene RUC. Una persona de Coddvisor revisó el DNI del dueño y la dirección del local. Aun así, nunca pague para postular ni para empezar a trabajar.</p></div>') +
+      (A.conRuc(e) ? '' : '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Este negocio todavía no tiene RUC. Una persona de Coddvisor revisó los datos del dueño y la dirección del local. Aun así, nunca pague para postular ni para empezar a trabajar.</p></div>') +
       '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><div><p>Coddvisor nunca le cobra por postular. Si alguien le pide plata, repórtelo.</p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + a.id + '">¿Hay un problema con este aviso?</button></p></div></div></aside>' +
       '<div class="cuerpo pila">' +
       (ops.length > 1 ? '<section class="tarjeta"><h2>Puede postular de ' + ops.length + ' formas</h2><p class="ayuda">Cada una con su horario y su pago. Al postular elige una.</p><div class="pila-chica">' + ops.map(function (o) { return filaOpcion(o); }).join('') + '</div></section>' : '') +
@@ -615,7 +614,8 @@
   }
 
   // ---------- Entrar ----------
-  var pendiente = null; // el código o el enlace que «se envió»
+  var pendiente = null; // el enlace que «se envió» al correo
+  var ultimoEnlace = 0;
   function vistaEntrar(papel, consulta) {
     var volver = consulta.volver || '';
     var otro = papel === 'empresa' ? 'postulante' : 'empresa';
@@ -623,28 +623,20 @@
       '<a href="#/entrar/postulante' + (volver ? '?volver=' + encodeURIComponent(volver) : '') + '"' + (papel === 'postulante' ? ' aria-current="page"' : '') + '>Busco trabajo</a>' +
       '<a href="#/entrar/empresa"' + (papel === 'empresa' ? ' aria-current="page"' : '') + '>Busco personal</a></nav>';
     var google = '<button class="boton-proveedor" type="button" data-accion="google" data-papel="' + papel + '" data-volver="' + h(volver) + '"><span aria-hidden="true" style="font-weight:700;color:var(--azul-real)">G</span> Continuar con Google</button>';
-    var cuerpo;
-    if (papel === 'postulante') {
-      cuerpo = '<h1>Entre para postular</h1><p class="ayuda">Es gratis. Nunca le cobraremos por postular.</p>' + google + '<div class="o-separador">o con su celular</div>';
-      if (pendiente && pendiente.tipo === 'celular') {
-        cuerpo += '<form data-form="codigo" data-papel="postulante" data-volver="' + h(volver) + '"><div class="caja-aviso info"><span aria-hidden="true">📱</span><p>Le enviamos un código por SMS al ' + h(pendiente.celular) + '. En el prototipo, su código es <span class="codigo-prueba">' + h(pendiente.codigo) + '</span>.</p></div>' +
-          '<div class="campo separado"><label for="codigo">Código de 6 dígitos</label><input id="codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus></div>' +
-          '<button class="boton ancho" type="submit">Entrar</button><p><button class="boton-texto" type="button" data-accion="otro-celular">Usar otro número</button></p></form>';
-      } else {
-        cuerpo += '<form data-form="celular"><div class="campo"><label for="celular">Su número de celular</label><input id="celular" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="987 654 321" required></div>' +
-          '<button class="boton ancho" type="submit">Enviarme un código</button></form>';
-      }
-      cuerpo += '<p class="nota separado">¿Tiene un negocio? <a href="#/entrar/' + otro + '">Entre como negocio</a>.</p>';
+    var cuerpo = papel === 'postulante'
+      ? '<h1>Entre para postular</h1><p class="ayuda">Es gratis. Nunca le cobraremos por postular.</p>'
+      : '<h1>Publique gratis y encuentre a su próximo trabajador</h1><p class="ayuda">Entre con su cuenta de Coddvisor. Si su negocio ya usa ' + h(D.productos.erp) + ', sus datos ya están.</p>';
+    cuerpo += google + '<div class="o-separador">o con su correo</div>';
+    if (pendiente && pendiente.tipo === 'correo') {
+      cuerpo += '<div class="caja-aviso info"><span aria-hidden="true">✉</span><div><p>Le enviamos un enlace a ' + h(pendiente.correo) + '. Vale ' + P.minutosCodigoCorreo + ' minutos y sirve una sola vez. En el prototipo, ábralo aquí:</p>' +
+        '<p><button class="boton" type="button" data-accion="abrir-enlace">Abrir el enlace</button></p><p><button class="boton-texto" type="button" data-accion="otro-correo">Usar otro correo</button></p></div></div>';
     } else {
-      cuerpo = '<h1>Publique gratis y encuentre a su próximo trabajador</h1><p class="ayuda">Entre con su cuenta de Coddvisor. Si su negocio ya usa ' + h(D.productos.erp) + ', sus datos ya están.</p>' + google + '<div class="o-separador">o con su correo</div>';
-      if (pendiente && pendiente.tipo === 'correo') {
-        cuerpo += '<div class="caja-aviso info"><span aria-hidden="true">✉</span><div><p>Le enviamos un enlace a ' + h(pendiente.correo) + '. En el prototipo, ábralo aquí:</p><p><button class="boton" type="button" data-accion="abrir-enlace">Abrir el enlace</button></p></div></div>';
-      } else {
-        cuerpo += '<form data-form="correo"><div class="campo"><label for="correo">Su correo</label><input id="correo" name="correo" type="email" autocomplete="email" required></div>' +
-          '<button class="boton ancho" type="submit">Enviarme un enlace para entrar</button></form>';
-      }
-      cuerpo += '<p class="nota separado">Sin contraseñas: le enviamos un enlace cada vez. ¿Busca trabajo? <a href="#/entrar/' + otro + '">Entre como postulante</a>.</p>';
+      cuerpo += '<form data-form="correo" data-papel="' + papel + '" data-volver="' + h(volver) + '"><div class="campo"><label for="correo">Su correo</label><input id="correo" name="correo" type="email" autocomplete="email" required></div>' +
+        '<button class="boton ancho" type="submit">Enviarme un enlace para entrar</button></form>';
     }
+    cuerpo += papel === 'postulante'
+      ? '<p class="nota separado">Sin contraseñas: le enviamos un enlace cada vez. ¿Tiene un negocio? <a href="#/entrar/' + otro + '">Entre como negocio</a>.</p>'
+      : '<p class="nota separado">Sin contraseñas: le enviamos un enlace cada vez. ¿Busca trabajo? <a href="#/entrar/' + otro + '">Entre como postulante</a>.</p>';
     var gratis = D.planes.filter(function (x) { return x.clave === P.planInicial; })[0];
     var ventajas = papel === 'postulante'
       ? { titulo: 'Trabajo cerca de usted, con el sueldo a la vista.', lista: ['Postular es gratis, siempre', 'Un perfil rápido desde su celular, sin CV obligatorio', 'Siempre sabe en qué va su postulación', 'Si la empresa no responde, se lo decimos: nadie se queda esperando'] }
@@ -927,7 +919,7 @@
   function vistaPerfil(consulta) {
     var s = sesion();
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
-    var p = s.postulante || { nombre: s.cuenta.metodo === 'celular' ? '' : s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', whatsapp: false, cv: null };
+    var p = s.postulante || { nombre: s.cuenta.metodo === 'google' ? s.cuenta.nombre : '', distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', whatsapp: false, cv: null };
     var nuevo = !s.postulante;
     var extra = { correo: p.correo || (s.cuenta.metodo === 'celular' ? '' : s.cuenta.contacto), habilidades: p.habilidades || [], jornadaBusca: p.jornadaBusca || [], distritosPosibles: p.distritosPosibles || [], experiencias: p.experiencias || [], oficiosSugeridos: p.oficiosSugeridos || [] };
     var abierto = !nuevo && !!(extra.habilidades.length || extra.jornadaBusca.length || extra.distritosPosibles.length || extra.experiencias.length);
@@ -1142,7 +1134,7 @@
     var publica = c.estado === D.verificacion.estadoQuePublica && c.condicion === D.verificacion.condicionQuePublica;
     return '<span class="etiqueta ' + (publica ? 'etiqueta-correcta' : 'etiqueta-error') + '">' + (publica ? icono('check') : '') + 'SUNAT: ' + h(c.estado.toLowerCase()) + ' y ' + h(c.condicion.toLowerCase()) + '</span>' +
       (c.razon ? '<p class="nota" style="margin:var(--espacio-1) 0 0">' + h(c.razon) + '</p>' : '<p class="nota" style="margin:var(--espacio-1) 0 0">No está en el padrón de prueba: el prototipo lo toma como activo y habido.</p>') +
-      (!publica ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Con este RUC no se puede publicar.</p>' : A.dniDeRuc10(c.ruc) ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Es un RUC de persona: el DNI de abajo tiene que ser el que va dentro del RUC.</p>' : '');
+      (!publica ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Con este RUC no se puede publicar.</p>' : A.esRucDePersona(c.ruc) ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Es un RUC de persona: escriba su nombre como aparece en el RUC.</p>' : '');
   }
   // Quien entró con Google o con un enlace a su correo ya lo confirmó: no hace falta otro código.
   function correoDeLaCuenta() { var c = sesion().cuenta; return c && c.metodo !== 'celular' ? String(c.contacto || '').toLowerCase() : ''; }
@@ -1172,12 +1164,12 @@
     poner('negocio-ficha', fichaNegocio(d, s.empresa));
     poner('negocio-avatar', avatar(d.nombre || '?', true));
     poner('negocio-largo', String(LARGO_FRASE_NEGOCIO - d.descripcion.length));
-    if (!f.dni) return;
+    if (!f.nombreTitular) return;
     var camino = valores(f, 'camino')[0];
     Array.prototype.forEach.call(f.querySelectorAll('[data-camino]'), function (el) { el.hidden = el.getAttribute('data-camino') !== camino; });
     var comun = document.getElementById('verif-comun');
     if (comun) comun.hidden = !camino;
-    poner('dni-rotulo', camino === 'sinRuc' ? 'DNI del dueño' : 'Su DNI');
+    poner('titular-rotulo', camino === 'sinRuc' ? 'Nombres y apellidos del dueño' : 'Sus nombres y apellidos');
     if (f.ruc) poner('ruc-estado', estadoRuc(f.ruc.value.replace(/\D/g, '')));
     // Si cambia el correo, el código ya no vale.
     var c = f.correo.value.trim().toLowerCase();
@@ -1195,12 +1187,11 @@
       '<div data-camino="ruc"' + (camino === 'ruc' ? '' : ' hidden') + '><div class="campos-dos"><div class="campo"><label for="eruc">RUC</label><input id="eruc" name="ruc" type="text" inputmode="numeric" maxlength="11" placeholder="20123456789"><div id="ruc-estado" class="separado-chico"></div></div>' +
       '<div class="campo"><label for="ecargo">Su cargo en el negocio</label><select id="ecargo" name="cargo">' + D.verificacion.cargos.map(function (c) { return '<option>' + h(c) + '</option>'; }).join('') + '</select></div></div>' +
       '<details class="nota"><summary>RUC de prueba del prototipo</summary><ul>' + D.padronDePrueba.map(function (x) {
-        return '<li><span class="cifra">' + x.ruc + '</span>: ' + h(x.estado.toLowerCase()) + ' y ' + h(x.condicion.toLowerCase()) + (x.representantes.length ? ', representante con DNI ' + x.representantes[0] : A.dniDeRuc10(x.ruc) ? ', titular con DNI ' + A.dniDeRuc10(x.ruc) : '') + '</li>';
+        return '<li><span class="cifra">' + x.ruc + '</span>: ' + h(x.estado.toLowerCase()) + ' y ' + h(x.condicion.toLowerCase()) + (A.esRucDePersona(x.ruc) ? ', a nombre de ' + h(x.razon) : '') + '</li>';
       }).join('') + '</ul></details></div>' +
-      '<div data-camino="sinRuc" hidden><div class="caja-aviso info"><span aria-hidden="true">👤</span><p>Sin RUC, una persona del equipo revisa el DNI del dueño y la dirección del local antes de que publique. Mientras tanto puede preparar su primer aviso. La dirección del local es obligatoria.</p></div></div>' +
+      '<div data-camino="sinRuc" hidden><div class="caja-aviso info"><span aria-hidden="true">👤</span><p>Sin RUC, una persona del equipo revisa los datos del dueño y la dirección del local antes de que publique. Mientras tanto puede preparar su primer aviso. La dirección del local es obligatoria.</p></div></div>' +
       '<div id="verif-comun"' + (camino ? '' : ' hidden') + '><div class="campos-dos">' +
-      '<div class="campo"><label for="edni" id="dni-rotulo">Su DNI</label><input id="edni" name="dni" type="text" inputmode="numeric" maxlength="' + D.pais.digitosDni + '" autocomplete="off"></div>' +
-      '<div class="campo"><label for="enom">Nombres y apellidos, como en el DNI</label><input id="enom" name="nombreDni" type="text" autocomplete="name"></div></div>' +
+      '<div class="campo ancho-total"><label for="enom" id="titular-rotulo">Sus nombres y apellidos</label><input id="enom" name="nombreTitular" type="text" autocomplete="name"></div></div>' +
       (correoPintado = (verifCorreo ? verifCorreo.correo : correoDeLaCuenta()), '') +
       '<div class="campo"><label for="ecor">Correo del negocio</label><div class="fila"><input id="ecor" name="correo" type="email" autocomplete="email" placeholder="nombre@correo.com" value="' + h(verifCorreo ? verifCorreo.correo : correoDeLaCuenta()) + '" style="flex:1;min-width:10rem">' +
       '<button class="boton-3" type="button" data-accion="codigo-correo">Enviarme un código</button></div><div id="correo-estado" class="separado-chico">' + estadoCorreo(verifCorreo ? verifCorreo.correo : correoDeLaCuenta()) + '</div>' +
@@ -1814,10 +1805,14 @@
         '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Continuar</button></div></form>');
     },
     'google-cuenta': function (el) { cerrarDialogo(); entrar(el.getAttribute('data-papel'), el.getAttribute('data-cuenta'), el.getAttribute('data-volver')); },
-    'otro-celular': function () { pendiente = null; render(); },
+    'otro-correo': function () { pendiente = null; render(); },
+    // El enlace vale pocos minutos y sirve una sola vez.
     'abrir-enlace': function () {
-      var id = cuentaNueva('correo', pendiente.correo.split('@')[0], pendiente.correo);
-      entrar('empresa', id, '');
+      if (!pendiente) return;
+      if (Date.now() > pendiente.vence) { pendiente = null; render(); flotante('Ese enlace venció. Pida uno nuevo.'); return; }
+      var p = pendiente; pendiente = null;
+      var id = cuentaNueva('correo', p.correo.split('@')[0], p.correo);
+      entrar(p.papel, id, p.volver);
     },
     'cerrar-dialogo': cerrarDialogo,
     'ver-cv': function (el) {
@@ -2061,18 +2056,13 @@
       filtros.distrito = f.distrito.value;
       render();
     },
-    celular: function (f) {
-      var n = f.celular.value.replace(/\D/g, '');
-      if (n.length !== D.pais.digitosCelular) { f.celular.setCustomValidity('Escriba los ' + D.pais.digitosCelular + ' dígitos de su celular.'); f.reportValidity(); f.celular.setCustomValidity(''); return; }
-      pendiente = { tipo: 'celular', celular: n, codigo: String(Math.floor(100000 + Math.random() * 900000)) };
+    correo: function (f) {
+      var falta = Math.ceil((ultimoEnlace + P.esperaReenvioSegundos * 1000 - Date.now()) / 1000);
+      if (falta > 0) { flotante('Espere ' + falta + (falta === 1 ? ' segundo' : ' segundos') + ' para pedir otro enlace.'); return; }
+      ultimoEnlace = Date.now();
+      pendiente = { tipo: 'correo', correo: f.correo.value.trim(), papel: f.getAttribute('data-papel'), volver: f.getAttribute('data-volver') || '', vence: Date.now() + P.minutosCodigoCorreo * 60000 };
       render();
     },
-    codigo: function (f) {
-      if (f.codigo.value.trim() !== pendiente.codigo) { f.codigo.setCustomValidity('Ese código no es. Revise el mensaje.'); f.reportValidity(); f.codigo.setCustomValidity(''); return; }
-      var id = cuentaNueva('celular', '', pendiente.celular);
-      entrar('postulante', id, f.getAttribute('data-volver'));
-    },
-    correo: function (f) { pendiente = { tipo: 'correo', correo: f.correo.value.trim() }; render(); },
     'google-otra': function (f) {
       cerrarDialogo();
       var id = cuentaNueva('google', f.nombre.value.trim(), f.correo.value.trim());
@@ -2162,33 +2152,28 @@
       if (pideVerificar(s.empresa)) {
         var camino = valores(f, 'camino')[0];
         if (!camino) return error(f, '¿Su negocio tiene RUC? Elija una opción para verificarlo.');
-        var dni = f.dni.value.replace(/\D/g, ''), nombreDni = f.nombreDni.value.trim();
+        var nombreTitular = f.nombreTitular.value.trim();
         var c = null;
         if (camino === 'ruc') {
-          c = A.cotejarRuc(f.ruc.value, dni);
+          c = A.cotejarRuc(f.ruc.value, nombreTitular);
           if (c.resultado === 'invalido') return error(f, 'Ese RUC no es válido. Revise los 11 dígitos.');
           if (c.resultado === 'no_publica') return error(f, 'En SUNAT este RUC figura como «' + c.consulta.estado.toLowerCase() + '» y «' + c.consulta.condicion.toLowerCase() + '». Solo publican negocios con RUC activo y habido. Si todavía no lo regulariza, elija «Todavía no tiene RUC».');
         } else if (!datos.direccion) return error(f, 'Sin RUC, la dirección del local es obligatoria: la revisamos para cuidar a quienes postulan.');
-        if (dni.length !== D.pais.digitosDni) return error(f, 'Escriba los ' + D.pais.digitosDni + ' dígitos del DNI.');
-        if (c && c.resultado === 'dni_distinto') return error(f, 'Un RUC que empieza con 10 lleva dentro el DNI de su titular, y no es el que escribió. Escriba el DNI del titular.');
-        if (!nombreDni) return error(f, 'Escriba sus nombres y apellidos, como en el DNI.');
+        if (!nombreTitular) return error(f, 'Escriba sus nombres y apellidos.');
+        if (c && c.resultado === 'nombre_distinto') return error(f, 'Ese RUC de persona figura a nombre de otra persona. Escriba su nombre como aparece en el RUC.');
         var correo = f.correo.value.trim().toLowerCase(), cel = f.celular.value.replace(/\D/g, '');
         if (!correo || !f.correo.checkValidity()) return error(f, 'Escriba su correo para confirmarlo con un código.');
         if (!correoConfirmadoPara(correo)) return error(f, 'Confirme su correo con el código que le enviamos.');
         if (camino === 'sinRuc' && cel.length !== D.pais.digitosCelular) return error(f, 'Sin RUC, escriba su celular de ' + D.pais.digitosCelular + ' dígitos. El equipo lo usa si necesita aclarar algo.');
         if (cel && cel.length !== D.pais.digitosCelular) return error(f, 'El celular tiene ' + D.pais.digitosCelular + ' dígitos.');
-        if (!f.consiento.checked) return error(f, 'Para verificar su negocio, acepte cómo usamos su DNI.');
-        verif = { camino: camino, estado: 'en_revision', ruc: null, dni: dni, nombre: nombreDni, cargo: camino === 'ruc' ? f.cargo.value : D.verificacion.cargos[0],
+        if (!f.consiento.checked) return error(f, 'Para verificar su negocio, acepte cómo usamos sus datos.');
+        verif = { camino: camino, estado: 'en_revision', ruc: null, nombre: nombreTitular, cargo: camino === 'ruc' ? f.cargo.value : D.verificacion.cargos[0],
           correo: correo, correoConfirmado: true, celular: cel || null, enviada: E().hoy, revisada: null, nota: null };
         if (c) {
           verif.ruc = c.consulta.ruc; verif.razon = c.consulta.razon; verif.estadoSunat = c.consulta.estado; verif.condicionSunat = c.consulta.condicion;
-          if (c.resultado === 'verificada') { verif.estado = 'verificada'; verif.revisada = E().hoy; verif.como = c.como; mensaje = 'Listo: su RUC está activo y habido. Ya puede publicar.'; }
-          else {
-            verif.nota = c.motivo === 'no_figura' ? 'Su DNI no figura entre los representantes legales del RUC en SUNAT. Una persona del equipo le escribe para confirmar que puede publicar en nombre del negocio.' : 'Revisamos en SUNAT que usted figure como representante del negocio.';
-            mensaje = 'Recibimos sus datos. Revisamos que usted represente al negocio.';
-          }
+          verif.estado = 'verificada'; verif.revisada = E().hoy; verif.como = c.como; mensaje = 'Listo: su RUC está activo y habido. Ya puede publicar.';
         } else {
-          verif.nota = 'Una persona del equipo revisa el DNI del dueño y la dirección del local.';
+          verif.nota = 'Una persona del equipo revisa los datos del dueño y la dirección del local.';
           mensaje = 'Recibimos sus datos. Una persona del equipo los revisa.';
         }
       }
