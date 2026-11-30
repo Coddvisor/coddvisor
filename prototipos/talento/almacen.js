@@ -20,13 +20,20 @@
       version: 1,
       hoy: h,
       siguiente: 100,
+      // Oficios que la gente escribe cuando no encuentra el suyo: se cuentan personas y negocios distintos.
+      sugerencias: {
+        electricidad: { texto: 'Electricista', personas: ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12'], negocios: ['n1', 'n2', 'n3', 'n4'] },
+        recepcion: { texto: 'Recepcionista', personas: ['s1', 's2', 's3', 's4', 's5', 's6'], negocios: ['n1', 'n2'] },
+        'ayudante de costura': { texto: 'Ayudante de costura', personas: ['s1', 's2'], negocios: ['n1'] },
+      },
       sesion: { papel: null, cuentaId: null },
       cuentas: [
         { id: 'c-post', metodo: 'google', nombre: 'Carlos Mendoza', contacto: 'carlos.ejemplo@gmail.com' },
         { id: 'c-emp', metodo: 'google', nombre: 'Rosa Huamán', contacto: 'rosa.ejemplo@gmail.com' },
       ],
       postulantes: [
-        persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }, 'secundaria'),
+        conExtra(persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }, 'secundaria'),
+          { habilidades: ['yape', 'vuelto', 'peso'], jornadaBusca: ['Tiempo completo'], distritosPosibles: ['Los Olivos', 'Comas', 'San Martín de Porres'], experiencias: [{ oficio: 'panaderia', negocio: 'Panadería', tiempo: '1a3' }] }),
         persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null, 'tecnico'),
         persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null }, 'tecnico_curso'),
         persona('p-maria', null, 'María Flores', 'Los Olivos', ['panaderia'], 'ninguna', ['Mañanas', 'Puedo empezar ya'], '934567890', true, null, 'secundaria'),
@@ -154,6 +161,7 @@
     return e;
   }
 
+  function conExtra(p, extra) { for (var k in extra) p[k] = extra[k]; return p; }
   function persona(id, cuentaId, nombre, distrito, oficios, experiencia, disponibilidad, celular, whatsapp, cv, estudios) {
     return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, estudios: estudios, consentimiento: hoyReal() - 30 };
   }

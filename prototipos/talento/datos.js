@@ -173,6 +173,11 @@ window.TALENTO_DATOS = {
     minimoOpinionesParaMostrar: 3,// menos opiniones que esto no se muestran (evita reconocer a quien opinó)
     minimoPostulacionesParaCifra: 5,
     largoMensajePostulacion: 300,
+    maxOficiosPorPersona: 5,      // más de cinco oficios hace un perfil que no dice nada
+    maxExperiencias: 3,           // «dónde trabajó antes»: con tres basta
+    maxOficiosSugeridos: 2,       // oficios que la persona escribe cuando no encuentra el suyo
+    diasDisponibleAhora: 14,      // «Puedo empezar ya» se apaga solo: una disponibilidad vieja frustra a las empresas
+    umbralSugerencia: { personas: 10, negocios: 3 }, // desde aquí un oficio escrito a mano pasa a la cola de revisión
     pesoMaximoCvKb: 5120,         // el prototipo guarda el CV en el navegador (IndexedDB): se limita su peso
   },
 
@@ -242,6 +247,33 @@ window.TALENTO_DATOS = {
     { clave: 'mas3', texto: 'Más de 3 años' },
   ],
 
+  // Lo que sabe hacer: se elige de una lista que cambia según los oficios. Sin oficios, se muestra para todos.
+  habilidades: [
+    { clave: 'yape', texto: 'Cobrar con Yape o Plin', oficios: ['tienda', 'caja', 'mesas', 'panaderia', 'ferreteria'] },
+    { clave: 'vuelto', texto: 'Contar dinero y dar el vuelto', oficios: ['tienda', 'caja', 'mesas', 'panaderia'] },
+    { clave: 'sanidad', texto: 'Carné de sanidad vigente', oficios: ['cocina', 'mesas', 'panaderia'] },
+    { clave: 'moto', texto: 'Manejar moto', oficios: ['reparto'] },
+    { clave: 'licencia', texto: 'Licencia de conducir', oficios: ['reparto'] },
+    { clave: 'peso', texto: 'Cargar peso', oficios: ['almacen', 'ferreteria', 'limpieza'] },
+    { clave: 'inventario', texto: 'Llevar el inventario', oficios: ['almacen', 'tienda', 'ferreteria'] },
+    { clave: 'excel', texto: 'Excel básico', oficios: ['oficina', 'contabilidad', 'administracion'] },
+    { clave: 'redes', texto: 'Publicar en redes sociales', oficios: ['redes', 'tienda'] },
+    { clave: 'whatsapp', texto: 'Atender clientes por WhatsApp', oficios: ['redes', 'tienda', 'oficina'] },
+    { clave: 'ingles', texto: 'Inglés básico', oficios: [] },
+    { clave: 'quechua', texto: 'Quechua', oficios: [] },
+    { clave: 'equipo', texto: 'Trabajo en equipo', oficios: [] },
+  ],
+  tiemposDeTrabajo: [
+    { clave: 'menos6', texto: 'Menos de 6 meses' },
+    { clave: '6a12', texto: 'De 6 meses a 1 año' },
+    { clave: '1a3', texto: 'De 1 a 3 años' },
+    { clave: 'mas3', texto: 'Más de 3 años' },
+  ],
+  // Para juntar «gasfitero» y «gasfitera» en una sola sugerencia. Se completa con lo que escriba la gente.
+  sinonimosOficio: {
+    gasfitero: 'gasfiteria', gasfitera: 'gasfiteria', electricista: 'electricidad', costurera: 'costura', costurero: 'costura', modista: 'costura',
+    peluquero: 'peluqueria', peluquera: 'peluqueria', barbero: 'barberia', chofer: 'conduccion', conductor: 'conduccion', recepcionista: 'recepcion',
+  },
   disponibilidades: ['Mañanas', 'Tardes', 'Noches', 'Madrugadas', 'Fines de semana', 'Puedo empezar ya'],
 
   // Las plantillas por oficio: el negocio elige una y el aviso sale casi hecho.

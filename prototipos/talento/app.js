@@ -74,6 +74,48 @@
     return null;
   }
   function soles2(monto) { return new Intl.NumberFormat(D.pais.idioma, { style: 'currency', currency: D.pais.moneda, minimumFractionDigits: 2 }).format(monto); }
+  function habilidadTexto(c) { var x = D.habilidades.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : c; }
+  function tiempoTexto(c) { var x = D.tiemposDeTrabajo.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : ''; }
+  // Las habilidades que se ofrecen: las de los oficios elegidos, las de todos y las que ya estaban marcadas.
+  function habilidadesPara(oficios, marcadas) {
+    return D.habilidades.filter(function (x) {
+      return !x.oficios.length || marcadas.indexOf(x.clave) !== -1 || x.oficios.some(function (o) { return oficios.indexOf(o) !== -1; });
+    });
+  }
+  function textoExperiencia(x) {
+    var o = oficio(x.oficio);
+    if (!o) return '';
+    var resto = [x.negocio, tiempoTexto(x.tiempo)].filter(Boolean).join(', ');
+    return o.nombre + (resto ? ' (' + resto + ')' : '');
+  }
+  // «Puedo empezar ya» vence solo: así las empresas no esperan a quien ya no está disponible.
+  function disponibilidadDe(p) {
+    if (p.disponibleDesde == null || E().hoy - p.disponibleDesde <= P.diasDisponibleAhora) return p.disponibilidad;
+    return p.disponibilidad.filter(function (x) { return x !== 'Puedo empezar ya'; });
+  }
+  // Lo opcional que la persona contó, tal como lo ve la empresa. El correo nunca sale de aquí.
+  function bloqueExtra(d) {
+    var hs = (d.habilidades || []).map(habilidadTexto), ex = (d.experiencias || []).map(textoExperiencia).filter(Boolean);
+    var js = d.jornadaBusca || [], ds = d.distritosPosibles || [];
+    return (hs.length ? '<div class="fila" style="margin:var(--espacio-2) 0">' + hs.map(function (x) { return '<span class="etiqueta">' + icono('check') + h(x) + '</span>'; }).join('') + '</div>' : '') +
+      (js.length ? '<p class="nota" style="margin:var(--espacio-2) 0 0">Horario que busca: ' + h(js.join(', ')) + '.</p>' : '') +
+      (ds.length ? '<p class="nota" style="margin:var(--espacio-2) 0 0">Puede ir a: ' + h(ds.join(', ')) + '.</p>' : '') +
+      (ex.length ? '<p class="nota" style="margin:var(--espacio-2) 0 0">Trabajó antes en: ' + h(ex.join('; ')) + '.</p>' : '');
+  }
+  // «Gasfitero» y «gasfitera» son lo mismo: se juntan para contar cuántos piden un oficio.
+  function normalizarOficio(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+      .split(' ').map(function (w) { return D.sinonimosOficio[w] || w; }).join(' ');
+  }
+  function registrarSugerencias(est, textos, quien, id) {
+    est.sugerencias = est.sugerencias || {};
+    textos.forEach(function (t) {
+      var n = normalizarOficio(t);
+      if (!n || D.oficios.some(function (o) { return normalizarOficio(o.nombre) === n; })) return;
+      var x = est.sugerencias[n] || (est.sugerencias[n] = { texto: t, personas: [], negocios: [] });
+      if (x[quien].indexOf(id) === -1) x[quien].push(id);
+    });
+  }
   function experiencia(clave) { return D.experiencias.filter(function (x) { return x.clave === clave; })[0].texto; }
   function sesion() {
     var s = E().sesion;
@@ -332,7 +374,7 @@
       '<span>Hoy: <span class="cifra">' + h(fecha(E().hoy)) + '</span></span>' +
       '<button type="button" data-accion="avanzar" data-dias="1">+1 día</button><button type="button" data-accion="avanzar" data-dias="5">+5 días</button>' +
       '<button type="button" data-accion="reiniciar">Empezar de cero</button>' +
-      '<a href="#/sitio">Ver el sitio de Coddvisor</a></div>';
+      '<a href="#/equipo/oficios">Cola de oficios</a><a href="#/sitio">Ver el sitio de Coddvisor</a></div>';
   }
 
   // ---------- El sitio de Coddvisor con «Talento» en el menú ----------
@@ -578,13 +620,30 @@
     return {
       nombre: f.nombre.value.trim(), distrito: f.distrito.value, celular: f.celular.value.replace(/\D/g, ''), whatsapp: f.whatsapp.checked,
       oficios: valores(f, 'oficios'), estudios: valores(f, 'estudios')[0] || '', experiencia: valores(f, 'experiencia')[0] || '', disponibilidad: valores(f, 'disponibilidad'),
+      correo: f.correo.value.trim(), habilidades: valores(f, 'habilidades'), jornadaBusca: valores(f, 'jornadaBusca'), distritosPosibles: valores(f, 'distritosPosibles'),
+      experiencias: leerExperiencias(f),
+      oficiosSugeridos: f.otroOficio.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, P.maxOficiosSugeridos),
     };
+  }
+  // Los trabajos anteriores viven en filas del formulario: se leen de ahí.
+  function leerExperiencias(f) {
+    return Array.prototype.map.call(f.querySelectorAll('[data-exp]'), function (fila) {
+      return { oficio: fila.querySelector('[name="exp_oficio"]').value, negocio: fila.querySelector('[name="exp_negocio"]').value, tiempo: fila.querySelector('[name="exp_tiempo"]').value };
+    }).filter(function (x) { return x.oficio; });
+  }
+  function filaExperiencia(x) {
+    function opciones(lista, elegido) { return lista.map(function (o) { return '<option value="' + h(o.v) + '"' + (o.v === elegido ? ' selected' : '') + '>' + h(o.t) + '</option>'; }).join(''); }
+    return '<div class="fila-exp" data-exp>' +
+      '<select name="exp_oficio" aria-label="Qué trabajo hizo"><option value="">¿Qué hizo?</option>' + opciones(D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return { v: o.clave, t: o.nombre }; }), x.oficio) + '</select>' +
+      '<select name="exp_negocio" aria-label="En qué tipo de negocio"><option value="">¿En qué negocio?</option>' + opciones(D.rubros.map(function (r) { return { v: r, t: r }; }), x.negocio) + '</select>' +
+      '<select name="exp_tiempo" aria-label="Cuánto tiempo estuvo"><option value="">¿Cuánto tiempo?</option>' + opciones(D.tiemposDeTrabajo.map(function (r) { return { v: r.clave, t: r.texto }; }), x.tiempo) + '</select>' +
+      '<button class="boton-texto" type="button" data-accion="quitar-experiencia" aria-label="Quitar este trabajo anterior">Quitar</button></div>';
   }
   function cvVigente(p) { return cvEnEdicion === undefined ? (p ? p.cv : null) : cvEnEdicion; }
   // Lo que falta para un perfil completo. El CV suma, pero no es obligatorio.
   function completitud(d, cv) {
     var partes = [['Su nombre', !!d.nombre], ['Su distrito', !!d.distrito], ['Qué trabajo busca', d.oficios.length > 0], ['Sus estudios', !!d.estudios],
-      ['Su experiencia', !!d.experiencia], ['Cuándo puede trabajar', d.disponibilidad.length > 0], ['Su celular', d.celular.length === D.pais.digitosCelular], ['Su CV', !!cv]];
+      ['Su experiencia', !!d.experiencia], ['Cuándo puede trabajar', d.disponibilidad.length > 0], ['Su celular', d.celular.length === D.pais.digitosCelular], ['Lo que sabe hacer', d.habilidades.length > 0], ['Dónde trabajó antes', d.experiencias.length > 0], ['Su CV', !!cv]];
     return { hechas: partes.filter(function (x) { return x[1]; }).length, total: partes.length, faltan: partes.filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; }) };
   }
   function bloqueCompletitud(d, cv) {
@@ -598,7 +657,7 @@
       '<div class="fila" style="margin:var(--espacio-3) 0">' + (d.estudios ? '<span class="etiqueta">' + icono('birrete') + h(estudiosTexto(d.estudios)) + '</span>' : '') +
       (d.experiencia ? '<span class="etiqueta">' + icono('maletin') + h(experiencia(d.experiencia)) + '</span>' : '') +
       d.disponibilidad.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' +
-      '<p class="nota" style="margin:0">Busca: ' + h(d.oficios.length ? d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ') : 'elija al menos un trabajo') + '</p>' +
+      '<p class="nota" style="margin:0">Busca: ' + h(d.oficios.length ? d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ') : 'elija al menos un trabajo') + '</p>' + bloqueExtra(d) +
       (d.whatsapp ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('chat') + 'Acepta que le escriban por WhatsApp cuando lo marquen con ♥</p>' : '');
   }
   // Un CV armado con el perfil: lo que ven las empresas cuando la persona no sube uno.
@@ -609,6 +668,10 @@
       seccion('Estudios', d.estudios ? estudiosTexto(d.estudios) : '') +
       seccion('Experiencia', d.experiencia ? experiencia(d.experiencia) : '') +
       seccion('Puede trabajar', d.disponibilidad.join(', ')) +
+      seccion('Sabe hacer', (d.habilidades || []).map(habilidadTexto).join(', ')) +
+      seccion('Dónde trabajó', (d.experiencias || []).map(textoExperiencia).filter(Boolean).join('; ')) +
+      seccion('Horario que busca', (d.jornadaBusca || []).join(', ')) +
+      seccion('Puede ir a', (d.distritosPosibles || []).join(', ')) +
       '<footer>CV armado con su perfil en Coddvisor Talento</footer></article>';
   }
   // Los CV se guardan aparte, en IndexedDB: en el almacén de texto del navegador solo cabrían archivos chicos.
@@ -690,6 +753,12 @@
     var s = sesion();
     var d = datosDelPerfil(f), cv = cvVigente(s.postulante);
     var poner = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
+    // Las habilidades que se ofrecen cambian con los oficios; se redibujan solo si los oficios cambiaron.
+    var cont = document.getElementById('perfil-habilidades');
+    if (cont && cont.getAttribute('data-oficios') !== d.oficios.join(',')) {
+      cont.setAttribute('data-oficios', d.oficios.join(','));
+      cont.innerHTML = chips('habilidades', habilidadesPara(d.oficios, d.habilidades), d.habilidades);
+    }
     poner('perfil-completo', bloqueCompletitud(d, cv));
     poner('perfil-empresa', vistaComoEmpresa(d));
     poner('perfil-cv', visorCv(cv, d));
@@ -714,8 +783,11 @@
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
     var p = s.postulante || { nombre: s.cuenta.metodo === 'celular' ? '' : s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', whatsapp: false, cv: null };
     var nuevo = !s.postulante;
+    var extra = { correo: p.correo || (s.cuenta.metodo === 'celular' ? '' : s.cuenta.contacto), habilidades: p.habilidades || [], jornadaBusca: p.jornadaBusca || [], distritosPosibles: p.distritosPosibles || [], experiencias: p.experiencias || [], oficiosSugeridos: p.oficiosSugeridos || [] };
+    var abierto = !nuevo && !!(extra.habilidades.length || extra.jornadaBusca.length || extra.distritosPosibles.length || extra.experiencias.length);
     var cv = cvVigente(s.postulante);
-    var d = { nombre: p.nombre, distrito: p.distrito, celular: p.celular || '', whatsapp: p.whatsapp, oficios: p.oficios, estudios: p.estudios || '', experiencia: p.experiencia || '', disponibilidad: p.disponibilidad };
+    var d = { nombre: p.nombre, distrito: p.distrito, celular: p.celular || '', whatsapp: p.whatsapp, oficios: p.oficios, estudios: p.estudios || '', experiencia: p.experiencia || '', disponibilidad: p.disponibilidad,
+      correo: extra.correo, habilidades: extra.habilidades, jornadaBusca: extra.jornadaBusca, distritosPosibles: extra.distritosPosibles, experiencias: extra.experiencias, oficiosSugeridos: extra.oficiosSugeridos };
     function titulo(icon, texto, extra) { return '<h2 class="titulo-seccion">' + icono(icon) + h(texto) + (extra || '') + '</h2>'; }
     return '<div class="rejilla-2 lado-al-final">' +
       '<div class="cabeza aviso-cabeza"><span id="perfil-avatar">' + avatar(p.nombre || '?', true) + '</span><div><h1 style="margin:0">' + (nuevo ? 'Su perfil rápido' : 'Mi perfil') + '</h1><p class="ayuda" style="margin:0">' +
@@ -725,13 +797,21 @@
       '<div class="campo"><label for="nombre">Su nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(p.nombre) + '"></div>' +
       '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito</option>' + D.distritos.map(function (x) { return '<option' + (p.distrito === x ? ' selected' : '') + '>' + h(x) + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"></div>' +
+      '<div class="campo"><label for="correo">Su correo <span class="etiqueta">Opcional</span></label><input id="correo" name="correo" type="email" autocomplete="email" value="' + h(extra.correo) + '" placeholder="nombre@correo.com"><p class="nota">Sirve para recuperar su cuenta y avisarle. Las empresas no lo ven.</p></div>' +
       '<label class="check" style="align-self:end"><input type="checkbox" name="whatsapp"' + (p.whatsapp ? ' checked' : '') + '> Que las empresas que me marquen ♥ puedan escribirme por WhatsApp</label></div></section>' +
       '<section class="tarjeta">' + titulo('maletin', 'Qué trabajo busca') +
-      '<div class="campo">' + chips('oficios', D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return { clave: o.clave, texto: o.nombre }; }), p.oficios) + '</div>' +
-      '<div class="campo" style="margin:0"><span class="rotulo">¿Cuándo puede trabajar?</span>' + chips('disponibilidad', D.disponibilidades, p.disponibilidad) + '</div></section>' +
+      '<div class="campo">' + chips('oficios', D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return { clave: o.clave, texto: o.nombre }; }), p.oficios) + '<p class="nota">Elija hasta ' + P.maxOficiosPorPersona + ' trabajos.</p></div>' +
+      '<div class="campo"><label for="otro">¿No ve su trabajo? Escríbalo</label><input id="otro" name="otroOficio" type="text" maxlength="60" value="' + h(extra.oficiosSugeridos.join(', ')) + '" placeholder="Por ejemplo: electricista"><p class="nota">Lo revisamos. Si muchas personas lo piden, lo sumamos a la lista.</p></div>' +
+      '<div class="campo" style="margin:0"><span class="rotulo">¿Cuándo puede trabajar?</span>' + chips('disponibilidad', D.disponibilidades, p.disponibilidad) + '<p class="nota">«Puedo empezar ya» se apaga solo a los ' + P.diasDisponibleAhora + ' días. Así las empresas no esperan a quien ya no está.</p></div></section>' +
       '<section class="tarjeta">' + titulo('birrete', 'Estudios y experiencia') +
       '<div class="campo"><span class="rotulo">¿Qué estudios tiene?</span>' + chips('estudios', D.estudios, [p.estudios], 'radio') + '<p class="nota">Si estudia o terminó un instituto o la universidad, verá también avisos de prácticas para usted.</p></div>' +
       '<div class="campo" style="margin:0"><span class="rotulo">¿Cuánta experiencia tiene?</span>' + chips('experiencia', D.experiencias, [p.experiencia], 'radio') + '</div></section>' +
+      '<details class="tarjeta plegable"' + (abierto ? ' open' : '') + '><summary>' + icono('rayo') + '<span>Para destacar ante las empresas</span> <span class="etiqueta">Opcional</span></summary>' +
+      '<div class="campo"><span class="rotulo">Lo que sabe hacer</span><div id="perfil-habilidades" data-oficios="' + h(p.oficios.join(',')) + '">' + chips('habilidades', habilidadesPara(p.oficios, extra.habilidades), extra.habilidades) + '</div></div>' +
+      '<div class="campo"><span class="rotulo">Horario que busca</span>' + chips('jornadaBusca', D.jornadas, extra.jornadaBusca) + '</div>' +
+      '<div class="campo"><span class="rotulo">Distritos a los que puede ir</span>' + chips('distritosPosibles', D.distritos, extra.distritosPosibles) + '</div>' +
+      '<div class="campo" style="margin:0"><span class="rotulo">Dónde trabajó antes</span><div id="perfil-experiencias">' + extra.experiencias.map(filaExperiencia).join('') + '</div>' +
+      '<p class="nota">Con uno o dos basta. Elija qué hizo, en qué negocio y cuánto tiempo estuvo.</p><button class="boton-texto" type="button" data-accion="sumar-experiencia">+ Sumar un trabajo anterior</button></div></details>' +
       '<section class="tarjeta">' + titulo('calendario', 'Su CV', ' <span class="etiqueta">Opcional</span>') +
       '<label class="zona-cv" data-zona-cv>' + icono('flecha') + '<strong>Arrastre su CV aquí o elija un archivo</strong><span class="nota">PDF o Word. Si no tiene, su perfil basta: Coddvisor le arma uno.</span>' +
       '<input class="oculto-visual" id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></label>' +
@@ -1398,8 +1478,8 @@
   function fichaPostulante(p, per) {
     var a = A.aviso(p.avisoId);
     return '<div class="aviso-cabeza">' + avatar(per.nombre, true) + '<div><h2 style="margin:0">' + h(per.nombre) + '</h2><p class="ayuda" style="margin:0">' + icono('pin') + h(per.distrito) + '. Postuló ' + h(cuando(p.fecha)) + '.</p></div></div>' +
-      '<div class="fila" style="margin:var(--espacio-3) 0"><span class="etiqueta">' + h(estudiosTexto(per.estudios)) + '</span><span class="etiqueta">' + h(experiencia(per.experiencia)) + '</span>' + per.disponibilidad.map(function (d) { return '<span class="etiqueta">' + h(d) + '</span>'; }).join('') + '</div>' +
-      '<p class="nota">Busca: ' + h(per.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '</p>' +
+      '<div class="fila" style="margin:var(--espacio-3) 0"><span class="etiqueta">' + h(estudiosTexto(per.estudios)) + '</span><span class="etiqueta">' + h(experiencia(per.experiencia)) + '</span>' + disponibilidadDe(per).map(function (d) { return '<span class="etiqueta">' + h(d) + '</span>'; }).join('') + '</div>' +
+      '<p class="nota">Busca: ' + h(per.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '</p>' + bloqueExtra(per) +
       '<div class="separado-chico"><span class="rotulo">Postuló a</span>' + filaOpcion(A.opcionDe(a, p.opcionId)) + '</div>' +
       (p.mensaje ? '<blockquote class="tarjeta" style="margin:var(--espacio-3) 0;background:var(--superficie)">«' + h(p.mensaje) + '»</blockquote>' : '') +
       (a.preguntas.length ? '<div>' + a.preguntas.map(function (q, i) {
@@ -1535,6 +1615,18 @@
         '<div class="fila"><a class="boton-3" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cerrar</button></div></div>');
     },
     // Quitar no pregunta (EX-11): se hace y se ofrece Deshacer. El archivo sigue guardado hasta que se guarde el perfil.
+    'sumar-experiencia': function (el) {
+      var f = el.closest('form'), c = document.getElementById('perfil-experiencias');
+      if (c.querySelectorAll('[data-exp]').length >= P.maxExperiencias) { flotante('Con ' + P.maxExperiencias + ' trabajos anteriores basta.'); return; }
+      c.insertAdjacentHTML('beforeend', filaExperiencia({}));
+      var sel = c.querySelector('[data-exp]:last-child select'); if (sel) sel.focus();
+      actualizarVistaPerfil(f);
+    },
+    'quitar-experiencia': function (el) {
+      var f = el.closest('form');
+      el.closest('[data-exp]').remove();
+      actualizarVistaPerfil(f);
+    },
     'quitar-cv': function () {
       var anterior = cvVigente(sesion().postulante);
       if (!anterior) return;
@@ -1723,9 +1815,13 @@
       if (!d.estudios) return error(f, 'Cuéntenos qué estudios tiene.');
       if (!d.experiencia) return error(f, 'Cuéntenos cuánta experiencia tiene.');
       if (d.whatsapp && d.celular.length !== D.pais.digitosCelular) return error(f, 'Para que le escriban por WhatsApp, escriba su celular.');
+      if (d.oficios.length > P.maxOficiosPorPersona) return error(f, 'Elija hasta ' + P.maxOficiosPorPersona + ' trabajos.');
+      var malEscrito = d.oficiosSugeridos.some(function (t) { var n = normalizarOficio(t); return D.frasesQueDiscriminan.some(function (x) { return n.indexOf(normalizarOficio(x)) !== -1; }); });
+      if (malEscrito) return error(f, 'Escriba el nombre del trabajo sin decir sexo, edad ni estado civil.');
       var s = sesion();
       var cv = cvVigente(s.postulante);
       A.cambiar(function (e) {
+        d.disponibleDesde = d.disponibilidad.indexOf('Puedo empezar ya') !== -1 ? e.hoy : null;
         if (s.postulante) {
           for (var k in d) s.postulante[k] = d[k];
           s.postulante.cv = cv || null;
@@ -1733,6 +1829,7 @@
           d.id = A.nuevoId('p-'); d.cuentaId = s.cuenta.id; d.cv = cv || null; d.consentimiento = e.hoy;
           e.postulantes.push(d);
         }
+        registrarSugerencias(e, d.oficiosSugeridos, 'personas', s.postulante ? s.postulante.id : d.id);
       });
       cvEnEdicion = undefined;
       var volver = f.getAttribute('data-volver');
@@ -1895,6 +1992,7 @@
         opciones: forma.opciones, lugar: forma.lugar, nocturno: forma.nocturno, sinExperiencia: forma.sinExperiencia,
         publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', historial: [{ fecha: est.hoy, texto: 'Publicado', publicacion: true, pagada: pagada, ciclo: A.cicloActual(e.id).id }],
       }));
+      if (b.oficio === 'otro') registrarSugerencias(est, [forma.titulo], 'negocios', e.id);
     });
     borrador = null;
     try { localStorage.removeItem(CLAVE_BORRADOR); } catch (err) { /* nada */ }
@@ -2005,7 +2103,21 @@
   }
 
   // ---------- Rutas ----------
+  // La cola de oficios que la gente escribe y no están en la lista. El sistema cuenta; una persona del equipo decide.
+  function vistaColaOficios() {
+    var cola = E().sugerencias || {}, u = P.umbralSugerencia;
+    var filas = Object.keys(cola).map(function (k) { return cola[k]; }).sort(function (a, b) { return (b.negocios.length * 3 + b.personas.length) - (a.negocios.length * 3 + a.personas.length); });
+    return '<div class="columna pila"><a class="boton-texto" href="#/">← Volver</a><h1>Oficios que piden y no tenemos</h1>' +
+      '<p class="ayuda">Salen de lo que escriben los postulantes y de los avisos con «Otro puesto». Pasan a revisión desde ' + u.personas + ' personas y ' + u.negocios + ' negocios distintos.</p>' +
+      (filas.length ? filas.map(function (x) {
+        var listo = x.personas.length >= u.personas && x.negocios.length >= u.negocios;
+        return '<section class="tarjeta"><div class="fila entre"><h2 style="margin:0">' + h(x.texto) + '</h2><span class="etiqueta ' + (listo ? 'etiqueta-correcta' : '') + '">' + (listo ? 'Lista para revisar' : 'Todavía pocos pedidos') + '</span></div>' +
+          '<p class="nota" style="margin:var(--espacio-2) 0 0">' + x.personas.length + (x.personas.length === 1 ? ' persona' : ' personas') + ' y ' + x.negocios.length + (x.negocios.length === 1 ? ' negocio' : ' negocios') + '.</p>' +
+          (listo ? '<p class="nota" style="margin:var(--espacio-2) 0 0">El sistema propone el nombre «' + h(x.texto) + '». El equipo revisa que sea legal, que no lleve sexo ni edad y que no esté repetido.</p>' : '') + '</section>';
+      }).join('') : '<p>Todavía nadie escribió un oficio nuevo.</p>') + '</div>';
+  }
   var rutas = [
+    [/^\/equipo\/oficios$/, vistaColaOficios],
     [/^\/?$/, vistaPortada],
     [/^\/sitio$/, vistaSitio],
     [/^\/aviso\/([\w-]+)$/, vistaAviso],
@@ -2087,6 +2199,9 @@
       return;
     }
     if (t.type === 'file' && t.closest('form[data-form="perfil"]')) { elegirCv(t.files[0]); return; }
+    if (t.name === 'oficios' && t.checked && valores(t.form, 'oficios').length > P.maxOficiosPorPersona) {
+      t.checked = false; flotante('Puede elegir hasta ' + P.maxOficiosPorPersona + ' trabajos.'); return;
+    }
     var vf = t.closest('form[data-vivo]');
     if (vf && (t.type === 'radio' || t.type === 'checkbox' || t.tagName === 'SELECT')) { vivo(vf); return; }
     var ff = t.closest('form[data-form="filtros"]');

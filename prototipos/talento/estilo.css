@@ -515,3 +515,11 @@ input[type=range][data-calculadora]:focus-visible::-webkit-slider-thumb { box-sh
 .camino:has(input:focus-visible) { outline: var(--linea-del-foco) solid var(--resalte); outline-offset: 2px; }
 details.nota summary { cursor: pointer; }
 details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); }
+
+/* Perfil: lo opcional va plegado y las filas de trabajos anteriores se acomodan al ancho. */
+.plegable > summary { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--toque); cursor: pointer; font-weight: var(--peso-fuerte); list-style: none; }
+.plegable > summary::-webkit-details-marker { display: none; }
+.plegable[open] > summary { margin-bottom: var(--espacio-3); }
+.fila-exp { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--espacio-2); align-items: center; margin-bottom: var(--espacio-3); padding-bottom: var(--espacio-3); border-bottom: var(--linea) solid var(--borde); }
+.fila-exp > select:first-child { grid-column: 1 / -1; }
+@media (max-width: 40rem) { .fila-exp { grid-template-columns: 1fr auto; } .fila-exp > select:first-child { grid-column: 1 / -1; } }

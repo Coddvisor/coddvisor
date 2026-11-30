@@ -1,6 +1,6 @@
 # Talento: el perfil de quien busca trabajo
 
-**Estado:** propuesta para decisión del fundador. Fecha: 30-nov-2026.
+**Estado:** aprobada por el fundador el 30-nov-2026. La fase 1 está construida en `prototipos/talento/`. Las fases 2 y 3 siguen pendientes.
 **Alcance:** la pantalla «Mi perfil» de `prototipos/talento/` y lo que
 guarda por detrás. Completa la sección «Quien busca trabajo» de
 [talento.md](talento.md).
