@@ -15,6 +15,15 @@
 credenciales*
 secrets*
 
+# --- Copias de respaldo y sus llaves ---
+# Una copia abierta trae datos personales y una llave privada abre todas las
+# copias (sistema/herramientas/copias/LEEME.md). Se trabajan fuera de esta
+# carpeta; esto es un cinturón por si alguien las deja aquí.
+coddvisor-*.tar.gz.age
+copia.tar.gz
+prueba-de-copia/
+llave-copias-*.txt
+
 # --- Documentos privados del negocio ---
 # Este repositorio es público. Las notas privadas van en archivos *.local.md
 # y los documentos privados viven fuera de este proyecto. Estas reglas son un

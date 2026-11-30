@@ -19,23 +19,27 @@ const MODOS = new Set([...MODOS_CIFRADOS, 'disable', 'allow', 'prefer']);
 // Solo una base en la misma computadora (el ensayo del runner) se puede usar sin cifrar.
 const EN_ESTA_COMPUTADORA = new Set(['localhost', '127.0.0.1', '::1']);
 
-export function entornoDeConexion(cadena, heredado = {}) {
+// `variable` y `aplicacion` dicen de dónde viene la cadena (para los mensajes y
+// para no heredarla) y con qué nombre se presenta la conexión a la base. Por
+// defecto, los del migrador; las copias de respaldo pasan los suyos
+// (herramientas/copias/).
+export function entornoDeConexion(cadena, heredado = {}, { variable = VARIABLES.conexion, aplicacion = 'coddvisor-migrador' } = {}) {
   let url;
   try {
     url = new URL(cadena);
   } catch {
-    throw new Error(`${VARIABLES.conexion} no es una cadena de conexión (postgresql://usuario:contraseña@servidor:puerto/base).`);
+    throw new Error(`${variable} no es una cadena de conexión (postgresql://usuario:contraseña@servidor:puerto/base).`);
   }
   if (url.protocol !== 'postgresql:' && url.protocol !== 'postgres:') {
-    throw new Error(`${VARIABLES.conexion} tiene que empezar con postgresql://.`);
+    throw new Error(`${variable} tiene que empezar con postgresql://.`);
   }
   const servidor = url.hostname.replace(/^\[(.*)\]$/, '$1');
   const usuario = decodeURIComponent(url.username);
   if (servidor === '' || usuario === '') {
-    throw new Error(`${VARIABLES.conexion} tiene que decir el servidor y el usuario.`);
+    throw new Error(`${variable} tiene que decir el servidor y el usuario.`);
   }
   const modo = url.searchParams.get('sslmode') ?? 'require';
-  if (!MODOS.has(modo)) throw new Error(`${VARIABLES.conexion} tiene un sslmode que no se conoce: ${modo}.`);
+  if (!MODOS.has(modo)) throw new Error(`${variable} tiene un sslmode que no se conoce: ${modo}.`);
   if (!MODOS_CIFRADOS.has(modo) && !EN_ESTA_COMPUTADORA.has(servidor)) {
     throw new Error(`Una base fuera de esta computadora se conecta siempre cifrada: use sslmode=require o verify-full, no ${modo}.`);
   }
@@ -43,7 +47,7 @@ export function entornoDeConexion(cadena, heredado = {}) {
   const entorno = {};
   for (const [clave, valor] of Object.entries(heredado)) {
     // Ni la cadena ni otra conexión heredada (PG...) llegan a psql.
-    if (clave !== VARIABLES.conexion && !clave.startsWith('PG')) entorno[clave] = valor;
+    if (clave !== variable && !clave.startsWith('PG')) entorno[clave] = valor;
   }
   entorno.PGHOST = servidor;
   entorno.PGPORT = url.port || '5432';
@@ -52,7 +56,7 @@ export function entornoDeConexion(cadena, heredado = {}) {
   entorno.PGSSLMODE = modo;
   const certificado = url.searchParams.get('sslrootcert');
   if (certificado) entorno.PGSSLROOTCERT = certificado;
-  entorno.PGAPPNAME = 'coddvisor-migrador';
+  entorno.PGAPPNAME = aplicacion;
   entorno.PGCONNECT_TIMEOUT = String(LIMITES.esperaParaConectarseS);
   const contrasena = decodeURIComponent(url.password);
   if (contrasena !== '') entorno.PGPASSWORD = contrasena;

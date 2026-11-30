@@ -1260,11 +1260,12 @@ Lo que falta, una sola vez:
 - **GoDaddy:** ya pagaste el dominio; el reenvío del dominio es gratis.
   Revisa la fecha de renovación del dominio.
 - **Zoho Mail:** según el plan que ya tienes.
-- **Supabase** (proyecto `coddvisor`, plan gratis): la base de los pedidos y de las visitas.
-  500 MB de base; el contador usa unos pocos MB al año (una fila por día, página y procedencia).
-  Sin copias de seguridad automáticas en el plan gratis. Se pausa tras unos 7 días sin actividad.
-  Supabase permite 2 proyectos gratis activos por persona y la cuenta del fundador ya los usa:
-  otro proyecto gratis no se puede crear sin pausar uno o pasar a un plan pagado.
+- **Supabase** (proyecto `coddvisor-web`, en la organización `Coddvisor`, plan Pro): la base de los
+  pedidos, las visitas, las preguntas y el libro de reclamaciones. El plan es de la organización
+  (US$ 25 al mes, junto con `coddvisor-sistema`); el cómputo de cada proyecto se cobra aparte. Trae
+  una copia diaria de la base, que se guarda 7 días y no se pausa por falta de uso. La copia propia
+  semanal está construida y apagada (`arquitectura/propuestas/copias-de-respaldo.md`). (Corregido
+  el 29-nov-2026: antes decía plan gratis y sin copias, que ya no es cierto.)
 - **Cuándo revisar:** cuando llegue el sistema de Coddvisor al mismo proyecto (excepción D30, ver
   «Visitas y panel del equipo») o si el sitio pasa de unas 100 000 páginas vistas al día.
 - **Resend:** gratis hasta 3 000 correos al mes y 100 al día. Cada pedido es un
