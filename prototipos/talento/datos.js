@@ -173,7 +173,7 @@ window.TALENTO_DATOS = {
     minimoOpinionesParaMostrar: 3,// menos opiniones que esto no se muestran (evita reconocer a quien opinó)
     minimoPostulacionesParaCifra: 5,
     largoMensajePostulacion: 300,
-    pesoMaximoCvKb: 700,          // el prototipo guarda el CV en el navegador: se limita su peso
+    pesoMaximoCvKb: 5120,         // el prototipo guarda el CV en el navegador (IndexedDB): se limita su peso
   },
 
   distritos: [

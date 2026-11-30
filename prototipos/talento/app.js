@@ -609,9 +609,55 @@
       seccion('Puede trabajar', d.disponibilidad.join(', ')) +
       '<footer>CV armado con su perfil en Coddvisor Talento</footer></article>';
   }
+  // Los CV se guardan aparte, en IndexedDB: en el almacén de texto del navegador solo cabrían archivos chicos.
+  // El perfil y cada postulación guardan solo la ficha (nombre, peso, tipo, archivoId); el archivo se comparte.
+  var Archivos = (function () {
+    var bd = null, memoria = {};
+    function abrir() {
+      return new Promise(function (resolver) {
+        try {
+          var r = indexedDB.open('talento-archivos', 1);
+          r.onupgradeneeded = function () { r.result.createObjectStore('cv'); };
+          r.onsuccess = function () { bd = r.result; resolver(true); };
+          r.onerror = function () { resolver(false); };
+        } catch (err) { resolver(false); }
+      });
+    }
+    function cargar() {
+      return abrir().then(function (ok) {
+        if (!ok) return;
+        return new Promise(function (resolver) {
+          try {
+            var tx = bd.transaction('cv'), c = tx.objectStore('cv').openCursor();
+            c.onsuccess = function () { var cur = c.result; if (cur) { memoria[cur.key] = cur.value; cur.continue(); } };
+            tx.oncomplete = tx.onerror = tx.onabort = function () { resolver(); };
+          } catch (err) { resolver(); }
+        });
+      });
+    }
+    function guardar(id, blob) {
+      memoria[id] = blob;
+      return new Promise(function (resolver) {
+        if (!bd) { resolver(false); return; }
+        try {
+          var tx = bd.transaction('cv', 'readwrite');
+          tx.objectStore('cv').put(blob, id);
+          tx.oncomplete = function () { resolver(true); };
+          tx.onerror = tx.onabort = function () { resolver(false); };
+        } catch (err) { resolver(false); }
+      });
+    }
+    return { cargar: cargar, guardar: guardar, blob: function (id) { return memoria[id] || null; } };
+  })();
+  function tieneArchivo(cv) { return !!(cv && ((cv.archivoId && Archivos.blob(cv.archivoId)) || cv.datos)); }
   // Los PDF se ven dentro de la página con un enlace de objeto; los Word solo se descargan.
   var urlsDeCv = {};
   function urlDeArchivo(cv) {
+    if (cv.archivoId) {
+      var guardado = Archivos.blob(cv.archivoId);
+      if (!guardado) return '';
+      return urlsDeCv[cv.archivoId] || (urlsDeCv[cv.archivoId] = URL.createObjectURL(guardado));
+    }
     var clave = cv.nombre + cv.kb + cv.datos.length;
     if (urlsDeCv[clave]) return urlsDeCv[clave];
     var partes = cv.datos.split(',');
@@ -622,11 +668,11 @@
     urlsDeCv[clave] = URL.createObjectURL(new Blob([bytes], { type: tipo }));
     return urlsDeCv[clave];
   }
-  function esPdf(cv) { return !!(cv && cv.datos && cv.datos.indexOf('data:application/pdf') === 0); }
+  function esPdf(cv) { return !!(tieneArchivo(cv) && (cv.tipo === 'application/pdf' || (cv.datos && cv.datos.indexOf('data:application/pdf') === 0))); }
   // Ver y descargar son íconos con nombre accesible. Ver solo existe para PDF: un Word no se puede mostrar aquí.
   function tarjetaArchivo(cv, conQuitar) {
     var ver = conQuitar && esPdf(cv) ? '<button class="boton-icono" type="button" data-accion="ver-cv" aria-label="Ver mi CV" title="Ver mi CV">' + icono('ojo') + '</button>' : '';
-    var bajar = cv.datos ? '<a class="boton-icono" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '" aria-label="Descargar ' + h(cv.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
+    var bajar = tieneArchivo(cv) ? '<a class="boton-icono" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '" aria-label="Descargar ' + h(cv.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
     return '<div class="archivo-cv">' + icono('maletin') + '<div><strong>' + h(cv.nombre) + '</strong><span class="nota">' + cv.kb + ' KB' + (esPdf(cv) ? ', PDF' : '') + '</span></div>' +
       ver + bajar +
       (conQuitar ? '<button class="boton-texto" type="button" data-accion="quitar-cv">Quitar</button>' : '') + '</div>';
@@ -634,7 +680,7 @@
   function visorCv(cv, d) {
     if (esPdf(cv)) return '<iframe class="visor-cv" src="' + urlDeArchivo(cv) + '" title="Vista previa del CV ' + h(cv.nombre) + '"></iframe>';
     var nota = !cv ? 'No subió un CV: las empresas ven su perfil así.'
-      : !cv.datos ? 'En el prototipo no se guardó el archivo. Mientras tanto, así se ve su perfil.'
+      : !tieneArchivo(cv) ? 'En el prototipo no se guardó el archivo. Mientras tanto, así se ve su perfil.'
       : 'La vista previa es solo para PDF. Las empresas pueden descargar su archivo.';
     return '<p class="nota">' + h(nota) + '</p>' + cvArmado(d);
   }
@@ -657,7 +703,7 @@
     leerArchivo(archivo).then(function (cv) {
       cvEnEdicion = cv;
       actualizarVistaPerfil(f);
-      if (!cv.datos) flotante('Su CV pesa mucho para el prototipo: guardaremos solo su nombre.');
+      if (!tieneArchivo(cv)) flotante('Su CV pesa más de ' + Math.round(P.pesoMaximoCvKb / 1024) + ' MB: guardaremos solo su nombre.');
     });
   }
 
@@ -699,11 +745,13 @@
     return new Promise(function (resolver) {
       if (!archivo) { resolver(null); return; }
       var kb = Math.round(archivo.size / 1024);
-      if (kb > P.pesoMaximoCvKb) { resolver({ nombre: archivo.name, kb: kb, datos: null }); return; }
-      var lector = new FileReader();
-      lector.onload = function () { resolver({ nombre: archivo.name, kb: kb, datos: lector.result }); };
-      lector.onerror = function () { resolver({ nombre: archivo.name, kb: kb, datos: null }); };
-      lector.readAsDataURL(archivo);
+      var solo = { nombre: archivo.name, kb: kb, datos: null };
+      if (kb > P.pesoMaximoCvKb) { resolver(solo); return; }
+      var tipo = archivo.type || (/\.pdf$/i.test(archivo.name) ? 'application/pdf' : 'application/octet-stream');
+      var id = 'cv-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      Archivos.guardar(id, new Blob([archivo], { type: tipo })).then(function (ok) {
+        resolver(ok ? { nombre: archivo.name, kb: kb, tipo: tipo, archivoId: id } : solo);
+      });
     });
   }
 
@@ -1362,7 +1410,7 @@
   function cvHtml(cv) {
     if (!cv) return '<p class="nota separado">Sin CV: postuló con su perfil.</p>';
     if (esPdf(cv)) return '<div class="separado">' + tarjetaArchivo(cv, false) + '<iframe class="visor-cv" src="' + urlDeArchivo(cv) + '" title="CV de la persona"></iframe></div>';
-    return '<div class="separado">' + tarjetaArchivo(cv, false) + (cv.datos ? '' : '<p class="nota">En el prototipo no se guardó el archivo.</p>') + '</div>';
+    return '<div class="separado">' + tarjetaArchivo(cv, false) + (tieneArchivo(cv) ? '' : '<p class="nota">En el prototipo no se guardó el archivo.</p>') + '</div>';
   }
   function montarDeslizar() {
     var el = document.querySelector('[data-deslizar]');
@@ -2049,8 +2097,10 @@
     if (ev.dataTransfer && ev.dataTransfer.files.length) elegirCv(ev.dataTransfer.files[0]);
   });
 
-  A.leer();
-  A.aplicarReglas();
-  A.guardar();
-  render();
+  Archivos.cargar().then(function () {
+    A.leer();
+    A.aplicarReglas();
+    A.guardar();
+    render();
+  });
 })();
