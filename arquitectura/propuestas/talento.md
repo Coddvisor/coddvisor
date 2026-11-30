@@ -625,6 +625,8 @@ En el celular, lo mismo va en una columna, en el orden más útil.
    - El libro de reclamaciones de las plataformas digitales (Ley 32495). El
      sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`):
      falta confirmar que alcanza a Talento.
+     La propuesta de qué enlazar, qué decir y qué pedirle al abogado está en
+     [talento-terminos-privacidad-y-libro.md](talento-terminos-privacidad-y-libro.md).
    - La edad mínima: en la primera versión, solo mayores de 18.
    - El medio tiempo: si con 4 horas o más al día corresponde el sueldo
      mínimo completo, y cómo se calcula el pago de los fines de semana.
