@@ -27,27 +27,34 @@ base real.** La etapa no suma gasto mensual (sección 22).
   con la versión y la huella del texto.
 - **La comunidad se cuida sola**, como decidió la fundadora el 27-nov. Los
   niveles de confianza los calcula la base desde un libro de evidencia. Los
-  reportes pesan según el nivel. Lo oculto lo revisan los guardianes, que son
-  miembros de nivel alto y nadie sabe quiénes son. El primer día los nombra
-  Coddvisor, con tope y fecha de fin.
+  reportes pesan según el nivel, y solo suben a alguien las marcas de quien ya
+  tiene nivel. Lo oculto lo revisan los guardianes, que son miembros de nivel
+  alto y nadie sabe quiénes son. El primer día los nombra Coddvisor, con tope,
+  y dejan de serlo cuando la comunidad tiene los suyos.
 - **«¿Hay un problema?»** tiene cuatro razones y tres caminos (N1). Lo que pone
   en peligro a alguien se oculta al momento y lo ve el equipo. Lo que habla de
   alguien abre la vía de disputa. Lo demás va a los guardianes.
 - **Los frenos avisan antes de publicar y nunca cambian el texto solos.**
-  Frenan los números de documento, los calificativos, las acusaciones y los
-  nombres en lo sin firma. Si alguien cuenta su plata, le proponen un rango o
-  publicar sin firma, y para la cifra exacta pide una confirmación escrita.
+  Frenan los números de documento, y los calificativos y las acusaciones
+  cuando nombran a alguien. Si alguien cuenta la plata de su negocio, con su
+  firma o sin ella, se le pide una confirmación escrita: escribe «acepto».
+- **Lo sin firma no se toca por la cuenta.** Sus sanciones, sus topes y sus
+  pedidos viven en lo reservado y frenan solo lo sin firma. Ninguna puerta
+  responde distinto a una cuenta por lo que publicó sin firma.
 - **Coddvisor entra solo a pedido** («Pedir ayuda a Coddvisor»), por lo grave
   que ve (N6), por una autoridad y para responder lo que quedó 24 horas sin
   respuesta («Comunidad formidable»). Cada intervención queda en un libro, y
   cada año se publica cuántas hubo y por qué.
-- **Para abrir entra lo mínimo.** «Oportunidades» y los enlaces llegan
-  después de abrir, porque el primer día nadie tiene el nivel que piden. Las
-  imágenes no llegan.
+- **Para abrir entra lo mínimo.** «Oportunidades», los enlaces y el formato
+  de la experiencia con un proveedor llegan después de abrir: los dos primeros
+  piden un nivel que el primer día nadie tiene. Las imágenes no llegan.
+- **Lo que defiende funciona siempre.** Reportar, revisar lo oculto, retirar,
+  pedir ayuda y pedir un derecho no dependen de la apertura ni del freno de
+  emergencia, que solo cierran lo que crea contenido.
 - **Lo legal está resuelto con fuentes oficiales** (sección 20), sin abogado,
   como decidió la fundadora. El contador Dante da el visto bueno de lo que es
   de su oficio, marcado uno por uno.
-- **Lo que no pidió y pesa más que todo lo demás**: la empresa todavía no
+- **Lo que más pesa, y no estaba en ningún documento**: la empresa todavía no
   existe. Abrir para escribir antes de que tenga RUC y domicilio deja a la
   fundadora como responsable, con lo suyo, de lo que escriban otros (decisión
   1).
@@ -186,24 +193,30 @@ y lo construido espera. Ahí se reabre esta decisión, con el camino 3.
 
 ### Decisión 2. ¿Qué entra para abrir?
 
-1. **Lo de la sección 1 marcado «Sí»; «Oportunidades» y los enlaces, en su
-   propia solicitud después de abrir** (recomendado). «Oportunidades» se ve y
-   dice cuándo abre: el catálogo de espacios gana una marca de si el espacio
-   recibe publicaciones, que nace en falso para «Oportunidades».
+1. **Lo de la sección 1 marcado «Sí»; «Oportunidades», los enlaces y el
+   formato de la experiencia con un proveedor, en sus solicitudes después de
+   abrir** (recomendado). «Oportunidades» se ve y dice cuándo abre: el catálogo
+   de espacios gana una marca de si el espacio recibe publicaciones, que nace
+   en falso para «Oportunidades». El formato de la experiencia, con la casilla
+   «Lo que cuento lo viví y tengo cómo mostrarlo» y el resumen de un proveedor,
+   es parte de N2, que la fundadora decidió el 28-nov: esta decisión cambia
+   cuándo llega, no qué es. Mientras, lo cuida el freno de calificativos y
+   acusaciones en el texto libre.
    - Gana: el primer día nadie tiene el nivel que «Oportunidades» pide (etapa
      1: «Publicar ahí pide nivel»), así que estaría vacío igual. Su carga legal
      (la oferta de trabajo, el alcohol, la captación de dinero y «Me interesa»,
      que pasa un número de una persona a otra) se construye cuando alguien la
      pueda usar. Son dos solicitudes menos antes de abrir.
    - Paga: el primer mes nadie ofrece nada, y lo que se ofrezca fuera de lugar
-     se archiva.
+     se archiva. Quien cuenta su experiencia con un proveedor lo hace en texto
+     libre, sin la casilla que muestra su diligencia.
 2. **Toda la fila 4 de la tabla de la etapa 1, para abrir.**
    - Gana: la comunidad abre completa.
-   - Paga: dos solicitudes más antes de escribir, para un espacio y un permiso
-     que el primer día nadie puede usar.
+   - Paga: tres solicitudes más antes de escribir, dos de ellas para un
+     espacio y un permiso que el primer día nadie puede usar.
 
-DECIDÍ: abrir sin «Oportunidades» ni enlaces, con la norma 4 completa desde el
-primer día. La norma dice cuándo abre «Oportunidades», así que encenderlo no
+DECIDÍ: abrir sin «Oportunidades», sin enlaces y sin el formato de la
+experiencia, con la norma 4 completa desde el primer día. La norma dice cuándo abre «Oportunidades», así que encenderlo no
 cambia ninguna norma ni pide aceptar de nuevo.
 DESCARTÉ: construir para abrir lo que el primer día nadie puede usar.
 SE ROMPE SI los primeros miembros llegan al nivel antes que la solicitud de
@@ -215,30 +228,34 @@ quiere ofrecer espera.
 El primer día nadie tiene nivel. La etapa 1 decidió que Coddvisor nombra a los
 primeros, con un tope, y que después los elige la comunidad.
 
-1. **Hasta 7, nombrados por Coddvisor entre personas que no trabajan para
-   Coddvisor, no le cobran y no son sus socias. Su nombramiento vence a los 90
-   días, o antes si 5 miembros llegan solos al nivel alto** (recomendado). Los
-   tres números son ajustes. Aceptan el compromiso del guardián (sección 9) y
-   entran con los dos pasos, como decidió la etapa 1. Si faltan guardianes, lo
-   oculto lo atiende el equipo como un pedido de ayuda, con su registro.
+1. **Entre 3 y 7, nombrados por Coddvisor entre personas que no trabajan
+   para Coddvisor, no le cobran y no son sus socias. Su nombramiento termina
+   cuando la comunidad tiene 5 guardianes por nivel ganado** (recomendado). Si a
+   los 180 días no los tiene, la fundadora decide si los renueva, con una
+   migración. Los números son ajustes. Aceptan el compromiso del guardián
+   (sección 9) y entran con los dos pasos, como decidió la etapa 1. Se nombran
+   con un código de invitación, no con su cuenta (sección 9).
    - Gana: alguien revisa desde el primer día, y nadie de Coddvisor modera.
      Quien tiene a otro bajo sus órdenes responde por él (Código Civil, art.
      1981): un guardián que no trabaja para Coddvisor y aplica solo las normas
      publicadas no lo es. El nombramiento termina solo.
-   - Paga: hay que encontrar a esas personas antes de abrir, y que tengan una
-     app de códigos en el celular. Si son menos de tres, el equipo revisa casi
-     todo el primer mes.
+   - Paga: hay que encontrar al menos tres personas antes de abrir, y que
+     tengan una app de códigos en el celular. Sin tres, no se abre.
 2. **El equipo hace de guardián al comienzo.**
    - Gana: no hay que buscar a nadie.
    - Paga: Coddvisor modera, lo que la fundadora descartó el 27-nov. Responde
      por cada decisión, y la comunidad aprende que la cuida la empresa.
 
-DECIDÍ: hasta 7 guardianes nombrados, de afuera, que vencen solos.
+DECIDÍ: de 3 a 7 guardianes nombrados, de afuera, que terminan cuando la
+comunidad tiene los suyos.
 DESCARTÉ: que el equipo modere, y que se voten: la etapa 1 y la formidable ya
-descartaron el voto, que premia al más conocido.
-SE ROMPE SI no aparece nadie dispuesto. Entonces se abre igual, y el equipo
-atiende lo oculto como pedidos de ayuda hasta que alguien gane el nivel. Lo
-dice la norma 10, así que no es un caso escondido.
+descartaron el voto, que premia al más conocido. Y descarté que el
+nombramiento venza en una fecha fija: el nivel «De confianza» pide una cuenta
+de 60 días, y el día 91 podría quedar la comunidad sin nadie en la cola.
+SE ROMPE SI no aparecen tres personas dispuestas. Entonces la comunidad no abre
+para escribir hasta que aparezcan. Si un día faltan guardianes ya abierta, lo
+que la cola no revisa en 3 días pasa al equipo como un pedido de ayuda, con su
+registro (sección 8).
 
 ### Decisión 4. Cerrar rápido si algo sale mal
 
@@ -247,11 +264,15 @@ despliegue. De noche, eso son horas.
 
 1. **Un freno de emergencia que solo cierra** (recomendado). Una persona del
    personal de la comunidad, con los dos pasos, lo toca desde la página del
-   equipo y escribe el motivo. La escritura del país se cierra al momento, con
-   el mismo error que hoy (CV322). Leer sigue. Para volver a abrir hace falta
-   una fila nueva de `comunidad.apertura`, en una migración, como hoy.
+   equipo y escribe el motivo. Se cierra al momento lo que crea contenido en el
+   país (publicar, responder, publicar sin firma, la salida de las tandas), con
+   el mismo error que hoy (CV322). Leer sigue, y lo que defiende también:
+   reportar, la cola, retirar, «Pedir ayuda», la vía de disputa y el pedido
+   formal de un derecho. Para volver a abrir hace falta una fila nueva de
+   `comunidad.apertura`, en una migración, como hoy.
    - Gana: una ola de insultos o de números de celular a las 2 de la mañana se
-     corta en un minuto. Abrir sigue siendo lento y aprobado.
+     corta en un minuto, y lo que ya se publicó se puede seguir reportando y
+     ocultando. Abrir sigue siendo lento y aprobado.
    - Paga: una puerta y una tabla más. Una cuenta del personal tomada puede
      cerrar la comunidad, pero nunca abrirla ni borrar nada.
 2. **Solo por migración, como hoy.**
@@ -274,11 +295,20 @@ que esconder. Si no responde, la tercera solicitud de la etapa 2 no deja
 publicar con perfil en esos espacios.
 
 1. **Sin nombre en esos espacios** (recomendado). Lo que se publica en un
-   espacio de rubro o de región sale como «Alguien de la comunidad», y lo que
-   su autora responde en ese hilo, como «Quien preguntó».
+   espacio de rubro o de región se publica sin firma: sale como «Alguien de la
+   comunidad», con su llave y su tanda, sin caso, y lo que su autora responde
+   en ese hilo, como «Quien preguntó». Se guarda como lo sin firma, no se calla
+   al mostrar: así «Lo que sigo» de quien sigue a una persona no lo ve, porque
+   no tiene perfil. Y lo firmado ya no lleva un segundo espacio de rubro: una
+   publicación firmada en un tema, con su rubro al lado, uniría el nombre con
+   el rubro igual.
    - Gana: nada une ese espacio con una persona, y se puede preguntar lo
      delicado de su rubro.
-   - Paga: ahí nadie se reconoce por su nombre.
+   - Paga: ahí nadie se reconoce por su nombre, lo publicado espera su tanda
+     (de 30 minutos a 3 horas) y se maneja con su enlace. Cambia dos reglas de
+     la etapa 2: lo sin firma puede ir en un espacio de rubro o de región,
+     siempre sin caso, y una publicación firmada ya no tiene segundo espacio
+     (sección 21).
 2. **Solo lo que ya dice su descripción.**
    - Gana: el nombre queda.
    - Paga: justo los rubros y las regiones chicos no podrán usar su espacio.
@@ -286,8 +316,10 @@ publicar con perfil en esos espacios.
    - Gana: lo más simple.
    - Paga: en un rubro chico de una región chica, la persona queda reconocible.
 
-DECIDÍ: el camino 1.
-DESCARTÉ: los caminos 2 y 3, por lo que pagan.
+DECIDÍ: el camino 1, guardado como lo sin firma.
+DESCARTÉ: los caminos 2 y 3, por lo que pagan. Y descarté callar el nombre solo
+al mostrar: depende de que cada página se acuerde, y «Lo que sigo» lo
+mostraría igual.
 SE ROMPE SI la gente quiere su nombre en su rubro. Entonces pregunta en un tema,
 donde sí firma.
 
@@ -300,11 +332,12 @@ sistema compartan un secreto (su decisión 3).
 
 1. **El botón de la guía lleva a una página de la comunidad, sin cuenta**
    (recomendado). `comunidad.coddvisor.com/preguntar`, con el tema de la guía
-   ya elegido. Es el mismo formulario, con la prueba de que es una persona y
-   los topes por guía y por día que ya tiene el sitio. La pregunta entra en
-   revisión, como lo sin firma: la publica un guardián, y si nadie la revisa
-   en su plazo, sale sola. Quien preguntó se lleva su enlace propio y la
-   invitación «Entre con Google para seguirla».
+   ya elegido. Es el mismo formulario, con la prueba de que es una persona, un
+   tope por IP y los topes por guía y por día que ya tiene el sitio. La
+   pregunta entra en revisión y la publica un guardián, como decidió la etapa
+   1. No sale sola: si nadie la revisa en 3 días, pasa al equipo. Quien
+   preguntó se lleva su enlace propio y la invitación «Entre con Google para
+   seguirla».
    - Gana: ningún secreto compartido entre los dos proyectos. La pregunta pasa
      por los mismos frenos que todo. Hay un solo lugar donde se pregunta.
    - Paga: la persona sale de la guía para preguntar. La página tiene «Volver
@@ -339,7 +372,9 @@ pregunta de caja y toca «Responder»:
 3. **Antes de entrar**, una sola pantalla: los diez títulos de las normas, cada
    uno con su explicación al tocarlo, y los enlaces a los términos y al aviso
    de privacidad. Debajo, una casilla, «Tengo 18 años o más», y el botón
-   «Acepto», que se enciende al marcarla.
+   «Acepto». Si toca «Acepto» sin marcar la casilla, la pantalla le dice
+   «Marque que tiene 18 años o más para seguir». La edad es el ajuste
+   `edad_minima`, por país.
 4. «Cree su perfil», con la primera palabra del nombre que manda Google, como
    ya decidió la etapa 1.
 5. Vuelve a la misma pregunta, con el campo para responder abierto. El campo
@@ -369,10 +404,13 @@ encuentre puede entrar y crear su perfil, pero no escribir: la base lo impide
 **La prueba de la aceptación.** Un libro nuevo, `comunidad.aceptacion` (clase
 `control`, solo se anexa), guarda cada aceptación: la cuenta, qué acepta (las
 normas o el compromiso del guardián), la versión, la huella del texto exacto,
-la casilla de la edad y el instante. Es lo que hace de un toque una firma
-electrónica simple (Ley 27269, art. 1) y lo que Coddvisor tiene que poder
-mostrar, porque la prueba le toca a quien guarda los datos (reglamento de la
-Ley 29733, art. 9).
+la casilla de la edad y el instante. Aceptar las normas con un toque es una
+manifestación de voluntad por un medio digital (Código Civil, art. 141) y un
+consentimiento por canales digitales para los datos comunes (reglamento de la
+Ley 29733, art. 5.1, numeral 3). No es el consentimiento escrito que pide un
+dato sensible: ese es otro, con su propia firma (sección 5). Coddvisor tiene
+que poder mostrarlo, porque la prueba le toca a quien guarda los datos
+(reglamento, art. 9).
 
 DECIDÍ: la aceptación vive en un libro por cuenta.
 DESCARTÉ: escribirla en `comunidad.perfil_reservado.normas_version`, que la
@@ -381,8 +419,9 @@ es de la persona y no de cómo se presenta, y una columna que se pisa no guarda
 cuándo ni qué texto. Esa columna queda sin usar, como
 `comunidad.conteo_descripcion`.
 SE ROMPE SI alguien pide que lo olviden. La aceptación no se borra con el
-perfil: prueba el contrato, y se guarda el plazo de la ley (un ajuste), sin
-mostrarse, como dicen los términos («Algunos registros que pide la ley…»).
+perfil: prueba el contrato, y se guarda el plazo de la ley (el ajuste
+`meses_de_guarda_de_la_aceptacion`), sin mostrarse, como dicen los términos
+(«Algunos registros que pide la ley…»).
 
 **Las versiones.** Un catálogo, `comunidad.version_de_normas`, guarda por país
 cada versión de las normas y los términos (una sola versión para los dos,
@@ -420,11 +459,18 @@ la etapa.
 | Qué | De qué etapa | Cómo lo enciende |
 |---|---|---|
 | El botón «Entrar» | Esta | El servicio lo muestra si el país deja escribir |
-| Publicar, responder, «Me sirvió», elegir, publicar sin firma | 2 | Las puertas dejan de fallar con CV322. Lo sin firma que espera sale en su tanda |
+| Publicar, responder, «Me sirvió», elegir, publicar sin firma | 2 | Las puertas dejan de fallar con CV322. Lo sin firma que espera sale en su tanda. La pregunta de las guías, en la comunidad |
 | Seguir, «Lo que sigo», los avisos dentro de la comunidad | 3 | Sus puertas fallan con el país cerrado (sección 1 de la etapa 3) |
 | El correo del día | 3 | Igual, y además pide el equipo de Resend que crea la fundadora (etapa 3, decisión 4). Sin él, el interruptor del correo no aparece |
-| «¿Hay un problema?», la cola, los niveles, los guardianes, «Pedir ayuda» | Esta | Las puertas que escriben por una persona revisan la apertura |
+| Los niveles y los topes | Esta | Las puertas que crean contenido revisan la apertura |
 | «Responder como equipo» y su lista | Esta | Igual |
+
+**Lo que defiende no depende de la apertura.** Reportar con «¿Hay un
+problema?», la vía de disputa, la cola de lo oculto, retirar lo suyo, «Pedir
+ayuda», el pedido formal de un derecho y lo que hace el equipo funcionan
+siempre, también con el país cerrado o con el freno puesto. Antes de abrir,
+sirven para lo que ya se publicó: las preguntas del equipo y de las guías.
+Solo se cierra lo que crea contenido.
 
 **Lo que no enciende, porque vive en otro proyecto.** El sitio tiene su propio
 ajuste. El día de abrir, en este orden:
@@ -443,7 +489,7 @@ preguntas como hoy, y la copia de las guías las trae.
 `comunidad.freno_de_escritura`, que solo se anexa: el país, el instante, la
 cuenta del personal y el motivo. La función que hoy dice si el país deja
 escribir mira la última fila de apertura y el último freno, y rige el más
-reciente.
+reciente. La usan solo las puertas que crean contenido.
 
 ### Lo que tiene que estar antes de unir la migración que abre
 
@@ -458,8 +504,8 @@ solicitud, punto por punto. Si falta uno, la solicitud no se une.
 | 4 | El aviso de privacidad de la comunidad, con lo de esta etapa y la etapa 3 | Una sesión, con el visto bueno de Dante en lo suyo | Ley 29733, art. 18; reglamento, art. 6.1 (incluye que existen decisiones automáticas, 6.1.8) |
 | 5 | Las normas y los términos en su versión 1, en el catálogo de textos, con los cambios de la sección 21 | Una sesión; visto bueno de Dante | Sección 20 |
 | 6 | El representante para los avisos de derechos de autor: nombre, correo, teléfono y domicilio | La fundadora | D. Leg. 1724 (sección 20) |
-| 7 | Las cuentas del personal de la comunidad, con su app de códigos, y su rol dado por migración | La fundadora | Sección 11 |
-| 8 | Los primeros guardianes nombrados, con su compromiso aceptado | La fundadora y cada guardián | Decisión 3 |
+| 7 | El personal de la comunidad, con su app de códigos y su código de invitación canjeado | La fundadora | Sección 11 |
+| 8 | Al menos 3 primeros guardianes (un ajuste), con su código canjeado y su compromiso aceptado | La fundadora y cada guardián | Decisión 3 |
 | 9 | `nucleo.parametro_legal` con la UIT y la remuneración mínima, revisadas | Una sesión; visto bueno de Dante | Formidable, mejora 5 |
 | 10 | En Supabase, la vuelta de Google a `comunidad.coddvisor.com`; en Turnstile, el dominio | La fundadora | Etapa 2, sección 20, pasos 3 y 4 |
 | 11 | Respondidas en `/equipo/` las preguntas de las guías que pidieron aviso por correo | El equipo | Etapa 1, «El día que abre la comunidad» |
@@ -488,7 +534,11 @@ de publicar bajó un 6 % los mensajes ofensivos en un experimento grande
 - Dicen por qué detuvieron un texto y ofrecen «Pedir que lo vea una persona»,
   que llega al equipo como un pedido de ayuda. La ley pide avisar que esas
   decisiones existen y dejar defender el punto de vista (Ley 29733, art. 23;
-  reglamento, arts. 87.1, 87.2 y 6.1.8).
+  reglamento, arts. 87.1, 87.2 y 6.1.8). **En lo sin firma**, el pedido viaja
+  con la llave, no con la cuenta: el texto espera en `comunidad.sin_firma`, lo
+  revisa un guardián antes de su tanda y, si no hay guardián, el equipo. Así el
+  equipo nunca ve juntos un texto frenado y la cuenta que lo escribió
+  (aprendizaje 5).
 - **Las palabras y los patrones son datos**, por país e idioma, en un catálogo
   (`comunidad.freno`), no en el código.
 
@@ -496,10 +546,10 @@ de publicar bajó un 6 % los mensajes ofensivos en un experimento grande
 |---|---|---|
 | Número de documento | DNI, RUC, carné de extranjería, pasaporte | **No deja publicar.** «Esto parece un número de documento. No se publica. ¿Lo quitamos?» Botón: «Quitarlo» |
 | Celular, correo, dirección | Nueve cifras que empiezan con 9, un correo, «Av.», «Jr.», «Mz.» y parecidos | Avisa: «Esto parece un número de celular. Si lo publica, cualquiera lo podrá ver.» Deja publicar. La norma 5 lo prohíbe, y se reporta |
-| Calificativos e insultos | Una lista: «estafador», «ladrón», «corrupto», «basura» y las demás | **No deja publicar.** «Esta palabra califica a alguien, y la ley no la defiende aunque sea cierta. Cuente qué pasó y cuándo.» |
-| Acusación de un delito | Una lista de frases | **No deja publicar.** El mismo texto, y «Si cree que hubo un delito, aquí puede denunciarlo», con el enlace oficial del país |
-| Sin firma, con un nombre | En lo sin firma: palabras con mayúscula que no abren la frase y no están en la lista de lo común (SUNAT, Yape, los meses) | **No deja publicar.** «Sin firma no se nombra a nadie. Quite el nombre, o publíquelo con su firma.» |
-| La plata | Cifras con «S/», «soles», «mil», junto a vender, ganar, deber | Propone un rango o publicar sin firma (abajo, «La plata») |
+| Calificativos e insultos | Una lista («estafador», «ladrón», «corrupto», «basura» y las demás) **junto a un nombre**: una palabra con mayúscula que no abre la frase y no está en la lista de lo común, o «la empresa», «el proveedor», «la tienda» | **No deja publicar.** «Esta palabra califica a alguien, y la ley no la defiende aunque sea cierta. Cuente qué pasó y cuándo.» Sin un nombre cerca, solo avisa: «Me robó un ladrón» o «bolsas de basura» se publican |
+| Acusación de un delito | Una lista de frases que atribuyen un delito a otro, junto a un nombre | **No deja publicar.** El mismo texto, y «Si cree que hubo un delito, aquí puede denunciarlo», con el enlace oficial del país. Contar que uno es víctima («me están extorsionando») no se frena |
+| Sin firma, con un nombre | En lo sin firma: palabras con mayúscula que no abren la frase y no están en la lista de lo común (SUNAT, Nuevo RUS, Yape, las regiones, los meses) | Avisa: «Sin firma no se nombra a nadie. Si esto es un nombre, quítelo o publíquelo con su firma.» Deja publicar: el guardián que lo revisa antes de su tanda lo frena si de verdad nombra a alguien |
+| La plata | Cifras con «S/», «soles», «mil», junto a vender, ganar, deber | Pide la confirmación escrita (abajo, «La plata») |
 | Una oferta | «Vendo», «ofrezco», «precio», «pedidos al» y parecidos | «Aquí no se ofrece. "Oportunidades" abre cuando haya miembros con el nivel que pide.» Deja publicar si no es una oferta; si lo es, los guardianes la archivan |
 | Enlaces | Cualquier dirección | No deja publicar, como hoy. Los enlaces llegan con su nivel, después de abrir |
 
@@ -516,29 +566,41 @@ leer. Se acepta por la misma razón.
 art. 2.5), y para tratarlos el consentimiento va **por escrito** (art. 13.6).
 El reglamento separa lo escrito, con una firma manuscrita, digital o
 electrónica, de un simple clic, que es otra forma de consentir (arts. 5.1 y 8).
+Un rango sigue diciendo cuánto vende, y lo sin firma sigue siendo de alguien
+que Coddvisor conoce: los dos siguen siendo datos sensibles.
 
 1. Si el texto trae una cifra de lo que vende, gana o debe, la pantalla dice:
-   «Está contando la plata de su negocio. ¿La cambiamos por un rango, o la
-   publica sin firma?», con los dos botones.
-2. Si quiere publicar la cifra exacta con su firma, escribe en un campo la
-   palabra «acepto», debajo de la frase «Entiendo que estoy contando cuánto
-   vende mi negocio, y acepto que se publique».
-3. Se guarda la prueba: la cuenta, el instante, la huella del texto publicado y
-   la versión de la frase. En lo sin firma vive en lo reservado, con su fila,
-   para no unir a la persona con su texto.
+   «Está contando la plata de su negocio.» Ofrece cambiarla por un rango o
+   publicar sin firma, para exponerse menos, y un botón «No es la plata de mi
+   negocio», para el ejemplo o la pregunta («Si vendo 5 mil soles, ¿qué régimen
+   me toca?»).
+2. Para publicar con la cifra, la exacta o el rango, con firma o sin ella,
+   escribe la palabra «acepto» en un campo, debajo de la frase «Entiendo que
+   estoy contando cuánto vende mi negocio, y acepto que se publique». Vale
+   «Acepto», «acepto.» y lo que deje el corrector del teléfono. Botón:
+   «Publicar».
+3. Se guarda la prueba: el instante, la huella del texto y la versión de la
+   frase. Con firma, en el libro de aceptaciones, con su finalidad, hasta que
+   exista el registro de consentimientos de D27. Sin firma, en su fila de
+   `comunidad.sin_firma`, para no crear un segundo lazo entre la persona y su
+   texto.
 
 DECIDÍ: escribir «acepto», no tocar una casilla.
 DESCARTÉ: la casilla de la tabla de textos de las normas. Un clic es un
 consentimiento por canales digitales, no uno escrito (reglamento, art. 5.1), y
 para un dato sensible la ley pide escrito. Una palabra que la persona escribe
 para obligarse es una firma electrónica (Ley 27269, art. 1).
-SE ROMPE SI la autoridad lee «escrito» más estricto. Entonces la cifra exacta
-deja de publicarse con firma: solo el rango, o sin firma. Es un ajuste.
+SE ROMPE SI la autoridad lee «escrito» más estricto. Entonces la cifra deja de
+publicarse: el freno la pide quitar. Es un ajuste.
+SE ROMPE TAMBIÉN SI alguien toca «No es la plata de mi negocio» para cuidar su
+propia cifra. Es su declaración, y queda guardada con el texto.
 
-**Topes por día.** Cuentan por la cuenta, con firma o sin ella. Los de lo sin
-firma se aplican al salir en la tanda, no al escribir (etapa 2, sección 7): si
-no, el servicio podría preguntar cuánto le queda a cada cuenta. Los números
-salen del nivel (sección 6).
+**Topes por día.** Cuentan por la cuenta, como decidió la etapa 1, pero en dos
+cuentas que no se tocan: lo firmado se cuenta al escribir, con los números de
+su nivel (sección 6); lo sin firma, en su fila reservada, al salir en la tanda
+(etapa 2, sección 7), con su propio tope. Si fueran un solo contador, publicar
+con firma fallaría antes para quien publicó sin firma, y esa diferencia la
+vería el servicio.
 
 ## 6. Los niveles de confianza y su libro de evidencia
 
@@ -549,26 +611,32 @@ ninguna lista.
 
 | Nivel | Cómo se llega (nace en) | Qué abre |
 |---|---|---|
-| Nuevo | Al entrar | 3 publicaciones y 10 respuestas al día. Su reporte pesa 1 |
-| Constante | 7 días activos distintos en los últimos 30; «Me sirvió» o respuesta elegida de 3 personas distintas en lo que firmó; ninguna sanción en 30 días | 10 publicaciones y 30 respuestas al día. Su reporte pesa 3 |
-| De confianza | 30 días activos en los últimos 90; una cuenta de al menos 60 días; «Me sirvió» o respuesta elegida de 10 personas distintas en lo que firmó; ninguna sanción en 90 días | 20 publicaciones y 60 respuestas al día. Su reporte pesa 6. Puede ser guardián si acepta el compromiso |
+| Nuevo | Al entrar | 3 publicaciones y 10 respuestas al día. Su reporte no oculta: tres reportes de cuentas «Nuevo» distintas llevan la publicación a la cola, a la vista |
+| Constante | 7 días activos distintos en los últimos 30; «Me sirvió» o respuesta elegida de 3 personas distintas con nivel, en lo que firmó; ninguna sanción en 30 días | 10 publicaciones y 30 respuestas al día. Su reporte pesa 3 |
+| De confianza | 30 días activos en los últimos 90; una cuenta de al menos 60 días; «Me sirvió» o respuesta elegida de 10 personas distintas con nivel, en lo que firmó; ninguna sanción en 90 días | 20 publicaciones y 60 respuestas al día. Su reporte pesa 6. Puede ser guardián si acepta el compromiso y no es del personal |
 
 Después de abrir, el catálogo suma lo que llega: «Oportunidades» y los enlaces
 desde «Constante», con su tope por semana.
 
-- **Solo cuenta quien lleva un tiempo.** Un «Me sirvió» suma si viene de una
-  cuenta de al menos 7 días (un ajuste). El primer día nadie tiene nivel, así
-  que pedir «de personas con nivel», como en la formidable, dejaría a todos
-  esperando a los pocos guardianes.
+- **Solo suben a alguien las marcas de quien ya tiene nivel**, como decidió la
+  formidable: un «Me sirvió» o una elección cuenta si viene de alguien
+  «Constante» o más, o de un guardián nombrado. Así, cuatro cuentas nuevas que
+  se marcan entre sí no suben a nadie. El primer día solo cuentan las marcas de
+  los primeros guardianes, y la comunidad crece despacio. Se acepta: es lo que
+  impide que unas cuentas falsas se compren el peso y la cola.
 - **Un día activo es un día en que entró con su cuenta.** No se anota qué leyó.
 - **El nivel alto se sostiene**: se recalcula en la misma ventana, al 60 % del
   umbral (un ajuste). Si no alcanza, tiene 14 días de gracia y baja un nivel.
   Sin un día activo en 60 días, baja solo. Así modera quien está presente.
 - **Una sanción baja un nivel**, según su escalón (sección 12).
-- **Lo sin firma no suma, y sí resta.** Lo que sirvió sin firma no cuenta
-  (aprendizaje 4, y la etapa 1: no suma a su perfil). Una sanción por algo sin
-  firma sí cuenta, porque los frenos valen igual para todos. Como el nivel no
-  se ve, bajar no delata a nadie.
+- **Lo sin firma no toca el nivel: ni suma ni resta.** Lo que sirvió sin firma
+  no cuenta (aprendizaje 4, y la etapa 1: no suma a su perfil). Sus sanciones
+  tampoco bajan el nivel: viven en lo reservado y frenan solo lo sin firma
+  (sección 10). Aunque los miembros no ven el nivel, el servicio sí lo lee para
+  mostrar «Su nivel» y para los topes: si bajara por algo sin firma, un
+  servicio con un error vería qué cuenta bajó el día en que se archivó.
+- **Ninguna cuenta del personal es guardián**, aunque llegue a «De confianza»:
+  el cálculo excluye al personal vigente.
 
 DECIDÍ: días activos y lo que sirvió a personas distintas.
 DESCARTÉ: contar «lo que lee», como dice hoy la norma 9. Pide anotar cada
@@ -578,19 +646,23 @@ formidable ya descartó perseguir el tiempo en pantalla. La norma 9 cambia en
 eso (sección 21).
 SE ROMPE SI alguien entra cada día con varias cuentas para subirlas. Lo frenan
 la cuenta de Google, la prueba de que es una persona, los cupos y que hagan
-falta personas distintas que marquen lo que escribe.
+falta personas distintas con nivel que marquen lo que escribe.
 
 **El libro de evidencia.** `comunidad.evidencia_de_nivel`, de clase `control`,
 solo se anexa. Cada fila: el número al azar de la persona (el de
 `comunidad.participante`, nunca la cuenta), el tipo (día activo, «Me sirvió»
-recibido, respuesta elegida, sanción, nombramiento de guardián), el número al
-azar de quien dio la marca si la hubo, y el día, nunca la hora.
+recibido, respuesta elegida, sanción sobre lo firmado, nombramiento de
+guardián), el número al azar de quien dio la marca si la hubo, y el día, nunca
+la hora.
 
 - **La escriben solo funciones de la base**, dentro de las puertas que ya
-  existen. El servicio no tiene permiso para escribirla.
-- **El nivel lo calcula la base desde el libro** (aprendizaje 8). Cada nivel
-  guarda su «vigente hasta», y lo que vale se calcula al leer: nada vencido
-  sigue valiendo, sin un programa de fondo.
+  existen y de una nueva, `comunidad.anotar_dia`, que el servicio llama la
+  primera vez que la persona entra cada día. El servicio no tiene permiso para
+  escribir el libro.
+- **El nivel lo calcula la base desde el libro** (aprendizaje 8) y lo guarda en
+  `comunidad.nivel_de_la_persona` (clase `control`), con su «vigente hasta». Lo
+  que vale se calcula al leer: nada vencido sigue valiendo, sin un programa de
+  fondo.
 - **Una auditoría rehace cada nivel desde el libro** y lo compara.
 - **Si falta un ajuste, el cálculo falla y no da nivel** (aprendizaje 12).
 - **Olvidar no falla** (aprendizaje 6): el libro guarda el número al azar, que
@@ -629,20 +701,38 @@ todo:
 **«Habla de mí o de mi negocio»: la vía de disputa.** Coddvisor no decide quién
 tiene la razón.
 
-1. Quien reclama escribe su respuesta, que pasa por los mismos frenos, y deja
-   un correo para saber cómo termina.
-2. La respuesta se fija debajo, con un aviso arriba de la publicación:
-   «Respondió quien dice ser el nombrado. Coddvisor no lo comprobó.»
-3. Mientras dura el reclamo, la página de esa publicación pide a los buscadores
+1. **Primero, una pregunta**: «¿Publica su número, su dirección o su
+   documento?». Si dice que sí, pasa a «Pone en peligro a alguien» y se oculta
+   al momento. Así nadie espera cinco días con su celular a la vista.
+2. **Quien reclama sin cuenta confirma su correo** con un código que le llega
+   ahí. El tope es por correo confirmado o por cuenta: uno por publicación, y
+   tres por publicación en total (ajustes). Antes de escribir, acepta las
+   normas que valen para su respuesta, y esa aceptación se guarda con su
+   reclamo, con la versión y la huella del texto.
+3. Escribe su respuesta, que pasa por los mismos frenos. **Se guarda como un
+   aporte**, con su propia autoría («el nombrado»), fijado debajo. Así se puede
+   reportar y sale de circulación por la misma función que todo (aprendizaje
+   10). Arriba de la publicación, un aviso: «Respondió quien dice ser el
+   nombrado. Coddvisor no lo comprobó.»
+4. Mientras dura el reclamo, la página de esa publicación pide a los buscadores
    que no la muestren y sale de la lista para los buscadores.
-4. El autor ve «Dicen que lo que contó no es exacto. Puede sostenerlo,
+5. El autor ve «Dicen que lo que contó no es exacto. Puede sostenerlo,
    corregirlo o retirarlo. Si no responde en 5 días, se oculta hasta que
-   responda» (los días son un ajuste). Lo sin firma lo ve con su llave.
-5. Si lo sostiene, queda a la vista con la respuesta. Si lo corrige, publica el
+   responda» (los días son un ajuste). Lo sin firma lo ve con su llave. Se
+   oculta con su propio motivo, «oculto por un reclamo», y vuelve cuando el
+   autor lo sostiene.
+6. Si lo sostiene, queda a la vista con la respuesta. Si lo corrige, publica el
    texto nuevo y el viejo se retira. Retirarlo del todo lo decide su autor, o
-   lo ordena una autoridad.
-6. Cada publicación admite un reclamo por persona y tres en total (ajustes). Lo
-   que el autor sostuvo no se vuelve a ocultar por el mismo reclamo.
+   lo ordena una autoridad. Lo que el autor sostuvo no se vuelve a ocultar por
+   el mismo reclamo.
+7. **Cuando no hay autor que conteste**: lo copiado de una guía y lo del equipo
+   lo contesta el equipo, que lo sostiene, lo corrige o lo retira. Lo sin firma
+   cuya autora perdió su enlace queda oculto pasado el plazo, hasta que ella
+   conteste con su llave. Sin el enlace, nadie puede probar que lo sin firma es
+   suyo, y Coddvisor no se lo pregunta a la base por la cuenta: es la regla de
+   la etapa 2 y la decisión 5 de la etapa 3. Quien quiera que se quite un texto
+   suyo sin el enlace usa el camino de la ley, que mira lo que dice el texto, no
+   quién lo escribió.
 
 DECIDÍ: decir «quien dice ser el nombrado».
 DESCARTÉ: «La empresa nombrada respondió», de la tabla de textos de las
@@ -655,21 +745,27 @@ de verdad puede reclamar igual.
 
 **El derecho de la ley, aparte.** La vía de disputa es más rápida de lo que
 pide la ley, pero no reemplaza el pedido formal de quien quiere que se borren
-sus datos o se opone a que se traten. Ese pedido tiene su propio formulario, en
-el pie de cada página: pide una copia del documento de identidad, como manda el
-reglamento (art. 63.1), y se responde en 10 días hábiles (art. 69.3). La copia
-se borra al cerrar el caso, pasado un plazo (un ajuste).
+sus datos o se opone a que se traten. Ese pedido va por el correo del equipo,
+como ya dice el aviso de privacidad, enlazado en el pie de cada página. Lleva
+una copia del documento de identidad, como manda el reglamento (art. 63.1), y
+se responde en 10 días hábiles (art. 69.3). La comunidad no guarda esa copia:
+queda en el correo del equipo y se borra al cerrar el caso. El equipo lo
+anota en su lista como un pedido, con su plazo.
 
 ## 8. Reportes con peso y la cola de lo oculto
 
 **Los reportes.** «Es spam o vende fuera de lugar» y «Falta el respeto o no es
 del negocio» suman el peso de quien reporta (sección 6). Cuando la suma llega a
-6 (un ajuste), la publicación se oculta y va a la cola. Así, seis cuentas
-nuevas, dos constantes o un miembro de confianza la ocultan, y otro la revisa.
+6 (un ajuste), la publicación se oculta y va a la cola. Así, dos cuentas
+constantes o un miembro de confianza la ocultan, y otro la revisa. Las cuentas
+«Nuevo» no ocultan: tres de ellas, distintas, la llevan a la cola sin
+ocultarla.
 
 - Una cuenta reporta una vez cada cosa. Lo impide un índice único.
+- **Lo restaurado empieza de cero**: después de restaurar, solo cuentan los
+  reportes nuevos. Si no, el siguiente reporte la volvería a ocultar.
 - **Quien avisa sin razón pierde peso**: si en 90 días le restauraron tres
-  reportes (ajustes), su reporte pesa 1 hasta que pase la ventana.
+  reportes (ajustes), su reporte no oculta hasta que pase la ventana.
 - Nadie ve quién reportó: ni el autor, ni los guardianes.
 
 **La cola de lo oculto.** La ven los guardianes con los dos pasos. Cada cosa
@@ -678,8 +774,16 @@ reportó, y en lo sin firma, tampoco quién lo escribió.
 
 - **Tres salidas**: «Restaurar», «Archivar» (con la norma que rompe) o «Mover a
   otro espacio».
-- **Decide un guardián.** No pueden verla en su cola el autor, quien la
-  reportó ni quien participó en el hilo: la base los excluye.
+- **Decide un guardián.** No pueden verla en su cola quien la reportó ni,
+  en lo firmado, su autor o quien participó en el hilo: la base los excluye.
+  **En lo sin firma no se excluye por autoría**, como ya decidió la formidable:
+  si la cola de un guardián no mostrara una cosa sin firma, ese guardián sería
+  su autor. Para que nadie restaure lo suyo, restaurar algo sin firma pide dos
+  guardianes distintos, o el equipo.
+- **Lo sin firma que espera entra a la cola en la tanda siguiente a cuando se
+  escribió**, nunca al momento. Si entrara al momento, un guardián que mira la
+  cola vería nacer una pregunta un minuto después de que alguien estuvo
+  activo.
 - **Si dos guardianes deciden la misma cosa a la vez**, el primero gana: la
   puerta traba la raíz del hilo y revisa el estado. El segundo ve «Otro
   guardián ya lo decidió».
@@ -704,15 +808,21 @@ que «después los elige la propia comunidad» (etapa 1) sin una puerta de
 elección.
 
 **Los primeros** (decisión 3) son el mismo caso, no uno especial: su nivel alto
-sale de una fila de nombramiento en el libro de evidencia, con su «vigente
-hasta», en vez de la evidencia ganada. Lo demás es igual: aceptan el
+sale de una fila de nombramiento en el libro de evidencia, en vez de la
+evidencia ganada. El nombramiento vale hasta que el país tiene 5 guardianes
+por nivel ganado; la base lo calcula al leer. Lo demás es igual: aceptan el
 compromiso, ven la cola y pierden el lugar por una sanción.
 
-- Los nombra una puerta que solo ejecuta quien migra, desde una migración que
-  aprueba la fundadora, con la cuenta por parámetro. La puerta exige el tope de
-  nombramientos vigentes del país.
-- **Ninguna cuenta del personal puede ser guardián.** Dar el rol del personal
-  revoca el nombramiento y el lugar en la misma transacción.
+- **Se nombran con un código de invitación.** Una migración que aprueba la
+  fundadora carga la huella de cada código, nunca la cuenta. La fundadora le da
+  el código a cada persona, en privado. La persona entra con su cuenta y lo
+  canjea, y ahí nace su nombramiento. Así el repositorio público no dice qué
+  cuentas son guardianas, ni cuándo nacieron sus cuentas, que el identificador
+  dice. El código sirve una vez y vence (un ajuste). La puerta que canjea exige
+  el tope de nombramientos vigentes del país.
+- **Ninguna cuenta del personal puede ser guardián**, ni nombrada ni por nivel
+  ganado. Dar el rol del personal revoca el nombramiento en la misma
+  transacción, y el cálculo del nivel excluye al personal vigente.
 - **Se revocan con fecha, no borrando** (aprendizaje 9).
 
 **Nadie sabe quién es guardián.** Lo que decide la cola dice «Lo revisó la
@@ -739,41 +849,53 @@ protocolo de menores (Código Penal, art. 129-M).
 
 ## 10. Lo sin firma en esta etapa
 
-- **Un guardián lo revisa antes de su tanda.** Lo que espera aparece en la cola
-  de los guardianes con su texto, nunca con su autora. Dos salidas: «Sale» o
-  «No sale», con la norma. Si nadie lo revisa antes de su tanda, sale igual:
-  los frenos ya lo pasaron. Así se respeta la espera de 30 minutos a 3 horas
-  que decidió la fundadora (etapa 2): la revisión cabe dentro de ella, no la
-  alarga.
+**La regla de esta sección**: ninguna puerta que el servicio llama por una
+cuenta responde distinto porque esa cuenta publicó sin firma. Es la regla de la
+etapa 2 y el aprendizaje 1, llevados a todo lo nuevo.
+
+- **Un guardián lo revisa antes de su tanda.** Lo que espera entra a la cola en
+  la tanda siguiente a cuando se escribió, con su texto y nunca con su autora.
+  Dos salidas: «Sale» o «No sale», con la norma. Si nadie lo revisa antes de su
+  tanda, sale igual: los frenos ya lo pasaron. Así se respeta la espera de 30
+  minutos a 3 horas que decidió la fundadora (etapa 2): la revisión cabe dentro
+  de ella, no la alarga.
 - **La autora ve el resultado con su llave**, como ya ve todo lo suyo: «No
   salió: nombra a alguien. Puede escribirlo de nuevo».
-- **Los topes cuentan en la tanda** (sección 5).
-- **Las consecuencias se aplican en la tanda del día**, no al momento. Si la
-  cuenta bajara de nivel justo cuando se oculta algo sin firma, la hora uniría
-  las dos cosas en lo que la persona ve.
-- **El aviso de la consecuencia a la cuenta es genérico**: «Algo que publicó
-  rompió una norma. Por 3 días publica menos.» El detalle lo ve con su llave
-  (aprendizaje 3).
-- **Si pide ayuda por algo sin firma**, el equipo lo ve como «quien la
-  escribió», nunca su cuenta (etapa 1).
-- **La confirmación de la plata** vive en lo reservado, con su fila (sección 5).
+- **Su tope es suyo**: se cuenta en su fila reservada, al salir en la tanda, y
+  no toca el tope de lo firmado (sección 5).
+- **Sus sanciones viven en lo reservado y frenan solo lo sin firma.** Si se
+  archiva algo sin firma, esa cuenta pasa unos días (un ajuste, según el mismo
+  catálogo de consecuencias) sin que lo sin firma suyo salga en su tanda. Ella
+  lo ve con su llave: «No salió: tiene una sanción hasta el 12 de marzo». Su
+  nivel, sus topes de lo firmado y sus avisos por la cuenta no cambian. No hay
+  ningún aviso a la cuenta por algo sin firma: un aviso que solo reciben
+  quienes publican sin firma los delataría por su tipo.
+- **Si pide ayuda o pide que lo vea una persona**, el pedido viaja con la
+  llave, se cuenta por esa publicación y no guarda la cuenta. El equipo lo ve
+  como «quien la escribió» (etapa 1).
+- **La confirmación de la plata** vive en su fila de `comunidad.sin_firma`
+  (sección 5).
+- **Restaurar algo sin firma** pide dos guardianes o el equipo (sección 8).
 
 ## 11. Coddvisor: pedidos de ayuda, el registro y la cuenta del año
 
 **El personal de la comunidad.** Un rol propio, en `comunidad.personal` (clase
-`control`): la cuenta, desde cuándo y hasta cuándo. Se da y se quita por una
-puerta que solo ejecuta quien migra, desde una migración que aprueba la
-fundadora. No es un rol de la identidad, porque esos viven dentro de un
-negocio, y la comunidad no es de ningún negocio. Toda puerta del equipo exige
-el rol vigente. Que la sesión pasó por los dos pasos lo cuida el servicio, que
-es quien firma: la base no lo puede ver (como en la formidable).
+`control`): la cuenta, desde cuándo y hasta cuándo. Se da como a los primeros
+guardianes: una migración que aprueba la fundadora carga la huella de un código
+de invitación, y la persona lo canjea con su cuenta (sección 9). Se quita con
+fecha, por otra migración. No es un rol de la identidad, porque esos viven
+dentro de un negocio, y la comunidad no es de ningún negocio. Toda puerta del
+equipo exige el rol vigente. Que la sesión pasó por los dos pasos lo cuida el
+servicio, que es quien firma: la base no lo puede ver (como en la formidable).
 
-DECIDÍ: dar el rol por migración.
+DECIDÍ: dar el rol con un código que carga una migración.
 DESCARTÉ: una puerta para que el personal nombre a otro personal, que deja a
-una cuenta tomada crear más cuentas tomadas.
-SE ROMPE SI la migración deja en el repositorio público qué cuenta es del
-personal. Es un identificador interno que no sale en ninguna página, y se
-acepta.
+una cuenta tomada crear más cuentas tomadas. Y cargar la cuenta en la
+migración, que deja en el repositorio público qué cuenta es del personal y
+cuándo nació.
+SE ROMPE SI alguien intercepta el código antes de que lo canjee la persona.
+Sirve una vez y vence, y la página del equipo muestra quién lo canjeó: la
+fundadora lo revisa y, si no es quien debía, lo quita con otra migración.
 
 **Qué atiende el equipo**, siempre desde la misma página del equipo, dentro de
 `comunidad.coddvisor.com`, en una lista por orden de llegada:
@@ -786,7 +908,9 @@ acepta.
 | Lo que la cola no revisó en 3 días | La cola | 3 días hábiles |
 | Lo que el equipo ve grave sin que nadie lo pida (N6) | El equipo lo abre como un pedido, con su motivo | 12 horas |
 | La orden de una autoridad | El correo del equipo, cargada a mano | La de la orden; si no dice, 3 días hábiles |
-| El pedido formal de un derecho de la ley | El formulario del pie | 10 días hábiles |
+| El aviso de quien tiene los derechos de autor de un texto | El correo del representante de los términos | 3 días hábiles (D. Leg. 822, art. 212, según el D. Leg. 1724) |
+| Un pedido de rectificación por vía notarial | El domicilio de la empresa, cargado a mano | 7 días (Ley 26775) |
+| El pedido formal de un derecho de la ley | El correo del equipo, cargado a mano | 10 días hábiles |
 | Lo que lleva 24 horas sin respuesta de la comunidad | La lista de «responder como equipo» | Sin plazo |
 
 - **Pedir ayuda tiene un tope**: 3 en 30 días por cuenta (ajustes). Lo que se
@@ -835,9 +959,13 @@ archivaron o se confirmaron en peligro en una ventana. Nace así:
 | 2 | Baja un nivel, y por 7 días publica como «Nuevo» |
 | 3 o más | Por 14 días solo lee |
 | 1 confirmada en peligro (una amenaza, el número de alguien) | Por 30 días solo lee |
+| 2 retiradas por un aviso de derechos de autor en un año | Por 90 días solo lee. Es la política contra quien reincide que pide el D. Leg. 1724 |
 
 - **Se calculan desde el libro**, no las decide nadie (aprendizaje 8 de la
   etapa 1). Ninguna dura para siempre: lo más que pasa es leer por un tiempo.
+  Las ventanas (90 días, un año) son ajustes.
+- **Cuentan solo lo firmado.** Lo sin firma tiene sus consecuencias en lo
+  reservado, con el mismo catálogo, y frenan solo lo sin firma (sección 10).
 - Siempre puede leer, retirar lo suyo, dejar la comunidad y pedir que borren
   sus datos.
 
@@ -855,14 +983,31 @@ circulación de lo suyo. En lo sin firma, lo ve con su llave (sección 10).
 
 ## 13. Lo que sale de circulación, y lo que se borra por ley
 
-**Un solo lugar** (aprendizaje 10). `comunidad.sacar_de_circulacion`, que hoy
-usa el retiro, gana el motivo: retirado por su autor, oculto por un reporte,
-oculto por peligro, archivado por la comunidad, retirado por una autoridad. El
-texto pasa a `comunidad.texto_retirado`, en lo reservado, como hoy.
+**Dos maneras de salir, y una sola función que dice qué está fuera**
+(aprendizaje 10). Hoy, lo que sale por `comunidad.dejar_fuera_de_circulacion`
+guarda su texto en `comunidad.texto_retirado`, que solo se anexa, tiene una
+fila por aporte y no devuelve nunca (CV332, en
+[02-base-de-datos.md](../bases/02-base-de-datos.md)). Esa regla no cambia.
 
-**Restaurar es la única función que devuelve**, y solo lo que salió por un
-motivo que se puede deshacer: oculto por un reporte o por peligro. Lo que el
-autor retiró o lo que retiró una autoridad no vuelve.
+- **Lo que sale para siempre** (retirado por su autor, archivado por la
+  comunidad, retirado por una autoridad o por un aviso de derechos de autor)
+  sale como hoy, con su motivo, a `comunidad.texto_retirado`.
+- **Lo que se oculta mientras se revisa** (por reportes, por peligro, por un
+  reclamo) no va ahí: su texto pasa a una tabla reservada nueva,
+  `comunidad.texto_oculto`, que solo se anexa y guarda una fila por cada vez
+  que se ocultó. El aporte gana su propio estado, «oculto», con su motivo y su
+  instante, y la página dice «Oculto mientras se revisa», no «El autor retiró
+  este texto».
+- **La función que dice qué está en circulación** mira las dos cosas: lo
+  retirado y lo oculto. Ninguna respuesta, marca ni elección cae sobre algo
+  oculto.
+- **Restaurar** devuelve el texto desde su última fila de
+  `comunidad.texto_oculto`. Solo restaura lo oculto, nunca lo retirado: así
+  sigue valiendo CV332.
+- **Archivar algo oculto** lo saca para siempre: su texto pasa entonces, por
+  primera vez, a `comunidad.texto_retirado`.
+- **El ciclo se prueba entero**: ocultar, restaurar, volver a ocultar, y que
+  después su autora lo retire sin que nada falle.
 
 **Lo retirado queda bloqueado, y se borra solo al vencer el plazo.**
 
@@ -871,10 +1016,12 @@ autor retiró o lo que retiró una autoridad no vuelve.
 - Se borra al vencer el plazo en que prescriben las responsabilidades por lo
   publicado. El reglamento permite bloquear hasta entonces (art. III.2) y, al
   pedir el borrado, el dato queda bloqueado (art. 82.3).
-- El plazo es un ajuste por país, `meses_de_bloqueo`, contado desde que se
-  publicó o desde que salió de circulación, lo que sea más tarde. Nace en
-  **66 meses** (sección 20, P2). Vale también para el lazo de lo sin firma de
-  quien pidió que la olviden (N7).
+- El plazo es un ajuste por país, `meses_de_bloqueo`, que nace en **66
+  meses** (sección 20, P2). Para un texto retirado, se cuenta desde que salió
+  de circulación: desde ahí deja de estar a la vista. Para el lazo de lo sin
+  firma de quien pidió que la olviden (N7), se cuenta desde que se publicó,
+  aunque el texto siga a la vista: N7 exige que el bloqueo tenga fin.
+- Lo que se guarda en `comunidad.texto_oculto` sigue el mismo plazo.
 - **El borrado al vencer no se construye para abrir**: lo primero vence en
   2032. Llega con el primer programa de fondo.
 
@@ -899,7 +1046,10 @@ borra» no puede valer aquí.
    Ministerio Público con la dirección de la publicación, la fecha y la hora.
    Nadie hace una captura ni lo copia.
 3. Una puerta del personal, con su motivo, borra el texto de la publicación y
-   de lo reservado. El registro guarda el hecho, nunca el texto.
+   de lo reservado (`comunidad.texto_oculto` y `comunidad.texto_retirado`). El
+   registro guarda el hecho, nunca el texto. La copia diaria de Supabase lo
+   guarda hasta 7 días y se pierde sola: no se puede borrar de ella, y nadie la
+   abre para eso.
 4. Si la autoridad pide por escrito conservarlo, se conserva como diga la orden.
 5. Si lo publicó una cuenta, sigue las consecuencias del peor escalón, y su lazo
    (también el de lo sin firma) se conserva para la autoridad.
@@ -952,8 +1102,15 @@ Con la decisión 6, «Haga su pregunta» lleva a `comunidad.coddvisor.com/pregun
   día del sitio, ahora como ajustes de la comunidad.
 - **La firma**, como hoy en el sitio: su nombre de pila y su negocio descrito, o
   sin firma. Pasa por la regla de los escalones (etapa 1).
-- **Entra en revisión** y la publica un guardián, como lo sin firma; si nadie la
-  revisa en su plazo, sale sola. Pasa por todos los frenos.
+- **Entra en revisión** y la publica un guardián, como decidió la etapa 1. No
+  sale sola: si nadie la revisa en 3 días, pasa al equipo. Pasa por todos los
+  frenos.
+- **Tiene su propio origen** en `comunidad.aporte`, «formulario de una guía»,
+  con su regla: no es `guia`, que exige el id de la pregunta en el sitio, ni lo
+  sin firma, que exige una cuenta (sección 21).
+- **Los topes**: uno por IP y por día, además del de la guía y el del país, que
+  ya tiene el sitio. Si alguien llena el tope de una guía, los demás preguntan
+  al día siguiente: se acepta, porque es el mismo tope que hoy.
 - **El enlace propio**, con su llave, como lo sin firma, y la invitación «Entre
   con Google para seguirla».
 - **Lo que guarda la comunidad**: la pregunta y su firma, como la publicación
@@ -971,7 +1128,7 @@ Con la decisión 6, «Haga su pregunta» lleva a `comunidad.coddvisor.com/pregun
 | «Oportunidades», con «Me interesa», la advertencia del alcohol y el formulario de trabajo sin edad, sexo ni apariencia | Decisión 2. Su carga legal está en [comunidad-riesgos-legales.md](comunidad-riesgos-legales.md) | Cuando los primeros miembros lleguen a «Constante» |
 | Enlaces | Llegan con su nivel | Con «Oportunidades» |
 | Imágenes | Pesan en un celular prepago (formidable, mejora 1), el freno no las lee, y con ellas el riesgo de material de menores deja de ser solo texto | No están en ningún plan |
-| El formato de la experiencia con un proveedor, «tengo cómo mostrarlo» y su resumen | Mientras, el freno de calificativos cuida lo mismo en texto libre | Después de abrir |
+| El formato de la experiencia con un proveedor, «tengo cómo mostrarlo» y su resumen | Decisión 2. Es parte de N2: cambia cuándo llega, no qué es. Mientras, el freno de calificativos y acusaciones cuida el texto libre | Después de abrir |
 | El jurado para apelar | Decidido así en la formidable | Después de abrir |
 | Corregir lo que uno escribió | Guardar la versión anterior protege al nombrado y guarda el dato que la autora quiso quitar. Mientras, se retira y se publica de nuevo | Si se pide |
 | Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados (decisión e de la etapa 2) | Las marcas llevan un número al azar, y lo firmado ya dice quién lo hizo. Se acepta la señal chica de la hora | Si aparece un caso |
@@ -983,30 +1140,38 @@ Con la decisión 6, «Haga su pregunta» lleva a `comunidad.coddvisor.com/pregun
 
 | Nunca debe existir | Cómo se impide | Quién lo cuida |
 |---|---|---|
-| Alguien que escribe sin haber aceptado la versión vigente de las normas | Toda puerta que escribe por una persona busca su aceptación en el libro | La puerta, con su prueba |
+| Alguien que escribe sin haber aceptado la versión vigente de las normas | Toda puerta que crea contenido por una cuenta busca su aceptación en el libro. Quien reclama sin cuenta la acepta con su reclamo, que la guarda | La puerta, con su prueba |
 | Una aceptación sin la casilla de la edad | Regla de la tabla: la aceptación de las normas exige la edad confirmada | La base |
 | Una aceptación que cambia después | `comunidad.aceptacion` solo se anexa | La base |
-| Escribir con el país cerrado o con el freno puesto | La función de la apertura mira la última fila y el último freno; rige el más reciente | La base (CV322) |
+| Crear contenido con el país cerrado o con el freno puesto | La función de la apertura mira la última fila y el último freno; rige el más reciente | La base (CV322) |
+| Una defensa cerrada por la apertura o el freno | Reportar, la cola, retirar, pedir ayuda y la vía de disputa no llaman a la función de la apertura | La puerta, con su prueba con el freno puesto |
 | Un freno que abre | El freno solo tiene filas que cierran; abrir es una fila de apertura | La base |
 | Un nivel sin la evidencia que lo sostiene | Lo calcula solo la función de la base; la auditoría lo rehace | La base |
 | Que el servicio escriba en el libro de evidencia | Su rol no tiene permiso de escritura | La base, revisada por el verificador |
-| Evidencia positiva de algo sin firma | La función que la escribe exige autoría de un perfil | La puerta, con su prueba |
+| Evidencia de algo sin firma en el libro del nivel, positiva o negativa | La función que la escribe exige autoría de un perfil | La puerta, con su prueba |
+| Una puerta que responde distinto a una cuenta porque publicó sin firma | Las sanciones, los topes y los pedidos de lo sin firma viven en su fila reservada y solo se leen en la tanda o con la llave | La revisión de cada puerta, y una prueba que publica sin firma, la archiva y compara todo lo que esa cuenta ve antes y después |
+| Una marca que sube a alguien viniendo de quien no tiene nivel | La función que escribe la evidencia lee el nivel de quien marca | La base |
 | Un nivel, un guardián o un reporte a la vista de otra cuenta | Viven en `control`. Ninguna página tiene un hueco para ellos | La base y la prueba de las páginas |
 | Dos reportes de la misma cuenta sobre lo mismo | Índice único por persona y aporte | La base |
-| Un guardián que decide lo suyo, lo que reportó o un hilo donde habló | La función de la cola los excluye al leer y la puerta al decidir | La puerta, con su prueba |
-| Un guardián que es del personal | Dar el rol del personal revoca el nombramiento en la misma transacción | La puerta |
+| Un guardián que decide lo que reportó, o lo firmado suyo o de un hilo donde habló | La función de la cola los excluye al leer y la puerta al decidir. En lo sin firma no excluye por autoría | La puerta, con su prueba |
+| Lo sin firma restaurado por un solo guardián | Restaurar lo sin firma pide la decisión de dos guardianes distintos, o del equipo | La puerta |
+| Un guardián que es del personal | Dar el rol del personal revoca el nombramiento en la misma transacción, y el cálculo del nivel lo excluye | La puerta y la base |
+| Una cuenta en el repositorio público como guardián o personal | Las migraciones cargan la huella de un código, no la cuenta | La revisión de la solicitud |
 | Más nombramientos vigentes que el tope | La puerta traba el país y cuenta antes de nombrar | La puerta |
 | Una decisión de la cola sobre algo que ya se decidió | La puerta traba la raíz del hilo y revisa el estado | La puerta, con su prueba de dos conexiones |
-| Restaurar lo que su autor o una autoridad retiraron | Restaurar revisa el motivo | La puerta |
-| Una respuesta, una marca o una elección sobre algo oculto | La misma función de circulación de la etapa 2 | La base |
-| Lo oculto a la vista de la aplicación | Su texto pasa a lo reservado al ocultarse | La base |
+| Restaurar lo que salió para siempre | Restaurar solo lee `comunidad.texto_oculto`; lo de `comunidad.texto_retirado` no vuelve (CV332) | La base |
+| Lo oculto mostrado como «El autor retiró este texto» | El aporte tiene su estado de oculto, aparte del retiro | La base |
+| Una respuesta, una marca o una elección sobre algo oculto | La misma función de circulación de la etapa 2, que mira lo retirado y lo oculto | La base |
+| Lo oculto a la vista de la aplicación | Su texto pasa a `comunidad.texto_oculto` al ocultarse | La base |
+| Lo restaurado que vuelve a ocultarse por los reportes de antes | La suma cuenta solo los reportes posteriores a la última restauración | La puerta, con su prueba |
 | Una intervención del equipo sin registro | La única puerta del equipo que decide escribe el registro en la misma transacción | La puerta |
 | Una puerta del equipo para una cuenta sin el rol vigente | La puerta lo revisa | La puerta |
 | Algo firmado «Equipo Coddvisor» por una persona cualquiera | Solo tres caminos crean esa autoría, y el de responder exige el rol | La puerta |
 | El plazo del equipo menor o igual que el aviso de 12 horas | La puerta que lee el ajuste falla | La puerta (aprendizaje 12) |
-| Un texto borrado de lo reservado por otro motivo que el de menores | Una sola función borra, con un solo motivo | La base, revisada por el verificador |
+| Un texto borrado de lo reservado por otro motivo que el de menores | Una sola función borra, con un solo motivo. El borrado al vencer el plazo llega en 2032, con su propia regla | La base, revisada por el verificador |
+| Una respuesta del nombrado que no sale de circulación como las demás | Es un aporte, con su autoría | La base |
 | Una consecuencia sin plazo | Regla del catálogo: todo escalón tiene sus días | La base |
-| La cifra de la plata publicada con firma sin su confirmación escrita | La puerta exige la prueba cuando el freno la marcó | La puerta |
+| Una cifra de la plata publicada, con firma o sin ella, sin su confirmación escrita o la declaración de que no es suya | La puerta exige la prueba cuando el freno la marcó | La puerta |
 | Un ajuste que falta y deja pasar todo | Toda función que lee un ajuste falla si no está | La base (aprendizaje 12) |
 
 ## 18. Los números con que nace
@@ -1018,24 +1183,31 @@ están en la sección 6 y las consecuencias en la 12.
 | Ajuste | Nace en | Qué es |
 |---|---|---|
 | `dias_de_aviso_antes_de_cambiar_las_normas` | 15 | Días entre el aviso y el día en que rige una versión nueva |
-| `dias_de_cuenta_para_que_cuente_su_marca` | 7 | Antigüedad de la cuenta para que su «Me sirvió» sume a un nivel |
+| `edad_minima` | 18 | La edad para entrar (Código Civil, art. 42) |
+| `meses_de_guarda_de_la_aceptacion` | 66 | Cuánto se guarda la prueba de una aceptación después de olvidar a la persona, el mismo plazo de las responsabilidades |
+| `dias_de_ventana_constante`, `dias_de_ventana_de_confianza` | 30 y 90 | Las ventanas de los niveles |
+| `dias_de_ventana_de_consecuencias` | 90 | La ventana de las consecuencias; la de los derechos de autor es de 365 |
 | `porcentaje_para_sostener_el_nivel` | 60 | Cuánto del umbral pide sostener el nivel alto |
 | `dias_de_gracia_del_nivel` | 14 | Gracia antes de bajar un nivel |
 | `dias_sin_entrar_para_bajar` | 60 | Sin un día activo, el nivel alto baja solo |
 | `peso_para_ocultar` | 6 | La suma de pesos que oculta algo |
-| `reportes_restaurados_para_perder_peso` | 3 | En 90 días, para que el reporte pese 1 |
+| `reportes_restaurados_para_perder_peso` | 3 | En 90 días, para que el reporte deje de ocultar |
+| `reportes_sin_nivel_para_la_cola` | 3 | Reportes de cuentas «Nuevo» distintas que llevan algo a la cola, sin ocultarlo |
 | `horas_para_confirmar_un_peligro` | 12 | Plazo del equipo para «Pone en peligro» |
 | `dias_para_que_responda_el_autor` | 5 | En la vía de disputa |
-| `reclamos_por_publicacion` | 3 | Topes de la vía de disputa |
+| `reclamos_por_persona` y `reclamos_por_publicacion` | 1 y 3 | Topes de la vía de disputa, por correo confirmado o cuenta |
+| `dias_para_rectificar_por_pedido_notarial` | 7 | Ley 26775 |
 | `dias_para_revisar_lo_oculto` | 3 | Después pasa al equipo |
 | `pedidos_de_ayuda_por_mes` | 3 | Por cuenta, en 30 días |
-| `guardianes_nombrados_tope` | 7 | Primeros guardianes vigentes a la vez |
-| `dias_del_nombramiento` | 90 | Cuándo vence un nombramiento |
+| `pedidos_por_publicacion_sin_firma` | 2 | Los pedidos que se hacen con la llave |
+| `guardianes_nombrados_minimo` y `guardianes_nombrados_tope` | 3 y 7 | Primeros guardianes vigentes: sin el mínimo no se abre |
 | `guardianes_ganados_para_terminar` | 5 | Con tantos guardianes por nivel ganado, los nombramientos terminan |
+| `dias_para_revisar_los_nombramientos` | 180 | Si no hay guardianes ganados, la fundadora decide si renueva |
+| `dias_del_codigo_de_invitacion` | 7 | Cuánto sirve un código sin canjear |
+| `dias_de_sancion_de_lo_sin_firma` | según el escalón | Lo sin firma de esa cuenta no sale en su tanda |
 | `horas_para_que_responda_el_equipo` | 24 | Mayor que el aviso de 12 horas de la etapa 3 |
-| `meses_de_bloqueo` | 66 | Lo retirado y el lazo de lo sin firma, desde la publicación o la salida de circulación, lo más tarde |
-| `dias_para_borrar_el_documento_de_un_pedido` | 30 | La copia del documento de un pedido formal, después de cerrarlo |
-| `preguntas_de_guia_por_dia` | 20 | Topes del formulario de las guías, como hoy en el sitio (por confirmar el número del sitio) |
+| `meses_de_bloqueo` | 66 | Lo retirado, desde que salió de circulación; el lazo de lo sin firma de quien pidió que la olviden, desde que se publicó |
+| `preguntas_de_guia_por_dia` | 20 | Topes del formulario de las guías, como hoy en el sitio (por confirmar el número del sitio), y uno por IP |
 
 ## 19. Para crecer
 
@@ -1117,10 +1289,14 @@ más estricta de la ley sea la correcta**. Donde eso no alcanza, se dice.
   se alarga hasta la mitad más, 4 años y 6 meses (art. 83), y una suspensión
   suma hasta un año (art. 84). La acción civil prescribe en 2 años (Código
   Civil, art. 2001, numeral 4). El reglamento deja bloquear durante la
-  prescripción (art. III.2). Se cuenta desde lo último entre su publicación y
-  su salida de circulación: si un juez trata lo que sigue en línea como un
-  delito que no termina, el plazo correría desde que se retira (Código Penal,
-  art. 82).
+  prescripción (art. III.2). Un texto retirado se cuenta desde que salió de
+  circulación: si un juez trata lo que sigue en línea como un delito que no
+  termina, el plazo correría desde que se retira (Código Penal, art. 82). El
+  lazo de lo sin firma de quien pidió que la olviden se cuenta desde que se
+  publicó, porque N7 exige que el bloqueo tenga fin. **Queda un riesgo**: para
+  lo sin firma que sigue a la vista más de 66 meses, Coddvisor sería el único
+  a quien demandar si un juez cuenta el plazo desde el retiro. Se acepta: es
+  poco probable para un texto de hace más de cinco años.
 - **Denunciar por decisión propia el material sexual de menores**: sí. Denunciar
   es una facultad de cualquiera (Código Procesal Penal, art. 326.1), y
   guardarlo es delito, también si es escrito (Código Penal, art. 129-M). Si la
@@ -1141,6 +1317,15 @@ más estricta de la ley sea la correcta**. Donde eso no alcanza, se dice.
   empresa, y dice qué publicación.
 - **En qué plazo**: el de la orden. Si no dice, 3 días hábiles, el de los
   derechos de autor (D. Leg. 822, art. 212, según el D. Leg. 1724).
+- **El aviso de quien tiene los derechos de autor** no es la orden de una
+  autoridad: es lo que el D. Leg. 1724 pide atender para no responder por lo
+  que suben otros. Llega al representante de los términos, se verifica y se
+  retira en 3 días hábiles, con su propio motivo. El autor puede contestar, y
+  si lo hace, se restituye a los 5 días hábiles salvo que haya un proceso (art.
+  212). Quien reincide sigue su escalón de consecuencias (sección 12). Así se
+  cumplen las cuatro cosas que pide la ley: no ganar con la infracción,
+  retirar al saberlo, publicar el representante y tener una política contra
+  quien reincide (art. 210.2).
 - **Lo retirado** se guarda aparte, bloqueado, con el plazo de P2.
 - **No se avisa al autor** solo si la orden lo pide.
 - **La cuenta del año** dice el tipo de autoridad y el motivo, en totales, y
@@ -1154,7 +1339,8 @@ más estricta de la ley sea la correcta**. Donde eso no alcanza, se dice.
   aunque no tenga datos suyos (reglamento, art. 68.1).
 - **Cómo se comprueba que es la persona**: con la copia de su documento (art.
   63.1). Por los canales propios basta con la cuenta (art. 65.2), pero quien no
-  es miembro no tiene una. La copia se borra al cerrar el caso.
+  es miembro no tiene una. El pedido va por el correo del equipo, y la copia se
+  borra al cerrar el caso: la comunidad no la guarda (sección 7).
 - **Plazo**: 10 días hábiles para cancelar u oponerse (art. 69.3), con una
   prórroga justificada (art. 71.1).
 - **¿Es la comunidad una «fuente accesible al público»?** Puede serlo: el
@@ -1183,7 +1369,10 @@ más estricta de la ley sea la correcta**. Donde eso no alcanza, se dice.
   consentimiento va por escrito (art. 13.6). Las deudas, las multas y los
   problemas con SUNAT se tratan igual: la ley no los nombra, pero una opinión
   de la autoridad (032-2022, no obligatoria) trata como sensible lo que tiene
-  reserva tributaria. Es lo prudente, y el mismo freno los cubre.
+  reserva tributaria. Es lo prudente, y el mismo freno los cubre. Un rango
+  también lo es, y lo sin firma también, porque Coddvisor sabe de quién es: por
+  eso la confirmación se pide siempre que se cuenta la plata del negocio, con
+  firma o sin ella.
 - **El consentimiento**: escribir «acepto» (sección 5). Es un símbolo que la
   persona adopta para obligarse, o sea una firma electrónica (Ley 27269, art.
   1; su reglamento la define como firma simple, art. 1-A). El reglamento de
@@ -1363,11 +1552,17 @@ de abrir:
   orden escrita de un juez o de un fiscal» pasa a «…de un juez, de un fiscal o
   de la autoridad de datos personales», que puede fiscalizar (sección 20, P2).
 - **La tabla de textos de pantalla**: la casilla de la plata pasa a escribir
-  «acepto» (sección 5); «La empresa nombrada respondió» pasa a «Respondió
-  quien dice ser el nombrado. Coddvisor no lo comprobó» (sección 7); la
-  pantalla de entrar suma la casilla de la edad (sección 3); «Quitamos el
-  número de documento» pasa a proponer quitarlo (sección 5); «Respuesta de
-  otro dueño» pasa a «Respuesta de un miembro».
+  «acepto», con firma o sin ella, y suma «No es la plata de mi negocio»
+  (sección 5); «La empresa nombrada respondió» pasa a «Respondió quien dice
+  ser el nombrado. Coddvisor no lo comprobó» (sección 7); la pantalla de entrar
+  suma la casilla de la edad (sección 3); «Quitamos el número de documento»
+  pasa a proponer quitarlo (sección 5); «Sin firma no se nombra a nadie» pasa
+  a ser un aviso; «Respuesta de otro dueño» pasa a «Respuesta de un miembro».
+  La casilla «Lo que cuento lo viví y tengo cómo mostrarlo» sale de la versión
+  1 y vuelve con el formato de la experiencia (decisión 2).
+- **Términos, punto 3**: «Nombra a los primeros guardianes… Lo hace una sola
+  vez y con un tope» suma que su nombramiento termina cuando la comunidad
+  tiene los suyos (decisión 3).
 - **La versión 1** de normas y términos se fija con esos cambios.
 
 **[comunidad-etapa-1.md](comunidad-etapa-1.md)**: los guardianes los elige la
@@ -1376,37 +1571,57 @@ las guías lleva a la comunidad (decisión 6).
 
 **[comunidad-etapa-2.md](comunidad-etapa-2.md)**: la decisión h queda tomada
 (decisión 5), y la e, aceptada (sección 16). Su tercera solicitud suma la
-pantalla de las normas (sección 3).
+pantalla de las normas (sección 3). Con la decisión 5, una publicación firmada
+ya no lleva segundo espacio de rubro. Y los topes «con firma o sin ella» de la
+etapa 1 se cuentan en dos cuentas aparte (sección 5).
 
 **El aviso de privacidad de la comunidad**: los niveles y su libro, los
 reportes, los días activos para medir quién vuelve (en totales), las
 decisiones automáticas de los frenos y del nivel (reglamento, art. 6.1.8), el
-bloqueo de lo retirado con su plazo, la copia del documento de un pedido
-formal y la confirmación de la plata.
+bloqueo de lo retirado y de lo oculto con su plazo, la confirmación de la
+plata, el correo de quien reclama sin cuenta y la copia del documento de un
+pedido formal, que vive en el correo del equipo.
 
 **Las reglas**, cada una con su revisión automática, en la solicitud que la
 usa, y la aprobación de la fundadora:
 
 - **BD-16, `tablasDeControl`** suma `comunidad.aceptacion`,
   `comunidad.freno_de_escritura`, `comunidad.evidencia_de_nivel`,
-  `comunidad.reporte`, `comunidad.revision_de_lo_oculto`,
-  `comunidad.personal`, `comunidad.pedido_de_ayuda`,
-  `comunidad.intervencion`, `comunidad.reclamo` (la vía de disputa, con el
-  correo de quien reclama) y `comunidad.confirmacion_de_plata`. Cada una con
-  su porqué: la aplicación no las debe leer.
-- **BD-16, `tablasComunes`** suma `comunidad.respuesta_del_nombrado`, lo que se
-  fija debajo de una publicación.
+  `comunidad.nivel_de_la_persona`, `comunidad.reporte`,
+  `comunidad.revision_de_lo_oculto` (quién abrió qué en la cola),
+  `comunidad.texto_oculto`, `comunidad.personal`,
+  `comunidad.codigo_de_invitacion`, `comunidad.pedido_de_ayuda`,
+  `comunidad.intervencion` y `comunidad.reclamo` (la vía de disputa, con el
+  correo de quien reclama y su aceptación). Cada una con su porqué: la
+  aplicación no las debe leer. `comunidad.sin_firma` suma columnas: su
+  confirmación de la plata, su tope y sus sanciones.
+- **Las reglas de `comunidad.aporte`** (etapa 2), con su prueba:
+  - una autoría nueva, «el nombrado», para la respuesta fijada de la vía de
+    disputa, solo en el primer nivel y una por reclamo;
+  - un origen nuevo, «formulario de una guía», para la pregunta sin cuenta que
+    nace en la comunidad;
+  - lo del equipo puede tener origen «comunidad», solo por «responder como
+    equipo» (hoy `aporte_origen_y_autoria` no lo deja);
+  - lo sin firma puede ir en un espacio de rubro o de región, siempre sin caso
+    (cambia `aporte_sin_firma_en_un_tema`), y lo firmado ya no lleva segundo
+    espacio de rubro (decisión 5);
+  - un estado de oculto, con su motivo, aparte de `retirado_en`;
+  - las columnas de la formidable (la primera pregunta, el origen de lo que se
+    sabe y la pregunta que enlaza).
 - **Los catálogos nuevos**: `comunidad.version_de_normas`, `comunidad.nivel`,
   `comunidad.consecuencia`, `comunidad.freno`, `comunidad.tema_con_ley` y
   `comunidad.valor_del_tema` (de la formidable). Y una columna en
   `comunidad.espacio`: si recibe publicaciones.
 - **BD-05**: el rol de la comunidad lee `nucleo.parametro_legal`, como pidió la
   formidable, y sus tablas nuevas entran en `permisosPorTabla`.
-- **«Nada se borra», una segunda excepción.** La primera es `olvidar_perfil`,
-  porque lo pide la ley de datos. La segunda: una sola función borra un texto
-  de lo reservado, con un solo motivo, el material sexual de menores, porque
-  guardarlo es delito. La base sigue rechazando todo otro borrado en
-  `comunidad.texto_retirado`. Va en
+- **«Nada se borra»: tres excepciones, todas porque lo pide la ley.** La
+  primera ya existe: `olvidar_perfil`, por la ley de datos. La segunda llega
+  con esta etapa: una sola función borra un texto de lo reservado, con un solo
+  motivo, el material sexual de menores, porque guardarlo es delito. La
+  tercera llega en 2032, con el primer programa de fondo: borrar lo bloqueado
+  al vencer su plazo (reglamento, art. III.2), con su propia regla. La base
+  sigue rechazando todo otro borrado en `comunidad.texto_retirado` y en
+  `comunidad.texto_oculto`. CV332 no cambia: lo retirado no vuelve. Va en
   [02-base-de-datos.md](../bases/02-base-de-datos.md) con su prueba.
 
 ## 22. Lo que cuesta
@@ -1439,6 +1654,12 @@ En el ensayo de GitHub con un Postgres como el de Supabase (aprendizaje 13):
   los dos.
 - Se acepta una versión nueva de las normas mientras empieza a regir.
 - Se restaura algo mientras su autor lo retira: gana el retiro.
+- Dos guardianes restauran a la vez algo sin firma: cuenta como dos decisiones
+  solo si son de dos guardianes distintos.
+- Se oculta, se restaura, se vuelve a ocultar y su autora lo retira: nada
+  falla y nada se escribe dos veces en `comunidad.texto_retirado`.
+- Se canjea el mismo código de invitación desde dos cuentas a la vez: lo gana
+  una.
 - La tanda saca algo sin firma mientras un guardián decide que no sale.
 - La persona pide que la olviden mientras sube de nivel o mientras se le aplica
   una consecuencia: nada queda unido a su cuenta.
@@ -1453,11 +1674,56 @@ En el ensayo de GitHub con un Postgres como el de Supabase (aprendizaje 13):
   comunidad. Se lee del sitio en la solicitud del formulario.
 - **Los números de los niveles y de las consecuencias**: son supuestos. Se
   revisan con el primer mes de uso.
+- **Cuánto tarda en crecer la comunidad** si al comienzo solo suben a alguien
+  las marcas de los primeros guardianes. Si en el primer mes casi nadie llega a
+  «Constante», se revisa el umbral, no la regla.
 - **Si siete personas de afuera aceptan ser guardianes**, con una app de
   códigos en el celular.
 - **El tiempo del equipo** para lo que pone en peligro a alguien: se mide.
 - **Si un servicio de inteligencia artificial** llega a sumarse al freno: hoy no
   está, y si llega, se documenta antes (Ley 31814 y su reglamento).
+
+## Lo que cambió con la revisión independiente
+
+Antes de pedir que se una, un revisor que no partió de las conclusiones de esta
+sesión intentó romper el borrador contra las etapas 1 a 3, las normas, la
+formidable y las migraciones. Encontró 22 problemas, 7 graves. Todos quedaron
+corregidos arriba. Lo grave:
+
+- **Las sanciones por lo sin firma bajaban el nivel de la cuenta**, y el
+  servicio lee el nivel: un servicio con un error vería qué cuenta bajó el día
+  en que se archivó algo sin firma. Ahora lo sin firma tiene sus sanciones, su
+  tope y sus pedidos en lo reservado, y frena solo lo sin firma (secciones 5,
+  6 y 10).
+- **La cola le escondía a un guardián lo sin firma suyo**, y así lo delataba.
+  Ahora no excluye por autoría en lo sin firma, restaurarlo pide dos
+  guardianes, y lo que espera entra a la cola por tandas (sección 8).
+- **El pedido sobre un texto sin firma frenado viajaba con la cuenta.** Ahora
+  viaja con la llave (sección 5).
+- **Restaurar chocaba con CV332**, que no deja volver lo retirado, y con la
+  clave de `comunidad.texto_retirado`. Ahora lo oculto va a su propia tabla, y
+  lo retirado sigue sin volver (sección 13).
+- **Unas cuentas falsas que se marcaban entre sí compraban peso y la cola.**
+  Ahora solo suben a alguien las marcas de quien ya tiene nivel, como decidió
+  la formidable, y una cuenta nueva no oculta (secciones 6 y 8).
+- **El freno de emergencia apagaba también las defensas.** Ahora solo cierra
+  lo que crea contenido (decisión 4 y sección 4).
+- **La vía de disputa sin cuenta era un veto barato.** Ahora pide un código al
+  correo, guarda la respuesta como un aporte y su aceptación de las normas, y
+  dice qué pasa cuando no hay autor que conteste (sección 7).
+
+Lo demás: la decisión 5 se guarda como lo sin firma y no se calla al mostrar;
+el formulario de las guías y «responder como equipo» tienen su origen en la
+tabla, y lo de las guías no sale solo; la protección de los derechos de autor
+está completa; «Nada se borra» tiene tres excepciones dichas; los guardianes
+nombrados terminan cuando hay guardianes ganados y no en una fecha fija; el
+personal no puede ser guardián por nivel; la plata se confirma también sin
+firma y en rango; lo restaurado empieza de cero; los frenos ya no detienen a
+quien cuenta que es víctima; el propio número va al camino rápido; las
+pantallas dicen por qué un botón no sigue; los ajustes y las tablas que
+faltaban están en las secciones 18 y 21; el bloqueo de N7 tiene fin; el
+formato de la experiencia se dice como cambio de N2; y ni los guardianes ni el
+personal quedan en el repositorio público.
 
 ## 25. Las solicitudes de código que siguen
 
@@ -1474,16 +1740,20 @@ pueden ir en paralelo con él.
    que es una persona, los cupos, la cookie, la prueba al crear un negocio, la
    pantalla de las normas con la edad, el libro de aceptaciones y el catálogo
    de versiones, con una versión de prueba. El botón sigue escondido.
-2. **Lo que atiende Coddvisor**: el personal de la comunidad, el registro de
-   intervenciones, la página del equipo con su lista, «¿Hay un problema?» con
-   sus tres caminos y la vía de disputa, «Pedir ayuda», lo que sale de
-   circulación con su motivo, restaurar, lo que retira una autoridad, el
-   protocolo de menores con su cambio de regla, el pedido formal de un
-   derecho, el freno de emergencia y «responder como equipo».
+2. **Lo que atiende Coddvisor**: el personal de la comunidad con su código de
+   invitación, el registro de intervenciones, la página del equipo con su
+   lista, «¿Hay un problema?» con sus tres caminos y la vía de disputa (con el
+   código al correo y la autoría «el nombrado»), «Pedir ayuda», lo oculto
+   aparte de lo retirado con `comunidad.texto_oculto`, restaurar, lo que retira
+   una autoridad o un aviso de derechos de autor, el protocolo de menores con
+   su cambio de regla, el freno de emergencia que deja abiertas las defensas y
+   «responder como equipo».
 3. **La comunidad se cuida sola**: el libro de evidencia, los niveles con su
-   auditoría, los reportes con peso, la cola de lo oculto, los guardianes y
-   sus nombramientos, la revisión de lo sin firma, las consecuencias y sus
-   avisos.
+   auditoría, los reportes con peso, la cola de lo oculto, los guardianes con
+   su código y sus nombramientos, la revisión de lo sin firma, lo sin firma en
+   su fila reservada (sanciones, tope y pedidos), las consecuencias y sus
+   avisos. Con una prueba que publica sin firma, la archiva y compara todo lo
+   que esa cuenta ve antes y después.
 4. **Los frenos**: el catálogo, los ocho frenos de la sección 5, la
    confirmación de la plata, los topes por nivel y «Pedir que lo vea una
    persona».
@@ -1491,8 +1761,10 @@ pueden ir en paralelo con él.
    pregunta primero, el origen y la fecha con su catálogo, el permiso para
    leer `nucleo.parametro_legal`, la línea del micrófono, las normas dentro de
    la conversación y la marca de las respuestas.
-6. **El formulario de las guías en la comunidad**, y su enlace en el sitio, con
-   el ajuste del sitio apagado.
+6. **El formulario de las guías en la comunidad**, con su origen nuevo en
+   `comunidad.aporte`, y su enlace en el sitio, con el ajuste del sitio
+   apagado. Lleva también la decisión 5: lo sin firma en los espacios de rubro
+   y de región, y lo firmado sin segundo espacio.
 7. **Los textos de la versión 1**: las normas, los términos, el aviso de
    privacidad de la comunidad y los textos de pantalla, con los cambios de la
    sección 21 y el visto bueno de Dante; y la carga de la UIT y de la
