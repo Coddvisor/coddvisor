@@ -1424,7 +1424,7 @@ En este orden. Lo que puede cambiar la estructura va primero.
     |---|---|
     | El tope de gasto de Supabase | Queda como está, encendido; se decide antes de abrir (punto 14) |
     | A nombre de quién opera Talento | Solo de la empresa ya inscrita, nunca de una persona ni de una empresa en trámite |
-    | El correo | Sin decidir: la fundadora pidió investigar cómo avisar sin costo y que la gente vuelva seguido |
+    | Cómo se avisa | Lo menos posible y solo lo que sirve: los avisos dentro de la aplicación, las notificaciones del celular (gratis en Android y en iPhone) y un correo mínimo por Amazon SES, para la constancia de la entrevista y del resultado, los avisos que obliga la ley y quien no acepta las notificaciones. Sin WhatsApp pagado: la invitación a entrevista y el recordatorio al negocio van por notificación y por correo. Para crecer sin costo: compartir cada aviso por WhatsApp, un cartel con QR para la vitrina, Google para empleos y un canal de WhatsApp con un resumen publicado a mano (punto 17) |
     | El celular del negocio | WhatsApp que envía el dueño, SMS de Google si no tiene, y el equipo como último recurso (punto 11) |
     | Los datos personales | Un contacto y un suplente desde que Talento abra, sin llamarlos «Oficial» hasta que la ley lo pida y tengan la formación acreditada |
     | La copia continua de la base | No por Talento; con 7 días cuando pague el primer cliente del ERP, y «a más tardar en 8 días» en la promesa al olvidar |
@@ -1432,3 +1432,38 @@ En este orden. Lo que puede cambiar la estructura va primero.
     | La línea de representante legal | No se muestra; el cotejo se usa por dentro («Verificación del negocio») |
     | El libro de reclamaciones | Se enlaza desde que Talento abra a negocios, con el libro arreglado (punto 2) |
     | El registro de postulantes de cada negocio | Talento le da el texto listo y le avisa con su primera postulación y a los 30 días, guardando la fecha de cada aviso, sin bloquear la publicación. Las condiciones para negocios llevan la cláusula de encargo, y Coddvisor avisa antes de cambiar un proveedor que toque postulaciones |
+17. **Talento será una aplicación para Android y iPhone**, como dijo la
+    fundadora el 30-nov-2026 al decidir cómo se avisa. Lo que eso implica, y
+    se decide antes de construir:
+    - **Las notificaciones del celular son gratis** en las dos (los servicios
+      de Google y de Apple no cobran por mensaje), y en el iPhone llegan sin
+      que la persona tenga que agregar nada a su pantalla. Igual piden
+      permiso: se pide después de la primera postulación o del primer aviso,
+      nunca al abrir, y cada propósito lleva su propio permiso (DS
+      016-2024-JUS).
+    - **Las tiendas cobran y piden la empresa.** Publicar en la tienda de
+      Apple cuesta 99 USD al año y en la de Google, 25 USD una sola vez; las
+      dos piden, para una empresa, su número de registro internacional
+      (D-U-N-S). Encaja con que Talento opere solo a nombre de la empresa
+      inscrita. Cifras por confirmar al registrarse; nada se contrata sin que
+      la fundadora lo pida.
+    - **Las tiendas tienen sus reglas**: borrar la cuenta desde la misma
+      aplicación, declarar qué datos se recogen y pasar su revisión antes de
+      cada versión.
+    - **Las páginas web siguen haciendo falta.** Google para empleos lee
+      páginas, y quien recibe un aviso compartido por WhatsApp tiene que
+      poder verlo sin instalar nada. La aplicación y las páginas usan el
+      mismo servicio y la misma base.
+    - **Cómo se construye**: una página instalable, la misma envuelta en una
+      aplicación, o una aplicación hecha para celular. La arquitectura de
+      Coddvisor dejó abierta esa misma elección para la caja
+      (`arquitectura/research_notes/Arquitectura fundacional de
+      Coddvisor/consistencia.md`, vacío 5), y conviene decidirla una sola
+      vez para las dos.
+    - **La meta que mide si los avisos sirven**: que al menos 6 de cada 10
+      postulaciones reciban una respuesta de una persona antes del cierre
+      automático, que no cuenta como respuesta. Se mide con totales de las
+      tablas de Talento, sin rastreadores de terceros ni píxeles en el correo.
+    - **La regla pública contra las copias falsas**, repetida en la
+      aplicación, el canal y cada correo: «Coddvisor Talento nunca le pide
+      dinero ni le escribe primero por WhatsApp».
