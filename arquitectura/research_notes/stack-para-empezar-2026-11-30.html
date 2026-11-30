@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El stack para empezar</title>
+<meta name="description" content="La lista de stack propuesta, revisada contra la investigación y las mediciones del 30-nov-2026, y el stack recomendado para empezar Coddvisor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Copia de respaldo de marca/colores.css (30-nov-2026), para que este archivo se vea
+   bien abierto suelto. Si marca/colores.css carga (enlace de abajo), manda él. */
+:root {
+  --cobalto: #0B1841; --ambar: #FF8F1F; --azul-real: #1554E0; --celeste: #2CB7F5;
+  --ambar-tostado: #B05008; --celeste-oscuro: #0A86C7; --hielo: #E3F5FE;
+  --tinta: #0B1841; --texto-2: #3A476B; --texto-3: #5B6785; --borde-fuerte: #A7B0C6; --borde: #D9DFEC;
+  --superficie: #EEF1F7; --fondo: #F7F9FC; --tarjeta: #FFFFFF; --blanco: #FFFFFF;
+  --correcto: #0B6B41; --correcto-fondo: #DDF3E8; --aviso: #5C4300; --aviso-fondo: #FFF1C2;
+  --error: #C4203F; --error-fondo: #FDE8EC;
+  --enlace: var(--azul-real); --resalte: var(--azul-real);
+  --boton: var(--ambar); --boton-texto: var(--cobalto); --boton-2: var(--hielo); --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22; --aviso: #FFE08A; --aviso-fondo: #2A2410;
+    --error: #FF9CAE; --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste); --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+</style>
+<link rel="stylesheet" href="../../marca/colores.css">
+<style>
+/* Papeles propios de esta página, todos tomados de los de marca. */
+:root {
+  --fuente: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgb(11 24 65 / 6%), 0 4px 16px rgb(11 24 65 / 6%);
+  --franja-fondo: var(--cobalto);
+  --franja-texto: var(--blanco);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fondo); color: var(--tinta);
+  font: 400 17px/1.55 var(--fuente);
+}
+a { color: var(--enlace); }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+.envoltura { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+section { padding: 40px 0 8px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: clamp(1.45rem, 3.2vw, 1.9rem); margin-bottom: 6px; }
+h3 { font-size: 1.08rem; }
+.lead { color: var(--texto-2); margin: 0 0 22px; max-width: 72ch; }
+.etiqueta-seccion { font: 700 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--resalte); margin-bottom: 10px; display: block; }
+
+/* Franja superior */
+.franja { background: var(--franja-fondo); color: var(--franja-texto); padding: 44px 0 36px; position: relative; overflow: hidden; }
+.franja::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(90deg, var(--cobalto) 0 14%, var(--azul-real) 14% 28%, var(--celeste-oscuro) 28% 42%, var(--celeste) 42% 57%, var(--hielo) 57% 71%, var(--ambar-tostado) 71% 85%, var(--ambar) 85%); }
+.marca { font: 700 .8rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.marca b { color: var(--ambar); }
+.franja h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin: 14px 0 12px; }
+.franja p { margin: 0; max-width: 64ch; color: rgb(255 255 255 / 86%); font-size: 1.08rem; }
+.franja .fecha { margin-top: 16px; font: 400 .85rem var(--mono); color: rgb(255 255 255 / 70%); }
+
+/* Veredicto */
+.veredicto { background: var(--tarjeta); border: 1px solid var(--borde); border-left: 6px solid var(--ambar); border-radius: var(--radio); padding: 20px 22px; box-shadow: var(--sombra); font-size: 1.12rem; }
+.veredicto strong { color: var(--tinta); }
+.cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; }
+.cifra .n { font: 700 2.1rem/1 var(--fuente); display: block; }
+.cifra .t { color: var(--texto-2); font-size: .92rem; display: block; margin-top: 6px; }
+.cifra.ambar .n { color: var(--ambar-tostado); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .cifra.ambar .n { color: var(--ambar); } }
+
+/* Estados: siempre con símbolo y texto */
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 700 .78rem/1.3 var(--fuente); white-space: nowrap; }
+.chip .s { font-family: var(--mono); font-weight: 700; }
+.queda { background: var(--correcto-fondo); color: var(--correcto); }
+.condicion { background: var(--aviso-fondo); color: var(--aviso); }
+.cambia { background: var(--boton-2); color: var(--boton-2-texto); }
+.espera { background: var(--superficie); color: var(--texto-2); border: 1px solid var(--borde); }
+.falta { background: var(--tarjeta); color: var(--ambar-tostado); border: 1px solid var(--ambar); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .falta { color: var(--ambar); } }
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+
+/* Tarjetas de la lista */
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sombra); }
+.tarjeta header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.tarjeta .pide { color: var(--texto-3); font-size: .85rem; margin-top: 2px; }
+.tarjeta p { margin: 0; }
+.tarjeta .por { color: var(--texto-2); font-size: .95rem; }
+.tarjeta .ev { margin-top: auto; font: 400 .78rem/1.4 var(--mono); color: var(--texto-3); border-top: 1px dashed var(--borde); padding-top: 8px; }
+.tarjeta.falta-b { border-style: dashed; border-color: var(--borde-fuerte); }
+.cambio { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.cambio .de { text-decoration: line-through; color: var(--texto-3); font-weight: 500; }
+.cambio .flecha { color: var(--texto-3); }
+
+/* Diagrama */
+.mapa { display: grid; grid-template-columns: 1.15fr auto .8fr auto 1.25fr; align-items: stretch; gap: 0; }
+.zona { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; box-shadow: var(--sombra); }
+.zona h3 { font-size: .8rem; font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); margin-bottom: 10px; }
+.caja-d { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--fondo); }
+.caja-d:last-child { margin-bottom: 0; }
+.caja-d b { display: block; }
+.caja-d span { color: var(--texto-2); font-size: .88rem; display: block; }
+.caja-d.clave { border-color: var(--ambar); border-width: 2px; }
+.flecha-d { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 8px; color: var(--texto-3); font: 400 .74rem/1.3 var(--mono); text-align: center; min-width: 92px; }
+.flecha-d .linea { font-size: 1.6rem; color: var(--resalte); line-height: 1; }
+.flecha-d .v { display: none; }
+
+/* Gráfico de barras */
+.grafico { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); }
+.fila-g { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; margin: 14px 0; }
+.fila-g .nombre b { display: block; }
+.fila-g .nombre span { color: var(--texto-3); font: 400 .78rem var(--mono); }
+.pista { position: relative; height: 44px; }
+.barra { display: flex; height: 100%; border-radius: 8px; overflow: hidden; }
+.seg { height: 100%; border-right: 2px solid var(--tarjeta); display: flex; align-items: center; justify-content: center; font: 700 .74rem var(--mono); overflow: hidden; white-space: nowrap; }
+.seg:last-child { border-right: 0; }
+.s-motor { background: var(--grafico-hoy); color: var(--cobalto); }
+.s-comp { background: var(--grafico); color: var(--blanco); }
+.s-datos { background: var(--texto-3); color: var(--tarjeta); }
+.s-resto { background: var(--borde-fuerte); color: var(--tinta); }
+.tope { position: absolute; top: -8px; bottom: -8px; border-left: 2px dashed var(--error); }
+.tope span { position: absolute; top: -20px; right: 6px; font: 700 .72rem var(--mono); color: var(--error); white-space: nowrap; }
+.eje { display: grid; grid-template-columns: 150px 1fr; gap: 12px; color: var(--texto-3); font: 400 .72rem var(--mono); }
+.eje .marcas { display: flex; justify-content: space-between; }
+.claves { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: .88rem; color: var(--texto-2); }
+.claves i.tope-clave { width: 0; height: 14px; border-left: 2px dashed var(--error); border-radius: 0; margin-right: 10px; }
+.claves i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.notas-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.nota { background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: 12px; font-size: .92rem; }
+.nota b { display: block; font-size: 1.25rem; }
+
+/* Lista final */
+.capas { display: grid; gap: 10px; }
+.capa { display: grid; grid-template-columns: 190px 1fr auto; gap: 14px; align-items: center; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 12px 16px; }
+.capa .c { font: 700 .76rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); }
+.capa .p b { display: block; }
+.capa .p span { color: var(--texto-2); font-size: .9rem; }
+.capa .chip { justify-self: start; }
+
+/* Opciones */
+.opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.opcion { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; }
+.opcion.recomendada { border: 2px solid var(--ambar); }
+.opcion ul { margin: 10px 0 0; padding-left: 20px; }
+.opcion li { margin: 4px 0; }
+.sello { display: inline-block; background: var(--boton); color: var(--boton-texto); font: 700 .74rem/1 var(--mono); padding: 6px 10px; border-radius: 999px; margin-bottom: 8px; }
+
+/* Pasos */
+.pasos { counter-reset: paso; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.pasos li { counter-increment: paso; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px 14px 62px; position: relative; }
+.pasos li::before { content: counter(paso); position: absolute; left: 16px; top: 13px; width: 32px; height: 32px; border-radius: 50%; background: var(--cobalto); color: var(--blanco); display: grid; place-items: center; font: 700 .95rem var(--mono); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .pasos li::before { background: var(--azul-real); } }
+.pasos li b { display: block; }
+.pasos li span { color: var(--texto-2); font-size: .95rem; }
+
+footer { margin: 48px 0 0; padding: 24px 0 40px; border-top: 1px solid var(--borde); color: var(--texto-3); font-size: .88rem; }
+footer p { margin: 6px 0; max-width: 80ch; }
+
+/* Teléfono */
+@media (max-width: 860px) {
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mapa { grid-template-columns: 1fr; }
+  .flecha-d { flex-direction: row; gap: 8px; padding: 10px 0; min-width: 0; }
+  .flecha-d .h { display: none; }
+  .flecha-d .v { display: inline; }
+  .notas-g { grid-template-columns: 1fr; }
+  .opciones { grid-template-columns: 1fr; }
+  .capa { grid-template-columns: 1fr; gap: 6px; }
+  .fila-g, .eje { grid-template-columns: 1fr; }
+  .eje > :first-child { display: none; }
+  .tope span { display: none; }
+}
+@media (max-width: 420px) { .rejilla { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="franja">
+  <div class="envoltura">
+    <div class="marca">Codd<b>v</b>isor</div>
+    <h1>El stack para empezar</h1>
+    <p>Su lista de once herramientas, revisada contra la investigación y las mediciones del 30 de noviembre de 2026. Qué se queda, qué cambia, qué falta y por qué.</p>
+    <div class="fecha">30-nov-2026 &nbsp;|&nbsp; Rama investigacion/stack</div>
+  </div>
+</header>
+
+<main class="envoltura">
+
+<section>
+  <span class="etiqueta-seccion">En una frase</span>
+  <div class="veredicto">
+    Su lista es un buen stack para una <strong>aplicación web que siempre tiene internet</strong>. Coddvisor necesita además una <strong>caja que venda 72 horas sin red</strong>, y eso no está en la lista. Además, tres piezas chocan con lo que ya está construido en el repositorio.
+  </div>
+  <div class="cifras">
+    <div class="cifra"><span class="n">5</span><span class="t">piezas se quedan tal cual</span></div>
+    <div class="cifra"><span class="n">3</span><span class="t">se quedan con una condición</span></div>
+    <div class="cifra"><span class="n">4</span><span class="t">cambian o esperan</span></div>
+    <div class="cifra ambar"><span class="n">6</span><span class="t">piezas indispensables que faltan</span></div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Su lista, pieza por pieza</span>
+  <h2>Doce decisiones, una por tarjeta</h2>
+  <p class="lead">Node.js y «Express o Hono» van separados porque se deciden distinto. Cada tarjeta dice de dónde sale la evidencia: medido en <code>bench/</code>, leído en el repositorio o en npm, o visto en un extracto.</p>
+  <div class="leyenda">
+    <span class="chip queda"><span class="s">✓</span>Se queda</span>
+    <span class="chip condicion"><span class="s">!</span>Se queda con una condición</span>
+    <span class="chip cambia"><span class="s">↻</span>Cambia</span>
+    <span class="chip espera"><span class="s">‖</span>Espera</span>
+  </div>
+  <div class="rejilla">
+
+    <article class="tarjeta">
+      <header><div><h3>TypeScript</h3><div class="pide">El lenguaje de todo</div></div><span class="chip queda"><span class="s">✓</span>Se queda</span></header>
+      <p class="por">El mismo cálculo de precios e impuestos corre en la caja sin red y en el servidor. Los tipos atrapan casi todos los errores de compilación que comete la IA (inteligencia artificial).</p>
+      <div class="ev">Leído en el repo; estudio de 2025 en extracto</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>Node.js</h3><div class="pide">Dónde corre el servidor</div></div><span class="chip cambia"><span class="s">↻</span>Cambia</span></header>
+      <div class="cambio"><span class="de">Node.js en un contenedor</span><span class="flecha">→</span><span>Edge Functions de Supabase hoy; Node como salida</span></div>
+      <p class="por">Un servidor Node siempre encendido es gasto nuevo. Las Edge Functions vienen en el plan Pro, en São Paulo. El código ya corre igual en Node: sus pruebas pasan en Node en cada cambio.</p>
+      <div class="ev">Leído en el repo (decisión del 26-nov)</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>Express o Hono</h3><div class="pide">El enrutador de las peticiones</div></div><span class="chip condicion"><span class="s">!</span>Hono, si hace falta</span></header>
+      <div class="cambio"><span class="de">Express</span><span class="flecha">→</span><span>Hono, solo cuando las rutas crezcan</span></div>
+      <p class="por">Hono trabaja con Request y Response, como el servicio de hoy. Corre en Deno, Node, Bun y Cloudflare, y no tiene dependencias. Express solo vive en Node y trae 28 dependencias directas.</p>
+      <div class="ev">Leído en npm: hono 4.13.23, express 5.3.0</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>PostgreSQL</h3><div class="pide">La base de datos</div></div><span class="chip queda"><span class="s">✓</span>Se queda</span></header>
+      <p class="por">PostgreSQL 17 en Supabase Pro, en São Paulo. Un negocio nunca ve datos de otro: lo impide la base con seguridad por fila y el portero. Nunca en una réplica de lectura: ahí el portero no corre.</p>
+      <div class="ev">Leído en el repo; réplicas, extracto de la documentación de PostgreSQL</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>Docker</h3><div class="pide">Empaquetar el servidor</div></div><span class="chip espera"><span class="s">‖</span>Espera</span></header>
+      <p class="por">Hoy no hay contenedor que empaquetar. Docker ya se usa donde sirve: en la revisión automática, para ensayar migraciones y armar la función. Vuelve si el motor se muda a un servidor propio.</p>
+      <div class="ev">Leído en sistema/dependencias.md</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>Drizzle ORM</h3><div class="pide">Hablar con la base desde el código</div></div><span class="chip cambia"><span class="s">↻</span>Cambia</span></header>
+      <div class="cambio"><span class="de">Drizzle ORM</span><span class="flecha">→</span><span>postgres.js con SQL (el lenguaje de la base) escrito a mano</span></div>
+      <p class="por">Un ORM (traductor de objetos a tablas) esconde la consulta. Aquí cada consulta pasa por el portero y la seguridad por fila, y se revisa a la vista (regla SV-01). Si escribir SQL llega a doler, se evalúa un constructor de consultas.</p>
+      <div class="ev">Leído en sistema/dependencias.md</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>Better Auth</h3><div class="pide">Entrar al sistema</div></div><span class="chip cambia"><span class="s">↻</span>Cambia</span></header>
+      <div class="cambio"><span class="de">Better Auth</span><span class="flecha">→</span><span>Supabase Auth, que ya está hecho</span></div>
+      <p class="por">La entrada con Google, correo, segundo paso y contraseñas filtradas ya funciona y tiene pruebas. Cambiarla no suma nada hoy. Better Auth queda como salida si algún día se deja Supabase.</p>
+      <div class="ev">Leído en el repo; better-auth 1.7.29 en npm</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>React</h3><div class="pide">Las pantallas</div></div><span class="chip condicion"><span class="s">!</span>Con condición</span></header>
+      <div class="cambio"><span>Se escribe en React</span><span class="flecha">→</span><span>se arma con Preact 11</span></div>
+      <p class="por">Una línea de configuración cambia el motor. El código, las librerías y el talento siguen siendo de React. La pantalla de la oficina pasa de 133 a 75 KiB (kibibytes) comprimidos, con todo funcionando igual.</p>
+      <div class="ev">Medido en bench/pantallas/oficina</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>React Hook Form</h3><div class="pide">Formularios</div></div><span class="chip queda"><span class="s">✓</span>Se queda</span></header>
+      <p class="por">Validó y envió el formulario igual con React y con Preact. Pesa 35 KiB sin comprimir. No hace falta sumar otro validador.</p>
+      <div class="ev">Medido: react-hook-form 7.92.0</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>TanStack Query</h3><div class="pide">Pedir datos al servidor</div></div><span class="chip queda"><span class="s">✓</span>En la oficina</span></header>
+      <p class="por">Ideal para la oficina, que lee de <code>/api</code>. En la caja no: allí los datos salen de la base del teléfono, no de internet.</p>
+      <div class="ev">Medido: @tanstack/react-query 5.108.4</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>shadcn/ui con Tailwind</h3><div class="pide">Componentes y estilos</div></div><span class="chip condicion"><span class="s">!</span>Con condición</span></header>
+      <p class="por">Sí, si Tailwind toma los colores de marca por su papel: <code>bg-boton</code>, nunca <code>bg-orange-500</code> (regla EX-17). El CSS (hoja de estilos) de una pantalla pesó 2.4 KiB. Ojo: tailwind-merge pesa 28 KiB y es opcional.</p>
+      <div class="ev">Medido: tailwindcss 4.3.5 y Radix (lo que usa shadcn)</div>
+    </article>
+
+    <article class="tarjeta">
+      <header><div><h3>Zustand</h3><div class="pide">Estado de la pantalla</div></div><span class="chip queda"><span class="s">✓</span>Se queda</span></header>
+      <p class="por">Pesa 0.6 KiB y funcionó igual con Preact. Sirve para lo que vive solo en la pantalla: el local elegido, el carrito en curso.</p>
+      <div class="ev">Medido: zustand 5.1.0</div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Lo que falta</span>
+  <h2>Seis piezas sin las que la caja no vende sin red</h2>
+  <p class="lead">La lista no tiene ninguna pieza para trabajar sin internet. Estas seis ya están decididas o propuestas en el repositorio y en la investigación.</p>
+  <div class="rejilla">
+    <article class="tarjeta falta-b">
+      <header><h3>SQLite en el teléfono</h3><span class="chip falta"><span class="s">+</span>Falta</span></header>
+      <p class="por">SQLite oficial en WebAssembly, en un Worker, con opfs-sahpool. Busca una prenda entre 5,000 en 1 ms. Cobrar tarda 99 ms con WAL (registro de escritura anticipada).</p>
+      <div class="ev">Medido con la CPU (procesador) a un cuarto</div>
+    </article>
+    <article class="tarjeta falta-b">
+      <header><h3>La opción que no borra</h3><span class="chip falta"><span class="s">+</span>Falta</span></header>
+      <p class="por"><code>preserveOnInitFailure: true</code>. Sin ella, un solo error al arrancar borró 100 de 100 ventas. Con ella, no se perdió ninguna.</p>
+      <div class="ev">Medido en bench/sqlite/arranque.mjs</div>
+    </article>
+    <article class="tarjeta falta-b">
+      <header><h3>PWA y Service Worker</h3><span class="chip falta"><span class="s">+</span>Falta</span></header>
+      <p class="por">La PWA (página web instalable) se instala desde un enlace y abre sin red. El Service Worker guarda la aplicación en el teléfono.</p>
+      <div class="ev">Requisito del proyecto</div>
+    </article>
+    <article class="tarjeta falta-b">
+      <header><h3>Sincronización propia</h3><span class="chip falta"><span class="s">+</span>Falta</span></header>
+      <p class="por">Subida: el contrato de comandos sellados, ya en borrador. Bajada: con un contador por negocio. Una secuencia común pierde cambios en silencio.</p>
+      <div class="ev">Leído en el repo; PostgreSQL en extracto</div>
+    </article>
+    <article class="tarjeta falta-b">
+      <header><h3>Vite</h3><span class="chip falta"><span class="s">+</span>Falta</span></header>
+      <p class="por">Arma las pantallas y hace el cambio de React a Preact con una línea. Sin servidor que arme páginas.</p>
+      <div class="ev">Decisión de la investigación</div>
+    </article>
+    <article class="tarjeta falta-b">
+      <header><h3>Supabase y Cloudflare</h3><span class="chip falta"><span class="s">+</span>Falta</span></header>
+      <p class="por">Supabase: la base, la entrada, las colas (pgmq) y las tareas programadas, en São Paulo. Cloudflare: reparte las pantallas gratis y manda <code>/api</code> a São Paulo.</p>
+      <div class="ev">Leído en el repo (ya en main)</div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Cómo encaja todo</span>
+  <h2>Del mostrador a São Paulo</h2>
+  <p class="lead">La caja vende sola. Cuando hay red, sube sus ventas y baja los cambios por una sola puerta. La pieza clave está en ámbar.</p>
+  <div class="mapa" role="img" aria-label="La caja y la oficina hablan con Cloudflare, que manda /api a la función de Supabase en São Paulo, que usa PostgreSQL y las colas hacia SUNAT y WhatsApp.">
+    <div class="zona">
+      <h3>En la tienda</h3>
+      <div class="caja-d clave"><b>Caja en el teléfono</b><span>Pantallas en React, armadas con Preact. Funciona sin red.</span></div>
+      <div class="caja-d clave"><b>SQLite en un Worker</b><span>Catálogo, existencias y ventas. Cola de comandos sellados.</span></div>
+      <div class="caja-d"><b>Oficina en el navegador</b><span>React Hook Form, TanStack Query, shadcn/ui.</span></div>
+    </div>
+    <div class="flecha-d"><span class="linea h">⇄</span><span class="linea v">⇅</span><span>sube ventas<br>baja cambios</span></div>
+    <div class="zona">
+      <h3>Reparto</h3>
+      <div class="caja-d"><b>Cloudflare</b><span>Archivos fijos gratis. El Worker manda /api a São Paulo.</span></div>
+    </div>
+    <div class="flecha-d"><span class="linea h">→</span><span class="linea v">↓</span><span>/api</span></div>
+    <div class="zona">
+      <h3>São Paulo, en Supabase</h3>
+      <div class="caja-d"><b>Edge Function</b><span>La ventanilla. TypeScript con Request y Response; Hono si crece.</span></div>
+      <div class="caja-d"><b>PostgreSQL 17</b><span>Portero y seguridad por fila. postgres.js y SQL a mano.</span></div>
+      <div class="caja-d"><b>Colas y tareas</b><span>pgmq y pg_cron. Comprobantes a SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) y avisos por WhatsApp.</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Medido</span>
+  <h2>Lo que pesa una pantalla de la oficina con su stack</h2>
+  <p class="lead">Una pantalla con formulario, lista, diálogo, selector, íconos y estado, con las mismas librerías de su lista. Se armó dos veces: con React 19.3.1 y con Preact 11.2.0. Las dos pasaron las mismas pruebas en Chromium.</p>
+  <div class="grafico">
+    <div class="eje"><span></span><span>JavaScript minificado, sin comprimir (KiB)</span></div>
+    <div class="fila-g">
+      <div class="nombre"><b>Con React</b><span>417 KiB, 133 comprimido</span></div>
+      <div class="pista">
+        <div class="barra" style="width: 99.2%" aria-label="Con React: motor 217, componentes 92, formularios y datos 70, resto 36 KiB">
+          <div class="seg s-motor" style="width: 52.3%">217</div>
+          <div class="seg s-comp" style="width: 22.2%">92</div>
+          <div class="seg s-datos" style="width: 16.8%">70</div>
+          <div class="seg s-resto" style="width: 8.7%">36</div>
+        </div>
+        <div class="tope" style="left: 71.4%"><span>EX-20: unos 300</span></div>
+      </div>
+    </div>
+    <div class="fila-g">
+      <div class="nombre"><b>Con Preact</b><span>219 KiB, 75 comprimido</span></div>
+      <div class="pista">
+        <div class="barra" style="width: 52.1%" aria-label="Con Preact: motor 25, componentes 88, formularios y datos 69, resto 35 KiB">
+          <div class="seg s-motor" style="width: 11.5%">25</div>
+          <div class="seg s-comp" style="width: 40.5%">88</div>
+          <div class="seg s-datos" style="width: 31.8%">69</div>
+          <div class="seg s-resto" style="width: 16.2%">35</div>
+        </div>
+        <div class="tope" style="left: 71.4%"></div>
+      </div>
+    </div>
+    <div class="eje"><span></span><span class="marcas"><span>0</span><span>105</span><span>210</span><span>315</span><span>420</span></span></div>
+    <div class="claves">
+      <span><i class="s-motor"></i>Motor de pantallas</span>
+      <span><i class="s-comp"></i>Componentes (Radix, lo que usa shadcn/ui)</span>
+      <span><i class="s-datos"></i>Formularios y datos (React Hook Form, TanStack Query)</span>
+      <span><i class="s-resto"></i>Resto: tailwind-merge 28, íconos 4, cva y clsx 1, Zustand 0.6, propio 2</span>
+      <span><i class="tope-clave"></i>Línea punteada: EX-20, unos 300 KiB por pantalla</span>
+    </div>
+    <div class="notas-g">
+      <div class="nota"><b>198 KiB menos</b>Sin comprimir. La diferencia es el motor: 217 KiB con React, 25 con Preact. Lo demás pesa casi lo mismo.</div>
+      <div class="nota"><b>Funciona igual</b>Diálogo, selector, validación, guardado y lista actualizada: pasaron con los dos motores, sin errores.</div>
+      <div class="nota"><b>120 ms antes</b>En la pantalla de la caja, con la CPU a un cuarto, la lista apareció en 450 ms con Preact y 571 con React.</div>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:14px">EX-20 pide «unos 300 KiB» de JavaScript por pantalla y no dice si es comprimido. Si es sin comprimir, la versión con React ya se pasa con una sola pantalla.</p>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">La decisión de fondo</span>
+  <h2>¿React o React armado con Preact?</h2>
+  <p class="lead">Es la única decisión de pantallas que importa. El resto de la lista funciona igual con las dos.</p>
+  <div class="opciones">
+    <div class="opcion recomendada">
+      <span class="sello">Recomendado</span>
+      <h3>Escribir React, armar con Preact</h3>
+      <ul>
+        <li>75 KiB comprimidos por pantalla; cumple EX-20 aun sin comprimir.</li>
+        <li>Abre unos 120 ms antes en un teléfono modesto.</li>
+        <li>Quien sabe React programa desde el primer día. La IA también.</li>
+        <li>Riesgo: no existen <code>useActionState</code>, <code>useOptimistic</code> ni <code>useFormStatus</code>, y <code>useTransition</code> no marca «pendiente». Se escribe la regla y TypeScript atrapa lo que falta.</li>
+        <li>Salida: quitar una línea de Vite y queda React puro.</li>
+      </ul>
+    </div>
+    <div class="opcion">
+      <h3>React puro</h3>
+      <ul>
+        <li>133 KiB comprimidos; 417 sin comprimir.</li>
+        <li>Todas las funciones de React 19, sin excepciones.</li>
+        <li>Más lento al abrir en gama baja.</li>
+        <li>Conviene solo si una librería necesaria no corre en Preact. En esta medición, ninguna falló.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">El resultado</span>
+  <h2>El stack recomendado para empezar</h2>
+  <p class="lead">Versión de cada pieza: la última con más de siete días al instalarla, como pide <code>sistema/dependencias.md</code>.</p>
+  <div class="capas">
+    <div class="capa"><span class="c">Lenguaje</span><div class="p"><b>TypeScript</b><span>En la caja, el servidor y el paquete fiscal.</span></div><span class="chip queda"><span class="s">✓</span>De su lista</span></div>
+    <div class="capa"><span class="c">Pantallas</span><div class="p"><b>React escrito, Preact 11 armado, con Vite</b><span>Una sola forma de escribir para la caja y la oficina.</span></div><span class="chip condicion"><span class="s">!</span>Ajustado</span></div>
+    <div class="capa"><span class="c">Componentes</span><div class="p"><b>shadcn/ui con Tailwind CSS 4</b><span>Colores por papel desde marca/colores.css. tailwind-merge, opcional.</span></div><span class="chip condicion"><span class="s">!</span>Ajustado</span></div>
+    <div class="capa"><span class="c">Formularios</span><div class="p"><b>React Hook Form</b><span>Sin validador aparte.</span></div><span class="chip queda"><span class="s">✓</span>De su lista</span></div>
+    <div class="capa"><span class="c">Datos en la oficina</span><div class="p"><b>TanStack Query</b><span>Pide a /api. No va en la caja.</span></div><span class="chip queda"><span class="s">✓</span>De su lista</span></div>
+    <div class="capa"><span class="c">Estado</span><div class="p"><b>Zustand</b><span>Lo que vive solo en la pantalla.</span></div><span class="chip queda"><span class="s">✓</span>De su lista</span></div>
+    <div class="capa"><span class="c">Caja sin red</span><div class="p"><b>SQLite oficial en WebAssembly, opfs-sahpool, WAL</b><span>Con preserveOnInitFailure y una sola pestaña dueña. PWA con Service Worker.</span></div><span class="chip falta"><span class="s">+</span>Nuevo</span></div>
+    <div class="capa"><span class="c">Sincronización</span><div class="p"><b>Comandos sellados y bajada con contador por negocio</b><span>Propia. PowerSync queda como alternativa.</span></div><span class="chip falta"><span class="s">+</span>Nuevo</span></div>
+    <div class="capa"><span class="c">Servidor</span><div class="p"><b>Supabase Edge Functions en São Paulo</b><span>Request y Response; Hono si las rutas crecen. Node como salida probada.</span></div><span class="chip cambia"><span class="s">↻</span>Cambia</span></div>
+    <div class="capa"><span class="c">Base de datos</span><div class="p"><b>PostgreSQL 17 en Supabase Pro</b><span>Seguridad por fila y portero. postgres.js con SQL a mano.</span></div><span class="chip queda"><span class="s">✓</span>De su lista</span></div>
+    <div class="capa"><span class="c">Entrada</span><div class="p"><b>Supabase Auth en la oficina</b><span>La caja se vincula con un código, una llave del aparato y el PIN (clave numérica) de cada vendedor.</span></div><span class="chip cambia"><span class="s">↻</span>Cambia</span></div>
+    <div class="capa"><span class="c">Trabajo de fondo</span><div class="p"><b>pgmq y pg_cron</b><span>Envíos a SUNAT y por WhatsApp, en pasos cortos.</span></div><span class="chip falta"><span class="s">+</span>Nuevo</span></div>
+    <div class="capa"><span class="c">Reparto</span><div class="p"><b>Cloudflare</b><span>Archivos fijos y el Worker repartidor.</span></div><span class="chip falta"><span class="s">+</span>Nuevo</span></div>
+    <div class="capa"><span class="c">Pruebas</span><div class="p"><b>node:test, PGlite y Playwright</b><span>Las dos primeras ya están; Playwright para probar pantallas de punta a punta.</span></div><span class="chip falta"><span class="s">+</span>Nuevo</span></div>
+    <div class="capa"><span class="c">Contenedores</span><div class="p"><b>Docker</b><span>Solo en la revisión automática y si el motor se muda.</span></div><span class="chip espera"><span class="s">‖</span>Espera</span></div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Por dónde empezar</span>
+  <h2>Cinco pasos, en este orden</h2>
+  <ol class="pasos">
+    <li><b>Fijar las reglas de pantallas</b><span>El alias de Preact en Vite, la lista de funciones de React que no se usan, y Tailwind con los papeles de marca.</span></li>
+    <li><b>Armar la caja sobre SQLite</b><span>opfs-sahpool con preserveOnInitFailure, WAL en modo exclusivo y una sola pestaña dueña.</span></li>
+    <li><b>Escribir el contrato de la bajada</b><span>Contador por negocio, bajas, salida de alcance y reinicio completo. Con su prueba de dos transacciones cruzadas.</span></li>
+    <li><b>Probar en equipos reales</b><span>Un iPhone con iOS 26, un Galaxy A16 o A07 y tres tiqueteras compradas en el Perú.</span></li>
+    <li><b>Recién entonces, la oficina</b><span>React Hook Form, TanStack Query y shadcn/ui sobre /api.</span></li>
+  </ol>
+</section>
+
+<footer>
+  <p><b>De dónde sale cada cifra.</b> Medido en Chromium sobre Linux con el código de <code>bench/</code> (fuera de <code>sistema/</code>): <code>bench/resultados/oficina-stack-propuesto.json</code>, <code>pantallas-x4.json</code>, <code>sqlite-x4.json</code> y <code>arranque-fallido.json</code>. No es un teléfono: lo confirma la prueba en equipos reales.</p>
+  <p>Versiones medidas: React 19.3.1, Preact 11.2.0, React Hook Form 7.92.0, TanStack Query 5.108.4, Zustand 5.1.0, Radix Dialog 1.3.1 y Select 2.4.1, Tailwind CSS 4.3.5, SQLite 3.54.1. Versiones de Hono, Express, Better Auth y Drizzle leídas en el registro de npm el 30-nov-2026.</p>
+  <p>El porqué completo, con fuentes y niveles de evidencia, está en <code>arquitectura/research_notes/investigacion-stack-2026-11-30.md</code>.</p>
+</footer>
+
+</main>
+</body>
+</html>

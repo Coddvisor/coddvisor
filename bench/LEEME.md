@@ -14,6 +14,7 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 | `sqlite/pesos.mjs` | Lo que baja cada motor la primera vez, con su JavaScript minificado |
 | `sqlite/arranque.mjs` | Si opfs-sahpool borra la base cuando su arranque falla, con y sin `preserveOnInitFailure` |
 | `pantallas/` | La misma pantalla de caja (lista virtualizada de 5,000 variantes, grilla talla x color, carrito) en siete versiones: sin marco, Preact 11, Preact por preact/compat, React 19, React 19 con React Compiler, Svelte 5 y Solid 1.9 |
+| `pantallas/oficina/` | Una pantalla de la oficina con el stack propuesto el 30-nov-2026 (React Hook Form, TanStack Query, Zustand, Radix como en shadcn/ui, Tailwind 4), armada con React y con Preact: peso y prueba de que funciona |
 | `pantallas/compat/` | Si react-hook-form, @tanstack/react-virtual y react-i18next corren sobre preact/compat, y qué funciones de React 19 faltan |
 | `comun/probar-freno.mjs` | Demuestra que el freno de DevTools no alcanza al Worker |
 | `comun/` | El servidor de archivos (con y sin las cabeceras COOP/COEP de aislamiento entre orígenes) y el freno de CPU (procesador) |
@@ -90,6 +91,10 @@ comun/con-freno.sh 4 node pantallas/correr.mjs --etiqueta=x4 --rep=5
 
 ```bash
 node pantallas/compat/armar-y-probar.mjs
+```
+
+```bash
+node pantallas/oficina/armar-y-probar.mjs
 ```
 
 ```bash

@@ -472,6 +472,27 @@ Medido con React 19.3.1 y Preact 11.2.0, las mismas fuentes armadas dos veces.
 | `useActionState`, `useOptimistic`, `useFormStatus`, `Activity` | Existen | **No existen** |
 | `useTransition` marca «pendiente» durante una tarea de 50 ms | Sí | **No** |
 
+### La pantalla de la oficina con el stack propuesto
+
+Se midió después una segunda lista de stack: React Hook Form, TanStack Query,
+Zustand, los componentes de Radix que usa shadcn/ui y Tailwind CSS 4. La misma
+pantalla (formulario, lista, diálogo, selector, íconos y estado) se armó con React
+19.3.1 y con Preact 11.2.0 por preact/compat (`bench/pantallas/oficina/`).
+
+| Prueba | React 19.3.1 | preact/compat 11.2.0 |
+|---|---|---|
+| JavaScript minificado, sin comprimir | 416.7 KiB | 218.8 KiB |
+| JavaScript en gzip | 133.3 KiB | 74.8 KiB |
+| Diálogo, selector, validación, guardado y lista actualizada | Funciona | Funciona |
+| Errores en la página | 0 | 0 |
+
+El CSS de Tailwind de esa pantalla pesó 2.4 KiB en gzip. tailwind-merge, que usa
+la función `cn()` de shadcn/ui, pesó 28 KiB sin comprimir: el tercer paquete más
+pesado después del motor y de los componentes. Si EX-20 se lee sin comprimir, la
+versión con React ya pasa los 300 KiB con una sola pantalla (medido,
+`bench/resultados/oficina-stack-propuesto.json`). El análisis visual de esa lista
+está en `stack-para-empezar-2026-11-30.html`, en esta misma carpeta.
+
 ## El contrato de la caja, hueco por hueco
 
 Leído en `sistema/contratos/caja/` (borrador). La subida está bien pensada: el
