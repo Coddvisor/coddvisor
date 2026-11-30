@@ -736,7 +736,12 @@ export function revisarLoGuardado(primera: LoQueRespondio, segunda: LoQueRespond
       : ajenas.length > 0
         ? ` La memoria no guarda porque las páginas traen una cookie que pone Supabase (${nombres(ajenas)}), y el Worker que responde todavía no la quita. Si acaba de publicar el repartidor, espere un minuto y compruebe otra vez. Si sigue igual, el Worker publicado es anterior al que la quita: corra «Desplegar el repartidor».`
         : '';
-  const queHacer = enElNavegador
+  // Solo la que salió de lo guardado trae otro max-age: es el «Browser Cache TTL» de la zona, que Cloudflare
+  // le pone a lo guardado (medido el 30-nov-2026). El Worker nuevo vuelve a poner max-age=0.
+  const laZona = elNavegadorNoLaGuarda(primera) && !elNavegadorNoLaGuarda(segunda) && deLoGuardado;
+  const queHacer = laZona
+    ? `Lo que sale de lo guardado le dice al navegador que guarde la página (${segunda.headers.get('cache-control') ?? 'nada'}): es el «Browser Cache TTL» de la zona, que Cloudflare le pone a lo guardado. Si acaba de publicar el repartidor, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor»: la versión nueva vuelve a poner max-age=0. Si después de publicarla sigue igual, siga el plan B del LEEME («Lo que no está confirmado»).`
+    : enElNavegador
     ? `El navegador guardaría las páginas de la comunidad: lo que se retire seguiría a la vista para quien ya lo abrió. Avise.${porLasCookies === '' ? '' : ` Además:${porLasCookies}`}`
     : porLasCookies !== ''
       ? porLasCookies.trim()

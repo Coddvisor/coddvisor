@@ -890,9 +890,37 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
   desde su archivo `.html`, como sirve `/entrar/segundo-paso`. Si no, quien lee
   vería el freno en JSON y el Worker lo anota en su registro. Lo comprueba
   «Comprobar» (paso 8.6).
-- Que el «Browser Cache TTL» de la zona no cambie el `max-age=0` de las páginas
-  de la comunidad (developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/).
-  Lo comprueba «Comprobar» (paso 8.6).
+- **Que el «Browser Cache TTL» de la zona no vuelva a cambiar lo que sale de lo
+  guardado.** Medido el 30-nov-2026, con la comunidad abierta: la primera
+  respuesta salía con `max-age=0`, como la marca la función, y la que salía de
+  lo guardado (`cf-cache-status: HIT`), con `max-age=14400`, las 4 horas que la
+  zona `coddvisor.com` trae por defecto. La documentación de Cloudflare dice que
+  ese ajuste sube un `max-age` más bajo que él
+  (developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/set-browser-ttl/,
+  leída el 30-nov-2026). No dice si lo hace en lo que devuelve `cache.match` o
+  después de que responde el Worker. Como la primera respuesta, que también
+  devuelve el Worker, no cambia, el cambio está en lo que sale de lo guardado.
+  Por eso el Worker vuelve a poner `max-age=0` en todo lo que sale de lo
+  guardado (`deLoGuardado`). Lo comprueba «Comprobar» (paso 8.6). **Plan B**, si
+  después de publicar esa versión «Comprobar» sigue diciendo «Browser Cache
+  TTL»: una regla solo para la comunidad. En Cloudflare, `coddvisor.com` →
+  **Caching → Cache Rules → Create rule**:
+  - Nombre: `Comunidad: el navegador respeta lo que dice la página`.
+  - Cuándo: **Custom filter expression**, **Hostname** igual a
+    `comunidad.coddvisor.com`.
+  - Qué hace: **Eligible for cache**, y en **Browser TTL**, **Respect origin**.
+    No toque **Edge TTL**.
+
+  Esa regla toca solo `comunidad.coddvisor.com`. No cambian `www.coddvisor.com`
+  (Pages), `app.coddvisor.com` ni `talento.coddvisor.com`, que siguen con las 4
+  horas de la zona. No se recomienda cambiar el «Browser Cache TTL» de toda la
+  zona a «Respect Existing Headers»: cambiaría cuánto guardan los navegadores
+  esas tres direcciones, y eso no se probó. Tampoco está probado el plan B. La
+  documentación pone **Browser TTL** dentro de **Eligible for cache**
+  (developers.cloudflare.com/cache/how-to/cache-rules/settings/, leída el
+  30-nov-2026), y no dice si eso cambia algo más de lo que el Worker sirve en
+  esa dirección. Si se usa, corra «Comprobar» justo después; si algo de la
+  comunidad responde distinto, quite la regla.
 - Que el enlace de límite de velocidad esté en el plan gratuito (ver «El freno
   por IP»).
 - Que «Workers Scripts: Edit» alcance para todo lo que hace `wrangler deploy`
