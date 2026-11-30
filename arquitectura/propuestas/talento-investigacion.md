@@ -26,16 +26,22 @@ fundador por fuera del repositorio.
 - **Avisos nuevos para usted** en «Mis postulaciones», según oficios y distritos, y alertas
   por correo y aquí. El aviso de vencimiento de documentos se puede apagar.
 - **Hasta 3 preguntas por aviso** (`maxPreguntasPorAviso`).
-- **Nueve oficios nuevos:** recepción, electricidad, gasfitería, mecánica, confección y
-  costura, peluquería y barbería, conducción, repostería y digitación. Con sus plantillas
-  y habilidades. «Costurera» ya no se sugiere: está dentro de «Confección y costura».
+- **Quince oficios nuevos,** con sus plantillas y habilidades. Primera tanda: recepción,
+  electricidad, gasfitería, mecánica, confección y costura, peluquería y barbería,
+  conducción, repostería y digitación. Segunda tanda: barista, atención en grifo, ventas de
+  campo, reparto a pie o en bicicleta, jardinería y carpintería. «Mozo» y «limpieza de
+  oficinas» no se agregaron: ya están en «Atención en mesas» y en «Limpieza». Los nombres no
+  llevan sexo. «Costurera» ya no se sugiere: está dentro de «Confección y costura».
+- **Documento para el abogado:** [talento-oficios-revision-legal.md](talento-oficios-revision-legal.md),
+  con las preguntas de los tres oficios sensibles y lo que se haría con cada respuesta.
 
 **Lo que no se hizo, a propósito:**
 
 - Los tres oficios sensibles (construcción, cuidado de personas, seguridad) quedan en
-  `oficiosEnRevision`, sin ofrecerse, hasta la revisión del abogado.
-- La segunda tanda de oficios, WhatsApp y los turnos por horas. Dependen del costo, de lo
-  que se aprenda con personas reales y de la decisión del fundador.
+  `oficiosEnRevision`, sin ofrecerse, hasta la revisión del abogado. Entregarle el
+  documento y llevar su respuesta es del fundador.
+- WhatsApp y los turnos por horas. Dependen del costo, de lo que se aprenda con personas
+  reales y de la decisión del fundador.
 - **El correo y las alertas son simulados** en el prototipo: no se envía nada.
 
 ## Qué se investigó y qué tan firme es
@@ -127,8 +133,8 @@ sus habilidades y, si corresponde, el documento que se pide. Todo como datos.
 | Repostería | Carné de sanidad | — |
 | Digitación y datos | Ninguno | — |
 
-**Segunda tanda:** barista, mozo, cajero de grifo, vendedor de campo, repartidor
-a pie, limpieza de oficinas, jardinería, carpintería.
+**Segunda tanda (hecha):** barista, atención en grifo, ventas de campo, reparto a pie o en
+bicicleta, jardinería y carpintería.
 
 **Cargos del que publica** ya están ordenados en `talento-negocio.md` (los que
 firman y los de apoyo). No hay más que agregar por ahora.

@@ -157,7 +157,9 @@ Para probarlo, empiece con «Empezar de cero»:
 - **Entrevista segura.** Invite a Carlos a una entrevista. Él ve el aviso a alguien de
   confianza con día y hora, y el botón «Ya llegué».
 - **Avisos nuevos para usted.** En «Mis postulaciones».
-- **Oficios nuevos.** En «Mi perfil» y al publicar: electricidad, gasfitería, conducción y más.
+- **Oficios nuevos.** En «Mi perfil» y al publicar, quince más (29 con «Otro puesto»):
+  electricidad, gasfitería, conducción, barista, jardinería, carpintería y otros. Los tres
+  sensibles esperan al abogado (`oficiosEnRevision` en `datos.js`).
 
 ## Diseño y movimiento
 

@@ -23,8 +23,8 @@
       // La cola de sugerencias: rubros, cargos y oficios que se escribieron y no están en la lista.
       // Una sola cola para los negocios y para las personas que buscan trabajo.
       sugerencias: [
-        { id: 's1', tipo: 'oficio', clave: 'jardineria', textos: ['Jardinería'], empresas: ['n1', 'n2', 'n3', 'n4'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12'], descartada: false },
-        { id: 's2', tipo: 'oficio', clave: 'barista', textos: ['Barista'], empresas: ['n1', 'n2'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], descartada: false },
+        { id: 's1', tipo: 'oficio', clave: 'tapiceria', textos: ['Tapicería'], empresas: ['n1', 'n2', 'n3', 'n4'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12'], descartada: false },
+        { id: 's2', tipo: 'oficio', clave: 'paseo mascotas', textos: ['Paseo de mascotas'], empresas: ['n1', 'n2'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], descartada: false },
       ],
       sesion: { papel: null, cuentaId: null },
       cuentas: [
