@@ -7,14 +7,18 @@
 import Base from '../layouts/Base.astro';
 import { fechaLarga } from '../datos/herramientas';
 import { AVISO_VIGENTE_DESDE } from '../../servidor/privacidad.js';
-// PENDIENTE antes de publicar: razón social y RUC de quien es responsable de los datos (servidor/titular.js).
+// PENDIENTE antes de encender la copia de las guías a la comunidad (LEEME, paso 5): quién es
+// responsable de los datos y su domicilio (servidor/titular.js; reglamento de la Ley 29733, art. 6.1.1).
+// La empresa todavía no está constituida: se llena con la persona natural o con la empresa. Mientras
+// esté vacío, el aviso muestra solo el nombre de siempre y el correo, sin dar por hecha una razón
+// social ni un RUC. La comunidad abre antes, solo con las preguntas de ejemplo (decisión del 29-nov).
 import { titular, nombreLegal } from '../../servidor/titular.js';
 
 const vigente = AVISO_VIGENTE_DESDE;
 ---
 <Base
   titulo="Privacidad: qué datos guardamos y para qué | Coddvisor"
-  descripcion="Qué datos guarda Coddvisor cuando nos escribe, pregunta o deja un reclamo desde el sitio, para qué los usa, cuánto tiempo los guarda y cómo pedir que los borremos.">
+  descripcion="Qué datos guarda Coddvisor desde el sitio y la comunidad, para qué, por cuánto tiempo y cómo pedir que los borremos.">
 
 <section class="portada portada--interior osc" aria-labelledby="pr-t">
   <div class="brillo brillo--ambar" aria-hidden="true"></div>
@@ -22,7 +26,7 @@ const vigente = AVISO_VIGENTE_DESDE;
     <span class="franja-sello" aria-hidden="true"></span>
     <p class="rotulo portada-rot">Privacidad</p>
     <h1 class="portada-t interior-t" id="pr-t">Sus datos, <span class="cel">solo para responderle.</span></h1>
-    <p class="portada-baj">Esto es lo que guardamos cuando nos escribe, pregunta o reclama desde este sitio: para qué, por cuánto tiempo y cómo pedir que lo borremos.</p>
+    <p class="portada-baj">Esto es lo que guardamos cuando nos escribe, pregunta o reclama desde este sitio, y lo que se publica en la comunidad. Para qué, por cuánto tiempo y cómo pedir que lo borremos.</p>
   </div>
 </section>
 
@@ -35,10 +39,10 @@ const vigente = AVISO_VIGENTE_DESDE;
     </header>
 
     <div class="guia-cuerpo">
-      <p><b>De usted, solo guardamos lo que escribe en el formulario «Quiero ser de los primeros»</b>, y qué páginas del sitio leyó antes de escribirnos. Lo usamos para responderle. No lo vendemos, no lo prestamos y no le mandamos publicidad.</p>
-      <p>Si hace una pregunta al final de una guía, guardamos la pregunta y cómo eligió presentarse, para responderla y publicarla con la respuesta.</p>
+      <p><b>Si nos escribe con el formulario «Quiero ser de los primeros»</b>, guardamos lo que escribe y qué páginas del sitio leyó antes. Lo usamos para responderle. No lo vendemos, no lo prestamos y no le mandamos publicidad.</p>
+      <p>Si hace una pregunta al final de una guía, guardamos la pregunta y cómo eligió presentarse. La respondemos y la publicamos con la respuesta debajo de la guía. Más adelante, también en la comunidad de Coddvisor.</p>
       <p>Si deja un reclamo o una queja en el <a href="/libro-de-reclamaciones/">libro de reclamaciones</a>, guardamos su hoja para responderle, porque la ley lo pide. Nunca se publica.</p>
-      <p>Además contamos cuántas veces se abre cada página, sin saber quién la abrió.</p>
+      <p>Además contamos cuántas veces se abre cada página, sin saber quién la abrió. Para leer la comunidad no tiene que dejar ningún dato.</p>
 
       <h3>Qué datos guardamos</h3>
       <p>Su nombre, su número de WhatsApp, lo que vende, cuántas personas trabajan con usted y cuántas sedes tiene. Además, la fecha en que nos escribió, desde qué página del sitio y qué páginas del sitio abrió antes de escribirnos en esa misma visita (por ejemplo, una guía del blog). Esa lista se anota solo en su navegador mientras navega y nos llega únicamente si envía el formulario.</p>
@@ -46,10 +50,25 @@ const vigente = AVISO_VIGENTE_DESDE;
 
       <h3>Si pregunta en una guía</h3>
       <p>Guardamos su pregunta, la guía donde la hizo y cómo eligió presentarse: su nombre de pila, si lo escribe, lo que usted hace en el negocio, el rubro, la región y cuántas personas trabajan. Todo eso es opcional. <b>Nunca le pedimos su apellido, su distrito, su RUC ni su número de documento.</b></p>
-      <p><b>Su pregunta se publica</b> debajo de la guía, con la respuesta del equipo y con esa forma de presentarse. Si elige «Publicar sin firma», aparece como «Alguien de la comunidad». No mostramos cuántas personas trabajan cuando el negocio es grande, para que no se le pueda reconocer. Si su pregunta trae un dato personal, como un número de documento, lo quitamos antes de publicarla. Si la pregunta no es del tema, no se publica.</p>
+      <p><b>Su pregunta se publica</b> debajo de la guía, con la respuesta del equipo y con esa forma de presentarse. Más adelante, también en la comunidad de Coddvisor. Si elige «Publicar sin firma», aparece como «Alguien de la comunidad». No mostramos cuántas personas trabajan cuando el negocio es grande, para que no se le pueda reconocer. Si su pregunta trae un dato personal, como un número de documento, lo quitamos antes de publicarla. Si la pregunta no es del tema, no se publica.</p>
       <p>Al enviarla, su navegador crea un enlace solo para usted, donde verá la respuesta. Ese enlace queda en su navegador; nosotros guardamos solo una huella que no permite reconstruirlo.</p>
       <p><b>Su correo, solo si pide que le avisemos.</b> Lo usamos una vez, para decirle que ya hay respuesta, y lo borramos al mandar ese aviso. Si nadie responde en 60 días, también lo borramos. No se publica nunca. Desde el enlace de su pregunta puede pedir que lo borremos antes.</p>
       <p>Si nos dice si una guía le sirvió, o qué le faltó, solo sumamos su respuesta al conteo del día y guardamos lo que escribió, sin su nombre.</p>
+
+      <h3 id="comunidad">Su pregunta en la comunidad</h3>
+      <p>La comunidad de Coddvisor es una página que cualquiera puede leer, en comunidad.coddvisor.com. Abre solo con preguntas de ejemplo que escribió el equipo. <b>Las preguntas de las guías se empezarán a mostrar ahí más adelante</b>, y este aviso lo dirá.</p>
+      <p>Desde entonces, su pregunta aparecerá con la respuesta del equipo, junto a otras del mismo tema. Por ejemplo, una pregunta de la guía de horas extra aparecerá en «Planilla y beneficios».</p>
+      <p>Estarán todas las preguntas publicadas de cada guía, también las que ya no caben debajo de ella. Cada una tendrá su propia página, con su pregunta como título. Llevará la misma firma que en la guía, o «Alguien de la comunidad», y cuántas personas marcaron «A mí también me pasa». Los buscadores podrán mostrarla. Podrá encontrar la suya buscando una palabra de su pregunta en la comunidad.</p>
+      <p>Para eso, la comunidad copiará cada hora lo que se publica de cada pregunta: el texto, la firma, la respuesta, sus fechas y ese conteo. Lo copiará de la base de datos del sitio a la de la comunidad. <b>Nunca copiará</b> su correo, el enlace de su pregunta ni lo que no se publica, como el tamaño de un negocio grande.</p>
+      <p>Solo se copiarán las preguntas hechas desde esta versión del aviso. Si hizo su pregunta antes, no se copia: se queda solo en su guía, como le dijimos entonces.</p>
+      <p>Las dos bases de datos están en São Paulo, Brasil. Lo explicamos en <a href="#fuera">«Sus datos fuera del Perú»</a>.</p>
+      <p><b>Si envía una pregunta, se publicará en los dos lugares</b> cuando empiece la copia: no se puede elegir solo la guía. Si no quiere que se le reconozca, elija «Publicar sin firma». Si prefiere no preguntar, puede leer las guías y la comunidad igual.</p>
+      <p><b>Si corregimos o quitamos su pregunta en la guía</b>, porque usted lo pide o porque trae un dato personal, la comunidad hará lo mismo. Por lo general, tardará una o dos horas. Antes de confirmárselo, revisaremos que ya no se vea ahí. Los buscadores pueden tardar unos días más en dejar de mostrarla.</p>
+      <p><b>Si usted aparece en la pregunta de otra persona</b> y quiere que la quitemos, escríbanos a <a href="mailto:equipo@coddvisor.com">equipo@coddvisor.com</a>. Mándenos la dirección de esa página o copie el texto de la pregunta. También puede dejar una queja en el <a href="/libro-de-reclamaciones/">libro de reclamaciones</a>. Tenga en cuenta que la hoja pide su documento y su domicilio, y que la ley nos obliga a guardarla dos años. El correo y el libro están al pie de cada página de la comunidad.</p>
+
+      <h3>Si lee la comunidad</h3>
+      <p>Para leer la comunidad no tiene que entrar ni dejar ningún dato. Por ahora solo se lee: no se puede entrar con una cuenta, crear un perfil, publicar ni marcar que una respuesta le sirvió. Cuando se pueda, este aviso dirá antes qué se guarda y para qué.</p>
+      <p>La comunidad no usa cookies ni cuenta visitas, y Coddvisor no guarda qué páginas abre ni su dirección IP. Sí la usamos un instante para frenar a quien abre demasiadas páginas por minuto. Cloudflare y Supabase también la ven: se explica en <a href="#visitas">«Cuántas personas visitan el sitio»</a>.</p>
 
       <h3 id="libro">Si deja un reclamo o una queja</h3>
       <p>La ley pide que la hoja de reclamación tenga estos datos (Ley 29571 y su reglamento, el D.S. 011-2011-PCM): su nombre, su documento de identidad, su domicilio, su correo y, si lo deja, su teléfono. Si es menor de edad, también el nombre de su padre, su madre o quien le represente, y los datos de contacto de esa persona. Además guardamos lo que contrató, el monto si lo indica, lo que pasó, lo que pide, la fecha y la hora, y nuestra respuesta.</p>
@@ -58,38 +77,49 @@ const vigente = AVISO_VIGENTE_DESDE;
       <p>Los ve solo el equipo de Coddvisor que atiende el libro. Si el Indecopi nos pide las hojas, se las entregamos, porque la ley nos obliga.</p>
       <p><b>Los guardamos dos años desde que deja su hoja</b>, porque la ley nos obliga a conservarla ese tiempo (D.S. 011-2011-PCM, art. 12). Por eso no podemos borrarla antes, aunque nos lo pida. Pasados los dos años, borramos sus datos y lo que escribió. Queda solo el número de la hoja, la fecha y si fue reclamo o queja.</p>
 
-      <h3>Cuántas personas visitan el sitio</h3>
+      <h3 id="visitas">Cuántas personas visitan el sitio</h3>
       <p>Contamos cuántas veces se abre cada página, por día. Es como el contador de la puerta de una tienda: suma uno, pero no sabe quién entró.</p>
       <p>Junto a cada número guardamos solo datos generales: si llegó desde un buscador, una red social u otro sitio (solo su nombre, como google.com), el nombre de la campaña si el enlace lo traía, si fue desde un celular o una computadora, y el país, cuando el servicio que guarda los datos lo informa. <b>No guardamos</b> su dirección IP, no usamos cookies para seguirle y no podemos saber quién es usted con estos números.</p>
       <p>De la misma forma sumamos, por día y sin saber quién es, cómo se usa cada página: a qué hora se abrió, si alguien llegó al final de una guía, cuánto tiempo la tuvo a la vista (en tramos, como «de 1 a 3 minutos»), si tocó un enlace para escribirnos por WhatsApp, si usó una calculadora, qué tan rápido se vio la página y qué direcciones del sitio que no existen se abrieron. Son solo sumas, como las del contador.</p>
-      <p>Para mostrarle el sitio, Cloudflare y Supabase ven su dirección IP, como cualquier servicio de internet, y la guardan un tiempo en sus registros técnicos. Nosotros no la guardamos. Solo el libro de reclamaciones la usa un instante, como se explica en <a href="#libro">«Si deja un reclamo o una queja»</a>.</p>
+      <p>Para mostrarle el sitio y la comunidad, Cloudflare y Supabase ven su dirección IP, como cualquier servicio de internet. La guardan un tiempo en sus registros técnicos. Nosotros no la guardamos. La usamos un instante solo en dos casos. En la comunidad, para frenar a quien abre demasiadas páginas por minuto. En el libro de reclamaciones, como se explica en <a href="#libro">«Si deja un reclamo o una queja»</a>.</p>
       <p>Las herramientas gratis, como el <a href="/herramientas/cierre-de-caja/">cierre de caja</a>, no guardan nada de lo que usted escribe: las cuentas se hacen en su computadora y lo que escribe no sale de ella. Solo sumamos que alguien usó la calculadora, sin ningún número.</p>
 
       <h3>Para qué los usamos</h3>
-      <p>Los datos del formulario, para escribirle por WhatsApp y conversar sobre si Coddvisor le sirve a su negocio. Las preguntas, para responderlas y publicarlas, y para mejorar las guías. Las hojas del libro de reclamaciones, para atender su reclamo o su queja. Para nada más.</p>
+      <p>Los datos del formulario, para escribirle por WhatsApp y conversar sobre si Coddvisor le sirve a su negocio. Las preguntas, para responderlas, publicarlas en la guía y en la comunidad, y mejorar las guías. En la comunidad ayudarán a otras personas con la misma duda. Las hojas del libro de reclamaciones, para atender su reclamo o su queja. Para nada más.</p>
+      <p>No armamos perfiles de usted ni decidimos nada sobre usted de forma automática. Lo único automático son los topes contra el abuso, como cuántas preguntas se reciben por día.</p>
 
       <h3>Quién más los ve</h3>
-      <p>Nadie fuera del equipo de Coddvisor. Cuatro empresas nos dan el servicio técnico y por eso pasan por sus servidores, que están fuera del Perú:</p>
+      <p>Las preguntas publicadas, con su firma, las puede leer cualquiera en la guía, y más adelante en la comunidad. Lo demás lo ve solo el equipo de Coddvisor y cinco empresas cuyos servicios usamos. Sus datos pasan por los servidores de esas empresas, que están fuera del Perú:</p>
       <ul class="revisar">
-        <li><b>Cloudflare</b> publica este sitio.</li>
-        <li><b>Supabase</b> guarda los datos del formulario, las preguntas, las hojas del libro de reclamaciones y el conteo de visitas.</li>
-        <li><b>Resend</b> nos envía un correo de aviso cada vez que alguien escribe, pregunta o deja una hoja en el libro. A usted le manda el aviso de respuesta si lo pidió, y la copia de su hoja de reclamación y nuestra respuesta.</li>
-        <li><b>Zoho</b> guarda nuestro buzón de correo, equipo@coddvisor.com. Ahí llegan esos avisos, con lo que usted escribió en el formulario, en su pregunta o en su hoja, y los correos que usted nos mande. El aviso de una hoja no lleva su documento, su domicilio ni su teléfono.</li>
+        <li><b>Cloudflare</b> publica este sitio y la comunidad, desde Estados Unidos.</li>
+        <li><b>Supabase</b> guarda, en la base de datos del sitio, el formulario, las preguntas, las hojas del libro de reclamaciones y el conteo de visitas. Las preguntas que se muestren en la comunidad, también en la base de datos de la comunidad. Las dos están en São Paulo, Brasil.</li>
+        <li><b>Resend</b>, en Estados Unidos, nos envía un correo de aviso cada vez que alguien escribe, pregunta o deja una hoja en el libro. A usted le manda el aviso de respuesta si lo pidió, y la copia de su hoja de reclamación y nuestra respuesta.</li>
+        <li><b>Zoho</b>, en Estados Unidos, guarda nuestro buzón de correo, equipo@coddvisor.com. Ahí llegan esos avisos, con lo que usted escribió en el formulario, en su pregunta o en su hoja. También los correos que usted nos mande. El aviso de una hoja no lleva su documento, su domicilio ni su teléfono.</li>
+        <li><b>WhatsApp</b>, en Estados Unidos, es por donde le escribimos si nos dejó su número en el formulario. Por ahí pasan su número y nuestra conversación.</li>
       </ul>
-      <p>Ninguna puede usarlos para otra cosa.</p>
+      <p>Las cuatro primeras guardan o envían sus datos solo por encargo nuestro, y no pueden usarlos para otra cosa.</p>
+
+      <h3 id="fuera">Sus datos fuera del Perú</h3>
+      <p>Enviar datos personales a otro país se llama <i>flujo transfronterizo</i>, y la ley pide que se lo digamos (Ley 29733, arts. 15 y 18).</p>
+      <p>Lo que guarda Supabase está en Brasil, en São Paulo: lo del sitio y lo de la comunidad. Supabase lo guarda por encargo nuestro. Cuando la comunidad copie una pregunta, el dato pasará de una base de Coddvisor a otra, y las dos están en Brasil.</p>
+      <p>Cloudflare, Resend, Zoho y WhatsApp están en Estados Unidos, como se dice arriba. Ni Brasil ni Estados Unidos tienen una declaración de la autoridad peruana de que protegen los datos igual que el Perú.</p>
+      <p>Por eso, con Supabase, Cloudflare, Resend y Zoho tenemos un contrato. Les pone las mismas obligaciones que la ley nos pone a nosotros (reglamento de la Ley 29733, D.S. 016-2024-JUS, art. 20.1). A WhatsApp llega su número porque usted nos lo deja para que le escribamos por ahí, como dice este aviso (Ley 29733, art. 15).</p>
 
       <h3>Cuánto tiempo los guardamos</h3>
       <p>Los datos del formulario, doce meses desde que nos escribió. Si en ese tiempo no empezamos a trabajar juntos, los borramos.</p>
-      <p>Las preguntas publicadas se quedan mientras la guía exista, porque ayudan a otras personas. Si quiere que quitemos la suya, escríbanos y la retiramos. Su correo de aviso, como se dice arriba, se borra al avisarle o a los 60 días.</p>
+      <p>Las preguntas publicadas se quedan en la guía, y en la comunidad cuando se muestren ahí, porque ayudan a otros. Se quedan hasta que usted pida quitarlas o las quitemos nosotros. Si quiere que quitemos la suya, escríbanos: deja de verse donde esté. Desde entonces la guardamos sin publicarla: solo el equipo puede verla, por si alguien reclama por lo que se publicó. A los dos años de quitarla, que es el plazo para reclamar por un daño (Código Civil, art. 2001), borramos su texto y su firma. Su correo de aviso, como se dice arriba, se borra al avisarle o a los 60 días.</p>
       <p>Las hojas del libro de reclamaciones, dos años desde que la deja, como se dice arriba.</p>
+      <p id="copias">Además, Supabase guarda una copia de respaldo de cada día, por si una base de datos se daña. Cada copia dura siete días. Si borramos un dato suyo, sigue en esas copias hasta que vencen.</p>
       <p>El conteo de visitas no tiene datos de ninguna persona, así que lo guardamos para comparar un año con otro.</p>
 
       <h3>Cómo pedir que los veamos, corrijamos o borremos</h3>
-      <p>Escríbanos a <a href="mailto:equipo@coddvisor.com">equipo@coddvisor.com</a> desde cualquier correo, con su nombre y su número de WhatsApp para encontrarlos (si es una pregunta, con su enlace o el texto de la pregunta). Si es una hoja del libro, díganos su número. Puede pedir verlos, corregirlos, borrarlos o que dejemos de usarlos. Una hoja del libro no se puede borrar ni cambiar antes de los dos años: la ley pide guardarla tal como la dejó. Si un dato está mal, díganos cuál y lo dejamos escrito en nuestra respuesta a su hoja. Le respondemos dentro de los plazos que fija la ley.</p>
+      <p>Escríbanos a <a href="mailto:equipo@coddvisor.com">equipo@coddvisor.com</a> desde cualquier correo, con su nombre y su número de WhatsApp para encontrarlos. Si es una pregunta, mándenos su enlace o el texto de la pregunta. Si es una hoja del libro, díganos su número. Puede pedir verlos, corregirlos, borrarlos o que dejemos de usarlos. Lo que borramos sigue hasta siete días en las copias de respaldo, como se dice en <a href="#copias">«Cuánto tiempo los guardamos»</a>. Una hoja del libro no se puede borrar ni cambiar antes de los dos años: la ley pide guardarla tal como la dejó. Si un dato está mal, díganos cuál y lo dejamos escrito en nuestra respuesta a su hoja.</p>
+      <p>Si pide corregir o quitar una pregunta, lo hacemos en la guía y, si ya se muestra ahí, en la comunidad. Se lo confirmamos cuando está hecho en todos los lugares donde se veía. Si quiere cambiar cómo se presenta, quitamos la pregunta y puede volver a hacerla. Una pregunta quitada se guarda sin publicarse dos años, como se dice en «Cuánto tiempo los guardamos».</p>
+      <p>Le respondemos en días hábiles: en 8 si pide información y en 20 si pide ver sus datos. Si pide corregirlos, borrarlos o que dejemos de usarlos, en 10 (reglamento de la Ley 29733, D.S. 016-2024-JUS, art. 69).</p>
       <p>Si no le respondemos o no está de acuerdo con la respuesta, puede reclamar ante la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia.</p>
 
       <h3>Quién es responsable</h3>
-      <p>{nombreLegal()}{titular.ruc && <>, RUC {titular.ruc}</>}. Correo: <a href={'mailto:' + titular.correo}>{titular.correo}</a>.</p>
+      <p>{nombreLegal()}{titular.ruc && <>, RUC {titular.ruc}</>}{titular.domicilio && <>. Domicilio: {titular.domicilio}</>}. Correo: <a href={'mailto:' + titular.correo}>{titular.correo}</a>.</p>
     </div>
   </div>
 </article>
