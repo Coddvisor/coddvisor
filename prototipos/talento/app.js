@@ -178,7 +178,9 @@
 
   // ---------- Avisos flotantes y diálogo ----------
   var temporizador = null;
+  var deshacerPropio = null; // si el aviso trae su propio Deshacer (una función), se usa en vez del del almacén
   function flotante(texto, conDeshacer) {
+    deshacerPropio = typeof conDeshacer === 'function' ? conDeshacer : null;
     var f = document.getElementById('flotante');
     f.innerHTML = '<span>' + h(texto) + '</span>' + (conDeshacer ? '<button type="button" data-accion="deshacer">Deshacer</button>' : '');
     f.hidden = false;
@@ -1497,7 +1499,9 @@
 
   // ---------- Acciones (clics) ----------
   var acciones = {
-    deshacer: function () { if (A.deshacer()) { render(); flotante('Listo, se deshizo.'); } },
+    deshacer: function () {
+      if (deshacerPropio) { var r = deshacerPropio; deshacerPropio = null; r(); flotante('Listo, se deshizo.'); return; }
+      if (A.deshacer()) { render(); flotante('Listo, se deshizo.'); } },
     salir: function () { A.cambiar(function (e) { e.sesion = { papel: null, cuentaId: null }; }); ir('/'); },
     avanzar: function (el) {
       var n = Number(el.getAttribute('data-dias'));
@@ -1530,20 +1534,19 @@
       dialogo('<div class="dialogo-cv"><h2>' + h(cv.nombre) + '</h2><iframe class="visor-cv visor-grande" src="' + urlDeArchivo(cv) + '" title="Vista previa del CV ' + h(cv.nombre) + '"></iframe>' +
         '<div class="fila"><a class="boton-3" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cerrar</button></div></div>');
     },
+    // Quitar no pregunta (EX-11): se hace y se ofrece Deshacer. El archivo sigue guardado hasta que se guarde el perfil.
     'quitar-cv': function () {
-      var cv = cvVigente(sesion().postulante);
-      if (!cv) return;
-      dialogo('<div><h2>¿Quitar su CV?</h2><p>Va a quitar <strong>' + h(cv.nombre) + '</strong> de su perfil. Las empresas ya no podrán verlo ni descargarlo.</p>' +
-        '<p class="nota">Si se arrepiente, suba el archivo otra vez.</p>' +
-        '<div class="fila"><button class="boton" type="button" data-accion="cerrar-dialogo">No, conservar mi CV</button><button class="boton-3" type="button" data-accion="confirmar-quitar-cv">Sí, quitarlo</button></div></div>');
-    },
-    'confirmar-quitar-cv': function () {
-      cerrarDialogo();
+      var anterior = cvVigente(sesion().postulante);
+      if (!anterior) return;
       cvEnEdicion = null;
       var f = document.querySelector('form[data-form="perfil"]');
       var entrada = f && f.cv; if (entrada) entrada.value = '';
       if (f) actualizarVistaPerfil(f);
-      flotante('Quitamos su CV. Se guarda al tocar «Guardar cambios».');
+      flotante('Quitamos su CV. Se guarda al tocar «Guardar cambios».', function () {
+        cvEnEdicion = anterior;
+        var g = document.querySelector('form[data-form="perfil"]');
+        if (g) actualizarVistaPerfil(g);
+      });
     },
     plan: function (el) {
       var s = sesion(), e = s.empresa, hoy = E().hoy;
