@@ -39,8 +39,8 @@
 -- y el de antes en lo reservado. Las guías no cambian; la fecha del IGV de
 -- sunat-10 pasa al 29-nov-2026.
 --
--- Va antes de 20261129220000_comunidad_se_lee_en_peru.sql (la #160), que abre la
--- comunidad: así abre ya con el texto corregido.
+-- Va después de 20261129220000_comunidad_se_lee_en_peru.sql (la #160), que ya
+-- abrió la comunidad para leer: desde que se aplica, se lee el texto corregido.
 --
 -- Solo agrega.
 

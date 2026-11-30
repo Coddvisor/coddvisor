@@ -89,7 +89,7 @@ en `web/src/pages/privacidad.astro`.
 
 | Proveedor | Qué hace | Por qué no recibe datos personales |
 |---|---|---|
-| GitHub | Guarda el repositorio y corre los flujos que migran y despliegan | El registro de cada corrida es público: el migrador corre con `VERBOSITY=terse` y las migraciones no escriben datos en sus avisos (`sistema/herramientas/migrador/LEEME.md`). Si una corrida llegara a mostrar un dato de un negocio, es un incidente |
+| GitHub | Guarda el repositorio y corre los flujos que migran y despliegan | El registro de cada corrida es público: el migrador corre con `VERBOSITY=terse` y las migraciones no escriben datos en sus avisos (`sistema/herramientas/migrador/LEEME.md`). Si una corrida llegara a mostrar un dato de un negocio, es un incidente. Las copias de respaldo propias (`sistema/herramientas/copias/`) llevarían los datos por GitHub: están apagadas por decisión de la fundadora (29-nov-2026), porque el acuerdo de protección de datos de GitHub no cubre el plan gratuito. Si se encienden, GitHub entra arriba en las dos tablas, antes de la primera copia |
 | GoDaddy | Registra el dominio y hoy lleva su DNS | Solo ve las direcciones de los servidores. Si el DNS pasa a Cloudflare, sigue solo como registrador |
 | Anthropic | El revisor de cambios con IA (`sistema/herramientas/revisor-ia.mjs`) | Lee solo el código que cambió, en la computadora de quien revisa. El código es público y no lleva datos de nadie |
 
@@ -125,3 +125,8 @@ cuándo.
 3. **Confirmar en los paneles** la región de `coddvisor-web` en Supabase, la de
    Resend y la del buzón de Zoho, y corregir aquí lo que diga «por confirmar».
 4. **Llevarle al abogado** esta lista junto con lo demás de D27.
+5. **Si algún día se encienden las copias de respaldo propias**: pasar la
+   organización de GitHub al plan Team, sumar GitHub aquí, en los bancos de
+   datos y en el aviso de privacidad, y comunicar el envío a Estados Unidos
+   (art. 21.2) antes de la primera copia
+   (`arquitectura/propuestas/copias-de-respaldo.md`).

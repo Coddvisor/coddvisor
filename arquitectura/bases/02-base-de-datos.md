@@ -801,6 +801,27 @@ el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
 
+Una migración nueva va después de todas las que `main` ya tiene selladas: la
+fecha y hora de su nombre es posterior a la de la última. El migrador aplica
+en orden de nombre y se niega a aplicar una nueva que va antes de la última
+que la base ya tiene; desde ese momento tampoco se despliega el servicio, y
+sacar el archivo de `main` no se puede, porque lo aceptado no desaparece. Por
+eso se revisa antes de unir: CT-01 compara cada migración de la solicitud que
+`main` todavía no tiene con la última sellada en `main`. Si mientras una
+solicitud espera entra a `main` una migración posterior, la de la solicitud se
+cambia de nombre con una fecha después de esa, se quita su línea vieja de
+`migraciones.candado.json` y se vuelve a sellar con `npm run candado`. No hace
+falta exigir que toda solicitud esté al día con `main`: dos solicitudes que
+sellan una migración nueva cada una siempre chocan en las últimas líneas del
+candado, así que la segunda tiene que traer `main` y su revisión vuelve a
+correr. Una prueba de CT-01 lo comprueba con git. Eso vale mientras el
+candado tenga una línea por migración, en orden, como lo escribe
+`npm run candado`: escrito a mano fuera de orden, dos solicitudes se podrían
+unir sin chocar. Por eso BD-15 rechaza un candado que no está escrito así. La corrección que permite la
+excepción de abajo no cuenta como nueva: el archivo ya está en `main`. (Cambio
+del 29-nov-2026, por la revisión de la solicitud que abre la comunidad para
+leer. Pendiente de aprobación.)
+
 Hay una sola excepción: corregir una migración aceptada que **nunca llegó a
 una base real y que no se puede aplicar**. Que no se puede aplicar lo demuestra
 una corrida contra la base real que falló en ella, con su transacción deshecha
@@ -938,7 +959,7 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | La lista de páginas para los buscadores en varias partes (un índice de listas): hoy `/sitemap.xml` lleva las 5000 publicaciones más nuevas | Cuando la comunidad pase de 5000 publicaciones en circulación |
 | Que la fundadora decida cómo firma quien publica en el espacio de su rubro o de su región (decisión h de comunidad-etapa-2.md). Hoy las páginas callan lo del negocio cuando el espacio diría algo que su descripción no dice (`modulos/comunidad/dominio/negocio.ts`) | Antes de abrir para escribir (tercera solicitud de la etapa 2) |
 | Que el índice de los espacios muestre las regiones y «Oportunidades» (decisión i). La puerta deja publicar ahí y sus páginas existen, pero el índice muestra los temas y los rubros | Decisión de la fundadora, antes de abrir para escribir |
-| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Ya existen también la función pública y paginada del sitio, con la marca del último cambio de cada pregunta, y en la base la fila que dice cuándo corre la copia y desde qué marca basta lo liviano (`comunidad.copia_de_las_guias`, con sus tres puertas). Y el servicio que copia: lo despierta el reloj del repartidor, copia cada pregunta en su transacción y quita lo que el sitio ya no publica solo después de leer la lista entera (`aplicaciones/servicio/comunidad/copia.ts`). Y las 94 preguntas de ejemplo, cargadas por la migración `20261129140000`, que arma `herramientas/comunidad/armar-carga.mjs ejemplos PE` desde el documento aprobado. Falta: mostrar «Sale de» y el aviso de la respuesta vieja en la página del hilo | «Sale de», la solicitud siguiente |
+| La copia de las preguntas de las guías y las preguntas de ejemplo. Ya existen en la base `comunidad.cargar_del_equipo`, `comunidad.recibir_de_guia`, `comunidad.quitar_de_guia`, el catálogo de las guías con sus fechas, las ediciones y las fuentes. Ya existen también la función pública y paginada del sitio, con la marca del último cambio de cada pregunta, y en la base la fila que dice cuándo corre la copia y desde qué marca basta lo liviano (`comunidad.copia_de_las_guias`, con sus tres puertas). Y el servicio que copia: lo despierta el reloj del repartidor, copia cada pregunta en su transacción y quita lo que el sitio ya no publica solo después de leer la lista entera (`aplicaciones/servicio/comunidad/copia.ts`). Y las 94 preguntas de ejemplo, cargadas por la migración `20261129140000`, que arma `herramientas/comunidad/armar-carga.mjs ejemplos PE` desde el documento aprobado. Y en la página del hilo, «Sale de» con las guías de cada respuesta y el aviso de la respuesta vieja. No falta nada de esta fila | Hecho |
 | Borrar el lazo de lo sin firma cuando vence su plazo legal (`comunidad.sin_firma.lazo_borrado_en` nace vacío) | Primer trabajo de fondo (decisión 7) y el plazo que fije el abogado (N7) |
 | Los topes por día de lo que se publica, que en lo sin firma se aplicarán al salir en la tanda, y la confirmación de N4, que en lo sin firma vivirá en lo reservado | Etapa 4 de la comunidad |
 | Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados, para que su fila no diga a qué hora actuó cada quien. Hoy se mueven al momento | Etapa 4 de la comunidad |

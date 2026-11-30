@@ -1,5 +1,6 @@
 // Las preguntas de las guías para la comunidad: todas las publicadas, de a páginas, con lo mismo
-// que muestra la página (migraciones 20261129020000 y 20261129030000). Leen como anon, igual que la copia de la
+// que muestra la página (migraciones 20261129020000 y 20261129030000), y solo las de quien leyó un
+// aviso de privacidad que lo decía (20261129040000). Leen como anon, igual que la copia de la
 // comunidad, sobre la base de prueba (PGlite) con todas las migraciones.
 //
 // Y el orden: en la base del sitio, la del sello y la del aviso de tope del libro todavía no están
@@ -26,12 +27,12 @@ const idDe = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const claveDe = (n) => 'enlace-propio-de-prueba-'.padEnd(40, 'k') + n;
 
 // Una pregunta guardada como lo hace el sitio y, si se pide, respondida o archivada por el equipo.
-async function pregunta(db, n, { ruta = '/blog/remype/', sinFirma = false, estado = 'publicada', correo = null } = {}) {
+async function pregunta(db, n, { ruta = '/blog/remype/', sinFirma = false, estado = 'publicada', correo = null, aviso = AVISO_VERSION } = {}) {
   const firma = sinFirma ? { sin_firma: true, rubro: 'bodega', region: 'arequipa', tamano: '2-5' }
     : { firma_nombre: 'Rosa', firma_rol: 'duena', rubro: 'bodega', region: 'arequipa', tamano: '2-5' };
   await anon(db, 'public.sitio_registrar_pregunta($1)', [{
     id: idDe(n), clave: claveDe(n), ruta, texto: `¿Qué pasa con mi ayudante número ${n} si me inscribo en el REMYPE?`,
-    aviso_version: AVISO_VERSION, correo, ...firma }]);
+    aviso_version: aviso, correo, ...firma }]);
   if (estado !== 'nueva') await equipo(db, 'public.sitio_responder_pregunta($1, $2)', [idDe(n), `Respuesta del equipo a la pregunta ${n}.`]);
   if (estado === 'archivada') await equipo(db, 'public.sitio_archivar_pregunta($1, $2)', [idDe(n), 'datos_personales']);
 }
@@ -162,6 +163,32 @@ test('lo que viaja liviano trae su «A mí también me pasa» de ahora, aunque l
   const { preguntas: [entera] } = await pagina(db, null, null);
   assert.equal(entera.tambien, 3);
   assert.equal(entera.cambiada_en, liviana.cambiada_en);
+});
+
+test('solo viajan las preguntas de quien leyó un aviso que dice que se publican en la comunidad', async () => {
+  // Hasta la versión 2026-11-29.2, el aviso decía «debajo de la guía» y nada de la comunidad
+  // (migración 20261129040000). Esas preguntas se quedan en su guía. Una versión con otra forma no viaja.
+  const db = await baseConPreguntas();
+  const versiones = ['2026-11-26', '2026-11-28.3', '2026-11-29', '2026-11-29.2', 'otra cosa', '2026-11-29.x', '2026-11-29.',
+    AVISO_VERSION, '2026-11-29.10', '2026-12-01'];
+  for (const [i, aviso] of versiones.entries()) await pregunta(db, i + 1, { aviso });
+  const viajan = [8, 9, 10].map(idDe);
+  assert.deepEqual((await todas(db)).vistas.map((q) => q.id), viajan, 'enteras');
+  const [{ cambiada_en: desde }] = (await db.query(`SELECT max(cambiada_en)::text AS cambiada_en FROM sitio.preguntas`)).rows;
+  assert.deepEqual((await pagina(db, null, desde)).preguntas.map((q) => q.id), viajan, 'livianas');
+  // En su guía siguen todas, como se le dijo a cada persona.
+  assert.equal((await anon(db, 'public.sitio_preguntas_publicadas($1)', ['/blog/remype/'])).length, versiones.length);
+});
+
+test('el aviso que rige hoy dice que las preguntas se publican también en la comunidad', async () => {
+  // Si la versión de servidor/privacidad.js no pasa la regla de la base, las preguntas nuevas no
+  // llegarían a la comunidad; si la página dejara de decirlo, viajarían sin que se lo dijera.
+  const db = await baseNueva();
+  const { rows: [r] } = await db.query('SELECT sitio.aviso_dice_la_comunidad($1) AS dice', [AVISO_VERSION]);
+  assert.equal(r.dice, true, `la versión ${AVISO_VERSION}`);
+  const aviso = readFileSync(new URL('../src/pages/privacidad.astro', import.meta.url), 'utf8');
+  assert.match(aviso, /comunidad\.coddvisor\.com/);
+  assert.match(aviso, /id="comunidad"/);
 });
 
 test('la lee anon, como el sitio; el tamaño de la página tiene su rango', async () => {

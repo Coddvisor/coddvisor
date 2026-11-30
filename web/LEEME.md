@@ -464,7 +464,19 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    con el mismo conector y después de aprobar su solicitud. **Antes, el aviso de privacidad
    (`src/pages/privacidad.astro`) tiene que decir que las preguntas de las guías se muestran también
    en la comunidad**: desde que se aplica, cualquiera puede bajar todas las publicadas, también las
-   que pasan de las 20 que muestra cada guía. La migración agrega
+   que pasan de las 20 que muestra cada guía. Lo dice desde la versión `2026-11-29.3` del aviso (o la
+   que lleve `servidor/privacidad.js` si se publicó otro día): el sitio con esa versión tiene que estar
+   publicado antes de aplicar esta migración, y con quién es responsable de los datos y su domicilio
+   en `servidor/titular.js` (reglamento de la Ley 29733, art. 6.1.1). Hoy está vacío porque la empresa
+   todavía no está constituida: se llena con la persona natural o con la empresa, y el aviso lo muestra
+   solo. La versión `2026-11-29.3` dice que las preguntas de las guías se mostrarán en la comunidad
+   «más adelante» y que el aviso lo dirá: **al encender la copia, el aviso pasa a decir que ya se
+   muestran**, con una versión nueva en `servidor/privacidad.js` (sección «Su pregunta en la
+   comunidad»). **Y antes, lo que pide la ley para copiar a otra base**
+   (reglamento de la Ley 29733, D.S. 016-2024-JUS): inscribir o modificar en el Registro Nacional de
+   Protección de Datos Personales el banco de datos de las preguntas y el de la comunidad (arts. 42.1
+   y 44), y comunicar a la autoridad el envío de datos a Brasil (art. 21.2). Desde que se aplica, la
+   copia de la comunidad empieza a enviar datos a la otra base. La migración agrega
    `public.sitio_preguntas_para_la_comunidad`, que entrega todas las preguntas publicadas de a
    páginas, con la marca de su último cambio, y, de las que cambiaron, lo mismo que muestra la página
    y la ruta de su guía: así la comunidad (`comunidad.coddvisor.com`) las copia cada hora. La marca
@@ -485,6 +497,41 @@ se guarda el correo de aviso (60). Cada ajuste con número tiene su rango en `si
    lo dejaba congelado en lo que tenía la primera copia. Y la marca ya no se puede bajar a mano, ni
    desde una migración. Solo reemplaza la función y su disparador; como la del paso 5, se puede
    aplicar antes que las del libro, y la misma prueba lo exige.
+7. **Para la comunidad, después del paso 6 y antes de encender la copia**, aplicar
+   `supabase/migraciones/20261129040000_sitio_preguntas_para_la_comunidad_con_el_aviso.sql`, con el
+   mismo conector y después de aprobar su solicitud. La lista que copia la comunidad entrega solo las
+   preguntas de quien leyó un aviso que dice que se publican también en la comunidad (versión
+   `2026-11-29.3` o posterior, por fecha y número: `sitio.aviso_dice_la_comunidad`). Las de antes se
+   quedan solo en su guía, como se le dijo a cada persona. Lo mejor es aplicar los pasos 5, 6 y 7
+   juntos, en ese orden, para que la copia no vea nunca la lista sin este filtro. Como las de los
+   pasos 5 y 6, se puede aplicar antes que las del libro, y la misma prueba lo exige.
+
+### Pendiente en el aviso: si se encienden las copias en GitHub
+
+Las copias semanales de las dos bases en GitHub (solicitud 165,
+`arquitectura/propuestas/copias-de-respaldo.md`) están construidas y **apagadas**: la fundadora lo
+decidió el 29-nov-2026. El aviso no las nombra, porque no existen. Antes de encenderlas, el aviso
+tiene que decirlo, con una versión nueva en `servidor/privacidad.js`. Este es el texto que ya se
+revisó, para `src/pages/privacidad.astro`:
+
+- En «Quién más los ve», «cinco empresas» pasa a «seis», «Las cuatro primeras» a «Las cinco
+  primeras», y antes de WhatsApp va: «**GitHub**, en Estados Unidos, guarda una copia de respaldo de
+  las dos bases de datos, por si una se daña o se pierde. Cada domingo, una máquina de GitHub saca la
+  copia y la prueba unos minutos, para ver que sirve. Después la cifra: la guarda de forma que nadie
+  puede leerla sin la llave. Esa llave la tiene solo Coddvisor, no GitHub.»
+- En «Sus datos fuera del Perú», GitHub se suma a los que están en Estados Unidos y a los que tienen
+  contrato, y se agrega: «La máquina de GitHub que prueba la copia puede estar en otro país, y el
+  mismo contrato la cubre.»
+- En `#copias`, antes de lo de Supabase: «Cada copia que guarda GitHub se destruye pasados 56 días, la
+  primera semana que sale bien otra: a lo más a los 63. Si las copias dejan de salir, guardamos las
+  últimas hasta que salga una buena, para no quedarnos sin ninguna.» Y en «Cómo pedir», «hasta siete
+  días» pasa a «unas semanas».
+
+Eso solo es cierto con un contrato que obligue a GitHub como la ley (reglamento de la Ley 29733,
+art. 20.1). Hoy no está: el índice de términos de GitHub (`github.com/customer-terms`) dice que su
+acuerdo de protección de datos aplica a Enterprise, Teams y Copilot, y la organización está en el plan
+gratis. Lo que la fundadora decida para tenerlo va primero; después, el aviso; al final, encender.
+Y la inscripción de los bancos de datos (solicitud 161) suma a GitHub en el mismo cambio.
 
 ## Libro de reclamaciones
 
@@ -1213,11 +1260,12 @@ Lo que falta, una sola vez:
 - **GoDaddy:** ya pagaste el dominio; el reenvío del dominio es gratis.
   Revisa la fecha de renovación del dominio.
 - **Zoho Mail:** según el plan que ya tienes.
-- **Supabase** (proyecto `coddvisor`, plan gratis): la base de los pedidos y de las visitas.
-  500 MB de base; el contador usa unos pocos MB al año (una fila por día, página y procedencia).
-  Sin copias de seguridad automáticas en el plan gratis. Se pausa tras unos 7 días sin actividad.
-  Supabase permite 2 proyectos gratis activos por persona y la cuenta del fundador ya los usa:
-  otro proyecto gratis no se puede crear sin pausar uno o pasar a un plan pagado.
+- **Supabase** (proyecto `coddvisor-web`, en la organización `Coddvisor`, plan Pro): la base de los
+  pedidos, las visitas, las preguntas y el libro de reclamaciones. El plan es de la organización
+  (US$ 25 al mes, junto con `coddvisor-sistema`); el cómputo de cada proyecto se cobra aparte. Trae
+  una copia diaria de la base, que se guarda 7 días y no se pausa por falta de uso. La copia propia
+  semanal está construida y apagada (`arquitectura/propuestas/copias-de-respaldo.md`). (Corregido
+  el 29-nov-2026: antes decía plan gratis y sin copias, que ya no es cierto.)
 - **Cuándo revisar:** cuando llegue el sistema de Coddvisor al mismo proyecto (excepción D30, ver
   «Visitas y panel del equipo») o si el sitio pasa de unas 100 000 páginas vistas al día.
 - **Resend:** gratis hasta 3 000 correos al mes y 100 al día. Cada pedido es un
