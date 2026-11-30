@@ -1454,12 +1454,50 @@ En este orden. Lo que puede cambiar la estructura va primero.
       páginas, y quien recibe un aviso compartido por WhatsApp tiene que
       poder verlo sin instalar nada. La aplicación y las páginas usan el
       mismo servicio y la misma base.
-    - **Cómo se construye**: una página instalable, la misma envuelta en una
-      aplicación, o una aplicación hecha para celular. La arquitectura de
-      Coddvisor dejó abierta esa misma elección para la caja
+    - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
+      a fondo: **las mismas páginas web, envueltas en una aplicación de
+      Android y otra de iPhone** (con Capacitor, una herramienta que pone
+      una página dentro de una aplicación con acceso a las notificaciones y
+      al almacenamiento del celular). Las pantallas se hacen una sola vez
+      para la web y las dos aplicaciones, y la misma forma sirve después
+      para la caja: así se cierra para las dos la elección que la
+      arquitectura de Coddvisor dejó abierta
       (`arquitectura/research_notes/Arquitectura fundacional de
-      Coddvisor/consistencia.md`, vacío 5), y conviene decidirla una sola
-      vez para las dos.
+      Coddvisor/consistencia.md`, vacío 5). Se descartó hacer una
+      aplicación aparte para celular, porque cada pantalla de Talento se
+      haría dos veces: la web hace falta igual. Se descartó también la
+      página instalable sola, porque en el iPhone no recibe notificaciones
+      salvo que la persona la agregue a su pantalla, y no imprime por
+      Bluetooth. **Se rompe si**, en un celular barato (Galaxy A07 o A16),
+      la aplicación tarda más de lo que pide la regla EX-20, o si Apple la
+      rechaza por parecer solo una web (su regla 4.2). Antes de construir se
+      prueba en ese celular: la página en Chrome, la misma envuelta, y dos
+      impresoras térmicas, una solo de Bluetooth clásico y otra que también
+      habla con el iPhone.
+    - **Ver un aviso y postular nunca exigen instalar**, ni entrar antes de
+      ver el sueldo. La aplicación se ofrece después de la primera
+      postulación, para recibir las notificaciones. Una pantalla de «ábralo
+      en la aplicación» sacaría a Talento de Google para empleos y sumaría
+      pasos a quien llega desde un enlace de WhatsApp. Los enlaces abren la
+      aplicación si está instalada, y si no, la misma página.
+    - **La aplicación no vende nada**, decidido el 30-nov-2026. Los planes y
+      los avisos extra se contratan solo en la web de Coddvisor, y la
+      aplicación lo dice en una línea, sin botón ni enlace para pagar: en el
+      Perú, ninguna de las dos tiendas deja enlazar a un pago fuera, y
+      vender dentro cuesta 15 % de comisión en las dos. Si Apple objeta
+      incluso esa línea, en el iPhone se quita, y el negocio publica sus
+      avisos pagados desde la web.
+    - **En el iPhone hay que ofrecer «Iniciar sesión con Apple»** si la
+      aplicación deja entrar con Google (regla 4.8 de Apple). La decisión de
+      entrar solo con Google vale para la web y Android; en el iPhone se suma
+      Apple, o la aplicación no pasa la revisión.
+    - **Las cuentas de las tiendas se abren a nombre de la empresa**, cuando
+      esté inscrita y tenga su número D-U-N-S (gratis; Apple dice unos 7
+      días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
+      nombre, y en Google la dirección, de una persona como vendedora.
+    - **La impresora que recomiende Coddvisor para la caja** pesa tanto como
+      la técnica: una que solo usa Bluetooth clásico no funciona con el
+      iPhone, se construya como se construya.
     - **La meta que mide si los avisos sirven**: que al menos 6 de cada 10
       postulaciones reciban una respuesta de una persona antes del cierre
       automático, que no cuenta como respuesta. Se mide con totales de las
