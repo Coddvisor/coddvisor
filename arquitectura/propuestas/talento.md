@@ -4,7 +4,8 @@ Estado: **propuesta para aprobar**. Trae un prototipo navegable en
 [`prototipos/talento/`](../../prototipos/talento/LEEME.md). No es código del
 sistema, migración ni contratación. No entra en el primer alcance
 ([07-primer-alcance.md](../bases/07-primer-alcance.md)): para construirla hay
-que aprobar esta página y escribir la página del módulo
+que aprobar esta página y la página del módulo `empleo`,
+[talento-modulo-empleo.md](talento-modulo-empleo.md)
 ([05-modulos.md](../bases/05-modulos.md), «Cuándo nace un módulo nuevo»).
 
 ## La idea en una frase
@@ -28,8 +29,21 @@ queda esperando una respuesta que no llega.
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
 | **Chat interno y WhatsApp** | El chat se abre cuando la empresa marca ♥. WhatsApp, solo si la persona lo autoriza |
-| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google o con el celular y un código. El CV es un añadido opcional |
+| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google. El CV es un añadido opcional. (Cambio del 30-nov-2026: decía «con Google o con el celular y un código». El código por celular queda para después, ver «Las cuentas», abajo) |
 | **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango, y si es al mes, por día o por hora |
+
+## Lo que se decidió el 30 de noviembre de 2026
+
+La fundadora pidió que Talento sea una plataforma aparte, con la forma de una
+bolsa de trabajo, y no una pantalla más del panel. Se decidieron cuatro cosas,
+explicadas en «La estructura de la plataforma», abajo.
+
+| Decisión | Qué quiere decir |
+|---|---|
+| **Propia por fuera, con los cimientos de Coddvisor por dentro** | Como una segunda tienda de la misma dueña: otra puerta, otro letrero y otra vitrina, pero la misma caja fuerte, el mismo libro de clientes y la misma contadora. Talento tiene su dirección, su sesión, sus pantallas y su módulo. Comparte con el ERP y la comunidad las cuentas, los negocios, la base y el servicio. Así funciona hoy la comunidad |
+| **El negocio que publica es un negocio de Coddvisor** | Al publicar su primer aviso se abre su negocio, con su empresa y su local, como al registrarse en el ERP. Quienes revisan postulantes son integrantes de ese negocio, con sus roles |
+| **Su propia puerta de entrada** | Talento entra por su propio programa de Cloudflare, `coddvisor-talento`, con el mismo código que la puerta del panel. Un error en Talento no cierra el panel. La fundadora pidió ayuda para decidirlo: es la recomendación, y se confirma o se cambia al aprobar esta solicitud |
+| **Se entra con Google; el celular, después** | Con Google, que ya existe y no cuesta. El alta con correo todavía no existe en Coddvisor y llega cuando la construya identidad. El código por celular se decide cuando se mida cuántas personas se traban al entrar |
 
 ## Lo que encontró la investigación
 
@@ -86,7 +100,8 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 1. Mira y filtra avisos sin cuenta: qué, dónde, horario y «solo RUC activo y
    habido». Cada aviso muestra el sueldo de cada opción, el distrito, qué
    revisó Coddvisor del negocio y cuánto responde.
-2. Al postular entra con Google o con su celular y un código.
+2. Al postular entra con Google. (Cambio del 30-nov-2026: el celular y un
+   código quedan para después.)
 3. Llena un perfil rápido, una sola vez:
    - nombre y distrito;
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
@@ -530,19 +545,21 @@ propiedad propia en Search Console, con su mapa de avisos.
    personalizado `talento.coddvisor.com`, y Cloudflare crea el registro del
    DNS y el certificado solos. El prototipo se publica ahí como un Worker con
    archivos fijos, `coddvisor-talento`
-   (`prototipos/talento/LEEME.md`, «Publicarlo»).
-2. **Las páginas públicas se arman en el borde de Cloudflare.** Los avisos
-   cambian todo el día y Google tiene que leerlos con sus datos de oferta de
-   empleo. Por eso no pueden ser páginas fijas, como el resto del sitio. Las
-   privadas (mi perfil, mis postulaciones, el tablero) pueden ser archivos
-   fijos que piden datos, como el panel del ERP. El plan gratuito de Workers
-   tiene un tope diario de pedidos; pasarlo es un gasto que decide el
-   fundador.
+   (`prototipos/talento/LEEME.md`, «Publicarlo»). El producto usa esa misma
+   puerta, con el código del repartidor (decidido el 30-nov-2026, «La
+   estructura de la plataforma», punto 3).
+2. **Las páginas públicas no son fijas.** Los avisos cambian todo el día y
+   Google tiene que leerlos con sus datos de oferta de empleo. Por eso no
+   pueden ser páginas fijas, como el resto del sitio. Las privadas (mi
+   perfil, mis postulaciones, el tablero) pueden ser archivos fijos que piden
+   datos, como el panel del ERP. (Cambio del 30-nov-2026: decía que las
+   públicas se arman en el borde de Cloudflare. Las arma el servicio, junto a
+   la base, como las de la comunidad, y la puerta las entrega; ver «La
+   estructura de la plataforma», punto 3.)
 3. **La sesión.** Es la misma cuenta, pero cada sitio guarda su propia sesión:
    la cookie del ERP no sirve en Talento, ni al revés. Así, un descuido en un
    sitio no abre el otro. Quien entra con Google ve la misma cuenta en los
-   dos. Esta decisión se confirma en la página del módulo, con la de
-   identidad.
+   dos. Decidido el 30-nov-2026, «La estructura de la plataforma», punto 4.
 4. **El menú del sitio** suma `{ texto: 'Talento', href:
    'https://talento.coddvisor.com/' }` en `web/src/datos/navegacion.ts` el día
    en que Talento exista, porque ese archivo manda que solo entre lo que ya
@@ -586,29 +603,317 @@ En el celular, lo mismo va en una columna, en el orden más útil.
 
 ### El módulo
 
-- **Un módulo nuevo, `empleo`**, que usa `nucleo` e `identidad` (la cuenta).
+- **Un módulo nuevo, `empleo`**, que usa `nucleo`, `identidad` (la cuenta y
+  el negocio) y `configuracion` (cuántas publicaciones trae cada plan).
   Publicar como negocio abre un negocio en Coddvisor
   (`identidad.abrir_negocio`). Esa es la puerta de entrada al sistema de
   gestión.
-- **Borrador de clases de tabla**, para la página del módulo:
+- **Su página** es [talento-modulo-empleo.md](talento-modulo-empleo.md): qué
+  resuelve, sus tablas, su puerta pública, los estados que la base hace
+  imposibles y de quién depende.
+- **Las clases de tabla** quedaron en «La estructura de la plataforma», punto
+  2. El borrador del 28-nov-2026 ponía la postulación, sus eventos y la
+  conversación dentro del negocio, la opinión suelta en `comun` y el perfil
+  por decidir. Cambió el 30-nov-2026: lo de la persona vive en el banco de
+  postulantes, fuera de los negocios, y lo público de las opiniones es su
+  resumen.
 
-| Tabla | Clase propuesta | Por qué |
+## La estructura de la plataforma
+
+Decidida el 30-nov-2026 con la fundadora, que pidió que Talento sea «como una
+plataforma, así como son las bolsas de trabajo», y no una pantalla más del
+panel. Una bolsa de trabajo tiene tres lados: quien busca trabajo, quien busca
+personal y el equipo que cuida que los avisos sean de verdad. Esta sección dice
+dónde vive cada pieza.
+
+### 1. Dónde vive el código
+
+Como una segunda tienda de la misma dueña: otra puerta, otro letrero y otra
+vitrina, pero la misma caja fuerte, el mismo libro de clientes y la misma
+contadora.
+
+| Lo propio de Talento | Lo que comparte con Coddvisor |
+|---|---|
+| Su dirección, `talento.coddvisor.com` | La cuenta de cada persona (`control.cuenta`) y cómo se entra |
+| Su sesión, en una cookie que solo existe ahí | El negocio: su empresa, sus locales, sus integrantes y sus roles (`nucleo`, `identidad`) |
+| Sus pantallas de bolsa de trabajo: la portada con avisos, cada aviso, la ficha del negocio, mi perfil, mis postulaciones y el tablero del negocio | La base `coddvisor-sistema`, en São Paulo, con sus diecisiete reglas |
+| Su módulo, `empleo`: su esquema en la base, sus tablas y sus puertas | El servicio, la función `servicio` de Supabase: Talento es un grupo más de rutas y páginas, como la comunidad |
+| Su puerta de entrada en Cloudflare (punto 3) | La marca, las medidas, el catálogo de textos y el verificador |
+
+En el repositorio, cada pieza lleva el nombre del negocio, `empleo`, y no el de
+la marca, que ya cambió una vez:
+
+- `sistema/modulos/empleo/`: lo que lee y firma de la base.
+- `sistema/aplicaciones/servicio/empleo/`: sus rutas y sus páginas públicas,
+  que arma el servicio para que Google las lea, como las de la comunidad.
+- `sistema/aplicaciones/empleo/`: sus archivos fijos (estilos, logos y las
+  pantallas privadas), que publica su propia puerta. Se declara en
+  `capas.json` como carpeta del navegador, igual que `aplicaciones/oficina/`.
+- `prototipos/talento/` sigue siendo el prototipo y no se mezcla con el
+  producto.
+
+DECIDÍ: Talento es un sitio propio sobre el sistema: un módulo `empleo` en
+`sistema/`, sus rutas y páginas en el servicio, su sesión y su puerta.
+DESCARTÉ: una plataforma aparte, con su base, sus cuentas y su servicio. Cada
+persona tendría dos cuentas, y el puente con el ERP (las publicaciones que
+trae y sumar a quien se contrata a su equipo) pasaría a ser una conexión entre
+dos sistemas. Además, un proyecto más de Supabase suma unos 10 USD al mes de
+cómputo al plan Pro que ya se paga ([precios de
+Supabase](https://supabase.com/pricing), leída el 30-nov-2026). Descarté
+también una pantalla dentro del panel, porque Talento le habla a gente que no
+tiene negocio y Google tiene que leer sus avisos.
+SE ROMPE SI el abogado responde que Talento es una agencia privada de empleo
+que debe operar con otra razón social: entonces sus datos tendrían que salir de
+la base de Coddvisor. Por eso todo lo de Talento vive en su propio esquema y
+entra al resto solo por puertas. Separarlo seguiría siendo una mudanza, pero de
+un esquema con fronteras claras, no de tablas mezcladas con las del ERP.
+
+### 2. Los datos: tres dueños
+
+Cada cosa tiene un dueño. Lo que otra persona necesita ver se le muestra por
+una puerta, nunca abriéndole la tabla.
+
+- **El negocio** es dueño de sus avisos y de lo que anota de cada
+  postulación. Eso vive dentro de su negocio, aislado por fila, como sus
+  ventas.
+- **La persona** es dueña de su perfil, de sus postulaciones y de sus
+  conversaciones. No es un negocio ni tiene uno: es una cuenta
+  (`control.cuenta`), como en la comunidad. Lo suyo vive en el banco de
+  postulantes de Coddvisor, fuera de los negocios, en tablas que la
+  aplicación no puede leer: solo las puertas de `empleo`.
+- **Todos** ven lo público: el aviso publicado, la ficha del negocio y el
+  resumen de opiniones, en tablas de la clase `comun`.
+
+**El negocio que publica es un negocio de Coddvisor.** Al publicar su primer
+aviso, el negocio se abre con `identidad.abrir_negocio` y la prueba de que es
+una persona, como cualquier negocio (comunidad-etapa-2.md, sección 2).
+
+DECIDÍ: el negocio que publica es un negocio de Coddvisor.
+DESCARTÉ: una ficha de empresa propia de Talento. Quienes revisan postulantes
+(1, 3 o 10 personas según el plan, cada una con su sede) serían un segundo
+sistema de equipo y roles, distinto del de `identidad`, y pasar al ERP
+obligaría a mudar los datos.
+SE ROMPE SI muchos negocios se abren solo para publicar una vez: quedan
+negocios sin uso. Guardarlos no cuesta (unas pocas filas cada uno), pero hay que
+contarlos aparte al medir cuántos negocios usan el ERP.
+
+**Por qué la postulación no vive en el negocio.** Carlos postula a quince
+negocios. Si cada postulación viviera dentro de su negocio, «Mis
+postulaciones» tendría que entrar a quince negocios, y Carlos no es integrante
+de ninguno: el portero no lo deja entrar, y está bien que no lo deje. Además,
+la Ley 29733 le da derecho a pedir que lo olviden. Con su perfil copiado en
+quince negocios, habría que corregirlo en quince lugares.
+
+DECIDÍ: la postulación, su historia y su conversación viven en el banco de
+postulantes, fuera de los negocios. El negocio las ve por una puerta que exige
+tres cosas: su negocio abierto, un integrante con permiso y que la postulación
+sea a un aviso suyo. Carlos las ve por otra puerta, firmada con su cuenta. El
+perfil no se copia: el negocio ve el perfil vigente mientras la postulación
+está abierta y durante un plazo después. Ese plazo es un dato y lo confirma el
+abogado. Olvidar a una persona vacía sus datos en el banco, en un solo lugar,
+como en la comunidad (`comunidad.olvidar_perfil`): el perfil, el CV, sus
+respuestas y el texto de sus mensajes quedan vacíos, con `olvidado_en`. Lo que
+el negocio anota no lleva datos de la persona: es un hecho elegido de una lista
+cerrada, pegado a la postulación, así que olvidarla no toca el libro del
+negocio (BD-10: un libro no se vacía).
+DESCARTÉ: una copia del perfil en cada negocio al postular, porque deja copias
+que no se pueden olvidar. Descarté también una forma nueva del portero para
+que la persona entre a un negocio a leer su postulación, porque abriría los
+negocios a cuentas que no son de ellos.
+SE ROMPE SI la base se parte en varias celdas. Lo de cada negocio queda en su
+celda, y el banco y lo público, junto al plano de control. Lo que hoy pasa en
+una transacción y toca los dos lados (publicar, mover una postulación) pasa a
+ser un paso que se repite sin duplicar, como la copia del índice de accesos de
+identidad (02-base-de-datos.md, «Las puertas de identidad»). Con los números de
+abajo, unos 10 GB en tres años, el banco cabe junto al plano de control.
+
+| Tabla | Dueño | Clase | Por qué |
+|---|---|---|---|
+| `aviso` | Negocio | `negocio` | El aviso que el negocio prepara y edita |
+| `aviso_opcion` | Negocio | `negocio` | Cada forma del puesto: tipo de persona, horario, pago y vacantes |
+| `publicacion_usada` | Negocio | `libro` | Una fila por publicación o renovación. Las del mes se cuentan sumando: el día 1 no hay nada que reiniciar |
+| `nota_del_negocio` | Negocio | `libro` | Los hechos que el negocio anota de una postulación, elegidos de una lista cerrada («vino a la entrevista»), sin texto libre ni datos de la persona. Solo los ve él |
+| `verificacion_negocio` | Negocio, cuidado por Coddvisor | `control` | Por qué camino se verificó, qué se revisó, cuándo y quién. Guarda el número de DNI y nunca se publica. Vive en el banco y no dentro del negocio, porque el equipo la resuelve sin abrir ningún negocio: hoy el soporte entra a un negocio solo para leer |
+| `perfil_postulante` | Persona | `control` | El perfil rápido y el CV. La aplicación no lo lee: una puerta se lo da a la persona y a los negocios a los que postuló |
+| `postulacion` | Persona y negocio | `control` | Una por cuenta y aviso, con la opción elegida y su etapa. Solo las puertas la mueven |
+| `postulacion_evento`, `mensaje` | Persona y negocio | `control` | La historia de la postulación y la conversación. Solo se anexan, salvo al olvidar, que vacía lo personal y deja `olvidado_en` |
+| `opinion` | Persona | `control` | Cada opinión por separado, que nadie ve suelta, para que no se reconozca a quien opinó |
+| `negocio_publicado` | Coddvisor | `control` | Qué negocio está detrás de cada ficha y cada aviso públicos. Lo público no lo dice dentro de su fila |
+| `aviso_publicado` | Todos | `comun` | La cara pública del aviso, sin la dirección exacta |
+| `ficha_publica`, `resumen_de_opiniones` | Todos | `comun` | La ficha del negocio, su insignia, su cifra de respuesta y el resumen de opiniones, desde el mínimo. El resumen se recalcula por tandas y con margen sobre el mínimo, como en la comunidad, para que el negocio no deduzca quién opinó al verlo cambiar |
+
+**Lo público de un negocio es nuevo para la base.** Un aviso publicado es de un
+negocio, pero lo ve todo el mundo. Hoy la base no tiene nada así. La clase
+`comun` es «de todos, que no son de ningún negocio» y no lleva `tenant_id`
+(BD-02). Además, vive solo en el esquema `comunidad` (BD-16), y las puertas que
+la escriben no trabajan con un negocio abierto (CV014), para que sus sellos no
+queden con la membresía de un negocio. La propuesta, que se cierra con la
+primera migración de `empleo`:
+
+- **Lo público no dice dentro de su fila de qué negocio es.** Tiene su propio
+  identificador, y qué negocio está detrás lo guarda el banco
+  (`negocio_publicado`), que la aplicación no lee.
+- **Publicar va en dos pasos, cada uno entero.** Con el negocio abierto, una
+  puerta gasta la publicación, marca el aviso y deja un pedido en el banco.
+  Después, sin ningún negocio abierto, otra puerta escribe la cara pública,
+  como la tanda de la comunidad (`comunidad.sacar_la_tanda`). Si el segundo
+  paso falla, el pedido espera y se repite: el aviso aparece unos segundos
+  después y nada se pierde. Cerrar y pausar van igual.
+- **Cambian varias reglas**, cada una como manda 06-antes-de-unir.md (la
+  página, la revisión automática y una prueba) y con la aprobación de la
+  fundadora:
+  - la definición de la clase `comun` (02-base-de-datos.md), para que admita
+    lo que un negocio publica sin decir cuál es;
+  - BD-16, para que una tabla común viva en el esquema de su módulo, y para
+    sumar las tablas `control` nuevas a su lista cerrada (`tablasDeControl`);
+  - una puerta nueva del portero que revise las firmas de `empleo`, como
+    `portero.exigir_firma_de_comunidad`, y un rol propio con sus permisos por
+    tabla (BD-05). Ese rol lee la empresa y el local de un negocio, algo que el
+    rol de la comunidad no hace.
+
+DECIDÍ: lo público de un negocio va sin `tenant_id`, con su vínculo guardado
+en el banco, y se escribe en un segundo paso sin ningún negocio abierto.
+DESCARTÉ: una clase nueva de tabla, con `tenant_id`, que todos puedan leer.
+Bastaría una política mal escrita para dejar a la vista los datos de un
+negocio, y el aislamiento por negocio es la protección principal de la base.
+SE ROMPE SI hace falta que el aviso se vea en el mismo segundo en que se
+publica: entre un paso y otro pasan unos segundos.
+
+### 3. Cómo se sirve
+
+Hoy hay dos puertas de entrada en Cloudflare. Por `coddvisor-app`, el
+repartidor, entran el panel y la comunidad. En `coddvisor-talento` está el
+prototipo, publicado a mano.
+
+DECIDÍ: Talento entra por su propia puerta, `coddvisor-talento`, con el mismo
+código del repartidor (`aplicaciones/repartidor/`), configurado solo para
+`talento.coddvisor.com`. La puerta hace lo mismo que hace con la comunidad:
+sirve los archivos fijos, frena por IP, guarda hasta 60 segundos las páginas
+que son iguales para todos y pasa lo demás a la función `servicio`. Se publica
+solo con GitHub Actions, desde `main` y con la aprobación de la fundadora, como
+la del panel. El día en que el producto ocupe la dirección, el prototipo deja
+de subirse a mano.
+DESCARTÉ: sumar Talento como tercera dirección de `coddvisor-app`, porque cada
+cambio de sus pantallas volvería a publicar la puerta por la que los negocios
+venden y cobran, y un error ahí los dejaría sin panel. Descarté también un
+programa escrito solo para Talento, porque el freno, los encabezados de
+seguridad y el trato con la función se escribirían dos veces.
+SE ROMPE SI el código del repartidor se llena de casos especiales para
+Talento. Entonces cada puerta se arma con piezas comunes, en vez de compartir
+un solo programa.
+
+No cuesta más: el plan de Workers de 5 USD al mes es por cuenta, y las dos
+puertas comparten sus 10 millones de pedidos al mes. Tampoco aísla todo: la
+base y la función son las mismas.
+
+La comunidad sigue entrando por la puerta del panel. Con esta decisión, la
+regla queda así: el panel tiene su puerta, y cada sitio público tiene la suya,
+con el mismo código. Mudar la comunidad a su propia puerta es un cambio aparte,
+que se propondrá después.
+
+**Si algo se cae:**
+
+| Se cae | Qué pasa | Qué no se pierde |
 |---|---|---|
-| `aviso` | `negocio` | Es del negocio que publica |
-| `aviso_opcion` | `negocio` | Cada forma del puesto: tipo de persona, horario, pago y vacantes |
-| `verificacion_negocio` | `custodia` | Solo la mueven las puertas de verificación y el equipo; guarda el número de DNI y nunca se publica |
-| `aviso_publicado` | `comun` | Lo que se ve sin entrar a ningún negocio; lo escribe la puerta que publica |
-| `postulacion` | `custodia` | Es del negocio, pero su etapa solo la mueven las puertas: un error no puede contratar ni descartar a nadie |
-| `postulacion_evento`, `mensaje` | `libro` | Solo se anexan |
-| `opinion` | `comun` | Es pública y no es de ningún negocio |
-| `perfil_postulante` | Por decidir | Es de la persona, no de un negocio; se comparte con cada negocio al postular |
+| La puerta de Talento, por un mal despliegue | Talento no responde, pero el panel y la comunidad siguen. Se vuelve a la versión anterior en Cloudflare, como con la del panel | Nada: los datos están en la base |
+| La puerta del panel | El panel y la comunidad no responden, pero Talento sigue | Nada |
+| La función `servicio` o la base | Los tres sitios dejan de traer datos. Talento muestra lo que tiene guardado (hasta 60 segundos) y después un aviso de que no puede cargar | Ninguna postulación queda a medias: se guarda entera en una transacción, o no se guarda y la persona ve que no salió |
+| Google, para entrar | Quien ya tiene su sesión sigue. Quien no la tiene mira avisos sin cuenta, pero no puede postular hasta que Google vuelva: al abrir no hay otra forma de crear una cuenta | Nada |
+| El padrón de SUNAT del día no se descarga | Se coteja con el último padrón bueno, hasta un plazo que es un dato. Pasado el plazo, el negocio nuevo con RUC pasa a revisión del equipo en vez de publicar al momento | Ningún negocio publica sin cotejar |
+| WhatsApp | Los avisos importantes quedan dentro de la página | Ninguno: WhatsApp es un aviso más, no el lugar donde se guarda el mensaje |
+
+### 4. Las cuentas
+
+Es la misma cuenta de Coddvisor. Quien entra con Google a Talento, a la
+comunidad o al panel es la misma persona, con una sola cuenta
+(`control.cuenta`).
+
+**Cómo se entra a Talento sin entrar al panel:**
+
+- **Quien busca trabajo** entra en `talento.coddvisor.com` con Google. Se crea
+  su cuenta, sin ningún negocio (`identidad.registrar_cuenta`), y llena su
+  perfil. Nunca ve el panel. Para eso Talento necesita su propio permiso de
+  alta, como lo tiene la comunidad («Lo que falta antes de construir»,
+  punto 6).
+- **Quien busca personal** entra igual. Al publicar su primer aviso abre su
+  negocio desde las pantallas de Talento, y revisa a sus postulantes en
+  `talento.coddvisor.com/panel`, no en el ERP. Si ya tiene un negocio en el
+  ERP, lo elige y sigue.
+- **Una persona puede ser las dos cosas**: buscar trabajo y tener un negocio.
+  Es una sola cuenta, y Talento le pregunta qué viene a hacer.
+
+DECIDÍ: la misma cuenta, con una sesión propia de Talento: la cookie
+`__Host-coddvisor-talento`, que solo existe en su dirección y es `HttpOnly`,
+`Secure` y `SameSite=Lax`, como la de la comunidad, porque casi todos llegan
+por un enlace de WhatsApp. Todo pedido que cambia algo exige el origen de
+`talento.coddvisor.com`. Se entra con Google, que ya existe y no cuesta.
+DESCARTÉ: una sola sesión para todo `coddvisor.com`, porque un error en un
+sitio con contenido de otras personas, como Talento o la comunidad, llegaría a
+la sesión del panel, donde está la plata. Además, el prefijo `__Host-` no lo
+permite. Descarté también el código por celular desde el inicio: Coddvisor no
+lo tiene, y cada SMS al Perú cuesta entre 0,18 y 0,35 USD a precio de lista
+([Plivo](https://www.plivo.com/sms/pricing/pe/), leída el 30-nov-2026). Los
+400 000 perfiles de «Los números» son unas 11 000 personas nuevas al mes en
+promedio, y unas 22 000 al mes en el tercer año. Eso serían entre 4 000 y
+7 700 USD al mes en el tercer año, y entre 360 y 700 USD al mes con las
+primeras 2 000 personas nuevas al mes. Se suma cada vez que alguien vuelve a
+entrar sin sesión.
+SE ROMPE SI muchas personas se traban al entrar. Se mide desde el primer día:
+de cada diez que tocan «Postular», cuántas terminan el paso de entrar. Si se
+van más de tres (un dato), se decide el celular, por SMS o por WhatsApp.
+
+**El alta con correo no existe todavía.** Hoy una persona nueva solo puede
+crear su cuenta con Google (02-base-de-datos.md, «Abrir un negocio con una
+cuenta real»: «Falta: el alta con correo»). Cuando identidad la construya,
+Talento la suma sin cambiar nada de esta estructura.
+
+### 5. Los números
+
+Son suposiciones para dimensionar, no metas. Al tercer año, 5 000 negocios
+publican cada mes 1,5 avisos cada uno, es decir, 7 500 avisos al mes, con 30
+postulaciones por aviso. Si se crece parejo desde cero, en tres años se junta
+la mitad de 36 meses como el tercero.
+
+| Qué | En tres años | Cómo se calcula |
+|---|---|---|
+| Avisos | Unos 135 000 | 7 500 × 36 ÷ 2 |
+| Opciones de aviso | Unas 200 000 | 1,5 por aviso |
+| Postulaciones | Unos 4 millones | 30 por aviso |
+| Eventos de postulación | Unos 20 millones | 5 por postulación: enviada, vista, le interesa, entrevista y resultado |
+| Mensajes | Unos 6,5 millones | 2 de cada 10 postulaciones conversan, con 8 mensajes |
+| Perfiles | Unos 400 000 | Cada persona postula a 10 avisos |
+| Espacio en la base | Unos 10 GB | Sobre todo eventos y mensajes, con sus índices |
+
+**Los pedidos del tercer año.** Con 7 500 avisos activos y 40 visitas al día
+cada uno, son 300 000 páginas al día, unos 9 millones al mes. Eso da 3,5 por
+segundo en promedio y unas 15 en la hora más alta. Postgres lo atiende con
+índices por estado, lugar, oficio y fecha, y con listas por cursor. Para abrir
+no hace falta una cola ni una memoria especial. Lo que sí cuesta:
+
+- El plan de Workers trae 10 millones de pedidos al mes para toda la cuenta.
+  La comunidad calcula por su lado unas 430 000 páginas al día, unos 13
+  millones al mes (comunidad-etapa-2.md, sección 1). Con los 9 millones de
+  Talento son unos 22 millones, y los 12 millones de más cuestan unos 3,6 USD
+  al mes, a 0,30 USD el millón.
+- Un aviso con 40 visitas al día se pide una vez cada 36 minutos, así que los
+  60 segundos de memoria no lo ayudan: casi toda visita llega a São Paulo. El
+  plan Pro trae 2 millones de llamadas a la función al mes
+  ([donde-corre-el-sistema.md](donde-corre-el-sistema.md)). Lo que pase de eso
+  se paga aparte, y su precio se confirma antes de abrir. La portada y las
+  listas por lugar y oficio sí se guardan, porque se piden seguido.
 
 ## Lo que falta antes de construir
 
-1. **Aprobar esta página** y decidir si Talento entra antes o después de la
-   entrega 1 del primer alcance.
-2. **Que la vea un abogado.** Son las preguntas que la investigación no pudo
-   cerrar:
+En este orden. Lo que puede cambiar la estructura va primero.
+
+1. **Aprobar esta página y la del módulo**
+   ([talento-modulo-empleo.md](talento-modulo-empleo.md)), y decidir si
+   Talento entra antes o después de la entrega 1 del primer alcance.
+2. **Que la vea un abogado**, antes de escribir código. La primera pregunta va
+   primero porque es la única que puede cambiar la estructura: si Talento
+   tiene que operar con otra razón social, sus datos salen de la base de
+   Coddvisor («La estructura de la plataforma», punto 1). Son las preguntas
+   que la investigación no pudo cerrar:
    - ¿Una bolsa gratuita que solo publica avisos es una «agencia privada de
      empleo», que debe inscribirse en el RENAPE (DS 020-2012-TR)? Por
      prudencia, el diseño no selecciona ni recomienda candidatos a la empresa.
@@ -625,19 +930,65 @@ En el celular, lo mismo va en una columna, en el orden más útil.
      consentimiento y cuánto tiempo se guarda.
    - Las prácticas: la jornada máxima de cada una, el tope de practicantes
      por número de trabajadores y un convenio modelo.
+   - Cuánto tiempo ve el negocio el perfil de una persona después de cerrar
+     su postulación (punto 2 de «La estructura de la plataforma»).
 3. **Probar el prototipo** con cinco dueños y cinco personas que buscan
    trabajo. Pasa cuando una dueña publica sola en menos de 3 minutos y una
    persona postula sola desde el celular en menos de 2.
-4. **Verificar el RUC de verdad** con el padrón reducido de SUNAT, que es
-   gratis, y armar la cola de revisión del equipo para los negocios sin RUC.
-   Nada se contrata sin que el fundador lo pida.
-5. **Ordenar la relación con «Oportunidades»** de la comunidad
-   ([comunidad.md](comunidad.md)), que hoy incluye ofertas de trabajo. La
-   propuesta es que el trabajo viva en Talento, y que «Oportunidades» enlace
-   ahí.
-6. **Confirmar los plazos y topes** de la tabla de reglas.
-7. **Aprobar los planes y sus precios** después de probarlos con dueños, y
-   decidir cuántas publicaciones trae Coddvisor ERP.
-8. **Elegir con qué tipos se abre.** La recomendación: oficios y técnicos
-   primero, prácticas cuando el abogado confirme sus reglas, y profesionales
-   después.
+4. **Decidir dónde vive el padrón de SUNAT.** La propuesta lo descarga entero
+   cada día, gratis. Tiene unos diez millones de filas: es una cifra inferida
+   de un programa publicado en 2022, que se confirma al descargarlo. Cargarlo
+   cada día en la base donde trabajan los negocios la volvería pesada para el
+   ERP. Además, el ERP también va a preguntar si un RUC está activo y habido,
+   al vender con factura y al recibir una compra. Por eso se diseña una sola
+   vez, para los dos, en el paquete del Perú y no dentro de Talento. Nada se
+   contrata sin que la fundadora lo pida.
+5. **La base de `empleo`**: el esquema, sus tablas y sus puertas, en
+   migraciones que solo agregan, con los cambios de reglas del punto 2 («Lo
+   público de un negocio es nuevo para la base»). Las puertas que unen un
+   negocio con el banco de postulantes pasan por una revisión independiente,
+   con casos adversos, antes de darlas por listas.
+6. **El alta desde Talento.** Hoy Supabase deja crear una cuenta solo con
+   Google, y solo si viene de «Abra su negocio» o de «Entrar a la comunidad»
+   (`control.alta_permitida`). Talento necesita lo mismo que hizo la comunidad
+   en su etapa 1: su propio origen, su permiso de alta, la prueba de que es
+   una persona y sus cupos.
+7. **El servicio**: las rutas de Talento y sus páginas públicas, con los datos
+   de oferta de empleo que lee Google, armadas como las de la comunidad.
+8. **La puerta `coddvisor-talento`**, publicada desde GitHub Actions con su
+   flujo de despliegue y su comprobación. Desde ese día el prototipo deja de
+   subirse a mano.
+9. **La cola del equipo, el tercer lado de la bolsa**: revisar a los negocios
+   sin RUC y atender los reportes de avisos. Supongamos que en el tercer año
+   llegan 500 negocios nuevos al mes (uno de cada diez de los 5 000 que
+   publican) y que la mitad no tiene RUC. Serían 250 revisiones al mes, unas
+   11 por día hábil. Con 6 minutos cada una, es más de una hora diaria de una
+   persona, sin contar los reportes. Falta decidir quién la atiende y con qué
+   pantallas. También falta algo que es nuevo: cómo se autoriza a una persona
+   del equipo a trabajar fuera de un negocio, porque hoy el soporte entra a un
+   negocio solo para leer y el acceso de emergencia no existe
+   (02-base-de-datos.md).
+10. **Sumar personas al equipo del negocio.** Los 3 o 10 revisores de los
+    planes, y «sumar a su equipo» a quien se contrata, usan
+    `identidad.invitar`. Esa puerta pide antes la fase 2 del segundo paso
+    para lo grave (02-base-de-datos.md). Hasta entonces revisa postulantes
+    solo el dueño, que es lo que trae el plan gratis.
+11. **Cómo se confirma el celular del negocio.** La verificación del
+    28-nov-2026 lo pide con un código, que tampoco existe hoy. Con esos 500
+    negocios nuevos al mes y entre 0,18 y 0,35 USD por SMS, serían unos 90 a
+    175 USD al mes. Decide la fundadora entre un proveedor de SMS, WhatsApp o
+    una llamada del equipo.
+12. **Abrir por partes.** La recomendación: primero oficios y técnicos, con
+    negocios con RUC, que se verifican solos. Después, los negocios sin RUC,
+    cuando la cola del equipo esté lista. Las prácticas, cuando el abogado
+    confirme sus reglas, y los profesionales, al final. El día en que abra,
+    el menú del sitio suma «Talento» (`web/src/datos/navegacion.ts`).
+13. **Ordenar la relación con «Oportunidades»** de la comunidad
+    ([comunidad.md](comunidad.md)), que hoy incluye ofertas de trabajo. La
+    propuesta es que el trabajo viva en Talento, y que «Oportunidades» enlace
+    ahí.
+14. **Confirmar los plazos y topes** de la tabla de reglas, y los nuevos:
+    cuánto vale el último padrón bueno y cuántas personas que se traban al
+    entrar deciden el celular.
+15. **Aprobar los planes y sus precios** después de probarlos con dueños, y
+    decidir cuántas publicaciones trae Coddvisor ERP.
