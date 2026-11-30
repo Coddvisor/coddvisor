@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v4'; // v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v5'; // v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -55,7 +55,9 @@
       reportes: [],
       compras: [], // libro: lo que pagó cada negocio, nunca se borra
       suscripciones: [], // libro: cada plan pagado, con su desde y su hasta; nunca se borra
-      alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'whatsapp' }],
+      alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'pagina' }],
+      leidos: {},   // por cuenta: las claves de los avisos que ya abrió
+      canales: {},  // por cuenta: si quiere el correo y a qué dirección
     };
 
     // Un aviso de ejemplo. Si no trae «opciones», tiene una sola con su tipo, horario, sueldo
@@ -448,6 +450,76 @@
     });
   }
 
+
+  // ---------- La campana: los avisos de cada cuenta ----------
+  // Se arman del estado, no se guardan: cambia una etapa, llega un mensaje, hay algo que hacer.
+  // Dos niveles: «accion» (algo que hacer; sigue ahí mientras esté pendiente) y «novedad».
+  // Lo único que se guarda es qué avisos ya abrió cada cuenta y a qué correo quiere que le avisen.
+  function fmt(texto, v) { return String(texto).replace(/\{(\w+)\}/g, function (_, k) { return v[k] != null ? v[k] : ''; }); }
+  function fechaCorta(dia) { return new Date(dia * DIA_MS).toLocaleDateString(D.pais.idioma, { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  function avisosDe(papel, cuentaId) {
+    var V = D.avisos, hoy = estado.hoy, desde = hoy - V.diasQueSeMuestran, lista = [];
+    function poner(clave, nivel, tpl, vars, href, fecha, porCorreo) {
+      lista.push({ clave: clave, nivel: nivel, titulo: fmt(tpl.titulo, vars), texto: fmt(tpl.texto, vars), href: href, fecha: fecha, correo: nivel === 'accion' || !!porCorreo });
+    }
+    if (papel === 'postulante') {
+      var per = postulanteDeCuenta(cuentaId);
+      if (!per) return [];
+      estado.postulaciones.filter(function (p) { return p.postulanteId === per.id; }).forEach(function (p) {
+        var a = aviso(p.avisoId), e = empresa_(a.empresaId), vars = { empresa: e.nombre, puesto: a.titulo }, href = '#/postulacion/' + p.id;
+        p.historial.forEach(function (x) {
+          var t = V.etapas[x.etapa];
+          if (t && x.fecha >= desde) poner('e:' + p.id + ':' + x.etapa + ':' + x.fecha, 'novedad', t, vars, href, x.fecha, t.correo);
+        });
+        estado.mensajes.filter(function (m) { return m.postulacionId === p.id && m.de === 'empresa' && m.fecha >= desde; })
+          .forEach(function (m) { poner('m:' + m.id, 'novedad', V.persona.mensaje, vars, href, m.fecha, false); });
+        if (puedeValorar(p, 'persona')) { var r = relacionDe(p); poner('v:' + p.id, 'accion', V.persona.valorar, { empresa: e.nombre, fecha: fechaCorta(r.ventanaHasta) }, href, r.cerrada); }
+        var vn = valoracionDe(p.id, 'negocio');
+        if (vn && vn.publicada && vn.publicadaEl >= desde) poner('vp:' + vn.id, 'novedad', V.persona.publicada, vars, href, vn.publicadaEl, false);
+      });
+    } else {
+      var emp = empresaDeCuenta(cuentaId);
+      if (!emp) return [];
+      estado.postulaciones.forEach(function (p) {
+        var a = aviso(p.avisoId);
+        if (a.empresaId !== emp.id) return;
+        var pe = postulante(p.postulanteId), vars = { persona: pe.nombre, puesto: a.titulo }, href = '#/empresa/postulante/' + p.id;
+        if (p.etapa === 'nueva' && p.fecha >= desde) {
+          var limite = p.fecha + D.parametros.plazoRespuestaDias;
+          if (limite >= hoy && limite - hoy <= 3) poner('n:' + p.id, 'accion', V.empresa.urgente, { persona: pe.nombre, puesto: a.titulo, fecha: fechaCorta(limite) }, href, p.fecha);
+          else if (limite >= hoy) poner('n:' + p.id, 'novedad', V.empresa.nueva, vars, href, p.fecha, false);
+        }
+        estado.mensajes.filter(function (m) { return m.postulacionId === p.id && m.de === 'postulante' && m.fecha >= desde; })
+          .forEach(function (m) { poner('m:' + m.id, 'novedad', V.empresa.mensaje, vars, href, m.fecha, false); });
+        if (puedeValorar(p, 'negocio')) { var r = relacionDe(p); poner('v:' + p.id, 'accion', V.empresa.valorar, { persona: pe.nombre, fecha: fechaCorta(r.ventanaHasta) }, href, r.cerrada); }
+        var r2 = p.relacion;
+        if (r2 && r2.estado === 'pedida' && r2.pidio === 'persona') poner('c:' + p.id, 'accion', V.empresa.cierre, { persona: pe.nombre, fecha: fechaCorta(r2.validaEl) }, href, r2.pedida);
+        var vp = valoracionDe(p.id, 'persona');
+        if (vp && vp.publicada && vp.publicadaEl >= desde) poner('vp:' + vp.id, 'novedad', V.empresa.publicada, vars, href, vp.publicadaEl, false);
+      });
+      if (emp.cambioDeLocal) poner('l:' + emp.id + ':' + emp.cambioDeLocal.fecha, 'novedad', V.empresa.local, {}, '#/empresa/datos', emp.cambioDeLocal.fecha, false);
+      if (enRevision(emp)) poner('r:' + emp.id + ':' + emp.verificacion.enviada, 'novedad', V.empresa.verificacion, {}, '#/empresa/datos', emp.verificacion.enviada, false);
+      var ciclo = cicloActual(emp.id);
+      if (ciclo.pagado && ciclo.hasta - hoy <= D.parametros.avisoAntesDeVencerDias) poner('pl:' + emp.id + ':' + ciclo.hasta, 'accion', V.empresa.plan, { fecha: fechaCorta(ciclo.hasta) }, '#/empresa/planes', hoy);
+    }
+    return lista.sort(function (a, b) { return (a.nivel === 'accion' ? 0 : 1) - (b.nivel === 'accion' ? 0 : 1) || b.fecha - a.fecha; });
+  }
+  function leidosDe(cuentaId) { return (estado.leidos && estado.leidos[cuentaId]) || []; }
+  function sinLeer(lista, cuentaId) { var l = leidosDe(cuentaId); return lista.filter(function (x) { return x.nivel === 'accion' || l.indexOf(x.clave) === -1; }); }
+  function marcarLeidos(cuentaId, claves) {
+    if (!estado.leidos) estado.leidos = {};
+    var l = estado.leidos[cuentaId] || [];
+    claves.forEach(function (c) { if (l.indexOf(c) === -1) l.push(c); });
+    estado.leidos[cuentaId] = l;
+    guardar();
+  }
+  function canalDe(cuentaId) { return (estado.canales && estado.canales[cuentaId]) || { activo: false, correo: '' }; }
+  function guardarCanal(cuentaId, activo, correo) {
+    if (!estado.canales) estado.canales = {};
+    estado.canales[cuentaId] = { activo: !!activo, correo: correo || '' };
+    guardar();
+  }
+
   // ---------- Las opciones de un aviso y el mínimo legal ----------
   function opcionesDe(a) {
     return a.opciones && a.opciones.length ? a.opciones : [{ id: 'o1', tipo: a.tipo, jornada: a.jornada, sueldo: a.sueldo, vacantes: a.vacantes }];
@@ -642,6 +714,7 @@
     puntoCuadraConDistrito: puntoCuadraConDistrito, sortearZona: sortearZona, zonaPublica: zonaPublica, puedeVerExacta: puedeVerExacta,
     ubicacionExacta: ubicacionExacta, sugerir: sugerir, colaDeSugerencias: colaDeSugerencias,
     motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
+    avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
     disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,
   };

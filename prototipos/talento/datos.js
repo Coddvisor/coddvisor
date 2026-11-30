@@ -499,6 +499,45 @@ window.TALENTO_DATOS = {
     ],
   },
 
+  // Los avisos de la campana. Se arman del estado (no se guardan): cambia la etapa, llega un
+  // mensaje, hay algo que hacer. Los canales son dos: la página y el correo. No hay WhatsApp
+  // para avisar (decisión del 30-nov-2026). Un aviso nunca lleva un enlace ni pide nada: el
+  // correo dice que hay una novedad y manda a entrar al sitio, sin detalles ni enlaces.
+  avisos: {
+    diasQueSeMuestran: 30,
+    etapas: {
+      interesa: { titulo: 'Le interesa su perfil', texto: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar.', correo: true },
+      entrevista: { titulo: 'Le invitaron a una entrevista', texto: '{empresa} le invitó a una entrevista para {puesto}.', correo: true },
+      contratado: { titulo: '¡Consiguió el puesto!', texto: '{empresa} le eligió para {puesto}.', correo: true },
+      descartado: { titulo: 'Resultado de su postulación', texto: 'Esta vez {empresa} siguió con otras personas para {puesto}.', correo: true },
+      sin_respuesta: { titulo: 'La empresa no respondió', texto: '{empresa} no respondió a tiempo a su postulación a {puesto}. La cerramos.' },
+      cerrada: { titulo: 'El aviso se cerró', texto: '{empresa} cerró el aviso {puesto}.' },
+    },
+    persona: {
+      mensaje: { titulo: 'Tiene un mensaje', texto: '{empresa} le escribió por {puesto}.' },
+      valorar: { titulo: 'Valore su trabajo en {empresa}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
+      publicada: { titulo: 'Se publicó su valoración', texto: 'Ya puede leer lo que {empresa} respondió y contestar.' },
+    },
+    empresa: {
+      nueva: { titulo: 'Nueva postulación', texto: '{persona} postuló a {puesto}.' },
+      urgente: { titulo: 'Una persona espera su respuesta', texto: '{persona} espera su respuesta a {puesto}. Responda antes del {fecha}, o se cerrará su postulación.' },
+      mensaje: { titulo: 'Tiene un mensaje', texto: '{persona} le escribió por {puesto}.' },
+      valorar: { titulo: 'Valore a {persona}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
+      cierre: { titulo: '{persona} dice que dejó de trabajar', texto: 'Confirme o dispute antes del {fecha}; si no, el cierre vale.' },
+      local: { titulo: 'Revisamos el cambio de su local', texto: 'Mientras tanto sus avisos siguen mostrando el local de antes.' },
+      verificacion: { titulo: 'Revisamos su negocio', texto: 'Podrá publicar en cuanto terminemos.' },
+      plan: { titulo: 'Su plan vence pronto', texto: 'Vence el {fecha}. Si no lo renueva, vuelve al gratis, sin cobros.' },
+      publicada: { titulo: 'Se publicó su valoración', texto: 'Ya puede leer lo que {persona} respondió.' },
+    },
+    // El correo: sin nombres, sin detalles y sin enlaces. Solo avisa que hay una novedad.
+    correo: {
+      sitio: 'talento.coddvisor.com',
+      asunto: 'Talento: tiene una novedad',
+      cuerpo: 'Hola. Tiene una novedad en Talento. Para verla, entre a {sitio} con su cuenta. Coddvisor nunca le pide plata, claves ni documentos por correo. Si alguien se lo pide, repórtelo.',
+      cuando: 'Le escribimos solo cuando hay algo que hacer o cambia el estado de una postulación: le interesa, entrevista y resultado. Nada más, y nunca promociones.',
+    },
+  },
+
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
   mensajes: {
     noEstaVez: 'Gracias por postular a {puesto} en {empresa}. Esta vez seguimos con otras personas. Le agradecemos su tiempo y le deseamos éxito.',

@@ -157,10 +157,19 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     una relación de menos de 30 días no se valora.
     Es la fase 1 de [talento-valoracion.md](../../arquitectura/propuestas/talento-valoracion.md):
     nada de esto se ve en otros negocios todavía.
+18. **La campana de avisos.** Como Carlos, la campana de arriba muestra 1
+    pendiente (valorar al minimercado) y 3 novedades sin leer. Ábrala: «Para
+    hacer» arriba, «Novedades» abajo; al salir y volver, las novedades quedan
+    leídas, pero lo de hacer sigue hasta que lo hace. Valore al minimercado y
+    la campana queda en cero. Active «También por correo» y mire «Ver cómo es
+    el correo»: no lleva enlaces ni detalles. Como Rosa, la campana avisa de
+    quien espera respuesta y de la valoración de Bruno. Los avisos no usan
+    WhatsApp (decisión del 30-nov-2026).
 
 ## Qué es simulado
 
 - Entrar con Google, el código por SMS y el enlace por correo.
+- El correo de avisos: se muestra cómo sería, no se envía.
 - La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y DNI
   inventados (`padronDePrueba` en `datos.js`). Un RUC con forma válida que no
   está en él se toma como activo y habido. El sistema real usa el padrón

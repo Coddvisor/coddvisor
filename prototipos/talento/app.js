@@ -152,6 +152,7 @@
   function botonAprobar() { return '<p><button class="boton-3" type="button" data-accion="aprobar-revision">Prototipo: el equipo aprueba la revisión</button></p>'; }
   // Íconos de trazo, del mismo estilo que el sitio. Decorativos: el texto de al lado dice lo mismo.
   var ICONOS = {
+    campana: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
     reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -307,13 +308,56 @@
   }
 
   // ---------- Cabecera y modo de prueba ----------
+  // La campana: el número de avisos que piden algo o todavía no abrió.
+  function contenidoCampana() {
+    var s = sesion();
+    var n = s.papel ? A.sinLeer(A.avisosDe(s.papel, s.cuenta.id), s.cuenta.id).length : 0;
+    return icono('campana') + (n ? '<span class="campana-cifra" aria-hidden="true">' + (n > 9 ? '9+' : n) + '</span>' : '') +
+      '<span class="oculto-visual">Avisos' + (n ? ': ' + n + (n === 1 ? ' pendiente' : ' pendientes') : ': nada nuevo') + '</span>';
+  }
+  function pintarCampana() { var el = document.getElementById('campana'); if (el) el.innerHTML = contenidoCampana(); }
+
+  // ---------- Avisos ----------
+  function vistaAvisos() {
+    var s = sesion();
+    if (!s.papel || !s.cuenta) { ir('/entrar/postulante'); return ''; }
+    var cid = s.cuenta.id, lista = A.avisosDe(s.papel, cid);
+    var nuevos = A.sinLeer(lista, cid).map(function (x) { return x.clave; });
+    var acciones = lista.filter(function (x) { return x.nivel === 'accion'; });
+    var novedades = lista.filter(function (x) { return x.nivel !== 'accion'; });
+    function fila(x) {
+      var nuevo = nuevos.indexOf(x.clave) !== -1;
+      return '<a class="aviso-item' + (nuevo ? ' nuevo' : '') + (x.nivel === 'accion' ? ' accion' : '') + '" href="' + x.href + '">' +
+        '<span class="aviso-punto" aria-hidden="true"></span><span class="aviso-cuerpo"><strong>' + h(x.titulo) + '</strong><span>' + h(x.texto) + '</span>' +
+        '<span class="nota">' + h(cuando(x.fecha)) + (nuevo ? ', sin leer' : '') + '</span></span>' + icono('flecha') + '</a>';
+    }
+    var canal = A.canalDe(cid);
+    var correoInicial = canal.correo || (s.papel === 'empresa' && s.empresa && s.empresa.verificacion && s.empresa.verificacion.correo) || '';
+    var C = D.avisos.correo;
+    var html = '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Avisos</h1><p class="ayuda">Lo que cambió y lo que le toca hacer.</p></div><div class="cuerpo pila">' +
+      (acciones.length ? '<h2>Para hacer</h2><div class="pila-chica">' + acciones.map(fila).join('') + '</div>' : '') +
+      '<h2>' + (acciones.length ? 'Novedades' : 'Todo al día') + '</h2>' +
+      (novedades.length ? '<div class="pila-chica">' + novedades.map(fila).join('') + '</div>' : '<div class="tarjeta"><p class="ayuda" style="margin:0">' + (acciones.length ? 'Nada más por ahora.' : 'No tiene nada pendiente ni novedades de los últimos ' + D.avisos.diasQueSeMuestran + ' días.') + '</p></div>') +
+      '</div><aside class="lado pila"><section class="tarjeta"><h2>Cómo le avisamos</h2>' +
+      '<p style="margin:0">' + icono('check') + ' <strong>En esta página.</strong> Siempre, con la campana de arriba.</p>' +
+      '<form data-form="canal" class="pila-chica"><label class="check"><input type="checkbox" name="correo"' + (canal.activo ? ' checked' : '') + '> También por correo</label>' +
+      '<div class="campo"><label for="ecorr">Su correo</label><input id="ecorr" name="direccion" type="email" autocomplete="email" placeholder="usted@correo.com" value="' + h(correoInicial) + '"></div>' +
+      '<div class="error-campo" data-error hidden></div><button class="boton-2" type="submit">Guardar</button></form>' +
+      '<p class="nota">' + h(C.cuando) + '</p>' +
+      '<details class="nota"><summary>Ver cómo es el correo</summary><div class="correo-ejemplo"><p><strong>Asunto:</strong> ' + h(C.asunto) + '</p><p>' + h(C.cuerpo.replace('{sitio}', C.sitio)) + '</p></div>' +
+      '<p>El correo no trae enlaces ni detalles: así nadie puede copiarlo para engañarlo. Si un correo dice ser de Coddvisor y trae un enlace, no entre.</p></details>' +
+      '<p class="nota" style="margin:0">En el prototipo no se envían correos de verdad.</p></section></aside></div>';
+    return { html: html, montar: function () { A.marcarLeidos(cid, nuevos); pintarCampana(); } };
+  }
+
   function cabecera() {
     var s = sesion();
     var derecha;
+    var campana = s.papel ? '<a id="campana" class="campana" href="#/avisos">' + contenidoCampana() + '</a>' : '';
     if (s.papel === 'postulante') {
-      derecha = '<a class="boton-texto" href="#/mis-postulaciones">Mis postulaciones</a><a class="boton-texto" href="#/perfil">Mi perfil</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
+      derecha = campana + '<a class="boton-texto" href="#/mis-postulaciones">Mis postulaciones</a><a class="boton-texto" href="#/perfil">Mi perfil</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
     } else if (s.papel === 'empresa') {
-      derecha = '<a class="boton-texto" href="#/empresa">Mis avisos</a><a class="boton-texto" href="#/empresa/planes">Planes</a><a class="boton-texto" href="#/empresa/datos">Mi negocio</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
+      derecha = campana + '<a class="boton-texto" href="#/empresa">Mis avisos</a><a class="boton-texto" href="#/empresa/planes">Planes</a><a class="boton-texto" href="#/empresa/datos">Mi negocio</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
     } else {
       derecha = '<a class="boton-texto" href="#/entrar/postulante">Entrar</a><a class="boton-3" href="#/entrar/empresa">Publicar gratis</a>';
     }
@@ -777,9 +821,9 @@
       (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa a la empresa y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
       (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
       (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
-      '</div><aside class="lado pila"><section class="tarjeta"><h2>Avisos nuevos por WhatsApp</h2>' +
+      '</div><aside class="lado pila"><section class="tarjeta"><h2>Avisos de empleos nuevos</h2>' +
       (alertas.length ? '<p class="ayuda">Le avisamos cuando salga un aviso de:</p><div class="fila">' + alertas.map(function (x) { return '<span class="etiqueta etiqueta-marca">' + h(oficio(x.oficio).nombre) + '</span>'; }).join('') + '</div>' : '<p class="ayuda">Todavía no tiene alertas.</p>') +
-      '<p class="nota separado">En el prototipo no se envían mensajes de verdad.</p>' +
+      '<p class="nota separado">Le avisamos en la página y, si lo prefiere, por correo. En el prototipo no se envía nada de verdad.</p>' +
       '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section>' +
       '<section class="tarjeta"><h2>Mi perfil</h2><p style="margin:0"><strong>' + h(s.postulante.nombre) + '</strong>, ' + h(s.postulante.distrito) + '</p><p class="nota">' + h(estudiosTexto(s.postulante.estudios)) + '. ' + h(experiencia(s.postulante.experiencia)) + '.</p><a class="boton-texto" href="#/perfil">Cambiar mi perfil</a></section></aside></div>';
   }
@@ -1777,11 +1821,11 @@
       var s = sesion();
       A.cambiar(function (e) {
         s.postulante.oficios.forEach(function (o) {
-          if (!e.alertas.some(function (x) { return x.postulanteId === s.postulante.id && x.oficio === o; })) e.alertas.push({ postulanteId: s.postulante.id, oficio: o, canal: 'whatsapp' });
+          if (!e.alertas.some(function (x) { return x.postulanteId === s.postulante.id && x.oficio === o; })) e.alertas.push({ postulanteId: s.postulante.id, oficio: o, canal: 'pagina' });
         });
       });
       render();
-      flotante('Le avisaremos por WhatsApp de los avisos nuevos.');
+      flotante('Le avisaremos de los avisos nuevos en la página.');
     },
     gesto: function (el) { gesto(el.getAttribute('data-pid'), el.getAttribute('data-gesto')); },
     ver: function (el) { ir('/empresa/postulante/' + el.getAttribute('data-pid')); },
@@ -2087,6 +2131,13 @@
       flotante(mensaje);
       ir(nuevo && verif && verif.estado === 'verificada' ? '/empresa/publicar' : '/empresa');
     },
+    canal: function (f) {
+      var s = sesion(), activo = f.correo.checked, dir = f.direccion.value.trim();
+      if (activo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(dir)) return error(f, 'Escriba un correo válido, por ejemplo usted@correo.com.');
+      A.guardarCanal(s.cuenta.id, activo, dir);
+      render();
+      flotante(activo ? 'Listo. Le avisaremos también por correo.' : 'Listo. Le avisamos solo en la página.');
+    },
     cierre: function (f) {
       var p = A.postulacion(f.getAttribute('data-pid')), quien = f.getAttribute('data-quien'), r = A.relacionDe(p);
       var fin = Math.floor(new Date(f.fin.value + 'T00:00:00Z').getTime() / 86400000);
@@ -2300,6 +2351,7 @@
     [/^\/sitio$/, vistaSitio],
     [/^\/aviso\/([\w-]+)$/, vistaAviso],
     [/^\/entrar\/(postulante|empresa)$/, vistaEntrar],
+    [/^\/avisos$/, vistaAvisos],
     [/^\/perfil$/, vistaPerfil],
     [/^\/postular\/([\w-]+)$/, vistaPostular],
     [/^\/mis-postulaciones$/, vistaMisPostulaciones],

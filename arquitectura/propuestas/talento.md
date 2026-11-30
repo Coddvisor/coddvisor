@@ -79,6 +79,10 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
   ([El Peruano](https://elperuano.pe/noticia/298476-mtpe-activa-alertas-laborales-en-whatsapp-y-linkedin-para-acceso-agil-al-empleo-formal-informate-mas)).
 - No encontramos ninguna que obligue a la empresa a responder.
 
+*Cambió el 30-nov-2026:* Talento no avisa por WhatsApp. Avisa en la página y
+por correo ([talento-avisos.md](talento-avisos.md)), así que ese punto ya no es
+un diferenciador.
+
 ## Cómo funciona
 
 ### Quien busca trabajo
@@ -280,16 +284,16 @@ Las cuatro reglas que se usaron:
    S/ 98 por 24 publicaciones; Varias sedes cuesta S/ 99 por 30, y además trae
    las sedes y más personas.
 4. **Cada plan deja margen aunque se usen todas sus publicaciones.**
-   - Los costos por aviso son, sobre todo, los mensajes de WhatsApp a los
-     postulantes y la comisión del pago. Un mensaje cuesta unos S/ 0.10; desde
-     el 1 de octubre de 2026 también se cobran las respuestas. Cobrar con
+   - Los costos por aviso son, sobre todo, la comisión del pago. (Hasta el
+     30-nov-2026 se contaban también los mensajes de WhatsApp, a unos S/ 0.10
+     cada uno; ya no se usan para avisar, y el correo cuesta casi nada.) Cobrar con
      tarjeta cuesta de 3.4 % a 4.5 % más IGV, y con Yape, de 1.5 % a 3 %.
      Todas son cifras de fuentes secundarias.
    - Con un costo supuesto de S/ 2 por aviso, Contrata seguido gasta hasta
      S/ 24 de S/ 49 y Varias sedes hasta S/ 60 de S/ 99.
-   - Para que el costo no crezca con cada postulante, WhatsApp se usa solo
-     para lo importante: le interesa, entrevista, resultado y un resumen de
-     avisos nuevos. Lo demás va dentro de la página.
+   - Los avisos van en la página y, si la persona lo pide, por correo, solo
+     cuando hay algo que hacer o cambia una postulación. El costo no crece con
+     cada postulante.
 
 **Frente a lo que cobra el mercado.** Un aviso de pago en las bolsas grandes
 del país cuesta varias veces más; las cifras con nombre están en las notas
