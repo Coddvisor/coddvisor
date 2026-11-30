@@ -773,6 +773,7 @@
     }
     var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
     return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' +
+      avisoPendientes('postulante') +
       (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa a la empresa y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
       (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
       (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
@@ -793,7 +794,7 @@
       nueva: 'La empresa tiene hasta el ' + fecha(p.fecha + P.plazoRespuestaDias) + ' para responder. Si no responde, se lo diremos y cerraremos la postulación para que no siga esperando.',
       interesa: 'Ya puede conversar con la empresa aquí abajo.',
       entrevista: 'Revise los datos de la entrevista en la conversación.',
-      contratado: 'Coordine su primer día por aquí.',
+      contratado: A.relacionDe(p) && A.relacionDe(p).estado === 'cerrada' ? 'Este trabajo terminó. Abajo está su valoración.' : 'Coordine su primer día por aquí.',
       descartado: 'Esta vez no fue. Le mostramos avisos parecidos abajo.',
       sin_respuesta: 'La empresa no respondió a tiempo. Eso queda en su cifra de respuesta, que ven todos.',
       cerrada: 'El aviso se cerró antes de que la empresa decidiera.',
@@ -822,6 +823,7 @@
           return '<div class="campo"><span class="rotulo">' + h(q.texto) + '</span>' + chips(q.clave, q.respuestas, [], 'radio') + '</div>';
         }).join('') + '<div class="error-campo" data-error hidden></div><button class="boton" type="submit">Enviar mi opinión</button></form>';
     }
+    if (p.etapa === 'contratado') opinion = bloqueTrabajo(p, 'postulante');
     return '<div class="pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a><div class="rejilla-2 lado-al-final">' +
       '<div class="cabeza"><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
       '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>' + lineaDeTiempo(p) + '<p>' + h(queSigue) + '</p></div>' +
@@ -1213,7 +1215,7 @@
     var cupo = A.cupoDelMes(e.id);
     var html = '<div class="rejilla-2"><div class="cabeza fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div>' +
       (cupo.quedan && A.verificada(e) ? '<a class="boton" href="#/empresa/publicar">Publicar un aviso</a>' : '') + '</div>';
-    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + bloqueCupo(cupo);
+    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + avisoPendientes('empresa') + bloqueCupo(cupo);
     if (esperando.length) {
       var porAviso = esperando[0].avisoId;
       html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
@@ -1545,12 +1547,103 @@
     return '<div class="pila"><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">← ' + h(a.titulo) + '</a><div class="rejilla-2 lado-al-final"><div class="cuerpo pila">' +
       '<section class="tarjeta">' + (estado ? '<span class="etiqueta etiqueta-marca">' + h(estado.texto) + '</span>' : '') + fichaPostulante(p, per) +
       '<div class="fila separado">' + botones.map(function (b) { return '<button class="' + b[2] + '" type="button" data-accion="gesto" data-gesto="' + b[0] + '" data-pid="' + p.id + '">' + h(b[1]) + '</button>'; }).join('') + '</div></section>' +
+      (p.etapa === 'contratado' ? bloqueTrabajo(p, 'empresa') : '') +
       (huboEntrevista ? '<section class="tarjeta"><h2>Solo para su negocio</h2><p class="nota">Esto no se publica ni lo ven otros negocios.</p><span class="rotulo">¿Vino a la entrevista?</span><div class="fila">' +
         [['si', 'Sí vino'], ['no', 'No vino']].map(function (o) { return '<button class="' + (p.nota.asistio === o[0] ? 'boton-2' : 'boton-3') + '" type="button" data-accion="asistio" data-pid="' + p.id + '" data-valor="' + o[0] + '"' + (p.nota.asistio === o[0] ? ' aria-pressed="true"' : '') + '>' + h(o[1]) + '</button>'; }).join('') + '</div></section>' : '') +
       '</div><aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' +
       (conversan && per.whatsapp && per.celular ? '<p><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/' + D.pais.prefijoTelefono + h(per.celular.replace(/\D/g, '')) + '?text=' + encodeURIComponent('Hola ' + per.nombre + ', le escribimos de ' + s.empresa.nombre + ' por su postulación a ' + a.titulo + '.') + '">Escribir por WhatsApp</a></p><p class="nota">Esta persona autorizó que le escriban por WhatsApp. Lo que se habla allá no queda aquí.</p>' : '') +
       (conversan && !per.whatsapp ? '<p class="nota">Esta persona prefiere conversar por aquí.</p>' : '') +
       chat(p, 'empresa') + '</section></aside></div></div>';
+  }
+
+  // ---------- Su trabajo y su valoración (fase 1 de talento-valoracion.md) ----------
+  // El mismo bloque lo ven los dos lados: yo = 'postulante' o 'empresa'. La relación empieza
+  // al contratar; cuando termina, las dos partes se valoran con preguntas cerradas y sin ver
+  // lo que puso la otra hasta que las dos terminan o vence el plazo.
+  function motivoDeCierre(clave) { return D.valoracion.motivosDeCierre.filter(function (m) { return m.clave === clave; })[0] || { texto: '' }; }
+  function respuestasEnLista(preguntas, respuestas) {
+    return '<dl class="respuestas">' + preguntas.map(function (q) {
+      return '<div><dt>' + h(q.texto) + '</dt><dd>' + h(respuestas[q.clave] || 'Sin responder') + '</dd></div>';
+    }).join('') + '</dl>';
+  }
+  function formularioValoracion(p, yo) {
+    var V = D.valoracion;
+    var preguntas = yo === 'empresa' ? V.preguntasDelNegocio : D.preguntasDeOpinion;
+    return '<form data-form="valoracion" data-pid="' + p.id + '" data-yo="' + yo + '">' +
+      preguntas.map(function (q) { return '<div class="campo"><span class="rotulo">' + h(q.texto) + '</span>' + chips(q.clave, q.respuestas, [], 'radio') + '</div>'; }).join('') +
+      (yo === 'empresa' ? '<div class="campo"><label for="vmsj">Un mensaje para la persona <span class="nota">(opcional)</span></label><textarea id="vmsj" name="mensaje" rows="3" maxlength="' + V.largoTexto + '" placeholder="Algo que le sirva: lo que hizo bien o lo que puede mejorar."></textarea>' +
+        '<p class="nota" style="margin:var(--espacio-1) 0 0">Solo lo lee ella. No se publica ni lo ven otros negocios.</p></div>' : '') +
+      '<div class="error-campo" data-error hidden></div><button class="boton" type="submit">Enviar mi valoración</button></form>';
+  }
+  function bloqueTrabajo(p, yo) {
+    var r = A.relacionDe(p);
+    if (!r) return '';
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), per = A.postulante(p.postulanteId), V = D.valoracion;
+    var otro = yo === 'empresa' ? per.nombre : e.nombre;
+    var html = '<section class="tarjeta"><h2>Su trabajo en ' + h(yo === 'empresa' ? 'su negocio' : e.nombre) + '</h2>';
+    if (r.estado === 'activa') {
+      return html + '<p style="margin:0">' + (yo === 'empresa' ? h(per.nombre) + ' trabaja' : 'Usted trabaja') + ' aquí desde el ' + h(fecha(r.inicio)) + '.</p>' +
+        '<p class="nota">Cuando termine, las dos partes se valoran. Nadie ve lo que puso la otra parte hasta que las dos terminan.</p>' +
+        '<p><button class="boton-3" type="button" data-accion="cerrar-trabajo" data-pid="' + p.id + '" data-quien="' + (yo === 'empresa' ? 'negocio' : 'persona') + '">' + (yo === 'empresa' ? 'Marcar que terminó' : 'Ya no trabajo aquí') + '</button></p></section>';
+    }
+    var dias = A.diasDeRelacion(r);
+    html += '<p style="margin:0">Del ' + h(fecha(r.inicio)) + ' al ' + h(fecha(r.fin)) + ': ' + dias + (dias === 1 ? ' día' : ' días') + '. ' + h(motivoDeCierre(r.motivo).texto) + '.</p>';
+    if (r.estado === 'pedida') {
+      if (yo === 'empresa') return html + '<div class="caja-aviso atencion"><span aria-hidden="true">⏳</span><div><p>' + h(per.nombre) + ' dice que dejó de trabajar aquí. Confirme o dispute antes del ' + h(fecha(r.validaEl)) + '; si no hace nada, el cierre vale.</p>' +
+        '<div class="fila"><button class="boton-2" type="button" data-accion="confirmar-cierre" data-pid="' + p.id + '">Confirmar</button><button class="boton-3" type="button" data-accion="disputar-cierre" data-pid="' + p.id + '">Disputar</button></div></div></div></section>';
+      return html + '<p class="nota">' + h(e.nombre) + ' tiene hasta el ' + h(fecha(r.validaEl)) + ' para disputarlo. Si no lo hace, el cierre vale y podrán valorarse.</p></section>';
+    }
+    if (r.estado === 'disputada') {
+      return html + '<div class="caja-aviso atencion"><span aria-hidden="true">⚖</span><div><p>El cierre está en disputa. Una persona del equipo de Coddvisor lo revisa.</p>' +
+        '<p><button class="boton-3" type="button" data-accion="equipo-confirma-cierre" data-pid="' + p.id + '">Prototipo: el equipo confirma el cierre</button></p></div></div></section>';
+    }
+    // Cerrada: ¿se puede valorar?
+    var motivo = A.motivoSinValoracion(p);
+    if (motivo === 'corta') return html + '<p class="nota">Duró menos de ' + V.diasMinimosDeRelacion + ' días: no se valora. Así nadie inventa valoraciones entre amigos.</p></section>';
+    var lado = yo === 'empresa' ? 'negocio' : 'persona', ladoOtro = yo === 'empresa' ? 'persona' : 'negocio';
+    var mia = A.valoracionDe(p.id, lado), suya = A.valoracionDe(p.id, ladoOtro);
+    var preguntasMias = yo === 'empresa' ? V.preguntasDelNegocio : D.preguntasDeOpinion;
+    var preguntasSuyas = yo === 'empresa' ? D.preguntasDeOpinion : V.preguntasDelNegocio;
+    if (!mia) {
+      if (E().hoy > r.ventanaHasta) return html + '<p class="nota">Venció el plazo para valorar (' + h(fecha(r.ventanaHasta)) + ').</p></section>';
+      return html + '<h3>Valore su experiencia con ' + h(otro) + '</h3><p class="nota">Tiene hasta el ' + h(fecha(r.ventanaHasta)) + '. ' + h(otro) + ' no verá lo que usted ponga hasta que valore también o venza el plazo.</p>' + formularioValoracion(p, yo) + '</section>';
+    }
+    if (!mia.publicada) {
+      html += '<div class="caja-aviso info"><span aria-hidden="true">🔒</span><div><p><strong>Su valoración quedó guardada.</strong> Se publica cuando ' + h(otro) + ' valore, o el ' + h(fecha(r.ventanaHasta + 1)) + ' si no lo hace. Hasta entonces nadie la ve.</p>' +
+        (suya ? '' : '<p><button class="boton-3" type="button" data-accion="otra-parte-valora" data-pid="' + p.id + '" data-lado="' + ladoOtro + '">Prototipo: que ' + h(otro) + ' valore ahora</button></p>') + '</div></div>' +
+        '<h3>Lo que usted respondió</h3>' + respuestasEnLista(preguntasMias, mia.respuestas) + (mia.mensaje ? '<p class="nota">Su mensaje: «' + h(mia.mensaje) + '»</p>' : '');
+      return html + '</section>';
+    }
+    html += '<h3>Lo que usted respondió</h3>' + respuestasEnLista(preguntasMias, mia.respuestas) + (mia.mensaje ? '<p class="nota">Su mensaje privado: «' + h(mia.mensaje) + '»</p>' : '');
+    if (!suya) return html + '<p class="nota">' + h(otro) + ' no valoró dentro del plazo.</p></section>';
+    html += '<h3>Lo que respondió ' + h(otro) + '</h3>' + respuestasEnLista(preguntasSuyas, suya.respuestas);
+    if (yo === 'postulante') {
+      // El negocio habló de la persona: solo ella lo lee, y puede contestar.
+      if (suya.mensaje) html += '<div class="caja-aviso info"><span aria-hidden="true">✉</span><p><strong>Un mensaje para usted:</strong> «' + h(suya.mensaje) + '»</p></div>';
+      if (suya.replica) html += '<p class="nota">Su respuesta: «' + h(suya.replica.texto) + '»</p>';
+      else html += '<form data-form="replica" data-vid="' + suya.id + '"><div class="campo"><label for="vrep">Su respuesta <span class="nota">(opcional)</span></label><textarea id="vrep" name="texto" rows="2" maxlength="' + V.largoTexto + '" placeholder="Si algo no fue así, cuéntelo."></textarea></div><div class="error-campo" data-error hidden></div><button class="boton-3" type="submit">Enviar mi respuesta</button></form>';
+      html += '<p class="nota">En esta etapa, solo ' + h(e.nombre) + ' y usted ven esta valoración. Sus respuestas sobre el negocio se suman, sin su nombre, a las cifras públicas.</p>';
+    } else {
+      if (suya.replica) html += '<p class="nota">La respuesta de ' + h(per.nombre) + ': «' + h(suya.replica.texto) + '»</p>';
+      html += '<p class="nota">Esto se suma, sin el nombre de ' + h(per.nombre) + ', a las cifras públicas de su negocio. La valoración que usted dio solo la ven ella y usted.</p>';
+    }
+    return html + '</section>';
+  }
+  // Lo que hay por valorar, para el aviso del panel y de «Mis postulaciones».
+  function pendientesDeValorar(yo) {
+    var s = sesion();
+    return E().postulaciones.filter(function (p) {
+      if (p.etapa !== 'contratado') return false;
+      var a = A.aviso(p.avisoId);
+      var mio = yo === 'empresa' ? s.empresa && a.empresaId === s.empresa.id : s.postulante && p.postulanteId === s.postulante.id;
+      return mio && A.puedeValorar(p, yo === 'empresa' ? 'negocio' : 'persona');
+    });
+  }
+  function avisoPendientes(yo) {
+    var l = pendientesDeValorar(yo);
+    if (!l.length) return '';
+    var primera = l[0], hasta = A.relacionDe(primera).ventanaHasta;
+    return '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⭐</span><p>' + (l.length === 1 ? 'Terminó un trabajo' : 'Terminaron ' + l.length + ' trabajos') + ' y falta su valoración. Tiene hasta el ' + h(fecha(hasta)) + '. <a href="' + (yo === 'empresa' ? '#/empresa/postulante/' : '#/postulacion/') + primera.id + '">Valorar ahora</a></p></div>';
   }
 
   // ---------- Gestos del negocio ----------
@@ -1763,6 +1856,38 @@
       render();
       flotante('Cancelamos el cambio. Sigue el local de antes.');
     },
+    'cerrar-trabajo': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), quien = el.getAttribute('data-quien'), r = A.relacionDe(p);
+      var hoy = new Date(E().hoy * 86400000).toISOString().slice(0, 10), desde = new Date(r.inicio * 86400000).toISOString().slice(0, 10);
+      dialogo('<form data-form="cierre" data-pid="' + p.id + '" data-quien="' + quien + '"><h2>' + (quien === 'negocio' ? 'Marcar que terminó' : 'Ya no trabajo aquí') + '</h2>' +
+        '<div class="campo"><label for="cf">¿Qué día terminó?</label><input id="cf" name="fin" type="date" required min="' + desde + '" max="' + hoy + '" value="' + hoy + '"></div>' +
+        '<div class="campo"><label for="cm">¿Por qué terminó?</label><select id="cm" name="motivo">' + D.valoracion.motivosDeCierre.map(function (m) { return '<option value="' + m.clave + '">' + h(m.texto) + '</option>'; }).join('') + '</select></div>' +
+        (quien === 'persona' ? '<p class="nota">El negocio tiene ' + D.valoracion.diasParaDisputar + ' días para disputarlo. Si no lo hace, el cierre vale.</p>' : '<p class="nota">Después, las dos partes tienen ' + D.valoracion.plazoDias + ' días para valorarse.</p>') +
+        '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Guardar</button></div></form>');
+    },
+    'confirmar-cierre': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function (est) { A.confirmarCierre(p, est.hoy); });
+      render(); flotante('Cierre confirmado. Las dos partes ya pueden valorarse.');
+    },
+    'disputar-cierre': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function () { A.disputarCierre(p); });
+      render(); flotante('Lo revisa una persona del equipo.');
+    },
+    'equipo-confirma-cierre': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function (est) { A.confirmarCierre(p, est.hoy); });
+      render(); flotante('El equipo confirmó el cierre.');
+    },
+    // En el prototipo, la otra parte no tiene cuenta: este botón hace que valore con respuestas de ejemplo.
+    'otra-parte-valora': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), lado = el.getAttribute('data-lado'), r = {};
+      var preguntas = lado === 'negocio' ? D.valoracion.preguntasDelNegocio : D.preguntasDeOpinion;
+      preguntas.forEach(function (q) { r[q.clave] = q.positiva; });
+      A.cambiar(function () { A.valorar(p, lado, r, lado === 'negocio' ? 'Trabajó bien con nosotros. Gracias por todo.' : ''); });
+      render(); flotante('La otra parte valoró: ya se publicaron las dos.');
+    },
     'registrar-ruc': function () { registrandoRuc = true; render(); },
     'cancelar-ruc': function () { registrandoRuc = false; render(); },
     paso: function (el) { borrador.paso = Number(el.getAttribute('data-paso')); guardarBorrador(); render(); },
@@ -1961,6 +2086,41 @@
       if (enRevisionElLocal) mensaje = 'Guardamos sus datos. El cambio de local lo revisa una persona del equipo; mientras tanto se sigue mostrando el de antes.';
       flotante(mensaje);
       ir(nuevo && verif && verif.estado === 'verificada' ? '/empresa/publicar' : '/empresa');
+    },
+    cierre: function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid')), quien = f.getAttribute('data-quien'), r = A.relacionDe(p);
+      var fin = Math.floor(new Date(f.fin.value + 'T00:00:00Z').getTime() / 86400000);
+      if (isNaN(fin) || fin < r.inicio || fin > E().hoy) { flotante('Ese día no cuadra: tiene que estar entre el inicio del trabajo y hoy.'); return; }
+      cerrarDialogo();
+      A.cambiar(function () { A.pedirCierre(p, quien, fin, f.motivo.value); });
+      render();
+      flotante(quien === 'negocio' ? 'Listo. Las dos partes ya pueden valorarse.' : 'Avisamos al negocio. Tiene ' + D.valoracion.diasParaDisputar + ' días para disputarlo.');
+    },
+    valoracion: function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid')), yo = f.getAttribute('data-yo');
+      var preguntas = yo === 'empresa' ? D.valoracion.preguntasDelNegocio : D.preguntasDeOpinion;
+      var r = {};
+      for (var i = 0; i < preguntas.length; i++) {
+        var v = valores(f, preguntas[i].clave)[0];
+        if (!v) return error(f, 'Responda todas las preguntas.');
+        r[preguntas[i].clave] = v;
+      }
+      var mensaje = f.mensaje ? f.mensaje.value.trim() : '';
+      // El mensaje privado pasa por el mismo revisor de frases de los avisos.
+      var frases = mensaje ? (A.tieneFrase(mensaje, D.frasesQueDiscriminan) || A.tieneFrase(mensaje, D.frasesDeEstafa)) : null;
+      if (frases) return error(f, 'Su mensaje dice «' + frases[0] + '». Una valoración habla de hechos del trabajo, no de la persona. Reescríbalo.');
+      A.cambiar(function () { A.valorar(p, yo === 'empresa' ? 'negocio' : 'persona', r, mensaje); });
+      render();
+      flotante(A.valoracionDe(p.id, yo === 'empresa' ? 'negocio' : 'persona').publicada ? 'Gracias. Las dos valoraciones ya se publicaron.' : 'Gracias. Se publica cuando la otra parte valore o venza el plazo.');
+    },
+    replica: function (f) {
+      var v = (E().valoraciones || []).filter(function (x) { return x.id === f.getAttribute('data-vid'); })[0];
+      var texto = f.texto.value.trim();
+      if (!texto) return;
+      var frases = A.tieneFrase(texto, D.frasesQueDiscriminan) || A.tieneFrase(texto, D.frasesDeEstafa);
+      if (frases) return error(f, 'Su respuesta dice «' + frases[0] + '». Cuente los hechos, sin juzgar a nadie.');
+      A.cambiar(function () { A.responderValoracion(v, texto); });
+      render(); flotante('Enviamos su respuesta.');
     },
     paso1: function (f) {
       if (!borrador.oficio || !borrador.titulo.trim()) return;

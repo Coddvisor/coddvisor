@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v3'; // v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v4'; // v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -27,6 +27,8 @@
       ],
       postulantes: [
         persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }, 'secundaria'),
+        persona('p-bruno', null, 'Bruno Silva', 'Los Olivos', ['tienda'], '1a3', ['Fines de semana'], '911223344', true, null, 'secundaria'),
+        persona('p-sara', null, 'Sara Quispe', 'Comas', ['panaderia'], 'mas3', ['Madrugadas'], '922334455', true, null, 'secundaria'),
         persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null, 'tecnico'),
         persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null }, 'tecnico_curso'),
         persona('p-maria', null, 'María Flores', 'Los Olivos', ['panaderia'], 'ninguna', ['Mañanas', 'Puedo empezar ya'], '934567890', true, null, 'secundaria'),
@@ -49,6 +51,7 @@
       postulaciones: [],
       mensajes: [],
       opiniones: [],
+      valoraciones: [],
       reportes: [],
       compras: [], // libro: lo que pagó cada negocio, nunca se borra
       suscripciones: [], // libro: cada plan pagado, con su desde y su hasta; nunca se borra
@@ -128,7 +131,12 @@
     // Las postulaciones de Carlos en otros negocios.
     po('q9', 'a3', 'p-demo', 2, 'nueva', 1, ['si'], '');
     po('q10', 'a7', 'p-demo', 8, 'descartado', 5, ['no', 'no'], '');
-    po('q11', 'a9', 'p-demo', 40, 'contratado', 30, ['si'], '');
+    // Quienes ya trabajaron con un negocio: Carlos terminó en el minimarket hace 6 días; Bruno
+    // terminó en la panadería hace 4; Sara sigue trabajando ahí. Las ventanas para valorar
+    // están abiertas; Don Pancho y Bruno no tienen cuenta: un botón hace de la otra parte.
+    po('q11', 'a9', 'p-demo', 70, 'contratado', 60, ['si'], '', { relacion: { estado: 'cerrada', inicio: h - 60, fin: h - 6, motivo: 'fin_contrato', pidio: 'negocio', pedida: h - 6, cerrada: h - 6, ventanaHasta: h + 8 } });
+    po('q12', 'a2', 'p-bruno', 55, 'contratado', 50, ['si', 'si'], '', { relacion: { estado: 'cerrada', inicio: h - 50, fin: h - 4, motivo: 'renuncia', pidio: 'negocio', pedida: h - 4, cerrada: h - 4, ventanaHasta: h + 10 } });
+    po('q13', 'a1', 'p-sara', 45, 'contratado', 40, ['si', 'si'], '');
 
     function msj(postulacionId, de, haceDias, texto) {
       e.mensajes.push({ id: 'm' + (e.mensajes.length + 1), postulacionId: postulacionId, de: de, fecha: h - haceDias, texto: texto, alerta: tieneFrase(texto, D.frasesDeEstafa) });
@@ -139,7 +147,9 @@
     msj('q2', 'sistema', 1, 'Entrevista: martes a las 10:00 a. m. en el local de Los Olivos.');
     msj('q7', 'sistema', 3, plantilla(D.mensajes.noEstaVez, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
     msj('q10', 'sistema', 5, plantilla(D.mensajes.noEstaVez, 'Ayudante de cocina para el almuerzo', 'Restaurante Sabores del Norte'));
-    msj('q11', 'sistema', 30, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
+    msj('q12', 'sistema', 50, plantilla(D.mensajes.contratado, 'Atención en tienda los fines de semana', 'Panadería Trigo Dorado'));
+    msj('q13', 'sistema', 40, plantilla(D.mensajes.contratado, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
+    msj('q11', 'sistema', 60, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
 
     // Opiniones ya hechas por personas que postularon o trabajaron.
     function op(empresaId, n, r) {
@@ -368,6 +378,76 @@
     });
   }
 
+
+  // ---------- La valoración de quien trabajó con un negocio (fase 1) ----------
+  // La relación empieza el día que se contrata y la cierra el negocio, o la persona con un
+  // plazo para que el negocio la dispute. Solo se valora una relación de al menos 30 días,
+  // dentro de los 14 días desde que el cierre vale. Las dos valoraciones se publican a la vez,
+  // o la que haya cuando vence el plazo: nadie ve lo que puso la otra parte antes (doble ciego).
+  function relacionDe(p) {
+    if (!p || p.etapa !== 'contratado') return null;
+    return p.relacion || { estado: 'activa', inicio: p.movida };
+  }
+  function diasDeRelacion(r) { return (r.fin != null ? r.fin : estado.hoy) - r.inicio; }
+  function valoracionDe(postulacionId, lado) {
+    return (estado.valoraciones || []).filter(function (v) { return v.postulacionId === postulacionId && v.lado === lado; })[0] || null;
+  }
+  // Quien pide el cierre es «negocio» (vale al momento) o «persona» (espera el plazo para disputar).
+  function pedirCierre(p, quien, fin, motivo) {
+    var V = D.valoracion, base = relacionDe(p);
+    var r = { estado: 'pedida', inicio: base.inicio, fin: fin, motivo: motivo, pidio: quien, pedida: estado.hoy, validaEl: estado.hoy + V.diasParaDisputar };
+    if (quien === 'negocio') { r.estado = 'cerrada'; r.cerrada = estado.hoy; r.ventanaHasta = estado.hoy + V.plazoDias; delete r.validaEl; }
+    p.relacion = r;
+    return r;
+  }
+  function confirmarCierre(p, dia) {
+    var r = p.relacion; r.estado = 'cerrada'; r.cerrada = dia; r.ventanaHasta = dia + D.valoracion.plazoDias; delete r.validaEl;
+  }
+  function disputarCierre(p) { p.relacion.estado = 'disputada'; p.relacion.disputada = estado.hoy; }
+  // Lo que impide valorar, si algo: «corta», «vencida» o null si se puede.
+  function motivoSinValoracion(p) {
+    var r = relacionDe(p);
+    if (!r || r.estado !== 'cerrada') return 'sin_cerrar';
+    if (diasDeRelacion(r) < D.valoracion.diasMinimosDeRelacion) return 'corta';
+    return null;
+  }
+  function puedeValorar(p, lado) {
+    var r = relacionDe(p);
+    return !motivoSinValoracion(p) && estado.hoy <= r.ventanaHasta && !valoracionDe(p.id, lado);
+  }
+  function publicar(v) {
+    if (v.publicada) return;
+    v.publicada = true; v.publicadaEl = estado.hoy;
+    // Lo que la persona dice del negocio se suma, sin su nombre, a las cifras públicas del negocio.
+    if (v.lado === 'persona') {
+      var p = postulacion(v.postulacionId);
+      estado.opiniones.push({ id: nuevoId('o'), empresaId: aviso(p.avisoId).empresaId, postulacionId: p.id, fecha: estado.hoy, respuestas: v.respuestas });
+    }
+  }
+  function publicarSiCorresponde(p) {
+    var r = relacionDe(p);
+    if (!r || r.estado !== 'cerrada') return;
+    var a = valoracionDe(p.id, 'negocio'), b = valoracionDe(p.id, 'persona');
+    if ((a && b) || estado.hoy > r.ventanaHasta) { if (a) publicar(a); if (b) publicar(b); }
+  }
+  function valorar(p, lado, respuestas, mensaje) {
+    var v = { id: nuevoId('v'), postulacionId: p.id, lado: lado, fecha: estado.hoy, respuestas: respuestas, mensaje: lado === 'negocio' ? (mensaje || '') : '', publicada: false, replica: null };
+    estado.valoraciones.push(v);
+    publicarSiCorresponde(p);
+    return v;
+  }
+  // La respuesta de la persona a lo que el negocio dijo de ella. Solo cuando ya se publicó.
+  function responderValoracion(v, texto) { if (v.publicada && !v.replica) v.replica = { texto: texto, fecha: estado.hoy }; }
+  // Pasa de día: lo que esperaba un plazo, vale; lo que venció, se publica.
+  function aplicarReglasDeValoracion() {
+    estado.postulaciones.forEach(function (p) {
+      var r = p.relacion;
+      if (!r) return;
+      if (r.estado === 'pedida' && estado.hoy >= r.validaEl) confirmarCierre(p, r.validaEl);
+      publicarSiCorresponde(p);
+    });
+  }
+
   // ---------- Las opciones de un aviso y el mínimo legal ----------
   function opcionesDe(a) {
     return a.opciones && a.opciones.length ? a.opciones : [{ id: 'o1', tipo: a.tipo, jornada: a.jornada, sueldo: a.sueldo, vacantes: a.vacantes }];
@@ -439,6 +519,7 @@
         a.historial.push({ fecha: a.vence, texto: 'Venció' });
       }
     });
+    aplicarReglasDeValoracion();
     estado.postulaciones.forEach(function (p) {
       if (p.etapa !== 'nueva') return;
       var a = aviso(p.avisoId);
@@ -561,5 +642,7 @@
     puntoCuadraConDistrito: puntoCuadraConDistrito, sortearZona: sortearZona, zonaPublica: zonaPublica, puedeVerExacta: puedeVerExacta,
     ubicacionExacta: ubicacionExacta, sugerir: sugerir, colaDeSugerencias: colaDeSugerencias,
     motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
+    relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
+    disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,
   };
 })();

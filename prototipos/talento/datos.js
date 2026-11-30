@@ -472,7 +472,32 @@ window.TALENTO_DATOS = {
     { clave: 'sueldo', texto: '¿El sueldo era el del aviso?', respuestas: ['Sí', 'No', 'No llegué a saberlo'], positiva: 'Sí', resumen: 'dicen que el sueldo era el del aviso' },
     { clave: 'respeto', texto: '¿Recibió un trato respetuoso?', respuestas: ['Sí', 'No'], positiva: 'Sí', resumen: 'dicen que recibieron un trato respetuoso' },
     { clave: 'pago', texto: '¿Le pagaron en la fecha acordada?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí', resumen: 'dicen que les pagaron en la fecha acordada', soloContratados: true },
+    { clave: 'certificado', texto: '¿Le entregaron su certificado de trabajo al terminar?', respuestas: ['Sí', 'No'], positiva: 'Sí', resumen: 'dicen que les entregaron su certificado de trabajo', soloContratados: true },
   ],
+
+  // La valoración de quien trabajó con un negocio, en las dos direcciones (fase 1 de
+  // arquitectura/propuestas/talento-valoracion.md). Preguntas cerradas sobre hechos; la
+  // persona valora al negocio con las preguntas de opinión de arriba. Ver el prototipo:
+  // nadie ve lo que puso la otra parte hasta que las dos valoran o vence el plazo (doble ciego).
+  valoracion: {
+    diasMinimosDeRelacion: 30,  // una relación más corta no se valora: evita valoraciones entre amigos
+    plazoDias: 14,              // para valorar, desde que el cierre vale
+    diasParaDisputar: 7,        // si la persona pide el cierre, el negocio tiene este plazo para disputarlo
+    largoTexto: 300,            // el mensaje privado y la respuesta de la persona
+    motivosDeCierre: [
+      { clave: 'fin_contrato', texto: 'Terminó el contrato' },
+      { clave: 'renuncia', texto: 'La persona renunció' },
+      { clave: 'otro', texto: 'Otro motivo' },
+    ],
+    // Del negocio a la persona: hechos, nunca rasgos. Jamás se pregunta nada que la Ley 26772 prohíbe.
+    preguntasDelNegocio: [
+      { clave: 'puntual', texto: '¿Llegaba a la hora acordada?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'tareas', texto: '¿Hacía las tareas del puesto?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'avisaba', texto: '¿Avisaba cuando no podía ir?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'respeto', texto: '¿Trató con respeto a compañeros y clientes?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'volveria', texto: '¿Volvería a contratar a esta persona?', respuestas: ['Sí', 'No'], positiva: 'Sí' },
+    ],
+  },
 
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
   mensajes: {

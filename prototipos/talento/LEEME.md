@@ -145,6 +145,18 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     «Prototipo: el equipo aprueba el cambio» hace de equipo: el aviso pasa al
     local nuevo. «Cancelar el cambio» lo deja como estaba. Mover el punto
     menos de 1 km en el mismo distrito se aplica al momento.
+17. **Valorar al terminar un trabajo.** Como Carlos, abra «Mis postulaciones»:
+    avisa que terminó en el minimercado. En «Almacén para la campaña», valore
+    al negocio: su valoración queda guardada y nadie la ve (las cifras públicas
+    del negocio no cambian). «Prototipo: que el negocio valore ahora» hace de
+    la otra parte: se publican las dos, y Carlos lee el mensaje privado del
+    negocio y puede responder. Como Rosa, valore a Bruno (renunció hace 4
+    días): escriba «solo mujeres» en el mensaje y vea el revisor. Avance 15
+    días y la valoración que dio se publica sola. Abra a Sara (sigue
+    trabajando): «Marcar que terminó» con un día a los 10 de empezar y vea que
+    una relación de menos de 30 días no se valora.
+    Es la fase 1 de [talento-valoracion.md](../../arquitectura/propuestas/talento-valoracion.md):
+    nada de esto se ve en otros negocios todavía.
 
 ## Qué es simulado
 
@@ -154,6 +166,8 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
 - La revisión del equipo para los negocios sin RUC: la hace un botón.
+- La otra parte de cada valoración (Don Pancho y Bruno no tienen cuenta: un botón
+  valora por ellos) y las decisiones sobre cuándo se disputa un cierre (un botón hace de equipo).
 - Los mapas (son un dibujo; el mapa real se abre en Google Maps), el correo del
   negocio (queda confirmado al enviar) y el servidor que decide qué ve cada
   quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la

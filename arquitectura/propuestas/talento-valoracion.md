@@ -1,6 +1,6 @@
 # Talento: la valoración de quien trabajó con un negocio, en las dos direcciones
 
-Estado: **propuesta para decisión del fundador**. Fecha: 30-nov-2026.
+Estado: **decidida el 30-nov-2026** (las cinco decisiones de «Lo que se decidió», abajo); **la fase 1 está construida en el prototipo** (`prototipos/talento/`, paso 17 del `LEEME`). Fecha: 30-nov-2026.
 Completa la sección «Las calificaciones» de [talento.md](talento.md). No es
 código del sistema ni contratación de nada. Cambia una regla ya escrita: hoy
 «la persona no se califica en público», y aquí se propone una valoración de la
@@ -218,19 +218,25 @@ Es una hipótesis hasta probarla con cinco negocios y cinco personas, como pide
 
 Se quita si casi nadie la usa o si genera más reportes que decisiones.
 
-## Lo que le pido decidir
+## Lo que se decidió el 30 de noviembre de 2026
 
-1. **¿Se descarta el comentario libre y público de crítica en las fases 1 y 2?**
-   Recomendación: sí. Una crítica pública escrita por el jefe sobre una persona
-   que no puede contestar al instante es el riesgo más alto y el de menos valor.
-   La alternativa (con filtros y réplica) trae más información, pero hace
-   responsable al negocio, y a Talento como intermediario, de lo que se dice.
-2. **¿El puntaje lo ven otros negocios solo cuando la persona lo envía?**
-   Recomendación: sí, todo o nada. La alternativa, que sea visible siempre desde
-   2 valoraciones, le da más valor al negocio pero quita a la persona el
-   control y carga el riesgo de consentimiento.
-3. **¿Doble ciego de 14 días?** Recomendación: sí.
-4. **¿Quién cierra la relación?** Recomendación: el negocio, o la persona con 7
-   días de plazo para que el negocio lo dispute.
-5. **¿Va primero al abogado?** Recomendación: la fase 1 puede probarse con datos
-   de ejemplo ya; la fase 2 no sale sin su lectura.
+1. **Sin comentario libre y público de crítica** en las fases 1 y 2.
+2. **Otros negocios ven el puntaje solo cuando la persona lo envía** al postular, todo o nada.
+3. **Doble ciego de 14 días.**
+4. **Cierra la relación el negocio, o la persona con 7 días** para que el negocio lo dispute.
+5. **La fase 1 se prueba con datos de ejemplo; la fase 2 no sale sin la lectura del abogado.**
+
+## Qué trae la fase 1 en el prototipo
+
+- El cierre de la relación (por el negocio, o por la persona con disputa) y la
+  duración mínima de 30 días.
+- La valoración de las dos partes con preguntas cerradas, publicada a la vez o
+  al vencer el plazo. La de la persona se suma, sin su nombre, a las cifras
+  públicas del negocio solo cuando se publica.
+- El mensaje privado del negocio, con el revisor de frases, y la respuesta de
+  la persona.
+- Sigue **sin** pasar nada a otros negocios (fase 2): ni puntaje, ni
+  recomendaciones, ni reportes.
+- **Simulado:** la otra parte (un botón valora por ella), el equipo que
+  resuelve una disputa (un botón) y que la regla corra en el navegador y no en
+  la base.
