@@ -53,57 +53,44 @@ Se publica en Cloudflare como un **Worker con archivos fijos**,
 `talento.coddvisor.com`. Hasta el 28-nov-2026 se llamó Empleos y estuvo en
 `empleos.coddvisor.com`.
 
-**Desde el 1-dic-2026 se publica solo.** El Worker está conectado al
-repositorio (Workers Builds). Al unir a `main` un cambio del prototipo,
-Cloudflare corre `empaquetar.py` y sube `dist/` con la configuración de
-[`wrangler.jsonc`](wrangler.jsonc), en esta misma carpeta. Así
-`talento.coddvisor.com` muestra siempre lo que está en `main`. (Cambio del
-1-dic-2026: la #192 la había puesto en la raíz del repositorio; la fundadora
-eligió esta carpeta.) En el
-panel, **Workers y Pages**, luego **coddvisor-talento**, **Configuración** y
-**Compilación** (Settings, Build), los campos van así:
+**Se publica por el mismo camino que el panel.** Decidido el 1-dic-2026:
+una sola ruta de publicación para todo el equipo. Al unir a `main` un cambio
+de Talento, o de lo que copia al armarse (colores, medidas, letras y logos),
+arranca el flujo **Desplegar Talento** de GitHub Actions
+(`.github/workflows/desplegar-talento.yml`). Espera la aprobación de la
+fundadora en el entorno protegido `base-real`, como el panel, y después:
 
-| Campo | Valor |
-|---|---|
-| Repositorio de Git | `Coddvisor/coddvisor`, rama de producción `main` |
-| Directorio raíz (Root directory) | `prototipos/talento`, donde está `wrangler.jsonc` |
-| Comando de compilación (Build command) | `python3 empaquetar.py` |
-| Comando de implementación (Deploy command) | `npx wrangler deploy` |
-| Comando de vista previa (Preview command) | No se usa: las vistas previas van apagadas |
-| Rutas de supervisión (Build watch paths), incluir | `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
-| Rutas de supervisión, excluir | Vacío |
-| Vistas previas (Control de ramas, Enable Preview Builds) | Apagadas, desde el 1-dic-2026 |
+1. revisa que nada de lo que publica haya cambiado en `main` mientras
+   esperaba;
+2. arma `dist/` con `empaquetar.py`;
+3. ensaya sin publicar;
+4. publica con la configuración de [`wrangler.jsonc`](wrangler.jsonc), en esta
+   misma carpeta;
+5. comprueba que `talento.coddvisor.com` responde con la página y con
+   `noindex`.
 
-Las rutas de supervisión hacen que el armado corra solo cuando cambia el
-prototipo, su configuración o algo que el prototipo copia (colores, medidas,
-letras y logos). Sin ellas, Cloudflare arma Talento con cada cambio que se une
-a `main`, aunque no lo toque. La configuración vive en esta carpeta y no en la
-raíz para que nadie publique Talento por error al correr Wrangler desde la
-raíz del repositorio.
-Una solicitud de la comunidad o del sistema no lo despierta ni muestra su
-comprobación.
+Un cambio que solo toca guías (`.md`) no publica. Para publicar sin un cambio
+nuevo: pestaña **Actions**, **Desplegar Talento**, **Run workflow**.
 
-**Por qué van apagadas las vistas previas.** En una rama, Cloudflare no corre
-el comando de implementación sino el de vista previa (por defecto,
-`npx wrangler preview`, en prueba abierta). El 1-dic-2026 ese paso falló en
-todas las ramas, también en la de la #192, mientras el armado de `main`, con
-la misma configuración, pasaba. El panel muestra «workers.dev: Deshabilitado»,
-y una vista previa se publica en una dirección `workers.dev`: es la causa más
-probable, sin confirmar en el registro. Apagadas, las solicitudes no muestran el
-armado de Talento y nada se publica hasta unir a `main`. Si algún día se
-quieren, el comando que sirve para un Worker de solo archivos es
-`npx wrangler versions upload`: sube una versión sin publicarla, y se probó
-en ensayo (`--dry-run`).
+Nadie publica Talento desde su computadora, ni con el armado automático del
+panel de Cloudflare. La configuración vive en esta carpeta y no en la raíz
+para que nadie publique Talento por error al correr Wrangler desde la raíz
+del repositorio.
 
-Si el armado falla, el detalle está en el enlace «Workers Builds:
-coddvisor-talento» de la solicitud, en la línea que empieza con
-`✘ [ERROR]`.
+**El armado automático de Cloudflare se retira.** Desde el 1-dic-2026 el
+Worker está conectado al repositorio (Workers Builds). Se desconecta después
+de que **Desplegar Talento** publique bien por primera vez:
+en el panel, **Workers y Pages**, luego **coddvisor-talento**,
+**Configuración**, **Compilación** y **Desconectar** (Disconnect). Mientras
+siga conectado, publica por su lado sin aprobación.
 
-**Un solo camino a la vez.** Mientras el armado automático esté conectado,
-cada unión a `main` publica `main` y reemplaza lo que se haya subido a mano; y
-un zip subido a mano reemplaza lo publicado hasta la siguiente unión. Si se
-publica a mano, se desconecta el armado automático (**Configuración**,
-**Compilación**, **Desconectar**). Para subir a mano:
+**Si el flujo termina en rojo**, el detalle está en la corrida, en la pestaña
+**Actions**. Volver a la versión anterior es a mano: en el panel, pestaña
+**Implementaciones**, elija la versión anterior y promuévala.
+
+**En un apuro se sube a mano, y solo desde `main` al día.** Lo subido a mano
+dura hasta la siguiente publicación desde `main`, que lo reemplaza. Para subir
+a mano:
 
 1. Desde la copia del repositorio, `git switch main` y `git pull`.
 2. Arme el zip con la línea de arriba. Si dice que no armó el zip, haga lo que
