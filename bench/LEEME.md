@@ -18,6 +18,8 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 | `pantallas/compat/` | Si react-hook-form, @tanstack/react-virtual y react-i18next corren sobre preact/compat, y qué funciones de React 19 faltan |
 | `comun/probar-freno.mjs` | Demuestra que el freno de DevTools no alcanza al Worker |
 | `comun/` | El servidor de archivos (con y sin las cabeceras COOP/COEP de aislamiento entre orígenes) y el freno de CPU (procesador) |
+| `herramientas/dinero.mjs` | Cuentas de dinero (sumas, cuotas, IGV y detracción) con number, decimal.js, big.js, bignumber.js, decimal.js-light y dinero.js 2, y el peso de cada una. Lo usa `arquitectura/research_notes/herramientas-adicionales-2026-12-01.md` |
+| `herramientas/openapi-rpc.ts` | Una ruta de Hono con Zod que da a la vez el documento OpenAPI (la descripción estándar de una API), la validación y el cliente tipado, sin generar código. Se revisa con TypeScript 7 |
 | `resumir.mjs` | Arma las tablas del informe a partir de `resultados/` |
 | `resultados/` | Lo que salió el 30-nov-2026, en JSON (formato de datos en texto) |
 
@@ -102,6 +104,16 @@ node resumir.mjs
 ```
 
 `sqlite/todo.sh` corre la medición de bases completa (unos 40 minutos).
+
+Las pruebas de herramientas del 1-dic-2026:
+
+```bash
+node herramientas/dinero.mjs
+```
+
+```bash
+npx tsc -p herramientas/tsconfig.json && node --experimental-strip-types herramientas/openapi-rpc.ts
+```
 
 ## Límites
 
