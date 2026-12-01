@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import { verificadaDesde, type FuenteDelSello, type ProcedenciaDelSello } from "#modulos/comunidad";
 
 const al = (dia: string | null, cambios: Partial<FuenteDelSello> = {}): FuenteDelSello => ({ verificadaEl: dia, hayVersionNueva: false, archivada: false, ...cambios });
-const deEjemplo = (...fuentes: FuenteDelSello[]): ProcedenciaDelSello => ({ origen: "contenido_inicial", guia: null, verificadaEl: null, fuentes });
+const deEjemplo = (...fuentes: FuenteDelSello[]): ProcedenciaDelSello => ({ origen: "contenido_inicial", fuentes });
 
 describe("el sello de una respuesta", () => {
   it("una de ejemplo con todas sus guías verificadas y al día: desde la verificación más vieja que usó", () => {
@@ -21,11 +21,8 @@ describe("el sello de una respuesta", () => {
     assert.equal(verificadaDesde(deEjemplo()), null);
   });
 
-  it("la que vino de una guía del sitio, si el equipo la verificó; lo de una persona, nunca", () => {
-    const guia = { titulo: "Su lista de clientes", ruta: "/blog/lista-de-clientes/" };
-    assert.equal(verificadaDesde({ origen: "guia", guia, verificadaEl: "2026-11-25", fuentes: [] }), "2026-11-25");
-    assert.equal(verificadaDesde({ origen: "guia", guia, verificadaEl: null, fuentes: [] }), null);
-    assert.equal(verificadaDesde({ origen: "guia", guia: null, verificadaEl: "2026-11-25", fuentes: [] }), null);
-    assert.equal(verificadaDesde({ origen: "comunidad", guia: null, verificadaEl: "2026-11-25", fuentes: [al("2026-11-21")] }), null);
+  it("lo copiado de una guía del sitio y lo de una persona, nunca: aunque traigan guías", () => {
+    assert.equal(verificadaDesde({ origen: "guia", fuentes: [al("2026-11-21")] }), null);
+    assert.equal(verificadaDesde({ origen: "comunidad", fuentes: [al("2026-11-21")] }), null);
   });
 });

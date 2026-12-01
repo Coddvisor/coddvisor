@@ -539,6 +539,28 @@ describe("la apariencia: «cobalto arriba, papel claro abajo»", () => {
     for (const ancho of usados) assert.ok(anchos.has(ancho), `@media (min-width: ${ancho}) no es una medida de medidas.css`);
   });
 
+  it("la computadora no es un celular estirado: la navegación sube, la barra de abajo se va y aparece el lado (EX-08)", () => {
+    const computadora = /--ancho-de-computadora:\s*([0-9.]+rem);/.exec(medidas)?.[1] ?? "";
+    const inicio = estilos.indexOf(`@media (min-width: ${computadora}) {`);
+    assert.ok(computadora !== "" && inicio >= 0, "falta el diseño para la computadora");
+    const bloque = estilos.slice(inicio, estilos.indexOf("\n}", inicio));
+    assert.match(bloque, /\.barra \{ display: none; \}/);
+    assert.match(bloque, /\.cabecera-nav \{ display: flex;/);
+    assert.match(bloque, /\.cuerpo\.con-lado \{ display: grid;/);
+    assert.match(bloque, /\.al-lado \{ display: flex;/);
+    // Fuera de ese ancho, la columna no se encierra en el ancho de un celular: crece sola hasta el corte.
+    assert.doesNotMatch(estilos, /max-width: var\(--ancho-de-la-columna\);\s*margin: 0 auto;\s*min-height/);
+    assert.doesNotMatch(estilos.slice(0, estilos.indexOf("@media")), /\.app \{[^}]*max-width/);
+    // Y en el celular la navegación va abajo y la de la cabecera no se ve: una sola a la vez.
+    assert.match(estilos, /\n\.cabecera-nav \{ display: none; \}/);
+    assert.match(estilos, /\n\.barra \{ position: fixed;/);
+  });
+
+  it("la cabecera no se desborda con la letra o el zoom del teléfono aumentados: «Preguntar» baja de fila", () => {
+    assert.match(estilos, /\n\.cabecera-in \{ display: flex; flex-wrap: wrap;/);
+    assert.match(estilos, /\n\.logo \{[^}]*min-width: 0;/);
+  });
+
   it("la cabecera es cobalto por sus papeles, con el logo para fondo oscuro, sin el claro", () => {
     for (const { nombre, html } of reales) {
       assert.ok(html.includes('<header class="cabecera" data-tema="oscuro">'), nombre);
@@ -552,20 +574,28 @@ describe("la apariencia: «cobalto arriba, papel claro abajo»", () => {
     const tarjetas = inicio.split('<a class="hilo" ').slice(1);
     const deLa = (n: number): string => tarjetas.find((t) => t.includes(`href="/hilo/${id(n)}"`)) ?? "";
     const SELLO = decirClave("comunidad.hilo.sello");
-    // La del equipo, de una guía verificada: sello, filete del equipo, el gato y sin hora.
-    assert.ok(deLa(2).includes(SELLO) && deLa(2).includes('class="hilo-respuesta del-equipo"') && deLa(2).includes('class="avatar"'));
-    assert.ok(!deLa(2).includes('class="cuando"'));
+    const EQUIPO = decirClave("comunidad.firma.equipo");
+    // La del equipo, de una guía verificada: sello, filete del equipo, el gato con el nombre del equipo, y el día en vez de la hora.
+    assert.ok(deLa(2).includes(SELLO) && deLa(2).includes('class="hilo-respuesta del-equipo"') && deLa(2).includes(`alt="${EQUIPO}"`));
+    assert.ok(deLa(2).includes("Verificada el 21 de noviembre de 2026") && !deLa(2).includes("Hace "));
     // Para revisar (la guía se verificó después) y lo de una persona: sin sello y con su hora.
-    for (const n of [4, 1]) assert.ok(!deLa(n).includes(SELLO) && deLa(n).includes('class="cuando"'), String(n));
+    for (const n of [4, 1]) assert.ok(!deLa(n).includes(SELLO) && deLa(n).includes("Hace 3 horas") && !deLa(n).includes("Verificada el"), String(n));
     assert.ok(deLa(1).includes('class="hilo-respuesta"') && !deLa(1).includes("del-equipo") && !deLa(1).includes('class="avatar"'));
     // Sin respuesta en circulación, la tarjeta no inventa un adelanto.
     assert.ok(!deLa(3).includes("hilo-respuesta"));
-    // En el hilo: la del equipo con su filete y el gato; con su guía verificada, su sello.
-    const h = reales.find((p) => p.nombre === "un hilo")?.html ?? "";
-    assert.match(h, /<article class="aporte elegida del-equipo">/);
-    assert.ok(h.includes(SELLO));
-    const sinFecha = paginaDelHilo(c, { ...hiloLeido, respuestas: hiloLeido.respuestas.map((r) => ({ ...r, procedencia: { ...r.procedencia, verificadaEl: null } })) }, firmas).seguro;
-    assert.ok(!sinFecha.includes(SELLO), "sin fecha de verificación no hay sello");
+    // Quien usa lector de pantalla oye la pregunta como nombre del enlace, y lo demás como su descripción.
+    assert.match(deLa(2), new RegExp(`^href="/hilo/${id(2)}" aria-labelledby="t-${id(2)}" aria-describedby="d-${id(2)}">`));
+    assert.ok(deLa(2).includes(`<span class="hilo-texto" id="t-${id(2)}">`) && deLa(2).includes(`<span class="hilo-resto" id="d-${id(2)}">`));
+    // En el hilo: la del equipo con su filete; con sus guías de ejemplo verificadas y al día, su sello.
+    const conGuias = (fuentes: readonly FuenteLeida[]): string => paginaDelHilo(c, {
+      ...hiloLeido,
+      respuestas: hiloLeido.respuestas.map((r) => (r.id === id(20) ? { ...r, procedencia: { origen: "contenido_inicial" as const, guia: null, verificadaEl: null, fuentes } } : r)),
+    }, firmas).seguro;
+    assert.match(conGuias([horasExtra]), /<article class="aporte elegida del-equipo">/);
+    assert.ok(conGuias([horasExtra]).includes(SELLO));
+    assert.ok(!conGuias([{ ...horasExtra, hayVersionNueva: true }]).includes(SELLO), "para revisar no lleva sello");
+    // Lo copiado de una guía del sitio no lleva sello: la base no guarda su verificación.
+    assert.ok(!(reales.find((p) => p.nombre === "un hilo")?.html ?? "").includes(SELLO));
   });
 
   it("en el hilo, la pregunta va primero, como título, y después quién la hizo", () => {
@@ -578,6 +608,9 @@ describe("la apariencia: «cobalto arriba, papel claro abajo»", () => {
     const enCaja = reales.find((p) => p.nombre === "un espacio")?.html ?? "";
     const lado = enCaja.slice(enCaja.indexOf('<aside class="al-lado">'));
     assert.ok(lado.includes('href="/espacio/caja" aria-current="page"') && lado.includes('href="/espacio/planilla"'));
+    // En un hilo, su espacio se marca, pero no es la página actual.
+    const enElHilo = reales.find((p) => p.nombre === "un hilo")?.html ?? "";
+    assert.ok(enElHilo.includes('href="/espacio/marketing" aria-current="true"') && !enElHilo.includes('aria-current="page"'));
     assert.ok(!lado.includes('href="/espacio/bodega"') && !lado.includes('href="/espacio/viejo"') && !lado.includes('href="/espacio/oportunidades"'));
     for (const nombre of ["no existe", "error", "cerrada", "buscar, vacío", "espacios"]) {
       assert.ok(!(reales.find((p) => p.nombre === nombre)?.html ?? "").includes("al-lado"), nombre);

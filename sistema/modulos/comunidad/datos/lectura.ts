@@ -82,11 +82,17 @@ export interface HiloEnLista {
 /**
  * Lo que la lista muestra de la respuesta que se ve primero al abrir un hilo:
  * la elegida, o la que sirvió a más personas y, entre iguales, la más vieja
- * (el mismo orden que leerHilo). Sin su firma: quien responde se presenta en
- * el hilo, con todo lo que la base deja decir de su negocio.
+ * (el mismo orden que leerHilo). Solo una que cuenta como respuesta
+ * (comunidad.cuenta_como_respuesta): lo que agrega quien preguntó no, así la
+ * tarjeta nunca dice «Sin respuestas» con una debajo. Sin su firma: quien
+ * responde se presenta en el hilo, con todo lo que la base deja decir de su negocio.
  */
 export interface PrimeraRespuesta {
-  /** El comienzo de su texto, hasta LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta caracteres. */
+  /**
+   * El comienzo de su texto, con los espacios seguidos juntados en uno: hasta
+   * LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta caracteres y uno más, para
+   * que la página sepa si sigue y la corte en una palabra.
+   */
   readonly texto: string;
   readonly autoria: Autoria;
   /** De dónde salió, como la de un hilo: con sus guías («Sale de») si es de ejemplo. */
@@ -270,23 +276,29 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
 
 /**
  * La respuesta que se ve primero de cada hilo de una página, en una sola
- * consulta (y una más para las guías de las de ejemplo). Cada hilo usa el
- * índice de sus respuestas (aporte_del_hilo) y se detiene en la primera: una
- * página de la lista pide como mucho hilosPorPagina filas, no las respuestas
- * enteras. Lo retirado ya no tiene texto y no se muestra.
+ * consulta (y una más para las guías de las de ejemplo). Cada hilo busca sus
+ * respuestas por el índice aporte_del_hilo y ordena las de su primer nivel
+ * para quedarse con una: el costo crece con las respuestas de los hilos de la
+ * página (hoy, unas pocas por hilo; con miles, convendrá guardar la destacada
+ * en comunidad.hilo). Devuelve como mucho hilosPorPagina filas. Lo retirado ya
+ * no tiene texto y no se muestra.
  */
 async function conSuPrimeraRespuesta(t: Transaccion, hilos: readonly Omit<HiloEnLista, "primeraRespuesta">[]): Promise<HiloEnLista[]> {
   if (hilos.length === 0) return [];
   const filas = await t.consultar(`
-  select x.raiz_id::text as raiz_id, r.id::text as id, left(r.texto, $2) as texto, r.autoria_codigo, r.origen_codigo,
-         g.titulo as guia_titulo, g.ruta as guia_ruta, r.fecha_guia_verificada::text as fecha_guia_verificada
+  select x.raiz_id::text as raiz_id, r.id::text as id, left(btrim(regexp_replace(r.texto, '[[:space:]]+', ' ', 'g')), $2::int + 1) as texto,
+         r.autoria_codigo, r.origen_codigo, g.titulo as guia_titulo, g.ruta as guia_ruta, r.fecha_guia_verificada::text as fecha_guia_verificada
   from unnest($1::uuid[]) as x (raiz_id)
+  join comunidad.aporte p on p.id = x.raiz_id
   cross join lateral (
     select a.id, a.texto, a.autoria_codigo, a.origen_codigo, a.pais_codigo, a.guia_codigo, a.fecha_guia_verificada
     from comunidad.aporte a
     left join comunidad.conteo_de_aporte c on c.id = a.id
     left join comunidad.respuesta_elegida e on e.id = x.raiz_id
     where a.raiz_id = x.raiz_id and a.nivel = 1 and a.texto is not null
+      -- Lo mismo que comunidad.cuenta_como_respuesta, que la aplicación no puede llamar: lo de quien preguntó no cuenta.
+      and a.autoria_codigo <> 'quien_pregunto'
+      and not (p.autoria_codigo = 'perfil' and a.autoria_codigo = 'perfil' and a.perfil_id = p.perfil_id)
     order by coalesce(a.id = e.respuesta_id, false) desc, coalesce(c.personas, 0) desc, a.publicado_en, a.id
     limit 1
   ) r

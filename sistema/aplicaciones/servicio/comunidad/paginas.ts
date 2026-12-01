@@ -263,12 +263,15 @@ function firmaDelAporte(c: Contexto, firmas: Firmas, id: string, autor: Autor, e
   );
 }
 
+/** El gato que firma lo del equipo. Al lado de su nombre, sin texto propio; solo, con el nombre del equipo para quien no lo ve. */
+const gato = (alt: string): Html => html`<img class="avatar" src="${ARCHIVOS.gato}" width="24" height="24" alt="${alt}">`;
+
 /**
  * Una firma en una sola línea. Lo del equipo lleva el gato como avatar: así, cuando
  * lleguen las respuestas de las personas, nunca se confundirán con las suyas.
  */
 function verFirma(firma: FirmaVisible, autor: Autor, cuandoTexto: string | null): Html {
-  const avatar = autor.autoria === "equipo" ? html`<img class="avatar" src="${ARCHIVOS.gato}" width="24" height="24" alt="">` : NADA;
+  const avatar = autor.autoria === "equipo" ? gato("") : NADA;
   return html`<span class="firma">${avatar}${firma.nombre === null ? NADA : html`<b>${firma.nombre}</b>`}${firma.detalle === null ? NADA : html`<span>${firma.detalle}</span>`}${cuandoTexto === null ? NADA : html`<span class="cuando">${cuandoTexto}</span>`}</span>`;
 }
 
@@ -281,8 +284,11 @@ const sello = (c: Contexto): Html => html`<span class="sello">${ICONOS.sello}<sp
 /**
  * Una tarjeta responde de un vistazo de qué trata, si está respondida y si es
  * confiable: la pregunta, el comienzo de la respuesta que se ve primero (con el
- * filete del equipo si es suya) y, si sale de una guía verificada, su sello
- * encima, en lugar de la hora. El sello no envejece; «Hace 3 meses» en todas, sí.
+ * gato y el filete del equipo si es suya) y, si sale de una guía verificada, su
+ * sello encima y el día en que se verificó en lugar de la hora: «Hace 3 meses»
+ * en todas no dice nada, y el día dice desde cuándo vale.
+ * Quien usa lector de pantalla oye la pregunta como nombre del enlace, y lo
+ * demás como su descripción: no 400 letras cada vez que pasa por una tarjeta.
  */
 function tarjeta(c: Contexto, firmas: Firmas, h: HiloEnLista, mostrarEspacio: boolean): Html {
   const donde = mostrarEspacio ? dondeVa(c.textos, h.espacio, h.segundoEspacio) : null;
@@ -290,14 +296,18 @@ function tarjeta(c: Contexto, firmas: Firmas, h: HiloEnLista, mostrarEspacio: bo
   const estado = h.elegidaEsDelEquipo ? d(c, "comunidad.hilo.respondida-por-el-equipo") : respuestas(c.textos, h.respuestas);
   const resuelta = h.tieneElegida && !h.elegidaEsDelEquipo ? html`<span>${d(c, "comunidad.hilo.resuelta")}</span>` : NADA;
   const primera = h.primeraRespuesta;
-  const verificada = primera !== null && verificadaDesde(primera.procedencia) !== null;
+  const desde = primera === null ? null : verificadaDesde(primera.procedencia);
+  const dia = desde === null ? null : fecha(c.textos, desde);
+  const delEquipo = primera?.autoria === "equipo";
+  const [titulo, resto] = [`t-${h.raiz}`, `d-${h.raiz}`];
   const respuesta = primera === null ? NADA
-    : html`<span class="hilo-respuesta${primera.autoria === "equipo" ? " del-equipo" : ""}">${verificada ? sello(c) : NADA}<span class="hilo-adelanto">${corto(primera.texto, LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta)}</span></span>`;
-  return html`<a class="hilo" href="${CAMINOS.hilo}${h.raiz}">
+    : html`<span class="hilo-respuesta${delEquipo ? " del-equipo" : ""}">${desde === null ? NADA : sello(c)}<span class="hilo-adelanto">${delEquipo ? gato(d(c, "comunidad.firma.equipo")) : NADA}${corto(primera.texto, LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta)}</span></span>`;
+  const cuandoTexto = dia === null ? cuando(c.textos, c.ahoraMs, h.publicadoMs) : d(c, "comunidad.hilo.verificada-el", { fecha: dia });
+  return html`<a class="hilo" href="${CAMINOS.hilo}${h.raiz}" aria-labelledby="${titulo}" aria-describedby="${resto}">
 ${donde === null ? NADA : html`<span class="hilo-espacio">${donde}</span>`}
-<span class="hilo-texto">${h.texto}</span>
-${respuesta}
-<span class="hilo-pie">${verFirma(firmaDelAporte(c, firmas, h.raiz, h.autor, espaciosDe(h)), h.autor, null)}${marcaDeEjemplo(c, h.origen)}${leSirvio === null ? NADA : html`<span>${leSirvio}</span>`}<span>${estado}</span>${resuelta}${verificada ? NADA : html`<span class="cuando">${cuando(c.textos, c.ahoraMs, h.publicadoMs)}</span>`}</span>
+<span class="hilo-texto" id="${titulo}">${h.texto}</span>
+<span class="hilo-resto" id="${resto}">${respuesta}
+<span class="hilo-pie">${verFirma(firmaDelAporte(c, firmas, h.raiz, h.autor, espaciosDe(h)), h.autor, null)}${marcaDeEjemplo(c, h.origen)}${leSirvio === null ? NADA : html`<span>${leSirvio}</span>`}<span>${estado}</span>${resuelta}<span class="cuando">${cuandoTexto}</span></span></span>
 </a>`;
 }
 
@@ -306,11 +316,13 @@ ${respuesta}
  * otro sin volver al índice. Son los mismos espacios que ya se leyeron para las
  * firmas: no piden nada más a la base.
  */
-function losEspacios(c: Contexto, espacios: ReadonlyMap<string, Espacio>, actual: string | null): Html | null {
+function losEspacios(c: Contexto, espacios: ReadonlyMap<string, Espacio>, actual: { readonly codigo: string; readonly esSuPagina: boolean } | null): Html | null {
   const temas = espaciosDelIndice([...espacios.values()]).filter((e) => e.tipo === "tema");
+  // En la página del espacio, es la página actual; en uno de sus hilos, solo el espacio donde está.
+  const marca = (codigo: string): Html => (codigo !== actual?.codigo ? NADA : actual.esSuPagina ? html` aria-current="page"` : html` aria-current="true"`);
   const enlaces = temas.flatMap((e) => {
     const nombre = nombreDelEspacio(c.textos, e.codigo, e.tipo);
-    return nombre === null ? [] : [html`<a class="al-lado-enlace" href="${CAMINOS.espacio}${e.codigo}"${e.codigo === actual ? html` aria-current="page"` : NADA}>${nombre}</a>`];
+    return nombre === null ? [] : [html`<a class="al-lado-enlace" href="${CAMINOS.espacio}${e.codigo}"${marca(e.codigo)}>${nombre}</a>`];
   });
   if (enlaces.length === 0) return null;
   return html`<h2 class="rotulo">${d(c, "comunidad.al-lado")}</h2>
@@ -429,7 +441,7 @@ export function paginaDelEspacio(c: Contexto, espacio: Espacio, nombre: string, 
     contenido: html`<nav class="miga"><a class="miga-enlace" href="${CAMINOS.espacios}">${ICONOS.volver}<span>${d(c, "comunidad.miga.espacios")}</span></a></nav>
 <div class="encabezado"><h1>${nombre}</h1>${bajada === null ? NADA : html`<p class="bajada">${bajada}</p>`}</div>
 ${verLista(c, base, lista, false)}`,
-    alLado: losEspacios(c, lista.firmas.espacios, espacio.codigo),
+    alLado: losEspacios(c, lista.firmas.espacios, { codigo: espacio.codigo, esSuPagina: true }),
   });
 }
 
@@ -580,7 +592,7 @@ export function paginaDelHilo(c: Contexto, hilo: HiloLeido, firmas: Firmas): Htm
 <article class="aporte publicacion"><h1>${d(c, "comunidad.hilo.fuera.titulo")}</h1><p class="nota">${d(c, salidaDe(p.autor).publicacion)}</p></article>
 ${cuerpo}
 ${hayMas}`,
-      alLado: losEspacios(c, firmas.espacios, p.espacio.codigo),
+      alLado: losEspacios(c, firmas.espacios, { codigo: p.espacio.codigo, esSuPagina: false }),
     });
   }
 
@@ -605,7 +617,7 @@ ${leSirvio === null && tambien === NADA ? NADA : html`<div class="acciones">${le
 </article>
 ${cuerpo}
 ${hayMas}`,
-    alLado: losEspacios(c, firmas.espacios, p.espacio.codigo),
+    alLado: losEspacios(c, firmas.espacios, { codigo: p.espacio.codigo, esSuPagina: false }),
   });
 }
 

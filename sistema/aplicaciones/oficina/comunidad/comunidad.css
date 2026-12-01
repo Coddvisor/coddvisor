@@ -63,8 +63,9 @@ p { margin: 0; }
 
 /* La cabecera: cobalto (data-tema="oscuro"), con el gato ámbar y el único botón ámbar */
 .cabecera { background: var(--tarjeta); color: var(--tinta); }
-.cabecera-in { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-3); padding: var(--espacio-2) var(--espacio-4); }
-.logo { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--espacio-1); min-height: var(--toque); color: var(--tinta); text-decoration: none; }
+/* Con la letra o el zoom del teléfono aumentados, «Preguntar» baja a otra fila: nunca se corta ni mueve la página de lado. */
+.cabecera-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2) var(--espacio-3); padding: var(--espacio-2) var(--espacio-4); }
+.logo { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--espacio-1); min-width: 0; min-height: var(--toque); color: var(--tinta); text-decoration: none; }
 .logo img { display: block; height: var(--espacio-5); width: auto; }
 .cabecera-nav { display: none; }
 .cabecera-enlace {
@@ -79,7 +80,7 @@ p { margin: 0; }
   text-decoration: none;
 }
 .cabecera-enlace[aria-current="page"] { background: var(--hielo); color: var(--tinta); }
-.boton-preguntar { flex: none; }
+.boton-preguntar { flex: none; padding: 0 var(--espacio-4); }
 /* Mientras solo se lee: cómo se pregunta hoy, en una línea, sin tapar el contenido */
 .cabecera-linea { padding: 0 var(--espacio-4) var(--espacio-3); color: var(--texto-2); font-size: var(--tamano-chico); line-height: var(--interlineado-titulo); }
 /* La franja de la marca: sus siete colores, en su orden. */
@@ -99,18 +100,15 @@ p { margin: 0; }
 .nota { color: var(--texto-3); font-size: var(--tamano-chico); }
 .aviso { color: var(--aviso); background: var(--aviso-fondo); border-radius: var(--radio-chico); padding: var(--espacio-3); }
 
-/* La miga: de vuelta al espacio, como un rótulo con su flecha */
+/* La miga: de vuelta al espacio, con su flecha y en letra que se lee sin esfuerzo: es el único «volver» */
 .miga { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-4); margin-bottom: calc(-1 * var(--espacio-3)); }
 .miga-enlace {
   min-height: var(--toque);
   display: inline-flex;
   align-items: center;
   gap: var(--espacio-1);
-  font-family: var(--letra-cifras);
-  font-size: var(--tamano-rotulo);
-  font-weight: var(--peso-fuerte);
-  letter-spacing: var(--separacion-rotulo);
-  text-transform: uppercase;
+  font-size: var(--tamano-chico);
+  font-weight: var(--peso-titulo);
   color: var(--enlace);
   text-decoration: none;
 }
@@ -211,6 +209,9 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
 }
 .hilo-respuesta.del-equipo { border-left-color: var(--resalte); }
 .hilo-respuesta .sello { padding: 0; background: transparent; }
+/* El gato del equipo, al comienzo de su respuesta: así no se distingue solo por el color del filete (EX-18) */
+.hilo-adelanto .avatar { display: inline-block; vertical-align: middle; margin-right: var(--espacio-1); }
+.hilo-resto { display: flex; flex-direction: column; gap: var(--espacio-2); }
 .hilo-adelanto {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -223,8 +224,8 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
 .hilo-pie .firma { margin-right: var(--espacio-1); }
 .marca-ejemplo {
   display: inline-flex;
-  font-size: var(--tamano-rotulo);
-  font-weight: var(--peso-titulo);
+  font-size: var(--tamano-chico);
+  font-weight: var(--peso-medio);
   padding: 0 var(--espacio-2);
   border-radius: var(--radio-chico);
   background: var(--superficie);
@@ -263,6 +264,8 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
   border: var(--linea) solid var(--borde);
 }
 .aporte.publicacion { padding: 0 0 var(--espacio-2); background: transparent; border: 0; border-radius: 0; }
+/* La pregunta, como título: en el celular a tamaño de subtítulo, porque una pregunta larga no debe tapar las respuestas */
+.publicacion h1 { font-size: var(--tamano-subtitulo); }
 .aporte.elegida { border-color: var(--correcto); }
 /* La del equipo: su filete azul real. Nunca se confunde con la de una persona. */
 .aporte.del-equipo { border-left: var(--filete) solid var(--resalte); }
@@ -318,7 +321,7 @@ p.texto { line-height: var(--interlineado-lectura); max-width: var(--ancho-de-la
   font-weight: var(--peso-medio);
   text-decoration: none;
 }
-.al-lado-enlace[aria-current="page"] { background: var(--hielo); color: var(--tinta); }
+.al-lado-enlace[aria-current] { background: var(--hielo); color: var(--tinta); }
 .al-lado-todos { color: var(--enlace); }
 
 /* La barra de abajo, en el celular */
@@ -369,6 +372,7 @@ p.texto { line-height: var(--interlineado-lectura); max-width: var(--ancho-de-la
   .cuerpo.con-lado { display: grid; grid-template-columns: minmax(0, 1fr) var(--ancho-del-lado); gap: var(--espacio-7); align-items: start; }
   .al-lado { display: flex; flex-direction: column; gap: var(--espacio-2); position: sticky; top: var(--espacio-5); }
   .hilo-texto { font-size: var(--tamano-subtitulo); }
+  .publicacion h1 { font-size: var(--tamano-titulo); }
   .indice { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--ancho-del-lado), 1fr)); }
   .pie { padding: var(--espacio-5); }
 }
