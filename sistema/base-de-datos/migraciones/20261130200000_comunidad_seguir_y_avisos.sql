@@ -58,7 +58,14 @@
 --     al azar del correo de una persona: va marcado [personal].
 --   * Las puertas de la cuenta que solo leen dejan marcada la transacción, y las
 --     de la llave fallan si la encuentran así (CV324): las puertas con llave y
---     las de la cuenta nunca van en el mismo pedido (sección 5).
+--     las de la cuenta nunca van en el mismo pedido (sección 5). Vale entre las
+--     puertas de esta etapa: comunidad.mis_sin_firma y las de la etapa 2 que
+--     leen por la cuenta (perfil_de_la_cuenta, descripcion_de) no cambian aquí,
+--     porque el servicio ya las llama; lo cuida el servicio, y si hace falta en
+--     la base, se reemplazan en la solicitud de las pantallas.
+--   * anotar_correo no recibe «vencido» como resultado (la sección 12 lo
+--     nombraba): lo vence un reintento que ya no cabe en su plazo, o la toma
+--     siguiente.
 --
 -- Lo que no cubre, a la vista (la lista entera está en la sección 5 de la propuesta):
 --   * los contadores de lectura de Postgres dicen cuánto leyó cada puerta: lo
@@ -160,6 +167,15 @@ declare
 begin
   if new.nivel = 0 then
     new.numero_en_el_hilo := null;
+    return new;
+  end if;
+  -- Volver a insertar lo que ya está (la copia de las guías y la carga del
+  -- equipo lo hacen con «on conflict do nothing») no entra: no sube el número
+  -- ni toca las filas del hilo, que lee la aplicación. La fila que choca lleva
+  -- el número de la que ya está (la regla de la tabla se revisa antes que el
+  -- choque) y se descarta.
+  if exists (select 1 from comunidad.aporte a where a.id = new.id) then
+    new.numero_en_el_hilo := coalesce((select a.numero_en_el_hilo from comunidad.aporte a where a.id = new.id), 1);
     return new;
   end if;
   select coalesce(max(f.ultimo_numero), 0) into v_de_las_filas
@@ -641,7 +657,11 @@ create function comunidad.preguntas_que_sigue(p_cuenta uuid, p_marcador uuid)
          greatest(f.visto_en, p.ultimo_en)
   from filas f
   full join propias p on p.raiz_id = f.raiz_id
+  -- Una fila automática y encendida vale solo mientras la pregunta siga en lo
+  -- propio: si no, lo propio dejaría de tener su tope. Apagada, sigue sirviendo
+  -- para que no vuelva sola.
   where coalesce(f.esta_activo, true)
+    and (f.id is null or not f.es_automatico or p.raiz_id is not null)
 $$;
 
 comment on function comunidad.preguntas_que_sigue(uuid, uuid) is 'Las preguntas que sigue una persona, a mano o por ser suyas y sin apagar, con hasta qué número y desde cuándo las vio: lo mayor entre su fila y lo último que escribió en ellas.';
@@ -1127,8 +1147,10 @@ begin
       from comunidad.seguimiento s
       where s.marcador_id = v_marcador and s.tipo_codigo = 'espacio' and s.esta_activo
       union all
+      -- Ordenada por algo que no cambia entre una página y otra: ver una
+      -- pregunta mueve su visto_en.
       select q.seguimiento_id, 'pregunta', q.raiz_id, null, null, null, q.es_automatico, 3,
-             coalesce(q.visto_en, '-infinity'::timestamptz)
+             '-infinity'::timestamptz
       from comunidad.preguntas_que_sigue(p_cuenta, v_marcador) q
     )
     select t.id, t.tipo_codigo, t.raiz, t.pais, t.espacio, t.aporte, t.automatico
@@ -1196,22 +1218,45 @@ begin
         limit c_por_pagina) a
       where s.marcador_id = v_marcador and s.tipo_codigo = 'persona' and s.esta_activo
     ),
-    preguntas as (
+    preguntas_todas as (
       select q.raiz_id, null::uuid as aporte, 'pregunta'::text as motivo, n.ultima_en as en
       from comunidad.preguntas_que_sigue(p_cuenta, v_marcador) q
       join comunidad.aporte r on r.id = q.raiz_id
       cross join lateral comunidad.respuestas_de_otros(q.raiz_id, q.visto_hasta_numero, p_cuenta, null, null) n
       where not comunidad.fuera_de_circulacion(r) and n.cuantas > 0
-        and (n.ultima_en, q.raiz_id) < (v_antes_en, v_antes_raiz)
+    ),
+    preguntas as (
+      select * from preguntas_todas g where (g.en, g.raiz_id) < (v_antes_en, v_antes_raiz)
     ),
     todo as (
       select * from espacios union all select * from personas union all select * from preguntas
     ),
-    -- Un hilo una vez por página, con su motivo más reciente.
+    -- Un hilo una sola vez en toda la lista, con su motivo más reciente: el que
+    -- ya salió en una página anterior por un motivo más nuevo no vuelve por uno
+    -- más viejo. La hora más nueva de cada candidato se mira en todos sus
+    -- motivos, sin el cursor.
+    candidatos as (
+      select distinct t.raiz_id from todo t
+    ),
+    mas_nuevo as (
+      select c.raiz_id,
+             greatest(
+               (select max(h.publicado_en) from comunidad.hilo h
+                join comunidad.seguimiento s on s.pais_codigo = h.pais_codigo and s.espacio_codigo = h.espacio_codigo
+                where h.raiz_id = c.raiz_id and h.esta_en_circulacion
+                  and s.marcador_id = v_marcador and s.tipo_codigo = 'espacio' and s.esta_activo),
+               (select max(x.publicado_en) from comunidad.aporte x
+                join comunidad.seguimiento s on s.perfil_id = x.perfil_id
+                where x.raiz_id = c.raiz_id and not comunidad.fuera_de_circulacion(x) and comunidad.firma_a_la_vista(x)
+                  and s.marcador_id = v_marcador and s.tipo_codigo = 'persona' and s.esta_activo),
+               (select max(g.en) from preguntas_todas g where g.raiz_id = c.raiz_id)) as en
+      from candidatos c
+    ),
     uno as (
       select distinct on (t.raiz_id) t.raiz_id, t.aporte, t.motivo, t.en
       from todo t
-      order by t.raiz_id, t.en desc, t.motivo
+      join mas_nuevo m on m.raiz_id = t.raiz_id and m.en = t.en
+      order by t.raiz_id, t.motivo
     )
     select u.raiz_id, u.aporte, u.motivo, u.en
     from uno u
@@ -1798,13 +1843,12 @@ begin
     raise exception 'respuesta_invalida' using errcode = 'CV337';
   end if;
 
+  -- Sin cupo: la fila del envío se traba primero, después el correo, como en
+  -- tomar_correos; y se pausa solo si la ficha es la vigente.
   if p_resultado = 'sin_cupo' then
-    v_hasta := to_timestamp(p_sin_cupo_hasta);
-    -- La fila del envío primero, después el correo, como tomar_correos.
-    update comunidad.envio_de_correo e
-       set sin_cupo_desde_en = case when e.sin_cupo_hasta_en > now() then e.sin_cupo_desde_en else now() end,
-           sin_cupo_hasta_en = greatest(v_hasta, now())
-     where e.proveedor_codigo = (select d.proveedor_codigo from comunidad.correo_del_dia d where d.id = p_correo);
+    perform 1 from comunidad.envio_de_correo e
+    where e.proveedor_codigo = (select d.proveedor_codigo from comunidad.correo_del_dia d where d.id = p_correo)
+    for no key update;
   end if;
 
   select * into v from comunidad.correo_del_dia d
@@ -1812,6 +1856,14 @@ begin
   for no key update;
   if not found then
     return false;
+  end if;
+
+  if p_resultado = 'sin_cupo' then
+    v_hasta := to_timestamp(p_sin_cupo_hasta);
+    update comunidad.envio_de_correo e
+       set sin_cupo_desde_en = case when e.sin_cupo_hasta_en > now() then e.sin_cupo_desde_en else now() end,
+           sin_cupo_hasta_en = greatest(v_hasta, now())
+     where e.proveedor_codigo = v.proveedor_codigo;
   end if;
 
   if p_resultado = 'mandado' then

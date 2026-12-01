@@ -406,6 +406,18 @@ describe('el número de cada respuesta en su hilo', () => {
     assert.equal(await codigo(() => migrar('update comunidad.aporte set numero_en_el_hilo = 1 where id = $1', [sf.aporte])), VIOLA_CHEQUEO);
   });
 
+  test('volver a insertar una respuesta que ya está no sube el número ni toca las filas del hilo', async () => {
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const raiz = await publicar(rosa);
+    const r = await responder(eva, raiz);
+    const columnas = `id, tipo_codigo, nivel, raiz_id, padre_id, nivel_del_padre, pais_codigo, autoria_codigo,
+                      autoria_de_la_raiz_codigo, perfil_id, texto, configuracion_de_busqueda, origen_codigo, publicado_en`;
+    const antes = await leer('select ctid::text || xmin::text as f from comunidad.hilo where raiz_id = $1', [raiz]);
+    await migrar(`insert into comunidad.aporte (${columnas}) select ${columnas} from comunidad.aporte where id = $1 on conflict (id) do nothing`, [r]);
+    assert.equal(await ultimoDe(raiz), 1);
+    assert.deepEqual(await leer('select ctid::text || xmin::text as f from comunidad.hilo where raiz_id = $1', [raiz]), antes);
+  });
+
   test('lo que sale de circulación deja un hueco: su número no se vuelve a usar', async () => {
     const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
     const raiz = await publicar(rosa);
@@ -488,6 +500,19 @@ describe('seguir', () => {
     // Quien dejó la comunidad se muestra como «Alguien que dejó la comunidad»: no se la sigue.
     await archivar(eva);
     assert.equal(await codigo(() => seguir(rosa, 'persona', { aporte: deEva })), DESTINO_INVALIDO);
+  });
+
+  test('una fila automática deja de contar cuando la pregunta sale de lo propio: lo propio no pierde su tope', async () => {
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const raiz = await publicar(eva);
+    await seguir(rosa, 'espacio', { espacio: 'caja' });
+    // Una fila automática y encendida de algo que ya no está entre sus 500 aportes más recientes.
+    const { marcador_id: m } = await participanteDe(rosa);
+    await migrar(`insert into comunidad.seguimiento (id, marcador_id, tipo_codigo, raiz_id, esta_activo, es_automatico, visto_hasta_numero)
+                  values (gen_random_uuid(), $1, 'pregunta', $2, true, true, 0)`, [m, raiz]);
+    assert.equal((await misSeguimientos(rosa)).find((x) => x.raiz_id === raiz), undefined);
+    await responder(eva, raiz);
+    assert.equal(await avisoDe(rosa, raiz), null);
   });
 
   test('un espacio de su país, y el tope de lo que se sigue a mano', async () => {
@@ -908,6 +933,11 @@ describe('el correo del día', () => {
     assert.deepEqual([fila.estado_codigo, fila.intentos], ['por_mandar', 1]);
     assert.deepEqual(await tomar(), [], 'sin cupo, no se toma nada');
     assert.deepEqual(await casos(), ['sin_cupo']);
+    // Una copia con una ficha vieja no pausa nada.
+    await migrar(`update comunidad.envio_de_correo set sin_cupo_hasta_en = now() - interval '1 minute' where proveedor_codigo = 'resend'`);
+    assert.equal(await anotar(e.correo_id, randomUUID(), 'sin_cupo', { error: 'sin_cupo_del_mes', sinCupoHasta: Math.floor(Date.now() / 1000) + 86400 }), false);
+    assert.deepEqual(await casos(), []);
+    await migrar(`update comunidad.envio_de_correo set sin_cupo_hasta_en = now() + interval '1 hour' where proveedor_codigo = 'resend'`);
     // Lo que anota el servicio sale de una lista cerrada.
     assert.equal(await codigo(() => anotar(e.correo_id, e.toma_id, 'mandado', { error: 'Address not found: rosa@x' })), RESPUESTA_INVALIDA);
     assert.equal(await codigo(() => anotar(e.correo_id, e.toma_id, 'reintento')), RESPUESTA_INVALIDA);

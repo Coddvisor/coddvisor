@@ -425,8 +425,9 @@ export const configuracion = {
   // los correos del día. Tres revisiones, con su prueba de la falta:
   //   - solo las funciones de soloDesde llaman a la función de identidad: otra
   //     puerta que la llamara le daría al servicio el correo de cualquier cuenta;
-  //   - ninguna función del esquema arma SQL en texto (EXECUTE): así una llamada
-  //     pasaría sin que la revisión de arriba la vea;
+  //   - ninguna función del esquema arma SQL en texto (EXECUTE, o funciones de
+  //     Postgres como query_to_xml que corren una consulta escrita en texto): así
+  //     una llamada pasaría sin que la revisión de arriba la vea;
   //   - ninguna columna de texto del esquema habla de un correo por su nombre.
   // Una función nueva que la llame entra a soloDesde con su porqué, y lo aprueba
   // la fundadora. Es una red: no ve una dirección guardada en una columna con
@@ -435,7 +436,12 @@ export const configuracion = {
     funcion: 'identidad.correo_para_la_comunidad',
     soloDesde: ['comunidad.tomar_correos'],
     esquema: 'comunidad',
-    palabrasDeUnCorreo: ['correo', 'email', 'mail'],
+    // Con o sin la s del plural, en texto, listas de texto o JSON.
+    palabrasDeUnCorreo: ['correo', 'e_?mail', 'mail'],
+    // Lo que corre una consulta escrita en texto: la orden EXECUTE y las
+    // funciones de Postgres que hacen lo mismo sin nombrarla.
+    armanSqlEnTexto: ['execute', 'query_to_xml', 'query_to_xml_and_xmlschema', 'cursor_to_xml', 'table_to_xml',
+      'table_to_xml_and_xmlschema', 'dblink', 'dblink_exec'],
   },
 
   // BD-05. Quién pregunta el permiso de quien actúa. Solo la entrada de abajo
