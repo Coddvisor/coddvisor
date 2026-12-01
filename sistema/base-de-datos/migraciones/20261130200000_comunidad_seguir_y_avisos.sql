@@ -84,6 +84,12 @@
 
 grant coddvisor_comunidad to current_user with set true, inherit false;
 grant create on schema comunidad to coddvisor_comunidad;
+-- Y del de identidad, para darle identidad.correo_para_la_comunidad: en
+-- Supabase quien migra no es superusuario, y pasarle una función a otro rol
+-- pide poder actuar como él, y que él pueda crear en su esquema. Se retira al
+-- final, como en 20261129210000_aviso_de_privacidad_de_la_cuenta.sql.
+grant coddvisor_identidad to current_user with set true, inherit false;
+grant create on schema identidad to coddvisor_identidad;
 
 -- ---------------------------------------------------------------------------
 -- a. Lo que suma a las tablas que ya existen
@@ -2202,3 +2208,5 @@ alter function comunidad.anotar_aviso(text, text, bigint, integer, bytea) owner 
 -- ---------------------------------------------------------------------------
 revoke create on schema comunidad from coddvisor_comunidad;
 revoke coddvisor_comunidad from current_user;
+revoke create on schema identidad from coddvisor_identidad;
+revoke coddvisor_identidad from current_user;
