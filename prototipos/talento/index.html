@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-PE">
+<html lang="es-PE" data-tema="claro">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,9 +9,11 @@
   <link rel="stylesheet" href="../../marca/colores.css">
   <link rel="stylesheet" href="../../sistema/diseno/medidas.css">
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="fluido.css">
+  <link rel="stylesheet" href="ritmo.css">
 </head>
 <body>
-  <aside id="prueba" class="modo-prueba" aria-label="Modo de prueba"></aside>
+  <aside id="prueba" class="modo-prueba" data-tema="oscuro" aria-label="Modo de prueba"></aside>
   <div id="app"></div>
   <div id="flotante" class="flotante" role="status" aria-live="polite" hidden></div>
   <dialog id="dialogo"></dialog>
@@ -19,5 +21,6 @@
   <script src="datos.js"></script>
   <script src="almacen.js"></script>
   <script src="app.js"></script>
+  <script src="fluido.js"></script>
 </body>
 </html>
