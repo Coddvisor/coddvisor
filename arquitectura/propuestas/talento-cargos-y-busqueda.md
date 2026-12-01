@@ -25,6 +25,25 @@ código del sistema.
    cifras de «Mis postulaciones», y «Configuración» (correo, contraseña, país,
    apariencia, contacto, aviso legal, eliminar cuenta).
 
+## Las tres recomendaciones, hechas en el prototipo (1-dic-2026)
+
+1. **Plantilla propia para lo que más se publica.** El prototipo cuenta cuántos
+   avisos tiene cada puesto que usa la plantilla general de su área y lo lista
+   para el equipo («Mi negocio», nota de prototipo). Escribir esas plantillas
+   queda para cuando haya avisos reales: no se adivina cuáles.
+2. **«Los más pedidos» salen de los avisos.** Se cuentan los avisos de los
+   últimos 90 días (un dato) y entra el puesto con al menos 2. Mientras haya
+   pocos, se completa con la lista de arranque de `cargos.js`, que sigue siendo
+   una hipótesis.
+3. **El catálogo de lugares de todo el país.** `ubigeo.js` trae 25 departamentos,
+   196 provincias y 1 874 distritos con su código. La búsqueda predice y
+   guarda el código, no el nombre (hay cuatro Miraflores). Límites: la lista es
+   la de 2016 (hoy hay unos 1 890 distritos) y salió de una copia abierta, no de
+   la página del INEI, que no se pudo leer: hay que reemplazarla por la vigente y
+   con su fecha. El perfil, el negocio y el aviso siguen con 16 distritos de
+   ejemplo hasta que se guarden con código; la cercanía solo se mide entre esos
+   16, porque no hay coordenadas del resto.
+
 ## Lo que no es cierto todavía
 
 - **«Todos los cargos de todas las bolsas» no se pudo comprobar.** El sitio de
@@ -53,6 +72,5 @@ código del sistema.
    sí, y medir qué puestos se publican más para darles plantilla propia.
 2. **¿Los «más pedidos» pasan a calcularse de los avisos reales** cuando haya?
    Recomendación: sí.
-3. **¿Lugar por provincia y distrito para todo el Perú?** Hoy hay 16 distritos
-   de ejemplo. Recomendación: cargar el catálogo oficial de ubigeo del país como
-   dato, no como código.
+3. **¿Se reemplaza el catálogo de lugares por la lista vigente del INEI?**
+   Recomendación: sí, con su fecha, y guardar siempre el código.

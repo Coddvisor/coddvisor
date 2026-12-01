@@ -54,15 +54,60 @@
       '<span class="etiqueta ' + (t.practicas ? 'etiqueta-marca' : '') + '">' + h(t.corto) + '</span>' + (o.jornada ? '<span class="etiqueta">' + icono('reloj') + h(o.jornada) + '</span>' : '') +
       '<span class="etiqueta">' + o.vacantes + (Number(o.vacantes) === 1 ? ' vacante' : ' vacantes') + '</span></div>' + (extra || '') + '</div>';
   }
-  // Dónde: el distrito, o toda una provincia («prov:Lima»). La lista se agrupa por provincia.
+  // ---------- Dónde: el catálogo de ubigeo ----------
+  // Un lugar se guarda con su código: «150122» es un distrito y «prov:1501» es toda una provincia. El nombre solo se
+  // muestra, porque se repite (hay cuatro Miraflores). Los avisos de ejemplo traen el nombre del distrito: se llevan al
+  // código con las provincias de datos.js, y si no, con el nombre cuando es único.
+  var UB = window.TALENTO_UBIGEO, ubDep = {}, ubProv = {}, ubDis = {}, ubPorNombre = {}, codigoDeMuestra = {}, muestraDeCodigo = {};
+  UB.departamentos.forEach(function (x) { ubDep[x[0]] = x[1]; });
+  UB.provincias.forEach(function (x) { ubProv[x[0]] = x[1]; });
+  UB.distritos.forEach(function (x) { ubDis[x[0]] = x[1]; var k = A.normalizar(x[1]); (ubPorNombre[k] = ubPorNombre[k] || []).push(x[0]); });
+  D.provincias.forEach(function (pr) {
+    pr.distritos.forEach(function (d) {
+      var buscado = A.normalizar(d === 'Cercado de Lima' ? 'Lima' : d);
+      var hallado = (ubPorNombre[buscado] || []).filter(function (c) { return c.indexOf(pr.ubigeo) === 0; })[0];
+      if (hallado) { codigoDeMuestra[d] = hallado; muestraDeCodigo[hallado] = d; }
+    });
+  });
+  function codigoDeDistrito(nombre) {
+    if (codigoDeMuestra[nombre]) return codigoDeMuestra[nombre];
+    var u = ubPorNombre[A.normalizar(nombre)] || [];
+    return u.length === 1 ? u[0] : '';
+  }
+  // Acepta un lugar con el formato viejo («prov:Lima», «Miraflores») y lo lleva a código.
+  function lugarComoCodigo(v) {
+    if (!v) return '';
+    if (v.indexOf('prov:') === 0) {
+      var r = v.slice(5);
+      if (/^\d{4}$/.test(r)) return v;
+      var pr = D.provincias.filter(function (x) { return x.nombre === r; })[0];
+      return pr ? 'prov:' + pr.ubigeo : '';
+    }
+    return /^\d{6}$/.test(v) ? v : codigoDeDistrito(v);
+  }
+  function nombreDeDistrito(codigo) { return muestraDeCodigo[codigo] || ubDis[codigo] || ''; }
   function provinciaDe(distrito) {
-    var p = D.provincias.filter(function (x) { return x.distritos.indexOf(distrito) !== -1; })[0];
-    return p ? p.nombre : '';
+    var c = codigoDeDistrito(distrito);
+    return c ? ubProv[c.slice(0, 4)] : '';
   }
   function coincideLugar(elegido, distrito) {
+    var e = lugarComoCodigo(elegido);
     if (!elegido) return true;
-    if (elegido.indexOf('prov:') === 0) return provinciaDe(distrito) === elegido.slice(5);
-    return distrito === elegido;
+    if (!e) return false;
+    var c = codigoDeDistrito(distrito);
+    if (e.indexOf('prov:') === 0) return !!c && c.slice(0, 4) === e.slice(5);
+    return c === e;
+  }
+  // Cuántos avisos activos hay en cada provincia y distrito: sirve para mostrar primero donde hay trabajo.
+  function avisosPorLugar() {
+    var n = {};
+    E().avisos.forEach(function (a) {
+      if (a.estado !== 'activo') return;
+      var c = codigoDeDistrito(lugarDe(a).distrito);
+      if (!c) return;
+      n[c] = (n[c] || 0) + 1; n['prov:' + c.slice(0, 4)] = (n['prov:' + c.slice(0, 4)] || 0) + 1;
+    });
+    return n;
   }
   function opcionesLugar(elegido, conProvincias) {
     function op(v, t) { return '<option value="' + h(v) + '"' + (elegido === v ? ' selected' : '') + '>' + h(t) + '</option>'; }
@@ -75,21 +120,34 @@
   function etiquetaDistrito(d) { var pr = provinciaDe(d); return !pr || pr === d ? d : d + ', ' + pr; }
   // Lo que se muestra de un lugar elegido: una provincia entera o un distrito con su provincia.
   function etiquetaLugar(v) {
+    var c = lugarComoCodigo(v);
     if (!v) return 'Todo el Perú';
-    if (v.indexOf('prov:') === 0) return 'Toda la provincia de ' + v.slice(5);
-    var pr = provinciaDe(v);
-    return pr === v ? v + ' (provincia)' : etiquetaDistrito(v);
+    if (!c) return v;
+    if (c.indexOf('prov:') === 0) return 'Toda la provincia de ' + ubProv[c.slice(5)];
+    var pr = ubProv[c.slice(0, 4)], d = ubDis[c];
+    return d === pr ? d + ' (provincia)' : d + ', ' + pr;
   }
-  // Las opciones de lugar, de la más amplia a la más precisa: cada provincia entera y luego sus distritos.
-  function lugaresPosibles() {
-    var l = [];
-    D.provincias.forEach(function (pr) {
-      if (pr.distritos.length > 1) {
-        l.push({ valor: 'prov:' + pr.nombre, texto: 'Toda la provincia de ' + pr.nombre, nota: pr.distritos.length + ' distritos' });
-        pr.distritos.forEach(function (d) { l.push({ valor: d, texto: d + ', ' + pr.nombre, nota: 'distrito' }); });
-      } else l.push({ valor: pr.distritos[0], texto: pr.nombre + ' (provincia)', nota: 'provincia' });
+  // Los lugares que van con lo escrito: provincias enteras y distritos, primero donde hay avisos. Sin texto, solo donde hay avisos.
+  function lugaresPosibles(texto) {
+    var q = A.normalizar(texto).replace(/[,]+/g, ' ').replace(/\s+/g, ' ').trim(), pal = q ? q.split(' ') : [], con = avisosPorLugar(), r = [];
+    function prefijo(t, w) { return A.normalizar(t).split(/[^a-z0-9]+/).some(function (x) { return x.indexOf(w) === 0; }); }
+    function puntaje(nombre, prov, dep) {
+      var n = A.normalizar(nombre), todo = [nombre, prov, dep].join(' ');
+      if (!pal.every(function (w) { return prefijo(todo, w); })) return 0;
+      return (n === q ? 40 : n.indexOf(q) === 0 ? 30 : prefijo(nombre, pal[0]) ? 20 : 10);
+    }
+    UB.provincias.forEach(function (x) {
+      var dep = ubDep[x[0].slice(0, 2)], cod = 'prov:' + x[0], k = !q ? (con[cod] ? 1 : 0) : puntaje(x[1], '', dep);
+      if (!k) return;
+      var nd = UB.distritos.filter(function (d) { return d[0].indexOf(x[0]) === 0; }).length;
+      r.push({ p: k + 6 + (con[cod] ? 5 : 0), valor: cod, texto: 'Toda la provincia de ' + x[1], nota: 'Departamento de ' + dep + ', ' + nd + (nd === 1 ? ' distrito' : ' distritos') });
     });
-    return l;
+    if (q) UB.distritos.forEach(function (x) {
+      var prov = ubProv[x[0].slice(0, 4)], dep = ubDep[x[0].slice(0, 2)], k = puntaje(x[1], prov, dep);
+      if (!k) return;
+      r.push({ p: k + (con[x[0]] ? 5 : 0), valor: x[0], texto: x[1] === prov ? x[1] + ' (provincia y distrito)' : x[1] + ', ' + prov, nota: 'Departamento de ' + dep });
+    });
+    return r.sort(function (a, b) { return b.p - a.p || (a.texto < b.texto ? -1 : 1); }).slice(0, 10);
   }
   function contratoTexto(a) { var k = A.contratoDe(a); return (D.contratos.filter(function (c) { return c.clave === k; })[0] || {}).texto || ''; }
   function modalidad(clave) { return D.modalidades.filter(function (m) { return m.clave === clave; })[0] || D.modalidades[0]; }
@@ -521,7 +579,8 @@
   var filtros = filtrosVacios();
   // Desde dónde se mide «cerca»: el distrito que se eligió o, si no, el de su perfil.
   function origenDeCercania(s) {
-    if (filtros.distrito && filtros.distrito.indexOf('prov:') !== 0) return filtros.distrito;
+    var c = lugarComoCodigo(filtros.distrito);
+    if (c && c.indexOf('prov:') !== 0) return nombreDeDistrito(c);
     return s && s.postulante ? s.postulante.distrito : '';
   }
   // Qué avisos pasan los filtros. Cada filtro vacío deja pasar a todos.
@@ -712,11 +771,8 @@
   function itemsDePrediccion(input) {
     var modo = input.getAttribute('data-predice'), t = input.value, q = A.normalizar(t).trim(), s = sesion(), items = [];
     if (modo === 'lugar') {
-      var todos = lugaresPosibles();
-      var lista = !q ? todos.filter(function (x) { return x.valor.indexOf('prov:') === 0 || x.nota === 'provincia'; })
-        : todos.filter(function (x) { return A.normalizar(x.texto).split(/[^a-z0-9]+/).some(function (w) { return q.split(' ').every(function (z) { return w.indexOf(z) === 0; }) || A.normalizar(x.texto).indexOf(q) !== -1; }); });
-      if (!q) items.push({ tipo: 'titulo', texto: 'Elija una provincia entera o escriba un distrito' });
-      return items.concat(lista.slice(0, 10).map(function (x) { return { tipo: 'lugar', valor: x.valor, texto: x.texto, nota: x.nota }; }));
+      if (!q) items.push({ tipo: 'titulo', texto: 'Donde hay avisos ahora. Escriba para buscar en todo el país' });
+      return items.concat(lugaresPosibles(t).map(function (x) { return { tipo: 'lugar', valor: x.valor, texto: x.texto, nota: x.nota }; }));
     }
     var cargos = A.buscarCargos(t, q ? D.busqueda.sugerencias : 10, s.empresa ? s.empresa.id : null);
     if (modo === 'busqueda' && !q) {
@@ -781,12 +837,8 @@
   }
   // Escribir un lugar sin elegirlo de la lista: se toma si coincide con uno solo.
   function resolverLugar(texto) {
-    var q = A.normalizar(texto).trim();
-    if (!q) return '';
-    var exacto = lugaresPosibles().filter(function (x) { return A.normalizar(x.texto) === q || A.normalizar(x.valor) === q; });
-    if (exacto.length) return exacto[0].valor;
-    var parecidos = lugaresPosibles().filter(function (x) { return A.normalizar(x.texto).indexOf(q) === 0; });
-    return parecidos.length === 1 ? parecidos[0].valor : '';
+    var l = lugaresPosibles(texto);
+    return l.length === 1 ? l[0].valor : '';
   }
   // Mini formulario: un negocio suma el puesto que no está, con todo lo que se pide en un aviso.
   function abrirCargoNuevo(texto) {
@@ -1997,9 +2049,17 @@
     return { html: html, montar: function () { var f = document.querySelector('form[data-form="empresa"]'); if (f) actualizarVistaNegocio(f); } };
   }
   // Lo que el equipo vería: los rubros y cargos que los negocios escribieron cuando no estaban en la lista.
+  // Para el equipo: los puestos que más se publican con la plantilla general de su área. A esos se les escribe su plantilla propia.
+  function plantillasPorEscribirPrototipo() {
+    var l = A.cargosSinPlantillaPropia(8);
+    if (!l.length) return '';
+    return '<details class="tarjeta nota"><summary>Prototipo: puestos que más se publican con la plantilla general</summary><ul>' + l.map(function (x) {
+      return '<li><strong>' + h(x.o.nombre) + '</strong>: ' + x.n + (x.n === 1 ? ' aviso' : ' avisos') + ' en ' + D.busqueda.ventanaDias + ' días. Área: ' + h(A.areaDe(x.o).nombre) + '.</li>';
+    }).join('') + '</ul></details>';
+  }
   function colaDeSugerenciasPrototipo() {
     var cola = A.colaDeSugerencias();
-    if (!cola.length) return '';
+    if (!cola.length) return plantillasPorEscribirPrototipo();
     var U = D.sugerencias;
     return '<details class="tarjeta nota"><summary>Prototipo: lo que sugirieron negocios y personas</summary><ul>' + cola.map(function (c) {
       var cuenta = c.negocios + (c.negocios === 1 ? ' negocio' : ' negocios') + (c.tipo === 'oficio' ? ' y ' + c.personas + (c.personas === 1 ? ' persona' : ' personas') : '');
@@ -2007,7 +2067,7 @@
         ? 'Pasa a revisión con ' + U.negociosParaRevisar + ' negocios y ' + U.personasParaRevisar + ' personas distintos.'
         : 'Falta que lo pidan ' + Math.max(0, U.negociosParaRevisar - c.negocios) + ' negocios más.';
       return '<li><strong>' + h(c.textos.join(' / ')) + '</strong> (' + h(c.tipo) + '): ' + cuenta + (c.descartada ? '. Descartada sola: figura en la lista de prohibidos.' : c.paraRevisar ? '. Pasa a la cola del equipo.' : '. ' + falta) + '</li>';
-    }).join('') + '</ul></details>';
+    }).join('') + '</ul></details>' + plantillasPorEscribirPrototipo();
   }
 
   // ---------- Las publicaciones del ciclo ----------

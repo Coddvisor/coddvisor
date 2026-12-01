@@ -116,7 +116,8 @@
     mecanica: 'mantenimiento', costura: 'produccion', peluqueria: 'belleza', conduccion: 'transporte',
   };
 
-  // Los 10 más comunes, por clave. Son los que se muestran antes de escribir.
+  // La lista de arranque de los más comunes, por clave: una hipótesis que se usa mientras no haya avisos suficientes.
+  // Cuando los hay, los «más pedidos» salen de los avisos de Talento (A.masPedidos).
   D.masComunes = ['tienda', 'caja', 'mesas', 'reparto', 'cocina', 'almacen', 'limpieza', 'oficina', 'conduccion', 'seguridad-de-local'];
 
   var LISTA = [
@@ -272,7 +273,9 @@
     { clave: 'practicas', texto: 'Convenio de prácticas', paraTipos: ['practicas_pre', 'practicas_pro'] },
   ];
   // Cuántas búsquedas recientes se guardan, cuántas sugerencias salen al escribir y desde qué letra.
-  D.busqueda = { recientes: 8, sugerencias: 8, desdeLetras: 1, guardadosMaximo: 100 };
+  D.busqueda = { recientes: 8, sugerencias: 8, desdeLetras: 1, guardadosMaximo: 100,
+    // Los «más pedidos» se cuentan con los avisos de los últimos días; con menos de este mínimo de avisos de un cargo, no cuenta.
+    ventanaDias: 90, minimoParaOrdenar: 2 };
   // El formulario de contacto: sobre qué se puede escribir y cuántas letras.
   D.contacto = { asuntos: ['Una consulta', 'Algo no funciona', 'Una sugerencia', 'Un aviso o un negocio sospechoso', 'Cerrar mi negocio en Talento'], maximo: 1000 };
   // La apariencia: lo que se puede elegir. «Sistema» sigue al teléfono o a la computadora.
