@@ -2023,7 +2023,7 @@
     return '<div class="aviso-cabeza">' + avatar(per.nombre, true) + '<div><h2 style="margin:0">' + h(per.nombre) + '</h2><p class="ayuda" style="margin:0">' + icono('pin') + h(per.distrito) + '. Postuló ' + h(cuando(p.fecha)) + '.</p></div></div>' +
       '<div class="fila" style="margin:var(--espacio-3) 0"><span class="etiqueta">' + h(estudiosTexto(per.estudios)) + '</span><span class="etiqueta">' + h(experiencia(per.experiencia)) + '</span>' + disponibilidadDe(per).map(function (d) { return '<span class="etiqueta">' + h(d) + '</span>'; }).join('') + '</div>' +
       '<p class="nota">Busca: ' + h(per.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')) + '</p>' + bloqueExtra(per) +
-      '<p style="margin:var(--espacio-2) 0 0"><button class="boton-texto" type="button" data-accion="favorito" data-id="' + h(per.id) + '">' + icono('corazon') + (fav ? 'Guardada para volver a llamar. Quitar' : 'Guardar para volver a llamar') + '</button> <span class="nota">Solo usted lo ve.</span></p>' +
+      '<p style="margin:var(--espacio-2) 0 0"><button class="boton-texto" type="button" data-accion="favorito" data-id="' + h(per.id) + '">' + icono('corazon') + (fav ? 'Guardada para volver a llamar. Quitar' : 'Guardar para volver a llamar') + '</button> <span class="nota">Solo usted lo ve.' + (fav ? ' <a href="#/empresa">Ver todas mis guardadas</a>' : '') + '</span></p>' +
       '<div class="separado-chico"><span class="rotulo">Postuló a</span>' + filaOpcion(A.opcionDe(a, p.opcionId)) + '</div>' +
       (p.mensaje ? '<blockquote class="tarjeta" style="margin:var(--espacio-3) 0;background:var(--superficie)">«' + h(p.mensaje) + '»</blockquote>' : '') +
       (a.preguntas.length ? '<div>' + a.preguntas.map(function (q, i) {
