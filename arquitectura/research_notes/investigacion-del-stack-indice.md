@@ -74,11 +74,22 @@ Las pidió el fundador para esta investigación:
 los colores de `marca/colores.css` y, si no lo encuentran, traen su propia
 paleta.
 
-**Enlaces que solo abre la cuenta del fundador.** El documento de Claude Docs
-«Requerimientos de Coddvisor», donde nació el pedido, no está en el
-repositorio. Las tres páginas también se publicaron como páginas privadas de
-claude.ai; sus copias completas son los `.html` de esta carpeta. Otra cuenta
-que quiera publicarlas de nuevo publica la copia del repositorio.
+**Las páginas publicadas en claude.ai.** El 1-dic-2026 el fundador autorizó que
+sean visibles para todos. El acceso lo cambia él desde el menú «Compartir» de
+cada página. Si un enlace pide permiso, ese cambio todavía no se hizo; la copia
+completa de cada página es su `.html` en esta carpeta.
+
+| Página | Enlace | Estado |
+|---|---|---|
+| Mapa del stack | https://claude.ai/artifact/5vG1jVPT9e3RkzDhbEqnvv | Vigente |
+| Stack desde cero | https://claude.ai/artifact/2SZmXjy5j34t4abGG6dRCd | Vigente |
+| Stack para empezar | https://claude.ai/artifact/VvV1ahhY3Uaes9Lpv6NS8m | Reemplazada |
+
+Otra cuenta que necesite cambiar una página la publica de nuevo desde la copia
+del repositorio: una página de claude.ai solo la edita su dueño.
+
+**Lo que no se comparte.** El documento de Claude Docs «Requerimientos de
+Coddvisor», donde nació el pedido, sigue privado y no está en el repositorio.
 
 ## 4. El stack vigente
 
