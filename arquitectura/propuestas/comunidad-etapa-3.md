@@ -122,6 +122,9 @@ SE ROMPE SI usted quiere que quien preguntó en una guía siga su pregunta antes
 de la etapa 4. Entonces «Entrar» se abre antes, con los términos, y seguir se
 separa de escribir con un tercer estado en `comunidad.apertura`.
 
+(30-nov-2026: lo que enciende la fila que abre para escribir, también de esta
+etapa, está en [comunidad-etapa-4.md](comunidad-etapa-4.md), sección 4.)
+
 ## 2. Lo que decide la fundadora
 
 Cinco decisiones, más aprobar o corregir esta propuesta con el cambio de

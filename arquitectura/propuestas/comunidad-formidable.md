@@ -1345,6 +1345,8 @@ justo lo que hacen las redes grandes.
 - **La etapa 4**: diseña lo que entra para abrir. Son las mejoras 2, 3 y 5 y
   la línea del micrófono. También las normas dentro de la conversación, y la
   puerta «responder como equipo» con su lista de lo que pasó el plazo.
+  (30-nov-2026: lo ubica [comunidad-etapa-4.md](comunidad-etapa-4.md),
+  secciones 11 y 14.)
 - **La etapa 6**: los grupos empiezan por escrito, sin números a la vista. La
   reunión del mes se decide después.
 - **Las reglas**, cada cambio en su solicitud, con su revisión automática y la

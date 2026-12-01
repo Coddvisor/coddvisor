@@ -56,6 +56,9 @@ comprueba quién entra (tramo 2b). Ver
 Las etapas 5 a 8 no dependen entre sí, salvo la 7 de la 6, y pueden ir en el
 orden que la fundadora prefiera después de abrir.
 
+La etapa 4 la propone [comunidad-etapa-4.md](comunidad-etapa-4.md)
+(30-nov-2026, borrador para aprobar).
+
 ## Por qué hace falta una clase de tabla nueva
 
 Hoy toda tabla es de una de seis clases ([02-base-de-datos.md](../bases/02-base-de-datos.md)).
