@@ -38,9 +38,37 @@ que Git no sube.
 Se publica en Cloudflare como un **Worker con archivos fijos**,
 `coddvisor-talento` (cuenta Coddvisor), con el dominio personalizado
 `talento.coddvisor.com`. Hasta el 28-nov-2026 se llamó Empleos y estuvo en
-`empleos.coddvisor.com`. Para actualizarlo:
+`empleos.coddvisor.com`.
 
-1. Arme el zip de nuevo con la línea de arriba.
+**Desde el 1-dic-2026 se publica solo.** El Worker está conectado al
+repositorio (Workers Builds). Al unir a `main` un cambio del prototipo,
+Cloudflare corre `empaquetar.py` y sube `dist/` con la configuración de
+[`wrangler.jsonc`](wrangler.jsonc). Así `talento.coddvisor.com` muestra
+siempre lo que está en `main`. En el panel, **Workers y Pages**, luego
+**coddvisor-talento**, **Configuración** y **Compilación** (Settings, Build),
+los campos van así:
+
+| Campo | Valor |
+|---|---|
+| Repositorio de Git | `Coddvisor/coddvisor`, rama de producción `main` |
+| Directorio raíz (Root directory) | `prototipos/talento` |
+| Comando de compilación (Build command) | `python3 empaquetar.py` |
+| Comando de implementación (Deploy command) | `npx wrangler deploy` |
+| Comando de vista previa (Preview command) | El que trae, `npx wrangler preview` |
+| Rutas de supervisión (Build watch paths), incluir | `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
+| Rutas de supervisión, excluir | Vacío |
+| Vistas previas (Branch control, Enable Preview Builds) | Encendidas: cada solicitud que toca el prototipo trae su enlace para mirarlo antes de unir |
+
+Las rutas de supervisión hacen que el armado corra solo cuando cambia el
+prototipo o algo que el prototipo copia (colores, medidas, letras y logos).
+Una solicitud de la comunidad o del sistema no lo despierta ni muestra su
+comprobación.
+
+Si el armado falla, el detalle está en el enlace «Workers Builds:
+coddvisor-talento» de la solicitud, en la línea que empieza con
+`✘ [ERROR]`. Mientras tanto, se puede subir a mano como antes:
+
+1. Arme el zip con la línea de arriba.
 2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
    **Nueva implementación**.
 3. Arrastre los archivos de `dist/` (o el zip) y toque **Implementar**.
@@ -270,6 +298,7 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
 | `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
+| `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
 real salen del catálogo de textos (EX-19).
