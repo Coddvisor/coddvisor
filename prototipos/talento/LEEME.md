@@ -57,7 +57,7 @@ panel, **Workers y Pages**, luego **coddvisor-talento**, **Configuración** y
 | Comando de vista previa (Preview command) | No se usa: las vistas previas van apagadas |
 | Rutas de supervisión (Build watch paths), incluir | `wrangler.jsonc`, `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
 | Rutas de supervisión, excluir | Vacío |
-| Vistas previas (Control de ramas, Enable Preview Builds) | Apagadas |
+| Vistas previas (Control de ramas, Enable Preview Builds) | Apagadas, desde el 1-dic-2026 |
 
 Las rutas de supervisión hacen que el armado corra solo cuando cambia el
 prototipo, su configuración o algo que el prototipo copia (colores, medidas,
