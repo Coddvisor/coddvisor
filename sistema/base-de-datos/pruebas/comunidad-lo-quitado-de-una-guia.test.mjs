@@ -22,25 +22,42 @@ const entero = (n) => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b; 
 const largo = (n) => { const b = Buffer.alloc(8); b.writeBigInt64BE(BigInt(n)); return b; };
 const AYER = Date.now() - 86_400_000;
 
-// Una pregunta copiada del sitio y después quitada, por las puertas, como el servicio.
-async function copiadaYQuitada(db) {
-  const p = {
-    id: randomUUID(), pais: 'PE', ruta: '/blog/remype/', texto: 'Mi bodega se inscribió en el REMYPE. ¿Qué pasa con Juana, mi ayudante?',
-    nombre: 'Rosa', rol: 'duena', rubro: 'bodega', region: 'arequipa', tamano: '2-5',
-    respuesta: 'Juana conserva el régimen general, porque ya trabajaba con usted.', publicadaMs: AYER, cambiadaMs: AYER, tambien: 0,
-  };
-  const campos = [u(p.id), t(p.pais), t(p.ruta), t(p.texto), t(p.nombre), t(p.rol), t(p.rubro), t(p.region), t(p.tamano),
-    t(p.respuesta), largo(p.publicadaMs), largo(p.cambiadaMs), entero(p.tambien)];
+// Las puertas de la copia, como las llama el servicio: con el rol de entrada y su
+// firma. Cada una vuelve a quien migra al terminar.
+const DEL_SITIO = {
+  pais: 'PE', ruta: '/blog/remype/', texto: 'Mi bodega se inscribió en el REMYPE. ¿Qué pasa con Juana, mi ayudante?',
+  nombre: 'Rosa', rol: 'duena', rubro: 'bodega', region: 'arequipa', tamano: '2-5',
+  respuesta: 'Juana conserva el régimen general, porque ya trabajaba con usted.', publicadaMs: AYER, cambiadaMs: AYER, tambien: 0,
+};
+
+async function comoElServicio(db, accion) {
   await db.exec(`set role ${ROL_DE_ENTRADA}`);
   try {
-    const { rows: [r] } = await db.query('select comunidad.recibir_de_guia($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) as id',
-      [p.id, p.pais, p.ruta, p.texto, p.nombre, p.rol, p.rubro, p.region, p.tamano, p.respuesta, p.publicadaMs, p.cambiadaMs, p.tambien,
-        ...firmar('comunidad_recibir_de_guia', campos)]);
-    await db.query('select comunidad.quitar_de_guia($1, $2, $3, $4, $5)', [p.id, p.pais, ...firmar('comunidad_quitar_de_guia', [u(p.id), t(p.pais)])]);
-    return r.id;
+    return await accion();
   } finally {
     await db.exec('reset role');
   }
+}
+
+// Devuelve el id del aporte de la pregunta en la comunidad.
+async function recibir(db, p) {
+  const campos = [u(p.id), t(p.pais), t(p.ruta), t(p.texto), t(p.nombre), t(p.rol), t(p.rubro), t(p.region), t(p.tamano),
+    t(p.respuesta), largo(p.publicadaMs), largo(p.cambiadaMs), entero(p.tambien)];
+  return comoElServicio(db, async () => (await db.query(
+    'select comunidad.recibir_de_guia($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) as id',
+    [p.id, p.pais, p.ruta, p.texto, p.nombre, p.rol, p.rubro, p.region, p.tamano, p.respuesta, p.publicadaMs, p.cambiadaMs, p.tambien,
+      ...firmar('comunidad_recibir_de_guia', campos)])).rows[0].id);
+}
+
+const quitar = (db, pregunta, pais = 'PE') => comoElServicio(db, () => db.query('select comunidad.quitar_de_guia($1, $2, $3, $4, $5)',
+  [pregunta, pais, ...firmar('comunidad_quitar_de_guia', [u(pregunta), t(pais)])]));
+
+// Una pregunta copiada del sitio y después quitada, por las puertas, como el servicio.
+async function copiadaYQuitada(db) {
+  const p = { id: randomUUID(), ...DEL_SITIO };
+  const id = await recibir(db, p);
+  await quitar(db, p.id, p.pais);
+  return id;
 }
 
 describe('lo quitado de una guía', () => {
