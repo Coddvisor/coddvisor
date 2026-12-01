@@ -19,6 +19,13 @@ fundador por fuera del repositorio.
 - **Otro canal:** la conversación avisa cuando alguien quiere pasar a otra aplicación o
   a un enlace, además de cuando pide plata. Si hay las dos, se avisa del pago.
 - **«Para volver a llamar»:** favoritos privados del negocio. La persona no se entera.
+- **Invitar a un aviso (1-dic-2026):** desde «Para volver a llamar» el negocio invita a una
+  persona guardada a un aviso activo en el que no postuló. Le llega a su campana con un mensaje
+  corto (sin pago, sin otro canal, sin contacto directo, sin frases que discriminan) y hasta
+  `maxInvitacionesPorDia` por negocio. Si postula, se abre el chat de Talento; si no, puede
+  decir «Ahora no me interesa». **El negocio sigue sin ver celular ni correo:** el contacto es la
+  invitación y el chat. Mostrar el celular con consentimiento de la persona queda como decisión
+  del fundador (choca con lo decidido el 30-nov-2026 en `talento-avisos.md`).
 - **«Su CV, gratis»:** un PDF armado con el perfil, con la marca, que se ve y se descarga.
   Incluye celular y correo porque la persona lo va a compartir.
 - **Entrevista segura:** el aviso a alguien de confianza lleva día, hora y lugar, y hay un

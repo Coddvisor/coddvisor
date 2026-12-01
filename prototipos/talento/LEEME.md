@@ -181,6 +181,10 @@ Para probarlo, empiece con «Empezar de cero»:
 - **Su CV en PDF.** En «Mi perfil», a la derecha: «Verlo» y «Descargar».
 - **Para volver a llamar.** Como Rosa, abra una postulación y toque «Guardar para volver a
   llamar». Aparece en su panel. La persona no lo ve.
+- **Invitar a un aviso.** Como Rosa, en «Para volver a llamar» toque «Invitar a un aviso», elija el aviso y
+  envíe. Pruebe un mensaje con «WhatsApp» o con un pago: se frena. Como la persona invitada, mire la
+  campana: el aviso trae «le invita a postular», con «Postular» y «Ahora no me interesa». No se muestra
+  celular ni correo: el contacto es la invitación y el chat.
 - **Otro canal.** Como Rosa, escriba en un chat «escríbame a mi telegram»: sale un aviso, y
   la persona ve su alerta.
 - **Entrevista segura.** Invite a Carlos a una entrevista. Él ve el aviso a alguien de

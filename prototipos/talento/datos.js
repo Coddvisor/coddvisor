@@ -191,6 +191,8 @@ window.TALENTO_DATOS = {
     minutosCodigoCorreo: 5,       // el código que llega al correo vale solo este tiempo
     intentosCodigoCorreo: 5,      // con más intentos fallidos el código se anula y hay que pedir otro
     esperaReenvioSegundos: 60,    // no se puede pedir otro código antes de este tiempo
+    maxInvitacionesPorDia: 10,    // un negocio no manda más invitaciones que estas por día: así nadie recibe spam
+    largoMensajeInvitacion: 200,
     maxPreguntasPorAviso: 3,      // cada pregunta de filtro cuesta postulantes: con tres basta
     respondeRapido: { porcentaje: 80, dias: 3 }, // desde aquí el negocio lleva la etiqueta «Responde rápido»
     maxOficiosPorPersona: 5,      // más de cinco oficios hace un perfil que no dice nada
@@ -648,6 +650,8 @@ window.TALENTO_DATOS = {
   // Frases que suelen aparecer en las estafas de empleo: piden plata para empezar.
   // Si aparecen en un chat o en un aviso, se avisa a las dos partes.
   // Pasar la conversación a otra aplicación o a un enlace es la señal más repetida de una estafa.
+  // En una invitación el negocio no puede dar su contacto: la conversación empieza y sigue en Talento.
+  frasesDeContactoDirecto: ['whatsapp', 'wasap', 'llámeme', 'llameme', 'llámame', 'llamame', 'mi número', 'mi numero', 'mi celular', 'mi correo', '@'],
   frasesDeOtroCanal: [
     'telegram', 'escríbame al', 'escribame al', 'escríbeme al', 'escribeme al', 'escríbame a ', 'escribeme a ', 'agrégame', 'agregame', 'agrégueme',
     'http', 'www.', 'bit.ly', 'wa.me', 'instagram', 'inbox', 'por privado', 'fuera de aquí', 'fuera de aqui', 'otro número', 'otro numero',
@@ -719,6 +723,7 @@ window.TALENTO_DATOS = {
       mensaje: { titulo: 'Tiene un mensaje', texto: '{empresa} le escribió por {puesto}.' },
       valorar: { titulo: 'Valore su trabajo en {empresa}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
       publicada: { titulo: 'Se publicó su valoración', texto: 'Ya puede leer lo que {empresa} respondió y contestar.' },
+      invitacion: { titulo: '{empresa} le invita a postular', texto: 'Le interesó su perfil. Mire el aviso {puesto} y decida si postula.' },
     },
     empresa: {
       nueva: { titulo: 'Nueva postulación', texto: '{persona} postuló a {puesto}.' },
@@ -747,6 +752,7 @@ window.TALENTO_DATOS = {
     avisoCerrado: '{empresa} cerró el aviso {puesto}. Gracias por postular. Le mostramos avisos parecidos.',
     meInteresa: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar por aquí.',
     contratado: '{empresa} le eligió para {puesto}. ¡Felicitaciones!',
+    invitacionBase: 'Nos gustó su perfil. ¿Le interesa postular a este aviso?',
     alertaCanal: 'Ojo: esta conversación quiere pasar a otra aplicación o a un enlace. Hasta conocer el local y a la persona, siga por aquí. Si le piden plata o datos, no siga y repórtelo.',
     alertaEstafa: 'Ojo: un trabajo serio nunca le pide plata para postular o empezar. Si le piden pagar algo, repórtelo.',
   },

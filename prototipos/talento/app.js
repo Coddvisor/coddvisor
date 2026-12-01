@@ -606,6 +606,13 @@
     var accion;
     if (a.estado !== 'activo') accion = '<div class="caja-aviso atencion"><span aria-hidden="true">⏸</span><p>Este aviso ya no recibe postulaciones.</p></div>';
     else if (mia) accion = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Usted postuló ' + h(cuando(mia.fecha)) + '. Estado: <strong>' + h(estadoParaPostulante(mia).t) + '</strong>.</p><p><a class="boton-2" href="#/postulacion/' + mia.id + '">Ver mi postulación</a></p></div></div>';
+    else if (s.postulante && A.invitacionDe(s.postulante.id, a.id) && A.invitacionDe(s.postulante.id, a.id).estado === 'enviada') {
+      var inv = A.invitacionDe(s.postulante.id, a.id);
+      accion = '<div class="caja-aviso bien"><span aria-hidden="true">✉</span><div><p><strong>' + h(e.nombre) + ' la invitó a postular.</strong></p>' + (inv.mensaje ? '<p>«' + h(inv.mensaje) + '»</p>' : '') +
+        '<p class="nota">Postular es gratis. Si no le interesa, avísele con un toque.</p>' +
+        '<p><button class="boton-texto" type="button" data-accion="no-invitacion" data-aviso="' + a.id + '">Ahora no me interesa</button></p></div></div>' +
+        (puedePostularRapido(a, s.postulante) ? '<button class="boton ancho" type="button" data-accion="postular-rapido" data-aviso="' + a.id + '">Postular en un toque</button>' : '<a class="boton ancho" href="#/postular/' + a.id + '">Postular</a>');
+    }
     else if (s.papel === 'empresa') accion = '<p class="nota">Está viendo el aviso como negocio.</p>';
     else if (puedePostularRapido(a, s.postulante)) accion = '<button class="boton ancho" type="button" data-accion="postular-rapido" data-aviso="' + a.id + '">Postular en un toque</button><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Se envía su perfil' + (s.postulante.cv ? ' y su CV' : '') + '. Gratis. <a href="#/postular/' + a.id + '">Revisar antes de enviar</a></p>';
     else accion = '<a class="boton ancho" href="#/postular/' + a.id + '">Postular</a><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Gratis. Toma un minuto.</p>';
@@ -1603,9 +1610,13 @@
     var lista = (e.favoritos || []).map(function (id) { return A.postulante(id); }).filter(Boolean);
     return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('corazon') + 'Para volver a llamar</h2><p class="nota" style="margin-top:0">Personas que le gustaron. Solo usted las ve.</p>' +
       (lista.length ? lista.map(function (per) {
-        return '<div class="fila entre" style="margin-bottom:var(--espacio-2)"><div><strong>' + h(per.nombre) + '</strong><div class="nota">' + h(per.distrito) + ', ' + h(per.oficios.slice(0, 2).map(function (o) { return oficio(o).nombre; }).join(', ')) + '</div></div>' +
-          '<button class="boton-texto" type="button" data-accion="favorito" data-id="' + h(per.id) + '">Quitar</button></div>';
-      }).join('') : '<p class="nota">Cuando alguien le guste, toque «Guardar para volver a llamar» en su ficha.</p>') + '</section>';
+        var invs = A.invitacionesDeEmpresa(e.id, per.id);
+        var ultima = invs[invs.length - 1];
+        var estadoInv = ultima ? '<div class="nota">' + icono('corazon') + 'Invitó a «' + h((A.aviso(ultima.avisoId) || {}).titulo || '') + '»: ' + ({ enviada: 'espera su respuesta', postulo: 'ya postuló', declinada: 'dijo que no por ahora' }[ultima.estado] || '') + '</div>' : '';
+        return '<div class="fila entre" style="margin-bottom:var(--espacio-2)"><div><strong>' + h(per.nombre) + '</strong><div class="nota">' + h(per.distrito) + ', ' + h(per.oficios.slice(0, 2).map(function (o) { return oficio(o).nombre; }).join(', ')) + '</div>' + estadoInv + '</div>' +
+          '<div class="fila"><button class="boton-3" type="button" data-accion="invitar" data-id="' + h(per.id) + '">Invitar a un aviso</button>' +
+          '<button class="boton-texto" type="button" data-accion="favorito" data-id="' + h(per.id) + '">Quitar</button></div></div>';
+      }).join('') + '<p class="nota">Para hablar con ellas, invítelas a un aviso: si postulan, se abre el chat de Coddvisor. Su celular y su correo no se muestran: así nadie recibe llamadas ni mensajes que no pidió.</p>' : '<p class="nota">Cuando alguien le guste, toque «Guardar para volver a llamar» en su ficha.</p>') + '</section>';
   }
   function bloqueCupo(cupo) {
     var s = sesion(), hoy = E().hoy;
@@ -2308,6 +2319,7 @@
         e.postulaciones.push({ id: id, avisoId: a.id, postulanteId: s.postulante.id, fecha: e.hoy, respuestas: [], mensaje: '', etapa: 'nueva', vista: null, movida: e.hoy,
           historial: [{ fecha: e.hoy, etapa: 'nueva' }], nota: { asistio: null }, opinada: false, cv: s.postulante.cv || null, documentos: [], opcionId: op.id });
       });
+      A.cambiar(function () { A.consumirInvitacion(s.postulante.id, a.id); });
       render();
       flotante('¡Listo! Su postulación llegó a ' + A.empresa(a.empresaId).nombre + '. Se envió su perfil' + (s.postulante.cv ? ' y su CV' : '') + '.', true);
     },
@@ -2338,6 +2350,32 @@
       });
       render();
       flotante(estaba ? 'La quitamos de «Para volver a llamar».' : 'Guardada en «Para volver a llamar». Solo usted la ve.', true);
+    },
+    // Invitar a alguien guardado a un aviso activo en el que todavía no postuló.
+    invitar: function (el) {
+      var emp = sesion().empresa, per = A.postulante(el.getAttribute('data-id'));
+      if (!emp || !per) return;
+      var libres = E().avisos.filter(function (a) {
+        return a.empresaId === emp.id && a.estado === 'activo' && !A.invitacionDe(per.id, a.id) &&
+          !E().postulaciones.some(function (p) { return p.avisoId === a.id && p.postulanteId === per.id && p.etapa !== 'retirada'; });
+      });
+      if (!libres.length) {
+        dialogo('<div><h2>No hay avisos para invitar</h2><p>' + h(per.nombre) + ' ya postuló o ya fue invitada a todos sus avisos activos. Puede <a href="#/empresa/publicar">publicar uno nuevo</a> e invitarla después.</p><div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo" autofocus>Cerrar</button></div></div>');
+        return;
+      }
+      dialogo('<form data-form="invitar" data-id="' + h(per.id) + '"><h2>Invitar a ' + h(per.nombre) + ' a postular</h2>' +
+        '<p class="nota">Ella decide si postula. Si lo hace, se abre el chat de Coddvisor. No se comparte su celular ni su correo.</p>' +
+        '<div class="campo"><label for="inv-a">¿A cuál aviso?</label><select id="inv-a" name="aviso">' + libres.map(function (a) { return '<option value="' + h(a.id) + '">' + h(a.titulo) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="campo"><label for="inv-m">Mensaje <span class="nota">(opcional)</span></label><textarea id="inv-m" name="mensaje" rows="3" maxlength="' + P.largoMensajeInvitacion + '">' + h(D.mensajes.invitacionBase) + '</textarea></div>' +
+        '<div class="error-campo" data-error hidden></div>' +
+        '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Enviar invitación</button></div></form>');
+    },
+    'no-invitacion': function (el) {
+      var s = sesion(), id = el.getAttribute('data-aviso');
+      if (!s.postulante) return;
+      A.cambiar(function () { A.responderInvitacion(s.postulante.id, id, 'declinada'); });
+      render();
+      flotante('Listo. Le avisamos que ahora no le interesa.');
     },
     // «Ya llegué»: un mensaje del sistema en el chat, para quien llega a una entrevista.
     'ya-llegue': function (el) {
@@ -2659,6 +2697,7 @@
             historial: [{ fecha: e.hoy, etapa: 'nueva' }], nota: { asistio: null }, opinada: false, cv: cvNuevo || usar, documentos: docsEnviados, opcionId: elegida.value,
           });
         });
+        A.cambiar(function () { A.consumirInvitacion(s.postulante.id, a.id); });
         cvPostulacion = null;
         ir('/postulacion/' + id);
         flotante('¡Listo! Su postulación llegó a ' + A.empresa(a.empresaId).nombre + '.');
@@ -2912,6 +2951,23 @@
       A.cambiar(function () { A.moverEtapa(p, 'entrevista', texto); p.entrevista = { dia: f.dia.value, hora: f.hora.value, lugar: f.lugar.value.trim() }; });
       render();
       flotante('Le enviamos la invitación a ' + A.postulante(p.postulanteId).nombre + '.', true);
+    },
+    invitar: function (f) {
+      var emp = sesion().empresa, per = A.postulante(f.getAttribute('data-id'));
+      if (!emp || !per) return;
+      var r;
+      A.cambiar(function () { r = A.invitar(emp.id, f.aviso.value, per.id, f.mensaje.value); });
+      if (r.error) {
+        var txt = {
+          aviso: 'Ese aviso ya no está activo.', repetida: 'Ya la invitó a ese aviso.', ya_postulo: 'Ella ya postuló a ese aviso.',
+          limite: 'Llegó al máximo de ' + P.maxInvitacionesPorDia + ' invitaciones por día. Siga mañana.',
+          alerta: D.mensajes[r.tipo === 'pago' ? 'alertaEstafa' : 'alertaCanal'], discrimina: 'Ese mensaje excluye a personas por algo que la ley no permite. Quítelo y vuelva a enviarlo.',
+        }[r.error];
+        return error(f, txt || 'No se pudo enviar.');
+      }
+      cerrarDialogo();
+      render();
+      flotante('Invitamos a ' + per.nombre + ' al aviso. Le llega a su campana de Coddvisor.', true);
     },
     reporte: function (f) {
       var motivo = valores(f, 'motivo')[0];

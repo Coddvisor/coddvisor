@@ -22,6 +22,7 @@
       siguiente: 100,
       // La cola de sugerencias: rubros, cargos y oficios que se escribieron y no están en la lista.
       // Una sola cola para los negocios y para las personas que buscan trabajo.
+      invitaciones: [],
       sugerencias: [
         { id: 's1', tipo: 'oficio', clave: 'tapiceria', textos: ['Tapicería'], empresas: ['n1', 'n2', 'n3', 'n4'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12'], descartada: false },
         { id: 's2', tipo: 'oficio', clave: 'paseo mascotas', textos: ['Paseo de mascotas'], empresas: ['n1', 'n2'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], descartada: false },
@@ -512,6 +513,12 @@
         var vn = valoracionDe(p.id, 'negocio');
         if (vn && vn.publicada && vn.publicadaEl >= desde) poner('vp:' + vn.id, 'novedad', V.persona.publicada, vars, href, vn.publicadaEl, false);
       });
+      // Una empresa la invitó a postular: es algo para hacer hasta que responde o el aviso cierra.
+      (estado.invitaciones || []).filter(function (i) { return i.postulanteId === per.id && i.estado === 'enviada'; }).forEach(function (i) {
+        var av = aviso(i.avisoId);
+        if (!av || av.estado !== 'activo') return;
+        poner('i:' + i.id, 'accion', V.persona.invitacion, { empresa: empresa_(av.empresaId).nombre, puesto: av.titulo }, '#/aviso/' + av.id, i.fecha);
+      });
     } else {
       var emp = empresaDeCuenta(cuentaId);
       if (!emp) return [];
@@ -538,6 +545,41 @@
       if (ciclo.pagado && ciclo.hasta - hoy <= D.parametros.avisoAntesDeVencerDias) poner('pl:' + emp.id + ':' + ciclo.hasta, 'accion', V.empresa.plan, { fecha: fechaCorta(ciclo.hasta) }, '#/empresa/planes', hoy);
     }
     return lista.sort(function (a, b) { return (a.nivel === 'accion' ? 0 : 1) - (b.nivel === 'accion' ? 0 : 1) || b.fecha - a.fecha; });
+  }
+  // ---------- Invitar a una persona guardada a un aviso ----------
+  function invitacionDe(postulanteId, avisoId) {
+    return (estado.invitaciones || []).filter(function (i) { return i.postulanteId === postulanteId && i.avisoId === avisoId; })[0] || null;
+  }
+  function invitacionesDeEmpresa(empresaId, postulanteId) {
+    return (estado.invitaciones || []).filter(function (i) { return i.empresaId === empresaId && i.postulanteId === postulanteId; });
+  }
+  // Devuelve {ok} o {error}: aviso, repetida, ya_postulo, limite, alerta o discrimina.
+  function invitar(empresaId, avisoId, postulanteId, mensaje) {
+    var av = aviso(avisoId), texto = String(mensaje || '').trim().slice(0, D.parametros.largoMensajeInvitacion);
+    if (!av || av.empresaId !== empresaId || av.estado !== 'activo') return { error: 'aviso' };
+    if (invitacionDe(postulanteId, avisoId)) return { error: 'repetida' };
+    if (estado.postulaciones.some(function (p) { return p.avisoId === avisoId && p.postulanteId === postulanteId && p.etapa !== 'retirada'; })) return { error: 'ya_postulo' };
+    var hoy = (estado.invitaciones || []).filter(function (i) { return i.empresaId === empresaId && i.fecha === estado.hoy; }).length;
+    if (hoy >= D.parametros.maxInvitacionesPorDia) return { error: 'limite' };
+    var alerta = alertaDe(texto);
+    if (alerta) return { error: 'alerta', tipo: alerta };
+    if (tieneFrase(texto, D.frasesDeContactoDirecto)) return { error: 'alerta', tipo: 'canal' };
+    if (tieneFrase(texto, D.frasesQueDiscriminan)) return { error: 'discrimina' };
+    if (!estado.invitaciones) estado.invitaciones = [];
+    var inv = { id: nuevoId('i'), empresaId: empresaId, avisoId: avisoId, postulanteId: postulanteId, fecha: estado.hoy, mensaje: texto, estado: 'enviada' };
+    estado.invitaciones.push(inv);
+    return { ok: true, invitacion: inv };
+  }
+  // Al postular, la invitación se cumple. Devuelve si había una.
+  function consumirInvitacion(postulanteId, avisoId) {
+    var i = invitacionDe(postulanteId, avisoId);
+    if (!i || i.estado !== 'enviada') return false;
+    i.estado = 'postulo';
+    return true;
+  }
+  function responderInvitacion(postulanteId, avisoId, nuevoEstado) {
+    var i = invitacionDe(postulanteId, avisoId);
+    if (i && i.estado === 'enviada') i.estado = nuevoEstado;
   }
   function leidosDe(cuentaId) { return (estado.leidos && estado.leidos[cuentaId]) || []; }
   function sinLeer(lista, cuentaId) { var l = leidosDe(cuentaId); return lista.filter(function (x) { return x.nivel === 'accion' || l.indexOf(x.clave) === -1; }); }
@@ -742,6 +784,7 @@
     postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta,
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
+    invitar: invitar, invitacionDe: invitacionDe, invitacionesDeEmpresa: invitacionesDeEmpresa, consumirInvitacion: consumirInvitacion, responderInvitacion: responderInvitacion,
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
     verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, esRucDePersona: esRucDePersona,
     opcionesDe: opcionesDe, opcionDe: opcionDe, minimoLegal: minimoLegal, conPrimeraOpcion: conPrimeraOpcion,
