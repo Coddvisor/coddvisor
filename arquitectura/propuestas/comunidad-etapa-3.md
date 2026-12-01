@@ -1141,7 +1141,12 @@ guías escriba en la comunidad.
   función del sitio que lee le dice también qué preguntas dejaron de
   publicarse. Sale de la comunidad en la copia siguiente, como mucho en una
   hora si alguien pide una página. Queda «El autor retiró este texto», y lo
-  que respondieron otros sigue.
+  que respondieron otros sigue. (Cambió al construirse: la copia la saca con
+  `comunidad.quitar_de_guia`, sin guardar su texto ni su firma, porque el
+  original lo guarda el sitio (migración `20261129230000`). Y desde la
+  migración `20261201010000`, `comunidad.texto_retirado` rechaza lo copiado de
+  una guía (CV334): `sacar_de_circulacion` sobre una pregunta de guía falla. La
+  página dice «El Equipo Coddvisor la quitó».)
 - **Quien la seguía deja de tener novedades**: lo que salió de circulación no
   tiene novedades (sección 4).
 - **El plazo de la ley.** Para borrar u oponerse, la ley da 10 días hábiles. Si
@@ -1905,7 +1910,8 @@ Y un cambio a la cuarta solicitud de la etapa 2, la copia de las preguntas de
 las guías, que todavía no se construye: que también retire, no solo que
 agregue. La función del sitio que lee dice qué preguntas dejaron de
 publicarse, y la copia las saca de la comunidad con
-`comunidad.sacar_de_circulacion`, con su prueba (sección 9).
+`comunidad.sacar_de_circulacion`, con su prueba (sección 9). (Se construyó con
+`comunidad.quitar_de_guia`, que no guarda el texto; ver la sección 9.)
 
 Si elige el camino 2 de la decisión 5, la tercera solicitud suma la
 recuperación de enlaces: su tabla, sus dos puertas, sus ajustes, sus pantallas
