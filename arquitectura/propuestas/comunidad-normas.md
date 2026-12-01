@@ -594,6 +594,31 @@ guardarlo aparte, avisar al autor y publicar la cuenta del año.
 3. ¿Está bien guardar aparte lo retirado? ¿Por cuánto tiempo?
 4. ¿Cuándo no podemos avisar al autor?
 5. ¿Podemos publicar en la cuenta del año el tipo de autoridad y el motivo?
+6. **Cuánto se guarda una pregunta de una guía que se quita** (agregada el
+   30-nov-2026). La pregunta que alguien deja en una guía del sitio también se
+   muestra en la comunidad. Cuando el sitio la quita, sale de los dos lugares,
+   y la comunidad no guarda nada de ella, porque el original está en el sitio.
+   El sitio la guarda así:
+   - quitada a pedido de quien la hizo: sin publicarla, dos años desde que la
+     quita, el plazo para reclamar un daño (Código Civil, art. 2001, inciso 4),
+     y después borra su texto y su firma;
+   - archivada por otro motivo, también porque trae datos personales: con su
+     texto y su firma, sin plazo.
+
+   Lo que sale de la comunidad por otro camino, en cambio, quedaría bloqueado
+   66 meses, según propone la etapa 4: la difamación por un medio prescribe en
+   3 años, más la mitad si un juez o un fiscal actúan y hasta un año de
+   suspensión (Código Penal, arts. 80, 83 y 84). Es el mismo ajuste que el
+   bloqueo del lazo de N7. Hoy `comunidad.texto_retirado` no tiene plazo.
+
+   ¿Cuál de los dos plazos vale para una pregunta de una guía? ¿Desde cuándo se
+   cuenta: desde que se publicó o desde que se quitó? ¿Basta una sola copia, la
+   del sitio, de algo que se publicó en dos lugares? ¿Puede el sitio guardar
+   sin plazo lo archivado por traer datos personales? Cuando el sitio corrige
+   una pregunta, la versión de antes no queda en ninguna parte: ¿hay que
+   guardarla? Y las preguntas que nazcan en la comunidad desde el formulario de
+   una guía (etapa 4, sección 15) no tendrán original en el sitio: ¿cuál vale
+   para ellas?
 
 ### P4. Quien es nombrado y no es miembro
 
