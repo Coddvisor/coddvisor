@@ -1,0 +1,140 @@
+/* Talento, capa «fluida»: el acabado y el movimiento del sitio de Coddvisor (web/public/fluido.css).
+   Vidrio, sombras con profundidad, apariciones suaves, rebotes pequeños y una franja de marca
+   que avanza al bajar.
+
+   Reglas de esta capa, las mismas del sitio:
+   1. No borra ni reemplaza nada: se carga DESPUÉS de estilo.css y solo afina. Si se quitan
+      fluido.css y fluido.js, el prototipo vuelve a verse como antes.
+   2. Todo el movimiento vive dentro de prefers-reduced-motion: no-preference. Quien pidió menos
+      movimiento ve el acabado, pero nada se mueve.
+   3. Solo se animan transform, opacity y translate: así corre bien en un Android de gama baja (EX-20).
+   4. Los colores salen de marca/colores.css. Aquí no se inventa ningún color de marca. */
+
+:root {
+  --suave: cubic-bezier(.16, 1, .3, 1);        /* salida larga y suave */
+  --resorte: cubic-bezier(.34, 1.36, .64, 1);  /* un pequeño rebote para chips, íconos y avisos */
+  --sombra-alta: 0 2px 4px rgba(11, 24, 65, .04), 0 10px 20px -8px rgba(11, 24, 65, .10), 0 40px 70px -30px rgba(11, 24, 65, .40);
+}
+
+/* ---------- Barra de lectura: la franja de siete tonos crece mientras se baja ---------- */
+.fl-progreso {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: 3px;
+  background: var(--franja); transform-origin: 0 50%; transform: scaleX(var(--leido, 0)); pointer-events: none;
+}
+
+/* ---------- Cabecera de vidrio: arriba es plana; al bajar gana sombra ---------- */
+.fl-abajo .cabecera { box-shadow: 0 12px 32px -20px rgba(11, 24, 65, .55); }
+
+/* ---------- Acabado: profundidad y detalles (sin movimiento) ---------- */
+.tarjeta, .paso-portada { border-radius: 20px; }
+.tarjeta-enlace:hover { box-shadow: var(--sombra-alta); }
+.boton-icono { box-shadow: 0 1px 2px rgba(11, 24, 65, .06); }
+.boton-icono:hover { box-shadow: 0 10px 20px -12px rgba(11, 24, 65, .5); border-color: var(--resalte); }
+.chip input:checked + span { box-shadow: 0 8px 18px -12px rgba(11, 24, 65, .55); }
+.panel-demo { box-shadow: 0 -10px 80px -20px rgba(255, 143, 31, .35), var(--sombra-honda); }
+.cifras-portada .cifra { font-variant-numeric: tabular-nums; }
+.medidor span { background-image: linear-gradient(90deg, var(--azul-real), var(--celeste)); }
+.medidor.agotado span { background-image: none; }
+.estado-plan .medidor span { background-image: none; }
+
+/* ---------- Movimiento (solo si la persona no pidió menos) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .cabecera { transition: box-shadow .5s var(--suave); }
+
+  /* Al cambiar de pantalla, lo que hay entra de abajo hacia arriba, una pieza tras otra. */
+  #app[data-entrada] main > *,
+  #app[data-entrada] .portada-rejilla > *,
+  #app[data-entrada] .rejilla-tarjetas > *,
+  #app[data-entrada] .cifras-portada > div,
+  #app[data-entrada] .rejilla-2 > *,
+  #app[data-entrada] .franja-negocios > * { animation: fl-subir .7s var(--suave) both; animation-delay: var(--d, 0s); }
+  #app[data-entrada] .portada-rejilla > *:nth-child(2) { --d: .12s; }
+  #app[data-entrada] .rejilla-2 > *:nth-child(2) { --d: .08s; }
+  #app[data-entrada] .rejilla-2 > *:nth-child(3) { --d: .16s; }
+  #app[data-entrada] .cifras-portada > div:nth-child(1) { --d: .25s; }
+  #app[data-entrada] .cifras-portada > div:nth-child(2) { --d: .33s; }
+  #app[data-entrada] .cifras-portada > div:nth-child(3) { --d: .41s; }
+  #app[data-entrada] .rejilla-tarjetas > *:nth-child(1) { --d: .05s; }
+  #app[data-entrada] .rejilla-tarjetas > *:nth-child(2) { --d: .11s; }
+  #app[data-entrada] .rejilla-tarjetas > *:nth-child(3) { --d: .17s; }
+  #app[data-entrada] .rejilla-tarjetas > *:nth-child(4) { --d: .23s; }
+  #app[data-entrada] .rejilla-tarjetas > *:nth-child(5) { --d: .29s; }
+  #app[data-entrada] .rejilla-tarjetas > *:nth-child(6) { --d: .35s; }
+  #app[data-entrada] .rejilla-tarjetas > *:nth-child(n+7) { --d: .4s; }
+
+  /* Aparición al bajar: solo con JS (fluido.js pone .fl-js en <html> y .visto al entrar en pantalla). */
+  .fl-js [data-aparece] { opacity: 0; transform: translateY(18px); transition: opacity .6s var(--suave) var(--d, 0s), transform .6s var(--suave) var(--d, 0s); }
+  .fl-js [data-aparece].visto { opacity: 1; transform: none; }
+
+  /* Botones: se levantan al pasar, se hunden al tocar. */
+  .boton, .boton-2, .boton-3 { transition: transform .4s var(--suave), box-shadow .4s var(--suave), background-color .25s, border-color .25s; }
+  .boton:hover:not([disabled]) { transform: translateY(-2px); }
+  .boton:active:not([disabled]) { transform: translateY(1px) scale(.985); transition-duration: .12s; }
+  .boton-2:hover:not([disabled]), .boton-3:hover:not([disabled]) { transform: translateY(-2px); box-shadow: 0 12px 24px -14px rgba(11, 24, 65, .55); }
+  .boton-2:active:not([disabled]), .boton-3:active:not([disabled]) { transform: scale(.985); transition-duration: .12s; }
+  .boton-icono { transition: transform .4s var(--resorte), box-shadow .4s var(--suave), border-color .25s; }
+  .boton-icono:hover { transform: translateY(-2px); }
+  .boton-icono:active { transform: scale(.94); transition-duration: .1s; }
+  .boton-icono .icono { transition: scale .45s var(--resorte); }
+  .boton-icono:hover .icono { scale: 1.18; }
+  .boton-proveedor { transition: transform .4s var(--suave), border-color .25s, box-shadow .4s var(--suave); }
+  .boton-proveedor:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -14px rgba(11, 24, 65, .5); }
+
+  /* Tarjetas de aviso: se levantan un poco más y el ícono responde. */
+  .tarjeta-enlace { transition: transform .5s var(--suave), box-shadow .5s var(--suave), border-color .25s; }
+  .tarjeta-enlace:hover { transform: translateY(-4px); }
+  .tarjeta-enlace .etiqueta { transition: transform .4s var(--resorte); }
+  .tarjeta-enlace:hover .etiqueta-nuevo { transform: scale(1.06); }
+
+  /* Chips: al marcarlos dan un pequeño salto. */
+  .chip span { transition: background-color .25s, border-color .25s, color .25s, transform .45s var(--resorte); }
+  .chip:hover span { transform: translateY(-1px); }
+  .chip input:checked + span { animation: fl-pop .5s var(--resorte); }
+
+  /* Las filas de archivos marcadas y los avisos de estado entran con un salto. */
+  .archivo-cv.envio { transition: border-color .25s, background-color .25s, transform .4s var(--suave); }
+  .archivo-cv.envio:has(.envio-check:checked) { transform: translateY(-1px); }
+  .resumen-envio li { animation: fl-subir .5s var(--suave) both; }
+  .resumen-envio li:nth-child(2) { animation-delay: .06s; }
+  .resumen-envio li:nth-child(3) { animation-delay: .12s; }
+  .caja-aviso, .etiqueta-correcta, .etiqueta-aviso { animation: fl-pop .55s var(--resorte) both; }
+  .formulario-error, [data-error]:not([hidden]) { animation: fl-sacude .45s var(--suave); }
+
+  /* Portada: luces que respiran y el panel de ejemplo que flota. */
+  .portada::after { content: ""; position: absolute; inset: -20% -10% auto auto; width: 55%; aspect-ratio: 1; pointer-events: none; z-index: 0;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ambar) 22%, transparent), transparent 70%); animation: fl-brillo 9s ease-in-out infinite alternate; }
+  .portada-dentro { z-index: 1; }
+  .portada-panel .panel-demo { animation: fl-flota 7s ease-in-out infinite alternate; }
+  .franja-sello { transition: width .6s var(--suave); }
+  .ojo:hover .franja-sello { width: 80px; }
+  .portada h1 .resalte { background: linear-gradient(100deg, var(--ambar) 0 40%, var(--ambar-claro) 50%, var(--ambar) 60% 100%); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: fl-destello 6s ease-in-out infinite; }
+
+  /* Medidores y línea de tiempo: se llenan y se encienden al entrar. */
+  .medidor span { transform-origin: 0 50%; animation: fl-llenar 1s var(--suave) both; }
+  .linea-tiempo li { animation: fl-pop .6s var(--resorte) both; }
+  .linea-tiempo li:nth-child(2) { animation-delay: .08s; }
+  .linea-tiempo li:nth-child(3) { animation-delay: .16s; }
+  .linea-tiempo li:nth-child(4) { animation-delay: .24s; }
+  .linea-tiempo li:nth-child(5) { animation-delay: .32s; }
+
+  /* Ventanas y avisos flotantes. */
+  dialog[open] { animation: fl-ventana .45s var(--resorte); }
+  dialog::backdrop { animation: fl-fundido .4s var(--suave); }
+  .flotante:not([hidden]) { animation: fl-aviso .55s var(--resorte); }
+
+  /* La zona del mapa dibuja su círculo. (El pin lleva su posición en un atributo SVG: no se anima con CSS.) */
+  .mapa-zona { transform-origin: center; transform-box: fill-box; animation: fl-pop .8s var(--resorte) both; }
+}
+
+@keyframes fl-subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes fl-pop { 0% { opacity: 0; transform: scale(.94); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes fl-brillo { from { opacity: .55; transform: scale(1); } to { opacity: 1; transform: scale(1.12); } }
+@keyframes fl-flota { from { translate: 0 0; } to { translate: 0 -10px; } }
+@keyframes fl-destello { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+@keyframes fl-llenar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fl-ventana { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes fl-fundido { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fl-aviso { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes fl-sacude { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }

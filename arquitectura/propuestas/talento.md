@@ -22,14 +22,14 @@ queda esperando una respuesta que no llega.
 |---|---|
 | **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `talento.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Talento» (desde el 30-nov-2026, «Coddvisor Talento»: ver «La dirección», punto 4) |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
-| **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa el DNI del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo. (Cambio del 30-nov-2026: al abrir, solo el camino con RUC. El de sin RUC llega después y con límites; ver la tabla siguiente) |
+| **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa los datos del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo. (Cambio del 30-nov-2026: al abrir, solo el camino con RUC. El de sin RUC llega después y con límites; ver la tabla siguiente. Cambio del 1-dic-2026: no se pide el DNI; ver «Los cuatro filtros») |
 | **El aviso muestra el distrito y una zona; la dirección, quien va a entrevista** | La dirección del local es obligatoria si el trabajo es presencial o híbrido. Cambió el 30-nov-2026: antes la veía quien postulaba |
 | **Un aviso, varias opciones** | El mismo puesto se ofrece de varias formas (tiempo completo, medio tiempo, por horas, prácticas), cada una con su tipo de persona, horario, pago y vacantes. Quien postula elige una |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
-| **Chat interno y WhatsApp** | El chat se abre cuando la empresa marca ♥. WhatsApp, solo si la persona lo autoriza |
-| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google. El CV es un añadido opcional. (Cambio del 30-nov-2026: decía «con Google o con el celular y un código». El código por celular queda para después, ver «Las cuentas», abajo. Y al abrir no se suben archivos: el CV en PDF lo arma Coddvisor desde lo que la persona envió, ver «Lo que cambió con la investigación», abajo) |
+| **Chat interno, sin WhatsApp** | El chat se abre cuando la empresa marca ♥. La conversación queda dentro de Talento. Cambió el 30-nov-2026: antes, WhatsApp si la persona lo autorizaba |
+| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google. El CV es un añadido opcional. (Cambio del 30-nov-2026: decía «con Google o con el celular y un código». El código por celular queda para después, ver «Las cuentas», abajo. Cambio del 1-dic-2026: la persona puede subir su CV desde que Talento abra, y si no tiene uno, Coddvisor lo arma en PDF desde lo que envió; ver «Una sola versión», abajo) |
 | **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango y su unidad: por hora, por día, por semana o al mes. (Cambio del 30-nov-2026: se sumó la semana) |
 
 ## Lo que se decidió el 30 de noviembre de 2026
@@ -48,6 +48,56 @@ investigación», abajo. Una séptima, la puerta, quedó para después. Otras di
 | **Al abrir, solo negocios con RUC** | Los negocios sin RUC entran después, cuando la cola del equipo pueda con su revisión, y con límites: sin prácticas y con su primer aviso siempre revisado antes de publicar. Las prácticas existen solo con un convenio escrito y el practicante se declara en la planilla electrónica, que pide RUC. Sin RUC, además, es más difícil ubicar a quien estafa |
 | **Al abrir, solo postulan mayores de 18** | La fecha de nacimiento la guarda Coddvisor y el negocio no la ve: solo sabe que la persona cumple. Para trabajar en comercio, un adolescente necesita 16 años y la autorización de la autoridad de trabajo, y entre 15 y 17 trabaja como mucho 6 horas al día y nunca de 7 de la noche a 7 de la mañana (Ley 27337, art. 51 y siguientes): eso deja fuera los turnos de tarde y noche de una tienda. Además, muchas de las víctimas de las ofertas falsas son adolescentes. La edad mínima es un dato del país |
 | **Su propia puerta de entrada (recomendación)** | Talento entra por su propio programa de Cloudflare, `coddvisor-talento`, con el mismo código que la puerta del panel y su propia llave. La fundadora pidió investigarla más, y con lo encontrado en el código («La estructura de la plataforma», punto 3) decidió dejarla para después: por ahora queda como está hoy, con el prototipo en su propio portero. Se decide antes de construir la puerta del producto («Lo que falta antes de construir», punto 8) |
+
+## Una sola versión: lo que se decidió el 1 de diciembre de 2026
+
+El 30-nov-2026 Talento avanzó en dos ramas a la vez. Esta página y la del
+módulo llegaron a `main` con la estructura de la plataforma (#181). El
+prototipo y ocho páginas nuevas (avisos, investigación, oficios para revisión
+legal, perfil, planes y pagos, Talento sobre el ERP, términos y privacidad, y
+valoración) siguieron en otra rama, que es la que se publicó en
+`talento.coddvisor.com`. Al unirlas chocaron en cuatro puntos, y la fundadora
+los decidió uno por uno:
+
+| Punto | Qué decía `main` | Qué decía la otra rama | Qué queda |
+|---|---|---|---|
+| Cómo entra quien postula | Solo con Google | Con Google o con un enlace al correo | **Solo con Google al abrir.** El alta con correo llega cuando la construya identidad, para todo Coddvisor y no solo para Talento: así nadie termina con dos cuentas por entrar de dos formas (punto 18 de «Lo que falta») |
+| Cómo se comprueba al negocio | DNI de quien publica y celular por WhatsApp | Sin DNI, correo confirmado y nombre cotejado con el titular del RUC | **Los cuatro filtros, sin DNI**, abajo. No se coteja el nombre: obligaría a guardar los nombres de las personas del padrón, que se decidió no guardar (punto 4) |
+| El CV | Al abrir no se suben archivos; Coddvisor arma el PDF | La persona sube su CV y sus certificados | **Se sube el CV desde que Talento abra.** Antes de abrir hacen falta las condiciones del punto «Subir archivos», abajo |
+| La persona, ¿se califica? | En privado | Valoración en las dos direcciones | **La fase 1 de [talento-valoracion.md](talento-valoracion.md)**, que no choca: la valoración de la persona la ven ella y el negocio, nunca otros negocios. La fase 2, que sí la mostraría a otros, no sale sin la revisión legal |
+
+**Los cuatro filtros**, para que el aviso de un negocio salga:
+
+1. **El RUC**, activo y habido en el padrón de SUNAT del día. Si no, no publica.
+2. **El celular**, confirmado por un WhatsApp que envía el dueño («Lo que
+   falta antes de construir», punto 11). Cada chip del Perú está inscrito a
+   nombre de alguien. El correo se pide como segundo contacto.
+3. **Una persona del equipo lee el primer aviso** de cada negocio nuevo, el
+   mismo día (punto 9).
+4. **Los reportes** de quienes postulan («Confianza y estafas»).
+
+No se pide el DNI: un número escrito a mano no prueba nada sin un convenio de
+pago con RENIEC, y el de un RUC 10 ya va dentro del RUC. El hueco que queda es
+quien copia el RUC de un negocio real: lo frenan el celular a su nombre, la
+dirección que debe cuadrar con la de SUNAT y la conversación que nunca sale de
+Talento. La foto del DNI con una selfie, que cerraría ese hueco con un
+proveedor que cobra por revisión, se descartó al abrir.
+
+**Subir archivos.** Un CV subido puede traer datos que nadie pidió (salud,
+religión, la foto de un documento). Antes de recibir el primero real:
+
+- un escáner de archivos y un dominio aparte para servirlos, que hoy no
+  existen, con su costo aprobado;
+- el texto que pide no incluir datos sensibles, y el plazo en que el archivo
+  se borra;
+- las fotos, cuando lleguen, solo en JPEG, PNG o WebP, rehechas y sin la
+  ubicación.
+
+**Lo que se toma de la otra rama sin choque:** la conversación sin WhatsApp,
+los avisos por la página y por correo ([talento-avisos.md](talento-avisos.md)),
+el perfil ([talento-perfil.md](talento-perfil.md)), la investigación, los
+planes y pagos, Talento sobre el ERP, los oficios y los términos, que quedan
+como propuestas con el estado que dice cada una.
 
 ## Lo que encontró la investigación
 
@@ -97,6 +147,10 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
   ([El Peruano](https://elperuano.pe/noticia/298476-mtpe-activa-alertas-laborales-en-whatsapp-y-linkedin-para-acceso-agil-al-empleo-formal-informate-mas)).
 - No encontramos ninguna que obligue a la empresa a responder.
 
+*Cambió el 30-nov-2026:* Talento no avisa por WhatsApp. Avisa en la página y
+por correo ([talento-avisos.md](talento-avisos.md)), así que ese punto ya no es
+un diferenciador.
+
 ## Cómo funciona
 
 ### Quien busca trabajo
@@ -105,15 +159,16 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
    habido». Cada aviso muestra el sueldo de cada opción, el distrito, qué
    revisó Coddvisor del negocio y cuánto responde.
 2. Al postular entra con Google. (Cambio del 30-nov-2026: el celular y un
-   código quedan para después.)
+   código quedan para después. Confirmado el 1-dic-2026: el enlace al correo,
+   también.)
 3. Llena un perfil rápido, una sola vez:
    - nombre, fecha de nacimiento y distrito (al abrir, solo mayores de 18);
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
      botones;
-   - su celular, y si autoriza WhatsApp. El negocio lo ve recién desde la
-     entrevista, salvo que la persona lo libere antes;
-   - nada de archivos al abrir: si un negocio pide el CV, Coddvisor lo arma
-     en PDF desde lo que ella envió al postular.
+   - su celular. El negocio lo ve recién desde la entrevista, salvo que la
+     persona lo libere antes;
+   - su CV, si lo tiene (decidido el 1-dic-2026). Si no, Coddvisor lo arma en
+     PDF desde lo que ella envió al postular.
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
    y, si quiere, deja un mensaje.
@@ -260,6 +315,9 @@ Talento se distingue.
 
 ## Los planes
 
+*Qué incluye cada plan, los medios de pago y qué hace falta para cobrar de verdad:
+[talento-planes-y-pagos.md](talento-planes-y-pagos.md).*
+
 ### Lo que una microempresa necesita
 
 Una microempresa contrata poco y a ratos: una persona para la campaña, otra
@@ -309,16 +367,16 @@ Las cuatro reglas que se usaron:
    S/ 98 por 24 publicaciones; Varias sedes cuesta S/ 99 por 30, y además trae
    las sedes y más personas.
 4. **Cada plan deja margen aunque se usen todas sus publicaciones.**
-   - Los costos por aviso son, sobre todo, los mensajes de WhatsApp a los
-     postulantes y la comisión del pago. Un mensaje cuesta unos S/ 0.10; desde
-     el 1 de octubre de 2026 también se cobran las respuestas. Cobrar con
+   - Los costos por aviso son, sobre todo, la comisión del pago. (Hasta el
+     30-nov-2026 se contaban también los mensajes de WhatsApp, a unos S/ 0.10
+     cada uno; ya no se usan para avisar, y el correo cuesta casi nada.) Cobrar con
      tarjeta cuesta de 3.4 % a 4.5 % más IGV, y con Yape, de 1.5 % a 3 %.
      Todas son cifras de fuentes secundarias.
    - Con un costo supuesto de S/ 2 por aviso, Contrata seguido gasta hasta
      S/ 24 de S/ 49 y Varias sedes hasta S/ 60 de S/ 99.
-   - Para que el costo no crezca con cada postulante, WhatsApp se usa solo
-     para lo importante: le interesa, entrevista, resultado y un resumen de
-     avisos nuevos. Lo demás va dentro de la página.
+   - Los avisos van en la página y, si la persona lo pide, por correo, solo
+     cuando hay algo que hacer o cambia una postulación. El costo no crece con
+     cada postulante.
 
 **Frente a lo que cobra el mercado.** Un aviso de pago en las bolsas grandes
 del país cuesta varias veces más; las cifras con nombre están en las notas
@@ -418,9 +476,9 @@ que un estafador no consigue fácil.
 
 | | Con RUC | Sin RUC |
 |---|---|---|
-| Qué pide | RUC, DNI de quien publica, sus nombres, su cargo, celular | DNI del dueño, sus nombres, dirección del local, celular |
-| Cómo se comprueba | El RUC debe estar **activo y habido** en el padrón reducido de SUNAT. RUC 10: el DNI tiene que ser el que va dentro del RUC. RUC 20: el DNI tiene que figurar entre los representantes legales; si no figura, pasa a una persona del equipo | Una persona del equipo revisa el DNI y la dirección, y llama o escribe al celular si falta algo |
-| Cuándo publica | Al momento | Cuando el equipo aprueba, normalmente en 1 día |
+| Qué pide | RUC, nombres de quien publica, su cargo, celular y correo de contacto | Nombres del dueño, dirección del local, celular y correo de contacto |
+| Cómo se comprueba | Los cuatro filtros («Una sola versión», arriba): el RUC **activo y habido** en el padrón reducido de SUNAT, el celular confirmado por WhatsApp, una persona del equipo que lee el primer aviso y los reportes. No se coteja que quien publica sea el titular o el representante: no hay una fuente gratuita para eso, y el nombre de un RUC 10 no se guarda | Una persona del equipo revisa los datos y la dirección, y llama o escribe al celular si falta algo |
+| Cuándo publica | Al momento; el primer aviso lo lee el equipo ese mismo día | Cuando el equipo aprueba, normalmente en 1 día |
 | Insignia | «RUC activo y habido» | «Negocio revisado por Coddvisor» |
 | Tope de avisos activos | El de su plan | 2 a la vez, hasta que registre su RUC |
 
@@ -432,7 +490,10 @@ planilla electrónica, que pide RUC. Su primer aviso lo revisa siempre una
 persona del equipo antes de publicar, y su cupo de postulaciones leídas al día
 es más bajo. Son datos.
 
-Los dos confirman su celular («Lo que falta antes de construir», punto 11). Un RUC de baja, suspendido o no
+Los dos confirman su celular («Lo que falta antes de construir», punto 11), y
+dejan un correo como segundo contacto. (Confirmado el 1-dic-2026, con los
+cuatro filtros de «Una sola versión», arriba: la otra rama proponía confirmar
+solo el correo, pero un correo se crea en un minuto.) Un RUC de baja, suspendido o no
 habido no publica: SUNAT no ubica ese negocio, y la persona no debería ir a
 una entrevista ahí. Si el negocio sin RUC saca su RUC, lo registra y la
 verificación anterior queda en su historial: nada se borra.
@@ -442,44 +503,46 @@ verificación anterior queda en su historial: nada se borra.
 | Dato | Fuente | Costo | Quién lo ve |
 |---|---|---|---|
 | Estado y condición del RUC, razón social, domicilio fiscal | Padrón reducido de SUNAT, que se descarga entero cada día | Gratis | El RUC 20 se muestra; es público |
-| Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: se usa por dentro para decidir si el aviso sale al momento |
-| DNI de quien publica | Lo escribe la persona | — | Nadie fuera del equipo. El dueño ve solo sus últimos 3 dígitos |
-| Nombre según el DNI | Al inicio, revisión del equipo. Cotejar con RENIEC pide un convenio pagado: queda para después | Convenio | Nadie |
+| Nombres de quien publica | Los escribe la persona | — | Nadie fuera del equipo |
 | Celular | Un mensaje de WhatsApp que envía el dueño; si no tiene WhatsApp, un SMS («Lo que falta», punto 11) | Casi nada | El postulante solo si la empresa lo escribe |
+| Correo de contacto | Lo escribe la persona; el de su cuenta de Google ya viene confirmado | Gratis | Nadie |
 | Dirección del local | La escribe el negocio | — | Quien postula a ese aviso |
 
 Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
 
-- Del DNI se guarda **solo el número**, para cotejar, nunca una foto. No se
-  muestra a los postulantes ni se usa para otra cosa, y la persona lo acepta
-  con un texto claro antes de enviarlo.
+- **No se pide el DNI** (lo propuso la otra rama el 30-nov-2026 y lo decidió
+  la fundadora el 1-dic-2026, al unir las dos versiones). Sin una fuente legal para
+  cotejarlo, un número escrito a mano no verifica nada y suma obligaciones de
+  datos personales. Cotejarlo con RENIEC exige un convenio de pago. Si algún día
+  se contrata, se vuelve a pedir con su consentimiento. Nunca una foto.
 - El RUC 10 **no se muestra**: lleva el DNI del dueño dentro.
 - **Nunca se pide la Clave SOL.** No hay forma segura de entrar con ella desde
   otro sitio, y pedirla enseña a la gente a darla.
-- No se usan servicios de terceros que devuelven el nombre de un DNI: su
-  fuente no es clara.
+- No se usan servicios de terceros que devuelven datos de un DNI: su fuente
+  no es clara y la autoridad de datos personales ya examinó casos parecidos.
 - El banco de datos de verificación se inscribe junto con el de postulantes.
 
 ### Lo que ve quien postula
 
 Cada aviso dice qué se revisó, punto por punto, no solo «verificado»: «RUC
 activo y habido en SUNAT, revisado el [fecha]», «Celular confirmado», o, sin
-RUC, «Una persona de Coddvisor revisó el DNI del dueño y la dirección del
+RUC, «Una persona de Coddvisor revisó los datos del dueño y la dirección del
 local», con la fecha de la revisión. Debajo va un aviso fijo: Coddvisor no
 comprobó la identidad de quien publica, y ningún negocio puede cobrar por
 postular.
 
 Decidido el 30-nov-2026: **no se muestra «Quien publica figura como
-representante legal»**, en ninguna redacción. Ese cotejo prueba que un DNI es
-representante, no que quien escribe sea esa persona, y en un experimento con
-3 600 personas ver un sello hizo que más gente creyera que la plataforma lo
-había revisado todo (de 35 % a 52 %; Oficina de Seguridad de Productos del
-Reino Unido, 2023). El cotejo se usa por dentro: si cuadra, el aviso sale al
-momento; si no, pasa al equipo.
+representante legal»**, en ninguna redacción, y el 1-dic-2026 tampoco «El
+nombre de quien publica coincide con el titular del RUC». Un cotejo así prueba
+que un nombre está en un registro, no que quien escribe sea esa persona, y en
+un experimento con 3 600 personas ver un sello hizo que más gente creyera que
+la plataforma lo había revisado todo (de 35 % a 52 %; Oficina de Seguridad de
+Productos del Reino Unido, 2023).
 
 ### Para después
 
-- La verificación de identidad con foto del DNI y la cara, con un proveedor,
+- La verificación de identidad con foto del DNI y la cara, o el cotejo del DNI
+  con RENIEC, con un proveedor,
   si los avisos falsos de negocios sin RUC crecen. Se contrata solo si el
   fundador lo pide.
 - Revisar de nuevo el RUC cada día contra el padrón: si pasa a baja o no
@@ -887,7 +950,7 @@ confirma el abogado:
 | `aviso_opcion` | Negocio | `negocio` | Cada forma del puesto: tipo de persona, horario, pago y vacantes |
 | `publicacion_usada` | Negocio | `libro` | Una fila por publicación o renovación. Las del mes se cuentan sumando: el día 1 no hay nada que reiniciar |
 | `nota_del_negocio` | Negocio | `libro` | Los hechos que el negocio anota de una postulación, elegidos de una lista cerrada («vino a la entrevista»), sin texto libre ni datos de la persona. Solo los ve él |
-| `verificacion_negocio` | Negocio, cuidado por Coddvisor | `control` | Por qué camino se verificó, qué se revisó, cuándo y quién. Guarda el número de DNI y nunca se publica. Vive en el banco y no dentro del negocio, porque el equipo la resuelve sin abrir ningún negocio: hoy el soporte entra a un negocio solo para leer |
+| `verificacion_negocio` | Negocio, cuidado por Coddvisor | `control` | Por qué camino se verificó, qué se revisó, cuándo y quién. No guarda el DNI (decidido el 1-dic-2026), y nunca se publica. Vive en el banco y no dentro del negocio, porque el equipo la resuelve sin abrir ningún negocio: hoy el soporte entra a un negocio solo para leer |
 | `perfil_postulante` | Persona | `control` | El perfil rápido, sin archivos al abrir. La aplicación no lo lee, y ningún negocio lo ve: lo ve solo la persona |
 | `postulacion` | Persona y negocio | `control` | Una por cuenta y aviso, con la opción elegida, la copia de lo que la persona envió, su etapa y su resultado. Solo las puertas la mueven |
 | `postulacion_evento`, `mensaje` | Persona y negocio | `control` | La historia de la postulación y la conversación. Solo se anexan, salvo al olvidar, que vacía lo personal y deja `olvidado_en`. Son `control` y no `libro` a propósito: un libro no se vacía ni para olvidar (BD-10) |
@@ -1278,7 +1341,9 @@ En este orden. Lo que puede cambiar la estructura va primero.
      portal que solo promocionaba servicios y el microempresario cuenta como
      consumidor. El libro se arregla antes para mostrar siempre el RUC y
      dejar adjuntar archivos, como pide el reglamento en proyecto (RM
-     244-2026-PCM). El abogado confirma si el reglamento final pide más.
+     244-2026-PCM). El abogado confirma si el reglamento final pide más. Qué
+     enlazar, qué decir y qué preguntar está en
+     [talento-terminos-privacidad-y-libro.md](talento-terminos-privacidad-y-libro.md).
    - La edad mínima: decidido el 30-nov-2026, al abrir solo mayores de 18.
      Falta confirmar la edad y la autorización para trabajar en comercio, si
      algún día se abre a adolescentes.
@@ -1288,8 +1353,12 @@ En este orden. Lo que puede cambiar la estructura va primero.
      (RM 091-92-TR), el mínimo por semana («El mínimo de ley en cada
      opción») y cómo se paga el descanso semanal de quien cobra por día o por
      hora.
-   - Guardar el número de DNI para verificar al negocio: el texto del
-     consentimiento y cuánto tiempo se guarda.
+   - Los datos con que se verifica al negocio (sus nombres, su celular y la
+     foto de su fila del padrón): el texto del consentimiento y cuánto tiempo
+     se guardan. El DNI ya no se pide (1-dic-2026).
+   - El CV que sube la persona (decidido el 1-dic-2026): el texto que pide no
+     incluir datos sensibles, cuánto tiempo se guarda y quién responde por
+     lo que trae.
    - Las prácticas: la investigación encontró 6 horas al día y 30 a la
      semana en las preprofesionales, y 8 y 48 en las profesionales, con la
      subvención proporcional a esa jornada máxima (unas prácticas

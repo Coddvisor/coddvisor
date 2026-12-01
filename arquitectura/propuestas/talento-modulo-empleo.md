@@ -58,8 +58,8 @@ entrar a ningún negocio.
 | `aviso_opcion` | Negocio | `negocio` | Cada forma del puesto, hasta el tope (un dato): tipo de persona, horario, horas por semana, pago (monto o rango, siempre bruto), su unidad de un catálogo (por hora, por día, por semana o al mes) y vacantes |
 | `publicacion_usada` | Negocio | `libro` | Una fila por publicación o renovación, con su fecha y su plan. Las del mes se cuentan sumando, así que el día 1 no hay nada que reiniciar |
 | `nota_del_negocio` | Negocio | `libro` | Los hechos que el negocio anota de una postulación, elegidos de una lista cerrada, como «vino a la entrevista». Sin texto libre ni datos de la persona: así olvidarla no toca este libro, que no se vacía (BD-10). Solo los ve él, y nunca son listas de «no contratar» |
-| `verificacion_negocio` | Negocio, cuidado por Coddvisor | `control` | Por qué camino se verificó (con RUC o sin RUC), qué se revisó, cuándo y quién. Guarda el número de DNI `[sensible]` y nunca se publica. Vive en el banco porque el equipo la resuelve sin abrir ningún negocio |
-| `perfil_postulante` | Persona | `control` | El perfil rápido (nombre, fecha de nacimiento, distrito, oficios, estudios, experiencia, disponibilidad y celular), sin archivos al abrir. Lo ve solo la persona: ningún negocio lo lee |
+| `verificacion_negocio` | Negocio, cuidado por Coddvisor | `control` | Por qué camino se verificó (con RUC o sin RUC), qué se revisó, cuándo y quién. No guarda el DNI (decidido el 1-dic-2026) y nunca se publica. Vive en el banco porque el equipo la resuelve sin abrir ningún negocio |
+| `perfil_postulante` | Persona | `control` | El perfil rápido (nombre, fecha de nacimiento, distrito, oficios, estudios, experiencia, disponibilidad y celular) y la referencia a su CV, si lo subió (decidido el 1-dic-2026; el archivo vive fuera de la base). Lo ve solo la persona: ningún negocio lo lee |
 | `postulacion` | Persona y negocio | `control` | Una por cuenta y aviso: la opción elegida, las respuestas, el mensaje, la copia de lo que la persona envió del perfil, la etapa (dónde va) y el resultado (activa, descartada, contratada, retirada o cerrada, con su motivo) |
 | `postulacion_evento` | Persona y negocio | `control` | Cada paso de la postulación, con quién lo dio y cuándo, apuntando a una transición permitida del catálogo. Solo se anexa, salvo al olvidar, que vacía lo personal y la cuenta y deja `olvidado_en` |
 | `mensaje` | Persona y negocio | `control` | La conversación, que se abre cuando el negocio marca ♥. Solo se anexa, salvo al olvidar, igual que los eventos |
@@ -108,7 +108,7 @@ la primera migración de `empleo`, y la aprueba la fundadora:
    el local de un negocio abierto, algo que el rol de la comunidad no hace.
 
 BD-17 se cumple como en todo el sistema: las columnas `[personal]` y
-`[sensible]` (nombre, fecha de nacimiento, celular, DNI, la copia de lo enviado
+`[sensible]` (nombre, fecha de nacimiento, celular, la copia de lo enviado
 y los mensajes) se crean sin resúmenes de la
 base.
 
@@ -225,9 +225,9 @@ se pudo anotar y un pedido de lectura del celular antes de la entrevista.
 - **El padrón de SUNAT.** Se diseña una sola vez, para Talento y para el ERP,
   en el paquete del Perú ([talento.md](talento.md), «Lo que falta antes de
   construir», punto 4).
-- **Archivos.** Al abrir no se sube el CV ni ninguna foto: un archivo ajeno
-  pide un escáner y un dominio aparte que hoy no existen, y un CV puede traer
-  datos sensibles que nadie pidió. Coddvisor arma el PDF desde lo que la persona envió al postular.
+- **Fotos.** Al abrir no se sube ninguna foto. El CV sí, desde el
+  1-dic-2026: ver «Lo que necesita antes de abrir». Quien no tiene CV recibe
+  el que Coddvisor arma en PDF desde lo que envió al postular.
 - **Inteligencia artificial para ordenar o descartar postulantes.** Es de
   riesgo alto (DS 115-2025-PCM), y ninguna regla automática esconde una
   postulación. Si un orden se calcula, se explica.
@@ -245,3 +245,11 @@ leer solo cambiaría lo que se muestra, y la postulación seguiría «activa». 
 eso hace falta un trabajo que corra solo, con su llave (`trabajos`), que
 todavía no existe (`herramientas/migrador/configuracion.mjs`). Cambio del
 30-nov-2026: antes decía que se podía calcular al leer.
+
+**Los archivos del CV.** Decidido el 1-dic-2026: la persona puede subir su CV
+desde que Talento abra. Un archivo ajeno puede traer datos sensibles que nadie
+pidió y código dañino, así que antes del primer CV real hacen falta un escáner
+de archivos y un dominio aparte desde donde servirlos, que hoy no existen, con
+su costo aprobado por la fundadora. El archivo vive fuera de la base, el negocio
+lo recibe dentro de la copia de lo enviado y se borra con ella
+([talento.md](talento.md), «Una sola versión»).

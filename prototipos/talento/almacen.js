@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v3'; // v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v6'; // v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -20,39 +20,59 @@
       version: 1,
       hoy: h,
       siguiente: 100,
+      // La cola de sugerencias: rubros, cargos y oficios que se escribieron y no están en la lista.
+      // Una sola cola para los negocios y para las personas que buscan trabajo.
+      invitaciones: [],
+      sugerencias: [
+        { id: 's1', tipo: 'oficio', clave: 'tapiceria', textos: ['Tapicería'], empresas: ['n1', 'n2', 'n3', 'n4'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12'], descartada: false },
+        { id: 's2', tipo: 'oficio', clave: 'paseo mascotas', textos: ['Paseo de mascotas'], empresas: ['n1', 'n2'], personas: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'], descartada: false },
+      ],
       sesion: { papel: null, cuentaId: null },
       cuentas: [
         { id: 'c-post', metodo: 'google', nombre: 'Carlos Mendoza', contacto: 'carlos.ejemplo@gmail.com' },
         { id: 'c-emp', metodo: 'google', nombre: 'Rosa Huamán', contacto: 'rosa.ejemplo@gmail.com' },
+        { id: 'c-emp2', metodo: 'google', nombre: 'Julio Paredes', contacto: 'julio.ejemplo@gmail.com' },
+        { id: 'c-emp3', metodo: 'celular', nombre: 'Martín Salas', contacto: '947 111 222' },
+        { id: 'c-emp4', metodo: 'google', nombre: 'Francisco Ríos', contacto: 'francisco.ejemplo@gmail.com' },
+        { id: 'c-emp5', metodo: 'google', nombre: 'Elena Castro', contacto: 'elena.ejemplo@gmail.com' },
       ],
       postulantes: [
-        persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null }, 'secundaria'),
+        conExtra(persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null, tipo: 'application/pdf', archivoId: 'demo-cv-p-demo' }, 'secundaria'),
+          { habilidades: ['yape', 'vuelto', 'peso'], jornadaBusca: ['Tiempo completo'], distritosPosibles: ['Los Olivos', 'Comas', 'San Martín de Porres'], experiencias: [{ oficio: 'panaderia', negocio: 'Panadería', tiempo: '1a3' }],
+            documentos: [{ id: 'd-demo1', clase: 'sanidad', nombre: 'Carne-de-sanidad.pdf', kb: 310, tipo: 'application/pdf', archivoId: 'demo-doc-1', vence: h + 20 }] }),
+        persona('p-bruno', null, 'Bruno Silva', 'Los Olivos', ['tienda'], '1a3', ['Fines de semana'], '911223344', true, null, 'secundaria'),
+        persona('p-sara', null, 'Sara Quispe', 'Comas', ['panaderia'], 'mas3', ['Madrugadas'], '922334455', true, null, 'secundaria'),
         persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null, 'tecnico'),
-        persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null }, 'tecnico_curso'),
+        persona('p-jorge', null, 'Jorge Rojas', 'San Martín de Porres', ['panaderia', 'cocina'], 'menos1', ['Madrugadas', 'Noches'], '923456789', false, { nombre: 'Jorge_Rojas_CV.pdf', kb: 210, datos: null, tipo: 'application/pdf', archivoId: 'demo-cv-p-jorge' }, 'tecnico_curso'),
         persona('p-maria', null, 'María Flores', 'Los Olivos', ['panaderia'], 'ninguna', ['Mañanas', 'Puedo empezar ya'], '934567890', true, null, 'secundaria'),
         persona('p-kevin', null, 'Kevin Salazar', 'Independencia', ['panaderia', 'reparto'], '1a3', ['Madrugadas'], '945678901', false, null, 'secundaria'),
-        persona('p-lucia', null, 'Lucía Paredes', 'Comas', ['tienda', 'caja', 'contabilidad'], '1a3', ['Fines de semana', 'Tardes'], '956789012', true, { nombre: 'Lucia-Paredes.pdf', kb: 95, datos: null }, 'univ_curso'),
+        persona('p-lucia', null, 'Lucía Paredes', 'Comas', ['tienda', 'caja', 'contabilidad'], '1a3', ['Fines de semana', 'Tardes'], '956789012', true, { nombre: 'Lucia-Paredes.pdf', kb: 95, datos: null, tipo: 'application/pdf', archivoId: 'demo-cv-p-lucia' }, 'univ_curso'),
         persona('p-diego', null, 'Diego Ramos', 'Los Olivos', ['panaderia', 'limpieza'], 'mas3', ['Madrugadas', 'Puedo empezar ya'], '967890123', true, null, 'secundaria'),
         persona('p-mila', null, 'Milagros Chávez', 'Ate', ['tienda', 'redes'], 'ninguna', ['Fines de semana'], '978901234', false, null, 'univ_curso'),
       ],
       // Cuatro negocios verificados con su RUC y dos sin RUC, ya revisados por el equipo.
-      // Direcciones, RUC y DNI inventados.
+      // Direcciones y RUC inventados.
       empresas: [
-        empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', 'Av. Los Trigales 245', 'Frente al parque Las Flores', porRuc('20609182734', '41234567', 'Rosa Huamán Quispe', 'Titular o dueño', 60), 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
-        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', 'Av. Los Metales 1180', 'A media cuadra del mercado', porRuc('20608456121', '42345678', 'Julio Paredes Soto', 'Gerente general', 90), 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
-        empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', 'Jr. Las Brasas 312', 'Paradero 8', porRevision('47890123', 'Martín Salas Vega', 20), 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
-        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', 'Calle Los Olivares 456', 'Esquina con la avenida principal', porRuc('20607334197', '43456789', 'Francisco Ríos León', 'Titular o dueño', 120), 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
-        empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', 'Jr. Los Algarrobos 789', 'Segundo piso', porRuc('20606225874', '44567890', 'Elena Castro Díaz', 'Administrador', 45), 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
-        empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', 'Calle Las Burbujas 150', 'Al lado de la farmacia', porRevision('48901234', 'Sofía Mendoza Ruiz', 8), 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
+        empresa('e1', 'c-emp', 'Panadería Trigo Dorado', 'Panadería', 'Los Olivos', 'Av. Los Trigales 245', 'Frente al parque Las Flores', porRuc('20609182734', 'Rosa Huamán Quispe', 'Titular o dueño', 60), 'Panadería de barrio con veinte años en la zona. Hacemos pan, tortas y bocaditos.', { total: 38, respondidas: 36, dias: 2 }),
+        empresa('e2', null, 'Ferretería El Tornillo Feliz', 'Ferretería', 'Comas', 'Av. Los Metales 1180', 'A media cuadra del mercado', porRuc('20608456121', 'Julio Paredes Soto', 'Gerente general', 90), 'Ferretería familiar: materiales, herramientas y consejo.', { total: 22, respondidas: 19, dias: 3 }),
+        empresa('e3', null, 'Pollería La Brasa de Oro', 'Restaurante o pollería', 'San Juan de Lurigancho', 'Jr. Las Brasas 312', 'Paradero 8', porRevision('Martín Salas Vega', 20), 'Pollería con reparto en la zona.', { total: 6, respondidas: 2, dias: 8 }),
+        empresa('e4', null, 'Minimarket Don Pancho', 'Bodega o minimarket', 'Santiago de Surco', 'Calle Los Olivares 456', 'Esquina con la avenida principal', porRuc('20607334197', 'Francisco Ríos León', 'Titular o dueño', 120), 'Minimarket abierto todos los días.', { total: 30, respondidas: 29, dias: 1 }),
+        empresa('e5', null, 'Restaurante Sabores del Norte', 'Restaurante o pollería', 'Cercado de Lima', 'Jr. Los Algarrobos 789', 'Segundo piso', porRuc('20606225874', 'Elena Castro Díaz', 'Administrador', 45), 'Comida norteña para el almuerzo.', { total: 15, respondidas: 12, dias: 4 }),
+        empresa('e6', null, 'Lavandería Burbujas', 'Lavandería', 'Miraflores', 'Calle Las Burbujas 150', 'Al lado de la farmacia', porRevision('Sofía Mendoza Ruiz', 8), 'Lavado y planchado al peso.', { total: 0, respondidas: 0, dias: 0 }),
       ],
       avisos: [],
       postulaciones: [],
       mensajes: [],
       opiniones: [],
+      valoraciones: [],
       reportes: [],
-      compras: [], // libro: lo que pagó cada negocio, nunca se borra
+      pagos: [],   // libro: cada intento de pago de cada negocio (pagado, pendiente o fallido); nunca se borra
+      equipo: [],  // las personas que un negocio invitó a revisar postulantes; quitar archiva, no borra
+      correlativos: { boleta: 0, factura: 0 }, // el número del último comprobante de ejemplo de cada serie
       suscripciones: [], // libro: cada plan pagado, con su desde y su hasta; nunca se borra
-      alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'whatsapp' }],
+      alertas: [{ postulanteId: 'p-demo', oficio: 'panaderia', canal: 'pagina' }],
+      leidos: {},   // por cuenta: las claves de los avisos que ya abrió
+      canales: {},  // por cuenta: si quiere el correo y a qué dirección
     };
 
     // Un aviso de ejemplo. Si no trae «opciones», tiene una sola con su tipo, horario, sueldo
@@ -76,14 +96,14 @@
       return a;
     }
     function op1(id, tipo, jornada, sueldo, vacantes) { return { id: id, tipo: tipo, jornada: jornada, sueldo: sueldo, vacantes: vacantes }; }
-    function porRuc(ruc, dni, nombre, cargo, haceDias) {
+    function porRuc(ruc, nombre, cargo, haceDias) {
       var p = D.padronDePrueba.filter(function (x) { return x.ruc === ruc; })[0];
-      return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, dni: dni, nombre: nombre, cargo: cargo,
-        celularConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: 'representante', nota: null };
+      return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, nombre: nombre, cargo: cargo,
+        correoConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: ruc.slice(0, 2) === '10' ? 'titular' : 'padron', nota: null };
     }
-    function porRevision(dni, nombre, haceDias) {
-      return { camino: 'sinRuc', estado: 'verificada', ruc: null, dni: dni, nombre: nombre, cargo: 'Titular o dueño',
-        celularConfirmado: true, enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
+    function porRevision(nombre, haceDias) {
+      return { camino: 'sinRuc', estado: 'verificada', ruc: null, nombre: nombre, cargo: 'Titular o dueño',
+        correoConfirmado: true, enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
     }
     av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true,
       opciones: [op1('o1', 'oficio', 'Tiempo completo', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 2), op1('o2', 'oficio', 'Fines de semana', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 1)] });
@@ -101,6 +121,9 @@
     av('a12', 'e5', 'administracion', 'Administración del restaurante', { tipo: 'rango', min: 2500, max: 3000, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 7, { tipo: 'profesional' });
     av('a9', 'e4', 'almacen', 'Almacén para la campaña de fiestas', { tipo: 'fijo', min: 1400, max: 1400, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 1, 45,
       { estado: 'cerrado', vence: h - 15, historial: [{ fecha: h - 45, texto: 'Publicado', publicacion: true }, { fecha: h - 25, texto: 'Cerrado: puesto cubierto' }] });
+
+    // Un aviso sin preguntas y con una sola opción: sirve para probar «Postular en un toque».
+    av('a13', 'e2', 'ferreteria', 'Ayudante de ferretería, medio tiempo', { tipo: 'fijo', min: 900, max: 900, periodo: 'mes' }, 'Medio tiempo', 'Comas', 1, 1, { preguntas: [], sinExperiencia: true });
 
     function po(id, avisoId, postulanteId, haceDias, etapa, vistaHace, respuestas, mensaje, extra) {
       var p = {
@@ -128,10 +151,15 @@
     // Las postulaciones de Carlos en otros negocios.
     po('q9', 'a3', 'p-demo', 2, 'nueva', 1, ['si'], '');
     po('q10', 'a7', 'p-demo', 8, 'descartado', 5, ['no', 'no'], '');
-    po('q11', 'a9', 'p-demo', 40, 'contratado', 30, ['si'], '');
+    // Quienes ya trabajaron con un negocio: Carlos terminó en el minimarket hace 6 días; Bruno
+    // terminó en la panadería hace 4; Sara sigue trabajando ahí. Las ventanas para valorar
+    // están abiertas; Don Pancho y Bruno no tienen cuenta: un botón hace de la otra parte.
+    po('q11', 'a9', 'p-demo', 70, 'contratado', 60, ['si'], '', { relacion: { estado: 'cerrada', inicio: h - 60, fin: h - 6, motivo: 'fin_contrato', pidio: 'negocio', pedida: h - 6, cerrada: h - 6, ventanaHasta: h + 8 } });
+    po('q12', 'a2', 'p-bruno', 55, 'contratado', 50, ['si', 'si'], '', { relacion: { estado: 'cerrada', inicio: h - 50, fin: h - 4, motivo: 'renuncia', pidio: 'negocio', pedida: h - 4, cerrada: h - 4, ventanaHasta: h + 10 } });
+    po('q13', 'a1', 'p-sara', 45, 'contratado', 40, ['si', 'si'], '');
 
     function msj(postulacionId, de, haceDias, texto) {
-      e.mensajes.push({ id: 'm' + (e.mensajes.length + 1), postulacionId: postulacionId, de: de, fecha: h - haceDias, texto: texto, alerta: tieneFrase(texto, D.frasesDeEstafa) });
+      e.mensajes.push({ id: 'm' + (e.mensajes.length + 1), postulacionId: postulacionId, de: de, fecha: h - haceDias, texto: texto, alerta: alertaDe(texto) });
     }
     msj('q1', 'sistema', 2, plantilla(D.mensajes.meInteresa, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
     msj('q1', 'empresa', 2, 'Hola Carlos, gracias por postular. ¿Podría venir a conocernos esta semana?');
@@ -139,7 +167,9 @@
     msj('q2', 'sistema', 1, 'Entrevista: martes a las 10:00 a. m. en el local de Los Olivos.');
     msj('q7', 'sistema', 3, plantilla(D.mensajes.noEstaVez, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
     msj('q10', 'sistema', 5, plantilla(D.mensajes.noEstaVez, 'Ayudante de cocina para el almuerzo', 'Restaurante Sabores del Norte'));
-    msj('q11', 'sistema', 30, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
+    msj('q12', 'sistema', 50, plantilla(D.mensajes.contratado, 'Atención en tienda los fines de semana', 'Panadería Trigo Dorado'));
+    msj('q13', 'sistema', 40, plantilla(D.mensajes.contratado, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
+    msj('q11', 'sistema', 60, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
 
     // Opiniones ya hechas por personas que postularon o trabajaron.
     function op(empresaId, n, r) {
@@ -169,9 +199,122 @@
       if (l.punto) n.ubicacion = { lat: l.punto[0], lng: l.punto[1], zona: sortearZona({ lat: l.punto[0], lng: l.punto[1] }, l.tipoLocal, null) };
     });
 
+    // ---------- Datos más grandes, para probar planes, pagos, equipo y volumen ----------
+    // Cinco negocios que se pueden «ver como», cada uno en una situación distinta:
+    //   Rosa (Panadería Trigo Dorado)   plan gratis, con un pago suelto y un intento fallido.
+    //   Julio (Ferretería)              Contrata seguido vigente, pagado con Yape, con equipo.
+    //   Martín (Pollería)               gratis y sin RUC: dos avisos y nada más.
+    //   Francisco (Minimarket)          Varias sedes, vence en 2 días, pagado con tarjeta.
+    //   Elena (Restaurante)             el plan venció hace 3 días y espera una transferencia.
+    var cuentasDe = { e1: 'c-emp', e2: 'c-emp2', e3: 'c-emp3', e4: 'c-emp4', e5: 'c-emp5' };
+    e.empresas.forEach(function (n) { if (cuentasDe[n.id]) n.cuentaId = cuentasDe[n.id]; });
+    e.empresas.filter(function (n) { return n.id === 'e3'; })[0].verificacion.correoConfirmado = true;
+
+    var sem = 20261201;
+    function az() { sem = (sem * 1103515245 + 12345) % 2147483648; return sem / 2147483648; }
+    function elige(l) { return l[Math.floor(az() * l.length)]; }
+    var nombres = ['Luis', 'Marta', 'Pedro', 'Rosa', 'Jesús', 'Karina', 'Walter', 'Diana', 'César', 'Milagros', 'Óscar', 'Yesenia', 'Raúl', 'Lourdes', 'Hugo', 'Patricia', 'Iván', 'Noemí', 'Alex', 'Flor', 'Mario', 'Giovanna', 'Teófilo', 'Camila', 'Renzo', 'Estefany', 'Jhon', 'Brenda'];
+    var apellidos = ['Quispe', 'Flores', 'Huamán', 'Rojas', 'Mamani', 'Condori', 'Vargas', 'Chávez', 'Ramos', 'Soto', 'Paredes', 'Salazar', 'Ríos', 'León', 'Díaz', 'Castro', 'Vega', 'Ruiz', 'Cruz', 'Torres'];
+    var oficiosTodos = ['tienda', 'cocina', 'mesas', 'reparto', 'caja', 'almacen', 'panaderia', 'ferreteria', 'limpieza'];
+    var turnos = ['Madrugadas', 'Mañanas', 'Tardes', 'Noches', 'Fines de semana', 'Puedo empezar ya'];
+    var pool = [];
+    for (var gi = 0; gi < nombres.length; gi++) {
+      var ofi = [elige(oficiosTodos), elige(oficiosTodos)].filter(function (x, i, l) { return l.indexOf(x) === i; });
+      e.postulantes.push(persona('p-g' + gi, null, nombres[gi] + ' ' + elige(apellidos), elige(D.distritos.slice(0, 12)), ofi, elige(['ninguna', 'menos1', '1a3', 'mas3']),
+        [elige(turnos), elige(turnos)].filter(function (x, i, l) { return l.indexOf(x) === i; }), '9' + String(10000000 + Math.floor(az() * 89999999)), false, null, elige(['secundaria', 'secundaria', 'tecnico', 'univ_curso'])));
+      pool.push('p-g' + gi);
+    }
+
+    av('a13', 'e2', 'almacen', 'Almacenero para ferretería', { tipo: 'fijo', min: 1350, max: 1350, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 6);
+    av('a14', 'e2', 'tienda', 'Vendedor de mostrador', { tipo: 'rango', min: 1300, max: 1500, periodo: 'mes' }, 'Tiempo completo', 'Comas', 2, 12);
+    av('a15', 'e2', 'reparto', 'Reparto de pedidos en moto', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 'Por turnos', 'Comas', 1, 3);
+    av('a16', 'e4', 'caja', 'Cajero de turno noche', { tipo: 'fijo', min: 1500, max: 1500, periodo: 'mes' }, 'Por turnos', 'Santiago de Surco', 2, 3);
+    av('a17', 'e4', 'almacen', 'Reponedor de góndolas', { tipo: 'fijo', min: 1300, max: 1300, periodo: 'mes' }, 'Tiempo completo', 'Santiago de Surco', 3, 9);
+    av('a18', 'e4', 'limpieza', 'Limpieza del local', { tipo: 'fijo', min: 800, max: 800, periodo: 'mes' }, 'Medio tiempo', 'Santiago de Surco', 1, 14);
+    av('a19', 'e5', 'mesas', 'Mozo para el almuerzo', { tipo: 'rango', min: 1300, max: 1600, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 2, 5);
+    av('a20', 'e5', 'cocina', 'Cocinero de menú', { tipo: 'rango', min: 1800, max: 2200, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 20, { estado: 'vencido', vence: h - 2 });
+    av('a22', 'e1', 'panaderia', 'Repostero para tortas', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 1, 40, { estado: 'cerrado', vence: h - 10 });
+
+    // Postulaciones en volumen: de 4 a 10 por aviso, repartidas en todas las etapas.
+    var usados = {};
+    var titulos = {};
+    e.avisos.forEach(function (a) { titulos[a.id] = a; });
+    ['a3', 'a4', 'a5', 'a6', 'a7', 'a10', 'a12', 'a13', 'a14', 'a15', 'a16', 'a17', 'a18', 'a19', 'a20'].forEach(function (aid) {
+      var a = titulos[aid], n = 4 + Math.floor(az() * 7), vistos = {};
+      for (var k = 0; k < n; k++) {
+        var pid = elige(pool);
+        if (vistos[pid]) continue;
+        vistos[pid] = true;
+        var r = az(), et = r < 0.38 ? 'nueva' : r < 0.55 ? 'interesa' : r < 0.67 ? 'entrevista' : r < 0.74 ? 'contratado' : 'descartado';
+        if (et === 'contratado' && (usados[aid] || a.vacantes < 1)) et = 'entrevista';
+        if (et === 'contratado') usados[aid] = true;
+        var hace = et === 'nueva' ? 1 + Math.floor(az() * 7) : 3 + Math.floor(az() * 12);
+        usados.n = (usados.n || 0) + 1;
+        var id = 'qg' + usados.n;
+        var po_ = po(id, aid, pid, hace, et, et === 'nueva' ? null : Math.max(0, hace - 1), a.preguntas.map(function () { return az() < 0.75 ? 'si' : 'no'; }), az() < 0.35 ? 'Tengo experiencia y vivo cerca.' : '');
+        var emp = e.empresas.filter(function (x) { return x.id === a.empresaId; })[0];
+        if (et === 'interesa') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.meInteresa, a.titulo, emp.nombre));
+        else if (et === 'entrevista') msj(id, 'sistema', Math.max(0, hace - 1), 'Entrevista: mañana a las 10:00 a. m., en el local.');
+        else if (et === 'contratado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.contratado, a.titulo, emp.nombre));
+        else if (et === 'descartado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.noEstaVez, a.titulo, emp.nombre));
+      }
+    });
+    // Vistas de cada aviso: sirven para las cifras del aviso, que solo muestran los planes pagados.
+    e.avisos.forEach(function (a) {
+      var ps = e.postulaciones.filter(function (p) { return p.avisoId === a.id; }).length;
+      a.vistas = ps * (8 + Math.floor(az() * 14)) + Math.floor(az() * 30);
+    });
+
+    // Planes y pagos. Cada compra de plan es una suscripción y su pago, con su comprobante.
+    function suscribir(empresaId, plan, desde, hasta, monto, tipo, medio, pidioFactura, pagoId) {
+      e.suscripciones.push({ id: 's' + (e.suscripciones.length + 1), empresaId: empresaId, plan: plan, desde: desde, hasta: hasta, monto: monto, tipo: tipo, fecha: desde, pagoId: pagoId || null });
+    }
+    function pagar(empresaId, concepto, monto, medio, estadoPago, fecha, tipo, comprobanteTipo, extra) {
+      var pg = { id: 'pg' + (e.pagos.length + 1), empresaId: empresaId, fecha: fecha, concepto: concepto, monto: monto, medio: medio, estado: estadoPago, tipo: tipo, pedido: null, comprobante: null, comprobanteTipo: comprobanteTipo || 'boleta', motivo: null };
+      if (estadoPago === 'pagado') { e.correlativos[pg.comprobanteTipo] += 1; pg.comprobante = { tipo: pg.comprobanteTipo, serie: pg.comprobanteTipo === 'factura' ? 'F001' : 'B001', numero: String(e.correlativos[pg.comprobanteTipo]).padStart(8, '0') }; }
+      if (extra) for (var k in extra) pg[k] = extra[k];
+      e.pagos.push(pg);
+      return pg;
+    }
+    // Rosa: un aviso extra pagado suelto hace 33 días (el de «Atención en tienda»), tras un intento de tarjeta rechazada.
+    pagar('e1', 'Publicación suelta: «Atención en tienda los fines de semana»', 19, 'tarjeta', 'fallido', h - 33, 'suelta', 'boleta', { motivo: 'La tarjeta fue rechazada por el banco.' });
+    pagar('e1', 'Publicación suelta: «Atención en tienda los fines de semana»', 19, 'yape', 'pagado', h - 33, 'suelta', 'boleta');
+    e.avisos.filter(function (a) { return a.id === 'a2'; })[0].historial[0].pagada = true;
+    // Julio: Contrata seguido, dos meses, con Yape y factura.
+    var j1 = pagar('e2', 'Plan Contrata seguido, 30 días', 49, 'yape', 'pagado', h - 45, 'plan', 'factura');
+    var j2 = pagar('e2', 'Renovar Contrata seguido', 49, 'yape', 'pagado', h - 15, 'plan', 'factura');
+    suscribir('e2', 'seguido', h - 45, h - 15, 49, 'nuevo', 'yape', true, j1.id);
+    suscribir('e2', 'seguido', h - 15, h + 15, 49, 'renovacion', 'yape', true, j2.id);
+    // Francisco: Varias sedes, tarjeta, vence en 2 días: el panel ofrece renovar.
+    pagar('e4', 'Plan Varias sedes, 30 días', 99, 'tarjeta', 'fallido', h - 58, 'plan', 'factura', { motivo: 'Fondos insuficientes.' });
+    var f1 = pagar('e4', 'Plan Varias sedes, 30 días', 99, 'tarjeta', 'pagado', h - 58, 'plan', 'factura');
+    var f2 = pagar('e4', 'Renovar Varias sedes', 99, 'tarjeta', 'pagado', h - 28, 'plan', 'factura');
+    suscribir('e4', 'sedes', h - 58, h - 28, 99, 'nuevo', 'tarjeta', true, f1.id);
+    suscribir('e4', 'sedes', h - 28, h + 2, 99, 'renovacion', 'tarjeta', true, f2.id);
+    // Elena: el plan venció hace 3 días, volvió al gratis, y tiene una transferencia esperando confirmación.
+    var l1 = pagar('e5', 'Plan Contrata seguido, 30 días', 49, 'plin', 'pagado', h - 63, 'plan', 'boleta');
+    var l2 = pagar('e5', 'Renovar Contrata seguido', 49, 'plin', 'pagado', h - 33, 'plan', 'boleta');
+    suscribir('e5', 'seguido', h - 63, h - 33, 49, 'nuevo', 'plin', false, l1.id);
+    suscribir('e5', 'seguido', h - 33, h - 3, 49, 'renovacion', 'plin', false, l2.id);
+    pagar('e5', 'Renovar Contrata seguido', 49, 'transferencia', 'pendiente', h - 1, 'plan', 'boleta', { pedido: { clase: 'plan', plan: 'seguido', tipo: 'renovacion' } });
+    // Las publicaciones hechas dentro de cada plan pagado cuentan en su ciclo.
+    e.suscripciones.forEach(function (sb) {
+      e.avisos.forEach(function (a) {
+        if (a.empresaId !== sb.empresaId) return;
+        a.historial.forEach(function (x) { if (x.publicacion && !x.pagada && x.fecha >= sb.desde && x.fecha < sb.hasta) x.ciclo = 'pago-' + sb.hasta; });
+      });
+    });
+    // El equipo que revisa postulantes.
+    e.equipo.push({ id: 'm1', empresaId: 'e2', nombre: 'Lucía Paredes', correo: 'lucia.ejemplo@correo.com', estado: 'activo', desde: h - 40 });
+    e.equipo.push({ id: 'm2', empresaId: 'e2', nombre: 'Diego Paredes', correo: 'diego.ejemplo@correo.com', estado: 'invitado', desde: h - 2 });
+    ['Sandra Ríos', 'Pablo Ríos', 'Julia León', 'Mateo Vega', 'Irene Soto'].forEach(function (nm, i) {
+      e.equipo.push({ id: 'm' + (3 + i), empresaId: 'e4', nombre: nm, correo: nm.split(' ')[0].toLowerCase() + '.ejemplo@correo.com', estado: i === 4 ? 'invitado' : 'activo', desde: h - 50 + i * 5 });
+    });
+
     return e;
   }
 
+  function conExtra(p, extra) { for (var k in extra) p[k] = extra[k]; return p; }
   function persona(id, cuentaId, nombre, distrito, oficios, experiencia, disponibilidad, celular, whatsapp, cv, estudios) {
     return { id: id, cuentaId: cuentaId, nombre: nombre, distrito: distrito, oficios: oficios, experiencia: experiencia, disponibilidad: disponibilidad, celular: celular, whatsapp: whatsapp, cv: cv, estudios: estudios, consentimiento: hoyReal() - 30 };
   }
@@ -219,29 +362,37 @@
   function conRuc(e) { return verificada(e) && e.verificacion.camino === 'ruc'; }
   function enRevision(e) { return !!(e && e.verificacion && e.verificacion.estado === 'en_revision'); }
   // Lo que diría SUNAT de un RUC. En el prototipo, del padrón de prueba; un RUC con forma
-  // válida que no está en él se toma como activo y habido, sin representantes conocidos.
+  // válida que no está en él se toma como activo y habido.
   function consultarRuc(ruc) {
     var r = String(ruc || '').replace(/\D/g, '');
     if (!rucConFormaValida(r)) return null;
     var p = D.padronDePrueba.filter(function (x) { return x.ruc === r; })[0];
-    if (p) return { ruc: r, razon: p.razon, estado: p.estado, condicion: p.condicion, representantes: p.representantes, enPadron: true };
-    return { ruc: r, razon: null, estado: D.verificacion.estadoQuePublica, condicion: D.verificacion.condicionQuePublica, representantes: null, enPadron: false };
+    if (p) return { ruc: r, razon: p.razon, estado: p.estado, condicion: p.condicion, enPadron: true };
+    return { ruc: r, razon: null, estado: D.verificacion.estadoQuePublica, condicion: D.verificacion.condicionQuePublica, enPadron: false };
   }
-  // El RUC 10 es de una persona: lleva su DNI entre el «10» y el dígito verificador.
-  function dniDeRuc10(ruc) { return String(ruc).slice(0, 2) === '10' ? String(ruc).slice(2, 2 + D.pais.digitosDni) : null; }
-  // Coteja el RUC con quien publica. Dice si se verifica al momento, si pasa a revisión
-  // (y por qué) o si no se puede publicar con ese RUC.
-  function cotejarRuc(ruc, dni, cargo) {
+  // El RUC 10 es de una persona: empieza con «10». Su razón social en el padrón es su nombre.
+  function esRucDePersona(ruc) { return String(ruc).slice(0, 2) === '10'; }
+  function palabrasDeNombre(t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').split(' ').filter(function (w) { return w.length > 2; });
+  }
+  // El nombre escrito tiene que estar dentro de la razón social, en cualquier orden y sin tildes.
+  function nombreCoincide(escrito, razon) {
+    var w = palabrasDeNombre(escrito), r = palabrasDeNombre(razon);
+    return w.length >= 2 && w.every(function (x) { return r.indexOf(x) !== -1; });
+  }
+  // Coteja el RUC con quien publica. Dice si se verifica al momento, si el nombre no
+  // coincide con el titular de un RUC de persona, o si no se puede publicar con ese RUC.
+  function cotejarRuc(ruc, nombre, cargo) {
     var c = consultarRuc(ruc);
     if (!c) return { resultado: 'invalido' };
     if (c.estado !== D.verificacion.estadoQuePublica || c.condicion !== D.verificacion.condicionQuePublica) return { resultado: 'no_publica', consulta: c };
-    var propio = dniDeRuc10(c.ruc);
-    if (propio) return propio === dni ? { resultado: 'verificada', consulta: c, como: 'titular' } : { resultado: 'dni_distinto', consulta: c };
-    // Quien administra o encarga el local, aunque figure en SUNAT, no es quien firma por el
-    // negocio: una persona del equipo confirma con el titular que puede publicar en su nombre.
+    // RUC de persona: el nombre de quien publica tiene que ser el del titular, que sale del padrón.
+    if (esRucDePersona(c.ruc)) return nombreCoincide(nombre, c.razon) ? { resultado: 'verificada', consulta: c, como: 'titular' } : { resultado: 'nombre_distinto', consulta: c };
+    // Quien administra o encarga el local no es quien firma por el negocio: una persona del equipo
+    // confirma con el titular que puede publicar en su nombre.
     if (cargo && cargo.representa === false) return { resultado: 'en_revision', consulta: c, motivo: 'cargo_de_apoyo' };
-    if (c.representantes && c.representantes.indexOf(dni) !== -1) return { resultado: 'verificada', consulta: c, como: 'representante' };
-    return { resultado: 'en_revision', consulta: c, motivo: c.representantes ? 'no_figura' : 'sin_datos' };
+    // RUC de empresa: se comprueba que esté activo y habido. No hay fuente gratuita de representantes.
+    return { resultado: 'verificada', consulta: c, como: 'padron' };
   }
 
 
@@ -314,31 +465,322 @@
     return puedeVerExacta(p) && e && e.ubicacion ? { lat: e.ubicacion.lat, lng: e.ubicacion.lng } : null;
   }
 
-  // ---------- Las sugerencias: lo que el negocio escribe cuando no está en la lista ----------
-  function claveDeSugerencia(texto) {
-    return normalizar(texto).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean).map(function (w) { return w.length > 3 ? w.replace(/(es|s)$/, '') : w; }).join(' ');
+  // ---------- El cambio de local de un negocio ya verificado ----------
+  // Los motivos por los que un cambio de local se revisa antes de mostrarse. Vacío si se puede
+  // aplicar al momento. «nuevo» trae distrito, direccion, tipoLocal y ubicacion (o null).
+  function motivosDeCambioDeLocal(e, nuevo) {
+    if (!verificada(e)) return [];
+    var m = [];
+    if (nuevo.distrito !== e.distrito) m.push('distrito');
+    if (e.ubicacion && nuevo.ubicacion && metrosEntre(e.ubicacion, nuevo.ubicacion) > D.ubicacion.cambioDeLocal.metrosQueSeRevisan) m.push('lejos');
+    if (!conRuc(e) && normalizar(nuevo.direccion) !== normalizar(e.direccion)) m.push('direccion');
+    if (e.tipoLocal && tipoDeLocal(e.tipoLocal).cuidado && !tipoDeLocal(nuevo.tipoLocal).cuidado) m.push('cuidado');
+    return m;
   }
-  function sugerir(tipo, texto, empresaId) {
+  // Pone el local nuevo como el del negocio. Lo anterior queda en su historial (nada se borra)
+  // y los avisos activos que mostraban el local anterior pasan al nuevo.
+  function aplicarCambioDeLocal(e, c, hoy) {
+    var antes = { direccion: e.direccion, distrito: e.distrito, referencia: e.referencia, tipoLocal: e.tipoLocal };
+    e.cambiosDeLocal = (e.cambiosDeLocal || []).concat([{ fecha: hoy, de: antes, a: c.datos, motivos: c.motivos }]);
+    if (e.ubicacion && (!c.ubicacion || c.ubicacion.lat !== e.ubicacion.lat || c.ubicacion.lng !== e.ubicacion.lng)) e.ubicacionesAnteriores = (e.ubicacionesAnteriores || []).concat([{ lat: e.ubicacion.lat, lng: e.ubicacion.lng, hasta: hoy }]);
+    for (var k in c.datos) e[k] = c.datos[k];
+    e.ubicacion = c.ubicacion;
+    estado.avisos.forEach(function (a) {
+      if (a.empresaId !== e.id || a.estado !== 'activo' || !a.lugar || a.lugar.direccion !== antes.direccion) return;
+      a.lugar.direccion = c.datos.direccion; a.lugar.distrito = c.datos.distrito; a.lugar.referencia = c.datos.referencia; a.distrito = c.datos.distrito;
+    });
+    e.cambioDeLocal = null;
+  }
+
+  // ---------- Las sugerencias: lo que el negocio escribe cuando no está en la lista ----------
+  // Qué tipo de alerta merece un mensaje: pide plata, o quiere llevar la conversación a otro canal.
+  function alertaDe(texto) {
+    if (tieneFrase(texto, D.frasesDeEstafa)) return 'pago';
+    if (tieneFrase(texto, D.frasesDeOtroCanal)) return 'canal';
+    return null;
+  }
+  function claveDeSugerencia(texto) {
+    return normalizar(texto).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean).map(function (w) { w = D.sinonimosOficio[w] || w; return w.length > 3 ? w.replace(/(es|s)$/, '') : w; }).join(' ');
+  }
+  function sugerir(tipo, texto, empresaId, personaId) {
     var t = String(texto || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     var clave = claveDeSugerencia(t);
     if (clave.length < 3) return null;
-    var catalogo = tipo === 'rubro' ? D.rubros : D.verificacion.cargos.map(function (c) { return c.texto; });
-    if (catalogo.some(function (x) { return claveDeSugerencia(x) === clave; })) return { duplicado: true, texto: t };
+    var catalogo = tipo === 'rubro' ? D.rubros : tipo === 'oficio' ? D.oficios.filter(function (o) { return o.clave !== 'otro'; }).map(function (o) { return o.nombre; }) : D.verificacion.cargos.map(function (c) { return c.texto; });
+    var palabras = clave.split(' ');
+    var yaEsta = catalogo.some(function (x) {
+      var c = claveDeSugerencia(x);
+      // «Costurera» ya está en «Confección y costura»: las palabras de lo escrito están dentro del nombre.
+      return c === clave || (tipo === 'oficio' && palabras.every(function (w) { return c.split(' ').indexOf(w) !== -1; }));
+    });
+    if (yaEsta) return { duplicado: true, texto: t };
     if (!estado.sugerencias) estado.sugerencias = [];
     var s = estado.sugerencias.filter(function (x) { return x.tipo === tipo && x.clave === clave; })[0];
     if (!s) {
-      s = { id: nuevoId('s'), tipo: tipo, clave: clave, textos: [], empresas: [], descartada: !!tieneFrase(t, D.sugerencias.prohibidas) };
+      s = { id: nuevoId('s'), tipo: tipo, clave: clave, textos: [], empresas: [], personas: [], descartada: !!tieneFrase(t, D.sugerencias.prohibidas) };
       estado.sugerencias.push(s);
     }
     if (s.textos.indexOf(t) === -1) s.textos.push(t);
     if (empresaId && s.empresas.indexOf(empresaId) === -1) s.empresas.push(empresaId);
+    if (personaId) { s.personas = s.personas || []; if (s.personas.indexOf(personaId) === -1) s.personas.push(personaId); }
     return s;
   }
   // La cola del equipo: lo que ya lo piden varios negocios distintos, y lo que se descartó solo.
   function colaDeSugerencias() {
     return (estado.sugerencias || []).map(function (s) {
-      return { id: s.id, tipo: s.tipo, textos: s.textos, negocios: s.empresas.length, descartada: s.descartada, paraRevisar: !s.descartada && s.empresas.length >= D.sugerencias.negociosParaRevisar };
+      var personas = (s.personas || []).length;
+      return { id: s.id, tipo: s.tipo, textos: s.textos, negocios: s.empresas.length, personas: personas, descartada: s.descartada,
+        paraRevisar: !s.descartada && s.empresas.length >= D.sugerencias.negociosParaRevisar && (s.tipo !== 'oficio' || personas >= D.sugerencias.personasParaRevisar) };
     });
+  }
+
+
+  // ---------- La valoración de quien trabajó con un negocio (fase 1) ----------
+  // La relación empieza el día que se contrata y la cierra el negocio, o la persona con un
+  // plazo para que el negocio la dispute. Solo se valora una relación de al menos 30 días,
+  // dentro de los 14 días desde que el cierre vale. Las dos valoraciones se publican a la vez,
+  // o la que haya cuando vence el plazo: nadie ve lo que puso la otra parte antes (doble ciego).
+  function relacionDe(p) {
+    if (!p || p.etapa !== 'contratado') return null;
+    return p.relacion || { estado: 'activa', inicio: p.movida };
+  }
+  function diasDeRelacion(r) { return (r.fin != null ? r.fin : estado.hoy) - r.inicio; }
+  function valoracionDe(postulacionId, lado) {
+    return (estado.valoraciones || []).filter(function (v) { return v.postulacionId === postulacionId && v.lado === lado; })[0] || null;
+  }
+  // Quien pide el cierre es «negocio» (vale al momento) o «persona» (espera el plazo para disputar).
+  function pedirCierre(p, quien, fin, motivo) {
+    var V = D.valoracion, base = relacionDe(p);
+    var r = { estado: 'pedida', inicio: base.inicio, fin: fin, motivo: motivo, pidio: quien, pedida: estado.hoy, validaEl: estado.hoy + V.diasParaDisputar };
+    if (quien === 'negocio') { r.estado = 'cerrada'; r.cerrada = estado.hoy; r.ventanaHasta = estado.hoy + V.plazoDias; delete r.validaEl; }
+    p.relacion = r;
+    return r;
+  }
+  function confirmarCierre(p, dia) {
+    var r = p.relacion; r.estado = 'cerrada'; r.cerrada = dia; r.ventanaHasta = dia + D.valoracion.plazoDias; delete r.validaEl;
+  }
+  function disputarCierre(p) { p.relacion.estado = 'disputada'; p.relacion.disputada = estado.hoy; }
+  // Lo que impide valorar, si algo: «corta», «vencida» o null si se puede.
+  function motivoSinValoracion(p) {
+    var r = relacionDe(p);
+    if (!r || r.estado !== 'cerrada') return 'sin_cerrar';
+    if (diasDeRelacion(r) < D.valoracion.diasMinimosDeRelacion) return 'corta';
+    return null;
+  }
+  function puedeValorar(p, lado) {
+    var r = relacionDe(p);
+    return !motivoSinValoracion(p) && estado.hoy <= r.ventanaHasta && !valoracionDe(p.id, lado);
+  }
+  function publicar(v) {
+    if (v.publicada) return;
+    v.publicada = true; v.publicadaEl = estado.hoy;
+    // Lo que la persona dice del negocio se suma, sin su nombre, a las cifras públicas del negocio.
+    if (v.lado === 'persona') {
+      var p = postulacion(v.postulacionId);
+      estado.opiniones.push({ id: nuevoId('o'), empresaId: aviso(p.avisoId).empresaId, postulacionId: p.id, fecha: estado.hoy, respuestas: v.respuestas });
+    }
+  }
+  function publicarSiCorresponde(p) {
+    var r = relacionDe(p);
+    if (!r || r.estado !== 'cerrada') return;
+    var a = valoracionDe(p.id, 'negocio'), b = valoracionDe(p.id, 'persona');
+    if ((a && b) || estado.hoy > r.ventanaHasta) { if (a) publicar(a); if (b) publicar(b); }
+  }
+  function valorar(p, lado, respuestas, mensaje) {
+    var v = { id: nuevoId('v'), postulacionId: p.id, lado: lado, fecha: estado.hoy, respuestas: respuestas, mensaje: lado === 'negocio' ? (mensaje || '') : '', publicada: false, replica: null };
+    estado.valoraciones.push(v);
+    publicarSiCorresponde(p);
+    return v;
+  }
+  // La respuesta de la persona a lo que el negocio dijo de ella. Solo cuando ya se publicó.
+  function responderValoracion(v, texto) { if (v.publicada && !v.replica) v.replica = { texto: texto, fecha: estado.hoy }; }
+  // Pasa de día: lo que esperaba un plazo, vale; lo que venció, se publica.
+  function aplicarReglasDeValoracion() {
+    estado.postulaciones.forEach(function (p) {
+      var r = p.relacion;
+      if (!r) return;
+      if (r.estado === 'pedida' && estado.hoy >= r.validaEl) confirmarCierre(p, r.validaEl);
+      publicarSiCorresponde(p);
+    });
+  }
+
+
+  // ---------- La campana: los avisos de cada cuenta ----------
+  // Se arman del estado, no se guardan: cambia una etapa, llega un mensaje, hay algo que hacer.
+  // Dos niveles: «accion» (algo que hacer; sigue ahí mientras esté pendiente) y «novedad».
+  // Lo único que se guarda es qué avisos ya abrió cada cuenta y a qué correo quiere que le avisen.
+  function fmt(texto, v) { return String(texto).replace(/\{(\w+)\}/g, function (_, k) { return v[k] != null ? v[k] : ''; }); }
+  function fechaCorta(dia) { return new Date(dia * DIA_MS).toLocaleDateString(D.pais.idioma, { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  function avisosDe(papel, cuentaId) {
+    var V = D.avisos, hoy = estado.hoy, desde = hoy - V.diasQueSeMuestran, lista = [];
+    function poner(clave, nivel, tpl, vars, href, fecha, porCorreo) {
+      lista.push({ clave: clave, nivel: nivel, titulo: fmt(tpl.titulo, vars), texto: fmt(tpl.texto, vars), href: href, fecha: fecha, correo: nivel === 'accion' || !!porCorreo });
+    }
+    if (papel === 'postulante') {
+      var per = postulanteDeCuenta(cuentaId);
+      if (!per) return [];
+      estado.postulaciones.filter(function (p) { return p.postulanteId === per.id; }).forEach(function (p) {
+        var a = aviso(p.avisoId), e = empresa_(a.empresaId), vars = { empresa: e.nombre, puesto: a.titulo }, href = '#/postulacion/' + p.id;
+        p.historial.forEach(function (x) {
+          var t = V.etapas[x.etapa];
+          if (t && x.fecha >= desde) poner('e:' + p.id + ':' + x.etapa + ':' + x.fecha, 'novedad', t, vars, href, x.fecha, t.correo);
+        });
+        estado.mensajes.filter(function (m) { return m.postulacionId === p.id && m.de === 'empresa' && m.fecha >= desde; })
+          .forEach(function (m) { poner('m:' + m.id, 'novedad', V.persona.mensaje, vars, href, m.fecha, false); });
+        if (puedeValorar(p, 'persona')) { var r = relacionDe(p); poner('v:' + p.id, 'accion', V.persona.valorar, { empresa: e.nombre, fecha: fechaCorta(r.ventanaHasta) }, href, r.cerrada); }
+        var vn = valoracionDe(p.id, 'negocio');
+        if (vn && vn.publicada && vn.publicadaEl >= desde) poner('vp:' + vn.id, 'novedad', V.persona.publicada, vars, href, vn.publicadaEl, false);
+      });
+      // Una empresa la invitó a postular: es algo para hacer hasta que responde o el aviso cierra.
+      (estado.invitaciones || []).filter(function (i) { return i.postulanteId === per.id && i.estado === 'enviada'; }).forEach(function (i) {
+        var av = aviso(i.avisoId);
+        if (!av || av.estado !== 'activo') return;
+        poner('i:' + i.id, 'accion', V.persona.invitacion, { empresa: empresa_(av.empresaId).nombre, puesto: av.titulo }, '#/aviso/' + av.id, i.fecha);
+      });
+    } else {
+      var emp = empresaDeCuenta(cuentaId);
+      if (!emp) return [];
+      estado.postulaciones.forEach(function (p) {
+        var a = aviso(p.avisoId);
+        if (a.empresaId !== emp.id) return;
+        var pe = postulante(p.postulanteId), vars = { persona: pe.nombre, puesto: a.titulo }, href = '#/empresa/postulante/' + p.id;
+        if (p.etapa === 'nueva' && p.fecha >= desde) {
+          var limite = p.fecha + D.parametros.plazoRespuestaDias;
+          if (limite >= hoy && limite - hoy <= 3) poner('n:' + p.id, 'accion', V.empresa.urgente, { persona: pe.nombre, puesto: a.titulo, fecha: fechaCorta(limite) }, href, p.fecha);
+          else if (limite >= hoy) poner('n:' + p.id, 'novedad', V.empresa.nueva, vars, href, p.fecha, false);
+        }
+        estado.mensajes.filter(function (m) { return m.postulacionId === p.id && m.de === 'postulante' && m.fecha >= desde; })
+          .forEach(function (m) { poner('m:' + m.id, 'novedad', V.empresa.mensaje, vars, href, m.fecha, false); });
+        if (puedeValorar(p, 'negocio')) { var r = relacionDe(p); poner('v:' + p.id, 'accion', V.empresa.valorar, { persona: pe.nombre, fecha: fechaCorta(r.ventanaHasta) }, href, r.cerrada); }
+        var r2 = p.relacion;
+        if (r2 && r2.estado === 'pedida' && r2.pidio === 'persona') poner('c:' + p.id, 'accion', V.empresa.cierre, { persona: pe.nombre, fecha: fechaCorta(r2.validaEl) }, href, r2.pedida);
+        var vp = valoracionDe(p.id, 'persona');
+        if (vp && vp.publicada && vp.publicadaEl >= desde) poner('vp:' + vp.id, 'novedad', V.empresa.publicada, vars, href, vp.publicadaEl, false);
+      });
+      if (emp.cambioDeLocal) poner('l:' + emp.id + ':' + emp.cambioDeLocal.fecha, 'novedad', V.empresa.local, {}, '#/empresa/datos', emp.cambioDeLocal.fecha, false);
+      if (enRevision(emp)) poner('r:' + emp.id + ':' + emp.verificacion.enviada, 'novedad', V.empresa.verificacion, {}, '#/empresa/datos', emp.verificacion.enviada, false);
+      var ciclo = cicloActual(emp.id);
+      if (ciclo.pagado && ciclo.hasta - hoy <= D.parametros.avisoAntesDeVencerDias) poner('pl:' + emp.id + ':' + ciclo.hasta, 'accion', V.empresa.plan, { fecha: fechaCorta(ciclo.hasta) }, '#/empresa/planes', hoy);
+    }
+    return lista.sort(function (a, b) { return (a.nivel === 'accion' ? 0 : 1) - (b.nivel === 'accion' ? 0 : 1) || b.fecha - a.fecha; });
+  }
+  // ---------- Invitar a una persona guardada a un aviso ----------
+  function invitacionDe(postulanteId, avisoId) {
+    return (estado.invitaciones || []).filter(function (i) { return i.postulanteId === postulanteId && i.avisoId === avisoId; })[0] || null;
+  }
+  function invitacionesDeEmpresa(empresaId, postulanteId) {
+    return (estado.invitaciones || []).filter(function (i) { return i.empresaId === empresaId && i.postulanteId === postulanteId; });
+  }
+  // Devuelve {ok} o {error}: aviso, repetida, ya_postulo, limite, alerta o discrimina.
+  function invitar(empresaId, avisoId, postulanteId, mensaje) {
+    var av = aviso(avisoId), texto = String(mensaje || '').trim().slice(0, D.parametros.largoMensajeInvitacion);
+    if (!av || av.empresaId !== empresaId || av.estado !== 'activo') return { error: 'aviso' };
+    if (invitacionDe(postulanteId, avisoId)) return { error: 'repetida' };
+    if (estado.postulaciones.some(function (p) { return p.avisoId === avisoId && p.postulanteId === postulanteId && p.etapa !== 'retirada'; })) return { error: 'ya_postulo' };
+    var hoy = (estado.invitaciones || []).filter(function (i) { return i.empresaId === empresaId && i.fecha === estado.hoy; }).length;
+    if (hoy >= D.parametros.maxInvitacionesPorDia) return { error: 'limite' };
+    var alerta = alertaDe(texto);
+    if (alerta) return { error: 'alerta', tipo: alerta };
+    if (tieneFrase(texto, D.frasesDeContactoDirecto)) return { error: 'alerta', tipo: 'canal' };
+    if (tieneFrase(texto, D.frasesQueDiscriminan)) return { error: 'discrimina' };
+    if (!estado.invitaciones) estado.invitaciones = [];
+    var inv = { id: nuevoId('i'), empresaId: empresaId, avisoId: avisoId, postulanteId: postulanteId, fecha: estado.hoy, mensaje: texto, estado: 'enviada' };
+    estado.invitaciones.push(inv);
+    return { ok: true, invitacion: inv };
+  }
+  // Al postular, la invitación se cumple. Devuelve si había una.
+  function consumirInvitacion(postulanteId, avisoId) {
+    var i = invitacionDe(postulanteId, avisoId);
+    if (!i || i.estado !== 'enviada') return false;
+    i.estado = 'postulo';
+    return true;
+  }
+  function responderInvitacion(postulanteId, avisoId, nuevoEstado) {
+    var i = invitacionDe(postulanteId, avisoId);
+    if (i && i.estado === 'enviada') i.estado = nuevoEstado;
+  }
+  function leidosDe(cuentaId) { return (estado.leidos && estado.leidos[cuentaId]) || []; }
+  function sinLeer(lista, cuentaId) { var l = leidosDe(cuentaId); return lista.filter(function (x) { return x.nivel === 'accion' || l.indexOf(x.clave) === -1; }); }
+  function marcarLeidos(cuentaId, claves) {
+    if (!estado.leidos) estado.leidos = {};
+    var l = estado.leidos[cuentaId] || [];
+    claves.forEach(function (c) { if (l.indexOf(c) === -1) l.push(c); });
+    estado.leidos[cuentaId] = l;
+    guardar();
+  }
+  function canalDe(cuentaId) { return (estado.canales && estado.canales[cuentaId]) || { activo: false, correo: '' }; }
+  function guardarCanal(cuentaId, activo, correo) {
+    if (!estado.canales) estado.canales = {};
+    estado.canales[cuentaId] = { activo: !!activo, correo: correo || '' };
+    guardar();
+  }
+
+
+  // ---------- Planes, derechos, pagos, equipo y cifras de cada aviso ----------
+  // Lo que cada plan permite es un derecho (un dato del plan): el programa pregunta por el
+  // derecho, nunca por el nombre del plan. Lo que ningún plan cobra no es un derecho: es regla.
+  function derecho(empresaId, clave) {
+    var plan = cicloActual(empresaId).plan;
+    return plan.derechos ? plan.derechos[clave] : undefined;
+  }
+  function planDeLaEmpresa(empresaId) { return cicloActual(empresaId).plan; }
+  // Anota un intento de pago. Solo un pago «pagado» lleva comprobante; uno «pendiente» lo recibe al
+  // confirmarse, y uno «fallido» nunca. Nada se borra: un intento fallido queda a la vista.
+  function siguienteComprobante(tipo) {
+    var c = D.comprobantes.filter(function (x) { return x.clave === tipo; })[0] || D.comprobantes[0];
+    estado.correlativos[c.clave] = (estado.correlativos[c.clave] || 0) + 1;
+    return { tipo: c.clave, serie: c.serie, numero: String(estado.correlativos[c.clave]).padStart(8, '0') };
+  }
+  function registrarPago(empresaId, o) {
+    var pago = { id: nuevoId('pg'), empresaId: empresaId, fecha: o.fecha != null ? o.fecha : estado.hoy, concepto: o.concepto, monto: o.monto, medio: o.medio,
+      estado: o.estado, tipo: o.tipo || 'suelta', pedido: o.pedido || null, comprobante: null, comprobanteTipo: o.comprobanteTipo || 'boleta', motivo: o.motivo || null };
+    if (o.estado === 'pagado') pago.comprobante = siguienteComprobante(pago.comprobanteTipo);
+    estado.pagos.push(pago);
+    return pago;
+  }
+  function pagosDe(empresaId) {
+    return estado.pagos.filter(function (x) { return x.empresaId === empresaId; }).sort(function (a, b) { return b.fecha - a.fecha || estado.pagos.indexOf(b) - estado.pagos.indexOf(a); });
+  }
+  // Una transferencia se confirma después: recién ahí empieza el plan que se pagó.
+  function confirmarPago(pagoId) {
+    var pago = estado.pagos.filter(function (x) { return x.id === pagoId; })[0];
+    if (!pago || pago.estado !== 'pendiente') return null;
+    pago.estado = 'pagado'; pago.confirmado = estado.hoy; pago.comprobante = siguienteComprobante(pago.comprobanteTipo);
+    var ped = pago.pedido;
+    if (ped && ped.clase === 'plan') {
+      var ciclo = cicloActual(pago.empresaId);
+      var desde = ped.tipo === 'renovacion' && ciclo.pagado ? ciclo.hasta : estado.hoy;
+      estado.suscripciones.push({ id: nuevoId('s'), empresaId: pago.empresaId, plan: ped.plan, desde: desde, hasta: desde + D.parametros.diasDelPlanPagado, monto: pago.monto, tipo: ped.tipo, fecha: estado.hoy, pagoId: pago.id });
+    }
+    return pago;
+  }
+  // El equipo: quien abrió el negocio cuenta como una persona. Invitar usa un lugar del derecho; quitar
+  // lo archiva y libera el lugar.
+  function equipoDe(empresaId) {
+    return estado.equipo.filter(function (m) { return m.empresaId === empresaId; });
+  }
+  function cupoDeEquipo(empresaId) {
+    var total = derecho(empresaId, 'personasQueRevisan') || 1;
+    var usados = 1 + equipoDe(empresaId).filter(function (m) { return m.estado !== 'quitado'; }).length;
+    return { usados: usados, total: total, quedan: Math.max(0, total - usados) };
+  }
+  function invitarAlEquipo(empresaId, nombre, correo) {
+    if (!cupoDeEquipo(empresaId).quedan) return null;
+    var m = { id: nuevoId('m'), empresaId: empresaId, nombre: nombre, correo: correo, estado: 'invitado', desde: estado.hoy };
+    estado.equipo.push(m);
+    return m;
+  }
+  function quitarDelEquipo(id) { var m = estado.equipo.filter(function (x) { return x.id === id; })[0]; if (m) { m.estado = 'quitado'; m.hasta = estado.hoy; } return m; }
+  // Cuenta una visita al aviso. Fuera del ciclo de «cambiar»: no es algo que se deshaga.
+  function registrarVista(avisoId) { var a = aviso(avisoId); if (a) { a.vistas = (a.vistas || 0) + 1; guardar(); } }
+  // Las cifras de un aviso: de las vistas a las postulaciones y cuánto tardó la primera respuesta.
+  function cifrasDelAviso(avisoId) {
+    var a = aviso(avisoId), ps = postulacionesDeAviso(avisoId);
+    var vistas = a.vistas || 0;
+    var respondidas = ps.filter(function (p) { return p.movida > p.fecha && ['interesa', 'entrevista', 'contratado', 'descartado'].indexOf(p.etapa) !== -1; });
+    var dias = respondidas.length ? respondidas.reduce(function (t, p) { return t + (p.movida - p.fecha); }, 0) / respondidas.length : null;
+    var cuenta = function (e) { return ps.filter(function (p) { return p.etapa === e; }).length; };
+    return { vistas: vistas, postulaciones: ps.length, porcentaje: vistas ? Math.round(ps.length / vistas * 100) : 0, diasARespuesta: dias, interesa: cuenta('interesa'), entrevista: cuenta('entrevista'), contratado: cuenta('contratado'), sinRespuesta: cuenta('sin_respuesta') };
   }
 
   // ---------- Las opciones de un aviso y el mínimo legal ----------
@@ -412,6 +854,7 @@
         a.historial.push({ fecha: a.vence, texto: 'Venció' });
       }
     });
+    aplicarReglasDeValoracion();
     estado.postulaciones.forEach(function (p) {
       if (p.etapa !== 'nueva') return;
       var a = aviso(p.avisoId);
@@ -429,7 +872,7 @@
     if (textoSistema) agregarMensaje(p.id, 'sistema', textoSistema);
   }
   function agregarMensaje(postulacionId, de, texto) {
-    var m = { id: nuevoId('m'), postulacionId: postulacionId, de: de, fecha: estado.hoy, texto: texto, alerta: de === 'sistema' ? null : tieneFrase(texto, D.frasesDeEstafa) };
+    var m = { id: nuevoId('m'), postulacionId: postulacionId, de: de, fecha: estado.hoy, texto: texto, alerta: de === 'sistema' ? null : alertaDe(texto) };
     estado.mensajes.push(m);
     return m;
   }
@@ -527,11 +970,18 @@
     postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta,
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
+    invitar: invitar, invitacionDe: invitacionDe, invitacionesDeEmpresa: invitacionesDeEmpresa, consumirInvitacion: consumirInvitacion, responderInvitacion: responderInvitacion,
     plantilla: plantilla, tieneFrase: tieneFrase, rucConFormaValida: rucConFormaValida, normalizar: normalizar,
-    verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, dniDeRuc10: dniDeRuc10,
+    verificada: verificada, conRuc: conRuc, enRevision: enRevision, consultarRuc: consultarRuc, cotejarRuc: cotejarRuc, esRucDePersona: esRucDePersona,
     opcionesDe: opcionesDe, opcionDe: opcionDe, minimoLegal: minimoLegal, conPrimeraOpcion: conPrimeraOpcion,
     metrosEntre: metrosEntre, tipoDeLocal: tipoDeLocal, centroDelDistrito: centroDelDistrito, leerUbicacion: leerUbicacion,
     puntoCuadraConDistrito: puntoCuadraConDistrito, sortearZona: sortearZona, zonaPublica: zonaPublica, puedeVerExacta: puedeVerExacta,
     ubicacionExacta: ubicacionExacta, sugerir: sugerir, colaDeSugerencias: colaDeSugerencias,
+    motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
+    derecho: derecho, planDeLaEmpresa: planDeLaEmpresa, registrarPago: registrarPago, pagosDe: pagosDe, confirmarPago: confirmarPago,
+    equipoDe: equipoDe, cupoDeEquipo: cupoDeEquipo, invitarAlEquipo: invitarAlEquipo, quitarDelEquipo: quitarDelEquipo, registrarVista: registrarVista, cifrasDelAviso: cifrasDelAviso,
+    avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
+    relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
+    disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,
   };
 })();
