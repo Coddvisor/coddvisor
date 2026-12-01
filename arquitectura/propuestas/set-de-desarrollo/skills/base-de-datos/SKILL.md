@@ -1,0 +1,116 @@
+---
+name: base-de-datos
+description: Diseña tablas, migraciones, índices y políticas de PostgreSQL para Coddvisor con Drizzle, cuidando el aislamiento entre negocios, los libros que solo se anexan y la sincronización con los teléfonos por PowerSync. Se usa al crear o cambiar una tabla, una columna, un índice, una política, un disparador o una migración, o al revisar una consulta que puede crecer.
+---
+
+# Base de datos
+
+Las reglas completas están en `arquitectura/bases/02-base-de-datos.md`. Esta
+skill dice cómo se cumplen con el stack nuevo: PostgreSQL 17 en Supabase,
+Drizzle y PowerSync.
+
+## Antes de crear una tabla
+
+1. **Clase.** raíz, negocio, libro, custodia, catálogo, control o común (02).
+   La clase decide el aislamiento y los permisos.
+2. **¿Es de verdad una tabla?** Lo que el negocio puede ampliar es un catálogo.
+   Lo propio de un negocio va en `campos_propios`, no en columnas nuevas (skill
+   `personalizacion`).
+3. **¿Va al teléfono?** Entonces también aplica «Sincronización», abajo.
+
+## Una tabla nueva, en orden
+
+1. En el esquema de su módulo (`pgSchema('ventas')`). El nombre de la tabla es
+   único en todo el sistema: en el teléfono llega sin el esquema.
+2. `tenant_id uuid not null` e `id uuid not null`, clave `(tenant_id, id)`. El
+   `id` es UUIDv7 y lo crea quien origina el dato (servidor o teléfono).
+   Supabase no ofrece PostgreSQL 18: nada de `uuidv7()` nativo.
+3. Si se sincroniza, además `unique (id)`: PowerSync no lo valida.
+4. Claves foráneas compuestas `(tenant_id, x_id) → (tenant_id, id)`, con
+   `on delete restrict`, cada una con su índice que empieza por `tenant_id`.
+5. Tipos: `timestamptz`, `date`, `text`, `boolean`, `uuid`, `jsonb` y los
+   dominios del núcleo para todo número con decimales, más `moneda_codigo`.
+   `not null` en la columna, no en el dominio.
+6. Sellos (`creado_en`, `creado_por`, `actualizado_en`, `actualizado_por`,
+   `version`) en toda tabla que se edita. Los pone la base.
+7. Comentario en la tabla y en cada columna. Datos de una persona: el
+   comentario empieza con `[personal]` o `[sensible]`, y la columna lleva
+   `set statistics 0`.
+8. `nucleo.preparar_tabla('modulo.tabla', 'clase')`: fuerza la seguridad por
+   fila, crea la política `aislamiento`, da los permisos y pone los sellos.
+9. Libros: `revoke update, delete, truncate`; disparador por fila que falla
+   ante `update` o `delete` y otro por sentencia ante `truncate`, los dos con
+   `enable always`.
+10. Vigencias: `tstzrange` con `exclude using gist (tenant_id with =, x_id with =,
+    vigencia with &&)` y `btree_gist`.
+
+La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
+
+## El negocio activo
+
+- Cada transacción del servidor empieza con
+  `select set_config('app.tenant_id', $1, true)`: vale solo dentro de esa
+  transacción. Siempre con parámetro, nunca con `sql.raw`.
+- `nucleo.tenant_actual()` devuelve
+  `nullif(current_setting('app.tenant_id', true), '')::uuid`. Después de un
+  commit el valor queda en `''`: sin el `nullif`, falla; con un valor por defecto,
+  se abre la puerta. Sin negocio activo no se ve ninguna fila.
+- En las políticas, siempre `(select nucleo.tenant_actual())`, envuelto en `select`.
+- Con el repartidor de Supabase en modo transacción no hay `set` de sesión ni
+  sentencias preparadas: `prepare: false` en el controlador.
+
+## Migraciones
+
+- Drizzle genera tablas, columnas, índices y claves. Lo que no genera va en una
+  migración `--custom` escrita a mano: dominios, `comment on`,
+  `force row level security`, disparadores, restricciones de exclusión y la
+  llamada a `preparar_tabla`.
+- Solo agregan. Para quitar algo: primero deja de usarse, después se contrae en
+  una migración aparte.
+- `set lock_timeout = '1s'` y `statement_timeout`, con reintento.
+- Un índice sobre una tabla grande que ya existe va en un paso aparte con
+  `create index concurrently`, fuera de `drizzle-kit migrate`, que corre dentro
+  de una transacción.
+- Squawk revisa cada migración. La regla `ban-create-domain-with-constraint`
+  choca con los dominios del núcleo: se apaga con su porqué escrito.
+- Nadie ejecuta SQL a mano en una base real.
+
+## Sincronización
+
+- El rol de PowerSync se salta la seguridad por fila. En el teléfono, el
+  aislamiento depende **solo** del filtro del Sync Stream por el negocio del
+  token. Ese filtro se prueba como una política.
+- Al teléfono llega `id` (texto) y `tenant_id` como columna normal. No hace
+  falta concatenar claves.
+- `numeric` llega como texto y `jsonb` también: el teléfono los lee con
+  dinero.js y `json_extract`.
+- Una columna nueva en una tabla sincronizada se agrega nula y sin valor por
+  defecto; el valor se calcula en el stream con `coalesce`. Un libro no se
+  actualiza para llenarla.
+- Subir de versión mayor de PostgreSQL obliga a que todos los teléfonos vuelvan
+  a sincronizar: se planea como un corte.
+
+## Pruebas
+
+- PGlite corre como superusuario y se salta la seguridad por fila: toda prueba
+  de aislamiento hace `set local role` a un rol de la aplicación.
+- Usar la misma versión que la base real: PGlite 0.4.x es PostgreSQL 17; la
+  0.5.x ya es 18 y acepta lo que Supabase rechaza.
+- Concurrencia y cosas de Supabase: Testcontainers con la imagen
+  `supabase/postgres` 17.
+- tbls revisa que toda columna tenga comentario, que toda tabla de negocio
+  tenga `tenant_id` y que toda clave foránea tenga índice, y dibuja el diagrama.
+
+## Lo que nunca
+
+`enum`, `serial`, `identity`, secuencias, `json`, `money`, coma flotante,
+`timestamp` sin zona, `varchar(n)`, `on delete cascade`, `delete` de filas de
+un cliente, la extensión `pg_uuidv7`, `supa_audit` (no conoce `tenant_id`) y
+`set` de sesión.
+
+## Skill de terceros
+
+`supabase-postgres-best-practices` sirve como lista de revisión, no como
+regla. Choca con esta en cinco puntos: claves `identity` o `pg_uuidv7`,
+`enum`, `on delete cascade`, borrar particiones y `set` de sesión. Mandan las
+reglas de Coddvisor.

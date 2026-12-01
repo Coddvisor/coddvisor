@@ -1,0 +1,76 @@
+---
+name: sistema-de-diseno
+description: Crea, cambia o revisa un componente del sistema de diseño de Coddvisor (campo de texto, botón, tabla, diálogo, lista) para la web y la app a la vez, y los tokens de los que sale. Se usa antes de escribir cualquier control que no exista en el catálogo, al cambiar cómo se ve un componente, al tocar colores, radios, espacios o tipografía, o cuando una pantalla pide algo que el catálogo no tiene.
+---
+
+# Sistema de diseño
+
+La regla: **un componente, un diseño, en todas partes.** Una pantalla nunca
+dibuja un control: lo llama. Si cambia el diseño del campo de texto, cambia en
+toda la web y en toda la app, porque hay un solo campo de texto.
+
+## Antes de crear nada
+
+1. Buscar en el catálogo: lo que exportan `paquetes/ui-web/src/index.ts` y
+   `paquetes/ui-movil/src/index.ts`, y las historias de Storybook.
+2. Si existe, se usa. Si casi sirve, se agrega una **variante**, no un
+   componente nuevo.
+3. Un componente nuevo nace solo si lo usarán dos pantallas o más, o si es uno
+   de los cuatro patrones de 04 (lista, documento, ficha, panel).
+
+## Dónde vive cada pieza
+
+| Pieza | Paquete | Qué guarda |
+|---|---|---|
+| Tokens | `paquetes/tokens` | JSON en formato DTCG 2025.10, en tres niveles: primitivo, semántico y de componente. Terrazzo genera `tema.web.css`, `tema.movil.css` y `nombres.ts`. Lo generado no se edita |
+| Receta | `paquetes/ui-recetas` | La receta `tv()` de tailwind-variants, los nombres de las variantes y el tipo de las props. Solo clases de token |
+| Web | `paquetes/ui-web` | Componentes de shadcn/ui (Radix), que extienden la receta |
+| Móvil | `paquetes/ui-movil` | Componentes de React Native Reusables con Uniwind, con las mismas props |
+| Tema del negocio | `paquetes/tema-negocio` | La función que arma la paleta del negocio desde su color. Ver `references/tema-del-negocio.md` |
+
+## Pasos para un componente nuevo o un cambio
+
+1. **Tokens.** Si falta un valor, se agrega en su nivel. Un componente usa solo
+   tokens semánticos (`primary`, `foreground`, `border`) o de componente
+   (`control-height`, `radius-control`), nunca primitivos.
+2. **Receta.** En `ui-recetas`: `tv({ base, variants, defaultVariants })` con
+   clases de token (`bg-primary`, `h-control`, `rounded-control`) y el tipo de
+   props exportado. Las utilidades propias se declaran en `twMergeConfig`, o la
+   fusión de clases las borra.
+3. **Web.** Extiende la receta con `extend` y suma lo propio de la web
+   (`hover:`, `focus-visible:`). Etiqueta asociada, foco visible, teclado.
+4. **Móvil.** Las mismas props. Suma lo propio del teléfono (`active:`).
+   Objetivo táctil de 48 por 48 en lo principal (EX-18).
+5. **Historia.** En Storybook: cada variante y estado, en claro y en oscuro,
+   con el tema por defecto y tres colores extremos (amarillo, casi negro, neón),
+   y en las dos densidades de la web.
+6. **Pruebas.**
+   - Paridad: `ui-web` y `ui-movil` exportan los mismos nombres y cada
+     componente cumple (`satisfies`) el tipo de props de `ui-recetas`.
+   - Capturas: `toHaveScreenshot` de Playwright en la web; `assertScreenshot`
+     de Maestro en las pantallas nativas clave.
+   - Accesibilidad: axe con las etiquetas `wcag2aa` y `wcag22aa`.
+7. **La solicitud** dice qué cambia en todas partes y trae capturas de antes y
+   después.
+
+## Lo que nunca
+
+- `<input>`, `<button>`, `<select>`, `<textarea>` o `<table>` en una aplicación o
+  en un módulo. Lo frena `noRestrictedElements` de Biome.
+- Importar `TextInput`, `Text`, `Pressable`, `Switch`, `Modal` o `Touchable*` de
+  `react-native` fuera de `ui-movil`. Lo frena `noRestrictedImports` con
+  `overrides` por carpeta.
+- Un color escrito a mano: `#hex`, `rgb(`, `oklch(`, `bg-[#…]`, `bg-red-500`.
+- Cambiar la forma de un componente desde una pantalla con `className`
+  (`<Button className="rounded-none">`). Si hace falta otra forma, es una variante.
+- `@theme inline` con valores literales: la utilidad copia el valor y el tema del
+  negocio deja de aplicarse. Dentro de `inline`, solo `var(--x)`.
+- Editar lo que genera Terrazzo.
+- Importar `radix-ui`, `@rn-primitives/*` o `tailwind-variants` fuera de los
+  paquetes de UI.
+
+## Skills de terceros
+
+Si están instaladas, `shadcn` y `uniwind` dan el detalle de cada librería.
+Cuando chocan con esta skill, manda esta. `frontend-design` no se usa aquí:
+empuja una identidad visual nueva y Coddvisor ya tiene la suya.
