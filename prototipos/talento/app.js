@@ -360,22 +360,30 @@
     html += '<p class="nota">Solo opinan personas que postularon o trabajaron aquí por Coddvisor. Las cifras de respuesta las calcula el sistema.</p>';
     return html;
   }
+  // El nombre del negocio con su insignia de RUC: igual en la tarjeta y en el aviso.
+  function lineaEmpresa(e) {
+    return '<div class="empresa-linea">' + h(e.nombre) + (A.conRuc(e) ? '<span class="verificado" title="' + h(D.verificacion.insignias.ruc.texto) + '">' + icono('escudo') + '</span>' : '') + '</div>';
+  }
+  // El pago de la primera opción en su caja, en una sola línea.
+  function cajaPago(a, grande) {
+    return '<div class="aviso-sueldo' + (grande ? ' aviso-sueldo-grande' : '') + '">' + pagoDe(A.opcionesDe(a)[0]) + '</div>';
+  }
   function tarjetaAviso(a, s) {
     var e = A.empresa(a.empresaId);
     var c = A.cifraDeRespuesta(e.id);
     var ya = s.postulante && E().postulaciones.some(function (p) { return p.avisoId === a.id && p.postulanteId === s.postulante.id; });
     var nuevo = E().hoy - a.publicado <= 2;
     return '<div class="aviso-envoltura"><a class="tarjeta tarjeta-enlace aviso-tarjeta" href="#/aviso/' + a.id + '">' +
-      '<div class="aviso-cabeza">' + avatar(e.nombre) + '<div class="aviso-empresa"><div class="empresa-linea">' + h(e.nombre) +
-      (A.conRuc(e) ? '<span class="verificado" title="' + h(D.verificacion.insignias.ruc.texto) + '">' + icono('escudo') + '</span>' : '') + '</div>' +
+      '<div class="aviso-cabeza">' + avatar(e.nombre) + '<div class="aviso-empresa">' + lineaEmpresa(e) +
       '<div class="nota">' + icono('pin') + h(dondePublico(a)) + '</div></div>' +
       (a.estado !== 'activo' ? '<span class="etiqueta etiqueta-aviso">Ya no recibe postulaciones</span>' : ya ? '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Ya postuló</span>' : nuevo ? '<span class="etiqueta etiqueta-nuevo">Nuevo</span>' : '') + '</div>' +
       '<h3>' + h(a.titulo) + '</h3>' +
-      '<div class="aviso-sueldo">' + pagoResumen(a) + '</div>' +
-      '<div class="fila">' + etiquetasTipo(a) + unicos(A.opcionesDe(a).map(function (o) { return o.jornada; })).map(function (j) { return '<span class="etiqueta">' + icono('reloj') + h(j) + '</span>'; }).join('') +
+      cajaPago(a) +
+      '<div class="fila">' + (A.opcionesDe(a).length > 1 ? '<span class="etiqueta etiqueta-marca">' + A.opcionesDe(a).length + ' formas de postular</span>' : '') + etiquetasTipo(a) + unicos(A.opcionesDe(a).map(function (o) { return o.jornada; })).map(function (j) { return '<span class="etiqueta">' + icono('reloj') + h(j) + '</span>'; }).join('') +
       (A.conRuc(e) ? '' : insignia(e)) + '</div>' +
-      '<div class="aviso-pie"><span class="nota">Publicado ' + h(cuando(a.publicado)) + '</span>' +
-      (etiquetaRapido(c) || (c ? '<span class="respuesta' + (c.porcentaje < 60 ? ' baja' : '') + '">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%</span>' : '')) + '</div></a>' +
+      '<div class="aviso-pie"><div class="aviso-pie-datos">' +
+      (etiquetaRapido(c) || (c ? '<span class="respuesta' + (c.porcentaje < 60 ? ' baja' : '') + '">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%</span>' : '<span class="nota">Sin cifras todavía</span>')) +
+      '<span class="nota">Publicado ' + h(cuando(a.publicado)) + '</span></div></div></a>' +
       (s.papel === 'empresa' ? '' : '<div class="aviso-acciones">' + botonesDeAviso(a, s) + '</div>') + '</div>';
   }
   // Guardar y compartir un aviso: dos botones chicos, siempre con su nombre para quien usa lector de pantalla.
@@ -866,7 +874,8 @@
     var ops = A.opcionesDe(a), l = lugarDe(a), mod = modalidad(l.modalidad);
     var conPracticas = ops.filter(function (o) { return tipoPuesto(o.tipo).practicas; });
     return '<div class="pila"><a class="boton-texto" href="#/">← Todos los avisos</a><div class="rejilla-2">' +
-      '<div class="cabeza"><div class="fila entre"><h1>' + h(a.titulo) + '</h1>' + (s.papel === 'empresa' ? '' : '<div class="fila aviso-acciones-fijas">' + botonesDeAviso(a, s) + '</div>') + '</div><p class="ayuda">' + h(e.nombre) + '</p>' + pagoResumen(a) +
+      '<div class="cabeza"><div class="aviso-cabeza" style="margin-bottom:var(--espacio-3)">' + avatar(e.nombre) + '<div class="aviso-empresa">' + lineaEmpresa(e) + '</div></div>' +
+      '<div class="fila entre"><h1>' + h(a.titulo) + '</h1>' + (s.papel === 'empresa' ? '' : '<div class="fila aviso-acciones-fijas">' + botonesDeAviso(a, s) + '</div>') + '</div>' + cajaPago(a, true) +
       '<div class="fila" style="margin-top:var(--espacio-3)">' + etiquetasTipo(a) + insignia(e) + '<span class="etiqueta">' + icono('pin') + h(dondePublico(a)) + '</span>' +
       unicos(ops.map(function (o) { return o.jornada; })).map(function (j) { return '<span class="etiqueta">' + icono('reloj') + h(j) + '</span>'; }).join('') +
       '<span class="etiqueta">' + a.vacantes + (a.vacantes === 1 ? ' vacante' : ' vacantes') + '</span>' +
