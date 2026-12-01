@@ -34,8 +34,8 @@ código del sistema.
 - **Cada cargo usa la plantilla de su área** (tareas, requisitos, una pregunta).
   Sirve para arrancar; los puestos más frecuentes merecen su plantilla propia,
   y eso se decide con los avisos reales.
-- **Contraseña**: Talento no la usa (se entra con Google o un enlace al
-  correo). Por eso no hay «cambiar contraseña», y se dice así en la pantalla.
+- **Contraseña**: Talento no la usa: al abrir se entra solo con Google, como se
+  decidió el 1-dic-2026 ([talento.md](talento.md), «Una sola versión»). Por eso no hay «cambiar contraseña», y se dice así en la pantalla.
 - **País**: el selector está deshabilitado a propósito. Cambiar de país afecta
   el sueldo mínimo, las prácticas y los trámites; es de largo plazo.
 - **Contrato**: el aviso no lo traía. Ahora el negocio puede indicarlo; si no,

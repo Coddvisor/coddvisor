@@ -278,7 +278,7 @@ el prototipo empieza con los datos de ejemplo de nuevo.
       contrato y RUC.
     - **Como Carlos:** el corazón guarda un aviso («Guardados»); el botón de
       compartir copia el enlace; «Mis postulaciones» trae sus cuatro cifras;
-      «Configuración» tiene correo, contraseña (Talento no usa), país
+      «Configuración» tiene correo, contraseña (la de Google), país
       (deshabilitado), apariencia claro/oscuro/dispositivo, contacto, aviso
       legal y eliminar cuenta (la empresa conserva la postulación sin su nombre).
     Los cargos nuevos (unos 370) usan la plantilla de su área: la lista no se

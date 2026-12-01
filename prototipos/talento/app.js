@@ -1559,7 +1559,7 @@
     var s = sesion();
     if (!s.papel || !s.cuenta) { ir('/entrar/postulante'); return ''; }
     var persona = s.papel === 'postulante', c = s.cuenta;
-    var entra = { google: 'su cuenta de Google', correo: 'un enlace a su correo', celular: 'su celular' }[c.metodo] || 'su cuenta';
+    var entra = { google: 'su cuenta de Google' }[c.metodo] || 'su cuenta';
     var correoAvisos = persona ? ((s.postulante && s.postulante.correo) || (c.metodo === 'celular' ? '' : c.contacto)) : (c.metodo === 'celular' ? '' : c.contacto);
     var titulo = function (ic, t) { return '<h2 class="titulo-seccion">' + icono(ic) + h(t) + '</h2>'; };
     return '<div class="pila"><div class="cabeza"><h1>Configuración</h1><p class="ayuda">' + h(c.nombre) + ', entra con ' + h(entra) + '.</p></div><div class="rejilla-tarjetas">' +
@@ -1567,7 +1567,7 @@
       '<form data-form="config-correo" class="pila-chica"><div class="campo"><label for="cc-correo">Correo para sus avisos</label><input id="cc-correo" name="correo" type="email" autocomplete="email" value="' + h(correoAvisos) + '" placeholder="usted@correo.com"></div>' +
       '<p class="nota" style="margin:0">' + (c.metodo === 'google' ? 'Su correo de Google no se cambia aquí, sino en su cuenta de Google. Este es el correo donde le avisamos.' : 'Es donde le mandamos los avisos y los enlaces para entrar. Al cambiarlo, el prototipo lo da por confirmado; en el sistema real le mandamos un enlace al correo nuevo.') + '</p>' +
       '<div class="error-campo" data-error hidden></div><div><button class="boton-2" type="submit">Guardar correo</button></div></form></section>' +
-      '<section class="tarjeta">' + titulo('escudo', 'Contraseña') + '<p style="margin:0">Talento no usa contraseña. Entra con Google o con un enlace a su correo, que vale pocos minutos. Menos cosas que olvidar y menos que le puedan robar.</p>' +
+      '<section class="tarjeta">' + titulo('escudo', 'Contraseña') + '<p style="margin:0">Talento no usa contraseña: se entra con su cuenta de Google. Menos cosas que olvidar y menos que le puedan robar.</p>' +
       '<p class="nota">Si algún día se suma una contraseña, se cambiará desde aquí.</p></section>' +
       '<section class="tarjeta">' + titulo('pin', 'País') + '<div class="campo" style="margin:0"><label for="cc-pais">País en el que busca</label><select id="cc-pais" disabled aria-describedby="cc-pais-nota"><option>' + h(D.pais.nombre) + '</option></select></div>' +
       '<p class="nota" id="cc-pais-nota">Por ahora Talento funciona solo en ' + h(D.pais.nombre) + ': los sueldos mínimos, las prácticas y los trámites son los de este país. Cambiar de país llegará más adelante.</p></section>' +
