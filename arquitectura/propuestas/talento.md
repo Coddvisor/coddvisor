@@ -4,7 +4,8 @@ Estado: **propuesta para aprobar**. Trae un prototipo navegable en
 [`prototipos/talento/`](../../prototipos/talento/LEEME.md). No es código del
 sistema, migración ni contratación. No entra en el primer alcance
 ([07-primer-alcance.md](../bases/07-primer-alcance.md)): para construirla hay
-que aprobar esta página y escribir la página del módulo
+que aprobar esta página y la página del módulo `empleo`,
+[talento-modulo-empleo.md](talento-modulo-empleo.md)
 ([05-modulos.md](../bases/05-modulos.md), «Cuándo nace un módulo nuevo»).
 
 ## La idea en una frase
@@ -19,17 +20,34 @@ queda esperando una respuesta que no llega.
 
 | Decisión | Qué quiere decir |
 |---|---|
-| **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `talento.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Talento» |
+| **Página aparte, mismas cuentas** | Un sitio propio, en el subdominio `talento.coddvisor.com` (decidido el 28-nov-2026, «La dirección», abajo), con las cuentas de Coddvisor. El menú del sitio suma la entrada «Talento» (desde el 30-nov-2026, «Coddvisor Talento»: ver «La dirección», punto 4) |
 | **Primero, un prototipo navegable** | Páginas con datos de ejemplo en el navegador, fuera del sistema, para probar con personas antes de construir |
-| **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa el DNI del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo |
+| **Solo publica un negocio verificado, por uno de dos caminos** | Cambió el 28-nov-2026: antes el RUC era opcional. Con RUC, se coteja con SUNAT y publica al momento. Sin RUC, una persona del equipo revisa el DNI del dueño y la dirección del local antes de que publique. Ver «Verificación del negocio», abajo. (Cambio del 30-nov-2026: al abrir, solo el camino con RUC. El de sin RUC llega después y con límites; ver la tabla siguiente) |
 | **El aviso muestra el distrito y una zona; la dirección, quien va a entrevista** | La dirección del local es obligatoria si el trabajo es presencial o híbrido. Cambió el 30-nov-2026: antes la veía quien postulaba |
 | **Un aviso, varias opciones** | El mismo puesto se ofrece de varias formas (tiempo completo, medio tiempo, por horas, prácticas), cada una con su tipo de persona, horario, pago y vacantes. Quien postula elige una |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
 | **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
 | **Chat interno y WhatsApp** | El chat se abre cuando la empresa marca ♥. WhatsApp, solo si la persona lo autoriza |
-| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google o con el celular y un código. El CV es un añadido opcional |
-| **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango, y si es al mes, por día o por hora |
+| **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google. El CV es un añadido opcional. (Cambio del 30-nov-2026: decía «con Google o con el celular y un código». El código por celular queda para después, ver «Las cuentas», abajo. Y al abrir no se suben archivos: el CV en PDF lo arma Coddvisor desde lo que la persona envió, ver «Lo que cambió con la investigación», abajo) |
+| **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango y su unidad: por hora, por día, por semana o al mes. (Cambio del 30-nov-2026: se sumó la semana) |
+
+## Lo que se decidió el 30 de noviembre de 2026
+
+La fundadora pidió que Talento sea una plataforma aparte, con la forma de una
+bolsa de trabajo, y no una pantalla más del panel. Se decidieron seis cosas,
+explicadas en «La estructura de la plataforma» y en «Lo que cambió con la
+investigación», abajo. Una séptima, la puerta, quedó para después. Otras diez del mismo día, revisadas una por una, están en «Lo que falta antes de construir», punto 16.
+
+| Decisión | Qué quiere decir |
+|---|---|
+| **Propia por fuera, con los cimientos de Coddvisor por dentro** | Como una segunda tienda de la misma dueña: otro letrero y otra vitrina, pero la misma caja fuerte, el mismo libro de clientes y la misma contadora. Talento tiene su dirección, su sesión, sus pantallas y su módulo. Comparte con el ERP y la comunidad las cuentas, los negocios, la base y el servicio. Así funciona hoy la comunidad, que tiene su propia dirección pero entra por la puerta del panel |
+| **El negocio que publica es un negocio de Coddvisor** | Al publicar su primer aviso se abre su negocio, con su empresa y su local, como al registrarse en el ERP. Quienes revisan postulantes son integrantes de ese negocio, con sus roles |
+| **Se entra con Google; el celular, después** | Con Google, que ya existe y no cuesta. El alta con correo todavía no existe en Coddvisor y llega cuando la construya identidad. El código por celular se decide cuando se mida cuántas personas se traban al entrar |
+| **El nombre va siempre completo: «Coddvisor Talento»** | Nunca «Talento» solo. El portal de empleo público del Estado tiene un nombre parecido, y los estafadores ya imitan nombres oficiales para parecer de confianza. Cada página dice en una línea fija que es un servicio privado de Coddvisor, no del Estado |
+| **Al abrir, solo negocios con RUC** | Los negocios sin RUC entran después, cuando la cola del equipo pueda con su revisión, y con límites: sin prácticas y con su primer aviso siempre revisado antes de publicar. Las prácticas existen solo con un convenio escrito y el practicante se declara en la planilla electrónica, que pide RUC. Sin RUC, además, es más difícil ubicar a quien estafa |
+| **Al abrir, solo postulan mayores de 18** | La fecha de nacimiento la guarda Coddvisor y el negocio no la ve: solo sabe que la persona cumple. Para trabajar en comercio, un adolescente necesita 16 años y la autorización de la autoridad de trabajo, y entre 15 y 17 trabaja como mucho 6 horas al día y nunca de 7 de la noche a 7 de la mañana (Ley 27337, art. 51 y siguientes): eso deja fuera los turnos de tarde y noche de una tienda. Además, muchas de las víctimas de las ofertas falsas son adolescentes. La edad mínima es un dato del país |
+| **Su propia puerta de entrada (recomendación)** | Talento entra por su propio programa de Cloudflare, `coddvisor-talento`, con el mismo código que la puerta del panel y su propia llave. La fundadora pidió investigarla más, y con lo encontrado en el código («La estructura de la plataforma», punto 3) decidió dejarla para después: por ahora queda como está hoy, con el prototipo en su propio portero. Se decide antes de construir la puerta del producto («Lo que falta antes de construir», punto 8) |
 
 ## Lo que encontró la investigación
 
@@ -86,13 +104,16 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
 1. Mira y filtra avisos sin cuenta: qué, dónde, horario y «solo RUC activo y
    habido». Cada aviso muestra el sueldo de cada opción, el distrito, qué
    revisó Coddvisor del negocio y cuánto responde.
-2. Al postular entra con Google o con su celular y un código.
+2. Al postular entra con Google. (Cambio del 30-nov-2026: el celular y un
+   código quedan para después.)
 3. Llena un perfil rápido, una sola vez:
-   - nombre y distrito;
+   - nombre, fecha de nacimiento y distrito (al abrir, solo mayores de 18);
    - oficios, estudios, experiencia y disponibilidad, que se eligen con
      botones;
-   - su celular, y si autoriza WhatsApp;
-   - su CV, si lo tiene.
+   - su celular, y si autoriza WhatsApp. El negocio lo ve recién desde la
+     entrevista, salvo que la persona lo libere antes;
+   - nada de archivos al abrir: si un negocio pide el CV, Coddvisor lo arma
+     en PDF desde lo que ella envió al postular.
 4. Si el aviso tiene varias opciones, elige a cuál postula. Las de prácticas
    solo se abren a quien estudia o egresó. Responde las preguntas de sí o no
    y, si quiere, deja un mensaje.
@@ -100,7 +121,7 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
    ([talento-negocio.md](talento-negocio.md)).
 6. Ve su postulación avanzar: Enviada, Vista, Le interesa, Entrevista y
    Resultado. Una sola postulación por aviso: no hace falta volver a postular
-   para que lo vean.
+   para que lo vean. Puede retirarla cuando quiera.
 7. Cuando la empresa marca ♥, conversan en el chat.
 8. Si la empresa no responde en el plazo, el sistema cierra la postulación con
    un mensaje amable y le muestra avisos parecidos.
@@ -120,8 +141,9 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
    - **Dónde, horario y pago.** Presencial, híbrido o remoto; la dirección
      sale del local y es obligatoria si no es remoto. Después, una o más
      opciones (hasta 4): cada una con su tipo de persona («Tipos de
-     trabajador», abajo), su horario, su pago fijo o un rango aproximado, al
-     mes, por día o por hora, y sus vacantes. El pago es obligatorio y no
+     trabajador», abajo), su horario y sus horas por semana, su pago fijo o
+     un rango aproximado, por hora, por día, por semana o al mes, y sus
+     vacantes. El pago es obligatorio y no
      puede bajar del mínimo de ley («El mínimo de ley en cada opción», abajo).
      En las prácticas se llama subvención y tiene sus propias reglas.
    - **Las preguntas y la revisión.** El sistema revisa frases que pueden ser
@@ -129,7 +151,9 @@ SUNAFIL advirtió que las ofertas falsas pueden ocultar trabajo forzoso
      queda el aviso.
 4. Revisa a los postulantes con tres gestos. Cada gesto le manda a la persona
    su mensaje: «le interesa su perfil», «esta vez seguimos con otras
-   personas» o «le eligió». Todo se puede deshacer.
+   personas» o «le eligió». Mientras el aviso está abierto, un descarte o
+   una contratación se deshacen dentro de un plazo, que es un dato. Cuando
+   el aviso cierra, el resultado queda fijo.
 5. Invita a la entrevista con día, hora y lugar.
 6. Al cubrir las vacantes, cierra el aviso con un toque, y los demás reciben
    un mensaje amable.
@@ -151,7 +175,9 @@ ejemplo y se deciden aquí.
 | Opciones por aviso | Hasta 4 |
 | El pago de cada opción no baja del mínimo de ley | S/ 1,230 al mes desde el 1-oct-2026 (DS 015-2026-TR), S/ 41 por día y S/ 5.13 por hora; parámetro legal con vigencia, sube a S/ 1,300 en 2027 |
 | Las prácticas preprofesionales solo para quien estudia; las profesionales, para egresados | Según los estudios del perfil |
-| Opiniones mínimas para mostrar un resumen | 3 |
+| Opiniones mínimas para mostrar un resumen | 3 (cambio del 30-nov-2026: pasa a 5, contadas por pregunta, porque «¿Le pagaron en la fecha?» solo la responden los contratados; el prototipo todavía dice 3) |
+| Postulaciones que un negocio puede leer al día | Por decidir; más bajo para los negocios sin RUC |
+| Avisos que revisa una persona antes de publicar | Los que ofrecen viaje pagado o alojamiento, los que marcan las reglas y el primer aviso de un negocio sin RUC |
 | Postulaciones mínimas para mostrar la cifra de respuesta | 5 |
 
 ## Tipos de trabajador: qué se busca y por dónde empezar
@@ -213,8 +239,11 @@ tres cosas:
   las preprofesionales
   ([El Peruano](https://elperuano.pe/noticia/302469-haces-practicas-pre-o-profesionales-sunafil-explica-que-derechos-deben-respetar-las-empresas)),
   y otras fuentes dicen 36.
-- **El tope de practicantes por número de trabajadores.** Pesa mucho en una
-  microempresa de tres personas.
+- **El tope de practicantes por número de trabajadores.** (Cambio del
+  30-nov-2026: la investigación no encontró un tope para las prácticas
+  preprofesionales ni profesionales. Los topes del 20 % son de otras dos
+  modalidades, la capacitación laboral juvenil y la reinserción. Lo confirma
+  el abogado.)
 - **Si una persona de 16 o 17 años puede hacer prácticas.**
 
 **Los profesionales, al final.** Funcionan con lo mismo, pero no son donde
@@ -361,8 +390,16 @@ culpables, y nada de texto libre en la primera versión.
   - ¿Le pagaron en la fecha acordada? (solo quien fue contratado)
 - **Cifras que calcula el sistema**, sin opinión de nadie: qué parte de las
   postulaciones recibió respuesta y en cuántos días.
-- **Se muestra en conjunto** («6 de 6 dicen que…») y solo desde un mínimo,
-  para que nadie reconozca a quien opinó.
+- **Se muestra en conjunto, en franjas** («la mayoría dice que…», «menos de
+  la mitad dice que…») y solo desde un mínimo de 5 opiniones por pregunta (un
+  dato), sin fechas ni puesto, para que nadie reconozca a quien opinó. (Cambio del
+  30-nov-2026: decía «6 de 6 dicen que…». Cuando todos dicen lo mismo, la cifra
+  exacta le cuenta al dueño lo que respondió cada uno: en una tienda con seis
+  contratados, «6 de 6 dicen que no les pagaron a tiempo» los delata a todos.
+  Por eso nunca se muestra «todos» ni «nadie».)
+- **Coddvisor no entrega quién opinó** a nadie, salvo por orden judicial. En
+  el Perú la difamación es delito (Código Penal, art. 132): por eso las
+  preguntas son cerradas, sobre lo que la persona vivió, y no hay texto libre.
 - **La persona no se califica en público.** La empresa anota solo hechos,
   como «vino a la entrevista», que ven ella y nadie más. Nunca hay listas de
   «no contratar».
@@ -387,7 +424,15 @@ que un estafador no consigue fácil.
 | Insignia | «RUC activo y habido» | «Negocio revisado por Coddvisor» |
 | Tope de avisos activos | El de su plan | 2 a la vez, hasta que registre su RUC |
 
-Los dos confirman su celular con un código. Un RUC de baja, suspendido o no
+**Al abrir, solo la columna «Con RUC».** Decidido el 30-nov-2026. La de «Sin
+RUC» se enciende cuando la cola del equipo pueda con su revisión («Lo que
+falta antes de construir», punto 9), y con límites. **No ofrece prácticas**:
+existen solo con un convenio escrito, y el practicante se declara en la
+planilla electrónica, que pide RUC. Su primer aviso lo revisa siempre una
+persona del equipo antes de publicar, y su cupo de postulaciones leídas al día
+es más bajo. Son datos.
+
+Los dos confirman su celular («Lo que falta antes de construir», punto 11). Un RUC de baja, suspendido o no
 habido no publica: SUNAT no ubica ese negocio, y la persona no debería ir a
 una entrevista ahí. Si el negocio sin RUC saca su RUC, lo registra y la
 verificación anterior queda en su historial: nada se borra.
@@ -397,10 +442,10 @@ verificación anterior queda en su historial: nada se borra.
 | Dato | Fuente | Costo | Quién lo ve |
 |---|---|---|---|
 | Estado y condición del RUC, razón social, domicilio fiscal | Padrón reducido de SUNAT, que se descarga entero cada día | Gratis | El RUC 20 se muestra; es público |
-| Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: solo se dice «figura como representante» |
+| Representantes legales de un RUC 20 | Consulta RUC de SUNAT; al inicio, cotejo manual del equipo | Gratis | Nadie: se usa por dentro para decidir si el aviso sale al momento |
 | DNI de quien publica | Lo escribe la persona | — | Nadie fuera del equipo. El dueño ve solo sus últimos 3 dígitos |
 | Nombre según el DNI | Al inicio, revisión del equipo. Cotejar con RENIEC pide un convenio pagado: queda para después | Convenio | Nadie |
-| Celular | Código por SMS | El del SMS | El postulante solo si la empresa lo escribe |
+| Celular | Un mensaje de WhatsApp que envía el dueño; si no tiene WhatsApp, un SMS («Lo que falta», punto 11) | Casi nada | El postulante solo si la empresa lo escribe |
 | Dirección del local | La escribe el negocio | — | Quien postula a ese aviso |
 
 Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
@@ -418,9 +463,19 @@ Reglas de cuidado de los datos (Ley 29733 y DS 016-2024-JUS):
 ### Lo que ve quien postula
 
 Cada aviso dice qué se revisó, punto por punto, no solo «verificado»: «RUC
-activo y habido en SUNAT», «Quien publica figura como representante legal»,
-«Celular confirmado», o, sin RUC, «Una persona de Coddvisor revisó el DNI del
-dueño y la dirección del local», con la fecha de la revisión.
+activo y habido en SUNAT, revisado el [fecha]», «Celular confirmado», o, sin
+RUC, «Una persona de Coddvisor revisó el DNI del dueño y la dirección del
+local», con la fecha de la revisión. Debajo va un aviso fijo: Coddvisor no
+comprobó la identidad de quien publica, y ningún negocio puede cobrar por
+postular.
+
+Decidido el 30-nov-2026: **no se muestra «Quien publica figura como
+representante legal»**, en ninguna redacción. Ese cotejo prueba que un DNI es
+representante, no que quien escribe sea esa persona, y en un experimento con
+3 600 personas ver un sello hizo que más gente creyera que la plataforma lo
+había revisado todo (de 35 % a 52 %; Oficina de Seguridad de Productos del
+Reino Unido, 2023). El cotejo se usa por dentro: si cuadra, el aviso sale al
+momento; si no, pasa al equipo.
 
 ### Para después
 
@@ -440,8 +495,14 @@ dueño y la dirección del local», con la fecha de la revisión.
   de ir. La dirección
   es obligatoria si es presencial o híbrido.
 - **Las opciones.** Un aviso puede ofrecer el mismo puesto de hasta 4 formas.
-  Cada opción tiene su tipo de persona, su horario, su pago (fijo o un rango
-  aproximado; al mes, por día o por hora) y sus vacantes. Quien postula elige
+  Cada opción tiene su tipo de persona, su horario, su pago y sus vacantes. El
+  pago lleva su monto o su rango (mínimo y máximo), siempre bruto, su unidad
+  (por hora, por día, por semana o al mes, de un catálogo que es un dato) y
+  las horas por semana: sin ellas no se puede comparar un pago por hora con el
+  mínimo ni saber si es medio tiempo. Lo dudoso pasa a revisión en vez de
+  bloquearse. (Cambio del 30-nov-2026: no tenía la semana, el bruto ni las
+  horas por semana. La semana la usan también los datos de oferta de empleo
+  que lee Google.) Quien postula elige
   una, y el tablero cuenta cuántas personas postularon a cada opción. Es
   mejor que publicar el mismo puesto tres veces: no gasta tres publicaciones
   y no llena la lista de copias.
@@ -453,9 +514,10 @@ Sale del sueldo mínimo, que es un parámetro legal con vigencia:
 | Pago | Mínimo | Qué hace el sistema |
 |---|---|---|
 | Al mes, tiempo completo o por turnos | S/ 1,230 | Bloquea si es menos |
-| Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos |
-| Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos |
-| Al mes, medio tiempo | S/ 615, proporcional | Bloquea si es menos, y **avisa** si es menos de S/ 1,230: con 4 horas o más al día, SUNAFIL ha pedido el mínimo completo |
+| Por día, jornada completa | S/ 41 (S/ 1,230 ÷ 30) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes no baja de S/ 1,230 |
+| Por hora, cualquier horario | S/ 5.13 (S/ 41 ÷ 8) | Bloquea si es menos. Y si las horas por semana dan un promedio de 4 horas o más al día, el total del mes no baja de S/ 1,230: en ese punto la hora vale entre S/ 11.83 y S/ 14.19, no S/ 5.13 (cálculo de la investigación) |
+| Por semana, jornada completa | S/ 283.85 (S/ 1,230 × 12 ÷ 52), cifra de referencia que confirma el abogado | Bloquea si es menos |
+| Al mes, medio tiempo | Si el promedio es de 4 horas o más al día, S/ 1,230 completo; si es menos, proporcional a la jornada del local | El promedio son las horas por semana divididas entre los días de la semana laboral del negocio, 5 o 6 (Tribunal de SUNAFIL, resolución 942-2022, y Casación 18749-2016). Bloquea si es menos. La regla de lo proporcional (RM 091-92-TR) se leyó solo en una transcripción: la confirma el abogado |
 | De noche (10 p. m. a 6 a. m.) | 35 % más: S/ 1,660.50 al mes | El negocio lo marca en el aviso y el mínimo sube |
 | Prácticas en su jornada máxima | S/ 1,230 de subvención | Bloquea si es menos; con menos horas, proporcional |
 
@@ -464,25 +526,66 @@ abajo.
 
 ## Confianza y estafas
 
-- La verificación del negocio, la insignia que dice qué se revisó y una
-  advertencia en los avisos de negocios sin RUC: «Nunca pague para postular
-  ni para empezar».
-- La conversación queda dentro de Coddvisor; WhatsApp, solo si la persona lo
-  autoriza.
-- Si un chat o un aviso menciona pagos (Yape, depósito, uniforme, examen,
-  curso), las dos partes ven una alerta.
-- Un botón «¿Hay un problema con este aviso?», con motivos en palabras de la
-  persona.
-- Frases que pueden ser discriminación («buena presencia», edad, sexo, estado
-  civil): el aviso no se publica hasta que la empresa las cambia o confirma
-  que no son un requisito.
+El riesgo más grave de Talento no es técnico: es la persona que postula. En
+el Perú, la falsa oferta de trabajo es la forma más común de captar a las
+víctimas de trata: el 74 % entre 2017 y 2023
+([Andina, 20-jul-2023](https://andina.pe/agencia/noticia-trata-personas-74-las-victimas-fueron-captadas-una-falsa-oferta-laboral-948231.aspx)),
+y el 69 % entre enero de 2017 y marzo de 2025, según cifras del Ministerio del
+Interior que cita una organización civil
+([EFE, 30-jul-2025](https://www.swissinfo.ch/spa/per%C3%BA-suma-942-denuncias-por-trata-de-personas-y-1.229-v%C3%ADctimas-en-primer-semestre-de-2025/89762119)).
+Casi todas son mujeres, muchas jóvenes: el mismo perfil de quien postula a
+vendedora en una tienda de ropa.
+
+Casi toda estafa de empleo sigue tres pasos: un aviso con sueldo alto y sin un
+negocio que se pueda ubicar, sacar la conversación a WhatsApp o Telegram, y
+pedir dinero, la foto del DNI o un viaje. Talento corta cada paso con el
+diseño, no con vigilancia:
+
+| Paso de la estafa | Lo que lo corta |
+|---|---|
+| El aviso falso | Solo publica un negocio verificado, con la insignia que dice qué se revisó. El sueldo es obligatorio y se compara con el mínimo |
+| Sacar la conversación | El negocio no ve el celular ni el correo de la persona hasta la entrevista, salvo que ella los libere antes, y nunca llegan a su pantalla antes de tiempo. La conversación queda dentro de Coddvisor; WhatsApp, solo si la persona lo autoriza |
+| Pedir dinero, documentos o un viaje | El formulario del aviso y sus preguntas no tienen dónde pedir pagos, la foto del DNI, antecedentes ni datos del banco. Si un chat o un aviso menciona pagos (Yape, depósito, uniforme, examen, curso), las dos partes ven una alerta fija, sin bloquear en silencio |
+
+Además:
+
+- **Una persona del equipo revisa antes de publicar** todo aviso que ofrece
+  viaje pagado o alojamiento, porque así empieza la captación, y los que
+  marcan las reglas. Esos avisos esperan «en revisión», normalmente menos de
+  un día. El primer aviso de cada negocio nuevo con RUC sale al momento, como
+  se decidió el 28-nov-2026, y una persona lo revisa el mismo día ya
+  publicado: si algo no cuadra, lo pausa. Las reglas se pueden explicar; no
+  hay un programa que aprende solo: en los estudios revisados, ese tipo de
+  programa marca más avisos buenos que falsos.
+- **Un botón «¿Hay un problema con este aviso?»**, con motivos en palabras de
+  la persona, y la advertencia «Nunca pague para postular ni para empezar» en
+  todo aviso.
+- **Un protocolo de trata** que alguien del equipo sepa usar un sábado en la
+  noche: qué se guarda, a quién se avisa y cómo se pausa al negocio. Se
+  escribe antes de abrir.
+- **Los mensajes son texto**, sin vista previa de enlaces: abrir enlaces ajenos
+  desde el servicio sería una puerta para atacarlo.
+- **Frases que pueden ser discriminación** («buena presencia», edad, sexo,
+  estado civil): el aviso no se publica hasta que la empresa las cambia o
+  confirma que no son un requisito. La Ley 26772 alcanza también a quien
+  difunde el aviso: su reglamento (DS 002-98-TR, arts. 1 y 2) nombra a los
+  intermediarios de ofertas de empleo, y les pide entregar información a la
+  autoridad cuando investiga.
+- **La ficha de postulación deja pedir ajustes razonables** a quien tiene una
+  discapacidad (reglamento de la Ley 29973). Lo confirma el abogado.
+
+El sueldo obligatorio es una regla propia de Talento, no una exigencia de la
+ley: así se explica en las pantallas.
 
 ## Dónde vive en Coddvisor
 
 ### La dirección: `talento.coddvisor.com`
 
 **El nombre: «Coddvisor Talento».** Decidido el 28-nov-2026, después de
-comparar varias opciones:
+comparar varias opciones. El 30-nov-2026 se sumó una regla: va siempre
+completo, nunca «Talento» solo, y cada página dice en una línea fija que es un
+servicio privado, no del Estado. El portal de empleo público del Estado tiene
+un nombre parecido, y una estafa puede usar el parecido para sonar oficial.
 - **«Empleos»** se descartó: no gustó, y se confunde con «Empleos Perú», la
   bolsa del Estado.
 - **«Oportunidades»** se descartó: la comunidad ya tiene un espacio con ese
@@ -518,8 +621,9 @@ No se compra otro dominio.
 - **Aísla lo que publican otros.** Los avisos y los perfiles son contenido de
   terceros, y un aviso falso o reportado queda en un sitio aparte, no en el
   del producto principal.
-- **Crece sin mudarse.** Tiene su propio programa en Cloudflare y su propio
-  ritmo de cambios.
+- **Crece sin mudarse.** Puede tener su propio programa en Cloudflare y su
+  propio ritmo de cambios (la recomendación de «La estructura de la
+  plataforma», punto 3).
 
 **Lo que se acepta a cambio.** Para Google, un subdominio crece casi como un
 sitio aparte: no hereda del todo lo que ya ganó `www.coddvisor.com`. Se
@@ -533,23 +637,29 @@ propiedad propia en Search Console, con su mapa de avisos.
    personalizado `talento.coddvisor.com`, y Cloudflare crea el registro del
    DNS y el certificado solos. El prototipo se publica ahí como un Worker con
    archivos fijos, `coddvisor-talento`
-   (`prototipos/talento/LEEME.md`, «Publicarlo»).
-2. **Las páginas públicas se arman en el borde de Cloudflare.** Los avisos
-   cambian todo el día y Google tiene que leerlos con sus datos de oferta de
-   empleo. Por eso no pueden ser páginas fijas, como el resto del sitio. Las
-   privadas (mi perfil, mis postulaciones, el tablero) pueden ser archivos
-   fijos que piden datos, como el panel del ERP. El plan gratuito de Workers
-   tiene un tope diario de pedidos; pasarlo es un gasto que decide el
-   fundador.
+   (`prototipos/talento/LEEME.md`, «Publicarlo»). El producto usa esa misma
+   puerta, con el código del repartidor (recomendado el 30-nov-2026; falta
+   la confirmación de la fundadora, «La estructura de la plataforma», punto
+   3).
+2. **Las páginas públicas no son fijas.** Los avisos cambian todo el día y
+   Google tiene que leerlos con sus datos de oferta de empleo. Por eso no
+   pueden ser páginas fijas, como el resto del sitio. Las privadas (mi
+   perfil, mis postulaciones, el tablero) pueden ser archivos fijos que piden
+   datos, como el panel del ERP. (Cambio del 30-nov-2026: decía que las
+   públicas se arman en el borde de Cloudflare. Las arma el servicio, junto a
+   la base, como las de la comunidad, y la puerta las entrega; ver «La
+   estructura de la plataforma», punto 3.)
 3. **La sesión.** Es la misma cuenta, pero cada sitio guarda su propia sesión:
    la cookie del ERP no sirve en Talento, ni al revés. Así, un descuido en un
    sitio no abre el otro. Quien entra con Google ve la misma cuenta en los
-   dos. Esta decisión se confirma en la página del módulo, con la de
-   identidad.
-4. **El menú del sitio** suma `{ texto: 'Talento', href:
+   dos. Decidido el 30-nov-2026, «La estructura de la plataforma», punto 4.
+4. **El menú del sitio** suma `{ texto: 'Coddvisor Talento', href:
    'https://talento.coddvisor.com/' }` en `web/src/datos/navegacion.ts` el día
    en que Talento exista, porque ese archivo manda que solo entre lo que ya
-   existe. El ERP, para quien ya es cliente, suma un acceso a «Contratar».
+   existe. (Cambio del 30-nov-2026: decía «Talento», y el nombre va siempre
+   completo. El menú de hoy ya anuncia «Talento» sin enlace; se ajusta en un
+   cambio aparte del sitio, o la fundadora decide una excepción para el menú
+   propio, donde el contexto ya dice que es de Coddvisor.) El ERP, para quien ya es cliente, suma un acceso a «Contratar».
 5. **Las direcciones dentro del subdominio**, pensadas para Google y para
    crecer:
    - `/`: la portada.
@@ -589,58 +699,829 @@ En el celular, lo mismo va en una columna, en el orden más útil.
 
 ### El módulo
 
-- **Un módulo nuevo, `empleo`**, que usa `nucleo` e `identidad` (la cuenta).
+- **Un módulo nuevo, `empleo`**, que usa `nucleo`, `identidad` (la cuenta y
+  el negocio) y `configuracion` (cuántas publicaciones trae cada plan).
   Publicar como negocio abre un negocio en Coddvisor
   (`identidad.abrir_negocio`). Esa es la puerta de entrada al sistema de
   gestión.
-- **Borrador de clases de tabla**, para la página del módulo:
+- **Su página** es [talento-modulo-empleo.md](talento-modulo-empleo.md): qué
+  resuelve, sus tablas, su puerta pública, los estados que la base hace
+  imposibles y de quién depende.
+- **Las clases de tabla** quedaron en «La estructura de la plataforma», punto
+  2. El borrador del 28-nov-2026 ponía la postulación, sus eventos y la
+  conversación dentro del negocio, la opinión suelta en `comun` y el perfil
+  por decidir. Cambió el 30-nov-2026: lo de la persona vive en el banco de
+  postulantes, fuera de los negocios, y lo público de las opiniones es su
+  resumen.
 
-| Tabla | Clase propuesta | Por qué |
+## La estructura de la plataforma
+
+Decidida el 30-nov-2026 con la fundadora, que pidió que Talento sea «como una
+plataforma, así como son las bolsas de trabajo», y no una pantalla más del
+panel. Una bolsa de trabajo tiene tres lados: quien busca trabajo, quien busca
+personal y el equipo que cuida que los avisos sean de verdad. Esta sección dice
+dónde vive cada pieza.
+
+### 1. Dónde vive el código
+
+Como una segunda tienda de la misma dueña: otro letrero y otra vitrina, pero
+la misma caja fuerte, el mismo libro de clientes y la misma contadora. Si
+también tiene su propio portero es la recomendación del punto 3.
+
+| Lo propio de Talento | Lo que comparte con Coddvisor |
+|---|---|
+| Su dirección, `talento.coddvisor.com` | La cuenta de cada persona (`control.cuenta`) y cómo se entra |
+| Su sesión, en una cookie que solo existe ahí | El negocio: su empresa, sus locales, sus integrantes y sus roles (`nucleo`, `identidad`) |
+| Sus pantallas de bolsa de trabajo: la portada con avisos, cada aviso, la ficha del negocio, mi perfil, mis postulaciones y el tablero del negocio | La base `coddvisor-sistema`, en São Paulo, con sus diecisiete reglas |
+| Su módulo, `empleo`: su esquema en la base, sus tablas y sus puertas | El servicio, la función `servicio` de Supabase: Talento es un grupo más de rutas y páginas, como la comunidad |
+| Su puerta de entrada en Cloudflare, si se confirma (punto 3) | La marca, las medidas, el catálogo de textos y el verificador |
+
+En el repositorio, cada pieza lleva el nombre del negocio, `empleo`, y no el de
+la marca, que ya cambió una vez:
+
+- `sistema/modulos/empleo/`: lo que lee y firma de la base.
+- `sistema/aplicaciones/servicio/empleo/`: sus rutas y sus páginas públicas,
+  que arma el servicio para que Google las lea, como las de la comunidad.
+- `sistema/aplicaciones/empleo/`: sus archivos fijos (estilos, logos y las
+  pantallas privadas), que publica su propia puerta. Se declara en
+  `capas.json` como carpeta del navegador, igual que `aplicaciones/oficina/`.
+- `prototipos/talento/` sigue siendo el prototipo y no se mezcla con el
+  producto.
+
+DECIDÍ: Talento es un sitio propio sobre el sistema: un módulo `empleo` en
+`sistema/`, sus rutas y páginas en el servicio, su sesión y su puerta.
+DESCARTÉ: una plataforma aparte, con su base, sus cuentas y su servicio. Cada
+persona tendría dos cuentas, y el puente con el ERP (las publicaciones que
+trae y sumar a quien se contrata a su equipo) pasaría a ser una conexión entre
+dos sistemas. Además, un proyecto más de Supabase suma unos 10 USD al mes de
+cómputo al plan Pro que ya se paga ([precios de
+Supabase](https://supabase.com/pricing), leída el 30-nov-2026). Descarté
+también una pantalla dentro del panel, porque Talento le habla a gente que no
+tiene negocio y Google tiene que leer sus avisos.
+SE ROMPE SI el abogado responde que Talento es una agencia privada de empleo
+que debe operar con otra razón social: entonces sus datos tendrían que salir de
+la base de Coddvisor. Por eso todo lo de Talento vive en su propio esquema y
+entra al resto solo por puertas. Separarlo seguiría siendo una mudanza, pero de
+un esquema con fronteras claras, no de tablas mezcladas con las del ERP.
+
+### 2. Los datos: tres dueños
+
+Cada cosa tiene un dueño. Lo que otra persona necesita ver se le muestra por
+una puerta, nunca abriéndole la tabla.
+
+- **El negocio** es dueño de sus avisos y de lo que anota de cada
+  postulación. Eso vive dentro de su negocio, aislado por fila, como sus
+  ventas.
+- **La persona** es dueña de su perfil, de sus postulaciones y de sus
+  conversaciones. No es un negocio ni tiene uno: es una cuenta
+  (`control.cuenta`), como en la comunidad. Lo suyo vive en el banco de
+  postulantes de Coddvisor, fuera de los negocios, en tablas que la
+  aplicación no puede leer: solo las puertas de `empleo`.
+- **Todos** ven lo público: el aviso publicado, la ficha del negocio y el
+  resumen de opiniones, en tablas de la clase `comun`.
+
+**El negocio que publica es un negocio de Coddvisor.** Al publicar su primer
+aviso, el negocio se abre con `identidad.abrir_negocio` y la prueba de que es
+una persona, como cualquier negocio (comunidad-etapa-2.md, sección 2).
+
+DECIDÍ: el negocio que publica es un negocio de Coddvisor.
+DESCARTÉ: una ficha de empresa propia de Talento. Quienes revisan postulantes
+(1, 3 o 10 personas según el plan, cada una con su sede) serían un segundo
+sistema de equipo y roles, distinto del de `identidad`, y pasar al ERP
+obligaría a mudar los datos.
+SE ROMPE SI muchos negocios se abren solo para publicar una vez: quedan
+negocios sin uso. Guardarlos no cuesta (unas pocas filas cada uno), pero hay que
+contarlos aparte al medir cuántos negocios usan el ERP.
+
+**Por qué la postulación no vive en el negocio.** Carlos postula a quince
+negocios. Si cada postulación viviera dentro de su negocio, «Mis
+postulaciones» tendría que entrar a quince negocios, y Carlos no es integrante
+de ninguno: el portero no lo deja entrar, y está bien que no lo deje. Además,
+la Ley 29733 le da derecho a pedir que lo olviden. Con su perfil copiado en
+quince negocios, habría que corregirlo en quince lugares.
+
+DECIDÍ: la postulación, su historia y su conversación viven en el banco de
+postulantes, fuera de los negocios. El negocio las ve por una puerta que exige
+tres cosas: su negocio abierto, un integrante con permiso y que la postulación
+sea a un aviso suyo. Carlos las ve por otra puerta, firmada con su cuenta.
+Olvidar a una persona vacía sus datos en el banco, en un solo lugar, como en la
+comunidad (`comunidad.olvidar_perfil`). Lo que el negocio anota no lleva datos
+de la persona: es un hecho elegido de una lista cerrada, pegado a la
+postulación, así que olvidarla no toca el libro del negocio (BD-10: un libro no
+se vacía).
+DESCARTÉ: una copia del perfil dentro de cada negocio al postular, porque deja
+copias en quince lugares que no se pueden olvidar. Descarté también una forma
+nueva del portero para que la persona entre a un negocio a leer su
+postulación, porque abriría los negocios a cuentas que no son de ellos.
+SE ROMPE SI la base se parte en varias celdas. Lo de cada negocio queda en su
+celda, y el banco y lo público, junto al plano de control. Lo que hoy pasa en
+una transacción y toca los dos lados (publicar, mover una postulación) pasa a
+ser un paso que se repite sin duplicar, como la copia del índice de accesos de
+identidad (02-base-de-datos.md, «Las puertas de identidad»). Con los números de
+abajo, entre 13 y 18 GB en tres años, el banco cabe junto al plano de control.
+
+**El negocio ve la hoja que la persona envió, no su perfil de hoy.** (Cambio
+del 30-nov-2026: decía que el perfil no se copia y que el negocio ve el perfil
+vigente.) Cuando alguien deja su hoja de vida impresa en una tienda, la tienda
+tiene la hoja como era ese día: si la persona cambia de celular, la hoja no
+cambia. Talento hace lo mismo. Al tocar «Postular», la postulación guarda una
+copia de lo que la persona envió, y el negocio solo ve esa copia. Para la ley,
+ese clic es la entrega de unos datos concretos a un negocio concreto, y
+Coddvisor tiene que poder probar qué entregó y que la persona lo aceptó
+(DS 016-2024-JUS). Con el perfil vivo, el negocio vería datos que la persona
+agregó después y nunca aceptó enviarle.
+
+DECIDÍ: la copia vive dentro de la fila de la postulación, en el banco de
+postulantes, no dentro del negocio. Olvidar sigue vaciando un solo lugar. El
+negocio la recibe solo por puertas de lectura, la lista y el detalle, que en
+la misma transacción revisan el permiso, descuentan el cupo del día y anotan
+quién la vio y cuándo (`postulacion_vista`). Sin anotar, no entregan. El celular y el correo no forman
+parte de lo que ve hasta la entrevista, salvo que la persona los libere antes.
+DESCARTÉ: el perfil vivo, porque muestra lo que la persona no envió y obliga a
+recordar en cada pantalla qué parte del perfil vale para qué postulación.
+Descarté también ponerle a la postulación el `tenant_id` del negocio: «Mis
+postulaciones» tendría que entrar a quince negocios otra vez.
+SE ROMPE SI la persona corrige un dato equivocado, como un celular mal escrito,
+y el negocio sigue viendo el viejo. La salida es «actualizar mi postulación»,
+que guarda una copia nueva con su propio consentimiento.
+
+**Lo que guarda la ley y por cuánto tiempo.** Todos los plazos son datos y los
+confirma el abogado:
+
+- **Tres permisos separados**: postular, recibir alertas y dejarse encontrar
+  por negocios. Los dos últimos empiezan apagados. Al abrir no hay búsqueda de
+  perfiles: es la forma más fácil de juntar datos de miles de personas.
+- **Quién vio qué**: cada vez que un negocio recibe datos de una postulación,
+  en la lista o en el detalle, queda anotado al menos dos años (DS
+  016-2024-JUS, art. 46.3), y después se anonimiza. Sin ese registro, Coddvisor
+  no podría decirle a quien pide que la olviden a qué negocios se entregaron
+  sus datos.
+- **Hasta cuándo ve el negocio la copia**: mientras la postulación está
+  abierta y durante un plazo después de cerrarla. Ese plazo es un dato y lo
+  confirma el abogado.
+- **Plazos que corren solos**: el perfil de quien no entra en 24 meses se
+  anonimiza, y la postulación no elegida se cierra al cerrar el aviso y se
+  anonimiza a los 2 años como tope. La ley pide suprimir también cuando vence
+  el plazo, no solo cuando la persona lo pide.
+- **Olvidar vacía también la cuenta** en cada postulación, evento y vista. Si
+  la cuenta quedara, uniría todo lo de la persona, y eso es solo disociar, que
+  la ley trata como reversible. Por eso quien fue olvidada puede volver a
+  postular al mismo aviso: es una relación nueva, con su propio consentimiento.
+- **Lo que se promete al olvidar** es «al instante en Talento, y en las
+  copias de respaldo a más tardar en 8 días». Siete días es lo que guarda hoy
+  el plan Pro de Supabase en sus copias diarias ([Supabase, copias de
+  respaldo](https://supabase.com/docs/guides/platform/backups), leída el
+  30-nov-2026), y un día más es el margen, porque Supabase no publica cuándo
+  destruye una copia vencida. Decidido el 30-nov-2026: la recuperación a un
+  punto en el tiempo no se enciende por Talento. Se enciende con 7 días cuando
+  pague el primer cliente del ERP, como ya decide la arquitectura (D31), y la
+  promesa no cambia. Si alguna vez se restaura una copia, se vuelve a olvidar
+  a quienes lo pidieron, con su lista guardada fuera de la base restaurada.
+- **Si se filtran datos**, en los casos que fija el reglamento (DS
+  016-2024-JUS, art. 34), se avisa a la autoridad y a las personas en 48
+  horas. El procedimiento se escribe antes de abrir.
+
+| Tabla | Dueño | Clase | Por qué |
+|---|---|---|---|
+| `aviso` | Negocio | `negocio` | El aviso que el negocio prepara y edita |
+| `aviso_opcion` | Negocio | `negocio` | Cada forma del puesto: tipo de persona, horario, pago y vacantes |
+| `publicacion_usada` | Negocio | `libro` | Una fila por publicación o renovación. Las del mes se cuentan sumando: el día 1 no hay nada que reiniciar |
+| `nota_del_negocio` | Negocio | `libro` | Los hechos que el negocio anota de una postulación, elegidos de una lista cerrada («vino a la entrevista»), sin texto libre ni datos de la persona. Solo los ve él |
+| `verificacion_negocio` | Negocio, cuidado por Coddvisor | `control` | Por qué camino se verificó, qué se revisó, cuándo y quién. Guarda el número de DNI y nunca se publica. Vive en el banco y no dentro del negocio, porque el equipo la resuelve sin abrir ningún negocio: hoy el soporte entra a un negocio solo para leer |
+| `perfil_postulante` | Persona | `control` | El perfil rápido, sin archivos al abrir. La aplicación no lo lee, y ningún negocio lo ve: lo ve solo la persona |
+| `postulacion` | Persona y negocio | `control` | Una por cuenta y aviso, con la opción elegida, la copia de lo que la persona envió, su etapa y su resultado. Solo las puertas la mueven |
+| `postulacion_evento`, `mensaje` | Persona y negocio | `control` | La historia de la postulación y la conversación. Solo se anexan, salvo al olvidar, que vacía lo personal y deja `olvidado_en`. Son `control` y no `libro` a propósito: un libro no se vacía ni para olvidar (BD-10) |
+| `postulacion_vista` | Coddvisor | `control` | Quién vio cada postulación y cuándo. La escribe la puerta de lectura antes de entregar, y se guarda dos años |
+| `opinion` | Persona | `control` | Cada opinión por separado, que nadie ve suelta, para que no se reconozca a quien opinó |
+| `negocio_publicado` | Coddvisor | `control` | Qué negocio está detrás de cada ficha y cada aviso públicos. Lo público no lo dice dentro de su fila |
+| `aviso_publicado` | Todos | `comun` | La cara pública del aviso, sin la dirección exacta |
+| `ficha_publica`, `resumen_de_opiniones` | Todos | `comun` | La ficha del negocio, su insignia, su cifra de respuesta y el resumen de opiniones, en franjas y desde el mínimo, nunca «todos» ni «nadie». El resumen se recalcula por tandas y con margen sobre el mínimo, como en la comunidad, para que el negocio no deduzca quién opinó al verlo cambiar |
+
+**Lo público de un negocio es nuevo para la base.** Un aviso publicado es de un
+negocio, pero lo ve todo el mundo. Hoy la base no tiene nada así. La clase
+`comun` es «de todos, que no son de ningún negocio» y no lleva `tenant_id`
+(BD-02). Además, vive solo en el esquema `comunidad` (BD-16), y las puertas que
+la escriben no trabajan con un negocio abierto (CV014), para que sus sellos no
+queden con la membresía de un negocio. La propuesta, que se cierra con la
+primera migración de `empleo`:
+
+- **Lo público no dice dentro de su fila de qué negocio es.** Tiene su propio
+  identificador, y qué negocio está detrás lo guarda el banco
+  (`negocio_publicado`), que la aplicación no lee.
+- **Publicar va en dos pasos, cada uno entero.** Con el negocio abierto, una
+  puerta gasta la publicación, marca el aviso y deja un pedido en el banco.
+  Después, sin ningún negocio abierto, otra puerta escribe la cara pública,
+  como la tanda de la comunidad (`comunidad.sacar_la_tanda`). Si el segundo
+  paso falla, el pedido espera y se repite: el aviso aparece unos segundos
+  después y nada se pierde. Cerrar y pausar van igual.
+- **Cambian varias reglas**, cada una como manda 06-antes-de-unir.md (la
+  página, la revisión automática y una prueba) y con la aprobación de la
+  fundadora:
+  - la definición de la clase `comun` (02-base-de-datos.md), para que admita
+    lo que un negocio publica sin decir cuál es;
+  - BD-16, para que una tabla común viva en el esquema de su módulo, y para
+    sumar las tablas `control` nuevas a su lista cerrada (`tablasDeControl`);
+  - una puerta nueva del portero que revise las firmas de `empleo`, como
+    `portero.exigir_firma_de_comunidad`, y un rol propio con sus permisos por
+    tabla (BD-05). Ese rol lee la empresa y el local de un negocio, algo que el
+    rol de la comunidad no hace.
+
+DECIDÍ: lo público de un negocio va sin `tenant_id`, con su vínculo guardado
+en el banco, y se escribe en un segundo paso sin ningún negocio abierto.
+DESCARTÉ: una clase nueva de tabla, con `tenant_id`, que todos puedan leer.
+Bastaría una política mal escrita para dejar a la vista los datos de un
+negocio, y el aislamiento por negocio es la protección principal de la base.
+SE ROMPE SI hace falta que el aviso se vea en el mismo segundo en que se
+publica: entre un paso y otro pasan unos segundos.
+
+### 3. Cómo se sirve
+
+**La dirección no es la puerta.** La dirección (`talento.coddvisor.com`) es el
+letrero: le dice a la gente adónde ir. La puerta es el programa de Cloudflare
+que atiende ese letrero, como un portero: recibe a cada persona, frena al que
+entra cien veces por minuto y la lleva a la trastienda (la función `servicio`
+y la base), mostrando una llave que la trastienda reconoce. Un letrero propio
+no da una puerta propia: la comunidad tiene su dirección, pero la atiende el
+mismo portero del panel, `coddvisor-app`. Talento tiene hoy su propio portero,
+`coddvisor-talento`, pero es de maqueta: solo muestra el prototipo, que guarda
+todo en el navegador, y se sube a mano. Cuando Talento sea de verdad, hay que
+decidir quién atiende su letrero.
+
+Lo que se encontró en el código el 30-nov-2026, a pedido de la fundadora:
+
+1. **Hoy el portero conoce dos letreros**, el panel y la comunidad
+   (`aplicaciones/repartidor/configuracion.ts`). Las dos formas piden
+   enseñarle un tercero. Lo que cambia es qué se publica junto.
+2. **Las pantallas del panel salen por cualquier letrero que atienda el mismo
+   portero.** Los archivos fijos no pasan por el programa y no saben de
+   direcciones. Por eso, con la comunidad conectada, `/entrar/` del panel
+   también sale por la dirección de la comunidad, y el despliegue tiene que
+   aislarla (`OFICINA_FUERA_DE_SU_DIRECCION`, en
+   `herramientas/repartidor/despliegue.ts`) y revisar ese aislamiento cada vez,
+   con una falla urgente si no está. Con Talento en el mismo portero serían
+   dos letreros que aislar. Con su propio portero, las pantallas del panel no
+   están ahí: no hay nada que aislar.
+3. **La trastienda hoy reconoce una sola llave y no sabe de qué letrero vino
+   cada pedido** (`aplicaciones/servicio/rutas/puerta.ts` devuelve solo la IP).
+   Para que un error en Talento no alcance la caja y las ventas del panel, la
+   función tiene que saber por qué puerta entró cada pedido y negarle a la de
+   Talento todo lo que no es de Talento. Con dos porteros, la llave misma lo
+   dice, y una llave de Talento robada no abre el panel. Con uno solo, el
+   portero tendría que decirlo en un encabezado, y valdría lo que valga su
+   reparto de letreros.
+4. **Publicar.** Hoy cada cambio de las pantallas del panel o del portero se
+   publica con el flujo «Desplegar el repartidor». Con un solo portero, cada
+   cambio de Talento volvería a publicar el del panel.
+
+DECIDÍ (recomendación; el 30-nov-2026 la fundadora la dejó para después, y por ahora queda como está hoy): Talento entra
+por su propia puerta, `coddvisor-talento`, con el mismo código del repartidor
+(`aplicaciones/repartidor/`), configurado solo para `talento.coddvisor.com`, y
+con su propia llave. La puerta sirve sus archivos fijos, frena por IP, guarda
+hasta 60 segundos las páginas que son iguales para todos y pasa lo demás a la
+función `servicio`. En la misma solicitud, la función aprende a reconocer cada
+llave como una puerta: la de `coddvisor-app`, que sigue atendiendo el panel y
+la comunidad (entre ellos los separa, como hoy, el camino `/comunidad`), y la
+de `coddvisor-talento`. Le niega a cada puerta las rutas de la otra y acepta
+dos llaves a la vez mientras se cambia una, para que un cambio de llave no
+deje el sitio sin responder. Se publica solo
+con GitHub Actions, desde `main` y con la aprobación de la fundadora, como la
+del panel. El día en que el producto ocupe la dirección, el prototipo deja de
+subirse a mano.
+DESCARTÉ: sumar Talento como tercera dirección de `coddvisor-app`. Pide un
+segundo aislamiento de las pantallas del panel, una sola llave para tres
+sitios, y cada cambio de Talento volvería a publicar la puerta por la que los
+negocios venden y cobran. Descarté también un programa escrito solo para
+Talento, porque el freno, los encabezados de seguridad y el trato con la
+función se escribirían dos veces.
+SE ROMPE SI el código del repartidor se llena de casos especiales para
+Talento. Entonces cada puerta se arma con piezas comunes, en vez de compartir
+un solo programa.
+
+No cuesta más: el plan de Workers de 5 USD al mes es por cuenta, y las puertas
+comparten sus 10 millones de pedidos al mes. Tampoco aísla todo: la base, la
+función y el tope de pedidos de la cuenta son los mismos.
+
+**Lo técnico que acompaña a la puerta.** Los tres primeros puntos no necesitan
+una decisión de la fundadora, porque se pueden deshacer sin que nadie lo note.
+El cuarto, sí:
+
+- La función revisa el origen de cada pedido de forma exacta, por puerta, y
+  rechaza lo que el navegador marca como venido de otro subdominio. Para el
+  navegador, `talento.coddvisor.com` y `app.coddvisor.com` son el mismo sitio,
+  así que la protección `SameSite` de las cookies no separa uno del otro: lo
+  que los separa es el prefijo `__Host-` de cada sesión y esta revisión.
+- Talento tiene su propia política de contenido, más estricta que la del panel.
+- La persona se reconoce por el identificador fijo que da Google, nunca por su
+  correo, que puede cambiar de dueño.
+- El correo de `coddvisor.com` se protege contra quien lo imite, para que
+  nadie mande correos que digan venir de Talento: la regla DMARC del dominio
+  pasa, por etapas, de la cuarentena de hoy al rechazo. Es un cambio aparte y
+  con cuidado, porque un rechazo mal puesto corta el correo de todo
+  `coddvisor.com`.
+
+La comunidad sigue entrando por la puerta del panel. Con esta decisión, la
+regla queda así: el panel tiene su puerta, y cada sitio público tiene la suya,
+con el mismo código. Mudar la comunidad a su propia puerta es un cambio aparte,
+que se propondrá después.
+
+**Si algo se cae:**
+
+| Se cae | Qué pasa | Qué no se pierde |
 |---|---|---|
-| `aviso` | `negocio` | Es del negocio que publica |
-| `aviso_opcion` | `negocio` | Cada forma del puesto: tipo de persona, horario, pago y vacantes |
-| `verificacion_negocio` | `custodia` | Solo la mueven las puertas de verificación y el equipo; guarda el número de DNI y nunca se publica |
-| `aviso_publicado` | `comun` | Lo que se ve sin entrar a ningún negocio; lo escribe la puerta que publica |
-| `postulacion` | `custodia` | Es del negocio, pero su etapa solo la mueven las puertas: un error no puede contratar ni descartar a nadie |
-| `postulacion_evento`, `mensaje` | `libro` | Solo se anexan |
-| `opinion` | `comun` | Es pública y no es de ningún negocio |
-| `perfil_postulante` | Por decidir | Es de la persona, no de un negocio; se comparte con cada negocio al postular |
+| La puerta de Talento, por un mal despliegue | Talento no responde, pero el panel y la comunidad siguen. Se vuelve a la versión anterior en Cloudflare, como con la del panel | Nada: los datos están en la base |
+| La puerta del panel | El panel y la comunidad no responden, pero Talento sigue | Nada |
+| La función `servicio` o la base | Los tres sitios dejan de traer datos. Talento muestra lo que tiene guardado (hasta 60 segundos) y después un aviso de que no puede cargar | Ninguna postulación queda a medias: se guarda entera en una transacción, o no se guarda y la persona ve que no salió |
+| Google, para entrar | Quien ya tiene su sesión sigue. Quien no la tiene mira avisos sin cuenta, pero no puede postular hasta que Google vuelva: al abrir no hay otra forma de crear una cuenta | Nada |
+| El padrón de SUNAT del día no se descarga | Se coteja con el último padrón bueno, hasta un plazo que es un dato. Pasado el plazo, el negocio nuevo con RUC pasa a revisión del equipo en vez de publicar al momento | Ningún negocio publica sin cotejar |
+| WhatsApp | Los avisos importantes quedan dentro de la página | Ninguno: WhatsApp es un aviso más, no el lugar donde se guarda el mensaje |
+
+### 4. Las cuentas
+
+Es la misma cuenta de Coddvisor. Quien entra con Google a Talento, a la
+comunidad o al panel es la misma persona, con una sola cuenta
+(`control.cuenta`).
+
+**Cómo se entra a Talento sin entrar al panel:**
+
+- **Quien busca trabajo** entra en `talento.coddvisor.com` con Google. Se crea
+  su cuenta, sin ningún negocio (`identidad.registrar_cuenta`), y llena su
+  perfil. Nunca ve el panel. Para eso Talento necesita su propio permiso de
+  alta, como lo tiene la comunidad («Lo que falta antes de construir»,
+  punto 6).
+- **Quien busca personal** entra igual. Al publicar su primer aviso abre su
+  negocio desde las pantallas de Talento, y revisa a sus postulantes en
+  `talento.coddvisor.com/panel`, no en el ERP. Si ya tiene un negocio en el
+  ERP, lo elige y sigue.
+- **Una persona puede ser las dos cosas**: buscar trabajo y tener un negocio.
+  Es una sola cuenta, y Talento le pregunta qué viene a hacer.
+
+DECIDÍ: la misma cuenta, con una sesión propia de Talento: la cookie
+`__Host-coddvisor-talento`, que solo existe en su dirección y es `HttpOnly`,
+`Secure` y `SameSite=Lax`, como la de la comunidad, porque casi todos llegan
+por un enlace de WhatsApp. Todo pedido que cambia algo exige el origen de
+`talento.coddvisor.com`. Se entra con Google, que ya existe y no cuesta.
+DESCARTÉ: una sola sesión para todo `coddvisor.com`, porque un error en un
+sitio con contenido de otras personas, como Talento o la comunidad, llegaría a
+la sesión del panel, donde está la plata. Además, el prefijo `__Host-` no lo
+permite. Descarté también el código por celular desde el inicio: Coddvisor no
+lo tiene, y cada SMS al Perú cuesta entre 0,18 y 0,35 USD a precio de lista
+([Plivo](https://www.plivo.com/sms/pricing/pe/), leída el 30-nov-2026). Los
+400 000 perfiles de «Los números» son unas 11 000 personas nuevas al mes en
+promedio, y unas 22 000 al mes en el tercer año. Eso serían entre 4 000 y
+7 700 USD al mes en el tercer año, y entre 360 y 700 USD al mes con las
+primeras 2 000 personas nuevas al mes. Se suma cada vez que alguien vuelve a
+entrar sin sesión.
+SE ROMPE SI muchas personas se traban al entrar. Se mide desde el primer día:
+de cada diez que tocan «Postular», cuántas terminan el paso de entrar. Si se
+van más de tres (un dato), se decide el celular, por SMS o por WhatsApp.
+
+**El alta con correo no existe todavía.** Hoy una persona nueva solo puede
+crear su cuenta con Google (02-base-de-datos.md, «Abrir un negocio con una
+cuenta real»: «Falta: el alta con correo»). Cuando identidad la construya,
+Talento la suma sin cambiar nada de esta estructura.
+
+### 5. Los números
+
+Son suposiciones para dimensionar, no metas. Al tercer año, 5 000 negocios
+publican cada mes 1,5 avisos cada uno, es decir, 7 500 avisos al mes, con 30
+postulaciones por aviso. Si se crece parejo desde cero, en tres años se junta
+la mitad de 36 meses como el tercero.
+
+| Qué | En tres años | Cómo se calcula |
+|---|---|---|
+| Avisos | Unos 135 000 | 7 500 × 36 ÷ 2 |
+| Opciones de aviso | Unas 200 000 | 1,5 por aviso |
+| Postulaciones | Unos 4 millones | 30 por aviso |
+| Eventos de postulación | Unos 20 millones | 5 por postulación: enviada, vista, le interesa, entrevista y resultado |
+| Mensajes | Unos 6,5 millones | 2 de cada 10 postulaciones conversan, con 8 mensajes |
+| Perfiles | Unos 400 000 | Cada persona postula a 10 avisos |
+| Espacio en la base | Entre 13 y 18 GB | Sobre todo eventos, mensajes, la copia de lo enviado y las vistas, con sus índices (ver «Lo que se midió», abajo) |
+
+**Los pedidos del tercer año.** Con 7 500 avisos activos y 40 visitas al día
+cada uno, son 300 000 páginas al día, unos 9 millones al mes. Eso da 3,5 por
+segundo en promedio y unas 15 en la hora más alta. Postgres lo atiende con
+índices por estado, lugar, oficio y fecha, y con listas por cursor. Para abrir
+no hace falta una cola ni una memoria especial. Lo que sí cuesta:
+
+- El plan de Workers trae 10 millones de pedidos al mes para toda la cuenta.
+  La comunidad calcula por su lado unas 430 000 páginas al día, unos 13
+  millones al mes (comunidad-etapa-2.md, sección 1). Con los 9 millones de
+  Talento son unos 22 millones, y los 12 millones de más cuestan unos 3,6 USD
+  al mes, a 0,30 USD el millón.
+- Un aviso con 40 visitas al día se pide una vez cada 36 minutos, así que los
+  60 segundos de memoria no lo ayudan: casi toda visita llega a São Paulo. El
+  plan Pro trae 2 millones de llamadas a la función al mes
+  ([donde-corre-el-sistema.md](donde-corre-el-sistema.md)); Supabase no dice
+  si es por proyecto o por organización. Lo que pase de eso cuesta 2 USD por
+  millón, contando también
+  las llamadas que terminan en error
+  ([Supabase, precios](https://supabase.com/pricing), leída el 30-nov-2026).
+  La portada y las listas por lugar y oficio sí se guardan, porque se piden
+  seguido.
+
+**El tope de gasto de Supabase puede frenar el panel.** El plan Pro trae
+encendido un tope de gasto: cuando se acaba lo incluido del mes (llamadas a la
+función, datos que salen, disco o personas activas), lo que sigue queda
+frenado hasta el mes siguiente, después de unos días de gracia que Supabase
+no publica, y en todos los proyectos de la cuenta, también el del sitio.
+Talento comparte la función y lo incluido con
+el panel donde los negocios venden y cobran. Si un mes Talento recibe muchas
+visitas, puede dejar sin panel a los negocios que pagan, como una tienda que
+se queda sin luz porque el vecino gastó toda la del edificio. Apagar el tope
+quita el freno para todo a la vez. Las páginas de Supabase no coinciden en si
+el freno es inmediato o tiene un plazo de gracia: se confirma con su soporte.
+En el tercer año, Talento sola gastaría las llamadas incluidas antes del día 7
+de cada mes, y el tope ahorraría unos 20 USD a cambio de arriesgar el panel. La
+comunidad ya comparte ese mismo cupo. Es una decisión de la fundadora antes
+de abrir («Lo que falta antes de construir», punto 14).
+
+**Cuánto cuesta Talento en el tercer año**, con supuestos que se miden antes
+de abrir: los programas de Cloudflare, la función, los datos que salen y el
+disco suman entre 30 y 70 USD al mes. Lo que mueve la cifra es el correo
+(entre 335 000 y 560 000 correos al mes, según cuántos se manden por
+postulación) y si cada persona que postula cuenta como «persona activa» de
+Supabase, que trae 100 000 al mes y cobra 0,00325 USD por cada una de más.
+Con todo, entre unos 64 y unos 740 USD al mes, según el proveedor de correo.
+
+**Google.** La herramienta que le avisa a Google de un aviso nuevo admite 200
+avisos al día y, desde el 16-oct-2026, Google ya no ofrece pedir más. En el
+tercer año llegan unos 250 avisos nuevos al día: se dan a conocer por el mapa
+del sitio, y esa herramienta queda para avisar los cierres.
+
+**El correo.** Gmail trata como remitente masivo a quien manda unos 5 000
+correos al día o más a sus cuentas, sumando todo `coddvisor.com` y sus
+subdominios, y desde noviembre de 2025 rechaza el correo de un remitente
+masivo que no cumple sus reglas (las firmas del dominio, la regla DMARC y la
+baja con un toque). Talento pone a todo Coddvisor en esa categoría.
+
+**Lo que se midió el 30-nov-2026**, en un Postgres de prueba en una
+computadora, sin red y sin el aislamiento por fila: un servidor de Supabase irá
+varias veces más lento, y las cifras se repiten allí antes de abrir.
+
+- **Buscar.** Con 150 000 avisos, buscar en un distrito tomó unos 2
+  milisegundos, y en todo el país, ordenado por lo más parecido, unos 17. Para
+  15 búsquedas por segundo, Postgres alcanza sin un buscador aparte. Hay que
+  enseñarle a ignorar las tildes: sin eso, quien escribe «panaderia» no
+  encuentra «panadería», y lo mismo con 7 de 15 oficios probados. Los títulos
+  se ordenan con un catálogo propio, con los nombres de todos los días,
+  ligado al Clasificador Nacional de
+  Ocupaciones (CNO 2015), que también junta «ingeniero» e «ingeniera».
+- **Espacio.** Unos 2,5 GB las postulaciones y 3,6 GB los eventos: con los
+  mensajes, el total del tercer año ronda los 8 a 10 GB. A eso se suman dos
+  cosas nuevas de esta página, estimadas y no medidas: la copia de lo enviado,
+  de medio a un kilobyte por postulación (2 a 4 GB), y las vistas, unos 2,4 GB
+  al año con el ritmo del tercer año. Con todo, entre 13 y 18 GB. El plan Pro
+  trae 8 GB de disco, y cada GB de más cuesta 0,125 USD al mes. Si
+  la copia pesa, se guarda una vez por versión del perfil y cada postulación
+  apunta a la suya.
+- **No hace falta partir las tablas por fecha** en el tercer año, y partirlas
+  rompería la clave única «una postulación por cuenta y aviso», porque Postgres
+  exige que esa clave incluya la fecha.
+- **El conteo de postulaciones del aviso no se guarda**: se cuenta con un
+  índice cuando se necesita. Con unas 30 por aviso, contar toma
+  microsegundos, y no hay una fila que todos quieran sumar a la vez.
+- **El ubigeo** es un catálogo con vigencia, porque el número de distritos
+  cambia según la fuente y la fecha.
+
+## Lo que cambió con la investigación
+
+El 30-nov-2026 se investigó a fondo cómo debe ser una bolsa de trabajo segura
+en el Perú, en cinco frentes: las estafas y la trata, la ley de datos
+personales, la ley laboral sobre los avisos, las tablas y la búsqueda, y la
+seguridad técnica. El informe es privado y vive fuera del repositorio, porque
+compara con otras plataformas. Lo que cambia en esta página:
+
+| Qué cambió | Por qué | Dónde está |
+|---|---|---|
+| El negocio ve la copia de lo que la persona envió, no su perfil de hoy | Es la prueba de cada entrega de datos que pide la ley, y quita el caso «¿y si editó su perfil?» | «La estructura de la plataforma», punto 2 |
+| Cada lectura de una postulación queda anotada, y el celular y el correo esperan a la entrevista | La ley pide registrar los accesos, y así se corta la cosecha de datos y el segundo paso de la estafa | Punto 2 y «Confianza y estafas» |
+| Tres permisos de la persona, plazos que corren solos y una promesa honesta al olvidar | La ley pide plazos y supresión, y una copia de respaldo no se borra al instante | Punto 2, «Lo que guarda la ley» |
+| La persona puede retirar su postulación | Retirarse es revocar su consentimiento, y la cifra de respuesta no debe castigar al negocio por eso | [talento-modulo-empleo.md](talento-modulo-empleo.md) |
+| El aviso no guarda su conteo de postulaciones | La puerta de postular no tiene negocio abierto y no puede escribir en el aviso | Punto 5 y la página del módulo |
+| Renovar no cambia la fecha de la primera publicación | Google pide la fecha original del aviso | La página del módulo |
+| El pago suma la semana, el bruto y las horas por semana | Para comparar con el mínimo sin errores | «El lugar y las opciones del aviso» |
+| El resumen de opiniones va en franjas, desde 5 | Cuando todos dicen lo mismo, la cifra exacta delata a cada uno | «Las calificaciones» |
+| **Al abrir no se suben archivos** | Un CV en PDF puede traer datos sensibles que nadie pidió, y un archivo ajeno pide un escáner y un dominio aparte que hoy no existen. Coddvisor arma el PDF desde lo que la persona envió al postular. Las fotos, cuando lleguen, solo en JPEG, PNG o WebP, rehechas y sin la ubicación | La página del módulo |
+| Las estafas se cortan por diseño, con revisión humana y un protocolo de trata | La falsa oferta de trabajo es la forma más común de captar víctimas de trata | «Confianza y estafas» |
+| La puerta propia necesita que la función reconozca cada llave | Sin eso, una llave propia no separa nada dentro del servicio | Punto 3 |
+
+Una segunda ronda, el mismo día, cerró con textos oficiales y documentación
+pública lo que se podía cerrar sin abogado ni sistema construido:
+
+- **Mostrar una postulación en pantalla ya es entregar datos.** La Autoridad
+  de protección de datos lo dijo en febrero de 2026 (Opinión Consultiva
+  001-2026-DGTAIPD): dar acceso dentro de una plataforma es transferencia,
+  sin importar la forma. Confirma el permiso en cada postulación.
+- **Talento probablemente no es una agencia de empleo**, si se limita a
+  difundir avisos de terceros; la pregunta fina va al abogado.
+- **Difundir un aviso discriminatorio puede multar también a quien lo
+  difunde**, no solo al negocio.
+- **Las cifras del mínimo** por semana y en medio tiempo, las de las prácticas
+  y la edad para el comercio.
+- **Los precios** de la función, el disco, las copias de respaldo (la promesa
+  al olvidar pasa a 7 días), el correo y confirmar el celular, y el riesgo del
+  tope de gasto de Supabase.
+- **El padrón de SUNAT**, el ubigeo y las ocupaciones: tamaños, fuentes y
+  cómo cambian.
 
 ## Lo que falta antes de construir
 
-1. **Aprobar esta página** y decidir si Talento entra antes o después de la
-   entrega 1 del primer alcance.
-2. **Que la vea un abogado.** Son las preguntas que la investigación no pudo
-   cerrar:
+En este orden. Lo que puede cambiar la estructura va primero.
+
+1. **Aprobar esta página y la del módulo**
+   ([talento-modulo-empleo.md](talento-modulo-empleo.md)), y decidir si
+   Talento entra antes o después de la entrega 1 del primer alcance.
+2. **Que la vea un abogado**, antes de escribir código. La primera pregunta va
+   primero porque es la única que puede cambiar la estructura: si Talento
+   tiene que operar con otra razón social, sus datos salen de la base de
+   Coddvisor («La estructura de la plataforma», punto 1). Son las preguntas
+   que la investigación no pudo cerrar:
    - ¿Una bolsa gratuita que solo publica avisos es una «agencia privada de
-     empleo», que debe inscribirse en el RENAPE (DS 020-2012-TR)? Por
-     prudencia, el diseño no selecciona ni recomienda candidatos a la empresa.
+     empleo», que debe inscribirse en el RENAPE (DS 020-2012-TR)? La página
+     del registro en el Ministerio de Trabajo reproduce una exclusión que
+     calza con Talento: no es agencia «aquella persona jurídica que se limita
+     a poner a disposición un espacio, en cualquier medio físico o virtual,
+     de manera gratuita u onerosa, para la difusión de avisos de terceros».
+     La pregunta para el abogado es si recibir y ordenar postulaciones dentro
+     de Talento sigue siendo «difusión», y en qué artículo está esa
+     exclusión. La exclusión habla de una persona jurídica: Talento abre a
+     nombre de la empresa de Coddvisor, nunca de una persona. Operar como
+     agencia sin registro es infracción muy grave
+     (reglamento de inspección, num. 31.1), y cobrar a quien busca empleo
+     también (num. 31.5, desde 2021). Por prudencia, el diseño no selecciona,
+     no recomienda ni ordena candidatos con inteligencia artificial: ordenar o
+     filtrar postulantes con IA es de «riesgo alto» (DS 115-2025-PCM, art.
+     24), con obligaciones que empiezan desde setiembre de 2027 según el
+     tamaño de la empresa. La prohibición de clasificar personas con un
+     resultado discriminatorio (art. 23) ya rige.
+   - Quién responde por qué dato: Coddvisor por el perfil y las alertas, y
+     cada negocio por las postulaciones que recibe, con Coddvisor como su
+     encargado para lo que hace dentro de Talento. Es una lectura de la ley,
+     no una regla escrita, y pide una cláusula de encargo en las condiciones
+     para negocios.
    - La inscripción del banco de datos de postulantes y el consentimiento
-     (Ley 29733 y su reglamento, DS 016-2024-JUS).
-   - La lista de frases que discriminan (Ley 26772 y sus cambios).
-   - El libro de reclamaciones de las plataformas digitales (Ley 32495). El
-     sitio ya tiene el suyo (`web/src/pages/libro-de-reclamaciones.astro`):
-     falta confirmar que alcanza a Talento.
-   - La edad mínima: en la primera versión, solo mayores de 18.
-   - El medio tiempo: si con 4 horas o más al día corresponde el sueldo
-     mínimo completo, y cómo se calcula el pago de los fines de semana.
+     (Ley 29733 y su reglamento, DS 016-2024-JUS): el formulario no tiene la
+     opción «postulantes», así que va como «Otros».
+   - La lista de frases que discriminan (Ley 26772 y sus cambios), y hasta
+     dónde responde Talento por un aviso que difunde. El reglamento de
+     inspección castiga como muy grave «la publicidad y realización, por
+     cualquier medio de difusión, de ofertas de empleo discriminatorias»
+     (num. 31.3), y la Ley 28806 (art. 32) alcanza también a quien no es el
+     empleador. Una microempresa de 5 trabajadores puede pagar unos S/ 10 849
+     por discriminar a un postulante (cálculo de la investigación con la
+     tabla del DS 008-2020-TR, si está inscrita como micro o pequeña
+     empresa; si no, el doble).
+   - El libro de reclamaciones de las plataformas digitales (Ley 32495).
+     Decidido el 30-nov-2026: Talento enlaza el libro del sitio
+     (`web/src/pages/libro-de-reclamaciones.astro`) desde cada pantalla, desde
+     el día en que abra a negocios, porque INDECOPI ya exigió el libro a un
+     portal que solo promocionaba servicios y el microempresario cuenta como
+     consumidor. El libro se arregla antes para mostrar siempre el RUC y
+     dejar adjuntar archivos, como pide el reglamento en proyecto (RM
+     244-2026-PCM). El abogado confirma si el reglamento final pide más.
+   - La edad mínima: decidido el 30-nov-2026, al abrir solo mayores de 18.
+     Falta confirmar la edad y la autorización para trabajar en comercio, si
+     algún día se abre a adolescentes.
+   - Los plazos de conservación de «Lo que guarda la ley», punto 2 de «La
+     estructura de la plataforma».
+   - El medio tiempo: el texto oficial de la regla de lo proporcional
+     (RM 091-92-TR), el mínimo por semana («El mínimo de ley en cada
+     opción») y cómo se paga el descanso semanal de quien cobra por día o por
+     hora.
    - Guardar el número de DNI para verificar al negocio: el texto del
      consentimiento y cuánto tiempo se guarda.
-   - Las prácticas: la jornada máxima de cada una, el tope de practicantes
-     por número de trabajadores y un convenio modelo.
+   - Las prácticas: la investigación encontró 6 horas al día y 30 a la
+     semana en las preprofesionales, y 8 y 48 en las profesionales, con la
+     subvención proporcional a esa jornada máxima (unas prácticas
+     profesionales de 40 horas pueden pagar S/ 1,025), sin tope de
+     practicantes y con los convenios modelo de la RM 069-2007-TR, que no se
+     leyeron. Falta su visto bueno.
+   - Cuánto tiempo ve el negocio la copia de una postulación después de
+     cerrarla («La estructura de la plataforma», punto 2, «Lo que guarda la
+     ley»).
 3. **Probar el prototipo** con cinco dueños y cinco personas que buscan
    trabajo. Pasa cuando una dueña publica sola en menos de 3 minutos y una
    persona postula sola desde el celular en menos de 2.
-4. **Verificar el RUC de verdad** con el padrón reducido de SUNAT, que es
-   gratis, y armar la cola de revisión del equipo para los negocios sin RUC.
-   Nada se contrata sin que el fundador lo pida.
-5. **Ordenar la relación con «Oportunidades»** de la comunidad
-   ([comunidad.md](comunidad.md)), que hoy incluye ofertas de trabajo. La
-   propuesta es que el trabajo viva en Talento, y que «Oportunidades» enlace
-   ahí.
-6. **Confirmar los plazos y topes** de la tabla de reglas.
-7. **Aprobar los planes y sus precios** después de probarlos con dueños, y
-   decidir cuántas publicaciones trae Coddvisor ERP.
-8. **Elegir con qué tipos se abre.** La recomendación: oficios y técnicos
-   primero, prácticas cuando el abogado confirme sus reglas, y profesionales
-   después.
+4. **Decidir dónde vive el padrón de SUNAT.** La propuesta lo descarga entero
+   cada día, gratis. El archivo comprimido pesaba unos 396 MB el
+   30-nov-2026 y se actualiza cada día, aunque SUNAT no lo promete por
+   escrito. Fuentes no oficiales le dan entre 11 y 14,5 millones de filas: se
+   confirma al descargarlo. Trae los nombres de los dueños de cada RUC 10,
+   que son datos personales. Cargarlo
+   cada día en la base donde trabajan los negocios la volvería pesada para el
+   ERP. Además, el ERP también va a preguntar si un RUC está activo y habido,
+   al vender con factura y al recibir una compra. Por eso se diseña una sola
+   vez, para los dos, en el paquete del Perú y no dentro de Talento. Nada se
+   contrata sin que la fundadora lo pida. Decidido el 30-nov-2026 **qué se
+   guarda**: de todos los RUC, el número, el estado, la condición, el ubigeo
+   y la fecha en que apareció por primera vez en el padrón (delata al RUC
+   creado ayer); la razón social y el domicilio fiscal, solo de las empresas
+   (RUC 20). Ningún nombre ni domicilio de una persona. Del negocio que se
+   verifica se guarda una foto de su fila en ese momento. Unos 1 GB. Un RUC
+   10 sigue siendo dato personal aunque no tenga el nombre, porque lleva el
+   DNI adentro: ese banco se inscribe igual.
+5. **Antes de la primera tabla con datos de personas, lo que pide la ley.**
+   Talento usa la cuenta de Coddvisor, y esa cuenta todavía no tiene su aviso
+   de privacidad ni sus condiciones del servicio
+   ([banco-de-datos-personales.md](banco-de-datos-personales.md), sección 9).
+   Sin ellos Talento no puede recibir su primer perfil real. Van antes: ese
+   aviso y esas condiciones, las condiciones para negocios con su cláusula de
+   encargo, el banco de postulantes inscrito, el procedimiento de 48 horas si
+   se filtran datos y el protocolo de trata («Confianza y estafas»). Con la
+   base fuera del país, la directiva del oficial de datos personales
+   (R.D. 100-2025-JUS/DGTAIPD) cuenta el volumen como alto desde unas 10 000
+   personas: Coddvisor tiene que nombrar uno, con la fecha que le toque por
+   su tamaño (para una microempresa, el 30-nov-2028). También
+   la llave de trabajos de fondo (`trabajos`), que hoy no existe: sin ella, la
+   postulación sin respuesta no se cierra con su mensaje y lo que vence no se
+   anonimiza ([talento-modulo-empleo.md](talento-modulo-empleo.md), «Lo que
+   necesita antes de abrir»).
+   Después, **la base de `empleo`**: el esquema, sus tablas y sus puertas, en
+   migraciones que solo agregan, con los cambios de reglas del punto 2 («Lo
+   público de un negocio es nuevo para la base»). Las puertas que unen un
+   negocio con el banco de postulantes pasan por una revisión independiente,
+   con casos adversos, antes de darlas por listas.
+6. **El alta desde Talento.** Hoy Supabase deja crear una cuenta solo con
+   Google, y solo si viene de «Abra su negocio» o de «Entrar a la comunidad»
+   (`control.alta_permitida`). Talento necesita lo mismo que hizo la comunidad
+   en su etapa 1: su propio origen, su permiso de alta, la prueba de que es
+   una persona y sus cupos.
+7. **El servicio**: las rutas de Talento y sus páginas públicas, con los datos
+   de oferta de empleo que lee Google, armadas como las de la comunidad.
+8. **La puerta `coddvisor-talento`**, publicada desde GitHub Actions con su
+   flujo de despliegue y su comprobación. Desde ese día el prototipo deja de
+   subirse a mano.
+9. **La cola del equipo, el tercer lado de la bolsa.** Supongamos que en el
+   tercer año llegan 500 negocios nuevos al mes (uno de cada diez de los
+   5 000 que publican). Desde el primer día, el equipo revisa el primer aviso
+   de cada negocio nuevo (ya publicado), los avisos que esperan «en
+   revisión», los negocios cuyo cargo de apoyo pasa siempre por el equipo
+   ([talento-negocio.md](talento-negocio.md)) y los reportes («Confianza y
+   estafas»). Los primeros avisos son
+   unas 23 revisiones por día hábil: unas dos horas diarias con 5 minutos
+   cada una. Cuando se abran los negocios sin RUC, si son la mitad, suman 250
+   verificaciones al mes, unas 11 por día hábil: con 6 minutos cada una, más
+   de una hora. En total, unas tres horas diarias de una persona, sin contar
+   los reportes ni los avisos en revisión. Falta decidir quién la atiende y
+   con qué pantallas. También falta algo que es nuevo: cómo se autoriza a una persona
+   del equipo a trabajar fuera de un negocio, porque hoy el soporte entra a un
+   negocio solo para leer y el acceso de emergencia no existe
+   (02-base-de-datos.md).
+10. **Sumar personas al equipo del negocio.** Los 3 o 10 revisores de los
+    planes, y «sumar a su equipo» a quien se contrata, usan
+    `identidad.invitar`. Esa puerta pide antes la fase 2 del segundo paso
+    para lo grave (02-base-de-datos.md). Hasta entonces revisa postulantes
+    solo el dueño, que es lo que trae el plan gratis.
+11. **Cómo se confirma el celular del negocio.** Decidido el 30-nov-2026,
+    por la vía casi gratuita. El dueño toca un botón, su WhatsApp abre un
+    mensaje ya escrito con un código de esa sesión y lo envía al número de
+    Coddvisor; el servicio compara el número que llega con el que escribió
+    el negocio, y la confirmación aparece en la página, sin responder por
+    WhatsApp. Meta no cobra lo que la persona envía. El mensaje nunca lleva
+    el RUC, porque un RUC 10 lleva el DNI y las reglas de WhatsApp prohíben
+    pedir números de documentos. Quien no tiene WhatsApp recibe un SMS por
+    el servicio de Google (0,10 USD cada uno, con 10 gratis al día; solo a
+    números del Perú y con un tope de gasto diario). Si eso falla, revisa el
+    equipo. Con 500 negocios al mes cuesta unos 3 a 8 USD, la línea de
+    Coddvisor. El celular confirmado se guarda en una tabla de Talento ligada
+    al RUC, no en el teléfono de la cuenta, para que el dueño y su encargada
+    puedan confirmar el mismo número. Falta: una cuenta de Google con tarjeta
+    para el SMS (se contrata solo si la fundadora lo pide), y medir cada
+    semana cuántos mensajes llegan sin número, por los nombres de usuario de
+    WhatsApp: si pasan del 5 %, se suma el código que manda Coddvisor, que
+    necesita a la empresa verificada por Meta.
+12. **Abrir por partes.** Primero oficios y técnicos, con negocios con RUC,
+    que se verifican solos. Después, los negocios sin RUC, cuando la cola del
+    equipo esté lista (decidido el 30-nov-2026). Las prácticas, cuando el abogado
+    confirme sus reglas, y los profesionales, al final. El día en que abra,
+    el menú del sitio suma «Coddvisor Talento» (`web/src/datos/navegacion.ts`).
+13. **Ordenar la relación con «Oportunidades»** de la comunidad
+    ([comunidad.md](comunidad.md)), que hoy incluye ofertas de trabajo. La
+    propuesta es que el trabajo viva en Talento, y que «Oportunidades» enlace
+    ahí.
+14. **Confirmar los plazos y topes** de la tabla de reglas, y los nuevos:
+    cuánto vale el último padrón bueno y cuántas personas que se traban al
+    entrar deciden el celular. Y **el tope de gasto de Supabase** («Los
+    números»): el 30-nov-2026 la fundadora decidió dejarlo como está,
+    encendido. Se vuelve a decidir antes de abrir, y la investigación
+    recomienda apagarlo solo con tres cosas puestas: un tope diario de
+    pedidos de Talento contado en su puerta (al llenarse, Talento sirve solo
+    lo guardado y el panel sigue), una alerta diaria que compare lo que pasó
+    por la puerta con lo que cuenta Supabase, y un presupuesto escrito. El
+    freno por IP solo no pone techo: cien direcciones durante una semana
+    costarían entre 1 900 y 4 100 USD. Y la función se puede llamar directo
+    en su dirección de Supabase, sin pasar por Cloudflare: responde 403,
+    pero igual se cobra. El tope de gasto tendrá que salir de todos modos,
+    porque en el tercer año el disco del ERP solo pasa los 8 GB incluidos.
+    Como la comunidad comparte ese cupo, la decisión vale también para
+    ella.
+15. **Aprobar los planes y sus precios** después de probarlos con dueños, y
+    decidir cuántas publicaciones trae Coddvisor ERP.
+16. **Las diez decisiones del 30-nov-2026**, que la fundadora revisó una por
+    una después de investigarlas a fondo:
+
+    | Decisión | Qué se decidió |
+    |---|---|
+    | El tope de gasto de Supabase | Queda como está, encendido; se decide antes de abrir (punto 14) |
+    | A nombre de quién opera Talento | Solo de la empresa ya inscrita, nunca de una persona ni de una empresa en trámite |
+    | Cómo se avisa | Lo menos posible y solo lo que sirve: los avisos dentro de la aplicación, las notificaciones del celular (gratis en Android y en iPhone) y un correo mínimo por Amazon SES, para la constancia de la entrevista y del resultado, los avisos que obliga la ley y quien no acepta las notificaciones. Sin WhatsApp pagado: la invitación a entrevista y el recordatorio al negocio van por notificación y por correo. Para crecer sin costo: compartir cada aviso por WhatsApp, un cartel con QR para la vitrina, Google para empleos y un canal de WhatsApp con un resumen publicado a mano (punto 17) |
+    | El celular del negocio | WhatsApp que envía el dueño, SMS de Google si no tiene, y el equipo como último recurso (punto 11) |
+    | Los datos personales | Un contacto y un suplente desde que Talento abra, sin llamarlos «Oficial» hasta que la ley lo pida y tengan la formación acreditada |
+    | La copia continua de la base | No por Talento; con 7 días cuando pague el primer cliente del ERP, y «a más tardar en 8 días» en la promesa al olvidar |
+    | Qué se guarda del padrón | Lo mínimo, sin nombres ni domicilios de personas (punto 4) |
+    | La línea de representante legal | No se muestra; el cotejo se usa por dentro («Verificación del negocio») |
+    | El libro de reclamaciones | Se enlaza desde que Talento abra a negocios, con el libro arreglado (punto 2) |
+    | El registro de postulantes de cada negocio | Talento le da el texto listo y le avisa con su primera postulación y a los 30 días, guardando la fecha de cada aviso, sin bloquear la publicación. Las condiciones para negocios llevan la cláusula de encargo, y Coddvisor avisa antes de cambiar un proveedor que toque postulaciones |
+17. **Talento será una aplicación para Android y iPhone**, como dijo la
+    fundadora el 30-nov-2026 al decidir cómo se avisa. Lo que eso implica, y
+    se decide antes de construir:
+    - **Las notificaciones del celular son gratis** en las dos (los servicios
+      de Google y de Apple no cobran por mensaje), y en el iPhone llegan sin
+      que la persona tenga que agregar nada a su pantalla. Igual piden
+      permiso: se pide después de la primera postulación o del primer aviso,
+      nunca al abrir, y cada propósito lleva su propio permiso (DS
+      016-2024-JUS).
+    - **Las tiendas cobran y piden la empresa.** Publicar en la tienda de
+      Apple cuesta 99 USD al año y en la de Google, 25 USD una sola vez; las
+      dos piden, para una empresa, su número de registro internacional
+      (D-U-N-S). Encaja con que Talento opere solo a nombre de la empresa
+      inscrita. Cifras por confirmar al registrarse; nada se contrata sin que
+      la fundadora lo pida.
+    - **Las tiendas tienen sus reglas**: borrar la cuenta desde la misma
+      aplicación, declarar qué datos se recogen y pasar su revisión antes de
+      cada versión.
+    - **Las páginas web siguen haciendo falta.** Google para empleos lee
+      páginas, y quien recibe un aviso compartido por WhatsApp tiene que
+      poder verlo sin instalar nada. La aplicación y las páginas usan el
+      mismo servicio y la misma base.
+    - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
+      a fondo: **las mismas páginas web, envueltas en una aplicación de
+      Android y otra de iPhone** (con Capacitor, una herramienta que pone
+      una página dentro de una aplicación con acceso a las notificaciones y
+      al almacenamiento del celular). Las pantallas se hacen una sola vez
+      para la web y las dos aplicaciones, y la misma forma sirve después
+      para la caja: así se cierra para las dos la elección que la
+      arquitectura de Coddvisor dejó abierta
+      (`arquitectura/research_notes/Arquitectura fundacional de
+      Coddvisor/consistencia.md`, vacío 5). Se descartó hacer una
+      aplicación aparte para celular, porque cada pantalla de Talento se
+      haría dos veces: la web hace falta igual. Se descartó también la
+      página instalable sola, porque en el iPhone no recibe notificaciones
+      salvo que la persona la agregue a su pantalla, y no imprime por
+      Bluetooth. **Se rompe si**, en un celular barato (Galaxy A07 o A16),
+      la aplicación tarda más de lo que pide la regla EX-20, o si Apple la
+      rechaza por parecer solo una web (su regla 4.2). Antes de construir se
+      prueba en ese celular: la página en Chrome, la misma envuelta, y dos
+      impresoras térmicas, una solo de Bluetooth clásico y otra que también
+      habla con el iPhone. Esa prueba pide comprar el celular y las
+      impresoras: se hace cuando la fundadora lo pida.
+    - **Ver un aviso y postular nunca exigen instalar**, ni entrar antes de
+      ver el sueldo. La aplicación se ofrece después de la primera
+      postulación, para recibir las notificaciones. Una pantalla de «ábralo
+      en la aplicación» sacaría a Talento de Google para empleos y sumaría
+      pasos a quien llega desde un enlace de WhatsApp. Los enlaces abren la
+      aplicación si está instalada, y si no, la misma página.
+    - **La aplicación no vende nada**, decidido el 30-nov-2026. Los planes y
+      los avisos extra se contratan solo en la web de Coddvisor, y la
+      aplicación lo dice en una línea, sin botón ni enlace para pagar: en el
+      Perú, ninguna de las dos tiendas deja enlazar a un pago fuera, y
+      vender dentro cuesta 15 % de comisión en las dos. Si Apple objeta
+      incluso esa línea, en el iPhone se quita, y el negocio publica sus
+      avisos pagados desde la web.
+    - **En el iPhone hay que ofrecer «Iniciar sesión con Apple»** si la
+      aplicación deja entrar con Google (regla 4.8 de Apple). Se suma también
+      en la web, para que quien entró con Apple en su iPhone pueda entrar
+      igual desde una computadora. Eso abre el punto 18.
+    - **Las cuentas de las tiendas se abren a nombre de la empresa**, cuando
+      esté inscrita y tenga su número D-U-N-S (gratis; Apple dice unos 7
+      días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
+      nombre, y en Google la dirección, de una persona como vendedora. Son
+      dos fichas, una de Talento y otra de la caja, hechas con la misma
+      envoltura: si Apple rechaza una, la otra sigue. Como las cuentas
+      llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
+      primero en la web, y las aplicaciones llegan cuando estén aprobadas.
+    - **Lo que muestra una notificación con el celular bloqueado** no junta
+      el nombre de quien postula con su sueldo ni con el negocio: cualquiera
+      que mire la pantalla lo vería.
+    - **La impresora que recomiende Coddvisor para la caja** pesa tanto como
+      la técnica: una que solo usa Bluetooth clásico no funciona con el
+      iPhone, se construya como se construya.
+    - **La meta que mide si los avisos sirven**: que al menos 6 de cada 10
+      postulaciones reciban una respuesta de una persona antes del cierre
+      automático, que no cuenta como respuesta. Se mide con totales de las
+      tablas de Talento, sin rastreadores de terceros ni píxeles en el correo.
+    - **La regla pública contra las copias falsas**, repetida en la
+      aplicación, el canal y cada correo: «Coddvisor Talento nunca le pide
+      dinero ni le escribe primero por WhatsApp».
+18. **Una persona, una sola cuenta, aunque entre de dos formas.** Hoy cada
+    cuenta de Coddvisor se reconoce por un solo identificador del proveedor
+    de cuentas (`control.cuenta.proveedor_cuenta_id`, único). Con «Iniciar
+    sesión con Apple», quien entró con Google en la web y después entra con
+    Apple en su iPhone, eligiendo ocultar su correo, quedaría con dos
+    cuentas: dos perfiles, dos historias de postulaciones y dos lugares que
+    olvidar, contra lo que promete «La estructura de la plataforma», punto 2.
+    Antes de construir hay que decidir cómo se une una segunda forma de
+    entrar a la misma cuenta (por ejemplo, pedir que la persona entre con
+    la primera para sumar la segunda) y comprobar qué permite Supabase. Es
+    un cambio del modelo de identidad, que se propone aparte, con su
+    revisión independiente.
