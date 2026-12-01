@@ -781,9 +781,13 @@ Sale de: [Cómo calcular el IGV](https://www.coddvisor.com/herramientas/igv/),
 verificada el 29-nov-2026. Ley 31556, art. 2.4 para la vinculación, modificada
 por la Ley 32219; D.S. 237-2022-EF, art. 7, y D.S. 008-2008-TR, art. 4, para qué
 es estar vinculado; la tasa especial termina el 31-dic-2027. Revísela con su
-contador.  ### Inventario y compras (`inventario`)  Qué tiene, qué se vende, qué
-comprar y a quién. Su única guía es de ropa, así que estas preguntas son de
-tiendas de ropa. El inventario de una bodega va en «Los huecos».
+contador.
+
+### Inventario y compras (`inventario`)
+
+Qué tiene, qué se vende, qué comprar y a quién. Su única guía es de ropa, así
+que estas preguntas son de tiendas de ropa. El inventario de una bodega va en
+«Los huecos».
 
 #### inventario-01 «En mi tienda de ropa siempre se me acaba la talla M y me sobran las XL. ¿Cómo reparto mi pedido entre tallas?»
 

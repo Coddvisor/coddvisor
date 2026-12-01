@@ -38,5 +38,6 @@
   "20261129230000_comunidad_lo_quitado_de_una_guia.sql": "7755e5d1d89a06240aacec5854f221e9130007f34382447c1c26d50dcc276056",
   "20261130010000_comunidad_tres_correcciones_de_sunat.sql": "82b9cd9408c692a58ea69df7c7893e831418193a8e2524af21704feee84eb483",
   "20261130200000_comunidad_seguir_y_avisos.sql": "0416047b457f60868529c31a03c2930b0e8982574da25a16084edc89cab9cc8c",
-  "20261130200100_paquete_peru_zona_horaria.sql": "0be0b824fe5b0b03c207b0739a847e4c7bad8b829552554f780ae284a0d31f1c"
+  "20261130200100_paquete_peru_zona_horaria.sql": "0be0b824fe5b0b03c207b0739a847e4c7bad8b829552554f780ae284a0d31f1c",
+  "20261201000000_comunidad_sunat_10_sin_el_titulo_pegado.sql": "ff85de917ffe83e1fdfb1e80b13c6de2f71ef796e53faf0d4f781756bbaace09"
 }
