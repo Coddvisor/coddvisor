@@ -457,6 +457,14 @@ function quitarLasCookiesAjenas(encabezados: Headers, direccion: string): void {
 }
 
 const S_MAXAGE = /(?:^|,)\s*s-maxage=(\d+)/i;
+
+/**
+ * La marca de una página que se guarda, y de la que sale de lo guardado: Cloudflare
+ * la guarda hasta tantos segundos (s-maxage, nunca más que el tope), y el navegador
+ * no la guarda (max-age=0).
+ */
+const marcaDeLoGuardado = (segundos: number): string =>
+  `public, max-age=0, s-maxage=${String(Math.min(segundos, LIMITES_DEL_REPARTIDOR.guardarComoMuchoS))}`;
 // Lo que una caché compartida no puede guardar, o no puede servir sin volver a
 // preguntarle a la función (no-cache): el Worker no vuelve a preguntar.
 const NO_SE_GUARDA = /(?:^|,)\s*(?:private|no-store|no-cache)\b/i;
@@ -495,6 +503,15 @@ async function buscarLoGuardado(guardado: Guardado, clave: Request, anotar: (men
 function deLoGuardado(guardada: Response, metodo: string): Response {
   const salida = deLaComunidad(new Response(metodo === "HEAD" ? null : guardada.body, guardada));
   salida.headers.set(ENCABEZADOS.guardada, SALIO_DE_LO_GUARDADO);
+  // Medido el 30-nov-2026 en lo que recibe el navegador: lo que sale de lo guardado
+  // llega con el «Browser Cache TTL» de la zona en max-age (4 horas), y la primera
+  // respuesta, que no pasa por lo guardado, sale como la marcó la función. Se
+  // deduce (Cloudflare no lo documenta) que la zona lo pone en lo que devuelve
+  // cache.match: entonces aquí se puede reponer, y lo confirma «Comprobar». El
+  // navegador recibe siempre max-age=0, como la primera, sin depender de un ajuste
+  // de la zona: si guardara la página, lo retirado seguiría a la vista.
+  const marca = S_MAXAGE.exec(guardada.headers.get("cache-control") ?? "");
+  salida.headers.set("cache-control", marcaDeLoGuardado(marca === null ? LIMITES_DEL_REPARTIDOR.guardarComoMuchoS : Number(marca[1])));
   return salida;
 }
 
@@ -609,7 +626,7 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   const segundos = guardado === undefined ? 0 : segundosParaGuardar(pagina);
   if (segundos > 0 && guardado !== undefined) {
     const paraGuardar = esHead ? pagina : pagina.clone();
-    paraGuardar.headers.set("cache-control", `public, max-age=0, s-maxage=${String(segundos)}`);
+    paraGuardar.headers.set("cache-control", marcaDeLoGuardado(segundos));
     // Con el contexto del Worker, la persona recibe su página sin esperar a que termine de guardarse.
     if (opciones.contexto === undefined) await guardar(guardado, clave, paraGuardar, opciones.anotar);
     else opciones.contexto.waitUntil(guardar(guardado, clave, paraGuardar, opciones.anotar));
