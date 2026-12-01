@@ -2,11 +2,9 @@
 
 Estado: **aprobada**. Se unió en Coddvisor/coddvisor#184 el 30-nov-2026, y la
 fundadora decidió el 1-dic-2026 las seis decisiones de la sección 2: el camino
-1 en cinco, y uno propio en la quinta. Queda un valor por decidir, qué viene
-marcado por defecto en la quinta, que es un hueco con nombre
-(`firma_por_defecto_en_espacios_de_rubro_y_region`). El cambio de reglas de la
-sección 21 lo vuelve a ver la fundadora en cada solicitud de código que lo
-aplica. No es código, migración ni contratación.
+1 en cinco, y uno propio en la quinta, sin nada marcado por defecto. El cambio
+de reglas de la sección 21 lo vuelve a ver la fundadora en cada solicitud de
+código que lo aplica. No es código, migración ni contratación.
 
 Sigue a [comunidad-etapa-1.md](comunidad-etapa-1.md), que puso esta etapa en
 la fila 4 de «Las ocho etapas», a [comunidad-etapa-2.md](comunidad-etapa-2.md)
@@ -93,7 +91,7 @@ coordina la comunidad.
 | 2. ¿Qué entra para abrir? | **Solo lo esencial.** «Oportunidades», los enlaces y el formato de la experiencia con un proveedor van después (camino 1) |
 | 3. Los primeros guardianes | **Entre 3 y 7, de afuera de Coddvisor** (camino 1) |
 | 4. Cerrar rápido si algo sale mal | **Un freno de emergencia que solo cierra** (camino 1) |
-| 5. Firmar en los espacios de rubro y de región | **Un camino propio: la persona elige si publica con su nombre o sin él.** Si con su nombre queda reconocible, la pantalla se lo advierte. Sin firma sigue sin nombrarse a nadie, tampoco a un proveedor. Qué viene marcado por defecto, lo decide aparte |
+| 5. Firmar en los espacios de rubro y de región | **Un camino propio: la persona elige si publica con su nombre o sin él.** Si con su nombre queda reconocible, la pantalla se lo advierte. Sin firma sigue sin nombrarse a nadie, tampoco a un proveedor. **No viene nada marcado**: la persona elige antes de publicar, y sin elegir no puede publicar |
 | 6. El formulario de las guías | **El botón lleva a una página de la comunidad, sin cuenta** (camino 1) |
 
 ## Lo que había antes
@@ -173,8 +171,7 @@ entra para abrir.
 
 Seis decisiones. En cada una, el camino recomendado va primero. **La fundadora
 las decidió el 1-dic-2026**: el camino 1 en cinco, y uno propio en la quinta,
-que se diseña abajo. Queda un valor por decidir: qué viene marcado por defecto
-en la quinta.
+que se diseña abajo, sin nada marcado por defecto.
 
 ### Decisión 1. ¿A nombre de quién se abre para escribir?
 
@@ -387,11 +384,13 @@ nombre o sin él.** Se diseña así:
   el pedido diga que el aviso se mostró.
 - **Lo firmado en un tema con su segundo espacio de rubro** pasa por el mismo
   aviso: también une su nombre con el rubro.
-- **Lo que viene marcado por defecto**, con nombre o sin él, es un ajuste por
-  país, `firma_por_defecto_en_espacios_de_rubro_y_region`. Lo decide la
-  fundadora, y hasta entonces es un hueco con nombre: sin su valor, publicar en
-  esos espacios falla, como todo ajuste que falta (aprendizaje 12), y la
-  solicitud que lo construye no se une.
+- **No viene nada marcado** (decisión de la fundadora del 1-dic-2026). Antes
+  de publicar en un espacio de rubro o de región, la persona toca ella misma
+  «Con mi nombre» o «Sin mi nombre». Si toca «Publicar» sin elegir, la pantalla
+  le dice «Elija si lo publica con su nombre o sin él» y no publica. Así nadie
+  queda con su nombre, ni sin él, por no haber mirado. La puerta que publica
+  en esos espacios exige que el pedido traiga la elección: no tiene un valor
+  que poner si falta.
 - **Las páginas siguen callando su negocio** donde un espacio dice lo que su
   descripción no dice, como ya hacen desde la etapa 2 (sección 22).
 
@@ -599,7 +598,7 @@ solicitud, punto por punto. Si falta uno, la solicitud no se une.
 | 9 | `nucleo.parametro_legal` con la UIT y la remuneración mínima, revisadas | Una sesión; visto bueno de Dante | Formidable, mejora 5 |
 | 10 | En Supabase, la vuelta de Google a `comunidad.coddvisor.com`; en Turnstile, el dominio | La fundadora | Etapa 2, sección 20, pasos 3 y 4 |
 | 11 | Respondidas en `/equipo/` las preguntas de las guías que pidieron aviso por correo | El equipo | Etapa 1, «El día que abre la comunidad» |
-| 12 | El valor de `firma_por_defecto_en_espacios_de_rubro_y_region` (las seis decisiones ya están) | La fundadora | Decisión 5 |
+| 12 | Las seis decisiones de la sección 2 (ya están, desde el 1-dic-2026) | La fundadora | |
 | 13 | Las solicitudes de código de la sección 25, unidas y con su revisión independiente | Las sesiones | |
 
 ## 5. Los frenos al escribir
@@ -1291,7 +1290,7 @@ Con la decisión 6, «Haga su pregunta» lleva a `comunidad.coddvisor.com/pregun
 | Un guardián que es del personal | Dar el rol del personal revoca el nombramiento en la misma transacción, y el cálculo del nivel lo excluye | La puerta y la base |
 | Una cuenta en el repositorio público como guardián o personal | Las migraciones cargan la huella de un código, no la cuenta | La revisión de la solicitud |
 | Algo firmado en un espacio de rubro o de región que deja reconocible a su autora, sin que haya visto el aviso | La puerta que publica vuelve a calcular y, si da reconocible, exige que el pedido diga que el aviso se mostró | La puerta, con su prueba |
-| Publicar en un espacio de rubro o de región sin el ajuste de lo marcado por defecto | La puerta falla si falta el ajuste | La base (aprendizaje 12) |
+| Publicar en un espacio de rubro o de región sin que la persona haya elegido con su nombre o sin él | La puerta exige la elección en el pedido firmado, y no tiene un valor que poner si falta | La puerta, con su prueba |
 | Más nombramientos vigentes que el tope | La puerta traba el país y cuenta antes de nombrar | La puerta |
 | Una decisión de la cola sobre algo que ya se decidió | La puerta traba la raíz del hilo y revisa el estado | La puerta, con su prueba de dos conexiones |
 | Restaurar lo que salió para siempre | Restaurar solo lee `comunidad.texto_oculto`; lo de `comunidad.texto_retirado` no vuelve (CV332) | La base |
@@ -1343,7 +1342,6 @@ están en la sección 6 y las consecuencias en la 12.
 | `horas_para_que_responda_el_equipo` | 24 | Mayor que el aviso de 12 horas de la etapa 3 |
 | `meses_de_bloqueo` | 66 | Lo retirado, desde que salió de circulación; el lazo de lo sin firma de quien pidió que la olviden, desde que se publicó |
 | `preguntas_de_guia_por_dia` | 20 | Topes del formulario de las guías, como hoy en el sitio (por confirmar el número del sitio), y uno por IP |
-| `firma_por_defecto_en_espacios_de_rubro_y_region` | **Por decidir** | Qué viene marcado al publicar en esos espacios: con nombre o sin él (decisión 5). Sin su valor, publicar ahí falla |
 
 ## 19. Para crecer
 
@@ -1925,8 +1923,8 @@ pueden ir en paralelo con él.
 6. **El formulario de las guías en la comunidad**, con su origen nuevo en
    `comunidad.aporte`, y su enlace en el sitio, con el ajuste del sitio
    apagado. Lleva también la decisión 5: elegir con su nombre o sin él en los
-   espacios de rubro y de región, el aviso de si queda reconocible y el ajuste
-   de lo marcado por defecto, que tiene que tener su valor antes de unirla.
+   espacios de rubro y de región, sin nada marcado, y el aviso de si queda
+   reconocible.
 7. **Los textos de la versión 1**: las normas, los términos, el aviso de
    privacidad de la comunidad y los textos de pantalla, con los cambios de la
    sección 21 y el visto bueno de Dante; y la carga de la UIT y de la
