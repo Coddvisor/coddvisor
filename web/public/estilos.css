@@ -510,17 +510,17 @@ html:not(.js) form[data-form] { display:none; }
 .nos-gato-vis svg { width:56%; height:auto; }
 @media (max-width:620px) { .nos-gato-in { grid-template-columns:minmax(0, 1fr); gap:24px; } .nos-gato-vis { max-width:140px; border-radius:22px; } }
 
-/* El equipo (Nosotros): las mismas tarjetas de .promesas, con foto 4:5 arriba. */
+/* El equipo (Nosotros): tarjeta de .promesas con la foto en círculo (aro ámbar) sobre nombre y cargo.
+   Para un organigrama: la misma foto en fila pequeña (72 px, círculo a la izquierda, sin descripción). */
 .nos-equipo { padding:var(--pad-sec) 0 0; }
 .personas { margin-top:44px; list-style:none; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:20px; }
-.persona { min-width:0; overflow:hidden; border-radius:22px; background:var(--tarjeta); border:2px solid var(--borde); border-bottom-width:5px; }
-.persona img { display:block; width:100%; height:auto; aspect-ratio:4 / 5; object-fit:cover; background:var(--superficie); }
-.persona-tx { padding:18px 20px 22px; }
+.persona { min-width:0; text-align:center; padding:28px 20px 26px; border-radius:22px; background:var(--tarjeta); border:2px solid var(--borde); border-bottom-width:5px; }
+.persona img { display:block; width:132px; height:132px; margin:0 auto 18px; border-radius:50%; object-fit:cover; object-position:50% 12%; border:3px solid var(--tarjeta); box-shadow:0 0 0 3px var(--ambar); background:var(--superficie); }
 .persona h3 { font-size:20px; line-height:1.2; letter-spacing:-.01em; font-weight:700; }
 .persona-cargo { margin-top:4px; font-size:15px; font-weight:600; color:var(--ambar-tostado); }
 .persona-tx p:last-child { margin-top:10px; font-size:15px; line-height:1.5; color:var(--texto-2); }
 @media (max-width:980px) { .personas { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-@media (max-width:420px) { .personas { gap:12px; } .persona-tx { padding:14px 14px 18px; } .persona h3 { font-size:17px; } .persona-cargo, .persona-tx p:last-child { font-size:14px; } }
+@media (max-width:420px) { .personas { gap:12px; } .persona { padding:20px 12px 20px; } .persona img { width:96px; height:96px; margin-bottom:14px; } .persona h3 { font-size:17px; } .persona-cargo, .persona-tx p:last-child { font-size:14px; } }
 
 /* ---------- Herramientas gratis ----------
    Hoja de trabajo a la izquierda y resultado a la derecha (lo acompaña al bajar). En celular, el

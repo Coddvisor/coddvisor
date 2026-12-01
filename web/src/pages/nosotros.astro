@@ -54,7 +54,7 @@ import { personas } from '../datos/personas';
     <ul class="personas">
       {personas.map((p, i) => (
         <li class="persona" data-aparece style={`--d:${i * 0.08}s`}>
-          <img src={`/personas/${p.foto}`} alt={`Foto de ${p.nombre}`} width="480" height="600" loading="lazy" decoding="async" />
+          <img src={`/personas/${p.foto}`} alt={`Foto de ${p.nombre}`} width="132" height="132" loading="lazy" decoding="async" />
           <div class="persona-tx">
             <h3>{p.nombre}</h3>
             <p class="persona-cargo">{p.cargo}</p>
