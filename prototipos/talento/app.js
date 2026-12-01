@@ -422,6 +422,15 @@
     return { html: html, montar: function () { A.marcarLeidos(cid, nuevos); pintarCampana(); } };
   }
 
+  // El pie, oscuro como el del sitio. Lleva el libro de reclamaciones, que la ley pide con un enlace visible
+  // y permanente en toda página donde se venda por internet (talento-terminos-privacidad-y-libro.md).
+  function pie() {
+    return '<footer class="pie" data-tema="oscuro"><div class="pie-franja" aria-hidden="true"></div><div class="pie-dentro">' +
+      '<div class="pie-marca"><img src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="" width="40" height="40"><div><strong>Coddvisor Talento</strong><p>' + h(D.pie.frase) + '</p></div></div>' +
+      '<nav aria-label="Enlaces de Coddvisor"><ul>' + D.pie.enlaces.map(function (x) {
+        return '<li><a href="' + h(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.texto) + '</a></li>';
+      }).join('') + '</ul></nav></div></footer>';
+  }
   function cabecera() {
     var s = sesion();
     var derecha;
@@ -433,8 +442,8 @@
     } else {
       derecha = '<a class="boton-texto" href="#/entrar/postulante">Entrar</a><a class="boton-3" href="#/entrar/empresa">Publicar gratis</a>';
     }
-    return '<header class="cabecera"><div class="cabecera-dentro">' +
-      '<a class="marca" href="#/sitio" title="Ir al sitio de Coddvisor"><picture><source srcset="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" media="(prefers-color-scheme: dark)"><img src="../../marca/logo/coddvisor-logotipo-horizontal.svg" alt="Coddvisor"></picture></a>' +
+    return '<header class="cabecera" data-tema="oscuro"><div class="cabecera-dentro">' +
+      '<a class="marca" href="#/sitio" title="Ir al sitio de Coddvisor"><img src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></a>' +
       '<a class="marca" href="#/"><span class="pildora-producto">Talento</span></a>' +
       '<nav class="cabecera-acciones" aria-label="Cuenta">' + derecha + '</nav></div></header>';
   }
@@ -1714,7 +1723,7 @@
           var monto = Math.round((pl.precioMensual - actual.precioMensual) * dias / P.diasDelPlanPagado);
           boton = '<button class="boton-2 ancho" type="button" data-accion="plan" data-plan="' + pl.clave + '">Subir hoy por ' + h(dinero.format(monto)) + '</button><p class="nota" style="margin:0">Paga solo la diferencia por los ' + dias + ' días que le quedan.</p>';
         } else boton = '<button class="boton-3 ancho" type="button" data-accion="plan" data-plan="' + pl.clave + '"' + (siguiente ? ' disabled' : '') + '>Elegir desde el ' + h(fecha(ciclo.hasta)) + '</button>';
-        return '<section class="tarjeta plan' + (pl.clave === recomendado ? ' plan-recomendado' : '') + (esActual ? ' plan-actual' : '') + '">' +
+        return '<section class="tarjeta plan' + (pl.clave === recomendado ? ' plan-recomendado' : '') + (esActual ? ' plan-actual' : '') + '"' + (pl.clave === recomendado ? ' data-tema="oscuro"' : '') + '>' +
           (pl.clave === recomendado ? '<span class="etiqueta etiqueta-marca">El más elegido para contratar cada mes</span>' : '') +
           '<h2>' + h(pl.nombre) + '</h2><p class="precio"><span class="cifra">' + (pl.precioMensual ? h(dinero.format(pl.precioMensual)) : 'S/ 0') + '</span> <small>' + (pl.precioMensual ? 'por ' + P.diasDelPlanPagado + ' días' : 'siempre') + '</small></p>' +
           '<p class="nota" style="margin:0">' + (pl.precioMensual ? h(soles2(porPublicacion)) + ' por publicación. Le conviene si publica ' + desde + ' o más al mes.' : pl.publicacionesPorMes + ' publicaciones cada mes, sin pagar nada. Vuelven el día 1.') + '</p>' +
@@ -3244,7 +3253,7 @@
     if (resultado === '') return; // la vista pidió ir a otra ruta
     var v = typeof resultado === 'string' ? { html: resultado } : resultado;
     var desplazamiento = window.scrollY;
-    raiz.innerHTML = (v.sinCabecera ? '' : cabecera()) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>');
+    raiz.innerHTML = (v.sinCabecera ? '' : cabecera()) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>') + (v.sinCabecera ? '' : pie());
     document.getElementById('prueba').innerHTML = modoPrueba();
     if (v.montar) v.montar();
     if (camino !== rutaAnterior) window.scrollTo(0, 0); else window.scrollTo(0, desplazamiento);

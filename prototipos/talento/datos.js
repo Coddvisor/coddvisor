@@ -323,6 +323,17 @@ window.TALENTO_DATOS = {
     dominiosCortos: ['maps.app.goo.gl', 'goo.gl'],
   },
 
+  // El pie de cada página. Los enlaces a los textos del sitio son los reales; los términos de Talento se
+  // suman cuando existan (arquitectura/propuestas/talento-terminos-privacidad-y-libro.md).
+  pie: {
+    frase: 'Trabajo cerca de usted, con el sueldo a la vista.',
+    enlaces: [
+      { texto: 'Libro de reclamaciones', href: 'https://www.coddvisor.com/libro-de-reclamaciones/' },
+      { texto: 'Privacidad', href: 'https://www.coddvisor.com/privacidad/' },
+      { texto: 'El sitio de Coddvisor', href: '#/sitio' },
+    ],
+  },
+
   // Qué ve cada quien y cuándo. La tabla que ve el dueño sale de aquí, y la regla que la
   // cumple es ubicacion.verExactaDesde: si una cambia, se cambia la otra.
   quienVe: {

@@ -41,7 +41,7 @@ RUTAS = [
     ("../../marca/logo/", "recursos/logo/"),
 ]
 
-PROPIOS = ["index.html", "estilo.css", "fluido.css", "datos.js", "almacen.js", "app.js", "fluido.js"]
+PROPIOS = ["index.html", "estilo.css", "fluido.css", "ritmo.css", "datos.js", "almacen.js", "app.js", "fluido.js"]
 
 # Que ningún buscador lo muestre: es un prototipo con datos de ejemplo.
 CABECERAS = """/*
