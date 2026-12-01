@@ -1,0 +1,13 @@
+{
+  // Talento, el prototipo. Cloudflare (Workers Builds) lo publica solo al unir a
+  // main un cambio del prototipo: con el directorio raíz en prototipos/talento,
+  // corre «python3 empaquetar.py», que arma dist/, y después «npx wrangler deploy».
+  // Los campos del panel de Cloudflare están en LEEME.md, «Publicarlo».
+  // Vive aquí y no en la raíz del repositorio para que nadie publique Talento
+  // por error al correr Wrangler desde la raíz.
+  "name": "coddvisor-talento",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}
