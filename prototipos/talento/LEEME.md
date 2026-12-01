@@ -167,6 +167,23 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     WhatsApp, ni la conversación con la empresa tampoco (decisión del
     30-nov-2026): el perfil ya no pregunta por WhatsApp y el negocio no ve el
     celular de la persona.
+19. **Planes, pagos y equipo.** En «Ver como» hay cinco negocios, cada uno en
+    una situación (ver `arquitectura/propuestas/talento-planes-y-pagos.md`):
+    - **Rosa (gratis):** abra un aviso en «Mis avisos» y vea que las cifras del
+      aviso están bloqueadas, con el plan que las incluye. En «Planes», la
+      tabla «Qué incluye cada plan». Compre «Contrata seguido»: pruebe la
+      tarjeta `4000 0000 0000 0002` (la rechaza el banco), después Yape con
+      cualquier código de 6 dígitos (`000000` lo rechaza). Elija factura. En
+      «Mis pagos» quedan los dos intentos y el comprobante. Vuelva al aviso:
+      las cifras ya se ven.
+    - **Julio (Contrata seguido):** «Mi equipo» está en 3 de 3: no deja invitar
+      a nadie más y ofrece Varias sedes.
+    - **Francisco (Varias sedes):** su plan vence en 2 días: el panel ofrece
+      renovar. Su equipo es de 6 de 10.
+    - **Elena (venció hace 3 días):** en «Mis pagos» hay una transferencia
+      esperando; «Prototipo: confirmar la transferencia» le devuelve el plan.
+    - **Martín (gratis, sin RUC):** no puede pedir factura.
+    Lo que ningún plan cobra: ver y hablar con todos los postulantes.
 
 ## Qué es simulado
 
@@ -190,7 +207,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 | Archivo | Qué tiene |
 |---|---|
 | `index.html` | La página. |
-| `datos.js` | Lo que puede variar: los planes y sus precios de ejemplo, la publicación suelta, los tipos de trabajador y sus reglas, los estudios, el sueldo mínimo con su norma, oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
+| `datos.js` | Lo que puede variar: los planes con sus derechos y precios de ejemplo, los medios de pago y los comprobantes, la publicación suelta, los tipos de trabajador y sus reglas, los estudios, el sueldo mínimo con su norma, oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |

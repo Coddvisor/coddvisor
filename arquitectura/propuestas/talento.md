@@ -235,6 +235,9 @@ Talento se distingue.
 
 ## Los planes
 
+*Qué incluye cada plan, los medios de pago y qué hace falta para cobrar de verdad:
+[talento-planes-y-pagos.md](talento-planes-y-pagos.md).*
+
 ### Lo que una microempresa necesita
 
 Una microempresa contrata poco y a ratos: una persona para la campaña, otra

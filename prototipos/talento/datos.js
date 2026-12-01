@@ -28,21 +28,37 @@ window.TALENTO_DATOS = {
   // Varias sedes) y cada plan conviene desde unas 3 publicaciones sueltas.
   planes: [
     {
-      clave: 'gratis', nombre: 'Gratis', precioMensual: 0, publicacionesPorMes: 3, personas: 1,
+      clave: 'gratis', nombre: 'Gratis', precioMensual: 0, publicacionesPorMes: 3,
+      derechos: { personasQueRevisan: 1, cifrasDelAviso: false, plantillasPropias: false, porSede: false },
       para: 'Para quien contrata de vez en cuando.',
       incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat con los postulantes', 'Una persona revisa los postulantes'],
     },
     {
-      clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 12, personas: 3,
+      clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 12,
+      derechos: { personasQueRevisan: 3, cifrasDelAviso: true, plantillasPropias: true, porSede: false },
       para: 'Para el negocio que siempre está buscando gente: restaurantes, tiendas, reparto.',
       incluye: ['12 publicaciones al mes', 'Hasta 3 personas del negocio revisan postulantes', 'Plantillas de aviso propias', 'Todo lo del plan gratis'],
     },
     {
-      clave: 'sedes', nombre: 'Varias sedes', precioMensual: 99, publicacionesPorMes: 30, personas: 10,
+      clave: 'sedes', nombre: 'Varias sedes', precioMensual: 99, publicacionesPorMes: 30,
+      derechos: { personasQueRevisan: 10, cifrasDelAviso: true, plantillasPropias: true, porSede: true },
       para: 'Para el negocio con dos o más locales.',
       incluye: ['30 publicaciones al mes', 'Hasta 10 personas, cada una con su sede', 'Avisos y postulantes ordenados por sede', 'Todo lo del plan Contrata seguido'],
     },
   ],
+  // Lo que cada plan permite ver o hacer, como datos (R-54 del ERP: el programa pregunta por el
+  // derecho, nunca por el nombre del plan). Lo que ningún plan cobra está en «siempreGratis»:
+  // ver y hablar con todos los postulantes, las cifras de respuesta, las opiniones y el orden
+  // de la lista. Lo que sí cambia por plan es capacidad (publicaciones, personas, sedes) y
+  // comodidad (cifras de cada aviso, plantillas), nunca la limpieza ni el orden.
+  derechosDeLosPlanes: [
+    { texto: 'Publicaciones al mes', ejemplo: 'publicacionesPorMes', numero: true, enPrototipo: true },
+    { texto: 'Personas del negocio que revisan postulantes', derecho: 'personasQueRevisan', numero: true, enPrototipo: true },
+    { texto: 'Cifras de cada aviso: vistas y cuántos postulan', derecho: 'cifrasDelAviso', enPrototipo: true },
+    { texto: 'Plantillas de aviso propias', derecho: 'plantillasPropias', enPrototipo: false },
+    { texto: 'Avisos y postulantes ordenados por sede', derecho: 'porSede', enPrototipo: false },
+  ],
+
   // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
   publicacionSuelta: { precio: 19 },
   // La portada habla distinto según quién mira: quien busca trabajo o un negocio.
@@ -86,11 +102,28 @@ window.TALENTO_DATOS = {
   // Lo que no se cobra en ningún plan. Es la promesa.
   siempreGratis: ['Postular, para quien busca trabajo', 'Ver, filtrar y hablar con todos sus postulantes', 'Las cifras de respuesta y las opiniones: nadie paga por mejorar su nota', 'El orden de la lista: nadie paga por salir arriba'],
   // Cómo se paga. «enFrase» es como se escribe dentro de una oración.
+  // Cada medio dice qué datos pide y si el pago se confirma al instante o después. Yape y Plin no
+  // permiten cobros automáticos: por eso nada se cobra solo y cada renovación es un pago nuevo.
   mediosDePago: [
-    { clave: 'yape', texto: 'Yape', enFrase: 'Yape' },
-    { clave: 'plin', texto: 'Plin', enFrase: 'Plin' },
-    { clave: 'tarjeta', texto: 'Tarjeta de débito o crédito', enFrase: 'tarjeta de débito o crédito' },
+    { clave: 'yape', texto: 'Yape', enFrase: 'Yape', campos: 'celularYCodigo' },
+    { clave: 'plin', texto: 'Plin', enFrase: 'Plin', campos: 'celularYCodigo' },
+    { clave: 'tarjeta', texto: 'Tarjeta de débito o crédito', enFrase: 'tarjeta de débito o crédito', campos: 'tarjeta' },
+    { clave: 'transferencia', texto: 'Transferencia o depósito', enFrase: 'transferencia o depósito', campos: 'operacion', seConfirmaDespues: true },
   ],
+  // Los dos comprobantes. La factura pide RUC: solo la puede pedir un negocio con RUC verificado.
+  comprobantes: [
+    { clave: 'boleta', texto: 'Boleta', serie: 'B001' },
+    { clave: 'factura', texto: 'Factura', serie: 'F001', pideRuc: true },
+  ],
+  estadosDePago: {
+    pagado: { texto: 'Pagado', clase: 'etiqueta-correcta' },
+    pendiente: { texto: 'Esperando confirmación', clase: 'etiqueta-aviso' },
+    fallido: { texto: 'No se cobró', clase: 'etiqueta-error' },
+  },
+  // Lo que el prototipo toma como pago rechazado, para probar el camino malo sin cobrar nada.
+  pruebasDePago: { codigoRechazado: '000000', tarjetaRechazada: '4000000000000002', tarjetaBuena: '4111111111111111' },
+  // La cuenta de ejemplo para depositar. No es una cuenta real.
+  cuentaDeEjemplo: { banco: 'Banco de ejemplo', cci: '002-000-000000000000-00', titular: 'Coddvisor (cuenta de ejemplo)' },
 
   // El sueldo mínimo es un parámetro legal con norma y vigencia (en el sistema real,
   // nucleo.parametro_legal). S/ 1,230 desde el 1-oct-2026 (DS 015-2026-TR); el decreto

@@ -548,3 +548,20 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .aviso-item.nuevo .aviso-punto, .aviso-item.accion .aviso-punto { background: var(--grafico-hoy); }
 .correo-ejemplo { border: 1px dashed var(--borde-fuerte); border-radius: 12px; padding: var(--espacio-3); margin: var(--espacio-2) 0; }
 .correo-ejemplo p { margin: 0 0 var(--espacio-2); }
+
+/* Planes, pagos y equipo */
+.tabla-datos-caja { overflow-x: auto; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
+.tabla-datos { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabla-datos th, .tabla-datos td { padding: var(--espacio-3) var(--espacio-3); text-align: left; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.tabla-datos th { font-size: .78rem; color: var(--texto-3); background: var(--superficie); }
+.tabla-datos tr:last-child td { border-bottom: 0; }
+.tabla-datos .der { text-align: right; white-space: nowrap; }
+.tabla-datos .centro { text-align: center; }
+.tabla-datos td.actual, .tabla-datos th.actual { background: var(--superficie); }
+.fila-equipo { padding: var(--espacio-3) 0; border-top: 1px solid var(--borde); align-items: center; }
+@media (max-width: 640px) {
+  .tabla-datos:not(.tabla-planes) thead { display: none; }
+  .tabla-datos:not(.tabla-planes) tr { display: block; border-bottom: 1px solid var(--borde); padding: var(--espacio-2) 0; }
+  .tabla-datos:not(.tabla-planes) td { display: flex; justify-content: space-between; gap: var(--espacio-3); border: 0; padding: var(--espacio-1) var(--espacio-3); text-align: right; }
+  .tabla-datos:not(.tabla-planes) td::before { content: attr(data-rotulo); color: var(--texto-3); text-align: left; flex: none; }
+}
