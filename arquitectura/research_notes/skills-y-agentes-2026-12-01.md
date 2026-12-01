@@ -10,7 +10,10 @@ forma profesional. Cubre cuatro temas:
 - que cada negocio pueda personalizar lo más posible;
 - una base de datos bien diseñada.
 
-El set propuesto está en `arquitectura/propuestas/set-de-desarrollo/`.
+El set propuesto está en `arquitectura/propuestas/set-de-desarrollo/`. Las notas
+de trabajo de cada tema están en `anexos-2026-12-01/`. El índice de toda la
+investigación del stack es
+[`investigacion-del-stack-indice.md`](investigacion-del-stack-indice.md).
 
 Parte del stack desde cero (`stack-desde-cero-2026-12-01.html`) y de las
 herramientas revisadas (`herramientas-adicionales-2026-12-01.md`). Respeta las

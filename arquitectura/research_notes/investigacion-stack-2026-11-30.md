@@ -6,6 +6,11 @@ documento «Requerimientos de Coddvisor») contra fuentes, contra el código del
 repositorio y contra mediciones propias. No cambia nada de `sistema/` ni de
 `arquitectura/bases/`. Es una investigación, no una decisión.
 
+**Estado al 1-dic-2026.** La arquitectura de este informe (la caja como página
+web instalable con Preact) la reemplazó el stack desde cero, con app nativa.
+Lo que sigue valiendo y las preguntas que siguen abiertas están en
+[`investigacion-del-stack-indice.md`](investigacion-del-stack-indice.md).
+
 ## Cómo leer las cifras
 
 Cada dato lleva su nivel:

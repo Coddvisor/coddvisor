@@ -1,6 +1,6 @@
 # Set de desarrollo: skills, subagentes y reglas para el monorepo desde cero
 
-Propuesta del 1-dic-2026. El porqué y las fuentes están en
+Propuesta del 1-dic-2026, en fase de investigación: todavía no se construye. El porqué y las fuentes están en
 `arquitectura/research_notes/skills-y-agentes-2026-12-01.md`. No está activo:
 se activa cuando nace el monorepo nuevo, con la aprobación del fundador.
 

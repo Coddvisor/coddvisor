@@ -93,6 +93,11 @@ En la base de datos, PostgreSQL guarda los montos como `numeric`; en el teléfon
 SQLite los guarda en céntimos enteros. Un solo módulo compartido convierte entre
 los dos.
 
+**Corrección del 1-dic-2026.** Lo del teléfono no es así: PowerSync entrega
+`numeric` al teléfono como texto exacto, no como céntimos enteros. El módulo
+compartido convierte desde ese texto. Ver `skills-y-agentes-2026-12-01.md`,
+sección 5.
+
 ### Pruebas: tres herramientas, cada una en su lugar
 
 | Qué se prueba | Herramienta | Por qué |

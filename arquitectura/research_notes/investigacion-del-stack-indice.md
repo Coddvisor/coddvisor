@@ -1,0 +1,248 @@
+# Investigación del stack: índice y cómo seguir
+
+Estado al 1-dic-2026. **Fase: investigación.** Todavía no se construye: así lo
+pidió el fundador el 1-dic-2026. Esta página es la entrada a todo lo
+investigado sobre las herramientas para desarrollar Coddvisor. Cualquier
+sesión, de cualquier cuenta, la lee primero.
+
+- **Rama en GitHub:** `claude/brave-bohr-bha9ff`. En la sesión que la creó, la
+  rama local se llamaba `investigacion/stack`.
+- **Lo que no toca:** `sistema/` ni `arquitectura/bases/`. Lo que habría que
+  cambiar en las bases se propone por escrito; no se cambia.
+
+## 1. Reglas para la sesión que sigue
+
+Las pidió el fundador para esta investigación:
+
+- **Idioma.** Siempre en español, con frases cortas. Toda sigla lleva su
+  significado en español entre paréntesis la primera vez.
+- **Nombre.** El fundador es Felipe Alvarez, sin tilde en Alvarez.
+- **Alcance.**
+  - No se construye el sistema.
+  - No se toca `sistema/` ni `arquitectura/bases/`.
+  - El código de medición va en `bench/`, fuera del sistema.
+- **Fuentes.** Fuentes primarias, y medir con código cuando se pueda. Cada dato
+  lleva su nivel:
+  - **medido:** se midió con el código de `bench/`;
+  - **probado:** se ejecutó en esta sesión;
+  - **leído:** se abrió la fuente primaria;
+  - **extracto:** solo el resumen del buscador;
+  - **estimado:** cálculo propio, con sus supuestos;
+  - **sin confirmar:** no hay fuente, o las fuentes se contradicen.
+- **Cómo presentar.**
+  - En lo táctico, un veredicto directo.
+  - En lo estratégico, 2 o 3 opciones con lo que se gana y lo que se paga, y
+    una recomendación.
+  - No validar una idea por defecto.
+  - Decir cuándo la falta de certeza no justifica posponer una decisión.
+- **GitHub.** Esta rama se subió a pedido del fundador para seguir desde otra
+  sesión. No se une a `main`. Una solicitud de revisión se abre solo si él lo
+  pide (al empezar pidió no abrirlas).
+- **El repositorio es público.**
+  - Nada de llaves, contraseñas ni documentos privados.
+  - No se contrata ni se compra nada.
+  - En la investigación se nombran herramientas y librerías. Otras empresas de
+    software de gestión no se ponen de ejemplo.
+
+## 2. Qué se pidió y qué se entregó
+
+| Fecha | Pedido del fundador | Entregado |
+|---|---|---|
+| 30-nov | Buscarle fallas al análisis previo del stack (pestaña «Stack técnico» del documento «Requerimientos de Coddvisor»), con fuentes y mediciones | `investigacion-stack-2026-11-30.md` y `bench/` |
+| 30-nov | Analizar una lista (TypeScript, Node con Express o Hono, PostgreSQL, Docker, Drizzle, Better Auth, React, React Hook Form, TanStack Query, shadcn/ui con Tailwind, Zustand) y hacer un archivo visual del stack ideal | `stack-para-empezar-2026-11-30.html` |
+| 1-dic | Una app móvil para Android e iOS con todas las funciones del sistema más las ventajas de una app, desarrollada en paralelo | Se incorporó en la página siguiente |
+| 1-dic | «Hagamos de cuenta que empezamos desde 0»: lo construido no cuenta | `stack-desde-cero-2026-12-01.html` |
+| 1-dic | Revisar una tabla de 16 tecnologías (Zod, pnpm, Turborepo, Expo, TanStack Router, Table y Virtual, OpenAPI, Vitest, Testcontainers, GitHub Actions, Sentry, OpenTelemetry, Storybook, decimal.js, Biome) contra lo elegido, y un mapa visual del stack, por partes y en orden de uso | `herramientas-adicionales-2026-12-01.md`, `mapa-del-stack-2026-12-01.html` y `bench/herramientas/` |
+| 1-dic | Investigar skills y agentes de diseño y arquitectura para un sistema modular, con un diseño único por componente, lo más personalizable posible y con una base bien diseñada | `skills-y-agentes-2026-12-01.md`, `anexos-2026-12-01/` y `../propuestas/set-de-desarrollo/` |
+| 1-dic | Guardar todo en el repositorio para seguir desde otra sesión y otra cuenta; todavía no construir | Esta página, `bench/base/` y la rama en GitHub |
+
+## 3. Los documentos y su estado
+
+| Archivo | Qué es | Estado |
+|---|---|---|
+| `investigacion-stack-2026-11-30.md` | Primer informe: 14 fallas del análisis previo, mediciones, costos, riesgos y preguntas | **Histórico en parte.** Su arquitectura (caja como página web instalable con Preact) la reemplazó el stack desde cero. Sigue valiendo lo de la sección 6 de esta página |
+| `stack-para-empezar-2026-11-30.html` | Página visual de la primera lista | **Reemplazada** por la siguiente |
+| `stack-desde-cero-2026-12-01.html` | El stack desde cero: web, Android e iOS con un núcleo compartido, costos y lo que decide el fundador | **Vigente** |
+| `herramientas-adicionales-2026-12-01.md` | Las 16 herramientas: 9 ya estaban, 5 se suman, 1 se reemplaza, 1 espera | **Vigente**, con una corrección anotada (importes en el teléfono) |
+| `mapa-del-stack-2026-12-01.html` | Mapa visual: qué hace cada herramienta, dónde va y en qué fase entra | **Vigente**, salvo la fase de Storybook: ver la decisión D4 |
+| `skills-y-agentes-2026-12-01.md` | Skills y agentes, sistema de diseño, personalización y base de datos | **Vigente** |
+| `anexos-2026-12-01/` | Las cuatro notas de trabajo de esa investigación, sin editar | Datos de trabajo: se verifican antes de decidir |
+| `../propuestas/set-de-desarrollo/` | Borrador del set: `CLAUDE.md`, 3 reglas por carpeta, 10 skills y 8 subagentes | **Propuesta, inactiva.** Se activa recién al nacer el monorepo |
+| `../../bench/` | Código de todas las mediciones y sus resultados | Se repite con `bench/LEEME.md` |
+
+**Las páginas visuales** se abren en el navegador desde el repositorio. Toman
+los colores de `marca/colores.css` y, si no lo encuentran, traen su propia
+paleta.
+
+**Enlaces que solo abre la cuenta del fundador.** El documento de Claude Docs
+«Requerimientos de Coddvisor», donde nació el pedido, no está en el
+repositorio. Las tres páginas también se publicaron como páginas privadas de
+claude.ai; sus copias completas son los `.html` de esta carpeta. Otra cuenta
+que quiera publicarlas de nuevo publica la copia del repositorio.
+
+## 4. El stack vigente
+
+Versiones leídas en el registro de npm el 1-dic-2026, salvo que diga otra cosa.
+Las fases son las del mapa: F0 cimientos, F1 núcleo, F2 servidor y datos, F3
+sincronización, F4 app, F5 web, F6 publicar y crecer.
+
+| Parte | Herramientas | Fase |
+|---|---|---|
+| Taller | TypeScript 7.0.2, pnpm (esperar 7 días: `minimumReleaseAge: 10080`, y catálogos), Turborepo 2.11.13, Biome 2.6.9, Vitest 5, GitHub Actions, Dependabot con `cooldown` o Renovate, Docker | F0 |
+| Compartido | Zod 4.6.7, dinero.js 2.0.2 (modo `bigint`), reglas del negocio, catálogo de textos, tokens de diseño en formato DTCG (Design Tokens Community Group) generados con Terrazzo 2.11.0, recetas con tailwind-variants 4.1.0 | F1 |
+| Servidor | Node 24, Hono 4.13.23 con @hono/zod-openapi 1.6.3 y Scalar, Better Auth 1.7.29 (organizaciones, segundo paso, Google, Apple, plugin `jwt`), pg-boss, Fly.io en São Paulo | F2 |
+| Base | PostgreSQL 17 en Supabase Pro (São Paulo), con seguridad por fila; Drizzle 0.45.4 (la 1.0 está en candidata rc.6) y drizzle-kit con migraciones a mano para lo que no genera; Squawk; tbls | F2 |
+| Pruebas del servidor | Testcontainers con `supabase/postgres` 17, PGlite 0.4.x (es PostgreSQL 17) | F2 |
+| Sincronización | PowerSync: servicio en su nube de São Paulo o propio en Docker; SDK de React Native 2.4.1 y web 2.7.0; Sync Streams | F3 |
+| App | Expo 58.1.0 con React Native 0.88.1, Expo Router, React Native Reusables con Uniwind 1.14.0, FlashList, SQLite nativo, cámara, impresión Bluetooth (en iPhone solo BLE o MFi), notificaciones, huella o Face ID con llavero, PDF y compartir, fotos, EAS Build, Update y Submit; jest-expo y Maestro | F4 |
+| Web | React 19 con Vite, TanStack Router, Table 9.3.1 y Virtual, shadcn/ui con Tailwind 4.3.5, Cloudflare; Playwright 1.65.2 y axe | F5 |
+| Más adelante | OpenTelemetry, Knip; Storybook 11.0.0 en F4 o F6 según D4 | F4 a F6 |
+
+## 5. Decisiones
+
+**Tomadas por el fundador:**
+
+| Fecha | Decisión |
+|---|---|
+| 30-nov | Le gustó el stack propuesto («Listo, me gusta ese stack») |
+| 1-dic | La app de Android e iOS tiene todas las funciones del sistema y las ventajas de una app, y se desarrolla en paralelo con la web |
+| 1-dic | Se empieza desde cero: lo que hay en el repositorio no cuenta |
+| 1-dic | Todavía no se construye: se sigue investigando las herramientas |
+
+**Pendientes.** Para cada una: dónde está y qué se recomienda.
+
+| # | Decisión | Dónde | Recomendación |
+|---|---|---|---|
+| P1 | Cómo se emite el comprobante electrónico: PSE (proveedor de servicios electrónicos) u OSE (operador de servicios electrónicos), firmar en el servidor, y quién paga | `investigacion-stack-2026-11-30.md`, preguntas | Abierta: es el costo que más pesa. Ver T1 |
+| P2 | Recuperación al minuto: unos US$ 130 al mes desde la primera tienda que paga, o la copia diaria | ídem | Abierta |
+| P3 | WhatsApp: pagar envíos por la API o solo el enlace | ídem | Abierta. Ver T12 |
+| P4 | Permitir más dominios en la red de la sesión para pasar extractos a «leído» | ídem y sección 8 de esta página | Recomendado |
+| P5 | Presupuesto de las tiendas (US$ 124 el primer año) y cuentas a nombre de la empresa, con número D-U-N-S | `stack-desde-cero-2026-12-01.html` | Pedir el D-U-N-S apenas se decida construir: tarda hasta 30 días |
+| P6 | PowerSync en su nube o en un servidor propio | ídem | Abierta. Ver T2 |
+| D1 | Nombres de los tokens de color: en inglés o en español | `skills-y-agentes-2026-12-01.md`, sección 8 | Inglés |
+| D2 | Alcance de la personalización | ídem | Arquitectura completa desde F1; pantallas de configuración por etapas |
+| D3 | Cuándo activar el set de skills y agentes | ídem | Con el monorepo nuevo |
+| D4 | Cuándo entra Storybook | ídem | F4, con el primer componente |
+| D5 | Drizzle 0.45 estable o 1.0 | `anexos-2026-12-01/04-base-de-datos.md` | Decidir en F2, según el estado de la 1.0 |
+
+De las preguntas del 30-nov ya no aplican tres:
+- **El iPhone sin red en el navegador:** la caja pasó a app nativa.
+- **Imprimir por Web Serial:** la app usa Bluetooth nativo.
+- **Deno:** el servidor pasó a Node.
+
+## 6. Hallazgos que no hace falta volver a investigar
+
+| Hallazgo | Nivel | Dónde |
+|---|---|---|
+| `1.10 + 2.20` da `3.3000000000000003` con `number`; dinero.js reparte S/ 100 en 33.34 + 33.33 + 33.33 | medido | `bench/herramientas/dinero.mjs` |
+| `allocate` de dinero.js no sirve para separar el IGV: da 50.77 y 9.13 en vez de 50.76 y 9.14 | medido | ídem |
+| Una ruta de Hono con Zod da a la vez OpenAPI, validación y cliente tipado; TypeScript 7 la revisa en 0.57 s | medido | `bench/herramientas/openapi-rpc.ts` |
+| Después del commit, `current_setting('app.tenant_id', true)` queda en `''` y `''::uuid` falla: hace falta `nullif` | probado | `bench/base/negocio-activo.mjs` |
+| PGlite corre como superusuario y se salta la seguridad por fila aunque esté forzada; con `set local role` funciona | probado | ídem |
+| `uuidv7()` y `WITHOUT OVERLAPS` existen en PostgreSQL 18, no en 17; PGlite 0.5 ya es 18 | probado | ídem |
+| Supabase ofrece PostgreSQL 15.20 y 17.12, no 18 | leído | anexo 04 |
+| PowerSync no admite claves compuestas en el teléfono; basta sincronizar el `id` único y `tenant_id` como columna | leído | anexo 04 |
+| El rol de PowerSync se salta la seguridad por fila: en el teléfono, el aislamiento es el filtro del stream | leído | anexo 04 |
+| PowerSync entrega `numeric` y `jsonb` al teléfono como texto | leído | anexo 04 |
+| Drizzle no genera dominios, comentarios, `force row level security`, disparadores ni exclusiones | leído | anexo 04 |
+| Biome tiene `noRestrictedElements` y `noRestrictedImports` con `overrides`; sus reglas de Tailwind siguen en nursery | leído | anexo 02 |
+| `Uniwind.updateCSSVariables(tema, variables)` aplica un tema en tiempo de ejecución; en nativo vive solo en memoria | leído | anexo 02 |
+| React Native Reusables, en su registro para Uniwind, trae 29 de los 64 componentes de shadcn; faltan tabla, calendario y combobox | leído | anexo 02 |
+| `z.toJSONSchema()` es estable desde Zod 4.0; `z.fromJSONSchema()` es experimental | leído | anexo 03 |
+| Better Auth 1.7.29 tiene «Dynamic Access Control» para roles por organización | leído | anexo 03 |
+| No hay skill oficial de Drizzle, Zod, Zustand, React Hook Form, TanStack Query, pg-boss, PGlite, Vitest, Biome, Testcontainers, Maestro ni React Native Reusables | leído | anexo 01 |
+| El freno de CPU de DevTools no frena los Workers | medido | `bench/comun/probar-freno.mjs` |
+| opfs-sahpool borra la base si falla al arrancar, salvo con `preserveOnInitFailure` (vale para la web) | medido | `bench/sqlite/arranque.mjs` |
+| La recuperación al minuto de Supabase exige el tamaño Small: unos US$ 130 al mes | leído | primer informe |
+| Apple rechaza webs envueltas (regla 4.2) y exige entrar con Apple si se ofrece Google (regla 4.8) | extracto | `stack-desde-cero` |
+
+## 7. Lo no confirmado
+
+- **La sintaxis exacta de Sync Streams** con el token de Better Auth: falta una
+  prueba de punta a punta.
+- **El formato de Uniwind desde Terrazzo:** que la función `prepare` arme los
+  temas.
+- **Herramientas sin probar:**
+  - pdfme en la app sin red;
+  - el tipo precompilado de `pg_jsonschema` en Supabase;
+  - `typescript-lsp` con TypeScript 7.
+- **La licencia de `better-auth/skills`:** el repositorio no trae archivo de
+  licencia.
+- **Solo vistos en extractos:**
+  - los incidentes de skills maliciosas;
+  - las fallas de LiquidJS y Handlebars;
+  - las reglas 4.2 y 4.8 de Apple;
+  - los precios de EAS;
+  - las 12 personas por 14 días de Google Play.
+- **Que el código QR de la boleta lleve el «valor resumen» de la firma.** Si es
+  así, sin red la caja no lo tiene. Es un extracto de la norma: hay que
+  confirmarlo con un contador.
+
+## 8. Qué investigar después
+
+Ordenado por lo que más pesa en el costo o en el riesgo. Cada tema dice cómo se
+resuelve.
+
+| # | Tema | Por qué importa | Cómo se resuelve |
+|---|---|---|---|
+| T1 | Comprobante electrónico: PSE u OSE, costo por documento, firma, QR sin red | Es el costo que manda y puede romper la venta sin red | Normas de SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) leídas en su sitio, tarifas de proveedores y la consulta a un contador |
+| T2 | PowerSync en su nube o propio: costos, operación y una prueba de punta a punta con Better Auth y Sync Streams | Es el corazón de la venta sin red | `bench/` con PowerSync propio en Docker y PostgreSQL 17 |
+| T3 | Impresión Bluetooth en Expo: librería ESC/POS (el lenguaje de las tiqueteras) para Android (clásico) e iPhone (BLE o MFi), y modelos de tiqueteras que se venden en el Perú | Sin ticket no hay caja | Repositorios de las librerías, compatibilidad con Expo y una prueba en un aparato real |
+| T4 | Formularios: React Hook Form frente a TanStack Form | El diseño único pide un registro de componentes por tipo de campo, y TanStack Form trae `createFormHook({ fieldComponents })` | Prueba en `bench/` con los dos |
+| T5 | Tokens: un solo JSON que genere el tema de Tailwind 4 y el de Uniwind con Terrazzo | Es la base del «un componente, un diseño» | Prueba en `bench/` |
+| T6 | Huecos de React Native Reusables en el teléfono: tabla, calendario, combobox | La app tiene todas las funciones del sistema | Comparar alternativas y medir en un Android de gama baja |
+| T7 | Formatos en Hermes, el motor de JavaScript de la app: `Intl.NumberFormat` y fechas en es-PE, e i18next 27 | «S/ 1,234.50» tiene que salir igual en la web y en la app | Prueba en Expo con Android e iOS |
+| T8 | Biome: reglas y complementos GritQL para las revisiones automáticas del set | Sin ellas, el diseño único depende de la memoria | Prueba en `bench/` con casos que deben fallar |
+| T9 | Storybook 11 con React Native Web, Vite y Uniwind | El catálogo visual de los dos paquetes | Prueba en `bench/`, después de sus primeros parches |
+| T10 | Búsqueda de productos: FTS5 en el teléfono y `pg_trgm` o búsqueda de texto en PostgreSQL | Vender rápido con miles de productos | Prueba en `bench/` |
+| T11 | Compras por foto: lectura de comprobantes (OCR, reconocimiento de texto en imágenes) | Está en el primer alcance | Comparar servicios y librerías, con costo por documento |
+| T12 | WhatsApp: el enlace frente a la API, y sus tarifas en el Perú | Recordatorios y envío del comprobante | Documentación y tarifas oficiales de Meta |
+| T13 | Cobros con Yape, Plin y tarjetas: qué permite cada uno y cómo se registra | «Cobros» es la pantalla que decide | Documentación oficial de cada medio |
+| T14 | Copias, recuperación y subida de versión mayor de PostgreSQL con PowerSync (todos los teléfonos vuelven a sincronizar) | Riesgo de operación | Documentación de Supabase y PowerSync |
+| T15 | Medir las 10 skills del set con `skill-creator` | Una skill sin medir es decoración | Al activarlas; se puede ensayar antes en un repositorio de juguete |
+
+**Dominios que la red de esta sesión no dejó abrir.** Para pasar los extractos
+a «leído», hay que permitirlos en la configuración de red del entorno:
+
+- supabase.com, docs.powersync.com, powersync.com, postgresql.org;
+- zod.dev, better-auth.com, tailwindcss.com, biomejs.dev, docs.uniwind.dev;
+- w3.org, designtokens.org;
+- www.sunat.gob.pe, cpe.sunat.gob.pe, developers.facebook.com;
+- webkit.org, sqlite.org;
+- snyk.io, arxiv.org, catonetworks.com.
+
+## 9. Cómo retomar desde otra sesión u otra cuenta
+
+1. **Acceso.** Abrir una sesión de Claude Code sobre el repositorio
+   `Coddvisor/coddvisor`. El repositorio es público: cualquiera lo lee. Para
+   subir cambios, la cuenta de GitHub conectada a esa cuenta de Claude necesita
+   permiso de escritura.
+2. **Traer esta rama y trabajar desde ella:**
+
+   ```bash
+   git fetch origin claude/brave-bohr-bha9ff
+   ```
+
+   ```bash
+   git checkout -b <rama-de-la-nueva-sesion> FETCH_HEAD
+   ```
+
+3. **Leer** esta página y después solo el documento del tema que se va a seguir.
+4. **Repetir una medición:** `cd bench && npm install` y la orden de
+   `bench/LEEME.md`. Hace falta Node 22 o superior.
+5. **Guardar** lo nuevo en `arquitectura/research_notes/` con la fecha en el
+   nombre. Actualizar esta página: la tabla de documentos, las decisiones y lo
+   que se investigó de la sección 8.
+
+**Un pedido para pegar en la sesión nueva:**
+
+```text
+Vamos a seguir la investigación de herramientas para desarrollar Coddvisor.
+Todavía no se construye nada. Trae la rama claude/brave-bohr-bha9ff y lee
+primero arquitectura/research_notes/investigacion-del-stack-indice.md: ahí
+están las reglas, el estado, las decisiones pendientes y los temas por
+investigar. No toques sistema/ ni arquitectura/bases/. Escribe en español, con
+frases cortas, y explica cada sigla la primera vez. Sigue con el tema <T1, T2...>.
+Al terminar, guarda el resultado en arquitectura/research_notes/, actualiza el
+índice y sube la rama.
+```
