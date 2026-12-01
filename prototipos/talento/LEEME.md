@@ -32,8 +32,21 @@ Para subirlo a Cloudflare Pages se arma una carpeta que funciona sola:
 python3 prototipos/talento/empaquetar.py
 ```
 
-Deja `prototipos/talento/dist/` y `prototipos/talento/talento-coddvisor.zip`,
-que Git no sube.
+Deja `prototipos/talento/dist/`, que Git no sube. La página lleva su versión
+(el commit y la fecha) en el título de la pestaña, en la etiqueta
+`coddvisor-version` y en `dist/version.txt`: así se ve qué está publicado y si
+coincide con `main`.
+
+**El zip para subir a mano sale solo desde `main` al día.** Decidido el
+1-dic-2026, para que ninguna sesión pise el trabajo de otra con una versión
+vieja. `empaquetar.py` arma `talento-coddvisor-<commit>.zip` solo si:
+- la rama es `main`;
+- no hay cambios sin guardar en lo que se publica;
+- `main` está igual que en GitHub.
+
+Si falta algo, arma `dist/` igual, para los armados automáticos, pero no el
+zip, y dice qué hacer. Además borra cualquier zip viejo que haya quedado al
+lado.
 
 Se publica en Cloudflare como un **Worker con archivos fijos**,
 `coddvisor-talento` (cuenta Coddvisor), con el dominio personalizado
@@ -84,12 +97,22 @@ en ensayo (`--dry-run`).
 
 Si el armado falla, el detalle está en el enlace «Workers Builds:
 coddvisor-talento» de la solicitud, en la línea que empieza con
-`✘ [ERROR]`. Mientras tanto, se puede subir a mano como antes:
+`✘ [ERROR]`.
 
-1. Arme el zip con la línea de arriba.
-2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
+**Un solo camino a la vez.** Mientras el armado automático esté conectado,
+cada unión a `main` publica `main` y reemplaza lo que se haya subido a mano; y
+un zip subido a mano reemplaza lo publicado hasta la siguiente unión. Si se
+publica a mano, se desconecta el armado automático (**Configuración**,
+**Compilación**, **Desconectar**). Para subir a mano:
+
+1. Desde la copia del repositorio, `git switch main` y `git pull`.
+2. Arme el zip con la línea de arriba. Si dice que no armó el zip, haga lo que
+   dice; no suba la carpeta `dist/`.
+3. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
    **Nueva implementación**.
-3. Arrastre los archivos de `dist/` (o el zip) y toque **Implementar**.
+4. Arrastre el zip `talento-coddvisor-<commit>.zip` y toque **Implementar**.
+5. Abra `talento.coddvisor.com`: el título de la pestaña dice la versión, que
+   debe ser la del último commit de `main`.
 
 Si el dominio hay que volver a conectarlo: en el Worker, pestaña **Dominios**,
 toque **Añadir dominio**, elija la zona **coddvisor.com** de la lista (no
