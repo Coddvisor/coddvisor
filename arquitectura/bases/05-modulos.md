@@ -50,7 +50,9 @@ inventario, contabilidad. Cada módulo tiene:
 
 Nadie usa a ventas ni a compras: están arriba de todo. Ningún módulo de negocio
 usa a `comunidad`: la comunidad no lee nada de los negocios, y de identidad usa
-solo la cuenta (si está activa, por `identidad.cuenta_activa`). Sus tablas son de
+solo la cuenta (si está activa, por `identidad.cuenta_activa`, y, desde la
+etapa 3, su dirección en el momento de mandar el correo del día, por
+`identidad.correo_para_la_comunidad`, que solo llama `comunidad.tomar_correos`). Sus tablas son de
 la clase `comun` (02-base-de-datos.md). Vive en la base (sus tablas, su esquema
 y sus puertas) y, desde la etapa 2, en `modulos/comunidad/`, que lee lo que
 muestran sus páginas y llama a sus puertas firmando como el servicio (cambios

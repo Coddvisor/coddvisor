@@ -18,7 +18,7 @@ import { crearBase } from '../verificador/base.mjs';
 // Las que la migración 20261130010000 corrigió (sunat-04, 08 y 10) o pasó a citar la guía del
 // IGV verificada el 29-nov (sunat-09, finanzas-02 y 05): cada una con su segunda edición.
 const CORREGIDAS_EL_29_NOV = ['sunat-04', 'sunat-08', 'sunat-09', 'sunat-10', 'finanzas-02', 'finanzas-05'];
-// sunat-10 tiene una tercera: 20261130200000 le quitó el título del tema siguiente, que se había pegado al final.
+// sunat-10 tiene una tercera: 20261201000000 le quitó el título del tema siguiente, que se había pegado al final.
 const EDICIONES = (codigo) => (codigo === 'sunat-10' ? 3 : 2);
 
 let db;

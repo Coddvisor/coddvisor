@@ -786,6 +786,142 @@ describe('lo que carga el equipo con dos conexiones', () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// La etapa 3: seguir, lo visto de lo sin firma y el correo del día
+// (comunidad-etapa-3.md, sección 16).
+const n8 = (numero) => { const b = Buffer.alloc(8); b.writeBigInt64BE(BigInt(numero)); return b; };
+const siNo = (v) => t(v ? 'si' : 'no');
+const etapa3 = {
+  seguir: async ({ c }, cuenta, aporte, activo = true) => {
+    const [r] = await c.unsafe('select comunidad.seguir($1::uuid, $2::text, $3::uuid, null::text, null::uuid, $4::boolean, $5::bigint, $6::integer, $7::bytea) as id',
+      [cuenta, 'pregunta', aporte, activo,
+        ...firmar('comunidad_seguir', [u(cuenta), t('pregunta'), u(aporte), Buffer.alloc(0), Buffer.alloc(0), siNo(activo)])]);
+    return r.id;
+  },
+  yaViLoSinFirma: async ({ c }, cuenta, llave, hasta) => {
+    await c.unsafe('select comunidad.ya_vi_lo_sin_firma($1::uuid, $2::bytea, $3::integer, $4::bigint, $5::integer, $6::bytea)',
+      [cuenta, llave, hasta, ...firmar('comunidad_ya_vi_sin_firma', [u(cuenta), llave, n(hasta)])]);
+  },
+  ponerCorreo: async ({ c }, cuenta, dado) => {
+    await c.unsafe('select comunidad.poner_correo($1::uuid, $2::text, $3::boolean, $4::text, $5::text, $6::bigint, $7::integer, $8::bytea)',
+      [cuenta, 'lo_suyo', dado, 'comunidad.correo.pedir_lo_suyo.1', 'es-PE/2026-12-01',
+        ...firmar('comunidad_poner_correo', [u(cuenta), t('lo_suyo'), siNo(dado), t('comunidad.correo.pedir_lo_suyo.1'), t('es-PE/2026-12-01')])]);
+  },
+  armar: async ({ c }) => {
+    const [r] = await c.unsafe('select comunidad.armar_el_resumen($1::text, true, $2::bigint, $3::integer, $4::bytea) as revisadas',
+      ['PE', ...firmar('comunidad_armar_el_resumen', [t('PE'), siNo(true)])]);
+    return r.revisadas;
+  },
+  tomar: async ({ c }) => c.unsafe('select * from comunidad.tomar_correos($1::text, $2::integer, $3::text, $4::integer, $5::bigint, $6::integer, $7::bytea)',
+    ['resend_ensayo', 90, 'UTC', 20, ...firmar('comunidad_tomar_correos', [t('resend_ensayo'), n(90), t('UTC'), n(20)])]),
+  apagarPorEnlace: async ({ c }, correo) => {
+    await c.unsafe('select comunidad.apagar_correo_por_enlace($1::uuid, $2::text, $3::text, $4::bigint, $5::integer, $6::bytea)',
+      [correo, 'comunidad.correo.baja.1', 'es-PE/2026-12-01',
+        ...firmar('comunidad_apagar_por_enlace', [u(correo), t('comunidad.correo.baja.1'), t('es-PE/2026-12-01')])]);
+  },
+};
+const numerosDe = async (raiz) => (await sql`select numero_en_el_hilo as numero from comunidad.aporte where raiz_id = ${raiz} and nivel > 0 order by 1`).map((x) => x.numero);
+// Un correo por mandar de una persona que lo pidió, armado a mano por quien migra.
+async function correoPorMandar() {
+  const p = await persona('Rosa');
+  await enSuTransaccion((cx) => etapa3.ponerCorreo(cx, p.cuenta, true));
+  const [{ id }] = await sql`insert into comunidad.correo_del_dia (id, marcador_de_correo_id, pais_codigo, fecha_del_resumen,
+                               incluye_lo_suyo, incluye_espera_ayuda, estado_codigo, intentos)
+                             select gen_random_uuid(), pa.marcador_de_correo_id, 'PE', current_date, true, false, 'por_mandar', 0
+                             from comunidad.participante pa where pa.cuenta_id = ${p.cuenta}
+                             returning id`;
+  return { ...p, correo: id };
+}
+
+describe('seguir y el correo del día con dos conexiones', () => {
+  test('un doble toque en «Seguir esta pregunta»: el segundo espera y queda una sola fila', async () => {
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const raiz = await enSuTransaccion((cx) => puerta.publicar(cx, eva.cuenta));
+    const r = await aLaVez((a) => etapa3.seguir(a, rosa.cuenta, raiz), (b) => etapa3.seguir(b, rosa.cuenta, raiz));
+    assert.equal(codigo(r), null);
+    const [{ filas }] = await sql`select count(*)::int as filas from comunidad.seguimiento s join comunidad.participante pa
+                                   on pa.marcador_id = s.marcador_id where pa.cuenta_id = ${rosa.cuenta}`;
+    assert.equal(filas, 1);
+  });
+
+  test('responde en una pregunta suya mientras la deja de seguir: queda apagada', async () => {
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const raiz = await enSuTransaccion((cx) => puerta.publicar(cx, eva.cuenta));
+    await enSuTransaccion((cx) => puerta.responder(cx, rosa.cuenta, raiz));
+    const r = await aLaVez((a) => etapa3.seguir(a, rosa.cuenta, raiz, false), (b) => puerta.responder(b, rosa.cuenta, raiz, { texto: 'Una respuesta más, a la vez.' }));
+    assert.equal(codigo(r), null);
+    const [fila] = await sql`select s.esta_activo from comunidad.seguimiento s join comunidad.participante pa
+                              on pa.marcador_id = s.marcador_id where pa.cuenta_id = ${rosa.cuenta} and s.raiz_id = ${raiz}`;
+    assert.equal(fila.esta_activo, false);
+  });
+
+  test('dos respuestas a la vez en el mismo hilo, una de la tanda: cada una con su número, sin repetirse', async () => {
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const sf = await salioSinFirma(rosa);
+    const espera = await enSuTransaccion((cx) => puerta.responderComoQuienPregunto(cx, rosa.cuenta, sf.llave, sf.aporte));
+    await llegaLaTanda([espera]);
+    const r = await aLaVez((a) => puerta.responder(a, eva.cuenta, sf.aporte), (b) => puerta.sacarLaTanda(b));
+    assert.equal(codigo(r), null);
+    await sacarTodo();
+    assert.deepEqual(await numerosDe(sf.aporte), [1, 2]);
+  });
+
+  test('la autora anota lo visto de lo sin firma mientras la tanda saca una respuesta en su hilo o retira la publicación: nada se traba', async () => {
+    const [rosa, eva] = [await persona('Rosa'), await persona('Eva')];
+    const sf = await salioSinFirma(rosa);
+    await enSuTransaccion((cx) => puerta.responder(cx, eva.cuenta, sf.aporte));
+    const espera = await enSuTransaccion((cx) => puerta.responderComoQuienPregunto(cx, rosa.cuenta, sf.llave, sf.aporte));
+    await llegaLaTanda([espera]);
+    // En los dos órdenes, ninguna espera a la otra.
+    assert.equal(codigo(await aLaVez((a) => puerta.sacarLaTanda(a), (b) => etapa3.yaViLoSinFirma(b, rosa.cuenta, sf.llave, 1), { segundoEspera: false })), null);
+    assert.equal(codigo(await aLaVez((a) => etapa3.yaViLoSinFirma(a, rosa.cuenta, sf.llave, 2), (b) => puerta.sacarLaTanda(b), { segundoEspera: false })), null);
+    await enSuTransaccion((cx) => puerta.retirarSinFirma(cx, sf.llave, sf.aporte));
+    await llegaElRetiro([sf.id]);
+    assert.equal(codigo(await aLaVez((a) => puerta.sacarLaTanda(a), (b) => etapa3.yaViLoSinFirma(b, rosa.cuenta, sf.llave, 2), { segundoEspera: false })), null);
+  });
+
+  test('dos copias arman el correo del día a la vez: arma una sola, y la otra sigue sin esperar', async () => {
+    await sql`insert into comunidad.ajuste (pais_codigo, clave, vigente_desde_en, valor) values ('PE', 'correo_hora_del_resumen', clock_timestamp(), 0)`;
+    await sql`delete from comunidad.corrida_del_correo where pais_codigo = 'PE'`;
+    await persona('Rosa');
+    const r = await aLaVez(async (a) => assert.ok(await etapa3.armar(a) > 0), (b) => etapa3.armar(b), { segundoEspera: false });
+    assert.deepEqual([codigo(r), r.valor], [null, 0]);
+  });
+
+  test('dos copias toman correos a la vez: la segunda espera a la primera y no recibe ninguno que ya se tomó', async () => {
+    await sql`update comunidad.correo_del_dia set estado_codigo = 'no_sale', toma_id = null, tomado_hasta_en = null where estado_codigo in ('por_mandar', 'tomado')`;
+    const { correo } = await correoPorMandar();
+    let primera;
+    const r = await aLaVez(async (a) => { primera = await etapa3.tomar(a); }, (b) => etapa3.tomar(b));
+    assert.deepEqual(primera.map((x) => x.correo_id), [correo]);
+    assert.deepEqual([codigo(r), r.valor.length], [null, 0]);
+  });
+
+  test('apaga el correo por el enlace mientras se toma el suyo, en los dos órdenes: nada se traba', async () => {
+    await sql`update comunidad.correo_del_dia set estado_codigo = 'no_sale', toma_id = null, tomado_hasta_en = null where estado_codigo in ('por_mandar', 'tomado')`;
+    const uno = await correoPorMandar();
+    // Toma primero: el enlace espera a la toma, y lo tomado puede salir. Como mucho, ese.
+    assert.equal(codigo(await aLaVez((a) => etapa3.tomar(a), (b) => etapa3.apagarPorEnlace(b, uno.correo))), null);
+    await sql`update comunidad.correo_del_dia set estado_codigo = 'no_sale', toma_id = null, tomado_hasta_en = null where estado_codigo in ('por_mandar', 'tomado')`;
+    const dos = await correoPorMandar();
+    // El enlace primero: la toma salta su correo sin esperar, y no sale.
+    const r = await aLaVez((a) => etapa3.apagarPorEnlace(a, dos.correo), (b) => etapa3.tomar(b), { segundoEspera: false });
+    assert.deepEqual([codigo(r), r.valor.length], [null, 0]);
+    const [fila] = await sql`select estado_codigo from comunidad.correo_del_dia where id = ${dos.correo}`;
+    assert.equal(fila.estado_codigo, 'no_sale');
+  });
+
+  test('toca «Sí, avíseme» y «Dejar de recibir» casi a la vez: vale el que terminó último', async () => {
+    const rosa = await persona('Rosa');
+    const r = await aLaVez((a) => etapa3.ponerCorreo(a, rosa.cuenta, true), (b) => etapa3.ponerCorreo(b, rosa.cuenta, false));
+    assert.equal(codigo(r), null);
+    const [ultima] = await sql`select c.esta_dado from comunidad.consentimiento_de_correo c join comunidad.participante pa
+                                on pa.marcador_de_correo_id = c.marcador_de_correo_id where pa.cuenta_id = ${rosa.cuenta}
+                                order by c.ocurrido_en desc limit 1`;
+    assert.equal(ultima.esta_dado, false);
+  });
+});
+
 // Después de todo lo anterior, toda publicación está en sus listas.
 test('ninguna publicación quedó fuera de las listas', async () => {
   const [{ huerfanas }] = await sql`select count(*)::int as huerfanas from comunidad.aporte a
