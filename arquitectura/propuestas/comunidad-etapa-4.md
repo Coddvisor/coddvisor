@@ -1,13 +1,18 @@
 # Propuesta: la comunidad, etapa 4 (convivencia por la comunidad)
 
-Estado: **borrador para aprobar**. No es código, migración ni contratación.
+Estado: **aprobada**. Se unió en Coddvisor/coddvisor#184 el 30-nov-2026, y la
+fundadora decidió el 1-dic-2026 las seis decisiones de la sección 2: el camino
+1 en cinco, y uno propio en la quinta, sin nada marcado por defecto. El cambio
+de reglas de la sección 21 lo vuelve a ver la fundadora en cada solicitud de
+código que lo aplica. No es código, migración ni contratación.
+
 Sigue a [comunidad-etapa-1.md](comunidad-etapa-1.md), que puso esta etapa en
 la fila 4 de «Las ocho etapas», a [comunidad-etapa-2.md](comunidad-etapa-2.md)
 y a [comunidad-etapa-3.md](comunidad-etapa-3.md). Diseña lo que prometen las
 normas ([comunidad-normas.md](comunidad-normas.md)), lo que pide su revisión
 legal ([comunidad-riesgos-legales.md](comunidad-riesgos-legales.md)) y lo que
 [comunidad-formidable.md](comunidad-formidable.md) dejó para abrir. El código
-llega después, en solicitudes aparte, cuando la fundadora apruebe esta.
+llega después, en las solicitudes de la sección 25.
 
 **Esta propuesta no contrata nada, no crea ninguna cuenta y no toca ninguna
 base real.** La etapa no suma gasto mensual (sección 22).
@@ -58,8 +63,10 @@ base real.** La etapa no suma gasto mensual (sección 22).
   existe. Abrir para escribir antes de que tenga RUC y domicilio deja a la
   fundadora como responsable, con lo suyo, de lo que escriban otros (decisión
   1).
-- **Seis decisiones para la fundadora** (sección 2), con el camino recomendado
-  primero. Si no responde, queda el recomendado.
+- **La fundadora decidió las seis el 1-dic-2026** (sección 2): el camino
+  recomendado en cinco, y en la quinta uno propio. En los espacios de rubro y
+  de región, la persona elige si publica con su nombre o sin él, y la pantalla
+  le avisa si con su nombre se la puede reconocer.
 
 ## Lo que decidió la fundadora el 30 de noviembre de 2026
 
@@ -71,6 +78,21 @@ Lo trajo la sesión que coordina la comunidad. No estaba en el repositorio:
 | ¿Quién revisa las normas? | **La IA, con fuentes oficiales, y el contador Dante da el visto bueno.** No hay abogado externo, aunque el borrador de las normas pida uno |
 | ¿Para qué es la conversación? | **Para resolver problemas, no para debatir opiniones.** Dos niveles de respuesta, solo «Me sirvió», sin votos negativos, la respuesta elegida y publicar sin firma. Después de abrir vienen «¿Le funcionó?», la escalera de reconocimiento y los miembros destacados |
 | ¿Cuánto se gasta? | **Unos 60 USD al mes en total.** No se contrata nada sin su orden |
+
+## Lo que decidió la fundadora el 1 de diciembre de 2026
+
+Se le preguntó por las seis decisiones de la sección 2, con lo que se gana y lo
+que se paga en cada camino y una recomendación. Lo trajo la sesión que
+coordina la comunidad.
+
+| Decisión | Lo que eligió |
+|---|---|
+| 1. ¿A nombre de quién se abre para escribir? | **A nombre de la empresa, cuando tenga RUC y domicilio** (camino 1) |
+| 2. ¿Qué entra para abrir? | **Solo lo esencial.** «Oportunidades», los enlaces y el formato de la experiencia con un proveedor van después (camino 1) |
+| 3. Los primeros guardianes | **Entre 3 y 7, de afuera de Coddvisor** (camino 1) |
+| 4. Cerrar rápido si algo sale mal | **Un freno de emergencia que solo cierra** (camino 1) |
+| 5. Firmar en los espacios de rubro y de región | **Un camino propio: la persona elige si publica con su nombre o sin él.** Si con su nombre queda reconocible, la pantalla se lo advierte. Sin firma sigue sin nombrarse a nadie, tampoco a un proveedor. **No viene nada marcado**: la persona elige antes de publicar, y sin elegir no puede publicar |
+| 6. El formulario de las guías | **El botón lleva a una página de la comunidad, sin cuenta** (camino 1) |
 
 ## Lo que había antes
 
@@ -136,7 +158,7 @@ entra para abrir.
 | Las normas dentro de la conversación, con «Así no» y «Así sí» | Formidable, mejora 9 | Sí | 14 |
 | La marca «Respuesta de un miembro, no revisada» | Etapa 1; formidable | Sí | 14 |
 | El formulario «Haga su pregunta» de las guías escribe en la comunidad | Etapa 1; etapa 2, sección 10 | Sí | 15 |
-| La decisión h de la etapa 2: firmar en los espacios de rubro y de región | Etapa 2, sección 22 | Sí, decidirla | 2 |
+| La decisión h de la etapa 2: firmar en los espacios de rubro y de región | Etapa 2, sección 22 | Sí: decidida el 1-dic (decisión 5) | 2 |
 | Mover en tandas los totales de «Me sirvió» (decisión e) | Etapa 2, sección 21 | No hace falta | 16 |
 | Corregir lo que uno escribió | Etapa 2, sección 16 | No: se retira y se publica de nuevo | 16 |
 | «Oportunidades», con «Me interesa», la advertencia del alcohol y la oferta de trabajo | Etapa 1; normas, puntos 5 y 15 | **Después**, decisión 2 | 16 |
@@ -147,9 +169,9 @@ entra para abrir.
 
 ## 2. Lo que decide la fundadora
 
-Seis decisiones, más aprobar o corregir esta propuesta con su cambio de reglas
-(sección 21) y los números con que nace (sección 18). En cada una, el camino
-recomendado va primero. Si no responde, queda el recomendado.
+Seis decisiones. En cada una, el camino recomendado va primero. **La fundadora
+las decidió el 1-dic-2026**: el camino 1 en cinco, y uno propio en la quinta,
+que se diseña abajo, sin nada marcado por defecto.
 
 ### Decisión 1. ¿A nombre de quién se abre para escribir?
 
@@ -184,6 +206,8 @@ después de enterarse (Código Civil, arts. 1969 y 1978).
      10 no se cumple y las personas se reconocen. Y pide un tercer estado en
      `comunidad.apertura`.
 
+Decidido por la fundadora el 1-dic-2026: el camino 1.
+
 DECIDÍ: abrir para escribir a nombre de la empresa.
 DESCARTÉ: abrir a nombre de la fundadora, porque pone su patrimonio detrás de
 lo que escriban miles de desconocidos, y obliga a cambiar la parte del contrato
@@ -215,6 +239,8 @@ y lo construido espera. Ahí se reabre esta decisión, con el camino 3.
    - Paga: tres solicitudes más antes de escribir, dos de ellas para un
      espacio y un permiso que el primer día nadie puede usar.
 
+Decidido por la fundadora el 1-dic-2026: el camino 1.
+
 DECIDÍ: abrir sin «Oportunidades», sin enlaces y sin el formato de la
 experiencia, con la norma 4 completa desde el primer día. La norma dice cuándo abre «Oportunidades», así que encenderlo no
 cambia ninguna norma ni pide aceptar de nuevo.
@@ -245,6 +271,8 @@ primeros, con un tope, y que después los elige la comunidad.
    - Gana: no hay que buscar a nadie.
    - Paga: Coddvisor modera, lo que la fundadora descartó el 27-nov. Responde
      por cada decisión, y la comunidad aprende que la cuida la empresa.
+
+Decidido por la fundadora el 1-dic-2026: el camino 1.
 
 DECIDÍ: de 3 a 7 guardianes nombrados, de afuera, que terminan cuando la
 comunidad tiene los suyos.
@@ -279,6 +307,8 @@ despliegue. De noche, eso son horas.
    - Gana: nada nuevo que construir.
    - Paga: horas con la comunidad abierta mientras algo grave pasa.
 
+Decidido por la fundadora el 1-dic-2026: el camino 1.
+
 DECIDÍ: el freno que solo cierra. Rige lo más reciente entre la última fila de
 apertura y el último freno: una fila de apertura posterior lo levanta.
 DESCARTÉ: dejar cerrar solo por migración, y un interruptor que también abra,
@@ -291,8 +321,8 @@ la página del equipo muestra quién lo tocó y por qué.
 La etapa 2 la dejó para antes de abrir a escribir. El espacio dice algo de
 quien publica: si Luz, la única botica de Lima, publica en «Botica» y en
 «Lima», su nombre junto a esos dos espacios dice lo que el mínimo de 10 tiene
-que esconder. Si no responde, la tercera solicitud de la etapa 2 no deja
-publicar con perfil en esos espacios.
+que esconder. Mientras no se decidiera, la tercera solicitud de la etapa 2 no
+dejaba publicar con perfil en esos espacios.
 
 1. **Sin nombre en esos espacios** (recomendado). Lo que se publica en un
    espacio de rubro o de región se publica sin firma: sale como «Alguien de la
@@ -322,12 +352,60 @@ publicar con perfil en esos espacios.
    - Gana: lo más simple.
    - Paga: en un rubro chico de una región chica, la persona queda reconocible.
 
-DECIDÍ: el camino 1, guardado como lo sin firma.
-DESCARTÉ: los caminos 2 y 3, por lo que pagan. Y descarté callar el nombre solo
-al mostrar: depende de que cada página se acuerde, y «Lo que sigo» lo
-mostraría igual.
-SE ROMPE SI la gente quiere su nombre en su rubro. Entonces pregunta en un tema,
-donde sí firma.
+Lo recomendado era el camino 1.
+
+**Decidido por la fundadora el 1-dic-2026: un camino propio, que junta el 1 y
+el 3. En un espacio de rubro o de región, la persona elige si publica con su
+nombre o sin él.** Se diseña así:
+
+- **Sin su nombre**: como el camino 1. Se publica sin firma, con su llave y su
+  tanda, sin caso. Sale como «Alguien de la comunidad», y lo que responde en
+  ese hilo, como «Quien preguntó». Sin firma no se nombra a nadie, tampoco a un
+  proveedor (norma 3): para nombrar a un proveedor, elige publicar con su
+  nombre.
+- **Con su nombre**: como cualquier publicación firmada. Se ve con su nombre y
+  su descripción, entra en «Lo que sigo» de quien la sigue y puede nombrar a
+  una empresa, como en un tema.
+- **Si con su nombre queda reconocible, la pantalla se lo advierte** antes de
+  publicar, y ella decide. Queda reconocible cuando lo que se sabría de su
+  negocio lo comparten menos perfiles vivos que el mínimo
+  (`descripcion_minimo`, que nace en 10). Lo que se sabría junta tres cosas: lo
+  que ya dice su descripción, los espacios de rubro y de región donde tiene
+  algo firmado en circulación, y el espacio donde va a publicar.
+- **El aviso**: «Con su nombre en "Botica", se puede saber quién es usted: en la
+  comunidad hay menos de 10 boticas en el Cusco. ¿Lo publica con su nombre o
+  sin él?» Botones: «Sin mi nombre» y «Con mi nombre». El espacio, el rubro, la
+  región y el mínimo son huecos del catálogo (EX-19). Lo publicado sin firma
+  pasa entonces por todo lo de lo sin firma.
+- **Lo calcula la base**, con una puerta firmada con su cuenta que lee los
+  conteos reservados de la etapa 2 (`comunidad.conteo_reservado`) y responde
+  solo si queda reconocible o no. La aplicación no lee esos conteos. La puerta
+  que publica con su nombre vuelve a calcular, y si da reconocible, exige que
+  el pedido diga que el aviso se mostró.
+- **Lo firmado en un tema con su segundo espacio de rubro** pasa por el mismo
+  aviso: también une su nombre con el rubro.
+- **No viene nada marcado** (decisión de la fundadora del 1-dic-2026). Antes
+  de publicar en un espacio de rubro o de región, la persona toca ella misma
+  «Con mi nombre» o «Sin mi nombre». Si toca «Publicar» sin elegir, la pantalla
+  le dice «Elija si lo publica con su nombre o sin él» y no publica. Así nadie
+  queda con su nombre, ni sin él, por no haber mirado. La puerta que publica
+  en esos espacios exige que el pedido traiga la elección: no tiene un valor
+  que poner si falta.
+- **Las páginas siguen callando su negocio** donde un espacio dice lo que su
+  descripción no dice, como ya hacen desde la etapa 2 (sección 22).
+
+DECIDÍ: el camino de la fundadora, con el aviso calculado por la base en el
+momento de publicar.
+DESCARTÉ: avisar siempre, sin calcular, porque un aviso que sale en todo se
+deja de leer. Y calcularlo en el servicio, que tendría que leer los conteos
+reservados que la etapa 2 le quitó.
+SE ROMPE SI la persona publica con su nombre después del aviso: es su decisión,
+y queda informada. SE ROMPE TAMBIÉN SI, después de publicar, se van perfiles y
+la combinación cae bajo el mínimo: lo ya publicado no avisa de nuevo. La
+descripción se achica sola, pero el espacio sigue diciendo lo suyo; se acepta,
+como en la etapa 2. Y SI alguien usa el aviso para saber si hay menos de 10
+negocios de un rubro en su región, probando espacios: solo sabe eso, que ya
+dice la descripción achicada de cualquier perfil, y nunca quién.
 
 ### Decisión 6. El formulario «Haga su pregunta» de las guías
 
@@ -353,6 +431,8 @@ sistema compartan un secreto (su decisión 3).
    - Paga: el servidor del sitio tendría una llave que la base de la comunidad
      acepta. Un error del sitio escribiría en la comunidad, y la llave se cuida
      en dos proyectos.
+
+Decidido por la fundadora el 1-dic-2026: el camino 1.
 
 DECIDÍ: el camino 1. Cambia el cómo de la decisión del 26-nov, no la decisión.
 DESCARTÉ: el camino 2, por la misma razón que la etapa 3 descartó compartir
@@ -518,7 +598,7 @@ solicitud, punto por punto. Si falta uno, la solicitud no se une.
 | 9 | `nucleo.parametro_legal` con la UIT y la remuneración mínima, revisadas | Una sesión; visto bueno de Dante | Formidable, mejora 5 |
 | 10 | En Supabase, la vuelta de Google a `comunidad.coddvisor.com`; en Turnstile, el dominio | La fundadora | Etapa 2, sección 20, pasos 3 y 4 |
 | 11 | Respondidas en `/equipo/` las preguntas de las guías que pidieron aviso por correo | El equipo | Etapa 1, «El día que abre la comunidad» |
-| 12 | Las seis decisiones de la sección 2 | La fundadora | |
+| 12 | Las seis decisiones de la sección 2 (ya están, desde el 1-dic-2026) | La fundadora | |
 | 13 | Las solicitudes de código de la sección 25, unidas y con su revisión independiente | Las sesiones | |
 
 ## 5. Los frenos al escribir
@@ -1209,6 +1289,8 @@ Con la decisión 6, «Haga su pregunta» lleva a `comunidad.coddvisor.com/pregun
 | Lo sin firma restaurado por un solo guardián | Restaurar lo sin firma pide la decisión de dos guardianes distintos, o del equipo | La puerta |
 | Un guardián que es del personal | Dar el rol del personal revoca el nombramiento en la misma transacción, y el cálculo del nivel lo excluye | La puerta y la base |
 | Una cuenta en el repositorio público como guardián o personal | Las migraciones cargan la huella de un código, no la cuenta | La revisión de la solicitud |
+| Algo firmado en un espacio de rubro o de región que deja reconocible a su autora, sin que haya visto el aviso | La puerta que publica vuelve a calcular y, si da reconocible, exige que el pedido diga que el aviso se mostró | La puerta, con su prueba |
+| Publicar en un espacio de rubro o de región sin que la persona haya elegido con su nombre o sin él | La puerta exige la elección en el pedido firmado, y no tiene un valor que poner si falta | La puerta, con su prueba |
 | Más nombramientos vigentes que el tope | La puerta traba el país y cuenta antes de nombrar | La puerta |
 | Una decisión de la cola sobre algo que ya se decidió | La puerta traba la raíz del hilo y revisa el estado | La puerta, con su prueba de dos conexiones |
 | Restaurar lo que salió para siempre | Restaurar solo lee `comunidad.texto_oculto`; lo de `comunidad.texto_retirado` no vuelve (CV332) | La base |
@@ -1441,7 +1523,8 @@ más estricta de la ley sea la correcta**. Donde eso no alcanza, se dice.
   III.4) y se trata así.
 - En lo delicado ya se pide más: lo sin firma muestra su caso solo con el
   rubro amplio y la región, y solo si al salir lo comparten 10. Y con la
-  decisión 5, nadie firma en los espacios de rubro o de región.
+  decisión 5, quien firma en un espacio de rubro o de región ve un aviso si,
+  con su nombre, lo comparten menos de 10.
 
 **P8. La edad mínima**
 
@@ -1584,9 +1667,9 @@ de abrir:
 - **Su estado**: deja de ser «borrador para el abogado». Pasa a «revisado con
   fuentes oficiales y con el visto bueno del contador», y sus preguntas P1 a
   P12 remiten a la sección 20 de esta propuesta.
-- **Norma 3**: suma que en los espacios de rubro y de región se publica sin
-  firma, y que para nombrar a una empresa se publica con firma en un tema
-  (decisión 5).
+- **Norma 3**: suma que en los espacios de rubro y de región la persona elige
+  si publica con su nombre o sin él, y que sin su nombre no nombra a nadie,
+  tampoco a un proveedor (decisión 5).
 - **Norma 4**: dice cuándo abre «Oportunidades» (decisión 2).
 - **Norma 8**: los guardianes no se nombran ante nadie.
 - **Norma 9**: sube con los días que entra y sus respuestas que sirvieron, sin
@@ -1626,9 +1709,11 @@ las guías lleva a la comunidad (decisión 6).
 
 **[comunidad-etapa-2.md](comunidad-etapa-2.md)**: la decisión h queda tomada
 (decisión 5), y la e, aceptada (sección 16). Su tercera solicitud suma la
-pantalla de las normas (sección 3). Con la decisión 5, una publicación firmada
-ya no lleva segundo espacio de rubro. Y los topes «con firma o sin ella» de la
-etapa 1 se cuentan en dos cuentas aparte (sección 5).
+pantalla de las normas (sección 3). Con la decisión 5, en los espacios de
+rubro y de región se puede publicar sin firma, y lo firmado ahí, o en un tema
+con su segundo espacio de rubro, pasa por el aviso de si queda reconocible. Y
+los topes «con firma o sin ella» de la etapa 1 se cuentan en dos cuentas
+aparte (sección 5).
 
 **El aviso de privacidad de la comunidad**: los niveles y su libro, los
 reportes, los días activos para medir quién vuelve (en totales), las
@@ -1661,8 +1746,7 @@ usa, y la aprobación de la fundadora:
     equipo» (hoy `aporte_origen_y_autoria` no lo deja), y guardar la guía en
     que se apoya (hoy `aporte_guia_de_lo_cargado` lo deja solo a lo cargado);
   - lo sin firma puede ir en un espacio de rubro o de región, siempre sin caso
-    (cambia `aporte_sin_firma_en_un_tema`), y lo firmado ya no lleva segundo
-    espacio de rubro (decisión 5);
+    (cambia `aporte_sin_firma_en_un_tema`; decisión 5);
   - un estado de oculto, con su motivo, aparte de `retirado_en`;
   - las columnas de la formidable (la primera pregunta, el origen de lo que se
     sabe y la pregunta que enlaza).
@@ -1838,8 +1922,9 @@ pueden ir en paralelo con él.
    la conversación y la marca de las respuestas.
 6. **El formulario de las guías en la comunidad**, con su origen nuevo en
    `comunidad.aporte`, y su enlace en el sitio, con el ajuste del sitio
-   apagado. Lleva también la decisión 5: lo sin firma en los espacios de rubro
-   y de región, y lo firmado sin segundo espacio.
+   apagado. Lleva también la decisión 5: elegir con su nombre o sin él en los
+   espacios de rubro y de región, sin nada marcado, y el aviso de si queda
+   reconocible.
 7. **Los textos de la versión 1**: las normas, los términos, el aviso de
    privacidad de la comunidad y los textos de pantalla, con los cambios de la
    sección 21 y el visto bueno de Dante; y la carga de la UIT y de la
