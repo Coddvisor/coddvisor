@@ -43,24 +43,28 @@ Se publica en Cloudflare como un **Worker con archivos fijos**,
 **Desde el 1-dic-2026 se publica solo.** El Worker está conectado al
 repositorio (Workers Builds). Al unir a `main` un cambio del prototipo,
 Cloudflare corre `empaquetar.py` y sube `dist/` con la configuración de
-[`wrangler.jsonc`](wrangler.jsonc). Así `talento.coddvisor.com` muestra
-siempre lo que está en `main`. En el panel, **Workers y Pages**, luego
-**coddvisor-talento**, **Configuración** y **Compilación** (Settings, Build),
-los campos van así:
+[`wrangler.jsonc`](../../wrangler.jsonc), en la raíz del repositorio (#192).
+Así `talento.coddvisor.com` muestra siempre lo que está en `main`. En el
+panel, **Workers y Pages**, luego **coddvisor-talento**, **Configuración** y
+**Compilación** (Settings, Build), los campos van así:
 
 | Campo | Valor |
 |---|---|
 | Repositorio de Git | `Coddvisor/coddvisor`, rama de producción `main` |
-| Directorio raíz (Root directory) | `prototipos/talento` |
-| Comando de compilación (Build command) | `python3 empaquetar.py` |
+| Directorio raíz (Root directory) | Vacío: la raíz del repositorio, donde está `wrangler.jsonc` |
+| Comando de compilación (Build command) | `python3 prototipos/talento/empaquetar.py` |
 | Comando de implementación (Deploy command) | `npx wrangler deploy` |
 | Comando de vista previa (Preview command) | El que trae, `npx wrangler preview` |
-| Rutas de supervisión (Build watch paths), incluir | `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
+| Rutas de supervisión (Build watch paths), incluir | `wrangler.jsonc`, `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
 | Rutas de supervisión, excluir | Vacío |
 | Vistas previas (Branch control, Enable Preview Builds) | Encendidas: cada solicitud que toca el prototipo trae su enlace para mirarlo antes de unir |
 
 Las rutas de supervisión hacen que el armado corra solo cuando cambia el
-prototipo o algo que el prototipo copia (colores, medidas, letras y logos).
+prototipo, su configuración o algo que el prototipo copia (colores, medidas,
+letras y logos). Sin ellas, Cloudflare arma Talento con cada solicitud, aunque
+no lo toque, y una rama creada antes de la #192 muestra el armado en rojo.
+Como `wrangler.jsonc` está en la raíz, correr `npx wrangler deploy` desde la
+raíz del repositorio publica Talento: no se hace a mano.
 Una solicitud de la comunidad o del sistema no lo despierta ni muestra su
 comprobación.
 
@@ -298,7 +302,6 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
 | `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
-| `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
 real salen del catálogo de textos (EX-19).
