@@ -4,6 +4,7 @@
 // comprobar en el propio sitio, no con tamaño ni con logos de clientes.
 import Base from '../layouts/Base.astro';
 import { llamado } from '../datos/navegacion';
+import { personas } from '../datos/personas';
 ---
 <Base
   titulo="Nosotros: quiénes somos y cómo trabajamos | Coddvisor"
@@ -40,6 +41,28 @@ import { llamado } from '../datos/navegacion';
       <p class="nos-tx">El gato del logo tiene nombre: Aventurero, la mascota de nuestra oficina. Se quedaba hasta tarde acompañando al equipo y le gustaba subirse a los teclados.</p>
       <p class="nos-tx">En muchas tiendas y talleres del Perú hay un gato que cuida la mercadería cuando todos se van. Eso hace Coddvisor con sus cuentas: se queda mirando su negocio cuando usted ya cerró.</p>
     </div>
+  </div>
+</section>
+
+<section class="nos-equipo" aria-labelledby="equipo-t">
+  <div class="col">
+    <div data-aparece>
+      <p class="rotulo">El equipo</p>
+      <h2 class="titular titular--ancho" id="equipo-t">Las personas <span class="az">detrás de Coddvisor.</span></h2>
+      <p class="nos-tx">Somos un equipo pequeño y peruano. Cuando usted nos escribe, le responde alguien de aquí.</p>
+    </div>
+    <ul class="personas">
+      {personas.map((p, i) => (
+        <li class="persona" data-aparece style={`--d:${i * 0.08}s`}>
+          <img src={`/personas/${p.foto}`} alt={`Foto de ${p.nombre}`} width="480" height="600" loading="lazy" decoding="async" />
+          <div class="persona-tx">
+            <h3>{p.nombre}</h3>
+            <p class="persona-cargo">{p.cargo}</p>
+            <p>{p.linea}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   </div>
 </section>
 
