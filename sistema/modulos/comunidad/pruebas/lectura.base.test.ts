@@ -154,6 +154,45 @@ describe("las tres vistas, con el rol de la aplicación", () => {
   });
 });
 
+describe("la respuesta que muestra cada tarjeta", () => {
+  it("es la que se ve primero al abrir el hilo: la elegida, si no la que sirvió a más; sin texto retirado; con su comienzo y su procedencia", async () => {
+    const [rosa, luz, ana] = [await c.persona("Rosa"), await c.persona("Luz"), await c.persona("Ana")];
+    const larga = "Sí, siempre que se lo pague completo y le dé su boleta. ".repeat(10);
+    const pregunta = await c.publicar(rosa, { espacio: "finanzas", texto: "¿Puedo pagar a mi proveedor con Yape?" });
+    await c.responder(luz, pregunta, "Yo le pago así desde hace un año.");
+    const elegida = await c.responder(ana, pregunta, larga);
+    const sinRespuestas = await c.publicar(rosa, { espacio: "finanzas", texto: "¿Cuánto debo guardar para el alquiler?" });
+    const leer = async (): Promise<readonly HiloEnLista[]> =>
+      (await c.comoLaAplicacion(async (t) => await listarHilos(t, { pais: PAIS, espacio: "finanzas" }, "nuevo", null))).hilos;
+
+    // Sin elegida ni marcas, la más vieja: la que el hilo muestra primero.
+    let hilos = await leer();
+    assert.equal(hilos.find((h) => h.raiz === pregunta)?.primeraRespuesta?.texto, "Yo le pago así desde hace un año.");
+    assert.equal(hilos.find((h) => h.raiz === sinRespuestas)?.primeraRespuesta, null);
+
+    // Elegida, va primero aunque llegó después; trae solo su comienzo, hasta el tope.
+    await c.elegir(rosa, pregunta, elegida);
+    hilos = await leer();
+    const vista = hilos.find((h) => h.raiz === pregunta)?.primeraRespuesta;
+    assert.equal(vista?.texto, larga.slice(0, LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta));
+    assert.equal(vista?.autoria, "perfil");
+    assert.deepEqual(vista?.procedencia, { origen: "comunidad", guia: null, verificadaEl: null, fuentes: [] });
+
+    // Retirada, ya no tiene texto: la tarjeta muestra la siguiente.
+    await c.retirar(ana, elegida);
+    hilos = await leer();
+    assert.equal(hilos.find((h) => h.raiz === pregunta)?.primeraRespuesta?.texto, "Yo le pago así desde hace un año.");
+  });
+
+  it("la búsqueda también la trae", async () => {
+    const rosa = await c.persona("Rosa");
+    const pregunta = await c.publicar(rosa, { espacio: "caja", texto: "¿Cómo registro un adelanto de un cliente zorzalino?" });
+    await c.responder(await c.persona("Luz"), pregunta, "Como un cobro a cuenta, con su recibo.");
+    const { hilos } = await c.comoLaAplicacion(async (t) => await buscar(t, PAIS, "zorzalino"));
+    assert.equal(hilos.find((h) => h.raiz === pregunta)?.primeraRespuesta?.texto, "Como un cobro a cuenta, con su recibo.");
+  });
+});
+
 describe("un hilo", () => {
   it("trae la publicación con sus respuestas, la elegida y a cuántas personas les sirvió cada una", async () => {
     const [rosa, luz, ana, eva] = [await c.persona("Rosa"), await c.persona("Luz"), await c.persona("Ana"), await c.persona("Eva")];

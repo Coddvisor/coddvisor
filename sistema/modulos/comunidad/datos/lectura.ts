@@ -5,7 +5,9 @@
  *
  * Promete:
  *   - las listas de hilos de un país, en todo el país o en un espacio, por
- *     vista y por cursor, con tope; solo lo que está en circulación;
+ *     vista y por cursor, con tope; solo lo que está en circulación; cada hilo,
+ *     con el comienzo de la respuesta que se ve primero al abrirlo y de dónde
+ *     salió (una consulta más por página, no una por hilo);
  *   - un hilo entero: su publicación y sus respuestas, con tope;
  *   - la búsqueda en español del país, sobre las publicaciones en circulación;
  *   - los espacios del país, y si está abierto para leer.
@@ -71,8 +73,24 @@ export interface HiloEnLista {
   /** Si quien preguntó ya eligió una respuesta, y si esa respuesta es del equipo. */
   readonly tieneElegida: boolean;
   readonly elegidaEsDelEquipo: boolean;
+  /** La respuesta que se ve primero al abrir el hilo, o null si no tiene ninguna en circulación. */
+  readonly primeraRespuesta: PrimeraRespuesta | null;
   /** Dónde sigue la lista después de este hilo, en la vista en que se pidió. */
   readonly siguiente: Cursor;
+}
+
+/**
+ * Lo que la lista muestra de la respuesta que se ve primero al abrir un hilo:
+ * la elegida, o la que sirvió a más personas y, entre iguales, la más vieja
+ * (el mismo orden que leerHilo). Sin su firma: quien responde se presenta en
+ * el hilo, con todo lo que la base deja decir de su negocio.
+ */
+export interface PrimeraRespuesta {
+  /** El comienzo de su texto, hasta LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta caracteres. */
+  readonly texto: string;
+  readonly autoria: Autoria;
+  /** De dónde salió, como la de un hilo: con sus guías («Sale de») si es de ejemplo. */
+  readonly procedencia: Procedencia;
 }
 
 export interface PaginaDeHilos {
@@ -112,7 +130,7 @@ function segundoEspacioDe(f: Fila): EspacioDeLaPublicacion | null {
   return codigo === null ? null : { codigo, tipo: unoDe(f, "segundo_espacio_tipo_codigo", TIPOS_DE_ESPACIO) };
 }
 
-function hiloDe(f: Fila): HiloEnLista {
+function hiloDe(f: Fila): Omit<HiloEnLista, "primeraRespuesta"> {
   const raiz = texto(f, "raiz_id");
   return {
     raiz,
@@ -245,9 +263,43 @@ export async function listarHilos(t: Transaccion, alcance: Alcance, vista: Vista
   order by h.publicado_en desc, h.raiz_id desc
   limit $5`, [alcance.pais, alcance.espacio, desde, raiz, pedir]);
   }
-  const hilos = filas.slice(0, tope).map(hiloDe);
+  const hilos = await conSuPrimeraRespuesta(t, filas.slice(0, tope).map(hiloDe));
   const ultimo = hilos.at(-1);
   return { hilos, siguiente: filas.length > tope && ultimo !== undefined ? ultimo.siguiente : null };
+}
+
+/**
+ * La respuesta que se ve primero de cada hilo de una página, en una sola
+ * consulta (y una más para las guías de las de ejemplo). Cada hilo usa el
+ * índice de sus respuestas (aporte_del_hilo) y se detiene en la primera: una
+ * página de la lista pide como mucho hilosPorPagina filas, no las respuestas
+ * enteras. Lo retirado ya no tiene texto y no se muestra.
+ */
+async function conSuPrimeraRespuesta(t: Transaccion, hilos: readonly Omit<HiloEnLista, "primeraRespuesta">[]): Promise<HiloEnLista[]> {
+  if (hilos.length === 0) return [];
+  const filas = await t.consultar(`
+  select x.raiz_id::text as raiz_id, r.id::text as id, left(r.texto, $2) as texto, r.autoria_codigo, r.origen_codigo,
+         g.titulo as guia_titulo, g.ruta as guia_ruta, r.fecha_guia_verificada::text as fecha_guia_verificada
+  from unnest($1::uuid[]) as x (raiz_id)
+  cross join lateral (
+    select a.id, a.texto, a.autoria_codigo, a.origen_codigo, a.pais_codigo, a.guia_codigo, a.fecha_guia_verificada
+    from comunidad.aporte a
+    left join comunidad.conteo_de_aporte c on c.id = a.id
+    left join comunidad.respuesta_elegida e on e.id = x.raiz_id
+    where a.raiz_id = x.raiz_id and a.nivel = 1 and a.texto is not null
+    order by coalesce(a.id = e.respuesta_id, false) desc, coalesce(c.personas, 0) desc, a.publicado_en, a.id
+    limit 1
+  ) r
+  left join comunidad.guia g on g.pais_codigo = r.pais_codigo and g.codigo = r.guia_codigo`,
+  [hilos.map((h) => h.raiz), LIMITES_DE_LA_COMUNIDAD.largoDeLaPrimeraRespuesta]);
+  const deEjemplo = filas.filter((f) => texto(f, "origen_codigo") === "contenido_inicial").map((f) => texto(f, "id"));
+  const fuentes = await fuentesDe(t, deEjemplo);
+  const porHilo = new Map(filas.map((f): [string, PrimeraRespuesta] => [texto(f, "raiz_id"), {
+    texto: texto(f, "texto"),
+    autoria: unoDe(f, "autoria_codigo", AUTORIAS),
+    procedencia: { ...procedenciaDe(f), fuentes: fuentes.get(texto(f, "id")) ?? [] },
+  }]));
+  return hilos.map((h) => ({ ...h, primeraRespuesta: porHilo.get(h.raiz) ?? null }));
 }
 
 // ---------------------------------------------------------------------------
@@ -499,7 +551,7 @@ export async function buscar(t: Transaccion, pais: string, textoBuscado: string)
   where a.pais_codigo = $1 and a.busqueda is not null and a.busqueda @@ consulta.q
   order by ts_rank(a.busqueda, consulta.q) desc, h.puntaje desc, a.id desc
   limit $3`, [pais, textoBuscado, tope + 1]);
-  return { hilos: filas.slice(0, tope).map(hiloDe), hayMas: filas.length > tope };
+  return { hilos: await conSuPrimeraRespuesta(t, filas.slice(0, tope).map(hiloDe)), hayMas: filas.length > tope };
 }
 
 // ---------------------------------------------------------------------------
