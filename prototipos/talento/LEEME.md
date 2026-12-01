@@ -43,28 +43,30 @@ Se publica en Cloudflare como un **Worker con archivos fijos**,
 **Desde el 1-dic-2026 se publica solo.** El Worker está conectado al
 repositorio (Workers Builds). Al unir a `main` un cambio del prototipo,
 Cloudflare corre `empaquetar.py` y sube `dist/` con la configuración de
-[`wrangler.jsonc`](../../wrangler.jsonc), en la raíz del repositorio (#192).
-Así `talento.coddvisor.com` muestra siempre lo que está en `main`. En el
+[`wrangler.jsonc`](wrangler.jsonc), en esta misma carpeta. Así
+`talento.coddvisor.com` muestra siempre lo que está en `main`. (Cambio del
+1-dic-2026: la #192 la había puesto en la raíz del repositorio; la fundadora
+eligió esta carpeta.) En el
 panel, **Workers y Pages**, luego **coddvisor-talento**, **Configuración** y
 **Compilación** (Settings, Build), los campos van así:
 
 | Campo | Valor |
 |---|---|
 | Repositorio de Git | `Coddvisor/coddvisor`, rama de producción `main` |
-| Directorio raíz (Root directory) | Vacío: la raíz del repositorio, donde está `wrangler.jsonc` |
-| Comando de compilación (Build command) | `python3 prototipos/talento/empaquetar.py` |
+| Directorio raíz (Root directory) | `prototipos/talento`, donde está `wrangler.jsonc` |
+| Comando de compilación (Build command) | `python3 empaquetar.py` |
 | Comando de implementación (Deploy command) | `npx wrangler deploy` |
 | Comando de vista previa (Preview command) | No se usa: las vistas previas van apagadas |
-| Rutas de supervisión (Build watch paths), incluir | `wrangler.jsonc`, `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
+| Rutas de supervisión (Build watch paths), incluir | `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
 | Rutas de supervisión, excluir | Vacío |
 | Vistas previas (Control de ramas, Enable Preview Builds) | Apagadas, desde el 1-dic-2026 |
 
 Las rutas de supervisión hacen que el armado corra solo cuando cambia el
 prototipo, su configuración o algo que el prototipo copia (colores, medidas,
-letras y logos). Sin ellas, Cloudflare arma Talento con cada solicitud, aunque
-no lo toque, y una rama creada antes de la #192 muestra el armado en rojo.
-Como `wrangler.jsonc` está en la raíz, correr `npx wrangler deploy` desde la
-raíz del repositorio publica Talento: no se hace a mano.
+letras y logos). Sin ellas, Cloudflare arma Talento con cada cambio que se une
+a `main`, aunque no lo toque. La configuración vive en esta carpeta y no en la
+raíz para que nadie publique Talento por error al correr Wrangler desde la
+raíz del repositorio.
 Una solicitud de la comunidad o del sistema no lo despierta ni muestra su
 comprobación.
 
@@ -72,7 +74,9 @@ comprobación.
 el comando de implementación sino el de vista previa (por defecto,
 `npx wrangler preview`, en prueba abierta). El 1-dic-2026 ese paso falló en
 todas las ramas, también en la de la #192, mientras el armado de `main`, con
-la misma configuración, pasaba. Apagadas, las solicitudes no muestran el
+la misma configuración, pasaba. El panel muestra «workers.dev: Deshabilitado»,
+y una vista previa se publica en una dirección `workers.dev`: es la causa más
+probable, sin confirmar en el registro. Apagadas, las solicitudes no muestran el
 armado de Talento y nada se publica hasta unir a `main`. Si algún día se
 quieren, el comando que sirve para un Worker de solo archivos es
 `npx wrangler versions upload`: sube una versión sin publicarla, y se probó
@@ -312,6 +316,7 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
 | `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
+| `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
 real salen del catálogo de textos (EX-19).
