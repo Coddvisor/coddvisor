@@ -80,7 +80,8 @@ El prototipo los sigue así:
   habido (o la revisión del equipo, sin RUC) y el celular confirmado.
 - **El primer aviso.** Con RUC sale al momento, y su página dice que una
   persona del equipo lo lee ese mismo día. Sin RUC, espera esa lectura antes
-  de publicarse.
+  de publicarse: mientras tanto es un borrador guardado en el negocio, no un
+  aviso.
 - **El CV.** Se puede subir, como se decidió.
 
 Los datos de prueba se guardan con una clave nueva (`v7`): quien abrió antes
@@ -154,8 +155,10 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     equipo aprueba la revisión» hace la llamada). El correo de contacto viene
     de su cuenta de Google y no se confirma. Al publicar su primer aviso, su
     página dice que el equipo lo lee ese día, hasta que toque «Prototipo: el
-    equipo leyó el aviso». Sin RUC, ese primer aviso queda «En revisión», no
-    lo ve nadie más, y sale al tocar ese botón. Como Martín (sin RUC), «Ya
+    equipo leyó el aviso». Sin RUC, el primer aviso no sale: espera en el
+    panel, nadie más lo ve y no se puede publicar otro mientras tanto.
+    «Prototipo: el equipo lo revisó» lo publica con el local de ese día, y
+    «Retirarlo para corregirlo» lo devuelve al borrador. Como Martín (sin RUC), «Ya
     tengo RUC» trae su celular ya confirmado y no lo pide otra vez. Como
     Rosa, «Cambiar el celular o el correo de contacto» confirma el número
     nuevo de la misma forma; sus avisos siguen publicados mientras tanto.

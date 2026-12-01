@@ -193,7 +193,7 @@ window.TALENTO_DATOS = {
     diasDeRevision: 1,
     insignias: {
       ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido.' },
-      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local, y el celular está confirmado.' },
+      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local.' },
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
@@ -208,11 +208,12 @@ window.TALENTO_DATOS = {
     },
     // El tercer filtro: una persona del equipo lee el primer aviso de cada negocio nuevo el mismo
     // día. Con RUC, el aviso sale al momento y sigue publicado mientras tanto. Sin RUC, el equipo
-    // lo revisa antes de publicarlo (talento.md, «Al abrir, solo la columna Con RUC»).
+    // lo revisa antes de publicarlo (talento.md, «Al abrir, solo la columna Con RUC»): hasta esa
+    // lectura no es un aviso, sino un borrador que espera en el negocio, y nadie más lo ve.
     primerAviso: {
       conRuc: 'Es su primer aviso: una persona del equipo lo lee hoy mismo. Sigue publicado mientras tanto.',
       conRucDespues: 'Una persona del equipo está leyendo su primer aviso. Sigue publicado mientras tanto.',
-      sinRuc: 'Es su primer aviso: una persona del equipo lo revisa antes de publicarlo, normalmente en el día. Le avisamos cuando salga.',
+      sinRuc: 'Es su primer aviso: una persona del equipo lo revisa antes de publicarlo, normalmente en el día. Lo verá en «Mis avisos» cuando salga.',
     },
   },
   // El padrón de prueba. En el sistema real es el padrón reducido de SUNAT, que se descarga
