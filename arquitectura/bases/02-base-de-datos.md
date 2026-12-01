@@ -505,13 +505,23 @@ pregunta copiada de una guía, que va en el tema de esa guía, y
   guardó en `comunidad.texto_retirado` no vuelve nunca (CV332). La etapa 4, que
   suma lo oculto y lo retirado por orden legal, tiene que impedir que vuelva algo
   que se retiró mientras esperaba. Lo que el sitio dejó de publicar también sale
-  sin guardar el texto (`quitar_de_guia`): su original lo guarda el sitio,
-  bloqueado dos años y después vaciado, como promete su aviso de privacidad, y
+  sin guardar el texto (`quitar_de_guia`): su original lo guarda el sitio (lo
+  quitado a pedido de quien preguntó, bloqueado dos años y después vaciado, como
+  promete su aviso de privacidad; lo archivado por otro motivo, sin plazo), y
   aquí no se podría borrar. No vuelve por la marca de `comunidad.copia_de_guia`.
   Todo lo que sale de circulación queda además sin firma de guía, en la misma
   sentencia que el texto (la regla `aporte_retirado_sin_firma_de_guia`). (Cambio
   del 29-nov-2026, migración `20261129230000`, pendiente de la aprobación de la
-  fundadora.)
+  fundadora.) `comunidad.texto_retirado` rechaza el texto de lo copiado de una
+  guía, y el de un aporte que todavía no existe, venga de la puerta que venga
+  (CV334, migración `20261130120000`): una
+  pieza nueva que quiera guardarlo, como archivar lo oculto en la etapa 4,
+  tiene que cambiar esa regla a la vista. Y un barrido de toda la base busca el
+  nombre, el DNI y el texto de la persona en cada tabla después de copiar,
+  corregir, apartar y quitar (`comunidad-lo-quitado-de-una-guia.test.mjs`): ve
+  las tablas que se sumen, pero solo con lo que llenen esos caminos, así que la
+  etapa que sume otro (ocultar, archivar) lo suma al barrido. No ve lo que viva
+  fuera de esta base. (30-nov-2026.)
 - **Las filas se traban siempre en el mismo orden**: participante, raíz, hilo.
   La tanda traba primero su fila reservada y después lo mismo, para leer. Las
   puertas de la copia de las guías traban primero la copia de la pregunta

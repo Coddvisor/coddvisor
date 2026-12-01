@@ -1057,6 +1057,31 @@ fila por aporte y no devuelve nunca (CV332, en
   una pregunta de guía oculta ni la devuelve a la vista. Es lo que las bases le
   piden a esta etapa ([02-base-de-datos.md](../bases/02-base-de-datos.md):
   «tiene que impedir que vuelva algo que se retiró mientras esperaba»).
+- **Lo copiado de una guía no deja su texto en lo reservado** (agregado el
+  30-nov-2026). La comunidad no guarda nada de lo que el sitio deja de publicar
+  (migración `20261129230000`), y `comunidad.texto_retirado` ya rechaza ese
+  texto (CV334, migración `20261130120000`). Así, archivar algo oculto o
+  retirarlo por una autoridad no puede copiar a lo reservado una pregunta de
+  guía ni su respuesta del equipo, y `comunidad.texto_oculto` necesita la misma
+  regla: si no, el texto quedaría ahí aunque el sitio lo quite. Esto choca con
+  tres piezas de esta propuesta, que lo copiado no puede usar tal cual: la cola
+  de los guardianes muestra el texto de lo oculto (sección 8), «Restaurar» lo
+  lee de `comunidad.texto_oculto`, y `recibir_de_guia` no devuelve a la vista
+  algo oculto. Recomiendo que lo copiado de una guía no pase por la cola: un
+  reporte sobre él va al equipo, que lo resuelve en el sitio (lo corrige, lo
+  quita o lo sostiene), y la comunidad lo sigue en la copia siguiente, como
+  dice el paso 7 de la sección 7. Se paga en «Pone en peligro a alguien»: una
+  pregunta de guía sigue a la vista hasta que el equipo actúa en el sitio y
+  corre la copia, hasta una hora después. El barrido de toda la base
+  (`comunidad-lo-quitado-de-una-guia.test.mjs`) suma el camino que se elija.
+- **Lo que otras personas responden a una pregunta de guía queda cuando el
+  sitio la quita** (agregado el 30-nov-2026): la página dice «Las respuestas de
+  los demás siguen aquí». Si una respuesta cita el nombre o el DNI de quien
+  preguntó, sigue a la vista, y si su autora la retira después, su texto pasa a
+  `comunidad.texto_retirado`. Hoy no ocurre, porque nadie escribe todavía en la
+  comunidad. Es una decisión abierta de esta etapa, que abre la escritura:
+  quitar todo el hilo con la pregunta, o atender cada cita como «Habla de mí»
+  (N2 ya prohíbe nombrar personas).
 - **El ciclo se prueba entero**: ocultar, restaurar, volver a ocultar, y que
   después su autora lo retire sin que nada falle.
 
