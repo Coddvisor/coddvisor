@@ -40,47 +40,41 @@ Se publica en Cloudflare como un **Worker con archivos fijos**,
 `talento.coddvisor.com`. Hasta el 28-nov-2026 se llamó Empleos y estuvo en
 `empleos.coddvisor.com`.
 
-**Desde el 1-dic-2026 se publica solo.** El Worker está conectado al
-repositorio (Workers Builds). Al unir a `main` un cambio del prototipo,
-Cloudflare corre `empaquetar.py` y sube `dist/` con la configuración de
-[`wrangler.jsonc`](../../wrangler.jsonc), en la raíz del repositorio (#192).
-Así `talento.coddvisor.com` muestra siempre lo que está en `main`. En el
-panel, **Workers y Pages**, luego **coddvisor-talento**, **Configuración** y
-**Compilación** (Settings, Build), los campos van así:
+**Se publica por el mismo camino que el panel.** Decidido el 1-dic-2026:
+una sola ruta de publicación para todo el equipo. Al unir a `main` un cambio
+de Talento, o de lo que copia al armarse (colores, medidas, letras y logos),
+arranca el flujo **Desplegar Talento** de GitHub Actions
+(`.github/workflows/desplegar-talento.yml`). Espera la aprobación de la
+fundadora en el entorno protegido `base-real`, como el panel, y después:
 
-| Campo | Valor |
-|---|---|
-| Repositorio de Git | `Coddvisor/coddvisor`, rama de producción `main` |
-| Directorio raíz (Root directory) | Vacío: la raíz del repositorio, donde está `wrangler.jsonc` |
-| Comando de compilación (Build command) | `python3 prototipos/talento/empaquetar.py` |
-| Comando de implementación (Deploy command) | `npx wrangler deploy` |
-| Comando de vista previa (Preview command) | No se usa: las vistas previas van apagadas |
-| Rutas de supervisión (Build watch paths), incluir | `wrangler.jsonc`, `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
-| Rutas de supervisión, excluir | Vacío |
-| Vistas previas (Control de ramas, Enable Preview Builds) | Apagadas, desde el 1-dic-2026 |
+1. revisa que nada de lo que publica haya cambiado en `main` mientras
+   esperaba;
+2. arma `dist/` con `empaquetar.py`;
+3. ensaya sin publicar;
+4. publica con la configuración de [`wrangler.jsonc`](wrangler.jsonc), en esta
+   misma carpeta;
+5. comprueba que `talento.coddvisor.com` responde con la página y con
+   `noindex`.
 
-Las rutas de supervisión hacen que el armado corra solo cuando cambia el
-prototipo, su configuración o algo que el prototipo copia (colores, medidas,
-letras y logos). Sin ellas, Cloudflare arma Talento con cada solicitud, aunque
-no lo toque, y una rama creada antes de la #192 muestra el armado en rojo.
-Como `wrangler.jsonc` está en la raíz, correr `npx wrangler deploy` desde la
-raíz del repositorio publica Talento: no se hace a mano.
-Una solicitud de la comunidad o del sistema no lo despierta ni muestra su
-comprobación.
+Un cambio que solo toca guías (`.md`) no publica. Para publicar sin un cambio
+nuevo: pestaña **Actions**, **Desplegar Talento**, **Run workflow**.
 
-**Por qué van apagadas las vistas previas.** En una rama, Cloudflare no corre
-el comando de implementación sino el de vista previa (por defecto,
-`npx wrangler preview`, en prueba abierta). El 1-dic-2026 ese paso falló en
-todas las ramas, también en la de la #192, mientras el armado de `main`, con
-la misma configuración, pasaba. Apagadas, las solicitudes no muestran el
-armado de Talento y nada se publica hasta unir a `main`. Si algún día se
-quieren, el comando que sirve para un Worker de solo archivos es
-`npx wrangler versions upload`: sube una versión sin publicarla, y se probó
-en ensayo (`--dry-run`).
+Nadie publica Talento desde su computadora, ni con el armado automático del
+panel de Cloudflare. La configuración vive en esta carpeta y no en la raíz
+para que nadie publique Talento por error al correr Wrangler desde la raíz
+del repositorio.
 
-Si el armado falla, el detalle está en el enlace «Workers Builds:
-coddvisor-talento» de la solicitud, en la línea que empieza con
-`✘ [ERROR]`. Mientras tanto, se puede subir a mano como antes:
+**El armado automático de Cloudflare se retira.** Desde el 1-dic-2026 el
+Worker está conectado al repositorio (Workers Builds). Se desconecta después
+de que **Desplegar Talento** publique bien por primera vez:
+en el panel, **Workers y Pages**, luego **coddvisor-talento**,
+**Configuración**, **Compilación** y **Desconectar** (Disconnect). Mientras
+siga conectado, publica por su lado sin aprobación.
+
+**Si el flujo termina en rojo**, el detalle está en la corrida, en la pestaña
+**Actions**. Volver a la versión anterior es a mano: en el panel, pestaña
+**Implementaciones**, elija la versión anterior y promuévala. Y en un apuro se
+puede subir a mano, como antes:
 
 1. Arme el zip con la línea de arriba.
 2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
@@ -108,38 +102,41 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 - **Empezar de cero**: vuelve a los datos de ejemplo.
 - **Ver el sitio de Coddvisor**: el menú del sitio con la entrada «Talento».
 
-## Lo que el prototipo todavía muestra distinto de lo decidido
+## Lo decidido el 1-dic-2026, ya en el prototipo
 
-El 1-dic-2026 se unieron las dos versiones de Talento y la fundadora decidió
-cuatro puntos ([talento.md](../../arquitectura/propuestas/talento.md), «Una
-sola versión»). El prototipo aún no los refleja en tres:
+Al unir las dos versiones de Talento, la fundadora decidió cuatro puntos
+([talento.md](../../arquitectura/propuestas/talento.md), «Una sola versión»).
+El prototipo los sigue así:
 
-- **Entrar.** Deja entrar con un enlace al correo. Lo decidido: solo con
-  Google al abrir.
-- **Verificar al negocio.** Confirma el correo y, con un RUC 10, compara el
-  nombre escrito con el titular. Lo decidido: el celular se confirma por un
-  WhatsApp que envía el dueño, el correo es solo un segundo contacto y no se
-  comparan nombres.
-- **El sello del aviso.** Puede decir que el nombre coincide con el titular.
-  Lo decidido: solo «RUC activo y habido» y «Celular confirmado», punto por
-  punto.
+- **Entrar.** Solo con Google. El enlace al correo se quitó.
+- **Comprobar al negocio.** El celular se confirma con un WhatsApp que envía
+  el dueño, o con un SMS si no tiene WhatsApp. El correo es un contacto que
+  no se confirma. No se pide el DNI ni se compara el nombre de un RUC 10.
+- **El sello del aviso.** Dice solo lo que se comprobó: el RUC activo y
+  habido (o la revisión del equipo, sin RUC) y el celular confirmado.
+- **El primer aviso.** Con RUC sale al momento, y su página dice que una
+  persona del equipo lo lee ese mismo día. Sin RUC, espera esa lectura antes
+  de publicarse: mientras tanto es un borrador guardado en el negocio, no un
+  aviso.
+- **El CV.** Se puede subir, como se decidió.
 
-Subir el CV sí está decidido así. Hasta corregirlos, al probar con dueños
-conviene saltar esos pasos o explicarlos.
+Los datos de prueba se guardan con una clave nueva (`v7`): quien abrió antes
+el prototipo empieza con los datos de ejemplo de nuevo.
 
 ## Qué probar
 
 1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Talento».
-2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con su
-   correo: el enlace aparece en pantalla y vale 5 minutos. Llene el perfil rápido (el CV es
-   opcional), responda las preguntas y envíe. Verá el estado y el plazo.
+2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con
+   «Continuar con Google» (simulado: elija la cuenta de ejemplo u «Otra
+   cuenta»). Llene el perfil rápido (el CV es opcional), responda las
+   preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
    En el celular, una tarjeta por persona con tres gestos: ✕ No esta vez,
    ♥ Me interesa y ✓ Contratar. También se desliza.
 4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
    uniforme por Yape» y vea la alerta en los dos lados.
-5. **Publicar un aviso.** Como negocio nuevo, entre con un correo y verifique
-   su negocio (paso 13). Publique en tres pasos. Escriba «buena presencia» en
+5. **Publicar un aviso.** Como negocio nuevo, entre con Google («Otra cuenta»)
+   y verifique su negocio (paso 13). Publique en tres pasos. Escriba «buena presencia» en
    la descripción y vea la revisión.
 6. **El plazo.** Avance 10 días: las postulaciones sin respuesta se cierran
    con un mensaje amable y bajan la cifra de respuesta del negocio.
@@ -174,17 +171,33 @@ conviene saltar esos pasos o explicarlos.
     estudiantes».
 13. **Verificar el negocio.** Entre como negocio nuevo y, en «Cuéntenos de su
     negocio», elija un camino:
-    - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` (RUC 10,
-      a nombre de LUIS QUISPE MAMANI) se verifica al momento si escribe ese
-      nombre; `20605117342` está de baja y `20604998213` no habido, y
-      ninguno publica. Un RUC 10 con el nombre de otra persona se rechaza.
-      Un RUC 20 activo y habido se verifica al momento. Solo pasa a revisión
-      si el cargo es de apoyo.
+    - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` es un
+      RUC 10 activo y habido: se verifica al momento y no muestra ningún
+      nombre, porque el padrón no guarda los de las personas.
+      `20605117342` está de baja y `20604998213` no habido, y ninguno
+      publica. Un RUC 20 activo y habido se verifica al momento. Solo pasa a
+      revisión si el cargo es de apoyo.
     - **Sin RUC.** Nombre del dueño, celular y dirección del local: queda en revisión y
       no puede publicar. El botón «Prototipo: el equipo aprueba la revisión»
       hace de equipo. Después puede registrar su RUC.
-    En los dos, confirme el correo: quien entró con Google ya lo tiene confirmado;
-    con otro correo, el código de 6 dígitos sale en pantalla y vale 5 minutos.
+    En los dos, escriba el celular del negocio (también sirve pegarlo con
+    +51) y toque «Confirmar por WhatsApp»: aparece el mensaje ya escrito que
+    abriría su WhatsApp. Toque «Prototipo: enviar el mensaje» y el celular
+    queda confirmado, o «Prototipo: llega desde otro número» para ver el
+    error, que queda fijo en la caja. «Abrir WhatsApp otra vez» usa el mismo
+    código. Con «No tengo WhatsApp» llega un SMS: el código sale en pantalla
+    y vale 5 minutos. Si tampoco llega, «Que me llame una persona del equipo»
+    deja el negocio en revisión hasta esa llamada (el botón «Prototipo: el
+    equipo aprueba la revisión» hace la llamada). El correo de contacto viene
+    de su cuenta de Google y no se confirma. Al publicar su primer aviso, su
+    página dice que el equipo lo lee ese día, hasta que toque «Prototipo: el
+    equipo leyó el aviso». Sin RUC, el primer aviso no sale: espera en el
+    panel, nadie más lo ve y no se puede publicar otro mientras tanto.
+    «Prototipo: el equipo lo revisó» lo publica con el local de ese día, y
+    «Retirarlo para corregirlo» lo devuelve al borrador. Como Martín (sin RUC), «Ya
+    tengo RUC» trae su celular ya confirmado y no lo pide otra vez. Como
+    Rosa, «Cambiar el celular o el correo de contacto» confirma el número
+    nuevo de la misma forma; sus avisos siguen publicados mientras tanto.
 14. **Dónde y varias opciones.** Al publicar, en el paso 2, elija presencial,
     híbrido o remoto: la dirección sale de su local. Sume opciones (tiempo
     completo, medio tiempo, por horas, prácticas), cada una con su pago.
@@ -309,17 +322,18 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 
 ## Qué es simulado
 
-- Entrar con Google, el código por SMS y el enlace por correo.
+- Entrar con Google, el WhatsApp que confirma el celular y el SMS de respaldo.
 - El correo de avisos: se muestra cómo sería, no se envía.
-- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y DNI
-  inventados (`padronDePrueba` en `datos.js`). Un RUC con forma válida que no
+- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC
+  inventados (`padronDePrueba` en `datos.js`), sin nombres de personas. Un RUC con forma válida que no
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
 - La revisión del equipo para los negocios sin RUC: la hace un botón.
 - La otra parte de cada valoración (Don Pancho y Bruno no tienen cuenta: un botón
   valora por ellos) y las decisiones sobre cuándo se disputa un cierre (un botón hace de equipo).
-- Los mapas (son un dibujo; el mapa real se abre en Google Maps), el correo del
-  negocio (queda confirmado al enviar) y el servidor que decide qué ve cada
+- La lectura del primer aviso por el equipo, y la llamada del equipo a quien
+  no recibe ni el WhatsApp ni el SMS: los hace un botón.
+- Los mapas (son un dibujo; el mapa real se abre en Google Maps) y el servidor que decide qué ve cada
   quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
   seguridad).
 - El CV: se guarda en el navegador solo si pesa poco.
@@ -336,6 +350,7 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
 | `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
+| `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
 real salen del catálogo de textos (EX-19).

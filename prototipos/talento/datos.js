@@ -71,7 +71,7 @@ window.TALENTO_DATOS = {
       pasosTitulo: 'Postular le toma un minuto',
       pasos: [
         ['buscar', 'Busque sin cuenta', 'Filtre por distrito, horario y tipo de puesto. Cada aviso trae el sueldo.'],
-        ['rayo', 'Postule en un minuto', 'Entre con Google o con su celular. Un perfil rápido, y el CV solo si lo tiene.'],
+        ['rayo', 'Postule en un minuto', 'Entre con su cuenta de Google. Un perfil rápido, y el CV solo si lo tiene.'],
         ['chat', 'Sepa en qué va', 'Vista, le interesa, entrevista. Si la empresa no responde, se lo decimos.'],
       ],
     },
@@ -159,10 +159,12 @@ window.TALENTO_DATOS = {
 
   // Cómo se comprueba que el negocio es real antes de que publique (decisión del 28-nov-2026).
   // Dos caminos: con RUC se coteja con SUNAT y publica al momento; sin RUC, una persona del
-  // equipo revisa los datos del dueño y la dirección del local. Los dos confirman su correo.
-  // No se pide el DNI (30-nov-2026): sin una fuente legal para cotejarlo no verifica nada y suma
-  // obligaciones de datos personales. El RUC 10 se coteja por el nombre del titular, que está
-  // en el padrón. Nunca se pide la Clave SOL.
+  // equipo revisa los datos del dueño y la dirección del local. Los cuatro filtros del 1-dic-2026
+  // (talento.md, «Una sola versión»): el RUC activo y habido, el celular confirmado por un
+  // WhatsApp que envía el dueño, una persona del equipo que lee el primer aviso y los reportes.
+  // El correo es solo un segundo contacto: un correo se crea en un minuto. No se pide el DNI: sin
+  // una fuente legal para cotejarlo no verifica nada. Tampoco se coteja el nombre de un RUC 10:
+  // el padrón no guarda nombres de personas. Nunca se pide la Clave SOL.
   verificacion: {
     caminos: [
       { clave: 'ruc', texto: 'Sí, tiene RUC', nota: 'Lo revisamos en SUNAT al momento y puede publicar hoy.' },
@@ -191,16 +193,34 @@ window.TALENTO_DATOS = {
     diasDeRevision: 1,
     insignias: {
       ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido.' },
-      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local, y el correo está confirmado.' },
+      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local.' },
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
     consentimiento: 'Acepto que Coddvisor use estos datos solo para comprobar que el negocio es real. No se muestran a los postulantes ni se usan para nada más.',
+    // El celular se confirma con un WhatsApp que envía el dueño: su WhatsApp abre un mensaje ya
+    // escrito con un código de esa sesión y lo manda al número de Coddvisor. El servicio compara
+    // el número que llega con el que escribió el negocio. El mensaje nunca lleva el RUC (un RUC 10
+    // lleva el DNI dentro). Quien no tiene WhatsApp recibe un SMS con un código.
+    whatsapp: {
+      numeroCoddvisor: '+51 900 000 000', // de ejemplo: el número real se decide al contratar la línea
+      mensaje: 'Mi código de Coddvisor Talento es {codigo}',
+    },
+    // El tercer filtro: una persona del equipo lee el primer aviso de cada negocio nuevo el mismo
+    // día. Con RUC, el aviso sale al momento y sigue publicado mientras tanto. Sin RUC, el equipo
+    // lo revisa antes de publicarlo (talento.md, «Al abrir, solo la columna Con RUC»): hasta esa
+    // lectura no es un aviso, sino un borrador que espera en el negocio, y nadie más lo ve.
+    primerAviso: {
+      conRuc: 'Es su primer aviso: una persona del equipo lo lee hoy mismo. Sigue publicado mientras tanto.',
+      conRucDespues: 'Una persona del equipo está leyendo su primer aviso. Sigue publicado mientras tanto.',
+      sinRuc: 'Es su primer aviso: una persona del equipo lo revisa antes de publicarlo, normalmente en el día. Lo verá en «Mis avisos» cuando salga.',
+    },
   },
   // El padrón de prueba. En el sistema real es el padrón reducido de SUNAT, que se descarga
   // gratis: trae el estado, la condición y el domicilio de cada RUC (cada cuánto se
-  // actualiza está por confirmar con SUNAT). Números y nombres inventados: si alguno
-  // coincide con uno real, es casualidad.
+  // actualiza está por confirmar con SUNAT). De un RUC 10 no se guarda el nombre, porque es el
+  // de una persona (talento.md, «Lo que falta antes de construir», punto 4): su razón va vacía.
+  // Números y nombres inventados: si alguno coincide con uno real, es casualidad.
   padronDePrueba: [
     { ruc: '20609182734', razon: 'TRIGO DORADO E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO' },
     { ruc: '20608456121', razon: 'EL TORNILLO FELIZ S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO' },
@@ -208,7 +228,7 @@ window.TALENTO_DATOS = {
     { ruc: '20606225874', razon: 'SABORES DEL NORTE E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO' },
     { ruc: '20605117342', razon: 'COMERCIAL LOS ANDES S.R.L.', estado: 'BAJA DE OFICIO', condicion: 'HABIDO' },
     { ruc: '20604998213', razon: 'DISTRIBUIDORA SOL NACIENTE S.A.C.', estado: 'ACTIVO', condicion: 'NO HABIDO' },
-    { ruc: '10456789124', razon: 'QUISPE MAMANI LUIS', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '10456789124', razon: null, estado: 'ACTIVO', condicion: 'HABIDO' },
   ],
 
   parametros: {
@@ -221,8 +241,8 @@ window.TALENTO_DATOS = {
     minimoOpinionesParaMostrar: 3,// menos opiniones que esto no se muestran (evita reconocer a quien opinó)
     minimoPostulacionesParaCifra: 5,
     largoMensajePostulacion: 300,
-    minutosCodigoCorreo: 5,       // el código que llega al correo vale solo este tiempo
-    intentosCodigoCorreo: 5,      // con más intentos fallidos el código se anula y hay que pedir otro
+    minutosCodigoSms: 5,          // el código del SMS (quien no tiene WhatsApp) vale solo este tiempo
+    intentosCodigoSms: 5,         // con más intentos fallidos el código se anula y hay que pedir otro
     esperaReenvioSegundos: 60,    // no se puede pedir otro código antes de este tiempo
     maxInvitacionesPorDia: 10,    // un negocio no manda más invitaciones que estas por día: así nadie recibe spam
     largoMensajeInvitacion: 200,

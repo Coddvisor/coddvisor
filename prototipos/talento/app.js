@@ -199,16 +199,18 @@
     var items = [];
     if (v.camino === 'ruc') {
       var ruc10 = A.esRucDePersona(v.ruc);
-      items.push((ruc10 && !paraDueno ? 'Su RUC de persona natural' : 'RUC ' + v.ruc) + (v.estado === 'verificada' ? ': activo y habido en SUNAT' : ': lo estamos revisando'));
-      if (v.estado === 'verificada' && v.como === 'titular') items.push('El nombre de quien publica coincide con el titular del RUC');
+      var rucBien = v.estado === 'verificada' || (v.estadoSunat === D.verificacion.estadoQuePublica && v.condicionSunat === D.verificacion.condicionQuePublica);
+      items.push((ruc10 && !paraDueno ? 'Su RUC de persona natural' : 'RUC ' + v.ruc) + (rucBien ? ': activo y habido en SUNAT' : ': lo estamos revisando'));
       if (ruc10 && !paraDueno) items.push('El número no se muestra: lleva el DNI del dueño');
     } else {
       items.push(v.estado === 'verificada' ? 'Una persona de Coddvisor revisó los datos del dueño' : 'Una persona de Coddvisor revisará los datos del dueño');
       items.push((v.estado === 'verificada' ? 'Revisó' : 'Revisará') + ' la dirección del local, en ' + e.distrito);
     }
-    if (v.correoConfirmado) items.push('Correo del negocio confirmado');
-    if (v.celularConfirmado) items.push('Celular confirmado con un código'); // verificaciones guardadas antes del cambio
+    // El correo es solo un contacto: no se muestra como comprobado (1-dic-2026).
+    if (v.celularConfirmado) items.push('Celular del negocio confirmado');
+    var celularPendiente = paraDueno && !v.celularConfirmado && v.celularPor === 'equipo';
     return '<ul class="lista-check">' + items.map(function (x) { return '<li>' + icono('check') + h(x) + '</li>'; }).join('') + '</ul>' +
+      (celularPendiente ? '<p class="nota" style="margin:0">Falta el celular: una persona del equipo lo llama al ' + h(celularBonito(v.celular)) + ' para confirmarlo.</p>' : '') +
       (v.revisada ? '<p class="nota" style="margin:0">Revisado el ' + h(fecha(v.revisada)) + '.</p>' : '');
   }
   // Qué le falta al negocio para publicar. Sin verificar no se publica: así se cuida a
@@ -222,12 +224,13 @@
   function bloqueVerificacionBase(e) {
     var v = e.verificacion;
     if (A.verificada(e)) {
-      if (e.verificacionPendiente) return '<div class="caja-aviso info"><span aria-hidden="true">⏳</span><div><p>Estamos revisando su RUC. Mientras tanto sigue publicando como negocio revisado.</p>' + botonAprobar() + '</div></div>';
+      if (e.verificacionPendiente) return '<div class="caja-aviso info"><span aria-hidden="true">⏳</span><div><p>' + (e.verificacionPendiente.nota ? h(e.verificacionPendiente.nota) : 'Estamos revisando su RUC.') + ' Mientras tanto sigue publicando como negocio revisado.</p>' + botonAprobar() + '</div></div>';
+      if (v.celularPor === 'equipo' && !v.celularConfirmado) return '<div class="caja-aviso info" role="status"><span aria-hidden="true">👤</span><div><p>Una persona del equipo lo llama al ' + h(celularBonito(v.celular)) + ' para confirmar su celular.' + (A.avisosActivosDe(e.id).length ? ' Sus avisos siguen publicados.' : '') + '</p><p><button class="boton-3" type="button" data-accion="equipo-confirma-celular">Prototipo: el equipo confirmó el celular</button></p></div></div>';
       if (A.conRuc(e)) return '';
       return '<div class="caja-aviso info"><span aria-hidden="true">✓</span><p>¿Ya sacó su RUC? <a href="#/empresa/datos">Regístrelo</a>: sus avisos llevarán la insignia «' + h(D.verificacion.insignias.ruc.texto) + '» y podrá tener más de ' + P.avisosActivosSinRuc + ' avisos activos a la vez.</p></div>';
     }
     if (A.enRevision(e)) {
-      return '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><div><p><strong>Estamos revisando su negocio.</strong> Podrá publicar en cuanto terminemos, normalmente en ' + D.verificacion.diasDeRevision + (D.verificacion.diasDeRevision === 1 ? ' día' : ' días') + '. Si falta algo, le escribimos a su celular.</p>' +
+      return '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><div><p><strong>Estamos revisando su negocio.</strong> Podrá publicar en cuanto terminemos, normalmente en ' + D.verificacion.diasDeRevision + (D.verificacion.diasDeRevision === 1 ? ' día' : ' días') + '. ' + (v.celularPor === 'equipo' && !v.celularConfirmado ? 'También lo llamamos para confirmar su celular.' : 'Si falta algo, le escribimos a su celular.') + '</p>' +
         (v.nota ? '<p class="nota">' + h(v.nota) + '</p>' : '') + botonAprobar() + '</div></div>';
     }
     return '<div class="caja-aviso atencion"><span aria-hidden="true">🛡</span><div><p><strong>Antes de publicar, compruebe que su negocio es real.</strong> Toma dos minutos y cuida a quienes postulan.</p><p><a class="boton-2" href="#/empresa/datos">Verificar mi negocio</a></p></div></div>';
@@ -889,8 +892,8 @@
   }
 
   // ---------- Entrar ----------
-  var pendiente = null; // el enlace que «se envió» al correo
-  var ultimoEnlace = 0;
+  // Al abrir se entra solo con Google (1-dic-2026). El alta con correo llega cuando la construya
+  // identidad, para todo Coddvisor: así nadie termina con dos cuentas por entrar de dos formas.
   function vistaEntrar(papel, consulta) {
     var volver = consulta.volver || '';
     var otro = papel === 'empresa' ? 'postulante' : 'empresa';
@@ -900,18 +903,12 @@
     var google = '<button class="boton-proveedor" type="button" data-accion="google" data-papel="' + papel + '" data-volver="' + h(volver) + '"><span aria-hidden="true" style="font-weight:700;color:var(--azul-real)">G</span> Continuar con Google</button>';
     var cuerpo = papel === 'postulante'
       ? '<h1>Entre para postular</h1><p class="ayuda">Es gratis. Nunca le cobraremos por postular.</p>'
-      : '<h1>Publique gratis y encuentre a su próximo trabajador</h1><p class="ayuda">Entre con su cuenta de Coddvisor. Si su negocio ya usa ' + h(D.productos.erp) + ', sus datos ya están.</p>';
-    cuerpo += google + '<div class="o-separador">o con su correo</div>';
-    if (pendiente && pendiente.tipo === 'correo') {
-      cuerpo += '<div class="caja-aviso info"><span aria-hidden="true">✉</span><div><p>Le enviamos un enlace a ' + h(pendiente.correo) + '. Vale ' + P.minutosCodigoCorreo + ' minutos y sirve una sola vez. En el prototipo, ábralo aquí:</p>' +
-        '<p><button class="boton" type="button" data-accion="abrir-enlace">Abrir el enlace</button></p><p><button class="boton-texto" type="button" data-accion="otro-correo">Usar otro correo</button></p></div></div>';
-    } else {
-      cuerpo += '<form data-form="correo" data-papel="' + papel + '" data-volver="' + h(volver) + '"><div class="campo"><label for="correo">Su correo</label><input id="correo" name="correo" type="email" autocomplete="email" required></div>' +
-        '<button class="boton ancho" type="submit">Enviarme un enlace para entrar</button></form>';
-    }
+      : '<h1>Publique gratis y encuentre a su próximo trabajador</h1><p class="ayuda">Entre con su cuenta de Google: con ella queda creada su cuenta de Coddvisor. Si su negocio ya usa ' + h(D.productos.erp) + ', sus datos ya están.</p>';
+    cuerpo += google +
+      '<p class="nota separado">Por ahora se entra solo con una cuenta de Google, sin contraseñas nuevas. Si no tiene una, puede crearla gratis desde su celular: es la misma cuenta de Play Store.</p>';
     cuerpo += papel === 'postulante'
-      ? '<p class="nota separado">Sin contraseñas: le enviamos un enlace cada vez. ¿Tiene un negocio? <a href="#/entrar/' + otro + '">Entre como negocio</a>.</p>'
-      : '<p class="nota separado">Sin contraseñas: le enviamos un enlace cada vez. ¿Busca trabajo? <a href="#/entrar/' + otro + '">Entre como postulante</a>.</p>';
+      ? '<p class="nota">¿Tiene un negocio? <a href="#/entrar/' + otro + '">Entre como negocio</a>.</p>'
+      : '<p class="nota">¿Busca trabajo? <a href="#/entrar/' + otro + '">Entre como postulante</a>.</p>';
     var gratis = D.planes.filter(function (x) { return x.clave === P.planInicial; })[0];
     var ventajas = papel === 'postulante'
       ? { titulo: 'Trabajo cerca de usted, con el sueldo a la vista.', lista: ['Postular es gratis, siempre', 'Un perfil rápido desde su celular, sin CV obligatorio', 'Siempre sabe en qué va su postulación', 'Si la empresa no responde, se lo decimos: nadie se queda esperando'] }
@@ -923,7 +920,7 @@
   }
   function entrar(papel, cuentaId, volver) {
     A.cambiar(function (e) { e.sesion = { papel: papel, cuentaId: cuentaId }; });
-    pendiente = null;
+    olvidarLoDeLaPantalla();
     var s = sesion();
     if (papel === 'postulante') ir(s.postulante ? (volver || '/mis-postulaciones') : '/perfil' + (volver ? '?volver=' + encodeURIComponent(volver) : ''));
     else ir(s.empresa ? '/empresa' : '/empresa/datos');
@@ -1380,9 +1377,9 @@
   function vistaPerfil(consulta) {
     var s = sesion();
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
-    var p = s.postulante || { nombre: s.cuenta.metodo === 'google' ? s.cuenta.nombre : '', distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: s.cuenta.metodo === 'celular' ? s.cuenta.contacto : '', cv: null };
+    var p = s.postulante || { nombre: s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: '', cv: null };
     var nuevo = !s.postulante;
-    var extra = { correo: p.correo || (s.cuenta.metodo === 'celular' ? '' : s.cuenta.contacto), habilidades: p.habilidades || [], jornadaBusca: p.jornadaBusca || [], distritosPosibles: p.distritosPosibles || [], experiencias: p.experiencias || [], oficiosSugeridos: p.oficiosSugeridos || [] };
+    var extra = { correo: p.correo || s.cuenta.contacto, habilidades: p.habilidades || [], jornadaBusca: p.jornadaBusca || [], distritosPosibles: p.distritosPosibles || [], experiencias: p.experiencias || [], oficiosSugeridos: p.oficiosSugeridos || [] };
     var abierto = !nuevo && !!(extra.habilidades.length || extra.jornadaBusca.length || extra.distritosPosibles.length || extra.experiencias.length);
     var cv = cvVigente(s.postulante);
     var d = { nombre: p.nombre, distrito: p.distrito, celular: p.celular || '', oficios: p.oficios, estudios: p.estudios || '', experiencia: p.experiencia || '', disponibilidad: p.disponibilidad,
@@ -1396,7 +1393,7 @@
       '<div class="campo"><label for="nombre">Su nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(p.nombre) + '"></div>' +
       '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito o ciudad</option>' + opcionesLugar(p.distrito, false) + '</select></div>' +
       '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"><p class="nota" style="margin:var(--espacio-1) 0 0">No lo ve la empresa. Las empresas le escriben por el chat de Talento.</p></div>' +
-      '<div class="campo"><label for="correo">Su correo <span class="etiqueta">Opcional</span></label><input id="correo" name="correo" type="email" autocomplete="email" value="' + h(extra.correo) + '" placeholder="nombre@correo.com"><p class="nota">Sirve para recuperar su cuenta y avisarle. Las empresas no lo ven.</p></div>' +
+      '<div class="campo"><label for="correo">Su correo <span class="etiqueta">Opcional</span></label><input id="correo" name="correo" type="email" autocomplete="email" value="' + h(extra.correo) + '" placeholder="nombre@correo.com"><p class="nota">Sirve para avisarle por correo, si lo activa. Las empresas no lo ven.</p></div>' +
       '</div></section>' +
       '<section class="tarjeta">' + titulo('maletin', 'Qué trabajo busca') +
       '<div class="campo">' + perfilOficios(p.oficios) + '<p class="nota">Elija hasta ' + P.maxOficiosPorPersona + ' trabajos.</p></div>' +
@@ -1665,10 +1662,12 @@
       (datos.length ? '<div class="fila" style="margin-top:var(--espacio-3)">' + datos.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' : '') +
       (o.suficientes && o.lineas[0] ? '<p class="nota" style="margin:var(--espacio-3) 0 0">' + icono('check') + o.lineas[0].positivas + ' de ' + o.lineas[0].de + ' ' + h(o.lineas[0].texto) + '</p>' : '');
   }
-  // Mientras verifica: el correo y su código, y si está registrando un RUC encima de una
+  // Mientras verifica: la confirmación del celular, y si está registrando un RUC encima de una
   // verificación sin RUC. Viven en la pantalla, no en el almacén, hasta que se guarda.
-  var verifCorreo = null; // { correo, codigo, vence, intentos, enviadoEn, confirmado }
+  // El celular se confirma con un WhatsApp que envía el dueño; sin WhatsApp, con un SMS (1-dic-2026).
+  var verifCel = null; // { celular, codigo, por: 'whatsapp' | 'sms', vence, intentos, enviadoEn, confirmado }
   var registrandoRuc = false;
+  var cambiandoCelular = false; // un negocio ya verificado cambia su celular o su correo de contacto
   // La zona que se sortea mientras escribe el punto: se guarda con el negocio al enviar, para
   // que lo que vio en la vista previa sea lo que queda.
   var zonaEnCurso = null; // { lat, lng, zona }
@@ -1687,30 +1686,107 @@
     if (!c) return '<span class="etiqueta etiqueta-error">Ese RUC no es válido</span>';
     var publica = c.estado === D.verificacion.estadoQuePublica && c.condicion === D.verificacion.condicionQuePublica;
     return '<span class="etiqueta ' + (publica ? 'etiqueta-correcta' : 'etiqueta-error') + '">' + (publica ? icono('check') : '') + 'SUNAT: ' + h(c.estado.toLowerCase()) + ' y ' + h(c.condicion.toLowerCase()) + '</span>' +
-      (c.razon ? '<p class="nota" style="margin:var(--espacio-1) 0 0">' + h(c.razon) + '</p>' : '<p class="nota" style="margin:var(--espacio-1) 0 0">No está en el padrón de prueba: el prototipo lo toma como activo y habido.</p>') +
-      (!publica ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Con este RUC no se puede publicar.</p>' : A.esRucDePersona(c.ruc) ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Es un RUC de persona: escriba su nombre como aparece en el RUC.</p>' : '');
+      (c.razon ? '<p class="nota" style="margin:var(--espacio-1) 0 0">' + h(c.razon) + '</p>'
+        : c.enPadron && A.esRucDePersona(c.ruc) ? '<p class="nota" style="margin:var(--espacio-1) 0 0">RUC de persona natural. Quienes postulan no ven el número, porque lleva su DNI dentro, y no comparamos su nombre con SUNAT.</p>'
+        : '<p class="nota" style="margin:var(--espacio-1) 0 0">No está en el padrón de prueba: el prototipo lo toma como activo y habido.</p>') +
+      (!publica ? '<p class="nota" style="margin:var(--espacio-1) 0 0">Con este RUC no se puede publicar.</p>' : '');
   }
-  // Quien entró con Google o con un enlace a su correo ya lo confirmó: no hace falta otro código.
-  function correoDeLaCuenta() { var c = sesion().cuenta; return c && c.metodo !== 'celular' ? String(c.contacto || '').toLowerCase() : ''; }
-  function correoConfirmadoPara(correo) {
-    var c = String(correo || '').trim().toLowerCase();
-    return !!c && (c === correoDeLaCuenta() || !!(verifCorreo && verifCorreo.confirmado && verifCorreo.correo === c));
+  // El correo de la cuenta de Google sirve de correo de contacto: es solo un segundo canal, no se confirma.
+  function correoDeLaCuenta() { var c = sesion().cuenta; return c && c.metodo === 'google' ? String(c.contacto || '').toLowerCase() : ''; }
+  // Se perdona el formato (EX-13): espacios, guiones y el prefijo del país, si lo pega desde sus contactos.
+  function celularLimpio(v) {
+    var t = String(v || '').trim(), d = t.replace(/\D/g, ''), pre = D.pais.prefijoTelefono;
+    // Con «+», el prefijo se quita aunque el número esté a medio escribir.
+    if (t.charAt(0) === '+' && d.indexOf(pre) === 0) return d.slice(pre.length);
+    return d.length === D.pais.digitosCelular + pre.length && d.indexOf(pre) === 0 ? d.slice(pre.length) : d;
   }
-  function estadoCorreo(correo) {
-    var c = String(correo || '').trim().toLowerCase();
-    if (!c) return '';
-    if (correoConfirmadoPara(c)) return '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Correo confirmado' + (c === correoDeLaCuenta() ? ' con su cuenta' : '') + '</span>';
-    if (!verifCorreo || verifCorreo.correo !== c) return '';
-    return '<div class="caja-aviso info"><span aria-hidden="true">✉</span><div><p>Le enviamos un código a ' + h(c) + '. Vale ' + P.minutosCodigoCorreo + ' minutos y sirve una sola vez. En el prototipo, su código es <span class="codigo-prueba">' + h(verifCorreo.codigo) + '</span>.</p>' +
-      '<div class="fila"><input id="ecod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código de 6 dígitos" placeholder="Código" style="max-width:10rem">' +
-      '<button class="boton-2" type="button" data-accion="confirmar-correo">Confirmar</button></div></div></div>';
+  // Un celular ya confirmado por este negocio (por ejemplo, al registrar su RUC encima de una
+  // verificación sin RUC) no se vuelve a confirmar, y conserva por dónde se confirmó.
+  function verificacionGuardada() { var e = sesion().empresa; return e && e.verificacion; }
+  function celularYaConfirmado(cel) {
+    var v = verificacionGuardada();
+    return !!(v && v.celularConfirmado && v.celular === cel);
   }
-  // El recuadro del código se redibuja solo cuando cambia el correo: si no, se borraría lo que la persona escribe.
-  var correoPintado = '';
-  function pintarCorreo() {
-    var el = document.getElementById('correo-estado'), c = document.getElementById('ecor');
-    if (el && c) { el.innerHTML = estadoCorreo(c.value); correoPintado = c.value.trim().toLowerCase(); }
+  // Por dónde quedó confirmado este celular: en esta pantalla o en la verificación guardada.
+  function medioDelCelular(cel) {
+    if (verifCel && verifCel.celular === cel && verifCel.confirmado) return verifCel.por;
+    var v = verificacionGuardada();
+    return v && v.celular === cel && v.celularPor ? v.celularPor : 'whatsapp';
   }
+  // El celular con que abre el formulario: el que está confirmando, o el ya guardado.
+  function celularInicial() {
+    if (verifCel) return verifCel.celular;
+    var v = verificacionGuardada();
+    return v && v.celular ? v.celular : '';
+  }
+  function correoInicial() { var v = verificacionGuardada(); return v && v.correo ? v.correo : correoDeLaCuenta(); }
+  // ¿Este celular espera la llamada del equipo? Pedida en esta pantalla, o ya guardada.
+  function llamadaPendiente(cel) {
+    if (verifCel) return verifCel.celular === cel && verifCel.por === 'equipo';
+    var v = verificacionGuardada();
+    return !!(v && v.celular === cel && v.celularPor === 'equipo' && !v.celularConfirmado);
+  }
+  var MEDIOS_DEL_CELULAR = { whatsapp: ' por WhatsApp', sms: ' por SMS', equipo: ' por el equipo' };
+  function celularConfirmadoPara(cel) {
+    return !!cel && (celularYaConfirmado(cel) || !!(verifCel && verifCel.confirmado && verifCel.celular === cel));
+  }
+  function codigoAlAzar() { var azar = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(azar); return String(100000 + azar[0] % 900000); }
+  // El mensaje ya escrito que abre su WhatsApp. Lleva solo el código de esta sesión: nunca el RUC,
+  // porque un RUC 10 lleva el DNI dentro.
+  function mensajeWhatsappConCodigo(codigo) {
+    return D.verificacion.whatsapp.mensaje.split('{codigo}').map(h).join('<span class="codigo-prueba">' + h(codigo) + '</span>');
+  }
+  function estadoCelular(valor) {
+    var cel = celularLimpio(valor), n = D.pais.digitosCelular;
+    if (!cel) return '';
+    if (cel.length < n) return '<span class="nota">' + (n - cel.length === 1 ? 'Falta 1 dígito.' : 'Faltan ' + (n - cel.length) + ' dígitos.') + '</span>';
+    if (cel.length > n) return '<span class="nota">' + (cel.length - n === 1 ? 'Sobra 1 dígito' : 'Sobran ' + (cel.length - n) + ' dígitos') + ': el celular tiene ' + n + '.</span>';
+    if (celularConfirmadoPara(cel)) return '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Celular confirmado' + (MEDIOS_DEL_CELULAR[medioDelCelular(cel)] || '') + '</span>';
+    var sinWhatsapp = '<button class="boton-texto" type="button" data-accion="celular-sms">No tengo WhatsApp</button>';
+    if (llamadaPendiente(cel)) {
+      return '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">👤</span><div><p>Una persona del equipo lo llamará al ' + h(celularBonito(cel)) + ' para confirmarlo. Guarde sus datos: ' + (cambiandoCelular ? 'el celular nuevo queda sin confirmar' : 'su negocio queda en revisión') + ' hasta esa llamada.</p>' +
+        '<p class="nota" style="margin:0">¿Prefiere intentarlo otra vez? <button class="boton-texto" type="button" data-accion="celular-whatsapp">Confirmar por WhatsApp</button> <button class="boton-texto" type="button" data-accion="celular-sms">Enviarme un SMS</button></p></div></div>';
+    }
+    if (!verifCel || verifCel.celular !== cel) {
+      return '<div class="fila"><button class="boton-2" type="button" data-accion="celular-whatsapp">Confirmar por WhatsApp</button>' + sinWhatsapp + '</div>';
+    }
+    if (verifCel.por === 'whatsapp') {
+      return '<div class="caja-aviso info" role="status"><span aria-hidden="true">💬</span><div><p>Le abrimos su WhatsApp con este mensaje ya escrito para Coddvisor, al ' + h(D.verificacion.whatsapp.numeroCoddvisor) + ':</p>' +
+        '<p class="mensaje-listo">' + mensajeWhatsappConCodigo(verifCel.codigo) + '</p>' +
+        '<p>Envíelo sin cambiarlo desde el celular ' + h(celularBonito(cel)) + '. Apenas llegue, aquí aparece «Celular confirmado»: no tiene que escribir nada más.</p>' +
+        (verifCel.otroNumero ? '<p class="error-campo" role="alert"><strong>Su mensaje llegó desde otro celular.</strong> Envíelo desde el ' + h(celularBonito(cel)) + ', o corrija el número arriba.</p>' : '') +
+        '<div class="fila"><button class="boton-2" type="button" data-accion="celular-whatsapp">Abrir WhatsApp otra vez</button></div>' +
+        '<p class="nota" style="margin:var(--espacio-2) 0 0">Si no se abre, escriba ese mismo mensaje al ' + h(D.verificacion.whatsapp.numeroCoddvisor) + '. Enviarlo no le cuesta nada. ' + sinWhatsapp + '</p>' +
+        '<div class="fila separado-chico"><button class="boton-3" type="button" data-accion="whatsapp-llega">Prototipo: enviar el mensaje</button>' +
+        '<button class="boton-texto" type="button" data-accion="whatsapp-otro">Prototipo: llega desde otro número</button></div></div></div>';
+    }
+    return '<div class="caja-aviso info" role="status"><span aria-hidden="true">✉</span><div><p>Le enviamos un SMS al ' + h(celularBonito(cel)) + ' con un código. Vale ' + P.minutosCodigoSms + ' minutos y sirve una sola vez. En el prototipo, su código es <span class="codigo-prueba">' + h(verifCel.codigo) + '</span>.</p>' +
+      '<div class="fila"><input id="ecelcod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código de 6 dígitos del SMS" placeholder="Código" style="max-width:10rem">' +
+      '<button class="boton-2" type="button" data-accion="confirmar-sms">Confirmar</button></div>' +
+      '<p class="nota" style="margin:var(--espacio-2) 0 0">¿No le llegó? <button class="boton-texto" type="button" data-accion="celular-sms">Enviarme otro código</button>' +
+      ' ¿Tampoco llega? <button class="boton-texto" type="button" data-accion="celular-equipo">Que me llame una persona del equipo</button></p></div></div>';
+  }
+  // Qué le falta al celular, dicho según el paso en que está: sin nombrar botones que ya no se ven.
+  function faltaDelCelular(cel) {
+    if (!verifCel || verifCel.celular !== cel) return 'Confirme el celular con el botón «Confirmar por WhatsApp». Si no tiene WhatsApp, toque «No tengo WhatsApp» y le enviamos un SMS.';
+    if (verifCel.por === 'whatsapp') return verifCel.otroNumero ? 'Su mensaje de WhatsApp llegó desde otro celular. Envíelo desde el ' + celularBonito(cel) + ', o corrija el número.' : 'Falta enviar el mensaje de WhatsApp que le abrimos. Si no lo ve, toque «Abrir WhatsApp otra vez».';
+    return 'Escriba el código que le llegó por SMS y toque «Confirmar».';
+  }
+  // El recuadro se redibuja solo cuando cambia el celular: si no, se borraría el código que la persona escribe.
+  var celularPintado = '';
+  function pintarCelular() {
+    var el = document.getElementById('celular-estado'), c = document.getElementById('ecel');
+    if (el && c) { el.innerHTML = estadoCelular(c.value); celularPintado = celularLimpio(c.value); }
+  }
+  function celularDelCampo() {
+    var campo = document.getElementById('ecel'), cel = celularLimpio(campo && campo.value);
+    if (cel.length === D.pais.digitosCelular) return cel;
+    if (campo) { campo.setCustomValidity('Escriba el celular del negocio, de ' + D.pais.digitosCelular + ' dígitos.'); campo.reportValidity(); campo.setCustomValidity(''); }
+    return '';
+  }
+  // Lo que vive en la pantalla mientras se verifica es de quien está entrando: no pasa a otra cuenta.
+  function olvidarLoDeLaPantalla() { verifCel = null; registrandoRuc = false; cambiandoCelular = false; zonaEnCurso = null; }
+  function ocultarErrorDelNegocio() { var aviso = document.querySelector('form[data-form="empresa"] [data-error]'); if (aviso) aviso.hidden = true; }
   // ---- El mapa del local ----
   // Un dibujo de la zona: un círculo sobre una cuadrícula de calles. No es un mapa de verdad
   // (el prototipo no llama a ningún servicio de mapas); el mapa real se abre en Google Maps
@@ -1783,6 +1859,10 @@
     var casa = document.getElementById('local-cuidado'); if (casa) casa.hidden = !(d.tipoLocal && A.tipoDeLocal(d.tipoLocal).cuidado);
     var vm = vistaMapaNegocio(f, s.empresa);
     poner('ubic-estado', vm.estado); poner('negocio-mapa', vm.mapa);
+    // Si cambia el celular, la confirmación en curso ya no vale.
+    var cel = f.celular ? celularLimpio(f.celular.value) : '';
+    if (verifCel && verifCel.celular !== cel) verifCel = null;
+    if (f.celular && cel !== celularPintado) pintarCelular();
     if (!f.nombreTitular) return;
     var camino = valores(f, 'camino')[0];
     Array.prototype.forEach.call(f.querySelectorAll('[data-camino]'), function (el) { el.hidden = el.getAttribute('data-camino') !== camino; });
@@ -1791,10 +1871,6 @@
     poner('titular-rotulo', camino === 'sinRuc' ? 'Nombres y apellidos del dueño' : 'Sus nombres y apellidos');
     if (f.ruc) poner('ruc-estado', estadoRuc(f.ruc.value.replace(/\D/g, '')));
     var cargo = cargoElegido(f), cotro = document.getElementById('cargo-otro'); if (cotro) cotro.hidden = !(cargo && cargo.otro);
-    // Si cambia el correo, el código ya no vale.
-    var c = f.correo.value.trim().toLowerCase();
-    if (verifCorreo && verifCorreo.correo !== c) verifCorreo = null;
-    if (c !== correoPintado) pintarCorreo();
   }
   function cargoElegido(f) {
     if (!f.cargo) return null;
@@ -1813,19 +1889,37 @@
       '<p class="nota" style="margin:var(--espacio-1) 0 0">Si no firma por el negocio, una persona del equipo confirma con el titular que usted puede publicar.</p></div></div>' +
       '<div class="campo" id="cargo-otro" hidden><label for="ecargootro">¿Cuál es su cargo?</label><input id="ecargootro" name="cargoOtro" type="text" maxlength="60" placeholder="Por ejemplo: jefa de tienda"><p class="nota" style="margin:var(--espacio-1) 0 0">Lo anotamos para sumarlo a la lista si lo piden otros negocios. Mientras tanto, el equipo revisa su caso.</p></div>' +
       '<details class="nota"><summary>RUC de prueba del prototipo</summary><ul>' + D.padronDePrueba.map(function (x) {
-        return '<li><span class="cifra">' + x.ruc + '</span>: ' + h(x.estado.toLowerCase()) + ' y ' + h(x.condicion.toLowerCase()) + (A.esRucDePersona(x.ruc) ? ', a nombre de ' + h(x.razon) : '') + '</li>';
+        return '<li><span class="cifra">' + x.ruc + '</span>: ' + h(x.estado.toLowerCase()) + ' y ' + h(x.condicion.toLowerCase()) + (A.esRucDePersona(x.ruc) ? ', de persona natural' : '') + '</li>';
       }).join('') + '</ul></details></div>' +
       '<div data-camino="sinRuc" hidden><div class="caja-aviso info"><span aria-hidden="true">👤</span><p>Sin RUC, una persona del equipo revisa los datos del dueño y la dirección del local antes de que publique. Mientras tanto puede preparar su primer aviso. La dirección del local es obligatoria.</p></div></div>' +
       '<div id="verif-comun"' + (camino ? '' : ' hidden') + '><div class="campos-dos">' +
       '<div class="campo ancho-total"><label for="enom" id="titular-rotulo">Sus nombres y apellidos</label><input id="enom" name="nombreTitular" type="text" autocomplete="name"></div></div>' +
-      (correoPintado = (verifCorreo ? verifCorreo.correo : correoDeLaCuenta()), '') +
-      '<div class="campo"><label for="ecor">Correo del negocio</label><div class="fila"><input id="ecor" name="correo" type="email" autocomplete="email" placeholder="nombre@correo.com" value="' + h(verifCorreo ? verifCorreo.correo : correoDeLaCuenta()) + '" style="flex:1;min-width:10rem">' +
-      '<button class="boton-3" type="button" data-accion="codigo-correo">Enviarme un código</button></div><div id="correo-estado" class="separado-chico">' + estadoCorreo(verifCorreo ? verifCorreo.correo : correoDeLaCuenta()) + '</div>' +
-      '<p class="nota" style="margin:var(--espacio-1) 0 0">El código llega a su correo y vale ' + P.minutosCodigoCorreo + ' minutos.</p></div>' +
-      '<div class="campo"><label for="ecel">Celular de contacto <span class="etiqueta">Sin RUC es obligatorio</span></label><input id="ecel" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="987 654 321">' +
-      '<p class="nota" style="margin:var(--espacio-1) 0 0">No lo verificamos. El equipo lo usa solo si necesita aclarar algo.</p></div>' +
+      camposDeContacto() +
       '<label class="check"><input type="checkbox" name="consiento"> ' + h(D.verificacion.consentimiento) + '</label>' +
       '<p class="nota" style="margin:0">Nunca le pediremos su Clave SOL.' + (registrandoRuc ? ' <button class="boton-texto" type="button" data-accion="cancelar-ruc">Ahora no</button>' : '') + '</p></div>';
+  }
+  // El celular, que se confirma, y el correo, que es solo un segundo contacto.
+  function camposDeContacto() {
+    celularPintado = celularInicial();
+    return '<div class="campo"><label for="ecel">Celular del negocio</label><input id="ecel" name="celular" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="987 654 321" value="' + h(celularBonito(celularInicial())) + '">' +
+      '<div id="celular-estado" class="separado-chico">' + estadoCelular(celularInicial()) + '</div>' +
+      '<p class="nota" style="margin:var(--espacio-1) 0 0">Lo confirmamos con un WhatsApp que usted envía, sin costo. Quienes postulan no lo ven.</p></div>' +
+      '<div class="campo"><label for="ecor">Correo de contacto</label><input id="ecor" name="correo" type="email" autocomplete="email" placeholder="nombre@correo.com" value="' + h(correoInicial()) + '">' +
+      '<p class="nota" style="margin:var(--espacio-1) 0 0">Un segundo contacto, por si el celular falla. No hace falta confirmarlo.</p></div>';
+  }
+  // Lo que se ve de la verificación ya hecha, o el cambio del contacto si lo abrió.
+  function seccionVerificacionGuardada(e) {
+    if (cambiandoCelular) return seccionCambiarContacto();
+    return bloqueVerificacion(e) + queRevisamos(e, true) +
+      (A.verificada(e) && !A.conRuc(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="registrar-ruc">Ya tengo RUC: registrarlo</button></p>' : '') +
+      (A.verificada(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="cambiar-celular">Cambiar el celular o el correo de contacto</button></p>' : '');
+  }
+  function pintarSeccionVerif() { var el = document.getElementById('seccion-verif'), e = sesion().empresa; if (el && e) { el.innerHTML = seccionVerificacionGuardada(e); celularPintado = celularInicial(); } }
+  // Un negocio ya verificado cambia de chip o de correo: el celular nuevo se confirma igual.
+  function seccionCambiarContacto() {
+    var e = sesion().empresa;
+    return '<p class="ayuda">El celular nuevo se confirma igual que la primera vez.' + (e && A.avisosActivosDe(e.id).length ? ' Mientras tanto, sus avisos siguen publicados.' : '') + '</p>' +
+      camposDeContacto() + '<p><button class="boton-texto" type="button" data-accion="cancelar-celular">Ahora no</button></p>';
   }
   function rucOculto(ruc) { return ruc ? ruc.slice(0, 2) + '•'.repeat(ruc.length - 5) + ruc.slice(-3) : ''; }
 
@@ -1860,9 +1954,7 @@
     var ultimo = s.empresa ? E().avisos.filter(function (a) { return a.empresaId === e.id && a.estado === 'activo'; })[0] : null;
     zonaEnCurso = null;
     function titulo(icon, texto, extra) { return '<h2 class="titulo-seccion">' + icono(icon) + h(texto) + (extra || '') + '</h2>'; }
-    var seccionVerif = verificar ? seccionVerificar(e)
-      : bloqueVerificacion(e) + queRevisamos(e, true) +
-        (A.verificada(e) && !A.conRuc(e) && !e.verificacionPendiente ? '<p><button class="boton-texto" type="button" data-accion="registrar-ruc">Ya tengo RUC: registrarlo</button></p>' : '');
+    var seccionVerif = verificar ? seccionVerificar(e) : seccionVerificacionGuardada(e);
     var textoPunto = v.ubicacion ? v.ubicacion.lat.toFixed(6) + ', ' + v.ubicacion.lng.toFixed(6) : '';
     var anios = new Date().getFullYear();
     var html = '<div class="rejilla-2 lado-al-final">' +
@@ -1892,7 +1984,7 @@
       '<div id="ubic-estado" class="separado-chico"></div>' +
       '<details class="nota"><summary>¿Cómo la consigo?</summary><p style="margin:var(--espacio-1) 0 0">En Google Maps, mantenga apretado el lugar de su local. Abajo aparecen dos números (las coordenadas): cópielos y péguelos aquí. También sirve el enlace largo de la barra del navegador. Si copia un enlace corto (maps.app.goo.gl), ábralo primero y copie el largo.</p></details></div></div>' +
       '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('escudo') + 'Con esto se llenan sus avisos. Quien mira los avisos ve el distrito y, si dejó la ubicación, una zona del mapa. La dirección exacta y la referencia las ve solo quien usted invite a una entrevista.</p></section>' +
-      '<section class="tarjeta">' + titulo('escudo', 'Verificación del negocio', verificar ? ' <span class="etiqueta etiqueta-aviso">Obligatoria para publicar</span>' : ' ' + insignia(e)) + seccionVerif + '</section>' +
+      '<section class="tarjeta">' + titulo('escudo', 'Verificación del negocio', verificar ? ' <span class="etiqueta etiqueta-aviso">Obligatoria para publicar</span>' : ' ' + insignia(e)) + '<div id="seccion-verif">' + seccionVerif + '</div></section>' +
       '<div class="error-campo" data-error hidden></div>' +
       '<div><button class="boton" type="submit">' + (nuevo ? 'Guardar y verificar' : verificar ? 'Guardar y verificar' : 'Guardar cambios') + '</button></div></form>' +
       '<aside class="lado pila"><section class="tarjeta"><p class="ojo">Así ven su negocio los postulantes</p><div id="negocio-ficha">' + fichaNegocio(d, s.empresa) + '</div></section>' +
@@ -2142,9 +2234,12 @@
       return a.empresaId === e.id && p.etapa === 'nueva' && (p.fecha + P.plazoRespuestaDias) - E().hoy <= 3;
     });
     var cupo = A.cupoDelMes(e.id);
+    var espera = e.primerAvisoEnRevision;
+    var cajaEspera = espera ? '<div class="caja-aviso info" role="status"><span aria-hidden="true">👤</span><div><p><strong>«' + h(avisoDelBorrador(espera.borrador).titulo) + '»</strong>. ' + h(D.verificacion.primerAviso.sinRuc) + '</p>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="equipo-publica">Prototipo: el equipo lo revisó</button><button class="boton-texto" type="button" data-accion="retirar-primer-aviso">Retirarlo para corregirlo</button></div></div></div>' : '';
     var html = '<div class="rejilla-2"><div class="cabeza fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div>' +
-      (cupo.quedan && A.verificada(e) ? '<a class="boton" href="#/empresa/publicar">Publicar un aviso</a>' : '') + '</div>';
-    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + avisoPendientes('empresa') + bloqueCupo(cupo) + bloqueFavoritos(e);
+      (cupo.quedan && A.verificada(e) && !espera ? '<a class="boton" href="#/empresa/publicar">Publicar un aviso</a>' : '') + '</div>';
+    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + cajaEspera + avisoPendientes('empresa') + bloqueCupo(cupo) + bloqueFavoritos(e);
     if (esperando.length) {
       var porAviso = esperando[0].avisoId;
       html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
@@ -2268,6 +2363,9 @@
     var b = leerBorrador(e);
     var cupo = A.cupoDelMes(e.id);
     var puede = A.verificada(e);
+    var espera = puede && e.primerAvisoEnRevision;
+    if (espera) return '<div class="pila columna"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' +
+      '<div class="caja-aviso atencion"><span aria-hidden="true">⏳</span><p>Su primer aviso, «' + h(avisoDelBorrador(espera.borrador).titulo) + '», espera la revisión del equipo. Podrá publicar otro cuando salga.</p></div></div>';
     var tope = puede && !A.conRuc(e) && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc;
     var pasos = '<ol class="pasos" aria-label="Paso ' + b.paso + ' de 3">' + [1, 2, 3].map(function (i) { return '<li class="' + (i <= b.paso ? 'hecho' : '') + '"></li>'; }).join('') + '</ol>';
     var html = '<div class="rejilla-2 lado-al-final"><div class="cabeza"><a class="boton-texto" href="#/empresa">← Mis avisos</a>' + pasos;
@@ -2379,6 +2477,12 @@
       '<div class="fila entre"><div><h1>' + h(a.titulo) + '</h1>' + pagoResumen(a) + '</div>' +
       '<div class="fila"><a class="boton-3" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Estamos buscando: ' + a.titulo + '. Postule gratis aquí: ' + location.href.split('#')[0] + '#/aviso/' + a.id) + '">Compartir por WhatsApp</a>' +
       (a.estado === 'activo' ? '<button class="boton-texto" type="button" data-accion="cerrar-aviso" data-aviso="' + a.id + '">Cerrar aviso</button>' : '') + '</div></div>';
+    // El tercer filtro: mientras el equipo no lea el primer aviso, la página lo dice.
+    if (a.leidoPorEquipo === false && a.estado === 'activo') {
+      var textoPrimero = E().hoy === a.publicado ? D.verificacion.primerAviso.conRuc : D.verificacion.primerAviso.conRucDespues;
+      html += '<div class="caja-aviso info" role="status"><span aria-hidden="true">👤</span><div><p>' + h(textoPrimero) + '</p>' +
+        '<p><button class="boton-3" type="button" data-accion="equipo-leyo" data-aviso="' + a.id + '">Prototipo: el equipo leyó el aviso</button></p></div></div>';
+    }
     if (a.estado === 'activo' && contratados >= a.vacantes) {
       html += '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Ya cubrió ' + (a.vacantes === 1 ? 'la vacante' : 'las ' + a.vacantes + ' vacantes') + '. ¿Cierra el aviso? Les avisaremos a los demás con un mensaje amable.</p><p><button class="boton-2" type="button" data-accion="cerrar-aviso" data-aviso="' + a.id + '">Cerrar y avisar</button></p></div></div>';
     }
@@ -2668,7 +2772,7 @@
     deshacer: function () {
       if (deshacerPropio) { var r = deshacerPropio; deshacerPropio = null; r(); flotante('Listo, se deshizo.'); return; }
       if (A.deshacer()) { render(); flotante('Listo, se deshizo.'); } },
-    salir: function () { A.cambiar(function (e) { e.sesion = { papel: null, cuentaId: null }; }); ir('/'); },
+    salir: function () { A.cambiar(function (e) { e.sesion = { papel: null, cuentaId: null }; }); olvidarLoDeLaPantalla(); ir('/'); },
     avanzar: function (el) {
       var n = Number(el.getAttribute('data-dias'));
       A.cambiar(function (e) { e.hoy += n; });
@@ -2719,15 +2823,6 @@
         '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Continuar</button></div></form>');
     },
     'google-cuenta': function (el) { cerrarDialogo(); entrar(el.getAttribute('data-papel'), el.getAttribute('data-cuenta'), el.getAttribute('data-volver')); },
-    'otro-correo': function () { pendiente = null; render(); },
-    // El enlace vale pocos minutos y sirve una sola vez.
-    'abrir-enlace': function () {
-      if (!pendiente) return;
-      if (Date.now() > pendiente.vence) { pendiente = null; render(); flotante('Ese enlace venció. Pida uno nuevo.'); return; }
-      var p = pendiente; pendiente = null;
-      var id = cuentaNueva('correo', p.correo.split('@')[0], p.correo);
-      entrar(p.papel, id, p.volver);
-    },
     'cerrar-dialogo': cerrarDialogo,
     'ver-cv': function (el) {
       var cv = buscarCv(el.getAttribute('data-archivo'));
@@ -2968,43 +3063,98 @@
       render();
       flotante('Aviso cerrado.' + (abiertas.length ? ' Les avisamos a ' + abiertas.length + (abiertas.length === 1 ? ' persona.' : ' personas.') : ''), true);
     },
-    'codigo-correo': function () {
-      var campo = document.getElementById('ecor'), c = campo.value.trim().toLowerCase();
-      if (!campo.checkValidity() || !c) { campo.setCustomValidity('Escriba un correo válido, por ejemplo nombre@correo.com.'); campo.reportValidity(); campo.setCustomValidity(''); return; }
-      if (correoConfirmadoPara(c)) { pintarCorreo(); return; }
-      if (verifCorreo && verifCorreo.correo === c) {
-        var falta = Math.ceil((verifCorreo.enviadoEn + P.esperaReenvioSegundos * 1000 - Date.now()) / 1000);
+    // El celular del negocio, con el campo escrito. Si no tiene los dígitos, lo dice en el campo.
+    'celular-whatsapp': function () {
+      var cel = celularDelCampo(); if (!cel) return;
+      if (celularConfirmadoPara(cel)) { pintarCelular(); return; }
+      // En el sistema real este botón abre el WhatsApp de la persona con el mensaje ya escrito.
+      // Abrirlo otra vez usa el mismo código: el mensaje que ya escribió sigue sirviendo.
+      if (verifCel && verifCel.celular === cel && verifCel.por === 'whatsapp') { verifCel.otroNumero = false; pintarCelular(); flotante('Le abrimos WhatsApp otra vez.'); return; }
+      verifCel = { celular: cel, codigo: codigoAlAzar(), por: 'whatsapp', vence: null, intentos: 0, enviadoEn: Date.now(), confirmado: false };
+      pintarCelular();
+    },
+    // El servicio compara el número desde el que llegó el mensaje con el que escribió el negocio.
+    'whatsapp-llega': function () {
+      if (!verifCel || verifCel.por !== 'whatsapp') return;
+      verifCel.confirmado = true; verifCel.codigo = null; // sirve una sola vez
+      pintarCelular(); ocultarErrorDelNegocio();
+      flotante('Celular confirmado.');
+    },
+    'whatsapp-otro': function () {
+      if (!verifCel || verifCel.por !== 'whatsapp') return;
+      verifCel.otroNumero = true; pintarCelular();
+    },
+    // Si no llega ni el WhatsApp ni el SMS, confirma una persona del equipo (talento.md, punto 11).
+    // El negocio queda en revisión hasta esa llamada.
+    'celular-equipo': function () {
+      var cel = celularDelCampo(); if (!cel) return;
+      verifCel = { celular: cel, codigo: null, por: 'equipo', vence: null, intentos: 0, enviadoEn: Date.now(), confirmado: false };
+      pintarCelular(); ocultarErrorDelNegocio();
+    },
+    'celular-sms': function () {
+      var cel = celularDelCampo(); if (!cel) return;
+      if (celularConfirmadoPara(cel)) { pintarCelular(); return; }
+      if (verifCel && verifCel.celular === cel && verifCel.por === 'sms') {
+        var falta = Math.ceil((verifCel.enviadoEn + P.esperaReenvioSegundos * 1000 - Date.now()) / 1000);
         if (falta > 0) { flotante('Espere ' + falta + (falta === 1 ? ' segundo' : ' segundos') + ' para pedir otro código.'); return; }
       }
-      var azar = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(azar);
-      verifCorreo = { correo: c, codigo: String(100000 + azar[0] % 900000), vence: Date.now() + P.minutosCodigoCorreo * 60000, intentos: 0, enviadoEn: Date.now(), confirmado: false };
-      pintarCorreo();
-      var cod = document.getElementById('ecod'); if (cod) cod.focus();
+      verifCel = { celular: cel, codigo: codigoAlAzar(), por: 'sms', vence: Date.now() + P.minutosCodigoSms * 60000, intentos: 0, enviadoEn: Date.now(), confirmado: false };
+      pintarCelular();
+      var cod = document.getElementById('ecelcod'); if (cod) cod.focus();
     },
-    'confirmar-correo': function () {
-      var campo = document.getElementById('ecod');
+    'confirmar-sms': function () {
+      var campo = document.getElementById('ecelcod');
       function mal(msg) { campo.setCustomValidity(msg); campo.reportValidity(); campo.setCustomValidity(''); }
-      if (!verifCorreo) return;
-      if (Date.now() > verifCorreo.vence) { verifCorreo = null; pintarCorreo(); flotante('Ese código venció. Pida uno nuevo.'); return; }
-      if (campo.value.trim() !== verifCorreo.codigo) {
-        verifCorreo.intentos += 1;
-        if (verifCorreo.intentos >= P.intentosCodigoCorreo) { verifCorreo = null; pintarCorreo(); flotante('Se acabaron los intentos. Pida un código nuevo.'); return; }
-        mal('Ese código no es. Le quedan ' + (P.intentosCodigoCorreo - verifCorreo.intentos) + ' intentos.'); return;
+      if (!verifCel || verifCel.por !== 'sms' || !campo) return;
+      if (Date.now() > verifCel.vence) { verifCel = null; pintarCelular(); flotante('Ese código venció. Pida uno nuevo.'); return; }
+      if (campo.value.trim() !== verifCel.codigo) {
+        verifCel.intentos += 1;
+        if (verifCel.intentos >= P.intentosCodigoSms) { verifCel = null; pintarCelular(); flotante('Se acabaron los intentos. Pida un código nuevo.'); return; }
+        mal('Ese código no es. Le quedan ' + (P.intentosCodigoSms - verifCel.intentos) + ' intentos.'); return;
       }
-      verifCorreo.confirmado = true; verifCorreo.codigo = null; // sirve una sola vez
-      pintarCorreo();
-      var aviso = document.querySelector('form[data-form="empresa"] [data-error]'); if (aviso) aviso.hidden = true;
-      flotante('Correo confirmado.');
+      verifCel.confirmado = true; verifCel.codigo = null; // sirve una sola vez
+      pintarCelular(); ocultarErrorDelNegocio();
+      flotante('Celular confirmado.');
     },
     'aprobar-revision': function () {
       var e = sesion().empresa;
       A.cambiar(function (est) {
         var v = e.verificacionPendiente || e.verificacion;
         v.estado = 'verificada'; v.revisada = est.hoy; v.como = v.como || 'revisado'; v.nota = null;
+        if (v.celular && !v.celularConfirmado) { v.celularConfirmado = true; v.celularPor = 'equipo'; } // el equipo lo llamó
         if (e.verificacionPendiente) { e.verificacionesAnteriores = (e.verificacionesAnteriores || []).concat([e.verificacion]); e.verificacion = v; e.verificacionPendiente = null; }
       });
       render();
       flotante('El equipo aprobó su negocio. Ya puede publicar.');
+    },
+    'equipo-leyo': function (el) {
+      var id = el.getAttribute('data-aviso');
+      A.cambiar(function () { var a = A.aviso(id); if (a) a.leidoPorEquipo = true; });
+      render();
+      flotante('El equipo leyó su primer aviso: está todo en orden.');
+    },
+    // Sin RUC, el primer aviso se publica recién ahora, con el local de hoy: sus días cuentan desde hoy.
+    'equipo-publica': function () {
+      var e = sesion().empresa, espera = e && e.primerAvisoEnRevision;
+      if (!espera) return;
+      // Si el aviso usaba el local del negocio y el negocio se mudó mientras esperaba, sale con el de hoy.
+      var b = espera.borrador;
+      if (b.lugar && b.lugar.direccion === espera.direccionDelNegocio && e.direccion !== espera.direccionDelNegocio) {
+        b.lugar.direccion = e.direccion || ''; b.lugar.distrito = e.distrito; b.lugar.referencia = e.referencia || '';
+      }
+      var id = crearAviso(e, b, espera.pagada, true);
+      A.cambiar(function () { e.primerAvisoEnRevision = null; });
+      ir('/empresa/aviso/' + id);
+      flotante('El equipo revisó su primer aviso: ya está publicado.');
+    },
+    // Lo retira para corregirlo: vuelve a ser su borrador y no gasta nada.
+    'retirar-primer-aviso': function () {
+      var e = sesion().empresa, espera = e && e.primerAvisoEnRevision;
+      if (!espera) return;
+      borrador = espera.borrador; guardarBorrador();
+      A.cambiar(function () { e.primerAvisoEnRevision = null; });
+      ir('/empresa/publicar');
+      flotante('Lo retiramos de la revisión. Corríjalo y vuelva a enviarlo.');
     },
     'aprobar-cambio-local': function () {
       var e = sesion().empresa;
@@ -3062,6 +3212,15 @@
       flotante('La persona ya no revisa postulantes. Queda en el historial.', true);
     },
     'registrar-ruc': function () { registrandoRuc = true; render(); },
+    'cambiar-celular': function () { cambiandoCelular = true; verifCel = null; pintarSeccionVerif(); ocultarErrorDelNegocio(); var c = document.getElementById('ecel'); if (c) c.focus(); },
+    'cancelar-celular': function () { cambiandoCelular = false; verifCel = null; pintarSeccionVerif(); ocultarErrorDelNegocio(); },
+    // En el prototipo no hay equipo que llame: este botón hace la llamada.
+    'equipo-confirma-celular': function () {
+      var e = sesion().empresa;
+      A.cambiar(function () { var v = e.verificacion; v.celularConfirmado = true; v.celularPor = 'equipo'; v.nota = null; });
+      render();
+      flotante('El equipo confirmó su celular.');
+    },
     'cancelar-ruc': function () { registrandoRuc = false; render(); },
     paso: function (el) { borrador.paso = Number(el.getAttribute('data-paso')); guardarBorrador(); render(); },
     'sumar-opcion': function () {
@@ -3127,13 +3286,6 @@
       if (f.confirmo.value.trim().toUpperCase() !== 'ELIMINAR') return error(f, 'Escriba la palabra ELIMINAR para confirmar.');
       A.cambiar(function () { A.eliminarCuentaDePersona(s.cuenta.id); });
       ir('/'); flotante('Su cuenta se eliminó. Gracias por haber usado Talento.');
-    },
-    correo: function (f) {
-      var falta = Math.ceil((ultimoEnlace + P.esperaReenvioSegundos * 1000 - Date.now()) / 1000);
-      if (falta > 0) { flotante('Espere ' + falta + (falta === 1 ? ' segundo' : ' segundos') + ' para pedir otro enlace.'); return; }
-      ultimoEnlace = Date.now();
-      pendiente = { tipo: 'correo', correo: f.correo.value.trim(), papel: f.getAttribute('data-papel'), volver: f.getAttribute('data-volver') || '', vence: Date.now() + P.minutosCodigoCorreo * 60000 };
-      render();
     },
     'google-otra': function (f) {
       cerrarDialogo();
@@ -3242,33 +3394,44 @@
         if (camino === 'ruc' && cargo.otro && cargoTexto.length < 3) return error(f, 'Escriba cuál es su cargo en el negocio.');
         var c = null;
         if (camino === 'ruc') {
-          c = A.cotejarRuc(f.ruc.value, nombreTitular, cargo);
+          c = A.cotejarRuc(f.ruc.value, cargo);
           if (c.resultado === 'invalido') return error(f, 'Ese RUC no es válido. Revise los 11 dígitos.');
           if (c.resultado === 'no_publica') return error(f, 'En SUNAT este RUC figura como «' + c.consulta.estado.toLowerCase() + '» y «' + c.consulta.condicion.toLowerCase() + '». Solo publican negocios con RUC activo y habido. Si todavía no lo regulariza, elija «Todavía no tiene RUC».');
         } else if (!datos.direccion) return error(f, 'Sin RUC, la dirección del local es obligatoria: la revisamos para cuidar a quienes postulan.');
         if (!nombreTitular) return error(f, 'Escriba sus nombres y apellidos.');
-        if (c && c.resultado === 'nombre_distinto') return error(f, 'Ese RUC de persona figura a nombre de otra persona. Escriba su nombre como aparece en el RUC.');
-        var correo = f.correo.value.trim().toLowerCase(), cel = f.celular.value.replace(/\D/g, '');
-        if (!correo || !f.correo.checkValidity()) return error(f, 'Escriba su correo para confirmarlo con un código.');
-        if (!correoConfirmadoPara(correo)) return error(f, 'Confirme su correo con el código que le enviamos.');
-        if (camino === 'sinRuc' && cel.length !== D.pais.digitosCelular) return error(f, 'Sin RUC, escriba su celular de ' + D.pais.digitosCelular + ' dígitos. El equipo lo usa si necesita aclarar algo.');
-        if (cel && cel.length !== D.pais.digitosCelular) return error(f, 'El celular tiene ' + D.pais.digitosCelular + ' dígitos.');
+        var correo = f.correo.value.trim().toLowerCase(), cel = celularLimpio(f.celular.value);
+        if (cel.length !== D.pais.digitosCelular) return error(f, 'Escriba el celular del negocio, de ' + D.pais.digitosCelular + ' dígitos.');
+        var porEquipo = llamadaPendiente(cel);
+        if (!porEquipo && !celularConfirmadoPara(cel)) return error(f, faltaDelCelular(cel));
+        if (!correo || !f.correo.checkValidity()) return error(f, 'Escriba un correo de contacto, por ejemplo nombre@correo.com.');
         if (!f.consiento.checked) return error(f, 'Para verificar su negocio, acepte cómo usamos sus datos.');
         verif = { camino: camino, estado: 'en_revision', ruc: null, nombre: nombreTitular, cargo: cargoTexto,
-          correo: correo, correoConfirmado: true, celular: cel || null, enviada: E().hoy, revisada: null, nota: null };
+          correo: correo, celular: cel, celularConfirmado: !porEquipo, celularPor: porEquipo ? 'equipo' : medioDelCelular(cel), enviada: E().hoy, revisada: null, nota: null };
         if (camino === 'ruc' && cargo.otro) sugerencias.push(['cargo', cargoTexto]);
         if (c) {
           verif.ruc = c.consulta.ruc; verif.razon = c.consulta.razon; verif.estadoSunat = c.consulta.estado; verif.condicionSunat = c.consulta.condicion;
-          if (c.resultado === 'verificada') { verif.estado = 'verificada'; verif.revisada = E().hoy; verif.como = c.como; mensaje = 'Listo: su RUC está activo y habido. Ya puede publicar.'; }
+          if (c.resultado === 'verificada' && !porEquipo) { verif.estado = 'verificada'; verif.revisada = E().hoy; verif.como = c.como; mensaje = 'Listo: su RUC está activo y habido y su celular quedó confirmado. Ya puede publicar.'; }
           else {
-            verif.nota = c.motivo === 'cargo_de_apoyo' ? 'Usted figura como «' + cargoTexto.toLowerCase() + '»: una persona del equipo le escribe para confirmar con el titular que puede publicar en nombre del negocio.'
+            verif.nota = c.motivo === 'cargo_de_apoyo' ? 'Usted figura como «' + cargoTexto.toLowerCase() + '»: una persona del equipo le escribe para confirmar con el titular que puede publicar en nombre del negocio.' + (porEquipo ? ' También lo llama para confirmar el celular.' : '')
+              : porEquipo ? 'Su RUC está activo y habido. Una persona del equipo lo llama al ' + celularBonito(cel) + ' para confirmar el celular.'
               : 'Una persona del equipo revisa que usted pueda publicar en nombre del negocio.';
-            mensaje = 'Recibimos sus datos. Revisamos que usted represente al negocio.';
+            mensaje = porEquipo && c.motivo !== 'cargo_de_apoyo' ? 'Recibimos sus datos. Una persona del equipo lo llama para confirmar su celular.' : 'Recibimos sus datos. Revisamos que usted represente al negocio.';
           }
         } else {
-          verif.nota = A.tipoDeLocal(datos.tipoLocal).cuidado ? 'Una persona del equipo revisa los datos del dueño y la dirección del local. Como funciona en una casa, también la confirma por teléfono.' : 'Una persona del equipo revisa los datos del dueño y la dirección del local.';
+          verif.nota = (A.tipoDeLocal(datos.tipoLocal).cuidado ? 'Una persona del equipo revisa los datos del dueño y la dirección del local. Como funciona en una casa, también la confirma por teléfono.' : 'Una persona del equipo revisa los datos del dueño y la dirección del local.') + (porEquipo ? ' También lo llama para confirmar el celular.' : '');
           mensaje = 'Recibimos sus datos. Una persona del equipo los revisa.';
         }
+      }
+      if (!pideVerificar(s.empresa) && cambiandoCelular) {
+        var correoN = f.correo.value.trim().toLowerCase(), celN = celularLimpio(f.celular.value);
+        var equipoN = llamadaPendiente(celN), vAntes = s.empresa.verificacion;
+        if (celN.length !== D.pais.digitosCelular) return error(f, 'Escriba el celular del negocio, de ' + D.pais.digitosCelular + ' dígitos.');
+        if (!equipoN && !celularConfirmadoPara(celN)) return error(f, faltaDelCelular(celN));
+        if (!correoN || !f.correo.checkValidity()) return error(f, 'Escriba un correo de contacto, por ejemplo nombre@correo.com.');
+        var igual = celN === vAntes.celular && correoN === vAntes.correo && equipoN === (vAntes.celularPor === 'equipo' && !vAntes.celularConfirmado);
+        if (!igual) verif = Object.assign({}, vAntes, { correo: correoN, celular: celN, celularConfirmado: !equipoN, celularPor: equipoN ? 'equipo' : medioDelCelular(celN),
+          nota: equipoN ? 'Una persona del equipo lo llama al ' + celularBonito(celN) + ' para confirmar el celular nuevo.' : null });
+        if (!igual) mensaje = equipoN ? 'Guardamos el celular nuevo. Una persona del equipo lo llama para confirmarlo.' : 'Listo: su celular y su correo de contacto quedaron guardados.';
       }
       var enRevisionElLocal = false;
       A.cambiar(function (est) {
@@ -3301,7 +3464,7 @@
         emp.verificacion = verif;
         emp.verificacionPendiente = null;
       });
-      verifCorreo = null; registrandoRuc = false; zonaEnCurso = null;
+      verifCel = null; registrandoRuc = false; cambiandoCelular = false; zonaEnCurso = null;
       if (enRevisionElLocal) mensaje = 'Guardamos sus datos. El cambio de local lo revisa una persona del equipo; mientras tanto se sigue mostrando el de antes.';
       flotante(mensaje);
       ir(nuevo && verif && verif.estado === 'verificada' ? '/empresa/publicar' : '/empresa');
@@ -3383,6 +3546,7 @@
     paso3: function () {
       var s = sesion(), e = s.empresa;
       if (!A.verificada(e)) return;
+      if (e.primerAvisoEnRevision) return;
       if (!A.conRuc(e) && A.avisosActivosDe(e.id).length >= P.avisosActivosSinRuc) return;
       if (A.cupoDelMes(e.id).quedan) { publicarBorrador(false); return; }
       pedirPago('Una publicación más', D.publicacionSuelta.precio, function () { publicarBorrador(true); }, null, { tipo: 'suelta' });
@@ -3425,8 +3589,29 @@
   };
 
   // Publicar el borrador. Si se pagó suelta, no usa una publicación del plan.
+  // El tercer filtro: el primer aviso de cada negocio lo lee una persona del equipo el mismo día.
+  // Con RUC sale al momento; sin RUC, espera esa lectura antes de publicarse. Mientras espera no es
+  // un aviso: es el borrador guardado en el negocio, así que ninguna lista, enlace ni cupo lo ve.
   function publicarBorrador(pagada) {
     var s = sesion(), e = s.empresa, b = borrador;
+    var primero = !E().avisos.some(function (x) { return x.empresaId === e.id; }) && !e.primerAvisoEnRevision;
+    if (primero && !A.conRuc(e)) {
+      A.cambiar(function (est) { e.primerAvisoEnRevision = { borrador: JSON.parse(JSON.stringify(b)), pagada: pagada, enviado: est.hoy, direccionDelNegocio: e.direccion || '' }; });
+      borrador = null;
+      try { localStorage.removeItem(CLAVE_BORRADOR); } catch (err) { /* nada */ }
+      ir('/empresa');
+      flotante('Recibimos su aviso. ' + D.verificacion.primerAviso.sinRuc);
+      return;
+    }
+    var id = crearAviso(e, b, pagada, primero ? false : null);
+    borrador = null;
+    try { localStorage.removeItem(CLAVE_BORRADOR); } catch (err) { /* nada */ }
+    ir('/empresa/aviso/' + id);
+    flotante('¡Su aviso está publicado! Recibe postulaciones hasta el ' + fecha(A.aviso(id).vence) + '.' + (primero ? ' ' + D.verificacion.primerAviso.conRuc : ''));
+  }
+  // Arma el aviso desde un borrador y lo publica hoy. leidoPorEquipo: false si el equipo todavía
+  // tiene que leerlo (el primero con RUC), true si ya lo leyó, null si no hace falta.
+  function crearAviso(e, b, pagada, leidoPorEquipo) {
     var id = A.nuevoId('a');
     var forma = avisoDelBorrador(b);
     A.cambiar(function (est) {
@@ -3435,14 +3620,11 @@
         tareas: lineas(b.tareas), requisitos: lineas(b.requisitos),
         preguntas: b.preguntas.filter(function (q) { return q.texto.trim(); }).map(function (q) { return { texto: q.texto.trim(), buena: q.buena || null }; }),
         opciones: forma.opciones, lugar: forma.lugar, nocturno: forma.nocturno, sinExperiencia: forma.sinExperiencia, contrato: b.contrato || '',
-        publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', historial: [{ fecha: est.hoy, texto: 'Publicado', publicacion: true, pagada: pagada, ciclo: A.cicloActual(e.id).id }],
+        publicado: est.hoy, vence: est.hoy + P.duracionAvisoDias, estado: 'activo', leidoPorEquipo: leidoPorEquipo, historial: [{ fecha: est.hoy, texto: leidoPorEquipo === true ? 'Publicado tras la revisión del equipo' : 'Publicado', publicacion: true, pagada: pagada, ciclo: A.cicloActual(e.id).id }],
       }));
       if (b.oficio === 'otro') A.sugerir('oficio', forma.titulo, e.id);
     });
-    borrador = null;
-    try { localStorage.removeItem(CLAVE_BORRADOR); } catch (err) { /* nada */ }
-    ir('/empresa/aviso/' + id);
-    flotante('¡Su aviso está publicado! Recibe postulaciones hasta el ' + fecha(A.aviso(id).vence) + '.');
+    return id;
   }
 
   // El pago simulado: elige el medio y confirma. En el prototipo no se cobra nada.
@@ -3646,6 +3828,9 @@
     var fn = acciones[el.getAttribute('data-accion')];
     if (fn) { ev.preventDefault(); fn(el, ev); }
   });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target.id === 'ecelcod') { ev.preventDefault(); acciones['confirmar-sms'](); }
+  });
   document.addEventListener('submit', function (ev) {
     var f = ev.target.closest('form[data-form]');
     if (!f) return;
@@ -3674,6 +3859,7 @@
     if (t.getAttribute('data-cambio') === 'ver-como') {
       var id = t.value, comoNegocio = !!(id && A.empresaDeCuenta(id));
       A.cambiar(function (e) { e.sesion = id ? { papel: comoNegocio ? 'empresa' : 'postulante', cuentaId: id } : { papel: null, cuentaId: null }; });
+      olvidarLoDeLaPantalla();
       ir(!id ? '/' : comoNegocio ? '/empresa' : '/mis-postulaciones');
       return;
     }
@@ -3732,7 +3918,10 @@
       filtros.salario = valores(ff, 'salario')[0] || ''; filtros.contratos = valores(ff, 'contrato'); filtrosAbiertos = true; render();
     }
   });
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', function () {
+    if (location.hash.indexOf('#/empresa/datos') !== 0) { cambiandoCelular = false; verifCel = null; }
+    render();
+  });
   document.addEventListener('focusin', function (ev) { if (ev.target.hasAttribute && ev.target.hasAttribute('data-predice')) mostrarPrediccion(ev.target); });
   document.addEventListener('mousedown', function (ev) {
     var li = ev.target.closest && ev.target.closest('[data-elegir]');
