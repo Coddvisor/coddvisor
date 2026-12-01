@@ -38,9 +38,51 @@ que Git no sube.
 Se publica en Cloudflare como un **Worker con archivos fijos**,
 `coddvisor-talento` (cuenta Coddvisor), con el dominio personalizado
 `talento.coddvisor.com`. Hasta el 28-nov-2026 se llamó Empleos y estuvo en
-`empleos.coddvisor.com`. Para actualizarlo:
+`empleos.coddvisor.com`.
 
-1. Arme el zip de nuevo con la línea de arriba.
+**Desde el 1-dic-2026 se publica solo.** El Worker está conectado al
+repositorio (Workers Builds). Al unir a `main` un cambio del prototipo,
+Cloudflare corre `empaquetar.py` y sube `dist/` con la configuración de
+[`wrangler.jsonc`](../../wrangler.jsonc), en la raíz del repositorio (#192).
+Así `talento.coddvisor.com` muestra siempre lo que está en `main`. En el
+panel, **Workers y Pages**, luego **coddvisor-talento**, **Configuración** y
+**Compilación** (Settings, Build), los campos van así:
+
+| Campo | Valor |
+|---|---|
+| Repositorio de Git | `Coddvisor/coddvisor`, rama de producción `main` |
+| Directorio raíz (Root directory) | Vacío: la raíz del repositorio, donde está `wrangler.jsonc` |
+| Comando de compilación (Build command) | `python3 prototipos/talento/empaquetar.py` |
+| Comando de implementación (Deploy command) | `npx wrangler deploy` |
+| Comando de vista previa (Preview command) | No se usa: las vistas previas van apagadas |
+| Rutas de supervisión (Build watch paths), incluir | `wrangler.jsonc`, `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
+| Rutas de supervisión, excluir | Vacío |
+| Vistas previas (Control de ramas, Enable Preview Builds) | Apagadas, desde el 1-dic-2026 |
+
+Las rutas de supervisión hacen que el armado corra solo cuando cambia el
+prototipo, su configuración o algo que el prototipo copia (colores, medidas,
+letras y logos). Sin ellas, Cloudflare arma Talento con cada solicitud, aunque
+no lo toque, y una rama creada antes de la #192 muestra el armado en rojo.
+Como `wrangler.jsonc` está en la raíz, correr `npx wrangler deploy` desde la
+raíz del repositorio publica Talento: no se hace a mano.
+Una solicitud de la comunidad o del sistema no lo despierta ni muestra su
+comprobación.
+
+**Por qué van apagadas las vistas previas.** En una rama, Cloudflare no corre
+el comando de implementación sino el de vista previa (por defecto,
+`npx wrangler preview`, en prueba abierta). El 1-dic-2026 ese paso falló en
+todas las ramas, también en la de la #192, mientras el armado de `main`, con
+la misma configuración, pasaba. Apagadas, las solicitudes no muestran el
+armado de Talento y nada se publica hasta unir a `main`. Si algún día se
+quieren, el comando que sirve para un Worker de solo archivos es
+`npx wrangler versions upload`: sube una versión sin publicarla, y se probó
+en ensayo (`--dry-run`).
+
+Si el armado falla, el detalle está en el enlace «Workers Builds:
+coddvisor-talento» de la solicitud, en la línea que empieza con
+`✘ [ERROR]`. Mientras tanto, se puede subir a mano como antes:
+
+1. Arme el zip con la línea de arriba.
 2. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
    **Nueva implementación**.
 3. Arrastre los archivos de `dist/` (o el zip) y toque **Implementar**.
