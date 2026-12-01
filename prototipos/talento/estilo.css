@@ -227,6 +227,8 @@ input[type=range] { width: 100%; accent-color: var(--ambar); min-height: var(--t
 .o-separador { display: flex; align-items: center; gap: var(--espacio-3); color: var(--texto-3); margin: var(--espacio-4) 0; }
 .o-separador::before, .o-separador::after { content: ''; flex: 1; border-top: var(--linea) solid var(--borde); }
 .codigo-prueba { font-family: var(--letra-cifras); font-weight: var(--peso-fuerte); letter-spacing: 0.2em; }
+/* El mensaje ya escrito que abre el WhatsApp del dueño: una burbuja, para que se lea como un mensaje. */
+.mensaje-listo { background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--borde); border-radius: var(--radio) var(--radio) var(--radio) var(--radio-chico); padding: var(--espacio-2) var(--espacio-3); max-width: 22rem; }
 .rejilla-entrar { display: grid; gap: var(--espacio-6); }
 @media (min-width: 60rem) {
   .rejilla-entrar { grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem); align-items: center; min-height: 70vh; }

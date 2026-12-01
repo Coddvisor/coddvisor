@@ -108,38 +108,41 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 - **Empezar de cero**: vuelve a los datos de ejemplo.
 - **Ver el sitio de Coddvisor**: el menú del sitio con la entrada «Talento».
 
-## Lo que el prototipo todavía muestra distinto de lo decidido
+## Lo decidido el 1-dic-2026, ya en el prototipo
 
-El 1-dic-2026 se unieron las dos versiones de Talento y la fundadora decidió
-cuatro puntos ([talento.md](../../arquitectura/propuestas/talento.md), «Una
-sola versión»). El prototipo aún no los refleja en tres:
+Al unir las dos versiones de Talento, la fundadora decidió cuatro puntos
+([talento.md](../../arquitectura/propuestas/talento.md), «Una sola versión»).
+El prototipo los sigue así:
 
-- **Entrar.** Deja entrar con un enlace al correo. Lo decidido: solo con
-  Google al abrir.
-- **Verificar al negocio.** Confirma el correo y, con un RUC 10, compara el
-  nombre escrito con el titular. Lo decidido: el celular se confirma por un
-  WhatsApp que envía el dueño, el correo es solo un segundo contacto y no se
-  comparan nombres.
-- **El sello del aviso.** Puede decir que el nombre coincide con el titular.
-  Lo decidido: solo «RUC activo y habido» y «Celular confirmado», punto por
-  punto.
+- **Entrar.** Solo con Google. El enlace al correo se quitó.
+- **Comprobar al negocio.** El celular se confirma con un WhatsApp que envía
+  el dueño, o con un SMS si no tiene WhatsApp. El correo es un contacto que
+  no se confirma. No se pide el DNI ni se compara el nombre de un RUC 10.
+- **El sello del aviso.** Dice solo lo que se comprobó: el RUC activo y
+  habido (o la revisión del equipo, sin RUC) y el celular confirmado.
+- **El primer aviso.** Con RUC sale al momento, y su página dice que una
+  persona del equipo lo lee ese mismo día. Sin RUC, espera esa lectura antes
+  de publicarse: mientras tanto es un borrador guardado en el negocio, no un
+  aviso.
+- **El CV.** Se puede subir, como se decidió.
 
-Subir el CV sí está decidido así. Hasta corregirlos, al probar con dueños
-conviene saltar esos pasos o explicarlos.
+Los datos de prueba se guardan con una clave nueva (`v7`): quien abrió antes
+el prototipo empieza con los datos de ejemplo de nuevo.
 
 ## Qué probar
 
 1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Talento».
-2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con su
-   correo: el enlace aparece en pantalla y vale 5 minutos. Llene el perfil rápido (el CV es
-   opcional), responda las preguntas y envíe. Verá el estado y el plazo.
+2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con
+   «Continuar con Google» (simulado: elija la cuenta de ejemplo u «Otra
+   cuenta»). Llene el perfil rápido (el CV es opcional), responda las
+   preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
    En el celular, una tarjeta por persona con tres gestos: ✕ No esta vez,
    ♥ Me interesa y ✓ Contratar. También se desliza.
 4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
    uniforme por Yape» y vea la alerta en los dos lados.
-5. **Publicar un aviso.** Como negocio nuevo, entre con un correo y verifique
-   su negocio (paso 13). Publique en tres pasos. Escriba «buena presencia» en
+5. **Publicar un aviso.** Como negocio nuevo, entre con Google («Otra cuenta»)
+   y verifique su negocio (paso 13). Publique en tres pasos. Escriba «buena presencia» en
    la descripción y vea la revisión.
 6. **El plazo.** Avance 10 días: las postulaciones sin respuesta se cierran
    con un mensaje amable y bajan la cifra de respuesta del negocio.
@@ -174,17 +177,33 @@ conviene saltar esos pasos o explicarlos.
     estudiantes».
 13. **Verificar el negocio.** Entre como negocio nuevo y, en «Cuéntenos de su
     negocio», elija un camino:
-    - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` (RUC 10,
-      a nombre de LUIS QUISPE MAMANI) se verifica al momento si escribe ese
-      nombre; `20605117342` está de baja y `20604998213` no habido, y
-      ninguno publica. Un RUC 10 con el nombre de otra persona se rechaza.
-      Un RUC 20 activo y habido se verifica al momento. Solo pasa a revisión
-      si el cargo es de apoyo.
+    - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` es un
+      RUC 10 activo y habido: se verifica al momento y no muestra ningún
+      nombre, porque el padrón no guarda los de las personas.
+      `20605117342` está de baja y `20604998213` no habido, y ninguno
+      publica. Un RUC 20 activo y habido se verifica al momento. Solo pasa a
+      revisión si el cargo es de apoyo.
     - **Sin RUC.** Nombre del dueño, celular y dirección del local: queda en revisión y
       no puede publicar. El botón «Prototipo: el equipo aprueba la revisión»
       hace de equipo. Después puede registrar su RUC.
-    En los dos, confirme el correo: quien entró con Google ya lo tiene confirmado;
-    con otro correo, el código de 6 dígitos sale en pantalla y vale 5 minutos.
+    En los dos, escriba el celular del negocio (también sirve pegarlo con
+    +51) y toque «Confirmar por WhatsApp»: aparece el mensaje ya escrito que
+    abriría su WhatsApp. Toque «Prototipo: enviar el mensaje» y el celular
+    queda confirmado, o «Prototipo: llega desde otro número» para ver el
+    error, que queda fijo en la caja. «Abrir WhatsApp otra vez» usa el mismo
+    código. Con «No tengo WhatsApp» llega un SMS: el código sale en pantalla
+    y vale 5 minutos. Si tampoco llega, «Que me llame una persona del equipo»
+    deja el negocio en revisión hasta esa llamada (el botón «Prototipo: el
+    equipo aprueba la revisión» hace la llamada). El correo de contacto viene
+    de su cuenta de Google y no se confirma. Al publicar su primer aviso, su
+    página dice que el equipo lo lee ese día, hasta que toque «Prototipo: el
+    equipo leyó el aviso». Sin RUC, el primer aviso no sale: espera en el
+    panel, nadie más lo ve y no se puede publicar otro mientras tanto.
+    «Prototipo: el equipo lo revisó» lo publica con el local de ese día, y
+    «Retirarlo para corregirlo» lo devuelve al borrador. Como Martín (sin RUC), «Ya
+    tengo RUC» trae su celular ya confirmado y no lo pide otra vez. Como
+    Rosa, «Cambiar el celular o el correo de contacto» confirma el número
+    nuevo de la misma forma; sus avisos siguen publicados mientras tanto.
 14. **Dónde y varias opciones.** Al publicar, en el paso 2, elija presencial,
     híbrido o remoto: la dirección sale de su local. Sume opciones (tiempo
     completo, medio tiempo, por horas, prácticas), cada una con su pago.
@@ -286,17 +305,18 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 
 ## Qué es simulado
 
-- Entrar con Google, el código por SMS y el enlace por correo.
+- Entrar con Google, el WhatsApp que confirma el celular y el SMS de respaldo.
 - El correo de avisos: se muestra cómo sería, no se envía.
-- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC y DNI
-  inventados (`padronDePrueba` en `datos.js`). Un RUC con forma válida que no
+- La consulta a SUNAT: el prototipo usa un padrón de prueba con RUC
+  inventados (`padronDePrueba` en `datos.js`), sin nombres de personas. Un RUC con forma válida que no
   está en él se toma como activo y habido. El sistema real usa el padrón
   reducido de SUNAT.
 - La revisión del equipo para los negocios sin RUC: la hace un botón.
 - La otra parte de cada valoración (Don Pancho y Bruno no tienen cuenta: un botón
   valora por ellos) y las decisiones sobre cuándo se disputa un cierre (un botón hace de equipo).
-- Los mapas (son un dibujo; el mapa real se abre en Google Maps), el correo del
-  negocio (queda confirmado al enviar) y el servidor que decide qué ve cada
+- La lectura del primer aviso por el equipo, y la llamada del equipo a quien
+  no recibe ni el WhatsApp ni el SMS: los hace un botón.
+- Los mapas (son un dibujo; el mapa real se abre en Google Maps) y el servidor que decide qué ve cada
   quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
   seguridad).
 - El CV: se guarda en el navegador solo si pesa poco.

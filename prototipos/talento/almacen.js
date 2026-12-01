@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v6'; // v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v7'; // v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -32,7 +32,7 @@
         { id: 'c-post', metodo: 'google', nombre: 'Carlos Mendoza', contacto: 'carlos.ejemplo@gmail.com' },
         { id: 'c-emp', metodo: 'google', nombre: 'Rosa Huamán', contacto: 'rosa.ejemplo@gmail.com' },
         { id: 'c-emp2', metodo: 'google', nombre: 'Julio Paredes', contacto: 'julio.ejemplo@gmail.com' },
-        { id: 'c-emp3', metodo: 'celular', nombre: 'Martín Salas', contacto: '947 111 222' },
+        { id: 'c-emp3', metodo: 'google', nombre: 'Martín Salas', contacto: 'martin.ejemplo@gmail.com' },
         { id: 'c-emp4', metodo: 'google', nombre: 'Francisco Ríos', contacto: 'francisco.ejemplo@gmail.com' },
         { id: 'c-emp5', metodo: 'google', nombre: 'Elena Castro', contacto: 'elena.ejemplo@gmail.com' },
       ],
@@ -96,14 +96,17 @@
       return a;
     }
     function op1(id, tipo, jornada, sueldo, vacantes) { return { id: id, tipo: tipo, jornada: jornada, sueldo: sueldo, vacantes: vacantes }; }
+    // Cada negocio de ejemplo confirmó un celular inventado por WhatsApp. El contador vive en la
+    // función porque los negocios se arman antes de que se lea cualquier «var» de aquí abajo.
+    function celularDeEjemplo() { celularDeEjemplo.n = (celularDeEjemplo.n || 0) + 1; return '9870000' + ('0' + celularDeEjemplo.n).slice(-2); }
     function porRuc(ruc, nombre, cargo, haceDias) {
       var p = D.padronDePrueba.filter(function (x) { return x.ruc === ruc; })[0];
       return { camino: 'ruc', estado: 'verificada', ruc: ruc, razon: p.razon, estadoSunat: p.estado, condicionSunat: p.condicion, nombre: nombre, cargo: cargo,
-        correoConfirmado: true, enviada: h - haceDias, revisada: h - haceDias, como: ruc.slice(0, 2) === '10' ? 'titular' : 'padron', nota: null };
+        celular: celularDeEjemplo(), celularConfirmado: true, celularPor: 'whatsapp', enviada: h - haceDias, revisada: h - haceDias, como: 'padron', nota: null };
     }
     function porRevision(nombre, haceDias) {
       return { camino: 'sinRuc', estado: 'verificada', ruc: null, nombre: nombre, cargo: 'Titular o dueño',
-        correoConfirmado: true, enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
+        celular: celularDeEjemplo(), celularConfirmado: true, celularPor: 'whatsapp', enviada: h - haceDias - 1, revisada: h - haceDias, nota: null };
     }
     av('a1', 'e1', 'panaderia', 'Ayudante de panadería (turno de madrugada)', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 2, 4, { sinExperiencia: true,
       opciones: [op1('o1', 'oficio', 'Tiempo completo', { tipo: 'rango', min: 1250, max: 1450, periodo: 'mes' }, 2), op1('o2', 'oficio', 'Fines de semana', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 1)] });
@@ -208,7 +211,6 @@
     //   Elena (Restaurante)             el plan venció hace 3 días y espera una transferencia.
     var cuentasDe = { e1: 'c-emp', e2: 'c-emp2', e3: 'c-emp3', e4: 'c-emp4', e5: 'c-emp5' };
     e.empresas.forEach(function (n) { if (cuentasDe[n.id]) n.cuentaId = cuentasDe[n.id]; });
-    e.empresas.filter(function (n) { return n.id === 'e3'; })[0].verificacion.correoConfirmado = true;
 
     var sem = 20261201;
     function az() { sem = (sem * 1103515245 + 12345) % 2147483648; return sem / 2147483648; }
@@ -370,28 +372,20 @@
     if (p) return { ruc: r, razon: p.razon, estado: p.estado, condicion: p.condicion, enPadron: true };
     return { ruc: r, razon: null, estado: D.verificacion.estadoQuePublica, condicion: D.verificacion.condicionQuePublica, enPadron: false };
   }
-  // El RUC 10 es de una persona: empieza con «10». Su razón social en el padrón es su nombre.
+  // El RUC 10 es de una persona: empieza con «10» y lleva su DNI dentro. Por eso no se muestra,
+  // y el padrón no guarda su nombre.
   function esRucDePersona(ruc) { return String(ruc).slice(0, 2) === '10'; }
-  function palabrasDeNombre(t) {
-    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').split(' ').filter(function (w) { return w.length > 2; });
-  }
-  // El nombre escrito tiene que estar dentro de la razón social, en cualquier orden y sin tildes.
-  function nombreCoincide(escrito, razon) {
-    var w = palabrasDeNombre(escrito), r = palabrasDeNombre(razon);
-    return w.length >= 2 && w.every(function (x) { return r.indexOf(x) !== -1; });
-  }
-  // Coteja el RUC con quien publica. Dice si se verifica al momento, si el nombre no
-  // coincide con el titular de un RUC de persona, o si no se puede publicar con ese RUC.
-  function cotejarRuc(ruc, nombre, cargo) {
+  // Coteja el RUC: dice si se verifica al momento, si pasa al equipo o si no se puede publicar
+  // con ese RUC. No compara nombres (1-dic-2026): un nombre que está en un registro no prueba
+  // que quien escribe sea esa persona, y el padrón no guarda los de las personas.
+  function cotejarRuc(ruc, cargo) {
     var c = consultarRuc(ruc);
     if (!c) return { resultado: 'invalido' };
     if (c.estado !== D.verificacion.estadoQuePublica || c.condicion !== D.verificacion.condicionQuePublica) return { resultado: 'no_publica', consulta: c };
-    // RUC de persona: el nombre de quien publica tiene que ser el del titular, que sale del padrón.
-    if (esRucDePersona(c.ruc)) return nombreCoincide(nombre, c.razon) ? { resultado: 'verificada', consulta: c, como: 'titular' } : { resultado: 'nombre_distinto', consulta: c };
     // Quien administra o encarga el local no es quien firma por el negocio: una persona del equipo
     // confirma con el titular que puede publicar en su nombre.
     if (cargo && cargo.representa === false) return { resultado: 'en_revision', consulta: c, motivo: 'cargo_de_apoyo' };
-    // RUC de empresa: se comprueba que esté activo y habido. No hay fuente gratuita de representantes.
+    // Se comprueba que esté activo y habido. No hay fuente gratuita de titulares ni representantes.
     return { resultado: 'verificada', consulta: c, como: 'padron' };
   }
 
