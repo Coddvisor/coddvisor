@@ -290,8 +290,15 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     - **Si el puesto no está** (como negocio, en «Publicar»): escriba «Afinador
       de pianos» y elija «Sumar»; se arma con la plantilla del área, queda para
       su negocio y entra a la cola de sugerencias.
-    - **Dónde.** Vacío, ofrece las provincias; «Toda la provincia de Lima»
-      abarca todos sus distritos; un distrito se ve como «Miraflores, Lima».
+    - **Dónde.** Vacío, ofrece donde hay avisos; escriba «miraf» y salen los
+      cuatro Miraflores del país, cada uno con su provincia y su departamento.
+      «Toda la provincia de Lima» abarca todos sus distritos. Se guarda el código
+      de ubigeo, no el nombre. El perfil y el aviso siguen eligiendo entre los 16
+      distritos de ejemplo.
+    - **Los más pedidos** salen de los avisos publicados en los últimos 90 días
+      (con 2 o más de un puesto); si hay pocos, se completan con la lista de
+      arranque. En «Mi negocio», una nota para el equipo lista los puestos que más
+      se publican con la plantilla general de su área.
     - **Filtros:** fecha de publicación, categoría, lugar de trabajo
       (presencial, híbrido, remoto), experiencia, cerca de usted (desde el
       distrito elegido o el de su perfil), salario al mes, horario, tipo de
@@ -365,6 +372,7 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 | `index.html` | La página. |
 | `datos.js` | Lo que puede variar: los planes con sus derechos y precios de ejemplo, los medios de pago y los comprobantes, la publicación suelta, los tipos de trabajador y sus reglas, los estudios, el sueldo mínimo con su norma, oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
 | `cargos.js` | El catálogo de cargos por área, los 10 más pedidos, los filtros de búsqueda, los contratos y la apariencia. |
+| `ubigeo.js` | Los 25 departamentos, 196 provincias y 1 874 distritos del Perú con su código de ubigeo (INEI, copia de 2016: faltan los distritos nuevos). |
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |

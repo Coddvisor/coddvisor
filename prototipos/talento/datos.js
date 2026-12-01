@@ -267,11 +267,11 @@ window.TALENTO_DATOS = {
   // provincia aparte. Quien busca puede elegir «toda la provincia» o un distrito. Los distritos de
   // arriba y los de aquí son los mismos: si se suma uno, se suma en los dos.
   provincias: [
-    { nombre: 'Lima', distritos: ['Ate', 'Cercado de Lima', 'Comas', 'Independencia', 'La Victoria', 'Los Olivos', 'Miraflores', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Martín de Porres', 'Santiago de Surco', 'Villa El Salvador'] },
-    { nombre: 'Callao', distritos: ['Callao'] },
-    { nombre: 'Arequipa', distritos: ['Arequipa'] },
-    { nombre: 'Trujillo', distritos: ['Trujillo'] },
-    { nombre: 'Chiclayo', distritos: ['Chiclayo'] },
+    { nombre: 'Lima', ubigeo: '1501', distritos: ['Ate', 'Cercado de Lima', 'Comas', 'Independencia', 'La Victoria', 'Los Olivos', 'Miraflores', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Martín de Porres', 'Santiago de Surco', 'Villa El Salvador'] },
+    { nombre: 'Callao', ubigeo: '0701', distritos: ['Callao'] },
+    { nombre: 'Arequipa', ubigeo: '0401', distritos: ['Arequipa'] },
+    { nombre: 'Trujillo', ubigeo: '1301', distritos: ['Trujillo'] },
+    { nombre: 'Chiclayo', ubigeo: '1401', distritos: ['Chiclayo'] },
   ],
 
   // Los rubros son un catálogo, no código. «Otro» pide escribir cuál y va a la cola de

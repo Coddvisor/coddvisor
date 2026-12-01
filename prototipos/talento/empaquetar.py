@@ -53,7 +53,7 @@ RUTAS = [
 # Lo que termina dentro de dist/: un cambio sin guardar aquí cambiaría lo publicado.
 VIGILADOS = ["prototipos/talento", "marca", "sistema/diseno/medidas.css", "web/public/fuentes"]
 
-PROPIOS = ["index.html", "estilo.css", "fluido.css", "ritmo.css", "datos.js", "cargos.js", "almacen.js", "app.js", "fluido.js"]
+PROPIOS = ["index.html", "estilo.css", "fluido.css", "ritmo.css", "datos.js", "cargos.js", "ubigeo.js", "almacen.js", "app.js", "fluido.js"]
 
 # Que ningún buscador lo muestre: es un prototipo con datos de ejemplo.
 CABECERAS = """/*

@@ -979,14 +979,34 @@
     if (nombre === texto) total += 100; else if (nombre.indexOf(texto) === 0) total += 50;
     return total;
   }
+  // Cuántos avisos se publicaron de cada cargo en la ventana de días (un dato), activos o no. Es la demanda real de Talento.
+  function avisosPorCargo() {
+    var desde = estado.hoy - D.busqueda.ventanaDias, n = {};
+    estado.avisos.forEach(function (a) { if (a.publicado >= desde && a.oficio && a.oficio !== 'otro') n[a.oficio] = (n[a.oficio] || 0) + 1; });
+    return n;
+  }
+  // Los más pedidos: salen de los avisos publicados. Si todavía hay pocos (menos de «minimoParaOrdenar»), se completa con la lista
+  // de arranque de cargos.js, que es una hipótesis.
+  function masPedidos(cuantos, empresaId) {
+    var n = avisosPorCargo(), vistos = {}, r = [];
+    function puede(o) { return o && o.clave !== 'otro' && (!o.propio || o.empresaId === empresaId); }
+    Object.keys(n).filter(function (k) { return n[k] >= D.busqueda.minimoParaOrdenar; }).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); }).forEach(function (k) {
+      var o = oficioPorClave(k); if (puede(o) && !vistos[k]) { vistos[k] = 1; r.push(o); }
+    });
+    D.masComunes.forEach(function (k) { var o = oficioPorClave(k); if (puede(o) && !vistos[k]) { vistos[k] = 1; r.push(o); } });
+    return r.slice(0, cuantos);
+  }
+  // Los cargos que usan la plantilla general de su área y más se publican: a esos conviene escribirles su plantilla propia.
+  function cargosSinPlantillaPropia(cuantos) {
+    var n = avisosPorCargo();
+    return Object.keys(n).map(function (k) { return { o: oficioPorClave(k), n: n[k] }; })
+      .filter(function (x) { return x.o && x.o.deArea; }).sort(function (a, b) { return b.n - a.n || (a.o.nombre < b.o.nombre ? -1 : 1); }).slice(0, cuantos || 10);
+  }
   // Los cargos que van con lo escrito, de mejor a peor. Sin texto, los más comunes.
   function buscarCargos(texto, cuantos, empresaId) {
     var t = normalizar(texto).replace(/\s+/g, ' ').trim();
     var todos = oficiosTodos().filter(function (o) { return o.clave !== 'otro' && (!o.propio || o.empresaId === empresaId); });
-    if (!t) {
-      var comunes = D.masComunes.map(function (k) { return todos.filter(function (o) { return o.clave === k; })[0]; }).filter(Boolean);
-      return comunes.slice(0, cuantos || comunes.length);
-    }
+    if (!t) return masPedidos(cuantos || 10, empresaId);
     var palabras = t.split(' ');
     return todos.map(function (o) { return { o: o, p: puntajeDeCargo(o, palabras, t) }; })
       .filter(function (x) { return x.p > 0; })
@@ -1106,7 +1126,7 @@
     motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
     derecho: derecho, planDeLaEmpresa: planDeLaEmpresa, registrarPago: registrarPago, pagosDe: pagosDe, confirmarPago: confirmarPago,
     equipoDe: equipoDe, cupoDeEquipo: cupoDeEquipo, invitarAlEquipo: invitarAlEquipo, quitarDelEquipo: quitarDelEquipo, registrarVista: registrarVista, cifrasDelAviso: cifrasDelAviso,
-    oficiosTodos: oficiosTodos, oficioPorClave: oficioPorClave, areaDe: areaDe, buscarCargos: buscarCargos, agregarCargoPropio: agregarCargoPropio,
+    oficiosTodos: oficiosTodos, oficioPorClave: oficioPorClave, areaDe: areaDe, buscarCargos: buscarCargos, masPedidos: masPedidos, cargosSinPlantillaPropia: cargosSinPlantillaPropia, avisosPorCargo: avisosPorCargo, agregarCargoPropio: agregarCargoPropio,
     guardadosDe: guardadosDe, estaGuardado: estaGuardado, alternarGuardado: alternarGuardado, busquedasRecientes: busquedasRecientes, registrarBusqueda: registrarBusqueda,
     olvidarBusqueda: olvidarBusqueda, olvidarBusquedas: olvidarBusquedas, kmEntreDistritos: kmEntreDistritos, sueldoAlMes: sueldoAlMes, contratoDe: contratoDe,
     enviarContacto: enviarContacto, eliminarCuentaDePersona: eliminarCuentaDePersona,
