@@ -961,6 +961,138 @@
     return estado.avisos.filter(function (a) { return a.empresaId === empresaId && a.estado === 'activo'; });
   }
 
+  // ---------- El catálogo de cargos y la búsqueda que predice ----------
+  // Los cargos de datos.js más los que un negocio sumó por su cuenta (solo suyos al elegir, de todos al verse).
+  function oficiosTodos() { return D.oficios.concat((estado && estado.cargosPropios) || []); }
+  function oficioPorClave(clave) { return oficiosTodos().filter(function (o) { return o.clave === clave; })[0]; }
+  function areaDe(o) { return D.areas.filter(function (a) { return a.clave === o.area; })[0] || D.areas[D.areas.length - 1]; }
+  // Qué tanto coincide lo escrito con un cargo: 0 si no coincide. Se leen las palabras sin tildes y por el comienzo,
+  // así «caj» ya encuentra «Cajero» y «vend tienda» encuentra «Vendedor de tienda».
+  function puntajeDeCargo(o, palabras, texto) {
+    var nombre = normalizar(o.nombre), alias = (o.alias || []).map(normalizar), area = normalizar(areaDe(o).nombre);
+    var total = 0;
+    for (var i = 0; i < palabras.length; i++) {
+      var w = palabras[i], mejor = 0;
+      var enNombre = nombre.split(/[^a-z0-9]+/).filter(Boolean);
+      if (enNombre.some(function (x) { return x === w; })) mejor = 40;
+      else if (enNombre.some(function (x) { return x.indexOf(w) === 0; })) mejor = 30;
+      else if (alias.some(function (a) { return a.split(/[^a-z0-9]+/).some(function (x) { return x.indexOf(w) === 0; }); })) mejor = 22;
+      else if (nombre.indexOf(w) !== -1) mejor = 14;
+      else if (w.length > 2 && area.indexOf(w) !== -1) mejor = 5;
+      if (!mejor) return 0;
+      total += mejor;
+    }
+    if (nombre === texto) total += 100; else if (nombre.indexOf(texto) === 0) total += 50;
+    return total;
+  }
+  // Los cargos que van con lo escrito, de mejor a peor. Sin texto, los más comunes.
+  function buscarCargos(texto, cuantos, empresaId) {
+    var t = normalizar(texto).replace(/\s+/g, ' ').trim();
+    var todos = oficiosTodos().filter(function (o) { return o.clave !== 'otro' && (!o.propio || o.empresaId === empresaId); });
+    if (!t) {
+      var comunes = D.masComunes.map(function (k) { return todos.filter(function (o) { return o.clave === k; })[0]; }).filter(Boolean);
+      return comunes.slice(0, cuantos || comunes.length);
+    }
+    var palabras = t.split(' ');
+    return todos.map(function (o) { return { o: o, p: puntajeDeCargo(o, palabras, t) }; })
+      .filter(function (x) { return x.p > 0; })
+      .sort(function (a, b) { return b.p - a.p || a.o.nombre.length - b.o.nombre.length || (a.o.nombre < b.o.nombre ? -1 : 1); })
+      .slice(0, cuantos || D.busqueda.sugerencias).map(function (x) { return x.o; });
+  }
+  // Un negocio suma un cargo que no está, con todo lo que se pide en un aviso. Queda en la cola de sugerencias
+  // para que el equipo lo revise y, si se repite, lo sume a la lista de todos.
+  function agregarCargoPropio(empresaId, d) {
+    var nombre = String(d.nombre || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    if (nombre.length < 3) return { ok: false, motivo: 'nombre' };
+    var igual = buscarCargos(nombre, 1, empresaId)[0];
+    if (igual && normalizar(igual.nombre) === normalizar(nombre)) return { ok: true, clave: igual.clave, yaEstaba: true };
+    if (tieneFrase(nombre, D.sugerencias.prohibidas)) return { ok: false, motivo: 'prohibido' };
+    var o = {
+      clave: 'c-' + nuevoId('x'), nombre: nombre, area: d.area || 'otros', tipos: d.tipos && d.tipos.length ? d.tipos : ['oficio'],
+      alias: [], descripcion: d.descripcion, tareas: d.tareas, requisitos: d.requisitos, preguntas: d.preguntas,
+      propio: true, empresaId: empresaId,
+    };
+    if (!estado.cargosPropios) estado.cargosPropios = [];
+    estado.cargosPropios.push(o);
+    sugerir('oficio', nombre, empresaId);
+    return { ok: true, clave: o.clave };
+  }
+
+  // ---------- Lo que guarda la persona que busca trabajo ----------
+  function guardadosDe(postulanteId) {
+    var p = postulante(postulanteId);
+    return p && p.guardados ? p.guardados : [];
+  }
+  function estaGuardado(postulanteId, avisoId) { return guardadosDe(postulanteId).indexOf(avisoId) !== -1; }
+  // Guarda o quita un aviso. Devuelve true si quedó guardado, false si se quitó, null si no se pudo.
+  function alternarGuardado(postulanteId, avisoId) {
+    var p = postulante(postulanteId);
+    if (!p || !aviso(avisoId)) return null;
+    if (!p.guardados) p.guardados = [];
+    var i = p.guardados.indexOf(avisoId);
+    if (i !== -1) { p.guardados.splice(i, 1); return false; }
+    if (p.guardados.length >= D.busqueda.guardadosMaximo) return null;
+    p.guardados.unshift(avisoId);
+    return true;
+  }
+  // Las búsquedas recientes son del dispositivo, no de la cuenta: sirven también sin entrar.
+  function busquedasRecientes() { return (estado.busquedas || []); }
+  function clavDeBusqueda(b) { return JSON.stringify([normalizar(b.q), b.distrito || '', b.cerca || 0, (b.jornadas || []).slice().sort(), b.categoria || '', b.fecha || '', b.salario || '', (b.contratos || []).slice().sort(), (b.modalidades || []).slice().sort(), b.exp || '']); }
+  function registrarBusqueda(b) {
+    var hay = normalizar(b.q).trim() || b.distrito || b.cerca || (b.jornadas || []).length || b.categoria || b.fecha || b.salario || (b.contratos || []).length || (b.modalidades || []).length || b.exp;
+    if (!hay) return;
+    if (!estado.busquedas) estado.busquedas = [];
+    var k = clavDeBusqueda(b);
+    estado.busquedas = estado.busquedas.filter(function (x) { return clavDeBusqueda(x) !== k; });
+    estado.busquedas.unshift(JSON.parse(JSON.stringify(b)));
+    estado.busquedas = estado.busquedas.slice(0, D.busqueda.recientes);
+  }
+  function olvidarBusqueda(i) { if (estado.busquedas) estado.busquedas.splice(i, 1); }
+  function olvidarBusquedas() { estado.busquedas = []; }
+
+  // ---------- Cuánto cuesta ir: la distancia entre dos distritos, en kilómetros ----------
+  function kmEntreDistritos(a, b) {
+    if (a === b) return 0;
+    var x = centroDelDistrito(a), y = centroDelDistrito(b);
+    if (!x || !y) return null;
+    return metrosEntre(x, y) / 1000;
+  }
+  // El pago mínimo de una opción, llevado al mes, para poder comparar. Con «por día» y «por hora» es una cuenta gruesa.
+  function sueldoAlMes(s) {
+    var F = D.filtrosDeBusqueda;
+    if (s.periodo === 'dia') return s.min * F.diasAlMes;
+    if (s.periodo === 'hora') return s.min * F.horasAlDia * F.diasAlMes;
+    return s.min;
+  }
+  function contratoDe(a) {
+    if (a.contrato) return a.contrato;
+    var tipo = (opcionesDe(a)[0] || {}).tipo;
+    var c = D.contratos.filter(function (x) { return x.paraTipos.indexOf(tipo) !== -1; })[0];
+    return c ? c.clave : D.contratos[0].clave;
+  }
+
+  // ---------- La cuenta de quien busca trabajo ----------
+  // Un mensaje del formulario de contacto. Queda en el libro de mensajes; en el prototipo no sale a ningún lado.
+  function enviarContacto(cuentaId, asunto, mensaje) {
+    if (!estado.contactos) estado.contactos = [];
+    var c = { id: nuevoId('ct'), cuentaId: cuentaId, asunto: asunto, mensaje: String(mensaje).slice(0, 1000), fecha: estado.hoy };
+    estado.contactos.push(c);
+    return c;
+  }
+  // Borra la cuenta de la persona: su perfil, lo que guardó y sus postulaciones. Las postulaciones que ya vio una empresa
+  // quedan sin nombre (ver N-18: lo personal no vive donde no se puede editar).
+  function eliminarCuentaDePersona(cuentaId) {
+    var p = postulanteDeCuenta(cuentaId);
+    if (p) {
+      // La persona queda como «Cuenta eliminada»: las empresas conservan la postulación, sin ningún dato suyo.
+      ['correo', 'celular', 'cv', 'documentos', 'experiencias', 'habilidades', 'jornadaBusca', 'distritosPosibles', 'guardados'].forEach(function (k) { delete p[k]; });
+      p.nombre = 'Cuenta eliminada'; p.cuentaId = null; p.distrito = ''; p.oficios = []; p.experiencia = ''; p.estudios = ''; p.disponibilidad = []; p.whatsapp = false; p.eliminada = true;
+      estado.alertas = estado.alertas.filter(function (x) { return x.postulanteId !== p.id; });
+    }
+    estado.cuentas = estado.cuentas.filter(function (c) { return c.id !== cuentaId; });
+    if (estado.sesion && estado.sesion.cuentaId === cuentaId) estado.sesion = { papel: null, cuentaId: null };
+  }
+
   window.TalentoAlmacen = {
     leer: leer, guardar: guardar, cambiar: cambiar, deshacer: deshacer, reiniciar: reiniciar,
     get estado() { return estado; }, nuevoId: nuevoId, aplicarReglas: aplicarReglas,
@@ -980,6 +1112,10 @@
     motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
     derecho: derecho, planDeLaEmpresa: planDeLaEmpresa, registrarPago: registrarPago, pagosDe: pagosDe, confirmarPago: confirmarPago,
     equipoDe: equipoDe, cupoDeEquipo: cupoDeEquipo, invitarAlEquipo: invitarAlEquipo, quitarDelEquipo: quitarDelEquipo, registrarVista: registrarVista, cifrasDelAviso: cifrasDelAviso,
+    oficiosTodos: oficiosTodos, oficioPorClave: oficioPorClave, areaDe: areaDe, buscarCargos: buscarCargos, agregarCargoPropio: agregarCargoPropio,
+    guardadosDe: guardadosDe, estaGuardado: estaGuardado, alternarGuardado: alternarGuardado, busquedasRecientes: busquedasRecientes, registrarBusqueda: registrarBusqueda,
+    olvidarBusqueda: olvidarBusqueda, olvidarBusquedas: olvidarBusquedas, kmEntreDistritos: kmEntreDistritos, sueldoAlMes: sueldoAlMes, contratoDe: contratoDe,
+    enviarContacto: enviarContacto, eliminarCuentaDePersona: eliminarCuentaDePersona,
     avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
     disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,
