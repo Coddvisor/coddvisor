@@ -18,6 +18,8 @@ import { crearBase } from '../verificador/base.mjs';
 // Las que la migración 20261130010000 corrigió (sunat-04, 08 y 10) o pasó a citar la guía del
 // IGV verificada el 29-nov (sunat-09, finanzas-02 y 05): cada una con su segunda edición.
 const CORREGIDAS_EL_29_NOV = ['sunat-04', 'sunat-08', 'sunat-09', 'sunat-10', 'finanzas-02', 'finanzas-05'];
+// sunat-10 tiene una tercera: 20261130200000 le quitó el título del tema siguiente, que se había pegado al final.
+const EDICIONES = (codigo) => (codigo === 'sunat-10' ? 3 : 2);
 
 let db;
 const filas = async (sql, parametros = []) => (await db.query(sql, parametros)).rows;
@@ -31,7 +33,7 @@ describe('las preguntas de ejemplo en la base', () => {
       select p.origen_clave as codigo, r.numero_de_edicion, (select count(*) from comunidad.edicion e where e.aporte_id = r.id)::int as ediciones
       from comunidad.aporte p join comunidad.aporte r on r.padre_id = p.id and r.origen_codigo = 'contenido_inicial'
       where p.origen_clave = any ($1) order by 1`, [CORREGIDAS_EL_29_NOV]);
-    assert.deepEqual(r.map((x) => [x.codigo, x.numero_de_edicion, x.ediciones]), [...CORREGIDAS_EL_29_NOV].sort().map((c) => [c, 2, 2]));
+    assert.deepEqual(r.map((x) => [x.codigo, x.numero_de_edicion, x.ediciones]), [...CORREGIDAS_EL_29_NOV].sort().map((c) => [c, EDICIONES(c), EDICIONES(c)]));
     // La primera edición guarda el texto que cargó 20261129140000, en lo reservado.
     const primera = readFileSync(join(MIGRACIONES, '20261129140000_comunidad_preguntas_de_ejemplo.sql'), 'utf8');
     const reservadas = await filas(`
@@ -40,6 +42,17 @@ describe('las preguntas de ejemplo en la base', () => {
       where p.origen_clave = any ($1) and e.numero = 1 order by 1`, [CORREGIDAS_EL_29_NOV]);
     assert.equal(reservadas.length, CORREGIDAS_EL_29_NOV.length);
     for (const x of reservadas) assert.ok(primera.includes(`'${x.texto.replaceAll("'", "''")}'`), x.codigo);
+  });
+
+  test('sunat-10 se lee sin el título pegado, y el texto que lo traía queda en lo reservado', async () => {
+    const ediciones = await filas(`
+      select e.numero, e.texto, r.texto as a_la_vista from comunidad.edicion e
+      join comunidad.aporte r on r.id = e.aporte_id join comunidad.aporte p on p.id = r.padre_id
+      where p.origen_clave = 'sunat-10' and r.origen_codigo = 'contenido_inicial' order by e.numero`);
+    assert.equal(ediciones.length, 3);
+    assert.match(ediciones[1].texto, /contador\. ### Inventario y compras/);
+    assert.doesNotMatch(ediciones[0].a_la_vista, /[#`]/);
+    assert.match(ediciones[0].a_la_vista, /31-dic-2027\. Revísela con su contador\.$/);
   });
 
   test('fuera de esas, ninguna respuesta de ejemplo cambió: siguen en su primera edición', async () => {
