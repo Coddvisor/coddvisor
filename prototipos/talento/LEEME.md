@@ -70,7 +70,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 
 1. **El menú del sitio.** «Ver el sitio de Coddvisor» y luego «Talento».
 2. **Postular sin tener cuenta.** Elija un aviso y «Postular». Entre con su
-   celular: el código aparece en pantalla. Llene el perfil rápido (el CV es
+   correo: el enlace aparece en pantalla y vale 5 minutos. Llene el perfil rápido (el CV es
    opcional), responda las preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
    En el celular, una tarjeta por persona con tres gestos: ✕ No esta vez,
@@ -114,14 +114,16 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
 13. **Verificar el negocio.** Entre como negocio nuevo y, en «Cuéntenos de su
     negocio», elija un camino:
     - **Con RUC.** Abra «RUC de prueba del prototipo»: `10456789124` (RUC 10,
-      DNI `45678912`) se verifica al momento; `20605117342` está de baja y
-      `20604998213` no habido, y ninguno publica. Otro RUC 10 con el DNI de
-      otra persona se rechaza. Un RUC 20 que no está en la lista, o con un
-      DNI que no es de su representante, pasa a revisión.
-    - **Sin RUC.** DNI del dueño y dirección del local: queda en revisión y
+      a nombre de LUIS QUISPE MAMANI) se verifica al momento si escribe ese
+      nombre; `20605117342` está de baja y `20604998213` no habido, y
+      ninguno publica. Un RUC 10 con el nombre de otra persona se rechaza.
+      Un RUC 20 activo y habido se verifica al momento. Solo pasa a revisión
+      si el cargo es de apoyo.
+    - **Sin RUC.** Nombre del dueño, celular y dirección del local: queda en revisión y
       no puede publicar. El botón «Prototipo: el equipo aprueba la revisión»
       hace de equipo. Después puede registrar su RUC.
-    En los dos, confirme el celular con el código que sale en pantalla.
+    En los dos, confirme el correo: quien entró con Google ya lo tiene confirmado;
+    con otro correo, el código de 6 dígitos sale en pantalla y vale 5 minutos.
 14. **Dónde y varias opciones.** Al publicar, en el paso 2, elija presencial,
     híbrido o remoto: la dirección sale de su local. Sume opciones (tiempo
     completo, medio tiempo, por horas, prácticas), cada una con su pago.
@@ -138,7 +140,7 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
     departamento» (el círculo crece a 600 m y las entrevistas no pueden ser en
     el domicilio). Elija «Otro» en rubro y escriba uno: queda en la cola de
     sugerencias. Como negocio nuevo con RUC, elija el cargo «Administrador»:
-    pasa a revisión aunque su DNI figure en SUNAT.
+    pasa a revisión aunque el RUC esté activo y habido.
 16. **Cambiar el local de un negocio verificado.** Como Rosa, en «Mi negocio»
     cambie el distrito a Comas y guarde: el cambio queda «en revisión», el
     aviso sigue mostrando Los Olivos y el formulario muestra lo que pidió.
@@ -184,6 +186,42 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
       esperando; «Prototipo: confirmar la transferencia» le devuelve el plan.
     - **Martín (gratis, sin RUC):** no puede pedir factura.
     Lo que ningún plan cobra: ver y hablar con todos los postulantes.
+
+
+## Lo nuevo de la ronda del 30-nov-2026
+
+Para probarlo, empiece con «Empezar de cero»:
+
+- **Postular en un toque.** Como Carlos, abra «Ayudante de ferretería, medio tiempo»
+  (no hace preguntas) y toque «Postular en un toque». Dura unos segundos el «Deshacer».
+- **Responde rápido.** La panadería de Rosa lleva la etiqueta; las demás muestran su cifra.
+- **Su CV en PDF.** En «Mi perfil», a la derecha: «Verlo» y «Descargar».
+- **Para volver a llamar.** Como Rosa, abra una postulación y toque «Guardar para volver a
+  llamar». Aparece en su panel. La persona no lo ve.
+- **Invitar a un aviso.** Como Rosa, en «Para volver a llamar» toque «Invitar a un aviso», elija el aviso y
+  envíe. Pruebe un mensaje con «WhatsApp» o con un pago: se frena. Como la persona invitada, mire la
+  campana: el aviso trae «le invita a postular», con «Postular» y «Ahora no me interesa». No se muestra
+  celular ni correo: el contacto es la invitación y el chat.
+- **Otro canal.** Como Rosa, escriba en un chat «escríbame a mi telegram»: sale un aviso, y
+  la persona ve su alerta.
+- **Entrevista segura.** Invite a Carlos a una entrevista. Él ve el aviso a alguien de
+  confianza con día y hora, y el botón «Ya llegué».
+- **Avisos nuevos para usted.** En «Mis postulaciones».
+- **Oficios nuevos.** En «Mi perfil» y al publicar, quince más (29 con «Otro puesto»):
+  electricidad, gasfitería, conducción, barista, jardinería, carpintería y otros. Los tres
+  sensibles esperan al abogado (`oficiosEnRevision` en `datos.js`).
+
+## Diseño y movimiento
+
+`fluido.css` y `fluido.js` son la capa de acabado y movimiento, la misma idea que
+`web/public/fluido.css` del sitio: una barra de lectura con la franja de siete
+tonos, cabecera con sombra al bajar, entrada de cada pantalla, aparición de lo que
+está más abajo, cifras que cuentan, botones que se levantan y chips que dan un
+salto. Todo el movimiento vive dentro de `prefers-reduced-motion: no-preference`
+y solo anima `transform`, `opacity` y `translate`, para que corra bien en un
+Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
+`index.html`), el prototipo se ve como antes. Para probar sin movimiento, active
+«Reducir movimiento» en el sistema.
 
 ## Qué es simulado
 

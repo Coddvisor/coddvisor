@@ -12,7 +12,6 @@ window.TALENTO_DATOS = {
     prefijoTelefono: '51',
     digitosCelular: 9,
     digitosRuc: 11,
-    digitosDni: 8,
     // Forma del RUC: once dígitos y un dígito verificador (los mismos factores
     // que revisa sistema/paquetes/pe). La consulta real a SUNAT queda para después.
     factoresRuc: [5, 4, 3, 2, 7, 6, 5, 4, 3, 2],
@@ -160,16 +159,17 @@ window.TALENTO_DATOS = {
 
   // Cómo se comprueba que el negocio es real antes de que publique (decisión del 28-nov-2026).
   // Dos caminos: con RUC se coteja con SUNAT y publica al momento; sin RUC, una persona del
-  // equipo revisa el DNI del dueño y la dirección del local. Los dos confirman su celular.
-  // Del DNI se guarda solo el número, para cotejarlo; nunca se muestra a los postulantes
-  // (Ley 29733: finalidad y proporcionalidad). Nunca se pide la Clave SOL.
+  // equipo revisa los datos del dueño y la dirección del local. Los dos confirman su correo.
+  // No se pide el DNI (30-nov-2026): sin una fuente legal para cotejarlo no verifica nada y suma
+  // obligaciones de datos personales. El RUC 10 se coteja por el nombre del titular, que está
+  // en el padrón. Nunca se pide la Clave SOL.
   verificacion: {
     caminos: [
       { clave: 'ruc', texto: 'Sí, tiene RUC', nota: 'Lo revisamos en SUNAT al momento y puede publicar hoy.' },
       { clave: 'sinRuc', texto: 'Todavía no tiene RUC', nota: 'Una persona del equipo revisa sus datos antes de que publique.' },
     ],
     // El cargo dice qué relación tiene con el negocio quien publica. Los que «representan»
-    // pueden verificarse al momento si su DNI figura en SUNAT; los de apoyo (quien administra
+    // pueden verificarse al momento si el RUC está activo y habido; los de apoyo (quien administra
     // o encarga, no quien firma) siempre pasan por una persona del equipo, que confirma con el
     // titular que pueden publicar en su nombre. «Otro cargo» se escribe y va a la cola de
     // sugerencias (más abajo): el equipo decide si pasa a la lista.
@@ -190,25 +190,25 @@ window.TALENTO_DATOS = {
     condicionQuePublica: 'HABIDO',
     diasDeRevision: 1,
     insignias: {
-      ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido, y que quien publica es su titular o su representante.' },
-      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó el DNI del dueño y la dirección del local.' },
+      ruc: { texto: 'RUC activo y habido', explica: 'Coddvisor revisó en SUNAT que el RUC está activo y habido.' },
+      sinRuc: { texto: 'Negocio revisado por Coddvisor', explica: 'Una persona de Coddvisor revisó los datos del dueño y la dirección del local, y el correo está confirmado.' },
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
-    consentimiento: 'Acepto que Coddvisor use mi DNI solo para comprobar que el negocio es real. No se muestra a los postulantes ni se usa para nada más.',
+    consentimiento: 'Acepto que Coddvisor use estos datos solo para comprobar que el negocio es real. No se muestran a los postulantes ni se usan para nada más.',
   },
   // El padrón de prueba. En el sistema real es el padrón reducido de SUNAT, que se descarga
-  // gratis cada día: trae el estado, la condición y el domicilio de cada RUC. Los
-  // representantes legales de un RUC 20 salen de la consulta RUC. Números y nombres
-  // inventados: si alguno coincide con uno real, es casualidad.
+  // gratis: trae el estado, la condición y el domicilio de cada RUC (cada cuánto se
+  // actualiza está por confirmar con SUNAT). Números y nombres inventados: si alguno
+  // coincide con uno real, es casualidad.
   padronDePrueba: [
-    { ruc: '20609182734', razon: 'TRIGO DORADO E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['41234567'] },
-    { ruc: '20608456121', razon: 'EL TORNILLO FELIZ S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['42345678'] },
-    { ruc: '20607334197', razon: 'DON PANCHO MARKET S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['43456789'] },
-    { ruc: '20606225874', razon: 'SABORES DEL NORTE E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO', representantes: ['44567890'] },
-    { ruc: '20605117342', razon: 'COMERCIAL LOS ANDES S.R.L.', estado: 'BAJA DE OFICIO', condicion: 'HABIDO', representantes: ['45678901'] },
-    { ruc: '20604998213', razon: 'DISTRIBUIDORA SOL NACIENTE S.A.C.', estado: 'ACTIVO', condicion: 'NO HABIDO', representantes: ['46789012'] },
-    { ruc: '10456789124', razon: 'QUISPE MAMANI LUIS', estado: 'ACTIVO', condicion: 'HABIDO', representantes: [] },
+    { ruc: '20609182734', razon: 'TRIGO DORADO E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20608456121', razon: 'EL TORNILLO FELIZ S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20607334197', razon: 'DON PANCHO MARKET S.A.C.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20606225874', razon: 'SABORES DEL NORTE E.I.R.L.', estado: 'ACTIVO', condicion: 'HABIDO' },
+    { ruc: '20605117342', razon: 'COMERCIAL LOS ANDES S.R.L.', estado: 'BAJA DE OFICIO', condicion: 'HABIDO' },
+    { ruc: '20604998213', razon: 'DISTRIBUIDORA SOL NACIENTE S.A.C.', estado: 'ACTIVO', condicion: 'NO HABIDO' },
+    { ruc: '10456789124', razon: 'QUISPE MAMANI LUIS', estado: 'ACTIVO', condicion: 'HABIDO' },
   ],
 
   parametros: {
@@ -221,13 +221,37 @@ window.TALENTO_DATOS = {
     minimoOpinionesParaMostrar: 3,// menos opiniones que esto no se muestran (evita reconocer a quien opinó)
     minimoPostulacionesParaCifra: 5,
     largoMensajePostulacion: 300,
-    pesoMaximoCvKb: 700,          // el prototipo guarda el CV en el navegador: se limita su peso
+    minutosCodigoCorreo: 5,       // el código que llega al correo vale solo este tiempo
+    intentosCodigoCorreo: 5,      // con más intentos fallidos el código se anula y hay que pedir otro
+    esperaReenvioSegundos: 60,    // no se puede pedir otro código antes de este tiempo
+    maxInvitacionesPorDia: 10,    // un negocio no manda más invitaciones que estas por día: así nadie recibe spam
+    largoMensajeInvitacion: 200,
+    maxPreguntasPorAviso: 3,      // cada pregunta de filtro cuesta postulantes: con tres basta
+    respondeRapido: { porcentaje: 80, dias: 3 }, // desde aquí el negocio lleva la etiqueta «Responde rápido»
+    maxOficiosPorPersona: 5,      // más de cinco oficios hace un perfil que no dice nada
+    maxExperiencias: 3,           // «dónde trabajó antes»: con tres basta
+    maxOficiosSugeridos: 2,       // oficios que la persona escribe cuando no encuentra el suyo
+    diasDisponibleAhora: 14,      // «Puedo empezar ya» se apaga solo: una disponibilidad vieja frustra a las empresas
+    maxDocumentos: 5,             // carné, licencia y certificados: con cinco basta
+    pesoMaximoDocumentoKb: 5120,  // una foto de celular entra; el prototipo los guarda en el navegador
+    diasAvisoVencimiento: 30,     // desde aquí se le avisa a la persona que un documento está por vencer
+    pesoMaximoCvKb: 5120,         // el prototipo guarda el CV en el navegador (IndexedDB): se limita su peso
   },
 
   distritos: [
     'Ate', 'Cercado de Lima', 'Comas', 'Independencia', 'La Victoria', 'Los Olivos',
     'Miraflores', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Martín de Porres',
     'Santiago de Surco', 'Villa El Salvador', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo',
+  ],
+  // Cómo se agrupan para elegir: una provincia con sus distritos, y las ciudades que son una sola
+  // provincia aparte. Quien busca puede elegir «toda la provincia» o un distrito. Los distritos de
+  // arriba y los de aquí son los mismos: si se suma uno, se suma en los dos.
+  provincias: [
+    { nombre: 'Lima', distritos: ['Ate', 'Cercado de Lima', 'Comas', 'Independencia', 'La Victoria', 'Los Olivos', 'Miraflores', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Martín de Porres', 'Santiago de Surco', 'Villa El Salvador'] },
+    { nombre: 'Callao', distritos: ['Callao'] },
+    { nombre: 'Arequipa', distritos: ['Arequipa'] },
+    { nombre: 'Trujillo', distritos: ['Trujillo'] },
+    { nombre: 'Chiclayo', distritos: ['Chiclayo'] },
   ],
 
   // Los rubros son un catálogo, no código. «Otro» pide escribir cuál y va a la cola de
@@ -310,7 +334,7 @@ window.TALENTO_DATOS = {
       { dato: 'Dirección exacta y referencia', ve: [false, false, true] },
       { dato: 'El punto exacto en el mapa', ve: [false, false, true] },
     ],
-    soloEquipo: 'Solo lo ve el equipo de Coddvisor: su DNI, su celular, su correo, cuántas personas piensa contratar este año y, si su RUC empieza con 10, el RUC (lleva su DNI dentro).',
+    soloEquipo: 'Solo lo ve el equipo de Coddvisor: su nombre como titular, su celular, su correo, cuántas personas piensa contratar este año y, si su RUC empieza con 10, el RUC (lleva su DNI dentro).',
   },
 
   // Lo que el sistema ofrece cuando el negocio no encuentra su rubro o su cargo. Se agrupa lo
@@ -319,6 +343,7 @@ window.TALENTO_DATOS = {
   // cuenta, solo descarta lo prohibido y avisa lo dudoso.
   sugerencias: {
     negociosParaRevisar: 3,
+    personasParaRevisar: 10,      // un oficio que escriben las personas pasa a revisión con este mínimo de personas y de negocios
     prohibidas: ['sicario', 'trata', 'escort', 'cobranza violenta', 'gota a gota', 'venta de armas', 'pirata'],
   },
 
@@ -380,6 +405,57 @@ window.TALENTO_DATOS = {
     { clave: 'mas3', texto: 'Más de 3 años' },
   ],
 
+  // Lo que sabe hacer: se elige de una lista que cambia según los oficios. Sin oficios, se muestra para todos.
+  habilidades: [
+    { clave: 'yape', texto: 'Cobrar con Yape o Plin', oficios: ['tienda', 'caja', 'mesas', 'panaderia', 'ferreteria', 'grifo', 'ventas', 'barista'] },
+    { clave: 'vuelto', texto: 'Contar dinero y dar el vuelto', oficios: ['tienda', 'caja', 'mesas', 'panaderia', 'grifo', 'barista'] },
+    { clave: 'sanidad', texto: 'Carné de sanidad vigente', oficios: ['cocina', 'mesas', 'panaderia', 'reposteria', 'peluqueria', 'barista'] },
+    { clave: 'moto', texto: 'Manejar moto', oficios: ['reparto'] },
+    { clave: 'licencia', texto: 'Licencia de conducir', oficios: ['reparto', 'conduccion'] },
+    { clave: 'peso', texto: 'Cargar peso', oficios: ['almacen', 'ferreteria', 'limpieza'] },
+    { clave: 'inventario', texto: 'Llevar el inventario', oficios: ['almacen', 'tienda', 'ferreteria'] },
+    { clave: 'excel', texto: 'Excel básico', oficios: ['oficina', 'contabilidad', 'administracion', 'recepcion', 'digitacion'] },
+    { clave: 'redes', texto: 'Publicar en redes sociales', oficios: ['redes', 'tienda'] },
+    { clave: 'whatsapp', texto: 'Atender clientes por WhatsApp', oficios: ['redes', 'tienda', 'oficina', 'recepcion'] },
+    { clave: 'instalaciones', texto: 'Instalaciones eléctricas básicas', oficios: ['electricidad'] },
+    { clave: 'tuberias', texto: 'Instalar y reparar tuberías', oficios: ['gasfiteria'] },
+    { clave: 'diagnostico', texto: 'Diagnosticar fallas de vehículos', oficios: ['mecanica'] },
+    { clave: 'herramientas', texto: 'Herramientas propias', oficios: ['electricidad', 'gasfiteria', 'mecanica', 'carpinteria'] },
+    { clave: 'maquinaCoser', texto: 'Máquina de coser y remalladora', oficios: ['costura'] },
+    { clave: 'corte', texto: 'Corte y peinado', oficios: ['peluqueria'] },
+    { clave: 'rutas', texto: 'Conocer las rutas de Lima', oficios: ['conduccion', 'reparto', 'repartopie', 'ventas'] },
+    { clave: 'decorar', texto: 'Decorar tortas y postres', oficios: ['reposteria'] },
+    { clave: 'digitar', texto: 'Digitar con rapidez', oficios: ['digitacion', 'oficina'] },
+    { clave: 'telefono', texto: 'Atender el teléfono', oficios: ['recepcion'] },
+    { clave: 'cafe', texto: 'Preparar café y bebidas', oficios: ['barista'] },
+    { clave: 'surtidor', texto: 'Manejar el surtidor', oficios: ['grifo'] },
+    { clave: 'vender', texto: 'Vender y tomar pedidos', oficios: ['ventas', 'tienda'] },
+    { clave: 'plantas', texto: 'Podar y regar plantas', oficios: ['jardineria'] },
+    { clave: 'madera', texto: 'Cortar y armar madera', oficios: ['carpinteria'] },
+    { clave: 'ingles', texto: 'Inglés básico', oficios: [] },
+    { clave: 'quechua', texto: 'Quechua', oficios: [] },
+    { clave: 'equipo', texto: 'Trabajo en equipo', oficios: [] },
+  ],
+  // Los documentos que se piden seguido en oficios y técnicos. «vence» pide una fecha opcional.
+  tiposDeDocumento: [
+    { clave: 'sanidad', texto: 'Carné de sanidad', vence: true },
+    { clave: 'licencia', texto: 'Licencia de conducir', vence: true },
+    { clave: 'curso', texto: 'Certificado de curso', vence: false },
+    { clave: 'estudios', texto: 'Constancia o título de estudios', vence: false },
+    { clave: 'otro', texto: 'Otro documento', vence: false },
+  ],
+  tiemposDeTrabajo: [
+    { clave: 'menos6', texto: 'Menos de 6 meses' },
+    { clave: '6a12', texto: 'De 6 meses a 1 año' },
+    { clave: '1a3', texto: 'De 1 a 3 años' },
+    { clave: 'mas3', texto: 'Más de 3 años' },
+  ],
+  // Para juntar «gasfitero» y «gasfitera» en una sola sugerencia. Se completa con lo que escriba la gente.
+  sinonimosOficio: {
+    gasfitero: 'gasfiteria', gasfitera: 'gasfiteria', electricista: 'electricidad', costurera: 'costura', costurero: 'costura', modista: 'costura',
+    tapicero: 'tapiceria', tapicera: 'tapiceria', carpintero: 'carpinteria', jardinero: 'jardineria', jardinera: 'jardineria', mecanico: 'mecanica', repostero: 'reposteria', repostera: 'reposteria',
+    peluquero: 'peluqueria', peluquera: 'peluqueria', barbero: 'barberia', chofer: 'conduccion', conductor: 'conduccion', recepcionista: 'recepcion',
+  },
   disponibilidades: ['Mañanas', 'Tardes', 'Noches', 'Madrugadas', 'Fines de semana', 'Puedo empezar ya'],
 
   // Las plantillas por oficio: el negocio elige una y el aviso sale casi hecho.
@@ -477,9 +553,122 @@ window.TALENTO_DATOS = {
       preguntas: [{ texto: '¿Ha manejado las redes de un negocio?', buena: null }],
     },
     {
+      clave: 'recepcion', tipos: ['oficio', 'tecnico'], nombre: 'Recepción y atención al público',
+      descripcion: 'Buscamos a una persona amable para recibir a las visitas y atender llamadas y consultas.',
+      tareas: ['Recibir y orientar a las visitas', 'Atender llamadas y mensajes', 'Anotar citas y pedidos'],
+      requisitos: ['Trato amable', 'Manejo básico de celular y computadora'],
+      preguntas: [{ texto: '¿Ha atendido público antes?', buena: 'si' }, { texto: '¿Puede trabajar en horario de oficina?', buena: null }],
+    },
+    {
+      clave: 'electricidad', tipos: ['oficio', 'tecnico'], nombre: 'Electricidad',
+      descripcion: 'Buscamos a una persona con experiencia para instalaciones y reparaciones eléctricas.',
+      tareas: ['Instalar y reparar tomacorrientes y luces', 'Revisar tableros y cableado', 'Cuidar las normas de seguridad'],
+      requisitos: ['Experiencia en instalaciones eléctricas', 'Herramientas básicas'],
+      preguntas: [{ texto: '¿Ha hecho instalaciones eléctricas?', buena: 'si' }, { texto: '¿Tiene sus propias herramientas?', buena: null }],
+    },
+    {
+      clave: 'gasfiteria', tipos: ['oficio'], nombre: 'Gasfitería',
+      descripcion: 'Buscamos a una persona para instalar y reparar tuberías, caños y desagües.',
+      tareas: ['Instalar y reparar tuberías y caños', 'Destapar desagües', 'Revisar fugas de agua y de gas'],
+      requisitos: ['Experiencia en gasfitería', 'Herramientas básicas'],
+      preguntas: [{ texto: '¿Ha trabajado en gasfitería?', buena: 'si' }, { texto: '¿Tiene sus propias herramientas?', buena: null }],
+    },
+    {
+      clave: 'mecanica', tipos: ['oficio', 'tecnico'], nombre: 'Mecánica',
+      descripcion: 'Buscamos a una persona con experiencia en taller para revisar y reparar vehículos.',
+      tareas: ['Revisar y diagnosticar fallas', 'Cambiar aceite, frenos y repuestos', 'Mantener ordenado el taller'],
+      requisitos: ['Experiencia en mecánica', 'Cuidado con los vehículos de los clientes'],
+      preguntas: [{ texto: '¿Ha trabajado en un taller mecánico?', buena: 'si' }, { texto: '¿Puede trabajar los sábados?', buena: null }],
+    },
+    {
+      clave: 'costura', tipos: ['oficio'], nombre: 'Confección y costura',
+      descripcion: 'Buscamos a una persona para coser, arreglar y confeccionar prendas.',
+      tareas: ['Coser y arreglar prendas', 'Tomar medidas y cortar tela', 'Manejar máquina recta y remalladora'],
+      requisitos: ['Experiencia en costura'],
+      preguntas: [{ texto: '¿Maneja máquina de coser recta?', buena: 'si' }, { texto: '¿Maneja máquina remalladora?', buena: null }],
+    },
+    {
+      clave: 'peluqueria', tipos: ['oficio', 'tecnico'], nombre: 'Peluquería y barbería',
+      descripcion: 'Buscamos a una persona para atender clientes en cortes, peinados y cuidado del cabello.',
+      tareas: ['Cortar y peinar', 'Recibir y atender a los clientes', 'Mantener limpios los implementos'],
+      requisitos: ['Experiencia en cortes', 'Carné de sanidad vigente o disposición para sacarlo'],
+      preguntas: [{ texto: '¿Ha trabajado en una peluquería o barbería?', buena: 'si' }, { texto: '¿Tiene carné de sanidad?', buena: 'si' }],
+    },
+    {
+      clave: 'conduccion', tipos: ['oficio'], nombre: 'Conducción',
+      descripcion: 'Buscamos a una persona responsable para conducir un vehículo del negocio.',
+      tareas: ['Conducir y cuidar el vehículo', 'Cargar y entregar mercadería', 'Llevar el control de rutas y combustible'],
+      requisitos: ['Licencia de conducir vigente de la categoría que corresponde', 'Conocer las rutas de la zona'],
+      preguntas: [{ texto: '¿Tiene licencia de conducir vigente?', buena: 'si' }, { texto: '¿Ha conducido este tipo de vehículo antes?', buena: null }],
+    },
+    {
+      clave: 'reposteria', tipos: ['oficio'], nombre: 'Repostería',
+      descripcion: 'Buscamos a una persona ordenada para preparar tortas, postres y bocaditos.',
+      tareas: ['Preparar masas, cremas y rellenos', 'Decorar tortas y postres', 'Mantener limpia la cocina'],
+      requisitos: ['Carné de sanidad vigente o disposición para sacarlo'],
+      preguntas: [{ texto: '¿Ha trabajado en repostería?', buena: 'si' }, { texto: '¿Tiene carné de sanidad?', buena: 'si' }],
+    },
+    {
+      clave: 'digitacion', tipos: ['oficio', 'tecnico', 'practicas_pre', 'practicas_pro'], nombre: 'Digitación y datos',
+      descripcion: 'Buscamos a una persona atenta para ingresar y ordenar información en la computadora.',
+      tareas: ['Digitar datos con cuidado', 'Ordenar archivos y documentos', 'Revisar que no haya errores'],
+      requisitos: ['Manejo básico de computadora', 'Atención al detalle'],
+      preguntas: [{ texto: '¿Maneja Excel básico?', buena: 'si' }, { texto: '¿Puede digitar con rapidez?', buena: null }],
+    },
+    {
+      clave: 'barista', tipos: ['oficio'], nombre: 'Barista',
+      descripcion: 'Buscamos a una persona para preparar café y bebidas y atender en la barra.',
+      tareas: ['Preparar café y otras bebidas', 'Atender y cobrar en la barra', 'Mantener limpia la barra y los equipos'],
+      requisitos: ['Experiencia en cafetería o disposición para aprender', 'Carné de sanidad vigente o disposición para sacarlo'],
+      preguntas: [{ texto: '¿Ha trabajado en una cafetería?', buena: 'si' }, { texto: '¿Tiene carné de sanidad?', buena: 'si' }],
+    },
+    {
+      clave: 'grifo', tipos: ['oficio'], nombre: 'Atención en grifo',
+      descripcion: 'Buscamos a una persona responsable para atender a los clientes en el grifo y cuidar la caja.',
+      tareas: ['Atender el surtidor y despachar combustible', 'Cobrar en efectivo, Yape o tarjeta', 'Cuidar la seguridad en la zona de despacho'],
+      requisitos: ['Responsabilidad con el dinero', 'Disposición para recibir capacitación en seguridad'],
+      preguntas: [{ texto: '¿Ha trabajado antes con caja o surtidor?', buena: 'si' }, { texto: '¿Puede trabajar por turnos?', buena: null }],
+    },
+    {
+      clave: 'ventas', tipos: ['oficio'], nombre: 'Ventas de campo',
+      descripcion: 'Buscamos a una persona activa para visitar clientes, ofrecer productos y cobrar.',
+      tareas: ['Visitar y atender a los clientes', 'Ofrecer los productos y tomar pedidos', 'Cobrar y llevar el control de lo vendido'],
+      requisitos: ['Trato amable', 'Disposición para movilizarse por la zona'],
+      preguntas: [{ texto: '¿Ha vendido antes?', buena: 'si' }, { texto: '¿Puede movilizarse por su cuenta?', buena: null }],
+    },
+    {
+      clave: 'repartopie', tipos: ['oficio'], nombre: 'Reparto a pie o en bicicleta',
+      descripcion: 'Buscamos a una persona responsable para llevar pedidos cerca del local, a pie o en bicicleta.',
+      tareas: ['Recoger y entregar pedidos cercanos', 'Cobrar contra entrega', 'Cuidar la mercadería'],
+      requisitos: ['Conocer la zona'],
+      preguntas: [{ texto: '¿Conoce bien la zona?', buena: 'si' }, { texto: '¿Tiene bicicleta propia?', buena: null }],
+    },
+    {
+      clave: 'jardineria', tipos: ['oficio'], nombre: 'Jardinería',
+      descripcion: 'Buscamos a una persona con gusto por las plantas para cuidar jardines y áreas verdes.',
+      tareas: ['Regar, podar y sembrar', 'Mantener limpio el jardín', 'Cuidar las herramientas'],
+      requisitos: ['Experiencia o disposición para aprender', 'Resistencia para trabajar al aire libre'],
+      preguntas: [{ texto: '¿Ha cuidado jardines antes?', buena: 'si' }, { texto: '¿Puede trabajar al aire libre?', buena: 'si' }],
+    },
+    {
+      clave: 'carpinteria', tipos: ['oficio'], nombre: 'Carpintería',
+      descripcion: 'Buscamos a una persona con experiencia para cortar, armar y reparar muebles y estructuras de madera.',
+      tareas: ['Medir, cortar y armar madera', 'Reparar y dar acabado a muebles', 'Cuidar las herramientas y el taller'],
+      requisitos: ['Experiencia en carpintería', 'Herramientas básicas'],
+      preguntas: [{ texto: '¿Ha trabajado en carpintería?', buena: 'si' }, { texto: '¿Tiene sus propias herramientas?', buena: null }],
+    },
+    {
       clave: 'otro', tipos: ['oficio', 'tecnico', 'profesional', 'practicas_pre', 'practicas_pro'], nombre: 'Otro puesto',
       descripcion: '', tareas: [], requisitos: [], preguntas: [],
     },
+  ],
+
+  // Oficios de la primera tanda que esperan la revisión de un abogado antes de ofrecerse. No se
+  // usan todavía: están aquí para que no se pierdan. Cuando se aprueben, pasan a «oficios».
+  oficiosEnRevision: [
+    { clave: 'construccion', nombre: 'Ayudante de construcción', motivo: 'Puede pedir seguro de trabajo de riesgo y equipo de protección: confirmar con el abogado.' },
+    { clave: 'cuidado', nombre: 'Cuidado de personas', motivo: 'Es un trabajo sensible: pide revisar antecedentes y cómo se protege a la persona cuidada.' },
+    { clave: 'seguridad', nombre: 'Seguridad y vigilancia', motivo: 'Se exige una licencia vigente de la autoridad del sector: confirmar cuál y cómo se pide.' },
   ],
 
   // Frases que en un aviso pueden ser discriminación (Ley 26772 y sus cambios).
@@ -493,6 +682,13 @@ window.TALENTO_DATOS = {
 
   // Frases que suelen aparecer en las estafas de empleo: piden plata para empezar.
   // Si aparecen en un chat o en un aviso, se avisa a las dos partes.
+  // Pasar la conversación a otra aplicación o a un enlace es la señal más repetida de una estafa.
+  // En una invitación el negocio no puede dar su contacto: la conversación empieza y sigue en Talento.
+  frasesDeContactoDirecto: ['whatsapp', 'wasap', 'llámeme', 'llameme', 'llámame', 'llamame', 'mi número', 'mi numero', 'mi celular', 'mi correo', '@'],
+  frasesDeOtroCanal: [
+    'telegram', 'escríbame al', 'escribame al', 'escríbeme al', 'escribeme al', 'escríbame a ', 'escribeme a ', 'agrégame', 'agregame', 'agrégueme',
+    'http', 'www.', 'bit.ly', 'wa.me', 'instagram', 'inbox', 'por privado', 'fuera de aquí', 'fuera de aqui', 'otro número', 'otro numero',
+  ],
   frasesDeEstafa: [
     'yape', 'plin', 'deposit', 'transferen', 'pagar la', 'pagar el', 'pague', 'cuota de',
     'uniforme', 'examen médico', 'examen medico', 'curso de', 'inscripción', 'inscripcion',
@@ -560,6 +756,7 @@ window.TALENTO_DATOS = {
       mensaje: { titulo: 'Tiene un mensaje', texto: '{empresa} le escribió por {puesto}.' },
       valorar: { titulo: 'Valore su trabajo en {empresa}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
       publicada: { titulo: 'Se publicó su valoración', texto: 'Ya puede leer lo que {empresa} respondió y contestar.' },
+      invitacion: { titulo: '{empresa} le invita a postular', texto: 'Le interesó su perfil. Mire el aviso {puesto} y decida si postula.' },
     },
     empresa: {
       nueva: { titulo: 'Nueva postulación', texto: '{persona} postuló a {puesto}.' },
@@ -588,6 +785,8 @@ window.TALENTO_DATOS = {
     avisoCerrado: '{empresa} cerró el aviso {puesto}. Gracias por postular. Le mostramos avisos parecidos.',
     meInteresa: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar por aquí.',
     contratado: '{empresa} le eligió para {puesto}. ¡Felicitaciones!',
+    invitacionBase: 'Nos gustó su perfil. ¿Le interesa postular a este aviso?',
+    alertaCanal: 'Ojo: esta conversación quiere pasar a otra aplicación o a un enlace. Hasta conocer el local y a la persona, siga por aquí. Si le piden plata o datos, no siga y repórtelo.',
     alertaEstafa: 'Ojo: un trabajo serio nunca le pide plata para postular o empezar. Si le piden pagar algo, repórtelo.',
   },
 };

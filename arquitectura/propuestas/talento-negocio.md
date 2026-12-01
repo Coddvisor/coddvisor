@@ -19,7 +19,7 @@ repositorio ignora (`talento-negocio-comparativa.local.md`).
 | El negocio escribe la dirección y nada más | Además puede dejar su **ubicación en Google Maps** (opcional). Se guarda exacta y se muestra como un círculo | Quien postula ve si le queda a su alcance sin que se publique la puerta |
 | La referencia («frente al parque») la ve quien postula | La ve desde la entrevista | Una referencia más un círculo de 300 m ya señala la puerta |
 | El cargo es una lista corta | Lista más larga; el cargo **cambia cómo se verifica**; «Otro cargo» se escribe y alimenta una cola de sugerencias | Quien administra no es quien firma |
-| Se pide celular | Además, **correo del negocio** | Dos canales independientes cuestan poco y frenan cuentas inventadas |
+| Se pide celular | **Correo del negocio**, confirmado con un código de 5 minutos o con la cuenta de Google. El celular queda como contacto, sin verificar | El SMS cuesta por mensaje y el correo no. Cambió el 30-nov-2026 (ver «Verificación»: no hay DNI ni código por SMS) |
 | Una casa y un local a la calle se tratan igual | **Tipo de local** (calle, dentro de un edificio, casa) con cuidado distinto | El riesgo no es el mismo para la persona que va, ni para el dueño |
 
 La primera fila contradice un texto ya escrito en la propuesta de Talento. Por
@@ -44,8 +44,8 @@ siendo útil.
 | **Dirección exacta, referencia, punto exacto** | Dirección, sí; punto, opcional | Quien la empresa invita a entrevista, y desde ahí |
 | RUC 20 (razón social) | Si tiene | Todos: es público en SUNAT |
 | RUC 10 | Si tiene | Nadie: lleva el DNI del dueño dentro |
-| DNI, nombres según DNI | Sí | Solo el equipo. Se guarda el número, nunca una foto |
-| Celular y correo del negocio | Sí, ambos confirmados | Solo el equipo. La persona escribe por el chat de Talento; WhatsApp, solo si la persona autoriza |
+| Nombres y apellidos de quien publica | Sí. **El DNI no se pide** | Solo el equipo. Sin una fuente legal para cotejarlo, un DNI escrito a mano no verifica nada y suma obligaciones de datos personales |
+| Correo y celular del negocio | Correo, sí y confirmado. Celular, sí (obligatorio sin RUC) y sin verificar | Solo el equipo. La persona escribe por el chat de Talento; WhatsApp, solo si la persona autoriza |
 | Cargo de quien publica | Sí | Solo el equipo |
 
 Lo que **no** se agregó, a propósito:
@@ -143,8 +143,8 @@ puede pedir plata. Cuesta poco y es lo que más protege a quien va.
 
 - **Cargos.** Se separan en los que **firman** por el negocio (titular, gerente,
   representante legal, socio) y los de **apoyo** (administrador, encargado,
-  jefe de personal, contador). Quien firma, con su DNI en SUNAT, se verifica al
-  momento. Quien apoya **siempre pasa por el equipo**, que confirma con el
+  jefe de personal, contador). Quien firma, con RUC activo y habido, se verifica
+  al momento. Quien apoya **siempre pasa por el equipo**, que confirma con el
   titular. Es la misma lógica de las plataformas grandes: el negocio existe,
   pero ¿esta persona puede hablar por él?
 - **«Otro cargo» y «Otro rubro».** Se escribe, la persona sigue adelante y el
