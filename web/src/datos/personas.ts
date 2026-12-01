@@ -15,6 +15,6 @@ export type Persona = {
 export const personas: Persona[] = [
   { nombre: 'Felipe Alvarez', cargo: 'Gerente General y fundador', linea: 'Lleva a Coddvisor desde la idea y responde por lo que prometemos.', foto: 'felipe-alvarez.webp' },
   { nombre: 'Diego Narro', cargo: 'Director de tecnología', linea: 'Construye el sistema. Ya hizo programas con facturación electrónica ante SUNAT.', foto: 'diego-narro.webp' },
-  { nombre: 'Fernanda Espinoza', cargo: 'Subgerente de producto y experiencia', linea: 'Cuida que todo se entienda a la primera. Atendió en tienda: conoce a quien compra.', foto: 'fernanda-espinoza.webp' },
+  { nombre: 'Fernanda Espinoza', cargo: 'Subgerente', linea: 'Se centra en producto y experiencia: que todo se entienda a la primera. Atendió en tienda y conoce a quien compra.', foto: 'fernanda-espinoza.webp' },
   { nombre: 'Daniel Ruiz', cargo: 'Infraestructura y plataforma', linea: 'Mantiene el sistema rápido y seguro. Antes automatizó procesos como programador.', foto: 'daniel-ruiz.webp' },
 ];
