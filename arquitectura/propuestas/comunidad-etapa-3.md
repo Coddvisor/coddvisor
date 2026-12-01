@@ -1,6 +1,8 @@
 # Propuesta: la comunidad, etapa 3 (seguir y avisos)
 
-Estado: **borrador para aprobar**. No es código, migración ni contratación.
+Estado: **aprobada**. Se unió en Coddvisor/coddvisor#143 el 29-nov-2026, y
+la fundadora eligió el 30-nov-2026 el camino 1 en las cinco decisiones de la
+sección 2. No es código, migración ni contratación.
 Sigue a [comunidad-etapa-2.md](comunidad-etapa-2.md), que trajo publicar,
 responder y «Me sirvió», y a lo que [comunidad.md](comunidad.md) dice de
 seguir, «Lo que sigo» y los avisos. Respeta las normas y su revisión legal
@@ -120,6 +122,9 @@ SE ROMPE SI usted quiere que quien preguntó en una guía siga su pregunta antes
 de la etapa 4. Entonces «Entrar» se abre antes, con los términos, y seguir se
 separa de escribir con un tercer estado en `comunidad.apertura`.
 
+(30-nov-2026: lo que enciende la fila que abre para escribir, también de esta
+etapa, está en [comunidad-etapa-4.md](comunidad-etapa-4.md), sección 4.)
+
 ## 2. Lo que decide la fundadora
 
 Cinco decisiones, más aprobar o corregir esta propuesta con el cambio de
@@ -168,7 +173,7 @@ puedan leer.
      correo, por los días, como en el camino 2. Y los títulos de sus preguntas
      quedan en Estados Unidos junto a su dirección.
 
-Si no responde, queda así: el camino 1.
+Decidido por la fundadora el 30-nov-2026: el camino 1.
 
 ### Decisión 2. ¿Qué cuenta el correo del día?
 
@@ -196,7 +201,7 @@ Si no responde, queda así: el camino 1.
      lo que pasa no es que Resend pause la cuenta, sino que Gmail manda a
      «Spam» todos los correos de la comunidad.
 
-Si no responde, queda así: el camino 1.
+Decidido por la fundadora el 30-nov-2026: el camino 1.
 
 ### Decisión 3. ¿Qué gana quien reclama su pregunta de una guía?
 
@@ -222,7 +227,7 @@ Si no responde, queda así: el camino 1.
    - Paga: lo mismo que el camino 2, y además cambia la firma de una página
      que Google ya leyó.
 
-Si no responde, queda así: el camino 1.
+Decidido por la fundadora el 30-nov-2026: el camino 1.
 
 ### Decisión 4. ¿Qué servicio de correo, y en qué cuenta?
 
@@ -262,8 +267,9 @@ Si no responde, queda así: el camino 1.
      suyas y de cada sesión, para ahorrar entre 18 y 26 USD al mes con las dos
      opciones de la decisión 2, o entre 15 y 17 con una.
 
-Si no responde, queda así: la tercera solicitud se construye para el camino 1
-y queda sin conectar, porque crear el equipo y su llave es suyo (sección 20).
+Decidido por la fundadora el 30-nov-2026: el camino 1. La tercera solicitud
+se construye para él y queda sin conectar mientras ella no cree el equipo y su
+llave, que es suyo (sección 20).
 Cuando lo cree, empieza en el plan gratis con un tope de 90 correos al día, y
 el sistema le avisa cuando el tope se llene dos días seguidos (sección 7).
 
@@ -327,8 +333,8 @@ correo (su sección 7): esta decisión cambia esa promesa.
    - Paga: el servicio ve la llave al mandarlo, Resend la guarda 30 días junto
      a su dirección, y quien entre a su correo maneja lo suyo.
 
-Si no responde, queda así: el camino 1. El diseño de esta propuesta ya está
-escrito para él (sección 8).
+Decidido por la fundadora el 30-nov-2026: el camino 1. El diseño de esta
+propuesta ya está escrito para él (sección 8).
 
 ## 3. Seguir
 
@@ -1911,7 +1917,10 @@ y sus pruebas.
 ninguna base real y no contrata nada.
 
 1. **Las decisiones de la sección 2**, y aprobar o corregir esta propuesta con
-   el cambio de reglas de la sección 18.
+   el cambio de reglas de la sección 18. Hecho: la propuesta se unió en la
+   #143 el 29-nov-2026 y las cinco decisiones quedaron en el camino 1 el
+   30-nov-2026. El cambio de reglas lo vuelve a ver en la primera solicitud
+   de código, que lo aplica a `verificador/configuracion.mjs`.
 2. **Antes de la tercera solicitud**, si elige Resend en un equipo aparte. La
    sesión que la construya le dará los pasos exactos; son estos:
    - En resend.com, con su misma cuenta y su verificación en dos pasos: crear
