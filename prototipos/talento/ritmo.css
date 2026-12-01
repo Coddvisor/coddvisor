@@ -24,7 +24,7 @@
 .cabecera[data-tema="oscuro"] .campana:hover { color: var(--blanco); background: var(--cobalto-2); }
 
 /* ---------- El fondo de las páginas: un velo de hielo arriba y brillos de marca, no un color plano ---------- */
-body { background: linear-gradient(180deg, color-mix(in srgb, var(--hielo) 70%, var(--fondo)) 0, var(--fondo) 520px) no-repeat, var(--fondo); }
+:root[data-tema="claro"] body { background: linear-gradient(180deg, color-mix(in srgb, var(--hielo) 70%, var(--fondo)) 0, var(--fondo) 520px) no-repeat, var(--fondo); }
 html, body { overflow-x: clip; }
 .marco { position: relative; isolation: isolate; }
 .marco::before, .marco::after { content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; }
@@ -40,19 +40,19 @@ html, body { overflow-x: clip; }
 .cifras > .cifra-tile:nth-child(4n + 1) .cifra-tile-nombre { color: var(--celeste-claro); }
 .cifras > .cifra-tile:nth-child(4n + 1) .cifra-tile-nombre .icono { color: var(--ambar); }
 .cifras > .cifra-tile:nth-child(4n + 1) .nota { color: var(--texto-claro-2); }
-.cifras > .cifra-tile:nth-child(4n + 2) { background: var(--hielo); border-color: var(--celeste-claro); }
-.cifras > .cifra-tile:nth-child(4n + 3) { background: color-mix(in srgb, var(--ambar-claro) 38%, var(--blanco)); border-color: var(--ambar-claro); }
-.cifras > .cifra-tile:nth-child(4n + 3) .cifra-tile-nombre .icono { color: var(--ambar-tostado); }
+:root[data-tema="claro"] .cifras > .cifra-tile:nth-child(4n + 2) { background: var(--hielo); border-color: var(--celeste-claro); }
+:root[data-tema="claro"] .cifras > .cifra-tile:nth-child(4n + 3) { background: color-mix(in srgb, var(--ambar-claro) 38%, var(--blanco)); border-color: var(--ambar-claro); }
+:root[data-tema="claro"] .cifras > .cifra-tile:nth-child(4n + 3) .cifra-tile-nombre .icono { color: var(--ambar-tostado); }
 
 /* ---------- Los planes: el recomendado en cobalto, el actual con borde de marca, el resto en blanco ---------- */
 .plan-recomendado { background: var(--cobalto); color: var(--tinta); border-color: var(--ambar); box-shadow: 0 -10px 60px -24px rgba(255, 143, 31, .45), var(--sombra-honda); }
 .plan-recomendado h2, .plan-recomendado .precio { color: var(--blanco); }
 .plan-recomendado .boton { box-shadow: inset 0 -4px 0 var(--ambar-tostado); }
-.plan:not(.plan-recomendado):nth-of-type(3) { background: color-mix(in srgb, var(--hielo) 55%, var(--tarjeta)); border-color: var(--celeste-claro); }
+:root[data-tema="claro"] .plan:not(.plan-recomendado):nth-of-type(3) { background: color-mix(in srgb, var(--hielo) 55%, var(--tarjeta)); border-color: var(--celeste-claro); }
 
 /* ---------- La portada: «Cómo funciona» en una franja de hielo de lado a lado ---------- */
 .como-funciona { position: relative; isolation: isolate; }
-.como-funciona::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: linear-gradient(180deg, var(--hielo), color-mix(in srgb, var(--hielo) 55%, var(--fondo))); }
+:root[data-tema="claro"] .como-funciona::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: linear-gradient(180deg, var(--hielo), color-mix(in srgb, var(--hielo) 55%, var(--fondo))); }
 .paso-portada:nth-child(1) > .icono { color: var(--azul-real); }
 .paso-portada:nth-child(2) > .icono { color: var(--ambar-tostado); }
 .paso-portada:nth-child(3) > .icono { color: var(--celeste-oscuro); }

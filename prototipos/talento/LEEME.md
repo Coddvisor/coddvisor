@@ -281,6 +281,29 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     - **Martín (gratis, sin RUC):** no puede pedir factura.
     Lo que ningún plan cobra: ver y hablar con todos los postulantes.
 
+20. **Buscar, guardar y configurar (quien busca trabajo).** Detalle en
+    `arquitectura/propuestas/talento-cargos-y-busqueda.md`.
+    - **Escribir y que prediga.** En la portada escriba «caj»: salen puestos
+      (Caja, Cajero de banco...) con su área; vacío, salen los 10 más pedidos y
+      sus últimas búsquedas. Lo mismo al elegir sus trabajos en «Mi perfil» y,
+      como negocio, al elegir el puesto en «Publicar».
+    - **Si el puesto no está** (como negocio, en «Publicar»): escriba «Afinador
+      de pianos» y elija «Sumar»; se arma con la plantilla del área, queda para
+      su negocio y entra a la cola de sugerencias.
+    - **Dónde.** Vacío, ofrece las provincias; «Toda la provincia de Lima»
+      abarca todos sus distritos; un distrito se ve como «Miraflores, Lima».
+    - **Filtros:** fecha de publicación, categoría, lugar de trabajo
+      (presencial, híbrido, remoto), experiencia, cerca de usted (desde el
+      distrito elegido o el de su perfil), salario al mes, horario, tipo de
+      contrato y RUC.
+    - **Como Carlos:** el corazón guarda un aviso («Guardados»); el botón de
+      compartir copia el enlace; «Mis postulaciones» trae sus cuatro cifras;
+      «Configuración» tiene correo, contraseña (la de Google), país
+      (deshabilitado), apariencia claro/oscuro/dispositivo, contacto, aviso
+      legal y eliminar cuenta (la empresa conserva la postulación sin su nombre).
+    Los cargos nuevos (unos 370) usan la plantilla de su área: la lista no se
+    contó contra la demanda real.
+
 
 ## Lo nuevo de la ronda del 30-nov-2026
 
@@ -341,6 +364,7 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 |---|---|
 | `index.html` | La página. |
 | `datos.js` | Lo que puede variar: los planes con sus derechos y precios de ejemplo, los medios de pago y los comprobantes, la publicación suelta, los tipos de trabajador y sus reglas, los estudios, el sueldo mínimo con su norma, oficios y sus plantillas, distritos, plazos, topes, frases que se revisan y mensajes automáticos. En el módulo real serán catálogos con vigencia y el catálogo de textos. |
+| `cargos.js` | El catálogo de cargos por área, los 10 más pedidos, los filtros de búsqueda, los contratos y la apariencia. |
 | `almacen.js` | El estado, los datos de ejemplo y las reglas que corren solas (vencer avisos, cerrar lo no respondido, la cifra de respuesta y el resumen de opiniones). |
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
