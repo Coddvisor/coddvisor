@@ -507,6 +507,44 @@ export const reglas = [
           and pg_get_viewdef(c.oid) ~ ('\\m' || $2::text || '\\M')
         order by 1`, [cfg.preguntarElPermiso.tabla, tablaDelPermiso, cfg.preguntarElPermiso.leenLaTabla]));
 
+      // La dirección de correo de una persona y la comunidad (etapa 3). Solo las
+      // funciones de la lista piden la dirección a identidad; ninguna función del
+      // esquema de la comunidad arma SQL en texto, porque así una llamada pasaría
+      // sin que esto la vea; y ninguna columna de texto de ese esquema habla de un
+      // correo por su nombre. Se mira el cuerpo entero, también sus comentarios:
+      // quitarlos sin un analizador borraría lo que sigue a un «--» dentro de un
+      // texto, y un comentario que nombre la función solo da un aviso de más.
+      const correo = cfg.correoDeLaComunidad;
+      const [, funcionDelCorreo] = correo.funcion.split('.');
+      violaciones.push(...await filas(db, `
+        ${con(FUNCIONES, TABLAS, COLUMNAS)},
+        cuerpo as (
+          select f.oid, f.esquema, f.nombre, f.argumentos,
+                 coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), '') as texto
+          from f join pg_proc p on p.oid = f.oid
+        )
+        select c.esquema || '.' || c.nombre || '(' || c.argumentos || ')' as objeto,
+               'Pide la dirección de correo de una cuenta con ' || $1::text || ' y no es ' || array_to_string($2::text[], ', ')
+                 || ': otra puerta que la pidiera le daría al servicio el correo de cualquier cuenta. Si de verdad la necesita, va a correoDeLaComunidad.soloDesde de la configuración del verificador, con su porqué.' as detalle
+        from cuerpo c
+        where c.texto ~ ('\\m' || $3::text || '\\M')
+          and c.esquema || '.' || c.nombre <> $1::text
+          and not (c.esquema || '.' || c.nombre = any($2::text[]))
+        union all
+        select c.esquema || '.' || c.nombre || '(' || c.argumentos || ')',
+               'Arma SQL en texto (EXECUTE, o una función que corre una consulta escrita en texto) en el esquema ' || $4::text || ': una llamada armada así pasaría sin que el verificador la vea. Escriba la sentencia entera.'
+        from cuerpo c
+        where c.esquema = $4::text and c.texto ~* ('\\m(' || array_to_string($6::text[], '|') || ')\\M')
+        union all
+        select col.esquema || '.' || col.tabla || '.' || col.columna,
+               'La columna parece guardar una dirección de correo, y la comunidad no guarda ninguna: la da identidad, en el momento de mandar, por ' || $1::text || '.'
+        from col
+        where col.esquema = $4::text
+          and (col.tipo_base in ('text', 'character varying', 'character', 'text[]', 'character varying[]', 'character[]', 'json', 'jsonb')
+               or col.tipo_nombre in ('citext', '_citext'))
+          and col.columna ~ ('(^|_)(' || array_to_string($5::text[], '|') || ')s?(_|$)')
+        order by 1`, [correo.funcion, correo.soloDesde, funcionDelCorreo, correo.esquema, correo.palabrasDeUnCorreo, correo.armanSqlEnTexto]));
+
       // El cliente activo vive en una tabla temporal del portero. Si otro rol
       // pudiera crear tablas temporales, podría poner la suya en su lugar.
       violaciones.push(...await filas(db, `
