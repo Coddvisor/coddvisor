@@ -9,11 +9,13 @@ export {
   escribirCursor, leerCursor, leerCursorDeLaVista, leerVista, TOPE_DEL_INSTANTE_US, VISTA_POR_OMISION, VISTAS, type Cursor, type Vista,
 } from "./dominio/vistas.ts";
 export { armarHilo, type RamaDelHilo, type RespuestaDelHilo } from "./dominio/hilo.ts";
+export { verificadaDesde, type FuenteDelSello, type ProcedenciaDelSello } from "./dominio/sello.ts";
 export { negocioJuntoASusEspacios, type LoQueDiceUnEspacio, type NegocioDescrito } from "./dominio/negocio.ts";
 export {
   buscar, espaciosDeCadaPerfil, leerHilo, listarEspacios, listarHilos, listarParaElMapa, permiteLeer,
   type Alcance, type Autor, type Autoria, type Encontradas, type Espacio, type EspacioDeLaPublicacion, type FirmaDeGuia, type FuenteLeida, type HiloEnLista, type HiloLeido,
   type LoDelMapa,
+  type PrimeraRespuesta,
   type Origen, type PaginaDeHilos, type Procedencia, type PublicacionDelHilo, type RespuestaLeida, type TipoDeEspacio,
   type TipoDePublicacion,
 } from "./datos/lectura.ts";

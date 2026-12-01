@@ -131,7 +131,7 @@ export const CARPETAS: ReadonlyArray<{ readonly desde: string; readonly hacia: s
 ];
 
 /** Los tipos de archivo que se publican, los mismos que sirve el modo de prueba local. */
-export const EXTENSIONES: ReadonlySet<string> = new Set(['.html', '.css', '.js', '.json', '.svg', '.png']);
+export const EXTENSIONES: ReadonlySet<string> = new Set(['.html', '.css', '.js', '.json', '.svg', '.png', '.woff2']);
 
 /** Carpetas que nunca se publican. */
 const NUNCA = new Set(['pruebas', 'node_modules']);

@@ -1,0 +1,12 @@
+/* Coddvisor: las letras de la marca (EX-17), servidas desde el mismo sistema.
+   Son copia fiel de las del sitio (web/public/fuentes): una prueba exige que
+   digan lo mismo, byte por byte. Solo el juego latino, que cubre todo el español.
+   Space Grotesk es una sola letra variable (pesos 300 a 700); Space Mono, la de
+   los rótulos chicos. Con font-display: swap el texto sale enseguida con la
+   letra del teléfono y cambia cuando llega la de la marca: nunca queda en blanco
+   en una red lenta. Las medidas que las nombran están en medidas.css (--letra y
+   --letra-cifras). La licencia está en fuentes/LICENCIA.txt. */
+
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fuentes/space-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fuentes/space-mono-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("fuentes/space-mono-700-latin.woff2") format("woff2"); }

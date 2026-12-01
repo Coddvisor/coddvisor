@@ -120,7 +120,7 @@ const CONTROLES = /[\u0000-\u001f\u007f-\u009f]/g;
 
 const SEGURIDAD: Readonly<Record<string, string>> = {
   // Sin programas: las páginas de leer no los necesitan.
-  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
 };

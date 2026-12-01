@@ -28,7 +28,8 @@ const verificar = async (guia: string, dia: string): Promise<void> => {
   });
 };
 const pagina = async (id: string): Promise<string> => await (await m.pedir(`/hilo/${id}`)).text();
-const saleDe = (html: string): string => /<p class="origen">(Sale de: .*?)<\/p>/s.exec(html)?.[1] ?? "";
+// «Sale de» va después del libro, en su propia línea de texto.
+const saleDe = (html: string): string => /<p class="origen"><svg\b.*?<\/svg><span>(Sale de: .*?)<\/span><\/p>/s.exec(html)?.[1] ?? "";
 const aviso = (html: string): string | null => /<p class="aviso aviso-vieja">(.*?)<\/p>/s.exec(html)?.[1] ?? null;
 
 before(async () => { m = await montarLaComunidad(); });
@@ -69,6 +70,23 @@ describe("«Sale de» en el hilo de una pregunta de ejemplo", () => {
     const sale = saleDe(await pagina(id));
     assert.ok(sale.includes("/blog/boleta-o-factura/"), sale);
     assert.ok(!sale.includes("/herramientas/gratificacion/"), sale);
+  });
+
+  it("la tarjeta de la lista lleva el sello y el día de su verificación; si la guía se verifica después, ninguno de los dos", async () => {
+    const id = await cargar("prueba-sale-de-7", "{cts}", "{2026-11-21}");
+    const tarjeta = async (): Promise<string> => {
+      const html = await (await m.pedir("/espacio/planilla?vista=nuevo")).text();
+      return html.split('<a class="hilo" ').find((t) => t.includes(`href="/hilo/${id}"`)) ?? "";
+    };
+    const antes = await tarjeta();
+    assert.ok(antes.includes("Sale de una guía verificada") && antes.includes("Verificada el 21 de noviembre de 2026"), antes);
+    assert.ok(antes.includes('class="hilo-respuesta del-equipo"') && antes.includes("Depende de si su negocio está inscrito en el REMYPE"));
+    // El hilo dice lo mismo.
+    assert.ok((await pagina(id)).includes("Sale de una guía verificada"));
+    await verificar("cts", "2026-12-19");
+    const despues = await tarjeta();
+    assert.ok(!despues.includes("Sale de una guía verificada") && !despues.includes("Verificada el"), despues);
+    assert.ok(!(await pagina(id)).includes("Sale de una guía verificada"));
   });
 
   it("una guía que el sitio ya no publica va sin enlace, y nunca se anuncia como al día", async () => {

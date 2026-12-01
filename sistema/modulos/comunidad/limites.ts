@@ -23,6 +23,12 @@ export const LIMITES_DE_LA_COMUNIDAD = {
   perfilesPorLlamada: 100,
   /** Cuántas publicaciones sin firma se preguntan de una vez: el tope de comunidad.caso_de (CV320). */
   casosPorLlamada: 100,
+  /**
+   * Cuánto se trae, en caracteres, del comienzo de la respuesta que muestra
+   * cada tarjeta de una lista: la tarjeta enseña dos líneas, y el resto se lee
+   * en el hilo. Con 20 hilos por página, unos 5 KB como mucho.
+   */
+  largoDeLaPrimeraRespuesta: 240,
   /** El texto más largo que se busca, en caracteres. */
   largoMaximoDeLaBusqueda: 100,
   /**

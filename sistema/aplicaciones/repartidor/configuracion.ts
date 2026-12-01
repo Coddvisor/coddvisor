@@ -228,12 +228,12 @@ export const SEGURIDAD_DE_LAS_PAGINAS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Las páginas de la comunidad: sin programas, nada de afuera y solo sus estilos
- * e imágenes. Las pone también el servicio; el Worker las pone otra vez, por si
- * una respuesta llega sin ellas.
+ * Las páginas de la comunidad: sin programas, nada de afuera y solo sus estilos,
+ * imágenes y letras (las de la marca, en diseno/fuentes). Las pone también el
+ * servicio; el Worker las pone otra vez, por si una respuesta llega sin ellas.
  */
 export const SEGURIDAD_DE_LA_COMUNIDAD: Readonly<Record<string, string>> = {
-  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
 };

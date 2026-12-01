@@ -4,13 +4,16 @@
 // se toca mide 48 px, los colores salen de los papeles de la marca y pasan AA en
 // claro y en oscuro, ninguna página carga nada de otro sitio ni un programa, y
 // toda página lleva el pie del sitio y la invitación a preguntar en las guías.
+// Y lo de la apariencia que se puede revisar solo: la letra de la marca es la
+// del sitio y se declara, los anchos de la hoja son los de medidas.css, y el
+// sello «Sale de una guía verificada» dice lo mismo en la lista y en el hilo.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import type { Autor, Espacio, HiloEnLista, HiloLeido, Presentacion, RespuestaLeida } from "#modulos/comunidad";
+import type { Autor, Espacio, FuenteLeida, HiloEnLista, HiloLeido, PrimeraRespuesta, Presentacion, RespuestaLeida } from "#modulos/comunidad";
 import { describir, firmaDe } from "../frases.ts";
 import { escapar } from "../html.ts";
 import {
@@ -24,6 +27,7 @@ const SISTEMA = fileURLToPath(new URL("../../../../", import.meta.url));
 const leer = (...partes: string[]): string => readFileSync(path.join(...partes), "utf8");
 const estilos = leer(SISTEMA, "aplicaciones/oficina/comunidad/comunidad.css");
 const medidas = leer(SISTEMA, "diseno/medidas.css");
+const letras = leer(SISTEMA, "diseno/letras.css");
 const colores = leer(SISTEMA, "../marca/colores.css");
 
 // ---------------------------------------------------------------------------
@@ -59,16 +63,29 @@ function hilo(n: number, cambios: Partial<HiloEnLista> = {}): HiloEnLista {
   return {
     raiz: id(n), tipo: "pregunta", espacio: CAJA, segundoEspacio: BODEGA, texto: `¿Pregunta ${String(n)}? ${PELIGROSO}`,
     autor: perfil(101), origen: "comunidad", respuestas: 2, personas: 14, publicadoMs: AHORA - 3 * HORA,
-    tieneElegida: false, elegidaEsDelEquipo: false, siguiente: { clave: "123", raiz: id(n) }, ...cambios,
+    tieneElegida: false, elegidaEsDelEquipo: false, primeraRespuesta: null, siguiente: { clave: "123", raiz: id(n) }, ...cambios,
   };
 }
 
+const SIN_ORIGEN = { guia: null, verificadaEl: null, fuentes: [] } as const;
+/** Una guía de donde sale una respuesta de ejemplo, verificada y al día. */
+const horasExtra: FuenteLeida = { titulo: "Horas extra", ruta: "/blog/horas-extra/", verificadaEl: "2026-11-21", hayVersionNueva: false, archivada: false };
+/** La respuesta de ejemplo del equipo, de una guía verificada: lleva el sello. */
+const delEquipo: PrimeraRespuesta = {
+  texto: `Cada hora extra vale su hora normal más un recargo. ${PELIGROSO}`, autoria: "equipo",
+  procedencia: { origen: "contenido_inicial", guia: null, verificadaEl: null, fuentes: [horasExtra] },
+};
+/** La misma, cuando la guía se verificó después: queda para revisar y no lleva el sello. */
+const paraRevisar: PrimeraRespuesta = { ...delEquipo, procedencia: { ...delEquipo.procedencia, fuentes: [{ ...horasExtra, hayVersionNueva: true }] } };
+/** Lo que respondió una persona: nunca lleva el sello. */
+const deUnaPersona: PrimeraRespuesta = { texto: "Yo anoto cada Yape en el cuaderno.", autoria: "perfil", procedencia: { origen: "comunidad", ...SIN_ORIGEN } };
+
 const hilos: readonly HiloEnLista[] = [
-  hilo(1),
-  hilo(2, { autor: { autoria: "equipo", perfil: null, firmaDeGuia: null }, origen: "contenido_inicial", personas: 1, respuestas: 1, segundoEspacio: null }),
+  hilo(1, { primeraRespuesta: deUnaPersona }),
+  hilo(2, { autor: { autoria: "equipo", perfil: null, firmaDeGuia: null }, origen: "contenido_inicial", personas: 1, respuestas: 1, segundoEspacio: null, primeraRespuesta: delEquipo }),
   hilo(3, { autor: perfil(103), personas: 0, respuestas: 0, publicadoMs: AHORA - 40 * 24 * HORA }),
   // Lo sin firma va solo en un tema (la base no le deja un segundo espacio).
-  hilo(4, { autor: { autoria: "sin_firma", perfil: null, firmaDeGuia: null }, segundoEspacio: null, tieneElegida: true, elegidaEsDelEquipo: true }),
+  hilo(4, { autor: { autoria: "sin_firma", perfil: null, firmaDeGuia: null }, segundoEspacio: null, tieneElegida: true, elegidaEsDelEquipo: true, primeraRespuesta: paraRevisar }),
   hilo(5, { autor: { autoria: "guia", perfil: null, firmaDeGuia: { nombre: "Ana", rol: "duena", rubro: "ropa", region: "lima", tamano: "1" } }, origen: "guia" }),
 ];
 
@@ -160,7 +177,7 @@ const desescapar = (texto: string): string => texto.replace(/&(amp|lt|gt|quot|#3
 
 /** Lo que dicen los datos de muestra, que sí pueden aparecer tal cual. */
 const DATOS = [
-  ...hilos.map((h) => h.texto), hiloLeido.publicacion.texto ?? "", ...[...hiloLeido.respuestas, ...hiloQuitado.respuestas].map((r) => r.texto ?? ""),
+  ...hilos.map((h) => h.texto), ...[delEquipo, deUnaPersona].map((r) => r.texto), "Horas extra", hiloLeido.publicacion.texto ?? "", ...[...hiloLeido.respuestas, ...hiloQuitado.respuestas].map((r) => r.texto ?? ""),
   "Rosa", luz.nombre ?? "", "Ana", `Su lista de clientes ${PELIGROSO}`, "Su lista de clientes", PELIGROSO, "nada",
 ].filter((t) => t !== "").sort((a, b) => b.length - a.length);
 
@@ -230,7 +247,7 @@ describe("lo que escribe una persona sale escapado", () => {
       assert.doesNotMatch(html, /<script\b|\son[a-z]+=/i, nombre);
       // Lo que se carga (estilos, íconos, imágenes) y adonde va un formulario: solo de la comunidad.
       for (const m of html.matchAll(/\s(?:src|srcset|action)="([^"]*)"/g)) assert.match(m[1] ?? "", propio, `${nombre}: ${m[1] ?? ""}`);
-      for (const m of html.matchAll(/<link rel="(?:stylesheet|icon)" href="([^"]*)"/g)) assert.match(m[1] ?? "", propio, `${nombre}: ${m[1] ?? ""}`);
+      for (const m of html.matchAll(/<link rel="(?:stylesheet|icon|preload)" href="([^"]*)"/g)) assert.match(m[1] ?? "", propio, `${nombre}: ${m[1] ?? ""}`);
       for (const m of html.matchAll(/<link rel="canonical" href="([^"]*)"/g)) assert.ok((m[1] ?? "").startsWith(`${origen}/`), `${nombre}: ${m[1] ?? ""}`);
       // Un enlace lleva a la comunidad, al sitio de Coddvisor o al correo del equipo, nunca a otro lado.
       for (const m of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
@@ -249,7 +266,7 @@ describe("cómo se ve y cómo se toca", () => {
   it("todo lo que se toca mide 48 px (EX-18), salvo un enlace dentro de una frase", () => {
     const px = (nombre: string): number => Number(new RegExp(`--${nombre}:\\s*(\\d+)px`).exec(medidas)?.[1]);
     assert.ok(px("toque") >= 48);
-    const CLASES = ["hilo", "boton", "accion", "pestana", "indice-enlace", "miga-enlace", "barra-enlace", "logo", "pie-enlace"];
+    const CLASES = ["hilo", "boton", "accion", "pestana", "indice-enlace", "miga-enlace", "barra-enlace", "cabecera-enlace", "al-lado-enlace", "logo", "pie-enlace"];
     for (const clase of CLASES) {
       const regla = new RegExp(`(^|\\n)\\.${clase} \\{[^}]*min-height: var\\(--toque\\)`);
       assert.match(estilos, regla, clase);
@@ -303,9 +320,11 @@ describe("cómo se ve y cómo se toca", () => {
     ["texto-2", "superficie", 4.5], ["texto-3", "tarjeta", 4.5], ["texto-3", "fondo", 4.5], ["enlace", "fondo", 4.5], ["enlace", "tarjeta", 4.5],
     ["enlace", "superficie", 4.5], ["boton-texto", "boton", 4.5], ["boton-2-texto", "boton-2", 4.5], ["correcto", "correcto-fondo", 4.5],
     ["aviso", "aviso-fondo", 4.5], ["fondo", "tinta", 4.5],
+    // Los rótulos y el sello: en azul real sobre claro, en celeste dentro de la cabecera cobalto.
+    ["resalte", "tarjeta", 4.5], ["resalte", "fondo", 4.5], ["resalte", "hielo", 4.5], ["resalte", "superficie", 4.5],
   ];
-  // Lo que no lleva texto encima: la franja de la marca, los bordes y el anillo del foco.
-  const SIN_TEXTO = new Set(["borde", "borde-fuerte", "resalte", "cobalto", "azul-real", "celeste", "celeste-claro", "ambar-claro", "ambar", "ambar-tostado"]);
+  // Lo que no lleva texto encima: la franja de la marca, los bordes, el fondo del gato y el borde tostado del botón.
+  const SIN_TEXTO = new Set(["borde", "borde-fuerte", "cobalto", "azul-real", "celeste", "celeste-claro", "ambar-claro", "ambar", "ambar-tostado"]);
 
   it("cada pareja de texto y fondo pasa AA, en claro y en oscuro (EX-18)", () => {
     for (const [nombre, tema] of [["claro", claro], ["oscuro", oscuro]] as const) {
@@ -402,8 +421,15 @@ describe("lo que se dice", () => {
       assert.equal(html.split(`href="${sitio}${DEL_SITIO.guias}"`).length - 1, 1, nombre);
       assert.ok(html.includes(`<html lang="${IDIOMA}">`), nombre);
     }
-    // Cerrada no dice que se puede leer: solo lleva a las guías.
-    assert.ok(!(reales.find((p) => p.nombre === "cerrada")?.html ?? "").includes(decirClave("comunidad.solo-leer.titulo")));
+    // Cerrada no dice que se puede leer: solo lleva a las guías, con su único botón ámbar.
+    const cerrada = reales.find((p) => p.nombre === "cerrada")?.html ?? "";
+    assert.ok(!cerrada.includes(decirClave("comunidad.solo-leer.linea")) && !cerrada.includes(decirClave("comunidad.preguntar")));
+    assert.match(cerrada, /class="boton boton-principal boton-ancho" href="[^"]*\/blog\/"/);
+    // Las demás lo dicen arriba, y «Preguntar» es su único botón ámbar.
+    for (const { nombre, html } of reales.filter((p) => p.nombre !== "cerrada")) {
+      assert.ok(html.includes(decirClave("comunidad.solo-leer.linea")), nombre);
+      assert.match(html, new RegExp(`class="boton boton-principal boton-preguntar" href="${sitio}${DEL_SITIO.guias}">${decirClave("comunidad.preguntar")}</a>`), nombre);
+    }
     // Un país cuyo catálogo no da un camino legal no lleva ese enlace.
     const sinLibro = paginaDeNoExiste({ ...contexto({ ...TEXTOS, "comunidad.pie.libro.camino": "" }) }).seguro;
     assert.ok(!sinLibro.includes(decirClave("comunidad.pie.libro")) && sinLibro.includes(decirClave("comunidad.pie.privacidad")));
@@ -481,5 +507,113 @@ describe("lo que se dice", () => {
     assert.ok(!h.includes('href="/espacio/arequipa"') && !h.includes('href="/espacio/oportunidades"') && !h.includes('href="/espacio/viejo"'));
     // «Oportunidades» tiene su página, y dice de qué trata.
     assert.ok((reales.find((p) => p.nombre === "oportunidades")?.html ?? "").includes(decirClave("comunidad.espacio.oportunidades.bajada")));
+  });
+});
+
+describe("la apariencia: «cobalto arriba, papel claro abajo»", () => {
+  const c = contexto(TEXTOS);
+  const decirClave = (clave: ClaveDeTexto): string => TEXTOS[clave];
+
+  it("la letra de la marca: las mismas del sitio, byte por byte, declaradas y pedidas por cada página", () => {
+    const aqui = path.join(SISTEMA, "diseno/fuentes");
+    const delSitio = path.join(SISTEMA, "../web/public/fuentes");
+    const archivos = readdirSync(aqui).filter((f) => f.endsWith(".woff2"));
+    assert.deepEqual(archivos, readdirSync(delSitio).filter((f) => f.endsWith(".woff2")));
+    for (const f of archivos) assert.ok(readFileSync(path.join(aqui, f)).equals(readFileSync(path.join(delSitio, f))), f);
+    // Cada archivo que nombra letras.css existe, y cada letra se muestra mientras llega (font-display: swap).
+    const nombradas = [...letras.matchAll(/url\("fuentes\/([^"]+)"\)/g)].map((m) => m[1] ?? "");
+    assert.deepEqual([...nombradas].sort(), [...archivos].sort());
+    assert.equal(letras.split("font-display: swap;").length - 1, nombradas.length);
+    for (const familia of ["Space Grotesk", "Space Mono"]) assert.ok(medidas.includes(`"${familia}"`) && letras.includes(`font-family: "${familia}"`), familia);
+    for (const { nombre, html } of reales) {
+      assert.ok(html.includes('<link rel="stylesheet" href="/diseno/letras.css">'), nombre);
+      assert.ok(html.includes('<link rel="preload" href="/diseno/fuentes/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>'), nombre);
+    }
+  });
+
+  it("los anchos de la hoja son los de medidas.css: un @media no puede leer una medida", () => {
+    const anchos = new Set([...medidas.matchAll(/--ancho-de-(?:telefono-grande|computadora):\s*([0-9.]+rem);/g)].map((m) => m[1] ?? ""));
+    assert.equal(anchos.size, 2);
+    const usados = [...estilos.matchAll(/@media[^{]*\(min-width:\s*([^)]+)\)/g)].map((m) => (m[1] ?? "").trim());
+    assert.ok(usados.length >= 2);
+    for (const ancho of usados) assert.ok(anchos.has(ancho), `@media (min-width: ${ancho}) no es una medida de medidas.css`);
+  });
+
+  it("la computadora no es un celular estirado: la navegación sube, la barra de abajo se va y aparece el lado (EX-08)", () => {
+    const computadora = /--ancho-de-computadora:\s*([0-9.]+rem);/.exec(medidas)?.[1] ?? "";
+    const inicio = estilos.indexOf(`@media (min-width: ${computadora}) {`);
+    assert.ok(computadora !== "" && inicio >= 0, "falta el diseño para la computadora");
+    const bloque = estilos.slice(inicio, estilos.indexOf("\n}", inicio));
+    assert.match(bloque, /\.barra \{ display: none; \}/);
+    assert.match(bloque, /\.cabecera-nav \{ display: flex;/);
+    assert.match(bloque, /\.cuerpo\.con-lado \{ display: grid;/);
+    assert.match(bloque, /\.al-lado \{ display: flex;/);
+    // Fuera de ese ancho, la columna no se encierra en el ancho de un celular: crece sola hasta el corte.
+    assert.doesNotMatch(estilos, /max-width: var\(--ancho-de-la-columna\);\s*margin: 0 auto;\s*min-height/);
+    assert.doesNotMatch(estilos.slice(0, estilos.indexOf("@media")), /\.app \{[^}]*max-width/);
+    // Y en el celular la navegación va abajo y la de la cabecera no se ve: una sola a la vez.
+    assert.match(estilos, /\n\.cabecera-nav \{ display: none; \}/);
+    assert.match(estilos, /\n\.barra \{ position: fixed;/);
+  });
+
+  it("la cabecera no se desborda con la letra o el zoom del teléfono aumentados: «Preguntar» baja de fila", () => {
+    assert.match(estilos, /\n\.cabecera-in \{ display: flex; flex-wrap: wrap;/);
+    assert.match(estilos, /\n\.logo \{[^}]*min-width: 0;/);
+  });
+
+  it("la cabecera es cobalto por sus papeles, con el logo para fondo oscuro, sin el claro", () => {
+    for (const { nombre, html } of reales) {
+      assert.ok(html.includes('<header class="cabecera" data-tema="oscuro">'), nombre);
+      assert.ok(html.includes('src="/marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg"'), nombre);
+      assert.ok(!html.includes("coddvisor-logotipo-horizontal.svg"), nombre);
+    }
+  });
+
+  it("el sello: en la lista y en el hilo, solo lo que sale de una guía verificada y al día; lo sellado no dice la hora", () => {
+    const inicio = reales.find((p) => p.nombre === "inicio")?.html ?? "";
+    const tarjetas = inicio.split('<a class="hilo" ').slice(1);
+    const deLa = (n: number): string => tarjetas.find((t) => t.includes(`href="/hilo/${id(n)}"`)) ?? "";
+    const SELLO = decirClave("comunidad.hilo.sello");
+    const EQUIPO = decirClave("comunidad.firma.equipo");
+    // La del equipo, de una guía verificada: sello, filete del equipo, el gato con el nombre del equipo, y el día en vez de la hora.
+    assert.ok(deLa(2).includes(SELLO) && deLa(2).includes('class="hilo-respuesta del-equipo"') && deLa(2).includes(`alt="${EQUIPO}"`));
+    assert.ok(deLa(2).includes("Verificada el 21 de noviembre de 2026") && !deLa(2).includes("Hace "));
+    // Para revisar (la guía se verificó después) y lo de una persona: sin sello y con su hora.
+    for (const n of [4, 1]) assert.ok(!deLa(n).includes(SELLO) && deLa(n).includes("Hace 3 horas") && !deLa(n).includes("Verificada el"), String(n));
+    assert.ok(deLa(1).includes('class="hilo-respuesta"') && !deLa(1).includes("del-equipo") && !deLa(1).includes('class="avatar"'));
+    // Sin respuesta en circulación, la tarjeta no inventa un adelanto.
+    assert.ok(!deLa(3).includes("hilo-respuesta"));
+    // Quien usa lector de pantalla oye la pregunta como nombre del enlace, y lo demás como su descripción.
+    assert.match(deLa(2), new RegExp(`^href="/hilo/${id(2)}" aria-labelledby="t-${id(2)}" aria-describedby="d-${id(2)}">`));
+    assert.ok(deLa(2).includes(`<span class="hilo-texto" id="t-${id(2)}">`) && deLa(2).includes(`<span class="hilo-resto" id="d-${id(2)}">`));
+    // En el hilo: la del equipo con su filete; con sus guías de ejemplo verificadas y al día, su sello.
+    const conGuias = (fuentes: readonly FuenteLeida[]): string => paginaDelHilo(c, {
+      ...hiloLeido,
+      respuestas: hiloLeido.respuestas.map((r) => (r.id === id(20) ? { ...r, procedencia: { origen: "contenido_inicial" as const, guia: null, verificadaEl: null, fuentes } } : r)),
+    }, firmas).seguro;
+    assert.match(conGuias([horasExtra]), /<article class="aporte elegida del-equipo">/);
+    assert.ok(conGuias([horasExtra]).includes(SELLO));
+    assert.ok(!conGuias([{ ...horasExtra, hayVersionNueva: true }]).includes(SELLO), "para revisar no lleva sello");
+    // Lo copiado de una guía del sitio no lleva sello: la base no guarda su verificación.
+    assert.ok(!(reales.find((p) => p.nombre === "un hilo")?.html ?? "").includes(SELLO));
+  });
+
+  it("en el hilo, la pregunta va primero, como título, y después quién la hizo", () => {
+    const h = reales.find((p) => p.nombre === "un hilo")?.html ?? "";
+    const titulo = h.indexOf('<h1 class="texto">');
+    assert.ok(titulo > 0 && titulo < h.indexOf('class="firma"'));
+  });
+
+  it("al lado, en la computadora, los temas vivos; en un espacio, el suyo marcado", () => {
+    const enCaja = reales.find((p) => p.nombre === "un espacio")?.html ?? "";
+    const lado = enCaja.slice(enCaja.indexOf('<aside class="al-lado">'));
+    assert.ok(lado.includes('href="/espacio/caja" aria-current="page"') && lado.includes('href="/espacio/planilla"'));
+    // En un hilo, su espacio se marca, pero no es la página actual.
+    const enElHilo = reales.find((p) => p.nombre === "un hilo")?.html ?? "";
+    assert.ok(enElHilo.includes('href="/espacio/marketing" aria-current="true"') && !enElHilo.includes('aria-current="page"'));
+    assert.ok(!lado.includes('href="/espacio/bodega"') && !lado.includes('href="/espacio/viejo"') && !lado.includes('href="/espacio/oportunidades"'));
+    for (const nombre of ["no existe", "error", "cerrada", "buscar, vacío", "espacios"]) {
+      assert.ok(!(reales.find((p) => p.nombre === nombre)?.html ?? "").includes("al-lado"), nombre);
+    }
   });
 });
