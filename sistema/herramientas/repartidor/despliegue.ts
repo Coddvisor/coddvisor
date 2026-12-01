@@ -736,7 +736,17 @@ export function revisarLoGuardado(primera: LoQueRespondio, segunda: LoQueRespond
       : ajenas.length > 0
         ? ` La memoria no guarda porque las páginas traen una cookie que pone Supabase (${nombres(ajenas)}), y el Worker que responde todavía no la quita. Si acaba de publicar el repartidor, espere un minuto y compruebe otra vez. Si sigue igual, el Worker publicado es anterior al que la quita: corra «Desplegar el repartidor».`
         : '';
-  const queHacer = enElNavegador
+  // Se decide por la marca de cada respuesta, no por su orden: si lo que no salió de
+  // lo guardado está bien y lo que salió trae un max-age mayor que 0, casi seguro es
+  // el «Browser Cache TTL» de la zona (medido el 30-nov-2026). El Worker nuevo
+  // vuelve a poner max-age=0 en lo guardado.
+  const salioDeLoGuardado = (r: LoQueRespondio): boolean => r.headers.get(ENCABEZADOS.guardada) === SALIO_DE_LO_GUARDADO;
+  const conMaxAge = (r: LoQueRespondio): boolean => Number(MAX_AGE.exec(r.headers.get('cache-control') ?? '')?.[1] ?? '0') > 0;
+  const guardadas = [primera, segunda].filter(salioDeLoGuardado);
+  const laZona = guardadas.some(conMaxAge) && [primera, segunda].filter((r) => !salioDeLoGuardado(r)).every(elNavegadorNoLaGuarda);
+  const queHacer = laZona
+    ? `Las páginas que salen de la memoria de ${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)} segundos le dicen al navegador que las guarde${guardadas.length === 2 ? ' (las dos pedidas salieron de la memoria)' : ''}: casi seguro es el «Browser Cache TTL» de la zona, que Cloudflare les pone. Lo que se retire seguiría a la vista para quien ya lo abrió. Si acaba de publicar el repartidor, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor»: la versión nueva lo corrige. Si después de publicarla sigue igual, siga el plan B del LEEME del repartidor («Lo que no está confirmado»).`
+    : enElNavegador
     ? `El navegador guardaría las páginas de la comunidad: lo que se retire seguiría a la vista para quien ya lo abrió. Avise.${porLasCookies === '' ? '' : ` Además:${porLasCookies}`}`
     : porLasCookies !== ''
       ? porLasCookies.trim()

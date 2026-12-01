@@ -389,6 +389,77 @@ describe("lo que se guarda", () => {
     assert.equal(m.guardado.guardadas.get(`https://${COMUNIDAD}/espacios`)?.headers.get(ENCABEZADOS.guardada), null);
   });
 
+  it("lo que sale de lo guardado le dice al navegador que no lo guarde, aunque Cloudflare lo devuelva con el «Browser Cache TTL» de la zona", async () => {
+    // Medido el 30-nov-2026 en lo que recibe el navegador: lo guardado llega con max-age=14400 (las 4 horas de la zona) y la primera, con max-age=0.
+    // Se supone que la zona lo pone en lo que devuelve cache.match (sin confirmar: lo confirma «Comprobar» después de publicar).
+    const conLaZona: Guardado & { guardadas: Map<string, Response> } = {
+      ...guardadoDePrueba(),
+      match: (p) => {
+        const guardada = conLaZona.guardadas.get(p.url);
+        if (guardada === undefined) return Promise.resolve(undefined);
+        const deCloudflare = guardada.clone();
+        const marcas = new Headers(deCloudflare.headers);
+        marcas.set("cache-control", "public, max-age=14400, s-maxage=60");
+        return Promise.resolve(new Response(deCloudflare.body, { status: deCloudflare.status, headers: marcas }));
+      },
+    };
+    const m = montar({ guardado: conLaZona });
+    const primera = await m.pedir("/espacios");
+    assert.equal(primera.headers.get("cache-control"), "public, max-age=0, s-maxage=60");
+    for (const metodo of ["GET", "HEAD"]) {
+      const r = await m.pedir("/espacios", { method: metodo });
+      assert.equal(r.headers.get(ENCABEZADOS.guardada), SALIO_DE_LO_GUARDADO, metodo);
+      assert.equal(r.headers.get("cache-control"), "public, max-age=0, s-maxage=60", metodo);
+    }
+    assert.equal(m.pedidos.length, 1);
+  });
+
+  it("lo que sale de lo guardado conserva el s-maxage con que se guardó, en 200, 404 y 410, y nunca más que el tope", async () => {
+    for (const estado of [200, 404, 410]) {
+      const zona = (sMaxAge: number): Guardado & { guardadas: Map<string, Response> } => {
+        const g: Guardado & { guardadas: Map<string, Response> } = {
+          ...guardadoDePrueba(),
+          match: (p) => {
+            const guardada = g.guardadas.get(p.url)?.clone();
+            if (guardada === undefined) return Promise.resolve(undefined);
+            const marcas = new Headers(guardada.headers);
+            marcas.set("cache-control", `public, max-age=14400, s-maxage=${String(sMaxAge)}`);
+            return Promise.resolve(new Response(guardada.body, { status: guardada.status, headers: marcas }));
+          },
+        };
+        return g;
+      };
+      const respuesta = (): Response => new Response("x", { status: estado, headers: { "content-type": "text/html", [ENCABEZADOS.tipo]: "html", "cache-control": "public, max-age=0, s-maxage=30" } });
+      const conTreinta = montar({ guardado: zona(30), respuesta });
+      await conTreinta.pedir("/espacios");
+      const r = await conTreinta.pedir("/espacios");
+      assert.equal(r.status, estado);
+      assert.equal(r.headers.get(ENCABEZADOS.guardada), SALIO_DE_LO_GUARDADO, String(estado));
+      assert.equal(r.headers.get("cache-control"), "public, max-age=0, s-maxage=30", String(estado));
+      // Si lo devuelto dijera más que el tope, sale con el tope.
+      const conSeiscientos = montar({ guardado: zona(600), respuesta });
+      await conSeiscientos.pedir("/espacios");
+      assert.equal((await conSeiscientos.pedir("/espacios")).headers.get("cache-control"), `public, max-age=0, s-maxage=${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)}`, String(estado));
+    }
+  });
+
+  it("lo que sale de lo guardado sin ninguna marca también sale con max-age=0, y con el tope de lo guardado", async () => {
+    const sinMarca: Guardado & { guardadas: Map<string, Response> } = {
+      ...guardadoDePrueba(),
+      match: (p) => {
+        const guardada = sinMarca.guardadas.get(p.url)?.clone();
+        if (guardada === undefined) return Promise.resolve(undefined);
+        const marcas = new Headers(guardada.headers);
+        marcas.delete("cache-control");
+        return Promise.resolve(new Response(guardada.body, { status: guardada.status, headers: marcas }));
+      },
+    };
+    const m = montar({ guardado: sinMarca });
+    await m.pedir("/espacios");
+    const r = await m.pedir("/espacios");
+    assert.equal(r.headers.get("cache-control"), `public, max-age=0, s-maxage=${String(LIMITES_DEL_REPARTIDOR.guardarComoMuchoS)}`);
+  });
+
   it("nunca más de 60 segundos, aunque la función pida más", async () => {
     const m = montar({ respuesta: () => new Response("x", { headers: { "cache-control": "public, max-age=0, s-maxage=600" } }) });
     await m.pedir("/espacios");
