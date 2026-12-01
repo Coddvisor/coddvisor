@@ -5,18 +5,24 @@
    Las comparten las pantallas de la oficina y, cuando llegue, la caja. */
 
 :root {
-  /* Letras. Space Grotesk si el equipo la tiene; si no, la del sistema (guía de marca). */
+  /* Letras. Space Grotesk si la página la declara (letras.css); si no, la del sistema (guía de marca). */
   --letra: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --letra-cifras: "Space Mono", ui-monospace, Menlo, monospace;
   --tamano-texto: 1.0625rem;      /* 17 px: se lee sin esfuerzo en un celular */
   --tamano-chico: 0.9375rem;      /* 15 px: notas y estados */
+  --tamano-rotulo: 0.75rem;       /* 12 px: rótulos en mayúsculas, en Space Mono, como los del sitio */
+  --tamano-destacado: 1.125rem;   /* 18 px: el título de una tarjeta */
   --tamano-subtitulo: 1.25rem;
   --tamano-titulo: 1.625rem;
   --interlineado: 1.5;
   --interlineado-titulo: 1.2;
+  --interlineado-lectura: 1.6;    /* un texto largo, como una respuesta: como la guía de marca */
   --peso-normal: 400;
   --peso-medio: 500;
+  --peso-titulo: 600;             /* los títulos de la marca: firmes sin gritar */
   --peso-fuerte: 700;
+  --separacion-titulo: -0.02em;   /* los títulos de la marca, con las letras juntas */
+  --separacion-rotulo: 0.08em;    /* los rótulos de la marca, con las letras separadas */
 
   /* Espacios: una escala, no valores sueltos */
   --espacio-1: 0.25rem;
@@ -33,7 +39,10 @@
   --radio-pildora: 999px;
   --linea: 1px;
   --linea-del-foco: 3px;
+  --filete: 4px;                  /* la línea gruesa: la respuesta del equipo y el borde tostado del botón principal */
   --icono: 1.25rem;
+  --avatar: 1.5rem;               /* el gato que firma lo del equipo */
+  --lineas-de-un-adelanto: 2;     /* cuánto se ve de una respuesta en una lista */
 
   /* Lo que se toca (EX-18): nada menos de 24 px, y las acciones 48 px */
   --toque: 48px;
@@ -44,4 +53,16 @@
 
   /* Celular primero: una columna que no pasa de este ancho */
   --ancho-de-la-columna: 28rem;
+
+  /* En la computadora: el marco de la página, la columna del lado y lo que se lee de corrido */
+  --ancho-del-escritorio: 72rem;
+  --ancho-del-lado: 16rem;
+  --ancho-de-la-lectura: 66ch;    /* una línea cómoda: unas 66 letras */
+
+  /* Los anchos donde cambia el diseño. Un @media no puede leer una medida, así que
+     la hoja de estilos escribe el mismo número, y una prueba exige que coincida:
+     desde --ancho-de-telefono-grande, lo de arriba va en una sola fila; desde
+     --ancho-de-computadora, la navegación sube a la cabecera y aparece el lado. */
+  --ancho-de-telefono-grande: 30rem;
+  --ancho-de-computadora: 60rem;
 }

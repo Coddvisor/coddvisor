@@ -3,7 +3,16 @@
    valor sale de una medida con nombre: los colores de marca/colores.css
    (papeles, nunca el valor) y lo demás de diseno/medidas.css. El modo oscuro
    no se escribe aquí: lo dan los mismos papeles (EX-17, EX-18).
-   Celular primero: una columna, como en el prototipo aprobado. */
+
+   «Cobalto arriba, papel claro abajo»: la cabecera es un bloque con
+   data-tema="oscuro", así toma los papeles oscuros de colores.css sin colores
+   nuevos, como la del sitio. Debajo, el contenido primero.
+
+   Celular primero. Dos anchos cambian el diseño, los de medidas.css (un @media
+   no puede leer una medida; una prueba exige que digan lo mismo):
+     30rem (--ancho-de-telefono-grande): el logo y «Comunidad» en una fila.
+     60rem (--ancho-de-computadora): la navegación sube a la cabecera, se va la
+     barra de abajo y aparece al lado la lista de los espacios (EX-08, dos densidades). */
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -11,27 +20,28 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--superficie);
+  background: var(--fondo);
   color: var(--tinta);
   font-family: var(--letra);
   font-size: var(--tamano-texto);
   font-weight: var(--peso-normal);
   line-height: var(--interlineado);
   overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
 }
 
 a { color: var(--enlace); }
 :focus-visible { outline: var(--linea-del-foco) solid var(--resalte); outline-offset: var(--linea); }
-h1, h2 { margin: 0; line-height: var(--interlineado-titulo); font-weight: var(--peso-fuerte); }
+h1, h2 { margin: 0; line-height: var(--interlineado-titulo); font-weight: var(--peso-titulo); letter-spacing: var(--separacion-titulo); text-wrap: balance; }
 h1 { font-size: var(--tamano-titulo); }
-h2 { font-size: var(--tamano-subtitulo); }
+h2 { font-size: var(--tamano-texto); }
 p { margin: 0; }
 
+/* Lo que solo oye quien usa lector de pantalla */
+.oculto { position: absolute !important; width: var(--linea); height: var(--linea); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 .app {
-  max-width: var(--ancho-de-la-columna);
-  margin: 0 auto;
   min-height: 100vh;
-  background: var(--fondo);
   display: flex;
   flex-direction: column;
   /* Lo de abajo no queda tapado por la barra. */
@@ -40,12 +50,38 @@ p { margin: 0; }
 
 .icono { width: var(--icono); height: var(--icono); flex: none; }
 
-/* La cabecera */
-.cabecera { background: var(--tarjeta); border-bottom: var(--linea) solid var(--borde); }
-.cabecera-in { display: flex; align-items: center; padding: var(--espacio-2) var(--espacio-4); }
-.logo { display: inline-flex; align-items: center; gap: var(--espacio-3); min-height: var(--toque); color: var(--tinta); text-decoration: none; }
+/* Un rótulo de la marca: chico, en mayúsculas y con las letras separadas */
+.rotulo, .hilo-espacio, .logo-seccion {
+  font-family: var(--letra-cifras);
+  font-size: var(--tamano-rotulo);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: var(--separacion-rotulo);
+  line-height: var(--interlineado-titulo);
+  text-transform: uppercase;
+  color: var(--resalte);
+}
+
+/* La cabecera: cobalto (data-tema="oscuro"), con el gato ámbar y el único botón ámbar */
+.cabecera { background: var(--tarjeta); color: var(--tinta); }
+.cabecera-in { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-3); padding: var(--espacio-2) var(--espacio-4); }
+.logo { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--espacio-1); min-height: var(--toque); color: var(--tinta); text-decoration: none; }
 .logo img { display: block; height: var(--espacio-5); width: auto; }
-.logo-seccion { font-family: var(--letra-cifras); font-size: var(--tamano-chico); font-weight: var(--peso-fuerte); color: var(--texto-3); text-transform: uppercase; }
+.cabecera-nav { display: none; }
+.cabecera-enlace {
+  min-height: var(--toque);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: 0 var(--espacio-3);
+  border-radius: var(--radio-pildora);
+  color: var(--texto-2);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+.cabecera-enlace[aria-current="page"] { background: var(--hielo); color: var(--tinta); }
+.boton-preguntar { flex: none; }
+/* Mientras solo se lee: cómo se pregunta hoy, en una línea, sin tapar el contenido */
+.cabecera-linea { padding: 0 var(--espacio-4) var(--espacio-3); color: var(--texto-2); font-size: var(--tamano-chico); line-height: var(--interlineado-titulo); }
 /* La franja de la marca: sus siete colores, en su orden. */
 .franja {
   height: var(--espacio-1);
@@ -54,30 +90,47 @@ p { margin: 0; }
     var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%);
 }
 
-/* La pantalla */
-.pantalla { display: flex; flex-direction: column; gap: var(--espacio-4); padding: var(--espacio-5) var(--espacio-4) var(--espacio-6); }
+/* El cuerpo: el contenido y, en la computadora, lo que va al lado */
+.cuerpo { flex: 1; width: 100%; }
+.pantalla { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; padding: var(--espacio-4) var(--espacio-4) var(--espacio-6); }
+.al-lado { display: none; }
 .encabezado { display: flex; flex-direction: column; gap: var(--espacio-2); }
 .bajada { color: var(--texto-2); }
 .nota { color: var(--texto-3); font-size: var(--tamano-chico); }
 .aviso { color: var(--aviso); background: var(--aviso-fondo); border-radius: var(--radio-chico); padding: var(--espacio-3); }
-.miga { display: flex; flex-wrap: wrap; gap: var(--espacio-3); font-size: var(--tamano-chico); }
-.miga-enlace { min-height: var(--toque); display: inline-flex; align-items: center; }
+
+/* La miga: de vuelta al espacio, como un rótulo con su flecha */
+.miga { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-4); margin-bottom: calc(-1 * var(--espacio-3)); }
+.miga-enlace {
+  min-height: var(--toque);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  font-family: var(--letra-cifras);
+  font-size: var(--tamano-rotulo);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: var(--separacion-rotulo);
+  text-transform: uppercase;
+  color: var(--enlace);
+  text-decoration: none;
+}
 
 /* Botones y enlaces que se tocan */
 .boton {
   min-height: var(--toque);
-  border-radius: var(--radio);
+  border-radius: var(--radio-pildora);
   border: 0;
   font: inherit;
   font-weight: var(--peso-fuerte);
-  padding: 0 var(--espacio-4);
+  padding: 0 var(--espacio-5);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
 }
-.boton-principal { background: var(--boton); color: var(--boton-texto); }
+/* El ámbar de la marca, con su borde tostado abajo, como el botón del sitio */
+.boton-principal { background: var(--boton); color: var(--boton-texto); box-shadow: inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado); }
 .boton-secundario { background: var(--boton-2); color: var(--boton-2-texto); }
 .boton-linea { background: transparent; color: var(--enlace); border: var(--linea) solid var(--borde-fuerte); }
 .boton-ancho { width: 100%; }
@@ -120,17 +173,17 @@ input[type="search"] {
   flex: 1;
   min-width: 0;
   min-height: var(--toque);
-  border-radius: var(--radio);
+  border-radius: var(--radio-pildora);
   border: var(--linea) solid var(--borde-fuerte);
   background: var(--tarjeta);
   color: var(--tinta);
   font: inherit;
-  padding: 0 var(--espacio-3);
+  padding: 0 var(--espacio-4);
 }
 /* El ejemplo del campo, con un papel medido: el del navegador suele quedar bajo 4,5 a 1. */
 input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
 
-/* Las tarjetas de una lista */
+/* Las tarjetas de una lista: de qué trata, si está respondida y si es confiable */
 .lista { display: flex; flex-direction: column; gap: var(--espacio-3); }
 .hilo {
   display: flex;
@@ -144,25 +197,62 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
   color: var(--tinta);
   text-decoration: none;
 }
-.hilo-espacio { font-family: var(--letra-cifras); font-size: var(--tamano-chico); font-weight: var(--peso-fuerte); color: var(--texto-3); text-transform: uppercase; }
-.hilo-texto { font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); line-height: var(--interlineado-titulo); }
-.hilo-meta { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-4); color: var(--texto-2); font-size: var(--tamano-chico); }
+.hilo-texto { font-size: var(--tamano-destacado); font-weight: var(--peso-titulo); letter-spacing: var(--separacion-titulo); line-height: var(--interlineado-titulo); }
+/* El comienzo de la respuesta: su sello si sale de una guía verificada y dos
+   líneas, con el filete azul si es del equipo, como en el hilo */
+.hilo-respuesta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  padding-left: var(--espacio-3);
+  border-left: var(--filete) solid var(--borde);
+  color: var(--texto-2);
+  font-size: var(--tamano-chico);
+}
+.hilo-respuesta.del-equipo { border-left-color: var(--resalte); }
+.hilo-respuesta .sello { padding: 0; background: transparent; }
+.hilo-adelanto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lineas-de-un-adelanto);
+  line-clamp: var(--lineas-de-un-adelanto);
+  overflow: hidden;
+}
+/* Quién preguntó y cómo va, en una sola fila que se parte si no cabe */
+.hilo-pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-3); color: var(--texto-2); font-size: var(--tamano-chico); }
+.hilo-pie .firma { margin-right: var(--espacio-1); }
 .marca-ejemplo {
   display: inline-flex;
-  font-size: var(--tamano-chico);
-  font-weight: var(--peso-fuerte);
-  padding: var(--espacio-1) var(--espacio-2);
+  font-size: var(--tamano-rotulo);
+  font-weight: var(--peso-titulo);
+  padding: 0 var(--espacio-2);
   border-radius: var(--radio-chico);
   background: var(--superficie);
   color: var(--texto-2);
   border: var(--linea) solid var(--borde);
 }
-.firma { display: flex; flex-direction: column; gap: var(--espacio-1); }
+/* Una firma, en una sola línea: el gato si es del equipo, el nombre y lo que dice de su negocio */
+.firma { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--espacio-2); }
+.firma b { font-weight: var(--peso-titulo); }
 .firma span { color: var(--texto-2); font-size: var(--tamano-chico); }
 .firma .cuando { color: var(--texto-3); }
-.cuando { font-family: var(--letra-cifras); }
+.cuando { font-variant-numeric: tabular-nums; }
+.avatar { width: var(--avatar); height: var(--avatar); flex: none; padding: var(--espacio-1); border-radius: var(--radio-pildora); background: var(--cobalto); }
+/* El sello de lo que sale de una guía verificada: ícono y texto, el adorno principal */
+.sello {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  padding: var(--espacio-1) var(--espacio-3) var(--espacio-1) var(--espacio-2);
+  border-radius: var(--radio-pildora);
+  background: var(--hielo);
+  color: var(--resalte);
+  font-size: var(--tamano-chico);
+  font-weight: var(--peso-titulo);
+  line-height: var(--interlineado-titulo);
+}
 
-/* Un hilo */
+/* Un hilo: la pregunta como título, y cada respuesta en su tarjeta */
 .aporte {
   display: flex;
   flex-direction: column;
@@ -172,9 +262,13 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
   background: var(--tarjeta);
   border: var(--linea) solid var(--borde);
 }
-.aporte.publicacion { border-color: var(--borde-fuerte); }
+.aporte.publicacion { padding: 0 0 var(--espacio-2); background: transparent; border: 0; border-radius: 0; }
 .aporte.elegida { border-color: var(--correcto); }
+/* La del equipo: su filete azul real. Nunca se confunde con la de una persona. */
+.aporte.del-equipo { border-left: var(--filete) solid var(--resalte); }
+.aporte-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); }
 .texto { white-space: pre-line; }
+p.texto { line-height: var(--interlineado-lectura); max-width: var(--ancho-de-la-lectura); }
 .elegida-rotulo {
   display: inline-flex;
   align-self: flex-start;
@@ -187,14 +281,15 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
   padding: var(--espacio-1) var(--espacio-3);
   border-radius: var(--radio-chico);
 }
-.origen { font-size: var(--tamano-chico); color: var(--texto-2); background: var(--superficie); border-radius: var(--radio-chico); padding: var(--espacio-3); }
+/* De dónde sale: la guía, con su libro */
+.origen { display: flex; align-items: flex-start; gap: var(--espacio-2); font-size: var(--tamano-chico); color: var(--texto-2); background: var(--superficie); border-radius: var(--radio-chico); padding: var(--espacio-3); }
+.origen .icono { color: var(--resalte); }
 /* La respuesta de ejemplo cuya guía se verificó después: el aviso va debajo de «Sale de», con la guía al día. */
 .aviso-vieja { font-size: var(--tamano-chico); margin-top: var(--espacio-2); }
 .aviso-vieja .enlace-en-el-texto { color: inherit; }
 .respuestas-2 { display: flex; flex-direction: column; gap: var(--espacio-3); margin-left: var(--espacio-3); padding-left: var(--espacio-3); border-left: var(--espacio-1) solid var(--borde); }
 .respuesta-2 { display: flex; flex-direction: column; gap: var(--espacio-2); }
 .caja { padding: var(--espacio-4); border-radius: var(--radio); background: var(--tarjeta); border: var(--linea) solid var(--borde); display: flex; flex-direction: column; gap: var(--espacio-2); }
-.caja-hielo { background: var(--hielo); border-color: transparent; }
 
 /* Los espacios */
 .indice { display: flex; flex-direction: column; gap: var(--espacio-2); }
@@ -211,7 +306,22 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
   text-decoration: none;
 }
 
-/* La barra de abajo */
+/* Al lado, en la computadora: los temas */
+.al-lado-lista { display: flex; flex-direction: column; }
+.al-lado-enlace {
+  min-height: var(--toque);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--espacio-3);
+  border-radius: var(--radio-chico);
+  color: var(--texto-2);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+.al-lado-enlace[aria-current="page"] { background: var(--hielo); color: var(--tinta); }
+.al-lado-todos { color: var(--enlace); }
+
+/* La barra de abajo, en el celular */
 .barra { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-top: var(--linea) solid var(--borde); }
 .barra-in { max-width: var(--ancho-de-la-columna); margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .barra-enlace {
@@ -240,3 +350,25 @@ input[type="search"]::placeholder { color: var(--texto-3); opacity: 1; }
 }
 .pie-enlaces { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-4); }
 .pie-enlace { min-height: var(--toque); display: inline-flex; align-items: center; gap: var(--espacio-2); color: var(--enlace); }
+
+/* Un teléfono grande: el logo y «Comunidad» caben en una fila */
+@media (min-width: 30rem) {
+  .logo { flex-direction: row; align-items: center; gap: var(--espacio-3); }
+}
+
+/* La computadora: navegación arriba, sin la barra del celular, y los espacios al lado */
+@media (min-width: 60rem) {
+  .app { padding-bottom: 0; }
+  .barra { display: none; }
+  .cabecera-in, .cabecera-linea, .cuerpo, .pie { width: 100%; max-width: var(--ancho-del-escritorio); margin-left: auto; margin-right: auto; }
+  .cabecera-in { padding: var(--espacio-3) var(--espacio-5); }
+  .cabecera-nav { display: flex; gap: var(--espacio-1); margin-left: var(--espacio-5); margin-right: auto; }
+  .cabecera-linea { padding: 0 var(--espacio-5) var(--espacio-3); }
+  .cuerpo { padding: var(--espacio-6) var(--espacio-5) var(--espacio-7); }
+  .pantalla { padding: 0; }
+  .cuerpo.con-lado { display: grid; grid-template-columns: minmax(0, 1fr) var(--ancho-del-lado); gap: var(--espacio-7); align-items: start; }
+  .al-lado { display: flex; flex-direction: column; gap: var(--espacio-2); position: sticky; top: var(--espacio-5); }
+  .hilo-texto { font-size: var(--tamano-subtitulo); }
+  .indice { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--ancho-del-lado), 1fr)); }
+  .pie { padding: var(--espacio-5); }
+}

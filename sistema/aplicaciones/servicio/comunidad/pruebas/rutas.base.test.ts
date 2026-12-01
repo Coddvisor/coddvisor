@@ -93,7 +93,7 @@ describe("con la comunidad abierta", () => {
   it("lo publicado en un espacio de región sale con su nombre y su miga, y la miga lleva a una página que existe", async () => {
     const enLaRegion = await m.comunidad.publicar(rosa, { espacio: "arequipa", texto: "¿Alguien conoce un proveedor de abarrotes en Arequipa?" });
     const html = await texto(await m.pedir(`/hilo/${enLaRegion}`));
-    assert.ok(html.includes('<a class="miga-enlace" href="/espacio/arequipa">Arequipa</a>'));
+    assert.match(html, /<a class="miga-enlace" href="\/espacio\/arequipa"><svg\b[^]*?<\/svg><span>Arequipa<\/span><\/a>/);
     assert.ok((await texto(await m.pedir("/?vista=nuevo"))).includes("Arequipa"));
     await m.comunidad.retirar(rosa, enLaRegion);
   });

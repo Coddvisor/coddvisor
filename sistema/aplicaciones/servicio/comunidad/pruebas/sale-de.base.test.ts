@@ -28,7 +28,8 @@ const verificar = async (guia: string, dia: string): Promise<void> => {
   });
 };
 const pagina = async (id: string): Promise<string> => await (await m.pedir(`/hilo/${id}`)).text();
-const saleDe = (html: string): string => /<p class="origen">(Sale de: .*?)<\/p>/s.exec(html)?.[1] ?? "";
+// «Sale de» va después del libro, en su propia línea de texto.
+const saleDe = (html: string): string => /<p class="origen"><svg\b.*?<\/svg><span>(Sale de: .*?)<\/span><\/p>/s.exec(html)?.[1] ?? "";
 const aviso = (html: string): string | null => /<p class="aviso aviso-vieja">(.*?)<\/p>/s.exec(html)?.[1] ?? null;
 
 before(async () => { m = await montarLaComunidad(); });
