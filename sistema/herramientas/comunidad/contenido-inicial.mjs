@@ -89,37 +89,61 @@ export function leerPregunta(bloque) {
   const rubro = /Rubro: ([^.]+)\./.exec(c[1])?.[1] ?? null;
   const saleDe = cuerpo.filter((p) => p.startsWith('Sale de:'));
   if (saleDe.length !== 1) throw new Error(`${codigo}: tiene ${saleDe.length} párrafos «Sale de»; va uno.`);
+  // «Sale de» cierra la pregunta: un párrafo que lo sigue (una nota, la presentación de otro
+  // tema) se publicaría en medio de la respuesta. Solo «Por revisar» puede ir después.
+  const despues = cuerpo.slice(cuerpo.indexOf(saleDe[0]) + 1).find((p) => !p.startsWith(POR_REVISAR));
+  if (despues !== undefined) throw new Error(`${codigo}: después de «Sale de» sigue un párrafo, que se publicaría con la respuesta: «${despues.slice(0, 60)}».`);
   const crudos = cuerpo.filter((p) => !p.startsWith('Sale de:') && !p.startsWith(POR_REVISAR));
   for (const p of crudos) {
     const linea = p.split('\n').find((l, i) => MARCA_AL_EMPEZAR.test(l) || (i === 0 && NUMERO_AL_EMPEZAR.test(l)) || /^\s*[|#]/.test(l));
     if (linea !== undefined) throw new Error(`${codigo}: la respuesta trae una lista, una cita o una tabla, que la comunidad mostraría tal cual: «${linea.trim().slice(0, 60)}». Escríbala en prosa.`);
   }
   const respuesta = crudos.map(unaLinea);
-  for (const p of respuesta) {
-    if (/\]\(|\*/.test(p)) throw new Error(`${codigo}: un párrafo de la respuesta trae un enlace o una marca del documento: «${p.slice(0, 60)}».`);
-  }
   if (respuesta.length === 0) throw new Error(`${codigo}: no tiene respuesta.`);
   const { fuentes, normas } = leerSaleDe(saleDe[0], codigo);
+  const texto = [...respuesta, ...(normas ? [normas] : [])].join('\n\n');
+  // Lo que se publica es texto simple: un enlace, un título, un código, una cursiva, un
+  // tachado, una tabla o un comentario oculto del documento se verían tal cual, en
+  // cualquier parte del texto. También en las normas de «Sale de»: ahí se coló, el
+  // 29-nov-2026, el título del tema siguiente.
+  for (const [donde, t] of [['la pregunta', m[3]], ['la respuesta', texto]]) {
+    const marca = /\]\(|[#`*_~<>[\]\\|]/.exec(t);
+    if (marca !== null) {
+      throw new Error(`${codigo}: ${donde} trae una marca del documento («${marca[0]}»), que la comunidad mostraría tal cual: «${t.slice(Math.max(0, marca.index - 30), marca.index + 30)}».`);
+    }
+  }
   return {
     codigo,
     tema: m[1],
     rubro,
     pregunta: m[3],
-    respuesta: [...respuesta, ...(normas ? [normas] : [])].join('\n\n'),
+    respuesta: texto,
     fuentes,
     porRevisar: cuerpo.some((p) => p.startsWith(POR_REVISAR)),
   };
 }
 
 // Todas, desde «## Las preguntas, por tema» hasta la sección siguiente. Cada
-// pregunta termina donde empieza la otra o el tema siguiente.
+// pregunta termina donde empieza la otra o el tema siguiente, y va bajo el título
+// de su tema: si un título se pierde (por ejemplo, pegado al párrafo de antes),
+// sus preguntas quedan bajo el tema anterior, y eso falla en vez de publicarse.
 export function leerContenido(texto) {
   const inicio = texto.indexOf('\n## Las preguntas, por tema');
   const fin = texto.indexOf('\n## ', inicio + 1);
   if (inicio < 0 || fin < 0) throw new Error('El documento no tiene «## Las preguntas, por tema».');
-  const seccion = texto.slice(inicio, fin);
-  const bloques = seccion.split(/\n#### /).slice(1).map((b) => b.split(/\n### /)[0]);
-  const preguntas = bloques.map(leerPregunta);
+  const [antes, ...temas] = texto.slice(inicio, fin).split(/\n### /);
+  if (antes.includes('\n#### ')) throw new Error('Hay una pregunta antes del primer tema: va bajo el título de su tema.');
+  const preguntas = [];
+  for (const tema of temas) {
+    const titulo = tema.split('\n')[0];
+    const t = /\(`([a-z]+)`\)\s*$/.exec(titulo);
+    if (t === null) throw new Error(`«### ${titulo}»: el título de un tema termina con su código, como «(\`caja\`)».`);
+    for (const bloque of tema.split(/\n#### /).slice(1)) {
+      const p = leerPregunta(bloque);
+      if (p.tema !== t[1]) throw new Error(`${p.codigo}: está bajo el tema «${t[1]}». Falta el título de su tema, o quedó pegado a otro párrafo.`);
+      preguntas.push(p);
+    }
+  }
   const vistos = new Set();
   for (const p of preguntas) {
     if (vistos.has(p.codigo)) throw new Error(`${p.codigo}: el código se repite.`);

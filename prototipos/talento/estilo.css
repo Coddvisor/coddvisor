@@ -445,6 +445,12 @@ select {
 .archivo-cv > .icono { width: 22px; height: 22px; color: var(--ambar-tostado); }
 .archivo-cv > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .archivo-cv strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boton-icono { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--toque); height: var(--toque); border-radius: var(--radio-pildora); border: var(--linea) solid var(--borde-fuerte); background: var(--tarjeta); color: var(--enlace); cursor: pointer; padding: 0; }
+.boton-icono:hover { background: var(--superficie); }
+.boton-icono .icono { width: 20px; height: 20px; }
+dialog:has(.dialogo-cv) { width: min(56rem, calc(100% - var(--espacio-5))); max-width: none; }
+.dialogo-cv .fila { margin-top: var(--espacio-3); }
+.visor-cv.visor-grande { height: min(70vh, 40rem); }
 .visor-cv { display: block; width: 100%; height: 34rem; border: var(--linea) solid var(--borde); border-radius: 14px; background: var(--superficie); margin-top: var(--espacio-3); }
 /* El CV armado con el perfil: una hoja blanca, como un documento. Fija en blanco y tinta también en modo oscuro. */
 .hoja-cv { background: var(--blanco); color: var(--cobalto); border: var(--linea) solid var(--borde); border-radius: 6px; padding: var(--espacio-5); box-shadow: var(--sombra-tarjeta); font-size: var(--tamano-chico); }
@@ -510,6 +516,34 @@ input[type=range][data-calculadora]:focus-visible::-webkit-slider-thumb { box-sh
 details.nota summary { cursor: pointer; }
 details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); }
 
+/* Perfil: lo opcional va plegado y las filas de trabajos anteriores se acomodan al ancho. */
+.plegable > summary { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--toque); cursor: pointer; font-weight: var(--peso-fuerte); list-style: none; }
+.plegable > summary::-webkit-details-marker { display: none; }
+.plegable[open] > summary { margin-bottom: var(--espacio-3); }
+.fila-exp { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--espacio-2); align-items: center; margin-bottom: var(--espacio-3); padding-bottom: var(--espacio-3); border-bottom: var(--linea) solid var(--borde); }
+.fila-exp > select:first-child { grid-column: 1 / -1; }
+@media (max-width: 40rem) { .fila-exp { grid-template-columns: 1fr auto; } .fila-exp > select:first-child { grid-column: 1 / -1; } }
+
+/* Documentos y certificados: cada uno con sus íconos de ver y descargar, como el CV. */
+.doc-fila { margin-bottom: var(--espacio-3); padding-bottom: var(--espacio-3); border-bottom: var(--linea) solid var(--borde); }
+.doc-fila .archivo-cv { margin-top: 0; }
+.doc-campos { margin-top: var(--espacio-2); }
+.boton-archivo { position: relative; cursor: pointer; }
+.boton-archivo:focus-within { outline: 3px solid var(--resalte); outline-offset: 2px; }
+.visor-doc { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 14px; border: var(--linea) solid var(--borde); }
+
+/* Postular: lo que se envía, con casilla, vista previa y un resumen. */
+.envio-bloque .envio-sub { font-size: 1rem; margin: var(--espacio-4) 0 var(--espacio-2); display: flex; align-items: center; gap: var(--espacio-2); }
+.archivo-cv.envio { transition: border-color .15s, background-color .15s; }
+.archivo-cv.envio + .archivo-cv.envio { margin-top: var(--espacio-2); }
+.envio-check { width: 24px; height: 24px; flex: none; accent-color: var(--azul-real); cursor: pointer; margin: 0; }
+.archivo-cv.envio:has(.envio-check:checked) { border-color: var(--azul-real); background: var(--hielo); }
+.envio-vacio { margin: 0; padding: var(--espacio-3) var(--espacio-4); border: var(--linea) dashed var(--borde-fuerte); border-radius: 14px; }
+.resumen-envio { margin-top: var(--espacio-4); padding: var(--espacio-3) var(--espacio-4); border-radius: 14px; background: var(--hielo); border: var(--linea) solid var(--borde); }
+.resumen-envio ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); }
+.resumen-envio li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
+.resumen-envio li .icono { flex: none; margin-top: 3px; color: var(--azul-real); }
+
 /* Mi negocio: el mapa de la zona, la tabla de quién ve qué y el cuidado de una casa */
 .mapa { width: 100%; height: auto; display: block; border-radius: 12px; }
 .mapa-fondo { fill: var(--superficie); }
@@ -528,3 +562,40 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .tabla-ve-fila > span:not(:first-child) { text-align: center; }
 .ve-si { color: var(--correcto); }
 .ve-no { color: var(--texto-3); }
+
+/* Valoración: las respuestas como lista de pregunta y respuesta */
+.respuestas { margin: var(--espacio-2) 0; display: grid; gap: 0; }
+.respuestas > div { display: flex; justify-content: space-between; gap: var(--espacio-3); padding: var(--espacio-2) 0; border-top: 1px solid var(--borde); }
+.respuestas dt { color: var(--texto-2); }
+.respuestas dd { margin: 0; font-weight: 600; text-align: right; flex: none; }
+
+/* La campana de avisos y su página */
+.campana { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--toque); min-height: var(--toque); color: var(--texto-2); border-radius: var(--radio-chico); text-decoration: none; }
+.campana:hover { color: var(--tinta); background: var(--superficie); }
+.campana .icono { width: 1.35em; height: 1.35em; }
+.campana-cifra { position: absolute; top: 4px; right: 2px; min-width: 1.3em; height: 1.3em; padding: 0 .3em; border-radius: 999px; background: var(--error); color: var(--blanco); font-size: .72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.aviso-item { display: flex; gap: var(--espacio-3); align-items: center; padding: var(--espacio-3) var(--espacio-4); border: 1px solid var(--borde); border-radius: 14px; background: var(--tarjeta); text-decoration: none; color: var(--tinta); }
+.aviso-item:hover { border-color: var(--borde-fuerte); }
+.aviso-item.accion { border-left: 4px solid var(--grafico-hoy); }
+.aviso-cuerpo { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.aviso-punto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
+.aviso-item.nuevo .aviso-punto, .aviso-item.accion .aviso-punto { background: var(--grafico-hoy); }
+.correo-ejemplo { border: 1px dashed var(--borde-fuerte); border-radius: 12px; padding: var(--espacio-3); margin: var(--espacio-2) 0; }
+.correo-ejemplo p { margin: 0 0 var(--espacio-2); }
+
+/* Planes, pagos y equipo */
+.tabla-datos-caja { overflow-x: auto; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
+.tabla-datos { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabla-datos th, .tabla-datos td { padding: var(--espacio-3) var(--espacio-3); text-align: left; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.tabla-datos th { font-size: .78rem; color: var(--texto-3); background: var(--superficie); }
+.tabla-datos tr:last-child td { border-bottom: 0; }
+.tabla-datos .der { text-align: right; white-space: nowrap; }
+.tabla-datos .centro { text-align: center; }
+.tabla-datos td.actual, .tabla-datos th.actual { background: var(--superficie); }
+.fila-equipo { padding: var(--espacio-3) 0; border-top: 1px solid var(--borde); align-items: center; }
+@media (max-width: 640px) {
+  .tabla-datos:not(.tabla-planes) thead { display: none; }
+  .tabla-datos:not(.tabla-planes) tr { display: block; border-bottom: 1px solid var(--borde); padding: var(--espacio-2) 0; }
+  .tabla-datos:not(.tabla-planes) td { display: flex; justify-content: space-between; gap: var(--espacio-3); border: 0; padding: var(--espacio-1) var(--espacio-3); text-align: right; }
+  .tabla-datos:not(.tabla-planes) td::before { content: attr(data-rotulo); color: var(--texto-3); text-align: left; flex: none; }
+}

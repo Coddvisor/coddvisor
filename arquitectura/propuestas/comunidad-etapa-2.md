@@ -1019,6 +1019,9 @@ hecho. Si no responde, queda así.
   Si no responde: la tercera solicitud no deja publicar con perfil en un
   espacio de rubro o de región hasta que usted elija, y las páginas siguen
   callando por persona.
+  (1-dic-2026: la fundadora eligió un camino propio. La persona elige si
+  publica con su nombre o sin él, con un aviso si con su nombre queda
+  reconocible. Ver [comunidad-etapa-4.md](comunidad-etapa-4.md), decisión 5.)
 - **i. El índice de los espacios** muestra los temas y los rubros, como el
   prototipo. La puerta deja publicar en una región y en «Oportunidades», y esas
   páginas existen y tienen su nombre, pero el índice no las muestra. Mostrarlas

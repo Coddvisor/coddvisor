@@ -368,7 +368,9 @@ de sus funciones. Toca solo las tablas de su lista cerrada (`permisosPorTabla`):
 las comunes, sus siete tablas reservadas del plano de control, y para leer los
 catálogos con que comprueba lo que recibe. Ninguna tabla de un negocio, y del
 resto del plano de control nada: de una cuenta solo sabe si está activa, por
-`identidad.cuenta_activa`.
+`identidad.cuenta_activa`, y, desde la etapa 3, su dirección de correo en el
+momento de mandar el correo del día, por `identidad.correo_para_la_comunidad`,
+que solo llama `comunidad.tomar_correos`.
 Con `SELECT` sobre `control.cuenta`, que la propuesta pedía para leer su estado,
 leería también todos los correos: los permisos se dan por tabla.
 
@@ -514,7 +516,7 @@ pregunta copiada de una guía, que va en el tema de esa guía, y
   del 29-nov-2026, migración `20261129230000`, pendiente de la aprobación de la
   fundadora.) `comunidad.texto_retirado` rechaza el texto de lo copiado de una
   guía, y el de un aporte que todavía no existe, venga de la puerta que venga
-  (CV334, migración `20261130120000`): una
+  (CV334, migración `20261201010000`): una
   pieza nueva que quiera guardarlo, como archivar lo oculto en la etapa 4,
   tiene que cambiar esa regla a la vista. Y un barrido de toda la base busca el
   nombre, el DNI y el texto de la persona en cada tabla después de copiar,
@@ -530,11 +532,50 @@ pregunta copiada de una guía, que va en el tema de esa guía, y
 - **La búsqueda usa la configuración del país** (`comunidad.busqueda_por_pais`;
   el Perú, en español), guardada en cada aporte, sin tildes ni mayúsculas.
 - **Todo aporte nace por `comunidad.al_nacer_un_aporte`, y toda elección pasa
-  por `comunidad.poner_eleccion`**: ahí la etapa 3 suma los avisos.
+  por `comunidad.poner_eleccion`.** Los avisos de la etapa 3 no se escriben ahí:
+  se cuentan al leer, y ninguna de las dos cambia por ellos. Cada respuesta nace
+  con su número en el hilo, que le pone un disparador de la tabla
+  (`comunidad.numerar_en_el_hilo`) con las filas del hilo trabadas.
 - **Las proyecciones** (`comunidad.hilo`, `comunidad.conteo_de_aporte` y la
   marca en el hilo) se mueven en la misma transacción que la respuesta, la marca
   o el retiro, y `comunidad.reconstruir_hilos` las rehace desde los aportes y las
   marcas.
+
+**Seguir y los avisos, desde la etapa 3**
+([comunidad-etapa-3.md](../propuestas/comunidad-etapa-3.md), secciones 3 a 12).
+Los avisos no se escriben: se cuentan al leer. Cada persona guarda solo lo que
+sigue y hasta qué número lo vio, en `comunidad.seguimiento`, de clase
+`control`, por el número al azar de sus marcas; lo propio (las preguntas de sus
+500 aportes firmados más recientes) se sigue solo, sin fila. Publicar y
+responder no tocan ninguna tabla de esta etapa. Lo visto de lo sin firma va en
+`comunidad.visto_sin_firma`, sin cuenta, y solo con la llave. El correo del día
+guarda a quién y cuándo, nunca qué ni la dirección: `comunidad.correo_del_dia`,
+`comunidad.corrida_del_correo`, `comunidad.envio_de_correo` y las pruebas del
+consentimiento en `comunidad.consentimiento_de_correo`, que solo se anexa.
+Todo lo que enciende algo (seguir, pedir el correo) falla con el país cerrado
+para escribir (CV322); dejar de seguir y apagar el correo no fallan nunca.
+
+| Puerta | Qué hace | Propósito firmado |
+|---|---|---|
+| `seguir` | Sigue o deja de seguir una pregunta, un espacio o a quien escribió un aporte, con el estado que se quiere. A una persona, solo desde algo que las páginas firman con su nombre (`comunidad.firma_a_la_vista`, la única regla). Tope de 200 personas y 500 preguntas a mano (CV335) | `comunidad_seguir` |
+| `ya_lo_vi` | Hasta qué número vio una pregunta que sigue o escribió con su firma, o que vio los avisos de sus espacios. Lo que solo leyó no deja fila | `comunidad_ya_lo_vi` |
+| `mis_seguimientos`, `lo_que_sigo`, `mis_avisos`, `mi_correo` | Solo leen. De una persona dan el id de su fila y un aporte suyo, nunca el id de su perfil. No leen lo sin firma | Uno por puerta |
+| `novedades_sin_firma`, `ya_vi_lo_sin_firma` | Con la llave y la misma cuenta: cuántas respuestas nuevas tiene lo suyo sin firma, y hasta dónde lo vio. Solo lo no bloqueado. Van solas, y nunca en una transacción donde corrió una puerta de la cuenta (CV324) | Uno por puerta |
+| `poner_correo`, `apagar_correo_por_enlace` | Piden o apagan el correo, y anexan la prueba. El enlace solo apaga y no pide entrar | Uno por puerta |
+| `armar_el_resumen`, `tomar_correos`, `anotar_correo`, `casos_del_correo`, `anotar_aviso` | El correo del día: una sola copia arma, una sola toma a la vez, con la ficha de su toma, y el aviso a la fundadora. Van solas | Uno por puerta |
+
+Lo que traba cada una, para no esperarse en círculo con la tanda (que traba lo
+sin firma primero): `seguir`, `ya_lo_vi` y `poner_correo`, su fila de
+participante y después su fila de seguimiento o su prueba; las que solo leen,
+nada; `ya_vi_lo_sin_firma`, solo su fila de lo visto, y es la única que escribe
+por una persona sin trabar antes su fila de participante, porque la tanda traba
+lo sin firma primero (su clave foránea toma el candado más suave, que convive
+con el de la tanda); `apagar_correo_por_enlace`, participante y después los
+correos de esa persona; `armar_el_resumen`, un candado de aviso del país y del
+día que intenta sin esperar, y después la fila de la corrida (saltar solo la
+fila no alcanzaba: crearla espera a la otra copia que la está creando); `tomar_correos`, la fila del envío y después los correos,
+saltando los trabados, y nunca participante; `anotar_correo`, el correo (y antes
+la fila del envío si se acabó el cupo); `anotar_aviso`, la fila del envío.
 
 **La descripción se achica sola.** Se muestra el primer escalón de
 `comunidad.escalon`, por orden, cuya combinación comparten al menos
@@ -706,7 +747,15 @@ no pueden saltarse la seguridad por fila. Además:
   y sus conteos, y para leer los roles y los países, con que comprueba los
   códigos de un perfil; de la fila común del perfil ya solo inserta, y la
   proyección vieja ya no la escribe. (Cambio del 28-nov-2026, decisión g de la
-  etapa 2; lo aprueba la fundadora.)
+  etapa 2; lo aprueba la fundadora.) Desde la etapa 3 suma seis reservadas: lo
+  que sigue cada persona, lo visto de lo sin firma, las pruebas del
+  consentimiento del correo (que solo anexa), los correos del día, su corrida y
+  el envío. Del plano de control fuera de lo suyo sigue sin nada: de una cuenta,
+  si está activa y su dirección, por las dos funciones de identidad. Solo
+  `comunidad.tomar_correos` pide la dirección; ninguna función de la comunidad
+  arma SQL en texto, y ninguna columna de su esquema guarda un correo: lo revisa
+  el verificador (`correoDeLaComunidad`). (Cambio aprobado con la propuesta de la
+  etapa 3, #143 y #180; lo vuelve a ver la fundadora en esta solicitud.)
 - Los permisos se dan por tabla, nunca por columna.
 - Ningún rol de la aplicación es dueño de una tabla ni crea objetos.
 - La aplicación no crea tablas temporales.
@@ -982,7 +1031,12 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Mover en tandas los totales de «Me sirvió», las elecciones y los retiros firmados, para que su fila no diga a qué hora actuó cada quien. Hoy se mueven al momento | Etapa 4 de la comunidad |
 | Que la descripción de lo firmado (`comunidad.descripcion_de`, etapa 1) se muestre con un escalón fijo, como el caso de lo sin firma | Su propia solicitud (revisión de la primera solicitud de la etapa 2) |
 | Comprobar que ni la base ni el servicio guardan en sus registros los datos que reciben las puertas de la comunidad (los textos y las llaves de lo sin firma) | Segunda solicitud de la etapa 2 de la comunidad |
-| Recuperar el enlace de lo sin firma por correo, y reclamar una pregunta de una guía | Etapa 3 de la comunidad, con los avisos |
+| Las pantallas de seguir, «Lo que sigo», los avisos, «Avisos por correo» y la página de baja, y que las páginas firmen con `comunidad.firma_a_la_vista`, la misma regla de «Lo que sigo» | Segunda solicitud de la etapa 3 |
+| La pieza que manda el correo del día, la baja de un toque sin el freno por IP y la línea del panel del equipo. Las puertas de la base ya existen y nada las llama | Tercera solicitud de la etapa 3, después de que la fundadora cree el servicio de correo |
+| Seguir en la comunidad la pregunta que alguien hizo en una guía (`/guia/<id>`), y retirarla desde el sitio. Reclamarla es seguirla desde la cuenta (decisión 3 de la etapa 3) | Cuarta solicitud de la etapa 3, y que la copia de las guías también retire |
+| Cuánto se guardan los correos del día y las pruebas del consentimiento, y qué pasa con ellos al olvidar a la persona. Olvidar cambia su número del correo y no borra ninguna fila | El abogado, antes de abrir para escribir, y el primer trabajo de fondo |
+| Anotar los rebotes y las quejas que avisa el servicio de correo | Cuando pase de 1 000 correos al día, o antes de cambiar a un servicio que lo pida |
+| Recuperar por la cuenta el enlace de lo sin firma: no se hace (decisión 5 de la etapa 3). Ninguna puerta dice qué publicó sin firma una cuenta | — |
 | Que la comunidad se entere cuando una cuenta se cierra: hoy su perfil sigue vivo hasta que el servicio lo archive u olvide. La identidad no usa a la comunidad, así que lo hará un trabajo que lea las cuentas cerradas | La puerta que cierre una cuenta (decisión 9 de identidad) y el primer trabajo de fondo (decisión 7) |
 | El trabajo que compara la proyección de la descripción con los perfiles. Hoy `comunidad.reconstruir_conteo` la rehace, y la corre quien migra | Primer trabajo de fondo (decisión 7) |
 | El botón «Entrar a la comunidad» y su ruta, que piden la prueba de que es una persona y gastan sus propios cupos (topes como filas de `identidad.tope_de_cupo`) antes de `identidad.permitir_alta_en_la_comunidad`. Y que abrir un negocio le pida a una cuenta nacida en la comunidad las mismas protecciones que «Abra su negocio» (comunidad-etapa-1.md: «Se rompe si...»); se prueba en el proyecto de pruebas | Etapa 2 de la comunidad |

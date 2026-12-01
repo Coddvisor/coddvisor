@@ -1144,7 +1144,7 @@ guías escriba en la comunidad.
   que respondieron otros sigue. (Cambió al construirse: la copia la saca con
   `comunidad.quitar_de_guia`, sin guardar su texto ni su firma, porque el
   original lo guarda el sitio (migración `20261129230000`). Y desde la
-  migración `20261130120000`, `comunidad.texto_retirado` rechaza lo copiado de
+  migración `20261201010000`, `comunidad.texto_retirado` rechaza lo copiado de
   una guía (CV334): `sacar_de_circulacion` sobre una pregunta de guía falla. La
   página dice «El Equipo Coddvisor la quitó».)
 - **Quien la seguía deja de tener novedades**: lo que salió de circulación no

@@ -584,7 +584,7 @@ seguir. Es uno de estos casos:
 | «dejó de responder a mitad» | La dirección respondió y después no | Compruebe otra vez en unos minutos; si vuelve a pasar, avise |
 | «la memoria no guarda porque las páginas traen una cookie que pone Supabase» | El Worker que responde es anterior al que quita la cookie de bots de Supabase (`__cf_bm`, `Domain=supabase.co`), o recién se está publicando | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor» |
 | «la memoria no guarda porque las páginas traen una cookie de esta dirección» | Una página igual para todos pone una cookie de Coddvisor: el Worker nunca guarda lo que pone una cookie, a propósito | Avise |
-| «le dicen al navegador que las guarde»: «Browser Cache TTL» | Las páginas que salen de la memoria llegan al navegador con las 4 horas que la zona pone por defecto. Lo que se retire seguiría a la vista para quien ya lo abrió | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor». Si después sigue igual, el plan B de «Lo que no está confirmado», abajo |
+| «le dicen al navegador que las guarde»: «Browser Cache TTL» | Las páginas que salen de la memoria llegan al navegador con las 4 horas que la zona pone por defecto. Lo que se retire seguiría a la vista para quien ya lo abrió | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor». Si después sigue igual, avise («Lo que no está confirmado», abajo, dice lo que se sabe) |
 | Cualquier otra cosa (el `HEAD`, la memoria, el aviso del freno, o el navegador cuando no es la zona) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
 
 El flujo comprueba la dirección con que se publicó el Worker: si
@@ -891,37 +891,35 @@ un cambio bueno, quizá con su secreto nuevo, sin que nadie lo mire.
   desde su archivo `.html`, como sirve `/entrar/segundo-paso`. Si no, quien lee
   vería el freno en JSON y el Worker lo anota en su registro. Lo comprueba
   «Comprobar» (paso 8.6).
-- **Que el «Browser Cache TTL» de la zona no vuelva a cambiar lo que sale de lo
-  guardado.** Medido el 30-nov-2026, con la comunidad abierta: la primera
-  respuesta salía con `max-age=0`, como la marca la función, y la que salía de
-  lo guardado (`cf-cache-status: HIT`), con `max-age=14400`, las 4 horas que la
-  zona `coddvisor.com` trae por defecto. La documentación de Cloudflare dice que
-  ese ajuste sube un `max-age` más bajo que él
-  (developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/set-browser-ttl/,
-  leída el 30-nov-2026). No dice si lo hace en lo que devuelve `cache.match` o
-  después de que responde el Worker. Como la primera respuesta, que también
-  devuelve el Worker, no cambia, el cambio está en lo que sale de lo guardado.
-  Por eso el Worker vuelve a poner `max-age=0` en todo lo que sale de lo
-  guardado (`deLoGuardado`). Lo comprueba «Comprobar» (paso 8.6). **Plan B**, si
-  después de publicar esa versión «Comprobar» sigue diciendo «Browser Cache
-  TTL»: una regla solo para la comunidad. En Cloudflare, `coddvisor.com` →
-  **Caching → Cache Rules → Create rule**:
-  - Nombre: `Comunidad: el navegador respeta lo que dice la página`.
-  - Cuándo: **Custom filter expression**, **Hostname** igual a
-    `comunidad.coddvisor.com`.
-  - Qué hace: **Eligible for cache**, y en **Browser TTL**, **Respect origin**.
-    No toque **Edge TTL**.
+- **Lo guardado y el navegador: confirmado el 1-dic-2026, salvo una medición.**
+  El 30-nov-2026, lo que salía de lo guardado llegaba al navegador con
+  `max-age=14400`, las 4 horas del «Browser Cache TTL» de la zona `coddvisor.com`.
+  Desde la #183, el Worker vuelve a poner `max-age=0` en todo lo que sale de lo
+  guardado (`deLoGuardado`). Con el Worker de `main` 2964449 (la #183 y la #185,
+  publicado por la corrida 46556953077), se midió el 1-dic-2026:
+  - `node herramientas/repartidor/comprobar.ts --comunidad https://comunidad.coddvisor.com`
+    pasa las 6 comprobaciones del paso 8.6, también «sale de lo guardado, y el
+    navegador no la guarda».
+  - `/espacios`, pedida dos veces: la segunda sale con `cf-cache-status: HIT`,
+    `x-coddvisor-guardada: si` y `public, max-age=0, s-maxage=60`.
+  - `/espacios` con un parámetro nuevo, que solo el Worker descarta de la llave de
+    lo guardado: sale de lo guardado y con `max-age=0`. La marca la pone el Worker,
+    y Cloudflare no la cambia después.
 
-  Esa regla toca solo `comunidad.coddvisor.com`. No cambian `www.coddvisor.com`
-  (Pages), `app.coddvisor.com` ni `talento.coddvisor.com`, que siguen con las 4
-  horas de la zona. No se recomienda cambiar el «Browser Cache TTL» de toda la
-  zona a «Respect Existing Headers»: cambiaría cuánto guardan los navegadores
-  esas tres direcciones, y eso no se probó. Tampoco está probado el plan B. La
-  documentación pone **Browser TTL** dentro de **Eligible for cache**
-  (developers.cloudflare.com/cache/how-to/cache-rules/settings/, leída el
-  30-nov-2026), y no dice si eso cambia algo más de lo que el Worker sirve en
-  esa dirección. Si se usa, corra «Comprobar» justo después; si algo de la
-  comunidad responde distinto, quite la regla.
+  **Lo que no se explica.** Un rato antes, la misma prueba con un parámetro nuevo
+  dio `max-age=14400`. Lo más probable es que respondiera todavía un Worker
+  anterior a la #183, pero no se puede confirmar: Cloudflare no dice en la
+  respuesta qué versión respondió. Si «Comprobar» vuelve a decir «Browser Cache
+  TTL» después de publicar el repartidor, espere unos minutos y compruebe otra vez.
+  Si sigue igual, avise: no hay un ajuste de la zona probado para esto.
+
+  **Lo que no sirve.** Una regla de caché solo para `comunidad.coddvisor.com`
+  (**Cache Rules**, **Browser TTL: Respect origin**), que la #183 dejaba como plan
+  B, probablemente no haría nada. Con un Worker, las Cache Rules se comparan con
+  los pedidos que hace el Worker (a `supabase.co`), no con el del visitante
+  (developers.cloudflare.com/cache/interaction-cloudflare-products/workers-cache-rules/,
+  leída el 1-dic-2026). Tampoco se cambia el «Browser Cache TTL» de toda la zona:
+  no hace falta, y tocaría también `www`, `app` y `talento`.
 - Que el enlace de límite de velocidad esté en el plan gratuito (ver «El freno
   por IP»).
 - Que «Workers Scripts: Edit» alcance para todo lo que hace `wrangler deploy`
