@@ -110,6 +110,24 @@ export const configuracion = {
     // tomó y hasta qué marca ya se copió todo. La aplicación no la lee: la toma y
     // la termina por sus puertas.
     'comunidad.copia_de_las_guias',
+    // Seguir y los avisos (etapa 3, comunidad-etapa-3.md, secciones 5, 6 y 11;
+    // cambio de BD-16 aprobado con la propuesta el 29-nov-2026). Lo que sigue cada
+    // persona, por el número de sus marcas: dice qué le preocupa de su negocio,
+    // como sus marcas. Si la aplicación lo leyera, sabría quién sigue a quién.
+    'comunidad.seguimiento',
+    // Hasta dónde vio la autora lo suyo sin firma: une esa publicación con quien
+    // la mira con su llave.
+    'comunidad.visto_sin_firma',
+    // Las pruebas del consentimiento del correo y cada correo del día, por el
+    // número del correo de la persona: dicen qué días tuvo novedades y llevan a
+    // su dirección.
+    'comunidad.consentimiento_de_correo',
+    'comunidad.correo_del_dia',
+    // El armado de cada país y día, y lo que es del envío por cada servicio de
+    // correo: ordenan el armado y las tomas, y la aplicación no tiene nada que
+    // hacer con ellas.
+    'comunidad.corrida_del_correo',
+    'comunidad.envio_de_correo',
   ],
 
   // BD-16. La segunda lista de afuera: las tablas de clase comun, que son de
@@ -249,6 +267,17 @@ export const configuracion = {
       'comunidad.copia_de_guia': ['SELECT', 'INSERT', 'UPDATE'],
       // Y la fila de cada país que dice cuándo corre la copia de las guías.
       'comunidad.copia_de_las_guias': ['SELECT', 'INSERT', 'UPDATE'],
+      // Desde la etapa 3 (cambio de BD-05 aprobado con su propuesta, 29-nov-2026):
+      // lo que sigue cada persona, lo visto de lo sin firma y el correo del día.
+      // Las pruebas del consentimiento solo se anexan. Del plano de control fuera
+      // de lo suyo sigue sin nada: de una cuenta, si está activa y, desde ahora,
+      // su dirección, por identidad.correo_para_la_comunidad.
+      'comunidad.seguimiento': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.visto_sin_firma': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.consentimiento_de_correo': ['SELECT', 'INSERT'],
+      'comunidad.correo_del_dia': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.corrida_del_correo': ['SELECT', 'INSERT', 'UPDATE'],
+      'comunidad.envio_de_correo': ['SELECT', 'INSERT', 'UPDATE'],
     },
   },
 
@@ -366,6 +395,47 @@ export const configuracion = {
     // circulación, sin su texto, hasta que entre (revisión del aviso de
     // privacidad, #162). Solo el servicio, con su firma.
     'comunidad.apartar_de_guia': ['coddvisor_app'],
+    // Seguir y los avisos (etapa 3, comunidad-etapa-3.md, sección 12). Solo el
+    // servicio, cada una con su firma. Las de la llave (novedades_sin_firma y
+    // ya_vi_lo_sin_firma) y las del correo del día van solas en su transacción.
+    'comunidad.seguir': ['coddvisor_app'],
+    'comunidad.ya_lo_vi': ['coddvisor_app'],
+    'comunidad.mis_seguimientos': ['coddvisor_app'],
+    'comunidad.lo_que_sigo': ['coddvisor_app'],
+    'comunidad.mis_avisos': ['coddvisor_app'],
+    'comunidad.novedades_sin_firma': ['coddvisor_app'],
+    'comunidad.ya_vi_lo_sin_firma': ['coddvisor_app'],
+    'comunidad.poner_correo': ['coddvisor_app'],
+    // Cómo quedó la elección del correo, para «Avisos por correo».
+    'comunidad.mi_correo': ['coddvisor_app'],
+    'comunidad.apagar_correo_por_enlace': ['coddvisor_app'],
+    'comunidad.armar_el_resumen': ['coddvisor_app'],
+    'comunidad.tomar_correos': ['coddvisor_app'],
+    'comunidad.anotar_correo': ['coddvisor_app'],
+    'comunidad.casos_del_correo': ['coddvisor_app'],
+    'comunidad.anotar_aviso': ['coddvisor_app'],
+    // La dirección de una cuenta activa: solo para el rol de la comunidad, y la
+    // llama solo comunidad.tomar_correos (correoDeLaComunidad, abajo).
+    'identidad.correo_para_la_comunidad': ['coddvisor_comunidad'],
+  },
+
+  // BD-05. La dirección de correo de una persona y la comunidad (etapa 3,
+  // comunidad-etapa-3.md, secciones 6 y 18). La comunidad no guarda ninguna
+  // dirección: la da identidad, por una sola función, en el momento de mandar
+  // los correos del día. Tres revisiones, con su prueba de la falta:
+  //   - solo las funciones de soloDesde llaman a la función de identidad: otra
+  //     puerta que la llamara le daría al servicio el correo de cualquier cuenta;
+  //   - ninguna función del esquema arma SQL en texto (EXECUTE): así una llamada
+  //     pasaría sin que la revisión de arriba la vea;
+  //   - ninguna columna de texto del esquema habla de un correo por su nombre.
+  // Una función nueva que la llame entra a soloDesde con su porqué, y lo aprueba
+  // la fundadora. Es una red: no ve una dirección guardada en una columna con
+  // otro nombre, y eso lo mira quien revisa.
+  correoDeLaComunidad: {
+    funcion: 'identidad.correo_para_la_comunidad',
+    soloDesde: ['comunidad.tomar_correos'],
+    esquema: 'comunidad',
+    palabrasDeUnCorreo: ['correo', 'email', 'mail'],
   },
 
   // BD-05. Quién pregunta el permiso de quien actúa. Solo la entrada de abajo
