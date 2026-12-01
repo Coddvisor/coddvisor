@@ -54,10 +54,10 @@ panel, **Workers y Pages**, luego **coddvisor-talento**, **Configuración** y
 | Directorio raíz (Root directory) | Vacío: la raíz del repositorio, donde está `wrangler.jsonc` |
 | Comando de compilación (Build command) | `python3 prototipos/talento/empaquetar.py` |
 | Comando de implementación (Deploy command) | `npx wrangler deploy` |
-| Comando de vista previa (Preview command) | El que trae, `npx wrangler preview` |
+| Comando de vista previa (Preview command) | No se usa: las vistas previas van apagadas |
 | Rutas de supervisión (Build watch paths), incluir | `wrangler.jsonc`, `prototipos/talento/*`, `marca/*`, `sistema/diseno/medidas.css`, `web/public/fuentes/*` |
 | Rutas de supervisión, excluir | Vacío |
-| Vistas previas (Branch control, Enable Preview Builds) | Encendidas: cada solicitud que toca el prototipo trae su enlace para mirarlo antes de unir |
+| Vistas previas (Control de ramas, Enable Preview Builds) | Apagadas |
 
 Las rutas de supervisión hacen que el armado corra solo cuando cambia el
 prototipo, su configuración o algo que el prototipo copia (colores, medidas,
@@ -67,6 +67,16 @@ Como `wrangler.jsonc` está en la raíz, correr `npx wrangler deploy` desde la
 raíz del repositorio publica Talento: no se hace a mano.
 Una solicitud de la comunidad o del sistema no lo despierta ni muestra su
 comprobación.
+
+**Por qué van apagadas las vistas previas.** En una rama, Cloudflare no corre
+el comando de implementación sino el de vista previa (por defecto,
+`npx wrangler preview`, en prueba abierta). El 1-dic-2026 ese paso falló en
+todas las ramas, también en la de la #192, mientras el armado de `main`, con
+la misma configuración, pasaba. Apagadas, las solicitudes no muestran el
+armado de Talento y nada se publica hasta unir a `main`. Si algún día se
+quieren, el comando que sirve para un Worker de solo archivos es
+`npx wrangler versions upload`: sube una versión sin publicarla, y se probó
+en ensayo (`--dry-run`).
 
 Si el armado falla, el detalle está en el enlace «Workers Builds:
 coddvisor-talento» de la solicitud, en la línea que empieza con
