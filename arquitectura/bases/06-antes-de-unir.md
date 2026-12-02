@@ -48,4 +48,5 @@ Las reglas no son eternas, pero no se saltan en silencio. Para cambiar una:
 1. Se escribe qué regla, por qué ya no sirve y qué la reemplaza.
 2. Se cambia en el mismo cambio el documento de `arquitectura/bases/` y su
    revisión automática, con una prueba que demuestre la regla nueva.
-3. La aprueba el fundador.
+3. Se une la solicitud, como cualquier cambio. (Cambio del 2-dic-2026: antes
+   la aprobaba el fundador.)

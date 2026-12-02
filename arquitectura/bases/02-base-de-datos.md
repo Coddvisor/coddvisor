@@ -342,8 +342,8 @@ negocio pide los dos pasos aunque se tenga el permiso.
   `identidad.quedan_duenos` (si al negocio le queda un dueño, no el permiso de
   quien actúa) y `portero.abrir_persona` (si el soporte puede escribir; entra
   siempre con `aal2`). Las dos listas están en `preguntarElPermiso`, en la
-  configuración del verificador, y una función nueva entra con su porqué y la
-  aprobación del fundador. Así marcar un permiso como grave es solo cambiar su
+  configuración del verificador, y una función nueva entra con su porqué, en
+  su solicitud. Así marcar un permiso como grave es solo cambiar su
   fila. Es una red: no ve un nombre armado con texto en un `EXECUTE`, y eso lo
   mira quien revisa. (Lo de la tabla se suma en la revisión del 28-nov-2026.)
 - **Cuándo se recuerda inscribir la app** también es un dato:
@@ -896,9 +896,8 @@ sirve, porque el que falla va antes y seguiría fallando. Se corrige el archivo
 y se vuelve a sellar con `npm run candado -- --rehacer archivo.sql`. El cambio
 de huella se anota en `migraciones.correcciones.json`, en la misma solicitud:
 qué archivo, la huella de antes y la de después, la fecha, el motivo y quién lo
-aprobó. Las correcciones solo se agregan y las aprueba el fundador. Antes de
-aprobar una, el fundador corre «Migraciones a la base real» con «solo mirar» y
-confirma que el archivo aparece como «se aplicaría», es decir, que la base real
+aprobó. Las correcciones solo se agregan. Antes de unir una, quien la une corre
+«Migraciones a la base real» con «solo mirar» y confirma que el archivo aparece como «se aplicaría», es decir, que la base real
 no lo tiene. La revisión automática (CT-01) acepta solo el cambio de huella
 exacto que anota una corrección nueva de esa misma solicitud: una corrección
 ya unida no vuelve a servir. Si una base real tuviera aplicada la versión de
@@ -932,7 +931,7 @@ que es de un negocio vive dentro del negocio, donde lo cuidan el aislamiento y
 los sellos. La lista está en la configuración del verificador
 (`tablasDeControl`). Una tabla de control que no figura en ella es una falta, y
 el esquema `control` no guarda tablas de otra clase. Para agregar una se cambia
-la lista con su porqué, y lo aprueba el fundador. (`control.negocio` entra el
+la lista con su porqué, en su solicitud. (`control.negocio` entra el
 26-nov-2026, con el tramo 3 de la identidad; `control.alta_permitida`, el mismo
 día, con la barrera de altas, pendiente de la aprobación del fundador;
 `control.migracion_aplicada`, el mismo día, con el camino de las migraciones,
@@ -947,7 +946,7 @@ La segunda lista es la de lo común (`tablasComunes`): las tablas de clase
 `comun`, que son de todos y no de un negocio. Toda tabla común figura en ella y
 vive en el esquema `comunidad`; una que no figure, o que viva en otro esquema,
 es una falta, y una de la lista que no exista también. Entra a la lista con su
-porqué, y lo aprueba el fundador. (Cambio del 27-nov-2026, etapa 1 de la
+porqué, en su solicitud. (Cambio del 27-nov-2026, etapa 1 de la
 comunidad. El 28-nov-2026, con la etapa 2, entran `comunidad.aporte`,
 `comunidad.respuesta_elegida`, `comunidad.hilo` y `comunidad.conteo_de_aporte`.
 El 29-nov-2026, con la cuarta solicitud de la etapa 2, `comunidad.fuente`; y a

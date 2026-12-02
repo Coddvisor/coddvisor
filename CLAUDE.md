@@ -35,8 +35,8 @@ a D34) y en `arquitectura/reports/Referencia de diseño y primer alcance.md`.
 5. **Las migraciones solo agregan** y no se editan después de aceptadas. Nadie
    ejecuta SQL a mano en una base real. La única excepción está en BD-15: una
    migración que nunca llegó a una base real y no se puede aplicar se corrige,
-   se anota en `migraciones.correcciones.json` y la aprueba el fundador.
-   (Cambio del 27-nov-2026.)
+   se anota en `migraciones.correcciones.json` y se une por solicitud, como
+   cualquier cambio. (Cambio del 27-nov-2026.)
 6. **Antes de dar un cambio por terminado**, corra `npm run verificar` dentro
    de `sistema/` y muestre el resultado. Si falla, no está terminado.
 7. **Una regla no se salta en silencio.** Si estorba, se propone cambiarla
@@ -65,4 +65,6 @@ a D34) y en `arquitectura/reports/Referencia de diseño y primer alcance.md`.
 - No contrate ni compre nada (planes, dominios, servicios, proyectos de base
   de datos) sin que el fundador lo pida.
 - `main` es lo que el público ve. Cada cambio va en su rama y se une por
-  solicitud de revisión que aprueba el fundador.
+  solicitud de revisión. La une cualquier persona del equipo con permiso en
+  GitHub, cuando pasan las revisiones automáticas. (Cambio del 2-dic-2026:
+  antes la aprobaba el fundador.)

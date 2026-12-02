@@ -2,8 +2,7 @@
 
 Aquí vive la configuración que toda sesión de Claude Code sigue al trabajar en
 Coddvisor. Es código que corre solo en la computadora de quien trabaja: la
-solicitud que cambie algo aquí lo dice en una línea propia, y lo aprueba la
-fundadora.
+solicitud que cambie algo aquí lo dice en una línea propia.
 
 | Archivo | Qué hace |
 |---|---|
