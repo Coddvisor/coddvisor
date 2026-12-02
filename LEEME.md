@@ -4,7 +4,7 @@ Carpeta del proyecto: el software de gestión para micro y pequeñas empresas de
 
 - `web/`: el sitio web público (Cloudflare Pages lo publica desde `main`).
 - `sistema/`: el sistema de gestión. Hoy tiene sus cimientos: la base de datos inicial y las revisiones automáticas.
-- `arquitectura/`: las bases obligatorias del sistema (`bases/`), los informes (`reports/`) y las notas de investigación (`research_notes/`).
+- `arquitectura/`: las bases del sistema, con lo que se decidió hasta hoy (`bases/`), los informes (`reports/`) y las notas de investigación (`research_notes/`).
 - `docs/`: documentos de trabajo.
 
 Material de origen:

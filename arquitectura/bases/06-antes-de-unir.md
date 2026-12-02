@@ -41,11 +41,26 @@ quien revisa la comprueba.
 - [ ] ¿Cambió algo que ve el exterior (protocolo de la caja, interfaz pública)?
       Entonces lleva versión nueva.
 
+**Las reglas**
+- [ ] ¿Alguna regla impidió una forma mejor? Entonces esta solicitud propone cambiarla.
+
 ## Cuándo se cambia una regla
 
-Las reglas no son eternas, pero no se saltan en silencio. Para cambiar una:
+Las reglas se escribieron con lo que se sabía en su momento. Cuando aparece
+una herramienta o una forma mejor, se cambia la regla: la mejora no se deja de
+hacer por ella. Tampoco se salta en silencio.
 
-1. Se escribe qué regla, por qué ya no sirve y qué la reemplaza.
-2. Se cambia en el mismo cambio el documento de `arquitectura/bases/` y su
-   revisión automática, con una prueba que demuestre la regla nueva.
-3. La aprueba el fundador.
+Se cambia en la misma solicitud que trae la mejora:
+
+1. La descripción dice qué regla cambia, por qué ya no sirve y qué la
+   reemplaza.
+2. Cambian juntos el documento de `arquitectura/bases/`, su revisión
+   automática y la prueba que la demuestra.
+3. Se aprueba con la solicitud, como todo cambio. No hace falta una propuesta
+   aparte.
+
+Una regla que protege la plata, los datos o a los clientes (el aislamiento
+entre negocios, que nada se borre, que una operación ocurra entera, las llaves
+fuera del repositorio) se cambia con más cuidado: la prueba muestra que la
+protección sigue. (Cambio del 2-dic-2026: antes, cambiar una regla era un
+trámite aparte.)
