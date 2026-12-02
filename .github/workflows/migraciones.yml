@@ -75,8 +75,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # El main del sitio, en web/, donde lo buscan las pruebas de los acuerdos con
-      # el sitio (herramientas/sitio.mjs). Sin él, verificar falla y el flujo se detiene.
+      # El main del sitio, en web/: «npm run verificar» también corre las pruebas
+      # de los acuerdos con el sitio, que lo buscan ahí (herramientas/sitio.mjs).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Coddvisor/web
