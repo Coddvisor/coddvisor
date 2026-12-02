@@ -4,6 +4,12 @@ Coddvisor es un sistema de gestión para micro y pequeñas empresas del Perú.
 Este archivo lo lee cualquier asistente o persona antes de tocar el
 repositorio. Lo que dice aquí manda sobre la costumbre.
 
+El sitio público (www.coddvisor.com) vive en su propio repositorio,
+`Coddvisor/web`, con su propio `CLAUDE.md`, desde el 2-dic-2026. Aquí solo se
+lee una copia suya en `web/` (`npm run traer-sitio` dentro de `sistema/`) para
+las pruebas de los acuerdos con el sitio
+(`arquitectura/propuestas/sitio-en-su-repositorio.md`).
+
 ## Antes de escribir código
 
 Lea `arquitectura/bases/`. Son siete páginas cortas y son obligatorias:

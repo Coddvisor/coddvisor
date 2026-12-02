@@ -7,10 +7,11 @@
 #
 # Dos trabajos:
 #   1. «ensayo», sin secretos, en cada solicitud que toca las copias o las
-#      migraciones: llena una base igual a la de Supabase con las migraciones de
-#      verdad (y una versión de Supabase Auth más nueva que la de la imagen, como
-#      la real), la copia, la restaura en otra, cifra con una llave de prueba y
-#      la vuelve a abrir. Y hace la prueba de cada trimestre tal como dice la guía.
+#      migraciones del sistema (las del sitio viven en Coddvisor/web desde el
+#      2-dic-2026 y se bajan de su main): llena una base igual a la de
+#      Supabase con las migraciones de verdad (y una versión de Supabase Auth
+#      más nueva que la de la imagen, como la real), la copia, la restaura en
+#      otra, cifra con una llave de prueba y la vuelve a abrir. Y hace la prueba de cada trimestre tal como dice la guía.
 #   2. «copiar», cada domingo y a mano, solo desde main y en el entorno «copias»:
 #      lo mismo con la base real, y guarda la copia cifrada en el repositorio
 #      privado de las copias. No hace nada mientras la fundadora no cargue los
@@ -39,7 +40,6 @@ on:
       - 'sistema/herramientas/copias/**'
       - 'sistema/herramientas/migrador/psql.mjs'
       - 'sistema/base-de-datos/migraciones/**'
-      - 'web/supabase/migraciones/**'
 
 permissions:
   contents: read
@@ -133,6 +133,15 @@ jobs:
         run: |
           export CODDVISOR_MIGRAR_CONEXION="postgresql://postgres:${PGPASSWORD}@localhost:5432/postgres?sslmode=disable"
           node herramientas/migrador/migrar.mjs > /dev/null
+      # Las migraciones del sitio viven en Coddvisor/web: se baja su main en web/,
+      # donde las busca el paso que sigue.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.base == 'sitio'
+        with:
+          repository: Coddvisor/web
+          ref: main
+          persist-credentials: false
+          path: web
       - name: Llenar la base del sitio con sus migraciones
         if: matrix.base == 'sitio'
         run: |

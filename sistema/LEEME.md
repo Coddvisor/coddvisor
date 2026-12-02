@@ -97,6 +97,16 @@ Con Node 24 (`.nvmrc`):
 npm ci
 ```
 
+Unas pocas pruebas comparan el sistema con lo que lee del sitio público, que vive
+en su propio repositorio (`Coddvisor/web`): las guías, los temas, la firma de quien
+pregunta, el responsable ante la ley y las migraciones de su base. Esas pruebas
+leen una copia del sitio en `web/`, en la raíz de este repositorio (git la
+ignora). La primera vez, y para ponerla al día:
+
+```bash
+npm run traer-sitio
+```
+
 ```bash
 npm run verificar
 ```
@@ -114,7 +124,10 @@ npm run verificar
    las diecisiete reglas.
 6. **Pruebas.** Incluye el examen de las reglas: cada una atrapa su falta. Y las
    de las páginas: textos del catálogo, un solo botón ámbar, objetivos de 48 px,
-   contraste AA en claro y oscuro, y el peso del JavaScript.
+   contraste AA en claro y oscuro, y el peso del JavaScript. Y los acuerdos con
+   el sitio, que también se corren solos con `npm run verificar:acuerdos-con-el-sitio`:
+   la revisión «Acuerdos con el sistema» de `Coddvisor/web` los corre con cada
+   cambio del sitio.
 
 No hace falta instalar Postgres ni contratar nada: la base de prueba corre
 dentro de Node (con PGlite) y desaparece al terminar.
@@ -151,6 +164,8 @@ dentro de Node (con PGlite) y desaparece al terminar.
 | `herramientas/guardia/`                   | Las reglas del código, sobre el compilador de TypeScript, y su examen |
 | `herramientas/candados/`                  | El sello de los contratos y la comparación con `main`       |
 | `herramientas/valores-fijos*.mjs`         | La guardia que busca valores fijos en el código, y sus pruebas |
+| `herramientas/sitio.mjs`, `traer-sitio.mjs` | Dónde está la copia del sitio (`Coddvisor/web`) que leen los acuerdos con el sitio, y cómo traerla |
+| `herramientas/acuerdos-con-el-sitio*`     | La lista de las pruebas que comparan el sistema con el sitio, y la prueba que exige que esté completa |
 | `herramientas/revisor-ia*`                | Revisor con IA de las preguntas de juicio de `06-antes-de-unir.md`, sobre el cambio de todo el repositorio (solo sugiere; se corre a mano con `npm run revisor-ia`, necesita `.env.local`) |
 | `dependencias.md`                         | Cada librería, para qué está y qué se descartó              |
 

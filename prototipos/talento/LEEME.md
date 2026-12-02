@@ -6,7 +6,7 @@ el módulo. La propuesta está en
 [arquitectura/propuestas/talento.md](../../arquitectura/propuestas/talento.md).
 
 **No es el sistema.** No toca la base, no pasa por `npm run verificar` y no se
-publica: vive fuera de `sistema/` y de `web/`. Los datos son de ejemplo y se
+publica: vive fuera de `sistema/` y del sitio. Los datos son de ejemplo y se
 guardan solo en el navegador de quien lo abre. Los negocios y las personas son
 inventados.
 
@@ -338,7 +338,7 @@ Para probarlo, empiece con «Empezar de cero»:
 ## Diseño y movimiento
 
 `fluido.css` y `fluido.js` son la capa de acabado y movimiento, la misma idea que
-`web/public/fluido.css` del sitio: una barra de lectura con la franja de siete
+`public/fluido.css` del sitio (Coddvisor/web): una barra de lectura con la franja de siete
 tonos, cabecera con sombra al bajar, entrada de cada pantalla, aparición de lo que
 está más abajo, cifras que cuentan, botones que se levantan y chips que dan un
 salto. Todo el movimiento vive dentro de `prefers-reduced-motion: no-preference`
