@@ -1,0 +1,26 @@
+{
+  "comparacion": {
+    "maquinas": 2,
+    "vueltasPorSegundo": 2,
+    "duracionS": 120,
+    "usuarios": { "listos": 5, "maximo": 50 }
+  },
+  "negocios": {
+    "maquinas": 6,
+    "vueltasPorSegundo": 4,
+    "duracionS": 300,
+    "usuarios": { "listos": 20, "maximo": 200 }
+  },
+  "techo": {
+    "maquinas": 6,
+    "etapas": [
+      { "vueltasPorSegundo": 1, "duracionS": 60 },
+      { "vueltasPorSegundo": 2, "duracionS": 60 },
+      { "vueltasPorSegundo": 3, "duracionS": 60 },
+      { "vueltasPorSegundo": 4, "duracionS": 60 },
+      { "vueltasPorSegundo": 5, "duracionS": 120 }
+    ],
+    "fallidosParaParar": 0.05,
+    "usuarios": { "listos": 20, "maximo": 250 }
+  }
+}

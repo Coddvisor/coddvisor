@@ -29,7 +29,8 @@ programas que corren solo en GitHub Actions:
 | Wrangler | 4.165.0, con su candado en `herramientas/repartidor/wrangler/` | `wrangler deploy`: publica el repartidor en Cloudflare (`herramientas/repartidor/LEEME.md`). Publicado el 18-nov-2026 (registro de npm, leído el 27-nov-2026): cumple los siete días. Trae programas de instalación (`esbuild`, `workerd`); el flujo instala con `--ignore-scripts` | El flujo «Desplegar el repartidor» lo instala del candado en una carpeta temporal, fuera del repositorio. No entra en `package.json` del sistema |
 | Imagen `supabase/edge-runtime` | v1.74.2, la que fija la CLI 2.108.0 | Arma la función al desplegarla (la CLI la corre con Docker) | `public.ecr.aws` (el registro público de Supabase en AWS), y si falla, `ghcr.io` y Docker Hub: es el orden por omisión de la CLI 2.108.0. La baja la CLI en la corrida |
 | Deno | 2.1.4, con `denoland/setup-deno` v2.0.5 fijada por su huella | Genera y revisa el candado de la función (`supabase/functions/servicio/deno.lock`) | La acción lo descarga en las corridas de «Candado de Deno» y «Desplegar el servicio» |
-| `actions/upload-artifact` | v7.0.2, fijada por su huella | Deja el `deno.lock` generado como artefacto de la corrida | GitHub |
+| `actions/upload-artifact` | v7.0.2, fijada por su huella | Deja el `deno.lock` generado y los resúmenes de la prueba de carga como artefactos de la corrida | GitHub |
+| k6 | 2.4.0, de Grafana Labs, comparado con su huella SHA-256 en el flujo | Las pruebas de carga del panel (`herramientas/carga/`), con el informe de uso apagado (`K6_NO_USAGE_REPORT` y `--no-usage-report`). Licencia AGPL-3.0: Coddvisor solo lo corre, sin cambiarlo ni repartirlo | El flujo «Prueba de carga» baja `k6-v2.4.0-linux-amd64.tar.gz` de la página de versiones de k6 en GitHub en cada corrida. No entra en `package.json` |
 
 Fechas de publicación, comprobadas en GitHub el 26-nov-2026 para la regla de
 los siete días: `supabase/setup-cli` v3.2.0 salió el 2-nov-2026 y su etiqueta
@@ -47,6 +48,13 @@ que trae la imagen `supabase/edge-runtime:v1.74.2` (su `deno/Cargo.toml` dice
 `version = "2.1.4"`), la que la CLI 2.108.0 usa para armar la función
 (`pkg/config/templates/Dockerfile` de esa versión): un Deno más nuevo escribe un
 candado de otra versión. Al subir la CLI se revisa también este número.
+
+Para la prueba de carga, comprobado en GitHub el 2-dic-2026: k6 2.4.0 salió el
+12-nov-2026 y cumple los siete días. Es de la línea 2, la actual desde el
+11-may-2026 (la 1 todavía recibe arreglos). La huella de
+`k6-v2.4.0-linux-amd64.tar.gz` es la de `k6-v2.4.0-checksums.txt` y coincide con
+la que GitHub muestra para el archivo. El porqué de k6 está en
+`arquitectura/propuestas/pruebas-de-carga.md`.
 
 - **Se descartó un controlador de Postgres en Node (`pg`, `postgres` y
   parecidos)** para el migrador: `psql` ya está en el runner, aplica un archivo

@@ -1,8 +1,12 @@
 # Propuesta: pruebas de carga con k6
 
-Estado: **propuesta**. Se aprueba al unirla. No es código ni contratación.
-Después de unirla, el código va en un cambio aparte, con su línea en
-[dependencias.md](../../sistema/dependencias.md). (2-dic-2026.)
+Estado: **aprobada**. Se unió en Coddvisor/coddvisor#206 el 2-dic-2026, con
+las decisiones 1 a 3 de «Lo que hay que decidir» como se recomendaban. El
+código vino después, en su propia solicitud: está en
+[sistema/herramientas/carga/](../../sistema/herramientas/carga/LEEME.md) y en el
+flujo «Prueba de carga», con su línea en
+[dependencias.md](../../sistema/dependencias.md). Falta la decisión 4: hasta
+tomarla, en el proyecto real corre solo la comparación. No es una contratación.
 
 Los datos de k6 se revisaron el 2 de diciembre de 2026 en su repositorio de
 GitHub: versiones, licencia y código. Los límites del sistema salen del
@@ -24,8 +28,9 @@ repositorio, y cada uno dice en qué archivo está.
 - **Se respetan los frenos del Worker.** La prueba pasa por
   `app.coddvisor.com`, como una persona, desde varias máquinas a la vez. Nadie
   recibe el secreto del Worker.
-- **Hay que decidir tres cosas**, al final: si se suma k6, dónde se corre y
-  cada cuánto.
+- **Había cuatro cosas que decidir**, al final. Ya se decidió que se suma k6,
+  que se corre en `coddvisor-sistema` y que se corre a mano. Falta cómo nacen
+  las cuentas de prueba.
 
 ## El problema
 
@@ -90,7 +95,7 @@ meses.
 
 | Escenario | Qué hace | Para qué |
 |---|---|---|
-| La base de comparación | Pide `/api/entrar/captcha`, que responde sin tocar la base | Mide el viaje: la red, el Worker y la función |
+| La base de comparación | Pide `/api/negocios` sin sesión: el servicio responde 401 antes de tocar la base | Mide el viaje: la red, el Worker y la función |
 | Negocios a la vez | Varias cuentas de prueba, cada una en su propio negocio, piden `/api/negocio` y `/api/negocios` a un ritmo fijo. Cada respuesta se revisa: tiene que ser de su negocio y de ningún otro | Los puntos 5 y 7, y de paso el 1 (el portero con varias sesiones de verdad). La diferencia con la base de comparación es lo que cuesta la base |
 | Buscar el techo | Sube el ritmo poco a poco hasta que aparecen errores o esperas, y anota dónde | Saber cuánto aguanta hoy, sin suponerlo |
 
@@ -100,10 +105,15 @@ repartidor y cuántas copias de la función hay.
 Si el techo está más arriba de lo que dejan los frenos, eso también es una
 respuesta: el sistema aguanta al menos eso.
 
-Las cuentas de prueba entran una sola vez, al comienzo, y reusan su cookie toda
-la corrida. Así la prueba no gasta los cupos de Supabase Auth, que son de todas
-las personas juntas: 150 pedidos de `/token` cada 5 minutos, y 15 códigos del
-segundo paso por minuto.
+Las cuentas de prueba no entran solas: entrar con contraseña pide la prueba de
+que es una persona, y la prueba de carga no se la salta. Antes de correr, una
+persona entra con cada cuenta y copia su sesión en un secreto de GitHub. La
+sesión ya trae lo que pida el portero: un paso para un dueño sin app de
+códigos, o los dos si escribió su código. La prueba la reusa toda la corrida y,
+al terminar, la persona toca «Salir», que deja sin valor la copia. Así la prueba
+tampoco gasta los cupos de Supabase Auth, que son de todas las personas juntas:
+150 pedidos de `/token` cada 5 minutos, y 15 códigos del segundo paso por
+minuto.
 
 **Por qué k6 y no un guion propio.** k6 manda pedidos a un ritmo fijo aunque el
 servidor se demore. Un guion simple espera cada respuesta antes de mandar la
@@ -114,8 +124,9 @@ cien) y corta la corrida si no se cumple una meta.
 **4. Cómo se corre.**
 
 - Con un flujo de GitHub Actions, «Prueba de carga», que se arranca a mano
-  desde la pestaña Actions. Espera una aprobación en GitHub, como los
-  despliegues.
+  desde la pestaña Actions: arrancarla es la decisión de correrla. Corre en el
+  entorno `base-real`, como los despliegues, y en la misma fila que las
+  migraciones.
 - Pasa por `app.coddvisor.com`, como una persona. El freno del Worker deja 600
   pedidos por minuto a cada IP en `/api`, o sea 10 por segundo (`FRENOS` en
   `aplicaciones/repartidor/configuracion.ts`). Para mandar más, el flujo corre
@@ -127,14 +138,12 @@ cien) y corta la corrida si no se cumple una meta.
   `actions/upload-artifact`, la misma acción que ya se usa.
 
 **Gasto.** Cada pedido cuenta para los 2 millones de llamadas al mes que trae
-el plan Pro. Una corrida de diez minutos que sube hasta 50 pedidos por segundo
-gasta unas 15 000: menos del 1 % del mes. La base también trabaja durante la
+el plan Pro. Con los ritmos de `escenarios.json`, «negocios» manda unos 14 400
+pedidos y «techo», unos 12 000: cada corrida gasta menos del 1 % del mes. La base también trabaja durante la
 prueba; con el registro apagado, no hay nadie a quien molestar.
 
 ## Qué no trae
 
-- **Código.** Después de unir esta propuesta, los guiones, el flujo y la línea
-  en `dependencias.md` van en otro cambio.
 - **Grafana Cloud k6.** Es el servicio de pago: corre desde varios países, São
   Paulo incluido, y con muchas IP. Se contrata, así que no entra sin que
   lo pida un administrador del repositorio. Hoy no hace falta.
@@ -189,22 +198,22 @@ desde GitHub Actions y siempre por el Worker, con las metas como datos.
 | Qué | Dónde | Resultado |
 |---|---|---|
 | Las versiones de k6 | Su página de versiones en GitHub, el 2-dic-2026 | 2.4.0 del 12-nov-2026 y 1.8.3 del 13-nov-2026. La 2.0.0 salió el 11-may-2026 |
-| La huella de cada descarga | La misma página | Cada versión publica su lista de huellas (`k6-v2.4.0-checksums.txt`) |
+| La huella de cada descarga | La misma página | Cada versión publica su lista de huellas (`k6-v2.4.0-checksums.txt`). La de `k6-v2.4.0-linux-amd64.tar.gz` coincide con la que muestra GitHub para el archivo, y es la que fija el flujo |
 | La licencia | El repositorio de k6 | AGPL-3.0 |
 | El informe de uso | `internal/cmd/report.go` y `internal/cmd/config.go` de la 2.4.0 | Se manda por omisión, con un número de instalación. Se apaga con `K6_NO_USAGE_REPORT` |
 | Que no abre un puerto | Las notas de la 2.0.0 | Su servidor propio ya no arranca solo |
 | Los frenos, los topes y los cupos | `aplicaciones/repartidor/configuracion.ts`, `aplicaciones/servicio/configuracion.ts` y `supabase/LEEME.md` | Los que se citan arriba |
-| Que `/api/entrar/captcha` no toca la base | `aplicaciones/servicio/rutas/rutas.ts` | Responde la llave pública de Turnstile y nada más |
+| Lo que usan los guiones | `internal/cmd/root.go`, `internal/cmd/config.go`, `internal/js/summary.go` e `internal/js/modules/k6/execution/execution.go` de la 2.4.0 | Existen `--quiet`, `--no-color` y `--no-usage-report`. El resumen final llega con la forma de siempre si no se pide el nuevo. `startTime` va en milisegundos |
+| Los guiones con k6 2.4.0 | El modo de prueba local (`npm run probar:entrar`), con dos cuentas de ejemplo dueñas de su negocio, el 2-dic-2026 | Los tres escenarios salen en verde. Con las sesiones cruzadas a propósito, cuentan 21 respuestas con el negocio de otra cuenta y salen en rojo. Con un destino mal escrito, no mandan nada |
+| Que `/api/negocios` sin sesión no toca la base | `aplicaciones/servicio/rutas/rutas.ts` | Responde 401 «sin_sesion» antes de leer nada. Se eligió en vez de `/api/entrar/captcha`, que tampoco toca la base pero va por el freno corto de entrar: 30 pedidos por minuto por IP (`CAMINOS_DE_ENTRAR` y `FRENOS.entrar`) |
 
 ## Lo que no se comprobó
 
-- **No se corrió k6 contra nada.**
-- Si `/api/negocio` y `/api/negocios` les piden el segundo paso a las cuentas
-  de prueba. Si lo piden, la prueba lo hace una vez por cuenta, al comienzo: k6
-  trae lo necesario para sacar el código (HMAC).
-- Cómo nacen las cuentas y los negocios de prueba con el registro apagado. Como
-  nada se borra, quedan en la base y se archivan al terminar. Se resuelve en la
-  solicitud del código.
+- **No se corrió k6 contra el proyecto real**, solo contra el modo de prueba
+  local, que no tiene el Worker ni el repartidor de conexiones. El flujo
+  tampoco corrió: corre solo desde `main`.
+- Cómo nacen las cuentas y los negocios de prueba con el registro apagado (abajo,
+  punto 4). Hasta decidirlo, en el proyecto real corre solo la comparación.
 - Si las máquinas de GitHub salen siempre por IP distintas.
 - Si Cloudflare desafía el tránsito que sale de GitHub.
 - Dónde están las máquinas de GitHub: por lo general, en Estados Unidos. Por
@@ -213,7 +222,8 @@ desde GitHub Actions y siempre por el Worker, con las metas como datos.
 
 ## Lo que hay que decidir
 
-Mi recomendación va primero.
+Mi recomendación va primero. Las tres primeras se aprobaron como se
+recomendaban al unir la #206, el 2-dic-2026. Falta la cuarta.
 
 1. **¿Se suma k6 2.4.0 como el programa de las pruebas de carga?** Recomiendo
    que sí, como dice esta propuesta.
@@ -226,3 +236,11 @@ Mi recomendación va primero.
    registro, y otra antes de cada entrega que cambie cómo se habla con la base,
    empezando por la ventanilla. Cuando haya clientes y un proyecto aparte, se
    puede pensar en que corra sola.
+4. **¿Cómo nacen las cuentas y los negocios de prueba con el registro
+   apagado?** Hoy una cuenta nace solo con Google y «Abra su negocio», y con el
+   registro apagado eso es la excepción única de la cuenta del fundador
+   (decisión 10 de `identidad-y-membresia.md`, y `sistema/supabase/LEEME.md`).
+   Recomiendo extender esa excepción a dos cuentas de Google del equipo, con
+   los mismos pasos, cada una con un negocio que se llame de prueba y no se use
+   para nada más. Cambia la decisión 10, así que va en su propia solicitud.
+   Como nada se borra, quedan en la base y se archivan cuando ya no hagan falta.
