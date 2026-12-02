@@ -413,10 +413,11 @@ describe("ninguna consulta lee el negocio de un perfil sin el mínimo de perfile
     assert.equal(await leer("select * from comunidad.perfil_reservado"), "42501");
     assert.equal(await leer("select * from comunidad.conteo_reservado"), "42501");
     assert.equal(await leer("select comunidad.descripcion_de(array[gen_random_uuid()], 0, 0, '\\x00'::bytea)"), "CV101");
-    // De la fila común del perfil, solo su id y su sello; la proyección vieja, vacía.
+    // De la fila común del perfil, solo su id, su sello y su estado, que es el de
+    // toda tabla (BD-18) y nadie cambia; la proyección vieja, vacía.
     const columnas = await c.comoLaAplicacion(async (t) => await t.consultar(
       "select column_name::text as columna from information_schema.columns where table_schema = 'comunidad' and table_name = 'perfil' order by ordinal_position", []));
-    assert.deepEqual(columnas.map((f) => f["columna"]), ["id", "creado_en", "creado_por", "actualizado_en", "actualizado_por", "version"]);
+    assert.deepEqual(columnas.map((f) => f["columna"]), ["id", "creado_en", "creado_por", "actualizado_en", "actualizado_por", "version", "estado"]);
     const [viejos] = await c.comoLaAplicacion(async (t) => await t.consultar("select count(*)::int as n from comunidad.conteo_descripcion", []));
     assert.equal(viejos?.["n"], 0);
   });

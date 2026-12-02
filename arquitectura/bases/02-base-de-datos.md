@@ -1,6 +1,6 @@
 # Reglas de la base de datos
 
-Diecisiete reglas. Cada una tiene un código, un porqué y una revisión automática
+Dieciocho reglas. Cada una tiene un código, un porqué y una revisión automática
 que impide unir a `main` un cambio que la incumpla. La revisión vive en
 `sistema/base-de-datos/verificador/` y se corre con `npm run verificar`.
 
@@ -40,8 +40,22 @@ negocio, un catálogo solo lo cambia una migración y la aplicación no lee el
 plano de control. (Clase nueva del 27-nov-2026, etapa 1 de la comunidad,
 `../propuestas/comunidad-etapa-1.md`.)
 
-Nadie borra. Lo que deja de usarse se archiva (`archivado_en`) o se anula con
-un movimiento inverso.
+Nadie borra. Toda fila, de toda clase, dice su `estado` (BD-18):
+
+| Estado      | Qué quiere decir                                   | En el sistema | En los reportes |
+|-------------|----------------------------------------------------|---------------|-----------------|
+| `activo`    | Se usa                                             | Se muestra    | Cuenta          |
+| `inactivo`  | Se desactivó, pero no se eliminó                   | Se muestra    | No cuenta       |
+| `eliminado` | Se eliminó                                         | No se muestra | No cuenta       |
+
+Eliminar es cambiar el estado: la fila queda, para explicar de dónde sale cada
+número. Lo que deja de usarse se archiva (`archivado_en`, y queda `inactivo`) o
+se anula con un movimiento inverso. Un libro también lleva su estado, y es
+siempre `activo`: sus filas no cambian. La columna se llama `estado` en todas
+las tablas y significa lo mismo en todas; el ciclo de vida de algo (una
+membresía pendiente, activa o de baja; una cuenta cerrada; un documento
+emitido o anulado) va en otra columna, `situacion`. (Cambio del 2-dic-2026,
+decisión de la fundadora en la revisión de las reglas.)
 
 ## Cómo se crea una tabla
 
@@ -49,8 +63,9 @@ un movimiento inverso.
 2. Se llama una vez a `nucleo.preparar_tabla('modulo.tabla', 'clase')`.
 
 Esa función activa y fuerza la seguridad por fila, crea la política de
-aislamiento, da los permisos mínimos y pone los sellos y candados. El
-verificador no confía en ella: mira el resultado real.
+aislamiento, da los permisos mínimos, pone los sellos y candados y le agrega
+la columna `estado` con su regla (`nucleo.poner_estado`). El verificador no
+confía en ella: mira el resultado real.
 
 Plantilla de una tabla de negocio:
 
@@ -69,6 +84,7 @@ create table ventas.cotizacion (
   actualizado_en timestamptz not null,
   actualizado_por uuid,
   version integer not null,
+  -- estado (activo, inactivo, eliminado): lo agrega nucleo.preparar_tabla
   primary key (tenant_id, id),
   constraint cotizacion_empresa_fk
     foreign key (tenant_id, empresa_id) references nucleo.empresa (tenant_id, id)
@@ -225,7 +241,7 @@ La aplicación llega a esas tablas solo por sus puertas, en el esquema
   por el nombre de un rol. Desde el 28-nov-2026 lo pregunta por una sola
   entrada, `identidad.exigir_permiso`, que además pide los dos pasos si el
   permiso es grave (ver «Lo grave», abajo);
-- copia el estado de la membresía al índice (`control.acceso`) en la misma
+- copia la situación de la membresía al índice (`control.acceso`) en la misma
   transacción. Hoy hay una sola celda; con varias, esa copia pasa a ser un
   trabajo que se puede repetir sin duplicar.
 
@@ -234,7 +250,7 @@ La aplicación llega a esas tablas solo por sus puertas, en el esquema
 códigos de los roles vigentes de cada membresía, sin repetir y ordenados, para
 que «¿A qué negocio entra?» diga con qué rol entra la persona sin abrir cada
 negocio. La escriben `copiar_al_indice` y, a través de ella, las puertas que dan
-o archivan una asignación y las que cambian el estado de una membresía, en la
+o archivan una asignación y las que cambian la situación de una membresía, en la
 misma transacción. `copiar_al_indice` pone en fila a quienes copian la misma
 membresía antes de leer sus asignaciones, para que dos cambios a la vez no
 dejen una copia vieja. Esa copia **nunca decide nada y puede ir atrasada**: qué deja
@@ -249,9 +265,9 @@ contador con 40 negocios tiene que salir rápido en funciones con poco tiempo.
 | Puerta | Qué hace | Propósito firmado | Pide negocio abierto y permiso |
 |---|---|---|---|
 | `registrar_cuenta` | Crea la cuenta de quien ya probó su correo. Con el mismo id del proveedor devuelve la misma | `identidad_registrar_cuenta` | No |
-| `leer_cuenta` | La cuenta del id del proveedor (el `sub` del pase), su estado y desde cuándo valen sus pases. Sin correo ni nombre. Sin fila si no existe | `identidad_leer_cuenta` | No |
-| `leer_acceso` | La membresía viva de una cuenta en un negocio y su estado. Nunca listas ni correos | `identidad_leer_acceso` | No |
-| `listar_negocios` | Los negocios de una cuenta que no están de baja, con su membresía, su estado, su nombre (de `control.negocio`) y la copia de sus roles (`rol_codigos`, solo para mostrar), ordenados por negocio y por cursor. El tamaño de la página va de 1 a un tope con nombre dentro de la puerta (50); fuera de eso falla (CV217). Nunca correos ni una lista sin límite. Una cuenta sin membresías recibe una lista vacía. Lista lo mismo que deja entrar `leer_acceso`: quién entra lo dice solo `control.acceso`, y la puerta que archive un negocio dará de baja sus accesos en la misma transacción | `identidad_listar_negocios`, sobre la cuenta, el cursor (vacío en la primera página) y el tamaño | No |
+| `leer_cuenta` | La cuenta del id del proveedor (el `sub` del pase), su situación y desde cuándo valen sus pases. Sin correo ni nombre. Sin fila si no existe | `identidad_leer_cuenta` | No |
+| `leer_acceso` | La membresía viva de una cuenta en un negocio y su situación. Nunca listas ni correos | `identidad_leer_acceso` | No |
+| `listar_negocios` | Los negocios de una cuenta que no están de baja, con su membresía, su situación, su nombre (de `control.negocio`) y la copia de sus roles (`rol_codigos`, solo para mostrar), ordenados por negocio y por cursor. El tamaño de la página va de 1 a un tope con nombre dentro de la puerta (50); fuera de eso falla (CV217). Nunca correos ni una lista sin límite. Una cuenta sin membresías recibe una lista vacía. Lista lo mismo que deja entrar `leer_acceso`: quién entra lo dice solo `control.acceso`, y la puerta que archive un negocio dará de baja sus accesos en la misma transacción | `identidad_listar_negocios`, sobre la cuenta, el cursor (vacío en la primera página) y el tamaño | No |
 | `fundar_negocio` | El negocio, su dueño activo en todo el negocio, su membresía automática, el índice y su fila en `control.negocio`, juntos. Se puede repetir | `identidad_fundar` | No: lo abre mientras escribe y lo cierra |
 | `abrir_negocio` | Lo mismo que fundar y, en la misma transacción, la primera empresa (con o sin número tributario, con su régimen o sin régimen elegido, en la moneda del país), el primer local (con su localidad y la zona horaria del país) y el rubro elegido por esa empresa, que anexa `configuracion.anotar_rubro`. Se puede repetir con los mismos datos; si el negocio ya existe, solo acepta su propia repetición (el dueño firmado con el rol del fundador, su membresía automática y la empresa firmada ya creada), y con otra cuenta, otro miembro, otra empresa u otros datos falla (CV209). Una cuenta abre a lo más 5 negocios en 24 horas, un tope con nombre dentro de la puerta (CV220, que el servicio responde 429); la repetición no cuenta. El tope de altas de cuentas queda para el proveedor real. La forma del número la revisa antes el paquete del país | `identidad_abrir_negocio`, sobre todos los datos | No: lo abre mientras escribe y lo cierra |
 | `detallar_rubro` | Lo que la persona escribió en «¿A qué se dedica?» al elegir un rubro que lo permite («Otro»), sobre la elección del rubro que hizo esa misma membresía al abrir el negocio; lo anexa `configuracion.anotar_detalle_del_rubro`. El servicio la llama en la misma transacción, después de `abrir_negocio`, siempre que el rubro elegido lo permite: con el texto, o sin él (null) si no escribió nada, y entonces no anexa nada. Si el rubro no lo permite falla (CV222), y si la elección no es de ese negocio o no la hizo esa membresía, también (CV223). Se puede repetir con los mismos datos; falla (CV209) con el mismo id y otro texto u otra elección, con otro id para la misma elección, sin texto si la elección ya tiene uno, y con un texto nuevo para una elección que no se hizo en esta transacción (`rubro_elegido.creado_en = now()`): repetir la operación nunca le agrega ni le quita el texto a un negocio. El largo (de 2 a 60 caracteres) y los espacios alrededor (los que quita `trim()` de JavaScript, con los de Unicode) los revisa la tabla. Nace el 28-nov-2026, con la decisión del fundador de los trece rubros | `identidad_detallar_rubro`, sobre el negocio, la membresía, el detalle, la elección y el texto (sin texto, nada, como los textos opcionales de `abrir_negocio`) | No: lo abre mientras anexa y lo cierra. Si ya hay un negocio abierto, no anexa (CV014) |
@@ -262,6 +278,14 @@ contador con 40 negocios tiene que salir rápido en funciones con poco tiempo.
 | `anotar_aviso_de_privacidad` | Anota en la cuenta el aviso de privacidad del sistema que se le mostró al crearla, con su catálogo y su versión (`control.cuenta.aviso_version`, como `es-PE/2026-11-29`). El servicio la llama después de `registrar_cuenta`, en la misma transacción, con el aviso que dice la página, si es uno publicado. Anota solo si la cuenta nació en esa transacción y no tenía versión: la de quien vuelve a pasar por el alta queda como estaba, y las que nacieron antes del aviso quedan vacías. Se puede repetir. El disparador de la cuenta lo cuida para todos, también para quien migra: la versión se pone una vez y no cambia. Nace el 29-nov-2026 | `identidad_anotar_aviso_de_privacidad`, sobre la cuenta y la versión | No |
 | `anotar_segundo_paso` | Anota que la cuenta del proveedor tiene una app de códigos confirmada (`control.cuenta.segundo_paso_anotado_en`). Pone la hora solo si estaba vacía, así que se puede repetir; una cuenta que Coddvisor no tiene no anota nada. El servicio la llama al confirmar la app, al escribir el código y cada vez que entra (con contraseña, con Google o al volver del alta) una cuenta cuyo `user.factors` trae un factor confirmado. La ruta de renovar también la llama, pero hoy ninguna página renueva. Las cuentas que ya tenían app las anota su migración, desde `auth.mfa_factors`, si quien migra la puede leer. Nace el 28-nov-2026 | `identidad_anotar_segundo_paso`, sobre el id de la cuenta en el proveedor | No |
 | `registrar_entrada` | Anota en el libro `identidad.entrada` quién entró, cuándo, desde qué caja o dirección de internet y cómo (`contrasena`, `google`, `pin`, `soporte`, `automatico`). Una vez por sesión y negocio, aparte del pedido. Se puede repetir. Las entradas `automatico` las firma el programa de los trabajos con su llave; las demás, el servicio | `identidad_registrar_entrada` | No: lo abre mientras anota y lo cierra. Si ya hay un negocio abierto, no anota (CV014). Que vaya en su propia transacción, y no antes del pedido en la misma, lo cumple el servicio |
+
+Desde el 2-dic-2026, la membresía, la cuenta y el índice guardan su ciclo de
+vida en `situacion` (pendiente, activa, suspendida, de baja; cerrada) y su
+`estado` es el de toda tabla (BD-18). Las puertas no cambiaron por fuera:
+siguen entregando la situación con el nombre `estado`, y `cambiar_estado`
+conserva su nombre, para que el servicio que ya está desplegado siga andando
+mientras se aplica la migración. Cambiar esos nombres queda para una
+solicitud aparte.
 
 **El rubro lo anexa su módulo.** `configuracion.rubro_elegido` es un libro de
 `configuracion`, por empresa (`empresa_id`, como dice hoy 03; la decisión 1
@@ -290,12 +314,12 @@ sin una membresía activa con `identidad.administrar` en todo el negocio; y **la
 membresía automática no se toca** por estas puertas.
 
 - **Quitar un dueño va en fila y solo en «read committed».** Las dos puertas
-  que pueden dejar a alguien sin administrar (cambiar el estado y archivar una
+  que pueden dejar a alguien sin administrar (cambiar la situación y archivar una
   asignación) toman un candado por negocio y, después de él, revisan el
   permiso de quien actúa y cuántos dueños quedan. En «repeatable read» o
   «serializable» la foto de la transacción es anterior al candado y dos dueños
   podrían quitarse el uno al otro: ahí fallan cerradas (CV213).
-- **Una firma copiada no deshace un cambio posterior.** Cambiar el estado y
+- **Una firma copiada no deshace un cambio posterior.** Cambiar la situación y
   archivar firman la versión de la fila que vio el servicio; si la fila cambió,
   fallan (CV214) y el servicio vuelve a leer.
 - **Fundar y aceptar no dejan el negocio abierto.** Lo abren con
@@ -828,7 +852,9 @@ control que alguien edita.
 **BD-10. Un libro solo se anexa.**
 No se edita, no se borra y no se vacía, ni siquiera por el dueño de la base.
 Un error se corrige con un movimiento inverso. Stock, caja, contabilidad,
-costo y eventos fiscales son libros.
+costo y eventos fiscales son libros. Un libro también lleva su `estado`, y
+solo acepta `activo` (BD-18): como sus filas no cambian, nunca se desactivan
+ni se eliminan.
 
 ### Velocidad
 
@@ -969,6 +995,38 @@ saber qué expresión usa qué columna. (Cambio del 26-nov-2026, auditoría de
 seguridad de la identidad.) Lo que esto no cierra, y se acepta: la base igual
 deja estimar cuántas filas tiene otro negocio.
 
+### Estado de cada fila
+
+**BD-18. Toda tabla lleva su `estado`, y en un libro siempre es `activo`.**
+Toda tabla registrada, de cualquier clase, tiene la columna `estado`: `text`,
+no nula, con `'activo'` como valor inicial y una sola regla, que acepta
+`activo`, `inactivo` o `eliminado`. En un libro la regla acepta solo `activo`.
+Si la tabla tiene `archivado_en`, otra regla impide que una fila archivada
+siga `activo`. La columna la pone `nucleo.preparar_tabla` (a través de
+`nucleo.poner_estado`), así que nadie la escribe a mano.
+
+Por qué: hasta ahora cada tabla decía a su manera si algo seguía en uso
+(`archivado_en`, `retirado_en`, `olvidado_en`, una columna `estado` con otros
+valores). Así, cada pantalla y cada reporte tendría que saber la manera de
+cada tabla, y alguno se equivocaría. Con una sola columna que significa lo
+mismo en todas, la regla es una: el sistema muestra lo que no está
+`eliminado` y los reportes cuentan solo lo `activo`. Eliminar sigue siendo no
+borrar: la fila queda, con su estado.
+
+`estado` no se usa para otra cosa. El ciclo de vida de algo, con sus propios
+pasos (una membresía pendiente, activa o de baja; un documento emitido o
+anulado), va en otra columna, `situacion`. Una tabla cuya columna `estado`
+acepta otros valores es una falta. Quién creó y modificó cada fila, y cuándo,
+lo siguen poniendo los sellos (BD-09).
+
+La migración que trae la regla le puso `estado` a las tablas que ya existían:
+`inactivo` a lo archivado, `eliminado` al perfil olvidado y `activo` a lo
+demás. Lo retirado y lo anulado de la comunidad (`retirado_en`, `anulado_en`)
+todavía no pasa a `eliminado`, y las lecturas todavía miran `archivado_en`;
+las dos cosas quedan para una solicitud aparte. (Cambio del 2-dic-2026,
+decisión de la fundadora en la revisión de las reglas. Pendiente de
+aprobación.)
+
 ## Reglas que revisa una persona
 
 No todo se puede revisar con un programa. Quien revisa un cambio pregunta:
@@ -976,8 +1034,9 @@ No todo se puede revisar con un programa. Quien revisa un cambio pregunta:
 1. **¿Qué pasa con un millón de filas?** Ninguna consulta trae una lista sin
    límite. Las listas se recorren por cursor, no por número de página.
 2. **¿Es una lista que el negocio puede ampliar?** Entonces es una tabla de
-   catálogo. Si el programa tiene que entender cada valor uno por uno (los
-   estados de un documento), es `text` con `CHECK`.
+   catálogo. Si el programa tiene que entender cada valor uno por uno (la
+   situación de un documento, en su columna `situacion`), es `text` con
+   `CHECK`.
 3. **¿El saldo se calcula o se guarda?** Los saldos se guardan como una
    proyección que se actualiza en la misma transacción que el movimiento, y
    se pueden reconstruir desde el libro.

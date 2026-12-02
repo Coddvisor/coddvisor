@@ -266,7 +266,7 @@ describe("elegir un negocio", () => {
       assert.deepEqual([inicio.proteccion.recordar, inicio.proteccion.cadaDias], [true, 3]);
     } finally {
       await m.db.query("delete from identidad.recordatorio_de_app where rol_codigo = 'vendedor'");
-      await m.db.query("update identidad.asignacion set archivado_en = now() where tenant_id = $1 and id = $2", [m.ejemplo.ferreteria.tenant, asignacion]);
+      await m.db.query("update identidad.asignacion set archivado_en = now(), estado = 'inactivo' where tenant_id = $1 and id = $2", [m.ejemplo.ferreteria.tenant, asignacion]);
     }
   });
   it("el vendedor entra con aal1: su rol no pide los dos pasos", async () => {

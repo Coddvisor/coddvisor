@@ -56,7 +56,8 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
 
 **Datos**
 - [ ] ¿Se puede repetir la operación sin duplicar nada?
-- [ ] ¿Algo se edita o se borra que debería anexarse o archivarse?
+- [ ] ¿Algo se edita o se borra que debería anexarse o cambiar de estado?
+- [ ] ¿Las pantallas esconden lo `eliminado` y los reportes cuentan solo lo `activo`?
 - [ ] ¿La operación ocurre entera en una transacción?
 - [ ] ¿Hay datos personales nuevos? ¿Están marcados?
 
