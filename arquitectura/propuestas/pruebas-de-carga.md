@@ -1,10 +1,12 @@
 # Propuesta: pruebas de carga con k6
 
-Estado: **propuesta, con su código**. Se aprueba al unirla. No es una
-contratación. El código está en
+Estado: **aprobada**. Se unió en Coddvisor/coddvisor#206 el 2-dic-2026, con
+las decisiones 1 a 3 de «Lo que hay que decidir» como se recomendaban. El
+código vino después, en su propia solicitud: está en
 [sistema/herramientas/carga/](../../sistema/herramientas/carga/LEEME.md) y en el
 flujo «Prueba de carga», con su línea en
-[dependencias.md](../../sistema/dependencias.md). (2-dic-2026.)
+[dependencias.md](../../sistema/dependencias.md). Falta la decisión 4: hasta
+tomarla, en el proyecto real corre solo la comparación. No es una contratación.
 
 Los datos de k6 se revisaron el 2 de diciembre de 2026 en su repositorio de
 GitHub: versiones, licencia y código. Los límites del sistema salen del
@@ -26,8 +28,9 @@ repositorio, y cada uno dice en qué archivo está.
 - **Se respetan los frenos del Worker.** La prueba pasa por
   `app.coddvisor.com`, como una persona, desde varias máquinas a la vez. Nadie
   recibe el secreto del Worker.
-- **Hay que decidir cuatro cosas**, al final: si se suma k6, dónde se corre,
-  cada cuánto y cómo nacen las cuentas de prueba.
+- **Había cuatro cosas que decidir**, al final. Ya se decidió que se suma k6,
+  que se corre en `coddvisor-sistema` y que se corre a mano. Falta cómo nacen
+  las cuentas de prueba.
 
 ## El problema
 
@@ -219,7 +222,8 @@ desde GitHub Actions y siempre por el Worker, con las metas como datos.
 
 ## Lo que hay que decidir
 
-Mi recomendación va primero.
+Mi recomendación va primero. Las tres primeras se aprobaron como se
+recomendaban al unir la #206, el 2-dic-2026. Falta la cuarta.
 
 1. **¿Se suma k6 2.4.0 como el programa de las pruebas de carga?** Recomiendo
    que sí, como dice esta propuesta.
