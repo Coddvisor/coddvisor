@@ -22,7 +22,7 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 | `herramientas/openapi-rpc.ts` | Una ruta de Hono con Zod que da a la vez el documento OpenAPI (la descripción estándar de una API), la validación y el cliente tipado, sin generar código. Se revisa con TypeScript 7 |
 | `base/negocio-activo.mjs` | PostgreSQL 17 (PGlite 0.4.6, como Supabase) frente a 18 (PGlite 0.5.17): el negocio activo con `set_config` y `nullif`, `uuidv7()` y `WITHOUT OVERLAPS`, `numeric` con `Infinity` y `NaN`, y que el superusuario se salta la seguridad por fila forzada. Lo usa `arquitectura/research_notes/skills-y-agentes-2026-12-01.md` |
 | `comprobante/valor-resumen.mjs` | Si la caja, sin red y sin la llave, calcula el «valor resumen» del QR de la boleta: 100 boletas con una plantilla canónica y SHA-1, firmadas después con xml-crypto; qué cambios de un intermediario rompen el resumen, y el tamaño del QR. Se corre con `node comprobante/valor-resumen.mjs`. Lo usa `arquitectura/research_notes/comprobante-electronico-2026-12-02.md` |
-| `diseno/` | La prueba de diseño a ciegas del 2-dic-2026: el encargo y los datos ficticios, cuatro versiones de cuatro pantallas (una con el estilo actual y tres con skills de diseño de terceros), `medir.mjs` (contraste y tamaños con axe-core, peso y velocidad con la CPU frenada) y `armar-comparacion.mjs`, que arma `comparar.html`. En `diseno/sitio/`, la portada de hoy contra la de `design-taste-frontend` con su kit completo. Lo usa `arquitectura/research_notes/prueba-de-diseno-2026-12-02.md` |
+| `diseno/` | La prueba de diseño a ciegas del 2-dic-2026: el encargo y los datos ficticios, cuatro versiones de cuatro pantallas (una con el estilo actual y tres con skills de diseño de terceros), `medir.mjs` (contraste y tamaños con axe-core, peso y velocidad con la CPU frenada) y `armar-comparacion.mjs`, que arma `comparar.html`. En `diseno/sitio/`, la portada de hoy contra la de `design-taste-frontend` con su kit completo. La ronda de letras (D10) la arma `armar-letras.mjs` y se compara en `comparar-letras.html`. Lo usa `arquitectura/research_notes/prueba-de-diseno-2026-12-02.md` |
 | `resumir.mjs` | Arma las tablas del informe a partir de `resultados/` |
 | `resultados/` | Lo que salió el 30-nov-2026, en JSON (formato de datos en texto) |
 
@@ -152,6 +152,23 @@ propia comparación, para no tocar el resultado de la segunda:
 node diseno/armar-comparacion.mjs --solo=actual,design-taste-frontend-kit,design-taste-frontend-marca --salida=comparar-marca.html
 ```
 
+La ronda de letras (`encargo-letras.md`, decisión D10) usa la versión que ganó la
+tercera ronda con otras letras. `armar-letras.mjs` arma las dos versiones nuevas
+y falla si el cambio toca algo más que las letras. La medición y la comparación
+van a sus propios archivos:
+
+```bash
+node diseno/armar-letras.mjs
+```
+
+```bash
+node diseno/medir.mjs --rep=3 --solo=design-taste-frontend-marca,design-taste-frontend-letras-marca,design-taste-frontend-letras-mezcla --salida=medicion-letras.json
+```
+
+```bash
+node diseno/armar-comparacion.mjs --solo=design-taste-frontend-marca,design-taste-frontend-letras-marca,design-taste-frontend-letras-mezcla --salida=comparar-letras.html --medicion=medicion-letras.json --aviso=letras
+```
+
 La portada del sitio, a ciegas: la de hoy (`diseno/sitio/actual/`, copia de la
 rama `main` con las rutas relativas) contra la que hizo `design-taste-frontend`
 con su kit (`diseno/sitio/design-taste-frontend/`, encargo en
@@ -166,7 +183,7 @@ node diseno/sitio/medir-portada.mjs --rep=3
 node diseno/sitio/armar-comparacion-portada.mjs
 ```
 
-Las dos comparaciones cargan las páginas en un marco, así que se abren con el
+Las comparaciones cargan las páginas en un marco, así que se abren con el
 servidor del bench (`comun/servidor.mjs`), no como archivo.
 
 ## Límites

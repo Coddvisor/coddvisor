@@ -7,6 +7,7 @@
 //   node diseno/medir.mjs                 3 repeticiones, CPU ÷4, red lenta
 //   node diseno/medir.mjs --rep=5 --freno=6
 //   node diseno/medir.mjs --solo=actual    solo una versión (a medicion-actual.json)
+//   node diseno/medir.mjs --solo=a,b --salida=medicion-letras.json   otro archivo de salida
 //   CHROMIUM=/ruta/al/chrome node diseno/medir.mjs
 //
 // Escribe diseno/resultados/medicion.json. No mide gusto: eso lo decide la
@@ -191,6 +192,8 @@ export async function medirPantalla(navegador, url, p) {
 }
 
 async function principal() {
+  // Se revisa aquí y no arriba: armar-comparacion.mjs importa este archivo con sus propios argumentos.
+  if (args.salida && !/^[a-z0-9-]+\.json$/.test(args.salida)) throw new Error("--salida debe ser un nombre de archivo .json, sin carpetas");
   const carpeta = join(AQUI, "variantes");
   const solo = args.solo ? args.solo.split(",") : null;
   const variantes = readdirSync(carpeta, { withFileTypes: true }).filter((d) => d.isDirectory() && (!solo || solo.includes(d.name))).map((d) => d.name).sort();
@@ -223,7 +226,7 @@ async function principal() {
   await navegador.close();
   servidor.close();
   mkdirSync(join(AQUI, "resultados"), { recursive: true });
-  const destino = solo ? `medicion-${solo.join("-")}.json` : "medicion.json";
+  const destino = args.salida ?? (solo ? `medicion-${solo.join("-")}.json` : "medicion.json");
   writeFileSync(join(AQUI, "resultados", destino), JSON.stringify(resultado, null, 2) + "\n");
   console.log(`Escrito diseno/resultados/${destino}`);
 }

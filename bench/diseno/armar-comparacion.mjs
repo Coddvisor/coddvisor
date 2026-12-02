@@ -6,6 +6,8 @@
 //     la segunda ronda: todas las carpetas de variantes/ menos las de FUERA.
 //   node diseno/armar-comparacion.mjs --solo=actual,design-taste-frontend-kit,design-taste-frontend-marca --salida=comparar-marca.html
 //     solo esas carpetas, en otro archivo (la tercera ronda, encargo-kit-marca.md).
+//   node diseno/armar-comparacion.mjs --solo=... --salida=comparar-letras.html --medicion=medicion-letras.json --aviso=letras
+//     la ronda de letras (encargo-letras.md): lee su propia medición y avisa arriba qué cambia.
 //
 // La página no depende de otros archivos: cada pantalla va dentro, y se muestra
 // en un marco de teléfono o de navegador. El marco es gris a propósito, para que
@@ -26,19 +28,34 @@ const GUIAS = {
   "design-taste-frontend-kit": "design-taste-frontend (taste-skill 2.5.1) con su kit completo: scripts, piezas y controles",
   "design-taste-frontend-marca": "design-taste-frontend (taste-skill 2.5.1) con su kit completo y los colores de la marca",
   "refactoring-ui": "refactoring-ui (edisonmbli/refactoring-ui-skill)",
+  "design-taste-frontend-letras-marca": "La que ganó la tercera ronda, con las letras de la marca: Space Grotesk y Space Mono",
+  "design-taste-frontend-letras-mezcla": "La que ganó la tercera ronda, con Space Grotesk en títulos y cifras grandes y Geist en el texto",
 };
 
 // Versiones que quedan en el repositorio pero no entran a la comparación por
 // omisión. La primera ronda de design-taste-frontend jugó sin su kit; la
 // reemplaza la segunda (encargo-kit-completo.md), por pedido del fundador del
 // 2-dic-2026. La tercera ronda (los colores de la marca) tiene su propia
-// comparación, con --solo y --salida.
-const FUERA = new Set(["design-taste-frontend", "design-taste-frontend-marca"]);
+// comparación, con --solo y --salida; también la ronda de letras (encargo-letras.md).
+const FUERA = new Set([
+  "design-taste-frontend",
+  "design-taste-frontend-marca",
+  "design-taste-frontend-letras-marca",
+  "design-taste-frontend-letras-mezcla",
+]);
 
 const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const SOLO = opcion("solo") ? new Set(opcion("solo").split(",")) : null;
 const SALIDA = opcion("salida") ?? "comparar.html";
 if (!/^[a-z0-9-]+\.html$/.test(SALIDA)) throw new Error("--salida debe ser un nombre de archivo .html, sin carpetas");
+const MEDICION = opcion("medicion") ?? "medicion.json";
+if (!/^[a-z0-9-]+\.json$/.test(MEDICION)) throw new Error("--medicion debe ser un nombre de archivo .json de resultados/");
+// Un aviso fijo arriba de la comparación, para una ronda que cambia una sola cosa.
+const AVISOS = {
+  letras: "En esta ronda solo cambian las letras. Los colores, los tamaños, el armado, los textos y los datos son los mismos en todas.",
+};
+const AVISO = opcion("aviso") ? AVISOS[opcion("aviso")] : null;
+if (opcion("aviso") && !AVISO) throw new Error(`--aviso no conocido; los que hay: ${Object.keys(AVISOS).join(", ")}`);
 
 // Palabras que delatarían a una versión si quedaran en el código que se ve.
 const DELATORAS = /taste-?skill|tasteskill|frontend-design|refactoring-ui/i;
@@ -82,7 +99,7 @@ for (const c of carpetas) {
   nombres[clave] = { carpeta: c, guia: GUIAS[c] ?? c, notas: existsSync(notas) ? readFileSync(notas, "utf8") : "" };
 }
 
-const medicionArchivo = join(AQUI, "resultados", "medicion.json");
+const medicionArchivo = join(AQUI, "resultados", MEDICION);
 const medicion = existsSync(medicionArchivo) ? JSON.parse(readFileSync(medicionArchivo, "utf8")) : null;
 
 const datos = {
@@ -161,7 +178,8 @@ const html = `<!doctype html>
 <body>
 <header>
   <h1>Prueba de diseño a ciegas</h1>
-  <p>${NUMERO[0].toUpperCase() + NUMERO.slice(1)} versiones de las mismas pantallas, con los mismos datos ficticios. Cada una tiene una letra sorteada. En cada pantalla, ordénelas de la que más le gusta (1) a la que menos (${carpetas.length}) y anote lo que quiera. Cuando termine las cuatro pantallas, en «Resultado» puede revelar cuál es cuál.</p>
+  <p>${NUMERO[0].toUpperCase() + NUMERO.slice(1)} versiones de las mismas pantallas, con los mismos datos ficticios. Cada una tiene una letra sorteada. En cada pantalla, ordénelas de la que más le gusta (1) a la que menos (${carpetas.length}) y anote lo que quiera. Cuando termine las cuatro pantallas, en «Resultado» puede revelar cuál es cuál.</p>${AVISO ? `
+  <p><b>${AVISO}</b></p>` : ""}
 </header>
 <nav aria-label="Pantallas"><div class="fila" id="pestanas" role="tablist"></div></nav>
 <main>

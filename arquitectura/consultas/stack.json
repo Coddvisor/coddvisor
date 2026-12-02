@@ -582,7 +582,7 @@
     {
       "id": "D10",
       "que": "Las letras de las pantallas: Geist, la de la versión que ganó la prueba a ciegas, o las de la marca (Space Grotesk y Space Mono)",
-      "recomendacion": "Mientras tanto, las de la marca. Decidir antes de F4 con una ronda a ciegas que cambie solo las letras"
+      "recomendacion": "Mientras tanto, las de la marca. Se decide con la ronda a ciegas que cambia solo las letras, ya armada en bench/diseno/comparar-letras.html"
     }
   ]
 }

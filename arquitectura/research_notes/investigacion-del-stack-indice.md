@@ -62,6 +62,7 @@ Las pidió el fundador para esta investigación:
 | 2-dic | Que `design-taste-frontend` no juegue en desventaja: correrla con su kit completo, en la app y en la portada del sitio contra la de hoy. Para esta prueba se permiten fotos y logos de otras marcas | Sección 4 de `prueba-de-diseno-2026-12-02.md` y `bench/diseno/sitio/` (abrir `comparar-portada.html`) |
 | 2-dic | Una tercera ronda con los colores de la marca, para saber si gustó la skill o su paleta | Sección 4.4 de `prueba-de-diseno-2026-12-02.md` (abrir `comparar-marca.html`) |
 | 2-dic | Aprobar D9 como se recomendó, añadir la skill al set y actualizar los documentos del stack y del set | `../propuestas/set-de-desarrollo/skills/design-taste-frontend/`, el LEEME y el `CLAUDE.md` del set, `sistema-de-diseno`, `../consultas/stack.json` y esta página |
+| 2-dic | Armar la ronda a ciegas de las letras para decidir D10 | Sección 4.6 de `prueba-de-diseno-2026-12-02.md` y `bench/diseno/` (abrir `comparar-letras.html`) |
 
 ## 3. Los documentos y su estado
 
@@ -75,7 +76,7 @@ Las pidió el fundador para esta investigación:
 | `skills-y-agentes-2026-12-01.md` | Skills y agentes, sistema de diseño, personalización y base de datos | **Vigente** |
 | `comprobante-electronico-2026-12-02.md` | T1: caminos de emisión, requisitos de PSE y OSE, QR sin red (medido), costos, opciones y preguntas para el contador | **Vigente**. Reemplaza lo dicho del comprobante en el primer informe (puntos 12 y 13, pruebas 10 y 11, pregunta 3) |
 | `skills-de-terceros-2026-12-02.md` | agents-inc, Grill me, Ponytail, caveman y apple-design; cómo entran las skills de terceros; 37 candidatas más de la comunidad | **Vigente**. Completa la sección 2 de `skills-y-agentes-2026-12-01.md` |
-| `prueba-de-diseno-2026-12-02.md` | Prueba a ciegas: cuatro versiones de cuatro pantallas (caja y cobro en el teléfono, inicio y ventas en la web), una con el estilo actual y tres con skills de diseño de terceros, con mediciones. Segunda ronda de `design-taste-frontend` con su kit completo, y su portada contra la de hoy | **Vigente.** El fundador ya eligió: en la app ganó `design-taste-frontend` con su kit, también con los colores de la marca; en la portada, la de hoy. D9 tomada el 2-dic-2026: entra `design-taste-frontend`. Queda abierta D10, las letras |
+| `prueba-de-diseno-2026-12-02.md` | Prueba a ciegas: cuatro versiones de cuatro pantallas (caja y cobro en el teléfono, inicio y ventas en la web), una con el estilo actual y tres con skills de diseño de terceros, con mediciones. Segunda ronda de `design-taste-frontend` con su kit completo, y su portada contra la de hoy | **Vigente.** El fundador ya eligió: en la app ganó `design-taste-frontend` con su kit, también con los colores de la marca; en la portada, la de hoy. D9 tomada el 2-dic-2026: entra `design-taste-frontend`. Queda abierta D10, las letras: su ronda a ciegas está armada (`comparar-letras.html`) |
 | `../consultas/` | Las dos consultas visuales: `catalogo-skills.json` y `stack.json` son los datos; `generar-*.mjs` arman `skills.html` y `stack.html` | **Vigente.** Se regeneran escribiendo «Consultar Skills» o «Consultar stack» |
 | `../../.claude/skills/` | `consultar-skills` y `consultar-stack`: las skills que responden a esas dos frases | **Activas.** Solo leen datos y arman las páginas |
 | `anexos-2026-12-01/` | Las cuatro notas de trabajo de esa investigación, sin editar | Datos de trabajo: se verifican antes de decidir |
@@ -151,7 +152,7 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 | D5 | Drizzle 0.45 estable o 1.0 | `anexos-2026-12-01/04-base-de-datos.md` | Decidir en F2, según el estado de la 1.0 |
 | D7 | Traer `grill-me` traducida al set | `skills-de-terceros-2026-12-02.md`, sección 8 | Sí, para activarla con el resto en F0 |
 | D8 | Plugins personales con ganchos mientras se trabaja en Coddvisor | ídem | No, salvo los que apruebe el fundador |
-| D10 | Las letras de las pantallas del sistema: Geist, la de la versión que ganó, o las de la marca (Space Grotesk y Space Mono) | `prueba-de-diseno-2026-12-02.md`, sección 5.4 | Mientras tanto, las de la marca. Decidir antes de F4 con una ronda a ciegas que cambie solo las letras |
+| D10 | Las letras de las pantallas del sistema: Geist, la de la versión que ganó, o las de la marca (Space Grotesk y Space Mono) | `prueba-de-diseno-2026-12-02.md`, sección 5.4 | Mientras tanto, las de la marca. Se decide con la ronda a ciegas que cambia solo las letras, ya armada: `bench/diseno/comparar-letras.html` (sección 4.6 de la nota) |
 
 De las preguntas del 30-nov ya no aplican tres:
 - **El iPhone sin red en el navegador:** la caja pasó a app nativa.
