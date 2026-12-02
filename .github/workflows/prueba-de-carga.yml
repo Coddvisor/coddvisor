@@ -3,9 +3,11 @@
 # GitHub a la vez, y mide cuánto tarda cada uno.
 #
 # Corre solo a mano, desde la pestaña Actions, solo desde main y en el entorno
-# protegido «base-real», que exige la aprobación de un administrador: carga el
-# proyecto real. Va en la misma fila que las migraciones y los despliegues: no
-# corre mientras se cambia la base, ni la base cambia mientras corre.
+# «base-real», el de las migraciones y los despliegues: carga el proyecto real.
+# Arrancarla a mano es la decisión de correrla; si el entorno pide además una
+# aprobación, una sola deja correr todas las máquinas. Va en la misma fila que
+# las migraciones y los despliegues: no corre mientras se cambia la base, ni la
+# base cambia mientras corre.
 #
 # Dos pasos:
 #   1. «preparar», sin secretos: lee en escenarios.json cuántas máquinas usa el
@@ -77,8 +79,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # El entorno protegido: exige la aprobación de un administrador. Una sola
-    # aprobación deja correr todas las máquinas.
+    # El entorno de la base real: deja correr solo desde main y guarda las
+    # sesiones de prueba.
     environment: base-real
     strategy:
       # Si una máquina falla, las demás siguen: su resumen también sirve.

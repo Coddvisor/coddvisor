@@ -124,8 +124,8 @@ cien) y corta la corrida si no se cumple una meta.
 **4. Cómo se corre.**
 
 - Con un flujo de GitHub Actions, «Prueba de carga», que se arranca a mano
-  desde la pestaña Actions. Espera una aprobación en GitHub, como los
-  despliegues: corre en el entorno `base-real` y en la misma fila que las
+  desde la pestaña Actions: arrancarla es la decisión de correrla. Corre en el
+  entorno `base-real`, como los despliegues, y en la misma fila que las
   migraciones.
 - Pasa por `app.coddvisor.com`, como una persona. El freno del Worker deja 600
   pedidos por minuto a cada IP en `/api`, o sea 10 por segundo (`FRENOS` en

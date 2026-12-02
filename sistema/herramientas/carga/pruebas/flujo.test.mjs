@@ -1,6 +1,6 @@
 // El flujo «Prueba de carga» (.github/workflows/prueba-de-carga.yml). Se lee
 // como texto, igual que las pruebas de los otros flujos. Lo que protege: corre
-// solo a mano, desde main y con la aprobación de «base-real»; baja k6 de su
+// solo a mano, desde main y en el entorno «base-real»; baja k6 de su
 // página de versiones y lo compara con su huella antes de correrlo; apaga el
 // informe de uso; y las sesiones de prueba las ve solo el paso que las usa.
 
@@ -49,7 +49,7 @@ describe('cuándo corre', () => {
     assert.deepEqual(opciones, Object.keys(TIPOS_DE_ESCENARIO));
   });
 
-  test('solo desde main, en la fila de la base real y con la aprobación de «base-real»', () => {
+  test('solo desde main, en la fila de la base real y en el entorno «base-real»', () => {
     for (const t of [preparar, cargar]) assert.match(t, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
     assert.match(flujo, /^concurrency:\n {2}group: base-real\n {2}cancel-in-progress: false\n/m);
     assert.match(cargar, /^ {4}environment: base-real$/m);

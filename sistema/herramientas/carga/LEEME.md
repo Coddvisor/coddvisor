@@ -88,9 +88,9 @@ de otra cuenta. Con una sola, la corrida sale en rojo.
 ## Cómo se corre
 
 En GitHub: **Actions**, **Prueba de carga**, **Run workflow**, elija el
-escenario y **Run**. Espera la aprobación de un administrador en `base-real`;
-una aprobación deja correr todas las máquinas. Va en la misma fila que las
-migraciones y los despliegues.
+escenario y **Run**. Corre en el entorno `base-real`: si ese entorno pide una
+aprobación, una sola deja correr todas las máquinas. Va en la misma fila que
+las migraciones y los despliegues.
 
 Mientras corre, mire en el panel de Supabase cuántas conexiones usa el
 repartidor de conexiones y cuántas copias de la función hay.
