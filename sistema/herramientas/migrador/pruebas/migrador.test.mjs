@@ -64,7 +64,7 @@ describe('el migrador en una base nueva', () => {
     assert.deepEqual(await anotadas(db), reales.map((m) => ({ nombre: m.nombre, huella: m.huella })));
   });
 
-  test('la base que deja cumple las diecisiete reglas, igual que la de npm run verificar', async () => {
+  test('la base que deja cumple las dieciocho reglas, igual que la de npm run verificar', async () => {
     const faltas = (await revisarBase(db)).flatMap((r) => r.violaciones.map((v) => `${r.id} ${v.objeto}`));
     assert.deepEqual(faltas, []);
   });

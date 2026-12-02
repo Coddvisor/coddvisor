@@ -12,10 +12,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+// @ts-expect-error: la herramienta es JavaScript y no declara tipos.
+import { carpetaDelSitio as carpetaSinTipos } from "../../../herramientas/sitio.mjs";
 
 const OFICINA = fileURLToPath(new URL("../", import.meta.url));
 const SISTEMA = path.resolve(OFICINA, "../..");
 const leer = (...partes: string[]): string => readFileSync(path.join(...partes), "utf8");
+// La copia del sitio (Coddvisor/web): el responsable es un acuerdo con el sitio.
+const carpetaDelSitio = carpetaSinTipos as (...partes: string[]) => string;
 const catalogo = JSON.parse(leer(SISTEMA, "diseno/textos/es-PE.json")) as Record<string, string>;
 const aviso = leer(OFICINA, "privacidad", "index.html");
 const dice = (clave: string): string => catalogo[clave] ?? "";
@@ -109,7 +113,7 @@ describe("dice lo mismo que el banco 4 de la guía de inscripción", () => {
 
 describe("el responsable es el mismo del aviso del sitio", async () => {
   type Titular = { nombre: string; razon_social: string; ruc: string; domicilio: string; correo: string };
-  const { titular, nombreLegal } = (await import(pathToFileURL(path.join(SISTEMA, "../web/servidor/titular.js")).href)) as { titular: Titular; nombreLegal: (t?: Titular) => string };
+  const { titular, nombreLegal } = (await import(pathToFileURL(carpetaDelSitio("servidor/titular.js")).href)) as { titular: Titular; nombreLegal: (t?: Titular) => string };
 
   it("su nombre legal, su RUC y su domicilio si el sitio ya los tiene, y su correo", () => {
     const responsable = dice("privacidad.responsable");

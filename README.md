@@ -15,11 +15,16 @@ con *advisor*: un sistema que ordena los datos del negocio y aconseja con ellos.
 
 | Carpeta         | Qué guarda                                      | Quién la usa                 |
 |-----------------|-------------------------------------------------|------------------------------|
-| `web/`          | El sitio público de coddvisor.com               | Cloudflare Pages lo publica desde aquí |
 | `sistema/`      | El sistema de gestión: base de datos y código   | Equipo técnico               |
 | `arquitectura/` | Las bases del sistema, y la investigación detrás | Fundador y equipo técnico    |
 | `docs/`         | Documentos de trabajo                           | Todo el equipo               |
-| `marca/`        | Logos, colores y guía de identidad              | Todo el equipo e imprentas   |
+| `marca/`        | Logos, colores, letras y guía de identidad      | Todo el equipo e imprentas   |
+
+El sitio público de coddvisor.com vive en su propio repositorio,
+[Coddvisor/web](https://github.com/Coddvisor/web), desde el 2-dic-2026. Unas
+pocas pruebas del sistema comparan lo que este lee del sitio: se corren con una
+copia suya en `web/` (`npm run traer-sitio` dentro de `sistema/`), que git
+ignora.
 
 `LEEME.md` tiene las notas internas de contexto (de dónde sale cada decisión).
 
@@ -30,11 +35,10 @@ las resume para los asistentes que trabajan en el repositorio.
 
 ## Cómo se trabaja
 
-- **`main` es la vitrina.** Lo que está en `main` es lo que el público ve en
-  coddvisor.com. Nadie escribe directo en `main`.
+- **`main` es la vitrina.** Lo que está en `main` es lo aceptado, y lo que se
+  publica del sistema sale de ahí. Nadie escribe directo en `main`.
 - **Cada cambio va en su propia rama** (un borrador con nombre, por ejemplo
-  `web/pagina-precios` o `arquitectura/modulo-inventario`). Cloudflare publica cada
-  rama en una dirección de prueba para revisarla antes.
+  `sistema/modulo-inventario` o `arquitectura/propuesta-precios`).
 - **Todo cambio del sistema pasa una revisión automática** (`npm run verificar`
   dentro de `sistema/`): si incumple una regla de las bases, no se puede unir.
 - **Se une a `main` solo cuando un administrador del repositorio lo aprueba**,

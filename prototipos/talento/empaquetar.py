@@ -2,7 +2,7 @@
 """Arma una carpeta del prototipo de Talento que se puede subir sola a Cloudflare Pages.
 
 El prototipo toma los colores (marca/colores.css), las medidas
-(sistema/diseno/medidas.css), las letras (web/public/fuentes) y los logos
+(sistema/diseno/medidas.css), las letras (marca/fuentes) y los logos
 (marca/logo) de otras carpetas del repositorio. Esta herramienta los copia
 junto al prototipo y cambia las rutas, para que la carpeta funcione sola.
 
@@ -32,10 +32,10 @@ SALIDA = AQUI / "dist"
 RECURSOS = {
     RAIZ / "marca/colores.css": "recursos/colores.css",
     RAIZ / "sistema/diseno/medidas.css": "recursos/medidas.css",
-    RAIZ / "web/public/fuentes/space-grotesk-latin.woff2": "recursos/fuentes/space-grotesk-latin.woff2",
-    RAIZ / "web/public/fuentes/space-mono-400-latin.woff2": "recursos/fuentes/space-mono-400-latin.woff2",
-    RAIZ / "web/public/fuentes/space-mono-700-latin.woff2": "recursos/fuentes/space-mono-700-latin.woff2",
-    RAIZ / "web/public/fuentes/LICENCIA.txt": "recursos/fuentes/LICENCIA.txt",
+    RAIZ / "marca/fuentes/space-grotesk-latin.woff2": "recursos/fuentes/space-grotesk-latin.woff2",
+    RAIZ / "marca/fuentes/space-mono-400-latin.woff2": "recursos/fuentes/space-mono-400-latin.woff2",
+    RAIZ / "marca/fuentes/space-mono-700-latin.woff2": "recursos/fuentes/space-mono-700-latin.woff2",
+    RAIZ / "marca/fuentes/LICENCIA.txt": "recursos/fuentes/LICENCIA.txt",
     RAIZ / "marca/logo/coddvisor-logotipo-horizontal.svg": "recursos/logo/coddvisor-logotipo-horizontal.svg",
     RAIZ / "marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg": "recursos/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg",
     RAIZ / "marca/logo/coddvisor-isotipo-fondo-oscuro.svg": "recursos/logo/coddvisor-isotipo-fondo-oscuro.svg",
@@ -46,12 +46,12 @@ RECURSOS = {
 RUTAS = [
     ("../../marca/colores.css", "recursos/colores.css"),
     ("../../sistema/diseno/medidas.css", "recursos/medidas.css"),
-    ("../../web/public/fuentes/", "recursos/fuentes/"),
+    ("../../marca/fuentes/", "recursos/fuentes/"),
     ("../../marca/logo/", "recursos/logo/"),
 ]
 
 # Lo que termina dentro de dist/: un cambio sin guardar aquí cambiaría lo publicado.
-VIGILADOS = ["prototipos/talento", "marca", "sistema/diseno/medidas.css", "web/public/fuentes"]
+VIGILADOS = ["prototipos/talento", "marca", "sistema/diseno/medidas.css"]
 
 PROPIOS = ["index.html", "estilo.css", "fluido.css", "ritmo.css", "datos.js", "cargos.js", "ubigeo.js", "almacen.js", "app.js", "fluido.js"]
 

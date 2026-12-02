@@ -1044,7 +1044,7 @@ describe('quién puede qué', () => {
 
   test('seguir pide la cuenta activa', async () => {
     const rosa = await persona('Rosa');
-    await migrar(`update control.cuenta set estado = 'suspendida' where id = $1`, [rosa.cuenta]);
+    await migrar(`update control.cuenta set situacion = 'suspendida' where id = $1`, [rosa.cuenta]);
     assert.equal(await codigo(() => seguir(rosa, 'espacio', { espacio: 'caja' })), CUENTA_INACTIVA);
     assert.equal(await codigo(() => ponerCorreo(rosa, 'lo_suyo', true)), CUENTA_INACTIVA);
     assert.equal(await codigo(() => ponerCorreo(rosa, 'lo_suyo', false)), null);

@@ -37,18 +37,22 @@ export const VARIABLES = {
 // migraciones de cada base (una prueba lo exige), así un esquema nuevo no queda
 // fuera sin que nadie lo note. `marca` es una tabla que solo existe en esa base:
 // si falta, la cadena de conexión es de la otra base y la copia se detiene.
+// `migraciones` va desde la raíz del repositorio de cada base: el del sitio es
+// Coddvisor/web desde el 2-dic-2026, y su copia la da herramientas/sitio.mjs.
 export const BASES = {
   sitio: {
     proyecto: 'coddvisor-web',
     secreto: 'CODDVISOR_COPIA_SITIO_CONEXION',
-    migraciones: '../web/supabase/migraciones',
+    repositorio: 'Coddvisor/web',
+    migraciones: 'supabase/migraciones',
     esquemas: ['sitio'],
     marca: 'sitio.pedidos_contacto',
   },
   sistema: {
     proyecto: 'coddvisor-sistema',
     secreto: 'CODDVISOR_COPIA_SISTEMA_CONEXION',
-    migraciones: 'base-de-datos/migraciones',
+    repositorio: 'Coddvisor/coddvisor',
+    migraciones: 'sistema/base-de-datos/migraciones',
     esquemas: ['comunidad', 'configuracion', 'control', 'ganchos', 'identidad', 'nucleo', 'portero'],
     marca: 'control.migracion_aplicada',
   },

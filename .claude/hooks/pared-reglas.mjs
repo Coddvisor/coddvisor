@@ -51,8 +51,10 @@ import { DESCONOCIDO, OrdenIlegible, leerOrden } from './leer-orden.mjs';
 const RAMAS_PROTEGIDAS = new Set(['main']);
 
 // Lo publicado de Coddvisor: se lee desde la terminal, pero no se le escribe.
-// www.coddvisor.com apunta a coddvisor.pages.dev (sistema/herramientas/repartidor/mudar-el-dns.md).
-const DOMINIOS_PUBLICADOS = ['coddvisor.com', 'coddvisor.pages.dev'];
+// Desde el 2-dic-2026 www.coddvisor.com apunta a coddvisor-web.pages.dev, el proyecto de Pages de
+// Coddvisor/web (arquitectura/propuestas/sitio-en-su-repositorio.md). coddvisor.pages.dev es el
+// proyecto viejo: sigue publicado hasta que se borre.
+const DOMINIOS_PUBLICADOS = ['coddvisor.com', 'coddvisor-web.pages.dev', 'coddvisor.pages.dev'];
 
 const M = {
   unir: 'unir una solicitud es de un administrador del repositorio, no de una sesión. Deje la solicitud lista, con la plantilla llena, y avise que está lista para revisar.',

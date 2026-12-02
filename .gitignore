@@ -76,3 +76,8 @@ arquitectura/research_notes/Referencia de dise*o y primer alcance/
 # --- Lo que arma un prototipo para subirlo a Cloudflare Pages ---
 # Se vuelve a armar con su herramienta (por ejemplo prototipos/empleos/empaquetar.py).
 prototipos/*/*.zip
+
+# La copia del sitio (Coddvisor/web) que leen las pruebas de los acuerdos con el
+# sitio. Desde el 2-dic-2026 el sitio vive en su propio repositorio: aquí no se
+# registra. Se trae con «npm run traer-sitio» dentro de sistema/.
+/web/

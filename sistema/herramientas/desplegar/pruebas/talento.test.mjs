@@ -20,7 +20,7 @@ describe('el flujo que publica Talento', () => {
     // La lista exacta: cualquier otro disparador correría con github.ref = main.
     assert.deepEqual([...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]), ['push', 'workflow_dispatch']);
     const rutas = rutasDelFlujo(texto);
-    for (const ruta of ['prototipos/talento/**', 'marca/**', 'sistema/diseno/medidas.css', 'web/public/fuentes/**', '.github/workflows/desplegar-talento.yml']) {
+    for (const ruta of ['prototipos/talento/**', 'marca/**', 'sistema/diseno/medidas.css', '.github/workflows/desplegar-talento.yml']) {
       assert.ok(rutas.includes(ruta), `publica si cambia ${ruta}`);
     }
     assert.ok(rutas.includes('!**/*.md'), 'una guía sola no publica');

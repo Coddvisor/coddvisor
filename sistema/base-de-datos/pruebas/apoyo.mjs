@@ -108,10 +108,10 @@ const personaPorNegocio = new Map();
 // actor, se usa la primera membresía activa de una persona en el negocio.
 async function asegurarMembresia(db, tenant, actor) {
   const elegida = actor ?? (await db.query(
-    `select id from identidad.membresia where tenant_id = $1 and not es_automatica and estado = 'activa' order by id limit 1`,
+    `select id from identidad.membresia where tenant_id = $1 and not es_automatica and situacion = 'activa' order by id limit 1`,
     [tenant])).rows[0]?.id ?? personaPorNegocio.get(tenant);
   const { rowCount } = await db.query(
-    `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, motivo)
+    `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, motivo)
      values ($1, $2, $3, false, 'activa', now() - interval '1 minute', 'prueba') on conflict do nothing`,
     [tenant, elegida, uuid7()]);
   if (rowCount) {

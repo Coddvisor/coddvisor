@@ -97,6 +97,16 @@ Con Node 24 (`.nvmrc`):
 npm ci
 ```
 
+Unas pocas pruebas comparan el sistema con lo que lee del sitio público, que vive
+en su propio repositorio (`Coddvisor/web`): las guías, los temas, la firma de quien
+pregunta, el responsable ante la ley y las migraciones de su base. Esas pruebas
+leen una copia del sitio en `web/`, en la raíz de este repositorio (git la
+ignora). La primera vez, y para ponerla al día:
+
+```bash
+npm run traer-sitio
+```
+
 ```bash
 npm run verificar
 ```
@@ -111,10 +121,13 @@ npm run verificar
 3. **Valores fijos** en el código.
 4. **Candados.** Los vectores de los contratos, y que nada aceptado en `main` cambie.
 5. **Base.** Levanta un Postgres en memoria, le aplica las migraciones y revisa
-   las diecisiete reglas.
+   las dieciocho reglas.
 6. **Pruebas.** Incluye el examen de las reglas: cada una atrapa su falta. Y las
    de las páginas: textos del catálogo, un solo botón ámbar, objetivos de 48 px,
-   contraste AA en claro y oscuro, y el peso del JavaScript.
+   contraste AA en claro y oscuro, y el peso del JavaScript. Y los acuerdos con
+   el sitio, que también se corren solos con `npm run verificar:acuerdos-con-el-sitio`:
+   la revisión «Acuerdos con el sistema» de `Coddvisor/web` los corre con cada
+   cambio del sitio.
 
 No hace falta instalar Postgres ni contratar nada: la base de prueba corre
 dentro de Node (con PGlite) y desaparece al terminar.
@@ -143,7 +156,7 @@ dentro de Node (con PGlite) y desaparece al terminar.
 | `base-de-datos/migraciones/`              | Cada cambio de la base, con fecha en el nombre. Solo se agregan archivos |
 | `base-de-datos/migraciones.candado.json`  | La huella de cada migración aceptada, para notar si alguien la edita |
 | `base-de-datos/migraciones.correcciones.json` | Las correcciones de migraciones que nunca llegaron a una base real (la excepción de BD-15). Solo se agregan |
-| `base-de-datos/verificador/reglas.mjs`    | Las reglas BD-01 a BD-14, BD-16 y BD-17, escritas como preguntas a la base |
+| `base-de-datos/verificador/reglas.mjs`    | Las reglas BD-01 a BD-14 y BD-16 a BD-18, escritas como preguntas a la base |
 | `base-de-datos/verificador/migraciones.mjs` | La regla BD-15, sobre los archivos de migración           |
 | `base-de-datos/verificador/configuracion.mjs` | Permisos por clase de tabla, la lista cerrada del plano de control y convenciones de nombres |
 | `base-de-datos/pruebas/violaciones/`      | Un ejemplo de cada falta. Cada archivo dice qué regla debe atraparlo |
@@ -151,6 +164,8 @@ dentro de Node (con PGlite) y desaparece al terminar.
 | `herramientas/guardia/`                   | Las reglas del código, sobre el compilador de TypeScript, y su examen |
 | `herramientas/candados/`                  | El sello de los contratos y la comparación con `main`       |
 | `herramientas/valores-fijos*.mjs`         | La guardia que busca valores fijos en el código, y sus pruebas |
+| `herramientas/sitio.mjs`, `traer-sitio.mjs` | Dónde está la copia del sitio (`Coddvisor/web`) que leen los acuerdos con el sitio, y cómo traerla |
+| `herramientas/acuerdos-con-el-sitio*`     | La lista de las pruebas que comparan el sistema con el sitio, y la prueba que exige que esté completa |
 | `herramientas/revisor-ia*`                | Revisor con IA de las preguntas de juicio de `06-antes-de-unir.md`, sobre el cambio de todo el repositorio (solo sugiere; se corre a mano con `npm run revisor-ia`, necesita `.env.local`) |
 | `dependencias.md`                         | Cada librería, para qué está y qué se descartó              |
 

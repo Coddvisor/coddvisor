@@ -50,21 +50,21 @@ describe('qué parte del cambio mira', () => {
       git('init', '-q', '-b', 'main');
       git('config', 'user.name', 'Prueba');
       git('config', 'user.email', 'prueba@ejemplo.invalid');
-      for (const carpeta of ['sistema', 'web', 'arquitectura']) mkdirSync(path.join(repo, carpeta));
+      for (const carpeta of ['sistema', 'docs', 'arquitectura']) mkdirSync(path.join(repo, carpeta));
       escribir('sistema/caja.ts', 'antes\n');
       git('add', '.');
       git('commit', '-q', '-m', 'base');
       git('switch', '-q', '-c', 'cambio');
       escribir('sistema/caja.ts', 'despues\n');
-      escribir('web/pagina.astro', 'pagina nueva\n');
+      escribir('docs/pagina.html', 'pagina nueva\n');
       escribir('arquitectura/propuesta.md', 'propuesta nueva\n');
-      escribir('web/package-lock.json', '{}\n');
+      escribir('docs/package-lock.json', '{}\n');
       git('add', '.');
       git('commit', '-q', '-m', 'cambio');
 
       const diff = leerDiff('main', config, path.join(repo, 'sistema'));
       assert.match(diff, /sistema\/caja\.ts/);
-      assert.match(diff, /web\/pagina\.astro/);
+      assert.match(diff, /docs\/pagina\.html/);
       assert.match(diff, /arquitectura\/propuesta\.md/);
       assert.doesNotMatch(diff, /package-lock\.json/);
     } finally {
@@ -86,27 +86,27 @@ describe('contra qué main compara', () => {
       const otra = path.join(raiz, 'otra');
       git(raiz, 'init', '-q', '--bare', '-b', 'main', origen);
       git(raiz, 'clone', '-q', origen, aqui);
-      for (const carpeta of ['sistema', 'web']) mkdirSync(path.join(aqui, carpeta));
+      for (const carpeta of ['sistema', 'docs']) mkdirSync(path.join(aqui, carpeta));
       writeFileSync(path.join(aqui, 'sistema', 'caja.ts'), 'base\n');
       git(aqui, 'add', '.');
       git(aqui, 'commit', '-q', '-m', 'base');
       git(aqui, 'push', '-q', 'origin', 'main');
       // Otra sesión une su trabajo; el main local de «aqui» se queda atrás.
       git(raiz, 'clone', '-q', origen, otra);
-      mkdirSync(path.join(otra, 'web'), { recursive: true });
-      writeFileSync(path.join(otra, 'web', 'trabajo-ajeno.astro'), 'de otra sesion\n');
+      mkdirSync(path.join(otra, 'docs'), { recursive: true });
+      writeFileSync(path.join(otra, 'docs', 'trabajo-ajeno.html'), 'de otra sesion\n');
       git(otra, 'add', '.');
       git(otra, 'commit', '-q', '-m', 'trabajo ajeno');
       git(otra, 'push', '-q', 'origin', 'main');
       // Esta sesión trae origin/main y hace su rama desde ahí, como una copia de trabajo nueva.
       git(aqui, 'fetch', '-q', 'origin');
       git(aqui, 'switch', '-q', '-c', 'cambio', 'origin/main');
-      writeFileSync(path.join(aqui, 'web', 'pagina.astro'), 'mi cambio\n');
+      writeFileSync(path.join(aqui, 'docs', 'pagina.html'), 'mi cambio\n');
       git(aqui, 'add', '.');
       git(aqui, 'commit', '-q', '-m', 'mi cambio');
 
       const diff = leerDiff('main', config, path.join(aqui, 'sistema'));
-      assert.match(diff, /web\/pagina\.astro/);
+      assert.match(diff, /docs\/pagina\.html/);
       assert.doesNotMatch(diff, /trabajo-ajeno/, 'leyó el trabajo de otra sesión: comparó contra el main local atrasado');
     } finally {
       rmSync(raiz, { recursive: true, force: true });

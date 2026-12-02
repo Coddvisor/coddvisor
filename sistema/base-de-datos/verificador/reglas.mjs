@@ -998,4 +998,59 @@ export const reglas = [
         order by 1`);
     },
   },
+
+  {
+    id: 'BD-18',
+    titulo: 'Toda tabla lleva su estado (activo, inactivo o eliminado), y en un libro siempre es activo',
+    async revisar(db, cfg) {
+      // La palabra estado significa lo mismo en toda tabla: si la fila se
+      // muestra y si cuenta en los reportes. El ciclo de vida de algo (una
+      // membresía, una cuenta, un documento) va en otra columna, situacion.
+      const e = cfg.estadoDeLaFila;
+      return filas(db, `
+        ${con(TABLAS, COLUMNAS)},
+        registrada as (
+          select t.oid, t.esquema || '.' || t.tabla as nombre,
+                 case when t.clase = 'libro' then $4::text else $3::text end as regla,
+                 case when t.clase = 'libro' then 'solo activo' else 'activo, inactivo o eliminado' end as valores
+          from t
+          where t.clase is not null
+        ),
+        estado as (select * from col where col.columna = $1::text),
+        -- Las reglas (CHECK) que miran solo la columna estado.
+        regla_del_estado as (
+          select k.conrelid, pg_get_constraintdef(k.oid) as definicion
+          from pg_constraint k
+          join pg_attribute a on a.attrelid = k.conrelid and a.attname = $1::text and not a.attisdropped
+          where k.contype = 'c' and k.conkey = array[a.attnum]
+        )
+        select r.nombre as objeto,
+               'Falta la columna estado: text, obligatoria, empieza en activo y acepta ' || r.valores || '. La pone nucleo.preparar_tabla.' as detalle
+        from registrada r
+        where not exists (select 1 from estado x where x.tabla_oid = r.oid)
+        union all
+        select r.nombre || '.estado',
+               'La columna estado es text, obligatoria y empieza en activo (DEFAULT ''activo'').'
+        from registrada r
+        join estado x on x.tabla_oid = r.oid
+        where x.tipo_base <> 'text' or not x.obligatoria or x.valor_por_defecto is distinct from $2::text
+        union all
+        select r.nombre || '.estado',
+               'Acepta ' || r.valores || ', con una sola regla sobre la columna: «' || r.regla || '». Si guarda el ciclo de vida de algo, se llama situacion.'
+        from registrada r
+        join estado x on x.tabla_oid = r.oid
+        where (select array_agg(d.definicion order by d.definicion) from regla_del_estado d where d.conrelid = r.oid)
+              is distinct from array[r.regla]
+        union all
+        select r.nombre,
+               'Tiene archivado_en, y una fila archivada no puede quedar activa. Falta la regla «' || $5::text || '», que pone nucleo.preparar_tabla.'
+        from registrada r
+        where exists (select 1 from col c where c.tabla_oid = r.oid and c.columna = 'archivado_en')
+          and exists (select 1 from estado x where x.tabla_oid = r.oid)
+          and not exists (
+            select 1 from pg_constraint k
+            where k.conrelid = r.oid and k.contype = 'c' and pg_get_constraintdef(k.oid) = $5::text)
+        order by 1`, [e.columna, e.valorPorDefecto, e.regla, e.reglaDelLibro, e.reglaDeLoArchivado]);
+    },
+  },
 ];
