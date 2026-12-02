@@ -1319,7 +1319,7 @@ describe('los números con que nace', () => {
   });
 
   test('las migraciones abren el Perú solo para leer, y ningún otro país', async () => {
-    // Abrir para escribir es otra fila, en otra migración que aprueba la fundadora (etapa 4).
+    // Abrir para escribir es otra fila, en otra migración que aprueba un administrador (etapa 4).
     assert.deepEqual(aperturasDeLaMigracion.filas, [{ pais_codigo: 'PE', permite_leer: true, permite_escribir: false }]);
     assert.deepEqual(aperturasDeLaMigracion.peru, { leer: true, escribir: false });
     const [{ leer: lee, escribir }] = await leer(`select comunidad.permite_leer('XX') as leer, comunidad.permite_escribir('XX') as escribir`);

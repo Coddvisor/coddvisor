@@ -6,7 +6,7 @@
 #
 # Corre solo al unir a main un cambio de lo que lleva la función (o a mano, desde
 # la pestaña Actions), solo desde main y en el entorno protegido «base-real», que
-# exige la aprobación del fundador: nada llega a producción sin su visto bueno.
+# exige la aprobación de un administrador: nada llega a producción sin su visto bueno.
 # Va en la misma fila que las migraciones y la llave del portero: una corrida a
 # la vez sobre la base real. Un cambio que solo toca guías (.md) no despliega.
 #
@@ -105,7 +105,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # El entorno protegido: exige la aprobación del fundador y guarda el token.
+    # El entorno protegido: exige la aprobación de un administrador y guarda el token.
     environment: base-real
     # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
     outputs:

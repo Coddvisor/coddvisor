@@ -32,4 +32,5 @@ Lo que una máquina no puede juzgar está en la lista de `06-antes-de-unir.md`.
 ## Cómo se cambian
 
 Una regla se cambia con una propuesta escrita, en el mismo cambio que su
-revisión automática, y con la aprobación del fundador. Nunca se salta en silencio.
+revisión automática, y con la aprobación de un administrador del repositorio
+(`06-antes-de-unir.md`, «Quién aprueba»). Nunca se salta en silencio.

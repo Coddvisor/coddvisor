@@ -94,7 +94,7 @@ Reglas de toda herramienta:
 4. **Las fórmulas laborales citan la norma** (ley y artículo) y muestran la
    fecha en que se compararon contra ella, con el aviso «Revísela con su
    contador». Cuando haya un revisor colegiado, su nombre reemplaza el aviso.
-5. **Entra a la lista solo cuando funciona y fue revisada con el fundador.**
+5. **Entra a la lista solo cuando funciona y fue revisada con un administrador del repositorio.**
 6. **La cuenta vive aparte de la pantalla, y tiene sus pruebas.** La cuenta va
    en un archivo propio que expone sus funciones en `window`, y sus funciones
    de cálculo no tocan la página: reciben datos y devuelven números. La del
@@ -720,7 +720,7 @@ Cloudflare cambia las IPv6 por IPv4 inventadas y el cupo por grupo pierde sentid
    `supabase/migraciones/20261128235000_sitio_libro_de_reclamaciones.sql`,
    `supabase/migraciones/20261129000000_sitio_libro_sello.sql` y
    `supabase/migraciones/20261129010000_sitio_libro_aviso_de_tope.sql`. Se aplican como las demás del
-   sitio, con la aprobación de la fundadora. Hasta aplicar la primera, la página se ve
+   sitio, con la aprobación de un administrador. Hasta aplicar la primera, la página se ve
    y al enviar muestra la hoja para mandarla por correo. La del libro se aplicó el 28-nov-2026. La del
    sello se aplica en este paso **recién cuando el paso 3 esté completo**: el sello en los dos
    lugares y el sitio publicado de nuevo. Si se aplica antes, todas las hojas cuentan como sin sello:

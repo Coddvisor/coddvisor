@@ -2,7 +2,7 @@
 
 Lo mínimo con lo que un negocio puede trabajar todos los días. Es una
 propuesta: sale de `../reports/Referencia de diseño y primer alcance.md` y la
-aprueba el fundador antes de construir.
+aprueba un administrador del repositorio antes de construir.
 
 ## La idea que ordena todo
 
@@ -93,7 +93,8 @@ luego la que sale, y al final el cuadre.
 
 ## Lo que tiene que pasar antes de construir
 
-1. **El fundador aprueba este alcance** y decide dos cosas:
+1. **Un administrador del repositorio aprueba este alcance** y decide dos
+   cosas:
    - Si la **guía de remisión electrónica** entra o espera. Es obligatoria para
      trasladar mercadería; si los primeros clientes despachan, como una
      ferretería, debe ser lo primero después de este alcance.

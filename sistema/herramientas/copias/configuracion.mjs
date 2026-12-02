@@ -81,7 +81,7 @@ export const LIMITES = {
   // Ley 29733, art. 51.1: «destrucción si fuese el caso»): una persona que pide
   // que la borren sigue en las copias hasta que salen. Ocho semanas alcanzan
   // para notar un error que borró datos sin avisar. Se cambia aquí, con su
-  // porqué, y lo aprueba la fundadora.
+  // porqué, y lo aprueba un administrador.
   diasQueSeGuarda: 56,
   // Pase lo que pase con las fechas, nunca quedan menos copias que estas. Si el
   // flujo dejó de correr un tiempo, la copia vieja es mejor que ninguna.

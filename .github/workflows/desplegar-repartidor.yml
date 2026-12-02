@@ -5,7 +5,7 @@
 #
 # Corre solo al unir a main un cambio de lo que publica (el Worker o las
 # páginas), o a mano desde la pestaña Actions; solo desde main y en el entorno
-# protegido «base-real», que exige la aprobación del fundador. Nadie publica el
+# protegido «base-real», que exige la aprobación de un administrador. Nadie publica el
 # Worker desde su computadora (donde-corre-el-sistema.md, decisión 8). Un cambio
 # que solo toca guías (.md) no publica.
 #

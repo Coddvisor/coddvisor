@@ -918,7 +918,7 @@ describe('un corchete que no es un comodín no hace fallar la pared', () => {
 
 describe('cada negación dice el camino correcto', () => {
   test('a quién le toca y por dónde se hace', () => {
-    assert.match(bash('gh pr merge 99999').motivo, /fundadora/);
+    assert.match(bash('gh pr merge 99999').motivo, /administrador del repositorio/);
     assert.match(bash('git push origin main').motivo, /rama/);
     assert.match(bash('psql -h db.inventado.invalid').motivo, /GitHub/);
     assert.match(herramienta(`${SUPABASE[0]}__execute_sql`).motivo, /list_/);
@@ -1061,7 +1061,7 @@ describe('el gancho, corrido como lo corre Claude Code', () => {
   test('niega con el código 2 y el motivo por la salida de errores', () => {
     const r = correr({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'gh pr merge 99999' }, cwd: RAIZ });
     assert.equal(r.status, 2);
-    assert.match(r.stderr, /fundadora/);
+    assert.match(r.stderr, /administrador del repositorio/);
     assert.equal(r.stdout, '');
   });
 
@@ -1078,7 +1078,7 @@ describe('el gancho, corrido como lo corre Claude Code', () => {
     const respuesta = JSON.parse(r.stdout);
     assert.equal(respuesta.hookSpecificOutput.hookEventName, 'PreToolUse');
     assert.equal(respuesta.hookSpecificOutput.permissionDecision, 'ask');
-    assert.match(respuesta.hookSpecificOutput.permissionDecisionReason, /fundadora/);
+    assert.match(respuesta.hookSpecificOutput.permissionDecisionReason, /administrador del repositorio/);
   });
 
   test('pregunta antes de escribir la pared de la carpeta del proyecto, y no la de una copia de trabajo', () => {

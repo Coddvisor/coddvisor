@@ -4,7 +4,7 @@
 // Contrato (lo que promete y lo que asume):
 //   - Promete un informe con una fila por pregunta: cumple, no cumple o no se
 //     puede saber, con la línea del cambio que lo prueba.
-//   - Solo SUGIERE. No bloquea nada: la aprobación sigue siendo del fundador.
+//   - Solo SUGIERE. No bloquea nada: la aprobación sigue siendo de un administrador del repositorio.
 //   - Asume una llave en ANTHROPIC_API_KEY (o en sistema/.env.local) y que se
 //     corre en la computadora de quien revisa, nunca en un servidor público.
 //   - Si la API no responde, lo dice y sale con error. No inventa un informe.

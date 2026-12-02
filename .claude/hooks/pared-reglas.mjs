@@ -5,9 +5,10 @@
 // Write, NotebookEdit) y de cada herramienta de un conector (mcp__...).
 //
 // Contrato (lo que promete y lo que asume):
-//   - Niega, con el camino correcto, lo que es de la fundadora (unir, aprobar,
-//     cambiar la protección o la configuración de GitHub) y lo que llega a una
-//     base o a un proyecto que no está en esta computadora.
+//   - Niega, con el camino correcto, lo que es de un administrador del
+//     repositorio y no de una sesión (unir, aprobar, cambiar la protección o la
+//     configuración de GitHub) y lo que llega a una base o a un proyecto que no
+//     está en esta computadora.
 //   - De un conector deja pasar solo lo que lee (list_, get_, search_, find_,
 //     read_). Lo demás se niega, también lo de un conector que se sume mañana.
 //     Aplicar una migración o subir una función pide confirmación mientras la
@@ -31,7 +32,8 @@
 //   - Asume la entrada de PreToolUse de Claude Code. Lo que no sabe leer, lo niega.
 //
 // Para cambiar lo que niega: aquí y en sistema/herramientas/pared.test.mjs, en
-// la misma solicitud, y la aprueba la fundadora (arquitectura/bases/06-antes-de-unir.md).
+// la misma solicitud, y la aprueba un administrador del repositorio
+// (arquitectura/bases/06-antes-de-unir.md, «Quién aprueba»).
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -40,7 +42,7 @@ import path from 'node:path';
 
 import { DESCONOCIDO, OrdenIlegible, leerOrden } from './leer-orden.mjs';
 
-// La rama que solo cambia cuando la fundadora une una solicitud.
+// La rama que solo cambia cuando un administrador une una solicitud.
 const RAMAS_PROTEGIDAS = new Set(['main']);
 
 // Lo publicado de Coddvisor: se lee desde la terminal, pero no se le escribe.
@@ -48,28 +50,28 @@ const RAMAS_PROTEGIDAS = new Set(['main']);
 const DOMINIOS_PUBLICADOS = ['coddvisor.com', 'coddvisor.pages.dev'];
 
 const M = {
-  unir: 'unir una solicitud es de la fundadora. Deje la solicitud lista, con la plantilla llena, y dígale que puede unirla.',
-  aprobar: 'aprobar una solicitud es de la fundadora. Si revisó el cambio, deje su revisión como comentario (gh pr review --comment).',
-  ghApi: 'por «gh api» una sesión solo escribe comentarios, respuestas y revisiones que no aprueban. Unir, aprobar corridas, cambiar la protección de main o la configuración del repositorio es de la fundadora. Para comentar use gh pr comment; para la descripción, gh pr edit --body-file.',
+  unir: 'unir una solicitud es de un administrador del repositorio, no de una sesión. Deje la solicitud lista, con la plantilla llena, y avise que está lista para revisar.',
+  aprobar: 'aprobar una solicitud es de un administrador del repositorio, no de una sesión. Si revisó el cambio, deje su revisión como comentario (gh pr review --comment).',
+  ghApi: 'por «gh api» una sesión solo escribe comentarios, respuestas y revisiones que no aprueban. Unir, aprobar corridas, cambiar la protección de main o la configuración del repositorio es de un administrador del repositorio. Para comentar use gh pr comment; para la descripción, gh pr edit --body-file.',
   ghDesconocido: 'la pared no sabe qué hace esta orden de gh: una parte sale de una variable o de otra orden. Escriba la orden completa.',
   graphqlSinVer: "la pared no ve qué hace esta consulta de GraphQL. Escríbala en -f query='...' para que se pueda revisar.",
   revisionPorTuberia: 'la pared no ve la revisión que entra por la tubería (--input -), y una revisión puede aprobar. Escriba los campos con -f (event=COMMENT) o use gh pr review --comment.',
-  flujos: 'lanzar, encender o apagar un flujo de GitHub cambia lo que corre solo: despliegues, migraciones y revisiones. Lo hace la fundadora; los flujos de main arrancan solos al unir.',
+  flujos: 'lanzar, encender o apagar un flujo de GitHub cambia lo que corre solo: despliegues, migraciones y revisiones. Lo hace un administrador del repositorio; los flujos de main arrancan solos al unir.',
   corridas: 'borrar una corrida borra el registro de lo que se hizo.',
-  secretos: 'los secretos y las variables de GitHub los maneja la fundadora.',
-  repositorio: 'la configuración del repositorio (nombre, visibilidad, llaves, borrarlo) es de la fundadora.',
-  cuenta: 'la sesión de GitHub de esta computadora la maneja la fundadora. Para ver con qué cuenta se trabaja: gh auth status.',
+  secretos: 'los secretos y las variables de GitHub los maneja un administrador del repositorio.',
+  repositorio: 'la configuración del repositorio (nombre, visibilidad, llaves, borrarlo) es de un administrador del repositorio.',
+  cuenta: 'la sesión de GitHub de esta computadora la maneja la persona que trabaja en ella. Para ver con qué cuenta se trabaja: gh auth status.',
   verLlave: 'mostrar la llave de GitHub de esta computadora la deja escrita en la conversación. Para ver con qué cuenta se trabaja: gh auth status, sin --show-token.',
   alias: 'un alias de gh puede esconder una orden que la pared niega. Escriba la orden completa.',
-  subirAMain: 'nadie sube directo a main. Suba su rama (git push origin <su-rama>) y abra una solicitud: main cambia solo cuando la fundadora la une.',
+  subirAMain: 'nadie sube directo a main. Suba su rama (git push origin <su-rama>) y abra una solicitud: main cambia solo cuando un administrador del repositorio la une.',
   subirVarias: 'esta forma de git push sube o borra varias ramas a la vez, y puede tocar main o las de otras sesiones. Suba solo la suya: git push origin <su-rama>.',
   ramaVariable: 'la pared no sabe a qué rama sube «git push» con una variable. Escriba el nombre: git push origin <su-rama>.',
   cambiaDeRama: 'en esta misma orden se cambia de rama, y la pared no sabe cuál quedará al subir. Suba con el nombre de la rama: git push origin <su-rama>.',
-  baseLejana: (host) => `«${host}» es una base que no está en esta computadora. Desde aquí, psql y las direcciones postgres:// solo van a la base local (localhost o el Docker del ensayo). La base real cambia solo por GitHub: migraciones.yml, con la aprobación de la fundadora.`,
-  baseDesconocida: (texto) => `la pared no sabe a qué base va «${texto}»: la dirección sale de una variable. Escriba la de esta computadora (localhost); la base real cambia solo por GitHub, con la aprobación de la fundadora.`,
+  baseLejana: (host) => `«${host}» es una base que no está en esta computadora. Desde aquí, psql y las direcciones postgres:// solo van a la base local (localhost o el Docker del ensayo). La base real cambia solo por GitHub: migraciones.yml, con la aprobación de un administrador del repositorio.`,
+  baseDesconocida: (texto) => `la pared no sabe a qué base va «${texto}»: la dirección sale de una variable. Escriba la de esta computadora (localhost); la base real cambia solo por GitHub, con la aprobación de un administrador del repositorio.`,
   baseServicio: 'una conexión por «service=» o PGSERVICE no dice a qué base va. Use -h localhost para la base de esta computadora; la base real cambia solo por GitHub.',
-  supabase: 'la terminal de Supabase solo se usa contra la base de esta computadora (supabase start, db reset, migration new). Lo que llega a un proyecto real (db push, functions deploy, link, login, secrets) va por GitHub, con la aprobación de la fundadora: migraciones.yml y desplegar-servicio.yml.',
-  publicar: 'publicar o cambiar un proyecto en Cloudflare o Vercel desde la terminal no pasa por GitHub. El repartidor se publica con desplegar-repartidor.yml, con la aprobación de la fundadora. Para probar: wrangler dev, o wrangler deploy --dry-run.',
+  supabase: 'la terminal de Supabase solo se usa contra la base de esta computadora (supabase start, db reset, migration new). Lo que llega a un proyecto real (db push, functions deploy, link, login, secrets) va por GitHub, con la aprobación de un administrador del repositorio: migraciones.yml y desplegar-servicio.yml.',
+  publicar: 'publicar o cambiar un proyecto en Cloudflare o Vercel desde la terminal no pasa por GitHub. El repartidor se publica con desplegar-repartidor.yml, con la aprobación de un administrador del repositorio. Para probar: wrangler dev, o wrangler deploy --dry-run.',
   httpBase: 'llamar desde la terminal a la base real o a sus funciones (supabase.co, api.supabase.com) la toca sin pasar por GitHub. Pruebe contra la base de esta computadora.',
   httpEscribir: 'escribir desde la terminal en GitHub, Cloudflare, Vercel o en lo publicado de Coddvisor cambia algo real sin pasar por una solicitud. Para GitHub use gh pr; lo publicado se prueba en esta computadora.',
   httpDesconocido: 'la pared no sabe a qué servidor escribe esta llamada: la dirección sale de una variable. Escriba la dirección; a lo publicado y a la base real no se les escribe desde aquí.',
@@ -80,10 +82,10 @@ const M = {
   profunda: 'la orden tiene demasiadas órdenes dentro de otras para revisarla. Escríbala más directa.',
   sinHerramienta: 'la pared no recibió qué herramienta se quiere usar, así que no puede revisarla.',
   sinOrden: 'la pared no recibió la orden que se quiere correr, así que no puede revisarla.',
-  conector: (herramienta, servidor) => `«${herramienta}» (conector ${servidor}) escribe, despliega o compra. En Coddvisor esas herramientas están cerradas: la base real cambia por GitHub, con la aprobación de la fundadora, y contratar o comprar lo decide ella. Siguen abiertas las que solo leen (list_, get_, search_, find_, read_).`,
-  confirmar: 'aplicar una migración o subir una función por un conector cambia una base real sin pasar por GitHub. Mientras la base del sitio no tenga su camino por GitHub (decisión 2 de arquitectura/propuestas/desarrollo-aumentado.md), lo confirma la fundadora. Si es la base del sistema, la respuesta es no: va por migraciones.yml.',
-  autoMerge: 'activar la unión automática une la solicitud sin que la fundadora la apruebe.',
-  modoPermisos: 'el modo de permisos de una sesión lo cambia la fundadora desde la app.',
+  conector: (herramienta, servidor) => `«${herramienta}» (conector ${servidor}) escribe, despliega o compra. En Coddvisor esas herramientas están cerradas: la base real cambia por GitHub, con la aprobación de un administrador del repositorio, y contratar o comprar lo decide un administrador. Siguen abiertas las que solo leen (list_, get_, search_, find_, read_).`,
+  confirmar: 'aplicar una migración o subir una función por un conector cambia una base real sin pasar por GitHub. Mientras la base del sitio no tenga su camino por GitHub (decisión 2 de arquitectura/propuestas/desarrollo-aumentado.md), lo confirma un administrador del repositorio. Si es la base del sistema, la respuesta es no: va por migraciones.yml.',
+  autoMerge: 'activar la unión automática une la solicitud sin que un administrador del repositorio la apruebe.',
+  modoPermisos: 'el modo de permisos de una sesión lo cambia la persona desde la app.',
   archivoDeLaPared: (ruta) => `«${ruta}» es de los archivos que deciden qué puede hacer cada sesión o qué corre solo en esta computadora: la pared de Coddvisor, los ajustes de Claude Code o la configuración y los ganchos de git. Si cambia, cambia al instante para todas las sesiones. Un cambio de la pared va por una solicitud, en .claude/ de la copia de trabajo. Apruebe solo si usted lo pidió.`,
   archivoQuizas: (texto) => `la pared no sabe a qué archivo va «${texto}» (sale de una variable), y podría ser uno de los que dicen qué puede hacer cada sesión. Apruebe solo si usted lo pidió.`,
   copiaPrincipal: (dir) => `esta orden cambia los archivos de la copia principal (${dir}), y de ahí lee la pared cada sesión de la app: cambiaría al instante para todas. Apruebe solo si usted lo pidió, por ejemplo para actualizarla después de unir una solicitud.`,
@@ -191,7 +193,7 @@ function revisarArchivo(rutas, cwd, ambiente) {
 // esta computadora: la pared de la carpeta del proyecto (en la app, la copia
 // principal), los ajustes, ganchos y complementos de Claude Code de la
 // persona, y la configuración y los ganchos de git, que corren con el git pull
-// de la fundadora. Las copias de trabajo de la app viven en .claude/worktrees/.
+// de quien trabaja. Las copias de trabajo de la app viven en .claude/worktrees/.
 const PAREDES = new WeakMap();
 function laPared(ambiente) {
   let pared = PAREDES.get(ambiente);

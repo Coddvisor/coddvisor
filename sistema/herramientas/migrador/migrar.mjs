@@ -1,6 +1,6 @@
 // Aplica a la base las migraciones nuevas. Lo corre GitHub Actions, en el flujo
 // «Migraciones a la base real», después de npm run verificar y con la aprobación
-// del fundador. Nadie lo corre a mano contra la base real.
+// de un administrador. Nadie lo corre a mano contra la base real.
 //
 // Uso (dentro de sistema/):
 //   CODDVISOR_MIGRAR_CONEXION=postgresql://... node herramientas/migrador/migrar.mjs

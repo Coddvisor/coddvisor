@@ -3,7 +3,7 @@
 # registro de la corrida. También retira una llave vieja.
 #
 # Solo a mano (pestaña Actions), solo desde main y en el entorno protegido
-# «base-real», que exige la aprobación del fundador. Nunca corre sola.
+# «base-real», que exige la aprobación de un administrador. Nunca corre sola.
 #
 # La guía está en sistema/herramientas/migrador/LEEME.md.
 name: Llave del portero

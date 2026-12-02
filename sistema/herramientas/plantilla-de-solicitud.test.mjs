@@ -31,9 +31,9 @@ describe('la plantilla de las solicitudes de revisión', () => {
     });
   }
 
-  test('pide lo que la fundadora necesita para decidir', () => {
+  test('pide lo que necesita para decidir el administrador que aprueba', () => {
     const lineas = plantilla.split('\n');
-    for (const seccion of ['## Qué cambia', '## Qué decide la fundadora', '## Trabajo relacionado', '## Cómo se comprobó', '## Revisión independiente']) {
+    for (const seccion of ['## Qué cambia', '## Qué decide quien aprueba', '## Trabajo relacionado', '## Cómo se comprobó', '## Revisión independiente']) {
       assert.ok(lineas.includes(seccion), `falta la sección «${seccion.slice(3)}»`);
     }
   });
