@@ -44,7 +44,7 @@ las resume para los asistentes que trabajan en el repositorio.
 - **Se une a `main` solo cuando el fundador lo aprueba**, mediante una
   solicitud de revisión (*pull request*) en GitHub.
 
-## Reglas que no se negocian
+## Lo que cuida este repositorio público
 
 1. Nunca subir secretos: llaves, contraseñas, tokens. Van en archivos `.env`,
    que este repositorio ignora a propósito.
