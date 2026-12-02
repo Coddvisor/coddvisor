@@ -273,7 +273,8 @@ Lo que estas reglas aceptan no ver está escrito al inicio de
 ## Contratos: borrador y publicado
 
 Un contrato entra como **borrador** y se puede cambiar. Se **publica** con un
-cambio aparte, con fecha y motivo, que aprueba el fundador. Desde ahí sus
+cambio aparte, con fecha y motivo, que aprueba un administrador del
+repositorio. Desde ahí sus
 vectores no se editan ni se borran: se agrega una versión nueva. Lo que fija
 un contrato es publicarlo, no unirlo a la rama principal, y se publica antes de
 que lo use la primera caja real.

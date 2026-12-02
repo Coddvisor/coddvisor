@@ -69,8 +69,8 @@ a D34) y en `arquitectura/reports/Referencia de diseño y primer alcance.md`.
 5. **Las migraciones solo agregan** y no se editan después de aceptadas. Nadie
    ejecuta SQL a mano en una base real. La única excepción está en BD-15: una
    migración que nunca llegó a una base real y no se puede aplicar se corrige,
-   se anota en `migraciones.correcciones.json` y la aprueba el fundador.
-   (Cambio del 27-nov-2026.)
+   se anota en `migraciones.correcciones.json` y la aprueba un administrador
+   del repositorio. (Cambio del 27-nov-2026.)
 6. **Antes de dar un cambio por terminado**, corra `npm run verificar` dentro
    de `sistema/` y muestre el resultado. Si falla, no está terminado.
 7. **Una regla que estorba se cambia, no se salta en silencio.** Vea «Cómo
@@ -97,6 +97,9 @@ a D34) y en `arquitectura/reports/Referencia de diseño y primer alcance.md`.
 - Nunca suba llaves, contraseñas ni documentos privados. Van en `.env` o en
   archivos `*.local.md`, que el repositorio ignora.
 - No contrate ni compre nada (planes, dominios, servicios, proyectos de base
-  de datos) sin que el fundador lo pida.
+  de datos) sin que lo pida un administrador del repositorio.
 - `main` es lo que el público ve. Cada cambio va en su rama y se une por
-  solicitud de revisión que aprueba el fundador.
+  solicitud de revisión que aprueba cualquier administrador del repositorio,
+  también quien la abrió. Quién es administrador y qué más aprueba está en
+  `06-antes-de-unir.md`, «Quién aprueba». (Cambio del 2-dic-2026: antes
+  aprobaba solo el fundador.)

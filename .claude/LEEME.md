@@ -2,8 +2,9 @@
 
 Aquí vive la configuración que toda sesión de Claude Code sigue al trabajar en
 Coddvisor. Es código que corre solo en la computadora de quien trabaja: la
-solicitud que cambie algo aquí lo dice en una línea propia, y lo aprueba la
-fundadora.
+solicitud que cambie algo aquí lo dice en una línea propia, y lo aprueba un
+administrador del repositorio (`arquitectura/bases/06-antes-de-unir.md`, «Quién
+aprueba»).
 
 | Archivo | Qué hace |
 |---|---|
@@ -51,7 +52,7 @@ niega.
 ## Lo que la pared pregunta
 
 La pared se cuida sola: antes de lo que la cambiaría para todas las sesiones,
-le pregunta a la fundadora.
+le pregunta a la persona.
 
 - Cambiar los archivos que deciden qué puede hacer cada sesión o qué corre
   solo: en la copia principal, `.claude/settings.json`,
@@ -59,7 +60,7 @@ le pregunta a la fundadora.
   ganchos y complementos de Claude Code de la computadora (`~/.claude/settings.json`,
   `~/.claude/hooks/`, `~/.claude/plugins/`); y los ganchos y la configuración
   de git (`.git/hooks/`, `.git/config`, `~/.gitconfig`), que corren con el
-  `git pull` de la fundadora. Vale para las herramientas que escriben
+  `git pull` de quien trabaja. Vale para las herramientas que escriben
   archivos y para las órdenes que escriben, mueven, borran, copian encima o
   descomprimen (`cp`, `mv`, `rm`, `ln`, `tee`, `sed -i`, `tar -x`, `unzip`,
   `> archivo`), también con `~`, variables de la misma orden, comodines
@@ -143,7 +144,7 @@ ajustes de sistema de Claude Code).
 ## Si la pared se traba
 
 Si la pared negara todo (por ejemplo, si esta computadora se queda sin Node),
-la fundadora la apaga mientras lo arregla: en la copia principal, en
+quien trabaja en esa computadora la apaga mientras lo arregla: en la copia principal, en
 `.claude/settings.local.json`, escribe `{ "disableAllHooks": true }` con un
 editor de texto o en su propia terminal. Una sesión no puede hacerlo: la pared
 también frena esa escritura. Las reglas de `settings.json` siguen negando lo

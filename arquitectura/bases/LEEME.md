@@ -35,5 +35,6 @@ Lo que una máquina no puede juzgar está en la lista de `06-antes-de-unir.md`.
 
 Una regla se cambia en la misma solicitud que trae la mejora: la descripción
 dice qué regla cambia y por qué, y el documento, su revisión automática y su
-prueba cambian juntos. Nunca se salta en silencio. El detalle está en
-[06-antes-de-unir.md](06-antes-de-unir.md).
+prueba cambian juntos. La aprueba un administrador del repositorio, como toda
+solicitud. Nunca se salta en silencio. El detalle está en
+[06-antes-de-unir.md](06-antes-de-unir.md), también quién aprueba.

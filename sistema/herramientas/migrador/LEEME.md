@@ -2,7 +2,7 @@
 
 Las migraciones llegan a la base real `coddvisor-sistema` por un solo camino:
 GitHub Actions, después de unir el cambio a `main`, después de que pase
-`npm run verificar` y con la aprobación del fundador. Nadie las aplica a mano
+`npm run verificar` y con la aprobación de un administrador. Nadie las aplica a mano
 (decisión D24, y decisión 8 de
 `arquitectura/propuestas/donde-corre-el-sistema.md`).
 
@@ -86,7 +86,7 @@ Una migración tampoco debe escribir datos en sus avisos (`raise notice`).
 La primera corrida ya ocurrió, el 27-nov-2026. La región de la base está
 elegida (D30, São Paulo). El inventario de datos personales (D27) está en
 `arquitectura/propuestas/datos-personales.md`, con la lista de quién más trata
-esos datos, y el fundador lo aprueba antes de abrir el registro al público
+esos datos, y un administrador lo aprueba antes de abrir el registro al público
 (`arquitectura/bases/02-base-de-datos.md`). El flujo no corre sin su
 aprobación: mientras no apruebe una corrida, ninguna migración nueva llega a la
 base.

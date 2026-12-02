@@ -4,7 +4,7 @@
 // (pared-reglas.mjs):
 //   - negar: sale con el código 2 y dice por qué en la salida de errores. La
 //     sesión lo lee y no corre la orden.
-//   - preguntar: responde «ask» y la app le pide a la fundadora que confirme.
+//   - preguntar: responde «ask» y la app le pide a la persona que confirme.
 //   - seguir: no dice nada, y decide el permiso de siempre.
 // Si algo falla aquí adentro, niega. Si este programa ni siquiera arranca, el
 // ajuste lo corre con "onFailure": "block" y con «|| exit 2»: también niega.
@@ -14,7 +14,7 @@
 
 import { decidir } from './pared-reglas.mjs';
 
-const CAMBIAR = 'Si cree que la pared se equivoca, dígaselo a la fundadora: se cambia en .claude/hooks/pared-reglas.mjs, con su prueba, como dice arquitectura/bases/06-antes-de-unir.md.';
+const CAMBIAR = 'Si cree que la pared se equivoca, dígaselo a un administrador del repositorio: se cambia en .claude/hooks/pared-reglas.mjs, con su prueba, como dice arquitectura/bases/06-antes-de-unir.md.';
 
 function responder({ decision, motivo }) {
   if (decision === 'negar') {

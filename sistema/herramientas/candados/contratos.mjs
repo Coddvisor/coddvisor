@@ -3,7 +3,7 @@
 //   npm run contratos:sellar
 //       Anota los vectores nuevos y los que cambiaron. Solo toca los que están en borrador.
 //   npm run contratos:publicar -- <contrato> <archivo> <AAAA-MM-DD> "<motivo>"
-//       Publica un vector. Es un acto del fundador, en un cambio aparte: desde ahí no se edita.
+//       Publica un vector. Lo aprueba un administrador, en un cambio aparte: desde ahí no se edita.
 //
 // Que nadie edite un vector publicado junto con su huella lo revisa contra-main.mjs.
 

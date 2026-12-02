@@ -116,7 +116,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # El entorno protegido: exige la aprobación del fundador y guarda el secreto.
+    # El entorno protegido: exige la aprobación de un administrador y guarda el secreto.
     environment: base-real
     defaults:
       run:
