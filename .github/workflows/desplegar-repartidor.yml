@@ -5,7 +5,8 @@
 #
 # Corre solo al unir a main un cambio de lo que publica (el Worker o las
 # páginas), o a mano desde la pestaña Actions; solo desde main y en el entorno
-# protegido «base-real», que exige la aprobación de un administrador. Nadie publica el
+# «base-real», que guarda los secretos y no pide aprobación desde el 2-dic-2026
+# (arquitectura/propuestas/publicar-al-unir.md). Nadie publica el
 # Worker desde su computadora (donde-corre-el-sistema.md, decisión 8). Un cambio
 # que solo toca guías (.md) no publica.
 #
@@ -46,7 +47,7 @@ permissions:
   contents: read
 
 # Una publicación a la vez. Una nueva espera detrás de la que corre o espera su
-# aprobación; ninguna cancela a otra.
+# turno; ninguna cancela a otra.
 concurrency:
   group: repartidor
   cancel-in-progress: false

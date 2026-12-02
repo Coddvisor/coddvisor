@@ -1,6 +1,6 @@
 // El flujo que publica Talento (.github/workflows/desplegar-talento.yml) sigue el
-// mismo camino que el panel: solo desde main, con la aprobación de un administrador
-// en el entorno «base-real», con la revisión de vigencia antes de tocar nada y
+// mismo camino que el panel: solo desde main, en el entorno «base-real» (que no
+// pide aprobación desde el 2-dic-2026), con la revisión de vigencia antes de tocar nada y
 // con Wrangler del mismo candado. Decidido el 1-dic-2026: una sola ruta de
 // publicación para todo el equipo, sin el armado automático de Cloudflare.
 

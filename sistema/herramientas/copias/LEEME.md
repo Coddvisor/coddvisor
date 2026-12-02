@@ -152,10 +152,10 @@ En el repositorio `Coddvisor/coddvisor`: **Settings** → **Environments** →
 
 - **Deployment branches and tags**: **Selected branches and tags** → agregue
   `main`. Así ninguna otra rama llega a los secretos.
-- **Required reviewers**: **déjelo sin marcar**. A diferencia de `base-real`,
-  aquí no se aprueba cada corrida: una copia que espera a que alguien la apruebe
-  deja de ser semanal. Lo que protege es que solo `main` llega, y a `main` solo
-  llega lo que usted aprueba.
+- **Required reviewers**: **déjelo sin marcar**, igual que `base-real` desde el
+  2-dic-2026: una copia que espera a que alguien la apruebe deja de ser
+  semanal. Lo que protege es que solo `main` llega, y a `main` solo llega lo que
+  se aprueba al unir.
 
 Si este cambio ya está unido y una corrida creó el entorno sola, configúrelo
 así antes de cargar ningún secreto.

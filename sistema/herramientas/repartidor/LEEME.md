@@ -28,7 +28,8 @@ guardado ahorra viajes a São Paulo, no pedidos del Worker. Por eso la sección 
 de la propuesta pide el plan de pago antes de abrir para leer (paso 8.7).
 
 Todo esto se publica **solo** con el flujo «Desplegar el repartidor» de GitHub
-Actions, desde `main` y con su aprobación. Arranca solo al unir a `main` un
+Actions, desde `main`, sin esperar aprobación desde el 2-dic-2026 (unir es la
+aprobación). Arranca solo al unir a `main` un
 cambio del Worker o de las pantallas (una guía `.md` sola no cuenta), y también
 a mano desde la pestaña Actions (cambio del 27-nov-2026, aprobado por el
 fundador). Nadie lo publica desde su
@@ -301,11 +302,8 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
 
 1. **Actions → Desplegar el repartidor → Run workflow**, rama `main`. «El
    secreto»: **nuevo**. **Run workflow**.
-2. Cuando «Revisar el sistema» termine bien, apruebe la corrida (**Review
-   deployments**, marque `base-real`, **Approve and deploy**).
-3. El flujo tiene dos trabajos. «Revisar el sistema» corre `npm run verificar`
-   sin ver ningún secreto. Solo si pasa, «Desplegar el repartidor» le pide su
-   aprobación, instala Wrangler, arma las páginas, hace un ensayo sin publicar,
+2. El flujo tiene dos trabajos. «Revisar el sistema» corre `npm run verificar`
+   sin ver ningún secreto. Solo si pasa, «Desplegar el repartidor» instala Wrangler, arma las páginas, hace un ensayo sin publicar,
    publica y comprueba que el panel responde como el panel. Ese segundo trabajo
    no instala las dependencias del sistema: así ninguna de ellas puede leer los
    tokens. Con «nuevo»:
@@ -317,9 +315,9 @@ en `base-real` como `SUPABASE_ACCESS_TOKEN` (`herramientas/desplegar/LEEME.md`,
 
    Nadie ve el secreto: ni usted, ni el registro, ni el repositorio. Viaja por
    dos archivos temporales que solo lee el programa y que se borran al terminar.
-4. «Publicar» termina con «Listo: el repartidor está publicado, y el Worker y
+3. «Publicar» termina con «Listo: el repartidor está publicado, y el Worker y
    la función comparten un secreto nuevo».
-5. Después viene el paso «Comprobar», que pide `app.coddvisor.com`. **La
+4. Después viene el paso «Comprobar», que pide `app.coddvisor.com`. **La
    primera vez termina en rojo**, porque el dominio todavía no está en el Worker
    (es el paso 6): es lo esperado, y lo dice el mensaje. Agregue el dominio y
    corra el flujo otra vez, con «conservar»: esa corrida tiene que terminar en
@@ -454,8 +452,7 @@ hay apuro: el paso 8.2 las revisa antes de tocar nada y dice cuál está mal.
 #### 8.2 El servicio
 
 **Qué hacer.** **Actions → Desplegar el servicio → Run workflow**, rama `main`,
-**Run workflow**, y apruebe la corrida (**Review deployments**, marque
-`base-real`, **Approve and deploy**). Su paso «Revisar las variables del entorno»
+**Run workflow**. Su paso «Revisar las variables del entorno»
 revisa las tres del servicio con las mismas reglas que él usa al arrancar. Su
 paso «Guardar las variables...» las guarda en **Edge Functions → Secrets** de
 Supabase (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo»). Como todo
@@ -734,8 +731,8 @@ la que lleva en su título «No unir todavía» y trae una fila nueva en
    unida la de las pruebas,
    [Coddvisor/coddvisor#166](https://github.com/Coddvisor/coddvisor/pull/166): así unir la #160 arranca solo
    «Migraciones a la base real».
-3. **Apruebe la migración.** Ese flujo espera su aprobación (**Review
-   deployments**, `base-real`, **Approve and deploy**). La comunidad abre en el
+3. **La migración se aplica sola** al terminar ese flujo (desde el 2-dic-2026
+   no espera aprobación). La comunidad abre en el
    instante en que la migración se aplica; escribir sigue cerrado hasta la
    etapa 4.
 
@@ -793,10 +790,12 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
 ## Después
 
 - **Un cambio de código** del repartidor o de las pantallas: al unirlo a `main`,
-  el flujo arranca solo con «conservar» y espera su aprobación. El Worker guarda
-  su secreto entre despliegues. Si el mismo cambio toca también la función,
-  apruebe primero «Desplegar el servicio»: las pantallas nuevas pueden llamar a
-  algo que la función vieja todavía no tiene. Si mientras espera se une a `main`
+  el flujo arranca solo con «conservar» y publica sin esperar aprobación. El
+  Worker guarda su secreto entre despliegues. Si el mismo cambio toca también la
+  función, los dos flujos corren a la vez y nada fija cuál publica primero: por
+  unos minutos, las pantallas nuevas pueden llamar a algo que la función vieja
+  todavía no tiene (`arquitectura/propuestas/publicar-al-unir.md`, «Lo que queda
+  sin cubrir»). Si mientras espera se une a `main`
   otro cambio del Worker o de las pantallas, esa corrida no publica, se cancela
   sola (queda en gris, no en rojo) y la del cambio nuevo publica lo último; si el cambio nuevo es de otra cosa,
   sigue (`herramientas/desplegar/LEEME.md`, «En cada despliegue»).

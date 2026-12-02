@@ -1,0 +1,92 @@
+# Propuesta: al unir se publica todo, sin aprobaciones
+
+Estado: **decidida el 2-dic-2026** por la fundadora («con hacer el merge ya debe
+hacerse todo sin tener que realizar aprobaciones»). Falta el paso en GitHub que
+hace un administrador («El paso en GitHub», abajo).
+
+## En corto
+
+- Unir una solicitud a `main` es la aprobación. Lo que corre después (las
+  migraciones a la base real, el servicio, el repartidor y Talento) ya no espera
+  a que alguien lo apruebe en GitHub: si sus pruebas pasan, publica solo.
+- El entorno `base-real` sigue guardando los secretos, y solo `main` llega a
+  ellos. Lo que cambia es que deja de pedir revisores.
+- Si una unión trae migraciones y cambios del servicio, los dos flujos arrancan
+  a la vez, en cualquier orden. Si el del servicio va primero, aplica él las
+  migraciones que falten antes de publicar. Antes se detenía, y había que
+  aprobarlos en orden.
+- **Costo: S/ 0.**
+
+## Por qué
+
+- **La segunda aprobación no revisaba nada nuevo.** Quien aprobaba un despliegue
+  veía el mismo cambio que ya se había revisado y unido. La revisión de verdad
+  pasa antes de unir:
+  - las 17 reglas de la base;
+  - todas las pruebas;
+  - el ensayo de las migraciones en una base igual a la de Supabase;
+  - y la persona que revisa la solicitud con la lista de `06-antes-de-unir.md`.
+- **Cada aprobación cuesta tiempo y abre la puerta a errores.** El 2-dic-2026,
+  publicar lo unido ese día pidió cuatro aprobaciones y una corrida lanzada a
+  mano. En el camino, una corrida se lanzó con «Solo mostrar qué se aplicaría»
+  marcado y otra buena se canceló por error. Las migraciones llegaron a la base
+  dos horas después de unir.
+- **Para crecer.** Con más personas y más uniones por día, las aprobaciones
+  crecen una por cada despliegue y alguien tiene que estar mirando GitHub para
+  darlas. Lo que escala es revisar bien antes de unir y que lo demás corra solo.
+
+## Lo que sigue protegiendo
+
+- **Solo `main` llega a los secretos.** El entorno deja pasar solo a `main`, y
+  ninguna solicitud de revisión los ve.
+- **A `main` solo llega lo que pasa la revisión obligatoria y une un
+  administrador.** Las sesiones de Claude no unen ni lanzan flujos: la pared
+  (`.claude/`) se los niega.
+- **Las migraciones solo agregan, van selladas y se ensayan antes de unir**, en
+  una base igual a la de Supabase. Su flujo las vuelve a ensayar antes de
+  aplicarlas, salvo cuando el servicio corre primero y las aplica él. Si una
+  falla en la base real, su transacción se deshace entera.
+- **Una corrida a la vez sobre la base real.** Las migraciones, el servicio y
+  las ceremonias comparten la fila: nunca migran dos a la vez.
+
+## Lo que se pierde
+
+- **La última oportunidad de frenar después de unir.** Si un cambio no debe
+  salir todavía, no se une. Si ya se unió y salió mal, se corrige con otro
+  cambio.
+- **Las ceremonias que se lanzan a mano** («Llave del portero», «Contraseña de
+  la entrada») corren apenas se lanzan: lanzarlas es la decisión.
+
+Esto reemplaza lo que decía `desarrollo-aumentado.md` (decisión de las dos
+paredes) sobre los revisores del entorno `base-real`. Lo demás de esa decisión
+sigue igual.
+
+## Lo que queda sin cubrir
+
+- **El servicio y el repartidor publican a la vez.** Si un mismo cambio toca la
+  función y las pantallas, nada fija cuál sale primero. Por unos minutos, las
+  pantallas nuevas pueden llamar a algo que la función vieja todavía no tiene.
+  Antes lo resolvía quien aprobaba, en orden. **Siguiente paso:** que el
+  repartidor espere a que termine el servicio del mismo cambio.
+- **Una migración que tiene que llegar en un momento preciso** (por ejemplo, la
+  que abre la comunidad) llega cuando se une. El momento se elige al unir.
+
+## El paso en GitHub
+
+Lo hace un administrador, una sola vez, después de unir esta solicitud:
+
+1. En `Coddvisor/coddvisor`, entre a **Settings**, luego a **Environments** y
+   abra **base-real**.
+2. En **Required reviewers**, desmarque la casilla y pulse **Save protection
+   rules**.
+3. No toque **Deployment branches and tags**: tiene que seguir en `main`.
+
+Mientras no se haga, los flujos siguen esperando una aprobación, como hasta hoy.
+
+## Cuándo revisar esta decisión
+
+- Si un despliegue rompe lo publicado con algo que una persona habría visto al
+  aprobar.
+- Cuando haya clientes que pagan. La salida no es volver a la aprobación a mano:
+  es un entorno de prueba que reciba cada cambio antes que la base real, o
+  publicar primero para una parte de los clientes.

@@ -9,13 +9,18 @@ Aprueba cualquier administrador del repositorio: una persona del equipo con el
 rol de administrador en GitHub, también quien abrió la solicitud. GitHub no deja
 aprobar con una revisión la solicitud propia, por eso `main` no le exige
 aprobaciones: quien la abrió la revisa con esta lista y la une. Lo que GitHub sí
-exige es que pase la revisión automática. Y en el entorno `base-real` puede
-aprobar también quien lanzó la corrida.
+exige es que pase la revisión automática.
+
+Unir es la última aprobación. Desde el 2-dic-2026, lo que corre al unir
+(migraciones a la base real, el servicio, el repartidor, Talento) no espera otra
+aprobación en GitHub: si la revisión pasa, se publica solo
+(`arquitectura/propuestas/publicar-al-unir.md`). Por eso esta lista se revisa
+antes de unir, no después.
 
 Vale para todo lo que antes aprobaba solo el fundador: unir una solicitud,
 cambiar una regla o la pared (`.claude/`), corregir una migración (BD-15),
-publicar un contrato, aprobar en GitHub lo que corre en el entorno protegido
-`base-real` y pedir un gasto. Donde una página, una guía o un comentario
+publicar un contrato, lanzar a mano un flujo del entorno `base-real` y pedir
+un gasto. Donde una página, una guía o un comentario
 anterior a este cambio nombra al fundador como quien aprueba o decide, desde el
 2-dic-2026 es un administrador. Las notas con fecha quedan como historia de
 quién aprobó entonces, las migraciones ya selladas no se editan, y las guías

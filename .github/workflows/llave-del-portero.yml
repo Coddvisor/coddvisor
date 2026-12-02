@@ -2,8 +2,10 @@
 # guarda en los secretos de las funciones de Supabase, sin escribirla nunca en el
 # registro de la corrida. También retira una llave vieja.
 #
-# Solo a mano (pestaña Actions), solo desde main y en el entorno protegido
-# «base-real», que exige la aprobación de un administrador. Nunca corre sola.
+# Solo a mano (pestaña Actions), solo desde main y en el entorno «base-real»,
+# que guarda los secretos. Nunca corre sola: lanzarla es la decisión, porque el
+# entorno no pide aprobación desde el 2-dic-2026
+# (arquitectura/propuestas/publicar-al-unir.md).
 #
 # La guía está en sistema/herramientas/migrador/LEEME.md.
 name: Llave del portero
@@ -33,7 +35,7 @@ permissions:
 
 # Una corrida a la vez sobre la base real, compartida con el flujo de las
 # migraciones. Con «queue: max» las que llegan esperan en fila (hasta 100) y
-# ninguna cancela a otra que espera su aprobación.
+# ninguna cancela a otra que espera su turno.
 concurrency:
   group: base-real
   cancel-in-progress: false
