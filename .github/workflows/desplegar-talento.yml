@@ -20,10 +20,9 @@ on:
     branches: [main]
     paths:
       - 'prototipos/talento/**'
-      # Los colores, las medidas, las letras y los logos que copia empaquetar.py.
+      # Los colores, las letras y los logos (marca/), y las medidas, que copia empaquetar.py.
       - 'marca/**'
       - 'sistema/diseno/medidas.css'
-      - 'web/public/fuentes/**'
       - 'sistema/herramientas/repartidor/wrangler/**'
       - '.github/workflows/desplegar-talento.yml'
       - '!**/*.md'

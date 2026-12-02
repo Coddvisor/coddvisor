@@ -151,7 +151,7 @@ ninguna, y recién cuando:
 - el aviso de privacidad del sitio ya dice que sus preguntas se muestran en la
   comunidad;
 - en la base del sitio ya están las migraciones `20261129020000` y
-  `20261129030000` (`web/LEEME.md`, «Preguntas en las guías», «Para
+  `20261129030000` (`LEEME.md` de Coddvisor/web, «Preguntas en las guías», «Para
   encenderlo», pasos 5 y 6).
 - ya están los puntos 2 a 5 de la sección 3 de
   `arquitectura/propuestas/comunidad-etapa-2.md` (las copias de respaldo, el

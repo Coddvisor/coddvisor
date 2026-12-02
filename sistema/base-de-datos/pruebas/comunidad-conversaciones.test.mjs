@@ -1090,7 +1090,7 @@ describe('el caso de lo sin firma', () => {
     // Archivar sí: se archiva y se crea otro.
     await enUnaTransaccionQueSeDeshace(async () => {
       await db.exec('reset role');
-      await db.query(`update comunidad.escalon set archivado_en = now() where pais_codigo = 'PE' and incluye_rubro_amplio`);
+      await db.query(`update comunidad.escalon set archivado_en = now(), estado = 'inactivo' where pais_codigo = 'PE' and incluye_rubro_amplio`);
     });
   });
 

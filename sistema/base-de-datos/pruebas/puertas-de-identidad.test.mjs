@@ -136,12 +136,12 @@ const comoBeto = () => abrirComo(deBeto.membresia);
 const comoElena = () => abrirComo(deElena.membresia);
 const comoFabio = () => abrirComo(deFabio.membresia);
 const negocioAbierto = async () => (await db.query('select nucleo.tenant_actual() as tenant')).rows[0].tenant;
-// Lo que solo puede cargar quien migra: fechas de vigencia en el pasado, o un estado.
+// Lo que solo puede cargar quien migra: fechas de vigencia en el pasado, o una situación.
 const cargar = (sql, parametros) => mirar(sql, parametros);
 const vencer = (membresia) => cargar(`update identidad.membresia set vigente_desde_en = now() - interval '2 days', vence_en = now() - interval '1 day' where id = $1`, [membresia]);
 
-const estadoDe = async (membresia) => (await db.query('select estado from identidad.membresia where id = $1', [membresia])).rows[0]?.estado;
-const accesoDe = async (membresia) => (await mirar('select estado, celda_codigo from control.acceso where membresia_id = $1', [membresia]))[0];
+const situacionDe = async (membresia) => (await db.query('select situacion from identidad.membresia where id = $1', [membresia])).rows[0]?.situacion;
+const accesoDe = async (membresia) => (await mirar('select situacion, celda_codigo from control.acceso where membresia_id = $1', [membresia]))[0];
 
 before(async () => {
   db = await crearBase();
@@ -195,7 +195,7 @@ describe('sin la firma del servicio ninguna puerta hace nada', () => {
         // Ni con la firma de abrir un negocio, sobre los mismos datos.
         assert.equal(await falla(() => puerta({ proposito: 'abrir' }, quien)), FIRMA_INVALIDA);
         // Y nada cambió.
-        assert.equal(await estadoDe(deBeto.membresia), dentro ? 'activa' : undefined);
+        assert.equal(await situacionDe(deBeto.membresia), dentro ? 'activa' : undefined);
       });
     });
   }
@@ -239,8 +239,8 @@ describe('registrar una cuenta', () => {
       assert.equal((await registrar(eva)).rows[0].id, eva.id);
       // El servicio la registra otra vez, con otro id propio: es la misma cuenta.
       assert.equal((await registrar({ ...eva, id: uuid7() })).rows[0].id, eva.id);
-      const filas = await mirar('select id, estado from control.cuenta where proveedor_cuenta_id = $1', [eva.proveedor]);
-      assert.deepEqual(filas, [{ id: eva.id, estado: 'activa' }]);
+      const filas = await mirar('select id, situacion from control.cuenta where proveedor_cuenta_id = $1', [eva.proveedor]);
+      assert.deepEqual(filas, [{ id: eva.id, situacion: 'activa' }]);
     });
   });
 
@@ -272,19 +272,19 @@ describe('fundar un negocio', () => {
     await como(async () => {
       await comoAna();
       const { rows: membresias } = await db.query(`
-        select m.id, m.cuenta_id, m.es_automatica, m.estado, m.creado_por, a.rol_codigo, a.empresa_id, a.establecimiento_id
+        select m.id, m.cuenta_id, m.es_automatica, m.situacion, m.creado_por, a.rol_codigo, a.empresa_id, a.establecimiento_id
         from identidad.membresia m join identidad.asignacion a on a.membresia_id = m.id
         where m.id = any($1) order by m.es_automatica`, [[negocio.membresia, negocio.automatica]]);
       assert.deepEqual(membresias, [
-        { id: negocio.membresia, cuenta_id: ana.id, es_automatica: false, estado: 'activa', creado_por: negocio.membresia, rol_codigo: 'dueno', empresa_id: null, establecimiento_id: null },
-        { id: negocio.automatica, cuenta_id: null, es_automatica: true, estado: 'activa', creado_por: negocio.membresia, rol_codigo: 'automatico', empresa_id: null, establecimiento_id: null },
+        { id: negocio.membresia, cuenta_id: ana.id, es_automatica: false, situacion: 'activa', creado_por: negocio.membresia, rol_codigo: 'dueno', empresa_id: null, establecimiento_id: null },
+        { id: negocio.automatica, cuenta_id: null, es_automatica: true, situacion: 'activa', creado_por: negocio.membresia, rol_codigo: 'automatico', empresa_id: null, establecimiento_id: null },
       ]);
       const [tenant] = (await db.query('select nombre, creado_por from nucleo.tenant')).rows;
       assert.deepEqual(tenant, { nombre: negocio.nombre, creado_por: negocio.membresia });
       // La automática no tiene cuenta: no va al índice.
-      assert.deepEqual(await mirar('select cuenta_id, membresia_id, estado, celda_codigo from control.acceso where tenant_id = $1 and membresia_id = any($2)',
+      assert.deepEqual(await mirar('select cuenta_id, membresia_id, situacion, celda_codigo from control.acceso where tenant_id = $1 and membresia_id = any($2)',
         [negocio.tenant, [negocio.membresia, negocio.automatica]]),
-      [{ cuenta_id: ana.id, membresia_id: negocio.membresia, estado: 'activa', celda_codigo: 'principal' }]);
+      [{ cuenta_id: ana.id, membresia_id: negocio.membresia, situacion: 'activa', celda_codigo: 'principal' }]);
     });
   });
 
@@ -308,14 +308,14 @@ describe('fundar un negocio', () => {
       await fundar(nuevo);
       assert.equal(await negocioAbierto(), null);
       await abrir(db, { tenant: nuevo.tenant, actor: nuevo.membresia });
-      assert.equal(await estadoDe(nuevo.membresia), 'activa');
+      assert.equal(await situacionDe(nuevo.membresia), 'activa');
     });
   });
 
   test('ataque: repetir fundar no deja entrar a un dueño suspendido, de baja o vencido', async () => {
     for (const cambio of [
-      () => cargar(`update identidad.membresia set estado = 'suspendida' where id = $1`, [negocio.membresia]),
-      () => cargar(`update identidad.membresia set estado = 'de_baja' where id = $1`, [negocio.membresia]),
+      () => cargar(`update identidad.membresia set situacion = 'suspendida' where id = $1`, [negocio.membresia]),
+      () => cargar(`update identidad.membresia set situacion = 'de_baja' where id = $1`, [negocio.membresia]),
       () => vencer(negocio.membresia),
     ]) {
       await como(async () => {
@@ -345,10 +345,10 @@ describe('invitar', () => {
       await invitar(quien, deDario);
       await invitar(quien, deDario);
       const { rows } = await db.query(`
-        select m.estado, m.otorgada_por, m.creado_por, a.rol_codigo, a.empresa_id, a.establecimiento_id
+        select m.situacion, m.otorgada_por, m.creado_por, a.rol_codigo, a.empresa_id, a.establecimiento_id
         from identidad.membresia m join identidad.asignacion a on a.membresia_id = m.id where m.cuenta_id = $1`, [dario.id]);
-      assert.deepEqual(rows, [{ estado: 'pendiente', otorgada_por: negocio.membresia, creado_por: negocio.membresia, rol_codigo: 'vendedor', empresa_id: empresa, establecimiento_id: local }]);
-      assert.deepEqual(await accesoDe(deDario.membresia), { estado: 'pendiente', celda_codigo: 'principal' });
+      assert.deepEqual(rows, [{ situacion: 'pendiente', otorgada_por: negocio.membresia, creado_por: negocio.membresia, rol_codigo: 'vendedor', empresa_id: empresa, establecimiento_id: local }]);
+      assert.deepEqual(await accesoDe(deDario.membresia), { situacion: 'pendiente', celda_codigo: 'principal' });
       // Los mismos identificadores con otros datos, no.
       assert.equal(await falla(() => invitar(quien, { ...deDario, rol: 'contador' })), IDENTIFICADOR_USADO);
     });
@@ -367,7 +367,7 @@ describe('invitar', () => {
       const quien = await comoAna();
       const sinCuenta = { membresia: uuid7(), asignacion: uuid7(), cuenta: uuid7(), rol: 'vendedor' };
       assert.equal(await falla(() => invitar(quien, sinCuenta)), CUENTA_DESCONOCIDA);
-      assert.equal(await estadoDe(sinCuenta.membresia), undefined);
+      assert.equal(await situacionDe(sinCuenta.membresia), undefined);
     });
   });
 
@@ -387,10 +387,10 @@ describe('invitar', () => {
       const quien = await comoAna();
       const nueva = { membresia: uuid7(), asignacion: uuid7(), cuenta: beto.id, rol: 'contador' };
       await invitar(quien, nueva);
-      assert.equal(await estadoDe(deBeto.membresia), 'de_baja');
-      assert.equal((await accesoDe(deBeto.membresia)).estado, 'de_baja');
-      assert.equal(await estadoDe(nueva.membresia), 'pendiente');
-      assert.equal((await accesoDe(nueva.membresia)).estado, 'pendiente');
+      assert.equal(await situacionDe(deBeto.membresia), 'de_baja');
+      assert.equal((await accesoDe(deBeto.membresia)).situacion, 'de_baja');
+      assert.equal(await situacionDe(nueva.membresia), 'pendiente');
+      assert.equal((await accesoDe(nueva.membresia)).situacion, 'pendiente');
       assert.deepEqual((await leerAcceso(beto.id, negocio.tenant)).rows, [{ membresia_id: nueva.membresia, estado: 'pendiente' }]);
     });
   });
@@ -411,8 +411,8 @@ describe('aceptar una invitación', () => {
       // No deja el negocio abierto: la invitada entra después por el portero.
       assert.equal(await negocioAbierto(), null);
       await abrirComo(deCarla.membresia);
-      assert.equal(await estadoDe(deCarla.membresia), 'activa');
-      assert.deepEqual(await accesoDe(deCarla.membresia), { estado: 'activa', celda_codigo: 'principal' });
+      assert.equal(await situacionDe(deCarla.membresia), 'activa');
+      assert.deepEqual(await accesoDe(deCarla.membresia), { situacion: 'activa', celda_codigo: 'principal' });
       const [{ actualizado_por }] = (await db.query('select actualizado_por from identidad.membresia where id = $1', [deCarla.membresia])).rows;
       assert.equal(actualizado_por, deCarla.membresia);
     });
@@ -425,7 +425,7 @@ describe('aceptar una invitación', () => {
     });
     await como(async () => {
       await comoAna();
-      assert.equal(await estadoDe(deCarla.membresia), 'pendiente');
+      assert.equal(await situacionDe(deCarla.membresia), 'pendiente');
     });
   });
 
@@ -434,7 +434,7 @@ describe('aceptar una invitación', () => {
       await aceptar(negocio.tenant, beto.id, deBeto.membresia);
       assert.equal(await negocioAbierto(), null);
       await comoBeto();
-      assert.equal(await estadoDe(deBeto.membresia), 'activa');
+      assert.equal(await situacionDe(deBeto.membresia), 'activa');
     });
   });
 
@@ -455,12 +455,12 @@ describe('cambiar el estado de una membresía', () => {
     await como(async () => {
       const quien = await comoAna();
       await cambiarEstado(quien, deBeto.membresia, 'suspendida');
-      assert.equal(await estadoDe(deBeto.membresia), 'suspendida');
-      assert.equal((await accesoDe(deBeto.membresia)).estado, 'suspendida');
+      assert.equal(await situacionDe(deBeto.membresia), 'suspendida');
+      assert.equal((await accesoDe(deBeto.membresia)).situacion, 'suspendida');
       await cambiarEstado(quien, deBeto.membresia, 'activa');
-      assert.equal((await accesoDe(deBeto.membresia)).estado, 'activa');
+      assert.equal((await accesoDe(deBeto.membresia)).situacion, 'activa');
       await cambiarEstado(quien, deBeto.membresia, 'de_baja');
-      assert.equal((await accesoDe(deBeto.membresia)).estado, 'de_baja');
+      assert.equal((await accesoDe(deBeto.membresia)).situacion, 'de_baja');
       // De baja no vuelve.
       assert.equal(await falla(() => cambiarEstado(quien, deBeto.membresia, 'activa')), CAMBIO_NO_PERMITIDO);
     });
@@ -472,7 +472,7 @@ describe('cambiar el estado de una membresía', () => {
       for (const estado of ['suspendida', 'de_baja']) {
         assert.equal(await falla(() => cambiarEstado(quien, negocio.membresia, estado)), SIN_DUENO, estado);
       }
-      assert.equal(await estadoDe(negocio.membresia), 'activa');
+      assert.equal(await situacionDe(negocio.membresia), 'activa');
       assert.equal(await falla(() => archivarAsignacion(quien, negocio.asignacion)), SIN_DUENO);
     });
   });
@@ -482,7 +482,7 @@ describe('cambiar el estado de una membresía', () => {
       const quien = await comoAna();
       await darAsignacion(quien, { asignacion: uuid7(), membresia: deBeto.membresia, rol: 'dueno' });
       await cambiarEstado(quien, negocio.membresia, 'de_baja');
-      assert.equal((await accesoDe(negocio.membresia)).estado, 'de_baja');
+      assert.equal((await accesoDe(negocio.membresia)).situacion, 'de_baja');
     });
   });
 
@@ -512,7 +512,7 @@ describe('cambiar el estado de una membresía', () => {
       await cambiarEstado(quien, deBeto.membresia, 'suspendida');
       // Alguien vuelve a usar esa firma: Beto sigue suspendido.
       assert.equal(await falla(() => cambiarEstado(quien, deBeto.membresia, 'activa', { firma, version })), VERSION_DISTINTA);
-      assert.equal(await estadoDe(deBeto.membresia), 'suspendida');
+      assert.equal(await situacionDe(deBeto.membresia), 'suspendida');
       // Lo mismo al archivar con una versión vieja.
       const d = { asignacion: uuid7(), membresia: deBeto.membresia, rol: 'contador', empresa };
       await darAsignacion(quien, d);
@@ -530,7 +530,7 @@ describe('cambiar el estado de una membresía', () => {
         await darAsignacion(quien, { asignacion: uuid7(), membresia: deBeto.membresia, rol: 'dueno' });
         assert.equal(await falla(() => cambiarEstado(quien, deBeto.membresia, 'suspendida')), AISLAMIENTO_NO_ADMITIDO);
         assert.equal(await falla(() => archivarAsignacion(quien, deBeto.asignacion)), AISLAMIENTO_NO_ADMITIDO);
-        assert.equal(await estadoDe(deBeto.membresia), 'activa');
+        assert.equal(await situacionDe(deBeto.membresia), 'activa');
       } finally {
         await db.exec('rollback');
       }
@@ -557,7 +557,7 @@ describe('cambiar el estado de una membresía', () => {
       assert.equal(await falla(() => cambiarEstado(quien, deCarla.membresia, 'inventado')), CAMBIO_NO_PERMITIDO);
       // Sí se puede retirar la invitación.
       await cambiarEstado(quien, deCarla.membresia, 'de_baja');
-      assert.equal((await accesoDe(deCarla.membresia)).estado, 'de_baja');
+      assert.equal((await accesoDe(deCarla.membresia)).situacion, 'de_baja');
     });
   });
 });
@@ -695,10 +695,10 @@ describe('la copia de los roles en el índice', () => {
       await tocarLaCopia(deBeto.membresia, ['dueno']);
       const quien = await comoAna();
       await cambiarEstado(quien, deBeto.membresia, 'suspendida');
-      assert.deepEqual(await mirar('select estado, rol_codigos from control.acceso where membresia_id = $1', [deBeto.membresia]), [{ estado: 'suspendida', rol_codigos: ['vendedor'] }]);
-      // Un rol dado mientras está suspendido también llega a la copia, y el estado no cambia.
+      assert.deepEqual(await mirar('select situacion, rol_codigos from control.acceso where membresia_id = $1', [deBeto.membresia]), [{ situacion: 'suspendida', rol_codigos: ['vendedor'] }]);
+      // Un rol dado mientras está suspendido también llega a la copia, y la situación no cambia.
       await darAsignacion(quien, { asignacion: uuid7(), membresia: deBeto.membresia, rol: 'contador', empresa });
-      assert.deepEqual(await mirar('select estado, rol_codigos from control.acceso where membresia_id = $1', [deBeto.membresia]), [{ estado: 'suspendida', rol_codigos: ['contador', 'vendedor'] }]);
+      assert.deepEqual(await mirar('select situacion, rol_codigos from control.acceso where membresia_id = $1', [deBeto.membresia]), [{ situacion: 'suspendida', rol_codigos: ['contador', 'vendedor'] }]);
       await cambiarEstado(quien, deBeto.membresia, 'activa');
       assert.deepEqual(await rolesDe(deBeto.membresia), ['contador', 'vendedor']);
     });
@@ -740,7 +740,7 @@ describe('la copia de los roles en el índice', () => {
       // ...y con los dos pasos la deja administrar.
       const quien = await comoAna();
       await cambiarEstado(quien, deBeto.membresia, 'suspendida');
-      assert.equal(await estadoDe(deBeto.membresia), 'suspendida');
+      assert.equal(await situacionDe(deBeto.membresia), 'suspendida');
       // Y leer el índice para entrar no mira la copia.
       assert.deepEqual((await leerAcceso(ana.id, negocio.tenant)).rows, [{ membresia_id: negocio.membresia, estado: 'activa' }]);
     });
@@ -761,13 +761,13 @@ describe('la aplicación sigue sin escribir en custodia ni leer el plano de cont
     await como(async () => {
       await comoAna();
       for (const sql of [
-        `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, motivo) values ('${negocio.tenant}', '${uuid7()}', '${dario.id}', false, 'activa', now(), 'me_doy_entrada')`,
-        `update identidad.membresia set estado = 'activa' where id = '${deCarla.membresia}'`,
+        `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, motivo) values ('${negocio.tenant}', '${uuid7()}', '${dario.id}', false, 'activa', now(), 'me_doy_entrada')`,
+        `update identidad.membresia set situacion = 'activa' where id = '${deCarla.membresia}'`,
         `insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ('${negocio.tenant}', '${uuid7()}', '${deBeto.membresia}', 'dueno')`,
         `update identidad.asignacion set archivado_en = now() where id = '${negocio.asignacion}'`,
         'select count(*) from control.cuenta',
         'select count(*) from control.acceso',
-        `insert into control.acceso (cuenta_id, tenant_id, membresia_id, estado, celda_codigo) values ('${dario.id}', '${negocio.tenant}', '${uuid7()}', 'activa', 'principal')`,
+        `insert into control.acceso (cuenta_id, tenant_id, membresia_id, situacion, celda_codigo) values ('${dario.id}', '${negocio.tenant}', '${uuid7()}', 'activa', 'principal')`,
         `insert into nucleo.tenant (id, nombre) values ('${uuid7()}', 'Negocio colado')`,
       ]) {
         assert.equal(await falla(() => db.query(sql)), PERMISO_DENEGADO, sql);
@@ -807,8 +807,8 @@ describe('lo grave pide los dos pasos', () => {
       assert.equal(await falla(() => cambiarEstado(quien, deBeto.membresia, 'suspendida')), FALTA_EL_PASO);
       assert.equal(await falla(() => darAsignacion(quien, { asignacion: uuid7(), membresia: deBeto.membresia, rol: 'contador' })), FALTA_EL_PASO);
       assert.equal(await falla(() => archivarAsignacion(quien, deBeto.asignacion)), FALTA_EL_PASO);
-      assert.equal(await estadoDe(deBeto.membresia), 'activa');
-      assert.equal(await estadoDe(invitada.membresia), undefined);
+      assert.equal(await situacionDe(deBeto.membresia), 'activa');
+      assert.equal(await situacionDe(invitada.membresia), undefined);
     });
   });
 
@@ -817,9 +817,9 @@ describe('lo grave pide los dos pasos', () => {
       const quien = await comoAna();
       const invitada = deDario();
       await invitar(quien, invitada);
-      assert.equal(await estadoDe(invitada.membresia), 'pendiente');
+      assert.equal(await situacionDe(invitada.membresia), 'pendiente');
       await cambiarEstado(quien, deBeto.membresia, 'suspendida');
-      assert.equal(await estadoDe(deBeto.membresia), 'suspendida');
+      assert.equal(await situacionDe(deBeto.membresia), 'suspendida');
     });
   });
 
@@ -923,9 +923,9 @@ describe('anotar la app de la cuenta', () => {
       assert.equal(await falla(() => intentarComo(null, 'update control.cuenta set segundo_paso_anotado_en = null where id = $1', [beto.id])), CAMBIO_DE_CUENTA_NO_PERMITIDO);
       // Lo que haría una puerta con un error: reactivar la cuenta o cambiarle el correo.
       const comoIdentidad = (sql) => intentarComo('coddvisor_identidad', sql, [dario.id]);
-      await cargar("update control.cuenta set estado = 'suspendida' where id = $1", [dario.id]);
+      await cargar("update control.cuenta set situacion = 'suspendida' where id = $1", [dario.id]);
       for (const sql of [
-        "update control.cuenta set estado = 'activa' where id = $1",
+        "update control.cuenta set situacion = 'activa' where id = $1",
         "update control.cuenta set correo = 'otro@ejemplo.test' where id = $1",
         'update control.cuenta set pases_revocados_en = now() where id = $1',
       ]) {

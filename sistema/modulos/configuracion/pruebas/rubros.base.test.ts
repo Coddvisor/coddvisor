@@ -95,7 +95,7 @@ describe("listarRubros", () => {
   });
 
   it("un rubro archivado deja de ofrecerse también en el orden del país", async () => {
-    await conDatos([["update configuracion.rubro set archivado_en = now() where codigo = 'botica'", []]], async (t) => {
+    await conDatos([["update configuracion.rubro set archivado_en = now(), estado = 'inactivo' where codigo = 'botica'", []]], async (t) => {
       assert.deepEqual(await codigos(t, "PE", true), CON_RUC_EN_EL_PERU.filter((c) => c !== "botica"));
     });
   });

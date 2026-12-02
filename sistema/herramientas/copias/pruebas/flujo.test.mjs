@@ -42,7 +42,7 @@ describe('cuándo corre', () => {
     assert.match(on, /^ {2}workflow_dispatch:\s*$/m);
     assert.match(on, /^ {2}pull_request:\n {4}paths:\n(?: {6}- .*\n)+/m);
     // También las migraciones: una nueva puede dejar algo que la copia no sabe restaurar.
-    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs', 'sistema/base-de-datos/migraciones/**', 'web/supabase/migraciones/**']) {
+    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs', 'sistema/base-de-datos/migraciones/**']) {
       assert.ok(on.includes(`- '${ruta}'`), ruta);
     }
   });

@@ -1,12 +1,12 @@
-/* Coddvisor Talento, prototipo. El mismo lenguaje del sitio (web/public/estilos.css):
+/* Coddvisor Talento, prototipo. El mismo lenguaje del sitio (public/estilos.css de Coddvisor/web):
    la franja de siete tonos, las tarjetas con sombra honda, el botón ámbar con su borde
    tostado, Space Grotesk para el texto y Space Mono para las cifras.
    Los colores salen de marca/colores.css por su papel; las medidas, de sistema/diseno/medidas.css.
    Celular primero. Un solo botón ámbar por pantalla. El modo oscuro lo dan los papeles. */
 
-@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../web/public/fuentes/space-grotesk-latin.woff2") format("woff2"); }
-@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("../../web/public/fuentes/space-mono-400-latin.woff2") format("woff2"); }
-@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../web/public/fuentes/space-mono-700-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("../../marca/fuentes/space-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("../../marca/fuentes/space-mono-400-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("../../marca/fuentes/space-mono-700-latin.woff2") format("woff2"); }
 
 /* Las mismas medidas de apoyo que usa el sitio. */
 :root {

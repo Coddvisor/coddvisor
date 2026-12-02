@@ -17,7 +17,7 @@ before(async () => {
     await db.query(`insert into nucleo.empresa (tenant_id, id, nombre, pais_codigo, moneda_funcional_codigo) values ($1, $2, $3, 'PE', 'PEN')`, [t, uuid7(), `Empresa de ${n}`]);
     // Desde el tramo 2b el portero exige que quien entra sea miembro: la misma
     // persona tiene una membresía activa en cada negocio, con el mismo id.
-    await db.query(`insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, motivo) values ($1, $2, $3, false, 'activa', now(), 'prueba')`, [t, PERSONA, CUENTA]);
+    await db.query(`insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, motivo) values ($1, $2, $3, false, 'activa', now(), 'prueba')`, [t, PERSONA, CUENTA]);
     await db.query(`insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, 'vendedor')`, [t, uuid7(), PERSONA]);
   }
   await instalarLlaveDePrueba(db);

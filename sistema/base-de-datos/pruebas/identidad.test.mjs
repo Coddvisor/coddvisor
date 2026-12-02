@@ -28,10 +28,10 @@ describe('identidad', () => {
       await db.query('insert into nucleo.tenant (id, nombre) values ($1, $2)', [c.tenant, nombre]);
       await db.query(`insert into nucleo.empresa (tenant_id, id, nombre, pais_codigo, moneda_funcional_codigo) values ($1, $2, $3, 'PE', 'PEN')`, [c.tenant, c.empresa, nombre]);
       await db.query(`insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, zona_horaria) values ($1, $2, $3, 'Local principal', 'America/Lima')`, [c.tenant, c.local, c.empresa]);
-      await db.query(`insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, estado) values ($1, $2, $3, 'Persona de prueba', 'activa')`, [c.cuenta, uuid7(), `${c.cuenta}@ejemplo.test`]);
-      await db.query(`insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, motivo) values ($1, $2, $3, false, 'activa', now(), 'Alta del negocio')`, [c.tenant, c.membresia, c.cuenta]);
+      await db.query(`insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, situacion) values ($1, $2, $3, 'Persona de prueba', 'activa')`, [c.cuenta, uuid7(), `${c.cuenta}@ejemplo.test`]);
+      await db.query(`insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, motivo) values ($1, $2, $3, false, 'activa', now(), 'Alta del negocio')`, [c.tenant, c.membresia, c.cuenta]);
       await db.query(`insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, empresa_id) values ($1, $2, $3, 'dueno', $4)`, [c.tenant, c.asignacion, c.membresia, c.empresa]);
-      await db.query(`insert into control.acceso (cuenta_id, tenant_id, membresia_id, estado, celda_codigo) values ($1, $2, $3, 'activa', 'principal')`, [c.cuenta, c.tenant, c.membresia]);
+      await db.query(`insert into control.acceso (cuenta_id, tenant_id, membresia_id, situacion, celda_codigo) values ($1, $2, $3, 'activa', 'principal')`, [c.cuenta, c.tenant, c.membresia]);
     }
   });
   after(async () => { await db.close(); });
@@ -61,7 +61,7 @@ describe('identidad', () => {
         await enTransaccion(db, async () => {
           await actuarComo(db, { rol, tenant: bodega.tenant });
           assert.equal(await codigoDeError(db, () => db.query(
-            `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, motivo)
+            `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, motivo)
              values ($1, $2, $3, false, 'activa', now(), 'Me doy entrada')`, [bodega.tenant, uuid7(), uuid7()])), PERMISO_DENEGADO);
           assert.equal(await codigoDeError(db, () => db.query(
             `insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, empresa_id)
@@ -73,7 +73,7 @@ describe('identidad', () => {
         await enTransaccion(db, async () => {
           await actuarComo(db, { rol, tenant: bodega.tenant });
           assert.equal(await codigoDeError(db, () => db.query(
-            `update identidad.membresia set estado = 'activa', vence_en = null where id = $1`, [bodega.membresia])), PERMISO_DENEGADO);
+            `update identidad.membresia set situacion = 'activa', vence_en = null where id = $1`, [bodega.membresia])), PERMISO_DENEGADO);
           assert.equal(await codigoDeError(db, () => db.query(
             `update identidad.asignacion set rol_codigo = 'soporte' where id = $1`, [bodega.asignacion])), PERMISO_DENEGADO);
           assert.equal(await codigoDeError(db, () => db.query(
@@ -98,7 +98,7 @@ describe('identidad', () => {
     test('un correo es de una sola cuenta viva, sin importar mayúsculas', async () => {
       await enTransaccion(db, async () => {
         const nueva = (estado) => db.query(
-          `insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, estado) values ($1, $2, $3, 'Otra', $4)`,
+          `insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, situacion) values ($1, $2, $3, 'Otra', $4)`,
           [uuid7(), uuid7(), `${bodega.cuenta}@EJEMPLO.test`.toUpperCase(), estado]);
         assert.equal(await codigoDeError(db, () => nueva('activa')), VIOLA_UNICA);
         // Una cuenta cerrada no retiene el correo.
@@ -109,18 +109,18 @@ describe('identidad', () => {
     test('el índice guarda un acceso por membresía, y uno solo vivo por cuenta y negocio', async () => {
       await enTransaccion(db, async () => {
         const copiar = (membresia, estado) => db.query(
-          `insert into control.acceso (cuenta_id, tenant_id, membresia_id, estado, celda_codigo) values ($1, $2, $3, $4, 'principal')`,
+          `insert into control.acceso (cuenta_id, tenant_id, membresia_id, situacion, celda_codigo) values ($1, $2, $3, $4, 'principal')`,
           [bodega.cuenta, bodega.tenant, membresia, estado]);
         // Copiar dos veces la misma membresía no duplica.
         assert.equal(await codigoDeError(db, () => copiar(bodega.membresia, 'activa')), VIOLA_UNICA);
         // Otra membresía viva de la misma cuenta en el mismo negocio, tampoco.
         assert.equal(await codigoDeError(db, () => copiar(uuid7(), 'activa')), VIOLA_UNICA);
         // Cuando la anterior queda de baja, la nueva entra y la anterior queda como historia.
-        await db.query(`update control.acceso set estado = 'de_baja' where tenant_id = $1 and membresia_id = $2`, [bodega.tenant, bodega.membresia]);
+        await db.query(`update control.acceso set situacion = 'de_baja' where tenant_id = $1 and membresia_id = $2`, [bodega.tenant, bodega.membresia]);
         const nueva = uuid7();
         await copiar(nueva, 'activa');
         const { rows } = await db.query(
-          `select membresia_id from control.acceso where cuenta_id = $1 and tenant_id = $2 and estado = 'activa'`, [bodega.cuenta, bodega.tenant]);
+          `select membresia_id from control.acceso where cuenta_id = $1 and tenant_id = $2 and situacion = 'activa'`, [bodega.cuenta, bodega.tenant]);
         assert.deepEqual(rows.map((r) => r.membresia_id), [nueva]);
         assert.equal(await codigoDeError(db, () => db.query(
           'update control.acceso set membresia_id = $1 where membresia_id = $2', [uuid7(), nueva])), IDENTIDAD_NO_CAMBIA);
@@ -141,7 +141,7 @@ describe('identidad', () => {
       await enTransaccion(db, async () => {
         const { rows: [{ proveedor }] } = await db.query('select proveedor_cuenta_id as proveedor from control.cuenta where id = $1', [bodega.cuenta]);
         assert.equal(await codigoDeError(db, () => db.query(
-          `insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, estado) values ($1, $2, 'otra@ejemplo.test', 'Otra', 'activa')`,
+          `insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, situacion) values ($1, $2, 'otra@ejemplo.test', 'Otra', 'activa')`,
           [uuid7(), proveedor])), VIOLA_UNICA);
       });
     });
@@ -173,7 +173,7 @@ describe('identidad', () => {
     test('una cuenta tiene una sola membresía viva en cada negocio', async () => {
       await enTransaccion(db, async () => {
         const otra = (estado) => db.query(
-          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, motivo)
+          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, motivo)
            values ($1, $2, $3, false, $4, now(), 'Segunda invitación')`, [bodega.tenant, uuid7(), bodega.cuenta, estado]);
         assert.equal(await codigoDeError(db, () => otra('pendiente')), VIOLA_UNICA);
         // Las de baja quedan como historia y no estorban.
@@ -187,8 +187,8 @@ describe('identidad', () => {
           'update identidad.membresia set cuenta_id = $1 where id = $2', [ferreteria.cuenta, bodega.membresia])), IDENTIDAD_NO_CAMBIA);
         assert.equal(await codigoDeError(db, () => db.query(
           'update identidad.membresia set es_automatica = true, cuenta_id = null where id = $1', [bodega.membresia])), IDENTIDAD_NO_CAMBIA);
-        // Lo demás sí cambia: el estado, por ejemplo.
-        await db.query(`update identidad.membresia set estado = 'suspendida' where id = $1`, [bodega.membresia]);
+        // Lo demás sí cambia: la situación, por ejemplo.
+        await db.query(`update identidad.membresia set situacion = 'suspendida' where id = $1`, [bodega.membresia]);
       });
     });
 
@@ -200,14 +200,14 @@ describe('identidad', () => {
           assert.equal(await codigoDeError(db, () => db.query(
             `update identidad.asignacion set ${columna} = $1 where id = $2`, [valor, bodega.asignacion])), IDENTIDAD_NO_CAMBIA, columna);
         }
-        await db.query('update identidad.asignacion set archivado_en = now() where id = $1', [bodega.asignacion]);
+        await db.query(`update identidad.asignacion set archivado_en = now(), estado = 'inactivo' where id = $1`, [bodega.asignacion]);
       });
     });
 
     test('hay una sola membresía automática por negocio, y solo ella va sin cuenta', async () => {
       await enTransaccion(db, async () => {
         const membresia = (cuenta, esAutomatica) => db.query(
-          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, motivo)
+          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, motivo)
            values ($1, $2, $3, $4, 'activa', now(), 'Prueba')`, [bodega.tenant, uuid7(), cuenta, esAutomatica]);
         await membresia(null, true);
         assert.equal(await codigoDeError(db, () => membresia(null, true)), VIOLA_UNICA);
@@ -219,7 +219,7 @@ describe('identidad', () => {
     test('una membresía no vence antes de empezar', async () => {
       await enTransaccion(db, async () => {
         assert.equal(await codigoDeError(db, () => db.query(
-          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, vence_en, motivo)
+          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, vence_en, motivo)
            values ($1, $2, $3, false, 'activa', now(), now(), 'Caso de soporte')`, [bodega.tenant, uuid7(), uuid7()])), VIOLA_CHEQUEO);
       });
     });
@@ -227,7 +227,7 @@ describe('identidad', () => {
     test('quien dio la membresía es una membresía del mismo negocio', async () => {
       await enTransaccion(db, async () => {
         const otorgada = (por) => db.query(
-          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, otorgada_por, motivo)
+          `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, otorgada_por, motivo)
            values ($1, $2, $3, false, 'pendiente', now(), $4, 'Invitación')`, [bodega.tenant, uuid7(), uuid7(), por]);
         assert.equal(await codigoDeError(db, () => otorgada(ferreteria.membresia)), VIOLA_CLAVE_FORANEA);
         await otorgada(bodega.membresia);

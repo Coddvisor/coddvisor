@@ -4,7 +4,7 @@
  *
  * Promete: cada frase sale de una clave del catálogo; lo que se arma aquí es
  * solo cuál clave y con qué números. La descripción de un negocio se arma igual
- * que en el sitio (web/servidor/firma.js): «Dueña de una bodega en Arequipa,
+ * que en el sitio (servidor/firma.js de Coddvisor/web): «Dueña de una bodega en Arequipa,
  * 2 a 5 personas», con lo que la base dejó mostrar.
  * Asume: los códigos vienen de la base, ya achicados por comunidad.descripcion_de
  * o comunidad.caso_de; un código sin texto en el catálogo se calla, no se inventa.
@@ -85,7 +85,7 @@ export function firmaDe(textos: Textos, autor: Autor, presentacion: Presentacion
     case "equipo":
       return { nombre: decir(textos, "comunidad.firma.equipo"), detalle: null };
     case "guia": {
-      // Como la página de la guía (web/servidor/firma.js, firmaTexto): sin nombre,
+      // Como la página de la guía (servidor/firma.js de Coddvisor/web, firmaTexto): sin nombre,
       // firma su negocio; sin nombre ni negocio, «Alguien de la comunidad».
       const f = autor.firmaDeGuia;
       const detalle = f === null ? null : describir(textos, { rol: f.rol, rubro: f.rubro, rubroAmplio: null, region: f.region, tamano: f.tamano });

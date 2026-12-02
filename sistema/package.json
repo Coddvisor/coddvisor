@@ -19,13 +19,15 @@
     "verificar:valores-fijos": "node herramientas/valores-fijos.mjs",
     "verificar:candados": "node herramientas/candados/contratos.mjs && node herramientas/candados/contra-main.mjs",
     "verificar:base": "node base-de-datos/verificador/correr.mjs",
+    "verificar:acuerdos-con-el-sitio": "node herramientas/acuerdos-con-el-sitio.mjs",
     "pruebas": "node --test",
     "candado": "node base-de-datos/verificador/candado.mjs",
     "contratos:sellar": "node herramientas/candados/contratos.mjs sellar",
     "contratos:publicar": "node herramientas/candados/contratos.mjs publicar",
     "revisor-ia": "node herramientas/revisor-ia.mjs",
     "probar:entrar": "node herramientas/probar-entrar/arrancar.ts --solo-en-esta-computadora",
-    "probar:comunidad": "node herramientas/probar-comunidad/arrancar.ts --solo-en-esta-computadora"
+    "probar:comunidad": "node herramientas/probar-comunidad/arrancar.ts --solo-en-esta-computadora",
+    "traer-sitio": "node herramientas/traer-sitio.mjs"
   },
   "dependencies": {
     "postgres": "3.4.9"

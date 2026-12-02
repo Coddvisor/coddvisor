@@ -1,8 +1,10 @@
 # Los diez principios
 
-Son la constitución del sistema. Cuando una decisión nueva no está escrita en
-ningún lado, se decide con estos principios. Entre paréntesis va la decisión
-del informe de arquitectura que sustenta cada uno.
+Son el criterio con que se decidió hasta hoy, escrito con lo que se sabía en
+su momento. Cuando una decisión nueva no está escrita en ningún lado, se parte
+de ellos. Cuando uno se queda corto frente a una forma mejor, se cambia, como
+dice [06-antes-de-unir.md](06-antes-de-unir.md). Entre paréntesis va la
+decisión del informe de arquitectura que sustenta cada uno.
 
 ## 1. Entendible para cualquiera
 
@@ -33,8 +35,10 @@ seguridad por fila forzada. (D4, D5)
 ## 5. Nada se borra y los libros solo se anexan
 
 Stock, caja y contabilidad son registros que no se editan. Un error se corrige
-con un movimiento inverso que queda a la vista. Lo que deja de usarse se
-archiva. Así siempre se puede explicar de dónde sale cada número. (D9, D10)
+con un movimiento inverso que queda a la vista. Lo que deja de usarse cambia
+de estado: `inactivo` se sigue viendo y no cuenta en los reportes, `eliminado`
+ya no se ve, y la fila queda. Así siempre se puede explicar de dónde sale cada
+número. (D9, D10; BD-18, del 2-dic-2026)
 
 ## 6. Una operación ocurre entera o no ocurre
 
@@ -68,4 +72,6 @@ de la conexión. La velocidad es parte del diseño, no una mejora posterior.
 Una regla que depende de que alguien se acuerde se rompe en seis meses. Cada
 regla de estas bases tiene una revisión automática que impide unir el cambio,
 o un punto con nombre en la lista de [06-antes-de-unir.md](06-antes-de-unir.md).
-(D24)
+(D24) La revisión cuida que la regla no se olvide, pero no la vuelve
+intocable: cuando la regla cambia, su revisión cambia con ella, en la misma
+solicitud.
