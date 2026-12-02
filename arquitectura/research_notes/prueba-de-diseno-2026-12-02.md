@@ -12,14 +12,12 @@ Después de la primera ronda pidió, textual: «quiero que design-taste-frontend
 no juegue en desventaja y de todas manera podria ser util para mejorar la
 pagina web de coddvisor». Eso es la segunda ronda (sección 4).
 
-**Estado:** las dos comparaciones están armadas y medidas. **Falta lo
-principal, que decide el fundador:**
+**Estado:** el fundador ya eligió, el 2-dic-2026. En la app ganó
+`design-taste-frontend` con su kit, primera en las cuatro pantallas. En la
+portada prefirió la de hoy. El resultado y la recomendación para D9 están en
+la sección 5. **Falta que el fundador decida D9.**
 
-1. ordenar las cuatro versiones de la app en `bench/diseno/comparar.html`;
-2. elegir entre las dos portadas en `bench/diseno/sitio/comparar-portada.html`.
-
-Esta nota no dice qué paleta o letra eligió cada versión de la app, para no
-arruinar la comparación a ciegas. Eso está en el `notas.md` de cada versión.
+La paleta y las letras de cada versión están en su `notas.md`.
 
 ## Siglas
 
@@ -245,7 +243,70 @@ tipo de archivo, y el navegador no los dibujaba con `<img>`: el logo de la
 portada de la skill se veía roto. Se agregaron los tipos de imágenes y letras.
 La medición de arriba es posterior al arreglo.
 
-## 5. Qué decide el fundador
+## 5. El resultado y lo que sigue
+
+### 5.1 La app
+
+Orden del fundador, 2-dic-2026, en `bench/diseno/comparar.html`. Cada pantalla
+da 3 puntos al primer puesto, 2 al segundo, 1 al tercero y 0 al último. No
+dejó notas.
+
+| Letra | Versión | Caja | Cobrar | Inicio | Ventas | Puntos |
+|---|---|---|---|---|---|---|
+| B | `design-taste-frontend` con su kit | 1.º | 1.º | 1.º | 1.º | **12** |
+| C | Control (estilo actual con la marca) | 2.º | 3.º | 2.º | 2.º | 7 |
+| A | `refactoring-ui` | 3.º | 2.º | 3.º | 3.º | 5 |
+| D | `frontend-design` | 4.º | 4.º | 4.º | 4.º | 0 |
+
+Las letras se sortearon en su navegador y se leyeron de ahí después de que
+eligió.
+
+### 5.2 La portada
+
+Prefirió **la de hoy**. Sus notas, textuales:
+
+- **De la de hoy:** «Tiene mucho texto en algunas partes, ademas que no usa
+  imagenes reales y se ven muy planas ciertas secciones. Aun no hay ningun
+  avance del ERP y la pagina ya muestra pantallas inventadas».
+- **De la de la skill:** «Nada me gustó, está muy simple».
+
+### 5.3 Cómo leerlo
+
+- **La misma skill ganó la app y perdió la portada.** Gustó en pantallas de
+  trabajo, que no son su terreno, y no en un sitio, que sí lo es.
+- **La versión B no usó los colores de la marca, y le ganó al control, que sí
+  los usa.** No se sabe todavía si gustó la skill o su paleta.
+- **`frontend-design` quedó última en las cuatro pantallas.**
+- **`refactoring-ui` quedó detrás del control en tres de cuatro.**
+
+### 5.4 Recomendación para D9
+
+Pendiente de que la apruebe el fundador.
+
+- **`design-taste-frontend`: sigue en prueba, solo para las pantallas.** Una
+  ronda más, con sus scripts y los colores de `marca/colores.css`. Si vuelve a
+  ganarle al control, entra para las pantallas del sistema (app y web),
+  traducida y sin sus reglas de sitio. Si pierde, lo que gustó fue su paleta:
+  eso sería un cambio de marca, que el fundador decide aparte. Para el sitio
+  público no se usa: su portada no gustó.
+- **`frontend-design`: no se usa.** Fue última en todo.
+- **`refactoring-ui`: no se usa para dar estética.** Queda abierto si su
+  auditoría entra sola, como se dijo en la sección 3.
+
+### 5.5 La portada de hoy
+
+Las notas del fundador piden cambios en `web/`: menos texto en algunas
+partes, fotos reales, secciones menos planas y no mostrar pantallas
+inventadas mientras el sistema no avance. Ese trabajo va en su propia rama,
+con su aprobación.
+
+**Hay que confirmar una frase con el fundador.** La portada de hoy dice, en
+«En qué etapa estamos»: «El sistema ya funciona. Venta, caja, inventario,
+asistencia y planilla, con varias sedes, en uso todos los días». Su nota dice
+«Aun no hay ningun avance del ERP». Si las dos hablan del mismo sistema, la
+frase de la portada no es cierta.
+
+### 5.6 Cómo repetir las comparaciones
 
 Las dos comparaciones se abren con el servidor del bench (cargan las páginas en
 un marco). Desde `bench/`:
@@ -256,27 +317,11 @@ node -e 'import("./comun/servidor.mjs").then(({arrancar}) => arrancar({puerto: 4
 
 Y después, en el navegador, `http://127.0.0.1:4791/diseno/comparar.html` y
 `http://127.0.0.1:4791/diseno/sitio/comparar-portada.html`. En las dos, el
-botón «Copiar resultado» deja la elección y las notas listas para pegar.
+botón «Copiar resultado» deja la elección y las notas listas para pegar. Lo
+que se elige queda en el navegador de quien elige, no en el repositorio.
 
-1. **Ordenar las cuatro versiones de la app.** Con el resultado:
-   - **Si gana el control:** las tres skills no se traen para dar estética.
-     Queda abierto si `refactoring-ui` entra solo como auditoría (su flujo D),
-     traducida y conservando su nombre en inglés.
-   - **Si gana una skill:** se hace una ronda más con la misma skill y los
-     colores de `marca/colores.css`. Así se sabe si lo que gustó fue la skill o
-     su paleta. Si gustó la paleta, el cambio es de marca y lo decide el
-     fundador aparte; no lo decide una skill.
-2. **Elegir entre las dos portadas.** Con el resultado:
-   - **Si gana la de hoy:** `design-taste-frontend` no se usa para el sitio.
-   - **Si gana la de la skill:** no se copia tal cual. Antes hay que corregir
-     el contraste de las pantallas dibujadas, las cifras del contador para los
-     lectores de pantalla, el peso, las letras de la marca y el rótulo de
-     «datos inventados», y quitar las fotos de muestra y los logos de otras
-     marcas que la excepción solo permitía en la prueba. Ese trabajo va en
-     `web/`, en su propia rama, y lo aprueba el fundador.
-
-El catálogo (`arquitectura/consultas/catalogo-skills.json`) las marca **«En
-prueba»** hasta esa decisión.
+El catálogo (`arquitectura/consultas/catalogo-skills.json`) marca las tres
+skills **«En prueba»** hasta que el fundador decida D9.
 
 ## 6. Lo que falló o queda débil
 
