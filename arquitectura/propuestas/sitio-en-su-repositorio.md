@@ -10,13 +10,26 @@ orden»).
 - El sitio público (www.coddvisor.com) sale de la carpeta `web/` de este
   repositorio y pasa a **`Coddvisor/web`**, público, con toda su historia (261
   cambios).
-- **Por qué:** el sitio y el sistema tienen riesgos distintos. Un error del
-  sitio se arregla en minutos; uno del sistema toca la plata y los datos de los
-  clientes. GitHub da los permisos, las revisiones obligatorias y los secretos
-  por repositorio: separados, quien escribe guías puede tener permiso de
-  escritura en el sitio sin tenerlo en el sistema, y cada uno se revisa y se
-  publica a su ritmo. Pensado para un equipo que va a crecer mucho, no para el
-  de hoy.
+- **Por qué:** el sitio y el sistema casi no comparten nada, así que separarlos
+  cuesta poco.
+  - El sitio tiene su propia base (otro proyecto de Supabase) y no usa las
+    cuentas ni los negocios del sistema.
+  - Se arma con otra herramienta (Astro) y se publica por otro camino.
+  - Lo que tienen en común cabe en seis pruebas («Los acuerdos»).
+
+  Además, lo cambian otras personas, a otro ritmo: guías y artículos varias
+  veces por semana.
+  - Juntos, cada cambio del sitio corría todas las pruebas del sistema, y cada
+    rama del sistema armaba una vista previa del sitio.
+  - Separados, quien escribe guías no necesita una cuenta en el repositorio del
+    sistema.
+
+  Está pensado para un equipo que va a crecer mucho, no para el de hoy.
+- **Lo que no alcanza como razón:** que GitHub dé los permisos por repositorio.
+  Con dueños por carpeta (`CODEOWNERS`) y una aprobación obligatoria en `main`,
+  un mismo repositorio también deja que cada equipo apruebe solo lo suyo. Por eso
+  esta decisión no manda separar cada parte nueva: eso lo decide «Cuándo separar
+  un repositorio».
 - **Lo que se pierde:** un cambio que toca los dos ya no entra de una sola vez.
   Se cubre con acuerdos probados a los dos lados («Los acuerdos»).
 - **Costo: S/ 0.** Los repositorios públicos de GitHub y Cloudflare Pages son
@@ -98,6 +111,21 @@ orden»).
    viejo de Pages.
 
 Mientras dura, no se unen cambios del sitio.
+
+## Cuándo separar un repositorio
+
+Sirve para la próxima parte que se quiera separar, no solo para el sitio.
+
+- **Se separa** cuando las dos partes casi no comparten datos ni piezas, y las
+  trabajan personas distintas a distinto ritmo. Es el caso del sitio.
+- **Se mantiene junto** cuando comparten datos y piezas que cambian a la vez.
+  Por ejemplo, un módulo nuevo que usa las mismas cuentas y negocios del
+  sistema. Partirlo haría que casi cada cambio pase por dos repositorios.
+- **La base de datos y la publicación se deciden aparte del repositorio.** Se
+  separan cuando el riesgo, la carga o quien las opera son distintos, aunque el
+  código siga junto. Un mismo proyecto de Supabase da acceso a toda su base, y
+  una llave para publicar Workers de Cloudflare vale para toda la cuenta: quien
+  opera una parte con esas llaves puede tocar las demás.
 
 ## Cuándo revisar esta decisión
 
