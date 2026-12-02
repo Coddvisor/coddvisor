@@ -42,21 +42,25 @@ paquetes de JavaScript), sin instalarlo.
 
 ## 1. Veredicto
 
-| Herramienta | Veredicto | La razón principal |
+**Criterio del fundador (2-dic-2026).** Las skills de terceros sí entran al
+repositorio. Si hace falta, se traducen al español y **conservan su nombre en
+inglés**. No se descartan por estar en inglés ni por traer algo que choca: lo
+que choca se ajusta al traducir y se anota. La sección 7 dice cómo.
+
+| Herramienta | Veredicto | Qué se ajusta |
 |---|---|---|
-| `npx agents-inc@latest init` | **No usarla.** Su catálogo se puede hojear en GitHub sin correr nada | Instala en todos tus proyectos y siempre la versión más nueva. Lo mantiene una sola persona. Sus skills de este stack están desactualizadas |
-| Grill me (`mattpocock/skills`) | **No instalarla. Escribir una skill propia en español** a partir de su idea | La idea es buena y corta. Pero la versión con documentos escribe un glosario y decisiones en inglés que chocan con los nuestros |
-| Ponytail | **No instalarla. Tomar 7 reglas** para el set propio | Bien hecha, pero tres reglas suyas chocan con «nada fijo» y con la personalización. Sus ganchos corren en cada sesión y guardan un registro en la máquina |
-| caveman | **No usarla en Coddvisor** | Ahorra poco: el 8.5 % de la salida, según su propio README. Sus ganchos se meten también en los subagentes de revisión. Su compresor reescribe `CLAUDE.md` |
-| apple-design (`dickwu/apple-design-skill`) | **No guardarla en el repositorio. Uso personal solo para la app de iPhone, en F4** | Copia 123 páginas del sitio de Apple: el repositorio es público y no debe redistribuirlas. Además, su revisor busca darle al diseño «un punto de vista propio», y Coddvisor ya tiene su marca |
+| agents-inc (`npx agents-inc@latest init`) | **No usar la herramienta para instalar.** Su catálogo sí se hojea en GitHub y lo útil se trae como cualquier otra skill | Es un instalador, no una skill. Instala en todos tus proyectos, siempre la última versión y sin poder fijarla |
+| `grill-me` y `grilling` (mattpocock/skills) | **Usar traducidas** | Buscan primero en las bases y en D1 a D34. Lo decidido va al glosario y a las decisiones que ya existen. `grill-with-docs` no se trae: crea un glosario aparte, en inglés |
+| `ponytail` | **Usar traducida, sin sus ganchos** | Se reescriben las tres reglas que chocan con «nada fijo», la personalización y el dinero |
+| `caveman` | **Usar traducida, solo a pedido y sin ganchos** | Sirve para respuestas cortas en el chat. No se traen `caveman-compress` ni sus ganchos: reescriben `CLAUDE.md` y se meten en los subagentes |
+| `apple-design` | **Usar traducida, sin las 123 páginas de Apple** | Enlaza a cada página de Apple en vez de copiarla. Sin el papel de «estudio con punto de vista propio». Solo para la app de iPhone, desde F4, y 04 manda |
 
-En una frase: **ninguna de las cinco entra al repositorio tal cual.** Dos ideas
-sí entran, reescritas por nosotros: las entrevistas de Grill me y las reglas de
-reutilizar de Ponytail. La sección 7 propone el criterio general.
+Las skills oficiales de la nota del 1-dic (Expo, PowerSync, Hono, shadcn y las
+demás) siguen igual: se usan con versión fija. Son técnicas y su equipo las
+actualiza con cada versión de la librería, así que pueden quedar en inglés.
 
-Esto no cambia la lista de skills oficiales de la nota del 1-dic (Expo,
-PowerSync, Hono, shadcn y las demás). Esas siguen recomendadas: las escribe el
-mismo equipo que hace la librería.
+Más candidatas de la comunidad, con su veredicto: sección 9. Todas juntas se
+ven con «Consultar Skills» (sección 7).
 
 ## 2. agents-inc
 
@@ -127,33 +131,27 @@ cambio el 30-nov-2026. El repositorio trae unas 40 skills.
 
 ### Veredicto
 
-La idea encaja con cómo trabaja el fundador: decide él, con una recomendación
-por pregunta. Pero no conviene instalarla:
-
-- **`grill-with-docs` choca con el repositorio.** Coddvisor ya tiene su
-  glosario y sus decisiones D1 a D34. Una skill que crea otro glosario en
-  inglés duplica la fuente de verdad.
-- **`grilling` sola es corta.** Reescribirla cuesta menos que mantener un
-  plugin.
-
-**Qué hacer:** una skill propia, por ejemplo `entrevista`, en
-`arquitectura/propuestas/set-de-desarrollo/skills/`. Toma el método de
-`grilling` y le suma lo nuestro:
-- escribe en español y con frases cortas;
+**Usar traducidas `grill-me` y `grilling`.** La idea encaja con cómo trabaja el
+fundador: decide él, con una recomendación por pregunta. La traducción ajusta
+tres cosas:
 - busca primero en las bases y en D1 a D34, y pregunta solo lo que no está;
 - cada pregunta trae 2 o 3 opciones con lo que se gana y lo que se paga, y una
   recomendación;
 - lo decidido va a donde ya vive cada cosa (el glosario o una decisión nueva),
-  nunca a un archivo aparte.
+  nunca a un `GLOSSARY.md` aparte.
 
-Como es una adaptación, la carpeta lleva el aviso de la licencia MIT del
-original.
+`grill-with-docs` y `domain-modeling` no se traen: escriben un glosario y
+decisiones en inglés que duplican los nuestros. Lo que aportan (anotar lo
+decidido) ya queda en el tercer punto.
+
+La carpeta lleva el aviso de la licencia MIT del original.
 
 **Otras skills del mismo repositorio** (leídas por encima):
-- `tdd` y `diagnosing-bugs` son buenas, pero también buscan `GLOSSARY.md` y
-  ADR (registros de decisiones de arquitectura) en inglés. Las ideas útiles
-  ya están en la skill `revision-adversaria` y en el método de pruebas primero
-  del set.
+- `tdd` y `diagnosing-bugs` son buenas y candidatas a traducir. Al hacerlo,
+  `GLOSSARY.md` y los ADR (registros de decisiones de arquitectura) se cambian
+  por nuestro glosario y D1 a D34. Se superponen con `revision-adversaria` y
+  con el método de pruebas primero: antes de traerlas, ver el catálogo
+  («Consultar Skills»).
 - `to-spec`, `to-tickets` y `triage` publican en un gestor de tareas: Coddvisor
   no lo usa.
 - `git-guardrails-claude-code` bloquea órdenes peligrosas de git con un gancho.
@@ -206,8 +204,17 @@ cerca del 52 % de las líneas (extracto: no se midió aquí).
 
 ### Veredicto
 
-No instalar el plugin. **Tomar estas 7 reglas** para el `CLAUDE.md` del set o
-para la skill `modulo`. Ninguna choca con las bases:
+**Usar traducida como `ponytail`, sin el plugin ni sus ganchos.** Se trae solo
+`skills/ponytail/SKILL.md`, en español. Al traducir cambian tres reglas:
+
+| Dice el original | Dice la traducción |
+|---|---|
+| «Nada de opciones ni configuración que nadie pidió» | Nada que nadie pidió, **salvo lo que piden las bases**: un valor que puede variar por cliente, país, rubro, plan o fecha va como dato, aunque la persona no lo diga |
+| «Omita la flexibilidad que nadie pidió» | Igual, salvo las capas de personalización que declara cada módulo (D2) |
+| «Mantenga los valores en la forma que da la plataforma» | Salvo el dinero: siempre dinero.js o texto exacto, nunca `number` |
+
+Tampoco se trae el nivel `ultra` para los subagentes de revisión. Las reglas que
+más sirven quedan tal cual:
 
 1. Antes de escribir, buscar si ya existe en el proyecto y usarlo como lo usa
    el código vecino.
@@ -220,10 +227,6 @@ para la skill `modulo`. Ninguna choca con las bases:
 6. Lógica nueva de dinero, permisos o un analizador lleva al menos una prueba
    pequeña.
 7. Entre dos opciones del mismo tamaño, la que acierta en los casos límite.
-
-Y una precisión que Ponytail no tiene: **«lo que nadie pidió» no incluye lo
-que piden las bases.** Volver configurable un valor es parte del pedido, aunque
-la persona no lo diga.
 
 ## 5. caveman
 
@@ -253,17 +256,18 @@ repositorio dice Apache), unas 124,400 estrellas, último cambio el
 
 ### Veredicto
 
-No usarla en Coddvisor, ni en el repositorio ni en la máquina de quien trabaja
-en él:
+**Usar traducida `caveman`, solo la skill y a pedido.** Quien quiera respuestas
+cortas en el chat la llama con `/caveman`; no se prende sola.
 
-- **Sus ganchos llegan a los subagentes.** Los revisores del set tienen que
-  explicar cada hallazgo con una prueba. Un revisor que responde en
-  fragmentos se entiende peor.
-- **`caveman-compress` choca con las reglas.** `CLAUDE.md` y las bases están
-  escritos para que los lea una persona: español, frases completas, trato de
-  usted. Comprimirlos los rompe.
-- **El fundador ya pidió lo que caveman busca:** frases cortas y un veredicto
-  directo. Eso ya está en las reglas de la investigación y en EX-02.
+No se traen:
+- **sus ganchos:** llegan a los subagentes, y los revisores del set tienen que
+  explicar cada hallazgo con una prueba. En fragmentos se entienden peor;
+- **`caveman-compress`:** reescribe `CLAUDE.md` y las bases, que están escritos
+  para que los lea una persona.
+
+La traducción suma una regla: nunca se aplica a lo que lee el dueño del
+negocio ni a los documentos del repositorio. El ahorro es poco (ver arriba): es
+una comodidad, no una forma de gastar menos.
 
 ## 6. apple-design
 
@@ -285,68 +289,53 @@ Antes de citar una regla, abre el archivo y la copia textual.
 Hay otras versiones, como `raintree-technology/apple-hig-skills` (ahora
 hig-doctor, 162 estrellas) y copias en directorios. No se revisaron a fondo.
 
-### Por qué no va al repositorio
+### Veredicto
 
-- **Redistribuye texto de Apple.** Las 123 páginas son contenido de Apple. La
-  licencia MIT del repositorio cubre el código de su autor, no ese texto (sin
-  confirmar con un abogado). Coddvisor es un repositorio público: guardarlas
-  sería volver a publicarlas.
-- **Empuja una identidad propia.** La skill se presenta como «el líder de
-  diseño de un estudio cuyos clientes pagan por un punto de vista». Es el
-  mismo problema que hizo descartar `frontend-design`: Coddvisor ya tiene su
-  marca (cobalto, ámbar, el gato) y la vara de 04.
-- **Cubre la parte menor del público.** 04 diseña para un Android modesto. La
-  propia skill dice que a una app solo para Android le aplica únicamente los
-  principios generales.
+**Usar traducida como `apple-design`, con tres cambios:**
+- **Sin la carpeta `references/hig/`.** Las 123 páginas son contenido de Apple.
+  La licencia MIT del repositorio cubre el código de su autor, no ese texto
+  (sin confirmar con un abogado). Coddvisor es un repositorio público:
+  guardarlas sería volver a publicarlas. En su lugar, la tabla de páginas
+  enlaza a cada una en developer.apple.com y la skill la abre al revisar. Las
+  guías propias del autor (`cross-platform.md`, `code-audit.md`) sí se
+  traducen.
+- **Sin el papel de estudio con punto de vista propio.** La skill se presenta
+  como «el líder de diseño de un estudio cuyos clientes pagan por un punto de
+  vista». Es lo que hizo descartar `frontend-design`: Coddvisor ya tiene su
+  marca (cobalto, ámbar, el gato) y la vara de 04, que manda cuando choca.
+- **Solo para la app de iPhone, desde F4.** 04 diseña para un Android modesto,
+  y la propia skill dice que a una app de Android solo le aplican los
+  principios generales. Sus reglas de accesibilidad (texto que crece,
+  contraste de 4.5 a 1, botones de 44 puntos) sí sirven en todas partes.
 
-### Para qué sí sirve
+## 7. Cómo entran las skills de terceros
 
-Para revisar la app de iPhone en F4, en ámbito de usuario, con dos límites:
-- solo los pasos de accesibilidad y de convenciones de iPhone;
-- 04 manda cuando choca.
+**Decidido por el fundador el 2-dic-2026:** las de terceros sí entran. Si hace
+falta, se traducen al español y conservan su nombre en inglés.
 
-Lo que importa de ella ya cabe en el subagente `revisor-de-pantallas` del set:
-cinco o seis convenciones de iPhone, cada una con su enlace a la página de
-Apple, sin copiar el texto.
+**Cuándo se traduce.**
+- **Se traducen** las de método (planificar, revisar, depurar, escribir) y las
+  que tocan lo que ve la persona: textos, pantallas, diseño. Son las que más
+  chocan con el idioma, el trato de usted y «nada fijo».
+- **Pueden quedar en inglés** las técnicas de una librería (Expo, Hono,
+  PowerSync). Su equipo las actualiza con cada versión: traducirlas obligaría a
+  traducir cada actualización.
 
-## 7. Qué se guarda en el repositorio: el criterio
+**Cómo se guarda cada una** (propuesta):
+- en `.claude/skills/<nombre-original>/`, con el mismo `name:` del original;
+- con un archivo `ORIGEN.md`: repositorio, commit, licencia, fecha de la
+  revisión y qué se cambió al traducir;
+- con el aviso de licencia del original (MIT y Apache-2.0 lo piden);
+- sin ganchos ni scripts, salvo que el fundador los apruebe después de pasar la
+  lista de revisión;
+- cuando el original cambia, se compara con el commit de `ORIGEN.md` y se
+  traduce solo la diferencia.
 
-Es una decisión estratégica: afecta a toda persona y toda sesión que trabaje en
-Coddvisor.
-
-**A. Propias en español más oficiales fijadas; lo comunitario se reescribe
-(recomendada).**
-- En el repositorio entran solo dos tipos de skill:
-  - las propias, en español;
-  - las oficiales de cada librería, copiadas en una versión fija, con un
-    archivo que dice de dónde salieron, en qué versión, con qué licencia y
-    cuándo se revisaron.
-- De las skills comunitarias se toma la idea y se escribe una propia, con el
-  aviso de licencia cuando se adapta texto (Grill me y Ponytail).
-- Nada con ganchos entra al proyecto sin pasar la lista de revisión y la
-  aprobación del fundador.
-- **Se gana:** una sola voz y una sola fuente de verdad. Lo que se guarda en el
-  repositorio público se revisó. Nada corre sin que se sepa.
-- **Se paga:** hay que escribir y medir las skills propias (T15). Las mejoras de
-  los autores originales no llegan solas: se miran a mano cada cierto tiempo.
-
-**B. Instalar también las comunitarias como plugins del proyecto, con versión
-fija.**
-- **Se gana:** menos trabajo propio. Las mejoras de los autores llegan al
-  subir la versión.
-- **Se paga:** sus ganchos corren en cada sesión de cada persona, también en la
-  nube. Hablan en inglés y chocan con «nada fijo» y con el glosario. Cada
-  actualización hay que volver a revisarla.
-
-**C. Nada de terceros, ni siquiera las oficiales.**
-- **Se gana:** control total.
-- **Se paga:** se pierden las skills de Expo, PowerSync o Hono, que su propio
-  equipo actualiza con cada versión de la librería. Es más trabajo y más
-  riesgo de quedar atrás.
-
-**La falta de certeza no justifica esperar.** El criterio A se puede decidir
-hoy. Lo que queda abierto (cuánto rinden las skills propias) se mide con T15 al
-activar el set.
+**Antes de agregar una, mirar el catálogo.** «Consultar Skills» arma una página
+con todas las skills del repositorio y las candidatas, lo que hace cada una y
+con cuáles se superpone. Sirve para decidir si se agrega sin más o si
+reemplaza a otra. Los datos de las candidatas viven en
+`arquitectura/consultas/catalogo-skills.json`.
 
 **Sobre los plugins personales.** Lo que cada persona instale en su máquina
 vale también cuando abre Coddvisor. La regla que propongo: mientras se trabaja
@@ -357,11 +346,12 @@ probarlo).
 
 ## 8. Decisiones para el fundador
 
-**D6. Criterio para guardar skills en el repositorio.** Opciones en la
-sección 7. Recomendada: A.
+**D6. Criterio para las skills de terceros.** **Tomada** por el fundador el
+2-dic-2026: entran, traducidas al español cuando haga falta y con su nombre en
+inglés (sección 7).
 
-**D7. Skill `entrevista`.** Sumar al set una skill propia que entreviste antes
-de construir, adaptada de `grilling`.
+**D7. Traer `grill-me` traducida.** Reemplaza la idea anterior de escribir una
+skill propia llamada `entrevista`.
 - **A (recomendada):** sí, en el set propuesto, para activarla con el resto en
   F0.
 - **B:** no; las preguntas las hace cada sesión como hoy, sin método fijo.
@@ -372,7 +362,72 @@ trabaja en Coddvisor.
 - **B:** sí, cada persona decide. Más libertad, pero las sesiones y los
   revisores dejan de comportarse igual para todos.
 
-## 9. Lo no confirmado
+## 9. Más candidatas de la comunidad
+
+A pedido del fundador se buscaron más skills muy usadas: repositorios con
+muchas estrellas y cambios recientes. Dos subagentes las leyeron en GitHub, sin
+instalar ni ejecutar nada: uno las de método y proceso, otro las de librerías,
+diseño, accesibilidad y base de datos. Revisaron 28 repositorios y 37 skills.
+Las estrellas, la licencia y la fecha de cada repositorio se volvieron a
+comprobar aquí con `gh api` (leído). Lo que dicen de cada skill es lectura de
+los subagentes: se abrieron los `SKILL.md` principales, no todos los archivos.
+
+Cada una tiene su ficha en «Consultar Skills». Aquí van las que más importan.
+
+**Para traer** (usar, o usar traducida):
+
+| Skill | Repositorio | Por qué |
+|---|---|---|
+| `skill-inspector` | NVIDIA/SkillSpector, 28,500 estrellas, Apache-2.0 | Decide si una skill de terceros es segura, revisando la versión fijada. Es el proceso de esta nota hecho skill. Se superpone con `skill-scanner`: elegir una |
+| `security-audit` | cloudflare/security-audit-skill, 81,500, MIT | Auditoría de seguridad con una guía de aislamiento entre negocios, que calza con `tenant_id` y la seguridad por fila. Escribe sus informes fuera del repositorio |
+| `zod` | anivar/zod-skill, 25, MIT | Unas 30 reglas de Zod 4 con ejemplos que se compilan contra la versión 4.6.7. Un solo autor: fijar el commit |
+| `doubt-driven-development` | addyosmani/agent-skills, 122,000, MIT | Cada decisión importante pasa por un revisor sin contexto que intenta refutarla. Corta y sin ganchos |
+| `documentation-and-adrs` | ídem | Registra decisiones y caza documentos desactualizados. Pide respetar la forma que ya existe: D1 a D34 |
+| `property-based-testing` | trailofbits/skills, 8,600, **CC-BY-SA-4.0** | Pruebas por propiedades para dinero, redondeos y sincronización. Su licencia obliga a que la traducción siga con CC-BY-SA |
+| `core-web-vitals` | addyosmani/web-quality-skills, 3,200, MIT | Rendimiento de la web medido, para teléfonos modestos y red lenta |
+
+**Para adaptar** (se toma la idea con cambios de fondo):
+- **Base de datos:** `postgres-database-migration` (timescale/pg-aiguide) trae
+  una tabla de qué bloquea cada cambio de la base; hay que quitarle los
+  `rollback`, porque aquí las migraciones solo agregan.
+  `drizzle-migration-conflict` resuelve choques de migraciones entre ramas, lo
+  que va a pasar con varias sesiones en paralelo; hay que amarrarla a BD-15.
+- **Accesibilidad:** `mobile-accessibility` (Community-Access) es la única
+  seria para React Native y Expo. Se trae solo la skill, sin su plugin, que
+  frena toda edición. `accessibility` (addyosmani) sirve para la web.
+- **Textos y pantallas:** `ux-writing`, `form-design` y `humanizer`, reescritas
+  en español peruano y de usted.
+- **Revisión y seguridad:** `differential-review` y `silent-failure-hunter`
+  como ideas para 06 y para los subagentes; `guard` (gstack) como modelo de un
+  gancho propio que bloquee `DELETE` o `DROP` en migraciones y editar una
+  migración aceptada.
+- **Método:** `spec-driven-development`, `egm-review` y `planning-with-files`,
+  esta última con los planes en archivos `*.local.md`.
+
+**No usar o solo referencia**, con su razón principal:
+- `claude-mem`: graba todo lo que hace el asistente, llaves incluidas, fuera
+  del repositorio.
+- `verification-loop` (ECC): `npm run verificar` ya lo cubre, y el plugin
+  trae decenas de ganchos.
+- `design-taste-frontend` e `impeccable`: empujan una identidad visual propia.
+  `impeccable` además baja un programa a tu carpeta personal.
+- `refactoring-ui`: deriva de un libro comercial, con licencia poco clara.
+- `react-native-vision-camera` (margelo): buena, pero el repositorio no tiene
+  licencia; solo se puede leer.
+- `review` (gstack) y `security-guidance`: corren scripts o llamadas de pago en
+  cada turno.
+
+**Hallazgos que no hace falta volver a buscar:**
+- No hay skills oficiales para usar Drizzle, Tailwind, React Hook Form ni
+  Zustand. Zod, Vitest y React tienen `.claude/skills`, pero son para quien
+  contribuye a esas librerías, no para quien las usa.
+- Tres licencias piden cuidado: CC-BY-SA en trailofbits (la traducción hereda
+  la licencia), ninguna en margelo (no se copia) y propietaria en
+  `claude-security` de Anthropic (no se copia ni se traduce).
+- Varias cifras de estrellas parecen infladas: repositorios de pocos meses con
+  más de 100,000. Se anotan como las da GitHub; no prueban calidad.
+
+## 10. Lo no confirmado
 
 - Si la licencia MIT de `dickwu/apple-design-skill` permite redistribuir el
   texto de Apple. Lo prudente es suponer que no.
@@ -383,9 +438,13 @@ trabaja en Coddvisor.
   repositorio tenga muchas estrellas no prueba que sus skills sean seguras ni
   buenas.
 
-## 10. Fuentes
+## 11. Fuentes
 
 Todas leídas el 2-dic-2026.
+
+- Los 28 repositorios de la sección 9: metadatos con `gh api` y los
+  `SKILL.md` principales, leídos por dos subagentes. La lista completa, con
+  repositorio y licencia, está en `arquitectura/consultas/catalogo-skills.json`.
 
 - Paquete `agents-inc` 0.177.0 en npm (archivo `.tgz` descargado y leído sin
   instalar) y los repositorios `agents-inc/cli` y `agents-inc/skills`.

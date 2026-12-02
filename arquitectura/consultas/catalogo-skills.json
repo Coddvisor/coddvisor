@@ -1,0 +1,1322 @@
+{
+  "actualizado": "2026-12-02",
+  "categorias": [
+    {
+      "id": "metodo",
+      "nombre": "Método y decisiones",
+      "para": "Cómo se planifica, se pregunta y se decide antes de construir"
+    },
+    {
+      "id": "arquitectura",
+      "nombre": "Módulos y personalización",
+      "para": "Dónde va cada cosa y qué puede cambiar cada negocio"
+    },
+    {
+      "id": "base",
+      "nombre": "Base de datos",
+      "para": "Tablas, migraciones, políticas y libros"
+    },
+    {
+      "id": "servidor",
+      "nombre": "Servidor y API",
+      "para": "Rutas, permisos y trabajos del servidor"
+    },
+    {
+      "id": "sincronizacion",
+      "nombre": "Sin conexión",
+      "para": "Lo que baja al teléfono y cómo sube lo hecho sin red"
+    },
+    {
+      "id": "dinero",
+      "nombre": "Dinero y leyes",
+      "para": "Importes, impuestos y comprobantes"
+    },
+    {
+      "id": "pantallas",
+      "nombre": "Pantallas y diseño",
+      "para": "Componentes, pantallas y la vara de 04"
+    },
+    {
+      "id": "textos",
+      "nombre": "Textos",
+      "para": "Lo que lee la persona"
+    },
+    {
+      "id": "accesibilidad",
+      "nombre": "Accesibilidad y rendimiento",
+      "para": "Que cualquiera pueda usarlo, en un Android modesto y con red lenta"
+    },
+    {
+      "id": "revision",
+      "nombre": "Revisión, pruebas y depuración",
+      "para": "Romper un cambio antes de que llegue a un cliente"
+    },
+    {
+      "id": "seguridad",
+      "nombre": "Seguridad y privacidad",
+      "para": "Fugas entre negocios, datos personales y skills dudosas"
+    },
+    {
+      "id": "librerias",
+      "nombre": "Librerías del stack",
+      "para": "Las recetas oficiales de cada herramienta"
+    },
+    {
+      "id": "taller",
+      "nombre": "Taller y consultas",
+      "para": "Cómo se escriben las skills y cómo se consulta el estado"
+    },
+    {
+      "id": "respuestas",
+      "nombre": "Estilo de respuesta",
+      "para": "Cómo responde el asistente en el chat"
+    }
+  ],
+  "estados": [
+    {
+      "id": "activa",
+      "nombre": "Activa",
+      "para": "Ya está en .claude/ y cualquier sesión la usa"
+    },
+    {
+      "id": "propuesta",
+      "nombre": "Propuesta propia",
+      "para": "Escrita en el set de desarrollo; se activa con el monorepo (D3)"
+    },
+    {
+      "id": "usar",
+      "nombre": "Usar",
+      "para": "De terceros: se trae tal cual, con versión fija"
+    },
+    {
+      "id": "usar-traducida",
+      "nombre": "Usar traducida",
+      "para": "De terceros: se traduce al español y conserva su nombre en inglés"
+    },
+    {
+      "id": "adaptar",
+      "nombre": "Adaptar",
+      "para": "De terceros: se toma la idea con cambios de fondo"
+    },
+    {
+      "id": "referencia",
+      "nombre": "Solo referencia",
+      "para": "Se lee para aprender; no se trae"
+    },
+    {
+      "id": "no-usar",
+      "nombre": "No usar",
+      "para": "Choca con las reglas o hay algo mejor"
+    }
+  ],
+  "fichas": {
+    "consultar-skills": {
+      "categoria": "taller",
+      "breve": "Arma esta página: todas las skills, para qué sirve cada una y con cuáles se superpone.",
+      "fase": "Hoy"
+    },
+    "consultar-stack": {
+      "categoria": "taller",
+      "breve": "Arma el gráfico del stack completo desde stack.json.",
+      "fase": "Hoy"
+    },
+    "base-de-datos": {
+      "categoria": "base",
+      "breve": "Tablas, migraciones e índices con tenant_id, libros que solo se anexan y sincronización.",
+      "fase": "F2",
+      "superpone": [
+        "supabase-postgres-best-practices"
+      ]
+    },
+    "dinero-y-leyes": {
+      "categoria": "dinero",
+      "breve": "Importes, IGV, cuotas y detracción con dinero.js; cada tasa es un dato con fecha.",
+      "fase": "F1"
+    },
+    "modulo": {
+      "categoria": "arquitectura",
+      "breve": "Crea un módulo de negocio o cambia sus fronteras y de qué módulos depende.",
+      "fase": "F1"
+    },
+    "pantalla": {
+      "categoria": "pantallas",
+      "breve": "Arma una pantalla de la web o la app solo con componentes del catálogo y textos por clave.",
+      "fase": "F4",
+      "superpone": [
+        "composition-patterns"
+      ]
+    },
+    "personalizacion": {
+      "categoria": "arquitectura",
+      "breve": "Convierte en dato lo que varía por negocio, país, rubro, plan o fecha.",
+      "fase": "F1",
+      "superpone": [
+        "ponytail"
+      ]
+    },
+    "revision-adversaria": {
+      "categoria": "revision",
+      "breve": "Cuatro revisores intentan romper un cambio de riesgo; un verificador descarta lo que no se reproduce.",
+      "fase": "F0",
+      "superpone": [
+        "code-review",
+        "pr-review-toolkit"
+      ]
+    },
+    "ruta-de-api": {
+      "categoria": "servidor",
+      "breve": "Una ruta de Hono con permiso, negocio activo, transacción, idempotencia y errores claros.",
+      "fase": "F2",
+      "superpone": [
+        "hono"
+      ]
+    },
+    "sin-conexion": {
+      "categoria": "sincronizacion",
+      "breve": "Qué baja al teléfono y cómo sube lo hecho sin red, con PowerSync y SQLite.",
+      "fase": "F3",
+      "superpone": [
+        "powersync"
+      ]
+    },
+    "sistema-de-diseno": {
+      "categoria": "pantallas",
+      "breve": "Crea o cambia un componente para la web y la app a la vez, desde los tokens.",
+      "fase": "F4",
+      "superpone": [
+        "shadcn",
+        "uniwind",
+        "apple-design"
+      ]
+    },
+    "textos": {
+      "categoria": "textos",
+      "breve": "Lo que lee la persona: trato de usted, palabras del dueño y catálogo con claves.",
+      "fase": "F1"
+    },
+    "arquitecto": {
+      "categoria": "metodo",
+      "breve": "Planifica una función que toca dos módulos o más, antes de escribir código.",
+      "fase": "F1",
+      "superpone": [
+        "grill-me"
+      ]
+    },
+    "revisor-concurrencia": {
+      "categoria": "revision",
+      "breve": "Intenta romper un cambio con dos personas, dos cajas o dos reintentos a la vez.",
+      "fase": "F2"
+    },
+    "revisor-de-base": {
+      "categoria": "base",
+      "breve": "Revisa migraciones, políticas y streams buscando fugas entre negocios y libros editables.",
+      "fase": "F2",
+      "superpone": [
+        "supabase-postgres-best-practices"
+      ]
+    },
+    "revisor-de-pantallas": {
+      "categoria": "pantallas",
+      "breve": "Revisa una pantalla contra 04, con capturas a 375 píxeles en claro y oscuro.",
+      "fase": "F4",
+      "superpone": [
+        "web-design-guidelines",
+        "apple-design"
+      ]
+    },
+    "revisor-estados-imposibles": {
+      "categoria": "revision",
+      "breve": "Lleva los datos a estados que no deberían existir y lo demuestra con una prueba.",
+      "fase": "F1"
+    },
+    "revisor-privacidad": {
+      "categoria": "seguridad",
+      "breve": "Busca cómo un negocio vería datos de otro o cómo saldría un dato personal.",
+      "fase": "F2"
+    },
+    "revisor-reglas-del-proyecto": {
+      "categoria": "revision",
+      "breve": "Revisa un cambio contra 06 y caza valores fijos en el código.",
+      "fase": "F0"
+    },
+    "verificador": {
+      "categoria": "revision",
+      "breve": "Vuelve a correr cada prueba de los revisores y descarta lo que no se reproduce.",
+      "fase": "F0"
+    }
+  },
+  "candidatas": [
+    {
+      "name": "skill-creator",
+      "origen": "anthropics/skills",
+      "licencia": "Apache-2.0 (en la skill)",
+      "estrellas": 203529,
+      "actualizado": "2026-12-01",
+      "estado": "usar",
+      "categoria": "taller",
+      "fase": "F0",
+      "breve": "Escribe una skill y mide si funciona, con casos de prueba.",
+      "nota": "Para escribir y medir las skills propias (T15).",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "code-review",
+      "origen": "anthropics/claude-plugins-official",
+      "licencia": "Apache-2.0",
+      "estrellas": 48967,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "revision",
+      "fase": "F0",
+      "breve": "Revisa un cambio buscando errores, con varios revisores.",
+      "superpone": [
+        "revision-adversaria"
+      ],
+      "nota": "Ya existe en Claude Code; la revisión adversaria lo corre primero.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "pr-review-toolkit",
+      "origen": "anthropics/claude-plugins-official",
+      "licencia": "Apache-2.0",
+      "estrellas": 48967,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "revision",
+      "fase": "F0",
+      "breve": "Revisores especializados; sirven silent-failure-hunter y type-design-analyzer.",
+      "superpone": [
+        "revision-adversaria"
+      ],
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "skill-scanner",
+      "origen": "getsentry/skills",
+      "licencia": "Apache-2.0",
+      "estrellas": 1223,
+      "actualizado": "2026-11-14",
+      "estado": "usar",
+      "categoria": "seguridad",
+      "fase": "F0",
+      "breve": "Revisa una skill de terceros antes de instalarla.",
+      "nota": "Paso 4 de la lista de revisión.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "turborepo",
+      "origen": "vercel/turborepo",
+      "licencia": "MIT",
+      "estrellas": 31415,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F0",
+      "breve": "26 líneas que remiten a la documentación dentro de node_modules.",
+      "nota": "El modelo a imitar: corta y siempre al día.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "hono",
+      "origen": "honojs/skills",
+      "licencia": "MIT",
+      "estrellas": 21,
+      "actualizado": "2026-10-15",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F2",
+      "breve": "Cómo se escribe una aplicación con Hono.",
+      "superpone": [
+        "ruta-de-api"
+      ],
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "better-auth-best-practices",
+      "origen": "better-auth/skills",
+      "licencia": "sin archivo de licencia",
+      "estrellas": 234,
+      "actualizado": "2026-10-19",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F2",
+      "breve": "Buenas prácticas de Better Auth; también se trae organization.",
+      "nota": "Solo después de confirmar la licencia.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "supabase-postgres-best-practices",
+      "origen": "supabase/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 3179,
+      "actualizado": "2026-12-02",
+      "estado": "referencia",
+      "categoria": "base",
+      "fase": "F2",
+      "breve": "Buenas prácticas de PostgreSQL en Supabase.",
+      "superpone": [
+        "base-de-datos",
+        "revisor-de-base"
+      ],
+      "nota": "Choca con las reglas internas en cinco puntos; lo útil ya está en base-de-datos.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "powersync",
+      "origen": "powersync-ja/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 23,
+      "actualizado": "2026-12-01",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F3",
+      "breve": "Cómo se usa PowerSync, con Sync Streams.",
+      "superpone": [
+        "sin-conexion"
+      ],
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "expo",
+      "origen": "expo/skills",
+      "licencia": "MIT",
+      "estrellas": 4281,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F4",
+      "breve": "Colección de 24 skills de Expo, con evaluaciones propias.",
+      "nota": "Solo las de la fase.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "react-native-best-practices",
+      "origen": "callstackincubator/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 1725,
+      "actualizado": "2026-10-08",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F4",
+      "breve": "React Native y sus pruebas, de Callstack.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "uniwind",
+      "origen": "uni-stack/uniwind",
+      "licencia": "MIT",
+      "estrellas": 1756,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F4",
+      "breve": "Tailwind en React Native con Uniwind.",
+      "superpone": [
+        "sistema-de-diseno"
+      ],
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "shadcn",
+      "origen": "shadcn-ui/ui",
+      "licencia": "MIT",
+      "estrellas": 129768,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F5",
+      "breve": "Componentes de shadcn/ui en la web.",
+      "superpone": [
+        "sistema-de-diseno"
+      ],
+      "nota": "Fijar la versión de su CLI: al cargar corre npx shadcn@latest.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "composition-patterns",
+      "origen": "vercel-labs/agent-skills",
+      "licencia": "sin licencia general en el repositorio",
+      "estrellas": 35340,
+      "actualizado": "2026-11-20",
+      "estado": "usar",
+      "categoria": "pantallas",
+      "fase": "F5",
+      "breve": "Cómo componer componentes de React sin enredarlos.",
+      "superpone": [
+        "pantalla"
+      ],
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "web-design-guidelines",
+      "origen": "vercel-labs/agent-skills",
+      "licencia": "sin licencia general en el repositorio",
+      "estrellas": 35340,
+      "actualizado": "2026-11-20",
+      "estado": "usar-traducida",
+      "categoria": "pantallas",
+      "fase": "F5",
+      "breve": "Revisa una interfaz web contra pautas de diseño y accesibilidad.",
+      "superpone": [
+        "revisor-de-pantallas"
+      ],
+      "nota": "Toca diseño: se traduce y 04 manda.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "react-best-practices",
+      "origen": "vercel-labs/agent-skills",
+      "licencia": "sin licencia general en el repositorio",
+      "estrellas": 35340,
+      "actualizado": "2026-11-20",
+      "estado": "referencia",
+      "categoria": "librerias",
+      "fase": "F5",
+      "breve": "Rendimiento de React; mira mucho a Next.js.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "playwright-cli",
+      "origen": "microsoft/playwright-cli",
+      "licencia": "Apache-2.0",
+      "estrellas": 15608,
+      "actualizado": "2026-11-30",
+      "estado": "usar",
+      "categoria": "revision",
+      "fase": "F5",
+      "breve": "Pruebas de punta a punta en la web con Playwright.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "sentry",
+      "origen": "anthropics/claude-plugins-official",
+      "licencia": "MIT",
+      "estrellas": 48967,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F2",
+      "breve": "Configura Sentry y lee sus errores.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "frontend-design",
+      "origen": "anthropics/skills",
+      "licencia": "Apache-2.0 (en la skill)",
+      "estrellas": 203529,
+      "actualizado": "2026-12-01",
+      "estado": "no-usar",
+      "categoria": "pantallas",
+      "breve": "Diseña interfaces con una identidad visual propia y llamativa.",
+      "superpone": [
+        "sistema-de-diseno"
+      ],
+      "nota": "Empuja una identidad nueva y Coddvisor ya tiene la suya.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "superpowers",
+      "origen": "obra/superpowers",
+      "licencia": "MIT",
+      "estrellas": 331127,
+      "actualizado": "2026-11-28",
+      "estado": "referencia",
+      "categoria": "metodo",
+      "breve": "Método completo: planes, pruebas primero, depurar y verificar antes de terminar.",
+      "superpone": [
+        "revision-adversaria",
+        "tdd",
+        "diagnosing-bugs"
+      ],
+      "nota": "Su gancho entra en cada sesión. Sus skills sueltas se pueden traducir una por una.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "wshobson-agents",
+      "origen": "wshobson/agents",
+      "licencia": "MIT",
+      "estrellas": 43143,
+      "actualizado": "2026-12-02",
+      "estado": "referencia",
+      "categoria": "metodo",
+      "breve": "Cientos de subagentes y skills de calidad desigual.",
+      "nota": "Ganchos en cada herramienta.",
+      "revisada": "skills-y-agentes-2026-12-01.md"
+    },
+    {
+      "name": "grill-me",
+      "origen": "mattpocock/skills",
+      "licencia": "MIT",
+      "estrellas": 337649,
+      "actualizado": "2026-11-30",
+      "estado": "usar-traducida",
+      "categoria": "metodo",
+      "fase": "F0",
+      "breve": "Entrevista por rondas sobre un plan, con una respuesta recomendada por pregunta.",
+      "superpone": [
+        "arquitecto"
+      ],
+      "nota": "Junto con grilling. Busca primero en las bases y en D1 a D34 (D7).",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "grilling",
+      "origen": "mattpocock/skills",
+      "licencia": "MIT",
+      "estrellas": 337649,
+      "actualizado": "2026-11-30",
+      "estado": "usar-traducida",
+      "categoria": "metodo",
+      "fase": "F0",
+      "breve": "El método de entrevista que usa grill-me.",
+      "superpone": [
+        "grill-me"
+      ],
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "grill-with-docs",
+      "origen": "mattpocock/skills",
+      "licencia": "MIT",
+      "estrellas": 337649,
+      "actualizado": "2026-11-30",
+      "estado": "no-usar",
+      "categoria": "metodo",
+      "breve": "La entrevista más un glosario y decisiones en inglés.",
+      "superpone": [
+        "grill-me"
+      ],
+      "nota": "Duplica el glosario y D1 a D34.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "tdd",
+      "origen": "mattpocock/skills",
+      "licencia": "MIT",
+      "estrellas": 337649,
+      "actualizado": "2026-11-30",
+      "estado": "usar-traducida",
+      "categoria": "revision",
+      "fase": "F0",
+      "breve": "Pruebas primero, en las fronteras públicas acordadas.",
+      "superpone": [
+        "superpowers",
+        "revision-adversaria"
+      ],
+      "nota": "Cambiar GLOSSARY.md y ADR por nuestro glosario y D1 a D34.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "diagnosing-bugs",
+      "origen": "mattpocock/skills",
+      "licencia": "MIT",
+      "estrellas": 337649,
+      "actualizado": "2026-11-30",
+      "estado": "usar-traducida",
+      "categoria": "revision",
+      "fase": "F0",
+      "breve": "Depura errores difíciles armando primero una prueba que falla.",
+      "superpone": [
+        "superpowers"
+      ],
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "git-guardrails-claude-code",
+      "origen": "mattpocock/skills",
+      "licencia": "MIT",
+      "estrellas": 337649,
+      "actualizado": "2026-11-30",
+      "estado": "referencia",
+      "categoria": "seguridad",
+      "breve": "Un gancho que bloquea órdenes peligrosas de git.",
+      "nota": "La pared de .claude/ ya bloquea lo más grave.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "ponytail",
+      "origen": "DietrichGebert/ponytail",
+      "licencia": "MIT",
+      "estrellas": 203439,
+      "actualizado": "2026-11-22",
+      "estado": "usar-traducida",
+      "categoria": "metodo",
+      "fase": "F0",
+      "breve": "Reusar lo que existe y escribir el mínimo código que resuelve todo.",
+      "superpone": [
+        "personalizacion"
+      ],
+      "nota": "Sin ganchos. Se reescriben tres reglas que chocan con «nada fijo», D2 y el dinero.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "caveman",
+      "origen": "JuliusBrussee/caveman",
+      "licencia": "Apache-2.0",
+      "estrellas": 124393,
+      "actualizado": "2026-12-01",
+      "estado": "usar-traducida",
+      "categoria": "respuestas",
+      "breve": "Respuestas muy cortas en el chat, a pedido.",
+      "nota": "Solo la skill, sin ganchos. Nunca en lo que lee el dueño ni en documentos.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "caveman-compress",
+      "origen": "JuliusBrussee/caveman",
+      "licencia": "Apache-2.0",
+      "estrellas": 124393,
+      "actualizado": "2026-12-01",
+      "estado": "no-usar",
+      "categoria": "respuestas",
+      "breve": "Reescribe CLAUDE.md y otras memorias en estilo comprimido.",
+      "nota": "Rompe el idioma y el trato de los documentos.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "apple-design",
+      "origen": "dickwu/apple-design-skill",
+      "licencia": "MIT (el texto de Apple no)",
+      "estrellas": 4650,
+      "actualizado": "2026-11-27",
+      "estado": "usar-traducida",
+      "categoria": "pantallas",
+      "fase": "F4",
+      "breve": "Revisa la app de iPhone con las guías de Apple: accesibilidad y convenciones.",
+      "superpone": [
+        "revisor-de-pantallas",
+        "sistema-de-diseno"
+      ],
+      "nota": "Sin las 123 páginas de Apple: enlaces en su lugar. 04 manda.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "agents-inc",
+      "origen": "agents-inc/cli",
+      "licencia": "MIT",
+      "estrellas": 8,
+      "actualizado": "2026-11-15",
+      "estado": "no-usar",
+      "categoria": "taller",
+      "breve": "Instalador de más de 200 skills desde un catálogo propio.",
+      "nota": "Instala en todos los proyectos, sin versión fija. Su catálogo se hojea en GitHub.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "spec-driven-development",
+      "origen": "addyosmani/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 122000,
+      "actualizado": "2026-11-24",
+      "estado": "adaptar",
+      "categoria": "metodo",
+      "fase": "F0",
+      "breve": "Especificar antes del código, por fases con revisión humana y una lista de suposiciones.",
+      "superpone": [
+        "grill-me",
+        "arquitecto",
+        "spec-kit",
+        "superpowers"
+      ],
+      "nota": "Tomar las fases y los límites «siempre, preguntar, nunca»; escribir en arquitectura/, no en una carpeta spec/ aparte.",
+      "ganchos": "Ganchos en la carpeta, pero no se activan solos",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "doubt-driven-development",
+      "origen": "addyosmani/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 122000,
+      "actualizado": "2026-11-24",
+      "estado": "usar-traducida",
+      "categoria": "revision",
+      "fase": "F0",
+      "breve": "Pasa cada decisión importante a un revisor sin contexto que intenta refutarla.",
+      "superpone": [
+        "revision-adversaria",
+        "egm-review",
+        "superpowers"
+      ],
+      "nota": "Corta y sin efectos laterales. Sirve para migraciones, permisos y seguridad por fila.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "git-workflow-and-versioning",
+      "origen": "addyosmani/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 122000,
+      "actualizado": "2026-11-24",
+      "estado": "adaptar",
+      "categoria": "taller",
+      "fase": "F0",
+      "breve": "Commits pequeños, ramas cortas y cómo partir un cambio desordenado.",
+      "superpone": [
+        "superpowers"
+      ],
+      "nota": "Ajustar a rama por cambio, solicitud que aprueba el fundador y mensajes en español.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "documentation-and-adrs",
+      "origen": "addyosmani/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 122000,
+      "actualizado": "2026-11-24",
+      "estado": "usar-traducida",
+      "categoria": "metodo",
+      "fase": "F0",
+      "breve": "Registra decisiones y detecta documentos que ya no coinciden con el código.",
+      "superpone": [
+        "grill-with-docs"
+      ],
+      "nota": "Respeta la convención existente: usar la forma D1 a D34.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "debugging-and-error-recovery",
+      "origen": "addyosmani/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 122000,
+      "actualizado": "2026-11-24",
+      "estado": "referencia",
+      "categoria": "revision",
+      "breve": "Depurar por causa raíz: reproducir, aislar, corregir lo mínimo y proteger.",
+      "superpone": [
+        "diagnosing-bugs",
+        "superpowers"
+      ],
+      "nota": "Duplica diagnosing-bugs y la depuración de superpowers.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "review",
+      "origen": "garrytan/gstack",
+      "licencia": "MIT",
+      "estrellas": 143249,
+      "actualizado": "2026-12-02",
+      "estado": "referencia",
+      "categoria": "revision",
+      "breve": "Revisión antes de unir con especialistas en paralelo y un pase adversario.",
+      "superpone": [
+        "code-review",
+        "revision-adversaria"
+      ],
+      "nota": "Para instalarla hay que correr scripts en tu carpeta personal, manda el código a otro proveedor y envía estadísticas.",
+      "ganchos": "Muchos: corre scripts al cargar, guarda estado y envía estadísticas opcionales",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "guard",
+      "origen": "garrytan/gstack",
+      "licencia": "MIT",
+      "estrellas": 143249,
+      "actualizado": "2026-12-02",
+      "estado": "adaptar",
+      "categoria": "seguridad",
+      "fase": "F0",
+      "breve": "Pide confirmar órdenes destructivas y limita las ediciones a una carpeta.",
+      "superpone": [
+        "git-guardrails-claude-code"
+      ],
+      "nota": "Mejor un gancho propio que bloquee DELETE o DROP en migraciones y editar migraciones aceptadas.",
+      "ganchos": "Antes de cada orden y de cada edición",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "planning-with-files",
+      "origen": "OthmanAdi/planning-with-files",
+      "licencia": "MIT",
+      "estrellas": 28330,
+      "actualizado": "2026-11-28",
+      "estado": "adaptar",
+      "categoria": "metodo",
+      "breve": "Plan, hallazgos y avances en tres archivos, para retomar tras compactar.",
+      "superpone": [
+        "superpowers",
+        "claude-mem"
+      ],
+      "nota": "Sin ganchos y con los planes en archivos *.local.md, que el repositorio ya ignora.",
+      "ganchos": "En casi cada herramienta",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "security-audit",
+      "origen": "cloudflare/security-audit-skill",
+      "licencia": "MIT",
+      "estrellas": 81504,
+      "actualizado": "2026-09-14",
+      "estado": "usar",
+      "categoria": "seguridad",
+      "fase": "F2",
+      "breve": "Auditoría de seguridad desde el código, con una guía de aislamiento entre negocios.",
+      "superpone": [
+        "revisor-privacidad",
+        "differential-review"
+      ],
+      "nota": "Técnica y larga: se usa tal cual, fijada en un commit. Escribe sus informes fuera del repositorio.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "differential-review",
+      "origen": "trailofbits/skills",
+      "licencia": "CC-BY-SA-4.0",
+      "estrellas": 8602,
+      "actualizado": "2026-12-02",
+      "estado": "adaptar",
+      "categoria": "revision",
+      "breve": "Revisión de seguridad de un cambio por riesgo, con su radio de impacto.",
+      "superpone": [
+        "revision-adversaria",
+        "security-audit"
+      ],
+      "nota": "Llevar sus ideas a 06. Su licencia obliga a que la traducción siga con CC-BY-SA.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "property-based-testing",
+      "origen": "trailofbits/skills",
+      "licencia": "CC-BY-SA-4.0",
+      "estrellas": 8602,
+      "actualizado": "2026-12-02",
+      "estado": "usar-traducida",
+      "categoria": "revision",
+      "fase": "F1",
+      "breve": "Pruebas por propiedades con fast-check: cálculos, idempotencia, ida y vuelta.",
+      "superpone": [
+        "tdd",
+        "revisor-estados-imposibles",
+        "dinero-y-leyes"
+      ],
+      "nota": "Calza con dinero, redondeos y sincronización. La traducción hereda CC-BY-SA.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "silent-failure-hunter",
+      "origen": "anthropics/claude-plugins-official",
+      "licencia": "Apache-2.0",
+      "estrellas": 48967,
+      "actualizado": "2026-12-02",
+      "estado": "adaptar",
+      "categoria": "revision",
+      "fase": "F0",
+      "breve": "Subagente que busca errores tragados y respaldos ocultos.",
+      "superpone": [
+        "pr-review-toolkit",
+        "revision-adversaria"
+      ],
+      "nota": "Parte de pr-review-toolkit. Traducirlo como subagente de Coddvisor: un error silencioso descuadra los libros.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "security-guidance",
+      "origen": "anthropics/claude-plugins-official",
+      "licencia": "Apache-2.0",
+      "estrellas": 48967,
+      "actualizado": "2026-12-02",
+      "estado": "referencia",
+      "categoria": "seguridad",
+      "breve": "Revisión de seguridad automática en cada turno y cada commit.",
+      "superpone": [
+        "security-audit",
+        "revisor-privacidad"
+      ],
+      "nota": "Instala paquetes solo y hace llamadas de pago al modelo en cada turno. Sus avisos van mejor como reglas de Biome.",
+      "ganchos": "Al abrir, en cada mensaje, al editar y al cerrar",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "humanizer",
+      "origen": "blader/humanizer",
+      "licencia": "MIT",
+      "estrellas": 76179,
+      "actualizado": "2026-11-19",
+      "estado": "adaptar",
+      "categoria": "textos",
+      "breve": "Reescribe prosa que suena a máquina sin cambiar lo que dice.",
+      "superpone": [
+        "textos"
+      ],
+      "nota": "Hace falta una versión en español con los tics propios del idioma y las reglas de trato.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "egm-review",
+      "origen": "google/elephant-goldfish-model",
+      "licencia": "Apache-2.0",
+      "estrellas": 24525,
+      "actualizado": "2026-12-02",
+      "estado": "adaptar",
+      "categoria": "metodo",
+      "breve": "Revisa un documento de diseño con revisores que no vieron la conversación.",
+      "superpone": [
+        "doubt-driven-development",
+        "grill-me",
+        "arquitecto"
+      ],
+      "nota": "Una versión corta en español para revisar cambios a las bases, con informes en *.local.md.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "spec-kit",
+      "origen": "github/spec-kit",
+      "licencia": "MIT",
+      "estrellas": 153449,
+      "actualizado": "2026-12-02",
+      "estado": "referencia",
+      "categoria": "metodo",
+      "breve": "Desarrollo guiado por especificación con su propia «constitución».",
+      "superpone": [
+        "spec-driven-development",
+        "superpowers"
+      ],
+      "nota": "Coddvisor ya tiene su constitución en las bases. Pide instalar una CLI.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "skill-inspector",
+      "origen": "NVIDIA/SkillSpector",
+      "licencia": "Apache-2.0",
+      "estrellas": 28547,
+      "actualizado": "2026-12-02",
+      "estado": "usar",
+      "categoria": "seguridad",
+      "fase": "F0",
+      "breve": "Decide si una skill de terceros es segura de instalar, revisando la versión fijada.",
+      "superpone": [
+        "skill-scanner"
+      ],
+      "nota": "En modo manual hasta que el fundador apruebe instalar su CLI.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "verification-loop",
+      "origen": "affaan-m/ECC",
+      "licencia": "MIT",
+      "estrellas": 315035,
+      "actualizado": "2026-12-01",
+      "estado": "no-usar",
+      "categoria": "revision",
+      "breve": "Seis pasos de verificación con informe de pasa o falla.",
+      "superpone": [
+        "verificador",
+        "superpowers"
+      ],
+      "nota": "npm run verificar ya lo cubre, y el plugin trae demasiados ganchos y servidores.",
+      "ganchos": "Decenas, en casi cada momento",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "context-degradation",
+      "origen": "muratcankoylan/Agent-Skills-for-Context-Engineering",
+      "licencia": "MIT",
+      "estrellas": 18474,
+      "actualizado": "2026-11-27",
+      "estado": "referencia",
+      "categoria": "metodo",
+      "breve": "Diagnostica fallas de contexto: lo perdido a mitad, lo contradictorio.",
+      "nota": "Lectura útil para redactar CLAUDE.md y las bases; no como skill activa.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "claude-mem",
+      "origen": "thedotmack/claude-mem",
+      "licencia": "Apache-2.0",
+      "estrellas": 121325,
+      "actualizado": "2026-12-02",
+      "estado": "no-usar",
+      "categoria": "metodo",
+      "breve": "Memoria entre sesiones que graba todo lo que hace el asistente.",
+      "superpone": [
+        "planning-with-files"
+      ],
+      "nota": "Graba todo, llaves incluidas, fuera del repositorio y con un proceso siempre prendido.",
+      "ganchos": "Al instalar y al abrir cada sesión",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "impeccable",
+      "origen": "pbakaus/impeccable",
+      "licencia": "Apache-2.0",
+      "estrellas": 120753,
+      "actualizado": "2026-12-02",
+      "estado": "referencia",
+      "categoria": "pantallas",
+      "breve": "24 subcomandos de diseño y un detector de errores visuales.",
+      "superpone": [
+        "frontend-design",
+        "web-design-guidelines",
+        "apple-design",
+        "textos"
+      ],
+      "nota": "Ideas buenas para errores y estados vacíos, pero baja un programa, escribe su propio DESIGN.md y empuja identidad nueva.",
+      "ganchos": "Al abrir, en cada edición y al cerrar",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "design-taste-frontend",
+      "origen": "Leonxlnx/taste-skill",
+      "licencia": "MIT",
+      "estrellas": 124499,
+      "actualizado": "2026-11-26",
+      "estado": "no-usar",
+      "categoria": "pantallas",
+      "breve": "Dirección de arte para sitios de marketing.",
+      "superpone": [
+        "frontend-design",
+        "impeccable"
+      ],
+      "nota": "Impone una estética propia y compara con sitios de otras empresas.",
+      "ganchos": "Al cerrar, hasta 10 minutos",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "accessibility",
+      "origen": "addyosmani/web-quality-skills",
+      "licencia": "MIT",
+      "estrellas": 3165,
+      "actualizado": "2026-08-24",
+      "estado": "adaptar",
+      "categoria": "accesibilidad",
+      "fase": "F5",
+      "breve": "Auditoría WCAG 2.2 que mide primero con axe y luego prueba con teclado.",
+      "superpone": [
+        "web-design-guidelines",
+        "revisor-de-pantallas",
+        "accessibility-engineering"
+      ],
+      "nota": "Traducir y sumar reglas para la app: etiquetas, áreas táctiles de 48 dp y TalkBack.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "core-web-vitals",
+      "origen": "addyosmani/web-quality-skills",
+      "licencia": "MIT",
+      "estrellas": 3165,
+      "actualizado": "2026-08-24",
+      "estado": "usar-traducida",
+      "categoria": "accesibilidad",
+      "fase": "F5",
+      "breve": "Mejora la carga y la respuesta de la web, siempre midiendo.",
+      "superpone": [
+        "react-best-practices"
+      ],
+      "nota": "Corta y sin ganchos. Los umbrales, como dato.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "accessibility-engineering",
+      "origen": "addyosmani/agent-skills",
+      "licencia": "MIT",
+      "estrellas": 122000,
+      "actualizado": "2026-11-24",
+      "estado": "referencia",
+      "categoria": "accesibilidad",
+      "breve": "Auditoría WCAG con axe y pa11y más prueba manual.",
+      "superpone": [
+        "accessibility"
+      ],
+      "nota": "Duplica accessibility y baja herramientas con npx.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "mobile-accessibility",
+      "origen": "Community-Access/accessibility-agents",
+      "licencia": "MIT",
+      "estrellas": 461,
+      "actualizado": "2026-11-30",
+      "estado": "adaptar",
+      "categoria": "accesibilidad",
+      "fase": "F4",
+      "breve": "Accesibilidad en React Native y Expo: etiquetas, roles, TalkBack y VoiceOver.",
+      "superpone": [
+        "revisor-de-pantallas",
+        "apple-design"
+      ],
+      "nota": "La única seria para la app. Solo la skill y su base de conocimiento, sin el plugin.",
+      "ganchos": "El plugin frena toda edición hasta su revisión",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "ux-writing",
+      "origen": "content-designer/ux-writing-skill",
+      "licencia": "MIT",
+      "estrellas": 272,
+      "actualizado": "2026-05-26",
+      "estado": "adaptar",
+      "categoria": "textos",
+      "fase": "F1",
+      "breve": "Microtextos: botones, errores, estados vacíos y formularios.",
+      "superpone": [
+        "textos",
+        "impeccable"
+      ],
+      "nota": "Reescribir en español peruano, de usted y con los textos como datos.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "form-design",
+      "origen": "Owl-Listener/designer-skills",
+      "licencia": "MIT",
+      "estrellas": 3577,
+      "actualizado": "2026-11-30",
+      "estado": "adaptar",
+      "categoria": "pantallas",
+      "fase": "F4",
+      "breve": "Formularios: una columna, etiquetas fijas, errores junto al campo.",
+      "superpone": [
+        "pantalla",
+        "sistema-de-diseno",
+        "web-design-guidelines"
+      ],
+      "nota": "Breve y neutral. Amarrarla al componente único por control.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "design-tokens",
+      "origen": "plugin87/ux-ui-agent-skills",
+      "licencia": "MIT",
+      "estrellas": 3268,
+      "actualizado": "2026-11-18",
+      "estado": "referencia",
+      "categoria": "pantallas",
+      "breve": "Tokens DTCG en tres niveles y su conversión a CSS y Tailwind.",
+      "superpone": [
+        "sistema-de-diseno"
+      ],
+      "nota": "Impone su escala y su carpeta. Su revisión de valores fijos es buen modelo.",
+      "ganchos": "Al abrir, en cada edición y al cerrar",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "postgres-database-migration",
+      "origen": "timescale/pg-aiguide",
+      "licencia": "Apache-2.0",
+      "estrellas": 1891,
+      "actualizado": "2026-12-02",
+      "estado": "adaptar",
+      "categoria": "base",
+      "fase": "F2",
+      "breve": "Migraciones sin caída: qué bloquea cada cambio, índices concurrentes, lotes.",
+      "superpone": [
+        "base-de-datos",
+        "revisor-de-base",
+        "supabase-postgres-best-practices"
+      ],
+      "nota": "Su tabla de bloqueos es lo más útil para un millón de filas. Quitar los rollback: aquí solo se agrega.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "postgres-best-practices",
+      "origen": "neondatabase/postgres-skills",
+      "licencia": "Apache-2.0",
+      "estrellas": 68,
+      "actualizado": "2026-11-23",
+      "estado": "referencia",
+      "categoria": "base",
+      "breve": "Referencia neutral de PostgreSQL 14 a 18.",
+      "superpone": [
+        "supabase-postgres-best-practices"
+      ],
+      "nota": "Correcta, pero repite la de Supabase. Sirve su guía de aislamiento de transacciones.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "zod",
+      "origen": "anivar/zod-skill",
+      "licencia": "MIT",
+      "estrellas": 25,
+      "actualizado": "2026-11-29",
+      "estado": "usar",
+      "categoria": "librerias",
+      "fase": "F1",
+      "breve": "Unas 30 reglas de Zod 4, con ejemplos que se compilan.",
+      "superpone": [
+        "ruta-de-api"
+      ],
+      "nota": "La más rigurosa para una librería central. Un solo autor: fijar el commit.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "typescript-discriminated-unions",
+      "origen": "mkosir/typescript-style-guide",
+      "licencia": "MIT",
+      "estrellas": 789,
+      "actualizado": "2026-09-03",
+      "estado": "adaptar",
+      "categoria": "librerias",
+      "fase": "F1",
+      "breve": "Modelar estados con uniones discriminadas de TypeScript.",
+      "superpone": [
+        "composition-patterns"
+      ],
+      "nota": "Encaja con venta anulada o cobrada. Cambiar ESLint por Biome.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "frontend-testing",
+      "origen": "practicajs/the-frontend-testing-skill",
+      "licencia": "MIT",
+      "estrellas": 13,
+      "actualizado": "2026-10-19",
+      "estado": "adaptar",
+      "categoria": "revision",
+      "fase": "F4",
+      "breve": "55 prácticas de pruebas de frontend: estructura, datos, simulaciones.",
+      "superpone": [
+        "tdd",
+        "playwright-cli"
+      ],
+      "nota": "Tomar las reglas traducidas, sin el plugin que se fuerza en toda edición.",
+      "ganchos": "Al abrir: obliga a usarla en toda edición",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "drizzle-migration-conflict",
+      "origen": "chaunsin/agent-skills",
+      "licencia": "Apache-2.0",
+      "estrellas": 2,
+      "actualizado": "2026-11-20",
+      "estado": "adaptar",
+      "categoria": "base",
+      "fase": "F2",
+      "breve": "Resuelve choques de migraciones de Drizzle entre ramas.",
+      "superpone": [
+        "base-de-datos"
+      ],
+      "nota": "Con sesiones en paralelo los choques van a pasar. Amarrarla a BD-15.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "react-native-vision-camera",
+      "origen": "margelo/react-native-skills",
+      "licencia": "sin licencia",
+      "estrellas": 185,
+      "actualizado": "2026-11-29",
+      "estado": "referencia",
+      "categoria": "librerias",
+      "fase": "F4",
+      "breve": "VisionCamera 5 y su lector de códigos de barras, de sus autores.",
+      "superpone": [
+        "expo",
+        "react-native-best-practices"
+      ],
+      "nota": "Sin licencia no se puede copiar a un repositorio público.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    },
+    {
+      "name": "refactoring-ui",
+      "origen": "edisonmbli/refactoring-ui-skill",
+      "licencia": "sin licencia clara",
+      "estrellas": 599,
+      "actualizado": "2026-11-16",
+      "estado": "no-usar",
+      "categoria": "pantallas",
+      "breve": "Reglas de jerarquía y color sacadas de un libro comercial.",
+      "superpone": [
+        "frontend-design"
+      ],
+      "nota": "Riesgo de derechos de autor y escalas que compiten con los tokens.",
+      "revisada": "skills-de-terceros-2026-12-02.md"
+    }
+  ]
+}

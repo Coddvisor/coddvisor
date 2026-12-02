@@ -11,6 +11,8 @@ fundadora.
 | `hooks/pared.mjs` | La primera pared. Claude Code la corre antes de cada orden de la terminal, del monitor, de cada herramienta que escribe un archivo y de cada herramienta de un conector. |
 | `hooks/pared-reglas.mjs` | Lo que la pared niega, pregunta o deja pasar, y el camino correcto que le dice a la sesión. |
 | `hooks/leer-orden.mjs` | Cómo lee la pared una orden de la terminal, sin ejecutarla. |
+| `skills/consultar-skills/` | Responde a «Consultar Skills»: arma una página con todas las skills del repositorio y las candidatas de terceros (`arquitectura/consultas/`). Solo lee y escribe esa página. |
+| `skills/consultar-stack/` | Responde a «Consultar stack»: arma el gráfico del stack completo (`arquitectura/consultas/`). Solo lee y escribe esa página. |
 
 Las pruebas están en `sistema/herramientas/pared.test.mjs` y
 `sistema/herramientas/pared-orden.test.mjs`, y corren con `npm run verificar`.

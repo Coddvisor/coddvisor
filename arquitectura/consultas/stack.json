@@ -1,0 +1,575 @@
+{
+  "titulo": "El stack de Coddvisor",
+  "actualizado": "2026-12-02",
+  "fuentes": [
+    "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
+    "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
+    "arquitectura/research_notes/comprobante-electronico-2026-12-02.md"
+  ],
+  "resumen": "Una app para Android e iPhone y una web para la oficina, con el mismo núcleo en TypeScript. La app vende sin red y se pone al día sola. El servidor y la base viven en São Paulo.",
+  "plano": [
+    "app compartido web",
+    "sync servidor externos",
+    "base base externos",
+    "taller taller taller"
+  ],
+  "zonas": [
+    {
+      "id": "app",
+      "nombre": "App Android e iPhone",
+      "para": "La caja y todas las funciones, también sin red",
+      "tono": "ambar",
+      "herramientas": [
+        {
+          "nombre": "Expo",
+          "version": "58.1.0",
+          "para": "Una sola app para Android e iPhone, con React Native 0.88.1",
+          "fase": "F4"
+        },
+        {
+          "nombre": "Expo Router",
+          "para": "Navegar entre pantallas",
+          "fase": "F4"
+        },
+        {
+          "nombre": "React Native Reusables y Uniwind",
+          "version": "Uniwind 1.14.0",
+          "para": "Los mismos componentes y colores que la web",
+          "fase": "F4"
+        },
+        {
+          "nombre": "FlashList",
+          "para": "Listas largas y fluidas",
+          "fase": "F4"
+        },
+        {
+          "nombre": "SQLite nativo",
+          "para": "La base dentro del teléfono: vende sin red",
+          "fase": "F3"
+        },
+        {
+          "nombre": "Cámara",
+          "para": "Escanear códigos de barras",
+          "fase": "F4"
+        },
+        {
+          "nombre": "Impresión Bluetooth",
+          "para": "Tiqueteras; en iPhone, solo BLE o MFi",
+          "fase": "F4",
+          "tema": "T3"
+        },
+        {
+          "nombre": "Huella o Face ID",
+          "para": "Entrar y cambiar de vendedor",
+          "fase": "F4"
+        },
+        {
+          "nombre": "PDF y compartir",
+          "para": "El comprobante por WhatsApp, con el archivo",
+          "fase": "F4"
+        },
+        {
+          "nombre": "Notificaciones",
+          "para": "Avisos aunque la app esté cerrada",
+          "fase": "F6"
+        },
+        {
+          "nombre": "Fotos",
+          "para": "Facturas de compra con una foto",
+          "fase": "F6",
+          "tema": "T11"
+        },
+        {
+          "nombre": "EAS Update",
+          "para": "Corregir sin esperar a la tienda",
+          "fase": "F6"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "nombre": "Web de la oficina",
+      "para": "La oficina en la computadora: todo lo de la app, con pantallas grandes",
+      "tono": "azul",
+      "herramientas": [
+        {
+          "nombre": "React 19 con Vite",
+          "para": "La web, rápida de armar",
+          "fase": "F5"
+        },
+        {
+          "nombre": "TanStack Router",
+          "para": "Las direcciones de cada pantalla, con tipos",
+          "fase": "F5"
+        },
+        {
+          "nombre": "TanStack Table",
+          "version": "9.3.1",
+          "para": "Tablas con filtros y acciones en lote",
+          "fase": "F5"
+        },
+        {
+          "nombre": "TanStack Virtual",
+          "para": "Miles de filas sin trabarse",
+          "fase": "F5"
+        },
+        {
+          "nombre": "shadcn/ui con Tailwind 4",
+          "version": "Tailwind 4.3.5",
+          "para": "Botones, formularios y diálogos con la marca",
+          "fase": "F5"
+        },
+        {
+          "nombre": "Cloudflare",
+          "para": "Entrega la web por un enlace",
+          "fase": "F5"
+        }
+      ]
+    },
+    {
+      "id": "compartido",
+      "nombre": "Núcleo compartido",
+      "para": "Se escribe una vez y lo usan la app, la web y a veces el servidor",
+      "tono": "cobalto",
+      "herramientas": [
+        {
+          "nombre": "Zod",
+          "version": "4.6.7",
+          "para": "La forma correcta de cada dato",
+          "fase": "F1"
+        },
+        {
+          "nombre": "dinero.js",
+          "version": "2.0.2",
+          "para": "Cuentas de dinero sin perder céntimos (modo bigint)",
+          "fase": "F1"
+        },
+        {
+          "nombre": "Reglas del negocio",
+          "para": "Precios, IGV, stock por talla y color, ventas",
+          "fase": "F1"
+        },
+        {
+          "nombre": "Catálogo de textos",
+          "para": "Las palabras de la app y la web, por clave",
+          "fase": "F1"
+        },
+        {
+          "nombre": "Tokens de diseño con Terrazzo",
+          "version": "2.11.0",
+          "para": "Colores y medidas en una sola fuente (formato DTCG)",
+          "fase": "F1",
+          "tema": "T5"
+        },
+        {
+          "nombre": "tailwind-variants",
+          "version": "4.1.0",
+          "para": "Las variantes de cada componente, iguales en web y app",
+          "fase": "F1"
+        },
+        {
+          "nombre": "Drizzle ORM",
+          "version": "0.45.4",
+          "para": "Consultas a SQLite en el teléfono y a PostgreSQL",
+          "fase": "F2",
+          "decision": "D5"
+        },
+        {
+          "nombre": "Cliente de Hono",
+          "para": "Habla con el servidor con tipos",
+          "fase": "F2"
+        },
+        {
+          "nombre": "TanStack Query",
+          "para": "Pide datos al servidor y los recuerda",
+          "fase": "F4"
+        },
+        {
+          "nombre": "React Hook Form",
+          "para": "Formularios",
+          "fase": "F4",
+          "tema": "T4"
+        },
+        {
+          "nombre": "Zustand",
+          "para": "Lo que vive solo en la pantalla, como el carrito",
+          "fase": "F4"
+        }
+      ]
+    },
+    {
+      "id": "sync",
+      "nombre": "Sincronización",
+      "para": "Lleva a cada teléfono los datos de su negocio y sube lo que se hizo sin red",
+      "tono": "celeste",
+      "herramientas": [
+        {
+          "nombre": "PowerSync, el servicio",
+          "para": "Reparte los cambios; en su nube de São Paulo o propio en Docker",
+          "fase": "F3",
+          "decision": "P6",
+          "tema": "T2"
+        },
+        {
+          "nombre": "Sync Streams",
+          "para": "Qué datos baja cada teléfono: el filtro que aísla a cada negocio",
+          "fase": "F3"
+        },
+        {
+          "nombre": "SDK de React Native",
+          "version": "2.4.1",
+          "para": "El cliente dentro de la app",
+          "fase": "F3"
+        },
+        {
+          "nombre": "SDK web",
+          "version": "2.7.0",
+          "para": "El cliente dentro de la web",
+          "fase": "F3"
+        }
+      ]
+    },
+    {
+      "id": "servidor",
+      "nombre": "Servidor",
+      "para": "Recibe los pedidos de la web y la app, en São Paulo",
+      "tono": "azul",
+      "herramientas": [
+        {
+          "nombre": "Node.js",
+          "version": "24",
+          "para": "Corre el servidor",
+          "fase": "F2"
+        },
+        {
+          "nombre": "Hono",
+          "version": "4.13.23",
+          "para": "Las rutas de la API",
+          "fase": "F2"
+        },
+        {
+          "nombre": "OpenAPI con Zod y Scalar",
+          "version": "@hono/zod-openapi 1.6.3",
+          "para": "Documenta la API sin escribirla dos veces",
+          "fase": "F2"
+        },
+        {
+          "nombre": "Better Auth",
+          "version": "1.7.29",
+          "para": "Cuentas, negocios, segundo paso, Google y Apple",
+          "fase": "F2"
+        },
+        {
+          "nombre": "pg-boss",
+          "para": "Trabajos en cola: SUNAT, WhatsApp, avisos",
+          "fase": "F2"
+        },
+        {
+          "nombre": "Fly.io",
+          "para": "Donde vive el servidor, en São Paulo",
+          "fase": "F2"
+        },
+        {
+          "nombre": "OpenTelemetry",
+          "para": "Sigue un pedido de punta a punta",
+          "fase": "F6"
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "nombre": "Base de datos",
+      "para": "Los datos de todos los negocios, cada uno aislado del resto",
+      "tono": "cobalto",
+      "herramientas": [
+        {
+          "nombre": "PostgreSQL 17 en Supabase Pro",
+          "para": "La base, en São Paulo. Supabase no ofrece la 18",
+          "fase": "F2",
+          "decision": "P2"
+        },
+        {
+          "nombre": "Seguridad por fila",
+          "para": "Un negocio nunca ve datos de otro",
+          "fase": "F2"
+        },
+        {
+          "nombre": "Migraciones con drizzle-kit",
+          "para": "Cada cambio de la base, con historial; a mano lo que no genera",
+          "fase": "F2"
+        },
+        {
+          "nombre": "Squawk",
+          "para": "Revisa que una migración no trabe la base",
+          "fase": "F2"
+        },
+        {
+          "nombre": "tbls",
+          "para": "Documenta las tablas solo",
+          "fase": "F2"
+        }
+      ]
+    },
+    {
+      "id": "externos",
+      "nombre": "Servicios de afuera",
+      "para": "Lo que no es nuestro pero el sistema usa",
+      "tono": "gris",
+      "herramientas": [
+        {
+          "nombre": "SUNAT",
+          "para": "Recibe boletas y facturas firmadas con el certificado del negocio",
+          "fase": "F2",
+          "decision": "P1",
+          "tema": "T1"
+        },
+        {
+          "nombre": "Un OSE de respaldo",
+          "para": "Valida el comprobante si se elige ese camino",
+          "fase": "F2",
+          "decision": "P1"
+        },
+        {
+          "nombre": "Sentry",
+          "para": "Avisa cuando algo falla en la app, la web o el servidor",
+          "fase": "F2"
+        },
+        {
+          "nombre": "EAS Build y Submit",
+          "para": "Compila la app sin comprar una Mac y la sube a las tiendas",
+          "fase": "F4"
+        },
+        {
+          "nombre": "Google Play y App Store",
+          "para": "Donde se publica la app",
+          "fase": "F6",
+          "decision": "P5"
+        },
+        {
+          "nombre": "WhatsApp",
+          "para": "Enviar el comprobante y recordatorios",
+          "fase": "F4",
+          "decision": "P3",
+          "tema": "T12"
+        }
+      ]
+    },
+    {
+      "id": "taller",
+      "nombre": "Taller",
+      "para": "Cómo se construye, se prueba y se entrega",
+      "tono": "gris",
+      "herramientas": [
+        {
+          "nombre": "TypeScript",
+          "version": "7.0.2",
+          "para": "El lenguaje de todo; revisa tipos 10 veces más rápido",
+          "fase": "F0"
+        },
+        {
+          "nombre": "pnpm",
+          "para": "Instala paquetes y espera 7 días ante versiones nuevas",
+          "fase": "F0"
+        },
+        {
+          "nombre": "Turborepo",
+          "version": "2.11.13",
+          "para": "Corre solo lo que cambió",
+          "fase": "F0"
+        },
+        {
+          "nombre": "Biome",
+          "version": "2.6.9",
+          "para": "Formato, estilo y revisiones automáticas",
+          "fase": "F0",
+          "tema": "T8"
+        },
+        {
+          "nombre": "Vitest",
+          "version": "5",
+          "para": "Pruebas del núcleo, el servidor y la web",
+          "fase": "F0"
+        },
+        {
+          "nombre": "GitHub Actions",
+          "para": "Revisa cada cambio y despliega",
+          "fase": "F0"
+        },
+        {
+          "nombre": "Dependabot o Renovate",
+          "para": "Propone actualizaciones, con la misma espera",
+          "fase": "F0"
+        },
+        {
+          "nombre": "Docker",
+          "para": "El servidor empaquetado, igual en todas partes",
+          "fase": "F0"
+        },
+        {
+          "nombre": "Testcontainers y PGlite",
+          "para": "Pruebas con PostgreSQL de verdad y en memoria",
+          "fase": "F2"
+        },
+        {
+          "nombre": "jest-expo",
+          "para": "Pruebas de los componentes de la app",
+          "fase": "F4"
+        },
+        {
+          "nombre": "Maestro",
+          "para": "Flujos completos en el teléfono",
+          "fase": "F4"
+        },
+        {
+          "nombre": "Storybook",
+          "version": "11.0.0",
+          "para": "Catálogo visual de los componentes",
+          "fase": "F4",
+          "decision": "D4",
+          "tema": "T9"
+        },
+        {
+          "nombre": "Playwright y axe",
+          "version": "Playwright 1.65.2",
+          "para": "Flujos completos y accesibilidad en la web",
+          "fase": "F5"
+        },
+        {
+          "nombre": "Knip",
+          "para": "Encuentra código que nadie usa",
+          "fase": "F6"
+        }
+      ]
+    }
+  ],
+  "enlaces": [
+    {
+      "de": "compartido",
+      "a": "app",
+      "texto": "El mismo núcleo: reglas, dinero, textos y componentes",
+      "punteado": true
+    },
+    {
+      "de": "compartido",
+      "a": "web",
+      "texto": "El mismo núcleo en la web",
+      "punteado": true
+    },
+    {
+      "de": "app",
+      "a": "sync",
+      "texto": "Baja los datos de su negocio a SQLite, también tras días sin red"
+    },
+    {
+      "de": "app",
+      "a": "servidor",
+      "texto": "Sube lo que se vendió sin red y entra con su cuenta"
+    },
+    {
+      "de": "web",
+      "a": "servidor",
+      "texto": "Pide y guarda datos por la API, con tipos"
+    },
+    {
+      "de": "web",
+      "a": "sync",
+      "texto": "La misma copia local en la web"
+    },
+    {
+      "de": "sync",
+      "a": "base",
+      "texto": "Lee cada cambio de la base y lo reparte"
+    },
+    {
+      "de": "servidor",
+      "a": "base",
+      "texto": "Escribe con seguridad por fila: cada negocio ve solo lo suyo"
+    },
+    {
+      "de": "servidor",
+      "a": "externos",
+      "texto": "Comprobantes a SUNAT, avisos y errores"
+    }
+  ],
+  "fases": [
+    {
+      "id": "F0",
+      "nombre": "Cimientos",
+      "para": "El repositorio, la calidad y la entrega, antes de la primera pantalla",
+      "listo": "Un cambio de prueba pasa formato, tipos y pruebas solo, en GitHub"
+    },
+    {
+      "id": "F1",
+      "nombre": "El núcleo del negocio",
+      "para": "Las reglas que no dependen de ninguna pantalla",
+      "listo": "Precios, IGV, cuotas y detracción pasan sus casos de prueba, revisados por un contador"
+    },
+    {
+      "id": "F2",
+      "nombre": "Servidor y datos",
+      "para": "La base, la entrada y la API, ya en São Paulo",
+      "listo": "Dos negocios de prueba no se ven entre sí, probado contra PostgreSQL de verdad"
+    },
+    {
+      "id": "F3",
+      "nombre": "Sincronización",
+      "para": "Que el teléfono trabaje sin red y nada se pierda al volver",
+      "listo": "72 horas sin red, sin una venta perdida ni duplicada"
+    },
+    {
+      "id": "F4",
+      "nombre": "La app, empezando por la caja",
+      "para": "En paralelo con F5",
+      "listo": "Una venta simple toma 10 segundos y 3 toques en un Galaxy A16 y en un iPhone"
+    },
+    {
+      "id": "F5",
+      "nombre": "La web de la oficina",
+      "para": "En paralelo con F4",
+      "listo": "Cada función está en la web y en la app"
+    },
+    {
+      "id": "F6",
+      "nombre": "Publicar y crecer",
+      "para": "Las tiendas, lo que la app agrega y la operación con más clientes",
+      "listo": "La app está publicada en Google Play y en App Store"
+    }
+  ],
+  "decisiones": [
+    {
+      "id": "P1",
+      "que": "Cómo se emite el comprobante electrónico",
+      "recomendacion": "Motor propio que firma con el certificado del negocio y envía directo a SUNAT; un OSE de respaldo. Antes, consultar al contador"
+    },
+    {
+      "id": "P2",
+      "que": "Recuperación al minuto (unos US$ 130 al mes) o la copia diaria",
+      "recomendacion": "Abierta"
+    },
+    {
+      "id": "P3",
+      "que": "WhatsApp: pagar envíos por la API o solo el enlace",
+      "recomendacion": "Abierta. Ver T12"
+    },
+    {
+      "id": "P5",
+      "que": "Presupuesto de las tiendas y cuentas a nombre de la empresa",
+      "recomendacion": "Pedir el D-U-N-S apenas se decida construir: tarda hasta 30 días"
+    },
+    {
+      "id": "P6",
+      "que": "PowerSync en su nube o en un servidor propio",
+      "recomendacion": "Abierta. Ver T2"
+    },
+    {
+      "id": "D4",
+      "que": "Cuándo entra Storybook",
+      "recomendacion": "F4, con el primer componente"
+    },
+    {
+      "id": "D5",
+      "que": "Drizzle 0.45 estable o 1.0",
+      "recomendacion": "Decidir en F2, según el estado de la 1.0"
+    }
+  ]
+}
