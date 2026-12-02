@@ -349,18 +349,21 @@ describe('el flujo que despliega', () => {
     assert.ok(!verificar.includes('secrets.') && !verificar.includes('environment:'), 'el paso sin entorno no ve ningún secreto');
   });
 
-  test('antes de tocar nada exige que la base real tenga las migraciones de main, y solo ese paso ve la conexión', () => {
+  test('antes de publicar aplica las migraciones de main que le falten a la base real, y solo ese paso ve la conexión', () => {
+    // Desde el 2-dic-2026 nada pide aprobación: al unir, las migraciones y el
+    // servicio arrancan a la vez, en cualquier orden. Si el servicio va primero,
+    // aplica él lo que falta; si no, no encuentra nada que aplicar.
     const pasos = desplegar.split('\n      - ').slice(1);
     const indice = (patron) => pasos.findIndex((p) => patron.test(p));
-    const alDia = indice(/migrar\.mjs --exigir-al-dia\n/);
-    assert.ok(alDia >= 0, 'revisa las migraciones, con la opción exacta');
+    const alDia = indice(/run: node herramientas\/migrador\/migrar\.mjs\n/);
+    assert.ok(alDia >= 0, 'aplica las migraciones, sin --solo-mirar ni --exigir-al-dia');
     const vigente = indice(/run: node herramientas\/desplegar\/sigue-vigente\.mjs desplegar-servicio\.yml\n/);
     assert.ok(vigente >= 0 && vigente < alDia, 'antes de todo, que nada de lo que publica haya cambiado en main después de esta corrida');
     assert.ok(!pasos[vigente].includes('secrets.') && !pasos[vigente].includes('env:'), 'esa revisión no ve ningún secreto');
     for (const despues of [/desplegar\.mjs revisar/, /desplegar\.mjs guardar/, /supabase functions deploy/]) assert.ok(indice(despues) > alDia, `${despues} va después`);
     const conConexion = pasos.filter((p) => p.includes('secrets.CODDVISOR_MIGRAR_CONEXION'));
     assert.equal(conConexion.length, 1, 'un solo paso ve la conexión que migra');
-    assert.match(conConexion[0], /--exigir-al-dia/);
+    assert.ok(!/--solo-mirar|--exigir-al-dia/.test(conConexion[0]), 'ese paso aplica: no solo mira');
   });
 
   test('va en la misma fila que los otros flujos de la base real', () => {

@@ -5,7 +5,8 @@
 #
 # Corre solo al unir a main un cambio de lo que publica (el Worker o las
 # páginas), o a mano desde la pestaña Actions; solo desde main y en el entorno
-# protegido «base-real», que exige la aprobación de un administrador. Nadie publica el
+# «base-real», que guarda los secretos y no pide aprobación desde el 2-dic-2026
+# (arquitectura/propuestas/publicar-al-unir.md). Nadie publica el
 # Worker desde su computadora (donde-corre-el-sistema.md, decisión 8). Un cambio
 # que solo toca guías (.md) no publica.
 #
@@ -46,13 +47,42 @@ permissions:
   contents: read
 
 # Una publicación a la vez. Una nueva espera detrás de la que corre o espera su
-# aprobación; ninguna cancela a otra.
+# turno; ninguna cancela a otra.
 concurrency:
   group: repartidor
   cancel-in-progress: false
   queue: max
 
 jobs:
+  # Al unir, «Desplegar el servicio» arranca a la vez que este flujo. Si corre
+  # para esta misma versión, espera a que termine: así las pantallas nuevas no
+  # salen antes que la función que llaman. Si el servicio falla, no publica y lo
+  # dice (herramientas/desplegar/esperar-al-flujo.mjs). Va aparte, sin el entorno
+  # ni ningún secreto: puede esperar mucho y solo necesita leer las corridas.
+  # Corre a la vez que la revisión.
+  esperar-al-servicio:
+    name: Esperar a que se publique el servicio
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        working-directory: sistema
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: sistema/.nvmrc
+      - name: Esperar a «Desplegar el servicio» de esta misma versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/desplegar/esperar-al-flujo.mjs desplegar-servicio.yml
+
   # Lo mismo que se revisa al unir: si algo no pasa, no se publica nada. Corre
   # sin el entorno y sin ningún secreto, porque instala y corre todas las
   # dependencias del sistema: si una viniera dañada, no tiene tokens que leer.
@@ -89,7 +119,7 @@ jobs:
   # solo usan Node y archivos del repositorio, y Wrangler sale de su candado.
   desplegar:
     name: Desplegar el repartidor
-    needs: revisar
+    needs: [revisar, esperar-al-servicio]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -188,8 +218,8 @@ jobs:
         run: node herramientas/repartidor/comprobar.ts --config "$RUNNER_TEMP/repartidor/wrangler.json"
 
   # Cuando la corrida quedó reemplazada por un cambio más nuevo, la cancela: así
-  # queda en gris y no en rojo, porque no es una falla. Es el único trabajo con
-  # permiso sobre las corridas, y no ve ningún secreto ni corre código de afuera:
+  # queda en gris y no en rojo, porque no es una falla. Es el único trabajo que
+  # puede cambiar las corridas, y no ve ningún secreto ni corre código de afuera:
   # solo la orden gh que ya trae la máquina de GitHub.
   anotar:
     name: Cancelar la corrida reemplazada

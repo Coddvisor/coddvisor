@@ -9,7 +9,8 @@ a mano (decisión B del plan de despliegue).
 
 Es la misma idea que la ceremonia de la llave del portero (`LEEME.md`, en esta
 carpeta): un flujo de GitHub, solo a mano, solo desde `main`, en el entorno
-protegido `base-real` y con su aprobación. No cuesta nada.
+`base-real`. Lanzarla es la decisión: desde el 2-dic-2026 el entorno no pide
+aprobación. No cuesta nada.
 
 ## Qué hace, paso a paso
 
@@ -88,8 +89,7 @@ migraciones con ella, está bien.
 1. **Actions → Contraseña de la entrada → Run workflow**, rama `main`.
 2. «Cómo se cifra la conexión del servicio»: deje **verify-full** (revisa el
    certificado de la base). Lea abajo cuándo elegir `require`.
-3. **Run workflow**, y apruébela: **Review deployments → base-real → Approve
-   and deploy**.
+3. **Run workflow**.
 4. El registro termina con «Listo: la dirección de la base está en los secretos
    de Supabase como CODDVISOR_BASE_DIRECCION». En Supabase, **Edge Functions →
    Secrets**, aparece ese nombre (Supabase no muestra el valor).
@@ -133,7 +133,7 @@ Corra la ceremonia de nuevo: pone otra y la guarda. Antes, sepa esto:
   vieja, además, pueden hacer que el repartidor bloquee por hasta 2 minutos a
   quien los hace, y cada intento lo alarga.
 - Por eso: hágalo a una hora sin uso, y apenas termine la ceremonia vuelva a
-  desplegar la función por su flujo de GitHub (con su aprobación), para que
+  desplegar la función por su flujo de GitHub, para que
   todas las copias arranquen con la dirección nueva. Supabase recomienda parar
   a quien usa la contraseña vieja antes de cambiarla y volver a prenderlo con
   la nueva ya puesta.
@@ -210,8 +210,8 @@ sería ver la contraseña (el camino que la decisión B descartó).
   de una conexión que no revisa el certificado (`require`), sirve para entrar
   como `coddvisor_entrada` (RFC 5802, sección 9). Es otra razón para dejar
   `require` solo como último recurso. En GitHub se tapa.
-- **Quién la cambió y cuándo**: el registro de la corrida en GitHub, con la
-  aprobación.
+- **Quién la cambió y cuándo**: el registro de la corrida en GitHub, con quién
+  la lanzó.
 
 ## Lo que no está confirmado
 

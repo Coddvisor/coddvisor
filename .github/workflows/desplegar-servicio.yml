@@ -5,8 +5,9 @@
 # (donde-corre-el-sistema.md, decisión 8).
 #
 # Corre solo al unir a main un cambio de lo que lleva la función (o a mano, desde
-# la pestaña Actions), solo desde main y en el entorno protegido «base-real», que
-# exige la aprobación de un administrador: nada llega a producción sin su visto bueno.
+# la pestaña Actions), solo desde main y en el entorno «base-real», que guarda los
+# secretos y solo lo alcanza main. No pide aprobación: unir la solicitud es la
+# aprobación (cambio del 2-dic-2026, arquitectura/propuestas/publicar-al-unir.md).
 # Va en la misma fila que las migraciones y la llave del portero: una corrida a
 # la vez sobre la base real. Un cambio que solo toca guías (.md) no despliega.
 #
@@ -15,9 +16,9 @@
 #      (deno.lock) exista y coincida con deno.json.
 #   2. «desplegar», en el entorno «base-real»: primero mira que mientras esperaba
 #      no haya llegado a main otro cambio de lo que publica (si llegó, se niega:
-#      ese cambio trae su propia corrida), y que la base real ya tenga todas las
-#      migraciones de main (si llegaron junto con este cambio y todavía no se
-#      aprobaron, se detiene sin desplegar y dice qué hacer); revisa
+#      ese cambio trae su propia corrida), y aplica las migraciones de main que
+#      le falten a la base real (si llegaron junto con este cambio y su flujo
+#      todavía no corrió); revisa
 #      las variables, mira que los secretos de sus ceremonias ya estén en
 #      Supabase, guarda las variables, despliega y comprueba que la función niega
 #      lo que no viene del Worker, que corre en la región de la base y que,
@@ -54,7 +55,7 @@ permissions:
   contents: read
 
 # La misma fila que migraciones.yml y llave-del-portero.yml. Con «queue: max» las
-# que llegan esperan (hasta 100) y ninguna cancela a otra que espera su aprobación.
+# que llegan esperan (hasta 100) y ninguna cancela a otra que espera su turno.
 concurrency:
   group: base-real
   cancel-in-progress: false
@@ -113,7 +114,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # El entorno protegido: exige la aprobación de un administrador y guarda el token.
+    # El entorno que guarda el token: solo lo alcanza main, y no pide aprobación.
     environment: base-real
     # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
     outputs:
@@ -140,13 +141,16 @@ jobs:
       - name: Nada de lo que publica cambió en main después de esta corrida
         id: vigente
         run: node herramientas/desplegar/sigue-vigente.mjs desplegar-servicio.yml
-      # La versión nueva puede necesitar una migración que llegó a main con ella
-      # y todavía espera su aprobación. Solo lee la base.
-      - name: La base real tiene todas las migraciones de main
+      # La versión nueva puede necesitar una migración que llegó a main con ella.
+      # Al unir, «Migraciones a la base real» arranca a la vez que este flujo y
+      # nada fija cuál va primero (2-dic-2026: ya no se aprueban a mano). Si este
+      # va primero, aplica lo que falta, igual que ese flujo; si no, no encuentra
+      # nada. Comparten la fila: nunca migran los dos a la vez.
+      - name: Aplicar las migraciones de main que le falten a la base real
         if: steps.vigente.outputs.publicar == 'true'
         env:
           CODDVISOR_MIGRAR_CONEXION: ${{ secrets.CODDVISOR_MIGRAR_CONEXION }}
-        run: node herramientas/migrador/migrar.mjs --exigir-al-dia
+        run: node herramientas/migrador/migrar.mjs
       # La CLI de Supabase, en la misma versión exacta que la ceremonia de la llave.
       - if: steps.vigente.outputs.publicar == 'true'
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0

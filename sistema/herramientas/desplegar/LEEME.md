@@ -16,14 +16,16 @@ la enlazan.
 
 Arranca solo al unir a `main` un cambio de lo que lleva la función (sus
 archivos, los módulos que importa o su despliegue; una guía `.md` sola no
-cuenta), y también a mano desde la pestaña Actions. Siempre desde `main`, y
-siempre espera su aprobación: nada llega a producción sin su visto bueno. Va en
-la misma fila que las migraciones y la llave del portero: una corrida a la vez.
-(Cambio del 27-nov-2026, aprobado por el fundador: antes corría solo a mano.)
+cuenta), y también a mano desde la pestaña Actions. Siempre desde `main`, y sin
+pedir aprobación: unir la solicitud es la aprobación. Va en la misma fila que
+las migraciones y la llave del portero: una corrida a la vez.
+(Cambio del 27-nov-2026, aprobado por el fundador: antes corría solo a mano.
+Cambio del 2-dic-2026: antes esperaba la aprobación de un administrador,
+`arquitectura/propuestas/publicar-al-unir.md`.)
 
 1. **Verificar**, sin secretos: `npm run verificar` y que el candado de Deno
    (`deno.lock`, ver abajo) exista y coincida.
-2. **Desplegar**, en el entorno protegido `base-real`, después de su aprobación:
+2. **Desplegar**, en el entorno `base-real`, que guarda los secretos:
    1. Antes de tocar nada, mira dos cosas. Primero, que mientras esperaba no
       haya llegado a `main` otro cambio de lo que publica este flujo (las mismas
       rutas que lo arrancan): si llegó, termina sin desplegar, porque ese cambio
@@ -31,10 +33,11 @@ la misma fila que las migraciones y la llave del portero: una corrida a la vez.
       las migraciones, las pantallas o el repartidor), sigue, porque publica lo
       mismo que hay en `main`. Ojo: cualquier cambio de código en el núcleo, los
       contratos, los módulos o los paquetes cuenta, aunque la función no lo use.
-      Segundo, que la base real ya tenga todas las migraciones que trae esta
-      versión, sin tocarla: si una llegó junto con este cambio y todavía espera
-      su aprobación, termina sin desplegar y dice qué hacer (ver «En cada
-      despliegue», abajo).
+      Segundo, aplica las migraciones de `main` que le falten a la base real:
+      la versión nueva puede necesitarlas. Si llegaron junto con este cambio,
+      «Migraciones a la base real» arranca a la vez y nada fija cuál va
+      primero; la que vaya primero las aplica y la otra no encuentra nada (ver
+      «En cada despliegue», abajo).
    2. Revisa que estén todas las variables del entorno, y la llave secreta de
       Turnstile, y que sirvan. Si falta una, termina sin tocar nada y dice cuál.
    3. Mira en Supabase que ya estén los secretos que guardan las ceremonias. Si
@@ -277,39 +280,35 @@ del certificado (una ceremonia que lo cargue, como las demás). Bajar a
 ## En cada despliegue
 
 1. Al unir a `main` una solicitud que cambia la función, en **Actions** aparece
-   «Desplegar el servicio». Su primer paso, «Verificar y revisar el candado de
-   Deno», corre solo. El segundo, «Desplegar la función», queda **Waiting**
-   (esperando). Para desplegar sin un cambio nuevo: **Actions → Desplegar el
+   «Desplegar el servicio». Corre solo, de punta a punta: no hay nada que
+   aprobar. Para desplegar sin un cambio nuevo: **Actions → Desplegar el
    servicio → Run workflow**, rama `main`.
-2. Toque **Review deployments** (revisar despliegues), marque `base-real` y
-   **Approve and deploy** (aprobar y desplegar). O **Reject** (rechazar) si no
-   es el momento: nada cambia, y lo puede correr a mano después.
-3. Al terminar, el último paso dice: «La función niega lo que no viene del
+2. Al terminar, el último paso dice: «La función niega lo que no viene del
    Worker (403) y corre en sa-east-1» y «Listo: por el Worker, la función llega
    a la base y a Supabase Auth, que revisa la prueba de Turnstile, y corre en
    sa-east-1». Si en vez de eso hay un aviso amarillo de que Supabase Auth no
    revisó la prueba, falta el paso 9 de «Lo que tiene que estar antes del primer
    despliegue».
 
-Si otra corrida de la base real espera su aprobación, esta queda **Pending**
+Si otra corrida de la base real está corriendo, esta queda **Pending**
 (pendiente) detrás, en fila. Ninguna cancela a otra.
 
 **Si la misma solicitud trae una migración**, al unirla arrancan dos corridas,
-«Migraciones a la base real» y esta, y van en la misma fila: la que llegó
-primero espera su aprobación (**Waiting**) y la otra queda **Pending** detrás.
-Las migraciones van primero, porque la versión nueva de la función puede
-necesitarlas (los cupos compartidos, por ejemplo, necesitan
-`identidad.usar_cupos`):
+«Migraciones a la base real» y esta, y van en la misma fila, en el orden en que
+llegaron. No hace falta hacer nada: si va primero la de las migraciones, esta
+las encuentra aplicadas; si va primero esta, las aplica antes de desplegar,
+porque la versión nueva de la función puede necesitarlas (los cupos
+compartidos, por ejemplo, necesitan `identidad.usar_cupos`), y la otra ya no
+encuentra nada que aplicar. (Cambio del 2-dic-2026: antes había que aprobarlas
+en orden, y si se aprobaba esta primero se detenía sin desplegar.)
 
-- **Si la que espera es la de las migraciones**: apruébela. Al terminar arranca
-  esta, que espera su aprobación como siempre.
-- **Si la que espera es esta**: toque **Reject** (rechazar). Arranca la de las
-  migraciones: apruébela y, cuando termine, despliegue a mano: **Actions →
-  Desplegar el servicio → Run workflow**, rama `main`.
-
-Si igual aprueba esta antes, no pasa nada malo: su primer paso lo nota, termina
-sin desplegar y lo dice («A la base real le faltan N migraciones de main»).
-Siga entonces como en el segundo caso.
+**Si la misma solicitud toca también el repartidor o las pantallas**,
+«Desplegar el repartidor» arranca a la vez, pero no publica hasta que esta
+corrida termine: las pantallas nuevas pueden llamar a algo que solo tiene la
+función nueva. Si esta corrida falla, el repartidor tampoco publica y termina en
+rojo. Cuando esta publique, corra el repartidor a mano (**Run workflow**, rama
+`main`). Si esta queda en gris porque llegó un cambio más nuevo, el repartidor
+sigue: la corrida del cambio nuevo publica también lo de esta.
 
 **Con la solicitud del segundo paso para lo grave** (la migración
 `20261128234000_segundo_paso_para_lo_grave.sql`), cuando terminen las dos
@@ -320,7 +319,7 @@ corridas, entre una vez con «Continuar con Google» y su código, como dice
 sirviendo, salvo que ese cambio toque lo que ella publica: entonces no
 despliega («Después de esta corrida llegó a main otro cambio de lo que
 publica...»), se cancela sola y queda en **gris**, no en rojo, porque no es una
-falla. Apruebe la corrida del cambio nuevo, que ya está en la fila. (Cambio del
+falla. La corrida del cambio nuevo ya está en la fila y publica sola. (Cambio del
 29-nov-2026: antes terminaba en rojo y parecía un problema. Ahora el rojo queda
 para lo que de verdad falló.)
 (Cambio del 28-nov-2026, aprobado por el fundador: antes se negaba con
@@ -335,8 +334,8 @@ Desplegar no abre nada al público: el registro sigue apagado
 Desde el 27-nov-2026 (decisión del fundador), los flujos usan tokens que quedan
 guardados en el entorno protegido `base-real`, con vencimiento de un año, en vez
 de crear uno antes de cada corrida y revocarlo al terminar. Los protege lo mismo
-que a la contraseña de la base: solo los usan los flujos que corren desde `main`
-después de su aprobación, ninguna solicitud de revisión llega a ellos, y nadie
+que a la contraseña de la base: solo los usan los flujos que corren desde `main`,
+ninguna solicitud de revisión llega a ellos, y nadie
 puede leerlos de vuelta en GitHub, ni usted.
 
 | Secreto en `base-real` | Qué es | Lo usan | Vence |
@@ -396,11 +395,11 @@ el acto) y después cree otro con estos pasos.
 - **«Falta la variable ...»**, **«Falta el secreto ...»** o **«... debe ser
   exactamente la dirección de Auth...»**: corrija esa variable (o ese secreto)
   en el entorno y corra de nuevo. Nada cambió.
-- **«A la base real le faltan N migraciones de main»**: apruebe la corrida de
-  «Migraciones a la base real» que quedó esperando (si no hay ninguna, lánzela:
-  **Actions → Migraciones a la base real → Run workflow**, rama `main`). Cuando
-  termine, **Actions → Desplegar el servicio → Run workflow**, rama `main`.
-  Nada se desplegó.
+- **Falla el paso «Aplicar las migraciones de main que le falten a la base
+  real»**: el aviso dice qué migración y por qué, igual que en «Migraciones a la
+  base real» (`herramientas/migrador/LEEME.md`, «Si algo falla»). La función no
+  se desplegó. Cuando esté corregido, **Actions → Desplegar el servicio → Run
+  workflow**, rama `main`.
 - **«Después de esta corrida llegó a main otro cambio de lo que publica...»**:
   el aviso nombra los archivos y la corrida queda en gris (cancelada), no en
   rojo. Apruebe la corrida de ese cambio, que ya está en la fila; si no la ve,

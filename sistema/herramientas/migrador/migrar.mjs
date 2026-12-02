@@ -1,12 +1,13 @@
-// Aplica a la base las migraciones nuevas. Lo corre GitHub Actions, en el flujo
-// «Migraciones a la base real», después de npm run verificar y con la aprobación
-// de un administrador. Nadie lo corre a mano contra la base real.
+// Aplica a la base las migraciones nuevas. Lo corre GitHub Actions al unir a main:
+// el flujo «Migraciones a la base real», después de npm run verificar y de los
+// ensayos, y «Desplegar el servicio» antes de publicar, por si corre primero. Ya
+// no espera aprobación (2-dic-2026). Nadie lo corre a mano contra la base real.
 //
 // Uso (dentro de sistema/):
 //   CODDVISOR_MIGRAR_CONEXION=postgresql://... node herramientas/migrador/migrar.mjs
 //   ... node herramientas/migrador/migrar.mjs --solo-mirar     (dice qué aplicaría, sin tocar nada)
 //   ... node herramientas/migrador/migrar.mjs --exigir-al-dia  (falla si falta aplicar algo, sin tocar nada;
-//                                                              lo usa «Desplegar el servicio» antes de desplegar)
+//                                                              hasta el 2-dic-2026 lo usaba «Desplegar el servicio»)
 //
 // La guía para el fundador está en LEEME.md, en esta misma carpeta.
 

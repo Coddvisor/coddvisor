@@ -11,8 +11,10 @@
 #      no debe aplicar nada).
 #   2. «ensayo-en-supabase», sin secretos: el mismo ensayo en una base igual a
 #      la de Supabase, migrando con su rol postgres, que no es superusuario.
-#   3. «migrar», en el entorno protegido «base-real», que exige la aprobación del
-#      fundador: el migrador contra la base real. Solo si los dos ensayos pasan.
+#   3. «migrar», en el entorno «base-real», que guarda el secreto y solo lo
+#      alcanza main: el migrador contra la base real. Solo si los dos ensayos
+#      pasan. No pide aprobación: unir la solicitud es la aprobación (cambio del
+#      2-dic-2026, arquitectura/propuestas/publicar-al-unir.md).
 #
 # La guía para el fundador (qué secretos se crean, dónde se saca cada valor y
 # cómo se aprueba una corrida) está en sistema/herramientas/migrador/LEEME.md.
@@ -37,7 +39,7 @@ permissions:
 # Una corrida a la vez sobre la base real, y ninguna se cancela a la mitad. La
 # comparte con el flujo de la llave del portero. Con «queue: max» las que llegan
 # esperan en fila (hasta 100): una corrida nueva no cancela a otra que espera su
-# aprobación.
+# turno.
 concurrency:
   group: base-real
   cancel-in-progress: false
@@ -116,7 +118,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # El entorno protegido: exige la aprobación de un administrador y guarda el secreto.
+    # El entorno que guarda el secreto: solo lo alcanza main, y no pide aprobación.
     environment: base-real
     defaults:
       run:
