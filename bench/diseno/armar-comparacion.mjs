@@ -1,7 +1,11 @@
-// Arma diseno/comparar.html: las cuatro versiones de la prueba de diseño, con
-// letras sorteadas, para ordenarlas a ciegas y revelar después cuál es cuál.
+// Arma diseno/comparar.html: las versiones de la prueba de diseño, con letras
+// sorteadas, para ordenarlas a ciegas y revelar después cuál es cuál.
 //
-// Uso (desde bench/): node diseno/armar-comparacion.mjs
+// Uso (desde bench/):
+//   node diseno/armar-comparacion.mjs
+//     la segunda ronda: todas las carpetas de variantes/ menos las de FUERA.
+//   node diseno/armar-comparacion.mjs --solo=actual,design-taste-frontend-kit,design-taste-frontend-marca --salida=comparar-marca.html
+//     solo esas carpetas, en otro archivo (la tercera ronda, encargo-kit-marca.md).
 //
 // La página no depende de otros archivos: cada pantalla va dentro, y se muestra
 // en un marco de teléfono o de navegador. El marco es gris a propósito, para que
@@ -20,13 +24,21 @@ const GUIAS = {
   "frontend-design": "frontend-design (anthropics/skills)",
   "design-taste-frontend": "design-taste-frontend (taste-skill 2.5.1), primera ronda: solo sus reglas",
   "design-taste-frontend-kit": "design-taste-frontend (taste-skill 2.5.1) con su kit completo: scripts, piezas y controles",
+  "design-taste-frontend-marca": "design-taste-frontend (taste-skill 2.5.1) con su kit completo y los colores de la marca",
   "refactoring-ui": "refactoring-ui (edisonmbli/refactoring-ui-skill)",
 };
 
-// Versiones que quedan en el repositorio pero no entran a la comparación. La
-// primera ronda de design-taste-frontend jugó sin su kit; la reemplaza la
-// segunda (encargo-kit-completo.md), por pedido del fundador del 2-dic-2026.
-const FUERA = new Set(["design-taste-frontend"]);
+// Versiones que quedan en el repositorio pero no entran a la comparación por
+// omisión. La primera ronda de design-taste-frontend jugó sin su kit; la
+// reemplaza la segunda (encargo-kit-completo.md), por pedido del fundador del
+// 2-dic-2026. La tercera ronda (los colores de la marca) tiene su propia
+// comparación, con --solo y --salida.
+const FUERA = new Set(["design-taste-frontend", "design-taste-frontend-marca"]);
+
+const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
+const SOLO = opcion("solo") ? new Set(opcion("solo").split(",")) : null;
+const SALIDA = opcion("salida") ?? "comparar.html";
+if (!/^[a-z0-9-]+\.html$/.test(SALIDA)) throw new Error("--salida debe ser un nombre de archivo .html, sin carpetas");
 
 // Palabras que delatarían a una versión si quedaran en el código que se ve.
 const DELATORAS = /taste-?skill|tasteskill|frontend-design|refactoring-ui/i;
@@ -41,8 +53,12 @@ function sinComentarios(html) {
 }
 
 const carpetas = readdirSync(join(AQUI, "variantes"), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !FUERA.has(d.name))
+  .filter((d) => d.isDirectory() && (SOLO ? SOLO.has(d.name) : !FUERA.has(d.name)))
   .map((d) => d.name);
+if (SOLO) for (const c of SOLO) if (!carpetas.includes(c)) throw new Error(`No existe la carpeta variantes/${c}`);
+const NUMERO = ["cero", "una", "dos", "tres", "cuatro", "cinco", "seis"][carpetas.length];
+const PUNTOS = carpetas.map((_, i) => `${i + 1}º vale ${carpetas.length - 1 - i}`);
+const PUNTOS_TEXTO = PUNTOS.slice(0, -1).join(", ") + " y " + PUNTOS.at(-1);
 // Orden al azar y claves sin nombre, para que ni el orden ni el código delaten.
 carpetas.sort(() => Math.random() - 0.5);
 
@@ -145,7 +161,7 @@ const html = `<!doctype html>
 <body>
 <header>
   <h1>Prueba de diseño a ciegas</h1>
-  <p>Cuatro versiones de las mismas pantallas, con los mismos datos ficticios. Cada una tiene una letra sorteada. En cada pantalla, ordénelas de la que más le gusta (1) a la que menos (4) y anote lo que quiera. Cuando termine las cuatro pantallas, en «Resultado» puede revelar cuál es cuál.</p>
+  <p>${NUMERO[0].toUpperCase() + NUMERO.slice(1)} versiones de las mismas pantallas, con los mismos datos ficticios. Cada una tiene una letra sorteada. En cada pantalla, ordénelas de la que más le gusta (1) a la que menos (${carpetas.length}) y anote lo que quiera. Cuando termine las cuatro pantallas, en «Resultado» puede revelar cuál es cuál.</p>
 </header>
 <nav aria-label="Pantallas"><div class="fila" id="pestanas" role="tablist"></div></nav>
 <main>
@@ -314,7 +330,7 @@ function vista(p) {
   } else {
     const m = document.createElement("div");
     m.className = "modo";
-    m.innerHTML = '<button data-m="una">Una por una</button><button data-m="cuatro">Las cuatro juntas</button><span class="ayuda" style="margin-left:8px">Con las flechas ← → cambia de versión.</span>';
+    m.innerHTML = '<button data-m="una">Una por una</button><button data-m="cuatro">Las ${NUMERO} juntas</button><span class="ayuda" style="margin-left:8px">Con las flechas ← → cambia de versión.</span>';
     m.querySelectorAll("[data-m]").forEach((b) => {
       b.setAttribute("aria-pressed", String(E.modoWeb === b.dataset.m));
       b.onclick = () => { E.modoWeb = b.dataset.m; guardar(); pintar(); };
@@ -395,7 +411,7 @@ function resultado() {
   for (const l of LETRAS.slice().sort((a, b) => pts[b] - pts[a])) {
     h += "<tr><td><strong>" + l + "</strong></td>" + PANT.map((p) => '<td class="n">' + (E.puestos[p]?.[l] ? E.puestos[p][l] + "º" : "-") + "</td>").join("") + '<td class="n"><strong>' + pts[l] + "</strong></td>" + (s ? "<td>" + esc(s.nombres[E.sorteo[l]].guia) + "</td>" : "") + "</tr>";
   }
-  h += '</tbody></table><p class="ayuda">Puntos: 1º vale 3, 2º vale 2, 3º vale 1 y 4º vale 0, sumados en las cuatro pantallas.</p>';
+  h += '</tbody></table><p class="ayuda">Puntos: ${PUNTOS_TEXTO}, sumados en las cuatro pantallas.</p>';
   h += '<p style="display:flex;gap:8px;flex-wrap:wrap">';
   if (!E.revelado) h += '<button class="accion" id="revelar"' + (listas < PANT.length ? " disabled" : "") + ">Revelar cuál es cuál</button>" + (listas < PANT.length ? '<button class="secundaria" id="revelarIgual">Revelar sin terminar</button>' : "");
   h += '<button class="secundaria" id="copiar">Copiar resultado</button><button class="secundaria" id="reiniciar">Empezar de nuevo con otro sorteo</button></p></div>';
@@ -439,6 +455,6 @@ pintar();
 </html>
 `;
 
-writeFileSync(join(AQUI, "comparar.html"), html);
+writeFileSync(join(AQUI, SALIDA), html);
 const kib = (Buffer.byteLength(html) / 1024).toFixed(0);
-console.log(`Escrito diseno/comparar.html (${kib} KiB, ${carpetas.length} versiones${medicion ? ", con mediciones" : ", sin mediciones todavía"})`);
+console.log(`Escrito diseno/${SALIDA} (${kib} KiB, ${carpetas.length} versiones${medicion ? ", con mediciones" : ", sin mediciones todavía"})`);

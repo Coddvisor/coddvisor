@@ -144,6 +144,14 @@ navegador; «Copiar resultado» lo deja listo para pegar.
 completo (`variantes/design-taste-frontend-kit/`, encargo en
 `encargo-kit-completo.md`).
 
+La tercera ronda (`encargo-kit-marca.md`) es la misma versión con los colores
+de la marca, contra el estilo actual y la del kit con su paleta. Tiene su
+propia comparación, para no tocar el resultado de la segunda:
+
+```bash
+node diseno/armar-comparacion.mjs --solo=actual,design-taste-frontend-kit,design-taste-frontend-marca --salida=comparar-marca.html
+```
+
 La portada del sitio, a ciegas: la de hoy (`diseno/sitio/actual/`, copia de la
 rama `main` con las rutas relativas) contra la que hizo `design-taste-frontend`
 con su kit (`diseno/sitio/design-taste-frontend/`, encargo en

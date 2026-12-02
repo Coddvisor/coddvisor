@@ -15,7 +15,9 @@ pagina web de coddvisor». Eso es la segunda ronda (sección 4).
 **Estado:** el fundador ya eligió, el 2-dic-2026. En la app ganó
 `design-taste-frontend` con su kit, primera en las cuatro pantallas. En la
 portada prefirió la de hoy. El resultado y la recomendación para D9 están en
-la sección 5. **Falta que el fundador decida D9.**
+la sección 5. **Falta que el fundador ordene la tercera ronda** (la misma
+versión con los colores de la marca, sección 4.4) en
+`bench/diseno/comparar-marca.html`, y después decida D9.
 
 La paleta y las letras de cada versión están en su `notas.md`.
 
@@ -65,7 +67,9 @@ colores de la marca (sección 5).
 
 Chromium 153 sin ventana, CPU frenada 4 veces y red de 1.6 Mbps con 150 ms de
 ida y vuelta, mediana de 3. Medición repetida el 2-dic-2026, después de la
-segunda ronda, con las cinco carpetas a la vez. Nivel: **medido**.
+segunda ronda, con las cinco carpetas a la vez. Nivel: **medido**. La corrida
+de la tercera ronda (sección 4.4) volvió a escribir `medicion.json` con las
+seis carpetas: los tiempos se mueven unas centésimas, lo demás no cambia.
 
 | Versión | Contraste bajo | Tocables chicos | Otros avisos de axe | Acción principal (px) | Peso por pantalla | Letras listas |
 |---|---|---|---|---|---|---|
@@ -122,7 +126,7 @@ skills; lo que dice cada subagente de sí mismo, **sin confirmar**.
   marca tal cual. Por los colores de la marca, el fundador puede reconocerlo:
   **la prueba es ciega de verdad solo entre las tres skills.**
 
-## 4. Segunda ronda: `design-taste-frontend` con su kit completo
+## 4. Segunda y tercera ronda: `design-taste-frontend` con su kit completo
 
 ### 4.1 Lo que se hizo antes de correr nada
 
@@ -236,7 +240,44 @@ página):
 - **Para que cada sección quepa en una pantalla de celular,** esconde textos:
   un párrafo, una frase con su enlace y la quinta pregunta frecuente.
 
-### 4.4 Un arreglo en el bench
+### 4.4 Tercera ronda: el kit con los colores de la marca
+
+El fundador la aprobó el 2-dic-2026, después de ver el resultado de la
+sección 5. Responde una sola pregunta: **¿gustó la skill o gustaron sus
+colores?**
+
+- **Encargo:** `bench/diseno/encargo-kit-marca.md`. **Entrega:**
+  `bench/diseno/variantes/design-taste-frontend-marca/`, con su `notas.md`.
+- **Solo cambia el color.** Se partió de la versión del kit y cada color salió
+  de `marca/colores.css`, en su papel: botón principal ámbar con texto cobalto,
+  botón secundario hielo con texto azul real, enlaces en azul real. Comprobé
+  que el cuerpo y el JavaScript de las cuatro pantallas son idénticos a los de
+  la versión del kit, letra por letra. Nivel: **probado**.
+- **Lo que propuso el script de marca del kit** era distinto: el botón lleno
+  en cobalto, porque el ámbar se separa poco del fondo claro. Mandó la marca.
+- **El foco y lo elegido** pasaron al azul real de los enlaces, porque el
+  ámbar no llega a 3 a 1 sobre fondo claro.
+- **Comparación:** `bench/diseno/comparar-marca.html`, a ciegas, con tres
+  versiones: el estilo actual, la del kit con su paleta y esta. La de la
+  segunda ronda (`comparar.html`) quedó sin tocar.
+
+Lo medido, con la misma vara de la sección 2, en una corrida nueva. Nivel:
+**medido**.
+
+| Versión | Contraste bajo | Tocables chicos | Otros avisos de axe | Acción principal (px) | Peso por pantalla | Letras listas |
+|---|---|---|---|---|---|---|
+| Control | 0 | 0 | 6 | 56, 56, 64, 48 | 50 a 90 KiB | 0.87 a 0.93 s |
+| Kit con su paleta | 0 | 4 | 0 | 48, 48, 80, 48 | 52 a 96 KiB | 0.85 a 0.92 s |
+| Kit con la marca | 0 | 4 | 0 | 48, 48, 80, 48 | 53 a 97 KiB | 0.86 a 0.94 s |
+
+Cómo se va a leer el orden del fundador:
+
+- **Si la del kit con la marca le gana al control,** gustó la skill: su armado,
+  sus letras y sus piezas.
+- **Si pierde contra el control pero la del kit con su paleta sigue ganando,**
+  gustó su paleta. Eso sería un cambio de marca, que el fundador decide aparte.
+
+### 4.5 Un arreglo en el bench
 
 El servidor del bench (`bench/comun/servidor.mjs`) entregaba los SVG sin su
 tipo de archivo, y el navegador no los dibujaba con `<img>`: el logo de la
@@ -284,7 +325,8 @@ Prefirió **la de hoy**. Sus notas, textuales:
 Pendiente de que la apruebe el fundador.
 
 - **`design-taste-frontend`: sigue en prueba, solo para las pantallas.** Una
-  ronda más, con sus scripts y los colores de `marca/colores.css`. Si vuelve a
+  ronda más, con sus scripts y los colores de `marca/colores.css` (hecha:
+  sección 4.4; espera el orden del fundador). Si vuelve a
   ganarle al control, entra para las pantallas del sistema (app y web),
   traducida y sin sus reglas de sitio. Si pierde, lo que gustó fue su paleta:
   eso sería un cambio de marca, que el fundador decide aparte. Para el sitio
@@ -308,16 +350,21 @@ frase de la portada no es cierta.
 
 ### 5.6 Cómo repetir las comparaciones
 
-Las dos comparaciones se abren con el servidor del bench (cargan las páginas en
-un marco). Desde `bench/`:
+Las comparaciones se abren con el servidor del bench (cargan las páginas en un
+marco). Desde `bench/`:
 
 ```bash
 node -e 'import("./comun/servidor.mjs").then(({arrancar}) => arrancar({puerto: 4791}))'
 ```
 
-Y después, en el navegador, `http://127.0.0.1:4791/diseno/comparar.html` y
-`http://127.0.0.1:4791/diseno/sitio/comparar-portada.html`. En las dos, el
-botón «Copiar resultado» deja la elección y las notas listas para pegar. Lo
+Y después, en el navegador:
+
+- `http://127.0.0.1:4791/diseno/comparar.html` (la segunda ronda);
+- `http://127.0.0.1:4791/diseno/sitio/comparar-portada.html` (la portada);
+- `http://127.0.0.1:4791/diseno/comparar-marca.html` (la tercera ronda).
+
+En todas, el botón «Copiar resultado» deja la elección y las notas listas para
+pegar. Lo
 que se elige queda en el navegador de quien elige, no en el repositorio.
 
 El catálogo (`arquitectura/consultas/catalogo-skills.json`) marca las tres
