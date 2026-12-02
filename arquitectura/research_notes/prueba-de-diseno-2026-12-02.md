@@ -19,8 +19,8 @@ la sección 5. En la tercera ronda (sección 4.4), la misma versión con los
 colores de la marca fue primera en las cuatro pantallas: **gustó la skill, no
 su paleta.** El fundador aprobó D9 el 2-dic-2026 tal como se recomendó
 (sección 5.4): `design-taste-frontend` entra al set, traducida, para las
-pantallas del sistema. Queda abierta D10, las letras: su ronda a ciegas
-está armada (sección 4.6) y espera el orden del fundador.
+pantallas del sistema. En la ronda de letras (sección 5.7) ganó Geist en las
+cuatro pantallas; **falta que el fundador apruebe D10.**
 
 La paleta y las letras de cada versión están en su `notas.md`.
 
@@ -400,8 +400,8 @@ Set». La skill traducida está en
 
   Queda una pregunta para el fundador, **D10: las letras.** La ganadora usa
   Geist; la marca, Space Grotesk y Space Mono. Mientras no se decida, mandan
-  las de la marca. La ronda a ciegas que cambia solo las letras está armada
-  (sección 4.6). Para el sitio público no se usa: su portada no
+  las de la marca. En la ronda que cambia solo las letras ganó Geist: el
+  resultado y la recomendación están en la sección 5.7. Para el sitio público no se usa: su portada no
   gustó.
 - **`frontend-design`: no se usa.** Fue última en todo.
 - **`refactoring-ui`: no se usa para dar estética.** Queda abierto si su
@@ -443,6 +443,50 @@ que se elige queda en el navegador de quien elige, no en el repositorio.
 El catálogo (`arquitectura/consultas/catalogo-skills.json`) ya anota D9:
 `design-taste-frontend` como «Usar traducida», `frontend-design` como «No
 usar» y `refactoring-ui` como «Referencia», por su auditoría.
+
+### 5.7 La ronda de letras y D10
+
+Orden del fundador, 2-dic-2026, en `bench/diseno/comparar-letras.html`
+(sección 4.6). Cada pantalla da 2 puntos al primer puesto, 1 al segundo y 0 al
+tercero. No dejó notas.
+
+| Letra | Versión | Caja | Cobrar | Inicio | Ventas | Puntos |
+|---|---|---|---|---|---|---|
+| A | Geist, la que ganó la tercera ronda | 1.º | 1.º | 1.º | 1.º | **8** |
+| B | Mezcla: Space Grotesk en títulos y cifras grandes, Geist en el texto | 2.º | 2.º | 2.º | 3.º | 3 |
+| C | Letras de la marca: Space Grotesk y Space Mono | 3.º | 3.º | 3.º | 2.º | 1 |
+
+Las letras se sortearon en su navegador y se leyeron de ahí después de que
+eligió. El orden guardado coincide con el que pegó.
+
+**Cómo leerlo:**
+
+- **Geist ganó en las cuatro pantallas.** Las letras de la marca quedaron
+  últimas en tres.
+- **Cuanta más Space Grotesk, menos gustó.** La mezcla, que solo la usa en los
+  títulos, quedó segunda en tres de cuatro.
+- **Límites:** es una sola muestra, y no fue del todo a ciegas, porque el
+  fundador ya había visto la versión con Geist.
+
+**Recomendación para D10.** Pendiente de que la apruebe el fundador.
+
+- **Las pantallas del sistema, en la app y en la web, usan Geist,** y Geist
+  Mono en códigos y comprobantes.
+- **Space Grotesk y Space Mono siguen en el logo, el sitio público y las
+  piezas de la marca.** El fundador prefirió la portada de hoy, que las usa
+  (sección 5.2).
+- **Hay que cambiar una línea de la guía de marca.** Hoy dice Space Grotesk
+  «para todo: títulos, párrafos, botones y pantallas del sistema». La guía se
+  mantiene en otro lugar y `marca/` es una copia (`marca/LEEME.md`), así que el
+  cambio se hace allá y después se copia.
+- **Peso:** en la web, Geist baja 30.1 KiB de letras, 6.8 KiB más que Space
+  Grotesk (medido, sección 4.6). En la app las letras van dentro.
+- **Licencia:** las pantallas la cargan de Google Fonts (probado). Su licencia
+  se lee antes de usarla: **sin confirmar.**
+
+Si se aprueba, cambian la skill `design-taste-frontend` (letras y medidas), la
+lista cerrada de letras del tema del negocio (`sistema-de-diseno`), D10 en el
+índice y en el stack, y las letras de los tokens.
 
 ## 6. Lo que falló o queda débil
 
