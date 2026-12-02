@@ -110,7 +110,7 @@ describe("la cuenta nueva", () => {
     assert.equal(await cuantas("select count(*)::int as n from control.cuenta"), antes + 1);
     const nueva = m.proveedor.altas.at(-1);
     assert.ok(nueva);
-    assert.equal(await cuantas("select count(*)::int as n from control.cuenta where proveedor_cuenta_id = $1 and estado = 'activa'", [nueva.proveedor]), 1);
+    assert.equal(await cuantas("select count(*)::int as n from control.cuenta where proveedor_cuenta_id = $1 and situacion = 'activa'", [nueva.proveedor]), 1);
     // Todavía no tiene negocios: la lista vacía ofrece abrir uno.
     const lista = await json(await pedir(RUTAS.negocios, { jarro }));
     assert.deepEqual(lista["negocios"], []);

@@ -96,19 +96,19 @@ before(async () => {
   // en producción, porque fundar e invitar exigen la cuenta activa.
   const cuentas = new Set(TODAS.filter((m) => m.cuenta !== null && !m.sinCuentaAqui).map((m) => m.cuenta));
   for (const cuenta of cuentas) {
-    await db.query(`insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, estado) values ($1, $2, $3, 'Persona de prueba', 'activa')`,
+    await db.query(`insert into control.cuenta (id, proveedor_cuenta_id, correo, nombre, situacion) values ($1, $2, $3, 'Persona de prueba', 'activa')`,
       [cuenta, uuid7(), `${cuenta}@ejemplo.test`]);
   }
   for (const m of TODAS) {
     await db.query(
-      `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, estado, vigente_desde_en, vence_en, motivo)
+      `insert into identidad.membresia (tenant_id, id, cuenta_id, es_automatica, situacion, vigente_desde_en, vence_en, motivo)
        values ($1, $2, $3, $4, $5, ${m.desde ?? "now() - interval '1 hour'"}, ${m.hasta ?? 'null'}, 'prueba')`,
       [m.tenant, m.id, m.cuenta, Boolean(m.automatica), m.estado]);
     if (m.rol) {
       await db.query('insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, $4)', [m.tenant, uuid7(), m.id, m.rol]);
     }
     if (m.archivado) {
-      await db.query('insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, archivado_en) values ($1, $2, $3, $4, now())', [m.tenant, uuid7(), m.id, m.archivado]);
+      await db.query(`insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, archivado_en, estado) values ($1, $2, $3, $4, now(), 'inactivo')`, [m.tenant, uuid7(), m.id, m.archivado]);
     }
   }
 });
@@ -339,7 +339,7 @@ describe('forma caja con vendedor', () => {
     await como(async () => {
       // Su membresía temporal ya venció y su rol quedó archivado: tampoco.
       await mirar(`update identidad.membresia set vence_en = now() - interval '1 day', vigente_desde_en = now() - interval '4 days' where id = $1`, [sofia.id]);
-      await mirar('update identidad.asignacion set archivado_en = now() where membresia_id = $1', [sofia.id]);
+      await mirar(`update identidad.asignacion set archivado_en = now(), estado = 'inactivo' where membresia_id = $1`, [sofia.id]);
       assert.equal(await falla(() => abrir(db, { tenant: A, actor: sofia.id, dispositivo: CAJA })), NO_ES_MIEMBRO);
     });
   });
@@ -448,7 +448,7 @@ describe('el soporte entra en solo lectura', () => {
       // Lo que haría el dueño con identidad.archivar_asignacion: el soporte queda
       // archivado y la membresía, activa con otro rol.
       await mirar(`insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, 'vendedor')`, [A, uuid7(), sofia.id]);
-      await mirar(`update identidad.asignacion set archivado_en = now() where membresia_id = $1 and rol_codigo = 'soporte'`, [sofia.id]);
+      await mirar(`update identidad.asignacion set archivado_en = now(), estado = 'inactivo' where membresia_id = $1 and rol_codigo = 'soporte'`, [sofia.id]);
       assert.equal(await falla(() => persona(sofia, { nivel: 'aal1' })), FALTAN_DOS_PASOS);
       await persona(sofia, { nivel: 'aal2' });
       assert.equal(await falla(() => crearEmpresa('Cambio del soporte')), TRANSACCION_DE_SOLO_LECTURA);
@@ -457,7 +457,7 @@ describe('el soporte entra en solo lectura', () => {
 
   test('el permiso de escribir cuenta solo si viene de un rol vigente', () => como(async () => {
     await mirar(`insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, 'soporte')`, [A, uuid7(), tito.id]);
-    await mirar(`update identidad.asignacion set archivado_en = now() where membresia_id = $1 and rol_codigo = 'soporte_que_escribe'`, [tito.id]);
+    await mirar(`update identidad.asignacion set archivado_en = now(), estado = 'inactivo' where membresia_id = $1 and rol_codigo = 'soporte_que_escribe'`, [tito.id]);
     await persona(tito);
     assert.equal(await falla(() => crearEmpresa('Cambio del soporte')), TRANSACCION_DE_SOLO_LECTURA);
   }));

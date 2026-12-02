@@ -92,7 +92,7 @@ describe("«Sale de» en el hilo de una pregunta de ejemplo", () => {
   it("una guía que el sitio ya no publica va sin enlace, y nunca se anuncia como al día", async () => {
     const id = await cargar("prueba-sale-de-6", "{igv}", "{2026-11-19}");
     await verificar("igv", "2026-12-18");
-    await m.comunidad.comoQuienMigra(async (t) => { await t.consultar(`update comunidad.guia set archivado_en = now() where pais_codigo = 'PE' and codigo = 'igv'`, []); });
+    await m.comunidad.comoQuienMigra(async (t) => { await t.consultar(`update comunidad.guia set archivado_en = now(), estado = 'inactivo' where pais_codigo = 'PE' and codigo = 'igv'`, []); });
     const html = await pagina(id);
     assert.ok(!saleDe(html).includes("href="), saleDe(html));
     assert.equal(aviso(html), null);

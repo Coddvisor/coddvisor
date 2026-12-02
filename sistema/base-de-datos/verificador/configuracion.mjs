@@ -511,6 +511,19 @@ export const configuracion = {
     },
   },
 
+  // BD-18. La columna estado de toda tabla, como la pone nucleo.poner_estado:
+  // text, obligatoria, empieza en activo y acepta solo estas palabras. Un libro
+  // acepta solo activo. Una tabla con archivado_en no deja activa una fila
+  // archivada. Las reglas van exactamente como las escribe Postgres
+  // (pg_get_constraintdef). Cambiar esto es cambiar la regla BD-18.
+  estadoDeLaFila: {
+    columna: 'estado',
+    valorPorDefecto: "'activo'::text",
+    regla: "CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))",
+    reglaDelLibro: "CHECK ((estado = 'activo'::text))",
+    reglaDeLoArchivado: "CHECK (((archivado_en IS NULL) OR (estado <> 'activo'::text)))",
+  },
+
   // Cómo se llama una columna según lo que guarda.
   nombres: {
     largoMaximo: 48,

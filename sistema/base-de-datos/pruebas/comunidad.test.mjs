@@ -191,7 +191,7 @@ describe('crear un perfil', () => {
 
   test('una cuenta que no existe o que no está activa no crea un perfil', () => como(async () => {
     assert.equal(await falla(() => crear(perfil(uuid7()))), CUENTA_INACTIVA);
-    await migrar(`update control.cuenta set estado = 'suspendida' where id = $1`, [cuentas[1]]);
+    await migrar(`update control.cuenta set situacion = 'suspendida' where id = $1`, [cuentas[1]]);
     assert.equal(await falla(() => crear(perfil(cuentas[1]))), CUENTA_INACTIVA);
   }));
 
@@ -490,7 +490,7 @@ describe('dejar la comunidad', () => {
   test('se puede aunque la cuenta esté suspendida', () => como(async () => {
     const rosa = perfil(cuentas[0]);
     await crear(rosa);
-    await migrar(`update control.cuenta set estado = 'suspendida' where id = $1`, [cuentas[0]]);
+    await migrar(`update control.cuenta set situacion = 'suspendida' where id = $1`, [cuentas[0]]);
     await archivar(rosa);
   }));
 
@@ -550,8 +550,8 @@ describe('olvidar a una persona (Ley 29733)', () => {
     const [a, b] = [perfil(cuentas[0]), perfil(cuentas[1])];
     await crear(a);
     await crear(b);
-    await migrar(`update control.cuenta set estado = 'suspendida' where id = $1`, [cuentas[0]]);
-    await migrar(`update control.cuenta set estado = 'cerrada' where id = $1`, [cuentas[1]]);
+    await migrar(`update control.cuenta set situacion = 'suspendida' where id = $1`, [cuentas[0]]);
+    await migrar(`update control.cuenta set situacion = 'cerrada' where id = $1`, [cuentas[1]]);
     await olvidar(a);
     await olvidar(b);
     assert.deepEqual(await filaDe(a), OLVIDADO);
