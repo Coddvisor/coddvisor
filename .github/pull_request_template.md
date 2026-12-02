@@ -72,3 +72,6 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
 - [ ] ¿El módulo toca solo sus tablas?
 - [ ] ¿Cambió algo que ve el exterior (protocolo de la caja, interfaz pública)?
       Entonces lleva versión nueva.
+
+**Las reglas**
+- [ ] ¿Alguna regla impidió una forma mejor? Entonces esta solicitud propone cambiarla.

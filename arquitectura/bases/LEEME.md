@@ -1,7 +1,9 @@
 # Las bases de Coddvisor
 
-Siete páginas cortas que dicen cómo se construye el sistema. Son obligatorias
-para toda persona y todo asistente que escriba en este repositorio.
+Siete páginas que dicen cómo se construye el sistema hoy. Son el punto de
+partida para toda persona y todo asistente que escriba en este repositorio, no
+un límite: se escribieron con lo que se sabía en su momento, y si aparece una
+forma mejor, se cambian.
 
 El informe de arquitectura (`../reports/`) explica **por qué** se decidió cada
 cosa, con sus fuentes. Estas páginas dicen **qué hacer**, en reglas que se
@@ -31,6 +33,8 @@ Lo que una máquina no puede juzgar está en la lista de `06-antes-de-unir.md`.
 
 ## Cómo se cambian
 
-Una regla se cambia con una propuesta escrita, en el mismo cambio que su
-revisión automática, y con la aprobación de un administrador del repositorio
-(`06-antes-de-unir.md`, «Quién aprueba»). Nunca se salta en silencio.
+Una regla se cambia en la misma solicitud que trae la mejora: la descripción
+dice qué regla cambia y por qué, y el documento, su revisión automática y su
+prueba cambian juntos. La aprueba un administrador del repositorio, como toda
+solicitud. Nunca se salta en silencio. El detalle está en
+[06-antes-de-unir.md](06-antes-de-unir.md), también quién aprueba.

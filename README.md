@@ -46,7 +46,7 @@ las resume para los asistentes que trabajan en el repositorio.
   también quien la abrió (`arquitectura/bases/06-antes-de-unir.md`, «Quién
   aprueba»).
 
-## Reglas que no se negocian
+## Lo que cuida este repositorio público
 
 1. Nunca subir secretos: llaves, contraseñas, tokens. Van en archivos `.env`,
    que este repositorio ignora a propósito.
