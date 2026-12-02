@@ -792,10 +792,12 @@ Supabase, pero sin el dominio nadie llega a esas páginas.
 - **Un cambio de código** del repartidor o de las pantallas: al unirlo a `main`,
   el flujo arranca solo con «conservar» y publica sin esperar aprobación. El
   Worker guarda su secreto entre despliegues. Si el mismo cambio toca también la
-  función, los dos flujos corren a la vez y nada fija cuál publica primero: por
-  unos minutos, las pantallas nuevas pueden llamar a algo que la función vieja
-  todavía no tiene (`arquitectura/propuestas/publicar-al-unir.md`, «Lo que queda
-  sin cubrir»). Si mientras espera se une a `main`
+  función, los dos flujos arrancan a la vez, pero el repartidor espera a que
+  «Desplegar el servicio» de esa misma versión termine (su trabajo «Esperar a
+  que se publique el servicio»): así las pantallas nuevas no salen antes que la
+  función que llaman. Si el servicio falla, el repartidor tampoco publica:
+  termina en rojo y dice qué hacer. Cuando el servicio publique, corra este
+  flujo a mano (**Run workflow**, rama `main`). Si mientras espera se une a `main`
   otro cambio del Worker o de las pantallas, esa corrida no publica, se cancela
   sola (queda en gris, no en rojo) y la del cambio nuevo publica lo último; si el cambio nuevo es de otra cosa,
   sigue (`herramientas/desplegar/LEEME.md`, «En cada despliegue»).

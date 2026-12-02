@@ -302,6 +302,14 @@ compartidos, por ejemplo, necesitan `identidad.usar_cupos`), y la otra ya no
 encuentra nada que aplicar. (Cambio del 2-dic-2026: antes había que aprobarlas
 en orden, y si se aprobaba esta primero se detenía sin desplegar.)
 
+**Si la misma solicitud toca también el repartidor o las pantallas**,
+«Desplegar el repartidor» arranca a la vez, pero no publica hasta que esta
+corrida termine: las pantallas nuevas pueden llamar a algo que solo tiene la
+función nueva. Si esta corrida falla, el repartidor tampoco publica y termina en
+rojo. Cuando esta publique, corra el repartidor a mano (**Run workflow**, rama
+`main`). Si esta queda en gris porque llegó un cambio más nuevo, el repartidor
+sigue: la corrida del cambio nuevo publica también lo de esta.
+
 **Con la solicitud del segundo paso para lo grave** (la migración
 `20261128234000_segundo_paso_para_lo_grave.sql`), cuando terminen las dos
 corridas, entre una vez con «Continuar con Google» y su código, como dice

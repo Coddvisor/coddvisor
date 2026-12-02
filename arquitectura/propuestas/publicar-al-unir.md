@@ -48,6 +48,12 @@ hace un administrador («El paso en GitHub», abajo).
   falla en la base real, su transacción se deshace entera.
 - **Una corrida a la vez sobre la base real.** Las migraciones, el servicio y
   las ceremonias comparten la fila: nunca migran dos a la vez.
+- **Las pantallas no salen antes que la función que llaman.** Si un mismo cambio
+  toca la función y las pantallas, el repartidor espera a que termine
+  «Desplegar el servicio» de esa misma versión. Si el servicio falla, el
+  repartidor no publica y termina en rojo
+  (`sistema/herramientas/desplegar/esperar-al-flujo.mjs`). Antes lo resolvía
+  quien aprobaba, en orden.
 
 ## Lo que se pierde
 
@@ -63,11 +69,11 @@ sigue igual.
 
 ## Lo que queda sin cubrir
 
-- **El servicio y el repartidor publican a la vez.** Si un mismo cambio toca la
-  función y las pantallas, nada fija cuál sale primero. Por unos minutos, las
-  pantallas nuevas pueden llamar a algo que la función vieja todavía no tiene.
-  Antes lo resolvía quien aprobaba, en orden. **Siguiente paso:** que el
-  repartidor espere a que termine el servicio del mismo cambio.
+- **Cuando un cambio más nuevo reemplaza al servicio.** Si la corrida del
+  servicio queda en gris porque llegó otro cambio, el repartidor de la versión
+  anterior sigue sin esperar a la corrida nueva. Por unos minutos, sus pantallas
+  pueden salir antes que la función. Pasa solo con dos uniones seguidas que
+  tocan la función.
 - **Una migración que tiene que llegar en un momento preciso** (por ejemplo, la
   que abre la comunidad) llega cuando se une. El momento se elige al unir.
 

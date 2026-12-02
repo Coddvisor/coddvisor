@@ -1,0 +1,161 @@
+// Antes de publicar, el repartidor espera a que termine «Desplegar el servicio»
+// de esta misma versión. Al unir, los dos flujos arrancan a la vez y, sin
+// aprobaciones (arquitectura/propuestas/publicar-al-unir.md), nada fijaría cuál
+// sale primero: las pantallas nuevas podrían llamar por unos minutos a algo que
+// la función vieja todavía no tiene.
+//
+// - Si el servicio no corre para esta versión, este cambio no toca lo que
+//   publica: sigue sin esperar. Las corridas de una misma unión las crea GitHub
+//   juntas, antes de que empiece cualquiera de sus trabajos.
+// - Si corre, espera a que termine. Sigue si publicó, o si quedó en gris: casi
+//   siempre es que llegó un cambio más nuevo y su propia corrida publica también
+//   lo de esta.
+// - Si terminó de otra forma (falló, se pasó de tiempo), no publica: termina en
+//   rojo y dice qué hacer.
+//
+// Uso (dentro de sistema/, en la máquina de GitHub, sin secretos):
+//   node herramientas/desplegar/esperar-al-flujo.mjs desplegar-servicio.yml
+//
+// Lee GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_WORKFLOW, GITHUB_API_URL y GH_TOKEN
+// (el token de la corrida, que solo necesita leer las corridas: «actions: read»).
+
+import { appendFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { setTimeout as esperar } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+import { nombreDelFlujo } from './sigue-vigente.mjs';
+
+const RAIZ = fileURLToPath(new URL('../../../', import.meta.url));
+const NOMBRE_DEL_ARCHIVO = /^[a-z0-9-]+\.yml$/;
+const VERSION = /^[0-9a-f]{40}$/;
+const REPOSITORIO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/**
+ * Cada cuánto se pregunta y hasta cuándo se espera. El límite es solo un
+ * respaldo: el servicio tiene sus propios tiempos (15 minutos para revisar y 20
+ * para publicar), y puede esperar en la fila de la base real a que termine una
+ * corrida de las migraciones (15 y 15). Lo normal es que publique en menos de
+ * quince minutos. Esperar no cuesta: el repositorio es público.
+ */
+export const ESPERA = Object.freeze({ cadaS: 20, hastaMin: 90 });
+
+/** Las corridas del otro flujo que terminaron sin que haga falta detener esta. */
+const DEJAN_SEGUIR = new Set(['success', 'cancelled', 'skipped']);
+
+/** Lo que dice cuando no publica, para que nadie tenga que adivinar qué hacer. */
+function noSePublico({ motivo, esteFlujo, otro }) {
+  return `${motivo} No se publicó «${esteFlujo}»: las pantallas nuevas llamarían a una función que todavía no está publicada.\n`
+    + `Qué hacer: cuando «${otro}» publique (vuelva a correr la corrida que falló, o la de un cambio más nuevo), lance esta: Actions → ${esteFlujo} → Run workflow, rama main.`;
+}
+
+const descripcion = (c) => `«${c.name}» #${c.run_number}`;
+
+/**
+ * Espera a que termine la corrida más nueva del otro flujo para esta versión.
+ * Devuelve { sigue: true, mensaje } o lanza un error que dice por qué no se
+ * publicó. Recibe GitHub y el reloj de afuera, para poder probarlo sin ellos.
+ */
+export async function esperarAlFlujo({ archivo, otroFlujo = archivo, version, repositorio, esteFlujo, pedir, reloj = Date.now, dormir = esperar, avisar = console.log }) {
+  if (!NOMBRE_DEL_ARCHIVO.test(archivo ?? '')) throw new Error(`«${archivo}» no tiene la forma del archivo de un flujo (por ejemplo desplegar-servicio.yml).`);
+  if (!VERSION.test(version ?? '')) throw new Error('La versión de esta corrida (GITHUB_SHA) no tiene la forma de una versión de git.');
+  if (!REPOSITORIO.test(repositorio ?? '')) throw new Error('Falta GITHUB_REPOSITORY (dueño/repositorio). Lo pone GitHub Actions.');
+
+  const ruta = `/repos/${repositorio}/actions/workflows/${archivo}/runs?head_sha=${version}&per_page=10`;
+  const limite = reloj() + ESPERA.hastaMin * 60_000;
+  let ultimoAviso = '';
+  let ultimoError = null;
+
+  for (;;) {
+    let corridas = null;
+    try {
+      corridas = (await pedir(ruta)).workflow_runs;
+      if (!Array.isArray(corridas)) throw new Error('GitHub no devolvió la lista de corridas.');
+      ultimoError = null;
+    } catch (error) {
+      // Lo que no se arregla esperando (un permiso que falta, un flujo que no
+      // existe) se dice ya. Lo demás es GitHub o la red por un rato: se vuelve a
+      // preguntar hasta el límite.
+      if (error.definitivo) throw new Error(noSePublico({ motivo: `No se pudo leer en GitHub las corridas de «${otroFlujo}» (${error.message}).`, esteFlujo, otro: otroFlujo }), { cause: error });
+      ultimoError = error;
+      corridas = null;
+    }
+
+    if (corridas && corridas.length === 0) {
+      return { sigue: true, mensaje: `«${otroFlujo}» no corre para esta versión: este cambio no toca lo que publica. Sigue sin esperar.` };
+    }
+
+    if (corridas) {
+      // La corrida más nueva: si se lanzó de nuevo a mano, esa es la que cuenta.
+      const corrida = corridas.reduce((a, b) => (b.run_number > a.run_number ? b : a));
+      if (corrida.status === 'completed') {
+        if (corrida.conclusion === 'success') return { sigue: true, mensaje: `${descripcion(corrida)} ya publicó esta versión. Sigue.` };
+        if (DEJAN_SEGUIR.has(corrida.conclusion)) {
+          return { sigue: true, mensaje: `${descripcion(corrida)} terminó en «${corrida.conclusion}» (en gris): casi siempre es que llegó un cambio más nuevo, y su propia corrida publica también lo de esta. Sigue.` };
+        }
+        throw new Error(noSePublico({ motivo: `${descripcion(corrida)} terminó en «${corrida.conclusion}» (${corrida.html_url}).`, esteFlujo, otro: corrida.name }));
+      }
+      const aviso = `Esperando a ${descripcion(corrida)} (${corrida.status}): ${corrida.html_url}`;
+      if (aviso !== ultimoAviso) avisar(aviso);
+      ultimoAviso = aviso;
+    }
+
+    if (reloj() >= limite) {
+      if (ultimoError) {
+        throw new Error(noSePublico({ motivo: `No se pudo leer en GitHub las corridas de «${otroFlujo}» durante ${ESPERA.hastaMin} minutos (${ultimoError.message}).`, esteFlujo, otro: otroFlujo }));
+      }
+      throw new Error(noSePublico({ motivo: `«${otroFlujo}» no terminó en ${ESPERA.hastaMin} minutos.`, esteFlujo, otro: otroFlujo }));
+    }
+    await dormir(ESPERA.cadaS * 1000);
+  }
+}
+
+/** Pide a la interfaz de GitHub con el token de la corrida. Solo lee. */
+export function crearPedir({ api, token, traer = fetch }) {
+  return async (ruta) => {
+    const respuesta = await traer(`${api}${ruta}`, {
+      headers: {
+        accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+    });
+    if (respuesta.ok) return respuesta.json();
+    // Pasajero: GitHub caído (5xx) o el cupo de pedidos agotado (429, o 403 con
+    // el cupo en cero o con «retry-after»). Cualquier otro 4xx es definitivo: un
+    // 403 con cupo es que al trabajo le falta «actions: read».
+    const { status, headers } = respuesta;
+    const pasajero = status >= 500 || status === 429
+      || (status === 403 && (headers.get('x-ratelimit-remaining') === '0' || headers.has('retry-after')));
+    const aviso = status === 403 && !pasajero ? ': ¿tiene el trabajo el permiso «actions: read»?' : '';
+    throw Object.assign(new Error(`GitHub respondió ${status}${aviso}`), { definitivo: !pasajero });
+  };
+}
+
+async function principal(archivo) {
+  if (!NOMBRE_DEL_ARCHIVO.test(archivo ?? '')) throw new Error('Uso: node herramientas/desplegar/esperar-al-flujo.mjs <archivo del flujo, por ejemplo desplegar-servicio.yml>');
+  // Que el otro flujo exista en el repositorio: un nombre mal escrito no encontraría
+  // corridas y seguiría sin esperar.
+  const otro = nombreDelFlujo(readFileSync(path.join(RAIZ, '.github', 'workflows', archivo), 'utf8'));
+  const { mensaje } = await esperarAlFlujo({
+    archivo,
+    otroFlujo: otro,
+    version: process.env.GITHUB_SHA,
+    repositorio: process.env.GITHUB_REPOSITORY,
+    esteFlujo: process.env.GITHUB_WORKFLOW || 'este flujo',
+    pedir: crearPedir({ api: process.env.GITHUB_API_URL || 'https://api.github.com', token: process.env.GH_TOKEN }),
+  });
+  console.log(mensaje);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${mensaje}\n`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    await principal(process.argv[2]);
+  } catch (error) {
+    // GitHub muestra «::error::» en el resumen de la corrida; el detalle va abajo.
+    console.log(`::error::${error.message.split('\n')[0]}`);
+    console.error(`\n✘ ${error.message}\n`);
+    process.exitCode = 1;
+  }
+}
