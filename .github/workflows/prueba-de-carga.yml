@@ -1,0 +1,123 @@
+# La prueba de carga del panel (arquitectura/propuestas/pruebas-de-carga.md): k6
+# manda pedidos a app.coddvisor.com, como una persona, desde varias máquinas de
+# GitHub a la vez, y mide cuánto tarda cada uno.
+#
+# Corre solo a mano, desde la pestaña Actions, solo desde main y en el entorno
+# protegido «base-real», que exige la aprobación de un administrador: carga el
+# proyecto real. Va en la misma fila que las migraciones y los despliegues: no
+# corre mientras se cambia la base, ni la base cambia mientras corre.
+#
+# Dos pasos:
+#   1. «preparar», sin secretos: lee en escenarios.json cuántas máquinas usa el
+#      escenario elegido.
+#   2. «cargar», en «base-real», una vez por máquina, cada una con su IP: baja
+#      k6, comprueba su huella, corre la prueba con el informe de uso apagado y
+#      deja el resumen como artefacto de la corrida.
+#
+# k6 ve solo el origen del panel y, en los escenarios con cuentas de prueba, sus
+# sesiones (el secreto CODDVISOR_CARGA_SESIONES). Ningún otro secreto de
+# «base-real». La guía está en sistema/herramientas/carga/LEEME.md.
+name: Prueba de carga
+
+on:
+  workflow_dispatch:
+    inputs:
+      escenario:
+        description: 'Qué se prueba (sistema/herramientas/carga/LEEME.md)'
+        type: choice
+        required: true
+        options:
+          - comparacion
+          - negocios
+          - techo
+
+permissions:
+  contents: read
+
+# La misma fila que migraciones.yml, llave-del-portero.yml y desplegar-servicio.yml.
+concurrency:
+  group: base-real
+  cancel-in-progress: false
+  queue: max
+
+env:
+  # k6 de Grafana Labs, línea 2, publicado el 12-nov-2026 (sistema/dependencias.md).
+  # La huella es la de k6-v2.4.0-checksums.txt de su página de versiones.
+  K6_VERSION: 2.4.0
+  K6_HUELLA: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+
+jobs:
+  preparar:
+    name: Cuántas máquinas
+    # A mano también se puede elegir otra rama: aquí no pasa.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      maquinas: ${{ steps.contar.outputs.maquinas }}
+    steps:
+      # Las acciones van fijadas a una versión exacta por su huella.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Leer cuántas máquinas usa el escenario
+        id: contar
+        env:
+          ESCENARIO: ${{ inputs.escenario }}
+        run: |
+          lista=$(jq -c --arg e "$ESCENARIO" '.[$e].maquinas as $n
+            | if ($n | type) == "number" and $n >= 1 and $n == ($n | floor) then [range(1; $n + 1)]
+              else error("escenarios.json no dice cuántas máquinas usa «\($e)»") end' \
+            sistema/herramientas/carga/escenarios.json)
+          echo "maquinas=$lista" >> "$GITHUB_OUTPUT"
+
+  cargar:
+    name: Cargar desde la máquina ${{ matrix.maquina }}
+    needs: preparar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # El entorno protegido: exige la aprobación de un administrador. Una sola
+    # aprobación deja correr todas las máquinas.
+    environment: base-real
+    strategy:
+      # Si una máquina falla, las demás siguen: su resumen también sirve.
+      fail-fast: false
+      matrix:
+        maquina: ${{ fromJSON(needs.preparar.outputs.maquinas) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Si la huella no coincide, no corre.
+      - name: Bajar k6 y comprobar su huella
+        run: |
+          archivo="k6-v${K6_VERSION}-linux-amd64"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/k6.tar.gz" \
+            "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/${archivo}.tar.gz"
+          echo "${K6_HUELLA}  $RUNNER_TEMP/k6.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/k6.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/${archivo}" >> "$GITHUB_PATH"
+      # El informe de uso que k6 manda a Grafana por omisión, apagado dos veces:
+      # con la variable y con la opción.
+      - name: Correr la prueba
+        env:
+          K6_NO_USAGE_REPORT: 'true'
+          CODDVISOR_CARGA_ESCENARIO: ${{ inputs.escenario }}
+          CODDVISOR_CARGA_DESTINO: ${{ vars.CODDVISOR_ORIGEN }}
+          CODDVISOR_CARGA_MAQUINA: ${{ matrix.maquina }}
+          # La comparación no usa cuentas: no ve las sesiones.
+          CODDVISOR_CARGA_SESIONES: ${{ inputs.escenario != 'comparacion' && secrets.CODDVISOR_CARGA_SESIONES || '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/resultados"
+          cd "$RUNNER_TEMP/resultados"
+          k6 run --quiet --no-color --no-usage-report "$GITHUB_WORKSPACE/sistema/herramientas/carga/carga.js"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: prueba-de-carga-${{ inputs.escenario }}-maquina-${{ matrix.maquina }}
+          path: |
+            ${{ runner.temp }}/resultados/resumen.json
+            ${{ runner.temp }}/resultados/datos-de-k6.json
+          if-no-files-found: ignore

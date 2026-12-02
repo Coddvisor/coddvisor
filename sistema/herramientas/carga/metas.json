@@ -1,0 +1,8 @@
+{
+  "tiempos": {
+    "comparacion": { "p95Ms": null, "p99Ms": null },
+    "negocio": { "p95Ms": null, "p99Ms": null },
+    "negocios": { "p95Ms": null, "p99Ms": null }
+  },
+  "fallidosMaximo": null
+}
