@@ -19,7 +19,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 
 import { crearBase } from '../verificador/base.mjs';
-import { actuarComo, firmar, instalarLlaveDePrueba, ROL_DE_ENTRADA, uuid7 } from './apoyo.mjs';
+import { actuarComo, anexarApertura, firmar, instalarLlaveDePrueba, ROL_DE_ENTRADA, uuid7 } from './apoyo.mjs';
 
 const PERMISO_DENEGADO = '42501';
 const VIOLA_CHEQUEO = '23514';
@@ -69,6 +69,9 @@ async function comoQuienMigra(accion) {
   }
 }
 const migrar = (sql, parametros = []) => comoQuienMigra(() => db.query(sql, parametros));
+// Cierra o vuelve a abrir el Perú para escribir. La apertura solo se anexa:
+// cerrar es una fila, y volver a abrir, otra, después de que la hora pase.
+const abrirOCerrar = (escribir) => comoQuienMigra(() => anexarApertura(db, 'PE', { leer: true, escribir }));
 const leer = async (sql, parametros = []) => (await migrar(sql, parametros)).rows;
 
 // El código de error de una acción, o null si no falla. Cada acción es su
@@ -269,17 +272,9 @@ before(async () => {
     filas: (await db.query('select pais_codigo, permite_leer, permite_escribir from comunidad.apertura order by pais_codigo, vigente_desde_en')).rows,
     peru: (await db.query(`select comunidad.permite_leer('PE') as leer, comunidad.permite_escribir('PE') as escribir`)).rows[0],
   };
-  // La comunidad del Perú, abierta para leer y escribir mientras corren las pruebas.
-  // Desde now(): más nueva que la fila de cualquier migración que abra el Perú,
-  // porque rige la más reciente. La base en memoria mide la hora en milésimas:
-  // se espera a que pase la última, para no caer en la misma y chocar por la clave.
-  for (let intento = 0; ; intento += 1) {
-    const [{ paso }] = (await db.query(`select now() > coalesce(max(vigente_desde_en), '-infinity'::timestamptz) as paso from comunidad.apertura where pais_codigo = 'PE'`)).rows;
-    if (paso) break;
-    if (intento >= 1000) throw new Error('La hora de la base no pasó la última apertura del Perú.');
-    await new Promise((listo) => { setTimeout(listo, 1); });
-  }
-  await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', now(), true, true)`);
+  // La comunidad del Perú, abierta para leer y escribir mientras corren las pruebas:
+  // más nueva que la fila de cualquier migración que abra el Perú, porque rige la más reciente.
+  await anexarApertura(db, 'PE', { leer: true, escribir: true });
   await comoLaAplicacion();
   // Doce bodegas de Arequipa de 2 a 5 y diez boticas de Lima de 1: comercio en
   // Arequipa y en Lima alcanza el mínimo de 10.
@@ -976,8 +971,6 @@ describe('publicar sin firma', () => {
     const eva = await persona('Eva');
     const sf = await publicarSinFirma(eva);
     await olvidar(eva.perfil, eva.cuenta);
-    const abrirOCerrar = (escribir) => migrar(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir)
-                                                values ('PE', clock_timestamp(), true, $1)`, [escribir]);
     await abrirOCerrar(false);
     try {
       // Sin que llegue su tanda: la anulación no espera.
@@ -1007,9 +1000,6 @@ describe('publicar sin firma', () => {
     const rosa = await persona('Rosa');
     const sf = await publicarSinFirma(rosa);
     await llegaLaTanda(sf.id);
-    // La apertura solo se anexa: cerrar es una fila, y volver a abrir, otra.
-    const abrirOCerrar = (escribir) => migrar(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir)
-                                                values ('PE', clock_timestamp(), true, $1)`, [escribir]);
     await abrirOCerrar(false);
     try {
       assert.equal(await sacarLaTanda(), 0);
