@@ -71,6 +71,12 @@ toda la web y en toda la app, porque hay un solo campo de texto.
 
 ## Skills de terceros
 
+`design-taste-frontend` da la dirección visual: el armado, las piezas, las
+sombras y el movimiento de una pantalla o un componente. Esta skill manda en
+dónde vive cada pieza (catálogo, recetas, tokens, tema del negocio) y en los
+colores, que salen siempre de la marca. La aprobó el fundador el 2-dic-2026
+(D9).
+
 Si están instaladas, `shadcn` y `uniwind` dan el detalle de cada librería.
 Cuando chocan con esta skill, manda esta. `frontend-design` no se usa aquí:
 empuja una identidad visual nueva y Coddvisor ya tiene la suya.

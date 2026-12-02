@@ -62,4 +62,5 @@ del módulo, nunca su base ni su servidor.
 2. axe sin faltas de nivel AA.
 3. El JavaScript de la pantalla de la oficina, alrededor de 300 KiB (EX-20).
 4. En la app, la tarea medida en un Android de gama baja y sin red si es la caja.
-5. El subagente `revisor-de-pantallas` la revisa contra 04.
+5. La lista final de `design-taste-frontend`: cómo se ve y cómo se mueve.
+6. El subagente `revisor-de-pantallas` la revisa contra 04.

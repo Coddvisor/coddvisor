@@ -510,14 +510,14 @@
       "licencia": "Apache-2.0 (en la skill)",
       "estrellas": 203529,
       "actualizado": "2026-12-01",
-      "estado": "en-prueba",
+      "estado": "no-usar",
       "categoria": "pantallas",
       "breve": "Diseña interfaces con una identidad visual propia y llamativa.",
       "superpone": [
         "sistema-de-diseno"
       ],
-      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador. Resultado: última en las cuatro pantallas; se recomienda no usarla (D9). Lo de antes: empuja una identidad nueva y Coddvisor ya tiene la suya.",
-      "revisada": "skills-y-agentes-2026-12-01.md"
+      "nota": "Probada a ciegas el 2-dic-2026 (bench/diseno), a pedido del fundador: última en las cuatro pantallas. El fundador decidió no usarla (D9). Además, empuja una identidad nueva y Coddvisor ya tiene la suya.",
+      "revisada": "prueba-de-diseno-2026-12-02.md"
     },
     {
       "name": "superpowers",
@@ -1063,16 +1063,17 @@
       "licencia": "MIT",
       "estrellas": 124499,
       "actualizado": "2026-11-26",
-      "estado": "en-prueba",
+      "estado": "usar-traducida",
       "categoria": "pantallas",
-      "breve": "Dirección de arte para sitios de marketing.",
+      "fase": "F0",
+      "breve": "Dirección visual de las pantallas del sistema: armado, piezas, sombras, movimiento y modo oscuro.",
       "superpone": [
         "frontend-design",
-        "impeccable"
+        "impeccable",
+        "sistema-de-diseno"
       ],
-      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador. Primera ronda: solo sus reglas. Segunda ronda, el mismo día: su kit completo (scripts, piezas y controles, revisados antes de correrlos), en las pantallas de la app y en la portada del sitio, contra la portada de hoy. Resultado: con su kit fue primera en las cuatro pantallas de la app, por encima del control; en la portada el fundador prefirió la de hoy. Tercera ronda, con los colores de la marca: primera en las cuatro pantallas, por encima del control y de su propia paleta; gustó la skill, no su paleta. Se recomienda que entre para las pantallas del sistema, traducida, con los colores de la marca, sin sus reglas de sitio y con modo oscuro (D9). Lo de antes: impone una estética propia y compara con sitios de otras empresas.",
-      "ganchos": "Al cerrar, hasta 10 minutos",
-      "revisada": "skills-de-terceros-2026-12-02.md"
+      "nota": "Aprobada por el fundador el 2-dic-2026 (D9), después de tres rondas a ciegas en bench/diseno: con su kit fue primera en las cuatro pantallas de la app, también con los colores de la marca; en la portada del sitio el fundador prefirió la de hoy. Entra traducida y recortada, solo para las pantallas del sistema (app y web): con los colores de marca/colores.css, sin sus reglas de sitio de empresa, con modo oscuro y sin el gancho que el original corre al cerrar. Las letras se deciden en D10; mientras tanto, las de la marca. No se usa para el sitio público.",
+      "revisada": "prueba-de-diseno-2026-12-02.md"
     },
     {
       "name": "accessibility",
@@ -1314,14 +1315,14 @@
       "licencia": "MIT (Edison Li); reescribe con palabras propias las reglas de un libro comercial",
       "estrellas": 599,
       "actualizado": "2026-11-16",
-      "estado": "en-prueba",
+      "estado": "referencia",
       "categoria": "pantallas",
       "breve": "Reglas de jerarquía y color sacadas de un libro comercial.",
       "superpone": [
         "frontend-design"
       ],
-      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador. Resultado: tercera, detrás del control en tres de cuatro pantallas; se recomienda no usarla para dar estética (D9). Lo de antes: escalas que compiten con los tokens; el texto es propio y no copia el libro (ATTRIBUTION.md).",
-      "revisada": "skills-de-terceros-2026-12-02.md"
+      "nota": "Probada a ciegas el 2-dic-2026 (bench/diseno), a pedido del fundador: tercera, detrás del control en tres de cuatro pantallas. No se usa para dar estética (D9). Queda abierto si su auditoría entra sola. Además, sus escalas compiten con los tokens; el texto es propio y no copia el libro (ATTRIBUTION.md).",
+      "revisada": "prueba-de-diseno-2026-12-02.md"
     }
   ]
 }

@@ -14,10 +14,12 @@ pagina web de coddvisor». Eso es la segunda ronda (sección 4).
 
 **Estado:** el fundador ya eligió, el 2-dic-2026. En la app ganó
 `design-taste-frontend` con su kit, primera en las cuatro pantallas. En la
-portada prefirió la de hoy. El resultado y la recomendación para D9 están en
+portada prefirió la de hoy. El resultado y la decisión D9 están en
 la sección 5. En la tercera ronda (sección 4.4), la misma versión con los
 colores de la marca fue primera en las cuatro pantallas: **gustó la skill, no
-su paleta.** **Falta que el fundador decida D9** (sección 5.4).
+su paleta.** El fundador aprobó D9 el 2-dic-2026 tal como se recomendó
+(sección 5.4): `design-taste-frontend` entra al set, traducida, para las
+pantallas del sistema. Queda abierta D10, las letras.
 
 La paleta y las letras de cada versión están en su `notas.md`.
 
@@ -337,9 +339,12 @@ Prefirió **la de hoy**. Sus notas, textuales:
 - **`frontend-design` quedó última en las cuatro pantallas.**
 - **`refactoring-ui` quedó detrás del control en tres de cuatro.**
 
-### 5.4 Recomendación para D9
+### 5.4 D9: qué skills de diseño se quedan
 
-Pendiente de que la apruebe el fundador.
+Aprobada por el fundador el 2-dic-2026, tal como se recomendó. Textual: «Si
+apruebo así para añadir esa skill y actualiza los documentos de Stack y de
+Set». La skill traducida está en
+`arquitectura/propuestas/set-de-desarrollo/skills/design-taste-frontend/`.
 
 - **`design-taste-frontend`: entra para las pantallas del sistema** (app y
   web). Con los colores de la marca le ganó al control en las cuatro
@@ -350,9 +355,11 @@ Pendiente de que la apruebe el fundador.
     momentos, fotos, logos de otras marcas) ni su control final como gancho;
   - con modo oscuro, que pidió el fundador y la versión del kit no tiene.
 
-  Queda una pregunta para el fundador: **las letras.** La ganadora usa Geist;
-  la marca, Space Grotesk y Space Mono. Para el sitio público no se usa: su
-  portada no gustó.
+  Queda una pregunta para el fundador, **D10: las letras.** La ganadora usa
+  Geist; la marca, Space Grotesk y Space Mono. Mientras no se decida, mandan
+  las de la marca. Se recomienda decidirlo antes de F4 con una ronda a ciegas
+  que cambie solo las letras. Para el sitio público no se usa: su portada no
+  gustó.
 - **`frontend-design`: no se usa.** Fue última en todo.
 - **`refactoring-ui`: no se usa para dar estética.** Queda abierto si su
   auditoría entra sola, como se dijo en la sección 3.
@@ -389,8 +396,9 @@ En todas, el botón «Copiar resultado» deja la elección y las notas listas pa
 pegar. Lo
 que se elige queda en el navegador de quien elige, no en el repositorio.
 
-El catálogo (`arquitectura/consultas/catalogo-skills.json`) marca las tres
-skills **«En prueba»** hasta que el fundador decida D9.
+El catálogo (`arquitectura/consultas/catalogo-skills.json`) ya anota D9:
+`design-taste-frontend` como «Usar traducida», `frontend-design` como «No
+usar» y `refactoring-ui` como «Referencia», por su auditoría.
 
 ## 6. Lo que falló o queda débil
 

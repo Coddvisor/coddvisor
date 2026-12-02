@@ -1,0 +1,252 @@
+---
+name: design-taste-frontend
+description: Da la dirección visual y de movimiento de las pantallas y los componentes del sistema de Coddvisor, en la web de oficina y en la app. Se usa al diseñar o revisar cómo se ve y cómo se mueve una pantalla o un componente (botones, tarjetas, foco, radios, espacios, íconos, casillas, pestañas, paneles y modo oscuro). No se usa para el sitio público ni para páginas de venta.
+---
+
+# design-taste-frontend
+
+Traducción adaptada de la skill del mismo nombre (taste-skill 2.5.1, licencia
+MIT). Ganó a ciegas, con los colores de la marca, en las cuatro pantallas de la
+prueba del 2-dic-2026
+(`arquitectura/research_notes/prueba-de-diseno-2026-12-02.md`). Trae lo que
+gustó: el armado, las piezas y el movimiento. De dónde viene y qué se cambió:
+`ORIGEN.md`. Los valores: `references/medidas.md`.
+
+## Quién manda
+
+1. `arquitectura/bases/` manda sobre todo.
+2. `sistema-de-diseno` manda en dónde vive cada pieza: tokens, recetas, web y app.
+3. `textos` manda en cómo habla el sistema.
+4. Esta skill da la dirección visual: cómo se ve y cómo se mueve.
+
+Si esta skill choca con una de arriba, manda la de arriba. Si la regla de
+arriba estorba, se propone el cambio como dice `06-antes-de-unir.md`.
+
+## Tres cosas fijas
+
+- **Los colores salen de `marca/colores.css` y del tema del negocio.** Nunca de
+  un reparto de paleta. Un componente pide un papel (`--boton`, `--enlace`,
+  `--tinta`), nunca un valor.
+- **Los valores no se pegan como CSS.** Cada medida se vuelve token en
+  `paquetes/tokens`, y la forma de cada pieza, receta en `ui-recetas` (skill
+  `sistema-de-diseno`). Los tiempos, las curvas y las sombras también son tokens.
+- **Claro y oscuro, siempre.** Todo componente se diseña y se revisa en los dos
+  modos. El fundador pidió modo oscuro; la versión que ganó no lo tenía.
+
+## El método
+
+**Antes de construir**, escriba en el plan, no en la pantalla:
+
+1. **La idea, en una frase.** Por ejemplo: «El cuaderno de la bodega, pasado en
+   limpio: fondo de papel, una sola tinta, un solo botón lleno y cada estado con
+   ícono y palabra».
+2. **La tarea y su única acción principal** (EX-09 y EX-10).
+3. **El patrón:** lista, documento, ficha o panel (skill `pantalla`).
+4. **Qué se mueve y para qué,** una línea por movimiento: «la marca de la
+   pestaña dice qué filtro está puesto». Un movimiento sin para qué se quita.
+
+**Al terminar, la autocrítica:** dos o tres líneas por pantalla sobre lo más
+débil, sin rodeos. Ejemplos de la prueba:
+
+- «Los botones secundarios se ven tenues: el relleno casi no se separa del fondo.»
+- «El total aparece dos veces, en el título y en el botón.»
+
+Después, la lista del final. Lo que no se arregla queda escrito en la solicitud.
+
+## Las reglas de piso
+
+- **Un solo botón lleno por vista,** el ámbar de `--boton` con su texto en
+  `--boton-texto` (EX-10). Lo demás es secundario, enlace o menú.
+- **El acento casi nunca.** Nueve de cada diez partes de la pantalla son
+  neutras: fondo, tarjetas, tinta y bordes. El ámbar, solo en el botón
+  principal. El azul de `--enlace`, solo en lo que se toca o se elige: enlaces,
+  foco, lo elegido y el texto del secundario. Si una vista se llena de azul,
+  pase secundarios a enlace o a un menú.
+- **Se resalta con peso o tamaño, no con color.** Nada de fondos de color
+  detrás de una palabra.
+- **Etiquetas de 13 px o más.** Nada visible mide menos: ni notas, ni cabeceras
+  de tabla, ni rótulos. El texto corrido, 16 px en `--tinta`. En tablas densas y
+  notas, 14. `--texto-3` es para rótulos, fechas y notas, nunca para leer de
+  corrido.
+- **Cada estado con ícono y palabra** (EX-18). «Por cobrar, venció ayer» lleva
+  su ícono además del color de error. El color solo nunca dice nada.
+- **Un solo sistema.** Un par de botones, un estilo de tarjeta, una escala de
+  radios, un grosor de línea y un aspecto de enlace.
+- **Dos cajas como máximo,** una dentro de otra. Nunca texto en una caja dentro
+  de otra caja.
+- **Los números,** con cifras del mismo ancho para que las columnas se alineen.
+  Una cifra nunca es más grande que el título de la pantalla.
+
+## Las piezas
+
+### Botones
+
+- **Principal:** relleno `--boton`, texto `--boton-texto`, 16 px a peso 500.
+- **Secundario tonal:** relleno `--boton-2`, texto `--boton-2-texto`, sin borde.
+  Es el botón «tonal» de la skill, ahora con el papel de la marca. Fue el punto
+  débil de la prueba: el hielo casi no se separa del fondo (1.06 a 1). Se lee
+  por su texto azul y su verbo. Nunca dependa del relleno para decir que algo
+  se toca.
+- **Alturas:** en la web, 48 en botones, enlaces y campos: es lo que revisa la
+  prueba de EX-18 (`04-experiencia.md`, «Lo que se revisa solo»). En el
+  teléfono, 48 en lo principal y 44 en lo demás que se toca. La versión que
+  ganó usó 44 en el menú lateral de la web y 36 en filtros, pestañas y botones
+  de tabla: eso choca con esa prueba y no entra mientras el fundador no la
+  cambie.
+- Dos botones por fila como máximo. En el teléfono, a todo el ancho.
+- Nunca un tercer estilo: ni solo borde, ni degradado, ni sombra, ni inclinado.
+- Deshabilitado: a media opacidad y quieto.
+
+### Foco
+
+- Un anillo de 2 px, separado 2 px del control, en `--enlace`. El ámbar no
+  llega a 3 a 1 sobre claro; por eso el foco es azul (celeste en oscuro).
+- Aparece entero de una vez. El foco nunca se anima.
+- Un campo con foco pone su borde en `--enlace` y suma un halo suave de 4 px.
+- Un control con foco nunca queda debajo de una barra fija: el desplazamiento
+  deja espacio para las barras de arriba y de abajo.
+
+### Tarjetas y su elevación
+
+- Relleno `--tarjeta`, borde de 1 px en `--borde`, radio grande y 24 px de
+  relleno. Sin sombra en reposo.
+- **Solo la tarjeta que lleva a otro lugar se mueve.** Con puntero: sube 2 px,
+  su borde se oscurece un paso y aparece una sombra suave. Una tarjeta sin
+  enlace no se mueve.
+- En el teléfono no hay puntero: la tarjeta que se toca se encoge un poco al
+  presionar.
+- **En oscuro** la tarjeta casi no se separa del fondo (1.09 a 1). Se separa por
+  su borde y por una luz de 1 px en el borde de arriba, como pide la skill. La
+  sombra del modo oscuro es otro token, más honda.
+
+### Radio
+
+Una escala de tres pasos: 8 en controles y botones, 12 en paneles, avisos y
+menús, y 20 en tarjetas y tablas. La casilla, 6. El tema del negocio elige el
+radio de una lista de tres (`sistema-de-diseno`, tema del negocio): la skill
+trae las tres escalas, y la suave es la de siempre.
+
+### Espacios
+
+Una sola escala: 4, 8, 12, 16, 24, 32, 48, 64, 96 y 128. Todo margen,
+separación y relleno sale de ahí. En el teléfono, 16 px a cada lado; en la web,
+32 (24 bajo 1200 px). Si una pieza pide otro valor, es un token de componente
+con nombre, nunca un número suelto.
+
+### Íconos
+
+- **Un solo juego,** de línea, con trazo de 2. La versión ganadora usó Lucide
+  (licencia ISC). El set fija cuál; nunca se mezclan dos.
+- **Tamaños:** 16 en botones chicos y notas, 20 en botones, menú y campos, 24
+  en la barra de abajo del teléfono, y 28 como máximo.
+- **Un tratamiento:** el ícono toma el color del texto que acompaña. Nunca un
+  ícono a color al lado de uno en tinta.
+- Una plataforma o un medio de pago se nombra solo para decir por dónde sale
+  algo («Recordar por WhatsApp»), con un ícono genérico del juego. Nunca su
+  logo ni un parecido: `CLAUDE.md` no deja usar logos de otras empresas.
+- Un ícono nunca se mueve solo.
+
+## El movimiento
+
+Se mueve en tres lugares y nada más: lo que responde al puntero o al dedo, lo que
+cambia de estado (una casilla, una pestaña) y lo que entra (un menú, un panel).
+Nada se mueve porque la pantalla se desplazó.
+
+| Qué | Tiempo |
+|---|---|
+| Entra el puntero | 150 ms |
+| Sale el puntero | 120 ms |
+| Presionar | 90 ms |
+| Abrir un menú o un panel | 200 ms |
+| Cerrarlo | 120 ms |
+| La marca de la pestaña | 240 ms |
+
+Una curva de salida suave para todo, y una de ida y vuelta solo para lo que
+viaja. Ninguna rebota ni se pasa de su sitio.
+
+**Las piezas que se mueven:**
+
+1. **La respuesta al presionar.** Con puntero, el botón sube 1 px al pasar. Al
+   presionar baja 1 px y se encoge a 0.985. En el teléfono, solo la presión.
+2. **La casilla que dibuja su visto.** Al marcarla, el visto aparece mientras
+   crece de 70 % a su tamaño. El relleno pasa a `--enlace`; el visto, a
+   `--tarjeta`.
+3. **La marca de la pestaña que se desliza.** Una sola marca viaja a la pestaña
+   elegida, solo con transformación. La pestaña elegida va en tinta, nunca en
+   ámbar.
+4. **La entrada de paneles.** Un menú o un panel aparece y baja 4 px hasta su
+   lugar. Se cierra más rápido de lo que abre.
+5. **El subrayado que se dibuja.** El enlace descansa sobre una línea tenue; al
+   pasar el puntero, la línea se dibuja de izquierda a derecha.
+
+**Nunca:**
+
+- animar ancho, alto, márgenes o rellenos: solo transformación y opacidad, y el
+  color al pasar el puntero;
+- aparecer al desplazarse, paralaje, carruseles, pestañas que cambian solas,
+  inclinar, brillar o parpadear;
+- un importe que cuenta hacia arriba: la cifra se muestra de una vez;
+- una espera antes de que un botón responda (EX-20: 200 ms o menos).
+
+**Con «reducir movimiento»** los colores siguen cambiando y nada sube, baja ni
+se encoge. La presión se ve como un tono más hondo, la marca de la pestaña
+salta, el visto aparece a su tamaño y el subrayado se dibuja de una vez. Igual
+en la web y en el teléfono.
+
+## En el teléfono
+
+Solo lo que React Native puede dibujar: cajas flex, bordes, radios, texto y SVG.
+
+- Ni rejilla (grid), ni desenfoque de fondo, ni mezcla de capas, ni texto con
+  degradado.
+- Nada depende del puntero. Cada respuesta va en la presión (`active:`).
+- Las mezclas de color (el tono al presionar, el tinte de lo elegido, el halo
+  del foco) no se calculan en el teléfono. Son tokens que arma
+  `paquetes/tema-negocio`, en claro y en oscuro.
+- Todo lo que se toca, 44 o más; lo principal, 48. La barra de abajo nunca tapa
+  lo último de la pantalla.
+- Se anima solo transformación y opacidad.
+
+## Las letras: pendiente de decisión (D10)
+
+La versión que ganó usó Geist, con los títulos a peso 500 y las letras juntas,
+y Geist Mono para los números de comprobante. La marca usa Space Grotesk y
+Space Mono. Está pendiente de decisión (D10). **Mientras no se decida, mandan
+las letras de la marca.** Con cualquier letra vale:
+
+- dos pesos, 400 y 500;
+- mayúscula solo al inicio de la frase, nunca rótulos en mayúsculas espaciadas;
+- la letra mono, solo para códigos y números de comprobante;
+- la familia y el espaciado de los títulos son tokens: el tema del negocio elige
+  la letra de una lista cerrada.
+
+## Cómo habla
+
+Manda `textos`. De la skill quedan cuatro hábitos que ya caben ahí:
+
+- hechos donde iría un adjetivo: nada de «fácil», «rápido» ni «sencillo» sobre
+  el sistema;
+- el botón es un verbo, con su objeto si hace falta: «Cobrar», «Recordar por
+  WhatsApp»;
+- sin signos de admiración;
+- un error o un aviso dice qué pasó y qué hacer, corto: «No hay internet. La
+  venta quedó guardada y se enviará sola».
+
+## Antes de darlo por terminado
+
+Además de lo que piden `pantalla` y `sistema-de-diseno`:
+
+- [ ] La idea está escrita en una frase, y la autocrítica, al final.
+- [ ] Un solo botón lleno por vista, y es el ámbar.
+- [ ] Nada mide menos de 13 px; el texto corrido, 16 en la tinta.
+- [ ] Cada estado lleva ícono y palabra.
+- [ ] El foco se ve a 3 a 1 en claro y en oscuro, y nunca queda tapado.
+- [ ] El borde que marca un control (campo, casilla, paso) llega a 3 a 1, o el
+      control tiene otra señal.
+- [ ] Solo la tarjeta con enlace se mueve, y solo 2 px.
+- [ ] Un solo juego de íconos, en el color del texto, y ningún logo de otra
+      empresa.
+- [ ] En la web, botones, enlaces y campos de 48.
+- [ ] Con «reducir movimiento», nada se desplaza y todo se entiende.
+- [ ] Capturas en claro y en oscuro, también con foco y al presionar.
+- [ ] Ningún valor escrito a mano: todo sale de un token.

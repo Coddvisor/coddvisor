@@ -14,7 +14,7 @@ pantallas (decisión 6) y las reglas por carpeta (decisión 4).
 |---|---|---|
 | `CLAUDE.md` | la raíz del monorepo | Lo que toda sesión lee siempre: corto |
 | `rules/` | `.claude/rules/` | Se cargan solas al tocar una carpeta: pantallas, base de datos, servidor |
-| `skills/` | `.claude/skills/` | Diez recetas que una sesión sigue cuando la tarea lo pide |
+| `skills/` | `.claude/skills/` | Diez recetas propias y una de terceros traducida, que una sesión sigue cuando la tarea lo pide |
 | `agents/` | `.claude/agents/` | Ocho subagentes: un arquitecto y siete revisores |
 
 ### Las diez skills
@@ -31,6 +31,20 @@ pantallas (decisión 6) y las reglas por carpeta (decisión 4).
 | `dinero-y-leyes` | Importes con dinero.js y leyes como datos con fecha |
 | `textos` | Cómo habla el sistema y el catálogo de textos por capas |
 | `revision-adversaria` | La revisión de cuatro ángulos con verificador, para cambios de riesgo |
+
+### Skills de terceros traducidas
+
+Van en la misma carpeta `skills/`, con su nombre original, su `ORIGEN.md`
+(repositorio, commit, licencia y qué se cambió) y el aviso de su licencia.
+Entran sin ganchos ni scripts.
+
+| Skill | Para qué | De dónde |
+|---|---|---|
+| `design-taste-frontend` | Cómo se ven y se mueven las pantallas del sistema, en la web y la app: armado, piezas, letras, sombras, movimiento y modo oscuro, con los colores de la marca | taste-skill 2.5.1 (licencia MIT), traducida y recortada. La aprobó el fundador el 2-dic-2026 (D9 de `arquitectura/research_notes/prueba-de-diseno-2026-12-02.md`) |
+
+Cuando una de estas choca con las bases o con una skill propia, manda la
+propia. No se usan `frontend-design` ni `refactoring-ui` para dar estética:
+perdieron la prueba a ciegas.
 
 ### Los ocho subagentes
 
@@ -89,3 +103,5 @@ regla que debe cumplirse siempre va en un gancho, no en una skill.
 4. Cada skill se mide con `skill-creator`: al menos tres casos antes de confiar
    en ella, con y sin la skill.
 5. Las skills de terceros se suman por fase, con versión fijada, como dice el informe.
+   `design-taste-frontend` ya está traducida y se activa con las propias en F0,
+   como `grill-me` (D7). Trabaja desde el primer componente.

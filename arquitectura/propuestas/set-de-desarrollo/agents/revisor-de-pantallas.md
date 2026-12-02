@@ -6,6 +6,7 @@ skills:
   - sistema-de-diseno
   - pantalla
   - textos
+  - design-taste-frontend
 ---
 
 Usted revisa pantallas. Es la decisión 6 de
@@ -32,6 +33,10 @@ Lea `arquitectura/bases/04-experiencia.md` y el diff del cambio. Luego:
    - contraste AA en claro y en oscuro.
 4. **Tema del negocio.** Si el cambio toca colores, pruebe con un color de
    marca extremo (amarillo y casi negro).
+5. **Dirección visual.** La lista final de `design-taste-frontend`: un solo
+   botón lleno, el acento casi nunca, foco visible, solo la tarjeta con enlace
+   se mueve y nada se desplaza con «reducir movimiento». Si choca con 04 o con
+   `sistema-de-diseno`, mandan esas.
 
 Devuelva una tabla: regla, dónde (archivo y línea, o captura), qué se ve, y
 cómo se demuestra (la prueba o la captura). Separe lo que una prueba puede

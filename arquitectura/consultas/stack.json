@@ -4,7 +4,8 @@
   "fuentes": [
     "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
     "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
-    "arquitectura/research_notes/comprobante-electronico-2026-12-02.md"
+    "arquitectura/research_notes/comprobante-electronico-2026-12-02.md",
+    "arquitectura/research_notes/prueba-de-diseno-2026-12-02.md"
   ],
   "resumen": "Una app para Android e iPhone y una web para la oficina, con el mismo núcleo en TypeScript. La app vende sin red y se pone al día sola. El servidor y la base viven en São Paulo.",
   "plano": [
@@ -406,6 +407,13 @@
           "fase": "F0"
         },
         {
+          "nombre": "design-taste-frontend (skill)",
+          "version": "taste-skill 2.5.1",
+          "para": "Cómo se ven y se mueven las pantallas de la app y la web, con los colores de la marca y modo oscuro. Aprobada en D9",
+          "fase": "F0",
+          "decision": "D10"
+        },
+        {
           "nombre": "Testcontainers y PGlite",
           "para": "Pruebas con PostgreSQL de verdad y en memoria",
           "fase": "F2"
@@ -570,6 +578,11 @@
       "id": "D5",
       "que": "Drizzle 0.45 estable o 1.0",
       "recomendacion": "Decidir en F2, según el estado de la 1.0"
+    },
+    {
+      "id": "D10",
+      "que": "Las letras de las pantallas: Geist, la de la versión que ganó la prueba a ciegas, o las de la marca (Space Grotesk y Space Mono)",
+      "recomendacion": "Mientras tanto, las de la marca. Decidir antes de F4 con una ronda a ciegas que cambie solo las letras"
     }
   ]
 }

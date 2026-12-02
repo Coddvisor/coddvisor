@@ -49,6 +49,7 @@ modulos/       un paquete por módulo: contratos, dominio, base, servidor, regis
 | Un módulo nuevo o sus fronteras | `modulo` |
 | Un componente o un token | `sistema-de-diseno` |
 | Una pantalla, una ruta de la web o de la app | `pantalla` |
+| Cómo se ve y se mueve una pantalla o un componente | `design-taste-frontend`, junto con `sistema-de-diseno` |
 | Algo que el negocio debe poder cambiar | `personalizacion` |
 | Una tabla, una migración, una política | `base-de-datos` |
 | Lo que baja al teléfono o sube sin red | `sin-conexion` |

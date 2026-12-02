@@ -39,6 +39,10 @@ function encabezado(texto) {
 
 const primeraFrase = (t = '') => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
 
+// Una skill de terceros ya traída al repositorio (tal cual o traducida) conserva su ficha
+// de candidata, con su origen y su licencia, y suma dónde está.
+const candidataPorNombre = new Map(catalogo.candidatas.map((c) => [c.name, c]));
+
 const delRepositorio = [];
 for (const lugar of LUGARES) {
   const dir = join(RAIZ, lugar.carpeta);
@@ -50,6 +54,11 @@ for (const lugar of LUGARES) {
     if (!archivo || !existsSync(archivo)) continue;
     const enc = encabezado(readFileSync(archivo, 'utf8'));
     const name = enc.name || (lugar.archivo ? entrada.name : basename(entrada.name, '.md'));
+    const deTerceros = candidataPorNombre.get(name);
+    if (deTerceros) {
+      deTerceros.archivo = ruta(archivo);
+      continue;
+    }
     const ficha = catalogo.fichas[name];
     delRepositorio.push({
       name,
@@ -133,7 +142,7 @@ const tarjeta = (s) => {
   const origen =
     s.origen === 'Propia'
       ? `<span class="origen">Propia${s.tipo === 'subagente' ? ', subagente' : ''}</span><code class="arch">${esc(s.archivo)}</code>`
-      : `<span class="origen"><a href="https://github.com/${esc(s.origen)}" rel="noopener">${esc(s.origen)}</a></span><span class="meta">★ ${miles(s.estrellas)}  |  ${esc(s.licencia)}  |  cambio: ${esc(fecha(s.actualizado))}</span>`;
+      : `<span class="origen"><a href="https://github.com/${esc(s.origen)}" rel="noopener">${esc(s.origen)}</a></span><span class="meta">★ ${miles(s.estrellas)}  |  ${esc(s.licencia)}  |  cambio: ${esc(fecha(s.actualizado))}</span>${s.archivo ? `<code class="arch">${esc(s.archivo)}</code>` : ''}`;
   return `<article class="tarjeta est-borde-${s.estado}" id="${ancla(s.name)}" data-estado="${s.estado}" data-categoria="${s.categoria}" data-texto="${esc(`${s.name} ${s.breve} ${s.nota ?? ''} ${s.origen}`.toLowerCase())}">
   <div class="arriba"><h3><code>${esc(s.name)}</code></h3><span class="est est-${s.estado}" title="${esc(est.para)}">${esc(est.nombre)}</span></div>
   <div class="fuente">${origen}</div>
