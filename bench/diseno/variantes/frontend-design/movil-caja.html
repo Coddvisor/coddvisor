@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coddvisor | Vender</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Londrina+Solid:wght@400;900&display=swap" rel="stylesheet">
+<style>
+/* Variante guiada por la skill frontend-design (prueba de diseño, 2-dic-2026).
+   Idea: la venta se escribe en una hoja de cuaderno sobre la mesa del
+   mostrador; la acción principal es la cartulina fosforescente de la pared.
+   Solo lo que React Native puede dibujar: flexbox, bordes, radios, texto, SVG. */
+:root {
+  /* Paleta */
+  --hoja: #FFFFFF;
+  --mesa: #EAF0F8;
+  --tinta: #1A2C8C;
+  --tinta-suave: #E3EAF6;
+  --lapiz: #4B5680;
+  --renglon: #B8CBE8;
+  --renglon-fuerte: #7085B2;
+  --margen: #C42B23;
+  --cartulina: #F5E93A;
+  --cartulina-hundida: #E6D825;
+  --verde: #17693A;
+  --ambar: #8A5300;
+
+  /* Letras */
+  --letra-plumon: "Londrina Solid", "Arial Black", sans-serif;
+  --letra-texto: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --t-14: 14px;
+  --t-15: 15px;
+  --t-16: 16px;
+  --t-18: 18px;
+  --t-21: 21px;
+  --t-24: 24px;
+  --t-36: 36px;
+  --t-cartel: 28px;
+
+  /* Espacios */
+  --e-05: 2px;
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 20px;
+  --e-6: 24px;
+
+  /* Radios, bordes y medidas táctiles (sin sombras: la hoja es plana) */
+  --r-control: 8px;
+  --r-cartulina: 3px;
+  --r-redondo: 999px;
+  --borde: 1px;
+  --borde-grueso: 2px;
+  --toque: 44px;
+  --toque-principal: 56px;
+  --foco: 3px solid var(--tinta);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--mesa);
+  color: var(--tinta);
+  font-family: var(--letra-texto);
+  font-size: var(--t-16);
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: var(--foco); outline-offset: 2px; }
+.ico {
+  width: 24px; height: 24px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.ico-chico { width: 18px; height: 18px; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Pantalla: una columna que llena el teléfono */
+.pantalla {
+  display: flex; flex-direction: column;
+  height: 100vh; min-height: 640px;
+  max-width: 480px; margin: 0 auto;
+  background: var(--mesa);
+}
+
+/* Cabecera */
+.cabecera {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+  padding: var(--e-2) var(--e-4) var(--e-2);
+}
+.cabecera-titulo { margin: 0; font-size: var(--t-24); font-weight: 700; letter-spacing: -0.01em; }
+.cabecera-datos { display: flex; flex-direction: column; align-items: flex-end; }
+.cabecera-caja { margin: 0; font-size: var(--t-14); color: var(--lapiz); }
+.guardado {
+  display: flex; flex-direction: row; align-items: center; gap: var(--e-1);
+  margin: 0; font-size: var(--t-14); color: var(--verde); font-weight: 500;
+}
+
+/* Búsqueda */
+.buscar { display: flex; flex-direction: row; gap: var(--e-2); padding: var(--e-1) var(--e-4) var(--e-3); }
+.buscar-campo {
+  flex: 1; display: flex; flex-direction: row; align-items: center; gap: var(--e-2);
+  min-height: 48px; padding: 0 var(--e-3);
+  background: var(--hoja); border: var(--borde) solid var(--renglon-fuerte); border-radius: var(--r-control);
+}
+.buscar-campo:focus-within { outline: var(--foco); outline-offset: 2px; }
+.buscar-entrada { flex: 1; min-width: 0; border: 0; background: transparent; font-size: var(--t-16); outline: none; }
+.buscar-entrada::placeholder { color: var(--lapiz); opacity: 1; }
+.boton-escanear {
+  width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+  background: var(--hoja); border: var(--borde-grueso) solid var(--tinta); border-radius: var(--r-control);
+}
+
+/* Frecuentes */
+.bloque-titulo { margin: 0; font-size: var(--t-18); font-weight: 700; }
+.frecuentes { padding: 0 var(--e-4) var(--e-3); }
+.frecuentes-cabeza { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin-bottom: var(--e-2); }
+.frecuentes-pista { margin: 0; font-size: var(--t-14); color: var(--lapiz); }
+.frecuentes-lista { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--e-2); }
+.frecuente {
+  width: calc((100% - 2 * var(--e-2)) / 3);
+  min-height: 64px; padding: var(--e-2) var(--e-2) var(--e-2) var(--e-3);
+  display: flex; flex-direction: row; align-items: center; text-align: left;
+  background: var(--hoja); border: var(--borde) solid var(--renglon-fuerte); border-radius: var(--r-control);
+  font-size: var(--t-15); line-height: 1.15; font-weight: 500;
+}
+.frecuente:active { background: var(--tinta-suave); }
+
+/* La venta: la hoja rayada */
+.venta {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background: var(--hoja); border-top: var(--borde-grueso) solid var(--renglon);
+}
+.venta-cabeza {
+  display: flex; flex-direction: row; align-items: baseline; justify-content: space-between;
+  padding: var(--e-3) var(--e-4) var(--e-2);
+  border-bottom: var(--borde) solid var(--renglon);
+}
+.venta-lineas { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0 0 var(--e-2); }
+.linea {
+  display: flex; flex-direction: row; align-items: center; gap: var(--e-2);
+  padding: var(--e-2) var(--e-4);
+  border-bottom: var(--borde) solid var(--renglon);
+}
+.linea-producto { flex: 1; min-width: 0; }
+.linea-nombre { margin: 0; font-size: var(--t-16); font-weight: 700; line-height: 1.2; }
+.linea-unidad { margin: var(--e-05) 0 0; font-size: var(--t-14); color: var(--lapiz); }
+.cantidad { display: flex; flex-direction: row; align-items: center; }
+.cantidad-boton {
+  width: var(--toque); height: var(--toque);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--hoja); border: var(--borde) solid var(--renglon-fuerte); border-radius: var(--r-control);
+}
+.cantidad-boton:active { background: var(--tinta-suave); }
+.cantidad-numero {
+  width: 32px; text-align: center; font-size: var(--t-18); font-weight: 700;
+}
+.linea-importe {
+  width: 64px; margin: 0; text-align: right; font-weight: 700; white-space: nowrap;
+}
+
+/* Pie: la suma de la hoja y la cartulina */
+.pie { padding: 0 var(--e-4) var(--e-3); background: var(--hoja); }
+.suma {
+  display: flex; flex-direction: row; align-items: baseline; justify-content: space-between;
+  padding: var(--e-2) 0 var(--e-1); margin-bottom: var(--e-2);
+  border-top: var(--borde-grueso) solid var(--tinta);
+}
+.suma-cuenta { margin: 0; font-size: var(--t-14); color: var(--lapiz); }
+.suma-total { margin: 0; font-size: var(--t-18); font-weight: 700; }
+.cartulina {
+  width: 100%; min-height: var(--toque-principal);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cartulina); color: var(--tinta);
+  border: var(--borde-grueso) solid var(--tinta); border-radius: var(--r-cartulina);
+  font-family: var(--letra-plumon); font-weight: 400; font-size: var(--t-cartel); line-height: 1;
+  letter-spacing: 0.01em;
+}
+.cartulina:active { background: var(--cartulina-hundida); transform: translateY(1px); }
+
+/* Barra de la app */
+.barra {
+  display: flex; flex-direction: row;
+  background: var(--hoja); border-top: var(--borde) solid var(--renglon);
+  padding: var(--e-1) var(--e-2) var(--e-2);
+}
+.barra-item {
+  flex: 1; min-height: 56px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-05);
+  color: var(--lapiz); text-decoration: none; font-size: var(--t-14);
+  border-radius: var(--r-control);
+}
+.barra-icono { display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: var(--r-redondo); }
+.barra-item[aria-current="page"] { color: var(--tinta); font-weight: 700; }
+.barra-item[aria-current="page"] .barra-icono { background: var(--tinta); color: var(--hoja); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cartulina:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<!-- Íconos: Lucide (licencia ISC), copiados como SVG en línea. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-escanear" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-quitar" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-vender" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-ventas" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></symbol>
+</svg>
+
+<div class="pantalla">
+  <header class="cabecera">
+    <h1 class="cabecera-titulo">Vender</h1>
+    <div class="cabecera-datos">
+      <p class="cabecera-caja">Caja 1</p>
+      <p class="guardado"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-ok"/></svg>Guardado en este teléfono</p>
+    </div>
+  </header>
+
+  <form class="buscar" role="search" onsubmit="return false">
+    <label class="buscar-campo">
+      <svg class="ico" aria-hidden="true"><use href="#i-buscar"/></svg>
+      <span class="oculto">Buscar o escanear producto</span>
+      <input class="buscar-entrada" type="search" placeholder="Buscar o escanear producto">
+    </label>
+    <button class="boton-escanear" type="button" aria-label="Escanear código de barras">
+      <svg class="ico" aria-hidden="true"><use href="#i-escanear"/></svg>
+    </button>
+  </form>
+
+  <section class="frecuentes" aria-labelledby="t-frecuentes">
+    <div class="frecuentes-cabeza">
+      <h2 class="bloque-titulo" id="t-frecuentes">Frecuentes</h2>
+      <p class="frecuentes-pista">Toque para agregar</p>
+    </div>
+    <div class="frecuentes-lista">
+      <button class="frecuente" type="button">Pan francés (unidad)</button>
+      <button class="frecuente" type="button">Leche evaporada 400&nbsp;g</button>
+      <button class="frecuente" type="button">Arroz extra 5&nbsp;kg</button>
+      <button class="frecuente" type="button">Aceite vegetal&nbsp;1&nbsp;L</button>
+      <button class="frecuente" type="button">Gaseosa 1.5&nbsp;L</button>
+      <button class="frecuente" type="button">Huevos x&nbsp;15</button>
+    </div>
+  </section>
+
+  <section class="venta" aria-labelledby="t-venta">
+    <div class="venta-cabeza">
+      <h2 class="bloque-titulo" id="t-venta">En esta venta</h2>
+    </div>
+    <ul class="venta-lineas">
+      <li class="linea">
+        <div class="linea-producto">
+          <p class="linea-nombre">Arroz extra 5&nbsp;kg</p>
+          <p class="linea-unidad">S/ 21.90 cada uno</p>
+        </div>
+        <div class="cantidad">
+          <button class="cantidad-boton" type="button" aria-label="Quitar arroz de la venta"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-quitar"/></svg></button>
+          <span class="cantidad-numero">1</span>
+          <button class="cantidad-boton" type="button" aria-label="Agregar uno más"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        </div>
+        <p class="linea-importe">S/ 21.90</p>
+      </li>
+      <li class="linea">
+        <div class="linea-producto">
+          <p class="linea-nombre">Aceite vegetal&nbsp;1&nbsp;L</p>
+          <p class="linea-unidad">S/ 9.50 cada uno</p>
+        </div>
+        <div class="cantidad">
+          <button class="cantidad-boton" type="button" aria-label="Quitar uno"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-menos"/></svg></button>
+          <span class="cantidad-numero">2</span>
+          <button class="cantidad-boton" type="button" aria-label="Agregar uno más"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        </div>
+        <p class="linea-importe">S/ 19.00</p>
+      </li>
+      <li class="linea">
+        <div class="linea-producto">
+          <p class="linea-nombre">Leche evaporada 400&nbsp;g</p>
+          <p class="linea-unidad">S/ 3.80 cada uno</p>
+        </div>
+        <div class="cantidad">
+          <button class="cantidad-boton" type="button" aria-label="Quitar uno"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-menos"/></svg></button>
+          <span class="cantidad-numero">3</span>
+          <button class="cantidad-boton" type="button" aria-label="Agregar uno más"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        </div>
+        <p class="linea-importe">S/ 11.40</p>
+      </li>
+      <li class="linea">
+        <div class="linea-producto">
+          <p class="linea-nombre">Pan francés (unidad)</p>
+          <p class="linea-unidad">S/ 0.30 cada uno</p>
+        </div>
+        <div class="cantidad">
+          <button class="cantidad-boton" type="button" aria-label="Quitar uno"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-menos"/></svg></button>
+          <span class="cantidad-numero">10</span>
+          <button class="cantidad-boton" type="button" aria-label="Agregar uno más"><svg class="ico ico-chico" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        </div>
+        <p class="linea-importe">S/ 3.00</p>
+      </li>
+    </ul>
+    <div class="pie">
+      <div class="suma">
+        <p class="suma-cuenta">16 productos</p>
+        <p class="suma-total">Total S/ 55.30</p>
+      </div>
+      <button class="cartulina" type="button">Cobrar S/ 55.30</button>
+    </div>
+  </section>
+
+  <nav class="barra" aria-label="Menú de la app">
+    <a class="barra-item" href="#"><span class="barra-icono"><svg class="ico" aria-hidden="true"><use href="#i-inicio"/></svg></span>Inicio</a>
+    <a class="barra-item" href="#" aria-current="page"><span class="barra-icono"><svg class="ico" aria-hidden="true"><use href="#i-vender"/></svg></span>Vender</a>
+    <a class="barra-item" href="#"><span class="barra-icono"><svg class="ico" aria-hidden="true"><use href="#i-ventas"/></svg></span>Ventas</a>
+    <a class="barra-item" href="#"><span class="barra-icono"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span>Más</a>
+  </nav>
+</div>
+</body>
+</html>

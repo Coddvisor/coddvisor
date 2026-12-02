@@ -99,6 +99,11 @@
       "para": "De terceros: se toma la idea con cambios de fondo"
     },
     {
+      "id": "en-prueba",
+      "nombre": "En prueba",
+      "para": "De terceros: se está probando antes de decidir; la decisión es del fundador"
+    },
+    {
       "id": "referencia",
       "nombre": "Solo referencia",
       "para": "Se lee para aprender; no se trae"
@@ -505,13 +510,13 @@
       "licencia": "Apache-2.0 (en la skill)",
       "estrellas": 203529,
       "actualizado": "2026-12-01",
-      "estado": "no-usar",
+      "estado": "en-prueba",
       "categoria": "pantallas",
       "breve": "Diseña interfaces con una identidad visual propia y llamativa.",
       "superpone": [
         "sistema-de-diseno"
       ],
-      "nota": "Empuja una identidad nueva y Coddvisor ya tiene la suya.",
+      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador. Lo de antes: empuja una identidad nueva y Coddvisor ya tiene la suya.",
       "revisada": "skills-y-agentes-2026-12-01.md"
     },
     {
@@ -1058,14 +1063,14 @@
       "licencia": "MIT",
       "estrellas": 124499,
       "actualizado": "2026-11-26",
-      "estado": "no-usar",
+      "estado": "en-prueba",
       "categoria": "pantallas",
       "breve": "Dirección de arte para sitios de marketing.",
       "superpone": [
         "frontend-design",
         "impeccable"
       ],
-      "nota": "Impone una estética propia y compara con sitios de otras empresas.",
+      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador; se prueban sus reglas sin correr sus scripts. Lo de antes: impone una estética propia y compara con sitios de otras empresas.",
       "ganchos": "Al cerrar, hasta 10 minutos",
       "revisada": "skills-de-terceros-2026-12-02.md"
     },
@@ -1306,16 +1311,16 @@
     {
       "name": "refactoring-ui",
       "origen": "edisonmbli/refactoring-ui-skill",
-      "licencia": "sin licencia clara",
+      "licencia": "MIT (Edison Li); reescribe con palabras propias las reglas de un libro comercial",
       "estrellas": 599,
       "actualizado": "2026-11-16",
-      "estado": "no-usar",
+      "estado": "en-prueba",
       "categoria": "pantallas",
       "breve": "Reglas de jerarquía y color sacadas de un libro comercial.",
       "superpone": [
         "frontend-design"
       ],
-      "nota": "Riesgo de derechos de autor y escalas que compiten con los tokens.",
+      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador. Lo de antes: escalas que compiten con los tokens; el texto es propio y no copia el libro (ATTRIBUTION.md).",
       "revisada": "skills-de-terceros-2026-12-02.md"
     }
   ]

@@ -137,7 +137,7 @@ del repositorio.
 | Skills dentro de los paquetes de TanStack (TanStack Intent) | TanStack, MIT | **Esperar**: Intent está en alfa y el contenido puede cambiar al actualizar dependencias | F5 |
 | `playwright-cli` (microsoft) | Microsoft, Apache-2.0 | **Usar** para pruebas de punta a punta en la web | F5 |
 | `sentry` (marketplace oficial) | Sentry, MIT | **Usar** al configurar Sentry | F2 |
-| `frontend-design` | Anthropic | **No usar.** Empuja una identidad visual nueva y Coddvisor ya tiene la suya | — |
+| `frontend-design` | Anthropic | **En prueba** desde el 2-dic-2026 (`prueba-de-diseno-2026-12-02.md`). Antes decía: no usar, porque empuja una identidad visual nueva y Coddvisor ya tiene la suya | — |
 | `obra/superpowers` | Comunidad, MIT | **Referencia.** Buen método (planes, pruebas primero, verificar antes de terminar), pero su gancho se mete en cada sesión. Sus ideas ya están en `CLAUDE.md` y en desarrollo aumentado | — |
 | `wshobson/agents` y listas «awesome» | Comunidad | **Referencia**: calidad desigual, ganchos en cada herramienta | — |
 | Copias en directorios (skills.sh, tessl y otros) | Terceros | **No**: siempre el repositorio del proveedor | — |

@@ -303,6 +303,8 @@ hig-doctor, 162 estrellas) y copias en directorios. No se revisaron a fondo.
   como «el líder de diseño de un estudio cuyos clientes pagan por un punto de
   vista». Es lo que hizo descartar `frontend-design`: Coddvisor ya tiene su
   marca (cobalto, ámbar, el gato) y la vara de 04, que manda cuando choca.
+  Ese descarte está en revisión desde el 2-dic-2026: ver
+  `prueba-de-diseno-2026-12-02.md`.
 - **Solo para la app de iPhone, desde F4.** 04 diseña para un Android modesto,
   y la propia skill dice que a una app de Android solo le aplican los
   principios generales. Sus reglas de accesibilidad (texto que crece,
@@ -409,13 +411,19 @@ Cada una tiene su ficha en «Consultar Skills». Aquí van las que más importan
   del repositorio.
 - `verification-loop` (ECC): `npm run verificar` ya lo cubre, y el plugin
   trae decenas de ganchos.
-- `design-taste-frontend` e `impeccable`: empujan una identidad visual propia.
-  `impeccable` además baja un programa a tu carpeta personal.
-- `refactoring-ui`: deriva de un libro comercial, con licencia poco clara.
+- `impeccable`: empuja una identidad visual propia y además baja un programa a
+  tu carpeta personal.
 - `react-native-vision-camera` (margelo): buena, pero el repositorio no tiene
   licencia; solo se puede leer.
 - `review` (gstack) y `security-guidance`: corren scripts o llamadas de pago en
   cada turno.
+
+**En prueba desde el 2-dic-2026:** `frontend-design`, `design-taste-frontend`
+y `refactoring-ui`. El fundador pidió no descartarlas tan rápido y probar si su
+estética gusta más que la actual. La prueba y sus mediciones están en
+`prueba-de-diseno-2026-12-02.md`. Ahí también se corrigió un dato: la licencia
+de `refactoring-ui` es MIT, y su texto no copia el libro del que salen sus
+reglas.
 
 **Hallazgos que no hace falta volver a buscar:**
 - No hay skills oficiales para usar Drizzle, Tailwind, React Hook Form ni

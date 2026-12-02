@@ -22,6 +22,7 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 | `herramientas/openapi-rpc.ts` | Una ruta de Hono con Zod que da a la vez el documento OpenAPI (la descripción estándar de una API), la validación y el cliente tipado, sin generar código. Se revisa con TypeScript 7 |
 | `base/negocio-activo.mjs` | PostgreSQL 17 (PGlite 0.4.6, como Supabase) frente a 18 (PGlite 0.5.17): el negocio activo con `set_config` y `nullif`, `uuidv7()` y `WITHOUT OVERLAPS`, `numeric` con `Infinity` y `NaN`, y que el superusuario se salta la seguridad por fila forzada. Lo usa `arquitectura/research_notes/skills-y-agentes-2026-12-01.md` |
 | `comprobante/valor-resumen.mjs` | Si la caja, sin red y sin la llave, calcula el «valor resumen» del QR de la boleta: 100 boletas con una plantilla canónica y SHA-1, firmadas después con xml-crypto; qué cambios de un intermediario rompen el resumen, y el tamaño del QR. Se corre con `node comprobante/valor-resumen.mjs`. Lo usa `arquitectura/research_notes/comprobante-electronico-2026-12-02.md` |
+| `diseno/` | La prueba de diseño a ciegas del 2-dic-2026: el encargo y los datos ficticios, cuatro versiones de cuatro pantallas (una con el estilo actual y tres con skills de diseño de terceros), `medir.mjs` (contraste y tamaños con axe-core, peso y velocidad con la CPU frenada) y `armar-comparacion.mjs`, que arma `comparar.html`. Lo usa `arquitectura/research_notes/prueba-de-diseno-2026-12-02.md` |
 | `resumir.mjs` | Arma las tablas del informe a partir de `resultados/` |
 | `resultados/` | Lo que salió el 30-nov-2026, en JSON (formato de datos en texto) |
 
@@ -122,6 +123,21 @@ La prueba de la base del 1-dic-2026 (escribe `resultados/base.json`):
 ```bash
 node base/negocio-activo.mjs
 ```
+
+La prueba de diseño del 2-dic-2026 (escribe `diseno/resultados/medicion.json` y
+después `diseno/comparar.html`). Usa Playwright y axe-core de `package.json`, y
+el Chromium de la caché de Playwright; con otro, se pasa en `CHROMIUM=`:
+
+```bash
+node diseno/medir.mjs --rep=3
+```
+
+```bash
+node diseno/armar-comparacion.mjs
+```
+
+`comparar.html` se abre en el navegador. Lo que la persona ordena queda en su
+navegador; «Copiar resultado» lo deja listo para pegar.
 
 ## Límites
 

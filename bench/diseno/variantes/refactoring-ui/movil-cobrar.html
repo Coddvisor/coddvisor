@@ -1,0 +1,442 @@
+<!doctype html>
+<!--
+  BRIEF DE RESTRICCIONES (Workflow B de la skill refactoring-ui, pasos 1 a 6)
+  Pantalla: cobrar la venta en el teléfono, sin internet (375 x 812, no se rompe en 360).
+
+  Paso 0. HTML plano, sin Tailwind ni librería de componentes, sin tokens previos.
+  Modo oscuro: sí. Solo lo que React Native dibuja: flexbox (sin grid), bordes,
+  radios, sombras simples, texto y SVG. Sin pseudo-elementos, sin hover, sin calc().
+
+  1. Función primero (§1.1): cobrar S/ 55.30 y saber cuánto vuelto dar.
+  3. Jerarquía (§2.1, §2.8):
+     Primario   : botón «Confirmar cobro» (ÚNICA acción primaria); el total a cobrar.
+     Secundario : medio de pago, monto recibido, VUELTO (el dato que la dueña
+                  tiene que entregar), boleta o factura.
+     Terciario  : aviso sin internet (informa, no asusta: tinte claro, no bloque
+                  oscuro, §5.6.1), DNI o RUC opcional, «Volver a la venta» (enlace).
+     Acciones   : 1 primaria (Confirmar cobro); elecciones como tarjetas
+                  seleccionables (§8.6) con borde, ícono de check y texto; la
+                  vuelta atrás como enlace (terciaria).
+  4. Espacio: escala 4/8/12/16/24. Etiqueta a control 8; entre grupos 24 (§3.6).
+  5. Texto: 14 / 16 / 18 / 20 / 24 / 36. Dos pesos: 400 y 600. Cifras con
+     números tabulares. Etiqueta débil, dato fuerte (§2.5.3).
+  6. Color después: verde solo para la acción y lo elegido; azul de información
+     para el aviso (rampa propia, texto del mismo tono que el fondo, §2.3).
+     Lo elegido nunca depende solo del color: borde de 2 px, check y peso (§5.7).
+  Valores: ver :root. Ningún componente usa un hex: solo variables semánticas.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Coddvisor | Cobrar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* ===== Primitivos de color: generate_palette.py (§5.3.3, §5.4, §5.4.2) ===== */
+  --color-white: #ffffff;
+  --color-primary-50: #f6fffe;  --color-primary-100: #ebfffd; --color-primary-200: #a7f4ec;
+  --color-primary-300: #6ddeca; --color-primary-400: #37c5a1; --color-primary-500: #1f8e69;
+  --color-primary-600: #187c51; --color-primary-700: #11693b; --color-primary-800: #0a562a;
+  --color-primary-900: #05431f; --color-primary-950: #002710;
+  --color-neutral-50: #f7fcfe;  --color-neutral-100: #f0f6fa; --color-neutral-200: #cedae1;
+  --color-neutral-300: #afbdc6; --color-neutral-400: #8f9caa; --color-neutral-500: #707a8f;
+  --color-neutral-600: #5b6377; --color-neutral-700: #464c5f; --color-neutral-800: #323548;
+  --color-neutral-900: #1d1f2f; --color-neutral-950: #0e0f1c;
+  --color-danger-100: #ffebf1;  --color-danger-200: #ffadc7;  --color-danger-300: #f27da2;
+  --color-danger-400: #e34f79;  --color-danger-500: #ce2732;  --color-danger-600: #b01c24;
+  --color-danger-700: #921217;  --color-danger-800: #72080c;  --color-danger-900: #520002;
+  --color-warning-100: #fffdeb; --color-warning-200: #fff5ad; --color-warning-300: #ffe370;
+  --color-warning-400: #fbc437; --color-warning-500: #e9980c; --color-warning-600: #c86b04;
+  --color-warning-700: #a34500; --color-warning-800: #7a2f00; --color-warning-900: #521f00;
+  --color-info-100: #ebf9ff;    --color-info-200: #abe7ff;    --color-info-300: #78cff2;
+  --color-info-400: #48a3e2;    --color-info-500: #2370c7;    --color-info-600: #1952ab;
+  --color-info-700: #10378f;    --color-info-800: #072071;    --color-info-900: #001252;
+
+  /* ===== Letra (§4.1.1d, §2.2.b, §4.5, §4.8) ===== */
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --text-xs: 12px; --text-sm: 14px; --text-base: 16px; --text-lg: 18px; --text-xl: 20px;
+  --text-2xl: 24px; --text-3xl: 30px; --text-4xl: 36px; --text-5xl: 48px;
+  --weight-normal: 400; --weight-strong: 600;
+  --leading-none: 1; --leading-tight: 1.25; --leading-normal: 1.5;
+  --tracking-tight: -0.02em; --tracking-wide: 0.06em;
+
+  /* ===== Espacio (§3.2.2) ===== */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --space-8: 32px; --space-12: 48px; --space-16: 64px; --space-24: 96px;
+
+  /* ===== Tamaños (alto y ancho, §1.5.3) ===== */
+  --size-icon-sm: 16px; --size-icon: 20px; --size-icon-lg: 24px;
+  --size-target-min: 24px; --size-control: 40px; --size-touch: 44px;
+  --size-touch-lg: 48px; --size-cta: 56px; --size-app-max: 480px;
+
+  /* ===== Radio (§1.4.3: pequeño, el mismo en todo) ===== */
+  --radius-sm: 4px; --radius: 8px; --radius-full: 9999px;
+
+  /* ===== Grosor de borde (§1.5.3, §2.7.2) ===== */
+  --border-1: 1px; --border-2: 2px; --border-4: 4px;
+  --focus-offset: 2px; --underline-offset: 3px; /* separación del anillo de foco y del subrayado */
+
+  /* ===== Elevación: cinco niveles del libro (§6.2.1) ===== */
+  --shadow-1: 0 1px 3px hsla(0, 0%, 0%, .2);
+  --shadow-2: 0 4px 6px hsla(0, 0%, 0%, .2);
+  --shadow-3: 0 5px 15px hsla(0, 0%, 0%, .2);
+  --shadow-4: 0 10px 24px hsla(0, 0%, 0%, .2);
+  --shadow-5: 0 15px 35px hsla(0, 0%, 0%, .2);
+  --shadow-inner: inset 0 2px 4px hsla(0, 0%, 0%, .06);
+
+  /* ===== Opacidad y movimiento (§1.5.3; movimiento: fuera del libro) ===== */
+  --opacity-disabled: .5;
+  --duration-fast: 150ms;
+
+  /* ===== Semánticos: los componentes solo usan estos (cap. 15) ===== */
+  --color-surface: var(--color-neutral-100);
+  --color-surface-raised: var(--color-white);
+  --color-surface-sunken: var(--color-neutral-50);
+  --color-text: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-700);
+  --color-text-muted: var(--color-neutral-600);
+  --color-icon: var(--color-neutral-500);
+  --color-border: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-400);
+  --color-border-inset-top: var(--color-neutral-500);
+  --color-action: var(--color-primary-600);
+  --color-action-hover: var(--color-primary-700);
+  --color-action-text: var(--color-white);
+  --color-action-highlight: var(--color-primary-500);
+  --color-action-subtle: var(--color-primary-100);
+  --color-action-subtle-text: var(--color-primary-800);
+  --color-link: var(--color-primary-700);
+  --color-focus: var(--color-info-500);
+  --color-info-surface: var(--color-info-100);
+  --color-info-border: var(--color-info-500);
+  --color-info-strong: var(--color-info-800);
+  --color-info-body: var(--color-info-700);
+  --color-info-icon: var(--color-info-600);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: var(--color-neutral-950);
+    --color-surface-raised: var(--color-neutral-900);
+    --color-surface-sunken: var(--color-neutral-950);
+    --color-text: var(--color-neutral-100);
+    --color-text-secondary: var(--color-neutral-300);
+    --color-text-muted: var(--color-neutral-400);
+    --color-icon: var(--color-neutral-500); /* más suave que el texto tenue (§2.7.1) */
+    --color-border: var(--color-neutral-800);
+    --color-border-strong: var(--color-neutral-600);
+    --color-border-inset-top: var(--color-neutral-700);
+    --color-action: var(--color-primary-400);
+    --color-action-hover: var(--color-primary-300);
+    --color-action-text: var(--color-primary-950);
+    --color-action-highlight: var(--color-primary-300);
+    --color-action-subtle: var(--color-primary-950);
+    --color-action-subtle-text: var(--color-primary-200);
+    --color-link: var(--color-primary-300);
+    --color-focus: var(--color-info-300);
+    --color-info-surface: var(--color-neutral-900); /* un bloque azul saturado pesaría demasiado (§5.6.1) */
+    --color-info-border: var(--color-info-400);
+    --color-info-strong: var(--color-info-100);
+    --color-info-body: var(--color-info-200);
+    --color-info-icon: var(--color-info-300);
+  }
+}
+
+/* ===== Base ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  font-weight: var(--weight-normal);
+  color: var(--color-text);
+  background: var(--color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, fieldset, legend { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+button, input { font: inherit; color: inherit; }
+button, label { cursor: pointer; }
+.icono {
+  width: var(--size-icon); height: var(--size-icon);
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+}
+.icono--sm { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.icono--lg { width: var(--size-icon-lg); height: var(--size-icon-lg); }
+:focus-visible { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.cifra { font-variant-numeric: tabular-nums; }
+.oculto {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ===== Marco de la app ===== */
+.app {
+  display: flex; flex-direction: column;
+  height: 100vh; height: 100dvh;
+  max-width: var(--size-app-max); margin: 0 auto;
+  background: var(--color-surface);
+}
+.cabecera {
+  display: flex; align-items: center;
+  padding: 0 var(--space-2);
+  background: var(--color-surface-raised);
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+/* Terciaria: estilo de enlace (§2.8.a) */
+.volver {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--size-touch-lg);
+  padding: 0 var(--space-2);
+  color: var(--color-link);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+.desplazable {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-6);
+}
+
+/* Total a cobrar: etiqueta débil, dato fuerte (§2.5.3) */
+.cobro { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.cobro__titulo { font-size: var(--text-xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.cobro__monto {
+  font-size: var(--text-4xl); font-weight: var(--weight-strong);
+  line-height: var(--leading-none); letter-spacing: var(--tracking-tight);
+}
+
+/* Aviso sin internet: tinte claro + borde de acento lateral (§5.6.1, §8.2) */
+.aviso {
+  display: flex; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  background: var(--color-info-surface);
+  border-left: var(--border-4) solid var(--color-info-border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm); line-height: var(--leading-normal);
+  color: var(--color-info-body);
+}
+.aviso .icono { color: var(--color-info-icon); margin-top: 2px; }
+.aviso strong { color: var(--color-info-strong); font-weight: var(--weight-strong); }
+
+/* Grupos de formulario: etiqueta a control 8, entre grupos 24 (§3.6) */
+.grupo { display: flex; flex-direction: column; gap: var(--space-2); }
+.seccion { display: flex; flex-direction: column; gap: var(--space-4); } /* comprobante y documento van juntos */
+.etiqueta {
+  font-size: var(--text-sm); font-weight: var(--weight-strong);
+  color: var(--color-text-secondary); line-height: var(--leading-tight);
+}
+legend.etiqueta { margin-bottom: var(--space-2); }
+
+/* Tarjetas seleccionables en vez de radios (§8.6) */
+.opciones { display: flex; gap: var(--space-2); }
+.opcion { flex: 1; min-width: 0; position: relative; display: flex; }
+.opcion input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.opcion__caja {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
+  min-height: var(--size-cta);
+  padding: var(--space-2) var(--space-1);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font-size: var(--text-sm); line-height: var(--leading-tight);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.opcion__caja .icono { color: var(--color-icon); }
+.opcion--fila .opcion__caja { flex-direction: row; min-height: var(--size-touch-lg); font-size: var(--text-base); }
+.opcion input:checked + .opcion__caja {
+  background: var(--color-action-subtle);
+  border: var(--border-2) solid var(--color-action);
+  color: var(--color-action-subtle-text);
+  font-weight: var(--weight-strong);
+}
+.opcion input:checked + .opcion__caja .icono { color: var(--color-action-subtle-text); }
+.opcion input:focus-visible + .opcion__caja { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.opcion__caja { position: relative; }
+.opcion__check { display: none; }
+.opcion__check--esquina { position: absolute; top: var(--space-1); right: var(--space-1); }
+.opcion input:checked + .opcion__caja .opcion__check { display: flex; }
+
+/* Monto recibido: campo hundido (§6.1.3) hecho con bordes */
+.campo-monto {
+  display: flex; align-items: baseline; gap: var(--space-2);
+  height: var(--size-cta);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border-strong);
+  border-top-color: var(--color-border-inset-top);
+  border-radius: var(--radius);
+}
+.campo-monto__moneda { font-size: var(--text-xl); color: var(--color-text-muted); line-height: var(--leading-tight); }
+.campo-monto input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 0;
+  font-size: var(--text-2xl); font-weight: var(--weight-strong); line-height: var(--leading-tight);
+  color: var(--color-text);
+}
+.campo-monto:focus-within { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+
+/* Vuelto: el resultado que se entrega, dato grande (§2.5.3) */
+.vuelto {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-top: var(--space-1); /* 8 + 4: sigue dentro del grupo del pago */
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius);
+}
+.vuelto__etiqueta { font-size: var(--text-lg); color: var(--color-text-secondary); }
+.vuelto__valor { font-size: var(--text-3xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+
+/* Campo de texto común */
+.campo {
+  height: var(--size-touch-lg);
+  padding: 0 var(--space-3);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border-strong);
+  border-top-color: var(--color-border-inset-top);
+  border-radius: var(--radius);
+  font-size: var(--text-base);
+  color: var(--color-text);
+  width: 100%;
+}
+.campo:focus { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+
+/* Pie con la acción principal */
+.pie {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-raised);
+  border-top: var(--border-1) solid var(--color-border);
+}
+.boton {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+  border: var(--border-1) solid transparent;
+}
+.boton--primario {
+  background: var(--color-action);
+  color: var(--color-action-text);
+  border-top-color: var(--color-action-highlight);
+  box-shadow: var(--shadow-1);
+}
+.boton--primario:active { background: var(--color-action-hover); box-shadow: none; }
+.boton--grande { min-height: var(--size-cta); font-size: var(--text-lg); width: 100%; }
+</style>
+</head>
+<body>
+<!-- Íconos: Lucide (licencia ISC), copiados como SVG en línea -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-sin-red" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-billete" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-celular" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-tarjeta" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-documento" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="cabecera">
+    <a class="volver" href="movil-caja.html">
+      <svg class="icono" aria-hidden="true"><use href="#i-atras"/></svg>
+      Volver a la venta
+    </a>
+  </header>
+
+  <main class="desplazable">
+    <div class="cobro">
+      <h1 class="cobro__titulo">Cobrar</h1>
+      <p class="cobro__monto cifra">S/&nbsp;55.30</p>
+    </div>
+
+    <p class="aviso" role="status">
+      <svg class="icono" aria-hidden="true"><use href="#i-sin-red"/></svg>
+      <span><strong>Sin internet.</strong> La venta se guarda en este teléfono y la boleta se envía sola cuando vuelva la señal.</span>
+    </p>
+
+    <fieldset class="grupo">
+      <legend class="etiqueta">Medio de pago</legend>
+      <div class="opciones">
+        <label class="opcion">
+          <input type="radio" name="medio" value="efectivo" checked>
+          <span class="opcion__caja"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-billete"/></svg>Efectivo<span class="opcion__check opcion__check--esquina"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+        </label>
+        <label class="opcion">
+          <input type="radio" name="medio" value="yape">
+          <span class="opcion__caja"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-celular"/></svg>Yape<span class="opcion__check opcion__check--esquina"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+        </label>
+        <label class="opcion">
+          <input type="radio" name="medio" value="plin">
+          <span class="opcion__caja"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-celular"/></svg>Plin<span class="opcion__check opcion__check--esquina"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+        </label>
+        <label class="opcion">
+          <input type="radio" name="medio" value="tarjeta">
+          <span class="opcion__caja"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-tarjeta"/></svg>Tarjeta<span class="opcion__check opcion__check--esquina"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="grupo">
+      <label class="etiqueta" for="recibido">¿Con cuánto le pagan?</label>
+      <div class="campo-monto">
+        <span class="campo-monto__moneda">S/</span>
+        <input id="recibido" class="cifra" type="text" inputmode="decimal" value="60.00">
+      </div>
+      <fieldset class="opciones" aria-label="Montos rápidos">
+        <label class="opcion opcion--fila">
+          <input type="radio" name="rapido" value="55.30">
+          <span class="opcion__caja cifra"><span class="opcion__check"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span>S/&nbsp;55.30</span>
+        </label>
+        <label class="opcion opcion--fila">
+          <input type="radio" name="rapido" value="60.00" checked>
+          <span class="opcion__caja cifra"><span class="opcion__check"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span>S/&nbsp;60.00</span>
+        </label>
+        <label class="opcion opcion--fila">
+          <input type="radio" name="rapido" value="100.00">
+          <span class="opcion__caja cifra"><span class="opcion__check"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span>S/&nbsp;100.00</span>
+        </label>
+      </fieldset>
+      <div class="vuelto" role="status">
+        <span class="vuelto__etiqueta">Vuelto</span>
+        <span class="vuelto__valor cifra">S/&nbsp;4.70</span>
+      </div>
+    </div>
+
+    <div class="seccion">
+    <fieldset class="grupo">
+      <legend class="etiqueta">Comprobante</legend>
+      <div class="opciones">
+        <label class="opcion opcion--fila">
+          <input type="radio" name="comprobante" value="boleta" checked>
+          <span class="opcion__caja"><span class="opcion__check"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span>Boleta</span>
+        </label>
+        <label class="opcion opcion--fila">
+          <input type="radio" name="comprobante" value="factura">
+          <span class="opcion__caja"><span class="opcion__check"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-check"/></svg></span>Factura</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="grupo">
+      <label class="etiqueta" for="documento">DNI o RUC del cliente (opcional)</label>
+      <input id="documento" class="campo cifra" type="text" inputmode="numeric" autocomplete="off">
+    </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <button class="boton boton--primario boton--grande" type="button">Confirmar cobro</button>
+  </footer>
+</div>
+</body>
+</html>

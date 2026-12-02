@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="es-PE" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coddvisor | Ventas</title>
+<meta name="description" content="Lista de ventas de Bodega La Esquina con filtros guardados, estado de cada boleta o factura y resumen del periodo.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230B1841' fill-rule='evenodd' d='M1 1L6 6H10L15 1V11A4 4 0 0 1 11 15H5A4 4 0 0 1 1 11ZM3 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+
+  /* Paleta «white-link-blue» (library/palettes.json), elegida a mano */
+  --p-bg: #ffffff;
+  --p-surface: #f4f4f4;
+  --p-ink: #111111;
+  --p-muted: #6b6b6b;
+  --p-accent: #1a4be0;
+  --p-accent-ink: #ffffff;
+
+  /* Papeles del sistema */
+  --g-main: var(--p-bg);
+  --g-alt: var(--p-surface);
+  --g-alt-hover: #ebebeb;
+  --ink: var(--p-ink);
+  --c-text: #373737;
+  --muted: var(--p-muted);
+  --line: rgba(17, 17, 17, .12);
+  --line-strong: rgba(17, 17, 17, .28);
+  --line-ctl: #858585;
+  --action: var(--p-accent);
+  --action-ink: var(--p-accent-ink);
+  --action-hover: #1943c3;
+  --focus: var(--p-accent);
+  --logo: #0b1841;
+
+  /* Letras: pareja «instrument» (library/type.json) */
+  --font: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 500;
+  --display-stretch: 96%;
+  --track: -0.028em;
+  --t-h1: 32px;
+  --t-stat: 28px;
+  --t-h2: 22px;
+  --t-card: 18px;
+  --t-body: 16px;
+  --t-nav: 15px;
+  --t-small: 14px;
+  --t-label: 13px;
+
+  /* Espacios 4, 8, 12, 16, 24, 32, 48, 64 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* Radios «soft» 8, 12, 20 */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-btn: var(--r-sm);
+
+  /* Medidas */
+  --side: 220px;
+  --topbar: 64px;
+  --btn-h: 44px;
+  --act-h: 88px;
+  --content: 1200px;
+
+  /* Movimiento */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-bg: #111111;
+    --p-surface: #1c1c1c;
+    --p-ink: #f2f2f2;
+    --p-muted: #9a9a9a;
+    --p-accent: #78a6ff;
+    --p-accent-ink: #111111;
+    --g-alt-hover: #242424;
+    --c-text: #d9d9d9;
+    --line: rgba(242, 242, 242, .14);
+    --line-strong: rgba(242, 242, 242, .3);
+    --line-ctl: #7a7a7a;
+    --action-hover: #93b6ff;
+    --logo: #ffffff;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--g-main);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+ul { list-style: none; margin: 0; padding: 0; }
+h1, h2, h3, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.i--lg { width: 24px; height: 24px; }
+.i--sm { width: 16px; height: 16px; stroke-width: 2; }
+
+/* Salto al contenido: aparece con el primer Tab */
+.skip-link {
+  position: absolute;
+  left: var(--s-4);
+  top: var(--s-3);
+  z-index: 30;
+  padding: var(--s-2) var(--s-4);
+  background: var(--g-main);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-sm);
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible { transform: none; }
+
+/* Armazón: menú lateral y área de trabajo */
+.shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; }
+
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-4) var(--s-3);
+  border-right: 1px solid var(--line);
+  background: var(--g-main);
+}
+.brand { display: flex; align-items: center; height: 40px; padding: 0 var(--s-3); color: var(--logo); }
+.brand svg { display: block; height: 22px; width: auto; }
+.brand .brand__mark { display: none; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav--foot { margin-top: auto; }
+.nav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 40px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-sm);
+  font-size: var(--t-nav);
+  font-weight: 500;
+  color: var(--c-text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--m-out) var(--ease), color var(--m-out) var(--ease);
+}
+.nav__item[aria-current="page"] { background: var(--g-alt); color: var(--ink); }
+.nav__item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-3) 0;
+  border-top: 1px solid var(--line);
+}
+.who__initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--g-alt);
+  font-size: var(--t-label);
+  font-weight: 500;
+}
+.who__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.who__name { font-size: var(--t-small); font-weight: 500; }
+.who__place { font-size: var(--t-label); color: var(--muted); }
+
+.work { display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  height: var(--topbar);
+  padding: 0 var(--s-6);
+  background: var(--g-main);
+  border-bottom: 1px solid var(--line);
+}
+.search {
+  flex: 1;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  height: var(--btn-h);
+  padding: 0 var(--s-3);
+  background: var(--g-alt);
+  border: 1px solid var(--line-ctl);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  text-align: left;
+  transition: background-color var(--m-out) var(--ease), border-color var(--m-out) var(--ease);
+}
+.search__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kbd {
+  font-family: inherit;
+  padding: 2px var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-size: var(--t-label);
+  line-height: 1.4;
+  color: var(--muted);
+}
+.topbar__end { margin-left: auto; display: flex; align-items: center; gap: var(--s-3); }
+
+/* Botones: uno lleno por vista, el resto con borde */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--btn-h);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-btn);
+  border: 1px solid transparent;
+  font-size: var(--t-nav);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--m-out) var(--ease), border-color var(--m-out) var(--ease), transform var(--m-out) var(--ease);
+}
+.btn--primary { background: var(--action); color: var(--action-ink); }
+.btn--secondary { background: var(--g-main); color: var(--ink); border-color: var(--line-ctl); }
+.btn:active { transform: translateY(1px) scale(.985); transition-duration: var(--m-press); }
+
+/* Menú «Crear» sin script */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu[open] > summary .chev { transform: scaleY(-1); }
+.menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--s-2));
+  z-index: 20;
+  min-width: 232px;
+  padding: var(--s-2);
+  background: var(--g-main);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: 0 12px 24px rgba(17, 17, 17, .08);
+}
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 40px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font-size: var(--t-nav);
+  text-decoration: none;
+}
+
+/* Contenido */
+.page { width: 100%; max-width: calc(var(--content) + 2 * var(--s-6)); padding: var(--s-6) var(--s-6) var(--s-7); display: flex; flex-direction: column; gap: var(--s-5); }
+.page-head { display: flex; flex-direction: column; gap: var(--s-1); }
+.date { font-size: var(--t-small); color: var(--muted); }
+.h1 {
+  font-size: var(--t-h1);
+  line-height: 1.1;
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--track);
+}
+.h2 {
+  font-size: var(--t-h2);
+  line-height: 1.2;
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.02em;
+}
+.meta { font-size: var(--t-small); color: var(--muted); }
+
+
+/* Cabecera de la lista */
+.page-head--row { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.head-actions { display: flex; gap: var(--s-3); }
+
+/* Filtros guardados: la vista elegida es la píldora de tinta */
+.views { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.view {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--s-4);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--g-main);
+  color: var(--c-text);
+  font-size: var(--t-small);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--m-out) var(--ease), color var(--m-out) var(--ease), border-color var(--m-out) var(--ease);
+}
+.view[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: var(--g-main); }
+
+/* Filtros: la etiqueta se ve dentro de cada control */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.ctl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 40px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-ctl);
+  border-radius: var(--r-sm);
+  background: var(--g-main);
+  font-size: var(--t-small);
+  color: var(--ink);
+  transition: border-color var(--m-out) var(--ease), background-color var(--m-out) var(--ease);
+}
+.ctl__label { color: var(--muted); font-weight: 500; white-space: nowrap; }
+.ctl__value { font-weight: 500; white-space: nowrap; }
+.ctl select {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  padding: 0 var(--s-5) 0 0;
+  height: 100%;
+  cursor: pointer;
+}
+.ctl select:focus-visible { outline: none; }
+.ctl:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ctl__chev { position: absolute; right: var(--s-3); pointer-events: none; color: var(--muted); }
+.ctl--btn { cursor: pointer; }
+
+/* Resumen del periodo, en una frase */
+.summary {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--g-alt);
+  font-size: var(--t-body);
+  color: var(--c-text);
+}
+.summary strong { font-weight: 500; color: var(--ink); }
+
+/* Barra de las ventas elegidas */
+.bulk {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-md);
+}
+.bulk__count { font-weight: 500; margin-right: auto; }
+.btn--sm { height: 40px; font-size: var(--t-small); }
+.btn--text { background: transparent; color: var(--ink); border-color: transparent; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+
+/* La tabla densa */
+.table-wrap { border: 1px solid var(--line); border-radius: var(--r-lg); }
+.sales { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.sales th, .sales td { padding: 0 var(--s-2); height: 48px; vertical-align: middle; text-align: left; white-space: nowrap; border-top: 1px solid var(--line); }
+.sales thead th { height: 44px; border-top: 0; font-size: var(--t-label); font-weight: 500; line-height: 1.3; color: var(--muted); }
+.sales th:first-child, .sales td:first-child { padding-left: var(--s-3); width: 32px; }
+.sales th:last-child, .sales td:last-child { padding-right: var(--s-2); width: 32px; text-align: right; }
+.sales .col-total { text-align: right; }
+.sales td.col-total { font-weight: 500; }
+.sales .col-client { white-space: normal; min-width: 136px; line-height: 1.3; }
+.sales tbody tr { transition: background-color var(--m-out) var(--ease); }
+.sales tbody tr.is-picked { background: var(--g-alt); }
+.sales tbody tr:last-child td:first-child { border-bottom-left-radius: var(--r-lg); }
+.sales tbody tr:last-child td:last-child { border-bottom-right-radius: var(--r-lg); }
+
+.pick { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; cursor: pointer; }
+.pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--action); cursor: pointer; }
+
+.ref { color: var(--ink); font-weight: 500; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--m-out) var(--ease); }
+
+.state { display: inline-flex; align-items: center; gap: 6px; color: var(--c-text); vertical-align: middle; }
+.state--late { color: var(--ink); font-weight: 500; }
+.state--void { color: var(--muted); }
+.is-void .col-total { color: var(--muted); text-decoration: line-through; font-weight: 400; }
+
+/* Acciones de cada venta, sin script */
+.rowmenu { position: relative; display: inline-block; }
+.rowmenu > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--r-sm); color: var(--ink); cursor: pointer; transition: background-color var(--m-out) var(--ease); }
+.rowmenu > summary::-webkit-details-marker { display: none; }
+.rowmenu[open] > summary { background: var(--g-alt); }
+.rowmenu .menu__panel { min-width: 216px; text-align: left; }
+.menu__sep { height: 1px; margin: var(--s-1) 0; background: var(--line); }
+
+/* Paginación */
+.pager { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.pager__btns { display: flex; gap: var(--s-2); }
+.btn[aria-disabled="true"] { color: var(--muted); border-color: var(--line); pointer-events: none; }
+
+/* Enlace: raya tenue en reposo, la de tinta se dibuja de izquierda a derecha */
+.link {
+  color: var(--action);
+  font-size: var(--t-small);
+  font-weight: 500;
+  text-decoration: none;
+  background:
+    linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--m-out) var(--ease);
+  align-self: flex-start;
+}
+
+/* Puntero fino: los botones suben 1 px y el relleno se acerca un 14 % a la tinta */
+@media (hover: hover) and (pointer: fine) {
+  .btn, .act { will-change: transform; }
+  .btn--primary:hover, .act--primary:hover { background: var(--action-hover); transform: translateY(-1px); transition-duration: var(--m-in); }
+  .btn--secondary:hover { background: var(--g-alt); border-color: var(--ink); transform: translateY(-1px); transition-duration: var(--m-in); }
+  .act--secondary:hover { background: var(--g-alt-hover); border-color: var(--line-strong); transform: translateY(-1px); transition-duration: var(--m-in); }
+  .btn:active, .act:active { transform: translateY(1px) scale(.985); }
+  .nav__item:hover { background: var(--g-alt); color: var(--ink); }
+  .search:hover { border-color: var(--ink); }
+  .menu__item:hover { background: var(--g-alt); }
+  .link:hover { background-size: 100% 1px, 100% 1px; transition-duration: var(--m-in); }
+  .view:not([aria-current="true"]):hover { border-color: var(--ink); color: var(--ink); }
+  .ctl:hover { border-color: var(--ink); }
+  .sales tbody tr:not(.is-picked):hover { background: var(--g-alt); }
+  .ref:hover { background-size: 100% 1px; transition-duration: var(--m-in); }
+  .rowmenu > summary:hover { background: var(--g-alt-hover); }
+  .btn--text:hover { text-decoration-color: currentColor; transform: none; background: transparent; }
+}
+
+/* Foco: anillo de 2 px en el color de acción, sin animación */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; transition: none; }
+
+/* De 1024 a 1199: el menú se vuelve una columna angosta con la palabra bajo el ícono */
+@media (max-width: 1199px) {
+  :root { --side: 100px; }
+  .side { padding: var(--s-4) 6px; gap: var(--s-4); }
+  .brand { justify-content: center; padding: 0; }
+  .brand .brand__word { display: none; }
+  .brand .brand__mark { display: block; height: 28px; }
+  .nav__item { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: var(--s-1) 2px; font-size: var(--t-label); text-align: center; white-space: normal; line-height: 1.2; }
+  .nav__item[aria-current="page"]::before { left: 0; top: 12px; bottom: 12px; }
+  .who { justify-content: center; padding: var(--s-3) 0 0; }
+  .who__text { display: none; }
+  .topbar { padding: 0 var(--s-5); }
+  .page { padding: var(--s-5) var(--s-5) var(--s-7); gap: var(--s-5); }
+  .table-wrap { overflow-x: auto; }
+  .col-voucher { display: none; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-property: background-color, color, border-color, background-size !important; }
+  .btn, .btn:hover, .btn:active { transform: none !important; }
+}
+</style>
+</head>
+<body>
+<!--
+  Guía: design-taste-frontend (tasteskill 2.5.1), aplicada a mano y sin sus scripts.
+  Tipo: software (site-kind software). Paleta: white-link-blue. Letras: instrument
+  (Instrument Sans). Radio: soft (8, 12, 20). Botones: solid. Marca: logotipo de
+  Coddvisor en su versión de un color. Sin héroe, sin momento, sin efectos. Tabla densa.
+-->
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-basket" viewBox="0 0 24 24"><path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></symbol>
+  <symbol id="i-file-up" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-gasto" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-due" viewBox="0 0 24 24"><path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side" aria-label="Menú principal">
+    <a class="brand" href="web-inicio.html" aria-label="Coddvisor, ir al inicio">
+      <svg class="brand__word" viewBox="0 0 444.95 67" aria-hidden="true"><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g><g transform="translate(72.34 0)"><g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"/><circle cx="60.91" cy="44" r="16"/><circle cx="107.91" cy="44" r="16"/><path fill="currentColor" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"/><circle cx="159.91" cy="44" r="16"/><path fill="currentColor" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"/><path d="M192.91 28L207.91 60L222.91 28"/><path d="M240.41 28V60"/><circle fill="currentColor" stroke="none" cx="240.41" cy="11" r="5.2"/><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"/><circle cx="310.91" cy="44" r="16"/><path d="M343.91 28V60"/><path d="M343.91 41A13 13 0 0 1 365.61 31.34"/></g></g></svg>
+      <svg class="brand__mark" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(-11.52 -13.9) scale(1.36)"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g></svg>
+    </a>
+
+    <nav class="nav" aria-label="Secciones">
+      <a class="nav__item" href="web-inicio.html"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Inicio</a>
+      <a class="nav__item" href="web-ventas.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>Ventas</a>
+      <a class="nav__item" href="web-inicio.html#compras"><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>Compras</a>
+      <a class="nav__item" href="web-inicio.html#productos"><svg class="i" aria-hidden="true"><use href="#i-package"/></svg>Productos</a>
+      <a class="nav__item" href="web-inicio.html#clientes"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Clientes</a>
+      <a class="nav__item" href="web-inicio.html#cobros"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg>Cobros y pagos</a>
+      <a class="nav__item" href="web-inicio.html#reportes"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Reportes</a>
+    </nav>
+
+    <nav class="nav nav--foot" aria-label="Ajustes y ayuda">
+      <a class="nav__item" href="web-inicio.html#configuracion"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>Configuración</a>
+      <a class="nav__item" href="web-inicio.html#ayuda"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg>Ayuda</a>
+    </nav>
+
+    <div class="who">
+      <span class="who__initials" aria-hidden="true">RQ</span>
+      <span class="who__text"><span class="who__name">Rosa Quispe</span><span class="who__place">Bodega La Esquina</span></span>
+    </div>
+  </aside>
+
+  <div class="work">
+    <header class="topbar">
+      <button class="search" type="button" aria-keyshortcuts="Control+K">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <span class="search__text">Buscar productos, clientes o acciones</span>
+        <kbd class="kbd">Ctrl K</kbd>
+      </button>
+      <div class="topbar__end">
+        <details class="menu">
+          <summary class="btn btn--secondary"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Crear<svg class="i i--sm chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="menu__panel">
+            <a class="menu__item" href="web-ventas.html#vender"><svg class="i" aria-hidden="true"><use href="#i-basket"/></svg>Una venta</a>
+            <a class="menu__item" href="web-ventas.html#compra"><svg class="i" aria-hidden="true"><use href="#i-truck"/></svg>Una compra</a>
+            <a class="menu__item" href="web-ventas.html#gasto"><svg class="i" aria-hidden="true"><use href="#i-gasto"/></svg>Un gasto</a>
+            <a class="menu__item" href="web-ventas.html#cobro"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg>Un cobro</a>
+            <a class="menu__item" href="web-ventas.html#producto"><svg class="i" aria-hidden="true"><use href="#i-package"/></svg>Un producto</a>
+            <a class="menu__item" href="web-ventas.html#cliente"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Un cliente</a>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="page" id="contenido">
+      <div class="page-head page-head--row">
+        <h1 class="h1">Ventas</h1>
+        <div class="head-actions">
+          <a class="btn btn--secondary" href="web-ventas.html#exportar"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Exportar</a>
+          <a class="btn btn--primary" href="web-ventas.html#nueva"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nueva venta</a>
+        </div>
+      </div>
+
+      <nav class="views" aria-label="Filtros guardados">
+        <a class="view" href="web-ventas.html#hoy">Hoy</a>
+        <a class="view" href="web-ventas.html#esta-semana" aria-current="true">Esta semana</a>
+        <a class="view" href="web-ventas.html#por-enviar-a-sunat">Por enviar a SUNAT</a>
+        <a class="view" href="web-ventas.html#fiado">Fiado</a>
+      </nav>
+
+      <div class="filters" role="group" aria-label="Filtros">
+        <button class="ctl ctl--btn" type="button" aria-label="Fecha: del 26/11/26 al 02/12/26. Cambiar">
+          <svg class="i i--sm" aria-hidden="true"><use href="#i-calendar"/></svg>
+          <span class="ctl__label">Fecha</span>
+          <span class="ctl__value num">26/11/26 al 02/12/26</span>
+          <svg class="i i--sm" aria-hidden="true"><use href="#i-chev"/></svg>
+        </button>
+        <span class="ctl">
+          <label class="ctl__label" for="f-estado">Estado</label>
+          <select id="f-estado">
+            <option>Todos</option>
+            <option>Enviada a SUNAT</option>
+            <option>Por enviar</option>
+            <option>Por cobrar</option>
+            <option>Anulada</option>
+          </select>
+          <svg class="i i--sm ctl__chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </span>
+        <span class="ctl">
+          <label class="ctl__label" for="f-medio">Medio de pago</label>
+          <select id="f-medio">
+            <option>Todos</option>
+            <option>Efectivo</option>
+            <option>Yape</option>
+            <option>Plin</option>
+            <option>Tarjeta</option>
+            <option>Fiado</option>
+          </select>
+          <svg class="i i--sm ctl__chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </span>
+      </div>
+
+      <p class="summary num" aria-label="Resumen del periodo">Esta semana vendió <strong>S/ 8,882.70</strong> en <strong>263 ventas</strong>. <strong>3</strong> están por enviar a SUNAT y <strong>1</strong> está anulada.</p>
+
+      <div class="bulk" role="region" aria-label="Ventas elegidas">
+        <span class="bulk__count">3 ventas elegidas</span>
+        <a class="btn btn--secondary btn--sm" href="web-ventas.html#enviar"><svg class="i i--sm" aria-hidden="true"><use href="#i-send"/></svg>Enviar a SUNAT</a>
+        <a class="btn btn--secondary btn--sm" href="web-ventas.html#exportar-elegidas"><svg class="i i--sm" aria-hidden="true"><use href="#i-download"/></svg>Exportar las 3</a>
+        <button class="btn btn--text btn--sm" type="button">Quitar selección</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="sales">
+          <caption class="visually-hidden">Ventas del 26/11/26 al 02/12/26</caption>
+          <thead>
+            <tr>
+              <th scope="col"><label class="pick"><input type="checkbox" id="pick-all" aria-label="Elegir todas las ventas de esta página"></label></th>
+              <th scope="col">Número</th>
+              <th scope="col">Fecha</th>
+              <th scope="col" class="col-client">Cliente</th>
+              <th scope="col" class="col-voucher">Comprobante</th>
+              <th scope="col">Medio de pago</th>
+              <th scope="col" class="col-total">Total</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr class="is-picked">
+            <td><label class="pick"><input type="checkbox" checked aria-label="Elegir B001-00000412"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000412">B001-00000412</a></td>
+            <td class="num">02/12/26 10:42</td>
+            <td class="col-client">Público general</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Efectivo</td>
+            <td class="col-total num">S/ 55.30</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-clock"/></svg>Por enviar</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000412"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000412"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000412-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000412-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000412-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr class="is-picked">
+            <td><label class="pick"><input type="checkbox" checked aria-label="Elegir B001-00000411"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000411">B001-00000411</a></td>
+            <td class="num">02/12/26 10:31</td>
+            <td class="col-client">Público general</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Yape</td>
+            <td class="col-total num">S/ 18.70</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-clock"/></svg>Por enviar</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000411"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000411"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000411-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000411-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000411-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr class="is-picked">
+            <td><label class="pick"><input type="checkbox" checked aria-label="Elegir B001-00000410"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000410">B001-00000410</a></td>
+            <td class="num">02/12/26 10:05</td>
+            <td class="col-client">Carmen Flores</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Plin</td>
+            <td class="col-total num">S/ 12.40</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-clock"/></svg>Por enviar</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000410"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000410"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000410-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000410-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000410-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir F001-00000058"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#F001-00000058">F001-00000058</a></td>
+            <td class="num">02/12/26 09:47</td>
+            <td class="col-client">Inversiones Ramírez E.I.R.L.</td>
+            <td class="col-voucher">Factura</td>
+            <td>Fiado</td>
+            <td class="col-total num">S/ 312.00</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-due"/></svg>Por cobrar, vence el 09/12/26</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de F001-00000058"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#F001-00000058"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#F001-00000058-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#F001-00000058-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#F001-00000058-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000409"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000409">B001-00000409</a></td>
+            <td class="num">02/12/26 09:12</td>
+            <td class="col-client">Público general</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Efectivo</td>
+            <td class="col-total num">S/ 7.50</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000409"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000409"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000409-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000409-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000409-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000408"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000408">B001-00000408</a></td>
+            <td class="num">02/12/26 08:40</td>
+            <td class="col-client">Juana Mamani</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Fiado</td>
+            <td class="col-total num">S/ 240.00</td>
+            <td><span class="state state--late"><svg class="i i--sm" aria-hidden="true"><use href="#i-alert"/></svg>Por cobrar, venció ayer</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000408"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000408"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000408-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000408-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000408-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000407"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000407">B001-00000407</a></td>
+            <td class="num">02/12/26 08:15</td>
+            <td class="col-client">Público general</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Tarjeta</td>
+            <td class="col-total num">S/ 64.90</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000407"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000407"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000407-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000407-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000407-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000406"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000406">B001-00000406</a></td>
+            <td class="num">01/12/26 19:58</td>
+            <td class="col-client">Luis Huamán</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Fiado</td>
+            <td class="col-total num">S/ 75.00</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-due"/></svg>Por cobrar, vence el 05/12/26</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000406"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000406"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000406-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000406-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000406-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000405"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000405">B001-00000405</a></td>
+            <td class="num">01/12/26 19:20</td>
+            <td class="col-client">Público general</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Yape</td>
+            <td class="col-total num">S/ 23.60</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000405"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000405"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000405-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000405-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000405-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr class="is-void">
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000404"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000404">B001-00000404</a></td>
+            <td class="num">01/12/26 18:44</td>
+            <td class="col-client">Público general</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Efectivo</td>
+            <td class="col-total num">S/ 9.80</td>
+            <td><span class="state state--void"><svg class="i i--sm" aria-hidden="true"><use href="#i-ban"/></svg>Anulada</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000404"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000404"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000404-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000404-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000404-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000403"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000403">B001-00000403</a></td>
+            <td class="num">01/12/26 18:02</td>
+            <td class="col-client">Pedro Torres</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Efectivo</td>
+            <td class="col-total num">S/ 41.20</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000403"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000403"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000403-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000403-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000403-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr>
+            <td><label class="pick"><input type="checkbox" aria-label="Elegir B001-00000402"></label></td>
+            <td class="num"><a class="ref" href="web-ventas.html#B001-00000402">B001-00000402</a></td>
+            <td class="num">01/12/26 17:36</td>
+            <td class="col-client">Público general</td>
+            <td class="col-voucher">Boleta</td>
+            <td>Plin</td>
+            <td class="col-total num">S/ 15.30</td>
+            <td><span class="state"><svg class="i i--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td>
+              <details class="rowmenu">
+                <summary aria-label="Acciones de B001-00000402"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></summary>
+                <div class="menu__panel">
+                  <a class="menu__item" href="web-ventas.html#B001-00000402"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000402-sunat"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Reenviar a SUNAT</a>
+                  <a class="menu__item" href="web-ventas.html#B001-00000402-corregir"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Devolver o corregir</a>
+                  <div class="menu__sep" role="separator"></div>
+                  <a class="menu__item" href="web-ventas.html#B001-00000402-anular"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Anular</a>
+                </div>
+              </details>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pager" aria-label="Páginas">
+        <p class="meta num">1 a 12 de 263</p>
+        <div class="pager__btns">
+          <a class="btn btn--secondary" aria-disabled="true"><svg class="i i--sm" aria-hidden="true"><use href="#i-left"/></svg>Anterior</a>
+          <a class="btn btn--secondary" href="web-ventas.html#pagina-2">Siguiente<svg class="i i--sm" aria-hidden="true"><use href="#i-right"/></svg></a>
+        </div>
+      </nav>
+    </main>
+  </div>
+</div>
+<script>
+  // Solo para mostrar el estado «algunas elegidas» en la casilla de arriba.
+  document.getElementById('pick-all').indeterminate = true;
+</script>
+</body>
+</html>
