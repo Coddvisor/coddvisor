@@ -21,6 +21,7 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 | `herramientas/dinero.mjs` | Cuentas de dinero (sumas, cuotas, IGV y detracción) con number, decimal.js, big.js, bignumber.js, decimal.js-light y dinero.js 2, y el peso de cada una. Lo usa `arquitectura/research_notes/herramientas-adicionales-2026-12-01.md` |
 | `herramientas/openapi-rpc.ts` | Una ruta de Hono con Zod que da a la vez el documento OpenAPI (la descripción estándar de una API), la validación y el cliente tipado, sin generar código. Se revisa con TypeScript 7 |
 | `base/negocio-activo.mjs` | PostgreSQL 17 (PGlite 0.4.6, como Supabase) frente a 18 (PGlite 0.5.17): el negocio activo con `set_config` y `nullif`, `uuidv7()` y `WITHOUT OVERLAPS`, `numeric` con `Infinity` y `NaN`, y que el superusuario se salta la seguridad por fila forzada. Lo usa `arquitectura/research_notes/skills-y-agentes-2026-12-01.md` |
+| `comprobante/valor-resumen.mjs` | Si la caja, sin red y sin la llave, calcula el «valor resumen» del QR de la boleta: 100 boletas con una plantilla canónica y SHA-1, firmadas después con xml-crypto; qué cambios de un intermediario rompen el resumen, y el tamaño del QR. Se corre con `node comprobante/valor-resumen.mjs`. Lo usa `arquitectura/research_notes/comprobante-electronico-2026-12-02.md` |
 | `resumir.mjs` | Arma las tablas del informe a partir de `resultados/` |
 | `resultados/` | Lo que salió el 30-nov-2026, en JSON (formato de datos en texto) |
 

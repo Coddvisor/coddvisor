@@ -1,6 +1,6 @@
 # Investigación del stack: índice y cómo seguir
 
-Estado al 1-dic-2026. **Fase: investigación.** Todavía no se construye: así lo
+Estado al 2-dic-2026. **Fase: investigación.** Todavía no se construye: así lo
 pidió el fundador el 1-dic-2026. Esta página es la entrada a todo lo
 investigado sobre las herramientas para desarrollar Coddvisor. Cualquier
 sesión, de cualquier cuenta, la lee primero.
@@ -55,6 +55,7 @@ Las pidió el fundador para esta investigación:
 | 1-dic | Revisar una tabla de 16 tecnologías (Zod, pnpm, Turborepo, Expo, TanStack Router, Table y Virtual, OpenAPI, Vitest, Testcontainers, GitHub Actions, Sentry, OpenTelemetry, Storybook, decimal.js, Biome) contra lo elegido, y un mapa visual del stack, por partes y en orden de uso | `herramientas-adicionales-2026-12-01.md`, `mapa-del-stack-2026-12-01.html` y `bench/herramientas/` |
 | 1-dic | Investigar skills y agentes de diseño y arquitectura para un sistema modular, con un diseño único por componente, lo más personalizable posible y con una base bien diseñada | `skills-y-agentes-2026-12-01.md`, `anexos-2026-12-01/` y `../propuestas/set-de-desarrollo/` |
 | 1-dic | Guardar todo en el repositorio para seguir desde otra sesión y otra cuenta; todavía no construir | Esta página, `bench/base/` y la rama en GitHub |
+| 2-dic | Seguir con el tema T1: comprobante electrónico | `comprobante-electronico-2026-12-02.md` y `bench/comprobante/` |
 
 ## 3. Los documentos y su estado
 
@@ -66,6 +67,7 @@ Las pidió el fundador para esta investigación:
 | `herramientas-adicionales-2026-12-01.md` | Las 16 herramientas: 9 ya estaban, 5 se suman, 1 se reemplaza, 1 espera | **Vigente**, con una corrección anotada (importes en el teléfono) |
 | `mapa-del-stack-2026-12-01.html` | Mapa visual: qué hace cada herramienta, dónde va y en qué fase entra | **Vigente**, salvo la fase de Storybook: ver la decisión D4 |
 | `skills-y-agentes-2026-12-01.md` | Skills y agentes, sistema de diseño, personalización y base de datos | **Vigente** |
+| `comprobante-electronico-2026-12-02.md` | T1: caminos de emisión, requisitos de PSE y OSE, QR sin red (medido), costos, opciones y preguntas para el contador | **Vigente**. Reemplaza lo dicho del comprobante en el primer informe (puntos 12 y 13, pruebas 10 y 11, pregunta 3) |
 | `anexos-2026-12-01/` | Las cuatro notas de trabajo de esa investigación, sin editar | Datos de trabajo: se verifican antes de decidir |
 | `../propuestas/set-de-desarrollo/` | Borrador del set: `CLAUDE.md`, 3 reglas por carpeta, 10 skills y 8 subagentes | **Propuesta, inactiva.** Se activa recién al nacer el monorepo |
 | `../../bench/` | Código de todas las mediciones y sus resultados | Se repite con `bench/LEEME.md` |
@@ -124,7 +126,7 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 
 | # | Decisión | Dónde | Recomendación |
 |---|---|---|---|
-| P1 | Cómo se emite el comprobante electrónico: PSE (proveedor de servicios electrónicos) u OSE (operador de servicios electrónicos), firmar en el servidor, y quién paga | `investigacion-stack-2026-11-30.md`, preguntas | Abierta: es el costo que más pesa. Ver T1 |
+| P1 | Cómo se emite el comprobante electrónico: PSE (proveedor de servicios electrónicos) u OSE (operador de servicios electrónicos), firmar en el servidor, y quién paga | `comprobante-electronico-2026-12-02.md`, secciones 7 y 8 | Motor propio que arma y firma con el certificado del negocio y envía directo a SUNAT, con un OSE que solo valida de respaldo. No usar un PSE que arme el XML: rompe el QR sin red. Antes, consultar al contador las 4 preguntas de la sección 9 |
 | P2 | Recuperación al minuto: unos US$ 130 al mes desde la primera tienda que paga, o la copia diaria | ídem | Abierta |
 | P3 | WhatsApp: pagar envíos por la API o solo el enlace | ídem | Abierta. Ver T12 |
 | P4 | Permitir más dominios en la red de la sesión para pasar extractos a «leído» | ídem y sección 8 de esta página | Recomendado |
@@ -166,6 +168,14 @@ De las preguntas del 30-nov ya no aplican tres:
 | opfs-sahpool borra la base si falla al arrancar, salvo con `preserveOnInitFailure` (vale para la web) | medido | `bench/sqlite/arranque.mjs` |
 | La recuperación al minuto de Supabase exige el tamaño Small: unos US$ 130 al mes | leído | primer informe |
 | Apple rechaza webs envueltas (regla 4.2) y exige entrar con Apple si se ofrece Google (regla 4.8) | extracto | `stack-desde-cero` |
+| El «valor resumen» del QR es el resumen SHA-1 de la firma y no depende de la llave: la caja lo calcula sin red con una plantilla canónica, igual al de la firma hecha después en 100 de 100 boletas | medido | `bench/comprobante/valor-resumen.mjs` |
+| Sangría, otro prefijo o `18.0` en vez de `18` cambian el resumen; comillas, orden de atributos y `<x/>` no | medido | ídem |
+| El QR con resumen tiene 85 caracteres, versión 7 y unos 10.6 mm de lado como mínimo | medido | ídem |
+| El QR lleva RUC, tipo, serie, número, IGV, total, fecha, documento del cliente y valor resumen; el resumen puede ir fuera del QR | leído | anexo B de la R.S. 114-2019 |
+| Firma de SUNAT: XMLDSig enveloped, C14N 1.0, RSA con SHA-1; envío por SOAP con usuario secundario SOL | leído | manual del programador v2.1 (2021) |
+| Un PSE es quien actúa con su propio certificado o clave SOL; ser PSE pide 150 UIT, 5 trabajadores e ISO 27001; ser OSE, además carta fianza y 99.96 % de disponibilidad | leído | R.S. 199-2015, 309-2018 y 117-2017 |
+| 20 OSE en el padrón al 25-nov-2026; Lucode no figura | leído | padrón de OSE |
+| El CDT de SUNAT es gratis, dura 3 años y sirve solo para firmar comprobantes del titular | leído | R.S. 038-2020 y sus términos |
 
 ## 7. Lo no confirmado
 
@@ -185,9 +195,13 @@ De las preguntas del 30-nov ya no aplican tres:
   - las reglas 4.2 y 4.8 de Apple;
   - los precios de EAS;
   - las 12 personas por 14 días de Google Play.
-- **Que el código QR de la boleta lleve el «valor resumen» de la firma.** Si es
-  así, sin red la caja no lo tiene. Es un extracto de la norma: hay que
-  confirmarlo con un contador.
+- **El comprobante (T1).** Se confirmó en la norma que el QR lleva el valor
+  resumen, y se midió que la caja lo calcula sin red. Quedan para un contador:
+  si se puede firmar en el servidor después de entregar la boleta, si firmar con
+  el certificado del negocio exige ser PSE, y si el CDT gratuito sigue con las
+  mismas condiciones. Ver la sección 9 de `comprobante-electronico-2026-12-02.md`.
+- **Que SUNAT acepte la boleta del bench:** falta enviarla a su servicio beta,
+  con permiso del fundador.
 
 ## 8. Qué investigar después
 
@@ -196,7 +210,7 @@ resuelve.
 
 | # | Tema | Por qué importa | Cómo se resuelve |
 |---|---|---|---|
-| T1 | Comprobante electrónico: PSE u OSE, costo por documento, firma, QR sin red | Es el costo que manda y puede romper la venta sin red | Normas de SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) leídas en su sitio, tarifas de proveedores y la consulta a un contador |
+| T1 | Comprobante electrónico: PSE u OSE, costo por documento, firma, QR sin red | Es el costo que manda y puede romper la venta sin red | **Investigado el 2-dic-2026** en `comprobante-electronico-2026-12-02.md`, con normas de SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) leídas y el QR medido. Falta: la consulta al contador, el servicio beta de SUNAT y cotizar un OSE que solo valide |
 | T2 | PowerSync en su nube o propio: costos, operación y una prueba de punta a punta con Better Auth y Sync Streams | Es el corazón de la venta sin red | `bench/` con PowerSync propio en Docker y PostgreSQL 17 |
 | T3 | Impresión Bluetooth en Expo: librería ESC/POS (el lenguaje de las tiqueteras) para Android (clásico) e iPhone (BLE o MFi), y modelos de tiqueteras que se venden en el Perú | Sin ticket no hay caja | Repositorios de las librerías, compatibilidad con Expo y una prueba en un aparato real |
 | T4 | Formularios: React Hook Form frente a TanStack Form | El diseño único pide un registro de componentes por tipo de campo, y TanStack Form trae `createFormHook({ fieldComponents })` | Prueba en `bench/` con los dos |
@@ -218,7 +232,9 @@ a «leído», hay que permitirlos en la configuración de red del entorno:
 - supabase.com, docs.powersync.com, powersync.com, postgresql.org;
 - zod.dev, better-auth.com, tailwindcss.com, biomejs.dev, docs.uniwind.dev;
 - w3.org, designtokens.org;
-- www.sunat.gob.pe, cpe.sunat.gob.pe, developers.facebook.com;
+- developers.facebook.com (el 2-dic-2026 ya abrieron www.sunat.gob.pe,
+  orientacion.sunat.gob.pe y los PDF de cpe.sunat.gob.pe; las páginas HTML de
+  cpe.sunat.gob.pe muestran un control de robots que no se intentó saltar);
 - webkit.org, sqlite.org;
 - snyk.io, arxiv.org, catonetworks.com.
 
