@@ -41,8 +41,10 @@ las resume para los asistentes que trabajan en el repositorio.
   `sistema/modulo-inventario` o `arquitectura/propuesta-precios`).
 - **Todo cambio del sistema pasa una revisión automática** (`npm run verificar`
   dentro de `sistema/`): si incumple una regla de las bases, no se puede unir.
-- **Se une a `main` solo cuando el fundador lo aprueba**, mediante una
-  solicitud de revisión (*pull request*) en GitHub.
+- **Se une a `main` solo cuando un administrador del repositorio lo aprueba**,
+  mediante una solicitud de revisión (*pull request*) en GitHub. Puede ser
+  también quien la abrió (`arquitectura/bases/06-antes-de-unir.md`, «Quién
+  aprueba»).
 
 ## Lo que cuida este repositorio público
 
@@ -51,4 +53,5 @@ las resume para los asistentes que trabajan en el repositorio.
 2. Nunca copiar aquí documentos privados del negocio (ofertas, cifras,
    contratos, datos de clientas). Las notas privadas van en `*.local.md`,
    que tampoco se suben.
-3. Nada de gastos (planes, dominios, servicios) sin que el fundador lo pida.
+3. Nada de gastos (planes, dominios, servicios) sin que lo pida un
+   administrador del repositorio.

@@ -6,7 +6,7 @@
 #
 # Corre solo al unir a main un cambio de lo que lleva la función (o a mano, desde
 # la pestaña Actions), solo desde main y en el entorno protegido «base-real», que
-# exige la aprobación del fundador: nada llega a producción sin su visto bueno.
+# exige la aprobación de un administrador: nada llega a producción sin su visto bueno.
 # Va en la misma fila que las migraciones y la llave del portero: una corrida a
 # la vez sobre la base real. Un cambio que solo toca guías (.md) no despliega.
 #
@@ -76,6 +76,14 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # El main del sitio, en web/: «npm run verificar» también corre las pruebas
+      # de los acuerdos con el sitio, que lo buscan ahí (herramientas/sitio.mjs).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Coddvisor/web
+          ref: main
+          persist-credentials: false
+          path: web
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: sistema/.nvmrc
@@ -105,7 +113,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # El entorno protegido: exige la aprobación del fundador y guarda el token.
+    # El entorno protegido: exige la aprobación de un administrador y guarda el token.
     environment: base-real
     # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
     outputs:

@@ -1,7 +1,7 @@
 // Las partes del despliegue de la función «servicio» que no son una sola orden
 // de la CLI de Supabase. Lo corre el flujo «Desplegar el servicio» de GitHub
 // Actions (.github/workflows/desplegar-servicio.yml), a mano, desde main y con la
-// aprobación del fundador. Nadie despliega desde su computadora
+// aprobación de un administrador. Nadie despliega desde su computadora
 // (donde-corre-el-sistema.md, decisión 8).
 //
 // Uso (dentro de sistema/, con las variables del entorno «base-real»):

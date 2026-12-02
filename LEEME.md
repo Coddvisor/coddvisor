@@ -10,4 +10,4 @@ Carpeta del proyecto: el software de gestión para micro y pequeñas empresas de
 Material de origen:
 - Las fuentes privadas (decisiones del fundador, identidad visual, estudios de producto) se listan en `LEEME.local.md`, que existe solo en la computadora del fundador y nunca se sube: este repositorio es público.
 
-Regla de gastos (fundador, 17-nov-2026): prudencia. No comprar dominios, planes ni servicios sin que él lo pida.
+Regla de gastos (fundador, 17-nov-2026): prudencia. No comprar dominios, planes ni servicios sin que lo pida un administrador del repositorio (desde el 2-dic-2026; antes, solo el fundador).

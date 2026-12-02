@@ -136,8 +136,8 @@ prueba; con el registro apagado, no hay nadie a quien molestar.
 - **Código.** Después de unir esta propuesta, los guiones, el flujo y la línea
   en `dependencias.md` van en otro cambio.
 - **Grafana Cloud k6.** Es el servicio de pago: corre desde varios países, São
-  Paulo incluido, y con muchas IP. Se contrata, así que no entra sin el
-  fundador. Hoy no hace falta.
+  Paulo incluido, y con muchas IP. Se contrata, así que no entra sin que
+  lo pida un administrador del repositorio. Hoy no hace falta.
 - **Pruebas del navegador.** k6 puede abrir un navegador en la máquina, pero la
   meta de velocidad es en un Android de gama baja (EX-20): se mide en el
   teléfono.

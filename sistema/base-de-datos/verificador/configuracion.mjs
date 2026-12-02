@@ -1,6 +1,6 @@
 // Lo que el verificador necesita saber y no puede leer de la base.
 // Cambiar algo aquí es cambiar una regla: va con su explicación en
-// arquitectura/bases/02-base-de-datos.md y lo aprueba el fundador.
+// arquitectura/bases/02-base-de-datos.md y lo aprueba un administrador.
 
 export const configuracion = {
   // Qué puede hacer cada rol de la aplicación según la clase de la tabla.
@@ -43,7 +43,7 @@ export const configuracion = {
 
   // BD-16. Las únicas tablas que viven afuera de los negocios (clase control).
   // Cualquier otra tabla de control es una falta: entra a esta lista con su
-  // porqué y lo aprueba el fundador (propuesta de identidad, decisión 14).
+  // porqué y lo aprueba un administrador (propuesta de identidad, decisión 14).
   tablasDeControl: [
     'control.acceso',
     'control.cuenta',
@@ -430,7 +430,7 @@ export const configuracion = {
   //     una llamada pasaría sin que la revisión de arriba la vea;
   //   - ninguna columna de texto del esquema habla de un correo por su nombre.
   // Una función nueva que la llame entra a soloDesde con su porqué, y lo aprueba
-  // la fundadora. Es una red: no ve una dirección guardada en una columna con
+  // un administrador. Es una red: no ve una dirección guardada en una columna con
   // otro nombre, y eso lo mira quien revisa.
   correoDeLaComunidad: {
     funcion: 'identidad.correo_para_la_comunidad',
@@ -467,7 +467,7 @@ export const configuracion = {
   //     identidad.soporte_puede_escribir, para dejarlo escribir o solo leer. El
   //     soporte entra siempre con aal2, así que no hay nada grave que saltarse.
   // Una función nueva que la lea entra a esta lista con su porqué, y lo aprueba
-  // el fundador. Es una red: no ve un nombre armado con texto en un EXECUTE.
+  // un administrador. Es una red: no ve un nombre armado con texto en un EXECUTE.
   preguntarElPermiso: {
     funcion: 'identidad.actor_tiene_permiso',
     soloDesde: ['identidad.exigir_permiso'],
@@ -484,7 +484,7 @@ export const configuracion = {
     entradas: ['coddvisor_entrada'],
     heredanDe: 'coddvisor_app',
     // De aquí leen las políticas y los sellos. El cuerpo de estas funciones es
-    // el aislamiento: si cambia, cambia esta línea y lo aprueba el fundador.
+    // el aislamiento: si cambia, cambia esta línea y lo aprueba un administrador.
     funciones: {
       'nucleo.tenant_actual': 'select (portero.contexto()).tenant_id',
       'nucleo.actor_actual': 'select (portero.contexto()).actor_id',

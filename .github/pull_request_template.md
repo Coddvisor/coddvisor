@@ -12,10 +12,9 @@ llénelo y páselo con `gh pr create --body-file`.
 
 <!-- En palabras de dueño de negocio: qué cambia para quien usa el sistema o el sitio, y por qué. -->
 
-## Qué hay que decidir
+## Qué decide quien aprueba
 
-<!-- Una casilla por decisión, con la opción que se recomienda y lo que pasa si nadie responde.
-Quien une la solicitud da por buenas las opciones marcadas.
+<!-- Una casilla por decisión, con la opción que se recomienda y lo que pasa si no responde.
 Si no hay ninguna, escriba: «Nada: solo revisar y unir». -->
 
 ## Trabajo relacionado

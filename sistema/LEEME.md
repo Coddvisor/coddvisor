@@ -181,7 +181,7 @@ dentro de Node (con PGlite) y desaparece al terminar.
 
 ## Cómo se publica un contrato
 
-Es un acto del fundador, en un cambio aparte. Antes: el vector da la misma huella
+Lo aprueba un administrador del repositorio, en un cambio aparte. Antes: el vector da la misma huella
 en el celular de prueba, y están escritas las reglas de conflicto sin red (D12).
 
 ```bash
@@ -215,7 +215,7 @@ exige que toda regla tenga al menos un caso.
 Desde el 27-nov-2026, las migraciones de esta carpeta llegan a la base real
 (`coddvisor-sistema`, región São Paulo) por un solo camino
 (`herramientas/migrador/`): GitHub Actions las aplica al unir a `main`, después
-de `npm run verificar` y con la aprobación del fundador. Nadie las aplica a
+de `npm run verificar` y con la aprobación de un administrador. Nadie las aplica a
 mano; lo que el fundador prepara en GitHub y en Supabase está en
 `herramientas/migrador/LEEME.md`. El contrato de la caja es un borrador:
 ninguna caja real selló nada.

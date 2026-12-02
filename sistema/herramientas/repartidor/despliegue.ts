@@ -1,7 +1,7 @@
 // El despliegue del repartidor (el Worker de Cloudflare de app.coddvisor.com y,
 // cuando se abra, de comunidad.coddvisor.com): arma lo que Cloudflare recibe y lo
 // publica con Wrangler. Lo corre solo el flujo «Desplegar el repartidor» de
-// GitHub Actions, desde main y con la aprobación del fundador
+// GitHub Actions, desde main y con la aprobación de un administrador
 // (donde-corre-el-sistema.md, decisión 8). La guía está en LEEME.md, en esta
 // misma carpeta.
 //
