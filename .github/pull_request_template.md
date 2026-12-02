@@ -25,7 +25,8 @@ Si esta solicitud corrige algo ya unido, nombre la solicitud que corrige. -->
 
 ## Cómo se comprobó
 
-<!-- El resumen de `npm run verificar` en sistema/, y en web/ si cambió el sitio.
+<!-- El resumen de `npm run verificar` en sistema/ (con la copia del sitio al día:
+`npm run traer-sitio`). Si el cambio va con uno de Coddvisor/web, nombre esa solicitud.
 Diga también lo que no se pudo comprobar. -->
 
 ## Revisión independiente

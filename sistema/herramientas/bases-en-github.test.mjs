@@ -1,6 +1,8 @@
 // Lo que GitHub revisa en cada solicitud y en main (.github/workflows/bases.yml),
 // según la decisión 2 de arquitectura/propuestas/desarrollo-aumentado.md: el
-// sistema y el sitio, y en main sin que ninguna revisión se pierda.
+// sistema, con lo que lee del sitio, y en main sin que ninguna revisión se
+// pierda. El sitio se revisa en su propio repositorio (Coddvisor/web) desde el
+// 2-dic-2026.
 //
 // El flujo se lee como texto, igual que en las pruebas del despliegue: lo que
 // importa es poco y está escrito siempre de la misma forma.
@@ -10,7 +12,6 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
 const flujo = readFileSync(new URL('../../.github/workflows/bases.yml', import.meta.url), 'utf8');
-const sitio = JSON.parse(readFileSync(new URL('../../web/package.json', import.meta.url), 'utf8'));
 
 // Un trabajo del flujo: desde «  id:» hasta el trabajo que sigue.
 function trabajo(id) {
@@ -33,19 +34,20 @@ describe('lo que GitHub revisa en cada solicitud', () => {
     assert.ok(!/paths/.test(on), 'sin filtro de carpetas: una solicitud que no toca una carpeta esperaría para siempre');
   });
 
-  test('revisa el sitio con sus pruebas y su armado, lo mismo que npm run verificar en web/', () => {
-    const t = trabajo('sitio');
-    assert.match(t, /^\s+name: 'Sitio: pruebas y armado'$/m);
-    assert.match(t, /working-directory: web$/m);
-    assert.match(t, /node-version-file: web\/\.nvmrc$/m);
-    assert.match(t, /cache-dependency-path: web\/package-lock\.json$/m);
-    assert.match(t, /- run: npm ci --ignore-scripts$/m);
+  test('la revisión obligatoria baja el main del sitio en web/: sin él, los acuerdos con el sitio no se comparan', () => {
+    // La copia va donde la busca herramientas/sitio.mjs, sin credenciales.
+    const t = trabajo('verificar');
+    const bajada = /- uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n {8}with:\n((?: {10}.*\n)+)/g;
+    const delSitio = [...t.matchAll(bajada)].map((m) => m[1]).find((w) => /repository: Coddvisor\/web$/m.test(w));
+    assert.ok(delSitio, 'falta bajar Coddvisor/web');
+    assert.match(delSitio, /^ {10}ref: main$/m);
+    assert.match(delSitio, /^ {10}path: web$/m);
+    assert.match(delSitio, /^ {10}persist-credentials: false$/m);
     assert.match(t, /- run: npm run verificar$/m);
-    assert.match(t, /persist-credentials: false$/m);
-    assert.match(t, /timeout-minutes: \d+$/m);
-    // npm run verificar del sitio corre sus pruebas y lo arma.
-    assert.match(sitio.scripts.verificar, /npm run probar/);
-    assert.match(sitio.scripts.verificar, /npm run build/);
+  });
+
+  test('el sitio ya no se arma aquí: tiene su propio repositorio', () => {
+    assert.ok(!/^ {2}sitio:\s*$/m.test(flujo), 'el trabajo «sitio» volvió: el sitio vive en Coddvisor/web');
   });
 
   test('una solicitud no llega a ningún secreto', () => {

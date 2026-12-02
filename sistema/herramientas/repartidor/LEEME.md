@@ -674,7 +674,7 @@ que la solicitud de la migración (paso 8.9) pide completa antes de unirla. Al
 | 2. Las copias de respaldo semanales (reglamento de datos, art. 51.1) | En revisión: Coddvisor/coddvisor#165 (nace apagada) |
 | 3. El banco de datos inscrito y el envío a Brasil comunicado (arts. 42.1 y 21.2) | En revisión: la guía para hacerlo, en Coddvisor/coddvisor#161 |
 | 4. El aviso de privacidad del sitio dice que las preguntas de las guías se muestran también en la comunidad, y dónde | En revisión: Coddvisor/coddvisor#162 |
-| 5. La corrección del sitio: sus funciones públicas devuelven solo lo que muestra la página | **Hecho.** Unida en Coddvisor/coddvisor#113 y aplicada en la base del sitio el 28-nov-2026 (`web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», paso 4) |
+| 5. La corrección del sitio: sus funciones públicas devuelven solo lo que muestra la página | **Hecho.** Unida en Coddvisor/coddvisor#113 y aplicada en la base del sitio el 28-nov-2026 (`LEEME.md` de Coddvisor/web, «Preguntas en las guías», «Para encenderlo», paso 4) |
 | 6. Un camino para quien aparece en una pregunta y quiere que se quite: el correo del equipo y el libro de reclamaciones, al pie de cada página | En las páginas desde la segunda solicitud de la etapa 2 (sección 22 de la propuesta). Si el abogado pide algo más para abrir solo para leer, se suma |
 | 7. El plan de Workers y la dirección conectada | Pasos 8.5 y 8.7 |
 
@@ -696,7 +696,7 @@ registro del Worker «La copia de las guías respondió 404»: es lo esperado.
 
 - **Qué hacer.** Primero, una sesión de Claude aplica en la base del sitio,
   con el conector de Supabase y su visto bueno, las dos migraciones de
-  `web/LEEME.md`, «Preguntas en las guías», «Para encenderlo», pasos 5 y 6 (el
+  `LEEME.md` de Coddvisor/web, «Preguntas en las guías», «Para encenderlo», pasos 5 y 6 (el
   paso 5 pide antes el aviso de privacidad, punto 4). Después, en `base-real`
   (paso 8.1), las dos variables de la copia, juntas:
   `CODDVISOR_SITIO_BASE_DIRECCION` y `CODDVISOR_SITIO_BASE_CLAVE_PUBLICA`. Qué

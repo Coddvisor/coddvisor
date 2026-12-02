@@ -13,8 +13,10 @@
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { after, before, describe, test } from 'node:test';
 
+import { carpetaDelSitio } from '../../herramientas/sitio.mjs';
 import { crearBase } from '../verificador/base.mjs';
 import { actuarComo, codigoDeError, comoQuienMigra, enTransaccion, firmar, instalarLlaveDePrueba, ROL_DE_ENTRADA, uuid7 } from './apoyo.mjs';
 
@@ -677,8 +679,9 @@ describe('los catálogos', () => {
   }));
 
   test('los roles, rubros, regiones y tamaños son los del sitio, y los temas los del blog', async () => {
-    const { listas } = await import('../../../web/servidor/firma.js');
-    const temas = await readFile(new URL('../../../web/src/datos/temas.ts', import.meta.url), 'utf8');
+    // Del sitio (Coddvisor/web): es un acuerdo con el sitio (herramientas/sitio.mjs).
+    const { listas } = await import(pathToFileURL(carpetaDelSitio('servidor/firma.js')).href);
+    const temas = await readFile(carpetaDelSitio('src/datos/temas.ts'), 'utf8');
     const codigos = async (sql) => (await db.query(sql)).rows.map((r) => r.codigo).sort();
     const delSitio = (lista) => lista.map((x) => x.codigo).sort();
     assert.deepEqual(await codigos('select codigo from comunidad.rol'), delSitio(listas.roles));
