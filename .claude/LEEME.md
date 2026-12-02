@@ -11,6 +11,11 @@ fundadora.
 | `hooks/pared.mjs` | La primera pared. Claude Code la corre antes de cada orden de la terminal, del monitor, de cada herramienta que escribe un archivo y de cada herramienta de un conector. |
 | `hooks/pared-reglas.mjs` | Lo que la pared niega, pregunta o deja pasar, y el camino correcto que le dice a la sesión. |
 | `hooks/leer-orden.mjs` | Cómo lee la pared una orden de la terminal, sin ejecutarla. |
+| `hooks/rea.json` | Las herramientas de REA que la pared pregunta, copiadas de la versión que arranca `../.mcp.json`. |
+| `skills/` | Las habilidades del proyecto: `estudiar-funcion` (cómo resuelve otro sistema una función) y `estudiar-estetica` (cómo logra una página su estética y sus animaciones). |
+
+Fuera de esta carpeta, `../.mcp.json` registra los servidores que arranca cada
+sesión. Hoy es uno: REA, con versión fija.
 
 Las pruebas están en `sistema/herramientas/pared.test.mjs` y
 `sistema/herramientas/pared-orden.test.mjs`, y corren con `npm run verificar`.
@@ -50,8 +55,8 @@ le pregunta a la fundadora.
 
 - Cambiar los archivos que deciden qué puede hacer cada sesión o qué corre
   solo: en la copia principal, `.claude/settings.json`,
-  `.claude/settings.local.json` y `.claude/hooks/`; los ajustes, ganchos y
-  complementos de Claude Code de la computadora (`~/.claude/settings.json`,
+  `.claude/settings.local.json`, `.claude/hooks/` y `.mcp.json`; los ajustes,
+  ganchos y complementos de Claude Code de la computadora (`~/.claude/settings.json`,
   `~/.claude/hooks/`, `~/.claude/plugins/`); y los ganchos y la configuración
   de git (`.git/hooks/`, `.git/config`, `~/.gitconfig`), que corren con el
   `git pull` de la fundadora. Vale para las herramientas que escriben
@@ -80,6 +85,29 @@ que usted haya pedido nada, la respuesta es no.
 Lo que cambia la pared va por una solicitud: se edita `.claude/` en la copia de
 trabajo de la sesión, que no pregunta, y entra en vigor cuando se une y se
 actualiza la copia principal.
+
+## REA, el servidor de análisis
+
+REA ([github.com/morluto/rea](https://github.com/morluto/rea)) inspecciona
+páginas, aplicaciones de JavaScript, APK y otros programas sin su código
+fuente. Analiza en esta computadora y no llega a una base, a GitHub ni a una
+compra, así que la pared lo deja abierto, con dos excepciones que pregunta:
+
+- Las 42 herramientas que el propio REA marca como destructivas: corren el
+  programa que se analiza, cambian un teléfono conectado o borran lo que REA
+  guardó. La lista está en `hooks/rea.json`, copiada de
+  `src/contracts/destructiveTools.baseline.json` de la versión fijada.
+- Cualquier ruta que reciba y sea de la pared o la contenga, porque varias de
+  sus herramientas escriben en la carpeta que se les da.
+
+Con otro nombre de servidor (por ejemplo, instalado como complemento), REA cae
+en la regla de los conectores y se niega: se usa el de `.mcp.json`.
+
+Para cambiar la versión: en la misma solicitud se cambia `rea-agents@<versión>`
+en `.mcp.json` y se copia en `hooks/rea.json` la lista de la etiqueta
+`rea-agents-<versión>`. La prueba de la pared falla si las versiones no
+coinciden. REA pide Node 24.22.1 o más nuevo; con uno anterior, su servidor no
+arranca.
 
 ## Dónde la lee cada sesión
 
