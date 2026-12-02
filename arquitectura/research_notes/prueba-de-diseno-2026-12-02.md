@@ -15,9 +15,9 @@ pagina web de coddvisor». Eso es la segunda ronda (sección 4).
 **Estado:** el fundador ya eligió, el 2-dic-2026. En la app ganó
 `design-taste-frontend` con su kit, primera en las cuatro pantallas. En la
 portada prefirió la de hoy. El resultado y la recomendación para D9 están en
-la sección 5. **Falta que el fundador ordene la tercera ronda** (la misma
-versión con los colores de la marca, sección 4.4) en
-`bench/diseno/comparar-marca.html`, y después decida D9.
+la sección 5. En la tercera ronda (sección 4.4), la misma versión con los
+colores de la marca fue primera en las cuatro pantallas: **gustó la skill, no
+su paleta.** **Falta que el fundador decida D9** (sección 5.4).
 
 La paleta y las letras de cada versión están en su `notas.md`.
 
@@ -270,12 +270,29 @@ Lo medido, con la misma vara de la sección 2, en una corrida nueva. Nivel:
 | Kit con su paleta | 0 | 4 | 0 | 48, 48, 80, 48 | 52 a 96 KiB | 0.85 a 0.92 s |
 | Kit con la marca | 0 | 4 | 0 | 48, 48, 80, 48 | 53 a 97 KiB | 0.86 a 0.94 s |
 
-Cómo se va a leer el orden del fundador:
+**El orden del fundador**, 2-dic-2026, en `bench/diseno/comparar-marca.html`.
+Con tres versiones, cada pantalla da 2 puntos al primer puesto, 1 al segundo y
+0 al último. Las letras se leyeron de su navegador después de que eligió.
 
-- **Si la del kit con la marca le gana al control,** gustó la skill: su armado,
-  sus letras y sus piezas.
-- **Si pierde contra el control pero la del kit con su paleta sigue ganando,**
-  gustó su paleta. Eso sería un cambio de marca, que el fundador decide aparte.
+| Letra | Versión | Caja | Cobrar | Inicio | Ventas | Puntos |
+|---|---|---|---|---|---|---|
+| A | Kit con la marca | 1.º | 1.º | 1.º | 1.º | **8** |
+| B | Control (estilo actual) | 3.º | 2.º | 2.º | 2.º | 3 |
+| C | Kit con su paleta | 2.º | 3.º | 3.º | 3.º | 1 |
+
+Su nota, textual, en la caja de la versión A: «Falta un buen modo oscuro
+simplemente».
+
+Cómo leerlo:
+
+- **Gustó la skill, no su paleta.** Con los colores de la marca, la versión del
+  kit le ganó al control en las cuatro pantallas.
+- **Con la marca, la versión del kit gustó más que con su propia paleta.** No
+  hace falta ningún cambio de marca en los colores.
+- **Lo que distingue a la ganadora del control** es el armado, las piezas y las
+  letras del kit: Geist en vez de Space Grotesk. Las letras de la marca no se
+  probaron con ese armado.
+- **Le falta el modo oscuro.** La versión del kit no lo tiene; el control sí.
 
 ### 4.5 Un arreglo en el bench
 
@@ -324,13 +341,18 @@ Prefirió **la de hoy**. Sus notas, textuales:
 
 Pendiente de que la apruebe el fundador.
 
-- **`design-taste-frontend`: sigue en prueba, solo para las pantallas.** Una
-  ronda más, con sus scripts y los colores de `marca/colores.css` (hecha:
-  sección 4.4; espera el orden del fundador). Si vuelve a
-  ganarle al control, entra para las pantallas del sistema (app y web),
-  traducida y sin sus reglas de sitio. Si pierde, lo que gustó fue su paleta:
-  eso sería un cambio de marca, que el fundador decide aparte. Para el sitio
-  público no se usa: su portada no gustó.
+- **`design-taste-frontend`: entra para las pantallas del sistema** (app y
+  web). Con los colores de la marca le ganó al control en las cuatro
+  pantallas (sección 4.4). Entra así:
+  - traducida al español, con su nombre en inglés;
+  - con los colores de `marca/colores.css`, nunca con su reparto de paleta;
+  - sin sus reglas de sitio de empresa (héroe, una sección por pantalla,
+    momentos, fotos, logos de otras marcas) ni su control final como gancho;
+  - con modo oscuro, que pidió el fundador y la versión del kit no tiene.
+
+  Queda una pregunta para el fundador: **las letras.** La ganadora usa Geist;
+  la marca, Space Grotesk y Space Mono. Para el sitio público no se usa: su
+  portada no gustó.
 - **`frontend-design`: no se usa.** Fue última en todo.
 - **`refactoring-ui`: no se usa para dar estética.** Queda abierto si su
   auditoría entra sola, como se dijo en la sección 3.
