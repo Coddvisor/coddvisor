@@ -56,6 +56,7 @@ Las pidió el fundador para esta investigación:
 | 1-dic | Investigar skills y agentes de diseño y arquitectura para un sistema modular, con un diseño único por componente, lo más personalizable posible y con una base bien diseñada | `skills-y-agentes-2026-12-01.md`, `anexos-2026-12-01/` y `../propuestas/set-de-desarrollo/` |
 | 1-dic | Guardar todo en el repositorio para seguir desde otra sesión y otra cuenta; todavía no construir | Esta página, `bench/base/` y la rama en GitHub |
 | 2-dic | Seguir con el tema T1: comprobante electrónico | `comprobante-electronico-2026-12-02.md` y `bench/comprobante/` |
+| 2-dic | Ver si conviene `npx agents-inc@latest init` para encontrar más skills, si conviene guardarlas en el repositorio, y revisar Grill me, Ponytail, caveman y appledesign | `skills-de-terceros-2026-12-02.md` |
 
 ## 3. Los documentos y su estado
 
@@ -68,6 +69,7 @@ Las pidió el fundador para esta investigación:
 | `mapa-del-stack-2026-12-01.html` | Mapa visual: qué hace cada herramienta, dónde va y en qué fase entra | **Vigente**, salvo la fase de Storybook: ver la decisión D4 |
 | `skills-y-agentes-2026-12-01.md` | Skills y agentes, sistema de diseño, personalización y base de datos | **Vigente** |
 | `comprobante-electronico-2026-12-02.md` | T1: caminos de emisión, requisitos de PSE y OSE, QR sin red (medido), costos, opciones y preguntas para el contador | **Vigente**. Reemplaza lo dicho del comprobante en el primer informe (puntos 12 y 13, pruebas 10 y 11, pregunta 3) |
+| `skills-de-terceros-2026-12-02.md` | agents-inc, Grill me, Ponytail, caveman y apple-design: veredicto de cada una y criterio para guardar skills en el repositorio | **Vigente**. Completa la sección 2 de `skills-y-agentes-2026-12-01.md` |
 | `anexos-2026-12-01/` | Las cuatro notas de trabajo de esa investigación, sin editar | Datos de trabajo: se verifican antes de decidir |
 | `../propuestas/set-de-desarrollo/` | Borrador del set: `CLAUDE.md`, 3 reglas por carpeta, 10 skills y 8 subagentes | **Propuesta, inactiva.** Se activa recién al nacer el monorepo |
 | `../../bench/` | Código de todas las mediciones y sus resultados | Se repite con `bench/LEEME.md` |
@@ -137,6 +139,9 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 | D3 | Cuándo activar el set de skills y agentes | ídem | Con el monorepo nuevo |
 | D4 | Cuándo entra Storybook | ídem | F4, con el primer componente |
 | D5 | Drizzle 0.45 estable o 1.0 | `anexos-2026-12-01/04-base-de-datos.md` | Decidir en F2, según el estado de la 1.0 |
+| D6 | Qué skills se guardan en el repositorio | `skills-de-terceros-2026-12-02.md`, secciones 7 y 8 | Solo propias en español y oficiales de cada librería con versión fija. De las comunitarias se toma la idea y se reescribe |
+| D7 | Sumar al set una skill `entrevista`, adaptada de Grill me | ídem | Sí, para activarla con el resto en F0 |
+| D8 | Plugins personales con ganchos mientras se trabaja en Coddvisor | ídem | No, salvo los que apruebe el fundador |
 
 De las preguntas del 30-nov ya no aplican tres:
 - **El iPhone sin red en el navegador:** la caja pasó a app nativa.
@@ -176,6 +181,10 @@ De las preguntas del 30-nov ya no aplican tres:
 | Un PSE es quien actúa con su propio certificado o clave SOL; ser PSE pide 150 UIT, 5 trabajadores e ISO 27001; ser OSE, además carta fianza y 99.96 % de disponibilidad | leído | R.S. 199-2015, 309-2018 y 117-2017 |
 | 20 OSE en el padrón al 25-nov-2026; Lucode no figura | leído | padrón de OSE |
 | El CDT de SUNAT es gratis, dura 3 años y sirve solo para firmar comprobantes del titular | leído | R.S. 038-2020 y sus términos |
+| `agents-inc init` instala como plugin en ámbito de usuario, corre `claude plugin install` y `update` siempre va a la última versión; su skill de PowerSync no enseña Sync Streams | leído | `skills-de-terceros-2026-12-02.md` |
+| Ponytail y caveman inyectan sus reglas con ganchos al abrir cada sesión y al empezar cada subagente; Ponytail además anota costo y nombre de cada tarea en `~/.config/ponytail/` | leído | ídem |
+| Tres reglas de Ponytail («nada de configuración que nadie pidió», «omita la flexibilidad», «valores en la forma de la plataforma») chocan con «nada fijo», D2 y el manejo del dinero | leído | ídem |
+| `dickwu/apple-design-skill` trae 123 páginas copiadas del sitio de Apple: no se guarda en un repositorio público | leído | ídem |
 
 ## 7. Lo no confirmado
 
@@ -202,6 +211,9 @@ De las preguntas del 30-nov ya no aplican tres:
   mismas condiciones. Ver la sección 9 de `comprobante-electronico-2026-12-02.md`.
 - **Que SUNAT acepte la boleta del bench:** falta enviarla a su servicio beta,
   con permiso del fundador.
+- **Skills de terceros:** si un proyecto puede apagar un plugin del ámbito de
+  usuario desde su `.claude/settings.json`, y el ahorro real de caveman y
+  Ponytail (solo hay cifras de sus autores).
 
 ## 8. Qué investigar después
 
@@ -224,7 +236,7 @@ resuelve.
 | T12 | WhatsApp: el enlace frente a la API, y sus tarifas en el Perú | Recordatorios y envío del comprobante | Documentación y tarifas oficiales de Meta |
 | T13 | Cobros con Yape, Plin y tarjetas: qué permite cada uno y cómo se registra | «Cobros» es la pantalla que decide | Documentación oficial de cada medio |
 | T14 | Copias, recuperación y subida de versión mayor de PostgreSQL con PowerSync (todos los teléfonos vuelven a sincronizar) | Riesgo de operación | Documentación de Supabase y PowerSync |
-| T15 | Medir las 10 skills del set con `skill-creator` | Una skill sin medir es decoración | Al activarlas; se puede ensayar antes en un repositorio de juguete |
+| T15 | Medir las skills del set con `skill-creator` (10, u 11 si se suma `entrevista` por D7) | Una skill sin medir es decoración | Al activarlas; se puede ensayar antes en un repositorio de juguete |
 
 **Dominios que la red de esta sesión no dejó abrir.** Para pasar los extractos
 a «leído», hay que permitirlos en la configuración de red del entorno:
