@@ -1,8 +1,9 @@
 # El camino de las migraciones a la base real
 
 Las migraciones llegan a la base real `coddvisor-sistema` por un solo camino:
-GitHub Actions, después de unir el cambio a `main`, después de que pase
-`npm run verificar` y con la aprobación de un administrador. Nadie las aplica a mano
+GitHub Actions, después de unir el cambio a `main` y de que pasen
+`npm run verificar` y los ensayos. Unir es la aprobación: desde el 2-dic-2026 la
+corrida no espera a nadie (`arquitectura/propuestas/publicar-al-unir.md`). Nadie las aplica a mano
 (decisión D24, y decisión 8 de
 `arquitectura/propuestas/donde-corre-el-sistema.md`).
 
@@ -27,10 +28,10 @@ Los flujos de GitHub están en `.github/workflows/`:
 
 | Flujo | Cuándo corre | Qué hace |
 |---|---|---|
-| `migraciones.yml`, «Migraciones a la base real» | Al unir a `main` un cambio que toca `sistema/base-de-datos/migraciones/` o su candado, y a mano | Primero, sin secretos: `npm run verificar` y un ensayo del migrador con `psql` contra un Postgres de prueba dentro del runner. Después, en el entorno `base-real`, con su aprobación: el migrador contra la base real |
-| `llave-del-portero.yml`, «Llave del portero» | Solo a mano | En el entorno `base-real`, con su aprobación: crea una llave del portero y la guarda en los secretos de Supabase, o retira una |
-| `clave-de-entrada.yml`, «Contraseña de la entrada» | Solo a mano | En el entorno `base-real`, con su aprobación: le pone una contraseña al azar a `coddvisor_entrada` y guarda `CODDVISOR_BASE_DIRECCION` en Supabase ([`CLAVE-DE-ENTRADA.md`](CLAVE-DE-ENTRADA.md)) |
-| `desplegar-servicio.yml`, «Desplegar el servicio» | Al unir a `main` un cambio de la función, y a mano | Antes de desplegar, `migrar.mjs --exigir-al-dia` con la misma conexión: no cambia nada, y si a la base le falta una migración de `main`, no despliega ([`../desplegar/LEEME.md`](../desplegar/LEEME.md)) |
+| `migraciones.yml`, «Migraciones a la base real» | Al unir a `main` un cambio que toca `sistema/base-de-datos/migraciones/` o su candado, y a mano | Primero, sin secretos: `npm run verificar` y un ensayo del migrador con `psql` contra un Postgres de prueba dentro del runner. Después, en el entorno `base-real`, sin esperar aprobación: el migrador contra la base real |
+| `llave-del-portero.yml`, «Llave del portero» | Solo a mano | En el entorno `base-real`: crea una llave del portero y la guarda en los secretos de Supabase, o retira una |
+| `clave-de-entrada.yml`, «Contraseña de la entrada» | Solo a mano | En el entorno `base-real`: le pone una contraseña al azar a `coddvisor_entrada` y guarda `CODDVISOR_BASE_DIRECCION` en Supabase ([`CLAVE-DE-ENTRADA.md`](CLAVE-DE-ENTRADA.md)) |
+| `desplegar-servicio.yml`, «Desplegar el servicio» | Al unir a `main` un cambio de la función, y a mano | Antes de desplegar, `migrar.mjs` con la misma conexión: aplica las migraciones de `main` que le falten a la base, por si este flujo corre antes que el de las migraciones ([`../desplegar/LEEME.md`](../desplegar/LEEME.md)) |
 
 Los cuatro van en la misma fila (`base-real`): una corrida a la vez, y las que
 llegan esperan detrás sin cancelar a otra. Solo ellos ven
@@ -87,9 +88,8 @@ La primera corrida ya ocurrió, el 27-nov-2026. La región de la base está
 elegida (D30, São Paulo). El inventario de datos personales (D27) está en
 `arquitectura/propuestas/datos-personales.md`, con la lista de quién más trata
 esos datos, y un administrador lo aprueba antes de abrir el registro al público
-(`arquitectura/bases/02-base-de-datos.md`). El flujo no corre sin su
-aprobación: mientras no apruebe una corrida, ninguna migración nueva llega a la
-base.
+(`arquitectura/bases/02-base-de-datos.md`). Desde el 2-dic-2026 el flujo no
+espera aprobación: una migración unida a `main` llega a la base sola.
 
 **El orden importa: primero se crea y se protege el entorno `base-real` (paso 3
 de abajo), y solo después se une esta pieza a `main`.** Si se une antes, GitHub
@@ -98,9 +98,8 @@ base real» correría sin esperar a nadie (hoy fallaría solo porque falta el
 secreto). Si eso ya pasó, abra **Settings → Environments → base-real** y
 protéjalo como dice el paso 3 antes de agregar ningún secreto.
 
-Desde que se une, cada unión que toque las migraciones deja una corrida
-esperando su aprobación. Si todavía no está listo, **rechácela** («Reject»): no
-pasa nada, y la próxima corrida aprobada aplica todo lo pendiente.
+Desde que se une, cada unión que toque las migraciones las aplica sola. Si una
+migración todavía no debe llegar a la base, no se une su solicitud.
 
 ## Lo que hace el fundador, una sola vez
 
@@ -158,16 +157,15 @@ para probarlo. La ceremonia no lo usa.
 
 El flujo de las migraciones no usa este token.
 
-### 3. El entorno protegido «base-real» en GitHub
+### 3. El entorno «base-real» en GitHub
 
 En GitHub, en el repositorio `Coddvisor/coddvisor`:
 
 1. **Settings → Environments → New environment**. Nombre, exactamente:
    `base-real`. **Configure environment**.
-2. **Required reviewers**: márquelo y agréguese usted. Así ninguna corrida toca
-   la base sin su aprobación. Deje sin marcar **Prevent self-review**: usted
-   mismo une los cambios, y con esa marca no podría aprobar sus propias
-   corridas.
+2. **Required reviewers**: **déjelo sin marcar**. Unir la solicitud es la
+   aprobación; una segunda aprobación por corrida solo hace esperar. (Cambio del
+   2-dic-2026: antes se marcaba, `arquitectura/propuestas/publicar-al-unir.md`.)
 3. **Deployment branches and tags**: elija **Selected branches and tags** y
    agregue `main`. Así una corrida a mano desde otra rama no llega a los
    secretos (el flujo además lo comprueba).
@@ -187,12 +185,12 @@ En GitHub, en el repositorio `Coddvisor/coddvisor`:
 
 Póngalos siempre en el entorno, **nunca** en **Settings → Secrets and variables
 → Actions → Repository secrets**: un secreto del repositorio lo puede leer
-cualquier flujo, sin aprobación.
+cualquier flujo, también el de una solicitud de revisión desde otra rama.
 
 GitHub tapa en el registro el valor de cada secreto. El migrador, además, tapa
 la contraseña sola, y la ceremonia tapa la llave antes de escribir nada.
 
-## Cómo se aprueba una corrida de las migraciones
+## Qué pasa en cada corrida de las migraciones
 
 1. Al unir a `main` un cambio con una migración, en **Actions** aparece
    «Migraciones a la base real». Sus dos ensayos corren solos:
@@ -200,35 +198,29 @@ la contraseña sola, y la ceremonia tapa la llave antes de escribir nada.
    - «Ensayo en una base como la de Supabase», en la misma base que usa
      Supabase, migrando con su rol `postgres`, que no es superusuario.
 
-   El tercer paso, «Migrar la base real», queda **Waiting**.
-2. Antes de aprobar, abra «Ensayo en una base como la de Supabase» y luego
-   «Migrar como postgres, dos veces». Ahí está la lista de lo que se aplicó en
-   la base de prueba. Si alguno de los dos ensayos falló, el tercer paso no
-   arranca.
-3. Toque **Review deployments**, marque `base-real` y **Approve and deploy**. O
-   **Reject** si no es el momento.
-4. Al terminar, el registro de «Migrar la base real» dice cada migración
+   El tercer paso, «Migrar la base real», arranca solo cuando los dos pasan. Si
+   alguno falló, no arranca y la base no cambia.
+2. En «Ensayo en una base como la de Supabase», el paso «Migrar como postgres,
+   dos veces» lista lo que se aplicó en la base de prueba.
+3. Al terminar, el registro de «Migrar la base real» dice cada migración
    aplicada y su tiempo, o «No hay migraciones nuevas».
 
 **Para mirar sin tocar** (recomendado la primera vez): **Actions → Migraciones a
-la base real → Run workflow**, rama `main`, marque «Solo mostrar qué se
-aplicaría» y apruebe. El registro dice la versión de la base y qué aplicaría, y
+la base real → Run workflow**, rama `main`, y marque «Solo mostrar qué se
+aplicaría». El registro dice la versión de la base y qué aplicaría, y
 la base no cambia. Después corra lo mismo sin la marca.
 
 **Las corridas sobre la base real van en fila, una a la vez**, las de las
 migraciones y las de la llave juntas (`concurrency` con `queue: max`). Una
-corrida nueva no cancela a otra: espera detrás. Por eso, si una corrida de la
-unión está esperando su aprobación, la corrida «solo mirar» queda en
-**Pending** detrás de ella. Para mirar primero, **rechace** la que espera
-(Reject) y lance «solo mirar»; después, una corrida a mano sin la marca aplica
-lo pendiente. Si alguna vez una corrida aparece cancelada, nada se aplicó:
+corrida nueva no cancela a otra: espera detrás, en **Pending**, hasta que
+termine la que corre. Si alguna vez una corrida aparece cancelada, nada se aplicó:
 relánzela a mano con **Run workflow**.
 
 **Si falla**, el registro dice qué archivo, que su transacción se deshizo entera
 y qué dijo la base. No se arregla a mano: se corrige con un cambio nuevo, por
 solicitud de revisión, y la próxima corrida sigue desde ahí. Si dice que una
 huella no coincide o que la base tiene tablas sin registro, alguien tocó la base
-o una migración aceptada: no apruebe más corridas hasta entender qué pasó.
+o una migración aceptada: no una más migraciones hasta entender qué pasó.
 
 Si la que falló es la migración misma, ella nunca llegó a la base, porque su
 transacción se deshizo. Entonces vale la única excepción de BD-15: se corrige
@@ -259,8 +251,7 @@ la función del servicio (que todavía espera el controlador de Postgres, SV-02)
 1. Revise que el token del paso 2 esté en el entorno y no haya vencido.
 2. **Actions → Llave del portero → Run workflow**, rama `main`. «Qué hacer»:
    `crear`. «Para qué programa»: `servicio`. **Run workflow**.
-3. Apruebe la corrida (**Review deployments → Approve and deploy**).
-4. El registro termina con «Listo: la llave N está en los secretos de Supabase
+3. El registro termina con «Listo: la llave N está en los secretos de Supabase
    como ...». En Supabase, **Edge Functions → Secrets**, aparecen los dos
    nombres (Supabase no muestra el valor).
 

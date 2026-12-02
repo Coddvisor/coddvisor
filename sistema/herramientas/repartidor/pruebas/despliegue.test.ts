@@ -525,7 +525,7 @@ describe("el flujo de GitHub", () => {
     assert.match(revisar, /npm ci --ignore-scripts\n/);
     assert.match(revisar, /npm run verificar/);
     assert.ok(!/environment:|secrets\.|vars\./.test(revisar), "revisar no ve el entorno ni sus secretos");
-    assert.match(desplegar, /needs: revisar/);
+    assert.match(desplegar, /needs: \[revisar, esperar-al-servicio\]/, "desplegar espera también al servicio de la misma versión");
     assert.match(desplegar, /environment: base-real/);
     assert.ok(!desplegar.includes("npm run"), "desplegar no corre los programas del sistema");
     for (const linea of desplegar.split("\n").filter((l) => l.includes("npm ci"))) assert.match(linea, /--ignore-scripts .*--prefix "\$RUNNER_TEMP\/wrangler"/, "desplegar solo instala Wrangler, fuera del repositorio");
