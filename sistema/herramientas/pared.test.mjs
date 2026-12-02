@@ -1102,3 +1102,57 @@ describe('el gancho, corrido como lo corre Claude Code', () => {
     assert.equal(correr({ tool_name: 'Bash', tool_input: { command: 'ls' } }, vacia).status, 2);
   });
 });
+
+// --- REA, el servidor de análisis de .mcp.json ---
+
+describe('REA: analiza abierto y pregunta lo que corre programas ajenos', () => {
+  const rea = JSON.parse(leer('.claude/hooks/rea.json'));
+  const servidor = JSON.parse(leer('.mcp.json')).mcpServers.rea;
+
+  test('la lista de hooks/rea.json es la de la versión que arranca .mcp.json', () => {
+    assert.ok(servidor, '.mcp.json debe registrar el servidor «rea»');
+    const paquete = servidor.args.find((a) => a.startsWith('rea-agents@'));
+    assert.equal(paquete, `rea-agents@${rea.version}`, 'al cambiar la versión de REA, se copia su lista de destructivas de esa versión en hooks/rea.json');
+    assert.match(rea.version, /^\d+\.\d+\.\d+$/, 'la versión va fija, sin ^ ni latest: una versión nueva puede traer herramientas nuevas');
+    assert.ok(rea.preguntan.length > 0);
+  });
+
+  test('deja las que solo analizan: la página, el código de la página, una app de JavaScript, un APK, el propio armado', () => {
+    for (const [nombre, entrada] of [
+      ['inspect_web_page', { endpoint: 'http://127.0.0.1:9222', detail: 'summary' }],
+      ['analyze_web_bundle', { endpoint: 'http://127.0.0.1:9222' }],
+      ['list_browser_targets', { endpoint: 'http://127.0.0.1:9222' }],
+      ['capture_web_screenshot', { endpoint: 'http://127.0.0.1:9222' }],
+      ['analyze_javascript_application', { path: `${HOGAR}/Documents/una-app/app.asar` }],
+      ['inspect_android_package', { path: `${HOGAR}/Downloads/una-app.apk` }],
+      ['audit_release_exposure', { path: `${PRINCIPAL}/web/dist` }],
+      ['search_guidance', { query: 'website' }],
+    ]) {
+      sigue(enLaApp(`mcp__rea__${nombre}`, entrada), nombre);
+    }
+  });
+
+  test('pregunta las que REA marca como destructivas: corren el programa, cambian un teléfono o borran lo guardado', () => {
+    for (const nombre of ['capture_browser_scenario', 'observe_web_execution', 'capture_process_scenario', 'install_adb_package', 'start_adb_app', 'instrument_with_frida', 'open_binary', 'export_evidence_bundle']) {
+      assert.ok(rea.preguntan.includes(nombre), `${nombre} debe estar en hooks/rea.json`);
+      pregunta(enLaApp(`mcp__rea__${nombre}`, {}), nombre);
+    }
+  });
+
+  test('pregunta si una ruta que recibe es de la pared o la contiene', () => {
+    pregunta(enLaApp('mcp__rea__export_web_scripts', { output_directory: `${PRINCIPAL}/.claude/hooks` }), 'exportar dentro de los ganchos');
+    pregunta(enLaApp('mcp__rea__extract_firmware', { opciones: { destino: `${HOGAR}/.claude/settings.json` } }), 'una ruta dentro de un objeto');
+    pregunta(enLaApp('mcp__rea__analyze_javascript_application', { path: PRINCIPAL }), 'la carpeta que contiene la pared');
+    sigue(enLaApp('mcp__rea__analyze_javascript_application', { path: `${PRINCIPAL}/web/dist` }), 'una carpeta del proyecto sin la pared');
+  });
+
+  test('REA con otro nombre de servidor no se salta la regla de los conectores', () => {
+    assert.equal(herramienta('mcp__plugin_rea_rea__inspect_web_page').decision, 'negar');
+  });
+
+  test('pregunta antes de cambiar .mcp.json de la copia principal, y no el de una copia de trabajo', () => {
+    pregunta(enLaApp('Write', { file_path: `${PRINCIPAL}/.mcp.json`, content: '{}' }), 'escribir .mcp.json');
+    pregunta(ordenEnLaApp(`echo '{}' > ${PRINCIPAL}/.mcp.json`), 'vaciar .mcp.json desde la terminal');
+    sigue(enLaApp('Write', { file_path: `${TRABAJO}/.mcp.json`, content: '{}' }), '.mcp.json de la copia de trabajo');
+  });
+});
