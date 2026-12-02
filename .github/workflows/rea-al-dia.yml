@@ -1,0 +1,130 @@
+# REA al día: cada lunes mira si hay una versión nueva de REA (rea-agents en npm)
+# publicada hace al menos los días de min-release-age (sistema/.npmrc), la misma
+# espera de todo paquete del sistema. Si la hay, abre una solicitud con esa
+# versión en .mcp.json y, en .claude/hooks/rea.json, las herramientas que ella
+# marca como destructivas (la pared las pregunta) y el Node que pide. La une un
+# administrador del repositorio (arquitectura/bases/06-antes-de-unir.md, «Quién
+# aprueba»). Ver .claude/LEEME.md, «REA, el servidor de análisis».
+#
+# Dos trabajos, para que REA, un programa ajeno, nunca corra con permiso de escribir:
+#   1. «lista», solo lectura: elige la versión, arranca REA y anota su lista.
+#   2. «solicitud»: no corre REA ni instala nada. Revisa esa lista como dato sin
+#      confianza (herramientas/rea/rea.mjs, validarListaNueva), cambia los dos
+#      archivos, abre la solicitud y lanza la revisión obligatoria de bases.yml:
+#      GitHub no la arranca sola en una solicitud que abre un flujo.
+#
+# Necesita que el repositorio deje a Actions abrir solicitudes: Settings >
+# Actions > General > «Allow GitHub Actions to create and approve pull requests».
+# Sin eso, el trabajo «solicitud» falla diciéndolo.
+name: REA al día
+
+on:
+  # Cada lunes a las 10:23 UTC (5:23 en Lima). El minuto no es redondo: a la hora
+  # en punto GitHub atrasa o salta corridas.
+  schedule:
+    - cron: '23 10 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una corrida a la vez: dos a la par abrirían la misma solicitud.
+concurrency:
+  group: rea-al-dia
+  cancel-in-progress: false
+
+jobs:
+  lista:
+    name: La versión nueva y su lista
+    if: github.repository == 'Coddvisor/coddvisor' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.revisar.outputs.version }}
+      lista: ${{ steps.lista.outputs.lista }}
+    defaults:
+      run:
+        working-directory: sistema
+    steps:
+      # Las acciones van fijadas a una versión exacta por su huella.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: sistema/.nvmrc
+      - id: revisar
+        run: node herramientas/rea/al-dia.mjs revisar >> "$GITHUB_OUTPUT"
+      # Una versión que ya tuvo su solicitud no se vuelve a pedir: si un
+      # administrador la cerró sin unir, se espera a la siguiente.
+      - id: pedida
+        if: steps.revisar.outputs.hay_nueva == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.revisar.outputs.version }}
+        run: |
+          veces=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "rea/al-dia-$VERSION" --state all --json number --jq length)
+          echo "veces=$veces" >> "$GITHUB_OUTPUT"
+          if [ "$veces" != 0 ]; then echo "REA $VERSION ya tuvo su solicitud."; fi
+      # Corre en sistema/, con su .npmrc: sin scripts de instalación y con la
+      # misma espera. Sin llave de GitHub en el ambiente.
+      - id: lista
+        if: steps.revisar.outputs.hay_nueva == 'true' && steps.pedida.outputs.veces == '0'
+        env:
+          VERSION: ${{ steps.revisar.outputs.version }}
+        # En dos líneas: si «lista» falla, la asignación falla y el trabajo también.
+        run: |
+          lista=$(node herramientas/rea/al-dia.mjs lista "$VERSION")
+          echo "lista=$lista" >> "$GITHUB_OUTPUT"
+
+  solicitud:
+    name: Abre la solicitud
+    needs: lista
+    if: needs.lista.outputs.lista != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    defaults:
+      run:
+        working-directory: sistema
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LISTA: ${{ needs.lista.outputs.lista }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: sistema/.nvmrc
+      # La versión sale de la lista ya revisada, no del otro trabajo.
+      - name: Revisa la lista y cambia los dos archivos
+        run: |
+          printf '%s' "$LISTA" > "$RUNNER_TEMP/lista.json"
+          node herramientas/rea/al-dia.mjs aplicar "$RUNNER_TEMP/lista.json" --cuerpo "$RUNNER_TEMP/cuerpo.md"
+          echo "REA_VERSION=$(node -p "require('../.claude/hooks/rea.json').version")" >> "$GITHUB_ENV"
+      - name: Sube la rama
+        run: |
+          rama="rea/al-dia-$REA_VERSION"
+          if git ls-remote --exit-code --heads origin "$rama" > /dev/null; then
+            echo "La rama $rama ya existe: se abre la solicitud con ella."
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git switch -c "$rama"
+            git add ../.mcp.json ../.claude/hooks/rea.json
+            git commit -m "REA $REA_VERSION: versión y lista de herramientas destructivas"
+            git push origin "$rama"
+          fi
+      - name: Abre la solicitud
+        run: |
+          if ! gh pr create --base main --head "rea/al-dia-$REA_VERSION" --title "REA $REA_VERSION: versión y lista de herramientas destructivas" --body-file "$RUNNER_TEMP/cuerpo.md"; then
+            echo "::error::GitHub no dejó abrir la solicitud. Un administrador activa en Settings > Actions > General «Allow GitHub Actions to create and approve pull requests» y vuelve a correr «REA al día»."
+            exit 1
+          fi
+      - name: Lanza la revisión obligatoria
+        run: gh workflow run bases.yml --ref "rea/al-dia-$REA_VERSION"

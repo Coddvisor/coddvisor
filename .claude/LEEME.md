@@ -94,21 +94,59 @@ páginas, aplicaciones de JavaScript, APK y otros programas sin su código
 fuente. Analiza en esta computadora y no llega a una base, a GitHub ni a una
 compra, así que la pared lo deja abierto, con dos excepciones que pregunta:
 
-- Las 42 herramientas que el propio REA marca como destructivas: corren el
-  programa que se analiza, cambian un teléfono conectado o borran lo que REA
-  guardó. La lista está en `hooks/rea.json`, copiada de
-  `src/contracts/destructiveTools.baseline.json` de la versión fijada.
+- Las herramientas que el propio REA marca como destructivas
+  (`destructiveHint` en su lista): corren el programa que se analiza, cambian
+  un teléfono conectado o borran lo que REA guardó. La lista está en
+  `hooks/rea.json`, con lo que declara la versión fijada en `.mcp.json`.
 - Cualquier ruta que reciba y sea de la pared o la contenga, porque varias de
   sus herramientas escriben en la carpeta que se les da.
 
 Con otro nombre de servidor (por ejemplo, instalado como complemento), REA cae
 en la regla de los conectores y se niega: se usa el de `.mcp.json`.
 
-Para cambiar la versión: en la misma solicitud se cambia `rea-agents@<versión>`
-en `.mcp.json` y se copia en `hooks/rea.json` la lista de la etiqueta
-`rea-agents-<versión>`. La prueba de la pared falla si las versiones no
-coinciden. REA pide Node 24.22.1 o más nuevo; con uno anterior, su servidor no
-arranca.
+**Para todos.** `settings.json` aprueba el servidor `rea` de `.mcp.json`
+(`enabledMcpjsonServers`): arranca sin preguntar en toda sesión que abra el
+repositorio, si la carpeta es de confianza (Claude Code lo pregunta la primera
+vez que se abre). La primera vez baja REA, unos 200 MB.
+
+**El Node que pide.** Está en `node` de `hooks/rea.json`, el que declara la
+versión fijada. `npm run verificar` avisa, sin fallar, si el de la computadora
+no alcanza: REA no arranca y el resto funciona igual. Se actualiza con la
+versión LTS más nueva de nodejs.org o con el administrador de versiones que
+use.
+
+**Al día.** Cada lunes, el flujo «REA al día»
+(`.github/workflows/rea-al-dia.yml`) mira si hay una versión nueva publicada
+hace al menos los días de `min-release-age` (`sistema/.npmrc`, la misma espera
+de todo paquete del sistema). Si la hay, abre una solicitud que cambia la
+versión de `.mcp.json` y, en `hooks/rea.json`, la lista y el Node, y dice qué
+herramientas se agregan y cuáles se quitan. La une un administrador del
+repositorio. Si REA deja de marcar alguna o pide otro Node, la solicitud lo
+pone como casilla para decidir. Una versión cuya solicitud se cerró sin unir
+no se vuelve a pedir: se espera a la siguiente.
+
+REA corre ahí en un trabajo que solo lee. El trabajo que abre la solicitud no
+lo corre ni instala nada, y revisa la lista antes de escribir con ella.
+
+El flujo necesita que un administrador active una vez, en GitHub, Settings >
+Actions > General, «Allow GitHub Actions to create and approve pull requests».
+También se corre a mano desde Actions, «REA al día», «Run workflow».
+
+Para hacerlo en la computadora (otra versión, o rehacer la lista), dentro de
+`sistema/`:
+
+```bash
+npm run rea:al-dia
+```
+
+```bash
+npm run rea:al-dia -- 7.1.0
+```
+
+El primero toma la más nueva que ya esperó; el segundo, una versión dada, que
+también tiene que haber esperado. Los dos cambian `.mcp.json` y
+`hooks/rea.json` juntos, y van en una solicitud. La prueba de la pared falla si
+las dos versiones no coinciden.
 
 ## Dónde la lee cada sesión
 
