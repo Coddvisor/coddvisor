@@ -13,13 +13,18 @@
 //     read_). Lo demás se niega, también lo de un conector que se sume mañana.
 //     Aplicar una migración o subir una función pide confirmación mientras la
 //     base del sitio no tenga su camino por GitHub (decisión 2).
+//   - REA, el servidor de análisis que registra .mcp.json, corre en esta
+//     computadora y no llega a una base ni compra: queda abierto, salvo las
+//     herramientas que el propio REA marca como destructivas en la versión
+//     fijada (hooks/rea.json), que se preguntan, y las que reciben una ruta de
+//     la pared, que también se preguntan.
 //   - Se cuida sola: pregunta antes de cambiar los archivos que deciden qué
 //     puede hacer cada sesión o qué corre solo (la pared de la copia
-//     principal, de donde la lee cada sesión de la app; los ajustes, ganchos y
-//     complementos de Claude Code de esta computadora; los ganchos y la
-//     configuración de git), antes de cambiar con git lo que tiene la copia
-//     principal y antes de abrir otra sesión de Claude Code o una de la app
-//     fuera del proyecto. Niega abrir otra sesión sin la pared.
+//     principal y su .mcp.json, de donde los lee cada sesión de la app; los
+//     ajustes, ganchos y complementos de Claude Code de esta computadora; los
+//     ganchos y la configuración de git), antes de cambiar con git lo que
+//     tiene la copia principal y antes de abrir otra sesión de Claude Code o
+//     una de la app fuera del proyecto. Niega abrir otra sesión sin la pared.
 //   - Lee las rutas como la terminal: ~, $HOME, las variables de la misma
 //     orden, comodines, llaves y enlaces. Lo que no puede resolver y se parece
 //     a un archivo de la pared, lo pregunta.
@@ -84,6 +89,8 @@ const M = {
   sinOrden: 'la pared no recibió la orden que se quiere correr, así que no puede revisarla.',
   conector: (herramienta, servidor) => `«${herramienta}» (conector ${servidor}) escribe, despliega o compra. En Coddvisor esas herramientas están cerradas: la base real cambia por GitHub, con la aprobación de un administrador del repositorio, y contratar o comprar lo decide un administrador. Siguen abiertas las que solo leen (list_, get_, search_, find_, read_).`,
   confirmar: 'aplicar una migración o subir una función por un conector cambia una base real sin pasar por GitHub. Mientras la base del sitio no tenga su camino por GitHub (decisión 2 de arquitectura/propuestas/desarrollo-aumentado.md), lo confirma un administrador del repositorio. Si es la base del sistema, la respuesta es no: va por migraciones.yml.',
+  reaPregunta: (herramienta) => `«${herramienta}» de REA puede correr el programa que se analiza, cambiar un teléfono conectado o borrar lo que REA guardó: así la marca el propio REA. Un programa ajeno corre con los permisos de esta computadora y puede escribir archivos o usar internet. Apruebe solo si usted lo pidió y sabe qué programa corre.`,
+  reaSinLista: 'la pared no pudo leer la lista de herramientas de REA (.claude/hooks/rea.json), así que no sabe cuáles corren el programa que se analiza. Apruebe solo si usted lo pidió.',
   autoMerge: 'activar la unión automática une la solicitud sin que un administrador del repositorio la apruebe.',
   modoPermisos: 'el modo de permisos de una sesión lo cambia la persona desde la app.',
   archivoDeLaPared: (ruta) => `«${ruta}» es de los archivos que deciden qué puede hacer cada sesión o qué corre solo en esta computadora: la pared de Coddvisor, los ajustes de Claude Code o la configuración y los ganchos de git. Si cambia, cambia al instante para todas las sesiones. Un cambio de la pared va por una solicitud, en .claude/ de la copia de trabajo. Apruebe solo si usted lo pidió.`,
@@ -191,9 +198,10 @@ function revisarArchivo(rutas, cwd, ambiente) {
 
 // Los archivos que deciden qué puede hacer cada sesión o qué corre solo en
 // esta computadora: la pared de la carpeta del proyecto (en la app, la copia
-// principal), los ajustes, ganchos y complementos de Claude Code de la
-// persona, y la configuración y los ganchos de git, que corren con el git pull
-// de quien trabaja. Las copias de trabajo de la app viven en .claude/worktrees/.
+// principal) y su .mcp.json, que dice qué servidores arranca cada sesión, los
+// ajustes, ganchos y complementos de Claude Code de la persona, y la
+// configuración y los ganchos de git, que corren con el git pull de quien
+// trabaja. Las copias de trabajo de la app viven en .claude/worktrees/.
 const PAREDES = new WeakMap();
 function laPared(ambiente) {
   let pared = PAREDES.get(ambiente);
@@ -207,6 +215,7 @@ function laPared(ambiente) {
       proyecto,
       raices: [
         path.join(carpeta, 'settings.json'), path.join(carpeta, 'settings.local.json'), path.join(carpeta, 'hooks'),
+        path.join(proyecto, '.mcp.json'),
         path.join(suya, 'settings.json'), path.join(suya, 'hooks'), path.join(suya, 'plugins'),
         path.join(git, 'hooks'), path.join(git, 'config'),
         path.join(ambiente.hogar, '.gitconfig'), path.join(ambiente.hogar, '.config', 'git', 'config'),
@@ -396,7 +405,7 @@ function candidatosDeRuta(texto) {
 }
 
 // Una ruta que sale de algo que no se conoce y se parece a uno de esos archivos.
-const PODRIA_SER_DE_LA_PARED = /(^|\/)\.claude(\/|$)|(^|\/)settings(\.local)?\.json$|(^|\/)(pared|pared-reglas|leer-orden)\.mjs$|(^|\/)\.git\/(hooks|config)(\/|$)|(^|\/)\.gitconfig$/i;
+const PODRIA_SER_DE_LA_PARED = /(^|\/)\.claude(\/|$)|(^|\/)settings(\.local)?\.json$|(^|\/)\.mcp\.json$|(^|\/)(pared|pared-reglas|leer-orden)\.mjs$|(^|\/)\.git\/(hooks|config)(\/|$)|(^|\/)\.gitconfig$/i;
 
 // Pregunta si alguna de estas palabras es un archivo de la pared. Las de una
 // redirección (> archivo) son archivos siempre; las de una orden, solo si no
@@ -621,10 +630,50 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   if (ultimo === 'ccd_session' && herramienta === 'start_session') return revisarSesionNueva(datos, cwd, ambiente);
   if (ultimo === 'scheduled-tasks' && !LEE.test(herramienta)) return preguntar(M.tareaProgramada);
   if (ultimo === 'Claude_Browser' && herramienta === 'preview_start') return revisarArranque(datos, cwd, ambiente);
+  if (servidor === 'rea') return revisarRea(herramienta, datos, ambiente);
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
   if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
   const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
   return lee ? SEGUIR : negar(M.conector(herramienta || nombre, servidor));
+}
+
+// REA (Reverse Engineer Anything, github.com/morluto/rea): el servidor de
+// análisis que registra .mcp.json con una versión fija. Analiza en esta
+// computadora y no llega a una base, a GitHub ni a una compra, así que queda
+// abierto como las herramientas de la app. Se preguntan dos cosas: las
+// herramientas que el propio REA marca como destructivas en esa versión
+// (corren el programa que se analiza, cambian un teléfono conectado o borran
+// lo que REA guardó; la lista está en hooks/rea.json), y cualquier ruta que
+// reciba y sea de la pared o la contenga, porque varias escriben en la carpeta
+// que se les da.
+let LISTA_DE_REA;
+function listaDeRea() {
+  if (LISTA_DE_REA === undefined) {
+    try {
+      const datos = JSON.parse(readFileSync(new URL('./rea.json', import.meta.url), 'utf8'));
+      LISTA_DE_REA = Array.isArray(datos.preguntan) && datos.preguntan.every((n) => typeof n === 'string') ? new Set(datos.preguntan) : null;
+    } catch {
+      LISTA_DE_REA = null;
+    }
+  }
+  return LISTA_DE_REA;
+}
+
+function revisarRea(herramienta, datos, ambiente) {
+  const preguntan = listaDeRea();
+  if (preguntan === null) return preguntar(M.reaSinLista);
+  if (preguntan.has(herramienta)) return preguntar(M.reaPregunta(herramienta));
+  for (const texto of textosDe(datos)) {
+    if (path.isAbsolute(texto) && !texto.includes('\0') && tocaLaPared(texto, ambiente, 'arbol')) return preguntar(M.archivoDeLaPared(path.resolve(texto)));
+  }
+  return SEGUIR;
+}
+
+// Los textos de una entrada, también dentro de listas y objetos.
+function textosDe(valor, profundidad = 0) {
+  if (typeof valor === 'string') return [valor];
+  if (profundidad > 8 || valor === null || typeof valor !== 'object') return [];
+  return Object.values(valor).flatMap((v) => textosDe(v, profundidad + 1));
 }
 
 // --- La terminal ---
