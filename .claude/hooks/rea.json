@@ -1,7 +1,8 @@
 {
   "version": "7.0.0",
-  "fuente": "https://github.com/morluto/rea/blob/fc6867c5145d81031fe7637a56b75e4b720f20c9/src/contracts/destructiveTools.baseline.json",
-  "por_que": "REA marca así las herramientas que pueden correr el programa que se analiza, cambiar un teléfono conectado o borrar lo que guardó. La pared las pregunta; las demás de REA solo analizan y quedan abiertas. Al cambiar la versión de REA en .mcp.json, se copia aquí la lista de la etiqueta rea-agents-<versión> en la misma solicitud: la prueba de la pared falla si las dos versiones no coinciden.",
+  "fuente": "Las herramientas que rea-agents@7.0.0 marca con destructiveHint en su lista (tools/list). Las anota npm run rea:al-dia (sistema/herramientas/rea/).",
+  "por_que": "REA marca así las herramientas que pueden correr el programa que se analiza, cambiar un teléfono conectado o borrar lo que guardó. La pared las pregunta; las demás de REA solo analizan y quedan abiertas. Esta lista y la versión de .mcp.json cambian juntas: las rehace npm run rea:al-dia (o el flujo semanal «REA al día», que abre la solicitud) con lo que declara la versión nueva, y la prueba de la pared falla si las dos versiones no coinciden. node es el Node que pide esa versión: npm run verificar avisa si el de la computadora no alcanza.",
+  "node": "^22.23.4 || ^24.22.1 || >=26.12.1",
   "preguntan": [
     "act_on_build_computer",
     "annotate_native_function",

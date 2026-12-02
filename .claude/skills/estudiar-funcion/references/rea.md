@@ -9,20 +9,24 @@ límites y lo que no sabe.
 ## Cómo está instalado
 
 - `.mcp.json`, en la raíz del proyecto, arranca el servidor `rea` con versión
-  fija (`npx -y rea-agents@7.0.0 mcp`). La primera vez, Claude Code pide
-  aprobar el servidor y npm descarga el paquete (unos 200 MB).
-- REA pide **Node 24.22.1 o más nuevo**. Con uno anterior, el servidor no
-  arranca y sus herramientas no aparecen. Revise con `node --version`.
+  fija (`npx -y rea-agents@<versión> mcp`). `.claude/settings.json` lo aprueba
+  para todos; la primera vez npm descarga el paquete (unos 200 MB). Un flujo
+  semanal propone cada versión nueva (`.claude/LEEME.md`, «REA, el servidor de
+  análisis»).
+- REA pide el Node que dice `node` en `.claude/hooks/rea.json`. Con uno que no
+  alcanza, el servidor no arranca y sus herramientas no aparecen; `npm run
+  verificar` lo avisa. Revise con `node --version`.
 - No corra `rea setup` ni `npx rea-agents setup`: cambian la configuración
   global de esta computadora. El proyecto ya lo registra en `.mcp.json`.
-- Si las herramientas `mcp__rea__...` no aparecen: Node viejo, el servidor sin
-  aprobar o una sesión que arrancó antes del cambio. Dígale a la persona cuál
+- Si las herramientas `mcp__rea__...` no aparecen: Node viejo, una carpeta que
+  Claude Code todavía no marcó como de confianza o una sesión que arrancó antes
+  del cambio. Dígale a la persona cuál
   es, en vez de instalar cosas por su cuenta.
 
 ## Lo que pregunta la pared
 
 La pared de Coddvisor (`.claude/hooks/pared-reglas.mjs`) deja abiertas las
-herramientas de REA que analizan, y pregunta las 42 que REA marca como
+herramientas de REA que analizan, y pregunta las que REA marca como
 destructivas (`.claude/hooks/rea.json`): las que corren el programa que se
 analiza, cambian un teléfono conectado o borran lo que REA guardó, como
 `capture_browser_scenario`, `observe_web_execution`, `open_binary`,
