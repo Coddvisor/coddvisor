@@ -1,11 +1,13 @@
 // Las guías que publica el sitio, leídas de sus propios archivos.
 //
-// Promete: una lista con cada guía del sitio (los artículos de web/src/articulos
-// y las guías de las herramientas de web/src/datos/herramientas.ts): su código,
-// su dirección, su título, el tema de la comunidad donde quedan sus preguntas y
-// la fecha en que se verificó contra la norma (null si no es una guía legal).
+// Promete: una lista con cada guía del sitio (los artículos de src/articulos y
+// las guías de las herramientas de src/datos/herramientas.ts, en Coddvisor/web):
+// su código, su dirección, su título, el tema de la comunidad donde quedan sus
+// preguntas y la fecha en que se verificó contra la norma (null si no es una
+// guía legal).
 // Asume: los archivos del sitio dicen su `categoria` con el nombre exacto de un
-// tema de web/src/datos/temas.ts. El sitio mismo no se publica si no es así.
+// tema de src/datos/temas.ts. El sitio mismo no se publica si no es así.
+// Lee la copia del sitio que da herramientas/sitio.mjs.
 // Falla con un mensaje que dice qué archivo corregir; nunca adivina.
 //
 // Lo usan el programa que arma las migraciones de la carga del equipo
@@ -13,9 +15,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-export const WEB = fileURLToPath(new URL('../../../web/src/', import.meta.url));
+import { carpetaDelSitio } from '../sitio.mjs';
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const CODIGO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -34,13 +34,13 @@ function delEncabezado(encabezado, clave, archivo) {
 export function leerTemas(texto) {
   const temas = new Map();
   for (const m of texto.matchAll(/nombre:\s*'([^']+)',\s*id:\s*'([a-z]+)'/g)) temas.set(m[1], m[2]);
-  if (temas.size === 0) throw new Error('web/src/datos/temas.ts: no se encontró ningún tema.');
+  if (temas.size === 0) throw new Error('src/datos/temas.ts del sitio: no se encontró ningún tema.');
   return temas;
 }
 
 function temaDe(temas, categoria, archivo) {
   const tema = temas.get(categoria);
-  if (tema === undefined) throw new Error(`${archivo}: la categoría «${categoria}» no es un tema de web/src/datos/temas.ts.`);
+  if (tema === undefined) throw new Error(`${archivo}: la categoría «${categoria}» no es un tema de src/datos/temas.ts del sitio.`);
   return tema;
 }
 
@@ -52,7 +52,7 @@ function fechaOVacia(valor, archivo) {
 
 // Un artículo: su encabezado entre las dos primeras líneas «---».
 export function leerArticulo(nombre, texto, temas) {
-  const archivo = `web/src/articulos/${nombre}`;
+  const archivo = `src/articulos/${nombre} del sitio`;
   const m = /^---\n([\s\S]*?)\n---\n/.exec(texto);
   if (m === null) throw new Error(`${archivo}: no tiene encabezado.`);
   const codigo = nombre.replace(/\.md$/, '');
@@ -72,7 +72,7 @@ export function leerArticulo(nombre, texto, temas) {
 // Las herramientas: cada objeto de la lista, con su `href`, su `guia` (el
 // título de su guía), su `categoria` y, si es legal, su `verificada`.
 export function leerHerramientas(texto, temas) {
-  const archivo = 'web/src/datos/herramientas.ts';
+  const archivo = 'src/datos/herramientas.ts del sitio';
   const inicio = texto.indexOf('export const herramientas');
   if (inicio < 0) throw new Error(`${archivo}: no se encontró la lista de herramientas.`);
   const lista = texto.slice(inicio, texto.indexOf('\n];', inicio));
@@ -93,7 +93,7 @@ export function leerHerramientas(texto, temas) {
 
 // Todas las guías del sitio, ordenadas por su dirección. Dos con el mismo código
 // no pueden ir a la comunidad: el código es la clave de su catálogo.
-export function guiasDelSitio(web = WEB) {
+export function guiasDelSitio(web = carpetaDelSitio('src')) {
   const temas = leerTemas(readFileSync(join(web, 'datos/temas.ts'), 'utf8'));
   const articulos = readdirSync(join(web, 'articulos')).filter((n) => n.endsWith('.md')).sort()
     .map((n) => leerArticulo(n, readFileSync(join(web, 'articulos', n), 'utf8'), temas));

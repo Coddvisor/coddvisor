@@ -80,7 +80,7 @@ sistema/
     migraciones/            Cada cambio de la base, con fecha. Solo se agregan.
     migraciones.candado.json  La huella de cada migración aceptada.
     migraciones.correcciones.json  Las correcciones que permite BD-15.
-    verificador/            Las diecisiete reglas, escritas como revisiones.
+    verificador/            Las dieciocho reglas, escritas como revisiones.
     pruebas/                Pruebas de las reglas y del comportamiento.
   herramientas/             Guardias que corren en cada cambio.
   nucleo/                   Tipos compartidos: Dinero, monedas, identificadores y la interfaz de una transacción (Transaccion).

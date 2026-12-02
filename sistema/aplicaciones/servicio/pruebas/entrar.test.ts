@@ -145,7 +145,7 @@ describe("las cuentas y los negocios que no entran", () => {
   });
 
   it("una cuenta suspendida", async () => {
-    await comoQuienMigra("update control.cuenta set estado = 'suspendida' where id = $1", [dario.id]);
+    await comoQuienMigra("update control.cuenta set situacion = 'suspendida' where id = $1", [dario.id]);
     assert.deepEqual(await negociosDeLaPersona(piezas, pase(dario), null), { ok: false, error: "cuenta_inactiva" });
   });
 
@@ -209,11 +209,11 @@ describe("las cuentas y los negocios que no entran", () => {
 
   it("si el índice dice una membresía que no es de la cuenta, manda el portero (CV020)", async () => {
     // Un índice desfasado: Ana figura en la panadería con una membresía que el negocio no tiene.
-    await comoQuienMigra("insert into control.acceso (cuenta_id, tenant_id, membresia_id, estado, celda_codigo) values ($1, $2, $3, 'activa', 'principal')", [ana.id, panaderia.tenant, uuid7()]);
+    await comoQuienMigra("insert into control.acceso (cuenta_id, tenant_id, membresia_id, situacion, celda_codigo) values ($1, $2, $3, 'activa', 'principal')", [ana.id, panaderia.tenant, uuid7()]);
     try {
       assert.deepEqual(await trabajarEnNegocio(piezas, pase(ana), panaderia.tenant, async () => await Promise.resolve(null)), { ok: false, error: "no_es_miembro" });
     } finally {
-      await comoQuienMigra("update control.acceso set estado = 'de_baja' where cuenta_id = $1 and tenant_id = $2", [ana.id, panaderia.tenant]);
+      await comoQuienMigra("update control.acceso set situacion = 'de_baja' where cuenta_id = $1 and tenant_id = $2", [ana.id, panaderia.tenant]);
     }
   });
 });

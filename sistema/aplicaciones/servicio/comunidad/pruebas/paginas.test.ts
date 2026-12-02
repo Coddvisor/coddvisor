@@ -514,12 +514,12 @@ describe("la apariencia: «cobalto arriba, papel claro abajo»", () => {
   const c = contexto(TEXTOS);
   const decirClave = (clave: ClaveDeTexto): string => TEXTOS[clave];
 
-  it("la letra de la marca: las mismas del sitio, byte por byte, declaradas y pedidas por cada página", () => {
+  it("la letra de la marca: las mismas de marca/fuentes, byte por byte, declaradas y pedidas por cada página", () => {
     const aqui = path.join(SISTEMA, "diseno/fuentes");
-    const delSitio = path.join(SISTEMA, "../web/public/fuentes");
+    const deLaMarca = path.join(SISTEMA, "../marca/fuentes");
     const archivos = readdirSync(aqui).filter((f) => f.endsWith(".woff2"));
-    assert.deepEqual(archivos, readdirSync(delSitio).filter((f) => f.endsWith(".woff2")));
-    for (const f of archivos) assert.ok(readFileSync(path.join(aqui, f)).equals(readFileSync(path.join(delSitio, f))), f);
+    assert.deepEqual(archivos, readdirSync(deLaMarca).filter((f) => f.endsWith(".woff2")));
+    for (const f of archivos) assert.ok(readFileSync(path.join(aqui, f)).equals(readFileSync(path.join(deLaMarca, f))), f);
     // Cada archivo que nombra letras.css existe, y cada letra se muestra mientras llega (font-display: swap).
     const nombradas = [...letras.matchAll(/url\("fuentes\/([^"]+)"\)/g)].map((m) => m[1] ?? "");
     assert.deepEqual([...nombradas].sort(), [...archivos].sort());

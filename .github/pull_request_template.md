@@ -25,7 +25,8 @@ Si esta solicitud corrige algo ya unido, nombre la solicitud que corrige. -->
 
 ## Cómo se comprobó
 
-<!-- El resumen de `npm run verificar` en sistema/, y en web/ si cambió el sitio.
+<!-- El resumen de `npm run verificar` en sistema/ (con la copia del sitio al día:
+`npm run traer-sitio`). Si el cambio va con uno de Coddvisor/web, nombre esa solicitud.
 Diga también lo que no se pudo comprobar. -->
 
 ## Revisión independiente
@@ -56,7 +57,8 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
 
 **Datos**
 - [ ] ¿Se puede repetir la operación sin duplicar nada?
-- [ ] ¿Algo se edita o se borra que debería anexarse o archivarse?
+- [ ] ¿Algo se edita o se borra que debería anexarse o cambiar de estado?
+- [ ] ¿Las pantallas esconden lo `eliminado` y los reportes cuentan solo lo `activo`?
 - [ ] ¿La operación ocurre entera en una transacción?
 - [ ] ¿Hay datos personales nuevos? ¿Están marcados?
 

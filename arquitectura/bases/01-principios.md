@@ -35,8 +35,10 @@ seguridad por fila forzada. (D4, D5)
 ## 5. Nada se borra y los libros solo se anexan
 
 Stock, caja y contabilidad son registros que no se editan. Un error se corrige
-con un movimiento inverso que queda a la vista. Lo que deja de usarse se
-archiva. Así siempre se puede explicar de dónde sale cada número. (D9, D10)
+con un movimiento inverso que queda a la vista. Lo que deja de usarse cambia
+de estado: `inactivo` se sigue viendo y no cuenta en los reportes, `eliminado`
+ya no se ve, y la fila queda. Así siempre se puede explicar de dónde sale cada
+número. (D9, D10; BD-18, del 2-dic-2026)
 
 ## 6. Una operación ocurre entera o no ocurre
 

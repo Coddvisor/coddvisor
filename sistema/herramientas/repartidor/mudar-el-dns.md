@@ -8,6 +8,11 @@ direcciones. `cayla.pe` no se toca.
 
 Cuesta 0 USD. Toma una o dos horas de trabajo y hasta un día de espera.
 
+Al 2-dic-2026 el DNS ya está en Cloudflare, y `www` apunta a
+`coddvisor-web.pages.dev`, el proyecto de Pages de `Coddvisor/web`
+(`arquitectura/propuestas/sitio-en-su-repositorio.md`). Las tablas de abajo
+cuentan cómo estaba antes de la mudanza.
+
 ## Lo que hoy publica GoDaddy
 
 Leído con `dig` el 27-nov-2026. Cada fila tiene que quedar **exacta** en

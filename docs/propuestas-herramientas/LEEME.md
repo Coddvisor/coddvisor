@@ -1,13 +1,14 @@
 # Propuestas para las herramientas gratis
 
 Documento de trabajo. **Ya está implementada** en las páginas de cada herramienta
-(`web/src/pages/herramientas/`); esta carpeta queda como registro de la propuesta original y de
+(`src/pages/herramientas/` de `Coddvisor/web`); esta carpeta queda como registro de la propuesta original y de
 cómo se veían antes. Es una propuesta de diseño para las herramientas
 del sitio (calculadora del IGV, cierre de caja y la guía de cada una). Todo funciona: las cuentas
-se hacen en céntimos y con las tasas de 2026, igual que `web/public/herramientas/`.
+se hacen en céntimos y con las tasas de 2026, igual que `public/herramientas/` del sitio.
 
-Para verla, abra `index.html` en el navegador desde esta carpeta (toma los colores y estilos
-reales de `web/public/`).
+Para verla, abra `index.html` en el navegador desde esta carpeta. Toma los colores de `marca/` y
+los estilos reales del sitio de su copia en `web/`, en la raíz de este repositorio: tráigala con
+`npm run traer-sitio` dentro de `sistema/` (el sitio vive en `Coddvisor/web` desde el 2-dic-2026).
 
 Qué propone, con su origen:
 

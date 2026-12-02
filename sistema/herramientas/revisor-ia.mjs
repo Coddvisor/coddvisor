@@ -172,7 +172,7 @@ function leerBases(config) {
 
 // `carpeta` es desde dónde se corre git: sistema/ en el uso normal, otra en las pruebas.
 // El cambio se lee desde la raíz del repositorio («:/» y «top»), no desde la carpeta:
-// las preguntas de 06-antes-de-unir.md valen también para web/ y arquitectura/.
+// las preguntas de 06-antes-de-unir.md valen también para arquitectura/, marca/ y docs/.
 // Se compara contra origin/<base>, no contra la rama local: en una copia de trabajo el
 // main local puede tener semanas (el 27-nov-2026 iba 242 cambios atrás), y el cambio
 // traería el trabajo ya unido de otras sesiones. La rama local queda solo si no hay origin.

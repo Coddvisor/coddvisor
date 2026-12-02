@@ -159,7 +159,7 @@ describe("identidad.listar_negocios", () => {
     await db.exec("begin");
     try {
       for (let i = 0; i < LIMITES_DE_IDENTIDAD.maximoDeNegociosPorPagina + 5; i += 1) {
-        await db.query("insert into control.acceso (cuenta_id, tenant_id, membresia_id, estado, celda_codigo) values ($1, $2, $3, 'activa', 'principal')", [sinNegocios.id, uuid7(), uuid7()]);
+        await db.query("insert into control.acceso (cuenta_id, tenant_id, membresia_id, situacion, celda_codigo) values ($1, $2, $3, 'activa', 'principal')", [sinNegocios.id, uuid7(), uuid7()]);
       }
       await db.exec("set local role coddvisor_entrada");
       const { rows } = await llamarListar(sinNegocios.id, null, LIMITES_DE_IDENTIDAD.maximoDeNegociosPorPagina)();
@@ -175,9 +175,9 @@ describe("identidad.listar_negocios", () => {
     assert.ok(primero && segundo && tercero);
     await db.exec("begin");
     try {
-      await db.query("update control.acceso set estado = 'de_baja' where tenant_id = $1", [primero.tenant]);
-      await db.query("update control.acceso set estado = 'suspendida' where tenant_id = $1", [segundo.tenant]);
-      await db.query("update control.acceso set estado = 'pendiente' where tenant_id = $1", [tercero.tenant]);
+      await db.query("update control.acceso set situacion = 'de_baja' where tenant_id = $1", [primero.tenant]);
+      await db.query("update control.acceso set situacion = 'suspendida' where tenant_id = $1", [segundo.tenant]);
+      await db.query("update control.acceso set situacion = 'pendiente' where tenant_id = $1", [tercero.tenant]);
       await db.exec("set local role coddvisor_entrada");
       const { rows } = await llamarListar(ana.id, null, 10)();
       assert.deepEqual(rows.map((r) => [r["tenant_id"], r["estado"]]), [[segundo.tenant, "suspendida"], [tercero.tenant, "pendiente"]]);

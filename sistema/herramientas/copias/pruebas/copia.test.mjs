@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { carpetaDelSitio } from '../../sitio.mjs';
 import { BASES, LIMITES } from '../configuracion.mjs';
 import {
   archivoDeLaCopia,
@@ -101,8 +102,11 @@ describe('las filas que trae una copia', () => {
 
 describe('los esquemas que tiene que traer cada base', () => {
   test('salen de las migraciones de cada base: un esquema nuevo no queda fuera sin que se note', () => {
-    for (const [base, { migraciones, esquemas }] of Object.entries(BASES)) {
-      const carpeta = join(SISTEMA, migraciones);
+    // Las del sitio, de su copia (Coddvisor/web): es un acuerdo con el sitio.
+    const raices = { 'Coddvisor/coddvisor': join(SISTEMA, '..'), 'Coddvisor/web': carpetaDelSitio() };
+    for (const [base, { repositorio, migraciones, esquemas }] of Object.entries(BASES)) {
+      assert.ok(Object.hasOwn(raices, repositorio), `${base}: no se sabe dónde está ${repositorio}`);
+      const carpeta = join(raices[repositorio], migraciones);
       const textos = readdirSync(carpeta).filter((a) => a.endsWith('.sql')).map((a) => readFileSync(join(carpeta, a), 'utf8'));
       assert.ok(textos.length > 0, `no hay migraciones de ${base}`);
       assert.deepEqual([...esquemas].sort(), esquemasDeLasMigraciones(textos), `los esquemas de ${base} en configuracion.mjs no son los de sus migraciones`);

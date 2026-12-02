@@ -546,6 +546,11 @@ export interface Encontradas {
 /** Las publicaciones del país que encuentra un texto, las que más coinciden primero. Hasta una página, y si hay más. */
 export async function buscar(t: Transaccion, pais: string, textoBuscado: string): Promise<Encontradas> {
   const tope = LIMITES_DE_LA_COMUNIDAD.hilosPorPagina;
+  // Primero, que el país tenga su búsqueda: un ajuste que falta rechaza la
+  // acción (CV306). Va aparte porque, dentro de la consulta de abajo, Postgres
+  // puede recorrer primero las publicaciones del país y, si no hay ninguna, no
+  // llegar a pedir la configuración. Que rechace no puede depender del plan.
+  await t.consultar("select comunidad.busqueda_de($1)", [pais]);
   const filas = await t.consultar(`
   select h.raiz_id::text as raiz_id, h.tipo_codigo, a.espacio_codigo, a.espacio_tipo_codigo, a.segundo_espacio_codigo, a.segundo_espacio_tipo_codigo, a.texto,
          a.autoria_codigo, a.perfil_id::text as perfil_id, a.firma_de_guia_nombre, a.firma_de_guia_rol_codigo,
