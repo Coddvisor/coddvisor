@@ -1,8 +1,9 @@
 # Propuesta: el sitio en su propio repositorio
 
-Estado: **decidida el 2-dic-2026** («separemos la página ahora») y en marcha. Faltan
-aprobar las dos solicitudes y pasar el dominio al proyecto nuevo de Cloudflare
-Pages, en el orden de «La mudanza».
+Estado: **decidida el 2-dic-2026** («separemos la página ahora»). Ese mismo día
+`www.coddvisor.com` pasó al proyecto nuevo de Cloudflare Pages. Faltan unir esta
+solicitud y, una semana después, borrar el proyecto viejo («La mudanza, en
+orden»).
 
 ## En corto
 
@@ -65,6 +66,12 @@ Pages, en el orden de «La mudanza».
   separarlo: a su copia le faltan `--blanco` y los dos colores del código QR.
   Ninguna prueba los compara. Se deja como estaba; conviene compararlos cuando
   el sitio copie el archivo nuevo.
+- **El sitio publicado no tiene sus dos secretos**, `RESEND_API_KEY` ni
+  `SITIO_SELLO`, y el proyecto viejo tampoco los tenía. Los pedidos, las
+  preguntas y las hojas del libro de reclamaciones se guardan y se ven en
+  `/equipo/`, pero el equipo no recibe el aviso por correo y quien deja una hoja
+  no recibe su copia. Se ponen en `coddvisor-web`, como dice el `LEEME.md` del
+  sitio (pasos 5 y «Libro de reclamaciones»).
 - **Los documentos de arquitectura que nombran `web/`** quedan como están:
   cuentan lo que pasó.
 
@@ -72,14 +79,23 @@ Pages, en el orden de «La mudanza».
 
 1. Crear `Coddvisor/web` con la historia del sitio. **Hecho el 2-dic-2026**, con
    su solicitud Coddvisor/web#1 (revisión, reglas y guía).
-2. Unir Coddvisor/web#1.
+2. Unir Coddvisor/web#1. **Hecho el 2-dic-2026.**
 3. Crear el proyecto `coddvisor-web` de Cloudflare Pages desde `Coddvisor/web`
    y probarlo en `coddvisor-web.pages.dev` (`LEEME.md` del sitio, paso 2b).
+   **Hecho el 2-dic-2026**, igual que el viejo: sin variables ni vinculaciones,
+   y con la fecha de compatibilidad 2026-11-17, que equivale al 2026-11-18 del
+   viejo (Cloudflare no cambió nada entre esos dos días).
 4. Apagar los despliegues del proyecto viejo `coddvisor` y pasar
-   `www.coddvisor.com` al nuevo: el dominio en Cloudflare y el `CNAME` de `www`
-   en GoDaddy. Sin tocar los registros del correo.
+   `www.coddvisor.com` al nuevo. Todo se hace en Cloudflare, que lleva el DNS de
+   `coddvisor.com` desde antes del 2-dic-2026 (GoDaddy solo lo registra): el
+   dominio en el proyecto y el registro `www`, `CNAME` a
+   `coddvisor-web.pages.dev`. Sin tocar los registros del correo. **Hecho el
+   2-dic-2026**: las 42 páginas, las tres funciones y `/equipo/` responden desde
+   el proyecto nuevo; `coddvisor.com` sigue llevando a `www` y el correo sigue
+   en Zoho.
 5. Unir la solicitud de aquí que quita `web/`.
-6. Una semana después, si todo anda, borrar el proyecto viejo de Pages.
+6. Una semana después (desde el 9-dic-2026), si todo anda, borrar el proyecto
+   viejo de Pages.
 
 Mientras dura, no se unen cambios del sitio.
 
