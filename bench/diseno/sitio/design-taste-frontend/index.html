@@ -1,0 +1,726 @@
+<!doctype html>
+<!-- Portada de Coddvisor hecha con design-taste-frontend (taste-skill 2.5.1, MIT), desde assets/starter.html. -->
+<html lang="es-PE" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coddvisor: software de gestión para micro y pequeñas empresas</title>
+<meta name="description" content="Venta, caja, inventario y planilla en un solo lugar, para negocios de 1 a 40 personas en el Perú. Funciona en el navegador.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Coddvisor: software de gestión para micro y pequeñas empresas">
+<meta property="og:description" content="Venta, caja, inventario y planilla en un solo lugar, para negocios de 1 a 40 personas.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="marca/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="marca/favicon-180.png">
+<meta name="theme-color" content="#f7f9fc">
+<!-- <link rel="canonical" href="https://www.coddvisor.com/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f7f9fc; --p-surface: #eef1f7; --p-ink: #0b1841; --p-muted: #5a6785;
+  --p-accent: #ce7217; --p-accent-ink: #111111; --p-action: #ce7217; --p-action-ink: #111111;
+  --p-inv-bg: #0b1841; --p-inv-surface: #18264d; --p-inv-ink: #f7f9fc; --p-inv-muted: #939db2;
+  --p-inv-accent: #ce7217; --p-inv-accent-ink: #111111; --p-inv-action: #ce7217; --p-inv-action-ink: #111111;
+  --font-display: "Mona Sans", system-ui, sans-serif;
+  --font-text: "Mona Sans", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --display-stretch: 104%;
+  --ly-scale: 0.96;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/ui/search/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<style>
+  /* el logo del cliente, su archivo tal cual */
+  .nav__logo img { display: block; height: 24px; width: auto; }
+  .closing__links .nav__logo img { height: 30px; }
+  /* the logo is the client's file (a wide wordmark, 6.6:1), so on a phone it steps down like the kit's typed name does */
+  @media (max-width: 639px) { .nav__logo img { height: 18px; } }
+  /* under 360px the logo, the main button and the menu button no longer fit one line: the button stays in the sheet */
+  @media (max-width: 359px) { .nav:not(.is-open) .nav__actions { display: none; } .nav:not(.is-open) .nav__toggle { margin-left: auto; } }
+  /* one action, one look: the close's and the form's main button take the hero's large size (layout.css, hero--triptych) */
+  .closing__cta .btn--primary, #primeros .btn-row .btn--primary { height: 64px; padding-inline: var(--s-6); font-size: var(--t-lead); }
+  @media (min-width: 1024px) and (max-width: 1279px) { .closing__cta .btn--primary, #primeros .btn-row .btn--primary { height: 56px; font-size: var(--t-body); } }
+  @media (max-width: 1023px) { .closing__cta .btn--primary, #primeros .btn-row .btn--primary { height: 56px; } }
+  @media (max-width: 639px) { #primeros .btn-row .btn--primary { width: 100%; } }
+  /* el nombre del cierre: la marca pide su archivo, nunca la palabra escrita (marca/LEEME.md, regla 2) */
+  .close__word img { display: block; width: 100%; height: auto; }
+
+  /* la portada: las piezas del collage, medidas en % del collage y su texto en unidades del contenedor */
+  .ly-collage { container-type: inline-size; }
+  .ly-collage .ly-piece { box-shadow: 0 1px 2px rgb(11 24 65 / .1), 0 22px 48px -22px rgb(11 24 65 / .42); }
+  .ly-collage .pc { background: #fff; color: #0b1841; padding: 3.2cqw 3.6cqw; display: grid; align-content: start; gap: 1.5cqw; font: 400 max(13px, 2cqw)/1.3 var(--font-text); }
+  .pc .lbl { color: #5a6785; font-size: max(13px, 1.7cqw); }
+  .pc h4 { margin: 0; font: 500 max(14px, 3.4cqw)/1.1 var(--font-display); letter-spacing: -0.02em; color: #0b1841; }
+  .pc .ln { display: flex; justify-content: space-between; gap: 2cqw; padding-top: 1.3cqw; border-top: 1px solid rgb(11 24 65 / .1); }
+  .pc .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pc .tot { font-weight: 500; }
+  .pc .chip { justify-self: start; padding: .5cqw 1.4cqw; border-radius: 99px; background: #eef1f7; font-size: max(13px, 1.7cqw); font-weight: 500; }
+  .pc .chip--on { background: #ce7217; color: #111; }
+  .pc .field { display: flex; align-items: center; justify-content: space-between; border: 1px solid #dde2ec; border-radius: 1.4cqw; padding: 1.4cqw 2cqw; font-weight: 500; }
+  .pc .tg { width: 6.4cqw; height: 3.6cqw; border-radius: 99px; background: #0b1841; position: relative; flex: none; }
+  .pc .tg::after { content: ""; position: absolute; right: .5cqw; top: .5cqw; width: 2.6cqw; height: 2.6cqw; border-radius: 50%; background: #fff; }
+  .pc .row { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+  .pc-stock .cells { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 1cqw 2cqw; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .pc-stock .cells span { text-align: right; }
+  .pc-stock .cells .h { color: #5a6785; font-family: var(--font-text); }
+  .pc-stock .cells .c { text-align: left; font-family: var(--font-text); }
+  .pc-code .code { font: 500 max(22px, 8cqw)/1 var(--font-mono); letter-spacing: .06em; }
+  .ly-collage .ly-piece > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  @media (max-width: 639px) { .pc .hide-sm { display: none; } }
+
+  /* el sistema (app-frame): la receta entera de sections-library.md */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  /* side by side, the list pane is as tall as the screen leaves it: a row that would be cut at its bottom edge is left
+     out (56px rows under the 44px bar: the window is under 540px wide there, so its rows stack), so no half row of text hangs off the window */
+  @media (min-width: 1024px) {
+    .app > .app__pane--list { container: applist / size; }
+    @container applist (max-height: 155.98px) { .app__pane--list .ui-win__row:nth-child(n+2) { display: none; } }
+    @container applist (max-height: 211.98px) { .app__pane--list .ui-win__row:nth-child(n+3) { display: none; } }
+    @container applist (max-height: 267.98px) { .app__pane--list .ui-win__row:nth-child(n+4) { display: none; } }
+    @container applist (max-height: 323.98px) { .app__pane--list .ui-win__row:nth-child(n+5) { display: none; } }
+    @container applist (max-height: 379.98px) { .app__pane--list .ui-win__row:nth-child(n+6) { display: none; } }
+    @container applist (max-height: 435.98px) { .app__pane--list .ui-win__row:nth-child(n+7) { display: none; } }
+    @container applist (max-height: 491.98px) { .app__pane--list .ui-win__row:nth-child(n+8) { display: none; } }
+    @container applist (max-height: 547.98px) { .app__pane--list .ui-win__row:nth-child(n+9) { display: none; } }
+    @container applist (max-height: 603.98px) { .app__pane--list .ui-win__row:nth-child(n+10) { display: none; } }
+  }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+
+  /* las funciones: un --p-h para el grupo; en el teléfono el título de cada tarjeta y su pantalla (cut the phone copy) */
+  #funciones .panel { --p-h: 336px; }
+  @media (max-width: 639px) { #funciones .panel { --p-h: 200px; } #funciones .card > p { display: none; } }
+
+  /* counter-rolls: Mona Sans draws a digit about 1.36em tall, more than the 1em row the moment clips each column to,
+     so here every row is 1.4em: the strip runs at 1.4 times the figure's size (its -10em turn is still ten rows) and
+     each digit inside it keeps the figure's own size */
+  #cuentas .mo-cr__col { height: 1.4em; }
+  #cuentas .mo-cr__strip { font-size: 1.4em; }
+  #cuentas .mo-cr__strip span { font-size: 0.7143em; height: 1.4em; line-height: 1.4; }
+  #cuentas .mo-cr__ch { line-height: 1.4; }
+
+  /* el cierre de caja: a list of the payment methods with their real marks (icons.mjs), drawn as a panel on a card ground */
+  .cierre { padding: 4px 20px 16px; color: var(--u-ink, #0b1841); }
+  .cierre__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0 6px; font-size: 14px; }
+  .cierre__head b { font-weight: 600; font-size: 15px; }
+  .cierre .ic-row { padding: 10px 0; }
+  .cierre .ic-row__title { font-size: 15px; }
+  .cierre .ic-row__end, .cierre__total span:last-child { color: inherit; font: 500 15px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .cierre .ic-tile { --tile: 36px; }
+  .cierre .ic-svg { width: 20px; height: 20px; }
+  @media (max-width: 639px) { .cierre { padding: 4px 16px 14px; } .cierre .ic-tile { --tile: 30px; } }
+  @media (max-width: 379px) { .cierre .ic-row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; } .cierre .ic-tile { grid-row: span 2; } .cierre .ic-row__end { grid-column: 2; } .cierre .ic-row { padding: 6px 0; } .cierre .ic-row__title, .cierre .ic-row__end, .cierre__total { font-size: 14px; line-height: 1.25; } .cierre__head { padding-top: 10px; } }
+  .cierre__total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 600; font-size: 15px; }
+
+  /* the form on the alternate ground, 48px in (sections-library.md booking-form); one field a row on a wide screen,
+     two short fields side by side on a phone so the section stays one screen */
+  #primeros .form { grid-template-columns: minmax(0, 1fr); padding: 48px; background: var(--p-surface); border-radius: var(--r-lg); }
+  @media (max-width: 639px) { #primeros .form { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; background: none; gap: var(--s-3); } }
+
+  /* the WhatsApp mark on its own line above its sentence, so the sentence starts on the column's left line */
+  .wa-note { display: grid; gap: var(--s-2); justify-items: start; }
+  .wa-note img { width: 28px; height: 28px; }
+  /* on a phone the mark sits at the end of the sentence's first line, so the section keeps to one screen */
+  @media (max-width: 639px) { .wa-note { grid-template-columns: minmax(0, 1fr) 28px; column-gap: var(--s-3); align-items: start; } .wa-note img { grid-column: 2; grid-row: 1; } .wa-note p { grid-column: 1; grid-row: 1; } }
+
+  /* the band (backgrounds.css) sets its own minimum height (--g-screen) and display, which outweigh system.css's
+     screens below 1280px: #funciones keeps its two screens there as every other section keeps its own */
+  @media (min-width: 640px) and (max-width: 1279px) { #funciones { --g-screen: calc(2 * 100svh); display: flex; flex-direction: column; } }
+  @media (max-width: 639px) { #funciones { --g-screen: calc(2 * 100lvh); } }
+  /* iris-opens: its stage inset one clear gutter from the band's edge (its own --mo-gap, wider than the default) */
+  #funciones { --mo-gap: clamp(20px, 4vw, 64px); }
+  @media (min-width: 640px) and (max-width: 1023px) { #funciones { --mo-gap: var(--gut); } } /* on a tablet the stage sits on the page margin */
+  /* the iris ring is painted, not sized: the piece grows the ring's width and height, which the browser counts as layout shift; the same hairline circle drawn as a gradient on the stage moves nothing */
+  #funciones.mo-io > .mo-io__stage > .mo-io__ring { display: none; }
+  #funciones.mo-io > .mo-io__stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--mo-cx) var(--mo-cy), transparent calc(var(--mo-r) - 1px), var(--accent) calc(var(--mo-r) - 1px), var(--accent) var(--mo-r), transparent calc(var(--mo-r) + 0.5px)); }
+  /* the stock card's window: only the rows its screen holds whole (56px rows under the 44px bar, 28px in; the screen
+     is the panel's --p-h less its 44px bar): three from 1280px and on a tablet, two from 1024 to 1279, one on a phone */
+  #funciones .panel--device .ui-win__row:nth-child(n+4) { display: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { #funciones .panel--device .ui-win__row:nth-child(n+3) { display: none; } }
+  @media (max-width: 639px) { #funciones .panel--device .ui-win__row:nth-child(n+2) { display: none; } }
+
+  /* the counter: the words between the figures ("1 a 40") run in the line, a little apart from the digits */
+  #cuentas .mo-cr__ch { display: inline; }
+  #cuentas .t-stat { word-spacing: 0.15em; }
+  /* the figures are the section: set large, each on a hairline, the row well below the heading (from 640px up;
+     on a phone they stay as the system sets them, stacked) */
+  @media (min-width: 640px) {
+    #cuentas .stats-row { margin-top: clamp(48px, 28vh - 8vw, 260px); }
+    #cuentas .stats-row > .span-4 { grid-column: auto / span 4; border-top: 1px solid var(--line); padding-top: var(--s-5); }
+    #cuentas .stats-row .t-stat { font-size: clamp(48px, min(6.5vh, 7vw), 96px); line-height: 1.1; margin-bottom: var(--s-3); }
+  }
+  /* 1024 to 1279px: the cards' panels at the system's own height, so each screen of #funciones holds its row */
+  @media (min-width: 1024px) and (max-width: 1279px) { #funciones .panel { --p-h: 264px; } #cuentas .stats-row { margin-top: clamp(48px, 12vh, 120px); } }
+
+  /* stacked (640 to 1023px), each screen's card row of #funciones runs down to that screen's foot, as from 1024 up */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #funciones.g2 > .wrap > .grid:last-child, #funciones.g2 > .wrap > .group > .grid:last-child { align-self: stretch; flex: 1 1 auto; min-height: 0; }
+  }
+  /* stacked, the window of #recorrido sits in the middle of its frame (it is narrower than the frame there) */
+  @media (min-width: 640px) and (max-width: 1023px) { #recorrido .stage > .at-corner { left: max(24px, calc(50% - 300px)); } }
+  /* stacked, the split frames of #recorrido and #etapa take what the screen leaves under the words */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #recorrido > .wrap, #etapa > .wrap { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+    #recorrido .frame--split, #etapa .frame--split { align-self: stretch; }
+  }
+  /* stacked, the questions take the middle of their screen, so the air above and below them is even */
+  @media (min-width: 640px) and (max-width: 1023px) { #preguntas > .wrap { align-content: center; } }
+
+  /* the form's panel is the wide screen's; stacked (under 1024px) it sits on the section's ground, on its lines */
+  @media (max-width: 1023px) { #primeros .form { padding: 0; background: none; } }
+
+  /* the logo in the footer stays under half the column wide on a phone */
+  @media (max-width: 639px) { .closing__links .nav__logo img { height: 22px; } }
+
+  /* a phone: a text link under a section's words runs the column's width (its words and arrow stay at the left) */
+  @media (max-width: 639px) { main :is(.stack-4, .stack-5) > .link { display: flex; width: 100%; } }
+
+  /* the notifications card: three notes whole inside the panel on a wide screen, two on a phone */
+  @media (max-width: 639px) { #funciones .ui-notify__list > .ui-note:nth-child(n+3) { display: none; } }
+
+  /* phone copy cuts: the fifth question and the three facts of the sale's path stay on the wide screen */
+  @media (max-width: 639px) { .faq__item:nth-child(5), .only-wide { display: none; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero triptych, nav nav-mega (nav-cards dealt first, dealt again: one product, not two to four), close close-word,
+           footer footer-columns, rhythm space, buttons solid, mark stack (replaced by the client's logo), ground sand
+     type: mona (Mona Sans + Geist Mono); colours: start.mjs brand (the client's cobalt, ground and surface; its amber
+           darkened in steps to #ce7217 so the button passes)
+     grounds: hero bg-dots, funciones bg-band
+     effect: gradient-mesh in the one [data-visual] frame (#recorrido), and once more held still as the ground of the
+             closing-of-the-day panel (#cobros, sage); card grounds: painterly-landscape, still, in the #funciones group
+             (sand, painting, sky, sage) and once more under the checklist of #etapa (sky); one effect id in two sections
+     fragments: window (#sistema, #recorrido), doc, notify, search, checklist (#funciones, #etapa); #cobros is an
+                ic-list of the payment methods in a panel; no diagrams (the hub and timeline were replaced)
+     moments: counter-rolls in #cuentas (its figure row), iris-opens on #funciones (a new ground: bg-band after the base)
+     beats: #cuentas, #funciones, #recorrido, each with a calm section between; the back third calm -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Ir al contenido</a>
+    <a class="nav__logo" href="#top"><img src="marca/coddvisor-logotipo-horizontal.svg" alt="Coddvisor" width="160" height="24"></a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item">
+        <a class="nav__link" href="#funciones">Producto <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Venta y caja</p>
+              <a href="#funciones">Boletas y facturas<span>Desde la caja de cada sede</span></a>
+              <a href="#cobros">Cobros<span>Efectivo, Yape, Plin y tarjeta</span></a>
+              <a href="#recorrido">Cuentas por sede<span>Se arman con cada venta</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Tienda y personal</p>
+              <a href="#funciones">Inventario<span>Por talla, color y sede</span></a>
+              <a href="#funciones">Traslados<span>Del almacén a cada sede</span></a>
+              <a href="#funciones">Asistencia y planilla<span>Con código, en una tarde</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#funciones">
+              <div class="panel">
+                <div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:24px">
+                  <div class="ui ui-notify" data-ui="notify">
+                    <ul class="ui-notify__list" data-notify-list>
+                      <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">LM</span><span class="ui-note__text"><span class="ui-note__title">Lucía marcó ingreso<time>8:58</time></span><span class="ui-note__body">Sede Centro, con su código</span></span></li>
+                      <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">JH</span><span class="ui-note__text"><span class="ui-note__title">Jorge marcó ingreso<time>9:07</time></span><span class="ui-note__body">Tardanza de 7 minutos</span></span></li>
+                    </ul>
+                  </div>
+                </div></div>
+              </div>
+              <span class="t-card">Asistencia con código</span>
+              <span class="t-small muted">Cada persona marca con el suyo</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#cobros">Cobros</a></div>
+      <div class="nav__item"><a class="nav__link" href="#etapa">Etapa</a></div>
+      <div class="nav__item"><a class="nav__link" href="#preguntas">Preguntas</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#primeros">Quiero probarlo</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menú">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--triptych bg-dots" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="span-3">
+        <h1 id="hero-h">Software de gestión para su tienda</h1>
+        <p class="hero__lead">Venta, caja, inventario y planilla en un solo lugar, para negocios de 1 a 40 personas con una o varias sedes. Funciona en el navegador.</p>
+      </div>
+      <div class="ly-collage span-6 start-4" role="img" aria-label="En Coddvisor: una boleta cobrada con Yape, el stock de una blusa por talla y color, y la marcación de ingreso de una persona con su código">
+        <div class="ly-collage__set is-on">
+          <div class="ly-piece" style="left: 46%; top: 40%; width: 50%; height: 56%"><img src="assets/img/photo-f61843327-960.jpg" srcset="assets/img/photo-f61843327-500.jpg 500w, assets/img/photo-f61843327-960.jpg 960w" sizes="(min-width: 1024px) 380px, 60vw" alt="" width="960" height="640" fetchpriority="high" style="object-position: 50% 45%" data-source="stand-in" data-subject="ganchos de ropa en una barra de tienda"></div>
+          <div class="ly-piece pc" style="left: 4%; top: 4%; width: 48%">
+            <span class="lbl">Boleta, caja 1, Sede Centro</span>
+            <h4>Carmen Quispe</h4>
+            <div class="ln"><span>Blusa Emma, M, azul</span><span class="num">S/ 89.90</span></div>
+            <div class="ln"><span>Casaca denim, L</span><span class="num">S/ 149.00</span></div>
+            <div class="ln tot"><span>Total</span><span class="num">S/ 238.90</span></div>
+          </div>
+          <div class="ly-piece pc" style="left: 56%; top: 8%; width: 40%">
+            <span class="lbl">Cobro con Yape</span>
+            <h4 class="num">S/ 238.90</h4>
+            <div class="row"><span>Emitir boleta</span><span class="tg"></span></div>
+          </div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece" style="left: 46%; top: 40%; width: 50%; height: 56%"><img src="assets/img/photo-f76601145-960.jpg" srcset="assets/img/photo-f76601145-500.jpg 500w, assets/img/photo-f76601145-960.jpg 960w" sizes="(min-width: 1024px) 380px, 60vw" alt="" width="960" height="720" style="object-position: 60% 60%" data-source="stand-in" data-subject="ropa colgada en las barras de una tienda"></div>
+          <div class="ly-piece pc pc-stock" style="left: 4%; top: 4%; width: 48%">
+            <span class="lbl">Stock, Sede Centro</span>
+            <h4>Blusa Emma</h4>
+            <div class="cells">
+              <span class="h c">Talla</span><span class="h">S</span><span class="h">M</span><span class="h">L</span>
+              <span class="c">Azul</span><span>4</span><span>3</span><span>2</span>
+              <span class="c">Negro</span><span>6</span><span>5</span><span>1</span>
+              <span class="c">Crema</span><span>2</span><span>0</span><span>3</span>
+            </div>
+          </div>
+          <div class="ly-piece pc" style="left: 56%; top: 8%; width: 40%">
+            <span class="lbl">Traslado</span>
+            <span>12 casacas denim, del almacén a Sede Norte</span>
+            <span class="chip">En camino</span>
+          </div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece" style="left: 62%; top: 30%; width: 34%; height: 66%"><img src="assets/img/photo-f150953241-500.jpg" alt="" width="500" height="667" style="object-position: 50% 40%" data-source="stand-in" data-subject="muestras de tela de colores"></div>
+          <div class="ly-piece pc pc-code" style="left: 4%; top: 8%; width: 50%">
+            <span class="lbl">Asistencia, Sede Centro</span>
+            <span class="code">48 21</span>
+            <div class="ln"><span>Lucía Mamani, ingreso</span><span class="num">8:58</span></div>
+          </div>
+          <div class="ly-piece pc" style="left: 10%; top: 56%; width: 46%">
+            <span class="lbl">Planilla de noviembre</span>
+            <div class="ln"><span>Personas</span><span class="num">14</span></div>
+            <div class="ln"><span>Tardanzas</span><span>Según su reglamento</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="#primeros">Quiero probarlo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="cuentas" aria-labelledby="cuentas-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="cuentas-h">Tres de cada cuatro pequeñas empresas no saben cómo les va</h2>
+        <p class="t-lead">Coddvisor arma sus cuentas con cada venta, sin pasar cifras a mano de un cuaderno.</p>
+      </div>
+      <div class="grid stats-row" data-moment="counter-rolls">
+        <div class="span-4"><p class="t-stat">76.5 %</p><p class="t-small">de las micro y pequeñas empresas del Perú no lleva ningún registro de sus cuentas, según <a class="link" href="https://www.comexperu.org.pe/upload/articles/reportes/reporte-mypes-2024.pdf">ComexPerú con datos de la ENAHO 2024</a></p></div>
+        <div class="span-4"><p class="t-stat">1 a 40</p><p class="t-small">personas: el tamaño de negocio para el que está hecho Coddvisor, con una o varias sedes</p></div>
+        <div class="span-4"><p class="t-stat">0</p><p class="t-small">programas que instalar: funciona en el navegador de la computadora de la caja</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sistema" aria-labelledby="sistema-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="sistema-h" class="span-5">Las ventas de todas sus sedes, en una pantalla</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>Cada caja cobra y emite su boleta. Usted ve lo que vende cada sede y todas juntas, con el detalle de cada venta al lado.</p>
+          <a class="link" href="#recorrido">Vea adónde va una venta</a>
+        </div>
+      </div>
+      <div class="ui app fill" role="img" aria-label="La ventana de ventas de hoy de Coddvisor: la lista de ventas de Sede Centro y, al lado, la boleta de Carmen Quispe con el stock y la caja que movió" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Por cobrar" data-work="Cobrando" data-done="Cobrada">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><svg class="ui-brand" aria-hidden="true" viewBox="0 0 64 64"><g transform="translate(-11.52 -13.9) scale(1.36)"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g></svg>Ventas <i>/</i> <b>Hoy</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Ventas<em>48</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Caja<em>2</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Stock</span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>Personal</span>
+                <span class="ui-win__label">Sedes</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Centro</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Norte</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Sur</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Cliente</span><span>Venta</span><span>Estado</span><span>Hora</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">CQ</span><span class="ui-win__who">Carmen Quispe</span><span class="ui-win__sub">Blusa Emma, talla M, azul</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">11:42</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">JH</span><span class="ui-win__who">Jorge Huamán</span><span class="ui-win__sub">Casaca denim, talla L</span><span class="ui-win__st" data-st>Por cobrar</span><span class="ui-win__age">11:44</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">LM</span><span class="ui-win__who">Lucía Mamani</span><span class="ui-win__sub">2 polos básicos, talla S</span><span class="ui-win__st" data-st>Por cobrar</span><span class="ui-win__age">11:45</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">RF</span><span class="ui-win__who">Rosa Flores</span><span class="ui-win__sub">Cambio: jean recto 30 por 32</span><span class="ui-win__st is-you" data-st>Cambio</span><span class="ui-win__age">11:31</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">DR</span><span class="ui-win__who">Diego Rojas</span><span class="ui-win__sub">Vestido de lino, talla M</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">11:26</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">AT</span><span class="ui-win__who">Ana Torres</span><span class="ui-win__sub">Falda plisada, talla S</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">11:18</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">MC</span><span class="ui-win__who">Miguel Castillo</span><span class="ui-win__sub">Casaca denim, talla M</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">11:09</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">PV</span><span class="ui-win__who">Patricia Vargas</span><span class="ui-win__sub">Blusa Emma, talla L, crema</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">10:57</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">GR</span><span class="ui-win__who">Gabriela Ramos</span><span class="ui-win__sub">3 pares de medias</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">10:41</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">KS</span><span class="ui-win__who">Kevin Salazar</span><span class="ui-win__sub">Polo básico, talla M</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">10:33</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop>
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">Boleta de venta electrónica, caja 1, Sede Centro</div>
+              <div class="ui-doc__title">Carmen Quispe, 11:42</div>
+              <div class="ui-doc__text">Blusa Emma, talla M, color <mark class="ui-doc__mark is-on">azul</mark>, una unidad: S/ 89.90.</div>
+              <div class="ui-doc__text">Pagado con <mark class="ui-doc__mark" data-kind="Caja" data-msg="Entró a la caja 1: S/ 89.90 en Yape." data-where="Cierre de caja de hoy">Yape</mark>. La boleta se emitió al momento de la venta.</div>
+              <div class="ui-doc__text">Valor de venta S/ 76.19, IGV S/ 13.71, total S/ 89.90.</div>
+              <div class="ui-doc__text">La venta ya suma en el resumen de hoy de Sede Centro y en el de todas las sedes.</div>
+              <div class="ui-doc__text">Queda en las cuentas de noviembre de Sede Centro, con su costo y su ganancia.</div>
+              <div class="ui-doc__text">Si la talla no le queda, el cambio se registra contra esta misma boleta.</div>
+              <div class="ui-doc__text">Vendió: Lucía Mamani, caja 1, turno de la mañana.</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Stock</span></div>
+              <div class="ui-doc__msg" data-doc-msg>Quedan 3 en talla M, azul, en Sede Centro.</div>
+              <div class="ui-doc__where" data-doc-where>Inventario, Sede Centro</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2 bg-band" id="funciones" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="funciones-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="funciones-h">Su tienda entera en un solo software. <span class="muted">Venta, stock, sedes y planilla.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Emite boletas y facturas</h3>
+            <p>Desde la caja de cada sede, en el momento de la venta. Los cambios y las devoluciones quedan registrados.</p>
+            <div class="panel" data-fx="painterly-landscape" data-fx-seed="11" data-fx-palette='{"bg":"#d9ccb7","accent":"#a8794a"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"calm":0.2,"calmX":0.5,"calmY":0.9,"drift":0,"side":1}' style="--calm-k:0%">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--ax:32px;--ay:calc(100% - 224px);--ay-sm:calc(100% - 152px);--fit-max:380px" data-ui-loop>
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Boleta emitida<time>ahora</time></span><span class="ui-note__body">S/ 89.90 con Yape, caja 1</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Factura emitida<time>8 min</time></span><span class="ui-note__body">S/ 1,260.00 con tarjeta, caja 2</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Cambio registrado<time>21 min</time></span><span class="ui-note__body">Jean recto, talla 30 por 32</span></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Lleva el stock por talla y color</h3>
+            <p>En el piso y en el almacén de cada sede. Cada venta descuenta su talla, su color y su sede.</p>
+            <div class="panel panel--device">
+              <div class="panel__bar"><span>Coddvisor</span><span class="muted">Stock, Sede Centro</span><span class="sp"></span><span class="panel__status"><i></i>Al día</span></div>
+              <div class="panel__screen" data-fx="painterly-landscape" data-fx-seed="8" data-fx-palette='{"bg":"#a3b0b6","accent":"#c49a6c"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"calm":0.2,"calmX":0.6,"calmY":0.8,"drift":0,"side":1}' style="--calm-k:0%">
+                <div class="stage stage--fade-b"><div class="at-corner fit" style="--ax:24px;--ay:28px;--fit-max:456px">
+                  <div class="ui ui-panel ui-win" data-ui="window" data-ui-opts='{"compact":true}' data-open="Por trasladar" data-work="Trasladando" data-done="Trasladado">
+                    <div class="ui-win__bar">
+                      <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                      <span class="ui-win__crumb">Stock <i>/</i> <b>Sede Centro</b></span>
+                      <span class="ui-spacer"></span>
+                      <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
+                    </div>
+                    <div class="ui-win__body">
+                      <nav class="ui-win__side" aria-hidden="true"><span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 6 8 3l5.5 3v7h-11z"/><path d="M6 13V9h4v4"/></svg>Stock</span><span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Traslados<em>2</em></span><span class="ui-win__label">Sedes</span><span class="ui-win__nav"><span class="ui-win__hash">#</span>Centro</span><span class="ui-win__nav"><span class="ui-win__hash">#</span>Norte</span><span class="ui-win__nav"><span class="ui-win__hash">#</span>Sur</span></nav>
+                      <div class="ui-win__main">
+                        <div class="ui-win__cols" aria-hidden="true"><span>Prenda</span><span>Talla y color</span><span>Estado</span><span>Piso</span></div>
+                        <ul class="ui-win__rows">
+                          <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">BE</span><span class="ui-win__who">Blusa Emma</span><span class="ui-win__sub">M, azul: 5 en almacén</span><span class="ui-win__st is-done" data-st>Al día</span><span class="ui-win__age">3</span></li>
+                          <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">CD</span><span class="ui-win__who">Casaca denim</span><span class="ui-win__sub">L: 12 en almacén</span><span class="ui-win__st" data-st>Por trasladar</span><span class="ui-win__age">0</span></li>
+                          <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">JR</span><span class="ui-win__who">Jean recto</span><span class="ui-win__sub">30: 2 en almacén</span><span class="ui-win__st is-done" data-st>Al día</span><span class="ui-win__age">4</span></li>
+                          <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">PB</span><span class="ui-win__who">Polo básico</span><span class="ui-win__sub">S, negro: 8 en almacén</span><span class="ui-win__st" data-st>Por trasladar</span><span class="ui-win__age">1</span></li>
+                          <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">VL</span><span class="ui-win__who">Vestido de lino</span><span class="ui-win__sub">M, crema: 2 en almacén</span><span class="ui-win__st is-done" data-st>Al día</span><span class="ui-win__age">6</span></li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Ve el stock de todas sus sedes</h3>
+          <p>Busque una prenda y vea cuántas hay en cada sede y en el almacén, para trasladarlas adonde faltan.</p>
+          <div class="panel" data-fx="painterly-landscape" data-fx-seed="23" data-fx-palette='{"bg":"#c6d3df","accent":"#3f6a92"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"calm":0.2,"calmX":0.5,"calmY":0.9,"drift":0,"side":1}' style="--calm-k:0%">
+            <div class="stage stage--fade-b"><div class="at-rise fit to-edge" style="--ax:max(24px, 50% - 190px);--ay:48px;--ay-sm:24px;--fit-max:380px">
+              <div class="ui ui-panel ui-search" data-ui="search">
+                <div class="ui-search__field">
+                  <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+                  <span class="ui-search__q"><span data-search-q>casaca denim L</span><i class="ui-search__caret"></i></span>
+                  <kbd class="ui-search__kbd">Ctrl K</kbd>
+                </div>
+                <div class="ui-search__group">Stock por sede</div>
+                <ul class="ui-search__list" data-search-list>
+                  <li class="ui-search__row is-sel"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 6 8 3l5.5 3v7h-11z"/><path d="M6 13V9h4v4"/></svg></span><span class="ui-search__t"><b>Casaca denim</b>, talla <b>L</b>, almacén</span><span class="ui-search__m">12</span></li>
+                  <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 6 8 3l5.5 3v7h-11z"/><path d="M6 13V9h4v4"/></svg></span><span class="ui-search__t"><b>Casaca denim</b>, talla <b>L</b>, Sede Norte</span><span class="ui-search__m">2</span></li>
+                  <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 6 8 3l5.5 3v7h-11z"/><path d="M6 13V9h4v4"/></svg></span><span class="ui-search__t"><b>Casaca denim</b>, talla <b>L</b>, Sede Sur</span><span class="ui-search__m">1</span></li>
+                  <li class="ui-search__row"><span class="ui-search__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 6 8 3l5.5 3v7h-11z"/><path d="M6 13V9h4v4"/></svg></span><span class="ui-search__t"><b>Casaca denim</b>, talla <b>L</b>, Sede Centro</span><span class="ui-search__m">0</span></li>
+                </ul>
+                <div class="ui-search__foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> para moverse</span><span><kbd>Enter</kbd> para abrir</span></div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Calcula la planilla en una tarde</h3>
+          <p>Cada persona marca su asistencia con su código, y las tardanzas siguen el reglamento de su negocio.</p>
+          <div class="panel" data-fx="painterly-landscape" data-fx-seed="37" data-fx-palette='{"bg":"#cdd6c6","accent":"#6c8e63"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"calm":0.2,"calmX":0.5,"calmY":0.9,"drift":0,"side":1}' style="--calm-k:0%">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px;--fit-max:340px">
+              <div class="ui ui-panel ui-checks" data-ui="checklist">
+                <div class="ui-checks__head">
+                  <div class="ui-title">Planilla de noviembre</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-checks-count>2 de 5 listos</div>
+                </div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.4"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Marcaciones de 14 personas</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Tardanzas según su reglamento</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Sueldos del mes</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Planilla de la pequeña empresa</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Revisión final</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="cobros" aria-labelledby="cobros-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="cobros-h">Cobre en efectivo, Yape, Plin o tarjeta</h2>
+        <p class="t-lead">Al cierre, usted sabe cuánto debe haber en efectivo y en cada medio de pago.</p>
+      </div>
+      <div class="frame fill" data-fx="gradient-mesh" data-fx-seed="4127" data-fx-palette='{"bg":"#cdd6c6","accent":"#6c8e63"}' data-fx-params='{"speed":0,"calm":0.35,"calmX":0.5,"calmY":0.65,"tint":0.5,"relief":0.3}'>
+        <div class="stage stage--fade-b"><div class="at-rise fit" style="--ax:max(24px, 50% - 200px);--ay:max(48px, calc(100% - 440px));--ay-sm:24px;--fit-max:400px">
+          <div class="ui ui-panel cierre" role="img" aria-label="El cierre de hoy de la caja 1 de Sede Centro: efectivo S/ 412.50, Yape S/ 1,036.70, Plin S/ 228.40, Visa S/ 389.00 y Mastercard S/ 118.00; en total S/ 2,184.60">
+            <div class="cierre__head"><b>Cierre de hoy</b><span>Caja 1, Sede Centro</span></div>
+            <ul class="ic-list cierre__list">
+              <li class="ic-row"><span class="ic-tile ic-tile--40 ic-tile--wide"><svg class="ic ic-svg" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></g></svg></span><span class="ic-row__main"><span class="ic-row__title">Efectivo</span></span><span class="ic-row__end">S/ 412.50</span></li>
+              <li class="ic-row"><span class="ic-tile ic-tile--40 ic-tile--wide"><svg class="ic ic-svg" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></g></svg></span><span class="ic-row__main"><span class="ic-row__title">Yape</span></span><span class="ic-row__end">S/ 1,036.70</span></li>
+              <li class="ic-row"><span class="ic-tile ic-tile--40 ic-tile--wide"><svg class="ic ic-svg" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3m5 0v.01M12 7v3a2 2 0 0 1-2 2H7m-4 0h.01M12 3h.01M12 16v.01M16 12h1m4 0v.01M12 21v-1"/></g></svg></span><span class="ic-row__main"><span class="ic-row__title">Plin</span></span><span class="ic-row__end">S/ 228.40</span></li>
+              <li class="ic-row"><span class="ic-tile ic-tile--40 ic-tile--wide"><img loading="lazy" class="ic ic-40 ic-wide" src="assets/icons/visa.svg" alt="" width="40" height="13"></span><span class="ic-row__main"><span class="ic-row__title">Visa</span></span><span class="ic-row__end">S/ 389.00</span></li>
+              <li class="ic-row"><span class="ic-tile ic-tile--40 ic-tile--wide"><img loading="lazy" class="ic ic-40 ic-land" src="assets/icons/mastercard.svg" alt="" width="40" height="31"></span><span class="ic-row__main"><span class="ic-row__title">Mastercard</span></span><span class="ic-row__end">S/ 118.00</span></li>
+            </ul>
+            <div class="cierre__total"><span>Total del día</span><span>S/ 2,184.60</span></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="recorrido" aria-labelledby="recorrido-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-5">
+        <h2 id="recorrido-h">Cada venta llega sola a sus cuentas</h2>
+        <p class="t-lead">Lo que se vende descuenta el stock, entra a la caja y queda en las cuentas, sede por sede. Nadie pasa cifras a mano.</p>
+        <p class="only-wide">Baja el stock de esa talla, ese color y esa sede.<br>Entra a la caja, lista para el cierre del día.<br>Los estados financieros de cada sede se arman solos.</p>
+        <a class="link" href="#preguntas">Lea las preguntas frecuentes</a>
+      </div>
+      <div class="frame frame--split span-6 start-7" data-visual data-fx="gradient-mesh" data-fx-seed="13889" data-fx-params='{"speed":0,"calm":0.3,"calmX":0.6,"calmY":0.7,"tint":0.6,"relief":0.35}'>
+        <div class="stage stage--fade-br"><div class="at-corner to-edge" style="--ax:56px;--ay:56px" data-ui-loop>
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Por pasar" data-work="Pasando" data-done="Al día">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><svg class="ui-brand" aria-hidden="true" viewBox="0 0 64 64"><g transform="translate(-11.52 -13.9) scale(1.36)"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g></svg>Cuentas <i>/</i> <b>Sede Centro</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Buscar</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true"><span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Ventas<em>48</em></span><span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Caja</span><span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 6 8 3l5.5 3v7h-11z"/><path d="M6 13V9h4v4"/></svg>Stock</span><span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Cuentas</span><span class="ui-win__label">Sedes</span><span class="ui-win__nav"><span class="ui-win__hash">#</span>Centro</span><span class="ui-win__nav"><span class="ui-win__hash">#</span>Norte</span><span class="ui-win__nav"><span class="ui-win__hash">#</span>Sur</span></nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Dónde</span><span>Movimiento</span><span>Estado</span><span>Hora</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">C1</span><span class="ui-win__who">Caja 1</span><span class="ui-win__sub">S/ 89.90 en Yape</span><span class="ui-win__st is-done" data-st>Cobrada</span><span class="ui-win__age">11:42</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">ST</span><span class="ui-win__who">Stock</span><span class="ui-win__sub">Blusa Emma M azul: quedan 3</span><span class="ui-win__st" data-st>Por pasar</span><span class="ui-win__age">11:42</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">CA</span><span class="ui-win__who">Caja</span><span class="ui-win__sub">Cierre de hoy, Yape</span><span class="ui-win__st" data-st>Por pasar</span><span class="ui-win__age">11:42</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">CU</span><span class="ui-win__who">Cuentas</span><span class="ui-win__sub">Ventas de noviembre</span><span class="ui-win__st" data-st>Por pasar</span><span class="ui-win__age">11:42</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">C2</span><span class="ui-win__who">Caja 2</span><span class="ui-win__sub">S/ 129.00 con tarjeta</span><span class="ui-win__st is-done" data-st>Al día</span><span class="ui-win__age">11:26</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">C1</span><span class="ui-win__who">Caja 1</span><span class="ui-win__sub">S/ 69.90 en efectivo</span><span class="ui-win__st is-done" data-st>Al día</span><span class="ui-win__age">11:18</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="etapa" aria-labelledby="etapa-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-4">
+        <h2 id="etapa-h">Coddvisor ya funciona en un negocio con varias sedes</h2>
+        <p class="t-lead">Venta, caja, inventario, asistencia y planilla se usan ahí todos los días. Ahora lo preparamos para el suyo.</p>
+        <p>Compras y producción en taller todavía están en desarrollo.</p>
+        <a class="link" href="#primeros">Sea de los primeros</a>
+      </div>
+      <div class="frame frame--split span-6 start-7" data-fx="painterly-landscape" data-fx-seed="52" data-fx-palette='{"bg":"#c6d3df","accent":"#3f6a92"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"calm":0.2,"calmX":0.5,"calmY":0.9,"drift":0,"side":1}' style="--calm-k:0%">
+        <div class="stage stage--fade-b"><div class="at-rise fit" style="--ax:max(24px, 50% - 170px);--ay:max(56px, calc(100% - 330px));--ay-sm:32px;--fit-max:340px">
+          <div class="ui ui-panel ui-checks" data-ui="checklist">
+            <div class="ui-checks__head">
+              <div class="ui-title">Camino a la prueba</div>
+              <span class="ui-spacer"></span>
+              <div class="ui-meta" data-checks-count>2 de 4 listos</div>
+            </div>
+            <div class="ui-checks__bar"><i data-checks-bar style="--k:0.5"></i></div>
+            <ul class="ui-checks__list">
+              <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Venta, caja e inventario en uso</span></li>
+              <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Asistencia y planilla en uso</span></li>
+              <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Datos separados por negocio</span></li>
+              <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Prueba con un grupo pequeño</span></li>
+            </ul>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--faq" id="preguntas" aria-labelledby="preguntas-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-4">
+        <h2 id="preguntas-h">Preguntas frecuentes</h2>
+        <p class="only-wide">Si tiene otra, déjenos su WhatsApp en el formulario y se la respondemos.</p>
+        <a class="link only-wide" href="#primeros">Vaya al formulario</a>
+      </div>
+      <div class="faq span-6 start-7">
+        <div class="faq__item"><h3>¿Emite boletas y facturas electrónicas?</h3><p>Sí, desde la caja de cada sede, en el momento de la venta.</p></div>
+        <div class="faq__item"><h3>¿Sirve si tengo varias sedes?</h3><p>Sí. Cada sede lleva su caja y su inventario, con traslados y un resumen de todas.</p></div>
+        <div class="faq__item"><h3>¿Tengo que instalar algo?</h3><p>No. Funciona en el navegador, en la computadora de la caja.</p></div>
+        <div class="faq__item"><h3>¿Mis datos quedan separados de otros negocios?</h3><p>En eso trabajamos ahora, antes de abrir la prueba.</p></div>
+        <div class="faq__item"><h3>¿Cómo me responden?</h3><p>Por WhatsApp, al número que deje en el formulario.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--signup" id="primeros" aria-labelledby="primeros-h">
+    <div class="wrap grid">
+      <div class="span-5 stack-4">
+        <h2 id="primeros-h">Pruebe Coddvisor entre los primeros negocios</h2>
+        <p class="t-lead">Buscamos negocios de 1 a 40 personas que quieran probarlo, acompañados de cerca.</p>
+        <div class="wa-note"><img loading="lazy" class="ic ic-28" src="assets/icons/whatsapp.svg" alt="" width="28" height="28"><p>Le respondemos por WhatsApp, al número que deje aquí.</p></div>
+      </div>
+      <!-- the form sends nothing anywhere: no data-endpoint and no mailto (the brief: action="#", no fetch) -->
+      <form class="form span-6 start-7" action="#" method="post" novalidate>
+        <div class="field"><label for="f-nombre">Su nombre</label>
+          <input id="f-nombre" name="nombre" type="text" autocomplete="name" required aria-describedby="f-nombre-err">
+          <p class="field__error" id="f-nombre-err" hidden>Escriba su nombre.</p></div>
+        <div class="field"><label for="f-whatsapp">Su WhatsApp</label>
+          <input id="f-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" required aria-describedby="f-whatsapp-err">
+          <p class="field__error" id="f-whatsapp-err" hidden>Escriba su número de WhatsApp.</p></div>
+        <div class="field field--full"><label for="f-vende">Qué vende</label>
+          <input id="f-vende" name="vende" type="text" autocomplete="off" required aria-describedby="f-vende-err">
+          <p class="field__error" id="f-vende-err" hidden>Cuéntenos qué vende su negocio.</p></div>
+        <div class="field"><label for="f-personas">Personas que trabajan</label>
+          <select id="f-personas" name="personas" required aria-describedby="f-personas-err">
+            <option value="">Elija</option>
+            <option>1 a 5</option>
+            <option>6 a 15</option>
+            <option>16 a 40</option>
+          </select>
+          <p class="field__error" id="f-personas-err" hidden>Elija cuántas personas trabajan.</p></div>
+        <div class="field"><label for="f-sedes">Sedes</label>
+          <select id="f-sedes" name="sedes" required aria-describedby="f-sedes-err">
+            <option value="">Elija</option>
+            <option>1</option>
+            <option>2 o 3</option>
+            <option>4 o más</option>
+          </select>
+          <p class="field__error" id="f-sedes-err" hidden>Elija cuántas sedes tiene.</p></div>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Quiero probarlo</button></div>
+        <p class="form__status" role="status" data-form-status></p>
+        <p class="t-small">No usamos sus datos para nada más.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Pruebe Coddvisor en su negocio</h2><p class="t-lead">Funciona en el navegador, en la computadora de su caja.</p></div>
+        <a class="btn btn--primary" href="#primeros">Quiero probarlo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true"><img loading="lazy" src="marca/coddvisor-palabra.svg" alt="" width="376" height="67"></p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img loading="lazy" src="marca/coddvisor-logotipo-horizontal.svg" alt="Coddvisor" width="200" height="30"></a>
+          <p class="footer__lede">Gestión para micro y pequeñas empresas del Perú.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Producto</h3><ul><li><a href="#sistema">El sistema</a></li><li><a href="#funciones">Funciones</a></li><li><a href="#recorrido">Una venta</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Cobros</h3><ul><li><a href="#cobros">Medios de pago</a></li><li><a href="#cuentas">Sus cuentas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Etapa</h3><ul><li><a href="#etapa">Hoy y después</a></li><li><a href="#primeros">Primeros negocios</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Preguntas</h3><ul><li><a href="#preguntas">Frecuentes</a></li><li><a href="#primeros">Contacto</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Coddvisor. Yape, Plin, Visa y Mastercard son marcas de sus dueños.</span>
+        <div class="socials"></div>
+        <a class="credits" href="credits.html">Fotos vía Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>

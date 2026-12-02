@@ -1,0 +1,302 @@
+{
+  "fecha": "2026-12-02T19:58:57.611Z",
+  "chromium": "153.0.8010.12",
+  "condiciones": {
+    "vara": "la de diseno/medir.mjs",
+    "nota": "Las letras y fotos que vengan de internet dependen de la red de esta computadora."
+  },
+  "versiones": {
+    "actual": {
+      "computadora": {
+        "titulo": "Coddvisor: software de gestión para micro y pequeñas empresas del Perú",
+        "puntoMedio": false,
+        "interactivos": 69,
+        "minAlto": 16.7,
+        "minAncho": 14.4,
+        "menoresQueElMinimo": 5,
+        "ejemplosChicos": [
+          {
+            "que": "Fuente 1",
+            "alto": 27.6,
+            "ancho": 14.4
+          },
+          {
+            "que": "Cómo los cuidamos",
+            "alto": 16.7,
+            "ancho": 119.3
+          },
+          {
+            "que": "Quiero probarlo",
+            "alto": 19,
+            "ancho": 112.2
+          },
+          {
+            "que": "equipo@coddvisor.com",
+            "alto": 19,
+            "ancho": 171.7
+          },
+          {
+            "que": "comexperu.org.pe",
+            "alto": 18,
+            "ancho": 123.3
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Quiero probarlo",
+          "alto": 44,
+          "ancho": 176.2,
+          "fondo": "rgb(227, 245, 254)",
+          "tinta": "rgb(21, 84, 224)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Space Grotesk",
+          "Space Mono"
+        ],
+        "altoDeLaPagina": 8610,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 13
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 12,
+          "totalKiB": 295.1,
+          "htmlKiB": 58.9,
+          "letrasKiB": 40.9
+        },
+        "ms": {
+          "primerPintado": 1240,
+          "mayorPintado": 1620,
+          "letrasListas": 1703
+        }
+      },
+      "celular": {
+        "titulo": "Coddvisor: software de gestión para micro y pequeñas empresas del Perú",
+        "puntoMedio": false,
+        "interactivos": 54,
+        "minAlto": 16.7,
+        "minAncho": 12.8,
+        "menoresQueElMinimo": 5,
+        "ejemplosChicos": [
+          {
+            "que": "Fuente 1",
+            "alto": 23.6,
+            "ancho": 12.8
+          },
+          {
+            "que": "Cómo los cuidamos",
+            "alto": 16.7,
+            "ancho": 119.3
+          },
+          {
+            "que": "Quiero probarlo",
+            "alto": 19,
+            "ancho": 112.2
+          },
+          {
+            "que": "equipo@coddvisor.com",
+            "alto": 19,
+            "ancho": 171.7
+          },
+          {
+            "que": "comexperu.org.pe",
+            "alto": 18,
+            "ancho": 123.3
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Quiero probarlo",
+          "alto": 52,
+          "ancho": 350,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Space Grotesk",
+          "Space Mono"
+        ],
+        "altoDeLaPagina": 12524,
+        "axe": {
+          "violaciones": [
+            {
+              "regla": "label-content-name-mismatch",
+              "impacto": "serious",
+              "nodos": 1,
+              "ejemplos": [
+                "Text inside the element is not included in the accessible name"
+              ]
+            }
+          ],
+          "contrasteSinDecidir": 5
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 12,
+          "totalKiB": 295.1,
+          "htmlKiB": 58.9,
+          "letrasKiB": 40.9
+        },
+        "ms": {
+          "primerPintado": 1220,
+          "mayorPintado": 1608,
+          "letrasListas": 1703
+        }
+      }
+    },
+    "design-taste-frontend": {
+      "computadora": {
+        "titulo": "Coddvisor: software de gestión para micro y pequeñas empresas",
+        "puntoMedio": false,
+        "interactivos": 30,
+        "minAlto": 20.1,
+        "minAncho": 61.8,
+        "menoresQueElMinimo": 11,
+        "ejemplosChicos": [
+          {
+            "que": "ComexPerú con datos de la ENAHO 2024",
+            "alto": 23,
+            "ancho": 294.6
+          },
+          {
+            "que": "El sistema",
+            "alto": 21,
+            "ancho": 67.1
+          },
+          {
+            "que": "Funciones",
+            "alto": 21,
+            "ancho": 67.9
+          },
+          {
+            "que": "Una venta",
+            "alto": 21,
+            "ancho": 66.8
+          },
+          {
+            "que": "Medios de pago",
+            "alto": 21,
+            "ancho": 103.8
+          },
+          {
+            "que": "Sus cuentas",
+            "alto": 21,
+            "ancho": 80.5
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Quiero probarlo",
+          "alto": 44,
+          "ancho": 162,
+          "fondo": "rgb(206, 114, 23)",
+          "tinta": "rgb(17, 17, 17)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist Mono",
+          "Mona Sans"
+        ],
+        "altoDeLaPagina": 9900,
+        "axe": {
+          "violaciones": [
+            {
+              "regla": "aria-prohibited-attr",
+              "impacto": "serious",
+              "nodos": 3,
+              "ejemplos": [
+                "Fix all of the following:\n  aria-label attribute cannot be used on \"p\" elements with no valid role attribute.",
+                "Fix all of the following:\n  aria-label attribute cannot be used on \"p\" elements with no valid role attribute.",
+                "Fix all of the following:\n  aria-label attribute cannot be used on \"p\" elements with no valid role attribute."
+              ]
+            },
+            {
+              "regla": "color-contrast",
+              "impacto": "serious",
+              "nodos": 17,
+              "ejemplos": [
+                "Element has insufficient color contrast of 3.75 (foreground color: #78849d, background color: #feffff, font size: 9.8pt (13px), font weight: normal). Expected c",
+                "Element has insufficient color contrast of 3.75 (foreground color: #78849d, background color: #feffff, font size: 9.8pt (13px), font weight: normal). Expected c",
+                "Element has insufficient color contrast of 3.75 (foreground color: #78849d, background color: #feffff, font size: 9.8pt (13px), font weight: normal). Expected c"
+              ]
+            }
+          ],
+          "contrasteSinDecidir": 109
+        },
+        "contrasteFallas": 17,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 41,
+          "totalKiB": 981,
+          "htmlKiB": 63.9,
+          "letrasKiB": 120.2
+        },
+        "ms": {
+          "primerPintado": 2340,
+          "mayorPintado": 3440,
+          "letrasListas": 4988
+        }
+      },
+      "celular": {
+        "titulo": "Coddvisor: software de gestión para micro y pequeñas empresas",
+        "puntoMedio": false,
+        "interactivos": 27,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Quiero probarlo",
+          "alto": 44,
+          "ancho": 130.6,
+          "fondo": "rgb(206, 114, 23)",
+          "tinta": "rgb(17, 17, 17)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist Mono",
+          "Mona Sans"
+        ],
+        "altoDeLaPagina": 10128,
+        "axe": {
+          "violaciones": [
+            {
+              "regla": "color-contrast",
+              "impacto": "serious",
+              "nodos": 4,
+              "ejemplos": [
+                "Element has insufficient color contrast of 3.75 (foreground color: #78849d, background color: #feffff, font size: 9.8pt (13px), font weight: normal). Expected c",
+                "Element has insufficient color contrast of 3.75 (foreground color: #78849d, background color: #feffff, font size: 9.8pt (13px), font weight: normal). Expected c",
+                "Element has insufficient color contrast of 3.75 (foreground color: #78849d, background color: #feffff, font size: 9.8pt (13px), font weight: normal). Expected c"
+              ]
+            }
+          ],
+          "contrasteSinDecidir": 89
+        },
+        "contrasteFallas": 4,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 41,
+          "totalKiB": 981,
+          "htmlKiB": 63.9,
+          "letrasKiB": 120.2
+        },
+        "ms": {
+          "primerPintado": 2300,
+          "mayorPintado": 3392,
+          "letrasListas": 4990
+        }
+      }
+    }
+  }
+}

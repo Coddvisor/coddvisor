@@ -36,7 +36,7 @@ export const PANTALLAS = {
   "web-ventas": { nombre: "Ventas (web)", ancho: 1280, alto: 800, angosto: 1024, movil: false, minimo: 24, principal: /nueva venta/i },
 };
 
-function chromiumLocal() {
+export function chromiumLocal() {
   if (process.env.CHROMIUM) return process.env.CHROMIUM;
   const caché = join(homedir(), "Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell");
   return existsSync(caché) ? caché : undefined; // sin ruta, playwright-core busca el suyo
@@ -104,7 +104,7 @@ async function contexto(navegador, p, ancho = p.ancho) {
   return navegador.newContext({ viewport: { width: ancho, height: p.alto }, isMobile: p.movil, hasTouch: p.movil, deviceScaleFactor: 1, locale: "es-PE" });
 }
 
-async function medirPantalla(navegador, url, p) {
+export async function medirPantalla(navegador, url, p) {
   const salida = {};
 
   // 1. Revisión sin frenos: axe, tamaños, acción principal.

@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-02T16:21:29.562Z",
+  "fecha": "2026-12-02T19:57:07.937Z",
   "chromium": "153.0.8010.12",
   "condiciones": {
     "repeticiones": 3,
@@ -56,9 +56,9 @@
           "letrasKiB": 32.9
         },
         "ms": {
-          "primerPintado": 508,
-          "mayorPintado": 508,
-          "letrasListas": 924
+          "primerPintado": 512,
+          "mayorPintado": 512,
+          "letrasListas": 938
         }
       },
       "movil-cobrar": {
@@ -97,9 +97,9 @@
           "letrasKiB": 32.9
         },
         "ms": {
-          "primerPintado": 504,
-          "mayorPintado": 504,
-          "letrasListas": 923
+          "primerPintado": 512,
+          "mayorPintado": 512,
+          "letrasListas": 942
         }
       },
       "web-inicio": {
@@ -138,9 +138,9 @@
           "letrasKiB": 42.2
         },
         "ms": {
-          "primerPintado": 520,
-          "mayorPintado": 520,
-          "letrasListas": 976
+          "primerPintado": 540,
+          "mayorPintado": 540,
+          "letrasListas": 999
         }
       },
       "web-ventas": {
@@ -190,7 +190,7 @@
         "ms": {
           "primerPintado": 540,
           "mayorPintado": 540,
-          "letrasListas": 983
+          "letrasListas": 999
         }
       }
     },
@@ -225,14 +225,14 @@
         "anchoRevisado": 360,
         "peso": {
           "pedidos": 3,
-          "totalKiB": 75.1,
+          "totalKiB": 75,
           "htmlKiB": 17.7,
-          "letrasKiB": 57.3
+          "letrasKiB": 57.2
         },
         "ms": {
-          "primerPintado": 500,
-          "mayorPintado": 500,
-          "letrasListas": 1039
+          "primerPintado": 512,
+          "mayorPintado": 512,
+          "letrasListas": 1059
         }
       },
       "movil-cobrar": {
@@ -276,9 +276,9 @@
           "letrasKiB": 57.2
         },
         "ms": {
-          "primerPintado": 496,
-          "mayorPintado": 496,
-          "letrasListas": 1043
+          "primerPintado": 508,
+          "mayorPintado": 508,
+          "letrasListas": 1053
         }
       },
       "web-inicio": {
@@ -322,9 +322,9 @@
           "letrasKiB": 57.2
         },
         "ms": {
-          "primerPintado": 504,
-          "mayorPintado": 504,
-          "letrasListas": 1039
+          "primerPintado": 520,
+          "mayorPintado": 520,
+          "letrasListas": 1055
         }
       },
       "web-ventas": {
@@ -402,9 +402,194 @@
           "letrasKiB": 57.2
         },
         "ms": {
+          "primerPintado": 520,
+          "mayorPintado": 520,
+          "letrasListas": 1061
+        }
+      }
+    },
+    "design-taste-frontend-kit": {
+      "movil-caja": {
+        "titulo": "Coddvisor | Vender",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Cobrar S/ 55.30",
+          "alto": 48,
+          "ancho": 343,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 1031,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 57.8,
+          "htmlKiB": 27.5,
+          "letrasKiB": 30.1
+        },
+        "ms": {
           "primerPintado": 508,
           "mayorPintado": 508,
-          "letrasListas": 1049
+          "letrasListas": 925
+        }
+      },
+      "movil-cobrar": {
+        "titulo": "Coddvisor | Cobrar",
+        "puntoMedio": false,
+        "interactivos": 13,
+        "minAlto": 44,
+        "minAncho": 109,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Confirmar cobro",
+          "alto": 48,
+          "ancho": 343,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 860,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 1
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 51.7,
+          "htmlKiB": 21.3,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 512,
+          "mayorPintado": 512,
+          "letrasListas": 922
+        }
+      },
+      "web-inicio": {
+        "titulo": "Coddvisor | Inicio",
+        "puntoMedio": false,
+        "interactivos": 23,
+        "minAlto": 19.9,
+        "minAncho": 72.6,
+        "menoresQueElMinimo": 3,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 19.9,
+            "ancho": 132
+          },
+          {
+            "que": "Ver las ventas de hoy",
+            "alto": 23,
+            "ancho": 139.5
+          },
+          {
+            "que": "Ver productos",
+            "alto": 23,
+            "ancho": 92.2
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Vender",
+          "alto": 80,
+          "ancho": 230,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 1243,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 6
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 70.1,
+          "htmlKiB": 39.8,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 520,
+          "mayorPintado": 520,
+          "letrasListas": 928
+        }
+      },
+      "web-ventas": {
+        "titulo": "Coddvisor | Ventas",
+        "puntoMedio": false,
+        "interactivos": 50,
+        "minAlto": 19.9,
+        "minAncho": 32,
+        "menoresQueElMinimo": 1,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 19.9,
+            "ancho": 132
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Nueva venta",
+          "alto": 48,
+          "ancho": 171,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist",
+          "Geist Mono"
+        ],
+        "altoDeLaPagina": 1187,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 9
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 96.2,
+          "htmlKiB": 55.9,
+          "letrasKiB": 40.1
+        },
+        "ms": {
+          "primerPintado": 536,
+          "mayorPintado": 536,
+          "letrasListas": 987
         }
       }
     },
@@ -445,9 +630,9 @@
           "letrasKiB": 55.6
         },
         "ms": {
-          "primerPintado": 496,
-          "mayorPintado": 496,
-          "letrasListas": 1037
+          "primerPintado": 508,
+          "mayorPintado": 508,
+          "letrasListas": 1052
         }
       },
       "movil-cobrar": {
@@ -486,9 +671,9 @@
           "letrasKiB": 55.6
         },
         "ms": {
-          "primerPintado": 508,
-          "mayorPintado": 508,
-          "letrasListas": 1045
+          "primerPintado": 512,
+          "mayorPintado": 512,
+          "letrasListas": 1050
         }
       },
       "web-inicio": {
@@ -533,9 +718,9 @@
           "letrasKiB": 55.6
         },
         "ms": {
-          "primerPintado": 512,
-          "mayorPintado": 512,
-          "letrasListas": 1054
+          "primerPintado": 520,
+          "mayorPintado": 520,
+          "letrasListas": 1055
         }
       },
       "web-ventas": {
@@ -605,9 +790,9 @@
           "letrasKiB": 55.6
         },
         "ms": {
-          "primerPintado": 520,
-          "mayorPintado": 520,
-          "letrasListas": 1057
+          "primerPintado": 524,
+          "mayorPintado": 524,
+          "letrasListas": 1063
         }
       }
     },
@@ -647,9 +832,9 @@
           "letrasKiB": 21.1
         },
         "ms": {
-          "primerPintado": 504,
-          "mayorPintado": 504,
-          "letrasListas": 878
+          "primerPintado": 516,
+          "mayorPintado": 516,
+          "letrasListas": 894
         }
       },
       "movil-cobrar": {
@@ -693,9 +878,9 @@
           "letrasKiB": 21.1
         },
         "ms": {
-          "primerPintado": 508,
-          "mayorPintado": 508,
-          "letrasListas": 871
+          "primerPintado": 516,
+          "mayorPintado": 516,
+          "letrasListas": 883
         }
       },
       "web-inicio": {
@@ -733,9 +918,9 @@
           "letrasKiB": 21.1
         },
         "ms": {
-          "primerPintado": 508,
-          "mayorPintado": 508,
-          "letrasListas": 881
+          "primerPintado": 524,
+          "mayorPintado": 524,
+          "letrasListas": 898
         }
       },
       "web-ventas": {
@@ -773,9 +958,9 @@
           "letrasKiB": 21.1
         },
         "ms": {
-          "primerPintado": 508,
-          "mayorPintado": 508,
-          "letrasListas": 877
+          "primerPintado": 524,
+          "mayorPintado": 524,
+          "letrasListas": 896
         }
       }
     }

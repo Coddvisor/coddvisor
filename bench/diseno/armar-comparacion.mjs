@@ -18,9 +18,18 @@ const AQUI = fileURLToPath(new URL(".", import.meta.url));
 const GUIAS = {
   actual: "Estilo actual de Coddvisor (marca y bases, sin skill de terceros)",
   "frontend-design": "frontend-design (anthropics/skills)",
-  "design-taste-frontend": "design-taste-frontend (taste-skill 2.5.1)",
+  "design-taste-frontend": "design-taste-frontend (taste-skill 2.5.1), primera ronda: solo sus reglas",
+  "design-taste-frontend-kit": "design-taste-frontend (taste-skill 2.5.1) con su kit completo: scripts, piezas y controles",
   "refactoring-ui": "refactoring-ui (edisonmbli/refactoring-ui-skill)",
 };
+
+// Versiones que quedan en el repositorio pero no entran a la comparación. La
+// primera ronda de design-taste-frontend jugó sin su kit; la reemplaza la
+// segunda (encargo-kit-completo.md), por pedido del fundador del 2-dic-2026.
+const FUERA = new Set(["design-taste-frontend"]);
+
+// Palabras que delatarían a una versión si quedaran en el código que se ve.
+const DELATORAS = /taste-?skill|tasteskill|frontend-design|refactoring-ui/i;
 
 // Los comentarios del código nombran la skill que guió cada versión: se quitan
 // para que la comparación siga a ciegas. Solo los de HTML y los de CSS dentro de
@@ -32,7 +41,7 @@ function sinComentarios(html) {
 }
 
 const carpetas = readdirSync(join(AQUI, "variantes"), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
+  .filter((d) => d.isDirectory() && !FUERA.has(d.name))
   .map((d) => d.name);
 // Orden al azar y claves sin nombre, para que ni el orden ni el código delaten.
 carpetas.sort(() => Math.random() - 0.5);
@@ -47,6 +56,10 @@ for (const c of carpetas) {
   for (const p of Object.keys(PANTALLAS)) {
     const f = join(AQUI, "variantes", c, `${p}.html`);
     pantallas[p] = existsSync(f) ? sinComentarios(readFileSync(f, "utf8")) : null;
+    if (pantallas[p] && DELATORAS.test(pantallas[p])) {
+      console.error(`Ojo: ${c}/${p}.html nombra una skill fuera de los comentarios; la comparación dejaría de ser a ciegas.`);
+      process.exitCode = 1;
+    }
   }
   const notas = join(AQUI, "variantes", c, "notas.md");
   versiones[clave] = pantallas;

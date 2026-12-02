@@ -8,10 +8,18 @@ es de prueba y para medir las capacidades de las skills, hagamoslo entonces
 solo para elegir si se quedan y luego empezamos con el desarrollo. Recuerda que
 es un sistema web una app movil».
 
-**Estado:** la prueba está armada y medida. **Falta lo principal: que el
-fundador ordene las versiones en `bench/diseno/comparar.html`.** Esta nota no
-dice qué paleta o letra eligió cada versión, para no arruinar la comparación a
-ciegas. Eso está en el `notas.md` de cada versión.
+Después de la primera ronda pidió, textual: «quiero que design-taste-frontend
+no juegue en desventaja y de todas manera podria ser util para mejorar la
+pagina web de coddvisor». Eso es la segunda ronda (sección 4).
+
+**Estado:** las dos comparaciones están armadas y medidas. **Falta lo
+principal, que decide el fundador:**
+
+1. ordenar las cuatro versiones de la app en `bench/diseno/comparar.html`;
+2. elegir entre las dos portadas en `bench/diseno/sitio/comparar-portada.html`.
+
+Esta nota no dice qué paleta o letra eligió cada versión de la app, para no
+arruinar la comparación a ciegas. Eso está en el `notas.md` de cada versión.
 
 ## Siglas
 
@@ -21,6 +29,10 @@ ciegas. Eso está en el `notas.md` de cada versión.
 - **KiB:** kibibyte, 1,024 bytes.
 - **P0, P1, P2:** la gravedad de un hallazgo en la auditoría de
   `refactoring-ui`. P0 afecta el uso; P1, la coherencia; P2, el acabado.
+- **MIT, ISC, CC0 y CC BY-SA 4.0:** licencias libres. Las tres primeras dejan
+  usar sin condiciones que importen aquí. CC BY-SA 4.0 (Creative Commons con
+  atribución y compartir igual) pide nombrar al autor y dejar la obra
+  modificada con la misma licencia.
 
 ## 1. Cómo se hizo
 
@@ -29,7 +41,7 @@ ciegas. Eso está en el `notas.md` de cada versión.
 | Encargo | `bench/diseno/encargo.md`: cuatro pantallas, las reglas de cómo habla y cómo se usa Coddvisor, y reglas técnicas. No dice nada de colores ni de letras |
 | Datos | `bench/diseno/datos.json`: una bodega ficticia, productos sin marca, importes y fechas con el formato del Perú |
 | Pantallas | Caja del teléfono (375 px), cobrar sin internet (375 px), inicio de la web como lista de tareas (1280 px) y lista de ventas (1280 px) |
-| Versiones | Cuatro subagentes en paralelo, uno por guía, con el mismo encargo. Cada uno se revisó con capturas |
+| Versiones | Cuatro subagentes en paralelo, uno por guía, con el mismo encargo. Cada uno se revisó con capturas. En la segunda ronda, un quinto subagente rehízo la versión de `design-taste-frontend` con su kit completo |
 | Comparación | `bench/diseno/comparar.html`, que arma `bench/diseno/armar-comparacion.mjs`. Letras sorteadas en el navegador, marco gris para no favorecer ninguna paleta, modo claro u oscuro forzado igual en las cuatro, y los comentarios del código quitados para que no delaten la guía |
 | Medición | `bench/diseno/medir.mjs`, con Playwright 1.65.2 y axe-core 4.14.1 (versión fija en `bench/package.json`). Resultado en `bench/diseno/resultados/medicion.json` |
 
@@ -39,7 +51,8 @@ ciegas. Eso está en el `notas.md` de cada versión.
 |---|---|---|---|
 | Control | `marca/` y `arquitectura/bases/04-experiencia.md` | la rama | Tal cual |
 | `frontend-design` | anthropics/skills, licencia Apache-2.0 | `6e83444f` | Su único archivo, `SKILL.md`, entero |
-| `design-taste-frontend` | Leonxlnx/taste-skill 2.5.1, licencia MIT | `952435f6` | `SKILL.md`, `references/` y `library/`. **Sin sus scripts** |
+| `design-taste-frontend`, primera ronda | Leonxlnx/taste-skill 2.5.1, licencia MIT | `952435f6` | `SKILL.md`, `references/` y `library/`. **Sin sus scripts.** Queda en el repositorio, fuera de la comparación |
+| `design-taste-frontend`, segunda ronda | la misma, mismo commit | `952435f6` | **Con su kit completo:** scripts, piezas y controles (sección 4) |
 | `refactoring-ui` | edisonmbli/refactoring-ui-skill, licencia MIT | `6a699669` | Todo, y dos de sus tres scripts: `generate_palette.py` y `check_contrast.py` |
 
 Las copias de las skills quedaron fuera del repositorio, en el scratchpad de la
@@ -47,33 +60,38 @@ sesión. No se instaló ninguna.
 
 **Las tres en libertad, el control con la marca.** Las tres skills eligieron
 paleta y letras sin atarse a `marca/colores.css`, porque la pregunta era si su
-estética gusta más que la actual. Si una gana, falta una segunda ronda con los
-colores de la marca (sección 4).
+estética gusta más que la actual. Si una gana, falta una ronda más con los
+colores de la marca (sección 5).
 
-## 2. Lo medido
+## 2. Lo medido en la app
 
 Chromium 153 sin ventana, CPU frenada 4 veces y red de 1.6 Mbps con 150 ms de
-ida y vuelta, mediana de 3. Nivel: **medido**.
+ida y vuelta, mediana de 3. Medición repetida el 2-dic-2026, después de la
+segunda ronda, con las cinco carpetas a la vez. Nivel: **medido**.
 
 | Versión | Contraste bajo | Tocables chicos | Otros avisos de axe | Acción principal (px) | Peso por pantalla | Letras listas |
 |---|---|---|---|---|---|---|
-| Control | 0 | 0 | 6 | 56, 56, 64, 48 | 50 a 88 KiB | 0.92 a 0.98 s |
-| `frontend-design` | 0 | 14 | 0 | 56, 56, 56, 48 | 69 a 98 KiB | 1.04 a 1.06 s |
-| `design-taste-frontend` | 0 | 14 | 1 | 56, 56, 88, **44** | 71 a 110 KiB | 1.04 a 1.05 s |
-| `refactoring-ui` | 0 | 1 | 0 | 56, 56, 64, 48 | 43 a 68 KiB | 0.87 a 0.88 s |
+| Control | 0 | 0 | 6 | 56, 56, 64, 48 | 50 a 88 KiB | 0.94 a 1.00 s |
+| `frontend-design` | 0 | 14 | 0 | 56, 56, 56, 48 | 69 a 98 KiB | 1.05 a 1.06 s |
+| `design-taste-frontend`, primera ronda (fuera) | 0 | 14 | 1 | 56, 56, 88, **44** | 71 a 110 KiB | 1.05 a 1.06 s |
+| `design-taste-frontend` con su kit | 0 | 4 | 0 | 48, 48, 80, 48 | 52 a 96 KiB | 0.92 a 0.99 s |
+| `refactoring-ui` | 0 | 1 | 0 | 56, 56, 64, 48 | 43 a 68 KiB | 0.88 a 0.90 s |
 
 Cómo leerla:
 
-- **Las cuatro pasan el contraste AA** en las cuatro pantallas. El primer
+- **Las cinco pasan el contraste AA** en las cuatro pantallas. El primer
   pintado es igual en todas (unos 0.5 s): no hay diferencia de velocidad que
   importe.
 - **Los «tocables chicos» se cuentan con una vara más estricta que WCAG:**
   menos de 44 px en el teléfono o de 24 px en la web. Los 13 o 12 de la lista
-  de ventas de `frontend-design` y `design-taste-frontend` son los números de
-  comprobante como enlaces de 18 px dentro de la tabla. WCAG los acepta por el
-  espacio que tienen alrededor; un dedo en una tableta, no tanto.
-- **`design-taste-frontend` dejó «Nueva venta» en 44 px**, y el encargo pedía
-  48. Su informe no lo dijo.
+  de ventas de `frontend-design` y de la primera ronda de
+  `design-taste-frontend` son los números de comprobante como enlaces de 18 px
+  dentro de la tabla. WCAG los acepta por el espacio que tienen alrededor; un
+  dedo en una tableta, no tanto.
+- **Los 4 de la versión con kit** son el logo como enlace (20 px de alto, en
+  las dos pantallas web) y dos enlaces de 23 px en el inicio.
+- **La primera ronda dejó «Nueva venta» en 44 px**, y el encargo pedía 48. Con
+  el kit quedó en 48.
 - **Los avisos de axe del control** son de nombres accesibles que no repiten el
   texto visible (5 botones de producto en la caja) y una lista sin sus hijos
   esperados en ventas. Se arreglan sin tocar el diseño.
@@ -94,11 +112,8 @@ skills; lo que dice cada subagente de sí mismo, **sin confirmar**.
 - **`design-taste-frontend`.** Está hecha para sitios de empresa, no para
   pantallas de una app. Lo que la distingue son sus scripts: reparten paleta,
   composición y «momentos», y un gancho al cerrar corre una revisión de hasta
-  10 minutos. Esos scripts pesan más de 1 MB y uno baja fotos de internet, así
-  que en la prueba se usó solo su capa de reglas. Es la versión que compitió
-  más en desventaja. De sus nueve reglas de la casa, varias no aplican a una
-  app: el héroe, una sección por pantalla, los momentos, las fotos y los
-  íconos de otras marcas. Donde sí encaja es en el sitio público de Coddvisor.
+  10 minutos. En la primera ronda se usó solo su capa de reglas, y por eso
+  compitió en desventaja. La segunda ronda la corrió entera (sección 4).
 - **`refactoring-ui`.** Se declara una capa de restricciones y diagnóstico, no
   un generador de estética, y dice que un sistema de diseño que ya existe
   siempre gana. Generó la paleta con su script, comprobó el contraste de cada
@@ -109,41 +124,189 @@ skills; lo que dice cada subagente de sí mismo, **sin confirmar**.
   marca tal cual. Por los colores de la marca, el fundador puede reconocerlo:
   **la prueba es ciega de verdad solo entre las tres skills.**
 
-## 4. Qué decide el fundador
+## 4. Segunda ronda: `design-taste-frontend` con su kit completo
 
-1. **Ordenar las cuatro versiones** en `bench/diseno/comparar.html`. Se abre en
-   el navegador desde el repositorio. El botón «Copiar resultado» deja el orden
-   y las notas listos para pegar.
-2. **Con el resultado:**
+### 4.1 Lo que se hizo antes de correr nada
+
+- **Se bajó el kit** (github.com/Leonxlnx/taste-skill, commit `952435f6`), con
+  permiso del fundador, al scratchpad de la sesión. No se corrió su
+  `install.sh` ni se instaló como plugin.
+- **Se leyeron los scripts antes de usarlos.** `gate.mjs` se leyó entero. Lo
+  que se corrió, y con qué condiciones:
+  - Chrome for Testing de la caché de Playwright, con su perfil dentro de una
+    carpeta de trabajo nueva;
+  - rutas relativas y `--root .`, para que ningún script mire fuera de esa
+    carpeta;
+  - un Chrome por vez, comprobando después de cada uno que no quedara ninguno
+    vivo.
+- **Lo que no se corrió:** `install.sh`, `gate --hook`, `icons.mjs measure`,
+  los servidores de `effects.mjs` y `moments.mjs`, y `bake.mjs`. El formulario
+  no lleva `data-endpoint`, que es lo único que haría que el JavaScript del kit
+  mande datos afuera.
+- **Excepción aprobada por el fundador el 2-dic-2026, solo para esta prueba:**
+  fotos (de la biblioteca de la skill o de su búsqueda en vivo) e íconos o
+  logos de otras marcas. Sus palabras: «No hay problema con los logos y las
+  marcas, no lo utilizaremos para nada». Se usaron solo como herramientas o
+  medios de pago, nunca como clientes ni testimonios. Esto no cambia la regla
+  de `CLAUDE.md` para el sitio real ni para el sistema.
+
+### 4.2 Las pantallas de la app
+
+Encargo: `bench/diseno/encargo-kit-completo.md`. Entrega:
+`bench/diseno/variantes/design-taste-frontend-kit/`, con su `notas.md`.
+
+- **Reemplaza a la primera ronda en `comparar.html`.** La primera ronda queda
+  en el repositorio, fuera de la comparación.
+- **Lo que hicieron sus scripts** (nivel: **sin confirmar**, lo dice el
+  subagente; las pantallas sí se revisaron con capturas):
+  - el reparto de paleta, letras y radio salió de su script, no del gusto;
+  - sus controles hicieron corregir siete fallas reales: foco invisible,
+    botones tapados por la barra fija, una cifra con poco contraste y otras;
+  - su revisión de peso no marcó ninguna falla.
+- **Lo que sigue marcando su control** son reglas de sitio de empresa (héroe,
+  una sección por pantalla, momentos). No aplican a una pantalla de caja.
+- **Su punto débil, según su propio informe:** los botones secundarios se ven
+  tenues, porque su fondo apenas se distingue del de la página.
+- **Fotos:** no hay. Su búsqueda solo trajo productos con marca legible, y el
+  kit las prohíbe. **Marcas:** solo la de WhatsApp. Yape y Plin no están en los
+  juegos de íconos que el kit permite, y van con su nombre.
+
+### 4.3 La portada del sitio
+
+Encargo: `bench/diseno/sitio/encargo-portada.md`, con los hechos de la portada
+de hoy. Entrega: `bench/diseno/sitio/design-taste-frontend/`. La portada de hoy
+se copió de la rama `main` a `bench/diseno/sitio/actual/`, cambiando solo las
+rutas a relativas. La comparación es
+`bench/diseno/sitio/comparar-portada.html`, con las dos en un marco del tamaño
+de una pantalla real (1440 por 900 en computadora, 390 por 844 en celular).
+
+**Esta comparación no es ciega de verdad:** el fundador conoce la portada de
+hoy. Sirve para elegir, no para medir el gusto sin sesgo.
+
+Lo que corrió del kit (nivel: **sin confirmar** en lo que dice el subagente;
+**probado** lo que revisé yo):
+
+- su control final (`gate.mjs`, armado al empezar y no como gancho) pasó en la
+  primera de tres rondas, con una sola dispensa: su revisor de títulos busca
+  sustantivos en una lista en inglés;
+- la paleta salió de su script a partir de los colores de la marca: un solo
+  acento, el ámbar oscurecido para que el botón pase el contraste;
+- **las letras no son las de la marca:** manda su reparto, y el encargo lo
+  permitía;
+- fotos de muestra de Wikimedia Commons (dos CC0 y una CC BY-SA 4.0), con su
+  crédito en `credits.html`, y los logos de Visa, Mastercard y WhatsApp (CC0,
+  marcas de sus dueños, y el pie lo dice);
+- revisé el texto visible contra la portada de hoy: **no inventa hechos del
+  negocio.** Reescribe algunos («0 programas que instalar»).
+
+**Lo medido**, con la misma vara de la app y el mismo servidor. Nivel:
+**medido**. El peso es sin comprimir; en el sitio real el texto se comprime y
+las fotos no.
+
+| Portada | Contraste bajo | Tocables chicos (menos de 24 px) | Otros avisos de axe | Peso | Pedidos | Primer pintado | Mayor pintado | Letras listas |
+|---|---|---|---|---|---|---|---|---|
+| La de hoy | 0 en computadora, 0 en celular | 5 y 5 | 0 y 1 | 295 KiB | 12 | 1.24 s | 1.62 s | 1.70 s |
+| `design-taste-frontend` | **17 y 4** | 11 y 0 | 3 y 0 | **981 KiB** | 41 | 2.34 s | **3.44 s** | 4.99 s |
+
+Los tiempos son de la computadora; en celular dan casi lo mismo.
+
+Cómo leerla:
+
+- **Las 17 fallas de contraste** están dentro de las pantallas del sistema que
+  la portada dibuja: horas y estados en gris (`#78849d`) a 3.75 a 1 sobre
+  blanco. Lo comprobé con axe-core elemento por elemento.
+- **Los 3 «otros avisos»** son las tres cifras del contador que gira (76.5 %,
+  1 a 40 y 0). Llevan su texto en un atributo que los lectores de pantalla no
+  respetan en un párrafo, así que pueden leer la tira de dígitos en vez de la
+  cifra.
+- **Los tocables chicos** son los enlaces del pie (21 px) y el de la fuente de
+  ComexPerú (23 px).
+- **Pesa más del triple y tarda el doble en pintar lo principal.** Lo
+  explican, **estimado**, sus 41 pedidos: fotos, efectos y el JavaScript de sus
+  piezas animadas, contra 12 de la portada de hoy.
+- **Su propio control de peso dio 616 KiB** con otra forma de contar. La
+  comparación justa es la de la tabla: las dos portadas, con la misma vara.
+
+Lo que el fundador debe saber antes de elegir (nivel: **probado** en la
+página):
+
+- **La portada de hoy rotula sus maquetas** como «datos inventados». La de la
+  skill no, y el encargo no lo pedía. Sus pantallas dibujadas llevan nombres
+  de ejemplo (por ejemplo, Carmen Quispe) sin ese rótulo.
+- **El botón del formulario dice «Quiero probarlo»** y no «Quiero ser de los
+  primeros»: la skill exige repetir la acción principal palabra por palabra.
+- **Para que cada sección quepa en una pantalla de celular,** esconde textos:
+  un párrafo, una frase con su enlace y la quinta pregunta frecuente.
+
+### 4.4 Un arreglo en el bench
+
+El servidor del bench (`bench/comun/servidor.mjs`) entregaba los SVG sin su
+tipo de archivo, y el navegador no los dibujaba con `<img>`: el logo de la
+portada de la skill se veía roto. Se agregaron los tipos de imágenes y letras.
+La medición de arriba es posterior al arreglo.
+
+## 5. Qué decide el fundador
+
+Las dos comparaciones se abren con el servidor del bench (cargan las páginas en
+un marco). Desde `bench/`:
+
+```bash
+node -e 'import("./comun/servidor.mjs").then(({arrancar}) => arrancar({puerto: 4791}))'
+```
+
+Y después, en el navegador, `http://127.0.0.1:4791/diseno/comparar.html` y
+`http://127.0.0.1:4791/diseno/sitio/comparar-portada.html`. En las dos, el
+botón «Copiar resultado» deja la elección y las notas listas para pegar.
+
+1. **Ordenar las cuatro versiones de la app.** Con el resultado:
    - **Si gana el control:** las tres skills no se traen para dar estética.
      Queda abierto si `refactoring-ui` entra solo como auditoría (su flujo D),
      traducida y conservando su nombre en inglés.
-   - **Si gana una skill:** se hace una segunda ronda con la misma skill y los
+   - **Si gana una skill:** se hace una ronda más con la misma skill y los
      colores de `marca/colores.css`. Así se sabe si lo que gustó fue la skill o
      su paleta. Si gustó la paleta, el cambio es de marca y lo decide el
      fundador aparte; no lo decide una skill.
+2. **Elegir entre las dos portadas.** Con el resultado:
+   - **Si gana la de hoy:** `design-taste-frontend` no se usa para el sitio.
+   - **Si gana la de la skill:** no se copia tal cual. Antes hay que corregir
+     el contraste de las pantallas dibujadas, las cifras del contador para los
+     lectores de pantalla, el peso, las letras de la marca y el rótulo de
+     «datos inventados», y quitar las fotos de muestra y los logos de otras
+     marcas que la excepción solo permitía en la prueba. Ese trabajo va en
+     `web/`, en su propia rama, y lo aprueba el fundador.
 
 El catálogo (`arquitectura/consultas/catalogo-skills.json`) las marca **«En
 prueba»** hasta esa decisión.
 
-## 5. Lo que falló o queda débil
+## 6. Lo que falló o queda débil
 
 - **Una sola muestra por skill.** Otra corrida de la misma skill daría otro
   diseño. La prueba dice cómo empuja cada skill, no cuál es su mejor resultado
   posible.
 - **Las letras vienen de internet.** Su tiempo varía con la red de la
   computadora que mide.
-- **Los subagentes compartieron el scratchpad.** Uno reescribió el script de
-  capturas de otro. Solo afectó capturas de revisión, no las pantallas
-  entregadas: cada versión quedó en su propia carpeta y ninguna tocó nada fuera
-  de ella (revisado con `git status`).
-- **El panel de la app no abre `comparar.html` como archivo** (571 KiB). En la
+- **Los subagentes de la primera ronda compartieron el scratchpad.** Uno
+  reescribió el script de capturas de otro. Solo afectó capturas de revisión,
+  no las pantallas entregadas: cada versión quedó en su propia carpeta y
+  ninguna tocó nada fuera de ella (revisado con `git status`). En la segunda
+  ronda cada subagente tuvo su propia carpeta de trabajo.
+- **Dos controles del kit solo sirven en inglés.** El de textos (`copy-lint`)
+  y el de títulos buscan palabras en listas en inglés. En español dan avisos
+  falsos o no revisan nada.
+- **Sin ffmpeg en esta computadora,** el buscador de fotos del kit no pudo
+  pasarlas a formatos más livianos. Con ffmpeg, la portada de la skill pesaría
+  algo menos.
+- **El panel de la app no abre `comparar.html` como archivo** (611 KiB). En la
   sesión se vio con el servidor del bench en 127.0.0.1.
 
-## 6. Fuentes
+## 7. Fuentes
 
 - `SKILL.md` de cada skill, en los commits de la sección 1, leídos enteros. De
-  taste-skill también se leyó la lista de sus 1,572 archivos; de
-  refactoring-ui, sus 28 archivos y los `import` de sus dos scripts.
-- `bench/diseno/variantes/*/notas.md`: lo que anotó cada versión.
-- `bench/diseno/resultados/medicion.json`: las mediciones.
+  taste-skill también se leyó la lista de sus 1,572 archivos y, en la segunda
+  ronda, los scripts que se corrieron; de refactoring-ui, sus 28 archivos y
+  los `import` de sus dos scripts.
+- `bench/diseno/variantes/*/notas.md` y
+  `bench/diseno/sitio/design-taste-frontend/notas.md`: lo que anotó cada
+  versión.
+- `bench/diseno/resultados/medicion.json` y
+  `bench/diseno/resultados/medicion-portada.json`: las mediciones.

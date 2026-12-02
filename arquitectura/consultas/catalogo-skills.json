@@ -1070,7 +1070,7 @@
         "frontend-design",
         "impeccable"
       ],
-      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador; se prueban sus reglas sin correr sus scripts. Lo de antes: impone una estética propia y compara con sitios de otras empresas.",
+      "nota": "En prueba a ciegas desde el 2-dic-2026 (bench/diseno), a pedido del fundador. Primera ronda: solo sus reglas. Segunda ronda, el mismo día: su kit completo (scripts, piezas y controles, revisados antes de correrlos), en las pantallas de la app y en la portada del sitio, contra la portada de hoy. Lo de antes: impone una estética propia y compara con sitios de otras empresas.",
       "ganchos": "Al cerrar, hasta 10 minutos",
       "revisada": "skills-de-terceros-2026-12-02.md"
     },

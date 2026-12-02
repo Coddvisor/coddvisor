@@ -16,6 +16,20 @@ const TIPOS = {
   ".json": "application/json",
   ".data": "application/octet-stream",
   ".tar.gz": "application/gzip",
+  // Las portadas (prueba de diseño del 2-dic-2026) cargan logos SVG con <img>:
+  // sin su tipo, el navegador no los dibuja.
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
 };
 
 export function arrancar({ puerto = 0, aislar = false } = {}) {

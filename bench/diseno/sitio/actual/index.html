@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<!-- data-tema="claro": la página alterna sola franjas claras y oscuras, así que no sigue el modo
+     oscuro del teléfono (colores.css solo cambia la paleta cuando NO dice "claro").
+     class="fluido": enciende la capa de acabado y movimiento (fluido.css y fluido.js). Sin esa
+     clase, el sitio se ve exactamente como antes. -->
+<html lang="es-PE" data-tema="claro" class="fluido">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coddvisor: software de gestión para micro y pequeñas empresas del Perú</title>
+
+<meta name="description" content="Coddvisor reúne la venta, la caja, el inventario y la planilla en un solo lugar. Estamos empezando y buscamos los primeros negocios que quieran probarlo.">
+<link rel="canonical" href="https://www.coddvisor.com/">
+<meta name="theme-color" content="#0B1841">
+<!-- Íconos: el gato va en cobalto si el sistema está en modo claro y en ámbar si está en
+     modo oscuro. El SVG cambia solo; los dos PNG son el respaldo para navegadores que no
+     leen SVG, y el navegador elige uno con media. El ?v=5 obliga a pedir el ícono de nuevo:
+     si un ícono cambia, sube el número en las cuatro líneas (v=6, v=7...). -->
+<link rel="icon" href="favicon-32-claro.png?v=5" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="icon" href="favicon-32-oscuro.png?v=5" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.svg?v=5" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<meta property="og:title" content="Coddvisor: software de gestión para micro y pequeñas empresas del Perú">
+<meta property="og:description" content="Coddvisor reúne la venta, la caja, el inventario y la planilla en un solo lugar. Estamos empezando y buscamos los primeros negocios que quieran probarlo.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:site_name" content="Coddvisor">
+<meta property="og:url" content="https://www.coddvisor.com/">
+<!-- Vista previa al compartir el enlace (WhatsApp, LinkedIn, Facebook, X). Es la imagen de la marca
+     marca/logo/redes/coddvisor-vista-previa-enlace.png: logotipo completo sobre cobalto, 1200 × 630.
+     La dirección va completa porque las redes no entienden direcciones relativas. Las redes guardan
+     la imagen en su memoria: si la imagen cambia, sube ?v=1 a ?v=2 aquí y en twitter:image. -->
+<meta property="og:image" content="https://www.coddvisor.com/vista-previa.png?v=1">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logotipo de Coddvisor: gato ámbar y la palabra coddvisor en blanco sobre fondo azul cobalto.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.coddvisor.com/vista-previa.png?v=1">
+<!-- Las fuentes se sirven desde el propio sitio (public/fuentes/): el texto aparece antes y Google no
+     se entera de cada visita. Space Grotesk se precarga porque es la letra de casi todo. -->
+<link rel="preload" href="fuentes/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="colores.css?v=95f35814ae">
+<link rel="stylesheet" href="estilos.css?v=31792f330e">
+<!-- Entrada del logotipo: solo la primera página de cada visita (la sesión del navegador). Si el
+     navegador no deja guardar, no hay entrada y el logo queda quieto: falla hacia lo callado. -->
+<script>try{if(!sessionStorage.getItem('logo-visto')){sessionStorage.setItem('logo-visto','1');document.documentElement.classList.add('logo-intro');}}catch(e){}</script>
+<link rel="stylesheet" href="fluido.css?v=d0f1ff5cdf">
+<!-- fluido.js va antes que sitio.js: suma piezas a la aparición al bajar, que anima sitio.js. -->
+<script src="fluido.js?v=0d1fec15f5" defer></script>
+<script src="sitio.js?v=a0efa8f83f" defer></script>
+<!-- Contador de puerta: suma la visita en la base, sin cookies ni datos de la persona. Ver contador.js. -->
+<script src="contador.js?v=e73a9f7b68" defer></script>
+<!-- Preguntas de las guías y el aviso «Su pregunta ya tiene respuesta». Sin guía ni preguntas
+     guardadas en este navegador, no hace nada. Ver preguntas.js. -->
+<script src="preguntas.js?v=26e1ee1bc0" defer></script>
+<!-- El gato del logo siente: parpadea, sonríe, se concentra, se duerme. Ver gato-vivo.js. -->
+<script src="gato-vivo.js?v=559cf22b42" defer></script>
+<!-- Lo que una página agrega a su <head> (por ejemplo, los estilos de las herramientas). -->
+
+</head>
+<!-- Contacto en UN solo lugar:
+     data-correo    → a qué correo escriben los formularios y el enlace de correo.
+     data-whatsapp  → número con código de país, solo dígitos (ej. 51987654321). Mientras esté
+                      vacío, los botones de WhatsApp no se muestran y los formularios usan el correo.
+     data-supabase, data-supabase-llave → la base del sitio (servidor/supabase.js). La llave es la
+                      pública: no abre ninguna tabla.
+     data-sitio-host → la dirección oficial; fuera de ella el contador no suma. -->
+<body data-correo="equipo@coddvisor.com" data-whatsapp="" data-supabase="https://peyrzsvpuyllxeidbxue.supabase.co" data-supabase-llave="sb_publishable_o5536Ns-pJL5sB2ReCIugQ_T_tuMNHa" data-sitio-host="www.coddvisor.com">
+<!-- Copia de la portada de www.coddvisor.com (rama main, 2-dic-2026) para la prueba de diseño a ciegas. Solo cambian las rutas a relativas. -->
+
+<!-- Logotipo horizontal de Coddvisor (guía de marca v3): el gato y la palabra dibujada con trazos.
+     Copia fiel de coddvisor-logotipo-horizontal.svg; solo los colores se cambiaron por los tokens
+     --logo-gato y --logo-palabra de estilos.css. El punto de la i es siempre ámbar.
+     Párpados: el gato siente con los ojos y con nada más (la silueta no se estira, no gira, no cambia
+     de color). Cada ojo tiene tres párpados del color del gato, recortados al hueco del ojo:
+       .logo-ps  de arriba (parpadeo, sueño), entra bajando;
+       .logo-pi  de abajo (ojos felices; con el de arriba, ojos entrecerrados), entra subiendo;
+       .logo-pd  en diagonal (preocupado), gira sobre el centro del ojo y baja.
+     En su lugar dibujado los tres quedan FUERA del hueco: sin estilos, sin JavaScript o en el pie,
+     el logo es idéntico al original. Solo se mueven en la cabecera, vía fluido.css y gato-vivo.js.
+     La palabra no es una tipografía: no reescribirla con Space Grotesk. -->
+<svg class="oculto" aria-hidden="true" focusable="false"><defs><clipPath id="logo-ojos"><circle cx="22.6" cy="39.2" r="6.6"></circle><circle cx="41.4" cy="39.2" r="6.6"></circle></clipPath></defs><symbol id="logotipo" viewBox="0 0 444.95 67"><g class="logo-cabeza"><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="var(--logo-gato)" fill-rule="evenodd" stroke="var(--logo-gato)" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"></path><g clip-path="url(#logo-ojos)" fill="var(--logo-gato)"><circle class="logo-ps logo-ps--i" cx="22.6" cy="23.2" r="9"></circle><circle class="logo-ps logo-ps--d" cx="41.4" cy="23.2" r="9"></circle><circle class="logo-pi" cx="22.6" cy="55.2" r="9"></circle><circle class="logo-pi" cx="41.4" cy="55.2" r="9"></circle><rect class="logo-pd logo-pd--i" x="10.6" y="18.6" width="24" height="14"></rect><rect class="logo-pd logo-pd--d" x="29.4" y="18.6" width="24" height="14"></rect></g></g></g><g transform="translate(72.34 0)"><g fill="none" stroke="var(--logo-palabra)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"></path><circle cx="60.91" cy="44" r="16"></circle><circle cx="107.91" cy="44" r="16"></circle><path fill="var(--logo-palabra)" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"></path><circle cx="159.91" cy="44" r="16"></circle><path fill="var(--logo-palabra)" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"></path><path d="M192.91 28L207.91 60L222.91 28"></path><path d="M240.41 28V60"></path><circle class="logo-punto" fill="var(--ambar)" stroke="none" cx="240.41" cy="11" r="5.2" style="transform-box:fill-box;transform-origin:50% 50%"></circle><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"></path><circle cx="310.91" cy="44" r="16"></circle><path d="M343.91 28V60"></path><path d="M343.91 41A13 13 0 0 1 365.61 31.34"></path></g></g></symbol></svg>
+
+<a class="saltar" href="#contenido">Ir al contenido</a>
+
+<!-- Barra superior -->
+<div class="aviso">
+  <div class="col aviso-in">
+    <p><span class="aviso-punto" aria-hidden="true"></span><b>Primeros negocios.</b> <span class="aviso-largo">Estamos empezando y buscamos a los primeros que quieran probarlo.</span><span class="aviso-corto">Buscamos a los primeros que quieran probarlo.</span></p>
+    <a href="#contacto">Obtener acceso<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+  </div>
+</div>
+
+<header class="cab osc" data-cab>
+  <div class="col cab-in">
+    <a class="marca" href="/" aria-label="Coddvisor, ir al inicio"><svg aria-hidden="true" viewBox="0 0 444.95 67"><use href="#logotipo"></use></svg></a>
+
+    <nav class="cab-nav" id="menu" aria-label="Principal">
+      <ul class="menu">
+        <li class="menu-g">
+            <details class="menu-d">
+              <summary class="menu-b">Producto<svg class="menu-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+              <div class="menu-panel">
+                <ul class="menu-lista">
+                  <li><a class="menu-item" href="#vender"><span class="menu-item-t">Venda y cobre</span><span class="menu-item-f">Con boleta o factura electrónica, efectivo, Yape, Plin y tarjeta</span></a></li><li><a class="menu-item" href="#inventario"><span class="menu-item-t">Controle el inventario</span><span class="menu-item-f">Por talla y color, en el piso y el almacén de cada sede</span></a></li><li><a class="menu-item" href="#planilla"><span class="menu-item-t">Pague la planilla</span><span class="menu-item-f">Asistencia con código y planilla de la pequeña empresa</span></a></li>
+                </ul>
+                <a class="menu-recorrido" href="/como-funciona/">Cómo funciona, parte por parte<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+              </div>
+            </details>
+          </li><li class="menu-g">
+            <details class="menu-d">
+              <summary class="menu-b">Recursos<svg class="menu-flecha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
+              <div class="menu-panel">
+                <ul class="menu-lista">
+                  <li><a class="menu-item" href="/herramientas/cierre-de-caja/"><span class="menu-item-t">Cierre de caja</span><span class="menu-item-f">Cuente el efectivo y vea si la caja cuadra, sobra o falta</span></a></li><li><a class="menu-item" href="/herramientas/igv/"><span class="menu-item-t">IGV de una venta</span><span class="menu-item-f">Saque el IGV de un precio, con boleta o con factura</span></a></li><li><a class="menu-item" href="/herramientas/gratificacion/"><span class="menu-item-t">Gratificación</span><span class="menu-item-f">Cuánto pagar en diciembre según su régimen, con el 9&nbsp;%</span></a></li><li><a class="menu-item" href="/herramientas/vacaciones/"><span class="menu-item-t">Vacaciones</span><span class="menu-item-f">Cuántos días dar y cuánto pagar, también si se va antes del año</span></a></li><li><a class="menu-item" href="/herramientas/cts/"><span class="menu-item-t">CTS</span><span class="menu-item-f">Cuánto depositar en mayo según su régimen, con el sexto de la gratificación</span></a></li><li><a class="menu-item" href="/herramientas/costo-real-de-un-integrante/"><span class="menu-item-t">Costo real de un integrante</span><span class="menu-item-f">Cuánto le cuesta al mes una persona en planilla, y cuánto apartar</span></a></li><li><a class="menu-item" href="/blog/"><span class="menu-item-t">Blog</span><span class="menu-item-f">Guías prácticas de caja, ventas, planilla y SUNAT</span></a></li>
+                </ul>
+                <a class="menu-recorrido" href="/herramientas/">Todas las herramientas gratis<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+              </div>
+            </details>
+          </li><li><a class="menu-a" href="#para">Para quién es</a></li><li><a class="menu-a" href="/nosotros/">Nosotros</a></li><li><span class="menu-a menu-des">Talento<span class="menu-etq">En desarrollo</span></span></li>
+      </ul>
+      <!-- Solo en el menú del celular: el botón lleno al final de la lista. -->
+      <a class="btn menu-llamado" href="#contacto">Quiero probarlo</a>
+    </nav>
+
+    <div class="cab-acc">
+      <a class="pill pill--wa" data-wa hidden href="#contacto">WhatsApp</a>
+      <a class="pill pill--hielo" href="#contacto" aria-label="Quiero probarlo"><span class="pill-largo">Quiero probarlo</span><span class="pill-corto">Probar</span> <svg class="pill-flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+      <button class="cab-boton" type="button" aria-controls="menu" aria-expanded="false" data-menu-boton>
+        <svg class="cab-boton-abrir" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M4 12h16"></path><path d="M4 17h16"></path></svg>
+        <svg class="cab-boton-cerrar" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6 6 18"></path></svg>
+        <span class="cab-boton-tx">Menú</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+
+
+<section class="portada osc" id="inicio" aria-labelledby="portada-t">
+  <div class="brillo brillo--ambar" aria-hidden="true"></div>
+  <div class="brillo brillo--azul" aria-hidden="true"></div>
+  <div class="enmarcado portada-in">
+    <div class="portada-texto">
+      <span class="franja-sello" aria-hidden="true"></span>
+      <p class="rotulo portada-rot">Software de gestión para mypes del Perú</p>
+      <h1 class="portada-t" id="portada-t">Vea <span class="cel">cada día</span> cómo le va a su negocio.</h1>
+      <p class="portada-baj">Venta, caja, inventario y planilla en un solo lugar. <b>Lo que se vende descuenta el stock, entra a la caja y queda en las cuentas</b>, sede por sede.</p>
+      <div class="portada-acc">
+        <a class="btn" href="#contacto">Quiero probarlo</a>
+        <a class="btn-2" href="#producto">Ver qué hace</a>
+      </div>
+      <ul class="confianza">
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Boletas y facturas electrónicas</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Varias sedes y almacén</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Funciona en el navegador</li>
+      </ul>
+    </div>
+
+    <!-- 5. Panel «¿Cómo le va hoy?»: maqueta animada con datos inventados (sitio.js la mueve). -->
+    <div class="portada-panel">
+      <div class="panel" id="panel" aria-hidden="true">
+        <div class="panel-barra">
+          <span class="panel-ventana"><i></i><i></i><i></i><span>Resumen del día de todas las sedes</span></span>
+          <span class="panel-ultima"><span class="vivo vivo--chico"></span><span class="panel-ultima-tx">Última venta: <span data-p="ultima">Blusa Emma talla M en Sede Centro, S/&nbsp;89.90</span></span></span>
+        </div>
+        <div class="panel-cuerpo">
+          <div class="panel-fila">
+            <div class="panel-veredicto">
+              <span class="panel-et">¿CÓMO LE VA HOY?</span>
+              <p class="panel-v" data-p="veredicto">Hoy va bien.</p>
+              <p class="panel-linea" data-p="linea">Le faltan S/&nbsp;679.50 para la meta. Quedan tres cosas por resolver antes del cierre.</p>
+              <div class="medidor">
+                <div class="medidor-cab">
+                  <span class="medidor-venta" data-p="venta">S/&nbsp;4,320.50</span>
+                  <span class="medidor-pct"><span data-p="pct">86&nbsp;%</span> DE LA META</span>
+                </div>
+                <div class="medidor-barra"><div class="medidor-resto" data-p="resto" style="width:14%"></div></div>
+                <div class="medidor-ext"><span>S/&nbsp;0</span><span>Meta del día: S/&nbsp;5,000.00</span></div>
+              </div>
+            </div>
+
+            <div class="sedes-caja">
+              <div class="sedes">
+                <div class="sedes-cab"><span>SEDE POR SEDE</span><span>VENTAS</span><span>CAJA</span><span>STOCK</span><span>EQUIPO</span></div>
+                <div class="sedes-fila">
+                  <span class="sede"><i class="hilo hilo--centro"></i>Sede Centro</span>
+                  <span><span class="ver ver--ok">Va bien</span></span>
+                  <span><span class="ver ver--ok">Cuadra</span></span>
+                  <span><span class="ver ver--ok">Va bien</span></span>
+                  <span><span class="ver ver--filo" data-celda="3" data-ok="Va bien">2 tarde</span></span>
+                </div>
+                <div class="sedes-fila">
+                  <span class="sede"><i class="hilo hilo--norte"></i>Sede Norte</span>
+                  <span><span class="ver ver--ok">Va bien</span></span>
+                  <span><span class="ver ver--filo" data-celda="2" data-ok="Cuadra">Sin cerrar</span></span>
+                  <span><span class="ver ver--actuar" data-celda="1" data-ok="Va bien">Falta XL</span></span>
+                  <span><span class="ver ver--ok">Va bien</span></span>
+                </div>
+                <div class="sedes-fila">
+                  <span class="sede"><i class="hilo hilo--sur"></i>Sede Sur</span>
+                  <span><span class="ver ver--filo">Lenta</span></span>
+                  <span><span class="ver ver--ok">Cuadra</span></span>
+                  <span><span class="ver ver--ok">Va bien</span></span>
+                  <span><span class="ver ver--ok">Va bien</span></span>
+                </div>
+                <div class="leyenda">
+                  <span><i class="ley ley--ok"></i>Va bien</span>
+                  <span><i class="ley ley--filo"></i>Al filo</span>
+                  <span><i class="ley ley--actuar"></i>Hay que actuar</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tareas">
+            <div class="tareas-cab"><span class="tareas-t">Lo que toca hoy</span><span class="tareas-n" data-p="hechas">0 de 3 hecho</span></div>
+            <ol class="tareas-lista">
+              <li class="tarea" data-tarea="1"><span class="tarea-n">01</span><span class="tarea-tx">Bajar 1 casaca denim XL del almacén al piso</span><span class="tarea-sede">Sede Norte</span><span class="tarea-acc">Hacerlo</span></li>
+              <li class="tarea" data-tarea="2"><span class="tarea-n">02</span><span class="tarea-tx">Cerrar la caja de la Sede Norte</span><span class="tarea-sede">Sede Norte</span><span class="tarea-acc">Ir a la caja</span></li>
+              <li class="tarea" data-tarea="3"><span class="tarea-n">03</span><span class="tarea-tx">Revisar 2 marcaciones fuera de hora</span><span class="tarea-sede">Sede Centro</span><span class="tarea-acc">Revisar</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <p class="maqueta-rot">Maqueta con datos inventados; no es una captura.</p>
+    </div>
+  </div>
+</section>
+
+
+<section class="dato" aria-label="El problema">
+  <div class="col dato-in" data-aparece>
+    <p class="dato-num">76.5<span>%</span></p>
+    <p class="dato-tx">de las micro y pequeñas empresas del Perú no lleva ningún registro de sus cuentas. Tres de cada cuatro no saben cómo les va.<sup class="ref"><a href="#fuente-1" aria-label="Fuente 1">1</a></sup></p>
+  </div>
+  <div class="col"><div class="hilos solo-fluido" aria-hidden="true" data-bucle data-hilos data-w="1000" data-h="380" data-x0="190" data-pastilla="74">
+  <svg viewBox="0 0 1000 380" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="hilo-izq" gradientUnits="userSpaceOnUse" x1="190" y1="0" x2="500" y2="0">
+        <stop offset="0" style="stop-color:var(--azul-real);stop-opacity:.55"></stop>
+        <stop offset=".7" style="stop-color:var(--celeste);stop-opacity:.75"></stop>
+        <stop offset="1" style="stop-color:var(--ambar)"></stop>
+      </linearGradient>
+      <linearGradient id="hilo-der" gradientUnits="userSpaceOnUse" x1="810" y1="0" x2="500" y2="0">
+        <stop offset="0" style="stop-color:var(--azul-real);stop-opacity:.55"></stop>
+        <stop offset=".7" style="stop-color:var(--celeste);stop-opacity:.75"></stop>
+        <stop offset="1" style="stop-color:var(--ambar)"></stop>
+      </linearGradient>
+      <radialGradient id="hilo-brillo">
+        <stop offset="0" style="stop-color:var(--ambar);stop-opacity:.35"></stop>
+        <stop offset="1" style="stop-color:var(--ambar);stop-opacity:0"></stop>
+      </radialGradient>
+    </defs>
+    <ellipse class="hilos-brillo" cx="500" cy="190" rx="230" ry="110" fill="url(#hilo-brillo)"></ellipse>
+    <g class="hilos-g" fill="none" stroke-width="1.2">
+      <path d="M190 22.0C420 22.0 276 181.6 426 181.6" stroke="url(#hilo-izq)" data-lado="1" data-y="22.0"></path><path d="M810 22.0C580 22.0 724 181.6 574 181.6" stroke="url(#hilo-der)" data-lado="-1" data-y="22.0"></path><path d="M190 38.0C420 38.0 276 182.4 426 182.4" stroke="url(#hilo-izq)" data-lado="1" data-y="38.0"></path><path d="M810 38.0C580 38.0 724 182.4 574 182.4" stroke="url(#hilo-der)" data-lado="-1" data-y="38.0"></path><path d="M190 54.0C420 54.0 276 183.2 426 183.2" stroke="url(#hilo-izq)" data-lado="1" data-y="54.0"></path><path d="M810 54.0C580 54.0 724 183.2 574 183.2" stroke="url(#hilo-der)" data-lado="-1" data-y="54.0"></path><path d="M190 70.0C420 70.0 276 184.0 426 184.0" stroke="url(#hilo-izq)" data-lado="1" data-y="70.0"></path><path d="M810 70.0C580 70.0 724 184.0 574 184.0" stroke="url(#hilo-der)" data-lado="-1" data-y="70.0"></path><path d="M190 86.0C420 86.0 276 184.8 426 184.8" stroke="url(#hilo-izq)" data-lado="1" data-y="86.0"></path><path d="M810 86.0C580 86.0 724 184.8 574 184.8" stroke="url(#hilo-der)" data-lado="-1" data-y="86.0"></path><path d="M190 102.0C420 102.0 276 185.6 426 185.6" stroke="url(#hilo-izq)" data-lado="1" data-y="102.0"></path><path d="M810 102.0C580 102.0 724 185.6 574 185.6" stroke="url(#hilo-der)" data-lado="-1" data-y="102.0"></path><path d="M190 118.0C420 118.0 276 186.4 426 186.4" stroke="url(#hilo-izq)" data-lado="1" data-y="118.0"></path><path d="M810 118.0C580 118.0 724 186.4 574 186.4" stroke="url(#hilo-der)" data-lado="-1" data-y="118.0"></path><path d="M190 134.0C420 134.0 276 187.2 426 187.2" stroke="url(#hilo-izq)" data-lado="1" data-y="134.0"></path><path d="M810 134.0C580 134.0 724 187.2 574 187.2" stroke="url(#hilo-der)" data-lado="-1" data-y="134.0"></path><path d="M190 150.0C420 150.0 276 188.0 426 188.0" stroke="url(#hilo-izq)" data-lado="1" data-y="150.0"></path><path d="M810 150.0C580 150.0 724 188.0 574 188.0" stroke="url(#hilo-der)" data-lado="-1" data-y="150.0"></path><path d="M190 166.0C420 166.0 276 188.8 426 188.8" stroke="url(#hilo-izq)" data-lado="1" data-y="166.0"></path><path d="M810 166.0C580 166.0 724 188.8 574 188.8" stroke="url(#hilo-der)" data-lado="-1" data-y="166.0"></path><path d="M190 182.0C420 182.0 276 189.6 426 189.6" stroke="url(#hilo-izq)" data-lado="1" data-y="182.0"></path><path d="M810 182.0C580 182.0 724 189.6 574 189.6" stroke="url(#hilo-der)" data-lado="-1" data-y="182.0"></path><path d="M190 198.0C420 198.0 276 190.4 426 190.4" stroke="url(#hilo-izq)" data-lado="1" data-y="198.0"></path><path d="M810 198.0C580 198.0 724 190.4 574 190.4" stroke="url(#hilo-der)" data-lado="-1" data-y="198.0"></path><path d="M190 214.0C420 214.0 276 191.2 426 191.2" stroke="url(#hilo-izq)" data-lado="1" data-y="214.0"></path><path d="M810 214.0C580 214.0 724 191.2 574 191.2" stroke="url(#hilo-der)" data-lado="-1" data-y="214.0"></path><path d="M190 230.0C420 230.0 276 192.0 426 192.0" stroke="url(#hilo-izq)" data-lado="1" data-y="230.0"></path><path d="M810 230.0C580 230.0 724 192.0 574 192.0" stroke="url(#hilo-der)" data-lado="-1" data-y="230.0"></path><path d="M190 246.0C420 246.0 276 192.8 426 192.8" stroke="url(#hilo-izq)" data-lado="1" data-y="246.0"></path><path d="M810 246.0C580 246.0 724 192.8 574 192.8" stroke="url(#hilo-der)" data-lado="-1" data-y="246.0"></path><path d="M190 262.0C420 262.0 276 193.6 426 193.6" stroke="url(#hilo-izq)" data-lado="1" data-y="262.0"></path><path d="M810 262.0C580 262.0 724 193.6 574 193.6" stroke="url(#hilo-der)" data-lado="-1" data-y="262.0"></path><path d="M190 278.0C420 278.0 276 194.4 426 194.4" stroke="url(#hilo-izq)" data-lado="1" data-y="278.0"></path><path d="M810 278.0C580 278.0 724 194.4 574 194.4" stroke="url(#hilo-der)" data-lado="-1" data-y="278.0"></path><path d="M190 294.0C420 294.0 276 195.2 426 195.2" stroke="url(#hilo-izq)" data-lado="1" data-y="294.0"></path><path d="M810 294.0C580 294.0 724 195.2 574 195.2" stroke="url(#hilo-der)" data-lado="-1" data-y="294.0"></path><path d="M190 310.0C420 310.0 276 196.0 426 196.0" stroke="url(#hilo-izq)" data-lado="1" data-y="310.0"></path><path d="M810 310.0C580 310.0 724 196.0 574 196.0" stroke="url(#hilo-der)" data-lado="-1" data-y="310.0"></path><path d="M190 326.0C420 326.0 276 196.8 426 196.8" stroke="url(#hilo-izq)" data-lado="1" data-y="326.0"></path><path d="M810 326.0C580 326.0 724 196.8 574 196.8" stroke="url(#hilo-der)" data-lado="-1" data-y="326.0"></path><path d="M190 342.0C420 342.0 276 197.6 426 197.6" stroke="url(#hilo-izq)" data-lado="1" data-y="342.0"></path><path d="M810 342.0C580 342.0 724 197.6 574 197.6" stroke="url(#hilo-der)" data-lado="-1" data-y="342.0"></path><path d="M190 358.0C420 358.0 276 198.4 426 198.4" stroke="url(#hilo-izq)" data-lado="1" data-y="358.0"></path><path d="M810 358.0C580 358.0 724 198.4 574 198.4" stroke="url(#hilo-der)" data-lado="-1" data-y="358.0"></path>
+    </g>
+    <g class="hilos-puntos">
+      <circle cx="190" cy="22.0" r="2.4"></circle><circle cx="810" cy="22.0" r="2.4"></circle><circle cx="190" cy="38.0" r="2.4"></circle><circle cx="810" cy="38.0" r="2.4"></circle><circle cx="190" cy="54.0" r="2.4"></circle><circle cx="810" cy="54.0" r="2.4"></circle><circle cx="190" cy="70.0" r="2.4"></circle><circle cx="810" cy="70.0" r="2.4"></circle><circle cx="190" cy="86.0" r="2.4"></circle><circle cx="810" cy="86.0" r="2.4"></circle><circle cx="190" cy="102.0" r="2.4"></circle><circle cx="810" cy="102.0" r="2.4"></circle><circle cx="190" cy="118.0" r="2.4"></circle><circle cx="810" cy="118.0" r="2.4"></circle><circle cx="190" cy="134.0" r="2.4"></circle><circle cx="810" cy="134.0" r="2.4"></circle><circle cx="190" cy="150.0" r="2.4"></circle><circle cx="810" cy="150.0" r="2.4"></circle><circle cx="190" cy="166.0" r="2.4"></circle><circle cx="810" cy="166.0" r="2.4"></circle><circle cx="190" cy="182.0" r="2.4"></circle><circle cx="810" cy="182.0" r="2.4"></circle><circle cx="190" cy="198.0" r="2.4"></circle><circle cx="810" cy="198.0" r="2.4"></circle><circle cx="190" cy="214.0" r="2.4"></circle><circle cx="810" cy="214.0" r="2.4"></circle><circle cx="190" cy="230.0" r="2.4"></circle><circle cx="810" cy="230.0" r="2.4"></circle><circle cx="190" cy="246.0" r="2.4"></circle><circle cx="810" cy="246.0" r="2.4"></circle><circle cx="190" cy="262.0" r="2.4"></circle><circle cx="810" cy="262.0" r="2.4"></circle><circle cx="190" cy="278.0" r="2.4"></circle><circle cx="810" cy="278.0" r="2.4"></circle><circle cx="190" cy="294.0" r="2.4"></circle><circle cx="810" cy="294.0" r="2.4"></circle><circle cx="190" cy="310.0" r="2.4"></circle><circle cx="810" cy="310.0" r="2.4"></circle><circle cx="190" cy="326.0" r="2.4"></circle><circle cx="810" cy="326.0" r="2.4"></circle><circle cx="190" cy="342.0" r="2.4"></circle><circle cx="810" cy="342.0" r="2.4"></circle><circle cx="190" cy="358.0" r="2.4"></circle><circle cx="810" cy="358.0" r="2.4"></circle>
+    </g>
+    <g class="hilos-et">
+      <text x="176" y="27" text-anchor="end">Cuaderno</text><text x="176" y="139" text-anchor="end">Excel</text><text x="176" y="251" text-anchor="end">WhatsApp</text><text x="176" y="363" text-anchor="end">Calculadora</text>
+      <text x="824" y="27">Boletas en papel</text><text x="824" y="139">Caja chica</text><text x="824" y="251">Planilla a mano</text><text x="824" y="363">Hojas de inventario</text>
+    </g>
+    <g class="hilos-fin">
+      <rect x="426" y="173" width="148" height="34" rx="17"></rect>
+      <text x="500" y="195" text-anchor="middle">Un solo lugar</text>
+    </g>
+  </svg>
+</div></div>
+</section>
+
+
+<section class="beneficios" aria-labelledby="beneficios-t">
+  <div class="col">
+    <h2 class="oculto" id="beneficios-t">Por qué Coddvisor</h2>
+    <ul class="beneficios-lista">
+      <li class="beneficio" data-aparece>
+        <span class="icono icono--ambar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg></span>
+        <h3 class="beneficio-t beneficio-t--ambar">Fácil de usar</h3>
+        <p>Pensado para que cualquiera en la tienda lo use sin que nadie se lo explique.</p>
+      </li>
+      <li class="beneficio" data-aparece style="--d:.08s">
+        <span class="icono icono--azul"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><path d="M8 12h8"></path></svg></span>
+        <h3 class="beneficio-t beneficio-t--azul">Todo conectado</h3>
+        <p>Una venta mueve el stock, la caja y las cuentas a la vez. Nadie pasa cifras a mano.</p>
+      </li>
+      <li class="beneficio" data-aparece style="--d:.16s">
+        <span class="icono icono--verde"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
+        <h3 class="beneficio-t beneficio-t--verde">Hecho en el Perú</h3>
+        <p>Con boleta y factura electrónica, soles, Yape y Plin, y la planilla de la pequeña empresa.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+
+<section class="producto" id="producto" aria-labelledby="producto-t">
+  <div class="enmarcado producto-in">
+    <div class="producto-cab" data-aparece>
+      <p class="rotulo">Qué hace</p>
+      <h2 class="titular titular--xl" id="producto-t">Tres partes del negocio, <span class="az">una sola fuente de verdad.</span></h2>
+    </div>
+
+    <div class="producto-cuerpo" id="producto-cuerpo">
+      <div class="pestanas">
+        <div class="pestana es-activa" id="vender">
+          <h3><button class="pestana-b" type="button" aria-expanded="true" aria-controls="pestana-1"><span class="pestana-n">01</span>Venda y cuadre la caja</button></h3>
+          <div class="pestana-det" id="pestana-1">
+            <p>Venta en la tienda con comprobante electrónico, apertura y cierre de caja en cada sede.</p>
+            <ul class="checks">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Boleta y factura electrónica</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Efectivo, Yape, Plin y tarjeta</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Cambios y devoluciones</li>
+            </ul>
+          </div>
+          <div class="pestana-prog" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="pestana" id="inventario">
+          <h3><button class="pestana-b" type="button" aria-expanded="false" aria-controls="pestana-2"><span class="pestana-n">02</span>Controle el inventario de cada sede</button></h3>
+          <div class="pestana-det" id="pestana-2">
+            <p>Cuánto hay de cada producto, por talla y color, en el piso y en el almacén de cada sede.</p>
+            <ul class="checks">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Por talla y color</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Piso y almacén de cada sede</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Traslados y conteos</li>
+            </ul>
+          </div>
+          <div class="pestana-prog" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="pestana" id="planilla">
+          <h3><button class="pestana-b" type="button" aria-expanded="false" aria-controls="pestana-3"><span class="pestana-n">03</span>Marque asistencia y pague la planilla</button></h3>
+          <div class="pestana-det" id="pestana-3">
+            <p>Marcación con un código que cambia en la pantalla de la sede, sin huellas ni fotos del rostro.</p>
+            <ul class="checks">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Tardanzas según su reglamento interno</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Planilla del régimen de la pequeña empresa</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Sin lectores de huella</li>
+            </ul>
+          </div>
+          <div class="pestana-prog" aria-hidden="true"><span></span></div>
+        </div>
+        <a class="btn pestanas-btn" href="#contacto">Quiero probarlo</a>
+      </div>
+
+      <div class="pantallas-caja">
+        <!-- Pantallas de ejemplo: maquetas con datos inventados. -->
+        <div class="pantallas" aria-hidden="true">
+          <div class="pantalla" data-pantalla="0">
+            <div class="pt">
+              <div class="pt-cab"><span class="pt-tit">Vender</span><span class="chip">Sede Centro</span></div>
+              <div class="pt-linea"><span>Blusa Emma, talla M</span><span>S/&nbsp;89.90</span></div>
+              <div class="pt-linea"><span>Casaca denim, talla L</span><span>S/&nbsp;159.90</span></div>
+              <div class="pt-linea pt-total"><span>Total</span><span>S/&nbsp;249.80</span></div>
+              <div class="pt-metodos"><span class="sel">Yape</span><span>Plin</span><span>Efectivo</span><span>Tarjeta</span></div>
+              <div class="pt-boton">Cobrar y emitir boleta</div>
+              <div class="pt-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Comprobante electrónico listo para enviar</div>
+            </div>
+            <!-- Aviso flotante (capa fluida): solo se ve con la clase fluido. Mismos datos de la maqueta. -->
+            <span class="pt-flota pt-flota--abajo"><i class="pt-flota-ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></i>Boleta emitida por S/&nbsp;249.80</span>
+          </div>
+          <div class="pantalla" data-pantalla="1" hidden>
+            <div class="pt pt--ancha">
+              <div class="pt-cab"><span class="pt-tit">Casaca denim azul</span><span class="chip chip--ok">Al día</span></div>
+              <div class="pt-tallas">
+                <span></span><span class="t">S</span><span class="t">M</span><span class="t">L</span><span class="t">XL</span>
+                <span class="r">En piso</span><span>3</span><span>5</span><span>4</span><span class="cero">0</span>
+                <span class="r">Almacén</span><span>6</span><span>8</span><span>2</span><span>1</span>
+                <span class="r">Otra sede</span><span>2</span><span>4</span><span>3</span><span>5</span>
+              </div>
+              <div class="pt-aviso"><span><b>XL:</b> no hay en piso.</span><span class="pt-aviso-b">Bajar 1 del almacén</span></div>
+            </div>
+            <span class="pt-flota pt-flota--arriba"><i class="pt-flota-info"></i>En otra sede quedan 5 XL</span>
+          </div>
+          <div class="pantalla" data-pantalla="2" hidden>
+            <div class="pt-doble">
+              <div class="pt-codigo">
+                <span class="pt-codigo-et">CÓDIGO DE LA SEDE</span>
+                <span class="pt-codigo-n">48 21</span>
+                <span class="pt-codigo-tx">Cambia en la pantalla de la sede. Sin huellas ni fotos.</span>
+              </div>
+              <div class="pt-lista">
+                <div><span>Ingreso 8:58</span><span class="ok">A tiempo</span></div>
+                <div><span>Ingreso 9:01</span><span class="ok">A tiempo</span></div>
+                <div><span>Ingreso 9:17</span><span class="mal">Tardanza</span></div>
+                <div class="fin"><span>Planilla de noviembre</span><span>Lista</span></div>
+              </div>
+            </div>
+            <span class="pt-flota pt-flota--abajo"><i class="pt-flota-ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></i>3 marcaciones hoy, 1 tardanza</span>
+          </div>
+        </div>
+        <p class="maqueta-rot maqueta-rot--claro">Maqueta con datos inventados; no es una captura.</p>
+      </div>
+    </div>
+
+    <div class="tambien">
+      <p class="tambien-t">También lleva:</p>
+      <ul class="tambien-lista">
+        <li><span class="ico40"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><path d="M12 17.5v-11"></path></svg></span>Gastos</li>
+        <li><span class="ico40"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18"></path><path d="M6 18v-7"></path><path d="M10 18v-7"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><path d="M12 2 20 7H4z"></path></svg></span>Cuentas de dinero</li>
+        <li><span class="ico40"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg></span>Estados financieros por sede</li>
+        <li class="en-des"><span class="ico40"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg></span>Compras <span class="etq-des">EN DESARROLLO</span></li>
+        <li class="en-des"><span class="ico40"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4 8.12 15.88"></path><path d="M14.47 14.48 20 20"></path><path d="M8.12 8.12 12 12"></path></svg></span>Producción en taller <span class="etq-des">EN DESARROLLO</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+<section class="recorrido" id="recorrido" aria-labelledby="recorrido-t">
+  <div class="col">
+    <div data-aparece>
+      <p class="rotulo">Cómo una venta mueve todo el negocio</p>
+      <h2 class="titular titular--ancho" id="recorrido-t">Se registra una vez. <span class="az">Llega sola a donde tiene que llegar.</span></h2>
+    </div>
+    <ol class="recorrido-pasos">
+      <li class="rpaso" data-aparece>
+        <span class="rpaso-n">01</span>
+        <h3 class="rpaso-t">Se vende</h3>
+        <div class="rpaso-dato" aria-hidden="true"><span>Blusa Emma, talla M</span><b>S/&nbsp;89.90</b></div>
+        <p>La caja cobra con Yape y emite la boleta electrónica en el mismo momento.</p>
+      </li>
+      <li class="rpaso" data-aparece style="--d:.08s">
+        <span class="rpaso-n">02</span>
+        <h3 class="rpaso-t">Baja el stock</h3>
+        <div class="rpaso-dato" aria-hidden="true"><span>Talla M en Sede Centro</span><b>5 → 4</b></div>
+        <p>Se descuenta de esa talla, ese color y esa sede. Nadie lo anota en un cuaderno.</p>
+      </li>
+      <li class="rpaso" data-aparece style="--d:.16s">
+        <span class="rpaso-n">03</span>
+        <h3 class="rpaso-t">Entra a la caja</h3>
+        <div class="rpaso-dato" aria-hidden="true"><span>Caja de Sede Centro, Yape</span><b>+ S/&nbsp;89.90</b></div>
+        <p>Al cierre, la caja sabe cuánto debe haber en efectivo y cuánto en cada medio de pago.</p>
+      </li>
+      <li class="rpaso" data-aparece style="--d:.24s">
+        <span class="rpaso-n">04</span>
+        <h3 class="rpaso-t">Queda en las cuentas</h3>
+        <div class="rpaso-dato" aria-hidden="true"><span>Ventas del mes, Sede Centro</span><b>Al día</b></div>
+        <p>Los estados financieros de cada sede se arman con lo que ya pasó, sin pasar cifras a mano.</p>
+      </li>
+    </ol>
+    <p class="maqueta-rot maqueta-rot--claro">Ejemplo con datos inventados.</p>
+    <!-- El detalle (a dónde va cada sol, todo lo que ya funciona y cómo se conecta) vive en
+         /como-funciona/: la portada se queda con lo que convence y lleva al formulario. -->
+    <a class="recorrido-mas" href="/como-funciona/">Vea cómo funciona cada parte <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+
+<section class="para" id="para" aria-labelledby="para-t">
+  <div class="col">
+    <div data-aparece>
+      <p class="rotulo">Para quién es</p>
+      <h2 class="titular titular--ancho" id="para-t">De una a cuarenta personas, <span class="az">con una o varias sedes.</span></h2>
+    </div>
+    <ul class="para-lista">
+      <li data-aparece>
+        <div class="para-vis" aria-hidden="true"><div class="vis-tile"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"></path><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"></path><path d="M5 13v8h14v-8"></path></svg><span class="vis-badge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path><path d="M8 8h8"></path><path d="M8 12h8"></path><path d="M8 16h5"></path></svg></span></div></div>
+        <div class="para-tx">
+          <h3>Una tienda</h3>
+          <p>Venta con boleta y factura, caja que cuadra al cierre y el stock al día sin cuaderno.</p>
+        </div>
+      </li>
+      <li data-aparece style="--d:.08s">
+        <div class="para-vis" aria-hidden="true"><div class="vis-fila"><span class="vis-tile vis-tile--chica"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"></path><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"></path><path d="M5 13v8h14v-8"></path></svg></span><span class="vis-linea"></span><span class="vis-tile vis-tile--chica vis-tile--osc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"></path><path d="M6 18h12"></path><path d="M6 14h12"></path><rect width="12" height="12" x="6" y="10"></rect></svg></span><span class="vis-linea"></span><span class="vis-tile vis-tile--chica"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"></path><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"></path><path d="M5 13v8h14v-8"></path></svg></span></div></div>
+        <div class="para-tx">
+          <h3>Varias sedes</h3>
+          <p>Cada sede con su caja y su stock, traslados entre ellas y un resumen de todas en una pantalla.</p>
+        </div>
+      </li>
+      <li data-aparece style="--d:.16s">
+        <div class="para-vis" aria-hidden="true"><div class="vis-tile"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span class="vis-badge vis-badge--celeste"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span></div></div>
+        <div class="para-tx">
+          <h3>Con personal en planilla</h3>
+          <p>Asistencia con código, tardanzas según su reglamento y la planilla calculada en una tarde.</p>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+
+<section class="etapa osc" id="etapa" aria-labelledby="etapa-t">
+  <div class="enmarcado sec-in">
+    <div data-aparece>
+      <p class="rotulo">En qué etapa estamos</p>
+      <h2 class="titular titular--l" id="etapa-t">Estamos empezando. <span class="cel">Buscamos los primeros negocios que quieran probarlo.</span></h2>
+    </div>
+    <ol class="pasos">
+      <li data-aparece>
+        <span class="paso-ico paso-ico--hoy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"></path><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"></path><path d="M5 13v8h14v-8"></path></svg></span>
+        <p class="paso-et paso-et--hoy">HOY</p>
+        <h3>El sistema ya funciona</h3>
+        <p>Venta, caja, inventario, asistencia y planilla, con varias sedes, en uso todos los días.</p>
+      </li>
+      <li data-aparece style="--d:.08s">
+        <span class="paso-ico paso-ico--ahora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+        <p class="paso-et paso-et--ahora">AHORA</p>
+        <h3>Lo preparamos para otros negocios</h3>
+        <p>Para que cada negocio tenga su propio espacio, con sus datos separados y protegidos.</p>
+      </li>
+      <li data-aparece style="--d:.16s">
+        <span class="paso-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+        <p class="paso-et">DESPUÉS</p>
+        <h3>Lo probamos con un grupo pequeño</h3>
+        <p>Pocos negocios, acompañados de cerca. Ajustaremos el producto con lo que aprendamos de ellos.</p>
+      </li>
+    </ol>
+    <div class="etapa-barra" aria-hidden="true"><span></span></div>
+  </div>
+</section>
+
+
+<section class="preguntas" id="preguntas" aria-labelledby="preguntas-t">
+  <div class="col preguntas-in">
+    <div class="preguntas-cab">
+      <p class="rotulo">Preguntas frecuentes</p>
+      <h2 class="titular" id="preguntas-t">Lo que nos suelen preguntar.</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>¿Emite boletas y facturas electrónicas?<span class="mas" aria-hidden="true">+</span></summary>
+        <p>Sí. Emite boletas y facturas electrónicas desde la caja de cada sede, en el momento de la venta.</p>
+      </details>
+      <details>
+        <summary>¿Sirve si tengo varias sedes?<span class="mas" aria-hidden="true">+</span></summary>
+        <p>Sí. Cada sede lleva su caja y su inventario, con traslados entre sedes y un resumen de todas.</p>
+      </details>
+      <details>
+        <summary>¿Tengo que instalar algo?<span class="mas" aria-hidden="true">+</span></summary>
+        <p>No. Funciona en el navegador, en la computadora de la caja.</p>
+      </details>
+      <details>
+        <summary>¿Mis datos quedan separados de otros negocios?<span class="mas" aria-hidden="true">+</span></summary>
+        <p>En eso trabajamos ahora: que cada negocio tenga su propio espacio, con sus datos separados y protegidos, antes de abrir la prueba.</p>
+      </details>
+      <!-- PENDIENTE: «¿Cuánto cuesta?» se agrega cuando tengamos la respuesta. No publicar un hueco. -->
+    </div>
+  </div>
+</section>
+
+
+<section class="contacto osc" id="contacto" aria-labelledby="contacto-t">
+  <div class="brillo brillo--contacto" aria-hidden="true"></div>
+  <div class="enmarcado contacto-in">
+    <div class="contacto-tx">
+      <span class="franja-sello" aria-hidden="true"></span>
+      <h2 class="titular titular--contacto" id="contacto-t">¿Quiere que su negocio <span class="cel">sea de los primeros?</span></h2>
+      <p class="contacto-baj">Cuéntenos qué vende, cuántas personas trabajan con usted y cuántas sedes tiene. Le respondemos nosotros.</p>
+      <div class="contacto-vias">
+        <a data-wa data-wa-texto hidden href="#contacto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg><span>WhatsApp</span></a>
+        <a href="mailto:equipo@coddvisor.com" data-correo-enlace><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg><span>equipo@coddvisor.com</span></a>
+      </div>
+    </div>
+
+    <form class="form" data-form="contacto">
+      <div class="campo">
+        <label for="c-nombre">Su nombre</label>
+        <input id="c-nombre" name="nombre" type="text" autocomplete="name" required>
+      </div>
+      <div class="campo">
+        <label for="c-whatsapp">WhatsApp</label>
+        <input id="c-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" required>
+      </div>
+      <div class="campo campo--ancho">
+        <label for="c-vende">¿Qué vende?</label>
+        <input id="c-vende" name="vende" type="text" placeholder="Ej. ropa, calzado, abarrotes">
+      </div>
+      <!-- Opciones de un toque (antes, un menú desplegable): se ven todas y se eligen con un dedo. -->
+      <fieldset class="campo campo--fichas" id="c-personas">
+        <legend>Personas que trabajan</legend>
+        <div class="fichas">
+          <label class="ficha"><input type="radio" name="personas" value="1 a 5" checked><span>1 a 5</span></label>
+          <label class="ficha"><input type="radio" name="personas" value="6 a 15"><span>6 a 15</span></label>
+          <label class="ficha"><input type="radio" name="personas" value="16 a 40"><span>16 a 40</span></label>
+        </div>
+      </fieldset>
+      <!-- Opciones de un toque (antes, un menú desplegable): se ven todas y se eligen con un dedo. -->
+      <fieldset class="campo campo--fichas" id="c-sedes">
+        <legend>Sedes</legend>
+        <div class="fichas">
+          <label class="ficha"><input type="radio" name="sedes" value="1" checked><span>1</span></label>
+          <label class="ficha"><input type="radio" name="sedes" value="2 o 3"><span>2 o 3</span></label>
+          <label class="ficha"><input type="radio" name="sedes" value="4 o más"><span>4 o más</span></label>
+        </div>
+      </fieldset>
+      <!-- Campo trampa: las personas no lo ven; los robots que llenan todo, sí. -->
+      <div class="trampa" aria-hidden="true">
+        <label for="c-sitio">No llene este campo</label>
+        <input id="c-sitio" name="sitio_web" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <button class="btn form-btn" type="submit">Quiero ser de los primeros</button>
+      <p class="form-nota">Le escribiremos por WhatsApp para responderle. No usamos sus datos para nada más. <a href="/privacidad/">Cómo los cuidamos</a>.</p>
+      <p class="form-estado" data-estado="contacto" role="status"></p>
+      <div class="form-respaldo" data-respaldo="contacto" hidden>
+        <p>Si no se abrió nada, copie este mensaje y envíelo a <span data-respaldo-a></span>:</p>
+        <textarea readonly rows="6" data-respaldo-texto aria-label="Mensaje listo para copiar"></textarea>
+        <button class="btn-2 btn-2--claro" type="button" data-respaldo-copiar>Copiar mensaje</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+
+</main>
+
+<footer class="pie">
+  <div class="col pie-in">
+    <div class="pie-a">
+      <p class="pie-marca"><svg role="img" aria-label="Coddvisor" viewBox="0 0 444.95 67"><use href="#logotipo"></use></svg></p>
+      <p>Software de gestión para micro y pequeñas empresas del Perú. El nombre viene de Edgar F. Codd, el creador de las bases de datos relacionales, y de <i lang="en">advisor</i>, consejero.</p>
+      <p class="pie-llamado"><a class="pie-enlace-fuerte" href="#contacto">Quiero probarlo</a> o escríbanos a <a href="mailto:equipo@coddvisor.com" data-correo-enlace>equipo@coddvisor.com</a></p>
+    </div>
+    <nav class="pie-nav" aria-label="Pie de página">
+      <div class="pie-g">
+          <p class="pie-g-t">Producto</p>
+          <ul>
+            <li><a href="#vender">Venda y cobre</a></li><li><a href="#inventario">Controle el inventario</a></li><li><a href="#planilla">Pague la planilla</a></li><li><a href="#recorrido">Cómo una venta mueve todo</a></li><li><a href="/como-funciona/">Cómo funciona</a></li>
+            
+          </ul>
+        </div><div class="pie-g">
+          <p class="pie-g-t">Herramientas gratis</p>
+          <ul>
+            <li><a href="/herramientas/cierre-de-caja/">Cierre de caja</a></li><li><a href="/herramientas/igv/">IGV de una venta</a></li><li><a href="/herramientas/gratificacion/">Gratificación</a></li><li><a href="/herramientas/vacaciones/">Vacaciones</a></li><li><a href="/herramientas/cts/">CTS</a></li><li><a href="/herramientas/costo-real-de-un-integrante/">Costo real de un integrante</a></li><li><a href="/herramientas/">Todas las herramientas</a></li><li><a href="/blog/">Blog</a></li>
+            
+          </ul>
+        </div><div class="pie-g">
+          <p class="pie-g-t">Coddvisor</p>
+          <ul>
+            <li><a href="#para">Para quién es</a></li><li><a href="#etapa">En qué etapa estamos</a></li><li><a href="#preguntas">Preguntas frecuentes</a></li><li><a href="/nosotros/">Nosotros</a></li><li><a href="/manifiesto/">Manifiesto</a></li><li><a href="/constitucion/">Constitución</a></li><li><a href="/privacidad/">Privacidad</a></li>
+            <li><a class="pie-libro" href="/libro-de-reclamaciones/">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path>
+    <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path>
+    <path d="M9 8h7"></path><path d="M9 12h5"></path>
+  </svg>
+  <span>Libro de Reclamaciones</span>
+</a></li>
+          </ul>
+        </div>
+    </nav>
+  </div>
+  <div class="col pie-fin">
+    <ol class="fuentes">
+      <li id="fuente-1">ComexPerú, <i>Las micro y pequeñas empresas en el Perú: resultados en 2024</i> (ENAHO). <a href="https://www.comexperu.org.pe/upload/articles/reportes/reporte-mypes-2024.pdf" rel="noopener" target="_blank">comexperu.org.pe</a></li>
+    </ol>
+    <p class="pie-pie">© 2026 Coddvisor, Perú</p>
+  </div>
+</footer>
+
+</body>
+</html>

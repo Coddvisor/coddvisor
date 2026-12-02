@@ -59,6 +59,7 @@ Las pidió el fundador para esta investigación:
 | 2-dic | Ver si conviene `npx agents-inc@latest init` para encontrar más skills, si conviene guardarlas en el repositorio, y revisar Grill me, Ponytail, caveman y appledesign | `skills-de-terceros-2026-12-02.md` |
 | 2-dic | Las skills de terceros sí entran: traducidas al español cuando haga falta y con su nombre en inglés. Seguir buscando skills muy usadas. Que «Consultar Skills» y «Consultar stack» armen cada uno una página visual | Sección 9 de `skills-de-terceros-2026-12-02.md`, `arquitectura/consultas/` y `.claude/skills/` |
 | 2-dic | No descartar tan rápido `frontend-design`, `design-taste-frontend` y `refactoring-ui`: probar si su estética gusta más que la actual. Solo como prueba, para elegir si se quedan, y pensando en el sistema web y la app móvil | `prueba-de-diseno-2026-12-02.md` y `bench/diseno/` (abrir `comparar.html`) |
+| 2-dic | Que `design-taste-frontend` no juegue en desventaja: correrla con su kit completo, en la app y en la portada del sitio contra la de hoy. Para esta prueba se permiten fotos y logos de otras marcas | Sección 4 de `prueba-de-diseno-2026-12-02.md` y `bench/diseno/sitio/` (abrir `comparar-portada.html`) |
 
 ## 3. Los documentos y su estado
 
@@ -72,7 +73,7 @@ Las pidió el fundador para esta investigación:
 | `skills-y-agentes-2026-12-01.md` | Skills y agentes, sistema de diseño, personalización y base de datos | **Vigente** |
 | `comprobante-electronico-2026-12-02.md` | T1: caminos de emisión, requisitos de PSE y OSE, QR sin red (medido), costos, opciones y preguntas para el contador | **Vigente**. Reemplaza lo dicho del comprobante en el primer informe (puntos 12 y 13, pruebas 10 y 11, pregunta 3) |
 | `skills-de-terceros-2026-12-02.md` | agents-inc, Grill me, Ponytail, caveman y apple-design; cómo entran las skills de terceros; 37 candidatas más de la comunidad | **Vigente**. Completa la sección 2 de `skills-y-agentes-2026-12-01.md` |
-| `prueba-de-diseno-2026-12-02.md` | Prueba a ciegas: cuatro versiones de cuatro pantallas (caja y cobro en el teléfono, inicio y ventas en la web), una con el estilo actual y tres con skills de diseño de terceros, con mediciones | **Vigente. Espera el orden del fundador** en `bench/diseno/comparar.html` |
+| `prueba-de-diseno-2026-12-02.md` | Prueba a ciegas: cuatro versiones de cuatro pantallas (caja y cobro en el teléfono, inicio y ventas en la web), una con el estilo actual y tres con skills de diseño de terceros, con mediciones. Segunda ronda de `design-taste-frontend` con su kit completo, y su portada contra la de hoy | **Vigente. Espera al fundador:** el orden en `bench/diseno/comparar.html` y la elección en `bench/diseno/sitio/comparar-portada.html` |
 | `../consultas/` | Las dos consultas visuales: `catalogo-skills.json` y `stack.json` son los datos; `generar-*.mjs` arman `skills.html` y `stack.html` | **Vigente.** Se regeneran escribiendo «Consultar Skills» o «Consultar stack» |
 | `../../.claude/skills/` | `consultar-skills` y `consultar-stack`: las skills que responden a esas dos frases | **Activas.** Solo leen datos y arman las páginas |
 | `anexos-2026-12-01/` | Las cuatro notas de trabajo de esa investigación, sin editar | Datos de trabajo: se verifican antes de decidir |
@@ -147,7 +148,7 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 | D5 | Drizzle 0.45 estable o 1.0 | `anexos-2026-12-01/04-base-de-datos.md` | Decidir en F2, según el estado de la 1.0 |
 | D7 | Traer `grill-me` traducida al set | `skills-de-terceros-2026-12-02.md`, sección 8 | Sí, para activarla con el resto en F0 |
 | D8 | Plugins personales con ganchos mientras se trabaja en Coddvisor | ídem | No, salvo los que apruebe el fundador |
-| D9 | Qué skills de diseño se quedan: `frontend-design`, `design-taste-frontend` y `refactoring-ui` | `prueba-de-diseno-2026-12-02.md`, sección 4 | Primero, ordenar las cuatro versiones en `bench/diseno/comparar.html`. La recomendación sale de ese orden |
+| D9 | Qué skills de diseño se quedan: `frontend-design`, `design-taste-frontend` y `refactoring-ui` | `prueba-de-diseno-2026-12-02.md`, sección 5 | Primero, ordenar las cuatro versiones en `bench/diseno/comparar.html` y elegir portada en `bench/diseno/sitio/comparar-portada.html`. La recomendación sale de eso |
 
 De las preguntas del 30-nov ya no aplican tres:
 - **El iPhone sin red en el navegador:** la caja pasó a app nativa.
@@ -195,6 +196,7 @@ De las preguntas del 30-nov ya no aplican tres:
 | trailofbits/skills es CC-BY-SA-4.0 (la traducción hereda la licencia); margelo/react-native-skills no tiene licencia | leído | ídem |
 | Con el mismo encargo, las cuatro versiones de la prueba de diseño pasan el contraste WCAG 2.2 AA y pintan en unos 0.5 s; el peso de cada pantalla (43 a 110 KiB) lo deciden las letras de Google Fonts | medido | `prueba-de-diseno-2026-12-02.md` y `bench/diseno/` |
 | `design-taste-frontend` está hecha para sitios de empresa: sus scripts pesan más de 1 MB, uno baja fotos de internet y su gancho al cerrar corre hasta 10 minutos | leído | ídem |
+| Con su kit completo, `design-taste-frontend` pasa el contraste en las cuatro pantallas de la app. Su portada falla el contraste en 17 textos de las pantallas que dibuja y, sin comprimir, pesa 981 KiB contra 295 KiB de la de hoy, con el mayor pintado en 3.44 s contra 1.62 s (CPU frenada 4 veces, red lenta) | medido | `prueba-de-diseno-2026-12-02.md`, sección 4 |
 
 ## 7. Lo no confirmado
 
