@@ -59,6 +59,15 @@ capas. No se crean tablas ni código nuevo bajo `producto/`.
 - **Se rompe si** alguien sigue trabajando en la rama vieja. Por eso
   `producto/esqueleto` se conserva solo como referencia y no se une.
 
+> **Nota del 3-dic-2026: la decisión 1 quedó reemplazada.** El 1-dic-2026 el
+> fundador decidió: «Se empieza desde cero: lo que hay en el repositorio no
+> cuenta». Está en la tabla de decisiones (sección 5) de
+> [investigacion-del-stack-indice.md](../research_notes/investigacion-del-stack-indice.md).
+> Ya no manda `sistema/`, y se deja de descartar empezar desde cero. El
+> 3-dic-2026 empezó F0: los cimientos de un monorepo nuevo en la raíz, al lado
+> de `sistema/`, que no cambia. Lo escrito arriba queda como historia de lo que
+> se decidió el 24-nov-2026.
+
 **2. En la base, la plata se guarda como `nucleo.importe` con su moneda**,
 como mandan la regla BD-07 y la decisión D7 del informe fundacional. Esto
 revierte una sola cosa de `producto/`: guardar céntimos enteros en la base.

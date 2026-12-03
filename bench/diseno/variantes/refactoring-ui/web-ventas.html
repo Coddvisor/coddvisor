@@ -1,0 +1,725 @@
+<!doctype html>
+<!--
+  BRIEF DE RESTRICCIONES (Workflow B de la skill refactoring-ui, pasos 1 a 6)
+  Pantalla: lista de ventas del sistema web (1280 x 800; bien de 1024 a 1440).
+
+  Paso 0. HTML plano, sin Tailwind ni librería de componentes, sin tokens previos.
+  Modo oscuro: sí (prefers-color-scheme). CSS moderno permitido.
+
+  1. Función primero (§1.1): encontrar ventas, ver su estado y actuar sobre varias.
+  3. Jerarquía (§2.1, §2.8):
+     Primario   : «Nueva venta» (ÚNICO botón relleno). En la tabla, lo que más se
+                  busca: total y estado (peso 600 el total; estado con ícono y color).
+     Secundario : filtros guardados, filtros de fecha, estado y medio de pago,
+                  «Exportar», el resumen del periodo, la barra de las 3 ventas elegidas.
+     Terciario  : número, fecha, comprobante y medio en tono suave; «Crear»,
+                  menú de cada fila, paginación, «Quitar selección» (enlace).
+     Acciones   : 1 primaria; secundarias con borde (Exportar, Reenviar a SUNAT,
+                  filtros, Crear, Siguiente); terciarias como enlace o ícono.
+  4. Espacio: densidad elegida a propósito (§3.1.2): filas de 40 px, celdas de
+     8 x 8, la misma escala 4/8/12/16/24/32. Afuera > adentro (§3.6).
+  5. Texto: 14 en la tabla, 16 en controles, 30 en el título. Dos pesos.
+     Números tabulares; importes alineados a la derecha (§4.7.2).
+     Encabezados de tabla en minúscula normal, más suaves (§2.5.3).
+  6. Color después: verde solo en la acción, la pestaña activa y lo elegido.
+     Estado = ícono + texto + color (§5.7). Separación por fondo y espacio,
+     líneas de 1 px solo entre filas (§8.5). Sombra nivel 1 solo en botones.
+  Valores: ver :root. Ningún componente usa un hex: solo variables semánticas.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Coddvisor | Ventas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* ===== Primitivos de color: generate_palette.py (§5.3.3, §5.4, §5.4.2) ===== */
+  --color-white: #ffffff;
+  --color-primary-50: #f6fffe;  --color-primary-100: #ebfffd; --color-primary-200: #a7f4ec;
+  --color-primary-300: #6ddeca; --color-primary-400: #37c5a1; --color-primary-500: #1f8e69;
+  --color-primary-600: #187c51; --color-primary-700: #11693b; --color-primary-800: #0a562a;
+  --color-primary-900: #05431f; --color-primary-950: #002710;
+  --color-neutral-50: #f7fcfe;  --color-neutral-100: #f0f6fa; --color-neutral-200: #cedae1;
+  --color-neutral-300: #afbdc6; --color-neutral-400: #8f9caa; --color-neutral-500: #707a8f;
+  --color-neutral-600: #5b6377; --color-neutral-700: #464c5f; --color-neutral-800: #323548;
+  --color-neutral-900: #1d1f2f; --color-neutral-950: #0e0f1c;
+  --color-danger-100: #ffebf1;  --color-danger-200: #ffadc7;  --color-danger-300: #f27da2;
+  --color-danger-400: #e34f79;  --color-danger-500: #ce2732;  --color-danger-600: #b01c24;
+  --color-danger-700: #921217;  --color-danger-800: #72080c;  --color-danger-900: #520002;
+  --color-warning-100: #fffdeb; --color-warning-200: #fff5ad; --color-warning-300: #ffe370;
+  --color-warning-400: #fbc437; --color-warning-500: #e9980c; --color-warning-600: #c86b04;
+  --color-warning-700: #a34500; --color-warning-800: #7a2f00; --color-warning-900: #521f00;
+  --color-info-100: #ebf9ff;    --color-info-200: #abe7ff;    --color-info-300: #78cff2;
+  --color-info-400: #48a3e2;    --color-info-500: #2370c7;    --color-info-600: #1952ab;
+  --color-info-700: #10378f;    --color-info-800: #072071;    --color-info-900: #001252;
+
+  /* ===== Letra (§4.1.1d, §2.2.b, §4.5, §4.8) ===== */
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --text-xs: 12px; --text-sm: 14px; --text-base: 16px; --text-lg: 18px; --text-xl: 20px;
+  --text-2xl: 24px; --text-3xl: 30px; --text-4xl: 36px; --text-5xl: 48px;
+  --weight-normal: 400; --weight-strong: 600;
+  --leading-none: 1; --leading-tight: 1.25; --leading-normal: 1.5;
+  --tracking-tight: -0.02em; --tracking-wide: 0.06em;
+  --measure: 65ch;
+
+  /* ===== Espacio (§3.2.2) ===== */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --space-8: 32px; --space-12: 48px; --space-16: 64px; --space-24: 96px;
+
+  /* ===== Tamaños (alto y ancho, §1.5.3, §3.4.1) ===== */
+  --size-icon-sm: 16px; --size-icon: 20px; --size-icon-lg: 24px;
+  --size-target-min: 24px; --size-control-sm: 32px; --size-control: 40px; --size-touch: 44px;
+  --size-touch-lg: 48px; --size-cta: 64px;
+  --size-sidebar: 240px; --size-rail: 72px; --size-aside: 280px;
+  --size-content: 1120px; --size-search: 480px;
+  --size-col-cliente: 128px; --size-col-estado: 152px;
+
+  /* ===== Radio (§1.4.3: pequeño, el mismo en todo) ===== */
+  --radius-sm: 4px; --radius: 8px; --radius-full: 9999px;
+
+  /* ===== Grosor de borde (§1.5.3, §2.7.2) ===== */
+  --border-1: 1px; --border-2: 2px; --border-4: 4px;
+  --focus-offset: 2px; --underline-offset: 3px; /* separación del anillo de foco y del subrayado */
+
+  /* ===== Elevación: cinco niveles del libro (§6.2.1) ===== */
+  --shadow-1: 0 1px 3px hsla(0, 0%, 0%, .2);
+  --shadow-2: 0 4px 6px hsla(0, 0%, 0%, .2);
+  --shadow-3: 0 5px 15px hsla(0, 0%, 0%, .2);
+  --shadow-4: 0 10px 24px hsla(0, 0%, 0%, .2);
+  --shadow-5: 0 15px 35px hsla(0, 0%, 0%, .2);
+  --shadow-inner: inset 0 2px 4px hsla(0, 0%, 0%, .06);
+
+  /* ===== Opacidad y movimiento (§1.5.3; movimiento: fuera del libro) ===== */
+  --opacity-disabled: .5;
+  --duration-fast: 150ms;
+
+  /* ===== Semánticos: los componentes solo usan estos (cap. 15) ===== */
+  --color-surface: var(--color-neutral-100);
+  --color-surface-raised: var(--color-white);
+  --color-surface-sunken: var(--color-neutral-50);
+  --color-text: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-700);
+  --color-text-muted: var(--color-neutral-600);
+  --color-icon: var(--color-neutral-500);
+  --color-border: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-400);
+  --color-action: var(--color-primary-600);
+  --color-action-hover: var(--color-primary-700);
+  --color-action-text: var(--color-white);
+  --color-action-highlight: var(--color-primary-500);
+  --color-action-subtle: var(--color-primary-100);
+  --color-action-subtle-text: var(--color-primary-800);
+  --color-link: var(--color-primary-700);
+  --color-focus: var(--color-info-500);
+  --color-hover: var(--color-neutral-50);
+  --color-selected: var(--color-primary-100);
+  --color-success-text: var(--color-primary-700);
+  --color-success-icon: var(--color-primary-600);
+  --color-info-text: var(--color-info-600);
+  --color-info-icon: var(--color-info-500);
+  --color-warning-text: var(--color-warning-700);
+  --color-warning-icon: var(--color-warning-600);
+  --color-danger-text: var(--color-danger-600);
+  --color-danger-icon: var(--color-danger-500);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: var(--color-neutral-950);
+    --color-surface-raised: var(--color-neutral-900);
+    --color-surface-sunken: var(--color-neutral-950);
+    --color-text: var(--color-neutral-100);
+    --color-text-secondary: var(--color-neutral-300);
+    --color-text-muted: var(--color-neutral-400);
+    --color-icon: var(--color-neutral-500); /* más suave que el texto tenue (§2.7.1) */
+    --color-border: var(--color-neutral-800);
+    --color-border-strong: var(--color-neutral-600);
+    --color-action: var(--color-primary-400);
+    --color-action-hover: var(--color-primary-300);
+    --color-action-text: var(--color-primary-950);
+    --color-action-highlight: var(--color-primary-300);
+    --color-action-subtle: var(--color-primary-950);
+    --color-action-subtle-text: var(--color-primary-200);
+    --color-link: var(--color-primary-300);
+    --color-focus: var(--color-info-300);
+    --color-hover: var(--color-neutral-800);
+    --color-selected: var(--color-neutral-800); /* sin bloque verde oscuro (§5.6.1) ni gris sobre color (§2.3) */
+    --color-success-text: var(--color-primary-300);
+    --color-success-icon: var(--color-primary-400);
+    --color-info-text: var(--color-info-300);
+    --color-info-icon: var(--color-info-400);
+    --color-warning-text: var(--color-warning-300);
+    --color-warning-icon: var(--color-warning-400);
+    --color-danger-text: var(--color-danger-300);
+    --color-danger-icon: var(--color-danger-400);
+  }
+}
+
+/* ===== Base ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  font-weight: var(--weight-normal);
+  color: var(--color-text);
+  background: var(--color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.icono {
+  width: var(--size-icon); height: var(--size-icon);
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+}
+.icono--sm { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.icono--lg { width: var(--size-icon-lg); height: var(--size-icon-lg); }
+:focus-visible { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.cifra { font-variant-numeric: tabular-nums; }
+.oculto {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ===== Marco: menú lateral de ancho fijo + contenido (§3.4.1) ===== */
+.marco { display: grid; grid-template-columns: var(--size-sidebar) minmax(0, 1fr); min-height: 100vh; }
+.lateral {
+  position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; gap: var(--space-6);
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  /* Sin fondo propio: el menú no compite con el contenido (§2.4.a) */
+}
+.marca { display: flex; flex-direction: column; padding: 0 var(--space-3); }
+.marca__nombre { font-size: var(--text-xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+.marca__negocio { font-size: var(--text-sm); color: var(--color-text-muted); line-height: var(--leading-tight); }
+.menu { display: flex; flex-direction: column; gap: var(--space-1); }
+.menu__item {
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--text-base); line-height: var(--leading-tight);
+  color: var(--color-text-muted);           /* inactivos más suaves (§2.4) */
+  border-left: var(--border-4) solid transparent;
+  transition: background-color var(--duration-fast);
+}
+.menu__item .icono { color: var(--color-icon); }
+.menu__item:hover { background: var(--color-hover); color: var(--color-text); }
+.menu__item--activo {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+  border-left-color: var(--color-action);  /* borde de acento (§8.2) */
+}
+.menu__item--activo .icono { color: var(--color-action); }
+.lateral__abajo { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-4); }
+.usuario { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-3); }
+.usuario__iniciales {
+  display: flex; align-items: center; justify-content: center;
+  width: var(--size-control-sm); height: var(--size-control-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-action-subtle); color: var(--color-action-subtle-text);
+  font-size: var(--text-sm); font-weight: var(--weight-strong);
+}
+.usuario__nombre { font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+/* Barra superior: buscar siempre a la mano + Crear */
+.principal { min-width: 0; display: flex; flex-direction: column; }
+.barra {
+  display: flex; align-items: center; gap: var(--space-4);
+  width: 100%; max-width: calc(var(--size-content) + 2 * var(--space-8));
+  padding: var(--space-4) var(--space-8);
+}
+.buscador {
+  flex: 1; max-width: var(--size-search);
+  display: flex; align-items: center; gap: var(--space-2);
+  height: var(--size-control);
+  padding: 0 var(--space-3);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-inner);           /* hundido (§6.1.3) */
+  color: var(--color-icon);
+}
+.buscador input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: var(--text-sm); color: var(--color-text); }
+.buscador input::placeholder { color: var(--color-text-muted); opacity: 1; }
+.buscador:focus-within { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.barra__derecha { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+
+/* Botones: primaria rellena, secundaria con borde, terciaria enlace (§2.8.a) */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  border: var(--border-1) solid transparent;
+  font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--leading-tight);
+  white-space: nowrap;
+  transition: background-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+.boton--primario {
+  background: var(--color-action); color: var(--color-action-text);
+  border-top-color: var(--color-action-highlight);  /* borde de arriba claro (§6.1.2) */
+  box-shadow: var(--shadow-1);
+}
+.boton--primario:hover { background: var(--color-action-hover); }
+.boton--primario:active { box-shadow: none; }
+.boton--secundario {
+  background: var(--color-surface-raised); color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.boton--secundario .icono { color: var(--color-icon); }
+.boton--secundario:hover { background: var(--color-hover); }
+
+/* ===== Contenido ===== */
+.contenido {
+  width: 100%; max-width: calc(var(--size-content) + 2 * var(--space-8));
+  padding: var(--space-2) var(--space-8) var(--space-12);
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.pagina-cabeza { display: flex; align-items: center; gap: var(--space-4); }
+.pagina-titulo { font-size: var(--text-3xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+.pagina-acciones { margin-left: auto; display: flex; gap: var(--space-2); }
+.pagina-acciones .boton, .vacio-bloque .boton { min-height: var(--size-touch-lg); font-size: var(--text-base); } /* acción principal: 48 px o más (encargo) */
+
+/* Filtros guardados: pestañas con borde de acento (§8.2) */
+.pestanas { display: flex; gap: var(--space-6); border-bottom: var(--border-1) solid var(--color-border); }
+.pestana {
+  display: flex; align-items: center;
+  min-height: var(--size-touch);
+  font-size: var(--text-base); color: var(--color-text-muted);
+  border-bottom: var(--border-2) solid transparent;
+  margin-bottom: calc(-1 * var(--border-1));
+}
+.pestana:hover { color: var(--color-text); }
+.pestana--activa { color: var(--color-text); font-weight: var(--weight-strong); border-bottom-color: var(--color-action); }
+
+/* Filtros de la tabla: botones con borde, etiqueta suave + valor (§2.5.2) */
+.filtros { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.filtro {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font-size: var(--text-sm); line-height: var(--leading-tight);
+}
+.filtro .icono { color: var(--color-icon); }
+.filtro__nombre { color: var(--color-text-muted); }
+.filtro__valor { color: var(--color-text); font-weight: var(--weight-strong); }
+.filtro:hover { background: var(--color-hover); }
+
+/* Resumen del periodo: etiqueta y valor juntos (§2.5.2) */
+.resumen { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-8); padding: var(--space-2) 0; }
+.resumen__total { display: flex; align-items: baseline; gap: var(--space-2); }
+.resumen__valor { font-size: var(--text-2xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.resumen__texto { font-size: var(--text-base); color: var(--color-text-secondary); }
+
+/* Estados: ícono + texto + color, nunca solo color (§5.7) */
+.estado { display: inline-flex; align-items: center; gap: var(--space-1); line-height: var(--leading-tight); color: var(--color-text-muted); }
+.estado .icono { color: var(--color-icon); }
+.estado--peligro { color: var(--color-danger-text); font-weight: var(--weight-strong); }
+.estado--peligro .icono { color: var(--color-danger-icon); }
+.estado--aviso { color: var(--color-warning-text); }
+.estado--aviso .icono { color: var(--color-warning-icon); }
+.estado--info { color: var(--color-info-text); }
+.estado--info .icono { color: var(--color-info-icon); }
+.estado--bien { color: var(--color-success-text); }
+.estado--bien .icono { color: var(--color-success-icon); }
+
+/* Tabla densa */
+.tabla-caja { background: var(--color-surface-raised); border-radius: var(--radius); overflow-x: auto; }
+.seleccion {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-selected);
+  color: var(--color-action-subtle-text);
+  font-size: var(--text-sm);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.seleccion__cuenta { font-weight: var(--weight-strong); }
+.enlace {
+  background: none; border: 0; padding: 0 var(--space-2);
+  min-height: var(--size-target-min);
+  font-size: var(--text-sm); font-weight: var(--weight-strong);
+  color: var(--color-link); text-decoration: underline; text-underline-offset: var(--underline-offset);
+}
+.tabla { width: 100%; border-collapse: collapse; font-size: var(--text-sm); line-height: var(--leading-tight); }
+.tabla th, .tabla td { padding: var(--space-2); text-align: left; vertical-align: middle; }
+.tabla th:first-child, .tabla td:first-child { padding-left: var(--space-4); }
+.tabla th:last-child, .tabla td:last-child { padding-right: var(--space-3); }
+.tabla td:last-child { padding-top: var(--space-1); padding-bottom: var(--space-1); } /* botón de 32: la fila sigue en 40 */
+.tabla thead th {
+  font-weight: var(--weight-strong); color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  border-bottom: var(--border-1) solid var(--color-border);
+  white-space: nowrap;
+}
+.tabla tbody td { border-bottom: var(--border-1) solid var(--color-border); white-space: nowrap; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla tbody tr:hover td { background: var(--color-hover); }
+.tabla tbody tr.elegida td { background: var(--color-selected); }
+/* D-4 (§5.6): en oscuro el gris tenue sobre el fondo de hover queda en 4.32; ahí sube a secundario */
+.tabla tbody tr:hover td, .tabla tbody tr.elegida td, .filtro:hover { --color-text-muted: var(--color-text-secondary); }
+.col-num { text-align: right !important; }
+.col-cliente { white-space: normal !important; min-width: var(--size-col-cliente); }
+.col-estado .estado { display: flex; }
+.casilla { display: flex; align-items: center; justify-content: center; width: var(--size-target-min); height: var(--size-target-min); }
+.casilla input { width: var(--size-icon-sm); height: var(--size-icon-sm); margin: 0; accent-color: var(--color-action); cursor: pointer; }
+.t-numero { display: inline-flex; align-items: center; min-height: var(--size-target-min); color: var(--color-text-secondary); text-decoration: none; }
+.t-numero:hover { text-decoration: underline; color: var(--color-text); }
+.t-suave { color: var(--color-text-muted); }
+.t-medio { color: var(--color-text-secondary); }
+.t-total { font-weight: var(--weight-strong); }
+tr.anulada .t-total { text-decoration: line-through; color: var(--color-text-muted); font-weight: var(--weight-normal); }
+.boton-icono {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--size-control-sm); height: var(--size-control-sm);
+  border-radius: var(--radius); border: 0; background: transparent;
+  color: var(--color-icon);
+}
+.boton-icono:hover { background: var(--color-hover); color: var(--color-text); }
+
+/* Paginación */
+.paginacion {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-1) solid var(--color-border);
+  font-size: var(--text-sm); color: var(--color-text-muted);
+}
+.paginacion__botones { margin-left: auto; display: flex; gap: var(--space-2); }
+.boton[aria-disabled="true"] { opacity: var(--opacity-disabled); cursor: default; }
+
+/* ===== Entre 1024 y 1199: menú como riel de íconos; el estado puede ocupar dos líneas ===== */
+@media (max-width: 1199px) {
+  .marco { grid-template-columns: var(--size-rail) minmax(0, 1fr); }
+  .lateral { padding: var(--space-6) var(--space-3) var(--space-4); align-items: center; }
+  .marca, .usuario__nombre, .menu__texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .menu__item { width: var(--size-touch-lg); justify-content: center; padding: 0; }
+  .usuario { padding: 0; }
+  .barra { padding: var(--space-4) var(--space-6); }
+  .contenido { padding: var(--space-2) var(--space-6) var(--space-12); }
+  .tabla td.col-estado { white-space: normal; min-width: var(--size-col-estado); }
+}
+
+/* ===== Estado vacío (§8.4): diseñado, no improvisado. Se ve con #vacio ===== */
+.solo-vacio { display: none; }
+.vacio .con-datos { display: none; }
+.vacio .solo-vacio { display: flex; }
+.vacio-bloque {
+  flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-16) var(--space-6);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.vacio-bloque__icono {
+  display: flex; align-items: center; justify-content: center;
+  width: var(--space-16); height: var(--space-16); margin-bottom: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-action-subtle); color: var(--color-action-subtle-text);
+}
+.vacio-bloque__titulo { font-size: var(--text-lg); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.vacio-bloque__texto { font-size: var(--text-base); line-height: var(--leading-normal); color: var(--color-text-muted); max-width: var(--measure); }
+.vacio-bloque .boton { margin-top: var(--space-4); }
+</style>
+<script>
+  /* Solo para ver el estado vacío (§8.4): agregue #vacio al final de la dirección.
+     Sin esto la página se ve completa, con los datos de la prueba. */
+  function verVacio() { document.documentElement.classList.toggle('vacio', location.hash === '#vacio'); }
+  verVacio(); addEventListener('hashchange', verVacio);
+</script>
+</head>
+<body>
+<!-- Íconos: Lucide (licencia ISC), copiados como SVG en línea -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-recibo" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></symbol>
+  <symbol id="i-bolsa" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-paquete" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+  <symbol id="i-personas" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-flechas" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+  <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 18v-2"/><path d="M12 18v-6"/><path d="M16 18v-4"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-ayuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-carrito" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-billetera" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-monedas" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-nube-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-sube" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol>
+  <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-nube-subir" viewBox="0 0 24 24"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></symbol>
+  <symbol id="i-arena" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-anulada" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+  <symbol id="i-puntos" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<div class="marco">
+  <aside class="lateral">
+    <div class="marca">
+      <span class="marca__nombre">Coddvisor</span>
+      <span class="marca__negocio">Bodega La Esquina</span>
+    </div>
+    <nav aria-label="Menú principal">
+      <ul class="menu">
+        <li><a class="menu__item" href="web-inicio.html" title="Inicio"><svg class="icono" aria-hidden="true"><use href="#i-casa"/></svg><span class="menu__texto">Inicio</span></a></li>
+        <li><a class="menu__item menu__item--activo" href="web-ventas.html" aria-current="page" title="Ventas"><svg class="icono" aria-hidden="true"><use href="#i-recibo"/></svg><span class="menu__texto">Ventas</span></a></li>
+        <li><a class="menu__item" href="#" title="Compras"><svg class="icono" aria-hidden="true"><use href="#i-bolsa"/></svg><span class="menu__texto">Compras</span></a></li>
+        <li><a class="menu__item" href="#" title="Productos"><svg class="icono" aria-hidden="true"><use href="#i-paquete"/></svg><span class="menu__texto">Productos</span></a></li>
+        <li><a class="menu__item" href="#" title="Clientes"><svg class="icono" aria-hidden="true"><use href="#i-personas"/></svg><span class="menu__texto">Clientes</span></a></li>
+        <li><a class="menu__item" href="#" title="Cobros y pagos"><svg class="icono" aria-hidden="true"><use href="#i-flechas"/></svg><span class="menu__texto">Cobros y pagos</span></a></li>
+        <li><a class="menu__item" href="#" title="Reportes"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg><span class="menu__texto">Reportes</span></a></li>
+      </ul>
+    </nav>
+    <div class="lateral__abajo">
+      <ul class="menu">
+        <li><a class="menu__item" href="#" title="Configuración"><svg class="icono" aria-hidden="true"><use href="#i-ajustes"/></svg><span class="menu__texto">Configuración</span></a></li>
+        <li><a class="menu__item" href="#" title="Ayuda"><svg class="icono" aria-hidden="true"><use href="#i-ayuda"/></svg><span class="menu__texto">Ayuda</span></a></li>
+      </ul>
+      <div class="usuario">
+        <span class="usuario__iniciales" aria-hidden="true">RQ</span>
+        <span class="usuario__nombre">Rosa Quispe</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="principal">
+    <header class="barra">
+      <label class="buscador">
+        <svg class="icono" aria-hidden="true"><use href="#i-buscar"/></svg>
+        <input type="search" placeholder="Buscar productos, clientes o acciones" aria-label="Buscar productos, clientes o acciones">
+      </label>
+      <div class="barra__derecha">
+        <button class="boton boton--secundario" type="button" aria-haspopup="menu">
+          <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg>Crear<svg class="icono icono--sm" aria-hidden="true"><use href="#i-abajo"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="contenido">
+      <div class="pagina-cabeza">
+        <h1 class="pagina-titulo">Ventas</h1>
+        <div class="pagina-acciones con-datos">
+          <button class="boton boton--secundario" type="button"><svg class="icono" aria-hidden="true"><use href="#i-descargar"/></svg>Exportar</button>
+          <a class="boton boton--primario" href="#"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg>Nueva venta</a>
+        </div>
+      </div>
+
+      <nav class="pestanas con-datos" aria-label="Filtros guardados">
+        <a class="pestana" href="#">Hoy</a>
+        <a class="pestana pestana--activa" href="#" aria-current="true">Esta semana</a>
+        <a class="pestana" href="#">Por enviar a SUNAT</a>
+        <a class="pestana" href="#">Fiado</a>
+      </nav>
+
+      <div class="filtros con-datos" role="group" aria-label="Filtros">
+        <button class="filtro" type="button" aria-haspopup="dialog"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-calendario"/></svg><span class="filtro__nombre">Fecha</span><span class="filtro__valor cifra">26/11/26 al 02/12/26</span><svg class="icono icono--sm" aria-hidden="true"><use href="#i-abajo"/></svg></button>
+        <button class="filtro" type="button" aria-haspopup="listbox"><span class="filtro__nombre">Estado</span><span class="filtro__valor">Todos</span><svg class="icono icono--sm" aria-hidden="true"><use href="#i-abajo"/></svg></button>
+        <button class="filtro" type="button" aria-haspopup="listbox"><span class="filtro__nombre">Medio de pago</span><span class="filtro__valor">Todos</span><svg class="icono icono--sm" aria-hidden="true"><use href="#i-abajo"/></svg></button>
+      </div>
+
+      <section class="resumen con-datos" aria-label="Resumen del periodo">
+        <p class="resumen__total"><span class="resumen__valor cifra">S/&nbsp;8,882.70</span><span class="resumen__texto">en 263 ventas</span></p>
+        <p class="estado estado--info"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-nube-subir"/></svg>3 por enviar a SUNAT</p>
+        <p class="estado"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-anulada"/></svg>1 anulada</p>
+      </section>
+
+      <div class="tabla-caja con-datos">
+        <div class="seleccion" role="status">
+          <span class="seleccion__cuenta">3 ventas elegidas</span>
+          <button class="boton boton--secundario" type="button"><svg class="icono" aria-hidden="true"><use href="#i-enviar"/></svg>Reenviar a SUNAT</button>
+          <button class="enlace" type="button">Quitar selección</button>
+        </div>
+        <table class="tabla">
+          <caption class="oculto">Ventas de 26/11/26 al 02/12/26</caption>
+          <thead>
+            <tr>
+              <th scope="col"><label class="casilla"><input type="checkbox" id="todas" aria-label="Elegir todas"></label></th>
+              <th scope="col">Número</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Comprobante</th>
+              <th scope="col">Medio de pago</th>
+              <th scope="col" class="col-num">Total</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr class="elegida">
+            <td><label class="casilla"><input type="checkbox" checked aria-label="Elegir B001-00000412"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000412</a></td>
+            <td class="t-suave cifra">02/12/26 10:42</td>
+            <td class="col-cliente">Público general</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Efectivo</td>
+            <td class="col-num t-total cifra">S/&nbsp;55.30</td>
+            <td class="col-estado"><span class="estado estado--info"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-nube-subir"/></svg>Por enviar</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000412" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr class="elegida">
+            <td><label class="casilla"><input type="checkbox" checked aria-label="Elegir B001-00000411"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000411</a></td>
+            <td class="t-suave cifra">02/12/26 10:31</td>
+            <td class="col-cliente">Público general</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Yape</td>
+            <td class="col-num t-total cifra">S/&nbsp;18.70</td>
+            <td class="col-estado"><span class="estado estado--info"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-nube-subir"/></svg>Por enviar</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000411" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr class="elegida">
+            <td><label class="casilla"><input type="checkbox" checked aria-label="Elegir B001-00000410"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000410</a></td>
+            <td class="t-suave cifra">02/12/26 10:05</td>
+            <td class="col-cliente">Carmen Flores</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Plin</td>
+            <td class="col-num t-total cifra">S/&nbsp;12.40</td>
+            <td class="col-estado"><span class="estado estado--info"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-nube-subir"/></svg>Por enviar</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000410" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir F001-00000058"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">F001-00000058</a></td>
+            <td class="t-suave cifra">02/12/26 09:47</td>
+            <td class="col-cliente">Inversiones Ramírez E.I.R.L.</td>
+            <td class="t-medio">Factura</td>
+            <td class="t-medio">Fiado</td>
+            <td class="col-num t-total cifra">S/&nbsp;312.00</td>
+            <td class="col-estado"><span class="estado estado--aviso"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-arena"/></svg>Por cobrar, vence&nbsp;el&nbsp;09/12/26</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de F001-00000058" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000409"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000409</a></td>
+            <td class="t-suave cifra">02/12/26 09:12</td>
+            <td class="col-cliente">Público general</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Efectivo</td>
+            <td class="col-num t-total cifra">S/&nbsp;7.50</td>
+            <td class="col-estado"><span class="estado estado--bien"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000409" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000408"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000408</a></td>
+            <td class="t-suave cifra">02/12/26 08:40</td>
+            <td class="col-cliente">Juana Mamani</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Fiado</td>
+            <td class="col-num t-total cifra">S/&nbsp;240.00</td>
+            <td class="col-estado"><span class="estado estado--peligro"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-alerta"/></svg>Por cobrar, venció&nbsp;ayer</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000408" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000407"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000407</a></td>
+            <td class="t-suave cifra">02/12/26 08:15</td>
+            <td class="col-cliente">Público general</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Tarjeta</td>
+            <td class="col-num t-total cifra">S/&nbsp;64.90</td>
+            <td class="col-estado"><span class="estado estado--bien"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000407" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000406"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000406</a></td>
+            <td class="t-suave cifra">01/12/26 19:58</td>
+            <td class="col-cliente">Luis Huamán</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Fiado</td>
+            <td class="col-num t-total cifra">S/&nbsp;75.00</td>
+            <td class="col-estado"><span class="estado estado--aviso"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-arena"/></svg>Por cobrar, vence&nbsp;el&nbsp;05/12/26</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000406" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000405"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000405</a></td>
+            <td class="t-suave cifra">01/12/26 19:20</td>
+            <td class="col-cliente">Público general</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Yape</td>
+            <td class="col-num t-total cifra">S/&nbsp;23.60</td>
+            <td class="col-estado"><span class="estado estado--bien"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000405" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr class="anulada">
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000404"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000404</a></td>
+            <td class="t-suave cifra">01/12/26 18:44</td>
+            <td class="col-cliente">Público general</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Efectivo</td>
+            <td class="col-num t-total cifra">S/&nbsp;9.80</td>
+            <td class="col-estado"><span class="estado "><svg class="icono icono--sm" aria-hidden="true"><use href="#i-anulada"/></svg>Anulada</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000404" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000403"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000403</a></td>
+            <td class="t-suave cifra">01/12/26 18:02</td>
+            <td class="col-cliente">Pedro Torres</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Efectivo</td>
+            <td class="col-num t-total cifra">S/&nbsp;41.20</td>
+            <td class="col-estado"><span class="estado estado--bien"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000403" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          <tr>
+            <td><label class="casilla"><input type="checkbox" aria-label="Elegir B001-00000402"></label></td>
+            <td class="cifra"><a class="t-numero" href="#">B001-00000402</a></td>
+            <td class="t-suave cifra">01/12/26 17:36</td>
+            <td class="col-cliente">Público general</td>
+            <td class="t-medio">Boleta</td>
+            <td class="t-medio">Plin</td>
+            <td class="col-num t-total cifra">S/&nbsp;15.30</td>
+            <td class="col-estado"><span class="estado estado--bien"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-ok"/></svg>Enviada a SUNAT</span></td>
+            <td><button class="boton-icono" type="button" aria-label="Más acciones de B001-00000402" title="Ver, Reenviar a SUNAT, Devolver o corregir, Anular" aria-haspopup="menu"><svg class="icono" aria-hidden="true"><use href="#i-puntos"/></svg></button></td>
+          </tr>
+          </tbody>
+        </table>
+        <div class="paginacion">
+          <span class="cifra">1 a 12 de 263</span>
+          <div class="paginacion__botones">
+            <a class="boton boton--secundario" aria-disabled="true" role="link"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-izq"/></svg>Anterior</a>
+            <a class="boton boton--secundario" href="#">Siguiente<svg class="icono icono--sm" aria-hidden="true"><use href="#i-der"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="solo-vacio vacio-bloque">
+        <span class="vacio-bloque__icono"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-recibo"/></svg></span>
+        <p class="vacio-bloque__titulo">Todavía no tiene ventas</p>
+        <p class="vacio-bloque__texto">Cada venta que haga en el teléfono o aquí aparecerá en esta lista.</p>
+        <a class="boton boton--primario" href="#"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg>Nueva venta</a>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+  /* Solo para mostrar el estado: la casilla de arriba queda "a medias" porque hay 3 de 12 elegidas. */
+  document.getElementById('todas').indeterminate = true;
+</script>
+</body>
+</html>

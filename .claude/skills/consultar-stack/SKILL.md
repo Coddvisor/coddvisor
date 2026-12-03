@@ -21,9 +21,7 @@ Arma `arquitectura/consultas/stack.html` y se la muestra a la persona.
    `arquitectura/research_notes/investigacion-del-stack-indice.md`: la
    sección 4 (el stack vigente) y la sección 5 (decisiones). Mire también las
    notas de `arquitectura/research_notes/` más nuevas que la fecha
-   `actualizado` de `stack.json`. Si la nota no está en su copia, sigue en la
-   rama de investigación hasta que entre a `main` en su propia solicitud:
-   `git show origin/claude/brave-bohr-bha9ff:arquitectura/research_notes/investigacion-del-stack-indice.md`.
+   `actualizado` de `stack.json`.
    - Si una herramienta, versión, fase o decisión cambió, actualice
      `stack.json` y su fecha `actualizado`.
    - Una herramienta nueva va en la zona donde vive, con «para» en una frase

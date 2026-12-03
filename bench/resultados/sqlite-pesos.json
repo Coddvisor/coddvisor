@@ -1,0 +1,53 @@
+{
+  "fecha": "2026-11-30T23:23:20.652Z",
+  "esbuild": "0.28.2",
+  "motores": {
+    "sqlite oficial, opfs-sahpool": {
+      "archivos": [
+        "@sqlite.org/sqlite-wasm/dist/sqlite3.wasm",
+        "@sqlite.org/sqlite-wasm/dist/index.mjs (minificado)"
+      ],
+      "crudo_kib": 1072.1,
+      "gzip_kib": 463.2,
+      "brotli_kib": 402.1
+    },
+    "sqlite oficial, opfs y opfs-wl (suman su Worker auxiliar)": {
+      "archivos": [
+        "@sqlite.org/sqlite-wasm/dist/sqlite3.wasm",
+        "@sqlite.org/sqlite-wasm/dist/index.mjs (minificado)",
+        "@sqlite.org/sqlite-wasm/dist/sqlite3-opfs-async-proxy.js (minificado)"
+      ],
+      "crudo_kib": 1085.1,
+      "gzip_kib": 468.4,
+      "brotli_kib": 406.6
+    },
+    "wa-sqlite síncrono (OPFSCoopSyncVFS)": {
+      "archivos": [
+        "@journeyapps/wa-sqlite/dist/wa-sqlite.wasm",
+        "@journeyapps/wa-sqlite/dist/wa-sqlite.mjs (minificado)"
+      ],
+      "crudo_kib": 1155.8,
+      "gzip_kib": 528.2,
+      "brotli_kib": 443
+    },
+    "wa-sqlite asíncrono (IDBBatchAtomicVFS)": {
+      "archivos": [
+        "@journeyapps/wa-sqlite/dist/wa-sqlite-async.wasm",
+        "@journeyapps/wa-sqlite/dist/wa-sqlite-async.mjs (minificado)"
+      ],
+      "crudo_kib": 2289.4,
+      "gzip_kib": 792.5,
+      "brotli_kib": 613.2
+    },
+    "PGlite 0.5.17 (sin su JavaScript)": {
+      "archivos": [
+        "@electric-sql/pglite/dist/pglite.wasm",
+        "@electric-sql/pglite/dist/pglite.data",
+        "@electric-sql/pglite/dist/initdb.wasm"
+      ],
+      "crudo_kib": 15291.9,
+      "gzip_kib": 5426.6,
+      "brotli_kib": 3640.9
+    }
+  }
+}

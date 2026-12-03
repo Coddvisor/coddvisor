@@ -8,8 +8,7 @@ description: Da la dirección visual y de movimiento de las pantallas y los comp
 Traducción adaptada de la skill del mismo nombre (taste-skill 2.5.1, licencia
 MIT). Ganó a ciegas, con los colores de la marca, en las cuatro pantallas de la
 prueba del 2-dic-2026
-(`arquitectura/research_notes/prueba-de-diseno-2026-12-02.md`, en la rama
-`claude/brave-bohr-bha9ff` hasta que entre a `main`). Trae lo que
+(`arquitectura/research_notes/prueba-de-diseno-2026-12-02.md`). Trae lo que
 gustó: el armado, las piezas y el movimiento. De dónde viene y qué se cambió:
 `ORIGEN.md`. Los valores: `references/medidas.md`.
 

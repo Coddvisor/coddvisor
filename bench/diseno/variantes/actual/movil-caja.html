@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Coddvisor | Vender</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3E@media (prefers-color-scheme:dark){path{fill:%23FF8F1F}}%3C/style%3E%3Cpath fill='%230B1841' fill-rule='evenodd' d='M1 1L6 6H10L15 1V11A4 4 0 0 1 11 15H5A4 4 0 0 1 1 11ZM3 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Variante «actual»: el estilo de Coddvisor de hoy, sin skills de terceros.
+   Nivel 1, los valores: copia de marca/colores.css y de sistema/diseno/medidas.css.
+   Nivel 2, los papeles (tinta, botón, enlace...). Nivel 3, los componentes, que
+   solo piden papeles y medidas por su nombre (EX-17).
+   Pantalla del teléfono: solo lo que React Native dibuja (cajas con flexbox,
+   bordes, radios, sombras simples, texto y SVG). Nada de grid ni de pasar el puntero. */
+
+/* ---------- marca/colores.css (copia) ---------- */
+:root {
+  --cobalto: #0B1841;
+  --ambar: #FF8F1F;
+  --azul-real: #1554E0;
+  --celeste: #2CB7F5;
+  --ambar-tostado: #B05008;
+  --celeste-oscuro: #0A86C7;
+  --hielo: #E3F5FE;
+  --celeste-claro: #BFE8FC;
+  --ambar-claro: #FFD3A1;
+  --tinta: #0B1841;
+  --texto-2: #3A476B;
+  --texto-3: #5B6785;
+  --borde-fuerte: #A7B0C6;
+  --borde: #D9DFEC;
+  --superficie: #EEF1F7;
+  --fondo: #F7F9FC;
+  --tarjeta: #FFFFFF;
+  --blanco: #FFFFFF;
+  --correcto: #0B6B41;  --correcto-fondo: #DDF3E8;
+  --aviso: #5C4300;     --aviso-fondo: #FFF1C2;
+  --error: #C4203F;     --error-fondo: #FDE8EC;
+  --enlace: var(--azul-real);
+  --resalte: var(--azul-real);
+  --boton: var(--ambar);            --boton-texto: var(--cobalto);
+  --boton-2: var(--hielo);          --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  --qr: var(--cobalto);             --qr-fondo: var(--blanco);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+    --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+    --error: #FF9CAE;    --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste);
+    --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+[data-tema="oscuro"] {
+  --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+  --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+  --hielo: #14245E; --boton-2: var(--hielo);
+  --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+  --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+  --error: #FF9CAE;    --error-fondo: #3A1220;
+  --enlace: var(--celeste); --resalte: var(--celeste);
+  --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+  color-scheme: dark;
+}
+
+/* ---------- sistema/diseno/medidas.css (copia) y lo que el teléfono suma ---------- */
+:root {
+  --letra: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --letra-cifras: "Space Mono", ui-monospace, Menlo, monospace;
+  --tamano-rotulo: 0.8125rem;     /* 13 px: rótulos cortos en mayúsculas (guía de marca) */
+  --tamano-chico: 0.9375rem;      /* 15 px */
+  --tamano-texto: 1.0625rem;      /* 17 px */
+  --tamano-campo: 1rem;           /* 16 px: lo que se escribe en un campo */
+  --tamano-subtitulo: 1.25rem;    /* 20 px */
+  --tamano-titulo: 1.625rem;      /* 26 px */
+  --interlineado: 1.5;
+  --interlineado-justo: 1.25;
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-semi: 600;
+  --peso-fuerte: 700;
+  --espaciado-rotulo: 0.08em;
+
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+
+  --radio: 0.75rem;
+  --radio-chico: 0.5rem;
+  --radio-pildora: 999px;
+  --linea: 1px;
+  --linea-gruesa: 2px;
+  --icono: 1.25rem;
+  --icono-grande: 1.5rem;
+
+  --toque-movil: 44px;            /* en el teléfono, todo lo que se toca */
+  --toque: 48px;                  /* campos */
+  --toque-principal: 3.5rem;      /* 56 px: la acción principal del teléfono */
+  --alto-franja: 4px;
+  --gato: 1.75rem;
+  --sombra-pie: 0 -2px 8px rgba(11, 24, 65, 0.08);   /* cobalto al 8 % */
+}
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--letra);
+  font-size: var(--tamano-texto);
+  line-height: var(--interlineado);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+.icono { width: var(--icono); height: var(--icono); flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Una columna: cabecera, contenido que se desplaza, pie fijo y barra de la app. */
+.pantalla { display: flex; flex-direction: column; height: 100%; max-width: 30rem; margin: 0 auto; background: var(--fondo); }
+
+/* ---------- cabecera cobalto ---------- */
+.cabecera { display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-3) var(--espacio-4); background: var(--tarjeta); color: var(--tinta); }
+.cabecera-fila { display: flex; flex-direction: row; align-items: center; gap: var(--espacio-2); }
+.gato { width: var(--gato); height: var(--gato); flex: none; }
+.cabecera-titulo { flex: 1; font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); line-height: var(--interlineado-justo); }
+.cabecera-caja { font-size: var(--tamano-chico); color: var(--texto-2); }
+.guardado { display: flex; flex-direction: row; align-items: center; gap: var(--espacio-2); font-size: var(--tamano-chico); color: var(--texto-2); }
+.guardado .icono { color: var(--correcto); width: var(--espacio-4); height: var(--espacio-4); }
+
+/* La franja de siete tonos firma la pantalla: siete cajas en fila, no un degradado. */
+.franja { display: flex; flex-direction: row; height: var(--alto-franja); flex: none; }
+.franja span { flex: 1; }
+.franja span:nth-child(1) { background: var(--cobalto); }
+.franja span:nth-child(2) { background: var(--azul-real); }
+.franja span:nth-child(3) { background: var(--celeste); }
+.franja span:nth-child(4) { background: var(--celeste-claro); }
+.franja span:nth-child(5) { background: var(--ambar-claro); }
+.franja span:nth-child(6) { background: var(--ambar); }
+.franja span:nth-child(7) { background: var(--ambar-tostado); }
+
+/* ---------- contenido ---------- */
+.contenido { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-4); }
+
+.campo-buscar { display: flex; flex-direction: row; align-items: center; gap: var(--espacio-2); min-height: var(--toque-principal); padding: 0 var(--espacio-1) 0 var(--espacio-3); background: var(--tarjeta); border: var(--linea) solid var(--texto-3); border-radius: var(--radio); color: var(--texto-3); }
+.campo-buscar input { flex: 1; align-self: stretch; min-height: var(--toque-movil); min-width: 0; border: 0; background: none; outline: none; font-size: var(--tamano-campo); color: var(--tinta); }
+.campo-buscar input::placeholder { color: var(--texto-3); opacity: 1; }
+.boton-icono { display: flex; align-items: center; justify-content: center; width: var(--toque-movil); height: var(--toque-movil); flex: none; border-radius: var(--radio-chico); background: var(--boton-2); color: var(--boton-2-texto); }
+.boton-icono .icono { width: var(--icono-grande); height: var(--icono-grande); }
+
+.seccion { display: flex; flex-direction: column; gap: var(--espacio-2); }
+.seccion-cabeza { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--espacio-2); }
+.rotulo { font-family: var(--letra-cifras); font-size: var(--tamano-rotulo); font-weight: var(--peso-fuerte); letter-spacing: var(--espaciado-rotulo); text-transform: uppercase; color: var(--texto-3); line-height: var(--interlineado-justo); }
+.seccion-dato { font-size: var(--tamano-chico); color: var(--texto-2); }
+
+/* Frecuentes: tres por fila, siempre en el mismo lugar para la mano. */
+.frecuentes { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--espacio-2); }
+.producto { flex-basis: 30%; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; gap: var(--espacio-1); min-height: var(--toque-movil); padding: var(--espacio-2) var(--espacio-2) var(--espacio-1) var(--espacio-3); border-radius: var(--radio-chico); background: var(--boton-2); color: var(--tinta); text-align: left; }
+.producto-nombre { font-size: var(--tamano-chico); font-weight: var(--peso-medio); line-height: var(--interlineado-justo); }
+.producto-pie { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--espacio-1); color: var(--boton-2-texto); }
+.producto-precio { font-size: var(--tamano-chico); font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* La venta: una tarjeta con una línea por producto. */
+.carrito { display: flex; flex-direction: column; background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio); }
+.linea { display: flex; flex-direction: row; align-items: center; gap: var(--espacio-2); padding: var(--espacio-2) var(--espacio-3); border-top: var(--linea) solid var(--borde); }
+.linea:first-child { border-top: 0; }
+.linea-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.linea-nombre { font-size: var(--tamano-chico); font-weight: var(--peso-semi); line-height: var(--interlineado-justo); }
+.linea-cifras { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--espacio-2); line-height: var(--interlineado-justo); font-variant-numeric: tabular-nums; }
+.linea-importe { font-size: var(--tamano-chico); font-weight: var(--peso-fuerte); white-space: nowrap; }
+.linea-precio { font-size: var(--tamano-rotulo); color: var(--texto-2); white-space: nowrap; }
+
+.contador { display: flex; flex-direction: row; align-items: center; flex: none; }
+.contador button { display: flex; align-items: center; justify-content: center; width: var(--toque-movil); height: var(--toque-movil); border-radius: var(--radio-pildora); background: var(--boton-2); color: var(--boton-2-texto); }
+.contador-cantidad { width: 1.75rem; text-align: center; font-size: var(--tamano-texto); font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; }
+
+/* ---------- pie: la única acción ámbar (EX-10) ---------- */
+.pie { flex: none; padding: var(--espacio-3) var(--espacio-4); background: var(--tarjeta); border-top: var(--linea) solid var(--borde); box-shadow: var(--sombra-pie); }
+.boton { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--espacio-2); width: 100%; min-height: var(--toque-principal); padding: 0 var(--espacio-5); border-radius: var(--radio); font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); }
+.boton-principal { background: var(--boton); color: var(--boton-texto); }
+.boton-principal .cifra { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Teléfonos de 360 px: el texto del campo baja un punto para que se lea entero. */
+@media (max-width: 370px) {
+  .campo-buscar input { font-size: var(--tamano-chico); }
+}
+
+/* ---------- barra de la app ---------- */
+.barra-app { flex: none; display: flex; flex-direction: row; background: var(--tarjeta); border-top: var(--linea) solid var(--borde); padding: var(--espacio-1) var(--espacio-2) var(--espacio-2); }
+.pestana { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 3.5rem; color: var(--texto-2); font-size: var(--tamano-rotulo); font-weight: var(--peso-medio); text-decoration: none; }
+.pestana-icono { display: flex; align-items: center; justify-content: center; width: 4rem; height: 2rem; border-radius: var(--radio-pildora); }
+.pestana-icono .icono { width: var(--icono-grande); height: var(--icono-grande); }
+/* La pestaña activa se nota por la píldora y la letra gruesa, no solo por el color. */
+.pestana-activa { color: var(--enlace); font-weight: var(--peso-fuerte); }
+.pestana-activa .pestana-icono { background: var(--hielo); }
+</style>
+</head>
+<body>
+
+<!-- Íconos: dibujos de Lucide (licencia ISC), en línea. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-escanear" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-quitar" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  <symbol id="i-telefono-ok" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="m9 11 2 2 4-4"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-vender" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-ventas" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></symbol>
+  <symbol id="i-mas-opciones" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+</svg>
+
+<div class="pantalla">
+
+  <!-- Franja cobalto: dentro de ella los papeles toman sus valores oscuros (colores.css). -->
+  <header class="cabecera" data-tema="oscuro">
+    <div class="cabecera-fila">
+      <!-- El gato solo va dentro del sistema (marca/LEEME.md). Copia de coddvisor-isotipo-fondo-oscuro.svg. -->
+      <svg class="gato" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(-11.52 -13.9) scale(1.36)"><path fill="#FF8F1F" fill-rule="evenodd" stroke="#FF8F1F" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g></svg>
+      <h1 class="cabecera-titulo">Vender</h1>
+      <span class="cabecera-caja">Caja 1</span>
+    </div>
+    <p class="guardado"><svg class="icono" aria-hidden="true"><use href="#i-telefono-ok"/></svg>Guardado en este teléfono</p>
+  </header>
+  <div class="franja" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+  <main class="contenido">
+    <div class="campo-buscar">
+      <svg class="icono" aria-hidden="true"><use href="#i-buscar"/></svg>
+      <input type="search" placeholder="Buscar o escanear producto" aria-label="Buscar o escanear producto">
+      <button class="boton-icono" type="button" aria-label="Escanear el código del producto"><svg class="icono" aria-hidden="true"><use href="#i-escanear"/></svg></button>
+    </div>
+
+    <section class="seccion" aria-labelledby="t-frecuentes">
+      <h2 class="rotulo" id="t-frecuentes">Frecuentes</h2>
+      <div class="frecuentes">
+        <button class="producto" type="button" aria-label="Agregar Pan francés (unidad), S/&nbsp;0.30"><span class="producto-nombre">Pan francés (unidad)</span><span class="producto-pie"><span class="producto-precio">S/&nbsp;0.30</span><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></span></button>
+        <button class="producto" type="button" aria-label="Agregar Leche evaporada 400 g, S/&nbsp;3.80"><span class="producto-nombre">Leche evaporada 400 g</span><span class="producto-pie"><span class="producto-precio">S/&nbsp;3.80</span><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></span></button>
+        <button class="producto" type="button" aria-label="Agregar Arroz extra 5 kg, S/&nbsp;21.90"><span class="producto-nombre">Arroz extra 5 kg</span><span class="producto-pie"><span class="producto-precio">S/&nbsp;21.90</span><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></span></button>
+        <button class="producto" type="button" aria-label="Agregar Aceite vegetal 1 L, S/&nbsp;9.50"><span class="producto-nombre">Aceite vegetal 1 L</span><span class="producto-pie"><span class="producto-precio">S/&nbsp;9.50</span><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></span></button>
+        <button class="producto" type="button" aria-label="Agregar Gaseosa 1.5 L, S/&nbsp;6.50"><span class="producto-nombre">Gaseosa 1.5 L</span><span class="producto-pie"><span class="producto-precio">S/&nbsp;6.50</span><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></span></button>
+        <button class="producto" type="button" aria-label="Agregar Huevos x 15, S/&nbsp;9.00"><span class="producto-nombre">Huevos x 15</span><span class="producto-pie"><span class="producto-precio">S/&nbsp;9.00</span><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></span></button>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="t-venta">
+      <div class="seccion-cabeza">
+        <h2 class="rotulo" id="t-venta">En la venta</h2>
+        <span class="seccion-dato">16 productos</span>
+      </div>
+      <ul class="carrito">
+        <li class="linea">
+          <div class="linea-texto"><span class="linea-nombre">Arroz extra 5 kg</span><span class="linea-cifras"><span class="linea-importe">S/&nbsp;21.90</span></span></div>
+          <div class="contador">
+            <!-- Con uno solo, el botón de bajar quita el producto: se puede deshacer (EX-11). -->
+            <button type="button" aria-label="Quitar Arroz extra 5 kg de la venta"><svg class="icono" aria-hidden="true"><use href="#i-quitar"/></svg></button>
+            <span class="contador-cantidad">1</span>
+            <button type="button" aria-label="Uno más de Arroz extra 5 kg"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+          </div>
+        </li>
+        <li class="linea">
+          <div class="linea-texto"><span class="linea-nombre">Aceite vegetal 1 L</span><span class="linea-cifras"><span class="linea-importe">S/&nbsp;19.00</span><span class="linea-precio">a S/&nbsp;9.50 cada uno</span></span></div>
+          <div class="contador">
+            <button type="button" aria-label="Uno menos de Aceite vegetal 1 L"><svg class="icono" aria-hidden="true"><use href="#i-menos"/></svg></button>
+            <span class="contador-cantidad">2</span>
+            <button type="button" aria-label="Uno más de Aceite vegetal 1 L"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+          </div>
+        </li>
+        <li class="linea">
+          <div class="linea-texto"><span class="linea-nombre">Leche evaporada 400 g</span><span class="linea-cifras"><span class="linea-importe">S/&nbsp;11.40</span><span class="linea-precio">a S/&nbsp;3.80 cada uno</span></span></div>
+          <div class="contador">
+            <button type="button" aria-label="Uno menos de Leche evaporada 400 g"><svg class="icono" aria-hidden="true"><use href="#i-menos"/></svg></button>
+            <span class="contador-cantidad">3</span>
+            <button type="button" aria-label="Uno más de Leche evaporada 400 g"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+          </div>
+        </li>
+        <li class="linea">
+          <div class="linea-texto"><span class="linea-nombre">Pan francés (unidad)</span><span class="linea-cifras"><span class="linea-importe">S/&nbsp;3.00</span><span class="linea-precio">a S/&nbsp;0.30 cada uno</span></span></div>
+          <div class="contador">
+            <button type="button" aria-label="Uno menos de Pan francés (unidad)"><svg class="icono" aria-hidden="true"><use href="#i-menos"/></svg></button>
+            <span class="contador-cantidad">10</span>
+            <button type="button" aria-label="Uno más de Pan francés (unidad)"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <div class="pie">
+    <button class="boton boton-principal" type="button">Cobrar <span class="cifra">S/&nbsp;55.30</span></button>
+  </div>
+
+  <nav class="barra-app" aria-label="Menú de la app">
+    <a class="pestana" href="#"><span class="pestana-icono"><svg class="icono" aria-hidden="true"><use href="#i-inicio"/></svg></span>Inicio</a>
+    <a class="pestana pestana-activa" href="#" aria-current="page"><span class="pestana-icono"><svg class="icono" aria-hidden="true"><use href="#i-vender"/></svg></span>Vender</a>
+    <a class="pestana" href="#"><span class="pestana-icono"><svg class="icono" aria-hidden="true"><use href="#i-ventas"/></svg></span>Ventas</a>
+    <a class="pestana" href="#"><span class="pestana-icono"><svg class="icono" aria-hidden="true"><use href="#i-mas-opciones"/></svg></span>Más</a>
+  </nav>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,124 @@
+{
+  "aviso": "Datos ficticios para la prueba de diseño del 2-dic-2026. El negocio, las personas y los proveedores no existen. Ningún producto lleva marca.",
+  "sistema": "Coddvisor",
+  "negocio": {
+    "nombre": "Bodega La Esquina",
+    "duena": "Rosa",
+    "usuario": "Rosa Quispe",
+    "caja": "Caja 1"
+  },
+  "hoy": {
+    "fecha": "02/12/26",
+    "dia": "Miércoles 2 de diciembre",
+    "hora": "10:48"
+  },
+  "menu_web": ["Inicio", "Ventas", "Compras", "Productos", "Clientes", "Cobros y pagos", "Reportes"],
+  "menu_web_abajo": ["Configuración", "Ayuda"],
+  "buscar_texto": "Buscar productos, clientes o acciones",
+  "crear_texto": "Crear",
+  "menu_movil": ["Inicio", "Vender", "Ventas", "Más"],
+
+  "productos": [
+    { "nombre": "Arroz extra 5 kg", "precio": "S/ 21.90", "quedan": 2, "categoria": "Abarrotes" },
+    { "nombre": "Aceite vegetal 1 L", "precio": "S/ 9.50", "quedan": 3, "categoria": "Abarrotes" },
+    { "nombre": "Azúcar rubia 1 kg", "precio": "S/ 4.20", "quedan": 18, "categoria": "Abarrotes" },
+    { "nombre": "Leche evaporada 400 g", "precio": "S/ 3.80", "quedan": 6, "categoria": "Lácteos" },
+    { "nombre": "Fideos tallarín 500 g", "precio": "S/ 3.20", "quedan": 25, "categoria": "Abarrotes" },
+    { "nombre": "Huevos x 15", "precio": "S/ 9.00", "quedan": 4, "categoria": "Frescos" },
+    { "nombre": "Pan francés (unidad)", "precio": "S/ 0.30", "quedan": 120, "categoria": "Panadería" },
+    { "nombre": "Gaseosa 1.5 L", "precio": "S/ 6.50", "quedan": 14, "categoria": "Bebidas" },
+    { "nombre": "Atún en lata 170 g", "precio": "S/ 5.90", "quedan": 22, "categoria": "Abarrotes" },
+    { "nombre": "Papel higiénico x 4", "precio": "S/ 6.80", "quedan": 9, "categoria": "Limpieza" },
+    { "nombre": "Detergente 900 g", "precio": "S/ 8.90", "quedan": 7, "categoria": "Limpieza" },
+    { "nombre": "Galletas de soda x 6", "precio": "S/ 3.50", "quedan": 30, "categoria": "Abarrotes" }
+  ],
+
+  "movil_caja": {
+    "titulo": "Vender",
+    "buscar_texto": "Buscar o escanear producto",
+    "frecuentes": ["Pan francés (unidad)", "Leche evaporada 400 g", "Arroz extra 5 kg", "Aceite vegetal 1 L", "Gaseosa 1.5 L", "Huevos x 15"],
+    "carrito": [
+      { "nombre": "Arroz extra 5 kg", "cantidad": 1, "precio": "S/ 21.90", "importe": "S/ 21.90" },
+      { "nombre": "Aceite vegetal 1 L", "cantidad": 2, "precio": "S/ 9.50", "importe": "S/ 19.00" },
+      { "nombre": "Leche evaporada 400 g", "cantidad": 3, "precio": "S/ 3.80", "importe": "S/ 11.40" },
+      { "nombre": "Pan francés (unidad)", "cantidad": 10, "precio": "S/ 0.30", "importe": "S/ 3.00" }
+    ],
+    "productos_en_carrito": 16,
+    "total": "S/ 55.30",
+    "accion_principal": "Cobrar S/ 55.30",
+    "estado_guardado": "Guardado en este teléfono"
+  },
+
+  "movil_cobrar": {
+    "titulo": "Cobrar",
+    "total": "S/ 55.30",
+    "medios": ["Efectivo", "Yape", "Plin", "Tarjeta"],
+    "medio_elegido": "Efectivo",
+    "pregunta": "¿Con cuánto le pagan?",
+    "montos_rapidos": ["S/ 55.30", "S/ 60.00", "S/ 100.00"],
+    "recibido": "S/ 60.00",
+    "vuelto": "S/ 4.70",
+    "comprobantes": ["Boleta", "Factura"],
+    "comprobante_elegido": "Boleta",
+    "cliente_texto": "DNI o RUC del cliente (opcional)",
+    "conexion": "Sin internet. La venta se guarda en este teléfono y la boleta se envía sola cuando vuelva la señal.",
+    "accion_principal": "Confirmar cobro",
+    "accion_secundaria": "Volver a la venta"
+  },
+
+  "web_inicio": {
+    "saludo": "Buenos días, Rosa",
+    "acciones": ["Vender", "Registrar un gasto", "Anotar un cobro", "Registrar una compra"],
+    "cifras": [
+      { "nombre": "Cuánto tiene", "valor": "S/ 3,482.70", "detalle": "S/ 1,120.40 en caja y S/ 2,362.30 en el banco y Yape" },
+      { "nombre": "Lo que le deben", "valor": "S/ 642.00", "detalle": "5 clientes" },
+      { "nombre": "Lo que usted debe", "valor": "S/ 1,930.50", "detalle": "3 proveedores" }
+    ],
+    "vendio_hoy": { "valor": "S/ 1,284.60", "ventas": 38, "comparacion": "S/ 138.20 más que el miércoles pasado" },
+    "pendientes_titulo": "Para hoy",
+    "pendientes": [
+      { "texto": "Pagar a Distribuidora del Norte", "importe": "S/ 980.50", "detalle": "Vence mañana, 03/12/26", "accion": "Pagar", "tipo": "pagar" },
+      { "texto": "Cobrar a Juana Mamani", "importe": "S/ 240.00", "detalle": "Venció ayer", "accion": "Recordar por WhatsApp", "tipo": "cobrar" },
+      { "texto": "Enviar 3 boletas a SUNAT", "importe": "S/ 86.40", "detalle": "Se guardaron sin internet", "accion": "Enviar ahora", "tipo": "sunat" },
+      { "texto": "Cobrar a Luis Huamán", "importe": "S/ 75.00", "detalle": "Vence el 05/12/26", "accion": "Cobrar", "tipo": "cobrar" },
+      { "texto": "Reponer aceite vegetal 1 L", "importe": "S/ 57.00", "detalle": "Quedan 3; vende unas 6 al día", "accion": "Agregar al pedido", "tipo": "reponer" }
+    ],
+    "por_acabarse": [
+      { "nombre": "Arroz extra 5 kg", "quedan": 2 },
+      { "nombre": "Aceite vegetal 1 L", "quedan": 3 },
+      { "nombre": "Huevos x 15", "quedan": 4 },
+      { "nombre": "Leche evaporada 400 g", "quedan": 6 }
+    ]
+  },
+
+  "web_ventas": {
+    "titulo": "Ventas",
+    "accion_principal": "Nueva venta",
+    "acciones_secundarias": ["Exportar"],
+    "filtros_guardados": ["Hoy", "Esta semana", "Por enviar a SUNAT", "Fiado"],
+    "filtro_elegido": "Esta semana",
+    "filtros": {
+      "fecha": "26/11/26 al 02/12/26",
+      "estado": ["Todos", "Enviada a SUNAT", "Por enviar", "Por cobrar", "Anulada"],
+      "medio": ["Todos", "Efectivo", "Yape", "Plin", "Tarjeta", "Fiado"]
+    },
+    "resumen": { "total": "S/ 8,882.70", "ventas": 263, "por_enviar": 3, "anuladas": 1 },
+    "columnas": ["Número", "Fecha", "Cliente", "Comprobante", "Medio de pago", "Total", "Estado"],
+    "filas": [
+      { "numero": "B001-00000412", "fecha": "02/12/26 10:42", "cliente": "Público general", "comprobante": "Boleta", "medio": "Efectivo", "total": "S/ 55.30", "estado": "Por enviar", "tipo": "pendiente" },
+      { "numero": "B001-00000411", "fecha": "02/12/26 10:31", "cliente": "Público general", "comprobante": "Boleta", "medio": "Yape", "total": "S/ 18.70", "estado": "Por enviar", "tipo": "pendiente" },
+      { "numero": "B001-00000410", "fecha": "02/12/26 10:05", "cliente": "Carmen Flores", "comprobante": "Boleta", "medio": "Plin", "total": "S/ 12.40", "estado": "Por enviar", "tipo": "pendiente" },
+      { "numero": "F001-00000058", "fecha": "02/12/26 09:47", "cliente": "Inversiones Ramírez E.I.R.L.", "comprobante": "Factura", "medio": "Fiado", "total": "S/ 312.00", "estado": "Por cobrar, vence el 09/12/26", "tipo": "cobrar" },
+      { "numero": "B001-00000409", "fecha": "02/12/26 09:12", "cliente": "Público general", "comprobante": "Boleta", "medio": "Efectivo", "total": "S/ 7.50", "estado": "Enviada a SUNAT", "tipo": "ok" },
+      { "numero": "B001-00000408", "fecha": "02/12/26 08:40", "cliente": "Juana Mamani", "comprobante": "Boleta", "medio": "Fiado", "total": "S/ 240.00", "estado": "Por cobrar, venció ayer", "tipo": "alerta" },
+      { "numero": "B001-00000407", "fecha": "02/12/26 08:15", "cliente": "Público general", "comprobante": "Boleta", "medio": "Tarjeta", "total": "S/ 64.90", "estado": "Enviada a SUNAT", "tipo": "ok" },
+      { "numero": "B001-00000406", "fecha": "01/12/26 19:58", "cliente": "Luis Huamán", "comprobante": "Boleta", "medio": "Fiado", "total": "S/ 75.00", "estado": "Por cobrar, vence el 05/12/26", "tipo": "cobrar" },
+      { "numero": "B001-00000405", "fecha": "01/12/26 19:20", "cliente": "Público general", "comprobante": "Boleta", "medio": "Yape", "total": "S/ 23.60", "estado": "Enviada a SUNAT", "tipo": "ok" },
+      { "numero": "B001-00000404", "fecha": "01/12/26 18:44", "cliente": "Público general", "comprobante": "Boleta", "medio": "Efectivo", "total": "S/ 9.80", "estado": "Anulada", "tipo": "anulada" },
+      { "numero": "B001-00000403", "fecha": "01/12/26 18:02", "cliente": "Pedro Torres", "comprobante": "Boleta", "medio": "Efectivo", "total": "S/ 41.20", "estado": "Enviada a SUNAT", "tipo": "ok" },
+      { "numero": "B001-00000402", "fecha": "01/12/26 17:36", "cliente": "Público general", "comprobante": "Boleta", "medio": "Plin", "total": "S/ 15.30", "estado": "Enviada a SUNAT", "tipo": "ok" }
+    ],
+    "acciones_fila": ["Ver", "Reenviar a SUNAT", "Devolver o corregir", "Anular"],
+    "paginacion": "1 a 12 de 263"
+  }
+}

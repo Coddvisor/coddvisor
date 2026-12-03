@@ -1,0 +1,1153 @@
+{
+  "fecha": "2026-12-02T22:59:14.579Z",
+  "chromium": "153.0.8010.12",
+  "condiciones": {
+    "repeticiones": 3,
+    "frenoCPU": 4,
+    "red": "1.6 Mbps, 150 ms",
+    "nota": "Las letras de Google Fonts vienen de internet: su tiempo varía con la red de esta computadora."
+  },
+  "variantes": {
+    "actual": {
+      "movil-caja": {
+        "titulo": "Coddvisor | Vender",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Cobrar S/ 55.30",
+          "alto": 56,
+          "ancho": 343,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Space Grotesk",
+          "Space Mono"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [
+            {
+              "regla": "label-content-name-mismatch",
+              "impacto": "serious",
+              "nodos": 5,
+              "ejemplos": [
+                "Text inside the element is not included in the accessible name",
+                "Text inside the element is not included in the accessible name",
+                "Text inside the element is not included in the accessible name"
+              ]
+            }
+          ],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 55,
+          "htmlKiB": 21.8,
+          "letrasKiB": 33
+        },
+        "ms": {
+          "primerPintado": 476,
+          "mayorPintado": 476,
+          "letrasListas": 871
+        }
+      },
+      "movil-cobrar": {
+        "titulo": "Coddvisor | Cobrar",
+        "puntoMedio": false,
+        "interactivos": 13,
+        "minAlto": 44,
+        "minAncho": 79.3,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Confirmar cobro",
+          "alto": 56,
+          "ancho": 343,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Space Grotesk",
+          "Space Mono"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 50,
+          "htmlKiB": 17,
+          "letrasKiB": 32.9
+        },
+        "ms": {
+          "primerPintado": 476,
+          "mayorPintado": 476,
+          "letrasListas": 870
+        }
+      },
+      "web-inicio": {
+        "titulo": "Coddvisor | Inicio",
+        "puntoMedio": false,
+        "interactivos": 26,
+        "minAlto": 24,
+        "minAncho": 75.6,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Vender",
+          "alto": 64,
+          "ancho": 235,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Space Grotesk",
+          "Space Mono"
+        ],
+        "altoDeLaPagina": 885,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 5,
+          "totalKiB": 75.7,
+          "htmlKiB": 33.3,
+          "letrasKiB": 42.2
+        },
+        "ms": {
+          "primerPintado": 484,
+          "mayorPintado": 484,
+          "letrasListas": 926
+        }
+      },
+      "web-ventas": {
+        "titulo": "Coddvisor | Ventas",
+        "puntoMedio": false,
+        "interactivos": 63,
+        "minAlto": 24,
+        "minAncho": 24,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Nueva venta",
+          "alto": 48,
+          "ancho": 179.4,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Space Grotesk",
+          "Space Mono"
+        ],
+        "altoDeLaPagina": 1117,
+        "axe": {
+          "violaciones": [
+            {
+              "regla": "aria-required-children",
+              "impacto": "critical",
+              "nodos": 1,
+              "ejemplos": [
+                "Element has children which are not allowed: button"
+              ]
+            }
+          ],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 5,
+          "totalKiB": 89.7,
+          "htmlKiB": 46,
+          "letrasKiB": 43.5
+        },
+        "ms": {
+          "primerPintado": 496,
+          "mayorPintado": 496,
+          "letrasListas": 929
+        }
+      }
+    },
+    "design-taste-frontend": {
+      "movil-caja": {
+        "titulo": "Coddvisor | Vender",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Cobrar S/ 55.30",
+          "alto": 56,
+          "ancho": 343,
+          "fondo": "rgb(26, 75, 224)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Instrument Sans"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 75,
+          "htmlKiB": 17.7,
+          "letrasKiB": 57.2
+        },
+        "ms": {
+          "primerPintado": 480,
+          "mayorPintado": 480,
+          "letrasListas": 990
+        }
+      },
+      "movil-cobrar": {
+        "titulo": "Coddvisor | Cobrar",
+        "puntoMedio": false,
+        "interactivos": 13,
+        "minAlto": 19.5,
+        "minAncho": 79.3,
+        "menoresQueElMinimo": 1,
+        "ejemplosChicos": [
+          {
+            "que": "60.00",
+            "alto": 19.5,
+            "ancho": 343
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Confirmar cobro",
+          "alto": 56,
+          "ancho": 343,
+          "fondo": "rgb(26, 75, 224)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Instrument Sans"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 71.4,
+          "htmlKiB": 14,
+          "letrasKiB": 57.2
+        },
+        "ms": {
+          "primerPintado": 472,
+          "mayorPintado": 472,
+          "letrasListas": 985
+        }
+      },
+      "web-inicio": {
+        "titulo": "Coddvisor | Inicio",
+        "puntoMedio": false,
+        "interactivos": 29,
+        "minAlto": 21,
+        "minAncho": 74.7,
+        "menoresQueElMinimo": 1,
+        "ejemplosChicos": [
+          {
+            "que": "Ver las ventas",
+            "alto": 21,
+            "ancho": 89
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Vender",
+          "alto": 88,
+          "ancho": 237,
+          "fondo": "rgb(26, 75, 224)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Instrument Sans"
+        ],
+        "altoDeLaPagina": 936,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 1
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 87.5,
+          "htmlKiB": 30.1,
+          "letrasKiB": 57.2
+        },
+        "ms": {
+          "primerPintado": 480,
+          "mayorPintado": 480,
+          "letrasListas": 993
+        }
+      },
+      "web-ventas": {
+        "titulo": "Coddvisor | Ventas",
+        "puntoMedio": false,
+        "interactivos": 117,
+        "minAlto": 18,
+        "minAncho": 32,
+        "menoresQueElMinimo": 12,
+        "ejemplosChicos": [
+          {
+            "que": "B001-00000412",
+            "alto": 18,
+            "ancho": 108.4
+          },
+          {
+            "que": "B001-00000411",
+            "alto": 18,
+            "ancho": 108.4
+          },
+          {
+            "que": "B001-00000410",
+            "alto": 18,
+            "ancho": 108.4
+          },
+          {
+            "que": "F001-00000058",
+            "alto": 18,
+            "ancho": 107.8
+          },
+          {
+            "que": "B001-00000409",
+            "alto": 18,
+            "ancho": 108.4
+          },
+          {
+            "que": "B001-00000408",
+            "alto": 18,
+            "ancho": 108.4
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Nueva venta",
+          "alto": 44,
+          "ancho": 148.1,
+          "fondo": "rgb(26, 75, 224)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Instrument Sans"
+        ],
+        "altoDeLaPagina": 1185,
+        "axe": {
+          "violaciones": [
+            {
+              "regla": "label-content-name-mismatch",
+              "impacto": "serious",
+              "nodos": 1,
+              "ejemplos": [
+                "Text inside the element is not included in the accessible name"
+              ]
+            }
+          ],
+          "contrasteSinDecidir": 12
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 109.5,
+          "htmlKiB": 52.2,
+          "letrasKiB": 57.2
+        },
+        "ms": {
+          "primerPintado": 484,
+          "mayorPintado": 484,
+          "letrasListas": 991
+        }
+      }
+    },
+    "design-taste-frontend-kit": {
+      "movil-caja": {
+        "titulo": "Coddvisor | Vender",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Cobrar S/ 55.30",
+          "alto": 48,
+          "ancho": 343,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 1031,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 57.8,
+          "htmlKiB": 27.5,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 476,
+          "mayorPintado": 476,
+          "letrasListas": 857
+        }
+      },
+      "movil-cobrar": {
+        "titulo": "Coddvisor | Cobrar",
+        "puntoMedio": false,
+        "interactivos": 13,
+        "minAlto": 44,
+        "minAncho": 109,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Confirmar cobro",
+          "alto": 48,
+          "ancho": 343,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 860,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 1
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 51.7,
+          "htmlKiB": 21.3,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 472,
+          "mayorPintado": 472,
+          "letrasListas": 850
+        }
+      },
+      "web-inicio": {
+        "titulo": "Coddvisor | Inicio",
+        "puntoMedio": false,
+        "interactivos": 23,
+        "minAlto": 19.9,
+        "minAncho": 72.6,
+        "menoresQueElMinimo": 3,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 19.9,
+            "ancho": 132
+          },
+          {
+            "que": "Ver las ventas de hoy",
+            "alto": 23,
+            "ancho": 139.5
+          },
+          {
+            "que": "Ver productos",
+            "alto": 23,
+            "ancho": 92.2
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Vender",
+          "alto": 80,
+          "ancho": 230,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 1243,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 6
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 70.1,
+          "htmlKiB": 39.8,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 480,
+          "mayorPintado": 480,
+          "letrasListas": 853
+        }
+      },
+      "web-ventas": {
+        "titulo": "Coddvisor | Ventas",
+        "puntoMedio": false,
+        "interactivos": 50,
+        "minAlto": 19.9,
+        "minAncho": 32,
+        "menoresQueElMinimo": 1,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 19.9,
+            "ancho": 132
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Nueva venta",
+          "alto": 48,
+          "ancho": 171,
+          "fondo": "rgb(6, 82, 92)",
+          "tinta": "rgb(247, 249, 248)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist",
+          "Geist Mono"
+        ],
+        "altoDeLaPagina": 1187,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 9
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 96.2,
+          "htmlKiB": 55.9,
+          "letrasKiB": 40.1
+        },
+        "ms": {
+          "primerPintado": 504,
+          "mayorPintado": 504,
+          "letrasListas": 923
+        }
+      }
+    },
+    "design-taste-frontend-marca": {
+      "movil-caja": {
+        "titulo": "Coddvisor | Vender",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Cobrar S/ 55.30",
+          "alto": 48,
+          "ancho": 343,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 1031,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 58.6,
+          "htmlKiB": 28.3,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 480,
+          "mayorPintado": 480,
+          "letrasListas": 861
+        }
+      },
+      "movil-cobrar": {
+        "titulo": "Coddvisor | Cobrar",
+        "puntoMedio": false,
+        "interactivos": 13,
+        "minAlto": 44,
+        "minAncho": 109,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Confirmar cobro",
+          "alto": 48,
+          "ancho": 343,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 860,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 1
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 52.5,
+          "htmlKiB": 22.1,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 572,
+          "mayorPintado": 572,
+          "letrasListas": 892
+        }
+      },
+      "web-inicio": {
+        "titulo": "Coddvisor | Inicio",
+        "puntoMedio": false,
+        "interactivos": 23,
+        "minAlto": 19.9,
+        "minAncho": 72.6,
+        "menoresQueElMinimo": 3,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 19.9,
+            "ancho": 132
+          },
+          {
+            "que": "Ver las ventas de hoy",
+            "alto": 23,
+            "ancho": 139.5
+          },
+          {
+            "que": "Ver productos",
+            "alto": 23,
+            "ancho": 92.2
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Vender",
+          "alto": 80,
+          "ancho": 230,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist"
+        ],
+        "altoDeLaPagina": 1243,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 6
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 71,
+          "htmlKiB": 40.7,
+          "letrasKiB": 30.1
+        },
+        "ms": {
+          "primerPintado": 528,
+          "mayorPintado": 528,
+          "letrasListas": 879
+        }
+      },
+      "web-ventas": {
+        "titulo": "Coddvisor | Ventas",
+        "puntoMedio": false,
+        "interactivos": 50,
+        "minAlto": 19.9,
+        "minAncho": 32,
+        "menoresQueElMinimo": 1,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 19.9,
+            "ancho": 132
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Nueva venta",
+          "alto": 48,
+          "ancho": 171,
+          "fondo": "rgb(255, 143, 31)",
+          "tinta": "rgb(11, 24, 65)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Geist",
+          "Geist Mono"
+        ],
+        "altoDeLaPagina": 1187,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 9
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 97,
+          "htmlKiB": 56.8,
+          "letrasKiB": 40.1
+        },
+        "ms": {
+          "primerPintado": 540,
+          "mayorPintado": 540,
+          "letrasListas": 939
+        }
+      }
+    },
+    "frontend-design": {
+      "movil-caja": {
+        "titulo": "Coddvisor | Vender",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Cobrar S/ 55.30",
+          "alto": 56,
+          "ancho": 343,
+          "fondo": "rgb(245, 233, 58)",
+          "tinta": "rgb(26, 44, 140)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Atkinson Hyperlegible Next",
+          "Londrina Solid"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 70.9,
+          "htmlKiB": 15.1,
+          "letrasKiB": 55.6
+        },
+        "ms": {
+          "primerPintado": 508,
+          "mayorPintado": 508,
+          "letrasListas": 1013
+        }
+      },
+      "movil-cobrar": {
+        "titulo": "Coddvisor | Cobrar",
+        "puntoMedio": false,
+        "interactivos": 13,
+        "minAlto": 44,
+        "minAncho": 79.8,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Confirmar cobro",
+          "alto": 56,
+          "ancho": 343,
+          "fondo": "rgb(245, 233, 58)",
+          "tinta": "rgb(26, 44, 140)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Atkinson Hyperlegible Next",
+          "Londrina Solid"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 69,
+          "htmlKiB": 13.1,
+          "letrasKiB": 55.7
+        },
+        "ms": {
+          "primerPintado": 500,
+          "mayorPintado": 500,
+          "letrasListas": 1014
+        }
+      },
+      "web-inicio": {
+        "titulo": "Coddvisor | Inicio",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 22.6,
+        "minAncho": 74.4,
+        "menoresQueElMinimo": 1,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 22.6,
+            "ancho": 207
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Vender",
+          "alto": 56.4,
+          "ancho": 292.3,
+          "fondo": "rgb(245, 233, 58)",
+          "tinta": "rgb(26, 44, 140)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Atkinson Hyperlegible Next",
+          "Londrina Solid"
+        ],
+        "altoDeLaPagina": 800,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 1
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 78.6,
+          "htmlKiB": 22.8,
+          "letrasKiB": 55.6
+        },
+        "ms": {
+          "primerPintado": 520,
+          "mayorPintado": 520,
+          "letrasListas": 1001
+        }
+      },
+      "web-ventas": {
+        "titulo": "Coddvisor | Ventas",
+        "puntoMedio": false,
+        "interactivos": 103,
+        "minAlto": 18,
+        "minAncho": 32,
+        "menoresQueElMinimo": 13,
+        "ejemplosChicos": [
+          {
+            "que": "Coddvisor, ir al inicio",
+            "alto": 22.6,
+            "ancho": 207
+          },
+          {
+            "que": "B001-00000412",
+            "alto": 18,
+            "ancho": 108.2
+          },
+          {
+            "que": "B001-00000411",
+            "alto": 18,
+            "ancho": 106.2
+          },
+          {
+            "que": "B001-00000410",
+            "alto": 18,
+            "ancho": 109.3
+          },
+          {
+            "que": "F001-00000058",
+            "alto": 18,
+            "ancho": 110.7
+          },
+          {
+            "que": "B001-00000409",
+            "alto": 18,
+            "ancho": 111.2
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Nueva venta",
+          "alto": 48,
+          "ancho": 162.9,
+          "fondo": "rgb(245, 233, 58)",
+          "tinta": "rgb(26, 44, 140)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Atkinson Hyperlegible Next",
+          "Londrina Solid"
+        ],
+        "altoDeLaPagina": 1031,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 8
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 4,
+          "totalKiB": 97.5,
+          "htmlKiB": 41.6,
+          "letrasKiB": 55.6
+        },
+        "ms": {
+          "primerPintado": 500,
+          "mayorPintado": 500,
+          "letrasListas": 999
+        }
+      }
+    },
+    "refactoring-ui": {
+      "movil-caja": {
+        "titulo": "Coddvisor | Vender",
+        "puntoMedio": false,
+        "interactivos": 21,
+        "minAlto": 44,
+        "minAncho": 44,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Cobrar S/ 55.30",
+          "alto": 56,
+          "ancho": 234.5,
+          "fondo": "rgb(24, 124, 81)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Figtree"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 48,
+          "htmlKiB": 26.7,
+          "letrasKiB": 21.1
+        },
+        "ms": {
+          "primerPintado": 480,
+          "mayorPintado": 480,
+          "letrasListas": 821
+        }
+      },
+      "movil-cobrar": {
+        "titulo": "Coddvisor | Cobrar",
+        "puntoMedio": false,
+        "interactivos": 13,
+        "minAlto": 30,
+        "minAncho": 79.8,
+        "menoresQueElMinimo": 1,
+        "ejemplosChicos": [
+          {
+            "que": "60.00",
+            "alto": 30,
+            "ancho": 280.9
+          }
+        ],
+        "accionPrincipal": {
+          "texto": "Confirmar cobro",
+          "alto": 56,
+          "ancho": 343,
+          "fondo": "rgb(24, 124, 81)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Figtree"
+        ],
+        "altoDeLaPagina": 812,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 360,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 42.7,
+          "htmlKiB": 21.5,
+          "letrasKiB": 21.1
+        },
+        "ms": {
+          "primerPintado": 480,
+          "mayorPintado": 480,
+          "letrasListas": 822
+        }
+      },
+      "web-inicio": {
+        "titulo": "Coddvisor | Inicio",
+        "puntoMedio": false,
+        "interactivos": 20,
+        "minAlto": 40,
+        "minAncho": 121.3,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Vender",
+          "alto": 64,
+          "ancho": 181.5,
+          "fondo": "rgb(24, 124, 81)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Figtree"
+        ],
+        "altoDeLaPagina": 802,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 56.9,
+          "htmlKiB": 35.7,
+          "letrasKiB": 21.1
+        },
+        "ms": {
+          "primerPintado": 488,
+          "mayorPintado": 488,
+          "letrasListas": 833
+        }
+      },
+      "web-ventas": {
+        "titulo": "Coddvisor | Ventas",
+        "puntoMedio": false,
+        "interactivos": 61,
+        "minAlto": 24,
+        "minAncho": 24,
+        "menoresQueElMinimo": 0,
+        "ejemplosChicos": [],
+        "accionPrincipal": {
+          "texto": "Nueva venta",
+          "alto": 48,
+          "ancho": 153.5,
+          "fondo": "rgb(24, 124, 81)",
+          "tinta": "rgb(255, 255, 255)",
+          "dentroDeLaPantalla": true
+        },
+        "letras": [
+          "Figtree"
+        ],
+        "altoDeLaPagina": 1034,
+        "axe": {
+          "violaciones": [],
+          "contrasteSinDecidir": 0
+        },
+        "contrasteFallas": 0,
+        "tamanoFallas": 0,
+        "seSaleAlAncho": false,
+        "anchoRevisado": 1024,
+        "peso": {
+          "pedidos": 3,
+          "totalKiB": 67.7,
+          "htmlKiB": 46.4,
+          "letrasKiB": 21.1
+        },
+        "ms": {
+          "primerPintado": 488,
+          "mayorPintado": 488,
+          "letrasListas": 825
+        }
+      }
+    }
+  }
+}

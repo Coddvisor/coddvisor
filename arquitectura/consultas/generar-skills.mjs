@@ -223,7 +223,7 @@ const cuerpo = `${franja({
   <p class="sin-res oculto">Ninguna skill coincide con la búsqueda.</p>
 ${secciones}
 </section>
-<p class="pie">Se vuelve a generar escribiendo «Consultar Skills». Los datos viven en <code>arquitectura/consultas/catalogo-skills.json</code>; las skills propias se leen de sus <code>SKILL.md</code>. Las estrellas son las que dio GitHub el día de la revisión: muchas estrellas no prueban que una skill sea segura ni buena. Las notas de investigación que se citan (<code>arquitectura/research_notes/</code> y <code>bench/</code>) están en la rama <code>claude/brave-bohr-bha9ff</code> hasta que entren a <code>main</code>.</p>
+<p class="pie">Se vuelve a generar escribiendo «Consultar Skills». Los datos viven en <code>arquitectura/consultas/catalogo-skills.json</code>; las skills propias se leen de sus <code>SKILL.md</code>. Las estrellas son las que dio GitHub el día de la revisión: muchas estrellas no prueban que una skill sea segura ni buena.</p>
 </main>`;
 
 const estiloPropio = `

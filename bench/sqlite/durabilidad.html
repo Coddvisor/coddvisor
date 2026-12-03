@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Prueba de cierre brusco</title>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  const w = new Worker(`./trabajador-durabilidad.mjs?modo=${q.get("modo")}`, { type: "module" });
+  w.onmessage = (e) => window.avisar(e.data);
+  w.postMessage(q.has("revisar") ? "revisar" : "vender");
+</script>

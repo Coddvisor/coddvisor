@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa del stack</title>
+<meta name="description" content="Cada herramienta del stack de Coddvisor: para qué sirve, si vive en la web, la app, el servidor o el código compartido, y en qué fase entra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Copia de respaldo de marca/colores.css (30-nov-2026), para que este archivo se vea
+   bien abierto suelto. Si marca/colores.css carga (enlace de abajo), manda él. */
+:root {
+  --cobalto: #0B1841; --ambar: #FF8F1F; --azul-real: #1554E0; --celeste: #2CB7F5;
+  --ambar-tostado: #B05008; --celeste-oscuro: #0A86C7; --hielo: #E3F5FE;
+  --tinta: #0B1841; --texto-2: #3A476B; --texto-3: #5B6785; --borde-fuerte: #A7B0C6; --borde: #D9DFEC;
+  --superficie: #EEF1F7; --fondo: #F7F9FC; --tarjeta: #FFFFFF; --blanco: #FFFFFF;
+  --correcto: #0B6B41; --correcto-fondo: #DDF3E8; --aviso: #5C4300; --aviso-fondo: #FFF1C2;
+  --error: #C4203F; --error-fondo: #FDE8EC;
+  --enlace: var(--azul-real); --resalte: var(--azul-real);
+  --boton: var(--ambar); --boton-texto: var(--cobalto); --boton-2: var(--hielo); --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]):not([data-theme="light"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22; --aviso: #FFE08A; --aviso-fondo: #2A2410;
+    --error: #FF9CAE; --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste); --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"], [data-tema="oscuro"] {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22; --aviso: #FFE08A; --aviso-fondo: #2A2410;
+    --error: #FF9CAE; --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste); --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+}
+</style>
+<link rel="stylesheet" href="../../marca/colores.css">
+<style>
+/* Papeles propios de esta página, todos tomados de los de marca. */
+:root {
+  --fuente: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgb(11 24 65 / 6%), 0 4px 16px rgb(11 24 65 / 6%);
+  --franja-fondo: var(--cobalto);
+  --franja-texto: var(--blanco);
+  --ambar-texto: var(--ambar-tostado);
+  --paso-fondo: var(--cobalto);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]):not([data-theme="light"]) { --ambar-texto: var(--ambar); --paso-fondo: var(--azul-real); }
+}
+:root[data-theme="dark"], [data-tema="oscuro"] { --ambar-texto: var(--ambar); --paso-fondo: var(--azul-real); }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fondo); color: var(--tinta);
+  font: 400 17px/1.55 var(--fuente);
+}
+a { color: var(--enlace); }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+.envoltura { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+section { padding: 40px 0 8px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(1.45rem, 3.2vw, 1.9rem); margin-bottom: 6px; }
+h3 { font-size: 1.08rem; }
+.lead { color: var(--texto-2); margin: 0 0 22px; max-width: 72ch; }
+.etiqueta-seccion { font: 700 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--resalte); margin-bottom: 10px; display: block; }
+
+/* Franja superior */
+.franja { background: var(--franja-fondo); color: var(--franja-texto); padding-block: 44px 36px; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 44px); position: relative; overflow: hidden; }
+.franja::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(90deg, var(--cobalto) 0 14%, var(--azul-real) 14% 28%, var(--celeste-oscuro) 28% 42%, var(--celeste) 42% 57%, var(--hielo) 57% 71%, var(--ambar-tostado) 71% 85%, var(--ambar) 85%); }
+.marca { font: 700 .8rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.marca b { color: var(--ambar); }
+.franja h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin: 14px 0 12px; }
+.franja p { margin: 0; max-width: 64ch; color: rgb(255 255 255 / 86%); font-size: 1.08rem; }
+.franja .fecha { margin-top: 16px; font: 400 .85rem var(--mono); color: rgb(255 255 255 / 70%); }
+
+/* Veredicto */
+.veredicto { background: var(--hielo); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px 22px; font-size: 1.12rem; max-width: 80ch; }
+.veredicto strong { color: var(--tinta); }
+.cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; }
+.cifra .n { font: 700 2.1rem/1 var(--fuente); display: block; }
+.cifra .t { color: var(--texto-2); font-size: .92rem; display: block; margin-top: 6px; }
+.cifra.ambar .n { color: var(--ambar-texto); }
+
+/* Estados: siempre con símbolo y texto */
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 700 .78rem/1.3 var(--fuente); white-space: nowrap; }
+.chip .s { font-family: var(--mono); font-weight: 700; }
+.queda { background: var(--correcto-fondo); color: var(--correcto); }
+.condicion { background: var(--aviso-fondo); color: var(--aviso); }
+.cambia { background: var(--boton-2); color: var(--boton-2-texto); }
+.espera { background: var(--superficie); color: var(--texto-2); border: 1px solid var(--borde); }
+.falta { background: var(--tarjeta); color: var(--ambar-texto); border: 1px solid var(--ambar); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+
+/* Tarjetas de la lista */
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sombra); }
+.tarjeta header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.tarjeta .pide { color: var(--texto-3); font-size: .85rem; margin-top: 2px; }
+.tarjeta p { margin: 0; }
+.tarjeta .por { color: var(--texto-2); font-size: .95rem; }
+.tarjeta .ev { margin-top: auto; font: 400 .78rem/1.4 var(--mono); color: var(--texto-3); border-top: 1px dashed var(--borde); padding-top: 8px; }
+.tarjeta.falta-b { border-style: dashed; border-color: var(--borde-fuerte); }
+.cambio { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.cambio .de { text-decoration: line-through; color: var(--texto-3); font-weight: 500; }
+.cambio .flecha { color: var(--texto-3); }
+
+/* Diagrama */
+.mapa { display: grid; grid-template-columns: 1.15fr auto .8fr auto 1.25fr; align-items: stretch; gap: 0; }
+.zona { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; box-shadow: var(--sombra); }
+.zona h3 { font-size: .8rem; font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); margin-bottom: 10px; }
+.caja-d { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--fondo); }
+.caja-d:last-child { margin-bottom: 0; }
+.caja-d b { display: block; }
+.caja-d span { color: var(--texto-2); font-size: .88rem; display: block; }
+.caja-d.clave { border-color: var(--ambar); border-width: 2px; }
+.flecha-d { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 8px; color: var(--texto-3); font: 400 .74rem/1.3 var(--mono); text-align: center; min-width: 92px; }
+.flecha-d .linea { font-size: 1.6rem; color: var(--resalte); line-height: 1; }
+.flecha-d .v { display: none; }
+
+/* Gráfico de barras */
+.grafico { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); }
+.fila-g { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; margin: 14px 0; }
+.fila-g .nombre b { display: block; }
+.fila-g .nombre span { color: var(--texto-3); font: 400 .78rem var(--mono); }
+.pista { position: relative; height: 44px; }
+.barra { display: flex; height: 100%; border-radius: 8px; overflow: hidden; }
+.seg { height: 100%; border-right: 2px solid var(--tarjeta); display: flex; align-items: center; justify-content: center; font: 700 .74rem var(--mono); overflow: hidden; white-space: nowrap; }
+.seg:last-child { border-right: 0; }
+.s-motor { background: var(--grafico-hoy); color: var(--cobalto); }
+.s-comp { background: var(--grafico); color: var(--blanco); }
+.s-datos { background: var(--texto-3); color: var(--tarjeta); }
+.s-resto { background: var(--borde-fuerte); color: var(--tinta); }
+.tope { position: absolute; top: -8px; bottom: -8px; border-left: 2px dashed var(--error); }
+.tope span { position: absolute; top: -20px; right: 6px; font: 700 .72rem var(--mono); color: var(--error); white-space: nowrap; }
+.eje { display: grid; grid-template-columns: 150px 1fr; gap: 12px; color: var(--texto-3); font: 400 .72rem var(--mono); }
+.eje .marcas { display: flex; justify-content: space-between; }
+.claves { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: .88rem; color: var(--texto-2); }
+.claves i.tope-clave { width: 0; height: 14px; border-left: 2px dashed var(--error); border-radius: 0; margin-right: 10px; }
+.claves i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.notas-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.nota { background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: 12px; font-size: .92rem; }
+.nota b { display: block; font-size: 1.25rem; }
+
+/* Lista final */
+.capas { display: grid; gap: 10px; }
+.capa { display: grid; grid-template-columns: 190px 1fr auto; gap: 14px; align-items: center; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 12px 16px; }
+.capa .c { font: 700 .76rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); }
+.capa .p b { display: block; }
+.capa .p span { color: var(--texto-2); font-size: .9rem; }
+.capa .chip { justify-self: start; }
+
+/* Opciones */
+.opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.opcion { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; }
+.opcion.recomendada { border: 2px solid var(--ambar); }
+.opcion ul { margin: 10px 0 0; padding-left: 20px; }
+.opcion li { margin: 4px 0; }
+.sello { display: inline-block; background: var(--boton); color: var(--boton-texto); font: 700 .74rem/1 var(--mono); padding: 6px 10px; border-radius: 999px; margin-bottom: 8px; }
+
+/* Pasos */
+.pasos { counter-reset: paso; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.pasos li { counter-increment: paso; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px 14px 62px; position: relative; }
+.pasos li::before { content: counter(paso); position: absolute; left: 16px; top: 13px; width: 32px; height: 32px; border-radius: 50%; background: var(--paso-fondo); color: var(--blanco); display: grid; place-items: center; font: 700 .95rem var(--mono); }
+.pasos li b { display: block; }
+.pasos li span { color: var(--texto-2); font-size: .95rem; }
+
+footer { margin: 48px 0 0; padding: 24px 0 40px; border-top: 1px solid var(--borde); color: var(--texto-3); font-size: .88rem; }
+footer p { margin: 6px 0; max-width: 80ch; }
+
+.mapa > *, .fila-g > *, .rejilla > *, .capa > *, .opciones > *, .notas-g > * { min-width: 0; }
+.eje, .fila-g .nombre span, .cifra .n { font-variant-numeric: tabular-nums; }
+
+/* Teléfono */
+@media (max-width: 860px) {
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mapa { grid-template-columns: 1fr; }
+  .flecha-d { flex-direction: row; gap: 8px; padding: 10px 0; min-width: 0; }
+  .flecha-d .h { display: none; }
+  .flecha-d .v { display: inline; }
+  .notas-g { grid-template-columns: 1fr; }
+  .opciones { grid-template-columns: 1fr; }
+  .capa { grid-template-columns: 1fr; gap: 6px; }
+  .fila-g, .eje { grid-template-columns: 1fr; }
+  .eje > :first-child { display: none; }
+  .tope span { display: none; }
+}
+@media (max-width: 420px) { .rejilla { grid-template-columns: 1fr; } }
+</style>
+
+<style>
+/* Lo propio de esta página: la tabla de capas, las tres opciones y los costos. */
+.tabla-envoltura { overflow-x: auto; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--tarjeta); box-shadow: var(--sombra); }
+.matriz { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .93rem; }
+.matriz th, .matriz td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--borde); }
+.matriz thead th { font: 700 .74rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); background: var(--superficie); position: sticky; top: 0; }
+.matriz tbody th[scope="row"] { font-weight: 600; width: 150px; color: var(--tinta); }
+.matriz tr.grupo th { font: 700 .74rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--resalte); background: var(--fondo); padding-top: 14px; }
+.matriz td.comun { background: var(--correcto-fondo); color: var(--correcto); font-weight: 600; text-align: center; }
+.matriz td.vacio { color: var(--texto-3); }
+.matriz tr:last-child th, .matriz tr:last-child td { border-bottom: 0; }
+.nota-tabla { color: var(--texto-3); font-size: .85rem; margin: 10px 0 0; max-width: 90ch; }
+.opciones.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.costos { display: grid; gap: 0; }
+.costo { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-bottom: 1px dashed var(--borde); }
+.costo span { color: var(--tinta); font-weight: 500; }
+.costo b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.costo i { grid-column: 1 / -1; font-style: normal; color: var(--texto-3); font-size: .85rem; }
+.costo.total { border-bottom: 0; border-top: 2px solid var(--tinta); margin-top: 6px; padding-top: 14px; }
+.costo.total span, .costo.total b { font-size: 1.15rem; font-weight: 700; }
+.costo.total b { color: var(--ambar-texto); }
+.decisiones li::before { background: var(--ambar); color: var(--cobalto); }
+@media (max-width: 860px) {
+  .opciones.tres { grid-template-columns: 1fr; }
+  .costo { grid-template-columns: 1fr; }
+  .costo b { text-align: left; }
+}
+</style>
+
+<style>
+/* Lo propio del mapa: colores por parte, carriles, fases y fichas. */
+:root {
+  --taller-fondo: var(--superficie); --taller-texto: var(--texto-2);
+  --comun-fondo: var(--correcto-fondo); --comun-texto: var(--correcto);
+  --web-fondo: var(--boton-2); --web-texto: var(--boton-2-texto);
+  --movil-fondo: var(--tarjeta); --movil-texto: var(--ambar-texto); --movil-borde: var(--ambar);
+  --back-fondo: var(--cobalto); --back-texto: var(--blanco);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]):not([data-theme="light"]) { --back-fondo: var(--borde-fuerte); --back-texto: var(--tinta); }
+}
+:root[data-theme="dark"], [data-tema="oscuro"] { --back-fondo: var(--borde-fuerte); --back-texto: var(--tinta); }
+
+.revision { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.rev { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 14px; display: grid; gap: 8px; align-content: start; }
+.rev b { font-size: 1.02rem; }
+.rev .chip { justify-self: start; }
+.rev p { margin: 0; color: var(--texto-2); font-size: .92rem; }
+.rev i { font-style: normal; font: 400 .74rem/1.4 var(--mono); color: var(--texto-3); border-top: 1px dashed var(--borde); padding-top: 6px; }
+
+.carriles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.carril { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; box-shadow: var(--sombra); }
+.carril h3 { padding: 12px 14px 4px; display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.carril .punto { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.carril .def { margin: 0; padding: 0 14px 10px; color: var(--texto-3); font-size: .84rem; border-bottom: 1px solid var(--borde); }
+.carril ul { list-style: none; margin: 0; padding: 4px 0; }
+.carril li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 8px 14px; border-bottom: 1px dashed var(--borde); }
+.carril li:last-child { border-bottom: 0; }
+.carril li b { font-size: .93rem; }
+.carril li span { grid-column: 1; color: var(--texto-2); font-size: .82rem; line-height: 1.35; }
+.carril li em { grid-column: 2; grid-row: 1 / span 2; align-self: start; font: 700 .7rem/1 var(--mono); font-style: normal; padding: 4px 6px; border-radius: 6px; background: var(--superficie); color: var(--texto-2); }
+.c-taller .punto { background: var(--taller-texto); }
+.c-comun .punto { background: var(--comun-texto); }
+.c-web .punto { background: var(--web-texto); }
+.c-movil .punto { background: var(--movil-borde); }
+.c-back .punto { background: var(--back-fondo); border: 1px solid var(--back-texto); }
+.c-taller h3 { background: var(--taller-fondo); }
+.c-comun h3 { background: var(--comun-fondo); color: var(--comun-texto); }
+.c-web h3 { background: var(--web-fondo); color: var(--web-texto); }
+.c-movil h3 { color: var(--movil-texto); box-shadow: inset 0 3px 0 var(--movil-borde); }
+.c-back h3 { background: var(--back-fondo); color: var(--back-texto); }
+.c-taller .def, .c-comun .def, .c-web .def, .c-back .def { padding-top: 0; }
+.c-taller h3, .c-comun h3, .c-web h3, .c-back h3, .c-movil h3 { margin: 0; padding-bottom: 8px; }
+.carril .def { padding-top: 8px; }
+
+.fases { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 14px; }
+.fases::before { content: ""; position: absolute; left: 27px; top: 8px; bottom: 8px; width: 2px; background: var(--borde-fuerte); }
+.fase { display: grid; grid-template-columns: 56px 1fr; gap: 14px; position: relative; }
+.nodo { width: 56px; min-height: 56px; border-radius: 16px; background: var(--paso-fondo); color: var(--blanco); display: grid; place-items: center; text-align: center; font: 700 .95rem/1.15 var(--mono); position: relative; z-index: 1; padding: 6px 0; }
+.fase.doble .nodo { background: var(--ambar); color: var(--cobalto); }
+.cuerpo { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.cuerpo h3 { font-size: 1.1rem; }
+.cuerpo .meta { margin: 0; color: var(--texto-2); font-size: .95rem; }
+.cuerpo .listo { margin: 0; font-size: .9rem; color: var(--texto-2); border-top: 1px dashed var(--borde); padding-top: 8px; }
+.cuerpo .listo b { color: var(--tinta); }
+.paralelo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
+.etiqueta-par { font: 700 .7rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ambar-texto); }
+.fichas { display: flex; flex-wrap: wrap; gap: 6px; }
+.f { display: inline-block; padding: 4px 9px; border-radius: 999px; font: 600 .8rem/1.3 var(--fuente); border: 1px solid transparent; }
+.f.t { background: var(--taller-fondo); color: var(--taller-texto); border-color: var(--borde); }
+.f.c { background: var(--comun-fondo); color: var(--comun-texto); }
+.f.w { background: var(--web-fondo); color: var(--web-texto); }
+.f.m { background: var(--movil-fondo); color: var(--movil-texto); border-color: var(--movil-borde); }
+.f.b { background: var(--back-fondo); color: var(--back-texto); }
+.leyenda-fichas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-left: 70px; }
+
+@media (max-width: 1100px) { .carriles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .carriles { grid-template-columns: 1fr; }
+  .paralelo { grid-template-columns: 1fr; }
+  .fase { grid-template-columns: 44px 1fr; gap: 10px; }
+  .nodo { width: 44px; min-height: 44px; border-radius: 12px; font-size: .8rem; }
+  .fases::before { left: 21px; }
+  .leyenda-fichas { padding-left: 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="franja">
+  <div class="envoltura">
+    <div class="marca">Codd<b>v</b>isor</div>
+    <h1>Mapa del stack</h1>
+    <p>Cada herramienta del proyecto: para qué sirve, en qué parte vive y en qué momento entra. Incluye la revisión de la tabla de 16 tecnologías.</p>
+    <div class="fecha">1-dic-2026 &nbsp;|&nbsp; Completa la página «Stack desde cero»</div>
+  </div>
+</header>
+
+<main class="envoltura">
+
+<section>
+  <span class="etiqueta-seccion">En una frase</span>
+  <div class="veredicto">
+    La tabla acierta en lo que pide. <strong>Nueve de sus dieciséis herramientas ya estaban</strong> en el stack y cinco se suman. Una se cambia por algo mejor para el dinero y otra conviene dejarla para más adelante.
+  </div>
+  <div class="cifras">
+    <div class="cifra"><span class="n">9</span><span class="t">ya estaban en el stack</span></div>
+    <div class="cifra"><span class="n">5</span><span class="t">se suman</span></div>
+    <div class="cifra ambar"><span class="n">1</span><span class="t">se reemplaza: decimal.js por dinero.js</span></div>
+    <div class="cifra"><span class="n">1</span><span class="t">espera: Storybook</span></div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">La tabla, revisada</span>
+  <h2>Las 16 herramientas, una por una</h2>
+  <p class="lead">Al lado de cada una, la prioridad que propone la tabla y la que propone esta revisión.</p>
+  <div class="revision">
+    <div class="rev"><b>Zod</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>Revisa que los datos tengan la forma correcta, en la pantalla y en el servidor.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>pnpm Workspaces</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>Mejora: que espere 7 días antes de instalar una versión nueva.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>Turborepo</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>Corre solo lo que cambió y recuerda lo ya hecho.</p><i>Tabla: Media. Aquí: Media</i></div>
+    <div class="rev"><b>React Native con Expo</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>La app de Android e iPhone. Es parte del producto desde el inicio.</p><i>Tabla: Alta si es parte del MVP. Aquí: Alta</i></div>
+    <div class="rev"><b>TanStack Router</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>Las direcciones de cada pantalla web, con tipos.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>TanStack Table</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>Las tablas del contador. Va en su versión 9.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>TanStack Virtual</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>Miles de filas en la web sin trabarse. En la app lo hace FlashList.</p><i>Tabla: Media. Aquí: Media</i></div>
+    <div class="rev"><b>Vitest</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>No es una alternativa: es la herramienta de pruebas por omisión. En la app, jest-expo.</p><i>Tabla: alternativa. Aquí: Alta</i></div>
+    <div class="rev"><b>Sentry</b><span class="chip queda"><span class="s">✓</span>Ya estaba</span><p>Avisa cuando algo falla en la web, la app o el servidor.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>OpenAPI</b><span class="chip condicion"><span class="s">+</span>Se suma, ajustada</span><p>Con Zod y Hono: documento, validación y cliente tipado de una sola vez, sin generar código.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>Testcontainers</b><span class="chip condicion"><span class="s">+</span>Se suma</span><p>Prueba el servidor contra un PostgreSQL de verdad.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>GitHub Actions</b><span class="chip condicion"><span class="s">+</span>Se suma</span><p>Revisa cada cambio y despliega. La app de iPhone se compila con EAS.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>Biome</b><span class="chip condicion"><span class="s">+</span>Se suma</span><p>Formato y estilo en una herramienta. Encaja mejor con TypeScript 7.</p><i>Tabla: Alta. Aquí: Alta</i></div>
+    <div class="rev"><b>OpenTelemetry</b><span class="chip condicion"><span class="s">+</span>Se suma, después</span><p>Primero por dentro de Sentry. Se abre cuando haya varios servicios.</p><i>Tabla: Media. Aquí: Media</i></div>
+    <div class="rev"><b>decimal.js</b><span class="chip cambia"><span class="s">↻</span>Se reemplaza</span><p>Por dinero.js 2: hecho para dinero, en céntimos enteros, y cinco veces más liviano.</p><i>Tabla: Alta. Aquí: Alta, con dinero.js</i></div>
+    <div class="rev"><b>Storybook</b><span class="chip espera"><span class="s">‖</span>Espera</span><p>Sirve cuando el diseño crezca o entre otra persona. Su versión 11 salió el 1-dic-2026.</p><i>Tabla: Media. Aquí: Baja al inicio</i></div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Dónde vive cada herramienta</span>
+  <h2>El mapa, por partes</h2>
+  <p class="lead">El front es lo que ve la persona: la web y la app. El back es el servidor. El taller es cómo se construye y se cuida el código. La etiqueta F dice en qué fase entra cada una.</p>
+  <div class="carriles">
+    <div class="carril c-taller">
+      <h3><span class="punto"></span>Taller</h3>
+      <p class="def">Cómo se construye, se prueba y se entrega</p>
+      <ul>
+        <li><b>TypeScript 7</b><span>El lenguaje de todo; revisa tipos 10 veces más rápido</span><em>F0</em></li>
+        <li><b>pnpm</b><span>Instala paquetes y espera 7 días ante versiones nuevas</span><em>F0</em></li>
+        <li><b>Turborepo</b><span>Corre solo lo que cambió</span><em>F0</em></li>
+        <li><b>Biome</b><span>Formato y estilo del código</span><em>F0</em></li>
+        <li><b>Vitest</b><span>Pruebas del núcleo, el servidor y la web</span><em>F0</em></li>
+        <li><b>GitHub Actions</b><span>Revisa cada cambio y despliega</span><em>F0</em></li>
+        <li><b>Dependabot o Renovate</b><span>Propone actualizaciones, con la misma espera</span><em>F0</em></li>
+        <li><b>Docker</b><span>El servidor empaquetado, igual en todas partes</span><em>F0</em></li>
+        <li><b>Testcontainers y PGlite</b><span>Pruebas con PostgreSQL de verdad y en memoria</span><em>F2</em></li>
+        <li><b>jest-expo</b><span>Pruebas de los componentes de la app</span><em>F4</em></li>
+        <li><b>Maestro</b><span>Flujos completos en el teléfono</span><em>F4</em></li>
+        <li><b>EAS Build</b><span>Compila la app sin comprar una Mac</span><em>F4</em></li>
+        <li><b>Playwright</b><span>Flujos completos en la web</span><em>F5</em></li>
+        <li><b>Storybook y Knip</b><span>Catálogo de componentes; código que nadie usa</span><em>F6</em></li>
+      </ul>
+    </div>
+    <div class="carril c-comun">
+      <h3><span class="punto"></span>Compartido</h3>
+      <p class="def">Se escribe una vez y lo usan la web, la app y a veces el servidor</p>
+      <ul>
+        <li><b>Zod</b><span>La forma correcta de cada dato</span><em>F1</em></li>
+        <li><b>dinero.js</b><span>Cuentas de dinero sin perder céntimos</span><em>F1</em></li>
+        <li><b>Reglas del negocio</b><span>Precios, IGV, stock por talla y color, ventas</span><em>F1</em></li>
+        <li><b>Textos y marca</b><span>Las palabras y los colores, en un solo lugar</span><em>F1</em></li>
+        <li><b>Drizzle ORM</b><span>Consultas a SQLite en el teléfono y a PostgreSQL</span><em>F2</em></li>
+        <li><b>Cliente de Hono</b><span>Habla con el servidor con tipos</span><em>F2</em></li>
+        <li><b>Sentry</b><span>Avisa cuando algo falla, en las tres partes</span><em>F2</em></li>
+        <li><b>PowerSync</b><span>Baja los datos de cada negocio sin perder cambios</span><em>F3</em></li>
+        <li><b>React 19</b><span>Arma las pantallas de la web y de la app</span><em>F4</em></li>
+        <li><b>TanStack Query</b><span>Pide datos al servidor y los recuerda</span><em>F4</em></li>
+        <li><b>React Hook Form</b><span>Formularios</span><em>F4</em></li>
+        <li><b>Zustand</b><span>Lo que vive solo en la pantalla, como el carrito</span><em>F4</em></li>
+      </ul>
+    </div>
+    <div class="carril c-web">
+      <h3><span class="punto"></span>Front web</h3>
+      <p class="def">La oficina en la computadora</p>
+      <ul>
+        <li><b>React con Vite</b><span>La web, rápida de armar</span><em>F5</em></li>
+        <li><b>TanStack Router</b><span>Las direcciones de cada pantalla</span><em>F5</em></li>
+        <li><b>TanStack Table</b><span>Tablas con filtros y acciones en lote</span><em>F5</em></li>
+        <li><b>TanStack Virtual</b><span>Miles de filas sin trabarse</span><em>F5</em></li>
+        <li><b>shadcn/ui con Tailwind 4</b><span>Botones, formularios y diálogos con la marca</span><em>F5</em></li>
+        <li><b>Cloudflare</b><span>Entrega la web por un enlace</span><em>F5</em></li>
+      </ul>
+    </div>
+    <div class="carril c-movil">
+      <h3><span class="punto"></span>Front móvil</h3>
+      <p class="def">La app en Android e iPhone, con la caja</p>
+      <ul>
+        <li><b>Expo (React Native)</b><span>Una app para Android e iPhone</span><em>F4</em></li>
+        <li><b>SQLite nativo</b><span>La base dentro del teléfono: vende sin red</span><em>F3</em></li>
+        <li><b>Expo Router</b><span>Navegar entre pantallas</span><em>F4</em></li>
+        <li><b>React Native Reusables y Uniwind</b><span>Los mismos componentes y colores que la web</span><em>F4</em></li>
+        <li><b>FlashList</b><span>Listas largas y fluidas</span><em>F4</em></li>
+        <li><b>Cámara</b><span>Escanear códigos de barras</span><em>F4</em></li>
+        <li><b>Impresión Bluetooth</b><span>Tiqueteras; en iPhone, solo BLE</span><em>F4</em></li>
+        <li><b>Huella o Face ID</b><span>Entrar y cambiar de vendedor</span><em>F4</em></li>
+        <li><b>PDF y compartir</b><span>El comprobante por WhatsApp, con el archivo</span><em>F4</em></li>
+        <li><b>Notificaciones</b><span>Avisos aunque la app esté cerrada</span><em>F6</em></li>
+        <li><b>Fotos</b><span>Facturas de compra con una foto</span><em>F6</em></li>
+        <li><b>EAS Update</b><span>Corregir sin esperar a la tienda</span><em>F6</em></li>
+      </ul>
+    </div>
+    <div class="carril c-back">
+      <h3><span class="punto"></span>Back</h3>
+      <p class="def">El servidor y la base, en São Paulo</p>
+      <ul>
+        <li><b>Node.js 24</b><span>Corre el servidor</span><em>F2</em></li>
+        <li><b>Hono</b><span>Recibe los pedidos de la web y la app</span><em>F2</em></li>
+        <li><b>OpenAPI con Zod y Scalar</b><span>Documenta la API sin escribirla dos veces</span><em>F2</em></li>
+        <li><b>Better Auth</b><span>Cuentas, negocios, segundo paso, Google y Apple</span><em>F2</em></li>
+        <li><b>PostgreSQL 17</b><span>La base de datos de todos los negocios</span><em>F2</em></li>
+        <li><b>Seguridad por fila</b><span>Un negocio nunca ve datos de otro</span><em>F2</em></li>
+        <li><b>Migraciones con Drizzle</b><span>Cada cambio de la base, con historial</span><em>F2</em></li>
+        <li><b>pg-boss</b><span>Trabajos en cola: SUNAT, WhatsApp, avisos</span><em>F2</em></li>
+        <li><b>Fly.io</b><span>Donde vive el servidor</span><em>F2</em></li>
+        <li><b>PowerSync, el servicio</b><span>Reparte los cambios a cada teléfono</span><em>F3</em></li>
+        <li><b>OpenTelemetry</b><span>Sigue un pedido de punta a punta</span><em>F6</em></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">El orden</span>
+  <h2>Qué entra en cada fase</h2>
+  <p class="lead">Cada fase se cierra cuando cumple su prueba, no en una fecha. La app y la web avanzan en paralelo sobre el mismo núcleo.</p>
+  <ol class="fases">
+    <li class="fase">
+      <div class="nodo">F0</div>
+      <div class="cuerpo">
+        <h3>Cimientos</h3>
+        <p class="meta">El repositorio, la calidad y la entrega, antes de la primera pantalla. Fuera del código: pedir el D-U-N-S y abrir las cuentas de Apple y Google.</p>
+        <div class="fichas"><span class="f t">TypeScript 7</span><span class="f t">pnpm</span><span class="f t">Turborepo</span><span class="f t">Biome</span><span class="f t">Vitest</span><span class="f t">GitHub Actions</span><span class="f t">Dependabot o Renovate</span><span class="f t">Docker</span></div>
+        <p class="listo"><b>Listo cuando:</b> un cambio de prueba pasa formato, tipos y pruebas solo, en GitHub.</p>
+      </div>
+    </li>
+    <li class="fase">
+      <div class="nodo">F1</div>
+      <div class="cuerpo">
+        <h3>El núcleo del negocio</h3>
+        <p class="meta">Las reglas que no dependen de ninguna pantalla.</p>
+        <div class="fichas"><span class="f c">Zod</span><span class="f c">dinero.js</span><span class="f c">Reglas del negocio</span><span class="f c">Textos y marca</span></div>
+        <p class="listo"><b>Listo cuando:</b> precios, IGV, cuotas y detracción pasan sus casos de prueba, revisados por un contador.</p>
+      </div>
+    </li>
+    <li class="fase">
+      <div class="nodo">F2</div>
+      <div class="cuerpo">
+        <h3>Servidor y datos</h3>
+        <p class="meta">La base, la entrada y la API, ya en São Paulo.</p>
+        <div class="fichas"><span class="f b">Node.js</span><span class="f b">Hono</span><span class="f b">OpenAPI y Scalar</span><span class="f b">Better Auth</span><span class="f b">PostgreSQL 17</span><span class="f b">Seguridad por fila</span><span class="f b">pg-boss</span><span class="f b">Fly.io</span><span class="f c">Drizzle</span><span class="f c">Cliente de Hono</span><span class="f c">Sentry</span><span class="f t">Testcontainers y PGlite</span></div>
+        <p class="listo"><b>Listo cuando:</b> dos negocios de prueba no se ven entre sí, probado contra PostgreSQL de verdad.</p>
+      </div>
+    </li>
+    <li class="fase">
+      <div class="nodo">F3</div>
+      <div class="cuerpo">
+        <h3>Sincronización</h3>
+        <p class="meta">Que el teléfono trabaje sin red y nada se pierda al volver.</p>
+        <div class="fichas"><span class="f b">PowerSync, el servicio</span><span class="f c">PowerSync, el cliente</span><span class="f m">SQLite nativo</span></div>
+        <p class="listo"><b>Listo cuando:</b> 72 horas sin red, sin una venta perdida ni duplicada.</p>
+      </div>
+    </li>
+    <li class="fase doble">
+      <div class="nodo">F4<br>F5</div>
+      <div class="paralelo">
+        <div class="cuerpo">
+          <span class="etiqueta-par">En paralelo</span>
+          <h3>F4: la app, empezando por la caja</h3>
+          <div class="fichas"><span class="f m">Expo</span><span class="f m">Expo Router</span><span class="f m">Reusables y Uniwind</span><span class="f m">FlashList</span><span class="f m">Cámara</span><span class="f m">Impresión Bluetooth</span><span class="f m">Huella o Face ID</span><span class="f m">PDF y compartir</span><span class="f c">React 19</span><span class="f c">TanStack Query</span><span class="f c">React Hook Form</span><span class="f c">Zustand</span><span class="f t">EAS Build</span><span class="f t">jest-expo</span><span class="f t">Maestro</span></div>
+          <p class="listo"><b>Listo cuando:</b> una venta simple toma 10 segundos y 3 toques en un Galaxy A16 y en un iPhone.</p>
+        </div>
+        <div class="cuerpo">
+          <span class="etiqueta-par">En paralelo</span>
+          <h3>F5: la web de la oficina</h3>
+          <div class="fichas"><span class="f w">React con Vite</span><span class="f w">TanStack Router</span><span class="f w">TanStack Table</span><span class="f w">TanStack Virtual</span><span class="f w">shadcn/ui y Tailwind</span><span class="f w">Cloudflare</span><span class="f t">Playwright</span></div>
+          <p class="listo"><b>Listo cuando:</b> cada función está en la web y en la app. Una función no se da por terminada en una sola.</p>
+        </div>
+      </div>
+    </li>
+    <li class="fase">
+      <div class="nodo">F6</div>
+      <div class="cuerpo">
+        <h3>Publicar y crecer</h3>
+        <p class="meta">Las tiendas, lo que la app agrega y la operación con más clientes.</p>
+        <div class="fichas"><span class="f m">Notificaciones</span><span class="f m">Fotos</span><span class="f m">EAS Update</span><span class="f t">EAS Submit</span><span class="f b">OpenTelemetry</span><span class="f t">Storybook</span><span class="f t">Knip</span></div>
+        <p class="listo"><b>Listo cuando:</b> la app está publicada en Google Play y en App Store.</p>
+      </div>
+    </li>
+  </ol>
+  <div class="leyenda-fichas">
+    <span class="f t">Taller</span><span class="f c">Compartido</span><span class="f w">Front web</span><span class="f m">Front móvil</span><span class="f b">Back</span>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Lo que cambia frente a la tabla</span>
+  <h2>Cuatro ajustes, con su prueba</h2>
+  <div class="rejilla">
+    <article class="tarjeta">
+      <header><h3>dinero.js en vez de decimal.js</h3><span class="chip cambia"><span class="s">↻</span>Reemplazo</span></header>
+      <p class="por">Con números comunes, S/ 100 en tres cuotas suman 99.99. Con dinero.js: 33.34 + 33.33 + 33.33. Pesa 2.2 KiB frente a 12.7 de decimal.js.</p>
+      <p class="por"><b>Trampa medida:</b> su reparto da IGV 9.13 sobre S/ 59.90; lo correcto es 9.14. Los impuestos se redondean de forma explícita.</p>
+      <div class="ev">Medido: bench/herramientas/dinero.mjs</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>OpenAPI sin generar código</h3><span class="chip condicion"><span class="s">+</span>Ajuste</span></header>
+      <p class="por">Una ruta definida con Zod da el documento OpenAPI, rechaza una venta sin líneas y entrega el cliente tipado. Si el tipo no coincide, TypeScript avisa.</p>
+      <div class="ev">Medido con TypeScript 7.0.2: bench/herramientas/openapi-rpc.ts</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Vitest, y jest-expo en la app</h3><span class="chip condicion"><span class="s">+</span>Ajuste</span></header>
+      <p class="por">Vitest para el núcleo, el servidor y la web. Para los componentes de la app, jest-expo, que es lo que documenta Expo; Vitest en React Native sigue en beta.</p>
+      <div class="ev">Extracto: documentación de Expo y vitest-native</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Biome, con TypeScript 7</h3><span class="chip queda"><span class="s">✓</span>Refuerzo</span></header>
+      <p class="por">TypeScript 7 salió el 8-jul-2026 y revisa tipos unas 10 veces más rápido. Al salir, ESLint no lo admitía; Biome no depende de eso.</p>
+      <div class="ev">Leído en npm: typescript 7.0.2; extracto: Microsoft</div>
+    </article>
+  </div>
+</section>
+
+<footer>
+  <p><b>De dónde sale cada dato.</b> Versiones, fechas y licencias leídas en el registro de npm el 1-dic-2026. Mediciones en <code>bench/herramientas/</code>, con resultados en <code>bench/resultados/dinero.json</code> y <code>openapi-rpc.txt</code>. El análisis completo, con cada fuente, está en <code>arquitectura/research_notes/herramientas-adicionales-2026-12-01.md</code>.</p>
+  <p>Fuentes principales, vistas en extractos de búsqueda: <a href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/">TypeScript 7.0</a>, <a href="https://oxc.rs/blog/2026-07-22-type-aware-linting-stable">Oxlint con tipos</a>, <a href="https://docs.expo.dev/develop/unit-testing/">pruebas en Expo</a>, <a href="https://docs.expo.dev/guides/monorepos/">Expo en monorepos</a>, <a href="https://pnpm.io/supply-chain-security">pnpm y la espera de versiones</a>, <a href="https://hono.dev/examples/scalar">Hono con Scalar</a>, <a href="https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/opentelemetry/">Sentry y OpenTelemetry</a>, <a href="https://testcontainers.com/guides/getting-started-with-testcontainers-for-nodejs/">Testcontainers</a>, <a href="https://resources.github.com/actions/2026-pricing-changes-for-github-actions/">precios de GitHub Actions</a>, <a href="https://v2.dinerojs.com/docs/getting-started/upgrade-guide">dinero.js 2</a>.</p>
+</footer>
+
+</main>
+
+</body>
+</html>

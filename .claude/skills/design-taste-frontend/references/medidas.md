@@ -4,9 +4,8 @@ Los valores concretos que usó la versión que ganó la prueba del 2-dic-2026. S
 una **propuesta**: entran a `paquetes/tokens` (formato DTCG, tres niveles) y a
 `ui-recetas` por la skill `sistema-de-diseno`, nunca pegados como CSS.
 
-Las notas de investigación y las variantes de la prueba que se citan aquí
-(`arquitectura/research_notes/` y `bench/`) están en la rama
-`claude/brave-bohr-bha9ff` hasta que entren a `main` en su propia solicitud.
+Las notas de investigación que se citan aquí están en
+`arquitectura/research_notes/`, y las variantes de la prueba en `bench/`.
 
 ## Cómo leer las tablas
 

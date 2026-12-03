@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja: MARCO</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 0; }
+  .caja { display: grid; grid-template-columns: 1fr 320px; gap: 12px; padding: 12px; }
+  input { font: inherit; padding: 10px; width: 100%; box-sizing: border-box; }
+  .lista { height: 576px; overflow-y: auto; position: relative; border: 1px solid #ccc; margin-top: 8px; }
+  .fila { position: absolute; left: 0; right: 0; height: 48px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border-bottom: 1px solid #eee; cursor: pointer; }
+  table { border-collapse: collapse; margin-top: 8px; }
+  td, th { border: 1px solid #ddd; padding: 0; }
+  td button { width: 64px; height: 48px; font: inherit; }
+  .linea { display: flex; justify-content: space-between; padding: 6px 0; }
+</style>
+<div id="app"></div>
+<script src="./medir.js"></script>
+<script type="module" src="./app.js"></script>
+</html>

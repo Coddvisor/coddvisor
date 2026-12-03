@@ -1,0 +1,616 @@
+<!doctype html>
+<!--
+  BRIEF DE RESTRICCIONES (Workflow B de la skill refactoring-ui, pasos 1 a 6)
+  Pantalla: inicio del sistema web (1280 x 800; bien de 1024 a 1440).
+  Es una lista de tareas, no un tablero: sin gráficos.
+
+  Paso 0. HTML plano, sin Tailwind ni librería de componentes, sin tokens previos.
+  Modo oscuro: sí (prefers-color-scheme). CSS moderno permitido (grid, :has).
+
+  1. Función primero (§1.1): decidir qué hacer hoy y hacerlo con un clic.
+  3. Jerarquía (§2.1, §2.8):
+     Primario   : acción «Vender» (ÚNICO botón relleno de la pantalla).
+     Secundario : las otras tres acciones grandes; las tres cifras en palabras
+                  (el dato fuerte, la etiqueta débil, §2.5.3); la lista «Para hoy»
+                  con su importe y su botón (con borde).
+     Terciario  : lo que vendió hoy y lo que se acaba (columna lateral sin fondo
+                  propio, para que no compita, §2.4.a); menú; buscar; «Crear».
+     Acciones   : 1 primaria; secundarias con borde (otras acciones, botón de
+                  cada pendiente, Crear); terciarias como enlace (menú).
+  4. Espacio (§3.2, §3.6): escala 4/8/12/16/24/32/48. Dentro de un bloque 4 a 8,
+     entre filas 16, entre secciones 32. Afuera siempre > adentro.
+  5. Texto: 14 / 16 / 18 / 20 / 30. Dos pesos: 400 y 600. Importes con números
+     tabulares y alineados a la derecha (§4.7.2). Medida de párrafo <= 65ch.
+  6. Color después: verde solo en la acción primaria y en lo activo del menú;
+     urgencia con ícono + texto + color (§5.7): rojo «Venció ayer», ámbar
+     «Vence mañana», azul «Se guardaron sin internet».
+     Profundidad: tarjetas blancas sobre fondo gris claro, sin borde (§8.5.2);
+     sombra nivel 1 solo en botones (§6.2.1).
+  Valores: ver :root. Ningún componente usa un hex: solo variables semánticas.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Coddvisor | Inicio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* ===== Primitivos de color: generate_palette.py (§5.3.3, §5.4, §5.4.2) ===== */
+  --color-white: #ffffff;
+  --color-primary-50: #f6fffe;  --color-primary-100: #ebfffd; --color-primary-200: #a7f4ec;
+  --color-primary-300: #6ddeca; --color-primary-400: #37c5a1; --color-primary-500: #1f8e69;
+  --color-primary-600: #187c51; --color-primary-700: #11693b; --color-primary-800: #0a562a;
+  --color-primary-900: #05431f; --color-primary-950: #002710;
+  --color-neutral-50: #f7fcfe;  --color-neutral-100: #f0f6fa; --color-neutral-200: #cedae1;
+  --color-neutral-300: #afbdc6; --color-neutral-400: #8f9caa; --color-neutral-500: #707a8f;
+  --color-neutral-600: #5b6377; --color-neutral-700: #464c5f; --color-neutral-800: #323548;
+  --color-neutral-900: #1d1f2f; --color-neutral-950: #0e0f1c;
+  --color-danger-100: #ffebf1;  --color-danger-200: #ffadc7;  --color-danger-300: #f27da2;
+  --color-danger-400: #e34f79;  --color-danger-500: #ce2732;  --color-danger-600: #b01c24;
+  --color-danger-700: #921217;  --color-danger-800: #72080c;  --color-danger-900: #520002;
+  --color-warning-100: #fffdeb; --color-warning-200: #fff5ad; --color-warning-300: #ffe370;
+  --color-warning-400: #fbc437; --color-warning-500: #e9980c; --color-warning-600: #c86b04;
+  --color-warning-700: #a34500; --color-warning-800: #7a2f00; --color-warning-900: #521f00;
+  --color-info-100: #ebf9ff;    --color-info-200: #abe7ff;    --color-info-300: #78cff2;
+  --color-info-400: #48a3e2;    --color-info-500: #2370c7;    --color-info-600: #1952ab;
+  --color-info-700: #10378f;    --color-info-800: #072071;    --color-info-900: #001252;
+
+  /* ===== Letra (§4.1.1d, §2.2.b, §4.5, §4.8) ===== */
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --text-xs: 12px; --text-sm: 14px; --text-base: 16px; --text-lg: 18px; --text-xl: 20px;
+  --text-2xl: 24px; --text-3xl: 30px; --text-4xl: 36px; --text-5xl: 48px;
+  --weight-normal: 400; --weight-strong: 600;
+  --leading-none: 1; --leading-tight: 1.25; --leading-normal: 1.5;
+  --tracking-tight: -0.02em; --tracking-wide: 0.06em;
+  --measure: 65ch;
+
+  /* ===== Espacio (§3.2.2) ===== */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --space-8: 32px; --space-12: 48px; --space-16: 64px; --space-24: 96px;
+
+  /* ===== Tamaños (alto y ancho, §1.5.3, §3.4.1) ===== */
+  --size-icon-sm: 16px; --size-icon: 20px; --size-icon-lg: 24px;
+  --size-target-min: 24px; --size-control-sm: 32px; --size-control: 40px; --size-touch: 44px;
+  --size-touch-lg: 48px; --size-cta: 64px;
+  --size-sidebar: 240px; --size-rail: 72px; --size-aside: 280px;
+  --size-content: 1120px; --size-search: 480px;
+
+  /* ===== Radio (§1.4.3: pequeño, el mismo en todo) ===== */
+  --radius-sm: 4px; --radius: 8px; --radius-full: 9999px;
+
+  /* ===== Grosor de borde (§1.5.3, §2.7.2) ===== */
+  --border-1: 1px; --border-2: 2px; --border-4: 4px;
+  --focus-offset: 2px; --underline-offset: 3px; /* separación del anillo de foco y del subrayado */
+
+  /* ===== Elevación: cinco niveles del libro (§6.2.1) ===== */
+  --shadow-1: 0 1px 3px hsla(0, 0%, 0%, .2);
+  --shadow-2: 0 4px 6px hsla(0, 0%, 0%, .2);
+  --shadow-3: 0 5px 15px hsla(0, 0%, 0%, .2);
+  --shadow-4: 0 10px 24px hsla(0, 0%, 0%, .2);
+  --shadow-5: 0 15px 35px hsla(0, 0%, 0%, .2);
+  --shadow-inner: inset 0 2px 4px hsla(0, 0%, 0%, .06);
+
+  /* ===== Opacidad y movimiento (§1.5.3; movimiento: fuera del libro) ===== */
+  --opacity-disabled: .5;
+  --duration-fast: 150ms;
+
+  /* ===== Semánticos: los componentes solo usan estos (cap. 15) ===== */
+  --color-surface: var(--color-neutral-100);
+  --color-surface-raised: var(--color-white);
+  --color-surface-sunken: var(--color-neutral-50);
+  --color-text: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-700);
+  --color-text-muted: var(--color-neutral-600);
+  --color-icon: var(--color-neutral-500);
+  --color-border: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-400);
+  --color-action: var(--color-primary-600);
+  --color-action-hover: var(--color-primary-700);
+  --color-action-text: var(--color-white);
+  --color-action-highlight: var(--color-primary-500);
+  --color-action-subtle: var(--color-primary-100);
+  --color-action-subtle-text: var(--color-primary-800);
+  --color-link: var(--color-primary-700);
+  --color-focus: var(--color-info-500);
+  --color-hover: var(--color-neutral-50);
+  --color-success-text: var(--color-primary-700);
+  --color-success-icon: var(--color-primary-600);
+  --color-info-text: var(--color-info-600);
+  --color-info-icon: var(--color-info-500);
+  --color-warning-text: var(--color-warning-700);
+  --color-warning-icon: var(--color-warning-600);
+  --color-danger-text: var(--color-danger-600);
+  --color-danger-icon: var(--color-danger-500);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: var(--color-neutral-950);
+    --color-surface-raised: var(--color-neutral-900);
+    --color-surface-sunken: var(--color-neutral-950);
+    --color-text: var(--color-neutral-100);
+    --color-text-secondary: var(--color-neutral-300);
+    --color-text-muted: var(--color-neutral-400);
+    --color-icon: var(--color-neutral-500); /* más suave que el texto tenue (§2.7.1) */
+    --color-border: var(--color-neutral-800);
+    --color-border-strong: var(--color-neutral-600);
+    --color-action: var(--color-primary-400);
+    --color-action-hover: var(--color-primary-300);
+    --color-action-text: var(--color-primary-950);
+    --color-action-highlight: var(--color-primary-300);
+    --color-action-subtle: var(--color-primary-950);
+    --color-action-subtle-text: var(--color-primary-200);
+    --color-link: var(--color-primary-300);
+    --color-focus: var(--color-info-300);
+    --color-hover: var(--color-neutral-800);
+    --color-success-text: var(--color-primary-300);
+    --color-success-icon: var(--color-primary-400);
+    --color-info-text: var(--color-info-300);
+    --color-info-icon: var(--color-info-400);
+    --color-warning-text: var(--color-warning-300);
+    --color-warning-icon: var(--color-warning-400);
+    --color-danger-text: var(--color-danger-300);
+    --color-danger-icon: var(--color-danger-400);
+  }
+}
+
+/* ===== Base ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  font-weight: var(--weight-normal);
+  color: var(--color-text);
+  background: var(--color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.icono {
+  width: var(--size-icon); height: var(--size-icon);
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+}
+.icono--sm { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.icono--lg { width: var(--size-icon-lg); height: var(--size-icon-lg); }
+:focus-visible { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.cifra { font-variant-numeric: tabular-nums; }
+.oculto {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ===== Marco: menú lateral de ancho fijo + contenido (§3.4.1) ===== */
+.marco { display: grid; grid-template-columns: var(--size-sidebar) minmax(0, 1fr); min-height: 100vh; }
+.lateral {
+  position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; gap: var(--space-6);
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  /* Sin fondo propio: el menú no compite con el contenido (§2.4.a) */
+}
+.marca { display: flex; flex-direction: column; padding: 0 var(--space-3); }
+.marca__nombre { font-size: var(--text-xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+.marca__negocio { font-size: var(--text-sm); color: var(--color-text-muted); line-height: var(--leading-tight); }
+.menu { display: flex; flex-direction: column; gap: var(--space-1); }
+.menu__item {
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  font-size: var(--text-base); line-height: var(--leading-tight);
+  color: var(--color-text-muted);           /* inactivos más suaves (§2.4) */
+  border-left: var(--border-4) solid transparent;
+  transition: background-color var(--duration-fast);
+}
+.menu__item .icono { color: var(--color-icon); }
+.menu__item:hover { background: var(--color-hover); color: var(--color-text); }
+.menu__item--activo {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+  border-left-color: var(--color-action);  /* borde de acento (§8.2) */
+}
+.menu__item--activo .icono { color: var(--color-action); }
+.lateral__abajo { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-4); }
+.usuario { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-3); }
+.usuario__iniciales {
+  display: flex; align-items: center; justify-content: center;
+  width: var(--size-control-sm); height: var(--size-control-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-action-subtle); color: var(--color-action-subtle-text);
+  font-size: var(--text-sm); font-weight: var(--weight-strong);
+}
+.usuario__nombre { font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+/* Barra superior: buscar siempre a la mano + Crear */
+.principal { min-width: 0; display: flex; flex-direction: column; }
+.barra {
+  display: flex; align-items: center; gap: var(--space-4);
+  width: 100%; max-width: calc(var(--size-content) + 2 * var(--space-8));
+  padding: var(--space-4) var(--space-8);
+}
+.buscador {
+  flex: 1; max-width: var(--size-search);
+  display: flex; align-items: center; gap: var(--space-2);
+  height: var(--size-control);
+  padding: 0 var(--space-3);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-inner);           /* hundido (§6.1.3) */
+  color: var(--color-icon);
+}
+.buscador input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: var(--text-sm); color: var(--color-text); }
+.buscador input::placeholder { color: var(--color-text-muted); opacity: 1; }
+.buscador:focus-within { outline: var(--border-2) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.barra__derecha { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+
+/* Botones: primaria rellena, secundaria con borde, terciaria enlace (§2.8.a) */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  border: var(--border-1) solid transparent;
+  font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--leading-tight);
+  white-space: nowrap;
+  transition: background-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+.boton--primario {
+  background: var(--color-action); color: var(--color-action-text);
+  border-top-color: var(--color-action-highlight);  /* borde de arriba claro (§6.1.2) */
+  box-shadow: var(--shadow-1);
+}
+.boton--primario:hover { background: var(--color-action-hover); }
+.boton--primario:active { box-shadow: none; }
+.boton--secundario {
+  background: var(--color-surface-raised); color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.boton--secundario .icono { color: var(--color-icon); }
+.boton--secundario:hover { background: var(--color-hover); }
+
+/* ===== Contenido ===== */
+.contenido {
+  width: 100%; max-width: calc(var(--size-content) + 2 * var(--space-8));
+  padding: var(--space-2) var(--space-8) var(--space-12);
+  display: flex; flex-direction: column; gap: var(--space-6);
+}
+.saludo { display: flex; align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
+.saludo__titulo { font-size: var(--text-3xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+.saludo__fecha { font-size: var(--text-base); color: var(--color-text-muted); }
+
+/* Acciones grandes */
+.acciones { display: flex; gap: var(--space-4); margin-top: calc(-1 * var(--space-2)); }
+.accion {
+  flex: 1 1 auto; white-space: nowrap;
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: var(--size-cta);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  font-size: var(--text-lg); font-weight: var(--weight-strong); line-height: var(--leading-tight);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: var(--border-1) solid var(--color-border-strong);
+  transition: background-color var(--duration-fast);
+}
+.accion .icono { color: var(--color-link); }
+.accion:hover { background: var(--color-hover); }
+.accion--primaria {
+  flex-grow: 2;
+  background: var(--color-action); color: var(--color-action-text);
+  border-color: transparent; border-top-color: var(--color-action-highlight);
+  box-shadow: var(--shadow-1);
+}
+.accion--primaria .icono { color: var(--color-action-text); }
+.accion--primaria:hover { background: var(--color-action-hover); }
+
+/* Las tres cifras en palabras: etiqueta débil, dato fuerte (§2.5.3) */
+.cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.cifra-bloque {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius);
+}
+.cifra-bloque__nombre { font-size: var(--text-base); color: var(--color-text-secondary); }
+/* 24 y no 30: las cifras apoyan; la lista «Para hoy» es lo principal (§2.4) */
+.cifra-bloque__valor { font-size: var(--text-2xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+.cifra-bloque__detalle { font-size: var(--text-sm); color: var(--color-text-muted); max-width: var(--measure); margin-top: var(--space-1); }
+
+/* Dos columnas: tareas + lo secundario */
+.columnas { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-aside); gap: var(--space-8); align-items: start; }
+.seccion-cabeza { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); }
+.seccion-titulo { font-size: var(--text-xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.seccion-nota { font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* Para hoy */
+/* Subgrid: importes y botones alineados en columna en todas las filas */
+.tareas {
+  display: grid; column-gap: var(--space-4);
+  /* pistas de borde de 0 y 8: el hueco de 16 hace de margen interior */
+  grid-template-columns: 0 var(--size-control) minmax(0, 1fr) max-content max-content var(--space-2);
+  background: var(--color-surface-raised); border-radius: var(--radius);
+}
+.tarea {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: subgrid;
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+.tarea:last-child { border-bottom: 0; }
+.tarea__icono {
+  grid-column: 2;
+  display: flex; align-items: center; justify-content: center;
+  width: var(--size-control); height: var(--size-control);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+.tarea__texto { grid-column: 3; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.tarea__titulo { font-size: var(--text-base); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.tarea__importe { grid-column: 4; font-size: var(--text-lg); font-weight: var(--weight-strong); text-align: right; line-height: var(--leading-tight); }
+.tarea__accion { grid-column: 5; justify-self: stretch; }
+
+/* Estados: ícono + texto + color, nunca solo color (§5.7) */
+.estado { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); line-height: var(--leading-tight); color: var(--color-text-muted); }
+.estado .icono { color: var(--color-icon); }
+.estado--peligro { color: var(--color-danger-text); font-weight: var(--weight-strong); }
+.estado--peligro .icono { color: var(--color-danger-icon); }
+.estado--aviso { color: var(--color-warning-text); }
+.estado--aviso .icono { color: var(--color-warning-icon); }
+.estado--info { color: var(--color-info-text); }
+.estado--info .icono { color: var(--color-info-icon); }
+.estado--bien { color: var(--color-success-text); }
+.estado--bien .icono { color: var(--color-success-icon); }
+
+/* Columna secundaria: sin fondo propio, menos peso (§2.4.a) */
+.secundario { display: flex; flex-direction: column; gap: var(--space-8); padding-top: var(--space-1); }
+.bloque-sec { display: flex; flex-direction: column; gap: var(--space-2); }
+.etiqueta { font-size: var(--text-base); font-weight: var(--weight-strong); color: var(--color-text-secondary); line-height: var(--leading-tight); }
+.bloque-sec__valor { font-size: var(--text-2xl); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.bloque-sec__dato { font-size: var(--text-sm); color: var(--color-text-muted); }
+.lista-corta { display: flex; flex-direction: column; }
+.lista-corta li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-1) solid var(--color-border);
+  font-size: var(--text-sm);
+}
+.lista-corta li:last-child { border-bottom: 0; }
+.lista-corta__cuanto { color: var(--color-text-muted); white-space: nowrap; }
+
+/* ===== Entre 1024 y 1199: menú como riel de íconos y columna secundaria abajo ===== */
+@media (max-width: 1199px) {
+  .marco { grid-template-columns: var(--size-rail) minmax(0, 1fr); }
+  .lateral { padding: var(--space-6) var(--space-3) var(--space-4); align-items: center; }
+  .marca, .usuario__nombre, .menu__texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .menu__item { width: var(--size-touch-lg); justify-content: center; padding: 0; }
+  .usuario { padding: 0; }
+  .barra { padding: var(--space-4) var(--space-6); }
+  .contenido { padding: var(--space-2) var(--space-6) var(--space-12); }
+  .acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .columnas { grid-template-columns: minmax(0, 1fr); }
+  .secundario { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+}
+
+/* ===== Estado vacío (§8.4): diseñado, no improvisado. Se ve con #vacio ===== */
+.solo-vacio { display: none; }
+.vacio .con-datos { display: none; }
+.vacio .solo-vacio { display: flex; }
+.vacio-bloque {
+  flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.vacio-bloque__icono {
+  display: flex; align-items: center; justify-content: center;
+  width: var(--space-16); height: var(--space-16); margin-bottom: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-action-subtle); color: var(--color-action-subtle-text);
+}
+.vacio-bloque__titulo { font-size: var(--text-lg); font-weight: var(--weight-strong); line-height: var(--leading-tight); }
+.vacio-bloque__texto { font-size: var(--text-base); line-height: var(--leading-normal); color: var(--color-text-muted); max-width: var(--measure); }
+</style>
+<script>
+  /* Solo para ver el estado vacío (§8.4): agregue #vacio al final de la dirección.
+     Sin esto la página se ve completa, con los datos de la prueba. */
+  function verVacio() { document.documentElement.classList.toggle('vacio', location.hash === '#vacio'); }
+  verVacio(); addEventListener('hashchange', verVacio);
+</script>
+</head>
+<body>
+<!-- Íconos: Lucide (licencia ISC), copiados como SVG en línea -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-recibo" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></symbol>
+  <symbol id="i-bolsa" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-paquete" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+  <symbol id="i-personas" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-flechas" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+  <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 18v-2"/><path d="M12 18v-6"/><path d="M16 18v-4"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-ayuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-carrito" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-billetera" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-monedas" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-nube-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-listo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-sube" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol>
+</svg>
+
+<div class="marco">
+  <aside class="lateral">
+    <div class="marca">
+      <span class="marca__nombre">Coddvisor</span>
+      <span class="marca__negocio">Bodega La Esquina</span>
+    </div>
+    <nav aria-label="Menú principal">
+      <ul class="menu">
+        <li><a class="menu__item menu__item--activo" href="web-inicio.html" aria-current="page" title="Inicio"><svg class="icono" aria-hidden="true"><use href="#i-casa"/></svg><span class="menu__texto">Inicio</span></a></li>
+        <li><a class="menu__item" href="web-ventas.html" title="Ventas"><svg class="icono" aria-hidden="true"><use href="#i-recibo"/></svg><span class="menu__texto">Ventas</span></a></li>
+        <li><a class="menu__item" href="#" title="Compras"><svg class="icono" aria-hidden="true"><use href="#i-bolsa"/></svg><span class="menu__texto">Compras</span></a></li>
+        <li><a class="menu__item" href="#" title="Productos"><svg class="icono" aria-hidden="true"><use href="#i-paquete"/></svg><span class="menu__texto">Productos</span></a></li>
+        <li><a class="menu__item" href="#" title="Clientes"><svg class="icono" aria-hidden="true"><use href="#i-personas"/></svg><span class="menu__texto">Clientes</span></a></li>
+        <li><a class="menu__item" href="#" title="Cobros y pagos"><svg class="icono" aria-hidden="true"><use href="#i-flechas"/></svg><span class="menu__texto">Cobros y pagos</span></a></li>
+        <li><a class="menu__item" href="#" title="Reportes"><svg class="icono" aria-hidden="true"><use href="#i-hoja"/></svg><span class="menu__texto">Reportes</span></a></li>
+      </ul>
+    </nav>
+    <div class="lateral__abajo">
+      <ul class="menu">
+        <li><a class="menu__item" href="#" title="Configuración"><svg class="icono" aria-hidden="true"><use href="#i-ajustes"/></svg><span class="menu__texto">Configuración</span></a></li>
+        <li><a class="menu__item" href="#" title="Ayuda"><svg class="icono" aria-hidden="true"><use href="#i-ayuda"/></svg><span class="menu__texto">Ayuda</span></a></li>
+      </ul>
+      <div class="usuario">
+        <span class="usuario__iniciales" aria-hidden="true">RQ</span>
+        <span class="usuario__nombre">Rosa Quispe</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="principal">
+    <header class="barra">
+      <label class="buscador">
+        <svg class="icono" aria-hidden="true"><use href="#i-buscar"/></svg>
+        <input type="search" placeholder="Buscar productos, clientes o acciones" aria-label="Buscar productos, clientes o acciones">
+      </label>
+      <div class="barra__derecha">
+        <button class="boton boton--secundario" type="button" aria-haspopup="menu">
+          <svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg>Crear<svg class="icono icono--sm" aria-hidden="true"><use href="#i-abajo"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="contenido">
+      <div class="saludo">
+        <h1 class="saludo__titulo">Buenos días, Rosa</h1>
+        <p class="saludo__fecha">Miércoles 2 de diciembre</p>
+      </div>
+
+      <nav class="acciones" aria-label="Acciones">
+        <a class="accion accion--primaria" href="#"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-carrito"/></svg>Vender</a>
+        <a class="accion" href="#"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-billetera"/></svg>Registrar un gasto</a>
+        <a class="accion" href="#"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-monedas"/></svg>Anotar un cobro</a>
+        <a class="accion" href="#"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-bolsa"/></svg>Registrar una compra</a>
+      </nav>
+
+      <section class="cifras" aria-label="Cómo está su negocio">
+        <div class="cifra-bloque">
+          <h2 class="cifra-bloque__nombre">Cuánto tiene</h2>
+          <p class="cifra-bloque__valor cifra">S/&nbsp;3,482.70</p>
+          <p class="cifra-bloque__detalle">S/&nbsp;1,120.40 en caja y S/&nbsp;2,362.30 en el banco y Yape</p>
+        </div>
+        <div class="cifra-bloque">
+          <h2 class="cifra-bloque__nombre">Lo que le deben</h2>
+          <p class="cifra-bloque__valor cifra">S/&nbsp;642.00</p>
+          <p class="cifra-bloque__detalle">5 clientes</p>
+        </div>
+        <div class="cifra-bloque">
+          <h2 class="cifra-bloque__nombre">Lo que usted debe</h2>
+          <p class="cifra-bloque__valor cifra">S/&nbsp;1,930.50</p>
+          <p class="cifra-bloque__detalle">3 proveedores</p>
+        </div>
+      </section>
+
+      <div class="columnas">
+        <section aria-labelledby="t-hoy">
+          <div class="seccion-cabeza">
+            <h2 class="seccion-titulo" id="t-hoy">Para hoy</h2>
+            <p class="seccion-nota con-datos">De mayor a menor importe</p>
+          </div>
+          <ul class="tareas con-datos">
+            <li class="tarea">
+              <span class="tarea__icono"><svg class="icono" aria-hidden="true"><use href="#i-billetera"/></svg></span>
+              <div class="tarea__texto">
+                <p class="tarea__titulo">Pagar a Distribuidora del Norte</p>
+                <p class="estado estado--aviso"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-reloj"/></svg>Vence mañana, 03/12/26</p>
+              </div>
+              <p class="tarea__importe cifra">S/&nbsp;980.50</p>
+              <a class="boton boton--secundario tarea__accion" href="#">Pagar</a>
+            </li>
+            <li class="tarea">
+              <span class="tarea__icono"><svg class="icono" aria-hidden="true"><use href="#i-monedas"/></svg></span>
+              <div class="tarea__texto">
+                <p class="tarea__titulo">Cobrar a Juana Mamani</p>
+                <p class="estado estado--peligro"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-alerta"/></svg>Venció ayer</p>
+              </div>
+              <p class="tarea__importe cifra">S/&nbsp;240.00</p>
+              <a class="boton boton--secundario tarea__accion" href="#">Recordar por WhatsApp</a>
+            </li>
+            <li class="tarea">
+              <span class="tarea__icono"><svg class="icono" aria-hidden="true"><use href="#i-enviar"/></svg></span>
+              <div class="tarea__texto">
+                <p class="tarea__titulo">Enviar 3 boletas a SUNAT</p>
+                <p class="estado estado--info"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-nube-off"/></svg>Se guardaron sin internet</p>
+              </div>
+              <p class="tarea__importe cifra">S/&nbsp;86.40</p>
+              <a class="boton boton--secundario tarea__accion" href="#">Enviar ahora</a>
+            </li>
+            <li class="tarea">
+              <span class="tarea__icono"><svg class="icono" aria-hidden="true"><use href="#i-monedas"/></svg></span>
+              <div class="tarea__texto">
+                <p class="tarea__titulo">Cobrar a Luis Huamán</p>
+                <p class="estado"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-calendario"/></svg>Vence el 05/12/26</p>
+              </div>
+              <p class="tarea__importe cifra">S/&nbsp;75.00</p>
+              <a class="boton boton--secundario tarea__accion" href="#">Cobrar</a>
+            </li>
+            <li class="tarea">
+              <span class="tarea__icono"><svg class="icono" aria-hidden="true"><use href="#i-paquete"/></svg></span>
+              <div class="tarea__texto">
+                <p class="tarea__titulo">Reponer aceite vegetal 1&nbsp;L</p>
+                <p class="estado"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-paquete"/></svg>Quedan 3; vende unas 6 al día</p>
+              </div>
+              <p class="tarea__importe cifra">S/&nbsp;57.00</p>
+              <a class="boton boton--secundario tarea__accion" href="#">Agregar al pedido</a>
+            </li>
+          </ul>
+          <div class="solo-vacio vacio-bloque">
+            <span class="vacio-bloque__icono"><svg class="icono icono--lg" aria-hidden="true"><use href="#i-listo"/></svg></span>
+            <p class="vacio-bloque__titulo">No tiene nada pendiente para hoy</p>
+            <p class="vacio-bloque__texto">Cuando haya algo por pagar, cobrar, enviar a SUNAT o reponer, aparecerá aquí, primero lo de mayor importe.</p>
+          </div>
+        </section>
+
+        <aside class="secundario" aria-label="Más sobre hoy">
+          <section class="bloque-sec" aria-labelledby="t-vendio">
+            <h2 class="etiqueta" id="t-vendio">Lo que vendió hoy</h2>
+            <p class="bloque-sec__valor cifra">S/&nbsp;1,284.60</p>
+            <p class="bloque-sec__dato">38 ventas</p>
+            <p class="estado estado--bien"><svg class="icono icono--sm" aria-hidden="true"><use href="#i-sube"/></svg>S/&nbsp;138.20 más que el miércoles pasado</p>
+          </section>
+          <section class="bloque-sec con-datos" aria-labelledby="t-acaba">
+            <h2 class="etiqueta" id="t-acaba">Por acabarse</h2>
+            <ul class="lista-corta">
+              <li><span>Arroz extra 5&nbsp;kg</span><span class="lista-corta__cuanto cifra">Quedan 2</span></li>
+              <li><span>Aceite vegetal 1&nbsp;L</span><span class="lista-corta__cuanto cifra">Quedan 3</span></li>
+              <li><span>Huevos x&nbsp;15</span><span class="lista-corta__cuanto cifra">Quedan 4</span></li>
+              <li><span>Leche evaporada 400&nbsp;g</span><span class="lista-corta__cuanto cifra">Quedan 6</span></li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

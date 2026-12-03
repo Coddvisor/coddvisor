@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="es-PE" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coddvisor | Cobrar</title>
+<meta name="description" content="Cobro de una venta en el teléfono: medio de pago, monto recibido, vuelto y comprobante, también sin internet.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230B1841' fill-rule='evenodd' d='M1 1L6 6H10L15 1V11A4 4 0 0 1 11 15H5A4 4 0 0 1 1 11ZM3 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..600&display=swap" rel="stylesheet">
+<style>
+/*
+  Pantalla móvil. Solo lo que React Native puede dibujar: cajas con flexbox (sin grid),
+  bordes, radios, texto y SVG. Nada depende del puntero: el estado «presionado» (:active)
+  equivale al pressed de un Pressable. Las opciones elegidas llevan borde de 2 px y un
+  visto: nunca solo color.
+*/
+:root {
+  color-scheme: light dark;
+
+  /* Paleta «white-link-blue» (library/palettes.json), elegida a mano */
+  --p-bg: #ffffff;
+  --p-surface: #f4f4f4;
+  --p-ink: #111111;
+  --p-muted: #6b6b6b;
+  --p-accent: #1a4be0;
+  --p-accent-ink: #ffffff;
+
+  /* Papeles del sistema */
+  --g-main: var(--p-bg);
+  --g-alt: var(--p-surface);
+  --ink: var(--p-ink);
+  --c-text: #373737;
+  --muted: var(--p-muted);
+  --line: rgba(17, 17, 17, .12);
+  --line-ctl: #858585;
+  --press: #e8e8e8;
+  --action: var(--p-accent);
+  --action-ink: var(--p-accent-ink);
+  --action-press: #1943c3;
+  --focus: var(--p-accent);
+  --focus-soft: rgba(26, 75, 224, .18);
+
+  /* Letras: pareja «instrument» (library/type.json) */
+  --font: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 500;
+  --display-stretch: 96%;
+  --track: -0.028em;
+  --t-h1: 28px;
+  --t-stat: 28px;
+  --t-money: 24px;
+  --t-h2: 20px;
+  --t-main: 18px;
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-label: 13px;
+
+  /* Espacios 4, 8, 12, 16, 24, 32, 48, 64 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* Radios «soft» 8, 12, 20 */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-btn: var(--r-md);
+
+  /* Tamaños que se tocan */
+  --tap: 44px;
+  --ctl: 48px;
+  --btn-main: 56px;
+  --top: 56px;
+
+  /* Movimiento */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-bg: #111111;
+    --p-surface: #1c1c1c;
+    --p-ink: #f2f2f2;
+    --p-muted: #9a9a9a;
+    --p-accent: #78a6ff;
+    --p-accent-ink: #111111;
+    --c-text: #d9d9d9;
+    --line: rgba(242, 242, 242, .14);
+    --line-ctl: #7a7a7a;
+    --press: #262626;
+    --action-press: #93b6ff;
+    --focus-soft: rgba(120, 166, 255, .24);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--g-main);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, output { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, p { margin: 0; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+.i { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.i--sm { width: 16px; height: 16px; stroke-width: 2.25; }
+.i--md { width: 20px; height: 20px; }
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--g-main);
+}
+
+.top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: var(--top);
+  padding: 0 var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tap);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-sm);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--m-out) var(--ease);
+}
+.back:active { background: var(--press); }
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  padding: var(--s-4) var(--s-4) var(--s-4);
+}
+
+.title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.h1, .total {
+  font-size: var(--t-h1);
+  line-height: 1.1;
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--track);
+}
+
+/* Aviso sin internet: dice qué pasa, sin alarma */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--g-alt);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  line-height: 1.45;
+}
+.notice .i { margin-top: 1px; }
+.notice strong { font-weight: 500; }
+
+.group { display: flex; flex-direction: column; gap: var(--s-2); }
+.label { font-size: var(--t-label); font-weight: 500; color: var(--ink); }
+
+/* Opciones: un renglón de cajas con flex, la elegida con borde de 2 px y visto */
+.opts { display: flex; gap: var(--s-2); }
+.opts--after-legend { margin-top: var(--s-2); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.opt {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--ctl);
+  padding: 0 var(--s-2);
+  background: var(--g-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: var(--t-small);
+  font-weight: 400;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--m-out) var(--ease), transform var(--m-press) var(--ease);
+}
+.opt--tall { flex-direction: column; gap: var(--s-1); min-height: 68px; }
+.opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.opt__tick { display: none; position: absolute; top: 6px; right: 6px; }
+.opt:has(input:checked), .opt[aria-pressed="true"] {
+  background: var(--g-main);
+  border: 2px solid var(--ink);
+  font-weight: 500;
+}
+.opt:has(input:checked) .opt__tick, .opt[aria-pressed="true"] .opt__tick { display: block; }
+.opt:active { background: var(--press); transform: translateY(1px) scale(.985); }
+.opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Con cuánto le pagan y el vuelto */
+.money { display: flex; gap: var(--s-2); }
+.field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: var(--btn-main);
+  padding: 0 var(--s-3);
+  background: var(--g-alt);
+  border: 1px solid var(--line-ctl);
+  border-radius: var(--r-sm);
+}
+.field:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-soft); }
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.field--money { font-size: var(--t-money); font-weight: 500; }
+.field--money .cur { color: var(--muted); font-weight: 400; }
+.field--text { flex: none; height: var(--ctl); }
+.field--text input::placeholder { color: var(--muted); opacity: 1; }
+
+.change {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  height: var(--btn-main);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.change output { font-size: var(--t-money); font-weight: 500; }
+
+/* Confirmar */
+.pay {
+  flex-shrink: 0;
+  padding: var(--s-2) var(--s-4) calc(var(--s-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--g-main);
+}
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: var(--btn-main);
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-btn);
+  font-size: var(--t-main);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--m-out) var(--ease), transform var(--m-press) var(--ease);
+}
+.btn--primary { background: var(--action); color: var(--action-ink); }
+.btn--primary:active { background: var(--action-press); transform: translateY(1px) scale(.985); }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.field input:focus-visible { outline: none; }
+
+/* Teléfonos de 360 px */
+@media (max-width: 370px) {
+  .opt { padding: 0 var(--s-1); }
+  .change { padding: 0 var(--s-2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-property: background-color, color, border-color !important; }
+  .btn:active, .opt:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<!--
+  Guía: design-taste-frontend (tasteskill 2.5.1), aplicada a mano y sin sus scripts.
+  Tipo: software. Paleta: white-link-blue. Letras: instrument (Instrument Sans).
+  Radio: soft. Botones: solid. Un solo botón lleno: «Confirmar cobro».
+-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <a class="back" href="movil-caja.html"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Volver a la venta</a>
+  </header>
+
+  <main class="body" id="contenido">
+    <div class="title">
+      <h1 class="h1">Cobrar</h1>
+      <p class="total num"><span class="visually-hidden">Total: </span>S/ 55.30</p>
+    </div>
+
+    <p class="notice" role="status">
+      <svg class="i" aria-hidden="true"><use href="#i-wifi-off"/></svg>
+      <span><strong>Sin internet.</strong> La venta se guarda en este teléfono y la boleta se envía sola cuando vuelva la señal.</span>
+    </p>
+
+    <fieldset class="group">
+      <legend class="label">Medio de pago</legend>
+      <div class="opts opts--after-legend">
+        <label class="opt opt--tall"><input type="radio" name="medio" value="efectivo" checked><svg class="i" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></label>
+        <label class="opt opt--tall"><input type="radio" name="medio" value="yape"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Yape<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></label>
+        <label class="opt opt--tall"><input type="radio" name="medio" value="plin"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Plin<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></label>
+        <label class="opt opt--tall"><input type="radio" name="medio" value="tarjeta"><svg class="i" aria-hidden="true"><use href="#i-card"/></svg>Tarjeta<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></label>
+      </div>
+    </fieldset>
+
+    <div class="group">
+      <label class="label" for="recibido">¿Con cuánto le pagan?</label>
+      <div class="money">
+        <div class="field field--money">
+          <span class="cur" aria-hidden="true">S/</span>
+          <input id="recibido" class="num" type="text" inputmode="decimal" value="60.00" autocomplete="off">
+        </div>
+        <div class="change">
+          <span class="label" id="l-vuelto">Vuelto</span>
+          <output class="num" for="recibido" aria-labelledby="l-vuelto">S/ 4.70</output>
+        </div>
+      </div>
+      <div class="opts" role="group" aria-label="Montos rápidos">
+        <button class="opt num" type="button" aria-pressed="false">S/ 55.30<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></button>
+        <button class="opt num" type="button" aria-pressed="true">S/ 60.00<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></button>
+        <button class="opt num" type="button" aria-pressed="false">S/ 100.00<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></button>
+      </div>
+    </div>
+
+    <fieldset class="group">
+      <legend class="label">Comprobante</legend>
+      <div class="opts opts--after-legend">
+        <label class="opt"><input type="radio" name="comprobante" value="boleta" checked>Boleta<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></label>
+        <label class="opt"><input type="radio" name="comprobante" value="factura">Factura<svg class="i i--sm opt__tick" aria-hidden="true"><use href="#i-tick"/></svg></label>
+      </div>
+    </fieldset>
+
+    <div class="group">
+      <label class="label" for="cliente">DNI o RUC del cliente (opcional)</label>
+      <div class="field field--text">
+        <input id="cliente" type="text" inputmode="numeric" autocomplete="off" maxlength="11">
+      </div>
+    </div>
+  </main>
+
+  <div class="pay">
+    <button class="btn btn--primary" type="button">Confirmar cobro</button>
+  </div>
+</div>
+</body>
+</html>

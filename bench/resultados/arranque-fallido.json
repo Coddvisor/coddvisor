@@ -1,0 +1,40 @@
+{
+  "fecha": "2026-11-30T22:27:51.816Z",
+  "sqlite": "3.54.1-build1",
+  "casos": {
+    "por omisión": {
+      "crear": {
+        "ok": true,
+        "ventas": 100
+      },
+      "fallar": {
+        "ok": true,
+        "fallo": true,
+        "error": "InvalidStateError: simulado"
+      },
+      "despues": {
+        "ok": true,
+        "archivos": [],
+        "ventas": null
+      }
+    },
+    "con preserveOnInitFailure": {
+      "crear": {
+        "ok": true,
+        "ventas": 100
+      },
+      "fallar": {
+        "ok": true,
+        "fallo": true,
+        "error": "InvalidStateError: simulado"
+      },
+      "despues": {
+        "ok": true,
+        "archivos": [
+          "/caja.db"
+        ],
+        "ventas": 100
+      }
+    }
+  }
+}
