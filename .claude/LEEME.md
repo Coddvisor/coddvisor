@@ -8,11 +8,13 @@ aprueba»).
 
 | Archivo | Qué hace |
 |---|---|
-| `settings.json` | Las reglas de permiso: las que niegan, las dos que piden confirmar, y el gancho que las respalda. |
+| `settings.json` | Las reglas de permiso: las que niegan, las dos que piden confirmar, el gancho que las respalda y los dos ganchos del monorepo nuevo. |
 | `hooks/pared.mjs` | La primera pared. Claude Code la corre antes de cada orden de la terminal, del monitor, de cada herramienta que escribe un archivo y de cada herramienta de un conector. |
 | `hooks/pared-reglas.mjs` | Lo que la pared niega, pregunta o deja pasar, y el camino correcto que le dice a la sesión. |
 | `hooks/leer-orden.mjs` | Cómo lee la pared una orden de la terminal, sin ejecutarla. |
 | `hooks/rea.json` | Las herramientas de REA que la pared pregunta, copiadas de la versión que arranca `../.mcp.json`. |
+| `hooks/formato.mjs` y `formato-reglas.ts` | Ordena con Biome cada archivo que Claude edita (abajo, «Los ganchos del monorepo nuevo»). |
+| `hooks/verificar-al-terminar.mjs` y `verificar-reglas.ts` | Corre `pnpm verificar` antes de que termine un turno con cambios en el monorepo nuevo (abajo). |
 | `skills/` | Las habilidades del proyecto: las del set de desarrollo (abajo), `estudiar-funcion` (cómo resuelve otro sistema una función), `estudiar-estetica` (cómo logra una página su estética y sus animaciones), y `consultar-skills` y `consultar-stack`, que arman las dos páginas de consulta. |
 | `agents/` | Los ocho subagentes del set de desarrollo (abajo). |
 | `rules/` | Las tres reglas por carpeta del set de desarrollo (abajo). |
@@ -20,8 +22,10 @@ aprueba»).
 Fuera de esta carpeta, `../.mcp.json` registra los servidores que arranca cada
 sesión. Hoy es uno: REA, con versión fija.
 
-Las pruebas están en `sistema/herramientas/pared.test.mjs` y
+Las pruebas de la pared están en `sistema/herramientas/pared.test.mjs` y
 `sistema/herramientas/pared-orden.test.mjs`, y corren con `npm run verificar`.
+Las de los dos ganchos del monorepo nuevo, en `../herramientas/ganchos.test.ts`,
+y corren con `pnpm verificar`.
 El porqué está en la decisión 1 de `arquitectura/propuestas/desarrollo-aumentado.md`.
 
 ## El set de desarrollo
@@ -51,6 +55,7 @@ que se superpone, la arma «Consultar Skills» (`arquitectura/consultas/skills.h
 | `dinero-y-leyes` | Importes con dinero.js y leyes como datos con fecha |
 | `textos` | Cómo habla el sistema y el catálogo de textos por capas |
 | `revision-adversaria` | La revisión de cuatro ángulos con verificador, para cambios de riesgo |
+| `grill-me` y `grilling` | Una entrevista por rondas sobre un plan antes de construirlo: busca primero lo ya decidido y pregunta lo demás con opciones, lo que se gana, lo que se paga y una recomendación. `grill-me` se llama a mano. De terceros (mattpocock/skills, licencia MIT), traducidas (D7): su origen y lo que se cambió están en `grilling/ORIGEN.md` |
 
 Si una skill de terceros choca con las bases o con una skill propia, manda la
 propia. `frontend-design` y `refactoring-ui` no se usan para dar estética:
@@ -82,6 +87,34 @@ Se cargan solas cuando una sesión toca su carpeta.
 | `rules/base-de-datos.md` | `paquetes/base/`, la base de cada módulo, sus migraciones y streams | `base-de-datos`, `sin-conexion` y `revisor-de-base`; una migración aceptada no se edita |
 | `rules/servidor.md` | `aplicaciones/servidor/`, el servidor y los contratos de cada módulo | `ruta-de-api`, contratos con versión, `dinero-y-leyes` y `sin-conexion` |
 
+### Los ganchos del monorepo nuevo
+
+Los aprobó el fundador el 3-dic-2026. Las reglas de cada uno son código puro en
+`hooks/*-reglas.ts`, con sus pruebas en `../herramientas/ganchos.test.ts`, y
+corren con `pnpm verificar`.
+
+| Gancho | Cuándo corre | Qué hace |
+|---|---|---|
+| Formato al editar (`hooks/formato.mjs`) | Después de cada Edit, Write o MultiEdit de Claude | Corre el Biome de esa copia sobre el archivo, con `biome.json`. Biome deja como están los archivos que no son suyos, como los de `sistema/`. Si quedan avisos que no arregla solo, se los muestra a Claude, que sigue trabajando. Tarda unos 0.03 s (medido). Si Biome cambió el archivo, Claude lo vuelve a leer antes de editarlo otra vez. Si Biome no está instalado, no hace nada |
+| Verificar al terminar (`hooks/verificar-al-terminar.mjs`) | Al final de cada turno | Si la copia tiene cambios en el monorepo nuevo (sin guardar, o en la rama y todavía no en `main`), corre `pnpm verificar`. Si falla, Claude sigue trabajando con el error a la vista. El tope es una vuelta: si vuelve a fallar, el turno termina y la persona ve el aviso de que el cambio no está terminado. Hoy tarda 1.1 s (medido); crece con cada paquete. Espera hasta 280 s |
+
+**Lo que se dejó fuera:** negar los cambios a una migración ya sellada. Lo sigue
+cuidando el candado de `sistema/` (`npm run candado`, dentro de
+`npm run verificar`).
+
+Si uno de estos ganchos falla por dentro, no frena el trabajo: la solicitud de
+revisión corre `pnpm verificar` igual, y `main` no deja unir si falla.
+
+### Los plugins personales (D8)
+
+El 3-dic-2026 el fundador decidió que cada persona decide qué plugins
+personales usa mientras trabaja en Coddvisor, también los que traen ganchos.
+Lo que esto cambia: dos sesiones con el mismo pedido pueden comportarse
+distinto. Si un resultado sale raro o choca con las bases, lo primero es
+preguntar qué plugins tenía activos esa sesión. Un plugin no quita lo de este
+repositorio: la pared y los ganchos de aquí siguen corriendo, y las revisiones
+de `main` deciden igual qué se une.
+
 ### Lo que todavía falta del set
 
 - **Medir cada skill** con `skill-creator`: al menos tres casos con y sin la
@@ -92,10 +125,6 @@ Se cargan solas cuando una sesión toca su carpeta.
   con elementos e importaciones prohibidas, complementos GritQL para valores
   fijos, prueba de paridad entre la web y la app, dependency-cruiser, tbls y
   Squawk). Se suman a `pnpm verificar` a medida que nace cada paquete.
-- **Tres ganchos propuestos**, que cambian `settings.json` y por eso esperan
-  aprobación: `biome check --write` después de editar, negar cambios a una
-  migración sellada y pedir `pnpm verificar` al terminar.
-- **`grill-me` (D7)**: traducirla y sumarla, si se aprueba.
 
 Las notas de investigación que citan las skills están en
 `arquitectura/research_notes/`, con su entrada en
