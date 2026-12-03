@@ -11,7 +11,7 @@
 // viejo para decir que hay que cambiarlo. La lógica vive en requisitos.ts, que
 // se carga recién cuando el Node alcanza.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const raiz = new URL("../", import.meta.url);
 const leer = (ruta) => JSON.parse(readFileSync(new URL(ruta, raiz), "utf8"));
@@ -56,17 +56,24 @@ function correr([programa, ...argumentos]) {
 }
 
 const encontradas = new Map(equipo.herramientas.map((h) => [h.id, correr(h.orden)]));
-const resultados = revisar(equipo.fase, equipo.herramientas, paquete, encontradas);
+// Una herramienta con carpeta se pide desde que esa carpeta existe: las fases
+// son capas, no el calendario.
+const carpetas = new Set(
+  equipo.herramientas
+    .map((h) => h.carpeta)
+    .filter((carpeta) => carpeta !== undefined && existsSync(new URL(carpeta, raiz))),
+);
+const resultados = revisar(equipo.herramientas, paquete, encontradas, carpetas);
 
 // 3. Lo que vio, en una lista corta.
-console.log(`\nSu computadora para el monorepo de Coddvisor (fase ${equipo.fase}):\n`);
+console.log("\nSu computadora para el monorepo de Coddvisor:\n");
 for (const r of resultados) {
   const h = r.herramienta;
   const pide = r.regla ? ` (pide ${r.regla})` : "";
   if (r.estado === "bien") {
     console.log(`  ✓ ${h.nombre} ${r.encontrada}${pide}`);
   } else if (r.estado === "mas-adelante") {
-    console.log(`    ${h.nombre}: hace falta desde ${h.desde}.`);
+    console.log(`    ${h.nombre}: hace falta cuando exista ${h.carpeta}/ (capa ${h.capa}).`);
   } else {
     const marca = r.frena ? "✗" : "!";
     const que = r.estado === "falta" ? "no se encontró" : `tiene ${r.encontrada}`;

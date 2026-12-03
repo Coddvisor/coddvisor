@@ -39,15 +39,15 @@ en `sistema/LEEME.md`.
 
 ## Lo que debe tener su computadora
 
-| Herramienta | Para qué                                                                                      | Versión                                              | Desde                          |
-| ----------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------ |
-| Node.js     | Corre las herramientas del repositorio, las pruebas y, desde F2, el servidor                  | 24.12 o más nueva (`engines.node` de `package.json`) | F0, obligatoria                |
-| pnpm        | Instala los paquetes con su versión exacta y espera 7 días antes de aceptar una versión nueva | 12.23.0 exacta (`packageManager` de `package.json`)  | F0, obligatoria                |
-| Git         | Guarda la historia de cada cambio y las ramas de trabajo                                      | cualquiera                                           | F0, obligatoria                |
-| Docker      | Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor                             | cualquiera                                           | F0, obligatoria                |
-| Claude Code | Usa el set de desarrollo: las skills, los subagentes y las reglas de `.claude/`               | cualquiera                                           | F0, recomendada                |
-| GitHub CLI  | Abre y revisa solicitudes de revisión desde la terminal                                       | cualquiera                                           | F0, recomendada                |
-| Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                           | F4, obligatoria desde entonces |
+| Herramienta | Para qué                                                                                      | Versión                                              | Cuándo                                              |
+| ----------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| Node.js     | Corre las herramientas del repositorio, las pruebas y, en la capa F2, el servidor             | 24.12 o más nueva (`engines.node` de `package.json`) | F0: obligatoria desde el principio                  |
+| pnpm        | Instala los paquetes con su versión exacta y espera 7 días antes de aceptar una versión nueva | 12.23.0 exacta (`packageManager` de `package.json`)  | F0: obligatoria desde el principio                  |
+| Git         | Guarda la historia de cada cambio y las ramas de trabajo                                      | cualquiera                                           | F0: obligatoria desde el principio                  |
+| Docker      | Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor                             | cualquiera                                           | F0: obligatoria desde el principio                  |
+| Claude Code | Usa el set de desarrollo: las skills, los subagentes y las reglas de `.claude/`               | cualquiera                                           | F0: recomendada desde el principio                  |
+| GitHub CLI  | Abre y revisa solicitudes de revisión desde la terminal                                       | cualquiera                                           | F0: recomendada desde el principio                  |
+| Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                           | F4: obligatoria cuando exista `aplicaciones/movil/` |
 
 Cómo instalar cada una está en `equipo.json` y lo repite `pnpm preparar` cuando
 falta. Revisar su computadora en cualquier momento:
@@ -77,14 +77,19 @@ cada carpeta con paquetes y que espere lo mismo que pnpm y npm.
 
 | Archivo                 | Qué hace                                                                                                                                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `equipo.json`           | La lista de lo que debe tener la computadora y la fase actual. Una herramienta nueva o un cambio de versión se escribe aquí                                                                      |
+| `equipo.json`           | La lista de lo que debe tener la computadora, con la capa de cada herramienta. Una herramienta nueva o un cambio de versión se escribe aquí                                                      |
 | `preparar.mjs`          | Corre cada programa, compara su versión y frena si falta algo obligatorio. En JavaScript simple, para poder avisar aunque el Node sea viejo                                                      |
 | `requisitos.ts`         | La lógica pura de la revisión: leer versiones, compararlas y decidir qué frena                                                                                                                   |
 | `requisitos.test.ts`    | Sus pruebas, con Vitest                                                                                                                                                                          |
 | `valores-fijos/`        | La guardia de valores fijos (VF-01 a VF-05): un complemento de Biome por regla, que corre en `pnpm verificar` y al editar. Las reglas están en `arquitectura/bases/03-nada-fijo-en-el-codigo.md` |
 | `valores-fijos.test.ts` | Sus pruebas: qué atrapa y qué deja pasar                                                                                                                                                         |
 
-## Cuando cambia la fase
+## Cuando nace una capa
 
-Al empezar una fase, se cambia `fase` en `equipo.json`. Desde ese momento se
-exige lo que dice `desde` esa fase: por ejemplo, Maestro en F4.
+Las fases F0 a F6 son capas del stack, no el calendario: cada ola del primer
+alcance las atraviesa todas (`arquitectura/bases/07-primer-alcance.md`). Por
+eso nadie cambia una fase a mano. Cada herramienta de `equipo.json` dice su
+`capa`, y la que dice `carpeta` se exige desde que esa carpeta existe en el
+repositorio: Maestro, cuando nace `aplicaciones/movil/`. Las demás se exigen
+desde el principio. (Cambio del 3-dic-2026: antes, `equipo.json` llevaba la
+fase actual y se cambiaba al empezar cada una.)

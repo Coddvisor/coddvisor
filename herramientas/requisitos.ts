@@ -14,7 +14,13 @@ export interface Herramienta {
     readonly de: "package.json";
     readonly campo: "engines.node" | "packageManager";
   };
-  readonly desde: string;
+  /** La capa del stack a la que sirve: F0 a F6. Las fases son capas, no el calendario. */
+  readonly capa: string;
+  /**
+   * La carpeta que la vuelve necesaria: se pide desde que existe, por ejemplo
+   * aplicaciones/movil para Maestro. Sin esto, se pide desde el principio.
+   */
+  readonly carpeta?: string;
   readonly obligatoria: boolean;
   readonly instalar: string;
 }
@@ -100,18 +106,19 @@ export function numeroDeFase(fase: string): number {
 
 /**
  * Revisa cada herramienta contra lo encontrado. `encontradas` tiene, por id, la
- * salida del programa o null si no se pudo correr.
+ * salida del programa o null si no se pudo correr. `carpetas` son las carpetas
+ * de las herramientas que ya existen en el repositorio.
  */
 export function revisar(
-  fase: string,
   herramientas: readonly Herramienta[],
   paquete: Paquete,
   encontradas: ReadonlyMap<string, string | null>,
+  carpetas: ReadonlySet<string>,
 ): Resultado[] {
-  const actual = numeroDeFase(fase);
   return herramientas.map((herramienta): Resultado => {
+    numeroDeFase(herramienta.capa);
     const regla = reglaDe(herramienta, paquete);
-    if (numeroDeFase(herramienta.desde) > actual) {
+    if (herramienta.carpeta !== undefined && !carpetas.has(herramienta.carpeta)) {
       return { herramienta, estado: "mas-adelante", encontrada: null, regla, frena: false };
     }
     const salida = encontradas.get(herramienta.id) ?? null;
