@@ -9,9 +9,9 @@ Las notas de investigación que se citan aquí están en
 
 ## Cómo leer las tablas
 
-- **Nombre propuesto:** provisional, en inglés como recomienda D1. Si D1 decide
-  español, se traducen. El nivel (primitivo, semántico o de componente) lo fija
-  `sistema-de-diseno`.
+- **Nombre propuesto:** en inglés, como decidió el fundador el 3-dic-2026 (D1,
+  en EX-17). Es provisional hasta que nazca `paquetes/tokens`. El nivel
+  (primitivo, semántico o de componente) lo fija `sistema-de-diseno`.
 - **Fuente G:** la versión ganadora,
   `bench/diseno/variantes/design-taste-frontend-marca/`.
   - «G base»: el bloque común de las cuatro pantallas (la línea 21 de cada una).

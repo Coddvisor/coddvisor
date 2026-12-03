@@ -116,6 +116,12 @@ quien tiene menos estudios recibe peores respuestas de un asistente.
 Ningún componente lleva un valor escrito a mano. Hay tres niveles: el valor
 («cobalto»), el papel («botón», «tinta») y el componente. Los colores salen de
 `marca/colores.css`. Cambiar la marca o agregar el modo oscuro es cambiar valores.
+En el código del monorepo nuevo, el papel y el componente se nombran en inglés,
+como en los catálogos de componentes que se copian: el botón principal es
+`primary`, la tinta es `foreground` y el borde es `border`. Así se copia un
+componente sin reescribir sus clases. Quien usa el sistema nunca ve estos
+nombres. En `sistema/` siguen los nombres en español que ya tiene. (Cambio del
+3-dic-2026, decisión D1 del fundador.)
 
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
 Un estado nunca depende solo del color: lleva ícono y texto. Ningún objetivo
