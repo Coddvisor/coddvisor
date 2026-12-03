@@ -114,7 +114,8 @@ const filasEquipo = equipo.herramientas
   .map((h) => {
     const regla = reglaDe(h, paquete);
     const version = regla ? (regla.startsWith('>=') ? `${regla.slice(2)} o más nueva` : `${regla} exacta`) : 'cualquiera';
-    const cuando = `${h.desde}, ${h.obligatoria ? 'obligatoria' : 'recomendada'}`;
+    const desde = h.carpeta ? `cuando exista ${h.carpeta}/` : 'desde el principio';
+    const cuando = `${h.capa}: ${h.obligatoria ? 'obligatoria' : 'recomendada'} ${desde}`;
     return `<tr><td><b>${esc(h.nombre)}</b></td><td>${esc(h.para)}</td><td class="mono">${esc(version)}</td><td>${esc(cuando)}</td><td>${esc(h.instalar)}</td></tr>`;
   })
   .join('');
@@ -133,8 +134,8 @@ const cuerpo = `${franja({ titulo: datos.titulo, texto: datos.resumen, generado:
 <section aria-labelledby="t-antes">
   <span class="etiqueta-seccion">Antes de empezar</span>
   <h2 id="t-antes">Lo que debe tener su computadora</h2>
-  <p class="lead">El monorepo no se instala sin esto: antes de bajar nada, <code>pnpm install</code> corre <code>herramientas/preparar.mjs</code> y se detiene si falta algo obligatorio. Hoy está en la fase ${esc(equipo.fase)}. Lo demás del stack (TypeScript, Biome, Turborepo, Vitest y el resto) no se instala a mano: lo baja <code>pnpm install</code> con su versión exacta.</p>
-  <div class="desliza"><table class="tabla"><thead><tr><th>Herramienta</th><th>Para qué</th><th>Versión</th><th>Desde</th><th>Cómo se instala</th></tr></thead><tbody>${filasEquipo}</tbody></table></div>
+  <p class="lead">El monorepo no se instala sin esto: antes de bajar nada, <code>pnpm install</code> corre <code>herramientas/preparar.mjs</code> y se detiene si falta algo obligatorio. Lo de una capa que todavía no existe se pide cuando nace su carpeta. Lo demás del stack (TypeScript, Biome, Turborepo, Vitest y el resto) no se instala a mano: lo baja <code>pnpm install</code> con su versión exacta.</p>
+  <div class="desliza"><table class="tabla"><thead><tr><th>Herramienta</th><th>Para qué</th><th>Versión</th><th>Cuándo</th><th>Cómo se instala</th></tr></thead><tbody>${filasEquipo}</tbody></table></div>
   <ol class="pasos">
     <li>Instale lo de la tabla.</li>
     <li>En la raíz del repositorio: <code>corepack enable</code> y <code>corepack install</code>.</li>

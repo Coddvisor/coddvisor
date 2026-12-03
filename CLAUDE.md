@@ -53,7 +53,7 @@ los dos.
 
 | | `sistema/` | El monorepo nuevo |
 |---|---|---|
-| Qué es | El sistema de hoy: la base inicial y sus revisiones | Lo que se construye desde cero: `aplicaciones/`, `paquetes/`, `modulos/` y `herramientas/` en la raíz. Hoy está en F0, los cimientos |
+| Qué es | El sistema de hoy: la base inicial y sus revisiones | Lo que se construye desde cero: `aplicaciones/`, `paquetes/`, `modulos/` y `herramientas/` en la raíz. Hoy solo tiene su primera capa, F0: los cimientos |
 | Paquetes | npm, dentro de `sistema/` | pnpm, en la raíz |
 | Antes de dar un cambio por terminado | `npm run verificar` dentro de `sistema/` | además, `pnpm verificar` en la raíz |
 | Skills, subagentes y reglas | Estas instrucciones | Además, el set de desarrollo de `.claude/` |

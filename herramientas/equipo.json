@@ -1,14 +1,13 @@
 {
-  "comentario": "Lo que debe tener la computadora de quien trabaja en el monorepo. Lo lee herramientas/preparar.mjs, que corre solo antes de «pnpm install» y al comienzo de «pnpm verificar», y lo muestra «Consultar stack». Una herramienta nueva o un cambio de versión se escribe aquí, no en el código. Las versiones de Node y pnpm salen de package.json para no estar en dos lugares.",
-  "fase": "F0",
+  "comentario": "Lo que debe tener la computadora de quien trabaja en el monorepo. Lo lee herramientas/preparar.mjs, que corre solo antes de «pnpm install» y al comienzo de «pnpm verificar», y lo muestra «Consultar stack». Una herramienta nueva o un cambio de versión se escribe aquí, no en el código. Las versiones de Node y pnpm salen de package.json para no estar en dos lugares. Cada herramienta dice su capa (F0 a F6): las fases son capas, no el calendario (arquitectura/bases/07-primer-alcance.md). La que dice «carpeta» se pide desde que esa carpeta existe en el repositorio; las demás, desde el principio.",
   "herramientas": [
     {
       "id": "node",
       "nombre": "Node.js",
-      "para": "Corre las herramientas del repositorio, las pruebas y, desde F2, el servidor",
+      "para": "Corre las herramientas del repositorio, las pruebas y, en la capa F2, el servidor",
       "orden": ["node", "--version"],
       "version": { "de": "package.json", "campo": "engines.node" },
-      "desde": "F0",
+      "capa": "F0",
       "obligatoria": true,
       "instalar": "Instale la versión 24 LTS desde nodejs.org, o con fnm o nvm: la raíz trae .nvmrc."
     },
@@ -18,7 +17,7 @@
       "para": "Instala los paquetes del monorepo con su versión exacta y espera 7 días antes de aceptar una versión nueva",
       "orden": ["pnpm", "--version"],
       "version": { "de": "package.json", "campo": "packageManager" },
-      "desde": "F0",
+      "capa": "F0",
       "obligatoria": true,
       "instalar": "En la raíz del repositorio corra «corepack enable» y después «corepack install»: Corepack viene con Node 24 y baja la versión exacta que pide package.json. Si su Node no lo trae, corra antes «npm install --global corepack»."
     },
@@ -27,7 +26,7 @@
       "nombre": "Git",
       "para": "Guarda la historia de cada cambio y las ramas de trabajo",
       "orden": ["git", "--version"],
-      "desde": "F0",
+      "capa": "F0",
       "obligatoria": true,
       "instalar": "En Mac, con «xcode-select --install». En Windows y Linux, desde git-scm.com."
     },
@@ -36,7 +35,7 @@
       "nombre": "Docker",
       "para": "Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor igual en todas partes",
       "orden": ["docker", "--version"],
-      "desde": "F0",
+      "capa": "F0",
       "obligatoria": true,
       "instalar": "Docker Desktop desde docker.com. Basta con que «docker --version» responda."
     },
@@ -45,7 +44,7 @@
       "nombre": "Claude Code",
       "para": "Usa el set de desarrollo: las skills, los subagentes y las reglas de .claude/",
       "orden": ["claude", "--version"],
-      "desde": "F0",
+      "capa": "F0",
       "obligatoria": false,
       "instalar": "Desde claude.com/claude-code. La app de escritorio de Claude ya lo trae, aunque la terminal no lo encuentre."
     },
@@ -54,7 +53,7 @@
       "nombre": "GitHub CLI",
       "para": "Abre y revisa solicitudes de revisión desde la terminal",
       "orden": ["gh", "--version"],
-      "desde": "F0",
+      "capa": "F0",
       "obligatoria": false,
       "instalar": "Desde cli.github.com."
     },
@@ -63,9 +62,10 @@
       "nombre": "Maestro",
       "para": "Prueba flujos completos de la app en un teléfono o un emulador",
       "orden": ["maestro", "--version"],
-      "desde": "F4",
+      "capa": "F4",
+      "carpeta": "aplicaciones/movil",
       "obligatoria": true,
-      "instalar": "Desde maestro.dev, cuando empiece F4."
+      "instalar": "Desde maestro.dev, cuando exista la app (aplicaciones/movil/)."
     }
   ]
 }

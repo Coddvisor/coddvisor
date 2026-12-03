@@ -2,7 +2,7 @@
 
 Se escribe una vez y lo usan la app, la web y a veces el servidor.
 
-| Carpeta           | Qué es                                                                        | Fase |
+| Carpeta           | Qué es                                                                        | Capa |
 | ----------------- | ----------------------------------------------------------------------------- | ---- |
 | `nucleo/`         | Reglas del negocio puras: dinero, IGV, precios, stock                         | F1   |
 | `textos/`         | El catálogo de textos, por clave                                              | F1   |
@@ -15,7 +15,7 @@ Se escribe una vez y lo usan la app, la web y a veces el servidor.
 | `ui-web/`         | Los componentes de la web                                                     | F5   |
 | `paises/pe/`      | Lo propio del Perú como datos: SUNAT, ubigeo, formatos                        | F1   |
 
-Todavía no hay ninguno: el monorepo está en F0. Un paquete pide cada
-herramienta con `catalog:` (la versión está en `pnpm-workspace.yaml`) y define
-sus tareas `tipos` y `pruebas` para Turborepo. Un componente o un token va por la
-skill `sistema-de-diseno`.
+Todavía no hay ninguno: el monorepo solo tiene su primera capa, F0. Un paquete
+pide cada herramienta con `catalog:` (la versión está en `pnpm-workspace.yaml`)
+y define sus tareas `tipos` y `pruebas` para Turborepo. Un componente o un token
+va por la skill `sistema-de-diseno`.

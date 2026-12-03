@@ -20,7 +20,7 @@ function herramienta(cambios: Partial<Herramienta> & Pick<Herramienta, "id">): H
     nombre: cambios.id,
     para: "prueba",
     orden: [cambios.id, "--version"],
-    desde: "F0",
+    capa: "F0",
     obligatoria: true,
     instalar: "prueba",
     ...cambios,
@@ -95,8 +95,9 @@ describe("revisar", () => {
     herramienta({ id: "pnpm", version: { de: "package.json", campo: "packageManager" } }),
     herramienta({ id: "git" }),
     herramienta({ id: "claude", obligatoria: false }),
-    herramienta({ id: "maestro", desde: "F4" }),
+    herramienta({ id: "maestro", capa: "F4", carpeta: "aplicaciones/movil" }),
   ];
+  const sinCarpetas = new Set<string>();
 
   it("deja seguir cuando está todo lo obligatorio", () => {
     const encontradas = new Map<string, string | null>([
@@ -105,7 +106,7 @@ describe("revisar", () => {
       ["git", "git version 2.39.5"],
       ["claude", null],
     ]);
-    const resultados = revisar("F0", herramientas, paquete, encontradas);
+    const resultados = revisar(herramientas, paquete, encontradas, sinCarpetas);
     expect(resultados.filter((r) => r.frena)).toEqual([]);
     expect(resultados.find((r) => r.herramienta.id === "claude")?.estado).toBe("falta");
   });
@@ -116,7 +117,7 @@ describe("revisar", () => {
       ["pnpm", "12.26.0"],
       ["git", null],
     ]);
-    const frenan = revisar("F0", herramientas, paquete, encontradas)
+    const frenan = revisar(herramientas, paquete, encontradas, sinCarpetas)
       .filter((r) => r.frena)
       .map((r) => [r.herramienta.id, r.estado]);
     expect(frenan).toEqual([
@@ -126,25 +127,37 @@ describe("revisar", () => {
     ]);
   });
 
-  it("no pide lo de una fase que todavía no empieza", () => {
+  it("no pide lo de una capa cuya carpeta todavía no existe", () => {
     const encontradas = new Map<string, string | null>([
       ["node", "v24.23.0"],
       ["pnpm", "12.23.0"],
       ["git", "2.39.5"],
     ]);
-    const maestro = revisar("F0", herramientas, paquete, encontradas).find(
+    const maestro = revisar(herramientas, paquete, encontradas, sinCarpetas).find(
       (r) => r.herramienta.id === "maestro",
     );
     expect(maestro?.estado).toBe("mas-adelante");
     expect(maestro?.frena).toBe(false);
 
-    const enF4 = revisar("F4", herramientas, paquete, encontradas).find(
-      (r) => r.herramienta.id === "maestro",
-    );
-    expect(enF4?.frena).toBe(true);
+    const conLaApp = revisar(
+      herramientas,
+      paquete,
+      encontradas,
+      new Set(["aplicaciones/movil"]),
+    ).find((r) => r.herramienta.id === "maestro");
+    expect(conLaApp?.estado).toBe("falta");
+    expect(conLaApp?.frena).toBe(true);
   });
 
-  it("una fase mal escrita no pasa en silencio", () => {
+  it("lo que no dice carpeta se pide desde el principio, sea cual sea su capa", () => {
+    const docker = herramienta({ id: "docker", capa: "F2" });
+    const [resultado] = revisar([docker], paquete, new Map([["docker", null]]), sinCarpetas);
+    expect(resultado?.frena).toBe(true);
+  });
+
+  it("una capa mal escrita no pasa en silencio", () => {
     expect(() => numeroDeFase("fase 4")).toThrow(/F0, F1/);
+    const rara = herramienta({ id: "rara", capa: "capa 4" });
+    expect(() => revisar([rara], paquete, new Map(), sinCarpetas)).toThrow(/F0, F1/);
   });
 });
