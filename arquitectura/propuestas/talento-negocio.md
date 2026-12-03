@@ -55,6 +55,9 @@ Lo que **no** se agregó, a propósito:
   dominio, no antes.
 - **Foto del local o logo.** Hay que moderar imágenes y alguien puede subir la
   foto de un local ajeno. Después, con la verificación del punto en el mapa.
+  (Cambio del 3-dic-2026: llegan después de abrir, solo del interior del
+  lugar de trabajo y con las condiciones del CV; ver
+  [talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md).)
 - **Nombre y cargo de quien recibirá en la entrevista.** Es una buena idea para
   la persona que va («pregunte por Rosa»), pero necesita que la invitación lo
   pida. Va con la invitación, no con «Mi negocio».
