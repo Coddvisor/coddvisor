@@ -7,6 +7,14 @@ corre programas al instalarse. Una versión recién publicada espera siete días
 Al revisar un cambio que toque `package-lock.json` se mira la lista de líneas: la
 espera de siete días actúa al elegir una versión, no al instalar desde el candado.
 
+Desde el 3-dic-2026, Dependabot, de GitHub, propone cada lunes las versiones
+nuevas (`.github/dependabot.yml`), con la misma espera. Su solicitud no pasa las
+pruebas hasta que alguien escribe aquí la línea con la versión nueva. Si es
+`postgres`, también cambia `supabase/functions/servicio/deno.json`. Es a
+propósito: ninguna versión cambia sin que una persona la mire. Wrangler y las
+acciones de los flujos no tienen una prueba que los ate a esta página. Su línea
+se cambia en la misma solicitud.
+
 | Librería | Versión | Para qué | Dónde corre |
 |---|---|---|---|
 | typescript | 6.0.3 | Revisa los tipos y es el motor de la guardia del código. No genera archivos: Node ejecuta el TypeScript tal cual | Solo en la revisión |
