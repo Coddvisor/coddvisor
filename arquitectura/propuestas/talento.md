@@ -99,6 +99,17 @@ el perfil ([talento-perfil.md](talento-perfil.md)), la investigación, los
 planes y pagos, Talento sobre el ERP, los oficios y los términos, que quedan
 como propuestas con el estado que dice cada una.
 
+## Lo que se decidió el 3 de diciembre de 2026
+
+El fundador decidió, en ocho rondas de preguntas, cómo se postula con criterio,
+cómo responde el negocio, los seis sellos de la empresa y las tres señales de
+la persona. Está en
+[talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md).
+Cambia dos cosas de esta página: los tres gestos pasan a ser tres toques al
+revisar (♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no), y la
+calificación de la empresa se muestra con seis sellos, con las franjas como
+detalle.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
