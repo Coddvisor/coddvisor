@@ -25,8 +25,11 @@ arriba estorba, se propone el cambio como dice `06-antes-de-unir.md`.
 ## Tres cosas fijas
 
 - **Los colores salen de `marca/colores.css` y del tema del negocio.** Nunca de
-  un reparto de paleta. Un componente pide un papel (`--boton`, `--enlace`,
-  `--tinta`), nunca un valor.
+  un reparto de paleta. Un componente pide un papel, nunca un valor. Aquí los
+  papeles van con su nombre de `marca/colores.css` (`--boton`, `--enlace`,
+  `--tinta`). En el código llevan su nombre en inglés (`primary`,
+  `foreground`), como manda EX-17 desde la decisión D1, y la equivalencia la
+  fija `sistema-de-diseno` al crear `paquetes/tokens`.
 - **Los valores no se pegan como CSS.** Cada medida se vuelve token en
   `paquetes/tokens`, y la forma de cada pieza, receta en `ui-recetas` (skill
   `sistema-de-diseno`). Los tiempos, las curvas y las sombras también son tokens.

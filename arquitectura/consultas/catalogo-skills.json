@@ -598,7 +598,7 @@
       "superpone": [
         "arquitecto"
       ],
-      "nota": "Junto con grilling. Busca primero en las bases y en D1 a D34 (D7).",
+      "nota": "Aprobada por el fundador el 3-dic-2026 (D7): entra traducida, junto con grilling. Busca primero en las bases y en D1 a D34. Origen y cambios en .claude/skills/grilling/ORIGEN.md.",
       "revisada": "skills-de-terceros-2026-12-02.md"
     },
     {
@@ -614,6 +614,7 @@
       "superpone": [
         "grill-me"
       ],
+      "nota": "Aprobada por el fundador el 3-dic-2026 (D7): entra traducida. Cada pregunta trae sus opciones con lo que se gana y lo que se paga, y lo decidido va donde ya vive.",
       "revisada": "skills-de-terceros-2026-12-02.md"
     },
     {

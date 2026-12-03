@@ -11,6 +11,7 @@
       "paquetes/**",
       "modulos/**",
       "herramientas/**",
+      ".claude/hooks/*.ts",
       "package.json",
       "biome.json",
       "turbo.json",
