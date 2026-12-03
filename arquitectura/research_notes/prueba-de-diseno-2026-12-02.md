@@ -20,7 +20,8 @@ colores de la marca fue primera en las cuatro pantallas: **gustó la skill, no
 su paleta.** El fundador aprobó D9 el 2-dic-2026 tal como se recomendó
 (sección 5.4): `design-taste-frontend` entra al set, traducida, para las
 pantallas del sistema. En la ronda de letras (sección 5.7) ganó Geist en las
-cuatro pantallas; **falta que el fundador apruebe D10.**
+cuatro pantallas, y el fundador aprobó D10 el 3-dic-2026: **Geist en las
+pantallas del sistema.**
 
 La paleta y las letras de cada versión están en su `notas.md`.
 
@@ -398,10 +399,9 @@ Set». La skill traducida está en
     momentos, fotos, logos de otras marcas) ni su control final como gancho;
   - con modo oscuro, que pidió el fundador y la versión del kit no tiene.
 
-  Queda una pregunta para el fundador, **D10: las letras.** La ganadora usa
-  Geist; la marca, Space Grotesk y Space Mono. Mientras no se decida, mandan
-  las de la marca. En la ronda que cambia solo las letras ganó Geist: el
-  resultado y la recomendación están en la sección 5.7. Para el sitio público no se usa: su portada no
+  Quedaba una pregunta, **D10: las letras.** La ganadora usa Geist; la marca,
+  Space Grotesk y Space Mono. En la ronda que cambia solo las letras ganó
+  Geist, y el fundador aprobó D10 el 3-dic-2026 (sección 5.7). Para el sitio público no se usa: su portada no
   gustó.
 - **`frontend-design`: no se usa.** Fue última en todo.
 - **`refactoring-ui`: no se usa para dar estética.** Queda abierto si su
@@ -468,7 +468,8 @@ eligió. El orden guardado coincide con el que pegó.
 - **Límites:** es una sola muestra, y no fue del todo a ciegas, porque el
   fundador ya había visto la versión con Geist.
 
-**Recomendación para D10.** Pendiente de que la apruebe el fundador.
+**D10, aprobada.** El 3-dic-2026 el fundador eligió «Sí, Geist (Recomendado)» a
+la pregunta de si aprobaba Geist en las pantallas del sistema. Queda así:
 
 - **Las pantallas del sistema, en la app y en la web, usan Geist,** y Geist
   Mono en códigos y comprobantes.
@@ -481,12 +482,15 @@ eligió. El orden guardado coincide con el que pegó.
   cambio se hace allá y después se copia.
 - **Peso:** en la web, Geist baja 30.1 KiB de letras, 6.8 KiB más que Space
   Grotesk (medido, sección 4.6). En la app las letras van dentro.
-- **Licencia:** las pantallas la cargan de Google Fonts (probado). Su licencia
-  se lee antes de usarla: **sin confirmar.**
+- **Licencia:** SIL Open Font License 1.1 (leído en github.com/vercel/geist-font,
+  el 3-dic-2026). Se puede empaquetar en la app y en la web sin pagar, con el
+  aviso de licencia junto a los archivos de la letra.
 
-Si se aprueba, cambian la skill `design-taste-frontend` (letras y medidas), la
-lista cerrada de letras del tema del negocio (`sistema-de-diseno`), D10 en el
-índice y en el stack, y las letras de los tokens.
+Con la aprobación cambiaron la skill `design-taste-frontend` (letras, medidas
+y ORIGEN), la lista cerrada de letras del tema del negocio
+(`sistema-de-diseno`), y D10 en el índice y en el stack. Las letras de los
+tokens se fijan cuando nazca `paquetes/tokens`. La línea de la guía de marca se
+cambia donde se mantiene la marca.
 
 ## 6. Lo que falló o queda débil
 

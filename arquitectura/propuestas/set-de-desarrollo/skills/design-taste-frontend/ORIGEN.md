@@ -34,8 +34,11 @@ después con los colores de la marca. Entra con las condiciones de la sección
 
 **No se usa para el sitio público:** su portada no gustó.
 
-**Queda pendiente:** las letras (D10). La versión que ganó usó Geist; la marca
-usa Space Grotesk y Space Mono. Mientras no se decida, mandan las de la marca.
+**Las letras (D10):** el fundador aprobó el 3-dic-2026 las de la versión que
+ganó: Geist, y Geist Mono en códigos y comprobantes. Ganaron la ronda a ciegas
+de letras en las cuatro pantallas. Las de la marca, Space Grotesk y Space Mono,
+siguen en el logo y el sitio. Licencia de Geist: SIL Open Font License 1.1
+(github.com/vercel/geist-font, leída el 3-dic-2026).
 
 ## Qué se quitó y por qué
 

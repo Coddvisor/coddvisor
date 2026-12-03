@@ -207,12 +207,21 @@ Solo lo que React Native puede dibujar: cajas flex, bordes, radios, texto y SVG.
   lo último de la pantalla.
 - Se anima solo transformación y opacidad.
 
-## Las letras: pendiente de decisión (D10)
+## Las letras: Geist y Geist Mono (D10)
 
-La versión que ganó usó Geist, con los títulos a peso 500 y las letras juntas,
-y Geist Mono para los números de comprobante. La marca usa Space Grotesk y
-Space Mono. Está pendiente de decisión (D10). **Mientras no se decida, mandan
-las letras de la marca.** Con cualquier letra vale:
+Las pantallas del sistema, en la app y en la web, usan **Geist**, con los
+títulos a peso 500 y las letras juntas. Los códigos y los números de
+comprobante van en **Geist Mono**. Lo aprobó el fundador el 3-dic-2026 (D10),
+después de que Geist ganara la ronda a ciegas de letras en las cuatro
+pantallas.
+
+- Space Grotesk y Space Mono siguen en el logo, el sitio público y las piezas
+  de la marca. No van en las pantallas del sistema.
+- Geist y Geist Mono tienen licencia SIL Open Font License 1.1: se empaquetan
+  en la app y en la web sin pagar, con su aviso de licencia junto a los
+  archivos de la letra.
+
+Con cualquier letra de la lista vale:
 
 - dos pesos, 400 y 500;
 - mayúscula solo al inicio de la frase, nunca rótulos en mayúsculas espaciadas;

@@ -1,6 +1,6 @@
 {
   "titulo": "El stack de Coddvisor",
-  "actualizado": "2026-12-02",
+  "actualizado": "2026-12-03",
   "fuentes": [
     "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
     "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
@@ -409,9 +409,8 @@
         {
           "nombre": "design-taste-frontend (skill)",
           "version": "taste-skill 2.5.1",
-          "para": "Cómo se ven y se mueven las pantallas de la app y la web, con los colores de la marca y modo oscuro. Aprobada en D9",
-          "fase": "F0",
-          "decision": "D10"
+          "para": "Cómo se ven y se mueven las pantallas de la app y la web: colores de la marca, letras Geist y Geist Mono, y modo oscuro. Aprobada en D9 y D10",
+          "fase": "F0"
         },
         {
           "nombre": "Testcontainers y PGlite",
@@ -578,11 +577,6 @@
       "id": "D5",
       "que": "Drizzle 0.45 estable o 1.0",
       "recomendacion": "Decidir en F2, según el estado de la 1.0"
-    },
-    {
-      "id": "D10",
-      "que": "Las letras de las pantallas: Geist, la de la versión que ganó la prueba a ciegas, o las de la marca (Space Grotesk y Space Mono)",
-      "recomendacion": "Geist, y Geist Mono en códigos y comprobantes: ganó la ronda a ciegas de letras en las cuatro pantallas. Las de la marca siguen en el logo y el sitio. Falta que la apruebe el fundador"
     }
   ]
 }

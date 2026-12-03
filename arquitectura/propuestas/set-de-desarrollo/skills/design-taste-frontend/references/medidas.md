@@ -66,9 +66,8 @@ ganadora usó la suave.
 
 ## Letras
 
-La familia está pendiente (D10). La ganadora usó Geist y Geist Mono; mientras
-no se decida, mandan Space Grotesk y Space Mono de la marca. Los tamaños valen
-con cualquier familia.
+La familia es Geist, y Geist Mono para códigos y comprobantes (D10, aprobada
+el 3-dic-2026). Los tamaños valen con cualquier familia de la lista cerrada.
 
 | Nombre propuesto | Valor | Uso | Fuente |
 |---|---|---|---|
@@ -83,7 +82,7 @@ con cualquier familia.
 | `font-size-h2-phone` | 16 px, peso 500, alto 1.4 | título de bloque en el teléfono | G móvil `h2` |
 | `font-size-figure` | 28 px, alto 1.2, espaciado -0.02em | las tres cifras del inicio | G inicio `.fig__val` |
 | `font-weight-regular`, `font-weight-medium` | 400 y 500 | los dos únicos pesos | G base |
-| `title-tracking` | -0.035em con Geist | títulos; se mide de nuevo con la letra que quede | G base `--display-tracking` |
+| `title-tracking` | -0.035em con Geist | títulos; con otra letra de la lista, se mide de nuevo | G base `--display-tracking` |
 
 **Nota.** La ganadora bajó un paso la escala del kit: su título de pantalla usa
 el tamaño de `h2` del kit y su título de bloque, el de `h3`, porque la escala

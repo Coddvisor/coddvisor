@@ -14,7 +14,10 @@ pocos tokens semánticos; los componentes no cambian.
 | La tipografía, de una lista cerrada | Cualquier CSS escrito a mano |
 
 En el teléfono la densidad no cambia: lo principal mide 48 píxeles (EX-18).
-Cada fuente de la lista va empaquetada en la app y pesa (EX-20).
+Cada fuente de la lista va empaquetada en la app y pesa (EX-20). La lista
+empieza con Geist, y Geist Mono para códigos y comprobantes (D10). Las letras
+de la marca, Space Grotesk y Space Mono, son del logo y del sitio, no de las
+pantallas del sistema.
 
 ## Cómo se arma la paleta
 
