@@ -63,6 +63,16 @@ TypeScript, Biome, Turborepo, Vitest y el resto de los paquetes los baja
 se instalan globales. Qué es cada uno y en qué fase entra lo muestra «Consultar
 stack» (`arquitectura/consultas/stack.html`).
 
+## Las versiones nuevas
+
+Cada lunes, Dependabot, de GitHub, abre solicitudes de revisión con las
+versiones nuevas de los paquetes y de las acciones de los flujos
+(`.github/dependabot.yml`). Espera los mismos 7 días que pnpm. Las versiones
+menores y los parches de cada carpeta llegan juntos. Una versión mayor llega
+sola, porque puede romper algo. Como toda solicitud, pasa por las pruebas y la
+une un administrador. `herramientas/actualizaciones.test.ts` revisa que cubra
+cada carpeta con paquetes y que espere lo mismo que pnpm y npm.
+
 ## Los archivos de esta carpeta
 
 | Archivo              | Qué hace                                                                                                                                    |

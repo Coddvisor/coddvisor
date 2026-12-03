@@ -404,8 +404,8 @@
           "fase": "F0"
         },
         {
-          "nombre": "Dependabot o Renovate",
-          "para": "Propone actualizaciones, con la misma espera",
+          "nombre": "Dependabot",
+          "para": "Propone las versiones nuevas cada lunes, con la misma espera de 7 días",
           "fase": "F0"
         },
         {

@@ -83,6 +83,7 @@ Las pidió el fundador para esta investigación:
 | 2-dic | Armar la ronda a ciegas de las letras para decidir D10 | Sección 4.6 de `prueba-de-diseno-2026-12-02.md` y `bench/diseno/` (abrir `comparar-letras.html`) |
 | 3-dic | Subir el stack y el set al repositorio, para que quien trabaje en Coddvisor tenga esas herramientas instaladas antes de empezar, y que la consulta diga qué es cada una y para qué sirve | Empezar F0 con el set activo, en la rama `claude/f0-cimientos` y su solicitud de revisión. D10 aprobada en la skill y en esta página |
 | 3-dic | Recibir como preguntas lo que esperaba su aprobación en F0, cada una con su recomendación, lo que gana y lo que paga | D1, D7, D8 y dos de los tres ganchos decididos (sección 5). Entran en la rama `claude/ganchos-grill-me-d1` y su solicitud de revisión |
+| 3-dic | Empezar lo que sigue en F0: Dependabot y la guardia de valores fijos del monorepo nuevo | Dependabot entra en la rama `claude/actualizaciones-automaticas` y su solicitud de revisión. La guardia va aparte |
 
 ## 3. Los documentos y su estado
 
@@ -132,7 +133,7 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 
 | Parte | Herramientas | Fase |
 |---|---|---|
-| Taller | TypeScript 7.0.2, pnpm (esperar 7 días: `minimumReleaseAge: 10080`, y catálogos), Turborepo 2.11.13, Biome 2.6.9, Vitest 5, los tipos de Node (`@types/node` 24.19.4, desde el 3-dic-2026), GitHub Actions, Dependabot con `cooldown` o Renovate, Docker; la skill `design-taste-frontend` (de taste-skill 2.5.1, D9), que da la dirección visual de las pantallas | F0 |
+| Taller | TypeScript 7.0.2, pnpm (esperar 7 días: `minimumReleaseAge: 10080`, y catálogos), Turborepo 2.11.13, Biome 2.6.9, Vitest 5, los tipos de Node (`@types/node` 24.19.4, desde el 3-dic-2026), GitHub Actions, Dependabot con `cooldown` de 7 días (desde el 3-dic-2026), Docker; la skill `design-taste-frontend` (de taste-skill 2.5.1, D9), que da la dirección visual de las pantallas | F0 |
 | Compartido | Zod 4.6.7, dinero.js 2.0.2 (modo `bigint`), reglas del negocio, catálogo de textos, tokens de diseño en formato DTCG (Design Tokens Community Group) generados con Terrazzo 2.11.0, recetas con tailwind-variants 4.1.0 | F1 |
 | Servidor | Node 24, Hono 4.13.23 con @hono/zod-openapi 1.6.3 y Scalar, Better Auth 1.7.29 (organizaciones, segundo paso, Google, Apple, plugin `jwt`), pg-boss, Fly.io en São Paulo | F2 |
 | Base | PostgreSQL 17 en Supabase Pro (São Paulo), con seguridad por fila; Drizzle 0.45.4 (la 1.0 está en candidata rc.6) y drizzle-kit con migraciones a mano para lo que no genera; Squawk; tbls | F2 |
@@ -164,6 +165,7 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 | 3-dic | D8, distinto de lo recomendado: cada persona decide qué plugins personales usa, también los que traen ganchos. Lo que esto cambia está en `.claude/LEEME.md`, «Los plugins personales» |
 | 3-dic | Dos ganchos del set: formato al editar y verificar al terminar. El tercero propuesto, negar cambios a una migración sellada, no entra |
 | 3-dic | Entran los tipos de Node (`@types/node` 24.19.4) al monorepo nuevo, para revisar los tipos de las herramientas y de los ganchos |
+| 3-dic | Lo que sigue en F0 empieza por Dependabot, que viene con GitHub, y por la guardia de valores fijos del monorepo nuevo |
 
 **Pendientes.** Para cada una: dónde está y qué se recomienda.
 

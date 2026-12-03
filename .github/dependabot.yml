@@ -1,0 +1,50 @@
+# Actualizaciones automáticas. Dependabot, de GitHub, abre una solicitud de
+# revisión cuando sale una versión nueva de un paquete o de una acción de los
+# flujos. Como toda solicitud, pasa por las pruebas y la une un administrador.
+#
+# Espera los mismos siete días que pnpm (minimumReleaseAge en
+# pnpm-workspace.yaml) y npm (min-release-age en sistema/.npmrc): una versión
+# recién publicada no entra. Si estos números no coinciden, pnpm o npm se
+# negarían a instalar lo que Dependabot propone.
+#
+# Las menores y los parches de cada carpeta llegan juntos, en una sola
+# solicitud por semana. Una versión mayor llega sola, porque puede romper algo.
+#
+# bench/ queda fuera: las mediciones fijan sus versiones para poder repetirse.
+#
+# Lo revisa herramientas/actualizaciones.test.ts.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /sistema
+      - /sistema/herramientas/repartidor/wrangler
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Lima
+    cooldown:
+      default-days: 7
+    groups:
+      menores-y-parches:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Lima
+    cooldown:
+      default-days: 7
+    groups:
+      menores-y-parches:
+        update-types:
+          - minor
+          - patch
