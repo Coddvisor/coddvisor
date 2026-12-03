@@ -10,8 +10,9 @@
 #   1. «lista», solo lectura: elige la versión, arranca REA y anota su lista.
 #   2. «solicitud»: no corre REA ni instala nada. Revisa esa lista como dato sin
 #      confianza (herramientas/rea/rea.mjs, validarListaNueva), cambia los dos
-#      archivos, abre la solicitud y lanza la revisión obligatoria de bases.yml:
-#      GitHub no la arranca sola en una solicitud que abre un flujo.
+#      archivos, abre la solicitud y lanza las revisiones obligatorias de main
+#      (bases.yml y cimientos.yml): GitHub no las arranca solas en una
+#      solicitud que abre un flujo.
 #
 # Necesita que el repositorio deje a Actions abrir solicitudes: Settings >
 # Actions > General > «Allow GitHub Actions to create and approve pull requests».
@@ -126,5 +127,7 @@ jobs:
             echo "::error::GitHub no dejó abrir la solicitud. Un administrador activa en Settings > Actions > General «Allow GitHub Actions to create and approve pull requests» y vuelve a correr «REA al día»."
             exit 1
           fi
-      - name: Lanza la revisión obligatoria
-        run: gh workflow run bases.yml --ref "rea/al-dia-$REA_VERSION"
+      - name: Lanza las revisiones obligatorias
+        run: |
+          gh workflow run bases.yml --ref "rea/al-dia-$REA_VERSION"
+          gh workflow run cimientos.yml --ref "rea/al-dia-$REA_VERSION"
