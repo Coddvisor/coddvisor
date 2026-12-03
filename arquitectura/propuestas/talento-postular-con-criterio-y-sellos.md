@@ -1,8 +1,9 @@
 # Talento: postular con criterio, los sellos de la empresa y las señales de la persona
 
 Estado: **decidida con el fundador el 3-dic-2026**, en ocho rondas de preguntas
-y, después de una revisión adversaria, cuatro rondas más. Dos nombres de sellos
-y una regla quedan **por aprobar**, marcados «(por aprobar)». Fecha: 3-dic-2026.
+y, después de una revisión adversaria, cuatro rondas más. Los nombres «Sueldo y
+horario cumplidos» y «Capacita y promueve», y la regla de este último, los
+aprobó el fundador el mismo día. Fecha: 3-dic-2026.
 
 Completa [talento.md](talento.md) y [talento-valoracion.md](talento-valoracion.md).
 Cambia reglas ya escritas, y por la regla 7 de `CLAUDE.md` lo dice aquí y no
@@ -584,8 +585,8 @@ Debajo lleva «Lo dice su gente».
 | Sello | Cómo se gana |
 |---|---|
 | **Planilla desde el inicio** | El alta en la planilla electrónica es del primer día de trabajo o de antes, **inducción incluida** |
-| **Sueldo y horario cumplidos** (nombre por aprobar) | El sueldo no baja del aviso, se paga en la fecha, sin descuentos que el aviso no anunciaba (uniforme, herramientas), y las horas reales son las del aviso. Las horas extra pagadas van al detalle de la ficha |
-| **Capacita y promueve** (nombre y regla por aprobar) | En 24 meses, una capacitación con su constancia (por ejemplo, manipulación de alimentos) o un aumento o ascenso real |
+| **Sueldo y horario cumplidos** | El sueldo no baja del aviso, se paga en la fecha, sin descuentos que el aviso no anunciaba (uniforme, herramientas), y las horas reales son las del aviso. Las horas extra pagadas van al detalle de la ficha |
+| **Capacita y promueve** | En 24 meses, una capacitación con su constancia (por ejemplo, manipulación de alimentos) o un aumento o ascenso real |
 
 **El mínimo para ganar uno de esta fila.** Al menos `minimo_personas_sello`
 (2) personas distintas y sin vínculo con el negocio, `proporcion_a_favor` (4
@@ -1096,8 +1097,6 @@ del celular.
 
 ## Lo que falta
 
-1. **Aprobar lo marcado «(por aprobar)»:** los nombres «Sueldo y horario
-   cumplidos» y «Capacita y promueve», y la regla de «Capacita y promueve».
-2. Construirlo en el prototipo (`prototipos/talento/`), con datos de ejemplo.
-3. La lectura del abogado antes de cualquier dato real.
-4. Que un administrador pida, cuando toque, el SMS y los anuncios.
+1. Construirlo en el prototipo (`prototipos/talento/`), con datos de ejemplo.
+2. La lectura del abogado antes de cualquier dato real.
+3. Que un administrador pida, cuando toque, el SMS y los anuncios.
