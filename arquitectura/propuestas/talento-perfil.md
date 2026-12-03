@@ -50,7 +50,7 @@ formularios largos. Cada campo obligatorio cuesta postulantes. Por eso:
 | Foto | **Aún no.** Ver abajo | Riesgo de sesgo y de ley |
 | Sueldo que espera | **No se pide a la vista de la empresa.** Si se agrega, es privado y solo filtra avisos para la persona | El aviso ya muestra el sueldo. Pedirlo baja la oferta y aumenta el sesgo |
 | Edad, sexo, estado civil, hijos, religión, DNI, foto del DNI | **Nunca** | Ley 26772. El DNI no se le pide a nadie, tampoco a quien publica (1-dic-2026) |
-| Referencias de terceros | **No por ahora** | Lleva datos de otra persona que no dio su consentimiento |
+| Referencias de terceros | **No por ahora.** (Cambio del 3-dic-2026: un compañero puede confirmar desde su propia cuenta que trabajaron juntos, con su consentimiento; ver [talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md)) | Lleva datos de otra persona que no dio su consentimiento |
 | Texto libre largo («objetivo profesional») | **No** | Excluye a quien escribe poco y pide moderación |
 
 ## Oficios: más nombres y una cola de sugerencias
