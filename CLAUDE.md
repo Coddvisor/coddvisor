@@ -133,7 +133,9 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
 
 - Todo en español: documentos, nombres de tablas y columnas, mensajes de
   cambio. En el código TypeScript, inglés para lo técnico y los términos del
-  glosario para el negocio.
+  glosario para el negocio. Única excepción: lo que escribe Dependabot (el
+  título y el mensaje de sus solicitudes y sus etiquetas) sale en inglés,
+  porque lo arma GitHub. (Cambio del 3-dic-2026.)
 - El sistema trata a la persona de **usted** y habla como el dueño de un
   negocio, sin jerga contable ni técnica.
 - No se usa el punto medio «·» como separador.
