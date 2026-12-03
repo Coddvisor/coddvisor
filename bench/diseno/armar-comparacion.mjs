@@ -26,7 +26,8 @@ const GUIAS = {
   "frontend-design": "frontend-design (anthropics/skills)",
   "design-taste-frontend": "design-taste-frontend (taste-skill 2.5.1), primera ronda: solo sus reglas",
   "design-taste-frontend-kit": "design-taste-frontend (taste-skill 2.5.1) con su kit completo: scripts, piezas y controles",
-  "design-taste-frontend-marca": "design-taste-frontend (taste-skill 2.5.1) con su kit completo y los colores de la marca",
+  // Dice sus letras: en la ronda de letras, sin eso no se sabe cuál era Geist.
+  "design-taste-frontend-marca": "design-taste-frontend (taste-skill 2.5.1) con su kit completo y los colores de la marca, y sus letras: Geist y Geist Mono",
   "refactoring-ui": "refactoring-ui (edisonmbli/refactoring-ui-skill)",
   "design-taste-frontend-letras-marca": "La que ganó la tercera ronda, con las letras de la marca: Space Grotesk y Space Mono",
   "design-taste-frontend-letras-mezcla": "La que ganó la tercera ronda, con Space Grotesk en títulos y cifras grandes y Geist en el texto",
