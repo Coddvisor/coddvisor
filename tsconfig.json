@@ -4,7 +4,7 @@
     "lib": ["es2024"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "types": [],
+    "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -14,5 +14,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["herramientas/**/*.ts"]
+  "include": ["herramientas/**/*.ts", ".claude/hooks/*.ts"]
 }
