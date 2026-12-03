@@ -221,5 +221,29 @@ export async function crearComunidad(): Promise<Comunidad> {
       await db.close();
     },
   };
+  // Lo que cargaron las migraciones ya es de antes, como en una base real.
+  await esperarQueLoCargadoQuedeAtras(db, PAIS);
   return comunidad;
+}
+
+/**
+ * Espera a que lo que se publique desde ahora sea más nuevo, para «Lo que más
+ * sirvió», que todo lo que ya está en las listas del país. En una base real, lo
+ * que cargan las migraciones (el contenido del equipo y las guías) se cargó
+ * días antes. Aquí se cargó recién, y el puntaje mide la novedad en pasos de
+ * una fracción de segundo: una pregunta de una prueba puede caer en el mismo
+ * paso, empatar con las decenas de preguntas del equipo y, desempatada por su
+ * id, quedar fuera de la primera página. Cada vuelta es su propia transacción,
+ * para que now() avance.
+ */
+async function esperarQueLoCargadoQuedeAtras(db: Base, pais: string): Promise<void> {
+  for (let intento = 0; intento < 1000; intento += 1) {
+    const { rows } = await db.query(`
+      select coalesce(comunidad.puntaje(0, now(), d.dias)
+                      > comunidad.puntaje(0, (select max(h.publicado_en) from comunidad.hilo h where h.pais_codigo = $1), d.dias), true) as paso
+      from (select comunidad.ajuste_vigente($1, 'dias_por_decena_de_puntaje') as dias) d`, [pais]);
+    if (rows[0]?.["paso"] === true) return;
+    await new Promise((listo) => { setTimeout(listo, 1); });
+  }
+  throw new Error("Lo que se publique ahora no queda más nuevo que lo que cargaron las migraciones.");
 }
