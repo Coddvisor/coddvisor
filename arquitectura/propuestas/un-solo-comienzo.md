@@ -99,6 +99,22 @@ en ninguna conversación.
 `sistema/`.** Esta la propone quien escribe; queda aprobada si se aprueba
 esta página. `producto/` usaba otra herramienta y tenía su propia puerta.
 
+> **Nota del 3-dic-2026: la decisión 5 quedó reemplazada.** Al aprobar F0
+> (#215), el fundador eligió pnpm para el monorepo nuevo. Desde entonces hay
+> dos puertas, una por cada lugar de trabajo (`CLAUDE.md`, «Dos lugares de
+> trabajo»):
+>
+> - `sistema/` sigue con npm y con `npm run verificar` dentro de `sistema/`.
+>   La corre la revisión «Reglas de la base, valores fijos y pruebas».
+> - El monorepo nuevo, en la raíz, usa pnpm y `pnpm verificar`. La corre la
+>   revisión «Herramientas, formato, tipos y pruebas».
+>
+> Desde el 3-dic-2026 `main` exige las dos, y las dos corren en toda
+> solicitud. Así se cuida lo que esta decisión quería evitar: un cambio en un
+> lado que rompe el otro no se puede unir. Cuando el monorepo nuevo reemplace
+> a `sistema/`, su puerta queda como la única. Lo escrito arriba queda como
+> historia de lo que se decidió el 24-nov-2026.
+
 ## El plan: cuatro entregas
 
 Cada entrega va en su rama, con su solicitud de revisión, y pasa

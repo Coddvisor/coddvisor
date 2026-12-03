@@ -10,6 +10,11 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Para la solicitud que abre «REA al día» (rea-al-dia.yml): GitHub no arranca
+  # esta revisión en una solicitud que abre un flujo, así que ese flujo la lanza
+  # a mano en su rama. Es obligatoria en main: sin esto, esa solicitud no se
+  # podría unir.
+  workflow_dispatch:
 
 permissions:
   contents: read

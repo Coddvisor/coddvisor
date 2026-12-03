@@ -10,7 +10,10 @@ import { describe, test } from 'node:test';
 
 const flujos = new URL('../../../../.github/workflows/', import.meta.url);
 const flujo = readFileSync(new URL('rea-al-dia.yml', flujos), 'utf8');
-const bases = readFileSync(new URL('bases.yml', flujos), 'utf8');
+// Las revisiones que exige la regla de main (en GitHub, Settings > Branches):
+// desde el 3-dic-2026, la de sistema/ y la del monorepo nuevo. Si la regla
+// cambia, cambia esta lista.
+const OBLIGATORIAS = ['bases.yml', 'cimientos.yml'];
 
 // Un trabajo del flujo: desde «  id:» hasta el trabajo que sigue.
 function trabajo(id) {
@@ -128,12 +131,16 @@ describe('lo que sale de REA es un dato, nunca una orden', () => {
 });
 
 describe('la solicitud que abre se puede unir', () => {
-  test('lanza la revisión obligatoria, que acepta que se la lance a mano', () => {
-    // GitHub no arranca bases.yml en una solicitud que abre un flujo con su
-    // llave: sin esta corrida, la revisión obligatoria esperaría para siempre.
-    assert.match(trabajo('solicitud'), /gh workflow run bases\.yml --ref "rea\/al-dia-\$REA_VERSION"/);
-    const on = bases.slice(bases.indexOf('\non:'), bases.indexOf('\npermissions:'));
-    assert.match(on, /^ {2}workflow_dispatch:\s*$/m);
+  test('lanza cada revisión obligatoria, y cada una acepta que se la lance a mano', () => {
+    // GitHub no arranca ninguna revisión en una solicitud que abre un flujo con
+    // su llave: sin esta corrida, cada obligatoria esperaría para siempre.
+    for (const archivo of OBLIGATORIAS) {
+      const nombre = archivo.replaceAll('.', '\\.');
+      assert.match(trabajo('solicitud'), new RegExp(`gh workflow run ${nombre} --ref "rea/al-dia-\\$REA_VERSION"`), `no lanza ${archivo}`);
+      const texto = readFileSync(new URL(archivo, flujos), 'utf8');
+      const on = texto.slice(texto.indexOf('\non:'), texto.indexOf('\npermissions:'));
+      assert.match(on, /^ {2}workflow_dispatch:\s*$/m, `${archivo} no se puede lanzar a mano`);
+    }
     assert.match(bloque(trabajo('solicitud'), 'permissions'), /^ {6}actions: write$/m);
   });
 
