@@ -1,0 +1,17 @@
+// VF-05: el símbolo de una moneda (S/, S/. o US$) escrito a mano, solo o pegado
+// a un importe: "S/ " + total, `S/ ${total}` o <span>S/ {total}</span>.
+// «S/N» en una dirección no cuenta. Las pruebas no se revisan.
+// Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression(),
+    JsxString()
+  } as $aviso where { $aviso <: r"(?s)\s*['`\x22]\s*(?:S/\.?|US\$)\s*(?:['`\x22]|\$\{).*" },
+  JsxText() as $aviso where { $aviso <: r"(?s)\s*(?:S/\.?|US\$)\s*" }
+} where {
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  register_diagnostic(span=$aviso, message="VF-05: el símbolo de una moneda escrito a mano. Use el formateador de importes del idioma y el país. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-05: motivo", severity="error")
+}

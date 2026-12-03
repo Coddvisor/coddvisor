@@ -1,0 +1,12 @@
+// VF-03 en las hojas de estilo: un color escrito a mano (#0b1841, rgb(), hsl(),
+// oklch() y parecidos). Los colores se definen solo en paquetes/tokens.
+// Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language css
+
+or {
+  CssColor() as $aviso,
+  CssFunction() as $aviso where { $aviso <: r"(?is)\s*(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(.*" }
+} where {
+  not $filename <: r".*[/\\]paquetes[/\\]tokens[/\\].*",
+  register_diagnostic(span=$aviso, message="VF-03: un color escrito a mano. Use su papel (var(--primary), var(--foreground)...), que sale de paquetes/tokens. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con /* biome-ignore lint/plugin/vf-03-css: motivo */", severity="error")
+}

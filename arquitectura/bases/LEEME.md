@@ -29,6 +29,10 @@ revisan solas en cada cambio:
 cd sistema && npm run verificar
 ```
 
+En el monorepo nuevo, `pnpm verificar` en la raíz revisa lo que ya existe allí.
+Por ahora, la guardia de valores fijos (VF-01 a VF-05), como complementos de
+Biome.
+
 Lo que una máquina no puede juzgar está en la lista de `06-antes-de-unir.md`.
 
 ## Cómo se cambian

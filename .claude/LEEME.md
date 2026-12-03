@@ -122,9 +122,11 @@ de `main` deciden igual qué se une.
 - **Comprobar con `/memory`** que cada regla carga al tocar su carpeta. El
   formato de `paths` tuvo fallas silenciosas en algunas versiones de Claude Code.
 - **Las revisiones automáticas** que hacen cumplir las reglas de verdad (Biome
-  con elementos e importaciones prohibidas, complementos GritQL para valores
-  fijos, prueba de paridad entre la web y la app, dependency-cruiser, tbls y
-  Squawk). Se suman a `pnpm verificar` a medida que nace cada paquete.
+  con elementos e importaciones prohibidas, prueba de paridad entre la web y la
+  app, dependency-cruiser, tbls y Squawk). Se suman a `pnpm verificar` a medida
+  que nace cada paquete. La primera ya está: la guardia de valores fijos, con
+  complementos GritQL de Biome (`herramientas/valores-fijos/`, desde el
+  3-dic-2026).
 
 Las notas de investigación que citan las skills están en
 `arquitectura/research_notes/`, con su entrada en

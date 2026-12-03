@@ -28,5 +28,13 @@
     "rules": {
       "preset": "recommended"
     }
-  }
+  },
+  "plugins": [
+    "./herramientas/valores-fijos/vf-01.grit",
+    "./herramientas/valores-fijos/vf-02.grit",
+    "./herramientas/valores-fijos/vf-03-css.grit",
+    "./herramientas/valores-fijos/vf-03.grit",
+    "./herramientas/valores-fijos/vf-04.grit",
+    "./herramientas/valores-fijos/vf-05.grit"
+  ]
 }

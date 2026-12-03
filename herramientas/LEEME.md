@@ -65,12 +65,14 @@ stack» (`arquitectura/consultas/stack.html`).
 
 ## Los archivos de esta carpeta
 
-| Archivo              | Qué hace                                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `equipo.json`        | La lista de lo que debe tener la computadora y la fase actual. Una herramienta nueva o un cambio de versión se escribe aquí                 |
-| `preparar.mjs`       | Corre cada programa, compara su versión y frena si falta algo obligatorio. En JavaScript simple, para poder avisar aunque el Node sea viejo |
-| `requisitos.ts`      | La lógica pura de la revisión: leer versiones, compararlas y decidir qué frena                                                              |
-| `requisitos.test.ts` | Sus pruebas, con Vitest                                                                                                                     |
+| Archivo                 | Qué hace                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `equipo.json`           | La lista de lo que debe tener la computadora y la fase actual. Una herramienta nueva o un cambio de versión se escribe aquí                                                                      |
+| `preparar.mjs`          | Corre cada programa, compara su versión y frena si falta algo obligatorio. En JavaScript simple, para poder avisar aunque el Node sea viejo                                                      |
+| `requisitos.ts`         | La lógica pura de la revisión: leer versiones, compararlas y decidir qué frena                                                                                                                   |
+| `requisitos.test.ts`    | Sus pruebas, con Vitest                                                                                                                                                                          |
+| `valores-fijos/`        | La guardia de valores fijos (VF-01 a VF-05): un complemento de Biome por regla, que corre en `pnpm verificar` y al editar. Las reglas están en `arquitectura/bases/03-nada-fijo-en-el-codigo.md` |
+| `valores-fijos.test.ts` | Sus pruebas: qué atrapa y qué deja pasar                                                                                                                                                         |
 
 ## Cuando cambia la fase
 
