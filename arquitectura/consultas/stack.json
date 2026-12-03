@@ -393,6 +393,12 @@
           "fase": "F0"
         },
         {
+          "nombre": "Tipos de Node",
+          "version": "24.19.4",
+          "para": "Le dicen a TypeScript cómo son las funciones de Node, para revisar las herramientas y los ganchos",
+          "fase": "F0"
+        },
+        {
           "nombre": "GitHub Actions",
           "para": "Revisa cada cambio y despliega",
           "fase": "F0"
