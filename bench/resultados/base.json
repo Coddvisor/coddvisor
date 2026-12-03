@@ -1,0 +1,102 @@
+{
+  "pglite-0.4.6": {
+    "version": [
+      {
+        "server_version": "17.5"
+      }
+    ],
+    "despues_del_commit": [
+      {
+        "valor": ""
+      }
+    ],
+    "cast_directo": "ERROR: invalid input syntax for type uuid: \"\"",
+    "con_nullif": [
+      {
+        "v": null
+      }
+    ],
+    "uuidv7_nativo": "ERROR: function uuidv7() does not exist",
+    "without_overlaps": "ERROR: syntax error at or near \"without\"",
+    "infinity_numeric_20_4": "ERROR: numeric field overflow",
+    "nan_numeric_20_4": [
+      {
+        "v": "NaN"
+      }
+    ],
+    "nan_en_dominio": "ERROR: value for domain importe violates check constraint \"importe_check\"",
+    "es_superusuario": [
+      {
+        "rolsuper": true
+      }
+    ],
+    "superusuario_sin_negocio_ve": [
+      {
+        "filas": 1
+      }
+    ],
+    "app_con_negocio_ve": [
+      {
+        "filas": 1
+      }
+    ],
+    "app_sin_negocio_ve": [
+      {
+        "filas": 0
+      }
+    ],
+    "app_inserta_en_otro_negocio": "ERROR: new row violates row-level security policy for table \"t\""
+  },
+  "pglite-0.5.17": {
+    "version": [
+      {
+        "server_version": "18.7"
+      }
+    ],
+    "despues_del_commit": [
+      {
+        "valor": ""
+      }
+    ],
+    "cast_directo": "ERROR: invalid input syntax for type uuid: \"\"",
+    "con_nullif": [
+      {
+        "v": null
+      }
+    ],
+    "uuidv7_nativo": [
+      {
+        "ok": true
+      }
+    ],
+    "without_overlaps": [],
+    "infinity_numeric_20_4": "ERROR: numeric field overflow",
+    "nan_numeric_20_4": [
+      {
+        "v": "NaN"
+      }
+    ],
+    "nan_en_dominio": "ERROR: value for domain importe violates check constraint \"importe_check\"",
+    "es_superusuario": [
+      {
+        "rolsuper": true
+      }
+    ],
+    "superusuario_sin_negocio_ve": [
+      {
+        "filas": 1
+      }
+    ],
+    "app_con_negocio_ve": [
+      {
+        "filas": 1
+      }
+    ],
+    "app_sin_negocio_ve": [
+      {
+        "filas": 0
+      }
+    ],
+    "app_inserta_en_otro_negocio": "ERROR: new row violates row-level security policy for table \"t\""
+  }
+}

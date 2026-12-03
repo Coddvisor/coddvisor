@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="es-PE" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coddvisor | Vender</title>
+<meta name="description" content="Caja de Bodega La Esquina en el teléfono: busque o toque un producto, ajuste las cantidades y cobre la venta.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230B1841' fill-rule='evenodd' d='M1 1L6 6H10L15 1V11A4 4 0 0 1 11 15H5A4 4 0 0 1 1 11ZM3 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..600&display=swap" rel="stylesheet">
+<style>
+/*
+  Pantalla móvil. Solo lo que React Native puede dibujar: cajas con flexbox (sin grid),
+  bordes, radios, texto y SVG. Nada depende del puntero: el estado «presionado» (:active)
+  equivale al pressed de un Pressable. Sin pseudo-elementos: cada raya es un elemento.
+*/
+:root {
+  color-scheme: light dark;
+
+  /* Paleta «white-link-blue» (library/palettes.json), elegida a mano */
+  --p-bg: #ffffff;
+  --p-surface: #f4f4f4;
+  --p-ink: #111111;
+  --p-muted: #6b6b6b;
+  --p-accent: #1a4be0;
+  --p-accent-ink: #ffffff;
+
+  /* Papeles del sistema */
+  --g-main: var(--p-bg);
+  --g-alt: var(--p-surface);
+  --ink: var(--p-ink);
+  --c-text: #373737;
+  --muted: var(--p-muted);
+  --line: rgba(17, 17, 17, .12);
+  --line-ctl: #858585;
+  --press: #e8e8e8;
+  --action: var(--p-accent);
+  --action-ink: var(--p-accent-ink);
+  --action-press: #1943c3;
+  --focus: var(--p-accent);
+  --focus-soft: rgba(26, 75, 224, .18);
+
+  /* Letras: pareja «instrument» (library/type.json) */
+  --font: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 500;
+  --display-stretch: 96%;
+  --track: -0.028em;
+  --t-h1: 28px;
+  --t-h2: 20px;
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-label: 13px;
+  --t-main: 18px;
+
+  /* Espacios 4, 8, 12, 16, 24, 32, 48, 64 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* Radios «soft» 8, 12, 20 */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-btn: var(--r-md);
+
+  /* Tamaños que se tocan */
+  --tap: 44px;
+  --btn-main: 56px;
+  --bar: 64px;
+  --top: 56px;
+
+  /* Movimiento */
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-bg: #111111;
+    --p-surface: #1c1c1c;
+    --p-ink: #f2f2f2;
+    --p-muted: #9a9a9a;
+    --p-accent: #78a6ff;
+    --p-accent-ink: #111111;
+    --c-text: #d9d9d9;
+    --line: rgba(242, 242, 242, .14);
+    --line-ctl: #7a7a7a;
+    --press: #262626;
+    --action-press: #93b6ff;
+    --focus-soft: rgba(120, 166, 255, .24);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--g-main);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+ul { list-style: none; margin: 0; padding: 0; }
+h1, h2, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+.i { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.i--sm { width: 16px; height: 16px; stroke-width: 2; }
+.i--md { width: 20px; height: 20px; }
+
+/* Estructura: cabecera, contenido que corre, cobro y barra */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--g-main);
+}
+
+.top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  height: var(--top);
+  padding: 0 var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+.h1 {
+  font-size: var(--t-h1);
+  line-height: 1.1;
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--track);
+}
+.saved {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--muted);
+  text-align: right;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  padding: var(--s-2) var(--s-4) var(--s-4);
+}
+.sec { display: flex; flex-direction: column; gap: var(--s-2); }
+.sec__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.h2 {
+  font-size: var(--t-h2);
+  line-height: 1.2;
+  font-weight: var(--display-weight);
+  letter-spacing: -0.01em;
+}
+.meta { font-size: var(--t-small); color: var(--muted); }
+.label { font-size: var(--t-label); font-weight: 500; color: var(--ink); }
+
+/* Buscar o escanear */
+.find__row { display: flex; gap: var(--s-2); }
+.field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 48px;
+  padding: 0 var(--s-3);
+  background: var(--g-alt);
+  border: 1px solid var(--line-ctl);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font-size: var(--t-body);
+  color: var(--ink);
+  outline: none;
+}
+.field input::placeholder { color: var(--muted); opacity: 1; }
+.field:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-soft); }
+
+.btn-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--g-main);
+  border: 1px solid var(--line-ctl);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  transition: background-color var(--m-out) var(--ease), transform var(--m-press) var(--ease);
+}
+.btn-icon:active { background: var(--press); transform: translateY(1px) scale(.985); }
+
+/* Frecuentes: tres por fila con flex-wrap (React Native no tiene grid) */
+.tiles { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.tiles li { width: calc((100% - 2 * var(--s-2)) / 3); display: flex; }
+.tile {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  min-height: 64px;
+  padding: 10px var(--s-3);
+  background: var(--g-alt);
+  border: 0;
+  border-radius: var(--r-md);
+  text-align: left;
+  font-size: var(--t-small);
+  line-height: 1.25;
+  font-weight: 500;
+  color: var(--ink);
+  transition: background-color var(--m-out) var(--ease), transform var(--m-press) var(--ease);
+}
+.tile:active { background: var(--press); transform: translateY(1px) scale(.985); }
+
+/* Lo que se lleva */
+.lines { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 64px;
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.line__info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.line__name { font-weight: 500; line-height: 1.3; }
+.line__unit { font-size: var(--t-small); color: var(--muted); }
+.line__amt { width: 64px; flex-shrink: 0; text-align: right; font-weight: 500; }
+
+.stepper { flex-shrink: 0; display: flex; align-items: center; }
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  background: var(--g-main);
+  border: 1px solid var(--line-ctl);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  transition: background-color var(--m-out) var(--ease), transform var(--m-press) var(--ease);
+}
+.step:active { background: var(--press); transform: translateY(1px) scale(.985); }
+.qty { width: 30px; text-align: center; font-weight: 500; }
+
+/* Teléfonos de 360 px: el nombre baja un punto para que la fila quepa */
+@media (max-width: 370px) {
+  .line__name { font-size: 15px; }
+  .line { min-height: 60px; padding: 6px 0; }
+}
+
+/* Cobro */
+.pay {
+  flex-shrink: 0;
+  padding: var(--s-2) var(--s-4);
+  border-top: 1px solid var(--line);
+  background: var(--g-main);
+}
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  width: 100%;
+  height: var(--btn-main);
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-btn);
+  font-size: var(--t-main);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--m-out) var(--ease), transform var(--m-press) var(--ease);
+}
+.btn--primary { background: var(--action); color: var(--action-ink); }
+.btn--primary:active { background: var(--action-press); transform: translateY(1px) scale(.985); }
+
+/* Barra de la app */
+.tabbar {
+  flex-shrink: 0;
+  display: flex;
+  height: calc(var(--bar) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--g-main);
+}
+.tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: var(--t-label);
+  line-height: 1.2;
+  color: var(--muted);
+}
+.tab[aria-current="page"] { color: var(--ink); font-weight: 500; }
+.tab__bar { position: absolute; top: -1px; left: 28%; right: 28%; height: 2px; background: var(--ink); }
+.tab:active { background: var(--press); }
+
+/* Foco de teclado (teclado externo o lector de pantalla) */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.field input:focus-visible { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-property: background-color, color, border-color !important; }
+  .btn:active, .btn-icon:active, .step:active, .tile:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<!--
+  Guía: design-taste-frontend (tasteskill 2.5.1), aplicada a mano y sin sus scripts.
+  Tipo: software (site-kind software). Paleta: white-link-blue. Letras: instrument
+  (Instrument Sans). Radio: soft. Botones: solid. Marca: logotipo de Coddvisor (no va en
+  esta pantalla). Sin héroe, sin momento repartido, sin efectos: es una pantalla de app.
+-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-basket" viewBox="0 0 24 24"><path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <h1 class="h1">Vender</h1>
+    <p class="saved"><svg class="i i--sm" aria-hidden="true"><use href="#i-check"/></svg>Guardado en este teléfono</p>
+  </header>
+
+  <main class="body" id="contenido">
+    <section class="sec" aria-label="Buscar producto">
+      <label class="label" for="buscar">Buscar o escanear producto</label>
+      <div class="find__row">
+        <div class="field">
+          <svg class="i i--md" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="buscar" type="search" autocomplete="off" enterkeyhint="search" placeholder="Nombre o código">
+        </div>
+        <button class="btn-icon" type="button" aria-label="Escanear el código con la cámara">
+          <svg class="i" aria-hidden="true"><use href="#i-scan"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-frecuentes">
+      <div class="sec__head">
+        <h2 class="h2" id="h-frecuentes">Frecuentes</h2>
+        <span class="meta">Toque para agregar</span>
+      </div>
+      <ul class="tiles">
+        <li><button class="tile" type="button" aria-label="Agregar Pan francés (unidad)">Pan francés (unidad)</button></li>
+        <li><button class="tile" type="button" aria-label="Agregar Leche evaporada 400 g">Leche evaporada 400&nbsp;g</button></li>
+        <li><button class="tile" type="button" aria-label="Agregar Arroz extra 5 kg">Arroz extra 5&nbsp;kg</button></li>
+        <li><button class="tile" type="button" aria-label="Agregar Aceite vegetal 1 L">Aceite vegetal 1&nbsp;L</button></li>
+        <li><button class="tile" type="button" aria-label="Agregar Gaseosa 1.5 L">Gaseosa 1.5&nbsp;L</button></li>
+        <li><button class="tile" type="button" aria-label="Agregar Huevos x 15">Huevos x&nbsp;15</button></li>
+      </ul>
+    </section>
+
+    <section class="sec" aria-labelledby="h-venta">
+      <div class="sec__head">
+        <h2 class="h2" id="h-venta">En esta venta</h2>
+        <span class="meta num">16 productos</span>
+      </div>
+      <ul class="lines">
+        <li class="line">
+          <div class="line__info"><span class="line__name">Arroz extra 5&nbsp;kg</span><span class="line__unit num">S/ 21.90 cada uno</span></div>
+          <div class="stepper" role="group" aria-label="Cantidad de Arroz extra 5 kg">
+            <button class="step" type="button" aria-label="Quitar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <span class="qty num">1</span>
+            <button class="step" type="button" aria-label="Agregar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+          <span class="line__amt num">S/ 21.90</span>
+        </li>
+        <li class="line">
+          <div class="line__info"><span class="line__name">Aceite vegetal 1&nbsp;L</span><span class="line__unit num">S/ 9.50 cada uno</span></div>
+          <div class="stepper" role="group" aria-label="Cantidad de Aceite vegetal 1 L">
+            <button class="step" type="button" aria-label="Quitar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <span class="qty num">2</span>
+            <button class="step" type="button" aria-label="Agregar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+          <span class="line__amt num">S/ 19.00</span>
+        </li>
+        <li class="line">
+          <div class="line__info"><span class="line__name">Leche evaporada 400&nbsp;g</span><span class="line__unit num">S/ 3.80 cada uno</span></div>
+          <div class="stepper" role="group" aria-label="Cantidad de Leche evaporada 400 g">
+            <button class="step" type="button" aria-label="Quitar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <span class="qty num">3</span>
+            <button class="step" type="button" aria-label="Agregar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+          <span class="line__amt num">S/ 11.40</span>
+        </li>
+        <li class="line">
+          <div class="line__info"><span class="line__name">Pan francés (unidad)</span><span class="line__unit num">S/ 0.30 cada uno</span></div>
+          <div class="stepper" role="group" aria-label="Cantidad de Pan francés (unidad)">
+            <button class="step" type="button" aria-label="Quitar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <span class="qty num">10</span>
+            <button class="step" type="button" aria-label="Agregar uno"><svg class="i i--md" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+          <span class="line__amt num">S/ 3.00</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <div class="pay">
+    <a class="btn btn--primary num" href="movil-cobrar.html">Cobrar S/ 55.30</a>
+  </div>
+
+  <nav class="tabbar" aria-label="Menú de la app">
+    <button class="tab" type="button"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Inicio</button>
+    <button class="tab" type="button" aria-current="page"><span class="tab__bar" aria-hidden="true"></span><svg class="i" aria-hidden="true"><use href="#i-basket"/></svg>Vender</button>
+    <button class="tab" type="button"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>Ventas</button>
+    <button class="tab" type="button"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg>Más</button>
+  </nav>
+</div>
+</body>
+</html>

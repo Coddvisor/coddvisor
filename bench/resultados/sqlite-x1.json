@@ -1,0 +1,1572 @@
+{
+  "fecha": "2026-11-30T22:13:37.777Z",
+  "chromium": "158.0.8127.36",
+  "etiqueta": "x1",
+  "rep": 3,
+  "resultados": {
+    "sqlite-sahpool": {
+      "descripcion": "SQLite oficial 3.54.1, VFS opfs-sahpool (sin COOP/COEP)",
+      "corridas": [
+        {
+          "abrir_ms": 72.60000000009313,
+          "esquema_ms": 82.79999999993015,
+          "sembrar_ms": 280.0999999999767,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.8,
+            "max": 1.2
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 1,
+            "max": 2.4
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.8,
+            "p95": 1.2,
+            "max": 1.3
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.8,
+            "p95": 1.3,
+            "max": 3.5
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.8,
+            "max": 1.3
+          },
+          "vender": {
+            "n": 200,
+            "p50": 24,
+            "p95": 32.4,
+            "max": 36.8
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.7,
+            "p95": 1.1
+          },
+          "arranque": {
+            "abrir_ms": 73.79999999993015,
+            "primera_consulta_ms": 33.20000000006985,
+            "listo_desde_navegacion_ms": 124.20000000006985,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          },
+          "descarga": {
+            "archivos": [
+              "node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs",
+              "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm"
+            ],
+            "crudo_kib": 1500,
+            "gzip_kib": 572.3,
+            "brotli_kib": 485.1
+          }
+        },
+        {
+          "abrir_ms": 70.40000000002328,
+          "esquema_ms": 101.80000000004657,
+          "sembrar_ms": 298.70000000006985,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.7,
+            "max": 2.6
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.8,
+            "p95": 1.1,
+            "max": 2.7
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.8,
+            "p95": 1.2,
+            "max": 1.5
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.9,
+            "p95": 1.4,
+            "max": 3.7
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.7,
+            "max": 1.3
+          },
+          "vender": {
+            "n": 200,
+            "p50": 24.6,
+            "p95": 30.7,
+            "max": 47
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.6,
+            "p95": 1
+          },
+          "arranque": {
+            "abrir_ms": 58.29999999993015,
+            "primera_consulta_ms": 32.60000000009313,
+            "listo_desde_navegacion_ms": 102.60000000009313,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        },
+        {
+          "abrir_ms": 68.80000000004657,
+          "esquema_ms": 88.79999999993015,
+          "sembrar_ms": 312.9000000000233,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.7,
+            "max": 1.7
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 1.1,
+            "max": 1.9
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.9,
+            "p95": 1.3,
+            "max": 4.3
+          },
+          "fts": {
+            "n": 200,
+            "p50": 1,
+            "p95": 1.4,
+            "max": 3.4
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.6,
+            "p95": 0.8,
+            "max": 1.5
+          },
+          "vender": {
+            "n": 200,
+            "p50": 23.9,
+            "p95": 32.1,
+            "max": 43.6
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.6,
+            "p95": 1
+          },
+          "arranque": {
+            "abrir_ms": 70.90000000002328,
+            "primera_consulta_ms": 29.099999999976717,
+            "listo_desde_navegacion_ms": 112.59999999997672,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        }
+      ]
+    },
+    "sqlite-sahpool-wal": {
+      "descripcion": "SQLite oficial 3.54.1, opfs-sahpool con locking_mode=exclusive y journal_mode=WAL",
+      "corridas": [
+        {
+          "abrir_ms": 88.90000000002328,
+          "esquema_ms": 70.69999999995343,
+          "sembrar_ms": 397.9000000000233,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0,
+            "p95": 0.2,
+            "max": 0.3
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.6,
+            "max": 3
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.2,
+            "p95": 0.5,
+            "max": 0.7
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 2.1
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.1,
+            "p95": 0.2,
+            "max": 0.6
+          },
+          "vender": {
+            "n": 200,
+            "p50": 11.6,
+            "p95": 16.8,
+            "max": 127.2
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.1,
+            "p95": 0.2
+          },
+          "arranque": {
+            "abrir_ms": 202.29999999993015,
+            "primera_consulta_ms": 17.300000000046566,
+            "listo_desde_navegacion_ms": 230.19999999995343,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          },
+          "descarga": {
+            "archivos": [
+              "node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs",
+              "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm"
+            ],
+            "crudo_kib": 1500,
+            "gzip_kib": 572.3,
+            "brotli_kib": 485.1
+          }
+        },
+        {
+          "abrir_ms": 85.90000000002328,
+          "esquema_ms": 59.09999999997672,
+          "sembrar_ms": 341.9000000000233,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0,
+            "p95": 0.1,
+            "max": 0.8
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.6,
+            "max": 1.9
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 0.7
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 2.1
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.1,
+            "p95": 0.1,
+            "max": 0.8
+          },
+          "vender": {
+            "n": 200,
+            "p50": 10.8,
+            "p95": 15.3,
+            "max": 119.6
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.1,
+            "p95": 0.3
+          },
+          "arranque": {
+            "abrir_ms": 193.5,
+            "primera_consulta_ms": 10.70000000006985,
+            "listo_desde_navegacion_ms": 215.20000000006985,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        },
+        {
+          "abrir_ms": 84.40000000002328,
+          "esquema_ms": 52.79999999993015,
+          "sembrar_ms": 334.4000000000233,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0,
+            "p95": 0.1,
+            "max": 0.5
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.8,
+            "max": 2.1
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 0.6
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.5,
+            "max": 2.3
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.1,
+            "p95": 0.2,
+            "max": 0.7
+          },
+          "vender": {
+            "n": 200,
+            "p50": 11.2,
+            "p95": 16,
+            "max": 123.4
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.1,
+            "p95": 0.2
+          },
+          "arranque": {
+            "abrir_ms": 186.79999999993015,
+            "primera_consulta_ms": 15.900000000023283,
+            "listo_desde_navegacion_ms": 214.09999999997672,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        }
+      ]
+    },
+    "sqlite-opfs": {
+      "descripcion": "SQLite oficial 3.54.1, VFS opfs (pide COOP/COEP y SharedArrayBuffer)",
+      "corridas": [
+        {
+          "abrir_ms": 72.98000000009779,
+          "esquema_ms": 104.1699999999255,
+          "sembrar_ms": 310.4450000000652,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.5,
+            "p95": 2.24,
+            "max": 5.28
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 1.665,
+            "p95": 2.165,
+            "max": 3.945
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 1.745,
+            "p95": 2.465,
+            "max": 5.115
+          },
+          "fts": {
+            "n": 200,
+            "p50": 1.835,
+            "p95": 2.58,
+            "max": 5.45
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.425,
+            "p95": 1.765,
+            "max": 3.235
+          },
+          "vender": {
+            "n": 200,
+            "p50": 38.78,
+            "p95": 49.79,
+            "max": 62.45
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.66,
+            "p95": 2.17
+          },
+          "arranque": {
+            "abrir_ms": 88.05499999993481,
+            "primera_consulta_ms": 17.95000000006985,
+            "listo_desde_navegacion_ms": 118,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": true
+          },
+          "descarga": {
+            "archivos": [
+              "node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs",
+              "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm",
+              "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3-opfs-async-proxy.js"
+            ],
+            "crudo_kib": 1531.7,
+            "gzip_kib": 582.6,
+            "brotli_kib": 493.9
+          }
+        },
+        {
+          "abrir_ms": 72.48999999999069,
+          "esquema_ms": 105.57000000006519,
+          "sembrar_ms": 300.0100000000093,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.57,
+            "p95": 2.165,
+            "max": 2.55
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 1.745,
+            "p95": 2.24,
+            "max": 4.93
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 1.84,
+            "p95": 2.54,
+            "max": 3.7
+          },
+          "fts": {
+            "n": 200,
+            "p50": 1.88,
+            "p95": 2.565,
+            "max": 7.69
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.6,
+            "p95": 2.27,
+            "max": 2.615
+          },
+          "vender": {
+            "n": 200,
+            "p50": 38.695,
+            "p95": 49.895,
+            "max": 61.455
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.995,
+            "p95": 3.79
+          },
+          "arranque": {
+            "abrir_ms": 95.73999999999069,
+            "primera_consulta_ms": 17.95499999995809,
+            "listo_desde_navegacion_ms": 126.76000000000931,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": true
+          }
+        },
+        {
+          "abrir_ms": 76.45999999996275,
+          "esquema_ms": 111.27500000002328,
+          "sembrar_ms": 333.8950000000186,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.47,
+            "p95": 2.16,
+            "max": 3.77
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 1.65,
+            "p95": 2.42,
+            "max": 8.725
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 2.11,
+            "p95": 3.035,
+            "max": 5.345
+          },
+          "fts": {
+            "n": 200,
+            "p50": 2.055,
+            "p95": 2.695,
+            "max": 4.495
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.505,
+            "p95": 1.965,
+            "max": 3.54
+          },
+          "vender": {
+            "n": 200,
+            "p50": 38.86,
+            "p95": 51.34,
+            "max": 63.98
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.67,
+            "p95": 2.2
+          },
+          "arranque": {
+            "abrir_ms": 95.18000000005122,
+            "primera_consulta_ms": 16.614999999990687,
+            "listo_desde_navegacion_ms": 123.06000000005588,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": true
+          }
+        }
+      ]
+    },
+    "sqlite-opfs-wl": {
+      "descripcion": "SQLite oficial 3.54.1, VFS opfs-wl (opfs con Web Locks; pide COOP/COEP)",
+      "corridas": [
+        {
+          "abrir_ms": 80.32000000006519,
+          "esquema_ms": 123.2149999999674,
+          "sembrar_ms": 317.85499999986496,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.86,
+            "p95": 4.615,
+            "max": 7.485
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 1.83,
+            "p95": 2.865,
+            "max": 10.765
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 2.215,
+            "p95": 2.785,
+            "max": 3.27
+          },
+          "fts": {
+            "n": 200,
+            "p50": 2.225,
+            "p95": 3.35,
+            "max": 5.595
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.74,
+            "p95": 2.365,
+            "max": 4.315
+          },
+          "vender": {
+            "n": 200,
+            "p50": 42.18,
+            "p95": 55.33,
+            "max": 101.71
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.78,
+            "p95": 2.315
+          },
+          "arranque": {
+            "abrir_ms": 108.91000000014901,
+            "primera_consulta_ms": 40.15500000002794,
+            "listo_desde_navegacion_ms": 156.9700000002049,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": true
+          },
+          "descarga": {
+            "archivos": [
+              "node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs",
+              "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm",
+              "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3-opfs-async-proxy.js"
+            ],
+            "crudo_kib": 1531.7,
+            "gzip_kib": 582.6,
+            "brotli_kib": 493.9
+          }
+        },
+        {
+          "abrir_ms": 70.03000000002794,
+          "esquema_ms": 127.39500000001863,
+          "sembrar_ms": 317.285000000149,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.6,
+            "p95": 2.245,
+            "max": 4.235
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.015,
+            "p95": 2.78,
+            "max": 4.04
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 2.12,
+            "p95": 2.54,
+            "max": 3.84
+          },
+          "fts": {
+            "n": 200,
+            "p50": 2.06,
+            "p95": 2.705,
+            "max": 5.395
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.97,
+            "p95": 2.36,
+            "max": 2.77
+          },
+          "vender": {
+            "n": 200,
+            "p50": 41.245,
+            "p95": 56.985,
+            "max": 68.365
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.99,
+            "p95": 4.78
+          },
+          "arranque": {
+            "abrir_ms": 104.32499999995343,
+            "primera_consulta_ms": 27.989999999990687,
+            "listo_desde_navegacion_ms": 146.5,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": true
+          }
+        },
+        {
+          "abrir_ms": 89.19499999983236,
+          "esquema_ms": 153.6350000000093,
+          "sembrar_ms": 355.42500000004657,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.995,
+            "p95": 3.85,
+            "max": 16.59
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.055,
+            "p95": 2.645,
+            "max": 3.6
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 2.37,
+            "p95": 3.165,
+            "max": 4.14
+          },
+          "fts": {
+            "n": 200,
+            "p50": 2.16,
+            "p95": 2.965,
+            "max": 4.56
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.775,
+            "p95": 2.29,
+            "max": 4.175
+          },
+          "vender": {
+            "n": 200,
+            "p50": 42.77,
+            "p95": 55.54,
+            "max": 81.4
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 2.11,
+            "p95": 2.675
+          },
+          "arranque": {
+            "abrir_ms": 86.39999999990687,
+            "primera_consulta_ms": 17.054999999934807,
+            "listo_desde_navegacion_ms": 112.2949999999255,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": true
+          }
+        }
+      ]
+    },
+    "sqlite-memoria": {
+      "descripcion": "SQLite oficial 3.54.1 en memoria (sin guardar: piso de referencia)",
+      "corridas": [
+        {
+          "abrir_ms": 43.699999999953434,
+          "esquema_ms": 18.5,
+          "sembrar_ms": 215.60000000009313,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0,
+            "p95": 0.1,
+            "max": 0.5
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.6,
+            "max": 3.7
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 0.8
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.5,
+            "max": 2.2
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.1,
+            "p95": 0.2,
+            "max": 0.4
+          },
+          "vender": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.5,
+            "max": 0.9
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.1,
+            "p95": 0.2
+          },
+          "arranque": null,
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          },
+          "descarga": {
+            "archivos": [
+              "node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs",
+              "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm"
+            ],
+            "crudo_kib": 1500,
+            "gzip_kib": 572.3,
+            "brotli_kib": 485.1
+          }
+        },
+        {
+          "abrir_ms": 49,
+          "esquema_ms": 20.100000000093132,
+          "sembrar_ms": 265.69999999995343,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0,
+            "p95": 0.2,
+            "max": 4.5
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.7,
+            "max": 6.1
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.2,
+            "p95": 0.5,
+            "max": 2
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 2
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.1,
+            "p95": 0.1,
+            "max": 0.3
+          },
+          "vender": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 1.3
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.1,
+            "p95": 0.2
+          },
+          "arranque": null,
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        },
+        {
+          "abrir_ms": 55.699999999953434,
+          "esquema_ms": 20.700000000186265,
+          "sembrar_ms": 284.10000000009313,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0,
+            "p95": 0.1,
+            "max": 5.4
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.6,
+            "max": 8.8
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 1.4
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.6,
+            "max": 2.2
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.1,
+            "p95": 0.2,
+            "max": 3.8
+          },
+          "vender": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 3.2
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.1,
+            "p95": 0.2
+          },
+          "arranque": null,
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        }
+      ]
+    },
+    "wa-sqlite-coopsync": {
+      "descripcion": "wa-sqlite (rama de PowerSync) compilación síncrona, OPFSCoopSyncVFS",
+      "corridas": [
+        {
+          "abrir_ms": 57.699999999953434,
+          "esquema_ms": 122.80000000004657,
+          "sembrar_ms": 1401.3999999999069,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.6,
+            "p95": 0.9,
+            "max": 5
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 1,
+            "max": 1.5
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.9,
+            "p95": 2.1,
+            "max": 11.6
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.9,
+            "p95": 1.3,
+            "max": 8.4
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.7,
+            "max": 1.5
+          },
+          "vender": {
+            "n": 200,
+            "p50": 24.9,
+            "p95": 40,
+            "max": 54.6
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.9,
+            "p95": 1.2
+          },
+          "arranque": {
+            "abrir_ms": 57.799999999813735,
+            "primera_consulta_ms": 26.9000000001397,
+            "listo_desde_navegacion_ms": 100,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          },
+          "descarga": {
+            "archivos": [
+              "node_modules/@journeyapps/wa-sqlite/dist/wa-sqlite.mjs",
+              "node_modules/@journeyapps/wa-sqlite/src/sqlite-api.js",
+              "node_modules/@journeyapps/wa-sqlite/src/sqlite-constants.js",
+              "node_modules/@journeyapps/wa-sqlite/dist/wa-sqlite.wasm",
+              "node_modules/@journeyapps/wa-sqlite/src/examples/OPFSCoopSyncVFS.js",
+              "node_modules/@journeyapps/wa-sqlite/src/FacadeVFS.js",
+              "node_modules/@journeyapps/wa-sqlite/src/VFS.js"
+            ],
+            "crudo_kib": 1286.3,
+            "gzip_kib": 553,
+            "brotli_kib": 464.2
+          }
+        },
+        {
+          "abrir_ms": 50.300000000046566,
+          "esquema_ms": 75.0999999998603,
+          "sembrar_ms": 1333.8999999999069,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.9,
+            "max": 4.4
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 0.9,
+            "max": 1.7
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.8,
+            "p95": 1.4,
+            "max": 1.9
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 1.1,
+            "max": 3.9
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.7,
+            "max": 1.2
+          },
+          "vender": {
+            "n": 200,
+            "p50": 22.6,
+            "p95": 34.2,
+            "max": 44.2
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.6,
+            "p95": 0.9
+          },
+          "arranque": {
+            "abrir_ms": 55.300000000046566,
+            "primera_consulta_ms": 33.199999999953434,
+            "listo_desde_navegacion_ms": 109.5,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        },
+        {
+          "abrir_ms": 54.0999999998603,
+          "esquema_ms": 72.4000000001397,
+          "sembrar_ms": 1458.6000000000931,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 1,
+            "max": 6.1
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 0.9,
+            "p95": 1.3,
+            "max": 2.3
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 0.9,
+            "p95": 1.8,
+            "max": 5.9
+          },
+          "fts": {
+            "n": 200,
+            "p50": 0.8,
+            "p95": 1.6,
+            "max": 6.1
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.5,
+            "p95": 0.8,
+            "max": 2.7
+          },
+          "vender": {
+            "n": 200,
+            "p50": 22.4,
+            "p95": 30.4,
+            "max": 41.1
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 0.5,
+            "p95": 0.7
+          },
+          "arranque": {
+            "abrir_ms": 53.60000000009313,
+            "primera_consulta_ms": 28.300000000046566,
+            "listo_desde_navegacion_ms": 89.9000000001397,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        }
+      ]
+    },
+    "wa-sqlite-idb": {
+      "descripcion": "wa-sqlite (rama de PowerSync) compilación asíncrona, IDBBatchAtomicVFS",
+      "corridas": [
+        {
+          "abrir_ms": 62.800000000046566,
+          "esquema_ms": 85.30000000004657,
+          "sembrar_ms": 2981,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.7,
+            "p95": 2.8,
+            "max": 10.4
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 1.9,
+            "p95": 2.8,
+            "max": 19.1
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 2.1,
+            "p95": 2.7,
+            "max": 4.2
+          },
+          "fts": {
+            "n": 200,
+            "p50": 2.2,
+            "p95": 3.6,
+            "max": 37.7
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.8,
+            "p95": 3,
+            "max": 12.5
+          },
+          "vender": {
+            "n": 200,
+            "p50": 6,
+            "p95": 9.8,
+            "max": 20.5
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.5,
+            "p95": 2.6
+          },
+          "arranque": {
+            "abrir_ms": 44.799999999813735,
+            "primera_consulta_ms": 55.200000000186265,
+            "listo_desde_navegacion_ms": 107.20000000018626,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          },
+          "descarga": {
+            "archivos": [
+              "node_modules/@journeyapps/wa-sqlite/dist/wa-sqlite-async.mjs",
+              "node_modules/@journeyapps/wa-sqlite/src/sqlite-api.js",
+              "node_modules/@journeyapps/wa-sqlite/src/sqlite-constants.js",
+              "node_modules/@journeyapps/wa-sqlite/dist/wa-sqlite-async.wasm",
+              "node_modules/@journeyapps/wa-sqlite/src/examples/IDBBatchAtomicVFS.js",
+              "node_modules/@journeyapps/wa-sqlite/src/FacadeVFS.js",
+              "node_modules/@journeyapps/wa-sqlite/src/VFS.js",
+              "node_modules/@journeyapps/wa-sqlite/src/WebLocksMixin.js"
+            ],
+            "crudo_kib": 2439.5,
+            "gzip_kib": 820.7,
+            "brotli_kib": 637.5
+          }
+        },
+        {
+          "abrir_ms": 66,
+          "esquema_ms": 92.10000000009313,
+          "sembrar_ms": 3092.5,
+          "por_codigo": {
+            "n": 200,
+            "p50": 2,
+            "p95": 3.4,
+            "max": 11.7
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2,
+            "p95": 3.1,
+            "max": 17.4
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 2.1,
+            "p95": 2.8,
+            "max": 3.3
+          },
+          "fts": {
+            "n": 200,
+            "p50": 2.3,
+            "p95": 3.3,
+            "max": 5.3
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.9,
+            "p95": 3.2,
+            "max": 18.2
+          },
+          "vender": {
+            "n": 200,
+            "p50": 6.4,
+            "p95": 8.8,
+            "max": 19.4
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.8,
+            "p95": 2.6
+          },
+          "arranque": {
+            "abrir_ms": 41.60000000009313,
+            "primera_consulta_ms": 63.799999999813735,
+            "listo_desde_navegacion_ms": 111.69999999995343,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        },
+        {
+          "abrir_ms": 64.5999999998603,
+          "esquema_ms": 95.5,
+          "sembrar_ms": 3410.100000000093,
+          "por_codigo": {
+            "n": 200,
+            "p50": 1.6,
+            "p95": 3.6,
+            "max": 10.1
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.1,
+            "p95": 3.3,
+            "max": 8
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 2,
+            "p95": 2.9,
+            "max": 28.2
+          },
+          "fts": {
+            "n": 200,
+            "p50": 2.2,
+            "p95": 4.3,
+            "max": 8.8
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 1.8,
+            "p95": 2.6,
+            "max": 3.4
+          },
+          "vender": {
+            "n": 200,
+            "p50": 6.3,
+            "p95": 10.9,
+            "max": 28.5
+          },
+          "ida_y_vuelta": {
+            "n": 100,
+            "p50": 1.7,
+            "p95": 3
+          },
+          "arranque": {
+            "abrir_ms": 49.300000000046566,
+            "primera_consulta_ms": 55.300000000046566,
+            "listo_desde_navegacion_ms": 110.89999999990687,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        }
+      ]
+    },
+    "indexeddb-relaxed": {
+      "descripcion": "IndexedDB a secas, durabilidad relaxed",
+      "corridas": [
+        {
+          "abrir_ms": 4.699999999953434,
+          "sembrar_ms": 435.29999999981374,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 1.2
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.3,
+            "p95": 3.6,
+            "max": 6
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 173.8,
+            "p95": 214.9,
+            "max": 248.7
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.9,
+            "p95": 1.3,
+            "max": 5
+          },
+          "vender": {
+            "n": 200,
+            "p50": 1.5,
+            "p95": 2.1,
+            "max": 3.7
+          },
+          "ida_y_vuelta": null,
+          "arranque": {
+            "abrir_ms": 0.5999999998603016,
+            "primera_consulta_ms": 7.600000000093132,
+            "listo_desde_navegacion_ms": 18.100000000093132,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          },
+          "descarga": {
+            "archivos": [],
+            "crudo_kib": 0,
+            "gzip_kib": 0,
+            "brotli_kib": 0
+          }
+        },
+        {
+          "abrir_ms": 4.399999999906868,
+          "sembrar_ms": 434.89999999990687,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.4,
+            "max": 4.5
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.2,
+            "p95": 2.6,
+            "max": 4.1
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 176.4,
+            "p95": 216.6,
+            "max": 260.9
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 1.1,
+            "max": 5.5
+          },
+          "vender": {
+            "n": 200,
+            "p50": 1.7,
+            "p95": 4.5,
+            "max": 7.8
+          },
+          "ida_y_vuelta": null,
+          "arranque": {
+            "abrir_ms": 0.9000000001396984,
+            "primera_consulta_ms": 9.699999999953434,
+            "listo_desde_navegacion_ms": 25.800000000046566,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        },
+        {
+          "abrir_ms": 4.899999999906868,
+          "sembrar_ms": 472.60000000009313,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.3,
+            "max": 1.3
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.1,
+            "p95": 2.5,
+            "max": 3.3
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 172,
+            "p95": 211.4,
+            "max": 258.6
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.8,
+            "p95": 1.2,
+            "max": 1.6
+          },
+          "vender": {
+            "n": 200,
+            "p50": 1.7,
+            "p95": 2.6,
+            "max": 3.5
+          },
+          "ida_y_vuelta": null,
+          "arranque": {
+            "abrir_ms": 1.1000000000931323,
+            "primera_consulta_ms": 7.699999999953434,
+            "listo_desde_navegacion_ms": 25,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        }
+      ]
+    },
+    "indexeddb-strict": {
+      "descripcion": "IndexedDB a secas, durabilidad strict",
+      "corridas": [
+        {
+          "abrir_ms": 4,
+          "sembrar_ms": 445.5999999998603,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.3,
+            "max": 1.1
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.3,
+            "p95": 3.8,
+            "max": 13.5
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 173.5,
+            "p95": 211.9,
+            "max": 224.9
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.7,
+            "p95": 1.2,
+            "max": 4.1
+          },
+          "vender": {
+            "n": 200,
+            "p50": 1.6,
+            "p95": 4.6,
+            "max": 12.4
+          },
+          "ida_y_vuelta": null,
+          "arranque": {
+            "abrir_ms": 1.2000000001862645,
+            "primera_consulta_ms": 15.799999999813735,
+            "listo_desde_navegacion_ms": 38,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          },
+          "descarga": {
+            "archivos": [],
+            "crudo_kib": 0,
+            "gzip_kib": 0,
+            "brotli_kib": 0
+          }
+        },
+        {
+          "abrir_ms": 8.5,
+          "sembrar_ms": 440.70000000018626,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.3,
+            "p95": 0.4,
+            "max": 1.4
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.4,
+            "p95": 3.6,
+            "max": 7.3
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 180,
+            "p95": 230,
+            "max": 267.8
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.8,
+            "p95": 1.3,
+            "max": 3.4
+          },
+          "vender": {
+            "n": 200,
+            "p50": 1.6,
+            "p95": 2.5,
+            "max": 4.5
+          },
+          "ida_y_vuelta": null,
+          "arranque": {
+            "abrir_ms": 0.5999999998603016,
+            "primera_consulta_ms": 7.400000000139698,
+            "listo_desde_navegacion_ms": 21,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        },
+        {
+          "abrir_ms": 3.7000000001862645,
+          "sembrar_ms": 421.5,
+          "por_codigo": {
+            "n": 200,
+            "p50": 0.2,
+            "p95": 0.5,
+            "max": 1.7
+          },
+          "prefijo": {
+            "n": 200,
+            "p50": 2.3,
+            "p95": 3.4,
+            "max": 4.9
+          },
+          "contiene": {
+            "n": 100,
+            "p50": 172.9,
+            "p95": 228.4,
+            "max": 263.3
+          },
+          "grilla": {
+            "n": 200,
+            "p50": 0.6,
+            "p95": 0.9,
+            "max": 1.5
+          },
+          "vender": {
+            "n": 200,
+            "p50": 1.5,
+            "p95": 2.1,
+            "max": 2.6
+          },
+          "ida_y_vuelta": null,
+          "arranque": {
+            "abrir_ms": 0.5,
+            "primera_consulta_ms": 11.899999999906868,
+            "listo_desde_navegacion_ms": 25.699999999953434,
+            "filas": 1
+          },
+          "persistencia": {
+            "persisted": false,
+            "aislado": false
+          }
+        }
+      ]
+    }
+  }
+}

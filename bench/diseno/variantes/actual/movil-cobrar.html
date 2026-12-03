@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Coddvisor | Cobrar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3E@media (prefers-color-scheme:dark){path{fill:%23FF8F1F}}%3C/style%3E%3Cpath fill='%230B1841' fill-rule='evenodd' d='M1 1L6 6H10L15 1V11A4 4 0 0 1 11 15H5A4 4 0 0 1 1 11ZM3 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Variante «actual»: el estilo de Coddvisor de hoy, sin skills de terceros.
+   Nivel 1, los valores: copia de marca/colores.css y de sistema/diseno/medidas.css.
+   Nivel 2, los papeles (tinta, botón, enlace...). Nivel 3, los componentes, que
+   solo piden papeles y medidas por su nombre (EX-17).
+   Pantalla del teléfono: solo lo que React Native dibuja (cajas con flexbox,
+   bordes, radios, sombras simples, texto y SVG). Nada de grid ni de pasar el puntero. */
+
+/* ---------- marca/colores.css (copia) ---------- */
+:root {
+  --cobalto: #0B1841;
+  --ambar: #FF8F1F;
+  --azul-real: #1554E0;
+  --celeste: #2CB7F5;
+  --ambar-tostado: #B05008;
+  --celeste-oscuro: #0A86C7;
+  --hielo: #E3F5FE;
+  --celeste-claro: #BFE8FC;
+  --ambar-claro: #FFD3A1;
+  --tinta: #0B1841;
+  --texto-2: #3A476B;
+  --texto-3: #5B6785;
+  --borde-fuerte: #A7B0C6;
+  --borde: #D9DFEC;
+  --superficie: #EEF1F7;
+  --fondo: #F7F9FC;
+  --tarjeta: #FFFFFF;
+  --blanco: #FFFFFF;
+  --correcto: #0B6B41;  --correcto-fondo: #DDF3E8;
+  --aviso: #5C4300;     --aviso-fondo: #FFF1C2;
+  --error: #C4203F;     --error-fondo: #FDE8EC;
+  --enlace: var(--azul-real);
+  --resalte: var(--azul-real);
+  --boton: var(--ambar);            --boton-texto: var(--cobalto);
+  --boton-2: var(--hielo);          --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  --qr: var(--cobalto);             --qr-fondo: var(--blanco);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+    --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+    --error: #FF9CAE;    --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste);
+    --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+[data-tema="oscuro"] {
+  --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+  --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+  --hielo: #14245E; --boton-2: var(--hielo);
+  --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+  --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+  --error: #FF9CAE;    --error-fondo: #3A1220;
+  --enlace: var(--celeste); --resalte: var(--celeste);
+  --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+  color-scheme: dark;
+}
+
+/* ---------- sistema/diseno/medidas.css (copia) y lo que el teléfono suma ---------- */
+:root {
+  --letra: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --letra-cifras: "Space Mono", ui-monospace, Menlo, monospace;
+  --tamano-rotulo: 0.8125rem;     /* 13 px: rótulos cortos en mayúsculas (guía de marca) */
+  --tamano-chico: 0.9375rem;      /* 15 px */
+  --tamano-texto: 1.0625rem;      /* 17 px */
+  --tamano-campo: 1rem;           /* 16 px: lo que se escribe en un campo */
+  --tamano-subtitulo: 1.25rem;    /* 20 px */
+  --tamano-titulo: 1.625rem;      /* 26 px */
+  --interlineado: 1.5;
+  --interlineado-justo: 1.25;
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-semi: 600;
+  --peso-fuerte: 700;
+  --espaciado-rotulo: 0.08em;
+
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+
+  --radio: 0.75rem;
+  --radio-chico: 0.5rem;
+  --radio-pildora: 999px;
+  --linea: 1px;
+  --linea-gruesa: 2px;
+  --icono: 1.25rem;
+  --icono-grande: 1.5rem;
+
+  --toque-movil: 44px;            /* en el teléfono, todo lo que se toca */
+  --toque: 48px;                  /* campos */
+  --toque-principal: 3.5rem;      /* 56 px: la acción principal del teléfono */
+  --alto-franja: 4px;
+  --gato: 1.75rem;
+  --sombra-pie: 0 -2px 8px rgba(11, 24, 65, 0.08);   /* cobalto al 8 % */
+}
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--letra);
+  font-size: var(--tamano-texto);
+  line-height: var(--interlineado);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, ul, fieldset, legend { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+.icono { width: var(--icono); height: var(--icono); flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.pantalla { display: flex; flex-direction: column; height: 100%; max-width: 30rem; margin: 0 auto; background: var(--fondo); }
+
+/* ---------- cabecera cobalto ---------- */
+.cabecera { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--espacio-2); padding: var(--espacio-2) var(--espacio-4) var(--espacio-2) var(--espacio-2); background: var(--tarjeta); color: var(--tinta); }
+.volver { display: flex; flex-direction: row; align-items: center; gap: var(--espacio-1); min-height: var(--toque-movil); padding: 0 var(--espacio-2); border-radius: var(--radio-chico); color: var(--enlace); font-size: var(--tamano-chico); font-weight: var(--peso-semi); }
+.volver .icono { width: var(--icono-grande); height: var(--icono-grande); }
+.cabecera-caja { font-size: var(--tamano-chico); color: var(--texto-2); }
+
+.franja { display: flex; flex-direction: row; height: var(--alto-franja); flex: none; }
+.franja span { flex: 1; }
+.franja span:nth-child(1) { background: var(--cobalto); }
+.franja span:nth-child(2) { background: var(--azul-real); }
+.franja span:nth-child(3) { background: var(--celeste); }
+.franja span:nth-child(4) { background: var(--celeste-claro); }
+.franja span:nth-child(5) { background: var(--ambar-claro); }
+.franja span:nth-child(6) { background: var(--ambar); }
+.franja span:nth-child(7) { background: var(--ambar-tostado); }
+
+/* ---------- contenido ---------- */
+.contenido { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--espacio-4); padding: var(--espacio-4); }
+
+.titulo-fila { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--espacio-3); }
+.titulo { font-size: var(--tamano-titulo); font-weight: var(--peso-fuerte); line-height: var(--interlineado-justo); }
+.total { display: flex; flex-direction: row; align-items: baseline; gap: var(--espacio-2); }
+.total-rotulo { font-size: var(--tamano-chico); color: var(--texto-2); }
+.total-cifra { font-size: var(--tamano-titulo); font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Sin internet: dice qué pasa y que no hay que hacer nada. Fondo claro, ícono y texto (EX-04). */
+.aviso { display: flex; flex-direction: row; align-items: flex-start; gap: var(--espacio-2); padding: var(--espacio-3); border-radius: var(--radio-chico); background: var(--aviso-fondo); color: var(--aviso); font-size: var(--tamano-chico); line-height: var(--interlineado-justo); }
+.aviso .icono { margin-top: 1px; }
+.aviso b { font-weight: var(--peso-fuerte); }
+
+.grupo { display: flex; flex-direction: column; gap: var(--espacio-2); }
+legend.rotulo { margin-bottom: var(--espacio-2); }
+.rotulo { font-family: var(--letra-cifras); font-size: var(--tamano-rotulo); font-weight: var(--peso-fuerte); letter-spacing: var(--espaciado-rotulo); text-transform: uppercase; color: var(--texto-3); line-height: var(--interlineado-justo); }
+.pregunta { font-size: var(--tamano-texto); font-weight: var(--peso-semi); line-height: var(--interlineado-justo); }
+
+/* Opciones que se tocan enteras. La elegida se nota por el borde grueso, la marca y la letra, no solo por el color. */
+.opciones { display: flex; flex-direction: row; gap: var(--espacio-2); }
+.opcion { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--espacio-1); min-height: 4rem; padding: var(--espacio-2) var(--espacio-1); border: var(--linea) solid var(--texto-3); border-radius: var(--radio-chico); background: var(--tarjeta); color: var(--tinta); font-size: var(--tamano-chico); font-weight: var(--peso-medio); }
+.opcion .icono { width: var(--icono-grande); height: var(--icono-grande); color: var(--texto-2); }
+.opcion-baja { flex-direction: row; min-height: var(--toque); }
+.opcion-elegida { border: var(--linea-gruesa) solid var(--enlace); background: var(--hielo); color: var(--enlace); font-weight: var(--peso-fuerte); }
+.opcion-elegida .icono { color: var(--enlace); }
+.marca { position: absolute; top: 3px; right: 3px; display: flex; align-items: center; justify-content: center; width: var(--espacio-4); height: var(--espacio-4); border-radius: var(--radio-pildora); background: var(--enlace); color: var(--tarjeta); }
+.marca .icono { width: var(--espacio-3); height: var(--espacio-3); color: var(--tarjeta); stroke-width: 3; }
+
+.campo { display: flex; flex-direction: row; align-items: center; gap: var(--espacio-2); min-height: var(--toque-principal); padding: 0 var(--espacio-4); border: var(--linea-gruesa) solid var(--enlace); border-radius: var(--radio-chico); background: var(--tarjeta); }
+.campo input { flex: 1; align-self: stretch; min-height: var(--toque-movil); min-width: 0; border: 0; background: none; outline: none; font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; color: var(--tinta); }
+.montos { display: flex; flex-direction: row; gap: var(--espacio-2); }
+.monto { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--espacio-1); min-height: var(--toque-movil); border-radius: var(--radio-pildora); background: var(--boton-2); color: var(--boton-2-texto); font-size: var(--tamano-chico); font-weight: var(--peso-semi); font-variant-numeric: tabular-nums; white-space: nowrap; border: var(--linea-gruesa) solid transparent; }
+.monto-elegido { border-color: var(--enlace); font-weight: var(--peso-fuerte); }
+.monto .icono { width: var(--espacio-4); height: var(--espacio-4); stroke-width: 3; }
+
+.vuelto { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--espacio-3); padding: var(--espacio-2) var(--espacio-4); border-radius: var(--radio-chico); background: var(--tarjeta); border: var(--linea) solid var(--borde); }
+.vuelto-rotulo { font-size: var(--tamano-texto); font-weight: var(--peso-semi); }
+.vuelto-cifra { font-size: var(--tamano-titulo); font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.etiqueta { font-size: var(--tamano-chico); font-weight: var(--peso-medio); color: var(--texto-2); }
+.campo-dni { min-height: var(--toque); padding: 0 var(--espacio-3); border: var(--linea) solid var(--texto-3); border-radius: var(--radio-chico); background: var(--tarjeta); font-size: var(--tamano-campo); color: var(--tinta); width: 100%; }
+
+/* ---------- pie: la única acción ámbar (EX-10) ---------- */
+.pie { flex: none; padding: var(--espacio-3) var(--espacio-4); background: var(--tarjeta); border-top: var(--linea) solid var(--borde); box-shadow: var(--sombra-pie); }
+.boton { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--espacio-2); width: 100%; min-height: var(--toque-principal); padding: 0 var(--espacio-5); border-radius: var(--radio); font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); }
+.boton-principal { background: var(--boton); color: var(--boton-texto); }
+</style>
+</head>
+<body>
+
+<!-- Íconos: dibujos de Lucide (licencia ISC), en línea. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-volver" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-sin-senal" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></symbol>
+  <symbol id="i-efectivo" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-celular" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-tarjeta" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="i-listo" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-boleta" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></symbol>
+  <symbol id="i-factura" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+</svg>
+
+<div class="pantalla">
+
+  <header class="cabecera" data-tema="oscuro">
+    <button class="volver" type="button"><svg class="icono" aria-hidden="true"><use href="#i-volver"/></svg>Volver a la venta</button>
+    <span class="cabecera-caja">Caja 1</span>
+  </header>
+  <div class="franja" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+  <main class="contenido">
+    <div class="titulo-fila">
+      <h1 class="titulo">Cobrar</h1>
+      <p class="total"><span class="total-rotulo">Total</span><span class="total-cifra">S/&nbsp;55.30</span></p>
+    </div>
+
+    <p class="aviso" role="status">
+      <svg class="icono" aria-hidden="true"><use href="#i-sin-senal"/></svg>
+      <span><b>Sin internet.</b> La venta se guarda en este teléfono y la boleta se envía sola cuando vuelva la señal.</span>
+    </p>
+
+    <fieldset class="grupo">
+      <legend class="rotulo">Medio de pago</legend>
+      <div class="opciones" role="radiogroup" aria-label="Medio de pago">
+        <button class="opcion opcion-elegida" type="button" role="radio" aria-checked="true"><span class="marca" aria-hidden="true"><svg class="icono"><use href="#i-listo"/></svg></span><svg class="icono" aria-hidden="true"><use href="#i-efectivo"/></svg>Efectivo</button>
+        <button class="opcion" type="button" role="radio" aria-checked="false"><svg class="icono" aria-hidden="true"><use href="#i-celular"/></svg>Yape</button>
+        <button class="opcion" type="button" role="radio" aria-checked="false"><svg class="icono" aria-hidden="true"><use href="#i-celular"/></svg>Plin</button>
+        <button class="opcion" type="button" role="radio" aria-checked="false"><svg class="icono" aria-hidden="true"><use href="#i-tarjeta"/></svg>Tarjeta</button>
+      </div>
+    </fieldset>
+
+    <div class="grupo">
+      <label class="pregunta" for="recibido">¿Con cuánto le pagan?</label>
+      <div class="campo"><input id="recibido" inputmode="decimal" value="S/&nbsp;60.00"></div>
+      <div class="montos">
+        <button class="monto" type="button">S/&nbsp;55.30</button>
+        <button class="monto monto-elegido" type="button" aria-pressed="true"><svg class="icono" aria-hidden="true"><use href="#i-listo"/></svg>S/&nbsp;60.00</button>
+        <button class="monto" type="button">S/&nbsp;100.00</button>
+      </div>
+    </div>
+
+    <p class="vuelto"><span class="vuelto-rotulo">Vuelto</span><span class="vuelto-cifra">S/&nbsp;4.70</span></p>
+
+    <fieldset class="grupo">
+      <legend class="rotulo">Comprobante</legend>
+      <div class="opciones" role="radiogroup" aria-label="Comprobante">
+        <button class="opcion opcion-baja opcion-elegida" type="button" role="radio" aria-checked="true"><span class="marca" aria-hidden="true"><svg class="icono"><use href="#i-listo"/></svg></span><svg class="icono" aria-hidden="true"><use href="#i-boleta"/></svg>Boleta</button>
+        <button class="opcion opcion-baja" type="button" role="radio" aria-checked="false"><svg class="icono" aria-hidden="true"><use href="#i-factura"/></svg>Factura</button>
+      </div>
+      <label class="etiqueta" for="cliente">DNI o RUC del cliente (opcional)</label>
+      <input class="campo-dni" id="cliente" inputmode="numeric">
+    </fieldset>
+  </main>
+
+  <div class="pie">
+    <button class="boton boton-principal" type="button">Confirmar cobro</button>
+  </div>
+
+</div>
+</body>
+</html>

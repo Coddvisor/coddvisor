@@ -1,0 +1,68 @@
+{
+  "fecha": "2026-12-02T14:24:25.909Z",
+  "node": "v24.21.0",
+  "librerias": {
+    "xml-crypto": "6.4.0",
+    "@xmldom/xmldom": "0.9.12",
+    "qrcode": "1.5.4"
+  },
+  "boletas": 100,
+  "resumen_caja_igual_a_digest_de_la_firma": "100 de 100",
+  "firmas_validas": "100 de 100",
+  "ms_por_boleta_en_la_caja_plantilla_y_sha1": 0.014,
+  "ms_por_boleta_al_firmar_con_xml_crypto": 1.773,
+  "bytes_xml_ejemplo": 4196,
+  "fragilidad": {
+    "misma boleta, firmada con otra llave": {
+      "resumen_igual_al_impreso": true,
+      "firma_valida": true
+    },
+    "con declaración XML y salto de línea": {
+      "resumen_igual_al_impreso": true,
+      "firma_valida": true
+    },
+    "atributos con comillas simples": {
+      "resumen_igual_al_impreso": true,
+      "firma_valida": true
+    },
+    "elemento vacío escrito como <x/>": {
+      "resumen_igual_al_impreso": true,
+      "firma_valida": true
+    },
+    "espacios de nombres en otro orden": {
+      "resumen_igual_al_impreso": true,
+      "firma_valida": true
+    },
+    "con sangría (un salto de línea entre elementos)": {
+      "resumen_igual_al_impreso": false,
+      "firma_valida": true
+    },
+    "importe escrito 18.0 en vez de 18": {
+      "resumen_igual_al_impreso": false,
+      "firma_valida": true
+    },
+    "otro prefijo para cbc (ns2)": {
+      "resumen_igual_al_impreso": false,
+      "firma_valida": true
+    },
+    "un ítem más corto (sin CommodityClassification)": {
+      "resumen_igual_al_impreso": false,
+      "firma_valida": true
+    }
+  },
+  "qr": {
+    "con_resumen": {
+      "caracteres": 85,
+      "version": 7,
+      "modulos": 45,
+      "lado_minimo_mm": 10.6
+    },
+    "sin_resumen": {
+      "caracteres": 56,
+      "version": 5,
+      "modulos": 37,
+      "lado_minimo_mm": 9
+    },
+    "texto_ejemplo": "20000000001|03|B001|1|42.01|275.44|2026-12-02|1|30571896|l5YHD7WaS5etNXsv3hmY6F20sKI="
+  }
+}

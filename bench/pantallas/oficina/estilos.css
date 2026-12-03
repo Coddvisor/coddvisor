@@ -1,0 +1,11 @@
+/* Tailwind 4 con los papeles de marca de marca/colores.css: los componentes piden
+   «bg-boton», no «bg-orange-500». Así no se escribe un color a mano (EX-17). */
+@import "tailwindcss";
+@theme inline {
+  --color-boton: var(--boton);
+  --color-boton-texto: var(--boton-texto);
+  --color-boton-2: var(--boton-2);
+  --color-boton-2-texto: var(--boton-2-texto);
+  --color-tarjeta: var(--tarjeta);
+  --color-borde: var(--borde);
+}

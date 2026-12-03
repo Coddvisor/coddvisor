@@ -1,0 +1,15 @@
+# Lo que el bench arma o copia y no entra al repositorio.
+# Ver «Lo que no está en el repositorio» en LEEME.md.
+
+# Las páginas de comparación: las arman armar-comparacion.mjs y
+# armar-comparacion-portada.mjs, y cada una pesa más de 500 KB.
+diseno/comparar*.html
+diseno/sitio/comparar-portada.html
+
+# La portada de hoy: es una copia del sitio, que vive en Coddvisor/web.
+diseno/sitio/actual/
+
+# La portada de design-taste-frontend: trae fotos con licencia CC BY-SA y logos
+# de otras marcas, permitidos solo para la prueba. Queda su notas.md.
+diseno/sitio/design-taste-frontend/*
+!diseno/sitio/design-taste-frontend/notas.md

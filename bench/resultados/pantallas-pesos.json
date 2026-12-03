@@ -1,0 +1,41 @@
+{
+  "fecha": "2026-11-30T22:17:06.319Z",
+  "esbuild": "0.28.2",
+  "pesos": {
+    "sin-marco": {
+      "crudo_kib": 3.9,
+      "gzip_kib": 2,
+      "brotli_kib": 1.8
+    },
+    "preact": {
+      "crudo_kib": 16.9,
+      "gzip_kib": 7.3,
+      "brotli_kib": 6.7
+    },
+    "preact-compat": {
+      "crudo_kib": 29.6,
+      "gzip_kib": 12,
+      "brotli_kib": 11
+    },
+    "react": {
+      "crudo_kib": 222.4,
+      "gzip_kib": 69.4,
+      "brotli_kib": 59.8
+    },
+    "react-compiler": {
+      "crudo_kib": 224.3,
+      "gzip_kib": 70.2,
+      "brotli_kib": 60.4
+    },
+    "svelte": {
+      "crudo_kib": 72.3,
+      "gzip_kib": 27.5,
+      "brotli_kib": 24.7
+    },
+    "solid": {
+      "crudo_kib": 18.7,
+      "gzip_kib": 7.8,
+      "brotli_kib": 7.1
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "fecha": "2026-12-01T17:07:53.617Z",
+  "versiones": {
+    "decimal.js": "10.6.0",
+    "decimal.js-light": "2.5.1",
+    "big.js": "7.0.1",
+    "bignumber.js": "11.1.5",
+    "dinero.js": "2.0.2"
+  },
+  "casos": {
+    "suma_con_number": {
+      "1.10 + 2.20": 3.3000000000000003,
+      "0.1 + 0.2": 0.30000000000000004
+    },
+    "igv_incluido_59_90": {
+      "number": {
+        "base": 50.76,
+        "igv": 9.14
+      },
+      "decimal.js": {
+        "base": "50.76"
+      },
+      "big.js": {
+        "base": "50.76"
+      },
+      "bignumber.js": {
+        "base": "50.76"
+      },
+      "dinero.js": {
+        "base": "50.77",
+        "igv": "9.13"
+      }
+    },
+    "tres_cuotas_de_100": {
+      "number": [
+        33.33,
+        33.33,
+        33.33
+      ],
+      "dinero.js": [
+        "33.34",
+        "33.33",
+        "33.33"
+      ],
+      "suma_number": 99.99
+    },
+    "detraccion_12_de_1250": {
+      "detraccion": "150.00",
+      "reparto_neto": "1100.00",
+      "reparto_detraccion": "150.00",
+      "suma": "1250.00"
+    }
+  },
+  "pesos": {
+    "decimal.js": {
+      "minificado_kib": 31.6,
+      "gzip_kib": 12.7
+    },
+    "decimal.js-light": {
+      "minificado_kib": 13.5,
+      "gzip_kib": 5.8
+    },
+    "big.js": {
+      "minificado_kib": 6.8,
+      "gzip_kib": 2.9
+    },
+    "bignumber.js": {
+      "minificado_kib": 19.8,
+      "gzip_kib": 8.6
+    },
+    "dinero.js (bigint)": {
+      "minificado_kib": 5.5,
+      "gzip_kib": 2.2
+    }
+  }
+}

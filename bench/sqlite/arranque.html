@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Arranque fallido de opfs-sahpool</title>
+<script type="module">
+  window.paso = (accion, preservar) => new Promise((ok) => {
+    const w = new Worker(`./trabajador-arranque.mjs?accion=${accion}&preservar=${preservar}`, { type: "module" });
+    w.onmessage = (e) => { ok(e.data); w.terminate(); };
+  });
+</script>

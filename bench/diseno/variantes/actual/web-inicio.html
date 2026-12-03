@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Coddvisor | Inicio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3E@media (prefers-color-scheme:dark){path{fill:%23FF8F1F}}%3C/style%3E%3Cpath fill='%230B1841' fill-rule='evenodd' d='M1 1L6 6H10L15 1V11A4 4 0 0 1 11 15H5A4 4 0 0 1 1 11ZM3 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Variante «actual»: el estilo de Coddvisor de hoy, sin skills de terceros.
+   Nivel 1, los valores: copia de marca/colores.css y de sistema/diseno/medidas.css.
+   Nivel 2, los papeles (tinta, botón, enlace...). Nivel 3, los componentes, que
+   solo piden papeles y medidas por su nombre (EX-17). */
+
+/* ---------- marca/colores.css (copia) ---------- */
+:root {
+  --cobalto: #0B1841;
+  --ambar: #FF8F1F;
+  --azul-real: #1554E0;
+  --celeste: #2CB7F5;
+  --ambar-tostado: #B05008;
+  --celeste-oscuro: #0A86C7;
+  --hielo: #E3F5FE;
+  --celeste-claro: #BFE8FC;
+  --ambar-claro: #FFD3A1;
+  --tinta: #0B1841;
+  --texto-2: #3A476B;
+  --texto-3: #5B6785;
+  --borde-fuerte: #A7B0C6;
+  --borde: #D9DFEC;
+  --superficie: #EEF1F7;
+  --fondo: #F7F9FC;
+  --tarjeta: #FFFFFF;
+  --blanco: #FFFFFF;
+  --correcto: #0B6B41;  --correcto-fondo: #DDF3E8;
+  --aviso: #5C4300;     --aviso-fondo: #FFF1C2;
+  --error: #C4203F;     --error-fondo: #FDE8EC;
+  --enlace: var(--azul-real);
+  --resalte: var(--azul-real);
+  --boton: var(--ambar);            --boton-texto: var(--cobalto);
+  --boton-2: var(--hielo);          --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  --qr: var(--cobalto);             --qr-fondo: var(--blanco);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+    --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+    --error: #FF9CAE;    --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste);
+    --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+[data-tema="oscuro"] {
+  --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+  --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+  --hielo: #14245E; --boton-2: var(--hielo);
+  --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+  --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+  --error: #FF9CAE;    --error-fondo: #3A1220;
+  --enlace: var(--celeste); --resalte: var(--celeste);
+  --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+  color-scheme: dark;
+}
+
+/* ---------- sistema/diseno/medidas.css (copia) y lo que la oficina suma ---------- */
+:root {
+  --letra: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --letra-cifras: "Space Mono", ui-monospace, Menlo, monospace;
+  --tamano-rotulo: 0.75rem;       /* 12 px: rótulos cortos en mayúsculas (guía de marca) */
+  --tamano-tabla: 0.875rem;       /* 14 px: cifras en Space Mono dentro de una tabla */
+  --tamano-chico: 0.9375rem;      /* 15 px */
+  --tamano-menu: 1rem;            /* 16 px */
+  --tamano-texto: 1.0625rem;      /* 17 px */
+  --tamano-subtitulo: 1.25rem;    /* 20 px */
+  --tamano-titulo: 1.625rem;      /* 26 px */
+  --tamano-cifra: 1.75rem;        /* 28 px: las tres cifras del inicio */
+  --interlineado: 1.5;
+  --interlineado-justo: 1.25;
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-semi: 600;
+  --peso-fuerte: 700;
+  --espaciado-rotulo: 0.08em;
+
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+  --espacio-7: 3rem;
+
+  --radio: 0.75rem;
+  --radio-chico: 0.5rem;
+  --radio-pildora: 999px;
+  --linea: 1px;
+  --linea-gruesa: 2px;
+  --linea-del-foco: 3px;
+  --icono: 1.25rem;
+  --icono-grande: 1.5rem;
+
+  --toque: 48px;                  /* la acción principal */
+  --toque-web: 40px;              /* botones secundarios y filas en la web */
+  --toque-minimo: 24px;
+
+  --ancho-menu: 15rem;
+  --ancho-menu-angosto: 13rem;
+  --ancho-riel: 5.5rem;
+  --alto-barra: 4rem;
+  --ancho-buscar: 36rem;
+  --ancho-lateral: 18rem;
+  --ancho-pagina: 76rem;
+  --sombra: 0 1px 2px rgba(11, 24, 65, 0.06), 0 2px 8px rgba(11, 24, 65, 0.05);  /* cobalto, muy suave */
+}
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--letra);
+  font-size: var(--tamano-texto);
+  line-height: var(--interlineado);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+:focus-visible { outline: var(--linea-del-foco) solid var(--enlace); outline-offset: 2px; }
+.icono { width: var(--icono); height: var(--icono); flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- armazón: menú lateral, barra de arriba y página ---------- */
+.app { display: grid; grid-template-columns: var(--ancho-menu) minmax(0, 1fr); min-height: 100vh; }
+
+/* Menú lateral cobalto: dentro, los papeles toman sus valores oscuros (colores.css). */
+.menu { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--espacio-4); padding: var(--espacio-5) var(--espacio-3) var(--espacio-4); background: var(--tarjeta); color: var(--texto-2); }
+.menu-marca { display: flex; flex-direction: column; gap: var(--espacio-3); padding: 0 var(--espacio-3); }
+.menu-marca svg { display: block; height: 1.625rem; width: auto; }
+.menu-marca .logo-gato, .negocio .solo-riel { display: none; }
+/* La franja de siete tonos, como firma bajo el logo. Nunca es fondo. */
+.franja { width: 6rem; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
+.negocio { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--toque-web); padding: 0 var(--espacio-3); border: var(--linea) solid var(--borde-fuerte); border-radius: var(--radio-chico); color: var(--tinta); font-size: var(--tamano-chico); font-weight: var(--peso-semi); text-align: left; }
+.negocio span { flex: 1; white-space: nowrap; }
+.menu-lista { display: flex; flex-direction: column; gap: 2px; }
+.menu-item { display: flex; align-items: center; gap: var(--espacio-3); min-height: 2.75rem; padding: 0 var(--espacio-3); border-radius: var(--radio-chico); font-size: var(--tamano-menu); font-weight: var(--peso-medio); color: var(--texto-2); }
+.menu-item:hover { background: var(--hielo); color: var(--tinta); }
+/* La entrada actual se nota por el fondo, la barra a la izquierda y la letra gruesa. */
+.menu-item[aria-current="page"] { background: var(--hielo); color: var(--tinta); font-weight: var(--peso-fuerte); box-shadow: inset 3px 0 0 var(--enlace); }
+.menu-item[aria-current="page"] .icono { color: var(--enlace); }
+.menu-abajo { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: var(--espacio-3); border-top: var(--linea) solid var(--borde); }
+.persona { display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-3) 0; }
+.iniciales { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; border-radius: var(--radio-pildora); background: var(--hielo); color: var(--tinta); font-size: var(--tamano-chico); font-weight: var(--peso-fuerte); }
+.persona-nombre { display: block; color: var(--tinta); font-size: var(--tamano-chico); font-weight: var(--peso-semi); line-height: var(--interlineado-justo); }
+.persona-rol { display: block; font-size: var(--tamano-rotulo); }
+
+.barra { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--espacio-3); height: var(--alto-barra); padding: 0 var(--espacio-6); background: var(--tarjeta); border-bottom: var(--linea) solid var(--borde); }
+.buscar { flex: 1; max-width: var(--ancho-buscar); display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--toque-web); padding: 0 var(--espacio-2) 0 var(--espacio-3); border: var(--linea) solid var(--texto-3); border-radius: var(--radio-chico); background: var(--tarjeta); color: var(--texto-3); }
+.buscar:focus-within { outline: var(--linea-del-foco) solid var(--enlace); outline-offset: 2px; }
+.buscar input { flex: 1; align-self: stretch; min-width: 0; border: 0; outline: none; background: none; font-size: var(--tamano-chico); color: var(--tinta); }
+.buscar input::placeholder { color: var(--texto-3); opacity: 1; }
+.tecla { padding: 1px var(--espacio-2); border: var(--linea) solid var(--borde-fuerte); border-radius: var(--espacio-1); font-family: var(--letra-cifras); font-size: var(--tamano-rotulo); color: var(--texto-2); white-space: nowrap; }
+.barra-fin { margin-left: auto; display: flex; align-items: center; gap: var(--espacio-3); }
+
+/* ---------- botones (oficina.css) ---------- */
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-2); min-height: var(--toque-web); padding: 0 var(--espacio-4); border: var(--linea) solid transparent; border-radius: var(--radio-chico); font-size: var(--tamano-chico); font-weight: var(--peso-fuerte); white-space: nowrap; }
+.boton-secundario { background: var(--boton-2); color: var(--boton-2-texto); border-color: var(--boton-2-texto); }
+.boton-secundario:hover { background: var(--tarjeta); }
+.enlace { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--toque-minimo); color: var(--enlace); font-size: var(--tamano-chico); font-weight: var(--peso-semi); text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* ---------- página ---------- */
+.pagina { width: 100%; max-width: var(--ancho-pagina); padding: var(--espacio-5) var(--espacio-6) var(--espacio-6); display: flex; flex-direction: column; gap: var(--espacio-5); }
+.saludo { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-4); }
+.saludo h1 { font-size: var(--tamano-titulo); font-weight: var(--peso-fuerte); line-height: var(--interlineado-justo); letter-spacing: -0.01em; }
+.saludo p { color: var(--texto-2); font-size: var(--tamano-texto); }
+
+/* Cuatro acciones grandes: una sola en ámbar (EX-10); las otras son botones secundarios. */
+.acciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espacio-3); }
+.accion { display: flex; align-items: center; gap: var(--espacio-3); min-height: 4rem; padding: var(--espacio-2) var(--espacio-4); border: var(--linea) solid var(--boton-2-texto); border-radius: var(--radio); background: var(--boton-2); color: var(--boton-2-texto); font-size: var(--tamano-texto); font-weight: var(--peso-fuerte); line-height: var(--interlineado-justo); }
+.accion .icono { width: var(--icono-grande); height: var(--icono-grande); }
+.accion:hover { background: var(--tarjeta); }
+.accion-principal { background: var(--boton); color: var(--boton-texto); border-color: var(--boton); min-height: var(--toque); }
+.accion-principal:hover { background: var(--boton); filter: brightness(1.04); }
+
+/* Las tres cifras en palabras (EX-01, EX-07). */
+.cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-3); }
+.cifra { position: relative; display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-4) var(--espacio-5); background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); }
+.cifra:hover { border-color: var(--enlace); }
+.cifra-nombre { display: flex; align-items: center; justify-content: space-between; font-size: var(--tamano-chico); font-weight: var(--peso-semi); color: var(--texto-2); }
+.cifra-nombre .icono { color: var(--texto-3); }
+.cifra-valor { font-size: var(--tamano-cifra); font-weight: var(--peso-fuerte); line-height: var(--interlineado-justo); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; }
+.cifra-detalle { font-size: var(--tamano-chico); color: var(--texto-2); line-height: var(--interlineado-justo); }
+
+.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) var(--ancho-lateral); gap: var(--espacio-5); align-items: start; }
+.tarjeta { background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); }
+.tarjeta-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: var(--espacio-3); padding: var(--espacio-4) var(--espacio-5) var(--espacio-3); }
+.tarjeta-cabeza h2 { font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); line-height: var(--interlineado-justo); }
+.nota { font-size: var(--tamano-chico); color: var(--texto-2); }
+
+/* Para hoy: una fila por pendiente, ordenada por cuánto importa en soles. */
+/* Una sola rejilla para todas las filas (subgrid): los importes y los botones quedan en columna.
+   Las dos columnas de los extremos hacen de margen, para que la línea de cada fila llegue al borde. */
+.pendientes { display: grid; grid-template-columns: var(--espacio-2) 2.5rem minmax(0, 1fr) auto auto var(--espacio-2); column-gap: var(--espacio-4); }
+.pendiente { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 4rem; padding: var(--espacio-2) 0; border-top: var(--linea) solid var(--borde); }
+.pendiente > :first-child { grid-column: 2; }
+.pendiente-icono { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--radio-pildora); background: var(--hielo); color: var(--enlace); }
+.pendiente-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pendiente-titulo { font-size: var(--tamano-menu); font-weight: var(--peso-semi); line-height: var(--interlineado-justo); }
+.pendiente-importe { justify-self: end; font-size: var(--tamano-texto); font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pendiente .boton { justify-self: end; }
+
+/* Un estado: ícono y texto, nunca solo el color (EX-18). */
+.estado { display: inline-flex; align-items: center; gap: var(--espacio-1); font-size: var(--tamano-chico); line-height: var(--interlineado-justo); color: var(--texto-2); }
+.estado .icono { width: var(--espacio-4); height: var(--espacio-4); }
+.estado-aviso { color: var(--aviso); font-weight: var(--peso-semi); }
+.estado-error { color: var(--error); font-weight: var(--peso-semi); }
+.estado-correcto { color: var(--correcto); font-weight: var(--peso-semi); }
+
+.lateral { display: flex; flex-direction: column; gap: var(--espacio-4); }
+.lateral .tarjeta { padding: var(--espacio-4) var(--espacio-5); display: flex; flex-direction: column; gap: var(--espacio-2); }
+.rotulo { font-family: var(--letra-cifras); font-size: var(--tamano-rotulo); font-weight: var(--peso-fuerte); letter-spacing: var(--espaciado-rotulo); text-transform: uppercase; color: var(--texto-3); line-height: var(--interlineado-justo); }
+.vendido { font-size: var(--tamano-cifra); font-weight: var(--peso-fuerte); line-height: var(--interlineado-justo); font-variant-numeric: tabular-nums; }
+.vendido-ventas { font-size: var(--tamano-chico); color: var(--texto-2); }
+.poco { display: flex; flex-direction: column; }
+.poco li { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-3); min-height: 2.25rem; padding: var(--espacio-1) 0; border-top: var(--linea) solid var(--borde); font-size: var(--tamano-chico); line-height: var(--interlineado-justo); }
+.poco .estado { white-space: nowrap; }
+.poco li:first-child { border-top: 0; }
+
+@media (max-width: 1200px) {
+  .app { grid-template-columns: var(--ancho-menu-angosto) minmax(0, 1fr); }
+  .barra { padding: 0 var(--espacio-5); }
+  .pagina { padding-left: var(--espacio-5); padding-right: var(--espacio-5); }
+  .cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .lateral { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Pantallas de 1024 a 1100 px: el menú se vuelve un riel angosto. Cada entrada
+   conserva su palabra, debajo del ícono: el menú sigue hablando con palabras (EX-03). */
+@media (max-width: 1100px) {
+  .app { grid-template-columns: var(--ancho-riel) minmax(0, 1fr); }
+  .menu { padding: var(--espacio-4) var(--espacio-1) var(--espacio-3); gap: var(--espacio-3); }
+  .menu-marca { align-items: center; padding: 0; }
+  .menu-marca .logo-completo { display: none; }
+  .menu-marca .logo-gato { display: block; height: 2rem; }
+  .franja { width: 2.5rem; }
+  .negocio { justify-content: center; padding: 0; }
+  .negocio span, .negocio .abre { display: none; }
+  .negocio .solo-riel { display: block; }
+  .menu-item { flex-direction: column; justify-content: center; gap: 2px; min-height: 3.5rem; padding: var(--espacio-1); font-size: var(--tamano-rotulo); line-height: var(--interlineado-justo); text-align: center; }
+  .persona { justify-content: center; padding: var(--espacio-2) 0 0; }
+  .persona-texto { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Íconos: dibujos de Lucide (licencia ISC), en línea. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-ventas" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></symbol>
+  <symbol id="i-compras" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-productos" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-clientes" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-cobros" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+  <symbol id="i-reportes" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-configuracion" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-ayuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-tienda" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-derecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-vender" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-gasto" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-cobro" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+  <symbol id="i-pagar" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-sin-senal" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-baja" viewBox="0 0 24 24"><path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/></symbol>
+  <symbol id="i-sube" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol>
+</svg>
+
+<div class="app">
+
+  <aside class="menu" data-tema="oscuro">
+    <div class="menu-marca">
+      <!-- Copia de marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg: el logo no se recolorea. -->
+      <!-- En el riel angosto va el gato solo, que se permite dentro del sistema (marca/LEEME.md). Copia de coddvisor-isotipo-fondo-oscuro.svg. -->
+      <svg class="logo-gato" viewBox="0 0 64 64" role="img" aria-label="Coddvisor"><g transform="translate(-11.52 -13.9) scale(1.36)"><path fill="#FF8F1F" fill-rule="evenodd" stroke="#FF8F1F" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g></svg>
+      <svg class="logo-completo" viewBox="0 0 444.95 67" role="img" aria-label="Coddvisor"><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="#FF8F1F" fill-rule="evenodd" stroke="#FF8F1F" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g><g transform="translate(72.34 0)"><g fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"/><circle cx="60.91" cy="44" r="16"/><circle cx="107.91" cy="44" r="16"/><path fill="#FFFFFF" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"/><circle cx="159.91" cy="44" r="16"/><path fill="#FFFFFF" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"/><path d="M192.91 28L207.91 60L222.91 28"/><path d="M240.41 28V60"/><circle fill="#FF8F1F" stroke="none" cx="240.41" cy="11" r="5.2"/><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"/><circle cx="310.91" cy="44" r="16"/><path d="M343.91 28V60"/><path d="M343.91 41A13 13 0 0 1 365.61 31.34"/></g></g></svg>
+      <span class="franja" aria-hidden="true"></span>
+    </div>
+
+    <button class="negocio" type="button" aria-label="Bodega La Esquina. Cambiar de negocio"><svg class="icono solo-riel" aria-hidden="true"><use href="#i-tienda"/></svg><span>Bodega La Esquina</span><svg class="icono abre" aria-hidden="true"><use href="#i-abajo"/></svg></button>
+
+    <nav aria-label="Menú principal">
+      <ul class="menu-lista">
+        <li><a class="menu-item" href="#" aria-current="page"><svg class="icono" aria-hidden="true"><use href="#i-inicio"/></svg>Inicio</a></li>
+        <li><a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-ventas"/></svg>Ventas</a></li>
+        <li><a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-compras"/></svg>Compras</a></li>
+        <li><a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-productos"/></svg>Productos</a></li>
+        <li><a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-clientes"/></svg>Clientes</a></li>
+        <li><a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-cobros"/></svg>Cobros y pagos</a></li>
+        <li><a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-reportes"/></svg>Reportes</a></li>
+      </ul>
+    </nav>
+
+    <div class="menu-abajo">
+      <a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-configuracion"/></svg>Configuración</a>
+      <a class="menu-item" href="#"><svg class="icono" aria-hidden="true"><use href="#i-ayuda"/></svg>Ayuda</a>
+      <div class="persona"><span class="iniciales" aria-hidden="true" title="Rosa Quispe">RQ</span><span class="persona-texto"><span class="persona-nombre">Rosa Quispe</span><span class="persona-rol">Dueña</span></span></div>
+    </div>
+  </aside>
+
+  <div>
+    <header class="barra">
+      <!-- Buscar y crear, siempre a la mano (EX-06). -->
+      <label class="buscar">
+        <svg class="icono" aria-hidden="true"><use href="#i-buscar"/></svg>
+        <span class="oculto">Buscar</span>
+        <input type="search" placeholder="Buscar productos, clientes o acciones">
+        <kbd class="tecla">Ctrl K</kbd>
+      </label>
+      <div class="barra-fin">
+        <button class="boton boton-secundario" type="button"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg>Crear</button>
+      </div>
+    </header>
+
+    <main class="pagina">
+      <div class="saludo">
+        <h1>Buenos días, Rosa</h1>
+        <p>Miércoles 2 de diciembre</p>
+      </div>
+
+      <section class="acciones" aria-label="Lo que más hace">
+        <a class="accion accion-principal" href="#"><svg class="icono" aria-hidden="true"><use href="#i-vender"/></svg>Vender</a>
+        <a class="accion" href="#"><svg class="icono" aria-hidden="true"><use href="#i-gasto"/></svg>Registrar un gasto</a>
+        <a class="accion" href="#"><svg class="icono" aria-hidden="true"><use href="#i-cobro"/></svg>Anotar un cobro</a>
+        <a class="accion" href="#"><svg class="icono" aria-hidden="true"><use href="#i-compras"/></svg>Registrar una compra</a>
+      </section>
+
+      <section class="cifras" aria-label="Cómo está su negocio">
+        <a class="cifra" href="#">
+          <span class="cifra-nombre">Cuánto tiene<svg class="icono" aria-hidden="true"><use href="#i-derecha"/></svg></span>
+          <span class="cifra-valor">S/&nbsp;3,482.70</span>
+          <span class="cifra-detalle">S/&nbsp;1,120.40 en caja y S/&nbsp;2,362.30 en el banco y Yape</span>
+        </a>
+        <a class="cifra" href="#">
+          <span class="cifra-nombre">Lo que le deben<svg class="icono" aria-hidden="true"><use href="#i-derecha"/></svg></span>
+          <span class="cifra-valor">S/&nbsp;642.00</span>
+          <span class="cifra-detalle">5 clientes</span>
+        </a>
+        <a class="cifra" href="#">
+          <span class="cifra-nombre">Lo que usted debe<svg class="icono" aria-hidden="true"><use href="#i-derecha"/></svg></span>
+          <span class="cifra-valor">S/&nbsp;1,930.50</span>
+          <span class="cifra-detalle">3 proveedores</span>
+        </a>
+      </section>
+
+      <div class="cuerpo">
+        <section class="tarjeta" aria-labelledby="t-hoy">
+          <div class="tarjeta-cabeza">
+            <h2 id="t-hoy">Para hoy</h2>
+            <p class="nota">Ordenado por importe, de mayor a menor</p>
+          </div>
+          <ol class="pendientes">
+            <li class="pendiente">
+              <span class="pendiente-icono" aria-hidden="true"><svg class="icono"><use href="#i-pagar"/></svg></span>
+              <span class="pendiente-texto"><span class="pendiente-titulo">Pagar a Distribuidora del Norte</span><span class="estado estado-aviso"><svg class="icono" aria-hidden="true"><use href="#i-reloj"/></svg>Vence mañana, 03/12/26</span></span>
+              <span class="pendiente-importe">S/&nbsp;980.50</span>
+              <button class="boton boton-secundario" type="button">Pagar</button>
+            </li>
+            <li class="pendiente">
+              <span class="pendiente-icono" aria-hidden="true"><svg class="icono"><use href="#i-cobro"/></svg></span>
+              <span class="pendiente-texto"><span class="pendiente-titulo">Cobrar a Juana Mamani</span><span class="estado estado-error"><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg>Venció ayer</span></span>
+              <span class="pendiente-importe">S/&nbsp;240.00</span>
+              <button class="boton boton-secundario" type="button">Recordar por WhatsApp</button>
+            </li>
+            <li class="pendiente">
+              <span class="pendiente-icono" aria-hidden="true"><svg class="icono"><use href="#i-enviar"/></svg></span>
+              <span class="pendiente-texto"><span class="pendiente-titulo">Enviar 3 boletas a SUNAT</span><span class="estado"><svg class="icono" aria-hidden="true"><use href="#i-sin-senal"/></svg>Se guardaron sin internet</span></span>
+              <span class="pendiente-importe">S/&nbsp;86.40</span>
+              <button class="boton boton-secundario" type="button">Enviar ahora</button>
+            </li>
+            <li class="pendiente">
+              <span class="pendiente-icono" aria-hidden="true"><svg class="icono"><use href="#i-cobro"/></svg></span>
+              <span class="pendiente-texto"><span class="pendiente-titulo">Cobrar a Luis Huamán</span><span class="estado"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg>Vence el 05/12/26</span></span>
+              <span class="pendiente-importe">S/&nbsp;75.00</span>
+              <button class="boton boton-secundario" type="button">Cobrar</button>
+            </li>
+            <li class="pendiente">
+              <span class="pendiente-icono" aria-hidden="true"><svg class="icono"><use href="#i-productos"/></svg></span>
+              <span class="pendiente-texto"><span class="pendiente-titulo">Reponer aceite vegetal 1 L</span><span class="estado"><svg class="icono" aria-hidden="true"><use href="#i-baja"/></svg>Quedan 3; vende unas 6 al día</span></span>
+              <span class="pendiente-importe">S/&nbsp;57.00</span>
+              <button class="boton boton-secundario" type="button">Agregar al pedido</button>
+            </li>
+          </ol>
+        </section>
+
+        <aside class="lateral" aria-label="Más sobre hoy">
+          <section class="tarjeta" aria-labelledby="t-vendio">
+            <h2 class="rotulo" id="t-vendio">Lo que vendió hoy</h2>
+            <p class="vendido">S/&nbsp;1,284.60</p>
+            <p class="vendido-ventas">38 ventas</p>
+            <p class="estado estado-correcto"><svg class="icono" aria-hidden="true"><use href="#i-sube"/></svg>S/&nbsp;138.20 más que el miércoles pasado</p>
+            <a class="enlace" href="#">Ver las ventas de hoy</a>
+          </section>
+          <section class="tarjeta" aria-labelledby="t-poco">
+            <h2 class="rotulo" id="t-poco">Por acabarse</h2>
+            <ul class="poco">
+              <li><span>Arroz extra 5 kg</span><span class="estado estado-aviso"><svg class="icono" aria-hidden="true"><use href="#i-baja"/></svg>Quedan 2</span></li>
+              <li><span>Aceite vegetal 1 L</span><span class="estado estado-aviso"><svg class="icono" aria-hidden="true"><use href="#i-baja"/></svg>Quedan 3</span></li>
+              <li><span>Huevos x 15</span><span class="estado estado-aviso"><svg class="icono" aria-hidden="true"><use href="#i-baja"/></svg>Quedan 4</span></li>
+              <li><span>Leche evaporada 400 g</span><span class="estado estado-aviso"><svg class="icono" aria-hidden="true"><use href="#i-baja"/></svg>Quedan 6</span></li>
+            </ul>
+            <a class="enlace" href="#">Ver productos</a>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+</div>
+</body>
+</html>

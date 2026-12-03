@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack desde cero</title>
+<meta name="description" content="El stack de Coddvisor desde cero: web, app para Android e iOS y servidor, con un núcleo compartido en TypeScript.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Copia de respaldo de marca/colores.css (30-nov-2026), para que este archivo se vea
+   bien abierto suelto. Si marca/colores.css carga (enlace de abajo), manda él. */
+:root {
+  --cobalto: #0B1841; --ambar: #FF8F1F; --azul-real: #1554E0; --celeste: #2CB7F5;
+  --ambar-tostado: #B05008; --celeste-oscuro: #0A86C7; --hielo: #E3F5FE;
+  --tinta: #0B1841; --texto-2: #3A476B; --texto-3: #5B6785; --borde-fuerte: #A7B0C6; --borde: #D9DFEC;
+  --superficie: #EEF1F7; --fondo: #F7F9FC; --tarjeta: #FFFFFF; --blanco: #FFFFFF;
+  --correcto: #0B6B41; --correcto-fondo: #DDF3E8; --aviso: #5C4300; --aviso-fondo: #FFF1C2;
+  --error: #C4203F; --error-fondo: #FDE8EC;
+  --enlace: var(--azul-real); --resalte: var(--azul-real);
+  --boton: var(--ambar); --boton-texto: var(--cobalto); --boton-2: var(--hielo); --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]):not([data-theme="light"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22; --aviso: #FFE08A; --aviso-fondo: #2A2410;
+    --error: #FF9CAE; --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste); --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"], [data-tema="oscuro"] {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22; --aviso: #FFE08A; --aviso-fondo: #2A2410;
+    --error: #FF9CAE; --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste); --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+}
+</style>
+<link rel="stylesheet" href="../../marca/colores.css">
+<style>
+/* Papeles propios de esta página, todos tomados de los de marca. */
+:root {
+  --fuente: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgb(11 24 65 / 6%), 0 4px 16px rgb(11 24 65 / 6%);
+  --franja-fondo: var(--cobalto);
+  --franja-texto: var(--blanco);
+  --ambar-texto: var(--ambar-tostado);
+  --paso-fondo: var(--cobalto);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]):not([data-theme="light"]) { --ambar-texto: var(--ambar); --paso-fondo: var(--azul-real); }
+}
+:root[data-theme="dark"], [data-tema="oscuro"] { --ambar-texto: var(--ambar); --paso-fondo: var(--azul-real); }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fondo); color: var(--tinta);
+  font: 400 17px/1.55 var(--fuente);
+}
+a { color: var(--enlace); }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+.envoltura { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+section { padding: 40px 0 8px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(1.45rem, 3.2vw, 1.9rem); margin-bottom: 6px; }
+h3 { font-size: 1.08rem; }
+.lead { color: var(--texto-2); margin: 0 0 22px; max-width: 72ch; }
+.etiqueta-seccion { font: 700 .75rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--resalte); margin-bottom: 10px; display: block; }
+
+/* Franja superior */
+.franja { background: var(--franja-fondo); color: var(--franja-texto); padding-block: 44px 36px; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 44px); position: relative; overflow: hidden; }
+.franja::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(90deg, var(--cobalto) 0 14%, var(--azul-real) 14% 28%, var(--celeste-oscuro) 28% 42%, var(--celeste) 42% 57%, var(--hielo) 57% 71%, var(--ambar-tostado) 71% 85%, var(--ambar) 85%); }
+.marca { font: 700 .8rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.marca b { color: var(--ambar); }
+.franja h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin: 14px 0 12px; }
+.franja p { margin: 0; max-width: 64ch; color: rgb(255 255 255 / 86%); font-size: 1.08rem; }
+.franja .fecha { margin-top: 16px; font: 400 .85rem var(--mono); color: rgb(255 255 255 / 70%); }
+
+/* Veredicto */
+.veredicto { background: var(--hielo); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px 22px; font-size: 1.12rem; max-width: 80ch; }
+.veredicto strong { color: var(--tinta); }
+.cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; }
+.cifra .n { font: 700 2.1rem/1 var(--fuente); display: block; }
+.cifra .t { color: var(--texto-2); font-size: .92rem; display: block; margin-top: 6px; }
+.cifra.ambar .n { color: var(--ambar-texto); }
+
+/* Estados: siempre con símbolo y texto */
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 700 .78rem/1.3 var(--fuente); white-space: nowrap; }
+.chip .s { font-family: var(--mono); font-weight: 700; }
+.queda { background: var(--correcto-fondo); color: var(--correcto); }
+.condicion { background: var(--aviso-fondo); color: var(--aviso); }
+.cambia { background: var(--boton-2); color: var(--boton-2-texto); }
+.espera { background: var(--superficie); color: var(--texto-2); border: 1px solid var(--borde); }
+.falta { background: var(--tarjeta); color: var(--ambar-texto); border: 1px solid var(--ambar); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+
+/* Tarjetas de la lista */
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sombra); }
+.tarjeta header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.tarjeta .pide { color: var(--texto-3); font-size: .85rem; margin-top: 2px; }
+.tarjeta p { margin: 0; }
+.tarjeta .por { color: var(--texto-2); font-size: .95rem; }
+.tarjeta .ev { margin-top: auto; font: 400 .78rem/1.4 var(--mono); color: var(--texto-3); border-top: 1px dashed var(--borde); padding-top: 8px; }
+.tarjeta.falta-b { border-style: dashed; border-color: var(--borde-fuerte); }
+.cambio { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.cambio .de { text-decoration: line-through; color: var(--texto-3); font-weight: 500; }
+.cambio .flecha { color: var(--texto-3); }
+
+/* Diagrama */
+.mapa { display: grid; grid-template-columns: 1.15fr auto .8fr auto 1.25fr; align-items: stretch; gap: 0; }
+.zona { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; box-shadow: var(--sombra); }
+.zona h3 { font-size: .8rem; font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); margin-bottom: 10px; }
+.caja-d { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--fondo); }
+.caja-d:last-child { margin-bottom: 0; }
+.caja-d b { display: block; }
+.caja-d span { color: var(--texto-2); font-size: .88rem; display: block; }
+.caja-d.clave { border-color: var(--ambar); border-width: 2px; }
+.flecha-d { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 8px; color: var(--texto-3); font: 400 .74rem/1.3 var(--mono); text-align: center; min-width: 92px; }
+.flecha-d .linea { font-size: 1.6rem; color: var(--resalte); line-height: 1; }
+.flecha-d .v { display: none; }
+
+/* Gráfico de barras */
+.grafico { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); }
+.fila-g { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; margin: 14px 0; }
+.fila-g .nombre b { display: block; }
+.fila-g .nombre span { color: var(--texto-3); font: 400 .78rem var(--mono); }
+.pista { position: relative; height: 44px; }
+.barra { display: flex; height: 100%; border-radius: 8px; overflow: hidden; }
+.seg { height: 100%; border-right: 2px solid var(--tarjeta); display: flex; align-items: center; justify-content: center; font: 700 .74rem var(--mono); overflow: hidden; white-space: nowrap; }
+.seg:last-child { border-right: 0; }
+.s-motor { background: var(--grafico-hoy); color: var(--cobalto); }
+.s-comp { background: var(--grafico); color: var(--blanco); }
+.s-datos { background: var(--texto-3); color: var(--tarjeta); }
+.s-resto { background: var(--borde-fuerte); color: var(--tinta); }
+.tope { position: absolute; top: -8px; bottom: -8px; border-left: 2px dashed var(--error); }
+.tope span { position: absolute; top: -20px; right: 6px; font: 700 .72rem var(--mono); color: var(--error); white-space: nowrap; }
+.eje { display: grid; grid-template-columns: 150px 1fr; gap: 12px; color: var(--texto-3); font: 400 .72rem var(--mono); }
+.eje .marcas { display: flex; justify-content: space-between; }
+.claves { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: .88rem; color: var(--texto-2); }
+.claves i.tope-clave { width: 0; height: 14px; border-left: 2px dashed var(--error); border-radius: 0; margin-right: 10px; }
+.claves i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.notas-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.nota { background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: 12px; font-size: .92rem; }
+.nota b { display: block; font-size: 1.25rem; }
+
+/* Lista final */
+.capas { display: grid; gap: 10px; }
+.capa { display: grid; grid-template-columns: 190px 1fr auto; gap: 14px; align-items: center; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 12px 16px; }
+.capa .c { font: 700 .76rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); }
+.capa .p b { display: block; }
+.capa .p span { color: var(--texto-2); font-size: .9rem; }
+.capa .chip { justify-self: start; }
+
+/* Opciones */
+.opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.opcion { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px; }
+.opcion.recomendada { border: 2px solid var(--ambar); }
+.opcion ul { margin: 10px 0 0; padding-left: 20px; }
+.opcion li { margin: 4px 0; }
+.sello { display: inline-block; background: var(--boton); color: var(--boton-texto); font: 700 .74rem/1 var(--mono); padding: 6px 10px; border-radius: 999px; margin-bottom: 8px; }
+
+/* Pasos */
+.pasos { counter-reset: paso; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.pasos li { counter-increment: paso; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px 14px 62px; position: relative; }
+.pasos li::before { content: counter(paso); position: absolute; left: 16px; top: 13px; width: 32px; height: 32px; border-radius: 50%; background: var(--paso-fondo); color: var(--blanco); display: grid; place-items: center; font: 700 .95rem var(--mono); }
+.pasos li b { display: block; }
+.pasos li span { color: var(--texto-2); font-size: .95rem; }
+
+footer { margin: 48px 0 0; padding: 24px 0 40px; border-top: 1px solid var(--borde); color: var(--texto-3); font-size: .88rem; }
+footer p { margin: 6px 0; max-width: 80ch; }
+
+.mapa > *, .fila-g > *, .rejilla > *, .capa > *, .opciones > *, .notas-g > * { min-width: 0; }
+.eje, .fila-g .nombre span, .cifra .n { font-variant-numeric: tabular-nums; }
+
+/* Teléfono */
+@media (max-width: 860px) {
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mapa { grid-template-columns: 1fr; }
+  .flecha-d { flex-direction: row; gap: 8px; padding: 10px 0; min-width: 0; }
+  .flecha-d .h { display: none; }
+  .flecha-d .v { display: inline; }
+  .notas-g { grid-template-columns: 1fr; }
+  .opciones { grid-template-columns: 1fr; }
+  .capa { grid-template-columns: 1fr; gap: 6px; }
+  .fila-g, .eje { grid-template-columns: 1fr; }
+  .eje > :first-child { display: none; }
+  .tope span { display: none; }
+}
+@media (max-width: 420px) { .rejilla { grid-template-columns: 1fr; } }
+</style>
+
+<style>
+/* Lo propio de esta página: la tabla de capas, las tres opciones y los costos. */
+.tabla-envoltura { overflow-x: auto; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--tarjeta); box-shadow: var(--sombra); }
+.matriz { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .93rem; }
+.matriz th, .matriz td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--borde); }
+.matriz thead th { font: 700 .74rem/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); background: var(--superficie); position: sticky; top: 0; }
+.matriz tbody th[scope="row"] { font-weight: 600; width: 150px; color: var(--tinta); }
+.matriz tr.grupo th { font: 700 .74rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--resalte); background: var(--fondo); padding-top: 14px; }
+.matriz td.comun { background: var(--correcto-fondo); color: var(--correcto); font-weight: 600; text-align: center; }
+.matriz td.vacio { color: var(--texto-3); }
+.matriz tr:last-child th, .matriz tr:last-child td { border-bottom: 0; }
+.nota-tabla { color: var(--texto-3); font-size: .85rem; margin: 10px 0 0; max-width: 90ch; }
+.opciones.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.costos { display: grid; gap: 0; }
+.costo { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-bottom: 1px dashed var(--borde); }
+.costo span { color: var(--tinta); font-weight: 500; }
+.costo b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.costo i { grid-column: 1 / -1; font-style: normal; color: var(--texto-3); font-size: .85rem; }
+.costo.total { border-bottom: 0; border-top: 2px solid var(--tinta); margin-top: 6px; padding-top: 14px; }
+.costo.total span, .costo.total b { font-size: 1.15rem; font-weight: 700; }
+.costo.total b { color: var(--ambar-texto); }
+.decisiones li::before { background: var(--ambar); color: var(--cobalto); }
+@media (max-width: 860px) {
+  .opciones.tres { grid-template-columns: 1fr; }
+  .costo { grid-template-columns: 1fr; }
+  .costo b { text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<header class="franja">
+  <div class="envoltura">
+    <div class="marca">Codd<b>v</b>isor</div>
+    <h1>Stack desde cero</h1>
+    <p>Un solo sistema con tres puertas: la web en la computadora y la app en Android y en iPhone. Los mismos datos, las mismas reglas y la misma cuenta en las tres.</p>
+    <div class="fecha">1-dic-2026 &nbsp;|&nbsp; Reemplaza la página «El stack para empezar»</div>
+  </div>
+</header>
+
+<main class="envoltura">
+
+<section>
+  <span class="etiqueta-seccion">En una frase</span>
+  <div class="veredicto">
+    Todo se escribe en <strong>TypeScript, en un solo repositorio</strong>. Las reglas del negocio, los datos, la sincronización y la entrada se escriben <strong>una vez</strong>. Cada plataforma pone solo sus pantallas: <strong>React</strong> en la web y <strong>Expo (React Native)</strong> en Android e iPhone, desde un mismo código.
+  </div>
+  <div class="cifras">
+    <div class="cifra"><span class="n">1</span><span class="t">lenguaje y un repositorio</span></div>
+    <div class="cifra"><span class="n">1</span><span class="t">servidor y una base de datos</span></div>
+    <div class="cifra"><span class="n">2</span><span class="t">juegos de pantallas: computadora y teléfono</span></div>
+    <div class="cifra ambar"><span class="n">3</span><span class="t">plataformas: web, Android e iOS</span></div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Qué cambia al empezar desde cero</span>
+  <h2>Su lista original se queda casi entera</h2>
+  <p class="lead">La página anterior rechazaba varias piezas porque chocaban con lo ya construido. Sin eso, la mayoría pasa a ser la mejor opción. Express es la única que sale.</p>
+  <div class="rejilla">
+    <article class="tarjeta">
+      <header><div><h3>Node.js con Hono, en Docker</h3><div class="pide">Antes: Edge Functions</div></div><span class="chip queda"><span class="s">✓</span>Ahora sí</span></header>
+      <p class="por">Un servidor siempre encendido firma comprobantes, arma PDF y corre colas sin los topes de una función. Hono no tiene dependencias y deja el cliente tipado para la web y la app.</p>
+      <div class="ev">Leído en npm: hono 4.13.23</div>
+    </article>
+    <article class="tarjeta">
+      <header><div><h3>Drizzle ORM</h3><div class="pide">Antes: SQL a mano</div></div><span class="chip queda"><span class="s">✓</span>Ahora sí</span></header>
+      <p class="por">El mismo lenguaje de consultas sirve en el servidor (PostgreSQL) y en el teléfono (SQLite), gracias al adaptador de PowerSync para Drizzle.</p>
+      <div class="ev">Leído en npm: drizzle-orm 0.45.4, @powersync/drizzle-driver 0.8.0</div>
+    </article>
+    <article class="tarjeta">
+      <header><div><h3>Better Auth</h3><div class="pide">Antes: Supabase Auth</div></div><span class="chip queda"><span class="s">✓</span>Ahora sí</span></header>
+      <p class="por">Vive en su servidor y guarda las cuentas en su base, en São Paulo. Trae organizaciones (varios negocios por persona), segundo paso y versión para Expo.</p>
+      <div class="ev">Leído en npm: better-auth 1.7.29 y @better-auth/expo</div>
+    </article>
+    <article class="tarjeta">
+      <header><div><h3>Docker</h3><div class="pide">Antes: en espera</div></div><span class="chip queda"><span class="s">✓</span>Ahora sí</span></header>
+      <p class="por">Empaqueta el servidor y el servicio de sincronización. Lo mismo corre en su computadora, en las pruebas y en São Paulo.</p>
+      <div class="ev">Decisión de esta revisión</div>
+    </article>
+    <article class="tarjeta">
+      <header><div><h3>React, no Preact</h3><div class="pide">Antes: armado con Preact</div></div><span class="chip cambia"><span class="s">↻</span>Cambia</span></header>
+      <p class="por">El teléfono modesto usará la app nativa, así que la web vive sobre todo en la computadora y su peso deja de mandar. Y React Native usa React de verdad: un solo React en todo.</p>
+      <div class="ev">Información nueva: hay app nativa</div>
+    </article>
+    <article class="tarjeta">
+      <header><div><h3>La sincronización se compra</h3><div class="pide">Antes: hecha en casa</div></div><span class="chip cambia"><span class="s">↻</span>Cambia</span></header>
+      <p class="por">PowerSync resuelve lo más difícil: que ningún cambio se pierda entre el teléfono y el servidor. Es Apache-2.0, tiene región en São Paulo y se puede correr en su propio servidor.</p>
+      <div class="ev">Leído en npm: licencia Apache-2.0 desde el 3-nov-2026</div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Cómo encaja todo</span>
+  <h2>Un núcleo compartido en el centro</h2>
+  <p class="lead">Las pantallas son delgadas: piden, muestran y confirman. Lo que decide el negocio vive en el núcleo y se escribe una sola vez.</p>
+  <div class="mapa">
+    <div class="zona">
+      <h3>Pantallas</h3>
+      <div class="caja-d clave"><b>App en Android e iPhone</b><span>Expo (React Native). Caja sin red, escáner, impresión, avisos, huella o Face ID.</span></div>
+      <div class="caja-d"><b>Web en la computadora</b><span>React con Vite. Listas densas, acciones en lote, reportes y el contador.</span></div>
+    </div>
+    <div class="flecha-d"><span class="linea h">⇄</span><span class="linea v">⇅</span><span>usan</span></div>
+    <div class="zona">
+      <h3>Núcleo compartido</h3>
+      <div class="caja-d clave"><b>Reglas del negocio</b><span>Precios, impuestos, stock por talla y color, comandos de venta.</span></div>
+      <div class="caja-d"><b>Datos</b><span>Esquemas Zod, consultas Drizzle, cliente tipado de la API, sincronización.</span></div>
+      <div class="caja-d"><b>Textos y diseño</b><span>Catálogo de textos y colores de marca, para la web y la app.</span></div>
+    </div>
+    <div class="flecha-d"><span class="linea h">→</span><span class="linea v">↓</span><span>habla con</span></div>
+    <div class="zona">
+      <h3>São Paulo</h3>
+      <div class="caja-d"><b>Servidor</b><span>Node.js con Hono, en Docker. Better Auth y colas con pg-boss.</span></div>
+      <div class="caja-d"><b>PostgreSQL 17</b><span>Un negocio nunca ve datos de otro: lo impide la seguridad por fila.</span></div>
+      <div class="caja-d"><b>PowerSync</b><span>Baja a cada teléfono los datos de su negocio y no pierde cambios.</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">El stack, capa por capa</span>
+  <h2>Qué usa cada parte</h2>
+  <p class="lead">Una celda que cruza varias columnas es una pieza compartida: se escribe una vez. En el teléfono, la tabla se desliza de lado.</p>
+  <div class="tabla-envoltura">
+    <table class="matriz">
+      <thead>
+        <tr><th scope="col">Capa</th><th scope="col">Web (computadora)</th><th scope="col">App (Android e iOS)</th><th scope="col">Servidor</th></tr>
+      </thead>
+      <tbody>
+        <tr class="grupo"><th colspan="4">Base común</th></tr>
+        <tr><th scope="row">Lenguaje</th><td colspan="3" class="comun">TypeScript</td></tr>
+        <tr><th scope="row">Repositorio</th><td colspan="3" class="comun">Monorepo con pnpm y Turborepo: apps/web, apps/movil, apps/servidor y paquetes compartidos</td></tr>
+        <tr><th scope="row">Reglas del negocio</th><td colspan="3" class="comun">Paquete «dominio»: precios, impuestos, stock y comandos de venta</td></tr>
+        <tr><th scope="row">Validación</th><td colspan="3" class="comun">Zod: el mismo esquema en el formulario, en la app y al entrar al servidor</td></tr>
+        <tr><th scope="row">Consultas</th><td colspan="3" class="comun">Drizzle ORM: SQLite en el equipo y PostgreSQL en el servidor</td></tr>
+        <tr class="grupo"><th colspan="4">Pantallas</th></tr>
+        <tr><th scope="row">Interfaz</th><td>React 19 con Vite</td><td>Expo SDK 58 (React Native 0.88)</td><td class="vacio">Hono: la API</td></tr>
+        <tr><th scope="row">Componentes</th><td>shadcn/ui con Tailwind CSS 4</td><td>React Native Reusables con Uniwind (Tailwind 4 en el teléfono)</td><td class="vacio">—</td></tr>
+        <tr><th scope="row">Colores y medidas</th><td colspan="2" class="comun">Un solo archivo de marca para la web y la app</td><td class="vacio">—</td></tr>
+        <tr><th scope="row">Navegación</th><td>TanStack Router</td><td>Expo Router</td><td class="vacio">—</td></tr>
+        <tr><th scope="row">Formularios</th><td colspan="2" class="comun">React Hook Form con Zod</td><td>Zod al recibir cada pedido</td></tr>
+        <tr><th scope="row">Datos con red</th><td colspan="2" class="comun">TanStack Query con el cliente tipado de Hono</td><td>Hono RPC</td></tr>
+        <tr><th scope="row">Estado de pantalla</th><td colspan="2" class="comun">Zustand</td><td class="vacio">—</td></tr>
+        <tr><th scope="row">Listas largas</th><td>TanStack Table y TanStack Virtual</td><td>FlashList</td><td class="vacio">—</td></tr>
+        <tr class="grupo"><th colspan="4">Datos y sincronización</th></tr>
+        <tr><th scope="row">Base de datos</th><td>SQLite en el navegador, solo si una computadora vende sin red</td><td>SQLite nativo (op-sqlite)</td><td>PostgreSQL 17 en São Paulo</td></tr>
+        <tr><th scope="row">Sincronización</th><td colspan="2" class="comun">PowerSync baja los datos; la app sube comandos con su identificador único (una venta repetida no se duplica)</td><td>Servicio PowerSync en la nube (región BR) o propio en Docker</td></tr>
+        <tr><th scope="row">Aislamiento</th><td class="vacio">—</td><td class="vacio">—</td><td>Seguridad por fila de PostgreSQL, con el negocio fijado en cada transacción</td></tr>
+        <tr><th scope="row">Trabajo de fondo</th><td class="vacio">—</td><td>Tarea en segundo plano: el sistema decide cuándo; sube al abrir</td><td>pg-boss sobre PostgreSQL: SUNAT, WhatsApp y avisos</td></tr>
+        <tr class="grupo"><th colspan="4">Entrada</th></tr>
+        <tr><th scope="row">Cuentas</th><td>Better Auth con cookie</td><td>Better Auth para Expo: pase en el llavero del teléfono, con huella o Face ID</td><td>Better Auth: organizaciones, segundo paso, Google y Apple</td></tr>
+        <tr class="grupo"><th colspan="4">Lo nativo</th></tr>
+        <tr><th scope="row">Escáner</th><td>Lector USB que escribe como teclado</td><td>Cámara nativa (expo-camera o Vision Camera)</td><td class="vacio">—</td></tr>
+        <tr><th scope="row">Impresión</th><td>Impresora del sistema</td><td>Bluetooth: clásico y BLE en Android; en iPhone, solo BLE o MFi</td><td class="vacio">—</td></tr>
+        <tr><th scope="row">Avisos</th><td>En pantalla y por correo</td><td>Notificaciones push (expo-notifications)</td><td>Las envía pg-boss</td></tr>
+        <tr><th scope="row">Comprobante</th><td>PDF del servidor</td><td>PDF en el teléfono y hoja de compartir con el archivo adjunto</td><td>Firma y envío al PSE u OSE</td></tr>
+        <tr class="grupo"><th colspan="4">Calidad y entrega</th></tr>
+        <tr><th scope="row">Actualizaciones</th><td>Al publicar</td><td>EAS Update: cambios sin pasar por la tienda</td><td>Despliegue del contenedor</td></tr>
+        <tr><th scope="row">Pruebas</th><td>Vitest y Playwright</td><td>Vitest y Maestro</td><td>Vitest con PostgreSQL en Docker</td></tr>
+        <tr><th scope="row">Monitoreo</th><td colspan="3" class="comun">Sentry en las tres</td></tr>
+        <tr><th scope="row">Dónde vive</th><td>Cloudflare (por enlace)</td><td>Google Play y App Store, compiladas con EAS Build</td><td>Fly.io en São Paulo</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="nota-tabla">BLE: Bluetooth de bajo consumo. MFi: el programa de Apple para accesorios certificados. PSE y OSE: proveedor y operador de servicios electrónicos de SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria).</p>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Lo que la app agrega</span>
+  <h2>Las ventajas de una app de verdad</h2>
+  <p class="lead">Además de tener todas las funciones del sistema, la app hace cosas que una página web no puede hacer bien.</p>
+  <div class="rejilla">
+    <article class="tarjeta">
+      <header><h3>Vende días sin internet</h3><span class="chip falta"><span class="s">+</span>Clave</span></header>
+      <p class="por">SQLite nativo dentro de la app. Sin los riesgos del navegador del iPhone: borrado de datos, páginas que se reinician y fallas abiertas en iOS 26.</p>
+      <div class="ev">Riesgos del navegador: informe del 30-nov</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Escanea con la cámara</h3><span class="chip queda"><span class="s">✓</span>Nativo</span></header>
+      <p class="por">Lectura de códigos de barras con la cámara del teléfono, rápida y sin conexión. En el navegador del iPhone eso no existe.</p>
+      <div class="ev">Leído en npm: expo-camera 58</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Imprime por Bluetooth</h3><span class="chip condicion"><span class="s">!</span>Elegir modelos</span></header>
+      <p class="por">En Android, con tiqueteras comunes. En iPhone, solo con tiqueteras BLE o certificadas por Apple: las baratas de Bluetooth clásico no aparecen.</p>
+      <div class="ev">Extracto: foros de Apple y Zebra</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Entra con huella o Face ID</h3><span class="chip queda"><span class="s">✓</span>Nativo</span></header>
+      <p class="por">El pase queda en el llavero del teléfono. Cambiar de vendedor es tocar su nombre y poner el dedo.</p>
+      <div class="ev">Leído en npm: expo-local-authentication, expo-secure-store</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Avisa al instante</h3><span class="chip queda"><span class="s">✓</span>Nativo</span></header>
+      <p class="por">Detracción por vencer, stock bajo, venta observada, cobro recibido. Llegan aunque la app esté cerrada.</p>
+      <div class="ev">Leído en npm: expo-notifications 58</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Manda el comprobante con el PDF</h3><span class="chip queda"><span class="s">✓</span>Nativo</span></header>
+      <p class="por">La hoja de compartir del teléfono adjunta el PDF en WhatsApp. Un enlace de WhatsApp desde la web solo puede llevar texto.</p>
+      <div class="ev">Leído en npm: expo-print, expo-sharing</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Fotografía las compras</h3><span class="chip queda"><span class="s">✓</span>Nativo</span></header>
+      <p class="por">La factura del proveedor entra con una foto, directo a la bandeja de compras.</p>
+      <div class="ev">Leído en npm: expo-image-picker</div>
+    </article>
+    <article class="tarjeta">
+      <header><h3>Se corrige sin esperar a la tienda</h3><span class="chip queda"><span class="s">✓</span>Nativo</span></header>
+      <p class="por">Los cambios de pantallas y reglas llegan en minutos con EAS Update. Solo lo nativo nuevo pasa por la revisión de Apple y Google.</p>
+      <div class="ev">Leído en npm: expo-updates 58</div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">La decisión de fondo</span>
+  <h2>Tres caminos para tener web, Android e iOS</h2>
+  <p class="lead">Flutter y las apps nativas por separado quedan fuera: usan otros lenguajes y no comparten nada con la web en TypeScript.</p>
+  <div class="opciones tres">
+    <div class="opcion recomendada">
+      <span class="sello">Recomendado</span>
+      <h3>Expo para la app y React para la web, con núcleo compartido</h3>
+      <ul>
+        <li>Pantallas a la medida de cada uso: una columna en el teléfono, listas densas en la computadora.</li>
+        <li>Reglas, datos, entrada y sincronización se escriben una vez.</li>
+        <li>Costo: cada función necesita dos pantallas.</li>
+        <li>Atajo: una pantalla web poco usada puede mostrarse dentro de la app con los componentes DOM de Expo, hasta tener su versión nativa.</li>
+      </ul>
+    </div>
+    <div class="opcion">
+      <h3>Una sola app universal con Expo, también para la web</h3>
+      <ul>
+        <li>Una sola pantalla para las tres plataformas.</li>
+        <li>Bluesky lo hace así, con un archivo distinto por plataforma cuando hace falta.</li>
+        <li>Costo: la web se siente de teléfono; las tablas densas del contador cuestan más.</li>
+        <li>Conviene si programa una sola persona.</li>
+      </ul>
+    </div>
+    <div class="opcion">
+      <h3>Envolver la web con Capacitor</h3>
+      <ul>
+        <li>La app sale casi gratis: es la misma web.</li>
+        <li>Riesgo: Apple rechaza por su regla 4.2 apps que se sienten como una web.</li>
+        <li>Lo nativo (impresión, escáner, SQLite) igual necesita complementos.</li>
+        <li>Se siente menos nativo en teléfonos modestos.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Antes de la primera línea</span>
+  <h2>Lo que piden las tiendas</h2>
+  <div class="capas">
+    <div class="capa"><span class="c">Apple</span><div class="p"><b>US$ 99 al año</b><span>Programa de desarrolladores de Apple. Cuenta de empresa con número D-U-N-S.</span></div><span class="chip espera"><span class="s">$</span>Anual</span></div>
+    <div class="capa"><span class="c">Google Play</span><div class="p"><b>US$ 25 una sola vez</b><span>Con cuenta de empresa. Una cuenta personal nueva exige 12 personas probando 14 días antes de publicar.</span></div><span class="chip espera"><span class="s">$</span>Una vez</span></div>
+    <div class="capa"><span class="c">D-U-N-S</span><div class="p"><b>Pedirlo el primer día</b><span>Es el número de empresa que piden las dos tiendas. Puede tardar hasta 30 días.</span></div><span class="chip condicion"><span class="s">!</span>Plazo</span></div>
+    <div class="capa"><span class="c">Regla 4.8 de Apple</span><div class="p"><b>Si se entra con Google, también con Apple</b><span>Apple exige una opción equivalente que cuide la privacidad. Better Auth y Expo ya la traen.</span></div><span class="chip condicion"><span class="s">!</span>Obligatorio</span></div>
+    <div class="capa"><span class="c">Regla 4.2 de Apple</span><div class="p"><b>No aceptan una web envuelta</b><span>La app debe aportar algo que Safari no da. Por eso Expo y no Capacitor.</span></div><span class="chip condicion"><span class="s">!</span>Obligatorio</span></div>
+    <div class="capa"><span class="c">Compilación</span><div class="p"><b>EAS Build, sin comprar una Mac</b><span>Plan gratis: 30 compilaciones al mes, 15 de iOS. Para probar en iPhone hace falta un iPhone real.</span></div><span class="chip queda"><span class="s">✓</span>Gratis al inicio</span></div>
+  </div>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Lo que cuesta al mes</span>
+  <h2>Para arrancar con las primeras tiendas</h2>
+  <p class="lead">Estimado con precios de lista. El rango va de lo mínimo a tener recuperación de la base al minuto.</p>
+  <div class="grafico">
+    <div class="costos">
+      <div class="costo"><span>Base de datos (Supabase Pro en São Paulo)</span><b>US$ 25 a 130</b><i>130 con recuperación al minuto, que exige el tamaño Small</i></div>
+      <div class="costo"><span>Servidor (dos máquinas pequeñas en Fly.io, São Paulo)</span><b>US$ 10 a 12</b><i>Estimado con la tarifa de São Paulo</i></div>
+      <div class="costo"><span>Sincronización (PowerSync)</span><b>US$ 0 a 49</b><i>Gratis para unas 5 tiendas; o propio en Docker</i></div>
+      <div class="costo"><span>Compilación de la app (EAS)</span><b>US$ 0 a 19</b><i>Gratis al inicio</i></div>
+      <div class="costo"><span>Tiendas de apps</span><b>unos US$ 8</b><i>Apple: 99 al año. Google: 25 una vez</i></div>
+      <div class="costo"><span>Web, monitoreo y avisos</span><b>US$ 0</b><i>Planes gratis de Cloudflare, Sentry y Expo</i></div>
+      <div class="costo total"><span>Total</span><b>US$ 45 a 220 al mes</b><i>Más US$ 124 el primer año por las tiendas</i></div>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:14px">El costo que manda sigue siendo el comprobante electrónico por documento, no la infraestructura.</p>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Por dónde empezar</span>
+  <h2>Seis pasos para construir en paralelo</h2>
+  <ol class="pasos">
+    <li><b>Pedir el D-U-N-S y abrir las cuentas de las tiendas</b><span>Es lo que más tarda y no depende del código.</span></li>
+    <li><b>Armar el monorepo y el núcleo</b><span>Reglas del negocio, esquemas Zod, consultas Drizzle, textos y colores de marca.</span></li>
+    <li><b>Levantar el servidor</b><span>Hono, Better Auth con organizaciones, PostgreSQL con seguridad por fila, pg-boss. Todo en Docker.</span></li>
+    <li><b>Conectar la sincronización</b><span>PowerSync para bajar datos y comandos con identificador único para subir ventas.</span></li>
+    <li><b>La caja primero en la app</b><span>Vender sin red, escanear, imprimir y mandar el comprobante, probado en un Galaxy A16 y en un iPhone.</span></li>
+    <li><b>Cada función, en las dos a la vez</b><span>Una función se da por terminada cuando está en la web y en la app. Lo poco usado entra en la app como pantalla web hasta tener la suya.</span></li>
+  </ol>
+</section>
+
+<section>
+  <span class="etiqueta-seccion">Lo que decide Felipe</span>
+  <h2>Cuatro decisiones</h2>
+  <ol class="pasos decisiones">
+    <li><b>Camino A o B</b><span>Dos juegos de pantallas con núcleo compartido (recomendado), o una sola app universal si programa una sola persona.</span></li>
+    <li><b>Presupuesto de las tiendas</b><span>US$ 124 el primer año y cuentas a nombre de la empresa.</span></li>
+    <li><b>PowerSync en su nube o en el servidor propio</b><span>La nube en São Paulo es más simple; el propio no suma otra empresa con datos de clientes.</span></li>
+    <li><b>Tiqueteras que funcionen en iPhone</b><span>Comprar modelos BLE para la prueba, además de los de Bluetooth clásico para Android.</span></li>
+  </ol>
+</section>
+
+<footer>
+  <p><b>De dónde sale cada dato.</b> Versiones y licencias leídas en el registro de npm el 1-dic-2026: expo 58.1.0, react-native 0.88.1, better-auth 1.7.29, drizzle-orm 0.45.4, hono 4.13.23, @powersync/react-native 2.4.1, @powersync/web 2.7.0, pg-boss 12.40.0, zod 4.6.7, @shopify/flash-list 2.3.3. Al instalar, se usa la última versión con más de siete días.</p>
+  <p>Visto en extractos de búsqueda, sin abrir la página: <a href="https://expo.dev/changelog/sdk-58">Expo SDK 58</a> y <a href="https://reactnative.dev/blog/2026/10/19/react-native-0.88">React Native 0.88</a>; <a href="https://expo.dev/pricing">precios de EAS</a>; <a href="https://developer.apple.com/support/enrollment/">cuota de Apple</a>; <a href="https://support.google.com/googleplay/android-developer/answer/14151465">12 personas por 14 días en Google Play</a>; <a href="https://developer.apple.com/app-store/review/guidelines/">reglas 4.2 y 4.8 de Apple</a>; <a href="https://developer.apple.com/forums/thread/65645">Bluetooth clásico y MFi en iPhone</a>; <a href="https://better-auth.com/docs/integrations/expo">Better Auth para Expo</a>; <a href="https://docs.powersync.com/client-sdks/reference/react-native-and-expo">PowerSync en React Native</a>; <a href="https://docs.expo.dev/guides/dom-components/">componentes DOM de Expo</a>; <a href="https://github.com/bluesky-social/social-app">Bluesky en una sola base de código</a>; <a href="https://docs.uniwind.dev/faq">Uniwind</a>.</p>
+  <p>Sin confirmar todavía: que Uniwind 1.x sea estable con React Native Reusables, y el precio exacto del plan Production de EAS. Se confirma en la primera semana del proyecto.</p>
+</footer>
+
+</main>
+
+</body>
+</html>
