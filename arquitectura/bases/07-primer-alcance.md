@@ -1,111 +1,120 @@
-# Primer alcance: vender, comprar, tesorería y lo esencial
+# Primer alcance: las olas
 
-Lo mínimo con lo que un negocio puede trabajar todos los días. Es una
-propuesta: sale de `../reports/Referencia de diseño y primer alcance.md` y la
-aprueba un administrador del repositorio antes de construir.
+Qué se construye primero y en qué orden. Lo ordenan las olas del documento
+«Requerimientos de Coddvisor». Ese documento es privado: lo que hace falta para
+construir está en esta página. Como toda regla, la aprueba un administrador del
+repositorio.
 
-## La idea que ordena todo
+(Cambio del 3-dic-2026: antes, esta página ordenaba el primer alcance en cinco
+entregas para cualquier rubro: vender y cobrar al contado, crédito y fiado,
+comprar y pagar, cuadrar bancos, y lo que necesita su contador. Ahora lo
+ordenan las olas, con la tienda de ropa y calzado como primer rubro. La versión
+anterior está en la historia del repositorio:
+`git show 4015459:arquitectura/bases/07-primer-alcance.md`. Las propuestas que
+citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.)
 
-En el sistema que sirve de referente de diseño, pensado para España, lo
-difícil está en la factura. En el Perú lo
-difícil está **en el cobro y en el pago**: una parte del precio va a la cuenta
-de detracciones, otra puede quedar retenida, la venta al crédito lleva cuotas
-y la plata llega por Yape, por tarjeta o en efectivo, cada una a un lugar
-distinto. Por eso las pantallas que deciden si Coddvisor es mejor son
-«Cobros» y «Pagos», y la pregunta que debe responder siempre es **cuánta
-plata tiene de verdad el negocio**.
+## La regla del orden
 
-Del referente se toma la forma: una sola manera de hacer listas y documentos,
-documentos que se convierten unos en otros, valores que se llenan solos y la
-regla de que la máquina propone y la persona aprueba.
+1. **Cada ola atraviesa todas las capas.** Las fases F0 a F6 del stack
+   (cimientos, núcleo, servidor y datos, sincronización, app, web, publicar y
+   crecer) son capas, no el calendario. Cada ola toma de cada capa lo que
+   necesita: vender todo el día toca a la vez el núcleo, la base, la
+   sincronización, la app y la web.
+2. **Una ola se termina completa antes de empezar la siguiente.** Está
+   terminada cuando cumple su prueba, la columna «Pasa a la siguiente cuando».
+   Hasta entonces no se empieza la siguiente.
+3. **No se corta nada para llegar a una fecha.** Si se pasa la fecha, la fecha
+   se corre. Lo que entra en una ola no sale de ella.
+4. **Cada pieza se entrega completa**, de la pantalla a la base, con sus
+   pruebas. Cuándo está terminada lo dice RNF-PRO-08 del documento de
+   requerimientos.
+5. **Dentro de una ola**, primero va lo que otras piezas necesitan, después lo
+   más riesgoso y al final lo que más valor da.
 
-## Qué entra y qué queda fuera
+La ola 0 se llama «Cimientos», como la capa F0, pero no son lo mismo. F0 es el
+taller del repositorio: herramientas, revisiones y entrega. La ola 0 es lo
+primero que usa un negocio: entrar, crear su empresa y cargar su catálogo.
 
-| Área       | Entra                                                                 | Queda para después                                   |
-|------------|-----------------------------------------------------------------------|------------------------------------------------------|
-| Lo esencial | Empresa con o sin RUC; dueño, vendedor y contador; ficha única de clientes y proveedores; productos y servicios; lugares de dinero; series; contabilidad oculta | Roles a medida, campos propios avanzados, constructor de reglas |
-| Ventas     | Venta rápida con boleta, factura o nota de venta; cotización que se vuelve venta; factura al crédito con cuotas; nota de crédito; fiado con límite; envío por WhatsApp, correo o enlace | Pedidos, facturas recurrentes, varias listas de precios |
-| Cobros     | Cobro repartido entre efectivo, Yape, Plin, tarjeta, transferencia, detracción y retención; cobros parciales y anticipos; estado de cuenta; recordatorio por WhatsApp con un toque | Recordatorios automáticos, letras, pasarela propia |
-| Compras    | Bandeja de comprobantes por foto, archivo o correo; validación del comprobante; compra con detracción; recibo por honorarios; gasto sin comprobante | Órdenes de compra, aprobaciones en varios pasos |
-| Pagos      | Pago al proveedor por el neto; depósito de detracción aparte, con su fecha límite; pagos parciales; caja chica | Archivos de pago masivo por banco |
-| Tesorería  | Lugares de dinero con lo disponible y lo restringido; caja del día; traspasos; cuadrar con el extracto del banco importado; plata proyectada a 7 y 30 días | Conexión directa con bancos (no existe regulada en el Perú) |
-| Stock      | Un local; entra con la compra, sale con la venta; ajuste con motivo; alerta de mínimo | Varios almacenes, traslados con guía, lotes |
-| Contador   | Paquete del mes; acceso propio de solo lectura; exportación completa   | Declaración mensual armada, libros electrónicos |
+Esta regla responde una pregunta que el documento dejaba abierta: si manda
+esta página o mandan las olas. Manda esta página, y esta página son las olas.
 
-Fuera por completo: planilla, proyectos, tienda en línea, tableros
-configurables y asistente conversacional libre.
+## Las olas
 
-## Dónde se supera al referente
+| Ola | Qué entra | Para quién | Pasa a la siguiente cuando |
+|---|---|---|---|
+| Habilitadores | El contrato de la caja publicado, identidad y membresía, las entregas 3 y 4 de `../propuestas/un-solo-comienzo.md` (la cadena de la caja y la venta, y la ventanilla única con el migrador) y el portero probado en un proyecto real | El equipo | Se hacen antes y durante la ola 0, y la ola 0 no termina sin ellos |
+| 0. Cimientos | Entrar al sistema, la empresa con su sede y su caja, dueños y roles, situación tributaria, catálogo con ejes (talla y color), carga por hoja de cálculo, panel de reglas y asiento básico | Nadie vende todavía | El catálogo real de una tienda queda cargado desde su hoja de cálculo sin tocar código, dos negocios de prueba no se ven entre sí y la restauración de una copia está ensayada |
+| 1. Vender todo el día | Venta con vendedor y cajero, cobro con varios medios, stock, ingreso de mercadería con costo, reverso (cambio, devolución y anulación), caja del día, venta sin conexión, ganancia por prenda, equipo de piso y anotar para después | Negocios del Nuevo RUS (Nuevo Régimen Único Simplificado) con talonario y negocios sin RUC (Registro Único de Contribuyentes). Los negocios con RUC en otro régimen solo se registran y cargan su catálogo. En Android, en iPhone sin imprimir y en la computadora | Cinco días seguidos con todas las ventas registradas, cada cierre cuadra al céntimo, ninguna venta se pierde ni se duplica, y la venta simple toma 10 segundos y 3 toques |
+| 2. Emitir | Boleta, factura, nota de crédito y guía de remisión electrónicas, y las tiqueteras probadas | Nuevo RUS con boleta electrónica y negocios con RUC en otro régimen | Dos semanas con menos de 1 % de rechazos y nada pendiente de envío al cierre |
+| 3. Tienda de ropa completa | Separación con adelanto, vale, cámara y etiquetas, promociones, precio por mayor, comisiones, roles a medida, conteo por partes y reposición por modelo y color | Altas de 5 en 5 tiendas | 6 de cada 10 tiendas siguen registrando 3 días o más por semana en su cuarta semana |
+| 4. Canales y abastecimiento | WhatsApp e Instagram, ferias, tienda en línea, importación, confección, consignación, traslados y pagos a proveedores | Según lo pidan las tiendas | Por definir. Se define antes de empezarla: sin prueba, una ola no se puede dar por terminada |
 
-Según la documentación del referente y las reseñas de sus usuarios. Nadie entró
-al producto para esta comparación.
+## Las fechas
 
-| En el referente                                                  | En Coddvisor                                              | Principio |
-|------------------------------------------------------------------|-----------------------------------------------------------|-----------|
-| Corregir borra asientos y pagos                                  | Corregir es un movimiento inverso que queda a la vista    | 5         |
-| Un borrador ya descuenta stock                                   | El stock se mueve al confirmar, en la misma transacción   | 6         |
-| El estado se reparte en varias columnas que se contradicen       | Una sola frase por documento                              | 1         |
-| Una comisión o una diferencia exige inventar una cuenta ficticia | La diferencia es una línea propia al cuadrar              | 1         |
-| El stock, los recordatorios y la contabilidad completa se pagan aparte | Lo básico va incluido; lo que cambia por plan es un dato | 2         |
-| Sus usuarios reportan lentitud al crecer los datos               | Listas por cursor, índices obligatorios y metas de velocidad | 9      |
-| Los datos solo se exportan sección por sección                   | La exportación completa está siempre disponible           | 3         |
-| La queja más repetida es el soporte: lento y detrás de un pago extra | Una persona responde en todos los planes, y el sistema se mide por cuántas veces hay que pedir ayuda | 1 |
-| La numeración se reinicia a mano                                 | La serie es un dato con sus reglas                        | 2         |
+Son las del plan del 23-nov-2026. Se recalculan con la regla de arriba: si una
+ola no cumple su prueba a tiempo, se corre la fecha; la ola no se corta.
 
-## Módulos y tablas
-
-Cada módulo es un esquema. La clase de cada tabla decide su aislamiento y sus
-permisos (ver [02-base-de-datos.md](02-base-de-datos.md)).
-
-| Módulo         | Tablas de negocio                                           | Libros (solo se anexan)        |
-|----------------|-------------------------------------------------------------|--------------------------------|
-| `configuracion` | Catálogo `rubro` (existe desde el 26-nov-2026; trece rubros que se ofrecen desde el 28-nov-2026) y su orden por país, `orden_del_rubro` (28-nov-2026); las plantillas de rubro de `molde-de-rubro.md` | `rubro_elegido` (existe), `detalle_del_rubro` (existe desde el 28-nov-2026), `plantilla_aplicada` |
-| `terceros`     | `tercero`, `tercero_identificacion`, `tercero_rol`          |                                |
-| `catalogo`     | `producto`, `variante`, `precio`                            |                                |
-| `tesoreria`    | `lugar_dinero`, `cobro`, `pago`, `aplicacion_pago`, `cuenta_por_cobrar`, `cuenta_por_pagar`, `cuota`, `sesion_caja`, `extracto_linea` | `movimiento_dinero` |
-| `inventario`   | `ubicacion`                                                 | `movimiento_stock`             |
-| `ventas`       | `cotizacion`, `venta`, `venta_linea`, `nota_credito`, `serie` | `evento_fiscal`              |
-| `compras`      | `compra`, `compra_linea`, `comprobante_recibido`            |                                |
-| `contabilidad` | `cuenta`, `regla_contabilizacion`, `periodo_contable`       | `asiento`, `asiento_linea`     |
-
-Catálogos con vigencia en el paquete Perú: regímenes tributarios
-(`nucleo.regimen_tributario`, existe desde el 26-nov-2026, sin sus cifras), tipos de documento, impuestos y
-afectaciones, tipos de lugar de dinero, medios de cobro, parámetros de
-detracción, retención, percepción y honorarios, calendario de días hábiles y
-tipo de cambio diario.
-
-Los nombres son un punto de partida: se cierran en el glosario cuando se
-escriba la migración de cada módulo.
-
-## El orden
-
-Sigue al dinero: primero la plata que entra hoy, después la que entrará,
-luego la que sale, y al final el cuadre.
-
-| Entrega | Qué incluye | Pasa a la siguiente cuando... |
+| Ola | Fecha del plan | Límite |
 |---|---|---|
-| Cimientos | Empresa, personas, clientes y proveedores, productos, lugares de dinero, catálogos con vigencia, textos, medidas de diseño y motor de asientos | Un negocio de ejemplo se configura completo sin tocar código |
-| 1. Vender y cobrar al contado | Inicio, Ventas, cobro simple, boleta, factura o nota de venta, caja del día, stock que baja | Una venta simple toma 10 segundos y 3 toques; el cierre de caja cuadra al céntimo |
-| 2. Vender al crédito y fiado | Cotización, cuotas, nota de crédito, cobro repartido, «Le deben», recordatorio por WhatsApp | Cinco de cinco personas cobran sin ayuda una factura con detracción |
-| 3. Comprar y pagar | Bandeja, validación, detracción y honorarios, «Pagos», «Usted debe», caja chica, stock que sube | Una compra desde una foto queda registrada sin digitar; ninguna detracción vence sin aviso |
-| 4. Cuadrar bancos y ver la plata | Importar extractos, propuestas con motivo, reglas, diferencia, plata proyectada | Todo lo automático lleva su motivo y se deshace con un toque |
-| 5. Para su contador | Paquete del mes, acceso del contador, exportación completa | Dos o tres contadores reciben el paquete y no piden nada más |
+| Habilitadores | Antes y durante la ola 0 | El de la ola 0 |
+| 0. Cimientos | 31-dic-2026 | 8-ene-2027 |
+| 1. Vender todo el día | Tanda A: 1 o 2 tiendas acompañadas, la semana del 25-ene-2027. Tanda B: de 3 a 5 tiendas solas, el 8-feb-2027 | 22-feb-2027 |
+| 2. Emitir | Primera boleta real el 15-mar-2027 | 31-mar-2027 |
+| 3. Tienda de ropa completa | Abril y mayo de 2027 | Sin límite escrito |
+| 4. Canales y abastecimiento | Junio a setiembre de 2027 | Sin límite escrito |
 
-## Lo que tiene que pasar antes de construir
+Las tandas reparten la ola 1 entre tiendas: la tanda A empieza con tiendas
+acompañadas por el equipo, y la tanda B suma tiendas que trabajan solas. Las
+dos son la misma ola: la ola 2 empieza cuando la ola 1 entera cumple su prueba.
 
-1. **Un administrador del repositorio aprueba este alcance** y decide dos
-   cosas:
-   - Si la **guía de remisión electrónica** entra o espera. Es obligatoria para
-     trasladar mercadería; si los primeros clientes despachan, como una
-     ferretería, debe ser lo primero después de este alcance.
-   - Si el menú dice «Tesorería» o «Caja y bancos». Se prueba con dueños reales.
-2. **Un contador confirma las reglas tributarias**, una por una, con su norma
-   y su fecha: detracción, retención, percepción, honorarios, bancarización y
-   cuotas en el comprobante. Las cifras de la investigación salen en buena
-   parte de una cartilla de SUNAT de 2019, y SUNAT anunció cambios en
-   setiembre de 2026. Ningún valor se carga de memoria.
-3. **Se cierran los pendientes del informe de arquitectura**: el documento de
-   identidad y membresía, la región, y la confirmación por escrito del
-   operador de emisión sobre el comprobante que la caja genera sin internet.
-4. **Se consiguen extractos reales** de los bancos de los primeros clientes,
-   porque no hay especificación pública de sus formatos.
+**La ola 1 no cabe en su fecha.** El documento estima que, al 22-feb, faltan
+unas 21 jornadas de trabajo de 272 (8 %, estimado). Con esta regla no se
+recorta: se corren las fechas. El documento recomienda correr la tanda A a la
+semana del 8-feb. La fecha nueva la fija un administrador del repositorio al
+recalcular.
+
+**Cuatro piezas vuelven a la ola 0.** El documento las pasaba a la tanda B,
+porque las primeras tiendas entran con Google, con un solo dueño y con el
+equipo presente. Con esta regla se quedan en la ola 0, y la ola 0 se termina
+con ellas:
+
+- correo y contraseña con código al correo (RF-NEG-02);
+- varios dueños y un dueño principal (RF-NEG-04);
+- acceso de soporte con permiso (RF-NEG-11);
+- negocio con RUC en otro régimen antes de la ola 2 (RF-TRI-06).
+
+**Lo más riesgoso de la ola 1 va primero.** Vender sin conexión (RF-VEN-09)
+empieza con la prueba HAB-02 en la primera semana. Su resultado decide si el
+iPhone vende sin conexión. El primer recorrido completo es abrir caja, armar
+una venta, cobrar y cerrar caja. La ganancia por prenda se protege desde el
+primer día: cada línea vendida guarda congelado su costo.
+
+## La caja, igual en la web y en la app
+
+Desde el 3-dic-2026:
+
+- La caja tiene las mismas funciones, reglas y permisos en la web y en la app,
+  y las dos venden sin internet.
+- En la computadora funciona con Chrome o Edge, una tiquetera USB y un lector
+  de códigos USB.
+- En el navegador del celular no hay caja: se usa la app.
+- Los cálculos viven en el núcleo compartido. La misma lista de casos de la
+  caja corre en la app (con Maestro) y en la web (con Playwright).
+
+Cómo vende sin internet en el navegador, y lo que falta probar, está en el tema
+T16 de `../research_notes/investigacion-del-stack-indice.md`.
+
+## Lo que no entra todavía
+
+- **Inteligencia artificial.** Ninguna función con inteligencia artificial se
+  muestra en la ola 1.
+- **Otros rubros.** Las olas 0 a 4 son para tiendas de ropa y calzado. El
+  modelo de datos no impide otros rubros: lo piden la regla 1 de `CLAUDE.md`
+  (todo se piensa para crecer) y `03-nada-fijo-en-el-codigo.md`.
+- **Lo diferido**, marcado FUT en el documento, entra después de la ola 4.
+
+## Dónde se construye
+
+Las olas se construyen en el monorepo nuevo (`aplicaciones/`, `paquetes/` y
+`modulos/` en la raíz). `sistema/` sigue igual hasta que el monorepo nuevo lo
+reemplace.

@@ -115,8 +115,8 @@ la escala y se llevan a 14 o 16.
 
 **Choque con la prueba de EX-18.** En la web, la prueba de
 `04-experiencia.md` pide 48 en botones, enlaces y campos. `control-height-md`
-y `control-height-sm` solo valen en el teléfono mientras el fundador no cambie
-esa prueba. En la web, todo control usa `control-height`.
+y `control-height-sm` solo valen en el teléfono mientras un administrador del
+repositorio no cambie esa prueba. En la web, todo control usa `control-height`.
 
 ## Foco
 

@@ -101,7 +101,7 @@
     {
       "id": "en-prueba",
       "nombre": "En prueba",
-      "para": "De terceros: se está probando antes de decidir; la decisión es del fundador"
+      "para": "De terceros: se está probando antes de decidir; la decide un administrador del repositorio"
     },
     {
       "id": "referencia",
@@ -796,7 +796,7 @@
       "superpone": [
         "superpowers"
       ],
-      "nota": "Ajustar a rama por cambio, solicitud que aprueba el fundador y mensajes en español.",
+      "nota": "Ajustar a rama por cambio, solicitud que aprueba un administrador del repositorio y mensajes en español.",
       "revisada": "skills-de-terceros-2026-12-02.md"
     },
     {
@@ -1028,7 +1028,7 @@
       "superpone": [
         "skill-scanner"
       ],
-      "nota": "En modo manual hasta que el fundador apruebe instalar su CLI.",
+      "nota": "En modo manual hasta que un administrador del repositorio apruebe instalar su CLI.",
       "revisada": "skills-de-terceros-2026-12-02.md"
     },
     {

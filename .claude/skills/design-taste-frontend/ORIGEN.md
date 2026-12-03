@@ -50,7 +50,7 @@ siguen en el logo y el sitio. Licencia de Geist: SIL Open Font License 1.1
 | **Las reglas de sitio:** el héroe y su entrada al cargar, una sección por pantalla, los momentos repartidos, los fondos y los efectos (sombreadores, WebGL, escenas), las secciones y su biblioteca, las fotos y su búsqueda, los logos de otras marcas, las metas para compartir, el menú fijo de sitio, el pie, los formularios de reserva, las direcciones y los horarios | Miden una página de venta. Una pantalla de trabajo no tiene héroe ni momentos: la pantalla misma es el producto. En la prueba, su control marcó esas reglas como fallas en pantallas donde no aplican (notas del kit en `bench/`) |
 | **Los bucles de las tarjetas y los números que cuentan** | Son de páginas de tecnología. En el sistema, un importe se muestra de una vez |
 | **El reparto de paleta y de letras** (sus órdenes `deal`, `css` y `brand`) y la regla de repartir en vez de elegir | Coddvisor ya tiene marca. La tercera ronda probó que gustó la skill, no su paleta. Por lo mismo se quitó su prohibición del violeta: los colores los dice la marca |
-| **Todos los scripts y el control final con gancho:** el gancho al cerrar, que corría su revisión hasta 10 minutos, y sus controles de consistencia, armado, capturas, peso, fotos, íconos y momentos, más el instalador | La sección 7 de la nota de terceros: sin ganchos ni scripts salvo que el fundador los apruebe. Esos controles los hacen los del set: Biome, Storybook, Playwright, axe y Maestro |
+| **Todos los scripts y el control final con gancho:** el gancho al cerrar, que corría su revisión hasta 10 minutos, y sus controles de consistencia, armado, capturas, peso, fotos, íconos y momentos, más el instalador | La sección 7 de la nota de terceros: sin ganchos ni scripts salvo que un administrador del repositorio los apruebe. Esos controles los hacen los del set: Biome, Storybook, Playwright, axe y Maestro |
 | **`copy-lint`** y su revisor de títulos | Buscan palabras en listas en inglés. En español dan avisos falsos o no revisan nada (prueba, sección 6) |
 | **La capa de textos de venta:** la ficha de hechos, los registros de voz, el presupuesto de recursos y la prueba de poner el nombre de un rival | Sirven para textos de una página de venta. Cómo habla el sistema lo manda `textos` |
 | **Las comparaciones con otras empresas:** el original pone de vara los sitios de dos empresas, nombra a otras para describir cada estilo de botón y de tarjeta, y mide sus tarjetas contra las de ellas | `CLAUDE.md`: ni el sitio ni el sistema nombran, comparan ni ponen de ejemplo a otra empresa. Se quitaron todas. La vara ahora es `04-experiencia.md` y el resultado de la prueba |
@@ -92,7 +92,7 @@ siguen en el logo y el sitio. Licencia de Geist: SIL Open Font License 1.1
 - **Las alturas:** el botón del kit mide 44; lo principal sube a 48 (EX-18). En
   la web, botones, enlaces y campos van a 48, porque así lo revisa la prueba
   de EX-18. Los 44 y 36 que usó la versión que ganó quedan solo para el
-  teléfono hasta que el fundador decida otra cosa.
+  teléfono hasta que un administrador del repositorio decida otra cosa.
 - **Los logos:** la versión que ganó dibujó el de una plataforma de mensajes,
   con la excepción que el fundador aprobó solo para la prueba en `bench/`. En
   el sistema, una plataforma se nombra con un ícono genérico (`CLAUDE.md`).
@@ -104,8 +104,9 @@ siguen en el logo y el sitio. Licencia de Geist: SIL Open Font License 1.1
 
 ## Cómo se actualiza
 
-1. Antes de bajar una versión nueva, se pide permiso al fundador y se pasa la
-   lista de revisión de `skills-y-agentes-2026-12-01.md`, sección 2.
+1. Antes de bajar una versión nueva, se pide permiso a un administrador del
+   repositorio y se pasa la lista de revisión de
+   `skills-y-agentes-2026-12-01.md`, sección 2.
 2. Se compara la versión nueva con el commit anotado arriba, solo en los
    archivos que se tradujeron (`SKILL.md`, las cinco referencias, `system.css`,
    `assets/motion/` e `icon.css`).
@@ -113,5 +114,5 @@ siguen en el logo y el sitio. Licencia de Geist: SIL Open Font License 1.1
    tabla «Qué se quitó» sigue fuera.
 4. Si cambia un valor, se cambia en `references/medidas.md` con su fuente.
 5. Se anotan aquí el commit nuevo, la fecha y lo que cambió.
-6. Nunca se corre un script del kit ni su instalador sin la aprobación del
-   fundador.
+6. Nunca se corre un script del kit ni su instalador sin la aprobación de un
+   administrador del repositorio.
