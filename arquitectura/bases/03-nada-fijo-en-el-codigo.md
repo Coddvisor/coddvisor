@@ -88,3 +88,25 @@ atrapa la revisión del cambio.
 
 Una línea puede quedar exenta con el comentario `valor-fijo-permitido: motivo`.
 Se usa poco y quien revisa el cambio lee el motivo.
+
+### En el monorepo nuevo
+
+Desde el 3-dic-2026, el monorepo nuevo tiene la misma guardia, con los mismos
+códigos, como complementos de Biome (`herramientas/valores-fijos/`). Corre en
+`pnpm verificar` y también cada vez que Claude edita un archivo, con el gancho
+de formato. Mira la forma del código y no solo el texto de la línea, así que
+atrapa algo más:
+
+- VF-01 también atrapa un `switch` por país, plan o rubro con casos de texto.
+  Mira palabras enteras del nombre: `planilla` o `explanation` no cuentan
+  como «plan».
+- VF-03 también atrapa los colores dentro de una clase de Tailwind
+  (`bg-[#0b1841]`) y los colores `oklch()` y parecidos. Los colores se definen
+  solo en `paquetes/tokens`.
+- VF-05 también atrapa el símbolo escrito en una pantalla:
+  `<span>S/ {total}</span>`. «S/N» en una dirección no cuenta.
+
+Las pruebas (`*.test.*`) no se revisan. Una línea queda exenta con el
+comentario de Biome justo encima, con el nombre del complemento y el motivo:
+`// biome-ignore lint/plugin/vf-03: color del logo en el PDF`. Cada aviso dice
+cómo. Las pruebas de la guardia están en `herramientas/valores-fijos.test.ts`.

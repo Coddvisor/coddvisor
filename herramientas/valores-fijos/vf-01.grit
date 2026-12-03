@@ -1,0 +1,32 @@
+// VF-01: una decisión por plan, país, rubro, régimen o negocio, comparando
+// contra un texto. Mira solo palabras enteras del nombre (pais, empresa.plan,
+// tenantId, currentPlan), no las que las contienen (planilla, explanation).
+// Las pruebas no se revisan. Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  or {
+    `$a === $b`,
+    `$a !== $b`,
+    `$a == $b`,
+    `$a != $b`
+  } as $aviso where {
+    or {
+      and {
+        $b <: JsStringLiteralExpression(),
+        $a <: r"(?s).*(?:^|[^A-Za-z]|[a-z])(?i:plan|pais|country|rubro|regimen|tenant)(?:$|[^a-z]).*"
+      },
+      and {
+        $a <: JsStringLiteralExpression(),
+        $b <: r"(?s).*(?:^|[^A-Za-z]|[a-z])(?i:plan|pais|country|rubro|regimen|tenant)(?:$|[^a-z]).*"
+      }
+    }
+  },
+  JsSwitchStatement(discriminant=$a, cases=$casos) as $aviso where {
+    $a <: r"(?s).*(?:^|[^A-Za-z]|[a-z])(?i:plan|pais|country|rubro|regimen|tenant)(?:$|[^a-z]).*",
+    $casos <: contains JsCaseClause(test=JsStringLiteralExpression())
+  }
+} where {
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  register_diagnostic(span=$aviso, message="VF-01: una decisión por plan, país, rubro, régimen o negocio, comparando contra un texto. Pregunte por un derecho del plan, el perfil del negocio o el paquete del país. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-01: motivo", severity="error")
+}

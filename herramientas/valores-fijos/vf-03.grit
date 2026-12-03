@@ -1,0 +1,19 @@
+// VF-03: un color escrito a mano en un texto del código: #0b1841, bg-[#0b1841]
+// de Tailwind, rgb(), hsl(), oklch() y parecidos. Los colores se definen solo en
+// paquetes/tokens. Las hojas de estilo las revisa vf-03-css.grit.
+// Las pruebas no se revisan. Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsTemplateExpression(),
+  JsxString()
+} as $aviso where {
+  or {
+    $aviso <: r"(?s).*(?:^|[\s'`:\[(,=]|\x22)#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?:$|[^0-9A-Za-z_-]).*",
+    $aviso <: r"(?is).*\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.].*"
+  },
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  not $filename <: r".*[/\\]paquetes[/\\]tokens[/\\].*",
+  register_diagnostic(span=$aviso, message="VF-03: un color escrito a mano. Use su papel (primary, foreground, border...), que sale de paquetes/tokens. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-03: motivo", severity="error")
+}

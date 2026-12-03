@@ -1,0 +1,13 @@
+// VF-04: el identificador de una fila (un UUID) copiado al código.
+// Las pruebas no se revisan. Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsTemplateExpression(),
+  JsxString()
+} as $aviso where {
+  $aviso <: r"(?s).*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*",
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  register_diagnostic(span=$aviso, message="VF-04: el identificador de una fila escrito a mano. Búsquela por su código o reciba el id como dato. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-04: motivo", severity="error")
+}

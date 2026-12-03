@@ -1,0 +1,16 @@
+// VF-02: un valor que fija una ley, escrito en el código: un nombre con IGV,
+// UIT, RMV, EsSalud, ONP, AFP, ICBPER, detracción, percepción o retención que
+// recibe un número distinto de cero. Empezar un acumulador en cero se permite.
+// Las pruebas no se revisan. Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  JsVariableDeclarator(id=$nombre, initializer=$valor),
+  JsPropertyObjectMember(name=$nombre, value=$valor),
+  JsAssignmentExpression(left=$nombre, right=$valor)
+} as $aviso where {
+  $nombre <: r"(?s).*(?:^|[^A-Za-z]|[a-z])(?i:igv|uit|rmv|essalud|onp|afp|icbper|detraccion|percepcion|retencion)(?:$|[^a-z]).*",
+  $valor <: r"(?s)[\s=]*-?\s*(?:0*[1-9][\d_]*(?:\.\d+)?|0*\.\d*[1-9]\d*|0*\.?\d*e[+-]?\d+)\s*",
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  register_diagnostic(span=$aviso, message="VF-02: un valor que fija una ley, escrito en el código. Léalo de los parámetros legales del país, con la fecha del hecho (skill dinero-y-leyes). Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-02: motivo", severity="error")
+}
