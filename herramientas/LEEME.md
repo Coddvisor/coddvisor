@@ -1,0 +1,78 @@
+# Antes de empezar a trabajar en el monorepo
+
+El monorepo nuevo de Coddvisor (`aplicaciones/`, `paquetes/` y `modulos/` en la
+raíz) no deja trabajar sin sus herramientas. Esta página dice cuáles son, para
+qué sirve cada una y cómo se revisa. `sistema/` tiene sus propias instrucciones
+en `sistema/LEEME.md`.
+
+## Los cuatro pasos
+
+1. **Instale lo de su computadora.** La lista está abajo y en
+   `herramientas/equipo.json`, que es la fuente.
+2. **Active pnpm**, en la raíz del repositorio:
+
+   ```bash
+   corepack enable
+   ```
+
+   ```bash
+   corepack install
+   ```
+
+3. **Instale el monorepo:**
+
+   ```bash
+   pnpm install
+   ```
+
+   Antes de bajar nada, pnpm corre `herramientas/preparar.mjs`. Si falta algo
+   obligatorio, dice qué y cómo instalarlo, y no instala nada.
+
+4. **Compruebe que todo pasa:**
+
+   ```bash
+   pnpm verificar
+   ```
+
+   Es lo mismo que corre GitHub en cada solicitud de revisión
+   (`.github/workflows/cimientos.yml`). Si falla, el cambio no está terminado.
+
+## Lo que debe tener su computadora
+
+| Herramienta | Para qué                                                                                      | Versión                                              | Desde                          |
+| ----------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------ |
+| Node.js     | Corre las herramientas del repositorio, las pruebas y, desde F2, el servidor                  | 24.12 o más nueva (`engines.node` de `package.json`) | F0, obligatoria                |
+| pnpm        | Instala los paquetes con su versión exacta y espera 7 días antes de aceptar una versión nueva | 12.23.0 exacta (`packageManager` de `package.json`)  | F0, obligatoria                |
+| Git         | Guarda la historia de cada cambio y las ramas de trabajo                                      | cualquiera                                           | F0, obligatoria                |
+| Docker      | Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor                             | cualquiera                                           | F0, obligatoria                |
+| Claude Code | Usa el set de desarrollo: las skills, los subagentes y las reglas de `.claude/`               | cualquiera                                           | F0, recomendada                |
+| GitHub CLI  | Abre y revisa solicitudes de revisión desde la terminal                                       | cualquiera                                           | F0, recomendada                |
+| Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                           | F4, obligatoria desde entonces |
+
+Cómo instalar cada una está en `equipo.json` y lo repite `pnpm preparar` cuando
+falta. Revisar su computadora en cualquier momento:
+
+```bash
+pnpm preparar
+```
+
+## Lo que no se instala a mano
+
+TypeScript, Biome, Turborepo, Vitest y el resto de los paquetes los baja
+`pnpm install`, con la versión exacta del catálogo de `pnpm-workspace.yaml`. No
+se instalan globales. Qué es cada uno y en qué fase entra lo muestra «Consultar
+stack» (`arquitectura/consultas/stack.html`).
+
+## Los archivos de esta carpeta
+
+| Archivo              | Qué hace                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `equipo.json`        | La lista de lo que debe tener la computadora y la fase actual. Una herramienta nueva o un cambio de versión se escribe aquí                 |
+| `preparar.mjs`       | Corre cada programa, compara su versión y frena si falta algo obligatorio. En JavaScript simple, para poder avisar aunque el Node sea viejo |
+| `requisitos.ts`      | La lógica pura de la revisión: leer versiones, compararlas y decidir qué frena                                                              |
+| `requisitos.test.ts` | Sus pruebas, con Vitest                                                                                                                     |
+
+## Cuando cambia la fase
+
+Al empezar una fase, se cambia `fase` en `equipo.json`. Desde ese momento se
+exige lo que dice `desde` esa fase: por ejemplo, Maestro en F4.

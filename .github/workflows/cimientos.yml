@@ -1,0 +1,41 @@
+# Revisa en cada cambio los cimientos del monorepo nuevo (F0): que la máquina
+# tenga lo que pide herramientas/equipo.json, el formato y las revisiones de
+# Biome, los tipos, las pruebas y las tareas de Turborepo (pnpm verificar).
+#
+# Corre en TODA solicitud de revisión, sin filtrar por carpetas, para que se pueda
+# marcar como obligatoria (la misma razón que bases.yml). Tarda poco.
+name: Cimientos del monorepo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# El mismo criterio que bases.yml: en una solicitud, un cambio nuevo reemplaza la
+# revisión anterior; en main cada cambio tiene su propia corrida.
+concurrency:
+  group: cimientos-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verificar:
+    name: Herramientas, formato, tipos y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Las acciones van fijadas a una versión exacta por su huella.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
+      - run: corepack enable
+      # pnpm corre herramientas/preparar.mjs antes de instalar: si falta algo
+      # obligatorio, aquí se detiene.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verificar
