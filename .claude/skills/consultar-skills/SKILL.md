@@ -25,9 +25,7 @@ sirve para decidir si una skill nueva se agrega sin más o si reemplaza a otra.
    - una skill de terceros investigada en esta sesión va en `candidatas`, con
      su repositorio, licencia, estrellas, fecha del último cambio, estado
      (`usar`, `usar-traducida`, `adaptar`, `referencia` o `no-usar`), nota y
-     la nota de `arquitectura/research_notes/` donde se revisó (las de la
-     investigación del stack siguen en la rama `claude/brave-bohr-bha9ff`
-     hasta que entren a `main`);
+     la nota de `arquitectura/research_notes/` donde se revisó;
    - si la persona decidió algo sobre una skill (traerla, descartarla,
      reemplazar otra), cambie su estado y diga en la nota quién lo decidió y
      cuándo. No cambie un estado por su cuenta.

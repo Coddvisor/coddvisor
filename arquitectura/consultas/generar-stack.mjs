@@ -180,7 +180,7 @@ ${zonas}
   <h2 id="t-tabla">Todas las herramientas</h2>
   <div class="desliza"><table class="tabla"><thead><tr><th>Parte</th><th>Herramienta</th><th>Versión</th><th>Para qué</th><th>Fase</th><th>Pendiente</th></tr></thead><tbody>${filas}</tbody></table></div>
 </section>
-<p class="pie">Se vuelve a generar escribiendo «Consultar stack». Los datos viven en <code>arquitectura/consultas/stack.json</code> y salen de ${datos.fuentes.map((f) => `<code>${esc(f)}</code>`).join(', ')}. Esas notas de investigación están en la rama <code>claude/brave-bohr-bha9ff</code> hasta que entren a <code>main</code>. Lo que debe tener la computadora sale de <code>herramientas/equipo.json</code> y <code>package.json</code>.</p>
+<p class="pie">Se vuelve a generar escribiendo «Consultar stack». Los datos viven en <code>arquitectura/consultas/stack.json</code> y salen de ${datos.fuentes.map((f) => `<code>${esc(f)}</code>`).join(', ')}. Lo que debe tener la computadora sale de <code>herramientas/equipo.json</code> y <code>package.json</code>.</p>
 </main>`;
 
 const estiloPropio = `

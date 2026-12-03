@@ -97,9 +97,9 @@ Se cargan solas cuando una sesión toca su carpeta.
   migración sellada y pedir `pnpm verificar` al terminar.
 - **`grill-me` (D7)**: traducirla y sumarla, si se aprueba.
 
-Las notas de investigación que citan las skills (`arquitectura/research_notes/`
-y `bench/`) están en la rama `claude/brave-bohr-bha9ff` hasta que entren a
-`main` en su propia solicitud.
+Las notas de investigación que citan las skills están en
+`arquitectura/research_notes/`, con su entrada en
+`investigacion-del-stack-indice.md`, y las mediciones en `bench/`.
 
 ## Lo que la pared niega
 

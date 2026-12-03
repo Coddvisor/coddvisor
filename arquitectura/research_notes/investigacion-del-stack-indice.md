@@ -20,7 +20,7 @@ esta página, las notas que lista y `bench/`. Lo que no entró:
   (#215). La versión con la que se investigó queda en la rama
   `claude/brave-bohr-bha9ff`, commit `cc02a6e`.
 - **`../consultas/` y las skills `consultar-skills` y `consultar-stack`.**
-  Entran con F0 (#215).
+  Ya estaban en `main`: llegaron con F0 (#215).
 - **Una parte de `bench/diseno/`:** las páginas de comparación, que se vuelven
   a armar, y las dos portadas. Ver «Lo que no está en el repositorio» en
   `bench/LEEME.md`.

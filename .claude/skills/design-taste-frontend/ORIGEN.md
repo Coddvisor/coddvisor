@@ -3,9 +3,8 @@
 Skill de terceros, traducida y adaptada como pide la sección 7 de
 `arquitectura/research_notes/skills-de-terceros-2026-12-02.md`.
 
-Las notas de investigación y las variantes de la prueba que se citan aquí
-(`arquitectura/research_notes/` y `bench/`) están en la rama
-`claude/brave-bohr-bha9ff` hasta que entren a `main` en su propia solicitud.
+Las notas de investigación que se citan aquí están en
+`arquitectura/research_notes/`, y las variantes de la prueba en `bench/`.
 
 ## De dónde viene
 
