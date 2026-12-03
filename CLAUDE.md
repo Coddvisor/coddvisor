@@ -46,6 +46,58 @@ El porqué largo de cada decisión está en
 `arquitectura/reports/Arquitectura fundacional de Coddvisor.md` (decisiones D1
 a D34) y en `arquitectura/reports/Referencia de diseño y primer alcance.md`.
 
+## Dos lugares de trabajo
+
+Desde el 3-dic-2026 conviven dos. Las bases de `arquitectura/bases/` valen para
+los dos.
+
+| | `sistema/` | El monorepo nuevo |
+|---|---|---|
+| Qué es | El sistema de hoy: la base inicial y sus revisiones | Lo que se construye desde cero: `aplicaciones/`, `paquetes/`, `modulos/` y `herramientas/` en la raíz. Hoy está en F0, los cimientos |
+| Paquetes | npm, dentro de `sistema/` | pnpm, en la raíz |
+| Antes de dar un cambio por terminado | `npm run verificar` dentro de `sistema/` | además, `pnpm verificar` en la raíz |
+| Skills, subagentes y reglas | Estas instrucciones | Además, el set de desarrollo de `.claude/` |
+
+`sistema/` sigue igual hasta que el monorepo nuevo lo reemplace.
+
+## Antes de empezar en el monorepo nuevo
+
+Su computadora tiene que tener lo que pide `herramientas/equipo.json`: Node 24,
+pnpm, Git y Docker; Claude Code y GitHub CLI se recomiendan. `pnpm install` lo
+revisa antes de bajar nada y se detiene si falta algo. La guía está en
+`herramientas/LEEME.md`. Qué es cada herramienta del stack y para qué sirve lo
+muestra «Consultar stack»; cada pieza del set, «Consultar Skills» y
+`.claude/LEEME.md`.
+
+En el monorepo nuevo, además de las reglas de abajo:
+
+- **Un componente, un diseño.** Las pantallas llaman componentes del catálogo;
+  nunca dibujan un control ni escriben un color, un tamaño o un texto.
+- **Una operación ocurre entera o no ocurre, y se puede repetir sin daño**
+  (`op_id`).
+- **Pruebas primero.** La tarea empieza por la lista de pruebas que va a hacer
+  pasar: la prueba que falla, el código mínimo y después ordenar. Un commit
+  ordena o cambia lo que hace, nunca los dos.
+- **Tres señales de desvío:** dar vueltas sobre lo mismo, hacer lo que nadie
+  pidió, o borrar o debilitar una prueba. Ante cualquiera, se detiene y lo dice.
+
+| Tarea en el monorepo nuevo | Skill o subagente |
+|---|---|
+| Una función que toca dos módulos o más | subagente `arquitecto`, antes del código |
+| Un módulo nuevo o sus fronteras | `modulo` |
+| Un componente o un token | `sistema-de-diseno` |
+| Una pantalla, una ruta de la web o de la app | `pantalla` |
+| Cómo se ve y se mueve una pantalla o un componente | `design-taste-frontend`, junto con `sistema-de-diseno` |
+| Algo que el negocio debe poder cambiar | `personalizacion` |
+| Una tabla, una migración, una política | `base-de-datos` |
+| Lo que baja al teléfono o sube sin red | `sin-conexion` |
+| Una ruta del servidor | `ruta-de-api` |
+| Importes, impuestos, tasas de una ley | `dinero-y-leyes` |
+| Cualquier texto que lee la persona | `textos` |
+| Un cambio de riesgo, antes de marcarlo listo | `/revision-adversaria` |
+
+Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
+
 ## Las reglas de hoy
 
 1. **Todo se piensa para crecer.** Antes de escribir algo, pregúntese qué pasa
@@ -72,7 +124,8 @@ a D34) y en `arquitectura/reports/Referencia de diseño y primer alcance.md`.
    se anota en `migraciones.correcciones.json` y la aprueba un administrador
    del repositorio. (Cambio del 27-nov-2026.)
 6. **Antes de dar un cambio por terminado**, corra `npm run verificar` dentro
-   de `sistema/` y muestre el resultado. Si falla, no está terminado.
+   de `sistema/` y muestre el resultado. Si el cambio toca el monorepo nuevo,
+   corra también `pnpm verificar` en la raíz. Si falla, no está terminado.
 7. **Una regla que estorba se cambia, no se salta en silencio.** Vea «Cómo
    se usan estas reglas», arriba. (Cambio del 2-dic-2026.)
 

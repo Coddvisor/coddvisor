@@ -16,6 +16,8 @@ con *advisor*: un sistema que ordena los datos del negocio y aconseja con ellos.
 | Carpeta         | Qué guarda                                      | Quién la usa                 |
 |-----------------|-------------------------------------------------|------------------------------|
 | `sistema/`      | El sistema de gestión: base de datos y código   | Equipo técnico               |
+| `aplicaciones/`, `paquetes/`, `modulos/` | El monorepo nuevo, desde cero: la app, la web, el servidor y sus paquetes. Hoy en F0, los cimientos | Equipo técnico |
+| `herramientas/` | Lo que debe tener su computadora y el control que lo revisa | Equipo técnico               |
 | `arquitectura/` | Las bases del sistema, y la investigación detrás | Fundador y equipo técnico    |
 | `docs/`         | Documentos de trabajo                           | Todo el equipo               |
 | `marca/`        | Logos, colores, letras y guía de identidad      | Todo el equipo e imprentas   |
@@ -33,6 +35,29 @@ ignora.
 regla de que nada que pueda variar se escribe fijo en el código. `CLAUDE.md`
 las resume para los asistentes que trabajan en el repositorio.
 
+## Antes de empezar en el monorepo nuevo
+
+Su computadora necesita Node 24, pnpm, Git y Docker. Después, en la raíz:
+
+```bash
+corepack enable
+```
+
+```bash
+corepack install
+```
+
+```bash
+pnpm install
+```
+
+`pnpm install` revisa primero su computadora y no instala nada si falta algo
+obligatorio. La guía completa está en `herramientas/LEEME.md`. Qué es cada
+herramienta del stack y para qué sirve: «Consultar stack»
+(`arquitectura/consultas/stack.html`). Las skills, subagentes y reglas del set
+de desarrollo: «Consultar Skills» (`arquitectura/consultas/skills.html`) y
+`.claude/LEEME.md`.
+
 ## Cómo se trabaja
 
 - **`main` es la vitrina.** Lo que está en `main` es lo aceptado, y lo que se
@@ -41,6 +66,8 @@ las resume para los asistentes que trabajan en el repositorio.
   `sistema/modulo-inventario` o `arquitectura/propuesta-precios`).
 - **Todo cambio del sistema pasa una revisión automática** (`npm run verificar`
   dentro de `sistema/`): si incumple una regla de las bases, no se puede unir.
+  El monorepo nuevo tiene la suya, `pnpm verificar` en la raíz, que GitHub corre
+  en cada solicitud («Cimientos del monorepo»).
 - **Se une a `main` solo cuando un administrador del repositorio lo aprueba**,
   mediante una solicitud de revisión (*pull request*) en GitHub. Puede ser
   también quien la abrió (`arquitectura/bases/06-antes-de-unir.md`, «Quién
