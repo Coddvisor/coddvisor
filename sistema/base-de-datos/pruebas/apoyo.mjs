@@ -28,6 +28,37 @@ export async function enTransaccion(db, accion) {
 }
 
 // ---------------------------------------------------------------------------
+// La hora de la base en memoria
+// ---------------------------------------------------------------------------
+// La base en memoria mide la hora en milésimas; Postgres, en millonésimas. Dos
+// filas escritas una tras otra pueden caer en la misma milésima: chocan si la
+// hora es parte de su clave, y salen en cualquier orden entre sí si se ordenan
+// por ella. Antes de escribir la segunda, se espera a que la hora pase.
+
+// Espera a que now() pase el instante que da `instante`, una consulta de un
+// solo timestamptz (o de ninguno: entonces no espera). Cada vuelta es su propia
+// transacción: dentro de una ya abierta, now() no avanza y esto no sirve.
+export async function esperarQueLaHoraPase(db, instante, parametros = []) {
+  for (let vuelta = 0; vuelta < 1000; vuelta += 1) {
+    const { rows: [r] } = await db.query(`select now() > coalesce((${instante}), '-infinity'::timestamptz) as paso`, parametros);
+    if (r.paso) return;
+    await new Promise((listo) => { setTimeout(listo, 1); });
+  }
+  throw new Error(`La hora de la base no pasó el instante de: ${instante}`);
+}
+
+// Abre o cierra la comunidad de un país desde ahora: una fila nueva de
+// comunidad.apertura, que solo se anexa. Su clave es el país y el instante, y
+// rige la más reciente: primero se espera a que la hora pase la última del país,
+// la de una migración o la de otra prueba. Como quien migra: la aplicación no
+// escribe en la apertura.
+export async function anexarApertura(db, pais, { leer, escribir }) {
+  await esperarQueLaHoraPase(db, 'select max(vigente_desde_en) from comunidad.apertura where pais_codigo = $1', [pais]);
+  await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ($1, now(), $2, $3)`,
+    [pais, leer, escribir]);
+}
+
+// ---------------------------------------------------------------------------
 // La firma del servicio, para las pruebas
 // ---------------------------------------------------------------------------
 // La llave de las pruebas nace en cada corrida y no sale de la memoria. La de verdad

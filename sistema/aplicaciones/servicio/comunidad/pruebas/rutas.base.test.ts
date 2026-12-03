@@ -299,9 +299,7 @@ describe("la tanda, antes de una página", () => {
 
 describe("con la comunidad cerrada", () => {
   it("ninguna página muestra nada: todas dicen que abre pronto", async () => {
-    await m.comunidad.comoQuienMigra(async (t) => {
-      await t.consultar(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', clock_timestamp(), false, false)`, []);
-    });
+    await m.comunidad.anexarApertura({ leer: false, escribir: false });
     try {
       for (const camino of ["/", "/espacios", "/espacio/caja", `/hilo/${pregunta}`, "/buscar?q=yape"]) {
         const r = await m.pedir(camino);
@@ -316,9 +314,7 @@ describe("con la comunidad cerrada", () => {
       const mapa = await texto(await m.pedir("/sitemap.xml"));
       assert.ok(!mapa.includes("<url>"));
     } finally {
-      await m.comunidad.comoQuienMigra(async (t) => {
-        await t.consultar(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ('PE', clock_timestamp(), true, true)`, []);
-      });
+      await m.comunidad.anexarApertura({ leer: true, escribir: true });
     }
   });
 });

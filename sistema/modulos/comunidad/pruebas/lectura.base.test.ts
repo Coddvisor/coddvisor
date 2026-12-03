@@ -275,7 +275,10 @@ describe("un hilo con muchas respuestas", () => {
     await c.marcar(luz, util);
     await c.marcar(eva, util);
     const tope = LIMITES_DE_LA_COMUNIDAD.respuestasPorRespuesta;
-    for (let i = 0; i <= tope; i += 1) await c.responder(vecinas[i % vecinas.length] as Persona, primera, `Gracias, me sirvió la número ${String(i)}.`);
+    // Por orden de llegada: cada una espera a que la hora de la base pase la anterior, como en Postgres.
+    for (let i = 0; i <= tope; i += 1) {
+      await c.esperarQueLaHoraPase(await c.responder(vecinas[i % vecinas.length] as Persona, primera, `Gracias, me sirvió la número ${String(i)}.`));
+    }
     const hilo = await c.comoLaAplicacion(async (t) => await leerHilo(t, PAIS, raiz));
     assert.ok(hilo);
     // Así las ordena la base, antes del tope del primer nivel: con más respuestas que el tope, igual entran estas.

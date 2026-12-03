@@ -7,6 +7,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { Transaccion } from "#nucleo";
 import { campoTexto, campoTextoOpcional, campoUuid, campoUuidOpcional, type Firmador } from "#modulos/identidad";
 import { crearBase, llaveDelPortero, nuevaCuenta, registrar, ROL_DE_ENTRADA, transaccionDe, uuid7, type Base } from "../../identidad/pruebas/apoyo.ts";
+// @ts-expect-error: las ayudas de las pruebas de la base son JavaScript y no declaran tipos.
+import { anexarApertura as anexarAperturaSinTipos, esperarQueLaHoraPase as esperarQueLaHoraPaseSinTipos } from "../../../base-de-datos/pruebas/apoyo.mjs";
 
 export { uuid7, type Base };
 
@@ -25,6 +27,12 @@ export interface DatosDelPerfil {
   readonly tamano?: string | null;
 }
 
+/** Lo que permite una fila de la apertura de un país. */
+export interface Apertura {
+  readonly leer: boolean;
+  readonly escribir: boolean;
+}
+
 export interface Comunidad {
   readonly db: Base;
   readonly firmar: Firmador;
@@ -38,6 +46,15 @@ export interface Comunidad {
   marcar(p: Persona, aporte: string, marcada?: boolean): Promise<void>;
   elegir(p: Persona, pregunta: string, respuesta: string | null): Promise<void>;
   retirar(p: Persona, aporte: string): Promise<void>;
+  /** Abre o cierra la comunidad del país desde ahora: una fila nueva de la apertura, que solo se anexa. */
+  anexarApertura(apertura: Apertura): Promise<void>;
+  /**
+   * Espera a que la hora de la base pase la de un aporte. La base en memoria la
+   * mide en milésimas: sin esperar, dos respuestas seguidas pueden caer en la
+   * misma y salir en cualquier orden entre sí. En Postgres, que la mide en
+   * millonésimas, la segunda llega siempre después.
+   */
+  esperarQueLaHoraPase(aporte: string): Promise<void>;
   /** Publica sin firma y lo saca en su tanda. Devuelve su id público. */
   publicadoSinFirma(p: Persona, opciones?: { readonly texto?: string; readonly caso?: DatosDelPerfil }): Promise<string>;
   /** Pone una publicación más vieja, como si hubiera salido hace `horas`. */
@@ -50,27 +67,19 @@ const RESPUESTA = "Yo anoto cada pago de Yape en el cuaderno y lo cruzo al cerra
 const SIN_FIRMA = "Me llegó una multa de SUNAT y no sé si la puedo fraccionar.";
 
 /**
- * Espera a que la hora de la base pase la apertura más reciente del país. La base
- * en memoria mide la hora en milésimas: sin esperar, la fila de las pruebas podría
- * caer en la misma milésima que la de una migración, chocar por su clave y no ser
- * la más nueva.
+ * La base en memoria mide la hora en milésimas: antes de escribir algo que se
+ * ordena o se identifica por su hora, se espera a que pase la anterior
+ * (base-de-datos/pruebas/apoyo.mjs).
  */
-async function esperarQueElRelojPase(db: Base, pais: string): Promise<void> {
-  for (let intento = 0; intento < 1000; intento += 1) {
-    const { rows } = await db.query(`select now() > coalesce(max(vigente_desde_en), '-infinity'::timestamptz) as paso from comunidad.apertura where pais_codigo = $1`, [pais]);
-    if (rows[0]?.["paso"] === true) return;
-    await new Promise((listo) => { setTimeout(listo, 1); });
-  }
-  throw new Error("La hora de la base no pasó la última apertura del país.");
-}
+const anexarLaApertura = anexarAperturaSinTipos as (db: Base, pais: string, apertura: Apertura) => Promise<void>;
+const esperarLaHora = esperarQueLaHoraPaseSinTipos as (db: Base, instante: string, parametros: readonly unknown[]) => Promise<void>;
 
 /** La comunidad sobre la base en memoria, abierta en el Perú. */
 export async function crearComunidad(): Promise<Comunidad> {
   const db = await crearBase();
   const { firmar } = await llaveDelPortero(db);
-  // Desde now(): más nueva que la fila de cualquier migración que abra el Perú, porque rige la más reciente.
-  await esperarQueElRelojPase(db, PAIS);
-  await db.query(`insert into comunidad.apertura (pais_codigo, vigente_desde_en, permite_leer, permite_escribir) values ($1, now(), true, true)`, [PAIS]);
+  // Más nueva que la fila de cualquier migración que abra el Perú, porque rige la más reciente.
+  await anexarLaApertura(db, PAIS, { leer: true, escribir: true });
 
   // Una puerta a la vez, cada una en su transacción, como el servicio.
   let enCurso: Promise<unknown> = Promise.resolve();
@@ -163,6 +172,13 @@ export async function crearComunidad(): Promise<Comunidad> {
     },
     async retirar(p, aporte) {
       await puerta("select comunidad.retirar($1, $2, $3, $4, $5)", "comunidad_retirar", [campoUuid(p.cuenta), campoUuid(aporte)], [p.cuenta, aporte]);
+    },
+    // Fuera de toda transacción, como quien migra: cada vuelta de la espera es la suya, y en ellas now() avanza.
+    async anexarApertura(apertura) {
+      await enFila(async () => { await anexarLaApertura(db, PAIS, apertura); });
+    },
+    async esperarQueLaHoraPase(aporte) {
+      await enFila(async () => { await esperarLaHora(db, "select publicado_en from comunidad.aporte where id = $1", [aporte]); });
     },
     async publicadoSinFirma(p, { texto = SIN_FIRMA, caso = {} } = {}) {
       const id = randomUUID();
