@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultar stack: el stack de Coddvisor</title>
+<meta name="description" content="Una app para Android e iPhone y una web para la oficina, con el mismo núcleo en TypeScript. La app vende sin red y se pone al día sola. El servidor y la base viven en São Paulo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Copiado de marca/colores.css al generar la página. */
+/* Coddvisor · colores de marca
+   Fuente única: el sitio, el sistema y la guía de marca leen los colores de aquí.
+   Si un color cambia, se cambia en este archivo y en ningún otro lugar.
+   El contraste de cada pareja texto/fondo está medido en la guía de marca. */
+
+:root {
+  /* Marca: los cuatro colores */
+  --cobalto: #0B1841;        /* tinta, fondos oscuros, gato sobre claro */
+  --ambar: #FF8F1F;          /* gato sobre oscuro, botón principal, punto de la i */
+  --azul-real: #1554E0;      /* enlaces, palabras resaltadas, botón secundario (sobre claro) */
+  --celeste: #2CB7F5;        /* gráficos, etiquetas y enlaces sobre oscuro */
+
+  /* Derivados: para los casos en que el color de marca no se lee */
+  --ambar-tostado: #B05008;  /* texto ámbar sobre fondo claro */
+  --celeste-oscuro: #0A86C7; /* gráficos y trazos celestes sobre fondo claro */
+  --hielo: #E3F5FE;          /* fondo de etiquetas y del botón secundario */
+  --celeste-claro: #BFE8FC;  /* solo en la franja de marca; no lleva texto encima */
+  --ambar-claro: #FFD3A1;    /* solo en la franja de marca; no lleva texto encima */
+
+  /* Neutros */
+  --tinta: #0B1841;
+  --texto-2: #3A476B;
+  --texto-3: #5B6785;
+  --borde-fuerte: #A7B0C6;
+  --borde: #D9DFEC;
+  --superficie: #EEF1F7;
+  --fondo: #F7F9FC;
+  --tarjeta: #FFFFFF;
+  --blanco: #FFFFFF;         /* blanco fijo: no cambia en el modo oscuro */
+
+  /* Estados: nunca dependen solo del color; siempre llevan ícono y texto */
+  --correcto: #0B6B41;  --correcto-fondo: #DDF3E8;
+  --aviso: #5C4300;     --aviso-fondo: #FFF1C2;
+  --error: #C4203F;     --error-fondo: #FDE8EC;
+
+  /* Papeles: lo que la interfaz pide por nombre */
+  --enlace: var(--azul-real);
+  --resalte: var(--azul-real);
+  --boton: var(--ambar);            --boton-texto: var(--cobalto);
+  --boton-2: var(--hielo);          --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  /* El código QR: oscuro sobre claro también en el modo oscuro, porque las apps
+     de códigos leen mal un QR al revés. Por eso estos dos no cambian abajo. */
+  --qr: var(--cobalto);             --qr-fondo: var(--blanco);
+  color-scheme: light;
+}
+
+/* Modo oscuro: mismas reglas, otros valores. Sobre oscuro los enlaces van en celeste.
+   data-tema="oscuro" sirve en la página entera o en un bloque suelto (una franja cobalto
+   dentro de una página clara): dentro de ese bloque los papeles toman los valores oscuros.
+   Los dos bloques de abajo deben quedar idénticos. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+    --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+    --error: #FF9CAE;    --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste);
+    --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+[data-tema="oscuro"] {
+  --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+  --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+  --hielo: #14245E; --boton-2: var(--hielo);
+  --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+  --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+  --error: #FF9CAE;    --error-fondo: #3A1220;
+  --enlace: var(--celeste); --resalte: var(--celeste);
+  --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+  color-scheme: dark;
+}
+
+</style>
+<style>
+:root {
+  --fuente: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgb(11 24 65 / 6%), 0 4px 16px rgb(11 24 65 / 6%);
+  --ambar-texto: var(--ambar-tostado);
+  --linea: var(--borde-fuerte);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) { --ambar-texto: var(--ambar); }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 16px/1.55 var(--fuente); }
+a { color: var(--enlace); }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+.envoltura { max-width: 1180px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+section { padding: 36px 0 8px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); margin-bottom: 6px; }
+h3 { font-size: 1.02rem; }
+.lead { color: var(--texto-2); margin: 0 0 20px; max-width: 74ch; }
+.etiqueta-seccion { font: 700 .72rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--resalte); margin-bottom: 10px; display: block; }
+
+.franja { background: var(--cobalto); color: var(--blanco); padding: 40px 0 34px; position: relative; overflow: hidden; }
+.franja::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(90deg, var(--cobalto) 0 14%, var(--azul-real) 14% 28%, var(--celeste-oscuro) 28% 42%, var(--celeste) 42% 57%, var(--hielo) 57% 71%, var(--ambar-tostado) 71% 85%, var(--ambar) 85%); }
+.marca { font: 700 .78rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.marca b { color: var(--ambar); }
+.franja h1 { font-size: clamp(1.9rem, 5.5vw, 3.1rem); margin: 12px 0 10px; }
+.franja p { margin: 0; max-width: 70ch; color: rgb(255 255 255 / 86%); font-size: 1.05rem; }
+.franja .fecha { margin-top: 14px; font: 400 .82rem var(--mono); color: rgb(255 255 255 / 70%); }
+
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px 16px; box-shadow: var(--sombra); }
+.cifra .n { font: 700 2rem/1 var(--fuente); display: block; }
+.cifra .t { color: var(--texto-2); font-size: .9rem; display: block; margin-top: 6px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 600 .78rem/1.2 var(--fuente); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto-2); white-space: nowrap; }
+button.chip { cursor: pointer; }
+button.chip[aria-pressed="true"] { background: var(--cobalto); border-color: var(--cobalto); color: var(--blanco); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) button.chip[aria-pressed="true"] { background: var(--azul-real); border-color: var(--azul-real); } }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+.filtros .rotulo { font: 700 .72rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); margin-right: 4px; }
+.buscar { font: 400 1rem var(--fuente); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--borde-fuerte); background: var(--tarjeta); color: var(--tinta); width: min(420px, 100%); }
+.buscar:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--celeste); outline-offset: 2px; }
+
+table.tabla { width: 100%; border-collapse: collapse; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; font-size: .93rem; }
+.tabla th, .tabla td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.tabla th { font: 700 .72rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); background: var(--superficie); }
+.tabla tr:last-child td { border-bottom: 0; }
+.desliza { overflow-x: auto; }
+.pie { color: var(--texto-3); font-size: .85rem; padding: 34px 0 48px; }
+.oculto { display: none !important; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+.pasos { margin: 14px 0 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.plano-caja { position: relative; }
+.plano { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 84px 44px; position: relative; z-index: 1; }
+.flechas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+.zona { background: var(--tarjeta); border: 1px solid var(--borde); border-top: 6px solid var(--tono); border-radius: var(--radio); padding: 14px 14px 12px; box-shadow: var(--sombra); }
+.zona h3 { font-size: 1.05rem; }
+.zona > p { margin: 4px 0 10px; color: var(--texto-2); font-size: .88rem; line-height: 1.4; }
+.zona ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.herr { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 5px 8px; border-radius: 9px; background: var(--superficie); border: 1px solid var(--borde); font-size: .86rem; line-height: 1.25; transition: opacity .2s; cursor: help; }
+.herr .nom { font-weight: 600; }
+.herr .ver { font: 400 .74rem var(--mono); color: var(--texto-3); }
+.marcas { display: inline-flex; gap: 3px; }
+.mf, .md, .mt { font: 700 .66rem/1 var(--mono); padding: 3px 5px; border-radius: 5px; }
+.mf { background: var(--hielo); color: var(--resalte); }
+.md { background: var(--aviso-fondo); color: var(--aviso); }
+.mt { background: var(--correcto-fondo); color: var(--correcto); }
+.herr.apagada { opacity: .22; }
+.tono-ambar { --tono: var(--ambar); }
+.tono-azul { --tono: var(--azul-real); }
+.tono-celeste { --tono: var(--grafico); }
+.tono-cobalto { --tono: var(--tinta); }
+.tono-gris { --tono: var(--borde-fuerte); }
+.flechas path { fill: none; stroke: var(--texto-3); stroke-width: 2; }
+.flechas path.punteada { stroke-dasharray: 6 5; stroke: var(--grafico); }
+.flechas .nodo circle { fill: var(--cobalto); stroke: var(--fondo); stroke-width: 3; }
+.flechas .nodo text { fill: var(--blanco); font: 700 12px var(--fuente); text-anchor: middle; dominant-baseline: central; }
+.flechas marker path { fill: var(--texto-3); stroke: none; }
+.claves { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 16px 0 0; color: var(--texto-2); font-size: .85rem; align-items: center; }
+.claves > span { display: inline-flex; gap: 6px; align-items: center; }
+.claves .linea { display: inline-block; width: 28px; border-top: 2px solid var(--texto-3); }
+.claves .linea.punteada { border-top: 2px dashed var(--grafico); }
+.sub { margin: 22px 0 8px; }
+.leyenda { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 20px; }
+.leyenda li { display: flex; gap: 10px; align-items: flex-start; font-size: .93rem; }
+.num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--cobalto); color: var(--blanco); font: 700 .78rem/24px var(--fuente); text-align: center; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .num, :root:not([data-tema="claro"]) .flechas .nodo circle { fill: var(--azul-real); background: var(--azul-real); } }
+.fases { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.fase { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.fase-id { font: 700 1.5rem/1 var(--mono); color: var(--ambar-texto); }
+.fase .para { margin: 0; color: var(--texto-2); font-size: .84rem; line-height: 1.35; }
+.fichas { display: flex; flex-wrap: wrap; gap: 4px; }
+.mini { font-size: .76rem; padding: 2px 7px; border-radius: 6px; background: var(--superficie); border-left: 3px solid var(--tono); }
+.listo { margin: auto 0 0; font-size: .8rem; color: var(--texto-2); border-top: 1px solid var(--borde); padding-top: 8px; line-height: 1.35; }
+.decisiones { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.decisiones li { display: flex; gap: 12px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 14px; }
+.decisiones .did { flex: none; font: 700 .85rem/1 var(--mono); background: var(--aviso-fondo); color: var(--aviso); padding: 6px 7px; border-radius: 7px; height: fit-content; }
+.decisiones p { margin: 4px 0 0; color: var(--texto-2); font-size: .9rem; }
+@media (max-width: 820px) {
+  .plano { grid-template-columns: 1fr; grid-template-areas: none !important; gap: 14px; }
+  .zona { grid-area: auto !important; }
+  .flechas { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="franja"><div class="envoltura">
+  <div class="marca">Codd<b>v</b>isor</div>
+  <h1>El stack de Coddvisor</h1>
+  <p>Una app para Android e iPhone y una web para la oficina, con el mismo núcleo en TypeScript. La app vende sin red y se pone al día sola. El servidor y la base viven en São Paulo.</p>
+  <div class="fecha">Generado el 3-dic-2026  |  Fuente: arquitectura/consultas/stack.json, datos del 3-dic-2026</div>
+</div></header>
+<main class="envoltura">
+<section>
+  <div class="cifras">
+    <div class="cifra"><span class="n">66</span><span class="t">herramientas y servicios</span></div>
+    <div class="cifra"><span class="n">8</span><span class="t">partes del sistema</span></div>
+    <div class="cifra"><span class="n">7</span><span class="t">fases, de F0 a F6</span></div>
+    <div class="cifra"><span class="n">7</span><span class="t">decisiones abiertas que lo tocan</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="t-antes">
+  <span class="etiqueta-seccion">Antes de empezar</span>
+  <h2 id="t-antes">Lo que debe tener su computadora</h2>
+  <p class="lead">El monorepo no se instala sin esto: antes de bajar nada, <code>pnpm install</code> corre <code>herramientas/preparar.mjs</code> y se detiene si falta algo obligatorio. Hoy está en la fase F0. Lo demás del stack (TypeScript, Biome, Turborepo, Vitest y el resto) no se instala a mano: lo baja <code>pnpm install</code> con su versión exacta.</p>
+  <div class="desliza"><table class="tabla"><thead><tr><th>Herramienta</th><th>Para qué</th><th>Versión</th><th>Desde</th><th>Cómo se instala</th></tr></thead><tbody><tr><td><b>Node.js</b></td><td>Corre las herramientas del repositorio, las pruebas y, desde F2, el servidor</td><td class="mono">24.12.0 o más nueva</td><td>F0, obligatoria</td><td>Instale la versión 24 LTS desde nodejs.org, o con fnm o nvm: la raíz trae .nvmrc.</td></tr><tr><td><b>pnpm</b></td><td>Instala los paquetes del monorepo con su versión exacta y espera 7 días antes de aceptar una versión nueva</td><td class="mono">12.23.0 exacta</td><td>F0, obligatoria</td><td>En la raíz del repositorio corra «corepack enable» y después «corepack install»: Corepack viene con Node 24 y baja la versión exacta que pide package.json. Si su Node no lo trae, corra antes «npm install --global corepack».</td></tr><tr><td><b>Git</b></td><td>Guarda la historia de cada cambio y las ramas de trabajo</td><td class="mono">cualquiera</td><td>F0, obligatoria</td><td>En Mac, con «xcode-select --install». En Windows y Linux, desde git-scm.com.</td></tr><tr><td><b>Docker</b></td><td>Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor igual en todas partes</td><td class="mono">cualquiera</td><td>F0, obligatoria</td><td>Docker Desktop desde docker.com. Basta con que «docker --version» responda.</td></tr><tr><td><b>Claude Code</b></td><td>Usa el set de desarrollo: las skills, los subagentes y las reglas de .claude/</td><td class="mono">cualquiera</td><td>F0, recomendada</td><td>Desde claude.com/claude-code. La app de escritorio de Claude ya lo trae, aunque la terminal no lo encuentre.</td></tr><tr><td><b>GitHub CLI</b></td><td>Abre y revisa solicitudes de revisión desde la terminal</td><td class="mono">cualquiera</td><td>F0, recomendada</td><td>Desde cli.github.com.</td></tr><tr><td><b>Maestro</b></td><td>Prueba flujos completos de la app en un teléfono o un emulador</td><td class="mono">cualquiera</td><td>F4, obligatoria</td><td>Desde maestro.dev, cuando empiece F4.</td></tr></tbody></table></div>
+  <ol class="pasos">
+    <li>Instale lo de la tabla.</li>
+    <li>En la raíz del repositorio: <code>corepack enable</code> y <code>corepack install</code>.</li>
+    <li><code>pnpm install</code>: revisa su computadora y, si está todo, instala.</li>
+    <li><code>pnpm verificar</code>: lo mismo que revisa GitHub en cada solicitud.</li>
+  </ol>
+  <p class="lead">La guía completa está en <code>herramientas/LEEME.md</code>, y la lista que se revisa, en <code>herramientas/equipo.json</code>.</p>
+  <h3 class="sub">El set de desarrollo</h3>
+  <p class="lead">15 skills, 8 subagentes y 3 reglas por carpeta, activos en <code>.claude/</code> para el monorepo nuevo. Qué es cada uno y para qué sirve: «Consultar Skills» (<code>arquitectura/consultas/skills.html</code>).</p>
+</section>
+
+<section aria-labelledby="t-grafico">
+  <span class="etiqueta-seccion">El gráfico</span>
+  <h2 id="t-grafico">Cada parte y cómo se conecta</h2>
+  <p class="lead">Las flechas numeradas se explican debajo del gráfico. Pase el cursor sobre una herramienta para ver para qué sirve. Con los botones de fase se ve lo que existe al terminar cada una.</p>
+  <div class="filtros" role="group" aria-label="Ver el stack al terminar una fase"><span class="rotulo">Al terminar</span><button class="chip" type="button" data-hasta="todo" aria-pressed="true">Todo</button><button class="chip" type="button" data-hasta="0" aria-pressed="false" title="Cimientos">F0</button><button class="chip" type="button" data-hasta="1" aria-pressed="false" title="El núcleo del negocio">F1</button><button class="chip" type="button" data-hasta="2" aria-pressed="false" title="Servidor y datos">F2</button><button class="chip" type="button" data-hasta="3" aria-pressed="false" title="Sincronización">F3</button><button class="chip" type="button" data-hasta="4" aria-pressed="false" title="La app, empezando por la caja">F4</button><button class="chip" type="button" data-hasta="5" aria-pressed="false" title="La web de la oficina">F5</button><button class="chip" type="button" data-hasta="6" aria-pressed="false" title="Publicar y crecer">F6</button></div>
+  <div class="plano-caja">
+    <div class="plano" style="grid-template-areas:'app compartido web' 'sync servidor externos' 'base base externos' 'taller taller taller'">
+<article class="zona tono-ambar" id="zona-app" style="grid-area:app">
+    <h3>App Android e iPhone</h3>
+    <p>La caja y todas las funciones, también sin red</p>
+    <ul><li class="herr" data-fase="F4" data-orden="4" title="Una sola app para Android e iPhone, con React Native 0.88.1">
+      <span class="nom">Expo</span> <span class="ver">58.1.0</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Navegar entre pantallas">
+      <span class="nom">Expo Router</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Los mismos componentes y colores que la web">
+      <span class="nom">React Native Reusables y Uniwind</span> <span class="ver">Uniwind 1.14.0</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Listas largas y fluidas">
+      <span class="nom">FlashList</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F3" data-orden="3" title="La base dentro del teléfono: vende sin red">
+      <span class="nom">SQLite nativo</span>
+      <span class="marcas"><span class="mf">F3</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Escanear códigos de barras">
+      <span class="nom">Cámara</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Tiqueteras; en iPhone, solo BLE o MFi">
+      <span class="nom">Impresión Bluetooth</span>
+      <span class="marcas"><span class="mf">F4</span><span class="mt" title="Tema por investigar T3">T3</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Entrar y cambiar de vendedor">
+      <span class="nom">Huella o Face ID</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="El comprobante por WhatsApp, con el archivo">
+      <span class="nom">PDF y compartir</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F6" data-orden="6" title="Avisos aunque la app esté cerrada">
+      <span class="nom">Notificaciones</span>
+      <span class="marcas"><span class="mf">F6</span></span>
+    </li><li class="herr" data-fase="F6" data-orden="6" title="Facturas de compra con una foto">
+      <span class="nom">Fotos</span>
+      <span class="marcas"><span class="mf">F6</span><span class="mt" title="Tema por investigar T11">T11</span></span>
+    </li><li class="herr" data-fase="F6" data-orden="6" title="Corregir sin esperar a la tienda">
+      <span class="nom">EAS Update</span>
+      <span class="marcas"><span class="mf">F6</span></span>
+    </li></ul>
+  </article>
+<article class="zona tono-azul" id="zona-web" style="grid-area:web">
+    <h3>Web de la oficina</h3>
+    <p>La oficina en la computadora: todo lo de la app, con pantallas grandes</p>
+    <ul><li class="herr" data-fase="F5" data-orden="5" title="La web, rápida de armar">
+      <span class="nom">React 19 con Vite</span>
+      <span class="marcas"><span class="mf">F5</span></span>
+    </li><li class="herr" data-fase="F5" data-orden="5" title="Las direcciones de cada pantalla, con tipos">
+      <span class="nom">TanStack Router</span>
+      <span class="marcas"><span class="mf">F5</span></span>
+    </li><li class="herr" data-fase="F5" data-orden="5" title="Tablas con filtros y acciones en lote">
+      <span class="nom">TanStack Table</span> <span class="ver">9.3.1</span>
+      <span class="marcas"><span class="mf">F5</span></span>
+    </li><li class="herr" data-fase="F5" data-orden="5" title="Miles de filas sin trabarse">
+      <span class="nom">TanStack Virtual</span>
+      <span class="marcas"><span class="mf">F5</span></span>
+    </li><li class="herr" data-fase="F5" data-orden="5" title="Botones, formularios y diálogos con la marca">
+      <span class="nom">shadcn/ui con Tailwind 4</span> <span class="ver">Tailwind 4.3.5</span>
+      <span class="marcas"><span class="mf">F5</span></span>
+    </li><li class="herr" data-fase="F5" data-orden="5" title="Entrega la web por un enlace">
+      <span class="nom">Cloudflare</span>
+      <span class="marcas"><span class="mf">F5</span></span>
+    </li></ul>
+  </article>
+<article class="zona tono-cobalto" id="zona-compartido" style="grid-area:compartido">
+    <h3>Núcleo compartido</h3>
+    <p>Se escribe una vez y lo usan la app, la web y a veces el servidor</p>
+    <ul><li class="herr" data-fase="F1" data-orden="1" title="La forma correcta de cada dato">
+      <span class="nom">Zod</span> <span class="ver">4.6.7</span>
+      <span class="marcas"><span class="mf">F1</span></span>
+    </li><li class="herr" data-fase="F1" data-orden="1" title="Cuentas de dinero sin perder céntimos (modo bigint)">
+      <span class="nom">dinero.js</span> <span class="ver">2.0.2</span>
+      <span class="marcas"><span class="mf">F1</span></span>
+    </li><li class="herr" data-fase="F1" data-orden="1" title="Precios, IGV, stock por talla y color, ventas">
+      <span class="nom">Reglas del negocio</span>
+      <span class="marcas"><span class="mf">F1</span></span>
+    </li><li class="herr" data-fase="F1" data-orden="1" title="Las palabras de la app y la web, por clave">
+      <span class="nom">Catálogo de textos</span>
+      <span class="marcas"><span class="mf">F1</span></span>
+    </li><li class="herr" data-fase="F1" data-orden="1" title="Colores y medidas en una sola fuente (formato DTCG)">
+      <span class="nom">Tokens de diseño con Terrazzo</span> <span class="ver">2.11.0</span>
+      <span class="marcas"><span class="mf">F1</span><span class="mt" title="Tema por investigar T5">T5</span></span>
+    </li><li class="herr" data-fase="F1" data-orden="1" title="Las variantes de cada componente, iguales en web y app">
+      <span class="nom">tailwind-variants</span> <span class="ver">4.1.0</span>
+      <span class="marcas"><span class="mf">F1</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Consultas a SQLite en el teléfono y a PostgreSQL">
+      <span class="nom">Drizzle ORM</span> <span class="ver">0.45.4</span>
+      <span class="marcas"><span class="mf">F2</span><span class="md" title="Decisión abierta D5">D5</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Habla con el servidor con tipos">
+      <span class="nom">Cliente de Hono</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Pide datos al servidor y los recuerda">
+      <span class="nom">TanStack Query</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Formularios">
+      <span class="nom">React Hook Form</span>
+      <span class="marcas"><span class="mf">F4</span><span class="mt" title="Tema por investigar T4">T4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Lo que vive solo en la pantalla, como el carrito">
+      <span class="nom">Zustand</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li></ul>
+  </article>
+<article class="zona tono-celeste" id="zona-sync" style="grid-area:sync">
+    <h3>Sincronización</h3>
+    <p>Lleva a cada teléfono los datos de su negocio y sube lo que se hizo sin red</p>
+    <ul><li class="herr" data-fase="F3" data-orden="3" title="Reparte los cambios; en su nube de São Paulo o propio en Docker">
+      <span class="nom">PowerSync, el servicio</span>
+      <span class="marcas"><span class="mf">F3</span><span class="md" title="Decisión abierta P6">P6</span><span class="mt" title="Tema por investigar T2">T2</span></span>
+    </li><li class="herr" data-fase="F3" data-orden="3" title="Qué datos baja cada teléfono: el filtro que aísla a cada negocio">
+      <span class="nom">Sync Streams</span>
+      <span class="marcas"><span class="mf">F3</span></span>
+    </li><li class="herr" data-fase="F3" data-orden="3" title="El cliente dentro de la app">
+      <span class="nom">SDK de React Native</span> <span class="ver">2.4.1</span>
+      <span class="marcas"><span class="mf">F3</span></span>
+    </li><li class="herr" data-fase="F3" data-orden="3" title="El cliente dentro de la web">
+      <span class="nom">SDK web</span> <span class="ver">2.7.0</span>
+      <span class="marcas"><span class="mf">F3</span></span>
+    </li></ul>
+  </article>
+<article class="zona tono-azul" id="zona-servidor" style="grid-area:servidor">
+    <h3>Servidor</h3>
+    <p>Recibe los pedidos de la web y la app, en São Paulo</p>
+    <ul><li class="herr" data-fase="F2" data-orden="2" title="Corre el servidor">
+      <span class="nom">Node.js</span> <span class="ver">24</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Las rutas de la API">
+      <span class="nom">Hono</span> <span class="ver">4.13.23</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Documenta la API sin escribirla dos veces">
+      <span class="nom">OpenAPI con Zod y Scalar</span> <span class="ver">@hono/zod-openapi 1.6.3</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Cuentas, negocios, segundo paso, Google y Apple">
+      <span class="nom">Better Auth</span> <span class="ver">1.7.29</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Trabajos en cola: SUNAT, WhatsApp, avisos">
+      <span class="nom">pg-boss</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Donde vive el servidor, en São Paulo">
+      <span class="nom">Fly.io</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F6" data-orden="6" title="Sigue un pedido de punta a punta">
+      <span class="nom">OpenTelemetry</span>
+      <span class="marcas"><span class="mf">F6</span></span>
+    </li></ul>
+  </article>
+<article class="zona tono-cobalto" id="zona-base" style="grid-area:base">
+    <h3>Base de datos</h3>
+    <p>Los datos de todos los negocios, cada uno aislado del resto</p>
+    <ul><li class="herr" data-fase="F2" data-orden="2" title="La base, en São Paulo. Supabase no ofrece la 18">
+      <span class="nom">PostgreSQL 17 en Supabase Pro</span>
+      <span class="marcas"><span class="mf">F2</span><span class="md" title="Decisión abierta P2">P2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Un negocio nunca ve datos de otro">
+      <span class="nom">Seguridad por fila</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Cada cambio de la base, con historial; a mano lo que no genera">
+      <span class="nom">Migraciones con drizzle-kit</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Revisa que una migración no trabe la base">
+      <span class="nom">Squawk</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Documenta las tablas solo">
+      <span class="nom">tbls</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li></ul>
+  </article>
+<article class="zona tono-gris" id="zona-externos" style="grid-area:externos">
+    <h3>Servicios de afuera</h3>
+    <p>Lo que no es nuestro pero el sistema usa</p>
+    <ul><li class="herr" data-fase="F2" data-orden="2" title="Recibe boletas y facturas firmadas con el certificado del negocio">
+      <span class="nom">SUNAT</span>
+      <span class="marcas"><span class="mf">F2</span><span class="md" title="Decisión abierta P1">P1</span><span class="mt" title="Tema por investigar T1">T1</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Valida el comprobante si se elige ese camino">
+      <span class="nom">Un OSE de respaldo</span>
+      <span class="marcas"><span class="mf">F2</span><span class="md" title="Decisión abierta P1">P1</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Avisa cuando algo falla en la app, la web o el servidor">
+      <span class="nom">Sentry</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Compila la app sin comprar una Mac y la sube a las tiendas">
+      <span class="nom">EAS Build y Submit</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F6" data-orden="6" title="Donde se publica la app">
+      <span class="nom">Google Play y App Store</span>
+      <span class="marcas"><span class="mf">F6</span><span class="md" title="Decisión abierta P5">P5</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Enviar el comprobante y recordatorios">
+      <span class="nom">WhatsApp</span>
+      <span class="marcas"><span class="mf">F4</span><span class="md" title="Decisión abierta P3">P3</span><span class="mt" title="Tema por investigar T12">T12</span></span>
+    </li></ul>
+  </article>
+<article class="zona tono-gris" id="zona-taller" style="grid-area:taller">
+    <h3>Taller</h3>
+    <p>Cómo se construye, se prueba y se entrega</p>
+    <ul><li class="herr" data-fase="F0" data-orden="0" title="El lenguaje de todo; revisa tipos 10 veces más rápido">
+      <span class="nom">TypeScript</span> <span class="ver">7.0.2</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="Instala paquetes y espera 7 días ante versiones nuevas">
+      <span class="nom">pnpm</span> <span class="ver">12.23.0</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="Corre solo lo que cambió">
+      <span class="nom">Turborepo</span> <span class="ver">2.11.13</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="Formato, estilo y revisiones automáticas">
+      <span class="nom">Biome</span> <span class="ver">2.6.9</span>
+      <span class="marcas"><span class="mf">F0</span><span class="mt" title="Tema por investigar T8">T8</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="Pruebas del núcleo, el servidor y la web">
+      <span class="nom">Vitest</span> <span class="ver">5.1.2</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="Revisa cada cambio y despliega">
+      <span class="nom">GitHub Actions</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="Propone actualizaciones, con la misma espera">
+      <span class="nom">Dependabot o Renovate</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="El servidor empaquetado, igual en todas partes">
+      <span class="nom">Docker</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F0" data-orden="0" title="Cómo se ven y se mueven las pantallas de la app y la web: colores de la marca, letras Geist y Geist Mono, y modo oscuro. Aprobada en D9 y D10">
+      <span class="nom">design-taste-frontend (skill)</span> <span class="ver">taste-skill 2.5.1</span>
+      <span class="marcas"><span class="mf">F0</span></span>
+    </li><li class="herr" data-fase="F2" data-orden="2" title="Pruebas con PostgreSQL de verdad y en memoria">
+      <span class="nom">Testcontainers y PGlite</span>
+      <span class="marcas"><span class="mf">F2</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Pruebas de los componentes de la app">
+      <span class="nom">jest-expo</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Flujos completos en el teléfono">
+      <span class="nom">Maestro</span>
+      <span class="marcas"><span class="mf">F4</span></span>
+    </li><li class="herr" data-fase="F4" data-orden="4" title="Catálogo visual de los componentes">
+      <span class="nom">Storybook</span> <span class="ver">11.0.0</span>
+      <span class="marcas"><span class="mf">F4</span><span class="md" title="Decisión abierta D4">D4</span><span class="mt" title="Tema por investigar T9">T9</span></span>
+    </li><li class="herr" data-fase="F5" data-orden="5" title="Flujos completos y accesibilidad en la web">
+      <span class="nom">Playwright y axe</span> <span class="ver">Playwright 1.65.2</span>
+      <span class="marcas"><span class="mf">F5</span></span>
+    </li><li class="herr" data-fase="F6" data-orden="6" title="Encuentra código que nadie usa">
+      <span class="nom">Knip</span>
+      <span class="marcas"><span class="mf">F6</span></span>
+    </li></ul>
+  </article>
+    </div>
+    <svg class="flechas" aria-hidden="true"></svg>
+  </div>
+  <div class="claves"><span><span class="mf">F2</span> fase en que entra</span><span><span class="md">P1</span> depende de una decisión abierta</span><span><span class="mt">T2</span> tema por investigar</span><span><span class="linea"></span> pide o recibe datos</span><span><span class="linea punteada"></span> comparte el mismo código</span></div>
+  <h3 class="sub">Cómo se conectan</h3>
+  <ol class="leyenda"><li><span class="num">1</span><span><b>Núcleo compartido → App Android e iPhone.</b> El mismo núcleo: reglas, dinero, textos y componentes</span></li><li><span class="num">2</span><span><b>Núcleo compartido → Web de la oficina.</b> El mismo núcleo en la web</span></li><li><span class="num">3</span><span><b>App Android e iPhone → Sincronización.</b> Baja los datos de su negocio a SQLite, también tras días sin red</span></li><li><span class="num">4</span><span><b>App Android e iPhone → Servidor.</b> Sube lo que se vendió sin red y entra con su cuenta</span></li><li><span class="num">5</span><span><b>Web de la oficina → Servidor.</b> Pide y guarda datos por la API, con tipos</span></li><li><span class="num">6</span><span><b>Web de la oficina → Sincronización.</b> La misma copia local en la web</span></li><li><span class="num">7</span><span><b>Sincronización → Base de datos.</b> Lee cada cambio de la base y lo reparte</span></li><li><span class="num">8</span><span><b>Servidor → Base de datos.</b> Escribe con seguridad por fila: cada negocio ve solo lo suyo</span></li><li><span class="num">9</span><span><b>Servidor → Servicios de afuera.</b> Comprobantes a SUNAT, avisos y errores</span></li></ol>
+</section>
+
+<section aria-labelledby="t-fases">
+  <span class="etiqueta-seccion">El orden</span>
+  <h2 id="t-fases">Qué entra en cada fase</h2>
+  <p class="lead">Cada fase se cierra cuando cumple su prueba, no en una fecha. La app (F4) y la web (F5) avanzan en paralelo sobre el mismo núcleo.</p>
+  <ol class="fases"><li class="fase">
+    <div class="fase-id">F0</div>
+    <h3>Cimientos</h3>
+    <p class="para">El repositorio, la calidad y la entrega, antes de la primera pantalla</p>
+    <div class="fichas"><span class="mini tono-gris" title="Taller: El lenguaje de todo; revisa tipos 10 veces más rápido">TypeScript</span><span class="mini tono-gris" title="Taller: Instala paquetes y espera 7 días ante versiones nuevas">pnpm</span><span class="mini tono-gris" title="Taller: Corre solo lo que cambió">Turborepo</span><span class="mini tono-gris" title="Taller: Formato, estilo y revisiones automáticas">Biome</span><span class="mini tono-gris" title="Taller: Pruebas del núcleo, el servidor y la web">Vitest</span><span class="mini tono-gris" title="Taller: Revisa cada cambio y despliega">GitHub Actions</span><span class="mini tono-gris" title="Taller: Propone actualizaciones, con la misma espera">Dependabot o Renovate</span><span class="mini tono-gris" title="Taller: El servidor empaquetado, igual en todas partes">Docker</span><span class="mini tono-gris" title="Taller: Cómo se ven y se mueven las pantallas de la app y la web: colores de la marca, letras Geist y Geist Mono, y modo oscuro. Aprobada en D9 y D10">design-taste-frontend (skill)</span></div>
+    <p class="listo"><b>Listo cuando:</b> Un cambio de prueba pasa formato, tipos y pruebas solo, en GitHub</p>
+  </li><li class="fase">
+    <div class="fase-id">F1</div>
+    <h3>El núcleo del negocio</h3>
+    <p class="para">Las reglas que no dependen de ninguna pantalla</p>
+    <div class="fichas"><span class="mini tono-cobalto" title="Núcleo compartido: La forma correcta de cada dato">Zod</span><span class="mini tono-cobalto" title="Núcleo compartido: Cuentas de dinero sin perder céntimos (modo bigint)">dinero.js</span><span class="mini tono-cobalto" title="Núcleo compartido: Precios, IGV, stock por talla y color, ventas">Reglas del negocio</span><span class="mini tono-cobalto" title="Núcleo compartido: Las palabras de la app y la web, por clave">Catálogo de textos</span><span class="mini tono-cobalto" title="Núcleo compartido: Colores y medidas en una sola fuente (formato DTCG)">Tokens de diseño con Terrazzo</span><span class="mini tono-cobalto" title="Núcleo compartido: Las variantes de cada componente, iguales en web y app">tailwind-variants</span></div>
+    <p class="listo"><b>Listo cuando:</b> Precios, IGV, cuotas y detracción pasan sus casos de prueba, revisados por un contador</p>
+  </li><li class="fase">
+    <div class="fase-id">F2</div>
+    <h3>Servidor y datos</h3>
+    <p class="para">La base, la entrada y la API, ya en São Paulo</p>
+    <div class="fichas"><span class="mini tono-cobalto" title="Núcleo compartido: Consultas a SQLite en el teléfono y a PostgreSQL">Drizzle ORM</span><span class="mini tono-cobalto" title="Núcleo compartido: Habla con el servidor con tipos">Cliente de Hono</span><span class="mini tono-azul" title="Servidor: Corre el servidor">Node.js</span><span class="mini tono-azul" title="Servidor: Las rutas de la API">Hono</span><span class="mini tono-azul" title="Servidor: Documenta la API sin escribirla dos veces">OpenAPI con Zod y Scalar</span><span class="mini tono-azul" title="Servidor: Cuentas, negocios, segundo paso, Google y Apple">Better Auth</span><span class="mini tono-azul" title="Servidor: Trabajos en cola: SUNAT, WhatsApp, avisos">pg-boss</span><span class="mini tono-azul" title="Servidor: Donde vive el servidor, en São Paulo">Fly.io</span><span class="mini tono-cobalto" title="Base de datos: La base, en São Paulo. Supabase no ofrece la 18">PostgreSQL 17 en Supabase Pro</span><span class="mini tono-cobalto" title="Base de datos: Un negocio nunca ve datos de otro">Seguridad por fila</span><span class="mini tono-cobalto" title="Base de datos: Cada cambio de la base, con historial; a mano lo que no genera">Migraciones con drizzle-kit</span><span class="mini tono-cobalto" title="Base de datos: Revisa que una migración no trabe la base">Squawk</span><span class="mini tono-cobalto" title="Base de datos: Documenta las tablas solo">tbls</span><span class="mini tono-gris" title="Servicios de afuera: Recibe boletas y facturas firmadas con el certificado del negocio">SUNAT</span><span class="mini tono-gris" title="Servicios de afuera: Valida el comprobante si se elige ese camino">Un OSE de respaldo</span><span class="mini tono-gris" title="Servicios de afuera: Avisa cuando algo falla en la app, la web o el servidor">Sentry</span><span class="mini tono-gris" title="Taller: Pruebas con PostgreSQL de verdad y en memoria">Testcontainers y PGlite</span></div>
+    <p class="listo"><b>Listo cuando:</b> Dos negocios de prueba no se ven entre sí, probado contra PostgreSQL de verdad</p>
+  </li><li class="fase">
+    <div class="fase-id">F3</div>
+    <h3>Sincronización</h3>
+    <p class="para">Que el teléfono trabaje sin red y nada se pierda al volver</p>
+    <div class="fichas"><span class="mini tono-ambar" title="App Android e iPhone: La base dentro del teléfono: vende sin red">SQLite nativo</span><span class="mini tono-celeste" title="Sincronización: Reparte los cambios; en su nube de São Paulo o propio en Docker">PowerSync, el servicio</span><span class="mini tono-celeste" title="Sincronización: Qué datos baja cada teléfono: el filtro que aísla a cada negocio">Sync Streams</span><span class="mini tono-celeste" title="Sincronización: El cliente dentro de la app">SDK de React Native</span><span class="mini tono-celeste" title="Sincronización: El cliente dentro de la web">SDK web</span></div>
+    <p class="listo"><b>Listo cuando:</b> 72 horas sin red, sin una venta perdida ni duplicada</p>
+  </li><li class="fase">
+    <div class="fase-id">F4</div>
+    <h3>La app, empezando por la caja</h3>
+    <p class="para">En paralelo con F5</p>
+    <div class="fichas"><span class="mini tono-ambar" title="App Android e iPhone: Una sola app para Android e iPhone, con React Native 0.88.1">Expo</span><span class="mini tono-ambar" title="App Android e iPhone: Navegar entre pantallas">Expo Router</span><span class="mini tono-ambar" title="App Android e iPhone: Los mismos componentes y colores que la web">React Native Reusables y Uniwind</span><span class="mini tono-ambar" title="App Android e iPhone: Listas largas y fluidas">FlashList</span><span class="mini tono-ambar" title="App Android e iPhone: Escanear códigos de barras">Cámara</span><span class="mini tono-ambar" title="App Android e iPhone: Tiqueteras; en iPhone, solo BLE o MFi">Impresión Bluetooth</span><span class="mini tono-ambar" title="App Android e iPhone: Entrar y cambiar de vendedor">Huella o Face ID</span><span class="mini tono-ambar" title="App Android e iPhone: El comprobante por WhatsApp, con el archivo">PDF y compartir</span><span class="mini tono-cobalto" title="Núcleo compartido: Pide datos al servidor y los recuerda">TanStack Query</span><span class="mini tono-cobalto" title="Núcleo compartido: Formularios">React Hook Form</span><span class="mini tono-cobalto" title="Núcleo compartido: Lo que vive solo en la pantalla, como el carrito">Zustand</span><span class="mini tono-gris" title="Servicios de afuera: Compila la app sin comprar una Mac y la sube a las tiendas">EAS Build y Submit</span><span class="mini tono-gris" title="Servicios de afuera: Enviar el comprobante y recordatorios">WhatsApp</span><span class="mini tono-gris" title="Taller: Pruebas de los componentes de la app">jest-expo</span><span class="mini tono-gris" title="Taller: Flujos completos en el teléfono">Maestro</span><span class="mini tono-gris" title="Taller: Catálogo visual de los componentes">Storybook</span></div>
+    <p class="listo"><b>Listo cuando:</b> Una venta simple toma 10 segundos y 3 toques en un Galaxy A16 y en un iPhone</p>
+  </li><li class="fase">
+    <div class="fase-id">F5</div>
+    <h3>La web de la oficina</h3>
+    <p class="para">En paralelo con F4</p>
+    <div class="fichas"><span class="mini tono-azul" title="Web de la oficina: La web, rápida de armar">React 19 con Vite</span><span class="mini tono-azul" title="Web de la oficina: Las direcciones de cada pantalla, con tipos">TanStack Router</span><span class="mini tono-azul" title="Web de la oficina: Tablas con filtros y acciones en lote">TanStack Table</span><span class="mini tono-azul" title="Web de la oficina: Miles de filas sin trabarse">TanStack Virtual</span><span class="mini tono-azul" title="Web de la oficina: Botones, formularios y diálogos con la marca">shadcn/ui con Tailwind 4</span><span class="mini tono-azul" title="Web de la oficina: Entrega la web por un enlace">Cloudflare</span><span class="mini tono-gris" title="Taller: Flujos completos y accesibilidad en la web">Playwright y axe</span></div>
+    <p class="listo"><b>Listo cuando:</b> Cada función está en la web y en la app</p>
+  </li><li class="fase">
+    <div class="fase-id">F6</div>
+    <h3>Publicar y crecer</h3>
+    <p class="para">Las tiendas, lo que la app agrega y la operación con más clientes</p>
+    <div class="fichas"><span class="mini tono-ambar" title="App Android e iPhone: Avisos aunque la app esté cerrada">Notificaciones</span><span class="mini tono-ambar" title="App Android e iPhone: Facturas de compra con una foto">Fotos</span><span class="mini tono-ambar" title="App Android e iPhone: Corregir sin esperar a la tienda">EAS Update</span><span class="mini tono-azul" title="Servidor: Sigue un pedido de punta a punta">OpenTelemetry</span><span class="mini tono-gris" title="Servicios de afuera: Donde se publica la app">Google Play y App Store</span><span class="mini tono-gris" title="Taller: Encuentra código que nadie usa">Knip</span></div>
+    <p class="listo"><b>Listo cuando:</b> La app está publicada en Google Play y en App Store</p>
+  </li></ol>
+</section>
+
+<section aria-labelledby="t-decisiones">
+  <span class="etiqueta-seccion">Lo que falta decidir</span>
+  <h2 id="t-decisiones">Decisiones abiertas que tocan el stack</h2>
+  <ul class="decisiones"><li><span class="did">P1</span><div><b>Cómo se emite el comprobante electrónico</b><p>Motor propio que firma con el certificado del negocio y envía directo a SUNAT; un OSE de respaldo. Antes, consultar al contador</p></div></li><li><span class="did">P2</span><div><b>Recuperación al minuto (unos US$ 130 al mes) o la copia diaria</b><p>Abierta</p></div></li><li><span class="did">P3</span><div><b>WhatsApp: pagar envíos por la API o solo el enlace</b><p>Abierta. Ver T12</p></div></li><li><span class="did">P5</span><div><b>Presupuesto de las tiendas y cuentas a nombre de la empresa</b><p>Pedir el D-U-N-S apenas se decida construir: tarda hasta 30 días</p></div></li><li><span class="did">P6</span><div><b>PowerSync en su nube o en un servidor propio</b><p>Abierta. Ver T2</p></div></li><li><span class="did">D4</span><div><b>Cuándo entra Storybook</b><p>F4, con el primer componente</p></div></li><li><span class="did">D5</span><div><b>Drizzle 0.45 estable o 1.0</b><p>Decidir en F2, según el estado de la 1.0</p></div></li></ul>
+</section>
+
+<section aria-labelledby="t-tabla">
+  <span class="etiqueta-seccion">La lista completa</span>
+  <h2 id="t-tabla">Todas las herramientas</h2>
+  <div class="desliza"><table class="tabla"><thead><tr><th>Parte</th><th>Herramienta</th><th>Versión</th><th>Para qué</th><th>Fase</th><th>Pendiente</th></tr></thead><tbody><tr><td>App Android e iPhone</td><td><b>Expo</b></td><td class="mono">58.1.0</td><td>Una sola app para Android e iPhone, con React Native 0.88.1</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>Expo Router</b></td><td class="mono"></td><td>Navegar entre pantallas</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>React Native Reusables y Uniwind</b></td><td class="mono">Uniwind 1.14.0</td><td>Los mismos componentes y colores que la web</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>FlashList</b></td><td class="mono"></td><td>Listas largas y fluidas</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>SQLite nativo</b></td><td class="mono"></td><td>La base dentro del teléfono: vende sin red</td><td class="mono">F3</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>Cámara</b></td><td class="mono"></td><td>Escanear códigos de barras</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>Impresión Bluetooth</b></td><td class="mono"></td><td>Tiqueteras; en iPhone, solo BLE o MFi</td><td class="mono">F4</td><td class="mono">T3</td></tr><tr><td>App Android e iPhone</td><td><b>Huella o Face ID</b></td><td class="mono"></td><td>Entrar y cambiar de vendedor</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>PDF y compartir</b></td><td class="mono"></td><td>El comprobante por WhatsApp, con el archivo</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>Notificaciones</b></td><td class="mono"></td><td>Avisos aunque la app esté cerrada</td><td class="mono">F6</td><td class="mono"></td></tr><tr><td>App Android e iPhone</td><td><b>Fotos</b></td><td class="mono"></td><td>Facturas de compra con una foto</td><td class="mono">F6</td><td class="mono">T11</td></tr><tr><td>App Android e iPhone</td><td><b>EAS Update</b></td><td class="mono"></td><td>Corregir sin esperar a la tienda</td><td class="mono">F6</td><td class="mono"></td></tr><tr><td>Web de la oficina</td><td><b>React 19 con Vite</b></td><td class="mono"></td><td>La web, rápida de armar</td><td class="mono">F5</td><td class="mono"></td></tr><tr><td>Web de la oficina</td><td><b>TanStack Router</b></td><td class="mono"></td><td>Las direcciones de cada pantalla, con tipos</td><td class="mono">F5</td><td class="mono"></td></tr><tr><td>Web de la oficina</td><td><b>TanStack Table</b></td><td class="mono">9.3.1</td><td>Tablas con filtros y acciones en lote</td><td class="mono">F5</td><td class="mono"></td></tr><tr><td>Web de la oficina</td><td><b>TanStack Virtual</b></td><td class="mono"></td><td>Miles de filas sin trabarse</td><td class="mono">F5</td><td class="mono"></td></tr><tr><td>Web de la oficina</td><td><b>shadcn/ui con Tailwind 4</b></td><td class="mono">Tailwind 4.3.5</td><td>Botones, formularios y diálogos con la marca</td><td class="mono">F5</td><td class="mono"></td></tr><tr><td>Web de la oficina</td><td><b>Cloudflare</b></td><td class="mono"></td><td>Entrega la web por un enlace</td><td class="mono">F5</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>Zod</b></td><td class="mono">4.6.7</td><td>La forma correcta de cada dato</td><td class="mono">F1</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>dinero.js</b></td><td class="mono">2.0.2</td><td>Cuentas de dinero sin perder céntimos (modo bigint)</td><td class="mono">F1</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>Reglas del negocio</b></td><td class="mono"></td><td>Precios, IGV, stock por talla y color, ventas</td><td class="mono">F1</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>Catálogo de textos</b></td><td class="mono"></td><td>Las palabras de la app y la web, por clave</td><td class="mono">F1</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>Tokens de diseño con Terrazzo</b></td><td class="mono">2.11.0</td><td>Colores y medidas en una sola fuente (formato DTCG)</td><td class="mono">F1</td><td class="mono">T5</td></tr><tr><td>Núcleo compartido</td><td><b>tailwind-variants</b></td><td class="mono">4.1.0</td><td>Las variantes de cada componente, iguales en web y app</td><td class="mono">F1</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>Drizzle ORM</b></td><td class="mono">0.45.4</td><td>Consultas a SQLite en el teléfono y a PostgreSQL</td><td class="mono">F2</td><td class="mono">D5</td></tr><tr><td>Núcleo compartido</td><td><b>Cliente de Hono</b></td><td class="mono"></td><td>Habla con el servidor con tipos</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>TanStack Query</b></td><td class="mono"></td><td>Pide datos al servidor y los recuerda</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>Núcleo compartido</td><td><b>React Hook Form</b></td><td class="mono"></td><td>Formularios</td><td class="mono">F4</td><td class="mono">T4</td></tr><tr><td>Núcleo compartido</td><td><b>Zustand</b></td><td class="mono"></td><td>Lo que vive solo en la pantalla, como el carrito</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>Sincronización</td><td><b>PowerSync, el servicio</b></td><td class="mono"></td><td>Reparte los cambios; en su nube de São Paulo o propio en Docker</td><td class="mono">F3</td><td class="mono">P6 T2</td></tr><tr><td>Sincronización</td><td><b>Sync Streams</b></td><td class="mono"></td><td>Qué datos baja cada teléfono: el filtro que aísla a cada negocio</td><td class="mono">F3</td><td class="mono"></td></tr><tr><td>Sincronización</td><td><b>SDK de React Native</b></td><td class="mono">2.4.1</td><td>El cliente dentro de la app</td><td class="mono">F3</td><td class="mono"></td></tr><tr><td>Sincronización</td><td><b>SDK web</b></td><td class="mono">2.7.0</td><td>El cliente dentro de la web</td><td class="mono">F3</td><td class="mono"></td></tr><tr><td>Servidor</td><td><b>Node.js</b></td><td class="mono">24</td><td>Corre el servidor</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servidor</td><td><b>Hono</b></td><td class="mono">4.13.23</td><td>Las rutas de la API</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servidor</td><td><b>OpenAPI con Zod y Scalar</b></td><td class="mono">@hono/zod-openapi 1.6.3</td><td>Documenta la API sin escribirla dos veces</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servidor</td><td><b>Better Auth</b></td><td class="mono">1.7.29</td><td>Cuentas, negocios, segundo paso, Google y Apple</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servidor</td><td><b>pg-boss</b></td><td class="mono"></td><td>Trabajos en cola: SUNAT, WhatsApp, avisos</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servidor</td><td><b>Fly.io</b></td><td class="mono"></td><td>Donde vive el servidor, en São Paulo</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servidor</td><td><b>OpenTelemetry</b></td><td class="mono"></td><td>Sigue un pedido de punta a punta</td><td class="mono">F6</td><td class="mono"></td></tr><tr><td>Base de datos</td><td><b>PostgreSQL 17 en Supabase Pro</b></td><td class="mono"></td><td>La base, en São Paulo. Supabase no ofrece la 18</td><td class="mono">F2</td><td class="mono">P2</td></tr><tr><td>Base de datos</td><td><b>Seguridad por fila</b></td><td class="mono"></td><td>Un negocio nunca ve datos de otro</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Base de datos</td><td><b>Migraciones con drizzle-kit</b></td><td class="mono"></td><td>Cada cambio de la base, con historial; a mano lo que no genera</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Base de datos</td><td><b>Squawk</b></td><td class="mono"></td><td>Revisa que una migración no trabe la base</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Base de datos</td><td><b>tbls</b></td><td class="mono"></td><td>Documenta las tablas solo</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servicios de afuera</td><td><b>SUNAT</b></td><td class="mono"></td><td>Recibe boletas y facturas firmadas con el certificado del negocio</td><td class="mono">F2</td><td class="mono">P1 T1</td></tr><tr><td>Servicios de afuera</td><td><b>Un OSE de respaldo</b></td><td class="mono"></td><td>Valida el comprobante si se elige ese camino</td><td class="mono">F2</td><td class="mono">P1</td></tr><tr><td>Servicios de afuera</td><td><b>Sentry</b></td><td class="mono"></td><td>Avisa cuando algo falla en la app, la web o el servidor</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Servicios de afuera</td><td><b>EAS Build y Submit</b></td><td class="mono"></td><td>Compila la app sin comprar una Mac y la sube a las tiendas</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>Servicios de afuera</td><td><b>Google Play y App Store</b></td><td class="mono"></td><td>Donde se publica la app</td><td class="mono">F6</td><td class="mono">P5</td></tr><tr><td>Servicios de afuera</td><td><b>WhatsApp</b></td><td class="mono"></td><td>Enviar el comprobante y recordatorios</td><td class="mono">F4</td><td class="mono">P3 T12</td></tr><tr><td>Taller</td><td><b>TypeScript</b></td><td class="mono">7.0.2</td><td>El lenguaje de todo; revisa tipos 10 veces más rápido</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>pnpm</b></td><td class="mono">12.23.0</td><td>Instala paquetes y espera 7 días ante versiones nuevas</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Turborepo</b></td><td class="mono">2.11.13</td><td>Corre solo lo que cambió</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Biome</b></td><td class="mono">2.6.9</td><td>Formato, estilo y revisiones automáticas</td><td class="mono">F0</td><td class="mono">T8</td></tr><tr><td>Taller</td><td><b>Vitest</b></td><td class="mono">5.1.2</td><td>Pruebas del núcleo, el servidor y la web</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>GitHub Actions</b></td><td class="mono"></td><td>Revisa cada cambio y despliega</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Dependabot o Renovate</b></td><td class="mono"></td><td>Propone actualizaciones, con la misma espera</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Docker</b></td><td class="mono"></td><td>El servidor empaquetado, igual en todas partes</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>design-taste-frontend (skill)</b></td><td class="mono">taste-skill 2.5.1</td><td>Cómo se ven y se mueven las pantallas de la app y la web: colores de la marca, letras Geist y Geist Mono, y modo oscuro. Aprobada en D9 y D10</td><td class="mono">F0</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Testcontainers y PGlite</b></td><td class="mono"></td><td>Pruebas con PostgreSQL de verdad y en memoria</td><td class="mono">F2</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>jest-expo</b></td><td class="mono"></td><td>Pruebas de los componentes de la app</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Maestro</b></td><td class="mono"></td><td>Flujos completos en el teléfono</td><td class="mono">F4</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Storybook</b></td><td class="mono">11.0.0</td><td>Catálogo visual de los componentes</td><td class="mono">F4</td><td class="mono">D4 T9</td></tr><tr><td>Taller</td><td><b>Playwright y axe</b></td><td class="mono">Playwright 1.65.2</td><td>Flujos completos y accesibilidad en la web</td><td class="mono">F5</td><td class="mono"></td></tr><tr><td>Taller</td><td><b>Knip</b></td><td class="mono"></td><td>Encuentra código que nadie usa</td><td class="mono">F6</td><td class="mono"></td></tr></tbody></table></div>
+</section>
+<p class="pie">Se vuelve a generar escribiendo «Consultar stack». Los datos viven en <code>arquitectura/consultas/stack.json</code> y salen de <code>arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4</code>, <code>arquitectura/research_notes/mapa-del-stack-2026-12-01.html</code>, <code>arquitectura/research_notes/comprobante-electronico-2026-12-02.md</code>, <code>arquitectura/research_notes/prueba-de-diseno-2026-12-02.md</code>. Esas notas de investigación están en la rama <code>claude/brave-bohr-bha9ff</code> hasta que entren a <code>main</code>. Lo que debe tener la computadora sale de <code>herramientas/equipo.json</code> y <code>package.json</code>.</p>
+</main>
+<script>
+const enlaces = [{"de":"compartido","a":"app","texto":"El mismo núcleo: reglas, dinero, textos y componentes","punteado":true},{"de":"compartido","a":"web","texto":"El mismo núcleo en la web","punteado":true},{"de":"app","a":"sync","texto":"Baja los datos de su negocio a SQLite, también tras días sin red"},{"de":"app","a":"servidor","texto":"Sube lo que se vendió sin red y entra con su cuenta"},{"de":"web","a":"servidor","texto":"Pide y guarda datos por la API, con tipos"},{"de":"web","a":"sync","texto":"La misma copia local en la web"},{"de":"sync","a":"base","texto":"Lee cada cambio de la base y lo reparte"},{"de":"servidor","a":"base","texto":"Escribe con seguridad por fila: cada negocio ve solo lo suyo"},{"de":"servidor","a":"externos","texto":"Comprobantes a SUNAT, avisos y errores"}];
+const caja = document.querySelector('.plano-caja');
+const svg = document.querySelector('.flechas');
+const NS = 'http://www.w3.org/2000/svg';
+function rect(id) {
+  const r = document.getElementById('zona-' + id).getBoundingClientRect();
+  const c = caja.getBoundingClientRect();
+  return { l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top };
+}
+function camino(a, b, i) {
+  const desliz = (i % 3 - 1) * 14;
+  const sx = Math.max(a.l, b.l), ex = Math.min(a.r, b.r);
+  const sy = Math.max(a.t, b.t), ey = Math.min(a.b, b.b);
+  if (ex - sx > 40) {
+    const x = (sx + ex) / 2 + desliz;
+    const arriba = a.b <= b.t;
+    const y1 = arriba ? a.b : a.t, y2 = arriba ? b.t : b.b;
+    return { d: 'M' + x + ' ' + y1 + ' L' + x + ' ' + y2, m: [x, (y1 + y2) / 2] };
+  }
+  if (ey - sy > 40) {
+    const y = (sy + ey) / 2 + desliz;
+    const izq = a.r <= b.l;
+    const x1 = izq ? a.r : a.l, x2 = izq ? b.l : b.r;
+    return { d: 'M' + x1 + ' ' + y + ' L' + x2 + ' ' + y, m: [(x1 + x2) / 2, y] };
+  }
+  const arriba = a.b <= b.t;
+  const sup = arriba ? a : b, inf = arriba ? b : a;
+  const y = (sup.b + inf.t) / 2 + desliz * 1.3;
+  const derecha = (inf.l + inf.r) / 2 > (sup.l + sup.r) / 2;
+  const x1 = derecha ? sup.r - 28 : sup.l + 28;
+  const x2 = (inf.l + inf.r) / 2 + (derecha ? -22 : 22) + desliz;
+  const ya = arriba ? a.b : a.t, yb = arriba ? b.t : b.b;
+  const xa = arriba ? x1 : x2, xb = arriba ? x2 : x1;
+  return { d: 'M' + xa + ' ' + ya + ' L' + xa + ' ' + y + ' L' + xb + ' ' + y + ' L' + xb + ' ' + yb, m: [(x1 + x2) / 2, y] };
+}
+function dibujar() {
+  svg.innerHTML = '<defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>';
+  if (getComputedStyle(svg).display === 'none') return;
+  enlaces.forEach((e, i) => {
+    const c = camino(rect(e.de), rect(e.a), i);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', c.d);
+    if (e.punteado) p.setAttribute('class', 'punteada'); else p.setAttribute('marker-end', 'url(#punta)');
+    svg.appendChild(p);
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'nodo');
+    g.innerHTML = '<circle r="11" cx="' + c.m[0] + '" cy="' + c.m[1] + '"></circle><text x="' + c.m[0] + '" y="' + c.m[1] + '">' + (i + 1) + '</text>';
+    svg.appendChild(g);
+  });
+}
+new ResizeObserver(dibujar).observe(caja);
+document.fonts && document.fonts.ready.then(dibujar);
+document.querySelectorAll('[data-hasta]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-hasta]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  const hasta = b.dataset.hasta === 'todo' ? Infinity : Number(b.dataset.hasta);
+  document.querySelectorAll('.herr').forEach((h) => h.classList.toggle('apagada', Number(h.dataset.orden) > hasta));
+}));
+</script>
+</body>
+</html>

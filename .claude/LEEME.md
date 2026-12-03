@@ -13,7 +13,9 @@ aprueba»).
 | `hooks/pared-reglas.mjs` | Lo que la pared niega, pregunta o deja pasar, y el camino correcto que le dice a la sesión. |
 | `hooks/leer-orden.mjs` | Cómo lee la pared una orden de la terminal, sin ejecutarla. |
 | `hooks/rea.json` | Las herramientas de REA que la pared pregunta, copiadas de la versión que arranca `../.mcp.json`. |
-| `skills/` | Las habilidades del proyecto: `estudiar-funcion` (cómo resuelve otro sistema una función) y `estudiar-estetica` (cómo logra una página su estética y sus animaciones). |
+| `skills/` | Las habilidades del proyecto: las del set de desarrollo (abajo), `estudiar-funcion` (cómo resuelve otro sistema una función), `estudiar-estetica` (cómo logra una página su estética y sus animaciones), y `consultar-skills` y `consultar-stack`, que arman las dos páginas de consulta. |
+| `agents/` | Los ocho subagentes del set de desarrollo (abajo). |
+| `rules/` | Las tres reglas por carpeta del set de desarrollo (abajo). |
 
 Fuera de esta carpeta, `../.mcp.json` registra los servidores que arranca cada
 sesión. Hoy es uno: REA, con versión fija.
@@ -21,6 +23,83 @@ sesión. Hoy es uno: REA, con versión fija.
 Las pruebas están en `sistema/herramientas/pared.test.mjs` y
 `sistema/herramientas/pared-orden.test.mjs`, y corren con `npm run verificar`.
 El porqué está en la decisión 1 de `arquitectura/propuestas/desarrollo-aumentado.md`.
+
+## El set de desarrollo
+
+Activo desde el 3-dic-2026, con F0, los cimientos del monorepo nuevo (decisión
+D3). **Vale solo para el monorepo nuevo:** `aplicaciones/`, `paquetes/` y
+`modulos/` en la raíz. En `sistema/` mandan sus propias reglas. Así lo dice la
+descripción de cada pieza, para que una sesión que trabaja en `sistema/` no lo
+cargue.
+
+Antes de usarlo, la computadora tiene que pasar `pnpm preparar`
+(`herramientas/LEEME.md`). La versión con todo el detalle, en tarjetas y con lo
+que se superpone, la arma «Consultar Skills» (`arquitectura/consultas/skills.html`).
+
+### Las skills
+
+| Skill | Para qué |
+|---|---|
+| `sistema-de-diseno` | Un componente, un diseño, en la web y la app a la vez; tokens y tema del negocio |
+| `pantalla` | Armar una pantalla solo con el catálogo, los cuatro patrones y los cuatro estados |
+| `design-taste-frontend` | Cómo se ven y se mueven las pantallas: armado, piezas, letras Geist y Geist Mono, sombras, movimiento y modo oscuro, con los colores de la marca. De terceros (taste-skill 2.5.1, licencia MIT), traducida: su origen y lo que se cambió están en su `ORIGEN.md` |
+| `personalizacion` | Volver dato lo que varía, en la capa correcta, y lo que no se vuelve configurable |
+| `base-de-datos` | Tablas, migraciones, políticas e índices, y cómo afectan a la sincronización |
+| `modulo` | La forma de un módulo, su puerta, su registro y quién hace cumplir sus fronteras |
+| `ruta-de-api` | Una ruta de Hono con permiso, negocio activo, transacción, `op_id` y errores claros |
+| `sin-conexion` | Qué baja al teléfono, cómo sube lo hecho sin red y cómo se prueba |
+| `dinero-y-leyes` | Importes con dinero.js y leyes como datos con fecha |
+| `textos` | Cómo habla el sistema y el catálogo de textos por capas |
+| `revision-adversaria` | La revisión de cuatro ángulos con verificador, para cambios de riesgo |
+
+Si una skill de terceros choca con las bases o con una skill propia, manda la
+propia. `frontend-design` y `refactoring-ui` no se usan para dar estética:
+perdieron la prueba a ciegas.
+
+### Los subagentes
+
+| Subagente | Cuándo |
+|---|---|
+| `arquitecto` | Antes de una función que toca dos módulos o más. Solo lee y devuelve un plan |
+| `revisor-de-pantallas` | Al terminar una pantalla o cambiar un componente |
+| `revisor-de-base` | Con toda migración nueva |
+| `revisor-estados-imposibles` | En la revisión adversaria |
+| `revisor-reglas-del-proyecto` | En la revisión adversaria; también caza valores fijos |
+| `revisor-privacidad` | En la revisión adversaria: fugas entre negocios y de datos personales |
+| `revisor-concurrencia` | En la revisión adversaria, con un PostgreSQL de verdad |
+| `verificador` | Al final de la revisión adversaria: descarta lo que no se reproduce |
+
+Los revisores trabajan en su propia copia (`isolation: worktree`) y demuestran
+cada hallazgo con una prueba que falla.
+
+### Las reglas por carpeta
+
+Se cargan solas cuando una sesión toca su carpeta.
+
+| Regla | Se carga al tocar | Qué recuerda |
+|---|---|---|
+| `rules/pantallas.md` | `aplicaciones/web/`, `aplicaciones/movil/`, `paquetes/ui-*/`, `paquetes/tokens/` | Catálogo de componentes, `sistema-de-diseno`, `textos` y `revisor-de-pantallas` |
+| `rules/base-de-datos.md` | `paquetes/base/`, la base de cada módulo, sus migraciones y streams | `base-de-datos`, `sin-conexion` y `revisor-de-base`; una migración aceptada no se edita |
+| `rules/servidor.md` | `aplicaciones/servidor/`, el servidor y los contratos de cada módulo | `ruta-de-api`, contratos con versión, `dinero-y-leyes` y `sin-conexion` |
+
+### Lo que todavía falta del set
+
+- **Medir cada skill** con `skill-creator`: al menos tres casos con y sin la
+  skill, antes de confiar en ella.
+- **Comprobar con `/memory`** que cada regla carga al tocar su carpeta. El
+  formato de `paths` tuvo fallas silenciosas en algunas versiones de Claude Code.
+- **Las revisiones automáticas** que hacen cumplir las reglas de verdad (Biome
+  con elementos e importaciones prohibidas, complementos GritQL para valores
+  fijos, prueba de paridad entre la web y la app, dependency-cruiser, tbls y
+  Squawk). Se suman a `pnpm verificar` a medida que nace cada paquete.
+- **Tres ganchos propuestos**, que cambian `settings.json` y por eso esperan
+  aprobación: `biome check --write` después de editar, negar cambios a una
+  migración sellada y pedir `pnpm verificar` al terminar.
+- **`grill-me` (D7)**: traducirla y sumarla, si se aprueba.
+
+Las notas de investigación que citan las skills (`arquitectura/research_notes/`
+y `bench/`) están en la rama `claude/brave-bohr-bha9ff` hasta que entren a
+`main` en su propia solicitud.
 
 ## Lo que la pared niega
 

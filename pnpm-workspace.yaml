@@ -1,0 +1,26 @@
+# El monorepo de Coddvisor (F0). Lo que va en cada carpeta está en su LEEME.md.
+# sistema/ no es parte de este monorepo: sigue con npm y sus propias reglas
+# hasta que lo nuevo lo reemplace.
+packages:
+  - "aplicaciones/*"
+  - "paquetes/*"
+  - "paquetes/paises/*"
+  - "modulos/*"
+
+# Una sola versión de cada herramienta para todo el monorepo. Un paquete la
+# pide con "catalog:" y nunca escribe su propio número.
+catalog:
+  "@biomejs/biome": 2.6.9
+  turbo: 2.11.13
+  typescript: 7.0.2
+  vitest: 5.1.2
+
+# Una versión recién publicada espera siete días (10080 minutos) antes de poder
+# entrar: da tiempo a que se descubra un paquete envenenado antes de que llegue aquí.
+minimumReleaseAge: 10080
+
+# Se niega a instalar con un Node o un pnpm que no sea el de package.json.
+engineStrict: true
+
+# Las versiones se guardan exactas, sin ^ ni ~.
+saveExact: true

@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultar Skills: las skills de Coddvisor</title>
+<meta name="description" content="Todas las skills del repositorio y las candidatas de terceros, con lo que hace cada una.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Copiado de marca/colores.css al generar la página. */
+/* Coddvisor · colores de marca
+   Fuente única: el sitio, el sistema y la guía de marca leen los colores de aquí.
+   Si un color cambia, se cambia en este archivo y en ningún otro lugar.
+   El contraste de cada pareja texto/fondo está medido en la guía de marca. */
+
+:root {
+  /* Marca: los cuatro colores */
+  --cobalto: #0B1841;        /* tinta, fondos oscuros, gato sobre claro */
+  --ambar: #FF8F1F;          /* gato sobre oscuro, botón principal, punto de la i */
+  --azul-real: #1554E0;      /* enlaces, palabras resaltadas, botón secundario (sobre claro) */
+  --celeste: #2CB7F5;        /* gráficos, etiquetas y enlaces sobre oscuro */
+
+  /* Derivados: para los casos en que el color de marca no se lee */
+  --ambar-tostado: #B05008;  /* texto ámbar sobre fondo claro */
+  --celeste-oscuro: #0A86C7; /* gráficos y trazos celestes sobre fondo claro */
+  --hielo: #E3F5FE;          /* fondo de etiquetas y del botón secundario */
+  --celeste-claro: #BFE8FC;  /* solo en la franja de marca; no lleva texto encima */
+  --ambar-claro: #FFD3A1;    /* solo en la franja de marca; no lleva texto encima */
+
+  /* Neutros */
+  --tinta: #0B1841;
+  --texto-2: #3A476B;
+  --texto-3: #5B6785;
+  --borde-fuerte: #A7B0C6;
+  --borde: #D9DFEC;
+  --superficie: #EEF1F7;
+  --fondo: #F7F9FC;
+  --tarjeta: #FFFFFF;
+  --blanco: #FFFFFF;         /* blanco fijo: no cambia en el modo oscuro */
+
+  /* Estados: nunca dependen solo del color; siempre llevan ícono y texto */
+  --correcto: #0B6B41;  --correcto-fondo: #DDF3E8;
+  --aviso: #5C4300;     --aviso-fondo: #FFF1C2;
+  --error: #C4203F;     --error-fondo: #FDE8EC;
+
+  /* Papeles: lo que la interfaz pide por nombre */
+  --enlace: var(--azul-real);
+  --resalte: var(--azul-real);
+  --boton: var(--ambar);            --boton-texto: var(--cobalto);
+  --boton-2: var(--hielo);          --boton-2-texto: var(--azul-real);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  /* El código QR: oscuro sobre claro también en el modo oscuro, porque las apps
+     de códigos leen mal un QR al revés. Por eso estos dos no cambian abajo. */
+  --qr: var(--cobalto);             --qr-fondo: var(--blanco);
+  color-scheme: light;
+}
+
+/* Modo oscuro: mismas reglas, otros valores. Sobre oscuro los enlaces van en celeste.
+   data-tema="oscuro" sirve en la página entera o en un bloque suelto (una franja cobalto
+   dentro de una página clara): dentro de ese bloque los papeles toman los valores oscuros.
+   Los dos bloques de abajo deben quedar idénticos. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --hielo: #14245E; --boton-2: var(--hielo);
+    --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+    --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+    --error: #FF9CAE;    --error-fondo: #3A1220;
+    --enlace: var(--celeste); --resalte: var(--celeste);
+    --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    color-scheme: dark;
+  }
+}
+[data-tema="oscuro"] {
+  --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
+  --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+  --hielo: #14245E; --boton-2: var(--hielo);
+  --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
+  --aviso: #FFE08A;    --aviso-fondo: #2A2410;
+  --error: #FF9CAE;    --error-fondo: #3A1220;
+  --enlace: var(--celeste); --resalte: var(--celeste);
+  --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+  color-scheme: dark;
+}
+
+</style>
+<style>
+:root {
+  --fuente: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgb(11 24 65 / 6%), 0 4px 16px rgb(11 24 65 / 6%);
+  --ambar-texto: var(--ambar-tostado);
+  --linea: var(--borde-fuerte);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) { --ambar-texto: var(--ambar); }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 16px/1.55 var(--fuente); }
+a { color: var(--enlace); }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+.envoltura { max-width: 1180px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+section { padding: 36px 0 8px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); margin-bottom: 6px; }
+h3 { font-size: 1.02rem; }
+.lead { color: var(--texto-2); margin: 0 0 20px; max-width: 74ch; }
+.etiqueta-seccion { font: 700 .72rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--resalte); margin-bottom: 10px; display: block; }
+
+.franja { background: var(--cobalto); color: var(--blanco); padding: 40px 0 34px; position: relative; overflow: hidden; }
+.franja::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(90deg, var(--cobalto) 0 14%, var(--azul-real) 14% 28%, var(--celeste-oscuro) 28% 42%, var(--celeste) 42% 57%, var(--hielo) 57% 71%, var(--ambar-tostado) 71% 85%, var(--ambar) 85%); }
+.marca { font: 700 .78rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.marca b { color: var(--ambar); }
+.franja h1 { font-size: clamp(1.9rem, 5.5vw, 3.1rem); margin: 12px 0 10px; }
+.franja p { margin: 0; max-width: 70ch; color: rgb(255 255 255 / 86%); font-size: 1.05rem; }
+.franja .fecha { margin-top: 14px; font: 400 .82rem var(--mono); color: rgb(255 255 255 / 70%); }
+
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px 16px; box-shadow: var(--sombra); }
+.cifra .n { font: 700 2rem/1 var(--fuente); display: block; }
+.cifra .t { color: var(--texto-2); font-size: .9rem; display: block; margin-top: 6px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 600 .78rem/1.2 var(--fuente); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto-2); white-space: nowrap; }
+button.chip { cursor: pointer; }
+button.chip[aria-pressed="true"] { background: var(--cobalto); border-color: var(--cobalto); color: var(--blanco); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) button.chip[aria-pressed="true"] { background: var(--azul-real); border-color: var(--azul-real); } }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+.filtros .rotulo { font: 700 .72rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--texto-3); margin-right: 4px; }
+.buscar { font: 400 1rem var(--fuente); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--borde-fuerte); background: var(--tarjeta); color: var(--tinta); width: min(420px, 100%); }
+.buscar:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--celeste); outline-offset: 2px; }
+
+table.tabla { width: 100%; border-collapse: collapse; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; font-size: .93rem; }
+.tabla th, .tabla td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.tabla th { font: 700 .72rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); background: var(--superficie); }
+.tabla tr:last-child td { border-bottom: 0; }
+.desliza { overflow-x: auto; }
+.pie { color: var(--texto-3); font-size: .85rem; padding: 34px 0 48px; }
+.oculto { display: none !important; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+.est { display: inline-block; font: 700 .7rem/1.2 var(--mono); letter-spacing: .03em; padding: 3px 7px; border-radius: 6px; white-space: nowrap; background: var(--superficie); color: var(--tinta); border: 1px solid var(--borde); }
+.est-activa { --c: var(--correcto); --cf: var(--correcto-fondo); }
+.est-propuesta { --c: var(--resalte); --cf: var(--hielo); }
+.est-usar { --c: var(--correcto); --cf: var(--tarjeta); }
+.est-usar-traducida { --c: var(--ambar-texto); --cf: var(--tarjeta); }
+.est-adaptar { --c: var(--aviso); --cf: var(--aviso-fondo); }
+.est-referencia { --c: var(--texto-3); --cf: var(--superficie); }
+.est-no-usar { --c: var(--error); --cf: var(--error-fondo); }
+.est-en-prueba { --c: var(--resalte); --cf: var(--tarjeta); border-style: dashed; }
+.est[class*="est-"] { color: var(--c); background: var(--cf); border-color: var(--c); }
+.antes { background: var(--hielo); border: 1px solid var(--borde); border-radius: var(--radio); padding: 18px 22px; }
+.antes h2 { font-size: 1.25rem; }
+.antes ol { margin: 10px 0 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.mapa { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 980px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); font-size: .82rem; }
+.mapa th, .mapa td { padding: 8px; border-bottom: 1px solid var(--borde); border-right: 1px solid var(--borde); vertical-align: top; text-align: left; }
+.mapa tr > *:last-child { border-right: 0; }
+.mapa tbody tr:last-child > * { border-bottom: 0; }
+.mapa thead th { background: var(--superficie); position: sticky; top: 0; }
+.mapa tbody th { width: 170px; background: var(--superficie); }
+.mapa tbody th b { display: block; font-size: .86rem; }
+.cuantas { display: block; color: var(--texto-3); font: 400 .74rem var(--mono); margin-top: 3px; }
+.pil { display: inline-block; white-space: nowrap; margin: 2px 3px 2px 0; padding: 2px 7px; border-radius: 999px; font: 600 .74rem/1.4 var(--mono); text-decoration: none; color: var(--c); background: var(--cf); border: 1px solid var(--c); }
+.pil:hover { text-decoration: underline; }
+.cat { padding: 22px 0 4px; }
+.cat-t { font-size: 1.15rem; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.cat-t span { font: 400 .9rem var(--fuente); color: var(--texto-2); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-left: 5px solid var(--c, var(--borde)); border-radius: var(--radio); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 16px; transition: box-shadow .3s; }
+.est-borde-activa { --c: var(--correcto); } .est-borde-propuesta { --c: var(--resalte); } .est-borde-usar { --c: var(--correcto); }
+.est-borde-usar-traducida { --c: var(--ambar-texto); } .est-borde-adaptar { --c: var(--aviso); } .est-borde-referencia { --c: var(--borde-fuerte); } .est-borde-no-usar { --c: var(--error); } .est-borde-en-prueba { --c: var(--resalte); }
+.tarjeta:target, .tarjeta.brilla { box-shadow: 0 0 0 3px var(--celeste); }
+.arriba { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.arriba h3 code { font-size: .92rem; font-weight: 700; word-break: break-word; }
+.fuente { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; }
+.origen { font-weight: 600; }
+.meta, .arch { color: var(--texto-3); font: 400 .72rem var(--mono); word-break: break-all; }
+.breve { margin: 0; font-size: .92rem; }
+.nota { margin: 0; font-size: .84rem; color: var(--texto-2); }
+.ganchos { margin: 0; font-size: .8rem; color: var(--aviso); background: var(--aviso-fondo); padding: 5px 8px; border-radius: 8px; }
+.pie-t { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--borde); font-size: .8rem; }
+.fase { font: 700 .7rem/1 var(--mono); background: var(--hielo); color: var(--resalte); padding: 4px 6px; border-radius: 5px; }
+.sup { color: var(--texto-2); }
+.sup a { font-family: var(--mono); font-size: .76rem; margin-right: 4px; }
+.sup.nada { color: var(--texto-3); }
+.rev { margin: 0; font-size: .72rem; color: var(--texto-3); }
+.chip .n { font: 400 .72rem var(--mono); opacity: .8; }
+.sin-res { color: var(--texto-2); }
+</style>
+</head>
+<body>
+<header class="franja"><div class="envoltura">
+  <div class="marca">Codd<b>v</b>isor</div>
+  <h1>Consultar Skills</h1>
+  <p>Todas las skills y subagentes del repositorio y las candidatas de terceros: para qué sirve cada una y con cuáles se superpone. Sirve para decidir si una skill nueva se agrega sin más o si reemplaza a otra.</p>
+  <div class="fecha">Generado el 3-dic-2026  |  Fuente: catalogo-skills.json (3-dic-2026) y los SKILL.md del repositorio</div>
+</div></header>
+<main class="envoltura">
+<section>
+  <div class="cifras">
+    <div class="cifra"><span class="n">15</span><span class="t">skills activas en <code>.claude/skills/</code></span></div>
+    <div class="cifra"><span class="n">8</span><span class="t">subagentes en <code>.claude/agents/</code></span></div>
+    <div class="cifra"><span class="n">3</span><span class="t">reglas por carpeta en <code>.claude/rules/</code></span></div>
+    <div class="cifra"><span class="n">69</span><span class="t">candidatas de terceros revisadas</span></div>
+    <div class="cifra"><span class="n">47</span><span class="t">de terceros entrarían (usar, traducir o adaptar)</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="t-antes">
+  <div class="antes">
+    <h2 id="t-antes">Antes de agregar una skill</h2>
+    <ol>
+      <li><b>¿Hace algo que ninguna hace?</b> Búsquela abajo por lo que hace, no por su nombre.</li>
+      <li><b>¿En qué fila del mapa cae?</b> Si esa fila ya tiene varias que entran, probablemente se superpone.</li>
+      <li><b>¿Reemplaza a otra?</b> Si hace lo mismo mejor, la otra pasa a «solo referencia». Dos skills para lo mismo confunden cuál se activa.</li>
+      <li><b>¿Pasa la lista de revisión?</b> Repositorio del proveedor, versión fija, leer todos sus archivos, <code>skill-scanner</code>, contrastar con las bases y probar primero en local.</li>
+    </ol>
+  </div>
+</section>
+
+<section aria-labelledby="t-mapa">
+  <span class="etiqueta-seccion">El mapa</span>
+  <h2 id="t-mapa">Cada categoría, por estado</h2>
+  <p class="lead">Las columnas van de lo que ya está en uso a lo descartado. Una fila con muchas skills en las primeras columnas es una zona donde agregar otra probablemente sobra. Toque un nombre para ir a su ficha.</p>
+  <div class="desliza"><table class="mapa"><thead><tr><th scope="col">Categoría</th><th scope="col"><span class="est est-activa">Activa</span></th><th scope="col"><span class="est est-propuesta">Propuesta propia</span></th><th scope="col"><span class="est est-usar">Usar</span></th><th scope="col"><span class="est est-usar-traducida">Usar traducida</span></th><th scope="col"><span class="est est-adaptar">Adaptar</span></th><th scope="col"><span class="est est-en-prueba">En prueba</span></th><th scope="col"><span class="est est-referencia">Solo referencia</span></th><th scope="col"><span class="est est-no-usar">No usar</span></th></tr></thead><tbody><tr><th scope="row"><b>Método y decisiones</b><span class="cuantas">9 entrarían, 2 propias</span></th><td><a class="pil est-activa" href="#s-estudiar-funcion" title="Estudia cómo otro sistema resuelve una función de ingeniería para diseñar la versión de Coddvisor, mejorada.">estudiar-funcion</a><a class="pil est-activa" href="#s-arquitecto" title="Planifica una función que toca dos módulos o más, antes de escribir código.">arquitecto</a></td><td></td><td></td><td><a class="pil est-usar-traducida" href="#s-grill-me" title="Entrevista por rondas sobre un plan, con una respuesta recomendada por pregunta.">grill-me</a><a class="pil est-usar-traducida" href="#s-grilling" title="El método de entrevista que usa grill-me.">grilling</a><a class="pil est-usar-traducida" href="#s-ponytail" title="Reusar lo que existe y escribir el mínimo código que resuelve todo.">ponytail</a><a class="pil est-usar-traducida" href="#s-documentation-and-adrs" title="Registra decisiones y detecta documentos que ya no coinciden con el código.">documentation-and-adrs</a></td><td><a class="pil est-adaptar" href="#s-spec-driven-development" title="Especificar antes del código, por fases con revisión humana y una lista de suposiciones.">spec-driven-development</a><a class="pil est-adaptar" href="#s-planning-with-files" title="Plan, hallazgos y avances en tres archivos, para retomar tras compactar.">planning-with-files</a><a class="pil est-adaptar" href="#s-egm-review" title="Revisa un documento de diseño con revisores que no vieron la conversación.">egm-review</a></td><td></td><td><a class="pil est-referencia" href="#s-superpowers" title="Método completo: planes, pruebas primero, depurar y verificar antes de terminar.">superpowers</a><a class="pil est-referencia" href="#s-wshobson-agents" title="Cientos de subagentes y skills de calidad desigual.">wshobson-agents</a><a class="pil est-referencia" href="#s-spec-kit" title="Desarrollo guiado por especificación con su propia «constitución».">spec-kit</a><a class="pil est-referencia" href="#s-context-degradation" title="Diagnostica fallas de contexto: lo perdido a mitad, lo contradictorio.">context-degradation</a></td><td><a class="pil est-no-usar" href="#s-grill-with-docs" title="La entrevista más un glosario y decisiones en inglés.">grill-with-docs</a><a class="pil est-no-usar" href="#s-claude-mem" title="Memoria entre sesiones que graba todo lo que hace el asistente.">claude-mem</a></td></tr><tr><th scope="row"><b>Módulos y personalización</b><span class="cuantas">2 entrarían, 2 propias</span></th><td><a class="pil est-activa" href="#s-modulo" title="Crea un módulo de negocio o cambia sus fronteras y de qué módulos depende.">modulo</a><a class="pil est-activa" href="#s-personalizacion" title="Convierte en dato lo que varía por negocio, país, rubro, plan o fecha.">personalizacion</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row"><b>Base de datos</b><span class="cuantas">5 entrarían, 3 propias</span></th><td><a class="pil est-activa" href="#s-base-de-datos" title="Tablas, migraciones e índices con tenant_id, libros que solo se anexan y sincronización.">base-de-datos</a><a class="pil est-activa" href="#s-revisor-de-base" title="Revisa migraciones, políticas y streams buscando fugas entre negocios y libros editables.">revisor-de-base</a><a class="pil est-activa" href="#s-reglas-base-de-datos" title="Se carga sola al tocar la base del monorepo: manda a la skill base-de-datos y al revisor-de-base.">reglas/base-de-datos</a></td><td></td><td></td><td></td><td><a class="pil est-adaptar" href="#s-postgres-database-migration" title="Migraciones sin caída: qué bloquea cada cambio, índices concurrentes, lotes.">postgres-database-migration</a><a class="pil est-adaptar" href="#s-drizzle-migration-conflict" title="Resuelve choques de migraciones de Drizzle entre ramas.">drizzle-migration-conflict</a></td><td></td><td><a class="pil est-referencia" href="#s-supabase-postgres-best-practices" title="Buenas prácticas de PostgreSQL en Supabase.">supabase-postgres-best-practices</a><a class="pil est-referencia" href="#s-postgres-best-practices" title="Referencia neutral de PostgreSQL 14 a 18.">postgres-best-practices</a></td><td></td></tr><tr><th scope="row"><b>Servidor y API</b><span class="cuantas">2 entrarían, 2 propias</span></th><td><a class="pil est-activa" href="#s-ruta-de-api" title="Una ruta de Hono con permiso, negocio activo, transacción, idempotencia y errores claros.">ruta-de-api</a><a class="pil est-activa" href="#s-reglas-servidor" title="Se carga sola al tocar el servidor: ruta-de-api, contratos con versión, dinero-y-leyes y sin-conexion.">reglas/servidor</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row"><b>Sin conexión</b><span class="cuantas">1 entrarían, 1 propias</span></th><td><a class="pil est-activa" href="#s-sin-conexion" title="Qué baja al teléfono y cómo sube lo hecho sin red, con PowerSync y SQLite.">sin-conexion</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row"><b>Dinero y leyes</b><span class="cuantas">1 entrarían, 1 propias</span></th><td><a class="pil est-activa" href="#s-dinero-y-leyes" title="Importes, IGV, cuotas y detracción con dinero.js; cada tasa es un dato con fecha.">dinero-y-leyes</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row"><b>Pantallas y diseño</b><span class="cuantas">10 entrarían, 5 propias</span></th><td><a class="pil est-activa" href="#s-estudiar-estetica" title="Estudia la estética y las animaciones de otro producto, mide su costo en un celular barato y diseña la propia.">estudiar-estetica</a><a class="pil est-activa" href="#s-pantalla" title="Arma una pantalla de la web o la app solo con componentes del catálogo y textos por clave.">pantalla</a><a class="pil est-activa" href="#s-sistema-de-diseno" title="Crea o cambia un componente para la web y la app a la vez, desde los tokens.">sistema-de-diseno</a><a class="pil est-activa" href="#s-revisor-de-pantallas" title="Revisa una pantalla contra 04, con capturas a 375 píxeles en claro y oscuro.">revisor-de-pantallas</a><a class="pil est-activa" href="#s-reglas-pantallas" title="Se carga sola al tocar pantallas o componentes: catálogo, sistema-de-diseno, textos y revisor-de-pantallas.">reglas/pantallas</a></td><td></td><td><a class="pil est-usar" href="#s-composition-patterns" title="Cómo componer componentes de React sin enredarlos.">composition-patterns</a></td><td><a class="pil est-usar-traducida" href="#s-web-design-guidelines" title="Revisa una interfaz web contra pautas de diseño y accesibilidad.">web-design-guidelines</a><a class="pil est-usar-traducida" href="#s-apple-design" title="Revisa la app de iPhone con las guías de Apple: accesibilidad y convenciones.">apple-design</a><a class="pil est-usar-traducida" href="#s-design-taste-frontend" title="Dirección visual de las pantallas del sistema: armado, piezas, sombras, movimiento y modo oscuro.">design-taste-frontend</a></td><td><a class="pil est-adaptar" href="#s-form-design" title="Formularios: una columna, etiquetas fijas, errores junto al campo.">form-design</a></td><td></td><td><a class="pil est-referencia" href="#s-impeccable" title="24 subcomandos de diseño y un detector de errores visuales.">impeccable</a><a class="pil est-referencia" href="#s-design-tokens" title="Tokens DTCG en tres niveles y su conversión a CSS y Tailwind.">design-tokens</a><a class="pil est-referencia" href="#s-refactoring-ui" title="Reglas de jerarquía y color sacadas de un libro comercial.">refactoring-ui</a></td><td><a class="pil est-no-usar" href="#s-frontend-design" title="Diseña interfaces con una identidad visual propia y llamativa.">frontend-design</a></td></tr><tr><th scope="row"><b>Textos</b><span class="cuantas">3 entrarían, 1 propias</span></th><td><a class="pil est-activa" href="#s-textos" title="Lo que lee la persona: trato de usted, palabras del dueño y catálogo con claves.">textos</a></td><td></td><td></td><td></td><td><a class="pil est-adaptar" href="#s-humanizer" title="Reescribe prosa que suena a máquina sin cambiar lo que dice.">humanizer</a><a class="pil est-adaptar" href="#s-ux-writing" title="Microtextos: botones, errores, estados vacíos y formularios.">ux-writing</a></td><td></td><td></td><td></td></tr><tr><th scope="row"><b>Accesibilidad y rendimiento</b><span class="cuantas">3 entrarían</span></th><td></td><td></td><td></td><td><a class="pil est-usar-traducida" href="#s-core-web-vitals" title="Mejora la carga y la respuesta de la web, siempre midiendo.">core-web-vitals</a></td><td><a class="pil est-adaptar" href="#s-accessibility" title="Auditoría WCAG 2.2 que mide primero con axe y luego prueba con teclado.">accessibility</a><a class="pil est-adaptar" href="#s-mobile-accessibility" title="Accesibilidad en React Native y Expo: etiquetas, roles, TalkBack y VoiceOver.">mobile-accessibility</a></td><td></td><td><a class="pil est-referencia" href="#s-accessibility-engineering" title="Auditoría WCAG con axe y pa11y más prueba manual.">accessibility-engineering</a></td><td></td></tr><tr><th scope="row"><b>Revisión, pruebas y depuración</b><span class="cuantas">15 entrarían, 5 propias</span></th><td><a class="pil est-activa" href="#s-revision-adversaria" title="Cuatro revisores intentan romper un cambio de riesgo; un verificador descarta lo que no se reproduce.">revision-adversaria</a><a class="pil est-activa" href="#s-revisor-concurrencia" title="Intenta romper un cambio con dos personas, dos cajas o dos reintentos a la vez.">revisor-concurrencia</a><a class="pil est-activa" href="#s-revisor-estados-imposibles" title="Lleva los datos a estados que no deberían existir y lo demuestra con una prueba.">revisor-estados-imposibles</a><a class="pil est-activa" href="#s-revisor-reglas-del-proyecto" title="Revisa un cambio contra 06 y caza valores fijos en el código.">revisor-reglas-del-proyecto</a><a class="pil est-activa" href="#s-verificador" title="Vuelve a correr cada prueba de los revisores y descarta lo que no se reproduce.">verificador</a></td><td></td><td><a class="pil est-usar" href="#s-code-review" title="Revisa un cambio buscando errores, con varios revisores.">code-review</a><a class="pil est-usar" href="#s-pr-review-toolkit" title="Revisores especializados; sirven silent-failure-hunter y type-design-analyzer.">pr-review-toolkit</a><a class="pil est-usar" href="#s-playwright-cli" title="Pruebas de punta a punta en la web con Playwright.">playwright-cli</a></td><td><a class="pil est-usar-traducida" href="#s-tdd" title="Pruebas primero, en las fronteras públicas acordadas.">tdd</a><a class="pil est-usar-traducida" href="#s-diagnosing-bugs" title="Depura errores difíciles armando primero una prueba que falla.">diagnosing-bugs</a><a class="pil est-usar-traducida" href="#s-doubt-driven-development" title="Pasa cada decisión importante a un revisor sin contexto que intenta refutarla.">doubt-driven-development</a><a class="pil est-usar-traducida" href="#s-property-based-testing" title="Pruebas por propiedades con fast-check: cálculos, idempotencia, ida y vuelta.">property-based-testing</a></td><td><a class="pil est-adaptar" href="#s-differential-review" title="Revisión de seguridad de un cambio por riesgo, con su radio de impacto.">differential-review</a><a class="pil est-adaptar" href="#s-silent-failure-hunter" title="Subagente que busca errores tragados y respaldos ocultos.">silent-failure-hunter</a><a class="pil est-adaptar" href="#s-frontend-testing" title="55 prácticas de pruebas de frontend: estructura, datos, simulaciones.">frontend-testing</a></td><td></td><td><a class="pil est-referencia" href="#s-debugging-and-error-recovery" title="Depurar por causa raíz: reproducir, aislar, corregir lo mínimo y proteger.">debugging-and-error-recovery</a><a class="pil est-referencia" href="#s-review" title="Revisión antes de unir con especialistas en paralelo y un pase adversario.">review</a></td><td><a class="pil est-no-usar" href="#s-verification-loop" title="Seis pasos de verificación con informe de pasa o falla.">verification-loop</a></td></tr><tr><th scope="row"><b>Seguridad y privacidad</b><span class="cuantas">5 entrarían, 1 propias</span></th><td><a class="pil est-activa" href="#s-revisor-privacidad" title="Busca cómo un negocio vería datos de otro o cómo saldría un dato personal.">revisor-privacidad</a></td><td></td><td><a class="pil est-usar" href="#s-skill-scanner" title="Revisa una skill de terceros antes de instalarla.">skill-scanner</a><a class="pil est-usar" href="#s-security-audit" title="Auditoría de seguridad desde el código, con una guía de aislamiento entre negocios.">security-audit</a><a class="pil est-usar" href="#s-skill-inspector" title="Decide si una skill de terceros es segura de instalar, revisando la versión fijada.">skill-inspector</a></td><td></td><td><a class="pil est-adaptar" href="#s-guard" title="Pide confirmar órdenes destructivas y limita las ediciones a una carpeta.">guard</a></td><td></td><td><a class="pil est-referencia" href="#s-git-guardrails-claude-code" title="Un gancho que bloquea órdenes peligrosas de git.">git-guardrails-claude-code</a><a class="pil est-referencia" href="#s-security-guidance" title="Revisión de seguridad automática en cada turno y cada commit.">security-guidance</a></td><td></td></tr><tr><th scope="row"><b>Librerías del stack</b><span class="cuantas">11 entrarían</span></th><td></td><td></td><td><a class="pil est-usar" href="#s-turborepo" title="26 líneas que remiten a la documentación dentro de node_modules.">turborepo</a><a class="pil est-usar" href="#s-hono" title="Cómo se escribe una aplicación con Hono.">hono</a><a class="pil est-usar" href="#s-better-auth-best-practices" title="Buenas prácticas de Better Auth; también se trae organization.">better-auth-best-practices</a><a class="pil est-usar" href="#s-powersync" title="Cómo se usa PowerSync, con Sync Streams.">powersync</a><a class="pil est-usar" href="#s-expo" title="Colección de 24 skills de Expo, con evaluaciones propias.">expo</a><a class="pil est-usar" href="#s-react-native-best-practices" title="React Native y sus pruebas, de Callstack.">react-native-best-practices</a><a class="pil est-usar" href="#s-uniwind" title="Tailwind en React Native con Uniwind.">uniwind</a><a class="pil est-usar" href="#s-shadcn" title="Componentes de shadcn/ui en la web.">shadcn</a><a class="pil est-usar" href="#s-sentry" title="Configura Sentry y lee sus errores.">sentry</a><a class="pil est-usar" href="#s-zod" title="Unas 30 reglas de Zod 4, con ejemplos que se compilan.">zod</a></td><td></td><td><a class="pil est-adaptar" href="#s-typescript-discriminated-unions" title="Modelar estados con uniones discriminadas de TypeScript.">typescript-discriminated-unions</a></td><td></td><td><a class="pil est-referencia" href="#s-react-best-practices" title="Rendimiento de React; mira mucho a Next.js.">react-best-practices</a><a class="pil est-referencia" href="#s-react-native-vision-camera" title="VisionCamera 5 y su lector de códigos de barras, de sus autores.">react-native-vision-camera</a></td><td></td></tr><tr><th scope="row"><b>Taller y consultas</b><span class="cuantas">4 entrarían, 2 propias</span></th><td><a class="pil est-activa" href="#s-consultar-skills" title="Arma esta página: todas las skills, para qué sirve cada una y con cuáles se superpone.">consultar-skills</a><a class="pil est-activa" href="#s-consultar-stack" title="Arma el gráfico del stack completo desde stack.json.">consultar-stack</a></td><td></td><td><a class="pil est-usar" href="#s-skill-creator" title="Escribe una skill y mide si funciona, con casos de prueba.">skill-creator</a></td><td></td><td><a class="pil est-adaptar" href="#s-git-workflow-and-versioning" title="Commits pequeños, ramas cortas y cómo partir un cambio desordenado.">git-workflow-and-versioning</a></td><td></td><td></td><td><a class="pil est-no-usar" href="#s-agents-inc" title="Instalador de más de 200 skills desde un catálogo propio.">agents-inc</a></td></tr><tr><th scope="row"><b>Estilo de respuesta</b><span class="cuantas">1 entrarían</span></th><td></td><td></td><td></td><td><a class="pil est-usar-traducida" href="#s-caveman" title="Respuestas muy cortas en el chat, a pedido.">caveman</a></td><td></td><td></td><td></td><td><a class="pil est-no-usar" href="#s-caveman-compress" title="Reescribe CLAUDE.md y otras memorias en estilo comprimido.">caveman-compress</a></td></tr></tbody></table></div>
+</section>
+
+<section aria-labelledby="t-fichas">
+  <span class="etiqueta-seccion">Las fichas</span>
+  <h2 id="t-fichas">Qué hace cada una</h2>
+  <div class="filtros"><input class="buscar" type="search" placeholder="Buscar por nombre o por lo que hace" aria-label="Buscar skills"></div>
+  <div class="filtros" role="group" aria-label="Filtrar por estado"><span class="rotulo">Estado</span><button class="chip" type="button" data-filtro="activa" aria-pressed="false">Activa <span class="n">25</span></button><button class="chip" type="button" data-filtro="propuesta" aria-pressed="false">Propuesta propia <span class="n">0</span></button><button class="chip" type="button" data-filtro="usar" aria-pressed="false">Usar <span class="n">18</span></button><button class="chip" type="button" data-filtro="usar-traducida" aria-pressed="false">Usar traducida <span class="n">13</span></button><button class="chip" type="button" data-filtro="adaptar" aria-pressed="false">Adaptar <span class="n">16</span></button><button class="chip" type="button" data-filtro="en-prueba" aria-pressed="false">En prueba <span class="n">0</span></button><button class="chip" type="button" data-filtro="referencia" aria-pressed="false">Solo referencia <span class="n">16</span></button><button class="chip" type="button" data-filtro="no-usar" aria-pressed="false">No usar <span class="n">6</span></button></div>
+  <p class="sin-res oculto">Ninguna skill coincide con la búsqueda.</p>
+<section class="cat" data-cat="metodo">
+  <h3 class="cat-t">Método y decisiones <span>Cómo se planifica, se pregunta y se decide antes de construir</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-arquitecto" data-estado="activa" data-categoria="metodo" data-texto="arquitecto planifica una función que toca dos módulos o más, antes de escribir código.  propia">
+  <div class="arriba"><h3><code>arquitecto</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/arquitecto.md</code></div>
+  <p class="breve">Planifica una función que toca dos módulos o más, antes de escribir código.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-egm-review">egm-review</a> <a href="#s-grill-me">grill-me</a> <a href="#s-spec-driven-development">spec-driven-development</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-estudiar-funcion" data-estado="activa" data-categoria="metodo" data-texto="estudiar-funcion estudia cómo otro sistema resuelve una función de ingeniería para diseñar la versión de coddvisor, mejorada.  propia">
+  <div class="arriba"><h3><code>estudiar-funcion</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/estudiar-funcion/SKILL.md</code></div>
+  <p class="breve">Estudia cómo otro sistema resuelve una función de ingeniería para diseñar la versión de Coddvisor, mejorada.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">Hoy</span><span class="sup nada">No se superpone con ninguna</span></div>
+  
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-documentation-and-adrs" data-estado="usar-traducida" data-categoria="metodo" data-texto="documentation-and-adrs registra decisiones y detecta documentos que ya no coinciden con el código. respeta la convención existente: usar la forma d1 a d34. addyosmani/agent-skills">
+  <div class="arriba"><h3><code>documentation-and-adrs</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/agent-skills" rel="noopener">addyosmani/agent-skills</a></span><span class="meta">★ 122,000  |  MIT  |  cambio: 24-nov-2026</span></div>
+  <p class="breve">Registra decisiones y detecta documentos que ya no coinciden con el código.</p>
+  <p class="nota">Respeta la convención existente: usar la forma D1 a D34.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-grill-with-docs">grill-with-docs</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-grill-me" data-estado="usar-traducida" data-categoria="metodo" data-texto="grill-me entrevista por rondas sobre un plan, con una respuesta recomendada por pregunta. junto con grilling. busca primero en las bases y en d1 a d34 (d7). mattpocock/skills">
+  <div class="arriba"><h3><code>grill-me</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/mattpocock/skills" rel="noopener">mattpocock/skills</a></span><span class="meta">★ 337,649  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">Entrevista por rondas sobre un plan, con una respuesta recomendada por pregunta.</p>
+  <p class="nota">Junto con grilling. Busca primero en las bases y en D1 a D34 (D7).</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-arquitecto">arquitecto</a> <a href="#s-egm-review">egm-review</a> <a href="#s-grill-with-docs">grill-with-docs</a> <a href="#s-grilling">grilling</a> <a href="#s-spec-driven-development">spec-driven-development</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-grilling" data-estado="usar-traducida" data-categoria="metodo" data-texto="grilling el método de entrevista que usa grill-me.  mattpocock/skills">
+  <div class="arriba"><h3><code>grilling</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/mattpocock/skills" rel="noopener">mattpocock/skills</a></span><span class="meta">★ 337,649  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">El método de entrevista que usa grill-me.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-grill-me">grill-me</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-ponytail" data-estado="usar-traducida" data-categoria="metodo" data-texto="ponytail reusar lo que existe y escribir el mínimo código que resuelve todo. sin ganchos. se reescriben tres reglas que chocan con «nada fijo», d2 y el dinero. dietrichgebert/ponytail">
+  <div class="arriba"><h3><code>ponytail</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/DietrichGebert/ponytail" rel="noopener">DietrichGebert/ponytail</a></span><span class="meta">★ 203,439  |  MIT  |  cambio: 22-nov-2026</span></div>
+  <p class="breve">Reusar lo que existe y escribir el mínimo código que resuelve todo.</p>
+  <p class="nota">Sin ganchos. Se reescriben tres reglas que chocan con «nada fijo», D2 y el dinero.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-personalizacion">personalizacion</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-egm-review" data-estado="adaptar" data-categoria="metodo" data-texto="egm-review revisa un documento de diseño con revisores que no vieron la conversación. una versión corta en español para revisar cambios a las bases, con informes en *.local.md. google/elephant-goldfish-model">
+  <div class="arriba"><h3><code>egm-review</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/google/elephant-goldfish-model" rel="noopener">google/elephant-goldfish-model</a></span><span class="meta">★ 24,525  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Revisa un documento de diseño con revisores que no vieron la conversación.</p>
+  <p class="nota">Una versión corta en español para revisar cambios a las bases, con informes en *.local.md.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-arquitecto">arquitecto</a> <a href="#s-doubt-driven-development">doubt-driven-development</a> <a href="#s-grill-me">grill-me</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-planning-with-files" data-estado="adaptar" data-categoria="metodo" data-texto="planning-with-files plan, hallazgos y avances en tres archivos, para retomar tras compactar. sin ganchos y con los planes en archivos *.local.md, que el repositorio ya ignora. othmanadi/planning-with-files">
+  <div class="arriba"><h3><code>planning-with-files</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/OthmanAdi/planning-with-files" rel="noopener">OthmanAdi/planning-with-files</a></span><span class="meta">★ 28,330  |  MIT  |  cambio: 28-nov-2026</span></div>
+  <p class="breve">Plan, hallazgos y avances en tres archivos, para retomar tras compactar.</p>
+  <p class="nota">Sin ganchos y con los planes en archivos *.local.md, que el repositorio ya ignora.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> En casi cada herramienta</p>
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-claude-mem">claude-mem</a> <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-spec-driven-development" data-estado="adaptar" data-categoria="metodo" data-texto="spec-driven-development especificar antes del código, por fases con revisión humana y una lista de suposiciones. tomar las fases y los límites «siempre, preguntar, nunca»; escribir en arquitectura/, no en una carpeta spec/ aparte. addyosmani/agent-skills">
+  <div class="arriba"><h3><code>spec-driven-development</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/agent-skills" rel="noopener">addyosmani/agent-skills</a></span><span class="meta">★ 122,000  |  MIT  |  cambio: 24-nov-2026</span></div>
+  <p class="breve">Especificar antes del código, por fases con revisión humana y una lista de suposiciones.</p>
+  <p class="nota">Tomar las fases y los límites «siempre, preguntar, nunca»; escribir en arquitectura/, no en una carpeta spec/ aparte.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Ganchos en la carpeta, pero no se activan solos</p>
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-arquitecto">arquitecto</a> <a href="#s-grill-me">grill-me</a> <a href="#s-spec-kit">spec-kit</a> <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-context-degradation" data-estado="referencia" data-categoria="metodo" data-texto="context-degradation diagnostica fallas de contexto: lo perdido a mitad, lo contradictorio. lectura útil para redactar claude.md y las bases; no como skill activa. muratcankoylan/agent-skills-for-context-engineering">
+  <div class="arriba"><h3><code>context-degradation</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering" rel="noopener">muratcankoylan/Agent-Skills-for-Context-Engineering</a></span><span class="meta">★ 18,474  |  MIT  |  cambio: 27-nov-2026</span></div>
+  <p class="breve">Diagnostica fallas de contexto: lo perdido a mitad, lo contradictorio.</p>
+  <p class="nota">Lectura útil para redactar CLAUDE.md y las bases; no como skill activa.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-spec-kit" data-estado="referencia" data-categoria="metodo" data-texto="spec-kit desarrollo guiado por especificación con su propia «constitución». coddvisor ya tiene su constitución en las bases. pide instalar una cli. github/spec-kit">
+  <div class="arriba"><h3><code>spec-kit</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/github/spec-kit" rel="noopener">github/spec-kit</a></span><span class="meta">★ 153,449  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Desarrollo guiado por especificación con su propia «constitución».</p>
+  <p class="nota">Coddvisor ya tiene su constitución en las bases. Pide instalar una CLI.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-spec-driven-development">spec-driven-development</a> <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-superpowers" data-estado="referencia" data-categoria="metodo" data-texto="superpowers método completo: planes, pruebas primero, depurar y verificar antes de terminar. su gancho entra en cada sesión. sus skills sueltas se pueden traducir una por una. obra/superpowers">
+  <div class="arriba"><h3><code>superpowers</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/obra/superpowers" rel="noopener">obra/superpowers</a></span><span class="meta">★ 331,127  |  MIT  |  cambio: 28-nov-2026</span></div>
+  <p class="breve">Método completo: planes, pruebas primero, depurar y verificar antes de terminar.</p>
+  <p class="nota">Su gancho entra en cada sesión. Sus skills sueltas se pueden traducir una por una.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-debugging-and-error-recovery">debugging-and-error-recovery</a> <a href="#s-diagnosing-bugs">diagnosing-bugs</a> <a href="#s-doubt-driven-development">doubt-driven-development</a> <a href="#s-git-workflow-and-versioning">git-workflow-and-versioning</a> <a href="#s-planning-with-files">planning-with-files</a> <a href="#s-revision-adversaria">revision-adversaria</a> <a href="#s-spec-driven-development">spec-driven-development</a> <a href="#s-spec-kit">spec-kit</a> <a href="#s-tdd">tdd</a> <a href="#s-verification-loop">verification-loop</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-wshobson-agents" data-estado="referencia" data-categoria="metodo" data-texto="wshobson-agents cientos de subagentes y skills de calidad desigual. ganchos en cada herramienta. wshobson/agents">
+  <div class="arriba"><h3><code>wshobson-agents</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/wshobson/agents" rel="noopener">wshobson/agents</a></span><span class="meta">★ 43,143  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Cientos de subagentes y skills de calidad desigual.</p>
+  <p class="nota">Ganchos en cada herramienta.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-no-usar" id="s-claude-mem" data-estado="no-usar" data-categoria="metodo" data-texto="claude-mem memoria entre sesiones que graba todo lo que hace el asistente. graba todo, llaves incluidas, fuera del repositorio y con un proceso siempre prendido. thedotmack/claude-mem">
+  <div class="arriba"><h3><code>claude-mem</code></h3><span class="est est-no-usar" title="Choca con las reglas o hay algo mejor">No usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/thedotmack/claude-mem" rel="noopener">thedotmack/claude-mem</a></span><span class="meta">★ 121,325  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Memoria entre sesiones que graba todo lo que hace el asistente.</p>
+  <p class="nota">Graba todo, llaves incluidas, fuera del repositorio y con un proceso siempre prendido.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Al instalar y al abrir cada sesión</p>
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-planning-with-files">planning-with-files</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-no-usar" id="s-grill-with-docs" data-estado="no-usar" data-categoria="metodo" data-texto="grill-with-docs la entrevista más un glosario y decisiones en inglés. duplica el glosario y d1 a d34. mattpocock/skills">
+  <div class="arriba"><h3><code>grill-with-docs</code></h3><span class="est est-no-usar" title="Choca con las reglas o hay algo mejor">No usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/mattpocock/skills" rel="noopener">mattpocock/skills</a></span><span class="meta">★ 337,649  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">La entrevista más un glosario y decisiones en inglés.</p>
+  <p class="nota">Duplica el glosario y D1 a D34.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-documentation-and-adrs">documentation-and-adrs</a> <a href="#s-grill-me">grill-me</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="arquitectura">
+  <h3 class="cat-t">Módulos y personalización <span>Dónde va cada cosa y qué puede cambiar cada negocio</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-modulo" data-estado="activa" data-categoria="arquitectura" data-texto="modulo crea un módulo de negocio o cambia sus fronteras y de qué módulos depende.  propia">
+  <div class="arriba"><h3><code>modulo</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/modulo/SKILL.md</code></div>
+  <p class="breve">Crea un módulo de negocio o cambia sus fronteras y de qué módulos depende.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup nada">No se superpone con ninguna</span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-personalizacion" data-estado="activa" data-categoria="arquitectura" data-texto="personalizacion convierte en dato lo que varía por negocio, país, rubro, plan o fecha.  propia">
+  <div class="arriba"><h3><code>personalizacion</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/personalizacion/SKILL.md</code></div>
+  <p class="breve">Convierte en dato lo que varía por negocio, país, rubro, plan o fecha.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-ponytail">ponytail</a></span></div>
+  
+</article></div>
+</section>
+<section class="cat" data-cat="base">
+  <h3 class="cat-t">Base de datos <span>Tablas, migraciones, políticas y libros</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-base-de-datos" data-estado="activa" data-categoria="base" data-texto="base-de-datos tablas, migraciones e índices con tenant_id, libros que solo se anexan y sincronización.  propia">
+  <div class="arriba"><h3><code>base-de-datos</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/base-de-datos/SKILL.md</code></div>
+  <p class="breve">Tablas, migraciones e índices con tenant_id, libros que solo se anexan y sincronización.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-drizzle-migration-conflict">drizzle-migration-conflict</a> <a href="#s-postgres-database-migration">postgres-database-migration</a> <a href="#s-reglas-base-de-datos">reglas/base-de-datos</a> <a href="#s-supabase-postgres-best-practices">supabase-postgres-best-practices</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-reglas-base-de-datos" data-estado="activa" data-categoria="base" data-texto="reglas/base-de-datos se carga sola al tocar la base del monorepo: manda a la skill base-de-datos y al revisor-de-base.  propia">
+  <div class="arriba"><h3><code>reglas/base-de-datos</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, regla por carpeta</span><code class="arch">.claude/rules/base-de-datos.md</code></div>
+  <p class="breve">Se carga sola al tocar la base del monorepo: manda a la skill base-de-datos y al revisor-de-base.</p>
+  
+  <p class="nota">Se carga sola al tocar: <code>paquetes/base/**</code> <code>modulos/*/base/**</code> <code>paquetes/**/migraciones/**</code> <code>modulos/**/migraciones/**</code> <code>paquetes/**/sync-streams/**</code> <code>modulos/**/sync-streams/**</code></p>
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-base-de-datos">base-de-datos</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-revisor-de-base" data-estado="activa" data-categoria="base" data-texto="revisor-de-base revisa migraciones, políticas y streams buscando fugas entre negocios y libros editables.  propia">
+  <div class="arriba"><h3><code>revisor-de-base</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/revisor-de-base.md</code></div>
+  <p class="breve">Revisa migraciones, políticas y streams buscando fugas entre negocios y libros editables.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-postgres-database-migration">postgres-database-migration</a> <a href="#s-supabase-postgres-best-practices">supabase-postgres-best-practices</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-drizzle-migration-conflict" data-estado="adaptar" data-categoria="base" data-texto="drizzle-migration-conflict resuelve choques de migraciones de drizzle entre ramas. con sesiones en paralelo los choques van a pasar. amarrarla a bd-15. chaunsin/agent-skills">
+  <div class="arriba"><h3><code>drizzle-migration-conflict</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/chaunsin/agent-skills" rel="noopener">chaunsin/agent-skills</a></span><span class="meta">★ 2  |  Apache-2.0  |  cambio: 20-nov-2026</span></div>
+  <p class="breve">Resuelve choques de migraciones de Drizzle entre ramas.</p>
+  <p class="nota">Con sesiones en paralelo los choques van a pasar. Amarrarla a BD-15.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-base-de-datos">base-de-datos</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-postgres-database-migration" data-estado="adaptar" data-categoria="base" data-texto="postgres-database-migration migraciones sin caída: qué bloquea cada cambio, índices concurrentes, lotes. su tabla de bloqueos es lo más útil para un millón de filas. quitar los rollback: aquí solo se agrega. timescale/pg-aiguide">
+  <div class="arriba"><h3><code>postgres-database-migration</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/timescale/pg-aiguide" rel="noopener">timescale/pg-aiguide</a></span><span class="meta">★ 1,891  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Migraciones sin caída: qué bloquea cada cambio, índices concurrentes, lotes.</p>
+  <p class="nota">Su tabla de bloqueos es lo más útil para un millón de filas. Quitar los rollback: aquí solo se agrega.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-base-de-datos">base-de-datos</a> <a href="#s-revisor-de-base">revisor-de-base</a> <a href="#s-supabase-postgres-best-practices">supabase-postgres-best-practices</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-postgres-best-practices" data-estado="referencia" data-categoria="base" data-texto="postgres-best-practices referencia neutral de postgresql 14 a 18. correcta, pero repite la de supabase. sirve su guía de aislamiento de transacciones. neondatabase/postgres-skills">
+  <div class="arriba"><h3><code>postgres-best-practices</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/neondatabase/postgres-skills" rel="noopener">neondatabase/postgres-skills</a></span><span class="meta">★ 68  |  Apache-2.0  |  cambio: 23-nov-2026</span></div>
+  <p class="breve">Referencia neutral de PostgreSQL 14 a 18.</p>
+  <p class="nota">Correcta, pero repite la de Supabase. Sirve su guía de aislamiento de transacciones.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-supabase-postgres-best-practices">supabase-postgres-best-practices</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-supabase-postgres-best-practices" data-estado="referencia" data-categoria="base" data-texto="supabase-postgres-best-practices buenas prácticas de postgresql en supabase. choca con las reglas internas en cinco puntos; lo útil ya está en base-de-datos. supabase/agent-skills">
+  <div class="arriba"><h3><code>supabase-postgres-best-practices</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/supabase/agent-skills" rel="noopener">supabase/agent-skills</a></span><span class="meta">★ 3,179  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Buenas prácticas de PostgreSQL en Supabase.</p>
+  <p class="nota">Choca con las reglas internas en cinco puntos; lo útil ya está en base-de-datos.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-base-de-datos">base-de-datos</a> <a href="#s-postgres-best-practices">postgres-best-practices</a> <a href="#s-postgres-database-migration">postgres-database-migration</a> <a href="#s-revisor-de-base">revisor-de-base</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="servidor">
+  <h3 class="cat-t">Servidor y API <span>Rutas, permisos y trabajos del servidor</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-reglas-servidor" data-estado="activa" data-categoria="servidor" data-texto="reglas/servidor se carga sola al tocar el servidor: ruta-de-api, contratos con versión, dinero-y-leyes y sin-conexion.  propia">
+  <div class="arriba"><h3><code>reglas/servidor</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, regla por carpeta</span><code class="arch">.claude/rules/servidor.md</code></div>
+  <p class="breve">Se carga sola al tocar el servidor: ruta-de-api, contratos con versión, dinero-y-leyes y sin-conexion.</p>
+  
+  <p class="nota">Se carga sola al tocar: <code>aplicaciones/servidor/**</code> <code>modulos/*/servidor/**</code> <code>modulos/*/contratos/**</code></p>
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-ruta-de-api">ruta-de-api</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-ruta-de-api" data-estado="activa" data-categoria="servidor" data-texto="ruta-de-api una ruta de hono con permiso, negocio activo, transacción, idempotencia y errores claros.  propia">
+  <div class="arriba"><h3><code>ruta-de-api</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/ruta-de-api/SKILL.md</code></div>
+  <p class="breve">Una ruta de Hono con permiso, negocio activo, transacción, idempotencia y errores claros.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-hono">hono</a> <a href="#s-reglas-servidor">reglas/servidor</a> <a href="#s-zod">zod</a></span></div>
+  
+</article></div>
+</section>
+<section class="cat" data-cat="sincronizacion">
+  <h3 class="cat-t">Sin conexión <span>Lo que baja al teléfono y cómo sube lo hecho sin red</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-sin-conexion" data-estado="activa" data-categoria="sincronizacion" data-texto="sin-conexion qué baja al teléfono y cómo sube lo hecho sin red, con powersync y sqlite.  propia">
+  <div class="arriba"><h3><code>sin-conexion</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/sin-conexion/SKILL.md</code></div>
+  <p class="breve">Qué baja al teléfono y cómo sube lo hecho sin red, con PowerSync y SQLite.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F3</span><span class="sup">Se superpone con: <a href="#s-powersync">powersync</a></span></div>
+  
+</article></div>
+</section>
+<section class="cat" data-cat="dinero">
+  <h3 class="cat-t">Dinero y leyes <span>Importes, impuestos y comprobantes</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-dinero-y-leyes" data-estado="activa" data-categoria="dinero" data-texto="dinero-y-leyes importes, igv, cuotas y detracción con dinero.js; cada tasa es un dato con fecha.  propia">
+  <div class="arriba"><h3><code>dinero-y-leyes</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/dinero-y-leyes/SKILL.md</code></div>
+  <p class="breve">Importes, IGV, cuotas y detracción con dinero.js; cada tasa es un dato con fecha.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-property-based-testing">property-based-testing</a></span></div>
+  
+</article></div>
+</section>
+<section class="cat" data-cat="pantallas">
+  <h3 class="cat-t">Pantallas y diseño <span>Componentes, pantallas y la vara de 04</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-estudiar-estetica" data-estado="activa" data-categoria="pantallas" data-texto="estudiar-estetica estudia la estética y las animaciones de otro producto, mide su costo en un celular barato y diseña la propia.  propia">
+  <div class="arriba"><h3><code>estudiar-estetica</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/estudiar-estetica/SKILL.md</code></div>
+  <p class="breve">Estudia la estética y las animaciones de otro producto, mide su costo en un celular barato y diseña la propia.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">Hoy</span><span class="sup">Se superpone con: <a href="#s-design-taste-frontend">design-taste-frontend</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-pantalla" data-estado="activa" data-categoria="pantallas" data-texto="pantalla arma una pantalla de la web o la app solo con componentes del catálogo y textos por clave.  propia">
+  <div class="arriba"><h3><code>pantalla</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/pantalla/SKILL.md</code></div>
+  <p class="breve">Arma una pantalla de la web o la app solo con componentes del catálogo y textos por clave.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-composition-patterns">composition-patterns</a> <a href="#s-form-design">form-design</a> <a href="#s-reglas-pantallas">reglas/pantallas</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-reglas-pantallas" data-estado="activa" data-categoria="pantallas" data-texto="reglas/pantallas se carga sola al tocar pantallas o componentes: catálogo, sistema-de-diseno, textos y revisor-de-pantallas.  propia">
+  <div class="arriba"><h3><code>reglas/pantallas</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, regla por carpeta</span><code class="arch">.claude/rules/pantallas.md</code></div>
+  <p class="breve">Se carga sola al tocar pantallas o componentes: catálogo, sistema-de-diseno, textos y revisor-de-pantallas.</p>
+  
+  <p class="nota">Se carga sola al tocar: <code>aplicaciones/web/**</code> <code>aplicaciones/movil/**</code> <code>paquetes/ui-*/**</code> <code>paquetes/tokens/**</code></p>
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-pantalla">pantalla</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-revisor-de-pantallas" data-estado="activa" data-categoria="pantallas" data-texto="revisor-de-pantallas revisa una pantalla contra 04, con capturas a 375 píxeles en claro y oscuro.  propia">
+  <div class="arriba"><h3><code>revisor-de-pantallas</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/revisor-de-pantallas.md</code></div>
+  <p class="breve">Revisa una pantalla contra 04, con capturas a 375 píxeles en claro y oscuro.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-accessibility">accessibility</a> <a href="#s-apple-design">apple-design</a> <a href="#s-mobile-accessibility">mobile-accessibility</a> <a href="#s-web-design-guidelines">web-design-guidelines</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-sistema-de-diseno" data-estado="activa" data-categoria="pantallas" data-texto="sistema-de-diseno crea o cambia un componente para la web y la app a la vez, desde los tokens.  propia">
+  <div class="arriba"><h3><code>sistema-de-diseno</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/sistema-de-diseno/SKILL.md</code></div>
+  <p class="breve">Crea o cambia un componente para la web y la app a la vez, desde los tokens.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-apple-design">apple-design</a> <a href="#s-design-taste-frontend">design-taste-frontend</a> <a href="#s-design-tokens">design-tokens</a> <a href="#s-form-design">form-design</a> <a href="#s-frontend-design">frontend-design</a> <a href="#s-shadcn">shadcn</a> <a href="#s-uniwind">uniwind</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-usar" id="s-composition-patterns" data-estado="usar" data-categoria="pantallas" data-texto="composition-patterns cómo componer componentes de react sin enredarlos.  vercel-labs/agent-skills">
+  <div class="arriba"><h3><code>composition-patterns</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/vercel-labs/agent-skills" rel="noopener">vercel-labs/agent-skills</a></span><span class="meta">★ 35,340  |  sin licencia general en el repositorio  |  cambio: 20-nov-2026</span></div>
+  <p class="breve">Cómo componer componentes de React sin enredarlos.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F5</span><span class="sup">Se superpone con: <a href="#s-pantalla">pantalla</a> <a href="#s-typescript-discriminated-unions">typescript-discriminated-unions</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-apple-design" data-estado="usar-traducida" data-categoria="pantallas" data-texto="apple-design revisa la app de iphone con las guías de apple: accesibilidad y convenciones. sin las 123 páginas de apple: enlaces en su lugar. 04 manda. dickwu/apple-design-skill">
+  <div class="arriba"><h3><code>apple-design</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/dickwu/apple-design-skill" rel="noopener">dickwu/apple-design-skill</a></span><span class="meta">★ 4,650  |  MIT (el texto de Apple no)  |  cambio: 27-nov-2026</span></div>
+  <p class="breve">Revisa la app de iPhone con las guías de Apple: accesibilidad y convenciones.</p>
+  <p class="nota">Sin las 123 páginas de Apple: enlaces en su lugar. 04 manda.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-impeccable">impeccable</a> <a href="#s-mobile-accessibility">mobile-accessibility</a> <a href="#s-revisor-de-pantallas">revisor-de-pantallas</a> <a href="#s-sistema-de-diseno">sistema-de-diseno</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-design-taste-frontend" data-estado="usar-traducida" data-categoria="pantallas" data-texto="design-taste-frontend dirección visual de las pantallas del sistema: armado, piezas, sombras, movimiento y modo oscuro. aprobada por el fundador el 2-dic-2026 (d9), después de tres rondas a ciegas en bench/diseno: con su kit fue primera en las cuatro pantallas de la app, también con los colores de la marca; en la portada del sitio el fundador prefirió la de hoy. entra traducida y recortada, solo para las pantallas del sistema (app y web): con los colores de marca/colores.css, sin sus reglas de sitio de empresa, con modo oscuro y sin el gancho que el original corre al cerrar. las letras se deciden en d10; mientras tanto, las de la marca. no se usa para el sitio público. leonxlnx/taste-skill">
+  <div class="arriba"><h3><code>design-taste-frontend</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/Leonxlnx/taste-skill" rel="noopener">Leonxlnx/taste-skill</a></span><span class="meta">★ 124,499  |  MIT  |  cambio: 26-nov-2026</span><code class="arch">.claude/skills/design-taste-frontend/SKILL.md</code></div>
+  <p class="breve">Dirección visual de las pantallas del sistema: armado, piezas, sombras, movimiento y modo oscuro.</p>
+  <p class="nota">Aprobada por el fundador el 2-dic-2026 (D9), después de tres rondas a ciegas en bench/diseno: con su kit fue primera en las cuatro pantallas de la app, también con los colores de la marca; en la portada del sitio el fundador prefirió la de hoy. Entra traducida y recortada, solo para las pantallas del sistema (app y web): con los colores de marca/colores.css, sin sus reglas de sitio de empresa, con modo oscuro y sin el gancho que el original corre al cerrar. Las letras se deciden en D10; mientras tanto, las de la marca. No se usa para el sitio público.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-estudiar-estetica">estudiar-estetica</a> <a href="#s-frontend-design">frontend-design</a> <a href="#s-impeccable">impeccable</a> <a href="#s-sistema-de-diseno">sistema-de-diseno</a></span></div>
+  <p class="rev">Revisada en <code>prueba-de-diseno-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-web-design-guidelines" data-estado="usar-traducida" data-categoria="pantallas" data-texto="web-design-guidelines revisa una interfaz web contra pautas de diseño y accesibilidad. toca diseño: se traduce y 04 manda. vercel-labs/agent-skills">
+  <div class="arriba"><h3><code>web-design-guidelines</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/vercel-labs/agent-skills" rel="noopener">vercel-labs/agent-skills</a></span><span class="meta">★ 35,340  |  sin licencia general en el repositorio  |  cambio: 20-nov-2026</span></div>
+  <p class="breve">Revisa una interfaz web contra pautas de diseño y accesibilidad.</p>
+  <p class="nota">Toca diseño: se traduce y 04 manda.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F5</span><span class="sup">Se superpone con: <a href="#s-accessibility">accessibility</a> <a href="#s-form-design">form-design</a> <a href="#s-impeccable">impeccable</a> <a href="#s-revisor-de-pantallas">revisor-de-pantallas</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-form-design" data-estado="adaptar" data-categoria="pantallas" data-texto="form-design formularios: una columna, etiquetas fijas, errores junto al campo. breve y neutral. amarrarla al componente único por control. owl-listener/designer-skills">
+  <div class="arriba"><h3><code>form-design</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/Owl-Listener/designer-skills" rel="noopener">Owl-Listener/designer-skills</a></span><span class="meta">★ 3,577  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">Formularios: una columna, etiquetas fijas, errores junto al campo.</p>
+  <p class="nota">Breve y neutral. Amarrarla al componente único por control.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-pantalla">pantalla</a> <a href="#s-sistema-de-diseno">sistema-de-diseno</a> <a href="#s-web-design-guidelines">web-design-guidelines</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-design-tokens" data-estado="referencia" data-categoria="pantallas" data-texto="design-tokens tokens dtcg en tres niveles y su conversión a css y tailwind. impone su escala y su carpeta. su revisión de valores fijos es buen modelo. plugin87/ux-ui-agent-skills">
+  <div class="arriba"><h3><code>design-tokens</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/plugin87/ux-ui-agent-skills" rel="noopener">plugin87/ux-ui-agent-skills</a></span><span class="meta">★ 3,268  |  MIT  |  cambio: 18-nov-2026</span></div>
+  <p class="breve">Tokens DTCG en tres niveles y su conversión a CSS y Tailwind.</p>
+  <p class="nota">Impone su escala y su carpeta. Su revisión de valores fijos es buen modelo.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Al abrir, en cada edición y al cerrar</p>
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-sistema-de-diseno">sistema-de-diseno</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-impeccable" data-estado="referencia" data-categoria="pantallas" data-texto="impeccable 24 subcomandos de diseño y un detector de errores visuales. ideas buenas para errores y estados vacíos, pero baja un programa, escribe su propio design.md y empuja identidad nueva. pbakaus/impeccable">
+  <div class="arriba"><h3><code>impeccable</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/pbakaus/impeccable" rel="noopener">pbakaus/impeccable</a></span><span class="meta">★ 120,753  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">24 subcomandos de diseño y un detector de errores visuales.</p>
+  <p class="nota">Ideas buenas para errores y estados vacíos, pero baja un programa, escribe su propio DESIGN.md y empuja identidad nueva.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Al abrir, en cada edición y al cerrar</p>
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-apple-design">apple-design</a> <a href="#s-design-taste-frontend">design-taste-frontend</a> <a href="#s-frontend-design">frontend-design</a> <a href="#s-textos">textos</a> <a href="#s-ux-writing">ux-writing</a> <a href="#s-web-design-guidelines">web-design-guidelines</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-refactoring-ui" data-estado="referencia" data-categoria="pantallas" data-texto="refactoring-ui reglas de jerarquía y color sacadas de un libro comercial. probada a ciegas el 2-dic-2026 (bench/diseno), a pedido del fundador: tercera, detrás del control en tres de cuatro pantallas. no se usa para dar estética (d9). queda abierto si su auditoría entra sola. además, sus escalas compiten con los tokens; el texto es propio y no copia el libro (attribution.md). edisonmbli/refactoring-ui-skill">
+  <div class="arriba"><h3><code>refactoring-ui</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/edisonmbli/refactoring-ui-skill" rel="noopener">edisonmbli/refactoring-ui-skill</a></span><span class="meta">★ 599  |  MIT (Edison Li); reescribe con palabras propias las reglas de un libro comercial  |  cambio: 16-nov-2026</span></div>
+  <p class="breve">Reglas de jerarquía y color sacadas de un libro comercial.</p>
+  <p class="nota">Probada a ciegas el 2-dic-2026 (bench/diseno), a pedido del fundador: tercera, detrás del control en tres de cuatro pantallas. No se usa para dar estética (D9). Queda abierto si su auditoría entra sola. Además, sus escalas compiten con los tokens; el texto es propio y no copia el libro (ATTRIBUTION.md).</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-frontend-design">frontend-design</a></span></div>
+  <p class="rev">Revisada en <code>prueba-de-diseno-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-no-usar" id="s-frontend-design" data-estado="no-usar" data-categoria="pantallas" data-texto="frontend-design diseña interfaces con una identidad visual propia y llamativa. probada a ciegas el 2-dic-2026 (bench/diseno), a pedido del fundador: última en las cuatro pantallas. el fundador decidió no usarla (d9). además, empuja una identidad nueva y coddvisor ya tiene la suya. anthropics/skills">
+  <div class="arriba"><h3><code>frontend-design</code></h3><span class="est est-no-usar" title="Choca con las reglas o hay algo mejor">No usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anthropics/skills" rel="noopener">anthropics/skills</a></span><span class="meta">★ 203,529  |  Apache-2.0 (en la skill)  |  cambio: 1-dic-2026</span></div>
+  <p class="breve">Diseña interfaces con una identidad visual propia y llamativa.</p>
+  <p class="nota">Probada a ciegas el 2-dic-2026 (bench/diseno), a pedido del fundador: última en las cuatro pantallas. El fundador decidió no usarla (D9). Además, empuja una identidad nueva y Coddvisor ya tiene la suya.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-design-taste-frontend">design-taste-frontend</a> <a href="#s-impeccable">impeccable</a> <a href="#s-refactoring-ui">refactoring-ui</a> <a href="#s-sistema-de-diseno">sistema-de-diseno</a></span></div>
+  <p class="rev">Revisada en <code>prueba-de-diseno-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="textos">
+  <h3 class="cat-t">Textos <span>Lo que lee la persona</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-textos" data-estado="activa" data-categoria="textos" data-texto="textos lo que lee la persona: trato de usted, palabras del dueño y catálogo con claves.  propia">
+  <div class="arriba"><h3><code>textos</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/textos/SKILL.md</code></div>
+  <p class="breve">Lo que lee la persona: trato de usted, palabras del dueño y catálogo con claves.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-humanizer">humanizer</a> <a href="#s-impeccable">impeccable</a> <a href="#s-ux-writing">ux-writing</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-humanizer" data-estado="adaptar" data-categoria="textos" data-texto="humanizer reescribe prosa que suena a máquina sin cambiar lo que dice. hace falta una versión en español con los tics propios del idioma y las reglas de trato. blader/humanizer">
+  <div class="arriba"><h3><code>humanizer</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/blader/humanizer" rel="noopener">blader/humanizer</a></span><span class="meta">★ 76,179  |  MIT  |  cambio: 19-nov-2026</span></div>
+  <p class="breve">Reescribe prosa que suena a máquina sin cambiar lo que dice.</p>
+  <p class="nota">Hace falta una versión en español con los tics propios del idioma y las reglas de trato.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-textos">textos</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-ux-writing" data-estado="adaptar" data-categoria="textos" data-texto="ux-writing microtextos: botones, errores, estados vacíos y formularios. reescribir en español peruano, de usted y con los textos como datos. content-designer/ux-writing-skill">
+  <div class="arriba"><h3><code>ux-writing</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/content-designer/ux-writing-skill" rel="noopener">content-designer/ux-writing-skill</a></span><span class="meta">★ 272  |  MIT  |  cambio: 26-may-2026</span></div>
+  <p class="breve">Microtextos: botones, errores, estados vacíos y formularios.</p>
+  <p class="nota">Reescribir en español peruano, de usted y con los textos como datos.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-impeccable">impeccable</a> <a href="#s-textos">textos</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="accesibilidad">
+  <h3 class="cat-t">Accesibilidad y rendimiento <span>Que cualquiera pueda usarlo, en un Android modesto y con red lenta</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-usar-traducida" id="s-core-web-vitals" data-estado="usar-traducida" data-categoria="accesibilidad" data-texto="core-web-vitals mejora la carga y la respuesta de la web, siempre midiendo. corta y sin ganchos. los umbrales, como dato. addyosmani/web-quality-skills">
+  <div class="arriba"><h3><code>core-web-vitals</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/web-quality-skills" rel="noopener">addyosmani/web-quality-skills</a></span><span class="meta">★ 3,165  |  MIT  |  cambio: 24-ago-2026</span></div>
+  <p class="breve">Mejora la carga y la respuesta de la web, siempre midiendo.</p>
+  <p class="nota">Corta y sin ganchos. Los umbrales, como dato.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F5</span><span class="sup">Se superpone con: <a href="#s-react-best-practices">react-best-practices</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-accessibility" data-estado="adaptar" data-categoria="accesibilidad" data-texto="accessibility auditoría wcag 2.2 que mide primero con axe y luego prueba con teclado. traducir y sumar reglas para la app: etiquetas, áreas táctiles de 48 dp y talkback. addyosmani/web-quality-skills">
+  <div class="arriba"><h3><code>accessibility</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/web-quality-skills" rel="noopener">addyosmani/web-quality-skills</a></span><span class="meta">★ 3,165  |  MIT  |  cambio: 24-ago-2026</span></div>
+  <p class="breve">Auditoría WCAG 2.2 que mide primero con axe y luego prueba con teclado.</p>
+  <p class="nota">Traducir y sumar reglas para la app: etiquetas, áreas táctiles de 48 dp y TalkBack.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F5</span><span class="sup">Se superpone con: <a href="#s-accessibility-engineering">accessibility-engineering</a> <a href="#s-revisor-de-pantallas">revisor-de-pantallas</a> <a href="#s-web-design-guidelines">web-design-guidelines</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-mobile-accessibility" data-estado="adaptar" data-categoria="accesibilidad" data-texto="mobile-accessibility accesibilidad en react native y expo: etiquetas, roles, talkback y voiceover. la única seria para la app. solo la skill y su base de conocimiento, sin el plugin. community-access/accessibility-agents">
+  <div class="arriba"><h3><code>mobile-accessibility</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/Community-Access/accessibility-agents" rel="noopener">Community-Access/accessibility-agents</a></span><span class="meta">★ 461  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">Accesibilidad en React Native y Expo: etiquetas, roles, TalkBack y VoiceOver.</p>
+  <p class="nota">La única seria para la app. Solo la skill y su base de conocimiento, sin el plugin.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> El plugin frena toda edición hasta su revisión</p>
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-apple-design">apple-design</a> <a href="#s-revisor-de-pantallas">revisor-de-pantallas</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-accessibility-engineering" data-estado="referencia" data-categoria="accesibilidad" data-texto="accessibility-engineering auditoría wcag con axe y pa11y más prueba manual. duplica accessibility y baja herramientas con npx. addyosmani/agent-skills">
+  <div class="arriba"><h3><code>accessibility-engineering</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/agent-skills" rel="noopener">addyosmani/agent-skills</a></span><span class="meta">★ 122,000  |  MIT  |  cambio: 24-nov-2026</span></div>
+  <p class="breve">Auditoría WCAG con axe y pa11y más prueba manual.</p>
+  <p class="nota">Duplica accessibility y baja herramientas con npx.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-accessibility">accessibility</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="revision">
+  <h3 class="cat-t">Revisión, pruebas y depuración <span>Romper un cambio antes de que llegue a un cliente</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-revision-adversaria" data-estado="activa" data-categoria="revision" data-texto="revision-adversaria cuatro revisores intentan romper un cambio de riesgo; un verificador descarta lo que no se reproduce.  propia">
+  <div class="arriba"><h3><code>revision-adversaria</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/revision-adversaria/SKILL.md</code></div>
+  <p class="breve">Cuatro revisores intentan romper un cambio de riesgo; un verificador descarta lo que no se reproduce.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-code-review">code-review</a> <a href="#s-differential-review">differential-review</a> <a href="#s-doubt-driven-development">doubt-driven-development</a> <a href="#s-pr-review-toolkit">pr-review-toolkit</a> <a href="#s-review">review</a> <a href="#s-silent-failure-hunter">silent-failure-hunter</a> <a href="#s-superpowers">superpowers</a> <a href="#s-tdd">tdd</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-revisor-concurrencia" data-estado="activa" data-categoria="revision" data-texto="revisor-concurrencia intenta romper un cambio con dos personas, dos cajas o dos reintentos a la vez.  propia">
+  <div class="arriba"><h3><code>revisor-concurrencia</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/revisor-concurrencia.md</code></div>
+  <p class="breve">Intenta romper un cambio con dos personas, dos cajas o dos reintentos a la vez.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup nada">No se superpone con ninguna</span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-revisor-estados-imposibles" data-estado="activa" data-categoria="revision" data-texto="revisor-estados-imposibles lleva los datos a estados que no deberían existir y lo demuestra con una prueba.  propia">
+  <div class="arriba"><h3><code>revisor-estados-imposibles</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/revisor-estados-imposibles.md</code></div>
+  <p class="breve">Lleva los datos a estados que no deberían existir y lo demuestra con una prueba.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-property-based-testing">property-based-testing</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-revisor-reglas-del-proyecto" data-estado="activa" data-categoria="revision" data-texto="revisor-reglas-del-proyecto revisa un cambio contra 06 y caza valores fijos en el código.  propia">
+  <div class="arriba"><h3><code>revisor-reglas-del-proyecto</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/revisor-reglas-del-proyecto.md</code></div>
+  <p class="breve">Revisa un cambio contra 06 y caza valores fijos en el código.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup nada">No se superpone con ninguna</span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-verificador" data-estado="activa" data-categoria="revision" data-texto="verificador vuelve a correr cada prueba de los revisores y descarta lo que no se reproduce.  propia">
+  <div class="arriba"><h3><code>verificador</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/verificador.md</code></div>
+  <p class="breve">Vuelve a correr cada prueba de los revisores y descarta lo que no se reproduce.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-verification-loop">verification-loop</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-usar" id="s-code-review" data-estado="usar" data-categoria="revision" data-texto="code-review revisa un cambio buscando errores, con varios revisores. ya existe en claude code; la revisión adversaria lo corre primero. anthropics/claude-plugins-official">
+  <div class="arriba"><h3><code>code-review</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anthropics/claude-plugins-official" rel="noopener">anthropics/claude-plugins-official</a></span><span class="meta">★ 48,967  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Revisa un cambio buscando errores, con varios revisores.</p>
+  <p class="nota">Ya existe en Claude Code; la revisión adversaria lo corre primero.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-review">review</a> <a href="#s-revision-adversaria">revision-adversaria</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-playwright-cli" data-estado="usar" data-categoria="revision" data-texto="playwright-cli pruebas de punta a punta en la web con playwright.  microsoft/playwright-cli">
+  <div class="arriba"><h3><code>playwright-cli</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/microsoft/playwright-cli" rel="noopener">microsoft/playwright-cli</a></span><span class="meta">★ 15,608  |  Apache-2.0  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">Pruebas de punta a punta en la web con Playwright.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F5</span><span class="sup">Se superpone con: <a href="#s-frontend-testing">frontend-testing</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-pr-review-toolkit" data-estado="usar" data-categoria="revision" data-texto="pr-review-toolkit revisores especializados; sirven silent-failure-hunter y type-design-analyzer.  anthropics/claude-plugins-official">
+  <div class="arriba"><h3><code>pr-review-toolkit</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anthropics/claude-plugins-official" rel="noopener">anthropics/claude-plugins-official</a></span><span class="meta">★ 48,967  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Revisores especializados; sirven silent-failure-hunter y type-design-analyzer.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-revision-adversaria">revision-adversaria</a> <a href="#s-silent-failure-hunter">silent-failure-hunter</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-diagnosing-bugs" data-estado="usar-traducida" data-categoria="revision" data-texto="diagnosing-bugs depura errores difíciles armando primero una prueba que falla.  mattpocock/skills">
+  <div class="arriba"><h3><code>diagnosing-bugs</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/mattpocock/skills" rel="noopener">mattpocock/skills</a></span><span class="meta">★ 337,649  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">Depura errores difíciles armando primero una prueba que falla.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-debugging-and-error-recovery">debugging-and-error-recovery</a> <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-doubt-driven-development" data-estado="usar-traducida" data-categoria="revision" data-texto="doubt-driven-development pasa cada decisión importante a un revisor sin contexto que intenta refutarla. corta y sin efectos laterales. sirve para migraciones, permisos y seguridad por fila. addyosmani/agent-skills">
+  <div class="arriba"><h3><code>doubt-driven-development</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/agent-skills" rel="noopener">addyosmani/agent-skills</a></span><span class="meta">★ 122,000  |  MIT  |  cambio: 24-nov-2026</span></div>
+  <p class="breve">Pasa cada decisión importante a un revisor sin contexto que intenta refutarla.</p>
+  <p class="nota">Corta y sin efectos laterales. Sirve para migraciones, permisos y seguridad por fila.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-egm-review">egm-review</a> <a href="#s-revision-adversaria">revision-adversaria</a> <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-property-based-testing" data-estado="usar-traducida" data-categoria="revision" data-texto="property-based-testing pruebas por propiedades con fast-check: cálculos, idempotencia, ida y vuelta. calza con dinero, redondeos y sincronización. la traducción hereda cc-by-sa. trailofbits/skills">
+  <div class="arriba"><h3><code>property-based-testing</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/trailofbits/skills" rel="noopener">trailofbits/skills</a></span><span class="meta">★ 8,602  |  CC-BY-SA-4.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Pruebas por propiedades con fast-check: cálculos, idempotencia, ida y vuelta.</p>
+  <p class="nota">Calza con dinero, redondeos y sincronización. La traducción hereda CC-BY-SA.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-dinero-y-leyes">dinero-y-leyes</a> <a href="#s-revisor-estados-imposibles">revisor-estados-imposibles</a> <a href="#s-tdd">tdd</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar-traducida" id="s-tdd" data-estado="usar-traducida" data-categoria="revision" data-texto="tdd pruebas primero, en las fronteras públicas acordadas. cambiar glossary.md y adr por nuestro glosario y d1 a d34. mattpocock/skills">
+  <div class="arriba"><h3><code>tdd</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/mattpocock/skills" rel="noopener">mattpocock/skills</a></span><span class="meta">★ 337,649  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">Pruebas primero, en las fronteras públicas acordadas.</p>
+  <p class="nota">Cambiar GLOSSARY.md y ADR por nuestro glosario y D1 a D34.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-frontend-testing">frontend-testing</a> <a href="#s-property-based-testing">property-based-testing</a> <a href="#s-revision-adversaria">revision-adversaria</a> <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-differential-review" data-estado="adaptar" data-categoria="revision" data-texto="differential-review revisión de seguridad de un cambio por riesgo, con su radio de impacto. llevar sus ideas a 06. su licencia obliga a que la traducción siga con cc-by-sa. trailofbits/skills">
+  <div class="arriba"><h3><code>differential-review</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/trailofbits/skills" rel="noopener">trailofbits/skills</a></span><span class="meta">★ 8,602  |  CC-BY-SA-4.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Revisión de seguridad de un cambio por riesgo, con su radio de impacto.</p>
+  <p class="nota">Llevar sus ideas a 06. Su licencia obliga a que la traducción siga con CC-BY-SA.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-revision-adversaria">revision-adversaria</a> <a href="#s-security-audit">security-audit</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-frontend-testing" data-estado="adaptar" data-categoria="revision" data-texto="frontend-testing 55 prácticas de pruebas de frontend: estructura, datos, simulaciones. tomar las reglas traducidas, sin el plugin que se fuerza en toda edición. practicajs/the-frontend-testing-skill">
+  <div class="arriba"><h3><code>frontend-testing</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/practicajs/the-frontend-testing-skill" rel="noopener">practicajs/the-frontend-testing-skill</a></span><span class="meta">★ 13  |  MIT  |  cambio: 19-oct-2026</span></div>
+  <p class="breve">55 prácticas de pruebas de frontend: estructura, datos, simulaciones.</p>
+  <p class="nota">Tomar las reglas traducidas, sin el plugin que se fuerza en toda edición.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Al abrir: obliga a usarla en toda edición</p>
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-playwright-cli">playwright-cli</a> <a href="#s-tdd">tdd</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-silent-failure-hunter" data-estado="adaptar" data-categoria="revision" data-texto="silent-failure-hunter subagente que busca errores tragados y respaldos ocultos. parte de pr-review-toolkit. traducirlo como subagente de coddvisor: un error silencioso descuadra los libros. anthropics/claude-plugins-official">
+  <div class="arriba"><h3><code>silent-failure-hunter</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anthropics/claude-plugins-official" rel="noopener">anthropics/claude-plugins-official</a></span><span class="meta">★ 48,967  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Subagente que busca errores tragados y respaldos ocultos.</p>
+  <p class="nota">Parte de pr-review-toolkit. Traducirlo como subagente de Coddvisor: un error silencioso descuadra los libros.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-pr-review-toolkit">pr-review-toolkit</a> <a href="#s-revision-adversaria">revision-adversaria</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-debugging-and-error-recovery" data-estado="referencia" data-categoria="revision" data-texto="debugging-and-error-recovery depurar por causa raíz: reproducir, aislar, corregir lo mínimo y proteger. duplica diagnosing-bugs y la depuración de superpowers. addyosmani/agent-skills">
+  <div class="arriba"><h3><code>debugging-and-error-recovery</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/agent-skills" rel="noopener">addyosmani/agent-skills</a></span><span class="meta">★ 122,000  |  MIT  |  cambio: 24-nov-2026</span></div>
+  <p class="breve">Depurar por causa raíz: reproducir, aislar, corregir lo mínimo y proteger.</p>
+  <p class="nota">Duplica diagnosing-bugs y la depuración de superpowers.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-diagnosing-bugs">diagnosing-bugs</a> <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-review" data-estado="referencia" data-categoria="revision" data-texto="review revisión antes de unir con especialistas en paralelo y un pase adversario. para instalarla hay que correr scripts en tu carpeta personal, manda el código a otro proveedor y envía estadísticas. garrytan/gstack">
+  <div class="arriba"><h3><code>review</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/garrytan/gstack" rel="noopener">garrytan/gstack</a></span><span class="meta">★ 143,249  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Revisión antes de unir con especialistas en paralelo y un pase adversario.</p>
+  <p class="nota">Para instalarla hay que correr scripts en tu carpeta personal, manda el código a otro proveedor y envía estadísticas.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Muchos: corre scripts al cargar, guarda estado y envía estadísticas opcionales</p>
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-code-review">code-review</a> <a href="#s-revision-adversaria">revision-adversaria</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-no-usar" id="s-verification-loop" data-estado="no-usar" data-categoria="revision" data-texto="verification-loop seis pasos de verificación con informe de pasa o falla. npm run verificar ya lo cubre, y el plugin trae demasiados ganchos y servidores. affaan-m/ecc">
+  <div class="arriba"><h3><code>verification-loop</code></h3><span class="est est-no-usar" title="Choca con las reglas o hay algo mejor">No usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/affaan-m/ECC" rel="noopener">affaan-m/ECC</a></span><span class="meta">★ 315,035  |  MIT  |  cambio: 1-dic-2026</span></div>
+  <p class="breve">Seis pasos de verificación con informe de pasa o falla.</p>
+  <p class="nota">npm run verificar ya lo cubre, y el plugin trae demasiados ganchos y servidores.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Decenas, en casi cada momento</p>
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-superpowers">superpowers</a> <a href="#s-verificador">verificador</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="seguridad">
+  <h3 class="cat-t">Seguridad y privacidad <span>Fugas entre negocios, datos personales y skills dudosas</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-revisor-privacidad" data-estado="activa" data-categoria="seguridad" data-texto="revisor-privacidad busca cómo un negocio vería datos de otro o cómo saldría un dato personal.  propia">
+  <div class="arriba"><h3><code>revisor-privacidad</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia, subagente</span><code class="arch">.claude/agents/revisor-privacidad.md</code></div>
+  <p class="breve">Busca cómo un negocio vería datos de otro o cómo saldría un dato personal.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-security-audit">security-audit</a> <a href="#s-security-guidance">security-guidance</a></span></div>
+  
+</article>
+<article class="tarjeta est-borde-usar" id="s-security-audit" data-estado="usar" data-categoria="seguridad" data-texto="security-audit auditoría de seguridad desde el código, con una guía de aislamiento entre negocios. técnica y larga: se usa tal cual, fijada en un commit. escribe sus informes fuera del repositorio. cloudflare/security-audit-skill">
+  <div class="arriba"><h3><code>security-audit</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/cloudflare/security-audit-skill" rel="noopener">cloudflare/security-audit-skill</a></span><span class="meta">★ 81,504  |  MIT  |  cambio: 14-set-2026</span></div>
+  <p class="breve">Auditoría de seguridad desde el código, con una guía de aislamiento entre negocios.</p>
+  <p class="nota">Técnica y larga: se usa tal cual, fijada en un commit. Escribe sus informes fuera del repositorio.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-differential-review">differential-review</a> <a href="#s-revisor-privacidad">revisor-privacidad</a> <a href="#s-security-guidance">security-guidance</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-skill-inspector" data-estado="usar" data-categoria="seguridad" data-texto="skill-inspector decide si una skill de terceros es segura de instalar, revisando la versión fijada. en modo manual hasta que el fundador apruebe instalar su cli. nvidia/skillspector">
+  <div class="arriba"><h3><code>skill-inspector</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/NVIDIA/SkillSpector" rel="noopener">NVIDIA/SkillSpector</a></span><span class="meta">★ 28,547  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Decide si una skill de terceros es segura de instalar, revisando la versión fijada.</p>
+  <p class="nota">En modo manual hasta que el fundador apruebe instalar su CLI.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-skill-scanner">skill-scanner</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-skill-scanner" data-estado="usar" data-categoria="seguridad" data-texto="skill-scanner revisa una skill de terceros antes de instalarla. paso 4 de la lista de revisión. getsentry/skills">
+  <div class="arriba"><h3><code>skill-scanner</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/getsentry/skills" rel="noopener">getsentry/skills</a></span><span class="meta">★ 1,223  |  Apache-2.0  |  cambio: 14-nov-2026</span></div>
+  <p class="breve">Revisa una skill de terceros antes de instalarla.</p>
+  <p class="nota">Paso 4 de la lista de revisión.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-skill-inspector">skill-inspector</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-guard" data-estado="adaptar" data-categoria="seguridad" data-texto="guard pide confirmar órdenes destructivas y limita las ediciones a una carpeta. mejor un gancho propio que bloquee delete o drop en migraciones y editar migraciones aceptadas. garrytan/gstack">
+  <div class="arriba"><h3><code>guard</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/garrytan/gstack" rel="noopener">garrytan/gstack</a></span><span class="meta">★ 143,249  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Pide confirmar órdenes destructivas y limita las ediciones a una carpeta.</p>
+  <p class="nota">Mejor un gancho propio que bloquee DELETE o DROP en migraciones y editar migraciones aceptadas.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Antes de cada orden y de cada edición</p>
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-git-guardrails-claude-code">git-guardrails-claude-code</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-git-guardrails-claude-code" data-estado="referencia" data-categoria="seguridad" data-texto="git-guardrails-claude-code un gancho que bloquea órdenes peligrosas de git. la pared de .claude/ ya bloquea lo más grave. mattpocock/skills">
+  <div class="arriba"><h3><code>git-guardrails-claude-code</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/mattpocock/skills" rel="noopener">mattpocock/skills</a></span><span class="meta">★ 337,649  |  MIT  |  cambio: 30-nov-2026</span></div>
+  <p class="breve">Un gancho que bloquea órdenes peligrosas de git.</p>
+  <p class="nota">La pared de .claude/ ya bloquea lo más grave.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-guard">guard</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-security-guidance" data-estado="referencia" data-categoria="seguridad" data-texto="security-guidance revisión de seguridad automática en cada turno y cada commit. instala paquetes solo y hace llamadas de pago al modelo en cada turno. sus avisos van mejor como reglas de biome. anthropics/claude-plugins-official">
+  <div class="arriba"><h3><code>security-guidance</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anthropics/claude-plugins-official" rel="noopener">anthropics/claude-plugins-official</a></span><span class="meta">★ 48,967  |  Apache-2.0  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Revisión de seguridad automática en cada turno y cada commit.</p>
+  <p class="nota">Instala paquetes solo y hace llamadas de pago al modelo en cada turno. Sus avisos van mejor como reglas de Biome.</p>
+  
+  <p class="ganchos"><b>Trae ganchos:</b> Al abrir, en cada mensaje, al editar y al cerrar</p>
+  
+  <div class="pie-t"><span class="sup">Se superpone con: <a href="#s-revisor-privacidad">revisor-privacidad</a> <a href="#s-security-audit">security-audit</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="librerias">
+  <h3 class="cat-t">Librerías del stack <span>Las recetas oficiales de cada herramienta</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-usar" id="s-better-auth-best-practices" data-estado="usar" data-categoria="librerias" data-texto="better-auth-best-practices buenas prácticas de better auth; también se trae organization. solo después de confirmar la licencia. better-auth/skills">
+  <div class="arriba"><h3><code>better-auth-best-practices</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/better-auth/skills" rel="noopener">better-auth/skills</a></span><span class="meta">★ 234  |  sin archivo de licencia  |  cambio: 19-oct-2026</span></div>
+  <p class="breve">Buenas prácticas de Better Auth; también se trae organization.</p>
+  <p class="nota">Solo después de confirmar la licencia.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-expo" data-estado="usar" data-categoria="librerias" data-texto="expo colección de 24 skills de expo, con evaluaciones propias. solo las de la fase. expo/skills">
+  <div class="arriba"><h3><code>expo</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/expo/skills" rel="noopener">expo/skills</a></span><span class="meta">★ 4,281  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Colección de 24 skills de Expo, con evaluaciones propias.</p>
+  <p class="nota">Solo las de la fase.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-react-native-vision-camera">react-native-vision-camera</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-hono" data-estado="usar" data-categoria="librerias" data-texto="hono cómo se escribe una aplicación con hono.  honojs/skills">
+  <div class="arriba"><h3><code>hono</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/honojs/skills" rel="noopener">honojs/skills</a></span><span class="meta">★ 21  |  MIT  |  cambio: 15-oct-2026</span></div>
+  <p class="breve">Cómo se escribe una aplicación con Hono.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup">Se superpone con: <a href="#s-ruta-de-api">ruta-de-api</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-powersync" data-estado="usar" data-categoria="librerias" data-texto="powersync cómo se usa powersync, con sync streams.  powersync-ja/agent-skills">
+  <div class="arriba"><h3><code>powersync</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/powersync-ja/agent-skills" rel="noopener">powersync-ja/agent-skills</a></span><span class="meta">★ 23  |  MIT  |  cambio: 1-dic-2026</span></div>
+  <p class="breve">Cómo se usa PowerSync, con Sync Streams.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F3</span><span class="sup">Se superpone con: <a href="#s-sin-conexion">sin-conexion</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-react-native-best-practices" data-estado="usar" data-categoria="librerias" data-texto="react-native-best-practices react native y sus pruebas, de callstack.  callstackincubator/agent-skills">
+  <div class="arriba"><h3><code>react-native-best-practices</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/callstackincubator/agent-skills" rel="noopener">callstackincubator/agent-skills</a></span><span class="meta">★ 1,725  |  MIT  |  cambio: 8-oct-2026</span></div>
+  <p class="breve">React Native y sus pruebas, de Callstack.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-react-native-vision-camera">react-native-vision-camera</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-sentry" data-estado="usar" data-categoria="librerias" data-texto="sentry configura sentry y lee sus errores.  anthropics/claude-plugins-official">
+  <div class="arriba"><h3><code>sentry</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anthropics/claude-plugins-official" rel="noopener">anthropics/claude-plugins-official</a></span><span class="meta">★ 48,967  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Configura Sentry y lee sus errores.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F2</span><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-shadcn" data-estado="usar" data-categoria="librerias" data-texto="shadcn componentes de shadcn/ui en la web. fijar la versión de su cli: al cargar corre npx shadcn@latest. shadcn-ui/ui">
+  <div class="arriba"><h3><code>shadcn</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/shadcn-ui/ui" rel="noopener">shadcn-ui/ui</a></span><span class="meta">★ 129,768  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Componentes de shadcn/ui en la web.</p>
+  <p class="nota">Fijar la versión de su CLI: al cargar corre npx shadcn@latest.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F5</span><span class="sup">Se superpone con: <a href="#s-sistema-de-diseno">sistema-de-diseno</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-turborepo" data-estado="usar" data-categoria="librerias" data-texto="turborepo 26 líneas que remiten a la documentación dentro de node_modules. el modelo a imitar: corta y siempre al día. vercel/turborepo">
+  <div class="arriba"><h3><code>turborepo</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/vercel/turborepo" rel="noopener">vercel/turborepo</a></span><span class="meta">★ 31,415  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">26 líneas que remiten a la documentación dentro de node_modules.</p>
+  <p class="nota">El modelo a imitar: corta y siempre al día.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-uniwind" data-estado="usar" data-categoria="librerias" data-texto="uniwind tailwind en react native con uniwind.  uni-stack/uniwind">
+  <div class="arriba"><h3><code>uniwind</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/uni-stack/uniwind" rel="noopener">uni-stack/uniwind</a></span><span class="meta">★ 1,756  |  MIT  |  cambio: 2-dic-2026</span></div>
+  <p class="breve">Tailwind en React Native con Uniwind.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-sistema-de-diseno">sistema-de-diseno</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-usar" id="s-zod" data-estado="usar" data-categoria="librerias" data-texto="zod unas 30 reglas de zod 4, con ejemplos que se compilan. la más rigurosa para una librería central. un solo autor: fijar el commit. anivar/zod-skill">
+  <div class="arriba"><h3><code>zod</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anivar/zod-skill" rel="noopener">anivar/zod-skill</a></span><span class="meta">★ 25  |  MIT  |  cambio: 29-nov-2026</span></div>
+  <p class="breve">Unas 30 reglas de Zod 4, con ejemplos que se compilan.</p>
+  <p class="nota">La más rigurosa para una librería central. Un solo autor: fijar el commit.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-ruta-de-api">ruta-de-api</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-typescript-discriminated-unions" data-estado="adaptar" data-categoria="librerias" data-texto="typescript-discriminated-unions modelar estados con uniones discriminadas de typescript. encaja con venta anulada o cobrada. cambiar eslint por biome. mkosir/typescript-style-guide">
+  <div class="arriba"><h3><code>typescript-discriminated-unions</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/mkosir/typescript-style-guide" rel="noopener">mkosir/typescript-style-guide</a></span><span class="meta">★ 789  |  MIT  |  cambio: 3-set-2026</span></div>
+  <p class="breve">Modelar estados con uniones discriminadas de TypeScript.</p>
+  <p class="nota">Encaja con venta anulada o cobrada. Cambiar ESLint por Biome.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F1</span><span class="sup">Se superpone con: <a href="#s-composition-patterns">composition-patterns</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-react-best-practices" data-estado="referencia" data-categoria="librerias" data-texto="react-best-practices rendimiento de react; mira mucho a next.js.  vercel-labs/agent-skills">
+  <div class="arriba"><h3><code>react-best-practices</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/vercel-labs/agent-skills" rel="noopener">vercel-labs/agent-skills</a></span><span class="meta">★ 35,340  |  sin licencia general en el repositorio  |  cambio: 20-nov-2026</span></div>
+  <p class="breve">Rendimiento de React; mira mucho a Next.js.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">F5</span><span class="sup">Se superpone con: <a href="#s-core-web-vitals">core-web-vitals</a></span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-referencia" id="s-react-native-vision-camera" data-estado="referencia" data-categoria="librerias" data-texto="react-native-vision-camera visioncamera 5 y su lector de códigos de barras, de sus autores. sin licencia no se puede copiar a un repositorio público. margelo/react-native-skills">
+  <div class="arriba"><h3><code>react-native-vision-camera</code></h3><span class="est est-referencia" title="Se lee para aprender; no se trae">Solo referencia</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/margelo/react-native-skills" rel="noopener">margelo/react-native-skills</a></span><span class="meta">★ 185  |  sin licencia  |  cambio: 29-nov-2026</span></div>
+  <p class="breve">VisionCamera 5 y su lector de códigos de barras, de sus autores.</p>
+  <p class="nota">Sin licencia no se puede copiar a un repositorio público.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F4</span><span class="sup">Se superpone con: <a href="#s-expo">expo</a> <a href="#s-react-native-best-practices">react-native-best-practices</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="taller">
+  <h3 class="cat-t">Taller y consultas <span>Cómo se escriben las skills y cómo se consulta el estado</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-activa" id="s-consultar-skills" data-estado="activa" data-categoria="taller" data-texto="consultar-skills arma esta página: todas las skills, para qué sirve cada una y con cuáles se superpone.  propia">
+  <div class="arriba"><h3><code>consultar-skills</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/consultar-skills/SKILL.md</code></div>
+  <p class="breve">Arma esta página: todas las skills, para qué sirve cada una y con cuáles se superpone.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">Hoy</span><span class="sup nada">No se superpone con ninguna</span></div>
+  
+</article>
+<article class="tarjeta est-borde-activa" id="s-consultar-stack" data-estado="activa" data-categoria="taller" data-texto="consultar-stack arma el gráfico del stack completo desde stack.json.  propia">
+  <div class="arriba"><h3><code>consultar-stack</code></h3><span class="est est-activa" title="Ya está en .claude/ y cualquier sesión la usa">Activa</span></div>
+  <div class="fuente"><span class="origen">Propia</span><code class="arch">.claude/skills/consultar-stack/SKILL.md</code></div>
+  <p class="breve">Arma el gráfico del stack completo desde stack.json.</p>
+  
+  
+  
+  
+  <div class="pie-t"><span class="fase">Hoy</span><span class="sup nada">No se superpone con ninguna</span></div>
+  
+</article>
+<article class="tarjeta est-borde-usar" id="s-skill-creator" data-estado="usar" data-categoria="taller" data-texto="skill-creator escribe una skill y mide si funciona, con casos de prueba. para escribir y medir las skills propias (t15). anthropics/skills">
+  <div class="arriba"><h3><code>skill-creator</code></h3><span class="est est-usar" title="De terceros: se trae tal cual, con versión fija">Usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/anthropics/skills" rel="noopener">anthropics/skills</a></span><span class="meta">★ 203,529  |  Apache-2.0 (en la skill)  |  cambio: 1-dic-2026</span></div>
+  <p class="breve">Escribe una skill y mide si funciona, con casos de prueba.</p>
+  <p class="nota">Para escribir y medir las skills propias (T15).</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-y-agentes-2026-12-01.md</code></p>
+</article>
+<article class="tarjeta est-borde-adaptar" id="s-git-workflow-and-versioning" data-estado="adaptar" data-categoria="taller" data-texto="git-workflow-and-versioning commits pequeños, ramas cortas y cómo partir un cambio desordenado. ajustar a rama por cambio, solicitud que aprueba el fundador y mensajes en español. addyosmani/agent-skills">
+  <div class="arriba"><h3><code>git-workflow-and-versioning</code></h3><span class="est est-adaptar" title="De terceros: se toma la idea con cambios de fondo">Adaptar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/addyosmani/agent-skills" rel="noopener">addyosmani/agent-skills</a></span><span class="meta">★ 122,000  |  MIT  |  cambio: 24-nov-2026</span></div>
+  <p class="breve">Commits pequeños, ramas cortas y cómo partir un cambio desordenado.</p>
+  <p class="nota">Ajustar a rama por cambio, solicitud que aprueba el fundador y mensajes en español.</p>
+  
+  
+  
+  <div class="pie-t"><span class="fase">F0</span><span class="sup">Se superpone con: <a href="#s-superpowers">superpowers</a></span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-no-usar" id="s-agents-inc" data-estado="no-usar" data-categoria="taller" data-texto="agents-inc instalador de más de 200 skills desde un catálogo propio. instala en todos los proyectos, sin versión fija. su catálogo se hojea en github. agents-inc/cli">
+  <div class="arriba"><h3><code>agents-inc</code></h3><span class="est est-no-usar" title="Choca con las reglas o hay algo mejor">No usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/agents-inc/cli" rel="noopener">agents-inc/cli</a></span><span class="meta">★ 8  |  MIT  |  cambio: 15-nov-2026</span></div>
+  <p class="breve">Instalador de más de 200 skills desde un catálogo propio.</p>
+  <p class="nota">Instala en todos los proyectos, sin versión fija. Su catálogo se hojea en GitHub.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+<section class="cat" data-cat="respuestas">
+  <h3 class="cat-t">Estilo de respuesta <span>Cómo responde el asistente en el chat</span></h3>
+  <div class="rejilla"><article class="tarjeta est-borde-usar-traducida" id="s-caveman" data-estado="usar-traducida" data-categoria="respuestas" data-texto="caveman respuestas muy cortas en el chat, a pedido. solo la skill, sin ganchos. nunca en lo que lee el dueño ni en documentos. juliusbrussee/caveman">
+  <div class="arriba"><h3><code>caveman</code></h3><span class="est est-usar-traducida" title="De terceros: se traduce al español y conserva su nombre en inglés">Usar traducida</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/JuliusBrussee/caveman" rel="noopener">JuliusBrussee/caveman</a></span><span class="meta">★ 124,393  |  Apache-2.0  |  cambio: 1-dic-2026</span></div>
+  <p class="breve">Respuestas muy cortas en el chat, a pedido.</p>
+  <p class="nota">Solo la skill, sin ganchos. Nunca en lo que lee el dueño ni en documentos.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article>
+<article class="tarjeta est-borde-no-usar" id="s-caveman-compress" data-estado="no-usar" data-categoria="respuestas" data-texto="caveman-compress reescribe claude.md y otras memorias en estilo comprimido. rompe el idioma y el trato de los documentos. juliusbrussee/caveman">
+  <div class="arriba"><h3><code>caveman-compress</code></h3><span class="est est-no-usar" title="Choca con las reglas o hay algo mejor">No usar</span></div>
+  <div class="fuente"><span class="origen"><a href="https://github.com/JuliusBrussee/caveman" rel="noopener">JuliusBrussee/caveman</a></span><span class="meta">★ 124,393  |  Apache-2.0  |  cambio: 1-dic-2026</span></div>
+  <p class="breve">Reescribe CLAUDE.md y otras memorias en estilo comprimido.</p>
+  <p class="nota">Rompe el idioma y el trato de los documentos.</p>
+  
+  
+  
+  <div class="pie-t"><span class="sup nada">No se superpone con ninguna</span></div>
+  <p class="rev">Revisada en <code>skills-de-terceros-2026-12-02.md</code></p>
+</article></div>
+</section>
+</section>
+<p class="pie">Se vuelve a generar escribiendo «Consultar Skills». Los datos viven en <code>arquitectura/consultas/catalogo-skills.json</code>; las skills propias se leen de sus <code>SKILL.md</code>. Las estrellas son las que dio GitHub el día de la revisión: muchas estrellas no prueban que una skill sea segura ni buena. Las notas de investigación que se citan (<code>arquitectura/research_notes/</code> y <code>bench/</code>) están en la rama <code>claude/brave-bohr-bha9ff</code> hasta que entren a <code>main</code>.</p>
+</main>
+<script>
+const tarjetas = [...document.querySelectorAll('.tarjeta')];
+const buscar = document.querySelector('.buscar');
+const botones = [...document.querySelectorAll('[data-filtro]')];
+function aplicar() {
+  const q = buscar.value.trim().toLowerCase();
+  const activos = botones.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.filtro);
+  let visibles = 0;
+  for (const t of tarjetas) {
+    const ok = (!q || t.dataset.texto.includes(q)) && (!activos.length || activos.includes(t.dataset.estado));
+    t.classList.toggle('oculto', !ok);
+    if (ok) visibles++;
+  }
+  document.querySelectorAll('.cat').forEach((c) => c.classList.toggle('oculto', !c.querySelector('.tarjeta:not(.oculto)')));
+  document.querySelector('.sin-res').classList.toggle('oculto', visibles > 0);
+}
+buscar.addEventListener('input', aplicar);
+botones.forEach((b) => b.addEventListener('click', () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); aplicar(); }));
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#s-"]');
+  if (!a) return;
+  const t = document.querySelector(a.getAttribute('href'));
+  if (t && t.classList.contains('oculto')) { buscar.value = ''; botones.forEach((b) => b.setAttribute('aria-pressed', 'false')); aplicar(); }
+  if (t) { t.classList.add('brilla'); setTimeout(() => t.classList.remove('brilla'), 1600); }
+});
+</script>
+</body>
+</html>
