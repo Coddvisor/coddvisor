@@ -94,8 +94,8 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
   prueba de EX-18 (`04-experiencia.md`, «Lo que se revisa solo»). En el
   teléfono, 48 en lo principal y 44 en lo demás que se toca. La versión que
   ganó usó 44 en el menú lateral de la web y 36 en filtros, pestañas y botones
-  de tabla: eso choca con esa prueba y no entra mientras el fundador no la
-  cambie.
+  de tabla: eso choca con esa prueba y no entra mientras un administrador del
+  repositorio no la cambie.
 - Dos botones por fila como máximo. En el teléfono, a todo el ancho.
 - Nunca un tercer estilo: ni solo borde, ni degradado, ni sombra, ni inclinado.
 - Deshabilitado: a media opacidad y quieto.

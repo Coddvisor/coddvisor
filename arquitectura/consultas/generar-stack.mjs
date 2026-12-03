@@ -149,23 +149,23 @@ const cuerpo = `${franja({ titulo: datos.titulo, texto: datos.resumen, generado:
 <section aria-labelledby="t-grafico">
   <span class="etiqueta-seccion">El gráfico</span>
   <h2 id="t-grafico">Cada parte y cómo se conecta</h2>
-  <p class="lead">Las flechas numeradas se explican debajo del gráfico. Pase el cursor sobre una herramienta para ver para qué sirve. Con los botones de fase se ve lo que existe al terminar cada una.</p>
-  <div class="filtros" role="group" aria-label="Ver el stack al terminar una fase"><span class="rotulo">Al terminar</span>${botonesFase}</div>
+  <p class="lead">Las flechas numeradas se explican debajo del gráfico. Pase el cursor sobre una herramienta para ver para qué sirve. Con los botones de fase se ven las capas hasta esa fase.</p>
+  <div class="filtros" role="group" aria-label="Ver el stack hasta una fase"><span class="rotulo">Hasta</span>${botonesFase}</div>
   <div class="plano-caja">
     <div class="plano" style="grid-template-areas:${datos.plano.map((f) => `'${esc(f)}'`).join(' ')}">
 ${zonas}
     </div>
     <svg class="flechas" aria-hidden="true"></svg>
   </div>
-  <div class="claves"><span><span class="mf">F2</span> fase en que entra</span><span><span class="md">P1</span> depende de una decisión abierta</span><span><span class="mt">T2</span> tema por investigar</span><span><span class="linea"></span> pide o recibe datos</span><span><span class="linea punteada"></span> comparte el mismo código</span></div>
+  <div class="claves"><span><span class="mf">F2</span> fase: la capa a la que pertenece</span><span><span class="md">P1</span> depende de una decisión abierta</span><span><span class="mt">T2</span> tema por investigar</span><span><span class="linea"></span> pide o recibe datos</span><span><span class="linea punteada"></span> comparte el mismo código</span></div>
   <h3 class="sub">Cómo se conectan</h3>
   <ol class="leyenda">${leyendaFlechas}</ol>
 </section>
 
 <section aria-labelledby="t-fases">
-  <span class="etiqueta-seccion">El orden</span>
+  <span class="etiqueta-seccion">Las capas</span>
   <h2 id="t-fases">Qué entra en cada fase</h2>
-  <p class="lead">Cada fase se cierra cuando cumple su prueba, no en una fecha. La app (F4) y la web (F5) avanzan en paralelo sobre el mismo núcleo.</p>
+  <p class="lead">Las fases son capas del stack, no el calendario. Cada ola del primer alcance (<code>arquitectura/bases/07-primer-alcance.md</code>) atraviesa todas, y una ola se termina completa antes de empezar la siguiente. La app (F4) y la web (F5) llevan la misma caja sobre el mismo núcleo.</p>
   <ol class="fases">${porFase}</ol>
 </section>
 

@@ -54,8 +54,9 @@ Las pidió el fundador para esta investigación:
   - No validar una idea por defecto.
   - Decir cuándo la falta de certeza no justifica posponer una decisión.
 - **GitHub.** Esta rama se subió a pedido del fundador para seguir desde otra
-  sesión. No se une a `main`. Una solicitud de revisión se abre solo si él lo
-  pide (al empezar pidió no abrirlas).
+  sesión. No se une a `main`. Una solicitud de revisión se abre solo si lo
+  pide un administrador del repositorio (al empezar, el fundador pidió no
+  abrirlas).
 - **El repositorio es público.**
   - Nada de llaves, contraseñas ni documentos privados.
   - No se contrata ni se compra nada.
@@ -85,13 +86,20 @@ Las pidió el fundador para esta investigación:
 | 3-dic | Recibir como preguntas lo que esperaba su aprobación en F0, cada una con su recomendación, lo que gana y lo que paga | D1, D7, D8 y dos de los tres ganchos decididos (sección 5). Entran en la rama `claude/ganchos-grill-me-d1` y su solicitud de revisión |
 | 3-dic | Empezar lo que sigue en F0: Dependabot y la guardia de valores fijos del monorepo nuevo | Dependabot entra en la rama `claude/actualizaciones-automaticas` y su solicitud de revisión. La guardia va aparte |
 
+Desde el 3-dic-2026 no hay un fundador único: pide y decide cualquiera de los
+administradores del repositorio.
+
+| Fecha | Pedido de un administrador | Entregado |
+|---|---|---|
+| 3-dic | Registrar las decisiones del 3-dic sobre el stack y el orden: la caja igual en la web y en la app, las olas y quién decide | Rama `claude/caja-olas-administradores` y su solicitud de revisión: `../consultas/stack.json`, T16 y las secciones 4 y 5 de esta página, y `../bases/07-primer-alcance.md` reescrita a pedido expreso (la regla de no tocar las bases era de la rama de investigación) |
+
 ## 3. Los documentos y su estado
 
 | Archivo | Qué es | Estado |
 |---|---|---|
 | `investigacion-stack-2026-11-30.md` | Primer informe: 14 fallas del análisis previo, mediciones, costos, riesgos y preguntas | **Histórico en parte.** Su arquitectura (caja como página web instalable con Preact) la reemplazó el stack desde cero. Sigue valiendo lo de la sección 6 de esta página |
 | `stack-para-empezar-2026-11-30.html` | Página visual de la primera lista | **Reemplazada** por la siguiente |
-| `stack-desde-cero-2026-12-01.html` | El stack desde cero: web, Android e iOS con un núcleo compartido, costos y lo que decide el fundador | **Vigente** |
+| `stack-desde-cero-2026-12-01.html` | El stack desde cero: web, Android e iOS con un núcleo compartido, costos y lo que quedaba por decidir | **Vigente** |
 | `herramientas-adicionales-2026-12-01.md` | Las 16 herramientas: 9 ya estaban, 5 se suman, 1 se reemplaza, 1 espera | **Vigente**, con una corrección anotada (importes en el teléfono) |
 | `mapa-del-stack-2026-12-01.html` | Mapa visual: qué hace cada herramienta, dónde va y en qué fase entra | **Vigente**, salvo la fase de Storybook: ver la decisión D4 |
 | `skills-y-agentes-2026-12-01.md` | Skills y agentes, sistema de diseño, personalización y base de datos | **Vigente** |
@@ -109,8 +117,8 @@ los colores de `marca/colores.css` y, si no lo encuentran, traen su propia
 paleta.
 
 **Las páginas publicadas en claude.ai.** El 1-dic-2026 el fundador autorizó que
-sean visibles para todos. El acceso lo cambia él desde el menú «Compartir» de
-cada página. Si un enlace pide permiso, ese cambio todavía no se hizo; la copia
+sean visibles para todos. El acceso lo cambia el dueño de cada página, desde
+su menú «Compartir». Si un enlace pide permiso, ese cambio todavía no se hizo; la copia
 completa de cada página es su `.html` en esta carpeta.
 
 | Página | Enlace | Estado |
@@ -129,7 +137,9 @@ Coddvisor», donde nació el pedido, sigue privado y no está en el repositorio.
 
 Versiones leídas en el registro de npm el 1-dic-2026, salvo que diga otra cosa.
 Las fases son las del mapa: F0 cimientos, F1 núcleo, F2 servidor y datos, F3
-sincronización, F4 app, F5 web, F6 publicar y crecer.
+sincronización, F4 app, F5 web, F6 publicar y crecer. Desde el 3-dic-2026 son
+capas del stack, no el calendario: cada ola de `../bases/07-primer-alcance.md`
+las atraviesa todas.
 
 | Parte | Herramientas | Fase |
 |---|---|---|
@@ -141,6 +151,7 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 | Sincronización | PowerSync: servicio en su nube de São Paulo o propio en Docker; SDK de React Native 2.4.1 y web 2.7.0; Sync Streams | F3 |
 | App | Expo 58.1.0 con React Native 0.88.1, Expo Router, React Native Reusables con Uniwind 1.14.0, FlashList, SQLite nativo, cámara, impresión Bluetooth (en iPhone solo BLE o MFi), notificaciones, huella o Face ID con llavero, PDF y compartir, fotos, EAS Build, Update y Submit; jest-expo y Maestro | F4 |
 | Web | React 19 con Vite, TanStack Router, Table 9.3.1 y Virtual, shadcn/ui con Tailwind 4.3.5, Cloudflare; Playwright 1.65.2 y axe | F5 |
+| Caja en la computadora (desde el 3-dic-2026) | La misma caja que la app, en Chrome o Edge y sin internet: SQLite en el navegador, en un Worker, con una sola pestaña dueña y una segunda copia de lo que no subió; tiquetera USB y lector de códigos USB. Qué SQLite y qué impresión: T16. En el navegador del celular no hay caja: se usa la app | F3 (la base) y F5 (la caja) |
 | Más adelante | OpenTelemetry, Knip; Storybook 11.0.0 en F4 o F6 según D4 | F4 a F6 |
 
 ## 5. Decisiones
@@ -167,7 +178,17 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 | 3-dic | Entran los tipos de Node (`@types/node` 24.19.4) al monorepo nuevo, para revisar los tipos de las herramientas y de los ganchos |
 | 3-dic | Lo que sigue en F0 empieza por Dependabot, que viene con GitHub, y por la guardia de valores fijos del monorepo nuevo |
 
-**Pendientes.** Para cada una: dónde está y qué se recomienda.
+**Tomadas por un administrador del repositorio** (desde el 3-dic-2026 decide
+cualquiera de ellos, como dice `CLAUDE.md`):
+
+| Fecha | Decisión |
+|---|---|
+| 3-dic | La caja es igual en la web y en la app: las mismas funciones, reglas y permisos, y las dos venden sin internet. En la computadora: Chrome o Edge, tiquetera USB y lector USB. En el navegador del celular no hay caja: se usa la app. Los cálculos viven en el núcleo compartido, y la misma lista de casos de la caja corre en la app (Maestro) y en la web (Playwright) |
+| 3-dic | Cada ola atraviesa todas las capas; las fases F0 a F6 son capas, no el calendario. Una ola se termina completa antes de empezar la siguiente, sin cortar nada; si se pasa la fecha, la fecha se corre. Está en `../bases/07-primer-alcance.md` |
+| 3-dic | No hay un fundador único: decide cualquiera de los administradores del repositorio. Las decisiones anteriores quedan como se anotaron |
+
+**Pendientes.** Las decide cualquiera de los administradores del repositorio.
+Para cada una: dónde está y qué se recomienda.
 
 | # | Decisión | Dónde | Recomendación |
 |---|---|---|---|
@@ -181,10 +202,14 @@ sincronización, F4 app, F5 web, F6 publicar y crecer.
 | D4 | Cuándo entra Storybook | ídem | F4, con el primer componente |
 | D5 | Drizzle 0.45 estable o 1.0 | `anexos-2026-12-01/04-base-de-datos.md` | Decidir en F2, según el estado de la 1.0 |
 
-De las preguntas del 30-nov ya no aplican tres:
-- **El iPhone sin red en el navegador:** la caja pasó a app nativa.
-- **Imprimir por Web Serial:** la app usa Bluetooth nativo.
+De las preguntas del 30-nov ya no aplican dos:
+- **El iPhone sin red en el navegador:** en el celular la caja es la app; en
+  su navegador no hay caja.
 - **Deno:** el servidor pasó a Node.
+
+**Imprimir desde el navegador vuelve a aplicar** desde el 3-dic-2026, solo en la
+computadora y por USB: la caja de la web vende sin internet e imprime en la
+tiquetera USB. En el teléfono, la app imprime por Bluetooth nativo. Ver T16.
 
 ## 6. Hallazgos que no hace falta volver a investigar
 
@@ -255,7 +280,9 @@ De las preguntas del 30-nov ya no aplican tres:
   el certificado del negocio exige ser PSE, y si el CDT gratuito sigue con las
   mismas condiciones. Ver la sección 9 de `comprobante-electronico-2026-12-02.md`.
 - **Que SUNAT acepte la boleta del bench:** falta enviarla a su servicio beta,
-  con permiso del fundador.
+  con permiso de un administrador del repositorio.
+- **La caja de la computadora sin internet:** qué SQLite usa la web, qué hace
+  si falla al arrancar y cómo imprime por USB. Ver T16 en la sección 8.
 - **Skills de terceros:** si un proyecto puede apagar un plugin del ámbito de
   usuario desde su `.claude/settings.json`, y el ahorro real de caveman y
   Ponytail (solo hay cifras de sus autores).
@@ -270,6 +297,7 @@ resuelve.
 | T1 | Comprobante electrónico: PSE u OSE, costo por documento, firma, QR sin red | Es el costo que manda y puede romper la venta sin red | **Investigado el 2-dic-2026** en `comprobante-electronico-2026-12-02.md`, con normas de SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) leídas y el QR medido. Falta: la consulta al contador, el servicio beta de SUNAT y cotizar un OSE que solo valide |
 | T2 | PowerSync en su nube o propio: costos, operación y una prueba de punta a punta con Better Auth y Sync Streams | Es el corazón de la venta sin red | `bench/` con PowerSync propio en Docker y PostgreSQL 17 |
 | T3 | Impresión Bluetooth en Expo: librería ESC/POS (el lenguaje de las tiqueteras) para Android (clásico) e iPhone (BLE o MFi), y modelos de tiqueteras que se venden en el Perú | Sin ticket no hay caja | Repositorios de las librerías, compatibilidad con Expo y una prueba en un aparato real |
+| T16 | La caja de computadora sin internet: SQLite en el navegador, tiqueteras USB y lector USB (desde el 3-dic-2026) | La caja es igual en la web y en la app, y las dos venden sin internet. En la computadora la base vive en el navegador: si se borra, se pierden ventas | Lo medido el 30-nov y lo que falta están debajo de esta tabla |
 | T4 | Formularios: React Hook Form frente a TanStack Form | El diseño único pide un registro de componentes por tipo de campo, y TanStack Form trae `createFormHook({ fieldComponents })` | Prueba en `bench/` con los dos |
 | T5 | Tokens: un solo JSON que genere el tema de Tailwind 4 y el de Uniwind con Terrazzo | Es la base del «un componente, un diseño» | Prueba en `bench/` |
 | T6 | Huecos de React Native Reusables en el teléfono: tabla, calendario, combobox | La app tiene todas las funciones del sistema | Comparar alternativas y medir en un Android de gama baja |
@@ -282,6 +310,64 @@ resuelve.
 | T13 | Cobros con Yape, Plin y tarjetas: qué permite cada uno y cómo se registra | «Cobros» es la pantalla que decide | Documentación oficial de cada medio |
 | T14 | Copias, recuperación y subida de versión mayor de PostgreSQL con PowerSync (todos los teléfonos vuelven a sincronizar) | Riesgo de operación | Documentación de Supabase y PowerSync |
 | T15 | Medir las skills del set con `skill-creator` propias y de terceros traducidas | Una skill sin medir es decoración | Al activarlas; se puede ensayar antes en un repositorio de juguete |
+
+### T16: la caja de computadora sin internet
+
+**Lo decidido el 3-dic-2026.** La caja de la web es la misma que la de la app:
+las mismas funciones, reglas y permisos, y vende sin internet. En la
+computadora funciona con Chrome o Edge, una tiquetera USB y un lector de
+códigos USB. En el navegador del celular no hay caja: se usa la app.
+
+**Una caja, dos pantallas.** Los cálculos de la caja (precios, IGV, cobro y
+cierre) viven en el núcleo compartido, no en la app ni en la web. La misma
+lista de casos de la caja (por ejemplo: abrir caja, vender, cobrar y cerrar
+caja) corre en la app con Maestro y en la web con Playwright. Si un caso pasa
+en una y no en la otra, la caja no está lista.
+
+**Lo medido el 30-nov** (`investigacion-stack-2026-11-30.md`, puntos 2 y 3 y
+la tabla del contrato de la caja; `bench/sqlite/`). Se midió con el SQLite
+oficial 3.54.1 en WebAssembly y su almacén opfs-sahpool, que guarda la base en
+el sistema de archivos privado del navegador (OPFS):
+
+- **`preserveOnInitFailure`.** Con las opciones por omisión, un solo error
+  pasajero al abrir borró 100 de 100 ventas; con `preserveOnInitFailure: true`
+  quedaron las 100 (medido, `bench/sqlite/arranque.mjs`). La opción existe
+  desde la 3.54.1 (leído en su código). La caja nunca usa `clearOnInit`. Tras
+  un fallo se reintenta con un Worker nuevo o recargando, porque el mismo
+  Worker repite el error (leído).
+- **Una sola pestaña dueña.** La caja toma un candado exclusivo con Web Locks
+  (`navigator.locks.request`). Las demás pestañas dicen «La caja ya está
+  abierta en otra ventana». opfs-sahpool ya impide una segunda conexión
+  (leído). La prueba con una segunda pestaña y diez recargas rápidas falta
+  (sin medir).
+- **Una segunda copia.** Cada venta que no subió también se guarda en
+  IndexedDB con `durability: 'strict'`. Guardar una venta ahí tarda 1.6 ms, y
+  10.4 ms con la CPU (procesador) frenada (medido). La escritura doble, en
+  SQLite y en IndexedDB, está sin medir.
+- **WAL** (registro de escritura anticipada): cobrar bajó de 219 a 99 ms con la
+  CPU a un cuarto (medido).
+- **Peso:** el SQLite oficial con su JavaScript son 1,072 KiB crudos y 402 KiB
+  comprimidos con brotli (medido, `bench/sqlite/pesos.mjs`). Se baja una vez.
+
+**Lo que falta:**
+
+1. **Qué SQLite usa la web.** PowerSync usa en la web wa-sqlite con
+   OPFSCoopSyncVFS, no el SQLite oficial con opfs-sahpool (leído el 30-nov), y
+   `preserveOnInitFailure` es del oficial. Falta ver qué hace el de PowerSync
+   si falla al arrancar, con la misma prueba de `bench/sqlite/arranque.mjs`.
+   Con el diario por omisión, los dos rindieron igual al vender (medido el
+   30-nov).
+2. **Las tiqueteras USB.** Si imprimen por WebUSB o por Web Serial (las
+   conexiones USB y serie del navegador) en Chrome y en Edge, si el navegador
+   puede tomar la tiquetera cuando el sistema ya le instaló su controlador
+   (sin confirmar), y si el permiso sigue tras recargar. Se prueba con 2 o 3
+   modelos USB que se venden en el Perú: 50 tiquetes con logo, tildes, «Ñ» y
+   código de barras, y la tiquetera apagada a mitad, como la prueba 3 del
+   30-nov.
+3. **El lector USB.** Escribe como un teclado. Falta probar que la caja
+   distinga un código leído de lo que escribe la persona (sin probar).
+4. **La segunda pestaña y las recargas rápidas** en Chrome y en Edge, como la
+   prueba 4 del 30-nov.
 
 **Dominios que la red de esta sesión no dejó abrir.** Para pasar los extractos
 a «leído», hay que permitirlos en la configuración de red del entorno:

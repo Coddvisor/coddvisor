@@ -5,9 +5,11 @@
     "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
     "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
     "arquitectura/research_notes/comprobante-electronico-2026-12-02.md",
-    "arquitectura/research_notes/prueba-de-diseno-2026-12-02.md"
+    "arquitectura/research_notes/prueba-de-diseno-2026-12-02.md",
+    "arquitectura/research_notes/investigacion-stack-2026-11-30.md (la caja en el navegador)",
+    "arquitectura/bases/07-primer-alcance.md (las olas)"
   ],
-  "resumen": "Una app para Android e iPhone y una web para la oficina, con el mismo núcleo en TypeScript. La app vende sin red y se pone al día sola. El servidor y la base viven en São Paulo.",
+  "resumen": "Una app para Android e iPhone y una web para la caja y la oficina, con el mismo núcleo en TypeScript. La caja es igual en las dos y las dos venden sin internet y se ponen al día solas. El servidor y la base viven en São Paulo.",
   "plano": [
     "app compartido web",
     "sync servidor externos",
@@ -89,8 +91,8 @@
     },
     {
       "id": "web",
-      "nombre": "Web de la oficina",
-      "para": "La oficina en la computadora: todo lo de la app, con pantallas grandes",
+      "nombre": "Web: caja y oficina",
+      "para": "La caja y la oficina en la computadora, con Chrome o Edge, también sin internet. En el celular, la caja es la app",
       "tono": "azul",
       "herramientas": [
         {
@@ -121,6 +123,18 @@
           "fase": "F5"
         },
         {
+          "nombre": "SQLite en el navegador",
+          "para": "La base dentro de la computadora, en un Worker y con una sola pestaña dueña: la caja vende sin internet",
+          "fase": "F3",
+          "tema": "T16"
+        },
+        {
+          "nombre": "Impresión y lector USB",
+          "para": "La tiquetera USB desde Chrome o Edge; el lector de códigos USB escribe como un teclado",
+          "fase": "F5",
+          "tema": "T16"
+        },
+        {
           "nombre": "Cloudflare",
           "para": "Entrega la web por un enlace",
           "fase": "F5"
@@ -147,7 +161,7 @@
         },
         {
           "nombre": "Reglas del negocio",
-          "para": "Precios, IGV, stock por talla y color, ventas",
+          "para": "Precios, IGV, stock por talla y color, ventas: los cálculos de la caja, los mismos en la web y en la app",
           "fase": "F1"
         },
         {
@@ -431,7 +445,7 @@
         },
         {
           "nombre": "Maestro",
-          "para": "Flujos completos en el teléfono",
+          "para": "Flujos completos en el teléfono, con la misma lista de casos de la caja que la web",
           "fase": "F4"
         },
         {
@@ -445,7 +459,7 @@
         {
           "nombre": "Playwright y axe",
           "version": "Playwright 1.65.2",
-          "para": "Flujos completos y accesibilidad en la web",
+          "para": "Flujos completos y accesibilidad en la web, con la misma lista de casos de la caja que la app",
           "fase": "F5"
         },
         {
@@ -487,7 +501,7 @@
     {
       "de": "web",
       "a": "sync",
-      "texto": "La misma copia local en la web"
+      "texto": "Baja los datos de su negocio a SQLite en el navegador, igual que la app"
     },
     {
       "de": "sync",
@@ -538,9 +552,9 @@
     },
     {
       "id": "F5",
-      "nombre": "La web de la oficina",
+      "nombre": "La web: caja y oficina",
       "para": "En paralelo con F4",
-      "listo": "Cada función está en la web y en la app"
+      "listo": "Cada función está en la web y en la app, y la lista de casos de la caja pasa en Chrome y en Edge"
     },
     {
       "id": "F6",

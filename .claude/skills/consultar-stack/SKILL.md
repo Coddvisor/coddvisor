@@ -46,4 +46,5 @@ Arma `arquitectura/consultas/stack.html` y se la muestra a la persona.
 
 ## Lo que no hace
 
-- No cambia el stack: solo lo muestra. Las decisiones las toma el fundador.
+- No cambia el stack: solo lo muestra. Las decisiones las toma cualquiera de los
+  administradores del repositorio.
