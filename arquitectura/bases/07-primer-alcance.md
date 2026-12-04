@@ -60,7 +60,7 @@ se corta.
 |---|---|---|
 | Habilitadores | Antes y durante la ola 0 | El de la ola 0 |
 | 0. Cimientos | 31-dic-2026 | 8-ene-2027 |
-| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. Entonces entran 1 o 2 tiendas acompañadas, y después, de 3 a 5 tiendas solas | Se fija con la fecha firme (abajo) |
+| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. Entonces entran 1 o 2 tiendas acompañadas, y después, de 3 a 5 tiendas solas | Se fija al cerrar la ola 0, con la fecha firme (abajo) |
 | 2. Emitir | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía la primera boleta real el 15-mar-2027 | Falta recalcularlo. El plan del 23-nov decía 31-mar-2027 |
 | 3. Tienda de ropa completa | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía abril y mayo de 2027 | Sin límite escrito |
 | 4. Canales y abastecimiento | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía junio a setiembre de 2027 | Sin límite escrito |
@@ -69,7 +69,9 @@ Las tiendas entran cuando el trabajo de la ola 1 está completo: primero las
 acompañadas por el equipo y después las que trabajan solas. La ola 2 empieza
 cuando la ola 1 cumple su prueba. (Cambio del 3-dic-2026: antes, 1 o 2 tiendas
 acompañadas entraban la semana del 25-ene-2027 con una parte de la ola 1, de 3
-a 5 tiendas solas el 8-feb-2027, y el límite era el 22-feb-2027.)
+a 5 tiendas solas el 8-feb-2027, y el límite era el 22-feb-2027. La semana
+del 8-feb-2027, que se planeó después para la tanda A, tampoco vale: también
+entraba con una parte de la ola 1.)
 
 **La ola 1 no se recorta para llegar a una fecha.** Se sigue hasta completarla
 y se corren las fechas. El trabajo que falta para completarla, contado desde el
@@ -93,10 +95,12 @@ que hay, solo se conocen los dos extremos:
   13-abr-2027.
 
 A cualquiera de las dos se suma la tanda de la caja en computadora: un día
-hábil por cada 4 jornadas que mida. La fecha firme se fija cuando las 4
-personas corrijan la estimación requerimiento por requerimiento y separen la
-parte de pantalla. Entonces se escribe en esta página, y la aprueba un
-administrador del repositorio, como toda regla.
+hábil por cada 4 jornadas que mida. La fecha firme de la ola 1, con su límite,
+se fija al cerrar la ola 0, cuando el ritmo de trabajo ya esté medido: así lo
+decidió un administrador del repositorio el 3-dic-2026. Para fijarla hace
+falta, además, que las 4 personas corrijan la estimación requerimiento por
+requerimiento y separen la parte de pantalla. Entonces se escribe en esta
+página, y la aprueba un administrador del repositorio, como toda regla.
 
 **Cuatro piezas vuelven a la ola 0.** El documento las pasaba a la tanda B,
 porque las primeras tiendas entran con Google, con un solo dueño y con el

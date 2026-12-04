@@ -38,6 +38,15 @@ for (const z of datos.zonas) {
   }
 }
 for (const e of datos.enlaces) if (!ids.has(e.de) || !ids.has(e.a)) faltas.push(`Flecha ${e.de} → ${e.a}: zona desconocida`);
+// Cada decisión dice si está abierta, con su recomendación, o tomada, con lo
+// que se decidió y su fecha. Las tomadas quedan a la vista: dicen cómo es el stack.
+for (const d of datos.decisiones) {
+  if (d.estado !== 'abierta' && d.estado !== 'tomada') faltas.push(`Decisión ${d.id}: estado «${d.estado}» desconocido; va «abierta» o «tomada»`);
+  if (d.estado === 'abierta' && !d.recomendacion) faltas.push(`Decisión ${d.id}: abierta y sin recomendación`);
+  if (d.estado === 'tomada' && (!d.decidido || !/^\d{4}-\d{2}-\d{2}$/.test(d.fecha ?? '')))
+    faltas.push(`Decisión ${d.id}: tomada sin lo decidido o sin su fecha (AAAA-MM-DD)`);
+}
+const abiertas = new Set(datos.decisiones.filter((d) => d.estado === 'abierta').map((d) => d.id));
 
 const total = datos.zonas.reduce((n, z) => n + z.herramientas.length, 0);
 const dias = Math.round((Date.parse(hoy()) - Date.parse(datos.actualizado)) / 86400000);
@@ -59,7 +68,7 @@ const nombreZona = Object.fromEntries(datos.zonas.map((z) => [z.id, z.nombre]));
 
 const chip = (h) => `<li class="herr" data-fase="${esc(h.fase)}" data-orden="${ordenFase(h.fase)}" title="${esc(h.para)}">
       <span class="nom">${esc(h.nombre)}</span>${h.version ? ` <span class="ver">${esc(h.version)}</span>` : ''}
-      <span class="marcas"><span class="mf">${esc(h.fase)}</span>${h.decision ? `<span class="md" title="Decisión abierta ${esc(h.decision)}">${esc(h.decision)}</span>` : ''}${h.tema ? `<span class="mt" title="Tema por investigar ${esc(h.tema)}">${esc(h.tema)}</span>` : ''}</span>
+      <span class="marcas"><span class="mf">${esc(h.fase)}</span>${abiertas.has(h.decision) ? `<span class="md" title="Decisión abierta ${esc(h.decision)}">${esc(h.decision)}</span>` : ''}${h.tema ? `<span class="mt" title="Tema por investigar ${esc(h.tema)}">${esc(h.tema)}</span>` : ''}</span>
     </li>`;
 
 const zonas = datos.zonas
@@ -99,15 +108,21 @@ const porFase = datos.fases
 const filas = datos.zonas
   .flatMap((z) =>
     z.herramientas.map(
-      (h) => `<tr><td>${esc(z.nombre)}</td><td><b>${esc(h.nombre)}</b></td><td class="mono">${esc(h.version ?? '')}</td><td>${esc(h.para)}</td><td class="mono">${esc(h.fase)}</td><td class="mono">${esc([h.decision, h.tema].filter(Boolean).join(' '))}</td></tr>`,
+      (h) => `<tr><td>${esc(z.nombre)}</td><td><b>${esc(h.nombre)}</b></td><td class="mono">${esc(h.version ?? '')}</td><td>${esc(h.para)}</td><td class="mono">${esc(h.fase)}</td><td class="mono">${esc([abiertas.has(h.decision) ? h.decision : null, h.tema].filter(Boolean).join(' '))}</td></tr>`,
     ),
   )
   .join('');
 
-const tarjetasDecision = datos.decisiones
-  .map(
-    (d) => `<li><span class="did">${esc(d.id)}</span><div><b>${esc(d.que)}</b><p>${esc(d.recomendacion)}</p></div></li>`,
-  )
+// Primero las abiertas, con su recomendación; después las tomadas, con lo decidido y su fecha.
+const tarjeta = (d) =>
+  d.estado === 'tomada'
+    ? `<li><span class="did tomada">${esc(d.id)}</span><div><b>${esc(d.que)}</b><p>${esc(d.decidido)}</p><p class="cuando">Tomada el ${esc(fecha(d.fecha))}</p></div></li>`
+    : `<li><span class="did">${esc(d.id)}</span><div><b>${esc(d.que)}</b><p>${esc(d.recomendacion)}</p></div></li>`;
+const tarjetasDecision = [
+  ...datos.decisiones.filter((d) => d.estado === 'abierta'),
+  ...datos.decisiones.filter((d) => d.estado === 'tomada'),
+]
+  .map(tarjeta)
   .join('');
 
 const filasEquipo = equipo.herramientas
@@ -127,7 +142,7 @@ const cuerpo = `${franja({ titulo: datos.titulo, texto: datos.resumen, generado:
     <div class="cifra"><span class="n">${total}</span><span class="t">herramientas y servicios</span></div>
     <div class="cifra"><span class="n">${datos.zonas.length}</span><span class="t">partes del sistema</span></div>
     <div class="cifra"><span class="n">${datos.fases.length}</span><span class="t">fases, de F0 a F6</span></div>
-    <div class="cifra"><span class="n">${datos.decisiones.length}</span><span class="t">decisiones abiertas que lo tocan</span></div>
+    <div class="cifra"><span class="n">${abiertas.size}</span><span class="t">decisiones abiertas que lo tocan</span></div>
   </div>
 </section>
 
@@ -171,8 +186,8 @@ ${zonas}
 </section>
 
 <section aria-labelledby="t-decisiones">
-  <span class="etiqueta-seccion">Lo que falta decidir</span>
-  <h2 id="t-decisiones">Decisiones abiertas que tocan el stack</h2>
+  <span class="etiqueta-seccion">Lo que falta decidir y lo decidido</span>
+  <h2 id="t-decisiones">Decisiones que tocan el stack</h2>${abiertas.size ? '' : '\n  <p class="lead">No queda ninguna abierta. Cada una dice qué se decidió y cuándo.</p>'}
   <ul class="decisiones">${tarjetasDecision}</ul>
 </section>
 
@@ -231,7 +246,9 @@ const estiloPropio = `
 .decisiones { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
 .decisiones li { display: flex; gap: 12px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 14px; }
 .decisiones .did { flex: none; font: 700 .85rem/1 var(--mono); background: var(--aviso-fondo); color: var(--aviso); padding: 6px 7px; border-radius: 7px; height: fit-content; }
+.decisiones .did.tomada { background: var(--correcto-fondo); color: var(--correcto); }
 .decisiones p { margin: 4px 0 0; color: var(--texto-2); font-size: .9rem; }
+.decisiones .cuando { font: .78rem/1.3 var(--mono); }
 @media (max-width: 820px) {
   .plano { grid-template-columns: 1fr; grid-template-areas: none !important; gap: 14px; }
   .zona { grid-area: auto !important; }
