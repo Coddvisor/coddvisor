@@ -61,12 +61,15 @@ falta. Revisar su computadora en cualquier momento:
 pnpm preparar
 ```
 
-**Node 26 y Node 24 conviven.** El monorepo pide Node 26 (la `.nvmrc` de la
-raíz) y `sistema/` sigue con Node 24 (`sistema/.nvmrc`) hasta que el monorepo
-lo reemplace. Con fnm o nvm se tienen los dos, y «fnm use» o «nvm use», en
-cada carpeta, cambia al que dice su `.nvmrc`. Cada Node guarda sus
-propios programas globales: Corepack se instala en Node 26 aunque ya esté en
-Node 24. (4-dic-2026.)
+**Un solo Node: el 26, el que su computadora usa siempre.** Los ganchos de
+Claude Code corren `pnpm verificar` con ese Node, no con el que diga la carpeta:
+si el que usa siempre es el 24, cada sesión que toque el monorepo termina
+frenada. Con el instalador de nodejs.org ya queda así; con fnm,
+`fnm default 26`; con nvm, `nvm alias default 26`. `sistema/` también corre
+con Node 26, aunque GitHub lo revisa con Node 24 (`sistema/.nvmrc`). Tener
+Node 24 es opcional: solo sirve para repetir en `sistema/` lo mismo que corre
+GitHub. Cada Node guarda sus propios programas: Corepack se instala con
+Node 26 aunque ya esté en Node 24. (4-dic-2026.)
 
 ## Lo que no se instala a mano
 

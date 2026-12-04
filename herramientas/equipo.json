@@ -9,7 +9,7 @@
       "version": { "de": "package.json", "campo": "engines.node" },
       "capa": "F0",
       "obligatoria": true,
-      "instalar": "Instale la versión 26 LTS desde nodejs.org, o con fnm o nvm: la raíz trae .nvmrc. No borre Node 24: sistema/ sigue con él, en su propia .nvmrc."
+      "instalar": "Instale la versión 26 LTS y déjela como la que su computadora usa siempre, porque los ganchos de Claude Code corren con esa: con el instalador de nodejs.org ya queda así; con fnm, «fnm install 26» y «fnm default 26»; con nvm, «nvm install 26» y «nvm alias default 26»."
     },
     {
       "id": "pnpm",
