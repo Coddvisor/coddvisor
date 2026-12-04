@@ -130,7 +130,11 @@ Lo que el informe no sabe:
 
 - **Si la prueba cubre todos los casos** del requerimiento. Basta una prueba
   con su código para que cuente. Que cubra todos lo revisa una persona en la
-  solicitud (RNF-PRO-08).
+  solicitud (RNF-PRO-08). El mismo RNF-PRO-08 es un ejemplo: la raíz prueba
+  el informe, y la lista de comprobación de cada solicitud la prueba
+  `sistema/herramientas/plantilla-de-solicitud.test.mjs`, que el informe no
+  cuenta. Cuando el monorepo nuevo reemplace a `sistema/`, esa prueba pasa a
+  la raíz.
 - **Qué parte de un requerimiento de varias olas cubre una prueba.** Una
   prueba con su código cuenta para todas sus olas.
 - **Las pruebas que no corren con Vitest.** Hoy todas corren con el Vitest de

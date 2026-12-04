@@ -859,7 +859,7 @@ describe("leerResultados", () => {
   });
 });
 
-describe("informar", () => {
+describe("RNF-PRO-08: informar", () => {
   it("cuenta la prueba que pasó con el código en su nombre o en el de su grupo", () => {
     const resultado = correr(
       [ven, seg],

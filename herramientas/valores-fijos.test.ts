@@ -2,7 +2,9 @@
 // en GritQL (herramientas/valores-fijos/*.grit). Corren en «biome ci», dentro de
 // «pnpm verificar», y en el gancho de formato de cada edición. Las reglas y su
 // porqué están en arquitectura/bases/03-nada-fijo-en-el-codigo.md, con el mismo
-// código (VF-01 a VF-05).
+// código (VF-01 a VF-05). Cumplen RNF-CFG-01: la verificación busca valores
+// fijos en el código y frena el cambio que tenga uno. Frenar quiere decir que
+// cada aviso es un error, porque «biome ci» deja pasar las advertencias.
 //
 // Cada caso se escribe como un archivo en una carpeta temporal, con un biome.json
 // que carga solo los complementos, y Biome los revisa todos de una vez.
@@ -122,7 +124,10 @@ const carpetaDe = (indice: number) => `caso-${String(indice).padStart(2, "0")}`;
 let temporal = "";
 /** Los códigos que Biome avisó, por carpeta de caso. */
 const avisos = new Map<string, string[]>();
+/** Los avisos que Biome no dio como error: esos no harían fallar «biome ci». */
+const noFrenan: string[] = [];
 let salida = "";
+let estado: number | null = null;
 
 beforeAll(() => {
   temporal = realpathSync(mkdtempSync(path.join(tmpdir(), "valores-fijos-")));
@@ -142,11 +147,13 @@ beforeAll(() => {
     { cwd: temporal, encoding: "utf8" },
   );
   salida = `${corrida.stdout}${corrida.stderr}`;
+  estado = corrida.status;
   for (const linea of corrida.stdout.split("\n")) {
-    const aviso = /^::\w+ title=plugin,file=([^,]+),.*::(VF-\d\d)/.exec(linea);
-    if (!aviso?.[1] || !aviso[2]) continue;
-    const carpeta = path.relative(temporal, aviso[1]).split(path.sep)[0] ?? "";
-    avisos.set(carpeta, [...(avisos.get(carpeta) ?? []), aviso[2]]);
+    const aviso = /^::(\w+) title=plugin,file=([^,]+),.*::(VF-\d\d)/.exec(linea);
+    if (!aviso?.[1] || !aviso[2] || !aviso[3]) continue;
+    const carpeta = path.relative(temporal, aviso[2]).split(path.sep)[0] ?? "";
+    avisos.set(carpeta, [...(avisos.get(carpeta) ?? []), aviso[3]]);
+    if (aviso[1] !== "error") noFrenan.push(`${aviso[3]} en ${carpeta}, como ${aviso[1]}`);
   }
 });
 
@@ -156,7 +163,7 @@ afterAll(() => {
 
 const codigosDe = (caso: Caso) => avisos.get(carpetaDe(todos.indexOf(caso))) ?? [];
 
-describe("la guardia de valores fijos", () => {
+describe("RNF-CFG-01: la guardia de valores fijos", () => {
   it("biome.json carga cada complemento de su carpeta, y nada más", () => {
     const configuracion = JSON.parse(readFileSync(path.join(RAIZ, "biome.json"), "utf8")) as {
       plugins?: string[];
@@ -177,6 +184,12 @@ describe("la guardia de valores fijos", () => {
       expect(texto, archivo).toContain("03-nada-fijo-en-el-codigo.md");
       expect(texto, archivo).toContain(`biome-ignore lint/plugin/${nombre}: motivo`);
     }
+  });
+
+  it("cada aviso es un error: hace fallar biome ci y frena el cambio", () => {
+    expect(avisos.size).toBeGreaterThan(0);
+    expect(noFrenan).toEqual([]);
+    expect(estado).not.toBe(0);
   });
 
   it("Biome leyó cada caso sin errores de escritura", () => {
