@@ -166,7 +166,7 @@ dentro de Node (con PGlite) y desaparece al terminar.
 | `herramientas/valores-fijos*.mjs`         | La guardia que busca valores fijos en el código, y sus pruebas |
 | `herramientas/sitio.mjs`, `traer-sitio.mjs` | Dónde está la copia del sitio (`Coddvisor/web`) que leen los acuerdos con el sitio, y cómo traerla |
 | `herramientas/acuerdos-con-el-sitio*`     | La lista de las pruebas que comparan el sistema con el sitio, y la prueba que exige que esté completa |
-| `herramientas/revisor-ia*`                | Revisor con IA de las preguntas de juicio de `06-antes-de-unir.md`, sobre el cambio de todo el repositorio, con las bases y el texto de cada requerimiento que el cambio nombra (solo sugiere; se corre a mano con `npm run revisor-ia`, necesita `.env.local`) |
+| `herramientas/revisor-ia*`                | Revisor con IA de las preguntas de juicio de `06-antes-de-unir.md`, sobre el cambio de todo el repositorio, con las bases, el código y el nombre de todos los requerimientos y el texto entero de los que el cambio nombra (solo sugiere; se corre a mano con `npm run revisor-ia`, necesita `.env.local`) |
 | `dependencias.md`                         | Cada librería, para qué está y qué se descartó              |
 
 ## Cómo se agrega código

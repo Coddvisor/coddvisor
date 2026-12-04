@@ -197,6 +197,17 @@ describe('requerimientos que nombra el cambio', () => {
     });
   });
 
+  // La otra mitad de la pregunta, «¿Cada prueba nueva que cumple un
+  // requerimiento nombra su código?», pide saber qué requerimientos existen,
+  // también los que el cambio no nombra: si una prueba cumple RF-JUG-01 sin
+  // decirlo, su código no aparece en el cambio.
+  test('el mensaje trae el código y el nombre de todos los requerimientos, también de los que el cambio no nombra', () => {
+    conRequerimientosDeJuguete(({ sistema }) => {
+      assert.match(sistema, /<indice_de_requerimientos>\nRF-JUG-01 Contar el fondo\nRF-JUG-02 Un solo turno por caja\n<\/indice_de_requerimientos>/);
+      assert.doesNotMatch(sistema, /El fondo se cuenta al abrir/, 'el índice trae el texto, no solo el código y el nombre');
+    });
+  });
+
   // Si la carpeta de la configuración está mal escrita, o si el código de un
   // requerimiento cambia de forma (por ejemplo, a tres cifras) en
   // herramientas/requerimientos.ts y no aquí, algún título quedaría sin leer.
