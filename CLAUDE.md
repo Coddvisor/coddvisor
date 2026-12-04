@@ -66,10 +66,10 @@ los dos.
 Su computadora tiene que tener lo que pide `herramientas/equipo.json`: Node 26,
 pnpm, Git y Docker; Claude Code y GitHub CLI se recomiendan. Desde la versión
 25, Node ya no trae Corepack, que instala pnpm: se instala aparte con npm.
-`pnpm install` lo revisa antes de bajar nada y se detiene si falta algo. La guía está en
-`herramientas/LEEME.md`. Qué es cada herramienta del stack y para qué sirve lo
-muestra «Consultar stack»; cada pieza del set, «Consultar Skills» y
-`.claude/LEEME.md`.
+`pnpm install` lo revisa antes de bajar nada y se detiene si falta algo. La
+guía está en `herramientas/LEEME.md`. Qué es cada herramienta del stack y para
+qué sirve lo muestra «Consultar stack»; cada pieza del set, «Consultar Skills»
+y `.claude/LEEME.md`.
 
 En el monorepo nuevo, además de las reglas de abajo:
 
