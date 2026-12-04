@@ -19,7 +19,7 @@
       "version": { "de": "package.json", "campo": "packageManager" },
       "capa": "F0",
       "obligatoria": true,
-      "instalar": "Desde la versión 25, Node ya no trae Corepack. En la raíz del repositorio corra, en este orden, «npm install --global corepack», «corepack enable» y «corepack install»: Corepack baja la versión exacta de pnpm que pide package.json y comprueba su huella. Si npm dice que pnpm ya existe, corra antes «npm uninstall --global pnpm»."
+      "instalar": "Desde la versión 25, Node ya no trae Corepack. En la raíz del repositorio corra, en este orden, «npm install --global corepack», «corepack enable» y «corepack install»: Corepack baja la versión exacta de pnpm que pide package.json y comprueba su huella. Si npm dice que pnpm ya existe, no lo desinstale: instale Corepack dentro de la carpeta de su Node 26, como dice el paso 2 de herramientas/LEEME.md."
     },
     {
       "id": "git",

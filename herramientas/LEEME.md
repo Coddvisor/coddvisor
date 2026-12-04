@@ -24,6 +24,16 @@ en `sistema/LEEME.md`.
    corepack install
    ```
 
+   Si npm dice que `pnpm` ya existe (`EEXIST`), su npm guarda lo que instala
+   para toda la computadora en una carpeta que comparten todos sus Node, y ahí
+   ya hay un pnpm suelto. No hace falta desinstalarlo: instale Corepack dentro
+   de la carpeta de su Node 26, sin tocar lo que comparten los demás, y siga
+   con `corepack enable` y `corepack install`.
+
+   ```bash
+   npm install --global --prefix "$(node -p 'path.dirname(path.dirname(process.execPath))')" corepack
+   ```
+
 3. **Instale el monorepo:**
 
    ```bash
@@ -68,8 +78,8 @@ frenada. Con el instalador de nodejs.org ya queda así; con fnm,
 `fnm default 26`; con nvm, `nvm alias default 26`. `sistema/` también corre
 con Node 26, aunque GitHub lo revisa con Node 24 (`sistema/.nvmrc`). Tener
 Node 24 es opcional: solo sirve para repetir en `sistema/` lo mismo que corre
-GitHub. Cada Node guarda sus propios programas: Corepack se instala con
-Node 26 aunque ya esté en Node 24. (4-dic-2026.)
+GitHub. Corepack se instala con Node 26 aunque ya esté en Node 24: el que
+trae Node 24 vive en la carpeta de Node 24. (4-dic-2026.)
 
 ## Lo que no se instala a mano
 
