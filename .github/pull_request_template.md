@@ -76,5 +76,9 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
 - [ ] ¿Cambió algo que ve el exterior (protocolo de la caja, interfaz pública)?
       Entonces lleva versión nueva.
 
+**Requerimientos**
+- [ ] ¿Cada prueba nueva que cumple un requerimiento nombra su código? ¿Cubre
+      todos sus casos, o la solicitud dice cuáles faltan?
+
 **Las reglas**
 - [ ] ¿Alguna regla impidió una forma mejor? Entonces esta solicitud propone cambiarla.
