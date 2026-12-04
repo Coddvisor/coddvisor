@@ -34,6 +34,7 @@ describe("leerVersion", () => {
     expect(leerVersion("Docker version 29.9.1, build dfc520d")).toBe("29.9.1");
     expect(leerVersion("gh version 2.102.0 (2026-09-30)")).toBe("2.102.0");
     expect(leerVersion("12.23.0")).toBe("12.23.0");
+    expect(leerVersion("Version 1.65.2")).toBe("1.65.2");
   });
 
   it("completa el parche cuando el programa no lo dice", () => {

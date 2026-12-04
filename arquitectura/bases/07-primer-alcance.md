@@ -21,10 +21,12 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
    necesita: vender todo el día toca a la vez el núcleo, la base, la
    sincronización, la app y la web.
 2. **Una ola se termina completa antes de empezar la siguiente.** Está
-   terminada cuando cumple su prueba, la columna «Pasa a la siguiente cuando».
-   Hasta entonces no se empieza la siguiente.
-3. **No se corta nada para llegar a una fecha.** Si se pasa la fecha, la fecha
-   se corre. Lo que entra en una ola no sale de ella.
+   terminada cuando cumple su prueba de salida, la columna «Pasa a la
+   siguiente cuando». La siguiente empieza cuando la anterior cumple esa
+   prueba, no en una fecha.
+3. **Ninguna ola tiene fecha comprometida ni límite.** Sus fechas son
+   estimaciones (abajo, «Las fechas»). No se corta nada para llegar a una
+   fecha: lo que entra en una ola no sale de ella.
 4. **Cada pieza se entrega completa**, de la pantalla a la base, con sus
    pruebas. Cuándo está terminada lo dice RNF-PRO-08 del documento de
    requerimientos.
@@ -42,7 +44,7 @@ esta página o mandan las olas. Manda esta página, y esta página son las olas.
 
 | Ola | Qué entra | Para quién | Pasa a la siguiente cuando |
 |---|---|---|---|
-| Habilitadores | El contrato de la caja publicado, identidad y membresía, las entregas 3 y 4 de `../propuestas/un-solo-comienzo.md` (la cadena de la caja y la venta, y la ventanilla única con el migrador) y el portero probado en un proyecto real | El equipo | Se hacen antes y durante la ola 0, y la ola 0 no termina sin ellos |
+| Habilitadores | Lo que otras piezas necesitan antes, en el monorepo nuevo. Lo que la caja sube sin red tiene su forma y su versión en el núcleo compartido, un `op_id` que la hace única y reglas escritas para aceptarla, marcarla para revisión o rechazarla; una caja es de una sola sede (HAB-03). Cada importe es exacto, de cuatro decimales y con su moneda, en el núcleo y en la base, y la base rechaza una fracción que la moneda no tiene (RNF-INT-03, HAB-05). El conector de IA de la base queda en solo lectura antes de la primera migración a la base real (RNF-SEG-05, HAB-01). Una herramienta del monorepo aplica las migraciones a la base real, y nadie lo hace a mano; antes de la primera tienda real están escritos la región (São Paulo) y el inventario de datos personales (RNF-PRO-05, RNF-PRI-04, HAB-06) | El equipo | Se hacen antes y durante la ola 0, y la ola 0 no termina sin ellos |
 | 0. Cimientos | Entrar al sistema, la empresa con su sede y su caja, dueños y roles, situación tributaria, catálogo con ejes (talla y color), carga por hoja de cálculo, panel de reglas y asiento básico | Nadie vende todavía | El catálogo real de una tienda queda cargado desde su hoja de cálculo sin tocar código, dos negocios de prueba no se ven entre sí y la restauración de una copia está ensayada |
 | 1. Vender todo el día | Venta con vendedor y cajero, cobro con varios medios, stock, ingreso de mercadería con costo, reverso (cambio, devolución y anulación), caja del día, venta sin conexión, ganancia por prenda, equipo de piso y anotar para después | Negocios del Nuevo RUS (Nuevo Régimen Único Simplificado) con talonario y negocios sin RUC (Registro Único de Contribuyentes). Los negocios con RUC en otro régimen solo se registran y cargan su catálogo. En Android, en iPhone sin imprimir y en la computadora | Cinco días seguidos con todas las ventas registradas, cada cierre cuadra al céntimo, ninguna venta se pierde ni se duplica, y la venta simple toma 10 segundos y 3 toques |
 | 2. Emitir | Boleta, factura, nota de crédito y guía de remisión electrónicas, y las tiqueteras probadas | Nuevo RUS con boleta electrónica y negocios con RUC en otro régimen | Dos semanas con menos de 1 % de rechazos y nada pendiente de envío al cierre |
@@ -51,31 +53,34 @@ esta página o mandan las olas. Manda esta página, y esta página son las olas.
 
 ## Las fechas
 
-La ola 0 conserva la del plan del 23-nov-2026. La ola 1 se recalculó el
-3-dic-2026, y las olas 2 a 4 se corren con ella. Todas siguen la regla de
-arriba: si una ola no cumple su prueba a tiempo, se corre la fecha; la ola no
-se corta.
+Ninguna ola tiene fecha comprometida ni límite. Cada ola empieza cuando la
+anterior cumple su prueba de salida. Las fechas de esta tabla son
+estimaciones: cada una dice el día en que se calculó, y se recalcula según
+avanza la ola. (Cambio del 4-dic-2026: antes, cada ola tenía una fecha del
+plan y un límite, y la fecha firme de la ola 1 se iba a fijar al cerrar la
+ola 0.)
 
-| Ola | Fecha del plan | Límite |
+| Ola | Estimación | Calculada el |
 |---|---|---|
-| Habilitadores | Antes y durante la ola 0 | El de la ola 0 |
-| 0. Cimientos | 31-dic-2026 | 8-ene-2027 |
-| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. Entonces entran 1 o 2 tiendas acompañadas, y después, de 3 a 5 tiendas solas | Se fija al cerrar la ola 0, con la fecha firme (abajo) |
-| 2. Emitir | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía la primera boleta real el 15-mar-2027 | Falta recalcularlo. El plan del 23-nov decía 31-mar-2027 |
-| 3. Tienda de ropa completa | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía abril y mayo de 2027 | Sin límite escrito |
-| 4. Canales y abastecimiento | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía junio a setiembre de 2027 | Sin límite escrito |
+| Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
+| 0. Cimientos | 31-dic-2026. Es anterior a las respuestas del 3-dic y falta recalcularla | 23-nov-2026 |
+| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora | 3-dic-2026 |
+| 2. Emitir | La primera boleta real el 15-mar-2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
+| 3. Tienda de ropa completa | Abril y mayo de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
+| 4. Canales y abastecimiento | Junio a setiembre de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 
-Las tiendas entran cuando el trabajo de la ola 1 está completo: primero las
-acompañadas por el equipo y después las que trabajan solas. La ola 2 empieza
-cuando la ola 1 cumple su prueba. (Cambio del 3-dic-2026: antes, 1 o 2 tiendas
-acompañadas entraban la semana del 25-ene-2027 con una parte de la ola 1, de 3
-a 5 tiendas solas el 8-feb-2027, y el límite era el 22-feb-2027. La semana
-del 8-feb-2027, que se planeó después para la tanda A, tampoco vale: también
-entraba con una parte de la ola 1.)
+Las tiendas de la tanda A, 1 o 2 acompañadas por el equipo, entran cuando la
+ola 1 está completa: si termina antes de lo estimado, entran antes. Después
+entran las de la tanda B, de 3 a 5 que trabajan solas. La ola 2 empieza cuando
+la ola 1 cumple su prueba. (Cambio del 3-dic-2026: antes, la tanda A entraba
+la semana del 25-ene-2027 con una parte de la ola 1, la tanda B el
+8-feb-2027, y el límite era el 22-feb-2027. La semana del 8-feb-2027, que se
+planeó después para la tanda A, tampoco vale: también entraba con una parte
+de la ola 1.)
 
-**La ola 1 no se recorta para llegar a una fecha.** Se sigue hasta completarla
-y se corren las fechas. El trabajo que falta para completarla, contado desde el
-3-dic-2026, se estima en 293 jornadas. El cálculo usa tres supuestos:
+**La ola 1 no se recorta para llegar a una fecha.** Se sigue hasta completarla.
+El trabajo que falta para completarla, contado desde el 3-dic-2026, se estima
+en 293 jornadas. El cálculo usa tres supuestos:
 
 - son 4 personas de lunes a sábado, con libres solo el 25-dic y el 1-ene, y
   cada día hábil rinde 4 jornadas;
@@ -95,12 +100,11 @@ que hay, solo se conocen los dos extremos:
   13-abr-2027.
 
 A cualquiera de las dos se suma la tanda de la caja en computadora: un día
-hábil por cada 4 jornadas que mida. La fecha firme de la ola 1, con su límite,
-se fija al cerrar la ola 0, cuando el ritmo de trabajo ya esté medido: así lo
-decidió un administrador del repositorio el 3-dic-2026. Para fijarla hace
-falta, además, que las 4 personas corrijan la estimación requerimiento por
-requerimiento y separen la parte de pantalla. Entonces se escribe en esta
-página, y la aprueba un administrador del repositorio, como toda regla.
+hábil por cada 4 jornadas que mida. La estimación se recalcula según avanza la
+ola, por ejemplo cuando las 4 personas corrijan la estimación requerimiento
+por requerimiento y separen la parte de pantalla, o cuando el ritmo de trabajo
+de la ola 0 esté medido. Cada recálculo cambia la tabla de arriba, con su
+fecha.
 
 **Cuatro piezas vuelven a la ola 0.** El documento las pasaba a la tanda B,
 porque las primeras tiendas entran con Google, con un solo dueño y con el
