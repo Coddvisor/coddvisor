@@ -105,10 +105,12 @@ El fundador decidió, en ocho rondas de preguntas, cómo se postula con criterio
 cómo responde el negocio, los seis sellos de la empresa y las tres señales de
 la persona. Está en
 [talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md).
-Cambia dos cosas de esta página: los tres gestos pasan a ser tres toques al
-revisar (♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no), y la
-calificación de la empresa se muestra con seis sellos, con las franjas como
-detalle.
+Después pasó por una revisión adversaria de seis lentes y cuatro rondas más de
+decisiones. Cambia tres cosas de esta página: los tres gestos pasan a ser tres
+toques al revisar (♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no),
+la calificación de la empresa se muestra con compromisos desde el primer día y
+seis sellos, con las franjas como detalle, y la regla de las listas de «no
+contratar» pasa a decir «compartidas entre negocios».
 
 ## Lo que encontró la investigación
 
@@ -471,7 +473,9 @@ culpables, y nada de texto libre en la primera versión.
   preguntas son cerradas, sobre lo que la persona vivió, y no hay texto libre.
 - **La persona no se califica en público.** La empresa anota solo hechos,
   como «vino a la entrevista», que ven ella y nadie más. Nunca hay listas de
-  «no contratar».
+  «no contratar» compartidas entre negocios. (Cambio del 3-dic-2026: un
+  negocio puede no recibir a una persona, a la vista de ella y con frenos;
+  ver [talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md).)
 - **Nadie paga por mejorar su nota.** La empresa no ve quién opinó.
 
 ## Verificación del negocio

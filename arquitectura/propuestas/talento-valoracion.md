@@ -159,7 +159,7 @@ sin que lo sepa.
 - **No ordena ni filtra a los postulantes por puntaje.** El negocio lo ve como
   información, no como un ranking. Un orden automático sería una decisión
   automática sobre una persona, y eso tiene reglas propias (ver «Ley»).
-- **No hay listas de «no contratar».** Sigue siendo la regla de la propuesta.
+- **No hay listas de «no contratar» compartidas entre negocios.** Sigue siendo la regla de la propuesta. (Cambio del 3-dic-2026: un negocio puede no recibir a una persona, a la vista de ella; ver [talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md).)
 - **No se pide, ni se guarda, ni se muestra** antecedentes de ningún tipo.
 - **No se cobra** por ver ni por mejorar valoraciones, a nadie.
 
@@ -183,7 +183,7 @@ salir. Marcado «(?)» lo que no se pudo verificar.
 
 | Tabla | Clase propuesta | Por qué |
 |---|---|---|
-| `relacion_laboral` | `custodia` | La cierra una puerta: fecha de inicio y fin, motivo, quién la cerró y si se disputó |
+| `relacion_laboral` | `control`, en el banco (cambio del 3-dic-2026: antes `custodia`) | La cierra una puerta: fecha de inicio y fin, motivo, quién la cerró y si se disputó. Es una sola para la valoración, los sellos y el número que manda ([talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md)) |
 | `valoracion` | `custodia` | Una por lado y por relación; su publicación la decide el plazo, no quien la escribió |
 | `valoracion_respuesta` | `control` | Las respuestas cerradas |
 | `valoracion_comentario` | `control` | Mensaje, recomendación y réplica, con su visibilidad y la aceptación de la persona |

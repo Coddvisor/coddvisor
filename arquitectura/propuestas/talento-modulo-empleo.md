@@ -57,7 +57,7 @@ entrar a ningún negocio.
 | `aviso` | Negocio | `negocio` | El aviso que el negocio prepara y edita: el puesto, las tareas, lo que busca, el lugar y las preguntas. La fecha de su primera publicación, que pide Google y nunca cambia, no se guarda aquí, donde el negocio edita: sale de la primera fila de `publicacion_usada`, que solo se anexa. La de la última renovación, que ordena la lista, sale de la última. No guarda cuántas postulaciones tiene: se cuentan con un índice |
 | `aviso_opcion` | Negocio | `negocio` | Cada forma del puesto, hasta el tope (un dato): tipo de persona, horario, horas por semana, pago (monto o rango, siempre bruto), su unidad de un catálogo (por hora, por día, por semana o al mes) y vacantes |
 | `publicacion_usada` | Negocio | `libro` | Una fila por publicación o renovación, con su fecha y su plan. Las del mes se cuentan sumando, así que el día 1 no hay nada que reiniciar |
-| `nota_del_negocio` | Negocio | `libro` | Los hechos que el negocio anota de una postulación, elegidos de una lista cerrada, como «vino a la entrevista». Sin texto libre ni datos de la persona: así olvidarla no toca este libro, que no se vacía (BD-10). Solo los ve él, y nunca son listas de «no contratar» |
+| `nota_del_negocio` | Negocio | `libro` | Los hechos que el negocio anota de una postulación, elegidos de una lista cerrada, como «vino a la entrevista». Sin texto libre ni datos de la persona: así olvidarla no toca este libro, que no se vacía (BD-10). Solo los ve él, y nunca son listas de «no contratar» compartidas entre negocios |
 | `verificacion_negocio` | Negocio, cuidado por Coddvisor | `control` | Por qué camino se verificó (con RUC o sin RUC), qué se revisó, cuándo y quién. No guarda el DNI (decidido el 1-dic-2026) y nunca se publica. Vive en el banco porque el equipo la resuelve sin abrir ningún negocio |
 | `perfil_postulante` | Persona | `control` | El perfil rápido (nombre, fecha de nacimiento, distrito, oficios, estudios, experiencia, disponibilidad y celular) y la referencia a su CV, si lo subió (decidido el 1-dic-2026; el archivo vive fuera de la base). Lo ve solo la persona: ningún negocio lo lee |
 | `postulacion` | Persona y negocio | `control` | Una por cuenta y aviso: la opción elegida, las respuestas, el mensaje, la copia de lo que la persona envió del perfil, la etapa (dónde va) y el resultado (activa, descartada, contratada, retirada o cerrada, con su motivo) |
@@ -111,6 +111,43 @@ BD-17 se cumple como en todo el sistema: las columnas `[personal]` y
 `[sensible]` (nombre, fecha de nacimiento, celular, la copia de lo enviado
 y los mensajes) se crean sin resúmenes de la
 base.
+
+## Lo que suma el 3-dic-2026
+
+[talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md)
+agrega los cupos, los toques, la entrevista, los compromisos y los sellos.
+Para el módulo cambian tres cosas.
+
+**La postulación tiene una sola `situacion`.** La etapa y el resultado de la
+tabla de arriba pasan a ser una columna, con nueve valores de un catálogo
+(BD-06, sin tipos enumerados): `enviada`, `vista`, `me_interesa`,
+`en_reserva`, `contratada`, `descartada`, `retirada`, `cerrada_por_plazo` y
+`cerrada_con_aviso`. Las transiciones siguen en el catálogo de transiciones
+permitidas, y cada evento apunta a una. Solo `enviada` y `vista` ocupan
+cupo, y solo en sus primeros 10 días (un dato): la puerta lo cuenta con esas
+fechas al postular. Una `retirada` con el motivo «Ya no me interesa» lo
+ocupa 48 horas más. `estado` sigue diciendo si la fila se muestra (BD-18).
+
+**La entrevista va en su propia tabla.** Una postulación puede tener más de
+una cita (la primera se cancela, se propone otra). Su `situacion` tiene siete
+valores: `propuesta`, `aceptada`, `cancelada`, `cancelada_tarde`, `llego`,
+`no_llego` y `en_disputa`.
+
+**Las tablas nuevas** (diez, con `entrevista`), con su clase, lo que guardan y hasta cuándo, en la
+propuesta, «Los datos». Las que viven en el banco, porque las lee el equipo o
+una tarea sin abrir ningún negocio (CV014), son `relacion_laboral`,
+`descarte_anticipado` y `prueba_de_sello`.
+
+Estados que también se hacen imposibles:
+
+| Nunca | Lo impide |
+|---|---|
+| Más postulaciones que ocupan cupo que el tope de la persona | La puerta de postular traba la fila de la persona y cuenta las que ocupan cupo antes de escribir, como el cupo del día de los negocios |
+| Una postulación a un negocio que descartó por adelantado a la persona | La puerta de postular busca un `descarte_anticipado` vigente para ese negocio, ese oficio y esa cuenta, y responde con su fecha |
+| Dos citas vigentes para la misma postulación | Un índice único parcial sobre las citas `propuesta` o `aceptada` de cada postulación |
+| Un plantón marcado sin la ventana de la cita | La puerta solo acepta `no_llego` después de la hora de la cita y antes del plazo para marcarlo |
+| Un sello que se muestra sin su evaluación del mes | `ficha_publica` solo la escribe la tarea de `evaluacion_de_sello`, con su `op_id` por negocio y mes |
+| Un negocio que publica con deuda de respuesta | La puerta que publica cuenta las postulaciones cerradas sin respuesta del local en la ventana, en la misma transacción |
 
 ## Los estados que la base hace imposibles
 
