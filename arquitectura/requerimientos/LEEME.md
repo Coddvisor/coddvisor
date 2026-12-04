@@ -193,25 +193,49 @@ Otro archivo aquí hace fallar la verificación: así un requerimiento no queda
 escrito donde el informe no lo lee. Por lo mismo, el archivo de un módulo:
 
 - empieza con su título («# RF-VEN Vender y cobrar»), y todo otro título es el
-  de un requerimiento («## RF-VEN-01 Su nombre», al empezar la línea);
+  de un requerimiento («## RF-VEN-01 Su nombre», al empezar la línea). El
+  título del módulo cumple lo mismo que las demás líneas;
 - antes del primer requerimiento no lleva una ola ni una parte («La regla»,
   «De fábrica», «Casos que cubre su prueba», «Qué acredita su constancia»):
   serían de un requerimiento sin título;
-- no lleva bloques de código, comentarios, etiquetas HTML, `<?` ni `<!`, ni
-  una línea que empieza con una etiqueta («<S/ 700» o «precio<costo» sí se
-  pueden escribir);
+- escribe cada parte tal cual, en una sola línea y al empezarla, sin sangría,
+  guion ni «>» delante, y con un espacio después: `**La regla.**`,
+  `**De fábrica.**`, `**Casos que cubre su prueba:**` o
+  `**Qué acredita su constancia:**`. Pegada a una letra, GitHub no la muestra
+  en negrita: muestra los asteriscos;
+- usa solo el Markdown que necesita: títulos, párrafos, listas con «-» o
+  «1.», tablas, citas y código dentro de una línea (`LEEME.md`). Lo demás
+  puede esconder un texto o mostrarlo distinto de como lo lee el informe, y
+  buscar cada forma de hacerlo no termina nunca (un enlace vacío delante de
+  una parte no se ve, y GitHub la muestra igual). Por eso no van:
+  - la negrita ni la cursiva fuera de las partes: un `*` en otro lugar es una
+    falta. Un asterisco de nota o de multiplicar se escribe «(1)» o «por»;
+  - una parte o la ola en la celda de una tabla: GitHub muestra la cabecera de
+    una tabla en negrita, como una parte;
+  - `_`, corchetes ni `\`, que arman negritas, enlaces, imágenes, notas al pie y
+    escapes (`Ola\:` se ve «Ola:»), ni entidades de HTML (`&amp;`). Un «&»
+    suelto sí va;
+  - bloques de código, comentarios, `<?`, `<!` ni un «<» pegado a una letra
+    (`<div`, `<S/ 700`), que es o puede ser una etiqueta de HTML. Se escribe
+    «< S/ 700», con un espacio, o «menos de». «<5» sí va;
 - usa solo los caracteres de siempre: el ASCII que se ve, las letras del
-  castellano y del portugués y unos pocos signos (« », “ ”, –, —, …, °, €).
-  Cualquier otro puede verse como uno de estos y leerse distinto, o no verse.
-  La lista está en `PERMITIDOS`, en `herramientas/requerimientos.ts`;
-- no lleva barras de escape (`Ola\:`) ni entidades de HTML (`&amp;`): GitHub
-  las muestra como otro signo. Un «&» suelto sí va;
+  castellano y del portugués y unos pocos signos (« », “ ”, –, —, …, °, €, ×,
+  →, ≥, ≤, ½, ², ³, ±). Cualquier otro puede verse como uno de estos y leerse
+  distinto, o no verse. La lista está en `PERMITIDOS`, en
+  `herramientas/requerimientos.ts`. El espacio de no cortar, que suele llegar
+  al copiar de un documento, se cambia por el espacio común, y el tabulador,
+  por espacios;
 - no lleva títulos dentro de una lista, una cita o con sangría, ni con «---»
   o «===» debajo: GitHub los muestra como títulos;
 - dice una sola vez la ola y cada parte de cada requerimiento: una de más
-  delata otro requerimiento escondido dentro. La tercera es una de dos: los
-  casos de su prueba o lo que acredita su constancia, nunca las dos. Cada
-  parte dice algo, en su línea o debajo;
+  delata otro requerimiento escondido dentro, aunque esté escrita de otra
+  forma (`OLA: 1`). La tercera es una de dos: los casos de su prueba o lo que
+  acredita su constancia, nunca las dos. Cada parte dice algo, en su línea o
+  debajo;
 - la ola y cada parte empiezan su propio párrafo, con una línea en blanco
   antes: pegadas a la línea de arriba podrían quedar dentro de algo que
-  GitHub no muestra, como el título de un enlace.
+  GitHub no muestra.
+
+Lo que estas reglas no ven: un requerimiento escrito como texto común dentro
+de otro, sin título, sin negrita y sin una ola. Eso lo ve quien revisa la
+solicitud.

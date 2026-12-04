@@ -224,8 +224,8 @@ describe("leerRequerimientos", () => {
         "- -5 unidades no se aceptan.",
         "1. El primer paso.",
         "RNF-INT-03, sin redondear.",
-        "Si el total es <S/ 700, no pide nada.",
-        "Un precio<costo avisa.",
+        "Si el total es < S/ 700, no pide nada.",
+        "Un precio < costo avisa, y uno <5 también.",
         "2026 # de boletas emitidas.",
         "",
         "| Regla | Valor |",
@@ -387,6 +387,7 @@ describe("leerRequerimientos", () => {
     for (const antes of [
       '[nota]: https://ejemplo.com "',
       '[el encargado](https://ejemplo.com "',
+      '<a title="',
       "Texto",
     ]) {
       const escondida = bloque(VEN01, "1").replace(CASOS, `${antes}\n${ACREDITA}\n"\n\n${CASOS}`);
@@ -405,9 +406,16 @@ describe("leerRequerimientos", () => {
       "<pre>",
       "<STYLE",
       "<textarea",
+      "<pre venta",
+      "Algo <script",
+      "Algo <style",
       "<div",
-      '<a title="',
       "- <details",
+      "Si el total es <S/ 700, no pide nada.",
+      "Un precio<costo avisa.",
+      "Lo revisa el encargado <details",
+      "</details",
+      "<https://ejemplo.com>",
     ]) {
       const cuerpo = `${bloque(VEN01, "1")}\n${linea}\n`;
       const leidos = leerRequerimientos([modulo("RF-VEN.md", cuerpo)]);
@@ -425,13 +433,18 @@ describe("leerRequerimientos", () => {
     }
   });
 
-  it("una parte con sangría o con la tilde escrita en dos caracteres se lee igual", () => {
-    const sangria = conConstancia(VEN01, "1").replace(ACREDITA, `   ${ACREDITA}`);
+  it("una parte con la tilde escrita en dos caracteres se lee igual", () => {
     const descompuesta = conConstancia(VEN01, "1").replace(ACREDITA, ACREDITA.normalize("NFD"));
-    for (const texto of [sangria, descompuesta]) {
+    const leidos = leerRequerimientos([modulo("RF-VEN.md", descompuesta)]);
+    expect(leidos.faltas).toEqual([]);
+    expect(leidos.requerimientos[0]?.comprueba).toBe("constancia");
+  });
+
+  it("una parte con sangría, en una lista, en una cita o en un bloque de código es una falta", () => {
+    for (const delante of ["   ", "    ", "- ", "> ", "1. "]) {
+      const texto = conConstancia(VEN01, "1").replace(ACREDITA, `${delante}${ACREDITA}`);
       const leidos = leerRequerimientos([modulo("RF-VEN.md", texto)]);
-      expect(leidos.faltas).toEqual([]);
-      expect(leidos.requerimientos[0]?.comprueba).toBe("constancia");
+      expect(leidos.faltas.join("\n"), JSON.stringify(delante)).toMatch(/al empezar la línea/);
     }
   });
 
@@ -444,6 +457,194 @@ describe("leerRequerimientos", () => {
       const leidos = leerRequerimientos([modulo("RF-VEN.md", vacia)]);
       expect(leidos.faltas.join("\n")).toMatch(/vacía/);
     }
+  });
+
+  it("una negrita, una cursiva o un enlace que no es una parte escrita tal cual es una falta", () => {
+    const regla = "**La regla.** Algo.";
+    for (const [cambiar, por] of [
+      [regla, "__La regla.__ Algo."],
+      [regla, "**La  regla.** Algo."],
+      [regla, "***La regla.*** Algo."],
+      [regla, "*La regla.* Algo."],
+      [regla, "** La regla.** Algo."],
+      [regla, "**La regla** Algo."],
+      [regla, "- __La regla.__ Algo."],
+      ["**De fábrica.**", "**De fàbrica.**"],
+      ["**De fábrica.**", "**De fabrica.**"],
+      ["**De fábrica.**", "**DE FÁBRICA.**"],
+      ["**Casos que cubre su prueba:**", "**Casos que cubre\nsu prueba:**"],
+      ["**Casos que cubre su prueba:**", "__Casos que cubre su prueba:__"],
+      ["**Casos que cubre su prueba:**", "**Casos** que cubre su prueba:"],
+      [regla, "**La** **regla.** Algo."],
+      [regla, "**La regla.** Algo **importante**."],
+      [regla, "**La regla de oro:** nunca vender bajo costo."],
+      [regla, "**La regla.**Algo."],
+      ["**Casos que cubre su prueba:**", "[](#) **Casos que cubre su prueba:**"],
+      ["**Casos que cubre su prueba:**", "[](#)**Casos que cubre su prueba:**"],
+      ["**Casos que cubre su prueba:**", "**[](#)Casos que cubre su prueba:**"],
+      ["**Casos que cubre su prueba:**", "**C[](#)asos que cubre su prueba:**"],
+      ["**Casos que cubre su prueba:**", "![](x) **Casos que cubre su prueba:**"],
+      ["**Casos que cubre su prueba:**", "[**Casos que cubre su prueba:**](#casos)"],
+      ["**Casos que cubre su prueba:**", "| **Casos que cubre su prueba:** |\n| --- |"],
+    ] as const) {
+      const texto = bloque(VEN01, "1").replace(cambiar, por);
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", texto)]);
+      expect(leidos.faltas.join("\n"), por).toMatch(/fuera de una parte|«_»|corchetes/);
+    }
+    // Lo que GitHub muestra como «Casos que cubre su prueba» no se esconde al
+    // lado de una constancia.
+    const disfrazada = conConstancia(VEN01, "1").replace(
+      ACREDITA,
+      `${ACREDITA}\n\n__Casos que cubre su prueba:__\n\n- Dado algo, entonces algo.`,
+    );
+    expect(leerRequerimientos([modulo("RF-VEN.md", disfrazada)]).faltas.join("\n")).toMatch(/«_»/);
+    const sinTilde = conConstancia(VEN01, "1").replace("**Qué acredita", "**Que acredita");
+    expect(leerRequerimientos([modulo("RF-VEN.md", sinTilde)]).faltas.join("\n")).toMatch(
+      /fuera de una parte/,
+    );
+    // Un enlace vacío delante no se ve: GitHub muestra la parte, y el informe
+    // no la leería.
+    const enlaceVacio = conConstancia(VEN01, "1").replace(
+      ACREDITA,
+      `${ACREDITA}\n\n[](#) **Casos que cubre su prueba:**\n\n- Dado algo, entonces algo.`,
+    );
+    expect(leerRequerimientos([modulo("RF-VEN.md", enlaceVacio)]).faltas.join("\n")).toMatch(
+      /corchetes/,
+    );
+  });
+
+  it("una parte pegada al texto, que GitHub no muestra en negrita, es una falta", () => {
+    // Sin espacio después, GitHub muestra los asteriscos y no la negrita: con
+    // una tabla debajo, quien revisa vería un requerimiento de prueba.
+    const pegada = bloque(VEN01, "1").replace(
+      CASOS,
+      "**Qué acredita su constancia:**Lo constató el encargado.\n\n| Casos que cubre su prueba: |\n| --- |\n| Dado algo, entonces algo. |",
+    );
+    const faltas = leerRequerimientos([modulo("RF-VEN.md", pegada)]).faltas.join("\n");
+    expect(faltas).toMatch(/fuera de una parte/);
+    expect(faltas).toMatch(/tabla/);
+  });
+
+  it("una tabla con una parte o una ola en una celda es una falta", () => {
+    for (const filas of [
+      "| Casos que cubre su prueba: |\n| --- |",
+      "| Algo | Qué acredita su constancia: |\n| --- | --- |",
+      "| De fábrica. |\n| --- |",
+      "| Regla | Valor |\n| --- | --- |\n| La regla: | 10 % |",
+      "| Ola: 1 |\n| --- |",
+    ]) {
+      const cuerpo = `${bloque(VEN01, "1")}\n${filas}\n`;
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", cuerpo)]);
+      expect(leidos.faltas.join("\n"), filas).toMatch(/tabla/);
+    }
+  });
+
+  it("un asterisco de nota o de multiplicar dice cómo escribirlo", () => {
+    const cuerpo = `${bloque(VEN01, "1")}\n- Dado 2 * S/ 30, entonces cobra S/ 60.\n`;
+    expect(leerRequerimientos([modulo("RF-VEN.md", cuerpo)]).faltas.join("\n")).toMatch(
+      /«\(1\)» o «por»/,
+    );
+  });
+
+  it("un requerimiento escondido detrás de enlaces vacíos es una falta", () => {
+    const escondido = [
+      `**${VEN02} Devolver sin boleta**`,
+      "",
+      "[](#) Ola: 1",
+      "",
+      "[](#) **La regla.** El cliente devuelve sin boleta.",
+      "",
+      "[](#) **De fábrica.** Nada.",
+      "",
+      "[](#) **Casos que cubre su prueba:**",
+      "",
+      "- Dado algo, entonces algo.",
+    ].join("\n");
+    const leidos = leerRequerimientos([
+      modulo("RF-VEN.md", `${bloque(VEN01, "1")}\n${escondido}\n`),
+    ]);
+    expect(leidos.faltas.join("\n")).toMatch(/corchetes/);
+  });
+
+  it("un requerimiento escondido con su ola escrita de otra forma es una falta", () => {
+    for (const ola of ["__Ola:__ 1", "**Ola** : 1", "Óla: 1", "OLA: 1", "_Ola_: 1"]) {
+      const escondido = `**${VEN02} Algo**\n\n${ola}\n\n__La regla.__ Algo.\n`;
+      const leidos = leerRequerimientos([
+        modulo("RF-VEN.md", `${bloque(VEN01, "1")}\n${escondido}`),
+      ]);
+      expect(leidos.faltas.join("\n"), ola).toMatch(/ola dos veces/);
+    }
+  });
+
+  it("una definición de enlace o una nota al pie es una falta", () => {
+    for (const linea of [
+      "[nota]: https://ejemplo.com",
+      "[^1]: Algo dicho aparte.",
+      "- [^1]: Algo dicho aparte.",
+      "> [x]: y",
+    ]) {
+      const cuerpo = `${bloque(VEN01, "1")}\n${linea}\n`;
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", cuerpo)]);
+      expect(leidos.faltas.join("\n"), linea).toMatch(/definición de enlace o una nota al pie/);
+    }
+  });
+
+  it("la primera línea no esconde ni disfraza nada", () => {
+    for (const primera of [
+      "# RF-VEN Vender y cobrar <script>",
+      "# RF-VEN Vender y cobrar <!--",
+      "# RF-VEN Vender &amp; cobrar",
+      "# RF-VEN Vender\u200B y cobrar",
+      "# RF-VEN Vender y cobrar\u00A0",
+    ]) {
+      const texto = `${primera}\n\n${bloque(VEN01, "1")}`;
+      const leidos = leerRequerimientos([{ ruta: "RF-VEN.md", texto }]);
+      expect(leidos.faltas.join("\n"), primera).toMatch(/línea 1:/);
+    }
+  });
+
+  it("lo que escribe una tienda con signos, flechas, «< 5» o frases partidas no es una falta", () => {
+    const cuerpo = bloque(VEN01, "1").replace(
+      "- Dado algo, entonces algo.",
+      [
+        "- 2×1 en polos, de la venta → a la caja.",
+        "- Desde ≥ 3 prendas y hasta ≤ 10 %.",
+        "- ½ docena, 10 m², 2 m³, ± 1 sol.",
+        "  < costo del proveedor, avisa.",
+        "- Menos de 5 prendas (<5), no aplica.",
+        "- < S/ 50, pide garantía.",
+        "- Dado un descuento mayor que el que permite",
+        "  la regla. Entonces el sistema avisa.",
+        "- Vuelve a su valor",
+        "  de fábrica: el que trae el sistema.",
+        "- Un acta firmada",
+        "  que acredita su constancia ante el encargado.",
+        "- La regla: no se vende sin stock.",
+        "- De fábrica: S/ 10 de descuento.",
+        "",
+        "| La regla | Tope |",
+        "|---|---|",
+        "| Descuento | 10 % |",
+        "",
+        "Una línea de texto.",
+        "- - -",
+      ].join("\n"),
+    );
+    expect(leerRequerimientos([modulo("RF-VEN.md", cuerpo)]).faltas).toEqual([]);
+  });
+
+  it("un espacio que no es el común dice que se escriba como espacio común", () => {
+    const cuerpo = `${bloque(VEN01, "1")}\n- Algo\u00A0dicho.\n`;
+    expect(leerRequerimientos([modulo("RF-VEN.md", cuerpo)]).faltas.join("\n")).toMatch(
+      /espacio común/,
+    );
+  });
+
+  it("un tabulador dice que se usen espacios", () => {
+    const cuerpo = `${bloque(VEN01, "1")}\n\t- Algo dicho.\n`;
+    expect(leerRequerimientos([modulo("RF-VEN.md", cuerpo)]).faltas.join("\n")).toMatch(
+      /Use espacios/,
+    );
   });
 
   it("un archivo que no es de un módulo es una falta", () => {

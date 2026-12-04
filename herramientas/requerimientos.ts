@@ -85,8 +85,9 @@ const CODIGO = /^(RF|RNF)-[A-Z]{3}-\d{2}$/;
 const TITULO = /^## ((?:RF|RNF)-[A-Z]{3}-\d{2}) (\S.*)$/;
 const ARCHIVO = /^((?:RF|RNF)-[A-Z]{3})\.md$/;
 const OLA = /^Ola: (.*)$/;
-// Cualquier línea que diga la ola, aunque esté mal escrita: «ola:1», «**Ola:** 1».
-const ALGUNA_OLA = /^\s*\**\s*ola\s*\**\s*:/i;
+// Cualquier línea que diga la ola, aunque esté mal escrita: «ola:1», «**Ola:** 1»,
+// «__Ola:__ 1», «Óla: 1». Se busca en la forma simple de la línea (canonica).
+const ALGUNA_OLA = /^\**\s*ola\s*\**\s*:/;
 const LISTA_DE_OLAS = /^\d+(?:(?:, \d+)* y \d+)?$/;
 const PARTES = ["**La regla.**", "**De fábrica.**"];
 // La tercera parte dice cómo se comprueba: los casos de su prueba, o lo que
@@ -104,45 +105,105 @@ const REQUERIMIENTOS: readonly SusRequerimientos[] = ["completos", "por pasar"];
 const MARCAS = /^[ \t]*(?:(?:>[ \t]?|[*+-][ \t]+|\d{1,9}[.)][ \t]+)[ \t]*)*/;
 const sinMarcas = (linea: string) => linea.replace(MARCAS, "");
 
+// La forma simple de una línea, para reconocer la ola aunque esté escrita
+// distinto («OLA: 1», «Óla: 1», «__Ola:__ 1»): sin marcas de lista o cita, sin
+// tildes, en minúsculas, con «_» como «*» (las dos marcan negrita) y con un solo
+// espacio entre palabras.
+function canonica(linea: string): string {
+  return sinMarcas(linea)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll("_", "*")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Si el texto empieza con esta parte, escrita tal cual y seguida de un espacio
+ * o del fin de la línea. Pegada a una letra («**La regla.**Algo»), GitHub no la
+ * muestra en negrita: muestra los asteriscos.
+ */
+const empiezaCon = (texto: string, parte: string) =>
+  texto.startsWith(parte) && (texto.length === parte.length || texto[parte.length] === " ");
+/** La parte con que empieza el texto, escrita tal cual, o undefined. */
+const parteDe = (texto: string) => TODAS_LAS_PARTES.find((parte) => empiezaCon(texto, parte));
+const esParte = (texto: string) => parteDe(texto) !== undefined;
+
 // Lo que GitHub muestra como título: «### X», « ## X», «##\tX», y dentro de
 // una lista o una cita, con cualquier sangría, «- ## X», «1. ## X», «> ## X»,
 // «    ## X». Solo «## RF-VEN-01 Su nombre», al empezar la línea, abre un
 // requerimiento; otro título haría que uno quedara escrito donde el informe no
 // lo lee. «#1 en ventas» o «2026 # de boletas» no son títulos.
 const ES_TITULO = new RegExp(`${MARCAS.source}#{1,6}(?:[ \\t]|$)`);
-// Una línea de solo «=» o «-» debajo de un texto lo vuelve título en GitHub.
-const SUBRAYADO = /^ {0,3}(?:=+|-+)[ \t]*$/;
-// Un bloque de código, un comentario, «<?», «<!» o una etiqueta de HTML
-// esconden lo que llevan dentro, o lo muestran distinto de como lo lee el
-// informe. <script>, <pre>, <style> y <textarea> esconden hasta que se cierran,
-// aunque sea muchas líneas después.
-const ESCONDE =
-  /^\s*(?:```|~~~)|<[!?]|<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>|<(?:script|pre|style|textarea)(?=[\s>]|$)/i;
-// Una línea que empieza con una etiqueta, aunque no se cierre en la misma
-// línea («<div», «<a title="»), es HTML en GitHub. «<S/ 700» no lo es.
-const EMPIEZA_CON_ETIQUETA = /^<\/?[A-Za-z][A-Za-z0-9-]*(?:\s|\/?>|$)/;
-// Una barra delante de un signo («Ola\:») o una entidad («&#108;», «&amp;»):
-// GitHub las muestra como el signo y el informe lee otra cosa.
+// Una línea de solo «=» o «-» debajo de un texto lo vuelve título en GitHub,
+// también con sangría o dentro de una cita. Después de una marca de lista ya es
+// otro párrafo: «- - -» es una raya, no un subrayado.
+const SUBRAYADO = /^(?:=+|-+)[ \t]*$/;
+const SANGRIA_Y_CITA = /^[ \t]*(?:>[ \t]*)*/;
+// El archivo de un módulo usa solo el Markdown que necesita: títulos, párrafos,
+// listas con «-» o «1.», tablas, citas y código dentro de una línea. Lo demás
+// puede esconder un texto o mostrarlo distinto de como lo lee el informe, y
+// buscar cada forma de hacerlo no termina nunca: un enlace vacío delante de una
+// parte, una etiqueta partida en dos líneas, una nota al pie. Por eso no van:
+// - Un bloque de código, un comentario, «<?», «<!» ni «<» pegado a una letra
+//   («<div», «</details», «<S/ 700»), que es o puede ser una etiqueta de HTML.
+const ESCONDE = /^\s*(?:```|~~~)|<[!?]|<\/?[A-Za-z]/;
+// - Una barra delante de un signo («Ola\:») ni una entidad («&#108;», «&amp;»),
+//   que GitHub muestra como el signo mientras el informe lee otra cosa.
 const DISFRAZA = /\\[!-/:-@[-`{-~]|&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i;
+// - «_», «[», «]» ni «\», que arman negritas, enlaces, imágenes, notas al pie y
+//   escapes.
+const SIGNO_QUE_NO_VA = /[_[\]\\]/;
+const CORCHETES =
+  "corchetes, que en GitHub arman enlaces, imágenes y notas al pie: un enlace vacío no se ve, y una definición de enlace o una nota al pie no se muestra donde está escrita";
+const SIGNOS_QUE_NO_VAN: Readonly<Record<string, string>> = {
+  _: "«_», que en GitHub vuelve negrita o cursiva el texto, como «*»",
+  "[": CORCHETES,
+  "]": CORCHETES,
+  "\\": "una barra invertida («\\»), que en GitHub escapa el signo que sigue",
+};
+// - «*» fuera de las partes: la negrita es solo de ellas, escritas tal cual al
+//   empezar la línea (problemaDeTexto).
+// - Una parte o una ola en la celda de una tabla: GitHub muestra la cabecera de
+//   una tabla en negrita, como una parte, y el informe no la lee como tal.
+const DICE_UNA_PARTE =
+  /^(?:la regla[.:]|de fabrica[.:]|casos que cubre su prueba|que acredita su constancia)/;
+function celdaConParte(linea: string): boolean {
+  if (!linea.includes("|")) return false;
+  return linea.split("|").some((celda) => {
+    const simple = canonica(celda).replaceAll("*", "").trim();
+    return DICE_UNA_PARTE.test(simple) || ALGUNA_OLA.test(simple);
+  });
+}
 // Los caracteres que usan estos archivos: el ASCII que se ve, las letras del
 // castellano y del portugués, y unos pocos signos. Cualquier otro puede verse
 // como uno de estos y leerse distinto (la «O» cirílica, la «L» de los números
 // romanos, las letras de ancho completo) o no verse (un espacio de ancho cero,
 // el espacio en blanco del braille). Si hace falta uno más, se agrega aquí, en
 // una solicitud.
-const PERMITIDOS = "áéíóúÁÉÍÓÚñÑüÜ¿¡«»ãõçâêôàÃÕÇÂÊÔÀ“”‘’–—…°ºª€";
+const PERMITIDOS = "áéíóúÁÉÍÓÚñÑüÜ¿¡«»ãõçâêôàÃÕÇÂÊÔÀ“”‘’–—…°ºª€×→≥≤½²³±";
 const AJENO = new RegExp(`[^\\x20-\\x7E${PERMITIDOS}]`, "u");
 
-/** Lo que tiene de malo un carácter que estos archivos no usan, o undefined. */
+/** Lo que tiene de malo un carácter que estos archivos no usan, y qué hacer, o undefined. */
 function caracterAjeno(texto: string): string | undefined {
   const ajeno = AJENO.exec(texto)?.[0];
   if (ajeno === undefined) return undefined;
-  if (INVISIBLE.test(ajeno)) return `lleva un carácter que no se ve (${visible(ajeno)})`;
+  if (INVISIBLE.test(ajeno)) {
+    return `lleva un carácter que no se ve (${visible(ajeno)}). Escriba esa parte de nuevo, a mano`;
+  }
+  if (ajeno === "\t")
+    return "lleva un tabulador, un carácter que estos archivos no usan. Use espacios";
+  if (OTRO_ESPACIO.test(ajeno)) {
+    return `lleva un espacio que no es el común (${visible(ajeno)}), como los que deja copiar de un documento. Escríbalo como espacio común`;
+  }
   return `lleva ${visible(ajeno)}, un carácter que estos archivos no usan: puede verse como otro y leerse distinto. Si hace falta, se agrega a PERMITIDOS en herramientas/requerimientos.ts`;
 }
 // Un carácter que no se ve (un espacio de ancho cero, un guion suave) hace que
 // una línea se vea igual y se lea distinto.
 const INVISIBLE = /\p{Cf}/u;
+// Un espacio que se ve como el común y no lo es: el de no cortar, el fino.
+const OTRO_ESPACIO = /\p{Zs}/u;
 
 function leerOlasDeTexto(texto: string): number[] | string {
   if (!LISTA_DE_OLAS.test(texto)) {
@@ -159,8 +220,7 @@ function leerOlasDeTexto(texto: string): number[] | string {
 
 /** Si la línea dice la ola o empieza una parte: solo va dentro de un requerimiento. */
 function esDeUnRequerimiento(linea: string): boolean {
-  const texto = sinMarcas(linea);
-  return ALGUNA_OLA.test(texto) || TODAS_LAS_PARTES.some((parte) => texto.startsWith(parte));
+  return ALGUNA_OLA.test(canonica(linea)) || esParte(sinMarcas(linea));
 }
 
 /** Un texto con sus caracteres raros a la vista: un guion que no es el común se muestra «RF[U+2011]VEN». */
@@ -171,19 +231,42 @@ function visible(texto: string): string {
   );
 }
 
-/** Lo que tiene de malo una línea del archivo de un módulo, o undefined. */
-function problemaDeLinea(linea: string, anterior: string): string | undefined {
+/**
+ * Lo que tiene de malo cualquier línea del archivo de un módulo, también la
+ * primera, o undefined: un carácter que no se ve o se ve como otro, lo que
+ * GitHub esconde o muestra lejos, y lo que muestra distinto de como lo lee el
+ * informe.
+ */
+function problemaDeTexto(linea: string): string | undefined {
   const ajeno = caracterAjeno(linea);
-  if (ajeno !== undefined) return `${ajeno}. Escríbala de nuevo`;
-  if (ESCONDE.test(linea) || EMPIEZA_CON_ETIQUETA.test(sinMarcas(linea))) {
-    return "el archivo de un módulo no lleva bloques de código, comentarios ni HTML, porque esconden lo que llevan dentro";
+  if (ajeno !== undefined) return ajeno;
+  if (ESCONDE.test(linea)) {
+    return "el archivo de un módulo no lleva bloques de código, comentarios ni HTML, porque esconden lo que llevan dentro. Un «<» pegado a una letra («<div», «<S/ 700») cuenta como HTML: escriba «< S/ 700», con un espacio, o «menos de»";
   }
   if (DISFRAZA.test(linea)) {
     return "lleva una barra de escape o una entidad de HTML («\\:», «&#108;», «&amp;»), que GitHub muestra como otro signo. Escriba el signo tal cual";
   }
-  // Dentro de una lista o una cita, «---» debajo de un texto también lo
+  const signo = SIGNO_QUE_NO_VA.exec(linea)?.[0];
+  if (signo !== undefined) {
+    return `lleva ${SIGNOS_QUE_NO_VAN[signo] ?? signo}. Escríbalo sin ese signo`;
+  }
+  const parte = parteDe(linea);
+  if ((parte === undefined ? linea : linea.slice(parte.length)).includes("*")) {
+    return `lleva «*» fuera de una parte. La negrita es solo de las partes, escritas tal cual al empezar la línea, sin sangría, guion ni «>» delante y con un espacio después: ${TODAS_LAS_PARTES.map((p) => `«${p}»`).join(", ")}. Otra negrita o cursiva, o una parte escrita de otra forma, GitHub la muestra y el informe no la lee. Las listas van con «-», y un asterisco de nota o de multiplicar se escribe «(1)» o «por»`;
+  }
+  if (celdaConParte(linea)) {
+    return "lleva una parte o la ola en una celda de tabla. GitHub muestra la cabecera de una tabla en negrita, como una parte, y el informe no la lee como tal. Escriba la parte fuera de la tabla, tal cual";
+  }
+  return undefined;
+}
+
+/** Lo que tiene de malo una línea del archivo de un módulo después de la primera, o undefined. */
+function problemaDeLinea(linea: string, anterior: string): string | undefined {
+  const problema = problemaDeTexto(linea);
+  if (problema !== undefined) return problema;
+  // Con sangría o dentro de una cita, «---» debajo de un texto también lo
   // vuelve título.
-  if (SUBRAYADO.test(sinMarcas(linea)) && sinMarcas(anterior).trim() !== "") {
+  if (SUBRAYADO.test(linea.replace(SANGRIA_Y_CITA, "")) && sinMarcas(anterior).trim() !== "") {
     return "una línea de solo «=» o «-» vuelve título el texto de arriba. Los títulos se escriben «## RF-VEN-01 Su nombre»";
   }
   if (TITULO.test(linea)) return undefined;
@@ -217,8 +300,14 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
       .replace(/\r\n?/g, "\n")
       .normalize("NFC")
       .split("\n");
-    if (!(lineas[0] ?? "").startsWith(`# ${modulo} `)) {
+    const tituloDelModulo = lineas[0] ?? "";
+    if (!tituloDelModulo.startsWith(`# ${modulo} `)) {
       faltas.push(`${archivo.ruta}: la primera línea es «# ${modulo} Su nombre».`);
+    } else {
+      // El título del módulo tampoco esconde nada: un «<script>» al final
+      // escondería en GitHub todo el archivo.
+      const problema = problemaDeTexto(tituloDelModulo);
+      if (problema !== undefined) faltas.push(`${archivo.ruta}, línea 1: ${problema}.`);
     }
 
     const inicios: number[] = [];
@@ -271,14 +360,15 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
       // Se cuentan sin la sangría ni las marcas de lista o cita: GitHub las
       // muestra igual.
       const textos = cuerpo.map(sinMarcas);
+      const simples = cuerpo.map(canonica);
       const veces = (prueba: (texto: string) => boolean) => textos.filter(prueba).length;
-      if (veces((texto) => ALGUNA_OLA.test(texto)) > 1) {
+      if (simples.filter((simple) => ALGUNA_OLA.test(simple)).length > 1) {
         faltas.push(
           `${archivo.ruta}: ${codigo} dice su ola dos veces. ¿Hay otro requerimiento dentro, sin su título?`,
         );
       }
       for (const parte of TODAS_LAS_PARTES) {
-        const n = veces((texto) => texto.startsWith(parte));
+        const n = veces((texto) => empiezaCon(texto, parte));
         if (n > 1) {
           faltas.push(
             `${archivo.ruta}: ${codigo} tiene «${parte}» ${n} veces. ¿Hay otro requerimiento dentro, sin su título?`,
@@ -289,9 +379,7 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
       // arriba podrían quedar dentro de algo que GitHub no muestra: el título
       // de un enlace, una etiqueta abierta.
       textos.forEach((texto, k) => {
-        const que = ALGUNA_OLA.test(texto)
-          ? "la ola"
-          : TODAS_LAS_PARTES.find((parte) => texto.startsWith(parte));
+        const que = ALGUNA_OLA.test(simples[k] ?? "") ? "la ola" : parteDe(texto);
         if (que !== undefined && k > 0 && (textos[k - 1] ?? "").trim() !== "") {
           faltas.push(
             `${archivo.ruta}: en ${codigo}, ${que === "la ola" ? que : `«${que}»`} va en su propio párrafo, con una línea en blanco antes.`,
@@ -299,17 +387,15 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
         }
       });
       for (const parte of PARTES) {
-        if (veces((texto) => texto.startsWith(parte)) === 0) {
+        if (veces((texto) => empiezaCon(texto, parte)) === 0) {
           faltas.push(`${archivo.ruta}: a ${codigo} le falta «${parte}».`);
         }
       }
       // Cada parte dice algo: en su misma línea o debajo, antes de la siguiente.
       for (const parte of TODAS_LAS_PARTES) {
-        const desde = textos.findIndex((texto) => texto.startsWith(parte));
+        const desde = textos.findIndex((texto) => empiezaCon(texto, parte));
         if (desde === -1) continue;
-        const hasta = textos.findIndex(
-          (texto, i) => i > desde && TODAS_LAS_PARTES.some((otra) => texto.startsWith(otra)),
-        );
+        const hasta = textos.findIndex((texto, i) => i > desde && esParte(texto));
         const dice = [
           (textos[desde] ?? "").slice(parte.length),
           ...textos.slice(desde + 1, hasta === -1 ? textos.length : hasta),
@@ -319,7 +405,7 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
         }
       }
       const formas = (Object.keys(TERCERA) as SeComprueba[]).filter(
-        (forma) => veces((texto) => texto.startsWith(TERCERA[forma])) > 0,
+        (forma) => veces((texto) => empiezaCon(texto, TERCERA[forma])) > 0,
       );
       const [comprueba] = formas;
       if (comprueba === undefined) {
@@ -508,7 +594,7 @@ export function leerConstancias(texto: string, hoy: string): Constancia[] {
       }
       const ajeno = caracterAjeno(valor.normalize("NFC"));
       if (ajeno !== undefined) {
-        throw new Error(`constancias.json: «${clave}» de ${cual} ${ajeno}. Escríbalo de nuevo.`);
+        throw new Error(`constancias.json: «${clave}» de ${cual} ${ajeno}.`);
       }
     }
     const { requerimiento, fecha, acredita, donde } = valores as Record<
