@@ -4,6 +4,7 @@
   "version_api": "2023-06-01",
   "rama_base": "main",
   "carpeta_bases": "../arquitectura/bases",
+  "carpeta_requerimientos": "../arquitectura/requerimientos",
   "lista_de_revision": "06-antes-de-unir.md",
   "encabezado_preguntas": "## Lo que responde una persona",
   "maximo_caracteres_diff": 120000,

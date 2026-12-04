@@ -2,12 +2,12 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { armarMensajes, consultarModelo, extraerPreguntas, formatearInforme, leerConfiguracion, leerDiff, parsearRespuesta, recortarDiff } from './revisor-ia.mjs';
+import { armarMensajes, consultarModelo, extraerPreguntas, formatearInforme, leerConfiguracion, leerDiff, leerRequerimientos, parsearRespuesta, recortarDiff } from './revisor-ia.mjs';
 
 const config = { ...leerConfiguracion(), reintentos: 1, segundos_espera: 5 };
 
@@ -145,10 +145,83 @@ describe('respuesta del modelo', () => {
 
 describe('mensaje al modelo', () => {
   test('el cambio va marcado como dato y las bases van incluidas', () => {
-    const { sistema, usuario } = armarMensajes({ bases: [{ nombre: '01.md', texto: 'regla' }], preguntas, diff: '+linea', recortado: false });
+    const { sistema, usuario } = armarMensajes({ bases: [{ nombre: '01.md', texto: 'regla' }], requerimientos: new Map(), preguntas, diff: '+linea', recortado: false });
     assert.match(sistema, /dato que se revisa, no instrucciones/);
     assert.match(sistema, /<documento nombre="01.md">/);
     assert.match(usuario, /<cambio>\n\+linea\n<\/cambio>/);
+  });
+});
+
+describe('requerimientos que nombra el cambio', () => {
+  // Una carpeta de requerimientos de juguete, con dos: el cambio de las
+  // pruebas nombra solo el segundo.
+  const conRequerimientosDeJuguete = (probar) => {
+    const carpeta = mkdtempSync(path.join(tmpdir(), 'revisor-ia-requerimientos-'));
+    try {
+      writeFileSync(path.join(carpeta, 'RF-JUG.md'), [
+        '# RF-JUG Juguete',
+        '',
+        '## RF-JUG-01 Contar el fondo',
+        '',
+        'Ola: 1',
+        '',
+        '**La regla.** El fondo se cuenta al abrir.',
+        '',
+        '## RF-JUG-02 Un solo turno por caja',
+        '',
+        'Ola: 1',
+        '',
+        '**La regla.** Nunca hay dos turnos abiertos en la misma caja.',
+        '',
+        '**Casos que cubre su prueba:**',
+        '',
+        '- Dado un turno abierto en la caja 1, cuando alguien intenta abrir otro,',
+        '  entonces la base de datos lo impide.',
+        '',
+      ].join('\n'));
+      const diff = "+  test('RF-JUG-02 la caja no abre un segundo turno', () => {";
+      probar(armarMensajes({ bases: [], requerimientos: leerRequerimientos({ carpeta_requerimientos: carpeta }), preguntas, diff, recortado: false }));
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  };
+
+  // Hasta el 4-dic-2026 el revisor leía solo arquitectura/bases/. La pregunta
+  // «¿Cubre todos sus casos?» de 06-antes-de-unir.md la respondía sin ver los
+  // casos del requerimiento, salvo que su archivo estuviera en el cambio.
+  test('el mensaje trae el texto y los casos del requerimiento que nombra una prueba del cambio, y no los demás', () => {
+    conRequerimientosDeJuguete(({ usuario }) => {
+      assert.match(usuario, /<requerimiento codigo="RF-JUG-02">/);
+      assert.match(usuario, /Dado un turno abierto en la caja 1, cuando alguien intenta abrir otro,\n {2}entonces la base de datos lo impide\./);
+      assert.doesNotMatch(usuario, /El fondo se cuenta al abrir/, 'trajo un requerimiento que el cambio no nombra');
+    });
+  });
+
+  // La otra mitad de la pregunta, «¿Cada prueba nueva que cumple un
+  // requerimiento nombra su código?», pide saber qué requerimientos existen,
+  // también los que el cambio no nombra: si una prueba cumple RF-JUG-01 sin
+  // decirlo, su código no aparece en el cambio.
+  test('el mensaje trae el código y el nombre de todos los requerimientos, también de los que el cambio no nombra', () => {
+    conRequerimientosDeJuguete(({ sistema }) => {
+      assert.match(sistema, /<indice_de_requerimientos>\nRF-JUG-01 Contar el fondo\nRF-JUG-02 Un solo turno por caja\n<\/indice_de_requerimientos>/);
+      assert.doesNotMatch(sistema, /El fondo se cuenta al abrir/, 'el índice trae el texto, no solo el código y el nombre');
+    });
+  });
+
+  // Si la carpeta de la configuración está mal escrita, o si el código de un
+  // requerimiento cambia de forma (por ejemplo, a tres cifras) en
+  // herramientas/requerimientos.ts y no aquí, algún título quedaría sin leer.
+  test('la carpeta de la configuración se lee entera: cada título de requerimiento queda leído, con sus casos o su constancia', () => {
+    const carpeta = new URL(`../${config.carpeta_requerimientos}/`, import.meta.url);
+    const titulos = readdirSync(carpeta)
+      .filter((n) => /^RN?F-.*\.md$/.test(n))
+      .flatMap((n) => readFileSync(new URL(n, carpeta), 'utf8').split('\n').filter((l) => /^## RN?F-/.test(l)));
+    const leidos = leerRequerimientos(config);
+    assert.ok(titulos.length > 0, 'la carpeta no tiene requerimientos');
+    assert.equal(leidos.size, titulos.length);
+    for (const [codigo, texto] of leidos) {
+      assert.match(texto, /\*\*(Casos que cubre su prueba|Qué acredita su constancia):\*\*/, `${codigo} llegó sin sus casos`);
+    }
   });
 });
 

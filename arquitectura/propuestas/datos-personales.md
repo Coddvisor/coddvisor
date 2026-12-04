@@ -91,7 +91,7 @@ en `web/src/pages/privacidad.astro`.
 |---|---|---|
 | GitHub | Guarda el repositorio y corre los flujos que migran y despliegan | El registro de cada corrida es público: el migrador corre con `VERBOSITY=terse` y las migraciones no escriben datos en sus avisos (`sistema/herramientas/migrador/LEEME.md`). Si una corrida llegara a mostrar un dato de un negocio, es un incidente. Las copias de respaldo propias (`sistema/herramientas/copias/`) llevarían los datos por GitHub: están apagadas por decisión de la fundadora (29-nov-2026), porque el acuerdo de protección de datos de GitHub no cubre el plan gratuito. Si se encienden, GitHub entra arriba en las dos tablas, antes de la primera copia |
 | GoDaddy | Registra el dominio y hoy lleva su DNS | Solo ve las direcciones de los servidores. Si el DNS pasa a Cloudflare, sigue solo como registrador |
-| Anthropic | El revisor de cambios con IA (`sistema/herramientas/revisor-ia.mjs`) | Lee solo el código que cambió, en la computadora de quien revisa. El código es público y no lleva datos de nadie |
+| Anthropic | El revisor de cambios con IA (`sistema/herramientas/revisor-ia.mjs`) | Corre en la computadora de quien revisa y lee solo lo que está en el repositorio: lo que cambió en la rama, las bases de `arquitectura/bases/` y los requerimientos de `arquitectura/requerimientos/` (el código y el nombre de todos, y el texto entero de los que el cambio nombra). El repositorio es público y no lleva datos de nadie: los requerimientos hablan del dueño, el cajero y el cliente, sin nombres. (Cambio del 4-dic-2026: antes decía que leía solo el código que cambió) |
 
 ## Los que llegan después
 
