@@ -10,15 +10,49 @@
 # Las menores y los parches de cada carpeta llegan juntos, en una sola
 # solicitud por semana. Una versión mayor llega sola, porque puede romper algo.
 #
+# Dependabot propone solo la versión más nueva de cada paquete. Si salió una
+# mayor, ofrece esa, y los arreglos de la línea que se usa no llegan nunca
+# (el 4-dic-2026 ofrecía postgres 4.1.1 y escondía la 3.4.10). Por eso, lo que
+# no se va a usar se escribe abajo, en «ignore», con su motivo: así Dependabot
+# ofrece los arreglos de la línea elegida.
+#
 # bench/ queda fuera: las mediciones fijan sus versiones para poder repetirse.
 #
 # Lo revisa herramientas/actualizaciones.test.ts.
 
 version: 2
 updates:
+  # El monorepo nuevo empieza de cero: le conviene estar en la versión mayor
+  # vigente de cada herramienta, antes de que haya código encima. Cada mayor
+  # llega sola y se decide en su revisión.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Lima
+    cooldown:
+      default-days: 7
+    groups:
+      menores-y-parches:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Los tipos de Node describen las funciones del Node que corre (.nvmrc).
+      # Con los de una versión más nueva, TypeScript deja pasar funciones que
+      # ese Node no tiene. Cambiar de Node es una decisión del stack, y sus
+      # tipos suben en la misma solicitud que .nvmrc y engines.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+
+  # sistema/ se reemplaza por el monorepo nuevo y, mientras tanto, atiende al
+  # público (la comunidad). Recibe arreglos, nunca una versión mayor: pasar a
+  # una mayor ahí es trabajo que se tira (sistema/dependencias.md).
   - package-ecosystem: npm
     directories:
-      - /
       - /sistema
       - /sistema/herramientas/repartidor/wrangler
     schedule:
@@ -33,6 +67,16 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+      # En una versión que empieza con 0, la segunda cifra es un cambio grande
+      # que Dependabot cuenta como menor: pglite 0.6 pasa la base de las
+      # pruebas de Postgres 18 a 19, y la de Supabase es la 17.
+      - dependency-name: "@electric-sql/pglite"
+        update-types:
+          - version-update:semver-minor
 
   - package-ecosystem: github-actions
     directory: /
