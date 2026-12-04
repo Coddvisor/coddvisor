@@ -38,7 +38,7 @@ export interface Resultado {
   readonly estado: Estado;
   /** La versión que se encontró, o null si no se encontró el programa. */
   readonly encontrada: string | null;
-  /** La regla de versión: «>=24.12.0», «12.23.0», o null si basta con que exista. */
+  /** La regla de versión: «>=26.13.1», «12.23.0», o null si basta con que exista. */
   readonly regla: string | null;
   /** Si este resultado no deja seguir. */
   readonly frena: boolean;
