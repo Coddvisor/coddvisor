@@ -34,6 +34,8 @@ fundador.)
 
 - [ ] `npm run verificar` pasa en `sistema/` (tipos, reglas del código, valores
       fijos, candados, reglas de la base y pruebas).
+- [ ] `pnpm verificar` pasa en la raíz (el monorepo nuevo: formato, tipos,
+      valores fijos, pruebas y el informe por ola de los requerimientos).
 - [ ] Si hay una migración nueva, está sellada con `npm run candado` y su
       fecha va después de la última migración de `main` (CT-01).
 - [ ] Si cambió un vector de un contrato en borrador, está sellado con
