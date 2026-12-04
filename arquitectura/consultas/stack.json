@@ -1,6 +1,6 @@
 {
   "titulo": "El stack de Coddvisor",
-  "actualizado": "2026-12-03",
+  "actualizado": "2026-12-04",
   "fuentes": [
     "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
     "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
@@ -220,7 +220,7 @@
       "herramientas": [
         {
           "nombre": "PowerSync, el servicio",
-          "para": "Reparte los cambios; en su nube de São Paulo o propio en Docker",
+          "para": "Reparte los cambios; en su nube de São Paulo si su acuerdo de protección de datos cubre el plan, o propio en Docker",
           "fase": "F3",
           "decision": "P6",
           "tema": "T2"
@@ -299,7 +299,7 @@
       "herramientas": [
         {
           "nombre": "PostgreSQL 17 en Supabase Pro",
-          "para": "La base, en São Paulo. Supabase no ofrece la 18",
+          "para": "La base, en São Paulo, con copia diaria y, desde la primera venta real, recuperación al minuto. Supabase no ofrece la 18",
           "fase": "F2",
           "decision": "P2"
         },
@@ -333,14 +333,21 @@
       "herramientas": [
         {
           "nombre": "SUNAT",
-          "para": "Recibe boletas y facturas firmadas con el certificado del negocio",
+          "para": "Recibe las boletas y facturas que arma Coddvisor y que firma y envía un PSE",
+          "fase": "F2",
+          "decision": "P1",
+          "tema": "T1"
+        },
+        {
+          "nombre": "Un PSE que firma y envía",
+          "para": "Firma con su certificado el comprobante que arma Coddvisor, sin cambiarlo, y lo envía a SUNAT. Primero se le pregunta a Lucode",
           "fase": "F2",
           "decision": "P1",
           "tema": "T1"
         },
         {
           "nombre": "Un OSE de respaldo",
-          "para": "Valida el comprobante si se elige ese camino",
+          "para": "Valida el comprobante si hace falta un respaldo; se cotizan dos",
           "fase": "F2",
           "decision": "P1"
         },
@@ -356,13 +363,13 @@
         },
         {
           "nombre": "Google Play y App Store",
-          "para": "Donde se publica la app",
+          "para": "Donde se publica la app, con cuentas a nombre de la empresa",
           "fase": "F6",
           "decision": "P5"
         },
         {
           "nombre": "WhatsApp",
-          "para": "Enviar el comprobante y recordatorios",
+          "para": "Enviar el comprobante con un enlace que la persona toca; la API se decide antes de la ola 4",
           "fase": "F4",
           "decision": "P3",
           "tema": "T12"
@@ -451,7 +458,7 @@
         {
           "nombre": "Storybook",
           "version": "11.0.0",
-          "para": "Catálogo visual de los componentes",
+          "para": "Catálogo visual de los componentes; entra con el primer componente",
           "fase": "F4",
           "decision": "D4",
           "tema": "T9"
@@ -566,38 +573,52 @@
   "decisiones": [
     {
       "id": "P1",
+      "estado": "tomada",
       "que": "Cómo se emite el comprobante electrónico",
-      "recomendacion": "Motor propio que firma con el certificado del negocio y envía directo a SUNAT; un OSE de respaldo. Antes, consultar al contador"
+      "decidido": "Coddvisor arma el comprobante y su QR en la caja, con internet o sin él. Un PSE (proveedor de servicios electrónicos) lo firma con su propio certificado, sin cambiarlo, y lo envía a SUNAT; primero se le pregunta a Lucode. Si no cumple, Coddvisor firma con el certificado del negocio y envía directo. Antes: el contador, la prueba en el servicio beta de SUNAT y cotizar dos OSE",
+      "fecha": "2026-12-03"
     },
     {
       "id": "P2",
+      "estado": "tomada",
       "que": "Recuperación al minuto (unos US$ 130 al mes) o la copia diaria",
-      "recomendacion": "Abierta"
+      "decidido": "Copia diaria de Supabase en la ola 0. Desde la primera venta real, recuperación al minuto y una copia propia fuera de la cuenta, en un destino con acuerdo de protección de datos",
+      "fecha": "2026-12-03"
     },
     {
       "id": "P3",
+      "estado": "tomada",
       "que": "WhatsApp: pagar envíos por la API o solo el enlace",
-      "recomendacion": "Abierta. Ver T12"
+      "decidido": "El enlace, que la persona toca. La API se decide antes de la ola 4, con la T12 investigada",
+      "fecha": "2026-12-03"
     },
     {
       "id": "P5",
+      "estado": "tomada",
       "que": "Presupuesto de las tiendas y cuentas a nombre de la empresa",
-      "recomendacion": "Pedir el D-U-N-S apenas se decida construir: tarda hasta 30 días"
+      "decidido": "El D-U-N-S se pide el día en que salga el RUC de la empresa, cerca del 10 u 11 de diciembre de 2026, y las cuentas (US$ 124 el primer año) se pagan cuando llegue. Si se atrasa, la tanda A empieza con Android, instalando la app directo, y con la caja de la computadora",
+      "fecha": "2026-12-03"
     },
     {
       "id": "P6",
+      "estado": "tomada",
       "que": "PowerSync en su nube o en un servidor propio",
-      "recomendacion": "Abierta. Ver T2"
+      "decidido": "Su nube de São Paulo para las olas 0 y 1, si su acuerdo de protección de datos cubre el plan; si no, servidor propio en Docker. Se vuelve a mirar al cerrar la ola 1",
+      "fecha": "2026-12-03"
     },
     {
       "id": "D4",
+      "estado": "tomada",
       "que": "Cuándo entra Storybook",
-      "recomendacion": "F4, con el primer componente"
+      "decidido": "Entra con el primer componente del catálogo, en la ola 0, después de la prueba T9. Si la T9 falla, al principio solo para la web",
+      "fecha": "2026-12-03"
     },
     {
       "id": "D5",
+      "estado": "tomada",
       "que": "Drizzle 0.45 estable o 1.0",
-      "recomendacion": "Decidir en F2, según el estado de la 1.0"
+      "decidido": "Drizzle 0.45.4: el adaptador de PowerSync para Drizzle pide una versión menor que la 1.0, que sigue en candidata. Se vuelve a mirar cuando la 1.0 sea estable y el adaptador la acepte",
+      "fecha": "2026-12-03"
     }
   ]
 }
