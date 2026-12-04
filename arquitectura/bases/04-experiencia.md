@@ -38,7 +38,10 @@ Este vocabulario es una propuesta: se valida con dueños reales y con un
 contador antes de darlo por bueno.
 
 **EX-02. Frases cortas, una idea por frase.** Ninguna pasa de veinticinco
-palabras. Un término técnico se explica la primera vez que aparece.
+palabras. Un término técnico se explica la primera vez que aparece. Donde la
+explicación no cabe, el término lleva un subrayado de puntos y se explica con
+un toque: el texto sale del catálogo y lo que se toca mide al menos 24 por 24
+píxeles (EX-18). (Cambio del 4-dic-2026.)
 
 **EX-03. El menú usa la palabra del negocio; los botones, un verbo.** El menú
 dice «Ventas», «Compras», «Cobros y pagos»: son las palabras con que el dueño
@@ -67,7 +70,9 @@ soles. Los gráficos quedan un nivel adentro.
 un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
 
 - **Lista:** filtros guardados con nombre, estado con ícono y texto, acciones
-  sobre varias filas a la vez y exportación siempre disponible.
+  sobre varias filas a la vez y exportación siempre disponible. En el celular,
+  una tabla ancha deja fija su primera columna y las demás corren hacia el
+  lado: el nombre de la fila no se pierde. (Cambio del 4-dic-2026.)
 - **Documento:** un solo formulario. Los valores salen del cliente, luego del
   producto, luego de la empresa. Se guarda solo como borrador.
 - **Estado:** una sola frase por documento («Por cobrar, vence en 3 días»). Por
@@ -123,16 +128,36 @@ componente sin reescribir sus clases. Quien usa el sistema nunca ve estos
 nombres. En `sistema/` siguen los nombres en español que ya tiene. (Cambio del
 3-dic-2026, decisión D1 del fundador.)
 
+La profundidad sale del escalón entre el fondo, la superficie y la tarjeta, y
+de un borde fino. Nada lleva sombra en reposo: una sombra cuesta pintarla en un
+celular de gama baja y casi no se ve en el modo oscuro. La sombra queda para lo
+que flota sobre la pantalla, como un diálogo o un menú, y en la computadora
+para lo que está bajo el puntero. Una línea hacia adentro, como el borde
+tostado del botón principal, no es una sombra.
+
+Para resaltar, primero se sube el peso de la letra al mismo tamaño; solo
+después se agranda. Pocos tamaños de letra: en el celular, cada tamaño de más
+empuja algo fuera de la pantalla. (Cambio del 4-dic-2026.)
+
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
-Un estado nunca depende solo del color: lleva ícono y texto. Ningún objetivo
-táctil mide menos de 24 por 24 píxeles; las acciones principales, 48. Modo
-claro por defecto y modo oscuro disponible, los dos desde las mismas medidas.
+Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
+estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
+un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
+enlace suelto o dentro de una frase va subrayado; un botón o una tarjeta se
+reconocen por su forma. Ningún objetivo táctil mide menos de 24 por 24
+píxeles; las acciones principales, 48. Modo claro por defecto y modo oscuro
+disponible, los dos desde las mismas medidas. (Cambio del 4-dic-2026: los
+colores de estado y los enlaces.)
 
 **EX-19. Los textos, los números y las fechas no se arman a mano.** Todo texto
 vive en el catálogo de textos, con su clave. Los importes, las fechas y las
 horas los escribe el formateador del idioma y el país: en el Perú, «S/
 1,234.50» y «19/11/26». El mismo idioma se escribe distinto en Colombia,
 Chile o España, así que nunca se pegan pedazos de frase ni símbolos.
+Un dato que falta también lo escribe el formateador: una raya «—» en el color
+del texto apagado. Nunca un cero, que es un dato; nunca un espacio en blanco,
+que parece que no cargó; nunca en rojo, que pide atención. (Cambio del
+4-dic-2026.)
 
 ### Qué tan rápido
 
@@ -174,6 +199,10 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   pantalla (EX-10); objetivos de 48 px en botones, enlaces y campos (EX-18);
   colores solo por su papel y contraste AA de cada pareja, en claro y en oscuro
   (EX-17, EX-18); y el peso del JavaScript de cada pantalla (EX-20).
+- Desde el 4-dic-2026 revisa también, en las hojas de la oficina y de la
+  comunidad (`sistema/aplicaciones/servicio/comunidad/pruebas/paginas.test.ts`),
+  que nada lleve sombra en reposo (EX-17), que los colores de estado solo
+  marquen un estado y que todo enlace vaya subrayado (EX-18).
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

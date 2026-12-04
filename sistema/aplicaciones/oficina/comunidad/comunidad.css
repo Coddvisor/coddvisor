@@ -110,7 +110,8 @@ p { margin: 0; }
   font-size: var(--tamano-chico);
   font-weight: var(--peso-titulo);
   color: var(--enlace);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* Botones y enlaces que se tocan */
@@ -322,7 +323,8 @@ p.texto { line-height: var(--interlineado-lectura); max-width: var(--ancho-de-la
   text-decoration: none;
 }
 .al-lado-enlace[aria-current] { background: var(--hielo); color: var(--tinta); }
-.al-lado-todos { color: var(--enlace); }
+/* «Ver todos» no es un tema: es un enlace, y se ve subrayado (EX-18). */
+.al-lado-todos { color: var(--enlace); text-decoration: underline; text-underline-offset: 0.2em; }
 
 /* La barra de abajo, en el celular */
 .barra { position: fixed; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-top: var(--linea) solid var(--borde); }
