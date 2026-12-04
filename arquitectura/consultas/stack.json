@@ -566,36 +566,43 @@
   "decisiones": [
     {
       "id": "P1",
+      "estado": "abierta",
       "que": "Cómo se emite el comprobante electrónico",
       "recomendacion": "Motor propio que firma con el certificado del negocio y envía directo a SUNAT; un OSE de respaldo. Antes, consultar al contador"
     },
     {
       "id": "P2",
+      "estado": "abierta",
       "que": "Recuperación al minuto (unos US$ 130 al mes) o la copia diaria",
       "recomendacion": "Abierta"
     },
     {
       "id": "P3",
+      "estado": "abierta",
       "que": "WhatsApp: pagar envíos por la API o solo el enlace",
       "recomendacion": "Abierta. Ver T12"
     },
     {
       "id": "P5",
+      "estado": "abierta",
       "que": "Presupuesto de las tiendas y cuentas a nombre de la empresa",
       "recomendacion": "Pedir el D-U-N-S apenas se decida construir: tarda hasta 30 días"
     },
     {
       "id": "P6",
+      "estado": "abierta",
       "que": "PowerSync en su nube o en un servidor propio",
       "recomendacion": "Abierta. Ver T2"
     },
     {
       "id": "D4",
+      "estado": "abierta",
       "que": "Cuándo entra Storybook",
       "recomendacion": "F4, con el primer componente"
     },
     {
       "id": "D5",
+      "estado": "abierta",
       "que": "Drizzle 0.45 estable o 1.0",
       "recomendacion": "Decidir en F2, según el estado de la 1.0"
     }
