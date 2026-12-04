@@ -9,7 +9,12 @@ en `sistema/LEEME.md`.
 
 1. **Instale lo de su computadora.** La lista está abajo y en
    `herramientas/equipo.json`, que es la fuente.
-2. **Active pnpm**, en la raíz del repositorio:
+2. **Active pnpm**, en la raíz del repositorio. Desde la versión 25, Node ya
+   no trae Corepack, que baja el pnpm exacto: primero se instala con npm.
+
+   ```bash
+   npm install --global corepack
+   ```
 
    ```bash
    corepack enable
@@ -39,15 +44,15 @@ en `sistema/LEEME.md`.
 
 ## Lo que debe tener su computadora
 
-| Herramienta | Para qué                                                                                      | Versión                                              | Cuándo                                              |
-| ----------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| Node.js     | Corre las herramientas del repositorio, las pruebas y, en la capa F2, el servidor             | 24.12 o más nueva (`engines.node` de `package.json`) | F0: obligatoria desde el principio                  |
-| pnpm        | Instala los paquetes con su versión exacta y espera 7 días antes de aceptar una versión nueva | 12.23.0 exacta (`packageManager` de `package.json`)  | F0: obligatoria desde el principio                  |
-| Git         | Guarda la historia de cada cambio y las ramas de trabajo                                      | cualquiera                                           | F0: obligatoria desde el principio                  |
-| Docker      | Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor                             | cualquiera                                           | F0: obligatoria desde el principio                  |
-| Claude Code | Usa el set de desarrollo: las skills, los subagentes y las reglas de `.claude/`               | cualquiera                                           | F0: recomendada desde el principio                  |
-| GitHub CLI  | Abre y revisa solicitudes de revisión desde la terminal                                       | cualquiera                                           | F0: recomendada desde el principio                  |
-| Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                           | F4: obligatoria cuando exista `aplicaciones/movil/` |
+| Herramienta | Para qué                                                                                      | Versión                                                | Cuándo                                              |
+| ----------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+| Node.js     | Corre las herramientas del repositorio, las pruebas y, en la capa F2, el servidor             | 26.13.1 o más nueva (`engines.node` de `package.json`) | F0: obligatoria desde el principio                  |
+| pnpm        | Instala los paquetes con su versión exacta y espera 7 días antes de aceptar una versión nueva | 12.23.0 exacta (`packageManager` de `package.json`)    | F0: obligatoria desde el principio                  |
+| Git         | Guarda la historia de cada cambio y las ramas de trabajo                                      | cualquiera                                             | F0: obligatoria desde el principio                  |
+| Docker      | Corre PostgreSQL de verdad en las pruebas y empaqueta el servidor                             | cualquiera                                             | F0: obligatoria desde el principio                  |
+| Claude Code | Usa el set de desarrollo: las skills, los subagentes y las reglas de `.claude/`               | cualquiera                                             | F0: recomendada desde el principio                  |
+| GitHub CLI  | Abre y revisa solicitudes de revisión desde la terminal                                       | cualquiera                                             | F0: recomendada desde el principio                  |
+| Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                             | F4: obligatoria cuando exista `aplicaciones/movil/` |
 
 Cómo instalar cada una está en `equipo.json` y lo repite `pnpm preparar` cuando
 falta. Revisar su computadora en cualquier momento:
@@ -55,6 +60,13 @@ falta. Revisar su computadora en cualquier momento:
 ```bash
 pnpm preparar
 ```
+
+**Node 26 y Node 24 conviven.** El monorepo pide Node 26 (la `.nvmrc` de la
+raíz) y `sistema/` sigue con Node 24 (`sistema/.nvmrc`) hasta que el monorepo
+lo reemplace. Con fnm o nvm se tienen los dos, y «fnm use» o «nvm use», en
+cada carpeta, cambia al que dice su `.nvmrc`. Cada Node guarda sus
+propios programas globales: Corepack se instala en Node 26 aunque ya esté en
+Node 24. (4-dic-2026.)
 
 ## Lo que no se instala a mano
 

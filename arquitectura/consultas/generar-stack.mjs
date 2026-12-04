@@ -153,7 +153,7 @@ const cuerpo = `${franja({ titulo: datos.titulo, texto: datos.resumen, generado:
   <div class="desliza"><table class="tabla"><thead><tr><th>Herramienta</th><th>Para qué</th><th>Versión</th><th>Cuándo</th><th>Cómo se instala</th></tr></thead><tbody>${filasEquipo}</tbody></table></div>
   <ol class="pasos">
     <li>Instale lo de la tabla.</li>
-    <li>En la raíz del repositorio: <code>corepack enable</code> y <code>corepack install</code>.</li>
+    <li>En la raíz del repositorio: <code>npm install --global corepack</code>, porque desde la versión 25 Node ya no lo trae; después, <code>corepack enable</code> y <code>corepack install</code>.</li>
     <li><code>pnpm install</code>: revisa su computadora y, si está todo, instala.</li>
     <li><code>pnpm verificar</code>: lo mismo que revisa GitHub en cada solicitud.</li>
   </ol>

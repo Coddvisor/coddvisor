@@ -9,7 +9,7 @@
       "version": { "de": "package.json", "campo": "engines.node" },
       "capa": "F0",
       "obligatoria": true,
-      "instalar": "Instale la versión 24 LTS desde nodejs.org, o con fnm o nvm: la raíz trae .nvmrc."
+      "instalar": "Instale la versión 26 LTS desde nodejs.org, o con fnm o nvm: la raíz trae .nvmrc. No borre Node 24: sistema/ sigue con él, en su propia .nvmrc."
     },
     {
       "id": "pnpm",
@@ -19,7 +19,7 @@
       "version": { "de": "package.json", "campo": "packageManager" },
       "capa": "F0",
       "obligatoria": true,
-      "instalar": "En la raíz del repositorio corra «corepack enable» y después «corepack install»: Corepack viene con Node 24 y baja la versión exacta que pide package.json. Si su Node no lo trae, corra antes «npm install --global corepack»."
+      "instalar": "Desde la versión 25, Node ya no trae Corepack. En la raíz del repositorio corra, en este orden, «npm install --global corepack», «corepack enable» y «corepack install»: Corepack baja la versión exacta de pnpm que pide package.json y comprueba su huella. Si npm dice que pnpm ya existe, corra antes «npm uninstall --global pnpm»."
     },
     {
       "id": "git",

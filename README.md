@@ -37,7 +37,12 @@ las resume para los asistentes que trabajan en el repositorio.
 
 ## Antes de empezar en el monorepo nuevo
 
-Su computadora necesita Node 24, pnpm, Git y Docker. Después, en la raíz:
+Su computadora necesita Node 26, pnpm, Git y Docker. Desde la versión 25,
+Node ya no trae Corepack, que instala pnpm. Después, en la raíz:
+
+```bash
+npm install --global corepack
+```
 
 ```bash
 corepack enable

@@ -55,6 +55,7 @@ los dos.
 |---|---|---|
 | Qué es | El sistema de hoy: la base inicial y sus revisiones | Lo que se construye desde cero: `aplicaciones/`, `paquetes/`, `modulos/` y `herramientas/` en la raíz. Hoy solo tiene su primera capa, F0: los cimientos |
 | Paquetes | npm, dentro de `sistema/` | pnpm, en la raíz |
+| Node | 24, en `sistema/.nvmrc` | 26, en la `.nvmrc` de la raíz (desde el 4-dic-2026) |
 | Antes de dar un cambio por terminado | `npm run verificar` dentro de `sistema/` | además, `pnpm verificar` en la raíz |
 | Skills, subagentes y reglas | Estas instrucciones | Además, el set de desarrollo de `.claude/` |
 
@@ -62,9 +63,10 @@ los dos.
 
 ## Antes de empezar en el monorepo nuevo
 
-Su computadora tiene que tener lo que pide `herramientas/equipo.json`: Node 24,
-pnpm, Git y Docker; Claude Code y GitHub CLI se recomiendan. `pnpm install` lo
-revisa antes de bajar nada y se detiene si falta algo. La guía está en
+Su computadora tiene que tener lo que pide `herramientas/equipo.json`: Node 26,
+pnpm, Git y Docker; Claude Code y GitHub CLI se recomiendan. Desde la versión
+25, Node ya no trae Corepack, que instala pnpm: se instala aparte con npm.
+`pnpm install` lo revisa antes de bajar nada y se detiene si falta algo. La guía está en
 `herramientas/LEEME.md`. Qué es cada herramienta del stack y para qué sirve lo
 muestra «Consultar stack»; cada pieza del set, «Consultar Skills» y
 `.claude/LEEME.md`.
