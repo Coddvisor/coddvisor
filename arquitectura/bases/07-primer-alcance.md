@@ -51,27 +51,52 @@ esta página o mandan las olas. Manda esta página, y esta página son las olas.
 
 ## Las fechas
 
-Son las del plan del 23-nov-2026. Se recalculan con la regla de arriba: si una
-ola no cumple su prueba a tiempo, se corre la fecha; la ola no se corta.
+La ola 0 conserva la del plan del 23-nov-2026. La ola 1 se recalculó el
+3-dic-2026, y las olas 2 a 4 se corren con ella. Todas siguen la regla de
+arriba: si una ola no cumple su prueba a tiempo, se corre la fecha; la ola no
+se corta.
 
 | Ola | Fecha del plan | Límite |
 |---|---|---|
 | Habilitadores | Antes y durante la ola 0 | El de la ola 0 |
 | 0. Cimientos | 31-dic-2026 | 8-ene-2027 |
-| 1. Vender todo el día | Tanda A: 1 o 2 tiendas acompañadas, la semana del 25-ene-2027. Tanda B: de 3 a 5 tiendas solas, el 8-feb-2027 | 22-feb-2027 |
-| 2. Emitir | Primera boleta real el 15-mar-2027 | 31-mar-2027 |
-| 3. Tienda de ropa completa | Abril y mayo de 2027 | Sin límite escrito |
-| 4. Canales y abastecimiento | Junio a setiembre de 2027 | Sin límite escrito |
+| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. Entonces entran 1 o 2 tiendas acompañadas, y después, de 3 a 5 tiendas solas | Se fija con la fecha firme (abajo) |
+| 2. Emitir | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía la primera boleta real el 15-mar-2027 | Falta recalcularlo. El plan del 23-nov decía 31-mar-2027 |
+| 3. Tienda de ropa completa | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía abril y mayo de 2027 | Sin límite escrito |
+| 4. Canales y abastecimiento | Se corre con la ola 1 y falta recalcularla. El plan del 23-nov decía junio a setiembre de 2027 | Sin límite escrito |
 
-Las tandas reparten la ola 1 entre tiendas: la tanda A empieza con tiendas
-acompañadas por el equipo, y la tanda B suma tiendas que trabajan solas. Las
-dos son la misma ola: la ola 2 empieza cuando la ola 1 entera cumple su prueba.
+Las tiendas entran cuando el trabajo de la ola 1 está completo: primero las
+acompañadas por el equipo y después las que trabajan solas. La ola 2 empieza
+cuando la ola 1 cumple su prueba. (Cambio del 3-dic-2026: antes, 1 o 2 tiendas
+acompañadas entraban la semana del 25-ene-2027 con una parte de la ola 1, de 3
+a 5 tiendas solas el 8-feb-2027, y el límite era el 22-feb-2027.)
 
-**La ola 1 no cabe en su fecha.** El documento estima que, al 22-feb, faltan
-unas 21 jornadas de trabajo de 272 (8 %, estimado). Con esta regla no se
-recorta: se corren las fechas. El documento recomienda correr la tanda A a la
-semana del 8-feb. La fecha nueva la fija un administrador del repositorio al
-recalcular.
+**La ola 1 no se recorta para llegar a una fecha.** Se sigue hasta completarla
+y se corren las fechas. El trabajo que falta para completarla, contado desde el
+3-dic-2026, se estima en 293 jornadas. El cálculo usa tres supuestos:
+
+- son 4 personas de lunes a sábado, con libres solo el 25-dic y el 1-ene, y
+  cada día hábil rinde 4 jornadas;
+- cada función tiene dos pantallas, en la app y en la web, y la segunda cuesta
+  el 60 % de la primera;
+- la caja en computadora sin internet es una tanda aparte.
+
+Faltan tres datos, y por eso hay un rango y no una fecha. La estimación no está
+hecha requerimiento por requerimiento, no dice qué parte de cada una es
+pantalla, y la tanda de la caja en computadora todavía no está medida. Con lo
+que hay, solo se conocen los dos extremos:
+
+- si la segunda pantalla no costara nada, son 293 jornadas y el trabajo queda
+  completo el lunes 1-mar-2027;
+- si toda la estimación fuera pantalla, se suman 151 jornadas (el 60 % de 251,
+  sin los habilitadores): son 444 jornadas y queda completo el martes
+  13-abr-2027.
+
+A cualquiera de las dos se suma la tanda de la caja en computadora: un día
+hábil por cada 4 jornadas que mida. La fecha firme se fija cuando las 4
+personas corrijan la estimación requerimiento por requerimiento y separen la
+parte de pantalla. Entonces se escribe en esta página, y la aprueba un
+administrador del repositorio, como toda regla.
 
 **Cuatro piezas vuelven a la ola 0.** El documento las pasaba a la tanda B,
 porque las primeras tiendas entran con Google, con un solo dueño y con el
