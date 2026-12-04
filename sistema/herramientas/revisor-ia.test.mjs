@@ -153,10 +153,9 @@ describe('mensaje al modelo', () => {
 });
 
 describe('requerimientos que nombra el cambio', () => {
-  // Hasta el 4-dic-2026 el revisor leía solo arquitectura/bases/. La pregunta
-  // «¿Cubre todos sus casos?» de 06-antes-de-unir.md la respondía sin ver los
-  // casos del requerimiento, salvo que su archivo estuviera en el cambio.
-  test('el mensaje trae el texto y los casos del requerimiento que nombra una prueba del cambio, y no los demás', () => {
+  // Una carpeta de requerimientos de juguete, con dos: el cambio de las
+  // pruebas nombra solo el segundo.
+  const conRequerimientosDeJuguete = (probar) => {
     const carpeta = mkdtempSync(path.join(tmpdir(), 'revisor-ia-requerimientos-'));
     try {
       writeFileSync(path.join(carpeta, 'RF-JUG.md'), [
@@ -181,14 +180,21 @@ describe('requerimientos que nombra el cambio', () => {
         '',
       ].join('\n'));
       const diff = "+  test('RF-JUG-02 la caja no abre un segundo turno', () => {";
-      const { usuario } = armarMensajes({ bases: [], requerimientos: leerRequerimientos({ carpeta_requerimientos: carpeta }), preguntas, diff, recortado: false });
-
-      assert.match(usuario, /<requerimiento codigo="RF-JUG-02">/);
-      assert.match(usuario, /Dado un turno abierto en la caja 1, cuando alguien intenta abrir otro,\n {2}entonces la base de datos lo impide\./);
-      assert.doesNotMatch(usuario, /El fondo se cuenta al abrir/, 'trajo un requerimiento que el cambio no nombra');
+      probar(armarMensajes({ bases: [], requerimientos: leerRequerimientos({ carpeta_requerimientos: carpeta }), preguntas, diff, recortado: false }));
     } finally {
       rmSync(carpeta, { recursive: true, force: true });
     }
+  };
+
+  // Hasta el 4-dic-2026 el revisor leía solo arquitectura/bases/. La pregunta
+  // «¿Cubre todos sus casos?» de 06-antes-de-unir.md la respondía sin ver los
+  // casos del requerimiento, salvo que su archivo estuviera en el cambio.
+  test('el mensaje trae el texto y los casos del requerimiento que nombra una prueba del cambio, y no los demás', () => {
+    conRequerimientosDeJuguete(({ usuario }) => {
+      assert.match(usuario, /<requerimiento codigo="RF-JUG-02">/);
+      assert.match(usuario, /Dado un turno abierto en la caja 1, cuando alguien intenta abrir otro,\n {2}entonces la base de datos lo impide\./);
+      assert.doesNotMatch(usuario, /El fondo se cuenta al abrir/, 'trajo un requerimiento que el cambio no nombra');
+    });
   });
 
   // Si la carpeta de la configuración está mal escrita, o si el código de un
