@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   compararVersiones,
@@ -5,6 +6,7 @@ import {
   type Herramienta,
   leerVersion,
   numeroDeFase,
+  type Paquete,
   reglaDe,
   revisar,
   versionDePackageManager,
@@ -12,7 +14,7 @@ import {
 
 const paquete = {
   packageManager: "pnpm@12.23.0+sha512.abc",
-  engines: { node: ">=24.12.0" },
+  engines: { node: ">=26.13.1" },
 };
 
 function herramienta(cambios: Partial<Herramienta> & Pick<Herramienta, "id">): Herramienta {
@@ -29,7 +31,7 @@ function herramienta(cambios: Partial<Herramienta> & Pick<Herramienta, "id">): H
 
 describe("leerVersion", () => {
   it("saca la versión de lo que imprime cada programa", () => {
-    expect(leerVersion("v24.23.0")).toBe("24.23.0");
+    expect(leerVersion("v26.14.0")).toBe("26.14.0");
     expect(leerVersion("git version 2.39.5 (Apple Git-154)")).toBe("2.39.5");
     expect(leerVersion("Docker version 29.9.1, build dfc520d")).toBe("29.9.1");
     expect(leerVersion("gh version 2.102.0 (2026-09-30)")).toBe("2.102.0");
@@ -48,15 +50,15 @@ describe("leerVersion", () => {
 
 describe("compararVersiones y cumple", () => {
   it("compara por número, no por texto", () => {
-    expect(compararVersiones("24.12.0", "24.9.0")).toBeGreaterThan(0);
+    expect(compararVersiones("26.13.1", "26.9.0")).toBeGreaterThan(0);
     expect(compararVersiones("2.39.5", "2.39.5")).toBe(0);
-    expect(compararVersiones("22.20.0", "24.12.0")).toBeLessThan(0);
+    expect(compararVersiones("24.21.0", "26.13.1")).toBeLessThan(0);
   });
 
   it("«>=» acepta esa versión o una más nueva", () => {
-    expect(cumple("24.12.0", ">=24.12.0")).toBe(true);
-    expect(cumple("26.1.0", ">=24.12.0")).toBe(true);
-    expect(cumple("24.11.9", ">=24.12.0")).toBe(false);
+    expect(cumple("26.13.1", ">=26.13.1")).toBe(true);
+    expect(cumple("28.1.0", ">=26.13.1")).toBe(true);
+    expect(cumple("26.13.0", ">=26.13.1")).toBe(false);
   });
 
   it("sin «>=» pide la versión exacta", () => {
@@ -81,7 +83,7 @@ describe("las versiones que salen de package.json", () => {
       id: "node",
       version: { de: "package.json", campo: "engines.node" },
     });
-    expect(reglaDe(node, paquete)).toBe(">=24.12.0");
+    expect(reglaDe(node, paquete)).toBe(">=26.13.1");
     expect(() => reglaDe(node, {})).toThrow(/engines.node/);
   });
 
@@ -102,7 +104,7 @@ describe("revisar", () => {
 
   it("deja seguir cuando está todo lo obligatorio", () => {
     const encontradas = new Map<string, string | null>([
-      ["node", "v24.23.0"],
+      ["node", "v26.14.0"],
       ["pnpm", "12.23.0"],
       ["git", "git version 2.39.5"],
       ["claude", null],
@@ -114,7 +116,7 @@ describe("revisar", () => {
 
   it("frena si falta una obligatoria o su versión no alcanza", () => {
     const encontradas = new Map<string, string | null>([
-      ["node", "v22.20.0"],
+      ["node", "v24.21.0"],
       ["pnpm", "12.26.0"],
       ["git", null],
     ]);
@@ -130,7 +132,7 @@ describe("revisar", () => {
 
   it("no pide lo de una capa cuya carpeta todavía no existe", () => {
     const encontradas = new Map<string, string | null>([
-      ["node", "v24.23.0"],
+      ["node", "v26.14.0"],
       ["pnpm", "12.23.0"],
       ["git", "2.39.5"],
     ]);
@@ -160,5 +162,43 @@ describe("revisar", () => {
     expect(() => numeroDeFase("fase 4")).toThrow(/F0, F1/);
     const rara = herramienta({ id: "rara", capa: "capa 4" });
     expect(() => revisar([rara], paquete, new Map(), sinCarpetas)).toThrow(/F0, F1/);
+  });
+});
+
+describe("la lista de verdad: equipo.json y package.json", () => {
+  const leer = (ruta: string) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), "utf8"));
+  const herramientas: readonly Herramienta[] = leer("./equipo.json").herramientas;
+  const paqueteReal: Paquete = leer("../package.json");
+  const minimo = (paqueteReal.engines?.node ?? "").replace(/^>=/, "");
+  const pnpm = versionDePackageManager(paqueteReal.packageManager ?? "");
+
+  /** Cada herramienta responde; Node, con la versión que se le da. */
+  function conNode(version: string): Map<string, string | null> {
+    return new Map(
+      herramientas.map((h) => {
+        if (h.id === "node") return [h.id, version];
+        if (h.id === "pnpm") return [h.id, pnpm];
+        return [h.id, "1.0.0"];
+      }),
+    );
+  }
+
+  // Desde la versión 25, Node ya no trae Corepack. equipo.json dice cómo
+  // instalarlo aparte, pero la revisión no lo corre: basta con que pnpm
+  // responda, venga de Corepack o de otro lado.
+  it("no pide Corepack: con el Node mínimo y pnpm, deja seguir", () => {
+    expect(herramientas.some((h) => h.orden[0] === "corepack")).toBe(false);
+    const frenan = revisar(herramientas, paqueteReal, conNode(`v${minimo}`), new Set()).filter(
+      (r) => r.frena,
+    );
+    expect(frenan).toEqual([]);
+  });
+
+  it("frena con el Node 24 de sistema/", () => {
+    const node = revisar(herramientas, paqueteReal, conNode("v24.21.0"), new Set()).find(
+      (r) => r.herramienta.id === "node",
+    );
+    expect(node?.estado).toBe("otra-version");
+    expect(node?.frena).toBe(true);
   });
 });

@@ -9,7 +9,7 @@
       "version": { "de": "package.json", "campo": "engines.node" },
       "capa": "F0",
       "obligatoria": true,
-      "instalar": "Instale la versión 24 LTS desde nodejs.org, o con fnm o nvm: la raíz trae .nvmrc."
+      "instalar": "Instale la versión 26 LTS y déjela como la que su computadora usa siempre, porque los ganchos de Claude Code corren con esa: con el instalador de nodejs.org ya queda así; con fnm, «fnm install 26» y «fnm default 26»; con nvm, «nvm install 26» y «nvm alias default 26»."
     },
     {
       "id": "pnpm",
@@ -19,7 +19,7 @@
       "version": { "de": "package.json", "campo": "packageManager" },
       "capa": "F0",
       "obligatoria": true,
-      "instalar": "En la raíz del repositorio corra «corepack enable» y después «corepack install»: Corepack viene con Node 24 y baja la versión exacta que pide package.json. Si su Node no lo trae, corra antes «npm install --global corepack»."
+      "instalar": "Desde la versión 25, Node ya no trae Corepack. En la raíz del repositorio corra, en este orden, «npm install --global corepack», «corepack enable» y «corepack install»: Corepack baja la versión exacta de pnpm que pide package.json y comprueba su huella. Si npm dice que pnpm ya existe, no lo desinstale: instale Corepack dentro de la carpeta de su Node 26, como dice el paso 2 de herramientas/LEEME.md."
     },
     {
       "id": "git",

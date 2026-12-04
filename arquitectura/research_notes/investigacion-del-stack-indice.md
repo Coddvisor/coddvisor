@@ -143,9 +143,9 @@ las atraviesa todas.
 
 | Parte | Herramientas | Fase |
 |---|---|---|
-| Taller | TypeScript 7.0.2, pnpm (esperar 7 días: `minimumReleaseAge: 10080`, y catálogos), Turborepo 2.11.13, Biome 2.6.9, Vitest 5, los tipos de Node (`@types/node` 24.19.4, desde el 3-dic-2026), GitHub Actions, Dependabot con `cooldown` de 7 días (desde el 3-dic-2026), Docker; la skill `design-taste-frontend` (de taste-skill 2.5.1, D9), que da la dirección visual de las pantallas | F0 |
+| Taller | TypeScript 7.0.2, pnpm (esperar 7 días: `minimumReleaseAge: 10080`, y catálogos), Turborepo 2.11.13, Biome 2.6.9, Vitest 5, los tipos de Node (`@types/node` 26.6.11 desde el 4-dic-2026; antes, 24.19.4, desde el 3-dic-2026), GitHub Actions, Dependabot con `cooldown` de 7 días (desde el 3-dic-2026), Docker; la skill `design-taste-frontend` (de taste-skill 2.5.1, D9), que da la dirección visual de las pantallas | F0 |
 | Compartido | Zod 4.6.7, dinero.js 2.0.2 (modo `bigint`), reglas del negocio, catálogo de textos, tokens de diseño en formato DTCG (Design Tokens Community Group) generados con Terrazzo 2.11.0, recetas con tailwind-variants 4.1.0 | F1 |
-| Servidor | Node 24, Hono 4.13.23 con @hono/zod-openapi 1.6.3 y Scalar, Better Auth 1.7.29 (organizaciones, segundo paso, Google, Apple, plugin `jwt`), pg-boss, Fly.io en São Paulo | F2 |
+| Servidor | Node 26 (desde el 4-dic-2026; antes, 24), Hono 4.13.23 con @hono/zod-openapi 1.6.3 y Scalar, Better Auth 1.7.29 (organizaciones, segundo paso, Google, Apple, plugin `jwt`), pg-boss, Fly.io en São Paulo | F2 |
 | Base | PostgreSQL 17 en Supabase Pro (São Paulo), con seguridad por fila; Drizzle 0.45.4 (la 1.0 está en candidata rc.6) y drizzle-kit con migraciones a mano para lo que no genera; Squawk; tbls | F2 |
 | Pruebas del servidor | Testcontainers con `supabase/postgres` 17, PGlite 0.4.x (es PostgreSQL 17) | F2 |
 | Sincronización | PowerSync: servicio en su nube de São Paulo o propio en Docker; SDK de React Native 2.4.1 y web 2.7.0; Sync Streams | F3 |
@@ -198,6 +198,7 @@ cualquiera de ellos, como dice `CLAUDE.md`):
 | 3-dic | **Reemplazada el 4-dic-2026 por las dos filas siguientes.** La tanda A de la ola 1 se planea para la semana del 8-feb-2027. La fecha firme se fija al cerrar la ola 0, con el ritmo medido. Está en `../bases/07-primer-alcance.md` |
 | 4-dic | **Su última frase, la de la fecha firme, la reemplaza la fila siguiente.** Cambia la fila anterior: manda la ola completa. Las tiendas acompañadas entran cuando el trabajo de la ola 1 está completo, no la semana del 8-feb-2027 con una parte de ella. El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. La fecha firme se sigue fijando al cerrar la ola 0, con el ritmo medido. Está en `../bases/07-primer-alcance.md` |
 | 4-dic | Ninguna ola tiene fecha comprometida ni límite, tampoco la ola 0. Cada ola empieza cuando la anterior cumple su prueba de salida. Las tiendas de la tanda A entran cuando la ola 1 está completa: si termina antes, entran antes. Las fechas son estimaciones, con el día en que se calcularon, y se recalculan según avanza la ola. La del 3-dic pone la ola 1 entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. Ya no hay fecha firme que fijar al cerrar la ola 0. Está en `../bases/07-primer-alcance.md` |
+| 4-dic | El monorepo nuevo pasa de Node 24 a Node 26 antes de construir el servidor (F2), porque hoy solo están los cimientos (F0) y cambiar cuesta poco. Node 24 está en mantenimiento desde el 20-oct-2026 y recibe arreglos hasta el 30-abr-2028; Node 26 tiene soporte largo desde el 28-oct-2026 hasta el 30-abr-2029 (calendario de nodejs/Release). Antes se comprobó que cada herramienta del stack corre en Node 26. `sistema/` sigue en Node 24, porque se va a reemplazar |
 
 **Pendientes.** Las decide cualquiera de los administradores del repositorio.
 Para cada una: dónde está y qué se recomienda. Las de la lista anterior se

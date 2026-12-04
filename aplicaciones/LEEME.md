@@ -5,7 +5,7 @@ rutas con los paquetes y los módulos; la lógica del negocio no vive aquí.
 
 | Carpeta     | Qué es                                                                              | Capa |
 | ----------- | ----------------------------------------------------------------------------------- | ---- |
-| `servidor/` | La API con Hono, en Node 24                                                         | F2   |
+| `servidor/` | La API con Hono, en Node 26                                                         | F2   |
 | `movil/`    | La app de Android e iPhone con Expo: la caja y todas las funciones, también sin red | F4   |
 | `web/`      | La caja y la oficina en la computadora, con React y Vite                            | F5   |
 
