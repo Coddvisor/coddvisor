@@ -73,6 +73,12 @@ sola, porque puede romper algo. Como toda solicitud, pasa por las pruebas y la
 une un administrador. `herramientas/actualizaciones.test.ts` revisa que cubra
 cada carpeta con paquetes y que espere lo mismo que pnpm y npm.
 
+Dependabot ofrece solo la versión más nueva. Lo que no se va a usar se anota
+en `ignore`, con su motivo, para que lleguen los arreglos de la línea elegida.
+En el monorepo llegan las mayores, salvo los tipos de Node, que suben junto
+con Node. En `sistema/`, que se va a reemplazar, solo llegan arreglos.
+(4-dic-2026.)
+
 ## Los archivos de esta carpeta
 
 | Archivo                 | Qué hace                                                                                                                                                                                         |
