@@ -2,7 +2,8 @@
 // sección 11): revisan lo mismo que las de la oficina. Todo texto sale del
 // catálogo, todo texto de una persona sale escapado, un solo botón ámbar, lo que
 // se toca mide 48 px, los colores salen de los papeles de la marca y pasan AA en
-// claro y en oscuro, ninguna página carga nada de otro sitio ni un programa, y
+// claro y en oscuro, nada lleva sombra en reposo, los colores de estado van solo
+// en un estado, los enlaces van subrayados, ninguna página carga nada de otro sitio ni un programa, y
 // toda página lleva el pie del sitio y la invitación a preguntar en las guías.
 // Y lo de la apariencia que se puede revisar solo: la letra de la marca es la
 // del sitio y se declara, los anchos de la hoja son los de medidas.css, y el
@@ -290,6 +291,59 @@ describe("cómo se ve y cómo se toca", () => {
         .replace(/\b(solid|none|transparent|inherit|currentColor|0)\b/g, "")
         .replace(/[,()\s]/g, "");
       assert.equal(sinMedidas, "", `${propiedad}: ${valor}`);
+    }
+  });
+
+  // ---------- La profundidad, los estados y los enlaces, como en la oficina ----------
+
+  /** Las reglas de la hoja, en su orden: el selector y lo que declara. */
+  const reglas = [...estilos.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: (m[1] ?? "").trim(),
+    declara: new Map([...(m[2] ?? "").matchAll(/([a-z-]+)\s*:\s*([^;]+)/g)].map((d) => [d[1] ?? "", (d[2] ?? "").trim()])),
+  }));
+
+  /** Lo que flota sobre la pantalla (un diálogo, un menú) puede llevar sombra. Hoy nada flota en la comunidad. */
+  const FLOTA: readonly string[] = [];
+
+  it("nada lleva sombra en reposo: la profundidad sale del fondo y del borde (EX-17)", () => {
+    for (const { selector, declara } of reglas) {
+      const filtro = declara.get("filter") ?? "";
+      const sombra = declara.get("box-shadow") ?? (filtro.includes("drop-shadow") ? filtro : "none");
+      // Una sombra hacia adentro es una línea, como el borde tostado del botón principal: no levanta nada.
+      const permitida = sombra === "none" || sombra.startsWith("inset") || selector.includes(":hover") || FLOTA.some((f) => selector.includes(f));
+      assert.ok(permitida, `${selector} { ${sombra} }`);
+    }
+  });
+
+  it("los colores de estado marcan solo un estado: nunca un botón, un título ni un adorno (EX-18)", () => {
+    // Un componente de estado lleva «aviso», «estado» o «elegida» (la respuesta que le sirvió a quien preguntó) en su clase.
+    for (const { selector, declara } of reglas) {
+      if (![...declara.values()].some((v) => /var\(--(correcto|aviso|error)(-fondo)?\)/.test(v))) continue;
+      assert.match(selector, /\.(aviso|estado|elegida)\b/, selector);
+      assert.doesNotMatch(selector, /\.boton|(^|[\s,>+~])h[1-6]\b/, selector);
+    }
+  });
+
+  /** Lo que la hoja le da a un elemento por su etiqueta o por cada una de sus clases, en el orden de la hoja. */
+  function estiloDe(etiqueta: string, clases: readonly string[]): Map<string, string> {
+    const estilo = new Map<string, string>(etiqueta === "a" ? [["text-decoration", "underline"]] : []);
+    for (const { selector, declara } of reglas) {
+      const lo = selector.split(",").map((s) => s.trim());
+      if (lo.includes(etiqueta) || clases.some((c) => lo.includes(`.${c}`))) for (const [p, v] of declara) estilo.set(p, v);
+    }
+    return estilo;
+  }
+  const sinForma = (v: string | undefined): boolean => v === undefined || /^(none|0)$|transparent/.test(v);
+
+  it("un enlace se ve subrayado, no solo por su color (EX-18)", () => {
+    for (const { nombre, html } of reales) {
+      for (const m of html.matchAll(/<(a|button)\b([^>]*)>/g)) {
+        const clases = /class="([^"]*)"/.exec(m[2] ?? "")?.[1]?.split(/\s+/) ?? [];
+        const estilo = estiloDe(m[1] ?? "", clases);
+        // Un botón o una tarjeta se reconocen por su forma; un enlace suelto o en una frase, por el subrayado.
+        if (estilo.get("color") !== "var(--enlace)" || !sinForma(estilo.get("background")) || !sinForma(estilo.get("border"))) continue;
+        assert.match(estilo.get("text-decoration") ?? "none", /underline/, `${nombre}: <${m[1] ?? ""}${m[2] ?? ""}>`);
+      }
     }
   });
 

@@ -2,7 +2,9 @@
 // 04-experiencia.md: todo texto sale del catálogo con su clave (EX-19), sin
 // punto medio ni frases largas (EX-02), un solo botón ámbar por pantalla
 // (EX-10), objetivos táctiles de 48 px (EX-18), colores solo por su papel y con
-// contraste AA en claro y en oscuro (EX-17, EX-18), y poco JavaScript (EX-20).
+// contraste AA en claro y en oscuro (EX-17, EX-18), nada con sombra en reposo
+// (EX-17), los colores de estado solo en un estado y los enlaces subrayados
+// (EX-18), y poco JavaScript (EX-20).
 // También, que sus programas no usen lo que la página no tiene en el celular
 // más viejo que se admite (Chrome y WebView 80).
 
@@ -166,6 +168,59 @@ describe("cómo se ve y cómo se toca", () => {
       if (propiedad === undefined || valor === undefined) continue;
       const sinMedidas = valor.replace(/var\(--[a-z0-9-]+\)/g, "").replace(/\b(solid|none|transparent|inherit|currentColor|0)\b/g, "").trim();
       assert.equal(sinMedidas, "", `${propiedad}: ${valor}`);
+    }
+  });
+
+  // ---------- La profundidad, los estados y los enlaces ----------
+
+  /** Las reglas de la hoja, en su orden: el selector y lo que declara. */
+  const reglas = [...estilos.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: (m[1] ?? "").trim(),
+    declara: new Map([...(m[2] ?? "").matchAll(/([a-z-]+)\s*:\s*([^;]+)/g)].map((d) => [d[1] ?? "", (d[2] ?? "").trim()])),
+  }));
+
+  /** Lo que flota sobre la pantalla (un diálogo, un menú) puede llevar sombra. Hoy nada flota en la oficina. */
+  const FLOTA: readonly string[] = [];
+
+  it("nada lleva sombra en reposo: la profundidad sale del fondo y del borde (EX-17)", () => {
+    for (const { selector, declara } of reglas) {
+      const filtro = declara.get("filter") ?? "";
+      const sombra = declara.get("box-shadow") ?? (filtro.includes("drop-shadow") ? filtro : "none");
+      // Una sombra hacia adentro es una línea, como el borde tostado del botón principal: no levanta nada.
+      const permitida = sombra === "none" || sombra.startsWith("inset") || selector.includes(":hover") || FLOTA.some((f) => selector.includes(f));
+      assert.ok(permitida, `${selector} { ${sombra} }`);
+    }
+  });
+
+  it("los colores de estado marcan solo un estado: nunca un botón, un título ni un adorno (EX-18)", () => {
+    // Un componente de estado lleva «aviso» o «estado» en su clase.
+    for (const { selector, declara } of reglas) {
+      if (![...declara.values()].some((v) => /var\(--(correcto|aviso|error)(-fondo)?\)/.test(v))) continue;
+      assert.match(selector, /\.(aviso|estado)\b/, selector);
+      assert.doesNotMatch(selector, /\.boton|(^|[\s,>+~])h[1-6]\b/, selector);
+    }
+  });
+
+  /** Lo que la hoja le da a un elemento por su etiqueta o por cada una de sus clases, en el orden de la hoja. */
+  function estiloDe(etiqueta: string, clases: readonly string[]): Map<string, string> {
+    const estilo = new Map<string, string>(etiqueta === "a" ? [["text-decoration", "underline"]] : []);
+    for (const { selector, declara } of reglas) {
+      const lo = selector.split(",").map((s) => s.trim());
+      if (lo.includes(etiqueta) || clases.some((c) => lo.includes(`.${c}`))) for (const [p, v] of declara) estilo.set(p, v);
+    }
+    return estilo;
+  }
+  const sinForma = (v: string | undefined): boolean => v === undefined || /^(none|0)$|transparent/.test(v);
+
+  it("un enlace se ve subrayado, no solo por su color (EX-18)", () => {
+    for (const { archivo, html } of paginas) {
+      for (const m of html.matchAll(/<(a|button)\b([^>]*)>/g)) {
+        const clases = /class="([^"]*)"/.exec(m[2] ?? "")?.[1]?.split(/\s+/) ?? [];
+        const estilo = estiloDe(m[1] ?? "", clases);
+        // Un botón o una tarjeta se reconocen por su forma; un enlace suelto o en una frase, por el subrayado.
+        if (estilo.get("color") !== "var(--enlace)" || !sinForma(estilo.get("background")) || !sinForma(estilo.get("border"))) continue;
+        assert.match(estilo.get("text-decoration") ?? "none", /underline/, `${archivo}: <${m[1] ?? ""}${m[2] ?? ""}>`);
+      }
     }
   });
 
