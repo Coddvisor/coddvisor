@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   type Archivo,
+  type Constancia,
   informar,
+  leerConstancias,
   leerOlas,
   leerRequerimientos,
   leerResultados,
@@ -17,6 +19,7 @@ const VEN01 = codigo("RF", "VEN", "01");
 const VEN02 = codigo("RF", "VEN", "02");
 const SEG01 = codigo("RNF", "SEG", "01");
 const MAL_ESCRITO = codigo("RF", "VEN", "1");
+const PRO03 = codigo("RNF", "PRO", "03");
 
 function bloque(cod: string, ola: string | null, nombre = "Un requerimiento"): string {
   const lineaOla = ola === null ? "" : `Ola: ${ola}\n\n`;
@@ -31,6 +34,31 @@ function modulo(ruta: string, ...bloques: string[]): Archivo {
 const ven = modulo("RF-VEN.md", bloque(VEN01, "1"), bloque(VEN02, "0 y 1"));
 const seg = modulo("RNF-SEG.md", bloque(SEG01, "0"));
 
+const CASOS = "**Casos que cubre su prueba:**\n\n- Dado algo, entonces algo.";
+const ACREDITA = "**Qué acredita su constancia:**\n\n- El aviso está publicado.";
+/** Un requerimiento que no se prueba con una prueba automática, sino con una constancia. */
+const conConstancia = (cod: string, ola: string) => bloque(cod, ola).replace(CASOS, ACREDITA);
+const pro = modulo("RNF-PRO.md", conConstancia(PRO03, "0"));
+
+/** El día de hoy para las pruebas: una constancia no puede ser de un día que no llegó. */
+const HOY = "2026-12-04";
+
+/** constancias.json con estas filas; lo que no dice cada una, de una constancia bien escrita. */
+function constanciasDe(...filas: Partial<Record<keyof Constancia, unknown>>[]) {
+  return leerConstancias(
+    JSON.stringify({
+      constancias: filas.map((fila) => ({
+        requerimiento: PRO03,
+        fecha: "2026-12-01",
+        acredita: "La rama principal pide una aprobación.",
+        donde: "La configuración de la rama principal en GitHub",
+        ...fila,
+      })),
+    }),
+    HOY,
+  );
+}
+
 function olasDe(...filas: [number, string, string?][]) {
   return leerOlas(
     JSON.stringify({
@@ -44,6 +72,9 @@ function olasDe(...filas: [number, string, string?][]) {
   );
 }
 const olas = olasDe([0, "abierta"], [1, "pendiente"], [2, "pendiente", "por pasar"]);
+const pendientes = olasDe([0, "pendiente"], [1, "pendiente"], [2, "pendiente", "por pasar"]);
+/** La ola 0 cerrada; la 1, que en estas pruebas no siempre tiene requerimientos, pendiente. */
+const ola0Cerrada = olasDe([0, "cerrada"], [1, "pendiente"]);
 
 /** Una prueba que corrió y pasó. */
 const paso = (nombre: string, ruta = "modulos/a.test.ts"): NombreDePrueba => ({
@@ -52,8 +83,13 @@ const paso = (nombre: string, ruta = "modulos/a.test.ts"): NombreDePrueba => ({
   cuenta: true,
 });
 
-function correr(requerimientos: Archivo[], pruebas: NombreDePrueba[], estados = olas) {
-  return informar(leerRequerimientos(requerimientos), estados, pruebas);
+function correr(
+  requerimientos: Archivo[],
+  pruebas: NombreDePrueba[],
+  estados = olas,
+  constancias: readonly Constancia[] = [],
+) {
+  return informar(leerRequerimientos(requerimientos), estados, pruebas, constancias);
 }
 
 describe("leerRequerimientos", () => {
@@ -102,9 +138,11 @@ describe("leerRequerimientos", () => {
       "1 ",
       "\t0",
     ]) {
-      const resultado = correr([modulo("RF-VEN.md", bloque(VEN01, ola))], []);
+      const resultado = correr([modulo("RF-VEN.md", bloque(VEN01, ola))], [], pendientes);
       expect(resultado.faltas, `«Ola: ${ola}»`).not.toEqual([]);
     }
+    // El control: con una ola bien escrita, el mismo armado no da faltas.
+    expect(correr([modulo("RF-VEN.md", bloque(VEN01, "1"))], [], pendientes).faltas).toEqual([]);
   });
 
   it("una línea de ola escrita de otra forma, o que no va primero, es una falta", () => {
@@ -242,6 +280,172 @@ describe("leerRequerimientos", () => {
     expect(leidos.faltas.join("\n")).toMatch(/Casos que cubre su prueba/);
   });
 
+  it("dice si cada requerimiento se comprueba con una prueba o con una constancia", () => {
+    const leidos = leerRequerimientos([seg, pro]);
+    expect(leidos.faltas).toEqual([]);
+    expect(leidos.requerimientos.map((r) => [r.codigo, r.comprueba])).toEqual([
+      [SEG01, "prueba"],
+      [PRO03, "constancia"],
+    ]);
+  });
+
+  it("un requerimiento con prueba y constancia a la vez, o con una de ellas dos veces, es una falta", () => {
+    const lasDos = bloque(VEN01, "1").replace(CASOS, `${CASOS}\n\n${ACREDITA}`);
+    const dosVeces = conConstancia(VEN01, "1").replace(ACREDITA, `${ACREDITA}\n\n${ACREDITA}`);
+    expect(leerRequerimientos([modulo("RF-VEN.md", lasDos)]).faltas.join("\n")).toMatch(
+      /con una prueba o con una constancia/,
+    );
+    expect(leerRequerimientos([modulo("RF-VEN.md", dosVeces)]).faltas.join("\n")).toMatch(
+      /2 veces/,
+    );
+  });
+
+  it("lo que acredita una constancia, antes del primer título, es una falta", () => {
+    const leidos = leerRequerimientos([
+      modulo("RF-VEN.md", `${ACREDITA}\n\n${bloque(VEN01, "1")}`),
+    ]);
+    expect(leidos.faltas.join("\n")).toMatch(/fuera de un requerimiento/);
+  });
+
+  it("un requerimiento escondido dentro de una lista, con sangría o con su ola escapada, es una falta", () => {
+    const escondido = [
+      "    ## RF-VEN-02 Devolver sin boleta",
+      "",
+      "    Ola\\: 1",
+      "",
+      "    **La regla.** Algo.",
+      "",
+      "    **De fábrica.** Nada.",
+      "",
+      "    **Casos que cubre su prueba:**",
+      "",
+      "    - Dado algo, entonces algo.",
+    ].join("\n");
+    for (const dentro of [
+      `-   Dado un caso más.\n\n${escondido}`,
+      `10. Dado otro.\n\n${escondido}`,
+      `- Dado un caso más.\n    - ${escondido.trimStart()}`,
+    ]) {
+      const leidos = leerRequerimientos([
+        modulo("RF-VEN.md", `${bloque(VEN01, "1")}\n${dentro}\n`),
+      ]);
+      expect(leidos.faltas.join("\n"), dentro).toMatch(/parece un título/);
+    }
+  });
+
+  it("una barra de escape, una entidad de HTML o una letra de otro alfabeto es una falta", () => {
+    for (const [linea, falta] of [
+      ["Ola\\: 1", /barra|entidad/],
+      ["O&#108;a: 1", /barra|entidad/],
+      ["Algo &amp; algo.", /barra|entidad/],
+      ["\u041Ela: 1", /no usan/],
+      ["La \u0440egla.", /no usan/],
+    ] as const) {
+      const cuerpo = `${bloque(VEN01, "1")}\n${linea}\n`;
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", cuerpo)]);
+      expect(leidos.faltas.join("\n"), linea).toMatch(falta);
+    }
+    // «&» suelto, una barra sin nada que escapar y las letras con tilde se escriben tal cual.
+    const normal = `${bloque(VEN01, "1")}\n- Cambio y devolución & cuotas, S/ 700, S\u00E3o Paulo.\n`;
+    expect(leerRequerimientos([modulo("RF-VEN.md", normal)]).faltas).toEqual([]);
+  });
+
+  it("un carácter fuera de los que usan estos archivos es una falta, aunque se vea como uno latino", () => {
+    for (const linea of [
+      "O\u217Ca: 1",
+      "\uFF2Fla: 1",
+      "\u1D0Fla: 1",
+      "O\u01C0a: 1",
+      "**\u1D38a regla.** Algo.",
+      "Algo \u2800 vacío.",
+      "Algo \u3164 vacío.",
+      "Algo\u0000 de control.",
+      "Una\ttabulación.",
+    ]) {
+      const cuerpo = `${bloque(VEN01, "1")}\n${linea}\n`;
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", cuerpo)]);
+      expect(leidos.faltas.join("\n"), JSON.stringify(linea)).toMatch(/no usan|no se ve/);
+    }
+    const normal = `${bloque(VEN01, "1")}\n- ¿Qué pasa? ¡Nada! «Años», pingüino, S\u00E3o Paulo, \u201Casí\u201D, 3\u20135 días\u2026 ÁÉÍÓÚÑÜ.\n`;
+    expect(leerRequerimientos([modulo("RF-VEN.md", normal)]).faltas).toEqual([]);
+  });
+
+  it("un título subrayado dentro de una lista o una cita es una falta", () => {
+    for (const dentro of [
+      "-   Dado un caso más.\n\n    RF-VEN-02 Devolver sin boleta\n    ---",
+      "> RF-VEN-02 Devolver sin boleta\n> ---",
+      "10. Dado otro.\n    RF-VEN-02 Devolver\n    ===",
+    ]) {
+      const leidos = leerRequerimientos([
+        modulo("RF-VEN.md", `${bloque(VEN01, "1")}\n${dentro}\n`),
+      ]);
+      expect(leidos.faltas.join("\n"), dentro).toMatch(/vuelve título/);
+    }
+  });
+
+  it("la ola y cada parte empiezan su propio párrafo: no se esconden en un enlace o una etiqueta", () => {
+    for (const antes of [
+      '[nota]: https://ejemplo.com "',
+      '[el encargado](https://ejemplo.com "',
+      "Texto",
+    ]) {
+      const escondida = bloque(VEN01, "1").replace(CASOS, `${antes}\n${ACREDITA}\n"\n\n${CASOS}`);
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", escondida)]);
+      expect(leidos.faltas.join("\n"), antes).toMatch(/propio párrafo/);
+    }
+  });
+
+  it("HTML que el navegador esconde (<?, <![CDATA[, <!X) es una falta", () => {
+    for (const linea of [
+      "<?",
+      "<![CDATA[",
+      "<!X algo>",
+      "texto <? algo ?>",
+      "<script",
+      "<pre>",
+      "<STYLE",
+      "<textarea",
+      "<div",
+      '<a title="',
+      "- <details",
+    ]) {
+      const cuerpo = `${bloque(VEN01, "1")}\n${linea}\n`;
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", cuerpo)]);
+      expect(leidos.faltas.join("\n"), linea).toMatch(/HTML/);
+    }
+  });
+
+  it("las dos terceras partes son una falta aunque una lleve sangría, cita o lista delante", () => {
+    for (const marca of [" ", "> ", "- ", "1. "]) {
+      const lasDos = conConstancia(VEN01, "1").replace(ACREDITA, `${ACREDITA}\n\n${marca}${CASOS}`);
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", lasDos)]);
+      expect(leidos.faltas.join("\n"), JSON.stringify(marca)).toMatch(
+        /con una prueba o con una constancia/,
+      );
+    }
+  });
+
+  it("una parte con sangría o con la tilde escrita en dos caracteres se lee igual", () => {
+    const sangria = conConstancia(VEN01, "1").replace(ACREDITA, `   ${ACREDITA}`);
+    const descompuesta = conConstancia(VEN01, "1").replace(ACREDITA, ACREDITA.normalize("NFD"));
+    for (const texto of [sangria, descompuesta]) {
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", texto)]);
+      expect(leidos.faltas).toEqual([]);
+      expect(leidos.requerimientos[0]?.comprueba).toBe("constancia");
+    }
+  });
+
+  it("una parte vacía es una falta", () => {
+    for (const vacia of [
+      bloque(VEN01, "1").replace("**La regla.** Algo.", "**La regla.**"),
+      bloque(VEN01, "1").replace("- Dado algo, entonces algo.", ""),
+      conConstancia(VEN01, "1").replace("- El aviso está publicado.", "   "),
+    ]) {
+      const leidos = leerRequerimientos([modulo("RF-VEN.md", vacia)]);
+      expect(leidos.faltas.join("\n")).toMatch(/vacía/);
+    }
+  });
+
   it("un archivo que no es de un módulo es una falta", () => {
     for (const ruta of ["notas.md", "rf-ven.md", "RF-VEN.MD", "RF-VEN.txt", "sub/"]) {
       const leidos = leerRequerimientos([{ ruta, texto: bloque(VEN01, "1") }]);
@@ -302,6 +506,105 @@ describe("leerOlas", () => {
   it("un JSON con comentarios o mal escrito es una falta", () => {
     expect(() => leerOlas(`{ // las olas\n"olas": [] }`)).toThrow();
     expect(() => leerOlas("")).toThrow();
+  });
+});
+
+describe("leerConstancias", () => {
+  it("lee cada constancia: el requerimiento, la fecha, lo que acredita y dónde se ve", () => {
+    expect(constanciasDe({})).toEqual([
+      {
+        requerimiento: PRO03,
+        fecha: "2026-12-01",
+        acredita: "La rama principal pide una aprobación.",
+        donde: "La configuración de la rama principal en GitHub",
+      },
+    ]);
+    expect(leerConstancias(JSON.stringify({ comentario: "", constancias: [] }), HOY)).toEqual([]);
+    expect(leerConstancias(`\uFEFF${JSON.stringify({ constancias: [] })}`, HOY)).toEqual([]);
+    expect(constanciasDe({ fecha: HOY })[0]?.fecha).toBe(HOY);
+  });
+
+  it("una constancia de un día que todavía no llegó es una falta", () => {
+    expect(() => constanciasDe({ fecha: "2026-12-05" })).toThrow(/todavía no llegó/);
+    expect(() => constanciasDe({ fecha: "2099-12-31" })).toThrow(/todavía no llegó/);
+  });
+
+  it("una constancia con caracteres que no se ven es una falta", () => {
+    for (const fila of [
+      { acredita: "\u200B" },
+      { donde: "\u2060" },
+      { acredita: "La rama\u200B está protegida." },
+      { requerimiento: `${PRO03}\u200B` },
+    ]) {
+      expect(() => constanciasDe(fila), JSON.stringify(fila)).toThrow(/no se ve/);
+    }
+  });
+
+  it("una constancia con un carácter que estos archivos no usan es una falta", () => {
+    for (const fila of [
+      { acredita: "\u2800" },
+      { donde: "\u3164" },
+      { acredita: "Algo\u0000" },
+      { acredita: "\u0301\u0301" },
+      { donde: "\uFF21llí" },
+    ]) {
+      expect(() => constanciasDe(fila), JSON.stringify(fila)).toThrow(/no usan|no se ve/);
+    }
+    expect(
+      constanciasDe({ acredita: "Se ensayó el 1-dic: «aviso» en S\u00E3o Paulo, ¿listo? ¡Sí!" }),
+    ).toHaveLength(1);
+  });
+
+  it("un valor que no es texto dice eso, no que falta", () => {
+    for (const fila of [{ fecha: 20261201 }, { donde: null }, { acredita: ["algo"] }]) {
+      expect(() => constanciasDe(fila), JSON.stringify(fila)).toThrow(/no es un texto/);
+    }
+  });
+
+  it("una constancia sin lo que acredita, sin dónde se ve o sin fecha válida es una falta", () => {
+    for (const fila of [
+      { acredita: "" },
+      { acredita: "   " },
+      { donde: "" },
+      { fecha: "" },
+      { fecha: "15-ene-2027" },
+      { fecha: "2027-02-30" },
+      { fecha: "2027-1-15" },
+      { requerimiento: "" },
+    ]) {
+      expect(() => constanciasDe(fila), JSON.stringify(fila)).toThrow(/constancias\.json/);
+    }
+    const sinDonde = JSON.stringify({
+      constancias: [{ requerimiento: PRO03, fecha: "2027-01-15", acredita: "Algo." }],
+    });
+    expect(() => leerConstancias(sinDonde, HOY)).toThrow(/donde/);
+  });
+
+  it("una clave repetida, de más o parecida a la de verdad es una falta", () => {
+    const fila = `"fecha": "2027-01-15", "acredita": "Algo.", "donde": "Allí"`;
+    for (const texto of [
+      `{"constancias": [{"requerimiento": "${PRO03}", "requerimiento": "${SEG01}", ${fila}}]}`,
+      `{"constancias": [{"requerimiento": "${PRO03}", ${fila}, "aprobó": "Alguien"}]}`,
+      `{"constancias": [{"Requerimiento": "${PRO03}", ${fila}}]}`,
+      `{"constancias": [], "constancias ": []}`,
+    ]) {
+      expect(() => leerConstancias(texto, HOY), texto).toThrow(/constancias\.json/);
+    }
+  });
+
+  it("un JSON mal escrito dice de qué archivo es", () => {
+    expect(() => leerConstancias(`{"constancias": [],}`, HOY)).toThrow(/^constancias\.json/);
+    expect(() => leerOlas(`{"olas": [],}`)).toThrow(/^olas\.json/);
+  });
+
+  it("la misma constancia dos veces es una falta", () => {
+    expect(() => constanciasDe({}, {})).toThrow(/dos veces/);
+  });
+
+  it("un JSON sin la lista, con comentarios o mal escrito es una falta", () => {
+    for (const texto of ["{}", "[]", "", "{ // nada\n }", `{"constancias": [1]}`]) {
+      expect(() => leerConstancias(texto, HOY), texto).toThrow();
+    }
   });
 });
 
@@ -492,6 +795,97 @@ describe("informar", () => {
     expect(resultado.faltas).toEqual([]);
   });
 
+  it("un requerimiento con su constancia está cumplido, y la ola cerrada no frena", () => {
+    const cerrada = ola0Cerrada;
+    const resultado = correr([seg, pro], [paso(SEG01)], cerrada, constanciasDe({}));
+    expect(resultado.faltas).toEqual([]);
+    const ola0 = resultado.olas.find((o) => o.ola.ola === 0);
+    expect(ola0?.conPrueba).toEqual([SEG01]);
+    expect(ola0?.conConstancia).toEqual([PRO03]);
+    expect(ola0?.sinConstancia).toEqual([]);
+  });
+
+  it("una ola abierta con un requerimiento sin su constancia no frena", () => {
+    const resultado = correr([seg, pro], []);
+    expect(resultado.faltas).toEqual([]);
+    expect(resultado.olas.find((o) => o.ola.ola === 0)?.sinConstancia).toEqual([PRO03]);
+  });
+
+  it("una ola cerrada con un requerimiento sin su constancia es una falta, y nombra cuál", () => {
+    const cerrada = ola0Cerrada;
+    const resultado = correr([seg, pro], [paso(SEG01)], cerrada);
+    expect(resultado.faltas.join("\n")).toMatch(new RegExp(`ola 0.*constancia.*${PRO03}`));
+  });
+
+  it("una prueba no reemplaza la constancia de un requerimiento que la pide", () => {
+    const cerrada = ola0Cerrada;
+    const resultado = correr([seg, pro], [paso(`${SEG01} ${PRO03}`)], cerrada);
+    expect(resultado.faltas.join("\n")).toMatch(new RegExp(`constancia.*${PRO03}`));
+  });
+
+  it("una constancia no reemplaza la prueba de un requerimiento que se comprueba con una prueba", () => {
+    const cerrada = ola0Cerrada;
+    const resultado = correr([seg, pro], [], cerrada, constanciasDe({}, { requerimiento: SEG01 }));
+    const faltas = resultado.faltas.join("\n");
+    expect(faltas).toMatch(new RegExp(`${SEG01} se comprueba con una prueba`));
+    expect(faltas).toMatch(new RegExp(`no tienen una prueba que corrió y pasó: ${SEG01}`));
+  });
+
+  it("una constancia con un código mal escrito o que no existe es una falta", () => {
+    for (const [requerimiento, falta] of [
+      [codigo("RNF", "PRO", "3"), /mal escrito/],
+      [PRO03.toLowerCase(), /mal escrito/],
+      [` ${PRO03}`, /mal escrito/],
+      [codigo("RNF", "PRO", "99"), /no existe/],
+    ] as const) {
+      const resultado = correr([seg, pro], [], olas, constanciasDe({ requerimiento }));
+      expect(resultado.faltas.join("\n"), requerimiento).toMatch(falta);
+    }
+    // Un guion que no es el común frena antes, al leer constancias.json, y lo nombra.
+    expect(() => constanciasDe({ requerimiento: PRO03.replaceAll("-", "\u2011") })).toThrow(
+      /U\+2011/,
+    );
+  });
+
+  it("una ola abierta o cerrada sin requerimientos en la carpeta es una falta", () => {
+    for (const estado of ["abierta", "cerrada"]) {
+      const resultado = correr([seg], [paso(SEG01)], olasDe([0, "abierta"], [1, estado]));
+      expect(resultado.faltas.join("\n"), estado).toMatch(/ola 1.*no tiene requerimientos/);
+    }
+  });
+
+  it("una ola abierta o cerrada con solo requerimientos que empiezan en otra ola es una falta", () => {
+    const sigue = modulo("RF-VEN.md", bloque(VEN01, "0 y 2"));
+    const resultado = correr([sigue], [paso(VEN01)], olasDe([0, "cerrada"], [2, "cerrada"]));
+    expect(resultado.faltas.join("\n")).toMatch(/ola 2.*no tiene requerimientos/);
+    expect(resultado.faltas.join("\n")).not.toMatch(/ola 0/);
+  });
+
+  it("un código de un requerimiento mal escrito no se da por inexistente", () => {
+    const sinOla = modulo("RNF-PRO.md", conConstancia(PRO03, "0").replace("Ola: 0\n\n", ""));
+    const resultado = correr([seg, sinOla], [paso(PRO03)], olas, constanciasDe({}));
+    const faltas = resultado.faltas.join("\n");
+    expect(faltas).toMatch(/no dice su ola/);
+    expect(faltas).not.toMatch(/no existe/);
+    expect(faltas).toMatch(new RegExp(`${PRO03} está mal escrito en RNF-PRO\\.md`));
+  });
+
+  it("un código mal escrito con un carácter que no se ve lo muestra", () => {
+    const resultado = correr([seg, pro], [], olas, [
+      { requerimiento: PRO03.replace("-", "\u2011"), fecha: HOY, acredita: "a", donde: "b" },
+    ]);
+    expect(resultado.faltas.join("\n")).toMatch(/U\+2011/);
+    const prueba = correr([seg], [paso(`${SEG01.replace("-", "\u2010")}: algo`)]);
+    expect(prueba.faltas.join("\n")).toMatch(/U\+2010/);
+  });
+
+  it("una prueba con el código de un requerimiento que pide constancia es una falta", () => {
+    const resultado = correr([seg, pro], [paso(`${PRO03}: la rama está protegida`)]);
+    expect(resultado.faltas.join("\n")).toMatch(
+      new RegExp(`${PRO03} se comprueba con una constancia`),
+    );
+  });
+
   it("un requerimiento de una ola que olas.json no tiene es una falta", () => {
     expect(correr([ven, seg], [], olasDe([0, "abierta"])).faltas.join("\n")).toMatch(/ola 1/);
   });
@@ -500,7 +894,9 @@ describe("informar", () => {
 describe("la carpeta de verdad", () => {
   const carpeta = new URL("../arquitectura/requerimientos/", import.meta.url);
   const archivos: Archivo[] = readdirSync(carpeta)
-    .filter((nombre) => !["LEEME.md", "olas.json", ".DS_Store"].includes(nombre))
+    .filter(
+      (nombre) => !["LEEME.md", "olas.json", "constancias.json", ".DS_Store"].includes(nombre),
+    )
     .map((nombre) => ({ ruta: nombre, texto: readFileSync(new URL(nombre, carpeta), "utf8") }));
 
   it("se lee sin faltas, y cada requerimiento tiene ola", () => {
@@ -511,5 +907,10 @@ describe("la carpeta de verdad", () => {
 
   it("su olas.json se lee", () => {
     expect(() => leerOlas(readFileSync(new URL("olas.json", carpeta), "utf8"))).not.toThrow();
+  });
+
+  it("su constancias.json se lee", () => {
+    const texto = readFileSync(new URL("constancias.json", carpeta), "utf8");
+    expect(() => leerConstancias(texto, HOY)).not.toThrow();
   });
 });

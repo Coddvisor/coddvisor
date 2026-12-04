@@ -26,7 +26,7 @@ diferida: no es parte de la definición de terminado.
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
-**Casos que cubre su prueba:**
+**Qué acredita su constancia:**
 
-- Lo que se observe en las tiendas acompañadas entra como corrección de la
-  pantalla.
+- Lo que se observó en las tiendas acompañadas entró como corrección de la
+  pantalla: la lista de lo observado y la solicitud que corrigió cada cosa.

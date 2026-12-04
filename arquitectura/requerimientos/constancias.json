@@ -1,0 +1,4 @@
+{
+  "comentario": "Las constancias de los requerimientos que ninguna prueba automática puede comprobar: los que en su tercera parte dicen «Qué acredita su constancia:». Cada una dice el requerimiento, el día en que se constató (AAAA-MM-DD), lo que acredita y dónde lo puede ver quien aprueba. No lleva nombres de personas ni datos privados: el repositorio es público. Una constancia entra por una solicitud de revisión, como todo cambio, y la aprueba un administrador del repositorio después de ver lo que acredita donde dice. Cómo se usa: LEEME.md.",
+  "constancias": []
+}

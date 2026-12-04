@@ -65,6 +65,14 @@ Ola: 1
   ninguna tienda lo cambia: se cambia cambiando el requerimiento.
 - **Los casos** siguen la forma Dado, cuando, entonces, con un ejemplo de
   tienda. Cada caso se vuelve una prueba automática (RNF-PRO-08).
+- **Lo que ninguna prueba automática comprueba** (un trámite ante la
+  autoridad, un ensayo, la configuración de GitHub) cambia su tercera parte:
+  en vez de «Casos que cubre su prueba», dice «**Qué acredita su
+  constancia:**». Se cumple con una constancia, no con una prueba (abajo, «La
+  constancia»). Hoy son seis: RNF-PRI-02, RNF-PRI-04, RNF-PRO-01, RNF-PRO-03,
+  RNF-PRO-04 y RNF-USA-02. Pasar un requerimiento a constancia es cambiarlo:
+  lo aprueba un administrador, y solo vale si de verdad no hay prueba que lo
+  compruebe.
 
 **La ola de un no funcional.** El documento no le da ola. Aquí rige desde la
 primera ola en que se puede comprobar como dice su caso: la venta en 10
@@ -83,7 +91,8 @@ it("RF-VEN-01: la venta, el stock y la caja se guardan juntos o no se guarda nad
 ```
 
 `pnpm verificar` muestra, al final y para cada ola, cuántos requerimientos
-tienen una prueba que corrió y pasó, y cuáles no. Lo arma
+tienen una prueba que corrió y pasó, cuántos de los que piden constancia la
+tienen, y cuáles faltan. Lo arma
 `herramientas/requerimientos.mjs` con lo que dejó Vitest en `.resultados/`
 (`herramientas/pruebas-corridas.ts`).
 
@@ -93,15 +102,19 @@ tienen una prueba que corrió y pasó, y cuáles no. Lo arma
   está en un archivo o una carpeta que Vitest no corre.
 - **No frena** mientras la ola esté pendiente o abierta: solo informa.
 - **Frena** cuando un requerimiento está mal escrito o no tiene ola, o su ola
-  no existe; cuando el nombre de una prueba trae un código mal escrito
-  (RF-VEN-1, rf-ven-01, RF_VEN_01, con un guion o una letra copiados de otro
-  lado) o uno que no está en esta carpeta; y cuando una ola cerrada tiene un
-  requerimiento sin una prueba que corrió y pasó.
+  no existe; cuando el nombre de una prueba o una constancia trae un código
+  mal escrito (RF-VEN-1, rf-ven-01, RF_VEN_01, con un guion o una letra
+  copiados de otro lado) o uno que no está en esta carpeta; cuando hay una
+  constancia de un requerimiento que se comprueba con una prueba; y cuando una
+  ola cerrada tiene un requerimiento sin su prueba o sin su constancia.
+  También frena con una prueba que nombra un requerimiento que se comprueba
+  con constancia, y con una ola abierta o cerrada que no tiene aquí ningún
+  requerimiento que empiece en ella.
 - **Abrir una ola** es cambiar su estado a «abierta» en `olas.json`, y pide
   que sus requerimientos estén aquí («requerimientos»: «completos»).
   **Cerrarla** es cambiarlo a «cerrada». Las dos cosas van en una solicitud de
-  revisión. Si le falta una prueba, la verificación no pasa y la ola no se
-  puede cerrar.
+  revisión. Si le falta una prueba o una constancia, la verificación no pasa y
+  la ola no se puede cerrar.
 - **Solo valen los resultados de esta verificación.** `pnpm verificar` vacía
   `.resultados/` antes de correr las pruebas. Al final, el informe espera un
   archivo de la raíz y uno por cada paquete con la tarea «pruebas»
@@ -132,12 +145,47 @@ Lo que el informe no sabe:
   regla. Lo ve quien revisa la solicitud: nada fuera de
   `herramientas/pruebas-corridas.ts` escribe en `.resultados/`.
 
+## La constancia
+
+Algunos requerimientos piden algo que ninguna prueba automática puede ver:
+que el aviso de privacidad esté publicado, que un procedimiento se haya
+ensayado o que la rama principal esté protegida. Se cumplen con una
+constancia: una fila de `constancias.json` que dice qué se constató, cuándo y
+dónde lo puede ver quien aprueba.
+
+```json
+{
+  "requerimiento": "RNF-PRO-03",
+  "fecha": "2026-12-04",
+  "acredita": "La rama principal pide la aprobación de un administrador y la verificación obligatoria.",
+  "donde": "La protección de la rama principal, en la configuración del repositorio en GitHub."
+}
+```
+
+- **La aprueba un administrador.** Una constancia entra por una solicitud de
+  revisión, como todo cambio. Antes de aprobarla, el administrador ve lo que
+  acredita donde dice. Si no lo puede ver, no la aprueba.
+- **Sin nombres ni datos privados.** El repositorio es público. Si lo que se
+  constata vive en el documento privado (quién responde por los datos
+  personales, por ejemplo), la constancia dice en qué parte del documento está,
+  no lo que dice.
+- **Una por requerimiento**, y solo de un requerimiento cuya tercera parte es
+  «Qué acredita su constancia». Para los demás, una constancia no reemplaza la
+  prueba, y para estos, una prueba no reemplaza la constancia: las dos cosas
+  son una falta.
+- **Con la fecha en que se constató**, AAAA-MM-DD. Un día que todavía no
+  llegó es una falta: la constancia se escribe después de ver lo que acredita.
+- **Vale para todas las olas del requerimiento**, como una prueba. Si lo que
+  acredita deja de ser cierto (se quitó la protección de la rama), se quita
+  la constancia en una solicitud.
+
 ## Los archivos de esta carpeta
 
 | Archivo | Qué es |
 |---|---|
 | `LEEME.md` | Esta página |
 | `olas.json` | El estado de cada ola (pendiente, abierta o cerrada) y si sus requerimientos ya están aquí |
+| `constancias.json` | Las constancias de los requerimientos que ninguna prueba automática comprueba |
 | `RF-*.md` | Los requerimientos funcionales, uno por módulo |
 | `RNF-*.md` | Los no funcionales, uno por categoría |
 
@@ -147,9 +195,23 @@ escrito donde el informe no lo lee. Por lo mismo, el archivo de un módulo:
 - empieza con su título («# RF-VEN Vender y cobrar»), y todo otro título es el
   de un requerimiento («## RF-VEN-01 Su nombre», al empezar la línea);
 - antes del primer requerimiento no lleva una ola ni una parte («La regla»,
-  «De fábrica», «Casos que cubre su prueba»): serían de un requerimiento sin
-  título;
-- no lleva bloques de código, comentarios, etiquetas HTML ni caracteres que no
-  se ven («<S/ 700» o «precio<costo» sí se pueden escribir);
+  «De fábrica», «Casos que cubre su prueba», «Qué acredita su constancia»):
+  serían de un requerimiento sin título;
+- no lleva bloques de código, comentarios, etiquetas HTML, `<?` ni `<!`, ni
+  una línea que empieza con una etiqueta («<S/ 700» o «precio<costo» sí se
+  pueden escribir);
+- usa solo los caracteres de siempre: el ASCII que se ve, las letras del
+  castellano y del portugués y unos pocos signos (« », “ ”, –, —, …, °, €).
+  Cualquier otro puede verse como uno de estos y leerse distinto, o no verse.
+  La lista está en `PERMITIDOS`, en `herramientas/requerimientos.ts`;
+- no lleva barras de escape (`Ola\:`) ni entidades de HTML (`&amp;`): GitHub
+  las muestra como otro signo. Un «&» suelto sí va;
+- no lleva títulos dentro de una lista, una cita o con sangría, ni con «---»
+  o «===» debajo: GitHub los muestra como títulos;
 - dice una sola vez la ola y cada parte de cada requerimiento: una de más
-  delata otro requerimiento escondido dentro.
+  delata otro requerimiento escondido dentro. La tercera es una de dos: los
+  casos de su prueba o lo que acredita su constancia, nunca las dos. Cada
+  parte dice algo, en su línea o debajo;
+- la ola y cada parte empiezan su propio párrafo, con una línea en blanco
+  antes: pegadas a la línea de arriba podrían quedar dentro de algo que
+  GitHub no muestra, como el título de un enlace.

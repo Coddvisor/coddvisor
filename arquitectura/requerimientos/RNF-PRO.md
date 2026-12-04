@@ -11,9 +11,10 @@ repositorio. La revisión automática es obligatoria para unir.
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
-**Casos que cubre su prueba:**
+**Qué acredita su constancia:**
 
-- La protección de la rama principal exige la verificación para unir.
+- La protección de la rama principal exige la verificación automática para
+  unir un cambio.
 
 ## RNF-PRO-02 Las pruebas de la base, en dos lugares
 
@@ -37,9 +38,10 @@ quien lo escribió.
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
-**Casos que cubre su prueba:**
+**Qué acredita su constancia:**
 
-- La protección de la rama pide una aprobación más la verificación obligatoria.
+- La protección de la rama principal pide la aprobación de un administrador y
+  la verificación obligatoria antes de unir un cambio.
 
 ## RNF-PRO-04 Cada zona tiene responsable y revisor
 
@@ -52,10 +54,11 @@ renovarlo o cambiarlo.
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
-**Casos que cubre su prueba:**
+**Qué acredita su constancia:**
 
-- El documento pide los nombres escritos en el repositorio, y el repositorio es
-  público: falta decidir cómo se comprueba.
+- El documento de requerimientos nombra a la persona responsable y a la que
+  revisa cada zona, con el día en que se renovó. La constancia dice dónde
+  está, sin escribir los nombres aquí.
 
 ## RNF-PRO-05 Las migraciones solo agregan
 

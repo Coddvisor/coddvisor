@@ -1,10 +1,14 @@
-// El informe por ola: qué requerimientos de arquitectura/requerimientos/ tienen
-// una prueba que corrió y pasó, y cuáles no.
+// El informe por ola: qué requerimientos de arquitectura/requerimientos/ están
+// cumplidos y cuáles no. Casi todos se cumplen con una prueba que corrió y pasó;
+// los pocos que ninguna prueba automática puede comprobar (un trámite, un
+// ensayo), con una constancia en constancias.json.
 //
-// Promete: leer cada requerimiento (código, nombre y olas), el estado de cada
-// ola y lo que corrió Vitest, y decir por ola qué está probado. Da una falta por
-// cada requerimiento mal escrito o sin ola, cada código mal escrito o que no
-// existe en el nombre de una prueba, y cada ola cerrada con algo sin probar.
+// Promete: leer cada requerimiento (código, nombre, olas y cómo se comprueba),
+// el estado de cada ola, las constancias y lo que corrió Vitest, y decir por ola
+// qué está cumplido. Da una falta por cada requerimiento mal escrito o sin ola,
+// cada código mal escrito o que no existe en el nombre de una prueba o en una
+// constancia, cada constancia de un requerimiento que se comprueba con una
+// prueba, y cada ola cerrada con algo sin cumplir.
 // Asume: recibe el texto ya leído. Es código puro, como requisitos.ts:
 // requerimientos.mjs lee los archivos y le pasa lo que encontró.
 
@@ -26,16 +30,32 @@ export interface Ola {
   readonly requerimientos: SusRequerimientos;
 }
 
+/** Cómo se comprueba un requerimiento. Lo dice su tercera parte. */
+export type SeComprueba = "prueba" | "constancia";
+
 export interface Requerimiento {
   readonly codigo: string;
   readonly nombre: string;
   /** En orden y sin repetir. Un requerimiento puede repartirse entre varias olas. */
   readonly olas: readonly number[];
+  readonly comprueba: SeComprueba;
   readonly ruta: string;
+}
+
+/** Una fila de constancias.json: lo que acredita que se cumple un requerimiento que ninguna prueba automática comprueba. */
+export interface Constancia {
+  readonly requerimiento: string;
+  /** El día en que se constató, AAAA-MM-DD. */
+  readonly fecha: string;
+  readonly acredita: string;
+  /** Dónde lo puede ver quien aprueba: una página, un archivo, una configuración. */
+  readonly donde: string;
 }
 
 export interface Leidos {
   readonly requerimientos: readonly Requerimiento[];
+  /** El archivo de cada código con título, aunque su requerimiento esté mal escrito. */
+  readonly titulos: ReadonlyMap<string, string>;
   readonly faltas: readonly string[];
 }
 
@@ -51,6 +71,8 @@ export interface InformeDeOla {
   readonly ola: Ola;
   readonly conPrueba: readonly string[];
   readonly sinPrueba: readonly string[];
+  readonly conConstancia: readonly string[];
+  readonly sinConstancia: readonly string[];
 }
 
 export interface Informe {
@@ -66,22 +88,58 @@ const OLA = /^Ola: (.*)$/;
 // Cualquier línea que diga la ola, aunque esté mal escrita: «ola:1», «**Ola:** 1».
 const ALGUNA_OLA = /^\s*\**\s*ola\s*\**\s*:/i;
 const LISTA_DE_OLAS = /^\d+(?:(?:, \d+)* y \d+)?$/;
-const PARTES = ["**La regla.**", "**De fábrica.**", "**Casos que cubre su prueba:**"];
+const PARTES = ["**La regla.**", "**De fábrica.**"];
+// La tercera parte dice cómo se comprueba: los casos de su prueba, o lo que
+// acredita su constancia. Lleva una de las dos, una sola vez.
+const TERCERA: Readonly<Record<SeComprueba, string>> = {
+  prueba: "**Casos que cubre su prueba:**",
+  constancia: "**Qué acredita su constancia:**",
+};
+const TODAS_LAS_PARTES = [...PARTES, ...Object.values(TERCERA)];
 const ESTADOS: readonly EstadoDeOla[] = ["pendiente", "abierta", "cerrada"];
 const REQUERIMIENTOS: readonly SusRequerimientos[] = ["completos", "por pasar"];
 
+// Lo que va delante de un texto en una lista o una cita: la sangría, «>», «-»,
+// «*», «+» o «1.». GitHub muestra el texto igual con o sin eso delante.
+const MARCAS = /^[ \t]*(?:(?:>[ \t]?|[*+-][ \t]+|\d{1,9}[.)][ \t]+)[ \t]*)*/;
+const sinMarcas = (linea: string) => linea.replace(MARCAS, "");
+
 // Lo que GitHub muestra como título: «### X», « ## X», «##\tX», y dentro de
-// una lista o una cita, «- ## X», «1. ## X», «> ## X». Solo «## RF-VEN-01 Su
-// nombre», al empezar la línea, abre un requerimiento; otro título haría que uno
-// quedara escrito donde el informe no lo lee. «#1 en ventas» o «2026 # de
-// boletas» no son títulos.
-const ES_TITULO =
-  /^[ \t]{0,3}(?:(?:>[ \t]?|[*+-][ \t]+|\d{1,9}[.)][ \t]+)[ \t]*)*#{1,6}(?:[ \t]|$)/;
+// una lista o una cita, con cualquier sangría, «- ## X», «1. ## X», «> ## X»,
+// «    ## X». Solo «## RF-VEN-01 Su nombre», al empezar la línea, abre un
+// requerimiento; otro título haría que uno quedara escrito donde el informe no
+// lo lee. «#1 en ventas» o «2026 # de boletas» no son títulos.
+const ES_TITULO = new RegExp(`${MARCAS.source}#{1,6}(?:[ \\t]|$)`);
 // Una línea de solo «=» o «-» debajo de un texto lo vuelve título en GitHub.
 const SUBRAYADO = /^ {0,3}(?:=+|-+)[ \t]*$/;
-// Un bloque de código, un comentario o una etiqueta de HTML esconden lo que
-// llevan dentro, o lo muestran distinto de como lo lee el informe.
-const ESCONDE = /^\s*(?:```|~~~)|<!--|<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/;
+// Un bloque de código, un comentario, «<?», «<!» o una etiqueta de HTML
+// esconden lo que llevan dentro, o lo muestran distinto de como lo lee el
+// informe. <script>, <pre>, <style> y <textarea> esconden hasta que se cierran,
+// aunque sea muchas líneas después.
+const ESCONDE =
+  /^\s*(?:```|~~~)|<[!?]|<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>|<(?:script|pre|style|textarea)(?=[\s>]|$)/i;
+// Una línea que empieza con una etiqueta, aunque no se cierre en la misma
+// línea («<div», «<a title="»), es HTML en GitHub. «<S/ 700» no lo es.
+const EMPIEZA_CON_ETIQUETA = /^<\/?[A-Za-z][A-Za-z0-9-]*(?:\s|\/?>|$)/;
+// Una barra delante de un signo («Ola\:») o una entidad («&#108;», «&amp;»):
+// GitHub las muestra como el signo y el informe lee otra cosa.
+const DISFRAZA = /\\[!-/:-@[-`{-~]|&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i;
+// Los caracteres que usan estos archivos: el ASCII que se ve, las letras del
+// castellano y del portugués, y unos pocos signos. Cualquier otro puede verse
+// como uno de estos y leerse distinto (la «O» cirílica, la «L» de los números
+// romanos, las letras de ancho completo) o no verse (un espacio de ancho cero,
+// el espacio en blanco del braille). Si hace falta uno más, se agrega aquí, en
+// una solicitud.
+const PERMITIDOS = "áéíóúÁÉÍÓÚñÑüÜ¿¡«»ãõçâêôàÃÕÇÂÊÔÀ“”‘’–—…°ºª€";
+const AJENO = new RegExp(`[^\\x20-\\x7E${PERMITIDOS}]`, "u");
+
+/** Lo que tiene de malo un carácter que estos archivos no usan, o undefined. */
+function caracterAjeno(texto: string): string | undefined {
+  const ajeno = AJENO.exec(texto)?.[0];
+  if (ajeno === undefined) return undefined;
+  if (INVISIBLE.test(ajeno)) return `lleva un carácter que no se ve (${visible(ajeno)})`;
+  return `lleva ${visible(ajeno)}, un carácter que estos archivos no usan: puede verse como otro y leerse distinto. Si hace falta, se agrega a PERMITIDOS en herramientas/requerimientos.ts`;
+}
 // Un carácter que no se ve (un espacio de ancho cero, un guion suave) hace que
 // una línea se vea igual y se lea distinto.
 const INVISIBLE = /\p{Cf}/u;
@@ -101,17 +159,31 @@ function leerOlasDeTexto(texto: string): number[] | string {
 
 /** Si la línea dice la ola o empieza una parte: solo va dentro de un requerimiento. */
 function esDeUnRequerimiento(linea: string): boolean {
-  const sinMarcas = linea.trimStart();
-  return ALGUNA_OLA.test(linea) || PARTES.some((parte) => sinMarcas.startsWith(parte));
+  const texto = sinMarcas(linea);
+  return ALGUNA_OLA.test(texto) || TODAS_LAS_PARTES.some((parte) => texto.startsWith(parte));
+}
+
+/** Un texto con sus caracteres raros a la vista: un guion que no es el común se muestra «RF[U+2011]VEN». */
+function visible(texto: string): string {
+  return texto.replace(
+    new RegExp(`[^\\x20-\\x7E${PERMITIDOS}]`, "gu"),
+    (c) => `[U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}]`,
+  );
 }
 
 /** Lo que tiene de malo una línea del archivo de un módulo, o undefined. */
 function problemaDeLinea(linea: string, anterior: string): string | undefined {
-  if (INVISIBLE.test(linea)) return "lleva un carácter que no se ve. Escríbala de nuevo";
-  if (ESCONDE.test(linea)) {
+  const ajeno = caracterAjeno(linea);
+  if (ajeno !== undefined) return `${ajeno}. Escríbala de nuevo`;
+  if (ESCONDE.test(linea) || EMPIEZA_CON_ETIQUETA.test(sinMarcas(linea))) {
     return "el archivo de un módulo no lleva bloques de código, comentarios ni HTML, porque esconden lo que llevan dentro";
   }
-  if (SUBRAYADO.test(linea) && anterior.trim() !== "") {
+  if (DISFRAZA.test(linea)) {
+    return "lleva una barra de escape o una entidad de HTML («\\:», «&#108;», «&amp;»), que GitHub muestra como otro signo. Escriba el signo tal cual";
+  }
+  // Dentro de una lista o una cita, «---» debajo de un texto también lo
+  // vuelve título.
+  if (SUBRAYADO.test(sinMarcas(linea)) && sinMarcas(anterior).trim() !== "") {
     return "una línea de solo «=» o «-» vuelve título el texto de arriba. Los títulos se escriben «## RF-VEN-01 Su nombre»";
   }
   if (TITULO.test(linea)) return undefined;
@@ -126,21 +198,24 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
   const requerimientos: Requerimiento[] = [];
   const faltas: string[] = [];
   const vistos = new Map<string, string>();
+  const titulos = new Map<string, string>();
 
   for (const archivo of archivos) {
     const modulo = ARCHIVO.exec(archivo.ruta.split("/").pop() ?? "")?.[1];
     if (modulo === undefined) {
       faltas.push(
-        `${archivo.ruta}: en arquitectura/requerimientos/ solo van LEEME.md, olas.json y un archivo por módulo (RF-VEN.md, RNF-SEG.md).`,
+        `${archivo.ruta}: en arquitectura/requerimientos/ solo van LEEME.md, olas.json, constancias.json y un archivo por módulo (RF-VEN.md, RNF-SEG.md).`,
       );
       continue;
     }
 
     // Un archivo guardado en Windows trae \r\n, y a veces una marca que no se
-    // ve al empezar: se leen como si no estuvieran.
+    // ve al empezar: se leen como si no estuvieran. Una «é» escrita en dos
+    // caracteres («e» y la tilde) se lee como la «é» de siempre.
     const lineas = archivo.texto
       .replace(/^\uFEFF/, "")
       .replace(/\r\n?/g, "\n")
+      .normalize("NFC")
       .split("\n");
     if (!(lineas[0] ?? "").startsWith(`# ${modulo} `)) {
       faltas.push(`${archivo.ruta}: la primera línea es «# ${modulo} Su nombre».`);
@@ -166,6 +241,7 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
       const cuerpo = lineas.slice(inicio + 1, inicios[n + 1] ?? lineas.length);
       const codigo = partes?.[1] ?? "";
       const nombre = partes?.[2] ?? "";
+      if (!titulos.has(codigo)) titulos.set(codigo, archivo.ruta);
       const dondeVa = `${codigo.slice(0, codigo.lastIndexOf("-"))}.md`;
       if (dondeVa !== `${modulo}.md`) {
         faltas.push(`${archivo.ruta}: ${codigo} va en ${dondeVa}, el archivo de su módulo.`);
@@ -192,25 +268,76 @@ export function leerRequerimientos(archivos: readonly Archivo[]): Leidos {
       }
       // Una ola o una parte de más delata otro requerimiento escondido dentro
       // de este, con un título que el informe no ve como título.
-      const veces = (prueba: (linea: string) => boolean) => cuerpo.filter(prueba).length;
-      if (veces((linea) => ALGUNA_OLA.test(linea)) > 1) {
+      // Se cuentan sin la sangría ni las marcas de lista o cita: GitHub las
+      // muestra igual.
+      const textos = cuerpo.map(sinMarcas);
+      const veces = (prueba: (texto: string) => boolean) => textos.filter(prueba).length;
+      if (veces((texto) => ALGUNA_OLA.test(texto)) > 1) {
         faltas.push(
           `${archivo.ruta}: ${codigo} dice su ola dos veces. ¿Hay otro requerimiento dentro, sin su título?`,
         );
       }
-      for (const parte of PARTES) {
-        const n = veces((linea) => linea.startsWith(parte));
-        if (n === 0) faltas.push(`${archivo.ruta}: a ${codigo} le falta «${parte}».`);
+      for (const parte of TODAS_LAS_PARTES) {
+        const n = veces((texto) => texto.startsWith(parte));
         if (n > 1) {
           faltas.push(
             `${archivo.ruta}: ${codigo} tiene «${parte}» ${n} veces. ¿Hay otro requerimiento dentro, sin su título?`,
           );
         }
       }
-      requerimientos.push({ codigo, nombre, olas, ruta: archivo.ruta });
+      // La ola y cada parte empiezan su propio párrafo. Pegadas a la línea de
+      // arriba podrían quedar dentro de algo que GitHub no muestra: el título
+      // de un enlace, una etiqueta abierta.
+      textos.forEach((texto, k) => {
+        const que = ALGUNA_OLA.test(texto)
+          ? "la ola"
+          : TODAS_LAS_PARTES.find((parte) => texto.startsWith(parte));
+        if (que !== undefined && k > 0 && (textos[k - 1] ?? "").trim() !== "") {
+          faltas.push(
+            `${archivo.ruta}: en ${codigo}, ${que === "la ola" ? que : `«${que}»`} va en su propio párrafo, con una línea en blanco antes.`,
+          );
+        }
+      });
+      for (const parte of PARTES) {
+        if (veces((texto) => texto.startsWith(parte)) === 0) {
+          faltas.push(`${archivo.ruta}: a ${codigo} le falta «${parte}».`);
+        }
+      }
+      // Cada parte dice algo: en su misma línea o debajo, antes de la siguiente.
+      for (const parte of TODAS_LAS_PARTES) {
+        const desde = textos.findIndex((texto) => texto.startsWith(parte));
+        if (desde === -1) continue;
+        const hasta = textos.findIndex(
+          (texto, i) => i > desde && TODAS_LAS_PARTES.some((otra) => texto.startsWith(otra)),
+        );
+        const dice = [
+          (textos[desde] ?? "").slice(parte.length),
+          ...textos.slice(desde + 1, hasta === -1 ? textos.length : hasta),
+        ];
+        if (dice.every((texto) => texto.trim() === "")) {
+          faltas.push(`${archivo.ruta}: en ${codigo}, «${parte}» está vacía.`);
+        }
+      }
+      const formas = (Object.keys(TERCERA) as SeComprueba[]).filter(
+        (forma) => veces((texto) => texto.startsWith(TERCERA[forma])) > 0,
+      );
+      const [comprueba] = formas;
+      if (comprueba === undefined) {
+        faltas.push(
+          `${archivo.ruta}: a ${codigo} le falta «${TERCERA.prueba}» (o «${TERCERA.constancia}», si ninguna prueba automática lo puede comprobar).`,
+        );
+        return;
+      }
+      if (formas.length > 1) {
+        faltas.push(
+          `${archivo.ruta}: ${codigo} lleva «${TERCERA.prueba}» y «${TERCERA.constancia}». Se comprueba con una prueba o con una constancia, no con las dos.`,
+        );
+        return;
+      }
+      requerimientos.push({ codigo, nombre, olas, comprueba, ruta: archivo.ruta });
     });
   }
-  return { requerimientos, faltas };
+  return { requerimientos, titulos, faltas };
 }
 
 // La primera clave repetida de un objeto del JSON. JSON.parse se queda con la
@@ -249,27 +376,50 @@ function claveRepetida(texto: string): string | undefined {
 // otra. Solo se aceptan estas.
 const CLAVES_DEL_ARCHIVO = ["comentario", "olas"];
 const CLAVES_DE_UNA_OLA = ["ola", "nombre", "estado", "requerimientos"];
+const CLAVES_DE_CONSTANCIAS = ["comentario", "constancias"];
+const CLAVES_DE_UNA_CONSTANCIA = ["requerimiento", "fecha", "acredita", "donde"] as const;
 
-function clavesDeMas(objeto: object, permitidas: readonly string[], donde: string): void {
+function clavesDeMas(
+  objeto: object,
+  permitidas: readonly string[],
+  archivo: string,
+  donde: string,
+): void {
   const demas = Object.keys(objeto).filter((clave) => !permitidas.includes(clave));
   if (demas.length > 0) {
     throw new Error(
-      `olas.json: ${donde} no lleva ${demas.map((c) => `«${c}»`).join(", ")}. Solo lleva ${permitidas.join(", ")}.`,
+      `${archivo}: ${donde} no lleva ${demas.map((c) => `«${c}»`).join(", ")}. Solo lleva ${permitidas.join(", ")}.`,
     );
   }
 }
 
-/** Lee olas.json. Si está mal escrito, no hay informe que dar: lanza un error que dice qué arreglar. */
-export function leerOlas(texto: string): Ola[] {
-  const datos: unknown = JSON.parse(texto);
+/** Lee un JSON que tiene que ser un objeto sin claves repetidas. */
+function leerObjeto(textoLeido: string, archivo: string): object {
+  // La marca que deja Windows al empezar no es parte del JSON.
+  const texto = textoLeido.replace(/^\uFEFF/, "");
+  let datos: unknown;
+  try {
+    datos = JSON.parse(texto);
+  } catch (error) {
+    throw new Error(
+      `${archivo}: no se entiende (${error instanceof Error ? error.message : String(error)}). Revise las comas, las comillas y las llaves.`,
+      { cause: error },
+    );
+  }
   const repetida = claveRepetida(texto);
   if (repetida !== undefined) {
-    throw new Error(`olas.json: «${repetida}» aparece dos veces en el mismo lugar.`);
+    throw new Error(`${archivo}: «${repetida}» aparece dos veces en el mismo lugar.`);
   }
   if (typeof datos !== "object" || datos === null || Array.isArray(datos)) {
-    throw new Error("olas.json: tiene que ser un objeto con la lista «olas».");
+    throw new Error(`${archivo}: tiene que ser un objeto.`);
   }
-  clavesDeMas(datos, CLAVES_DEL_ARCHIVO, "el archivo");
+  return datos;
+}
+
+/** Lee olas.json. Si está mal escrito, no hay informe que dar: lanza un error que dice qué arreglar. */
+export function leerOlas(texto: string): Ola[] {
+  const datos = leerObjeto(texto, "olas.json");
+  clavesDeMas(datos, CLAVES_DEL_ARCHIVO, "olas.json", "el archivo");
   const filas = "olas" in datos ? datos.olas : undefined;
   if (!Array.isArray(filas)) throw new Error("olas.json: le falta la lista «olas».");
   const vistas = new Set<number>();
@@ -281,7 +431,7 @@ export function leerOlas(texto: string): Ola[] {
     if (typeof ola !== "number" || !Number.isInteger(ola) || ola < 0) {
       throw new Error(`olas.json: «${String(ola)}» no es un número de ola.`);
     }
-    clavesDeMas(fila, CLAVES_DE_UNA_OLA, `la ola ${ola}`);
+    clavesDeMas(fila, CLAVES_DE_UNA_OLA, "olas.json", `la ola ${ola}`);
     if (vistas.has(ola)) throw new Error(`olas.json: la ola ${ola} aparece dos veces.`);
     vistas.add(ola);
     if (typeof nombre !== "string" || nombre === "") {
@@ -310,6 +460,77 @@ export function leerOlas(texto: string): Ola[] {
       estado: estado as EstadoDeOla,
       requerimientos: requerimientos as SusRequerimientos,
     };
+  });
+}
+
+const FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Si el texto es un día que existe, escrito AAAA-MM-DD. */
+function esFecha(texto: string): boolean {
+  const partes = FECHA.exec(texto);
+  if (!partes) return false;
+  const [anio, mes, dia] = partes.slice(1).map(Number) as [number, number, number];
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  return (
+    fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia
+  );
+}
+
+/**
+ * Lee constancias.json. `hoy` es el día de hoy, AAAA-MM-DD: una constancia no
+ * puede ser de un día que no llegó. Si está mal escrito, lanza un error que dice
+ * qué arreglar. Que el requerimiento exista y pida constancia lo revisa informar().
+ */
+export function leerConstancias(texto: string, hoy: string): Constancia[] {
+  const datos = leerObjeto(texto, "constancias.json");
+  clavesDeMas(datos, CLAVES_DE_CONSTANCIAS, "constancias.json", "el archivo");
+  const filas = "constancias" in datos ? datos.constancias : undefined;
+  if (!Array.isArray(filas)) {
+    throw new Error("constancias.json: le falta la lista «constancias».");
+  }
+  const vistas = new Set<string>();
+  return filas.map((fila: unknown, i): Constancia => {
+    const cual = `la constancia ${i + 1}`;
+    if (typeof fila !== "object" || fila === null || Array.isArray(fila)) {
+      throw new Error(`constancias.json: ${cual} no es un objeto.`);
+    }
+    clavesDeMas(fila, CLAVES_DE_UNA_CONSTANCIA, "constancias.json", cual);
+    const valores = fila as Record<string, unknown>;
+    for (const clave of CLAVES_DE_UNA_CONSTANCIA) {
+      const valor = valores[clave];
+      if (valor !== undefined && typeof valor !== "string") {
+        throw new Error(
+          `constancias.json: «${clave}» de ${cual} no es un texto: va entre comillas.`,
+        );
+      }
+      if (valor === undefined || valor.trim() === "") {
+        throw new Error(`constancias.json: a ${cual} le falta «${clave}».`);
+      }
+      const ajeno = caracterAjeno(valor.normalize("NFC"));
+      if (ajeno !== undefined) {
+        throw new Error(`constancias.json: «${clave}» de ${cual} ${ajeno}. Escríbalo de nuevo.`);
+      }
+    }
+    const { requerimiento, fecha, acredita, donde } = valores as Record<
+      (typeof CLAVES_DE_UNA_CONSTANCIA)[number],
+      string
+    >;
+    if (!esFecha(fecha)) {
+      throw new Error(
+        `constancias.json: la fecha de ${requerimiento} es «${fecha}». Se escribe AAAA-MM-DD, con un día que exista: 2026-12-04.`,
+      );
+    }
+    // Las fechas AAAA-MM-DD se ordenan igual como texto que como días.
+    if (fecha > hoy) {
+      throw new Error(
+        `constancias.json: la fecha de ${requerimiento} es ${fecha}, un día que todavía no llegó. La constancia se escribe después de constatar.`,
+      );
+    }
+    if (vistas.has(requerimiento)) {
+      throw new Error(`constancias.json: ${requerimiento} tiene su constancia dos veces.`);
+    }
+    vistas.add(requerimiento);
+    return { requerimiento, fecha, acredita, donde };
   });
 }
 
@@ -396,26 +617,62 @@ const PARECIDO = new RegExp(
 );
 const OTRO_ALFABETO = /(?!\p{Script=Latin})\p{Lu}/u;
 
-/** Junta todo: qué tiene prueba en cada ola, y las faltas que frenan la verificación. */
+/** Junta todo: qué está cumplido en cada ola, y las faltas que frenan la verificación. */
 export function informar(
   leidos: Leidos,
   olas: readonly Ola[],
   pruebas: readonly NombreDePrueba[],
+  constancias: readonly Constancia[],
 ): Informe {
   const faltas = [...leidos.faltas];
   const codigos = new Set(leidos.requerimientos.map((r) => r.codigo));
+  const comprueba = new Map(leidos.requerimientos.map((r) => [r.codigo, r.comprueba]));
   const probados = new Set<string>();
+  const constatados = new Set<string>();
+
+  // Un código que no está entre los requerimientos leídos: o no existe, o su
+  // requerimiento tiene una falta en su archivo, que ya está en la lista.
+  const noLeido = (donde: string, codigo: string) => {
+    const archivo = leidos.titulos.get(codigo);
+    return archivo === undefined
+      ? `${donde}: ${codigo} no existe en arquitectura/requerimientos/.`
+      : `${donde}: ${codigo} está mal escrito en ${archivo}. Arregle primero esa falta.`;
+  };
+
+  // Una constancia vale solo para un requerimiento que dice, en su tercera
+  // parte, que se comprueba con una constancia. Para los demás manda la prueba.
+  for (const { requerimiento } of constancias) {
+    if (!CODIGO.test(requerimiento)) {
+      faltas.push(
+        `constancias.json: «${visible(requerimiento)}» está mal escrito. Un código se escribe como RNF-PRO-03, con letras latinas y guiones comunes.`,
+      );
+    } else if (!codigos.has(requerimiento)) {
+      faltas.push(noLeido("constancias.json", requerimiento));
+    } else if (comprueba.get(requerimiento) !== "constancia") {
+      faltas.push(
+        `constancias.json: ${requerimiento} se comprueba con una prueba, y una constancia no la reemplaza. Si ninguna prueba automática lo puede comprobar, su tercera parte dice «${TERCERA.constancia}», y ese cambio lo aprueba un administrador.`,
+      );
+    } else {
+      constatados.add(requerimiento);
+    }
+  }
 
   for (const prueba of pruebas) {
     for (const parecido of normalizar(prueba.nombre).matchAll(PARECIDO)) {
       const texto = parecido[0];
       if (parecido.groups?.alfabeto !== undefined && !OTRO_ALFABETO.test(texto)) continue;
       if (!CODIGO.test(texto) || !prueba.nombre.includes(texto)) {
+        // Lo mal escrito se muestra como está en el nombre, no como quedó al buscarlo.
+        const original = prueba.nombre.includes(texto) ? texto : visible(prueba.nombre);
         faltas.push(
-          `${prueba.ruta}: «${texto}» en «${prueba.nombre}» está mal escrito. Un código se escribe como RF-VEN-01 o RNF-SEG-01, con letras latinas y guiones comunes.`,
+          `${prueba.ruta}: «${visible(original)}» en «${prueba.nombre}» está mal escrito. Un código se escribe como RF-VEN-01 o RNF-SEG-01, con letras latinas y guiones comunes.`,
         );
       } else if (!codigos.has(texto)) {
-        faltas.push(`${prueba.ruta}: ${texto} no existe en arquitectura/requerimientos/.`);
+        faltas.push(noLeido(prueba.ruta, texto));
+      } else if (comprueba.get(texto) === "constancia") {
+        faltas.push(
+          `${prueba.ruta}: ${texto} se comprueba con una constancia, y una prueba no la reemplaza. Si una prueba automática sí lo puede comprobar, su tercera parte vuelve a «${TERCERA.prueba}», y ese cambio lo aprueba un administrador.`,
+        );
       } else if (prueba.cuenta) {
         probados.add(texto);
       }
@@ -434,16 +691,32 @@ export function informar(
   }
 
   const informe = olas.map((ola): InformeDeOla => {
-    const suyos = leidos.requerimientos
-      .filter((r) => r.olas.includes(ola.ola))
-      .map((r) => r.codigo);
-    const sinPrueba = suyos.filter((c) => !probados.has(c));
+    const suyos = (forma: SeComprueba) =>
+      leidos.requerimientos
+        .filter((r) => r.olas.includes(ola.ola) && r.comprueba === forma)
+        .map((r) => r.codigo);
+    const conPrueba = suyos("prueba").filter((c) => probados.has(c));
+    const sinPrueba = suyos("prueba").filter((c) => !probados.has(c));
+    const conConstancia = suyos("constancia").filter((c) => constatados.has(c));
+    const sinConstancia = suyos("constancia").filter((c) => !constatados.has(c));
+    // Una ola que empezó y no tiene ningún requerimiento que empiece en ella se
+    // cerraría con lo que cumplieron las olas de antes.
+    if (ola.estado !== "pendiente" && !leidos.requerimientos.some((r) => r.olas[0] === ola.ola)) {
+      faltas.push(
+        `La ola ${ola.ola} (${ola.nombre}) está ${ola.estado} y no tiene requerimientos que empiecen en ella. Antes de abrirla, sus requerimientos se pasan a arquitectura/requerimientos/.`,
+      );
+    }
     if (ola.estado === "cerrada" && sinPrueba.length > 0) {
       faltas.push(
         `La ola ${ola.ola} (${ola.nombre}) está cerrada y estos requerimientos no tienen una prueba que corrió y pasó: ${sinPrueba.join(", ")}.`,
       );
     }
-    return { ola, conPrueba: suyos.filter((c) => probados.has(c)), sinPrueba };
+    if (ola.estado === "cerrada" && sinConstancia.length > 0) {
+      faltas.push(
+        `La ola ${ola.ola} (${ola.nombre}) está cerrada y estos requerimientos no tienen su constancia en constancias.json: ${sinConstancia.join(", ")}.`,
+      );
+    }
+    return { ola, conPrueba, sinPrueba, conConstancia, sinConstancia };
   });
   return { olas: informe, faltas };
 }

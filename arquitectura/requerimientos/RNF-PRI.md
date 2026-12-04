@@ -27,9 +27,10 @@ avisa en 48 horas, con un procedimiento escrito.
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
-**Casos que cubre su prueba:**
+**Qué acredita su constancia:**
 
-- El procedimiento está escrito y se ensayó una vez.
+- El procedimiento para avisar un incidente en 48 horas está escrito y se
+  ensayó una vez: cuándo, y qué se corrigió después del ensayo.
 
 ## RNF-PRI-03 La lista de quién recibe datos
 
@@ -54,10 +55,10 @@ país.
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
-**Casos que cubre su prueba:**
+**Qué acredita su constancia:**
 
-- El aviso está publicado y el trámite, presentado, antes de que entre la
-  primera tienda.
+- El aviso a los clientes y a las tiendas está publicado, y el trámite ante la
+  autoridad, presentado, antes de que entre la primera tienda.
 
 ## RNF-PRI-05 Deudas, adelantos y comisiones son sensibles
 

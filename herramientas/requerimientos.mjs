@@ -1,5 +1,6 @@
 // El informe por ola de «pnpm verificar»: qué requerimientos de
-// arquitectura/requerimientos/ tienen una prueba que corrió y pasó, y cuáles no.
+// arquitectura/requerimientos/ tienen una prueba que corrió y pasó, o su
+// constancia si ninguna prueba automática los puede comprobar, y cuáles no.
 //
 // Corre dos veces en «pnpm verificar»:
 // - «--antes», antes de las pruebas: vacía .resultados/, para que solo cuente lo
@@ -20,7 +21,7 @@ if (process.argv.includes("--antes")) {
   process.exit(0);
 }
 
-const { informar, leerOlas, leerRequerimientos, leerResultados } = await import(
+const { informar, leerConstancias, leerOlas, leerRequerimientos, leerResultados } = await import(
   "./requerimientos.ts"
 );
 
@@ -31,8 +32,9 @@ const leer = (ruta) => readFileSync(ruta, "utf8");
 const DEL_SISTEMA = new Set([".DS_Store"]);
 
 // 1. Los requerimientos. Una carpeta dentro también se pasa, para que dé falta.
+const NO_SON_DE_UN_MODULO = new Set(["LEEME.md", "olas.json", "constancias.json"]);
 const requerimientos = readdirSync(carpeta, { withFileTypes: true })
-  .filter((e) => e.name !== "LEEME.md" && e.name !== "olas.json" && !DEL_SISTEMA.has(e.name))
+  .filter((e) => !NO_SON_DE_UN_MODULO.has(e.name) && !DEL_SISTEMA.has(e.name))
   .map((e) => ({
     ruta: e.isFile() ? e.name : `${e.name}/`,
     texto: e.isFile() ? leer(join(carpeta, e.name)) : "",
@@ -62,6 +64,12 @@ const corridas = (existsSync(resultados) ? readdirSync(resultados) : []).map((no
   texto: leer(join(resultados, nombre)),
 }));
 
+// El día más adelantado de la Tierra (UTC+14): una constancia escrita hoy en
+// cualquier país no queda «en el futuro» por la zona horaria de quien corre esto.
+function hoyEnAlgunLugar() {
+  return new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 // 4. El informe.
 let informe;
 try {
@@ -69,21 +77,32 @@ try {
     leerRequerimientos(requerimientos),
     leerOlas(leer(join(carpeta, "olas.json"))),
     leerResultados(corridas, esperados),
+    leerConstancias(leer(join(carpeta, "constancias.json")), hoyEnAlgunLugar()),
   );
 } catch (error) {
   console.error(`\n✗ ${error instanceof Error ? error.message : String(error)}\n`);
   process.exit(1);
 }
 
-console.log("\nRequerimientos con una prueba que corrió y pasó, por ola:\n");
-for (const { ola, conPrueba, sinPrueba } of informe.olas) {
-  const total = conPrueba.length + sinPrueba.length;
-  if (total === 0) continue;
+console.log(
+  "\nRequerimientos cumplidos, por ola: con una prueba que corrió y pasó, o con su constancia:\n",
+);
+for (const { ola, conPrueba, sinPrueba, conConstancia, sinConstancia } of informe.olas) {
+  const conPruebaTotal = conPrueba.length + sinPrueba.length;
+  const conConstanciaTotal = conConstancia.length + sinConstancia.length;
+  // Una ola que ya empezó se muestra siempre, aunque no tenga nada.
+  if (conPruebaTotal + conConstanciaTotal === 0 && ola.estado === "pendiente") continue;
   const faltan = ola.requerimientos === "completos" ? "" : ", faltan pasar requerimientos";
-  console.log(
-    `  Ola ${ola.ola}, ${ola.nombre} (${ola.estado}${faltan}): ${conPrueba.length} de ${total} con prueba.`,
-  );
+  const cuentas = [
+    conPruebaTotal > 0 ? `${conPrueba.length} de ${conPruebaTotal} con prueba` : "",
+    conConstanciaTotal > 0 ? `${conConstancia.length} de ${conConstanciaTotal} con constancia` : "",
+  ].filter(Boolean);
+  if (cuentas.length === 0) cuentas.push("sin requerimientos");
+  console.log(`  Ola ${ola.ola}, ${ola.nombre} (${ola.estado}${faltan}): ${cuentas.join(" y ")}.`);
   if (sinPrueba.length > 0) console.log(`    Sin prueba: ${sinPrueba.join(", ")}.`);
+  // Los que se cumplen con constancia se nombran: uno que no debía estar ahí salta a la vista.
+  if (conConstancia.length > 0) console.log(`    Con constancia: ${conConstancia.join(", ")}.`);
+  if (sinConstancia.length > 0) console.log(`    Sin constancia: ${sinConstancia.join(", ")}.`);
 }
 
 if (informe.faltas.length > 0) {
@@ -92,4 +111,4 @@ if (informe.faltas.length > 0) {
   console.error("\nCómo se escribe cada cosa: arquitectura/requerimientos/LEEME.md.\n");
   process.exit(1);
 }
-console.log("\nNada frena: ninguna ola cerrada tiene requerimientos sin prueba.\n");
+console.log("\nNada frena: ninguna ola cerrada tiene requerimientos sin cumplir.\n");
