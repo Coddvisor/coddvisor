@@ -38,6 +38,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      # Desde la versión 25, Node ya no trae Corepack: se instala aparte, con su
+      # versión exacta, igual que las acciones, y sin correr programas al
+      # instalarse (--ignore-scripts), como sistema/.npmrc. Dependabot no ve
+      # esta línea: la versión se sube a mano.
+      - run: npm install --global --ignore-scripts corepack@0.36.0
       # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
       - run: corepack enable
       # pnpm corre herramientas/preparar.mjs antes de instalar: si falta algo
