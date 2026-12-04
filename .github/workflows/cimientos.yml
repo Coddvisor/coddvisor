@@ -1,6 +1,7 @@
 # Revisa en cada cambio los cimientos del monorepo nuevo (F0): que la máquina
 # tenga lo que pide herramientas/equipo.json, el formato y las revisiones de
-# Biome, los tipos, las pruebas y las tareas de Turborepo (pnpm verificar).
+# Biome, los tipos, las pruebas, las tareas de Turborepo y el informe por ola de
+# los requerimientos (pnpm verificar).
 #
 # Corre en TODA solicitud de revisión, sin filtrar por carpetas, para que se pueda
 # marcar como obligatoria (la misma razón que bases.yml). Tarda poco.

@@ -26,7 +26,8 @@ Si esta solicitud corrige algo ya unido, nombre la solicitud que corrige. -->
 ## Cómo se comprobó
 
 <!-- El resumen de `npm run verificar` en sistema/ (con la copia del sitio al día:
-`npm run traer-sitio`). Si el cambio va con uno de Coddvisor/web, nombre esa solicitud.
+`npm run traer-sitio`) y el de `pnpm verificar` en la raíz, con su informe por
+ola. Si el cambio va con uno de Coddvisor/web, nombre esa solicitud.
 Diga también lo que no se pudo comprobar. -->
 
 ## Revisión independiente
@@ -38,6 +39,8 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
 
 - [ ] `npm run verificar` pasa en `sistema/` (tipos, reglas del código, valores
       fijos, candados, reglas de la base y pruebas).
+- [ ] `pnpm verificar` pasa en la raíz (el monorepo nuevo: formato, tipos,
+      valores fijos, pruebas y el informe por ola de los requerimientos).
 - [ ] Si hay una migración nueva, está sellada con `npm run candado` y su
       fecha va después de la última migración de `main` (CT-01).
 - [ ] Si cambió un vector de un contrato en borrador, está sellado con
@@ -72,6 +75,10 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
 - [ ] ¿El módulo toca solo sus tablas?
 - [ ] ¿Cambió algo que ve el exterior (protocolo de la caja, interfaz pública)?
       Entonces lleva versión nueva.
+
+**Requerimientos**
+- [ ] ¿Cada prueba nueva que cumple un requerimiento nombra su código? ¿Cubre
+      todos sus casos, o la solicitud dice cuáles faltan?
 
 **Las reglas**
 - [ ] ¿Alguna regla impidió una forma mejor? Entonces esta solicitud propone cambiarla.

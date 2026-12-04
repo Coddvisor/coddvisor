@@ -1,9 +1,11 @@
 # Primer alcance: las olas
 
-Qué se construye primero y en qué orden. Lo ordenan las olas del documento
-«Requerimientos de Coddvisor». Ese documento es privado: lo que hace falta para
-construir está en esta página. Como toda regla, la aprueba un administrador del
-repositorio.
+Qué se construye primero y en qué orden. Lo ordenan las olas. Lo que pide cada
+ola, requerimiento por requerimiento, está en `../requerimientos/`, que manda
+sobre el documento privado «Requerimientos de Coddvisor» para las olas que ya
+tiene. Como toda regla, esta página la aprueba un administrador del
+repositorio. (Cambio del 4-dic-2026: antes, esta página remitía al documento
+privado y decía que lo necesario para construir estaba en ella.)
 
 (Cambio del 3-dic-2026: antes, esta página ordenaba el primer alcance en cinco
 entregas para cualquier rubro: vender y cobrar al contado, crédito y fiado,
@@ -28,8 +30,9 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
    estimaciones (abajo, «Las fechas»). No se corta nada para llegar a una
    fecha: lo que entra en una ola no sale de ella.
 4. **Cada pieza se entrega completa**, de la pantalla a la base, con sus
-   pruebas. Cuándo está terminada lo dice RNF-PRO-08 del documento de
-   requerimientos.
+   pruebas. Cuándo está terminada lo dice RNF-PRO-08
+   (`../requerimientos/RNF-PRO.md`), y qué requerimientos tienen prueba lo
+   muestra `pnpm verificar`, ola por ola (`../requerimientos/LEEME.md`).
 5. **Dentro de una ola**, primero va lo que otras piezas necesitan, después lo
    más riesgoso y al final lo que más valor da.
 

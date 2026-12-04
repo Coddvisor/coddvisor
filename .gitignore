@@ -46,6 +46,8 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 coverage/
+# Lo que corrió Vitest, para el informe por ola (herramientas/pruebas-corridas.ts)
+.resultados/
 
 # --- Basura del sistema y de los editores ---
 .DS_Store

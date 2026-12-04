@@ -42,6 +42,11 @@ construye hoy:
 6. `06-antes-de-unir.md`: la lista de revisión de cada cambio.
 7. `07-primer-alcance.md`: qué se construye primero.
 
+Lo que pide cada ola, requerimiento por requerimiento, está en
+`arquitectura/requerimientos/`: el código, la ola, la regla, lo que viene de
+fábrica y los casos que su prueba debe cubrir. Cada prueba nombra el código del
+requerimiento que cumple. Cómo se lee y cómo se cambia: su `LEEME.md`.
+
 El porqué largo de cada decisión está en
 `arquitectura/reports/Arquitectura fundacional de Coddvisor.md` (decisiones D1
 a D34) y en `arquitectura/reports/Referencia de diseño y primer alcance.md`.

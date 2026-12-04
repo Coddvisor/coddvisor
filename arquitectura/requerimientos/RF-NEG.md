@@ -1,0 +1,203 @@
+# RF-NEG Negocio, personas y acceso
+
+Un negocio se registra solo y nace con su estructura completa, aunque use una
+sola caja. Varios dueños pueden mandar, pero solo el principal decide sobre los
+demás dueños.
+
+Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
+
+## RF-NEG-01 Registrarse solo con Google
+
+Ola: 0
+
+**La regla.** Un negocio se registra solo, sin que nadie lo dé de alta, entrando
+con su cuenta de Google.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado que una persona no tiene cuenta, cuando entra con su Google, entonces
+  nace su negocio y esa persona queda como dueño principal.
+- Dado que Google no responde, cuando esa persona intenta entrar, entonces el
+  sistema le ofrece correo y contraseña (RF-NEG-02) sin perder lo que ya
+  escribió.
+
+## RF-NEG-02 Correo y contraseña con código al correo
+
+Ola: 0
+
+**La regla.** Quien no entra con Google entra con correo y contraseña. Si es
+dueño, además confirma con un segundo paso: un código que le llega al correo.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado que el dueño elige una contraseña que aparece en listas de contraseñas
+  robadas, entonces el sistema la rechaza y le explica por qué.
+- Dado un dueño que puso bien su contraseña, entonces recibe en su correo un
+  código de 6 dígitos que vence a los 10 minutos, y sin ese código no entra.
+- Dado un código ya usado o vencido, cuando se ingresa, entonces no abre la
+  sesión.
+
+## RF-NEG-03 Nacer con empresa, sede y caja
+
+Ola: 0
+
+**La regla.** Cada negocio nace con una empresa, una sede y una caja desde el
+primer día, aunque use una sola caja. Una sede admite varias cajas.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio recién registrado, cuando termina el alta, entonces existen
+  una empresa, una sede y una caja, aunque el dueño nunca las haya nombrado.
+- Dado una sede con una caja, cuando el dueño agrega otra, entonces las dos
+  cajas venden a la vez sobre el mismo stock.
+
+## RF-NEG-04 Varios dueños y un dueño principal
+
+Ola: 0
+
+**La regla.** Un negocio puede tener varios dueños, con los mismos permisos.
+Solo el dueño principal agrega o quita dueños, cierra el negocio y cede su rol
+de principal.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado dos dueños, cuando el que no es principal intenta quitar al otro,
+  entonces el sistema no lo deja y le dice que solo el principal puede.
+- Dado el dueño principal, cuando cede su rol, entonces el cambio queda
+  registrado con fecha y autor.
+- En ningún momento existe un negocio sin dueño principal, ni uno con dos. La
+  base de datos lo impide.
+
+## RF-NEG-05 Cuatro roles de nacimiento
+
+Ola: 0
+
+**La regla.** Cada tienda nace con cuatro roles: dueño, encargado de sede,
+vendedor o cajero, y contador, que solo lee. Lo que puede hacer cada uno está en
+la tabla de abajo. Los topes y los «según la regla» son reglas de la tienda, con
+fecha (RF-REG-01).
+
+| Acción | Dueño | Encargado | Vendedor o cajero | Contador |
+|---|---|---|---|---|
+| Confirmar situación tributaria, plan y reglas de la tienda | Sí | No | No | Lee |
+| Crear sedes, cajas, roles e integrantes | Sí | Integrantes de su sede | No | No |
+| Vincular un aparato | Sí | Sí | No | No |
+| Crear modelos, precios y carga inicial | Sí | Sí | Alta rápida en caja | No |
+| Abrir y cerrar caja | Sí | Sí | Sí | No |
+| Vender y cobrar | Sí | Sí | Sí | No |
+| Dar descuento | Sin tope | Hasta su tope | Hasta su tope | No |
+| Autorizar descuento, saldo por cobrar, devolución y anulación | Sí | Sí | No | No |
+| Confirmar un cobro por confirmar | Sí | Sí | Según la regla | No |
+| Ingresar mercadería y ajustar stock | Sí | Sí; no aprueba lo que propuso | Propone | No |
+| Ver costo y ganancia | Sí | Según la regla | No | Sí |
+| Ver lo esperado antes de contar la caja | Sí | Sí | Según la regla | No aplica |
+| Ver los reportes del día | Sí | Sí | Solo su turno | Sí |
+| Exportar todo | Sí | No | No | Solo reportes |
+
+**De fábrica.** El vendedor no ve el costo ni la ganancia de una prenda. El
+dueño lo cambia en el panel de reglas (RF-REG-01).
+
+**Casos que cubre su prueba:**
+
+- Dado un vendedor, cuando abre una prenda, entonces no ve su costo, salvo que
+  el dueño lo permita en el panel de reglas.
+- Dado un encargado de sede, cuando suma un integrante, entonces solo puede
+  sumarlo a su propia sede.
+- Dado un encargado que propuso un ajuste de stock, cuando intenta aprobarlo él
+  mismo, entonces el sistema no lo deja: lo aprueba otra persona.
+
+## RF-NEG-07 Clave de caja en una caja compartida
+
+Ola: 0
+
+**La regla.** En una caja que usan varias personas, quien vende entra con su
+clave de caja (PIN) y la venta queda a su nombre, sin cerrar la sesión de la
+caja.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado una caja abierta por un cajero, cuando un vendedor pone su PIN para
+  vender, entonces la venta queda a nombre del vendedor y la caja sigue abierta
+  a nombre del cajero.
+- Dado tres PIN equivocados seguidos, cuando alguien intenta un cuarto, entonces
+  el sistema espera un minuto y avisa al encargado de sede.
+
+## RF-NEG-08 Vincular y desconectar un aparato
+
+Ola: 0
+
+**La regla.** Cada aparato que vende queda atado a una caja. Si se pierde o lo
+roban, el dueño lo desconecta desde su celular, y lo que ya había subido queda
+intacto.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado un celular nuevo, cuando el encargado lo vincula, entonces queda atado a
+  una sola caja de una sola sede.
+- Dado un celular robado, cuando el dueño lo desconecta desde su celular,
+  entonces ese aparato ya no puede subir ventas ni ver datos. Lo que ya había
+  subido queda intacto.
+- Dado un aparato desconectado con ventas sin subir, cuando intenta subirlas,
+  entonces el servidor no las pierde: las guarda en «Por resolver» para que el
+  dueño decida.
+
+## RF-NEG-09 Equipo de piso
+
+Ola: 1
+
+**La regla.** Un vendedor arma la venta en su propio celular, en el piso de la
+tienda, y la caja la cobra. Sin internet, la caja escanea un código QR que
+muestra el celular del vendedor y recibe así la venta armada. Si el dueño lo
+permite por rol, el vendedor también cobra desde su celular: el cobro queda a su
+nombre en la única caja de la sede, y el cierre muestra cuánto cobró cada
+persona.
+
+**De fábrica.** El vendedor no cobra desde su celular. El dueño se lo permite
+por rol.
+
+**Casos que cubre su prueba:**
+
+- Dado que un vendedor atiende junto al probador, cuando arma una venta en su
+  celular, entonces la venta llega a la caja sin cobrar y con ese vendedor como
+  quien atendió.
+- Dado una venta armada en el piso, cuando el cajero la cobra, entonces el stock
+  y la caja se mueven recién en ese momento, y juntos (RNF-INT-01).
+- Dado una venta armada que nadie cobró, cuando se cierra la caja, entonces
+  aparece en el cierre como no cobrada y no movió stock.
+- Dado que no hay internet, cuando el vendedor muestra en su celular la venta
+  armada, entonces la caja escanea el código QR y la venta llega igual, sin
+  cobrar y con él como quien atendió.
+- Dado que el dueño permite cobrar al rol de vendedor, cuando el vendedor cobra
+  desde su celular, entonces el cobro entra a la única caja de la sede a su
+  nombre, y el cierre muestra cuánto cobró cada persona.
+
+## RF-NEG-11 Acceso de soporte con permiso
+
+Ola: 0
+
+**La regla.** El equipo de Coddvisor entra a los datos de una tienda solo con
+permiso del dueño, por un número de horas, y queda registrado lo que miró.
+
+**De fábrica.** Sin permiso, nadie de Coddvisor entra. El dueño da el permiso y
+elige por cuántas horas.
+
+**Casos que cubre su prueba:**
+
+- Dado un pedido de ayuda, cuando el dueño da permiso por 2 horas, entonces
+  soporte entra y pierde el acceso solo, a las 2 horas.
+- Dado un acceso de soporte que terminó, entonces el dueño ve la lista de lo que
+  soporte abrió y cuándo.
+- Dado que no hay permiso vigente, cuando alguien de Coddvisor intenta entrar,
+  entonces la base de datos se lo impide (RNF-SEG-01).
