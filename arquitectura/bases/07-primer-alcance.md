@@ -51,14 +51,15 @@ esta página o mandan las olas. Manda esta página, y esta página son las olas.
 
 ## Las fechas
 
-Son las del plan del 23-nov-2026. Se recalculan con la regla de arriba: si una
-ola no cumple su prueba a tiempo, se corre la fecha; la ola no se corta.
+Son las del plan del 23-nov-2026, salvo la ola 1, que se volvió a planear el
+3-dic-2026. Se recalculan con la regla de arriba: si una ola no cumple su
+prueba a tiempo, se corre la fecha; la ola no se corta.
 
 | Ola | Fecha del plan | Límite |
 |---|---|---|
 | Habilitadores | Antes y durante la ola 0 | El de la ola 0 |
 | 0. Cimientos | 31-dic-2026 | 8-ene-2027 |
-| 1. Vender todo el día | Tanda A: 1 o 2 tiendas acompañadas, la semana del 25-ene-2027. Tanda B: de 3 a 5 tiendas solas, el 8-feb-2027 | 22-feb-2027 |
+| 1. Vender todo el día | Tanda A: 1 o 2 tiendas acompañadas, se planea para la semana del 8-feb-2027 (antes, la del 25-ene). Tanda B: de 3 a 5 tiendas solas, después de la tanda A | Se fija al cerrar la ola 0, con la fecha firme |
 | 2. Emitir | Primera boleta real el 15-mar-2027 | 31-mar-2027 |
 | 3. Tienda de ropa completa | Abril y mayo de 2027 | Sin límite escrito |
 | 4. Canales y abastecimiento | Junio a setiembre de 2027 | Sin límite escrito |
@@ -70,8 +71,9 @@ dos son la misma ola: la ola 2 empieza cuando la ola 1 entera cumple su prueba.
 **La ola 1 no cabe en su fecha.** El documento estima que, al 22-feb, faltan
 unas 21 jornadas de trabajo de 272 (8 %, estimado). Con esta regla no se
 recorta: se corren las fechas. El documento recomienda correr la tanda A a la
-semana del 8-feb. La fecha nueva la fija un administrador del repositorio al
-recalcular.
+semana del 8-feb. El 3-dic-2026 un administrador del repositorio decidió
+planear con esa semana y fijar la fecha firme de la ola 1, con su límite, al
+cerrar la ola 0, cuando el ritmo de trabajo ya esté medido.
 
 **Cuatro piezas vuelven a la ola 0.** El documento las pasaba a la tanda B,
 porque las primeras tiendas entran con Google, con un solo dueño y con el

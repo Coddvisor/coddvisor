@@ -1,10 +1,11 @@
 # Comprobante electrónico: cómo emitir, cuánto cuesta y el QR sin red (T1)
 
 Estado al 2-dic-2026. **Fase: investigación.** No se construye nada.
+**Decidido el 3-dic-2026:** el camino está en la sección 8.
 
 Responde el tema T1 del índice
 (`investigacion-del-stack-indice.md`): PSE u OSE, costo por documento, firma
-y código QR sin red. Alimenta la decisión pendiente P1.
+y código QR sin red. Alimentó la decisión P1.
 
 Cada dato lleva su nivel, como pide el índice: **medido**, **probado**,
 **leído**, **extracto**, **estimado** o **sin confirmar**.
@@ -273,18 +274,74 @@ distingue a Coddvisor.
 en forma canónica sirve en B, en C y en la firma en el teléfono. Lo que sí espera
 al contador es dónde se firma: en el servidor o en el teléfono.
 
-## 8. Lo que decide el fundador
+El 3-dic-2026 se decidió un cuarto camino, que toma de A el proveedor y de B el
+XML propio. Está en la sección 8.
 
-1. **P1, camino de emisión:** A, B o C. Recomendado: B con C de respaldo.
-2. **P1, quién paga:** con B, el costo por documento es casi cero y cabe en el
-   plan. Con A, unos S/ 95 por tienda al mes, y conviene cobrarlo aparte.
-3. **Consultar a un contador** las cuatro preguntas de la sección 9. Pesa más
-   que cualquier otra investigación de T1.
-4. **Permiso para enviar boletas de prueba al servicio beta de SUNAT** con el
-   usuario de pruebas del manual. Manda datos inventados a un servidor de SUNAT;
-   no se hizo sin su permiso.
+## 8. Lo que se decidió
+
+El 3-dic-2026 un administrador del repositorio decidió P1. Pidió la forma con
+menos temas legales y tributarios para Coddvisor, y que funcione sola. (Antes,
+esta sección listaba lo que faltaba decidir: el camino A, B o C, quién paga, la
+consulta al contador y el permiso para el servicio beta.)
+
+**El camino: Coddvisor arma, un PSE firma y envía.**
+- La caja arma el XML exacto, en forma canónica, y calcula el valor resumen y el
+  QR, con internet o sin él (sección 4, medido).
+- Un PSE inscrito firma ese XML con su propio certificado, sin cambiarlo, y lo
+  envía a SUNAT cuando hay red. Firmar con otra llave no cambia el resumen
+  (sección 4, medido): el QR impreso sigue siendo el correcto.
+- Todo es automático. La cola envía al volver la red, reintenta y solo avisa si
+  SUNAT rechaza un comprobante o si se acerca un plazo: 3 días para la factura y
+  7 para el resumen de boletas (sección 2).
+
+**Por qué este camino:**
+- Coddvisor no guarda certificados ni claves SOL de los negocios. La firma y el
+  trato con SUNAT quedan en el PSE, que está inscrito para eso (R.S. 199-2015,
+  leído).
+- Coddvisor no firma con un certificado propio ni envía con la clave SOL del
+  negocio, así que no tendría que inscribirse como PSE (interpretación de la
+  sección 3, sin confirmar).
+- La boleta sin internet lleva su QR correcto, que es lo que el camino A no
+  permite.
+- Se paga lo que cobre el PSE. Con el precio de revendedor de la sección 6, unos
+  S/ 95 por tienda al mes (estimado), a negociar. Quién lo paga, dentro del plan
+  o aparte, sigue abierto: es P7 en el índice.
+
+**Lo que se le pregunta primero a Lucode:**
+1. ¿Está inscrito en el padrón de PSE de SUNAT? No figura en el de OSE (leído);
+   el de PSE no se pudo abrir.
+2. ¿Su servicio acepta el XML que arma Coddvisor, y lo firma y lo envía sin
+   cambiar nada?
+3. ¿Qué datos de quien firma tiene que llevar el XML? Si SUNAT los pide, la caja
+   los escribe antes de calcular el QR (sin confirmar).
+4. ¿Cuánto cobra por RUC y por documento? La investigación del 30-nov menciona
+   una cotización el 20-dic.
+5. ¿Firma un acuerdo de protección de datos? Maneja datos de los clientes de
+   cada tienda.
+
+**Si Lucode no cumple**, porque no está inscrito o porque cambia el archivo,
+Coddvisor firma con el certificado de cada negocio y envía directo a SUNAT: el
+camino B de la sección 7.
+
+**Si el contador dice que no se puede firmar después** (pregunta 1 de la
+sección 9), este camino se vuelve a mirar con las salidas de la sección 5. El
+talonario de contingencia queda como respaldo a mano para emergencias: SUNAT lo
+permite cuando no se puede emitir por causas ajenas al negocio, y después se
+informa en un resumen (`Arquitectura fundacional de Coddvisor/verificacion_peru_tributario.md`,
+fila 12a).
+
+**Aprobado antes de construir:**
+1. Consultar al contador las preguntas de la sección 9.
+2. Enviar las 100 boletas del bench al servicio beta de SUNAT, con datos
+   inventados y el usuario de pruebas del manual (prueba 1 de la sección 10).
+3. Cotizar con dos OSE el modo «solo validar», como respaldo (prueba 4 de la
+   sección 10).
 
 ## 9. Preguntas para el contador
+
+Con el camino decidido el 3-dic-2026 (sección 8), la que más pesa es la 1: ahí
+el PSE firma cuando vuelve la red. La 2 y el CDT de la 4 pesan solo si se pasa
+al camino B.
 
 1. ¿Se puede entregar la boleta impresa con su QR y firmar el XML en el servidor
    unas horas después, el mismo día de emisión? ¿Y al día siguiente?
@@ -297,6 +354,8 @@ al contador es dónde se firma: en el servidor o en el teléfono.
    la vez?
 
 ## 10. Próximas pruebas
+
+Las pruebas 1 y 4 las aprobó un administrador del repositorio el 3-dic-2026.
 
 | # | Prueba | Pasa si | Si falla |
 |---|---|---|---|

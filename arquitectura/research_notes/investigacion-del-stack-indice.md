@@ -186,21 +186,24 @@ cualquiera de ellos, como dice `CLAUDE.md`):
 | 3-dic | La caja es igual en la web y en la app: las mismas funciones, reglas y permisos, y las dos venden sin internet. En la computadora: Chrome o Edge, tiquetera USB y lector USB. En el navegador del celular no hay caja: se usa la app. Los cálculos viven en el núcleo compartido, y la misma lista de casos de la caja corre en la app (Maestro) y en la web (Playwright) |
 | 3-dic | Cada ola atraviesa todas las capas; las fases F0 a F6 son capas, no el calendario. Una ola se termina completa antes de empezar la siguiente, sin cortar nada; si se pasa la fecha, la fecha se corre. Está en `../bases/07-primer-alcance.md` |
 | 3-dic | No hay un fundador único: decide cualquiera de los administradores del repositorio. Las decisiones anteriores quedan como se anotaron |
+| 3-dic | P1, distinto de lo que recomendaba `comprobante-electronico-2026-12-02.md`: Coddvisor arma el comprobante y su QR en la caja, con internet o sin él. Un PSE (proveedor de servicios electrónicos) lo firma con su propio certificado, sin cambiarlo, y lo envía a SUNAT: firmar con otra llave no cambia el QR (medido). Así Coddvisor no guarda certificados ni claves SOL de los negocios. Primero se le pregunta a Lucode; si no está inscrito como PSE o no acepta el archivo sin cambiarlo, Coddvisor firma con el certificado del negocio y envía directo a SUNAT. Antes de construir: el contador, la prueba en el servicio beta de SUNAT y cotizar dos OSE (operadores de servicios electrónicos) que solo validen. El detalle está en la sección 8 de ese documento |
+| 3-dic | P2, como se recomendó: la copia diaria de Supabase alcanza en la ola 0. Desde la primera venta real, la recuperación al minuto (unos US$ 130 al mes) y una copia propia fuera de la cuenta, en un destino con acuerdo de protección de datos |
+| 3-dic | P3, como se recomendó: WhatsApp por enlace, que la persona toca. La API se decide antes de la ola 4, con la T12 investigada |
+| 3-dic | P4, como se recomendó: se permiten en la red del entorno solo los sitios de la lista de la sección 8. Falta cambiar la configuración |
+| 3-dic | P5, como se recomendó, con la fecha de la empresa: el D-U-N-S se pide el día en que salga el RUC de la empresa, que se constituye cerca del 10 u 11 de diciembre de 2026. Las cuentas de las tiendas (US$ 124 el primer año) se pagan cuando llegue. Si se atrasa, la tanda A empieza con Android, instalando la app directo, y con la caja de la computadora; el iPhone espera |
+| 3-dic | P6, como se recomendó: PowerSync en su nube de São Paulo para las olas 0 y 1, si su acuerdo de protección de datos cubre el plan; si no, servidor propio en Docker. Al usar su nube, se suma a los bancos de datos y al aviso de privacidad. Se vuelve a mirar al cerrar la ola 1 |
+| 3-dic | D2, como se recomendó: la base completa de la personalización desde la ola 0 (ajustes con vigencia, campos propios, términos y roles como datos). Las pantallas para configurar se abren por etapas: marca, términos, series y roles básicos primero. `skills-y-agentes-2026-12-01.md` decía «desde F1»: con las fases como capas, es desde la ola 0 |
+| 3-dic | D4, como se recomendó: Storybook entra con el primer componente del catálogo, en la ola 0, después de la prueba T9. Si la T9 falla, al principio solo para la web |
+| 3-dic | D5, como se recomendó: Drizzle 0.45.4. El adaptador de PowerSync para Drizzle (0.8.0) pide una versión menor que la 1.0, y la 1.0 sigue en candidata rc.6, del 20-nov (leído en npm el 3-dic). Se vuelve a mirar cuando la 1.0 sea estable y el adaptador la acepte |
+| 3-dic | La tanda A de la ola 1 se planea para la semana del 8-feb-2027. La fecha firme se fija al cerrar la ola 0, con el ritmo medido. Está en `../bases/07-primer-alcance.md` |
 
 **Pendientes.** Las decide cualquiera de los administradores del repositorio.
-Para cada una: dónde está y qué se recomienda.
+Para cada una: dónde está y qué se recomienda. Las de la lista anterior se
+tomaron el 3-dic-2026 y están arriba.
 
 | # | Decisión | Dónde | Recomendación |
 |---|---|---|---|
-| P1 | Cómo se emite el comprobante electrónico: PSE (proveedor de servicios electrónicos) u OSE (operador de servicios electrónicos), firmar en el servidor, y quién paga | `comprobante-electronico-2026-12-02.md`, secciones 7 y 8 | Motor propio que arma y firma con el certificado del negocio y envía directo a SUNAT, con un OSE que solo valida de respaldo. No usar un PSE que arme el XML: rompe el QR sin red. Antes, consultar al contador las 4 preguntas de la sección 9 |
-| P2 | Recuperación al minuto: unos US$ 130 al mes desde la primera tienda que paga, o la copia diaria | ídem | Abierta |
-| P3 | WhatsApp: pagar envíos por la API o solo el enlace | ídem | Abierta. Ver T12 |
-| P4 | Permitir más dominios en la red de la sesión para pasar extractos a «leído» | ídem y sección 8 de esta página | Recomendado |
-| P5 | Presupuesto de las tiendas (US$ 124 el primer año) y cuentas a nombre de la empresa, con número D-U-N-S | `stack-desde-cero-2026-12-01.html` | Pedir el D-U-N-S apenas se decida construir: tarda hasta 30 días |
-| P6 | PowerSync en su nube o en un servidor propio | ídem | Abierta. Ver T2 |
-| D2 | Alcance de la personalización | `skills-y-agentes-2026-12-01.md`, sección 8 | Arquitectura completa desde F1; pantallas de configuración por etapas |
-| D4 | Cuándo entra Storybook | ídem | F4, con el primer componente |
-| D5 | Drizzle 0.45 estable o 1.0 | `anexos-2026-12-01/04-base-de-datos.md` | Decidir en F2, según el estado de la 1.0 |
+| P7 | Quién paga lo que cobre el PSE de P1: dentro del plan o aparte | `comprobante-electronico-2026-12-02.md`, sección 8 | Decidirlo con el precio de Lucode, que se cotiza el 20-dic |
 
 De las preguntas del 30-nov ya no aplican dos:
 - **El iPhone sin red en el navegador:** en el celular la caja es la app; en
@@ -279,8 +282,11 @@ tiquetera USB. En el teléfono, la app imprime por Bluetooth nativo. Ver T16.
   si se puede firmar en el servidor después de entregar la boleta, si firmar con
   el certificado del negocio exige ser PSE, y si el CDT gratuito sigue con las
   mismas condiciones. Ver la sección 9 de `comprobante-electronico-2026-12-02.md`.
-- **Que SUNAT acepte la boleta del bench:** falta enviarla a su servicio beta,
-  con permiso de un administrador del repositorio.
+  Con el camino decidido el 3-dic-2026 (P1), quedan además para Lucode: si
+  está inscrito como PSE y si acepta el archivo que arma Coddvisor sin
+  cambiarlo.
+- **Que SUNAT acepte la boleta del bench:** falta enviarla a su servicio beta.
+  Un administrador del repositorio dio el permiso el 3-dic-2026.
 - **La caja de la computadora sin internet:** qué SQLite usa la web, qué hace
   si falla al arrancar y cómo imprime por USB. Ver T16 en la sección 8.
 - **Skills de terceros:** si un proyecto puede apagar un plugin del ámbito de
@@ -294,8 +300,8 @@ resuelve.
 
 | # | Tema | Por qué importa | Cómo se resuelve |
 |---|---|---|---|
-| T1 | Comprobante electrónico: PSE u OSE, costo por documento, firma, QR sin red | Es el costo que manda y puede romper la venta sin red | **Investigado el 2-dic-2026** en `comprobante-electronico-2026-12-02.md`, con normas de SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) leídas y el QR medido. Falta: la consulta al contador, el servicio beta de SUNAT y cotizar un OSE que solo valide |
-| T2 | PowerSync en su nube o propio: costos, operación y una prueba de punta a punta con Better Auth y Sync Streams | Es el corazón de la venta sin red | `bench/` con PowerSync propio en Docker y PostgreSQL 17 |
+| T1 | Comprobante electrónico: PSE u OSE, costo por documento, firma, QR sin red | Es el costo que manda y puede romper la venta sin red | **Investigado el 2-dic-2026** en `comprobante-electronico-2026-12-02.md`, con normas de SUNAT (Superintendencia Nacional de Aduanas y de Administración Tributaria) leídas y el QR medido. El camino se decidió el 3-dic-2026 (P1). Falta: la consulta al contador, las preguntas a Lucode, el servicio beta de SUNAT y cotizar dos OSE que solo validen |
+| T2 | PowerSync en su nube o propio: costos, operación y una prueba de punta a punta con Better Auth y Sync Streams | Es el corazón de la venta sin red | `bench/` con PowerSync propio en Docker y PostgreSQL 17. Para P6, decidida el 3-dic-2026: ver si el acuerdo de protección de datos de PowerSync cubre el plan de su nube |
 | T3 | Impresión Bluetooth en Expo: librería ESC/POS (el lenguaje de las tiqueteras) para Android (clásico) e iPhone (BLE o MFi), y modelos de tiqueteras que se venden en el Perú | Sin ticket no hay caja | Repositorios de las librerías, compatibilidad con Expo y una prueba en un aparato real |
 | T16 | La caja de computadora sin internet: SQLite en el navegador, tiqueteras USB y lector USB (desde el 3-dic-2026) | La caja es igual en la web y en la app, y las dos venden sin internet. En la computadora la base vive en el navegador: si se borra, se pierden ventas | Lo medido el 30-nov y lo que falta están debajo de esta tabla |
 | T4 | Formularios: React Hook Form frente a TanStack Form | El diseño único pide un registro de componentes por tipo de campo, y TanStack Form trae `createFormHook({ fieldComponents })` | Prueba en `bench/` con los dos |
@@ -303,10 +309,10 @@ resuelve.
 | T6 | Huecos de React Native Reusables en el teléfono: tabla, calendario, combobox | La app tiene todas las funciones del sistema | Comparar alternativas y medir en un Android de gama baja |
 | T7 | Formatos en Hermes, el motor de JavaScript de la app: `Intl.NumberFormat` y fechas en es-PE, e i18next 27 | «S/ 1,234.50» tiene que salir igual en la web y en la app | Prueba en Expo con Android e iOS |
 | T8 | Biome: reglas y complementos GritQL para las revisiones automáticas del set | Sin ellas, el diseño único depende de la memoria | Prueba en `bench/` con casos que deben fallar |
-| T9 | Storybook 11 con React Native Web, Vite y Uniwind | El catálogo visual de los dos paquetes | Prueba en `bench/`, después de sus primeros parches |
+| T9 | Storybook 11 con React Native Web, Vite y Uniwind | El catálogo visual de los dos paquetes | Prueba en `bench/`, después de sus primeros parches y antes del primer componente, en la ola 0 (D4) |
 | T10 | Búsqueda de productos: FTS5 en el teléfono y `pg_trgm` o búsqueda de texto en PostgreSQL | Vender rápido con miles de productos | Prueba en `bench/` |
 | T11 | Compras por foto: lectura de comprobantes (OCR, reconocimiento de texto en imágenes) | Está en el primer alcance | Comparar servicios y librerías, con costo por documento |
-| T12 | WhatsApp: el enlace frente a la API, y sus tarifas en el Perú | Recordatorios y envío del comprobante | Documentación y tarifas oficiales de Meta |
+| T12 | WhatsApp: el enlace frente a la API, y sus tarifas en el Perú | Recordatorios y envío del comprobante | Documentación y tarifas oficiales de Meta, antes de la ola 4 (P3) |
 | T13 | Cobros con Yape, Plin y tarjetas: qué permite cada uno y cómo se registra | «Cobros» es la pantalla que decide | Documentación oficial de cada medio |
 | T14 | Copias, recuperación y subida de versión mayor de PostgreSQL con PowerSync (todos los teléfonos vuelven a sincronizar) | Riesgo de operación | Documentación de Supabase y PowerSync |
 | T15 | Medir las skills del set con `skill-creator` propias y de terceros traducidas | Una skill sin medir es decoración | Al activarlas; se puede ensayar antes en un repositorio de juguete |
@@ -370,7 +376,8 @@ el sistema de archivos privado del navegador (OPFS):
    prueba 4 del 30-nov.
 
 **Dominios que la red de esta sesión no dejó abrir.** Para pasar los extractos
-a «leído», hay que permitirlos en la configuración de red del entorno:
+a «leído», hay que permitirlos en la configuración de red del entorno. Se
+aprobó permitir solo estos el 3-dic-2026 (P4); falta cambiar la configuración:
 
 - supabase.com, docs.powersync.com, powersync.com, postgresql.org;
 - zod.dev, better-auth.com, tailwindcss.com, biomejs.dev, docs.uniwind.dev;
