@@ -1,0 +1,174 @@
+# RF-CAT Catálogo y stock
+
+El stock de ropa no es un número por producto: es una grilla de tallas y colores
+con una o dos prendas por casilla.
+
+Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
+
+## RF-CAT-01 Modelo con ejes guardados como dato
+
+Ola: 0 y 1
+
+**La regla.** Cada producto es un modelo, y sus ejes (talla, color u otro) se
+guardan como dato. Hay cuatro niveles: sin variantes, solo talla, solo color, o
+talla y color. El nivel se puede cambiar desde el inicio; si ya hay stock, el
+cambio se hace con un movimiento de reclasificación. Crear el modelo es de la
+ola 0, y cambiar de nivel con stock, de la ola 1.
+
+**De fábrica.** Nada: quien crea el modelo elige su nivel. El documento no dice
+quién agrega un eje nuevo.
+
+**Casos que cubre su prueba:**
+
+- Dado el polo «Básico», cuando se crea por talla y color con S, M y L en negro
+  y blanco, entonces nacen 6 variantes, cada una con stock cero.
+- Dado la casaca «Denim», que se controla solo por color, cuando se crea,
+  entonces el sistema no pide talla.
+- Dado un modelo por color con 10 unidades, cuando el dueño lo pasa a talla y
+  color, entonces el sistema le pide repartir las 10 entre las nuevas variantes.
+  Registra un movimiento de reclasificación que suma cero.
+- Dado un eje nuevo, por ejemplo el largo de un pantalón, entonces se agrega
+  como dato y no cambia el programa (RNF-CFG-01).
+
+## RF-CAT-02 Catálogo propio de cada empresa
+
+Ola: 0
+
+**La regla.** El catálogo es de cada empresa. Dos empresas del mismo dueño no
+comparten modelos. Las sedes de una empresa ven el mismo catálogo, y cada una
+tiene su stock.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado un dueño con dos empresas, cuando crea un modelo en una, entonces ese
+  modelo no aparece en la otra.
+- Dado dos sedes de la misma empresa, entonces las dos ven el mismo catálogo y
+  cada una tiene su propio stock.
+
+## RF-CAT-03 Carga desde hoja de cálculo
+
+Ola: 0
+
+**La regla.** El catálogo y el stock inicial se cargan desde una hoja de
+cálculo, con una plantilla. El sistema avisa de los errores antes de guardar.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado una hoja de 400 filas con 3 errores, cuando se sube, entonces el sistema
+  muestra esas 3 filas con su error en palabras de tienda y no guarda nada hasta
+  que se corrijan.
+- Dado filas de stock inicial sin costo, cuando se cargan, entonces quedan
+  marcadas como «costo por completar» y la ganancia de esas prendas se muestra
+  incompleta (RF-REP-01).
+- Dado la misma hoja subida dos veces, entonces el stock no se duplica.
+
+## RF-CAT-04 Encontrar la prenda
+
+Ola: 1
+
+**La regla.** La prenda se encuentra por nombre, foto o código, también sin
+internet.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado que el vendedor escribe «polo neg», entonces aparecen los modelos que
+  coinciden en menos de 100 milisegundos (RNF-REN-02), aun sin internet.
+- Dado un código de fábrica ya guardado, cuando se escribe o se lee con un
+  lector USB, entonces aparece la variante exacta.
+
+## RF-CAT-05 Guardar el código de barras de fábrica
+
+Ola: 0
+
+**La regla.** Desde el inicio se guarda el código de barras que la prenda ya
+trae.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado una hoja de carga con una columna de código de fábrica, entonces cada
+  variante guarda su código.
+- Dado dos variantes con el mismo código en la misma empresa, entonces el
+  sistema avisa antes de guardar.
+
+## RF-CAT-07 Stock con tres datos
+
+Ola: 0 y 1
+
+**La regla.** El stock de cada prenda guarda tres datos independientes: dónde
+está, de quién es y para quién está comprometida. La estructura es de la ola 0,
+y su uso, de la ola 1.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado 5 polos M negros en una sede, de la tienda y sin compromiso, entonces el
+  disponible para vender es 5.
+- Dado que uno se separa para un cliente (ola 3) o se recibe en consignación
+  (ola 4), entonces cambia el dato correspondiente sin rehacer la tabla de
+  stock.
+- Un disponible negativo solo puede existir por una venta sin stock registrada
+  con su aviso (RF-CAT-10). Cualquier otro caso es imposible.
+
+## RF-CAT-08 Todo cambio de stock es un movimiento con motivo
+
+Ola: 1
+
+**La regla.** Todo cambio de stock es un movimiento con su motivo. El stock
+nunca se escribe a mano.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado un ajuste por una prenda dañada, cuando se registra, entonces queda un
+  movimiento con motivo, autor y fecha, y el saldo se recalcula.
+- En ninguna pantalla existe un campo donde escribir el saldo de stock.
+- Dado un ajuste que propuso un vendedor, entonces lo aprueba otra persona
+  (RF-NEG-05).
+
+## RF-CAT-09 Ingreso de mercadería con costo
+
+Ola: 1
+
+**La regla.** Al ingresar mercadería se pide el costo: por unidad, o el total
+del lote, que el sistema reparte. Un costo se puede completar o corregir
+después, y queda registrado.
+
+**De fábrica.** Nada: es igual en toda tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado un lote de 30 polos por S/ 450, cuando se ingresa el total, entonces cada
+  polo queda con un costo de S/ 15.0000.
+- Dado un lote de S/ 100 entre 3 prendas, entonces el reparto da 33.3333 +
+  33.3333 + 33.3334, que suma exactamente 100 (RNF-INT-03).
+- Dado un costo corregido, entonces queda registrado quién lo corrigió, cuándo y
+  por qué. La ganancia por prenda usa el costo corregido y muestra el cambio.
+
+## RF-CAT-10 Vender lo que el sistema dice que no hay
+
+Ola: 1
+
+**La regla.** Si el sistema dice que no hay stock pero la prenda está en la
+mano, la venta se registra y queda un aviso.
+
+**De fábrica.** La venta se registra con aviso. El dueño puede elegir «no
+permitir» en el panel de reglas (RF-REG-01), y entonces esa venta pide
+autorización.
+
+**Casos que cubre su prueba:**
+
+- Dado el polo M negro con stock cero, cuando el vendedor lo vende porque lo
+  tiene en la mano, entonces la venta se cierra y queda un aviso en «Por
+  resolver».
+- Dado que el dueño eligió «no permitir» en el panel de reglas, entonces esa
+  venta pide autorización.

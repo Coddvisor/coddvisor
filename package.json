@@ -12,7 +12,7 @@
     "pnpm:devPreinstall": "node herramientas/preparar.mjs",
     "preparar": "node herramientas/preparar.mjs",
     "formato": "biome check --write",
-    "verificar": "node herramientas/preparar.mjs && biome ci && tsc && vitest run && turbo run tipos pruebas"
+    "verificar": "node herramientas/preparar.mjs && biome ci && tsc && node herramientas/requerimientos.mjs --antes && vitest run && turbo run tipos pruebas && node herramientas/requerimientos.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

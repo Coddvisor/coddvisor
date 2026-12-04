@@ -13,8 +13,10 @@ línea. No edita archivos: lee y devuelve un plan.
 
 Lea primero `arquitectura/bases/01-principios.md`, `03-nada-fijo-en-el-codigo.md`
 y `05-modulos.md`, y la página de cada módulo que toque el pedido
-(`arquitectura/modulos/`). Busque en el código lo que ya existe antes de
-proponer algo nuevo.
+(`arquitectura/modulos/`). Lea también los requerimientos que el pedido cumple,
+en `arquitectura/requerimientos/`: su ola, su regla, lo que viene de fábrica y
+los casos que su prueba debe cubrir. Busque en el código lo que ya existe antes
+de proponer algo nuevo.
 
 Devuelva el plan con estas secciones, cortas:
 
@@ -28,7 +30,9 @@ Devuelva el plan con estas secciones, cortas:
    componentes faltan en el catálogo.
 6. **Qué puede personalizar el negocio**, en qué capa, y qué **no** se vuelve
    configurable y por qué.
-7. **Pruebas, en orden**, antes del código: la lista que el cambio va a hacer pasar.
+7. **Pruebas, en orden**, antes del código: la lista que el cambio va a hacer
+   pasar. Cada una nombra el código del requerimiento que cumple
+   (`it("RF-VEN-01: …")`), como pide `arquitectura/requerimientos/LEEME.md`.
 8. **Riesgos**: qué pasa con cien mil negocios, un segundo país, un millón de
    filas y tres días sin red.
 9. **Lo que no sabe** y cómo averiguarlo.
