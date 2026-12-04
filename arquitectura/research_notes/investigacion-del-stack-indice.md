@@ -196,6 +196,7 @@ cualquiera de ellos, como dice `CLAUDE.md`):
 | 3-dic | D4, como se recomendó: Storybook entra con el primer componente del catálogo, en la ola 0, después de la prueba T9. Si la T9 falla, al principio solo para la web |
 | 3-dic | D5, como se recomendó: Drizzle 0.45.4. El adaptador de PowerSync para Drizzle (0.8.0) pide una versión menor que la 1.0, y la 1.0 sigue en candidata rc.6, del 20-nov (leído en npm el 3-dic). Se vuelve a mirar cuando la 1.0 sea estable y el adaptador la acepte |
 | 3-dic | La tanda A de la ola 1 se planea para la semana del 8-feb-2027. La fecha firme se fija al cerrar la ola 0, con el ritmo medido. Está en `../bases/07-primer-alcance.md` |
+| 4-dic | Cambia la fila anterior: manda la ola completa. Las tiendas acompañadas entran cuando el trabajo de la ola 1 está completo, no la semana del 8-feb-2027 con una parte de ella. El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. La fecha firme se sigue fijando al cerrar la ola 0, con el ritmo medido. Está en `../bases/07-primer-alcance.md` |
 
 **Pendientes.** Las decide cualquiera de los administradores del repositorio.
 Para cada una: dónde está y qué se recomienda. Las de la lista anterior se
