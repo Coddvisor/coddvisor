@@ -1,6 +1,6 @@
 {
   "titulo": "El stack de Coddvisor",
-  "actualizado": "2026-12-04",
+  "actualizado": "2026-12-05",
   "fuentes": [
     "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
     "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
@@ -154,9 +154,8 @@
           "fase": "F1"
         },
         {
-          "nombre": "dinero.js",
-          "version": "2.0.2",
-          "para": "Cuentas de dinero sin perder céntimos (modo bigint)",
+          "nombre": "Dinero del núcleo",
+          "para": "Cuentas de dinero sin perder céntimos, sin librerías",
           "fase": "F1"
         },
         {

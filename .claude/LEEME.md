@@ -52,7 +52,7 @@ que se superpone, la arma «Consultar Skills» (`arquitectura/consultas/skills.h
 | `modulo` | La forma de un módulo, su puerta, su registro y quién hace cumplir sus fronteras |
 | `ruta-de-api` | Una ruta de Hono con permiso, negocio activo, transacción, `op_id` y errores claros |
 | `sin-conexion` | Qué baja al teléfono, cómo sube lo hecho sin red y cómo se prueba |
-| `dinero-y-leyes` | Importes con dinero.js y leyes como datos con fecha |
+| `dinero-y-leyes` | Importes con el Dinero del núcleo y leyes como datos con fecha |
 | `textos` | Cómo habla el sistema y el catálogo de textos por capas |
 | `revision-adversaria` | La revisión de cuatro ángulos con verificador, para cambios de riesgo |
 | `grill-me` y `grilling` | Una entrevista por rondas sobre un plan antes de construirlo: busca primero lo ya decidido y pregunta lo demás con opciones, lo que se gana, lo que se paga y una recomendación. `grill-me` se llama a mano. De terceros (mattpocock/skills, licencia MIT), traducidas (D7): su origen y lo que se cambió están en `grilling/ORIGEN.md` |

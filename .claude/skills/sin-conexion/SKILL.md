@@ -50,8 +50,8 @@ volver la red, primero sube lo suyo y después recibe lo nuevo.
 
 ## Tipos en el teléfono
 
-- `numeric` llega como texto: se lee con dinero.js desde el texto, nunca con
-  `Number()`.
+- `numeric` llega como texto: se lee con `dineroDesdeBase` del núcleo, nunca
+  con `Number()`.
 - `jsonb` llega como texto: `json_extract` en las consultas.
 - Las fechas, como texto ISO.
 - Una tabla nueva tiene un nombre único en todo el sistema.
