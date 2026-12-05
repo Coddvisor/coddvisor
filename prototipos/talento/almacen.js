@@ -235,6 +235,8 @@
     av('a18', 'e4', 'limpieza', 'Limpieza del local', { tipo: 'fijo', min: 800, max: 800, periodo: 'mes' }, 'Medio tiempo', 'Santiago de Surco', 1, 14);
     av('a19', 'e5', 'mesas', 'Mozo para el almuerzo', { tipo: 'rango', min: 1300, max: 1600, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 2, 5);
     av('a20', 'e5', 'cocina', 'Cocinero de menú', { tipo: 'rango', min: 1800, max: 2200, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 20, { estado: 'vencido', vence: h - 2 });
+    // Otro aviso de cocina del restaurante: Carlos está en pausa ahí hasta que tenga el requisito que le faltó.
+    av('a23', 'e5', 'cocina', 'Ayudante de cocina para la cena', { tipo: 'rango', min: 1300, max: 1450, periodo: 'mes' }, 'Tiempo completo', 'Cercado de Lima', 1, 3);
     av('a22', 'e1', 'panaderia', 'Repostero para tortas', { tipo: 'rango', min: 1500, max: 1800, periodo: 'mes' }, 'Tiempo completo', 'Los Olivos', 1, 40, { estado: 'cerrado', vence: h - 10 });
 
     // Postulaciones en volumen: de 4 a 10 por aviso, repartidas en todas las etapas.
@@ -250,7 +252,8 @@
         var r = az(), et = r < 0.38 ? 'nueva' : r < 0.55 ? 'interesa' : r < 0.67 ? 'entrevista' : r < 0.74 ? 'contratado' : 'descartado';
         if (et === 'contratado' && (usados[aid] || a.vacantes < 1)) et = 'entrevista';
         if (et === 'contratado') usados[aid] = true;
-        var hace = et === 'nueva' ? 1 + Math.floor(az() * 7) : 3 + Math.floor(az() * 12);
+        // Tras ♥ el negocio tiene 5 días para decidir: las de ejemplo están dentro de ese plazo.
+        var hace = et === 'nueva' ? 1 + Math.floor(az() * 7) : et === 'interesa' ? 2 + Math.floor(az() * 3) : 3 + Math.floor(az() * 12);
         usados.n = (usados.n || 0) + 1;
         var id = 'qg' + usados.n;
         var po_ = po(id, aid, pid, hace, et, et === 'nueva' ? null : Math.max(0, hace - 1), a.preguntas.map(function () { return az() < 0.75 ? 'si' : 'no'; }), az() < 0.35 ? 'Tengo experiencia y vivo cerca.' : '');
@@ -261,6 +264,22 @@
         else if (et === 'descartado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.noEstaVez, a.titulo, emp.nombre));
       }
     });
+    // Los tres toques y sus motivos en los datos de ejemplo. Carlos no tenía el carné de sanidad que
+    // pedía el restaurante: está en pausa en ese local para cocina, hasta que marque que ya lo tiene.
+    e.postulaciones.forEach(function (p) {
+      if (p.id === 'q10') p.motivo = { clave: 'requisito', requisito: titulos.a7.requisitos[0] };
+      else if (p.id === 'q7') p.motivo = { clave: 'disponibilidad' };
+      else if (p.etapa === 'descartado') p.motivo = { clave: elige(['experiencia', 'disponibilidad', 'otra']) };
+    });
+    // Diego está en la lista de reserva de la panadería: entró con ★ cuando postuló a repostero.
+    po('qr1', 'a22', 'p-diego', 42, 'reserva', 38, ['si', 'si'], '', { reserva: { estado: 'aceptada', desde: h - 37, hasta: h - 38 + D.criterio.diasListaDeReserva } });
+    msj('qr1', 'sistema', 38, plantilla(D.mensajes.otraOportunidad, 'Repostero para tortas', 'Panadería Trigo Dorado'));
+    // La pollería no recibe postulaciones de Carlos: no vino a una entrevista y no avisó. Es honesto y
+    // privado: él lo lee al tocar «Postular» y nadie más lo ve.
+    po('qx1', 'a5', 'p-demo', 50, 'descartado', 40, ['si'], '', { nota: { asistio: 'no' }, motivo: { clave: 'no_respondio' } });
+    e.postulaciones.filter(function (p) { return p.id === 'qx1'; })[0].historial.splice(1, 0, { fecha: h - 45, etapa: 'entrevista' });
+    e.descartesAnticipados = [{ id: 'da1', empresaId: 'e3', postulanteId: 'p-demo', motivo: 'no_vino', fecha: h - 40, vence: h - 40 + D.criterio.descarteAnticipado.meses * 30, situacion: 'vigente', postulacionId: 'qx1' }];
+
     // Carlos tiene seis postulaciones abiertas en otros negocios: le quedan 6 de 12. Así se ve el
     // foco («4 de ventas y caja») y el cupo que vuelve cuando el negocio responde o a los 10 días.
     [['qc1', 'a14', 3], ['qc2', 'a17', 2], ['qc3', 'a6', 1], ['qc4', 'a16', 4], ['qc5', 'a15', 5]].forEach(function (x) {
@@ -682,6 +701,7 @@
           if (limite >= hoy && limite - hoy <= 3) poner('n:' + p.id, 'accion', V.empresa.urgente, { persona: pe.nombre, puesto: a.titulo, fecha: fechaCorta(limite) }, href, p.fecha);
           else if (limite >= hoy) poner('n:' + p.id, 'novedad', V.empresa.nueva, vars, href, p.fecha, false);
         }
+        if (p.etapa === 'interesa' && hoy - desdeQueInteresa(p) >= C.diasParaDecidirTrasMeInteresa - 1) poner('d:' + p.id, 'accion', V.empresa.decidir, { persona: pe.nombre, puesto: a.titulo, fecha: fechaCorta(desdeQueInteresa(p) + C.diasParaDecidirTrasMeInteresa) }, href, hoy);
         estado.mensajes.filter(function (m) { return m.postulacionId === p.id && m.de === 'postulante' && m.fecha >= desde; })
           .forEach(function (m) { poner('m:' + m.id, 'novedad', V.empresa.mensaje, vars, href, m.fecha, false); });
         if (puedeValorar(p, 'negocio')) { var r = relacionDe(p); poner('v:' + p.id, 'accion', V.empresa.valorar, { persona: pe.nombre, fecha: fechaCorta(r.ventanaHasta) }, href, r.cerrada); }
@@ -810,7 +830,7 @@
   function cifrasDelAviso(avisoId) {
     var a = aviso(avisoId), ps = postulacionesDeAviso(avisoId);
     var vistas = a.vistas || 0;
-    var respondidas = ps.filter(function (p) { return p.movida > p.fecha && ['interesa', 'entrevista', 'contratado', 'descartado'].indexOf(p.etapa) !== -1; });
+    var respondidas = ps.filter(function (p) { return p.movida > p.fecha && ['interesa', 'entrevista', 'contratado', 'descartado', 'reserva'].indexOf(p.etapa) !== -1; });
     var dias = respondidas.length ? respondidas.reduce(function (t, p) { return t + (p.movida - p.fecha); }, 0) / respondidas.length : null;
     var cuenta = function (e) { return ps.filter(function (p) { return p.etapa === e; }).length; };
     return { vistas: vistas, postulaciones: ps.length, porcentaje: vistas ? Math.round(ps.length / vistas * 100) : 0, diasARespuesta: dias, interesa: cuenta('interesa'), entrevista: cuenta('entrevista'), contratado: cuenta('contratado'), sinRespuesta: cuenta('sin_respuesta') };
@@ -912,6 +932,115 @@
     return m;
   }
 
+  // ---------- Los tres toques, la pausa y el descarte anticipado ----------
+  function desdeQueInteresa(p) {
+    var x = p.historial.filter(function (y) { return y.etapa === 'interesa'; }).pop();
+    return x ? x.fecha : p.movida;
+  }
+  function motivoPorClave(clave) { return C.motivosAntes.concat(C.motivosDespues).filter(function (m) { return m.clave === clave; })[0] || null; }
+  function huboEntrevista(p) { return p.historial.some(function (x) { return x.etapa === 'entrevista'; }); }
+  function motivosPara(p) { return huboEntrevista(p) ? C.motivosDespues : C.motivosAntes; }
+  // El motivo dicho a la persona: «Le falta un requisito del aviso: carné de sanidad».
+  function textoMotivo(m) {
+    var x = m && motivoPorClave(m.clave);
+    if (!x) return '';
+    return x.texto + (m.clave === 'requisito' && m.requisito ? ': ' + m.requisito.charAt(0).toLowerCase() + m.requisito.slice(1) : '');
+  }
+  // ✕ Esta vez no, con su motivo en el mismo gesto. El cupo de la persona vuelve.
+  function descartar(p, motivoClave, requisito) {
+    var a = aviso(p.avisoId), e = empresa_(a.empresaId);
+    p.motivo = { clave: motivoClave, requisito: motivoClave === 'requisito' ? requisito : null };
+    moverEtapa(p, 'descartado', plantilla(D.mensajes.noEstaVezConMotivo, a.titulo, e.nombre).split('{motivo}').join(textoMotivo(p.motivo).toLowerCase()));
+  }
+  // ★ Para otra oportunidad: la persona decide si entra a la lista de reserva. No deja pausa.
+  function paraOtraOportunidad(p) {
+    var a = aviso(p.avisoId);
+    p.reserva = { estado: 'ofrecida', desde: estado.hoy, hasta: estado.hoy + C.diasListaDeReserva };
+    moverEtapa(p, 'reserva', plantilla(D.mensajes.otraOportunidad, a.titulo, empresa_(a.empresaId).nombre));
+  }
+  function responderReserva(p, acepta) { if (p.reserva) { p.reserva.estado = acepta ? 'aceptada' : 'declinada'; p.reserva.respondida = estado.hoy; } }
+  function salirDeReserva(p) { if (p.reserva) { p.reserva.estado = 'salio'; p.reserva.salio = estado.hoy; } }
+  // La reserva vigente del negocio: solo nombre, oficio y fecha. No es un banco de CV.
+  function reservaDe(empresaId) {
+    return estado.postulaciones.filter(function (p) { return p.reserva && p.reserva.estado === 'aceptada' && p.reserva.hasta > estado.hoy && aviso(p.avisoId).empresaId === empresaId; });
+  }
+  // Al publicar el mismo oficio, el sistema invita a toda la reserva vigente. Postular desde ahí no gasta cupo.
+  function invitarReserva(a) {
+    var n = 0;
+    reservaDe(a.empresaId).forEach(function (p) {
+      if (aviso(p.avisoId).oficio !== a.oficio || invitacionDe(p.postulanteId, a.id)) return;
+      if (!estado.invitaciones) estado.invitaciones = [];
+      estado.invitaciones.push({ id: nuevoId('i'), empresaId: a.empresaId, avisoId: a.id, postulanteId: p.postulanteId, fecha: estado.hoy, mensaje: 'Usted está en nuestra lista de reserva. Volvimos a publicar este puesto.', estado: 'enviada', origen: 'reserva' });
+      p.reserva.invitada = (p.reserva.invitada || 0) + 1;
+      n++;
+    });
+    return n;
+  }
+  noGastanCupo.push(function (postulanteId, avisoId) { var i = invitacionDe(postulanteId, avisoId); return !!(i && i.origen === 'reserva' && i.estado === 'enviada'); });
+
+  // La pausa después de un descarte: por oficio y por local, y solo con «más experiencia» o un
+  // requisito que falta. Se calcula de los eventos de la postulación, sin una tabla propia.
+  function pausasDe(postulanteId) {
+    var per = postulante(postulanteId), tiene = (per && per.requisitosQueTiene) || [];
+    return postulacionesDe(postulanteId).filter(function (p) { return p.etapa === 'descartado' && p.motivo; }).map(function (p) {
+      var a = aviso(p.avisoId), m = motivoPorClave(p.motivo.clave);
+      if (!m || m.pausa === 'ninguna') return null;
+      if (m.pausa === 'dias') { var hasta = p.movida + C.pausaMismoOficioDias; return hasta > estado.hoy ? { clase: 'pausa', empresaId: a.empresaId, oficio: a.oficio, hasta: hasta, postulacionId: p.id } : null; }
+      return tiene.indexOf(p.motivo.requisito) === -1 ? { clase: 'pausa_requisito', empresaId: a.empresaId, oficio: a.oficio, requisito: p.motivo.requisito, postulacionId: p.id } : null;
+    }).filter(Boolean);
+  }
+  frenosDePostular.push(function (postulanteId, avisoId) {
+    var a = aviso(avisoId);
+    return pausasDe(postulanteId).filter(function (x) { return x.empresaId === a.empresaId && x.oficio === a.oficio && x.postulacionId && aviso(postulacion(x.postulacionId).avisoId).id !== avisoId; })[0] || null;
+  });
+  function tengoRequisito(postulanteId, requisito) {
+    var per = postulante(postulanteId);
+    per.requisitosQueTiene = (per.requisitosQueTiene || []).concat([requisito]);
+  }
+  // «Lo que le está frenando»: sus propios motivos, en privado.
+  function loQueFrena(postulanteId) {
+    var tiene = (postulante(postulanteId).requisitosQueTiene || []), req = {}, exp = 0;
+    postulacionesDe(postulanteId).forEach(function (p) {
+      if (p.etapa !== 'descartado' || !p.motivo) return;
+      if (p.motivo.clave === 'requisito' && p.motivo.requisito && tiene.indexOf(p.motivo.requisito) === -1) req[p.motivo.requisito] = (req[p.motivo.requisito] || 0) + 1;
+      if (p.motivo.clave === 'experiencia') exp++;
+    });
+    return { requisitos: Object.keys(req).map(function (k) { return { requisito: k, n: req[k] }; }), experiencia: exp };
+  }
+
+  // El negocio que no quiere volver a recibir a alguien. Solo después de un trato real, de una lista
+  // cerrada, vence a los 12 meses y tiene tope por año. No es una lista negra: vale para un solo RUC.
+  function huboTratoReal(p) {
+    if (p.etapa === 'contratado' || (p.nota && p.nota.asistio)) return true;
+    if (p.entrevista && ['llego', 'no_llego'].indexOf(p.entrevista.situacion) !== -1) return true;
+    return estado.mensajes.some(function (m) { return m.postulacionId === p.id && m.de === 'postulante'; });
+  }
+  function descarteAnticipadoDe(empresaId, postulanteId) {
+    return (estado.descartesAnticipados || []).filter(function (d) { return d.empresaId === empresaId && d.postulanteId === postulanteId && d.situacion === 'vigente' && d.vence > estado.hoy; })[0] || null;
+  }
+  function descartesDelAnio(empresaId) { return (estado.descartesAnticipados || []).filter(function (d) { return d.empresaId === empresaId && estado.hoy - d.fecha < 365; }).length; }
+  // Devuelve {ok} o {error}: sin_trato, ya, tope.
+  function descartarAnticipado(p, motivoClave) {
+    var a = aviso(p.avisoId);
+    if (!huboTratoReal(p)) return { error: 'sin_trato' };
+    if (descarteAnticipadoDe(a.empresaId, p.postulanteId)) return { error: 'ya' };
+    var enRevision = descartesDelAnio(a.empresaId) >= C.descarteAnticipado.alAnio;
+    if (!estado.descartesAnticipados) estado.descartesAnticipados = [];
+    var d = { id: nuevoId('da'), empresaId: a.empresaId, postulanteId: p.postulanteId, motivo: motivoClave, fecha: estado.hoy, vence: estado.hoy + C.descarteAnticipado.meses * 30, situacion: enRevision ? 'en_revision' : 'vigente', postulacionId: p.id };
+    estado.descartesAnticipados.push(d);
+    return { ok: true, descarte: d };
+  }
+  // Al vencer cambia de situación: la fila queda.
+  function vencerDescartes() { (estado.descartesAnticipados || []).forEach(function (d) { if (d.situacion === 'vigente' && d.vence <= estado.hoy) d.situacion = 'vencido'; }); }
+  frenosDePostular.unshift(function (postulanteId, avisoId) {
+    var d = descarteAnticipadoDe(aviso(avisoId).empresaId, postulanteId);
+    return d ? { clase: 'no_recibe', hasta: d.vence } : null;
+  });
+  // Lo que el negocio ya decidió antes sobre la persona: «La descartó para Cajero el 12-oct».
+  function historialEnEmpresa(empresaId, postulanteId, menos) {
+    return postulacionesDe(postulanteId).filter(function (p) { return p.id !== menos && aviso(p.avisoId).empresaId === empresaId && p.etapa === 'descartado'; });
+  }
+
   // ---------- Guardar y leer ----------
   var estado = null;
   var anterior = null; // para «Deshacer»: la foto de antes del último cambio
@@ -960,7 +1089,13 @@
       }
     });
     aplicarReglasDeValoracion();
+    vencerDescartes();
     estado.postulaciones.forEach(function (p) {
+      // Tras ♥, el negocio tiene unos días para citar, contratar o decidir. Al vencer, se cierra con un mensaje amable.
+      if (p.etapa === 'interesa' && h - desdeQueInteresa(p) >= C.diasParaDecidirTrasMeInteresa) {
+        var ai = aviso(p.avisoId);
+        moverEtapa(p, 'sin_decision', plantilla(D.mensajes.sinDecision, ai.titulo, empresa_(ai.empresaId).nombre));
+      }
       if (p.etapa !== 'nueva') return;
       var a = aviso(p.avisoId);
       if (a.estado === 'cerrado') {
@@ -1003,7 +1138,7 @@
     estado.postulaciones.forEach(function (p) {
       var a = aviso(p.avisoId);
       if (a.empresaId !== empresaId || p.etapa === 'retirada') return;
-      var respondida = ['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada'].indexOf(p.etapa) !== -1;
+      var respondida = ['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
       if (!respondida && p.etapa === 'nueva') return; // todavía dentro del plazo: no cuenta
       total += 1;
       if (respondida) { respondidas += 1; dias += Math.max(0, (p.historial[1] ? p.historial[1].fecha : p.movida) - p.fecha); }
@@ -1243,7 +1378,10 @@
     enviarContacto: enviarContacto, eliminarCuentaDePersona: eliminarCuentaDePersona,
     avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
     cuposDe: cuposDe, ocupaCupo: ocupaCupo, avisoQueEspera: avisoQueEspera, areaCorta: areaCorta, focoAlPostular: focoAlPostular, frenoParaPostular: frenoParaPostular,
-    gastaCupo: gastaCupo, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,
+    gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
+    responderReserva: responderReserva, salirDeReserva: salirDeReserva, reservaDe: reservaDe, invitarReserva: invitarReserva, pausasDe: pausasDe, tengoRequisito: tengoRequisito,
+    loQueFrena: loQueFrena, huboTratoReal: huboTratoReal, descarteAnticipadoDe: descarteAnticipadoDe, descartesDelAnio: descartesDelAnio, descartarAnticipado: descartarAnticipado,
+    historialEnEmpresa: historialEnEmpresa, desdeQueInteresa: desdeQueInteresa, huboEntrevista: huboEntrevista, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
     disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,
   };

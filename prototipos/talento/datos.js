@@ -782,6 +782,8 @@ window.TALENTO_DATOS = {
       descartado: { titulo: 'Resultado de su postulación', texto: 'Esta vez {empresa} siguió con otras personas para {puesto}.', correo: true },
       sin_respuesta: { titulo: 'La empresa no respondió', texto: '{empresa} no respondió a tiempo a su postulación a {puesto}. La cerramos.' },
       cerrada: { titulo: 'El aviso se cerró', texto: '{empresa} cerró el aviso {puesto}.' },
+      reserva: { titulo: 'Para otra oportunidad', texto: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}.', correo: true },
+      sin_decision: { titulo: 'El negocio no decidió a tiempo', texto: '{empresa} no decidió a tiempo sobre {puesto}. La cerramos.' },
     },
     persona: {
       mensaje: { titulo: 'Tiene un mensaje', texto: '{empresa} le escribió por {puesto}.' },
@@ -791,6 +793,7 @@ window.TALENTO_DATOS = {
     },
     empresa: {
       nueva: { titulo: 'Nueva postulación', texto: '{persona} postuló a {puesto}.' },
+      decidir: { titulo: 'Decida sobre {persona}', texto: 'Le dio ♥ para {puesto}. Cite, contrate o decida antes del {fecha}, o la postulación se cerrará.' },
       urgente: { titulo: 'Una persona espera su respuesta', texto: '{persona} espera su respuesta a {puesto}. Responda antes del {fecha}, o se cerrará su postulación.' },
       mensaje: { titulo: 'Tiene un mensaje', texto: '{persona} le escribió por {puesto}.' },
       valorar: { titulo: 'Valore a {persona}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
@@ -839,6 +842,31 @@ window.TALENTO_DATOS = {
       { clave: 'descanso', texto: 'Lugar para descansar' },
     ],
     notaPrimeraVez: 'Cada persona tiene pocas postulaciones abiertas. Si le escribió, le interesa.',
+
+    // Los tres toques al revisar: ♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no, con su motivo.
+    diasParaDecidirTrasMeInteresa: 5, // tras ♥, el negocio cita, contrata o decide; el día 4 recibe un aviso
+    diasListaDeReserva: 180,          // ★ deja a la persona en la lista de reserva, si acepta
+    pausaMismoOficioDias: 90,         // la pausa por «más experiencia», por oficio y por local
+    // Una lista cerrada, que revisa el abogado contra la Ley 26772. «pausa»: dias, requisito o ninguna.
+    motivosAntes: [
+      { clave: 'experiencia', texto: 'Buscamos más experiencia en este oficio', pausa: 'dias' },
+      { clave: 'requisito', texto: 'Le falta un requisito del aviso', pausa: 'requisito' },
+      { clave: 'disponibilidad', texto: 'Su disponibilidad no coincide con el horario', pausa: 'ninguna' },
+    ],
+    motivosDespues: [
+      { clave: 'otra', texto: 'Elegimos a otra persona para esta vacante', pausa: 'ninguna' },
+      { clave: 'acuerdo', texto: 'No llegamos a un acuerdo en el horario o el pago', pausa: 'ninguna' },
+      { clave: 'no_respondio', texto: 'No respondió para coordinar', pausa: 'ninguna' },
+    ],
+    // Cuando el negocio no quiere volver a recibir a alguien: honesto y privado, de un solo RUC.
+    descarteAnticipado: {
+      meses: 12, alAnio: 5,
+      motivos: [
+        { clave: 'no_vino', texto: 'No vino a la entrevista y no avisó' },
+        { clave: 'respeto', texto: 'Faltó el respeto en el trato' },
+        { clave: 'conducta', texto: 'Otro problema de conducta en la entrevista o el trabajo' },
+      ],
+    },
   },
 
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
@@ -848,6 +876,9 @@ window.TALENTO_DATOS = {
     avisoCerrado: '{empresa} cerró el aviso {puesto}. Gracias por postular. Le mostramos avisos parecidos.',
     meInteresa: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar por aquí.',
     contratado: '{empresa} le eligió para {puesto}. ¡Felicitaciones!',
+    noEstaVezConMotivo: 'Gracias por postular a {puesto} en {empresa}. Esta vez no fue. El motivo: {motivo}. Le mostramos avisos parecidos.',
+    otraOportunidad: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}. Si acepta, entra a su lista de reserva: cuando vuelva a publicar este puesto, le invita.',
+    sinDecision: '{empresa} no llegó a decidir a tiempo sobre {puesto}. Cerramos la postulación para que no siga esperando. Gracias por su paciencia.',
     invitacionBase: 'Nos gustó su perfil. ¿Le interesa postular a este aviso?',
     alertaCanal: 'Ojo: esta conversación quiere pasar a otra aplicación o a un enlace. Hasta conocer el local y a la persona, siga por aquí. Si le piden plata o datos, no siga y repórtelo.',
     alertaEstafa: 'Ojo: un trabajo serio nunca le pide plata para postular o empezar. Si le piden pagar algo, repórtelo.',
