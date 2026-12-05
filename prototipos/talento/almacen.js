@@ -144,7 +144,9 @@
     }
     // El tablero de la panadería de ejemplo: postulantes en cada columna.
     po('q1', 'a1', 'p-demo', 3, 'interesa', 2, ['si', 'si'], 'Trabajé dos años en una panadería en Comas. Vivo cerca.');
-    po('q2', 'a1', 'p-ana', 4, 'entrevista', 1, ['si', 'si'], 'Tengo experiencia en panadería y pastelería.');
+    po('q2', 'a1', 'p-ana', 4, 'entrevista', 1, ['si', 'si'], 'Tengo experiencia en panadería y pastelería.', {
+      // Rosa ofreció el jueves de 3 a 5 y Ana eligió las 3:40. Pide ir acompañada.
+      entrevista: { situacion: 'aceptada', dia: new Date((h + 2) * 86400000).toISOString().slice(0, 10), desde: '15:00', hasta: '17:00', cada: 20, lugar: 'En Av. Los Trigales 245, Los Olivos', escalones: false, codigo: '4821', invitada: h - 1, hora: '15:40', aceptada: h - 1, ajuste: 'Ir con alguien que me acompañe', ajusteRespuesta: null } });
     po('q3', 'a1', 'p-jorge', 3, 'nueva', null, ['si', 'no'], '');
     po('q4', 'a1', 'p-maria', 2, 'nueva', null, ['si', 'no'], 'No tengo experiencia pero aprendo rápido.', { opcionId: 'o2' });
     po('q5', 'a1', 'p-kevin', 1, 'nueva', null, ['no', 'si'], '', { opcionId: 'o2' });
@@ -1041,6 +1043,95 @@
     return postulacionesDe(postulanteId).filter(function (p) { return p.id !== menos && aviso(p.avisoId).empresaId === empresaId && p.etapa === 'descartado'; });
   }
 
+  // ---------- La cita (talento-postular-con-criterio-y-sellos.md, punto 4) ----------
+  // El negocio ofrece un día, un rango y cada cuántos minutos; la persona elige la hora.
+  // Las horas se cuentan en minutos desde el día 0, con «ahora» a la hora fija del reloj del prototipo.
+  function minutosDe(hhmm) { var x = String(hhmm || '0:0').split(':'); return Number(x[0]) * 60 + Number(x[1]); }
+  function diaDeFecha(iso) { return Math.round(new Date(iso + 'T00:00:00Z').getTime() / 86400000); }
+  function ahoraEnMinutos() { return estado.hoy * 1440 + D.criterio.cita.horaDelRelojDelPrototipo * 60; }
+  function horariosDe(en) {
+    var l = [], fin = minutosDe(en.hasta), paso = Number(en.cada) || 30;
+    for (var m = minutosDe(en.desde); m + paso <= fin || (m < fin && !l.length); m += paso) l.push(('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2));
+    return l;
+  }
+  // Una hora que ya eligió otra persona para el mismo negocio y el mismo día no se ofrece de nuevo.
+  function horariosLibres(p) {
+    var en = p.entrevista, emp = aviso(p.avisoId).empresaId;
+    var tomadas = estado.postulaciones.filter(function (x) { return x.id !== p.id && x.entrevista && x.entrevista.hora && x.entrevista.dia === en.dia && ['aceptada', 'llego'].indexOf(x.entrevista.situacion) !== -1 && aviso(x.avisoId).empresaId === emp; }).map(function (x) { return x.entrevista.hora; });
+    return horariosDe(en).filter(function (hh) { return tomadas.indexOf(hh) === -1; });
+  }
+  function momentoDeCita(en) { return diaDeFecha(en.dia) * 1440 + minutosDe(en.hora || en.desde); }
+  // Cancelar sin costo: hasta 24 horas antes, o hasta la mitad del tiempo entre la invitación y la
+  // cita, lo que sea menor. Así «venga mañana a las 9» no queda siempre «tarde».
+  function horasSinCosto(en) {
+    var invitada = en.invitada * 1440 + D.criterio.cita.horaDelRelojDelPrototipo * 60;
+    return Math.min(D.criterio.cita.horasParaCancelarSinCosto, (momentoDeCita(en) - invitada) / 2 / 60);
+  }
+  function horasParaLaCita(en) { return (momentoDeCita(en) - ahoraEnMinutos()) / 60; }
+  function emergenciasUsadas(per) { return (per.emergencias || []).filter(function (d) { return d > estado.hoy - 365; }).length; }
+  function codigoDeLlegada() { return String(1000 + Math.floor(Math.random() * 9000)); }
+  function proponerCita(p, datos) {
+    p.entrevista = { situacion: 'propuesta', dia: datos.dia, desde: datos.desde, hasta: datos.hasta, cada: Number(datos.cada), lugar: datos.lugar, escalones: !!datos.escalones, codigo: codigoDeLlegada(), invitada: estado.hoy };
+    return p.entrevista;
+  }
+  function necesitaConfirmarCelular(per) { return !per.celularVerificado; }
+  function elegirHora(p, hora, ajuste) {
+    var en = p.entrevista, per = postulante(p.postulanteId);
+    en.hora = hora; en.situacion = 'aceptada'; en.aceptada = estado.hoy; en.ajuste = ajuste || null;
+    if (ajuste) en.ajusteRespuesta = null;
+    agregarMensaje(p.id, 'sistema', per.nombre + ' eligió su hora: las ' + hora + '.' + (ajuste ? ' Pide un ajuste: «' + ajuste + '».' : ''));
+  }
+  function confirmarCita(p) { p.entrevista.confirmada = estado.hoy; agregarMensaje(p.id, 'sistema', postulante(p.postulanteId).nombre + ' confirmó que va a la entrevista.'); }
+  // Devuelve cómo se canceló: 'gratis', 'emergencia' o 'tarde' (pesa la mitad de no ir).
+  function cancelarCita(p, quien) {
+    var en = p.entrevista, per = postulante(p.postulanteId), como;
+    if (quien === 'negocio') {
+      como = en.hora && horasParaLaCita(en) < horasSinCosto(en) ? 'tarde' : 'gratis';
+      en.situacion = como === 'tarde' ? 'cancelada_tarde_negocio' : 'cancelada_negocio';
+      agregarMensaje(p.id, 'sistema', 'El negocio canceló la cita. Le propondrá otros horarios o le escribirá por aquí.');
+      return como;
+    }
+    if (!en.hora || horasParaLaCita(en) >= horasSinCosto(en)) como = 'gratis';
+    else if (emergenciasUsadas(per) < D.criterio.cita.emergenciasSinCosto) { como = 'emergencia'; per.emergencias = (per.emergencias || []).concat([estado.hoy]); }
+    else como = 'tarde';
+    en.situacion = como === 'tarde' ? 'cancelada_tarde' : 'cancelada';
+    en.cancelada = estado.hoy;
+    agregarMensaje(p.id, 'sistema', per.nombre + ' avisó que no podrá ir a la entrevista. El negocio puede proponerle otros horarios.');
+    return como;
+  }
+  function citaYaPaso(en) { return en && en.hora && horasParaLaCita(en) <= 0; }
+  function marcarLlegada(p, quien) {
+    var en = p.entrevista;
+    en.situacion = 'llego'; en.llego = estado.hoy; en.llegoPor = quien;
+    p.nota.asistio = 'si';
+    agregarMensaje(p.id, 'sistema', quien === 'negocio' ? 'El negocio anotó que ' + postulante(p.postulanteId).nombre + ' llegó a la entrevista.' : postulante(p.postulanteId).nombre + ' llegó a la entrevista con su código.');
+  }
+  // El plantón: nada se aplica sin que la persona haya visto antes la regla, y eso queda anotado.
+  function plantonesDe(per) {
+    var desde = estado.hoy - D.criterio.cita.ventanaPlantonesDias;
+    return estado.postulaciones.filter(function (p) { return p.postulanteId === per.id && p.entrevista && p.entrevista.situacion === 'no_llego' && !p.entrevista.disputa && !p.entrevista.insegura && p.entrevista.marcada > desde; });
+  }
+  function marcarNoLlego(p) {
+    var en = p.entrevista, per = postulante(p.postulanteId);
+    en.situacion = 'no_llego'; en.marcada = estado.hoy;
+    p.nota.asistio = 'no';
+    var n = plantonesDe(per).length;
+    en.consecuencia = !per.vioReglaPlanton ? 'aviso' : n >= 3 ? 'revision' : n >= 2 ? 'senal' : 'aviso';
+    if (en.consecuencia === 'revision') (estado.reportes = estado.reportes || []).push({ id: nuevoId('r'), tipo: 'plantones', postulanteId: per.id, fecha: estado.hoy, situacion: 'en_revision' });
+    return en.consecuencia;
+  }
+  function vioReglaPlanton(per) { per.vioReglaPlanton = estado.hoy; }
+  function disputarPlanton(p) { p.entrevista.disputa = { fecha: estado.hoy, situacion: 'en_revision' }; }
+  // «No fui porque no me sentí segura»: nunca es plantón, el negocio no lo ve y abre un reporte privado.
+  function noMeSentiSegura(p) {
+    p.entrevista.insegura = estado.hoy;
+    (estado.reportes = estado.reportes || []).push({ id: nuevoId('r'), tipo: 'cita_insegura', postulacionId: p.id, empresaId: aviso(p.avisoId).empresaId, fecha: estado.hoy, situacion: 'en_revision' });
+  }
+  function asistenciaDe(per) {
+    var citas = estado.postulaciones.filter(function (p) { return p.postulanteId === per.id && p.entrevista && ['llego', 'no_llego'].indexOf(p.entrevista.situacion) !== -1 && !p.entrevista.disputa && !p.entrevista.insegura; });
+    return { fue: citas.filter(function (p) { return p.entrevista.situacion === 'llego'; }).length, de: citas.length };
+  }
+
   // ---------- Guardar y leer ----------
   var estado = null;
   var anterior = null; // para «Deshacer»: la foto de antes del último cambio
@@ -1381,6 +1472,7 @@
     gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
     responderReserva: responderReserva, salirDeReserva: salirDeReserva, reservaDe: reservaDe, invitarReserva: invitarReserva, pausasDe: pausasDe, tengoRequisito: tengoRequisito,
     loQueFrena: loQueFrena, huboTratoReal: huboTratoReal, descarteAnticipadoDe: descarteAnticipadoDe, descartesDelAnio: descartesDelAnio, descartarAnticipado: descartarAnticipado,
+    horariosDe: horariosDe, horariosLibres: horariosLibres, horasSinCosto: horasSinCosto, horasParaLaCita: horasParaLaCita, emergenciasUsadas: emergenciasUsadas, proponerCita: proponerCita, necesitaConfirmarCelular: necesitaConfirmarCelular, elegirHora: elegirHora, confirmarCita: confirmarCita, cancelarCita: cancelarCita, citaYaPaso: citaYaPaso, marcarLlegada: marcarLlegada, plantonesDe: plantonesDe, marcarNoLlego: marcarNoLlego, vioReglaPlanton: vioReglaPlanton, disputarPlanton: disputarPlanton, noMeSentiSegura: noMeSentiSegura, asistenciaDe: asistenciaDe, diaDeFecha: diaDeFecha,
     historialEnEmpresa: historialEnEmpresa, desdeQueInteresa: desdeQueInteresa, huboEntrevista: huboEntrevista, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
     disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,

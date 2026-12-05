@@ -867,6 +867,19 @@ window.TALENTO_DATOS = {
         { clave: 'conducta', texto: 'Otro problema de conducta en la entrevista o el trabajo' },
       ],
     },
+    // La cita: el negocio ofrece horarios y la persona elige uno (talento-postular-con-criterio-y-sellos.md, punto 4).
+    cita: {
+      cadaMinutos: [15, 20, 30, 60],
+      horasParaCancelarSinCosto: 24,
+      emergenciasSinCosto: 2,           // al año: cancelar tarde sin que cuente
+      ventanaPlantonesDias: 90,
+      horasParaDisputar: 48,
+      horaDelRelojDelPrototipo: 9,      // el reloj del prototipo cuenta días; «ahora» es a esta hora
+      codigoDePrueba: '1234',           // el SMS es simulado: este es el código que «llega»
+      ajustes: ['Que la cita sea en un primer piso', 'Ir con alguien que me acompañe', 'Intérprete de señas', 'Otra hora'],
+      reservado: 'El negocio reservó este tiempo para usted. Puede cancelar sin costo hasta {horas} horas antes.',
+      primerPlanton: 'El negocio marcó que usted no llegó a la entrevista y no avisó. Esta vez solo le avisamos: el negocio reservó ese tiempo y dejó de atender por esperarle. La próxima vez, si no puede ir, toque «No podré». Desde la segunda vez en 90 días, se ve en su perfil.',
+    },
   },
 
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.

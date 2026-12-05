@@ -649,3 +649,12 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .tres-gestos .gesto { text-align: center; font-size: var(--tamano-chico); padding: var(--espacio-2); }
 .gesto.estrella { color: var(--ambar-tostado); border-color: var(--ambar); }
 .sangria { margin-left: var(--espacio-5); }
+
+/* ---------- La cita (talento-postular-con-criterio-y-sellos.md, punto 4) ---------- */
+.cita-hora { margin: 0; font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); }
+.cita-hora::first-letter { text-transform: uppercase; }
+.codigo-llegada { margin: var(--espacio-3) 0; padding: var(--espacio-3); border: var(--linea) dashed var(--borde); border-radius: 12px; text-align: center; }
+.codigo-llegada strong { display: block; font-family: var(--letra-cifras); font-size: 2rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.cita .chips { gap: var(--espacio-2); }
+fieldset.campo { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
