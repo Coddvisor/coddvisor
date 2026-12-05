@@ -24,7 +24,9 @@ version: 2
 updates:
   # El monorepo nuevo empieza de cero: le conviene estar en la versión mayor
   # vigente de cada herramienta, antes de que haya código encima. Cada mayor
-  # llega sola y se decide en su revisión.
+  # llega sola y se decide en su revisión. Esta entrada cubre también los
+  # paquetes del monorepo (paquetes/, modulos/, aplicaciones/): no escriben
+  # versiones, las piden al catálogo de pnpm-workspace.yaml con «catalog:».
   - package-ecosystem: npm
     directory: /
     schedule:

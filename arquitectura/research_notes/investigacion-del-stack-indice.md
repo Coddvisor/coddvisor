@@ -144,7 +144,7 @@ las atraviesa todas.
 | Parte | Herramientas | Fase |
 |---|---|---|
 | Taller | TypeScript 7.0.2, pnpm (esperar 7 días: `minimumReleaseAge: 10080`, y catálogos), Turborepo 2.11.13, Biome 2.6.9, Vitest 5, los tipos de Node (`@types/node` 26.6.11 desde el 4-dic-2026; antes, 24.19.4, desde el 3-dic-2026), GitHub Actions, Dependabot con `cooldown` de 7 días (desde el 3-dic-2026), Docker; la skill `design-taste-frontend` (de taste-skill 2.5.1, D9), que da la dirección visual de las pantallas | F0 |
-| Compartido | Zod 4.6.7, dinero.js 2.0.2 (modo `bigint`), reglas del negocio, catálogo de textos, tokens de diseño en formato DTCG (Design Tokens Community Group) generados con Terrazzo 2.11.0, recetas con tailwind-variants 4.1.0 | F1 |
+| Compartido | Zod 4.6.7, el Dinero propio del núcleo, sin librerías (desde el 5-dic-2026; antes, dinero.js 2.0.2 en modo `bigint`: el del núcleo, traído de `sistema/nucleo`, guarda la escala de la base, no se desarma ni se suma con `+` y reparte por resto mayor), reglas del negocio, catálogo de textos, tokens de diseño en formato DTCG (Design Tokens Community Group) generados con Terrazzo 2.11.0, recetas con tailwind-variants 4.1.0 | F1 |
 | Servidor | Node 26 (desde el 4-dic-2026; antes, 24), Hono 4.13.23 con @hono/zod-openapi 1.6.3 y Scalar, Better Auth 1.7.29 (organizaciones, segundo paso, Google, Apple, plugin `jwt`), pg-boss, Fly.io en São Paulo | F2 |
 | Base | PostgreSQL 17 en Supabase Pro (São Paulo), con seguridad por fila; Drizzle 0.45.4 (la 1.0 está en candidata rc.6) y drizzle-kit con migraciones a mano para lo que no genera; Squawk; tbls | F2 |
 | Pruebas del servidor | Testcontainers con `supabase/postgres` 17, PGlite 0.4.x (es PostgreSQL 17) | F2 |

@@ -135,7 +135,7 @@
     },
     "dinero-y-leyes": {
       "categoria": "dinero",
-      "breve": "Importes, IGV, cuotas y detracción con dinero.js; cada tasa es un dato con fecha.",
+      "breve": "Importes, IGV, cuotas y detracción con el Dinero del núcleo; cada tasa es un dato con fecha.",
       "fase": "F1"
     },
     "modulo": {

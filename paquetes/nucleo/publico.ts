@@ -1,0 +1,25 @@
+// La puerta del núcleo: lo que el resto del monorepo puede usar. Lo que no
+// sale de aquí es del núcleo y de nadie más.
+
+export type { Dinero, ErrorDinero } from "./dinero.ts";
+export {
+  cero,
+  comparar,
+  decimalesUsados,
+  dineroATexto,
+  dineroDesdeBase,
+  dineroDesdePantalla,
+  dineroDesdeTexto,
+  dineroEnSuMoneda,
+  ESCALA_DE_LA_BASE,
+  esIgual,
+  esNegativo,
+  repartir,
+  restar,
+  sumar,
+  sumarTodos,
+} from "./dinero.ts";
+export type { Decimales, Moneda } from "./moneda.ts";
+export { esCodigoDeMoneda, monedaDesdeCatalogo } from "./moneda.ts";
+export type { Result } from "./result.ts";
+export { err, ok } from "./result.ts";

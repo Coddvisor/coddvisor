@@ -83,7 +83,7 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 - Al teléfono llega `id` (texto) y `tenant_id` como columna normal. No hace
   falta concatenar claves.
 - `numeric` llega como texto y `jsonb` también: el teléfono los lee con
-  dinero.js y `json_extract`.
+  `dineroDesdeBase` del núcleo y `json_extract`.
 - Una columna nueva en una tabla sincronizada se agrega nula y sin valor por
   defecto; el valor se calcula en el stream con `coalesce`. Un libro no se
   actualiza para llenarla.
