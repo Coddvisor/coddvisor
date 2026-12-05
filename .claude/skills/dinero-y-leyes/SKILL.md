@@ -14,9 +14,10 @@ ley nunca se escribe en el código**.
   entero en diezmilésimas, el espejo de la columna `nucleo.importe`, con su
   moneda. Nace solo en ese archivo; el resto del sistema usa sus funciones,
   que entran por `paquetes/nucleo/publico.ts`. No usa librerías.
-- El entero no se ve en el tipo: `+`, `-`, `*`, `<` o `===` sobre un importe
-  no compilan. Se usa `sumar`, `restar`, `sumarTodos`, `comparar` y `esIgual`,
-  que revisan la moneda.
+- El entero no se ve en el tipo: `+`, `-` o `*` sobre un importe no compilan.
+  `<` y `===` sí compilan, pero comparan el objeto y no el monto: nunca se usan.
+  Se usa `sumar`, `restar`, `sumarTodos`, `comparar` y `esIgual`, que revisan la
+  moneda.
 - Nada redondea en silencio. Lo que no se puede decir exacto vuelve como un
   error con nombre (`fraccion_no_representable`, `monedas_distintas`,
   `fuera_de_rango`) dentro de un `Result`.
@@ -41,7 +42,8 @@ const cuotas = repartir(total, [1n, 1n, 1n], moneda)
 // Una caja del día: la suma exacta de todas sus ventas
 const totalDelDia = sumarTodos(moneda, ventas)
 
-// Separar el IGV de un precio que lo incluye: función del núcleo con enteros
+// Separar el IGV de un precio que lo incluye: una función del núcleo con enteros,
+// que todavía no existe y llega con su primer uso, con el redondeo a la vista
 const { base, impuesto } = separarImpuestoIncluido(total, tasaIgv)
 // base = redondear(total × 100 ÷ (100 + tasa)), impuesto = total − base
 ```

@@ -27,7 +27,7 @@ Ponga especial atención en lo que ningún linter ve:
 - un pedido de un solo cliente resuelto con una rama de código;
 - textos fuera del catálogo, tuteo, frases de más de 25 palabras, «·», o el
   nombre de otra empresa;
-- dinero como `number`, o `allocate` para impuestos;
+- dinero como `number`, o `repartir` para impuestos;
 - un módulo que toca tablas de otro o importa lo que no declara;
 - una regla saltada en silencio.
 
