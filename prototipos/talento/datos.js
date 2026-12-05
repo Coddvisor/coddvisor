@@ -809,6 +809,38 @@ window.TALENTO_DATOS = {
     },
   },
 
+  // Postular con criterio (arquitectura/propuestas/talento-postular-con-criterio-y-sellos.md,
+  // decidida el 3-dic-2026). Son datos por país: en el módulo real, ajustes con su vigencia.
+  // El reloj del prototipo cuenta días enteros: las 48 horas son 2 días.
+  criterio: {
+    cuposActivos: 12,              // postulaciones abiertas a la vez; el cupo vuelve al responder el negocio o a los 10 días
+    minimoPostulantesAviso: 3,     // un aviso con menos postulantes que esto...
+    diasAvisoQueEspera: 2,         // ...a los 2 días de publicado «todavía le espera»: postular ahí no gasta cupo
+    // Al retirar, el cupo vuelve al instante salvo con «Ya no me interesa». «reporte» abre el reporte en privado.
+    motivosDeRetiro: [
+      { clave: 'dinero', texto: 'Me pidieron dinero o documentos', diasCupo: 0, reporte: true },
+      { clave: 'condiciones', texto: 'Cambiaron las condiciones del aviso', diasCupo: 0 },
+      { clave: 'insegura', texto: 'No me sentí con seguridad', diasCupo: 0, reporte: true },
+      { clave: 'trabajo', texto: 'Conseguí trabajo', diasCupo: 0 },
+      { clave: 'interes', texto: 'Ya no me interesa', diasCupo: 2 },
+    ],
+    // El foco se cuenta por área de trabajo. Así se dice corto en «Al postular tenía 6 abiertas: 4 de cocina».
+    areaCorta: { gastronomia: 'cocina y mesas', ventas: 'ventas y caja', logistica: 'almacén', transporte: 'reparto', limpieza: 'limpieza',
+      administracion: 'oficina', contabilidad: 'contabilidad', atencion: 'atención', mantenimiento: 'mantenimiento', produccion: 'producción', belleza: 'belleza', marketing: 'marketing' },
+    // Las preguntas del aviso se pueden dejar para después: eso no descarta ni ordena.
+    respuestaParaDespues: { clave: 'despues', texto: 'Prefiero contarlo en la entrevista' },
+    // Lo que el negocio da además de la ley: un catálogo del país, para la ficha de la empresa.
+    beneficios: [
+      { clave: 'comida', texto: 'Almuerzo o refrigerio' },
+      { clave: 'uniforme', texto: 'Uniforme sin costo' },
+      { clave: 'movilidad', texto: 'Movilidad o pasaje' },
+      { clave: 'capacitacion', texto: 'Capacitación pagada' },
+      { clave: 'propinas', texto: 'Propinas repartidas' },
+      { clave: 'descanso', texto: 'Lugar para descansar' },
+    ],
+    notaPrimeraVez: 'Cada persona tiene pocas postulaciones abiertas. Si le escribió, le interesa.',
+  },
+
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
   mensajes: {
     noEstaVez: 'Gracias por postular a {puesto} en {empresa}. Esta vez seguimos con otras personas. Le agradecemos su tiempo y le deseamos éxito.',

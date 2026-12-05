@@ -629,3 +629,19 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .boton-peligro { background: var(--error); color: var(--cobalto); border: 0; border-radius: var(--radio-pildora); padding: var(--espacio-3) var(--espacio-5); font-weight: var(--peso-fuerte, 700); cursor: pointer; min-height: var(--toque); }
 .aviso-envoltura .aviso-pie { padding-right: 96px; flex-wrap: wrap; }
 .cifras.cifras-cuatro { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+
+/* ---------- Postular con criterio (talento-postular-con-criterio-y-sellos.md) ---------- */
+.etiqueta-espera { background: var(--correcto-fondo); color: var(--correcto); font-weight: var(--peso-medio); }
+.espejo { border-color: var(--resalte); }
+.espejo-foco { font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); color: var(--tinta); margin: 0 0 var(--espacio-2); }
+.foco-postulante { display: flex; gap: var(--espacio-2); align-items: flex-start; margin: var(--espacio-2) 0; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); background: var(--hielo); color: var(--boton-2-texto); font-weight: var(--peso-medio); }
+.foco-postulante .icono { flex: none; margin-top: 2px; }
+.ficha-empresa > summary { cursor: pointer; list-style-position: outside; min-height: var(--toque); }
+.ficha-empresa h3 { margin-top: var(--espacio-4); }
+.espejo-negocio li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
+.espejo-negocio .icono { flex: none; margin-top: 3px; color: var(--azul-real); }
+.dia-trabajo { display: grid; grid-template-columns: max-content 1fr; gap: var(--espacio-1) var(--espacio-3); margin: 0; }
+.dia-trabajo dt { font-weight: var(--peso-medio); color: var(--texto-2); }
+.dia-trabajo dd { margin: 0; }
+@media (max-width: 480px) { .dia-trabajo { grid-template-columns: 1fr; } .dia-trabajo dd { margin-bottom: var(--espacio-2); } }
+.espejo .icono, .ficha-empresa .etiqueta .icono { margin-right: var(--espacio-1); }

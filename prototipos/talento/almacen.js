@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v7'; // v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v8'; // v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -261,6 +261,45 @@
         else if (et === 'descartado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.noEstaVez, a.titulo, emp.nombre));
       }
     });
+    // Carlos tiene seis postulaciones abiertas en otros negocios: le quedan 6 de 12. Así se ve el
+    // foco («4 de ventas y caja») y el cupo que vuelve cuando el negocio responde o a los 10 días.
+    [['qc1', 'a14', 3], ['qc2', 'a17', 2], ['qc3', 'a6', 1], ['qc4', 'a16', 4], ['qc5', 'a15', 5]].forEach(function (x) {
+      po(x[0], x[1], 'p-demo', x[2], 'nueva', null, titulos[x[1]].preguntas.map(function () { return 'si'; }), '');
+    });
+
+    // El foco de cada postulación de ejemplo: cuántas tenía abiertas al postular, por área. En la
+    // vida real se congela al postular (A.crearPostulacion); aquí se reconstruye con las fechas.
+    var plazo = D.parametros.plazoRespuestaDias;
+    e.postulaciones.forEach(function (p) {
+      var abiertas = e.postulaciones.filter(function (q) {
+        if (q.postulanteId !== p.postulanteId || q.fecha > p.fecha || p.fecha - q.fecha >= plazo) return false;
+        var respondida = q.historial[1] ? q.historial[1].fecha : null;
+        return q === p || respondida === null || respondida > p.fecha;
+      });
+      var n = {};
+      abiertas.forEach(function (q) { var k = areaCorta(titulos[q.avisoId].oficio); n[k] = (n[k] || 0) + 1; });
+      p.foco = { abiertas: abiertas.length, fecha: p.fecha, areas: Object.keys(n).map(function (k) { return { area: k, n: n[k] }; }).sort(function (a, b) { return b.n - a.n || (a.area < b.area ? -1 : 1); }) };
+    });
+
+    // La ficha de cada negocio: su historia, un día de trabajo, lo que da además de la ley y hasta
+    // dónde se puede llegar. Es lo que más pregunta quien postula a un oficio.
+    var fichas = {
+      e1: { historia: 'Abrimos en 2006 con un horno y una vitrina. Hoy somos ocho personas y horneamos tres veces al día para el barrio.',
+        dia: { horario: 'De 4:00 a. m. a 12:00 m., con 45 minutos para desayunar', uniforme: 'Mandil y gorro, los damos nosotros', comida: 'Desayuno en el local', descanso: 'Un cuarto con mesa y casilleros' },
+        beneficios: ['comida', 'uniforme', 'capacitacion'], carrera: 'Quien entra de ayudante aprende a amasar y hornear. En un año puede quedar a cargo de un turno.' },
+      e2: { historia: 'Ferretería familiar desde 2014. Atendemos a maestros de obra y a vecinos que arreglan su casa.',
+        dia: { horario: 'De 8:00 a. m. a 6:00 p. m., con una hora de almuerzo', uniforme: 'Polo con el nombre del negocio', comida: 'Cada uno trae su almuerzo; hay microondas', descanso: 'Trastienda con sillas' },
+        beneficios: ['uniforme', 'movilidad'], carrera: 'Se aprende a conocer los materiales y a asesorar. Quien sabe vender pasa a encargado de tienda.' },
+      e3: { historia: 'Pollería con reparto en la zona desde 2022.', dia: { horario: 'De 5:00 p. m. a 11:00 p. m.', uniforme: 'Polo y gorra', comida: 'Cena en el local', descanso: 'Patio interior' }, beneficios: ['comida', 'propinas'], carrera: '' },
+      e4: { historia: 'Minimarket abierto todos los días desde 2018, en una galería de Surco.',
+        dia: { horario: 'Turnos de 8 horas, rotan cada semana', uniforme: 'Chaleco, lo damos nosotros', comida: 'Refrigerio en cada turno', descanso: 'Sala de descanso con casilleros' },
+        beneficios: ['uniforme', 'comida', 'descanso', 'capacitacion'], carrera: 'Reponedor, cajero y encargado de turno. Cada año capacitamos en atención y en manejo de caja.' },
+      e5: { historia: 'Comida norteña para el almuerzo, en el Centro de Lima desde 2011.',
+        dia: { horario: 'De 9:00 a. m. a 5:00 p. m.', uniforme: 'Mandil y malla para el cabello', comida: 'Almuerzo del día', descanso: 'Comedor del personal' },
+        beneficios: ['comida', 'uniforme', 'propinas'], carrera: 'De ayudante de cocina a cocinero de menú, aprendiendo los platos de la casa.' },
+    };
+    e.empresas.forEach(function (n) { if (fichas[n.id]) n.ficha = fichas[n.id]; });
+
     // Vistas de cada aviso: sirven para las cifras del aviso, que solo muestran los planes pagados.
     e.avisos.forEach(function (a) {
       var ps = e.postulaciones.filter(function (p) { return p.avisoId === a.id; }).length;
@@ -801,6 +840,78 @@
     return null;
   }
 
+  // ---------- Postular con criterio (talento-postular-con-criterio-y-sellos.md) ----------
+  // La persona tiene pocos cupos y elige bien; el negocio que responde le devuelve el cupo.
+  // Todo se cuenta al postular, con las fechas de cada postulación: no hay un trabajo de fondo.
+  var C = D.criterio;
+  function postulacionesDe(postulanteId) { return estado.postulaciones.filter(function (p) { return p.postulanteId === postulanteId; }); }
+  // Ocupa un cupo la postulación que el negocio todavía no respondió y no se cerró sola, salvo la
+  // que entró a un aviso que esperaba. Un retiro con «Ya no me interesa» lo devuelve a los 2 días.
+  function ocupaCupo(p) {
+    if (p.sinCupo) return false;
+    if (p.etapa === 'nueva') return estado.hoy - p.fecha < D.parametros.plazoRespuestaDias;
+    if (p.etapa === 'retirada' && p.retiro) return p.retiro.cupoVuelve > estado.hoy;
+    return false;
+  }
+  function cuandoVuelve(p) { return p.etapa === 'retirada' ? p.retiro.cupoVuelve : p.fecha + D.parametros.plazoRespuestaDias; }
+  function cuposDe(postulanteId) {
+    var abiertas = postulacionesDe(postulanteId).filter(ocupaCupo);
+    var vuelve = abiertas.map(cuandoVuelve).sort(function (a, b) { return a - b; })[0];
+    return { usados: abiertas.length, total: C.cuposActivos, quedan: Math.max(0, C.cuposActivos - abiertas.length), vuelve: vuelve == null ? null : vuelve, abiertas: abiertas };
+  }
+  // «Este negocio todavía le espera»: a los 2 días de publicado tiene menos de 3 postulantes.
+  // Postular ahí no gasta cupo: es lo que lleva gente al negocio nuevo de una ciudad chica.
+  function avisoQueEspera(a) {
+    if (!a || a.estado !== 'activo' || estado.hoy - a.publicado < C.diasAvisoQueEspera) return false;
+    return postulacionesDeAviso(a.id).filter(function (p) { return p.etapa !== 'retirada'; }).length < C.minimoPostulantesAviso;
+  }
+  function areaCorta(oficioClave) {
+    var o = oficioPorClave(oficioClave);
+    if (!o) return 'otros';
+    var ar = areaDe(o);
+    return C.areaCorta[ar.clave] || ar.nombre.toLowerCase();
+  }
+  // El foco: cuántas postulaciones abiertas tenía y de qué áreas, contando la que envía. Se congela
+  // en la copia de la postulación: nunca nombres de empresas ni distritos, nunca el total de cupos.
+  function focoCon(abiertas, oficioNuevo) {
+    var n = {};
+    abiertas.map(function (p) { return aviso(p.avisoId).oficio; }).concat(oficioNuevo ? [oficioNuevo] : []).forEach(function (o) { var k = areaCorta(o); n[k] = (n[k] || 0) + 1; });
+    var areas = Object.keys(n).map(function (k) { return { area: k, n: n[k] }; }).sort(function (a, b) { return b.n - a.n || (a.area < b.area ? -1 : 1); });
+    return { abiertas: abiertas.length + (oficioNuevo ? 1 : 0), areas: areas, fecha: estado.hoy };
+  }
+  function focoAlPostular(postulanteId, avisoId) { return focoCon(cuposDe(postulanteId).abiertas, aviso(avisoId).oficio); }
+  // Lo que impide postular a un aviso, si algo. Las partes que siguen suman la pausa y el descarte anticipado.
+  var frenosDePostular = [];
+  function frenoParaPostular(postulanteId, avisoId) {
+    for (var i = 0; i < frenosDePostular.length; i++) { var f = frenosDePostular[i](postulanteId, avisoId); if (f) return f; }
+    if (gastaCupo(postulanteId, avisoId) && !cuposDe(postulanteId).quedan) return { clase: 'sin_cupo', vuelve: cuposDe(postulanteId).vuelve };
+    return null;
+  }
+  var noGastanCupo = [function (postulanteId, avisoId) { return avisoQueEspera(aviso(avisoId)); }];
+  function gastaCupo(postulanteId, avisoId) { return !noGastanCupo.some(function (f) { return f(postulanteId, avisoId); }); }
+  // Crea la postulación con su foco congelado. Devuelve {postulacion} o {freno}.
+  function crearPostulacion(o) {
+    var freno = frenoParaPostular(o.postulanteId, o.avisoId);
+    if (freno) return { freno: freno };
+    var p = {
+      id: nuevoId('q'), avisoId: o.avisoId, postulanteId: o.postulanteId, fecha: estado.hoy, respuestas: o.respuestas || [],
+      mensaje: o.mensaje || '', etapa: 'nueva', vista: null, movida: estado.hoy, historial: [{ fecha: estado.hoy, etapa: 'nueva' }],
+      nota: { asistio: null }, opinada: false, cv: o.cv || null, documentos: o.documentos || [], opcionId: o.opcionId,
+      foco: focoAlPostular(o.postulanteId, o.avisoId), sinCupo: !gastaCupo(o.postulanteId, o.avisoId),
+    };
+    estado.postulaciones.push(p);
+    consumirInvitacion(o.postulanteId, o.avisoId);
+    return { postulacion: p };
+  }
+  // Retirar no castiga: el cupo vuelve al instante, salvo «Ya no me interesa».
+  function retirarPostulacion(p, motivoClave) {
+    var m = C.motivosDeRetiro.filter(function (x) { return x.clave === motivoClave; })[0] || C.motivosDeRetiro[C.motivosDeRetiro.length - 1];
+    p.retiro = { motivo: m.clave, fecha: estado.hoy, cupoVuelve: estado.hoy + m.diasCupo };
+    moverEtapa(p, 'retirada', null);
+    if (m.reporte) estado.reportes.push({ id: nuevoId('r'), avisoId: p.avisoId, motivo: m.texto, fecha: estado.hoy, cuentaId: estado.sesion.cuentaId, privado: true });
+    return m;
+  }
+
   // ---------- Guardar y leer ----------
   var estado = null;
   var anterior = null; // para «Deshacer»: la foto de antes del último cambio
@@ -1131,6 +1242,8 @@
     olvidarBusqueda: olvidarBusqueda, olvidarBusquedas: olvidarBusquedas, kmEntreDistritos: kmEntreDistritos, sueldoAlMes: sueldoAlMes, contratoDe: contratoDe,
     enviarContacto: enviarContacto, eliminarCuentaDePersona: eliminarCuentaDePersona,
     avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
+    cuposDe: cuposDe, ocupaCupo: ocupaCupo, avisoQueEspera: avisoQueEspera, areaCorta: areaCorta, focoAlPostular: focoAlPostular, frenoParaPostular: frenoParaPostular,
+    gastaCupo: gastaCupo, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
     disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,
   };
