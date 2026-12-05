@@ -1,0 +1,17 @@
+{
+  "name": "@coddvisor/nucleo",
+  "private": true,
+  "description": "Reglas del negocio puras, sin librerías: el Dinero y la Moneda. Corren igual en la caja sin internet y en el servidor.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
