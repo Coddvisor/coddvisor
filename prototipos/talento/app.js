@@ -4379,11 +4379,14 @@
     if (camino.indexOf('/postular/') !== 0) cvPostulacion = null;
     if (resultado === '') return; // la vista pidió ir a otra ruta
     var v = typeof resultado === 'string' ? { html: resultado } : resultado;
-    var desplazamiento = window.scrollY;
+    var desplazamiento = window.scrollY, otraRuta = camino !== rutaAnterior;
+    // Al cambiar de ruta se sube al instante y antes de dibujar: con scroll-behavior: smooth, la subida
+    // animada dejaba la pantalla nueva medida desde abajo y en blanco en el celular.
+    if (otraRuta) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     raiz.innerHTML = (v.sinCabecera ? '' : cabecera()) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>') + (v.sinCabecera ? '' : pie());
     document.getElementById('prueba').innerHTML = modoPrueba();
     if (v.montar) v.montar();
-    if (camino !== rutaAnterior) window.scrollTo(0, 0); else window.scrollTo(0, desplazamiento);
+    window.scrollTo({ top: otraRuta ? 0 : desplazamiento, left: 0, behavior: 'instant' });
     rutaAnterior = camino;
   }
 
