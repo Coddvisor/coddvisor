@@ -140,7 +140,17 @@ El prototipo los sigue así:
   aviso.
 - **El CV.** Se puede subir, como se decidió.
 
-Los datos de prueba se guardan con una clave nueva (`v7`): quien abrió antes
+## Lo decidido el 3-dic-2026: postular con criterio y los sellos
+
+La propuesta
+[talento-postular-con-criterio-y-sellos.md](../../arquitectura/propuestas/talento-postular-con-criterio-y-sellos.md)
+ya está en el prototipo, con datos de ejemplo: los cupos, el foco y el espejo
+al postular, la ficha de la empresa, los tres toques del negocio con su
+motivo, la pausa y el descarte anticipado, la cita que elige la persona, los
+compromisos y los seis Sellos Talento, las habilidades confirmadas, «Para
+usted» explicable y «Mi gente de temporada». Se prueba en los pasos 21 a 25.
+
+Los datos de prueba se guardan con una clave nueva (`v8`): quien abrió antes
 el prototipo empieza con los datos de ejemplo de nuevo.
 
 ## Qué probar
@@ -151,8 +161,9 @@ el prototipo empieza con los datos de ejemplo de nuevo.
    cuenta»). Llene el perfil rápido (el CV es opcional), responda las
    preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
-   En el celular, una tarjeta por persona con tres gestos: ✕ No esta vez,
-   ♥ Me interesa y ✓ Contratar. También se desliza.
+   En el celular, una tarjeta por persona con tres toques: ✕ Esta vez no,
+   ★ Para otra oportunidad y ♥ Me interesa. Contratar se marca desde ♥.
+   También se desliza.
 4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
    uniforme por Yape» y vea la alerta en los dos lados.
 5. **Publicar un aviso.** Como negocio nuevo, entre con Google («Otra cuenta»)
@@ -311,6 +322,54 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     Los cargos nuevos (unos 370) usan la plantilla de su área: la lista no se
     contó contra la demanda real.
 
+21. **Postular con criterio (cupos, foco y ficha).** Como Carlos, «Mis
+    postulaciones» dice «Le quedan 6 postulaciones» de 12 abiertas. Abra un
+    aviso y «Postular»: arriba, «Conozca a…» trae el RUC, los sellos, la
+    historia, un día de trabajo y lo que ofrece además de la ley. Abajo, «Así
+    lo verá el negocio» muestra el foco («Al postular tenía 7 abiertas: 4 de
+    …») antes de enviar. Una pregunta se puede responder «Prefiero contarlo en
+    la entrevista». Un aviso con «Todavía le espera» no gasta cupo. Retirar
+    una postulación pide el motivo y devuelve el cupo. Como Elena, abra a un
+    postulante: ve el foco y, la primera vez, una nota que lo explica.
+22. **Los tres toques, la pausa y el descarte anticipado.** Como Rosa, toque
+    ✕ en una tarjeta: pide el motivo, uno por requisito, y la persona lo lee
+    con avisos parecidos. Toque ★ en otra: como esa persona (Julio con Carlos
+    en «Ayudante de ferretería») acepte entrar a la lista de reserva; al
+    volver a publicar el puesto, se le invita sola y no le gasta cupo. Como
+    Carlos, «Postular» en «Ayudante de cocina para la cena» muestra la pausa
+    por un requisito que faltó, con «Ya lo tengo»; «Lo que le está frenando»
+    lo resume en «Mis postulaciones». En la pollería (Martín) Carlos lee
+    «Este negocio no recibe postulaciones suyas hasta el…»: no vino a una
+    entrevista. Como Martín, «No volver a recibir a esta persona» solo sale
+    después de un trato real, con tope al año. Un ♥ sin decidir en 5 días se
+    cierra solo (avance 5 días).
+23. **La cita.** Como Rosa, abra a Carlos e «Invitar a entrevista»: ofrezca
+    un día, un rango y cada cuántos minutos. Como Carlos, en esa postulación
+    elija la hora (las que ya tomó otra persona no salen), pida un ajuste si
+    quiere y confirme su celular con el SMS simulado (el código es 1234). Lea
+    «El negocio reservó este tiempo para usted». Avance 2 días: «Hoy es su
+    entrevista. ¿Va?» con «Confirmo» o «No podré», y su código de llegada.
+    Como Rosa, responda el ajuste y anote la llegada con ese código. Ana
+    (citada el mismo día) no llega: al día siguiente Rosa marca «No llegó y
+    no avisó». La primera vez solo es un aviso; la persona puede pedir
+    revisión en 48 horas o decir que algo no le dio confianza, que nunca
+    cuenta y el negocio no ve.
+24. **Compromisos y Sellos Talento.** Como Carlos, en la portada cada
+    tarjeta muestra los íconos de los sellos ganados; la ficha al postular
+    los explica en dos filas, «Empresa responsable» y «Cumple con su gente»,
+    con su hecho y su base, la línea de la ley y «Sus derechos». Un negocio
+    sin sellos dice «Nuevo en Talento» y lo que «Se comprometió a». Como
+    Elena, en el panel abra «Compromisos y sellos»: firme un compromiso y vea
+    su avance privado («Van 0 de 2 personas»). A Rosa se le retiró «Respondo
+    en 10 días» por una postulación que dejó vencer.
+25. **Habilidades, «Para usted» y Mi gente.** Como Carlos, «Mi perfil» trae
+    «Lo que confirmaron de usted»: el minimarket confirmó dos habilidades y un
+    compañero, dónde trabajaron juntos; pida a otro compañero y confírmelo con
+    el botón del prototipo. «Para usted», en «Mis postulaciones», dice por qué
+    sale cada aviso. Ahí mismo, acepte entrar a «Mi gente» del minimarket.
+    Como Francisco, «Llamar a mi gente» sin publicar; como Carlos, responda
+    «Sí puedo». Como Rosa, abra a una persona contratada: confirme hasta 3
+    habilidades y «Guardar en Mi gente».
 
 ## Lo nuevo de la ronda del 30-nov-2026
 
@@ -364,6 +423,12 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
   quien (aquí lo hace el navegador: el prototipo muestra la experiencia, no la
   seguridad).
 - El CV: se guarda en el navegador solo si pesa poco.
+- El SMS que confirma el celular en la primera cita (el código es 1234), la
+  confirmación del compañero (la hace un botón) y las respuestas de quienes
+  no tienen cuenta en la lista de reserva y en «Mi gente».
+- Los hechos de antes del prototipo que dan los sellos (avisos cerrados,
+  citas y lo que confirmó la gente de cada negocio) vienen de los datos de
+  ejemplo.
 
 ## Archivos
 
