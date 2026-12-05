@@ -782,6 +782,8 @@ window.TALENTO_DATOS = {
       descartado: { titulo: 'Resultado de su postulación', texto: 'Esta vez {empresa} siguió con otras personas para {puesto}.', correo: true },
       sin_respuesta: { titulo: 'La empresa no respondió', texto: '{empresa} no respondió a tiempo a su postulación a {puesto}. La cerramos.' },
       cerrada: { titulo: 'El aviso se cerró', texto: '{empresa} cerró el aviso {puesto}.' },
+      reserva: { titulo: 'Para otra oportunidad', texto: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}.', correo: true },
+      sin_decision: { titulo: 'El negocio no decidió a tiempo', texto: '{empresa} no decidió a tiempo sobre {puesto}. La cerramos.' },
     },
     persona: {
       mensaje: { titulo: 'Tiene un mensaje', texto: '{empresa} le escribió por {puesto}.' },
@@ -791,6 +793,7 @@ window.TALENTO_DATOS = {
     },
     empresa: {
       nueva: { titulo: 'Nueva postulación', texto: '{persona} postuló a {puesto}.' },
+      decidir: { titulo: 'Decida sobre {persona}', texto: 'Le dio ♥ para {puesto}. Cite, contrate o decida antes del {fecha}, o la postulación se cerrará.' },
       urgente: { titulo: 'Una persona espera su respuesta', texto: '{persona} espera su respuesta a {puesto}. Responda antes del {fecha}, o se cerrará su postulación.' },
       mensaje: { titulo: 'Tiene un mensaje', texto: '{persona} le escribió por {puesto}.' },
       valorar: { titulo: 'Valore a {persona}', texto: 'Terminó su trabajo. Tiene hasta el {fecha} para valorar.' },
@@ -809,6 +812,131 @@ window.TALENTO_DATOS = {
     },
   },
 
+  // Postular con criterio (arquitectura/propuestas/talento-postular-con-criterio-y-sellos.md,
+  // decidida el 3-dic-2026). Son datos por país: en el módulo real, ajustes con su vigencia.
+  // El reloj del prototipo cuenta días enteros: las 48 horas son 2 días.
+  criterio: {
+    cuposActivos: 12,              // postulaciones abiertas a la vez; el cupo vuelve al responder el negocio o a los 10 días
+    minimoPostulantesAviso: 3,     // un aviso con menos postulantes que esto...
+    diasAvisoQueEspera: 2,         // ...a los 2 días de publicado «todavía le espera»: postular ahí no gasta cupo
+    // Al retirar, el cupo vuelve al instante salvo con «Ya no me interesa». «reporte» abre el reporte en privado.
+    motivosDeRetiro: [
+      { clave: 'dinero', texto: 'Me pidieron dinero o documentos', diasCupo: 0, reporte: true },
+      { clave: 'condiciones', texto: 'Cambiaron las condiciones del aviso', diasCupo: 0 },
+      { clave: 'insegura', texto: 'No me sentí con seguridad', diasCupo: 0, reporte: true },
+      { clave: 'trabajo', texto: 'Conseguí trabajo', diasCupo: 0 },
+      { clave: 'interes', texto: 'Ya no me interesa', diasCupo: 2 },
+    ],
+    // El foco se cuenta por área de trabajo. Así se dice corto en «Al postular tenía 6 abiertas: 4 de cocina».
+    areaCorta: { gastronomia: 'cocina y mesas', ventas: 'ventas y caja', logistica: 'almacén', transporte: 'reparto', limpieza: 'limpieza',
+      administracion: 'oficina', contabilidad: 'contabilidad', atencion: 'atención', mantenimiento: 'mantenimiento', produccion: 'producción', belleza: 'belleza', marketing: 'marketing' },
+    // Las preguntas del aviso se pueden dejar para después: eso no descarta ni ordena.
+    respuestaParaDespues: { clave: 'despues', texto: 'Prefiero contarlo en la entrevista' },
+    // Lo que el negocio da además de la ley: un catálogo del país, para la ficha de la empresa.
+    beneficios: [
+      { clave: 'comida', texto: 'Almuerzo o refrigerio' },
+      { clave: 'uniforme', texto: 'Uniforme sin costo' },
+      { clave: 'movilidad', texto: 'Movilidad o pasaje' },
+      { clave: 'capacitacion', texto: 'Capacitación pagada' },
+      { clave: 'propinas', texto: 'Propinas repartidas' },
+      { clave: 'descanso', texto: 'Lugar para descansar' },
+    ],
+    notaPrimeraVez: 'Cada persona tiene pocas postulaciones abiertas. Si le escribió, le interesa.',
+
+    // Los tres toques al revisar: ♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no, con su motivo.
+    diasParaDecidirTrasMeInteresa: 5, // tras ♥, el negocio cita, contrata o decide; el día 4 recibe un aviso
+    diasListaDeReserva: 180,          // ★ deja a la persona en la lista de reserva, si acepta
+    pausaMismoOficioDias: 90,         // la pausa por «más experiencia», por oficio y por local
+    // Una lista cerrada, que revisa el abogado contra la Ley 26772. «pausa»: dias, requisito o ninguna.
+    motivosAntes: [
+      { clave: 'experiencia', texto: 'Buscamos más experiencia en este oficio', pausa: 'dias' },
+      { clave: 'requisito', texto: 'Le falta un requisito del aviso', pausa: 'requisito' },
+      { clave: 'disponibilidad', texto: 'Su disponibilidad no coincide con el horario', pausa: 'ninguna' },
+    ],
+    motivosDespues: [
+      { clave: 'otra', texto: 'Elegimos a otra persona para esta vacante', pausa: 'ninguna' },
+      { clave: 'acuerdo', texto: 'No llegamos a un acuerdo en el horario o el pago', pausa: 'ninguna' },
+      { clave: 'no_respondio', texto: 'No respondió para coordinar', pausa: 'ninguna' },
+    ],
+    // Cuando el negocio no quiere volver a recibir a alguien: honesto y privado, de un solo RUC.
+    descarteAnticipado: {
+      meses: 12, alAnio: 5,
+      motivos: [
+        { clave: 'no_vino', texto: 'No vino a la entrevista y no avisó' },
+        { clave: 'respeto', texto: 'Faltó el respeto en el trato' },
+        { clave: 'conducta', texto: 'Otro problema de conducta en la entrevista o el trabajo' },
+      ],
+    },
+    // «Para usted» y el buscador: reglas fijas y explicables que ordenan avisos, nunca personas (punto 9).
+    // Ningún pago cambia el orden.
+    orden: {
+      puntos: { oficio: 4, cerca: 3, horario: 2, espera: 2, responde: 2, deuda: -2 },
+      razones: { oficio: 'es de su oficio', cerca: 'cerca de usted', horario: 'su horario', espera: 'este negocio todavía le espera' },
+      primero: 'Sale primero porque este negocio suele responder en {dias}.',
+      diasDeuda: 30,           // quien dejó cerrar postulaciones sin respuesta en estos días baja
+      cuantosParaUsted: 4,
+    },
+    // Las habilidades las confirma solo quien vio trabajar a la persona (punto 7).
+    confirmaciones: {
+      maxHabilidades: 3,       // por confirmación de un negocio
+      maxCompaneros: 3,        // compañeros que confirman el hecho, no el nivel
+      mesesNuevoEnTalento: 6,  // si el negocio tiene menos, la confirmación dice «en Talento desde…»
+    },
+    // Mi gente de temporada: la persona acepta y el negocio la llama sin publicar (punto 3).
+    miGente: { meses: 12, diasParaRenovar: 30 },
+    // La cita: el negocio ofrece horarios y la persona elige uno (talento-postular-con-criterio-y-sellos.md, punto 4).
+    cita: {
+      cadaMinutos: [15, 20, 30, 60],
+      horasParaCancelarSinCosto: 24,
+      emergenciasSinCosto: 2,           // al año: cancelar tarde sin que cuente
+      ventanaPlantonesDias: 90,
+      horasParaDisputar: 48,
+      horaDelRelojDelPrototipo: 9,      // el reloj del prototipo cuenta días; «ahora» es a esta hora
+      codigoDePrueba: '1234',           // el SMS es simulado: este es el código que «llega»
+      ajustes: ['Que la cita sea en un primer piso', 'Ir con alguien que me acompañe', 'Intérprete de señas', 'Otra hora'],
+      reservado: 'El negocio reservó este tiempo para usted. Puede cancelar sin costo hasta {horas} horas antes.',
+      primerPlanton: 'El negocio marcó que usted no llegó a la entrevista y no avisó. Esta vez solo le avisamos: el negocio reservó ese tiempo y dejó de atender por esperarle. La próxima vez, si no puede ir, toque «No podré». Desde la segunda vez en 90 días, se ve en su perfil.',
+    },
+  },
+
+  // Los compromisos y los seis Sellos Talento (talento-postular-con-criterio-y-sellos.md, punto 5).
+  // Solo se dibujan los sellos ganados: nunca «no cumple» ni «0 de 6».
+  sellos: {
+    compromisos: [
+      { clave: 'responde', texto: 'Respondo a cada postulante en 10 días', sello: 'responde' },
+      { clave: 'planilla', texto: 'Doy de alta en planilla desde el primer día, inducción incluida', sello: 'planilla' },
+      { clave: 'cumple', texto: 'Pago y cumplo el horario que dice el aviso', sello: 'sueldo' },
+    ],
+    mesesParaVolverAComprometerse: 6,
+    filas: [
+      { clave: 'responsable', titulo: 'Empresa responsable', sellos: ['responde', 'puestos', 'citas'] },
+      { clave: 'gente', titulo: 'Cumple con su gente', bajada: 'Lo dice su gente', sellos: ['planilla', 'sueldo', 'capacita'] },
+    ],
+    lista: {
+      responde: { nombre: 'Responde a tiempo', icono: 'rayo', base: 'Suele responder en {dias} días' },
+      puestos: { nombre: 'Puestos reales', icono: 'maletin', base: '{con} de {de} avisos cerrados terminaron en una contratación (12 meses)' },
+      citas: { nombre: 'Cumple sus citas', icono: 'calendario', base: 'Recibió a la hora a {con} de {de} personas citadas' },
+      planilla: { nombre: 'Planilla desde el inicio', icono: 'documento', base: 'Lo confirmaron {con} personas{papeles} (últimos 12 meses)' },
+      sueldo: { nombre: 'Sueldo y horario cumplidos', icono: 'moneda', base: 'Lo confirmaron {con} personas{papeles} (últimos 12 meses)' },
+      capacita: { nombre: 'Capacita y promueve', icono: 'birrete', base: 'Lo confirmaron {con} personas{papeles} (últimos 24 meses)' },
+    },
+    reglas: {
+      respondeMinimo: 5, respondeProporcion: 0.9,
+      puestosMinimoCerrados: 2, puestosProporcion: 0.5,
+      citasMinimo: 3, citasProporcion: 0.9,
+      minimoPersonas: 2, proporcionAFavor: 0.8,
+    },
+    nuevo: 'Nuevo en Talento',
+    ley: 'Es lo que manda la ley. Todo negocio debe cumplirlo.',
+    derechos: [
+      'Desde su primer día de trabajo, inducción incluida, el negocio debe darle de alta en la planilla electrónica (T-Registro) y entregarle la constancia.',
+      'Su sueldo no puede ser menor que el del aviso, y no le pueden descontar el uniforme ni las herramientas si el aviso no lo dijo.',
+      'Si algo de esto no se cumple, puede denunciarlo ante SUNAFIL, sin costo.',
+    ],
+    metodo: 'Un sello cuenta lo que confirmaron las personas que trabajaron ahí y lo que mide el sistema. Coddvisor no lo certifica ni reemplaza a SUNAFIL.',
+    masVisitas: 'Responder a tiempo le da más visitas: en «Para usted» y en el buscador salen primero los avisos de quien suele responder.',
+  },
+
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
   mensajes: {
     noEstaVez: 'Gracias por postular a {puesto} en {empresa}. Esta vez seguimos con otras personas. Le agradecemos su tiempo y le deseamos éxito.',
@@ -816,6 +944,9 @@ window.TALENTO_DATOS = {
     avisoCerrado: '{empresa} cerró el aviso {puesto}. Gracias por postular. Le mostramos avisos parecidos.',
     meInteresa: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar por aquí.',
     contratado: '{empresa} le eligió para {puesto}. ¡Felicitaciones!',
+    noEstaVezConMotivo: 'Gracias por postular a {puesto} en {empresa}. Esta vez no fue. El motivo: {motivo}. Le mostramos avisos parecidos.',
+    otraOportunidad: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}. Si acepta, entra a su lista de reserva: cuando vuelva a publicar este puesto, le invita.',
+    sinDecision: '{empresa} no llegó a decidir a tiempo sobre {puesto}. Cerramos la postulación para que no siga esperando. Gracias por su paciencia.',
     invitacionBase: 'Nos gustó su perfil. ¿Le interesa postular a este aviso?',
     alertaCanal: 'Ojo: esta conversación quiere pasar a otra aplicación o a un enlace. Hasta conocer el local y a la persona, siga por aquí. Si le piden plata o datos, no siga y repórtelo.',
     alertaEstafa: 'Ojo: un trabajo serio nunca le pide plata para postular o empezar. Si le piden pagar algo, repórtelo.',
