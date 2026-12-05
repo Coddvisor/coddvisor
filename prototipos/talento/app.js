@@ -448,6 +448,46 @@
   function beneficio(clave) { return (CR.beneficios.filter(function (b) { return b.clave === clave; })[0] || { texto: clave }).texto; }
   // Lo que el negocio muestra de sí: lo mismo que ve de la persona. Las partes que siguen suman sus sellos.
   var piezasDeLaFicha = [];
+  // ---------- Los compromisos y los seis Sellos Talento (punto 5) ----------
+  var SE = D.sellos;
+  // Una fila de sellos: solo los ganados, cada uno con su hecho y su base. Nunca lugares vacíos.
+  function filaDeSellos(f, r) {
+    var ganados = f.sellos.filter(function (k) { return r[k].ganado; });
+    if (!ganados.length) return '';
+    return '<div class="fila-sellos"><h4>' + h(f.titulo) + (f.bajada ? ' <span class="nota">' + h(f.bajada) + '</span>' : '') + '</h4><ul class="lista-limpia sellos">' +
+      ganados.map(function (k) { var x = SE.lista[k]; return '<li class="sello">' + icono(x.icono) + '<span><strong>' + h(x.nombre) + '</strong><span class="nota">' + h(r[k].base) + '</span></span></li>'; }).join('') + '</ul>' +
+      (f.clave === 'gente' ? '<p class="nota" style="margin:0">' + h(SE.ley) + ' <button class="boton-texto" type="button" data-accion="sus-derechos">Sus derechos</button></p>' : '') + '</div>';
+  }
+  function fichaSellos(e) {
+    var r = A.sellosDe(e.id), ganados = A.sellosGanados(e.id);
+    var prometidos = SE.compromisos.filter(function (c) { var x = A.compromisoDe(e, c.clave); return x && x.situacion === 'vigente' && !r[c.sello].ganado; });
+    return '<h3>Sellos Talento</h3>' + (ganados.length ? '<p class="nota" style="margin-top:0">Lo cumplió:</p>' + SE.filas.map(function (f) { return filaDeSellos(f, r); }).join('') : '<p><span class="etiqueta">' + h(SE.nuevo) + '</span></p>') +
+      (prometidos.length ? '<p class="nota" style="margin-bottom:var(--espacio-1)">Se comprometió a:</p><ul class="lista-limpia compromisos">' + prometidos.map(function (c) { return '<li>' + icono('check') + '<span>«' + h(c.texto) + '»</span></li>'; }).join('') + '</ul><p class="nota" style="margin-top:0">Si no lo cumple, el compromiso se retira de esta ficha.</p>' : '');
+  }
+  piezasDeLaFicha.push(fichaSellos);
+  // En la tarjeta del aviso: solo los íconos de los sellos ganados y cuántos son.
+  function sellosEnTarjeta(e) {
+    var g = A.sellosGanados(e.id);
+    if (!g.length) return '';
+    var nombres = g.map(function (k) { return SE.lista[k].nombre; }).join(', ');
+    return '<div class="sellos-tarjeta" title="' + h(nombres) + '"><span class="sellos-iconos" aria-hidden="true">' + g.map(function (k) { return icono(SE.lista[k].icono); }).join('') + '</span><span class="nota">' + g.length + (g.length === 1 ? ' Sello Talento' : ' Sellos Talento') + '<span class="oculto-visual">: ' + h(nombres) + '</span></span></div>';
+  }
+  // Lo que ve el dueño: firmar compromisos y su avance privado en cada sello.
+  function bloqueSellosNegocio(e) {
+    var r = A.sellosDe(e.id), n = A.sellosGanados(e.id).length;
+    return '<details class="tarjeta sellos-negocio"><summary><h2 class="titulo-seccion" style="display:inline-flex">' + icono('escudo') + 'Compromisos y sellos</h2><span class="nota"> ' + (n ? 'Tiene ' + n + ' de ' + Object.keys(SE.lista).length + ' sellos' : h(SE.nuevo)) + '</span></summary>' +
+      '<form data-form="compromisos" class="pila-chica"><p class="nota" style="margin:0">Se ven en su ficha desde hoy. Cumplidos con hechos, se vuelven sellos.</p>' +
+      SE.compromisos.map(function (c) {
+        var x = A.compromisoDe(e, c.clave), puede = A.puedeComprometerse(e, c.clave);
+        return x && x.situacion === 'vigente' ? '<p style="margin:0">' + icono('check') + '«' + h(c.texto) + '»</p>'
+          : x && !puede ? '<p class="nota" style="margin:0">«' + h(c.texto) + '»: se retiró el ' + h(fecha(x.retirado)) + '. ' + h(x.motivo || '') + '. Puede volver a firmarlo desde el ' + h(fecha(x.retirado + SE.mesesParaVolverAComprometerse * 30)) + '.</p>'
+          : '<label class="check"><input type="checkbox" name="compromiso" value="' + c.clave + '"> ' + h(c.texto) + '</label>';
+      }).join('') +
+      (SE.compromisos.some(function (c) { return A.puedeComprometerse(e, c.clave); }) ? '<div class="error-campo" data-error hidden></div><div><button class="boton-2" type="submit">Firmar</button></div>' : '') + '</form>' +
+      '<h3>Su avance</h3><p class="nota" style="margin-top:0">Solo usted lo ve.</p><ul class="lista-limpia avance-sellos">' +
+      SE.filas.map(function (f) { return f.sellos.map(function (k) { return '<li>' + icono(SE.lista[k].icono) + '<span><strong>' + h(SE.lista[k].nombre) + '</strong><span class="nota">' + (r[k].ganado ? 'Lo tiene. ' + h(r[k].base) + '.' : h(r[k].avance)) + '</span></span></li>'; }).join(''); }).join('') + '</ul>' +
+      '<div class="caja-aviso info"><span aria-hidden="true">💡</span><p>' + h(SE.masVisitas) + '</p></div></details>';
+  }
   // La ficha de la empresa en el paso de postular: liviana, primero el texto.
   function fichaEmpresa(e, a) {
     var f = e.ficha || {}, dia = f.dia, c = A.cifraDeRespuesta(e.id), n = A.postulacionesDeAviso(a.id).filter(function (p) { return p.etapa !== 'retirada'; }).length;
@@ -499,7 +539,7 @@
       '<h3>' + h(a.titulo) + '</h3>' +
       '<div class="aviso-sueldo">' + pagoResumen(a) + '</div>' +
       '<div class="fila">' + etiquetasTipo(a) + unicos(A.opcionesDe(a).map(function (o) { return o.jornada; })).map(function (j) { return '<span class="etiqueta">' + icono('reloj') + h(j) + '</span>'; }).join('') +
-      (A.conRuc(e) ? '' : insignia(e)) + '</div>' +
+      (A.conRuc(e) ? '' : insignia(e)) + '</div>' + sellosEnTarjeta(e) +
       '<div class="aviso-pie"><span class="nota">Publicado ' + h(cuando(a.publicado)) + '</span>' +
       (etiquetaRapido(c) || (c ? '<span class="respuesta' + (c.porcentaje < 60 ? ' baja' : '') + '">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%</span>' : '')) + '</div></a>' +
       (s.papel === 'empresa' ? '' : '<div class="aviso-acciones">' + botonesDeAviso(a, s) + '</div>') + '</div>';
@@ -2385,7 +2425,7 @@
       '<div class="fila"><button class="boton-3" type="button" data-accion="equipo-publica">Prototipo: el equipo lo revisó</button><button class="boton-texto" type="button" data-accion="retirar-primer-aviso">Retirarlo para corregirlo</button></div></div></div>' : '';
     var html = '<div class="rejilla-2"><div class="cabeza fila entre"><div><h1>' + h(e.nombre) + '</h1>' + insignia(e) + '</div>' +
       (cupo.quedan && A.verificada(e) && !espera ? '<a class="boton" href="#/empresa/publicar">Publicar un aviso</a>' : '') + '</div>';
-    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + cajaEspera + avisoPendientes('empresa') + bloqueCupo(cupo) + bloqueFavoritos(e) + bloqueReserva(e);
+    html += '<aside class="lado fijo pila">' + bloqueVerificacion(e) + cajaEspera + avisoPendientes('empresa') + bloqueCupo(cupo) + bloqueFavoritos(e) + bloqueReserva(e) + bloqueSellosNegocio(e);
     if (esperando.length) {
       var porAviso = esperando[0].avisoId;
       html += '<div class="caja-aviso atencion" role="status"><span aria-hidden="true">⏳</span><p>' + esperando.length + (esperando.length === 1 ? ' persona espera' : ' personas esperan') + ' su respuesta. Si no responde a tiempo, les cerraremos la postulación y bajará su cifra de respuesta. <a href="#/empresa/aviso/' + porAviso + '">Responder ahora</a></p></div>';
@@ -3350,6 +3390,9 @@
       render();
       flotante('Gracias por contarnos. No cuenta en su contra y el negocio no lo ve.');
     },
+    'sus-derechos': function () {
+      dialogo('<h2>Sus derechos</h2><ul>' + SE.derechos.map(function (d) { return '<li>' + h(d) + '</li>'; }).join('') + '</ul><p class="nota">' + h(SE.metodo) + '</p><div class="fila"><button class="boton" type="button" data-accion="cerrar-dialogo">Entendido</button></div>');
+    },
     'reserva-salir': function (el) { var p = A.postulacion(el.getAttribute('data-pid')); A.cambiar(function () { A.salirDeReserva(p); }); render(); flotante('Salió de la lista de reserva. El negocio no ve el motivo.', true); },
     'nota-foco-vista': function () {
       var emp = sesion().empresa;
@@ -4045,6 +4088,13 @@
       cerrarDialogo();
       render();
       flotante('Le enviamos un mensaje amable a ' + A.postulante(p.postulanteId).nombre + ', con el motivo. Su cupo le vuelve.', true);
+    },
+    compromisos: function (f) {
+      var e = sesion().empresa, l = valores(f, 'compromiso');
+      if (!l.length) return error(f, 'Marque al menos un compromiso.');
+      A.cambiar(function () { l.forEach(function (c) { A.firmarCompromiso(e, c); }); });
+      render();
+      flotante('Listo. Su ficha ya dice a qué se comprometió.', true);
     },
     'elegir-hora': function (f) {
       var p = A.postulacion(f.getAttribute('data-pid')), per = A.postulante(p.postulanteId);

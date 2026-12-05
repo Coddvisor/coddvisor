@@ -321,6 +321,26 @@
     };
     e.empresas.forEach(function (n) { if (fichas[n.id]) n.ficha = fichas[n.id]; });
 
+    // Los compromisos que firmó cada negocio y los hechos de antes del prototipo que dan sus sellos.
+    // gente: quienes trabajaron ahí confirman, a favor o en contra; un papel (constancia o boleta) cuenta como una persona.
+    var sellosDeEjemplo = {
+      e1: { compromisos: ['responde', 'planilla', 'cumple'], puestos: { cerrados: 4, con: 3 }, citas: { con: 6, de: 6 },
+        gente: { planilla: { aFavor: 3, enContra: 0, papeles: 2 }, sueldo: { aFavor: 1, enContra: 0, papeles: 0 }, capacita: { aFavor: 0, enContra: 0, papeles: 0 } } },
+      e2: { compromisos: ['responde', 'cumple'], puestos: { cerrados: 6, con: 5 }, citas: { con: 9, de: 10 },
+        gente: { planilla: { aFavor: 1, enContra: 1, papeles: 0 }, sueldo: { aFavor: 4, enContra: 0, papeles: 1 }, capacita: { aFavor: 2, enContra: 0, papeles: 2 } } },
+      e3: { compromisos: ['responde'], puestos: { cerrados: 1, con: 0 }, citas: { con: 1, de: 2 }, gente: {} },
+      e4: { compromisos: ['responde', 'planilla', 'cumple'], puestos: { cerrados: 8, con: 6 }, citas: { con: 14, de: 15 },
+        gente: { planilla: { aFavor: 6, enContra: 1, papeles: 3 }, sueldo: { aFavor: 5, enContra: 1, papeles: 0 }, capacita: { aFavor: 3, enContra: 0, papeles: 1 } } },
+      e5: { compromisos: ['planilla', 'cumple'], puestos: { cerrados: 0, con: 0 }, citas: { con: 0, de: 0 }, gente: {} },
+    };
+    e.empresas.forEach(function (n) {
+      var x = sellosDeEjemplo[n.id];
+      if (!x) return;
+      n.compromisos = {};
+      x.compromisos.forEach(function (c) { n.compromisos[c] = { situacion: 'vigente', firmado: h - 60 }; });
+      n.hechosSellos = { puestos: x.puestos, citas: x.citas, gente: x.gente };
+    });
+
     // Vistas de cada aviso: sirven para las cifras del aviso, que solo muestran los planes pagados.
     e.avisos.forEach(function (a) {
       var ps = e.postulaciones.filter(function (p) { return p.avisoId === a.id; }).length;
@@ -1043,6 +1063,58 @@
     return postulacionesDe(postulanteId).filter(function (p) { return p.id !== menos && aviso(p.avisoId).empresaId === empresaId && p.etapa === 'descartado'; });
   }
 
+  // ---------- Los compromisos y los seis Sellos Talento (punto 5) ----------
+  // Un compromiso es lo que el negocio dice de sí; un sello, lo que mide el sistema o confirma su gente.
+  function compromisoDe(e, clave) { return (e.compromisos || {})[clave] || null; }
+  function puedeComprometerse(e, clave) {
+    var c = compromisoDe(e, clave);
+    return !c || c.situacion === 'retirado' && estado.hoy - c.retirado >= D.sellos.mesesParaVolverAComprometerse * 30;
+  }
+  function firmarCompromiso(e, clave) { e.compromisos = e.compromisos || {}; e.compromisos[clave] = { situacion: 'vigente', firmado: estado.hoy }; }
+  // Si lo rompe, se retira de la ficha y no puede volver a firmarlo por 6 meses. Hoy se mide la deuda de respuesta.
+  function romperCompromisos() {
+    estado.empresas.forEach(function (e) {
+      var c = compromisoDe(e, 'responde');
+      if (!c || c.situacion !== 'vigente') return;
+      var debe = estado.postulaciones.some(function (p) { return p.etapa === 'sin_respuesta' && p.movida >= c.firmado && aviso(p.avisoId).empresaId === e.id; });
+      if (debe) { c.situacion = 'retirado'; c.retirado = estado.hoy; c.motivo = 'Dejó postulaciones sin responder en 10 días'; }
+    });
+  }
+  function relleno(t, v) { return t.replace(/\{(\w+)\}/g, function (m, k) { return v[k] === undefined ? '' : v[k]; }); }
+  // Cada sello: si se ganó, el hecho y su base; si no, el avance que solo ve el dueño.
+  function sellosDe(empresaId) {
+    var e = empresa_(empresaId), R = D.sellos.reglas, L = D.sellos.lista, hs = e.hechosSellos || {}, r = {};
+    var c = cifraDeRespuesta(empresaId);
+    r.responde = c && c.total >= R.respondeMinimo && c.porcentaje >= R.respondeProporcion * 100
+      ? { ganado: true, base: relleno(L.responde.base, { dias: c.dias || 1 }) }
+      : { ganado: false, avance: c ? 'Responde al ' + c.porcentaje + '%: el sello pide 9 de cada 10.' : 'Todavía hay pocas postulaciones para medirlo.' };
+    var pu = hs.puestos || { cerrados: 0, con: 0 };
+    r.puestos = pu.cerrados >= R.puestosMinimoCerrados && pu.con / pu.cerrados >= R.puestosProporcion
+      ? { ganado: true, base: relleno(L.puestos.base, { con: pu.con, de: pu.cerrados }) }
+      : { ganado: false, avance: pu.cerrados < R.puestosMinimoCerrados ? 'Lleva ' + pu.cerrados + ' de ' + R.puestosMinimoCerrados + ' avisos cerrados para medirlo.' : pu.con + ' de ' + pu.cerrados + ' avisos terminaron en contratación: el sello pide la mitad.' };
+    // Las citas de antes más las del prototipo: cuenta cuando recibió a la persona y cuando canceló tarde.
+    var ci = { con: (hs.citas || {}).con || 0, de: (hs.citas || {}).de || 0 };
+    estado.postulaciones.forEach(function (p) {
+      if (!p.entrevista || aviso(p.avisoId).empresaId !== empresaId) return;
+      if (p.entrevista.situacion === 'llego') { ci.con += 1; ci.de += 1; }
+      if (p.entrevista.situacion === 'cancelada_tarde_negocio') ci.de += 1;
+    });
+    r.citas = ci.de >= R.citasMinimo && ci.con / ci.de >= R.citasProporcion
+      ? { ganado: true, base: relleno(L.citas.base, ci) }
+      : { ganado: false, avance: ci.de < R.citasMinimo ? 'Lleva ' + ci.de + ' de ' + R.citasMinimo + ' citas para medirlo.' : 'Recibió a la hora a ' + ci.con + ' de ' + ci.de + ': el sello pide 9 de cada 10.' };
+    ['planilla', 'sueldo', 'capacita'].forEach(function (k) {
+      var x = (hs.gente || {})[k] || { aFavor: 0, enContra: 0, papeles: 0 }, de = x.aFavor + x.enContra;
+      r[k] = x.aFavor >= R.minimoPersonas && x.aFavor / de >= R.proporcionAFavor && !x.sinResolver
+        ? { ganado: true, base: relleno(L[k].base, { con: x.aFavor, papeles: x.papeles ? ', ' + x.papeles + ' con su constancia o su boleta' : '' }) }
+        : { ganado: false, avance: x.aFavor < R.minimoPersonas ? 'Van ' + x.aFavor + ' de ' + R.minimoPersonas + ' personas.' : 'Van ' + x.aFavor + ' a favor de ' + de + ': el sello pide 4 de cada 5.' };
+    });
+    return r;
+  }
+  function sellosGanados(empresaId) {
+    var r = sellosDe(empresaId);
+    return D.sellos.filas.reduce(function (l, f) { return l.concat(f.sellos.filter(function (k) { return r[k].ganado; })); }, []);
+  }
+
   // ---------- La cita (talento-postular-con-criterio-y-sellos.md, punto 4) ----------
   // El negocio ofrece un día, un rango y cada cuántos minutos; la persona elige la hora.
   // Las horas se cuentan en minutos desde el día 0, con «ahora» a la hora fija del reloj del prototipo.
@@ -1180,6 +1252,7 @@
       }
     });
     aplicarReglasDeValoracion();
+    romperCompromisos();
     vencerDescartes();
     estado.postulaciones.forEach(function (p) {
       // Tras ♥, el negocio tiene unos días para citar, contratar o decidir. Al vencer, se cierra con un mensaje amable.
@@ -1472,6 +1545,7 @@
     gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
     responderReserva: responderReserva, salirDeReserva: salirDeReserva, reservaDe: reservaDe, invitarReserva: invitarReserva, pausasDe: pausasDe, tengoRequisito: tengoRequisito,
     loQueFrena: loQueFrena, huboTratoReal: huboTratoReal, descarteAnticipadoDe: descarteAnticipadoDe, descartesDelAnio: descartesDelAnio, descartarAnticipado: descartarAnticipado,
+    compromisoDe: compromisoDe, puedeComprometerse: puedeComprometerse, firmarCompromiso: firmarCompromiso, sellosDe: sellosDe, sellosGanados: sellosGanados,
     horariosDe: horariosDe, horariosLibres: horariosLibres, horasSinCosto: horasSinCosto, horasParaLaCita: horasParaLaCita, emergenciasUsadas: emergenciasUsadas, proponerCita: proponerCita, necesitaConfirmarCelular: necesitaConfirmarCelular, elegirHora: elegirHora, confirmarCita: confirmarCita, cancelarCita: cancelarCita, citaYaPaso: citaYaPaso, marcarLlegada: marcarLlegada, plantonesDe: plantonesDe, marcarNoLlego: marcarNoLlego, vioReglaPlanton: vioReglaPlanton, disputarPlanton: disputarPlanton, noMeSentiSegura: noMeSentiSegura, asistenciaDe: asistenciaDe, diaDeFecha: diaDeFecha,
     historialEnEmpresa: historialEnEmpresa, desdeQueInteresa: desdeQueInteresa, huboEntrevista: huboEntrevista, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,

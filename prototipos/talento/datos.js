@@ -882,6 +882,44 @@ window.TALENTO_DATOS = {
     },
   },
 
+  // Los compromisos y los seis Sellos Talento (talento-postular-con-criterio-y-sellos.md, punto 5).
+  // Solo se dibujan los sellos ganados: nunca «no cumple» ni «0 de 6».
+  sellos: {
+    compromisos: [
+      { clave: 'responde', texto: 'Respondo a cada postulante en 10 días', sello: 'responde' },
+      { clave: 'planilla', texto: 'Doy de alta en planilla desde el primer día, inducción incluida', sello: 'planilla' },
+      { clave: 'cumple', texto: 'Pago y cumplo el horario que dice el aviso', sello: 'sueldo' },
+    ],
+    mesesParaVolverAComprometerse: 6,
+    filas: [
+      { clave: 'responsable', titulo: 'Empresa responsable', sellos: ['responde', 'puestos', 'citas'] },
+      { clave: 'gente', titulo: 'Cumple con su gente', bajada: 'Lo dice su gente', sellos: ['planilla', 'sueldo', 'capacita'] },
+    ],
+    lista: {
+      responde: { nombre: 'Responde a tiempo', icono: 'rayo', base: 'Suele responder en {dias} días' },
+      puestos: { nombre: 'Puestos reales', icono: 'maletin', base: '{con} de {de} avisos cerrados terminaron en una contratación (12 meses)' },
+      citas: { nombre: 'Cumple sus citas', icono: 'calendario', base: 'Recibió a la hora a {con} de {de} personas citadas' },
+      planilla: { nombre: 'Planilla desde el inicio', icono: 'documento', base: 'Lo confirmaron {con} personas{papeles} (últimos 12 meses)' },
+      sueldo: { nombre: 'Sueldo y horario cumplidos', icono: 'moneda', base: 'Lo confirmaron {con} personas{papeles} (últimos 12 meses)' },
+      capacita: { nombre: 'Capacita y promueve', icono: 'birrete', base: 'Lo confirmaron {con} personas{papeles} (últimos 24 meses)' },
+    },
+    reglas: {
+      respondeMinimo: 5, respondeProporcion: 0.9,
+      puestosMinimoCerrados: 2, puestosProporcion: 0.5,
+      citasMinimo: 3, citasProporcion: 0.9,
+      minimoPersonas: 2, proporcionAFavor: 0.8,
+    },
+    nuevo: 'Nuevo en Talento',
+    ley: 'Es lo que manda la ley. Todo negocio debe cumplirlo.',
+    derechos: [
+      'Desde su primer día de trabajo, inducción incluida, el negocio debe darle de alta en la planilla electrónica (T-Registro) y entregarle la constancia.',
+      'Su sueldo no puede ser menor que el del aviso, y no le pueden descontar el uniforme ni las herramientas si el aviso no lo dijo.',
+      'Si algo de esto no se cumple, puede denunciarlo ante SUNAFIL, sin costo.',
+    ],
+    metodo: 'Un sello cuenta lo que confirmaron las personas que trabajaron ahí y lo que mide el sistema. Coddvisor no lo certifica ni reemplaza a SUNAFIL.',
+    masVisitas: 'Responder a tiempo le da más visitas: en «Para usted» y en el buscador salen primero los avisos de quien suele responder.',
+  },
+
   // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
   mensajes: {
     noEstaVez: 'Gracias por postular a {puesto} en {empresa}. Esta vez seguimos con otras personas. Le agradecemos su tiempo y le deseamos éxito.',

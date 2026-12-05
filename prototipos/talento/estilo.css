@@ -658,3 +658,15 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .cita .chips { gap: var(--espacio-2); }
 fieldset.campo { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
 fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
+
+/* ---------- Los compromisos y los Sellos Talento (punto 5) ---------- */
+.fila-sellos { margin-bottom: var(--espacio-3); }
+.fila-sellos h4 { margin: 0 0 var(--espacio-2); font-size: var(--tamano-texto); }
+.sellos, .compromisos, .avance-sellos { display: grid; gap: var(--espacio-2); }
+.sellos .sello, .compromisos li, .avance-sellos li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
+.sellos .sello > span, .avance-sellos li > span { display: grid; }
+.sellos .sello .icono { flex-shrink: 0; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--ambar); color: var(--cobalto); }
+.sellos-tarjeta { display: flex; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-2); }
+.sellos-iconos { display: inline-flex; }
+.sellos-iconos .icono { width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--ambar); color: var(--cobalto); margin-right: -4px; box-shadow: 0 0 0 2px var(--tarjeta); }
+.sellos-iconos + .nota { margin-left: 6px; }
