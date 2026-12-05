@@ -670,3 +670,10 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
 .sellos-iconos { display: inline-flex; }
 .sellos-iconos .icono { width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--ambar); color: var(--cobalto); margin-right: -4px; box-shadow: 0 0 0 2px var(--tarjeta); }
 .sellos-iconos + .nota { margin-left: 6px; }
+
+/* ---------- Para usted, habilidades confirmadas y Mi gente (parte 5) ---------- */
+.con-razon { display: grid; gap: var(--espacio-1); align-content: start; }
+.razon { margin: 0; font-size: var(--tamano-chico); color: var(--texto-2); display: flex; gap: var(--espacio-1); align-items: flex-start; }
+.razon .icono { flex-shrink: 0; margin-top: 3px; }
+.confirmaciones { display: grid; gap: var(--espacio-3); margin: var(--espacio-3) 0; }
+.confirmacion { padding-left: var(--espacio-3); border-left: 3px solid var(--ambar); }

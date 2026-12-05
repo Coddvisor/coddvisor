@@ -333,6 +333,19 @@
         gente: { planilla: { aFavor: 6, enContra: 1, papeles: 3 }, sueldo: { aFavor: 5, enContra: 1, papeles: 0 }, capacita: { aFavor: 3, enContra: 0, papeles: 1 } } },
       e5: { compromisos: ['planilla', 'cumple'], puestos: { cerrados: 0, con: 0 }, citas: { con: 0, de: 0 }, gente: {} },
     };
+    // Lo que confirmaron de Carlos: el minimarket donde trabajó la campaña y un compañero de antes.
+    var carlos = e.postulantes.filter(function (x) { return x.id === 'p-demo'; })[0];
+    carlos.confirmaciones = [
+      { id: 'cf1', tipo: 'negocio', empresaId: 'e4', habilidades: ['yape', 'vuelto'], fecha: h - 6 },
+      { id: 'cf2', tipo: 'companero', nombre: 'Luis Ramos', lugar: 'Panadería San Juan, en Comas', desde: '2023', hasta: '2025', situacion: 'confirmada', fecha: h - 30 },
+    ];
+    // Mi gente: Rosa guarda a quienes la ayudaron la Navidad pasada; Francisco le ofreció a Carlos entrar al cerrar la campaña.
+    e.miGente = [
+      { id: 'mg1', empresaId: 'e1', postulanteId: 'p-ana', oficio: 'panaderia', situacion: 'aceptada', desde: h - 300, hasta: h + 65 },
+      { id: 'mg2', empresaId: 'e1', postulanteId: 'p-jorge', oficio: 'panaderia', situacion: 'aceptada', desde: h - 300, hasta: h + 65 },
+      { id: 'mg3', empresaId: 'e4', postulanteId: 'p-demo', oficio: 'almacen', situacion: 'ofrecida', desde: h - 6, hasta: null, postulacionId: 'q11' },
+    ];
+    e.llamados = [];
     e.empresas.forEach(function (n) {
       var x = sellosDeEjemplo[n.id];
       if (!x) return;
@@ -1115,6 +1128,89 @@
     return D.sellos.filas.reduce(function (l, f) { return l.concat(f.sellos.filter(function (k) { return r[k].ganado; })); }, []);
   }
 
+  // ---------- «Para usted» y el buscador: reglas fijas y explicables (punto 9) ----------
+  // Ordenan avisos, nunca personas, y cada aviso dice por qué sale. Ningún pago cambia el orden.
+  function respondeATiempo(empresaId) { return sellosDe(empresaId).responde.ganado; }
+  function dejaSinRespuesta(empresaId) {
+    var desde = estado.hoy - C.orden.diasDeuda;
+    return estado.postulaciones.some(function (p) { return p.etapa === 'sin_respuesta' && p.movida > desde && aviso(p.avisoId).empresaId === empresaId; });
+  }
+  function porQueSale(a, per) {
+    var O = C.orden, pts = 0, razones = [], primero = null, l = a.lugar || {};
+    if (per.oficios.indexOf(a.oficio) !== -1) { pts += O.puntos.oficio; razones.push(O.razones.oficio); }
+    if ([per.distrito].concat(per.distritosPosibles || []).indexOf(l.distrito || a.distrito) !== -1) { pts += O.puntos.cerca; razones.push(O.razones.cerca); }
+    var jornadas = opcionesDe(a).map(function (o) { return o.jornada; });
+    if ((per.jornadaBusca || []).some(function (j) { return jornadas.indexOf(j) !== -1; })) { pts += O.puntos.horario; razones.push(O.razones.horario); }
+    if (avisoQueEspera(a)) { pts += O.puntos.espera; razones.push(O.razones.espera); }
+    if (respondeATiempo(a.empresaId)) { var c = cifraDeRespuesta(a.empresaId); pts += O.puntos.responde; primero = relleno(O.primero, { dias: c.dias + (c.dias === 1 ? ' día' : ' días') }); }
+    if (dejaSinRespuesta(a.empresaId)) pts += O.puntos.deuda;
+    return { puntos: pts, razones: razones, primero: primero };
+  }
+  // El buscador: el registro tributario activo, que suela responder y la última renovación, en ese orden.
+  function ordenDelBuscador(lista) {
+    var memo = {};
+    function datos(a) {
+      if (!memo[a.empresaId]) memo[a.empresaId] = { ruc: conRuc(empresa_(a.empresaId)) ? 1 : 0, responde: respondeATiempo(a.empresaId) ? 1 : 0, deuda: dejaSinRespuesta(a.empresaId) ? 1 : 0 };
+      return memo[a.empresaId];
+    }
+    return lista.slice().sort(function (x, y) {
+      var dx = datos(x), dy = datos(y);
+      return dy.ruc - dx.ruc || dy.responde - dx.responde || dx.deuda - dy.deuda || y.publicado - x.publicado;
+    });
+  }
+
+  // ---------- Habilidades confirmadas (punto 7) ----------
+  // Las confirma solo quien la vio trabajar: un negocio que la contrató por Talento, hasta 3 por vez.
+  // Un compañero confirma el hecho, no el nivel: «Trabajamos juntos en tal lugar».
+  function confirmacionesDe(per) { return per.confirmaciones || []; }
+  function puedeConfirmar(p) { return p.etapa === 'contratado' && !confirmacionesDe(postulante(p.postulanteId)).some(function (c) { return c.tipo === 'negocio' && c.empresaId === aviso(p.avisoId).empresaId; }); }
+  function confirmarHabilidades(p, habilidades) {
+    var per = postulante(p.postulanteId);
+    per.confirmaciones = confirmacionesDe(per).concat([{ id: nuevoId('cf'), tipo: 'negocio', empresaId: aviso(p.avisoId).empresaId, habilidades: habilidades.slice(0, D.criterio.confirmaciones.maxHabilidades), fecha: estado.hoy }]);
+  }
+  function companerosDe(per) { return confirmacionesDe(per).filter(function (c) { return c.tipo === 'companero'; }); }
+  function pedirCompanero(per, datos) {
+    if (companerosDe(per).length >= D.criterio.confirmaciones.maxCompaneros) return { error: 'tope' };
+    var c = { id: nuevoId('cf'), tipo: 'companero', nombre: datos.nombre, lugar: datos.lugar, desde: datos.desde, hasta: datos.hasta, situacion: 'pedida', fecha: estado.hoy };
+    per.confirmaciones = confirmacionesDe(per).concat([c]);
+    return { ok: true, confirmacion: c };
+  }
+  // En el prototipo, el compañero confirma desde aquí. En el sistema, desde su propia cuenta con historia.
+  function confirmaCompanero(per, id) { confirmacionesDe(per).forEach(function (c) { if (c.id === id) { c.situacion = 'confirmada'; c.fecha = estado.hoy; } }); }
+  // Se borra si cualquiera de los dos pide que lo olviden.
+  function olvidarConfirmacion(per, id) { per.confirmaciones = confirmacionesDe(per).filter(function (c) { return c.id !== id; }); }
+
+  // ---------- Mi gente de temporada (punto 3) ----------
+  function miGenteDe(empresaId) { return (estado.miGente || []).filter(function (g) { return g.empresaId === empresaId && ['ofrecida', 'aceptada'].indexOf(g.situacion) !== -1; }); }
+  function miGenteDePersona(postulanteId) { return (estado.miGente || []).filter(function (g) { return g.postulanteId === postulanteId && ['ofrecida', 'aceptada'].indexOf(g.situacion) !== -1; }); }
+  function enMiGente(empresaId, postulanteId) { return miGenteDe(empresaId).filter(function (g) { return g.postulanteId === postulanteId; })[0] || null; }
+  function ofrecerMiGente(p) {
+    var a = aviso(p.avisoId);
+    (estado.miGente = estado.miGente || []).push({ id: nuevoId('mg'), empresaId: a.empresaId, postulanteId: p.postulanteId, oficio: a.oficio, situacion: 'ofrecida', desde: estado.hoy, hasta: null, postulacionId: p.id });
+  }
+  function responderMiGente(id, acepta) {
+    (estado.miGente || []).forEach(function (g) {
+      if (g.id !== id) return;
+      g.situacion = acepta ? 'aceptada' : 'declinada';
+      if (acepta) g.hasta = estado.hoy + D.criterio.miGente.meses * 30;
+    });
+  }
+  function renovarMiGente(id) { (estado.miGente || []).forEach(function (g) { if (g.id === id) g.hasta = estado.hoy + D.criterio.miGente.meses * 30; }); }
+  function salirDeMiGente(id) { (estado.miGente || []).forEach(function (g) { if (g.id === id) g.situacion = 'salio'; }); }
+  function vencerMiGente() { (estado.miGente || []).forEach(function (g) { if (g.situacion === 'aceptada' && g.hasta <= estado.hoy) g.situacion = 'vencida'; }); }
+  // «Llamar a mi gente»: una invitación sin publicar, sin gastar publicación ni cupo.
+  function llamarMiGente(empresaId, oficioClave, cuando, mensaje) {
+    var gente = miGenteDe(empresaId).filter(function (g) { return g.situacion === 'aceptada' && g.oficio === oficioClave; });
+    if (!gente.length) return { error: 'nadie' };
+    var l = { id: nuevoId('ll'), empresaId: empresaId, oficio: oficioClave, cuando: cuando, mensaje: mensaje, fecha: estado.hoy, respuestas: {} };
+    gente.forEach(function (g) { l.respuestas[g.postulanteId] = 'espera'; });
+    (estado.llamados = estado.llamados || []).push(l);
+    return { ok: true, llamado: l };
+  }
+  function llamadosDe(empresaId) { return (estado.llamados || []).filter(function (l) { return l.empresaId === empresaId; }); }
+  function llamadosParaPersona(postulanteId) { return (estado.llamados || []).filter(function (l) { return l.respuestas[postulanteId] !== undefined; }); }
+  function responderLlamado(id, postulanteId, respuesta) { (estado.llamados || []).forEach(function (l) { if (l.id === id) l.respuestas[postulanteId] = respuesta; }); }
+
   // ---------- La cita (talento-postular-con-criterio-y-sellos.md, punto 4) ----------
   // El negocio ofrece un día, un rango y cada cuántos minutos; la persona elige la hora.
   // Las horas se cuentan en minutos desde el día 0, con «ahora» a la hora fija del reloj del prototipo.
@@ -1253,6 +1349,7 @@
     });
     aplicarReglasDeValoracion();
     romperCompromisos();
+    vencerMiGente();
     vencerDescartes();
     estado.postulaciones.forEach(function (p) {
       // Tras ♥, el negocio tiene unos días para citar, contratar o decidir. Al vencer, se cierra con un mensaje amable.
@@ -1545,6 +1642,9 @@
     gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
     responderReserva: responderReserva, salirDeReserva: salirDeReserva, reservaDe: reservaDe, invitarReserva: invitarReserva, pausasDe: pausasDe, tengoRequisito: tengoRequisito,
     loQueFrena: loQueFrena, huboTratoReal: huboTratoReal, descarteAnticipadoDe: descarteAnticipadoDe, descartesDelAnio: descartesDelAnio, descartarAnticipado: descartarAnticipado,
+    porQueSale: porQueSale, ordenDelBuscador: ordenDelBuscador, respondeATiempo: respondeATiempo,
+    confirmacionesDe: confirmacionesDe, puedeConfirmar: puedeConfirmar, confirmarHabilidades: confirmarHabilidades, companerosDe: companerosDe, pedirCompanero: pedirCompanero, confirmaCompanero: confirmaCompanero, olvidarConfirmacion: olvidarConfirmacion,
+    miGenteDe: miGenteDe, miGenteDePersona: miGenteDePersona, enMiGente: enMiGente, ofrecerMiGente: ofrecerMiGente, responderMiGente: responderMiGente, renovarMiGente: renovarMiGente, salirDeMiGente: salirDeMiGente, llamarMiGente: llamarMiGente, llamadosDe: llamadosDe, llamadosParaPersona: llamadosParaPersona, responderLlamado: responderLlamado,
     compromisoDe: compromisoDe, puedeComprometerse: puedeComprometerse, firmarCompromiso: firmarCompromiso, sellosDe: sellosDe, sellosGanados: sellosGanados,
     horariosDe: horariosDe, horariosLibres: horariosLibres, horasSinCosto: horasSinCosto, horasParaLaCita: horasParaLaCita, emergenciasUsadas: emergenciasUsadas, proponerCita: proponerCita, necesitaConfirmarCelular: necesitaConfirmarCelular, elegirHora: elegirHora, confirmarCita: confirmarCita, cancelarCita: cancelarCita, citaYaPaso: citaYaPaso, marcarLlegada: marcarLlegada, plantonesDe: plantonesDe, marcarNoLlego: marcarNoLlego, vioReglaPlanton: vioReglaPlanton, disputarPlanton: disputarPlanton, noMeSentiSegura: noMeSentiSegura, asistenciaDe: asistenciaDe, diaDeFecha: diaDeFecha,
     historialEnEmpresa: historialEnEmpresa, desdeQueInteresa: desdeQueInteresa, huboEntrevista: huboEntrevista, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,

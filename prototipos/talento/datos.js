@@ -867,6 +867,23 @@ window.TALENTO_DATOS = {
         { clave: 'conducta', texto: 'Otro problema de conducta en la entrevista o el trabajo' },
       ],
     },
+    // «Para usted» y el buscador: reglas fijas y explicables que ordenan avisos, nunca personas (punto 9).
+    // Ningún pago cambia el orden.
+    orden: {
+      puntos: { oficio: 4, cerca: 3, horario: 2, espera: 2, responde: 2, deuda: -2 },
+      razones: { oficio: 'es de su oficio', cerca: 'cerca de usted', horario: 'su horario', espera: 'este negocio todavía le espera' },
+      primero: 'Sale primero porque este negocio suele responder en {dias}.',
+      diasDeuda: 30,           // quien dejó cerrar postulaciones sin respuesta en estos días baja
+      cuantosParaUsted: 4,
+    },
+    // Las habilidades las confirma solo quien vio trabajar a la persona (punto 7).
+    confirmaciones: {
+      maxHabilidades: 3,       // por confirmación de un negocio
+      maxCompaneros: 3,        // compañeros que confirman el hecho, no el nivel
+      mesesNuevoEnTalento: 6,  // si el negocio tiene menos, la confirmación dice «en Talento desde…»
+    },
+    // Mi gente de temporada: la persona acepta y el negocio la llama sin publicar (punto 3).
+    miGente: { meses: 12, diasParaRenovar: 30 },
     // La cita: el negocio ofrece horarios y la persona elige uno (talento-postular-con-criterio-y-sellos.md, punto 4).
     cita: {
       cadaMinutos: [15, 20, 30, 60],
