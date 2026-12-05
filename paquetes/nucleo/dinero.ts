@@ -143,12 +143,22 @@ export function dineroDesdeBase(
   return construir(moneda, aE4(signo, enteros, fraccion.slice(0, ESCALA_DE_LA_BASE)));
 }
 
-/** El único texto exacto de un monto: el del sobre y el de una columna nucleo.importe. */
-export function dineroATexto(d: Dinero): string {
-  const { e4 } = leer(d);
+// Trabajan sobre el entero ya leído: quien llama lee el Dinero una sola vez y
+// usa lo mismo que revisó.
+
+function textoDeE4(e4: bigint): string {
   const negativo = e4 < BigInt(0);
   const cifras = (negativo ? -e4 : e4).toString().padStart(ESCALA_DE_LA_BASE + 1, "0");
   return `${negativo ? SIGNO_MENOS : ""}${cifras.slice(0, -ESCALA_DE_LA_BASE)}.${cifras.slice(-ESCALA_DE_LA_BASE)}`;
+}
+
+function decimalesDeTexto(texto: string): Decimales {
+  return texto.slice(-ESCALA_DE_LA_BASE).replace(/0+$/, "").length as Decimales;
+}
+
+/** El único texto exacto de un monto: el del sobre y el de una columna nucleo.importe. */
+export function dineroATexto(d: Dinero): string {
+  return textoDeE4(leer(d).e4);
 }
 
 /**
@@ -160,17 +170,17 @@ export function dineroEnSuMoneda(
   moneda: Moneda,
 ): Result<string, "monedas_distintas" | "fraccion_no_representable"> {
   const { codigo, decimales } = exigirMoneda(moneda);
-  if (leer(d).moneda !== codigo) return err("monedas_distintas");
-  if (decimalesUsados(d) > decimales) return err("fraccion_no_representable");
-  const texto = dineroATexto(d);
+  const { moneda: suya, e4 } = leer(d);
+  if (suya !== codigo) return err("monedas_distintas");
+  const texto = textoDeE4(e4);
+  if (decimalesDeTexto(texto) > decimales) return err("fraccion_no_representable");
   const sobran = ESCALA_DE_LA_BASE - decimales + (decimales === 0 ? 1 : 0); // sin decimales tampoco va el punto
   return ok(texto.slice(0, texto.length - sobran));
 }
 
 /** Cuántos decimales usa de verdad: 7.5000 usa uno; 7.4750 usa tres. */
 export function decimalesUsados(d: Dinero): Decimales {
-  const fraccion = dineroATexto(d).slice(-ESCALA_DE_LA_BASE).replace(/0+$/, "");
-  return fraccion.length as Decimales;
+  return decimalesDeTexto(dineroATexto(d));
 }
 
 function operar(

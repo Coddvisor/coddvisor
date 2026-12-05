@@ -105,3 +105,29 @@ describe("adversaria: la Moneda se revisa y se vuelve a leer", () => {
     if (r.ok) assert.strictEqual(r.value, "7.50", `con 7 decimales mostró «${r.value}»`);
   });
 });
+
+describe("adversaria: dineroEnSuMoneda lee el Dinero una sola vez", () => {
+  it("un monto que cambia entre lecturas no se corta en silencio a los decimales de la moneda", () => {
+    // Una copia con la forma de un Dinero cuyo entero cambia en la tercera lectura:
+    // 7.5000 al revisar, 7.5001 al escribir el texto.
+    const original = d("7.5000");
+    let n = 0;
+    const cambiante = Object.defineProperty({ moneda: "PEN" }, "e4", {
+      enumerable: true,
+      get: () => {
+        n += 1;
+        return n <= 2 ? e4(original) : e4(original) + 1n;
+      },
+    }) as unknown as Dinero;
+    let r: Result<string, unknown>;
+    try {
+      r = dineroEnSuMoneda(cambiante, PEN);
+    } catch {
+      return; // lanzar también sirve
+    }
+    // Lo que se revisó es lo que se muestra: «7.50» del monto revisado, nunca el
+    // 7.5001 cortado a «7.50» después de dar por bueno otro monto.
+    assert.strictEqual(n, 1, `leyó el monto ${String(n)} veces`);
+    assert.deepStrictEqual(r, { ok: true, value: "7.50" });
+  });
+});
