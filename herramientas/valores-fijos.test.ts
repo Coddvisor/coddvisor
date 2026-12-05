@@ -9,7 +9,7 @@
 // Cada caso se escribe como un archivo en una carpeta temporal, con un biome.json
 // que carga solo los complementos, y Biome los revisa todos de una vez.
 
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -162,6 +162,43 @@ afterAll(() => {
 });
 
 const codigosDe = (caso: Caso) => avisos.get(carpetaDe(todos.indexOf(caso))) ?? [];
+
+/**
+ * Los nombres que Biome 2 lee como configuración. Uno anidado con «root: false»
+ * puede apagar el linter o las reglas en su carpeta, y biome ci pasa sin aviso.
+ */
+function esConfiguracionDeBiome(archivo: string): boolean {
+  return /(^|\/)\.?biome\.jsonc?$/.test(archivo);
+}
+
+describe("RNF-CFG-01: nadie apaga la guardia en una carpeta", () => {
+  it("el único biome.json del monorepo es el de la raíz", () => {
+    const archivos = execFileSync(
+      "git",
+      ["ls-files", "--cached", "--others", "--exclude-standard"],
+      { cwd: RAIZ, encoding: "utf8" },
+    )
+      .split("\n")
+      .filter((a) => esConfiguracionDeBiome(a) && !a.startsWith("sistema/"));
+    // Si un día hace falta uno anidado, se cambia esta prueba a la vista.
+    expect(archivos).toEqual(["biome.json"]);
+  });
+
+  it("reconoce cada nombre que Biome lee, también los ocultos", () => {
+    for (const a of [
+      "biome.json",
+      "paquetes/x/biome.json",
+      "paquetes/x/biome.jsonc",
+      "paquetes/x/.biome.json",
+      "paquetes/x/.biome.jsonc",
+    ]) {
+      expect(esConfiguracionDeBiome(a), a).toBe(true);
+    }
+    for (const a of ["paquetes/x/mi-biome.json", "paquetes/x/biome.json.bak"]) {
+      expect(esConfiguracionDeBiome(a), a).toBe(false);
+    }
+  });
+});
 
 describe("RNF-CFG-01: la guardia de valores fijos", () => {
   it("biome.json carga cada complemento de su carpeta, y nada más", () => {
