@@ -141,7 +141,10 @@ Ola: 1
 
 **La regla.** Al ingresar mercadería se pide el costo: por unidad, o el total
 del lote, que el sistema reparte. Un costo se puede completar o corregir
-después, y queda registrado.
+después, y queda registrado. (Cambio del 5-dic-2026: antes, el caso del
+reparto ponía la diezmilésima de más al final, 33.3333 + 33.3333 + 33.3334.
+Ahora sigue la misma convención que `repartir` del núcleo: entre partes
+iguales, el resto va a la primera.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -149,8 +152,8 @@ después, y queda registrado.
 
 - Dado un lote de 30 polos por S/ 450, cuando se ingresa el total, entonces cada
   polo queda con un costo de S/ 15.0000.
-- Dado un lote de S/ 100 entre 3 prendas, entonces el reparto da 33.3333 +
-  33.3333 + 33.3334, que suma exactamente 100 (RNF-INT-03).
+- Dado un lote de S/ 100 entre 3 prendas, entonces el reparto da 33.3334 +
+  33.3333 + 33.3333, que suma exactamente 100 (RNF-INT-03).
 - Dado un costo corregido, entonces queda registrado quién lo corrigió, cuándo y
   por qué. La ganancia por prenda usa el costo corregido y muestra el cambio.
 
