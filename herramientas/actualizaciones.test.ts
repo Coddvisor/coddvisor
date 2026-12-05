@@ -40,6 +40,20 @@ function entradas(): Entrada[] {
     });
 }
 
+/**
+ * Los grupos de paquetes del monorepo (pnpm-workspace.yaml), como «/paquetes/».
+ * Un paquete del monorepo no escribe versiones: las pide al catálogo con
+ * «catalog:», que vive en la raíz. Por eso la entrada de la raíz lo cubre.
+ */
+function gruposDelMonorepo(): string[] {
+  return [...leer("pnpm-workspace.yaml").matchAll(/^\s*-\s*["']?([\w./-]+)\/\*["']?\s*$/gm)].map(
+    (m) => `/${m[1]}/`,
+  );
+}
+
+const esDelMonorepo = (carpeta: string): boolean =>
+  gruposDelMonorepo().some((g) => carpeta.startsWith(g) && !carpeta.slice(g.length).includes("/"));
+
 /** Las carpetas con package.json que guarda el repositorio, como las escribe Dependabot. */
 function carpetasConPaquetes(): string[] {
   const archivos = execFileSync("git", ["ls-files", "*package.json"], {
@@ -66,7 +80,31 @@ describe("qué se actualiza", () => {
       const fuera = Object.keys(FUERA).some(
         (f) => carpeta === `/${f}` || carpeta.startsWith(`/${f}/`),
       );
-      expect(cubiertas.has(carpeta), carpeta).toBe(!fuera);
+      const cubierta = cubiertas.has(carpeta) || (esDelMonorepo(carpeta) && cubiertas.has("/"));
+      expect(cubierta, carpeta).toBe(!fuera);
+    }
+  });
+
+  it("un paquete del monorepo pide cada versión al catálogo, y así lo cubre la raíz", () => {
+    const delMonorepo = carpetasConPaquetes().filter(esDelMonorepo);
+    for (const carpeta of delMonorepo) {
+      const paquete = JSON.parse(leer(`${carpeta.slice(1)}/package.json`)) as Record<
+        string,
+        Record<string, string> | undefined
+      >;
+      for (const campo of [
+        "dependencies",
+        "devDependencies",
+        "peerDependencies",
+        "optionalDependencies",
+      ]) {
+        for (const [nombre, version] of Object.entries(paquete[campo] ?? {})) {
+          expect(
+            version === "catalog:" || version.startsWith("workspace:"),
+            `${carpeta}: ${nombre} pide «${version}»`,
+          ).toBe(true);
+        }
+      }
     }
   });
 
