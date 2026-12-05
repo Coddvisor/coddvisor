@@ -349,6 +349,12 @@ describe("RNF-INT-03: los repartos cuadran al céntimo", () => {
   it("un peso que no es un entero exacto lanza: es un error de quien programa", () => {
     assert.throws(() => repartir(d("10.0000"), [1 as unknown as bigint], DOS), TypeError);
   });
+  it("un arreglo de pesos con huecos lanza con su motivo, no a mitad del reparto", () => {
+    // biome-ignore lint/suspicious/noSparseArray: el hueco es justamente lo que se prueba.
+    const conHueco = [1n, , 1n] as unknown as bigint[];
+    assert.throws(() => repartir(d("0.0100"), conHueco, DOS), TypeError, /enteros exactos/);
+    assert.throws(() => repartir(d("0.0200"), conHueco, DOS), TypeError, /enteros exactos/);
+  });
   it("en diez mil casos, las partes suman el total y ninguna se aleja un céntimo de lo justo", () => {
     const r = azar(20261205);
     for (let i = 0; i < 10_000; i++) {

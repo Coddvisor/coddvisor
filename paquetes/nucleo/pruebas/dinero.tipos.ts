@@ -20,6 +20,8 @@ export const forjado2: Dinero = { moneda: "PEN", e4: 750n };
 export const copia: Dinero = { ...a };
 // @ts-expect-error no se multiplica
 export const doble = a * 2n;
+// @ts-expect-error no se suma con +
+export const suma = a + a;
 // @ts-expect-error no se resta
 export const resta = a - a;
 // @ts-expect-error no es un bigint

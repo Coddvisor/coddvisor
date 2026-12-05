@@ -12,9 +12,11 @@ import { err, ok, type Result } from "./result.ts";
  * sin decimales y con tres). Con la escala de la base, leer un monto no depende de
  * ningún catálogo, y un cambio del catálogo no cambia lo que vale un hecho guardado.
  *
- * Por qué el entero no se ve en el tipo: así `<`, `+`, Number() o { e4 } sobre un
- * Dinero no compilan o los frena la guardia, y toda cuenta pasa por aquí, que es
- * donde se revisa que las monedas sean la misma.
+ * Por qué el entero no se ve en el tipo: así `+`, `-`, `*` o { e4 } sobre un Dinero
+ * no compilan, y toda cuenta pasa por aquí, que es donde se revisa que las monedas
+ * sean la misma. `<`, `===`, Number() y `${}` sí compilan, porque el tipo no los
+ * puede frenar: comparan o convierten el objeto, no el monto. Los frenará la
+ * guardia de la plata (PL-01), que el monorepo todavía no tiene.
  *
  * Nada redondea. Lo que no se puede decir exacto es un error con nombre. Repartir
  * trabaja en la unidad de la moneda y no pierde ni crea nada. Multiplicar por una
@@ -41,7 +43,10 @@ export type ErrorDinero =
   | "monedas_distintas"
   | "pesos_invalidos";
 
-/** Decimales de nucleo.importe. Una prueba exige que coincida con la base. */
+/**
+ * Decimales de nucleo.importe. La prueba que exige que coincida con la base llega
+ * con paquetes/base (RNF-INT-03, segundo caso).
+ */
 export const ESCALA_DE_LA_BASE = 4;
 const UNIDAD = BigInt("1".padEnd(ESCALA_DE_LA_BASE + 1, "0"));
 
@@ -59,18 +64,18 @@ function construir(moneda: string, e4: bigint): Result<Dinero, "fuera_de_rango">
   return ok(interno as unknown as Dinero);
 }
 
-/** Todo lo que recibe un Dinero pasa por aquí. Un error de quien programa se lanza. */
+/**
+ * Todo lo que recibe un Dinero pasa por aquí. Acepta una copia (structuredClone),
+ * pero no un monto fuera del tope. Un error de quien programa se lanza.
+ */
 function leer(d: Dinero): Interno {
-  const i = d as unknown as Interno;
-  if (
-    typeof i !== "object" ||
-    i === null ||
-    typeof i.e4 !== "bigint" ||
-    !esCodigoDeMoneda(i.moneda)
-  ) {
+  if (typeof d !== "object" || d === null) throw new TypeError("No es un Dinero.");
+  // Cada campo se lee una sola vez: lo que se revisa es lo que se usa.
+  const { moneda, e4 } = d as unknown as Interno;
+  if (typeof e4 !== "bigint" || !esCodigoDeMoneda(moneda) || e4 > E4_MAXIMO || e4 < -E4_MAXIMO) {
     throw new TypeError("No es un Dinero.");
   }
-  return i;
+  return { moneda, e4 };
 }
 
 function aE4(signo: string, enteros: string, fraccion: string): bigint {
@@ -249,12 +254,15 @@ export function repartir(
   const { codigo, decimales } = exigirMoneda(moneda);
   const { moneda: suya, e4 } = leer(total);
   if (suya !== codigo) return err("monedas_distintas");
-  if (!Array.isArray(pesos) || pesos.some((p) => typeof p !== "bigint")) {
+  // Una copia: un hueco del arreglo llega como undefined y no pasa la revisión,
+  // y nadie puede cambiar los pesos mientras se reparte.
+  const lista = Array.isArray(pesos) ? Array.from(pesos) : [];
+  if (!Array.isArray(pesos) || lista.some((p) => typeof p !== "bigint")) {
     throw new TypeError("Los pesos de un reparto son enteros exactos (bigint).");
   }
   const nada = BigInt(0);
-  const suma = pesos.reduce((a, b) => a + b, nada);
-  if (pesos.length === 0 || pesos.some((p) => p < nada) || suma === nada)
+  const suma = lista.reduce((a, b) => a + b, nada);
+  if (lista.length === 0 || lista.some((p) => p < nada) || suma === nada)
     return err("pesos_invalidos");
 
   // La unidad de la moneda, en diezmilésimas: un céntimo son 100.
@@ -263,8 +271,8 @@ export function repartir(
   const negativo = e4 < nada;
   const unidades = (negativo ? -e4 : e4) / unidad;
 
-  const partes = pesos.map((p) => (unidades * p) / suma);
-  const restos = pesos.map((p, i) => ({ i, resto: (unidades * p) % suma }));
+  const partes = lista.map((p) => (unidades * p) / suma);
+  const restos = lista.map((p, i) => ({ i, resto: (unidades * p) % suma }));
   let sobran = unidades - partes.reduce((a, b) => a + b, nada);
   restos.sort((a, b) => (a.resto === b.resto ? a.i - b.i : a.resto > b.resto ? -1 : 1));
   for (const { i } of restos) {

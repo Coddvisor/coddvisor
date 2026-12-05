@@ -37,13 +37,12 @@ export function monedaDesdeCatalogo(
 
 /** Un error de quien programa, no del negocio: se lanza. */
 export function exigirMoneda(m: Moneda): Moneda {
-  if (
-    typeof m !== "object" ||
-    m === null ||
-    !esCodigoDeMoneda(m.codigo) ||
-    !esDecimales(m.decimales)
-  ) {
+  if (typeof m !== "object" || m === null) throw new TypeError("No es una Moneda del catálogo.");
+  // Cada campo se lee una sola vez, y se devuelve una copia: lo que se revisa es
+  // lo que se usa.
+  const { codigo, decimales } = m;
+  if (!esCodigoDeMoneda(codigo) || !esDecimales(decimales)) {
     throw new TypeError("No es una Moneda del catálogo.");
   }
-  return m;
+  return Object.freeze({ codigo, decimales }) as Moneda;
 }
