@@ -2,9 +2,10 @@
 
 Lo que el sistema debe hacer (requerimientos funcionales, RF) y cómo debe
 comportarse siempre (requerimientos no funcionales, RNF), con la ola en que
-entra cada uno. Hoy están completos los de las olas 0 y 1. Los de las olas 2 a
-4 se pasan aquí al empezar cada una. El orden de las olas está en
-`../bases/07-primer-alcance.md`.
+entra cada uno. Hoy están completos los de las olas 0, 5 y 1, en ese orden. Los
+de las olas 2 a 4 se pasan aquí al empezar cada una. El orden de las olas está
+en `../bases/07-primer-alcance.md`. (Cambio del 6-dic-2026: antes, solo las
+olas 0 y 1 estaban completas, y no había ola 5.)
 
 ## Esta carpeta manda
 
@@ -57,9 +58,15 @@ Ola: 1
 - **El código** tiene la forma RF-módulo-número o RNF-categoría-número, con
   tres letras mayúsculas y dos cifras: RF-VEN-03, RNF-SEG-01. Es el mismo del
   documento.
-- **La ola** es un número del 0 al 4. Un requerimiento que se reparte entre
-  varias olas las nombra todas («Ola: 0 y 1», «Ola: 1, 2 y 3»), y su regla
-  dice qué parte va en cada una.
+- **La ola** es un entero mayor o igual que 0. El número nombra la ola; el
+  orden lo dan `olas.json` y `../bases/07-primer-alcance.md`. Un requerimiento
+  que se reparte entre varias olas las nombra todas («Ola: 0 y 1», «Ola: 1, 2
+  y 3»), y su regla dice qué parte va en cada una. (Cambio del 6-dic-2026:
+  antes, un número del 0 al 4.)
+- **Ningún requerimiento se reparte entre la ola 5 y otra.** La línea «Ola:»
+  ordena los números de menor a mayor, y «1 y 5» se leería al revés del orden
+  real, en el que la ola 5 va antes que la 1. Lo de Talento que usa una pieza
+  de la ola 0 lo dice en su regla, y esa pieza se cumple en la ola 0.
 - **De fábrica.** Lo que el dueño cambia está en el panel de reglas de la
   tienda (`RF-REG.md`), con su valor de fábrica. «Nada» quiere decir que
   ninguna tienda lo cambia: se cambia cambiando el requerimiento.

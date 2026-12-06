@@ -46,6 +46,22 @@ negocio, un catálogo solo lo cambia una migración y la aplicación no lee el
 plano de control. (Clase nueva del 27-nov-2026, etapa 1 de la comunidad,
 `../propuestas/comunidad-etapa-1.md`.)
 
+**La octava clase, `persona`, en el monorepo nuevo.** Guarda lo que es de una
+persona y no de un negocio: su perfil y sus postulaciones en Coddvisor
+Talento. No lleva `tenant_id`: lleva la cuenta, y su seguridad por fila está
+activa y forzada por la cuenta de la transacción (`nucleo.cuenta_actual()`, que
+fija el portero con `portero.abrir_persona`). Lleva los sellos y `version` de
+una tabla de negocio. Así la base, y no el programa, impide que una persona lea
+lo de otra. Un negocio no la lee por su clase: lee solo por una puerta definer
+de su módulo, que anota cada lectura (`empleo.leer_postulaciones`). No es un
+libro, porque se vacía al olvidar a la persona. Entra con la migración de
+cuentas y negocio de la ola 5, que cambia el check de
+`nucleo.tabla_registrada` y `nucleo.preparar_tabla` con `-- reemplaza:`, con su
+prueba. Hasta entonces la base acepta siete clases. (Cambio del 6-dic-2026,
+plan de Talento: `../modulos/empleo.md`. Antes: siete clases, y lo de una
+persona fuera de los negocios era de clase `control`, que la aplicación no lee,
+o `comun`, que lee todo el mundo.)
+
 Nadie borra. Toda fila, de toda clase, dice su `estado` (BD-18):
 
 | Estado      | Qué quiere decir                                   | En el sistema | En los reportes |
@@ -710,6 +726,13 @@ control a sí mismo, sí: `control.acceso` apunta a `control.cuenta`. (Cambio de
 28-nov-2026, etapa 2 de la comunidad,
 [comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.)
 
+En el monorepo nuevo, `control.cuenta` es parte del núcleo (`05-modulos.md`,
+regla 2): toda tabla, de un cliente o de una persona, puede apuntarle con
+clave foránea, empezando por quién creó y modificó cada fila (BD-09). Es la
+única tabla del plano de control a la que apunta una tabla de un cliente.
+(Cambio del 6-dic-2026, plan de Talento. Antes: ninguna tabla de un cliente
+apuntaba al plano de control, y la cuenta se guardaba sin clave foránea.)
+
 **BD-04. La seguridad por fila está activa y forzada, y toda política filtra por el cliente activo.**
 Es la segunda barrera: si el programa olvida filtrar, la base no devuelve
 nada. Sin cliente activo en la transacción, no se ve ninguna fila. El cliente
@@ -1023,6 +1046,18 @@ comunidad. El 28-nov-2026, con la etapa 2, entran `comunidad.aporte`,
 El 29-nov-2026, con la cuarta solicitud de la etapa 2, `comunidad.fuente`; y a
 la lista de control, `comunidad.edicion` y `comunidad.copia_de_guia`, y con la
 quinta, `comunidad.copia_de_las_guias`. Pendiente de su aprobación.)
+
+En el monorepo nuevo, una tabla común vive en el esquema de su módulo, no
+solo en `comunidad`, y ese módulo figura en la lista: la primera es
+`empleo.aviso_publicado`, la cara pública de un aviso de Coddvisor Talento, sin
+la dirección exacta y sin decir en su fila de qué negocio es. A la lista de
+control entran, con la ola 5, `control.proveedor_cuenta`, `control.sesion`,
+`control.verificacion`, `control.alta_permitida`, `control.equipo_coddvisor`,
+`control.verificacion_negocio`, `control.revision_del_equipo`,
+`control.reporte_de_aviso` y `control.olvido`, cada una con su porqué en
+`../modulos/identidad.md` y `../modulos/empleo.md`. (Cambio del 6-dic-2026,
+plan de Talento. Antes: toda tabla común vivía en `comunidad`, y la lista de
+control no tenía tablas de Talento.)
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

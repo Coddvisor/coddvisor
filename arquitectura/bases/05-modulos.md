@@ -22,6 +22,14 @@ inventario, contabilidad. Cada módulo tiene:
 2. **Las claves foráneas entre módulos apuntan solo al núcleo.** Dentro de un
    módulo, a sus propias tablas. Para referirse a algo de otro módulo se
    guarda su identificador, sin clave foránea, y lo valida la puerta pública.
+   En el monorepo nuevo, la cuenta (`control.cuenta`) es parte del núcleo:
+   vive en la migración de `paquetes/base`, y toda tabla puede apuntarle con
+   clave foránea. `identidad` sigue siendo dueña de su lógica: el alta, los
+   proveedores, la sesión y la membresía. (Cambio del 6-dic-2026: toda tabla
+   ya se refiere a una cuenta, empezando por quién creó y modificó cada fila,
+   y sin clave foránea la integridad quedaba en manos del programa. Antes: la
+   cuenta era de `identidad`, y apuntarle desde otro módulo no llevaba clave
+   foránea.)
 3. **Las dependencias no hacen círculos.** Si ventas usa inventario,
    inventario no usa ventas. Se revisa de forma automática.
 4. **El núcleo no conoce a los módulos**, ni a los países, ni a los rubros.
@@ -47,6 +55,7 @@ inventario, contabilidad. Cada módulo tiene:
 | `ventas`        | Cotizar, vender, cobrar                              | nucleo, terceros, catalogo, inventario, tesoreria, contabilidad |
 | `compras`       | Comprar, recibir, pagar                              | nucleo, terceros, catalogo, inventario, tesoreria, contabilidad |
 | `comunidad`     | Perfiles, conversaciones y grupos de la comunidad, que no son de ningún negocio | nucleo, identidad |
+| `empleo`        | Avisos, postulaciones y la cola del equipo de Coddvisor Talento | nucleo, identidad, configuracion |
 
 Nadie usa a ventas ni a compras: están arriba de todo. Ningún módulo de negocio
 usa a `comunidad`: la comunidad no lee nada de los negocios, y de identidad usa
@@ -68,6 +77,14 @@ por eso identidad usa a configuracion, y configuracion no usa a identidad
 (cambio del 26-nov-2026, abrir un negocio). La contabilidad no
 llama a ningún módulo de negocio: cada uno le entrega el hecho, y el motor
 decide el asiento con reglas de contabilización que son datos.
+
+Nadie usa a `empleo`: como la comunidad, no lee nada de los negocios que no
+sea suyo, e `identidad` y `configuracion` no saben que existe. Vive en el
+monorepo nuevo (`modulos/empleo/`) y su página es `../modulos/empleo.md`.
+(Fila nueva del 6-dic-2026, con la ola 5.)
+
+Las páginas de los módulos del monorepo nuevo viven en `../modulos/`, una por
+módulo (`identidad.md`, `empleo.md`), como pide la skill `modulo`.
 
 Esta tabla es la fuente: la revisión automática la lee de aquí en cada corrida.
 Para que un módulo use a otro, primero se cambia la tabla.
