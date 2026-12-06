@@ -27,7 +27,10 @@ Lea `arquitectura/bases/04-experiencia.md` y el diff del cambio. Luego:
 3. **Las veintiuna reglas de 04.** Sobre todo:
    - una sola acción principal;
    - una tarjeta, un tema, una cifra, y toda meta dicha con texto antes que con
-     su barra (EX-21);
+     su barra (EX-21). En el monorepo todavía no hay prueba de EX-21: cuente
+     a ojo las cifras de cada tarjeta, en el código y en las capturas. (En
+     `sistema/`, la oficina marca cada cifra con `class="cifra"` y su prueba
+     cuenta esa clase; eso no vale aquí);
    - la tarea frecuente en tres toques;
    - los cuatro estados (vacío, cargando, error, sin red);
    - textos por clave, de usted, sin «·»;

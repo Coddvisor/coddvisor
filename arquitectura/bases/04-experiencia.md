@@ -243,8 +243,9 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   principal se hunda lo que mide su filete, o se oscurezca con «reducir
   movimiento» (EX-17, EX-20).
 - También desde el 6-dic-2026, en las páginas de la oficina: que toda barra de
-  avance la nombre un texto que va antes y que ninguna tarjeta muestre más de
-  una cifra (EX-21). Una cifra se marca con la clase `cifra`.
+  avance la nombre un texto que va antes y que ninguna tarjeta tenga más de un
+  elemento con la clase `cifra` (EX-21). Toda cifra que muestra una tarjeta
+  lleva esa clase; una cifra sin ella no la ve la prueba, la ve el revisor.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

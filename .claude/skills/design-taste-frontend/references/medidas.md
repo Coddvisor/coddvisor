@@ -153,6 +153,12 @@ En `sistema/` estas medidas ya existen, con nombre en español, en
 en lugar del `press-offset`. La guardia VF-06 frena un tiempo o una curva
 escritos a mano, en `sistema/` y en el monorepo.
 
+EX-17 pide pocos tiempos, una sola curva y nada de más de 200 ms. La ganadora
+usaba 240 ms para la marca de la pestaña y tres curvas (`ease-ui`,
+`ease-travel` y `ease-enter`); EX-17 lo cambió el 6-dic-2026. La tabla deja
+las dos curvas descartadas para que nadie las vuelva a proponer sin cambiar
+antes la regla.
+
 | Nombre propuesto | Valor | Uso | Fuente |
 |---|---|---|---|
 | `duration-hover-in` | 150 ms | entra el puntero | G base `--m-in`; K `motion.css` |
@@ -161,12 +167,12 @@ escritos a mano, en `sistema/` y en el monorepo.
 | `duration-card-lift` | 180 ms al subir; 120 al bajar | la tarjeta con enlace | G base `.card:hover`; K ídem |
 | `duration-panel-open` | 200 ms | abrir un menú o un panel | G base `--m-panel`; K ídem |
 | `duration-panel-close` | 120 ms | cerrarlo | K `motion.css` `--m-close`. La ganadora cerró en 200 |
-| `duration-slide` | 240 ms | la marca de la pestaña | G base `--m-slide`; K ídem |
+| `duration-slide` | 200 ms | la marca de la pestaña | G base `--m-slide`; K ídem. La ganadora usaba 240 ms; EX-17 la bajó a 200 (cambio del 6-dic-2026). Puede unirse con `duration-panel-open` |
 | `duration-tick` | 160 ms el tamaño; 100 ms la opacidad | el visto de la casilla | G base `.m-check::before`; K ídem |
 | `duration-ui` | 180 ms | color de pestañas y cambios sueltos | G base `--dur`; K `system.css` |
-| `ease-ui` | `cubic-bezier(.2, .8, .2, 1)` | todo paso de la interfaz | G base `--ease`; K `system.css` |
-| `ease-travel` | `cubic-bezier(.65, 0, .35, 1)` | solo lo que viaja: la marca de la pestaña | G base `--m-ease-io`; K `motion.css` |
-| `ease-enter` | `cubic-bezier(.22, 1, .36, 1)` | algo que entra y se asienta | K `motion.css`. La ganadora no lo usó |
+| `ease-ui` | `cubic-bezier(.2, .8, .2, 1)` | la única curva: todo paso de la interfaz, también lo que viaja (EX-17). En `sistema/`, `--curva-salida` | G base `--ease`; K `system.css` |
+| `ease-travel` | `cubic-bezier(.65, 0, .35, 1)` | Descartada por EX-17 (6-dic-2026): la marca de la pestaña usa `ease-ui` | G base `--m-ease-io`; K `motion.css` |
+| `ease-enter` | `cubic-bezier(.22, 1, .36, 1)` | Descartada por EX-17 (6-dic-2026): lo que entra usa `ease-ui` | K `motion.css`. La ganadora no lo usó |
 | `button-hover-lift` | -1 px | el botón al pasar el puntero | G base `.btn:hover`; K `motion.css` |
 | `press-offset` y `press-scale` | 1 px abajo y 0.985 | botón y acción grande al presionar; en el teléfono, solo la escala | G base `.btn:active`, G inicio `.act:active`, G móvil `.tile:active` |
 | `panel-drop` | 4 px | el menú de fila baja hasta su lugar | G ventas `.menu`. El kit usa 6 en el menú del sitio y 8 en la hoja del teléfono (K `motion.css`) |
