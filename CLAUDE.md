@@ -58,7 +58,7 @@ los dos.
 
 | | `sistema/` | El monorepo nuevo |
 |---|---|---|
-| Qué es | El sistema de hoy: la base inicial y sus revisiones | Lo que se construye desde cero: `aplicaciones/`, `paquetes/`, `modulos/` y `herramientas/` en la raíz. Hoy tiene su primera capa, F0 (los cimientos), y el primer paquete de F1: `paquetes/nucleo`, el Dinero exacto |
+| Qué es | El sistema de hoy: la base inicial y sus revisiones | Lo que se construye desde cero: `aplicaciones/`, `paquetes/`, `modulos/` y `herramientas/` en la raíz. Hoy tiene su primera capa, F0 (los cimientos), el primer paquete de F1, `paquetes/nucleo` (el Dinero exacto), y `paquetes/base`, el núcleo de la base con PGlite |
 | Paquetes | npm, dentro de `sistema/` | pnpm, en la raíz |
 | Node | 24, en `sistema/.nvmrc` | 26, en la `.nvmrc` de la raíz (desde el 4-dic-2026) |
 | Antes de dar un cambio por terminado | `npm run verificar` dentro de `sistema/` | además, `pnpm verificar` en la raíz |

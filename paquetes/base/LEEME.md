@@ -1,0 +1,65 @@
+# `paquetes/base/`: el esquema de la base y sus migraciones
+
+El núcleo de la base del monorepo nuevo: lo que comparten todos los módulos.
+Las reglas son las de `arquitectura/bases/02-base-de-datos.md`; cómo se
+cumplen con este stack, la skill `base-de-datos`. Lo usan los módulos por una
+sola puerta: `@coddvisor/base` (`publico.ts`).
+
+## Lo que promete
+
+- **Un importe es exacto en la base.** `nucleo.importe` rechaza lo que no
+  cabe y nunca lo redondea: hasta 4 decimales (`ESCALA_DE_LA_BASE` del núcleo)
+  y el mismo tope que el Dinero. Va sobre `numeric` sin escala fija a
+  propósito: `numeric(20,4)` guarda `10.00005` como `10.0001` sin avisar. No
+  se «corrige» a `numeric(20,4)`.
+- **La base rechaza la fracción que la moneda no tiene** (RNF-INT-03). Toda
+  tabla con importes lleva `moneda_codigo` y `moneda_decimales`, y
+  `nucleo.preparar_tabla` le pone el check de cada importe y la clave hacia
+  `nucleo.moneda (codigo, decimales)`.
+- **Los decimales de una moneda en uso no cambian.** Esa clave lo impide.
+  Mientras ninguna fila usa la moneda, todavía se puede corregir.
+- **Toda tabla pasa por `nucleo.preparar_tabla`**, con su clase. Le pone la
+  seguridad por fila forzada, los permisos, los sellos, los candados de los
+  libros, la regla del dinero y la columna `estado`. El registro de tablas solo
+  se anexa.
+- **Sin negocio activo no se ve nada.** `nucleo.tenant_actual()` devuelve NULL
+  hasta que llegue el portero del monorepo.
+- **Nada se borra** en un libro (RNF-INT-02), tampoco como dueño de la base.
+- **Las migraciones solo agregan y van selladas** (RNF-PRO-05). Una ya unida
+  a `main` no se edita.
+
+## Cómo se agrega una migración
+
+1. Un archivo `migraciones/AAAAMMDDHHMMSS_descripcion.sql`, con una fecha
+   posterior a la última. Sin `begin` ni `commit`: el aplicador corre cada
+   archivo en su transacción.
+2. Una tabla nueva sigue la plantilla de la skill `base-de-datos` y termina
+   con `select nucleo.preparar_tabla('modulo.tabla', 'clase');`.
+3. `pnpm candado` en la raíz sella el archivo en `migraciones.candado.json`.
+4. Si todavía no se unió a `main` y hay que corregirla: se corrige, se borra su
+   línea del candado y se vuelve a sellar. Una ya unida no se toca; la única
+   excepción es la de BD-15, anotada en `migraciones.correcciones.json`.
+
+## Lo que todavía no hace
+
+- Las filas de las monedas. `nucleo.moneda` nace vacía: el núcleo no conoce
+  países, y el sol y el dólar llegan con `paquetes/paises/pe`. El nombre de cada
+  moneda va al catálogo de textos.
+- El portero, `nucleo.tenant`, la empresa y las tablas de cada módulo.
+- Los otros dominios (`precio_unitario`, `cantidad`, `tasa`, `tipo_cambio`):
+  llegan con su primer uso, con el mismo patrón que el importe.
+- drizzle-kit, Squawk y tbls: llegan con la primera tabla de un módulo y con
+  PostgreSQL 17 en Docker (RNF-PRO-02).
+- Aplicar las migraciones a una base real (HAB-06). Nadie ejecuta SQL a mano en
+  una base real.
+
+## Cómo se prueba
+
+```bash
+pnpm --filter @coddvisor/base pruebas
+```
+
+Las pruebas corren en PGlite 0.4, que es PostgreSQL 17, el de Supabase.
+PGlite es superusuario y se salta la seguridad por fila: toda prueba de
+permisos pasa por `comoRol()` (`pruebas/apoyo.ts`). La prueba del candado
+compara con `origin/main`, así que necesita la historia (`git fetch`).

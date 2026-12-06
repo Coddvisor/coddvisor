@@ -6,9 +6,9 @@ parte que genera Drizzle y la migración escrita a mano.
 ## 1. Drizzle (`modulos/ventas/base/tablas.ts`)
 
 ```ts
-import { pgSchema, uuid, text, date, timestamp, integer, jsonb, primaryKey,
+import { pgSchema, uuid, text, date, timestamp, integer, smallint, jsonb, primaryKey,
   foreignKey, index, unique } from 'drizzle-orm/pg-core'
-import { importe } from '@coddvisor/base/dominios'   // customType sobre nucleo.importe
+import { importe } from '@coddvisor/base'   // customType sobre nucleo.importe
 import { empresa } from '@coddvisor/nucleo/base'
 
 const timestamptz = (nombre: string) => timestamp(nombre, { withTimezone: true })
@@ -21,6 +21,7 @@ export const cotizacion = ventas.table('cotizacion', {
   empresaId: uuid('empresa_id').notNull(),
   total: importe('total').notNull(),
   monedaCodigo: text('moneda_codigo').notNull(),
+  monedaDecimales: smallint('moneda_decimales').notNull(), // BD-07: preparar_tabla pone el check y la clave
   fechaEmision: date('fecha_emision').notNull(),
   camposPropios: jsonb('campos_propios'),
   creadoEn: timestamptz('creado_en').notNull(),
@@ -56,20 +57,12 @@ select nucleo.preparar_tabla('ventas.cotizacion', 'negocio');
 
 ## 3. Un libro, además
 
-`preparar_tabla` con la clase `libro` da a la aplicación solo `select` e
-`insert`. Los disparadores son la segunda barrera, también para el dueño:
-
-```sql
-create trigger movimiento_de_caja_solo_anexa
-  before update or delete on ventas.movimiento_de_caja
-  for each row execute function nucleo.libro_solo_anexa();
-create trigger movimiento_de_caja_sin_vaciar
-  before truncate on ventas.movimiento_de_caja
-  for each statement execute function nucleo.libro_solo_anexa();
-
-alter table ventas.movimiento_de_caja enable always trigger movimiento_de_caja_solo_anexa;
-alter table ventas.movimiento_de_caja enable always trigger movimiento_de_caja_sin_vaciar;
-```
+`preparar_tabla` con la clase `libro` lo hace todo: la aplicación
+(`coddvisor_app`) solo lee, el rol de los libros (`coddvisor_libros`) lee y
+anexa, y dos disparadores `enable always` frenan `update`, `delete` y
+`truncate`, también para el dueño y con `session_replication_role = replica`
+(CV002). Un libro no lleva `actualizado_en` ni `version`, y su `estado` es
+siempre `activo`. No se escriben disparadores a mano.
 
 ## 4. El stream de PowerSync
 
