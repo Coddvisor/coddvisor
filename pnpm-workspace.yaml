@@ -11,7 +11,11 @@ packages:
 # pide con "catalog:" y nunca escribe su propio número.
 catalog:
   "@biomejs/biome": 2.6.9
+  # PostgreSQL 17 dentro de las pruebas, el mismo de Supabase: la 0.5 ya es la 18.
+  "@electric-sql/pglite": 0.4.6
   "@types/node": 26.6.11
+  # D5 (arquitectura/consultas/stack.json): menor que 1.0 por el adaptador de PowerSync.
+  drizzle-orm: 0.45.4
   turbo: 2.11.13
   typescript: 7.0.2
   vitest: 5.1.2

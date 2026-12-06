@@ -1,0 +1,13 @@
+// La puerta de la base: lo que el resto del monorepo puede usar.
+
+export type { Ejecutar, Migracion } from "./aplicar.ts";
+export {
+  aplicarMigraciones,
+  CARPETA_DE_MIGRACIONES,
+  listarMigraciones,
+  revisarNombres,
+} from "./aplicar.ts";
+export { importe } from "./dominios.ts";
+export { moneda, nucleo } from "./esquema/moneda.ts";
+export type { Consultar } from "./verificador.ts";
+export { revisarCatalogo } from "./verificador.ts";
