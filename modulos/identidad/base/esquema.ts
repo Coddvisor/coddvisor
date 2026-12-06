@@ -3,13 +3,17 @@
 // fields (servidor/autenticacion.ts). Las crea la migración del núcleo
 // (paquetes/base/migraciones/20261207130000_cuentas_y_negocio.sql); aquí solo
 // se describen. Lo comprueba pruebas/esquema.test.ts.
-import { boolean, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const control = pgSchema("control");
 
+// Los sellos los pone la base (BD-09): lo que mande Better Auth en ellos se pisa.
 const cuandoCambia = {
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  creadoPor: uuid("creado_por"),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  actualizadoPor: uuid("actualizado_por"),
+  version: integer("version").notNull().default(1),
 };
 const estado = text("estado").notNull().default("activo");
 

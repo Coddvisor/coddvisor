@@ -113,7 +113,7 @@ create table identidad.asignacion (
   constraint asignacion_creado_por_fkey foreign key (creado_por) references control.cuenta (id) on delete restrict,
   constraint asignacion_actualizado_por_fkey foreign key (actualizado_por) references control.cuenta (id) on delete restrict
 );
-comment on table identidad.asignacion is 'Qué rol tiene cada membresía, en todo el negocio o en un local.';
+comment on table identidad.asignacion is 'Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).';
 comment on column identidad.asignacion.tenant_id is 'El negocio.';
 comment on column identidad.asignacion.id is 'UUIDv7.';
 comment on column identidad.asignacion.membresia_id is 'La membresía.';
@@ -170,7 +170,7 @@ select nucleo.preparar_tabla('identidad.rol', 'catalogo');
 select nucleo.preparar_tabla('identidad.permiso', 'catalogo');
 select nucleo.preparar_tabla('identidad.permiso_de_rol', 'catalogo');
 select nucleo.preparar_tabla('identidad.membresia', 'custodia');
-select nucleo.preparar_tabla('identidad.asignacion', 'negocio');
+select nucleo.preparar_tabla('identidad.asignacion', 'custodia');
 select nucleo.preparar_tabla('control.alta_de_negocio', 'control');
 select nucleo.preparar_tabla('control.llave_del_portero', 'control');
 

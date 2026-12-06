@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, comoRol, enTransaccion } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (texto: string) => createHash("sha256").update(texto).digest("hex");
@@ -18,14 +18,7 @@ afterAll(async () => {
 });
 
 /** Una cuenta nueva, como la deja Better Auth al entrar. */
-async function cuentaNueva(): Promise<string> {
-  const id = crypto.randomUUID();
-  await db.query(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
-    [id, `persona-${id}@example.com`],
-  );
-  return id;
-}
+const cuentaNueva = (): Promise<string> => cuentaDePrueba(db);
 
 const uno = async <T>(sql: string, params: unknown[] = []) =>
   (await db.query<T>(sql, params)).rows[0] as T;

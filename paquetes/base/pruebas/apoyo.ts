@@ -98,3 +98,22 @@ export async function tablaDeCobros(db: PGlite): Promise<void> {
 /** Dos identificadores nuevos en cada corrida: ninguna prueba depende de un id escrito a mano. */
 export const UNO = crypto.randomUUID();
 export const DOS = crypto.randomUUID();
+
+/**
+ * Una cuenta nueva, como la deja Better Auth al entrar: con su alta permitida
+ * vigente y el correo verificado (sin eso la base no la deja nacer, RF-TAL-01).
+ * Corre como el dueño de la base.
+ */
+export async function cuentaDePrueba(db: PGlite, correo?: string): Promise<string> {
+  const id = crypto.randomUUID();
+  const c = correo ?? `persona-${id}@example.com`;
+  await db.query(
+    "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
+    [c],
+  );
+  await db.query(
+    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
+    [id, c],
+  );
+  return id;
+}
