@@ -162,7 +162,8 @@ el prototipo empieza con los datos de ejemplo de nuevo.
    preguntas y envíe. Verá el estado y el plazo.
 3. **El tablero del negocio.** «Ver como: Rosa». En la computadora, columnas.
    En el celular, una tarjeta por persona con tres toques: ✕ Esta vez no,
-   ★ Para otra oportunidad y ♥ Me interesa. Contratar se marca desde ♥.
+   ★ Para la próxima y ♥ Me interesa. Contratar se marca desde ♥ y pide el
+   primer día (paso 29).
    También se desliza.
 4. **Conversar.** Al marcar ♥ se abre el chat. Escriba «debe pagar el
    uniforme por Yape» y vea la alerta en los dos lados.
@@ -370,6 +371,49 @@ el prototipo empieza con los datos de ejemplo de nuevo.
     Como Francisco, «Llamar a mi gente» sin publicar; como Carlos, responda
     «Sí puedo». Como Rosa, abra a una persona contratada: confirme hasta 3
     habilidades y «Guardar en Mi gente».
+
+### Su próximo paso, con pruebas (6-dic-2026)
+
+El diseño está en `arquitectura/propuestas/talento-su-proximo-paso.md`. Abra el
+prototipo con el ancho de un celular (375 px), pulse «Empezar de cero» y elija
+«Ver como: Carlos». Si el navegador guardó los archivos viejos, recargue sin
+caché: la memoria del prototipo pasó a la versión 10.
+
+26. **El inicio y la tarjeta.** Arriba está «¿Qué busca hoy?». «Mi primer
+    trabajo» pone primero los avisos que aceptan sin experiencia y dice por
+    qué; tocarla otra vez vuelve al orden de siempre. Cada tarjeta trae tres
+    cosas: el pago (con «▲ S/ … más que su trabajo anterior (solo usted lo
+    ve)» si Carlos dio permiso), el puesto con «Sea parte de» y el próximo
+    paso: «Aquí 2 personas pasaron a maestro panadero este año» en la
+    panadería, o la mejor señal comprobada del negocio. Abajo está la barra:
+    Avisos, Mis postulaciones y Mi camino.
+27. **El aviso en seis bloques.** Abra el aviso de la panadería: fotos del
+    local, y en orden «Su próximo paso aquí» (la escalera con sueldos y lo que
+    tardaron), «Cuándo le responden», «Lo que se lleva a casa» (con el
+    descuento de pensión), «Cómo trata a su gente», «Su día aquí» y «Qué le
+    piden» («Ya lo tengo» sube el «Ya tiene n de m»). «Quiero postular» es el
+    único botón ámbar y queda fijo sobre la barra. Un negocio sin planilla en
+    Coddvisor lo dice, y no inventa nada.
+28. **El seguimiento.** En «Mis postulaciones», cada una dice en una línea lo
+    que sigue («Lo que sigue: le responde. A más tardar el …»). Ábrala: el
+    camino tiene cinco hitos (Enviada, El negocio la vio, Le responde,
+    Entrevista, Primer día) con su fecha o su plazo, y debajo «Toda postulación
+    recibe respuesta». Un cierre va en tono neutro: «Esta vez no quedó en …».
+    En la computadora, la tarjeta de la lista trae el camino entero.
+29. **El primer día.** «Ver como: Rosa», abra a Carlos en el aviso de la
+    panadería y pulse «Contratar». El diálogo trae el día (en 3 días), la
+    hora, por quién preguntar y qué llevar, desde la planilla del negocio;
+    sume «Zapatos cerrados» y confirme. Vuelva a «Ver como: Carlos» y abra esa
+    postulación: arriba está «Usted quedó en Panadería Trigo Dorado.» con su
+    primer día. Es el único momento de celebración. Con «+5 días», ya pasado
+    el primer día, se recoge en una línea.
+30. **Mi camino.** Como Carlos, toque «Mi camino» en la barra. «Hoy» dice
+    Almacén y su sueldo anterior (solo con su permiso); «Lo que otros lograron
+    en un año», Cajero con el promedio de tres casos comprobados. «Lo que le
+    acerca» trae cursos que no cuestan nada, cómo va su perfil, dicho
+    como «Ya completó n de m» y «Lo que le pidieron, y cómo conseguirlo», que
+    salió de «Mis postulaciones». «Lo que ya probó» junta sus trabajos, lo que
+    confirmaron de él y sus entrevistas. No hay sellos de persona.
 
 ## Lo nuevo de la ronda del 30-nov-2026
 

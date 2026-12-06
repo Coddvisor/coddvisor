@@ -470,9 +470,14 @@ casos.
 | Un espacio | Las preguntas que cumplieron 12 horas sin respuesta desde la última vez que vio sus avisos (ajuste `horas_para_esperar_ayuda`, como dice [comunidad.md](comunidad.md)). Van aparte, en una línea «Espera su ayuda», sin número: si sigue un tema activo, el número casi nunca bajaría y dejaría de decirle si le respondieron |
 | Una persona | Nada en «Avisos»: lo suyo sale en «Lo que sigo» |
 
-- **«Me sirvió» no es un aviso.** Es lo que más pasa y taparía las
-  respuestas. Un aviso es una decisión de un toque, y son pocos, ordenados por
-  lo que importan (EX-15).
+- **«Me sirvió» no es un pendiente.** Es lo que más pasa y taparía las
+  respuestas. Un pendiente es una decisión de un toque, y son pocos, ordenados
+  por lo que importan (EX-15).
+- **La bandeja se sigue llamando «Avisos»** hasta que se decida su nombre. El
+  6-dic-2026, EX-15 pasó de «aviso» a «pendiente» y se aplica a lo que pide una
+  decisión; en Talento, «aviso» quedó para la publicación y sus notificaciones
+  son «novedades» (`talento-su-proximo-paso.md`). Si Comunidad cambia el
+  nombre de su bandeja, se decide aparte.
 - **Lo propio no es novedad**: su respuesta no le avisa a ella. La base lo
   separa por sus perfiles, nunca por el lazo de lo sin firma (sección 5).
 - **Lo sin firma, en su pantalla.** El programa del navegador que guarda sus
@@ -1777,7 +1782,7 @@ mismo código hasta la más vieja.
 |---|---|---|
 | Avisos por WhatsApp | Cada mensaje cuesta, pide la plataforma de empresas de WhatsApp y su propio consentimiento | Después |
 | Avisos del navegador en el celular | Piden un programa aparte en el navegador y un permiso más, y el aviso se ve con la pantalla bloqueada | Después |
-| «Me sirvió» como aviso | Es lo que más pasa y taparía las respuestas (EX-15) | — |
+| «Me sirvió» como pendiente | Es lo que más pasa y taparía las respuestas (EX-15) | — |
 | Contar seguidores, o avisar a quien es seguido | Diría quién sigue a quién (sección 3) | Nunca |
 | El correo con el título o el texto de lo que pasó | Decisión 1 | — |
 | El correo por novedades de lo sin firma | Decisión 1: los días del correo dirían cuál es su pregunta | Nunca, salvo que usted elija el camino 2 de la decisión 1 |

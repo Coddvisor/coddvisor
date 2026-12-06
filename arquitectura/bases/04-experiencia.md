@@ -37,6 +37,17 @@ Primero la palabra común; después, si hace falta, cómo lo llama el contador.
 Este vocabulario es una propuesta: se valida con dueños reales y con un
 contador antes de darlo por bueno.
 
+Una idea, una palabra, en tres capas. Para **buscar** (títulos, buscador, lo que
+se comparte), la palabra que la gente escribe: «trabajo». Para **animar**
+(encabezados, mensajes), la cálida: «Su próximo paso». Para **firmar**
+(contrato, boleta, planilla, términos), la de la ley: «trabajador»,
+«remuneración», y esa no se cambia. Lo que ofende está en la construcción, no
+solo en la palabra: la persona hace la acción y lo que se nombra es suyo.
+«Empleado» nunca se muestra: la gente del negocio es «integrante» de fábrica, y
+el negocio puede elegir otro término del catálogo. Una prueba revisa las
+palabras que no van en pantalla. (Cambio del 6-dic-2026, decisión de la
+fundadora; el detalle está en `../propuestas/talento-su-proximo-paso.md`.)
+
 **EX-02. Frases cortas, una idea por frase.** Ninguna pasa de veinticinco
 palabras. Un término técnico se explica la primera vez que aparece. Donde la
 explicación no cabe, el término lleva un subrayado de puntos y se explica con
@@ -107,8 +118,10 @@ primera venta y deja el resto para después.
 **EX-14. Una pantalla vacía enseña.** Dice para qué sirve y ofrece el primer
 paso con un botón.
 
-**EX-15. Un aviso es una decisión de un toque.** Qué pasó, cuánto importa en
-soles, la acción ya redactada y un botón. Pocos avisos, ordenados por impacto.
+**EX-15. Un pendiente es una decisión de un toque.** Qué pasó, cuánto importa
+en soles, la acción ya redactada y un botón. Pocos pendientes, ordenados por
+impacto. (Cambio del 6-dic-2026: decía «aviso», que en Talento es la
+publicación de un puesto.)
 
 **EX-16. La inteligencia propone y la persona confirma.** Cada sugerencia
 muestra su motivo. Se aprueban varias a la vez, todo se puede deshacer y nada

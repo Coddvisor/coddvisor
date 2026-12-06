@@ -1,6 +1,6 @@
 ---
 name: textos
-description: Escribe y revisa lo que lee la persona en Coddvisor (botones, menús, errores, avisos, pantallas vacías, correos) con el trato de usted, en palabras del dueño de un negocio y desde el catálogo de textos con claves. Se usa al agregar o cambiar cualquier texto visible, al formatear importes y fechas, o al permitir que un negocio cambie un término. Solo para el monorepo nuevo (aplicaciones/, paquetes/ y modulos/ en la raíz); en sistema/ mandan sus propias reglas.
+description: Escribe y revisa lo que lee la persona en Coddvisor (botones, menús, errores, pendientes, pantallas vacías, correos) con el trato de usted, en palabras del dueño de un negocio y desde el catálogo de textos con claves. Se usa al agregar o cambiar cualquier texto visible, al formatear importes y fechas, o al permitir que un negocio cambie un término. Solo para el monorepo nuevo (aplicaciones/, paquetes/ y modulos/ en la raíz); en sistema/ mandan sus propias reglas.
 ---
 
 # Textos
@@ -23,6 +23,39 @@ programador. Las reglas de fondo están en `arquitectura/bases/04-experiencia.md
 - No nombra, no compara ni pone de ejemplo a otra empresa. Sí se puede nombrar
   una plataforma o un medio de pago para explicar cómo usarlo (Yape, WhatsApp).
 
+## Una idea, una palabra, en tres capas
+
+Decidido por la fundadora el 6-dic-2026 (EX-01 y EX-15; el detalle, en
+`arquitectura/propuestas/talento-su-proximo-paso.md`):
+
+- **Buscar** (títulos, buscador, lo que se comparte): la palabra que la gente
+  escribe, «trabajo», «puesto».
+- **Animar** (encabezados, mensajes): la cálida, «Su próximo paso».
+- **Firmar** (contrato, boleta, planilla, términos): la de la ley,
+  «trabajador», «empleador», «remuneración». Nunca se cambia.
+- Lo que ofende está en la construcción: la persona hace la acción, lo que se
+  nombra es suyo y el dato va al lado.
+- Un «no» dice el hecho, un motivo de lista cerrada, un paso que la persona
+  puede tocar y la puerta abierta. Nunca un rasgo de la persona.
+
+Palabras que no van en pantalla:
+
+| No | Sí |
+|---|---|
+| empleado | integrante (de fábrica), colaborador, su gente |
+| empleo | trabajo: «Avisos nuevos para usted», «su primer trabajo» |
+| vacante | personas que busca el aviso: «Buscan {n} personas para el equipo» |
+| Postular gratis | Postular no le cuesta nada |
+| oportunidad (como nombre general) | solo «oportunidad de crecer», con un ascenso comprobado |
+| Ganar más | Un mejor sueldo |
+| salario, la empresa | sueldo, el negocio |
+| Le falta, No califica, Rechazado, Descartado, Esfuércese, No pasó la prueba | lo que ya tiene y el paso que sigue: «Ya completó {n} de {m}. Lo que sigue: {campo}.» |
+| aviso, como alerta | pendiente; en Talento, «novedades». «Aviso» es la publicación de un puesto |
+
+Se libran los términos legales (contrato, boleta, planilla), los sinónimos
+ocultos del buscador, el nombre interno de un módulo y los datos para los
+buscadores.
+
 ## Dónde vive
 
 - Todo texto vive en el catálogo `paquetes/textos/<idioma-país>/<modulo>.json`,
@@ -43,6 +76,8 @@ frase usa `context` para elegirla. Nunca se reemplazan frases libres.
 
 - Toda clave usada existe en el catálogo, y el catálogo no tiene claves huérfanas.
 - Ninguna frase pasa de 25 palabras ni lleva «·».
+- Ningún texto visible lleva una palabra de la lista de arriba.
 - Lo lee alguien que nunca usó un programa de gestión y lo entiende.
 
-Las tres primeras se revisan con una prueba; la última, en 06.
+Las tres primeras se revisan con una prueba; la última, en 06. La de las
+palabras hoy corre en `sistema/` sobre los textos de Talento.

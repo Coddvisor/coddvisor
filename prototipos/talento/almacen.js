@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v8'; // v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v10'; // v10: Su próximo paso, la libreta del negocio, ¿Qué busca hoy?, primer día y Mi camino (6-dic-2026). v9: las palabras del 6-dic-2026: todo «no» lleva motivo y paso, «Llegué y no me recibieron», la asistencia con espejo y el periodo de prueba. v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -39,7 +39,9 @@
       postulantes: [
         conExtra(persona('p-demo', 'c-post', 'Carlos Mendoza', 'Los Olivos', ['panaderia', 'almacen', 'ferreteria'], '1a3', ['Madrugadas', 'Mañanas', 'Puedo empezar ya'], '987654321', true, { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, datos: null, tipo: 'application/pdf', archivoId: 'demo-cv-p-demo' }, 'secundaria'),
           { habilidades: ['yape', 'vuelto', 'peso'], jornadaBusca: ['Tiempo completo'], distritosPosibles: ['Los Olivos', 'Comas', 'San Martín de Porres'], experiencias: [{ oficio: 'panaderia', negocio: 'Panadería', tiempo: '1a3' }],
-            documentos: [{ id: 'd-demo1', clase: 'sanidad', nombre: 'Carne-de-sanidad.pdf', kb: 310, tipo: 'application/pdf', archivoId: 'demo-doc-1', vence: h + 20 }] }),
+            documentos: [{ id: 'd-demo1', clase: 'sanidad', nombre: 'Carne-de-sanidad.pdf', kb: 310, tipo: 'application/pdf', archivoId: 'demo-doc-1', vence: h + 20 }],
+            // Su sueldo anterior, solo para comparar con cada aviso: lo ve solo él y dio su permiso (Ley 29733).
+            sueldoAnterior: 1130, permisoSueldoAnterior: { dado: h - 30, para: 'comparar' } }),
         persona('p-bruno', null, 'Bruno Silva', 'Los Olivos', ['tienda'], '1a3', ['Fines de semana'], '911223344', true, null, 'secundaria'),
         persona('p-sara', null, 'Sara Quispe', 'Comas', ['panaderia'], 'mas3', ['Madrugadas'], '922334455', true, null, 'secundaria'),
         persona('p-ana', null, 'Ana Torres', 'Comas', ['panaderia', 'tienda'], 'mas3', ['Madrugadas', 'Fines de semana'], '912345678', true, null, 'tecnico'),
@@ -170,8 +172,6 @@
     msj('q1', 'empresa', 2, 'Hola Carlos, gracias por postular. ¿Podría venir a conocernos esta semana?');
     msj('q1', 'postulante', 1, 'Claro que sí. ¿El jueves en la mañana le parece bien?');
     msj('q2', 'sistema', 1, 'Entrevista: martes a las 10:00 a. m. en el local de Los Olivos.');
-    msj('q7', 'sistema', 3, plantilla(D.mensajes.noEstaVez, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
-    msj('q10', 'sistema', 5, plantilla(D.mensajes.noEstaVez, 'Ayudante de cocina para el almuerzo', 'Restaurante Sabores del Norte'));
     msj('q12', 'sistema', 50, plantilla(D.mensajes.contratado, 'Atención en tienda los fines de semana', 'Panadería Trigo Dorado'));
     msj('q13', 'sistema', 40, plantilla(D.mensajes.contratado, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
     msj('q11', 'sistema', 60, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
@@ -263,7 +263,6 @@
         if (et === 'interesa') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.meInteresa, a.titulo, emp.nombre));
         else if (et === 'entrevista') msj(id, 'sistema', Math.max(0, hace - 1), 'Entrevista: mañana a las 10:00 a. m., en el local.');
         else if (et === 'contratado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.contratado, a.titulo, emp.nombre));
-        else if (et === 'descartado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.noEstaVez, a.titulo, emp.nombre));
       }
     });
     // Los tres toques y sus motivos en los datos de ejemplo. Carlos no tenía el carné de sanidad que
@@ -271,7 +270,16 @@
     e.postulaciones.forEach(function (p) {
       if (p.id === 'q10') p.motivo = { clave: 'requisito', requisito: titulos.a7.requisitos[0] };
       else if (p.id === 'q7') p.motivo = { clave: 'disponibilidad' };
-      else if (p.etapa === 'descartado') p.motivo = { clave: elige(['experiencia', 'disponibilidad', 'otra']) };
+      else if (p.etapa === 'descartado') {
+        // Se sortea igual que antes (el mismo número de sorteos), y el motivo queda dentro de lo que el aviso respalda.
+        var sorteo = elige(['experiencia', 'disponibilidad', 'otra']);
+        p.motivo = { clave: p.historial.some(function (x) { return x.etapa === 'entrevista'; }) ? 'otra' : sorteo === 'experiencia' && !titulos[p.avisoId].sinExperiencia ? 'experiencia' : 'disponibilidad' };
+      }
+      // Todo «no» lleva su motivo y su paso: el mensaje de ejemplo se arma con el motivo.
+      if (p.etapa === 'descartado') {
+        var av_ = titulos[p.avisoId], neg_ = e.empresas.filter(function (x) { return x.id === av_.empresaId; })[0];
+        msj(p.id, 'sistema', h - p.movida, mensajeDeDescarte(p.motivo, av_, neg_.nombre));
+      }
     });
     // Diego está en la lista de reserva de la panadería: entró con ★ cuando postuló a repostero.
     po('qr1', 'a22', 'p-diego', 42, 'reserva', 38, ['si', 'si'], '', { reserva: { estado: 'aceptada', desde: h - 37, hasta: h - 38 + D.criterio.diasListaDeReserva } });
@@ -307,17 +315,27 @@
     var fichas = {
       e1: { historia: 'Abrimos en 2006 con un horno y una vitrina. Hoy somos ocho personas y horneamos tres veces al día para el barrio.',
         dia: { horario: 'De 4:00 a. m. a 12:00 m., con 45 minutos para desayunar', uniforme: 'Mandil y gorro, los damos nosotros', comida: 'Desayuno en el local', descanso: 'Un cuarto con mesa y casilleros' },
-        beneficios: ['comida', 'uniforme', 'capacitacion'], carrera: 'Quien entra de ayudante aprende a amasar y hornear. En un año puede quedar a cargo de un turno.' },
+        beneficios: ['comida', 'uniforme', 'capacitacion'], carrera: 'Quien entra de ayudante aprende a amasar y hornear. En un año puede quedar a cargo de un turno.',
+        fotos: [{ texto: 'El horno', dia: h - 4 }, { texto: 'El mostrador', dia: h - 4 }, { texto: 'Quienes trabajan aquí', dia: h - 10 }],
+        unDia: 'Entra a las 4 a. m., arma la masa con el maestro panadero y a las 6 a. m. sale la primera hornada. Desayuna en el local. Sale a las 12 m.' },
       e2: { historia: 'Ferretería familiar desde 2014. Atendemos a maestros de obra y a vecinos que arreglan su casa.',
         dia: { horario: 'De 8:00 a. m. a 6:00 p. m., con una hora de almuerzo', uniforme: 'Polo con el nombre del negocio', comida: 'Cada uno trae su almuerzo; hay microondas', descanso: 'Trastienda con sillas' },
-        beneficios: ['uniforme', 'movilidad'], carrera: 'Se aprende a conocer los materiales y a asesorar. Quien sabe vender pasa a encargado de tienda.' },
-      e3: { historia: 'Pollería con reparto en la zona desde 2022.', dia: { horario: 'De 5:00 p. m. a 11:00 p. m.', uniforme: 'Polo y gorra', comida: 'Cena en el local', descanso: 'Patio interior' }, beneficios: ['comida', 'propinas'], carrera: '' },
+        beneficios: ['uniforme', 'movilidad'], carrera: 'Se aprende a conocer los materiales y a asesorar. Quien sabe vender pasa a encargado de tienda.',
+        fotos: [{ texto: 'El mostrador', dia: h - 7 }, { texto: 'Los estantes de herramientas', dia: h - 7 }, { texto: 'Quienes trabajan aquí', dia: h - 15 }],
+        unDia: 'Abre la tienda a las 8 a. m. con el encargado, atiende el mostrador y ordena lo que llega del proveedor los jueves. Almuerza a la 1 p. m. Sale a las 6 p. m.' },
+      e3: { historia: 'Pollería con reparto en la zona desde 2022.', dia: { horario: 'De 5:00 p. m. a 11:00 p. m.', uniforme: 'Polo y gorra', comida: 'Cena en el local', descanso: 'Patio interior' }, beneficios: ['comida', 'propinas'], carrera: '',
+        fotos: [{ texto: 'La cocina', dia: h - 20 }],
+        unDia: 'Entra a las 5 p. m., prepara los pedidos de reparto y atiende hasta el cierre. Cena en el local. Sale a las 11 p. m.' },
       e4: { historia: 'Minimarket abierto todos los días desde 2018, en una galería de Surco.',
         dia: { horario: 'Turnos de 8 horas, rotan cada semana', uniforme: 'Chaleco, lo damos nosotros', comida: 'Refrigerio en cada turno', descanso: 'Sala de descanso con casilleros' },
-        beneficios: ['uniforme', 'comida', 'descanso', 'capacitacion'], carrera: 'Reponedor, cajero y encargado de turno. Cada año capacitamos en atención y en manejo de caja.' },
+        beneficios: ['uniforme', 'comida', 'descanso', 'capacitacion'], carrera: 'Reponedor, cajero y encargado de turno. Cada año capacitamos en atención y en manejo de caja.',
+        fotos: [{ texto: 'Las cajas', dia: h - 3 }, { texto: 'El almacén', dia: h - 3 }, { texto: 'La sala de descanso', dia: h - 12 }],
+        unDia: 'Entra al turno, recibe la caja contada y atiende. A media jornada toma su refrigerio. Al salir, cuenta la caja con el encargado.' },
       e5: { historia: 'Comida norteña para el almuerzo, en el Centro de Lima desde 2011.',
         dia: { horario: 'De 9:00 a. m. a 5:00 p. m.', uniforme: 'Mandil y malla para el cabello', comida: 'Almuerzo del día', descanso: 'Comedor del personal' },
-        beneficios: ['comida', 'uniforme', 'propinas'], carrera: 'De ayudante de cocina a cocinero de menú, aprendiendo los platos de la casa.' },
+        beneficios: ['comida', 'uniforme', 'propinas'], carrera: 'De ayudante de cocina a cocinero de menú, aprendiendo los platos de la casa.',
+        fotos: [{ texto: 'La cocina', dia: h - 5 }, { texto: 'El comedor', dia: h - 5 }, { texto: 'Quienes trabajan aquí', dia: h - 9 }],
+        unDia: 'Entra a las 9 a. m., pica y prepara con el cocinero, y a las 12 m. empieza lo fuerte. Almuerza en el local. Sale a las 5 p. m.' },
     };
     e.empresas.forEach(function (n) { if (fichas[n.id]) n.ficha = fichas[n.id]; });
 
@@ -333,6 +351,36 @@
         gente: { planilla: { aFavor: 6, enContra: 1, papeles: 3 }, sueldo: { aFavor: 5, enContra: 1, papeles: 0 }, capacita: { aFavor: 3, enContra: 0, papeles: 1 } } },
       e5: { compromisos: ['planilla', 'cumple'], puestos: { cerrados: 0, con: 0 }, citas: { con: 0, de: 0 }, gente: {} },
     };
+    // La «libreta» de cada negocio: lo que sabe Coddvisor porque el negocio lleva su planilla aquí.
+    // escaleras: por oficio, de lo que se entra a lo que se puede llegar (el primer paso es donde entra el aviso).
+    // ascensos: quién subió, hasta qué paso, cuántos meses tardó y el día en que subió. Es un ejemplo:
+    // en el sistema real sale de la planilla, no se escribe. Pollería y lavandería no la llevan.
+    var libretas = {
+      e1: { escaleras: { panaderia: [{ puesto: 'Ayudante de panadería', sueldo: 1350 }, { puesto: 'Maestro panadero', sueldo: 1700 }, { puesto: 'Encargado de turno', sueldo: 2100 }] },
+        ascensos: [{ oficio: 'panaderia', hasta: 1, tardo: 8, dia: h - 120 }, { oficio: 'panaderia', hasta: 1, tardo: 11, dia: h - 200 }],
+        pagos: { meses: 12, aTiempo: 12 }, siguen: { de: 5, siguen: 4 }, planillaDesdeDia1: true, pago: { cada: 'quincena', medios: ['yape', 'cuenta'] },
+        primerDia: { hora: '04:00', preguntarPor: 'Rosa, encargada', llevar: ['DNI', 'Carné de sanidad'] } },
+      e2: { escaleras: { ferreteria: [{ puesto: 'Ayudante de ferretería', sueldo: 1300 }, { puesto: 'Encargado de tienda', sueldo: 1900 }] },
+        // Un solo ascenso: no llega al mínimo, así que el aviso muestra su mejor señal y no el paso.
+        ascensos: [{ oficio: 'ferreteria', hasta: 1, tardo: 14, dia: h - 150 }],
+        pagos: { meses: 2, aTiempo: 2 }, siguen: { de: 1, siguen: 1 }, planillaDesdeDia1: true, pago: { cada: 'mes', medios: ['cuenta'] },
+        primerDia: { hora: '08:00', preguntarPor: 'Julio, el dueño', llevar: ['DNI'] } },
+      e4: { escaleras: { almacen: [{ puesto: 'Reponedor', sueldo: 1300 }, { puesto: 'Cajero', sueldo: 1450 }, { puesto: 'Encargado de turno', sueldo: 1900 }],
+          caja: [{ puesto: 'Cajero', sueldo: 1450 }, { puesto: 'Encargado de turno', sueldo: 1900 }] },
+        ascensos: [{ oficio: 'almacen', hasta: 1, tardo: 6, dia: h - 100 }, { oficio: 'almacen', hasta: 1, tardo: 9, dia: h - 180 }, { oficio: 'almacen', hasta: 1, tardo: 7, dia: h - 250 }],
+        pagos: { meses: 12, aTiempo: 12 }, siguen: { de: 9, siguen: 7 }, planillaDesdeDia1: true, pago: { cada: 'mes', medios: ['cuenta'] },
+        primerDia: { hora: '07:30', preguntarPor: 'Sandra, encargada de turno', llevar: ['DNI'] } },
+      e5: { escaleras: { cocina: [{ puesto: 'Ayudante de cocina', sueldo: 1300 }, { puesto: 'Cocinero de menú', sueldo: 1650 }] },
+        ascensos: [{ oficio: 'cocina', hasta: 1, tardo: 7, dia: h - 90 }, { oficio: 'cocina', hasta: 1, tardo: 10, dia: h - 210 }],
+        pagos: { meses: 12, aTiempo: 11 }, siguen: { de: 3, siguen: 2 }, planillaDesdeDia1: true, pago: { cada: 'quincena', medios: ['yape'] },
+        primerDia: { hora: '09:00', preguntarPor: 'Elena, la administradora', llevar: ['DNI', 'Carné de sanidad'] } },
+    };
+    // Cuántas personas postularon el mes pasado y a cuántas respondió, de antes del prototipo.
+    var mesPasado = { e1: { total: 12, respondidas: 12 }, e2: { total: 18, respondidas: 17 }, e3: { total: 6, respondidas: 2 }, e4: { total: 20, respondidas: 20 }, e5: { total: 9, respondidas: 8 } };
+    e.empresas.forEach(function (n) {
+      if (libretas[n.id]) n.libreta = libretas[n.id];
+      if (mesPasado[n.id]) n.historicoMesPasado = mesPasado[n.id];
+    });
     // Lo que confirmaron de Carlos: el minimarket donde trabajó la campaña y un compañero de antes.
     var carlos = e.postulantes.filter(function (x) { return x.id === 'p-demo'; })[0];
     carlos.confirmaciones = [
@@ -353,6 +401,11 @@
       x.compromisos.forEach(function (c) { n.compromisos[c] = { situacion: 'vigente', firmado: h - 60 }; });
       n.hechosSellos = { puestos: x.puestos, citas: x.citas, gente: x.gente };
     });
+    // Citas de antes del prototipo, para ver la asistencia y su espejo: Ana fue a sus últimas citas
+    // salvo una vieja; la panadería recibió a la hora a casi todos. Cada una: el día y si se cumplió.
+    function citas(dias, faltas) { return dias.map(function (d, i) { return { dia: h - d, fue: faltas.indexOf(i) === -1 }; }); }
+    e.postulantes.forEach(function (x) { if (x.id === 'p-ana') x.citasDeAntes = citas([12, 30, 51, 77, 110, 160, 240], [5]); });
+    e.empresas.forEach(function (n) { if (n.id === 'e1') n.citasDeAntes = citas([3, 9, 15, 22, 34, 47, 60, 75, 90, 120, 150, 200], [8]); });
 
     // Vistas de cada aviso: sirven para las cifras del aviso, que solo muestran los planes pagados.
     e.avisos.forEach(function (a) {
@@ -475,7 +528,7 @@
     var c = consultarRuc(ruc);
     if (!c) return { resultado: 'invalido' };
     if (c.estado !== D.verificacion.estadoQuePublica || c.condicion !== D.verificacion.condicionQuePublica) return { resultado: 'no_publica', consulta: c };
-    // Quien administra o encarga el local no es quien firma por el negocio: una persona del equipo
+    // Quien administra o encarga el local no es quien firma por el negocio: una persona de Coddvisor
     // confirma con el titular que puede publicar en su nombre.
     if (cargo && cargo.representa === false) return { resultado: 'en_revision', consulta: c, motivo: 'cargo_de_apoyo' };
     // Se comprueba que esté activo y habido. No hay fuente gratuita de titulares ni representantes.
@@ -629,7 +682,8 @@
   // o la que haya cuando vence el plazo: nadie ve lo que puso la otra parte antes (doble ciego).
   function relacionDe(p) {
     if (!p || p.etapa !== 'contratado') return null;
-    return p.relacion || { estado: 'activa', inicio: p.movida };
+    // La relación empieza el primer día de trabajo que quedó al contratar (Su próximo paso, 6-dic-2026).
+    return p.relacion || { estado: 'activa', inicio: p.primerDia ? p.primerDia.dia : p.movida };
   }
   function diasDeRelacion(r) { return (r.fin != null ? r.fin : estado.hoy) - r.inicio; }
   function valoracionDe(postulacionId, lado) {
@@ -974,20 +1028,50 @@
   }
   function motivoPorClave(clave) { return C.motivosAntes.concat(C.motivosDespues).filter(function (m) { return m.clave === clave; })[0] || null; }
   function huboEntrevista(p) { return p.historial.some(function (x) { return x.etapa === 'entrevista'; }); }
-  function motivosPara(p) { return huboEntrevista(p) ? C.motivosDespues : C.motivosAntes; }
-  // El motivo dicho a la persona: «Le falta un requisito del aviso: carné de sanidad».
+  // Solo los motivos que el aviso respalda: un requisito publicado, la experiencia (si el aviso no
+  // acepta personas sin experiencia) o el horario, que todo aviso publica.
+  function respaldaElAviso(m, a) {
+    if (m.respaldo === 'requisito') return !!(a.requisitos && a.requisitos.length);
+    if (m.respaldo === 'experiencia') return !a.sinExperiencia;
+    return true;
+  }
+  function motivosPara(p) {
+    var a = aviso(p.avisoId);
+    return (huboEntrevista(p) ? C.motivosDespues : C.motivosAntes).filter(function (m) { return respaldaElAviso(m, a); });
+  }
+  function enMinuscula(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; }
+  // Lo que lee la persona: el motivo, escrito para ella, y un paso que puede dar. Nunca un rasgo suyo.
+  function motivoDichoALaPersona(m, a) {
+    var x = m && motivoPorClave(m.clave);
+    if (!x) return '';
+    var of = oficioPorClave(a.oficio);
+    return (x.paraLaPersona || x.texto).split('{requisito}').join(enMinuscula(m.requisito || 'un requisito del aviso')).split('{oficio}').join(enMinuscula(of ? of.nombre : a.titulo));
+  }
+  function pasoDichoALaPersona(m) { var x = m && motivoPorClave(m.clave); return x && x.paso ? x.paso : ''; }
+  function motivoParaLaPersona(p) { return motivoDichoALaPersona(p.motivo, aviso(p.avisoId)); }
+  function pasoDelMotivo(p) { return pasoDichoALaPersona(p.motivo); }
+  function mensajeDeDescarte(m, a, nombreNegocio) {
+    return plantilla(D.mensajes.noEstaVezConMotivo, a.titulo, nombreNegocio).split('{motivo}').join(motivoDichoALaPersona(m, a)).split('{paso}').join(pasoDichoALaPersona(m));
+  }
+  // El motivo como lo eligió el negocio, para su propio historial.
   function textoMotivo(m) {
     var x = m && motivoPorClave(m.clave);
     if (!x) return '';
     return x.texto + (m.clave === 'requisito' && m.requisito ? ': ' + m.requisito.charAt(0).toLowerCase() + m.requisito.slice(1) : '');
   }
+  // El mismo motivo en tercera persona, para el historial que ve el dueño.
+  function textoMotivoParaElNegocio(m) {
+    var x = m && motivoPorClave(m.clave);
+    if (!x) return '';
+    return (x.paraElNegocio || x.texto) + (m.clave === 'requisito' && m.requisito ? ': ' + m.requisito.charAt(0).toLowerCase() + m.requisito.slice(1) : '');
+  }
   // ✕ Esta vez no, con su motivo en el mismo gesto. El cupo de la persona vuelve.
   function descartar(p, motivoClave, requisito) {
     var a = aviso(p.avisoId), e = empresa_(a.empresaId);
     p.motivo = { clave: motivoClave, requisito: motivoClave === 'requisito' ? requisito : null };
-    moverEtapa(p, 'descartado', plantilla(D.mensajes.noEstaVezConMotivo, a.titulo, e.nombre).split('{motivo}').join(textoMotivo(p.motivo).toLowerCase()));
+    moverEtapa(p, 'descartado', mensajeDeDescarte(p.motivo, a, e.nombre));
   }
-  // ★ Para otra oportunidad: la persona decide si entra a la lista de reserva. No deja pausa.
+  // ★ Para la próxima: la persona decide si entra a la lista de reserva. No deja pausa.
   function paraOtraOportunidad(p) {
     var a = aviso(p.avisoId);
     p.reserva = { estado: 'ofrecida', desde: estado.hoy, hasta: estado.hoy + C.diasListaDeReserva };
@@ -1032,7 +1116,7 @@
     var per = postulante(postulanteId);
     per.requisitosQueTiene = (per.requisitosQueTiene || []).concat([requisito]);
   }
-  // «Lo que le está frenando»: sus propios motivos, en privado.
+  // «Lo que le pidieron, y cómo conseguirlo»: sus propios motivos, en privado.
   function loQueFrena(postulanteId) {
     var tiene = (postulante(postulanteId).requisitosQueTiene || []), req = {}, exp = 0;
     postulacionesDe(postulanteId).forEach(function (p) {
@@ -1059,6 +1143,8 @@
     var a = aviso(p.avisoId);
     if (!huboTratoReal(p)) return { error: 'sin_trato' };
     if (descarteAnticipadoDe(a.empresaId, p.postulanteId)) return { error: 'ya' };
+    // Contra represalias: quien marcó «Llegué y no me recibieron» no puede quedar fuera por eso.
+    if (estado.postulaciones.some(function (x) { return x.postulanteId === p.postulanteId && x.entrevista && x.entrevista.situacion === 'no_recibida' && aviso(x.avisoId).empresaId === a.empresaId; })) return { error: 'represalia' };
     var enRevision = descartesDelAnio(a.empresaId) >= C.descarteAnticipado.alAnio;
     if (!estado.descartesAnticipados) estado.descartesAnticipados = [];
     var d = { id: nuevoId('da'), empresaId: a.empresaId, postulanteId: p.postulanteId, motivo: motivoClave, fecha: estado.hoy, vence: estado.hoy + C.descarteAnticipado.meses * 30, situacion: enRevision ? 'en_revision' : 'vigente', postulacionId: p.id };
@@ -1110,7 +1196,7 @@
     estado.postulaciones.forEach(function (p) {
       if (!p.entrevista || aviso(p.avisoId).empresaId !== empresaId) return;
       if (p.entrevista.situacion === 'llego') { ci.con += 1; ci.de += 1; }
-      if (p.entrevista.situacion === 'cancelada_tarde_negocio') ci.de += 1;
+      if (p.entrevista.situacion === 'cancelada_tarde_negocio' || p.entrevista.situacion === 'no_recibida') ci.de += 1;
     });
     r.citas = ci.de >= R.citasMinimo && ci.con / ci.de >= R.citasProporcion
       ? { ganado: true, base: relleno(L.citas.base, ci) }
@@ -1275,8 +1361,9 @@
     agregarMensaje(p.id, 'sistema', quien === 'negocio' ? 'El negocio anotó que ' + postulante(p.postulanteId).nombre + ' llegó a la entrevista.' : postulante(p.postulanteId).nombre + ' llegó a la entrevista con su código.');
   }
   // El plantón: nada se aplica sin que la persona haya visto antes la regla, y eso queda anotado.
+  // La segunda y la tercera falta se cuentan dentro de la reincidencia (D.criterio.cita.asistencia).
   function plantonesDe(per) {
-    var desde = estado.hoy - D.criterio.cita.ventanaPlantonesDias;
+    var desde = estado.hoy - AS.reincidenciaMeses * AS.diasPorMes;
     return estado.postulaciones.filter(function (p) { return p.postulanteId === per.id && p.entrevista && p.entrevista.situacion === 'no_llego' && !p.entrevista.disputa && !p.entrevista.insegura && p.entrevista.marcada > desde; });
   }
   function marcarNoLlego(p) {
@@ -1298,6 +1385,41 @@
   function asistenciaDe(per) {
     var citas = estado.postulaciones.filter(function (p) { return p.postulanteId === per.id && p.entrevista && ['llego', 'no_llego'].indexOf(p.entrevista.situacion) !== -1 && !p.entrevista.disputa && !p.entrevista.insegura; });
     return { fue: citas.filter(function (p) { return p.entrevista.situacion === 'llego'; }).length, de: citas.length };
+  }
+  // La asistencia que ve el negocio (decidido el 6-dic-2026). Se guarda todo; se miran solo las últimas
+  // citas dentro del tope de meses, lo que llegue primero. Cada cita cumplida reemplaza a la más vieja.
+  // Los números son datos (D.criterio.cita.asistencia). Nunca filtra ni ordena personas.
+  var AS = D.criterio.cita.asistencia;
+  function diaDeLaCita(en) { return en.llego || en.marcada || en.noRecibida || en.cancelada || diaDeFecha(en.dia); }
+  function cifraDeCitas(lista, regla) {
+    var desde = estado.hoy - AS.topeMeses * AS.diasPorMes;
+    var u = lista.filter(function (c) { return c.dia > desde; }).sort(function (x, y) { return y.dia - x.dia; }).slice(0, regla.ultimas), racha = 0;
+    while (racha < u.length && u[racha].fue) racha++;
+    // Cada falta pesa lo suyo (cancelar tarde, AS.pesoCancelarTarde); la fracción se redondea a favor de quien se mide.
+    var x = u.filter(function (c) { return c.fue; }).length;
+    var faltas = Math.floor(u.reduce(function (t, c) { return t + (c.fue ? 0 : (c.peso === undefined ? 1 : c.peso)); }, 0));
+    return { x: x, n: x + faltas, m: racha, alcanza: u.length >= regla.minimo, conRacha: racha >= regla.racha };
+  }
+  function asistenciaDePersona(postulanteId) {
+    var per = postulante(postulanteId);
+    // Cancelar tarde cuenta como media falta, igual que en el espejo del negocio. Las emergencias no
+    // llegan aquí: quedan como 'cancelada', sin costo.
+    var lista = estado.postulaciones.filter(function (p) { return p.postulanteId === postulanteId && p.entrevista && ['llego', 'no_llego', 'cancelada_tarde'].indexOf(p.entrevista.situacion) !== -1 && !p.entrevista.disputa && !p.entrevista.insegura; })
+      .map(function (p) { var sit = p.entrevista.situacion; return { dia: diaDeLaCita(p.entrevista), fue: sit === 'llego', peso: sit === 'cancelada_tarde' ? AS.pesoCancelarTarde : 1 }; });
+    return cifraDeCitas(lista.concat((per && per.citasDeAntes) || []), AS.persona);
+  }
+  // El espejo: el negocio vive la misma regla. Le cuenta no recibir a la hora y cancelar tarde.
+  function asistenciaDeNegocio(empresaId) {
+    var neg = empresa_(empresaId);
+    var lista = estado.postulaciones.filter(function (p) { return p.entrevista && aviso(p.avisoId).empresaId === empresaId && ['llego', 'no_recibida', 'cancelada_tarde_negocio'].indexOf(p.entrevista.situacion) !== -1; })
+      .map(function (p) { var sit = p.entrevista.situacion; return { dia: diaDeLaCita(p.entrevista), fue: sit === 'llego', peso: sit === 'cancelada_tarde_negocio' ? AS.pesoCancelarTarde : 1 }; });
+    return cifraDeCitas(lista.concat((neg && neg.citasDeAntes) || []), AS.negocio);
+  }
+  // «Llegué y no me recibieron»: lo marca la persona pasada la hora. Le cuenta al negocio, nunca a ella.
+  function noMeRecibieron(p) {
+    var en = p.entrevista;
+    en.situacion = 'no_recibida'; en.noRecibida = estado.hoy;
+    agregarMensaje(p.id, 'sistema', D.criterio.cita.noMeRecibieron.paraElNegocio.split('{persona}').join(postulante(p.postulanteId).nombre));
   }
 
   // ---------- Guardar y leer ----------
@@ -1614,6 +1736,214 @@
     if (estado.sesion && estado.sesion.cuentaId === cuentaId) estado.sesion = { papel: null, cuentaId: null };
   }
 
+  // ---------- Su próximo paso, con pruebas (arquitectura/propuestas/talento-su-proximo-paso.md) ----------
+  // Lo que el aviso promete se comprueba con la «libreta»: la planilla que el negocio lleva en Coddvisor.
+  // Sin libreta no se inventa nada: se dice que el negocio todavía no la lleva.
+  var P2 = D.proximoPaso;
+  function libretaDe(empresaId) { var e = empresa_(empresaId); return (e && e.libreta) || null; }
+  // Un ascenso cuenta si pasó dentro de la ventana («este año») y la persona lleva el mínimo en el puesto nuevo.
+  function ascensoCuenta(x) {
+    var meses = (estado.hoy - x.dia) / P2.diasPorMes;
+    return meses >= P2.mesesMinimosEnPuestoNuevo && meses <= P2.ventanaAscensosMeses;
+  }
+  // El pago mensual de una opción, si es por mes; si no, null.
+  function sueldoMensualDe(o) { return o && o.sueldo && o.sueldo.periodo === 'mes' ? o.sueldo.min : null; }
+  // La escalera del aviso: dónde entra la persona, a qué puede pasar y con qué pruebas. El primer paso
+  // lleva el sueldo del aviso (lo que ofrece hoy), no el de la libreta.
+  function escaleraDe(a) {
+    var lib = libretaDe(a.empresaId), o = opcionesDe(a)[0];
+    var base = lib && lib.escaleras && lib.escaleras[a.oficio];
+    var pasos = (base || [{ puesto: a.titulo, sueldo: null }]).map(function (x, i) {
+      return { puesto: x.puesto, sueldo: i === 0 ? (sueldoMensualDe(o) != null ? sueldoMensualDe(o) : x.sueldo) : x.sueldo, aqui: i === 0, siguiente: i === 1 };
+    });
+    var subieron = lib ? (lib.ascensos || []).filter(function (x) { return x.oficio === a.oficio && ascensoCuenta(x); }) : [];
+    var alSiguiente = subieron.filter(function (x) { return x.hasta === 1; });
+    var comprobado = !!base && pasos.length > 1 && alSiguiente.length >= P2.minimoCasosAscenso;
+    return {
+      pasos: pasos, casos: subieron.length, alSiguiente: alSiguiente.length, comprobado: comprobado, conLibreta: !!lib,
+      // Cuánto tardaron, solo con el mínimo de casos: con uno solo se reconoce a quien subió.
+      meses: comprobado ? alSiguiente.map(function (x) { return x.tardo; }).sort(function (x, y) { return x - y; }) : [],
+      puestoSiguiente: pasos[1] ? pasos[1].puesto : null,
+    };
+  }
+  // «Aquí N personas pasaron a … este año», o null si no está comprobado.
+  function pasoComprobado(a) {
+    var x = escaleraDe(a);
+    return x.comprobado ? { n: x.alSiguiente, puesto: x.puestoSiguiente } : null;
+  }
+  // La mejor señal del negocio para la tarjeta, en orden: el pago a tiempo (con su planilla), que
+  // contesta rápido, que la gente se queda y un sello ganado. Si no hay ninguna, nada: no se inventa.
+  function mejorSenal(empresaId) {
+    var T = P2.textos, lib = libretaDe(empresaId);
+    if (lib && lib.pagos && lib.pagos.meses >= P2.mesesSenalPago) {
+      var pg = lib.pagos;
+      return { clave: 'pago', texto: pg.aTiempo === pg.meses ? fmt(T.senalPagoCompleto, { n: pg.meses }) : fmt(T.senalPagoParte, { x: pg.aTiempo, n: pg.meses }) };
+    }
+    var c = cifraDeRespuesta(empresaId), R = D.parametros.respondeRapido;
+    if (c && c.dias != null && c.porcentaje >= R.porcentaje && c.dias <= R.dias) return { clave: 'contesta', texto: fmt(T.senalContesta, { dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) };
+    if (lib && lib.siguen && lib.siguen.de >= P2.minimoPersonasSiguen) return { clave: 'siguen', texto: fmt(T.senalSiguen, { s: lib.siguen.siguen, d: lib.siguen.de }) };
+    var sellos = sellosDe(empresaId), ganado = sellosGanados(empresaId)[0];
+    if (ganado) return { clave: 'sello', texto: sellos[ganado].base };
+    return null;
+  }
+  // «Respondió a X de las Y personas que postularon en {mes}»: el mes calendario anterior. Lo de antes
+  // del prototipo (historicoMesPasado) más lo de aquí. Con pocas postulaciones no se dice.
+  function respondioElMesPasado(empresaId) {
+    var e = empresa_(empresaId), mes = mesDe(estado.hoy) - 1, hm = e.historicoMesPasado || { total: 0, respondidas: 0 };
+    var x = hm.respondidas, y = hm.total;
+    estado.postulaciones.forEach(function (p) {
+      if (mesDe(p.fecha) !== mes || p.etapa === 'retirada' || p.etapa === 'nueva' || aviso(p.avisoId).empresaId !== empresaId) return;
+      y += 1;
+      if (['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1) x += 1;
+    });
+    if (y < D.parametros.minimoPostulacionesParaCifra) return null;
+    var nombreMes = new Date(Date.UTC(Math.floor(mes / 12), mes % 12, 1)).toLocaleDateString(D.pais.idioma, { month: 'long', timeZone: 'UTC' }).toLowerCase();
+    return { x: x, y: y, mes: nombreMes };
+  }
+  // El plazo que se promete. Hoy el del compromiso «responde» y el general son el mismo: 10 días.
+  function plazoDeRespuesta(empresaId) { return D.parametros.plazoRespuestaDias; }
+  // Un pago por hora o por día llevado al mes, con las horas y los días que se usaron para la cuenta.
+  function alMesAproximado(opcion) {
+    var s = opcion.sueldo, j = D.horasPorJornada[opcion.jornada] || {}, finDeSemana = opcion.jornada === 'Fines de semana';
+    var horas = j.horas || P2.horasDeReferenciaPorHoras, dias = finDeSemana ? P2.diasFinDeSemanaAlMes : D.filtrosDeBusqueda.diasAlMes;
+    var mes = s.periodo === 'hora' ? s.min * horas * dias : s.periodo === 'dia' ? s.min * dias : s.min;
+    return { mes: Math.round(mes * 100) / 100, horas: horas, dias: dias, periodo: s.periodo, finDeSemana: finDeSemana };
+  }
+  // La línea que aclara un pago que no es un sueldo mensual de tiempo completo. Devuelve la clave del
+  // texto (D.proximoPaso.textos) y los números; la pantalla pone el formato del dinero.
+  function pagoClaro(opcion) {
+    var s = opcion.sueldo, x = alMesAproximado(opcion), medio = opcion.jornada === 'Medio tiempo';
+    if (s.periodo === 'hora') return { clave: medio ? 'medioTiempoHora' : x.finDeSemana ? 'porHoraFinDeSemana' : 'porHora', horas: x.horas, dias: x.dias, mes: x.mes };
+    if (s.periodo === 'dia') return { clave: 'porDia', horas: x.horas, dias: x.dias, mes: x.mes };
+    if (medio) return { clave: 'medioTiempoMes', horas: x.horas, sueldo: s.min };
+    return null;
+  }
+  // «Cada quincena, por Yape o a su cuenta», desde la libreta.
+  function textoDePago(empresaId) {
+    var lib = libretaDe(empresaId), F = D.formasDePagoDelSueldo;
+    if (!lib || !lib.pago) return null;
+    return F.cada[lib.pago.cada] + ', ' + lib.pago.medios.map(function (m) { return F.medios[m]; }).join(F.unir);
+  }
+  // Lo que se lleva a casa con una opción del aviso. Cada fila: { texto, monto } (número, en soles),
+  // { texto, monto, menos: true } para un descuento, { texto, monto, aprox: true } o { texto, valor } (texto).
+  // Se cuenta en céntimos para no arrastrar decimales. Nunca cambia el mínimo legal: solo lo explica.
+  function loQueSeLleva(a, opcion) {
+    var o = opcion || opcionesDe(a)[0], s = o.sueldo, T = P2.textos, DL = D.descuentosDeLey, filas = [];
+    var e = empresa_(a.empresaId), cuando = textoDePago(a.empresaId);
+    // La subvención de prácticas no lleva aporte de pensión (Ley 28518): se muestra tal cual.
+    var practica = D.queBusca.tiposPracticas.indexOf(o.tipo) !== -1;
+    if (s.periodo === 'mes' && practica) {
+      filas.push({ texto: T.filaSubvencion, monto: s.min });
+    } else if (s.periodo === 'mes') {
+      var pension = DL.pension.filter(function (x) { return x.clave === DL.porDefecto; })[0];
+      var cent = Math.round(s.min * 100), desc = Math.round(cent * pension.tasa);
+      filas.push({ texto: s.tipo === 'rango' ? T.filaSueldoDesde : T.filaSueldo, monto: cent / 100 });
+      filas.push({ texto: pension.texto, monto: desc / 100, menos: true });
+      filas.push({ texto: T.filaDeposito, monto: (cent - desc) / 100 });
+    } else {
+      var x = alMesAproximado(o);
+      filas.push({ texto: s.periodo === 'hora' ? T.filaPorHora : T.filaPorDia, monto: s.min });
+      filas.push({ texto: s.periodo === 'hora' ? fmt(T.filaAlMesHoras, { horas: x.horas }) : fmt(T.filaAlMesDias, { dias: x.dias }), monto: x.mes, aprox: true });
+    }
+    if (cuando) filas.push({ texto: T.filaCuando, valor: cuando });
+    var ben = (e.ficha && e.ficha.beneficios) || [];
+    if (ben.length) filas.push({ texto: T.filaAdemas, valor: ben.map(function (k) { var b = D.criterio.beneficios.filter(function (y) { return y.clave === k; })[0]; return b ? b.texto : k; }).join(', ') });
+    return { filas: filas, aproximado: DL.aproximado, siAfp: s.periodo === 'mes' && !practica ? DL.siAfp : null, variasOpciones: opcionesDe(a).length > 1 ? DL.variasOpciones : null };
+  }
+  // Cómo trata a su gente, con los datos de su planilla. Sin libreta, null.
+  function comoTrataASuGente(empresaId) {
+    var lib = libretaDe(empresaId), T = P2.textos, filas = [];
+    if (!lib) return null;
+    if (lib.pagos && lib.pagos.meses) filas.push([T.filaPago, fmt(T.valorPago, { x: lib.pagos.aTiempo, n: lib.pagos.meses })]);
+    if (lib.siguen && lib.siguen.de >= P2.minimoPersonasSiguen) filas.push([T.filaSiguen, fmt(T.valorSiguen, { s: lib.siguen.siguen, d: lib.siguen.de })]);
+    if (lib.planillaDesdeDia1) filas.push([T.filaPlanilla, T.valorPlanilla]);
+    return filas;
+  }
+  // Cuánto más paga una opción que el trabajo anterior de la persona. Solo con su permiso y si es más:
+  // nunca se muestra en la ficha que ve el negocio.
+  function diferenciaConAnterior(per, opcion) {
+    if (!per || !per.permisoSueldoAnterior || !per.sueldoAnterior || !opcion) return null;
+    // Una subvención de prácticas no se compara con un sueldo.
+    if (D.queBusca.tiposPracticas.indexOf(opcion.tipo) !== -1) return null;
+    var mes = opcion.sueldo.periodo === 'mes' ? opcion.sueldo.min : alMesAproximado(opcion).mes;
+    var d = Math.round(mes - per.sueldoAnterior);
+    return d > 0 ? d : null;
+  }
+  // ¿Qué busca hoy? Ordena avisos, nunca personas. El desempate es el orden del buscador.
+  function ordenarPorLoQueBusca(lista, clave, per) {
+    var base = ordenDelBuscador(lista), Q = D.queBusca;
+    function puntaje(a) {
+      var ops = opcionesDe(a), jornadas = ops.map(function (o) { return o.jornada; }), r = [0, 0];
+      if (clave === 'sueldo') r = [Math.max.apply(null, ops.map(function (o) { return o.sueldo.periodo === 'mes' ? o.sueldo.min : alMesAproximado(o).mes; })), 0];
+      else if (clave === 'crecer') { var x = escaleraDe(a); r = [x.casos, x.pasos.length]; }
+      else if (clave === 'horario') {
+        var marcadas = per ? (per.jornadaBusca || []).concat(per.disponibilidad || []) : [];
+        r = marcadas.length ? [jornadas.filter(function (j) { return marcadas.indexOf(j) !== -1; }).length, 0]
+          : [jornadas.some(function (j) { return Q.jornadasFlexibles.indexOf(j) !== -1; }) ? 1 : 0, 0];
+      } else if (clave === 'primero') r = [a.sinExperiencia ? 1 : 0, ops.some(function (o) { return Q.tiposPracticas.indexOf(o.tipo) !== -1; }) ? 1 : 0];
+      return r;
+    }
+    // El puntaje se calcula una vez por aviso (no por id: el prototipo tiene dos avisos «a13»).
+    var indice = base.map(function (a, i) { return { a: a, i: i, p: puntaje(a) }; });
+    return indice.sort(function (x, y) {
+      return y.p[0] - x.p[0] || y.p[1] - x.p[1] || x.i - y.i;
+    }).map(function (x) { return x.a; });
+  }
+  // El primer día: lo que se acordó al contratar o, si la contratación es de antes, la plantilla de la
+  // libreta con el día en que empezó la relación (así el primer día y la relación dicen lo mismo).
+  function primerDiaDe(p) {
+    if (p.primerDia) return p.primerDia;
+    if (p.etapa !== 'contratado') return null;
+    var a = aviso(p.avisoId), lib = libretaDe(a.empresaId), pd = (lib && lib.primerDia) || {};
+    var e = empresa_(a.empresaId), dueno = e.cuentaId ? cuenta(e.cuentaId) : null;
+    return { dia: relacionDe(p).inicio, hora: pd.hora || null, preguntarPor: pd.preguntarPor || (dueno ? dueno.nombre : e.verificacion.nombre), llevar: (pd.llevar || []).slice(), sueldoLlega: textoDePago(a.empresaId) };
+  }
+  // Contratar con su primer día: la relación empieza ese día.
+  function contratar(p, primerDia, textoSistema) {
+    p.primerDia = primerDia;
+    moverEtapa(p, 'contratado', textoSistema);
+  }
+  // Mi camino: hacia dónde va la persona. «hoy» sale de su trabajo más reciente en Talento o de su
+  // experiencia; el sueldo, el del puesto en Talento o, si viene de su experiencia, solo con su permiso. «otros» es el promedio
+  // de los ascensos de todas las libretas desde ese oficio, solo con el mínimo de casos.
+  function caminoDe(per) {
+    // Solo lo que ya empezó: lo que empieza después lo dice loQueYaProbo («Empieza en…»).
+    var conRelacion = postulacionesDe(per.id).filter(function (p) { var r = relacionDe(p); return r && r.inicio <= estado.hoy; })
+      .sort(function (x, y) { return relacionDe(y).inicio - relacionDe(x).inicio; });
+    var hoy = null;
+    if (conRelacion.length) {
+      var p = conRelacion[0], a = aviso(p.avisoId), r = relacionDe(p), o = opcionDe(a, p.opcionId), of = oficioPorClave(a.oficio);
+      var activa = r.estado === 'activa';
+      // El sueldo es el de ese puesto, activo o cerrado: el sueldo anterior que escribió la persona es de otro trabajo.
+      hoy = { puesto: of ? of.nombre : a.titulo, oficio: a.oficio, sueldo: sueldoMensualDe(o), activa: activa };
+    } else if ((per.experiencias || [])[0]) {
+      var ex = per.experiencias[0], of2 = oficioPorClave(ex.oficio);
+      hoy = { puesto: of2 ? of2.nombre : ex.negocio, oficio: ex.oficio, sueldo: per.permisoSueldoAnterior ? per.sueldoAnterior : null, activa: false };
+    }
+    var otros = null;
+    if (hoy) {
+      var casos = [];
+      estado.empresas.forEach(function (e) {
+        var lib = e.libreta;
+        if (!lib || !lib.escaleras || !lib.escaleras[hoy.oficio]) return;
+        (lib.ascensos || []).forEach(function (x) {
+          var paso = lib.escaleras[hoy.oficio][x.hasta];
+          if (x.oficio === hoy.oficio && paso && ascensoCuenta(x)) casos.push({ puesto: paso.puesto, sueldo: paso.sueldo, tardo: x.tardo });
+        });
+      });
+      if (casos.length >= P2.minimoCasosCamino) {
+        var cuenta_ = {};
+        casos.forEach(function (c) { cuenta_[c.puesto] = (cuenta_[c.puesto] || 0) + 1; });
+        var puesto = Object.keys(cuenta_).sort(function (x, y) { return cuenta_[y] - cuenta_[x]; })[0];
+        var suma = casos.reduce(function (t, c) { return t + c.sueldo; }, 0), meses = casos.reduce(function (t, c) { return t + c.tardo; }, 0);
+        otros = { puesto: puesto, sueldo: Math.round(suma / casos.length), meses: Math.round(meses / casos.length), casos: casos.length };
+      }
+    }
+    var oficios = (per.oficios || []).concat(hoy ? [hoy.oficio] : []);
+    var cursos = (D.cursos || []).filter(function (c) { return c.oficios.some(function (o) { return oficios.indexOf(o) !== -1; }); });
+    return { hoy: hoy, otros: otros, cursos: cursos };
+  }
+
   window.TalentoAlmacen = {
     leer: leer, guardar: guardar, cambiar: cambiar, deshacer: deshacer, reiniciar: reiniciar,
     get estado() { return estado; }, nuevoId: nuevoId, aplicarReglas: aplicarReglas,
@@ -1639,16 +1969,19 @@
     enviarContacto: enviarContacto, eliminarCuentaDePersona: eliminarCuentaDePersona,
     avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
     cuposDe: cuposDe, ocupaCupo: ocupaCupo, avisoQueEspera: avisoQueEspera, areaCorta: areaCorta, focoAlPostular: focoAlPostular, frenoParaPostular: frenoParaPostular,
-    gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
+    gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, textoMotivoParaElNegocio: textoMotivoParaElNegocio, motivoParaLaPersona: motivoParaLaPersona, pasoDelMotivo: pasoDelMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
     responderReserva: responderReserva, salirDeReserva: salirDeReserva, reservaDe: reservaDe, invitarReserva: invitarReserva, pausasDe: pausasDe, tengoRequisito: tengoRequisito,
     loQueFrena: loQueFrena, huboTratoReal: huboTratoReal, descarteAnticipadoDe: descarteAnticipadoDe, descartesDelAnio: descartesDelAnio, descartarAnticipado: descartarAnticipado,
     porQueSale: porQueSale, ordenDelBuscador: ordenDelBuscador, respondeATiempo: respondeATiempo,
     confirmacionesDe: confirmacionesDe, puedeConfirmar: puedeConfirmar, confirmarHabilidades: confirmarHabilidades, companerosDe: companerosDe, pedirCompanero: pedirCompanero, confirmaCompanero: confirmaCompanero, olvidarConfirmacion: olvidarConfirmacion,
     miGenteDe: miGenteDe, miGenteDePersona: miGenteDePersona, enMiGente: enMiGente, ofrecerMiGente: ofrecerMiGente, responderMiGente: responderMiGente, renovarMiGente: renovarMiGente, salirDeMiGente: salirDeMiGente, llamarMiGente: llamarMiGente, llamadosDe: llamadosDe, llamadosParaPersona: llamadosParaPersona, responderLlamado: responderLlamado,
     compromisoDe: compromisoDe, puedeComprometerse: puedeComprometerse, firmarCompromiso: firmarCompromiso, sellosDe: sellosDe, sellosGanados: sellosGanados,
-    horariosDe: horariosDe, horariosLibres: horariosLibres, horasSinCosto: horasSinCosto, horasParaLaCita: horasParaLaCita, emergenciasUsadas: emergenciasUsadas, proponerCita: proponerCita, necesitaConfirmarCelular: necesitaConfirmarCelular, elegirHora: elegirHora, confirmarCita: confirmarCita, cancelarCita: cancelarCita, citaYaPaso: citaYaPaso, marcarLlegada: marcarLlegada, plantonesDe: plantonesDe, marcarNoLlego: marcarNoLlego, vioReglaPlanton: vioReglaPlanton, disputarPlanton: disputarPlanton, noMeSentiSegura: noMeSentiSegura, asistenciaDe: asistenciaDe, diaDeFecha: diaDeFecha,
+    horariosDe: horariosDe, horariosLibres: horariosLibres, horasSinCosto: horasSinCosto, horasParaLaCita: horasParaLaCita, emergenciasUsadas: emergenciasUsadas, proponerCita: proponerCita, necesitaConfirmarCelular: necesitaConfirmarCelular, elegirHora: elegirHora, confirmarCita: confirmarCita, cancelarCita: cancelarCita, citaYaPaso: citaYaPaso, marcarLlegada: marcarLlegada, plantonesDe: plantonesDe, marcarNoLlego: marcarNoLlego, vioReglaPlanton: vioReglaPlanton, disputarPlanton: disputarPlanton, noMeSentiSegura: noMeSentiSegura, asistenciaDe: asistenciaDe, asistenciaDePersona: asistenciaDePersona, asistenciaDeNegocio: asistenciaDeNegocio, noMeRecibieron: noMeRecibieron, diaDeFecha: diaDeFecha,
     historialEnEmpresa: historialEnEmpresa, desdeQueInteresa: desdeQueInteresa, huboEntrevista: huboEntrevista, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
     disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,
+    libretaDe: libretaDe, escaleraDe: escaleraDe, pasoComprobado: pasoComprobado, mejorSenal: mejorSenal, respondioElMesPasado: respondioElMesPasado, plazoDeRespuesta: plazoDeRespuesta,
+    alMesAproximado: alMesAproximado, pagoClaro: pagoClaro, textoDePago: textoDePago, loQueSeLleva: loQueSeLleva, comoTrataASuGente: comoTrataASuGente, diferenciaConAnterior: diferenciaConAnterior,
+    ordenarPorLoQueBusca: ordenarPorLoQueBusca, primerDiaDe: primerDiaDe, contratar: contratar, caminoDe: caminoDe,
   };
 })();
