@@ -22,6 +22,7 @@ programa en vez de cambiar un dato.
 | Una lista de opciones que el negocio puede ampliar       | Una tabla de catálogo                                               |
 | Una cuenta contable para un tipo de operación            | Una regla de contabilización, que es un dato                        |
 | Un color, un tamaño de letra, un espacio                 | Un papel de `marca/colores.css` o una medida del sistema de diseño  |
+| El tiempo o la curva de un movimiento                    | Una medida de movimiento del sistema de diseño (`--duracion-presion`, `--curva-salida`) |
 | Un texto que lee la persona                              | El catálogo de textos, con su clave                                 |
 | El símbolo «S/», el formato de un número o de una fecha  | `nucleo.moneda` y el formateador del idioma y país                  |
 | El id de una fila («la caja principal es tal»)           | Se busca por su código o por su rol; un id nunca se copia al código |
@@ -85,6 +86,7 @@ atrapa la revisión del cambio.
 | VF-03  | Un color escrito a mano fuera del archivo de colores                 |
 | VF-04  | El identificador de una fila copiado al código                       |
 | VF-05  | El símbolo de una moneda escrito a mano                              |
+| VF-06  | El tiempo o la curva de un movimiento escritos a mano (`90ms`, `ease-out`, `cubic-bezier(...)`) fuera de las medidas (desde el 6-dic-2026) |
 
 Una línea puede quedar exenta con el comentario `valor-fijo-permitido: motivo`.
 Se usa poco y quien revisa el cambio lee el motivo.
@@ -105,6 +107,10 @@ atrapa algo más:
   solo en `paquetes/tokens`.
 - VF-05 también atrapa el símbolo escrito en una pantalla:
   `<span>S/ {total}</span>`. «S/N» en una dirección no cuenta.
+- VF-06 también atrapa los tiempos y las curvas de Tailwind (`duration-150`,
+  `duration-[150ms]`, `ease-out`) y la duración de una animación del teléfono
+  (`withTiming(1, { duration: 200 })`). Los tiempos y las curvas se definen solo
+  en `paquetes/tokens`.
 
 Las pruebas (`*.test.*`) no se revisan. Una línea queda exenta con el
 comentario de Biome justo encima, con el nombre del complemento y el motivo:

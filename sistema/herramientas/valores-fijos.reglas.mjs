@@ -63,4 +63,18 @@ export const reglas = [
       /['"`]\s*(S\/\.?|US\$)\s*(['"`]|\$\{)/,
     ],
   },
+  {
+    id: 'VF-06',
+    titulo: 'Tiempo o curva de un movimiento escrito a mano',
+    donde: 'Medida de movimiento de sistema/diseno/medidas.css (var(--duracion-presion), var(--curva-salida)...).',
+    exentos: [/(^|\/)medidas\.css$/, /(^|\/)tokens\//],
+    patrones: [
+      // Un tiempo («90ms», «.5s») en una transición o una animación, en una hoja, un estilo o un programa.
+      /\b(transition|animation)[\w-]*['"]?\s*[:=][^;{}]*?(^|[\s,:'"`(])-?(\d+\.?\d*|\.\d+)m?s\b/i,
+      // Una curva por su nombre («ease-out», «linear») en una transición o una animación.
+      /\b(transition|animation)[\w-]*['"]?\s*[:=][^;{}]*?(^|[\s,:'"`])(ease(-in|-out|-in-out)?|linear|step-start|step-end)($|[\s,;'"`])/i,
+      // Una curva dibujada a mano, en cualquier lugar.
+      /\b(cubic-bezier|steps|linear)\(/i,
+    ],
+  },
 ];

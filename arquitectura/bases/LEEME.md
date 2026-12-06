@@ -22,7 +22,7 @@ pueden revisar.
 ## Cómo se hacen cumplir
 
 Las reglas de la base de datos (BD-01 a BD-18), las del código (PU, FR, PL y PR),
-las de los contratos (CT-01) y la guardia de valores fijos (VF-01 a VF-05) se
+las de los contratos (CT-01) y la guardia de valores fijos (VF-01 a VF-06) se
 revisan solas en cada cambio:
 
 ```bash
@@ -30,7 +30,7 @@ cd sistema && npm run verificar
 ```
 
 En el monorepo nuevo, `pnpm verificar` en la raíz revisa lo que ya existe allí.
-Por ahora, la guardia de valores fijos (VF-01 a VF-05), como complementos de
+Por ahora, la guardia de valores fijos (VF-01 a VF-06), como complementos de
 Biome.
 
 Lo que una máquina no puede juzgar está en la lista de `06-antes-de-unir.md`.

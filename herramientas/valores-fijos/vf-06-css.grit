@@ -1,0 +1,15 @@
+// VF-06 en las hojas de estilo: el tiempo o la curva de un movimiento escritos
+// a mano: «transition: transform 90ms», «animation: entra .5s», «ease-out» o
+// «cubic-bezier(...)». Los tiempos y las curvas se definen solo en paquetes/tokens.
+// Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language css
+
+or {
+  CssDeclaration() as $aviso where {
+    $aviso <: r"(?is)\s*(?:transition|animation)[a-z-]*\s*:.*?(?:(?:^|[\s,:(])-?(?:\d+\.?\d*|\.\d+)m?s\b|(?:^|[\s,:])(?:ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)(?:$|[\s,;])).*"
+  },
+  CssFunction() as $aviso where { $aviso <: r"(?is)\s*(?:cubic-bezier|steps|linear)\(.*" }
+} where {
+  not $filename <: r".*[/\\]paquetes[/\\]tokens[/\\].*",
+  register_diagnostic(span=$aviso, message="VF-06: el tiempo o la curva de un movimiento escritos a mano. Use su medida (var(--duration-press), var(--ease-ui)...), que sale de paquetes/tokens. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con /* biome-ignore lint/plugin/vf-06-css: motivo */", severity="error")
+}

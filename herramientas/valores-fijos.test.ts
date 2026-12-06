@@ -2,7 +2,7 @@
 // en GritQL (herramientas/valores-fijos/*.grit). Corren en «biome ci», dentro de
 // «pnpm verificar», y en el gancho de formato de cada edición. Las reglas y su
 // porqué están en arquitectura/bases/03-nada-fijo-en-el-codigo.md, con el mismo
-// código (VF-01 a VF-05). Cumplen RNF-CFG-01: la verificación busca valores
+// código (VF-01 a VF-06). Cumplen RNF-CFG-01: la verificación busca valores
 // fijos en el código y frena el cambio que tenga uno. Frenar quiere decir que
 // cada aviso es un error, porque «biome ci» deja pasar las advertencias.
 //
@@ -81,6 +81,43 @@ const ATRAPA: Record<string, readonly Caso[]> = {
     ],
     ["el símbolo del dólar", 'const precio = "US$" + total;'],
   ],
+  "VF-06": [
+    [
+      "un tiempo de transición en una hoja de estilos",
+      ".boton {\n  transition: transform 90ms;\n}",
+      "ventas/boton.css",
+    ],
+    [
+      "un tiempo de animación en segundos",
+      ".panel {\n  animation: entra 0.5s;\n}",
+      "ventas/panel.css",
+    ],
+    [
+      "una curva escrita a mano",
+      ".panel {\n  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);\n}",
+      "ventas/panel.css",
+    ],
+    [
+      "una curva por su nombre",
+      ".boton {\n  transition: opacity var(--duration-press) ease-out;\n}",
+      "ventas/boton.css",
+    ],
+    [
+      "un tiempo en una clase de Tailwind",
+      'export const A = () => <div className="transition duration-150" />;',
+      "ventas/boton.tsx",
+    ],
+    [
+      "un tiempo y una curva a medida en Tailwind",
+      'export const A = () => <div className="duration-[150ms] ease-[cubic-bezier(.2,.8,.2,1)]" />;',
+      "ventas/boton.tsx",
+    ],
+    ["un tiempo de transición desde un programa", 'boton.style.transition = "opacity 150ms";'],
+    [
+      "la duración de una animación en el teléfono",
+      'import { withTiming } from "react-native-reanimated";\nexport const v = withTiming(1, { duration: 200 });',
+    ],
+  ],
 };
 
 const DEJA_PASAR: readonly Caso[] = [
@@ -110,6 +147,27 @@ const DEJA_PASAR: readonly Caso[] = [
     ":root {\n  --cobalto: #0b1841;\n}",
     "paquetes/tokens/tema.web.css",
   ],
+  [
+    "moverse con las medidas de movimiento",
+    ".boton {\n  transition: transform var(--duration-press) var(--ease-ui);\n}",
+    "ventas/boton.css",
+  ],
+  [
+    "moverse con las medidas de movimiento en Tailwind",
+    'export const A = () => <div className="transition-transform duration-press ease-ui" />;',
+    "ventas/boton.tsx",
+  ],
+  [
+    "definir los tiempos y la curva en los tokens",
+    ":root {\n  --duration-press: 90ms;\n  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);\n}",
+    "paquetes/tokens/tema.web.css",
+  ],
+  [
+    "un degradado lineal y una lista de propiedades",
+    ".franja {\n  transition-property: opacity, transform;\n  background: linear-gradient(var(--primary), var(--border));\n}",
+    "ventas/franja.css",
+  ],
+  ["esperar en un programa, que no es un movimiento", "setTimeout(reintentar, 150);"],
   ["un ejemplo dentro de una prueba", "const IGV = 0.18;", "ventas/calculo.test.ts"],
   [
     "una excepción declarada con su motivo",

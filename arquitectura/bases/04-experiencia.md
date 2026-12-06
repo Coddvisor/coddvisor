@@ -203,8 +203,8 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
 
 ## Lo que se revisa solo
 
-- Colores escritos a mano y símbolos de moneda: guardia de valores fijos
-  (VF-03 y VF-05).
+- Colores, tiempos y curvas de movimiento escritos a mano, y símbolos de
+  moneda: guardia de valores fijos (VF-03, VF-06 y VF-05).
 - Desde la primera pantalla (entrar, 26-nov-2026), `npm run verificar` revisa en
   `sistema/aplicaciones/oficina/pruebas/paginas.test.ts`: que las páginas no
   escriban texto fuera del catálogo y que toda clave exista (EX-19), sin punto

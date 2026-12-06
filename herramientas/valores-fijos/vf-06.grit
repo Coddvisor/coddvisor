@@ -1,0 +1,31 @@
+// VF-06: el tiempo o la curva de un movimiento escritos a mano en el código:
+// una clase de Tailwind con su número («duration-150», «duration-[150ms]»,
+// «ease-out», «ease-[cubic-bezier(...)]»), un estilo armado en un texto
+// («transition: opacity 150ms»), una propiedad de estilo con su tiempo o la
+// duración de una animación del teléfono («withTiming(1, { duration: 200 })»).
+// Los tiempos y las curvas se definen solo en paquetes/tokens. Las pruebas no
+// se revisan. Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression(),
+    JsxString()
+  } as $aviso where {
+    $aviso <: r"(?s).*(?:\b(?:duration|delay)-(?:\d|\[)|\bease-(?:\[|in\b|out\b|in-out\b|linear\b)|cubic-bezier\(|\bsteps\(|\b(?:transition|animation)[a-z-]*\s*:[^;]*?\b\d*\.?\d+m?s\b).*"
+  },
+  or {
+    JsAssignmentExpression(),
+    JsPropertyObjectMember()
+  } as $aviso where {
+    $aviso <: r"(?s)\s*[^=:]*?\b(?:transition|animation)[A-Za-z]*['\x22]?\s*[:=]\s*['`\x22][^'`\x22]*?(?:^|[\s,'`\x22])\d*\.?\d+m?s\b.*"
+  },
+  JsPropertyObjectMember() as $aviso where {
+    $aviso <: r"(?s)\s*['\x22]?(?:duration|delay)['\x22]?\s*:\s*\d.*"
+  }
+} where {
+  not $filename <: r".*[/\\]paquetes[/\\]tokens[/\\].*",
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  register_diagnostic(span=$aviso, message="VF-06: el tiempo o la curva de un movimiento escritos a mano. Use su medida (duration-press, ease-ui...), que sale de paquetes/tokens. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-06: motivo", severity="error")
+}
