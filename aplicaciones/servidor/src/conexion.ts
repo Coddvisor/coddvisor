@@ -1,7 +1,9 @@
-// Las dos conexiones del servidor a la base: Better Auth con su rol
-// (coddvisor_autenticacion, que solo toca sus tablas de control) y la
-// aplicación, cada pedido en una transacción con el rol coddvisor_app, donde
-// el portero abre la persona o el negocio.
+// Las dos conexiones del servidor a la base: Better Auth con su propia
+// credencial, cuyo rol solo es miembro de coddvisor_autenticacion (que solo
+// toca sus tablas de control), y la aplicación, cada pedido en una
+// transacción con el rol coddvisor_app, donde el portero abre la persona o el
+// negocio. Nada va en la sesión de la conexión: así sirve detrás de un
+// repartidor en modo transacción (PgBouncer, el de Supabase), que no la guarda.
 
 import { esquema } from "@coddvisor/identidad/base";
 import type { BaseDeLaApp, Transaccion } from "@coddvisor/identidad/servidor";
@@ -35,13 +37,14 @@ export async function conexionPGlite(pg: PGlite): Promise<Conexion> {
   };
 }
 
-/** Sobre PostgreSQL: dos grupos de conexiones, uno por rol. */
-export async function conexionPostgres(url: string): Promise<Conexion> {
+/**
+ * Sobre PostgreSQL: dos grupos de conexiones, cada uno con su credencial.
+ * url: un rol que solo puede tomar coddvisor_app. urlAutenticacion: un rol
+ * que hereda coddvisor_autenticacion y nada más.
+ */
+export async function conexionPostgres(url: string, urlAutenticacion: string): Promise<Conexion> {
   const opciones = { prepare: false, onnotice: () => {} } as const;
-  const deAutenticacion = postgres(url, {
-    ...opciones,
-    connection: { options: "-c role=coddvisor_autenticacion" },
-  });
+  const deAutenticacion = postgres(urlAutenticacion, opciones);
   const deLaApp = postgres(url, opciones);
   return {
     autenticacion: drizzlePostgres({ client: deAutenticacion, schema: esquema }),

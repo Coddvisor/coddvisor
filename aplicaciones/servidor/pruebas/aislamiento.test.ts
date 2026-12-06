@@ -45,15 +45,28 @@ beforeAll(async () => {
     createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),
   ]);
   // El servidor entra con un rol propio, sin superusuario, que solo puede
-  // tomar los dos roles de la aplicación.
+  // tomar el rol de la aplicación.
   await dueno.unsafe(
-    "create role prueba_servidor login password 'prueba' nosuperuser nobypassrls; grant coddvisor_app, coddvisor_autenticacion to prueba_servidor",
+    "create role prueba_servidor login password 'prueba' nosuperuser nobypassrls; grant coddvisor_app to prueba_servidor",
+  );
+  // Better Auth entra con su propia credencial, que hereda su rol.
+  await dueno.unsafe(
+    "create role prueba_autenticacion login password 'prueba' nosuperuser nobypassrls inherit; grant coddvisor_autenticacion to prueba_autenticacion",
   );
   const url = new URL(contenedor.getConnectionUri());
   url.username = "prueba_servidor";
   url.password = "prueba";
-  conexion = await conexionPostgres(url.toString());
-  app = crearApp({ entorno: { ...entorno, BASE_DE_DATOS_URL: url.toString() }, conexion });
+  const urlAutenticacion = new URL(url);
+  urlAutenticacion.username = "prueba_autenticacion";
+  conexion = await conexionPostgres(url.toString(), urlAutenticacion.toString());
+  app = crearApp({
+    entorno: {
+      ...entorno,
+      BASE_DE_DATOS_URL: url.toString(),
+      BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion.toString(),
+    },
+    conexion,
+  });
 });
 
 afterAll(async () => {

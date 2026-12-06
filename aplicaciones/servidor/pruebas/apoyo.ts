@@ -19,6 +19,7 @@ export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   GOOGLE_CLIENTE_SECRETO: "secreto-del-cliente-de-prueba",
   PORTERO_LLAVE: `llave-del-portero-de-prueba-${crypto.randomUUID()}`,
   BASE_DE_DATOS_URL: base,
+  BASE_DE_DATOS_URL_AUTENTICACION: base,
   PUERTO: 8787,
 });
 

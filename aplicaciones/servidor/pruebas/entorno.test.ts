@@ -18,6 +18,7 @@ describe("RNF-SEG-02: las llaves vienen del entorno", () => {
       "GOOGLE_CLIENTE_SECRETO",
       "PORTERO_LLAVE",
       "BASE_DE_DATOS_URL",
+      "BASE_DE_DATOS_URL_AUTENTICACION",
     ]) {
       const { [llave]: _quitada, ...sinUna } = completo;
       expect(() => leerEntorno(sinUna), llave).toThrow(llave);

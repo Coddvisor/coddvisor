@@ -6,7 +6,10 @@ import { leerEntorno } from "./entorno.ts";
 
 export async function arrancar(env: Readonly<Record<string, string | undefined>> = process.env) {
   const entorno = leerEntorno(env);
-  const conexion = await conexionPostgres(entorno.BASE_DE_DATOS_URL);
+  const conexion = await conexionPostgres(
+    entorno.BASE_DE_DATOS_URL,
+    entorno.BASE_DE_DATOS_URL_AUTENTICACION,
+  );
   const app = crearApp({ entorno, conexion });
   return serve({ fetch: app.fetch, port: entorno.PUERTO });
 }
