@@ -48,7 +48,8 @@
   }
   function nombreOpcion(o) { return tipoPuesto(o.tipo).corto + ', ' + o.jornada.toLowerCase(); }
   // Rellena {clave} con sus valores; lo que no viene queda a la vista para notarlo.
-  function rellenar(t, v) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return v[k] === undefined ? m : v[k]; }); }
+  // Una hora como «9:00 a. m.» al final de una frase no lleva otro punto.
+  function rellenar(t, v) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return v[k] === undefined ? m : v[k]; }).replace(/([ap]\. m\.)\./g, '$1'); }
   // Cuántas personas busca un aviso (D.personasDelAviso). En pantalla nunca se dice «vacante».
   var PA = D.personasDelAviso;
   function contratadosEn(a) { return E().postulaciones.filter(function (p) { return p.avisoId === a.id && p.etapa === 'contratado'; }).length; }
@@ -410,7 +411,8 @@
       { t: SG.vio, c: p.vista ? mayuscula(cuando(p.vista)) : respondio ? '' : SG.noAbre, hecha: !!p.vista || respondio },
       { t: SG.responde, c: respondio ? (respuesta ? rellenar(SG.respondio, { cuando: cuando(respuesta.fecha) }) : '') : p.fecha != null ? rellenar(SG.aMasTardar, { fecha: fecha(p.fecha + plazo) }) : '', hecha: respondio },
       { t: SG.entrevista, c: en && en.dia ? (en.hora ? mayuscula(cuandoCita(en)) : SG.eligeHora) : p.etapa === 'contratado' ? '' : SG.siSigue, hecha: huboEntrevista && p.etapa !== 'entrevista' || p.etapa === 'contratado' },
-      { t: SG.primerDia, c: pd ? mayuscula(cuandoPrimerDia(pd)) : '', hecha: !!pd && pd.dia < hoy },
+      // El hito se cumple con la llegada, no con la fecha.
+      { t: SG.primerDia, c: pd ? mayuscula(cuandoPrimerDia(pd)) : '', hecha: !!pd && A.yaLlego(p) },
     ];
     // Si lo contrataron sin entrevista, ese hito no se marca como hecho: se quita.
     if (p.etapa === 'contratado' && !huboEntrevista) pasos.splice(3, 1);
@@ -634,7 +636,8 @@
       '<button type="button" class="boton-icono" data-accion="compartir" data-id="' + a.id + '" aria-label="Compartir este aviso" title="Compartir este aviso">' + icono('compartir') + '</button>';
   }
   function chat(p, yo) {
-    var lista = A.mensajesDe(p.id);
+    // Un aviso de Coddvisor dirigido a un solo lado no lo lee el otro.
+    var lista = A.mensajesDe(p.id).filter(function (m) { return !m.para || m.para === yo; });
     var puedeEscribir = ['interesa', 'entrevista', 'contratado'].indexOf(p.etapa) !== -1;
     var alertas = lista.filter(function (m) { return m.alerta && m.de !== yo; });
     var alerta = alertas.length > 0;
@@ -656,7 +659,9 @@
     return html;
   }
   function avisosParecidos(a, excluir) {
-    var lista = E().avisos.filter(function (x) { return x.estado === 'activo' && x.oficio === a.oficio && x.id !== a.id && excluir.indexOf(x.id) === -1; }).slice(0, 2);
+    // Los del mismo distrito, primero: «cerca».
+    var lista = E().avisos.filter(function (x) { return x.estado === 'activo' && x.oficio === a.oficio && x.id !== a.id && excluir.indexOf(x.id) === -1; })
+      .sort(function (x, y) { return (y.distrito === a.distrito) - (x.distrito === a.distrito); }).slice(0, 2);
     if (!lista.length) return '';
     var s = sesion();
     return '<section class="separado"><h2>Avisos parecidos</h2><div class="lista-avisos">' + lista.map(function (x) { return tarjetaAviso(x, s); }).join('') + '</div></section>';
@@ -757,7 +762,12 @@
     return '<div class="modo-prueba-dentro"><strong>Prototipo con datos de ejemplo</strong>' +
       '<label class="fila" style="margin:0">Ver como <select data-cambio="ver-como" aria-label="Ver como">' +
       '<option value=""' + (!st.cuentaId ? ' selected' : '') + '>Sin cuenta</option>' + opciones + '</select></label>' +
-      '<span>Hoy: <span class="cifra">' + h(fecha(E().hoy)) + '</span></span>' +
+      '<span>Hoy: <span class="cifra">' + h(fecha(E().hoy)) + (E().hora != null ? ', ' + h(horaTexto(A.hhmm(E().hora))) : '') + '</span></span>' +
+      // Primer día y semana: el reloj (víspera, mañana, inicio...) y los casos sembrados.
+      '<label class="fila" style="margin:0">Momento <select data-cambio="momento" aria-label="Momento"><option value="">Hora de este equipo</option>' +
+      P2.primeraSemana.momentos.map(function (m) { return '<option value="' + h(m.clave) + '"' + (E().momento === m.clave && E().hora != null ? ' selected' : '') + '>' + h(m.texto) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fila" style="margin:0">Caso de primer día <select data-cambio="caso-primer-dia" aria-label="Caso de primer día"><option value="">Elegir</option>' +
+      P2.primeraSemana.casos.map(function (c) { return '<option value="' + h(c.clave) + '"' + (E().casoPrimerDia === c.clave ? ' selected' : '') + '>' + h(c.texto) + '</option>'; }).join('') + '</select></label>' +
       '<button type="button" data-accion="avanzar" data-dias="1">+1 día</button><button type="button" data-accion="avanzar" data-dias="5">+5 días</button>' +
       '<button type="button" data-accion="reiniciar">Empezar de cero</button>' +
       '<a href="#/sitio">Ver el sitio de Coddvisor</a></div>';
@@ -1957,12 +1967,20 @@
   }
   function loQueYaProbo(per) {
     var MC = P2.camino;
-    return A.postulacionesDe(per.id).filter(function (p) { return A.relacionDe(p); }).sort(function (x, y) { return A.relacionDe(y).inicio - A.relacionDe(x).inicio; }).map(function (p) {
+    // Un puesto que no llegó a empezar no se ve en su perfil.
+    return A.postulacionesDe(per.id).filter(function (p) { var r = A.relacionDe(p); return r && !A.noSeVe(r); }).sort(function (x, y) { return A.relacionDe(y).inicio - A.relacionDe(x).inicio; }).map(function (p) {
       var r = A.relacionDe(p), a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), of = oficio(a.oficio), nombre = (of ? of.nombre : a.titulo).toLowerCase();
-      if (r.estado !== 'cerrada') return rellenar(r.inicio > E().hoy ? MC.empieza : MC.trabajaAhora, { negocio: e.nombre, fecha: fecha(r.inicio) });
-      var semanas = Math.max(1, Math.round(A.diasDeRelacion(r) / 7)), mc = motivoDeCierre(r.motivo);
-      return rellenar(mc.paraLaPersona || MC.semanas, { negocio: e.nombre, semanas: semanas, oficio: nombre });
+      if (r.estado !== 'cerrada') return rellenar(A.yaLlego(p) ? MC.trabajaAhora : MC.empieza, { negocio: e.nombre, fecha: fecha(r.inicio) });
+      var dias = A.diasDeRelacion(r), mc = motivoDeCierre(r.motivo);
+      if (mc.paraLaPersona) return textoDeCierre(mc, { negocio: e.nombre, oficio: nombre }, dias);
+      return rellenar(dias >= 7 ? MC.semanas : dias <= 1 ? MC.unDia : MC.dias, { negocio: e.nombre, semanas: Math.round(dias / 7), dias: dias, oficio: nombre });
     });
+  }
+  // «Sus 1 semanas» no: con menos de 7 días se cuentan los días; con uno, «Su día».
+  function textoDeCierre(mc, v, dias) {
+    var t = dias >= 7 || !mc.paraLaPersonaDias ? mc.paraLaPersona : dias <= 1 ? mc.paraLaPersonaUnDia : mc.paraLaPersonaDias;
+    v.semanas = Math.max(1, Math.round(dias / 7)); v.dias = dias;
+    return rellenar(t, v);
   }
   function vistaMiCamino() {
     var s = sesion();
@@ -1988,7 +2006,7 @@
       (probo.length ? '<ul class="lista-limpia pp-cursos">' + probo.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' : '') +
       '<h3 class="pp-subtitulo">' + h(MC.confirmaron) + '</h3>' + bloqueConfirmaciones(per, true) +
       '<h3 class="pp-subtitulo">' + h(MC.entrevistas) + '</h3><p style="margin:0">' + h(asis.alcanza ? rellenar(T.persona, { x: asis.x, n: asis.n }) + (asis.conRacha ? ' ' + rellenar(T.racha, { m: asis.m }) : '') : T.pocas) + '</p>' +
-      '<p class="nota" style="margin:0">' + h(MC.soloUsted) + '</p></section>';
+      '<p class="nota" style="margin:0">' + h(MC.soloUsted) + '</p>' + primerosDiasPersona(per) + '</section>';
     return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><p class="ojo">' + h(MC.ojo) + '</p><h1>' + h(MC.titulo) + '</h1></div>' +
       '<div class="cuerpo pila">' + hacia + acerca + yaProbo + '</div>' +
       '<aside class="lado pila"><section class="tarjeta"><p class="ojo">' + h(MC.datosTitulo) + '</p><p>' + h(MC.datos) + '</p><a class="boton-texto" href="#/perfil">' + h(MC.verPerfil) + '</a></section>' +
@@ -2068,7 +2086,12 @@
     if (!r || r.estado === 'cerrada') return '';
     var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), pd = A.primerDiaDe(p), PD = P2.primerDia;
     if (!pd) return '';
-    if (pd.dia < E().hoy) return '<p class="pp-ya-empezo">' + h(rellenar(PD.yaEmpezo, { negocio: e.nombre, fecha: fecha(pd.dia) })) + '</p>';
+    // «Ya empezó» sale con la llegada, no con la fecha (Primer día y semana, 6-dic-2026).
+    if (A.yaLlego(p)) return '<p class="pp-ya-empezo">' + h(rellenar(PD.yaEmpezo, { negocio: e.nombre, fecha: fecha(pd.dia) })) + '</p>';
+    // Si el primer día no salió como se esperaba (no llegó, avisó, no la recibieron), no se celebra. Desde la
+    // mañana del primer día, la celebración se recoge en una línea: arriba va lo que hay que hacer.
+    if (A.primerDiaEnCurso(p) && !A.esperaLlegada(p)) return '';
+    if (A.primerDiaEnCurso(p) && A.ahoraEnMinutos() >= A.momentoManana(p)) return '<p class="pp-ya-empezo">★ ' + h(rellenar(PD.celebracion, { negocio: e.nombre })) + '</p>';
     var fila = function (t, v) { return v ? '<div><dt>' + h(t) + '</dt><dd>' + h(v) + '</dd></div>' : ''; };
     return '<section class="pp-celebracion" data-tema="oscuro" aria-labelledby="pp-quedo"><div class="pp-grande" aria-hidden="true">★</div>' +
       '<h2 id="pp-quedo">' + h(rellenar(PD.celebracion, { negocio: e.nombre })) + '</h2>' +
@@ -2098,6 +2121,10 @@
     var op = A.opcionDe(a, p.opcionId), l = lugarDe(a), mod = modalidad(l.modalidad);
     // La celebración va arriba, en lugar de la etiqueta: es lo primero que tiene que ver.
     var fiesta = celebracion(p);
+    // Desde la mañana del primer día, o si no salió como se esperaba, el primer día va arriba: es lo que hay que
+    // hacer de pie en la puerta del negocio. Antes, va en el cuerpo.
+    var pdArriba = A.primerDiaEnCurso(p) && (A.ahoraEnMinutos() >= A.momentoManana(p) || !A.esperaLlegada(p)), pdBloque = bloquePrimerDia(p, 'postulante');
+    var oferta = bloqueOferta(p);
     var enviado = '<section class="tarjeta"><h2>Lo que envió</h2>' +
       (p.cv ? filaEnvio({ icono: 'maletin', nombre: p.cv.nombre, detalle: p.cv.kb + ' KB' + (esPdf(p.cv) ? ', PDF' : ''), acciones: accionesCv(p.cv) }) : '<p class="nota">No envió un CV: el negocio vio su perfil armado.</p>') +
       ((p.documentos || []).length ? (p.documentos || []).map(function (dc) { return filaDocumento(dc, false); }).join('') : '<p class="nota">No envió documentos.</p>') + '</section>';
@@ -2139,9 +2166,9 @@
     }
     return '<div class="pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a><div class="rejilla-2 lado-al-final">' +
       '<div class="cabeza"><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
-      (fiesta || '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>') + caminoDePostulacion(p) + (queSigue ? '<p>' + h(queSigue) + '</p>' : '') +
+      (fiesta || '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>') + oferta + (pdArriba ? pdBloque : '') + caminoDePostulacion(p) + (queSigue ? '<p>' + h(queSigue) + '</p>' : '') +
       (ABIERTAS.indexOf(p.etapa) !== -1 ? '<div class="pp-promesa"><h3>' + h(P2.seguimiento.promesaTitulo) + '</h3><p>' + h(P2.seguimiento.promesa) + '</p></div>' : '') + '</div>' +
-      '<div class="cuerpo pila">' + bloqueCita(p) + opinion + '<section class="tarjeta"><h2>Usted postuló a</h2>' + filaOpcion(op) + '</section>' + donde + enviado +
+      '<div class="cuerpo pila">' + bloqueCita(p) + (pdArriba ? '' : pdBloque) + opinion + '<section class="tarjeta"><h2>Usted postuló a</h2>' + filaOpcion(op) + '</section>' + donde + enviado +
       (ABIERTAS.indexOf(p.etapa) !== -1 ? '<p><button class="boton-texto" type="button" data-accion="retirar" data-pid="' + p.id + '">Retirar mi postulación</button></p>' : '') + '</div>' +
       '<aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' + chat(p, 'postulante') + '</section></aside></div>' +
       (['descartado', 'sin_respuesta', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1 ? avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; })) : '') +
@@ -3065,6 +3092,9 @@
     if (emp) {
       var d = A.asistenciaDeNegocio(emp.id);
       mia = d.alcanza ? rellenar(T.espejo, { x: d.x, n: d.n }) + (d.conRacha ? ' ' + rellenar(T.espejoRacha, { m: d.m }) : '') : T.espejoPocas;
+      // El espejo también dice los periodos de prueba cerrados poco después de un aviso con nombre.
+      var k = A.cierresTrasAviso(emp.id), TP = P2.primeraSemana.textos;
+      if (k) mia += ' ' + rellenar(k === 1 ? TP.espejoCierresUno : TP.espejoCierres, { k: k });
     }
     return '<div class="separado-chico"><p class="nota" style="margin:0">' + icono('calendario') + '<strong>Entrevistas en Talento:</strong> ' + h(suya) + '</p>' +
       (mia ? '<p class="nota" style="margin:0">' + h(mia) + '</p>' : '') +
@@ -3168,7 +3198,10 @@
     }[p.etapa] || [];
     var estado = ETAPAS_EMPRESA.filter(function (x) { return x.clave === p.etapa; })[0];
     var huboEntrevista = p.historial.some(function (x) { return x.etapa === 'entrevista'; });
+    // Mientras el primer día está en curso, su tarjeta va arriba: es lo que el negocio tiene que marcar.
+    var pdEnCurso = p.etapa === 'contratado' && A.primerDiaEnCurso(p), antesDeLlegar = pdEnCurso && !A.yaLlego(p);
     return '<div class="pila"><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">← ' + h(a.titulo) + '</a><div class="rejilla-2 lado-al-final"><div class="cuerpo pila">' +
+      (pdEnCurso ? bloquePrimerDia(p, 'empresa') : '') + bloqueOfertaNegocio(p) +
       '<section class="tarjeta">' + (estado ? '<span class="etiqueta etiqueta-marca">' + h(estado.texto) + '</span>' : '') + fichaPostulante(p, per) +
       '<div class="fila separado">' + botones.map(function (b) { return '<button class="' + b[2] + '" type="button" data-accion="gesto" data-gesto="' + b[0] + '" data-pid="' + p.id + '">' + h(b[1]) + '</button>'; }).join('') + '</div>' +
       (p.etapa === 'descartado' && p.motivo ? '<p class="nota">Motivo que recibió: ' + h(A.textoMotivo(p.motivo)) + '.</p>' : '') +
@@ -3176,7 +3209,7 @@
       (p.etapa === 'contratado' ? '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('usuarios') + 'Mi gente de temporada</h2>' + botonMiGente(p) + '</section>' : '') +
       bloqueCitaNegocio(p) +
       bloqueDescarteAnticipado(p) +
-      (p.etapa === 'contratado' ? bloqueTrabajo(p, 'empresa') + bloqueConfirmarHabilidades(p, per) : '') +
+      (p.etapa === 'contratado' ? (pdEnCurso ? '' : bloquePrimerDia(p, 'empresa')) + bloqueTrabajo(p, 'empresa') + (antesDeLlegar ? '' : bloqueConfirmarHabilidades(p, per)) : '') +
       (huboEntrevista && !(p.entrevista && p.entrevista.situacion) ? '<section class="tarjeta"><h2>Solo para su negocio</h2><p class="nota">Esto no se publica ni lo ven otros negocios.</p><span class="rotulo">¿Vino a la entrevista?</span><div class="fila">' +
         [['si', 'Sí vino'], ['no', 'No vino']].map(function (o) { return '<button class="' + (p.nota.asistio === o[0] ? 'boton-2' : 'boton-3') + '" type="button" data-accion="asistio" data-pid="' + p.id + '" data-valor="' + o[0] + '"' + (p.nota.asistio === o[0] ? ' aria-pressed="true"' : '') + '>' + h(o[1]) + '</button>'; }).join('') + '</div></section>' : '') +
       '</div><aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' +
@@ -3395,12 +3428,15 @@
   function bloqueTrabajo(p, yo) {
     var r = A.relacionDe(p);
     if (!r) return '';
+    // Antes de que llegue, la tarjeta del primer día dice todo: no hay «empieza aquí» ni salida de un trabajo
+    // que no empezó (la persona tiene «No podré ir» y «Dejar el puesto»; el negocio, «Ya no va a empezar»).
+    if (A.primerDiaEnCurso(p) && !A.yaLlego(p)) return '';
     var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), per = A.postulante(p.postulanteId), V = D.valoracion;
     var otro = yo === 'empresa' ? per.nombre : e.nombre;
     var html = '<section class="tarjeta"><h2>Su trabajo en ' + h(yo === 'empresa' ? 'su negocio' : e.nombre) + '</h2>';
     if (r.estado === 'activa') {
       // Si el primer día todavía no llega, se dice cuándo empieza (la relación empieza ese día).
-      var empieza = r.inicio > E().hoy;
+      var empieza = !A.yaLlego(p);
       return html + '<p style="margin:0">' + (yo === 'empresa' ? h(per.nombre) + (empieza ? ' empieza' : ' trabaja') : (empieza ? 'Usted empieza' : 'Usted trabaja')) + (empieza ? ' aquí el ' : ' aquí desde el ') + h(fecha(r.inicio)) + '.</p>' +
         '<p class="nota">Cuando termine, las dos partes se valoran. Nadie ve lo que puso la otra parte hasta que las dos terminan.</p>' +
         '<p><button class="boton-3" type="button" data-accion="cerrar-trabajo" data-pid="' + p.id + '" data-quien="' + (yo === 'empresa' ? 'negocio' : 'persona') + '">' + (yo === 'empresa' ? 'Marcar que terminó' : 'Ya no trabajo aquí') + '</button></p></section>';
@@ -3408,7 +3444,7 @@
     var dias = A.diasDeRelacion(r);
     var mc = motivoDeCierre(r.motivo), ofi = oficio(a.oficio);
     html += yo !== 'empresa' && mc.paraLaPersona
-      ? '<p style="margin:0">' + h(rellenar(mc.paraLaPersona, { negocio: e.nombre, semanas: Math.max(1, Math.round(dias / 7)), oficio: (ofi ? ofi.nombre : a.titulo).toLowerCase() })) + '</p><p class="nota" style="margin:0">Del ' + h(fecha(r.inicio)) + ' al ' + h(fecha(r.fin)) + '.</p>'
+      ? '<p style="margin:0">' + h(textoDeCierre(mc, { negocio: e.nombre, oficio: (ofi ? ofi.nombre : a.titulo).toLowerCase() }, dias)) + '</p><p class="nota" style="margin:0">Del ' + h(fecha(r.inicio)) + ' al ' + h(fecha(r.fin)) + '.</p>'
       : '<p style="margin:0">Del ' + h(fecha(r.inicio)) + ' al ' + h(fecha(r.fin)) + ': ' + dias + (dias === 1 ? ' día' : ' días') + '. ' + h(mc.texto) + '.</p>';
     if (r.estado === 'pedida') {
       if (yo === 'empresa') return html + '<div class="caja-aviso atencion"><span aria-hidden="true">⏳</span><div><p>' + h(per.nombre) + ' dice que dejó de trabajar aquí. Confirme o dispute antes del ' + h(fecha(r.validaEl)) + '; si no hace nada, el cierre vale.</p>' +
@@ -3514,20 +3550,288 @@
   // cómo llega el sueldo. Lo que el negocio ya dejó en su libreta viene puesto; el dueño lo cambia.
   function dialogoPrimerDia(p, a, e, per) {
     var PD = P2.primerDia, F = D.formasDePagoDelSueldo, lib = A.libretaDe(e.id), plan = (lib && lib.primerDia) || {}, s = sesion();
-    var quien = plan.preguntarPor || (s.cuenta ? s.cuenta.nombre : '');
+    // Si ya está contratado, el mismo formulario corrige lo acordado: viene con lo de antes y la persona vuelve a confirmar.
+    var antes = p.etapa === 'contratado' ? A.primerDiaDe(p) : null;
+    var quien = antes ? antes.preguntarPor : plan.preguntarPor || (s.cuenta ? s.cuenta.nombre : '');
     var pago = A.textoDePago(e.id);
     var opciones = function (o) { return Object.keys(o).map(function (k) { return '<option value="' + k + '">' + h(o[k]) + '</option>'; }).join(''); };
-    dialogo('<form data-form="contratar" data-pid="' + p.id + '"><h2>' + h(rellenar(PD.titulo, { persona: per.nombre })) + '</h2>' +
-      '<p class="nota">' + h(rellenar(PD.explica, { persona: per.nombre })) + '</p>' +
-      '<div class="fila"><div class="campo"><label for="pd-dia">' + h(PD.dia) + '</label><input id="pd-dia" name="dia" type="date" required min="' + isoDeDia(E().hoy) + '" value="' + isoDeDia(E().hoy + P2.diasHastaPrimerDia) + '"></div>' +
-      '<div class="campo"><label for="pd-hora">' + h(PD.hora) + '</label><input id="pd-hora" name="hora" type="time" required value="' + h(plan.hora || P2.horaPrimerDiaPorDefecto) + '"></div></div>' +
+    // Lo que se llena solo: el lugar y el sueldo del aviso, el horario de la opción y la fecha del primer pago según la libreta.
+    var l = lugarDe(a), op = A.opcionDe(a, p.opcionId), dia = antes ? antes.dia : E().hoy + P2.diasHastaPrimerDia;
+    var hora = antes ? antes.hora : plan.hora || P2.horaPrimerDiaPorDefecto;
+    var v = antes || {
+      direccion: l.direccion ? l.direccion + ', ' + l.distrito : e.direccion ? e.direccion + ', ' + e.distrito : '',
+      referencia: l.referencia || '', sueldo: op && op.sueldo && op.sueldo.min > 0 ? sueldoPlano(op.sueldo) : '',
+      horarioSemana: op && op.jornada ? rellenar(PD.horarioDeLaJornada, { jornada: op.jornada, hora: hora }) : '',
+      primerPago: primerPagoPropuesto(e.id, dia), acompana: '',
+    };
+    var campo = function (id, nombre, rotulo, valor, ayuda, tipo) {
+      return '<div class="campo"><label for="pd-' + id + '">' + h(rotulo) + '</label><input id="pd-' + id + '" name="' + nombre + '" type="' + (tipo || 'text') + '" maxlength="120" value="' + h(valor || '') + '"' + (ayuda ? ' placeholder="' + h(ayuda) + '"' : '') + '></div>';
+    };
+    dialogo('<form data-form="contratar" data-pid="' + p.id + '"><h2>' + h(rellenar(antes ? PD.tituloCorregir : PD.titulo, { persona: per.nombre })) + '</h2>' +
+      '<p class="nota">' + h(rellenar(antes ? PD.explicaCorregir : PD.explica, { persona: per.nombre })) + '</p>' +
+      '<div class="fila"><div class="campo"><label for="pd-dia">' + h(PD.dia) + '</label><input id="pd-dia" name="dia" type="date" required min="' + isoDeDia(E().hoy) + '" value="' + isoDeDia(dia) + '"></div>' +
+      '<div class="campo"><label for="pd-hora">' + h(PD.hora) + '</label><input id="pd-hora" name="hora" type="time" required value="' + h(hora) + '"></div></div>' +
+      campo('direccion', 'direccion', PD.direccion, v.direccion) + campo('referencia', 'referencia', PD.referencia, v.referencia) +
       '<div class="campo"><label for="pd-quien">' + h(PD.preguntarPor) + '</label><input id="pd-quien" name="preguntarPor" type="text" required maxlength="60" value="' + h(quien) + '"></div>' +
-      '<fieldset class="campo"><legend class="rotulo">' + h(PD.llevar) + '</legend>' + (plan.llevar || []).map(function (x) {
+      campo('horario', 'horarioSemana', PD.horarioSemana, v.horarioSemana, PD.horarioSemanaAyuda) +
+      '<div class="fila">' + campo('sueldo', 'sueldo', PD.sueldo, v.sueldo) + campo('primer-pago', 'primerPago', PD.primerPago, v.primerPago != null ? isoDeDia(v.primerPago) : '', '', 'date') + '</div>' +
+      campo('acompana', 'acompana', PD.acompana, v.acompana, PD.acompanaAyuda) +
+      '<fieldset class="campo"><legend class="rotulo">' + h(PD.llevar) + '</legend>' + (antes ? antes.llevar || [] : plan.llevar || []).map(function (x) {
         return '<label class="check"><input type="checkbox" name="llevar" value="' + h(x) + '" checked> ' + h(x) + '</label>';
       }).join('') + '<label for="pd-otro" class="nota">' + h(PD.llevarOtro) + '</label><input id="pd-otro" name="llevarOtro" type="text" maxlength="60" placeholder="' + h(PD.llevarOtroAyuda) + '"></fieldset>' +
-      (pago ? '<div class="campo"><span class="rotulo">' + h(PD.sueldoLlega) + '</span><p style="margin:0">' + h(pago) + '</p></div>'
+      (antes || pago ? '<div class="campo"><span class="rotulo">' + h(PD.sueldoLlega) + '</span><p style="margin:0">' + h(antes ? antes.sueldoLlega || '' : pago) + '</p></div>'
         : '<fieldset class="campo"><legend class="rotulo">' + h(PD.comoPaga) + '</legend><div class="fila"><select name="pagoCada" aria-label="' + h(PD.comoPaga) + '">' + opciones(F.cada) + '</select><select name="pagoMedio" aria-label="' + h(PD.sueldoLlega) + '">' + opciones(F.medios) + '</select></div></fieldset>') +
       '<div class="error-campo" data-error hidden></div><div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">' + h(PD.cancelar) + '</button><button class="boton" type="submit">' + h(PD.confirmar) + '</button></div></form>');
+  }
+
+  // ---------- Primer día y semana, Entrega 1 (talento-primer-dia-y-semana.md, 6-dic-2026) ----------
+  // Lo que quedamos, la víspera, la mañana y la llegada, para la persona y para el negocio. Tono neutro:
+  // un «no» o una falta nunca va en rojo. La marca del negocio manda; la persona tiene voz.
+  var PS = P2.primeraSemana, TPD = PS.textos;
+  function sueldoPlano(s) { return (s.tipo === 'rango' && s.max > s.min ? dinero.format(s.min) + ' a ' + dinero.format(s.max) : dinero.format(s.min)) + ' ' + periodo(s.periodo); }
+  function llevarTexto(pd) { return unirConY((pd.llevar || []).map(function (x, i) { return i && /^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; })); }
+  function direccionDe(p) {
+    var pd = A.primerDiaDe(p), a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), l = lugarDe(a);
+    return pd.direccion || (l.direccion ? l.direccion + ', ' + l.distrito : e.direccion + ', ' + e.distrito);
+  }
+  function momentoTexto(min) { return fecha(Math.floor(min / 1440)) + ', ' + horaTexto(A.hhmm(min)); }
+  // El primer pago que se propone: con la libreta, la quincena o el fin de mes que sigue al primer día.
+  function primerPagoPropuesto(empresaId, dia) {
+    var lib = A.libretaDe(empresaId), cada = lib && lib.pago ? lib.pago.cada : 'mes', d = new Date(dia * 86400000);
+    if (cada === 'semana') return dia + 7;
+    var y = d.getUTCFullYear(), m = d.getUTCMonth(), finDeMes = Math.floor(Date.UTC(y, m + 1, 0) / 86400000), quince = Math.floor(Date.UTC(y, m, 15) / 86400000);
+    if (cada === 'quincena' && dia < quince) return quince;
+    return finDeMes > dia ? finDeMes : Math.floor(Date.UTC(y, m + 2, 0) / 86400000);
+  }
+  // Lo que quedamos, escrito para quien lo lee: a la persona («Pregunte por…»), al negocio («Preguntará por…»).
+  function textoAcuerdo(p, lado) {
+    var pd = A.primerDiaDe(p), partes = [], neg = lado === 'empresa';
+    var v = { dia: diaTexto(isoDeDia(pd.dia)), hora: horaTexto(A.horaDelPrimerDia(p)), direccion: direccionDe(p), referencia: pd.referencia, persona: A.postulante(p.postulanteId).nombre };
+    partes.push(rellenar(neg ? (pd.referencia ? TPD.acuerdoNegocioDiaReferencia : TPD.acuerdoNegocioDia) : (pd.referencia ? TPD.acuerdoDiaReferencia : TPD.acuerdoDia), v));
+    if (pd.preguntarPor) partes.push(rellenar(neg ? TPD.acuerdoNegocioPregunte : TPD.acuerdoPregunte, { quien: pd.preguntarPor }));
+    if ((pd.llevar || []).length) partes.push(rellenar(neg ? TPD.acuerdoNegocioLleve : TPD.acuerdoLleve, { llevar: llevarTexto(pd) }));
+    if (pd.horarioSemana) partes.push(rellenar(neg ? TPD.acuerdoNegocioHorario : TPD.acuerdoHorario, { horarioSemana: pd.horarioSemana }));
+    if (pd.sueldo) partes.push(rellenar(pd.sueldoLlega ? TPD.acuerdoSueldo : TPD.acuerdoSueldoSolo, { sueldo: pd.sueldo, comoPaga: enMinuscula(pd.sueldoLlega || '') }));
+    if (pd.primerPago != null) partes.push(rellenar(neg ? TPD.acuerdoNegocioPrimerPago : TPD.acuerdoPrimerPago, { primerPago: fecha(pd.primerPago) }));
+    return partes.join(' ');
+  }
+  function botonPd(accion, texto, clase, p, extra) { return '<button class="' + clase + '" type="button" data-accion="' + accion + '" data-pid="' + p.id + '"' + (extra || '') + '>' + h(texto) + '</button>'; }
+  function lineaNeutra(texto) { return '<p class="pp-neutro">' + h(texto) + '</p>'; }
+  // Lo dicho sin nombre: solo lo que alimenta un sello (dato en motivosNoCalza y respuestasDia1) promete contar.
+  function textoAnotadoSinNombre(cuentaEnSello, negocio) { return rellenar(cuentaEnSello ? TPD.anotadoSinNombre : TPD.anotadoSinNombreSolo, { negocio: negocio }); }
+  // Las personas guardadas que pueden empezar pronto. Ofrecer el puesto solo cuando ya no se espera a nadie.
+  function listaReemplazos(p, puedeOfrecer) {
+    var a = A.aviso(p.avisoId), l = A.reemplazosDe(a, p.postulanteId);
+    if (!l.length) return '';
+    return '<ul class="lista-limpia pp-reemplazos">' + l.map(function (x) {
+      return '<li><div><strong>' + h(x.nombre) + '</strong><div class="nota">' + h(TPD.origenes[x.origen]) + '</div></div>' +
+        (puedeOfrecer ? '<button class="boton-3" type="button" data-accion="pd-ofrecer" data-pid="' + p.id + '" data-persona="' + h(x.postulanteId) + '">' + h(TPD.ofrecer) + '</button>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  // En qué va la oferta del puesto a otra persona, como lo lee el negocio. '' si no hay ninguna.
+  function lineaOferta(l) {
+    if (l.reemplazo) {
+      var q = A.postulacion(l.reemplazo), o = A.ofertaDe(q), nombre = A.postulante(q.postulanteId).nombre;
+      return lineaNeutra(rellenar(o && o.estado === 'aceptada' ? TPD.ofertaAceptada : TPD.ofrecido, { persona: nombre, fecha: fecha((o ? o.primerDia : q.primerDia).dia) }));
+    }
+    if (l.ultimaOferta) return lineaNeutra(rellenar(l.ultimaOferta.estado === 'vencida' ? TPD.ofertaVencida : TPD.ofertaDeclinada, { persona: A.postulante(l.ultimaOferta.postulanteId).nombre }));
+    return '';
+  }
+  function bloquePrimerDia(p, yo) {
+    if (p.etapa !== 'contratado' || !A.primerDiaEnCurso(p)) return '';
+    return yo === 'empresa' ? primerDiaNegocio(p) : primerDiaPersona(p);
+  }
+  function primerDiaPersona(p) {
+    var r = A.relacionDe(p), l = r.llegada, a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), pd = A.primerDiaDe(p), of = oficio(a.oficio);
+    var ahora = A.ahoraEnMinutos(), ini = A.inicioEnMinutos(p), antes = ahora < ini, hora = horaTexto(A.horaDelPrimerDia(p));
+    var html = '';
+    var espera = A.esperaLlegada(p);
+    // 1. Lo que quedamos: hasta que empieza.
+    if (espera && antes) {
+      var nc = A.noCalzaPendiente(p), ultimo = r.acuerdo.noCalza[r.acuerdo.noCalza.length - 1];
+      var estadoAcuerdo = '';
+      if (r.acuerdo.confirmadoEl) estadoAcuerdo = lineaNeutra(TPD.acuerdoConfirmado);
+      else if (nc) estadoAcuerdo = lineaNeutra(rellenar(TPD.acuerdoEnviado, { negocio: e.nombre, plazo: momentoTexto(nc.hasta) }));
+      else estadoAcuerdo = (r.acuerdo.corregido ? lineaNeutra(rellenar(TPD.acuerdoCorregido, { negocio: e.nombre })) : ultimo && !ultimo.conNombre ? lineaNeutra(textoAnotadoSinNombre(A.motivoNoCalza(ultimo.motivo).sello, e.nombre)) : '') +
+        '<div class="pp-acciones">' + botonPd('pd-acuerdo-si', TPD.asiQuedamos, 'boton-2', p) + botonPd('pd-no-calza', TPD.noCalza, 'boton-3', p) + '</div>';
+      html += '<section class="tarjeta pp-dia" aria-labelledby="pd-acuerdo-' + p.id + '"><h2 id="pd-acuerdo-' + p.id + '">' + h(rellenar(TPD.acuerdoTitulo, { negocio: e.nombre })) + '</h2>' +
+        '<p>' + h(textoAcuerdo(p, 'postulante')) + '</p>' + estadoAcuerdo + '</section>';
+    }
+    // 2. La víspera y la mañana, o el aviso de que no podrá ir.
+    if (espera && ahora < ini) {
+      var enManana = ahora >= A.momentoManana(p), enVispera = ahora >= A.momentoVispera(p);
+      var texto = enManana ? rellenar(TPD.manana, { hora: hora, direccion: direccionDe(p), quien: pd.preguntarPor }) + ((pd.llevar || []).length ? ' ' + rellenar(TPD.mananaLleve, { llevar: llevarTexto(pd) }) : '')
+        : enVispera ? rellenar(TPD.vispera, { negocio: e.nombre, hora: hora, quien: pd.preguntarPor }) : '';
+      var botones = l.situacion === 'confirmo' ? lineaNeutra(rellenar(TPD.yaConfirmo, { negocio: e.nombre })) + '<div class="pp-acciones">' + botonPd('pd-no-podre', TPD.noPodreIr, 'boton-texto', p) + '</div>'
+        : '<div class="pp-acciones">' + botonPd('pd-voy', TPD.confirmoQueVoy, 'boton-2', p) + botonPd('pd-no-podre', TPD.noPodreIr, 'boton-3', p) + '</div>';
+      if (texto) html += '<section class="tarjeta pp-dia pp-dia-ahora"><p class="ojo">' + h(P2.primerDia.rotulo) + '</p><p>' + h(texto) + '</p>' +
+        (enManana && pd.acompana ? '<p>' + h(rellenar(TPD.acompana, { acompana: pd.acompana })) + '</p>' : '') + botones + '</section>';
+      else html += '<div class="pp-acciones">' + botonPd('pd-no-podre', TPD.noPodreIr, 'boton-texto', p) + '</div>';
+      return html;
+    }
+    var cuerpo = '', rotulo = espera ? P2.primerDia.rotulo : TPD.rotuloSeguimiento, despues = '';
+    var otra = l.reemplazo ? lineaNeutra(rellenar(TPD.ofrecidoAOtra, { negocio: e.nombre })) : '';
+    if (espera) {
+      // 3. Desde la hora de inicio: «Ya llegué» le crea al negocio un pendiente de un toque.
+      cuerpo = '<p>' + h(rellenar(TPD.manana, { hora: hora, direccion: direccionDe(p), quien: pd.preguntarPor })) + '</p>' +
+        '<div class="pp-acciones">' + botonPd('pd-ya-llegue', TPD.yaLlegue, 'boton-2', p) +
+        (ahora >= ini + PS.minutosDeGracia ? botonPd('pd-no-recibieron', CITA.noMeRecibieron.boton, 'boton-3', p) : '') + '</div>';
+    } else if (l.situacion === 'marco_persona') {
+      cuerpo = lineaNeutra(rellenar(TPD.marcoPersona, { hora: horaTexto(l.persona.hora), negocio: e.nombre, plazo: momentoTexto(l.vence) }));
+    } else if (A.yaLlego(p)) {
+      cuerpo = '<p class="pp-cumplido">' + icono('check') + h(TPD.cumplido) + '</p>' + (l.porSilencio ? lineaNeutra(rellenar(TPD.porSilencio, { negocio: e.nombre })) : l.porPlazo ? lineaNeutra(rellenar(TPD.porPlazo, { dias: PS.diasSinMarcaValeLlego })) : '') +
+        (l.versionPersona ? lineaNeutra(rellenar(TPD.distintoRecibida, { negocio: e.nombre })) : '');
+      var d1 = A.respuestaDia1(p);
+      if (!d1) cuerpo += '<h3>' + h(TPD.dia1Pregunta) + '</h3><div class="pp-acciones">' + PS.respuestasDia1.map(function (o) {
+        return '<button class="' + (o.clave === 'si' ? 'boton-2' : 'boton-3') + '" type="button" data-accion="pd-dia1" data-pid="' + p.id + '" data-respuesta="' + o.clave + '">' + h(o.texto) + '</button>';
+      }).join('') + '</div>';
+      else {
+        var o1 = PS.respuestasDia1.filter(function (x) { return x.clave === d1.respuesta; })[0] || {};
+        cuerpo += lineaNeutra(d1.respuesta === 'si' ? TPD.dia1Gracias : d1.conNombre ? rellenar(TPD.dia1Enviado, { negocio: e.nombre }) : textoAnotadoSinNombre(!!o1.sueldoUHorario, e.nombre));
+      }
+    } else if (l.situacion === 'no_llego') {
+      // La persona responde una vez, dentro del plazo. Su versión queda junto a la del negocio.
+      cuerpo = (l.versionPersona ? lineaNeutra(rellenar(TPD.distinto, { negocio: e.nombre })) + '<p class="nota">' + h(TPD.distintoNota) + '</p>'
+        : '<p>' + h(rellenar(TPD.noLlegoPersona, { negocio: e.nombre, plazo: momentoTexto(l.plazoPersona) })) + '</p>' + (A.puedeResponderNoLlego(p) ? '<div class="pp-acciones">' +
+          botonPd('pd-yo-si-fui', TPD.yoSiFui, 'boton-2', p) + botonPd('pd-no-recibieron', CITA.noMeRecibieron.boton, 'boton-3', p) + '</div>' : '')) + otra;
+    } else if (l.situacion === 'aviso_a_tiempo' || l.situacion === 'aviso_tarde') {
+      var k = Math.max(0, CITA.emergenciasSinCosto - A.emergenciasUsadas(A.postulante(p.postulanteId)));
+      cuerpo = lineaNeutra(rellenar(l.como === 'gratis' ? TPD.avisoConTiempo : l.como === 'emergencia' ? TPD.avisoEmergencia : TPD.avisoTarde, { negocio: e.nombre, k: k })) +
+        (l.fechaPropuesta && !l.reemplazo ? '<p>' + h(rellenar(TPD.fechaPropuestaPersona, { fecha: fecha(l.fechaPropuesta), negocio: e.nombre })) + '</p>' : '') + otra +
+        '<div class="pp-acciones">' + (l.reemplazo ? '' : botonPd('pd-proponer', TPD.proponerFecha, 'boton-2', p, ' data-lado="persona"')) + botonPd('pd-dejar', TPD.dejarPuesto, 'boton-3', p) + '</div>';
+    } else if (l.situacion === 'no_recibida') {
+      cuerpo = lineaNeutra(rellenar(TPD.noRecibidaPersona, { oficio: (of ? of.nombre : a.titulo).toLowerCase() }));
+      despues = avisosParecidos(a, E().postulaciones.filter(function (x) { return x.postulanteId === p.postulanteId; }).map(function (x) { return x.avisoId; }));
+    }
+    return cuerpo ? html + '<section class="tarjeta pp-dia"><p class="ojo">' + h(rotulo) + '</p>' + cuerpo + '</section>' + despues : html;
+  }
+  function primerDiaNegocio(p) {
+    var r = A.relacionDe(p), l = r.llegada, a = A.aviso(p.avisoId), per = A.postulante(p.postulanteId), pd = A.primerDiaDe(p);
+    var ahora = A.ahoraEnMinutos(), ini = A.inicioEnMinutos(p), antes = ahora < ini, hora = horaTexto(A.horaDelPrimerDia(p)), v = { persona: per.nombre, hora: hora };
+    var partes = [];
+    var espera = A.esperaLlegada(p);
+    if (espera && antes) {
+      var nc = A.noCalzaPendiente(p);
+      partes.push(nc ? '<p>' + h(rellenar(TPD.alNegocioNoCalza, { persona: per.nombre, motivo: A.motivoNoCalza(nc.motivo).enFrase, fecha: momentoTexto(nc.hasta) })) + '</p><div class="pp-acciones">' + botonPd('pd-corregir', TPD.corregir, 'boton-2', p) + '</div>'
+        : lineaNeutra(rellenar(r.acuerdo.confirmadoEl ? TPD.alNegocioConfirmoAcuerdo : TPD.alNegocioEsperaAcuerdo, v)));
+      partes.push('<p class="nota">' + h(textoAcuerdo(p, 'empresa')) + '</p>');
+      if (ahora >= A.momentoVispera(p)) {
+        if (l.situacion === 'confirmo') partes.push(lineaNeutra(rellenar(pd.dia === E().hoy ? TPD.alNegocioConfirmoVaHoy : TPD.alNegocioConfirmoVa, v)));
+        else {
+          var n = A.reemplazosDe(a, p.postulanteId).length;
+          partes.push('<p>' + h(rellenar(n > 1 ? TPD.alNegocioSinConfirmar : n === 1 ? TPD.alNegocioSinConfirmarUna : TPD.alNegocioSinConfirmarNadie, { persona: per.nombre, n: n })) + '</p>' +
+            (n ? '<details class="pp-quienes"><summary>' + h(TPD.verQuienes) + '</summary>' + listaReemplazos(p, false) + '<p class="nota">' + h(rellenar(TPD.soloSiNoLlega, v)) + '</p></details>' : ''));
+        }
+      }
+      partes.push('<p>' + botonPd('cerrar-trabajo', TPD.cancelarPrimerDia, 'boton-texto', p, ' data-quien="negocio"') + '</p>');
+    } else if (espera || l.situacion === 'marco_persona') {
+      // Desde la hora: un toque. Si la persona ya marcó, se le pide confirmarlo; su respuesta manda igual.
+      // «Llegó más tarde» desde minutosLlegoTarde y «No llegó» desde la gracia, salvo que la persona ya haya marcado.
+      var marco = l.situacion === 'marco_persona';
+      var opciones = [['si', TPD.llegoSi, 'boton-2']];
+      if (marco || ahora >= ini + PS.minutosLlegoTarde) opciones.push(['tarde', TPD.llegoTarde, 'boton-3']);
+      if (marco || ahora >= ini + PS.minutosDeGracia) opciones.push(['no', TPD.llegoNo, 'boton-3']);
+      partes.push('<p>' + h(marco ? rellenar(TPD.alNegocioMarco, { persona: per.nombre, fecha: fecha(l.persona.dia), hora: horaTexto(l.persona.hora) }) : rellenar(TPD.preguntaLlego, v)) + '</p>' +
+        '<div class="pp-acciones">' + opciones.map(function (b) {
+          return '<button class="' + b[2] + '" type="button" data-accion="pd-llego" data-pid="' + p.id + '" data-cual="' + b[0] + '">' + h(b[1]) + '</button>';
+        }).join('') + '</div>');
+    } else if (A.yaLlego(p)) {
+      partes.push('<p class="pp-cumplido">' + icono('check') + h(l.situacion === 'tarde' ? TPD.cumplidoTarde : TPD.cumplido) + '</p>');
+      if (l.versionPersona) partes.push(lineaNeutra(TPD.alNegocioRecibioDistinto));
+      if (l.porSilencio) partes.push(lineaNeutra(rellenar(TPD.porSilencioNegocio, v)));
+      if (l.porPlazo) partes.push(lineaNeutra(rellenar(TPD.porPlazo, { dias: PS.diasSinMarcaValeLlego })));
+      partes.push(r.alta ? lineaNeutra(rellenar(TPD.altaHecha, v)) : '<p>' + h(rellenar(TPD.alta, v)) + '</p><div class="pp-acciones">' + botonPd('pd-alta', TPD.darDeAlta, 'boton-2', p) + '</div>');
+      (r.seguimiento || []).filter(function (x) { return x.conNombre; }).forEach(function (x) {
+        var o = PS.respuestasDia1.filter(function (y) { return y.clave === x.respuesta; })[0];
+        partes.push('<p>' + h(rellenar(TPD.alNegocioCambio, { persona: per.nombre, cambio: o.enFrase })) + '</p>');
+      });
+    } else if (l.situacion === 'no_llego') {
+      if (l.versionPersona) partes.push(lineaNeutra(rellenar(TPD.alNegocioDistinto, v)));
+      partes.push(reemplazoNegocio(p, ini));
+    } else if (l.situacion === 'aviso_a_tiempo' || l.situacion === 'aviso_tarde') {
+      // Con el puesto ya ofrecido a otra persona, no se acepta ni se propone otra fecha: no quedan dos para un puesto.
+      partes.push('<p>' + h(rellenar(TPD.alNegocioNoPodra, v)) + '</p>' +
+        (l.fechaPropuesta && !l.reemplazo ? '<p>' + h(rellenar(TPD.fechaPropuesta, { persona: per.nombre, fecha: fecha(l.fechaPropuesta) })) + '</p>' : '') +
+        (l.reemplazo ? lineaOferta(l)
+          : '<div class="pp-acciones">' + (l.fechaPropuesta ? botonPd('pd-aceptar-fecha', TPD.aceptarFecha, 'boton-2', p) : '') + botonPd('pd-proponer', TPD.proponerDia, l.fechaPropuesta ? 'boton-3' : 'boton-2', p, ' data-lado="negocio"') + '</div>' + lineaOferta(l) +
+            '<details class="pp-quienes"><summary>' + h(TPD.verQuienes) + '</summary>' + (listaReemplazos(p, true) || '<p class="nota">' + h(TPD.sinReemplazos) + '</p>') + '</details>'));
+    } else if (l.situacion === 'no_recibida') {
+      partes.push('<p>' + h(rellenar(TPD.alNegocioNoRecibida, { persona: per.nombre, plazo: momentoTexto(l.plazoNegocio) })) + '</p>' +
+        (A.puedeResponderNoRecibida(p) ? '<div class="pp-acciones">' + botonPd('pd-recibimos', TPD.recibimosSi, 'boton-2', p) + botonPd('pd-proponer', TPD.proponerDia, 'boton-3', p, ' data-lado="negocio"') + '</div>' : ''));
+    }
+    return '<section class="tarjeta pp-dia" id="pp-dia"><h2>' + h(rellenar(P2.primerDia.titulo, { persona: per.nombre })) + '</h2>' + partes.join('') + '</section>';
+  }
+  // No llegó: las personas guardadas, con un margen antes de ofrecer el puesto (a veces llega con retraso).
+  // Si la persona ya dijo que sí llegó, ese margen no aplica: la marca del negocio manda.
+  function reemplazoNegocio(p, ini) {
+    var l = A.llegadaDe(p), a = A.aviso(p.avisoId);
+    if (l.reemplazo) return lineaOferta(l);
+    var desde = ini + PS.minutosNoLlegoTarde, puede = !!l.versionPersona || A.ahoraEnMinutos() >= desde, lista = listaReemplazos(p, puede);
+    return lineaOferta(l) + '<p>' + h(lista ? TPD.alNegocioNoLlego : TPD.sinReemplazos) + '</p>' + lista +
+      (lista && !puede ? '<p class="nota">' + h(rellenar(TPD.ofrecerDesde, { hora: horaTexto(A.hhmm(desde)) })) + '</p>' : '') +
+      '<p><a class="boton-texto" href="#/empresa/aviso/' + a.id + '">' + h(TPD.volverAPublicar) + '</a></p>';
+  }
+  // La oferta del puesto, como la lee quien la recibe: lo acordado y un toque para aceptar.
+  function bloqueOferta(q) {
+    var o = A.ofertaDe(q);
+    if (!o) return '';
+    var a = A.aviso(q.avisoId), e = A.empresa(a.empresaId), pd = o.primerDia;
+    var cuerpo = o.estado === 'espera' && A.ahoraEnMinutos() < o.hasta
+      ? '<p>' + h(rellenar(TPD.ofertaCuerpo, { puesto: a.titulo.toLowerCase(), dia: diaTexto(isoDeDia(pd.dia)), hora: horaTexto(pd.hora || D.proximoPaso.horaPrimerDiaPorDefecto), quien: pd.preguntarPor })) + '</p>' +
+        '<p class="nota">' + h(rellenar(TPD.ofertaHasta, { plazo: momentoTexto(o.hasta) })) + '</p>' +
+        '<div class="pp-acciones">' + botonPd('oferta-si', TPD.ofertaAcepto, 'boton-2', q) + botonPd('oferta-no', TPD.ofertaNo, 'boton-3', q) + '</div>'
+      : o.estado === 'declinada' ? lineaNeutra(TPD.ofertaDeclinadaPersona) : '';
+    return cuerpo ? '<section class="tarjeta pp-dia"><h2>' + h(rellenar(TPD.ofertaTitulo, { negocio: e.nombre })) + '</h2>' + cuerpo + '</section>' : '';
+  }
+  // En la ficha de quien recibió la oferta, el negocio ve en qué va.
+  function bloqueOfertaNegocio(q) {
+    var o = A.ofertaDe(q);
+    if (!o || o.estado === 'aceptada') return '';
+    var nombre = A.postulante(q.postulanteId).nombre;
+    return '<section class="tarjeta pp-dia">' + lineaNeutra(rellenar(o.estado === 'espera' ? TPD.ofrecido : o.estado === 'vencida' ? TPD.ofertaVencida : TPD.ofertaDeclinada, { persona: nombre, fecha: fecha(o.primerDia.dia) })) + '</section>';
+  }
+  // Las líneas de la cifra propia de la persona (Mi camino). Solo ella y el negocio que la contrató las ven.
+  function primerosDiasPersona(per) {
+    var l = A.primerosDiasDe(per.id);
+    if (!l.length) return '';
+    var c = A.asistenciaPropia(per.id);
+    return '<h3 class="pp-subtitulo">' + h(TPD.primerosDias) + '</h3><ul class="lista-limpia pp-cursos">' + l.map(function (x) {
+      var t = { cumplido: TPD.primerDiaCumplido, no_llego: TPD.primerDiaNoLlego, distinto: TPD.primerDiaDistinto, aviso_tarde: TPD.primerDiaAvisoTarde }[x.clave];
+      return '<li>' + h(rellenar(t, { negocio: x.negocio, fecha: fecha(x.dia) })) + '</li>';
+    }).join('') + '</ul>' + (c.n ? '<p style="margin:0">' + h(rellenar(TPD.cifraPropia, { x: c.x, n: c.n })) + '</p>' : '') +
+      '<p class="nota" style="margin:0">' + h(TPD.soloUstedYNegocio) + '</p>';
+  }
+  function dialogoNoCalza(p) {
+    var e = A.empresa(A.aviso(p.avisoId).empresaId);
+    dialogo('<form data-form="pd-no-calza" data-pid="' + p.id + '"><h2>' + h(TPD.noCalzaPregunta) + '</h2>' +
+      '<fieldset class="campo"><legend class="rotulo">' + h(TPD.noCalza) + '</legend>' + PS.motivosNoCalza.map(function (m, i) {
+        return '<label class="check"><input type="radio" name="motivo" value="' + m.clave + '"' + (i === 0 ? ' required' : '') + '> ' + h(m.texto) + '</label>';
+      }).join('') + '</fieldset>' +
+      '<fieldset class="campo"><label class="check"><input type="radio" name="nombre" value="si" checked> ' + h(rellenar(TPD.conNombre, { negocio: e.nombre })) + '</label>' +
+      '<label class="check"><input type="radio" name="nombre" value="no"> ' + h(TPD.sinNombre) + '</label><p class="nota" style="margin:0">' + h(rellenar(TPD.sinNombreExplica, { negocio: e.nombre })) + '</p></fieldset>' +
+      '<div class="error-campo" data-error hidden></div><div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">' + h(TPD.cancelar) + '</button><button class="boton" type="submit">' + h(TPD.enviar) + '</button></div></form>');
+  }
+  function dialogoNoPodre(p) {
+    var e = A.empresa(A.aviso(p.avisoId).empresaId);
+    dialogo('<form data-form="pd-no-podre" data-pid="' + p.id + '"><h2>' + h(TPD.noPodreTitulo) + '</h2><p class="nota">' + h(rellenar(TPD.noPodreNota, { negocio: e.nombre })) + '</p>' +
+      '<fieldset class="campo"><legend class="rotulo">' + h(TPD.noPodreIr) + '</legend>' + PS.motivosNoPodreIr.map(function (m, i) {
+        return '<label class="check"><input type="radio" name="motivo" value="' + m.clave + '"' + (i === 0 ? ' required' : '') + '> ' + h(m.texto) + '</label>';
+      }).join('') + '</fieldset>' +
+      '<div class="error-campo" data-error hidden></div><div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">' + h(TPD.cancelar) + '</button><button class="boton" type="submit">' + h(TPD.enviar) + '</button></div></form>');
+  }
+  function dialogoFecha(p, lado) {
+    dialogo('<form data-form="pd-fecha" data-pid="' + p.id + '" data-lado="' + lado + '"><h2>' + h(lado === 'persona' ? TPD.proponerFecha : TPD.proponerDia) + '</h2>' +
+      '<div class="campo"><label for="pdf-dia">' + h(TPD.fechaNueva) + '</label><input id="pdf-dia" name="dia" type="date" required min="' + isoDeDia(E().hoy + 1) + '" value="' + isoDeDia(E().hoy + 1) + '"></div>' +
+      '<div class="error-campo" data-error hidden></div><div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">' + h(TPD.cancelar) + '</button><button class="boton" type="submit">' + h(TPD.enviar) + '</button></div></form>');
+  }
+  // El día 1: la nota de «Sin mi nombre» va pegada a ese botón y dice lo que de verdad pasa con esa respuesta.
+  function dialogoDia1(p, respuesta) {
+    var e = A.empresa(A.aviso(p.avisoId).empresaId), o = PS.respuestasDia1.filter(function (x) { return x.clave === respuesta; })[0] || {};
+    dialogo('<div class="pila-chica"><h2>' + h(rellenar(TPD.dia1ConNombre, { negocio: e.nombre })) + '</h2>' +
+      '<div class="fila"><button class="boton" type="button" data-accion="pd-dia1-enviar" data-pid="' + p.id + '" data-respuesta="' + respuesta + '" data-nombre="si">' + h(TPD.dia1Envie) + '</button></div>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="pd-dia1-enviar" data-pid="' + p.id + '" data-respuesta="' + respuesta + '" data-nombre="no">' + h(TPD.sinNombre) + '</button></div>' +
+      '<p class="nota" style="margin:0">' + h(rellenar(o.sueldoUHorario ? TPD.sinNombreSello : TPD.sinNombreSolo, { negocio: e.nombre })) + '</p>' +
+      '<div class="fila"><button class="boton-texto" type="button" data-accion="cerrar-dialogo">' + h(TPD.cancelar) + '</button></div></div>');
   }
 
   // ---------- Reportar ----------
@@ -4050,11 +4354,85 @@
     'cerrar-trabajo': function (el) {
       var p = A.postulacion(el.getAttribute('data-pid')), quien = el.getAttribute('data-quien'), r = A.relacionDe(p);
       var hoy = new Date(E().hoy * 86400000).toISOString().slice(0, 10), desde = new Date(r.inicio * 86400000).toISOString().slice(0, 10);
+      // Antes de que la persona llegue, el único cierre es «No llegó a empezar»: así no hay un día mínimo después del máximo.
+      if (!A.yaLlego(p)) {
+        var ne = motivoDeCierre('no_empezo');
+        dialogo('<form data-form="cierre" data-pid="' + p.id + '" data-quien="' + quien + '"><h2>' + h(quien === 'negocio' ? P2.primeraSemana.textos.cancelarPrimerDia : P2.primeraSemana.textos.dejarPuesto) + '</h2>' +
+          '<input type="hidden" name="motivo" value="no_empezo"><p>' + h(ne.texto) + '.</p>' +
+          '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Guardar</button></div></form>');
+        return;
+      }
       dialogo('<form data-form="cierre" data-pid="' + p.id + '" data-quien="' + quien + '"><h2>' + (quien === 'negocio' ? 'Marcar que terminó' : 'Ya no trabajo aquí') + '</h2>' +
         '<div class="campo"><label for="cf">¿Qué día terminó?</label><input id="cf" name="fin" type="date" required min="' + desde + '" max="' + hoy + '" value="' + hoy + '"></div>' +
-        '<div class="campo"><label for="cm">¿Por qué terminó?</label><select id="cm" name="motivo">' + D.valoracion.motivosDeCierre.map(function (m) { return '<option value="' + m.clave + '">' + h(m.texto) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="campo"><label for="cm">¿Por qué terminó?</label><select id="cm" name="motivo">' + D.valoracion.motivosDeCierre.filter(function (m) { return !m.antesDeEmpezar && (!m.soloPersona || quien === 'persona'); }).map(function (m) { return '<option value="' + m.clave + '">' + h(m.texto) + '</option>'; }).join('') + '</select></div>' +
         (quien === 'persona' ? '<p class="nota">El negocio tiene ' + D.valoracion.diasParaDisputar + ' días para disputarlo. Si no lo hace, el cierre vale.</p>' : '<p class="nota">Después, las dos partes tienen ' + D.valoracion.plazoDias + ' días para valorarse.</p>') +
         '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Guardar</button></div></form>');
+    },
+    // Primer día y semana (6-dic-2026)
+    'pd-acuerdo-si': function (el) { var p = A.postulacion(el.getAttribute('data-pid')); A.cambiar(function () { A.confirmarAcuerdo(p); }); render(); flotante(P2.primeraSemana.textos.acuerdoConfirmado, true); },
+    'pd-no-calza': function (el) { dialogoNoCalza(A.postulacion(el.getAttribute('data-pid'))); },
+    'pd-voy': function (el) { var p = A.postulacion(el.getAttribute('data-pid')), e = A.empresa(A.aviso(p.avisoId).empresaId); A.cambiar(function () { A.confirmarQueVa(p); }); render(); flotante(rellenar(P2.primeraSemana.textos.yaConfirmo, { negocio: e.nombre }), true); },
+    'pd-no-podre': function (el) { dialogoNoPodre(A.postulacion(el.getAttribute('data-pid'))); },
+    'pd-ya-llegue': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), e = A.empresa(A.aviso(p.avisoId).empresaId);
+      A.cambiar(function () { A.marcarLlegadaPersona(p); });
+      var l = A.llegadaDe(p);
+      render(); flotante(rellenar(P2.primeraSemana.textos.marcoPersona, { hora: horaTexto(l.persona.hora), negocio: e.nombre, plazo: momentoTexto(l.vence) }), true);
+    },
+    'pd-no-recibieron': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), a = A.aviso(p.avisoId), of = oficio(a.oficio), e = A.empresa(a.empresaId), T = P2.primeraSemana.textos;
+      // Después de un «No llegó» del negocio, es la versión de la persona: no cambia la marca del negocio.
+      var respondeNoLlego = A.llegadaDe(p).situacion === 'no_llego';
+      A.cambiar(function () { A.noMeRecibieronPrimerDia(p); });
+      render(); flotante(respondeNoLlego ? rellenar(T.distinto, { negocio: e.nombre }) : rellenar(T.noRecibidaPersona, { oficio: (of ? of.nombre : a.titulo).toLowerCase() }), true);
+    },
+    'pd-recibimos': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function () { A.recibimosPrimerDia(p); });
+      render(); flotante(P2.primeraSemana.textos.alNegocioRecibioDistinto, true);
+    },
+    'oferta-si': function (el) {
+      var q = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function () { A.responderOferta(q, true); });
+      render(); flotante(P2.primeraSemana.textos.ofertaAceptadaPersona, true);
+    },
+    'oferta-no': function (el) {
+      var q = A.postulacion(el.getAttribute('data-pid'));
+      A.cambiar(function () { A.responderOferta(q, false); });
+      render(); flotante(P2.primeraSemana.textos.ofertaDeclinadaPersona, true);
+    },
+    'pd-llego': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), cual = el.getAttribute('data-cual'), T = P2.primeraSemana.textos;
+      A.cambiar(function () { A.marcarLlegadaNegocio(p, cual); });
+      render(); flotante(cual === 'no' ? T.sinReemplazos.split('.')[0] + '.' : T.cumplido, true);
+    },
+    'pd-yo-si-fui': function (el) { var p = A.postulacion(el.getAttribute('data-pid')), e = A.empresa(A.aviso(p.avisoId).empresaId); A.cambiar(function () { A.yoSiFui(p); }); render(); flotante(rellenar(P2.primeraSemana.textos.distinto, { negocio: e.nombre }), true); },
+    'pd-alta': function (el) { var p = A.postulacion(el.getAttribute('data-pid')); A.cambiar(function () { A.darDeAlta(p); }); render(); flotante(rellenar(P2.primeraSemana.textos.altaHecha, { persona: A.postulante(p.postulanteId).nombre }), true); },
+    'pd-ofrecer': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), quien = el.getAttribute('data-persona'), q;
+      A.cambiar(function () { q = A.ofrecerReemplazo(p, quien); });
+      render(); flotante(rellenar(P2.primeraSemana.textos.ofrecido, { persona: A.postulante(quien).nombre, fecha: fecha(q.oferta.primerDia.dia) }), true);
+    },
+    'pd-proponer': function (el) { dialogoFecha(A.postulacion(el.getAttribute('data-pid')), el.getAttribute('data-lado')); },
+    'pd-aceptar-fecha': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), dia = A.llegadaDe(p).fechaPropuesta;
+      A.cambiar(function () { A.reprogramarPrimerDia(p, dia); });
+      render(); flotante(P2.primerDia.rotulo + ': ' + fecha(dia) + '.', true);
+    },
+    'pd-dejar': function (el) { var p = A.postulacion(el.getAttribute('data-pid')), e = A.empresa(A.aviso(p.avisoId).empresaId); A.cambiar(function () { A.cerrarSinEmpezar(p, 'persona'); }); render(); flotante(rellenar(motivoDeCierre('no_empezo').paraLaPersona, { negocio: e.nombre }), true); },
+    'pd-corregir': function (el) { var p = A.postulacion(el.getAttribute('data-pid')), a = A.aviso(p.avisoId); dialogoPrimerDia(p, a, A.empresa(a.empresaId), A.postulante(p.postulanteId)); },
+    'pd-dia1': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), respuesta = el.getAttribute('data-respuesta');
+      if (respuesta !== 'si') { dialogoDia1(p, respuesta); return; }
+      A.cambiar(function () { A.responderDia1(p, 'si', false); });
+      render(); flotante(P2.primeraSemana.textos.dia1Gracias, true);
+    },
+    'pd-dia1-enviar': function (el) {
+      var p = A.postulacion(el.getAttribute('data-pid')), conNombre = el.getAttribute('data-nombre') === 'si', e = A.empresa(A.aviso(p.avisoId).empresaId), T = P2.primeraSemana.textos;
+      var respuesta = el.getAttribute('data-respuesta'), o = P2.primeraSemana.respuestasDia1.filter(function (x) { return x.clave === respuesta; })[0] || {};
+      cerrarDialogo();
+      A.cambiar(function () { A.responderDia1(p, respuesta, conNombre); });
+      render(); flotante(conNombre ? rellenar(T.dia1Enviado, { negocio: e.nombre }) : textoAnotadoSinNombre(!!o.sueldoUHorario, e.nombre), true);
     },
     'confirmar-cierre': function (el) {
       var p = A.postulacion(el.getAttribute('data-pid'));
@@ -4361,8 +4739,41 @@
       render();
       flotante(activo ? 'Listo. Le avisaremos también por correo.' : 'Listo. Le avisamos solo en la página.');
     },
+    // Primer día y semana (6-dic-2026)
+    'pd-no-calza': function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid')), e = A.empresa(A.aviso(p.avisoId).empresaId), T = P2.primeraSemana.textos;
+      var motivo = valores(f, 'motivo')[0], conNombre = valores(f, 'nombre')[0] !== 'no';
+      if (!motivo) return error(f, T.noCalzaPregunta);
+      cerrarDialogo();
+      var n;
+      A.cambiar(function () { n = A.algoNoCalza(p, motivo, conNombre); });
+      render(); flotante(conNombre ? rellenar(T.acuerdoEnviado, { negocio: e.nombre, plazo: momentoTexto(n.hasta) }) : textoAnotadoSinNombre(A.motivoNoCalza(motivo).sello, e.nombre), true);
+    },
+    'pd-no-podre': function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid')), e = A.empresa(A.aviso(p.avisoId).empresaId), T = P2.primeraSemana.textos, como;
+      var motivo = valores(f, 'motivo')[0];
+      if (!motivo) return error(f, T.noPodreTitulo);
+      cerrarDialogo();
+      A.cambiar(function () { como = A.noPodreIr(p, motivo); });
+      var k = Math.max(0, CITA.emergenciasSinCosto - A.emergenciasUsadas(A.postulante(p.postulanteId)));
+      render(); flotante(rellenar(como === 'gratis' ? T.avisoConTiempo : como === 'emergencia' ? T.avisoEmergencia : T.avisoTarde, { negocio: e.nombre, k: k }), true);
+    },
+    'pd-fecha': function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid')), lado = f.getAttribute('data-lado'), T = P2.primeraSemana.textos;
+      if (!f.dia.value || A.diaDeFecha(f.dia.value) <= E().hoy) return error(f, T.fechaPasada);
+      var dia = A.diaDeFecha(f.dia.value);
+      cerrarDialogo();
+      A.cambiar(function () { if (lado === 'persona') A.proponerFechaPersona(p, dia); else A.reprogramarPrimerDia(p, dia); });
+      render(); flotante(P2.primerDia.rotulo + ': ' + fecha(dia) + '.', true);
+    },
     cierre: function (f) {
       var p = A.postulacion(f.getAttribute('data-pid')), quien = f.getAttribute('data-quien'), r = A.relacionDe(p);
+      if (f.motivo.value === 'no_empezo') {
+        cerrarDialogo();
+        A.cambiar(function () { A.cerrarSinEmpezar(p, quien); });
+        render(); flotante(motivoDeCierre('no_empezo').texto + '.', true);
+        return;
+      }
       var fin = Math.floor(new Date(f.fin.value + 'T00:00:00Z').getTime() / 86400000);
       if (isNaN(fin) || fin < r.inicio || fin > E().hoy) { flotante('Ese día no cuadra: tiene que estar entre el inicio del trabajo y hoy.'); return; }
       cerrarDialogo();
@@ -4570,10 +4981,20 @@
       if (!quien) return error(f, PD.sinQuien);
       var llevar = valores(f, 'llevar'), otro = f.llevarOtro.value.trim();
       if (otro) llevar.push(otro);
+      var antes = p.etapa === 'contratado' ? A.primerDiaDe(p) : null;
       var pd = {
         dia: A.diaDeFecha(f.dia.value), hora: f.hora.value || null, preguntarPor: quien, llevar: llevar,
-        sueldoLlega: A.textoDePago(e.id) || (f.pagoCada ? F.cada[f.pagoCada.value] + ', ' + F.medios[f.pagoMedio.value] : null),
+        sueldoLlega: antes ? antes.sueldoLlega : A.textoDePago(e.id) || (f.pagoCada ? F.cada[f.pagoCada.value] + ', ' + F.medios[f.pagoMedio.value] : null),
+        direccion: f.direccion.value.trim(), referencia: f.referencia.value.trim(), horarioSemana: f.horarioSemana.value.trim(),
+        sueldo: f.sueldo.value.trim(), primerPago: f.primerPago.value ? A.diaDeFecha(f.primerPago.value) : null, acompana: f.acompana.value.trim(),
       };
+      // Corregir lo acordado: la persona lo vuelve a confirmar.
+      if (antes) {
+        cerrarDialogo();
+        A.cambiar(function () { A.corregirPrimerDia(p, pd); });
+        render(); flotante(rellenar(P2.primerDia.explicaCorregir, { persona: per.nombre }), true);
+        return;
+      }
       var texto = A.plantilla(D.mensajes.contratado, a.titulo, e.nombre) + ' ' + rellenar(PD.mensaje, { cuando: cuandoPrimerDia(pd).replace(/\.$/, ''), quien: quien });
       cerrarDialogo();
       A.cambiar(function () {
@@ -4840,6 +5261,20 @@
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target;
+    if (t.getAttribute('data-cambio') === 'momento') {
+      A.cambiar(function () { A.irAlMomento(t.value); });
+      render();
+      return;
+    }
+    if (t.getAttribute('data-cambio') === 'caso-primer-dia') {
+      if (!t.value) return;
+      var r;
+      A.cambiar(function () { r = A.sembrarCaso(t.value); });
+      cerrarDialogo(); olvidarLoDeLaPantalla();
+      ir(r.ver === 'persona' ? '/postulacion/' + r.postulacionId : '/empresa/postulante/' + r.postulacionId);
+      render();
+      return;
+    }
     if (t.getAttribute('data-cambio') === 'ver-como') {
       var id = t.value, comoNegocio = !!(id && A.empresaDeCuenta(id));
       A.cambiar(function (e) { e.sesion = id ? { papel: comoNegocio ? 'empresa' : 'postulante', cuentaId: id } : { papel: null, cuentaId: null }; });

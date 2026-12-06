@@ -134,6 +134,10 @@ trato, decididos el 6-dic-2026». Donde esta página dice «★ Para otra
 oportunidad», vale «★ Para la próxima» para el dueño y «★ Le tienen en cuenta»
 para la persona.
 
+El primer día y la primera semana (lo acordado, la víspera, la llegada y el
+reemplazo) se decidieron el mismo día: están en
+[talento-primer-dia-y-semana.md](talento-primer-dia-y-semana.md).
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus

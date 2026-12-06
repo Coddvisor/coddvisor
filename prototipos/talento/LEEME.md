@@ -415,6 +415,69 @@ caché: la memoria del prototipo pasó a la versión 10.
     salió de «Mis postulaciones». «Lo que ya probó» junta sus trabajos, lo que
     confirmaron de él y sus entrevistas. No hay sellos de persona.
 
+### Primer día y semana, Entrega 1 (6-dic-2026)
+
+El diseño está en `arquitectura/propuestas/talento-primer-dia-y-semana.md`. La
+memoria del prototipo pasó a la versión 11: lo que ya tenía guardado se
+conserva y los trabajos de antes quedan como «llegó». En el panel de arriba
+hay dos selectores nuevos. «Caso de primer día» siembra un caso desde cero y
+cambia «Ver como». «Momento» mueve el reloj respecto del primer día del caso:
+víspera a las 18:00, la mañana a las 07:00, la hora de inicio, la hora más la
+gracia y «tarde». La hora sale junto a «Hoy». Con «+1 día» el reloj sigue
+corriendo. Un «no» o una falta nunca va en rojo.
+
+31. **q14: lo acordado, sin confirmar.** Carlos ve «Lo que quedamos con
+    Panadería Trigo Dorado»: día, hora, dirección con referencia, por quién
+    preguntar, qué llevar, horario de la semana, sueldo y fecha del primer
+    pago. Pulse «Algo no es como hablamos», elija «El horario» y envíelo con
+    su nombre (o «Sin mi nombre», que solo cuenta en el sello cuando 3
+    personas dicen lo mismo). Como Rosa, en la ficha de Carlos sale lo que no
+    calza y «Corregir lo acordado»: el mismo diálogo del primer día, ya
+    lleno. Al guardarlo, Carlos lo vuelve a confirmar.
+32. **q15: la víspera.** Carlos ve «Mañana es su primer día…» con
+    [Confirmo que voy] y [No podré ir]; la campana trae el recordatorio. Con
+    «Momento: La mañana, 07:00», el recordatorio cambia a lo que tiene que
+    llevar y quién le acompaña.
+33. **q16: la persona marcó y el negocio responde.** Rosa ve «Carlos Mendoza
+    marcó que llegó el 6 de diciembre a las 8:55 a. m. ¿Lo confirma?» con [Sí, llegó],
+    [Llegó más tarde] y [No llegó]. «Sí, llegó» deja el primer día cumplido y
+    pide el alta en planilla. Si responde «No llegó», quedan las dos
+    versiones: Carlos ve «Usted y Panadería Trigo Dorado lo anotaron
+    distinto», que no cuenta como falta en su cifra, y no le sale «Yo sí
+    fui», porque él ya marcó.
+34. **q17: no llegó y no avisó.** Ya pasó la hora de inicio más 2 horas.
+    Rosa ve «¿Llegó Carlos Mendoza?». Con «No llegó», salen hasta 3 personas
+    que pueden empezar pronto: primero las de «★ Para la próxima», después la
+    lista de reserva y Mi gente. «Ofrecerle el puesto» no contrata: le envía
+    a esa persona la oferta con el primer día de mañana, y ella la acepta con
+    un toque hasta la hora de ese primer día (vea como «Diego» para
+    aceptarla). Mientras espera, no se ofrece a nadie más; si no acepta o no
+    responde, se puede ofrecer a otra. Si el negocio marcó primero, Carlos
+    puede responder «Yo sí fui» o «Llegué y no me recibieron» dentro de 48
+    horas: queda su versión junto a la del negocio, sin cambiar la marca del
+    negocio. A las 48 horas, o cuando la otra persona acepta, el puesto de
+    Carlos se cierra como «No llegó a empezar», que no se ve en su perfil.
+35. **q18: avisó con 2 días.** Rosa ve que Carlos no podrá ir, con «Proponer
+    otro día» y «Ver quiénes». Avisar con tiempo no le resta a Carlos.
+36. **q19: no la recibieron.** Es la hora de inicio más la gracia. Carlos
+    tiene [Ya llegué] y «Llegué y no me recibieron». La segunda cuenta del
+    lado del negocio y le muestra otros avisos del mismo oficio, primero los
+    de su distrito. El negocio puede responder dentro de 48 horas con «Sí, le
+    recibimos» (manda su respuesta y queda la versión de Carlos) o «Proponer
+    otro día». Sin respuesta, el puesto se cierra como «No llegó a empezar» y
+    la falta le sigue contando al negocio.
+37. **q20: la persona marcó y el negocio no responde.** Carlos marcó [Ya
+    llegué] a las 8:55 a. m. y ve hasta cuándo puede responder el negocio.
+    Pulse «+1 día» dos veces: a las 48 horas queda «Primer día cumplido…
+    quedó como que llegó». Callar es estar de acuerdo. Si nadie marca nada,
+    vale como llegó a los 30 días. Después sale la pregunta del día 1: «¿Le
+    recibieron como se acordó?», con su nombre o sin él.
+
+En «Mi camino», «Sus primeros días» muestra solo los de Carlos, con la nota
+de que solo él y el negocio que le contrató los ven. Un periodo de prueba
+cerrado hasta 7 días después de un aviso con nombre aparece en el espejo del
+negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
+
 ## Lo nuevo de la ronda del 30-nov-2026
 
 Para probarlo, empiece con «Empezar de cero»:

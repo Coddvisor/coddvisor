@@ -133,6 +133,18 @@ window.TALENTO_DATOS = {
     mensual: 1230, desde: '1 de octubre de 2026', norma: 'DS 015-2026-TR',
     diasDelMes: 30, horasDelDia: 8, recargoNocturno: 0.35,
   },
+  // Los plazos de la ley del trabajo, con su norma, con el mismo molde que sueldoMinimo (en el sistema
+  // real, nucleo.parametro_legal con vigencia). Se separan de los plazos del producto
+  // (proximoPaso.primeraSemana). Los marcados «porConfirmar» los revisa un abogado antes de salir
+  // (arquitectura/propuestas/talento-primer-dia-y-semana.md, «Lo legal pendiente»).
+  leyDelTrabajo: {
+    revisado: '6 de diciembre de 2026',
+    periodoDePrueba: { meses: 3, diasPorMes: 30, norma: 'TUO DL 728, art. 10' },
+    altaTRegistro: { dentroDeDias: 1, norma: 'DS 018-2007-TR, art. 4-A' },
+    liquidacion: { horas: 48, norma: 'DS 001-97-TR, art. 3', porConfirmar: true }, // el pago de la CTS al cese; vacaciones y gratificación truncas tienen sus normas: lo confirma el abogado
+    preavisoRenuncia: { dias: 30, diasParaResponderExoneracion: 3, norma: 'TUO DL 728, art. 18', porConfirmar: true },
+    abandono: { masDeDiasSeguidos: 3, norma: 'TUO DL 728, art. 25', porConfirmar: true },
+  },
   // Cuántas horas al día se toman para el mínimo de cada horario. «porMes» dice si un sueldo
   // mensual en ese horario se puede comparar con el mínimo; si no (por horas, fines de
   // semana), se compara el pago por hora o por día. «avisarBajoElMinimo»: a medio tiempo se
@@ -775,9 +787,16 @@ window.TALENTO_DATOS = {
     // «paraLaPersona» es lo que lee quien trabajó. {negocio}, {semanas} y {oficio} se reemplazan.
     motivosDeCierre: [
       { clave: 'fin_contrato', texto: 'Terminó el contrato' },
-      { clave: 'fin_prueba', texto: 'Terminó en el periodo de prueba', paraLaPersona: 'Su trabajo en {negocio} terminó en el periodo de prueba. Sus {semanas} semanas en {oficio} quedan en su camino.' },
+      // Con menos de 7 días no se dice «Sus 1 semanas»: se cuentan los días (paraLaPersonaDias, paraLaPersonaUnDia).
+      { clave: 'fin_prueba', texto: 'Terminó en el periodo de prueba', paraLaPersona: 'Su trabajo en {negocio} terminó en el periodo de prueba. Sus {semanas} semanas en {oficio} quedan en su camino.',
+        paraLaPersonaDias: 'Su trabajo en {negocio} terminó en el periodo de prueba. Sus {dias} días en {oficio} quedan en su camino.',
+        paraLaPersonaUnDia: 'Su trabajo en {negocio} terminó en el periodo de prueba. Su día en {oficio} queda en su camino.' },
       { clave: 'renuncia', texto: 'La persona renunció' },
       { clave: 'otro', texto: 'Otro motivo' },
+      // Primer día y semana (6-dic-2026). «no_empezo» solo antes de que la persona llegue, y no se ve en su
+      // perfil. «acordado_distinto» solo lo elige la persona.
+      { clave: 'no_empezo', texto: 'No llegó a empezar', paraLaPersona: 'El puesto en {negocio} no llegó a empezar. Esto no se ve en su perfil.', antesDeEmpezar: true, noSeVe: true },
+      { clave: 'acordado_distinto', texto: 'Lo acordado cambió', soloPersona: true },
     ],
     // Del negocio a la persona: hechos, nunca rasgos. Jamás se pregunta nada que la Ley 26772 prohíbe.
     preguntasDelNegocio: [
@@ -1164,6 +1183,18 @@ window.TALENTO_DATOS = {
       llega: 'Su sueldo llega',
       yaEmpezo: '★ Usted quedó en {negocio}. Empezó el {fecha}.',
       queSigue: 'Coordine lo que falte por aquí, en la conversación.',
+      // Lo que se suma para «Lo que quedamos» (Primer día y semana, 6-dic-2026). Se llena solo desde el aviso y la libreta.
+      tituloCorregir: 'Corregir el primer día de {persona}',
+      explicaCorregir: 'Le llega a {persona} para que lo revise y confirme de nuevo.',
+      direccion: 'Dónde',
+      referencia: 'Referencia',
+      horarioSemana: 'Su horario esta semana',
+      horarioSemanaAyuda: 'Por ejemplo: de lunes a sábado, de 4:00 a 12:00.',
+      sueldo: 'Sueldo',
+      primerPago: 'Fecha del primer pago',
+      acompana: '¿Quién le muestra cómo se trabaja la primera semana?',
+      acompanaAyuda: 'Puede quedar vacío.',
+      horarioDeLaJornada: '{jornada}, desde las {hora}',
     },
     // Mi camino: hacia dónde va la persona. Nunca sellos de persona: solo lo que confirmaron otros y sus hechos.
     camino: {
@@ -1185,11 +1216,252 @@ window.TALENTO_DATOS = {
       trabajaAhora: 'Trabaja en {negocio} desde el {fecha}.',
       empieza: 'Empieza en {negocio} el {fecha}.',
       semanas: '{semanas} semanas en {oficio}, en {negocio}.',
+      dias: '{dias} días en {oficio}, en {negocio}.',
+      unDia: 'Un día en {oficio}, en {negocio}.',
       entrevistas: 'Entrevistas en Talento',
       soloUsted: 'Solo usted y los negocios a los que postula lo ven.',
       datosTitulo: 'Sus datos',
       datos: 'Son suyos. Usted decide quién los ve.',
       verPerfil: 'Mi perfil',
+    },
+    // ---------- Primer día y semana, Entrega 1 (arquitectura/propuestas/talento-primer-dia-y-semana.md, 6-dic-2026) ----------
+    // «El acuerdo de los dos»: lo acordado por escrito, la víspera, la mañana y la llegada, con reemplazo a
+    // la mano. La llegada la marca el negocio; la persona tiene voz: marca «Ya llegué», y si el negocio no
+    // responde en criterio.cita.horasParaDisputar, vale como llegó. Avisar tarde reusa las reglas de la cita
+    // (horasParaCancelarSinCosto, emergenciasSinCosto, asistencia.pesoCancelarTarde). Solo la campana: sin
+    // WhatsApp ni SMS. Son constantes de producto con nombre; los plazos de ley están en leyDelTrabajo.
+    primeraSemana: {
+      horasAntesVispera: 15,           // la víspera sale 15 horas antes del inicio...
+      horasAntesManana: 2,             // ...y la mañana, 2 horas antes
+      ventanaDeMensajes: { desde: '06:00', hasta: '21:00' }, // fuera de esto se adelanta al último momento permitido
+      minutosDeGracia: 30,             // desde la hora más esto, la campana del negocio pregunta «¿Llegó?»
+      minutosLlegoTarde: 10,           // una llegada marcada después de esto es «Llegó más tarde» (no cuenta como no llegar)
+      minutosNoLlegoTarde: 120,        // desde la hora más esto se puede ofrecer el puesto a otra persona
+      horasParaCorregirAcuerdo: 48,
+      diasDeSeguimiento: [1, 3, 7],    // la Entrega 1 hace solo el día 1
+      reemplazosSugeridos: 3,
+      minimoPersonasSinNombre: 3,      // un «no es como hablamos» sin nombre cuenta en el sello desde 3 personas
+      diasProteccionTrasAviso: 7,      // un cierre en prueba dentro de estos días tras un aviso con nombre queda en el espejo del negocio
+      diasAvisoTresMeses: 7,           // Entrega 2: solo a la persona
+      diasSinMarcaValeLlego: 30,       // si nadie marca nada, a los 30 días vale como llegó (talento-postular-con-criterio-y-sellos.md)
+      contarPrimerDiaFuera: false,     // hasta la revisión legal (Ley 29733), el primer día no entra en la cifra que ven otros negocios
+      diasHastaReemplazo: 1,           // el reemplazo empieza mañana, con el mismo primer día escrito
+      // Listas cerradas: sin texto libre, sin salud ni sindicato. «sello» marca lo que, dicho sin nombre, cuenta
+      // para el sello «Sueldo y horario cumplidos» desde minimoPersonasSinNombre personas.
+      motivosNoCalza: [
+        { clave: 'horario', texto: 'El horario', enFrase: 'el horario no es', sello: true },
+        { clave: 'sueldo', texto: 'El sueldo', enFrase: 'el sueldo no es', sello: true },
+        { clave: 'tareas', texto: 'Las tareas', enFrase: 'las tareas no son' },
+        { clave: 'lugar_u_hora', texto: 'El lugar o la hora', enFrase: 'el lugar o la hora no es' },
+      ],
+      motivosNoPodreIr: [
+        { clave: 'imprevisto', texto: 'Tengo un imprevisto' },
+        { clave: 'otra_fecha', texto: 'Necesito otra fecha' },
+        { clave: 'otro_trabajo', texto: 'Acepté otro trabajo' },
+        { clave: 'prefiero_no_decirlo', texto: 'Prefiero no decirlo' },
+      ],
+      // Entrega 2: los motivos propios de la persona al irse en la primera semana.
+      motivosDeCierreDeLaPersona: [
+        { clave: 'no_acordado', texto: 'No era lo acordado' },
+        { clave: 'otro_trabajo', texto: 'Encontré otro trabajo' },
+        { clave: 'no_me_acomodo', texto: 'No me acomodó' },
+        { clave: 'personal', texto: 'Un asunto personal' },
+        { clave: 'prefiero_no_decirlo', texto: 'Prefiero no decirlo' },
+      ],
+      // El día 1, a la persona. «sueldoUHorario» marca lo que cuenta para el sello «Sueldo y horario cumplidos».
+      respuestasDia1: [
+        { clave: 'si', texto: 'Sí' },
+        { clave: 'horario', texto: 'Cambió el horario', enFrase: 'cambió el horario', sueldoUHorario: true },
+        { clave: 'sueldo', texto: 'Cambió el sueldo', enFrase: 'cambió el sueldo', sueldoUHorario: true },
+        { clave: 'tareas', texto: 'Cambiaron las tareas', enFrase: 'cambiaron las tareas' },
+      ],
+      // El panel de prueba: los momentos del reloj, respecto del primer día del caso.
+      momentos: [
+        { clave: 'vispera', texto: 'Víspera, 18:00', diaAntes: 1, hora: '18:00' },
+        { clave: 'manana', texto: 'La mañana, 07:00', diaAntes: 0, hora: '07:00' },
+        { clave: 'inicio', texto: 'Hora de inicio' },
+        { clave: 'gracia', texto: 'Hora más la gracia' },
+        { clave: 'tarde', texto: 'Tarde: ya se puede ofrecer el puesto' },
+      ],
+      casos: [
+        { clave: 'q14', texto: 'q14: lo acordado, sin confirmar' },
+        { clave: 'q15', texto: 'q15: la víspera, sin confirmar' },
+        { clave: 'q16', texto: 'q16: marcó que llegó y el negocio confirma' },
+        { clave: 'q17', texto: 'q17: no llegó y no avisó, con reemplazo' },
+        { clave: 'q18', texto: 'q18: avisó con 2 días' },
+        { clave: 'q19', texto: 'q19: no la recibieron' },
+        { clave: 'q20', texto: 'q20: marcó que llegó y el negocio no responde' },
+      ],
+      textos: {
+        // Lo que quedamos (al contratar, persona)
+        acuerdoTitulo: 'Lo que quedamos con {negocio}',
+        acuerdoDia: 'Su primer día es el {dia} a las {hora}, en {direccion}.',
+        acuerdoDiaReferencia: 'Su primer día es el {dia} a las {hora}, en {direccion} ({referencia}).',
+        acuerdoPregunte: 'Pregunte por {quien}.',
+        acuerdoLleve: 'Lleve {llevar}.',
+        acuerdoHorario: 'Su horario esta semana: {horarioSemana}.',
+        acuerdoSueldo: 'Sueldo: {sueldo}, {comoPaga}.',
+        acuerdoSueldoSolo: 'Sueldo: {sueldo}.',
+        acuerdoPrimerPago: 'Su primer pago es el {primerPago}.',
+        asiQuedamos: 'Así quedamos',
+        noCalza: 'Algo no es como hablamos',
+        noCalzaPregunta: '¿Qué no es como hablaron?',
+        conNombre: 'Enviarlo con mi nombre, para que {negocio} lo corrija',
+        sinNombre: 'Sin mi nombre',
+        sinNombreExplica: 'Sin su nombre, {negocio} no lo ve. Si es el sueldo o el horario, cuenta para su sello cuando varias personas dicen lo mismo.',
+        sinNombreSello: 'Sin su nombre, solo cuenta para el sello de {negocio} cuando varias personas dicen lo mismo.',
+        sinNombreSolo: 'Sin su nombre, lo anotamos y {negocio} no lo ve.',
+        enviar: 'Enviar',
+        cancelar: 'Cancelar',
+        acuerdoConfirmado: 'Usted confirmó lo que quedaron.',
+        acuerdoEnviado: 'Se lo enviamos a {negocio}. Puede corregirlo hasta el {plazo}, antes de que empiece.',
+        anotadoSinNombre: 'Lo anotamos sin su nombre. Cuenta para el sello de {negocio} solo cuando varias personas dicen lo mismo.',
+        anotadoSinNombreSolo: 'Lo anotamos sin su nombre. {negocio} no lo ve.',
+        acuerdoCorregido: '{negocio} corrigió lo que quedaron. Revíselo y confirme.',
+        msjCorregido: '{negocio} cambió el primer día: {fecha}, a las {hora}. Revíselo y confirme.',
+        // Lo que quedamos, como lo lee el negocio
+        acuerdoNegocioDia: 'El primer día de {persona} es el {dia} a las {hora}, en {direccion}.',
+        acuerdoNegocioDiaReferencia: 'El primer día de {persona} es el {dia} a las {hora}, en {direccion} ({referencia}).',
+        acuerdoNegocioPregunte: 'Preguntará por {quien}.',
+        acuerdoNegocioLleve: 'Llevará {llevar}.',
+        acuerdoNegocioHorario: 'Horario de esta semana: {horarioSemana}.',
+        acuerdoNegocioPrimerPago: 'Primer pago: {primerPago}.',
+        cancelarPrimerDia: 'Ya no va a empezar',
+        alNegocioNoCalza: '{persona} dice que {motivo} como hablaron. Corríjalo aquí antes del {fecha}.',
+        alNegocioConfirmoAcuerdo: '{persona} confirmó lo que quedaron.',
+        alNegocioEsperaAcuerdo: '{persona} todavía no confirma lo que quedaron.',
+        corregir: 'Corregir lo acordado',
+        // Víspera
+        vispera: 'Mañana es su primer día en {negocio}, a las {hora}. Pregunte por {quien}. ¿Va?',
+        confirmoQueVoy: 'Confirmo que voy',
+        noPodreIr: 'No podré ir',
+        yaConfirmo: 'Confirmó que va. {negocio} ya lo sabe.',
+        alNegocioConfirmoVa: '{persona} confirmó que viene mañana a las {hora}.',
+        alNegocioConfirmoVaHoy: '{persona} confirmó que viene hoy a las {hora}.',
+        alNegocioConfirmoVaEl: '{persona} confirmó que va a su primer día, el {fecha} a las {hora}.',
+        alNegocioSinConfirmar: '{persona} aún no confirma. Si lo necesita, {n} personas que usted guardó pueden empezar pronto.',
+        alNegocioSinConfirmarUna: '{persona} aún no confirma. Si lo necesita, una persona que usted guardó puede empezar pronto.',
+        alNegocioSinConfirmarNadie: '{persona} aún no confirma.',
+        verQuienes: 'Ver quiénes',
+        soloSiNoLlega: 'Podrá ofrecerle el puesto si {persona} no llega.',
+        // La mañana
+        manana: 'Hoy a las {hora} en {direccion}. Pregunte por {quien}.',
+        mananaLleve: 'Lleve {llevar}.',
+        acompana: 'Le va a mostrar cómo se trabaja esta semana: {acompana}.',
+        // Llegada
+        yaLlegue: 'Ya llegué',
+        desdeLaHora: 'Desde las {hora} podrá marcar que llegó.',
+        marcoPersona: 'Marcó que llegó a las {hora}. Si {negocio} no responde antes del {plazo}, queda como que llegó.',
+        alNegocioMarco: '{persona} marcó que llegó el {fecha} a las {hora}. ¿Lo confirma?',
+        msjAnotoLlego: '{negocio} anotó que llegó a su primer día.',
+        msjAnotoNoLlego: '{negocio} anotó que no llegó a su primer día.',
+        noEmpezo: 'El puesto no llegó a empezar.',
+        preguntaLlego: '¿Llegó {persona}?',
+        llegoSi: 'Sí, llegó',
+        llegoTarde: 'Llegó más tarde',
+        llegoNo: 'No llegó',
+        cumplido: 'Primer día cumplido.',
+        cumplidoTarde: 'Primer día cumplido. Llegó más tarde.',
+        porSilencio: '{negocio} no respondió a tiempo: quedó como que llegó.',
+        porSilencioNegocio: 'No respondió a tiempo: quedó como que {persona} llegó.',
+        porPlazo: 'Nadie lo marcó en {dias} días: quedó como que llegó.',
+        alta: 'Dé de alta a {persona} en planilla hoy.',
+        darDeAlta: 'Dar de alta',
+        altaHecha: 'Anotó el alta de {persona} en planilla.',
+        // «No podré ir» (persona). {k}: los avisos sin costo que le quedan este año.
+        noPodreTitulo: '¿Por qué no podrá ir?',
+        noPodreNota: 'Elija una opción. {negocio} solo ve que usted avisó.',
+        avisoConTiempo: 'Gracias por avisar con tiempo. No le cuenta. {negocio} puede proponerle otro día.',
+        avisoEmergencia: 'Gracias por avisar. Esta vez no le cuenta: le quedan {k} avisos sin costo este año.',
+        avisoTarde: 'Gracias por avisar. Cuenta como media vez que no fue, y se borra yendo a su próxima cita.',
+        proponerFecha: 'Proponer otra fecha',
+        dejarPuesto: 'Dejar el puesto',
+        fechaPropuestaPersona: 'Propuso empezar el {fecha}. {negocio} le responde por aquí.',
+        alNegocioNoPodra: '{persona} avisó que no podrá ir. Puede proponerle otro día u ofrecer el puesto a quien usted guardó.',
+        proponerDia: 'Proponer otro día',
+        fechaPropuesta: '{persona} propone empezar el {fecha}.',
+        aceptarFecha: 'Aceptar esa fecha',
+        fechaNueva: '¿Qué día empieza?',
+        fechaPasada: 'Elija un día de mañana en adelante.',
+        // No llegó
+        noLlegoPersona: '{negocio} anotó que hoy no llegó. Si sí fue, toque «Yo sí fui» o «Llegué y no me recibieron» antes del {plazo}. Si fue un imprevisto, escríbale y quede en otro día. Esto se borra yendo a su próxima cita. Sus otras postulaciones siguen abiertas.',
+        yoSiFui: 'Yo sí fui',
+        distinto: 'Usted y {negocio} lo anotaron distinto.',
+        distintoNota: 'No cuenta como falta en su cifra. Coddvisor no decide quién tiene razón.',
+        alNegocioDistinto: '{persona} dice que sí llegó. Quedan las dos versiones: Coddvisor no decide quién tiene razón.',
+        alNegocioNoLlego: 'Lo anotamos. Estas personas que usted guardó pueden empezar pronto:',
+        sinReemplazos: 'Lo anotamos. Todavía no tiene personas guardadas para este puesto.',
+        ofrecer: 'Ofrecerle el puesto',
+        ofrecerDesde: 'Podrá ofrecer el puesto desde las {hora}: a veces la persona llega con retraso.',
+        volverAPublicar: 'Volver a publicar',
+        ofrecido: 'Le ofreció el puesto a {persona}. Empezaría el {fecha}, con el mismo primer día. Espera su respuesta.',
+        ofertaAceptada: '{persona} aceptó el puesto. Empieza el {fecha}.',
+        ofertaDeclinada: '{persona} no aceptó esta vez. Puede ofrecerlo a otra persona.',
+        ofertaVencida: '{persona} no respondió a tiempo. Puede ofrecerlo a otra persona.',
+        ofrecidoAOtra: '{negocio} ofreció el puesto a otra persona.',
+        // La oferta, como la lee quien la recibe: acepta con un toque.
+        ofertaTitulo: '{negocio} le ofrece el puesto',
+        ofertaCuerpo: 'Es el puesto de {puesto}. Empezaría el {dia} a las {hora}. Pregunte por {quien}.',
+        ofertaHasta: 'Puede responder hasta el {plazo}.',
+        ofertaAcepto: 'Acepto el puesto',
+        ofertaNo: 'Esta vez no',
+        ofertaAceptadaPersona: 'Aceptó el puesto. Abajo está lo que quedaron.',
+        ofertaDeclinadaPersona: 'Le avisamos que esta vez no. No le cuenta en contra.',
+        msjOferta: '{negocio} le ofrece el puesto de {puesto}. Empezaría el {fecha} a las {hora}. Puede aceptarlo con un toque.',
+        msjOfertaAceptada: '{persona} aceptó el puesto. Empieza el {fecha}.',
+        origenes: { estrella: '★ Para la próxima', reserva: 'Su lista de reserva', migente: 'Mi gente de temporada' },
+        // Caso inverso
+        noRecibidaPersona: 'Lo anotamos. A usted no le cuenta. Le mostramos otros avisos de {oficio} cerca.',
+        alNegocioNoRecibida: '{persona} dice que llegó y no le recibieron. Puede responder hasta el {plazo}. Cuenta para su sello «Cumple sus citas».',
+        recibimosSi: 'Sí, le recibimos',
+        alNegocioRecibioDistinto: 'Respondió que sí le recibió. Quedan las dos versiones: Coddvisor no decide quién tiene razón.',
+        distintoRecibida: '{negocio} respondió que sí le recibió. Quedan las dos versiones: Coddvisor no decide quién tiene razón.',
+        msjRecibimos: '{negocio} respondió que sí le recibió.',
+        rotuloSeguimiento: 'Cómo fue su primer día',
+        // El día 1 (persona). Por defecto va con su nombre; puede elegir «Sin mi nombre».
+        dia1Pregunta: '¿Le recibieron como se acordó?',
+        dia1ConNombre: '¿Se lo enviamos a {negocio} con su nombre, para que lo corrija?',
+        dia1Envie: 'Sí, envíelo',
+        dia1Gracias: 'Gracias. Lo anotamos.',
+        dia1Enviado: 'Se lo enviamos a {negocio} con su nombre.',
+        alNegocioCambio: '{persona} dice que {cambio}. Hable con {persona} para corregirlo.',
+        // El espejo del negocio
+        espejoCierres: 'Cerró {k} periodos de prueba poco después de que la persona avisara un cambio.',
+        espejoCierresUno: 'Cerró un periodo de prueba poco después de que la persona avisara un cambio.',
+        // La cifra propia de la persona (solo ella y el negocio que la contrató la ven)
+        primerosDias: 'Sus primeros días',
+        primerDiaCumplido: '{negocio}: llegó el {fecha}.',
+        primerDiaNoLlego: '{negocio}: anotó que no llegó el {fecha}.',
+        primerDiaDistinto: 'Usted y {negocio} lo anotaron distinto el {fecha}. No cuenta como falta.',
+        primerDiaAvisoTarde: '{negocio}: avisó tarde que no podía ir. Cuenta como media vez.',
+        cifraPropia: 'Contando entrevistas y primeros días, fue a {x} de sus últimas {n} citas.',
+        soloUstedYNegocio: 'Solo usted y el negocio que le contrató ven su primer día. Los demás negocios ven solo sus entrevistas.',
+      },
+      // La campana: lo que es para hacer va primero. Sin enlaces en el correo (regla del 30-nov-2026).
+      campana: {
+        acuerdo: { titulo: 'Lo que quedamos con {empresa}', texto: 'Revise su primer día y confirme que así quedaron.' },
+        corregido: { titulo: '{empresa} corrigió lo que quedaron', texto: 'Revíselo y confirme.' },
+        vispera: { titulo: 'Mañana empieza en {empresa}', texto: '{vispera}' },
+        manana: { titulo: 'Hoy es su primer día', texto: '{manana}' },
+        noLlego: { titulo: '{empresa} anotó que no llegó', texto: 'Si sí fue, puede decirlo hasta el {fecha}.' },
+        noCalza: { titulo: '{persona} dice que algo no es como hablaron', texto: 'Corríjalo antes del {fecha}.' },
+        confirmoAcuerdo: { titulo: '{persona} confirmó lo que quedaron', texto: 'Su primer día es el {fecha}.' },
+        sinConfirmar: { titulo: '{persona} aún no confirma', texto: '{cuando}' },
+        sinConfirmarManana: 'El primer día de {persona} es mañana a las {hora}.',
+        sinConfirmarHoy: 'El primer día de {persona} es hoy a las {hora}.',
+        guardadasVarias: 'Tiene {n} personas guardadas por si lo necesita.',
+        guardadasUna: 'Tiene una persona guardada por si la necesita.',
+        oferta: { titulo: '{empresa} le ofrece el puesto', texto: 'Puede responder hasta el {fecha}.' },
+        ofertaAceptada: { titulo: '{persona} aceptó el puesto', texto: 'Empieza el {fecha}.' },
+        ofertaDeclinada: { titulo: '{persona} no aceptó el puesto', texto: 'Puede ofrecerlo a otra persona.' },
+        confirmoVa: { titulo: '{persona} confirmó que viene', texto: 'Llega a las {hora}.' },
+        noPodra: { titulo: '{persona} avisó que no podrá ir', texto: 'Puede proponerle otro día u ofrecer el puesto.' },
+        llego: { titulo: '¿Llegó {persona}?', texto: 'Su primer día era hoy a las {hora}.' },
+        marco: { titulo: '{persona} marcó que llegó', texto: 'Marcó las {hora}. ¿Lo confirma?' },
+        alta: { titulo: 'Dé de alta a {persona} hoy', texto: 'Su primer día ya se cumplió.' },
+        noRecibida: { titulo: '{persona} dice que no le recibieron', texto: 'Puede responder hasta el {fecha}.' },
+        cambio: { titulo: '{persona} dice que algo cambió', texto: 'Lo dijo con su nombre para que lo corrija.' },
+      },
     },
   },
 
