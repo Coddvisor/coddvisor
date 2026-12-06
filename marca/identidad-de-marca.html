@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coddvisor · Identidad de marca</title>
+<title>Coddvisor: marca y sistema de diseño</title>
 <link rel="icon" href="logo/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap">
 <!-- Los colores viven en un solo archivo. Esta página no define ninguno propio. -->
 <link rel="stylesheet" href="colores.css">
 <style>
@@ -105,19 +105,19 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .est.av{background:var(--aviso-fondo);color:var(--aviso)}.est.er{background:var(--error-fondo);color:var(--error)}.est.co{background:var(--correcto-fondo);color:var(--correcto)}
 /* aplicados: maquetas con colores fijos, no cambian con el tema */
 .ap{background:var(--superficie);border-radius:16px;padding:24px;display:grid;place-items:center}
-.ui{width:100%;max-width:520px;background:#F7F9FC;color:#0B1841;border-radius:12px;overflow:hidden;border:1px solid #D9DFEC;font-size:14px}
+.ui{width:100%;max-width:520px;background:#F7F9FC;color:#0B1841;border-radius:12px;overflow:hidden;border:1px solid #D9DFEC;font-size:14px;font-family:"Geist",system-ui,sans-serif}
 .ui-b{display:flex;align-items:center;gap:10px;background:#0B1841;color:#fff;padding:10px 14px}
 .ui-b img{height:22px}.ui-b span{margin-left:auto;font:400 11px/1 var(--mono);color:#A9B4D6}
 .ui-c{padding:16px;display:grid;gap:12px}
 .ui-k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.ui-k div{background:#fff;border:1px solid #D9DFEC;border-radius:8px;padding:10px}
-.ui-k small{font:700 10px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#5B6785;display:block}
-.ui-k b{font-size:19px;font-variant-numeric:tabular-nums}
+.ui-k div{background:#fff;border:1px solid #D9DFEC;border-radius:12px;padding:10px}
+.ui-k small{font:400 12px/1.3 "Geist",system-ui,sans-serif;color:#3A476B;display:block}
+.ui-k b{font-size:19px;font-weight:500;font-variant-numeric:tabular-nums}
 .ui-av{background:#FFF1C2;color:#5C4300;border-radius:8px;padding:10px 12px;font-size:13px}
 .ui-bts{display:flex;gap:8px;align-items:center}
-.ui-bt{background:#FF8F1F;color:#0B1841;font-weight:600;border-radius:999px;padding:10px 18px;font-size:14px}
-.ui-bt2{background:#E3F5FE;color:#1554E0;font-weight:600;border-radius:999px;padding:10px 18px;font-size:14px}
-.ui-lk{color:#1554E0;font-weight:600;text-decoration:underline;font-size:13px;margin-left:auto}
+.ui-bt{background:#FF8F1F;color:#0B1841;font-weight:500;border-radius:8px;padding:12px 18px;font-size:14px;border-bottom:3px solid #B05008}
+.ui-bt2{background:#E3F5FE;color:#1554E0;font-weight:500;border-radius:8px;padding:12px 18px;font-size:14px}
+.ui-lk{color:#1554E0;font-weight:500;text-decoration:underline;font-size:13px;margin-left:auto}
 .bol{width:260px;background:#fff;color:#0B1841;padding:18px 16px;font:400 12px/1.5 var(--mono);box-shadow:0 14px 30px -16px rgba(11,24,65,.5)}
 .bol img{margin:0 auto}
 .bol hr{border:0;border-top:1px dashed #A7B0C6;margin:8px 0}
@@ -135,6 +135,47 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .post i{display:block;height:6px;width:96px;border-radius:3px;background:linear-gradient(90deg,var(--cobalto) 0 14.28%,var(--azul-real) 14.28% 28.57%,var(--celeste) 28.57% 42.85%,var(--celeste-claro) 42.85% 57.14%,var(--ambar-claro) 57.14% 71.42%,var(--ambar) 71.42% 85.71%,var(--ambar-tostado) 85.71%)}
 .dos{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
 footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3);font-size:14px}
+/* Movimiento (propuesta): tiempos y curva con nombre. No son colores: viven aquí, no en colores.css. */
+:root{--duracion-presion:90ms;--duracion-puntero:150ms;--duracion-panel:200ms;--duracion-cierre:120ms;--curva-salida:cubic-bezier(.25,1,.5,1)}
+/* sistema de diseño: piezas vivas en Geist, como las pantallas del sistema */
+.sis{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif}
+.etq{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 "Geist",system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:var(--aviso-fondo);color:var(--aviso);width:max-content}
+.etq.dec{background:var(--correcto-fondo);color:var(--correcto)}
+.indice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:860px){.indice{grid-template-columns:1fr}}
+.indice a{display:grid;gap:6px;text-decoration:none;color:var(--tinta);background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:20px}
+.indice a:hover{border-color:var(--enlace)}
+.indice b{font-size:19px}.indice span{color:var(--texto-2);font-size:15px}
+.molde{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.molde span{border:1px solid var(--borde-fuerte);border-radius:8px;padding:6px 10px;font-size:14px;color:var(--texto-2)}
+.escalon{display:flex;border-radius:12px;overflow:hidden;border:1px solid var(--borde);margin-top:12px}
+.escalon div{flex:1;padding:14px 10px;font-size:13px;color:var(--texto-2)}
+.demo{background:var(--superficie);border-radius:16px;padding:24px;display:grid;place-items:center}
+.cel{width:100%;max-width:360px;background:var(--fondo);border:1px solid var(--borde);border-radius:24px;padding:16px;display:grid;gap:12px;color:var(--tinta)}
+.cel-cab{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--texto-2)}
+.bp,.bs{font:500 16px/1 "Geist",system-ui,sans-serif;border:0;border-radius:8px;min-height:48px;padding:0 20px;cursor:pointer}
+.bp{background:var(--boton);color:var(--boton-texto);border-bottom:4px solid var(--ambar-tostado);transition:transform var(--duracion-presion) var(--curva-salida),border-bottom-width var(--duracion-presion) var(--curva-salida)}
+.bp:active{transform:translateY(3px);border-bottom-width:1px}
+.bs{background:var(--boton-2);color:var(--boton-2-texto)}
+.bp:focus-visible,.bs:focus-visible,.pil button:focus-visible{outline:2px solid var(--enlace);outline-offset:2px}
+.dosb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pil{display:flex;gap:6px}
+.pil button{font:500 14px/1 "Geist",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--tinta);cursor:pointer;transition:background-color var(--duracion-puntero) var(--curva-salida),color var(--duracion-puntero) var(--curva-salida)}
+.pil button[aria-pressed="true"]{background:var(--tinta);color:var(--fondo);border-color:var(--tinta)}
+.cifra{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;padding:18px}
+.cifra .rotulo{font-size:14px;color:var(--texto-2)}
+.cifra .num{font-weight:500;font-size:clamp(28px,8vw,36px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
+.cifra .cmp{font-size:14px;color:var(--correcto);margin-top:4px}
+.barras{display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:16px}
+.barras i{flex:1;border-radius:6px 6px 0 0;background:var(--grafico);display:block;min-height:3px}
+.barras i.hoy{background:var(--grafico-hoy)}
+.dias{display:flex;gap:8px;margin-top:6px;font-size:12px;color:var(--texto-3)}.dias span{flex:1;text-align:center}
+.meta-b{height:8px;border-radius:999px;background:var(--superficie);overflow:hidden;margin-top:10px}.meta-b i{display:block;height:100%;width:62%;background:var(--grafico);border-radius:999px}
+.fila{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.fila b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prop{display:grid;gap:8px;align-content:start}
+.cel .pie{font:400 13px/1.4 "Geist",system-ui,sans-serif;color:var(--texto-2)}
+@media (prefers-reduced-motion:reduce){.bp,.pil button{transition:none}.bp:active{transform:none;border-bottom-width:4px;filter:brightness(.92)}}
 </style>
 </head>
 <body>
@@ -142,22 +183,35 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 <header class="barra"><div class="col">
   <img class="cl" src="logo/coddvisor-logotipo-horizontal.svg" alt="Coddvisor">
   <img class="os" src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor">
-  <nav aria-label="Secciones"><a href="#proposito">Propósito</a><a href="#voz">Voz</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipo">Tipografía</a><a href="#aplicado">Aplicado</a></nav>
+  <nav aria-label="Secciones"><a href="#proposito">Propósito</a><a href="#voz">Voz</a><a href="#logo">Logo</a><a href="#color">Color</a><a href="#tipo">Letras</a><a href="#pantallas">Pantallas</a><a href="#componentes">Componentes</a><a href="#movimiento">Movimiento</a><a href="#aplicado">Aplicado</a><a href="#propuestas">Propuestas</a><a href="#archivos">Archivos</a></nav>
   <button class="tema" id="tema" type="button">Claro / oscuro</button>
 </div></header>
 
 <main>
 <section class="portada"><div class="col">
   <div>
-    <p class="rot">Identidad de marca · versión 3 · noviembre de 2026</p>
+    <p class="rot">Marca y sistema de diseño, versión 4, diciembre de 2026</p>
     <h1>Sepa cada día <em>cómo le va a su negocio.</em></h1>
-    <p class="baj" style="margin-top:20px">Esta página explica quién es Coddvisor, cómo habla y cómo se dibuja. Sirve para que cualquier integrante del equipo, o una imprenta, use la marca sin tener que preguntar.</p>
+    <p class="baj" style="margin-top:20px">Esta página explica quién es Coddvisor, cómo habla, cómo se dibuja y cómo se ven sus pantallas. Sirve para que cualquier integrante del equipo, una imprenta o quien diseña una pantalla use la marca sin tener que preguntar.</p>
   </div>
   <figure><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt="Isotipo de Coddvisor: la cabeza de un gato ámbar con dos ojos redondos"></figure>
 </div></section>
 
+<section id="orden"><div class="col">
+  <p class="rot">Cómo está ordenada</p>
+  <h2>Tres partes, <em>y cada sección en el mismo orden.</em></h2>
+  <p class="txt">Primero la marca, después cómo se ve en las pantallas del sistema y al final las piezas, las ideas por decidir y los archivos. Cada sección sigue el mismo molde, para que encuentre lo que busca sin leerla entera.</p>
+  <nav class="indice" aria-label="Las tres partes">
+    <a href="#proposito"><b>La marca</b><span>1 a 5: propósito, voz, logo, color y letras.</span></a>
+    <a href="#pantallas"><b>El sistema</b><span>6 a 8: pantallas, componentes y movimiento.</span></a>
+    <a href="#aplicado"><b>Piezas y archivos</b><span>9 a 12: ejemplos, propuestas, el sitio y los archivos.</span></a>
+  </nav>
+  <div class="molde" aria-label="El molde de cada sección"><span>Qué es</span><span>Cómo se usa</span><span>Así sí y así no</span><span>Dónde vive el archivo</span></div>
+  <p class="pie">Las etiquetas dicen el estado de cada pieza: <span class="etq dec">Decidido</span> ya rige; <span class="etq">Propuesta, por decidir</span> es una idea que todavía no está aprobada.</p>
+</div></section>
+
 <section id="proposito"><div class="col">
-  <p class="rot">1 · Propósito y personalidad</p>
+  <p class="rot">1. Propósito y personalidad</p>
   <h2>Para quien dirige <em>un negocio pequeño.</em></h2>
   <p class="txt">Coddvisor es un sistema de gestión para micro y pequeñas empresas del Perú: venta, caja, inventario, comprobantes electrónicos y planilla en un solo lugar. Lo atiende un equipo que conoce el producto y conversa en persona con cada negocio.</p>
   <div class="caja mt"><h3>De dónde viene el nombre</h3><p>Coddvisor une dos palabras. <b>Codd</b>, por Edgar F. Codd, el científico que en 1970 propuso guardar la información en tablas que se relacionan entre sí; así ordenan sus datos casi todos los sistemas de gestión de hoy. Y <b>advisor</b>, que en inglés es «consejero». Dentro de advisor queda además la palabra <b>visor</b>: lo que le deja ver. El doble sentido es a propósito: Coddvisor le aconseja y le deja ver cómo va su negocio, apoyado en datos bien ordenados.</p></div>
@@ -174,7 +228,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 </div></section>
 
 <section id="voz"><div class="col">
-  <p class="rot">2 · Tono de voz</p>
+  <p class="rot">2. Tono de voz</p>
   <h2>Hablamos como se habla <em>en el mostrador.</em></h2>
   <p class="txt">Tratamos de usted, siempre: en el sitio, el sistema, los comprobantes y las redes. Usamos las palabras del negocio (caja, vuelto, talla, sede, boleta), no las del software. Las cifras siempre con su fuente o su fecha.</p>
   <div class="voz mt">
@@ -191,7 +245,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 </div></section>
 
 <section id="logo"><div class="col">
-  <p class="rot">3 · El logo</p>
+  <p class="rot">3. El logo</p>
   <h2>Dos orejas, <em>dos ojos que no se cierran.</em></h2>
   <p class="txt">El isotipo es la cabeza de un gato hecha de una sola mancha, con dos huecos redondos: sus ojos, siempre abiertos. Son el «visor» del nombre: un gato que mira por su negocio. El gato tiene una historia real y un nombre: Aventurero, la leal mascota de nuestra oficina, a quien muchas veces le decimos Aventura. Se quedaba hasta altas horas de la noche acompañando al equipo y le gustaba subirse a los teclados. Y se parece a algo que nuestros clientes conocen: en muchas bodegas y talleres del Perú hay un gato que cuida la mercadería. Eso hace Coddvisor con las cuentas.</p>
   <p class="txt">Es sólido y no una línea por una razón práctica: una línea fina se borra en la pestaña del navegador, en una ticketera o en un sello. Una mancha con dos huecos se reconoce igual a 16 píxeles que en un letrero.</p>
@@ -204,19 +258,19 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 
   <h3 class="mt">Versiones</h3>
   <div class="g3" style="margin-top:12px">
-    <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" alt="Logotipo horizontal"></div><p class="pie">Horizontal · la principal, sobre fondo claro</p></div>
-    <div><div class="lienzo claro alto"><img src="logo/coddvisor-logotipo-vertical.svg" alt="Logotipo vertical"></div><p class="pie">Vertical · espacios cuadrados</p></div>
-    <div><div class="lienzo claro"><img src="logo/coddvisor-icono.svg" alt="Ícono" style="max-height:92px"></div><p class="pie">Ícono · app y foto de perfil</p></div>
-    <div><div class="lienzo cob"><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Logotipo para fondo oscuro"></div><p class="pie">Para fondo oscuro · aquí el gato es ámbar</p></div>
-    <div><div class="lienzo blanco"><img src="logo/coddvisor-logotipo-horizontal-un-color.svg" alt="Logotipo en un color"></div><p class="pie">Un color · sellos, fotocopias, ticketera, bordado</p></div>
-    <div><div class="lienzo amb"><img src="logo/coddvisor-logotipo-horizontal-un-color.svg" alt="Logotipo en cobalto sobre fondo ámbar"></div><p class="pie">Sobre ámbar · el logo va en cobalto (7,5 a 1)</p></div>
+    <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" alt="Logotipo horizontal"></div><p class="pie">Horizontal: la principal, sobre fondo claro</p></div>
+    <div><div class="lienzo claro alto"><img src="logo/coddvisor-logotipo-vertical.svg" alt="Logotipo vertical"></div><p class="pie">Vertical: espacios cuadrados</p></div>
+    <div><div class="lienzo claro"><img src="logo/coddvisor-icono.svg" alt="Ícono" style="max-height:92px"></div><p class="pie">Ícono: app y foto de perfil</p></div>
+    <div><div class="lienzo cob"><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Logotipo para fondo oscuro"></div><p class="pie">Para fondo oscuro: aquí el gato es ámbar</p></div>
+    <div><div class="lienzo blanco"><img src="logo/coddvisor-logotipo-horizontal-un-color.svg" alt="Logotipo en un color"></div><p class="pie">Un color: sellos, fotocopias, ticketera, bordado</p></div>
+    <div><div class="lienzo amb"><img src="logo/coddvisor-logotipo-horizontal-un-color.svg" alt="Logotipo en cobalto sobre fondo ámbar"></div><p class="pie">Sobre ámbar: el logo va en cobalto (7,5 a 1)</p></div>
   </div>
   <div class="g2 mt">
     <div class="caja"><h3>Cuándo el gato es ámbar y cuándo es azul</h3><p>El gato es ámbar donde el ámbar se ve: sobre cobalto u otro fondo oscuro, y dentro del ícono. Sobre fondo claro va en cobalto, porque el ámbar sobre blanco casi no se distingue (2,2 a 1). El ícono de la pestaña del navegador sigue la misma regla: es el gato sin fondo, en cobalto cuando el navegador está en tema claro y en ámbar cuando está en tema oscuro. Para que la gente recuerde al gato en ámbar, el ícono es la pieza que más debe verse: en la app y en el perfil de redes. Las palabras «gato naranja» no se usan como lema ni como nombre: ya hay marcas peruanas con esas palabras.</p><p style="margin-top:10px">Sobre un fondo ámbar, todo el logo va en cobalto: en blanco no se lee (2,3 a 1). El logo en blanco se reserva para fotos oscuras; el azul real no se usa como fondo del logo.</p></div>
     <div class="caja"><h3>La palabra</h3><p>«coddvisor» no sale de una tipografía: está dibujada letra por letra, con un trazo redondo y parejo. Cada d termina arriba en un corte de 40°, el mismo ángulo de la oreja del gato. Por eso <b>nunca se vuelve a escribir con el teclado</b>: siempre se usa el archivo. En un texto corrido se escribe «Coddvisor», con mayúscula.</p><h3 style="margin-top:20px">El gato va con la palabra</h3><p>En letreros, tarjetas, uniformes, empaques, documentos y anuncios va siempre el logotipo completo: el gato junto a «coddvisor». El gato se separa de la palabra solo en cuatro lugares: el ícono de la aplicación y el interior del sistema, la foto de perfil, la pestaña del navegador y los espacios donde la palabra ya no se lee (ver tamaños mínimos). En los tres primeros el nombre aparece al lado de todos modos, porque lo pone el teléfono, la red social o el navegador.</p><p style="margin-top:10px">La razón: una cabeza de gato la usan otras marcas de tecnología, también en el Perú. Lo que hace única a esta marca es el gato junto a su nombre.</p>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px">
-        <div><div class="lienzo claro" style="min-height:92px;padding:16px"><img src="logo/coddvisor-logotipo-horizontal.svg" alt="El logotipo completo, gato y palabra" style="max-height:30px"></div><p class="pie"><span class="ok">ASÍ SÍ</span> · en un letrero o una tarjeta</p></div>
-        <div><div class="lienzo claro" style="min-height:92px;padding:16px"><img src="logo/coddvisor-isotipo.svg" alt="El gato solo, sin la palabra" style="max-height:44px"></div><p class="pie"><span class="mal">ASÍ NO</span> · el gato solo</p></div>
+        <div><div class="lienzo claro" style="min-height:92px;padding:16px"><img src="logo/coddvisor-logotipo-horizontal.svg" alt="El logotipo completo, gato y palabra" style="max-height:30px"></div><p class="pie"><span class="ok">ASÍ SÍ</span>: en un letrero o una tarjeta</p></div>
+        <div><div class="lienzo claro" style="min-height:92px;padding:16px"><img src="logo/coddvisor-isotipo.svg" alt="El gato solo, sin la palabra" style="max-height:44px"></div><p class="pie"><span class="mal">ASÍ NO</span>: el gato solo</p></div>
       </div></div>
   </div>
 
@@ -228,7 +282,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <path fill="#FF8F1F" fill-rule="evenodd" stroke="#FF8F1F" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/>
       <path d="M32 0V64" stroke="#C4203F" stroke-width=".4" stroke-dasharray="1.5 1.5"/>
       <g fill="none" stroke="#0B1841" stroke-width=".5"><path d="M26 29.4V31.2M38 29.4V31.2M26 30.3H38"/></g>
-      <g font-family="Space Mono,monospace" font-size="2.6" fill="#5B6785"><text x="33" y="3">eje</text><text x="1" y="68">cuadrícula de 64 · cada cuadro = 8</text></g>
+      <g font-family="Space Mono,monospace" font-size="2.6" fill="#5B6785"><text x="33" y="3">eje</text><text x="1" y="68">cuadrícula de 64, cada cuadro = 8</text></g>
       <g font-family="Space Mono,monospace" font-size="2.4" fill="#0B1841"><text x="30.4" y="34">12</text><text x="15" y="25">40°</text></g>
     </svg>
     <ul class="lista">
@@ -247,9 +301,9 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   </div>
   <div class="caja mt"><h3>Tamaños mínimos</h3><p>Por debajo de estos tamaños la palabra ya no se lee: ahí, y solo ahí, se usa el ícono sin la palabra.</p>
     <div class="tam" style="margin-top:14px">
-      <figure><img class="cl" src="logo/coddvisor-logotipo-horizontal.svg" style="height:24px" alt=""><img class="os" src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" style="height:24px" alt=""><figcaption class="pie">Horizontal: 24 px de alto · 25 mm de ancho impreso</figcaption></figure>
+      <figure><img class="cl" src="logo/coddvisor-logotipo-horizontal.svg" style="height:24px" alt=""><img class="os" src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" style="height:24px" alt=""><figcaption class="pie">Horizontal: 24 px de alto, 25 mm de ancho impreso</figcaption></figure>
       <figure><img src="logo/coddvisor-icono.svg" width="32" height="32" alt=""><figcaption class="pie">Ícono: 32 px</figcaption></figure>
-      <figure><img src="logo/favicon.svg" width="16" height="16" alt="" style="image-rendering:pixelated"><figcaption class="pie">Pestaña: 16 px · 5 mm</figcaption></figure>
+      <figure><img src="logo/favicon.svg" width="16" height="16" alt="" style="image-rendering:pixelated"><figcaption class="pie">Pestaña: 16 px, 5 mm</figcaption></figure>
     </div>
     <p class="pie">Para la pestaña del navegador existe <code>favicon.svg</code>: es el gato solo, sin fondo, dibujado píxel por píxel en una cuadrícula de 16 para que a ese tamaño los bordes salgan nítidos. Cambia de color con el tema del navegador: cobalto en claro, ámbar en oscuro.</p></div>
 
@@ -265,7 +319,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 </div></section>
 
 <section id="color"><div class="col">
-  <p class="rot">4 · Paleta</p>
+  <p class="rot">4. Paleta</p>
   <h2>Azul cobalto y ámbar, <em>con dos azules de apoyo.</em></h2>
   <p class="txt">La marca se recuerda como «azul y naranja». El cobalto da la seriedad que necesita algo que emite comprobantes. El ámbar es el color vivo, el del gato y el del botón principal. El azul real y el celeste acompañan: uno para lo que se puede tocar, otro para lo que se mira.</p>
   <div class="g3 mt">
@@ -275,7 +329,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   </div>
   <div class="tabla-scroll mt"><table class="pal">
     <thead><tr><th></th><th>Nombre</th><th>Hex</th><th>Para qué</th><th>Contraste comprobado</th></tr></thead>
-    <tbody><tr class="grupo"><th colspan="5">Marca</th></tr><tr><td><div class="mue" style="background:#0B1841"></div></td><td>Cobalto</td><td><code>#0B1841</code></td><td>Texto, fondos oscuros, gato sobre claro</td><td>Sobre Fondo: 16,3 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#FF8F1F"></div></td><td>Ámbar</td><td><code>#FF8F1F</code></td><td>Gato sobre oscuro, botón principal, punto de la i</td><td>Sobre Cobalto: 7,5 a 1 <span class="ok">pasa</span> · Sobre Fondo: 2,2 a 1 <span class="mal">no pasa</span></td></tr><tr><td><div class="mue" style="background:#1554E0"></div></td><td>Azul real</td><td><code>#1554E0</code></td><td>Enlaces, palabras resaltadas y botón secundario, sobre claro</td><td>Sobre Fondo: 5,9 a 1 <span class="ok">pasa</span> · Sobre Cobalto: 2,8 a 1 <span class="mal">no pasa</span></td></tr><tr><td><div class="mue" style="background:#2CB7F5"></div></td><td>Celeste</td><td><code>#2CB7F5</code></td><td>Gráficos, etiquetas y enlaces, sobre oscuro</td><td>Sobre Cobalto: 7,5 a 1 <span class="ok">pasa</span> · Sobre Fondo: 2,2 a 1 <span class="mal">no pasa</span></td></tr><tr class="grupo"><th colspan="5">Derivados</th></tr><tr><td><div class="mue" style="background:#B05008"></div></td><td>Ámbar tostado</td><td><code>#B05008</code></td><td>Texto ámbar sobre fondo claro</td><td>Sobre Fondo: 5,0 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#0A86C7"></div></td><td>Celeste oscuro</td><td><code>#0A86C7</code></td><td>Gráficos y trazos celestes sobre fondo claro</td><td>Sobre Fondo: 3,8 a 1, suficiente para un gráfico (mínimo 3)</td></tr><tr><td><div class="mue" style="background:#E3F5FE"></div></td><td>Hielo</td><td><code>#E3F5FE</code></td><td>Fondo de etiquetas y del botón secundario</td><td>Azul real encima: 5,6 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#BFE8FC"></div></td><td>Celeste claro</td><td><code>#BFE8FC</code></td><td>Solo en la franja de siete tonos</td><td>No lleva texto encima</td></tr><tr><td><div class="mue" style="background:#FFD3A1"></div></td><td>Ámbar claro</td><td><code>#FFD3A1</code></td><td>Solo en la franja de siete tonos</td><td>No lleva texto encima</td></tr><tr class="grupo"><th colspan="5">Neutros</th></tr><tr><td><div class="mue" style="background:#3A476B"></div></td><td>Texto secundario</td><td><code>#3A476B</code></td><td>Párrafos de apoyo</td><td>Sobre Fondo: 8,7 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#5B6785"></div></td><td>Texto terciario</td><td><code>#5B6785</code></td><td>Rótulos y notas</td><td>Sobre Fondo: 5,3 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#A7B0C6"></div></td><td>Borde fuerte</td><td><code>#A7B0C6</code></td><td>Campos y separadores marcados</td><td>—</td></tr><tr><td><div class="mue" style="background:#D9DFEC"></div></td><td>Borde</td><td><code>#D9DFEC</code></td><td>Tarjetas y líneas</td><td>—</td></tr><tr><td><div class="mue" style="background:#EEF1F7"></div></td><td>Superficie</td><td><code>#EEF1F7</code></td><td>Bandas y zonas de apoyo</td><td>Cobalto encima: 15,2 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#F7F9FC"></div></td><td>Fondo</td><td><code>#F7F9FC</code></td><td>Fondo general</td><td>—</td></tr><tr class="grupo"><th colspan="5">Estados</th></tr><tr><td><div class="mue" style="background:#0B6B41"></div></td><td>Correcto</td><td><code>#0B6B41</code></td><td>Texto sobre su fondo #DDF3E8</td><td>5,7 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#5C4300"></div></td><td>Aviso</td><td><code>#5C4300</code></td><td>Texto sobre su fondo #FFF1C2, siempre con ícono</td><td>8,2 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#C4203F"></div></td><td>Error</td><td><code>#C4203F</code></td><td>Texto sobre su fondo #FDE8EC</td><td>4,9 a 1 <span class="ok">pasa</span></td></tr></tbody></table></div>
+    <tbody><tr class="grupo"><th colspan="5">Marca</th></tr><tr><td><div class="mue" style="background:#0B1841"></div></td><td>Cobalto</td><td><code>#0B1841</code></td><td>Texto, fondos oscuros, gato sobre claro</td><td>Sobre Fondo: 16,3 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#FF8F1F"></div></td><td>Ámbar</td><td><code>#FF8F1F</code></td><td>Gato sobre oscuro, botón principal, punto de la i</td><td>Sobre Cobalto: 7,5 a 1 <span class="ok">pasa</span><br>Sobre Fondo: 2,2 a 1 <span class="mal">no pasa</span></td></tr><tr><td><div class="mue" style="background:#1554E0"></div></td><td>Azul real</td><td><code>#1554E0</code></td><td>Enlaces, palabras resaltadas y botón secundario, sobre claro</td><td>Sobre Fondo: 5,9 a 1 <span class="ok">pasa</span><br>Sobre Cobalto: 2,8 a 1 <span class="mal">no pasa</span></td></tr><tr><td><div class="mue" style="background:#2CB7F5"></div></td><td>Celeste</td><td><code>#2CB7F5</code></td><td>Gráficos, etiquetas y enlaces, sobre oscuro</td><td>Sobre Cobalto: 7,5 a 1 <span class="ok">pasa</span><br>Sobre Fondo: 2,2 a 1 <span class="mal">no pasa</span></td></tr><tr class="grupo"><th colspan="5">Derivados</th></tr><tr><td><div class="mue" style="background:#B05008"></div></td><td>Ámbar tostado</td><td><code>#B05008</code></td><td>Texto ámbar sobre fondo claro</td><td>Sobre Fondo: 5,0 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#0A86C7"></div></td><td>Celeste oscuro</td><td><code>#0A86C7</code></td><td>Gráficos y trazos celestes sobre fondo claro</td><td>Sobre Fondo: 3,8 a 1, suficiente para un gráfico (mínimo 3)</td></tr><tr><td><div class="mue" style="background:#E3F5FE"></div></td><td>Hielo</td><td><code>#E3F5FE</code></td><td>Fondo de etiquetas y del botón secundario</td><td>Azul real encima: 5,6 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#BFE8FC"></div></td><td>Celeste claro</td><td><code>#BFE8FC</code></td><td>Solo en la franja de siete tonos</td><td>No lleva texto encima</td></tr><tr><td><div class="mue" style="background:#FFD3A1"></div></td><td>Ámbar claro</td><td><code>#FFD3A1</code></td><td>Solo en la franja de siete tonos</td><td>No lleva texto encima</td></tr><tr class="grupo"><th colspan="5">Neutros</th></tr><tr><td><div class="mue" style="background:#3A476B"></div></td><td>Texto secundario</td><td><code>#3A476B</code></td><td>Párrafos de apoyo</td><td>Sobre Fondo: 8,7 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#5B6785"></div></td><td>Texto terciario</td><td><code>#5B6785</code></td><td>Rótulos y notas</td><td>Sobre Fondo: 5,3 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#A7B0C6"></div></td><td>Borde fuerte</td><td><code>#A7B0C6</code></td><td>Campos y separadores marcados</td><td>—</td></tr><tr><td><div class="mue" style="background:#D9DFEC"></div></td><td>Borde</td><td><code>#D9DFEC</code></td><td>Tarjetas y líneas</td><td>—</td></tr><tr><td><div class="mue" style="background:#EEF1F7"></div></td><td>Superficie</td><td><code>#EEF1F7</code></td><td>Bandas y zonas de apoyo</td><td>Cobalto encima: 15,2 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#F7F9FC"></div></td><td>Fondo</td><td><code>#F7F9FC</code></td><td>Fondo general</td><td>—</td></tr><tr><td><div class="mue" style="background:#FFFFFF"></div></td><td>Blanco fijo</td><td><code>#FFFFFF</code></td><td>Lo que debe seguir blanco en el modo oscuro, como el fondo del código QR</td><td>Cobalto encima: 17,1 a 1 <span class="ok">pasa</span></td></tr><tr class="grupo"><th colspan="5">Estados</th></tr><tr><td><div class="mue" style="background:#0B6B41"></div></td><td>Correcto</td><td><code>#0B6B41</code></td><td>Texto sobre su fondo #DDF3E8</td><td>5,7 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#5C4300"></div></td><td>Aviso</td><td><code>#5C4300</code></td><td>Texto sobre su fondo #FFF1C2, siempre con ícono</td><td>8,2 a 1 <span class="ok">pasa</span></td></tr><tr><td><div class="mue" style="background:#C4203F"></div></td><td>Error</td><td><code>#C4203F</code></td><td>Texto sobre su fondo #FDE8EC</td><td>4,9 a 1 <span class="ok">pasa</span></td></tr></tbody></table></div>
   <p class="txt mt"><b>Cómo leer el contraste.</b> Es cuánto se distingue un color del que tiene detrás. Para texto normal hace falta 4,5 a 1 o más (norma internacional WCAG, nivel AA); para un dibujo o un gráfico, 3 a 1. Donde la tabla dice «no pasa», ese color no se usa de esa manera: para eso existen los derivados.</p>
 
   <h3 class="mt">Tres reglas de uso</h3>
@@ -286,50 +340,130 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   </div>
   <p class="txt mt"><b>En modo oscuro</b> el fondo pasa a <span class="hex">#080F2E</span>, las tarjetas a cobalto, la tinta a <span class="hex">#EEF2FF</span> (16,8 a 1) y el texto secundario a <span class="hex">#A9B4D6</span> (9,1 a 1). El celeste y el ámbar quedan en 8,2 y 8,2 a 1.</p>
   <p class="txt"><b>Dónde viven los colores.</b> En un solo archivo, <code>colores.css</code>. El sitio, el sistema y esta misma página los leen de ahí. Si un color cambia, se cambia en ese archivo y en ningún otro lugar.</p>
+  <p class="txt"><b>El código QR no cambia con el tema.</b> Siempre va en cobalto sobre blanco fijo, también en el modo oscuro, porque las apps de códigos leen mal un QR al revés. Lo piden por su papel: <code>--qr</code> y <code>--qr-fondo</code>.</p>
+  <p class="txt"><b>Las pantallas piden el color por su papel, nunca por su nombre.</b> Un botón pide <code>--boton</code>, no <code>--ambar</code>. Así el modo oscuro y un cambio de marca son cambiar valores, no pantallas (EX-17).</p>
   <div class="caja mt"><h3>La franja de siete tonos</h3><p>Del cobalto al ámbar tostado, es el adorno propio de la marca: una línea delgada para firmar una pieza. Nunca es fondo ni reemplaza al logo.</p>
     <div style="height:10px;border-radius:5px;margin-top:14px;background:linear-gradient(90deg,var(--cobalto) 0 14.28%,var(--azul-real) 14.28% 28.57%,var(--celeste) 28.57% 42.85%,var(--celeste-claro) 42.85% 57.14%,var(--ambar-claro) 57.14% 71.42%,var(--ambar) 71.42% 85.71%,var(--ambar-tostado) 85.71%)"></div>
-    <p class="pie">#0B1841 · #1554E0 · #2CB7F5 · #BFE8FC · #FFD3A1 · #FF8F1F · #B05008</p></div>
+    <p class="pie">#0B1841, #1554E0, #2CB7F5, #BFE8FC, #FFD3A1, #FF8F1F, #B05008</p></div>
 </div></section>
 
 <section id="tipo"><div class="col">
-  <p class="rot">5 · Tipografías</p>
-  <h2>Dos familias, <em>las dos gratuitas.</em></h2>
+  <p class="rot">5. Letras</p>
+  <h2>Unas para la marca, <em>otras para las pantallas.</em></h2>
+  <p class="txt">Las cuatro son gratuitas y de licencia abierta (OFL). Space Grotesk y Space Mono llevan la voz de la marca. Geist y Geist Mono se leen mejor en las pantallas del sistema, donde se pasa el día entero.</p>
+  <h3 class="mt" style="margin-bottom:12px">Para la marca <span class="etq dec">Decidido</span></h3>
   <div class="g2">
-    <div class="caja"><p class="tipo-g">Cuadre la caja</p><h3 style="margin-top:14px">Space Grotesk</h3><p>Para todo: títulos, párrafos, botones y pantallas del sistema. Pesos 400, 500, 600 y 700. Sus formas redondas combinan con la palabra del logo. Gratuita en Google Fonts, licencia abierta (OFL).</p></div>
+    <div class="caja"><p class="tipo-g">Cuadre la caja</p><h3 style="margin-top:14px">Space Grotesk</h3><p>Para el logo, el sitio, las piezas impresas y las redes. Pesos 400, 500, 600 y 700. Sus formas redondas combinan con la palabra del logo. Gratuita en Google Fonts, licencia abierta (OFL).</p></div>
     <div class="caja"><p class="tipo-m">S/ 1 284.50</p><h3 style="margin-top:14px">Space Mono</h3><p>Solo para rótulos cortos en mayúsculas, códigos y comprobantes, donde cada cifra debe ocupar el mismo ancho para que las columnas cuadren. Gratuita en Google Fonts (OFL).</p></div>
   </div>
-  <p class="txt mt">Si una de las dos no carga, el reemplazo es la tipografía del sistema de cada equipo. No se compra ninguna tipografía.</p>
+  <h3 class="mt" style="margin-bottom:12px">Para las pantallas del sistema <span class="etq dec">Decidido el 3 de diciembre de 2026</span></h3>
+  <div class="g2 sis">
+    <div class="caja"><p style="font:500 clamp(34px,4.6vw,54px)/1 'Geist',system-ui,sans-serif;letter-spacing:-.02em">Cuadre la caja</p><h3 style="margin-top:14px">Geist</h3><p>Para todo lo que se lee en la oficina y en la app de caja. Solo dos pesos: 400 para leer y 500 para títulos y botones. Mayúscula solo al inicio de la frase: en las pantallas no van rótulos en mayúsculas espaciadas.</p></div>
+    <div class="caja"><p style="font:500 clamp(24px,3vw,36px)/1.1 'Geist Mono',ui-monospace,monospace">B001-00000123</p><h3 style="margin-top:14px">Geist Mono</h3><p>Solo para códigos y números de comprobante. Los importes van en Geist con cifras de ancho fijo, para que las columnas cuadren.</p></div>
+  </div>
+  <p class="txt mt">Si una no carga, el reemplazo es la letra del sistema de cada equipo. No se compra ninguna tipografía.</p>
+</div></section>
+
+<section id="pantallas" class="sis"><div class="col">
+  <p class="rot">6. Pantallas del sistema</p>
+  <h2>Pocas medidas, <em>siempre las mismas.</em></h2>
+  <p class="txt">Ventas, caja, inventario y planilla los hacen personas distintas, pero tienen que verse de la misma familia. Por eso ninguna pantalla escribe un color, un tamaño o un espacio a mano: los pide por su nombre a <code>colores.css</code> y a <code>medidas.css</code>, y una máquina rechaza el valor suelto.</p>
+  <div class="g3 mt">
+    <div class="caja regla"><span class="etq dec">Decidido (EX-17)</span><h3>Profundidad sin sombras</h3><p>Una tarjeta se separa por el escalón entre fondo, superficie y tarjeta, y por un borde fino. Nada lleva sombra en reposo: cuesta pintarla en un celular de gama baja y casi no se ve en oscuro. La sombra queda para lo que flota, como un menú o un diálogo.</p><div class="escalon"><div style="background:var(--superficie)">Superficie</div><div style="background:var(--fondo)">Fondo</div><div style="background:var(--tarjeta);border-left:1px solid var(--borde)">Tarjeta</div></div></div>
+    <div class="caja regla"><span class="etq dec">Decidido (EX-10 y EX-18)</span><h3>Un ámbar y 48 píxeles</h3><p>Un solo botón ámbar por pantalla: la acción principal. Todo lo que se toca mide 48 píxeles de alto, y nada menos de 24. Un estado nunca depende solo del color: lleva ícono y texto.</p></div>
+    <div class="caja regla"><span class="etq dec">Decidido (EX-08 y EX-17)</span><h3>Celular primero</h3><p>Se diseña para una pantalla de 360 píxeles: una columna y una decisión por pantalla. Para resaltar se sube primero el peso de la letra y solo después el tamaño: cada tamaño de más empuja algo fuera de la pantalla.</p></div>
+    <div class="caja regla"><span class="etq dec">Decidido</span><h3>Tres radios</h3><p>8 en controles y botones, 12 en avisos, menús y paneles, y 20 en tarjetas y tablas. Las píldoras quedan para elegir entre pocas opciones.</p></div>
+    <div class="caja regla"><span class="etq dec">Decidido</span><h3>Una escala de espacios</h3><p>4, 8, 12, 16, 24, 32, 48, 64, 96 y 128 píxeles. Todo margen y toda separación salen de ahí. En el celular, 16 a cada lado.</p></div>
+    <div class="caja regla"><span class="etq dec">Decidido (EX-19)</span><h3>El dato que falta</h3><p>Se escribe con una raya «—» en el color del texto apagado. Nunca un cero, que es un dato; nunca un espacio en blanco, que parece que no cargó; nunca en rojo.</p></div>
+  </div>
+</div></section>
+
+<section id="componentes" class="sis"><div class="col">
+  <p class="rot">7. Componentes</p>
+  <h2>El inicio de la caja, <em>pieza por pieza.</em></h2>
+  <p class="txt">Una maqueta viva con datos inventados: puede tocar las píldoras, las barras y el botón. Arriba va la cifra que la persona busca al abrir. Debajo, dos acciones. Después, una tarjeta por tema, con una sola cifra cada una.</p>
+  <div class="g2 mt" style="align-items:start">
+    <div class="demo"><div class="cel">
+      <div class="cel-cab"><span>Caja de la sede Centro</span><span>vie 6 dic</span></div>
+      <div class="pil" role="group" aria-label="Período"><button type="button" aria-pressed="true">Hoy</button><button type="button" aria-pressed="false">Semana</button><button type="button" aria-pressed="false">Mes</button></div>
+      <div class="cifra"><p class="rotulo" id="c-rot">Cobrado hoy</p><p class="num" id="c-num">S/ 1,284.50</p><p class="cmp" id="c-cmp">↑ Sube 12 % frente al viernes pasado</p>
+        <div class="barras" id="c-barras" aria-hidden="true"></div><div class="dias" id="c-dias" aria-hidden="true"></div><p class="pie" id="c-sel" aria-live="polite">Toque una barra para ver su cifra.</p></div>
+      <div class="dosb"><button type="button" class="bp">Vender</button><button type="button" class="bs">Registrar gasto</button></div>
+      <div class="cifra meta"><div class="fila"><span>Meta del mes</span><b>S/ 18,600.00</b></div><p class="pie" style="margin-top:4px">Faltan S/ 7,068.00 para llegar.</p><div class="meta-b" role="img" aria-label="62 % de la meta"><i></i></div></div>
+      <div class="cifra"><div class="fila"><span>Por cobrar</span><b>S/ 2,340.00</b></div><p class="pie" style="margin-top:4px">De 6 clientes. El más antiguo, hace 18 días.</p></div>
+    </div></div>
+    <div class="prop">
+      <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin-top:10px">Los botones</h3><p>El principal en ámbar con texto cobalto; el secundario, tonal, en hielo con texto azul. Radio de 8, 48 de alto, letra a peso 500. Nunca un tercer estilo: ni solo borde, ni degradado, ni sombra.</p></div>
+      <div class="caja"><span class="etq">Propuesta, por decidir</span><h3 style="margin-top:10px">El botón que se hunde</h3><p>El borde tostado de abajo hace de base. Al presionar, el botón baja lo que mide ese borde y el borde desaparece: se siente físico sin una sola sombra. Solo se anima la posición.</p></div>
+      <div class="caja"><span class="etq">Propuesta, por decidir</span><h3 style="margin-top:10px">La tarjeta de cifra</h3><p>Una cifra grande, su comparación con el período anterior con flecha y palabras, y la semana en barras: celeste los días pasados y ámbar el de hoy. Sin cuadrícula de fondo. Cada barra dice su cifra al tocarla.</p></div>
+      <div class="caja"><span class="etq">Propuesta, por decidir</span><h3 style="margin-top:10px">Las píldoras para elegir</h3><p>Para pocas opciones del mismo tipo: Hoy, Semana y Mes, o una sede. La elegida va rellena en tinta, nunca en ámbar.</p></div>
+      <div class="caja"><span class="etq">Propuesta, por decidir</span><h3 style="margin-top:10px">Una tarjeta, un tema, una cifra</h3><p>Si una tarjeta pide dos cifras, son dos tarjetas. Una meta lleva primero el texto, «faltan S/ 7,068.00», y después la barra que lo acompaña.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="movimiento" class="sis"><div class="col">
+  <p class="rot">8. Movimiento</p>
+  <h2>Se mueve poco <em>y siempre por algo.</em></h2>
+  <p class="txt">Solo se mueve lo que responde al dedo o al puntero, lo que cambia de estado y lo que entra en la pantalla. Nada se mueve porque la página bajó. Se anima la posición y la transparencia, que un celular barato pinta sin esfuerzo.</p>
+  <div class="g2 mt">
+    <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin:10px 0">Los tiempos</h3><div class="tabla-scroll"><table class="pal"><thead><tr><th>Qué</th><th>Tiempo</th><th>Medida (propuesta)</th></tr></thead><tbody>
+      <tr><td>Presionar</td><td>90 ms</td><td><code>--duracion-presion</code></td></tr>
+      <tr><td>Entra el puntero</td><td>150 ms</td><td><code>--duracion-puntero</code></td></tr>
+      <tr><td>Sale el puntero</td><td>120 ms</td><td><code>--duracion-cierre</code></td></tr>
+      <tr><td>Abrir un menú o un panel</td><td>200 ms</td><td><code>--duracion-panel</code></td></tr>
+      <tr><td>Cerrarlo</td><td>120 ms</td><td><code>--duracion-cierre</code></td></tr>
+      <tr><td>La marca de la pestaña</td><td>240 ms</td><td>—</td></tr>
+    </tbody></table></div><p class="pie">Una sola curva de salida suave para todo. Ninguna rebota ni se pasa de su sitio.</p></div>
+    <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin:10px 0">Lo que nunca se hace</h3><ul class="lista"><li>Animar el ancho, el alto o los márgenes.</li><li>Aparecer al bajar la página, paralaje o carruseles que cambian solos.</li><li>Un importe que cuenta hacia arriba: la cifra se muestra de una vez.</li><li>Una espera antes de que un botón responda: 200 milisegundos o menos (EX-20).</li></ul><p style="margin-top:12px"><b>Con «reducir movimiento»</b> los colores siguen cambiando y nada sube, baja ni se encoge: el botón se oscurece un tono al presionarlo.</p><p style="margin-top:12px"><span class="etq">Propuesta, por decidir</span></p><p style="margin-top:8px">Que los tiempos y la curva sean medidas con nombre en <code>medidas.css</code>, como los colores, y que una prueba rechace un tiempo escrito a mano. Esta página ya las usa.</p></div>
+  </div>
 </div></section>
 
 <section id="aplicado"><div class="col">
-  <p class="rot">6 · Ejemplos aplicados</p>
+  <p class="rot">9. Ejemplos aplicados</p>
   <h2>Cómo se ve <em>en el día a día.</em></h2>
   <p class="txt">Son maquetas con datos inventados, no capturas del sistema.</p>
   <div class="g2 mt">
     <div><div class="ap">
-      <div class="ui"><div class="ui-b"><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><b>Caja · Sede Centro</b><span>mar 18 nov</span></div>
+      <div class="ui"><div class="ui-b"><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><b>Caja de la sede Centro</b><span>mar 18 nov</span></div>
         <div class="ui-c"><div class="ui-k"><div><small>Ventas de hoy</small><b>S/ 1 284.50</b></div><div><small>En caja</small><b>S/ 412.00</b></div><div><small>Boletas</small><b>23</b></div></div>
         <div class="ui-av"><b>▲ Falta cuadrar S/ 8.00.</b> Revise el último vuelto antes de cerrar.</div>
         <div class="ui-bts"><span class="ui-bt">Cerrar caja</span><span class="ui-bt2">Nueva venta</span><span class="ui-lk">Ver movimientos</span></div></div></div>
-    </div><p class="pie">Pantalla del sistema · un solo botón ámbar, el aviso con ícono y fondo claro, enlaces en azul real</p></div>
+    </div><p class="pie">Pantalla del sistema: un solo botón ámbar, el aviso con ícono y fondo claro, enlaces en azul real, letra Geist</p></div>
     <div><div class="ap">
       <div class="bol"><p class="c"><b style="font-size:14px">BOUTIQUE EJEMPLO S.A.C.</b><br>RUC 20XXXXXXXXX<br>Av. Ejemplo 123, Lima</p><hr><p class="c"><b>BOLETA DE VENTA ELECTRÓNICA</b><br>B001-00000123</p><hr>
         <div class="f"><span>1 Casaca denim M</span><span>159.00</span></div><div class="f"><span>2 Polo básico S</span><span>78.00</span></div><hr>
         <div class="f"><span>Op. gravada</span><span>200.85</span></div><div class="f"><span>IGV 18 %</span><span>36.15</span></div><div class="f"><b>TOTAL S/</b><b>237.00</b></div><hr><p class="c">Gracias por su compra</p><p class="c" style="margin-top:10px;font-size:9px;color:#5B6785">Emitido con</p><img src="logo/coddvisor-logotipo-horizontal-un-color.svg" alt="Coddvisor" style="height:14px;margin:2px auto 0"></div>
-    </div><p class="pie">Comprobante · en un color, porque la ticketera imprime solo en negro. Manda el nombre del negocio; Coddvisor firma chico</p></div>
+    </div><p class="pie">Comprobante: en un color, porque la ticketera imprime solo en negro. Manda el nombre del negocio; Coddvisor firma chico</p></div>
     <div><div class="ap"><div class="dos">
       <div class="tarj a"><img src="logo/coddvisor-logotipo-vertical-fondo-oscuro.svg" alt="Coddvisor"></div>
-      <div class="tarj b"><img src="logo/coddvisor-logotipo-horizontal.svg" alt=""><div><b>Nombre Apellido</b><small>Asesor comercial<br>nombre@coddvisor.com · 9XX XXX XXX<br>coddvisor.com</small></div></div>
-    </div></div><p class="pie">Tarjeta · 9 × 5,5 cm, anverso y reverso</p></div>
+      <div class="tarj b"><img src="logo/coddvisor-logotipo-horizontal.svg" alt=""><div><b>Nombre Apellido</b><small>Asesor comercial<br>nombre@coddvisor.com<br>9XX XXX XXX<br>coddvisor.com</small></div></div>
+    </div></div><p class="pie">Tarjeta: 9 × 5,5 cm, anverso y reverso</p></div>
     <div><div class="ap">
       <div class="post"><i></i><p>¿Cuánto vendió ayer? <em>Si tuvo que sacar el cuaderno, conversemos.</em></p><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></div>
-    </div><p class="pie">Red social · cuadrado, una sola idea, logo abajo a la izquierda</p></div>
+    </div><p class="pie">Red social: cuadrado, una sola idea, logo abajo a la izquierda</p></div>
   </div>
 </div></section>
 
 <section><div class="col">
-  <p class="rot">7 · Coherencia con el sitio</p>
+  <p class="rot" id="propuestas">10. Propuestas por decidir</p>
+  <h2>Ideas que <em>todavía no están aprobadas.</em></h2>
+  <p class="txt">Salieron de estudiar cómo ordenan y dibujan sus productos otras plataformas, y pasaron una revisión contra las reglas de Coddvisor, contra la mirada de la dueña de una bodega y contra la escala. Ninguna rige hasta que se apruebe.</p>
+  <div class="g2 mt">
+    <div class="caja prop"><span class="etq">Propuesta, por decidir</span><h3>Empezar en pasos, con señal de «listo»</h3><p>Un negocio nuevo ve como mucho cuatro pasos numerados: la primera venta primero, después el catálogo desde la plantilla de su rubro y el primer cierre de caja. Cada paso dice cómo saber que salió bien y trae la ayuda del tropiezo más común. Qué pasos hay depende del país y del perfil del negocio, como dato.</p></div>
+    <div class="caja prop"><span class="etq">Propuesta, por decidir</span><h3>Los topes del plan se ven y nunca cortan una venta</h3><p>Lo que el plan cuenta (comprobantes del mes, cajas a la vez, integrantes) aparece cerca del tope, con un aviso al dueño en soles. Al pasarlo, la venta sigue y el dueño decide. Nunca se le corta la caja a quien está cobrando.</p></div>
+    <div class="caja prop"><span class="etq">Propuesta, por decidir</span><h3>Una sola rejilla y el color escaso</h3><p>Un ancho máximo, pocas rejillas con nombre y una sola tarjeta para el inicio y las fichas, sobre las medidas que ya existen. El ámbar queda solo para la acción principal y el cobalto para orientar.</p></div>
+    <div class="caja prop"><span class="etq">Propuesta, por decidir</span><h3>El inicio de la caja</h3><p>La cifra que importa arriba, dos acciones debajo y una tarjeta por tema, como la maqueta de la sección 7. Con las medidas de movimiento de la sección 8.</p></div>
+    <div class="caja prop"><span class="etq">Propuesta, por decidir</span><h3>Para el sitio: una portada corta y tres caminos</h3><p>Pensada para 360 píxeles: una promesa en palabras del dueño, seis problemas del día a día y tres caminos fijos al cierre, de menor a mayor compromiso. Solo promete lo que ya funciona.</p></div>
+    <div class="caja prop"><span class="etq">Propuesta, por decidir</span><h3>Para el sitio: entrar por el rubro</h3><p>La puerta principal es el rubro (una bodega, una tienda de ropa) y la lista de módulos queda en segundo plano. Cada ficha de módulo tiene siempre los mismos bloques, y cada rubro es una plantilla con sus textos como datos.</p></div>
+  </div>
+  <div class="caja mt"><h3>Lo que se estudió y se descartó</h3><ul class="lista" style="margin-top:8px"><li><b>Un menú que cambia según el nivel:</b> si la dueña toca otro nivel sin querer, sus opciones desaparecen.</li><li><b>Pestañas fijas en cada módulo:</b> suman un tercer nivel de navegación y no caben en 360 píxeles.</li><li><b>Módulos apagados en el menú:</b> ponen publicidad dentro de la herramienta de trabajo.</li><li><b>Sumar roles:</b> una vendedora que además es contadora vería costos en la caja sin que el dueño lo decida.</li><li><b>Un menú que se ordena solo por uso:</b> borra la memoria de dónde está cada cosa.</li></ul></div>
+</div></section>
+
+<section><div class="col">
+  <p class="rot">11. Coherencia con el sitio</p>
   <h2>Qué cambia <em>en el sitio.</em></h2>
+  <p class="txt" style="margin-bottom:12px">Desde el 2 de diciembre de 2026 el sitio público vive en su propio repositorio, con su propia copia de los colores y las letras. Lo de abajo sigue valiendo allá.</p>
   <p class="txt">El primer sitio usaba azul petróleo, papel cálido y un naranja más apagado, con el signo <code>&gt;_</code> como ícono. Esta identidad los reemplaza: la paleta nueva manda. El cambio es chico porque el sitio ya tiene sus colores como variables en un solo lugar; basta con que lea <code>colores.css</code>.</p>
   <ul class="lista mt">
     <li><b>Colores:</b> los de <code>colores.css</code>. El fondo pasa de papel cálido a un blanco fresco.</li>
@@ -337,12 +471,12 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
     <li><b>Marca de la barra superior:</b> el logotipo horizontal; en tema oscuro, su versión para fondo oscuro.</li>
     <li><b>En la cabecera oscura del sitio:</b> gato ámbar, palabra clara. Aunque el resto de la página esté en tema claro, sobre cobalto el gato nunca va en cobalto: ahí desaparece.</li>
     <li><b>Rótulos:</b> sin el <code>&gt;_</code> delante. Ese signo quedó dentro del gato, en la muesca entre las orejas.</li>
-    <li><b>Tipografías:</b> no cambian.</li>
+    <li><b>Letras:</b> el sitio sigue con Space Grotesk y Space Mono. Geist es solo para las pantallas del sistema.</li>
   </ul>
 </div></section>
 
 <section><div class="col">
-  <p class="rot">8 · Archivos</p>
+  <p class="rot" id="archivos">12. Archivos</p>
   <h2>Qué archivo usar <em>en cada caso.</em></h2>
   <div class="tabla-scroll"><table class="pal">
     <thead><tr><th>Si es para…</th><th>Archivo (carpeta <code>logo/</code>)</th></tr></thead>
@@ -358,12 +492,50 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <tr><td>Sobre una foto oscura</td><td>Los que terminan en <code>-negativo.svg</code> (logo en blanco)</td></tr>
       <tr><td>Solo la palabra</td><td><code>coddvisor-palabra.svg</code> y sus variantes</td></tr>
       <tr><td>Colores para el sitio y el sistema</td><td><code>../colores.css</code></td></tr>
+      <tr><td>Letras de la marca</td><td><code>../fuentes/</code> (Space Grotesk y Space Mono, con su licencia)</td></tr>
+      <tr><td>Letras de las pantallas del sistema</td><td>Geist y Geist Mono, de Google Fonts (OFL)</td></tr>
+      <tr><td>Medidas de las pantallas: letras, espacios, radios y lo que se toca</td><td><code>medidas.css</code> del sistema de diseño</td></tr>
     </tbody></table></div>
   <p class="txt mt">Los SVG se pueden agrandar sin perder nitidez. Para corte en vinil o bordado, la imprenta debe «expandir trazos» antes de producir: la palabra está hecha con líneas de grosor fijo. Los colores están definidos para pantalla; antes de la primera impresión a color hay que pedir una prueba a la imprenta, porque el ámbar y el celeste salen más apagados en papel.</p>
 </div></section>
 </main>
 
-<footer><div class="col">Coddvisor · guía de marca v3 · noviembre de 2026.</div></footer>
+<footer><div class="col">Coddvisor, guía de marca y sistema de diseño, versión 4, diciembre de 2026.</div></footer>
+<script>
+{
+  const datos = {
+    hoy: { rot: 'Cobrado hoy', num: 'S/ 1,284.50', cmp: '↑ Sube 12 % frente al viernes pasado', v: [520, 610, 0, 780, 690, 930, 1284.5], d: ['Sá', 'Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Hoy'] },
+    semana: { rot: 'Cobrado esta semana', num: 'S/ 4,814.50', cmp: '↑ Sube 8 % frente a la semana pasada', v: [3900, 4210, 4020, 4460, 4120, 4455, 4814.5], d: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'Esta'] },
+    mes: { rot: 'Cobrado este mes', num: 'S/ 11,532.00', cmp: '↓ Baja 3 % frente al mes pasado', v: [15200, 16800, 14900, 17300, 18100, 11890, 11532], d: ['Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'] }
+  };
+  const soles = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
+  const $ = (id) => document.getElementById(id);
+  const pintar = (clave) => {
+    const x = datos[clave];
+    if (!x || !$('c-barras')) return;
+    $('c-rot').textContent = x.rot;
+    $('c-num').textContent = x.num;
+    $('c-cmp').textContent = x.cmp;
+    $('c-cmp').style.color = x.cmp.startsWith('↓') ? 'var(--error)' : 'var(--correcto)';
+    $('c-sel').textContent = 'Toque una barra para ver su cifra.';
+    const max = Math.max(...x.v);
+    $('c-barras').innerHTML = x.v.map((n, i) => '<i' + (i === x.v.length - 1 ? ' class="hoy"' : '') + ' style="height:' + Math.max(3, Math.round(n / max * 100)) + '%" data-i="' + i + '"></i>').join('');
+    $('c-dias').innerHTML = x.d.map((t) => '<span>' + t + '</span>').join('');
+    $('c-barras').onclick = (e) => {
+      const i = e.target.dataset ? Number(e.target.dataset.i) : NaN;
+      if (Number.isNaN(i)) return;
+      $('c-sel').textContent = x.d[i] + ': ' + (x.v[i] ? soles.format(x.v[i]) : 'sin ventas');
+    };
+  };
+  for (const b of document.querySelectorAll('.pil button')) {
+    b.addEventListener('click', () => {
+      for (const o of document.querySelectorAll('.pil button')) o.setAttribute('aria-pressed', String(o === b));
+      pintar(b.textContent.trim().toLowerCase());
+    });
+  }
+  pintar('hoy');
+}
+</script>
 
 <script>
 (function(){
