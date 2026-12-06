@@ -86,10 +86,22 @@ atrapa la revisión del cambio.
 | VF-03  | Un color escrito a mano fuera del archivo de colores                 |
 | VF-04  | El identificador de una fila copiado al código                       |
 | VF-05  | El símbolo de una moneda escrito a mano                              |
-| VF-06  | El tiempo o la curva de un movimiento escritos a mano (`90ms`, `ease-out`, `cubic-bezier(...)`) fuera de las medidas (desde el 6-dic-2026) |
+| VF-06  | El tiempo o la curva de un movimiento escritos a mano (`90ms`, `ease-out`, `cubic-bezier(...)`, `steps(4, end)`) en una transición, una animación o una propiedad propia (`--rapido: 150ms`), fuera de un archivo `medidas.css` o de una carpeta `tokens/` (desde el 6-dic-2026) |
 
 Una línea puede quedar exenta con el comentario `valor-fijo-permitido: motivo`.
 Se usa poco y quien revisa el cambio lee el motivo.
+
+VF-06 también lee el tiempo pegado a los dos puntos (`transition:150ms`) y la
+declaración partida en varias líneas: si `transition:` queda en una línea y
+`box-shadow 150ms;` en otra, avisa en la línea del tiempo. Para exentar esa
+declaración, la marca va en la línea que la abre, y exenta los tiempos y las
+curvas por su nombre de las líneas que siguen, o en la línea del tiempo, y
+exenta solo esa línea: las que siguen se revisan igual. Una curva dibujada
+(`cubic-bezier(`, `steps(4, end)`) que queda en otra línea lleva su propia
+marca. `steps(` y `linear(` cuentan como curva solo si llevan un número
+primero, como en una hoja de estilo; una función del programa que se llame así
+y no reciba un número primero (`steps(lista)`) no es una curva. (Cambio del
+6-dic-2026.)
 
 ### En el monorepo nuevo
 
@@ -107,10 +119,36 @@ atrapa algo más:
   solo en `paquetes/tokens`.
 - VF-05 también atrapa el símbolo escrito en una pantalla:
   `<span>S/ {total}</span>`. «S/N» en una dirección no cuenta.
-- VF-06 también atrapa los tiempos y las curvas de Tailwind (`duration-150`,
-  `duration-[150ms]`, `ease-out`) y la duración de una animación del teléfono
-  (`withTiming(1, { duration: 200 })`). Los tiempos y las curvas se definen solo
-  en `paquetes/tokens`.
+- VF-06 también atrapa:
+  - las clases de Tailwind con su número o con un valor a medida
+    (`duration-150`, `duration-[150ms]`, `ease-out`,
+    `animate-[spin_2s_linear_infinite]`, `[transition:opacity_150ms]`);
+  - un estilo con su tiempo, también justo después de la comilla
+    (`transitionDuration: "150ms"`);
+  - la clave `duration` o `delay` con un número dentro de una llamada de
+    movimiento (`withTiming(1, { duration: 200 })`,
+    `Animated.timing(v, { delay: 50 })`,
+    `LayoutAnimation.configureNext({ duration: 300 })`), de un atributo de
+    movimiento de una pantalla (`transition={{ duration: 0.3 }}`,
+    `whileInView`, `variants`) o de una configuración de movimiento guardada
+    aparte: la que declara su tipo
+    (`const config: WithTimingConfig = { duration: 300 }`), la que lleva al
+    lado una clave de movimiento como `easing` o `damping`
+    (`const config = { duration: 500, easing: ... }`) y
+    `transition: { duration: 0.3 }` dentro de unas variantes. Fuera de ellos es
+    otra cosa, como la espera de una cola o de un reintento, y pasa. Una
+    configuración que solo trae el tiempo (`const config = { duration: 500 }`)
+    todavía no la ve la guardia: la ve quien revisa el cambio;
+  - las animaciones del teléfono con su tiempo o su curva:
+    `FadeIn.duration(300).delay(100)`, `withDelay(100, ...)` y
+    `Easing.bezier(...)`;
+  - en una hoja, una propiedad propia que guarda un tiempo o una curva
+    (`--duration-slow: 400ms`).
+
+  La medida se usa por su nombre: en Tailwind, `duration-(--duration-press)` y
+  `ease-(--ease-ui)`, o `duration-[var(--duration-press)]`; en un estilo,
+  `var(--duration-press)`. Los tiempos y las curvas se definen solo en
+  `paquetes/tokens`. (Cambio del 6-dic-2026.)
 
 Las pruebas (`*.test.*`) no se revisan. Una línea queda exenta con el
 comentario de Biome justo encima, con el nombre del complemento y el motivo:
