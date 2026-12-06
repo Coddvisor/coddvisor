@@ -1,0 +1,33 @@
+{
+  "name": "@coddvisor/servidor",
+  "private": true,
+  "description": "El servidor de Coddvisor (Hono y @hono/zod-openapi): monta las rutas de cada módulo con el origen revisado, sin caché en lo privado y los errores como problem+json con su clave de texto. Hoy sirve a Coddvisor Talento (ola 5).",
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run",
+    "arrancar": "node src/arranque.ts"
+  },
+  "dependencies": {
+    "@coddvisor/identidad": "workspace:*",
+    "@hono/node-server": "catalog:",
+    "@hono/zod-openapi": "catalog:",
+    "drizzle-orm": "catalog:",
+    "hono": "catalog:",
+    "postgres": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@coddvisor/base": "workspace:*",
+    "@coddvisor/textos": "workspace:*",
+    "@electric-sql/pglite": "catalog:",
+    "@testcontainers/postgresql": "catalog:",
+    "@types/node": "catalog:",
+    "testcontainers": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

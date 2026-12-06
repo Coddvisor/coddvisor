@@ -1,0 +1,35 @@
+// Las llaves del servidor vienen del entorno, nunca del repositorio
+// (RNF-SEG-02). Si falta una o está mal, el servidor no arranca, y el error
+// dice cuál es, nunca su valor.
+import { z } from "zod";
+
+const secreto = z.string().min(32);
+
+const Esquema = z.object({
+  /** El origen de Talento: https, sin ruta. */
+  TALENTO_ORIGEN: z
+    .string()
+    .url()
+    .refine((v) => {
+      const u = new URL(v);
+      return u.protocol === "https:" && u.origin === v;
+    }),
+  AUTENTICACION_SECRETO: secreto,
+  GOOGLE_CLIENTE_ID: z.string().min(1),
+  GOOGLE_CLIENTE_SECRETO: z.string().min(1),
+  PORTERO_LLAVE: secreto,
+  BASE_DE_DATOS_URL: z.string().regex(/^postgres(ql)?:\/\//),
+  PUERTO: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.coerce.number().int().min(1).max(65535).default(8787),
+  ),
+});
+
+export type Entorno = z.infer<typeof Esquema>;
+
+export function leerEntorno(env: Readonly<Record<string, string | undefined>>): Entorno {
+  const r = Esquema.safeParse(env);
+  if (r.success) return r.data;
+  const llaves = [...new Set(r.error.issues.map((i) => String(i.path[0])))].sort();
+  throw new Error(`El servidor no arranca: falta o está mal ${llaves.join(", ")}`);
+}
