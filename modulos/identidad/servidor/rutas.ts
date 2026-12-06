@@ -36,7 +36,10 @@ const cuerpoDeProblema = <S extends number>(status: S, clave: string) => ({
 const rutaCuenta = createRoute({
   method: "get",
   path: "/api/cuenta",
-  responses: { 200: json(CuentaActual, "La cuenta que entró"), 401: problema("Sin sesión") },
+  responses: {
+    200: json(CuentaActual, "La cuenta que entró"),
+    401: problema("Sin sesión, o la cuenta ya no está activa"),
+  },
 });
 const rutaAbrirNegocio = createRoute({
   method: "post",
@@ -46,7 +49,7 @@ const rutaAbrirNegocio = createRoute({
     201: json(NegocioAbierto, "El negocio abierto, o el mismo si el op_id se repite"),
     400: problema("Datos inválidos"),
     401: problema("Sin sesión"),
-    404: problema("La cuenta no está activa"),
+    404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
   },
 });
 const rutaElegirNegocio = createRoute({
@@ -92,6 +95,11 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   app.openapi(rutaCuenta, async (c) => {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
+    // Lo propio de una persona pasa por el portero: una cuenta eliminada o
+    // suspendida no ve nada, aunque su sesión siga viva.
+    const activa = await d.base.enTransaccion((tx) => d.portero.abrirPersona(tx, s.cuenta.id));
+    if (!activa)
+      return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     return c.json(
       {
         id: s.cuenta.id,
@@ -107,25 +115,38 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const pedido = c.req.valid("json");
-    const negocioId = await d.base.enTransaccion(async (tx) => {
-      if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return null;
-      const [fila] = await tx.consultar<{ negocio: string }>(
-        "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8) as negocio",
-        [
-          pedido.opId,
-          pedido.nombre,
-          pedido.empresa.identificadorTributario,
-          pedido.empresa.paisCodigo,
-          pedido.local.nombre,
-          pedido.local.direccion,
-          pedido.local.divisionTerritorial,
-          pedido.local.zonaHoraria,
-        ],
-      );
-      return fila?.negocio ?? null;
-    });
-    if (!negocioId)
-      return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    type Resultado = { negocioId: string } | { estado: 400 | 404 };
+    const resultado: Resultado = await d.base
+      .enTransaccion(async (tx): Promise<Resultado> => {
+        if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
+        const [fila] = await tx.consultar<{ negocio: string }>(
+          "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8) as negocio",
+          [
+            pedido.opId,
+            pedido.nombre,
+            pedido.empresa.identificadorTributario,
+            pedido.empresa.paisCodigo,
+            pedido.local.nombre,
+            pedido.local.direccion,
+            pedido.local.divisionTerritorial,
+            pedido.local.zonaHoraria,
+          ],
+        );
+        return fila ? { negocioId: fila.negocio } : { estado: 404 };
+      })
+      .catch((e: unknown): Resultado => {
+        // CV037: el op_id es de un negocio donde la cuenta ya no es integrante
+        // activa: 404, como lo ajeno. CV038: la zona horaria no existe: 400.
+        const codigo = (e as { code?: unknown }).code;
+        if (codigo === "CV037") return { estado: 404 };
+        if (codigo === "CV038") return { estado: 400 };
+        throw e;
+      });
+    if ("estado" in resultado)
+      return resultado.estado === 400
+        ? c.json(cuerpoDeProblema(400, "identidad.errores.datos_invalidos"), 400, PROBLEM_JSON)
+        : c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    const { negocioId } = resultado;
     await anotarNegocioActivo(s.token, negocioId);
     return c.json({ negocioId }, 201);
   });

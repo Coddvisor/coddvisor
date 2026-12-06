@@ -8,7 +8,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
-import { envolver } from "./adaptador.ts";
+import { enUnPedido, envolver } from "./adaptador.ts";
 
 /** La cookie de la sesión: solo del dominio de Talento (prefijo __Host-: Secure, Path=/ y sin Domain). */
 export const COOKIE_DE_SESION = "__Host-coddvisor-talento";
@@ -52,7 +52,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       ? adaptadorDrizzle
       : (opciones: Parameters<typeof adaptadorDrizzle>[0]) => envolver(adaptadorDrizzle(opciones));
 
-  return betterAuth({
+  const auth = betterAuth({
     baseURL: o.origen,
     secret: o.secreto,
     trustedOrigins: [o.origen],
@@ -182,6 +182,10 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       },
     },
   });
+  // Cada pedido recuerda los tokens en claro que vio, para que listar y cerrar
+  // sesiones reconozcan la sesión propia (servidor/adaptador.ts).
+  const handler = auth.handler;
+  return Object.assign(auth, { handler: (pedido: Request) => enUnPedido(() => handler(pedido)) });
 }
 
 export type Autenticacion = ReturnType<typeof crearAutenticacion>;

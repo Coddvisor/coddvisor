@@ -4,6 +4,21 @@ import { z } from "@hono/zod-openapi";
 
 const Texto = z.string().trim().min(1).max(200);
 
+/** Una zona horaria IANA que el motor conoce. La base la revisa otra vez (CV038). */
+const ZonaHoraria = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((zona) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: zona });
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
 export const AbrirNegocio = z
   .object({
     opId: z.uuid(),
@@ -16,7 +31,7 @@ export const AbrirNegocio = z
       nombre: Texto,
       direccion: Texto,
       divisionTerritorial: z.string().trim().min(1).max(40),
-      zonaHoraria: z.string().trim().min(1).max(64),
+      zonaHoraria: ZonaHoraria,
     }),
   })
   .openapi("AbrirNegocio");

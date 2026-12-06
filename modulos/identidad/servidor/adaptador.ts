@@ -2,11 +2,16 @@
 // 1. Nadie borra: delete, deleteMany y consumeOne pasan a estado = 'eliminado',
 //    y toda lectura o cambio ignora las filas eliminadas.
 // 2. La sesión se guarda resumida: el token se guarda como SHA-256 y se busca
-//    por su resumen. Quien llama sigue viendo el token en claro.
+//    por su resumen. Quien llama sigue viendo el token en claro cuando lo
+//    conoce (lo buscó por él en este pedido); si no, ve «resumido:<hex>», que
+//    vuelve a buscar la misma fila sin resumirla otra vez. Así listar y cerrar
+//    sesiones cierra de verdad. Una cookie con ese valor no sirve: Better Auth
+//    la firma con su secreto.
 // 3. La sesión no guarda la IP (control.sesion la rechaza): va en
 //    identidad.entrada_red, con plazo.
 // 4. La cuenta en el proveedor no guarda sus tokens: la tabla no tiene dónde.
 // Sale del ensayo de Better Auth 1.7.29 (identidad.md, «Entrar»).
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 
 type Where = { field: string; value: unknown; operator?: string; connector?: "AND" | "OR" };
@@ -18,6 +23,16 @@ export const resumir = (token: string): string => createHash("sha256").update(to
 
 const MODELOS = new Set(["user", "session", "account", "verification"]);
 const SESION = "session";
+/** El prefijo de un token que el adaptador entregó ya resumido. */
+const RESUMIDO = "resumido:";
+
+/** Los tokens en claro que se vieron en este pedido, por su resumen. Solo vive lo que dura el pedido. */
+const delPedido = new AsyncLocalStorage<Map<string, string>>();
+
+/** Corre fn con su propio registro de tokens del pedido (lo usa el handler de Better Auth). */
+export function enUnPedido<T>(fn: () => T): T {
+  return delPedido.run(new Map(), fn);
+}
 
 /** Agrega estado <> 'eliminado' a un where. */
 function vivo(model: string, where: Where[] | undefined): Where[] | undefined {
@@ -36,8 +51,10 @@ function resumirWhere(model: string, where: Where[] | undefined) {
     if (w.field !== "token") return w;
     const r = (v: unknown) => {
       const s = String(v);
+      if (s.startsWith(RESUMIDO)) return s.slice(RESUMIDO.length);
       const h = resumir(s);
       claros.set(h, s);
+      delPedido.getStore()?.set(h, s);
       return h;
     };
     return { ...w, value: Array.isArray(w.value) ? w.value.map(r) : r(w.value) };
@@ -47,8 +64,8 @@ function resumirWhere(model: string, where: Where[] | undefined) {
 
 function devolverClaro<T extends Fila>(model: string, fila: T, claros: Map<string, string>): T {
   if (model !== SESION || !fila || typeof fila.token !== "string") return fila;
-  const claro = claros.get(fila.token);
-  return claro ? ({ ...fila, token: claro } as T) : fila;
+  const claro = claros.get(fila.token) ?? delPedido.getStore()?.get(fila.token);
+  return { ...fila, token: claro ?? `${RESUMIDO}${fila.token}` } as T;
 }
 
 export function envolver(base: Adaptador): Adaptador {
@@ -66,6 +83,7 @@ export function envolver(base: Adaptador): Adaptador {
       if (args.model === SESION && typeof args.data.token === "string") {
         const { ipAddress: _ip, ...datos } = args.data;
         const claro = args.data.token;
+        delPedido.getStore()?.set(resumir(claro), claro);
         const fila = await base.create({ ...args, data: { ...datos, token: resumir(claro) } });
         return fila ? { ...fila, token: claro } : fila;
       }
