@@ -109,12 +109,35 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 - Un control con foco nunca queda debajo de una barra fija: el desplazamiento
   deja espacio para las barras de arriba y de abajo.
 
+### Selector de pocas opciones
+
+- Para elegir entre pocas opciones a la vista (Hoy, Semana o Mes; la sede; la
+  caja) se usan píldoras, nunca un menú desplegable ni pestañas.
+- Son radios con forma de píldora: en la web, `input type="radio"` dentro de
+  un `fieldset` con su `legend`; en el teléfono, el grupo se anuncia como
+  `radiogroup` y cada píldora como `radio`. Se elige una sola, y con el
+  teclado las flechas pasan de una a otra.
+- 48 px de alto (`control-height`), en la web y en el teléfono, y radio
+  `radius-pill`. La elegida va rellena en `--tinta` con su texto en `--fondo`,
+  nunca en ámbar ni en azul. Las demás, sin relleno y con su texto en
+  `--tinta`. El foco, como en todo control, en `--enlace`.
+- Una sola marca viaja hasta la elegida moviendo solo su forma, en
+  `duration-slide` (200 ms) y con `ease-ui`. Con «reducir movimiento», la marca
+  salta. (Cambio del 6-dic-2026, decisión de la fundadora; EX-08.)
+
 ### Tarjetas y su elevación
 
 - Relleno `--tarjeta`, borde de 1 px en `--borde`, radio grande y 24 px de
   relleno. Sin sombra en reposo.
 - **Una tarjeta, un tema, una cifra (EX-21).** Si pide dos cifras, son dos
   tarjetas. Una meta se dice primero con texto y después con su barra.
+- **La comparación acompaña; el gráfico va aparte.** La comparación con el
+  período anterior («Sube 12 % frente al martes pasado») va junto a su cifra,
+  con ícono y texto en el color del texto, nunca en un color de estado, y no
+  cuenta como otra cifra. Un gráfico, como las barras de la semana, va en su
+  propia tarjeta (la barra de una meta no es un gráfico: va con su texto), y
+  la cifra de cada parte aparece al tocarla, o al llegar a ella con el
+  teclado, una sola a la vez.
 - **Cómo se revisa EX-21.** En el monorepo todavía no hay prueba de EX-21:
   cuando el catálogo tenga su pieza de cifra, la prueba contará esa pieza en
   cada tarjeta. Hasta entonces, el revisor cuenta a ojo las cifras de cada
@@ -133,7 +156,8 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 ### Radio
 
 Una escala de tres pasos: 8 en controles y botones, 12 en paneles, avisos y
-menús, y 20 en tarjetas y tablas. La casilla, 6. El tema del negocio elige el
+menús, y 20 en tarjetas y tablas. La casilla, 6. La píldora del selector de
+pocas opciones, 999 (`radius-pill`), en las tres escalas. El tema del negocio elige el
 radio de una lista de tres (`sistema-de-diseno`, tema del negocio): la skill
 trae las tres escalas, y la suave es la de siempre.
 
@@ -170,7 +194,7 @@ Nada se mueve porque la pantalla se desplazó.
 | Presionar | 90 ms |
 | Abrir un menú o un panel | 200 ms |
 | Cerrarlo | 120 ms |
-| La marca de la pestaña | 200 ms (`duration-panel-open`) |
+| La marca de la pestaña o de la píldora | 200 ms (`duration-slide`) |
 
 Una sola curva para todo (EX-17): `ease-ui`, `cubic-bezier(0.2, 0.8, 0.2, 1)`,
 que en `sistema/` se llama `--curva-salida`. Arranca rápido y se asienta;
@@ -189,9 +213,9 @@ una de ellas de ida y vuelta para lo que viaja. EX-17 lo cambió.)
 2. **La casilla que dibuja su visto.** Al marcarla, el visto aparece mientras
    crece de 70 % a su tamaño. El relleno pasa a `--enlace`; el visto, a
    `--tarjeta`.
-3. **La marca de la pestaña que se desliza.** Una sola marca viaja a la pestaña
-   elegida, solo con transformación. La pestaña elegida va en tinta, nunca en
-   ámbar.
+3. **La marca de la pestaña o de la píldora que se desliza.** Una sola marca
+   viaja a la pestaña o a la píldora elegida, solo con transformación. Lo
+   elegido va en tinta, nunca en ámbar.
 4. **La entrada de paneles.** Un menú o un panel aparece y baja 4 px hasta su
    lugar. Se cierra más rápido de lo que abre.
 5. **El subrayado que se dibuja.** El enlace descansa sobre una línea tenue; al
@@ -207,8 +231,8 @@ una de ellas de ida y vuelta para lo que viaja. EX-17 lo cambió.)
 - una espera antes de que un botón responda (EX-20: 200 ms o menos).
 
 **Con «reducir movimiento»** los colores siguen cambiando y nada sube, baja ni
-se encoge. La presión se ve como un tono más hondo, la marca de la pestaña
-salta, el visto aparece a su tamaño y el subrayado se dibuja de una vez. Igual
+se encoge. La presión se ve como un tono más hondo, la marca de la pestaña o
+de la píldora salta, el visto aparece a su tamaño y el subrayado se dibuja de una vez. Igual
 en la web y en el teléfono.
 
 ## En el teléfono
@@ -277,3 +301,6 @@ Además de lo que piden `pantalla` y `sistema-de-diseno`:
 - [ ] Con «reducir movimiento», nada se desplaza y todo se entiende.
 - [ ] Capturas en claro y en oscuro, también con foco y al presionar.
 - [ ] Ningún valor escrito a mano: todo sale de un token.
+- [ ] El selector de pocas opciones es de píldoras de 48: radios nativos y la
+      elegida en tinta.
+- [ ] La comparación va junto a su cifra y el gráfico, en su propia tarjeta.

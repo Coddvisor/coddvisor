@@ -75,7 +75,11 @@ pantalla.
 **EX-07. El inicio es una lista de tareas, no un tablero.** Tres o cuatro
 acciones grandes y tres cifras en palabras: cuánto tiene, cuánto le deben y
 cuánto debe. Debajo, lo que hay que hacer hoy, ordenado por cuánto importa en
-soles. Los gráficos quedan un nivel adentro.
+soles. Los gráficos quedan un nivel adentro. Esto vale para el inicio del
+negocio. Quien atiende una caja abierta ve otra pantalla, el inicio de la caja
+(RF-CAJ-06), con lo cobrado hoy y «Vender»; si no atiende ninguna caja, ve
+este inicio. (Cambio del 6-dic-2026, decisión de la fundadora: antes no se
+distinguían las dos pantallas.)
 
 **EX-08. Una sola forma de cada cosa.** Una lista, un documento, una ficha y
 un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
@@ -92,15 +96,31 @@ un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
 - **Dos densidades, un solo sistema:** en el celular, para el dueño, una
   columna y una decisión por pantalla. En el escritorio, para el contador o el
   administrador, listas densas con filtros y acciones sobre varias filas.
+- **Elegir entre pocas opciones** (Hoy, Semana o Mes; la sede; la caja):
+  píldoras de 48 px de alto, que son radios con forma de píldora. Se elige
+  una sola, la elegida va rellena en tinta, nunca en ámbar, y se elige también
+  con el teclado. Su marca viaja como pide EX-17. (Cambio del 6-dic-2026,
+  decisión de la fundadora.)
 
 **EX-21. Una tarjeta, un tema, una cifra.** Cada tarjeta habla de una sola
 cosa y muestra, como mucho, una cifra que se lee de un vistazo. Si una tarjeta
 pide dos cifras, son dos tarjetas: en el celular, una tarjeta con tres números
 obliga a leerla entera para encontrar el que importa. Toda meta o avance se
-dice primero con texto («Paso 2 de 4», «Le faltan S/ 271 para su meta») y
-después con su barra: la barra acompaña, nunca va sola. (Regla nueva del
+dice primero con texto («Paso 2 de 4», «Le faltan S/ 271.00 para su meta»)
+y después con su barra: la barra acompaña, nunca va sola. (Regla nueva del
 6-dic-2026. Lleva el número 21 aunque vive aquí, porque los códigos no se
 renumeran.)
+
+La comparación con el período anterior, dicha en palabras y con su porcentaje
+(«Sube 12 % frente al martes pasado»), acompaña a su cifra y no cuenta como
+otra. Lleva ícono y texto en el color del texto, nunca un color de estado:
+vender menos no es un error (EX-18). Un gráfico, como las barras de la semana,
+va en su propia tarjeta, nunca junto a la cifra que resume. La barra de una
+meta no es un gráfico: acompaña a su texto, como dice el párrafo anterior. El
+gráfico no escribe sus cifras: la cifra de cada parte aparece al tocarla, o al
+llegar a ella con el teclado, y se ve una sola a la vez. (Cambio del
+6-dic-2026, decisión de la fundadora: antes, no decía si la comparación
+contaba como otra cifra ni dónde iba un gráfico.)
 
 ### Cómo se comporta
 
@@ -164,7 +184,8 @@ empuja algo fuera de la pantalla. (Cambio del 4-dic-2026.)
 
 El movimiento también se mide: pocos tiempos y una sola curva, con nombre
 (presionar, 90 ms; entra el puntero, 150; sale, 120; abrir un panel, 200;
-cerrarlo, 120). Solo se mueve lo que responde a la persona, nada pasa de
+cerrarlo, 120; la marca de una pestaña o de una píldora que viaja a la
+elegida, 200). Solo se mueve lo que responde a la persona, nada pasa de
 200 ms y solo se mueven la forma, la opacidad y el color: nunca el ancho, el
 alto ni los márgenes. Al presionar un botón, baja apenas; el principal se hunde
 lo que mide su borde tostado y el borde desaparece. Con «reducir movimiento»
@@ -245,7 +266,10 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
 - También desde el 6-dic-2026, en las páginas de la oficina: que toda barra de
   avance la nombre un texto que va antes y que ninguna tarjeta tenga más de un
   elemento con la clase `cifra` (EX-21). Toda cifra que muestra una tarjeta
-  lleva esa clase; una cifra sin ella no la ve la prueba, la ve el revisor.
+  lleva esa clase; una cifra sin ella no la ve la prueba, la ve el revisor. La
+  comparación con el período anterior no la lleva: acompaña a su cifra. En la
+  tarjeta de un gráfico, la cifra de la parte tocada es un solo elemento que
+  cambia de valor, no uno escondido por cada parte.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.
