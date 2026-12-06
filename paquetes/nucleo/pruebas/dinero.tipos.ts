@@ -16,8 +16,10 @@ export const { e4 } = a;
 export const forjado: Dinero = { moneda: "PEN" };
 // @ts-expect-error ni con el entero puesto
 export const forjado2: Dinero = { moneda: "PEN", e4: 750n };
-// @ts-expect-error copiar pierde la marca
+// @ts-expect-error copiar con spread pierde la marca
 export const copia: Dinero = { ...a };
+// Object.assign({}, a, { e4: 5n }) sí compila: devuelve el mismo tipo. El tipo no
+// lo puede frenar; lo frenará la guardia de la plata (PL-01). Ver dinero.ts.
 // @ts-expect-error no se multiplica
 export const doble = a * 2n;
 // @ts-expect-error no se suma con +

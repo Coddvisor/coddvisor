@@ -1,0 +1,44 @@
+# `paquetes/nucleo/`: las reglas del negocio puras
+
+Lo usan la app, la web y el servidor por una sola puerta: `@coddvisor/nucleo`
+(`publico.ts`). Hoy trae el Dinero exacto: la parte del núcleo de HAB-05 y
+RNF-INT-03. La guía de uso está en la skill `dinero-y-leyes`; el porqué de cada
+decisión, en el comentario de `dinero.ts`.
+
+## Lo que promete
+
+- **Un monto es exacto.** Un entero en diezmilésimas, el espejo de la columna
+  `nucleo.importe`, con el código de su moneda. Nunca un `number`, nunca un
+  redondeo escondido.
+- **Las monedas no se mezclan.** Sumar, restar o comparar soles con dólares
+  devuelve `monedas_distintas`.
+- **Repartir no pierde céntimos.** `repartir` trabaja en la unidad de la moneda:
+  las partes suman el total y cada una se puede cobrar.
+- **Nada lanza por un dato.** Un texto mal escrito, un monto que no cabe o una
+  fracción que la moneda no tiene vuelve como un `Result` con el error por su
+  nombre. Solo lanza lo que es un error de quien programa: algo que no es un
+  Dinero o una Moneda.
+- **Lo que se revisa es lo que se usa.** Cada valor de afuera se lee una sola
+  vez.
+
+## Lo que todavía no hace
+
+- Frenar `<`, `===`, `Number()`, `Object.assign` u `Object.values` sobre un
+  Dinero: compilan y no lanzan. Lo hará la guardia de la plata (PL-01).
+- Multiplicar por una cantidad, aplicar una tasa y separar un impuesto: llegan
+  con su primer uso, con el modo de redondeo a la vista.
+- Repartir a cuatro decimales, como el costo de un lote (RF-CAT-09): llega con
+  RF-CAT.
+- Lo que toca a la base llega con `paquetes/base`: el catálogo `nucleo.moneda`,
+  el dominio `nucleo.importe`, que la base rechace una fracción que la moneda
+  no tiene (RNF-INT-03) y la prueba de que `ESCALA_DE_LA_BASE` coincide con la
+  columna. Hasta entonces HAB-05 no está cerrado.
+
+## Cómo se prueba
+
+```bash
+pnpm --filter @coddvisor/nucleo pruebas
+```
+
+Las pruebas están en `pruebas/`. `dinero.tipos.ts` no se ejecuta: lo revisa
+`tsc`, y falla si algo que no debe compilar llega a compilar.

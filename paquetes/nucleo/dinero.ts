@@ -15,8 +15,12 @@ import { err, ok, type Result } from "./result.ts";
  * Por qué el entero no se ve en el tipo: así `+`, `-`, `*` o { e4 } sobre un Dinero
  * no compilan, y toda cuenta pasa por aquí, que es donde se revisa que las monedas
  * sean la misma. `<`, `===`, Number() y `${}` sí compilan, porque el tipo no los
- * puede frenar: comparan o convierten el objeto, no el monto. Los frenará la
- * guardia de la plata (PL-01), que el monorepo todavía no tiene.
+ * puede frenar: comparan o convierten el objeto, no el monto, y no lanzan (`a < b`
+ * da siempre false). Tampoco frena Object.assign ni Object.defineProperty, que
+ * devuelven el mismo tipo: con ellos se arma o se cambia un Dinero sin cast, y
+ * leer() lo acepta como acepta una copia. Y Object.keys, Object.values u
+ * Object.entries muestran el entero en ejecución. Todo eso lo frenará la guardia
+ * de la plata (PL-01), que el monorepo todavía no tiene.
  *
  * Nada redondea. Lo que no se puede decir exacto es un error con nombre. Repartir
  * trabaja en la unidad de la moneda y no pierde ni crea nada. Multiplicar por una
@@ -27,7 +31,10 @@ class MarcaDinero {
   // biome-ignore lint/correctness/noUnusedPrivateClassMembers: es la marca del tipo; nadie la lee.
   private readonly marcaDinero = "Dinero";
 }
-export type Dinero = { readonly moneda: string } & MarcaDinero;
+// Una interfaz y no un tipo: así Object.values(d) no dice que todo es string.
+export interface Dinero extends MarcaDinero {
+  readonly moneda: string;
+}
 
 /** Lo que de verdad hay adentro. Solo este archivo lo lee. */
 interface Interno {
@@ -143,12 +150,22 @@ export function dineroDesdeBase(
   return construir(moneda, aE4(signo, enteros, fraccion.slice(0, ESCALA_DE_LA_BASE)));
 }
 
-/** El único texto exacto de un monto: el del sobre y el de una columna nucleo.importe. */
-export function dineroATexto(d: Dinero): string {
-  const { e4 } = leer(d);
+// Trabajan sobre el entero ya leído: quien llama lee el Dinero una sola vez y
+// usa lo mismo que revisó.
+
+function textoDeE4(e4: bigint): string {
   const negativo = e4 < BigInt(0);
   const cifras = (negativo ? -e4 : e4).toString().padStart(ESCALA_DE_LA_BASE + 1, "0");
   return `${negativo ? SIGNO_MENOS : ""}${cifras.slice(0, -ESCALA_DE_LA_BASE)}.${cifras.slice(-ESCALA_DE_LA_BASE)}`;
+}
+
+function decimalesDeTexto(texto: string): Decimales {
+  return texto.slice(-ESCALA_DE_LA_BASE).replace(/0+$/, "").length as Decimales;
+}
+
+/** El único texto exacto de un monto: el del sobre y el de una columna nucleo.importe. */
+export function dineroATexto(d: Dinero): string {
+  return textoDeE4(leer(d).e4);
 }
 
 /**
@@ -160,17 +177,17 @@ export function dineroEnSuMoneda(
   moneda: Moneda,
 ): Result<string, "monedas_distintas" | "fraccion_no_representable"> {
   const { codigo, decimales } = exigirMoneda(moneda);
-  if (leer(d).moneda !== codigo) return err("monedas_distintas");
-  if (decimalesUsados(d) > decimales) return err("fraccion_no_representable");
-  const texto = dineroATexto(d);
+  const { moneda: suya, e4 } = leer(d);
+  if (suya !== codigo) return err("monedas_distintas");
+  const texto = textoDeE4(e4);
+  if (decimalesDeTexto(texto) > decimales) return err("fraccion_no_representable");
   const sobran = ESCALA_DE_LA_BASE - decimales + (decimales === 0 ? 1 : 0); // sin decimales tampoco va el punto
   return ok(texto.slice(0, texto.length - sobran));
 }
 
 /** Cuántos decimales usa de verdad: 7.5000 usa uno; 7.4750 usa tres. */
 export function decimalesUsados(d: Dinero): Decimales {
-  const fraccion = dineroATexto(d).slice(-ESCALA_DE_LA_BASE).replace(/0+$/, "");
-  return fraccion.length as Decimales;
+  return decimalesDeTexto(dineroATexto(d));
 }
 
 function operar(
