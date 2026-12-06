@@ -368,18 +368,40 @@ describe("cómo se ve y cómo se toca", () => {
   it("al presionarlo, el principal se hunde lo que mide su filete, y los demás botones, apenas; con «reducir movimiento», el principal se oscurece sin moverse (EX-17)", () => {
     assert.equal(declaraDe(conMovimiento.fuera, ".boton-principal").get("box-shadow"), "inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado)");
     assert.equal(declaraDe(conMovimiento.dentro, ".boton").get("transition"), "transform var(--duracion-presion) var(--curva-salida)");
-    assert.equal(declaraDe(conMovimiento.dentro, ".boton:active").get("transform"), "translateY(var(--presion-baja)) scale(var(--presion-escala))");
-    const principal = declaraDe(conMovimiento.dentro, ".boton-principal:active");
+    assert.equal(declaraDe(conMovimiento.dentro, ".boton:not([disabled]):active").get("transform"), "translateY(var(--presion-baja)) scale(var(--presion-escala))");
+    const principal = declaraDe(conMovimiento.dentro, ".boton-principal:not([disabled]):active");
     assert.equal(principal.get("transform"), "translateY(var(--filete))");
     assert.equal(principal.get("box-shadow"), "none");
     // El principal va después: si no, la presión de los demás le ganaría.
-    assert.ok(conMovimiento.dentro.indexOf(".boton-principal:active") > conMovimiento.dentro.indexOf(".boton:active"));
-    // El botón baja, pero el lugar donde estaba sigue siendo suyo: un toque en su borde de arriba no se pierde.
+    assert.ok(conMovimiento.dentro.indexOf(".boton-principal:not([disabled]):active") > conMovimiento.dentro.indexOf(".boton:not([disabled]):active"));
+    assert.equal(declaraDe(sinMovimiento, ".boton-principal:not([disabled]):active").get("background"), "var(--boton-presionado)");
+  });
+
+  it("un botón apagado no se hunde ni cambia de tono: no hace como que aceptó el toque", () => {
+    // Chrome marca :active también en un botón apagado, aunque no le llegue el clic.
+    const presiones = declaraciones(hoja).filter((d) => d.selector.includes(":active"));
+    assert.ok(presiones.length > 0);
+    for (const { selector } of presiones) for (const s of selector.split(",")) assert.match(s, /:not\(\[disabled\]\):active/, s.trim());
+  });
+
+  it("al presionarlo, el botón baja o se achica, pero el lugar donde estaba sigue siendo suyo: un clic que empezó en su borde no se pierde", () => {
+    assert.equal(declaraDe(conMovimiento.fuera, ".boton").get("position"), "relative");
     // Con top, right, bottom y left: «inset» no existe en Chrome 80, el más viejo que se admite.
-    const relleno = declaraDe(conMovimiento.dentro, ".boton-principal:active::after");
-    assert.deepEqual(["position", "top", "right", "bottom", "left"].map((p) => relleno.get(p)), ["absolute", "calc(-1 * var(--filete))", "0", "0", "0"]);
+    const borde = "calc(-1 * var(--espacio-3))";
+    const relleno = declaraDe(conMovimiento.dentro, ".boton:not([disabled]):active::after");
+    assert.deepEqual(["content", "position", "top", "right", "bottom", "left"].map((p) => relleno.get(p)), ['""', "absolute", borde, borde, borde, borde]);
     assert.ok(!/(^|[;{\s])inset\s*:/.test(hoja), "«inset» no existe en Chrome 80");
-    assert.equal(declaraDe(sinMovimiento, ".boton-principal:active").get("background"), "var(--boton-presionado)");
+    // El relleno se achica con el botón y aun así cubre lo que el botón más ancho deja libre a cada lado y arriba.
+    const px = (nombre: string): number => {
+      const v = medidas.match(new RegExp(`--${nombre}:\\s*([\\d.]+)(rem|px);`));
+      assert.ok(v, `--${nombre}`);
+      return Number.parseFloat(v[1] ?? "") * (v[2] === "rem" ? 16 : 1);
+    };
+    const escala = Number.parseFloat(medidas.match(/--presion-escala:\s*([\d.]+);/)?.[1] ?? "");
+    const cubre = px("espacio-3") * escala;
+    assert.ok(cubre >= (px("ancho-del-escritorio") * (1 - escala)) / 2, "a los lados");
+    assert.ok(cubre >= px("presion-baja") + (px("toque") * (1 - escala)) / 2, "arriba, los demás botones");
+    assert.ok(px("espacio-3") >= px("filete"), "arriba, el principal");
   });
 
   it("los colores de estado marcan solo un estado: nunca un botón, un título ni un adorno (EX-18)", () => {
