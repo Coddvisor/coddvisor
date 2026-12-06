@@ -23,3 +23,8 @@ Y en el navegador, mejor en el modo celular:
 
 Arriba, «Probar casos» cambia los datos: con o sin perfil de la persona, con o
 sin ascensos comprobados en el negocio, y el momento en que la eligen.
+
+Las palabras siguen lo que decidió la fundadora el 6-dic-2026: la tarjeta dice
+«Sea parte de {negocio}» y «Buscan {n} personas para el equipo.», el botón
+principal es «Quiero postular», «Qué le piden» dice lo que la persona ya tiene
+y lo que sigue, y cuando la eligen, «Usted quedó en {negocio}.»

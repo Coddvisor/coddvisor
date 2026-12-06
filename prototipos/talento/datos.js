@@ -30,7 +30,7 @@ window.TALENTO_DATOS = {
       clave: 'gratis', nombre: 'Gratis', precioMensual: 0, publicacionesPorMes: 3,
       derechos: { personasQueRevisan: 1, cifrasDelAviso: false, plantillasPropias: false, porSede: false },
       para: 'Para quien contrata de vez en cuando.',
-      incluye: ['3 publicaciones al mes', 'Todos los postulantes, sin pagar por verlos', 'Chat con los postulantes', 'Una persona revisa los postulantes'],
+      incluye: ['3 publicaciones al mes', 'Conozca a todos los que postulan, sin pagar', 'Chat con quienes postulan', 'Una persona revisa los postulantes'],
     },
     {
       clave: 'seguido', nombre: 'Contrata seguido', precioMensual: 49, publicacionesPorMes: 12,
@@ -67,17 +67,17 @@ window.TALENTO_DATOS = {
     postulante: {
       ojo: 'Muestre su talento y consiga trabajo cerca de casa',
       titulo: 'Trabajo cerca de usted,', resalte: 'con el sueldo a la vista.',
-      bajada: 'Postule gratis desde su celular y sepa siempre en qué va su postulación.',
+      bajada: 'Postular no le cuesta nada. Hágalo desde su celular y sepa siempre en qué va su postulación.',
       pasosTitulo: 'Postular le toma un minuto',
       pasos: [
         ['buscar', 'Busque sin cuenta', 'Filtre por distrito, horario y tipo de puesto. Cada aviso trae el sueldo.'],
         ['rayo', 'Postule en un minuto', 'Entre con su cuenta de Google. Un perfil rápido, y el CV solo si lo tiene.'],
-        ['chat', 'Sepa en qué va', 'Vista, le interesa, entrevista. Si la empresa no responde, se lo decimos.'],
+        ['chat', 'Sepa en qué va', 'Vista, le interesa, entrevista. Si el negocio no responde, se lo decimos.'],
       ],
     },
     empresa: {
       ojo: 'Encuentre talento cerca de su negocio',
-      titulo: 'Encuentre a su próxima persona,', resalte: 'sin pagar por ver postulantes.',
+      titulo: 'Encuentre a quien necesita su negocio.', resalte: 'Conocer a quienes postulan es gratis.',
       bajada: 'Publique en 3 minutos, vea a todos los que postulan y respóndales desde su celular.',
       pasosTitulo: 'Contratar le toma tres pasos',
       pasos: [
@@ -99,7 +99,7 @@ window.TALENTO_DATOS = {
   // Quien ya usa Coddvisor ERP suma publicaciones sin pagar aparte.
   conCoddvisorERP: { publicacionesExtraPorMes: 10 },
   // Lo que no se cobra en ningún plan. Es la promesa.
-  siempreGratis: ['Postular, para quien busca trabajo', 'Ver, filtrar y hablar con todos sus postulantes', 'Las cifras de respuesta y las opiniones: nadie paga por mejorar su nota', 'El orden de la lista: nadie paga por salir arriba'],
+  siempreGratis: ['Postular, para quien busca trabajo', 'Conocer, filtrar y hablar con todos los que postulan', 'Las cifras de respuesta y las opiniones: nadie paga por mejorar su nota', 'El orden de la lista: nadie paga por salir arriba'],
   // Cómo se paga. «enFrase» es como se escribe dentro de una oración.
   // Cada medio dice qué datos pide y si el pago se confirma al instante o después. Yape y Plin no
   // permiten cobros automáticos: por eso nada se cobra solo y cada renovación es un pago nuevo.
@@ -156,23 +156,41 @@ window.TALENTO_DATOS = {
   // Un aviso puede ofrecer el mismo puesto de varias formas: tiempo completo, medio tiempo,
   // por horas o prácticas, cada una con su pago y sus vacantes. Quien postula elige una.
   maximoOpcionesPorAviso: 4,
+  // Cuántas personas busca un aviso, dicho a cada lado (decisión del 6-dic-2026: «vacante» no sale
+  // en pantalla; adentro el dato sigue llamándose «vacantes»). A quien busca no se le dice «su
+  // equipo»; al dueño no se le dice «equipo» para esto (ya es «Mi equipo», quienes revisan).
+  personasDelAviso: {
+    seaParte: 'Sea parte de {negocio}',
+    una: 'Buscan una persona para el equipo.',
+    varias: 'Buscan {n} personas para el equipo.',
+    yaEligieron: 'Ya eligieron a {k}. Buscan {m} más.',
+    yaEligieronUnaMas: 'Ya eligieron a {k}. Buscan una más.',
+    opcionUna: '1 persona',
+    opcionVarias: '{n} personas',
+    pregunta: '¿Cuántas personas necesita?',
+    panel: '{puesto}: contrató a {k} de {n}. Le faltan {m}.',
+    panelUnaMas: '{puesto}: contrató a {k} de {n}. Busca una persona más.',
+    panelCompleto: '{puesto}: contrató a las {n} personas. ¿Cierra el aviso?',
+    panelCompletoUna: '{puesto}: contrató a la persona que buscaba. ¿Cierra el aviso?',
+    botonPostular: 'Quiero postular',
+  },
 
   // Cómo se comprueba que el negocio es real antes de que publique (decisión del 28-nov-2026).
   // Dos caminos: con RUC se coteja con SUNAT y publica al momento; sin RUC, una persona del
   // equipo revisa los datos del dueño y la dirección del local. Los cuatro filtros del 1-dic-2026
   // (talento.md, «Una sola versión»): el RUC activo y habido, el celular confirmado por un
-  // WhatsApp que envía el dueño, una persona del equipo que lee el primer aviso y los reportes.
+  // WhatsApp que envía el dueño, una persona de Coddvisor que lee el primer aviso y los reportes.
   // El correo es solo un segundo contacto: un correo se crea en un minuto. No se pide el DNI: sin
   // una fuente legal para cotejarlo no verifica nada. Tampoco se coteja el nombre de un RUC 10:
   // el padrón no guarda nombres de personas. Nunca se pide la Clave SOL.
   verificacion: {
     caminos: [
       { clave: 'ruc', texto: 'Sí, tiene RUC', nota: 'Lo revisamos en SUNAT al momento y puede publicar hoy.' },
-      { clave: 'sinRuc', texto: 'Todavía no tiene RUC', nota: 'Una persona del equipo revisa sus datos antes de que publique.' },
+      { clave: 'sinRuc', texto: 'Todavía no tiene RUC', nota: 'Una persona de Coddvisor revisa sus datos antes de que publique.' },
     ],
     // El cargo dice qué relación tiene con el negocio quien publica. Los que «representan»
     // pueden verificarse al momento si el RUC está activo y habido; los de apoyo (quien administra
-    // o encarga, no quien firma) siempre pasan por una persona del equipo, que confirma con el
+    // o encarga, no quien firma) siempre pasan por una persona de Coddvisor, que confirma con el
     // titular que pueden publicar en su nombre. «Otro cargo» se escribe y va a la cola de
     // sugerencias (más abajo): el equipo decide si pasa a la lista.
     cargos: [
@@ -197,7 +215,7 @@ window.TALENTO_DATOS = {
       revision: { texto: 'En revisión', explica: 'Coddvisor está revisando los datos de este negocio.' },
       ninguna: { texto: 'Sin verificar', explica: 'Este negocio todavía no comprobó sus datos.' },
     },
-    consentimiento: 'Acepto que Coddvisor use estos datos solo para comprobar que el negocio es real. No se muestran a los postulantes ni se usan para nada más.',
+    consentimiento: 'Acepto que Coddvisor use estos datos solo para comprobar que el negocio es real. No se muestran a quienes postulan ni se usan para nada más.',
     // El celular se confirma con un WhatsApp que envía el dueño: su WhatsApp abre un mensaje ya
     // escrito con un código de esa sesión y lo manda al número de Coddvisor. El servicio compara
     // el número que llega con el que escribió el negocio. El mensaje nunca lleva el RUC (un RUC 10
@@ -206,14 +224,14 @@ window.TALENTO_DATOS = {
       numeroCoddvisor: '+51 900 000 000', // de ejemplo: el número real se decide al contratar la línea
       mensaje: 'Mi código de Coddvisor Talento es {codigo}',
     },
-    // El tercer filtro: una persona del equipo lee el primer aviso de cada negocio nuevo el mismo
+    // El tercer filtro: una persona de Coddvisor lee el primer aviso de cada negocio nuevo el mismo
     // día. Con RUC, el aviso sale al momento y sigue publicado mientras tanto. Sin RUC, el equipo
     // lo revisa antes de publicarlo (talento.md, «Al abrir, solo la columna Con RUC»): hasta esa
     // lectura no es un aviso, sino un borrador que espera en el negocio, y nadie más lo ve.
     primerAviso: {
-      conRuc: 'Es su primer aviso: una persona del equipo lo lee hoy mismo. Sigue publicado mientras tanto.',
-      conRucDespues: 'Una persona del equipo está leyendo su primer aviso. Sigue publicado mientras tanto.',
-      sinRuc: 'Es su primer aviso: una persona del equipo lo revisa antes de publicarlo, normalmente en el día. Lo verá en «Mis avisos» cuando salga.',
+      conRuc: 'Es su primer aviso: una persona de Coddvisor lo lee hoy mismo. Sigue publicado mientras tanto.',
+      conRucDespues: 'Una persona de Coddvisor está leyendo su primer aviso. Sigue publicado mientras tanto.',
+      sinRuc: 'Es su primer aviso: una persona de Coddvisor lo revisa antes de publicarlo, normalmente en el día. Lo verá en «Mis avisos» cuando salga.',
     },
   },
   // El padrón de prueba. En el sistema real es el padrón reducido de SUNAT, que se descarga
@@ -390,7 +408,7 @@ window.TALENTO_DATOS = {
   // (Ley 28518): no son un contrato de trabajo y tienen reglas propias. Las horas máximas
   // vienen de SUNAFIL (El Peruano); hay fuentes que dicen otra cosa: las confirma un abogado.
   tiposDePuesto: [
-    { clave: 'oficio', nombre: 'Oficios y atención', corto: 'Oficio', descripcion: 'Ventas, cocina, reparto, almacén, limpieza. No pide estudios.', pago: 'Sueldo', elPago: 'el sueldo',
+    { clave: 'oficio', nombre: 'Oficios y atención', corto: 'Oficio', descripcion: 'Ventas, cocina, reparto, almacén, limpieza. Cualquier nivel de estudios.', pago: 'Sueldo', elPago: 'el sueldo',
       jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas', 'Por turnos', 'Fines de semana'] },
     { clave: 'tecnico', nombre: 'Técnicos', corto: 'Técnico', descripcion: 'Estudios en un instituto: contabilidad, electricidad, cocina, computación.', pago: 'Sueldo', elPago: 'el sueldo',
       jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas', 'Por turnos'] },
@@ -754,8 +772,10 @@ window.TALENTO_DATOS = {
     plazoDias: 14,              // para valorar, desde que el cierre vale
     diasParaDisputar: 7,        // si la persona pide el cierre, el negocio tiene este plazo para disputarlo
     largoTexto: 300,            // el mensaje privado y la respuesta de la persona
+    // «paraLaPersona» es lo que lee quien trabajó. {negocio}, {semanas} y {oficio} se reemplazan.
     motivosDeCierre: [
       { clave: 'fin_contrato', texto: 'Terminó el contrato' },
+      { clave: 'fin_prueba', texto: 'Terminó en el periodo de prueba', paraLaPersona: 'Su trabajo en {negocio} terminó en el periodo de prueba. Sus {semanas} semanas en {oficio} quedan en su camino.' },
       { clave: 'renuncia', texto: 'La persona renunció' },
       { clave: 'otro', texto: 'Otro motivo' },
     ],
@@ -763,9 +783,9 @@ window.TALENTO_DATOS = {
     preguntasDelNegocio: [
       { clave: 'puntual', texto: '¿Llegaba a la hora acordada?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
       { clave: 'tareas', texto: '¿Hacía las tareas del puesto?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
-      { clave: 'avisaba', texto: '¿Avisaba cuando no podía ir?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
+      { clave: 'avisaba', texto: '¿Avisó cuando no podía ir?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
       { clave: 'respeto', texto: '¿Trató con respeto a compañeros y clientes?', respuestas: ['Sí', 'A veces', 'No'], positiva: 'Sí' },
-      { clave: 'volveria', texto: '¿Volvería a contratar a esta persona?', respuestas: ['Sí', 'No'], positiva: 'Sí' },
+      { clave: 'cumplio', texto: '¿Cumplió lo acordado?', respuestas: ['Sí', 'En parte', 'No'], positiva: 'Sí' },
     ],
   },
 
@@ -778,11 +798,11 @@ window.TALENTO_DATOS = {
     etapas: {
       interesa: { titulo: 'Le interesa su perfil', texto: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar.', correo: true },
       entrevista: { titulo: 'Le invitaron a una entrevista', texto: '{empresa} le invitó a una entrevista para {puesto}.', correo: true },
-      contratado: { titulo: '¡Consiguió el puesto!', texto: '{empresa} le eligió para {puesto}.', correo: true },
-      descartado: { titulo: 'Resultado de su postulación', texto: 'Esta vez {empresa} siguió con otras personas para {puesto}.', correo: true },
-      sin_respuesta: { titulo: 'La empresa no respondió', texto: '{empresa} no respondió a tiempo a su postulación a {puesto}. La cerramos.' },
+      contratado: { titulo: '¡Consiguió el puesto!', texto: 'Usted quedó en {empresa} para {puesto}.', correo: true },
+      descartado: { titulo: 'Resultado de su postulación', texto: 'Esta vez no quedó en {empresa} para {puesto}. Le dejamos el motivo y un paso que puede dar.', correo: true },
+      sin_respuesta: { titulo: 'El negocio no respondió a tiempo', texto: '{empresa} no respondió a tiempo a su postulación a {puesto}. No es una respuesta sobre usted. La cerramos y su cupo le volvió.' },
       cerrada: { titulo: 'El aviso se cerró', texto: '{empresa} cerró el aviso {puesto}.' },
-      reserva: { titulo: 'Para otra oportunidad', texto: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}.', correo: true },
+      reserva: { titulo: 'Le tienen en cuenta', texto: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}.', correo: true },
       sin_decision: { titulo: 'El negocio no decidió a tiempo', texto: '{empresa} no decidió a tiempo sobre {puesto}. La cerramos.' },
     },
     persona: {
@@ -843,20 +863,31 @@ window.TALENTO_DATOS = {
     ],
     notaPrimeraVez: 'Cada persona tiene pocas postulaciones abiertas. Si le escribió, le interesa.',
 
-    // Los tres toques al revisar: ♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no, con su motivo.
+    // Los tres toques al revisar: ♥ Me interesa, ★ Para la próxima y ✕ Esta vez no, con su motivo.
     diasParaDecidirTrasMeInteresa: 5, // tras ♥, el negocio cita, contrata o decide; el día 4 recibe un aviso
     diasListaDeReserva: 180,          // ★ deja a la persona en la lista de reserva, si acepta
     pausaMismoOficioDias: 90,         // la pausa por «más experiencia», por oficio y por local
     // Una lista cerrada, que revisa el abogado contra la Ley 26772. «pausa»: dias, requisito o ninguna.
+    // Cada «no» lleva el hecho, el motivo y un paso. «texto» es lo que elige el negocio; «paraLaPersona»
+    // y «paso» son lo que lee la persona, nunca un rasgo suyo. {requisito} y {oficio} se reemplazan.
+    // «respaldo»: el negocio solo elige el motivo si su aviso lo publicó (un requisito, la experiencia
+    // o el horario). Sin respaldo, el motivo no aparece. «paraElNegocio» es el mismo motivo en tercera
+    // persona, para el historial que ve el dueño (sin mezclar «usted» con «nosotros»).
     motivosAntes: [
-      { clave: 'experiencia', texto: 'Buscamos más experiencia en este oficio', pausa: 'dias' },
-      { clave: 'requisito', texto: 'Le falta un requisito del aviso', pausa: 'requisito' },
-      { clave: 'disponibilidad', texto: 'Su disponibilidad no coincide con el horario', pausa: 'ninguna' },
+      { clave: 'experiencia', texto: 'Buscábamos más tiempo en este oficio', paraElNegocio: 'buscaba más tiempo en este oficio', pausa: 'dias', respaldo: 'experiencia',
+        paraLaPersona: 'Buscaban más tiempo en {oficio}.', paso: 'Mire los avisos que aceptan personas sin experiencia.' },
+      { clave: 'requisito', texto: 'Un requisito publicado en el aviso', paraElNegocio: 'pedía un requisito publicado en el aviso', pausa: 'requisito', respaldo: 'requisito',
+        paraLaPersona: 'Pedían {requisito}.', paso: 'Cuando lo tenga, márquelo y podrá volver a postular aquí.' },
+      { clave: 'disponibilidad', texto: 'El horario del puesto no coincide con el que marcó', paraElNegocio: 'el horario del puesto no coincidía con el que marcó la persona', pausa: 'ninguna', respaldo: 'horario',
+        paraLaPersona: 'El horario del puesto no coincide con el que usted marcó. No es por algo suyo.', paso: 'Mire los avisos con el horario que usted marcó.' },
     ],
     motivosDespues: [
-      { clave: 'otra', texto: 'Elegimos a otra persona para esta vacante', pausa: 'ninguna' },
-      { clave: 'acuerdo', texto: 'No llegamos a un acuerdo en el horario o el pago', pausa: 'ninguna' },
-      { clave: 'no_respondio', texto: 'No respondió para coordinar', pausa: 'ninguna' },
+      { clave: 'otra', texto: 'Elegimos a otra persona para este puesto', paraElNegocio: 'eligió a otra persona para este puesto', pausa: 'ninguna',
+        paraLaPersona: 'Eligieron a otra persona para este puesto.', paso: 'Llegó a entrevista: eso cuenta. Mire los avisos parecidos.' },
+      { clave: 'acuerdo', texto: 'No llegamos a un acuerdo en el horario o el pago', paraElNegocio: 'no llegaron a un acuerdo en el horario o el pago', pausa: 'ninguna',
+        paraLaPersona: 'No llegaron a un acuerdo en el horario o el pago.', paso: 'Mire los avisos con el horario y el sueldo que busca.' },
+      { clave: 'no_respondio', texto: 'No pudimos coordinar la siguiente cita', paraElNegocio: 'no pudieron coordinar la siguiente cita', pausa: 'ninguna',
+        paraLaPersona: 'No llegaron a coordinar la siguiente cita.', paso: 'Revise que su celular esté al día en su perfil.' },
     ],
     // Cuando el negocio no quiere volver a recibir a alguien: honesto y privado, de un solo RUC.
     descarteAnticipado: {
@@ -889,13 +920,40 @@ window.TALENTO_DATOS = {
       cadaMinutos: [15, 20, 30, 60],
       horasParaCancelarSinCosto: 24,
       emergenciasSinCosto: 2,           // al año: cancelar tarde sin que cuente
-      ventanaPlantonesDias: 90,
       horasParaDisputar: 48,
+      // Cuántas citas mira el negocio (decidido el 6-dic-2026, talento-su-proximo-paso.md). Se guarda
+      // todo: solo se muestran las últimas, con un tope de meses (lo que llegue primero). Cada cita
+      // cumplida reemplaza a la más vieja. Nunca filtra ni ordena personas, y nunca va en rojo.
+      asistencia: {
+        persona: { ultimas: 10, minimo: 3, racha: 4 },  // lo que ve el negocio de quien postuló
+        negocio: { ultimas: 30, minimo: 5, racha: 10 }, // el espejo: lo que ve el negocio de sí mismo
+        topeMeses: 24,
+        diasPorMes: 30,
+        reincidenciaMeses: 12,       // ventana de la segunda y la tercera falta sin avisar (el plantón)
+        // Cancelar tarde, fuera de las emergencias, pesa la mitad de no ir: dos cuentan como una falta.
+        // La persona lo lee al cancelar; por eso entra también en su cifra, igual que en la del negocio.
+        pesoCancelarTarde: 0.5,
+        textos: {
+          persona: 'Fue a {x} de sus últimas {n} entrevistas.',
+          racha: 'Fue a las {m} más recientes.',
+          pocas: 'Todavía tiene pocas entrevistas en Talento.',
+          ayuda: 'Lo anotan los negocios que citaron a esta persona, y ella misma puede corregirlo. Muchas faltas se deben al pasaje o al horario. Mírelo junto con la entrevista: no decide por usted.',
+          espejo: 'Usted recibió a la hora a {x} de sus últimas {n}.',
+          espejoRacha: 'Recibió a la hora a las {m} más recientes.',
+          espejoPocas: 'Su negocio todavía tiene pocas entrevistas en Talento.',
+        },
+      },
+      // «Llegué y no me recibieron»: lo marca la persona pasada la hora. Le cuenta al negocio, nunca a ella.
+      noMeRecibieron: {
+        boton: 'Llegué y no me recibieron',
+        paraLaPersona: 'Lo anotamos. A usted no le cuenta. Le cuenta al negocio en «Cumple sus citas».',
+        paraElNegocio: '{persona} anotó que llegó a la cita y no le recibieron. Cuenta para su sello «Cumple sus citas».',
+      },
       horaDelRelojDelPrototipo: 9,      // el reloj del prototipo cuenta días; «ahora» es a esta hora
       codigoDePrueba: '1234',           // el SMS es simulado: este es el código que «llega»
       ajustes: ['Que la cita sea en un primer piso', 'Ir con alguien que me acompañe', 'Intérprete de señas', 'Otra hora'],
       reservado: 'El negocio reservó este tiempo para usted. Puede cancelar sin costo hasta {horas} horas antes.',
-      primerPlanton: 'El negocio marcó que usted no llegó a la entrevista y no avisó. Esta vez solo le avisamos: el negocio reservó ese tiempo y dejó de atender por esperarle. La próxima vez, si no puede ir, toque «No podré». Desde la segunda vez en 90 días, se ve en su perfil.',
+      primerPlanton: 'El negocio marcó que usted no llegó a la entrevista y no avisó. Esta vez solo le avisamos: el negocio reservó ese tiempo y dejó de atender por esperarle. La próxima vez, si no puede ir, toque «No podré». Desde la segunda vez en {meses} meses, se ve en su perfil.',
     },
   },
 
@@ -909,7 +967,7 @@ window.TALENTO_DATOS = {
     ],
     mesesParaVolverAComprometerse: 6,
     filas: [
-      { clave: 'responsable', titulo: 'Empresa responsable', sellos: ['responde', 'puestos', 'citas'] },
+      { clave: 'responsable', titulo: 'Negocio responsable', sellos: ['responde', 'puestos', 'citas'] },
       { clave: 'gente', titulo: 'Cumple con su gente', bajada: 'Lo dice su gente', sellos: ['planilla', 'sueldo', 'capacita'] },
     ],
     lista: {
@@ -937,14 +995,14 @@ window.TALENTO_DATOS = {
     masVisitas: 'Responder a tiempo le da más visitas: en «Para usted» y en el buscador salen primero los avisos de quien suele responder.',
   },
 
-  // Los mensajes que el sistema manda solo. {puesto} y {empresa} se reemplazan.
+  // Los mensajes que el sistema manda solo. {puesto} y {empresa} (el nombre del negocio) se reemplazan.
+  // Todo «no» lleva motivo: no hay un rechazo sin motivo (decisión del 6-dic-2026).
   mensajes: {
-    noEstaVez: 'Gracias por postular a {puesto} en {empresa}. Esta vez seguimos con otras personas. Le agradecemos su tiempo y le deseamos éxito.',
-    sinRespuesta: 'La empresa no respondió a tiempo. Cerramos su postulación para que no siga esperando. Le mostramos avisos parecidos.',
+    sinRespuesta: 'El negocio no respondió a tiempo. No es una respuesta sobre usted. Cerramos su postulación para que no siga esperando. Le mostramos avisos parecidos.',
     avisoCerrado: '{empresa} cerró el aviso {puesto}. Gracias por postular. Le mostramos avisos parecidos.',
     meInteresa: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar por aquí.',
-    contratado: '{empresa} le eligió para {puesto}. ¡Felicitaciones!',
-    noEstaVezConMotivo: 'Gracias por postular a {puesto} en {empresa}. Esta vez no fue. El motivo: {motivo}. Le mostramos avisos parecidos.',
+    contratado: 'Usted quedó en {empresa} para {puesto}. ¡Felicitaciones!',
+    noEstaVezConMotivo: 'Esta vez no quedó en {empresa} para {puesto}. {motivo} {paso} Gracias por postular.',
     otraOportunidad: 'Esta vez no, pero {empresa} quiere tenerle en cuenta para {puesto}. Si acepta, entra a su lista de reserva: cuando vuelva a publicar este puesto, le invita.',
     sinDecision: '{empresa} no llegó a decidir a tiempo sobre {puesto}. Cerramos la postulación para que no siga esperando. Gracias por su paciencia.',
     invitacionBase: 'Nos gustó su perfil. ¿Le interesa postular a este aviso?',

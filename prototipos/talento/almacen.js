@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var D = window.TALENTO_DATOS;
-  var CLAVE = 'coddvisor-talento-prototipo-v8'; // v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
+  var CLAVE = 'coddvisor-talento-prototipo-v9'; // v9: las palabras del 6-dic-2026: todo «no» lleva motivo y paso, «Llegué y no me recibieron», la asistencia con espejo y el periodo de prueba. v8: postular con criterio, los tres toques, la cita, los sellos y Mi gente (5-dic-2026). v7: el celular se confirma por WhatsApp, sin entrar por correo ni cotejar el nombre de un RUC 10 (1-dic-2026). v6: planes con derechos, pagos con estados y datos más grandes (1-dic-2026). v5: la campana de avisos, por la página y por correo (30-nov-2026). v4: valoración de quien trabajó con un negocio (30-nov-2026). v3: mapa con zona aproximada, tipo de local y cargos (30-nov-2026). v2: verificación del negocio, lugar y opciones del aviso (28-nov-2026)
   var DIA_MS = 86400000;
 
   function hoyReal() { return Math.floor(Date.now() / DIA_MS); }
@@ -170,8 +170,6 @@
     msj('q1', 'empresa', 2, 'Hola Carlos, gracias por postular. ¿Podría venir a conocernos esta semana?');
     msj('q1', 'postulante', 1, 'Claro que sí. ¿El jueves en la mañana le parece bien?');
     msj('q2', 'sistema', 1, 'Entrevista: martes a las 10:00 a. m. en el local de Los Olivos.');
-    msj('q7', 'sistema', 3, plantilla(D.mensajes.noEstaVez, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
-    msj('q10', 'sistema', 5, plantilla(D.mensajes.noEstaVez, 'Ayudante de cocina para el almuerzo', 'Restaurante Sabores del Norte'));
     msj('q12', 'sistema', 50, plantilla(D.mensajes.contratado, 'Atención en tienda los fines de semana', 'Panadería Trigo Dorado'));
     msj('q13', 'sistema', 40, plantilla(D.mensajes.contratado, 'Ayudante de panadería (turno de madrugada)', 'Panadería Trigo Dorado'));
     msj('q11', 'sistema', 60, plantilla(D.mensajes.contratado, 'Almacén para la campaña de fiestas', 'Minimarket Don Pancho'));
@@ -263,7 +261,6 @@
         if (et === 'interesa') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.meInteresa, a.titulo, emp.nombre));
         else if (et === 'entrevista') msj(id, 'sistema', Math.max(0, hace - 1), 'Entrevista: mañana a las 10:00 a. m., en el local.');
         else if (et === 'contratado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.contratado, a.titulo, emp.nombre));
-        else if (et === 'descartado') msj(id, 'sistema', Math.max(0, hace - 1), plantilla(D.mensajes.noEstaVez, a.titulo, emp.nombre));
       }
     });
     // Los tres toques y sus motivos en los datos de ejemplo. Carlos no tenía el carné de sanidad que
@@ -271,7 +268,16 @@
     e.postulaciones.forEach(function (p) {
       if (p.id === 'q10') p.motivo = { clave: 'requisito', requisito: titulos.a7.requisitos[0] };
       else if (p.id === 'q7') p.motivo = { clave: 'disponibilidad' };
-      else if (p.etapa === 'descartado') p.motivo = { clave: elige(['experiencia', 'disponibilidad', 'otra']) };
+      else if (p.etapa === 'descartado') {
+        // Se sortea igual que antes (el mismo número de sorteos), y el motivo queda dentro de lo que el aviso respalda.
+        var sorteo = elige(['experiencia', 'disponibilidad', 'otra']);
+        p.motivo = { clave: p.historial.some(function (x) { return x.etapa === 'entrevista'; }) ? 'otra' : sorteo === 'experiencia' && !titulos[p.avisoId].sinExperiencia ? 'experiencia' : 'disponibilidad' };
+      }
+      // Todo «no» lleva su motivo y su paso: el mensaje de ejemplo se arma con el motivo.
+      if (p.etapa === 'descartado') {
+        var av_ = titulos[p.avisoId], neg_ = e.empresas.filter(function (x) { return x.id === av_.empresaId; })[0];
+        msj(p.id, 'sistema', h - p.movida, mensajeDeDescarte(p.motivo, av_, neg_.nombre));
+      }
     });
     // Diego está en la lista de reserva de la panadería: entró con ★ cuando postuló a repostero.
     po('qr1', 'a22', 'p-diego', 42, 'reserva', 38, ['si', 'si'], '', { reserva: { estado: 'aceptada', desde: h - 37, hasta: h - 38 + D.criterio.diasListaDeReserva } });
@@ -353,6 +359,11 @@
       x.compromisos.forEach(function (c) { n.compromisos[c] = { situacion: 'vigente', firmado: h - 60 }; });
       n.hechosSellos = { puestos: x.puestos, citas: x.citas, gente: x.gente };
     });
+    // Citas de antes del prototipo, para ver la asistencia y su espejo: Ana fue a sus últimas citas
+    // salvo una vieja; la panadería recibió a la hora a casi todos. Cada una: el día y si se cumplió.
+    function citas(dias, faltas) { return dias.map(function (d, i) { return { dia: h - d, fue: faltas.indexOf(i) === -1 }; }); }
+    e.postulantes.forEach(function (x) { if (x.id === 'p-ana') x.citasDeAntes = citas([12, 30, 51, 77, 110, 160, 240], [5]); });
+    e.empresas.forEach(function (n) { if (n.id === 'e1') n.citasDeAntes = citas([3, 9, 15, 22, 34, 47, 60, 75, 90, 120, 150, 200], [8]); });
 
     // Vistas de cada aviso: sirven para las cifras del aviso, que solo muestran los planes pagados.
     e.avisos.forEach(function (a) {
@@ -475,7 +486,7 @@
     var c = consultarRuc(ruc);
     if (!c) return { resultado: 'invalido' };
     if (c.estado !== D.verificacion.estadoQuePublica || c.condicion !== D.verificacion.condicionQuePublica) return { resultado: 'no_publica', consulta: c };
-    // Quien administra o encarga el local no es quien firma por el negocio: una persona del equipo
+    // Quien administra o encarga el local no es quien firma por el negocio: una persona de Coddvisor
     // confirma con el titular que puede publicar en su nombre.
     if (cargo && cargo.representa === false) return { resultado: 'en_revision', consulta: c, motivo: 'cargo_de_apoyo' };
     // Se comprueba que esté activo y habido. No hay fuente gratuita de titulares ni representantes.
@@ -974,20 +985,50 @@
   }
   function motivoPorClave(clave) { return C.motivosAntes.concat(C.motivosDespues).filter(function (m) { return m.clave === clave; })[0] || null; }
   function huboEntrevista(p) { return p.historial.some(function (x) { return x.etapa === 'entrevista'; }); }
-  function motivosPara(p) { return huboEntrevista(p) ? C.motivosDespues : C.motivosAntes; }
-  // El motivo dicho a la persona: «Le falta un requisito del aviso: carné de sanidad».
+  // Solo los motivos que el aviso respalda: un requisito publicado, la experiencia (si el aviso no
+  // acepta personas sin experiencia) o el horario, que todo aviso publica.
+  function respaldaElAviso(m, a) {
+    if (m.respaldo === 'requisito') return !!(a.requisitos && a.requisitos.length);
+    if (m.respaldo === 'experiencia') return !a.sinExperiencia;
+    return true;
+  }
+  function motivosPara(p) {
+    var a = aviso(p.avisoId);
+    return (huboEntrevista(p) ? C.motivosDespues : C.motivosAntes).filter(function (m) { return respaldaElAviso(m, a); });
+  }
+  function enMinuscula(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; }
+  // Lo que lee la persona: el motivo, escrito para ella, y un paso que puede dar. Nunca un rasgo suyo.
+  function motivoDichoALaPersona(m, a) {
+    var x = m && motivoPorClave(m.clave);
+    if (!x) return '';
+    var of = oficioPorClave(a.oficio);
+    return (x.paraLaPersona || x.texto).split('{requisito}').join(enMinuscula(m.requisito || 'un requisito del aviso')).split('{oficio}').join(enMinuscula(of ? of.nombre : a.titulo));
+  }
+  function pasoDichoALaPersona(m) { var x = m && motivoPorClave(m.clave); return x && x.paso ? x.paso : ''; }
+  function motivoParaLaPersona(p) { return motivoDichoALaPersona(p.motivo, aviso(p.avisoId)); }
+  function pasoDelMotivo(p) { return pasoDichoALaPersona(p.motivo); }
+  function mensajeDeDescarte(m, a, nombreNegocio) {
+    return plantilla(D.mensajes.noEstaVezConMotivo, a.titulo, nombreNegocio).split('{motivo}').join(motivoDichoALaPersona(m, a)).split('{paso}').join(pasoDichoALaPersona(m));
+  }
+  // El motivo como lo eligió el negocio, para su propio historial.
   function textoMotivo(m) {
     var x = m && motivoPorClave(m.clave);
     if (!x) return '';
     return x.texto + (m.clave === 'requisito' && m.requisito ? ': ' + m.requisito.charAt(0).toLowerCase() + m.requisito.slice(1) : '');
   }
+  // El mismo motivo en tercera persona, para el historial que ve el dueño.
+  function textoMotivoParaElNegocio(m) {
+    var x = m && motivoPorClave(m.clave);
+    if (!x) return '';
+    return (x.paraElNegocio || x.texto) + (m.clave === 'requisito' && m.requisito ? ': ' + m.requisito.charAt(0).toLowerCase() + m.requisito.slice(1) : '');
+  }
   // ✕ Esta vez no, con su motivo en el mismo gesto. El cupo de la persona vuelve.
   function descartar(p, motivoClave, requisito) {
     var a = aviso(p.avisoId), e = empresa_(a.empresaId);
     p.motivo = { clave: motivoClave, requisito: motivoClave === 'requisito' ? requisito : null };
-    moverEtapa(p, 'descartado', plantilla(D.mensajes.noEstaVezConMotivo, a.titulo, e.nombre).split('{motivo}').join(textoMotivo(p.motivo).toLowerCase()));
+    moverEtapa(p, 'descartado', mensajeDeDescarte(p.motivo, a, e.nombre));
   }
-  // ★ Para otra oportunidad: la persona decide si entra a la lista de reserva. No deja pausa.
+  // ★ Para la próxima: la persona decide si entra a la lista de reserva. No deja pausa.
   function paraOtraOportunidad(p) {
     var a = aviso(p.avisoId);
     p.reserva = { estado: 'ofrecida', desde: estado.hoy, hasta: estado.hoy + C.diasListaDeReserva };
@@ -1032,7 +1073,7 @@
     var per = postulante(postulanteId);
     per.requisitosQueTiene = (per.requisitosQueTiene || []).concat([requisito]);
   }
-  // «Lo que le está frenando»: sus propios motivos, en privado.
+  // «Lo que le pidieron, y cómo conseguirlo»: sus propios motivos, en privado.
   function loQueFrena(postulanteId) {
     var tiene = (postulante(postulanteId).requisitosQueTiene || []), req = {}, exp = 0;
     postulacionesDe(postulanteId).forEach(function (p) {
@@ -1059,6 +1100,8 @@
     var a = aviso(p.avisoId);
     if (!huboTratoReal(p)) return { error: 'sin_trato' };
     if (descarteAnticipadoDe(a.empresaId, p.postulanteId)) return { error: 'ya' };
+    // Contra represalias: quien marcó «Llegué y no me recibieron» no puede quedar fuera por eso.
+    if (estado.postulaciones.some(function (x) { return x.postulanteId === p.postulanteId && x.entrevista && x.entrevista.situacion === 'no_recibida' && aviso(x.avisoId).empresaId === a.empresaId; })) return { error: 'represalia' };
     var enRevision = descartesDelAnio(a.empresaId) >= C.descarteAnticipado.alAnio;
     if (!estado.descartesAnticipados) estado.descartesAnticipados = [];
     var d = { id: nuevoId('da'), empresaId: a.empresaId, postulanteId: p.postulanteId, motivo: motivoClave, fecha: estado.hoy, vence: estado.hoy + C.descarteAnticipado.meses * 30, situacion: enRevision ? 'en_revision' : 'vigente', postulacionId: p.id };
@@ -1110,7 +1153,7 @@
     estado.postulaciones.forEach(function (p) {
       if (!p.entrevista || aviso(p.avisoId).empresaId !== empresaId) return;
       if (p.entrevista.situacion === 'llego') { ci.con += 1; ci.de += 1; }
-      if (p.entrevista.situacion === 'cancelada_tarde_negocio') ci.de += 1;
+      if (p.entrevista.situacion === 'cancelada_tarde_negocio' || p.entrevista.situacion === 'no_recibida') ci.de += 1;
     });
     r.citas = ci.de >= R.citasMinimo && ci.con / ci.de >= R.citasProporcion
       ? { ganado: true, base: relleno(L.citas.base, ci) }
@@ -1275,8 +1318,9 @@
     agregarMensaje(p.id, 'sistema', quien === 'negocio' ? 'El negocio anotó que ' + postulante(p.postulanteId).nombre + ' llegó a la entrevista.' : postulante(p.postulanteId).nombre + ' llegó a la entrevista con su código.');
   }
   // El plantón: nada se aplica sin que la persona haya visto antes la regla, y eso queda anotado.
+  // La segunda y la tercera falta se cuentan dentro de la reincidencia (D.criterio.cita.asistencia).
   function plantonesDe(per) {
-    var desde = estado.hoy - D.criterio.cita.ventanaPlantonesDias;
+    var desde = estado.hoy - AS.reincidenciaMeses * AS.diasPorMes;
     return estado.postulaciones.filter(function (p) { return p.postulanteId === per.id && p.entrevista && p.entrevista.situacion === 'no_llego' && !p.entrevista.disputa && !p.entrevista.insegura && p.entrevista.marcada > desde; });
   }
   function marcarNoLlego(p) {
@@ -1298,6 +1342,41 @@
   function asistenciaDe(per) {
     var citas = estado.postulaciones.filter(function (p) { return p.postulanteId === per.id && p.entrevista && ['llego', 'no_llego'].indexOf(p.entrevista.situacion) !== -1 && !p.entrevista.disputa && !p.entrevista.insegura; });
     return { fue: citas.filter(function (p) { return p.entrevista.situacion === 'llego'; }).length, de: citas.length };
+  }
+  // La asistencia que ve el negocio (decidido el 6-dic-2026). Se guarda todo; se miran solo las últimas
+  // citas dentro del tope de meses, lo que llegue primero. Cada cita cumplida reemplaza a la más vieja.
+  // Los números son datos (D.criterio.cita.asistencia). Nunca filtra ni ordena personas.
+  var AS = D.criterio.cita.asistencia;
+  function diaDeLaCita(en) { return en.llego || en.marcada || en.noRecibida || en.cancelada || diaDeFecha(en.dia); }
+  function cifraDeCitas(lista, regla) {
+    var desde = estado.hoy - AS.topeMeses * AS.diasPorMes;
+    var u = lista.filter(function (c) { return c.dia > desde; }).sort(function (x, y) { return y.dia - x.dia; }).slice(0, regla.ultimas), racha = 0;
+    while (racha < u.length && u[racha].fue) racha++;
+    // Cada falta pesa lo suyo (cancelar tarde, AS.pesoCancelarTarde); la fracción se redondea a favor de quien se mide.
+    var x = u.filter(function (c) { return c.fue; }).length;
+    var faltas = Math.floor(u.reduce(function (t, c) { return t + (c.fue ? 0 : (c.peso === undefined ? 1 : c.peso)); }, 0));
+    return { x: x, n: x + faltas, m: racha, alcanza: u.length >= regla.minimo, conRacha: racha >= regla.racha };
+  }
+  function asistenciaDePersona(postulanteId) {
+    var per = postulante(postulanteId);
+    // Cancelar tarde cuenta como media falta, igual que en el espejo del negocio. Las emergencias no
+    // llegan aquí: quedan como 'cancelada', sin costo.
+    var lista = estado.postulaciones.filter(function (p) { return p.postulanteId === postulanteId && p.entrevista && ['llego', 'no_llego', 'cancelada_tarde'].indexOf(p.entrevista.situacion) !== -1 && !p.entrevista.disputa && !p.entrevista.insegura; })
+      .map(function (p) { var sit = p.entrevista.situacion; return { dia: diaDeLaCita(p.entrevista), fue: sit === 'llego', peso: sit === 'cancelada_tarde' ? AS.pesoCancelarTarde : 1 }; });
+    return cifraDeCitas(lista.concat((per && per.citasDeAntes) || []), AS.persona);
+  }
+  // El espejo: el negocio vive la misma regla. Le cuenta no recibir a la hora y cancelar tarde.
+  function asistenciaDeNegocio(empresaId) {
+    var neg = empresa_(empresaId);
+    var lista = estado.postulaciones.filter(function (p) { return p.entrevista && aviso(p.avisoId).empresaId === empresaId && ['llego', 'no_recibida', 'cancelada_tarde_negocio'].indexOf(p.entrevista.situacion) !== -1; })
+      .map(function (p) { var sit = p.entrevista.situacion; return { dia: diaDeLaCita(p.entrevista), fue: sit === 'llego', peso: sit === 'cancelada_tarde_negocio' ? AS.pesoCancelarTarde : 1 }; });
+    return cifraDeCitas(lista.concat((neg && neg.citasDeAntes) || []), AS.negocio);
+  }
+  // «Llegué y no me recibieron»: lo marca la persona pasada la hora. Le cuenta al negocio, nunca a ella.
+  function noMeRecibieron(p) {
+    var en = p.entrevista;
+    en.situacion = 'no_recibida'; en.noRecibida = estado.hoy;
+    agregarMensaje(p.id, 'sistema', D.criterio.cita.noMeRecibieron.paraElNegocio.split('{persona}').join(postulante(p.postulanteId).nombre));
   }
 
   // ---------- Guardar y leer ----------
@@ -1639,14 +1718,14 @@
     enviarContacto: enviarContacto, eliminarCuentaDePersona: eliminarCuentaDePersona,
     avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
     cuposDe: cuposDe, ocupaCupo: ocupaCupo, avisoQueEspera: avisoQueEspera, areaCorta: areaCorta, focoAlPostular: focoAlPostular, frenoParaPostular: frenoParaPostular,
-    gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
+    gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, textoMotivoParaElNegocio: textoMotivoParaElNegocio, motivoParaLaPersona: motivoParaLaPersona, pasoDelMotivo: pasoDelMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
     responderReserva: responderReserva, salirDeReserva: salirDeReserva, reservaDe: reservaDe, invitarReserva: invitarReserva, pausasDe: pausasDe, tengoRequisito: tengoRequisito,
     loQueFrena: loQueFrena, huboTratoReal: huboTratoReal, descarteAnticipadoDe: descarteAnticipadoDe, descartesDelAnio: descartesDelAnio, descartarAnticipado: descartarAnticipado,
     porQueSale: porQueSale, ordenDelBuscador: ordenDelBuscador, respondeATiempo: respondeATiempo,
     confirmacionesDe: confirmacionesDe, puedeConfirmar: puedeConfirmar, confirmarHabilidades: confirmarHabilidades, companerosDe: companerosDe, pedirCompanero: pedirCompanero, confirmaCompanero: confirmaCompanero, olvidarConfirmacion: olvidarConfirmacion,
     miGenteDe: miGenteDe, miGenteDePersona: miGenteDePersona, enMiGente: enMiGente, ofrecerMiGente: ofrecerMiGente, responderMiGente: responderMiGente, renovarMiGente: renovarMiGente, salirDeMiGente: salirDeMiGente, llamarMiGente: llamarMiGente, llamadosDe: llamadosDe, llamadosParaPersona: llamadosParaPersona, responderLlamado: responderLlamado,
     compromisoDe: compromisoDe, puedeComprometerse: puedeComprometerse, firmarCompromiso: firmarCompromiso, sellosDe: sellosDe, sellosGanados: sellosGanados,
-    horariosDe: horariosDe, horariosLibres: horariosLibres, horasSinCosto: horasSinCosto, horasParaLaCita: horasParaLaCita, emergenciasUsadas: emergenciasUsadas, proponerCita: proponerCita, necesitaConfirmarCelular: necesitaConfirmarCelular, elegirHora: elegirHora, confirmarCita: confirmarCita, cancelarCita: cancelarCita, citaYaPaso: citaYaPaso, marcarLlegada: marcarLlegada, plantonesDe: plantonesDe, marcarNoLlego: marcarNoLlego, vioReglaPlanton: vioReglaPlanton, disputarPlanton: disputarPlanton, noMeSentiSegura: noMeSentiSegura, asistenciaDe: asistenciaDe, diaDeFecha: diaDeFecha,
+    horariosDe: horariosDe, horariosLibres: horariosLibres, horasSinCosto: horasSinCosto, horasParaLaCita: horasParaLaCita, emergenciasUsadas: emergenciasUsadas, proponerCita: proponerCita, necesitaConfirmarCelular: necesitaConfirmarCelular, elegirHora: elegirHora, confirmarCita: confirmarCita, cancelarCita: cancelarCita, citaYaPaso: citaYaPaso, marcarLlegada: marcarLlegada, plantonesDe: plantonesDe, marcarNoLlego: marcarNoLlego, vioReglaPlanton: vioReglaPlanton, disputarPlanton: disputarPlanton, noMeSentiSegura: noMeSentiSegura, asistenciaDe: asistenciaDe, asistenciaDePersona: asistenciaDePersona, asistenciaDeNegocio: asistenciaDeNegocio, noMeRecibieron: noMeRecibieron, diaDeFecha: diaDeFecha,
     historialEnEmpresa: historialEnEmpresa, desdeQueInteresa: desdeQueInteresa, huboEntrevista: huboEntrevista, crearPostulacion: crearPostulacion, retirarPostulacion: retirarPostulacion, postulacionesDe: postulacionesDe,
     relacionDe: relacionDe, diasDeRelacion: diasDeRelacion, valoracionDe: valoracionDe, pedirCierre: pedirCierre, confirmarCierre: confirmarCierre,
     disputarCierre: disputarCierre, motivoSinValoracion: motivoSinValoracion, puedeValorar: puedeValorar, valorar: valorar, responderValoracion: responderValoracion,

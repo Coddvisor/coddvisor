@@ -8,6 +8,7 @@ const avisos = [
     id: "lenio",
     negocio: "Pollería El Buen Leño",
     distrito: "Los Olivos",
+    buscan: 3,
     puesto: "Ayudante de cocina",
     horario: "Tiempo completo, de 2 p. m. a 10 p. m., descansa los martes",
     sueldo: "S/ 1,350", periodo: "al mes",
@@ -36,11 +37,13 @@ const avisos = [
     ],
     dia: "Entra a las 2 p. m., prepara la línea con el cocinero y a las 6 p. m. empieza lo fuerte. Cena en el local. Sale a las 10 p. m.",
     piden: ["No hace falta experiencia: le enseñan", "Carné de sanidad (le dicen dónde sacarlo)", "Puntualidad"],
+    yaTiene: [0, 2],
   },
   {
     id: "aurelio",
     negocio: "Ferretería Don Aurelio",
     distrito: "San Juan de Lurigancho",
+    buscan: 1,
     puesto: "Vendedor de mostrador",
     horario: "Tiempo completo, de lunes a sábado, de 8 a. m. a 5 p. m.",
     sueldo: "S/ 1,400", periodo: "al mes",
@@ -67,11 +70,13 @@ const avisos = [
     ],
     dia: "Abre la tienda con el encargado, atiende el mostrador y ordena lo que llega del proveedor los jueves.",
     piden: ["Secundaria completa", "Que le guste atender", "Saber sumar rápido (se lo enseñan con la caja)"],
+    yaTiene: [0, 1],
   },
   {
     id: "vida",
     negocio: "Botica Vida Plena",
     distrito: "Comas",
+    buscan: 2,
     puesto: "Auxiliar de botica",
     horario: "Medio tiempo, de lunes a sábado, de 7 p. m. a 11 p. m.",
     sueldo: "S/ 5.50", periodo: "la hora",
@@ -96,11 +101,12 @@ const avisos = [
     ],
     dia: "Atiende el mostrador de la noche, repone los estantes y cierra la caja con la química farmacéutica.",
     piden: ["Estar estudiando o haber terminado la secundaria", "Trato amable", "Puntualidad"],
+    yaTiene: [0, 1, 2],
   },
 ];
 
 const preguntas = [
-  ["ganar", "Ganar más"],
+  ["ganar", "Un mejor sueldo"],
   ["crecer", "Crecer en un oficio"],
   ["horario", "Un horario que me acomode"],
   ["primero", "Mi primer trabajo"],
@@ -110,6 +116,9 @@ const estado = { busca: "crecer", aviso: null };
 const $ = (s) => document.querySelector(s);
 const caso = (id) => $("#" + id).checked;
 const pantalla = $("#pantalla");
+const buscanTexto = (n) => n === 1
+  ? "Buscan una persona para el equipo."
+  : `Buscan ${n} personas para el equipo.`;
 
 function tarjeta(a) {
   const conPerfil = caso("con-perfil");
@@ -120,14 +129,16 @@ function tarjeta(a) {
   const diferencia = a.parcial
     ? `<div class="claro">${a.parcial}</div>`
     : conPerfil
-      ? `<div class="diferencia"><span>▲ ${a.masQueAntes} que su trabajo anterior</span><span class="solo-usted">(solo usted lo ve)</span></div>`
+      ? `<div class="diferencia"><span>▲ ${a.masQueAntes} que su sueldo anterior</span><span class="solo-usted">(solo usted lo ve)</span></div>`
       : "";
   return `
     <button type="button" class="tarjeta" data-aviso="${a.id}">
       <div class="sueldo">${a.sueldo} <small>${a.periodo}</small></div>
       ${diferencia}
       <div class="puesto">${a.puesto}</div>
-      <div class="suave">${a.negocio}, ${a.distrito}. ${a.horario}</div>
+      <div class="negocio">Sea parte de ${a.negocio}</div>
+      <div class="suave">${a.distrito}. ${a.horario}</div>
+      <div class="suave">${buscanTexto(a.buscan)}</div>
       <div class="paso">${paso}</div>
     </button>`;
 }
@@ -158,7 +169,8 @@ function aviso(a) {
       <div class="foto">El equipo</div>
     </div>
     <h1>${a.puesto}</h1>
-    <p class="suave">${a.negocio}, ${a.distrito}</p>
+    <p class="negocio">Sea parte de ${a.negocio}</p>
+    <p class="suave">${a.distrito}. ${buscanTexto(a.buscan)}</p>
     <p><span class="sueldo">${a.sueldo}</span> <span class="suave">${a.periodo}. ${a.horario}</span></p>
     ${a.parcial ? `<div class="claro" style="margin-bottom:var(--espacio-4)">${a.parcial}</div>` : ""}
 
@@ -202,10 +214,24 @@ function aviso(a) {
 
     <section class="bloque">
       <p class="rotulo">6. Qué le piden</p>
-      <ul style="margin:0;padding-left:1.2em">${a.piden.map((p) => `<li>${p}</li>`).join("")}</ul>
+      ${caso("con-perfil") ? queLePiden(a) : `<ul style="margin:0;padding-left:1.2em">${a.piden.map((p) => `<li>${p}</li>`).join("")}</ul>`}
     </section>
 
-    <button type="button" class="principal" data-postular="${a.id}">Postular</button>`;
+    <button type="button" class="principal" data-postular="${a.id}">Quiero postular</button>
+    <p class="suave" style="text-align:center">Postular no le cuesta nada.</p>`;
+}
+
+// Nunca «Le falta»: se dice lo que ya tiene y el paso que sigue.
+function queLePiden(a) {
+  const tiene = a.yaTiene.length;
+  const total = a.piden.length;
+  const sigue = a.piden.find((_, i) => !a.yaTiene.includes(i));
+  const resumen = sigue
+    ? `Ya tiene ${tiene} de ${total}. Lo que sigue: ${sigue.charAt(0).toLowerCase()}${sigue.slice(1)}.`
+    : (total === 1 ? 'Ya lo tiene.' : `Ya tiene los ${total}.`);
+  return `
+      <h3>${resumen}</h3>
+      <ul class="requisitos">${a.piden.map((p, i) => `<li><span class="marca" aria-hidden="true">${a.yaTiene.includes(i) ? "✓" : "→"}</span>${p}</li>`).join("")}</ul>`;
 }
 
 function seguimiento() {
@@ -214,7 +240,7 @@ function seguimiento() {
     pantalla.innerHTML = `
       <section class="celebracion">
         <div class="grande" aria-hidden="true">★</div>
-        <h1>¡Es su nuevo trabajo!</h1>
+        <h1>Usted quedó en ${a.negocio}.</h1>
         <p>${a.negocio} confirmó que usted es la persona para el puesto de ${a.puesto.toLowerCase()}.</p>
         <div class="primera-semana">
           <p class="rotulo" style="color:#DCE4F5">Su primer día</p>
@@ -258,7 +284,7 @@ function perfil() {
     </section>
     <section class="bloque">
       <p class="rotulo">Lo que le acerca</p>
-      <p style="margin:0">Curso de manipulación de alimentos: gratis, 6 horas, en su celular.</p>
+      <p style="margin:0">Curso de manipulación de alimentos: no le cuesta nada, 6 horas, en su celular.</p>
     </section>
     <div class="meta">
       <section class="bloque"><p class="rotulo">Sellos</p><p style="margin:0">Puntual<br>Recomendado</p></section>

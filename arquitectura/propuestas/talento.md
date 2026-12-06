@@ -124,6 +124,16 @@ Cambia «Los planes» de esta página: los tres avisos gratis al mes pasan a
 «gratis hasta llenar la zona», y los importes de esa sección quedan como
 hipótesis hasta el piloto.
 
+## Lo que se decidió el 6 de diciembre de 2026
+
+La fundadora decidió las palabras y el trato de Talento: una idea, una palabra,
+en tres capas (buscar, animar y firmar), «empleado» nunca en pantalla, «vacante»
+fuera de ella y un «no» que siempre deja un camino. Está en
+[talento-su-proximo-paso.md](talento-su-proximo-paso.md), «Las palabras y el
+trato, decididos el 6-dic-2026». Donde esta página dice «★ Para otra
+oportunidad», vale «★ Para la próxima» para el dueño y «★ Le tienen en cuenta»
+para la persona.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus

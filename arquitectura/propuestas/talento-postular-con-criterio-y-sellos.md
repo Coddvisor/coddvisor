@@ -11,7 +11,7 @@ en silencio:
 
 | Regla de hoy | Dónde | Qué cambia |
 |---|---|---|
-| Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar | `talento.md`, decisión del 28-nov-2026 | Tres toques al revisar: ♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no, con su motivo. Contratar se marca desde ♥, con entrevista o sin ella |
+| Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar | `talento.md`, decisión del 28-nov-2026 | Tres toques al revisar: ♥ Me interesa, ★ Para la próxima y ✕ Esta vez no, con su motivo. Contratar se marca desde ♥, con entrevista o sin ella |
 | La empresa se califica en franjas («la mayoría dice que…») | `talento.md`, «Las calificaciones» | Compromisos desde el primer día y seis sellos ganados con hechos. Las franjas quedan como el detalle |
 | «Nunca hay listas de no contratar» | `talento.md`, `talento-valoracion.md`, `talento-modulo-empleo.md` | «Nunca hay listas de no contratar **compartidas entre negocios**». Un negocio puede no recibir a una persona, con frenos y a la vista de ella («Volver a postular») |
 | `relacion_laboral` es `custodia`, dentro del negocio | `talento-valoracion.md`, «Datos y tablas» | Una sola `relacion_laboral`, clase `control`, en el banco de postulantes. De ella salen la valoración, los sellos y el número que manda |
@@ -50,7 +50,7 @@ sitio:
 | **La ficha de la empresa en el paso de postular, y una pregunta** | La persona ve los compromisos, los sellos y la historia del negocio al postular |
 | **Una pausa después de un descarte** | Ajustada en la revisión: solo con «más experiencia» o un requisito que falta |
 | **El negocio puede no volver a recibir a alguien** | Cambió en la revisión: ahora es honesto y privado |
-| **Tres toques al revisar** | ♥ Me interesa, ★ Para otra oportunidad y ✕ Esta vez no |
+| **Tres toques al revisar** | ♥ Me interesa, ★ Para la próxima y ✕ Esta vez no. La persona ve ★ como «Le tienen en cuenta» (6-dic-2026) |
 | **Responder antes de publicar** | Corregido en la revisión: se mide sobre la deuda de respuesta |
 | **Seis sellos en dos filas de tres** | «Empresa responsable» (los mide el sistema) y «Cumple con su gente» (los confirman las personas). Sin sellos negativos |
 | **El ERP acelera, no regala** | Cualquier negocio gana todos los sellos. La prueba la trae siempre la persona |
@@ -81,7 +81,7 @@ correcciones y los huecos ya están en esta página. Las decisiones del fundador
 | **Responder a tiempo trae más visitas** | En «Para usted» y en el buscador, el negocio que suele responder sale primero |
 | **12 cupos para todos y los avisos que esperan** | Postular a un aviso que nadie mira todavía no gasta cupo |
 | **Mi gente de temporada** | El negocio vuelve a llamar a quienes ya trabajaron con él, sin publicar |
-| **Un motivo por requisito, y una ruta** | «Le falta un requisito del aviso.» La pausa solo con «más experiencia» o el requisito. La persona ve qué la está frenando |
+| **Un motivo por requisito, y una ruta** | «Pedían {requisito}.» La pausa solo con «más experiencia» o el requisito. La persona ve lo que le pidieron, y cómo conseguirlo |
 | **El sexto sello: «Cumple sus citas»** | Vuelve a dar dos filas de tres |
 
 ## 1. Postular con criterio
@@ -149,8 +149,9 @@ Es el mejor momento del producto y no puede costarle nada a la persona.
 5. Si en `dias_para_volver_tras_contratacion` (30) vuelve a buscar, puede
    postular otra vez a los avisos que retiró y siguen abiertos, sin pausa y con
    su fecha original.
-6. Al negocio que contrató, Talento le ofrece cerrar la opción si ya no quedan
-   vacantes, para que el resto reciba su respuesta.
+6. Al negocio que contrató, Talento le ofrece cerrar la opción si ya contrató a
+   todas las personas que busca el aviso, para que el resto reciba su
+   respuesta.
 
 ### Lo que ve el negocio: el foco y el espejo
 
@@ -225,9 +226,9 @@ suma edad, hijos, embarazo, salud, religión, origen, documentos y pagos.
 
 | Motivo del descarte | La pausa |
 |---|---|
-| «Buscamos más experiencia en este oficio» | `pausa_mismo_oficio_dias` (90) |
-| «Le falta un requisito del aviso» | Hasta que la persona marque que ya lo tiene |
-| «Su disponibilidad no coincide con el horario» | Ninguna: el próximo aviso puede tener otro horario |
+| «Buscábamos más tiempo en este oficio» | `pausa_mismo_oficio_dias` (90) |
+| «Un requisito publicado en el aviso» | Hasta que la persona marque que ya lo tiene |
+| «El horario del puesto no coincide con el que marcó» | Ninguna: el próximo aviso puede tener otro horario |
 | Los motivos de después de la entrevista | Ninguna |
 | ★, cierre por plazo, cierre del aviso o retiro | Ninguna |
 
@@ -267,9 +268,9 @@ Sus frenos:
    siguientes a que la persona valoró al negocio, reportó un aviso o reclamó un
    pago, ni por «no se presentó» si ella ganó la disputa del plantón.
 5. **Tope por negocio** de `descartes_anticipados_al_ano` (5). Pasado el tope,
-   cada uno lo revisa una persona del equipo antes de valer. Además, el equipo
+   cada uno lo revisa una persona de Coddvisor antes de valer. Además, Coddvisor
    lee una muestra al azar con su chat.
-6. **La persona puede pedir** desde su panel que una persona del equipo revise
+6. **La persona puede pedir** desde su panel que una persona de Coddvisor revise
    el motivo. Está descrito en el aviso de privacidad.
 7. **No toca su calificación** ni sus señales.
 
@@ -292,7 +293,7 @@ equipo lo revisa y puede suspender la cuenta. Ver «Confianza y estafas» en
 | Toque | Lo que pasa | Lo que recibe la persona |
 |---|---|---|
 | ♥ **Me interesa** | Se abre el chat y la entrevista. El negocio tiene `dias_para_decidir_tras_me_interesa` (5) para citar, contratar o decidir. El día 4 recibe un aviso. Al vencer, la postulación se cierra con un mensaje amable y suma a su deuda | «Al negocio le interesa su perfil» |
-| ★ **Para otra oportunidad** | Si la persona acepta, entra a la **lista de reserva** del negocio | «Esta vez no, pero el negocio quiere tenerle en cuenta» |
+| ★ **Para la próxima** (a la persona: «★ Le tienen en cuenta», 6-dic-2026) | Si la persona acepta, entra a la **lista de reserva** del negocio | «Esta vez no, pero el negocio quiere tenerle en cuenta» |
 | ✕ **Esta vez no** | El negocio elige el motivo en el mismo gesto | El motivo, amable, con avisos parecidos |
 
 - **Todo gesto tiene su botón visible**, y los tres toques y sus motivos
@@ -312,20 +313,26 @@ abogado contra la Ley 26772:
 
 | Antes de la entrevista | Después de la entrevista |
 |---|---|
-| «Buscamos más experiencia en este oficio» | «Elegimos a otra persona para esta vacante» |
-| «Le falta un requisito del aviso: carné de sanidad». Se elige solo entre los requisitos que el aviso declaró al publicar | «No llegamos a un acuerdo en el horario o el pago» |
-| «Su disponibilidad no coincide con el horario» | «No respondió para coordinar» |
+| «Buscábamos más tiempo en este oficio» | «Elegimos a otra persona para este puesto» |
+| «Un requisito publicado en el aviso: carné de sanidad». Se elige solo entre los requisitos que el aviso declaró al publicar | «No llegamos a un acuerdo en el horario o el pago» |
+| «El horario del puesto no coincide con el que marcó» | «No pudimos coordinar la siguiente cita» |
 
-**«Lo que le está frenando».** La persona ve en su panel, en privado, una
+Eso es lo que elige el negocio. La persona lee el mismo motivo escrito para
+ella, con un paso que puede tocar: «Pedían carné de sanidad. Cuando lo tenga,
+márquelo y podrá volver a postular aquí.» El negocio solo puede elegir un motivo
+que su aviso respalde: un requisito, la experiencia o el horario publicados
+(6-dic-2026).
+
+**«Lo que le pidieron, y cómo conseguirlo».** La persona ve en su panel, en privado, una
 tarjeta armada con sus propios motivos: «En 3 postulaciones le pidieron carné
 de sanidad. Se saca en una semana: así se hace». Con más experiencia, le sugiere
 la mini prueba del oficio o los avisos que aceptan personas sin experiencia.
 Es la razón para que un «no» le sirva.
 
-**«Ya cubrimos el puesto»** no es un motivo de tarjeta. Al marcar Contratar en
-todas las vacantes, o al cerrar el aviso con su resultado, el negocio tiene un
-toque: «Avisar a los 68 que ya cubrimos el puesto». Si lo intenta con la opción
-todavía abierta, el sistema le pide cerrarla.
+**«Ya cubrimos el puesto»** no es un motivo de tarjeta. Al marcar Contratar a
+todas las personas que busca el aviso, o al cerrar el aviso con su resultado,
+el negocio tiene un toque: «Avisar a los 68 que ya cubrimos el puesto». Si lo
+intenta con la opción todavía abierta, el sistema le pide cerrarla.
 
 **Se vigila cómo se usan.** Si un negocio usa un mismo motivo en más del 90 %
 de sus descartes, la lista no le alcanza o lo usa de relleno. Si lo usa siempre
@@ -346,8 +353,8 @@ acepta y la invitación llega de verdad.
 2. **La invitación es automática:** cuando el negocio publica el mismo oficio
    en el mismo local, el sistema invita a toda su reserva vigente. Postular
    desde una invitación no gasta cupo.
-3. **Tiene tope:** `maximo_reserva_por_aviso` (3 veces las vacantes) y
-   `maximo_reserva_total` (30).
+3. **Tiene tope:** `maximo_reserva_por_aviso` (3 veces las personas que
+   busca el aviso) y `maximo_reserva_total` (30).
 4. **Mientras la persona está en la reserva**, el negocio ve solo el nombre, el
    oficio y la fecha, no la copia. Al invitarla, ella vuelve a enviar su perfil
    al día. La reserva no es un banco de CV.
@@ -458,9 +465,13 @@ cita (un dato).
 1. **La primera vez**, un aviso que le explica el costo para el negocio. Ninguna
    consecuencia se aplica sin que la persona haya visto o escuchado antes la
    regla, y eso queda anotado.
-2. **La segunda en `ventana_plantones` (90 días)**, se ve en su señal: «Fue a 3
-   de 4».
-3. **La tercera**, una persona del equipo revisa el caso y puede quitarle
+2. **La segunda en `reincidencia` (12 meses)**, se ve en su señal: «Fue a {x}
+   de sus últimas {n} entrevistas». Se miran las últimas 10 citas de la persona
+   (30 del negocio, en el espejo), con un tope de 24 meses, lo que llegue
+   primero; con menos de 3 (5 el negocio) dice «Todavía tiene pocas entrevistas
+   en Talento». Cada cita cumplida reemplaza a la más vieja (6-dic-2026,
+   `talento-su-proximo-paso.md`).
+3. **La tercera**, una persona de Coddvisor revisa el caso y puede quitarle
    `cupos_que_se_pierden` (2) por `dias_sin_cupos` (30). Quitar cupos nunca es
    automático: es la decisión que la Ley 29733 (art. 23) pide revisar.
 
@@ -468,8 +479,8 @@ Cancelar tarde, fuera de sus emergencias, pesa la mitad de no ir
 (`peso_cancelar_tarde`).
 
 **La disputa.** La persona tiene `horas_para_disputar` (48). Un plantón
-disputado no cuenta para nadie mientras no lo revise una persona del equipo. Si
-solo marcó la persona, cuenta como «el negocio no la recibió». Un negocio al
+disputado no cuenta para nadie mientras no lo revise una persona de Coddvisor. Si
+solo marcó la persona, cuenta como «el negocio no le recibió». Un negocio al
 que le ganan 3 disputas en 90 días pierde por 6 meses la marca de plantón. La
 regla se publica en la página del método.
 
@@ -697,8 +708,10 @@ conocidos que responden «sí» a todo, a veces con un RUC 10 recién sacado.
 2. **La vinculación** se define con lo que sí se guarda: el mismo celular, la
    misma cuenta de Google, la misma dirección del local o el mismo domicilio
    fiscal, y las personas que confirman a los dos.
-3. **Los integrantes del negocio** no pueden postular a sus avisos ni confirmar
-   sus contrataciones.
+3. **Por rol:** quien revisa postulantes de un aviso no puede postular a él ni
+   confirmar sus contrataciones. Se escribe por rol porque «integrante» es
+   toda persona del equipo, tenga cuenta o no (cambio del 6-dic-2026, en
+   [talento-su-proximo-paso.md](talento-su-proximo-paso.md)).
 4. **La detección mira grupos cerrados**, no solo pares (A confirma a B, B a C,
    C a A).
 5. **El tablero de integridad** del equipo: cada marca es una regla guardada
@@ -807,7 +820,7 @@ muchos hogares un mismo celular lo usan la madre y dos hijos:
 
 1. Un número confirma hasta `cuentas_por_celular` (3) cuentas.
 2. Las sanciones siguen en cada cuenta. Solo pasan de una a otra del mismo
-   número si una persona del equipo ve que la nueva nació después de la sanción
+   número si una persona de Coddvisor ve que la nueva nació después de la sanción
    y repite el perfil.
 3. Al confirmar, la persona lee: «Este número ya lo usa otra cuenta. Si es de su
    familia, siga sin problema».
@@ -975,7 +988,7 @@ las de hoy y se ajustan midiendo.
 | `meses_descarte_anticipado` / `descartes_anticipados_al_ano` | 12 / 5 |
 | `dias_para_decidir_tras_me_interesa` | 5, con aviso el día 4 |
 | `dias_lista_de_reserva` | 180 |
-| `maximo_reserva_por_aviso` / `maximo_reserva_total` | 3 veces las vacantes / 30 |
+| `maximo_reserva_por_aviso` / `maximo_reserva_total` | 3 veces las personas que busca el aviso / 30 |
 | `proporcion_maxima_reserva` | Un dato, para el sello |
 | `meses_mi_gente` | 12 |
 | `dias_ventana_deuda_respuesta` / `cierres_sin_respuesta_que_impiden_publicar` | 30 / un dato |
@@ -984,7 +997,7 @@ las de hoy y se ajustan midiendo.
 | `horas_para_cancelar_sin_costo` | 24, o la mitad del tiempo hasta la cita |
 | `emergencias_sin_costo` | 2 al año |
 | `peso_cancelar_tarde` | La mitad de un plantón |
-| `ventana_plantones` / `cupos_que_se_pierden` / `dias_sin_cupos` | 90 días / 2 / 30 |
+| `reincidencia` / `cupos_que_se_pierden` / `dias_sin_cupos` | 12 meses (antes `ventana_plantones`, 90 días; cambió el 6-dic-2026) / 2 / 30 |
 | `horas_para_disputar` | 48 |
 | `horas_max_prueba_practica` | 2 |
 | `meses_para_volver_a_comprometerse` | 6 |
@@ -1056,7 +1069,7 @@ Se suman a las preguntas de «Lo que falta antes de construir», punto 2, en
 6. **La prueba que trae la persona.** Usar la boleta o la constancia que la
    persona elige mostrar, en lugar de la planilla del ERP: ¿basta su
    consentimiento? ¿Qué se guarda y por cuánto?
-7. **Quitar cupos.** Que pase siempre por una persona del equipo cumpla la Ley
+7. **Quitar cupos.** Que pase siempre por una persona de Coddvisor cumpla la Ley
    29733, art. 23.
 8. **«Para usted» y el orden por respuesta.** Que reglas fijas y explicables que
    ordenan avisos no sean un sistema de IA de riesgo alto (DS 115-2025-PCM, arts.
