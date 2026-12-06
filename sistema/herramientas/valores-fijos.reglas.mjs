@@ -18,6 +18,11 @@ export const IGNORADOS = [
   /(^|\/)herramientas\/valores-fijos\.reglas\.mjs$/,
 ];
 
+// El comienzo de una declaración que mueve algo: una transición o una animación
+// (`transition:`, `animationDuration =`) o una propiedad propia (`--rapido:`), que fuera de
+// las medidas no puede guardar un tiempo ni una curva.
+const DECLARACION_DE_MOVIMIENTO = String.raw`(?:\b(?:transition|animation)[\w-]*['"]?\s*[:=]|(?:^|[\s;{'"\`])--[\w-]+['"\`]?\s*:)\s*`;
+
 export const reglas = [
   {
     id: 'VF-01',
@@ -62,5 +67,23 @@ export const reglas = [
     patrones: [
       /['"`]\s*(S\/\.?|US\$)\s*(['"`]|\$\{)/,
     ],
+  },
+  {
+    id: 'VF-06',
+    titulo: 'Tiempo o curva de un movimiento escrito a mano',
+    donde: 'Medida de movimiento de sistema/diseno/medidas.css (var(--duracion-presion), var(--curva-salida)...).',
+    exentos: [/(^|\/)medidas\.css$/, /(^|\/)tokens\//],
+    patrones: [
+      // Un tiempo («90ms», «.5s») en una transición, una animación o una propiedad propia
+      // (`--rapido: 150ms`), en una hoja, un estilo o un programa. Puede ir pegado a los dos puntos.
+      new RegExp(String.raw`${DECLARACION_DE_MOVIMIENTO}(?:[^;{}]*?[\s,'"\`(])?-?(\d+\.?\d*|\.\d+)m?s\b`, 'i'),
+      // Una curva por su nombre («ease-out», «linear») en el mismo lugar.
+      new RegExp(String.raw`${DECLARACION_DE_MOVIMIENTO}(?:[^;{}]*?[\s,'"\`])?(ease(-in|-out|-in-out)?|linear|step-start|step-end)($|[\s,;'"\`])`, 'i'),
+      // Una curva dibujada a mano: cubic-bezier( en cualquier lugar; steps( o linear( solo como en CSS,
+      // con un número primero y sin un punto delante, para no confundirlas con una función de programa.
+      /\bcubic-bezier\(|(?<![.\w-])(steps|linear)\(\s*-?\.?\d/i,
+    ],
+    // Una línea que abre una de esas declaraciones y no la cierra: se une con las que siguen.
+    abreDeclaracion: new RegExp(String.raw`${DECLARACION_DE_MOVIMIENTO}[^;{}"'\`]*$`, 'i'),
   },
 ];

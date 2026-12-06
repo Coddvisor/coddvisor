@@ -116,6 +116,7 @@ p { margin: 0; }
 
 /* Botones y enlaces que se tocan */
 .boton {
+  position: relative;
   min-height: var(--toque);
   border-radius: var(--radio-pildora);
   border: 0;
@@ -128,7 +129,8 @@ p { margin: 0; }
   justify-content: center;
   text-decoration: none;
 }
-/* El ámbar de la marca, con su borde tostado abajo, como el botón del sitio */
+/* El ámbar de la marca, con su borde tostado abajo, como el botón del sitio.
+   Al presionarlo se hunde: ver «El movimiento», al final. */
 .boton-principal { background: var(--boton); color: var(--boton-texto); box-shadow: inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado); }
 .boton-secundario { background: var(--boton-2); color: var(--boton-2-texto); }
 .boton-linea { background: transparent; color: var(--enlace); border: var(--linea) solid var(--borde-fuerte); }
@@ -377,4 +379,24 @@ p.texto { line-height: var(--interlineado-lectura); max-width: var(--ancho-de-la
   .publicacion h1 { font-size: var(--tamano-titulo); }
   .indice { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--ancho-del-lado), 1fr)); }
   .pie { padding: var(--espacio-5); }
+}
+
+/* El movimiento (EX-17, EX-20), como en la oficina: solo responde al toque, con
+   las medidas de medidas.css, y todo lo que se desplaza vive en este bloque. */
+@media (prefers-reduced-motion: no-preference) {
+  .boton { transition: transform var(--duracion-presion) var(--curva-salida); }
+  /* Un botón apagado no se presiona: Chrome le marca :active igual, y parecería
+     que aceptó el toque. */
+  .boton:not([disabled]):active { transform: translateY(var(--presion-baja)) scale(var(--presion-escala)); }
+  /* El principal se hunde lo que mide su borde tostado, y el borde desaparece. */
+  .boton-principal:not([disabled]):active { transform: translateY(var(--filete)); box-shadow: none; }
+  /* Al bajar o achicarse, el botón deja libre parte de donde estaba: este relleno
+     invisible lo cubre, para que un clic que empezó en su borde siga siendo del
+     botón. Va con top, right, bottom y left porque «inset» no existe en Chrome 80. */
+  .boton:not([disabled]):active::after { content: ""; position: absolute; top: calc(-1 * var(--espacio-3)); right: calc(-1 * var(--espacio-3)); bottom: calc(-1 * var(--espacio-3)); left: calc(-1 * var(--espacio-3)); }
+}
+
+/* Con «reducir movimiento», el principal presionado no se mueve: toma un tono más hondo. */
+@media (prefers-reduced-motion: reduce) {
+  .boton-principal:not([disabled]):active { background: var(--boton-presionado); }
 }

@@ -61,6 +61,7 @@ a, button, input { min-height: var(--toque-minimo); }
 .boton-como-enlace { background: none; border: 0; padding: 0; font: inherit; font-weight: var(--peso-medio); cursor: pointer; }
 
 .boton {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -77,8 +78,9 @@ a, button, input { min-height: var(--toque-minimo); }
 .boton-ancho { width: 100%; }
 .boton[disabled] { cursor: progress; opacity: 0.7; }
 
-/* El único ámbar de cada pantalla (EX-10). */
-.boton-principal { background: var(--boton); color: var(--boton-texto); }
+/* El único ámbar de cada pantalla (EX-10), con su borde tostado abajo: una línea
+   hacia adentro, no una sombra (EX-17). Al presionarlo se hunde: ver «El movimiento». */
+.boton-principal { background: var(--boton); color: var(--boton-texto); box-shadow: inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado); }
 .boton-secundario { background: var(--boton-2); color: var(--boton-2-texto); border-color: var(--boton-2-texto); }
 
 :focus-visible { outline: var(--linea-del-foco) solid var(--enlace); outline-offset: var(--linea-del-foco); }
@@ -112,6 +114,9 @@ a, button, input { min-height: var(--toque-minimo); }
 
 .tarjeta { background: var(--tarjeta); color: var(--tinta); border: var(--linea) solid var(--borde); border-radius: var(--radio); padding: var(--espacio-5) var(--espacio-4); margin-bottom: var(--espacio-4); }
 .tarjeta p:last-child { margin-bottom: 0; }
+/* Una tarjeta, un tema, una cifra (EX-21): toda cifra que muestra una tarjeta
+   lleva la clase cifra, y la prueba de EX-21 la cuenta. */
+.cifra { font-family: var(--letra-cifras); font-variant-numeric: tabular-nums; }
 
 .negocios { list-style: none; margin: 0 0 var(--espacio-4); padding: 0; display: grid; gap: var(--espacio-3); }
 .negocio {
@@ -200,4 +205,25 @@ a.negocio[href]:hover { border-color: var(--enlace); }
 
 @media (min-width: 40rem) {
   .marco { padding-top: var(--espacio-7); }
+}
+
+/* El movimiento (EX-17, EX-20): solo responde al toque, con las medidas de
+   medidas.css. Todo lo que se desplaza vive en este bloque, así que con
+   «reducir movimiento» nada sube, baja ni se encoge. */
+@media (prefers-reduced-motion: no-preference) {
+  .boton { transition: transform var(--duracion-presion) var(--curva-salida); }
+  /* Un botón apagado no se presiona: Chrome le marca :active igual, y parecería
+     que aceptó el toque. */
+  .boton:not([disabled]):active { transform: translateY(var(--presion-baja)) scale(var(--presion-escala)); }
+  /* El principal se hunde lo que mide su borde tostado, y el borde desaparece. */
+  .boton-principal:not([disabled]):active { transform: translateY(var(--filete)); box-shadow: none; }
+  /* Al bajar o achicarse, el botón deja libre parte de donde estaba: este relleno
+     invisible lo cubre, para que un clic que empezó en su borde siga siendo del
+     botón. Va con top, right, bottom y left porque «inset» no existe en Chrome 80. */
+  .boton:not([disabled]):active::after { content: ""; position: absolute; top: calc(-1 * var(--espacio-3)); right: calc(-1 * var(--espacio-3)); bottom: calc(-1 * var(--espacio-3)); left: calc(-1 * var(--espacio-3)); }
+}
+
+/* Con «reducir movimiento», el principal presionado no se mueve: toma un tono más hondo. */
+@media (prefers-reduced-motion: reduce) {
+  .boton-principal:not([disabled]):active { background: var(--boton-presionado); }
 }

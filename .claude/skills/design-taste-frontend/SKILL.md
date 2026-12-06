@@ -113,6 +113,14 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 
 - Relleno `--tarjeta`, borde de 1 px en `--borde`, radio grande y 24 px de
   relleno. Sin sombra en reposo.
+- **Una tarjeta, un tema, una cifra (EX-21).** Si pide dos cifras, son dos
+  tarjetas. Una meta se dice primero con texto y después con su barra.
+- **Cómo se revisa EX-21.** En el monorepo todavía no hay prueba de EX-21:
+  cuando el catálogo tenga su pieza de cifra, la prueba contará esa pieza en
+  cada tarjeta. Hasta entonces, el revisor cuenta a ojo las cifras de cada
+  tarjeta. En `sistema/`, la oficina marca cada cifra con `class="cifra"` y su
+  prueba cuenta esa clase; no es una convención del monorepo, donde la app no
+  tiene `class`.
 - **Solo la tarjeta que lleva a otro lugar se mueve.** Con puntero: sube 2 px,
   su borde se oscurece un paso y aparece una sombra suave. Una tarjeta sin
   enlace no se mueve.
@@ -162,15 +170,22 @@ Nada se mueve porque la pantalla se desplazó.
 | Presionar | 90 ms |
 | Abrir un menú o un panel | 200 ms |
 | Cerrarlo | 120 ms |
-| La marca de la pestaña | 240 ms |
+| La marca de la pestaña | 200 ms (`duration-panel-open`) |
 
-Una curva de salida suave para todo, y una de ida y vuelta solo para lo que
-viaja. Ninguna rebota ni se pasa de su sitio.
+Una sola curva para todo (EX-17): `ease-ui`, `cubic-bezier(0.2, 0.8, 0.2, 1)`,
+que en `sistema/` se llama `--curva-salida`. Arranca rápido y se asienta;
+ninguna rebota ni se pasa de su sitio. Nada pasa de 200 ms. (Cambio del
+6-dic-2026: antes la marca de la pestaña tardaba 240 ms y había tres curvas,
+una de ellas de ida y vuelta para lo que viaja. EX-17 lo cambió.)
 
 **Las piezas que se mueven:**
 
 1. **La respuesta al presionar.** Con puntero, el botón sube 1 px al pasar. Al
    presionar baja 1 px y se encoge a 0.985. En el teléfono, solo la presión.
+   El principal es la excepción: se hunde lo que mide su borde tostado y el
+   borde desaparece, y un relleno invisible cubre el lugar que dejó arriba para
+   que el toque no se pierda. Con «reducir movimiento» no se mueve: toma un
+   tono más hondo (`--boton-presionado`). (Cambio del 6-dic-2026.)
 2. **La casilla que dibuja su visto.** Al marcarla, el visto aparece mientras
    crece de 70 % a su tamaño. El relleno pasa a `--enlace`; el visto, a
    `--tarjeta`.

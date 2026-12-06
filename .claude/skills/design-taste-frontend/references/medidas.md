@@ -143,6 +143,22 @@ repositorio no cambie esa prueba. En la web, todo control usa `control-height`.
 
 ## Movimiento
 
+En `sistema/` estas medidas ya existen, con nombre en español, en
+`sistema/diseno/medidas.css` (cambio del 6-dic-2026): `--duracion-presion`
+(`duration-press`), `--duracion-puntero` (`duration-hover-in`),
+`--duracion-puntero-sale` (`duration-hover-out`), `--duracion-panel`
+(`duration-panel-open`), `--duracion-cierre` (`duration-panel-close`),
+`--curva-salida` (`ease-ui`), `--presion-baja` y `--presion-escala`
+(`press-offset` y `press-scale`). El botón principal se hunde su `--filete`
+en lugar del `press-offset`. La guardia VF-06 frena un tiempo o una curva
+escritos a mano, en `sistema/` y en el monorepo.
+
+EX-17 pide pocos tiempos, una sola curva y nada de más de 200 ms. La ganadora
+usaba 240 ms para la marca de la pestaña y tres curvas (`ease-ui`,
+`ease-travel` y `ease-enter`); EX-17 lo cambió el 6-dic-2026. La tabla deja
+las dos curvas descartadas para que nadie las vuelva a proponer sin cambiar
+antes la regla.
+
 | Nombre propuesto | Valor | Uso | Fuente |
 |---|---|---|---|
 | `duration-hover-in` | 150 ms | entra el puntero | G base `--m-in`; K `motion.css` |
@@ -151,12 +167,12 @@ repositorio no cambie esa prueba. En la web, todo control usa `control-height`.
 | `duration-card-lift` | 180 ms al subir; 120 al bajar | la tarjeta con enlace | G base `.card:hover`; K ídem |
 | `duration-panel-open` | 200 ms | abrir un menú o un panel | G base `--m-panel`; K ídem |
 | `duration-panel-close` | 120 ms | cerrarlo | K `motion.css` `--m-close`. La ganadora cerró en 200 |
-| `duration-slide` | 240 ms | la marca de la pestaña | G base `--m-slide`; K ídem |
+| `duration-slide` | 200 ms | la marca de la pestaña | G base `--m-slide`; K ídem. La ganadora usaba 240 ms; EX-17 la bajó a 200 (cambio del 6-dic-2026). Puede unirse con `duration-panel-open` |
 | `duration-tick` | 160 ms el tamaño; 100 ms la opacidad | el visto de la casilla | G base `.m-check::before`; K ídem |
 | `duration-ui` | 180 ms | color de pestañas y cambios sueltos | G base `--dur`; K `system.css` |
-| `ease-ui` | `cubic-bezier(.2, .8, .2, 1)` | todo paso de la interfaz | G base `--ease`; K `system.css` |
-| `ease-travel` | `cubic-bezier(.65, 0, .35, 1)` | solo lo que viaja: la marca de la pestaña | G base `--m-ease-io`; K `motion.css` |
-| `ease-enter` | `cubic-bezier(.22, 1, .36, 1)` | algo que entra y se asienta | K `motion.css`. La ganadora no lo usó |
+| `ease-ui` | `cubic-bezier(.2, .8, .2, 1)` | la única curva: todo paso de la interfaz, también lo que viaja (EX-17). En `sistema/`, `--curva-salida` | G base `--ease`; K `system.css` |
+| `ease-travel` | `cubic-bezier(.65, 0, .35, 1)` | Descartada por EX-17 (6-dic-2026): la marca de la pestaña usa `ease-ui` | G base `--m-ease-io`; K `motion.css` |
+| `ease-enter` | `cubic-bezier(.22, 1, .36, 1)` | Descartada por EX-17 (6-dic-2026): lo que entra usa `ease-ui` | K `motion.css`. La ganadora no lo usó |
 | `button-hover-lift` | -1 px | el botón al pasar el puntero | G base `.btn:hover`; K `motion.css` |
 | `press-offset` y `press-scale` | 1 px abajo y 0.985 | botón y acción grande al presionar; en el teléfono, solo la escala | G base `.btn:active`, G inicio `.act:active`, G móvil `.tile:active` |
 | `panel-drop` | 4 px | el menú de fila baja hasta su lugar | G ventas `.menu`. El kit usa 6 en el menú del sitio y 8 en la hoja del teléfono (K `motion.css`) |
@@ -164,8 +180,9 @@ repositorio no cambie esa prueba. En la web, todo control usa `control-height`.
 | `tab-indicator` | toma el tamaño nuevo al instante, parte escalado al de la pestaña anterior y se asienta a escala 1 | la marca de la pestaña | G ventas, función `tabs()`; K `assets/motion/motion.js` |
 
 **Con «reducir movimiento»** (G base y G ventas; K `motion.css`): ninguna
-transformación; la presión del principal se ve como el botón al 74 % mezclado
-con el fondo; el visto aparece a su tamaño y solo cambia la opacidad; la marca
+transformación; la presión del principal se ve como un tono más hondo del
+botón (en `sistema/`, `--boton-presionado`, que pasa 4.5 a 1 con su texto; la
+mezcla al 74 % con el fondo aclaraba el botón en el modo claro); el visto aparece a su tamaño y solo cambia la opacidad; la marca
 de la pestaña y el menú, sin transición.
 
 ## Mezclas que se vuelven tokens
@@ -177,7 +194,7 @@ comprueban con el resto de la paleta. En el teléfono no se calcula ninguna.
 | Nombre propuesto | Mezcla | Fuente |
 |---|---|---|
 | `primary-hover` | `--boton` al 84 % con `--fondo` | G base `.btn--primary:hover`; K `motion.css` |
-| `primary-pressed-reduced` | `--boton` al 74 % con `--fondo` | G base, movimiento reducido |
+| `primary-pressed-reduced` | un tono más hondo del botón: en `sistema/`, `--ambar-hondo` (#E87A12, 5.9 a 1 con el cobalto). La ganadora mezclaba `--boton` al 74 % con `--fondo` | G base, movimiento reducido |
 | `secondary-hover` | `--boton-2-texto` al 6 % sobre `--boton-2` | G base, botón tonal |
 | `field-hover-border` | la tinta al 48 % | G base `.field:hover` |
 | `check-border` | la tinta al 48 % sobre el fondo (3.5 a 1 en claro) | G base `.m-check`; K `motion.css` lo fija para llegar a 3 a 1 |

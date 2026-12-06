@@ -1,0 +1,83 @@
+// VF-06: el tiempo o la curva de un movimiento escritos a mano en el código.
+// Atrapa cuatro formas:
+// 1. Un texto: una clase de Tailwind con su número o con un valor a medida
+//    («duration-150», «duration-[150ms]», «ease-out», «ease-[cubic-bezier(...)]»,
+//    «animate-[spin_2s_linear_infinite]», «[transition:opacity_150ms]»), una curva
+//    («cubic-bezier(», «steps(», «linear(») o un estilo con su tiempo
+//    («transition: opacity 150ms»). Un valor a medida que empieza con «var(» usa
+//    la medida y pasa: «duration-[var(--duration-press)]».
+// 2. Una propiedad o una asignación de estilo con su tiempo, también justo
+//    después de la comilla: «transitionDuration: "150ms"»,
+//    «el.style.transition = "opacity 150ms"». Solo las claves «transition» y
+//    «animation», solas o con «Duration» o «Delay» detrás («animationDelay»):
+//    un plazo como «transitionTimeout: "30s"» no es un movimiento y pasa.
+// 3. La clave «duration» o «delay» con un número dentro de:
+//    - una llamada de movimiento («withTiming(1, { duration: 200 })»,
+//      «Animated.timing(v, { delay: 50 })»,
+//      «LayoutAnimation.configureNext({ duration: 300 })»);
+//    - un atributo de movimiento de una pantalla («transition={{ duration: 0.3 }}»,
+//      «whileInView», «variants» y los demás «while...» de movimiento);
+//    - una clave «transition» («{ visible: { transition: { duration: 0.3 } } }»);
+//    - una configuración de movimiento guardada aparte: la que declara su tipo
+//      («const config: WithTimingConfig = { duration: 300 }») o la que lleva al
+//      lado una clave de movimiento, como «easing», «damping» o «stiffness»
+//      («const config = { duration: 500, easing: ... }»).
+//    Fuera de ellos es otra cosa (una cola, un reintento) y pasa.
+// 4. Una llamada del teléfono con su tiempo o su curva: «FadeIn.duration(300)
+//    .delay(100)» (un solo aviso por cadena, con paréntesis anidados hasta
+//    cuatro niveles), «withDelay(100, ...)», «Easing.bezier(...)» y
+//    «Easing.steps(...)». La cadena con «.duration(n)» o «.delay(n)» avisa solo
+//    si empieza en un constructor de animación: «Animated», «Keyframe»,
+//    «Layout» o un nombre con «In», «Out» o «Transition» («FadeIn»,
+//    «SlideInLeft», «ZoomOut», «LinearTransition»). La de una cola o un
+//    reintento propios («Cola.nombre("x").delay(5000)») pasa. Solo se calla la
+//    llamada que es el objeto del eslabón siguiente de su cadena; la que va
+//    dentro de un callback de una cadena («Gesture.Pan().onBegin(() => ...)
+//    .onEnd(...)», «.then(...).catch(...)») avisa.
+// Una función propia que se llama steps o linear no es una curva y pasa.
+// Las unidades se leen sin mirar mayúsculas («1.5S»). Los tiempos y las curvas
+// se definen solo en paquetes/tokens. Las pruebas no se revisan. Detalle:
+// arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression(),
+    JsxString()
+  } as $aviso where {
+    $aviso <: r"(?si).*(?:\banimate-\[[^v\]]|\b(?:duration|delay)-(?:\d|\[[^v\]])|\bease-(?:\[[^v\]]|in\b|out\b|in-out\b|linear\b)|cubic-bezier\(|\bsteps\(|\blinear\(|\b(?:transition|animation)[a-z-]*\s*:[^;]*?(?:\b|_)\d*\.?\d+m?s\b).*"
+  },
+  or {
+    JsAssignmentExpression(),
+    JsPropertyObjectMember()
+  } as $aviso where {
+    $aviso <: r"(?si)\s*[^=:]*?\b(?:transition|animation)(?:Duration|Delay)?['\x22]?\s*[:=]\s*['`\x22](?:[^'`\x22]*?[\s,])?\d*\.?\d+m?s\b.*"
+  },
+  JsPropertyObjectMember() as $aviso where {
+    $aviso <: r"(?s)\s*['\x22]?(?:duration|delay)['\x22]?\s*:\s*\d.*",
+    $aviso <: or {
+      within JsCallExpression(callee=r"(?s)\s*(?:.*\.\s*)?(?:with(?:Timing|Spring|Decay|Delay|Repeat|Sequence)|timing|spring|decay|animate|configureNext)\s*"),
+      within JsxAttribute(name=r"\s*(?:transition|animate|exit|initial|variants|whileHover|whileTap|whileFocus|whileDrag|whileInView)\s*"),
+      within JsPropertyObjectMember(name=r"\s*['\x22]?transition['\x22]?\s*"),
+      within JsVariableDeclarator() as $declarada where {
+        $declarada <: r"(?s)\s*[\w$]+\s*:\s*(?:With(?:Timing|Spring|Decay)Config|Transition)\b.*"
+      },
+      within JsObjectExpression(members=some JsPropertyObjectMember(name=r"\s*['\x22]?(?:easing|ease|dampingRatio|damping|stiffness|reduceMotion|useNativeDriver|toValue)['\x22]?\s*")) as $objeto where {
+        $objeto <: JsObjectExpression(members=some $aviso)
+      }
+    }
+  },
+  JsCallExpression() as $aviso where {
+    not $aviso <: within JsStaticMemberExpression(object=$aviso),
+    $aviso <: or {
+      r"(?s)\s*(?:Animated|Keyframe|Layout|[A-Z][\w$]*(?:In|Out|Transition)[\w$]*)(?:\s*\.\s*[\w$]+\s*\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\))*\s*\.\s*(?:duration|delay)\s*\(\s*\d[^()]*\)(?:\s*\.\s*[\w$]+\s*\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\))*\s*",
+      r"(?s)\s*withDelay\s*\(\s*\d.*",
+      r"(?s)\s*Easing\s*\.\s*(?:bezier|steps)\s*\(.*"
+    }
+  }
+} where {
+  not $filename <: r".*[/\\]paquetes[/\\]tokens[/\\].*",
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  register_diagnostic(span=$aviso, message="VF-06: el tiempo o la curva de un movimiento escritos a mano. Use su medida, que sale de paquetes/tokens: en Tailwind, duration-(--duration-press) y ease-(--ease-ui); en un estilo, var(--duration-press). Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-06: motivo", severity="error")
+}

@@ -13,14 +13,22 @@ Logos, colores y guía de identidad de Coddvisor.
 | Letras (Space Grotesk y Space Mono), con su licencia | `fuentes/` |
 | Guía de marca y sistema de diseño: cómo habla, cómo se dibuja y cómo se ven las pantallas | `identidad-de-marca.html` |
 
-Para ver la guía, descarga esta carpeta y abre `identidad-de-marca.html` en el navegador.
+Para ver la guía, descargue esta carpeta y abra `identidad-de-marca.html` en el navegador.
 
-**Esta carpeta es una copia.** La marca se mantiene en otro lugar y se copia aquí cuando cambia:
-no la corrijas a mano, porque el siguiente cambio pisaría la corrección.
+**La marca se mantiene aquí** desde el 2-dic-2026, cuando el sitio pasó a su propio
+repositorio (`arquitectura/propuestas/sitio-en-su-repositorio.md`). Se corrige en esta
+carpeta, con su solicitud de revisión como cualquier otro cambio:
 
-**Las letras mandan desde aquí** (desde el 2-dic-2026, cuando el sitio pasó a su propio
-repositorio). El sistema (`sistema/diseno/fuentes/`) y el sitio (`public/fuentes/` de
-`Coddvisor/web`) llevan copias fieles; una prueba del sistema compara la suya byte por byte.
+- **Los colores** viven en `colores.css`. El sistema y la guía los leen de ahí; el sitio
+  (`Coddvisor/web`) lleva una copia.
+- **Las letras** mandan desde `fuentes/`. El sistema (`sistema/diseno/fuentes/`) y el sitio
+  (`public/fuentes/` de `Coddvisor/web`) llevan copias fieles; una prueba del sistema compara
+  la suya byte por byte.
+- **La guía** (`identidad-de-marca.html`) se corrige aquí. Repite los tiempos, la curva y el
+  filete de `sistema/diseno/medidas.css` para abrirse sola. Una prueba del sistema
+  (`sistema/aplicaciones/oficina/pruebas/paginas.test.ts`) exige que la guía y `medidas.css`
+  tengan los mismos nombres y valores, y que su tabla de tiempos no pase de 200 ms: si
+  cambian allá, la prueba falla hasta que se cambien también en la guía.
 
 Tres reglas de uso:
 

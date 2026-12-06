@@ -2,7 +2,7 @@
 // en GritQL (herramientas/valores-fijos/*.grit). Corren en «biome ci», dentro de
 // «pnpm verificar», y en el gancho de formato de cada edición. Las reglas y su
 // porqué están en arquitectura/bases/03-nada-fijo-en-el-codigo.md, con el mismo
-// código (VF-01 a VF-05). Cumplen RNF-CFG-01: la verificación busca valores
+// código (VF-01 a VF-06). Cumplen RNF-CFG-01: la verificación busca valores
 // fijos en el código y frena el cambio que tenga uno. Frenar quiere decir que
 // cada aviso es un error, porque «biome ci» deja pasar las advertencias.
 //
@@ -81,6 +81,155 @@ const ATRAPA: Record<string, readonly Caso[]> = {
     ],
     ["el símbolo del dólar", 'const precio = "US$" + total;'],
   ],
+  "VF-06": [
+    [
+      "un tiempo de transición en una hoja de estilos",
+      ".boton {\n  transition: transform 90ms;\n}",
+      "ventas/boton.css",
+    ],
+    [
+      "un tiempo de animación en segundos",
+      ".panel {\n  animation: entra 0.5s;\n}",
+      "ventas/panel.css",
+    ],
+    [
+      "una curva escrita a mano",
+      ".panel {\n  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);\n}",
+      "ventas/panel.css",
+    ],
+    [
+      "una curva por su nombre",
+      ".boton {\n  transition: opacity var(--duration-press) ease-out;\n}",
+      "ventas/boton.css",
+    ],
+    [
+      "un tiempo en una clase de Tailwind",
+      'export const A = () => <div className="transition duration-150" />;',
+      "ventas/boton.tsx",
+    ],
+    [
+      "un tiempo y una curva a medida en Tailwind",
+      'export const A = () => <div className="duration-[150ms] ease-[cubic-bezier(.2,.8,.2,1)]" />;',
+      "ventas/boton.tsx",
+    ],
+    ["un tiempo de transición desde un programa", 'boton.style.transition = "opacity 150ms";'],
+    [
+      "la duración de una animación en el teléfono",
+      'import { withTiming } from "react-native-reanimated";\nexport const v = withTiming(1, { duration: 200 });',
+    ],
+    [
+      "la duración de una animación llamada con punto",
+      "Animated.timing(v, { duration: 300 }).start();",
+    ],
+    [
+      "un tiempo justo después de la comilla en el estilo de una pantalla",
+      'export const A = () => <div style={{ transitionDuration: "150ms" }} />;',
+      "ventas/boton.tsx",
+    ],
+    ["un tiempo justo después de la comilla, asignado", 'el.style.transitionDuration = "150ms";'],
+    [
+      "un retraso justo después de la comilla",
+      'export const estilo = { animationDelay: "200ms" };',
+    ],
+    ["una unidad de tiempo en mayúscula", 'export const estilo = { transition: "opacity 1.5S" };'],
+    [
+      "una animación de entrada con tiempo y retraso, con un solo aviso",
+      "export const A = () => <View entering={FadeIn.duration(300).delay(100)} />;",
+      "ventas/panel.tsx",
+    ],
+    [
+      "un retraso del teléfono escrito como argumento",
+      "export const v = withDelay(100, withTiming(1, { duration: tokens.press }));",
+    ],
+    [
+      "una curva del teléfono dibujada a mano",
+      "export const curva = Easing.bezier(0.2, 0.8, 0.2, 1);",
+    ],
+    ["una curva del teléfono por pasos", "export const curva = Easing.steps(4);"],
+    [
+      "una animación a medida en Tailwind",
+      'export const A = () => <div className="animate-[spin_2s_linear_infinite]" />;',
+      "ventas/boton.tsx",
+    ],
+    [
+      "una transición a medida en Tailwind",
+      'export const A = () => <div className="[transition:opacity_150ms]" />;',
+      "ventas/boton.tsx",
+    ],
+    [
+      "un tiempo guardado en una propiedad propia",
+      ".panel {\n  --duration-slow: 400ms;\n}",
+      "ventas/panel.css",
+    ],
+    [
+      "una curva guardada en una propiedad propia",
+      ":root {\n  --curva: ease-out;\n}",
+      "ventas/panel.css",
+    ],
+    [
+      "un tiempo corto guardado en una propiedad propia",
+      ".panel {\n  --t: .2s;\n}",
+      "ventas/panel.css",
+    ],
+    [
+      "un retraso del teléfono dentro de un gesto encadenado",
+      "export const pan = Gesture.Pan()\n  .onBegin(() => { x.value = withDelay(100, withSpring(0)); })\n  .onEnd(() => { x.value = 0; });",
+    ],
+    [
+      "una curva del teléfono dentro de un gesto encadenado",
+      "export const pan = Gesture.Pan()\n  .onBegin(() => { x.value = withTiming(0, { easing: Easing.bezier(0.2, 0.8, 0.2, 1) }); })\n  .onEnd(() => { x.value = 0; });",
+    ],
+    [
+      "un retraso del teléfono dentro de una promesa encadenada",
+      "cargar().then(() => { v.value = withDelay(200, withTiming(1)); }).catch(fallo);",
+    ],
+    [
+      "una animación de entrada dentro de una lista encadenada",
+      "export const A = () => items.map((i) => <View key={i} entering={FadeIn.duration(300)} />).filter(Boolean);",
+      "ventas/panel.tsx",
+    ],
+    [
+      "una animación de entrada con una curva anidada, después del tiempo",
+      "export const A = () => <View entering={FadeIn.duration(300).easing(Easing.out(Easing.poly(4)))} />;",
+      "ventas/panel.tsx",
+    ],
+    [
+      "una animación de entrada con una curva anidada, antes del tiempo",
+      "export const A = () => <View entering={FadeIn.easing(Easing.out(Easing.poly(4))).duration(300)} />;",
+      "ventas/panel.tsx",
+    ],
+    [
+      "una animación de salida con un aviso de fin anidado",
+      "export const A = () => <View exiting={FadeOut.duration(200).withCallback((f) => { if (f) runOnJS(cerrar)(valor(f)); })} />;",
+      "ventas/panel.tsx",
+    ],
+    [
+      "el tiempo del próximo cambio de diseño del teléfono",
+      "LayoutAnimation.configureNext({ duration: 300 });",
+    ],
+    [
+      "el tiempo en un atributo de movimiento de una pantalla",
+      "export const A = () => <Caja animate={{ opacity: 1 }} transition={{ duration: 0.3 }} />;",
+      "ventas/panel.tsx",
+    ],
+    [
+      "el tiempo en la configuración de una animación del teléfono, guardada aparte",
+      "const config = {\n  duration: 500,\n  easing: Easing.inOut(Easing.ease),\n};\nexport const ancho = () => withTiming(w.value, config);",
+    ],
+    [
+      "el tiempo en una configuración tipada del teléfono",
+      "const config: WithTimingConfig = { duration: 300 };\nexport const v = withTiming(1, config);",
+    ],
+    [
+      "el tiempo en las variantes de una animación",
+      "export const variantes = { visible: { opacity: 1, transition: { duration: 0.3 } } };",
+    ],
+    [
+      "el retraso en un atributo de movimiento al aparecer en pantalla",
+      "export const A = () => <Caja whileInView={{ opacity: 1, transition: { delay: 0.2 } }} />;",
+      "ventas/panel.tsx",
+    ],
+  ],
 };
 
 const DEJA_PASAR: readonly Caso[] = [
@@ -109,6 +258,90 @@ const DEJA_PASAR: readonly Caso[] = [
     "definir los colores en los tokens",
     ":root {\n  --cobalto: #0b1841;\n}",
     "paquetes/tokens/tema.web.css",
+  ],
+  [
+    "moverse con las medidas de movimiento",
+    ".boton {\n  transition: transform var(--duration-press) var(--ease-ui);\n}",
+    "ventas/boton.css",
+  ],
+  [
+    "moverse con las medidas de movimiento en Tailwind",
+    'export const A = () => <div className="transition-transform duration-press ease-ui" />;',
+    "ventas/boton.tsx",
+  ],
+  [
+    "definir los tiempos y la curva en los tokens",
+    ":root {\n  --duration-press: 90ms;\n  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);\n}",
+    "paquetes/tokens/tema.web.css",
+  ],
+  [
+    "un degradado lineal y una lista de propiedades",
+    ".franja {\n  transition-property: opacity, transform;\n  background: linear-gradient(var(--primary), var(--border));\n}",
+    "ventas/franja.css",
+  ],
+  ["esperar en un programa, que no es un movimiento", "setTimeout(reintentar, 150);"],
+  ["el retraso de un trabajo en cola", 'await queue.add("emitir", datos, { delay: 5000 });'],
+  ["la espera entre reintentos", "export const reintentos = { retries: 3, delay: 1000 };"],
+  ["la vida de una caché", "export const c = { cache: { duration: 3600 } };"],
+  ["un retraso que se pasa a una función propia", "reintentar({ delay: 500 });"],
+  [
+    "un retraso de reintento dentro de un atributo que no es de movimiento",
+    "export const A = () => <Boton onPress={() => reintentar({ delay: 500 })} />;",
+    "ventas/boton.tsx",
+  ],
+  [
+    "un plazo dentro de una promesa encadenada",
+    'cargar().then(() => calendario.duration(5, "minutes")).catch(fallo);',
+  ],
+  ["un plazo que no es un movimiento", 'export const plazo = calendario.duration(5, "minutes");'],
+  [
+    "un retraso de cola junto a otra clave con curva en el objeto de afuera",
+    "export const x = { easing: curva, cola: { delay: 5000 } };",
+  ],
+  [
+    "un retraso en un atributo que no es de movimiento, aunque empiece con while",
+    "export const A = () => <Lista whileLoading={{ delay: 300 }} />;",
+    "ventas/panel.tsx",
+  ],
+  [
+    "el retraso de un constructor de cola encadenado, que no es una animación",
+    'await Cola.nombre("x").delay(5000).enviar(datos);',
+  ],
+  ["el plazo de una máquina de estados", 'export const maquina = { transitionTimeout: "30s" };'],
+  [
+    "una función propia que se llama steps o linear",
+    "export const pasos = steps(lista);\nexport const tramo = linear(0, 1);",
+  ],
+  [
+    "usar la medida en una animación de entrada del teléfono",
+    "export const A = () => <View entering={FadeIn.duration(tiempos.entra)} />;",
+    "ventas/panel.tsx",
+  ],
+  [
+    "usar la medida en una animación del teléfono",
+    "export const v = withTiming(1, { duration: tokens.press });",
+  ],
+  [
+    "usar la medida entre corchetes en Tailwind",
+    'export const A = () => <div className="duration-[var(--duration-press)] ease-[var(--ease-ui)]" />;',
+    "ventas/boton.tsx",
+  ],
+  [
+    "usar la medida entre paréntesis en Tailwind",
+    'export const A = () => <div className="duration-(--duration-press) ease-(--ease-ui)" />;',
+    "ventas/boton.tsx",
+  ],
+  [
+    "las clases de movimiento con nombre en Tailwind",
+    'export const A = () => <div className="animate-spin transition-opacity" />;',
+    "ventas/boton.tsx",
+  ],
+  ["nombrar la propiedad que se mueve", 'export const estilo = { transitionProperty: "opacity" };'],
+  ["quitar la transición en un texto", 'export const estilo = "transition: none";'],
+  [
+    "una propiedad propia que no es un tiempo ni una curva",
+    ".franja {\n  --fondo: linear-gradient(var(--primary), var(--border));\n  --ancho: 12px;\n  --mi-tiempo: var(--duration-press);\n}",
+    "ventas/franja.css",
   ],
   ["un ejemplo dentro de una prueba", "const IGV = 0.18;", "ventas/calculo.test.ts"],
   [

@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Veinte reglas
+## Veintiuna reglas
 
 ### Cómo habla
 
@@ -93,6 +93,15 @@ un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
   columna y una decisión por pantalla. En el escritorio, para el contador o el
   administrador, listas densas con filtros y acciones sobre varias filas.
 
+**EX-21. Una tarjeta, un tema, una cifra.** Cada tarjeta habla de una sola
+cosa y muestra, como mucho, una cifra que se lee de un vistazo. Si una tarjeta
+pide dos cifras, son dos tarjetas: en el celular, una tarjeta con tres números
+obliga a leerla entera para encontrar el que importa. Toda meta o avance se
+dice primero con texto («Paso 2 de 4», «Le faltan S/ 271 para su meta») y
+después con su barra: la barra acompaña, nunca va sola. (Regla nueva del
+6-dic-2026. Lleva el número 21 aunque vive aquí, porque los códigos no se
+renumeran.)
+
 ### Cómo se comporta
 
 **EX-09. Lo frecuente, en tres toques.** Vender, registrar un gasto, anotar un
@@ -130,7 +139,8 @@ quien tiene menos estudios recibe peores respuestas de un asistente.
 
 ### Cómo se ve
 
-**EX-17. Los colores, las letras y los espacios son medidas con nombre.**
+**EX-17. Los colores, las letras, los espacios y los movimientos son medidas
+con nombre.**
 Ningún componente lleva un valor escrito a mano. Hay tres niveles: el valor
 («cobalto»), el papel («botón», «tinta») y el componente. Los colores salen de
 `marca/colores.css`. Cambiar la marca o agregar el modo oscuro es cambiar valores.
@@ -151,6 +161,16 @@ tostado del botón principal, no es una sombra.
 Para resaltar, primero se sube el peso de la letra al mismo tamaño; solo
 después se agranda. Pocos tamaños de letra: en el celular, cada tamaño de más
 empuja algo fuera de la pantalla. (Cambio del 4-dic-2026.)
+
+El movimiento también se mide: pocos tiempos y una sola curva, con nombre
+(presionar, 90 ms; entra el puntero, 150; sale, 120; abrir un panel, 200;
+cerrarlo, 120). Solo se mueve lo que responde a la persona, nada pasa de
+200 ms y solo se mueven la forma, la opacidad y el color: nunca el ancho, el
+alto ni los márgenes. Al presionar un botón, baja apenas; el principal se hunde
+lo que mide su borde tostado y el borde desaparece. Con «reducir movimiento»
+nada sube, baja ni se encoge: el principal presionado toma un tono más hondo.
+(Cambio del 6-dic-2026: antes, la regla no hablaba del movimiento y los
+tiempos vivían solo en la skill de diseño.)
 
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
@@ -203,8 +223,8 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
 
 ## Lo que se revisa solo
 
-- Colores escritos a mano y símbolos de moneda: guardia de valores fijos
-  (VF-03 y VF-05).
+- Colores, tiempos y curvas de movimiento escritos a mano, y símbolos de
+  moneda: guardia de valores fijos (VF-03, VF-06 y VF-05).
 - Desde la primera pantalla (entrar, 26-nov-2026), `npm run verificar` revisa en
   `sistema/aplicaciones/oficina/pruebas/paginas.test.ts`: que las páginas no
   escriban texto fuera del catálogo y que toda clave exista (EX-19), sin punto
@@ -216,6 +236,16 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   comunidad (`sistema/aplicaciones/servicio/comunidad/pruebas/paginas.test.ts`),
   que nada lleve sombra en reposo (EX-17), que los colores de estado solo
   marquen un estado y que todo enlace vaya subrayado (EX-18).
+- Desde el 6-dic-2026, en las mismas dos hojas: que los tiempos sean los de
+  `medidas.css`, ninguno de más de 200 ms y con una sola curva; que solo se
+  muevan la forma, la opacidad y el color; que todo lo que se desplaza viva
+  dentro de `@media (prefers-reduced-motion: no-preference)`; y que el botón
+  principal se hunda lo que mide su filete, o se oscurezca con «reducir
+  movimiento» (EX-17, EX-20).
+- También desde el 6-dic-2026, en las páginas de la oficina: que toda barra de
+  avance la nombre un texto que va antes y que ninguna tarjeta tenga más de un
+  elemento con la clase `cifra` (EX-21). Toda cifra que muestra una tarjeta
+  lleva esa clase; una cifra sin ella no la ve la prueba, la ve el revisor.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.
