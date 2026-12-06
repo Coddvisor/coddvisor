@@ -28,9 +28,25 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
 - **El verificador no confía en `preparar_tabla`.** Mira en el catálogo el
   resultado real de cada tabla: su política, sus permisos, sus candados y sus
   claves entre negocios.
-- **Sin negocio activo no se ve nada.** `nucleo.tenant_actual()` devuelve NULL
-  hasta que llegue el portero del monorepo.
+- **Sin negocio activo no se ve nada.** `nucleo.tenant_actual()`,
+  `nucleo.actor_actual()` y `nucleo.cuenta_actual()` leen un contexto firmado
+  que solo abre el portero (`portero.abrir_negocio` y `portero.abrir_persona`)
+  con la llave del servidor. La base guarda solo el resumen de esa llave. El
+  contexto vale en la transacción que lo firmó: escrito a mano con
+  `set_config`, o copiado de otra transacción, devuelve NULL. El portero revisa
+  la membresía vigente en cada pedido.
+- **La cuenta y el negocio son del núcleo** (ola 5): `control.cuenta` y sus
+  tablas de entrada, que usa Better Auth con su propio rol
+  (`coddvisor_autenticacion`, sin delete), y `nucleo.tenant`, `nucleo.empresa`
+  y `nucleo.establecimiento`. La membresía, los roles y abrir un negocio son de
+  `identidad` (`arquitectura/modulos/identidad.md`).
+- **Un negocio tiene un solo dueño principal**, nunca cero ni dos (RF-NEG-04):
+  un índice único parcial impide dos y un disparador al final de la
+  transacción impide cero.
 - **Nada se borra** en un libro (RNF-INT-02), tampoco como dueño de la base.
+  En las cuentas, las sesiones, las verificaciones, el negocio y la membresía
+  tampoco: `nucleo.prohibir_borrado` les pone un disparador siempre encendido
+  (CV033), y eliminar es cambiar el `estado`.
 - **Las migraciones solo agregan y van selladas** (RNF-PRO-05). Una ya unida
   a `main` no se edita.
 
@@ -53,7 +69,10 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
 - Las filas de las monedas. `nucleo.moneda` nace vacía: el núcleo no conoce
   países, y el sol y el dólar llegan con `paquetes/paises/pe`. El nombre de cada
   moneda va al catálogo de textos.
-- El portero, `nucleo.tenant`, la empresa y las tablas de cada módulo.
+- La clase `persona` (02, «La octava clase»): llega con su primera tabla, el
+  perfil de Talento (rebanada R3). Hasta entonces la base acepta siete clases.
+- Poner la llave del portero en una base real: `portero.poner_llave` la corre
+  quien despliega (HAB-06). Las pruebas la ponen al crear su base.
 - Tablas particionadas: una partición no hereda el candado de `truncate` de su
   madre, así que `preparar_tabla` las rechaza (CV032) hasta que la primera
   traiga su camino.

@@ -30,6 +30,12 @@ describe("HAB-05: la base de las pruebas", () => {
     );
     assert.deepStrictEqual(r.rows, [
       { rolname: "coddvisor_app", rolsuper: false, rolbypassrls: false, rolcanlogin: false },
+      {
+        rolname: "coddvisor_autenticacion",
+        rolsuper: false,
+        rolbypassrls: false,
+        rolcanlogin: false,
+      },
       { rolname: "coddvisor_libros", rolsuper: false, rolbypassrls: false, rolcanlogin: false },
     ]);
   });
