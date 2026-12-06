@@ -29,8 +29,11 @@ Drizzle y PowerSync.
 4. Claves foráneas compuestas `(tenant_id, x_id) → (tenant_id, id)`, con
    `on delete restrict`, cada una con su índice que empieza por `tenant_id`.
 5. Tipos: `timestamptz`, `date`, `text`, `boolean`, `uuid`, `jsonb` y los
-   dominios del núcleo para todo número con decimales, más `moneda_codigo`.
-   `not null` en la columna, no en el dominio.
+   dominios del núcleo para todo número con decimales. Con un importe, el par
+   `moneda_codigo text not null` y `moneda_decimales smallint not null`:
+   `preparar_tabla` les pone el check de la fracción y la clave hacia
+   `nucleo.moneda (codigo, decimales)` (BD-07). `not null` en la columna, no en
+   el dominio.
 6. Sellos (`creado_en`, `creado_por`, `actualizado_en`, `actualizado_por`,
    `version`) en toda tabla que se edita. Los pone la base.
 7. Comentario en la tabla y en cada columna. Datos de una persona: el
@@ -48,23 +51,27 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 
 ## El negocio activo
 
-- Cada transacción del servidor empieza con
-  `select set_config('app.tenant_id', $1, true)`: vale solo dentro de esa
-  transacción. Siempre con parámetro, nunca con `sql.raw`.
-- `nucleo.tenant_actual()` devuelve
-  `nullif(current_setting('app.tenant_id', true), '')::uuid`. Después de un
-  commit el valor queda en `''`: sin el `nullif`, falla; con un valor por defecto,
-  se abre la puerta. Sin negocio activo no se ve ninguna fila.
+- Lo abre el portero (02, «El portero»), nunca el programa. Nada de
+  `set_config('app.tenant_id', ...)` ni de `set` de sesión: es el agujero que
+  el portero cerró el 25-nov-2026.
+- `nucleo.tenant_actual()` y `nucleo.actor_actual()` ya existen en
+  `paquetes/base`, con su firma final, y devuelven NULL hasta que llegue el
+  portero del monorepo: sin negocio activo no se ve ninguna fila. El portero
+  les cambia solo el cuerpo, con `-- reemplaza:`.
 - En las políticas, siempre `(select nucleo.tenant_actual())`, envuelto en `select`.
 - Con el repartidor de Supabase en modo transacción no hay `set` de sesión ni
   sentencias preparadas: `prepare: false` en el controlador.
 
 ## Migraciones
 
-- Drizzle genera tablas, columnas, índices y claves. Lo que no genera va en una
-  migración `--custom` escrita a mano: dominios, `comment on`,
-  `force row level security`, disparadores, restricciones de exclusión y la
-  llamada a `preparar_tabla`.
+- Hoy las migraciones de `paquetes/base` se escriben a mano en SQL, con el
+  nombre `AAAAMMDDHHMMSS_descripcion.sql` de BD-15, y se sellan con
+  `pnpm candado`. drizzle-kit entra con la primera tabla de un módulo; entonces
+  genera tablas, columnas, índices y claves, y lo que no genera va en una
+  migración `--custom`: dominios, `comment on`, `force row level security`,
+  disparadores, restricciones de exclusión y la llamada a `preparar_tabla`.
+- Un archivo no abre ni cierra su transacción: la abre el aplicador
+  (`paquetes/base/aplicar.ts`), una por archivo.
 - Solo agregan. Para quitar algo: primero deja de usarse, después se contrae en
   una migración aparte.
 - `set lock_timeout = '1s'` y `statement_timeout`, con reintento.
@@ -96,6 +103,9 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
   de aislamiento hace `set local role` a un rol de la aplicación.
 - Usar la misma versión que la base real: PGlite 0.4.x es PostgreSQL 17; la
   0.5.x ya es 18 y acepta lo que Supabase rechaza.
+- Las ayudas están en `paquetes/base/pruebas/apoyo.ts`: `baseMigrada()` aplica
+  las migraciones con un rol sin superusuario, como el `postgres` de Supabase;
+  `enTransaccion()` deshace todo al terminar; `comoRol()` y `codigoDeError()`.
 - Concurrencia y cosas de Supabase: Testcontainers con la imagen
   `supabase/postgres` 17.
 - tbls revisa que toda columna tenga comentario, que toda tabla de negocio

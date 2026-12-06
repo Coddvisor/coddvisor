@@ -29,10 +29,10 @@ decisión, en el comentario de `dinero.ts`.
   con su primer uso, con el modo de redondeo a la vista.
 - Repartir a cuatro decimales, como el costo de un lote (RF-CAT-09): llega con
   RF-CAT.
-- Lo que toca a la base llega con `paquetes/base`: el catálogo `nucleo.moneda`,
+- Lo que toca a la base vive en `paquetes/base`: el catálogo `nucleo.moneda`,
   el dominio `nucleo.importe`, que la base rechace una fracción que la moneda
   no tiene (RNF-INT-03) y la prueba de que `ESCALA_DE_LA_BASE` coincide con la
-  columna. Hasta entonces HAB-05 no está cerrado.
+  columna. Con los dos paquetes, HAB-05 está cerrado.
 
 ## Cómo se prueba
 

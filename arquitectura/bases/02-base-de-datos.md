@@ -4,6 +4,12 @@ Dieciocho reglas. Cada una tiene un código, un porqué y una revisión automát
 que impide unir a `main` un cambio que la incumpla. La revisión vive en
 `sistema/base-de-datos/verificador/` y se corre con `npm run verificar`.
 
+En el monorepo nuevo, el núcleo de la base vive en `paquetes/base` (desde el
+6-dic-2026). Su verificador (`paquetes/base/verificador.ts`) recorre el catálogo
+de PostgreSQL y hoy revisa BD-01, BD-05, BD-07 y BD-13; crece con cada regla que
+una tabla nueva pueda romper. Sus migraciones van selladas por
+`paquetes/base/candado.ts` (BD-15), que además compara con el candado de `main`.
+
 Estas reglas son las más caras de cambiar del proyecto, porque se copian en
 cada fila de cada cliente. Por eso se fijan antes de la primera tabla de negocio.
 
@@ -67,6 +73,11 @@ aislamiento, da los permisos mínimos, pone los sellos y candados y le agrega
 la columna `estado` con su regla (`nucleo.poner_estado`). El verificador no
 confía en ella: mira el resultado real.
 
+En el monorepo nuevo, una tabla con importes lleva además
+`moneda_decimales smallint not null` junto a `moneda_codigo`, y
+`preparar_tabla` le pone la regla del dinero (`nucleo.poner_moneda`, BD-07). La
+plantilla de abajo es la de `sistema/`.
+
 Plantilla de una tabla de negocio:
 
 ```sql
@@ -107,6 +118,10 @@ reemplazar, y que se vacía sola al terminar la transacción.
   Nunca entra con el rol que aplica las migraciones.
 - Para trabajar en un negocio se llama a una de las formas del portero (abajo).
   Una transacción trabaja en un solo negocio.
+- En el monorepo nuevo, `nucleo.tenant_actual()` y `nucleo.actor_actual()`
+  existen con su firma final y devuelven NULL hasta que llegue su portero: sin
+  negocio activo no se ve ninguna fila. El portero les cambia solo el cuerpo,
+  con `-- reemplaza:`. Nunca se usa `set_config('app.tenant_id', ...)`.
 - Las políticas y los sellos leen de `nucleo.tenant_actual()`,
   `nucleo.actor_actual()` y `nucleo.dispositivo_actual()`. Un módulo nunca recibe
   el cliente como dato. `actor_actual()` es la membresía que actúa: la persona,
@@ -828,6 +843,34 @@ lo vea nunca. (Cambio del 28-nov-2026, etapa 2 de la comunidad.)
 Los dominios son `nucleo.importe`, `nucleo.precio_unitario`,
 `nucleo.cantidad`, `nucleo.tasa` y `nucleo.tipo_cambio`. La escala se decide
 una vez, ahí. Una tabla con importes tiene una columna `moneda_codigo`.
+
+En el monorepo nuevo (cambio del 6-dic-2026, RNF-INT-03):
+
+- Un dominio rechaza lo que no cabe, nunca lo redondea. Por eso va sobre
+  `numeric` sin escala fija, con `scale(value) <= 4`: `numeric(20,4)`
+  redondea antes de mirar el check y guarda `10.00005` como `10.0001`. La
+  escala se mira tal cual, también con ceros, para que lo que la base guarda
+  el Dinero lo pueda leer. El 4 es
+  `ESCALA_DE_LA_BASE` de `@coddvisor/nucleo`, y el tope del importe es el del
+  Dinero, ±922337203685477.5807. Lo prueba `paquetes/base/pruebas/importe.test.ts`.
+  Los otros cuatro dominios llegan con su primer uso, con el mismo patrón.
+- Una tabla con importes lleva el par `moneda_codigo text not null` y
+  `moneda_decimales smallint not null`. `preparar_tabla` le pone, por cada
+  importe, el check `<tabla>_<columna>_en_su_moneda` (la base rechaza la
+  fracción que la moneda no tiene) y una clave hacia
+  `nucleo.moneda (codigo, decimales)` con `on update restrict`: nadie miente los
+  decimales y los de una moneda en uso no cambian. Mientras ninguna fila la usa,
+  una moneda cargada mal todavía se puede corregir.
+- Un importe va en su propia columna `nucleo.importe`: dentro de un dominio,
+  un arreglo o un tipo compuesto esquivaría su regla, y `preparar_tabla` lo
+  rechaza (CV027). Para sumar un importe a una tabla ya preparada, la misma
+  migración llama a `nucleo.poner_moneda('modulo.tabla')`; el verificador lo
+  exige.
+- Una moneda por tabla. Una tabla con importes en dos monedas pide otra
+  convención, que se decide con su primer caso.
+- La clave hacia la moneda no lleva índice: `nucleo.moneda` casi no cambia y su
+  cambio en uso ya está prohibido, así que el índice costaría espacio en cada
+  tabla grande sin servir a ninguna consulta.
 
 **BD-08. El nombre de una columna dice qué guarda.**
 
