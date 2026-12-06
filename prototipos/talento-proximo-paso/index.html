@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Talento: Su próximo paso (concepto)</title>
+  <link rel="stylesheet" href="../../marca/colores.css">
+  <link rel="stylesheet" href="../../sistema/diseno/medidas.css">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Panel de la prueba: no es parte del diseño. Cambia los datos para ver cada caso. -->
+  <details class="demo">
+    <summary>Probar casos</summary>
+    <label><input type="checkbox" id="con-perfil" checked> La persona tiene perfil (ve cuánto más gana)</label>
+    <label><input type="checkbox" id="con-ascensos" checked> El negocio tiene ascensos comprobados</label>
+    <label><input type="checkbox" id="lo-eligieron"> El negocio ya respondió: la eligieron</label>
+  </details>
+
+  <main id="pantalla" aria-live="polite"></main>
+
+  <nav class="barra" aria-label="Secciones">
+    <button type="button" data-ir="inicio" aria-current="page"><span class="icono" aria-hidden="true">◎</span>Avisos</button>
+    <button type="button" data-ir="seguimiento"><span class="icono" aria-hidden="true">➝</span>Mis postulaciones</button>
+    <button type="button" data-ir="perfil"><span class="icono" aria-hidden="true">◐</span>Mi camino</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -112,6 +112,18 @@ la calificación de la empresa se muestra con compromisos desde el primer día y
 seis sellos, con las franjas como detalle, y la regla de las listas de «no
 contratar» pasa a decir «compartidas entre negocios».
 
+## Lo que se decidió el 5 de diciembre de 2026
+
+La fundadora decidió el diseño «Su próximo paso, con pruebas» (la tarjeta de
+tres elementos y el aviso de seis bloques) y cómo gana dinero Talento con el
+ERP: gratis hasta llenar la zona, créditos de urgencia como puente y pagar los
+sueldos con Coddvisor como motor. Está en
+[talento-su-proximo-paso.md](talento-su-proximo-paso.md), con un prototipo
+corto en [`prototipos/talento-proximo-paso/`](../../prototipos/talento-proximo-paso/LEEME.md).
+Cambia «Los planes» de esta página: los tres avisos gratis al mes pasan a
+«gratis hasta llenar la zona», y los importes de esa sección quedan como
+hipótesis hasta el piloto.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
