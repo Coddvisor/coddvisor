@@ -3,7 +3,7 @@ import { existe, texto, todas } from "../publico.ts";
 
 describe("el catálogo de textos", () => {
   it("devuelve la frase de una clave y pone sus datos", () => {
-    assert.strictEqual(texto("talento.marca.nombre"), "Coddvisor Talento");
+    assert.strictEqual(texto("identidad.roles.dueno"), "Dueño");
     assert.isTrue(existe("identidad.errores.sin_sesion"));
   });
 
