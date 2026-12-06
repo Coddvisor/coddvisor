@@ -1,4 +1,4 @@
-/* Coddvisor · colores de marca
+/* Coddvisor: colores de marca
    Fuente única: el sitio, el sistema y la guía de marca leen los colores de aquí.
    Si un color cambia, se cambia en este archivo y en ningún otro lugar.
    El contraste de cada pareja texto/fondo está medido en la guía de marca. */
@@ -40,7 +40,7 @@
   --boton: var(--ambar);            --boton-texto: var(--cobalto);
   --boton-presionado: var(--ambar-hondo);
   --boton-2: var(--hielo);          --boton-2-texto: var(--azul-real);
-  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
+  --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar-tostado);
   /* El código QR: oscuro sobre claro también en el modo oscuro, porque las apps
      de códigos leen mal un QR al revés. Por eso estos dos no cambian abajo. */
   --qr: var(--cobalto);             --qr-fondo: var(--blanco);
@@ -60,7 +60,7 @@
     --aviso: #FFE08A;    --aviso-fondo: #2A2410;
     --error: #FF9CAE;    --error-fondo: #3A1220;
     --enlace: var(--celeste); --resalte: var(--celeste);
-    --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+    --boton-2-texto: var(--celeste); --grafico: var(--celeste); --grafico-hoy: var(--ambar);
     color-scheme: dark;
   }
 }
@@ -72,6 +72,6 @@
   --aviso: #FFE08A;    --aviso-fondo: #2A2410;
   --error: #FF9CAE;    --error-fondo: #3A1220;
   --enlace: var(--celeste); --resalte: var(--celeste);
-  --boton-2-texto: var(--celeste); --grafico: var(--celeste);
+  --boton-2-texto: var(--celeste); --grafico: var(--celeste); --grafico-hoy: var(--ambar);
   color-scheme: dark;
 }
