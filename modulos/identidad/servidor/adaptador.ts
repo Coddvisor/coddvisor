@@ -10,6 +10,10 @@
 // 3. La sesión no guarda la IP (control.sesion la rechaza): va en
 //    identidad.entrada_red, con plazo.
 // 4. La cuenta en el proveedor no guarda sus tokens: la tabla no tiene dónde.
+// 5. Crear la cuenta se puede repetir: dos entradas a la vez de la misma
+//    persona nueva (dos pestañas, un doble clic) se ordenan con un candado por
+//    correo, y la segunda recibe la cuenta que creó la primera. Solo si su
+//    proveedor es el mismo (proveedor, id_en_proveedor): nunca se une por correo.
 // Sale del ensayo de Better Auth 1.7.29 (identidad.md, «Entrar»).
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
@@ -68,18 +72,64 @@ function devolverClaro<T extends Fila>(model: string, fila: T, claros: Map<strin
   return { ...fila, token: claro ?? `${RESUMIDO}${fila.token}` } as T;
 }
 
-export function envolver(base: Adaptador): Adaptador {
+/** Toma un candado por la clave hasta el final de la transacción. */
+export type Bloquear = (clave: string) => Promise<void>;
+
+/** Cómo abrir una transacción con un adaptador sobre ella y su candado. */
+export type Transaccion = <T>(cb: (trx: Adaptador, bloquear: Bloquear) => Promise<T>) => Promise<T>;
+
+/**
+ * Envuelve el adaptador. Con transaccion, cada transacción sabe tomar un
+ * candado (pg_advisory_xact_lock) y crear la cuenta se puede repetir (punto 5).
+ */
+export function envolver(
+  base: Adaptador,
+  transaccion?: Transaccion,
+  bloquear?: Bloquear,
+): Adaptador {
   const prep = (model: string, where?: Where[]) => {
     const { where: w, claros } = resumirWhere(model, where);
     return { where: vivo(model, w), claros };
   };
+  /** Las cuentas que esta transacción no creó: ya existían cuando quiso crearlas. */
+  const yaExistian = new Set<string>();
   return {
     ...base,
     async transaction(cb: (trx: Adaptador) => Promise<unknown>) {
+      if (transaccion) return transaccion((trx, b) => cb(envolver(trx, undefined, b)));
       return base.transaction((trx: Adaptador) => cb(envolver(trx)));
     },
     async create(args: { model: string; data: Record<string, unknown> }) {
-      if (args.model === "account") return base.create({ ...args, data: sinTokens(args.data) });
+      if (args.model === "user" && bloquear && typeof args.data.email === "string") {
+        const correo = args.data.email.toLowerCase();
+        await bloquear(`cuenta|${correo}`);
+        const existente = await base.findOne({
+          model: "user",
+          where: vivo("user", [{ field: "email", value: correo }]),
+        });
+        if (existente) {
+          yaExistian.add(String(existente.id));
+          return existente;
+        }
+        return base.create(args);
+      }
+      if (args.model === "account") {
+        const cuenta = String(args.data.userId);
+        if (yaExistian.has(cuenta)) {
+          // La cuenta la creó otra entrada: solo vale si es del mismo
+          // proveedor. Otro identificador con el mismo correo no se une.
+          const existente = await base.findOne({
+            model: "account",
+            where: vivo("account", [
+              { field: "providerId", value: args.data.providerId },
+              { field: "accountId", value: args.data.accountId, connector: "AND" },
+            ]),
+          });
+          if (existente && String(existente.userId) === cuenta) return existente;
+          throw new Error("La cuenta con ese correo es de otro proveedor: no se une por correo");
+        }
+        return base.create({ ...args, data: sinTokens(args.data) });
+      }
       if (args.model === SESION && typeof args.data.token === "string") {
         const { ipAddress: _ip, ...datos } = args.data;
         const claro = args.data.token;

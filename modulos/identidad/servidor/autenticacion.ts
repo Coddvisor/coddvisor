@@ -6,9 +6,10 @@
 import { getCurrentAdapter } from "@better-auth/core/context";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { sql } from "drizzle-orm";
 import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
-import { enUnPedido, envolver } from "./adaptador.ts";
+import { enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
 
 /** La cookie de la sesión: solo del dominio de Talento (prefijo __Host-: Secure, Path=/ y sin Domain). */
 export const COOKIE_DE_SESION = "__Host-coddvisor-talento";
@@ -42,15 +43,28 @@ const estado = {
 const tiempos = { createdAt: "creadoEn", updatedAt: "actualizadoEn" } as const;
 
 export function crearAutenticacion(o: OpcionesDeAutenticacion) {
-  const adaptadorDrizzle = drizzleAdapter(o.db, {
-    provider: "pg",
-    schema: esquema,
-    transaction: true,
-  });
+  const configuracion = { provider: "pg", schema: esquema } as const;
+  const adaptadorDrizzle = drizzleAdapter(o.db, { ...configuracion, transaction: true });
+  type Opciones = Parameters<typeof adaptadorDrizzle>[0];
+  // Cada transacción de Better Auth, con su adaptador y su candado: así crear
+  // la cuenta se puede repetir (servidor/adaptador.ts, punto 5).
+  const transaccion =
+    (opciones: Opciones): Transaccion =>
+    (cb) =>
+      o.db.transaction((tx: typeof o.db) =>
+        cb(
+          drizzleAdapter(tx, { ...configuracion, transaction: false })(opciones),
+          async (clave) => {
+            await tx.execute(
+              sql`select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(${clave}, 0))`,
+            );
+          },
+        ),
+      );
   const database =
     o.envolverAdaptador === false
       ? adaptadorDrizzle
-      : (opciones: Parameters<typeof adaptadorDrizzle>[0]) => envolver(adaptadorDrizzle(opciones));
+      : (opciones: Opciones) => envolver(adaptadorDrizzle(opciones), transaccion(opciones));
 
   const auth = betterAuth({
     baseURL: o.origen,
