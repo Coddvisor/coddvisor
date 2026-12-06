@@ -3,6 +3,7 @@
 // (HAB-06) llega aparte y nadie ejecuta SQL a mano en una base real.
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { leerSql } from "./sql.ts";
 
 export interface Migracion {
   readonly nombre: string;
@@ -54,23 +55,30 @@ export function revisarNombres(migraciones: readonly Migracion[]): string[] {
       if (otra) faltas.push(`${nombre}: tiene la misma fecha que ${otra}`);
       fechas.set(fecha, nombre);
     }
-    const codigo = sinCuerposNiComentarios(sql);
-    if (/^\s*(begin|commit|rollback|end|start\s+transaction|abort)\b[^;]*;/im.test(codigo)) {
-      faltas.push(`${nombre}: no abre ni cierra su transacción; la abre y la cierra el aplicador`);
-    } else if (/^\s*\\/m.test(codigo)) {
-      faltas.push(`${nombre}: usa un comando de psql`);
+    for (const sentencia of leerSql(sql).sentencias) {
+      const inicio = sentencia.toLowerCase().replace(/\s+/g, " ");
+      if (
+        /^(begin|commit|rollback|end|abort|start transaction|prepare transaction|commit prepared|rollback prepared)\b/.test(
+          inicio,
+        )
+      ) {
+        faltas.push(
+          `${nombre}: no abre ni cierra su transacción; la abre y la cierra el aplicador («${sentencia.slice(0, 40)}»)`,
+        );
+      } else if (
+        /^(set (local |session )?role|reset role|set (local |session )?session authorization|reset session authorization|reset all|discard)\b/.test(
+          inicio,
+        )
+      ) {
+        faltas.push(
+          `${nombre}: no cambia de rol; corre entera con el de quien migra («${sentencia.slice(0, 40)}»)`,
+        );
+      } else if (/^\\/.test(inicio)) {
+        faltas.push(`${nombre}: usa un comando de psql`);
+      }
     }
   }
   return faltas;
-}
-
-/** Quita comentarios, textos y cuerpos entre $$ para que «begin» de plpgsql no cuente. */
-function sinCuerposNiComentarios(sql: string): string {
-  return sql
-    .replace(/\$([A-Za-z_]*)\$[\s\S]*?\$\1\$/g, "''")
-    .replace(/'(?:[^']|'')*'/g, "''")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/--[^\n]*/g, "");
 }
 
 /**

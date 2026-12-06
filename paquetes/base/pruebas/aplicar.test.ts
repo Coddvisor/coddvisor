@@ -81,3 +81,48 @@ describe("HAB-05: el nombre y el texto de una migración", () => {
     assert.deepStrictEqual(revisarNombres([m("20261207120000_a.sql", sql)]), []);
   });
 });
+
+describe("HAB-05: lo que el aplicador no se deja esconder (revisión adversaria del 6-dic-2026)", () => {
+  const faltas = (sql: string) => revisarNombres([m("20261207120000_a.sql", sql)]);
+
+  it("un COMMIT o un BEGIN en medio de una línea", () => {
+    for (const sql of [
+      "create schema a; commit; create schema b;",
+      "select 1; begin; select 2;",
+      "select 1;end;",
+    ]) {
+      assert.isNotEmpty(faltas(sql), sql);
+    }
+  });
+
+  it("un COMMIT escondido detrás de un comentario con apóstrofo o con $$", () => {
+    assert.isNotEmpty(faltas("-- it's fine\ncommit;\nselect 'x';"));
+    assert.isNotEmpty(faltas("-- con $$ adentro\ncommit;\nselect $$x$$;"));
+    assert.isNotEmpty(faltas("/* it's */ commit;"));
+  });
+
+  it("no confunde con una transacción el begin de un cuerpo con etiqueta de letras y números", () => {
+    assert.deepStrictEqual(faltas("do $cuerpo1$\nbegin\n  perform 1;\nend\n$cuerpo1$;"), []);
+  });
+
+  it("un texto o un comentario con la palabra commit no es una transacción", () => {
+    assert.deepStrictEqual(
+      faltas("comment on schema x is 'commit;\nbegin;';\n-- commit;\nselect 1;"),
+      [],
+    );
+  });
+
+  it("una migración no sale del rol de quien migra", () => {
+    for (const sql of [
+      "reset role;",
+      "set role postgres;",
+      "set local role postgres;",
+      "set session authorization postgres;",
+      "reset session authorization;",
+      "reset all;",
+      "discard all;",
+    ]) {
+      assert.isNotEmpty(faltas(sql), sql);
+    }
+  });
+});

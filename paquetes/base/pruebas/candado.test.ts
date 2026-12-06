@@ -149,3 +149,87 @@ describe("RNF-PRO-05: las migraciones de verdad", () => {
     assert.deepStrictEqual(faltas, []);
   });
 });
+
+describe("RNF-PRO-05: lo que el candado no se deja esconder (revisión adversaria del 6-dic-2026)", () => {
+  const frena = (sql: string) => {
+    const mig = { nombre: A.nombre, sql };
+    return revisar([mig], sellado(mig));
+  };
+
+  it("un -- dentro de un texto no esconde lo que viene después", () => {
+    assert.isNotEmpty(frena("select '--'; drop table x.y;"));
+  });
+
+  it("un DELETE o un TRUNCATE dentro de un WITH o de un bloque DO", () => {
+    for (const sql of [
+      "with d as (delete from x.y returning 1) select * from d;",
+      "do $$ begin delete from x.y; end $$;",
+      "do $$ begin truncate x.y; end $$;",
+      "do $f$ begin execute 'select 1'; truncate table x.y; end $f$;",
+    ]) {
+      assert.isNotEmpty(frena(sql), sql);
+    }
+  });
+
+  it("cualquier DROP, ALTER ... RENAME y cambio de tipo, también con nombres entre comillas", () => {
+    for (const sql of [
+      "drop sequence x.s;",
+      "drop extension pgcrypto;",
+      "drop rule r on x.y;",
+      "drop publication p;",
+      'alter table x.y alter column "monto" type text;',
+      'alter table "x"."y" alter "monto" set data type text;',
+      "alter schema x rename to z;",
+      "alter function x.f() rename to g;",
+      "alter index x.i rename to j;",
+      "alter type x.t rename to u;",
+    ]) {
+      assert.isNotEmpty(frena(sql), sql);
+    }
+  });
+
+  it("bajar un disparador de ALWAYS a ORIGIN o a REPLICA", () => {
+    for (const sql of [
+      "alter table x.y enable replica trigger inmutable;",
+      "alter table x.y enable trigger inmutable;",
+      "alter table x.y disable trigger all;",
+    ]) {
+      assert.isNotEmpty(frena(sql), sql);
+    }
+    assert.deepStrictEqual(frena("alter table x.y enable always trigger inmutable;"), []);
+  });
+
+  it("una política nueva o cambiada fuera de preparar_tabla", () => {
+    assert.isNotEmpty(frena("create policy abierta on x.y using (true);"));
+    assert.isNotEmpty(frena("alter policy aislamiento on x.y using (true);"));
+  });
+
+  it("las marcas solo cuentan como comentario de verdad, no dentro de un texto o un cuerpo", () => {
+    assert.isNotEmpty(frena("comment on table x.y is '\n-- contraer: no\n';\ndrop table x.y;"));
+    assert.isNotEmpty(
+      frena(
+        "create or replace function x.f() returns int language plpgsql as $$\n-- reemplaza: no\nbegin return 1; end $$;",
+      ),
+    );
+  });
+
+  it("los disparadores de truncate y el texto de los comentarios no son destructivos", () => {
+    assert.deepStrictEqual(
+      frena(
+        "create trigger t before truncate on x.y for each statement execute function x.f();\ncomment on table x.y is 'drop table z; delete from z';",
+      ),
+      [],
+    );
+  });
+
+  it("una corrección sin huella de después no deja borrar una migración unida", () => {
+    const correccion = {
+      archivo: B.nombre,
+      antes: huella(B.sql),
+      fecha: "2026-12-07",
+      motivo: "x",
+      aprobo: "x",
+    } as unknown as Correccion;
+    assert.isNotEmpty(revisar([A], sellado(A), sellado(A, B), [correccion]));
+  });
+});

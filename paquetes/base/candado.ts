@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
+import { leerSql, todoElCodigo } from "./sql.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -57,28 +58,30 @@ export function sellar(
   return { candado: nuevo, cambiadas };
 }
 
-// Sentencias que quitan o cambian algo que ya existe. Solo valen en una
-// migración que lo declara con «-- contraer: motivo».
+// Lo que quita, cambia o apaga algo que ya existe. Se busca en el código sin
+// comentarios ni textos, y también dentro de cada cuerpo $…$ (un bloque DO o
+// una función). Solo vale en una migración que lo declara con «-- contraer: motivo».
 const DESTRUCTIVAS: readonly [RegExp, string][] = [
-  [
-    /\bdrop\s+(table|schema|column|function|procedure|index|type|domain|policy|trigger|view|materialized\s+view|constraint|role|owned)\b/i,
-    "DROP",
-  ],
-  [/\balter\s+table\b[^;]*\bdrop\b/i, "ALTER TABLE ... DROP"],
-  [/\balter\s+table\b[^;]*\brename\b/i, "ALTER TABLE ... RENAME"],
+  [/\bdrop\s+\w/i, "DROP"],
+  [/\balter\s+[^;]*\brename\b/i, "ALTER ... RENAME"],
   [
     /\balter\s+table\b[^;]*\balter\s+(column\s+)?\w+\s+(set\s+data\s+)?type\b/i,
     "un cambio de tipo de una columna",
   ],
-  [/(^|;)\s*truncate\b/im, "TRUNCATE"],
-  [/(^|;)\s*delete\s+from\s+(?!(only\s+)?"?pg_temp"?\s*\.)/im, "DELETE"],
+  [/\btruncate\s+(?!on\b)\w/i, "TRUNCATE"],
+  [/\bdelete\s+from\s+(?!(only\s+)?pg_temp\s*\.)/i, "DELETE"],
   [
-    /\bdisable\s+(row\s+level\s+security|trigger)\b/i,
-    "DISABLE de la seguridad por fila o de un disparador",
+    /\bdisable\s+(row\s+level\s+security|trigger|rule)\b/i,
+    "DISABLE de la seguridad por fila, un disparador o una regla",
+  ],
+  [
+    /\benable\s+(replica\s+)?(trigger|rule)\b/i,
+    "ENABLE sin ALWAYS, que deja apagar un disparador con session_replication_role",
   ],
   [/\bno\s+force\s+row\s+level\s+security\b/i, "NO FORCE ROW LEVEL SECURITY"],
+  [/\b(create|alter)\s+policy\b/i, "una política fuera de nucleo.preparar_tabla"],
   [
-    /\bupdate\s+(only\s+)?("?nucleo"?\s*\.\s*)?"?tabla_registrada"?\b/i,
+    /\bupdate\s+(only\s+)?(nucleo\s*\.\s*)?tabla_registrada\b/i,
     "UPDATE de nucleo.tabla_registrada",
   ],
   [
@@ -86,12 +89,9 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
     "un cambio de session_replication_role, que apaga los disparadores",
   ],
 ];
-const CONTRAER = /^--\s*contraer:\s*\S+/m;
+const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
 const REEMPLAZO = /\bcreate\s+or\s+replace\b/i;
-const MARCA_DE_REEMPLAZO = /^--\s*reemplaza:\s*\S+/m;
-
-const sinComentarios = (sql: string) =>
-  sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+const MARCA_DE_REEMPLAZO = /^\s*--\s*reemplaza:\s*\S+/;
 
 export interface Revision {
   readonly migraciones: readonly Migracion[];
@@ -113,17 +113,21 @@ export function revisarCandado(r: Revision): string[] {
   }
 
   for (const m of r.migraciones) {
-    const sql = sinComentarios(m.sql);
-    if (!CONTRAER.test(m.sql)) {
+    const codigos = todoElCodigo(m.sql);
+    const comentarios = leerSql(m.sql).comentariosDeLinea;
+    if (!comentarios.some((c) => CONTRAER.test(c))) {
       for (const [patron, nombre] of DESTRUCTIVAS) {
-        if (patron.test(sql)) {
+        if (codigos.some((c) => patron.test(c))) {
           faltas.push(
             `${m.nombre}: contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva «-- contraer: motivo»`,
           );
         }
       }
     }
-    if (REEMPLAZO.test(sql) && !MARCA_DE_REEMPLAZO.test(m.sql)) {
+    if (
+      codigos.some((c) => REEMPLAZO.test(c)) &&
+      !comentarios.some((c) => MARCA_DE_REEMPLAZO.test(c))
+    ) {
       faltas.push(
         `${m.nombre}: contiene CREATE OR REPLACE sin una línea «-- reemplaza: qué y por qué»`,
       );
@@ -146,9 +150,15 @@ export function revisarCandado(r: Revision): string[] {
   for (const [nombre, deMain] of Object.entries(r.candadoDeMain)) {
     const ahora = r.candado[nombre];
     if (ahora === deMain) continue;
-    const anotada = r.correcciones.some(
-      (c) => c.archivo === nombre && c.antes === deMain && c.despues === ahora,
-    );
+    const anotada =
+      ahora !== undefined &&
+      r.correcciones.some(
+        (c) =>
+          c.archivo === nombre &&
+          c.antes === deMain &&
+          c.despues === ahora &&
+          /^[0-9a-f]{64}$/.test(c.despues),
+      );
     if (!anotada) {
       faltas.push(
         `${nombre}: ya estaba sellada en main con otra huella. Una migración unida no se edita; la única excepción va en migraciones.correcciones.json`,
