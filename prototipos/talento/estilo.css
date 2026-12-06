@@ -13,6 +13,8 @@
   --franja: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%);
   --cobalto-profundo: #081233;
   --cobalto-2: #14245E;
+  /* El botón de ícono chico de las tarjetas de aviso (guardar, compartir): medida propia. */
+  --boton-icono-chico: 40px;
   --linea-oscura: #1E2F72;
   --borde-oscuro: #2E4A9A;
   --texto-claro-2: #DCE4F5;
@@ -617,7 +619,7 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .aviso-envoltura { position: relative; display: flex; }
 .aviso-envoltura > .tarjeta { flex: 1; min-width: 0; }
 .aviso-acciones { position: absolute; right: var(--espacio-3); bottom: var(--espacio-3); display: flex; gap: var(--espacio-2); }
-.aviso-acciones .boton-icono { width: 40px; height: 40px; background: var(--tarjeta); }
+.aviso-acciones .boton-icono { width: var(--boton-icono-chico); height: var(--boton-icono-chico); background: var(--tarjeta); }
 .boton-icono.guardar.activo { background: var(--ambar); border-color: var(--ambar); color: var(--cobalto); }
 .boton-icono.guardar.activo .icono { fill: currentColor; }
 .aviso-acciones-fijas { gap: var(--espacio-2); flex: none; }
@@ -677,3 +679,164 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
 .razon .icono { flex-shrink: 0; margin-top: 3px; }
 .confirmaciones { display: grid; gap: var(--espacio-3); margin: var(--espacio-3) 0; }
 .confirmacion { padding-left: var(--espacio-3); border-left: 3px solid var(--ambar); }
+
+/* ---------- Su próximo paso (arquitectura/propuestas/talento-su-proximo-paso.md) ----------
+   Lo que viene del prototipo corto (prototipos/talento-proximo-paso/) va con el prefijo «pp-» para no
+   pisar las clases que ya existen aquí. Colores por su papel; medidas de sistema/diseno/medidas.css. */
+
+/* ¿Qué busca hoy? Una sola pregunta arriba de la lista. */
+/* La lista es una celda de .con-filtros: sin min-width, la fila de opciones la ensancharía. */
+.con-filtros > section { min-width: 0; }
+.pp-pregunta { margin-bottom: var(--espacio-4); }
+.pp-pregunta h2 { margin-bottom: var(--espacio-3); }
+.pp-opciones { display: flex; gap: var(--espacio-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--margen-lateral) * -1); padding: 0 var(--margen-lateral) var(--espacio-1); }
+.pp-opciones::-webkit-scrollbar { display: none; }
+.pp-opcion { min-height: var(--toque); padding: 0 var(--espacio-4); border-radius: var(--radio-pildora); border: var(--linea) solid var(--borde); background: var(--tarjeta); color: var(--tinta); font: inherit; cursor: pointer; white-space: nowrap; flex: none; }
+.pp-opcion:hover { border-color: var(--borde-fuerte); }
+.pp-opcion[aria-pressed="true"] { border-color: var(--resalte); background: var(--hielo); color: var(--resalte); font-weight: var(--peso-medio); }
+@media (min-width: 60rem) { .pp-opciones { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
+.pp-explica { margin: calc(var(--espacio-2) * -1) 0 var(--espacio-3); }
+.pp-promesa-lista { display: flex; gap: var(--espacio-2); align-items: flex-start; margin: var(--espacio-4) 0 0; color: var(--texto-2); font-size: var(--tamano-chico); }
+.pp-promesa-lista .icono { color: var(--correcto); margin-top: 0.2em; }
+
+/* La tarjeta: el pago, el puesto y su próximo paso. El borde, el radio y la sombra los da .tarjeta. */
+.pp-tarjeta { gap: var(--espacio-2); }
+/* El pago no se achica para dejar sitio a la etiqueta: si no caben, la etiqueta baja. */
+.pp-cabeza { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--espacio-2); }
+.pp-cabeza > .etiqueta { flex: none; margin-left: auto; }
+.pp-sueldo { flex: 1 0 auto; max-width: 100%; overflow-wrap: normal; }
+.pp-diferencia { display: flex; flex-wrap: wrap; gap: var(--espacio-1); align-items: center; font-size: var(--tamano-chico); color: var(--correcto); }
+.pp-solo-usted { color: var(--texto-3); }
+.pp-claro { font-size: var(--tamano-chico); background: var(--superficie); border-radius: var(--radio); padding: var(--espacio-2) var(--espacio-3); color: var(--texto-2); }
+.aviso-tarjeta h3.pp-puesto { margin: var(--espacio-2) 0 var(--espacio-1); font-size: var(--tamano-destacado); }
+.pp-negocio { margin: 0 0 var(--espacio-1); color: var(--tinta); font-weight: var(--peso-medio); }
+.pp-negocio .verificado { margin-left: var(--espacio-1); vertical-align: -0.15em; }
+.pp-paso { display: flex; gap: var(--espacio-2); align-items: flex-start; margin-top: auto; padding-top: var(--espacio-3); border-top: var(--linea) solid var(--borde); font-size: var(--tamano-chico); color: var(--texto-2); }
+.pp-paso b { color: var(--tinta); font-weight: var(--peso-medio); }
+.pp-marca { flex: none; width: 1.4em; height: 1.4em; border-radius: 50%; display: grid; place-items: center; background: var(--hielo); color: var(--resalte); font-size: 0.8em; }
+/* Guardar y compartir van abajo a la derecha (.aviso-acciones, dos botones de 40 px): se les deja su lugar. */
+.pp-con-acciones .pp-paso { padding-right: calc(2 * var(--boton-icono-chico) + var(--espacio-2)); }
+.pp-con-acciones:not(:has(.pp-paso)) { padding-bottom: calc(var(--boton-icono-chico) + 2 * var(--espacio-3)); }
+
+/* La barra de abajo de quien busca trabajo: solo en el celular. */
+.pp-barra { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--tarjeta); border-top: var(--linea) solid var(--borde); padding-bottom: env(safe-area-inset-bottom); }
+.pp-barra a { min-height: calc(var(--toque) + var(--espacio-3)); display: grid; justify-items: center; align-content: center; gap: calc(var(--espacio-1) / 2); padding: 0 var(--espacio-1); font-size: var(--tamano-rotulo); line-height: 1.2; text-align: center; color: var(--texto-2); text-decoration: none; }
+.pp-barra a .icono { width: var(--icono); height: var(--icono); }
+.pp-barra a[aria-current="page"] { color: var(--resalte); font-weight: var(--peso-medio); }
+.pp-barra a:focus-visible { outline-offset: -3px; }
+body.con-barra { padding-bottom: calc(var(--toque) + var(--espacio-3) + env(safe-area-inset-bottom)); }
+body.con-barra .flotante { bottom: calc(var(--toque) + var(--espacio-3) + var(--espacio-5) + env(safe-area-inset-bottom)); }
+@media (min-width: 60rem) {
+  .pp-barra { display: none; }
+  body.con-barra { padding-bottom: 0; }
+  body.con-barra .flotante { bottom: var(--espacio-5); }
+}
+
+/* El aviso en seis bloques. El borde, el radio y la sombra los da .tarjeta; el primero lleva el borde del resalte. */
+.pp-bloque > .ojo { margin-bottom: var(--espacio-3); }
+.pp-bloque h3 { margin: 0 0 var(--espacio-2); }
+.pp-bloque .pp-subtitulo { margin-top: var(--espacio-4); }
+.pp-primero { border-color: var(--resalte); }
+.pp-cuenta { margin: var(--espacio-3) 0 0; }
+
+/* Las fotos del local, con su fecha. Mientras no haya fotos reales, un degradado de la marca. */
+.pp-fotos { --alto-foto: 84px; display: grid; grid-template-columns: 2fr 1fr; gap: var(--espacio-1); margin: 0 0 var(--espacio-4); }
+.pp-fotos:has(> :only-child) { grid-template-columns: 1fr; }
+/* --alto-foto (84 px), el doble más el espacio y una vez y media sola: medida propia de este componente. */
+.pp-foto { border-radius: var(--radio); min-height: var(--alto-foto); display: flex; align-items: flex-end; padding: var(--espacio-2); font-size: var(--tamano-rotulo); line-height: 1.3; color: var(--blanco); background: linear-gradient(160deg, var(--azul-real), var(--cobalto)); }
+.pp-foto:first-child { grid-row: span 2; min-height: calc(2 * var(--alto-foto) + var(--espacio-1)); background: linear-gradient(160deg, var(--celeste-oscuro), var(--cobalto)); }
+.pp-foto:only-child { grid-row: auto; min-height: calc(var(--alto-foto) * 1.5); }
+.pp-foto:last-child:not(:first-child) { background: linear-gradient(160deg, var(--ambar-tostado), var(--cobalto)); }
+
+/* 1. La escalera: dónde entra y a qué puede pasar. El punto mide un ícono; la línea va por su centro. */
+.pp-escalera { list-style: none; margin: 0 0 var(--espacio-3); padding: 0; }
+.pp-escalon { position: relative; padding: 0 0 var(--espacio-4) calc(var(--icono) + var(--espacio-3)); }
+.pp-escalon::before { content: ""; position: absolute; left: calc(var(--icono) / 2 - 1px); top: calc(var(--icono) + 2px); bottom: 0; width: 2px; background: var(--borde); }
+.pp-escalon:last-child { padding-bottom: 0; }
+.pp-escalon:last-child::before { display: none; }
+.pp-punto { position: absolute; left: 0; top: 2px; width: var(--icono); height: var(--icono); border-radius: 50%; border: 2px solid var(--borde-fuerte); background: var(--tarjeta); }
+.pp-aqui .pp-punto { border-color: var(--resalte); background: var(--resalte); }
+.pp-siguiente .pp-punto { border-color: var(--ambar); }
+.pp-nombre { font-weight: var(--peso-fuerte); }
+.pp-detalle { font-size: var(--tamano-chico); color: var(--texto-2); }
+.pp-prueba { display: flex; gap: var(--espacio-2); margin: 0; font-size: var(--tamano-chico); color: var(--correcto); background: var(--correcto-fondo); border-radius: var(--radio); padding: var(--espacio-2) var(--espacio-3); }
+.pp-prueba.pp-sin-dato { color: var(--texto-2); background: var(--superficie); }
+
+/* 3 y 4. Filas de dato y valor. Los montos en la letra de las cifras, sin partirse. */
+.pp-filas { margin: 0; }
+.pp-filas div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--espacio-3); padding: var(--espacio-2) 0; border-bottom: var(--linea) solid var(--borde); }
+.pp-filas div:last-child { border-bottom: 0; }
+.pp-filas dt { color: var(--texto-2); }
+.pp-filas dd { margin: 0; text-align: right; font-weight: var(--peso-medio); }
+.pp-filas dd .cifra, .pp-nombre .cifra { white-space: nowrap; }
+
+/* 6. Lo que piden: lo que ya tiene y lo que sigue, con su «Ya lo tengo». */
+.pp-requisitos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
+.pp-requisitos li { display: flex; flex-wrap: wrap; gap: var(--espacio-2); align-items: center; }
+.pp-marca-req { flex: none; width: 1.2em; color: var(--resalte); }
+.pp-lo-tiene .pp-marca-req { color: var(--correcto); }
+.pp-req-texto { flex: 1 1 10rem; }
+
+/* El negocio, plegado después de los seis bloques. */
+.pp-negocio-ficha > summary { cursor: pointer; min-height: var(--toque); display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+.pp-negocio-ficha > summary h2 { margin: 0; }
+.pp-negocio-ficha h3 { margin-top: var(--espacio-4); }
+
+/* La acción. En el celular, lo que dice en qué está va arriba y el único botón ámbar queda fijo sobre la barra.
+   En la computadora, todo va arriba del lado. */
+.pp-accion { position: sticky; z-index: 5; bottom: calc(var(--toque) + var(--espacio-3) + var(--espacio-2) + env(safe-area-inset-bottom)); background: var(--fondo); border-radius: var(--radio-grande); padding: var(--espacio-2); margin-inline: calc(var(--espacio-2) * -1); }
+.pp-accion-pc { display: none; }
+@media (min-width: 60rem) {
+  .pp-accion, .pp-accion-celular { display: none; }
+  .pp-accion-pc { display: block; }
+}
+
+/* ---------- Su próximo paso: seguimiento, primer día y Mi camino (talento-su-proximo-paso.md, D) ---------- */
+/* El seguimiento, como un pedido en camino. El hito mide un ícono más su aire; la línea pasa por su centro. */
+.pp-camino { --hito: calc(var(--icono) + var(--espacio-2)); list-style: none; padding: 0; margin: var(--espacio-4) 0; }
+.pp-etapa { display: grid; grid-template-columns: var(--hito) 1fr; gap: var(--espacio-3); position: relative; padding-bottom: var(--espacio-4); }
+.pp-etapa::before { content: ""; position: absolute; left: calc(var(--hito) / 2 - 1px); top: var(--hito); bottom: 0; width: 2px; background: var(--borde); }
+.pp-etapa:last-child { padding-bottom: 0; }
+.pp-etapa:last-child::before { display: none; }
+.pp-etapa.hecha::before { background: var(--resalte); }
+.pp-hito { width: var(--hito); height: var(--hito); border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--borde-fuerte); background: var(--tarjeta); font-size: var(--tamano-rotulo); }
+.pp-etapa.hecha .pp-hito { border-color: var(--resalte); background: var(--resalte); color: var(--tarjeta); }
+.pp-etapa.ahora .pp-hito { border-color: var(--ambar); }
+.pp-etapa.ahora b { color: var(--tinta); }
+/* Los cierres van en tono neutro: nunca en rojo. */
+.pp-etapa.final .pp-hito { border-color: var(--texto-3); background: var(--texto-3); }
+.pp-etapa.final b { color: var(--texto-2); }
+.pp-etapa b { display: block; line-height: var(--hito); }
+.pp-cuando { font-size: var(--tamano-chico); color: var(--texto-2); }
+.pp-sigue { margin: var(--espacio-2) 0 0; font-size: var(--tamano-chico); color: var(--texto-2); }
+.pp-promesa { background: var(--hielo); color: var(--tinta); border-radius: var(--radio-grande); padding: var(--espacio-4); margin-top: var(--espacio-3); }
+.pp-promesa h3 { margin: 0 0 var(--espacio-1); }
+.pp-promesa p { margin: 0; color: var(--texto-2); font-size: var(--tamano-chico); }
+
+/* La celebración: el único momento de fiesta. Cobalto con la franja de la marca arriba; sin botón ámbar. */
+.pp-celebracion { position: relative; overflow: hidden; text-align: center; background: var(--cobalto); color: var(--blanco); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-6) var(--espacio-4) var(--espacio-4); }
+.pp-celebracion::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--espacio-1); background: var(--franja); }
+.pp-celebracion h2 { color: var(--blanco); margin: var(--espacio-2) 0; }
+.pp-celebracion p { color: var(--texto-claro-2); }
+.pp-grande { font-size: calc(var(--icono) * 2); line-height: 1; color: var(--ambar); }
+.pp-primer-dia { text-align: left; background: var(--hielo); border-radius: var(--radio); padding: var(--espacio-3); margin-top: var(--espacio-4); }
+.pp-primer-dia .ojo { color: var(--texto-claro-2); }
+.pp-primer-dia .pp-filas dt { color: var(--texto-claro-2); flex: none; }
+.pp-primer-dia .pp-filas dd { color: var(--blanco); }
+.pp-ya-empezo { margin: 0; padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio); background: var(--hielo); color: var(--tinta); font-weight: var(--peso-medio); }
+
+/* Mi camino */
+.pp-paso-camino { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--espacio-2); margin: 0 0 var(--espacio-1); font-size: var(--tamano-subtitulo); }
+.pp-paso-camino .cifra { white-space: nowrap; }
+.pp-separa { margin-top: var(--espacio-4); }
+.pp-cursos { display: grid; gap: var(--espacio-2); }
+.pp-cursos li { padding-left: var(--espacio-4); position: relative; }
+.pp-cursos li::before { content: "→"; position: absolute; left: 0; color: var(--resalte); }
+
+/* El movimiento, solo si la persona no pidió menos. */
+@media (prefers-reduced-motion: no-preference) {
+  .pp-etapa.ahora .pp-hito { animation: pp-latido 2s ease-in-out infinite; }
+  .pp-grande { animation: pp-aparece .6s var(--curva) both; }
+}
+@keyframes pp-latido { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ambar) 25%, transparent); } }
+@keyframes pp-aparece { from { transform: scale(.6); opacity: 0; } }

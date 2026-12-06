@@ -798,7 +798,7 @@ window.TALENTO_DATOS = {
     etapas: {
       interesa: { titulo: 'Le interesa su perfil', texto: 'A {empresa} le interesa su perfil para {puesto}. Ya pueden conversar.', correo: true },
       entrevista: { titulo: 'Le invitaron a una entrevista', texto: '{empresa} le invitó a una entrevista para {puesto}.', correo: true },
-      contratado: { titulo: '¡Consiguió el puesto!', texto: 'Usted quedó en {empresa} para {puesto}.', correo: true },
+      contratado: { titulo: 'Usted quedó en {empresa}', texto: 'Usted quedó en {empresa} para {puesto}.', correo: true },
       descartado: { titulo: 'Resultado de su postulación', texto: 'Esta vez no quedó en {empresa} para {puesto}. Le dejamos el motivo y un paso que puede dar.', correo: true },
       sin_respuesta: { titulo: 'El negocio no respondió a tiempo', texto: '{empresa} no respondió a tiempo a su postulación a {puesto}. No es una respuesta sobre usted. La cerramos y su cupo le volvió.' },
       cerrada: { titulo: 'El aviso se cerró', texto: '{empresa} cerró el aviso {puesto}.' },
@@ -1009,4 +1009,244 @@ window.TALENTO_DATOS = {
     alertaCanal: 'Ojo: esta conversación quiere pasar a otra aplicación o a un enlace. Hasta conocer el local y a la persona, siga por aquí. Si le piden plata o datos, no siga y repórtelo.',
     alertaEstafa: 'Ojo: un trabajo serio nunca le pide plata para postular o empezar. Si le piden pagar algo, repórtelo.',
   },
+  // ---------- Su próximo paso, con pruebas (arquitectura/propuestas/talento-su-proximo-paso.md, 5 y 6-dic-2026) ----------
+  // Lo que el aviso promete se comprueba con la planilla que el negocio lleva en Coddvisor (la «libreta»).
+  // Son constantes con nombre: en el sistema real serán ajustes con vigencia.
+  proximoPaso: {
+    minimoCasosAscenso: 2,        // con menos, no se dice «Aquí N personas pasaron a…» ni cuánto tardaron (cuida a quien subió)
+    mesesMinimosEnPuestoNuevo: 3, // un ascenso cuenta si la persona lleva al menos esto en el puesto nuevo: así no se infla
+    ventanaAscensosMeses: 12,     // «este año»
+    diasPorMes: 30,               // para llevar meses a días en las ventanas
+    minimoCasosCamino: 3,         // «Lo que otros lograron en un año»: el promedio sale solo con estos casos
+    mesesSenalPago: 12,           // «Pagó a tiempo los últimos 12 meses»: con menos meses no se dice
+    minimoPersonasSiguen: 3,      // «Siguen después de un año»: con menos no se muestra
+    diasHastaPrimerDia: 3,        // la fecha que se propone al contratar; el dueño la cambia
+    horaPrimerDiaPorDefecto: '09:00', // la hora que se propone si la libreta del negocio no trae una; el dueño la cambia
+    horasDeReferenciaPorHoras: 4, // para llevar «por horas» al mes cuando el aviso no dice cuántas
+    diasFinDeSemanaAlMes: 8,
+    textos: {
+      pasoComprobado: 'Aquí {n} personas pasaron a {puesto} este año',
+      pasoComprobadoUno: 'Aquí una persona pasó a {puesto} este año', // solo si minimoCasosAscenso baja a 1
+      comprobado: 'Comprobado con la planilla del negocio en Coddvisor, no es una promesa.',
+      sinAscensos: 'Este negocio todavía no tiene ascensos comprobados. Lo que sí está comprobado: {senal}.',
+      sinLibreta: 'Este negocio todavía no lleva su planilla en Coddvisor. Esto lo cuenta el negocio:',
+      aquiEntra: 'Aquí entra usted',
+      tardaron: 'Quienes llegaron tardaron {meses} meses',
+      diferencia: 'S/ {monto} más que su sueldo anterior',
+      soloUsted: '(solo usted lo ve)',
+      medioTiempoHora: 'Es medio tiempo: se paga por hora. Con {horas} horas de lunes a sábado son unos {mes} al mes.',
+      porHora: 'Se paga por hora. Con {horas} horas de lunes a sábado son unos {mes} al mes.',
+      porHoraFinDeSemana: 'Se paga por hora. Con {horas} horas los fines de semana son unos {mes} al mes.',
+      porDia: 'Se paga por día. Con {dias} días al mes son unos {mes} al mes.',
+      medioTiempoMes: 'Es medio tiempo: {sueldo} al mes por {horas} horas al día.',
+      // Las mejores señales del negocio, en el orden en que se buscan.
+      senalPagoCompleto: 'Pagó a tiempo los últimos {n} meses',
+      senalPagoParte: 'Pagó a tiempo {x} de los últimos {n} meses',
+      senalContesta: 'Contesta en {dias}',
+      senalSiguen: '{s} de {d} personas siguen después de un año',
+      // Lo que se lleva a casa.
+      filaSueldo: 'Sueldo',
+      filaSueldoDesde: 'Sueldo, desde',
+      filaSubvencion: 'Subvención al mes',
+      filaDeposito: 'Le depositan',
+      filaCuando: 'Cuándo y cómo',
+      filaAdemas: 'Además del sueldo',
+      filaPorHora: 'Por hora',
+      filaPorDia: 'Por día',
+      filaAlMesHoras: 'Al mes, con {horas} horas diarias',
+      filaAlMesDias: 'Al mes, con {dias} días',
+      // Cómo trata a su gente, con su planilla.
+      filaPago: 'Pagó a tiempo',
+      valorPago: '{x} de {n} meses',
+      filaSiguen: 'Siguen después de un año',
+      valorSiguen: '{s} de {d} personas',
+      filaPlanilla: 'En planilla',
+      valorPlanilla: 'Desde el primer día',
+      // Para comparar sueldos (Mi perfil). El dato es de la persona: solo ella lo ve (Ley 29733).
+      compararTitulo: 'Para comparar sueldos',
+      compararEtiqueta: 'Solo usted lo ve',
+      compararCampo: 'Su sueldo en su trabajo anterior, al mes',
+      compararEjemplo: '1,130',
+      compararPermiso: 'Usar mi sueldo anterior para compararlo con cada aviso. Los negocios no lo ven.',
+      compararNota: 'Puede borrarlo o desmarcarlo cuando quiera.',
+    },
+    // El aviso en seis bloques, en este orden (talento-su-proximo-paso.md). Lo demás del aviso va después.
+    aviso: {
+      bloques: ['Su próximo paso aquí', 'Cuándo le responden', 'Lo que se lleva a casa', 'Cómo trata a su gente', 'Su día aquí', 'Qué le piden'],
+      fotos: 'Fotos del local',
+      foto: '{texto}, tomada en el local el {fecha}',
+      // 1. Su próximo paso aquí
+      sinAscensosNiSenal: 'Este negocio todavía no tiene ascensos comprobados.',
+      sinLibretaSolo: 'Este negocio todavía no lleva su planilla en Coddvisor.',
+      // 2. Cuándo le responden
+      plazo: 'A más tardar en {dias} días',
+      respondioTodas: 'Respondió a las {y} personas que postularon en {mes}.',
+      respondioParte: 'Respondió a {x} de las {y} personas que postularon en {mes}.',
+      respondeAl: 'Responde al {porcentaje}% de las postulaciones.',
+      respondeAlDias: 'Responde al {porcentaje}% de las postulaciones, en {dias} en promedio.',
+      sinCifra: 'Todavía no hay suficientes postulaciones para medirlo.',
+      noATiempo: 'Si no responde a tiempo, se lo decimos y no cuenta en su contra.',
+      // 3. Lo que se lleva a casa
+      unos: 'unos {monto}',
+      // 4. Cómo trata a su gente
+      datosPlanilla: 'Datos de su planilla en Coddvisor. El negocio no los puede editar.',
+      // 5. Su día aquí
+      dondeSeTrabaja: 'Dónde se trabaja',
+      queHara: 'Qué hará',
+      // 6. Qué le piden (nunca «Le falta»: lo que ya tiene y el paso que sigue)
+      yaTiene: 'Ya tiene {n} de {m}. Lo que sigue: {sigue}.',
+      // Si todavía no marcó ninguno, «Ya tiene 0 de 2» suena a lo que falta: se dice solo el paso.
+      soloSigue: 'Lo que sigue: {sigue}.',
+      sonYSigue: 'Piden {m} cosas. Lo que sigue: {sigue}.',
+      yaTieneTodos: 'Ya tiene los {m}.',
+      yaLoTiene: 'Ya lo tiene.',
+      sinRequisitos: 'Este aviso no pide requisitos.',
+      sinExperiencia: 'No hace falta experiencia: le enseñan.',
+      yaLoTengo: 'Ya lo tengo',
+      anotado: 'Anotado en su perfil.',
+      alPostular: 'Al postular le preguntarán',
+      // Después de los seis bloques
+      conozca: 'Conozca a {negocio}',
+    },
+    // El seguimiento, como un pedido en camino. Los cierres van en tono neutro, nunca en rojo.
+    seguimiento: {
+      etiqueta: 'Avance de la postulación',
+      enviada: 'Enviada',
+      vio: 'El negocio la vio',
+      noAbre: 'Todavía no la abre',
+      responde: 'Le responde',
+      aMasTardar: 'A más tardar el {fecha}',
+      respondio: 'Le respondió {cuando}',
+      noRespondio: '{negocio} no respondió a tiempo. No es una respuesta sobre usted.',
+      entrevista: 'Entrevista',
+      siSigue: 'Si sigue, usted elige la hora',
+      eligeHora: 'Elija la hora que le acomode',
+      primerDia: 'Primer día',
+      loQueSigue: 'Lo que sigue: {texto}',
+      // Cuando no se sabe el nombre del negocio.
+      negocioGenerico: 'el negocio',
+      cierres: {
+        descartado: 'Esta vez no quedó en {negocio}',
+        reserva: '★ Le tienen en cuenta',
+        retirada: 'Usted la retiró',
+        cerrada: 'El aviso se cerró',
+        sin_decision: '{negocio} no decidió a tiempo',
+      },
+      quedo: 'Usted quedó en {negocio}',
+      estaVezNo: 'Esta vez no quedó',
+      promesaTitulo: 'Toda postulación recibe respuesta',
+      promesa: 'Si el negocio no responde a tiempo, se lo decimos y esa postulación no cuenta en su contra.',
+      enlacePidieron: 'Lo que le pidieron, y cómo conseguirlo, está en Mi camino.',
+    },
+    // El primer día: lo acuerda el dueño al contratar y la persona lo ve en la celebración.
+    primerDia: {
+      titulo: 'Su primer día con {persona}',
+      explica: 'Le llega a {persona} junto con la noticia. Así sabe a qué hora ir, por quién preguntar y qué llevar.',
+      dia: 'Día',
+      hora: 'Hora',
+      preguntarPor: '¿Por quién pregunta al llegar?',
+      llevar: 'Qué lleva',
+      llevarOtro: 'Algo más que deba llevar',
+      llevarOtroAyuda: 'Por ejemplo: zapatos cerrados.',
+      sueldoLlega: 'Su sueldo llega',
+      comoPaga: '¿Cómo le paga el sueldo?',
+      confirmar: 'Confirmar',
+      cancelar: 'Cancelar',
+      diaPasado: 'Elija un día de hoy en adelante.',
+      sinQuien: 'Escriba por quién debe preguntar.',
+      mensaje: 'Su primer día es el {cuando}. Pregunte por {quien}.',
+      rotulo: 'Su primer día',
+      celebracion: 'Usted quedó en {negocio}.',
+      confirmo: '{negocio} confirmó que usted es la persona para el puesto de {puesto}.',
+      cuando: 'Cuándo',
+      pregunte: 'Pregunte por',
+      lleve: 'Lleve',
+      llega: 'Su sueldo llega',
+      yaEmpezo: '★ Usted quedó en {negocio}. Empezó el {fecha}.',
+      queSigue: 'Coordine lo que falte por aquí, en la conversación.',
+    },
+    // Mi camino: hacia dónde va la persona. Nunca sellos de persona: solo lo que confirmaron otros y sus hechos.
+    camino: {
+      ojo: 'Mi camino',
+      titulo: 'Hacia dónde va',
+      hoy: 'Hoy',
+      otros: 'Lo que otros lograron en un año',
+      otrosNota: 'Promedio de quienes empezaron como usted, con datos de planillas en Coddvisor.',
+      otrosMeses: 'Tardaron {meses} meses en promedio.',
+      pocos: 'Todavía hay pocos casos para decirlo con datos.',
+      sinHoy: 'Cuando cuente dónde trabajó antes, o trabaje por Talento, aquí verá hacia dónde puede ir.',
+      sinHoyEnlace: 'Contar dónde trabajé',
+      acerca: 'Lo que le acerca',
+      curso: '{nombre}: no le cuesta nada, {horas} horas, {donde}.',
+      cursosNota: 'De un catálogo revisado. Ningún negocio se los cobra.',
+      completar: 'Completar mi perfil',
+      probo: 'Lo que ya probó',
+      confirmaron: 'Lo que confirmaron de usted',
+      trabajaAhora: 'Trabaja en {negocio} desde el {fecha}.',
+      empieza: 'Empieza en {negocio} el {fecha}.',
+      semanas: '{semanas} semanas en {oficio}, en {negocio}.',
+      entrevistas: 'Entrevistas en Talento',
+      soloUsted: 'Solo usted y los negocios a los que postula lo ven.',
+      datosTitulo: 'Sus datos',
+      datos: 'Son suyos. Usted decide quién los ve.',
+      verPerfil: 'Mi perfil',
+    },
+  },
+
+  // La barra de abajo de quien busca trabajo, en el celular. «Avisos» son las publicaciones;
+  // lo que cambió en sus postulaciones son «novedades» (la campana).
+  barraPersona: {
+    etiqueta: 'Secciones',
+    avisos: 'Avisos',
+    postulaciones: 'Mis postulaciones',
+    camino: 'Mi camino',
+  },
+  novedades: {
+    titulo: 'Novedades',
+    bajada: 'Lo que cambió y lo que le toca hacer.',
+    paraHacer: 'Para hacer',
+    loDemas: 'Lo que cambió',
+  },
+
+  // ¿Qué busca hoy? Ordena avisos, nunca personas. Ningún pago cambia el orden.
+  queBusca: {
+    pregunta: '¿Qué busca hoy?',
+    opciones: [
+      { clave: 'sueldo', texto: 'Un mejor sueldo', explica: 'Primero los que pagan más al mes.' },
+      { clave: 'crecer', texto: 'Crecer en un oficio', explica: 'Primero los negocios donde otras personas subieron de puesto, comprobado con su planilla.' },
+      { clave: 'horario', texto: 'Un horario que me acomode', explica: 'Primero los que coinciden con el horario que usted marcó.', explicaSinPerfil: 'Primero los de medio tiempo, por horas o fines de semana.' },
+      { clave: 'primero', texto: 'Mi primer trabajo', explica: 'Primero los que aceptan personas sin experiencia.' },
+    ],
+    jornadasFlexibles: ['Medio tiempo', 'Hasta 6 horas al día', 'Por horas', 'Fines de semana', 'Por turnos'],
+    tiposPracticas: ['practicas_pre', 'practicas_pro'],
+    cuantos: '{n} avisos para usted.',
+    cuantosUno: 'Un aviso para usted.',
+    promesa: 'Todos los avisos dicen su sueldo. Todas las postulaciones reciben respuesta.',
+  },
+
+  // Lo que se le descuenta por ley. Es un parámetro legal con fecha, como sueldoMinimo (en el sistema real,
+  // nucleo.parametro_legal). Las tasas son hipótesis que confirma un contador antes de salir (skill dinero-y-leyes).
+  descuentosDeLey: {
+    revisado: '6 de diciembre de 2026',
+    pension: [
+      { clave: 'onp', texto: 'Descuento de pensión (ONP)', tasa: 0.13, norma: 'DL 19990' },
+      // AFP: la tasa cambia según la AFP (fondo, seguro y comisión). Por confirmar: no se muestra hasta tener la fuente.
+    ],
+    porDefecto: 'onp',
+    aproximado: 'Cálculo aproximado; su boleta dice el monto exacto.',
+    siAfp: 'Si usted está en una AFP, el descuento cambia un poco.',
+    variasOpciones: 'Cada opción del aviso tiene su pago: las ve más abajo.',
+  },
+  // Cómo llega el sueldo. Se puede nombrar Yape porque explica cómo se usa (CLAUDE.md).
+  formasDePagoDelSueldo: {
+    cada: { quincena: 'Cada quincena', mes: 'A fin de mes', semana: 'Cada semana' },
+    medios: { yape: 'por Yape', cuenta: 'a su cuenta', efectivo: 'en efectivo, con boleta' },
+    unir: ' o ',
+  },
+  // Cursos de un catálogo verificado. El negocio nunca los cobra.
+  cursos: [
+    { clave: 'manipulacion', oficios: ['cocina', 'panaderia', 'mesas'], nombre: 'Manipulación de alimentos', horas: 6, donde: 'en su celular', verificado: '1 de diciembre de 2026' },
+    { clave: 'caja', oficios: ['caja', 'tienda'], nombre: 'Manejo de caja y vuelto', horas: 4, donde: 'en su celular', verificado: '1 de diciembre de 2026' },
+    { clave: 'almacen', oficios: ['almacen', 'ferreteria'], nombre: 'Orden e inventario básico', horas: 5, donde: 'en su celular', verificado: '1 de diciembre de 2026' },
+  ],
 };

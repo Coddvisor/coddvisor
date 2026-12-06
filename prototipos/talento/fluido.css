@@ -111,13 +111,14 @@
   .portada h1 .resalte { background: linear-gradient(100deg, var(--ambar) 0 40%, var(--ambar-claro) 50%, var(--ambar) 60% 100%); background-size: 250% 100%;
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: fl-destello 6s ease-in-out infinite; }
 
-  /* Medidores y línea de tiempo: se llenan y se encienden al entrar. */
+  /* Medidores y el seguimiento de la postulación: se llenan y se encienden al entrar. */
   .medidor span { transform-origin: 0 50%; animation: fl-llenar 1s var(--suave) both; }
-  .linea-tiempo li { animation: fl-pop .6s var(--resorte) both; }
-  .linea-tiempo li:nth-child(2) { animation-delay: .08s; }
-  .linea-tiempo li:nth-child(3) { animation-delay: .16s; }
-  .linea-tiempo li:nth-child(4) { animation-delay: .24s; }
-  .linea-tiempo li:nth-child(5) { animation-delay: .32s; }
+  .pp-camino .pp-etapa { animation: fl-pop .6s var(--resorte) both; }
+  .pp-camino .pp-etapa:nth-child(2) { animation-delay: .08s; }
+  .pp-camino .pp-etapa:nth-child(3) { animation-delay: .16s; }
+  .pp-camino .pp-etapa:nth-child(4) { animation-delay: .24s; }
+  .pp-camino .pp-etapa:nth-child(5) { animation-delay: .32s; }
+  .pp-camino .pp-etapa:nth-child(6) { animation-delay: .40s; }
 
   /* Ventanas y avisos flotantes. */
   dialog[open] { animation: fl-ventana .45s var(--resorte); }

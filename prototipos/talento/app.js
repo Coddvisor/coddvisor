@@ -382,8 +382,8 @@
       case 'nueva': return p.vista ? { t: 'El negocio vio su postulación', c: 'etiqueta-marca' } : { t: 'Enviada', c: '' };
       case 'interesa': return { t: '♥ Le interesa al negocio', c: 'etiqueta-correcta' };
       case 'entrevista': return { t: 'Tiene una entrevista', c: 'etiqueta-correcta' };
-      case 'contratado': return { t: '¡Consiguió el puesto!', c: 'etiqueta-correcta' };
-      case 'descartado': return { t: 'Esta vez no', c: '' };
+      case 'contratado': return { t: rellenar(P2.seguimiento.quedo, { negocio: p.avisoId ? A.empresa(A.aviso(p.avisoId).empresaId).nombre : 'el negocio' }), c: 'etiqueta-correcta' };
+      case 'descartado': return { t: P2.seguimiento.estaVezNo, c: '' };
       case 'reserva': return { t: '★ Le tienen en cuenta', c: 'etiqueta-marca' };
       case 'sin_decision': return { t: 'Cerrada: el negocio no decidió a tiempo', c: 'etiqueta-aviso' };
       case 'sin_respuesta': return { t: 'Cerrada: el negocio no respondió a tiempo', c: 'etiqueta-aviso' };
@@ -391,20 +391,61 @@
       default: return { t: 'Usted la retiró', c: '' };
     }
   }
-  function lineaDeTiempo(p) {
-    var pasos = ['Enviada', 'Vista', 'Le interesa', 'Entrevista', 'Resultado'];
-    var hasta = { nueva: p.vista ? 1 : 0, interesa: 2, entrevista: 3, contratado: 4 }[p.etapa];
-    var final = null;
-    if (hasta === undefined) {
-      hasta = p.historial.some(function (x) { return x.etapa === 'entrevista'; }) ? 3 : p.historial.some(function (x) { return x.etapa === 'interesa'; }) ? 2 : p.vista ? 1 : 0;
-      final = estadoParaPostulante(p).t;
+  // El seguimiento, como un pedido en camino (talento-su-proximo-paso.md, 6-dic-2026). Cinco hitos con su
+  // fecha o su plazo; un cierre va al final en tono neutro, nunca en rojo. Se llama igual que antes.
+  function lineaDeTiempo(p) { return caminoDePostulacion(p); }
+  var RESPONDIDAS = ['interesa', 'entrevista', 'contratado', 'descartado', 'reserva'];
+  function isoDeDia(dia) { return new Date(dia * 86400000).toISOString().slice(0, 10); }
+  function cuandoPrimerDia(pd) { return diaTexto(isoDeDia(pd.dia)) + (pd.hora ? ', ' + horaTexto(pd.hora) : ''); }
+  function pasosDePostulacion(p) {
+    var SG = P2.seguimiento, hist = p.historial || [], hoy = E().hoy;
+    var a = p.avisoId ? A.aviso(p.avisoId) : null, e = a ? A.empresa(a.empresaId) : null, negocio = e ? e.nombre : '';
+    var respuesta = hist.filter(function (x) { return RESPONDIDAS.indexOf(x.etapa) !== -1; })[0];
+    var respondio = !!respuesta || RESPONDIDAS.indexOf(p.etapa) !== -1;
+    var huboEntrevista = p.etapa === 'entrevista' || hist.some(function (x) { return x.etapa === 'entrevista'; });
+    var en = p.entrevista, pd = p.etapa === 'contratado' ? A.primerDiaDe(p) : null;
+    var plazo = e ? A.plazoDeRespuesta(e.id) : P.plazoRespuestaDias;
+    var pasos = [
+      { t: SG.enviada, c: p.fecha != null ? mayuscula(cuando(p.fecha)) : '', hecha: true },
+      { t: SG.vio, c: p.vista ? mayuscula(cuando(p.vista)) : respondio ? '' : SG.noAbre, hecha: !!p.vista || respondio },
+      { t: SG.responde, c: respondio ? (respuesta ? rellenar(SG.respondio, { cuando: cuando(respuesta.fecha) }) : '') : p.fecha != null ? rellenar(SG.aMasTardar, { fecha: fecha(p.fecha + plazo) }) : '', hecha: respondio },
+      { t: SG.entrevista, c: en && en.dia ? (en.hora ? mayuscula(cuandoCita(en)) : SG.eligeHora) : p.etapa === 'contratado' ? '' : SG.siSigue, hecha: huboEntrevista && p.etapa !== 'entrevista' || p.etapa === 'contratado' },
+      { t: SG.primerDia, c: pd ? mayuscula(cuandoPrimerDia(pd)) : '', hecha: !!pd && pd.dia < hoy },
+    ];
+    // Si lo contrataron sin entrevista, ese hito no se marca como hecho: se quita.
+    if (p.etapa === 'contratado' && !huboEntrevista) pasos.splice(3, 1);
+    var cierre = null;
+    if (p.etapa === 'sin_respuesta') cierre = rellenar(SG.noRespondio, { negocio: negocio || mayuscula(SG.negocioGenerico) });
+    else if (SG.cierres[p.etapa]) cierre = rellenar(SG.cierres[p.etapa], { negocio: negocio || SG.negocioGenerico });
+    if (cierre) {
+      var ultima = 0;
+      pasos.forEach(function (x, i) { if (x.hecha) ultima = i; });
+      // «Entrevista» solo queda si la hubo; si no, el cierre sigue a la respuesta.
+      pasos = pasos.slice(0, ultima + 1).filter(function (x) { return x.t !== SG.entrevista || huboEntrevista; });
+      return { pasos: pasos, ahora: -1, cierre: cierre };
     }
-    return '<ol class="linea-tiempo" aria-label="Avance de la postulación">' + pasos.map(function (t, i) {
-      if (i === 4 && final) return '<li class="final-no">' + h(final) + '</li>';
-      if (i === 4 && p.etapa === 'contratado') return '<li class="hecho">✓ Contratado</li>';
-      var clase = i < hasta ? 'hecho' : i === hasta ? 'actual' : '';
-      return '<li class="' + clase + '">' + (i <= hasta ? '✓ ' : '') + h(t) + '</li>';
-    }).join('') + '</ol>';
+    var ahora = -1;
+    pasos.some(function (x, i) { if (!x.hecha) { ahora = i; return true; } return false; });
+    return { pasos: pasos, ahora: ahora, cierre: null };
+  }
+  function caminoDePostulacion(p) {
+    var x = pasosDePostulacion(p);
+    var lis = x.pasos.map(function (s, i) {
+      var clase = s.hecha ? ' hecha' : i === x.ahora ? ' ahora' : '';
+      return '<li class="pp-etapa' + clase + '"' + (i === x.ahora ? ' aria-current="step"' : '') + '><span class="pp-hito" aria-hidden="true">' + (s.hecha ? '✓' : '') + '</span><div><b>' + h(s.t) + '</b>' +
+        (s.c ? '<div class="pp-cuando">' + h(s.c) + '</div>' : '') + '</div></li>';
+    });
+    if (x.cierre) lis.push('<li class="pp-etapa final"><span class="pp-hito" aria-hidden="true"></span><div><b>' + h(x.cierre) + '</b></div></li>');
+    return '<ol class="pp-camino" aria-label="' + h(P2.seguimiento.etiqueta) + '">' + lis.join('') + '</ol>';
+  }
+  // En el celular, una sola línea: lo que sigue, o el cierre.
+  function loQueSigue(p) {
+    var x = pasosDePostulacion(p);
+    if (x.cierre) return /\.$/.test(x.cierre) ? x.cierre : x.cierre + '.';
+    if (x.ahora === -1) return '';
+    // Si el negocio todavía no la abre, lo que importa es hasta cuándo tiene para responder.
+    var s = x.pasos[x.ahora === 1 && x.pasos[2] ? 2 : x.ahora];
+    return rellenar(P2.seguimiento.loQueSigue, { texto: s.t.charAt(0).toLowerCase() + s.t.slice(1) }) + '.' + (s.c ? ' ' + s.c.replace(/\.$/, '') + '.' : '');
   }
   function coincidencias(p) {
     var a = A.aviso(p.avisoId);
@@ -521,12 +562,16 @@
   // ---------- Piezas compartidas ----------
   function bloqueReputacion(empresaId) {
     var c = A.cifraDeRespuesta(empresaId);
-    var o = A.resumenDeOpiniones(empresaId);
     var html = '<h3>Cómo responde</h3>';
     html += c
       ? '<p><strong class="cifra">' + c.porcentaje + '%</strong> de las postulaciones recibieron respuesta' + (c.dias ? ', en <strong class="cifra">' + c.dias + '</strong> ' + (c.dias === 1 ? 'día' : 'días') + ' en promedio' : '') + '.</p>'
       : '<p class="ayuda">Todavía no hay suficientes postulaciones para medirlo.</p>';
-    html += '<h3>Lo que dicen quienes postularon o trabajaron aquí</h3>';
+    return html + opinionesDe(empresaId);
+  }
+  // Lo que dicen quienes postularon o trabajaron en el negocio. Lo usan la reputación y el bloque 4 del aviso.
+  function opinionesDe(empresaId) {
+    var o = A.resumenDeOpiniones(empresaId);
+    var html = '<h3>Lo que dicen quienes postularon o trabajaron aquí</h3>';
     if (!o.suficientes) {
       html += '<p class="ayuda">Todavía hay pocas opiniones' + (o.total ? ' (' + o.total + ')' : '') + '. Se muestran desde ' + P.minimoOpinionesParaMostrar + ', para cuidar a quien opina.</p>';
     } else {
@@ -538,24 +583,49 @@
     html += '<p class="nota">Solo opinan personas que postularon o trabajaron aquí por Coddvisor. Las cifras de respuesta las calcula el sistema.</p>';
     return html;
   }
+  // ---------- Su próximo paso: la tarjeta de tres elementos (talento-su-proximo-paso.md) ----------
+  var P2 = D.proximoPaso, T2 = D.proximoPaso.textos;
+  var numero = new Intl.NumberFormat(D.pais.idioma, { maximumFractionDigits: 0 });
+  function enMinuscula(t) { t = String(t || ''); return t.charAt(0).toLowerCase() + t.slice(1); }
+  // La línea que aclara un pago por hora, por día o de medio tiempo. Vacía si es un sueldo al mes de tiempo completo.
+  function lineaPagoClaro(o) {
+    var c = o && A.pagoClaro(o);
+    if (!c) return '';
+    return rellenar(T2[c.clave], { horas: c.horas, dias: c.dias, mes: c.mes != null ? plata(c.mes) : '', sueldo: c.sueldo != null ? dinero.format(c.sueldo) : '' });
+  }
+  // «▲ S/ 220 más que su sueldo anterior (solo usted lo ve)». Solo la persona, con su permiso; nunca el negocio.
+  function lineaDiferencia(per, o) {
+    var d = A.diferenciaConAnterior(per, o);
+    if (d == null) return '';
+    return '<div class="pp-diferencia"><span>▲ ' + h(rellenar(T2.diferencia, { monto: numero.format(d) })) + '</span><span class="pp-solo-usted">' + h(T2.soloUsted) + '</span></div>';
+  }
+  // El tercer elemento: el paso comprobado con la planilla o, si no hay, la mejor señal del negocio. Si no hay nada, nada.
+  function lineaPaso(a) {
+    var x = A.pasoComprobado(a);
+    if (x) return '<div class="pp-paso"><span class="pp-marca" aria-hidden="true">↑</span><b>' + h(rellenar(x.n === 1 ? T2.pasoComprobadoUno : T2.pasoComprobado, { n: x.n, puesto: enMinuscula(x.puesto) })) + '</b></div>';
+    var senal = A.mejorSenal(a.empresaId);
+    return senal ? '<div class="pp-paso"><span class="pp-marca" aria-hidden="true">✓</span><span>' + h(senal.texto) + '</span></div>' : '';
+  }
+  // La tarjeta: el pago, el puesto y su próximo paso. Lo demás (sellos, tipos, cuándo se publicó) está en el aviso.
   function tarjetaAviso(a, s) {
-    var e = A.empresa(a.empresaId);
-    var c = A.cifraDeRespuesta(e.id);
+    var e = A.empresa(a.empresaId), o = A.opcionesDe(a)[0];
     var ya = s.postulante && E().postulaciones.some(function (p) { return p.avisoId === a.id && p.postulanteId === s.postulante.id; });
     var nuevo = E().hoy - a.publicado <= 2;
-    return '<div class="aviso-envoltura"><a class="tarjeta tarjeta-enlace aviso-tarjeta" href="#/aviso/' + a.id + '">' +
-      '<div class="aviso-cabeza">' + avatar(e.nombre) + '<div class="aviso-empresa"><div class="empresa-linea">' + h(rellenar(PA.seaParte, { negocio: e.nombre })) +
-      (A.conRuc(e) ? '<span class="verificado" title="' + h(D.verificacion.insignias.ruc.texto) + '">' + icono('escudo') + '</span>' : '') + '</div>' +
-      '<div class="nota">' + icono('pin') + h(dondePublico(a)) + '</div></div>' +
-      (a.estado !== 'activo' ? '<span class="etiqueta etiqueta-aviso">Ya no recibe postulaciones</span>' : ya ? '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Ya postuló</span>' : s.postulante && A.descarteAnticipadoDe(a.empresaId, s.postulante.id) ? '<span class="etiqueta">No recibe sus postulaciones</span>' : s.papel !== 'empresa' && A.avisoQueEspera(a) ? '<span class="etiqueta etiqueta-espera" title="Postular aquí no gasta cupo">' + icono('rayo') + 'Todavía le espera</span>' : nuevo ? '<span class="etiqueta etiqueta-nuevo">Nuevo</span>' : '') + '</div>' +
-      '<h3>' + h(a.titulo) + '</h3>' +
-      '<div class="aviso-sueldo">' + pagoResumen(a) + '</div>' +
-      (a.estado === 'activo' && textoBuscan(a) ? '<p class="nota aviso-buscan" style="margin:0">' + h(textoBuscan(a)) + '</p>' : '') +
-      '<div class="fila">' + etiquetasTipo(a) + unicos(A.opcionesDe(a).map(function (o) { return o.jornada; })).map(function (j) { return '<span class="etiqueta">' + icono('reloj') + h(j) + '</span>'; }).join('') +
-      (A.conRuc(e) ? '' : insignia(e)) + '</div>' + sellosEnTarjeta(e) +
-      '<div class="aviso-pie"><span class="nota">Publicado ' + h(cuando(a.publicado)) + '</span>' +
-      (etiquetaRapido(c) || (c ? '<span class="respuesta' + (c.porcentaje < 60 ? ' baja' : '') + '">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%</span>' : '')) + '</div></a>' +
-      (s.papel === 'empresa' ? '' : '<div class="aviso-acciones">' + botonesDeAviso(a, s) + '</div>') + '</div>';
+    var persona = s.papel !== 'empresa';
+    var estadoTarjeta = a.estado !== 'activo' ? '<span class="etiqueta etiqueta-aviso">Ya no recibe postulaciones</span>' : ya ? '<span class="etiqueta etiqueta-correcta">' + icono('check') + 'Ya postuló</span>' : s.postulante && A.descarteAnticipadoDe(a.empresaId, s.postulante.id) ? '<span class="etiqueta">No recibe sus postulaciones</span>' : persona && A.avisoQueEspera(a) ? '<span class="etiqueta etiqueta-espera" title="Postular aquí no gasta cupo">' + icono('rayo') + 'Todavía le espera</span>' : nuevo ? '<span class="etiqueta etiqueta-nuevo">Nuevo</span>' : '';
+    var jornadas = unicos(A.opcionesDe(a).map(function (x) { return x.jornada; }).filter(Boolean)).map(function (j) { return j.toLowerCase(); }).join(', ');
+    var buscan = a.estado === 'activo' ? textoBuscan(a) : '';
+    return '<div class="aviso-envoltura"><a class="tarjeta tarjeta-enlace aviso-tarjeta pp-tarjeta' + (persona ? ' pp-con-acciones' : '') + '" href="#/aviso/' + a.id + '">' +
+      '<div class="pp-cabeza"><div class="pp-sueldo">' + pagoResumen(a) + '</div>' + estadoTarjeta + '</div>' +
+      (persona && s.postulante ? lineaDiferencia(s.postulante, o) : '') +
+      (lineaPagoClaro(o) ? '<div class="pp-claro">' + h(lineaPagoClaro(o)) + '</div>' : '') +
+      '<div><h3 class="pp-puesto">' + h(a.titulo) + '</h3>' +
+      '<div class="pp-negocio">' + h(rellenar(PA.seaParte, { negocio: e.nombre })) +
+      (A.conRuc(e) ? '<span class="verificado" title="' + h(D.verificacion.insignias.ruc.texto) + '">' + icono('escudo') + '<span class="oculto-visual">' + h(D.verificacion.insignias.ruc.texto) + '</span></span>' : '') + '</div>' +
+      '<div class="nota">' + h(dondePublico(a)) + (jornadas ? '. ' + h(jornadas.charAt(0).toUpperCase() + jornadas.slice(1)) : '') + '.</div>' +
+      (buscan ? '<div class="nota">' + h(buscan) + '</div>' : '') + '</div>' +
+      lineaPaso(a) + '</a>' +
+      (persona ? '<div class="aviso-acciones">' + botonesDeAviso(a, s) + '</div>' : '') + '</div>';
   }
   // Guardar y compartir un aviso: dos botones chicos, siempre con su nombre para quien usa lector de pantalla.
   function botonesDeAviso(a, s) {
@@ -598,7 +668,7 @@
     var s = sesion();
     var n = s.papel ? A.sinLeer(A.avisosDe(s.papel, s.cuenta.id), s.cuenta.id).length : 0;
     return icono('campana') + (n ? '<span class="campana-cifra" aria-hidden="true">' + (n > 9 ? '9+' : n) + '</span>' : '') +
-      '<span class="oculto-visual">Avisos' + (n ? ': ' + n + (n === 1 ? ' pendiente' : ' pendientes') : ': nada nuevo') + '</span>';
+      '<span class="oculto-visual">' + h(D.novedades.titulo) + (n ? ': ' + n + (n === 1 ? ' pendiente' : ' pendientes') : ': nada nuevo') + '</span>';
   }
   function pintarCampana() { var el = document.getElementById('campana'); if (el) el.innerHTML = contenidoCampana(); }
 
@@ -619,9 +689,10 @@
     var canal = A.canalDe(cid);
     var correoInicial = canal.correo || (s.papel === 'empresa' && s.empresa && s.empresa.verificacion && s.empresa.verificacion.correo) || '';
     var C = D.avisos.correo;
-    var html = '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Avisos</h1><p class="ayuda">Lo que cambió y lo que le toca hacer.</p></div><div class="cuerpo pila">' +
-      (acciones.length ? '<h2>Para hacer</h2><div class="pila-chica">' + acciones.map(fila).join('') + '</div>' : '') +
-      '<h2>' + (acciones.length ? 'Novedades' : 'Todo al día') + '</h2>' +
+    var N = D.novedades;
+    var html = '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>' + h(N.titulo) + '</h1><p class="ayuda">' + h(N.bajada) + '</p></div><div class="cuerpo pila">' +
+      (acciones.length ? '<h2>' + h(N.paraHacer) + '</h2><div class="pila-chica">' + acciones.map(fila).join('') + '</div>' : '') +
+      '<h2>' + (acciones.length ? h(N.loDemas) : 'Todo al día') + '</h2>' +
       (novedades.length ? '<div class="pila-chica">' + novedades.map(fila).join('') + '</div>' : '<div class="tarjeta"><p class="ayuda" style="margin:0">' + (acciones.length ? 'Nada más por ahora.' : 'No tiene nada pendiente ni novedades de los últimos ' + D.avisos.diasQueSeMuestran + ' días.') + '</p></div>') +
       '</div><aside class="lado pila"><section class="tarjeta"><h2>Cómo le avisamos</h2>' +
       '<p style="margin:0">' + icono('check') + ' <strong>En esta página.</strong> Siempre, con la campana de arriba.</p>' +
@@ -644,12 +715,28 @@
         return '<li><a href="' + h(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.texto) + '</a></li>';
       }).join('') + '</ul></nav></div></footer>';
   }
+  // La barra de abajo de quien busca trabajo, en el celular: Avisos, Mis postulaciones y Mi camino.
+  // El negocio no la tiene: su navegación no cambia. Sin cuenta, las dos últimas llevan a entrar.
+  var SECCIONES_PERSONA = [
+    { clave: 'avisos', href: '#/', icono: 'buscar', rutas: [/^\/?$/, /^\/aviso\//, /^\/guardados$/] },
+    { clave: 'postulaciones', href: '#/mis-postulaciones', icono: 'maletin', rutas: [/^\/mis-postulaciones$/, /^\/postulacion\//, /^\/postular\//] },
+    { clave: 'camino', href: '#/mi-camino', icono: 'rayo', rutas: [/^\/mi-camino$/, /^\/perfil$/] },
+  ];
+  function hayBarraPersona(v) { return !v.sinCabecera && sesion().papel !== 'empresa'; }
+  function barraPersona(camino) {
+    var B = D.barraPersona;
+    return '<nav class="pp-barra" aria-label="' + h(B.etiqueta) + '">' + SECCIONES_PERSONA.map(function (x) {
+      var activa = x.rutas.some(function (r) { return r.test(camino); });
+      return '<a href="' + x.href + '"' + (activa ? ' aria-current="page"' : '') + '>' + icono(x.icono) + '<span>' + h(B[x.clave]) + '</span></a>';
+    }).join('') + '</nav>';
+  }
   function cabecera() {
     var s = sesion();
     var derecha;
-    var campana = s.papel ? '<a id="campana" class="campana" href="#/avisos">' + contenidoCampana() + '</a>' : '';
+    var campana = s.papel ? '<a id="campana" class="campana" href="#/novedades">' + contenidoCampana() + '</a>' : '';
     if (s.papel === 'postulante') {
-      derecha = campana + '<a class="boton-texto" href="#/mis-postulaciones">Mis postulaciones</a><a class="boton-texto" href="#/guardados">Guardados' + (s.postulante && A.guardadosDe(s.postulante.id).length ? ' (' + A.guardadosDe(s.postulante.id).length + ')' : '') + '</a><a class="boton-texto" href="#/perfil">Mi perfil</a><a class="boton-texto" href="#/configuracion" aria-label="Configuración" title="Configuración">' + icono('engranaje') + '<span class="solo-pc">Configuración</span></a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
+      // En el celular, «Mis postulaciones», «Mi camino» y «Mi perfil» los da la barra de abajo.
+      derecha = campana + '<a class="boton-texto solo-pc" href="#/mis-postulaciones">Mis postulaciones</a><a class="boton-texto solo-pc" href="#/mi-camino">Mi camino</a><a class="boton-texto" href="#/guardados">Guardados' + (s.postulante && A.guardadosDe(s.postulante.id).length ? ' (' + A.guardadosDe(s.postulante.id).length + ')' : '') + '</a><a class="boton-texto solo-pc" href="#/perfil">Mi perfil</a><a class="boton-texto" href="#/configuracion" aria-label="Configuración" title="Configuración">' + icono('engranaje') + '<span class="solo-pc">Configuración</span></a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
     } else if (s.papel === 'empresa') {
       derecha = campana + '<a class="boton-texto" href="#/empresa">Mis avisos</a><a class="boton-texto" href="#/empresa/planes">Planes</a><a class="boton-texto" href="#/empresa/datos">Mi negocio</a><a class="boton-texto" href="#/configuracion" aria-label="Configuración" title="Configuración">' + icono('engranaje') + '</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
     } else {
@@ -698,6 +785,21 @@
     return { q: '', distrito: '', jornadas: [], soloRuc: false, tipos: [], exp: '', categoria: '', fecha: '', salario: '', cerca: 0, modalidades: [], contratos: [] };
   }
   var filtros = filtrosVacios();
+  // ¿Qué busca hoy? Se guarda en este dispositivo. Vacío: el orden de siempre (D.queBusca).
+  var CLAVE_QUE_BUSCA = 'coddvisor-talento-que-busca';
+  function leerQueBusca() {
+    try { var v = localStorage.getItem(CLAVE_QUE_BUSCA); if (D.queBusca.opciones.some(function (x) { return x.clave === v; })) return v; } catch (err) { /* sin almacenamiento */ }
+    return '';
+  }
+  var queBusca = leerQueBusca();
+  function opcionQueBusca(clave) { return D.queBusca.opciones.filter(function (x) { return x.clave === clave; })[0] || null; }
+  // La línea que explica el orden. «Un horario que me acomode» sin horario marcado: los de horario flexible.
+  function explicaQueBusca(s) {
+    var op = opcionQueBusca(queBusca);
+    if (!op) return '';
+    var per = s && s.postulante, marcadas = per ? (per.jornadaBusca || []).concat(per.disponibilidad || []) : [];
+    return op.explicaSinPerfil && !marcadas.length ? op.explicaSinPerfil : op.explica;
+  }
   // Desde dónde se mide «cerca»: el distrito que se eligió o, si no, el de su perfil.
   function origenDeCercania(s) {
     var c = lugarComoCodigo(filtros.distrito);
@@ -742,8 +844,11 @@
   }
   function avisosFiltrados(s) {
     var origen = origenDeCercania(s);
+    var lista = E().avisos.filter(function (a) { return a.estado === 'activo' && pasaLosFiltros(a, s, origen); });
+    // Con «¿Qué busca hoy?», primero lo que pidió; el desempate es el orden de siempre. Solo para quien busca.
+    if (queBusca && !(s && s.papel === 'empresa')) return A.ordenarPorLoQueBusca(lista, queBusca, s && s.postulante);
     // El orden: RUC activo, que suela responder y la última renovación. Ningún pago lo cambia.
-    return A.ordenDelBuscador(E().avisos.filter(function (a) { return a.estado === 'activo' && pasaLosFiltros(a, s, origen); }));
+    return A.ordenDelBuscador(lista);
   }
   function cuantosFiltrosHay() {
     return filtros.jornadas.length + (filtros.soloRuc ? 1 : 0) + (filtros.exp ? 1 : 0) + (filtros.categoria ? 1 : 0) + (filtros.fecha ? 1 : 0) + (filtros.salario ? 1 : 0) +
@@ -814,6 +919,10 @@
     var porArea = {};
     E().avisos.forEach(function (x) { if (x.estado === 'activo') { var k = (oficio(x.oficio) || {}).area; if (k) porArea[k] = (porArea[k] || 0) + 1; } });
     html += '<div class="marco"><div class="con-filtros"><aside class="filtros" aria-label="Filtros"><details data-filtros' + (abiertos ? ' open' : '') + '><summary class="boton-3">Filtros' + (cuantosFiltros ? ' (' + cuantosFiltros + ')' : '') + '</summary><form data-form="filtros">' +
+      '<h3>Tipo de puesto</h3><div class="fila">' + ATAJOS.map(function (x, i) {
+        var activo = x.tipos.join() === filtros.tipos.join();
+        return '<button type="button" class="' + (activo ? 'boton-2' : 'boton-3') + '" data-accion="atajo" data-i="' + i + '" aria-pressed="' + activo + '">' + h(x.texto) + '</button>';
+      }).join('') + '</div>' +
       '<h3>Fecha de publicación</h3>' + radios('fecha', F.fechas, filtros.fecha) +
       '<h3>Categoría</h3><select name="categoria" aria-label="Categoría"><option value="">Todas</option>' + D.areas.filter(function (x) { return porArea[x.clave] || filtros.categoria === x.clave; }).map(function (x) {
         return '<option value="' + h(x.clave) + '"' + (filtros.categoria === x.clave ? ' selected' : '') + '>' + h(x.nombre) + ' (' + (porArea[x.clave] || 0) + ')</option>';
@@ -827,18 +936,27 @@
       '<h3>Tipo de contrato</h3>' + chips('contrato', D.contratos, filtros.contratos) +
       '<h3>Confianza</h3><label class="check"><input type="checkbox" name="soloRuc"' + (filtros.soloRuc ? ' checked' : '') + '> Solo negocios con RUC activo y habido</label>' +
       '</form></details>' +
-      '</aside><section aria-live="polite"><nav class="selector-columnas" aria-label="Tipo de puesto">' + ATAJOS.map(function (x, i) {
-        var activo = x.tipos.join() === filtros.tipos.join();
-        return '<button type="button" class="' + (activo ? 'boton-2' : 'boton-3') + '" data-accion="atajo" data-i="' + i + '"' + (activo ? ' aria-pressed="true"' : '') + '>' + h(x.texto) + '</button>';
-      }).join('') + '</nav><div class="fila entre"><h2>' + lista.length + (lista.length === 1 ? ' aviso' : ' avisos') + '</h2>' +
-      (hayAlgoFiltrado() ? '<button class="boton-texto" type="button" data-accion="limpiar-filtros">Quitar filtros</button>' : '') + '</div>';
+      '</aside><section aria-live="polite">' + (esNegocio ? '' : preguntaQueBusca()) +
+      '<div class="fila entre"><h2>' + (esNegocio ? lista.length + (lista.length === 1 ? ' aviso' : ' avisos') : h(lista.length === 1 ? D.queBusca.cuantosUno : rellenar(D.queBusca.cuantos, { n: lista.length }))) + '</h2>' +
+      (hayAlgoFiltrado() ? '<button class="boton-texto" type="button" data-accion="limpiar-filtros">Quitar filtros</button>' : '') + '</div>' +
+      (!esNegocio && queBusca ? '<p class="nota pp-explica">' + h(explicaQueBusca(s)) + '</p>' : '');
     html += lista.length
       ? '<div class="lista-avisos">' + lista.map(function (a) { return tarjetaAviso(a, s); }).join('') + '</div>'
       : '<div class="tarjeta"><p>No encontramos avisos con eso.</p><p class="ayuda">Pruebe con otro distrito o quite algunos filtros.</p></div>';
+    if (!esNegocio) html += '<p class="pp-promesa-lista">' + icono('check') + h(D.queBusca.promesa) + '</p>';
     html += '</section></div>' + comoFunciona + paraNegocios + '</div>';
     return { sinMarco: true, html: html };
   }
 
+  // ¿Qué busca hoy? Una sola pregunta arriba de la lista. Ordena avisos, nunca personas.
+  function preguntaQueBusca() {
+    var Q = D.queBusca;
+    return '<section class="pp-pregunta"><h2>' + h(Q.pregunta) + '</h2><div class="pp-opciones" role="group" aria-label="' + h(Q.pregunta) + '">' +
+      Q.opciones.map(function (x) {
+        var elegida = x.clave === queBusca;
+        return '<button type="button" class="pp-opcion" data-accion="que-busca" data-clave="' + h(x.clave) + '" aria-pressed="' + elegida + '">' + h(x.texto) + '</button>';
+      }).join('') + '</div></section>';
+  }
   // El héroe del negocio: en vez del buscador, sus acciones y sus cifras.
   function heroNegocio(e) {
     var porRevisar = E().postulaciones.filter(function (p) { return A.aviso(p.avisoId).empresaId === e.id && p.etapa === 'nueva'; }).length;
@@ -871,7 +989,7 @@
     var a = E().avisos.filter(function (x) { return x.estado === 'activo'; })[0];
     if (!a) return '';
     var e = A.empresa(a.empresaId), c = A.cifraDeRespuesta(e.id);
-    var ejemplo = { etapa: 'interesa', vista: 1, historial: [] };
+    var ejemplo = { avisoId: a.id, etapa: 'interesa', fecha: E().hoy - 1, vista: E().hoy - 1, historial: [{ fecha: E().hoy, etapa: 'interesa' }] };
     return '<aside class="portada-panel solo-pc" aria-hidden="true"><div class="panel-demo">' +
       '<div class="panel-demo-cabeza"><span class="punto"></span><span class="punto"></span><span class="punto"></span><span class="nota">Así ve su postulación</span></div>' +
       '<div class="panel-demo-cuerpo"><div class="aviso-cabeza">' + avatar(e.nombre) + '<div><div class="empresa-linea">' + h(e.nombre) + '</div><div class="nota">' + icono('pin') + h(a.distrito) + '</div></div></div>' +
@@ -1010,7 +1128,103 @@
     }).join('') + '</div>';
   }
 
-  // ---------- Detalle del aviso ----------
+  // ---------- Detalle del aviso: seis bloques (talento-su-proximo-paso.md) ----------
+  // Primero lo que cuenta para decidir, en este orden: su próximo paso, cuándo le responden, lo que se
+  // lleva a casa, cómo trata a su gente, su día y qué le piden. Cada bloque dice de dónde sale su dato.
+  var TA = D.proximoPaso.aviso;
+  function unirConY(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]; }
+  function sinCorte(t) { return String(t).replace(/ /g, ' '); }
+  function bloqueDelAviso(n, cuerpo, primero) {
+    return '<section class="tarjeta pp-bloque' + (primero ? ' pp-primero' : '') + '" aria-labelledby="bloque-' + n + '"><h2 class="ojo" id="bloque-' + n + '">' + n + '. ' + h(TA.bloques[n - 1]) + '</h2>' + cuerpo + '</section>';
+  }
+  function fotosDelLocal(e) {
+    var fotos = (e.ficha && e.ficha.fotos) || [];
+    if (!fotos.length) return '';
+    return '<div class="pp-fotos" role="group" aria-label="' + h(TA.fotos) + '">' + fotos.map(function (f) {
+      return '<div class="pp-foto">' + h(rellenar(TA.foto, { texto: f.texto, fecha: fecha(f.dia) })) + '</div>';
+    }).join('') + '</div>';
+  }
+  // 1. Su próximo paso aquí: la escalera con números, comprobada con la planilla. Sin planilla, lo que cuenta el negocio.
+  function bloqueEscalera(a, e) {
+    var x = A.escaleraDe(a), f = e.ficha || {};
+    if (!x.conLibreta) {
+      return '<p class="pp-prueba pp-sin-dato"><span aria-hidden="true">i</span><span>' + h(f.carrera ? T2.sinLibreta : TA.sinLibretaSolo) + '</span></p>' +
+        (f.carrera ? '<p class="pp-cuenta">«' + h(f.carrera) + '»</p>' : '');
+    }
+    var pasos = x.comprobado ? x.pasos : x.pasos.slice(0, 1);
+    var html = '<ol class="pp-escalera">' + pasos.map(function (p, i) {
+      var detalle = i === 0 ? T2.aquiEntra : i === 1 && x.meses.length ? rellenar(T2.tardaron, { meses: unirConY(x.meses.map(String)) }) : '';
+      return '<li class="pp-escalon' + (p.aqui ? ' pp-aqui' : '') + (p.siguiente ? ' pp-siguiente' : '') + '"><span class="pp-punto" aria-hidden="true"></span>' +
+        '<div class="pp-nombre">' + h(p.puesto) + (p.sueldo != null ? ' <span class="cifra">' + h(sinCorte(dinero.format(p.sueldo))) + '</span>' : '') + '</div>' +
+        (detalle ? '<div class="pp-detalle">' + h(detalle) + '</div>' : '') + '</li>';
+    }).join('') + '</ol>';
+    if (x.comprobado) return html + '<p class="pp-prueba"><span aria-hidden="true">✓</span><span>' + h(T2.comprobado) + '</span></p>';
+    var senal = A.mejorSenal(e.id);
+    return html + '<p class="pp-prueba pp-sin-dato"><span aria-hidden="true">i</span><span>' + h(senal ? rellenar(T2.sinAscensos, { senal: enMinuscula(senal.texto) }) : TA.sinAscensosNiSenal) + '</span></p>';
+  }
+  // 2. Cuándo le responden: el plazo que se promete y lo que hizo el mes pasado.
+  function bloqueRespuesta(e) {
+    var r = A.respondioElMesPasado(e.id), c = A.cifraDeRespuesta(e.id);
+    var hecho = r ? rellenar(r.x === r.y ? TA.respondioTodas : TA.respondioParte, r)
+      : c ? rellenar(c.dias ? TA.respondeAlDias : TA.respondeAl, { porcentaje: c.porcentaje, dias: c.dias + (c.dias === 1 ? ' día' : ' días') })
+      : TA.sinCifra;
+    return '<h3>' + h(rellenar(TA.plazo, { dias: A.plazoDeRespuesta(e.id) })) + '</h3><p>' + h(hecho) + '</p>' +
+      '<p class="nota" style="margin:0">' + h(TA.noATiempo) + '</p>';
+  }
+  // 3. Lo que se lleva a casa, con la primera opción del aviso. El formato del dinero lo pone la pantalla.
+  function bloqueLoQueSeLleva(a) {
+    var x = A.loQueSeLleva(a, A.opcionesDe(a)[0]);
+    return '<dl class="pp-filas">' + x.filas.map(function (f) {
+      var v = f.valor != null ? h(f.valor)
+        : '<span class="cifra">' + h(sinCorte(f.menos ? '− ' + soles2(f.monto) : f.aprox ? rellenar(TA.unos, { monto: plata(f.monto) }) : soles2(f.monto))) + '</span>';
+      return '<div><dt>' + h(f.texto) + '</dt><dd>' + v + '</dd></div>';
+    }).join('') + '</dl>' +
+      '<p class="nota" style="margin:var(--espacio-2) 0 0">' + h(x.aproximado) + (x.siAfp ? ' ' + h(x.siAfp) : '') + (x.variasOpciones ? ' ' + h(x.variasOpciones) : '') + '</p>';
+  }
+  // 4. Cómo trata a su gente: con su planilla, sus datos; sin planilla, los sellos y lo que dice su gente.
+  function bloqueSuGente(e) {
+    var filas = A.comoTrataASuGente(e.id);
+    if (filas && filas.length) {
+      return '<dl class="pp-filas">' + filas.map(function (f) { return '<div><dt>' + h(f[0]) + '</dt><dd>' + h(f[1]) + '</dd></div>'; }).join('') + '</dl>' +
+        '<p class="nota" style="margin:var(--espacio-2) 0 0">' + h(TA.datosPlanilla) + '</p>';
+    }
+    var gente = SE.filas.filter(function (f) { return f.clave === 'gente'; })[0];
+    return '<p class="pp-prueba pp-sin-dato"><span aria-hidden="true">i</span><span>' + h(TA.sinLibretaSolo) + '</span></p>' +
+      (gente ? filaDeSellos(gente, A.sellosDe(e.id)) : '') + opinionesDe(e.id);
+  }
+  // 5. Su día aquí: el día real, el horario, dónde se trabaja y qué hará.
+  function bloqueSuDia(a, e) {
+    var f = e.ficha || {}, dia = f.dia, l = lugarDe(a), mod = modalidad(l.modalidad);
+    return (f.unDia ? '<p>' + h(f.unDia) + '</p>' : '') +
+      (dia ? '<dl class="dia-trabajo"><dt>Horario</dt><dd>' + h(dia.horario) + '</dd><dt>Uniforme</dt><dd>' + h(dia.uniforme) + '</dd><dt>Comida</dt><dd>' + h(dia.comida) + '</dd><dt>Dónde se descansa</dt><dd>' + h(dia.descanso) + '</dd></dl>' : '') +
+      '<h3 class="pp-subtitulo">' + h(TA.dondeSeTrabaja) + '</h3><p style="margin:0"><strong>' + h(mod.texto) + '</strong>, ' + h(l.distrito) + '. ' + h(mod.explica) + '</p>' +
+      (e.tipoLocal ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + h(A.tipoDeLocal(e.tipoLocal).texto) + '.</p>' : '') +
+      (mod.pideDireccion ? bloqueZona(e) + '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('pin') + 'La dirección exacta se la damos cuando el negocio le proponga una entrevista.</p>' + avisoDeCasa(e) : '') +
+      (a.nocturno ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('reloj') + 'Parte del horario es de noche: el pago respeta el mínimo nocturno de ley.</p>' : '') +
+      '<h3 class="pp-subtitulo">' + h(TA.queHara) + '</h3><p>' + h(a.descripcion) + '</p><ul style="margin:0">' + a.tareas.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>';
+  }
+  // 6. Qué le piden. Nunca «Le falta»: lo que ya tiene y el paso que sigue.
+  function bloqueQueLePiden(a, s, conPracticas, ops) {
+    var per = s.papel === 'postulante' ? s.postulante : null, req = a.requisitos || [];
+    var tiene = (per && per.requisitosQueTiene) || [];
+    var html = '';
+    if (!req.length) html += '<p>' + h(TA.sinRequisitos) + '</p>';
+    else if (per) {
+      var ya = req.filter(function (r) { return tiene.indexOf(r) !== -1; }), sigue = req.filter(function (r) { return tiene.indexOf(r) === -1; })[0];
+      html += '<h3>' + h(sigue ? rellenar(ya.length ? TA.yaTiene : req.length === 1 ? TA.soloSigue : TA.sonYSigue, { n: ya.length, m: req.length, sigue: enMinuscula(sigue) }) : req.length === 1 ? TA.yaLoTiene : rellenar(TA.yaTieneTodos, { m: req.length })) + '</h3>' +
+        '<ul class="pp-requisitos">' + req.map(function (r) {
+          var lo = tiene.indexOf(r) !== -1;
+          return '<li class="' + (lo ? 'pp-lo-tiene' : '') + '"><span class="pp-marca-req" aria-hidden="true">' + (lo ? '✓' : '→') + '</span><span class="pp-req-texto">' + h(r) +
+            (lo ? '<span class="oculto-visual"> (ya lo tiene)</span>' : '') + '</span>' +
+            (lo ? '' : '<button class="boton-3" type="button" data-accion="tengo-requisito" data-requisito="' + h(r) + '" data-donde="aviso">' + h(TA.yaLoTengo) + '</button>') + '</li>';
+        }).join('') + '</ul>';
+    } else html += '<ul style="margin:0">' + req.map(function (r) { return '<li>' + h(r) + '</li>'; }).join('') + '</ul>';
+    if (a.sinExperiencia) html += '<p class="separado-chico" style="margin-bottom:0">' + icono('check') + h(TA.sinExperiencia) + '</p>';
+    if (conPracticas.length) html += '<div class="caja-aviso info separado-chico"><span aria-hidden="true">🎓</span><div><p><strong>' + (conPracticas.length === ops.length ? 'Son prácticas' : 'Una opción es de prácticas') + ' para ' + h(tipoPuesto(conPracticas[0].tipo).quien) + '.</strong> Las prácticas no son un contrato de trabajo: son para aprender. Sus derechos como practicante:</p><ul>' +
+      D.practicas.derechos.map(function (d) { return '<li>' + h(d) + '</li>'; }).join('') + '</ul></div></div>';
+    if (a.preguntas.length) html += '<h3 class="pp-subtitulo">' + h(TA.alPostular) + '</h3><ul style="margin:0">' + a.preguntas.map(function (q) { return '<li>' + h(q.texto) + '</li>'; }).join('') + '</ul>';
+    return html;
+  }
   var vistasContadas = {};
   function vistaAviso(id) {
     var a = A.aviso(id);
@@ -1020,48 +1234,58 @@
     // Una visita se cuenta una vez por sesión y no cuenta la del propio negocio.
     if (!(s.papel === 'empresa' && s.empresa && s.empresa.id === a.empresaId) && !vistasContadas[a.id]) { vistasContadas[a.id] = true; A.registrarVista(a.id); }
     var mia = s.postulante && E().postulaciones.filter(function (p) { return p.avisoId === a.id && p.postulanteId === s.postulante.id; })[0];
-    var accion;
-    if (a.estado !== 'activo') accion = '<div class="caja-aviso atencion"><span aria-hidden="true">⏸</span><p>Este aviso ya no recibe postulaciones.</p></div>';
-    else if (mia) accion = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Usted postuló ' + h(cuando(mia.fecha)) + '. Estado: <strong>' + h(estadoParaPostulante(mia).t) + '</strong>.</p><p><a class="boton-2" href="#/postulacion/' + mia.id + '">Ver mi postulación</a></p></div></div>';
+    // La acción: «caja» dice en qué está la persona con este aviso; «boton» es el único botón ámbar de la
+    // pantalla («Quiero postular»), y «nota» va debajo de él.
+    var caja = '', boton = '', nota = '';
+    if (a.estado !== 'activo') caja = '<div class="caja-aviso atencion"><span aria-hidden="true">⏸</span><p>Este aviso ya no recibe postulaciones.</p></div>';
+    else if (mia) caja = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Usted postuló ' + h(cuando(mia.fecha)) + '. Estado: <strong>' + h(estadoParaPostulante(mia).t) + '</strong>.</p><p><a class="boton-2" href="#/postulacion/' + mia.id + '">Ver mi postulación</a></p></div></div>';
     else if (s.postulante && A.invitacionDe(s.postulante.id, a.id) && A.invitacionDe(s.postulante.id, a.id).estado === 'enviada') {
       var inv = A.invitacionDe(s.postulante.id, a.id);
-      accion = '<div class="caja-aviso bien"><span aria-hidden="true">✉</span><div><p><strong>' + h(e.nombre) + ' la invitó a postular.</strong></p>' + (inv.mensaje ? '<p>«' + h(inv.mensaje) + '»</p>' : '') +
+      caja = '<div class="caja-aviso bien"><span aria-hidden="true">✉</span><div><p><strong>' + h(e.nombre) + ' la invitó a postular.</strong></p>' + (inv.mensaje ? '<p>«' + h(inv.mensaje) + '»</p>' : '') +
         '<p class="nota">Postular no le cuesta nada. Si no le interesa, avísele con un toque.</p>' +
-        '<p><button class="boton-texto" type="button" data-accion="no-invitacion" data-aviso="' + a.id + '">Ahora no me interesa</button></p></div></div>' +
-        (puedePostularRapido(a, s.postulante) ? '<button class="boton ancho" type="button" data-accion="postular-rapido" data-aviso="' + a.id + '">' + h(PA.botonPostular) + '</button>' : '<a class="boton ancho" href="#/postular/' + a.id + '">' + h(PA.botonPostular) + '</a>');
+        '<p><button class="boton-texto" type="button" data-accion="no-invitacion" data-aviso="' + a.id + '">Ahora no me interesa</button></p></div></div>';
+      boton = puedePostularRapido(a, s.postulante) ? '<button class="boton ancho" type="button" data-accion="postular-rapido" data-aviso="' + a.id + '">' + h(PA.botonPostular) + '</button>' : '<a class="boton ancho" href="#/postular/' + a.id + '">' + h(PA.botonPostular) + '</a>';
     }
-    else if (s.papel === 'empresa') accion = '<p class="nota">Está viendo el aviso como negocio.</p>';
-    else if (frenoDe(s, a)) accion = cajaFreno(frenoDe(s, a));
-    else if (puedePostularRapido(a, s.postulante)) accion = '<button class="boton ancho" type="button" data-accion="postular-rapido" data-aviso="' + a.id + '">' + h(PA.botonPostular) + '</button><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Con un toque se envía su perfil' + (s.postulante.cv ? ' y su CV' : '') + '. Postular no le cuesta nada. <a href="#/postular/' + a.id + '">Revisar antes de enviar</a></p>';
-    else accion = '<a class="boton ancho" href="#/postular/' + a.id + '">' + h(PA.botonPostular) + '</a><p class="nota" style="text-align:center;margin-top:var(--espacio-2)">Postular no le cuesta nada. Toma un minuto.</p>';
+    else if (s.papel === 'empresa') caja = '<p class="nota" style="margin:0">Está viendo el aviso como negocio.</p>';
+    else if (frenoDe(s, a)) caja = cajaFreno(frenoDe(s, a));
+    else if (puedePostularRapido(a, s.postulante)) { boton = '<button class="boton ancho" type="button" data-accion="postular-rapido" data-aviso="' + a.id + '">' + h(PA.botonPostular) + '</button>'; nota = 'Con un toque se envía su perfil' + (s.postulante.cv ? ' y su CV' : '') + '. Postular no le cuesta nada. <a href="#/postular/' + a.id + '">Revisar antes de enviar</a>'; }
+    else { boton = '<a class="boton ancho" href="#/postular/' + a.id + '">' + h(PA.botonPostular) + '</a>'; nota = 'Postular no le cuesta nada. Toma un minuto.'; }
+    var espera = a.estado === 'activo' && !mia && s.papel !== 'empresa' && A.avisoQueEspera(a) ? '<p class="nota" style="margin:0">' + icono('rayo') + '<strong>Este negocio todavía le espera.</strong> Postular aquí no gasta cupo.</p>' : '';
+    var notaBoton = nota ? '<p class="nota" style="text-align:center;margin:var(--espacio-2) 0 0">' + nota + '</p>' : '';
 
-    var ops = A.opcionesDe(a), l = lugarDe(a), mod = modalidad(l.modalidad);
+    var ops = A.opcionesDe(a);
     var conPracticas = ops.filter(function (o) { return tipoPuesto(o.tipo).practicas; });
-    return '<div class="pila"><a class="boton-texto" href="#/">← Todos los avisos</a><div class="rejilla-2">' +
-      '<div class="cabeza"><div class="fila entre"><h1>' + h(a.titulo) + '</h1>' + (s.papel === 'empresa' ? '' : '<div class="fila aviso-acciones-fijas">' + botonesDeAviso(a, s) + '</div>') + '</div><p class="ayuda">' + h(rellenar(PA.seaParte, { negocio: e.nombre })) + '</p>' + pagoResumen(a) +
+    var claro = lineaPagoClaro(ops[0]);
+    // En el celular: lo que dice en qué está va arriba y el botón queda fijo abajo, sobre la barra, hasta el final del aviso.
+    // En la computadora: todo junto, arriba del lado.
+    return '<div class="pila"><a class="boton-texto" href="#/">← Todos los avisos</a><div class="rejilla-2 lado-al-final">' +
+      '<div class="cabeza">' + fotosDelLocal(e) +
+      '<div class="fila entre"><h1>' + h(a.titulo) + '</h1>' + (s.papel === 'empresa' ? '' : '<div class="fila aviso-acciones-fijas">' + botonesDeAviso(a, s) + '</div>') + '</div><p class="ayuda">' + h(rellenar(PA.seaParte, { negocio: e.nombre })) + '</p>' + pagoResumen(a) +
+      (claro ? '<div class="pp-claro separado-chico">' + h(claro) + '</div>' : '') +
       (a.estado === 'activo' && textoBuscan(a) ? '<p style="margin:var(--espacio-2) 0 0">' + icono('usuarios') + h(textoBuscan(a)) + '</p>' : '') +
       '<div class="fila" style="margin-top:var(--espacio-3)">' + etiquetasTipo(a) + insignia(e) + '<span class="etiqueta">' + icono('pin') + h(dondePublico(a)) + '</span>' +
       unicos(ops.map(function (o) { return o.jornada; })).map(function (j) { return '<span class="etiqueta">' + icono('reloj') + h(j) + '</span>'; }).join('') +
       '<span class="etiqueta">' + h(contratoTexto(a)) + '</span></div>' +
-      '<p class="nota" style="margin-top:var(--espacio-2)">Publicado ' + h(cuando(a.publicado)) + '. Recibe postulaciones hasta el ' + h(fecha(a.vence)) + '.</p></div>' +
-      '<aside class="lado fijo pila"><section class="tarjeta pila">' + accion +
-      (a.estado === 'activo' && !mia && s.papel !== 'empresa' && A.avisoQueEspera(a) ? '<p class="nota" style="margin:0">' + icono('rayo') + '<strong>Este negocio todavía le espera.</strong> Postular aquí no gasta cupo.</p>' : '') + '</section>' +
+      '<p class="nota" style="margin-top:var(--espacio-2)">Publicado ' + h(cuando(a.publicado)) + '. Recibe postulaciones hasta el ' + h(fecha(a.vence)) + '.</p>' +
+      (caja || espera ? '<div class="pp-accion-celular pila-chica separado-chico">' + caja + espera + '</div>' : '') + '</div>' +
+      '<aside class="lado fijo pila">' + (caja || boton || espera ? '<section class="tarjeta pila pp-accion-pc">' + caja + boton + notaBoton + espera + '</section>' : '') +
       (A.conRuc(e) ? '' : '<div class="caja-aviso atencion"><span aria-hidden="true">⚠</span><p>Este negocio todavía no tiene RUC. Una persona de Coddvisor revisó los datos del dueño y la dirección del local. Aun así, nunca pague para postular ni para empezar a trabajar.</p></div>') +
       '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><div><p>Coddvisor nunca le cobra por postular. Si alguien le pide plata, repórtelo.</p><p><button class="boton-texto" type="button" data-accion="reportar" data-aviso="' + a.id + '">¿Hay un problema con este aviso?</button></p></div></div></aside>' +
       '<div class="cuerpo pila">' +
+      bloqueDelAviso(1, bloqueEscalera(a, e), true) +
+      bloqueDelAviso(2, bloqueRespuesta(e)) +
+      bloqueDelAviso(3, bloqueLoQueSeLleva(a)) +
+      bloqueDelAviso(4, bloqueSuGente(e)) +
+      bloqueDelAviso(5, bloqueSuDia(a, e)) +
+      bloqueDelAviso(6, bloqueQueLePiden(a, s, conPracticas, ops)) +
       (ops.length > 1 ? '<section class="tarjeta"><h2>Puede postular de ' + ops.length + ' formas</h2><p class="ayuda">Cada una con su horario y su pago. Al postular elige una.</p><div class="pila-chica">' + ops.map(function (o) { return filaOpcion(o); }).join('') + '</div></section>' : '') +
-      '<section class="tarjeta"><h2>Dónde se trabaja</h2><p style="margin:0"><strong>' + h(mod.texto) + '</strong>, ' + h(l.distrito) + '. ' + h(mod.explica) + '</p>' +
-      (e.tipoLocal ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + h(A.tipoDeLocal(e.tipoLocal).texto) + '.</p>' : '') +
-      (mod.pideDireccion ? bloqueZona(e) + '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('pin') + 'La dirección exacta se la damos cuando el negocio le proponga una entrevista.</p>' + avisoDeCasa(e) : '') +
-      (a.nocturno ? '<p class="nota" style="margin:var(--espacio-2) 0 0">' + icono('reloj') + 'Parte del horario es de noche: el pago respeta el mínimo nocturno de ley.</p>' : '') + '</section>' +
-      (conPracticas.length ? '<div class="caja-aviso info"><span aria-hidden="true">🎓</span><div><p><strong>' + (conPracticas.length === ops.length ? 'Son prácticas' : 'Una opción es de prácticas') + ' para ' + h(tipoPuesto(conPracticas[0].tipo).quien) + '.</strong> Las prácticas no son un contrato de trabajo: son para aprender. Sus derechos como practicante:</p><ul>' +
-        D.practicas.derechos.map(function (d) { return '<li>' + h(d) + '</li>'; }).join('') + '</ul></div></div>' : '') +
-      '<section class="tarjeta"><p>' + h(a.descripcion) + '</p><h3>Qué hará</h3><ul>' + a.tareas.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' +
-      (a.requisitos.length ? '<h3>Qué buscamos</h3><ul>' + a.requisitos.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' : '') +
-      (a.preguntas.length ? '<h3>Al postular le preguntarán</h3><ul>' + a.preguntas.map(function (q) { return '<li>' + h(q.texto) + '</li>'; }).join('') + '</ul>' : '') + '</section>' +
-      '<section class="tarjeta"><div class="fila entre"><h2>' + h(e.nombre) + '</h2>' + insignia(e) + '</div><p class="ayuda">' + h(e.rubro) + ', ' + h(e.distrito) + '. ' + h(e.descripcion) + '</p>' +
-      (A.verificada(e) ? '<h3>Qué revisó Coddvisor</h3>' + queRevisamos(e, false) : '') + bloqueReputacion(e.id) + '</section>' +
-      '</div></div>' + avisosParecidos(a, []) + '</div>';
+      '<details class="tarjeta pp-negocio-ficha"><summary><h2>' + h(rellenar(TA.conozca, { negocio: e.nombre })) + '</h2>' + insignia(e) + '</summary><p class="ayuda">' + h(e.rubro) + ', ' + h(e.distrito) + '. ' + h(e.descripcion) + '</p>' +
+      (A.verificada(e) ? '<h3>Qué revisó Coddvisor</h3>' + queRevisamos(e, false) : '') + fichaSellos(e) +
+      (A.comoTrataASuGente(e.id) ? opinionesDe(e.id) : '') + '</details>' +
+      '</div></div>' +
+      // Fuera de la rejilla, para que quede fijo abajo desde que se abre el aviso (solo en el celular).
+      (boton ? '<div class="pp-accion">' + boton + notaBoton + '</div>' : '') +
+      avisosParecidos(a, []) + '</div>';
   }
 
   // ---------- Entrar ----------
@@ -1118,7 +1342,22 @@
       correo: f.correo.value.trim(), avisarVencimiento: f.avisarVencimiento ? f.avisarVencimiento.checked : true, habilidades: valores(f, 'habilidades'), jornadaBusca: valores(f, 'jornadaBusca'), distritosPosibles: valores(f, 'distritosPosibles'),
       experiencias: leerExperiencias(f),
       oficiosSugeridos: f.otroOficio.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, P.maxOficiosSugeridos),
+      sueldoAnterior: leerSueldoAnterior(f),
     };
+  }
+  // El sueldo anterior, para comparar (Su próximo paso). Es de la persona: el negocio no lo ve.
+  function leerSueldoAnterior(f) {
+    if (!f.sueldoAnterior) return null;
+    var n = Number(String(f.sueldoAnterior.value).replace(/,/g, '').replace(/[^\d.]/g, ''));
+    return n > 0 ? n : null;
+  }
+  function bloqueCompararSueldo(p) {
+    var con = !!(p && p.permisoSueldoAnterior);
+    return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('moneda') + h(T2.compararTitulo) + ' <span class="etiqueta">' + h(T2.compararEtiqueta) + '</span></h2>' +
+      '<div class="campo"><label for="sueldo-anterior">' + h(T2.compararCampo) + ' <span class="etiqueta">Opcional</span></label>' +
+      '<input id="sueldo-anterior" name="sueldoAnterior" type="text" inputmode="decimal" autocomplete="off" placeholder="' + h(T2.compararEjemplo) + '" value="' + h(p && p.sueldoAnterior ? p.sueldoAnterior : '') + '"></div>' +
+      '<label class="check"><input type="checkbox" name="permisoSueldoAnterior"' + (con ? ' checked' : '') + '> ' + h(T2.compararPermiso) + '</label>' +
+      '<p class="nota" style="margin:0">' + h(T2.compararNota) + '</p></section>';
   }
   // Los trabajos anteriores viven en filas del formulario: se leen de ahí.
   function leerExperiencias(f) {
@@ -1584,6 +1823,7 @@
       '<div class="campo"><span class="rotulo">Lugares a los que puede ir</span>' + chips('distritosPosibles', D.distritos, extra.distritosPosibles) + '</div>' +
       '<div class="campo" style="margin:0"><span class="rotulo">Dónde trabajó antes</span><div id="perfil-experiencias">' + extra.experiencias.map(filaExperiencia).join('') + '</div>' +
       '<p class="nota">Con uno o dos basta. Elija qué hizo, en qué negocio y cuánto tiempo estuvo.</p><button class="boton-texto" type="button" data-accion="sumar-experiencia">+ Sumar un trabajo anterior</button></div></details>' +
+      bloqueCompararSueldo(s.postulante) +
       '<section class="tarjeta">' + titulo('documento', 'Sus documentos', ' <span class="etiqueta">Opcional</span>') +
       '<p class="nota" style="margin-top:0">Carné de sanidad, licencia de conducir o certificados. Sirven en avisos que los piden. No suba su DNI.</p>' +
       '<div id="perfil-docs">' + bloqueDocs() + '</div>' +
@@ -1689,13 +1929,13 @@
     var terminadas = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) === -1; });
     function fila(p) {
       var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
-      var nuevos = A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).length;
+      var nuevos = A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).length, sigue = loQueSigue(p);
       return '<a class="tarjeta tarjeta-enlace" href="#/postulacion/' + p.id + '"><div class="aviso-cabeza">' + avatar(e.nombre) + '<div style="flex:1"><h3 style="margin:0">' + h(a.titulo) + '</h3></div><span class="etiqueta ' + st.c + '">' + h(st.t) + '</span></div>' +
-        '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p><div class="solo-pc">' + lineaDeTiempo(p) + '</div></a>';
+        '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p>' + (sigue ? '<p class="pp-sigue solo-celular">' + h(sigue) + '</p>' : '') + '<div class="solo-pc">' + caminoDePostulacion(p) + '</div></a>';
     }
     var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
     return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' +
-      kpisDePostulante(mias) + bloqueCupos(s.postulante) + bloqueMiGentePersona(s.postulante) + bloqueQueFrena(s.postulante) + avisoPendientes('postulante') + avisoDocumentos(s.postulante) + avisosParaUsted(s.postulante, s) +
+      kpisDePostulante(mias) + bloqueCupos(s.postulante) + bloqueMiGentePersona(s.postulante) + (bloqueQueFrena(s.postulante) ? '<p class="nota" style="margin:0">' + icono('rayo') + '<a href="#/mi-camino">' + h(P2.seguimiento.enlacePidieron) + '</a></p>' : '') + avisoPendientes('postulante') + avisoDocumentos(s.postulante) + avisosParaUsted(s.postulante, s) +
       (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa al negocio y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
       (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
       (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
@@ -1704,6 +1944,55 @@
       '<p class="nota separado">Le avisamos en la página y, si lo prefiere, por correo. En el prototipo no se envía nada de verdad.</p>' +
       '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section>' +
       '<section class="tarjeta"><h2>Mi perfil</h2><p style="margin:0"><strong>' + h(s.postulante.nombre) + '</strong>, ' + h(s.postulante.distrito) + '</p><p class="nota">' + h(estudiosTexto(s.postulante.estudios)) + '. ' + h(experiencia(s.postulante.experiencia)) + '.</p><a class="boton-texto" href="#/perfil">Cambiar mi perfil</a></section></aside></div>';
+  }
+
+  // ---------- Mi camino: hacia dónde va (talento-su-proximo-paso.md, 6-dic-2026) ----------
+  // Hoy y lo que otros lograron, lo que le acerca y lo que ya probó. No hay sellos de persona: solo lo que
+  // confirmaron otros y sus hechos. El sueldo de hoy sale solo con su permiso.
+  function perfilParaCompletar(per) {
+    return {
+      nombre: per.nombre || '', distrito: per.distrito || '', celular: per.celular || '', oficios: per.oficios || [], estudios: per.estudios || '', experiencia: per.experiencia || '',
+      disponibilidad: per.disponibilidad || [], habilidades: per.habilidades || [], experiencias: per.experiencias || [],
+    };
+  }
+  function loQueYaProbo(per) {
+    var MC = P2.camino;
+    return A.postulacionesDe(per.id).filter(function (p) { return A.relacionDe(p); }).sort(function (x, y) { return A.relacionDe(y).inicio - A.relacionDe(x).inicio; }).map(function (p) {
+      var r = A.relacionDe(p), a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), of = oficio(a.oficio), nombre = (of ? of.nombre : a.titulo).toLowerCase();
+      if (r.estado !== 'cerrada') return rellenar(r.inicio > E().hoy ? MC.empieza : MC.trabajaAhora, { negocio: e.nombre, fecha: fecha(r.inicio) });
+      var semanas = Math.max(1, Math.round(A.diasDeRelacion(r) / 7)), mc = motivoDeCierre(r.motivo);
+      return rellenar(mc.paraLaPersona || MC.semanas, { negocio: e.nombre, semanas: semanas, oficio: nombre });
+    });
+  }
+  function vistaMiCamino() {
+    var s = sesion();
+    if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
+    if (!s.postulante) { ir('/perfil?volver=/mi-camino'); return ''; }
+    var per = s.postulante, c = A.caminoDe(per), MC = P2.camino, T = CITA.asistencia.textos;
+    var cifra = function (n) { return n != null ? ' <span class="cifra">' + h(plata(n)) + '</span>' : ''; };
+    var hacia = '<section class="tarjeta pp-bloque pp-primero"><p class="ojo">' + h(MC.hoy) + '</p>' +
+      (c.hoy
+        ? '<h2 class="pp-paso-camino">' + h(c.hoy.puesto) + cifra(c.hoy.sueldo) + '</h2>' +
+          '<p class="ojo pp-separa">' + h(MC.otros) + '</p>' +
+          (c.otros
+            ? '<h2 class="pp-paso-camino">' + h(c.otros.puesto) + cifra(c.otros.sueldo) + '</h2><p class="nota" style="margin:0">' + h(MC.otrosNota) + ' ' + h(rellenar(MC.otrosMeses, { meses: c.otros.meses })) + '</p>'
+            : '<p class="nota" style="margin:0">' + h(MC.pocos) + '</p>')
+        : '<p>' + h(MC.sinHoy) + '</p><a class="boton-3" href="#/perfil?volver=/mi-camino">' + h(MC.sinHoyEnlace) + '</a>') + '</section>';
+    var acerca = '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('rayo') + h(MC.acerca) + '</h2>' +
+      (c.cursos.length ? '<ul class="lista-limpia pp-cursos">' + c.cursos.map(function (x) { return '<li>' + h(rellenar(MC.curso, x)) + '</li>'; }).join('') + '</ul><p class="nota">' + h(MC.cursosNota) + '</p>' : '') +
+      '<div class="separado-chico">' + bloqueCompletitud(perfilParaCompletar(per), per.cv) + '</div>' +
+      (completitud(perfilParaCompletar(per), per.cv).faltan.length ? '<p style="margin-bottom:0"><a class="boton-texto" href="#/perfil?volver=/mi-camino">' + h(MC.completar) + '</a></p>' : '') + '</section>' + bloqueQueFrena(per);
+    var asis = A.asistenciaDePersona(per.id);
+    var probo = loQueYaProbo(per);
+    var yaProbo = '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('escudo') + h(MC.probo) + '</h2>' +
+      (probo.length ? '<ul class="lista-limpia pp-cursos">' + probo.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul>' : '') +
+      '<h3 class="pp-subtitulo">' + h(MC.confirmaron) + '</h3>' + bloqueConfirmaciones(per, true) +
+      '<h3 class="pp-subtitulo">' + h(MC.entrevistas) + '</h3><p style="margin:0">' + h(asis.alcanza ? rellenar(T.persona, { x: asis.x, n: asis.n }) + (asis.conRacha ? ' ' + rellenar(T.racha, { m: asis.m }) : '') : T.pocas) + '</p>' +
+      '<p class="nota" style="margin:0">' + h(MC.soloUsted) + '</p></section>';
+    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><p class="ojo">' + h(MC.ojo) + '</p><h1>' + h(MC.titulo) + '</h1></div>' +
+      '<div class="cuerpo pila">' + hacia + acerca + yaProbo + '</div>' +
+      '<aside class="lado pila"><section class="tarjeta"><p class="ojo">' + h(MC.datosTitulo) + '</p><p>' + h(MC.datos) + '</p><a class="boton-texto" href="#/perfil">' + h(MC.verPerfil) + '</a></section>' +
+      bloqueMiGentePersona(per) + '</aside></div>';
   }
 
   // ---------- Guardados y últimas búsquedas ----------
@@ -1771,16 +2060,34 @@
   }
 
   // ---------- Una postulación, vista por quien postuló ----------
+  // El único momento de celebración: «Usted quedó en {negocio}.» con su primer día. Sin botón ámbar.
+  // Cuando el primer día ya pasó, se recoge en una sola línea.
+  function celebracion(p) {
+    if (p.etapa !== 'contratado') return '';
+    var r = A.relacionDe(p);
+    if (!r || r.estado === 'cerrada') return '';
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), pd = A.primerDiaDe(p), PD = P2.primerDia;
+    if (!pd) return '';
+    if (pd.dia < E().hoy) return '<p class="pp-ya-empezo">' + h(rellenar(PD.yaEmpezo, { negocio: e.nombre, fecha: fecha(pd.dia) })) + '</p>';
+    var fila = function (t, v) { return v ? '<div><dt>' + h(t) + '</dt><dd>' + h(v) + '</dd></div>' : ''; };
+    return '<section class="pp-celebracion" data-tema="oscuro" aria-labelledby="pp-quedo"><div class="pp-grande" aria-hidden="true">★</div>' +
+      '<h2 id="pp-quedo">' + h(rellenar(PD.celebracion, { negocio: e.nombre })) + '</h2>' +
+      '<p>' + h(rellenar(PD.confirmo, { negocio: e.nombre, puesto: a.titulo.toLowerCase() })) + '</p>' +
+      '<div class="pp-primer-dia"><p class="ojo">' + h(PD.rotulo) + '</p><dl class="pp-filas">' +
+      fila(PD.cuando, mayuscula(cuandoPrimerDia(pd))) + fila(PD.pregunte, pd.preguntarPor) + fila(PD.lleve, unirConY((pd.llevar || []).map(function (x, i) { return i && /^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }))) + fila(PD.llega, pd.sueldoLlega) +
+      '</dl></div></section>';
+  }
   function vistaPostulacion(id) {
     var s = sesion();
     var p = A.postulacion(id);
     if (!p || !s.postulante || p.postulanteId !== s.postulante.id) { ir('/mis-postulaciones'); return ''; }
     var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
     var queSigue = {
-      nueva: 'El negocio tiene hasta el ' + fecha(p.fecha + P.plazoRespuestaDias) + ' para responder. Si no responde, se lo diremos y cerraremos la postulación para que no siga esperando.',
+      // El plazo ya lo dicen el camino y la promesa de abajo.
+      nueva: '',
       interesa: 'Ya puede conversar con el negocio aquí abajo.',
       entrevista: p.entrevista && p.entrevista.situacion === 'propuesta' ? 'El negocio le ofrece horarios: elija el que le acomode.' : p.entrevista && p.entrevista.situacion ? 'Abajo está su cita y su código de llegada.' : 'Revise los datos de la entrevista en la conversación.',
-      contratado: A.relacionDe(p) && A.relacionDe(p).estado === 'cerrada' ? 'Este trabajo terminó. Abajo está su valoración.' : 'Coordine su primer día por aquí.',
+      contratado: A.relacionDe(p) && A.relacionDe(p).estado === 'cerrada' ? 'Este trabajo terminó. Abajo está su valoración.' : P2.primerDia.queSigue,
       descartado: 'Esta vez no quedó en ' + e.nombre + '. ' + (p.motivo ? A.motivoParaLaPersona(p) + ' ' + A.pasoDelMotivo(p) + ' ' : '') + 'Le mostramos avisos parecidos abajo.',
       reserva: 'Esta vez no, pero el negocio quiere tenerle en cuenta.',
       sin_decision: 'El negocio no decidió a tiempo. Su cupo ya le volvió.',
@@ -1789,6 +2096,8 @@
       retirada: 'Usted retiró esta postulación.',
     }[p.etapa];
     var op = A.opcionDe(a, p.opcionId), l = lugarDe(a), mod = modalidad(l.modalidad);
+    // La celebración va arriba, en lugar de la etiqueta: es lo primero que tiene que ver.
+    var fiesta = celebracion(p);
     var enviado = '<section class="tarjeta"><h2>Lo que envió</h2>' +
       (p.cv ? filaEnvio({ icono: 'maletin', nombre: p.cv.nombre, detalle: p.cv.kb + ' KB' + (esPdf(p.cv) ? ', PDF' : ''), acciones: accionesCv(p.cv) }) : '<p class="nota">No envió un CV: el negocio vio su perfil armado.</p>') +
       ((p.documentos || []).length ? (p.documentos || []).map(function (dc) { return filaDocumento(dc, false); }).join('') : '<p class="nota">No envió documentos.</p>') + '</section>';
@@ -1830,7 +2139,8 @@
     }
     return '<div class="pila"><a class="boton-texto" href="#/mis-postulaciones">← Mis postulaciones</a><div class="rejilla-2 lado-al-final">' +
       '<div class="cabeza"><h1>' + h(a.titulo) + '</h1><p class="ayuda"><a href="#/aviso/' + a.id + '">' + h(e.nombre) + '</a>. Postuló ' + h(cuando(p.fecha)) + '.</p>' +
-      '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>' + lineaDeTiempo(p) + '<p>' + h(queSigue) + '</p></div>' +
+      (fiesta || '<span class="etiqueta ' + st.c + '" style="font-size:var(--tamano-texto)">' + h(st.t) + '</span>') + caminoDePostulacion(p) + (queSigue ? '<p>' + h(queSigue) + '</p>' : '') +
+      (ABIERTAS.indexOf(p.etapa) !== -1 ? '<div class="pp-promesa"><h3>' + h(P2.seguimiento.promesaTitulo) + '</h3><p>' + h(P2.seguimiento.promesa) + '</p></div>' : '') + '</div>' +
       '<div class="cuerpo pila">' + bloqueCita(p) + opinion + '<section class="tarjeta"><h2>Usted postuló a</h2>' + filaOpcion(op) + '</section>' + donde + enviado +
       (ABIERTAS.indexOf(p.etapa) !== -1 ? '<p><button class="boton-texto" type="button" data-accion="retirar" data-pid="' + p.id + '">Retirar mi postulación</button></p>' : '') + '</div>' +
       '<aside class="lado"><section class="tarjeta"><h2>Conversación</h2>' + chat(p, 'postulante') + '</section></aside></div>' +
@@ -3089,7 +3399,9 @@
     var otro = yo === 'empresa' ? per.nombre : e.nombre;
     var html = '<section class="tarjeta"><h2>Su trabajo en ' + h(yo === 'empresa' ? 'su negocio' : e.nombre) + '</h2>';
     if (r.estado === 'activa') {
-      return html + '<p style="margin:0">' + (yo === 'empresa' ? h(per.nombre) + ' trabaja' : 'Usted trabaja') + ' aquí desde el ' + h(fecha(r.inicio)) + '.</p>' +
+      // Si el primer día todavía no llega, se dice cuándo empieza (la relación empieza ese día).
+      var empieza = r.inicio > E().hoy;
+      return html + '<p style="margin:0">' + (yo === 'empresa' ? h(per.nombre) + (empieza ? ' empieza' : ' trabaja') : (empieza ? 'Usted empieza' : 'Usted trabaja')) + (empieza ? ' aquí el ' : ' aquí desde el ') + h(fecha(r.inicio)) + '.</p>' +
         '<p class="nota">Cuando termine, las dos partes se valoran. Nadie ve lo que puso la otra parte hasta que las dos terminan.</p>' +
         '<p><button class="boton-3" type="button" data-accion="cerrar-trabajo" data-pid="' + p.id + '" data-quien="' + (yo === 'empresa' ? 'negocio' : 'persona') + '">' + (yo === 'empresa' ? 'Marcar que terminó' : 'Ya no trabajo aquí') + '</button></p></section>';
     }
@@ -3182,6 +3494,7 @@
         '<div class="error-campo" data-error hidden></div><div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">Cancelar</button><button class="boton" type="submit">Enviar</button></div></form>');
       return;
     }
+    if (cual === 'contratado') { dialogoPrimerDia(p, a, e, per); return; }
     A.cambiar(function () {
       if (!p.vista) p.vista = E().hoy;
       if (cual === 'reserva') { A.paraOtraOportunidad(p); return; }
@@ -3195,6 +3508,26 @@
     }[cual];
     render();
     flotante(aviso, true);
+  }
+
+  // Contratar con su primer día (Su próximo paso, 6-dic-2026): día, hora, por quién preguntar, qué llevar y
+  // cómo llega el sueldo. Lo que el negocio ya dejó en su libreta viene puesto; el dueño lo cambia.
+  function dialogoPrimerDia(p, a, e, per) {
+    var PD = P2.primerDia, F = D.formasDePagoDelSueldo, lib = A.libretaDe(e.id), plan = (lib && lib.primerDia) || {}, s = sesion();
+    var quien = plan.preguntarPor || (s.cuenta ? s.cuenta.nombre : '');
+    var pago = A.textoDePago(e.id);
+    var opciones = function (o) { return Object.keys(o).map(function (k) { return '<option value="' + k + '">' + h(o[k]) + '</option>'; }).join(''); };
+    dialogo('<form data-form="contratar" data-pid="' + p.id + '"><h2>' + h(rellenar(PD.titulo, { persona: per.nombre })) + '</h2>' +
+      '<p class="nota">' + h(rellenar(PD.explica, { persona: per.nombre })) + '</p>' +
+      '<div class="fila"><div class="campo"><label for="pd-dia">' + h(PD.dia) + '</label><input id="pd-dia" name="dia" type="date" required min="' + isoDeDia(E().hoy) + '" value="' + isoDeDia(E().hoy + P2.diasHastaPrimerDia) + '"></div>' +
+      '<div class="campo"><label for="pd-hora">' + h(PD.hora) + '</label><input id="pd-hora" name="hora" type="time" required value="' + h(plan.hora || P2.horaPrimerDiaPorDefecto) + '"></div></div>' +
+      '<div class="campo"><label for="pd-quien">' + h(PD.preguntarPor) + '</label><input id="pd-quien" name="preguntarPor" type="text" required maxlength="60" value="' + h(quien) + '"></div>' +
+      '<fieldset class="campo"><legend class="rotulo">' + h(PD.llevar) + '</legend>' + (plan.llevar || []).map(function (x) {
+        return '<label class="check"><input type="checkbox" name="llevar" value="' + h(x) + '" checked> ' + h(x) + '</label>';
+      }).join('') + '<label for="pd-otro" class="nota">' + h(PD.llevarOtro) + '</label><input id="pd-otro" name="llevarOtro" type="text" maxlength="60" placeholder="' + h(PD.llevarOtroAyuda) + '"></fieldset>' +
+      (pago ? '<div class="campo"><span class="rotulo">' + h(PD.sueldoLlega) + '</span><p style="margin:0">' + h(pago) + '</p></div>'
+        : '<fieldset class="campo"><legend class="rotulo">' + h(PD.comoPaga) + '</legend><div class="fila"><select name="pagoCada" aria-label="' + h(PD.comoPaga) + '">' + opciones(F.cada) + '</select><select name="pagoMedio" aria-label="' + h(PD.sueldoLlega) + '">' + opciones(F.medios) + '</select></div></fieldset>') +
+      '<div class="error-campo" data-error hidden></div><div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">' + h(PD.cancelar) + '</button><button class="boton" type="submit">' + h(PD.confirmar) + '</button></div></form>');
   }
 
   // ---------- Reportar ----------
@@ -3250,6 +3583,13 @@
     'olvidar-busqueda': function (el) { A.cambiar(function () { A.olvidarBusqueda(Number(el.getAttribute('data-i'))); }); render(); },
     'olvidar-busquedas': function () { A.cambiar(function () { A.olvidarBusquedas(); }); render(); flotante('Listo, se borraron sus búsquedas.'); },
     'cargo-nuevo': function () { var i = document.getElementById('buscar-cargo'); abrirCargoNuevo(i ? i.value.trim() : ''); },
+    // Tocar la opción elegida la quita: vuelve el orden de siempre.
+    'que-busca': function (el) {
+      var k = el.getAttribute('data-clave');
+      queBusca = queBusca === k ? '' : k;
+      try { if (queBusca) localStorage.setItem(CLAVE_QUE_BUSCA, queBusca); else localStorage.removeItem(CLAVE_QUE_BUSCA); } catch (err) { /* sin almacenamiento */ }
+      render();
+    },
     atajo: function (el) { filtros.tipos = ATAJOS[Number(el.getAttribute('data-i'))].tipos.slice(); render(); },
     google: function (el) {
       var papel = el.getAttribute('data-papel'), volver = el.getAttribute('data-volver');
@@ -3473,7 +3813,7 @@
       if (!s.postulante) return;
       A.cambiar(function () { A.tengoRequisito(s.postulante.id, r); });
       render();
-      flotante('Anotado. Ya puede volver a postular donde se lo pidieron.', true);
+      flotante(el.getAttribute('data-donde') === 'aviso' ? TA.anotado : 'Anotado. Ya puede volver a postular donde se lo pidieron.', true);
     },
     'pedir-revision-descarte': function () { flotante('Listo. Una persona de Coddvisor revisará el motivo y le responderá en su campana.'); },
     'reserva-si': function (el) { var p = A.postulacion(el.getAttribute('data-pid')); A.cambiar(function () { A.responderReserva(p, true); }); render(); flotante('Entró a su lista de reserva. Si vuelve a publicar este puesto, le invitamos.', true); },
@@ -3842,8 +4182,11 @@
       var s = sesion();
       var cv = cvVigente(s.postulante);
       d.documentos = docsVigentes(s.postulante);
+      // El permiso para comparar: con fecha y para qué (Ley 29733). Sin sueldo o sin la casilla, no hay permiso.
+      var permiso = !!(f.permisoSueldoAnterior && f.permisoSueldoAnterior.checked && d.sueldoAnterior);
       A.cambiar(function (e) {
         d.disponibleDesde = d.disponibilidad.indexOf('Puedo empezar ya') !== -1 ? e.hoy : null;
+        d.permisoSueldoAnterior = permiso ? ((s.postulante && s.postulante.permisoSueldoAnterior) || { dado: e.hoy, para: 'comparar' }) : null;
         if (s.postulante) {
           for (var k in d) s.postulante[k] = d[k];
           s.postulante.cv = cv || null;
@@ -4219,6 +4562,27 @@
       render();
       flotante('Le enviamos la invitación a ' + A.postulante(p.postulanteId).nombre + '.', true);
     },
+    contratar: function (f) {
+      var p = A.postulacion(f.getAttribute('data-pid'));
+      var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), per = A.postulante(p.postulanteId), PD = P2.primerDia, F = D.formasDePagoDelSueldo;
+      if (!f.dia.value || A.diaDeFecha(f.dia.value) < E().hoy) return error(f, PD.diaPasado);
+      var quien = f.preguntarPor.value.trim();
+      if (!quien) return error(f, PD.sinQuien);
+      var llevar = valores(f, 'llevar'), otro = f.llevarOtro.value.trim();
+      if (otro) llevar.push(otro);
+      var pd = {
+        dia: A.diaDeFecha(f.dia.value), hora: f.hora.value || null, preguntarPor: quien, llevar: llevar,
+        sueldoLlega: A.textoDePago(e.id) || (f.pagoCada ? F.cada[f.pagoCada.value] + ', ' + F.medios[f.pagoMedio.value] : null),
+      };
+      var texto = A.plantilla(D.mensajes.contratado, a.titulo, e.nombre) + ' ' + rellenar(PD.mensaje, { cuando: cuandoPrimerDia(pd).replace(/\.$/, ''), quien: quien });
+      cerrarDialogo();
+      A.cambiar(function () {
+        if (!p.vista) p.vista = E().hoy;
+        A.contratar(p, pd, texto);
+      });
+      render();
+      flotante(per.nombre + ' quedó contratado. Le avisamos.', true);
+    },
     invitar: function (f) {
       var emp = sesion().empresa, per = A.postulante(f.getAttribute('data-id'));
       if (!emp || !per) return;
@@ -4384,7 +4748,8 @@
     [/^\/sitio$/, vistaSitio],
     [/^\/aviso\/([\w-]+)$/, vistaAviso],
     [/^\/entrar\/(postulante|empresa)$/, vistaEntrar],
-    [/^\/avisos$/, vistaAvisos],
+    [/^\/(?:avisos|novedades)$/, vistaAvisos],
+    [/^\/mi-camino$/, vistaMiCamino],
     [/^\/perfil$/, vistaPerfil],
     [/^\/postular\/([\w-]+)$/, vistaPostular],
     [/^\/mis-postulaciones$/, vistaMisPostulaciones],
@@ -4431,7 +4796,9 @@
     // Al cambiar de ruta se sube al instante y antes de dibujar: con scroll-behavior: smooth, la subida
     // animada dejaba la pantalla nueva medida desde abajo y en blanco en el celular.
     if (otraRuta) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    raiz.innerHTML = (v.sinCabecera ? '' : cabecera()) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>') + (v.sinCabecera ? '' : pie());
+    var conBarra = hayBarraPersona(v);
+    raiz.innerHTML = (v.sinCabecera ? '' : cabecera()) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>') + (v.sinCabecera ? '' : pie()) + (conBarra ? barraPersona(camino) : '');
+    document.body.classList.toggle('con-barra', conBarra);
     document.getElementById('prueba').innerHTML = modoPrueba();
     if (v.montar) v.montar();
     window.scrollTo({ top: otraRuta ? 0 : desplazamiento, left: 0, behavior: 'instant' });
