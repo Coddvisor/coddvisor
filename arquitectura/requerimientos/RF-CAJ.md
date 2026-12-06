@@ -90,3 +90,37 @@ contado y las diferencias.
 - Dado dos cajas en una sede, cuando el encargado revisa el día, entonces ve las
   dos cajas con sus diferencias y el total.
 - Dado una caja sin cerrar, entonces el día aparece como incompleto.
+
+## RF-CAJ-06 El inicio de la caja
+
+Ola: 1
+
+**La regla.** Es la pantalla de quien atiende la caja mientras está abierta.
+No es el inicio del negocio: el inicio del dueño sigue lo que pide EX-07, tres
+o cuatro acciones y las tres cifras (cuánto tiene, cuánto le deben y cuánto
+debe). Arriba va lo cobrado hoy en esa caja, en una sola cifra grande. Debajo,
+dos acciones en una sola fila que ocupa todo el ancho: «Vender», el único botón ámbar de la pantalla
+(EX-10), y «Registrar gasto», que es una salida con motivo (RF-CAJ-03).
+Debajo, una tarjeta por tema, cada una con una sola cifra (EX-21): lo que le
+deben (RF-VEN-07), la meta del mes (RF-REP-05) y lo que se está acabando
+(RF-CAT-11). Los gráficos de la semana quedan un nivel adentro, en los
+reportes del día (RF-REP-04).
+
+**De fábrica.** Nada propio: la pantalla no tiene reglas suyas. Qué tarjetas
+muestra depende del rol (RF-NEG-05), de la meta (RF-REP-05) y del aviso de lo
+que se está acabando (RF-CAT-11), que el dueño maneja en el panel de reglas
+(RF-REG-01). La de lo que le deben aparece cuando le deben algo.
+
+**Casos que cubre su prueba:**
+
+- Dado una caja abierta con S/ 640 cobrados, entonces la cifra de arriba dice
+  S/ 640.00 y debajo están «Vender», el único botón ámbar, y «Registrar gasto».
+- Dado una caja recién abierta, todavía sin ventas, entonces la cifra dice
+  S/ 0.00 y la pantalla explica cómo hacer la primera venta (EX-14).
+- Dado un vendedor, entonces la cifra es la de su turno (RF-REP-02).
+- Dado que se toca «Registrar gasto», entonces se pide el motivo antes de
+  guardar (RF-CAJ-03).
+- Dado un negocio sin meta y sin nada que se acabe, entonces solo aparece la
+  tarjeta de lo que le deben, si le deben algo.
+- Dado el dueño, cuando entra sin atender una caja abierta, entonces ve el
+  inicio del negocio (EX-07) y no esta pantalla.

@@ -32,6 +32,10 @@ abajo. Las cambia el dueño. El encargado de sede ve el panel, pero no lo cambia
 | El cajero ve lo esperado antes de contar | No; el dueño lo cambia por rol | RF-CAJ-04 |  |
 | El vendedor ve costo y ganancia | No | RF-NEG-05 |  |
 | Pasar el cupo de cajas del plan | Deja abrir y avisa al dueño | RF-PLA-02 | Propuesto |
+| Meta del mes | Sin meta | RF-REP-05 |  |
+| Aviso de lo que se está acabando | 2 o menos por talla y color | RF-CAT-11 |  |
+| El vendedor ve la meta del mes | No | RF-NEG-05 | Propuesto |
+| El vendedor ve lo que le deben los clientes | No | RF-NEG-05 | Propuesto |
 
 **Casos que cubre su prueba:**
 

@@ -175,3 +175,32 @@ autorización.
   resolver».
 - Dado que el dueño eligió «no permitir» en el panel de reglas, entonces esa
   venta pide autorización.
+
+## RF-CAT-11 Avisar lo que se está acabando
+
+Ola: 1
+
+**La regla.** Cuando el disponible de una talla y color en una sede baja hasta
+el número que elige el dueño, la prenda entra en «Se está acabando». La
+pantalla de la caja abierta lo muestra en su propia tarjeta (RF-CAJ-06), con
+una sola cifra: cuántas tallas y colores se están acabando en esa sede
+(EX-21). Al tocarla se ve la lista, cada una con lo que queda. Solo avisa:
+pedir y reponer es la reposición de la ola 3.
+
+**De fábrica.** Avisa cuando quedan 2 o menos de una talla y color. El dueño
+cambia el número o apaga el aviso en el panel de reglas (RF-REG-01).
+
+**Casos que cubre su prueba:**
+
+- Dado 3 polos M negros y el aviso en 2, cuando se vende uno, entonces el polo
+  M negro entra en «Se está acabando», con 2, y la cifra de la tarjeta sube en
+  uno.
+- Dado que entra mercadería y vuelve a haber 6, entonces deja de aparecer
+  (RF-CAT-09).
+- Dado el polo M negro en cero, cuando se vende uno sin stock con su aviso
+  (RF-CAT-10), entonces sigue en «Se está acabando» y dice que falta 1.
+- Dado dos sedes de la misma empresa, entonces la caja de cada una ve solo lo
+  que se está acabando en la suya (RF-CAT-02).
+- Dado el aviso apagado, entonces la tarjeta no aparece.
+- Dado el aviso encendido y ninguna talla y color en 2 o menos, entonces la
+  tarjeta no aparece.
