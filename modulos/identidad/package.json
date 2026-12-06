@@ -1,0 +1,35 @@
+{
+  "name": "@coddvisor/identidad",
+  "private": true,
+  "description": "El módulo identidad: entrar con Google (Better Auth solo para entrar), la membresía, el portero y abrir un negocio. Lo explica arquitectura/modulos/identidad.md.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts",
+    "./contratos": "./contratos/publico.ts",
+    "./dominio": "./dominio/publico.ts",
+    "./base": "./base/esquema.ts",
+    "./servidor": "./servidor/publico.ts",
+    "./pruebas/google-falso": "./pruebas/google-falso.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "dependencies": {
+    "@better-auth/core": "catalog:",
+    "@coddvisor/base": "workspace:*",
+    "@hono/zod-openapi": "catalog:",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@coddvisor/textos": "workspace:*",
+    "@electric-sql/pglite": "catalog:",
+    "@types/node": "catalog:",
+    "jose": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

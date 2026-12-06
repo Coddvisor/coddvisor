@@ -14,11 +14,26 @@ catalog:
   # PostgreSQL 17 dentro de las pruebas, el mismo de Supabase: la 0.5 ya es la 18.
   "@electric-sql/pglite": 0.4.6
   "@types/node": 26.6.11
+  # Better Auth solo para entrar (identidad.md, «Entrar»), con su núcleo a la
+  # misma versión: el adaptador envuelto y el gancho del alta lo usan.
+  "@better-auth/core": 1.7.29
+  better-auth: 1.7.29
   # D5 (arquitectura/consultas/stack.json): menor que 1.0 por el adaptador de PowerSync.
   drizzle-orm: 0.45.4
+  # El servidor: Hono con sus rutas definidas una vez con Zod.
+  "@hono/node-server": 2.1.11
+  "@hono/zod-openapi": 1.6.3
+  hono: 4.13.23
+  # El Google falso de las pruebas firma su id_token con jose.
+  jose: 6.2.18
+  # PostgreSQL de verdad: el cliente del servidor y Testcontainers en las pruebas.
+  postgres: 4.1.1
+  testcontainers: 12.2.2
+  "@testcontainers/postgresql": 12.2.2
   turbo: 2.11.13
   typescript: 7.0.2
   vitest: 5.1.2
+  zod: 4.6.7
 
 # Una versión recién publicada espera siete días (10080 minutos) antes de poder
 # entrar: da tiempo a que se descubra un paquete envenenado antes de que llegue aquí.
@@ -29,3 +44,11 @@ engineStrict: true
 
 # Las versiones se guardan exactas, sin ^ ni ~.
 saveExact: true
+
+# Ningún paquete corre scripts al instalarse sin estar en esta lista. Estos
+# tres llegan con Testcontainers (ssh2 y cpu-features, para Docker por SSH, que
+# no se usa; protobufjs, que funciona sin su script): no corren.
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

@@ -8,6 +8,8 @@
 .env
 .env.*
 !.env.example
+# La plantilla del monorepo nuevo, sin valores (RNF-SEG-02).
+!.env.ejemplo
 *.pem
 *.key
 *.p12

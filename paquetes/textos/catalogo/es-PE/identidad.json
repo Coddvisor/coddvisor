@@ -1,0 +1,19 @@
+{
+  "identidad.entrar.titulo": "Entre a Coddvisor Talento",
+  "identidad.entrar.con_google": "Entrar con Google",
+  "identidad.entrar.reintentar": "Intentar otra vez",
+  "identidad.entrar.errores.cuenta_ya_existe": "Ese correo ya tiene una cuenta en Coddvisor, creada con otra cuenta de Google. Por su seguridad no las juntamos. Escríbanos a soporte y lo ayudamos a entrar.",
+  "identidad.entrar.errores.sin_alta": "Todavía no puede crear su cuenta con ese correo. Si cree que es un error, escríbanos a soporte.",
+  "identidad.entrar.errores.google_no_responde": "Google no respondió. Inténtelo otra vez en un momento.",
+  "identidad.errores.sin_sesion": "Para seguir, entre con su cuenta de Google.",
+  "identidad.errores.otro_origen": "Este cambio no se puede hacer desde aquí. Vuelva a Coddvisor Talento e inténtelo otra vez.",
+  "identidad.errores.no_encontrado": "No encontramos lo que busca.",
+  "identidad.errores.datos_invalidos": "Revise los datos e inténtelo otra vez.",
+  "identidad.errores.algo_fallo": "Algo falló de nuestro lado. Inténtelo otra vez en un momento.",
+  "identidad.roles.dueno": "Dueño",
+  "identidad.roles.encargado": "Encargado",
+  "identidad.roles.vendedor": "Vendedor",
+  "identidad.roles.contador": "Contador",
+  "identidad.permisos.talento_publicar_avisos": "Publicar avisos",
+  "identidad.permisos.talento_revisar_postulantes": "Revisar postulantes"
+}
