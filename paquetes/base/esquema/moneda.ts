@@ -10,6 +10,6 @@ export const moneda = nucleo.table("moneda", {
   codigo: text("codigo").notNull(),
   simbolo: text("simbolo").notNull(),
   decimales: smallint("decimales").notNull(),
-  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull(),
-  estado: text("estado").notNull(),
+  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  estado: text("estado").notNull().default("activo"),
 });

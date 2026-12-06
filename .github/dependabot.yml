@@ -55,6 +55,7 @@ updates:
       - dependency-name: "@electric-sql/pglite"
         update-types:
           - version-update:semver-minor
+          - version-update:semver-major
 
   # sistema/ se reemplaza por el monorepo nuevo y, mientras tanto, atiende al
   # público (la comunidad). Recibe arreglos, nunca una versión mayor: pasar a

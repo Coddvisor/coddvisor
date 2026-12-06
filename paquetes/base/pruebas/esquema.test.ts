@@ -37,3 +37,12 @@ describe("HAB-05: el esquema de Drizzle coincide con la base", () => {
     assert.strictEqual(monto?.mapFromDriverValue("10.0500"), "10.0500");
   });
 });
+
+describe("HAB-05: lo que la base llena sola, Drizzle no lo pide", () => {
+  it("creado_en y estado de nucleo.moneda tienen su valor por defecto", () => {
+    const columnas = getTableConfig(moneda).columns;
+    for (const nombre of ["creado_en", "estado"]) {
+      assert.isTrue(columnas.find((c) => c.name === nombre)?.hasDefault, nombre);
+    }
+  });
+});
