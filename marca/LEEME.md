@@ -11,7 +11,7 @@ Logos, colores y guía de identidad de Coddvisor.
 | Todas las versiones en una sola imagen | `logo/hoja-de-logos.png` |
 | Colores | `colores.css` |
 | Letras (Space Grotesk y Space Mono), con su licencia | `fuentes/` |
-| Guía de identidad: cómo habla y cómo se dibuja la marca | `identidad-de-marca.html` |
+| Guía de marca y sistema de diseño: cómo habla, cómo se dibuja y cómo se ven las pantallas | `identidad-de-marca.html` |
 
 Para ver la guía, descarga esta carpeta y abre `identidad-de-marca.html` en el navegador.
 
