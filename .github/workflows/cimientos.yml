@@ -33,9 +33,13 @@ jobs:
     timeout-minutes: 10
     steps:
       # Las acciones van fijadas a una versión exacta por su huella.
+      # Con toda la historia, para que la prueba del candado de las migraciones
+      # (paquetes/base, RNF-PRO-05) compare con el de origin/main: una migración
+      # ya unida no se edita ni se vuelve a sellar en otra solicitud.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc

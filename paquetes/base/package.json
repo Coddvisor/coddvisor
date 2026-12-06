@@ -8,7 +8,8 @@
   },
   "scripts": {
     "tipos": "tsc",
-    "pruebas": "vitest run"
+    "pruebas": "vitest run",
+    "candado": "node sellar.ts"
   },
   "dependencies": {
     "@coddvisor/nucleo": "workspace:*",
