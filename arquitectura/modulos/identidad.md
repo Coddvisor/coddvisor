@@ -62,7 +62,7 @@ De `identidad`:
 |---|---|---|
 | `control.proveedor_cuenta` | `control` | La cuenta en cada proveedor. Única por proveedor e identificador en el proveedor: a la persona se la reconoce por ese identificador (el `sub` de Google), nunca por el correo. No guarda los tokens del proveedor |
 | `control.sesion` | `control` | Las sesiones, con el token guardado resumido, su vencimiento y su cierre |
-| `control.verificacion` | `control` | Las verificaciones de entrada (el estado y el código de PKCE), resumidas, de un solo uso y con vencimiento |
+| `control.verificacion` | `control` | Las verificaciones de entrada (el estado y el código de PKCE): el identificador resumido, el valor en claro, de un solo uso y con vencimiento a los 10 minutos (vea «Lo que se decidió al construir R1») |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y exige segundo paso. Se llama así para no confundirla con un integrante de un negocio |
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
@@ -71,7 +71,11 @@ De `identidad`:
 | `identidad.invitacion` | `negocio` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo y su vencimiento |
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
-| `identidad.operacion` | `negocio` | Cada operación ya hecha, por negocio y `op_id`, con solo el identificador de su resultado: repetirla devuelve lo mismo |
+| `control.alta_de_negocio` | `control` | Cada alta de negocio ya hecha, por cuenta y `op_id`, con solo el negocio que abrió: repetirla devuelve lo mismo. Reemplaza a `identidad.operacion` para el alta: antes del alta no hay negocio al que la fila pueda pertenecer |
+| `control.llave_del_portero` | `control` | El resumen sha256 de la llave del servidor. La llave misma nunca entra a la base |
+
+`identidad.invitacion`, `identidad.entrada` y `identidad.entrada_red` no
+nacen en R1: llegan con la rebanada que las usa.
 
 Toda tabla se registra con `nucleo.preparar_tabla` y lleva su `estado`
 (BD-18). Nadie borra: un disparador rechaza `delete` en las tablas de cuentas
@@ -114,6 +118,39 @@ tarde, que cumpla seis condiciones:
 
 Si falla una, se cambia a una librería de OIDC con la sesión propia, guardada
 resumida. Lo decide el equipo.
+
+## Lo que se decidió al construir R1 (6-dic-2026)
+
+- **El mismo correo con otro identificador de Google se rechaza.** Better
+  Auth vuelve a `/entrar?error=account_not_linked`, y la pantalla muestra
+  `identidad.entrar.errores.cuenta_ya_existe`, que pide escribir a soporte.
+  No se une por correo: el correo de Google puede cambiar de dueño.
+- **La verificación guarda el estado y el código de PKCE en claro.** Better
+  Auth 1.7.29 necesita leer el valor para terminar la entrada, y solo resume
+  el identificador. Se acepta porque la fila es de un solo uso, vence a los 10
+  minutos y sin la cookie firmada del navegador no sirve. Su retención (cuándo
+  pasan a `eliminado` las vencidas) queda en la lista de la apertura.
+- **Índices parciales `where estado <> 'eliminado'`** en `control.sesion` y
+  `control.verificacion`: lo eliminado no pesa en la búsqueda.
+- **La cookie se llama `__Host-coddvisor-talento`.** Con
+  `useSecureCookies: false`, su propio nombre y `secure: true`, `httpOnly`,
+  `sameSite: lax` y `path: /`, sin dominio. El prefijo `__Host-` obliga al
+  navegador a todo eso. Lo prueba el servidor.
+- **Better Auth apaga sus revisiones del origen y del regreso cuando corre en
+  pruebas.** Aquí se encienden siempre (`disableOriginCheck: false` y
+  `disableCSRFCheck: false`), para que las pruebas prueben lo que corre en
+  producción. El servidor, además, rechaza con 403 todo lo que cambia algo
+  sin el origen de Talento.
+- **El portero firma el contexto.** `portero.abrir_negocio` y
+  `abrir_persona` revisan la llave del servidor contra su resumen en
+  `control.llave_del_portero` y escriben el contexto con una firma atada a la
+  transacción. Un contexto escrito a mano con `set_config`, o copiado de otra
+  transacción, no vale.
+- **El rubro y el plan no se anotan todavía.** `configuracion` no existe aún
+  en el monorepo nuevo; el alta crea el negocio, la empresa, el local y el
+  dueño principal.
+- **La clase `persona` llega con R3.** Ninguna tabla de R1 es de una persona;
+  `portero.abrir_persona` ya fija la cuenta para cuando la haya.
 
 ## Lo que no hace
 
