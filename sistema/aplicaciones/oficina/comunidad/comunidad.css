@@ -128,8 +128,9 @@ p { margin: 0; }
   justify-content: center;
   text-decoration: none;
 }
-/* El ámbar de la marca, con su borde tostado abajo, como el botón del sitio */
-.boton-principal { background: var(--boton); color: var(--boton-texto); box-shadow: inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado); }
+/* El ámbar de la marca, con su borde tostado abajo, como el botón del sitio.
+   Al presionarlo se hunde: ver «El movimiento», al final. */
+.boton-principal { position: relative; background: var(--boton); color: var(--boton-texto); box-shadow: inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado); }
 .boton-secundario { background: var(--boton-2); color: var(--boton-2-texto); }
 .boton-linea { background: transparent; color: var(--enlace); border: var(--linea) solid var(--borde-fuerte); }
 .boton-ancho { width: 100%; }
@@ -377,4 +378,22 @@ p.texto { line-height: var(--interlineado-lectura); max-width: var(--ancho-de-la
   .publicacion h1 { font-size: var(--tamano-titulo); }
   .indice { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--ancho-del-lado), 1fr)); }
   .pie { padding: var(--espacio-5); }
+}
+
+/* El movimiento (EX-17, EX-20), como en la oficina: solo responde al toque, con
+   las medidas de medidas.css, y todo lo que se desplaza vive en este bloque. */
+@media (prefers-reduced-motion: no-preference) {
+  .boton { transition: transform var(--duracion-presion) var(--curva-salida); }
+  .boton:active { transform: translateY(var(--presion-baja)) scale(var(--presion-escala)); }
+  /* El principal se hunde lo que mide su borde tostado, y el borde desaparece. */
+  .boton-principal:active { transform: translateY(var(--filete)); box-shadow: none; }
+  /* Al bajar, deja vacío su borde de arriba: este relleno invisible lo cubre, para
+     que un toque que empezó ahí siga siendo del botón. Va con top, right, bottom
+     y left porque «inset» no existe en Chrome 80. */
+  .boton-principal:active::after { content: ""; position: absolute; top: calc(-1 * var(--filete)); right: 0; bottom: 0; left: 0; }
+}
+
+/* Con «reducir movimiento», el principal presionado no se mueve: toma un tono más hondo. */
+@media (prefers-reduced-motion: reduce) {
+  .boton-principal:active { background: var(--boton-presionado); }
 }

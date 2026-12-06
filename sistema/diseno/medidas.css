@@ -44,6 +44,20 @@
   --avatar: 1.5rem;               /* el gato que firma lo del equipo */
   --lineas-de-un-adelanto: 2;     /* cuánto se ve de una respuesta en una lista */
 
+  /* Movimiento (EX-17, EX-20): pocos tiempos y una sola curva. Solo se mueve lo
+     que responde a la persona, nada pasa de 200 ms para que el toque se sienta al
+     instante en el teléfono de referencia, y con «reducir movimiento» nada sube,
+     baja ni se encoge: cada hoja declara su movimiento dentro de
+     @media (prefers-reduced-motion: no-preference). */
+  --duracion-presion: 90ms;       /* presionar un botón */
+  --duracion-puntero: 150ms;      /* entra el puntero */
+  --duracion-puntero-sale: 120ms; /* sale el puntero */
+  --duracion-panel: 200ms;        /* abrir un menú o un panel */
+  --duracion-cierre: 120ms;       /* cerrarlo: más rápido de lo que abre */
+  --curva-salida: cubic-bezier(0.2, 0.8, 0.2, 1); /* arranca rápido y se asienta, sin rebotar */
+  --presion-baja: 1px;            /* cuánto baja un botón al presionarlo; el principal baja su --filete */
+  --presion-escala: 0.985;        /* y cuánto se encoge */
+
   /* Lo que se toca (EX-18): nada menos de 24 px, y las acciones 48 px */
   --toque: 48px;
   --toque-minimo: 24px;

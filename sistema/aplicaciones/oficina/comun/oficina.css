@@ -77,8 +77,9 @@ a, button, input { min-height: var(--toque-minimo); }
 .boton-ancho { width: 100%; }
 .boton[disabled] { cursor: progress; opacity: 0.7; }
 
-/* El único ámbar de cada pantalla (EX-10). */
-.boton-principal { background: var(--boton); color: var(--boton-texto); }
+/* El único ámbar de cada pantalla (EX-10), con su borde tostado abajo: una línea
+   hacia adentro, no una sombra (EX-17). Al presionarlo se hunde: ver «El movimiento». */
+.boton-principal { position: relative; background: var(--boton); color: var(--boton-texto); box-shadow: inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado); }
 .boton-secundario { background: var(--boton-2); color: var(--boton-2-texto); border-color: var(--boton-2-texto); }
 
 :focus-visible { outline: var(--linea-del-foco) solid var(--enlace); outline-offset: var(--linea-del-foco); }
@@ -200,4 +201,23 @@ a.negocio[href]:hover { border-color: var(--enlace); }
 
 @media (min-width: 40rem) {
   .marco { padding-top: var(--espacio-7); }
+}
+
+/* El movimiento (EX-17, EX-20): solo responde al toque, con las medidas de
+   medidas.css. Todo lo que se desplaza vive en este bloque, así que con
+   «reducir movimiento» nada sube, baja ni se encoge. */
+@media (prefers-reduced-motion: no-preference) {
+  .boton { transition: transform var(--duracion-presion) var(--curva-salida); }
+  .boton:active { transform: translateY(var(--presion-baja)) scale(var(--presion-escala)); }
+  /* El principal se hunde lo que mide su borde tostado, y el borde desaparece. */
+  .boton-principal:active { transform: translateY(var(--filete)); box-shadow: none; }
+  /* Al bajar, deja vacío su borde de arriba: este relleno invisible lo cubre, para
+     que un toque que empezó ahí siga siendo del botón. Va con top, right, bottom
+     y left porque «inset» no existe en Chrome 80. */
+  .boton-principal:active::after { content: ""; position: absolute; top: calc(-1 * var(--filete)); right: 0; bottom: 0; left: 0; }
+}
+
+/* Con «reducir movimiento», el principal presionado no se mueve: toma un tono más hondo. */
+@media (prefers-reduced-motion: reduce) {
+  .boton-principal:active { background: var(--boton-presionado); }
 }

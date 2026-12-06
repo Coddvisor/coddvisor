@@ -16,6 +16,7 @@
   --hielo: #E3F5FE;          /* fondo de etiquetas y del botón secundario */
   --celeste-claro: #BFE8FC;  /* solo en la franja de marca; no lleva texto encima */
   --ambar-claro: #FFD3A1;    /* solo en la franja de marca; no lleva texto encima */
+  --ambar-hondo: #E87A12;    /* el botón principal presionado, con «reducir movimiento» */
 
   /* Neutros */
   --tinta: #0B1841;
@@ -37,6 +38,7 @@
   --enlace: var(--azul-real);
   --resalte: var(--azul-real);
   --boton: var(--ambar);            --boton-texto: var(--cobalto);
+  --boton-presionado: var(--ambar-hondo);
   --boton-2: var(--hielo);          --boton-2-texto: var(--azul-real);
   --grafico: var(--celeste-oscuro); --grafico-hoy: var(--ambar);
   /* El código QR: oscuro sobre claro también en el modo oscuro, porque las apps

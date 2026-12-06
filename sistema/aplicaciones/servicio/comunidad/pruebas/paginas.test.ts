@@ -2,7 +2,8 @@
 // sección 11): revisan lo mismo que las de la oficina. Todo texto sale del
 // catálogo, todo texto de una persona sale escapado, un solo botón ámbar, lo que
 // se toca mide 48 px, los colores salen de los papeles de la marca y pasan AA en
-// claro y en oscuro, nada lleva sombra en reposo, los colores de estado van solo
+// claro y en oscuro, nada lleva sombra en reposo, el movimiento usa sus medidas
+// y se queda quieto con «reducir movimiento», los colores de estado van solo
 // en un estado, los enlaces van subrayados, ninguna página carga nada de otro sitio ni un programa, y
 // toda página lleva el pie del sitio y la invitación a preguntar en las guías.
 // Y lo de la apariencia que se puede revisar solo: la letra de la marca es la
@@ -315,6 +316,72 @@ describe("cómo se ve y cómo se toca", () => {
     }
   });
 
+  // ---------- El movimiento (EX-17, EX-20) ----------
+
+  const hoja = estilos.replace(/\/\*[\s\S]*?\*\//g, "");
+  /** Lo que hay dentro de los @media cuya condición dice este texto, y la hoja sin ellos. */
+  function partirPorMedia(css: string, condicion: string): { dentro: string; fuera: string } {
+    let dentro = "";
+    let fuera = "";
+    let desde = 0;
+    for (const m of css.matchAll(/@media\s*([^{]*)\{/g)) {
+      if (m.index < desde || !(m[1] ?? "").includes(condicion)) continue;
+      let nivel = 1;
+      let i = m.index + m[0].length;
+      for (; nivel > 0 && i < css.length; i++) nivel += css[i] === "{" ? 1 : css[i] === "}" ? -1 : 0;
+      fuera += css.slice(desde, m.index);
+      dentro += css.slice(m.index + m[0].length, i - 1);
+      desde = i;
+    }
+    return { dentro, fuera: fuera + css.slice(desde) };
+  }
+  /** Cada declaración de un trozo de la hoja, con su selector. */
+  const declaraciones = (css: string): Array<{ selector: string; propiedad: string; valor: string }> =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) =>
+      [...(m[2] ?? "").matchAll(/([a-z-]+)\s*:\s*([^;]+)/g)].map((d) => ({ selector: (m[1] ?? "").trim(), propiedad: d[1] ?? "", valor: (d[2] ?? "").trim() })));
+  const declaraDe = (css: string, selector: string): Map<string, string> =>
+    new Map(declaraciones(css).filter((d) => d.selector === selector).map((d) => [d.propiedad, d.valor]));
+  const conMovimiento = partirPorMedia(hoja, "prefers-reduced-motion: no-preference");
+  const sinMovimiento = partirPorMedia(hoja, "prefers-reduced-motion: reduce").dentro;
+
+  it("los tiempos son pocos y con nombre, ninguno pasa de 200 ms, y hay una sola curva (EX-17, EX-20)", () => {
+    const tiempos = [...medidas.matchAll(/--(duracion-[a-z-]+):\s*([^;]+);/g)];
+    assert.ok(tiempos.length > 0);
+    for (const [, nombre, v] of tiempos) assert.ok(/^\d+ms$/.test(v ?? "") && Number.parseInt(v ?? "", 10) <= 200, `--${nombre ?? ""}: ${v ?? ""}`);
+    assert.equal([...medidas.matchAll(/--curva-[a-z-]+:/g)].length, 1);
+  });
+
+  it("lo que se mueve usa solo esas medidas, y solo mueve la forma, la opacidad y el color (EX-17, EX-20)", () => {
+    for (const { selector, propiedad, valor: v } of declaraciones(hoja)) {
+      if (!/^(transition|animation)/.test(propiedad)) continue;
+      const resto = v.replace(/var\(--(duracion|curva)-[a-z-]+\)/g, "").replace(/\b(transform|opacity|color|background-color|border-color|none)\b/g, "").replace(/[,\s]/g, "");
+      assert.equal(resto, "", `${selector} { ${propiedad}: ${v} }`);
+    }
+  });
+
+  it("solo se mueve sin «reducir movimiento»: con él, nada sube, baja ni se encoge (EX-17)", () => {
+    for (const { selector, propiedad, valor: v } of declaraciones(conMovimiento.fuera)) {
+      if (/^(transition|animation|transform|translate|scale|rotate)(-|$)/.test(propiedad)) assert.equal(v, "none", `${selector} { ${propiedad}: ${v} }`);
+    }
+  });
+
+  it("al presionarlo, el principal se hunde lo que mide su filete, y los demás botones, apenas; con «reducir movimiento», el principal se oscurece sin moverse (EX-17)", () => {
+    assert.equal(declaraDe(conMovimiento.fuera, ".boton-principal").get("box-shadow"), "inset 0 calc(-1 * var(--filete)) 0 var(--ambar-tostado)");
+    assert.equal(declaraDe(conMovimiento.dentro, ".boton").get("transition"), "transform var(--duracion-presion) var(--curva-salida)");
+    assert.equal(declaraDe(conMovimiento.dentro, ".boton:active").get("transform"), "translateY(var(--presion-baja)) scale(var(--presion-escala))");
+    const principal = declaraDe(conMovimiento.dentro, ".boton-principal:active");
+    assert.equal(principal.get("transform"), "translateY(var(--filete))");
+    assert.equal(principal.get("box-shadow"), "none");
+    // El principal va después: si no, la presión de los demás le ganaría.
+    assert.ok(conMovimiento.dentro.indexOf(".boton-principal:active") > conMovimiento.dentro.indexOf(".boton:active"));
+    // El botón baja, pero el lugar donde estaba sigue siendo suyo: un toque en su borde de arriba no se pierde.
+    // Con top, right, bottom y left: «inset» no existe en Chrome 80, el más viejo que se admite.
+    const relleno = declaraDe(conMovimiento.dentro, ".boton-principal:active::after");
+    assert.deepEqual(["position", "top", "right", "bottom", "left"].map((p) => relleno.get(p)), ["absolute", "calc(-1 * var(--filete))", "0", "0", "0"]);
+    assert.ok(!/(^|[;{\s])inset\s*:/.test(hoja), "«inset» no existe en Chrome 80");
+    assert.equal(declaraDe(sinMovimiento, ".boton-principal:active").get("background"), "var(--boton-presionado)");
+  });
+
   it("los colores de estado marcan solo un estado: nunca un botón, un título ni un adorno (EX-18)", () => {
     // Un componente de estado lleva «aviso», «estado» o «elegida» (la respuesta que le sirvió a quien preguntó) en su clase.
     for (const { selector, declara } of reglas) {
@@ -372,7 +439,7 @@ describe("cómo se ve y cómo se toca", () => {
   const PAREJAS: ReadonlyArray<readonly [string, string, number]> = [
     ["tinta", "fondo", 4.5], ["tinta", "tarjeta", 4.5], ["tinta", "hielo", 4.5], ["texto-2", "fondo", 4.5], ["texto-2", "tarjeta", 4.5],
     ["texto-2", "superficie", 4.5], ["texto-3", "tarjeta", 4.5], ["texto-3", "fondo", 4.5], ["enlace", "fondo", 4.5], ["enlace", "tarjeta", 4.5],
-    ["enlace", "superficie", 4.5], ["boton-texto", "boton", 4.5], ["boton-2-texto", "boton-2", 4.5], ["correcto", "correcto-fondo", 4.5],
+    ["enlace", "superficie", 4.5], ["boton-texto", "boton", 4.5], ["boton-texto", "boton-presionado", 4.5], ["boton-2-texto", "boton-2", 4.5], ["correcto", "correcto-fondo", 4.5],
     ["aviso", "aviso-fondo", 4.5], ["fondo", "tinta", 4.5],
     // Los rótulos y el sello: en azul real sobre claro, en celeste dentro de la cabecera cobalto.
     ["resalte", "tarjeta", 4.5], ["resalte", "fondo", 4.5], ["resalte", "hielo", 4.5], ["resalte", "superficie", 4.5],

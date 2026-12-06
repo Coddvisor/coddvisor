@@ -171,6 +171,10 @@ viaja. Ninguna rebota ni se pasa de su sitio.
 
 1. **La respuesta al presionar.** Con puntero, el botón sube 1 px al pasar. Al
    presionar baja 1 px y se encoge a 0.985. En el teléfono, solo la presión.
+   El principal es la excepción: se hunde lo que mide su borde tostado y el
+   borde desaparece, y un relleno invisible cubre el lugar que dejó arriba para
+   que el toque no se pierda. Con «reducir movimiento» no se mueve: toma un
+   tono más hondo (`--boton-presionado`). (Cambio del 6-dic-2026.)
 2. **La casilla que dibuja su visto.** Al marcarla, el visto aparece mientras
    crece de 70 % a su tamaño. El relleno pasa a `--enlace`; el visto, a
    `--tarjeta`.
