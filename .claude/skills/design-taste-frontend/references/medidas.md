@@ -62,6 +62,7 @@ nombre.
 | `radius-card` | 20 | 8 | 24 | tarjetas, tablas, carrito | G base `--r-lg` |
 | `radius-button` | 8 | 4 | 999 | botones y pestañas | G base `--r-btn` |
 | `radius-check` | 6 | | | la casilla | G base `.m-check` |
+| `radius-pill` | 999 | 999 | 999 | la píldora del selector de pocas opciones | Decisión de la fundadora del 6-dic-2026; no viene de la ganadora. Va igual en las tres escalas: una píldora recta deja de ser píldora |
 
 Las tres columnas son las tres escalas del kit. Sirven de lista cerrada para el
 radio que elige el negocio (`sistema-de-diseno`, tema del negocio). La
@@ -167,7 +168,7 @@ antes la regla.
 | `duration-card-lift` | 180 ms al subir; 120 al bajar | la tarjeta con enlace | G base `.card:hover`; K ídem |
 | `duration-panel-open` | 200 ms | abrir un menú o un panel | G base `--m-panel`; K ídem |
 | `duration-panel-close` | 120 ms | cerrarlo | K `motion.css` `--m-close`. La ganadora cerró en 200 |
-| `duration-slide` | 200 ms | la marca de la pestaña | G base `--m-slide`; K ídem. La ganadora usaba 240 ms; EX-17 la bajó a 200 (cambio del 6-dic-2026). Puede unirse con `duration-panel-open` |
+| `duration-slide` | 200 ms | la marca de la pestaña y de la píldora | G base `--m-slide`; K ídem. La ganadora usaba 240 ms; EX-17 la bajó a 200 (cambio del 6-dic-2026). Puede unirse con `duration-panel-open` |
 | `duration-tick` | 160 ms el tamaño; 100 ms la opacidad | el visto de la casilla | G base `.m-check::before`; K ídem |
 | `duration-ui` | 180 ms | color de pestañas y cambios sueltos | G base `--dur`; K `system.css` |
 | `ease-ui` | `cubic-bezier(.2, .8, .2, 1)` | la única curva: todo paso de la interfaz, también lo que viaja (EX-17). En `sistema/`, `--curva-salida` | G base `--ease`; K `system.css` |
@@ -177,7 +178,7 @@ antes la regla.
 | `press-offset` y `press-scale` | 1 px abajo y 0.985 | botón y acción grande al presionar; en el teléfono, solo la escala | G base `.btn:active`, G inicio `.act:active`, G móvil `.tile:active` |
 | `panel-drop` | 4 px | el menú de fila baja hasta su lugar | G ventas `.menu`. El kit usa 6 en el menú del sitio y 8 en la hoja del teléfono (K `motion.css`) |
 | `tick-scale-from` | 0.7 | el visto crece de 70 % a su tamaño | G base `.m-check::before`; K ídem |
-| `tab-indicator` | toma el tamaño nuevo al instante, parte escalado al de la pestaña anterior y se asienta a escala 1 | la marca de la pestaña | G ventas, función `tabs()`; K `assets/motion/motion.js` |
+| `tab-indicator` | toma el tamaño nuevo al instante, parte escalado al de la pestaña anterior y se asienta a escala 1 | la marca de la pestaña; la píldora usa la misma marca | G ventas, función `tabs()`; K `assets/motion/motion.js` |
 
 **Con «reducir movimiento»** (G base y G ventas; K `motion.css`): ninguna
 transformación; la presión del principal se ve como un tono más hondo del

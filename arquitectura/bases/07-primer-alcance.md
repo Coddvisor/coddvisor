@@ -49,7 +49,7 @@ esta página o mandan las olas. Manda esta página, y esta página son las olas.
 |---|---|---|---|
 | Habilitadores | Lo que otras piezas necesitan antes, en el monorepo nuevo. Lo que la caja sube sin red tiene su forma y su versión en el núcleo compartido, un `op_id` que la hace única y reglas escritas para aceptarla, marcarla para revisión o rechazarla; una caja es de una sola sede (HAB-03). Cada importe es exacto, de cuatro decimales y con su moneda, en el núcleo y en la base, y la base rechaza una fracción que la moneda no tiene (RNF-INT-03, HAB-05). El conector de IA de la base queda en solo lectura antes de la primera migración a la base real (RNF-SEG-05, HAB-01). Una herramienta del monorepo aplica las migraciones a la base real, y nadie lo hace a mano; antes de la primera tienda real están escritos la región (São Paulo) y el inventario de datos personales (RNF-PRO-05, RNF-PRI-04, HAB-06) | El equipo | Se hacen antes y durante la ola 0, y la ola 0 no termina sin ellos |
 | 0. Cimientos | Entrar al sistema, la empresa con su sede y su caja, dueños y roles, situación tributaria, catálogo con ejes (talla y color), carga por hoja de cálculo, panel de reglas y asiento básico | Nadie vende todavía | El catálogo real de una tienda queda cargado desde su hoja de cálculo sin tocar código, dos negocios de prueba no se ven entre sí y la restauración de una copia está ensayada |
-| 1. Vender todo el día | Venta con vendedor y cajero, cobro con varios medios, stock, ingreso de mercadería con costo, reverso (cambio, devolución y anulación), caja del día, venta sin conexión, ganancia por prenda, equipo de piso y anotar para después | Negocios del Nuevo RUS (Nuevo Régimen Único Simplificado) con talonario y negocios sin RUC (Registro Único de Contribuyentes). Los negocios con RUC en otro régimen solo se registran y cargan su catálogo. En Android, en iPhone sin imprimir y en la computadora | Cinco días seguidos con todas las ventas registradas, cada cierre cuadra al céntimo, ninguna venta se pierde ni se duplica, y la venta simple toma 10 segundos y 3 toques |
+| 1. Vender todo el día | Venta con vendedor y cajero, cobro con varios medios, stock, ingreso de mercadería con costo, reverso (cambio, devolución y anulación), caja del día, venta sin conexión, ganancia por prenda, equipo de piso y anotar para después. Desde el 6-dic-2026, también la pantalla de la caja abierta, el día en una cifra con su semana, la meta del mes y el aviso de lo que se está acabando (RF-CAJ-06, RF-REP-04, RF-REP-05 y RF-CAT-11) | Negocios del Nuevo RUS (Nuevo Régimen Único Simplificado) con talonario y negocios sin RUC (Registro Único de Contribuyentes). Los negocios con RUC en otro régimen solo se registran y cargan su catálogo. En Android, en iPhone sin imprimir y en la computadora | Cinco días seguidos con todas las ventas registradas, cada cierre cuadra al céntimo, ninguna venta se pierde ni se duplica, y la venta simple toma 10 segundos y 3 toques |
 | 2. Emitir | Boleta, factura, nota de crédito y guía de remisión electrónicas, y las tiqueteras probadas | Nuevo RUS con boleta electrónica y negocios con RUC en otro régimen | Dos semanas con menos de 1 % de rechazos y nada pendiente de envío al cierre |
 | 3. Tienda de ropa completa | Separación con adelanto, vale, cámara y etiquetas, promociones, precio por mayor, comisiones, roles a medida, conteo por partes y reposición por modelo y color | Altas de 5 en 5 tiendas | 6 de cada 10 tiendas siguen registrando 3 días o más por semana en su cuarta semana |
 | 4. Canales y abastecimiento | WhatsApp e Instagram, ferias, tienda en línea, importación, confección, consignación, traslados y pagos a proveedores | Según lo pidan las tiendas | Por definir. Se define antes de empezarla: sin prueba, una ola no se puede dar por terminada |
@@ -67,7 +67,7 @@ ola 0.)
 |---|---|---|
 | Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
 | 0. Cimientos | 31-dic-2026. Es anterior a las respuestas del 3-dic y falta recalcularla | 23-nov-2026 |
-| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora | 3-dic-2026 |
+| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. No cuenta los cuatro requerimientos que entraron el 6-dic-2026, y falta recalcularla | 3-dic-2026 |
 | 2. Emitir | La primera boleta real el 15-mar-2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 3. Tienda de ropa completa | Abril y mayo de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 4. Canales y abastecimiento | Junio a setiembre de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
@@ -80,6 +80,15 @@ la semana del 25-ene-2027 con una parte de la ola 1, la tanda B el
 8-feb-2027, y el límite era el 22-feb-2027. La semana del 8-feb-2027, que se
 planeó después para la tanda A, tampoco vale: también entraba con una parte
 de la ola 1.)
+
+**Cuatro requerimientos entraron a la ola 1 el 6-dic-2026**, por decisión de
+la fundadora: la pantalla de la caja abierta (RF-CAJ-06), el día en una cifra
+con su semana (RF-REP-04), la meta del mes (RF-REP-05) y el aviso de lo que se
+está acabando (RF-CAT-11). Su costo todavía no está medido. Las 293 jornadas y
+el rango de abajo son del 3-dic-2026 y no los cuentan: la estimación de la
+ola 1 falta recalcularla antes de abrirla. (Cambio del 6-dic-2026: antes, la
+ola 1 no tenía estos cuatro requerimientos y su estimación del 3-dic-2026
+estaba al día.)
 
 **La ola 1 no se recorta para llegar a una fecha.** Se sigue hasta completarla.
 El trabajo que falta para completarla, contado desde el 3-dic-2026, se estima

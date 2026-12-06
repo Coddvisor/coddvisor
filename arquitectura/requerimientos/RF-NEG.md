@@ -83,7 +83,8 @@ Ola: 0
 **La regla.** Cada tienda nace con cuatro roles: dueño, encargado de sede,
 vendedor o cajero, y contador, que solo lee. Lo que puede hacer cada uno está en
 la tabla de abajo. Los topes y los «según la regla» son reglas de la tienda, con
-fecha (RF-REG-01).
+fecha (RF-REG-01). (Cambio del 6-dic-2026: antes, la tabla no decía quién ve la
+meta, lo que le deben y lo que se está acabando.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -100,15 +101,22 @@ fecha (RF-REG-01).
 | Ver costo y ganancia | Sí | Según la regla | No | Sí |
 | Ver lo esperado antes de contar la caja | Sí | Sí | Según la regla | No aplica |
 | Ver los reportes del día | Sí | Sí | Solo su turno | Sí |
+| Ver la meta del mes | Sí | Sí | Según la regla | Sí |
+| Ver lo que le deben los clientes | Sí | Sí | Según la regla | Sí |
+| Ver lo que se está acabando | Sí | Sí | Sí | Sí |
 | Exportar todo | Sí | No | No | Solo reportes |
 
-**De fábrica.** El vendedor no ve el costo ni la ganancia de una prenda. El
-dueño lo cambia en el panel de reglas (RF-REG-01).
+**De fábrica.** El vendedor no ve el costo ni la ganancia de una prenda, la
+meta del mes ni lo que le deben los clientes. El dueño lo cambia en el panel de
+reglas (RF-REG-01). Que el vendedor no vea la meta ni lo que le deben está
+propuesto: falta aprobarlo.
 
 **Casos que cubre su prueba:**
 
 - Dado un vendedor, cuando abre una prenda, entonces no ve su costo, salvo que
   el dueño lo permita en el panel de reglas.
+- Dado un vendedor, cuando el dueño no lo permitió en el panel de reglas,
+  entonces no ve la tarjeta de la meta ni la de lo que le deben.
 - Dado un encargado de sede, cuando suma un integrante, entonces solo puede
   sumarlo a su propia sede.
 - Dado un encargado que propuso un ajuste de stock, cuando intenta aprobarlo él

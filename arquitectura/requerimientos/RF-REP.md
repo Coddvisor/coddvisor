@@ -54,3 +54,83 @@ cálculo está siempre disponible.
   Sheets.
 - Dado un negocio en cualquier plan, entonces también puede exportar. Nunca se
   cobra por sacar los datos propios.
+
+## RF-REP-04 El día en una cifra, con su semana
+
+Ola: 1
+
+**La regla.** Los reportes del día empiezan con una tarjeta: lo cobrado, en una
+sola cifra grande, y junto a ella cómo le fue frente al mismo día de la semana
+pasada, en palabras y con su porcentaje («Sube 12 % frente al martes pasado»),
+con ícono y texto en el color del texto, nunca un color de estado. La
+comparación acompaña a su cifra y no cuenta como otra cifra (EX-21). Las barras de los últimos siete días van en
+su propia tarjeta, con hoy resaltado y rotulado, y la cifra de un día aparece
+solo al tocar su barra. Un día sin dato dice «—», nunca un cero (EX-19). Hoy,
+Semana y Mes se eligen con píldoras, que son radios nativos con forma de
+píldora: una sola elección, la elegida rellena en tinta, de 48 px de alto, y la
+marca viaja hasta la nueva moviendo solo su forma (transform), dentro del tope
+de 200 ms y con una sola curva (EX-17). Con Semana o Mes, la cifra es la del
+período en curso y se compara con los mismos días del período anterior
+(«frente a los mismos días de la semana pasada»). La semana en curso empieza el
+día que fija el país del negocio, que es un dato y no va escrito en el código.
+Con cualquier píldora, las barras son las de los últimos siete días: la
+píldora cambia la cifra y su comparación, no las barras. Estos gráficos viven
+un nivel adentro del inicio del negocio (EX-07) y de la pantalla de la caja
+abierta (RF-CAJ-06).
+
+**De fábrica.** Nada propio de la tienda. En el Perú, la semana empieza el
+lunes.
+
+**Casos que cubre su prueba:**
+
+- Dado S/ 1,284.50 cobrados hoy y S/ 1,146.90 el martes pasado, entonces la
+  tarjeta de la cifra dice S/ 1,284.50 y, junto a ella, que sube 12 % frente al
+  martes pasado, con su ícono y su texto. Esa tarjeta tiene una sola cifra.
+- Dado que hoy se cobró menos que el martes pasado, entonces la comparación
+  dice que baja, con su porcentaje, su ícono y su texto, en el color del texto
+  y no en el de un error.
+- Dado que el martes pasado la caja no se abrió, o que el negocio tiene menos
+  de una semana, entonces en vez de la comparación dice que todavía no hay con
+  qué comparar, nunca un porcentaje.
+- Dado la tarjeta de las barras, entonces no muestra ninguna cifra hasta que se
+  toca una barra, y al tocarla muestra solo la de ese día.
+- Dado un día de la semana en que la caja no se abrió, entonces su barra no
+  aparece y, al tocar su lugar, dice «—», nunca S/ 0.00.
+- Dado que el dueño elige la píldora «Mes», entonces queda rellena, las otras
+  se sueltan, la cifra es la del mes en curso y la comparación es con los
+  mismos días del mes anterior, y es un radio del grupo, que se elige también
+  con el teclado. Con «reducir movimiento», la marca cambia sin desplazarse
+  (EX-17).
+- Dado la píldora «Mes», entonces la tarjeta de las barras sigue mostrando los
+  últimos siete días.
+- Dado un jueves en el Perú y la píldora «Semana», entonces la cifra suma de
+  lunes a jueves y se compara con lunes a jueves de la semana pasada.
+- Dado un vendedor, entonces la cifra y las barras son solo de lo que cobró él:
+  cada barra, lo de sus turnos de ese día (RF-REP-02).
+
+## RF-REP-05 La meta del mes
+
+Ola: 1
+
+**La regla.** El dueño puede ponerse una meta de ventas para el mes. Cuenta lo
+vendido en el mes en todo el negocio, cobrado o no: una venta con saldo por
+cobrar (RF-VEN-07) también cuenta. La pantalla de la caja abierta la muestra
+en su propia tarjeta (RF-CAJ-06): primero el texto, con cuánto le falta («Le
+faltan S/ 271.00 para su meta»), y
+después la barra, que acompaña al texto y nunca va sola (EX-21). Cuando la
+pasa, lo dice con texto.
+
+**De fábrica.** Sin meta: la tarjeta no aparece. El dueño la pone, la cambia o
+la quita en el panel de reglas (RF-REG-01).
+
+**Casos que cubre su prueba:**
+
+- Dado una meta de S/ 18,000 y S/ 17,729 vendidos en el mes, entonces la
+  tarjeta dice que le faltan S/ 271.00 y después la barra llega al 98 %.
+- Dado que lo vendido pasa la meta, entonces la tarjeta dice que la pasó y por
+  cuánto, y la barra queda llena.
+- Dado un negocio sin meta, entonces la tarjeta no aparece.
+- Dado dos sedes y una venta con saldo por cobrar, entonces la meta cuenta lo
+  vendido en las dos sedes, con esa venta entera.
+- Dado que el dueño cambia la meta a mitad de mes, entonces la tarjeta usa la
+  nueva desde ese momento (RNF-CFG-02).
