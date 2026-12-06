@@ -1,6 +1,7 @@
 // El verificador: recorre el catálogo de PostgreSQL y dice qué rompe las reglas
 // de arquitectura/bases/02-base-de-datos.md. Lee el catálogo, no una lista
-// escrita a mano: una tabla nueva queda revisada sin tocar este archivo.
+// escrita a mano: una tabla nueva queda revisada sin tocar este archivo. No
+// confía en nucleo.preparar_tabla ni en el registro: mira el resultado real.
 //
 // Hoy revisa lo que la primera migración ya puede romper. Crece con cada regla
 // que se vuelve posible romper (tbls y Squawk llegan con PostgreSQL en Docker).
@@ -10,107 +11,259 @@ export type Consultar = <T>(sql: string) => Promise<T[]>;
 
 // Los esquemas del propio PostgreSQL. Los de Supabase (auth, storage y los
 // demás) se suman aquí cuando las pruebas corran contra su imagen.
-const DEL_MOTOR = `n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_%'`;
+const PROPIO = (n: string) =>
+  `${n}.nspname not in ('pg_catalog', 'information_schema') and ${n}.nspname not like 'pg\\_%'`;
+const NOMBRE = `n.nspname || '.' || c.relname`;
+
+// Lo que cada clase da a cada rol (02, «Las siete clases»). Lo mismo que hace
+// preparar_tabla, escrito aparte para no confiar en ella.
+const PERMISOS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  raiz: { coddvisor_app: "SELECT", coddvisor_libros: "SELECT" },
+  negocio: { coddvisor_app: "INSERT,SELECT,UPDATE", coddvisor_libros: "SELECT" },
+  custodia: { coddvisor_app: "SELECT", coddvisor_libros: "SELECT" },
+  comun: { coddvisor_app: "SELECT", coddvisor_libros: "" },
+  libro: { coddvisor_app: "SELECT", coddvisor_libros: "INSERT,SELECT" },
+  catalogo: { coddvisor_app: "SELECT", coddvisor_libros: "SELECT" },
+  control: { coddvisor_app: "", coddvisor_libros: "" },
+};
+const CON_NEGOCIO = "('raiz', 'negocio', 'libro', 'custodia')";
 
 /** Cada falta en una línea: «dónde: qué regla rompe». Vacío si no hay ninguna. */
 export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   const faltas: string[] = [];
-  const decir = (filas: { donde: string }[], regla: string) => {
-    for (const f of filas) faltas.push(`${f.donde}: ${regla}`);
+  const regla = async (sql: string, texto: string) => {
+    for (const f of await consultar<{ donde: string }>(sql)) faltas.push(`${f.donde}: ${texto}`);
   };
 
   // BD-01: cada tabla vive en el esquema de su módulo y pasó por preparar_tabla.
-  decir(
-    await consultar(`select n.nspname || '.' || c.relname as donde from pg_class c
-      join pg_namespace n on n.oid = c.relnamespace
-      where c.relkind in ('r', 'p') and n.nspname = 'public'`),
+  await regla(
+    `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind in ('r', 'p') and n.nspname = 'public'`,
     "vive en public; cada tabla va en el esquema de su módulo",
   );
-  for (const f of await consultar<{
-    donde: string;
-  }>(`select n.nspname || '.' || c.relname as donde from pg_class c
-      join pg_namespace n on n.oid = c.relnamespace
-      where c.relkind in ('r', 'p') and ${DEL_MOTOR} and n.nspname <> 'public'
-        and not exists (select 1 from nucleo.tabla_registrada t where t.esquema = n.nspname and t.tabla = c.relname)`)) {
-    faltas.push(`${f.donde} no está registrada: toda tabla pasa por nucleo.preparar_tabla`);
-  }
-
-  // BD-07: ningún número con decimales vive fuera de un dominio del núcleo.
-  decir(
-    await consultar(`select n.nspname || '.' || c.relname || '.' || a.attname as donde
-      from pg_attribute a
-      join pg_class c on c.oid = a.attrelid
-      join pg_namespace n on n.oid = c.relnamespace
-      join pg_type t on t.oid = a.atttypid
-      join pg_namespace tn on tn.oid = t.typnamespace
-      where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${DEL_MOTOR}
-        and (a.atttypid in ('numeric'::regtype, 'real'::regtype, 'double precision'::regtype, 'money'::regtype)
-          or (t.typtype = 'd' and t.typbasetype = 'numeric'::regtype and tn.nspname <> 'nucleo'))`),
-    "es un número con decimales fuera de un dominio del núcleo",
+  await regla(
+    `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind in ('r', 'p') and ${PROPIO("n")} and n.nspname <> 'public' and not c.relispartition
+       and not exists (select 1 from nucleo.tabla_registrada t where t.esquema = n.nspname and t.tabla = c.relname)`,
+    "no está registrada: toda tabla pasa por nucleo.preparar_tabla",
+  );
+  await regla(
+    `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where (c.relkind = 'p' or c.relispartition) and ${PROPIO("n")}`,
+    "es una tabla particionada o una partición, que todavía no tiene camino",
   );
 
-  // BD-07 y RNF-INT-03: cada importe tiene su check de la moneda y su clave hacia nucleo.moneda.
-  decir(
-    await consultar(`select n.nspname || '.' || c.relname || '.' || a.attname as donde
-      from pg_attribute a
-      join pg_class c on c.oid = a.attrelid
-      join pg_namespace n on n.oid = c.relnamespace
-      where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p')
-        and a.atttypid = 'nucleo.importe'::regtype
-        and (not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'c'
-                          and k.conname = c.relname || '_' || a.attname || '_en_su_moneda')
-          or not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'f'
-                          and k.confrelid = 'nucleo.moneda'::regclass and k.confupdtype = 'r' and k.confdeltype = 'r'))`),
-    "es un importe sin su moneda: la tabla no pasó por nucleo.preparar_tabla",
+  // BD-04 y BD-05: lo que preparar_tabla debió dejar, mirado en cada tabla registrada.
+  const registradas = `from nucleo.tabla_registrada t
+     join pg_namespace n on n.nspname = t.esquema
+     join pg_class c on c.relnamespace = n.oid and c.relname = t.tabla`;
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where t.clase in ${CON_NEGOCIO} and not (c.relrowsecurity and c.relforcerowsecurity)`,
+    "no tiene la seguridad por fila forzada",
+  );
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where t.clase in ${CON_NEGOCIO} and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'aislamiento')`,
+    "no tiene su política de aislamiento",
+  );
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     join pg_policy p on p.polrelid = c.oid and p.polname = 'aislamiento'
+     cross join lateral (select case when t.clase = 'raiz' then 'id' else 'tenant_id' end
+                           || ' = ( SELECT nucleo.tenant_actual() AS tenant_actual))' as filtro) e
+     where t.clase in ${CON_NEGOCIO}
+       and not (p.polcmd = '*' and p.polpermissive and p.polroles = '{0}'
+                and pg_get_expr(p.polqual, p.polrelid) = '(' || e.filtro
+                and pg_get_expr(p.polwithcheck, p.polrelid) = '(' || e.filtro)`,
+    "su política de aislamiento no es la de su clase",
+  );
+  for (const f of await consultar<{ donde: string; otras: string }>(
+    `select ${NOMBRE} as donde, string_agg(p.polname, ', ' order by p.polname) as otras
+     from pg_policy p join pg_class c on c.oid = p.polrelid join pg_namespace n on n.oid = c.relnamespace
+     where p.polname <> 'aislamiento' and ${PROPIO("n")} group by 1`,
+  )) {
+    faltas.push(`${f.donde}: tiene políticas de más (${f.otras})`);
+  }
+  for (const f of await consultar<{ donde: string; clase: string; rol: string; tiene: string }>(
+    `select ${NOMBRE} as donde, t.clase, r.rol,
+            coalesce((select string_agg(x.privilege_type, ',' order by x.privilege_type)
+                      from aclexplode(c.relacl) x
+                      where x.grantee = (select oid from pg_roles where rolname = r.rol)), '') as tiene
+     ${registradas} cross join (values ('coddvisor_app'), ('coddvisor_libros')) r(rol)`,
+  )) {
+    const debe = PERMISOS[f.clase]?.[f.rol] ?? "";
+    if (f.tiene !== debe)
+      faltas.push(
+        `${f.donde}: ${f.rol} tiene ${f.tiene || "nada"} y su clase le da ${debe || "nada"}`,
+      );
+  }
+  await regla(
+    `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind in ('r', 'p', 'v', 'm') and ${PROPIO("n")}
+       and (exists (select 1 from aclexplode(c.relacl) x where x.grantee = 0)
+         or exists (select 1 from pg_attribute a, aclexplode(a.attacl) x where a.attrelid = c.oid and x.grantee in
+                    (0, (select oid from pg_roles where rolname = 'coddvisor_app'), (select oid from pg_roles where rolname = 'coddvisor_libros'))))`,
+    "da permisos a PUBLIC o por columna",
+  );
+  for (const [disparador, clases] of [
+    ["inmutable", "('libro')"],
+    ["inmutable_al_vaciar", "('libro')"],
+  ] as const) {
+    await regla(
+      `select ${NOMBRE} as donde ${registradas}
+       where t.clase in ${clases} and not exists (select 1 from pg_trigger g
+         where g.tgrelid = c.oid and g.tgname = '${disparador}' and g.tgenabled = 'A')`,
+      `le falta el candado ${disparador} siempre encendido`,
+    );
+  }
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where t.clase in ('raiz', 'negocio', 'custodia', 'comun') and not exists (select 1 from pg_trigger g
+       where g.tgrelid = c.oid and g.tgname in ('sello', 'identidad') and g.tgenabled = 'O' having count(*) = 2)`,
+    "le faltan los disparadores de sellos o de identidad",
+  );
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.conname = t.tabla || '_estado_valido')`,
+    "no tiene su columna estado con su regla (BD-18)",
+  );
+
+  // BD-03: una clave entre tablas de negocios empieza por tenant_id.
+  for (const f of await consultar<{ donde: string; hacia: string }>(
+    `select ${NOMBRE} as donde, fn.nspname || '.' || fc.relname as hacia
+     from pg_constraint k
+     join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+     join pg_class fc on fc.oid = k.confrelid join pg_namespace fn on fn.oid = fc.relnamespace
+     join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
+     join nucleo.tabla_registrada ft on ft.esquema = fn.nspname and ft.tabla = fc.relname
+     where k.contype = 'f' and t.clase in ${CON_NEGOCIO} and ft.clase in ('negocio', 'libro', 'custodia')
+       and (select a.attname from pg_attribute a where a.attrelid = k.conrelid and a.attnum = k.conkey[1]) <> 'tenant_id'`,
+  )) {
+    faltas.push(`${f.donde}: una clave hacia ${f.hacia} no empieza por tenant_id`);
+  }
+
+  // BD-04: una vista no salta la seguridad por fila.
+  await regla(
+    `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind = 'v' and ${PROPIO("n")} and not coalesce('security_invoker=true' = any (c.reloptions), false)`,
+    "es una vista sin security_invoker",
+  );
+  await regla(
+    `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind = 'm' and ${PROPIO("n")}`,
+    "es una vista materializada, que no tiene seguridad por fila",
+  );
+
+  // BD-07: ningún número con decimales vive fuera de un dominio del núcleo, ni
+  // dentro de un arreglo, ni en un dominio propio sobre coma flotante.
+  const base = `(with recursive b(oid) as (select a.atttypid union select coalesce(nullif(t.typbasetype, 0), nullif(t.typelem, 0))
+                  from b join pg_type t on t.oid = b.oid join pg_namespace tn on tn.oid = t.typnamespace
+                  where tn.nspname <> 'nucleo' and (t.typbasetype <> 0 or (t.typelem <> 0 and t.typlen = -1)))
+                 select bool_or(b.oid in ('numeric'::regtype, 'real'::regtype, 'double precision'::regtype, 'money'::regtype)) from b)`;
+  await regla(
+    `select ${NOMBRE} || '.' || a.attname as donde
+     from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")} and ${base}`,
+    "es un número con decimales fuera de un dominio del núcleo",
+  );
+  // RNF-INT-03: un importe va en su columna, con su check y su clave hacia (codigo, decimales).
+  await regla(
+    `select tn.nspname || '.' || t.typname as donde from pg_type t join pg_namespace tn on tn.oid = t.typnamespace
+     where ${PROPIO("tn")} and t.oid <> 'nucleo.importe'::regtype and t.typtype in ('d', 'c', 'b')
+       and (t.typtype <> 'c' or exists (select 1 from pg_class r where r.oid = t.typrelid and r.relkind = 'c'))
+       and not exists (select 1 from pg_type e where e.typarray = t.oid)
+       and nucleo.contiene_importe(t.oid)`,
+    "es un tipo armado sobre nucleo.importe; un importe va en su propia columna",
+  );
+  await regla(
+    `select ${NOMBRE} || '.' || a.attname as donde
+     from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and a.atttypid = 'nucleo.importe'::regtype
+       and (not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'c'
+                         and k.conname = c.relname || '_' || a.attname || '_en_su_moneda'
+                         and pg_get_constraintdef(k.oid) = 'CHECK (((' || quote_ident(a.attname) || ')::numeric = round((' || quote_ident(a.attname) || ')::numeric, (moneda_decimales)::integer)))')
+         or not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'f'
+                         and k.confrelid = 'nucleo.moneda'::regclass and k.confupdtype = 'r' and k.confdeltype = 'r'
+                         and pg_get_constraintdef(k.oid) like 'FOREIGN KEY (moneda_codigo, moneda_decimales) REFERENCES nucleo.moneda(codigo, decimales)%'))`,
+    "es un importe sin su moneda: llame a nucleo.poner_moneda o pase la tabla por nucleo.preparar_tabla",
   );
 
   // BD-13: todo tiene comentario.
-  decir(
-    await consultar(`select 'esquema ' || n.nspname as donde from pg_namespace n
-        where ${DEL_MOTOR} and n.nspname <> 'public' and obj_description(n.oid, 'pg_namespace') is null
-      union all
-      select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-        where c.relkind in ('r', 'p', 'v', 'm') and ${DEL_MOTOR} and obj_description(c.oid, 'pg_class') is null
-      union all
-      select n.nspname || '.' || c.relname || '.' || a.attname from pg_attribute a
-        join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
-        where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${DEL_MOTOR}
-          and col_description(c.oid, a.attnum) is null
-      union all
-      select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where ${DEL_MOTOR} and obj_description(p.oid, 'pg_proc') is null
-      union all
-      select n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
-        where t.typtype = 'd' and ${DEL_MOTOR} and obj_description(t.oid, 'pg_type') is null
-      order by 1`),
+  await regla(
+    `select 'esquema ' || n.nspname as donde from pg_namespace n
+       where ${PROPIO("n")} and n.nspname <> 'public' and obj_description(n.oid, 'pg_namespace') is null
+     union all
+     select ${NOMBRE} from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where c.relkind in ('r', 'p', 'v', 'm') and ${PROPIO("n")} and obj_description(c.oid, 'pg_class') is null
+     union all
+     select ${NOMBRE} || '.' || a.attname from pg_attribute a
+       join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+       where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")}
+         and col_description(c.oid, a.attnum) is null
+     union all
+     select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where ${PROPIO("n")} and obj_description(p.oid, 'pg_proc') is null
+     union all
+     select n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
+       where t.typtype = 'd' and ${PROPIO("n")} and obj_description(t.oid, 'pg_type') is null
+     order by 1`,
     "no tiene comentario",
   );
 
-  // BD-05: toda función fija su search_path y nadie la ejecuta sin permiso con nombre.
-  decir(
-    await consultar(`select n.nspname || '.' || p.proname as donde from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-      where ${DEL_MOTOR} and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) x where x like 'search\\_path=%')`),
+  // BD-17: una columna con datos de una persona no deja muestras en las estadísticas.
+  await regla(
+    `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a
+     join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+     where a.attnum > 0 and not a.attisdropped and ${PROPIO("n")}
+       and col_description(c.oid, a.attnum) ~ '^\\[(personal|sensible)\\]' and coalesce(a.attstattarget, -1) <> 0`,
+    "es [personal] y guarda estadísticas; lleva set statistics 0",
+  );
+
+  // BD-05 y BD-14: toda función fija su search_path, una security definer lo deja vacío,
+  // y nadie la ejecuta sin permiso con nombre.
+  await regla(
+    `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where ${PROPIO("n")} and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) x where x like 'search\\_path=%')`,
     "no fija su search_path",
   );
-  decir(
-    await consultar(`select n.nspname || '.' || p.proname as donde from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-      where ${DEL_MOTOR} and (p.proacl is null
-        or exists (select 1 from aclexplode(p.proacl) x where x.grantee = 0 and x.privilege_type = 'EXECUTE'))`),
+  await regla(
+    `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where ${PROPIO("n")} and p.prosecdef and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))`,
+    "es security definer y su search_path no está vacío",
+  );
+  await regla(
+    `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where ${PROPIO("n")} and (p.proacl is null
+       or exists (select 1 from aclexplode(p.proacl) x where x.grantee = 0 and x.privilege_type = 'EXECUTE'))`,
     "la puede ejecutar cualquiera (PUBLIC)",
   );
 
-  // BD-05: los roles de la aplicación no saltan la seguridad por fila, no entran solos y no son dueños de nada.
-  decir(
-    await consultar(`select rolname as donde from pg_roles
-      where rolname like 'coddvisor\\_%' and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`),
+  // BD-05: los roles de la aplicación no saltan la seguridad por fila, no entran
+  // solos, no heredan de quien sí puede y no son dueños de nada.
+  await regla(
+    `select rolname as donde from pg_roles
+     where rolname in ('coddvisor_app', 'coddvisor_libros') and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
     "es un rol de la aplicación con permisos de más",
   );
-  decir(
-    await consultar(`select r.rolname || ' es dueño de ' || n.nspname || '.' || c.relname as donde from pg_class c
-      join pg_namespace n on n.oid = c.relnamespace join pg_roles r on r.oid = c.relowner
-      where r.rolname like 'coddvisor\\_%'`),
+  for (const f of await consultar<{ donde: string; de: string }>(
+    `with recursive h(rol, de) as (
+       select m.member, m.roleid from pg_auth_members m
+       where m.member in (select oid from pg_roles where rolname in ('coddvisor_app', 'coddvisor_libros'))
+       union select h.rol, m.roleid from h join pg_auth_members m on m.member = h.de)
+     select r.rolname as donde, d.rolname as de from h
+     join pg_roles r on r.oid = h.rol join pg_roles d on d.oid = h.de
+     where d.rolsuper or d.rolbypassrls or d.rolcreaterole or d.rolcreatedb`,
+  )) {
+    faltas.push(`${f.donde}: hereda de ${f.de}, que tiene permisos de más`);
+  }
+  await regla(
+    `select dueño || ' es dueño de ' || objeto as donde from (
+       select r.rolname as dueño, ${NOMBRE} as objeto from pg_class c join pg_namespace n on n.oid = c.relnamespace join pg_roles r on r.oid = c.relowner
+       union all select r.rolname, n.nspname from pg_namespace n join pg_roles r on r.oid = n.nspowner
+       union all select r.rolname, n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
+       union all select r.rolname, n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace join pg_roles r on r.oid = t.typowner
+     ) x where dueño in ('coddvisor_app', 'coddvisor_libros') order by 1`,
     "un rol de la aplicación no es dueño de nada",
   );
 

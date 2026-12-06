@@ -8,20 +8,26 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
 ## Lo que promete
 
 - **Un importe es exacto en la base.** `nucleo.importe` rechaza lo que no
-  cabe y nunca lo redondea: hasta 4 decimales (`ESCALA_DE_LA_BASE` del núcleo)
-  y el mismo tope que el Dinero. Va sobre `numeric` sin escala fija a
-  propósito: `numeric(20,4)` guarda `10.00005` como `10.0001` sin avisar. No
-  se «corrige» a `numeric(20,4)`.
+  cabe y nunca lo redondea: hasta 4 decimales (`ESCALA_DE_LA_BASE` del
+  núcleo; `scale(value) <= 4`, también con ceros) y el mismo tope que el
+  Dinero. Va sobre `numeric` sin escala fija a propósito: `numeric(20,4)`
+  guarda `10.00005` como `10.0001` sin avisar. No se «corrige» a
+  `numeric(20,4)`.
 - **La base rechaza la fracción que la moneda no tiene** (RNF-INT-03). Toda
   tabla con importes lleva `moneda_codigo` y `moneda_decimales`, y
   `nucleo.preparar_tabla` le pone el check de cada importe y la clave hacia
   `nucleo.moneda (codigo, decimales)`.
 - **Los decimales de una moneda en uso no cambian.** Esa clave lo impide.
   Mientras ninguna fila usa la moneda, todavía se puede corregir.
-- **Toda tabla pasa por `nucleo.preparar_tabla`**, con su clase. Le pone la
-  seguridad por fila forzada, los permisos, los sellos, los candados de los
-  libros, la regla del dinero y la columna `estado`. El registro de tablas solo
-  se anexa.
+- **Toda tabla pasa por `nucleo.preparar_tabla`**, con su clase. Antes revisa
+  que la tabla tenga la forma de su clase: la clave `(tenant_id, id)` en las de
+  un negocio (CV030), sus sellos (CV031), ningún `tenant_id` en un catálogo
+  (CV029). Después le pone la seguridad por fila forzada, los permisos, los
+  sellos, los candados de los libros, la regla del dinero y la columna
+  `estado`. El registro de tablas solo se anexa.
+- **El verificador no confía en `preparar_tabla`.** Mira en el catálogo el
+  resultado real de cada tabla: su política, sus permisos, sus candados y sus
+  claves entre negocios.
 - **Sin negocio activo no se ve nada.** `nucleo.tenant_actual()` devuelve NULL
   hasta que llegue el portero del monorepo.
 - **Nada se borra** en un libro (RNF-INT-02), tampoco como dueño de la base.
@@ -34,7 +40,9 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
    posterior a la última. Sin `begin` ni `commit`: el aplicador corre cada
    archivo en su transacción.
 2. Una tabla nueva sigue la plantilla de la skill `base-de-datos` y termina
-   con `select nucleo.preparar_tabla('modulo.tabla', 'clase');`.
+   con `select nucleo.preparar_tabla('modulo.tabla', 'clase');`. Un importe
+   nuevo en una tabla ya preparada termina con
+   `select nucleo.poner_moneda('modulo.tabla');`.
 3. `pnpm candado` en la raíz sella el archivo en `migraciones.candado.json`.
 4. Si todavía no se unió a `main` y hay que corregirla: se corrige, se borra su
    línea del candado y se vuelve a sellar. Una ya unida no se toca; la única
@@ -46,6 +54,9 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
   países, y el sol y el dólar llegan con `paquetes/paises/pe`. El nombre de cada
   moneda va al catálogo de textos.
 - El portero, `nucleo.tenant`, la empresa y las tablas de cada módulo.
+- Tablas particionadas: una partición no hereda el candado de `truncate` de su
+  madre, así que `preparar_tabla` las rechaza (CV032) hasta que la primera
+  traiga su camino.
 - Los otros dominios (`precio_unitario`, `cantidad`, `tasa`, `tipo_cambio`):
   llegan con su primer uso, con el mismo patrón que el importe.
 - drizzle-kit, Squawk y tbls: llegan con la primera tabla de un módulo y con

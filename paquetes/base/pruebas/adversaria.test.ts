@@ -1,0 +1,310 @@
+// Lo que encontró la revisión adversaria del 6-dic-2026 en la base: cada caso
+// rompía una promesa de paquetes/base y ahora queda como prueba permanente.
+
+import { dineroDesdeBase } from "@coddvisor/nucleo";
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { revisarCatalogo } from "../publico.ts";
+import {
+  baseMigrada,
+  codigoDeError,
+  comoRol,
+  DOS,
+  enTransaccion,
+  monedasDePrueba,
+  tablaDeCobros,
+  UNO,
+} from "./apoyo.ts";
+
+let db: PGlite;
+beforeAll(async () => {
+  db = await baseMigrada();
+});
+afterAll(async () => {
+  await db.close();
+});
+
+const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
+const faltas = async () => (await revisarCatalogo(consultar)).join("\n");
+const preparar = (tabla: string, clase: string) =>
+  codigoDeError(db, "select nucleo.preparar_tabla($1::regclass, $2)", [tabla, clase]);
+const SELLOS =
+  "creado_en timestamptz not null, creado_por uuid, actualizado_en timestamptz not null, actualizado_por uuid, version integer not null";
+
+describe("RNF-INT-03: lo que la base guarda, el Dinero lo puede leer", () => {
+  it("un importe con más de 4 decimales no entra, aunque sean ceros", async () => {
+    await enTransaccion(db, async () => {
+      const largo = `10.${"0".repeat(41)}`;
+      assert.isFalse(dineroDesdeBase("XAA", largo).ok);
+      assert.strictEqual(await codigoDeError(db, "select $1::nucleo.importe", [largo]), "23514");
+      assert.strictEqual(
+        await codigoDeError(db, "select round(10::numeric, 41)::nucleo.importe"),
+        "23514",
+      );
+    });
+  });
+});
+
+describe("RNF-INT-03: un importe no se esconde dentro de otro tipo", () => {
+  it("preparar_tabla rechaza un dominio, un arreglo o un tipo compuesto con un importe", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create domain prueba.precio as nucleo.importe;
+        create type prueba.par as (monto nucleo.importe, nota text);
+        create table prueba.a (id uuid primary key, p prueba.precio not null);
+        create table prueba.b (id uuid primary key, p nucleo.importe[] not null);
+        create table prueba.c (id uuid primary key, p prueba.par not null);
+      `);
+      for (const t of ["prueba.a", "prueba.b", "prueba.c"])
+        assert.strictEqual(await preparar(t, "catalogo"), "CV027", t);
+    });
+  });
+
+  it("el verificador señala un tipo armado sobre nucleo.importe", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("create schema prueba; create domain prueba.precio as nucleo.importe;");
+      assert.include(await faltas(), "prueba.precio: es un tipo armado sobre nucleo.importe");
+    });
+  });
+});
+
+describe("HAB-05 (BD-07): el verificador ve todo número con decimales", () => {
+  it("también en un arreglo y en un dominio sobre coma flotante", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create domain prueba.flotante as double precision;
+        create table prueba.n (id uuid primary key, a numeric[], b prueba.flotante);
+      `);
+      const f = await faltas();
+      assert.include(f, "prueba.n.a: es un número con decimales fuera de un dominio del núcleo");
+      assert.include(f, "prueba.n.b: es un número con decimales fuera de un dominio del núcleo");
+    });
+  });
+});
+
+describe("HAB-05 (BD-01, BD-04, BD-05): el verificador mira el resultado, no el registro", () => {
+  it("una tabla registrada a mano, sin pasar por preparar_tabla, se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create table prueba.cobro (tenant_id uuid not null, id uuid not null, ${SELLOS}, primary key (tenant_id, id));
+        insert into nucleo.tabla_registrada (esquema, tabla, clase) values ('prueba', 'cobro', 'negocio');
+      `);
+      const f = await faltas();
+      assert.include(f, "prueba.cobro: no tiene la seguridad por fila forzada");
+      assert.include(f, "prueba.cobro: no tiene su política de aislamiento");
+    });
+  });
+
+  it("un permiso de más a la aplicación se señala, y así TRUNCATE no vacía todos los negocios", async () => {
+    await enTransaccion(db, async () => {
+      await monedasDePrueba(db);
+      await tablaDeCobros(db);
+      await db.exec("grant delete, truncate on table prueba.cobro to coddvisor_app");
+      assert.include(
+        await faltas(),
+        "prueba.cobro: coddvisor_app tiene DELETE,INSERT,SELECT,TRUNCATE,UPDATE y su clase le da INSERT,SELECT,UPDATE",
+      );
+    });
+  });
+
+  it("una política que abre todo o que cambió se señala", async () => {
+    await enTransaccion(db, async () => {
+      await monedasDePrueba(db);
+      await tablaDeCobros(db);
+      await db.exec("create policy abierta on prueba.cobro for select using (true)");
+      assert.include(await faltas(), "prueba.cobro: tiene políticas de más (abierta)");
+    });
+    await enTransaccion(db, async () => {
+      await monedasDePrueba(db);
+      await tablaDeCobros(db);
+      await db.exec("alter policy aislamiento on prueba.cobro using (true)");
+      assert.include(
+        await faltas(),
+        "prueba.cobro: su política de aislamiento no es la de su clase",
+      );
+    });
+  });
+
+  it("un libro con su candado bajado a ORIGIN se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create table prueba.mov (tenant_id uuid not null, id uuid not null, creado_en timestamptz not null, creado_por uuid, primary key (tenant_id, id));
+        select nucleo.preparar_tabla('prueba.mov', 'libro');
+        alter table prueba.mov enable trigger inmutable;
+      `);
+      assert.include(await faltas(), "prueba.mov: le falta el candado inmutable siempre encendido");
+    });
+  });
+
+  it("un rol de la aplicación que hereda de uno con permisos de más se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(
+        "create role prueba_todopoderoso nologin bypassrls; grant prueba_todopoderoso to coddvisor_app;",
+      );
+      assert.include(
+        await faltas(),
+        "coddvisor_app: hereda de prueba_todopoderoso, que tiene permisos de más",
+      );
+    });
+  });
+
+  it("un rol de la aplicación dueño de un esquema o de una función se señala", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba authorization coddvisor_app;
+        comment on schema prueba is 'x';
+        create function nucleo.ajena() returns int language sql set search_path = '' as 'select 1';
+        comment on function nucleo.ajena() is 'x';
+        revoke execute on function nucleo.ajena() from public;
+        alter function nucleo.ajena() owner to coddvisor_libros;
+      `);
+      const f = await faltas();
+      assert.include(f, "coddvisor_app es dueño de prueba");
+      assert.include(f, "coddvisor_libros es dueño de nucleo.ajena");
+    });
+  });
+});
+
+describe("HAB-05: preparar_tabla exige la forma de su clase", () => {
+  it("una tabla de negocio sin sellos, sin tenant_id o con otra clave no se prepara", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create table prueba.sin_sellos (tenant_id uuid not null, id uuid not null, primary key (tenant_id, id));
+        create table prueba.otra_clave (tenant_id uuid not null, id uuid not null, ${SELLOS}, primary key (id));
+        create table prueba.sin_negocio (id uuid not null primary key, ${SELLOS});
+      `);
+      assert.strictEqual(await preparar("prueba.sin_sellos", "negocio"), "CV031");
+      assert.strictEqual(await preparar("prueba.otra_clave", "negocio"), "CV030");
+      assert.strictEqual(await preparar("prueba.sin_negocio", "negocio"), "CV030");
+    });
+  });
+
+  it("una tabla con tenant_id no se registra como catálogo, común ni control", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(
+        `create schema prueba; create table prueba.disfrazada (tenant_id uuid not null, id uuid primary key, ${SELLOS});`,
+      );
+      for (const clase of ["catalogo", "comun", "control"]) {
+        assert.strictEqual(await preparar("prueba.disfrazada", clase), "CV029", clase);
+      }
+    });
+  });
+
+  it("una tabla particionada todavía no tiene camino, y el verificador ve sus particiones", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create table prueba.p (tenant_id uuid not null, id uuid not null, creado_en timestamptz not null, creado_por uuid, primary key (tenant_id, id)) partition by hash (tenant_id);
+        create table prueba.p0 partition of prueba.p for values with (modulus 1, remainder 0);
+      `);
+      assert.strictEqual(await preparar("prueba.p", "libro"), "CV032");
+      assert.strictEqual(await preparar("prueba.p0", "libro"), "CV032");
+      assert.include(await faltas(), "prueba.p: es una tabla particionada");
+    });
+  });
+});
+
+describe("HAB-05 (BD-09): la identidad solo se frena si cambia", () => {
+  it("reenviar la fila entera con el mismo id y negocio no falla; cambiarlos sí", async () => {
+    await enTransaccion(db, async () => {
+      await monedasDePrueba(db);
+      await tablaDeCobros(db);
+      await db.query(
+        "insert into prueba.cobro (tenant_id, id, monto, moneda_codigo, moneda_decimales) values ($1, $2, 1, 'XAA', 2)",
+        [UNO, DOS],
+      );
+      assert.strictEqual(
+        await codigoDeError(db, "update prueba.cobro set id = $1, tenant_id = $2, monto = 2", [
+          DOS,
+          UNO,
+        ]),
+        null,
+      );
+      assert.strictEqual(
+        await codigoDeError(db, "update prueba.cobro set id = gen_random_uuid()"),
+        "CV001",
+      );
+    });
+  });
+});
+
+describe("RNF-INT-03: una tabla ya preparada puede sumar un importe", () => {
+  it("poner_moneda se vuelve a llamar después de agregar la columna, y el verificador lo exige", async () => {
+    await enTransaccion(db, async () => {
+      await monedasDePrueba(db);
+      await tablaDeCobros(db);
+      await db.exec("alter table prueba.cobro add column propina nucleo.importe");
+      assert.include(await faltas(), "prueba.cobro.propina: es un importe sin su moneda");
+      await db.exec("select nucleo.poner_moneda('prueba.cobro')");
+      assert.notInclude(await faltas(), "prueba.cobro.propina: es un importe sin su moneda");
+      assert.strictEqual(
+        await codigoDeError(
+          db,
+          "insert into prueba.cobro (tenant_id, id, monto, propina, moneda_codigo, moneda_decimales) values ($1, gen_random_uuid(), 1, 0.005, 'XAA', 2)",
+          [UNO],
+        ),
+        "23514",
+      );
+    });
+  });
+});
+
+describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revisa", () => {
+  it("una vista sin security_invoker y una vista materializada", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create view prueba.v as select 1 as x;
+        create materialized view prueba.mv as select 1 as x;
+      `);
+      const f = await faltas();
+      assert.include(f, "prueba.v: es una vista sin security_invoker");
+      assert.include(f, "prueba.mv: es una vista materializada");
+    });
+  });
+
+  it("una clave foránea entre tablas de negocio sin tenant_id", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create table prueba.padre (tenant_id uuid not null, id uuid not null, ${SELLOS}, primary key (tenant_id, id), unique (id));
+        create table prueba.hijo (tenant_id uuid not null, id uuid not null, padre_id uuid not null references prueba.padre (id), ${SELLOS}, primary key (tenant_id, id));
+        select nucleo.preparar_tabla('prueba.padre', 'negocio');
+        select nucleo.preparar_tabla('prueba.hijo', 'negocio');
+      `);
+      assert.include(
+        await faltas(),
+        "prueba.hijo: una clave hacia prueba.padre no empieza por tenant_id",
+      );
+    });
+  });
+
+  it("una columna [personal] con estadísticas y una función security definer sin search_path vacío", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create table prueba.persona (id uuid primary key, correo text);
+        comment on column prueba.persona.correo is '[personal] El correo.';
+        create function prueba.f() returns int language sql security definer set search_path = public as 'select 1';
+      `);
+      const f = await faltas();
+      assert.include(f, "prueba.persona.correo: es [personal] y guarda estadísticas");
+      assert.include(f, "prueba.f: es security definer y su search_path no está vacío");
+    });
+  });
+
+  it("la aplicación sigue sin poder preparar ni repetir la regla del dinero", async () => {
+    await enTransaccion(db, async () => {
+      await comoRol(db, "coddvisor_app");
+      assert.strictEqual(
+        await codigoDeError(db, "select nucleo.poner_moneda('nucleo.moneda')"),
+        "42501",
+      );
+    });
+  });
+});

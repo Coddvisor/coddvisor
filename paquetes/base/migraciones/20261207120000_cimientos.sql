@@ -7,6 +7,10 @@
 --   CV026  una tabla vive en public
 --   CV027  una tabla con importes no tiene moneda_codigo y moneda_decimales
 --   CV028  un rol de la aplicación ya existe con permisos de más
+--   CV029  una tabla con tenant_id no es catálogo, común ni control
+--   CV030  la clave de la tabla no es la de su clase
+--   CV031  a la tabla le faltan los sellos de su clase
+--   CV032  una tabla particionada todavía no tiene camino
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 
@@ -45,7 +49,9 @@ comment on schema nucleo is 'El núcleo: lo que comparten todos los módulos (el
 -- El importe (BD-07, RNF-INT-03)
 -- ---------------------------------------------------------------------------
 -- Sobre numeric sin escala fija, a propósito: numeric(20,4) redondea antes de
--- mirar el check ('10.00005' se guarda como 10.0001). Aquí se rechaza.
+-- mirar el check ('10.00005' se guarda como 10.0001). Aquí se rechaza. La
+-- escala se mira tal cual, también con ceros: lo que la base guarda, el Dinero
+-- lo puede leer (un 10 con 41 ceros no).
 -- 4 = ESCALA_DE_LA_BASE de @coddvisor/nucleo; el tope es el del Dinero:
 -- ±(2^63 - 1) diezmilésimas. Lo prueba paquetes/base/pruebas/importe.test.ts.
 -- squawk-ignore ban-create-domain-with-constraint
@@ -53,7 +59,7 @@ create domain nucleo.importe as numeric
   constraint importe_exacto check (
     value <> 'NaN'
     and value between -922337203685477.5807 and 922337203685477.5807
-    and value = round(value, 4)
+    and pg_catalog.scale(value) <= 4
   );
 comment on domain nucleo.importe is 'Un monto de dinero exacto, hasta 4 decimales (ESCALA_DE_LA_BASE), dentro del tope del Dinero del núcleo. Rechaza lo que no cabe; nunca redondea. Siempre va con moneda_codigo y moneda_decimales en su tabla.';
 
@@ -188,6 +194,30 @@ $$;
 comment on function nucleo.poner_estado(regclass, text) is 'Le pone a una tabla su columna estado (BD-18). La llama solo nucleo.preparar_tabla; nadie la escribe a mano.';
 
 -- ---------------------------------------------------------------------------
+-- ¿Un tipo lleva un importe adentro? Un dominio, un arreglo o un tipo compuesto.
+-- ---------------------------------------------------------------------------
+create function nucleo.contiene_importe(p_tipo oid) returns boolean
+  language sql stable
+  set search_path = ''
+  as $$
+    with recursive tipos(oid) as (
+      select p_tipo
+      union
+      select x.siguiente
+      from tipos
+      join pg_catalog.pg_type t on t.oid = tipos.oid
+      cross join lateral (
+        select t.typbasetype as siguiente where t.typbasetype <> 0
+        union all select t.typelem where t.typelem <> 0 and t.typlen = -1
+        union all select a.atttypid from pg_catalog.pg_attribute a
+          where t.typrelid <> 0 and a.attrelid = t.typrelid and a.attnum > 0 and not a.attisdropped
+      ) x
+    )
+    select exists (select 1 from tipos where oid = 'nucleo.importe'::pg_catalog.regtype)
+  $$;
+comment on function nucleo.contiene_importe(oid) is 'Dice si un tipo es nucleo.importe o lo lleva dentro (dominio, arreglo o tipo compuesto). La usan poner_moneda y el verificador.';
+
+-- ---------------------------------------------------------------------------
 -- El dinero con su moneda (BD-07, RNF-INT-03)
 -- ---------------------------------------------------------------------------
 -- Toda tabla con una columna nucleo.importe lleva moneda_codigo y
@@ -202,13 +232,21 @@ create function nucleo.poner_moneda(p_tabla regclass) returns void
 declare
   v_nombre text;
   v_columna name;
-  v_hay boolean := false;
+  v_restriccion text;
 begin
   select c.relname into strict v_nombre from pg_catalog.pg_class c where c.oid = p_tabla;
-  v_hay := exists (select 1 from pg_catalog.pg_attribute a
-                   where a.attrelid = p_tabla and a.attnum > 0 and not a.attisdropped
-                     and a.atttypid = 'nucleo.importe'::pg_catalog.regtype);
-  if not v_hay then
+  -- Un importe va en su propia columna: dentro de un dominio, un arreglo o un
+  -- tipo compuesto esquivaría su check y su moneda.
+  if exists (select 1 from pg_catalog.pg_attribute a
+             where a.attrelid = p_tabla and a.attnum > 0 and not a.attisdropped
+               and a.atttypid <> 'nucleo.importe'::pg_catalog.regtype
+               and nucleo.contiene_importe(a.atttypid)) then
+    raise exception '% guarda un importe dentro de otro tipo: va en una columna nucleo.importe', p_tabla
+      using errcode = 'CV027';
+  end if;
+  if not exists (select 1 from pg_catalog.pg_attribute a
+                 where a.attrelid = p_tabla and a.attnum > 0 and not a.attisdropped
+                   and a.atttypid = 'nucleo.importe'::pg_catalog.regtype) then
     return;
   end if;
   if (select count(*) from pg_catalog.pg_attribute a
@@ -218,20 +256,31 @@ begin
     raise exception '% tiene importes sin moneda_codigo text not null y moneda_decimales smallint not null', p_tabla
       using errcode = 'CV027';
   end if;
+  -- Se puede volver a llamar al agregar un importe a una tabla ya preparada:
+  -- pone solo lo que falta.
   for v_columna in
     select a.attname from pg_catalog.pg_attribute a
     where a.attrelid = p_tabla and a.attnum > 0 and not a.attisdropped
       and a.atttypid = 'nucleo.importe'::pg_catalog.regtype
     order by a.attnum
   loop
-    execute format('alter table %s add constraint %I check (%I = pg_catalog.round(%I, moneda_decimales))',
-      p_tabla, v_nombre || '_' || v_columna || '_en_su_moneda', v_columna, v_columna);
+    v_restriccion := v_nombre || '_' || v_columna || '_en_su_moneda';
+    if pg_catalog.octet_length(v_restriccion) > 63 then
+      raise exception 'El nombre % pasa de 63 bytes: acorte el de la tabla o el de la columna', v_restriccion
+        using errcode = 'CV027';
+    end if;
+    if not exists (select 1 from pg_catalog.pg_constraint k where k.conrelid = p_tabla and k.conname = v_restriccion) then
+      execute format('alter table %s add constraint %I check (%I = pg_catalog.round(%I, moneda_decimales))',
+        p_tabla, v_restriccion, v_columna, v_columna);
+    end if;
   end loop;
-  execute format('alter table %s add constraint %I foreign key (moneda_codigo, moneda_decimales) references nucleo.moneda (codigo, decimales) on update restrict on delete restrict',
-    p_tabla, v_nombre || '_moneda_fkey');
+  if not exists (select 1 from pg_catalog.pg_constraint k where k.conrelid = p_tabla and k.conname = v_nombre || '_moneda_fkey') then
+    execute format('alter table %s add constraint %I foreign key (moneda_codigo, moneda_decimales) references nucleo.moneda (codigo, decimales) on update restrict on delete restrict',
+      p_tabla, v_nombre || '_moneda_fkey');
+  end if;
 end
 $$;
-comment on function nucleo.poner_moneda(regclass) is 'Ata cada columna nucleo.importe de una tabla a su moneda: el check de la fracción y la clave hacia nucleo.moneda (codigo, decimales). La llama solo nucleo.preparar_tabla.';
+comment on function nucleo.poner_moneda(regclass) is 'Ata cada columna nucleo.importe de una tabla a su moneda: el check de la fracción y la clave hacia nucleo.moneda (codigo, decimales). La llama nucleo.preparar_tabla, y quien migra la vuelve a llamar al agregar un importe a una tabla ya preparada.';
 
 -- ---------------------------------------------------------------------------
 -- La única puerta para que una tabla exista. Nace con las siete clases.
@@ -244,6 +293,9 @@ declare
   v_esquema text;
   v_nombre text;
   v_filtro text;
+  v_tiene_negocio boolean;
+  v_esperada text[];
+  v_sellos text[];
 begin
   select n.nspname, c.relname into strict v_esquema, v_nombre
   from pg_catalog.pg_class c
@@ -257,9 +309,47 @@ begin
   if exists (select 1 from nucleo.tabla_registrada where esquema = v_esquema and tabla = v_nombre) then
     raise exception '%.% ya está registrada', v_esquema, v_nombre using errcode = 'CV003';
   end if;
+  -- Una partición no hereda el disparador de truncate de su madre: hasta que
+  -- la primera tabla particionada traiga su camino, no se prepara ninguna.
+  if exists (select 1 from pg_catalog.pg_class c where c.oid = p_tabla and (c.relkind = 'p' or c.relispartition)) then
+    raise exception '% es particionada: todavía no tiene camino', p_tabla using errcode = 'CV032';
+  end if;
 
-  -- El check del registro rechaza una clase desconocida (23514).
-  insert into nucleo.tabla_registrada (esquema, tabla, clase) values (v_esquema, v_nombre, p_clase);
+  v_tiene_negocio := exists (select 1 from pg_catalog.pg_attribute a
+    where a.attrelid = p_tabla and a.attname = 'tenant_id' and not a.attisdropped);
+  if v_tiene_negocio and p_clase in ('catalogo', 'comun', 'control') then
+    raise exception '% tiene tenant_id: es de un negocio, no de la clase %', p_tabla, p_clase using errcode = 'CV029';
+  end if;
+  -- La clave de cada clase: (tenant_id, id) en las de un negocio, (id) en la raíz.
+  v_esperada := case when p_clase in ('negocio', 'libro', 'custodia') then array['tenant_id', 'id']
+                     when p_clase = 'raiz' then array['id'] end;
+  if v_esperada is not null and v_esperada is distinct from (
+      select array_agg(a.attname::text order by k.n)
+      from pg_catalog.pg_constraint c
+      cross join lateral unnest(c.conkey) with ordinality as k(attnum, n)
+      join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum
+      where c.conrelid = p_tabla and c.contype = 'p') then
+    raise exception 'La clave de % no es (%): es la de la clase %', p_tabla, array_to_string(v_esperada, ', '), p_clase
+      using errcode = 'CV030';
+  end if;
+  -- Los sellos que la base va a llenar.
+  v_sellos := case when p_clase = 'libro' then array['creado_en', 'creado_por']
+                   when p_clase in ('raiz', 'negocio', 'custodia', 'comun')
+                     then array['creado_en', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'] end;
+  if v_sellos is not null and exists (
+      select 1 from unnest(v_sellos) s(nombre)
+      where not exists (select 1 from pg_catalog.pg_attribute a
+                        where a.attrelid = p_tabla and a.attname = s.nombre and not a.attisdropped)) then
+    raise exception 'A % le faltan sellos: lleva %', p_tabla, array_to_string(v_sellos, ', ') using errcode = 'CV031';
+  end if;
+
+  -- El check del registro rechaza una clase desconocida (23514). Dos llamadas a
+  -- la vez chocan en la clave del registro: la segunda sale con CV003.
+  begin
+    insert into nucleo.tabla_registrada (esquema, tabla, clase) values (v_esquema, v_nombre, p_clase);
+  exception when unique_violation then
+    raise exception '%.% ya está registrada', v_esquema, v_nombre using errcode = 'CV003';
+  end;
   execute format('revoke all on table %s from public', p_tabla);
 
   if p_clase in ('raiz', 'negocio', 'libro', 'custodia') then
@@ -274,20 +364,20 @@ begin
     when 'raiz' then
       execute format('grant select on table %s to coddvisor_app, coddvisor_libros', p_tabla);
       execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
-      execute format('create trigger identidad before update of id on %s for each row execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+      execute format('create trigger identidad before update of id on %s for each row when (old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
     when 'negocio' then
       execute format('grant select, insert, update on table %s to coddvisor_app', p_tabla);
       execute format('grant select on table %s to coddvisor_libros', p_tabla);
       execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
-      execute format('create trigger identidad before update of tenant_id, id on %s for each row execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+      execute format('create trigger identidad before update of tenant_id, id on %s for each row when (old.tenant_id is distinct from new.tenant_id or old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
     when 'custodia' then
       execute format('grant select on table %s to coddvisor_app, coddvisor_libros', p_tabla);
       execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
-      execute format('create trigger identidad before update of tenant_id, id on %s for each row execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+      execute format('create trigger identidad before update of tenant_id, id on %s for each row when (old.tenant_id is distinct from new.tenant_id or old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
     when 'comun' then
       execute format('grant select on table %s to coddvisor_app', p_tabla);
       execute format('create trigger sello before insert or update on %s for each row execute function nucleo.sellar_fila()', p_tabla);
-      execute format('create trigger identidad before update of id on %s for each row execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
+      execute format('create trigger identidad before update of id on %s for each row when (old.id is distinct from new.id) execute function nucleo.rechazar_cambio_de_identidad()', p_tabla);
     when 'libro' then
       execute format('grant select on table %s to coddvisor_app', p_tabla);
       execute format('grant select, insert on table %s to coddvisor_libros', p_tabla);

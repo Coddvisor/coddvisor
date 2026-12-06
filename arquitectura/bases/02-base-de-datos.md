@@ -847,8 +847,10 @@ una vez, ahí. Una tabla con importes tiene una columna `moneda_codigo`.
 En el monorepo nuevo (cambio del 6-dic-2026, RNF-INT-03):
 
 - Un dominio rechaza lo que no cabe, nunca lo redondea. Por eso va sobre
-  `numeric` sin escala fija, con `value = round(value, 4)`: `numeric(20,4)`
-  redondea antes de mirar el check y guarda `10.00005` como `10.0001`. El 4 es
+  `numeric` sin escala fija, con `scale(value) <= 4`: `numeric(20,4)`
+  redondea antes de mirar el check y guarda `10.00005` como `10.0001`. La
+  escala se mira tal cual, también con ceros, para que lo que la base guarda
+  el Dinero lo pueda leer. El 4 es
   `ESCALA_DE_LA_BASE` de `@coddvisor/nucleo`, y el tope del importe es el del
   Dinero, ±922337203685477.5807. Lo prueba `paquetes/base/pruebas/importe.test.ts`.
   Los otros cuatro dominios llegan con su primer uso, con el mismo patrón.
@@ -859,6 +861,11 @@ En el monorepo nuevo (cambio del 6-dic-2026, RNF-INT-03):
   `nucleo.moneda (codigo, decimales)` con `on update restrict`: nadie miente los
   decimales y los de una moneda en uso no cambian. Mientras ninguna fila la usa,
   una moneda cargada mal todavía se puede corregir.
+- Un importe va en su propia columna `nucleo.importe`: dentro de un dominio,
+  un arreglo o un tipo compuesto esquivaría su regla, y `preparar_tabla` lo
+  rechaza (CV027). Para sumar un importe a una tabla ya preparada, la misma
+  migración llama a `nucleo.poner_moneda('modulo.tabla')`; el verificador lo
+  exige.
 - Una moneda por tabla. Una tabla con importes en dos monedas pide otra
   convención, que se decide con su primer caso.
 - La clave hacia la moneda no lleva índice: `nucleo.moneda` casi no cambia y su

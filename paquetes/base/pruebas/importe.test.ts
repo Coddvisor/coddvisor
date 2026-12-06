@@ -50,14 +50,16 @@ describe("RNF-INT-03: el dominio nucleo.importe", () => {
       `select pg_get_constraintdef(c.oid) as def from pg_constraint c
        join pg_type t on t.oid = c.contypid where t.typname = 'importe'`,
     );
-    assert.include(r.rows[0]?.def ?? "", `round(VALUE, ${String(ESCALA_DE_LA_BASE)})`);
+    assert.include(r.rows[0]?.def ?? "", `scale(VALUE) <= ${String(ESCALA_DE_LA_BASE)}`);
   });
 
   it("nada redondea en silencio: lo que no cabe se rechaza", async () => {
     await enTransaccion(db, async () => {
       assert.strictEqual(await cabe("10.00005"), "23514");
       assert.strictEqual(await cabe("1e-5"), "23514");
-      assert.strictEqual(await cabe("0.00010"), null);
+      // Una escala de más se rechaza aunque sean ceros: quien escribe manda el texto exacto (dineroATexto).
+      assert.strictEqual(await cabe("0.00010"), "23514");
+      assert.strictEqual(await cabe("0.0001"), null);
       const r = await db.query<{ v: string }>("select '10.0500'::nucleo.importe::text as v");
       assert.strictEqual(r.rows[0]?.v, "10.0500");
     });

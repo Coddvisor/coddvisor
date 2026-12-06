@@ -57,15 +57,19 @@ describe("HAB-05: el verificador de la base", () => {
         grant execute on function prueba.abierta() to public;
         alter role coddvisor_libros bypassrls;
       `);
-      const faltas = (await revisarCatalogo(consultar)).join("\n");
+      // Línea por línea: cada regla se comprueba sola, no por un texto que otra falta también trae.
+      const faltas = await revisarCatalogo(consultar);
       for (const esperada of [
-        "public.suelta",
-        "prueba.sin_registrar no está registrada",
-        "prueba.sin_registrar.precio",
-        "prueba.sin_registrar.monto",
-        "prueba.abierta",
-        "coddvisor_libros",
-        "comentario",
+        "public.suelta: vive en public; cada tabla va en el esquema de su módulo",
+        "prueba.sin_registrar: no está registrada: toda tabla pasa por nucleo.preparar_tabla",
+        "prueba.sin_registrar.precio: es un número con decimales fuera de un dominio del núcleo",
+        "prueba.sin_registrar.monto: es un importe sin su moneda: llame a nucleo.poner_moneda o pase la tabla por nucleo.preparar_tabla",
+        "prueba.abierta: no fija su search_path",
+        "prueba.abierta: la puede ejecutar cualquiera (PUBLIC)",
+        "prueba.abierta: no tiene comentario",
+        "coddvisor_libros: es un rol de la aplicación con permisos de más",
+        "esquema prueba: no tiene comentario",
+        "prueba.sin_registrar.precio: no tiene comentario",
       ]) {
         assert.include(faltas, esperada);
       }
