@@ -345,6 +345,27 @@ describe("cómo se ve y cómo se toca", () => {
   });
 });
 
+describe("una tarjeta, un tema, una cifra (EX-21)", () => {
+  it("toda barra de avance la nombra un texto que va antes: la barra acompaña, nunca va sola", () => {
+    for (const { archivo, html } of paginas) {
+      for (const m of html.matchAll(/<[a-z]+\b[^>]*role="progressbar"[^>]*>/g)) {
+        const id = /aria-labelledby="([^"]+)"/.exec(m[0])?.[1];
+        assert.ok(id !== undefined, `${archivo}: ${m[0]}`);
+        const texto = html.indexOf(`id="${id}"`);
+        assert.ok(texto !== -1 && texto < m.index, `${archivo}: el texto #${id} va antes de la barra`);
+      }
+    }
+  });
+
+  it("ninguna tarjeta muestra más de una cifra: si pide dos, son dos tarjetas", () => {
+    for (const { archivo, html } of paginas) {
+      for (const m of html.matchAll(/<(section|article|div) class="tarjeta\b[\s\S]*?<\/\1>/g)) {
+        assert.ok((m[0].match(/class="[^"]*\bcifra\b/g) ?? []).length <= 1, `${archivo}: ${m[0].slice(0, 80)}`);
+      }
+    }
+  });
+});
+
 describe("abrir un negocio", () => {
   const abrir = paginas.find((p) => p.archivo === path.join("entrar", "abrir.html"))?.html ?? "";
 

@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Veinte reglas
+## Veintiuna reglas
 
 ### Cómo habla
 
@@ -92,6 +92,15 @@ un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
 - **Dos densidades, un solo sistema:** en el celular, para el dueño, una
   columna y una decisión por pantalla. En el escritorio, para el contador o el
   administrador, listas densas con filtros y acciones sobre varias filas.
+
+**EX-21. Una tarjeta, un tema, una cifra.** Cada tarjeta habla de una sola
+cosa y muestra, como mucho, una cifra que se lee de un vistazo. Si una tarjeta
+pide dos cifras, son dos tarjetas: en el celular, una tarjeta con tres números
+obliga a leerla entera para encontrar el que importa. Toda meta o avance se
+dice primero con texto («Paso 2 de 4», «Le faltan S/ 271 para su meta») y
+después con su barra: la barra acompaña, nunca va sola. (Regla nueva del
+6-dic-2026. Lleva el número 21 aunque vive aquí, porque los códigos no se
+renumeran.)
 
 ### Cómo se comporta
 
@@ -233,6 +242,9 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   dentro de `@media (prefers-reduced-motion: no-preference)`; y que el botón
   principal se hunda lo que mide su filete, o se oscurezca con «reducir
   movimiento» (EX-17, EX-20).
+- También desde el 6-dic-2026, en las páginas de la oficina: que toda barra de
+  avance la nombre un texto que va antes y que ninguna tarjeta muestre más de
+  una cifra (EX-21). Una cifra se marca con la clase `cifra`.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

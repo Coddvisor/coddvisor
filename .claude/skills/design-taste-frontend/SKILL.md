@@ -113,6 +113,8 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 
 - Relleno `--tarjeta`, borde de 1 px en `--borde`, radio grande y 24 px de
   relleno. Sin sombra en reposo.
+- **Una tarjeta, un tema, una cifra (EX-21).** Si pide dos cifras, son dos
+  tarjetas. Una meta se dice primero con texto y después con su barra.
 - **Solo la tarjeta que lleva a otro lugar se mueve.** Con puntero: sube 2 px,
   su borde se oscurece un paso y aparece una sombra suave. Una tarjeta sin
   enlace no se mueve.
