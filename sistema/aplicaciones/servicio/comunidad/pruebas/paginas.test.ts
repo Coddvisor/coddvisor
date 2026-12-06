@@ -319,13 +319,17 @@ describe("cómo se ve y cómo se toca", () => {
   // ---------- El movimiento (EX-17, EX-20) ----------
 
   const hoja = estilos.replace(/\/\*[\s\S]*?\*\//g, "");
-  /** Lo que hay dentro de los @media cuya condición dice este texto, y la hoja sin ellos. */
+  /**
+   * Lo que hay dentro de los @media cuya condición dice este texto, y la hoja sin ellos.
+   * Un @media con coma, «or» o «not» queda fuera aunque nombre el texto: la coma y «or» son «o»,
+   * y «not» da vuelta la condición, así que ese bloque también se aplica sin ella.
+   */
   function partirPorMedia(css: string, condicion: string): { dentro: string; fuera: string } {
     let dentro = "";
     let fuera = "";
     let desde = 0;
     for (const m of css.matchAll(/@media\s*([^{]*)\{/g)) {
-      if (m.index < desde || !(m[1] ?? "").includes(condicion)) continue;
+      if (m.index < desde || !(m[1] ?? "").includes(condicion) || /,|\b(not|or)\b/i.test(m[1] ?? "")) continue;
       let nivel = 1;
       let i = m.index + m[0].length;
       for (; nivel > 0 && i < css.length; i++) nivel += css[i] === "{" ? 1 : css[i] === "}" ? -1 : 0;
@@ -344,6 +348,73 @@ describe("cómo se ve y cómo se toca", () => {
   const conMovimiento = partirPorMedia(hoja, "prefers-reduced-motion: no-preference");
   const sinMovimiento = partirPorMedia(hoja, "prefers-reduced-motion: reduce").dentro;
 
+  // Las revisiones del movimiento van en funciones para probarlas también con hojas
+  // de muestra: así se sabe que ven la falla, aunque la hoja de hoy no la tenga.
+  // Esta parte es igual en aplicaciones/oficina/pruebas/paginas.test.ts.
+
+  /** Una medida con nombre de diseno/medidas.css: el único tiempo o curva que puede escribir la hoja. */
+  const MEDIDA_DE_MOVIMIENTO = /var\(--(duracion|curva)-[a-z-]+\)/g;
+  /** Lo único que se puede mover: la forma, la opacidad y el color. */
+  const SE_PUEDE_MOVER = /^(transform|opacity|color|background-color|border-color)$/;
+  /** La propiedad sin el prefijo de un navegador: -webkit-transition también es transition. */
+  const sinPrefijo = (propiedad: string): string => propiedad.replace(/^-[a-z]+-/, "");
+  const soloMedidas = (texto: string): boolean => texto.replace(MEDIDA_DE_MOVIMIENTO, "").replace(/[,\s]/g, "") === "";
+
+  /** Las propiedades propias de la hoja que guardan un tiempo o una curva, también el valor inicial de un @property. */
+  function tiemposPropios(css: string): string[] {
+    const tiempo = /(^|[\s,(:])[+-]?(\d+\.?\d*|\.\d+)m?s\b/i;
+    const curva = /(^|[^\w-])(ease(-in|-out|-in-out)?|linear|step-start|step-end)(?![\w-])|(cubic-bezier|steps|linear)\(/i;
+    return [...css.matchAll(/(?:^|[\s;{])(--[\w-]+|initial-value)\s*:\s*([^;{}]*)/g)]
+      .filter((m) => /^--(duracion|curva)-/i.test(m[1] ?? "") || tiempo.test(m[2] ?? "") || curva.test(m[2] ?? ""))
+      .map((m) => `${m[1] ?? ""}: ${(m[2] ?? "").trim()}`);
+  }
+
+  /** Lo que mueve otra cosa que la forma, la opacidad o el color, o con un tiempo o una curva sin nombre. */
+  function movimientoDeMas(css: string): string[] {
+    const todas = declaraciones(css);
+    const malas: string[] = [];
+    for (const { selector, propiedad, valor: v } of todas) {
+      const p = sinPrefijo(propiedad);
+      if (!/^(transition|animation)/.test(p)) continue;
+      let bien: boolean;
+      if (p === "transition") {
+        // Sin propiedad, una transición mueve todo («all»): también el ancho, el alto y los márgenes.
+        // En CSS, la propiedad puede ir antes o después del tiempo y la curva.
+        bien = v === "none" || v.split(",").every((tramo) => {
+          const resto = tramo.replace(MEDIDA_DE_MOVIMIENTO, " ").trim().split(/\s+/);
+          return resto.length === 1 && SE_PUEDE_MOVER.test(resto[0] ?? "");
+        });
+      } else if (p === "transition-property") {
+        bien = v.split(",").every((cual) => SE_PUEDE_MOVER.test(cual.trim()) || cual.trim() === "none");
+      } else if (p.startsWith("transition-")) {
+        // El tiempo, la curva o la espera, sueltos, valen solo junto a la propiedad que mueven.
+        bien = todas.some((d) => d.selector === selector && sinPrefijo(d.propiedad) === "transition-property") && soloMedidas(v);
+      } else {
+        bien = soloMedidas(v.replace(/\bnone\b/g, ""));
+      }
+      if (!bien) malas.push(`${selector} { ${propiedad}: ${v} }`);
+    }
+    return malas;
+  }
+
+  /** Lo que se mueve igual con «reducir movimiento»: se le pasa la hoja sin el bloque no-preference. */
+  function seMueveAlReducir(fuera: string): string[] {
+    const malas: string[] = [];
+    for (const { selector, propiedad, valor: v } of declaraciones(fuera)) {
+      const p = sinPrefijo(propiedad);
+      const mueve =
+        (/^(transition|animation|transform|translate|scale|rotate)(-|$)/.test(p) && v !== "none") ||
+        // Un estado (presionar, pasar el puntero, el foco) no corre ni agranda la caja.
+        (/:(active|hover|focus)/.test(selector) && /^(top|right|bottom|left|inset|margin|padding|(min-|max-)?(width|height))(-|$)/.test(p)) ||
+        // «position: relative» sola no corre nada (lo que corre es top, left o inset); las demás sacan la caja de su lugar.
+        (/:(active|hover|focus)/.test(selector) && p === "position" && v !== "relative") ||
+        // El desplazamiento suave también es movimiento.
+        (p === "scroll-behavior" && /\bsmooth\b/.test(v));
+      if (mueve) malas.push(`${selector} { ${propiedad}: ${v} }`);
+    }
+    return malas;
+  }
+
   it("los tiempos son pocos y con nombre, ninguno pasa de 200 ms, y hay una sola curva (EX-17, EX-20)", () => {
     const tiempos = [...medidas.matchAll(/--(duracion-[a-z-]+):\s*([^;]+);/g)];
     assert.ok(tiempos.length > 0);
@@ -351,18 +422,67 @@ describe("cómo se ve y cómo se toca", () => {
     assert.equal([...medidas.matchAll(/--curva-[a-z-]+:/g)].length, 1);
   });
 
+  it("la hoja no guarda un tiempo ni una curva propios: solo diseno/medidas.css los define (EX-17, EX-20)", () => {
+    assert.deepEqual(tiemposPropios(hoja), []);
+    // La revisión ve un tiempo o una curva escondidos en una propiedad propia, y el que pisa una medida.
+    for (const muestra of [
+      ":root { --duracion-presion: 400ms; }", ":root { --duracion-lenta: 400ms; }", ".a { --curva-salida: var(--otra); }",
+      ".a { --espera: .4s; }", ".a { --Lento: 1S; }", ".a { --suave: ease-in; }", ".a { --rebote: cubic-bezier(0.3, 1.5, 0.6, 1); }",
+      ".a { --pasos: steps(4); }", ".a { color: red; --recta: linear; }", ".a { --x: +.4s; }",
+      '@property --duracion-lenta { syntax: "<time>"; inherits: true; initial-value: 400ms; }',
+      '@property --suave { syntax: "*"; inherits: false; initial-value: ease-out; }',
+    ]) assert.notDeepEqual(tiemposPropios(muestra), [], muestra);
+    for (const muestra of [
+      ".a { transition: transform var(--duracion-presion) var(--curva-salida); }", ".a { --franja: linear-gradient(90deg, red 0 10%); }", ".a { --ancho: 10px; }",
+      '@property --giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
+    ]) assert.deepEqual(tiemposPropios(muestra), [], muestra);
+  });
+
   it("lo que se mueve usa solo esas medidas, y solo mueve la forma, la opacidad y el color (EX-17, EX-20)", () => {
-    for (const { selector, propiedad, valor: v } of declaraciones(hoja)) {
-      if (!/^(transition|animation)/.test(propiedad)) continue;
-      const resto = v.replace(/var\(--(duracion|curva)-[a-z-]+\)/g, "").replace(/\b(transform|opacity|color|background-color|border-color|none)\b/g, "").replace(/[,\s]/g, "");
-      assert.equal(resto, "", `${selector} { ${propiedad}: ${v} }`);
-    }
+    assert.deepEqual(movimientoDeMas(hoja), []);
+    // La revisión ve una transición sin propiedad (que en CSS es «all»), la que nombra «all» o el ancho,
+    // un tiempo o una curva sin nombre, y un tiempo suelto sin la propiedad que mueve.
+    for (const muestra of [
+      ".a { transition: var(--duracion-puntero) var(--curva-salida); }", ".a { transition: all var(--duracion-puntero); }",
+      ".a { transition: width var(--duracion-puntero); }", ".a { transition: transform 300ms ease; }",
+      ".a { transition: transform var(--duracion-presion), all var(--duracion-panel); }", ".a { transition: none, all var(--duracion-panel); }",
+      ".a { transition-duration: var(--duracion-panel); }", ".a { transition-property: all; }", ".a { transition-property: transform; transition-duration: 300ms; }",
+      ".a { -webkit-transition: all var(--duracion-panel); }", ".a { animation: latido var(--duracion-panel); }",
+      ".a { transition: var(--duracion-presion) all var(--curva-salida); }", ".a { transition: opacity width var(--duracion-puntero); }",
+    ]) assert.notDeepEqual(movimientoDeMas(muestra), [], muestra);
+    // Y acepta la propiedad antes o después del tiempo y la curva: en CSS, el atajo transition no tiene orden.
+    for (const muestra of [
+      ".a { transition: transform var(--duracion-presion) var(--curva-salida); }", ".a { transition: none; }",
+      ".a { transition: opacity var(--duracion-puntero) var(--curva-salida), color var(--duracion-puntero-sale) var(--curva-salida); }",
+      ".a { transition-property: transform, opacity; transition-duration: var(--duracion-panel); }",
+      ".a { transition: var(--duracion-puntero) opacity var(--curva-salida); }",
+    ]) assert.deepEqual(movimientoDeMas(muestra), [], muestra);
   });
 
   it("solo se mueve sin «reducir movimiento»: con él, nada sube, baja ni se encoge (EX-17)", () => {
-    for (const { selector, propiedad, valor: v } of declaraciones(conMovimiento.fuera)) {
-      if (/^(transition|animation|transform|translate|scale|rotate)(-|$)/.test(propiedad)) assert.equal(v, "none", `${selector} { ${propiedad}: ${v} }`);
-    }
+    assert.deepEqual(seMueveAlReducir(conMovimiento.fuera), []);
+    // La revisión ve lo que se mueve fuera del bloque no-preference: también un estado que corre
+    // o agranda la caja y el desplazamiento suave.
+    const fueraDe = (css: string): string => partirPorMedia(css, "prefers-reduced-motion: no-preference").fuera;
+    for (const muestra of [
+      ".a { transform: translateY(1px); }", ".a { -webkit-transform: scale(0.98); }", ".a { transition: transform var(--duracion-presion); }",
+      ".boton:active { position: relative; top: 1px; }", ".a:hover { margin-top: 2px; }", ".a:focus-visible { padding: 4px; }",
+      ".a:hover { min-height: 60px; }", ".a:active { left: 1px; }", "html { scroll-behavior: smooth; }",
+      "@media (min-width: 40rem) { .a:hover { width: 110%; } }", ".a:hover { position: absolute; }",
+      // En un @media, la coma y «or» son «o», y «not» da vuelta la condición: esos bloques se aplican
+      // también con «reducir movimiento».
+      "@media screen, (prefers-reduced-motion: no-preference) { .a { transform: translateY(1px); } }",
+      "@media not all and (prefers-reduced-motion: no-preference) { .a { transform: translateY(1px); } }",
+      "@media (prefers-reduced-motion: no-preference) or (min-width: 0) { .a { transform: translateY(1px); } }",
+      "@media screen, (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }",
+    ]) assert.notDeepEqual(seMueveAlReducir(fueraDe(muestra)), [], muestra);
+    for (const muestra of [
+      ".a:focus-visible { outline: 2px solid; }", ".nota { margin-top: 8px; }", ".a { transition: none; }", "html { scroll-behavior: auto; }",
+      ".a:hover { border-color: red; }", "@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } .a:active { top: 1px; } }",
+      // Subir el campo con foco sobre sus vecinos, para que su borde se vea entero, no lo corre.
+      ".campo:focus { position: relative; z-index: 1; }",
+      "@media screen and (prefers-reduced-motion: no-preference) { .a:active { transform: translateY(1px); } }",
+    ]) assert.deepEqual(seMueveAlReducir(fueraDe(muestra)), [], muestra);
   });
 
   it("al presionarlo, el principal se hunde lo que mide su filete, y los demás botones, apenas; con «reducir movimiento», el principal se oscurece sin moverse (EX-17)", () => {
@@ -478,10 +598,32 @@ describe("cómo se ve y cómo se toca", () => {
     }
   });
 
+  /** Dónde usa la hoja un papel en una propiedad que no se le permite. */
+  function usosFueraDe(css: string, papel: string, permitida: RegExp): string[] {
+    const uso = new RegExp(`var\\(--${papel}\\s*[,)]`, "g");
+    const veces = (texto: string): number => (texto.match(uso) ?? []).length;
+    const todas = declaraciones(css);
+    const malas = todas.filter((d) => veces(d.valor) > 0 && !permitida.test(sinPrefijo(d.propiedad))).map((d) => `${d.selector} { ${d.propiedad}: ${d.valor} }`);
+    // Un uso que no está en ninguna declaración que se reconozca tampoco pasa.
+    if (veces(css) !== todas.reduce((n, d) => n + veces(d.valor), 0)) malas.push(`--${papel} fuera de una declaración que se reconozca`);
+    return malas;
+  }
+
   it("todo papel de color que usa la comunidad está medido en una pareja o no lleva texto", () => {
     const medidos = new Set(PAREJAS.flatMap(([a, b]) => [a, b]));
-    const usados = new Set([...estilos.matchAll(/var\(--([a-z0-9-]+)\)/g)].map((m) => m[1] ?? "").filter((p) => claro.has(p)));
+    const usados = new Set([...estilos.matchAll(/var\(--([a-z0-9-]+)\s*[,)]/g)].map((m) => m[1] ?? "").filter((p) => claro.has(p)));
     assert.deepEqual([...usados].filter((p) => !medidos.has(p) && !SIN_TEXTO.has(p)), []);
+    // Lo que no lleva texto encima va solo de fondo, de borde o de sombra: nunca de letra.
+    const DE_FONDO = /^(background(-color|-image)?|border(-[a-z]+)*|box-shadow)$/;
+    const sinMedir = [...SIN_TEXTO].filter((p) => !medidos.has(p));
+    assert.ok(sinMedir.length > 0);
+    for (const papel of sinMedir) assert.deepEqual(usosFueraDe(hoja, papel, DE_FONDO), [], papel);
+    // La revisión ve un color sin texto usado como letra, aunque lleve un color de reserva.
+    for (const muestra of [".cabecera { color: var(--celeste); }", ".a { outline: 1px solid var(--ambar-tostado); }", ".a { color: var(--cobalto, #1a2b8c); }"]) {
+      const papel = /var\(--([a-z-]+)/.exec(muestra)?.[1] ?? "";
+      assert.notDeepEqual(usosFueraDe(muestra, papel, DE_FONDO), [], muestra);
+    }
+    assert.deepEqual(usosFueraDe(".a { border-left: 2px solid var(--borde); background: var(--cobalto); }", "borde", DE_FONDO), []);
   });
 });
 

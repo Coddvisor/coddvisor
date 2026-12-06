@@ -114,6 +114,9 @@ a, button, input { min-height: var(--toque-minimo); }
 
 .tarjeta { background: var(--tarjeta); color: var(--tinta); border: var(--linea) solid var(--borde); border-radius: var(--radio); padding: var(--espacio-5) var(--espacio-4); margin-bottom: var(--espacio-4); }
 .tarjeta p:last-child { margin-bottom: 0; }
+/* Una tarjeta, un tema, una cifra (EX-21): toda cifra que muestra una tarjeta
+   lleva la clase cifra, y la prueba de EX-21 la cuenta. */
+.cifra { font-family: var(--letra-cifras); font-variant-numeric: tabular-nums; }
 
 .negocios { list-style: none; margin: 0 0 var(--espacio-4); padding: 0; display: grid; gap: var(--espacio-3); }
 .negocio {
