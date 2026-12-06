@@ -162,29 +162,39 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 /* El principal se hunde lo que mide su línea tostada y la línea desaparece, como en la oficina.
    Un relleno invisible cubre el lugar que deja arriba, para que un clic en su borde no se pierda.
    Va con top, right, bottom y left porque «inset» no existe en Chrome 80. */
-@media (prefers-reduced-motion:no-preference){.bp{transition:transform var(--duracion-presion) var(--curva-salida)}.bp:not([disabled]):active{transform:translateY(var(--filete));box-shadow:none}.bp:not([disabled]):active::after{content:"";position:absolute;top:-12px;right:-12px;bottom:-12px;left:-12px}}
+@media (prefers-reduced-motion:no-preference){.pil-marca{transition:transform var(--duracion-panel) var(--curva-salida)}.bp{transition:transform var(--duracion-presion) var(--curva-salida)}.bp:not([disabled]):active{transform:translateY(var(--filete));box-shadow:none}.bp:not([disabled]):active::after{content:"";position:absolute;top:-12px;right:-12px;bottom:-12px;left:-12px}}
 .bs{background:var(--boton-2);color:var(--boton-2-texto)}
-.bp:focus-visible,.bs:focus-visible,.pil button:focus-visible{outline:2px solid var(--enlace);outline-offset:2px}
+.bp:focus-visible,.bs:focus-visible,.pil input:focus-visible+span,.barras .dia:focus-visible{outline:2px solid var(--enlace);outline-offset:2px}
 .dosb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pil{display:flex;gap:6px}
-.pil button{font:500 14px/1 "Geist",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--tinta);cursor:pointer;transition:background-color var(--duracion-puntero) var(--curva-salida),color var(--duracion-puntero) var(--curva-salida)}
-.pil button[aria-pressed="true"]{background:var(--tinta);color:var(--fondo);border-color:var(--tinta)}
-.cifra{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;padding:18px}
-.cifra .rotulo{font-size:14px;color:var(--texto-2)}
-.cifra .num{font-weight:500;font-size:clamp(28px,8vw,36px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
-.cifra .cmp{font-size:14px;color:var(--correcto);margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Las píldoras son radios: una sola elección, y las flechas del teclado pasan de una a otra.
+   La marca en tinta es una sola pieza que viaja con transform; el texto de la elegida toma el color del fondo.
+   Va con el hermano «+» y no con :has, ni con «inset», porque Chrome 80 no los conoce. */
+.pil-grupo{margin:0;padding:0;border:0;min-width:0}
+.pil{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--borde-fuerte);border-radius:999px}
+.pil label{position:relative;z-index:1;display:block;cursor:pointer}
+.pil input{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pil input+span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:999px;font:500 14px/1 "Geist",system-ui,sans-serif;color:var(--tinta);transition:color var(--duracion-panel) var(--curva-salida)}
+.pil input:checked+span{color:var(--fondo)}
+.pil-marca{position:absolute;top:0;bottom:0;left:0;width:calc(100% / var(--n,3));border-radius:999px;background:var(--tinta);transform:translateX(calc(var(--i,0) * 100%))}
+.tc{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;padding:18px}
+.tc .rotulo{font-size:14px;color:var(--texto-2)}
+.tc .num{font-weight:500;font-size:clamp(28px,8vw,36px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
+.tc .cmp{font-size:14px;color:var(--texto);margin-top:4px}
 .barras{display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:16px}
-.barras i{flex:1;border-radius:6px 6px 0 0;background:var(--grafico);display:block;min-height:3px}
-.barras i.hoy{background:var(--grafico-hoy)}
+/* Cada día es una columna que se toca entera, aunque su barra sea baja o no exista (EX-18 y EX-19). */
+.barras .dia{flex:1;height:100%;display:flex;align-items:flex-end;padding:0;border:0;border-radius:6px 6px 0 0;background:transparent;cursor:pointer}
+.barras .dia i{display:block;width:100%;border-radius:6px 6px 0 0;background:var(--grafico)}
+.barras .dia.hoy i{background:var(--grafico-hoy)}
 .dias{display:flex;gap:8px;margin-top:6px;font-size:12px;color:var(--texto-3)}.dias span{flex:1;text-align:center}
-.meta-b{height:8px;border-radius:999px;background:var(--superficie);overflow:hidden;margin-top:10px}.meta-b i{display:block;height:100%;width:62%;background:var(--grafico);border-radius:999px}
+.meta-b{height:8px;border-radius:999px;background:var(--superficie);overflow:hidden;margin-top:10px}.meta-b i{display:block;height:100%;width:37%;background:var(--grafico);border-radius:999px}
 .fila{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .fila b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .meta b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prop{display:grid;gap:8px;align-content:start}
 .cel .pie{font:400 13px/1.4 "Geist",system-ui,sans-serif;color:var(--texto-2)}
 /* Con «reducir movimiento», el principal presionado no se mueve: toma un tono más hondo. */
-@media (prefers-reduced-motion:reduce){.pil button{transition:none}.bp:not([disabled]):active{background:var(--boton-presionado)}}
+@media (prefers-reduced-motion:reduce){.pil input+span{transition:none}.bp:not([disabled]):active{background:var(--boton-presionado)}}
 </style>
 </head>
 <body>
@@ -390,32 +400,33 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 <section id="componentes" class="sis"><div class="col">
   <p class="rot">7. Componentes</p>
   <h2>El inicio de la caja, <em>pieza por pieza.</em></h2>
-  <p class="txt">Dos maquetas vivas con datos inventados. La primera es la propuesta para el inicio: arriba la cifra que la persona busca al abrir, debajo dos acciones y después una tarjeta por tema, con una sola cifra cada una. La segunda es el reporte del día, un nivel adentro, con las barras de la semana: ahí puede tocar las píldoras y las barras. La etiqueta de cada pieza dice si ya rige o si sigue por decidir.</p>
+  <p class="txt">Dos maquetas vivas con datos inventados. La primera es el inicio de la caja, la pantalla de quien atiende mientras la caja está abierta: arriba lo cobrado hoy, debajo dos acciones y después una tarjeta por tema, con una sola cifra cada una. La segunda es el reporte del día, un nivel adentro: una tarjeta con la cifra y su comparación, y otra con las barras de los últimos siete días. Ahí puede tocar las píldoras y las barras. El inicio del negocio, el que ve el dueño, no es este: sigue lo que pide EX-07. La etiqueta de cada pieza dice qué la rige.</p>
   <div class="g2 mt" style="align-items:start">
     <div class="demo">
-      <p class="rot">El inicio</p>
+      <p class="rot">El inicio de la caja, mientras está abierta</p>
       <div class="cel" role="group" aria-label="El inicio de la caja">
-        <div class="cel-cab"><span>Caja de la sede Centro</span><span>vie 6 dic</span></div>
-        <div class="cifra"><p class="rotulo">Cobrado hoy</p><p class="num">S/ 1,284.50</p></div>
+        <div class="cel-cab"><span>Caja de la sede Centro</span><span>vie 4 dic</span></div>
+        <div class="tc"><p class="rotulo">Cobrado hoy</p><p class="num">S/ 1,284.50</p></div>
         <div class="dosb"><button type="button" class="bp">Vender</button><button type="button" class="bs">Registrar gasto</button></div>
-        <div class="cifra meta"><p class="rotulo">Meta del mes</p><p style="margin-top:4px"><b>Faltan S/ 7,068.00</b> para llegar a la meta de diciembre.</p><div class="meta-b" aria-hidden="true"><i></i></div></div>
-        <div class="cifra"><div class="fila"><span>Por cobrar</span><b>S/ 2,340.00</b></div><p class="pie" style="margin-top:4px">De seis clientes. El más antiguo le debe desde hace casi tres semanas.</p></div>
+        <div class="tc"><div class="fila"><span>Le deben</span><b>S/ 2,340.00</b></div><p class="pie" style="margin-top:4px">Toque para ver quién le debe.</p></div>
+        <div class="tc meta"><p class="rotulo">Meta del mes</p><p style="margin-top:4px">Le faltan <b>S/ 7,590.00</b> para su meta de diciembre.</p><div class="meta-b" aria-hidden="true"><i></i></div></div>
+        <div class="tc"><div class="fila"><span>Se está acabando</span><b>4 tallas y colores</b></div><p class="pie" style="margin-top:4px">Toque para ver cuánto queda de cada una.</p></div>
       </div>
       <p class="rot">Un nivel adentro: el reporte del día</p>
       <div class="cel" role="group" aria-label="El reporte del día">
-        <div class="cel-cab"><span>Reporte del día</span><span>vie 6 dic</span></div>
-        <div class="pil" role="group" aria-label="Período"><button type="button" aria-pressed="true">Hoy</button><button type="button" aria-pressed="false">Semana</button><button type="button" aria-pressed="false">Mes</button></div>
-        <div class="cifra"><p class="rotulo" id="c-rot">Cobrado hoy</p><p class="num" id="c-num">S/ 1,284.50</p><p class="cmp" id="c-cmp">↑ Sube 12 % frente al viernes pasado</p>
-          <div class="barras" id="c-barras" aria-hidden="true"></div><div class="dias" id="c-dias" aria-hidden="true"></div><p class="pie" id="c-sel" aria-live="polite">Toque una barra para ver su cifra.</p></div>
+        <div class="cel-cab"><span>Reporte del día</span><span>vie 4 dic</span></div>
+        <fieldset class="pil-grupo"><legend class="sr">Período</legend><div class="pil" id="pil"><span class="pil-marca" aria-hidden="true"></span><label><input type="radio" name="periodo" value="hoy" checked><span>Hoy</span></label><label><input type="radio" name="periodo" value="semana"><span>Semana</span></label><label><input type="radio" name="periodo" value="mes"><span>Mes</span></label></div></fieldset>
+        <div class="tc"><p class="rotulo" id="c-rot">Cobrado hoy</p><p class="num" id="c-num">S/ 1,284.50</p><p class="cmp" id="c-cmp">↑ Sube 12 % frente al viernes pasado</p></div>
+        <div class="tc"><p class="rotulo">Lo cobrado en los últimos siete días</p><div class="barras" id="c-barras"></div><div class="dias" id="c-dias" aria-hidden="true"></div><p class="pie" id="c-sel" aria-live="polite">Toque una barra para ver su cifra.</p></div>
       </div>
     </div>
     <div class="prop">
       <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin-top:10px">Los botones</h3><p>El principal en ámbar con texto cobalto; el secundario, tonal, en hielo con texto azul. Radio de 8, 48 de alto, letra a peso 500. Nunca un tercer estilo: ni solo borde, ni degradado, ni sombra.</p></div>
       <div class="caja"><span class="etq dec">Decidido (EX-17)</span><h3 style="margin-top:10px">El botón que se hunde</h3><p>El borde tostado de abajo hace de base. Al presionar, el botón baja lo que mide ese borde y el borde desaparece: se siente físico sin una sola sombra. Solo se anima la posición. Con «reducir movimiento» no se mueve: toma el ámbar hondo.</p></div>
-      <div class="caja"><span class="etq">Propuesta, por decidir</span><h3 style="margin-top:10px">La tarjeta de cifra</h3><p>Una cifra grande, su comparación con el período anterior con flecha y palabras, y la semana en barras: celeste los días pasados y ámbar el de hoy. Sin cuadrícula de fondo. Cada barra dice su cifra al tocarla. Entra a la ola 1 como requerimiento, pero falta decidir si la comparación y la cifra de cada barra cuentan como una segunda cifra (EX-21).</p></div>
-      <div class="caja"><span class="etq dec larga">Decidido para la ola 1: sus requerimientos van en una solicitud aparte</span><h3 style="margin-top:10px">Las píldoras para elegir</h3><p>Para pocas opciones del mismo tipo: Hoy, Semana y Mes, o una sede. La elegida va rellena en tinta, nunca en ámbar.</p></div>
-      <div class="caja"><span class="etq dec">Decidido (EX-21)</span><h3 style="margin-top:10px">Una tarjeta, un tema, una cifra</h3><p>Si una tarjeta pide dos cifras, son dos tarjetas. Una meta lleva primero el texto, «faltan S/ 7,068.00», y después la barra que lo acompaña.</p></div>
-      <div class="caja"><span class="etq">Propuesta, por decidir</span><h3 style="margin-top:10px">El inicio de la caja</h3><p>La cifra que importa arriba, dos acciones debajo y una tarjeta por tema con una sola cifra, como la primera maqueta. Las barras de la semana quedan un nivel adentro, en el reporte del día (EX-07). Con las medidas de movimiento de la sección 8. Entra a la ola 1 como requerimiento, pero falta decidir cómo convive con EX-07, que para el inicio del negocio pide tres o cuatro acciones y la cifra de lo que debe.</p></div>
+      <div class="caja"><span class="etq dec larga">Decidido para la ola 1 (EX-21 y RF-REP-04)</span><h3 style="margin-top:10px">La tarjeta de cifra</h3><p>Una cifra grande y, junto a ella, su comparación con el período anterior en palabras y con su porcentaje: «Sube 12 % frente al viernes pasado», con flecha y texto en el color del texto, nunca en verde ni en rojo: vender menos no es un error. La comparación acompaña a su cifra y no cuenta como otra. Las barras de los últimos siete días van en su propia tarjeta, con su rótulo: celeste los días pasados y ámbar el de hoy, sin cuadrícula de fondo. La píldora cambia la cifra y su comparación, no las barras. La cifra de un día aparece solo al tocar su barra, y un día sin ventas dice «—».</p></div>
+      <div class="caja"><span class="etq dec larga">Decidido para la ola 1 (RF-REP-04 y EX-17)</span><h3 style="margin-top:10px">Las píldoras para elegir</h3><p>Para pocas opciones del mismo tipo: Hoy, Semana y Mes, una sede o una caja. Son radios con forma de píldora, una sola elección, de 48 píxeles de alto. La elegida va rellena en tinta, nunca en ámbar. La marca viaja hasta la nueva sin pasar de 200 ms y con una sola curva; con «reducir movimiento» cambia sin desplazarse.</p></div>
+      <div class="caja"><span class="etq dec">Decidido (EX-21)</span><h3 style="margin-top:10px">Una tarjeta, un tema, una cifra</h3><p>Si una tarjeta pide dos cifras, son dos tarjetas. Una meta lleva primero el texto, «Le faltan S/ 7,590.00 para su meta de diciembre», y después la barra que lo acompaña.</p></div>
+      <div class="caja"><span class="etq dec larga">Decidido para la ola 1 (RF-CAJ-06 y EX-07)</span><h3 style="margin-top:10px">El inicio de la caja</h3><p>Es la pantalla de quien atiende la caja mientras está abierta, como la primera maqueta: lo cobrado hoy en una cifra grande, «Vender», que es el único ámbar, y «Registrar gasto». Debajo, una tarjeta por tema con una sola cifra: lo que le deben, la meta del mes y lo que se está acabando. Las barras de la semana quedan un nivel adentro, en el reporte del día. No es el inicio del negocio: ahí sigue mandando EX-07, con tres o cuatro acciones y las tres cifras del dueño, cuánto tiene, cuánto le deben y cuánto debe. Con las medidas de movimiento de la sección 8.</p></div>
     </div>
   </div>
 </div></section>
@@ -432,6 +443,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <tr><td>Abrir un menú o un panel</td><td>200 ms</td><td><code>--duracion-panel</code></td></tr>
       <tr><td>Cerrarlo</td><td>120 ms</td><td><code>--duracion-cierre</code></td></tr>
       <tr><td>La marca de la pestaña</td><td>200 ms</td><td><code>--duracion-panel</code></td></tr>
+      <tr><td>La marca de la píldora</td><td>200 ms</td><td><code>--duracion-panel</code></td></tr>
     </tbody></table></div><p class="pie">Una sola curva de salida suave para todo, <code>--curva-salida</code>: arranca rápido y se asienta, sin rebotar ni pasarse de su sitio. Nada pasa de 200 ms. Antes la marca de la pestaña tardaba 240 ms y había tres curvas; EX-17 lo cambió el 6 de diciembre de 2026.</p></div>
     <div class="caja"><span class="etq dec">Decidido</span><h3 style="margin:10px 0">Lo que nunca se hace</h3><ul class="lista"><li>Animar el ancho, el alto o los márgenes.</li><li>Aparecer al bajar la página, paralaje o carruseles que cambian solos.</li><li>Un importe que cuenta hacia arriba: la cifra se muestra de una vez.</li><li>Una espera antes de que un botón responda: 200 milisegundos o menos (EX-20).</li></ul><p style="margin-top:12px"><b>Con «reducir movimiento»</b> los colores siguen cambiando y nada sube, baja ni se encoge: el botón principal toma el ámbar hondo al presionarlo (<code>--boton-presionado</code>).</p><p style="margin-top:12px"><span class="etq dec">Decidido (EX-17 y VF-06)</span></p><p style="margin-top:8px">Los tiempos y la curva son medidas con nombre en <code>medidas.css</code>, como los colores, y la guardia VF-06 rechaza un tiempo o una curva escritos a mano. Esta página usa las mismas.</p></div>
   </div>
@@ -520,34 +532,40 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 <footer><div class="col">Coddvisor, guía de marca y sistema de diseño, versión 4, diciembre de 2026.</div></footer>
 <script>
 {
+  // Las barras son siempre los últimos siete días; la píldora cambia solo la cifra y su comparación (RF-REP-04).
+  const dias = { v: [520, null, 450, 780, 690, 930, 1284.5], d: ['Sá', 'Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Hoy'], n: ['El sábado', 'El domingo', 'El lunes', 'El martes', 'El miércoles', 'El jueves', 'Hoy'] };
   const datos = {
-    hoy: { rot: 'Cobrado hoy', num: 'S/ 1,284.50', cmp: '↑ Sube 12 % frente al viernes pasado', v: [520, 610, 0, 780, 690, 930, 1284.5], d: ['Sá', 'Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Hoy'] },
-    semana: { rot: 'Cobrado esta semana', num: 'S/ 4,814.50', cmp: '↑ Sube 8 % frente a la semana pasada', v: [3900, 4210, 4020, 4460, 4120, 4455, 4814.5], d: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'Esta'] },
-    mes: { rot: 'Cobrado este mes', num: 'S/ 11,532.00', cmp: '↓ Baja 3 % frente al mes pasado', v: [15200, 16800, 14900, 17300, 18100, 11890, 11532], d: ['Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'] }
+    hoy: { rot: 'Cobrado hoy', num: 'S/ 1,284.50', cmp: '↑ Sube 12 % frente al viernes pasado' },
+    semana: { rot: 'Cobrado esta semana', num: 'S/ 4,134.50', cmp: '↑ Sube 8 % frente a los mismos días de la semana pasada' },
+    mes: { rot: 'Cobrado este mes', num: 'S/ 3,684.50', cmp: '↓ Baja 3 % frente a los mismos días del mes pasado' }
   };
   const soles = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
   const $ = (id) => document.getElementById(id);
   const pintar = (clave) => {
     const x = datos[clave];
-    if (!x || !$('c-barras')) return;
+    if (!x || !$('c-num')) return;
     $('c-rot').textContent = x.rot;
     $('c-num').textContent = x.num;
     $('c-cmp').textContent = x.cmp;
-    $('c-cmp').style.color = x.cmp.startsWith('↓') ? 'var(--error)' : 'var(--correcto)';
-    $('c-sel').textContent = 'Toque una barra para ver su cifra.';
-    const max = Math.max(...x.v);
-    $('c-barras').innerHTML = x.v.map((n, i) => '<i' + (i === x.v.length - 1 ? ' class="hoy"' : '') + ' style="height:' + Math.max(3, Math.round(n / max * 100)) + '%" data-i="' + i + '"></i>').join('');
-    $('c-dias').innerHTML = x.d.map((t) => '<span>' + t + '</span>').join('');
-    $('c-barras').onclick = (e) => {
-      const i = e.target.dataset ? Number(e.target.dataset.i) : NaN;
-      if (Number.isNaN(i)) return;
-      $('c-sel').textContent = x.d[i] + ': ' + (x.v[i] ? soles.format(x.v[i]) : 'sin ventas');
-    };
   };
-  for (const b of document.querySelectorAll('.pil button')) {
-    b.addEventListener('click', () => {
-      for (const o of document.querySelectorAll('.pil button')) o.setAttribute('aria-pressed', String(o === b));
-      pintar(b.textContent.trim().toLowerCase());
+  if ($('c-barras')) {
+    // Un día sin dato no lleva barra y dice «—», nunca un cero (RF-REP-04 y EX-19).
+    const max = Math.max(...dias.v.filter((n) => n != null));
+    $('c-barras').innerHTML = dias.v.map((n, i) => '<button type="button" class="dia' + (i === dias.v.length - 1 ? ' hoy' : '') + '" data-i="' + i + '" aria-label="' + dias.n[i] + '">' + (n == null ? '' : '<i style="height:' + Math.max(3, Math.round(n / max * 100)) + '%"></i>') + '</button>').join('');
+    $('c-dias').innerHTML = dias.d.map((t) => '<span>' + t + '</span>').join('');
+    $('c-barras').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const i = Number(b.dataset.i);
+      $('c-sel').textContent = dias.n[i] + ': ' + (dias.v[i] == null ? '—' : soles.format(dias.v[i]));
+    };
+  }
+  const radios = [...document.querySelectorAll('#pil input')];
+  if ($('pil')) $('pil').style.setProperty('--n', radios.length);
+  for (const [i, r] of radios.entries()) {
+    r.addEventListener('change', () => {
+      $('pil').style.setProperty('--i', i);
+      pintar(r.value);
     });
   }
   pintar('hoy');
