@@ -825,6 +825,20 @@ body.con-barra .flotante { bottom: calc(var(--toque) + var(--espacio-3) + var(--
 .pp-primer-dia .pp-filas dd { color: var(--blanco); }
 .pp-ya-empezo { margin: 0; padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio); background: var(--hielo); color: var(--tinta); font-weight: var(--peso-medio); }
 
+/* Primer día y semana (6-dic-2026): lo que quedamos, la víspera, la mañana y la llegada.
+   Tono neutro: un «no», una falta o dos versiones nunca van en rojo; solo «llegó» lleva el color de lo correcto. */
+.pp-dia > * + * { margin-top: var(--espacio-3); }
+.pp-dia p { margin-bottom: 0; }
+.pp-dia-ahora { border-color: var(--resalte); background: var(--hielo); }
+.pp-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.pp-acciones > * { flex: 1 1 auto; min-height: var(--toque); }
+@media (min-width: 40rem) { .pp-acciones > * { flex: 0 0 auto; } }
+.pp-neutro { margin: 0; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); border: var(--linea) solid var(--borde); background: var(--superficie); color: var(--texto-2); }
+.pp-cumplido { margin: 0; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); background: var(--correcto-fondo); color: var(--tinta); font-weight: var(--peso-medio); }
+.pp-quienes { margin: 0; color: var(--texto-2); font-size: var(--tamano-chico); }
+.pp-reemplazos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2); padding: var(--espacio-2) 0; border-top: var(--linea) solid var(--borde); }
+.pp-reemplazos li:first-child { border-top: 0; }
+
 /* Mi camino */
 .pp-paso-camino { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--espacio-2); margin: 0 0 var(--espacio-1); font-size: var(--tamano-subtitulo); }
 .pp-paso-camino .cifra { white-space: nowrap; }
