@@ -927,6 +927,10 @@ ni se eliminan.
 **BD-11. Todo índice empieza por `tenant_id` y toda relación entre datos de un cliente tiene su índice.**
 El filtro de aislamiento usa ese índice en cada consulta. Una relación sin
 índice obliga a recorrer la tabla entera, y eso se nota recién con muchos datos.
+Una sola excepción, en una lista cerrada que revisa la prueba
+`paquetes/base/pruebas/indices.test.ts`: `identidad.membresia_cuenta`, por
+`cuenta_id`, porque una cuenta lista sus negocios, que son de varios clientes.
+(Cambio del 6-dic-2026, revisión de R1.)
 
 ### Claridad
 

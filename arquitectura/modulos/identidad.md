@@ -67,7 +67,7 @@ De `identidad`:
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y exige segundo paso. Se llama así para no confundirla con un integrante de un negocio |
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
 | `identidad.membresia` | `custodia` | La cuenta en un negocio. Su ciclo de vida (invitada, activa, suspendida, de baja) va en `situacion`. Un índice único parcial impide dos dueños principales, y un disparador diferido impide cero (RF-NEG-04) |
-| `identidad.asignacion` | `negocio` | Qué rol tiene cada membresía, en todo el negocio o en un local |
+| `identidad.asignacion` | `custodia` | Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia para que la aplicación no se dé a sí misma el rol de dueño: la escriben solo las puertas de identidad |
 | `identidad.invitacion` | `negocio` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo y su vencimiento |
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
@@ -151,6 +151,37 @@ resumida. Lo decide el equipo.
   dueño principal.
 - **La clase `persona` llega con R3.** Ninguna tabla de R1 es de una persona;
   `portero.abrir_persona` ya fija la cuenta para cuando la haya.
+
+## Lo que corrigió la revisión adversaria de R1 (6-dic-2026)
+
+- **Repetir el `op_id` del alta pasa por la misma revisión del portero.** Si
+  la cuenta ya no tiene una membresía activa en ese negocio, o el negocio ya
+  no está activo, `identidad.abrir_negocio` falla con CV037 y la ruta
+  responde 404, sin anotar nada en la sesión.
+- **`identidad.asignacion` es `custodia`.** Era `negocio`, y la aplicación
+  podía darse el rol de dueño.
+- **La base exige lo que antes solo exigía el gancho.** La cuenta nace con el
+  correo verificado, en minúsculas y con un alta vigente (CV039); el local,
+  con una zona horaria que existe (CV038).
+- **Las tablas de control que edita Better Auth llevan sus sellos (BD-09).**
+  Los pone la base; `creado_por` queda vacío cuando escribe Better Auth.
+- **Listar y cerrar sesiones cierra de verdad.** Una sesión que el pedido no
+  buscó por su token se entrega como `resumido:<hex>`, que se vuelve a buscar
+  sin resumirlo otra vez. El token en claro de la sesión propia se recuerda
+  solo durante el pedido.
+- **`GET /api/cuenta` pasa por el portero.** Una cuenta eliminada o suspendida
+  responde 401 aunque su sesión siga viva.
+- **Dos entradas a la vez de la misma persona nueva entran las dos.** Crear la
+  cuenta toma un candado por correo y devuelve la que ya nació, solo con el
+  mismo proveedor e identificador.
+- **Better Auth entra con su propia credencial.** El servidor recibe
+  `BASE_DE_DATOS_URL` (un rol que solo toma `coddvisor_app`) y
+  `BASE_DE_DATOS_URL_AUTENTICACION` (un rol que hereda
+  `coddvisor_autenticacion`). Nada va en la sesión de la conexión, porque el
+  repartidor de Supabase en modo transacción no la guarda.
+- **RF-NEG-04 también al volver a activo un negocio**, y la revisión toma un
+  candado por negocio para que dos transacciones a la vez no lo dejen sin
+  dueño principal.
 
 ## Lo que no hace
 
