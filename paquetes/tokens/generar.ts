@@ -128,7 +128,9 @@ export function generarTemaWeb(tokens: Tokens): string {
     "",
     ":root {",
   ];
-  for (const [ruta, h] of primitivos(tokens)) lineas.push(`  ${variable(ruta)}: ${h};`);
+  // En minúsculas, como las deja Biome al dar formato al CSS.
+  for (const [ruta, h] of primitivos(tokens))
+    lineas.push(`  ${variable(ruta)}: ${h.toLowerCase()};`);
   for (const [papel, t] of papeles)
     lineas.push(`  --${papel}: var(${variable(referencia(t.$value))});`);
   for (const [nombre, espacio] of FUERA_DEL_TEMA)
