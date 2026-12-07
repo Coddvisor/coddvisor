@@ -1,0 +1,70 @@
+// Un error de empleo como problem+json con la clave de su texto. El código de
+// la base (CVxxx) se traduce aquí; el mensaje de la base nunca sale.
+import type { ProblemaDeEmpleo } from "../contratos/problema.ts";
+
+export interface Fallo {
+  readonly status: 400 | 403 | 404 | 409 | 422 | 503;
+  readonly clave: string;
+  readonly detalle?: string[];
+}
+
+export function respuesta(f: Fallo): Response {
+  const cuerpo: ProblemaDeEmpleo = {
+    type: "about:blank",
+    title: f.clave,
+    status: f.status,
+    clave: f.clave,
+    ...(f.detalle ? { detalle: f.detalle } : {}),
+  };
+  return new Response(JSON.stringify(cuerpo), {
+    status: f.status,
+    headers: { "content-type": "application/problem+json" },
+  });
+}
+
+const DATOS_INVALIDOS = new Set(["23503", "23514", "22P02", "22023", "22004", "23502", "22003"]);
+
+/** El fallo de un error de la base, o null si es del servidor (500). */
+export function falloDeLaBase(e: unknown): Fallo | null {
+  const error = e as { code?: unknown; detail?: unknown };
+  const detalle =
+    typeof error.detail === "string" && error.detail !== "" ? error.detail.split(",") : undefined;
+  const con = (f: Fallo): Fallo => (detalle ? { ...f, detalle } : f);
+  switch (error.code) {
+    case "CV042":
+    case "CV043":
+      return { status: 404, clave: "talento.errores.no_encontrado" };
+    case "CV044":
+      return { status: 403, clave: "talento.errores.sin_permiso" };
+    case "CV045":
+      return { status: 409, clave: "talento.errores.aviso_no_se_cambia" };
+    case "CV046":
+      return con({ status: 422, clave: "talento.errores.ruc_no_habilitado" });
+    case "CV047":
+      return con({ status: 422, clave: "talento.errores.opcion_incompleta" });
+    case "CV048":
+      return con({ status: 422, clave: "talento.errores.demasiadas_opciones" });
+    case "CV049":
+      return con({ status: 422, clave: "talento.errores.bajo_el_minimo" });
+    case "CV050":
+      return { status: 422, clave: "talento.errores.sin_publicaciones" };
+    case "CV051":
+      return { status: 409, clave: "talento.errores.operacion_repetida" };
+    case "CV052":
+      return { status: 403, clave: "talento.errores.segundo_paso" };
+    case "CV054":
+      return { status: 409, clave: "talento.errores.caso_resuelto" };
+    case "CV057":
+      return { status: 409, clave: "talento.errores.aviso_cambio" };
+    case "CV040":
+    case "CV041":
+      // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
+      return { status: 503, clave: "talento.errores.publicar_no_disponible" };
+    default:
+      if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))
+        return { status: 400, clave: "talento.errores.datos_invalidos" };
+      return null;
+  }
+}
+
+export const NO_ENCONTRADO: Fallo = { status: 404, clave: "talento.errores.no_encontrado" };

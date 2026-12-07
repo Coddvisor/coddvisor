@@ -1,0 +1,14 @@
+// Un error como problem+json con la clave de su texto (RFC 9457). detalle dice
+// qué falta o qué opción quedó bajo el mínimo, por su lugar, nunca el SQL.
+import { z } from "@hono/zod-openapi";
+
+export const ProblemaDeEmpleo = z
+  .object({
+    type: z.string(),
+    title: z.string(),
+    status: z.number().int(),
+    clave: z.string(),
+    detalle: z.array(z.string()).optional(),
+  })
+  .openapi("ProblemaDeEmpleo");
+export type ProblemaDeEmpleo = z.infer<typeof ProblemaDeEmpleo>;
