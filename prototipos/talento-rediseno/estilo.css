@@ -21,7 +21,7 @@
   --ease: cubic-bezier(.2, .8, .2, 1);
   /* El movimiento de la portada, el mismo del sitio: una salida larga y suave, y un rebote corto. */
   --suave: cubic-bezier(.16, 1, .3, 1); --resorte: cubic-bezier(.34, 1.36, .64, 1);
-  --m-entrada: 700ms; --m-flota: 7s; --m-respira: 9s; --m-destello: 6s;
+  --m-entrada: 700ms; --m-flota: 7s; --m-respira: 9s;
   --boton-hover: color-mix(in srgb, var(--boton) 86%, var(--fondo));
   --boton-2-hover: color-mix(in srgb, var(--boton-2-texto) 8%, var(--boton-2));
   --fila-hover: color-mix(in srgb, var(--tinta) 3%, var(--tarjeta));
@@ -255,13 +255,13 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .banda-v .buscador { background: var(--fondo); border-color: transparent; }
 .banda-v .buscador .entrada { background: var(--tarjeta); }
 /* ---------- La luz del sitio en las bandas oscuras ----------
-   Ámbar arriba a la derecha y celeste abajo a la izquierda. Va en toda banda oscura; en el celular,
+   Celeste arriba a la derecha y abajo a la izquierda: el ámbar es solo del gato, del botón principal y del punto de la i. Va en toda banda oscura; en el celular,
    más chica y más suave (ver el corte de 759 px). */
 .banda-v { position: relative; isolation: isolate; overflow: hidden; }
 .banda-v::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
-  radial-gradient(40rem 26rem at 88% 18%, color-mix(in srgb, var(--ambar) 22%, transparent), transparent 65%),
+  radial-gradient(40rem 26rem at 88% 18%, color-mix(in srgb, var(--celeste) 22%, transparent), transparent 65%),
   radial-gradient(30rem 22rem at 4% 100%, color-mix(in srgb, var(--celeste) 16%, transparent), transparent 70%); }
-.portada-v .resalte { color: var(--ambar); }
+.portada-v .resalte { color: var(--celeste); }
 .portada-v__texto { display: grid; gap: var(--s-5); min-width: 0; }
 
 /* ---------- La tarjeta que flota en la portada: solo en computadora (ver el bloque de 1100 px) ---------- */
@@ -706,20 +706,18 @@ ul.sellos b { font-weight: 500; }
 @container app (min-width: 1100px) {
   .portada-v__rejilla { grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s-7); align-items: center; }
   .flota { display: block; position: relative; color: var(--tinta); text-decoration: none; background: var(--tarjeta); border-radius: var(--r-card); overflow: hidden; rotate: 1.2deg;
-    box-shadow: 0 -10px 80px -20px color-mix(in srgb, var(--ambar) 35%, transparent), var(--sombra-flota); }
+    box-shadow: 0 -10px 80px -20px color-mix(in srgb, var(--celeste) 35%, transparent), var(--sombra-flota); }
   .flota::before { content: ""; display: block; height: 4px; background: var(--franja); }
-  a.flota:hover { box-shadow: 0 -10px 90px -16px color-mix(in srgb, var(--ambar) 45%, transparent), var(--sombra-flota); }
-  a.flota:focus-visible { outline: 3px solid var(--ambar); outline-offset: 4px; }
+  a.flota:hover { box-shadow: 0 -10px 90px -16px color-mix(in srgb, var(--celeste) 45%, transparent), var(--sombra-flota); }
+  a.flota:focus-visible { outline-offset: 4px; }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* La luz ámbar detrás de la tarjeta respira despacio. */
+    /* La luz celeste detrás de la tarjeta respira despacio. */
     .portada-v::after { content: ""; position: absolute; z-index: -1; top: -18%; right: -4%; width: 44%; aspect-ratio: 1; pointer-events: none;
-      background: radial-gradient(closest-side, color-mix(in srgb, var(--ambar) 22%, transparent), transparent 70%);
+      background: radial-gradient(closest-side, color-mix(in srgb, var(--celeste) 22%, transparent), transparent 70%);
       animation: respira var(--m-respira) ease-in-out infinite alternate; }
-    /* La tarjeta flota y el final del título destella, como en el sitio. */
+    /* La tarjeta flota. */
     .flota { animation: flota var(--m-flota) ease-in-out infinite alternate; }
-    .portada-v .resalte { background: linear-gradient(100deg, var(--ambar) 0 40%, var(--ambar-claro) 50%, var(--ambar) 60% 100%); background-size: 250% 100%;
-      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: destello var(--m-destello) ease-in-out infinite; }
     /* Al llegar a una pantalla (nucleo.js pone data-entrada por un momento), lo que hay sube en orden. */
     #app[data-entrada] .portada-v__texto > *, #app[data-entrada] main .pagina > * { animation: subir var(--m-entrada) var(--suave) both; animation-delay: var(--d, 0s); }
     #app[data-entrada] .portada-v__texto > :nth-child(2) { --d: 60ms; }
@@ -742,12 +740,11 @@ ul.sellos b { font-weight: 500; }
 @keyframes aparece { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
 @keyframes flota { from { translate: 0 0; } to { translate: 0 -10px; } }
 @keyframes respira { from { opacity: .55; transform: scale(1); } to { opacity: 1; transform: scale(1.12); } }
-@keyframes destello { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
 
 /* En el celular, la portada lleva solo un toque de la luz: más chica y más suave, sin movimiento. */
 @container app (max-width: 759px) {
   .banda-v::before { background:
-    radial-gradient(18rem 14rem at 100% 0%, color-mix(in srgb, var(--ambar) 18%, transparent), transparent 70%),
+    radial-gradient(18rem 14rem at 100% 0%, color-mix(in srgb, var(--celeste) 18%, transparent), transparent 70%),
     radial-gradient(16rem 12rem at 0% 100%, color-mix(in srgb, var(--celeste) 14%, transparent), transparent 70%); }
 }
 

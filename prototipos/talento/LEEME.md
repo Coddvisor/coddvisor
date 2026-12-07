@@ -559,6 +559,10 @@ producción por etapas (la 1, el marco, desde el 7-dic-2026):
 
 Los textos y destinos del marco están en `datos.js` (`marco` y `pie`).
 
+Producción todavía usa ámbar fuera de la regla de la marca en algunas pantallas. Cada etapa lo quita
+de las pantallas que rehace. La lista, con la etapa de cada uno, está en
+`sistema/herramientas/ambar-de-talento.test.mjs`: la prueba falla si aparece ámbar en otro lugar.
+
 ## Qué es simulado
 
 - Entrar con Google, el WhatsApp que confirma el celular y el SMS de respaldo.

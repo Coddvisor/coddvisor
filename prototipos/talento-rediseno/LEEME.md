@@ -16,6 +16,11 @@ al lado del logo; competía con el gato y con el botón principal, y en celular
 el navegador aplastaba el logo para que entrara. En celular van el gato y
 «Talento», a pedido de la fundadora el mismo día.
 
+En la portada, las palabras resaltadas del título, la luz de fondo y la sombra
+de la tarjeta que flota van en celeste, aprobado por la fundadora el 7-dic-2026.
+Antes iban en ámbar, que es solo del gato, del botón principal y del punto de
+la i. El título ya no destella: el resalte es un color liso.
+
 **Es el diseño a seguir.** La fundadora aprobó esta maqueta el 7-dic-2026: lo
 próximo que cambie en Talento sigue este diseño, que une la estética del sitio
 con lo que se conservó de producción. Una pantalla nueva o un cambio en

@@ -22,7 +22,7 @@
 html, body { overflow-x: clip; }
 .marco { position: relative; isolation: isolate; }
 .marco::before, .marco::after { content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; }
-.marco::before { top: -140px; right: -220px; width: 760px; height: 560px; background: radial-gradient(closest-side, rgba(255, 143, 31, .13), transparent); }
+.marco::before { top: -140px; right: -220px; width: 760px; height: 560px; background: radial-gradient(closest-side, color-mix(in srgb, var(--celeste) 13%, transparent), transparent); }
 .marco::after { top: 120px; left: -260px; width: 620px; height: 620px; background: radial-gradient(closest-side, rgba(21, 84, 224, .10), transparent); }
 
 /* ---------- Títulos con la franja de siete tonos encima, como el sello del sitio ---------- */
@@ -48,13 +48,13 @@ html, body { overflow-x: clip; }
 .como-funciona { position: relative; isolation: isolate; }
 :root[data-tema="claro"] .como-funciona::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: linear-gradient(180deg, var(--hielo), color-mix(in srgb, var(--hielo) 55%, var(--fondo))); }
 .paso-portada:nth-child(1) > .icono { color: var(--azul-real); }
-.paso-portada:nth-child(2) > .icono { color: var(--ambar-tostado); }
+.paso-portada:nth-child(2) > .icono { color: var(--celeste-oscuro); }
 .paso-portada:nth-child(3) > .icono { color: var(--celeste-oscuro); }
-.paso-portada:nth-child(2) { border-top: 4px solid var(--ambar); }
+.paso-portada:nth-child(2) { border-top: 4px solid var(--celeste-oscuro); }
 .paso-portada:nth-child(1) { border-top: 4px solid var(--azul-real); }
 .paso-portada:nth-child(3) { border-top: 4px solid var(--celeste); }
 
-/* ---------- Las etiquetas de filtro: la elegida va en cobalto con un punto ámbar ---------- */
+/* ---------- Las etiquetas de filtro ---------- */
 /* Marcada: llena en el color del texto, como las píldoras de la maqueta. Sin punto ámbar: el ámbar es solo del gato, del botón principal y del punto de la i. */
 .chip input:checked + span { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
 
