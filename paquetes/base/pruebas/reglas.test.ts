@@ -56,6 +56,12 @@ describe("HAB-05: el verificador de la base", () => {
         create function prueba.abierta() returns int language sql as 'select 1';
         grant execute on function prueba.abierta() to public;
         alter role coddvisor_libros bypassrls;
+        create table prueba.de_control (id uuid primary key);
+        select nucleo.preparar_tabla('prueba.de_control', 'control');
+        create table prueba.de_persona (id uuid primary key, cuenta_id uuid, creado_en timestamptz not null,
+          actualizado_en timestamptz not null, version integer not null);
+        select nucleo.preparar_tabla('prueba.de_persona', 'persona');
+        alter policy aislamiento on prueba.de_persona using (true) with check (true);
       `);
       // Línea por línea: cada regla se comprueba sola, no por un texto que otra falta también trae.
       const faltas = await revisarCatalogo(consultar);
@@ -70,6 +76,8 @@ describe("HAB-05: el verificador de la base", () => {
         "coddvisor_libros: es un rol de la aplicación con permisos de más",
         "esquema prueba: no tiene comentario",
         "prueba.sin_registrar.precio: no tiene comentario",
+        "prueba.de_control: es de clase control y no figura en la lista cerrada del plano de control (BD-16)",
+        "prueba.de_persona: no tiene la seguridad por fila forzada con la política de la clase persona",
       ]) {
         assert.include(faltas, esperada);
       }

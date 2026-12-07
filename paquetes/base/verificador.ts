@@ -25,7 +25,33 @@ const PERMISOS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   libro: { coddvisor_app: "SELECT", coddvisor_libros: "INSERT,SELECT" },
   catalogo: { coddvisor_app: "SELECT", coddvisor_libros: "SELECT" },
   control: { coddvisor_app: "", coddvisor_libros: "" },
+  persona: { coddvisor_app: "SELECT", coddvisor_libros: "" },
 };
+// BD-16: la lista cerrada del plano de control. Una tabla de clase control que
+// no figura aquí es una falta; para agregar una se cambia la lista con su
+// porqué en 02-base-de-datos.md, y lo aprueba un administrador.
+const TABLAS_DE_CONTROL: readonly string[] = [
+  "control.alta_de_negocio",
+  "control.alta_permitida",
+  "control.aviso_publicado_de",
+  "control.cuenta",
+  "control.equipo_coddvisor",
+  "control.lectura_del_equipo",
+  "control.llave_del_portero",
+  "control.membresia_de_cuenta",
+  "control.olvido",
+  "control.postulacion_vista",
+  "control.proveedor_cuenta",
+  "control.revision_del_equipo",
+  "control.secreto_del_portero",
+  "control.segundo_paso",
+  "control.segundo_paso_dado",
+  "control.sesion",
+  "control.verificacion",
+  "control.verificacion_negocio",
+  // El registro de tablas del núcleo: tampoco es de un negocio.
+  "nucleo.tabla_registrada",
+];
 const CON_NEGOCIO = "('raiz', 'negocio', 'libro', 'custodia')";
 
 /** Cada falta en una línea: «dónde: qué regla rompe». Vacío si no hay ninguna. */
@@ -78,6 +104,19 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
                 and pg_get_expr(p.polwithcheck, p.polrelid) = '(' || e.filtro)`,
     "su política de aislamiento no es la de su clase",
   );
+  // La clase persona: lo de una persona lo ve su cuenta, o una puerta firmada
+  // mientras corre (20261209090000_clase_persona.sql).
+  const filtroDePersona =
+    "((cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)) OR ( SELECT nucleo.puerta_abierta() AS puerta_abierta))";
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where t.clase = 'persona'
+       and not (c.relrowsecurity and c.relforcerowsecurity and exists (select 1 from pg_policy p
+         where p.polrelid = c.oid and p.polname = 'aislamiento' and p.polcmd = '*' and p.polpermissive
+           and p.polroles = '{0}' and pg_get_expr(p.polqual, p.polrelid) = '${filtroDePersona}'
+           and pg_get_expr(p.polwithcheck, p.polrelid) = '${filtroDePersona}'))`,
+    "no tiene la seguridad por fila forzada con la política de la clase persona",
+  );
   for (const f of await consultar<{ donde: string; otras: string }>(
     `select ${NOMBRE} as donde, string_agg(p.polname, ', ' order by p.polname) as otras
      from pg_policy p join pg_class c on c.oid = p.polrelid join pg_namespace n on n.oid = c.relnamespace
@@ -119,7 +158,7 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   }
   await regla(
     `select ${NOMBRE} as donde ${registradas}
-     where t.clase in ('raiz', 'negocio', 'custodia', 'comun') and not exists (select 1 from pg_trigger g
+     where t.clase in ('raiz', 'negocio', 'custodia', 'comun', 'persona') and not exists (select 1 from pg_trigger g
        where g.tgrelid = c.oid and g.tgname in ('sello', 'identidad') and g.tgenabled = 'O' having count(*) = 2)`,
     "le faltan los disparadores de sellos o de identidad",
   );
@@ -127,6 +166,14 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     `select ${NOMBRE} as donde ${registradas}
      where not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.conname = t.tabla || '_estado_valido')`,
     "no tiene su columna estado con su regla (BD-18)",
+  );
+
+  // BD-16: afuera de los negocios, solo las tablas de la lista cerrada.
+  const lista = TABLAS_DE_CONTROL.map((t) => `'${t}'`).join(", ");
+  await regla(
+    `select ${NOMBRE} as donde ${registradas}
+     where t.clase = 'control' and ${NOMBRE} not in (${lista})`,
+    "es de clase control y no figura en la lista cerrada del plano de control (BD-16)",
   );
 
   // BD-03: una clave entre tablas de negocios empieza por tenant_id.

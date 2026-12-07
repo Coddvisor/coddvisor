@@ -1,0 +1,305 @@
+// Lo que comparten las pruebas de las postulaciones de Talento (R3): un país
+// de prueba con su mínimo y su edad, negocios con su aviso visible, personas
+// con su perfil y las puertas de empleo llamadas como las llama el servidor,
+// con coddvisor_app y el contexto que abre el portero.
+import { createHash } from "node:crypto";
+import type { PGlite } from "@electric-sql/pglite";
+import { assert } from "vitest";
+import { comoRol, cuentaDePrueba } from "./apoyo.ts";
+
+export const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
+export const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
+
+export interface Negocio {
+  negocio: string;
+  cuenta: string;
+  local: string;
+}
+export interface Equipo {
+  cuenta: string;
+  sesion: string;
+}
+
+/** La llave del portero y un país de prueba, XA, con su moneda, su mínimo y su edad para postular. */
+export async function sembrarTalento(db: PGlite): Promise<void> {
+  await db.query("select portero.poner_llave($1)", [resumen(LLAVE)]);
+  await db.exec(`
+    insert into nucleo.moneda (codigo, simbolo, decimales) values ('XAA', 'A', 2) on conflict do nothing;
+    insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente) values
+      ('XA', 'laboral.sueldo_minimo.mensual', '2000-01-01', 'importe', '1000', 'XAA', 'norma de prueba'),
+      ('XA', 'laboral.sueldo_minimo.por_unidad.mes', '2000-01-01', 'fraccion', '1/1', null, 'norma de prueba'),
+      ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'norma de prueba')
+      on conflict do nothing;
+  `);
+}
+
+/** Un negocio de XA con su dueño principal y su local. */
+export async function negocioNuevo(db: PGlite): Promise<Negocio> {
+  const cuenta = await cuentaDePrueba(db);
+  await db.exec("begin");
+  await comoRol(db, "coddvisor_app");
+  await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
+  const negocio = (
+    await db.query<{ n: string }>(
+      "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
+      [crypto.randomUUID()],
+    )
+  ).rows[0]?.n as string;
+  await db.exec("commit");
+  const local = (
+    await db.query<{ id: string }>("select id from nucleo.establecimiento where tenant_id = $1", [
+      negocio,
+    ])
+  ).rows[0]?.id as string;
+  return { negocio, cuenta, local };
+}
+
+/** Una membresía activa de otra cuenta en el negocio, con un rol de fábrica (sin local: en todo el negocio). */
+export async function integrante(db: PGlite, g: Negocio, rol: string): Promise<string> {
+  const cuenta = await cuentaDePrueba(db);
+  const m = crypto.randomUUID();
+  await db.query(
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+    [g.negocio, m, cuenta],
+  );
+  await db.query(
+    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, $3)",
+    [g.negocio, m, rol],
+  );
+  return cuenta;
+}
+
+async function enContexto<T>(db: PGlite, abrir: () => Promise<void>, fn: () => Promise<T>) {
+  await db.exec("begin");
+  try {
+    await comoRol(db, "coddvisor_app");
+    await abrir();
+    const v = await fn();
+    await db.exec("commit");
+    return v;
+  } catch (e) {
+    await db.exec("rollback");
+    throw e;
+  }
+}
+
+/** Corre fn como la aplicación con el negocio abierto por el portero, y confirma. */
+export function enNegocio<T>(
+  db: PGlite,
+  g: Negocio,
+  fn: () => Promise<T>,
+  cuenta = g.cuenta,
+): Promise<T> {
+  return enContexto(
+    db,
+    async () => {
+      const r = await db.query<{ ok: boolean }>("select portero.abrir_negocio($1, $2, $3) as ok", [
+        LLAVE,
+        cuenta,
+        g.negocio,
+      ]);
+      assert.isTrue(r.rows[0]?.ok, "el portero no abrió el negocio");
+    },
+    fn,
+  );
+}
+
+/** Corre fn como la aplicación con la persona abierta por el portero (sin negocio), y confirma. */
+export function enPersona<T>(db: PGlite, cuenta: string, fn: () => Promise<T>): Promise<T> {
+  return enContexto(
+    db,
+    async () => {
+      const r = await db.query<{ ok: boolean }>("select portero.abrir_persona($1, $2) as ok", [
+        LLAVE,
+        cuenta,
+      ]);
+      assert.isTrue(r.rows[0]?.ok, "el portero no abrió a la persona");
+    },
+    fn,
+  );
+}
+
+/** Una persona del equipo de Coddvisor con su segundo paso dado. */
+export async function equipo(db: PGlite): Promise<Equipo> {
+  const cuenta = await cuentaDePrueba(db);
+  const sesion = crypto.randomUUID();
+  await db.query(
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour')",
+    [cuenta],
+  );
+  await db.query(
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    [sesion, cuenta, resumen(sesion)],
+  );
+  await db.query(
+    "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+    [cuenta, sesion],
+  );
+  return { cuenta, sesion };
+}
+
+/** Un aviso del negocio, publicado y, si hace falta, aprobado por el equipo: visible. */
+export async function avisoVisible(
+  db: PGlite,
+  g: Negocio,
+  t: Equipo,
+  pideExperiencia = false,
+): Promise<string> {
+  const id = crypto.randomUUID();
+  const opciones = JSON.stringify([
+    { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 },
+  ]);
+  const s = await enNegocio(db, g, async () => {
+    await db.query(
+      "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())",
+    );
+    await db.query(
+      "select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Ayudante de cocina', 'Tareas', $4, $5::jsonb, null)",
+      [crypto.randomUUID(), id, g.local, pideExperiencia, opciones],
+    );
+    return (
+      await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
+        crypto.randomUUID(),
+        id,
+      ])
+    ).rows[0]?.s;
+  });
+  if (s === "en_revision") {
+    const rev = (
+      await db.query<{ id: string }>(
+        "select id from control.revision_del_equipo where aviso_id = $1 and situacion = 'pendiente'",
+        [id],
+      )
+    ).rows[0]?.id;
+    await enContexto(
+      db,
+      async () => {
+        await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
+      },
+      () => db.query("select empleo.resolver_revision($1, true, null)", [rev]),
+    );
+  }
+  return id;
+}
+
+/** La opción visible de un aviso y la versión publicada que acepta quien postula. */
+export async function opcionDe(
+  db: PGlite,
+  aviso: string,
+): Promise<{ opcion: string; version: number }> {
+  const r = (
+    await db.query<{ opcion: string; version: number }>(
+      `select o.id as opcion, p.numero_de_version as version
+         from empleo.opcion_publicada o join empleo.aviso_publicado p on p.id = o.aviso_publicado_id
+        where o.aviso_publicado_id = $1 and o.estado = 'activo' order by o.orden limit 1`,
+      [aviso],
+    )
+  ).rows[0];
+  assert.isDefined(r, "el aviso no tiene una opción visible");
+  return r as { opcion: string; version: number };
+}
+
+/** El número del texto de consentimiento vigente. */
+export async function consentimiento(db: PGlite): Promise<number> {
+  const r = await db.query<{ n: number }>(
+    "select max(numero) as n from empleo.consentimiento_version where vigente_desde <= now() and estado = 'activo'",
+  );
+  return r.rows[0]?.n as number;
+}
+
+export interface Perfil {
+  nombre?: string;
+  fechaNacimiento?: string;
+  distrito?: string;
+  celular?: string;
+  presentacion?: string;
+  oficios?: string[];
+  experiencia?: string;
+}
+
+export const PERFIL_COMPLETO: Perfil = {
+  nombre: "Rosa Quispe",
+  fechaNacimiento: "1995-04-10",
+  distrito: "San Juan de Lurigancho",
+  celular: "987654321",
+  presentacion: "Trabajé dos años en una pollería.",
+  oficios: ["cocina", "mesas"],
+  experiencia: "Dos años en cocina",
+};
+
+/** Guarda el perfil de la persona abierta (sin abrir nada). Devuelve su id. */
+export async function guardarPerfil(
+  db: PGlite,
+  perfil: Perfil = PERFIL_COMPLETO,
+  version: number | null = null,
+): Promise<string> {
+  const r = await db.query<{ id: string }>(
+    "select empleo.guardar_perfil($1, $2::jsonb, $3) as id",
+    [crypto.randomUUID(), JSON.stringify(perfil), version],
+  );
+  return r.rows[0]?.id as string;
+}
+
+/** Una persona con su perfil completo, guardado por su puerta. */
+export async function personaConPerfil(db: PGlite, perfil: Perfil = PERFIL_COMPLETO) {
+  const cuenta = await cuentaDePrueba(db);
+  await enPersona(db, cuenta, () => guardarPerfil(db, perfil));
+  return cuenta;
+}
+
+/** Postula a la primera opción del aviso, con la persona abierta. Devuelve el id. */
+export async function postular(db: PGlite, aviso: string, op = crypto.randomUUID()) {
+  const { opcion, version } = await opcionDe(db, aviso);
+  const r = await db.query<{ id: string }>("select empleo.postular($1, $2, $3, $4) as id", [
+    op,
+    opcion,
+    version,
+    await consentimiento(db),
+  ]);
+  return r.rows[0]?.id as string;
+}
+
+/** Lo mismo que postular, como una persona abierta en su propia transacción. */
+export function postularComo(db: PGlite, cuenta: string, aviso: string): Promise<string> {
+  return enPersona(db, cuenta, () => postular(db, aviso));
+}
+
+/** Lee postulaciones por la puerta del negocio, con el negocio abierto. */
+export async function leer(db: PGlite, ids: string[]) {
+  return (
+    await db.query<{
+      id: string;
+      copia: Record<string, unknown> | null;
+      cumple_la_edad: boolean;
+      situacion: string;
+      version: number;
+      motivo_codigo: string | null;
+    }>("select * from empleo.leer_postulaciones($1::uuid[])", [ids])
+  ).rows;
+}
+
+/** Responde una postulación con su versión de ahora, con el negocio abierto. */
+export async function responder(
+  db: PGlite,
+  id: string,
+  toque: string,
+  motivo: string | null = null,
+  version?: number,
+) {
+  const v =
+    version ??
+    (
+      await db.query<{ version: number }>("select * from empleo.leer_postulaciones($1::uuid[])", [
+        [id],
+      ])
+    ).rows[0]?.version;
+  return (
+    await db.query<{ s: string }>("select empleo.responder($1, $2, $3, $4, $5) as s", [
+      crypto.randomUUID(),
+      id,
+      toque,
+      motivo,
+      v,
+    ])
+  ).rows[0]?.s;
+}
