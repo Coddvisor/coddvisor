@@ -559,6 +559,17 @@ producción por etapas (la 1, el marco, desde el 7-dic-2026):
 
 Los textos y destinos del marco están en `datos.js` (`marco` y `pie`).
 
+**La vitrina** (etapa 2a) es la portada y la lista de avisos, idénticas a la maqueta: la banda con el
+buscador y sus tres cifras, «¿Qué busca hoy?», los tipos de trabajo, «Más filtros» en un panel,
+«Ordenar por», la tarjeta del aviso y el aviso elegido al lado. Sus estilos están en `vitrina.css`.
+Entre dos marcas va la copia de las reglas de la maqueta, que escribe
+`sistema/herramientas/vitrina-de-talento.mjs` (se corre desde `sistema/` y no se edita a mano);
+después, lo poco que solo producción necesita. Todo lleva `.vitrina` delante, para no tocar las
+pantallas que todavía no se rehacen, y las reglas generales de `estilo.css` (títulos, enlaces,
+campos, etiquetas) llevan `:where(:not(.vitrina *))` para no entrar en ella. Si cambia la maqueta,
+se vuelve a copiar: la prueba `vitrina-de-talento.test.mjs` falla mientras la copia esté vieja. Los
+textos de la vitrina están en `datos.js` (`vitrina` y `queBusca`).
+
 Producción todavía usa ámbar fuera de la regla de la marca en algunas pantallas. Cada etapa lo quita
 de las pantallas que rehace. La lista, con la etapa de cada uno, está en
 `sistema/herramientas/ambar-de-talento.test.mjs`: la prueba falla si aparece ámbar en otro lugar.
@@ -599,6 +610,7 @@ de las pantallas que rehace. La lista, con la etapa de cada uno, está en
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
+| `vitrina.css` | La portada y la lista de avisos con el diseño de la maqueta: la copia de sus reglas y lo que solo producción necesita (vea «La vitrina», arriba). |
 | `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
 | `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 

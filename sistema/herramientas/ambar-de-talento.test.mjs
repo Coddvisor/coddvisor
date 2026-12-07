@@ -60,6 +60,11 @@ export const PERMITIDO = {
     '.modo-prueba[data-tema="oscuro"] strong': BARRA_DE_PRUEBA,
     '.plan-recomendado .boton': BOTON,
   },
+  'prototipos/talento/vitrina.css': {
+    '.vitrina { --franja }': FRANJA,
+    '.vitrina [data-tema] { --franja }': FRANJA,
+    '.vitrina .btn-1': BOTON,
+  },
   'prototipos/talento-rediseno/estilo.css': {
     ':root { --franja }': FRANJA,
     '[data-tema] { --franja }': FRANJA,

@@ -19,13 +19,11 @@
 .fl-abajo .cabecera { box-shadow: 0 12px 32px -20px rgba(11, 24, 65, .55); }
 
 /* ---------- Acabado: profundidad y detalles (sin movimiento) ---------- */
-.tarjeta, .paso-portada { border-radius: 20px; }
+.tarjeta { border-radius: 20px; }
 .tarjeta-enlace:hover { box-shadow: var(--sombra-alta); }
 .boton-icono { box-shadow: 0 1px 2px rgba(11, 24, 65, .06); }
 .boton-icono:hover { box-shadow: 0 10px 20px -12px rgba(11, 24, 65, .5); border-color: var(--resalte); }
 .chip input:checked + span { box-shadow: 0 8px 18px -12px rgba(11, 24, 65, .55); }
-.panel-demo { box-shadow: 0 -10px 80px -20px color-mix(in srgb, var(--celeste) 35%, transparent), var(--sombra-honda); }
-.cifras-portada .cifra { font-variant-numeric: tabular-nums; }
 .medidor span { background-image: linear-gradient(90deg, var(--azul-real), var(--celeste)); }
 .medidor.agotado span { background-image: none; }
 .estado-plan .medidor span { background-image: none; }
@@ -43,17 +41,10 @@
 
   /* Al cambiar de pantalla, lo que hay entra de abajo hacia arriba, una pieza tras otra. */
   #app[data-entrada] main > *,
-  #app[data-entrada] .portada-rejilla > *,
   #app[data-entrada] .rejilla-tarjetas > *,
-  #app[data-entrada] .cifras-portada > div,
-  #app[data-entrada] .rejilla-2 > *,
-  #app[data-entrada] .franja-negocios > * { animation: fl-subir .7s var(--suave) both; animation-delay: var(--d, 0s); }
-  #app[data-entrada] .portada-rejilla > *:nth-child(2) { --d: .12s; }
+  #app[data-entrada] .rejilla-2 > * { animation: fl-subir .7s var(--suave) both; animation-delay: var(--d, 0s); }
   #app[data-entrada] .rejilla-2 > *:nth-child(2) { --d: .08s; }
   #app[data-entrada] .rejilla-2 > *:nth-child(3) { --d: .16s; }
-  #app[data-entrada] .cifras-portada > div:nth-child(1) { --d: .25s; }
-  #app[data-entrada] .cifras-portada > div:nth-child(2) { --d: .33s; }
-  #app[data-entrada] .cifras-portada > div:nth-child(3) { --d: .41s; }
   #app[data-entrada] .rejilla-tarjetas > *:nth-child(1) { --d: .05s; }
   #app[data-entrada] .rejilla-tarjetas > *:nth-child(2) { --d: .11s; }
   #app[data-entrada] .rejilla-tarjetas > *:nth-child(3) { --d: .17s; }
@@ -84,7 +75,6 @@
   .tarjeta-enlace { transition: transform .5s var(--suave), box-shadow .5s var(--suave), border-color .25s; }
   .tarjeta-enlace:hover { transform: translateY(-4px); }
   .tarjeta-enlace .etiqueta { transition: transform .4s var(--resorte); }
-  .tarjeta-enlace:hover .etiqueta-nuevo { transform: scale(1.06); }
 
   /* Chips: al marcarlos dan un pequeño salto. */
   .chip span { transition: background-color .25s, border-color .25s, color .25s, transform .45s var(--resorte); }
@@ -104,7 +94,6 @@
   .portada::after { content: ""; position: absolute; inset: -20% -10% auto auto; width: 55%; aspect-ratio: 1; pointer-events: none; z-index: 0;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--celeste) 22%, transparent), transparent 70%); animation: fl-brillo 9s ease-in-out infinite alternate; }
   .portada-dentro { z-index: 1; }
-  .portada-panel .panel-demo { animation: fl-flota 7s ease-in-out infinite alternate; }
   .franja-sello { transition: width .6s var(--suave); }
   .ojo:hover .franja-sello { width: 80px; }
 
@@ -129,7 +118,6 @@
 @keyframes fl-subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes fl-pop { 0% { opacity: 0; transform: scale(.94); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
 @keyframes fl-brillo { from { opacity: .55; transform: scale(1); } to { opacity: 1; transform: scale(1.12); } }
-@keyframes fl-flota { from { translate: 0 0; } to { translate: 0 -10px; } }
 @keyframes fl-llenar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes fl-ventana { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes fl-fundido { from { opacity: 0; } to { opacity: 1; } }
