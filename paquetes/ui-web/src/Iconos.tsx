@@ -65,3 +65,34 @@ export function IconoEspera({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Espera una respuesta. */
+export function IconoReloj({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="reloj" clase={clase}>
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </Icono>
+  );
+}
+
+/** Salió bien. */
+export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="correcto" clase={clase}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </Icono>
+  );
+}
+
+/** Se cerró. */
+export function IconoCerrado({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="cerrado" clase={clase}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m15 9-6 6" />
+      <path d="m9 9 6 6" />
+    </Icono>
+  );
+}

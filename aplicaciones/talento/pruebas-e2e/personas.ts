@@ -12,4 +12,14 @@ export const PERSONAS = {
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
   ilegible: { correo: "persona-de-negocio-ilegible@example.com", nombre: "Persona de Prueba" },
   sinRed: { correo: "persona-sin-red@example.com", nombre: "Persona de Prueba" },
+  // R3: quien publica, quien del equipo lo aprueba y quien postula, en cada recorrido.
+  duenaPostular: { correo: "duena-de-postular@example.com", nombre: "Dueña de Prueba" },
+  equipoPostular: { correo: "equipo-de-postular@example.com", nombre: "Equipo de Prueba" },
+  personaPostular: { correo: "persona-que-postula@example.com", nombre: "Persona de Prueba" },
+  duenaResponder: { correo: "duena-que-responde@example.com", nombre: "Dueña de Prueba" },
+  equipoResponder: { correo: "equipo-de-responder@example.com", nombre: "Equipo de Prueba" },
+  personaResponder: { correo: "persona-respondida@example.com", nombre: "Persona de Prueba" },
+  duenaRetirar: { correo: "duena-de-retirar@example.com", nombre: "Dueña de Prueba" },
+  equipoRetirar: { correo: "equipo-de-retirar@example.com", nombre: "Equipo de Prueba" },
+  personaRetirar: { correo: "persona-que-retira@example.com", nombre: "Persona de Prueba" },
 } as const;

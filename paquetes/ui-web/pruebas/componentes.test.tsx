@@ -6,12 +6,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
 import {
+  AreaDeTexto,
   AvisoDeError,
   Boton,
   CampoDeTexto,
+  Casilla,
+  Confirmacion,
+  Eleccion,
+  GrupoDeCasillas,
   IconoEntrar,
+  LineaDeTiempo,
   ListaDeDatos,
   Marco,
+  Pastilla,
   Selector,
   Tarjeta,
   Titulo,
@@ -150,5 +157,88 @@ describe("ui-web: los componentes del catálogo", () => {
     const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Su negocio<\/h2>/.exec(h)?.[1];
     assert.isString(id);
     assert.match(h, new RegExp(`<section[^>]*aria-labelledby="${id}"`));
+  });
+
+  it("RF-TAL-08: el área de texto asocia su etiqueta y su error, y marca lo inválido", () => {
+    const h = html(<AreaDeTexto etiqueta="Su experiencia" error="Es muy largo" />);
+    const id = /<textarea[^>]*\sid="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.include(h, `for="${id}"`);
+    assert.match(h, /<textarea[^>]*aria-invalid="true"/);
+  });
+
+  it("RF-TAL-08: la casilla lleva su texto como etiqueta y su error leído con ella", () => {
+    const h = html(<Casilla etiqueta="Acepto" error="Marque la casilla" name="acepto" />);
+    const id = /<input[^>]*\sid="([^"]+)"/.exec(h)?.[1];
+    assert.match(h, /<input[^>]*type="checkbox"/);
+    assert.match(h, new RegExp(`<label[^>]*for="${id}"[^>]*>.*Acepto`, "s"));
+    const describe = /aria-describedby="([^"]+)"/.exec(h)?.[1] ?? "";
+    assert.include(h, `id="${describe}"`);
+  });
+
+  it("RF-TAL-08: un grupo de casillas o de opciones va en un fieldset con su leyenda", () => {
+    const opciones = [
+      { valor: "a", texto: "Cocina" },
+      { valor: "b", texto: "Caja" },
+    ];
+    const casillas = html(
+      <GrupoDeCasillas leyenda="Sus oficios" name="oficios" opciones={opciones} elegidas={["b"]} />,
+    );
+    assert.match(casillas, /<fieldset[^>]*><legend[^>]*>Sus oficios<\/legend>/);
+    assert.lengthOf([...casillas.matchAll(/type="checkbox"/g)], 2);
+    assert.match(
+      casillas,
+      /<input[^>]*value="b"[^>]*checked=""|<input[^>]*checked=""[^>]*value="b"/,
+    );
+    const radios = html(
+      <Eleccion leyenda="Opción" name="opcion" opciones={opciones} error="Elija una" />,
+    );
+    assert.lengthOf([...radios.matchAll(/type="radio"/g)], 2);
+    assert.lengthOf([...radios.matchAll(/aria-invalid="true"/g)], 2);
+    for (const m of radios.matchAll(/<input[^>]*\sid="([^"]+)"/g))
+      assert.include(radios, `for="${m[1]}"`);
+  });
+
+  it("RF-TAL-09: la pastilla dice la situación con ícono y texto, y la línea de tiempo es una lista ordenada", () => {
+    const p = html(<Pastilla tono="correcto">Le interesa</Pastilla>);
+    assert.match(p, /<svg[^>]*aria-hidden="true"/);
+    assert.include(p, 'data-icono="correcto"');
+    assert.include(p, "Le interesa");
+    const t = html(
+      <LineaDeTiempo
+        nombre="Lo que pasó"
+        pasos={[{ titulo: "Postuló", detalle: "7 de diciembre" }, { titulo: "Le interesa" }]}
+      />,
+    );
+    assert.match(t, /<ol[^>]*aria-label="Lo que pasó"/);
+    assert.lengthOf([...t.matchAll(/<li/g)], 2);
+  });
+
+  it("RF-TAL-09: la confirmación solo existe abierta, nombrada por su título y sin botón ámbar", () => {
+    const props = {
+      titulo: "¿Retirar su postulación?",
+      confirmar: "Retirar",
+      volver: "Volver",
+      alConfirmar: () => {},
+      alVolver: () => {},
+    };
+    assert.strictEqual(
+      html(
+        <Confirmacion abierta={false} {...props}>
+          <p>Texto</p>
+        </Confirmacion>,
+      ),
+      "",
+    );
+    const h = html(
+      <Confirmacion abierta {...props} error="No se pudo">
+        <p>Texto</p>
+      </Confirmacion>,
+    );
+    const id = /<dialog[^>]*aria-labelledby="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.match(h, new RegExp(`id="${id}"[^>]*><h2[^>]*>¿Retirar su postulación\\?`));
+    assert.match(h, /role="alert"/);
+    assert.notInclude(h, "bg-primary");
   });
 });
