@@ -99,5 +99,12 @@ Están en el código de la página. Para seguirlas hacen falta tres cosas:
 2. **Rehacer «¿Cierra el modelo?» con la cotización de Lucode** (se espera
    para el 20-dic-2026). Cambia el costo de cada comprobante y, con él, el
    punto de equilibrio.
-3. **Cambiar cada «Suponemos» a «Sabemos»** a medida que los pilotos lo
+3. **Agrandar la letra de la hoja impresa.** Para que las cuarenta notas
+   quepan en una A4, el detalle de cada nota se imprime a 7.5 px (unos 5.6
+   puntos), y el título de la nota a 8.5 px. En papel cuesta leerlo. Si al
+   ajustar el Canvas quedan menos notas o notas más cortas, suba esos tamaños
+   en `@media print`. La revisión de diseño del 7-dic-2026 también marcó
+   espacios internos estrechos en la pantalla; vale revisarlos en la misma
+   pasada.
+4. **Cambiar cada «Suponemos» a «Sabemos»** a medida que los pilotos lo
    prueben, con la fuente y la fecha en la nota.
