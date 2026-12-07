@@ -5,6 +5,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./estilos.css";
+import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 import { abrirNegocio } from "./rutas/abrir-negocio.tsx";
 import { cuenta } from "./rutas/cuenta.tsx";
 import { entrar } from "./rutas/entrar.tsx";
@@ -15,6 +16,10 @@ const router = createRouter({
   routeTree: raiz.addChildren([inicio, entrar, cuenta, abrirNegocio]),
   // Al cambiar de página, la página sube al principio.
   scrollRestoration: true,
+  // Dentro del Marco: cada página dice Coddvisor Talento, también al fallar (RF-TAL-19).
+  defaultPendingComponent: Cargando,
+  defaultErrorComponent: ErrorDeLaPagina,
+  defaultNotFoundComponent: NoExiste,
 });
 
 declare module "@tanstack/react-router" {

@@ -55,6 +55,44 @@ async function entrarComo(page: Page, perfil: Perfil) {
   await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
 }
 
+/** Llena el formulario de registrar el negocio, con el distrito por nombre. */
+async function llenarNegocio(page: Page, razonSocial: string) {
+  await page.getByLabel(texto("talento.abrir.ruc")).fill("20123456789");
+  await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
+  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
+  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+}
+
+/**
+ * Lo que 04 pide revisar solo (EX-10, EX-17, EX-18): un solo botón ámbar,
+ * botones, enlaces y campos de 48 de alto, y nada con sombra en reposo salvo
+ * la que va hacia adentro.
+ */
+async function revisarReglasVisuales(page: Page, donde: string) {
+  const faltas = await page.evaluate(() => {
+    const salida: string[] = [];
+    const nombre = (e: Element) =>
+      `${e.tagName.toLowerCase()} «${(e.textContent ?? "").trim().slice(0, 30)}»`;
+    const ambar = [...document.querySelectorAll("[class]")].filter((e) =>
+      e.classList.contains("bg-primary"),
+    );
+    if (ambar.length > 1) salida.push(`${ambar.length} botones ámbar`);
+    for (const e of document.querySelectorAll("button, a, input, select")) {
+      const caja = e.getBoundingClientRect();
+      // Lo oculto hasta el foco («Ir al contenido») mide 1 px: no se toca así.
+      if (caja.width <= 1 || caja.height <= 1) continue;
+      if (caja.height < 48) salida.push(`${nombre(e)} mide ${caja.height} de alto`);
+    }
+    for (const e of document.querySelectorAll("body *")) {
+      const sombra = getComputedStyle(e).boxShadow;
+      if (sombra !== "none" && !sombra.includes("inset"))
+        salida.push(`${nombre(e)} tiene sombra: ${sombra}`);
+    }
+    return salida;
+  });
+  expect(faltas, donde).toEqual([]);
+}
+
 /** Lo que toda página dice (RF-TAL-19). */
 async function revisarMarco(page: Page) {
   await expect(page.getByRole("banner")).toContainText(texto("talento.marco.nombre"));
@@ -89,32 +127,40 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   await expect(page.getByText(perfil.email)).toBeVisible();
   await expect(page.getByText(texto("talento.cuenta.sin_negocio_titulo"))).toBeVisible();
 
-  // 4. Abre su negocio. Sin datos, la pantalla dice qué completar.
+  // 4. Registra su negocio. Sin datos, la pantalla dice qué completar y lleva
+  // el foco al primer campo, que a 375 px queda fuera de la vista.
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
   await expect(page).toHaveURL(/\/abrir-negocio$/);
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
   await expect(page.getByText(texto("talento.abrir.errores.obligatorio")).first()).toBeVisible();
+  await expect(page.getByLabel(texto("talento.abrir.ruc"))).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveText(texto("talento.abrir.errores.faltan"));
   await expect(page).toHaveURL(/\/abrir-negocio$/);
 
-  await page.getByLabel(texto("talento.abrir.razon_social")).fill("Bodega de Prueba S.A.C.");
-  await page.getByLabel(texto("talento.abrir.ruc")).fill("20123456789");
+  // La zona horaria no se pregunta: el Perú tiene una sola.
+  await expect(page.getByLabel(texto("talento.abrir.zona_horaria"))).toHaveCount(0);
   await expect(page.getByLabel(texto("talento.abrir.local_nombre"))).toHaveValue(
     texto("talento.abrir.local_nombre_sugerido"),
   );
-  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
-  await page.getByLabel(texto("talento.abrir.distrito")).fill("150101");
-  await expect(page.getByLabel(texto("talento.abrir.zona_horaria"))).toHaveValue("America/Lima");
+  await llenarNegocio(page, "Bodega de Prueba S.A.C.");
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
 
   // 5. Vuelve a su cuenta y ve su negocio, también al volver desde el inicio.
   const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
   await expect(page).toHaveURL(/\/cuenta$/);
-  await expect(negocio.getByRole("heading", { level: 2 })).toHaveText("Bodega de Prueba S.A.C.");
+  await expect(negocio).toContainText("Bodega de Prueba S.A.C.");
   await expect(negocio).toContainText("20123456789");
-  await expect(negocio).toContainText("Calle de Prueba 123");
+  await expect(negocio).toContainText(
+    texto("talento.cuenta.local_valor", {
+      nombre: texto("talento.abrir.local_nombre_sugerido"),
+      direccion: "Calle de Prueba 123",
+    }),
+  );
+  await expect(negocio).toContainText("San Juan de Lurigancho");
+  await expect(negocio).toContainText(texto("talento.cuenta.negocio_listo"));
   await page.getByRole("link", { name: texto("talento.marco.nombre") }).click();
   await page.getByRole("link", { name: texto("talento.inicio.ir_a_cuenta") }).click();
-  await expect(negocio.getByRole("heading", { level: 2 })).toHaveText("Bodega de Prueba S.A.C.");
+  await expect(negocio).toContainText("Bodega de Prueba S.A.C.");
 
   // 6. Sale: vuelve al inicio sin cuenta, y su cuenta ya no se abre.
   await page.getByRole("button", { name: texto("talento.cuenta.salir") }).click();
@@ -165,7 +211,12 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
   const capturas = process.env.CAPTURAS;
   if (capturas) mkdirSync(capturas, { recursive: true });
 
+  const capturar = async (nombre: string) => {
+    if (capturas) await page.screenshot({ path: join(capturas, `${nombre}.png`), fullPage: true });
+  };
+
   const revisar = async (nombre: string) => {
+    await revisarReglasVisuales(page, nombre);
     for (const modo of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: modo });
       // Los colores cambian con su transición: axe mira cuando ya llegaron.
@@ -183,11 +234,15 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
         ),
         `${nombre}, ${modo}`,
       ).toEqual([]);
-      if (capturas)
-        await page.screenshot({
-          path: join(capturas, `${nombre}-${modo === "light" ? "claro" : "oscuro"}.png`),
-          fullPage: true,
-        });
+      await capturar(`${nombre}-${modo === "light" ? "claro" : "oscuro"}`);
+    }
+    // En la web también a 1280 (skill pantalla), en claro.
+    if (capturas) {
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await revisarReglasVisuales(page, `${nombre}, a 1280`);
+      await capturar(`${nombre}-1280`);
+      await page.setViewportSize({ width: 375, height: 812 });
     }
   };
 
@@ -206,4 +261,83 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.abrir.titulo"));
   await revisar("abrir-negocio");
+
+  // Los estados: el formulario enviado vacío, con el foco en el primer campo...
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(page.getByLabel(texto("talento.abrir.ruc"))).toBeFocused();
+  await revisar("abrir-negocio-faltan");
+
+  // ...con «reducir movimiento», y la página que no existe, dentro del Marco.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/no-existe");
+  await expect(page.getByRole("alert")).toHaveText(texto("identidad.errores.no_encontrado"));
+  await revisar("no-existe");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+});
+
+test("RF-TAL-19: si una página falla, el error sale dentro del Marco y deja reintentar", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.estados));
+  await expect(page).toHaveURL(/\/cuenta$/);
+  let fallar = true;
+  await page.route("**/api/cuenta", (ruta) =>
+    fallar ? ruta.fulfill({ status: 500, body: "" }) : ruta.fallback(),
+  );
+  await page.reload();
+  await expect(page.getByRole("alert")).toHaveText(texto("identidad.errores.algo_fallo"));
+  await revisarMarco(page);
+  fallar = false;
+  await page.getByRole("button", { name: texto("talento.error.reintentar") }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.cuenta.titulo"));
+});
+
+test("RF-TAL-02: si su negocio no se puede leer, la cuenta lo dice y no ofrece registrar otro", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.ilegible));
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await llenarNegocio(page, "Pollería de Prueba S.A.C.");
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(
+    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
+  ).toBeVisible();
+
+  await page.route("**/api/negocio", (ruta) => ruta.fulfill({ status: 500, body: "" }));
+  await page.reload();
+  await expect(page.getByRole("alert")).toHaveText(texto("identidad.errores.algo_fallo"));
+  await expect(page.getByText(texto("talento.cuenta.sin_negocio_titulo"))).toHaveCount(0);
+  await expect(page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") })).toHaveCount(
+    0,
+  );
+  await revisarMarco(page);
+});
+
+test("RF-TAL-02: sin internet, el formulario dice que no se registró y conserva lo escrito", async ({
+  page,
+  context,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.sinRed));
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await llenarNegocio(page, "Bodega Sin Red S.A.C.");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(page.getByRole("alert")).toHaveText(texto("talento.abrir.errores.sin_red"));
+  await expect(page.getByLabel(texto("talento.abrir.razon_social"))).toHaveValue(
+    "Bodega Sin Red S.A.C.",
+  );
+  if (process.env.CAPTURAS)
+    await page.screenshot({
+      path: join(process.env.CAPTURAS, "abrir-negocio-sin-red.png"),
+      fullPage: true,
+    });
+  // Vuelve la red: el mismo botón lo registra.
+  await context.setOffline(false);
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(
+    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
+  ).toContainText("Bodega Sin Red S.A.C.");
 });

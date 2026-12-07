@@ -1,4 +1,4 @@
-// Su cuenta: quién entró y su negocio, si ya lo abrió. Sin sesión, a entrar.
+// Su cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
 // Una tarjeta, un tema (EX-21): la cuenta en una, el negocio en otra.
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
@@ -13,6 +13,20 @@ import { raiz } from "./raiz.tsx";
 export async function cuentaOEntrar(): Promise<CuentaActual> {
   const r = await pedir<CuentaActual>("/api/cuenta");
   if (r.ok) return r.datos;
+  if (r.estado === 401) throw redirect({ to: "/entrar" });
+  throw new Error(r.clave);
+}
+
+/**
+ * El negocio activo de la cuenta. 404 dice que ya no tiene uno vigente; otro
+ * error (sin red, el servidor) se muestra como error, nunca como «sin negocio»:
+ * eso la llevaría a registrar un segundo negocio.
+ */
+export async function negocioActivo(cuenta: CuentaActual): Promise<MiNegocio | null> {
+  if (!cuenta.negocioActivo) return null;
+  const r = await pedir<MiNegocio>("/api/negocio");
+  if (r.ok) return r.datos;
+  if (r.estado === 404) return null;
   if (r.estado === 401) throw redirect({ to: "/entrar" });
   throw new Error(r.clave);
 }
@@ -41,20 +55,29 @@ function Cuenta() {
         />
       </Tarjeta>
       {negocio ? (
-        <Tarjeta etiqueta={texto("talento.cuenta.su_negocio")}>
-          <Titulo nivel={2}>{negocio.nombre}</Titulo>
+        <Tarjeta titulo={texto("talento.cuenta.su_negocio")}>
           <ListaDeDatos
             datos={[
+              { etiqueta: texto("talento.cuenta.razon_social"), valor: negocio.nombre },
               {
                 etiqueta: texto("talento.cuenta.ruc"),
                 valor: negocio.empresa.identificadorTributario,
               },
-              ...negocio.locales.map((l) => ({
-                etiqueta: texto("talento.cuenta.local"),
-                valor: `${l.nombre}, ${l.direccion}`,
-              })),
+              ...negocio.locales.flatMap((l) => [
+                {
+                  etiqueta: texto("talento.cuenta.local"),
+                  valor: texto("talento.cuenta.local_valor", {
+                    nombre: l.nombre,
+                    direccion: l.direccion,
+                  }),
+                },
+                ...(l.distrito
+                  ? [{ etiqueta: texto("talento.cuenta.distrito"), valor: l.distrito }]
+                  : []),
+              ]),
             ]}
           />
+          <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
         </Tarjeta>
       ) : (
         <Tarjeta>
@@ -65,7 +88,7 @@ function Cuenta() {
           </BotonALaPagina>
         </Tarjeta>
       )}
-      <Boton intent="secundario" ancho="completo" cargando={saliendo} onClick={salir}>
+      <Boton intent="enlace" cargando={saliendo} onClick={salir}>
         {texto("talento.cuenta.salir")}
       </Boton>
     </>
@@ -77,9 +100,7 @@ const cuenta_ = createRoute({
   path: "/cuenta",
   loader: async () => {
     const cuenta = await cuentaOEntrar();
-    if (!cuenta.negocioActivo) return { cuenta, negocio: null };
-    const negocio = await pedir<MiNegocio>("/api/negocio");
-    return { cuenta, negocio: negocio.ok ? negocio.datos : null };
+    return { cuenta, negocio: await negocioActivo(cuenta) };
   },
   component: Cuenta,
 });

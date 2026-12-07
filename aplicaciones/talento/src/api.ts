@@ -7,6 +7,8 @@ export type Respuesta<T> =
   | { readonly ok: false; readonly estado: number; readonly clave: string };
 
 const ALGO_FALLO = "identidad.errores.algo_fallo";
+/** Sin red el pedido ni salió: se dice así, no «algo falló de nuestro lado». */
+export const SIN_RED = "identidad.errores.sin_red";
 
 export async function pedir<T>(
   ruta: string,
@@ -21,7 +23,7 @@ export async function pedir<T>(
       body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
     });
   } catch {
-    return { ok: false, estado: 0, clave: ALGO_FALLO };
+    return { ok: false, estado: 0, clave: SIN_RED };
   }
   const datos: unknown = await r.json().catch(() => null);
   if (r.ok) return { ok: true, estado: r.status, datos: datos as T };

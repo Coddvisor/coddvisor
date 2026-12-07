@@ -9,4 +9,7 @@ export const PERSONAS = {
   caido: { correo: "persona-de-google-caido@example.com", nombre: "Persona de Prueba" },
   soporte: { correo: "persona-de-soporte@example.com", nombre: "Persona de Prueba" },
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
+  estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
+  ilegible: { correo: "persona-de-negocio-ilegible@example.com", nombre: "Persona de Prueba" },
+  sinRed: { correo: "persona-sin-red@example.com", nombre: "Persona de Prueba" },
 } as const;
