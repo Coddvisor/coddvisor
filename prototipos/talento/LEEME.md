@@ -5,10 +5,12 @@ quien busca personal. Sirve para probar el flujo con personas antes de aprobar
 el módulo. La propuesta está en
 [arquitectura/propuestas/talento.md](../../arquitectura/propuestas/talento.md).
 
-**No es el sistema.** No toca la base, no pasa por `npm run verificar` y no se
-publica: vive fuera de `sistema/` y del sitio. Los datos son de ejemplo y se
-guardan solo en el navegador de quien lo abre. Los negocios y las personas son
-inventados.
+**No es el sistema.** No toca la base y vive fuera de `sistema/` y del sitio.
+Los datos son de ejemplo y se guardan solo en el navegador de quien lo abre. Los
+negocios y las personas son inventados. Se publica en `talento.coddvisor.com`
+al unir un cambio a `main` (abajo), y `npm run verificar` lo revisa con dos
+pruebas: sus palabras (`sistema/herramientas/palabras-de-talento.test.mjs`) y
+la red de pantallas (abajo).
 
 ## Cómo abrirlo
 
@@ -22,6 +24,32 @@ Y en el navegador: <http://localhost:8080/prototipos/talento/>
 
 Hace falta abrirlo desde la raíz, porque usa los colores de
 `marca/colores.css` y las medidas de `sistema/diseno/medidas.css`.
+
+## La red de pantallas
+
+Antes de cambiar cómo se ve una pantalla, corra la red, desde `sistema/`:
+
+```bash
+node --test herramientas/pantallas-de-talento.test.mjs
+```
+
+Abre el prototipo en Chrome, del ancho de un celular, con cada cuenta de ejemplo
+y cada caso de primer día: 310 pantallas en unos segundos. En cada una anota lo
+que la persona puede hacer (sus botones, sus formularios y sus enlaces) y lo
+compara con `sistema/herramientas/pantallas-de-talento.json`. Falla si una
+pantalla perdió o ganó algo, si lanza un error o no encuentra un archivo, si
+queda en blanco o si algo se sale del ancho del celular. También corre dentro de
+`npm run verificar`.
+
+Si el cambio quita o agrega algo a propósito, anote la lista de nuevo. La
+diferencia queda a la vista en la solicitud de revisión:
+
+```bash
+ANOTAR=1 node --test herramientas/pantallas-de-talento.test.mjs
+```
+
+Hace falta Chrome instalado, o la variable `CHROME` con su ruta. Lo que se abre
+en un diálogo todavía no se recorre.
 
 ## Publicarlo en `talento.coddvisor.com`
 
@@ -512,6 +540,12 @@ y solo anima `transform`, `opacity` y `translate`, para que corra bien en un
 Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 `index.html`), el prototipo se ve como antes. Para probar sin movimiento, active
 «Reducir movimiento» en el sistema.
+
+La cabecera lleva la firma de Talento desde el 7-dic-2026 (`marca/LEEME.md`, regla 4): el logotipo
+entero, una línea fina y «Talento» en el color del texto. Reemplaza a la píldora ámbar. Entra
+entera también en el celular, porque los botones bajan a su propia línea; solo en una pantalla de
+menos de 18rem van el gato y «Talento». El diseño a seguir para lo demás es la maqueta del
+rediseño, `prototipos/talento-rediseno/`.
 
 ## Qué es simulado
 
