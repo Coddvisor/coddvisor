@@ -15,6 +15,7 @@
 // - la página lanza un error o no encuentra un archivo (un logo, una letra);
 // - una ruta de app.js no se abre en ninguna pantalla de la red;
 // - una pantalla queda en blanco;
+// - un id se repite en los datos de ejemplo (dos avisos «a13», por ejemplo);
 // - algo se sale del ancho de un celular de 360 px.
 //
 // Si un cambio quita o agrega algo a propósito, se vuelve a anotar la lista y la
@@ -102,6 +103,12 @@ function leerEjemplo() {
     avisos: E.avisos.map((a) => ({ id: a.id, empresaId: a.empresaId, estado: a.estado })),
     postulaciones: E.postulaciones.map((p) => ({ id: p.id, avisoId: p.avisoId, postulanteId: p.postulanteId, etapa: p.etapa })),
     casos: opciones('caso-primer-dia').filter(Boolean),
+    // En cada lista del estado (avisos, postulaciones, negocios...), los ids que aparecen más de una vez.
+    repetidos: Object.entries(E).flatMap(([lista, filas]) => {
+      if (!Array.isArray(filas)) return [];
+      const ids = filas.map((f) => f?.id).filter((id) => id != null);
+      return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].map((id) => `${lista}: «${id}»`);
+    }),
   };
 }
 
@@ -226,6 +233,8 @@ const pasos = [];
 const huellas = {};
 /** @type {string[]} */
 const alAbrir = [];
+/** @type {string[]} */
+let repetidos = [];
 let pagina;
 let servidor;
 
@@ -253,6 +262,7 @@ describe('la red de pantallas de Talento', () => {
     };
 
     const ejemplo = await pagina.evaluar(leerEjemplo);
+    repetidos = ejemplo.repetidos;
     for (const cuenta of ejemplo.cuentas) await recorrer(cuenta.id, pasosDeLaCuenta(cuenta, ejemplo));
 
     // Los casos de primer día: cada uno siembra el estado de nuevo (y abre la cuenta del
@@ -289,6 +299,11 @@ describe('la red de pantallas de Talento', () => {
     const abiertas = pasos.filter((p) => p.encontrada && p.llega === p.ruta).map((p) => p.ruta);
     const sinAbrir = rutas.filter((r) => !abiertas.some((a) => r.patron.test(a))).map((r) => `${r.patron.source} (${r.vista})`);
     assert.deepEqual(sinAbrir, []);
+  });
+
+  test('ningún id se repite en los datos de ejemplo', () => {
+    // Dos avisos con el mismo id hacen que uno no se pueda abrir: pasó con «a13» hasta el 7-dic-2026.
+    assert.deepEqual(repetidos, []);
   });
 
   test('ninguna pantalla queda en blanco', () => {
