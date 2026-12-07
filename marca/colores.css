@@ -1,6 +1,8 @@
 /* Coddvisor: colores de marca
-   Fuente única: el sitio, el sistema y la guía de marca leen los colores de aquí.
-   Si un color cambia, se cambia en este archivo y en ningún otro lugar.
+   Fuente de los colores: la guía de marca y sistema/ los leen de aquí.
+   paquetes/tokens repite cada valor y una prueba exige que coincidan; el sitio,
+   en su propio repositorio, lleva su copia. Un cambio entra aquí y en
+   paquetes/tokens en la misma solicitud.
    El contraste de cada pareja texto/fondo está medido en la guía de marca. */
 
 :root {
