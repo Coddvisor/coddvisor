@@ -8,6 +8,8 @@
 .env
 .env.*
 !.env.example
+# La plantilla del monorepo nuevo, sin valores (RNF-SEG-02).
+!.env.ejemplo
 *.pem
 *.key
 *.p12
@@ -48,6 +50,11 @@ next-env.d.ts
 coverage/
 # Lo que corrió Vitest, para el informe por ola (herramientas/pruebas-corridas.ts)
 .resultados/
+# Storybook construido y lo que deja Playwright (informes, trazas y capturas de
+# una prueba que falló).
+.storybook-construido/
+test-results/
+playwright-report/
 
 # --- Basura del sistema y de los editores ---
 .DS_Store

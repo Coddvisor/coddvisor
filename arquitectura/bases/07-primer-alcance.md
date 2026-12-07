@@ -25,7 +25,11 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
 2. **Una ola se termina completa antes de empezar la siguiente.** Está
    terminada cuando cumple su prueba de salida, la columna «Pasa a la
    siguiente cuando». La siguiente empieza cuando la anterior cumple esa
-   prueba, no en una fecha.
+   prueba, no en una fecha. (Cambio del 6-dic-2026: la ola 5, Talento, corre
+   con la ola 0 abierta. Usa de la ola 0 solo lo que necesita, y esos
+   requerimientos se cumplen y cuentan en la ola 0. La ola 1 empieza cuando la
+   ola 0 y la ola 5 cumplen su prueba. Antes: ninguna ola empezaba con otra
+   abierta.)
 3. **Ninguna ola tiene fecha comprometida ni límite.** Sus fechas son
    estimaciones (abajo, «Las fechas»). No se corta nada para llegar a una
    fecha: lo que entra en una ola no sale de ella.
@@ -35,6 +39,10 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
    muestra `pnpm verificar`, ola por ola (`../requerimientos/LEEME.md`).
 5. **Dentro de una ola**, primero va lo que otras piezas necesitan, después lo
    más riesgoso y al final lo que más valor da.
+
+El número de una ola la nombra, no la ordena. El orden es el de la tabla «Las
+olas» y el de `../requerimientos/olas.json`. La ola 5 va después de la 0 y
+antes de la 1. (Cambio del 6-dic-2026.)
 
 La ola 0 se llama «Cimientos», como la capa F0, pero no son lo mismo. F0 es el
 taller del repositorio: herramientas, revisiones y entrega. La ola 0 es lo
@@ -49,6 +57,7 @@ esta página o mandan las olas. Manda esta página, y esta página son las olas.
 |---|---|---|---|
 | Habilitadores | Lo que otras piezas necesitan antes, en el monorepo nuevo. Lo que la caja sube sin red tiene su forma y su versión en el núcleo compartido, un `op_id` que la hace única y reglas escritas para aceptarla, marcarla para revisión o rechazarla; una caja es de una sola sede (HAB-03). Cada importe es exacto, de cuatro decimales y con su moneda, en el núcleo y en la base, y la base rechaza una fracción que la moneda no tiene (RNF-INT-03, HAB-05). El conector de IA de la base queda en solo lectura antes de la primera migración a la base real (RNF-SEG-05, HAB-01). Una herramienta del monorepo aplica las migraciones a la base real, y nadie lo hace a mano; antes de la primera tienda real están escritos la región (São Paulo) y el inventario de datos personales (RNF-PRO-05, RNF-PRI-04, HAB-06) | El equipo | Se hacen antes y durante la ola 0, y la ola 0 no termina sin ellos |
 | 0. Cimientos | Entrar al sistema, la empresa con su sede y su caja, dueños y roles, situación tributaria, catálogo con ejes (talla y color), carga por hoja de cálculo, panel de reglas y asiento básico | Nadie vende todavía | El catálogo real de una tienda queda cargado desde su hoja de cálculo sin tocar código, dos negocios de prueba no se ven entre sí y la restauración de una copia está ensayada |
+| 5. Talento: publicar y postular | Coddvisor Talento (talento.coddvisor.com) de verdad, sobre lo compartido de la ola 0. Entrar con Google, con la misma cuenta de todo Coddvisor. El negocio nace al publicar su primer aviso, con su empresa, su local y su dueño principal. Solo publica un negocio con RUC activo y habido, y el equipo de Coddvisor lee su primer aviso. Cada aviso tiene opciones, cada una con su sueldo y su unidad, nunca bajo el mínimo vigente. Las publicaciones salen del plan. La lista pública se ve sin cuenta. Perfil rápido y postular, solo con la edad mínima. Mis postulaciones y retirar. El negocio ve la copia de lo enviado, nunca el perfil de hoy, y cada lectura queda anotada y descuenta el cupo del día. Me interesa, Para la próxima y Esta vez no. La conversación, que se abre desde Me interesa. La entrevista libera el celular y la dirección. El cupo se libera a los 10 días. Olvidarme. Reportar un aviso. Integrantes con roles que publican y revisan (RF-TAL) | Negocios con RUC de cualquier rubro y personas mayores de 18. Primero en el celular, en el navegador | En un entorno de prueba alojado por el mismo camino que producción, 5 dueños y 5 personas hacen solos el recorrido publicar, postular, revisar y entrevista, en el aparato de referencia, y lo terminan al menos 4 de 5 de cada lado. Son personas reales con sus propias cuentas solo si para entonces el abogado entregó el aviso de privacidad y el consentimiento, y el banco de datos de postulantes está inscrito; si no, el ensayo se hace con cuentas de prueba creadas por el equipo y datos inventados. Además corren y pasan como pruebas automáticas: dos negocios no ven nada del otro ni a quien no les postuló; ninguna lectura de una postulación sale sin su vista anotada; olvidar a una persona deja vacío lo suyo en todas las tablas del banco y en las operaciones guardadas; y cada RF-TAL tiene su prueba |
 | 1. Vender todo el día | Venta con vendedor y cajero, cobro con varios medios, stock, ingreso de mercadería con costo, reverso (cambio, devolución y anulación), caja del día, venta sin conexión, ganancia por prenda, equipo de piso y anotar para después. Desde el 6-dic-2026, también la pantalla de la caja abierta, el día en una cifra con su semana, la meta del mes y el aviso de lo que se está acabando (RF-CAJ-06, RF-REP-04, RF-REP-05 y RF-CAT-11) | Negocios del Nuevo RUS (Nuevo Régimen Único Simplificado) con talonario y negocios sin RUC (Registro Único de Contribuyentes). Los negocios con RUC en otro régimen solo se registran y cargan su catálogo. En Android, en iPhone sin imprimir y en la computadora | Cinco días seguidos con todas las ventas registradas, cada cierre cuadra al céntimo, ninguna venta se pierde ni se duplica, y la venta simple toma 10 segundos y 3 toques |
 | 2. Emitir | Boleta, factura, nota de crédito y guía de remisión electrónicas, y las tiqueteras probadas | Nuevo RUS con boleta electrónica y negocios con RUC en otro régimen | Dos semanas con menos de 1 % de rechazos y nada pendiente de envío al cierre |
 | 3. Tienda de ropa completa | Separación con adelanto, vale, cámara y etiquetas, promociones, precio por mayor, comisiones, roles a medida, conteo por partes y reposición por modelo y color | Altas de 5 en 5 tiendas | 6 de cada 10 tiendas siguen registrando 3 días o más por semana en su cuarta semana |
@@ -67,7 +76,8 @@ ola 0.)
 |---|---|---|
 | Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
 | 0. Cimientos | 31-dic-2026. Es anterior a las respuestas del 3-dic y falta recalcularla | 23-nov-2026 |
-| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. No cuenta los cuatro requerimientos que entraron el 6-dic-2026, y falta recalcularla | 3-dic-2026 |
+| 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula | 6-dic-2026 |
+| 1. Vender todo el día | El trabajo queda completo entre el 1-mar y el 13-abr-2027, más la tanda de la caja en computadora. No cuenta los cuatro requerimientos que entraron el 6-dic-2026, y falta recalcularla. La ola 5 va antes y la mueve | 3-dic-2026 |
 | 2. Emitir | La primera boleta real el 15-mar-2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 3. Tienda de ropa completa | Abril y mayo de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 4. Canales y abastecimiento | Junio a setiembre de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
@@ -134,6 +144,37 @@ iPhone vende sin conexión. El primer recorrido completo es abrir caja, armar
 una venta, cobrar y cerrar caja. La ganancia por prenda se protege desde el
 primer día: cada línea vendida guarda congelado su costo.
 
+## Construir no es abrir
+
+Cumplir la prueba de la ola 5 no abre Coddvisor Talento al público. Mientras
+no se cumpla la lista para abrir de `../propuestas/talento.md`, «Lo que se
+decidió el 6 de diciembre de 2026: construir Talento de verdad»,
+talento.coddvisor.com sigue mostrando el prototipo, y `desplegar-talento.yml`
+publica solo el prototipo. (Cambio del 6-dic-2026.)
+
+## Lo que la ola 5 toma de la ola 0
+
+Desde el 6-dic-2026. Siguen siendo de la ola 0 y cuentan en la ola 0:
+
+- entrar con Google (RF-NEG-01), que desde Talento crea solo la cuenta;
+- la empresa y la sede, que en Talento se llama «local» (RF-NEG-03);
+- varios dueños y un solo principal (RF-NEG-04);
+- los cuatro roles de fábrica, con los dos permisos de Talento (RF-NEG-05),
+  sin el panel de reglas (RF-REG-01 no se adelanta);
+- el plan y sus derechos como dato (RF-PLA-01 y RF-PLA-02): las publicaciones
+  al mes, las lecturas al día y las opciones por aviso son derechos del plan;
+- RNF-CFG-01 y 02, RNF-USA-01, RNF-INT-02, RNF-PRO-05, RNF-SEG-01, RNF-SEG-02,
+  RNF-PRI-01 y RNF-PRI-03. RNF-SEG-01 se prueba primero por el servidor sobre
+  PostgreSQL 17 en Docker, y no cuenta como cumplido hasta correr en un
+  proyecto real, que es condición para abrir;
+- el importe exacto con su moneda (HAB-05), para el sueldo.
+
+No se adelantan: correo y contraseña (RF-NEG-02: Talento entra solo con
+Google), RF-NEG-07, 08, 09 y 11, el panel de reglas, la situación tributaria
+(RF-TRI), el catálogo, la carga por hoja, el asiento, HAB-02 y HAB-03.
+HAB-01, HAB-06, RNF-SEG-04, RNF-PRI-02 y RNF-PRI-04 son condición para abrir
+Talento, no para construirlo.
+
 ## La caja, igual en la web y en la app
 
 Desde el 3-dic-2026:
@@ -155,8 +196,13 @@ T16 de `../research_notes/investigacion-del-stack-indice.md`.
   muestra en la ola 1.
 - **Otros rubros.** Las olas 0 a 4 son para tiendas de ropa y calzado. El
   modelo de datos no impide otros rubros: lo piden la regla 1 de `CLAUDE.md`
-  (todo se piensa para crecer) y `03-nada-fijo-en-el-codigo.md`.
+  (todo se piensa para crecer) y `03-nada-fijo-en-el-codigo.md`. Coddvisor
+  Talento (ola 5) recibe negocios de cualquier rubro, porque no vende: solo
+  publica avisos y recibe postulaciones. (Cambio del 6-dic-2026.)
 - **Lo diferido**, marcado FUT en el documento, entra después de la ola 4.
+- **Fuera de la ola 5**: las notas del negocio, las opiniones, los sellos, la
+  relación laboral, el descarte anticipado, el primer día y el CV con su
+  escáner.
 
 ## Dónde se construye
 

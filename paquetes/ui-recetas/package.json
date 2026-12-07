@@ -1,0 +1,21 @@
+{
+  "name": "@coddvisor/ui-recetas",
+  "private": true,
+  "description": "Las recetas de cada componente (tailwind-variants): la forma, las variantes y el tipo de sus props, iguales para la web y, cuando llegue, la app. Solo clases de token (paquetes/tokens). Skill sistema-de-diseno.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "dependencies": {
+    "tailwind-variants": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

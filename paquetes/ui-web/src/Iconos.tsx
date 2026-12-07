@@ -1,0 +1,67 @@
+// Los íconos del catálogo: de línea, con trazo de 2, en el color del texto que
+// acompañan (design-taste-frontend). Los trazos son los de Lucide (licencia
+// ISC, lucide.dev), copiados aquí para no sumar un paquete por tres íconos.
+// Un ícono acompaña a un texto: es decorativo y no se anuncia. Dentro de un
+// botón, el botón le da su tamaño.
+import type { ReactNode } from "react";
+
+function Icono({
+  nombre,
+  clase,
+  children,
+}: {
+  nombre: string;
+  clase?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      data-icono={nombre}
+      className={clase}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** Entrar. */
+export function IconoEntrar({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="entrar" clase={clase}>
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <polyline points="10 17 15 12 10 7" />
+      <line x1="15" x2="3" y1="12" y2="12" />
+    </Icono>
+  );
+}
+
+/** Algo salió mal. */
+export function IconoAlerta({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="alerta" clase={clase}>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" x2="12" y1="8" y2="12" />
+      <line x1="12" x2="12.01" y1="16" y2="16" />
+    </Icono>
+  );
+}
+
+/** Esperando una respuesta: un reloj de arena quieto, que se entiende sin moverse. */
+export function IconoEspera({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="espera" clase={clase}>
+      <path d="M5 22h14" />
+      <path d="M5 2h14" />
+      <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+      <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
+    </Icono>
+  );
+}

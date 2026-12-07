@@ -39,5 +39,33 @@
     "./herramientas/valores-fijos/vf-05.grit",
     "./herramientas/valores-fijos/vf-06-css.grit",
     "./herramientas/valores-fijos/vf-06.grit"
+  ],
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["aplicaciones/**", "modulos/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "input": "Use CampoDeTexto del catálogo (paquetes/ui-web). Skill sistema-de-diseno.",
+                  "button": "Use Boton o BotonDeGoogle del catálogo (paquetes/ui-web). Skill sistema-de-diseno.",
+                  "select": "Use Selector del catálogo (paquetes/ui-web). Skill sistema-de-diseno.",
+                  "textarea": "Use un campo del catálogo (paquetes/ui-web). Skill sistema-de-diseno.",
+                  "table": "Use una lista del catálogo (paquetes/ui-web). Skill sistema-de-diseno."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   ]
 }

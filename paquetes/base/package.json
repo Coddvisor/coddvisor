@@ -4,7 +4,8 @@
   "description": "El esquema de la base y sus migraciones: el núcleo (nucleo.importe, nucleo.moneda, nucleo.preparar_tabla) y, después, cada módulo. Se prueba con PGlite, el mismo PostgreSQL 17 de Supabase.",
   "type": "module",
   "exports": {
-    ".": "./publico.ts"
+    ".": "./publico.ts",
+    "./pruebas": "./pruebas/apoyo.ts"
   },
   "scripts": {
     "tipos": "tsc",

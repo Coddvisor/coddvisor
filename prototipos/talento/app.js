@@ -764,7 +764,7 @@
       '<option value=""' + (!st.cuentaId ? ' selected' : '') + '>Sin cuenta</option>' + opciones + '</select></label>' +
       '<span>Hoy: <span class="cifra">' + h(fecha(E().hoy)) + (E().hora != null ? ', ' + h(horaTexto(A.hhmm(E().hora))) : '') + '</span></span>' +
       // Primer día y semana: el reloj (víspera, mañana, inicio...) y los casos sembrados.
-      '<label class="fila" style="margin:0">Momento <select data-cambio="momento" aria-label="Momento"><option value="">Hora de este equipo</option>' +
+      '<label class="fila" style="margin:0">Momento <select data-cambio="momento" aria-label="Momento"><option value="">Hora de ahora</option>' +
       P2.primeraSemana.momentos.map(function (m) { return '<option value="' + h(m.clave) + '"' + (E().momento === m.clave && E().hora != null ? ' selected' : '') + '>' + h(m.texto) + '</option>'; }).join('') + '</select></label>' +
       '<label class="fila" style="margin:0">Caso de primer día <select data-cambio="caso-primer-dia" aria-label="Caso de primer día"><option value="">Elegir</option>' +
       P2.primeraSemana.casos.map(function (c) { return '<option value="' + h(c.clave) + '"' + (E().casoPrimerDia === c.clave ? ' selected' : '') + '>' + h(c.texto) + '</option>'; }).join('') + '</select></label>' +

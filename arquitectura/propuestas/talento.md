@@ -138,6 +138,82 @@ El primer día y la primera semana (lo acordado, la víspera, la llegada y el
 reemplazo) se decidieron el mismo día: están en
 [talento-primer-dia-y-semana.md](talento-primer-dia-y-semana.md).
 
+## Lo que se decidió el 6 de diciembre de 2026: construir Talento de verdad
+
+Coddvisor Talento se construye de verdad en el monorepo nuevo, como la **ola
+5**. El número la nombra, no la ordena: va después de la ola 0 y antes de la
+ola 1, y corre con la ola 0 abierta (`../bases/07-primer-alcance.md`). Lo que
+pide está en `../requerimientos/RF-TAL.md`, y sus módulos, en
+`../modulos/identidad.md` y `../modulos/empleo.md`.
+
+La fundadora decidió cuatro cosas:
+
+- **D1, el ensayo de salida de la ola.** Se construye con cuentas de prueba y
+  datos inventados. El ensayo de salida se hace con gente real y sus propias
+  cuentas solo si para entonces el abogado entregó el aviso de privacidad y el
+  consentimiento, y el banco de datos de postulantes está inscrito. Si no, se
+  hace con cuentas de prueba creadas por el equipo, en un entorno de prueba
+  alojado por el mismo camino que producción.
+- **D2, la conversación.** Entra al final de la ola, con un aviso para no
+  escribir datos sensibles y sin búsqueda sobre los mensajes (RF-TAL-13).
+- **D3, el abogado.** Se contrata ahora, en paralelo con los papeles y el
+  primer esqueleto, con la lista de preguntas de abajo. Lo contrata un
+  administrador del repositorio: desde el repositorio no se compra ni se
+  contrata nada.
+- **D4, la cola del equipo.** El primer aviso de cada negocio lo leen la
+  fundadora y un administrador del repositorio, con un rol del equipo fuera de
+  los negocios (`control.equipo_coddvisor`), segundo paso obligatorio y cada
+  lectura anotada. No ven postulaciones, salvo las de un aviso reportado
+  (RF-TAL-06).
+
+**Construir no es abrir.** talento.coddvisor.com sigue mostrando el prototipo,
+y `desplegar-talento.yml` publica solo el prototipo, hasta que se cumpla toda
+esta lista. Cumplir la prueba de la ola 5 no la reemplaza.
+
+### La lista para abrir
+
+Lo legal:
+
+- El abogado responde: el RENAPE; quién responde por qué dato (Coddvisor como
+  titular del banco; mostrar una postulación es una transferencia; el negocio
+  es encargado de los datos de sus integrantes); la discriminación; el libro
+  de reclamaciones; los plazos de conservación; la regla para convertir el
+  sueldo mínimo; el oficial de datos personales y las medidas de seguridad
+  escritas (DS 016-2024-JUS); y las 13 preguntas de
+  [talento-postular-con-criterio-y-sellos.md](talento-postular-con-criterio-y-sellos.md).
+- El aviso de privacidad, las condiciones de la cuenta y las de los negocios,
+  con su cláusula de encargo, y los textos de consentimiento con su versión.
+- Los bancos de postulantes y de verificación inscritos en el Registro
+  Nacional de Protección de Datos Personales.
+- RNF-PRI-02, con su constancia y su ensayo de 48 horas, y el protocolo de
+  trata.
+- RNF-PRI-04, con su constancia: el flujo de datos fuera del país.
+
+Lo técnico:
+
+- HAB-01 y HAB-06.
+- RNF-SEG-04: la restauración ensayada, y olvidar de nuevo después de
+  restaurar.
+- RNF-SEG-01 en un proyecto real.
+- `anonimizar_vencidos` funcionando, con los plazos como dato con vigencia.
+- La partición de `postulacion_vista`.
+- El inventario de dónde quedan datos de una persona: tablas, registros,
+  trabajos, copias y la puerta.
+- La puerta `coddvisor-talento` construida (su diseño está en
+  `../modulos/empleo.md`).
+- DMARC.
+- Cambiar `desplegar-talento.yml` para publicar el producto en lugar del
+  prototipo.
+
+Lo que se contrata y se decide (lo pide un administrador del repositorio):
+
+- Contratar Supabase y Fly, con su tope de gasto.
+- Dónde vive el padrón de SUNAT (unos 1 GB), sin las razones sociales de
+  RUC 10.
+- El proveedor de WhatsApp o SMS para confirmar el celular.
+- Quién atiende la cola del equipo, con segundo paso.
+- El CV y su escáner quedan fuera de la ola y no bloquean abrir.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
@@ -1335,7 +1411,10 @@ En este orden. Lo que puede cambiar la estructura va primero.
 1. **Aprobar esta página y la del módulo**
    ([talento-modulo-empleo.md](talento-modulo-empleo.md)), y decidir si
    Talento entra antes o después de la entrega 1 del primer alcance.
-2. **Que la vea un abogado**, antes de escribir código. La primera pregunta va
+2. **Que la vea un abogado**, antes de la primera tabla con datos reales y
+   antes de abrir. (Cambio del 6-dic-2026, decisión D3: el abogado se contrata
+   ahora, en paralelo con el código, que se escribe con datos inventados.
+   Antes: antes de escribir código.) La primera pregunta va
    primero porque es la única que puede cambiar la estructura: si Talento
    tiene que operar con otra razón social, sus datos salen de la base de
    Coddvisor («La estructura de la plataforma», punto 1). Son las preguntas

@@ -70,12 +70,12 @@
     {
       "id": "playwright",
       "nombre": "Playwright",
-      "para": "Prueba la caja y los flujos completos de la web en un navegador de verdad, con la misma lista de casos que Maestro corre en la app",
-      "orden": ["pnpm", "--dir", "aplicaciones/web", "exec", "playwright", "--version"],
+      "para": "Prueba los flujos completos de la web en un navegador de verdad: hoy, Coddvisor Talento; después, la caja, con la misma lista de casos que Maestro corre en la app",
+      "orden": ["pnpm", "--dir", "aplicaciones/talento", "exec", "playwright", "--version"],
       "capa": "F5",
-      "carpeta": "aplicaciones/web",
+      "carpeta": "aplicaciones/talento",
       "obligatoria": false,
-      "instalar": "La baja «pnpm install», cuando exista la web (aplicaciones/web/). Después, los navegadores: «pnpm --dir aplicaciones/web exec playwright install». No es obligatoria porque esta revisión corre antes de «pnpm install»: si frenara, nadie podría instalarla."
+      "instalar": "La baja «pnpm install». Después, el navegador: «pnpm --dir aplicaciones/talento exec playwright install chromium». No es obligatoria porque esta revisión corre antes de «pnpm install»: si frenara, nadie podría instalarla."
     }
   ]
 }

@@ -13,11 +13,14 @@
     "preparar": "node herramientas/preparar.mjs",
     "formato": "biome check --write",
     "candado": "pnpm --filter @coddvisor/base candado",
-    "verificar": "node herramientas/preparar.mjs && biome ci && tsc && node herramientas/requerimientos.mjs --antes && vitest run && turbo run tipos pruebas && node herramientas/requerimientos.mjs"
+    "verificar": "node herramientas/preparar.mjs && biome ci && tsc && node herramientas/requerimientos.mjs --antes && vitest run && turbo run tipos pruebas e2e && node herramientas/requerimientos.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@playwright/test": "catalog:",
+    "@swc/core": "catalog:",
     "@types/node": "catalog:",
+    "dependency-cruiser": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

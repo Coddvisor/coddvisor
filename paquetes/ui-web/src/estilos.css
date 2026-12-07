@@ -1,0 +1,19 @@
+/* La hoja de la web: Tailwind 4 sin su tema de fábrica, con los tokens de
+   Coddvisor. La importa cada aplicación web y Storybook. Aquí no se escribe
+   ningún valor: todo sale de paquetes/tokens, que también trae la letra de
+   cada modo, la variante dark: (sigue a data-tema) y la escala de radios. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@coddvisor/tokens/tema.web.css";
+
+/* Las clases de los componentes viven en las recetas y en estos archivos. */
+@source "./";
+@source "../../ui-recetas/recetas.ts";
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}

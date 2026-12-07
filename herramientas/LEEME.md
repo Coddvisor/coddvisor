@@ -63,7 +63,7 @@ en `sistema/LEEME.md`.
 | Claude Code | Usa el set de desarrollo: las skills, los subagentes y las reglas de `.claude/`               | cualquiera                                             | F0: recomendada desde el principio                  |
 | GitHub CLI  | Abre y revisa solicitudes de revisión desde la terminal                                       | cualquiera                                             | F0: recomendada desde el principio                  |
 | Maestro     | Prueba flujos completos de la app en un teléfono o un emulador                                | cualquiera                                             | F4: obligatoria cuando exista `aplicaciones/movil/` |
-| Playwright  | Prueba la caja y los flujos completos de la web en un navegador de verdad                     | la que fije la web en el catálogo de pnpm              | F5: recomendada cuando exista `aplicaciones/web/`   |
+| Playwright  | Prueba la caja y los flujos completos de la web en un navegador de verdad                     | la que fije la web en el catálogo de pnpm              | F5: recomendada desde `aplicaciones/talento/`       |
 
 Cómo instalar cada una está en `equipo.json` y lo repite `pnpm preparar` cuando
 falta. Revisar su computadora en cualquier momento:
@@ -130,8 +130,10 @@ repositorio: Maestro, cuando nace `aplicaciones/movil/`. Las demás se exigen
 desde el principio. (Cambio del 3-dic-2026: antes, `equipo.json` llevaba la
 fase actual y se cambiaba al empezar cada una.)
 
-Playwright también espera su carpeta, `aplicaciones/web/`, pero solo se
-recomienda. No se instala aparte: la baja `pnpm install` dentro de
-la web, y esta revisión corre antes de `pnpm install`. Si frenara, nadie
-podría instalarla. La exigen las pruebas de la caja en la web: cuando existan,
-correrán en `pnpm verificar` y fallarán sin ella. (4-dic-2026.)
+Playwright también espera su carpeta, `aplicaciones/talento/`, pero solo se
+recomienda. No se instala aparte: la baja `pnpm install`, y esta revisión
+corre antes de `pnpm install`. Si frenara, nadie podría instalarla. La exigen
+las pruebas de punta a punta de Coddvisor Talento, que corren en
+`pnpm verificar` y fallan sin ella ni sin su navegador
+(`pnpm --dir aplicaciones/talento exec playwright install chromium`).
+(4-dic-2026; carpeta cambiada el 6-dic-2026, cuando nació la web de Talento.)

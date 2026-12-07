@@ -18,13 +18,49 @@ catalog:
   # @terrazzo/cli, que trae esbuild y vite solo para leer una configuración.
   "@terrazzo/parser": 2.11.0
   "@terrazzo/plugin-css": 2.11.0
+  # Better Auth solo para entrar (identidad.md, «Entrar»), con su núcleo a la
+  # misma versión: el adaptador envuelto y el gancho del alta lo usan.
+  "@better-auth/core": 1.7.29
+  better-auth: 1.7.29
   # D5 (arquitectura/consultas/stack.json): menor que 1.0 por el adaptador de PowerSync.
   drizzle-orm: 0.45.4
-  # El de la web (F5). En paquetes/tokens solo lo usan las pruebas, para compilar el tema.
+  # El servidor: Hono con sus rutas definidas una vez con Zod.
+  "@hono/node-server": 2.1.11
+  "@hono/zod-openapi": 1.6.3
+  hono: 4.13.23
+  # El Google falso de las pruebas firma su id_token con jose.
+  jose: 6.2.18
+  # PostgreSQL de verdad: el cliente del servidor y Testcontainers en las pruebas.
+  postgres: 4.1.1
+  testcontainers: 12.2.2
+  "@testcontainers/postgresql": 12.2.2
+  # La web de Coddvisor Talento (aplicaciones/talento) y sus componentes
+  # (paquetes/ui-web): React con Vite, rutas de TanStack Router, Tailwind 4 con
+  # las recetas de tailwind-variants, y las historias en Storybook.
+  react: 19.3.1
+  react-dom: 19.3.1
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0
+  vite: 8.4.0
+  "@vitejs/plugin-react": 6.3.0
+  "@tanstack/react-router": 1.170.46
   tailwindcss: 4.3.5
+  "@tailwindcss/vite": 4.3.5
+  tailwind-variants: 4.1.0
+  storybook: 10.6.9
+  "@storybook/react-vite": 10.6.9
+  # La prueba de punta a punta en un navegador de verdad, con axe.
+  "@playwright/test": 1.65.1
+  "@axe-core/playwright": 4.14.1
+  # Las fronteras entre módulos: sin círculos y sin entrar a base/ o servidor/ ajenos.
+  dependency-cruiser: 18.9.0
+  # dependency-cruiser lee TypeScript con SWC: no sabe leer con TypeScript 7,
+  # que no trae la interfaz de JavaScript de las versiones anteriores.
+  "@swc/core": 1.16.22
   turbo: 2.11.13
   typescript: 7.0.2
   vitest: 5.1.2
+  zod: 4.6.7
 
 # Una versión recién publicada espera siete días (10080 minutos) antes de poder
 # entrar: da tiempo a que se descubra un paquete envenenado antes de que llegue aquí.
@@ -35,6 +71,19 @@ engineStrict: true
 
 # Las versiones se guardan exactas, sin ^ ni ~.
 saveExact: true
+
+# Ningún paquete corre scripts al instalarse sin estar en esta lista. Estos
+# tres llegan con Testcontainers (ssh2 y cpu-features, para Docker por SSH, que
+# no se usa; protobufjs, que funciona sin su script): no corren. esbuild llega
+# con Storybook, y @swc/core con dependency-cruiser: sus scripts solo revisan el
+# binario de la plataforma, que pnpm ya instala como dependencia opcional; no
+# corren.
+allowBuilds:
+  "@swc/core": false
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false
 
 # @terrazzo/plugin-css 2.11.0 pide @terrazzo/cli como dependencia par, pero nunca la importa
 # (solo importa @terrazzo/token-tools). Sin esta línea, pnpm instalaría la CLI y con ella

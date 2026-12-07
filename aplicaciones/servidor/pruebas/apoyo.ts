@@ -1,0 +1,121 @@
+// Lo que comparten las pruebas del servidor: la app entera sobre una base
+// migrada (PGlite o PostgreSQL en Docker), con el Google falso y un cliente
+// que guarda las cookies como un navegador.
+import { createHash } from "node:crypto";
+import { baseMigrada } from "@coddvisor/base/pruebas";
+import { CLIENTE, type GoogleFalso, type Perfil } from "@coddvisor/identidad/pruebas/google-falso";
+import type { PGlite } from "@electric-sql/pglite";
+import { crearApp } from "../src/app.ts";
+import { type Conexion, conexionPGlite } from "../src/conexion.ts";
+import type { Entorno } from "../src/entorno.ts";
+
+export const ORIGEN = "https://talento.coddvisor.test";
+export const COOKIE = "__Host-coddvisor-talento";
+
+export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
+  TALENTO_ORIGEN: ORIGEN,
+  AUTENTICACION_SECRETO: "secreto-de-prueba-que-no-es-de-nadie-0123456789",
+  GOOGLE_CLIENTE_ID: CLIENTE,
+  GOOGLE_CLIENTE_SECRETO: "secreto-del-cliente-de-prueba",
+  PORTERO_LLAVE: `llave-del-portero-de-prueba-${crypto.randomUUID()}`,
+  BASE_DE_DATOS_URL: base,
+  BASE_DE_DATOS_URL_AUTENTICACION: base,
+  PUERTO: 8787,
+});
+
+export const resumen = (texto: string) => createHash("sha256").update(texto).digest("hex");
+
+export interface Servidor {
+  app: ReturnType<typeof crearApp>;
+  conexion: Conexion;
+  entorno: Entorno;
+}
+
+/** La app sobre PGlite con todas las migraciones y la llave del portero puesta. */
+export async function servidorEnPGlite(): Promise<Servidor & { pg: PGlite }> {
+  const entorno = entornoDePrueba();
+  const pg = await baseMigrada();
+  await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
+  const conexion = await conexionPGlite(pg);
+  return { app: crearApp({ entorno, conexion }), conexion, entorno, pg };
+}
+
+/** Un navegador mínimo: guarda las cookies que recibe y manda el origen de Talento. */
+export class Navegador {
+  readonly cookies = new Map<string, string>();
+  ultimasCookies: string[] = [];
+  private readonly app: Servidor["app"];
+  private readonly origen: string;
+  constructor(app: Servidor["app"], origen = ORIGEN) {
+    this.app = app;
+    this.origen = origen;
+  }
+
+  async pedir(ruta: string, init: RequestInit & { sinOrigen?: boolean } = {}): Promise<Response> {
+    const headers = new Headers(init.headers);
+    if (this.cookies.size > 0)
+      headers.set("cookie", [...this.cookies].map(([n, v]) => `${n}=${v}`).join("; "));
+    const metodo = (init.method ?? "GET").toUpperCase();
+    if (!init.sinOrigen && metodo !== "GET" && !headers.has("origin"))
+      headers.set("origin", this.origen);
+    if (init.body !== undefined && !headers.has("content-type"))
+      headers.set("content-type", "application/json");
+    const r = await this.app.request(new URL(ruta, ORIGEN).toString(), { ...init, headers });
+    this.ultimasCookies = r.headers.getSetCookie();
+    for (const c of this.ultimasCookies) {
+      const [par] = c.split(";");
+      const i = par?.indexOf("=") ?? -1;
+      if (!par || i < 0) continue;
+      const nombre = par.slice(0, i);
+      const valor = par.slice(i + 1);
+      if (valor === "" || /max-age=0/i.test(c)) this.cookies.delete(nombre);
+      else this.cookies.set(nombre, valor);
+    }
+    return r;
+  }
+
+  /** Entra con Google (falso): pide la entrada y vuelve con el código. */
+  async entrar(google: GoogleFalso, perfil: Perfil): Promise<Response> {
+    const inicio = await this.pedir("/api/auth/sign-in/social", {
+      method: "POST",
+      body: JSON.stringify({ provider: "google", callbackURL: "/", disableRedirect: true }),
+    });
+    if (inicio.status !== 200) throw new Error(`sign-in/social: ${inicio.status}`);
+    const { url } = (await inicio.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state") ?? "";
+    return this.pedir(
+      `/api/auth/callback/google?code=${encodeURIComponent(google.codigoPara(perfil))}&state=${encodeURIComponent(state)}`,
+    );
+  }
+}
+
+export const perfil = (p: Partial<Perfil> = {}): Perfil => ({
+  sub: `sub-${crypto.randomUUID()}`,
+  email: `persona-${crypto.randomUUID().slice(0, 8)}@example.com`,
+  email_verified: true,
+  name: "Persona de Prueba",
+  ...p,
+});
+
+/** Anota un alta permitida, como lo haría el equipo (fuera del servidor). */
+export async function permitirAlta(
+  ejecutar: (sql: string, params: unknown[]) => Promise<unknown>,
+  correo: string,
+) {
+  await ejecutar(
+    "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
+    [correo],
+  );
+}
+
+export const negocioDePrueba = (opId = crypto.randomUUID(), nombre = "Bodega de Prueba") => ({
+  opId,
+  nombre,
+  empresa: { identificadorTributario: "20123456789", paisCodigo: "XA" },
+  local: {
+    nombre: "Local principal",
+    direccion: "Calle de Prueba 123",
+    distrito: "Distrito de Prueba",
+    zonaHoraria: "UTC",
+  },
+});

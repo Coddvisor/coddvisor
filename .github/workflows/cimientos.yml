@@ -1,7 +1,8 @@
 # Revisa en cada cambio los cimientos del monorepo nuevo (F0): que la máquina
 # tenga lo que pide herramientas/equipo.json, el formato y las revisiones de
-# Biome, los tipos, las pruebas, las tareas de Turborepo y el informe por ola de
-# los requerimientos (pnpm verificar).
+# Biome, los tipos, las pruebas, las tareas de Turborepo (con la prueba de punta
+# a punta de Coddvisor Talento en Chromium) y el informe por ola de los
+# requerimientos (pnpm verificar).
 #
 # Corre en TODA solicitud de revisión, sin filtrar por carpetas, para que se pueda
 # marcar como obligatoria (la misma razón que bases.yml). Tarda poco.
@@ -30,7 +31,7 @@ jobs:
   verificar:
     name: Herramientas, formato, tipos y pruebas
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       # Las acciones van fijadas a una versión exacta por su huella.
       # Con toda la historia, para que la prueba del candado de las migraciones
@@ -53,4 +54,7 @@ jobs:
       # pnpm corre herramientas/preparar.mjs antes de instalar: si falta algo
       # obligatorio, aquí se detiene.
       - run: pnpm install --frozen-lockfile
+      # El navegador de la prueba de punta a punta, con el instalador oficial de
+      # Playwright y lo que pide Ubuntu para correrlo.
+      - run: pnpm --dir aplicaciones/talento exec playwright install --with-deps chromium
       - run: pnpm verificar

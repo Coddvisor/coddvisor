@@ -1,0 +1,64 @@
+// Las recetas: solo clases de token, y la fusión de clases no borra un papel
+// por confundirlo con un tamaño (RF-TAL-19: la marca y el contraste medidos en
+// paquetes/tokens llegan a la página tal cual; EX-17).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { assert, describe, it } from "vitest";
+import {
+  avisoDeError,
+  boton,
+  campo,
+  listaDeDatos,
+  marco,
+  parrafo,
+  pila,
+  tarjeta,
+  titulo,
+} from "../publico.ts";
+
+const FUENTE = readFileSync(join(import.meta.dirname, "..", "recetas.ts"), "utf8");
+/** Cada clase escrita en una cadena de recetas.ts. */
+const clases = [...FUENTE.matchAll(/"([^"\n]*)"/g)].flatMap((m) =>
+  (m[1] as string).split(/\s+/).filter(Boolean),
+);
+
+describe("ui-recetas: solo clases de token", () => {
+  it("RF-TAL-19: ninguna receta escribe un color, un tamaño o un tiempo a mano", () => {
+    assert.isNotEmpty(clases);
+    const aMano = clases.filter(
+      (c) =>
+        /#[0-9a-f]{3,8}\b/i.test(c) ||
+        /\[(?!var\()[^\]]*\d(?:px|rem|em|ms|s|%)/.test(c) ||
+        /-(?:50|[1-9]00|950)\b/.test(c) ||
+        /^(?:[a-z-]+:)*(?:text|bg|border|outline)-(?:red|blue|green|gray|slate|zinc|neutral|white|black|amber|orange|sky)\b/.test(
+          c,
+        ) ||
+        /^(?:[a-z-]+:)*duration-\d/.test(c),
+    );
+    assert.deepStrictEqual(aMano, []);
+  });
+
+  it("RF-TAL-19: la fusión de clases conserva el tamaño y el color del texto a la vez", () => {
+    const principal = boton({ intent: "principal" });
+    assert.include(principal, "text-body");
+    assert.include(principal, "text-primary-foreground");
+    const t = titulo({ nivel: 1 });
+    assert.include(t, "text-h1");
+    assert.include(t, "text-foreground");
+    const p = parrafo({ tono: "suave" });
+    assert.include(p, "text-small");
+    assert.include(p, "text-muted-foreground");
+  });
+
+  it("RF-TAL-19: cada receta responde con sus clases", () => {
+    for (const r of [
+      marco().raiz(),
+      avisoDeError().raiz(),
+      campo().control(),
+      listaDeDatos().valor(),
+      pila(),
+      tarjeta(),
+    ])
+      assert.isNotEmpty(r);
+  });
+});
