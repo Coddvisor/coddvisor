@@ -1,0 +1,78 @@
+// RF-TAL-03 y RF-TAL-04: lo del Perú como datos. El RUC con su dígito, los RUC
+// de prueba de la consulta falsa, y el mínimo con su conversión por unidad,
+// sembrados en la base con su norma y su fecha.
+import { baseMigrada } from "@coddvisor/base/pruebas";
+import { describe, expect, it } from "vitest";
+import {
+  consultaFalsaDelRuc,
+  esDePersonaNatural,
+  esRucValido,
+  PARAMETROS,
+  RUC_DE_PRUEBA,
+  sembrarPeru,
+} from "../publico.ts";
+
+describe("RF-TAL-04: el RUC del Perú", () => {
+  it("RF-TAL-04: un RUC vale con once números, un prefijo de la SUNAT y su dígito", () => {
+    for (const ruc of Object.values(RUC_DE_PRUEBA)) expect(esRucValido(ruc), ruc).toBe(true);
+    expect(esRucValido("20123456787")).toBe(false);
+    expect(esRucValido("30123456786")).toBe(false);
+    expect(esRucValido("2012345678")).toBe(false);
+    expect(esDePersonaNatural(RUC_DE_PRUEBA.personaNatural)).toBe(true);
+    expect(esDePersonaNatural(RUC_DE_PRUEBA.activo)).toBe(false);
+  });
+
+  it("RF-TAL-04: la consulta falsa responde por cada RUC de prueba, y puede caerse", async () => {
+    const c = consultaFalsaDelRuc();
+    expect(await c.consultar(RUC_DE_PRUEBA.activo)).toEqual({
+      situacion: "activo_y_habido",
+      personaNatural: false,
+    });
+    expect((await c.consultar(RUC_DE_PRUEBA.noHabido))?.situacion).toBe("no_habido");
+    expect((await c.consultar(RUC_DE_PRUEBA.deBaja))?.situacion).toBe("de_baja");
+    expect(await c.consultar(RUC_DE_PRUEBA.personaNatural)).toEqual({
+      situacion: "activo_y_habido",
+      personaNatural: true,
+    });
+    c.caida(true);
+    expect(await c.consultar(RUC_DE_PRUEBA.activo)).toBeNull();
+  });
+});
+
+describe("RF-TAL-03: el sueldo mínimo como dato con fecha y norma", () => {
+  it("RF-TAL-03: cada parámetro trae su norma y su fecha, y sembrar dos veces no duplica", async () => {
+    for (const p of PARAMETROS) {
+      expect(p.normaFuente.trim(), p.clave).not.toBe("");
+      expect(p.vigenteDesde, p.clave).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    const pg = await baseMigrada();
+    const ejecutar = (q: string, v: readonly unknown[]) => pg.query(q, [...v]);
+    await sembrarPeru(ejecutar);
+    await sembrarPeru(ejecutar);
+    const { rows } = await pg.query<{ n: number }>(
+      "select count(*)::int as n from nucleo.parametro_legal where pais_codigo = 'PE'",
+    );
+    expect(rows[0]?.n).toBe(PARAMETROS.length);
+  });
+
+  it("RF-TAL-03: la conversión por unidad del mínimo vigente es exacta: día 1/30, hora 1/240, semana 7/30", async () => {
+    const pg = await baseMigrada();
+    await sembrarPeru((q, v) => pg.query(q, [...v]));
+    const vigente = async (clave: string) =>
+      (
+        await pg.query<{ valor: string }>(
+          "select (nucleo.parametro_vigente('PE', $1, current_date)).valor as valor",
+          [clave],
+        )
+      ).rows[0]?.valor;
+    expect(await vigente("laboral.sueldo_minimo.mensual")).toBe("1130");
+    expect(await vigente("laboral.sueldo_minimo.por_unidad.dia")).toBe("1/30");
+    expect(await vigente("laboral.sueldo_minimo.por_unidad.hora")).toBe("1/240");
+    expect(await vigente("laboral.sueldo_minimo.por_unidad.semana")).toBe("7/30");
+    await expect(
+      pg.query(
+        "select nucleo.parametro_vigente('PE', 'laboral.sueldo_minimo.mensual', '2024-12-31')",
+      ),
+    ).rejects.toMatchObject({ code: "CV040" });
+  });
+});

@@ -78,6 +78,9 @@ function Cuenta() {
             ]}
           />
           <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
+          <BotonALaPagina to="/avisos" intent="principal" ancho="completo">
+            {texto("talento.cuenta.ir_a_avisos")}
+          </BotonALaPagina>
         </Tarjeta>
       ) : (
         <Tarjeta>

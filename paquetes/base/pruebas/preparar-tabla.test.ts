@@ -30,17 +30,36 @@ const registradas = async () =>
   ).rows.map((f) => f.t);
 
 describe("HAB-05 (BD-01): el registro de tablas", () => {
-  it("nace con las tablas del núcleo y las de identidad (ola 5), ni una más", async () => {
+  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5), ni una más", async () => {
     assert.deepStrictEqual(await registradas(), [
+      "configuracion.derecho",
+      "configuracion.plan",
+      "configuracion.plan_del_negocio",
       "control.alta_de_negocio",
       "control.alta_permitida",
+      "control.aviso_publicado_de",
       "control.cuenta",
       "control.equipo_coddvisor",
+      "control.lectura_del_equipo",
       "control.llave_del_portero",
       "control.proveedor_cuenta",
+      "control.revision_del_equipo",
       "control.secreto_del_portero",
+      "control.segundo_paso",
+      "control.segundo_paso_dado",
       "control.sesion",
       "control.verificacion",
+      "control.verificacion_negocio",
+      "empleo.aviso",
+      "empleo.aviso_opcion",
+      "empleo.aviso_publicado",
+      "empleo.aviso_version",
+      "empleo.motivo_del_equipo",
+      "empleo.oficio",
+      "empleo.opcion_publicada",
+      "empleo.operacion",
+      "empleo.publicacion_usada",
+      "empleo.unidad_de_pago",
       "identidad.asignacion",
       "identidad.membresia",
       "identidad.permiso",
@@ -49,6 +68,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "nucleo.empresa",
       "nucleo.establecimiento",
       "nucleo.moneda",
+      "nucleo.parametro_legal",
       "nucleo.tabla_registrada",
       "nucleo.tenant",
     ]);
@@ -238,11 +258,12 @@ describe("HAB-05 (BD-18): toda tabla registrada tiene su estado", () => {
       await tablaDeCobros(db);
       const r = await db.query<{
         t: string;
+        clase: string;
         def: string | null;
         nulo: boolean;
         check: string | null;
       }>(
-        `select tr.esquema || '.' || tr.tabla as t, pg_get_expr(d.adbin, d.adrelid) as def, a.attnotnull as nulo,
+        `select tr.esquema || '.' || tr.tabla as t, tr.clase, pg_get_expr(d.adbin, d.adrelid) as def, a.attnotnull as nulo,
                 (select pg_get_constraintdef(c.oid) from pg_constraint c
                   where c.conrelid = a.attrelid and c.conname = tr.tabla || '_estado_valido') as check
          from nucleo.tabla_registrada tr
@@ -255,8 +276,13 @@ describe("HAB-05 (BD-18): toda tabla registrada tiene su estado", () => {
       for (const f of r.rows) {
         assert.strictEqual(f.def, "'activo'::text", f.t);
         assert.isTrue(f.nulo, f.t);
-        assert.include(f.check ?? "", "inactivo", f.t);
-        assert.include(f.check ?? "", "eliminado", f.t);
+        // Un libro solo se anexa: su estado es siempre activo (CLAUDE.md, regla 4).
+        if (f.clase === "libro")
+          assert.strictEqual(f.check, "CHECK ((estado = 'activo'::text))", f.t);
+        else {
+          assert.include(f.check ?? "", "inactivo", f.t);
+          assert.include(f.check ?? "", "eliminado", f.t);
+        }
       }
     });
   });
