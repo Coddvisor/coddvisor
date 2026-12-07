@@ -100,11 +100,18 @@ describe("RF-NEG-04: varios dueños y un solo principal", () => {
     ]);
     return tenant;
   }
-  const membresia = (tenant: string, cuenta: string, principal: boolean) =>
-    db.query(
+  /** Una membresía con su asignación del rol dueno en todo el negocio: el dueño principal es las dos. */
+  async function membresia(tenant: string, cuenta: string, principal: boolean): Promise<void> {
+    const id = crypto.randomUUID();
+    await db.query(
       "insert into identidad.membresia (tenant_id, id, cuenta_id, principal) values ($1, $2, $3, $4)",
-      [tenant, crypto.randomUUID(), cuenta, principal],
+      [tenant, id, cuenta, principal],
     );
+    await db.query(
+      "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, 'dueno')",
+      [tenant, crypto.randomUUID(), id],
+    );
+  }
 
   it("RF-NEG-04: la base impide un negocio con cero o con dos dueños principales", async () => {
     // Cero: un negocio sin dueño principal no llega al final de su transacción.

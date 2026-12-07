@@ -182,6 +182,16 @@ resumida. Lo decide el equipo.
 - **RF-NEG-04 también al volver a activo un negocio**, y la revisión toma un
   candado por negocio para que dos transacciones a la vez no lo dejen sin
   dueño principal.
+- **El dueño principal conserva su rol de dueño (RF-NEG-04).** Ser dueño
+  principal es tener la membresía principal activa y su asignación activa del
+  rol `dueno` en todo el negocio. `identidad.quedan_duenos` mira las dos, y la
+  asignación tiene el mismo disparador diferido que la membresía: quitarla,
+  eliminarla, desactivarla o dejarla en un solo local en un negocio activo se
+  frena con CV034 al confirmar, también si la escribe una puerta de identidad.
+- **La misma asignación no se anota dos veces (RF-NEG-05).** Un índice único
+  sobre el negocio, la membresía, el rol y el local, parcial `where estado <>
+  'eliminado'` y con `nulls not distinct`, para que dos asignaciones en todo
+  el negocio también choquen.
 
 ## Lo que no hace
 

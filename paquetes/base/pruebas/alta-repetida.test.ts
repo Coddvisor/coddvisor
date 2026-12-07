@@ -66,9 +66,14 @@ describe("RNF-SEG-01: repetir el op_id del alta no se salta al portero", () => {
       "update identidad.membresia set principal = false, situacion = 'de_baja' where tenant_id = $1 and cuenta_id = $2",
       [negocio, antigua],
     );
+    const principalNueva = crypto.randomUUID();
     await db.query(
       "insert into identidad.membresia (tenant_id, id, cuenta_id, principal) values ($1, $2, $3, true)",
-      [negocio, crypto.randomUUID(), nueva],
+      [negocio, principalNueva, nueva],
+    );
+    await db.query(
+      "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, 'dueno')",
+      [negocio, crypto.randomUUID(), principalNueva],
     );
     await db.exec("commit");
 
