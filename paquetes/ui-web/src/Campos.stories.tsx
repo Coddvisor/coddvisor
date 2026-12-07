@@ -12,6 +12,9 @@ type Historia = StoryObj<typeof CampoDeTexto>;
 
 export const ConAyuda: Historia = {};
 export const ConError: Historia = { args: { error: "Revise el RUC: tiene once números." } };
+export const ConValorYError: Historia = {
+  args: { defaultValue: "123", error: "Revise el RUC: tiene once números." },
+};
 export const UnSelector: StoryObj<typeof Selector> = {
   render: () => (
     <Selector

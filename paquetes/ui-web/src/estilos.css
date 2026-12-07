@@ -7,6 +7,19 @@
 @import "@coddvisor/tokens/tema.web.css";
 @import "@coddvisor/tokens/letras.css";
 
+/* El modo oscuro de una clase (dark:) sigue a la misma regla que los tokens:
+   el del equipo, salvo que la página fije data-theme. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & {
+      @slot;
+    }
+  }
+  [data-theme="dark"] & {
+    @slot;
+  }
+}
+
 /* Las clases de los componentes viven en las recetas y en estos archivos. */
 @source "./";
 @source "../../ui-recetas/recetas.ts";

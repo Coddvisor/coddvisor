@@ -22,8 +22,10 @@ export const boton = tv({
   base: [
     "inline-flex items-center justify-center gap-2 min-h-control-height px-6 rounded-control",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
-    "transition-[translate,scale,background-color,color,box-shadow] duration-(--duration-press) ease-ui",
-    "disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed",
+    "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
+    // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
+    "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-busy:cursor-progress",
+    "[&>svg]:size-icon [&>svg]:shrink-0",
     FOCO,
   ],
   variants: {
@@ -31,7 +33,8 @@ export const boton = tv({
       // El único botón lleno de la vista (EX-10): ámbar, con su borde tostado
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
-        "bg-primary text-primary-foreground font-strong",
+        "bg-primary text-primary-foreground",
+        "enabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--border-width-edge)*-1)_0_var(--primary-edge)]",
         "motion-safe:enabled:active:translate-y-(--border-width-edge) enabled:active:shadow-none",
         "motion-reduce:enabled:active:bg-primary-pressed",
@@ -40,7 +43,10 @@ export const boton = tv({
         "bg-secondary text-secondary-foreground",
         "motion-safe:enabled:active:translate-y-px motion-safe:enabled:active:scale-(--scale-press)",
       ],
-      enlace: "bg-transparent text-link underline underline-offset-4 px-1",
+      enlace: [
+        "bg-transparent text-link underline underline-offset-4 px-1",
+        "enabled:hover:decoration-(length:--border-width-focus)",
+      ],
     },
     ancho: {
       completo: "w-full",
@@ -59,10 +65,20 @@ export const marco = tv({
     cabeceraDentro: "mx-auto w-full max-w-(--spacing-column) px-4 py-2 flex flex-col gap-1",
     marca: [
       "inline-flex items-center gap-2 min-h-control-height self-start rounded-control",
-      "text-lead font-strong tracking-title text-foreground no-underline",
+      "text-lead font-medium tracking-title text-foreground no-underline",
       FOCO,
     ],
+    // El logo de cada modo: sigue al data-theme de la página, no solo al del equipo.
     logo: "size-control-height shrink-0",
+    logoClaro: "size-control-height shrink-0 dark:hidden",
+    logoOscuro: "size-control-height shrink-0 hidden dark:block",
+    // «Ir al contenido»: oculto hasta que llega el foco del teclado.
+    saltar: [
+      "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10",
+      "focus-visible:inline-flex focus-visible:items-center focus-visible:min-h-control-height focus-visible:px-4",
+      "focus-visible:rounded-control focus-visible:bg-card text-link underline underline-offset-4",
+      FOCO,
+    ],
     lineaPrivada: "text-note text-muted-foreground",
     contenido: "mx-auto w-full max-w-(--spacing-column) px-4 py-6 flex-1 flex flex-col gap-6",
     pie: "bg-surface border-t border-border",
@@ -77,7 +93,7 @@ export const marco = tv({
 });
 
 export const titulo = tv({
-  base: "font-sans font-strong leading-title tracking-title text-foreground text-balance",
+  base: "font-sans font-medium leading-title tracking-title text-foreground text-balance",
   variants: {
     nivel: { 1: "text-title", 2: "text-subtitle" },
   },
@@ -114,7 +130,7 @@ export const campo = tv({
       "min-h-control-height w-full rounded-control border border-input bg-card px-3",
       "font-sans text-body text-foreground",
       FOCO,
-      "aria-invalid:border-danger",
+      "focus-visible:border-ring aria-invalid:border-danger",
     ],
     ayuda: "text-note text-muted-foreground",
     error: "flex items-start gap-2 text-note text-danger",
@@ -122,7 +138,12 @@ export const campo = tv({
 });
 
 export const tarjeta = tv({
-  base: "flex flex-col gap-4 rounded-card border border-border bg-card p-6",
+  base: [
+    "flex flex-col gap-4 rounded-card border border-border bg-card p-6",
+    // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
+    // adentro: no es una sombra en reposo (EX-17).
+    "shadow-[inset_0_var(--border-width-hairline)_0_var(--card-edge-top)]",
+  ],
 });
 
 export const listaDeDatos = tv({
@@ -130,7 +151,8 @@ export const listaDeDatos = tv({
     raiz: "flex flex-col gap-3",
     fila: "flex flex-col gap-1",
     termino: "text-note text-muted-foreground",
-    valor: "text-body font-medium text-foreground",
+    // Un correo largo se parte donde haga falta, sin guion que parezca suyo.
+    valor: "text-body font-medium text-foreground wrap-anywhere",
   },
 });
 

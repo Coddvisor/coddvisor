@@ -1,8 +1,9 @@
 // El botón del catálogo. Una vista lleva un solo botón principal, el ámbar
-// (EX-10); lo demás es secundario o enlace. Ocupado, no se toca dos veces y lo
-// anuncia (aria-busy).
+// (EX-10); lo demás es secundario o enlace. Ocupado, no se toca dos veces, lo
+// anuncia (aria-busy) y muestra su ícono de espera sin apagarse (EX-20).
 import { boton, type PropsDeBoton } from "@coddvisor/ui-recetas";
 import type { ComponentProps, ReactNode } from "react";
+import { IconoEspera } from "./Iconos.tsx";
 
 export interface PropsDelBoton
   extends Omit<ComponentProps<"button">, "className" | "style">,
@@ -30,7 +31,7 @@ export function Boton({
       aria-busy={cargando || undefined}
       className={boton({ intent, ancho })}
     >
-      {icono}
+      {cargando ? <IconoEspera /> : icono}
       {children}
     </button>
   );

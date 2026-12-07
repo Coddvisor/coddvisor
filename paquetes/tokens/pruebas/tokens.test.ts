@@ -82,4 +82,19 @@ describe("tokens: la marca, en tres niveles", () => {
       }
     }
   });
+
+  it("RF-TAL-19: las letras van en dos pesos, 400 y 500 (design-taste-frontend)", () => {
+    const pesos = Object.entries(tokens.weight as Record<string, unknown>)
+      .filter(([nombre]) => !nombre.startsWith("$"))
+      .map(([, t]) => (t as { $value: number }).$value);
+    assert.isNotEmpty(pesos);
+    for (const peso of pesos) assert.include([400, 500], peso);
+  });
+
+  it("RF-TAL-19: la tarjeta lleva su luz de arriba en oscuro, distinta de su fondo", () => {
+    assert.notStrictEqual(
+      colorDelPapel(tokens, "card-edge-top", "oscuro"),
+      colorDelPapel(tokens, "card", "oscuro"),
+    );
+  });
 });

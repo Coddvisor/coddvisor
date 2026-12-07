@@ -4,14 +4,16 @@
 // aplicaciones/talento.
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
+import * as catalogo from "../src/index.ts";
 import {
   AvisoDeError,
   Boton,
-  BotonDeGoogle,
   CampoDeTexto,
+  IconoEntrar,
   ListaDeDatos,
   Marco,
   Selector,
+  Tarjeta,
   Titulo,
 } from "../src/index.ts";
 
@@ -23,6 +25,7 @@ describe("ui-web: los componentes del catálogo", () => {
       <Marco
         nombre="Coddvisor Talento"
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+        textoSaltar="Ir al contenido"
         hrefInicio="/"
         enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "https://libro.example/" }]}
       >
@@ -69,7 +72,11 @@ describe("ui-web: los componentes del catálogo", () => {
   });
 
   it("RF-TAL-19: un botón ocupado no se toca dos veces y lo dice", () => {
-    const h = html(<BotonDeGoogle cargando>Entrar con Google</BotonDeGoogle>);
+    const h = html(
+      <Boton intent="principal" ancho="completo" icono={<IconoEntrar />} cargando>
+        Entrar con Google
+      </Boton>,
+    );
     assert.match(h, /<button[^>]*type="button"/);
     assert.match(h, /aria-busy="true"/);
     assert.match(h, /disabled=""/);
@@ -81,5 +88,67 @@ describe("ui-web: los componentes del catálogo", () => {
   it("RF-TAL-19: la lista de datos es una lista de definiciones", () => {
     const h = html(<ListaDeDatos datos={[{ etiqueta: "RUC", valor: "20123456789" }]} />);
     assert.match(h, /<dl[^>]*>.*<dt[^>]*>RUC<\/dt>.*<dd[^>]*>20123456789<\/dd>/s);
+  });
+
+  it("RF-TAL-19: ocupado, el botón muestra su ícono de espera en lugar del suyo y no se apaga", () => {
+    const quieto = html(<Boton icono={<IconoEntrar />}>Entrar</Boton>);
+    const ocupado = html(
+      <Boton icono={<IconoEntrar />} cargando>
+        Entrar
+      </Boton>,
+    );
+    assert.include(quieto, 'data-icono="entrar"');
+    assert.notInclude(ocupado, 'data-icono="entrar"');
+    assert.include(ocupado, 'data-icono="espera"');
+    assert.include(ocupado, "disabled:not-aria-busy:opacity");
+  });
+
+  it("RF-TAL-19: Entrar con Google es el botón del catálogo, no un componente aparte", () => {
+    assert.notProperty(catalogo, "BotonDeGoogle");
+  });
+
+  it("RF-TAL-19: el logo de cada modo sigue al data-theme de la página", () => {
+    const h = html(
+      <Marco
+        nombre="Coddvisor Talento"
+        lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+        textoSaltar="Ir al contenido"
+        logo="/claro.svg"
+        logoOscuro="/oscuro.svg"
+        hrefInicio="/"
+        enlacesDelPie={[]}
+      >
+        <Titulo>Inicio</Titulo>
+      </Marco>,
+    );
+    assert.notInclude(h, "prefers-color-scheme");
+    assert.match(h, /<img[^>]*src="\/claro.svg"[^>]*class="[^"]*dark:hidden/);
+    assert.match(h, /<img[^>]*src="\/oscuro.svg"[^>]*class="[^"]*hidden dark:block/);
+  });
+
+  it("RF-TAL-19: el marco empieza con un enlace para ir al contenido", () => {
+    const h = html(
+      <Marco
+        nombre="Coddvisor Talento"
+        lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+        textoSaltar="Ir al contenido"
+        hrefInicio="/"
+        enlacesDelPie={[]}
+      >
+        <Titulo>Inicio</Titulo>
+      </Marco>,
+    );
+    assert.match(h, /^<div[^>]*><a href="#contenido"[^>]*>Ir al contenido<\/a>/);
+  });
+
+  it("RF-TAL-19: la tarjeta con título se anuncia con el mismo título que se ve", () => {
+    const h = html(
+      <Tarjeta titulo="Su negocio">
+        <p>Bodega</p>
+      </Tarjeta>,
+    );
+    const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Su negocio<\/h2>/.exec(h)?.[1];
+    assert.isString(id);
+    assert.match(h, new RegExp(`<section[^>]*aria-labelledby="${id}"`));
   });
 });

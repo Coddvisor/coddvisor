@@ -15,6 +15,8 @@ export interface PropsDelMarco {
   readonly nombre: string;
   /** La línea fija bajo el nombre. */
   readonly lineaPrivada: string;
+  /** El texto del enlace que salta al contenido, para quien usa el teclado. */
+  readonly textoSaltar: string;
   /** El logo, decorativo: el nombre ya lo dice. */
   readonly logo?: string | undefined;
   /** El logo para el modo oscuro, si es otro archivo. */
@@ -27,6 +29,7 @@ export interface PropsDelMarco {
 export function Marco({
   nombre,
   lineaPrivada,
+  textoSaltar,
   logo,
   logoOscuro,
   hrefInicio,
@@ -36,23 +39,26 @@ export function Marco({
   const s = marco();
   return (
     <div className={s.raiz()}>
+      <a href="#contenido" className={s.saltar()}>
+        {textoSaltar}
+      </a>
       <header className={s.cabecera()}>
         <div className={s.cabeceraDentro()}>
           <a href={hrefInicio} className={s.marca()}>
-            {logo ? (
-              <picture>
-                {logoOscuro ? (
-                  <source srcSet={logoOscuro} media="(prefers-color-scheme: dark)" />
-                ) : null}
-                <img src={logo} alt="" className={s.logo()} />
-              </picture>
+            {logo && logoOscuro ? (
+              <>
+                <img src={logo} alt="" className={s.logoClaro()} />
+                <img src={logoOscuro} alt="" className={s.logoOscuro()} />
+              </>
+            ) : logo ? (
+              <img src={logo} alt="" className={s.logo()} />
             ) : null}
             {nombre}
           </a>
           <p className={s.lineaPrivada()}>{lineaPrivada}</p>
         </div>
       </header>
-      <main id="contenido" className={s.contenido()}>
+      <main id="contenido" tabIndex={-1} className={s.contenido()}>
         {children}
       </main>
       <footer className={s.pie()}>

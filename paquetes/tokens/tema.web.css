@@ -44,6 +44,7 @@
   --foreground: var(--marca-cobalto);
   --muted-foreground: var(--marca-texto-2);
   --subtle-foreground: var(--marca-texto-3);
+  --card-edge-top: var(--marca-blanco);
   --border: var(--marca-borde);
   --border-strong: var(--marca-borde-fuerte);
   --input: var(--marca-texto-3);
@@ -86,6 +87,7 @@
     --foreground: var(--marca-oscuro-tinta);
     --muted-foreground: var(--marca-oscuro-texto-2);
     --subtle-foreground: var(--marca-oscuro-texto-3);
+    --card-edge-top: var(--marca-oscuro-borde-fuerte);
     --border: var(--marca-oscuro-borde);
     --border-strong: var(--marca-oscuro-borde-fuerte);
     --input: var(--marca-oscuro-texto-3);
@@ -117,6 +119,7 @@
   --foreground: var(--marca-oscuro-tinta);
   --muted-foreground: var(--marca-oscuro-texto-2);
   --subtle-foreground: var(--marca-oscuro-texto-3);
+  --card-edge-top: var(--marca-oscuro-borde-fuerte);
   --border: var(--marca-oscuro-borde);
   --border-strong: var(--marca-oscuro-borde-fuerte);
   --input: var(--marca-oscuro-texto-3);
@@ -151,7 +154,6 @@
   --text-title: 1.625rem;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
-  --font-weight-strong: 700;
   --leading-body: 1.5;
   --leading-title: 1.2;
   --tracking-title: -0.02em;
@@ -181,6 +183,7 @@
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-subtle-foreground: var(--subtle-foreground);
+  --color-card-edge-top: var(--card-edge-top);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-input: var(--input);

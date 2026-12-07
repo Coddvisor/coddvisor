@@ -1,19 +1,23 @@
 // Las piezas que ordenan una pantalla: la tarjeta (una tarjeta, un tema; EX-21),
 // la lista de datos, la pila y el formulario. Una pantalla no escribe clases:
 // elige estas piezas.
-import { listaDeDatos, type PropsDePila, pila, tarjeta } from "@coddvisor/ui-recetas";
-import type { ComponentProps, ReactNode } from "react";
+import { listaDeDatos, type PropsDePila, pila, tarjeta, titulo } from "@coddvisor/ui-recetas";
+import { type ComponentProps, type ReactNode, useId } from "react";
 
 export function Tarjeta({
-  etiqueta,
+  titulo: tituloVisible,
   children,
 }: {
-  /** El nombre de la región, si la tarjeta es una sección con título. */
-  readonly etiqueta?: string;
+  /** El título de la tarjeta: se ve y nombra la región, el mismo para todos. */
+  readonly titulo?: ReactNode;
   readonly children: ReactNode;
 }) {
-  return etiqueta ? (
-    <section aria-label={etiqueta} className={tarjeta()}>
+  const id = useId();
+  return tituloVisible ? (
+    <section aria-labelledby={id} className={tarjeta()}>
+      <h2 id={id} className={titulo({ nivel: 2 })}>
+        {tituloVisible}
+      </h2>
       {children}
     </section>
   ) : (

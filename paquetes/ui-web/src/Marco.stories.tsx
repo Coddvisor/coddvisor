@@ -11,6 +11,7 @@ const meta: Meta<typeof Marco> = {
   args: {
     nombre: "Coddvisor Talento",
     lineaPrivada: "Servicio privado de Coddvisor. No es del Estado.",
+    textoSaltar: "Ir al contenido",
     hrefInicio: "#",
     enlacesDelPie: [{ texto: "Libro de reclamaciones", href: "#" }],
   },
@@ -25,9 +26,13 @@ export const ConContenido: StoryObj<typeof Marco> = {
         <Titulo>Su cuenta</Titulo>
         <Parrafo tono="suave">Texto de muestra.</Parrafo>
         <AvisoDeError>Google no respondió. Inténtelo otra vez en un momento.</AvisoDeError>
-        <Tarjeta etiqueta="Su negocio">
-          <Titulo nivel={2}>Bodega de muestra</Titulo>
-          <ListaDeDatos datos={[{ etiqueta: "RUC", valor: "20123456789" }]} />
+        <Tarjeta titulo="Su negocio">
+          <ListaDeDatos
+            datos={[
+              { etiqueta: "Razón social", valor: "Bodega de muestra" },
+              { etiqueta: "RUC", valor: "20123456789" },
+            ]}
+          />
         </Tarjeta>
       </>
     ),
