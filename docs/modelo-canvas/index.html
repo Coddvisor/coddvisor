@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modelo Canvas de Coddvisor</title>
+<meta name="claude:search" content="El Modelo Canvas de Coddvisor, un sistema de gestión para pequeños negocios del Perú: el plan de negocio en una hoja, con sus nueve bloques numerados en el orden en que se leen. Cada nota dice si es certeza, supuesto o algo que falta saber, se filtra por tipo, se copia en texto y se imprime en una hoja. Una segunda vista trae los números detrás: ingresos, segmento, socios, costos, un simulador y lo que no cuadra. Parecido a un Business Model Canvas con post-its de colores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE trabajo: un documento de equipo antes de hablar con inversionistas, sobrio y verificable
+   IDEA el Canvas pegado en la pared, con post-its de dos colores y huecos punteados
+   PICTURE el lienzo de nueve bloques, cada nota de su color, con la cuenta de notas en la franja de arriba
+   COLOUR blanco y cobalto de la marca; celeste para lo que sabemos, ámbar para lo que suponemos, rojo solo para lo que choca
+   TYPE Space Grotesk, la letra de la marca, con cifras tabulares
+   LAYOUT franja cobalto con título, cifras y cuenta; el lienzo a lo ancho en 10 columnas; secciones a lo ancho; una columna en el celular */
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#080F2E);--ink:light-dark(#0B1841,#EEF2FF);--i2:light-dark(#3A476B,#A9B4D6);--i3:light-dark(#5B6785,#8794BC);
+--ln:light-dark(#D9DFEC,#1C2A66);--ln2:light-dark(#A7B0C6,#2C3C80);--ctl:light-dark(#798096,#8890AA);
+--sf:light-dark(#F2F5FA,#0B1841);--cd:light-dark(#FFFFFF,#0E1D4F);--cob:#0B1841;--amb:#FF8F1F;
+--ambt:light-dark(#B05008,#FF8F1F);--lk:light-dark(#1554E0,#2CB7F5);
+--c1:light-dark(#0A86C7,#1C9FDB);--c2:light-dark(#E87A12,#D9760C);--c3:light-dark(#3B3FB8,#7C7FF0);
+--ks:light-dark(#DDF1FC,#0F3352);--ku:light-dark(#FFE9CF,#3A2810);
+--er:light-dark(#C4203F,#FF9CAE);--erb:light-dark(#FDE8EC,#3A1220);--ok:light-dark(#0B6B41,#6FD3A5);--okb:light-dark(#DDF3E8,#0E2A22);
+--wn:light-dark(#5C4300,#FFE08A);--wnb:light-dark(#FFF1C2,#2A2410)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:lining-nums}
+a{color:var(--lk)}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,48px);font-weight:700}
+h2{font-size:clamp(24px,3vw,30px);font-weight:700;max-width:30ch}
+h3{font-size:19px;font-weight:600;margin-top:36px}
+p{margin:10px 0;max-width:72ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.top{background:var(--cob);color:#EEF2FF;border-bottom:1px solid #1C2A66}
+.top a{color:#2CB7F5}
+.logo{width:170px;height:auto;color:#EEF2FF;display:block;margin-bottom:22px}
+.toprow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.lead{color:#A9B4D6;font-size:15px;margin-top:12px}
+.concl{font-size:19px;line-height:1.45;margin-top:16px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#1C2A66;border:1px solid #1C2A66;border-radius:10px;overflow:hidden}
+.fg{background:var(--cob);padding:14px 16px}
+.fg b{display:block;font-size:clamp(26px,3.4vw,36px);line-height:1.05;font-weight:700;white-space:nowrap}
+.fg span{display:block;color:#A9B4D6;font-size:14px;margin-top:4px}
+.tally{margin-top:22px}
+.tally p{font-size:14px;color:#A9B4D6;margin:0 0 8px}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dots i{width:14px;height:14px;border-radius:3px;display:block;position:relative}
+.dots i.s{background:#2CB7F5}.dots i.u{background:#FF8F1F}.dots i.l{border:1.5px dashed #A9B4D6}
+.dots i.x::after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:#FF5C7A;box-shadow:0 0 0 1.5px var(--cob)}
+.gap{width:10px}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);border-bottom:1px solid var(--ln);background:var(--bg);scrollbar-width:none}
+nav.scroll a{flex:none;text-decoration:none;color:var(--i2);font-size:15px;padding:10px 12px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--sf);color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px;align-items:center}
+.chip{font:inherit;font-size:15px;border:1px solid var(--ctl);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--lk);outline-offset:2px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block;flex:none}
+.sw.s{background:var(--ks);box-shadow:inset 0 0 0 1.5px var(--c1)}.sw.u{background:var(--ku);box-shadow:inset 0 0 0 1.5px var(--c2)}.sw.l{border:1.5px dashed var(--ctl)}.sw.x{background:var(--er);border-radius:50%}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;background:var(--sf);padding:10px;border-radius:14px;border:1px solid var(--ln)}
+.blk{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.blk header h3{margin:0;font-size:17px}
+.blk header p{margin:2px 0 0;font-size:14px;color:var(--i3)}
+.meter{display:flex;gap:2px;height:6px;margin-top:8px}
+.meter span{border-radius:2px}
+.meter .s{background:var(--c1)}.meter .u{background:var(--c2)}.meter .l{background:repeating-linear-gradient(45deg,var(--ln2) 0 2px,transparent 2px 4px)}
+.cnt{font-size:13px;color:var(--i3);margin-top:4px}
+.blk .go{font-size:14px;margin-top:auto;padding-top:4px}
+.notes{display:grid;gap:8px}
+#b-cos .notes,#b-ing .notes{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.pk{font:inherit;text-align:start;color:var(--ink);border:0;border-radius:4px 4px 4px 14px;padding:10px 11px 8px;cursor:pointer;display:block;width:100%;transition:opacity .2s;position:relative}
+.pk-s{background:var(--ks)}.pk-u{background:var(--ku)}.pk-l{background:transparent;border:1.5px dashed var(--ctl)}
+.pk:nth-child(3n+1){transform:rotate(-.4deg)}.pk:nth-child(3n+2){transform:rotate(.35deg)}
+.pk-h{display:block;font-size:14px;line-height:1.4}
+.pk-d{display:none;font-size:13px;line-height:1.45;color:var(--i2);margin-top:6px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);padding-top:6px}
+.pk[aria-expanded=true] .pk-d{display:block}
+.pk-f{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--i2);margin-top:6px;font-weight:500}
+.xb{color:var(--er);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.xb::before{content:"!";display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--er);color:var(--bg);font-size:11px;font-weight:700}
+.board[data-f=s] .pk:not([data-t=s]),.board[data-f=u] .pk:not([data-t=u]),.board[data-f=l] .pk:not([data-t=l]),.board[data-f=x] .pk:not([data-x="1"]){opacity:.16}
+#b-soc{grid-column:1/3;grid-row:1/3}#b-act{grid-column:3/5;grid-row:1}#b-rec{grid-column:3/5;grid-row:2}#b-val{grid-column:5/7;grid-row:1/3}
+#b-rel{grid-column:7/9;grid-row:1}#b-can{grid-column:7/9;grid-row:2}#b-seg{grid-column:9/11;grid-row:1/3}#b-cos{grid-column:1/6;grid-row:3}#b-ing{grid-column:6/11;grid-row:3}
+@media(max-width:1060px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.board .blk{grid-column:auto!important;grid-row:auto!important}#b-seg{order:1}#b-val{order:2}#b-can{order:3}#b-rel{order:4}#b-ing{order:5;grid-column:1/-1!important}#b-rec{order:6}#b-act{order:7}#b-soc{order:8;grid-column:1/-1!important}#b-cos{order:9;grid-column:1/-1!important}}
+@media(max-width:620px){.board{grid-template-columns:minmax(0,1fr)}.toprow{grid-template-columns:minmax(0,1fr)}}
+section.band{border-top:1px solid var(--ln)}
+.kick{font-size:15px;color:var(--i2);margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--ln);border-radius:12px;padding:clamp(14px,2vw,22px);background:var(--bg)}
+.find{font-size:17px;font-weight:500;border-left:3px solid var(--ink);padding-left:12px;margin:14px 0}
+.row{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln)}
+.row:last-child{border-bottom:0}
+.row .lb{font-size:14px;line-height:1.3}
+.row .lb small{display:block;color:var(--i3);font-size:13px}
+.row .v{font-size:14px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.trk{position:relative;display:grid;gap:3px}
+.bar{height:12px;border-radius:0 4px 4px 0;min-width:2px}
+.bar.c1{background:var(--c1)}.bar.c2{background:var(--c2)}.bar.c3{background:var(--c3)}.bar.ink{background:var(--ink)}.bar.soft{background:color-mix(in srgb,var(--c2) 35%,transparent)}
+.stk{display:flex;gap:2px;height:16px}
+.stk span{height:100%}
+.stk span:last-child{border-radius:0 4px 4px 0}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--i2);margin:6px 0 10px}
+.leg span{display:inline-flex;gap:6px;align-items:center}
+.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ctlrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+label{font-size:15px;display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+label output{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--amb);height:32px;margin:2px 0}
+input[type=number]{font:inherit;font-size:16px;width:7.5em;padding:8px 10px;border:1px solid var(--ctl);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-size:15px;padding:0;margin-bottom:6px}
+.sim{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(min-width:900px){.sim .res{position:sticky;top:76px}}
+@media(max-width:820px){.sim{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(38px,6vw,56px);font-weight:700;line-height:1;margin:4px 0 2px;letter-spacing:-.02em;white-space:nowrap}
+.big+small{display:block;color:var(--i2);font-size:15px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin:16px 0}
+.kv div{border-top:1px solid var(--ln);padding-top:6px}
+.kv dt{font-size:13px;color:var(--i3)}.kv dd{margin:0;font-size:18px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{font-size:13px;font-weight:600;white-space:nowrap}
+.st.ok{color:var(--ok)}.st.no{color:var(--er)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.tag.s{background:var(--ks)}.tag.u{background:var(--ku)}.tag.l{border:1.5px dashed var(--ctl)}
+.v-n{background:var(--ink);color:var(--bg)}.v-c{background:var(--ks);color:var(--ink)}.v-d{background:var(--sf);color:var(--i2);box-shadow:inset 0 0 0 1px var(--ln2)}.v-x{background:var(--erb);color:var(--er)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th,td{text-align:left;vertical-align:top;padding:10px 10px 10px 0;border-bottom:1px solid var(--ln)}
+thead th{font-size:13px;color:var(--i3);font-weight:600;border-bottom:1px solid var(--ln2)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+@media(max-width:900px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--ln);border-radius:12px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.card.first{border:2px solid var(--ink)}
+.card h3{margin:0;font-size:18px}
+.card .pri{font-size:13px;font-weight:600;color:var(--ambt)}
+.card dl{margin:4px 0 0;display:grid;gap:6px}
+.card dt{font-size:13px;color:var(--i3)}.card dd{margin:0;font-size:15px}
+.dec{border:1px solid var(--ln2);border-radius:12px;padding:16px 18px;margin-top:20px;display:grid;gap:8px;background:var(--sf)}
+.dec p{margin:0}
+.dec b{display:inline-block;min-width:8.5em}
+.tl{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);border-top:1px solid var(--ln);margin-top:14px}
+.tl>div{padding:12px 12px 12px 0;border-bottom:1px solid var(--ln)}
+.tl .d{font-weight:700;font-size:17px;line-height:1.25}
+.tl .d small{display:block;font-weight:400;font-size:13px;color:var(--i3)}
+.tl ul{margin:0;padding-left:18px}
+.tl li{margin:2px 0}
+@media(max-width:560px){.tl{grid-template-columns:minmax(0,1fr)}.tl .d{border-bottom:0;padding-bottom:0}}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+@media(max-width:820px){.why{grid-template-columns:minmax(0,1fr)}}
+.claim{font-size:clamp(19px,2.2vw,22px);line-height:1.4;font-weight:500;max-width:56ch;margin:12px 0}
+.claim mark{background:none;color:inherit;border-bottom:3px solid var(--c1);padding-bottom:1px}
+.claim mark.u{border-bottom-color:var(--c2)}
+ol.qs{padding-left:20px;margin:6px 0}
+ol.qs li{margin:4px 0}
+.ch{display:grid;gap:12px;margin-top:14px}
+.chi{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:12px;border-top:1px solid var(--ln);padding-top:12px}
+.chi .k{font-size:22px;font-weight:700;color:var(--er)}
+.chi h4{margin:0 0 4px;font-size:13px;color:var(--i3);font-weight:600}
+.chi p{margin:0;font-size:15px}
+@media(max-width:760px){.chi{grid-template-columns:2.2em minmax(0,1fr)}.chi>div:nth-child(n+3){grid-column:2}}
+footer{font-size:14px;color:var(--i2)}
+footer ul{padding-left:18px;columns:2 320px;column-gap:32px}
+footer li{margin:3px 0;break-inside:avoid}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--i3);flex:none;max-width:45%}.stack td.n{text-align:right}.row{grid-template-columns:minmax(80px,110px) minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:reduce){.pk{transition:none}}
+.top.band{padding-block:clamp(22px,3vw,40px)}
+.top .logo{width:140px;margin-bottom:16px;--gato:#FF8F1F}
+.frase{font-size:clamp(18px,2vw,21px);line-height:1.42;font-weight:500;margin:12px 0 0;max-width:66ch}
+.estado{font-size:15px;color:#A9B4D6;margin:12px 0 0;max-width:none}
+.estado b{color:#EEF2FF;font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px max(5vw,16px);border-bottom:1px solid var(--ln);background:var(--bg)}
+.tab{font:inherit;font-size:16px;font-weight:600;border:0;background:none;color:var(--i2);padding:10px 14px;border-radius:8px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.tab[aria-current=page]{background:var(--ink);color:var(--bg)}
+.tab:hover{color:var(--ink)}.tab[aria-current=page]:hover{color:var(--bg)}
+.tabs .sp{flex:1}
+.btn{font:inherit;font-size:15px;border:1px solid var(--ctl);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+.btn:hover{background:var(--sf)}
+.copia{font-size:14px;color:var(--i2)}
+.ctlc{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin:0 0 14px}
+.ctlc .filters{margin:0}
+.blk header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center}
+.blk header p{grid-column:2}
+.nb{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700}
+.cierre{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 32px;margin-top:14px;font-size:15px}
+.cierre p{margin:0}
+@media(max-width:760px){.cierre{grid-template-columns:minmax(0,1fr)}}
+.orden{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:0}
+.orden li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--ln)}
+.orden li .nb{width:24px;height:24px;font-size:13px}
+.ley{display:grid;gap:10px;margin:14px 0}
+.ley p{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;margin:0;align-items:baseline}
+.ley .sw{width:18px;height:18px}
+textarea.txt{width:100%;min-height:220px;font:14px/1.5 "Space Grotesk",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ctl);border-radius:8px;padding:10px;margin-top:10px}
+@media print{
+ @page{size:A4 landscape;margin:7mm}
+ :root{color-scheme:light}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{font-size:9px;background:#fff}
+ .tabs,.ctlc,#como,#preguntas,#vista-numeros,footer,.go,.pk-d,.cierre p+p,textarea.txt{display:none!important}
+ .band{padding:0!important}
+ .top{background:#fff!important;color:#0B1841!important;border:0;padding:0 0 3mm!important}
+ .top .logo{color:#0B1841!important;width:96px;margin:0 0 3px;--gato:#0B1841}
+ .top h1{font-size:19px}.frase{font-size:11px;margin-top:3px}.estado{font-size:9.5px;color:#3A476B!important;margin-top:3px}.estado b{color:#0B1841!important}
+ .board{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:4px;padding:4px;border-radius:6px}
+ .board .blk{padding:5px;gap:4px;border-radius:5px;break-inside:avoid}
+ #b-soc{grid-column:1/3!important;grid-row:1/3!important}#b-act{grid-column:3/5!important;grid-row:1!important}#b-rec{grid-column:3/5!important;grid-row:2!important}#b-val{grid-column:5/7!important;grid-row:1/3!important}#b-rel{grid-column:7/9!important;grid-row:1!important}#b-can{grid-column:7/9!important;grid-row:2!important}#b-seg{grid-column:9/11!important;grid-row:1/3!important}#b-cos{grid-column:1/6!important;grid-row:3!important}#b-ing{grid-column:6/11!important;grid-row:3!important}
+ .blk header h3{font-size:10.5px}.blk header p{font-size:8.5px}.nb{width:16px;height:16px;font-size:9px}
+ .notes{gap:3px}#b-cos .notes,#b-ing .notes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pk{padding:3px 5px;transform:none!important;border-radius:2px 2px 2px 7px}
+ .pk-h{font-size:8.5px;line-height:1.3;display:inline}
+ .pk-f{display:inline;font-size:7.5px;margin:0 0 0 3px;color:#5B6785}
+ .cierre{margin-top:4px;font-size:9px;display:block}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="top band">
+<div class="in">
+<svg class="logo" viewBox="0 0 444.95 67" role="img" aria-label="Coddvisor"><g transform="translate(-11.93 -6.54) scale(1.27)"><path fill="var(--gato)" fill-rule="evenodd" stroke="var(--gato)" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g><g transform="translate(72.34 0)"><g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M30.91 32.3A16 16 0 1 0 30.91 55.7"/><circle cx="60.91" cy="44" r="16"/><circle cx="107.91" cy="44" r="16"/><path fill="currentColor" stroke="none" d="M126.71 3.2Q127.91 3.2 127.91 4.4V60A4.0 4.0 0 0 1 119.91 60V10.51Q119.91 9.51 120.81 8.81Z"/><circle cx="159.91" cy="44" r="16"/><path fill="currentColor" stroke="none" d="M178.71 3.2Q179.91 3.2 179.91 4.4V60A4.0 4.0 0 0 1 171.91 60V10.51Q171.91 9.51 172.81 8.81Z"/><path d="M192.91 28L207.91 60L222.91 28"/><path d="M240.41 28V60"/><circle fill="#FF8F1F" stroke="none" cx="240.41" cy="11" r="5.2"/><path d="M278.62 32.24A11 8 0 1 0 268.91 44A11 8 0 1 1 259.2 55.76"/><circle cx="310.91" cy="44" r="16"/><path d="M343.91 28V60"/><path d="M343.91 41A13 13 0 0 1 365.61 31.34"/></g></g></svg>
+<h1>Modelo Canvas de Coddvisor</h1>
+<p class="frase">Desde abril de 2027 o después (la fecha está por recalcular), Coddvisor le dará a la tienda de ropa y calzado con RUC un solo sistema para vender, cobrar, emitir su boleta y llevar su stock por talla y color, aunque se caiga el internet. Gratis para empezar; desde S/ 69 al mes cuando el negocio crece.</p>
+<p class="estado">Al <span id="hoy">7 de diciembre de 2026</span>: hoy pagan <b>0 negocios de fuera</b>. La meta es tener <b>10 pilotos pagados al 31-mar-2027</b>, dentro de <b id="dias">114 días</b>. <span id="tallyTx"></span></p>
+</div>
+</header>
+
+<div class="tabs" role="navigation" aria-label="Vistas">
+<a class="tab" href="#canvas" data-v="canvas">El Canvas en una hoja</a>
+<a class="tab" href="#numeros" data-v="numeros">Los números detrás</a>
+</div>
+
+<div id="vista-canvas">
+<section class="band" id="lienzo" style="border-top:0">
+<div class="in">
+<div class="ctlc">
+<div class="filters" role="group" aria-label="Mostrar notas">
+<button class="chip" data-f="todo" aria-pressed="true">Todo</button>
+<button class="chip" data-f="s" aria-pressed="false"><span class="sw s"></span>Sabemos</button>
+<button class="chip" data-f="u" aria-pressed="false"><span class="sw u"></span>Suponemos</button>
+<button class="chip" data-f="l" aria-pressed="false"><span class="sw l"></span>Falta saber</button>
+</div>
+<div><button class="btn" id="copiar" type="button">Copiar el Canvas en texto</button> <span class="copia" id="copiaTx" aria-live="polite"></span></div>
+</div>
+<textarea class="txt" id="txt" hidden readonly aria-label="El Canvas en texto"></textarea>
+<div class="board" id="board" data-f="todo"></div>
+<div class="cierre">
+<p id="cierraTx"><b>¿Cierra el modelo?</b></p>
+<p>Toque una nota para ver de dónde sale o cómo se comprueba. <a href="#choques"><span class="nCh">Diez</span> cosas no cuadran</a> entre lo que decimos y los números.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="como">
+<div class="in">
+<h2>Cómo se lee este Canvas</h2>
+<div class="two">
+<div>
+<p>Un Canvas es el plan de negocio en una hoja. Sus nueve bloques responden juntos una pregunta: cómo gana dinero la empresa. Se leen en el orden de sus números.</p>
+<ol class="orden">
+<li><span class="nb">1</span><span><b>Segmentos de clientes.</b> Para quién es.</span></li>
+<li><span class="nb">2</span><span><b>Propuesta de valor.</b> Qué le resolvemos y por qué nos elegiría.</span></li>
+<li><span class="nb">3</span><span><b>Canales.</b> Cómo nos encuentra y nos compra.</span></li>
+<li><span class="nb">4</span><span><b>Relación con clientes.</b> Cómo lo atendemos.</span></li>
+<li><span class="nb">5</span><span><b>Fuentes de ingresos.</b> Cuánto paga y por qué.</span></li>
+<li><span class="nb">6</span><span><b>Recursos clave.</b> Con qué contamos para cumplir.</span></li>
+<li><span class="nb">7</span><span><b>Actividades clave.</b> Qué tenemos que hacer bien.</span></li>
+<li><span class="nb">8</span><span><b>Socios clave.</b> Quién nos ayuda.</span></li>
+<li><span class="nb">9</span><span><b>Estructura de costos.</b> Cuánto cuesta todo lo anterior.</span></li>
+</ol>
+</div>
+<div>
+<p class="find">La mitad derecha es el cliente y el dinero que entra. La izquierda es lo que hace falta para atenderlo y el dinero que sale. El modelo cierra cuando lo que entra (5) cubre lo que sale (9).</p>
+<p>Los bloques tienen que coincidir: el canal llega a ese segmento, el precio es el que ese segmento puede pagar y los costos son los de esas actividades. Una nota que no conversa con las de los otros bloques sobra, o falta otra.</p>
+<div class="ley">
+<p><span class="sw s"></span><span><b>Sabemos.</b> Lo respalda un documento, una norma o un dato con fecha.</span></p>
+<p><span class="sw u"></span><span><b>Suponemos.</b> Es nuestra apuesta: los pilotos la confirman o la tumban.</span></p>
+<p><span class="sw l"></span><span><b>Falta saber.</b> Un hueco que todavía ninguna cifra llena.</span></p>
+</div>
+<p>Un Canvas lleno de supuestos que parecen certezas es más peligroso que uno vacío. Por eso cada nota dice qué es.</p>
+<p><b>Dos palabras de este Canvas.</b> Una <b>ola</b> es una etapa de construcción del producto. Un <b>PSE</b> es una empresa autorizada por SUNAT que firma y envía los comprobantes de otros.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="preguntas">
+<div class="in">
+<h2>Lo que preguntó el equipo, y dónde lo responde el Canvas</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Pregunta</th><th>Respuesta corta</th><th>Bloque</th></tr></thead><tbody id="tPreg"></tbody></table></div>
+</div>
+</section>
+</div>
+
+<div id="vista-numeros" hidden>
+<section class="band" id="numeros" style="border-top:0;padding-bottom:0">
+<div class="in">
+<h2>Los números detrás del Canvas</h2>
+<p>Cada bloque a fondo: las opciones que se compararon, los cálculos, los socios y lo que no cuadra. Las cifras marcadas como supuesto se pueden mover para ver qué pasa.</p>
+</div>
+</section>
+<nav class="scroll" aria-label="Secciones">
+<a href="#ingresos">Ingresos</a><a href="#segmento">Segmento</a><a href="#propuesta">Propuesta de valor</a><a href="#socios">Socios</a><a href="#costos">Costos</a><a href="#choques">Lo que no cuadra</a><a href="#validar">Qué probar</a><a href="#canvas">Volver al Canvas</a>
+</nav>
+
+<section class="band" id="ingresos">
+<div class="in">
+<h2>Ingresos: la suscripción es la única fuente con precio, y nadie la paga todavía</h2>
+<p>Hoy Coddvisor no cobra nada, y la empresa recién se constituye. El plan Gratis no es un sistema gratis: es la puerta del negocio chico, con límites que lo llevan a pagar cuando crece (vende más de S/ 10 mil al mes, abre otra sede, suma una tercera persona o pasa de 90 comprobantes). Ante un inversionista la frase honesta es «gratis para empezar, se paga al crecer», no «el sistema es gratis».</p>
+
+<h3>El comprobante decide si cada plan gana o pierde</h3>
+<p>El costo que más pesa por negocio no son los servidores: es firmar y enviar cada comprobante a SUNAT. Depende del camino, y el precio de Lucode llega el 20 de diciembre. Este supuesto mueve todos los cálculos de esta página.</p>
+<div class="ctlrow" role="group" aria-label="Camino del comprobante" id="rutas"></div>
+<div id="otra" hidden style="display:flex;gap:14px;flex-wrap:wrap;align-items:end">
+<label style="display:grid;margin:0">Cuota fija por negocio al mes (S/)<input type="number" id="oFix" min="0" step="1" value="0"></label>
+<label style="display:grid;margin:0">Por documento (S/)<input type="number" id="oPer" min="0" step="0.005" value="0.03"></label>
+</div>
+<div class="two" style="margin-top:12px">
+<div class="panel">
+<label for="uso">Parte de la cuota que usa cada negocio <output id="usoO"></output></label>
+<input type="range" id="uso" min="5" max="100" step="5" value="100">
+<div class="leg"><span><i style="background:var(--c1)"></i>Lo que paga el negocio, sin IGV</span><span><i style="background:var(--c2)"></i>Lo que cuestan sus comprobantes</span></div>
+<div id="chA"></div>
+</div>
+<div>
+<p class="find" id="findA"></p>
+<p id="findA2"></p>
+<p style="font-size:14px;color:var(--i2)">Cuotas de comprobantes por plan, de la memoria para inversionistas (v20): Gratis 90, Emprende 300, Negocio 1,500 y Empresa 4,000 al mes. Los precios de los proveedores incluyen IGV; aquí se cuentan sin IGV, igual que lo que paga el negocio, porque Coddvisor usará ese IGV como crédito (supuesto: la empresa aún no tiene RUC). En CAYLA se emiten unos 600 comprobantes al mes con tres tiendas (2,383 en unos cuatro meses).</p>
+</div>
+</div>
+
+<h3>Diez fuentes posibles, ordenadas por cuándo pueden dar dinero</h3>
+<p>Solo la primera entra en el plan de caja. Las demás cuentan cuando tengan socio y precio. «Módulos premium» ya existe: es el plan por tamaño.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Fuente</th><th>Cómo cobra</th><th>Por negocio al mes</th><th>Desde</th><th>Qué hace falta</th><th>Veredicto</th></tr></thead>
+<tbody id="tOpts"></tbody></table></div>
+
+<h3>¿Con cuántos negocios cubrimos el gasto?</h3>
+<p>El gasto fijo es de la memoria v20. Lo demás es supuesto: muévalo. Usa el camino del comprobante elegido arriba.</p>
+<div class="sim">
+<div class="panel">
+<label for="sPag">Negocios que pagan <output id="oPag"></output></label>
+<input type="range" id="sPag" min="0" max="1000" step="1" value="150">
+<fieldset><legend>Mezcla de planes que pagan</legend><div class="ctlrow" id="mixes" style="margin:0"></div></fieldset>
+<label for="sDocP">Comprobantes al mes por negocio que paga <output id="oDocP"></output></label>
+<input type="range" id="sDocP" min="0" max="2000" step="50" value="300">
+<label for="sConv">De cada 100 negocios que entran por el plan Gratis, terminan pagando <output id="oConv"></output></label>
+<input type="range" id="sConv" min="1" max="10" step="0.5" value="4">
+<label for="sEmG">De cada 100 negocios Gratis, emiten comprobante electrónico <output id="oEmG"></output></label>
+<input type="range" id="sEmG" min="0" max="100" step="5" value="30">
+<label for="sDocG">Comprobantes al mes por negocio Gratis que emite <output id="oDocG"></output></label>
+<input type="range" id="sDocG" min="0" max="90" step="5" value="20">
+<label for="sHrs">Horas de atención al mes por negocio que paga <output id="oHrs"></output></label>
+<input type="range" id="sHrs" min="0" max="4" step="0.25" value="1">
+<label for="sCh" style="align-items:center">Costo de una hora del equipo (S/)<input type="number" id="sCh" min="1" step="1" value="12"></label>
+<p style="font-size:13px;color:var(--i3)">S/ 12 la hora es el costo previsto de una persona del equipo, con cargas laborales de unos 22 % del régimen de pequeña empresa (sin revisión de una persona experta), entre 192 horas al mes. Que emitan 30 de cada 100 Gratis es un supuesto: el que no tiene RUC no emite. Los servidores se cuentan a S/ 1 por negocio activo (unos US$ 0.30 con 1,000 clientes, estimado).</p>
+</div>
+<div class="res panel" aria-live="polite">
+<p class="big" id="rMrr"></p><small>cobrados al mes, sin IGV</small>
+<dl class="kv" id="rKv"></dl>
+<div id="rMet"></div>
+<p class="find" id="rBe"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="segmento">
+<div class="in">
+<h2>Segmento: después de CAYLA, la tienda de ropa y calzado con RUC, no «pequeños empresarios»</h2>
+<p>«Pequeños empresarios» junta a la bodega de una persona con el taller de 40. No tienen el mismo dolor, ni pagan lo mismo, ni los alcanza el mismo producto. El orden lo pone lo que existirá primero: el plan de construcción es para tiendas de ropa y calzado hasta la ola 4.</p>
+<div class="two">
+<div class="panel">
+<h3 style="margin-top:0">Del país al primer cliente</h3>
+<div id="funnel"></div>
+<p style="font-size:14px;color:var(--i2)">Con los supuestos de hoy, cubrir el gasto pide <span id="beSeg">unos 824</span> negocios que paguen: cerca de 1 de cada 100 empresas de 6 a 100 personas. El problema no es el tamaño del mercado; es llegar y convencer.</p>
+</div>
+<div>
+<p class="find">Falta el número que más importa: cuántas tiendas de ropa y calzado con RUC, de 2 a 15 personas, hay en el Perú.</p>
+<p>Se saca cruzando el padrón de RUC por actividad (venta de prendas y calzado) con el régimen tributario y el número de personas en planilla. Hasta tenerlo, el tamaño del primer segmento es una laguna, y ningún inversionista debería verlo como cifra.</p>
+<p>El segmento de CAYLA, el que produce y vende con taller y planilla, es el que mejor conocemos, pero su producto llega tarde: la confección y los traslados son de la ola 4, y la planilla y la asistencia no tienen ola.</p>
+</div>
+</div>
+<div class="cards">
+<div class="card first"><span class="pri">Primero, desde la ola 2 (no antes de abril de 2027)</span><h3>Tienda de ropa y calzado con RUC</h3>
+<dl><dt>Tamaño</dt><dd>2 a 15 personas, 1 a 3 sedes, en RER o RMT</dd>
+<dt>Dolor</dt><dd>Stock por talla y color que no cuadra, caja que no cuadra cuando cobran dos, comprobante electrónico obligatorio</dd>
+<dt>Plan</dt><dd>Emprende o Negocio (S/ 69 a 129)</dd>
+<dt>Lo que tenemos</dt><dd>El rubro de CAYLA: conocemos tallas, colores, cambios y separaciones</dd>
+<dt>Lo que no</dt><dd>Ninguna tienda de fuera lo ha probado</dd></dl></div>
+<div class="card"><span class="pri">Segundo, cuando exista la planilla (sin fecha)</span><h3>Produce y vende: taller y tienda</h3>
+<dl><dt>Tamaño</dt><dd>6 a 40 personas, 1 a 3 sedes, con planilla</dd>
+<dt>Dolor</dt><dd>Planilla y asistencia a mano, stock entre taller y tiendas, 3 o 4 herramientas sueltas</dd>
+<dt>Plan</dt><dd>Negocio o Empresa (S/ 129 a 249)</dd>
+<dt>Lo que tenemos</dt><dd>CAYLA es este negocio, y su sistema lo resuelve</dd>
+<dt>Lo que no</dt><dd>La planilla no está en ninguna ola; la confección es de la ola 4</dd></dl></div>
+<div class="card"><span class="pri">Puerta, no fuente de ingresos</span><h3>Negocio sin RUC o en Nuevo RUS</h3>
+<dl><dt>Tamaño</dt><dd>1 a 2 personas, vende menos de S/ 8 a 10 mil al mes</dd>
+<dt>Dolor</dt><dd>No sabe cuánto gana; hoy usa cuaderno (76.5 % no lleva ningún registro)</dd>
+<dt>Plan</dt><dd>Gratis</dd>
+<dt>Lo que tenemos</dt><dd>Es el cliente de la ola 1: sirve para probar la caja a escala</dd>
+<dt>Lo que no</dt><dd>Paga poco o nada, y se va más que los demás</dd></dl></div>
+</div>
+<div class="dec">
+<p><b>DECIDÍ</b> Proponer como primer segmento la tienda de ropa y calzado con RUC, de 2 a 15 personas y 1 a 3 sedes.</p>
+<p><b>DESCARTÉ</b> Empezar por el negocio que produce y vende, como CAYLA, porque lo que necesita (planilla, asistencia, confección, traslados) no llega antes de la ola 4 o no tiene ola.</p>
+<p><b>SE ROMPE SI</b> Las tiendas con RUC prefieren el facturador gratis de SUNAT más su cuaderno y no pagan S/ 69 por la caja y el stock, o si el comercio de ropa sigue cayendo y recorta todo gasto.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="propuesta">
+<div class="in">
+<h2>Propuesta de valor: hoy es un equipo que ya lo hizo una vez; en marzo puede ser un producto</h2>
+<p>A un negocio de fuera, hoy no se le puede instalar nada: el producto Coddvisor está en la ola 0, sus cimientos. Lo verdadero hoy es la prueba de que el equipo sabe construirlo, porque ya lo construyó para CAYLA. Lo que se puede prometer depende de la fecha.</p>
+<div class="tl" id="tl"></div>
+
+<h3>La propuesta que será verdad cuando la ola 1 y la ola 2 cumplan su prueba, no antes de abril de 2027</h3>
+<p class="claim">Para la tienda de ropa y calzado con RUC: <mark class="u">vender y cobrar aunque se caiga el internet</mark>, <mark class="u">con la boleta y su QR correctos</mark>, <mark>el stock por talla y color al día</mark> y <mark class="u">todo en el celular</mark>, <mark class="u">desde S/ 69 al mes</mark>.</p>
+<div class="leg"><span><i style="background:var(--c1)"></i>Tiene requisito escrito en el plan de construcción (catálogo con talla y color: ola 0)</span><span><i style="background:var(--c2)"></i>Supuesto: falta probarlo con SUNAT, en un celular o con un negocio de fuera que pague ese precio</span></div>
+
+<h3>¿Por qué dejaría su cuaderno o su Excel?</h3>
+<p>No por funciones: por un momento que lo obliga. Quien no vive ninguno de estos tres no se cambia, y está bien: el plan Gratis lo espera. La inteligencia artificial no es una razón hoy; no se muestra en la ola 1.</p>
+<div class="why">
+<div class="card"><span class="tag s">Sabemos</span><h3>SUNAT le exige comprobante electrónico</h3><p style="margin:0;font-size:15px">Desde el 1-jun-2026, todo RUC nuevo en RER, RMT o General emite desde el primer día. El cuaderno y el Excel no emiten. Lo que no sabemos: si elige un sistema completo o solo el facturador gratis de SUNAT.</p></div>
+<div class="card"><span class="tag u">Suponemos</span><h3>Cobran dos personas</h3><p style="margin:0;font-size:15px">Con una sola caja y una persona, el cuaderno alcanza. Cuando cobran dos o hay dos medios de pago, la caja del día deja de cuadrar. CAYLA lo vivió; falta verlo en otros.</p></div>
+<div class="card"><span class="tag u">Suponemos</span><h3>Abre otra tienda o maneja tallas</h3><p style="margin:0;font-size:15px">Con varias tallas, colores o sedes, el stock en Excel se desfasa el mismo día y se vende lo que no hay. Es el dolor que la ola 1 y la ola 3 resuelven.</p></div>
+</div>
+
+<h3>Lo que pagaría en herramientas sueltas</h3>
+<div class="two">
+<div class="panel"><div class="leg"><span><i style="background:var(--c2)"></i>Herramientas sueltas, del más barato al más caro</span><span><i style="background:var(--c1)"></i>Coddvisor, plan por tamaño</span></div><div id="chP"></div></div>
+<div><p class="find">El precio sí es verdad hoy: un sistema por tamaño cuesta menos que 3 o 4 piezas sueltas.</p>
+<p>La comparación cuenta comprobantes, inventario, caja y asistencia, con precios de lista al 16-nov-2026 (memoria v20). Ojo: la asistencia no está en el plan de construcción de Coddvisor. La comparación vale para lo que hace el sistema de CAYLA, no para el producto de marzo; se rehace por fecha, con lo que exista.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="socios">
+<div class="in">
+<h2>Socios: Lucode decide el margen; el aliado ideal trae clientes que ya emiten comprobantes</h2>
+<div class="two">
+<div class="panel">
+<h3 style="margin-top:0">Lucode</h3>
+<p><span class="tag s">Sabemos</span> Es la primera opción para firmar y enviar los comprobantes a SUNAT (decisión P1, 3-dic-2026): Coddvisor arma el comprobante y su QR en la caja, y Lucode lo firmaría con su certificado sin cambiarlo, si lo acepta (pregunta 2). No figura en el padrón de OSE de SUNAT al 25-nov-2026. Cotiza el 20-dic-2026.</p>
+<p><span class="tag l">Laguna</span> Si está inscrito como PSE (el padrón no se pudo abrir), su precio por negocio y por documento, su tamaño, su cartera de clientes y si busca algo más que una alianza. El repositorio solo dice «la alianza con Lucode».</p>
+<p style="margin-bottom:4px"><b>Las cinco preguntas del 20 de diciembre</b></p>
+<ol class="qs"><li>¿Está inscrito como PSE ante SUNAT?</li><li>¿Firma y envía el XML de Coddvisor sin cambiarlo?</li><li>¿Qué datos de quien firma lleva el XML?</li><li>¿Cuánto cobra por negocio y por documento? Ideal: sin cuota fija por negocio.</li><li>¿Firma un acuerdo de protección de datos?</li></ol>
+<p><b>Si no cumple:</b> Coddvisor firma con el certificado de cada negocio y envía directo a SUNAT, a S/ 0 por documento. Falta que un contador confirme que así Coddvisor no tiene que inscribirse como PSE. Cuesta otra cosa: guardar con cuidado certificados y claves SOL, y seguir las reglas de SUNAT. Si SUNAT no responde, la venta no se detiene: el comprobante se guarda y se reenvía.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Todos los socios, y qué pasa si fallan</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Socio</th><th>Para qué</th><th>Estado</th><th>Si falla</th></tr></thead><tbody id="tSoc"></tbody></table></div>
+</div>
+</div>
+
+<h3>Con qué tipo de empresa de software aliarse o fusionarse</h3>
+<p>El aliado tiene que traer lo que nos falta, no lo que ya tenemos. Hoy nos faltan tres cosas: negocios que ya pagan por algo, un costo de comprobante bajo y la planilla.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Tipo de empresa</th><th>Trae clientes que ya pagan</th><th>Baja el costo del comprobante</th><th>Llena un hueco del producto</th><th>Compite con nosotros</th><th>Forma</th></tr></thead><tbody id="tAli"></tbody></table></div>
+<div class="dec">
+<p><b>DECIDÍ</b> Proponer como aliado principal un PSE o facturador peruano con cartera de negocios que ya emiten (Lucode, si resulta ser PSE), y como segunda opción de fusión, un software de planilla y asistencia para pymes.</p>
+<p><b>DESCARTÉ</b> Un sistema de ventas regional grande: trae clientes, pero compite con nosotros y una alianza con él termina en compra, con Coddvisor como la parte chica.</p>
+<p><b>SE ROMPE SI</b> El PSE cobra una cuota fija por negocio (el plan Gratis se vuelve una pérdida por cliente) o sus clientes ya tienen caja y stock en otro sistema y solo quieren facturar.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="costos">
+<div class="in">
+<h2>Costos: sabemos el gasto fijo; no sabemos cuánto cuesta atender ni conseguir un negocio</h2>
+<div class="two">
+<div class="panel">
+<h3 style="margin-top:0">El gasto del equipo al mes</h3>
+<div id="chB"></div>
+<p style="font-size:14px;color:var(--i2)">Sube a medida que el equipo crece (memoria v20). Cuánto se invierte, en qué partes y con qué metas no va en esta página: las condiciones de la ronda se entregan aparte, a quien las pida.</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">Lo que cuesta un negocio al mes, por plan</h3>
+<div class="leg"><span><i style="background:var(--c2)"></i>Comprobantes</span><span><i style="background:var(--c1)"></i>Servidores</span><span><i style="background:var(--c3)"></i>Atención</span><span><i style="background:var(--ln2)"></i>Lo que paga</span></div>
+<div id="chU"></div>
+<p style="font-size:14px;color:var(--i2)" id="uTx"></p>
+</div>
+</div>
+
+<h3>Lo que cuesta conseguir un cliente</h3>
+<p>No está medido: hoy vende el mismo equipo, sin comisiones. Esta cuenta ordena el supuesto para medirlo en los pilotos.</p>
+<div class="sim">
+<div class="panel">
+<label for="cH">Horas del equipo por cliente ganado, contando a los que dicen que no <output id="ocH"></output></label>
+<input type="range" id="cH" min="2" max="60" step="1" value="20">
+<label for="cG" style="align-items:center">Gasto directo por cliente ganado (S/): visitas, pasajes, material<input type="number" id="cG" min="0" step="10" value="60"></label>
+<label for="cChurn">Clientes que se van al mes <output id="ocChurn"></output></label>
+<input type="range" id="cChurn" min="1" max="10" step="0.5" value="4">
+<p style="font-size:13px;color:var(--i3)">La hora del equipo y el margen por cliente vienen del simulador de ingresos. Que se vayan 4 % al mes es una cifra de pymes de otros mercados.</p>
+</div>
+<div class="res panel" aria-live="polite">
+<p class="big" id="cOut"></p><small>cuesta conseguir cada cliente (supuesto)</small>
+<dl class="kv" id="cKv"></dl>
+<p class="find" id="cFind"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="choques">
+<div class="in">
+<h2>Lo que no cuadra, aunque contradiga lo que hemos dicho</h2>
+<p><span class="nCh">Diez</span> choques entre lo que decimos y lo que dicen los números o el plan de construcción. Cada uno tiene un arreglo; ninguno se esconde.</p>
+<div class="ch" id="ch"></div>
+</div>
+</section>
+
+<section class="band" id="validar">
+<div class="in">
+<h2>Qué tienen que probar los pilotos, en orden de lo que más pesa</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Supuesto</th><th>Cómo se prueba</th><th>Lo confirma</th><th>Para cuándo</th></tr></thead><tbody id="tVal"></tbody></table></div>
+</div>
+</section>
+</div>
+
+<footer class="band" style="border-top:1px solid var(--ln)">
+<div class="in">
+<p><b>De dónde sale cada cifra.</b> Lo marcado como «Sabemos» viene de un documento, una norma o un dato declarado y fechado. Lo declarado por CAYLA no lo ha revisado un tercero.</p>
+<ul>
+<li>Memoria para inversionistas, versión 20 (1-dic-2026): planes, gasto, mercado, comparación de precios y riesgos. Las condiciones de la ronda se entregan aparte, a quien las pida.</li>
+<li>arquitectura/bases/07-primer-alcance.md: olas, para quién es cada una y sus fechas estimadas.</li>
+<li>arquitectura/research_notes/comprobante-electronico-2026-12-02.md: caminos y precios del comprobante, padrón de OSE y preguntas a Lucode.</li>
+<li>arquitectura/research_notes/investigacion-del-stack-indice.md: decisiones P1 a P7 del 3-dic-2026 y fecha de constitución.</li>
+<li>arquitectura/research_notes/investigacion-stack-2026-11-30.md: costo de servidores por número de tiendas.</li>
+<li>arquitectura/propuestas/talento-su-proximo-paso.md: ingresos de Talento y pago de sueldos (5-dic-2026).</li>
+<li>arquitectura/reports/Arquitectura fundacional de Coddvisor.md: derivación de crédito (D34), costo por cliente y soporte sin estimar.</li>
+<li>arquitectura/research_notes/…/competencia_latam_y_peru.md: tamaño del mercado (ENAHO 2024) y la norma del 1-jun-2026.</li>
+<li>arquitectura/research_notes/prueba-de-diseno-2026-12-02.md: la frase de la portada frente a la nota del fundador.</li>
+<li>arquitectura/requerimientos/RF-PLA.md: los planes como datos y la regla de nunca cortar una venta.</li>
+</ul>
+<p>Hecho el 7-dic-2026. Las cifras de terceros no nombran a otras empresas: la memoria v20 trae el detalle.</p>
+</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>(n<0?'−':'')+'S/ '+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=n=>Math.round(n).toLocaleString('en-US');
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+$('hoy').textContent=t0.getDate()+' de '+MES[t0.getMonth()]+' de '+t0.getFullYear();
+const dl=Math.round((new Date(2027,2,31)-t0)/864e5);
+$('dias').textContent=dl>0?dl+' días':'Vencido';
+
+const B=[
+{id:'soc',k:8,n:'Socios clave',q:'¿Quién nos ayuda a cumplir?',go:'socios'},
+{id:'act',k:7,n:'Actividades clave',q:'¿Qué tenemos que hacer bien?'},
+{id:'rec',k:6,n:'Recursos clave',q:'¿Con qué contamos?'},
+{id:'val',k:2,n:'Propuesta de valor',q:'¿Por qué nos elegirían?',go:'propuesta'},
+{id:'rel',k:4,n:'Relación con clientes',q:'¿Cómo los atendemos?'},
+{id:'can',k:3,n:'Canales',q:'¿Cómo nos encuentran y nos compran?'},
+{id:'seg',k:1,n:'Segmentos de clientes',q:'¿Para quién es?',go:'segmento'},
+{id:'cos',k:9,n:'Estructura de costos',q:'¿Cuánto cuesta operar?',go:'costos'},
+{id:'ing',k:5,n:'Fuentes de ingresos',q:'¿De dónde viene el dinero?',go:'ingresos'}];
+
+// Cada nota: bloque, tipo (s sabemos, u suponemos, l falta saber), lo que dice, y de dónde sale o cómo se comprueba.
+const N=[
+['seg','u','Primero: tiendas de ropa y calzado con RUC, de 2 a 15 personas.','De 1 a 3 sedes, en el Régimen Especial (RER) o el MYPE Tributario (RMT). Es el rubro que el plan de construcción atiende hasta la ola 4. Se confirma con los 10 pilotos.'],
+['seg','u','Después: negocios que producen y venden, con taller y tienda.','De 6 a 40 personas, con planilla, como CAYLA. Llega cuando exista la planilla, que todavía no tiene fecha.'],
+['seg','s','Puerta de entrada gratis: negocios sin RUC o en Nuevo RUS.','La ola 1 se construye para ellos (07-primer-alcance.md). Usan el sistema y pagan poco o nada.'],
+['seg','s','Hoy lo usa un solo negocio, CAYLA, que no cuenta como cliente.','3 tiendas, un taller y de 20 a 30 personas. Es el negocio del propio equipo: un inversionista no lo cuenta como cliente de fuera.'],
+['seg','l','Falta saber cuántas tiendas así hay en el Perú.','Se cruza el padrón de RUC por actividad con el régimen y el número de personas. Sin esa cifra no hay tamaño del primer segmento.'],
+['val','u','Vender, cobrar, emitir la boleta y llevar el stock en un solo sistema.','Llega con las olas 1 y 2: no antes de abril de 2027, por recalcular. Supuesto: que la tienda lo prefiera a su cuaderno y al facturador gratis de SUNAT.'],
+['val','s','SUNAT exige comprobante electrónico: el cuaderno y el Excel no emiten.','Desde el 1-jun-2026, todo RUC nuevo en RER, RMT o General emite desde el primer día (resolución leída en fuentes secundarias). Es el momento en que un negocio busca sistema.'],
+['val','u','La boleta sin internet pasó la prueba en computadora: 100 de 100.','La caja calculó sola el resumen que va en el QR, y salió igual al de la firma. Falta que SUNAT la acepte en su servicio de prueba, medirlo en un celular y que un contador confirme que se puede entregar impresa y firmarse el mismo día (comprobante-electronico-2026-12-02.md).'],
+['val','u','Cuesta menos que juntar 3 o 4 herramientas sueltas.','Por precio de lista al 16-nov-2026: S/ 129 frente a S/ 194 a 346 para 8 personas (memoria v20). La comparación incluye asistencia, que aún no está en el plan de construcción.'],
+['val','s','Lo hace un equipo que ya lo construyó una vez: el sistema de CAYLA.','Funciona todos los días desde hace unos 4 meses: 2,380 ventas y 2,383 comprobantes, declarado por CAYLA.'],
+['val','l','Falta saber qué le duele primero a una tienda de fuera.','Nadie de fuera lo ha usado. Se mide con lo que usa cada piloto su primera semana.'],
+['can','s','Venta directa de los fundadores, sin comisiones.','Memoria v20. Nadie del equipo ha cerrado todavía una venta con un negocio de fuera.'],
+['can','u','Primeros pilotos: proveedores de CAYLA, sin que sean la mayoría.','Le venden a CAYLA, así que su sí puede ser cortesía.'],
+['can','u','El plan Gratis, cuando un negocio saca RUC y SUNAT le pide comprobante.','El momento que obliga a cambiar. Se pregunta a cada piloto qué lo hizo buscar un sistema.'],
+['can','u','Talento, la bolsa de trabajo, como puerta de entrada al sistema.','«Que Talento sea la puerta del ERP y no un negocio aparte» (talento-su-proximo-paso.md).'],
+['rel','u','Instalación acompañada: 12 horas en 6 sesiones.','Propuesta de la memoria v20. Sin medir fuera de CAYLA.'],
+['rel','u','Después, atención por WhatsApp.','Decisión P3 del 3-dic-2026: WhatsApp por enlace, sin costo.'],
+['rel','s','Nunca se bloquea una venta: si pasa su cuota, sigue y se le avisa.','Regla escrita de los planes (RF-PLA-02), por construir en la ola 0.'],
+['rel','l','Falta saber cuántas horas de atención pide cada negocio al mes.','Sin estimar. Es el costo que más crece con los clientes: con una hora al mes por negocio, 150 negocios piden 8 de cada 10 horas de una persona.'],
+['ing','s','Hoy: S/ 0. Ningún negocio de fuera paga todavía.','Memoria v20, 1-dic-2026. La empresa se constituye el 10 u 11-dic-2026; sin RUC no puede emitir su propia factura.'],
+['ing','s','Precios definidos: S/ 69, 129 o 249 al mes según el tamaño.','Planes Emprende, Negocio y Empresa, con IGV (memoria v20). Nadie los ha pagado todavía.'],
+['ing','s','Gratis para empezar; se paga al crecer.','El plan Gratis pasa a pagar al vender más de S/ 10 mil al mes, abrir otra sede, sumar una tercera persona o pasar de 90 comprobantes al mes.'],
+['ing','u','Pago promedio de S/ 99 por negocio al mes, sin IGV.','Supone 50 % Emprende, 35 % Negocio y 15 % Empresa. Nadie ha elegido un plan.'],
+['ing','u','Instalación acompañada, con un pago único.','Sin precio. Debe cubrir al menos las 12 horas del equipo (unos S/ 144).'],
+['ing','u','Más adelante: S/ 5 por cada persona a la que se le paga el sueldo.','Hipótesis del 5-dic-2026 (talento-su-proximo-paso.md). Necesita un socio supervisado que mueva el dinero, y la planilla, que no tiene ola.'],
+['rec','s','Cuatro fundadores, tres de ellos ingenieros.','Memoria v20.'],
+['rec','s','El sistema de CAYLA y lo aprendido al construirlo.','250 pantallas y unos 4 meses de uso diario, declarado por CAYLA. El código es hoy de CAYLA.'],
+['rec','u','Inversión de fuera, por conseguir.','Las condiciones de la ronda se entregan aparte, a quien las pida. Hasta tenerla, es un supuesto.'],
+['act','s','Construir el producto por olas: vender, emitir, tienda completa, canales.','07-primer-alcance.md, recalculado el 3 y el 6-dic-2026. Hoy está en la ola 0, sus cimientos.'],
+['act','u','Conseguir 10 pilotos pagados al 31-mar-2027.','Meta del equipo. Nadie del equipo ha vendido fuera todavía.'],
+['act','s','Seguir las reglas de SUNAT y de la ley laboral, que cambian con fecha.','Las tasas y los topes se guardan como datos con fecha, no fijos en el programa.'],
+['soc','u','Lucode: firma y envía cada comprobante a SUNAT.','Primera opción (decisión P1, 3-dic-2026): Coddvisor arma el comprobante y Lucode lo firmaría sin cambiarlo, si lo acepta. Falta confirmar si está inscrito como PSE y su precio: cotiza el 20-dic-2026.'],
+['soc','s','Plan B sin socio: enviar directo a SUNAT, a S/ 0 por documento.','Con el certificado de cada negocio (decisión P1). Falta que un contador confirme que así Coddvisor no tiene que inscribirse como PSE. El costo es guardar certificados y claves con cuidado.'],
+['soc','s','Servicios contratados: Supabase, la base de datos, y Cloudflare, el sitio.','Supabase Pro, US$ 25 al mes, ya se paga (copias-de-respaldo.md).'],
+['soc','u','Aliado que buscamos: un facturador peruano con cartera de clientes.','Trae negocios que ya emiten y baja el costo del comprobante. Segunda opción, para fusionarse: un software de planilla.'],
+['soc','l','Ningún acuerdo firmado todavía.','Ni facturador, ni pagos, ni contadores, ni entidad financiera.'],
+['cos','s','El equipo es el costo mayor: de S/ 10,700 a 26,400 al mes.','Sube a medida que el equipo crece (memoria v20). Las condiciones de la ronda se entregan aparte, a quien las pida.'],
+['cos','u','Comprobantes: de S/ 0 a S/ 40 por negocio al mes, según el socio.','Directo a SUNAT, S/ 0. Con la cuota fija de S/ 40 por negocio que cobra un facturador peruano en su lista, cada negocio Gratis que emite sale caro; el que no tiene RUC no emite. Es el costo que decide si un plan gana o pierde.'],
+['cos','u','Servidores: de US$ 25 a 130 al mes con 5 tiendas.','Estimado con precios leídos, para tiendas de 200 ventas al día. Con 500 tiendas, de US$ 224 a 329 (investigacion-stack-2026-11-30.md).'],
+['cos','l','Falta saber cuánto cuesta atender y conseguir cada negocio.','Se mide en los pilotos: horas y soles por cliente ganado y por cliente atendido.']];
+
+const TN={s:'Sabemos',u:'Suponemos',l:'Falta saber'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('board').innerHTML=B.map(b=>{
+ const ns=N.filter(n=>n[0]===b.id);
+ return `<article class="blk" id="b-${b.id}"><header><span class="nb" aria-hidden="true">${b.k}</span><h3>${b.n}</h3><p>${b.q}</p></header><div class="notes">${ns.map(n=>`<button class="pk pk-${n[1]}" data-t="${n[1]}" aria-expanded="false"><span class="pk-h">${esc(n[2])}</span><span class="pk-d">${esc(n[3])}</span><span class="pk-f">${TN[n[1]]}</span></button>`).join('')}</div>${b.go?`<a class="go" href="#${b.go}">Ver los números</a>`:''}</article>`}).join('');
+$('board').addEventListener('click',e=>{const p=e.target.closest('.pk');if(p)p.setAttribute('aria-expanded',p.getAttribute('aria-expanded')==='true'?'false':'true')});
+const cnt={s:0,u:0,l:0};N.forEach(n=>cnt[n[1]]++);
+$('tallyTx').textContent=`El Canvas tiene ${N.length} notas: ${cnt.s} sabemos, ${cnt.u} suponemos y ${cnt.l} por saber.`;
+const chips=[...document.querySelectorAll('.filters .chip')];
+const setF=f=>{$('board').dataset.f=f;chips.forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===f?'true':'false'));try{localStorage.setItem('cv-canvas-f',f)}catch(e){}};
+chips.forEach(c=>c.addEventListener('click',()=>setF(c.dataset.f)));
+try{const f=localStorage.getItem('cv-canvas-f');if(f&&chips.some(c=>c.dataset.f===f))setF(f)}catch(e){}
+
+const PREG=[
+['Si el sistema va a ser gratis, ¿de dónde viene el dinero?','No es gratis: es gratis para empezar y se paga al crecer. La única fuente con precio es la suscripción por tamaño, de S/ 69 a 249 al mes. La instalación y el pago de sueldos vienen después. Vender datos se descarta: choca con la Ley 29733 y con nuestra promesa de no venderlos.','5. Fuentes de ingresos'],
+['¿A quién le vendemos después de CAYLA?','A la tienda de ropa y calzado con RUC, de 2 a 15 personas y 1 a 3 sedes. Después, al negocio que produce y vende. El negocio sin RUC entra gratis y casi no paga.','1. Segmentos de clientes'],
+['¿Por qué alguien dejaría su Excel o su sistema actual?','Porque SUNAT le exige comprobante electrónico, porque ya cobran dos personas o porque abre otra tienda. Hoy es verdad que el equipo ya lo construyó una vez; el producto para otros negocios llega cuando terminen las olas 1 y 2, no antes de abril de 2027. La inteligencia artificial no es una razón hoy.','2. Propuesta de valor'],
+['¿Con quién nos aliamos?','Con Lucode, para firmar y enviar los comprobantes, si el 20-dic confirma que es PSE y cobra por documento. Para aliarse o fusionarse: un facturador peruano con cartera de negocios que ya emiten; como segunda opción, un software de planilla.','8. Socios clave'],
+['¿Cuánto cuesta operar y conseguir cada cliente?','El equipo, de S/ 10,700 a 26,400 al mes. Los servidores pesan poco. El comprobante, de S/ 0 a S/ 40 por negocio al mes, según el socio. Atender y conseguir cada cliente no está medido: se mide con los pilotos.','9. Estructura de costos']];
+$('tPreg').innerHTML=PREG.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td>${p[2]}</td></tr>`).join('');
+
+const texto=()=>{
+ const L=['Modelo Canvas de Coddvisor, al '+$('hoy').textContent,'',document.querySelector('.frase').textContent,''];
+ [...B].sort((a,b)=>a.k-b.k).forEach(b=>{L.push(`${b.k}. ${b.n}: ${b.q}`);N.filter(n=>n[0]===b.id).forEach(n=>L.push(`- ${n[2]} (${TN[n[1]]})`));L.push('')});
+ L.push($('cierraTx').textContent);
+ return L.join('\n');
+};
+$('copiar').addEventListener('click',()=>{
+ const t=texto();
+ const fallo=()=>{$('txt').hidden=false;$('txt').value=t;$('txt').focus();$('txt').select();$('copiaTx').textContent='No se pudo copiar solo. El texto está abajo: selecciónelo y cópielo.'};
+ try{navigator.clipboard.writeText(t).then(()=>{$('copiaTx').textContent='Copiado. Péguelo donde lo necesite.'},fallo)}catch(e){fallo()}
+});
+
+const VW={canvas:$('vista-canvas'),numeros:$('vista-numeros')};
+const tabs=[...document.querySelectorAll('.tab')];
+const tabBar=document.querySelector('.tabs');
+const route=ev=>{
+ const h=decodeURIComponent(location.hash.slice(1));
+ const el=h?document.getElementById(h):null;
+ const vista=el&&VW.numeros.contains(el)?'numeros':'canvas';
+ VW.canvas.hidden=vista!=='canvas';VW.numeros.hidden=vista!=='numeros';
+ tabs.forEach(t=>t.dataset.v===vista?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
+ if(el)requestAnimationFrame(()=>el.scrollIntoView());
+ else if(ev&&scrollY>tabBar.offsetTop)scrollTo(0,tabBar.offsetTop);
+};
+addEventListener('hashchange',route);
+route();
+
+const P=[{n:'Gratis',p:0,q:90},{n:'Emprende',p:69,q:300},{n:'Negocio',p:129,q:1500},{n:'Empresa',p:249,q:4000}];
+const RT={sunat:{n:'Directo a SUNAT: S/ 0',fix:0,inc:0,per:0},pse:{n:'Lista de un facturador peruano: S/ 40 por negocio, hasta 500',fix:40,inc:500,per:0.01},ose:{n:'OSE de lista: S/ 29.90 más S/ 0.04',fix:29.9,inc:0,per:0.04},mem:{n:'Cifra de la memoria: S/ 0.08 cada uno',fix:0,inc:0,per:0.08},otra:{n:'Otra tarifa (la de Lucode)',fix:0,inc:0,per:0.03}};
+const MX={mem:{n:'50/35/15, como la memoria',w:[.5,.35,.15]},peq:{n:'Más pequeños, 70/25/5',w:[.7,.25,.05]},gra:{n:'Más grandes, 30/45/25',w:[.3,.45,.25]}};
+const S={ruta:'mem',mix:'mem'};
+const cost=d=>{const r=RT[S.ruta];return d<=0?0:r.fix+Math.max(0,d-r.inc)*r.per};
+const sinIgv=p=>p/1.18;
+// Los proveedores cobran con IGV; Coddvisor lo usará como crédito, así que el costo se cuenta sin IGV, igual que el ingreso.
+const costN=d=>sinIgv(cost(d));
+const arpa=()=>MX[S.mix].w.reduce((a,w,i)=>a+w*sinIgv(P[i+1].p),0);
+$('rutas').innerHTML=Object.entries(RT).map(([k,r])=>`<button class="chip" data-r="${k}" aria-pressed="${k===S.ruta}">${r.n}</button>`).join('');
+$('mixes').innerHTML=Object.entries(MX).map(([k,m])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===S.mix}">${m.n}</button>`).join('');
+const v=id=>parseFloat($(id).value)||0;
+
+const drawA=()=>{
+ const u=v('uso')/100;$('usoO').textContent=Math.round(u*100)+' %';
+ const rows=P.map(p=>{const i=sinIgv(p.p),d=Math.round(p.q*u),c=costN(d);return{...p,i,d,c,m:i-c}});
+ const mx=Math.max(...rows.map(r=>Math.max(r.i,r.c)),1);
+ $('chA').innerHTML=rows.map(r=>`<div class="row"><div class="lb">${r.n}<small>${num(r.d)} comprobantes</small></div><div class="trk"><div class="bar c1" style="width:${r.i/mx*100}%"></div><div class="bar c2" style="width:${r.c/mx*100}%"></div></div><div class="v">${fmt(r.i,0)}<br>${fmt(r.c,0)}<br><span class="st ${r.m<0?'no':'ok'}">${r.m<0?'Pierde '+fmt(-r.m,0):'Queda '+fmt(r.m,0)}</span></div></div>`).join('');
+ const bad=rows.filter(r=>r.p>0&&r.m<0);const g=rows[0];const paid=rows.filter(r=>r.p>0);
+ $('findA').textContent=bad.length?`Con este camino y ese uso, ${bad.map(r=>r.n).join(' y ')} ${bad.length>1?'pierden':'pierde'} dinero con cada negocio antes de pagar un solo sueldo.`:(cost(1)===0?'Directo a SUNAT el comprobante no cuesta nada por documento: todo el plan queda para pagar servidores, atención y equipo.':`Con este camino, el comprobante se lleva de ${Math.round(Math.min(...paid.map(r=>r.c/r.i))*100)} % a ${Math.round(Math.max(...paid.map(r=>r.c/r.i))*100)} % de lo que paga cada plan.`);
+ $('findA2').textContent=`Cada negocio Gratis que emite y usa esa parte de su cuota nos cuesta ${fmt(g.c,2)} al mes en comprobantes; por cada 1,000 así, ${fmt(g.c*1000)} al mes. El que no tiene RUC o está en el Nuevo RUS no emite comprobante electrónico: cuesta S/ 0.`;
+};
+
+const LV=[{n:'Gasto de hoy',t:10700,k:'m'},{n:'Gasto con más equipo',t:23000,k:'m'},{n:'Gasto más alto previsto',t:26400,k:'m'}];
+let unitM=0;
+const drawS=()=>{
+ const pag=v('sPag'),dP=v('sDocP'),cv=v('sConv')/100,dG=v('sDocG'),em=v('sEmG')/100,h=v('sHrs'),ch=Math.max(v('sCh'),0);
+ $('oPag').textContent=num(pag);$('oEmG').textContent=Math.round(em*100);$('oDocP').textContent=num(dP);$('oConv').textContent=v('sConv');$('oDocG').textContent=num(dG);$('oHrs').textContent=h+' h';
+ const a=arpa(),mrr=pag*a,free=Math.max(0,Math.round(pag/cv-pag)),cP=costN(dP),cG=em*costN(dG);
+ const cc=pag*cP+free*cG,at=pag*h*ch,sv=(pag+free)*1,mg=mrr-cc-at-sv;
+ $('rMrr').textContent=fmt(mrr);
+ $('rKv').innerHTML=[['Pago promedio',fmt(a,2)],['Negocios Gratis detrás',num(free)],['Comprobantes',fmt(cc)],['Atención: '+(pag*h/192).toFixed(1)+' personas',fmt(at)],['Servidores',fmt(sv)],['Queda para el gasto fijo',fmt(mg)]].map(([k,x])=>`<div><dt>${k}</dt><dd>${x}</dd></div>`).join('');
+ $('rMet').innerHTML=LV.map(l=>{const val=l.k==='c'?mrr:mg,pc=Math.max(0,Math.min(100,val/l.t*100)),ok=val>=l.t;return `<div class="row"><div class="lb">${l.n}<small>${fmt(l.t)} ${l.k==='c'?'cobrados':'de gasto'}</small></div><div class="trk"><div class="bar ${ok?'ink':'c1'}" style="width:${pc}%"></div></div><div class="v"><span class="st ${ok?'ok':'no'}">${ok?'Cubierto':'Falta '+fmt(l.t-val)}</span></div></div>`}).join('');
+ const uc=a-cP-h*ch-1-(1/cv-1)*(cG+1);
+ unitM=uc;
+ $('rBe').textContent=uc>0?`Para cubrir S/ 26,400 de gasto hacen falta ${num(Math.ceil(26400/uc))} negocios que paguen y unos ${num(Math.ceil(26400/uc)*(1/cv-1))} Gratis detrás.`:`Con estos supuestos, cada negocio que paga arrastra ${num(1/cv-1)} negocios Gratis, y lo que cuestan sus comprobantes y servidores se come el margen. Ningún número de clientes cubre el gasto: hay que bajar el costo del comprobante o el de los Gratis.`;
+ drawC();drawU();
+};
+
+const drawU=()=>{
+ const u=v('uso')/100,h=v('sHrs'),ch=Math.max(v('sCh'),0);
+ const rows=P.slice(1).map(p=>{const i=sinIgv(p.p),c=costN(Math.round(p.q*u)),s=1,at=h*ch;return{...p,i,c,s,at,m:i-c-s-at}});
+ const mx=Math.max(...rows.map(r=>Math.max(r.i,r.c+r.s+r.at)),1);
+ $('chU').innerHTML=rows.map(r=>`<div class="row"><div class="lb">${r.n}<small>paga ${fmt(r.i)}</small></div><div class="trk"><div class="stk" style="width:${(r.c+r.s+r.at)/mx*100}%"><span style="flex:${r.c||0.0001};background:var(--c2)"></span><span style="flex:${r.s};background:var(--c1)"></span><span style="flex:${r.at||0.0001};background:var(--c3)"></span></div><div class="bar" style="width:${r.i/mx*100}%;height:8px;background:var(--ln2)"></div></div><div class="v"><span class="st ${r.m<0?'no':'ok'}">${r.m<0?'Pierde '+fmt(-r.m):'Queda '+fmt(r.m)}</span></div></div>`).join('');
+ $('uTx').textContent=`Con el camino «${RT[S.ruta].n}», ${Math.round(u*100)} % de la cuota de comprobantes y ${h} h de atención al mes a S/ ${ch} la hora. La barra gris debajo es lo que paga el negocio. La atención es la laguna más cara: nadie la ha medido.`;
+};
+
+const drawC=()=>{
+ const hh=v('cH'),g=v('cG'),chn=v('cChurn')/100,ch=Math.max(v('sCh'),0);
+ $('ocH').textContent=hh+' h';$('ocChurn').textContent=v('cChurn')+' %';
+ const cac=hh*ch+g,life=1/chn,ltv=unitM*life;
+ $('cOut').textContent=fmt(cac);
+ $('cKv').innerHTML=[['Margen al mes por cliente, contando a los Gratis que arrastra',fmt(unitM,2)],['Se recupera en',unitM>0?(cac/unitM).toFixed(1)+' meses':'nunca'],['Vida media',Math.round(life)+' meses'],['Deja en su vida',fmt(ltv)],['Por cada sol invertido',unitM>0?(ltv/cac).toFixed(1)+' soles':'0']].map(([k,x])=>`<div><dt>${k}</dt><dd>${x}</dd></div>`).join('');
+ $('cFind').textContent=unitM<=0?'Con estos supuestos el cliente no deja margen: conseguir más clientes agranda la pérdida.':`La hora del equipo a S/ ${ch} hace barato vender hoy. Una persona de ventas con comisión puede costar el triple: con ${hh} horas a S/ ${ch*3}, el cliente se recupera en ${((hh*ch*3+g)/unitM).toFixed(1)} meses.`;
+};
+
+$('rutas').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;S.ruta=b.dataset.r;[...$('rutas').children].forEach(c=>c.setAttribute('aria-pressed',c===b?'true':'false'));$('otra').hidden=S.ruta!=='otra';$('otra').style.display=S.ruta==='otra'?'flex':'none';drawA();drawS()});
+$('mixes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mix=b.dataset.m;[...$('mixes').children].forEach(c=>c.setAttribute('aria-pressed',c===b?'true':'false'));drawS()});
+const syncO=()=>{RT.otra.fix=Math.max(0,v('oFix'));RT.otra.per=Math.max(0,v('oPer'));drawA();drawS()};
+$('oFix').addEventListener('input',syncO);$('oPer').addEventListener('input',syncO);
+$('otra').style.display='none';
+$('uso').addEventListener('input',()=>{drawA();drawU()});
+['sPag','sDocP','sConv','sEmG','sDocG','sHrs','sCh'].forEach(id=>$(id).addEventListener('input',drawS));
+['cH','cG','cChurn'].forEach(id=>$(id).addEventListener('input',drawC));
+
+const OPT=[
+['Suscripción por tamaño','Emprende, Negocio o Empresa, al mes','S/ 58 a 211 sin IGV','Ola 2, no antes de abril de 2027','Que un negocio de fuera pague','n','Núcleo'],
+['Instalación acompañada','Pago único por las 12 horas','Una vez; cubre al menos S/ 144 de horas','Primer piloto','Medir cuántas horas toma de verdad','c','Complemento, ya'],
+['Pagar sueldos con Coddvisor','S/ 5 por persona pagada al mes, las 2 primeras gratis','S/ 40 con 10 personas','Sin ola: la planilla no está en el plan','Socio supervisado que mueva el dinero. La Ley 32413 permite pagar sueldos por billetera; falta que un abogado confirme si Coddvisor debe registrarse ante el BCRP','c','Complemento, después'],
+['Plan para contadores','El contador paga por ver los libros de sus clientes, o cobra comisión','Sin precio','Sin ola: reportes para el contador','Un contador que lo pruebe con sus clientes','d','Canal primero'],
+['Comisión por cobros con tarjeta o QR','Una parte de la comisión de una pasarela aliada','S/ 27 si cobra S/ 9,000 con tarjeta, al 0.3 % (supuesto)','2028','Pasarela aliada; Coddvisor no retiene dinero','d','Después'],
+['Derivar crédito a una entidad supervisada','Comisión por solicitud derivada','Por caso, sin cifra','Mes 18, con historial','6 meses o más de ventas registradas y una entidad aliada','d','Después; no entra en el plan'],
+['Fondos del Estado','Capital no reembolsable por concurso','Una vez, no cada mes','Cuando abran: hoy están cerrados','Empresa constituida y postular','d','Financiamiento, no ingreso'],
+['Comprobantes encima de la cuota','Cobrar lo que pasa de la cuota','Céntimos por documento','Ola 2','Cambiar la regla de RF-PLA, que hoy no cobra el exceso','x','No: se sube de plan'],
+['Módulos sueltos','Precio aparte por planilla, tienda en línea o sedes','Sin cifra','No aplica','Ya están dentro de los planes por tamaño','x','No: complica la venta'],
+['Vender datos o informes de los negocios','Venderlos a inversionistas o terceros','No aplica','Nunca','Choca con la Ley 29733 y con «no vendemos datos»','x','Descartar']];
+const VC={n:'v-n',c:'v-c',d:'v-d',x:'v-x'};
+$('tOpts').innerHTML=OPT.map(o=>`<tr><td><b>${o[0]}</b></td><td>${o[1]}</td><td>${o[2]}</td><td>${o[3]}</td><td>${o[4]}</td><td><span class="tag ${VC[o[5]]}">${o[6]}</span></td></tr>`).join('');
+
+const FUN=[['Con RUC en RER, RMT o General',1790000,'Memoria v20'],['De 1 a 100 personas',449000,'Memoria v20'],['De 6 a 100 personas',81000,'Memoria v20'],['Tiendas de ropa y calzado con RUC, de 2 a 15 personas',null,'Laguna'],['Meta de pilotos pagados',10,'Al 31-mar-2027']];
+$('funnel').innerHTML=FUN.map(f=>`<div class="row"><div class="lb">${f[0]}<small>${f[2]}</small></div><div class="trk">${f[1]===null?'<div style="height:12px;border:1.5px dashed var(--ctl);border-radius:3px;width:30%"></div>':`<div class="bar ${f[1]<1000?'c2':'c1'}" style="width:${Math.max(f[1]/1790000*100,.4)}%"></div>`}</div><div class="v">${f[1]===null?'?':f[1]>=1e6?(f[1]/1e6).toFixed(2).replace(/0$/,'')+' M':num(f[1])}</div></div>`).join('');
+
+const TL=[['Hoy','7-dic-2026',['Para CAYLA funciona todo: venta, caja, inventario, asistencia, planilla y comprobantes con varias sedes.','Para otro negocio, nada se puede instalar todavía: el producto está en la ola 0.','Precios definidos; nadie los ha pagado.']],['Ola 0','Estimada al 31-dic-2026, por recalcular',['Entrar, la empresa con su sede y su caja, dueños y roles, catálogo con talla y color, carga desde una hoja de cálculo.','Nadie vende todavía.']],['Ola 5, Talento','Sin estimar; va antes de la ola 1',['Publicar avisos y postular. Mueve la fecha de la ola 1.']],['Ola 1','Entre 1-mar y 13-abr-2027, por recalcular',['Vender todo el día con quien vende y quien cobra, varios medios de cobro, stock, cambios y devoluciones, caja del día, vender sin conexión, ganancia por prenda.','Para el Nuevo RUS y negocios sin RUC.']],['Ola 2','Empieza cuando la ola 1 cumple su prueba: no antes de abril de 2027. El plan aún dice 15-mar-2027, sin recalcular',['Boleta, factura, nota de crédito y guía de remisión electrónicas.','Desde aquí puede pagar la tienda con RUC.']],['Ola 3','Abril y mayo de 2027, estimada el 23-nov-2026; por recalcular',['Separación con adelanto, vales, etiquetas, promociones, precio por mayor, comisiones.']],['Ola 4','Junio a setiembre de 2027, estimada el 23-nov-2026; por recalcular',['Tienda en línea, WhatsApp e Instagram, confección, traslados entre sedes, pagos a proveedores.']],['Sin ola','Sin fecha',['Planilla, asistencia, estados financieros por sede, reportes para el contador, inteligencia artificial y CRM. Varios están en la lista de los planes Negocio y Empresa.']]];
+$('tl').innerHTML=TL.map(t=>`<div class="d">${t[0]}<small>${t[1]}</small></div><div><ul>${t[2].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+
+const PR=[['Tienda de 2 personas',81,233,69,'Emprende'],['Negocio de 8 personas',194,346,129,'Negocio'],['25 personas, 3 sedes',470,970,249,'Empresa']];
+$('chP').innerHTML=PR.map(p=>`<div class="row"><div class="lb">${p[0]}<small>${p[4]}</small></div><div class="trk"><div class="stk" style="width:${p[2]/1000*100}%;height:12px"><span style="flex:${p[1]};background:var(--c2)"></span><span style="flex:${p[2]-p[1]};background:color-mix(in srgb,var(--c2) 40%,transparent)"></span></div><div class="bar c1" style="width:${p[3]/1000*100}%"></div></div><div class="v">${fmt(p[1])} a ${fmt(p[2])}<br>${fmt(p[3])}</div></div>`).join('');
+
+const BU=[['Al empezar',10700,''],['Con más equipo',23000,''],['Gasto más alto previsto',26400,'']];
+$('chB').innerHTML=BU.map(b=>`<div class="row"><div class="lb">${b[0]}${b[2]?`<small>${b[2]}</small>`:''}</div><div class="trk"><div class="bar ink" style="width:${b[1]/26400*100}%"></div></div><div class="v">${fmt(b[1])}</div></div>`).join('');
+
+const SOC=[['Lucode','Firmar y enviar cada comprobante (PSE)','Por confirmar: cotiza el 20-dic','Plan B: firmar con el certificado del negocio y enviar directo a SUNAT'],['Supabase y Cloudflare','Base de datos y sitio','Supabase Pro contratado: US$ 25 al mes','Copia diaria; desde la primera venta real, recuperación al minuto (unos US$ 130 al mes) y copia fuera de la cuenta'],['PowerSync','Que la caja venda sin internet y sincronice','Decidido el 3-dic (P6): su nube en São Paulo, si su acuerdo de protección de datos lo cubre','Servidor propio'],['Socio supervisado de pagos','Pagar sueldos por billetera o cuenta','Sin elegir','Sin él no hay ingreso por sueldos'],['Entidad financiera supervisada','Prestar con el historial del negocio','Sin elegir; desde el mes 18','Coddvisor no presta ni guarda dinero'],['Contadores','Recomendar y usar los reportes','Sin acuerdo ni precio','Venta directa del equipo'],['Fondos del Estado','Capital no reembolsable','Concursos cerrados hoy','Ronda privada']];
+$('tSoc').innerHTML=SOC.map(s=>`<tr><td><b>${s[0]}</b></td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3]}</td></tr>`).join('');
+
+const ALI=[['PSE o facturador peruano con cartera de negocios que emiten','Sí','Sí','No','No','Alianza; fusión posible',1],['Software de planilla y asistencia para pymes','Sí, con planilla','No','Sí: la planilla no tiene ola','En parte: la promesa del plan Negocio','Fusión o integración',0],['Software contable de estudios de contadores','Indirecto, por el contador','No','Sí: reportes para el contador','No','Alianza de canal',0],['Pasarela de pagos o billetera','No','No','Sí: cobros y sueldos','No','Alianza; es regulada',0],['Empresa que vende tiqueteras, lectores y cajas','En parte','No','No','No','Canal de reventa',0],['Sistema de ventas regional grande','Sí','En parte','No','Sí','Compra, no alianza',0]];
+$('tAli').innerHTML=ALI.map(a=>`<tr${a[6]?' style="background:var(--sf)"':''}><td><b>${a[0]}</b>${a[6]?' <span class="tag v-n">Recomendado</span>':''}</td><td>${a[1]}</td><td>${a[2]}</td><td>${a[3]}</td><td>${a[4]}</td><td>${a[5]}</td></tr>`).join('');
+
+const CH=[['El sitio dice «el sistema ya funciona: venta, caja, inventario, asistencia y planilla, con varias sedes».','Eso es el sistema de CAYLA. El producto Coddvisor está en la ola 0, y una nota del fundador dice que aún no hay avance del ERP.','Decir: «El sistema de CAYLA funciona todos los días; Coddvisor lo está construyendo para otros negocios».'],
+['La meta es tener 10 pilotos pagados al 31-mar-2027.','La ola 2, la de la boleta, empieza cuando la ola 1 cumple su prueba, y la ola 1 termina entre el 1-mar y el 13-abr-2027, sin recalcular. Al 31 de marzo, los pilotos pagarían por un sistema que todavía no emite su boleta.','Mover la fecha, o pedir a los pilotos un pago adelantado sobre el plan de construcción, con devolución si la ola no llega.'],
+['Los planes Negocio y Empresa traen planilla, asistencia, estados financieros por sede y tienda en línea.','La planilla y la asistencia no están en ninguna ola; la tienda en línea es de la ola 4, de junio a setiembre de 2027.','Vender solo lo que tiene ola y fecha, y mostrar lo demás como «en camino», con fecha.'],
+['«El ERP es gratis».','Lo gratis es un plan con límites. El negocio es la suscripción por tamaño.','Decir «gratis para empezar, se paga al crecer».'],
+['El comprobante se resuelve con un PSE.','Con la cuota fija de S/ 40 por negocio de una lista de precios, cada negocio Gratis que emite cuesta unos S/ 34 al mes sin IGV. Con S/ 0.08 por documento y la cuota llena, Empresa pierde unos S/ 60 al mes y a Negocio le quedan S/ 8.','Pedir a Lucode precio por documento, sin cuota fija, o mandar los planes chicos directo a SUNAT.'],
+['El cliente es el negocio de 1 a 40 personas con planilla.','La ola 1 se construye para el Nuevo RUS y los negocios sin RUC, que no pagan o pagan poco.','El cliente que paga llega con la ola 2. Medir la ola 1 por uso, no por ingreso.'],
+['La prueba de que funciona es CAYLA.','CAYLA es el negocio del propio equipo: un inversionista no la cuenta como negocio de fuera.','La única prueba que cuenta es el primer negocio de fuera que paga. Todo apunta a eso.'],
+['Una fuente de ingreso son los «datos para inversionistas».','Coddvisor promete no vender datos, y la Ley 29733 lo limita.','Descartarla. En su lugar, un informe anual con cifras agregadas, gratis, que da reputación.'],
+['«Acabamos de constituir la empresa».','La memoria v20 (1-dic) dice que falta firmar la minuta; el repositorio prevé el 10 u 11-dic.','Actualizar la memoria con la fecha y el RUC antes de enviarla a nadie.'],
+['Talento tiene precios.','Hay dos versiones: la del 28-nov (S/ 19, 49 y 99) y la del 5-dic (gratis hasta llenar la zona, S/ 5 por persona pagada). Y «ver postulantes nunca se cobra» choca con las lecturas como derecho del plan.','Dejar una sola versión y borrar la otra de los documentos.']];
+{const W={9:'Nueve',10:'Diez',11:'Once',12:'Doce'};document.querySelectorAll('.nCh').forEach(e=>e.textContent=W[CH.length]||CH.length)}
+$('ch').innerHTML=CH.map((c,i)=>`<div class="chi"><div class="k">${i+1}</div><div><h4>Decimos</h4><p>${c[0]}</p></div><div><h4>Los números dicen</h4><p>${c[1]}</p></div><div><h4>Qué hacer</h4><p>${c[2]}</p></div></div>`).join('');
+
+const VAL=[['Un negocio de fuera paga','10 pilotos pagados, 3 meses a mitad de precio','10 pilotos al 31-mar-2027, o la fecha corregida','Meta del equipo'],['El comprobante cuesta poco','Cotización de Lucode y de dos OSE','Menos de S/ 0.05 por documento y sin cuota fija por negocio','20-dic-2026'],['El pago promedio es S/ 99','El plan que elige cada piloto al terminar la mitad de precio','S/ 90 o más sin IGV','Mes 4 de cada piloto'],['Se quedan','Pilotos que siguen con el precio completo','8 de cada 10','Mes 4 de cada piloto'],['Atender cuesta poco','Registrar consultas y horas por negocio','1 hora o menos al mes por negocio','Cada mes, desde el primer piloto'],['Instalar toma 12 horas','Registrar las horas de cada instalación','12 horas o menos','Cada instalación'],['Conseguir un cliente se paga solo','Horas y soles de venta por cliente ganado, contando los que dicen no','Se recupera en 6 meses de margen o menos','31-mar-2027'],['Qué duele primero','Lo que usa cada piloto en su primera semana','La mayoría usa lo que trae la ola 1','Primera semana'],['Los Gratis pasan a pagar','Seguir a los negocios Gratis desde la ola 2','3 de cada 100 o más en 6 meses','Desde la ola 2'],['Se puede firmar después','Consulta escrita a un contador','Sí: entregar la boleta impresa y firmarla el mismo día','Antes de la ola 2'],['La planilla en una tarde','Cronometrar la planilla de CAYLA y de un piloto','4 horas o menos','Cuando la planilla tenga ola']];
+$('tVal').innerHTML=VAL.map(x=>`<tr><td><b>${x[0]}</b></td><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td></tr>`).join('');
+
+drawA();drawS();
+{const be0=Math.ceil(26400/arpa());const be1=unitM>0?Math.ceil(26400/unitM):0;const sv=S.ruta;S.ruta='sunat';drawS();const be2=unitM>0?Math.ceil(26400/unitM):0;S.ruta=sv;drawS();
+if(be1)$('beSeg').textContent='unos '+num(be1);
+$('cierraTx').innerHTML=`<b>¿Cierra el modelo?</b> Todavía no se sabe. Solo para cubrir S/ 26,400 de gasto al mes hacen falta ${num(be0)} negocios que paguen ${fmt(arpa())} sin IGV. Contando sus comprobantes, su atención y los Gratis que arrastra cada uno, con los supuestos de hoy, hacen falta ${be1?'unos '+num(be1):'más de los que hay'}, o ${be2?'unos '+num(be2):'más'} si el comprobante va directo a SUNAT. Hoy pagan 0.`}
+}
+</script>
+</body>
+</html>
