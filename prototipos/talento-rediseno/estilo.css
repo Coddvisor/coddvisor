@@ -300,7 +300,7 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .resultado select { width: auto; height: 40px; }
 .maestro { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
 .lista-av { display: flex; flex-direction: column; gap: var(--s-3); }
-.av { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-3); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); box-shadow: var(--sombra-reposo); transition: transform 120ms var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
+.av { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 2px var(--s-3); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); box-shadow: var(--sombra-reposo); transition: transform 120ms var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
 .av:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tinta) 16%, var(--borde)); box-shadow: var(--sombra-hover); }
 .av[aria-current="true"] { border-color: var(--enlace); box-shadow: 0 0 0 1px var(--enlace); }
 .av__pago { grid-column: 1; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }

@@ -45,14 +45,6 @@ html, body { overflow-x: clip; }
 :root[data-tema="claro"] .plan:not(.plan-recomendado):nth-of-type(3) { background: color-mix(in srgb, var(--hielo) 55%, var(--tarjeta)); border-color: var(--celeste-claro); }
 
 /* ---------- La portada: «Cómo funciona» en una franja de hielo de lado a lado ---------- */
-.como-funciona { position: relative; isolation: isolate; }
-:root[data-tema="claro"] .como-funciona::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: linear-gradient(180deg, var(--hielo), color-mix(in srgb, var(--hielo) 55%, var(--fondo))); }
-.paso-portada:nth-child(1) > .icono { color: var(--azul-real); }
-.paso-portada:nth-child(2) > .icono { color: var(--celeste-oscuro); }
-.paso-portada:nth-child(3) > .icono { color: var(--celeste-oscuro); }
-.paso-portada:nth-child(2) { border-top: 4px solid var(--celeste-oscuro); }
-.paso-portada:nth-child(1) { border-top: 4px solid var(--azul-real); }
-.paso-portada:nth-child(3) { border-top: 4px solid var(--celeste); }
 
 /* ---------- Las etiquetas de filtro ---------- */
 /* Marcada: llena en el color del texto, como las píldoras de la maqueta. Sin punto ámbar: el ámbar es solo del gato, del botón principal y del punto de la i. */

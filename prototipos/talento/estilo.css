@@ -46,12 +46,15 @@ body {
   font-family: var(--letra); font-size: var(--tamano-texto); line-height: var(--interlineado);
   overflow-wrap: anywhere; padding-bottom: var(--espacio-7);
 }
-a { color: var(--enlace); }
-h1, h2, h3, h4 { margin: 0 0 var(--espacio-2); line-height: var(--interlineado-titulo); font-weight: var(--peso-fuerte); letter-spacing: -0.01em; }
-h1 { font-size: clamp(var(--tamano-titulo), 3vw, calc(var(--tamano-titulo) * 1.35)); }
-h2 { font-size: var(--tamano-subtitulo); }
-h3 { font-size: var(--tamano-texto); }
-p { margin: 0 0 var(--espacio-3); }
+/* Lo que ya pasó a la vitrina (vitrina.css, la copia de la maqueta) no toma las reglas generales
+   que llevan :where(:not(.vitrina *)): las deja fuera sin cambiarles el peso. Cuando todo Talento
+   sea vitrina, esas reglas se borran. */
+a:where(:not(.vitrina *)) { color: var(--enlace); }
+h1:where(:not(.vitrina *)), h2:where(:not(.vitrina *)), h3:where(:not(.vitrina *)), h4:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-2); line-height: var(--interlineado-titulo); font-weight: var(--peso-fuerte); letter-spacing: -0.01em; }
+h1:where(:not(.vitrina *)) { font-size: clamp(var(--tamano-titulo), 3vw, calc(var(--tamano-titulo) * 1.35)); }
+h2:where(:not(.vitrina *)) { font-size: var(--tamano-subtitulo); }
+h3:where(:not(.vitrina *)) { font-size: var(--tamano-texto); }
+p:where(:not(.vitrina *)) { margin: 0 0 var(--espacio-3); }
 :focus-visible { outline: var(--linea-del-foco) solid var(--resalte); outline-offset: 2px; }
 .icono { flex: none; vertical-align: -0.15em; }
 
@@ -65,11 +68,11 @@ p { margin: 0 0 var(--espacio-3); }
 .separado { margin-top: var(--espacio-5); }
 .ancho { width: 100%; }
 /* Rótulo pequeño en mayúsculas, como «Software de gestión para mypes del Perú» del sitio. */
-.ojo { display: flex; align-items: center; gap: var(--espacio-3); margin: 0 0 var(--espacio-2); font-family: var(--letra-cifras); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-2); }
+.ojo:where(:not(.vitrina *)) { display: flex; align-items: center; gap: var(--espacio-3); margin: 0 0 var(--espacio-2); font-family: var(--letra-cifras); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-2); }
 .ojo-oscuro { color: var(--celeste); }
 .franja-sello { display: inline-block; flex: none; width: 56px; height: 5px; border-radius: var(--radio-pildora); background: var(--franja); }
 .ojo-oscuro .franja-sello { box-shadow: 0 0 0 1.5px var(--borde-oscuro); }
-.cifra { font-family: var(--letra-cifras); font-weight: var(--peso-fuerte); }
+.cifra:where(:not(.vitrina *)) { font-family: var(--letra-cifras); font-weight: var(--peso-fuerte); }
 .cifra-grande { font-size: var(--tamano-titulo); line-height: 1; }
 .cifra-grande small { font-size: var(--tamano-chico); color: var(--texto-3); font-weight: var(--peso-normal); }
 
@@ -82,7 +85,7 @@ p { margin: 0 0 var(--espacio-3); }
 .cabecera { position: sticky; top: 0; z-index: 5; background: var(--cobalto); color: var(--tinta); }
 .cabecera-dentro { display: flex; align-items: center; gap: var(--espacio-2); height: var(--alto-cabecera); padding: 0 calc(var(--margen-lateral) - var(--espacio-2)) 0 var(--margen-lateral); }
 .cabecera-franja { height: var(--filete); background: var(--franja); }
-.marca { display: inline-flex; align-items: center; flex: none; min-height: var(--toque); text-decoration: none; color: var(--tinta); }
+.marca:where(:not(.vitrina *)) { display: inline-flex; align-items: center; flex: none; min-height: var(--toque); text-decoration: none; color: var(--tinta); }
 .marca > img { display: block; height: var(--alto-firma); width: auto; }
 /* La firma de Talento (marca/LEEME.md, regla 4). Las medidas salen de la guía, en unidades del logotipo,
    que mide 67 de alto: la línea va 22 a la derecha del logo y cubre de 8 a 64; el nombre va 25 después, con
@@ -180,15 +183,14 @@ p { margin: 0 0 var(--espacio-3); }
 .tarjeta { background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-5); box-shadow: var(--sombra-suave); }
 .tarjeta-enlace { display: block; color: inherit; text-decoration: none; transition: transform .35s var(--curva), box-shadow .35s var(--curva), border-color .2s; }
 .tarjeta-enlace:hover { transform: translateY(-3px); border-color: var(--resalte); box-shadow: var(--sombra-tarjeta); }
-.etiqueta { display: inline-flex; align-items: center; gap: var(--espacio-1); padding: 3px var(--espacio-3); border-radius: var(--radio-pildora); background: var(--superficie); color: var(--texto-2); font-size: var(--tamano-chico); line-height: 1.4; }
+.etiqueta:where(:not(.vitrina *)) { display: inline-flex; align-items: center; gap: var(--espacio-1); padding: 3px var(--espacio-3); border-radius: var(--radio-pildora); background: var(--superficie); color: var(--texto-2); font-size: var(--tamano-chico); line-height: 1.4; }
 .etiqueta-correcta { background: var(--correcto-fondo); color: var(--correcto); font-weight: var(--peso-medio); }
 .etiqueta-aviso { background: var(--aviso-fondo); color: var(--aviso); font-weight: var(--peso-medio); }
 .etiqueta-error { background: var(--error-fondo); color: var(--error); font-weight: var(--peso-medio); }
 .etiqueta-marca { background: var(--hielo); color: var(--boton-2-texto); font-weight: var(--peso-medio); }
-.etiqueta-nuevo { background: var(--hielo); color: var(--boton-2-texto); font-weight: var(--peso-medio); } /* sin ámbar: es solo del gato, del botón principal y del punto de la i */
 .sueldo { font-family: var(--letra-cifras); font-weight: var(--peso-fuerte); font-size: var(--tamano-subtitulo); color: var(--tinta); }
 .sueldo small { font-family: var(--letra); font-weight: var(--peso-normal); font-size: var(--tamano-chico); color: var(--texto-2); }
-.avatar { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--blanco); font-weight: var(--peso-fuerte); font-size: var(--tamano-chico); letter-spacing: 0.02em; }
+.avatar:where(:not(.vitrina *)) { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--blanco); font-weight: var(--peso-fuerte); font-size: var(--tamano-chico); letter-spacing: 0.02em; }
 .avatar-grande { width: 56px; height: 56px; border-radius: 16px; font-size: var(--tamano-subtitulo); }
 
 .caja-aviso { border-radius: var(--radio); padding: var(--espacio-3) var(--espacio-4); display: flex; gap: var(--espacio-3); align-items: flex-start; }
@@ -208,47 +210,17 @@ p { margin: 0 0 var(--espacio-3); }
   radial-gradient(40rem 26rem at 85% 30%, color-mix(in srgb, var(--celeste) 22%, transparent), transparent 65%),
   radial-gradient(30rem 22rem at 5% 100%, rgba(44, 183, 245, .16), transparent 70%); }
 .portada-dentro { position: relative; padding: var(--espacio-7) var(--margen-lateral); }
-.portada-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-6); align-items: center; }
-@media (min-width: 60rem) { .portada-rejilla { grid-template-columns: minmax(0, 1.25fr) minmax(22rem, 30rem); } }
 .portada h1 { font-size: clamp(2rem, 4.4vw, 3.6rem); line-height: 1.05; letter-spacing: -0.02em; color: var(--blanco); max-width: 15em; }
 .portada .resalte { color: var(--celeste); }
 .portada p { color: var(--texto-claro-2); max-width: 36rem; }
-.buscador { display: grid; gap: var(--espacio-2); grid-template-columns: 1fr; margin-top: var(--espacio-5); background: var(--tarjeta); border-radius: var(--radio-grande); padding: var(--espacio-2); box-shadow: var(--sombra-honda); max-width: 56rem; }
-@media (min-width: 48rem) { .buscador { grid-template-columns: 1.6fr 1fr auto; } }
-.buscador-campo { display: flex; align-items: center; gap: var(--espacio-2); padding-left: var(--espacio-3); border-radius: 12px; background: var(--superficie); color: var(--texto-3); margin: 0; font-weight: var(--peso-normal); }
-.buscador-campo input[type=search], .buscador-campo select { border: 0; background-color: transparent; min-height: 52px; box-shadow: none; }
-.buscador-campo input[type=search]:focus, .buscador-campo select:focus { outline: none; box-shadow: none; }
-.buscador-campo:focus-within { box-shadow: 0 0 0 var(--linea-del-foco) var(--resalte); }
-.buscador .boton { min-height: 52px; }
-.cifras-portada { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--espacio-3); margin-top: var(--espacio-5); max-width: 40rem; }
-.cifras-portada div { display: flex; flex-direction: column; }
-.cifras-portada .cifra { font-size: clamp(var(--tamano-subtitulo), 3vw, var(--tamano-titulo)); color: var(--blanco); line-height: 1.1; }
-.cifras-portada span:not(.cifra) { color: var(--celeste-claro); font-size: var(--tamano-chico); }
 
 /* La tarjeta de ejemplo del héroe, como el panel del sitio: franja arriba y resplandor ámbar. */
-.portada-panel { display: none; }
-@media (min-width: 60rem) { .portada-panel { display: block; } }
-.panel-demo { background: var(--tarjeta); color: var(--tinta); border-radius: var(--radio-grande); overflow: hidden; box-shadow: 0 -10px 80px -20px color-mix(in srgb, var(--celeste) 30%, transparent), var(--sombra-honda); transform: rotate(1.2deg); }
 /* Con su cuenta, el panel es su postulación de verdad y lleva a ella. */
-.panel-real { color: inherit; text-decoration: none; border-radius: var(--radio-grande); }
-.panel-real:hover .panel-demo { box-shadow: var(--sombra-honda); }
-.panel-real:focus-visible { outline-offset: 6px; }
-.panel-demo::before { content: ""; display: block; height: 4px; background: var(--franja); }
-.panel-demo-cabeza { display: flex; align-items: center; gap: 6px; padding: var(--espacio-2) var(--espacio-4); background: var(--superficie); border-bottom: var(--linea) solid var(--borde); }
-.panel-demo-cabeza .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--borde-fuerte); }
-.panel-demo-cabeza .nota { margin-left: var(--espacio-2); font-family: var(--letra-cifras); }
-.panel-demo-cuerpo { padding: var(--espacio-5); }
-.panel-demo-cuerpo h3 { font-size: var(--tamano-subtitulo); margin-top: var(--espacio-3); }
-.panel-demo .globo { margin-top: var(--espacio-3); }
-.panel-demo-pie { display: flex; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-4); padding-top: var(--espacio-3); border-top: var(--linea) solid var(--borde); color: var(--texto-2); font-size: var(--tamano-chico); }
-.panel-demo-pie .icono { color: var(--enlace); }
 
 
-.lista-avisos { display: grid; gap: var(--espacio-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 .aviso-cabeza { display: flex; align-items: center; gap: var(--espacio-3); }
 .aviso-empresa { flex: 1; min-width: 0; }
 .aviso-cabeza > .etiqueta { margin-left: auto; align-self: flex-start; }
-.empresa-linea { display: flex; align-items: center; gap: var(--espacio-1); color: var(--texto-2); font-weight: var(--peso-medio); }
 .verificado { display: inline-flex; color: var(--correcto); }
 .aviso-sueldo { padding: var(--espacio-2) var(--espacio-3); border-radius: 12px; background: var(--superficie); align-self: flex-start; }
 .aviso-pie { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-2); margin-top: auto; padding-top: var(--espacio-3); border-top: var(--linea) dashed var(--borde); }
@@ -257,30 +229,18 @@ p { margin: 0 0 var(--espacio-3); }
 .respuesta.baja { color: var(--aviso); }
 
 /* Cómo funciona y la franja para negocios. */
-.como-funciona { padding: var(--espacio-7) 0 var(--espacio-6); }
-.como-funciona h2 { font-size: var(--tamano-titulo); }
-.pasos-portada { display: grid; gap: var(--espacio-4); margin-top: var(--espacio-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
-.paso-portada { position: relative; background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-5); box-shadow: var(--sombra-suave); }
-.paso-portada > .icono { width: 28px; height: 28px; color: var(--azul-real); margin-bottom: var(--espacio-3); }
-.paso-numero { position: absolute; top: var(--espacio-4); right: var(--espacio-5); font-family: var(--letra-cifras); font-weight: var(--peso-fuerte); color: var(--resalte); }
-.franja-negocios { position: relative; overflow: hidden; margin: 0; border-radius: 24px; background: var(--cobalto); color: var(--blanco); padding: var(--espacio-7) var(--espacio-6); display: grid; gap: var(--espacio-5); align-items: center; }
-.franja-negocios::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(30rem 20rem at 100% 0%, color-mix(in srgb, var(--celeste) 25%, transparent), transparent 70%); }
-.franja-negocios > * { position: relative; }
-.franja-negocios h2 { color: var(--blanco); font-size: var(--tamano-titulo); max-width: 22em; }
-.franja-negocios p { color: var(--texto-claro-2); max-width: 40rem; margin: 0; }
-@media (min-width: 60rem) { .franja-negocios { grid-template-columns: 1fr auto; } }
 
 /* ---------- Formularios ---------- */
-label, .rotulo { display: block; font-weight: var(--peso-medio); margin-bottom: var(--espacio-1); }
-.campo { margin-bottom: var(--espacio-4); }
-input[type=text], input[type=tel], input[type=email], input[type=number], input[type=search], input[type=date], input[type=time], select, textarea {
+label:where(:not(.vitrina *)), .rotulo:where(:not(.vitrina *)) { display: block; font-weight: var(--peso-medio); margin-bottom: var(--espacio-1); }
+.campo:where(:not(.vitrina *)) { margin-bottom: var(--espacio-4); }
+input[type=text]:where(:not(.vitrina *)), input[type=tel]:where(:not(.vitrina *)), input[type=email]:where(:not(.vitrina *)), input[type=number]:where(:not(.vitrina *)), input[type=search]:where(:not(.vitrina *)), input[type=date]:where(:not(.vitrina *)), input[type=time]:where(:not(.vitrina *)), select:where(:not(.vitrina *)), textarea:where(:not(.vitrina *)) {
   width: 100%; min-height: var(--toque); padding: var(--espacio-2) var(--espacio-3);
   font: inherit; color: var(--tinta); background: var(--tarjeta);
   border: var(--linea) solid var(--borde-fuerte); border-radius: 12px;
   transition: border-color .15s, box-shadow .15s;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--resalte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--resalte) 20%, transparent); outline: none; }
-textarea { min-height: calc(var(--toque) * 2); resize: vertical; }
+input:focus:where(:not(.vitrina *)), select:focus:where(:not(.vitrina *)), textarea:focus:where(:not(.vitrina *)) { border-color: var(--resalte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--resalte) 20%, transparent); outline: none; }
+textarea:where(:not(.vitrina *)) { min-height: calc(var(--toque) * 2); resize: vertical; }
 input[type=range] { width: 100%; accent-color: var(--ambar); min-height: var(--toque); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .chip { position: relative; margin: 0; }
@@ -489,7 +449,7 @@ dialog::backdrop { background: rgba(8, 18, 51, 0.55); backdrop-filter: blur(2px)
 
 /* ---------- Listas desplegables iguales en todos los navegadores ----------
    La flecha se dibuja con dos degradados del color del texto: sin imágenes ni colores fijos. */
-select {
+select:where(:not(.vitrina *)) {
   -webkit-appearance: none; appearance: none; padding-right: var(--espacio-7);
   background-image: linear-gradient(45deg, transparent 50%, var(--texto-2) 50%), linear-gradient(135deg, var(--texto-2) 50%, transparent 50%);
   background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
@@ -525,9 +485,6 @@ dialog:has(.dialogo-cv) { width: min(56rem, calc(100% - var(--espacio-5))); max-
 .hoja-cv footer { margin-top: var(--espacio-4); padding-top: var(--espacio-2); border-top: var(--linea) solid color-mix(in srgb, var(--cobalto) 15%, var(--blanco)); font-size: 0.7rem; color: color-mix(in srgb, var(--cobalto) 65%, var(--blanco)); }
 
 /* ---------- La portada del negocio ---------- */
-.acciones-hero { margin-top: var(--espacio-5); gap: var(--espacio-3); }
-.acciones-hero .boton, .acciones-hero .boton-2 { min-height: 52px; }
-.panel-demo .tres-gestos .gesto { min-height: var(--toque); font-size: var(--tamano-chico); box-shadow: none; }
 
 /* ---------- Mi negocio ---------- */
 .ruc-verificado { display: flex; gap: var(--espacio-3); align-items: center; padding: var(--espacio-4); border-radius: 14px; background: var(--correcto-fondo); color: var(--correcto); }
@@ -664,7 +621,6 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 
 /* ---------- La búsqueda que predice, guardar y compartir, las cifras de quien postula ---------- */
 .predice { position: relative; }
-.buscador-campo.predice input[type=search] { flex: 1; min-width: 0; }
 .predice-lista { position: absolute; z-index: 30; left: 0; min-width: 100%; width: max-content; max-width: min(30rem, 92vw); top: calc(100% + 6px); margin: 0; padding: var(--espacio-2); list-style: none; max-height: 20rem; overflow: auto;
   background: var(--tarjeta); color: var(--tinta); border: var(--linea) solid var(--borde-fuerte); border-radius: 12px; box-shadow: var(--sombra-honda); text-align: left; }
 .predice-lista[hidden] { display: none; }
@@ -679,15 +635,12 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .aviso-acciones-fijas { gap: var(--espacio-2); flex: none; }
 .recientes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-3); }
 .recientes .nota { color: var(--texto-claro-2, inherit); }
-.chip-boton { border: var(--linea) solid var(--borde-oscuro, var(--borde-fuerte)); background: transparent; color: inherit; border-radius: var(--radio-pildora); padding: 6px 12px; cursor: pointer; font: inherit; font-size: var(--tamano-chico); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip-boton:hover { border-color: var(--celeste); }
 .lista-limpia { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
 .tarjeta.peligro { border-color: var(--error); }
 .boton-peligro { background: var(--error); color: var(--cobalto); border: 0; border-radius: var(--radio-pildora); padding: var(--espacio-3) var(--espacio-5); font-weight: var(--peso-fuerte, 700); cursor: pointer; min-height: var(--toque); }
 .cifras.cifras-cuatro { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 
 /* ---------- Postular con criterio (talento-postular-con-criterio-y-sellos.md) ---------- */
-.etiqueta-espera { background: var(--correcto-fondo); color: var(--correcto); font-weight: var(--peso-medio); }
 .espejo { border-color: var(--resalte); }
 .espejo-foco { font-size: var(--tamano-subtitulo); font-weight: var(--peso-fuerte); color: var(--tinta); margin: 0 0 var(--espacio-2); }
 .foco-postulante { display: flex; gap: var(--espacio-2); align-items: flex-start; margin: var(--espacio-2) 0; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); background: var(--hielo); color: var(--boton-2-texto); font-weight: var(--peso-medio); }
@@ -734,17 +687,6 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
    pisar las clases que ya existen aquí. Colores por su papel; medidas de sistema/diseno/medidas.css. */
 
 /* ¿Qué busca hoy? Una sola pregunta arriba de la lista. */
-.pp-pregunta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); }
-.pp-pregunta h2 { margin: 0; font-size: var(--tamano-chico); font-weight: var(--peso-medio); color: var(--texto-3); }
-.pp-opciones { display: flex; gap: var(--espacio-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--margen-lateral) * -1); padding: 0 var(--margen-lateral) var(--espacio-1); }
-.pp-opciones::-webkit-scrollbar { display: none; }
-.pp-opcion { flex: none; min-height: var(--alto-boton-chico); padding: 0 var(--espacio-4); border: 0; border-radius: var(--radio-pildora); background: var(--tarjeta); color: var(--tinta); box-shadow: inset 0 0 0 var(--linea) var(--borde); font: inherit; font-size: var(--tamano-chico); font-weight: var(--peso-medio); cursor: pointer; white-space: nowrap; }
-.pp-opcion:hover { box-shadow: inset 0 0 0 var(--linea) var(--borde-fuerte); }
-.pp-opcion[aria-pressed="true"] { background: var(--hielo); color: var(--resalte); box-shadow: inset 0 0 0 1.5px var(--resalte); }
-@media (min-width: 60rem) { .pp-opciones { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
-.pp-explica { margin: calc(var(--espacio-2) * -1) 0 0; }
-.pp-promesa-lista { display: flex; gap: var(--espacio-2); align-items: flex-start; margin: var(--espacio-4) 0 0; color: var(--texto-2); font-size: var(--tamano-chico); }
-.pp-promesa-lista .icono { color: var(--correcto); margin-top: 0.2em; }
 
 /* La tarjeta: el pago, el puesto y su próximo paso. El borde, el radio y la sombra los da .tarjeta. */
 .pp-diferencia { display: flex; flex-wrap: wrap; gap: var(--espacio-1); align-items: center; font-size: var(--tamano-chico); color: var(--correcto); }
@@ -757,69 +699,15 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
 /* ---------- La lista de avisos, como la maqueta (prototipos/talento-rediseno) ----------
    El tipo de puesto queda a la vista; los demás filtros, en «Más filtros». En la computadora, el aviso
    elegido se lee al lado de la lista. */
-.lista-de-avisos { display: flex; flex-direction: column; gap: var(--espacio-4); }
-.filtros-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
 .tipos { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
-.pildora { min-height: var(--alto-boton-chico); padding: 0 var(--espacio-4); border: 0; border-radius: var(--radio-pildora); background: var(--tarjeta); color: var(--tinta); box-shadow: inset 0 0 0 var(--linea) var(--borde); font: inherit; font-size: var(--tamano-chico); font-weight: var(--peso-medio); cursor: pointer; white-space: nowrap; }
-.pildora:hover { box-shadow: inset 0 0 0 var(--linea) var(--borde-fuerte); }
-.pildora[aria-pressed="true"] { background: var(--tinta); color: var(--fondo); box-shadow: none; }
 .boton-chico .icono { width: 1.125rem; height: 1.125rem; }
 .panel-filtros { display: flex; flex-direction: column; gap: var(--espacio-4); }
 .panel-filtros[hidden] { display: none; }
-.grupos-filtro { display: grid; gap: var(--espacio-5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-.grupo-filtro h3 { margin: 0 0 var(--espacio-2); font-size: var(--tamano-chico); font-weight: var(--peso-medio); color: var(--texto-2); }
-.grupo-filtro .nota { margin: var(--espacio-2) 0 0; }
-.panel-filtros-pie { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3); padding-top: var(--espacio-3); border-top: var(--linea) solid var(--borde); }
-.resultado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3); scroll-margin-top: calc(var(--alto-cabecera) + var(--espacio-4)); }
-.resultado h2 { margin: 0; font-size: var(--tamano-destacado); }
-.sin-resultados { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-2); }
-.sin-resultados p { margin: 0; }
-.maestro { display: grid; gap: var(--espacio-5); align-items: start; }
-.lista-av { display: flex; flex-direction: column; gap: var(--espacio-3); min-width: 0; }
-.det-lado { display: none; }
-@media (min-width: 60rem) {
-  .maestro { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); }
-  .det-lado { position: sticky; top: calc(var(--alto-cabecera) + var(--espacio-4)); display: flex; flex-direction: column; gap: var(--espacio-3); max-height: calc(100vh - var(--alto-cabecera) - 2 * var(--espacio-4)); overflow: auto; padding: var(--espacio-5); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); background: var(--tarjeta); box-shadow: var(--sombra-suave); }
-}
 
 /* La tarjeta de un aviso: el pago arriba y en grande, el puesto, el negocio, dónde y cuándo, y su próximo
    paso. El enlace del puesto cubre la tarjeta; guardar y compartir quedan encima. */
-.av { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--espacio-1) var(--espacio-3); padding: var(--espacio-4) var(--espacio-4) var(--espacio-4) var(--espacio-5); }
-.av > * { grid-column: 1 / -1; min-width: 0; }
-.av > .av-pago { grid-column: 1; }
-.av > .av-acciones { grid-column: 2; grid-row: 1; position: relative; z-index: 1; display: flex; gap: var(--espacio-1); margin: calc(var(--espacio-2) * -1) calc(var(--espacio-2) * -1) 0 0; }
-.av-acciones .boton-icono { width: var(--boton-icono-chico); height: var(--boton-icono-chico); border-color: transparent; background: transparent; }
-.av-acciones .boton-icono:hover { background: var(--superficie); }
-.av:hover { border-color: color-mix(in srgb, var(--tinta) 16%, var(--borde)); box-shadow: var(--sombra-tarjeta); }
-.av[aria-current="true"] { border-color: var(--resalte); box-shadow: 0 0 0 var(--linea) var(--resalte); }
-.av-pago { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espacio-1) var(--espacio-2); }
-.av-pago .sueldo { font-size: var(--tamano-destacado); }
-.av-puesto { margin: var(--espacio-1) 0 0; font-size: var(--tamano-destacado); font-weight: var(--peso-medio); line-height: var(--interlineado-titulo); }
-.av-puesto a { color: inherit; text-decoration: none; }
-.av-puesto a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.av-puesto a:focus-visible { outline: none; }
-.av:has(.av-puesto a:focus-visible) { outline: var(--linea-del-foco) solid var(--resalte); outline-offset: 2px; }
-.av-negocio, .av-meta, .av-claro { margin: 0; font-size: var(--tamano-chico); color: var(--texto-2); }
-.av-negocio .verificado { margin-left: var(--espacio-1); vertical-align: -0.15em; }
-.av-meta { color: var(--texto-3); }
-.av-claro { padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio); background: var(--superficie); }
-.av .pp-paso { margin-top: var(--espacio-2); padding-top: var(--espacio-2); }
-.av-senales { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-2); }
 
 /* El aviso al lado de la lista. */
-.det-cabeza { display: flex; align-items: center; gap: var(--espacio-3); }
-.det-cabeza p { margin: 0; }
-.det-negocio { font-weight: var(--peso-medio); }
-.det-puesto { margin: 0; font-size: var(--tamano-titulo); }
-.det-resumen { margin: 0; color: var(--texto-2); }
-.det-pago .sueldo { font-size: var(--tamano-titulo); }
-.det-lado .etiquetas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
-.det-lado .nota { margin: 0; }
-.enlace-con-flecha { display: inline-flex; align-items: center; gap: var(--espacio-1); color: var(--enlace); font-weight: var(--peso-medio); font-size: var(--tamano-chico); }
-.enlace-con-flecha .icono { width: 1rem; height: 1rem; }
-.det-pie { position: sticky; bottom: calc(var(--espacio-5) * -1); display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); margin: auto calc(var(--espacio-5) * -1) calc(var(--espacio-5) * -1); padding: var(--espacio-3) var(--espacio-5); border-top: var(--linea) solid var(--borde); background: var(--tarjeta); }
-.det-pie-boton { margin-left: auto; }
-.det-pie-boton .ancho { width: auto; }
 
 /* La barra de abajo, la de la maqueta: solo en el celular, para quien busca trabajo y para quien no entró.
    Sus entradas reparten el ancho, tres o cuatro según el lado, y su nombre va en una sola línea. */
@@ -913,16 +801,6 @@ body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + e
 .pp-etapa.final b { color: var(--texto-2); }
 .pp-etapa b { display: block; line-height: var(--hito); }
 /* La línea en corto, de lado: un hito por columna, unidos por una raya que se pinta hasta donde llegó. */
-.pp-camino-corto { --hito: calc(var(--icono) + var(--espacio-1)); list-style: none; padding: 0; margin: var(--espacio-4) 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.pp-camino-corto li { position: relative; display: grid; justify-items: center; align-content: start; gap: var(--espacio-1); padding: 0 2px; text-align: center; font-size: var(--tamano-rotulo); line-height: 1.25; color: var(--texto-3); }
-.pp-camino-corto li::before { content: ""; position: absolute; top: calc(var(--hito) / 2 - 1px); right: 50%; width: 100%; height: 2px; background: var(--borde); }
-.pp-camino-corto li:first-child::before { display: none; }
-.pp-camino-corto li.hecha::before, .pp-camino-corto li.ahora::before { background: var(--resalte); }
-.pp-camino-corto li.hecha, .pp-camino-corto li.ahora { color: var(--tinta); }
-.pp-camino-corto li.ahora { font-weight: 700; }
-.pp-camino-corto .pp-hito { position: relative; }
-.pp-camino-corto .hecha .pp-hito { border-color: var(--resalte); background: var(--resalte); color: var(--tarjeta); }
-.pp-camino-corto .ahora .pp-hito { border-color: var(--resalte); }
 .pp-cuando { font-size: var(--tamano-chico); color: var(--texto-2); }
 .pp-sigue { margin: var(--espacio-2) 0 0; font-size: var(--tamano-chico); color: var(--texto-2); }
 .pp-promesa { background: var(--hielo); color: var(--tinta); border-radius: var(--radio-grande); padding: var(--espacio-4); margin-top: var(--espacio-3); }

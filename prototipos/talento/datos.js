@@ -66,14 +66,8 @@ window.TALENTO_DATOS = {
   portada: {
     postulante: {
       ojo: 'Muestre su talento y consiga trabajo cerca de casa',
-      titulo: 'Trabajo cerca de usted,', resalte: 'con el sueldo a la vista.',
-      bajada: 'Postular no le cuesta nada. Hágalo desde su celular y sepa siempre en qué va su postulación.',
-      pasosTitulo: 'Postular le toma un minuto',
-      pasos: [
-        ['buscar', 'Busque sin cuenta', 'Filtre por distrito, horario y tipo de puesto. Cada aviso trae el sueldo.'],
-        ['rayo', 'Postule en un minuto', 'Entre con su cuenta de Google. Un perfil rápido, y el CV solo si lo tiene.'],
-        ['chat', 'Sepa en qué va', 'Vista, le interesa, entrevista. Si el negocio no responde, se lo decimos.'],
-      ],
+      titulo: 'Trabajo cerca de su casa,', resalte: 'con el sueldo a la vista.',
+      bajada: 'Cada aviso dice cuánto paga, el horario y en cuántos días le responden. Postular no le cuesta nada.',
       // Para quien ya entró con su cuenta: el saludo y sus cifras, como la maqueta (prototipos/talento-rediseno).
       // El saludo cambia con la hora del reloj del prototipo; «hasta» es la hora en que deja de valer.
       conCuenta: {
@@ -94,13 +88,46 @@ window.TALENTO_DATOS = {
       ojo: 'Encuentre talento cerca de su negocio',
       titulo: 'Encuentre a quien necesita su negocio.', resalte: 'Conocer a quienes postulan es gratis.',
       bajada: 'Publique en 3 minutos, vea a todos los que postulan y respóndales desde su celular.',
-      pasosTitulo: 'Contratar le toma tres pasos',
-      pasos: [
-        ['maletin', 'Publique en 3 minutos', 'Elija el puesto y la plantilla arma el aviso. Solo pone el sueldo y el horario.'],
-        ['corazon', 'Revise con un gesto', 'Me interesa, no esta vez o contratar. Cada gesto le avisa a la persona.'],
-        ['check', 'Contrate y avise a los demás', 'Al cerrar el aviso, quienes no quedaron reciben un mensaje amable.'],
-      ],
+      // La banda del negocio en la portada: sus acciones, sus cifras y la tarjeta que muestra los tres gestos.
+      vitrina: {
+        publicar: 'Publicar un aviso', ver: 'Ver a quienes postulan', verNuevos: 'Ver a quienes postulan ({n} nuevos)',
+        esperan: 'personas esperan su respuesta', buscan: 'personas buscan trabajo aquí', quedan: 'publicaciones le quedan',
+        ejemplo: 'Así revisa a quienes postulan', noEstaVez: 'No esta vez', meInteresa: 'Me interesa', contratar: 'Contratar',
+        cadaGesto: 'Cada gesto le avisa a la persona al momento',
+      },
     },
+  },
+
+  // La vitrina: la portada y la lista de avisos, con las frases de la maqueta (prototipos/talento-rediseno).
+  vitrina: {
+    queBusca: 'Qué trabajo busca', ejemploPuesto: 'Puesto u oficio, por ejemplo: caja', donde: 'Dónde', ejemploLugar: 'En todo el país', buscar: 'Buscar',
+    abiertosHoy: 'avisos abiertos hoy', minimo: 'el sueldo mínimo. Ningún aviso paga menos.',
+    plazo: '{dias} días', plazoTexto: 'como máximo para que le respondan',
+    ejemplo: 'Así ve su postulación', mensajeEjemplo: 'Hola, gracias por postular. ¿Podría venir a conocernos el jueves?',
+    suEntrevista: 'Su entrevista:', respondeAl: 'Responde al {porcentaje} en {dias}', respondeEn: 'Responde en {dias}',
+    subvencion: 'de subvención', unaOpcionMas: ', y {n} opción más', opcionesMas: ', y {n} opciones más',
+    venceHoy: 'Vence hoy', venceManana: 'Vence mañana', venceEn: 'Vence en {n} días', avisarVenceDias: 5,
+    yaNoRecibe: 'Ya no recibe postulaciones', sinExperiencia: 'Sin experiencia', deNoche: 'De noche', yaPostulo: 'Ya postuló',
+    noRecibe: 'No recibe sus postulaciones', todaviaEspera: 'Todavía le espera',
+    guardar: 'Guardar el aviso', quitarGuardado: 'Quitar de guardados', compartir: 'Compartir el aviso',
+    tipoDeTrabajo: 'Tipo de trabajo', masFiltros: 'Más filtros', quitarFiltros: 'Quitar los filtros', elAvisoElegido: 'El aviso elegido',
+    cerrar: 'Cerrar', verUno: 'Ver 1 aviso', verAvisos: 'Ver {n} avisos', cualquiera: 'Cualquiera', todas: 'Todas',
+    fFecha: 'Publicado', fCategoria: 'Categoría', fLugar: 'Lugar de trabajo', fExperiencia: 'Experiencia', fCerca: 'Cerca de usted',
+    fSueldo: 'Sueldo al mes', fJornada: 'Jornada', fContrato: 'Tipo de contrato', fConfianza: 'Confianza',
+    soloRuc: 'Solo negocios con RUC activo y habido', seMideDesde: 'Se mide desde {lugar}. El trabajo remoto siempre aparece.',
+    sinOrigen: 'Elija un lugar arriba o complete su perfil para medir la distancia.',
+    conRuc: ', RUC verificado', verCompleto: 'Ver el aviso completo', asiLoVen: 'Así ven su aviso quienes buscan trabajo.',
+    verMiPostulacion: 'Ver mi postulación', yaPostuloAqui: 'Ya postuló a este aviso', noCuesta: 'Postular no le cuesta nada.',
+    todaviaEsperaLargo: 'Este negocio todavía le espera: postular aquí no gasta cupo.',
+    // Los seis bloques del aviso, en el orden de la maqueta. «clave» dice qué bloque de app.js lo llena.
+    bloques: [
+      { clave: 'dia', titulo: 'Lo que hará', icono: 'maletin' },
+      { clave: 'casa', titulo: 'Lo que se lleva a casa', icono: 'moneda' },
+      { clave: 'piden', titulo: 'Qué le piden', icono: 'checkCirculo' },
+      { clave: 'responden', titulo: 'Cuándo le responden', icono: 'rayo' },
+      { clave: 'paso', titulo: 'Su próximo paso aquí', icono: 'crecer' },
+      { clave: 'gente', titulo: 'Cómo trata a su gente', icono: 'escudo' },
+    ],
   },
 
   // Los nombres de los productos, en un solo lugar. «Talento» es esta bolsa; el ERP es el
@@ -1559,9 +1586,16 @@ window.TALENTO_DATOS = {
     ],
     jornadasFlexibles: ['Medio tiempo', 'Hasta 6 horas al día', 'Por horas', 'Fines de semana', 'Por turnos'],
     tiposPracticas: ['practicas_pre', 'practicas_pro'],
-    cuantos: '{n} avisos para usted.',
-    cuantosUno: 'Un aviso para usted.',
-    promesa: 'Todos los avisos dicen su sueldo. Todas las postulaciones reciben respuesta.',
+    // Los atajos de arriba de la lista: cada uno pone en un filtro un valor. «Cerca de mi casa» pide un perfil con su distrito.
+    atajos: [
+      { clave: 'cerca', texto: 'Cerca de mi casa', icono: 'pin', filtro: 'cerca', valor: 10, conPerfil: true },
+      { clave: 'sinexp', texto: 'Sin experiencia', icono: 'check', filtro: 'exp', valor: 'sin' },
+      { clave: 'medio', texto: 'Medio tiempo', icono: 'reloj', filtro: 'jornadas', valor: 'Medio tiempo' },
+      { clave: 'dia', texto: 'Pago por día', icono: 'moneda', filtro: 'periodos', valor: 'dia' },
+    ],
+    ordenar: 'Ordenar por', recientes: 'Más recientes',
+    cuantos: '{n} avisos', cuantosUno: '1 aviso', para: ' para «{q}»', en: ' en {lugar}',
+    vacio: 'No hay avisos con esos filtros.', vacioAyuda: 'Quite un filtro o busque en todo el país.',
   },
 
   // Lo que se le descuenta por ley. Es un parámetro legal con fecha, como sueldoMinimo (en el sistema real,
