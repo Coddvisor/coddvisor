@@ -542,13 +542,6 @@
       (prometidos.length ? '<p class="nota" style="margin-bottom:var(--espacio-1)">Se comprometió a:</p><ul class="lista-limpia compromisos">' + prometidos.map(function (c) { return '<li>' + icono('check') + '<span>«' + h(c.texto) + '»</span></li>'; }).join('') + '</ul><p class="nota" style="margin-top:0">Si no lo cumple, el compromiso se retira de esta ficha.</p>' : '');
   }
   piezasDeLaFicha.push(fichaSellos);
-  // En la tarjeta del aviso: solo los íconos de los sellos ganados y cuántos son.
-  function sellosEnTarjeta(e) {
-    var g = A.sellosGanados(e.id);
-    if (!g.length) return '';
-    var nombres = g.map(function (k) { return SE.lista[k].nombre; }).join(', ');
-    return '<div class="sellos-tarjeta" title="' + h(nombres) + '"><span class="sellos-iconos" aria-hidden="true">' + g.map(function (k) { return icono(SE.lista[k].icono); }).join('') + '</span><span class="nota">' + g.length + (g.length === 1 ? ' Sello Talento' : ' Sellos Talento') + '<span class="oculto-visual">: ' + h(nombres) + '</span></span></div>';
-  }
   // Lo que ve el dueño: firmar compromisos y su avance privado en cada sello.
   function bloqueSellosNegocio(e) {
     var r = A.sellosDe(e.id), n = A.sellosGanados(e.id).length;

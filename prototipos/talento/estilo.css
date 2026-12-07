@@ -330,26 +330,6 @@ input[type=range] { width: 100%; accent-color: var(--ambar); min-height: var(--t
 .pasos li { flex: 1; height: 6px; border-radius: var(--radio-pildora); background: var(--borde); }
 .pasos li.hecho { background: var(--ambar); }
 
-/* ---------- Línea de tiempo de la postulación: círculos unidos por una línea ---------- */
-.linea-tiempo { list-style: none; padding: 0; margin: var(--espacio-4) 0; display: grid; grid-template-columns: repeat(5, 1fr); }
-.linea-tiempo li { position: relative; padding-top: 30px; font-size: var(--tamano-chico); color: var(--texto-3); text-align: center; }
-.linea-tiempo li::before { content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 20px; height: 20px; border-radius: 50%; background: var(--tarjeta); border: 3px solid var(--borde-fuerte); z-index: 1; box-sizing: border-box; }
-.linea-tiempo li::after { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 3px; background: var(--borde); }
-.linea-tiempo li:first-child::after { display: none; }
-.linea-tiempo li.hecho { color: var(--tinta); }
-.linea-tiempo li.hecho::before { background: var(--correcto); border-color: var(--correcto); }
-.linea-tiempo li.hecho::after, .linea-tiempo li.actual::after { background: var(--correcto); }
-.linea-tiempo li.actual { color: var(--tinta); font-weight: var(--peso-fuerte); }
-.linea-tiempo li.actual::before { background: var(--ambar); border-color: var(--ambar); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ambar) 25%, transparent); }
-.linea-tiempo li.final-no { color: var(--texto-2); font-weight: var(--peso-fuerte); }
-.linea-tiempo li.final-no::before { background: var(--texto-3); border-color: var(--texto-3); }
-/* En el celular va vertical: los nombres de los pasos no se parten. */
-@media (max-width: 40rem) {
-  .linea-tiempo { grid-template-columns: 1fr; gap: var(--espacio-2); }
-  .linea-tiempo li { padding: 0 0 0 32px; text-align: left; min-height: 22px; }
-  .linea-tiempo li::before { left: 0; transform: none; }
-  .linea-tiempo li::after { top: -12px; left: 9px; width: 3px; height: 14px; }
-}
 
 /* ---------- Chat ---------- */
 .chat { display: flex; flex-direction: column; gap: var(--espacio-2); margin: var(--espacio-3) 0; }
@@ -741,10 +721,6 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
 .sellos .sello, .compromisos li, .avance-sellos li { display: flex; gap: var(--espacio-2); align-items: flex-start; }
 .sellos .sello > span, .avance-sellos li > span { display: grid; }
 .sellos .sello .icono { flex-shrink: 0; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--ambar); color: var(--cobalto); }
-.sellos-tarjeta { display: flex; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-2); }
-.sellos-iconos { display: inline-flex; }
-.sellos-iconos .icono { width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--ambar); color: var(--cobalto); margin-right: -4px; box-shadow: 0 0 0 2px var(--tarjeta); }
-.sellos-iconos + .nota { margin-left: 6px; }
 
 /* ---------- Para usted, habilidades confirmadas y Mi gente (parte 5) ---------- */
 .con-razon { display: grid; gap: var(--espacio-1); align-content: start; }
