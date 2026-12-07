@@ -24,7 +24,7 @@
 .boton-icono { box-shadow: 0 1px 2px rgba(11, 24, 65, .06); }
 .boton-icono:hover { box-shadow: 0 10px 20px -12px rgba(11, 24, 65, .5); border-color: var(--resalte); }
 .chip input:checked + span { box-shadow: 0 8px 18px -12px rgba(11, 24, 65, .55); }
-.panel-demo { box-shadow: 0 -10px 80px -20px rgba(255, 143, 31, .35), var(--sombra-honda); }
+.panel-demo { box-shadow: 0 -10px 80px -20px color-mix(in srgb, var(--celeste) 35%, transparent), var(--sombra-honda); }
 .cifras-portada .cifra { font-variant-numeric: tabular-nums; }
 .medidor span { background-image: linear-gradient(90deg, var(--azul-real), var(--celeste)); }
 .medidor.agotado span { background-image: none; }
@@ -102,13 +102,11 @@
 
   /* Portada: luces que respiran y el panel de ejemplo que flota. */
   .portada::after { content: ""; position: absolute; inset: -20% -10% auto auto; width: 55%; aspect-ratio: 1; pointer-events: none; z-index: 0;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--ambar) 22%, transparent), transparent 70%); animation: fl-brillo 9s ease-in-out infinite alternate; }
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--celeste) 22%, transparent), transparent 70%); animation: fl-brillo 9s ease-in-out infinite alternate; }
   .portada-dentro { z-index: 1; }
   .portada-panel .panel-demo { animation: fl-flota 7s ease-in-out infinite alternate; }
   .franja-sello { transition: width .6s var(--suave); }
   .ojo:hover .franja-sello { width: 80px; }
-  .portada h1 .resalte { background: linear-gradient(100deg, var(--ambar) 0 40%, var(--ambar-claro) 50%, var(--ambar) 60% 100%); background-size: 250% 100%;
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: fl-destello 6s ease-in-out infinite; }
 
   /* Medidores y el seguimiento de la postulación: se llenan y se encienden al entrar. */
   .medidor span { transform-origin: 0 50%; animation: fl-llenar 1s var(--suave) both; }
@@ -132,7 +130,6 @@
 @keyframes fl-pop { 0% { opacity: 0; transform: scale(.94); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
 @keyframes fl-brillo { from { opacity: .55; transform: scale(1); } to { opacity: 1; transform: scale(1.12); } }
 @keyframes fl-flota { from { translate: 0 0; } to { translate: 0 -10px; } }
-@keyframes fl-destello { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
 @keyframes fl-llenar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes fl-ventana { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes fl-fundido { from { opacity: 0; } to { opacity: 1; } }
