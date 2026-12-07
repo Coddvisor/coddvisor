@@ -230,7 +230,8 @@
       pool.push('p-g' + gi);
     }
 
-    av('a13', 'e2', 'almacen', 'Almacenero para ferretería', { tipo: 'fijo', min: 1350, max: 1350, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 6);
+    // a21: hasta el 7-dic-2026 se llamaba «a13», igual que el ayudante de ferretería, y no se podía abrir.
+    av('a21', 'e2', 'almacen', 'Almacenero para ferretería', { tipo: 'fijo', min: 1350, max: 1350, periodo: 'mes' }, 'Tiempo completo', 'Comas', 1, 6);
     av('a14', 'e2', 'tienda', 'Vendedor de mostrador', { tipo: 'rango', min: 1300, max: 1500, periodo: 'mes' }, 'Tiempo completo', 'Comas', 2, 12);
     av('a15', 'e2', 'reparto', 'Reparto de pedidos en moto', { tipo: 'fijo', min: 60, max: 60, periodo: 'dia' }, 'Por turnos', 'Comas', 1, 3);
     av('a16', 'e4', 'caja', 'Cajero de turno noche', { tipo: 'fijo', min: 1500, max: 1500, periodo: 'mes' }, 'Por turnos', 'Santiago de Surco', 2, 3);
@@ -246,7 +247,7 @@
     var usados = {};
     var titulos = {};
     e.avisos.forEach(function (a) { titulos[a.id] = a; });
-    ['a3', 'a4', 'a5', 'a6', 'a7', 'a10', 'a12', 'a13', 'a14', 'a15', 'a16', 'a17', 'a18', 'a19', 'a20'].forEach(function (aid) {
+    ['a3', 'a4', 'a5', 'a6', 'a7', 'a10', 'a12', 'a21', 'a14', 'a15', 'a16', 'a17', 'a18', 'a19', 'a20'].forEach(function (aid) {
       var a = titulos[aid], n = 4 + Math.floor(az() * 7), vistos = {};
       for (var k = 0; k < n; k++) {
         var pid = elige(pool);
@@ -468,6 +469,11 @@
   // después, todavía no ocurrió: la llegada queda pendiente y se sigue como cualquier primer día nuevo.
   var CLAVE_ANTERIOR = 'coddvisor-talento-prototipo-v10';
   function migrar(e) {
+    // Hasta el 7-dic-2026 dos avisos de ejemplo se llamaban «a13» y el segundo, el almacenero, no se podía
+    // abrir. En lo ya guardado pasa a «a21». Las postulaciones no se mueven: las que dicen «a13» siguen en
+    // el ayudante de ferretería, donde se veían.
+    var repetidos = (e.avisos || []).filter(function (a) { return a.id === 'a13'; });
+    if (repetidos.length > 1 && !e.avisos.some(function (a) { return a.id === 'a21'; })) repetidos[1].id = 'a21';
     (e.postulaciones || []).forEach(function (p) {
       if (p.etapa !== 'contratado') return;
       if (!p.relacion) p.relacion = { estado: 'activa', inicio: p.primerDia ? p.primerDia.dia : p.movida };
@@ -2339,7 +2345,7 @@
       } else if (clave === 'primero') r = [a.sinExperiencia ? 1 : 0, ops.some(function (o) { return Q.tiposPracticas.indexOf(o.tipo) !== -1; }) ? 1 : 0];
       return r;
     }
-    // El puntaje se calcula una vez por aviso (no por id: el prototipo tiene dos avisos «a13»).
+    // El puntaje se calcula una vez por aviso; a igual puntaje, queda el orden de la lista.
     var indice = base.map(function (a, i) { return { a: a, i: i, p: puntaje(a) }; });
     return indice.sort(function (x, y) {
       return y.p[0] - x.p[0] || y.p[1] - x.p[1] || x.i - y.i;

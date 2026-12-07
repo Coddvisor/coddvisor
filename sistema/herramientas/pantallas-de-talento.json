@@ -167,6 +167,11 @@
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
+  "sin-cuenta /aviso/a21": {
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
+    "formularios": [],
+    "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
+  },
   "sin-cuenta /aviso/a14": {
     "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
@@ -397,6 +402,11 @@
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
+  "c-post /aviso/a21": {
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
+    "formularios": [],
+    "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
+  },
   "c-post /aviso/a14": {
     "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
@@ -498,6 +508,11 @@
     "enlaces": ["#/aviso/:id","#/perfil?volver"]
   },
   "c-post /postular/a13": {
+    "acciones": ["sus-derechos","ver-cv","ver-doc","ver-perfil-armado"],
+    "formularios": ["postular"],
+    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+  },
+  "c-post /postular/a21": {
     "acciones": ["sus-derechos","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
     "enlaces": ["#/aviso/:id","#/perfil?volver"]
@@ -883,6 +898,11 @@
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
+  "c-emp2 /aviso/a21": {
+    "acciones": ["reportar","sus-derechos"],
+    "formularios": [],
+    "enlaces": ["#/","#/aviso/:id"]
+  },
   "c-emp2 /aviso/a14": {
     "acciones": ["reportar","sus-derechos"],
     "formularios": [],
@@ -916,6 +936,11 @@
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp2 /empresa/aviso/a13": {
+    "acciones": ["cerrar-aviso"],
+    "formularios": [],
+    "enlaces": ["#/empresa","#/empresa/aviso/:id?col"]
+  },
+  "c-emp2 /empresa/aviso/a21": {
     "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
     "formularios": [],
     "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
