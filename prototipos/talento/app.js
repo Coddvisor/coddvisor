@@ -1019,7 +1019,7 @@
       : '<div class="tarjeta sin-resultados"><p><strong>No encontramos avisos con eso.</strong></p><p class="ayuda">Pruebe con otro distrito o quite algunos filtros.</p>' + (hayAlgoFiltrado() ? '<button class="boton-2" type="button" data-accion="limpiar-filtros">Quitar los filtros</button>' : '') + '</div>';
     if (!esNegocio) html += '<p class="pp-promesa-lista">' + icono('check') + h(D.queBusca.promesa) + '</p>';
     // Quien ya tiene cuenta no necesita «Cómo funciona»; quien busca trabajo tiene «Para negocios» en el pie.
-    html += '</div>' + (s.papel ? '' : comoFunciona) + (s.papel === 'postulante' ? '' : paraNegocios);
+    html += (s.papel ? '' : comoFunciona) + (s.papel === 'postulante' ? '' : paraNegocios) + '</div>';
     return { sinMarco: true, html: html };
   }
 
