@@ -4,8 +4,9 @@
 import { createHash } from "node:crypto";
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import { CLIENTE, type GoogleFalso, type Perfil } from "@coddvisor/identidad/pruebas/google-falso";
+import { sembrarPeru } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
-import { crearApp } from "../src/app.ts";
+import { crearApp, type DependenciasDelServidor } from "../src/app.ts";
 import { type Conexion, conexionPGlite } from "../src/conexion.ts";
 import type { Entorno } from "../src/entorno.ts";
 
@@ -18,6 +19,7 @@ export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   GOOGLE_CLIENTE_ID: CLIENTE,
   GOOGLE_CLIENTE_SECRETO: "secreto-del-cliente-de-prueba",
   PORTERO_LLAVE: `llave-del-portero-de-prueba-${crypto.randomUUID()}`,
+  SEGUNDO_PASO_LLAVE: `llave-del-segundo-paso-de-prueba-${crypto.randomUUID()}`,
   BASE_DE_DATOS_URL: base,
   BASE_DE_DATOS_URL_AUTENTICACION: base,
   PUERTO: 8787,
@@ -31,13 +33,19 @@ export interface Servidor {
   entorno: Entorno;
 }
 
-/** La app sobre PGlite con todas las migraciones y la llave del portero puesta. */
-export async function servidorEnPGlite(): Promise<Servidor & { pg: PGlite }> {
+/**
+ * La app sobre PGlite con todas las migraciones, la llave del portero puesta y
+ * el Perú sembrado. Las consultas del país y el reloj, si la prueba los pasa.
+ */
+export async function servidorEnPGlite(
+  extra: Pick<DependenciasDelServidor, "consultas" | "ahora"> = {},
+): Promise<Servidor & { pg: PGlite }> {
   const entorno = entornoDePrueba();
   const pg = await baseMigrada();
   await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
+  await sembrarPeru((q, v) => pg.query(q, [...v]));
   const conexion = await conexionPGlite(pg);
-  return { app: crearApp({ entorno, conexion }), conexion, entorno, pg };
+  return { app: crearApp({ entorno, conexion, ...extra }), conexion, entorno, pg };
 }
 
 /** Un navegador mínimo: guarda las cookies que recibe y manda el origen de Talento. */
@@ -107,6 +115,19 @@ export async function permitirAlta(
     [correo],
   );
 }
+
+/** Un negocio del Perú, con un RUC de prueba y su local en Lima. */
+export const negocioEnPeru = (ruc: string, nombre = "Pollería de Prueba") => ({
+  opId: crypto.randomUUID(),
+  nombre,
+  empresa: { identificadorTributario: ruc, paisCodigo: "PE" },
+  local: {
+    nombre: "Local principal",
+    direccion: "Jirón Secreto 742, frente al parque",
+    distrito: "San Juan de Lurigancho",
+    zonaHoraria: "America/Lima",
+  },
+});
 
 export const negocioDePrueba = (opId = crypto.randomUUID(), nombre = "Bodega de Prueba") => ({
   opId,

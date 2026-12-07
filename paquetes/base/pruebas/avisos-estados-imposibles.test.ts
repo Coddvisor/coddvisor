@@ -1,0 +1,344 @@
+// Revisión adversaria de R2 (ola 5): estados imposibles del aviso y de la cola
+// del equipo, provocados solo con las puertas públicas de empleo. Cada prueba
+// nombra el requerimiento que rompe. Corre con PGlite y coddvisor_app.
+import { createHash } from "node:crypto";
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+
+const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
+const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
+const opciones = (sueldo = "1300.00") =>
+  JSON.stringify([{ sueldo, unidad: "mes", horasPorSemana: 48, personas: 1 }]);
+
+interface Negocio {
+  negocio: string;
+  cuenta: string;
+  local: string;
+}
+interface Equipo {
+  cuenta: string;
+  sesion: string;
+}
+
+async function sembrar(db: PGlite): Promise<void> {
+  await db.query("select portero.poner_llave($1)", [resumen(LLAVE)]);
+  await db.exec(`
+    insert into nucleo.moneda (codigo, simbolo, decimales) values ('XAA', 'A', 2) on conflict do nothing;
+    insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente) values
+      ('XA', 'laboral.sueldo_minimo.mensual', '2000-01-01', 'importe', '1000', 'XAA', 'norma de prueba'),
+      ('XA', 'laboral.sueldo_minimo.por_unidad.mes', '2000-01-01', 'fraccion', '1/1', null, 'norma de prueba');
+  `);
+}
+
+async function negocioNuevo(db: PGlite): Promise<Negocio> {
+  const cuenta = await cuentaDePrueba(db);
+  await db.exec("begin");
+  await comoRol(db, "coddvisor_app");
+  await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
+  const negocio = (
+    await db.query<{ n: string }>(
+      "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
+      [crypto.randomUUID()],
+    )
+  ).rows[0]?.n as string;
+  await db.exec("commit");
+  const local = (
+    await db.query<{ id: string }>("select id from nucleo.establecimiento where tenant_id = $1", [
+      negocio,
+    ])
+  ).rows[0]?.id as string;
+  return { negocio, cuenta, local };
+}
+
+async function enNegocio<T>(db: PGlite, g: Negocio, fn: () => Promise<T>): Promise<T> {
+  await db.exec("begin");
+  try {
+    await comoRol(db, "coddvisor_app");
+    const r = await db.query<{ ok: boolean }>("select portero.abrir_negocio($1, $2, $3) as ok", [
+      LLAVE,
+      g.cuenta,
+      g.negocio,
+    ]);
+    assert.isTrue(r.rows[0]?.ok, "el portero no abrió el negocio");
+    const v = await fn();
+    await db.exec("commit");
+    return v;
+  } catch (e) {
+    await db.exec("rollback");
+    throw e;
+  }
+}
+
+async function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promise<T> {
+  await db.exec("begin");
+  try {
+    await comoRol(db, "coddvisor_app");
+    await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
+    const v = await fn();
+    await db.exec("commit");
+    return v;
+  } catch (e) {
+    await db.exec("rollback");
+    throw e;
+  }
+}
+
+const guardar = (db: PGlite, g: Negocio, id: string, puesto: string, ops = opciones()) =>
+  db.query(
+    "select empleo.guardar_aviso($1, $2, $3, 'cocina', $4, 'Tareas', false, $5::jsonb, (select a.version from empleo.aviso a where a.id = $2))",
+    [crypto.randomUUID(), id, g.local, puesto, ops],
+  );
+const publicar = async (db: PGlite, id: string) =>
+  (
+    await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
+      crypto.randomUUID(),
+      id,
+    ])
+  ).rows[0]?.s;
+const cerrar = (db: PGlite, id: string) =>
+  db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), id]);
+const ruc = (db: PGlite, situacion: string) =>
+  db.query(
+    "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), $1, false, 'prueba', clock_timestamp())",
+    [situacion],
+  );
+
+async function equipo(db: PGlite): Promise<Equipo> {
+  const cuenta = await cuentaDePrueba(db);
+  const sesion = crypto.randomUUID();
+  await db.query(
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour')",
+    [cuenta],
+  );
+  await db.query(
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    [sesion, cuenta, resumen(sesion)],
+  );
+  await db.query(
+    "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+    [cuenta, sesion],
+  );
+  return { cuenta, sesion };
+}
+
+const casoPendiente = async (db: PGlite, aviso: string) =>
+  (
+    await db.query<{ id: string }>(
+      "select id from control.revision_del_equipo where aviso_id = $1 and situacion = 'pendiente'",
+      [aviso],
+    )
+  ).rows[0]?.id;
+
+async function aprobar(db: PGlite, t: Equipo, aviso: string): Promise<void> {
+  const rev = await casoPendiente(db, aviso);
+  assert.isDefined(rev, "el aviso no está en la cola");
+  await enEquipo(db, t, () => db.query("select empleo.resolver_revision($1, true, null)", [rev]));
+}
+
+/** Un aviso publicado, aprobado por el equipo y luego pausado por el RUC. */
+async function avisoPausado(db: PGlite, g: Negocio, t: Equipo): Promise<string> {
+  const id = crypto.randomUUID();
+  const s = await enNegocio(db, g, async () => {
+    await ruc(db, "activo_y_habido");
+    await guardar(db, g, id, "Ayudante de cocina");
+    return publicar(db, id);
+  });
+  assert.strictEqual(s, "en_revision");
+  await aprobar(db, t, id);
+  await enNegocio(db, g, () => ruc(db, "no_habido"));
+  const sit = (
+    await db.query<{ s: string }>("select situacion as s from empleo.aviso where id = $1", [id])
+  ).rows[0]?.s;
+  assert.strictEqual(sit, "pausado");
+  return id;
+}
+
+const SQL_GUARDAR =
+  "select empleo.guardar_aviso($1, $2, $3, 'cocina', $4, 'Tareas', false, $5::jsonb, (select a.version from empleo.aviso a where a.id = $2))";
+/** Intenta cambiar el aviso y devuelve el código de error, o null si lo aceptó. */
+const intentarGuardar = (db: PGlite, g: Negocio, id: string, puesto: string, ops: string) =>
+  codigoDeError(db, SQL_GUARDAR, [crypto.randomUUID(), id, g.local, puesto, ops]);
+
+describe("empleo: estados imposibles del aviso", () => {
+  let db: PGlite;
+  let t: Equipo;
+  beforeAll(async () => {
+    db = await baseMigrada();
+    await sembrar(db);
+    t = await equipo(db);
+  });
+  afterAll(async () => {
+    await db.close();
+  });
+
+  it("RF-TAL-03: un aviso pausado y cambiado no vuelve a 'publicado' con un sueldo bajo el mínimo", async () => {
+    const g = await negocioNuevo(db);
+    const id = await avisoPausado(db, g, t);
+    // Un aviso pausado no se cambia (CV045), o, si se cambiara, publicar revisaría sus opciones.
+    const [alGuardar, codigo] = await enNegocio(db, g, async () => {
+      const c = await intentarGuardar(db, g, id, "Ayudante de cocina", opciones("1.00"));
+      await ruc(db, "activo_y_habido");
+      return [
+        c,
+        await codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), id]),
+      ] as const;
+    });
+    const fila = (
+      await db.query<{ situacion: string; sueldo: string }>(
+        `select a.situacion, o.sueldo::text as sueldo from empleo.aviso a
+           join empleo.aviso_opcion o on o.tenant_id = a.tenant_id and o.aviso_id = a.id and o.estado = 'activo'
+         where a.id = $1`,
+        [id],
+      )
+    ).rows[0];
+    assert.isTrue(
+      alGuardar === "CV045" || codigo === "CV049",
+      `publicar aceptó (${codigo ?? "sin error"}): el aviso quedó '${fila?.situacion}' con una opción de ${fila?.sueldo}, bajo el mínimo de 1000`,
+    );
+    assert.isFalse(
+      fila?.situacion === "publicado" && fila.sueldo === "1.00",
+      "el aviso quedó publicado bajo el mínimo",
+    );
+  });
+
+  it("RF-TAL-03: un aviso pausado y cambiado a cero opciones no vuelve a 'publicado'", async () => {
+    const g = await negocioNuevo(db);
+    const id = await avisoPausado(db, g, t);
+    const [alGuardar, codigo] = await enNegocio(db, g, async () => {
+      const c = await intentarGuardar(db, g, id, "Ayudante de cocina", "[]");
+      await ruc(db, "activo_y_habido");
+      return [
+        c,
+        await codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), id]),
+      ] as const;
+    });
+    const vivas = (
+      await db.query<{ n: string }>(
+        "select count(*) as n from empleo.aviso_opcion where aviso_id = $1 and estado = 'activo'",
+        [id],
+      )
+    ).rows[0]?.n;
+    assert.isTrue(
+      alGuardar === "CV045" || codigo === "CV048",
+      `publicar aceptó un aviso sin opciones (${codigo ?? "sin error"})`,
+    );
+    assert.notStrictEqual(vivas, "0", "el aviso quedó sin opciones");
+  });
+
+  it("RF-TAL-07: al reanudar un aviso pausado y cambiado, lo público coincide con el aviso publicado", async () => {
+    const g = await negocioNuevo(db);
+    const id = await avisoPausado(db, g, t);
+    const s = await enNegocio(db, g, async () => {
+      await intentarGuardar(db, g, id, "Puesto nuevo nunca expuesto", opciones("1500.00"));
+      await ruc(db, "activo_y_habido");
+      return publicar(db, id);
+    });
+    assert.strictEqual(s, "publicado");
+    const r = (
+      await db.query<{
+        vivo: string;
+        publico: string;
+        situacion: string;
+        ops_vivas: string;
+        ops_publicas: string;
+      }>(
+        `select a.puesto as vivo, p.puesto as publico, p.situacion,
+           (select string_agg(o.id::text, ',' order by o.id) from empleo.aviso_opcion o
+              where o.aviso_id = a.id and o.estado = 'activo') as ops_vivas,
+           (select string_agg(q.id::text, ',' order by q.id) from empleo.opcion_publicada q
+              where q.aviso_publicado_id = a.id and q.estado = 'activo') as ops_publicas
+         from empleo.aviso a join empleo.aviso_publicado p on p.id = a.id where a.id = $1`,
+        [id],
+      )
+    ).rows[0];
+    assert.strictEqual(r?.situacion, "visible");
+    assert.strictEqual(
+      r?.publico,
+      r?.vivo,
+      "el aviso dice 'publicado' con un puesto y lo público muestra otro",
+    );
+    assert.strictEqual(
+      r?.ops_publicas,
+      r?.ops_vivas,
+      "lo público muestra opciones que el aviso ya eliminó",
+    );
+  });
+
+  it("RF-TAL-06: cerrar un aviso que espera al equipo no deja su caso abierto en la cola", async () => {
+    const g = await negocioNuevo(db);
+    const id = crypto.randomUUID();
+    await enNegocio(db, g, async () => {
+      await ruc(db, "activo_y_habido");
+      await guardar(db, g, id, "Ayudante de cocina");
+      assert.strictEqual(await publicar(db, id), "en_revision");
+      await cerrar(db, id);
+    });
+    const sit = (
+      await db.query<{ s: string }>("select situacion as s from empleo.aviso where id = $1", [id])
+    ).rows[0]?.s;
+    assert.strictEqual(sit, "cerrado");
+    assert.isUndefined(
+      await casoPendiente(db, id),
+      "el aviso está cerrado y su caso sigue pendiente en la cola del equipo",
+    );
+  });
+
+  it("RF-TAL-06: un aviso cerrado mientras esperaba al equipo, cambiado y publicado otra vez, no choca con su caso viejo", async () => {
+    const g = await negocioNuevo(db);
+    const id = crypto.randomUUID();
+    const codigo = await enNegocio(db, g, async () => {
+      await ruc(db, "activo_y_habido");
+      await guardar(db, g, id, "Ayudante de cocina");
+      await publicar(db, id);
+      await cerrar(db, id);
+      await guardar(db, g, id, "Ayudante de cocina, corregido");
+      return codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), id]);
+    });
+    assert.isFalse(
+      codigo === "23505",
+      "publicar otra vez falla con un choque de índice (23505), no con un error del negocio: el caso viejo pendiente lo bloquea",
+    );
+  });
+
+  it("RF-TAL-06: lo que sale al público primero es lo que leyó el equipo, no un cambio posterior a su lectura", async () => {
+    const g = await negocioNuevo(db);
+    const id = crypto.randomUUID();
+    await enNegocio(db, g, async () => {
+      await ruc(db, "activo_y_habido");
+      await guardar(db, g, id, "Ayudante de cocina");
+      assert.strictEqual(await publicar(db, id), "en_revision");
+    });
+    const rev = (await casoPendiente(db, id)) as string;
+    // El equipo lee el caso.
+    const leido = await enEquipo(
+      db,
+      t,
+      async () =>
+        (await db.query<{ c: { puesto: string } }>("select empleo.leer_caso($1) as c", [rev]))
+          .rows[0]?.c,
+    );
+    assert.strictEqual(leido?.puesto, "Ayudante de cocina");
+    // El negocio cierra el aviso, lo cambia y lo deja en borrador; el caso sigue pendiente.
+    await enNegocio(db, g, async () => {
+      await cerrar(db, id);
+      await guardar(db, g, id, "Contenido que el equipo nunca leyó");
+    });
+    // El equipo aprueba lo que leyó: el caso ya se retiró al cerrar el aviso (CV054).
+    await enEquipo(db, t, () =>
+      codigoDeError(db, "select empleo.resolver_revision($1, true, null)", [rev]),
+    );
+    // El negocio publica: sale directo, sin cola.
+    const s = await enNegocio(db, g, () => publicar(db, id));
+    const publico = (
+      await db.query<{ puesto: string; situacion: string }>(
+        "select puesto, situacion from empleo.aviso_publicado where id = $1",
+        [id],
+      )
+    ).rows[0];
+    assert.isFalse(
+      s === "publicado" && publico?.situacion === "visible" && publico.puesto !== leido?.puesto,
+      `salió al público '${publico?.puesto}' sin pasar por el equipo, que leyó y aprobó '${leido?.puesto}'`,
+    );
+  });
+});

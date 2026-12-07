@@ -14,6 +14,7 @@ import {
   iniciarGoogleFalso,
   type Perfil,
 } from "@coddvisor/identidad/pruebas/google-falso";
+import { consultaFalsaDelRuc, sembrarPeru } from "@coddvisor/pais-pe";
 import { crearApp } from "@coddvisor/servidor";
 import { conexionPGlite } from "@coddvisor/servidor/conexion";
 import { entradaDeTalento } from "@coddvisor/servidor/talento";
@@ -39,6 +40,7 @@ for (const { correo } of Object.values(PERSONAS))
     "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
     [correo],
   );
+await sembrarPeru((q, v) => pg.query(q, [...v]));
 const conexion = await conexionPGlite(pg);
 
 const entorno = {
@@ -47,13 +49,20 @@ const entorno = {
   GOOGLE_CLIENTE_ID: CLIENTE,
   GOOGLE_CLIENTE_SECRETO: "secreto-del-cliente-de-prueba",
   PORTERO_LLAVE: llave,
+  SEGUNDO_PASO_LLAVE: `llave-del-segundo-paso-de-la-prueba-${crypto.randomUUID()}`,
   BASE_DE_DATOS_URL: "postgres://no-se-usa",
   BASE_DE_DATOS_URL_AUTENTICACION: "postgres://no-se-usa",
   PUERTO,
 };
 // El origen de la prueba es http://localhost: Chromium lo trata como seguro y
 // acepta la cookie __Host- con Secure, igual que en https.
-const api = crearApp({ entorno, conexion, aplicacion: entradaDeTalento(entorno) });
+// La consulta del RUC es la falsa del Perú: responde por los RUC de prueba.
+const api = crearApp({
+  entorno,
+  conexion,
+  aplicacion: entradaDeTalento(entorno),
+  consultas: { PE: consultaFalsaDelRuc() },
+});
 
 const DIST = join(import.meta.dirname, "..", "dist");
 const indice = readFileSync(join(DIST, "index.html"), "utf8");

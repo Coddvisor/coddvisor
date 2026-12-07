@@ -4,7 +4,13 @@
 
 export type Respuesta<T> =
   | { readonly ok: true; readonly estado: number; readonly datos: T }
-  | { readonly ok: false; readonly estado: number; readonly clave: string };
+  | {
+      readonly ok: false;
+      readonly estado: number;
+      readonly clave: string;
+      /** Qué falta o qué opción quedó mal, por su lugar (problem+json de empleo). */
+      readonly detalle?: readonly string[];
+    };
 
 const ALGO_FALLO = "identidad.errores.algo_fallo";
 /** Sin red el pedido ni salió: se dice así, no «algo falló de nuestro lado». */
@@ -12,7 +18,7 @@ export const SIN_RED = "identidad.errores.sin_red";
 
 export async function pedir<T>(
   ruta: string,
-  { metodo = "GET", cuerpo }: { metodo?: "GET" | "POST"; cuerpo?: unknown } = {},
+  { metodo = "GET", cuerpo }: { metodo?: "GET" | "POST" | "PUT"; cuerpo?: unknown } = {},
 ): Promise<Respuesta<T>> {
   let r: Response;
   try {
@@ -27,6 +33,11 @@ export async function pedir<T>(
   }
   const datos: unknown = await r.json().catch(() => null);
   if (r.ok) return { ok: true, estado: r.status, datos: datos as T };
-  const clave = (datos as { clave?: unknown } | null)?.clave;
-  return { ok: false, estado: r.status, clave: typeof clave === "string" ? clave : ALGO_FALLO };
+  const { clave, detalle } = (datos ?? {}) as { clave?: unknown; detalle?: unknown };
+  return {
+    ok: false,
+    estado: r.status,
+    clave: typeof clave === "string" ? clave : ALGO_FALLO,
+    ...(Array.isArray(detalle) ? { detalle: detalle.filter((d) => typeof d === "string") } : {}),
+  };
 }

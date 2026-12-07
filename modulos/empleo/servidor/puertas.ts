@@ -1,0 +1,25 @@
+// Lo que empleo recibe del servidor, sin importar identidad (dependency-cruiser):
+// la base en una transacción, el portero que abre la persona, el negocio o el
+// equipo, y la sesión del pedido.
+
+export interface Transaccion {
+  consultar<T>(sql: string, params?: readonly unknown[]): Promise<T[]>;
+}
+
+export interface BaseDeEmpleo {
+  enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>): Promise<T>;
+}
+
+export interface PorteroDeEmpleo {
+  abrirNegocio(tx: Transaccion, cuenta: string, negocio: string): Promise<boolean>;
+  /** Abre al equipo de Coddvisor solo si la sesión dio su segundo paso y sigue vigente. */
+  abrirEquipo(tx: Transaccion, cuenta: string, sesion: string): Promise<boolean>;
+}
+
+export interface SesionDelPedido {
+  readonly cuenta: string;
+  readonly sesion: string;
+  readonly negocioActivo: string | null;
+}
+
+export type LeerSesion = (headers: Headers) => Promise<SesionDelPedido | null>;
