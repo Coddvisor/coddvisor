@@ -1,18 +1,55 @@
 // Lo que comparten las pruebas de la base. PGlite corre como superusuario y se
 // salta la seguridad por fila: toda prueba de permisos o de aislamiento pasa
 // por comoRol(), que cambia a un rol de la aplicación dentro de la transacción.
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
 
 /** El rol que aplica las migraciones en las pruebas. Como el «postgres» de Supabase, no es superusuario. */
 export const MIGRADOR = "prueba_migrador";
 
-/** Una base nueva con todas las migraciones aplicadas por un rol sin superusuario. */
+/**
+ * Una base nueva con todas las migraciones aplicadas por un rol sin superusuario.
+ *
+ * Migrar en cada archivo de prueba pesaba: con varios paquetes a la vez, la
+ * máquina se saturaba y las pruebas pasaban de 30 s. Por eso la primera llamada
+ * migra y guarda la base en una carpeta temporal, y las demás la cargan (unas
+ * seis veces más rápido). La copia se reconoce por una huella de las
+ * migraciones, de cómo se aplican y de la versión de PGlite: si cambia
+ * cualquiera, se migra de nuevo. plantilla.test.ts exige que la copia sea la
+ * misma base que migrar de cero.
+ */
 export async function baseMigrada(): Promise<PGlite> {
+  const migraciones = await listarMigraciones();
+  const archivo = join(tmpdir(), "coddvisor-pruebas", `base-${await huella(migraciones)}.tar.gz`);
+  const guardada = await readFile(archivo).catch(() => null);
+  if (guardada) return PGlite.create({ loadDataDir: new Blob([guardada]) });
+
   const db = await PGlite.create();
   await crearMigrador(db);
-  await aplicarMigraciones((sql) => db.exec(sql), await listarMigraciones(), MIGRADOR);
+  await aplicarMigraciones((sql) => db.exec(sql), migraciones, MIGRADOR);
+  const copia = Buffer.from(await (await db.dumpDataDir("gzip")).arrayBuffer());
+  await mkdir(join(tmpdir(), "coddvisor-pruebas"), { recursive: true });
+  // Otro archivo puede estar guardando la misma copia: se escribe aparte y se
+  // renombra, así nadie lee una copia a medias.
+  const temporal = `${archivo}.${process.pid}.${Date.now()}`;
+  await writeFile(temporal, copia);
+  await rename(temporal, archivo);
   return db;
+}
+
+async function huella(migraciones: readonly { nombre: string; sql: string }[]): Promise<string> {
+  const h = createHash("sha256");
+  h.update(MIGRADOR);
+  // La ruta de PGlite lleva su versión (pnpm la guarda en @electric-sql+pglite@x.y.z).
+  h.update(import.meta.resolve("@electric-sql/pglite"));
+  h.update(await readFile(new URL("../aplicar.ts", import.meta.url)));
+  h.update(await readFile(new URL(import.meta.url)));
+  for (const { nombre, sql } of migraciones) h.update(`${nombre}\0${sql}\0`);
+  return h.digest("hex").slice(0, 24);
 }
 
 export async function crearMigrador(db: PGlite): Promise<void> {
@@ -98,3 +135,22 @@ export async function tablaDeCobros(db: PGlite): Promise<void> {
 /** Dos identificadores nuevos en cada corrida: ninguna prueba depende de un id escrito a mano. */
 export const UNO = crypto.randomUUID();
 export const DOS = crypto.randomUUID();
+
+/**
+ * Una cuenta nueva, como la deja Better Auth al entrar: con su alta permitida
+ * vigente y el correo verificado (sin eso la base no la deja nacer, RF-TAL-01).
+ * Corre como el dueño de la base.
+ */
+export async function cuentaDePrueba(db: PGlite, correo?: string): Promise<string> {
+  const id = crypto.randomUUID();
+  const c = correo ?? `persona-${id}@example.com`;
+  await db.query(
+    "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
+    [c],
+  );
+  await db.query(
+    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
+    [id, c],
+  );
+  return id;
+}

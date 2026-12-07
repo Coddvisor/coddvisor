@@ -41,7 +41,7 @@ const requerimientos = readdirSync(carpeta, { withFileTypes: true })
   }));
 
 // 2. Quién tiene que haber dejado resultados: la raíz, y cada paquete del
-// monorepo (pnpm-workspace.yaml) que tiene la tarea «pruebas». El nombre es el
+// monorepo (pnpm-workspace.yaml) que tiene la tarea «pruebas» o la tarea «e2e». El nombre es el
 // que les pone pruebas-corridas.ts: su carpeta, con «-» en vez de «/».
 const grupos = [
   ...leer(join(raiz, "pnpm-workspace.yaml")).matchAll(/^\s*-\s*["']?([\w./-]+)\/\*["']?\s*$/gm),
@@ -53,8 +53,14 @@ const esperados = [
     if (!existsSync(dir)) return [];
     return readdirSync(dir, { withFileTypes: true })
       .filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "package.json")))
-      .filter((e) => JSON.parse(leer(join(dir, e.name, "package.json"))).scripts?.pruebas)
-      .map((e) => `${grupo}/${e.name}`.split("/").join("-"));
+      .flatMap((e) => {
+        const { scripts } = JSON.parse(leer(join(dir, e.name, "package.json")));
+        const nombre = `${grupo}/${e.name}`.split("/").join("-");
+        // «pruebas» la corre Vitest (pruebas-corridas.ts); «e2e», Playwright
+        // (reporter-playwright.ts), que deja su archivo con «-e2e».
+        return [scripts?.pruebas ? nombre : null, scripts?.e2e ? `${nombre}-e2e` : null];
+      })
+      .filter((nombre) => nombre !== null);
   }),
 ];
 

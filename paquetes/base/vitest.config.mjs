@@ -7,5 +7,9 @@ export default defineConfig({
   test: {
     include: ["pruebas/**/*.test.ts"],
     reporters: ["default", "../../herramientas/pruebas-corridas.ts"],
+    // Cada archivo levanta su PostgreSQL en PGlite y aplica todas las
+    // migraciones; con varios a la vez, 5 segundos no alcanzan.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

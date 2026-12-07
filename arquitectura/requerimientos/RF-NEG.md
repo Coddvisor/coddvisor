@@ -1,8 +1,11 @@
 # RF-NEG Negocio, personas y acceso
 
-Un negocio se registra solo y nace con su estructura completa, aunque use una
-sola caja. Varios dueños pueden mandar, pero solo el principal decide sobre los
-demás dueños.
+Un negocio se registra solo y nace con su estructura completa: su empresa y
+su sede. Su caja nace cuando el negocio activa vender. Varios dueños pueden
+mandar, pero solo el principal decide sobre los demás dueños. (Cambio del
+6-dic-2026: la caja nace cuando el negocio activa vender. Una tienda lo activa
+al registrarse en el sistema, y para ella nada cambia. Antes: todo negocio
+nacía con caja.)
 
 Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 
@@ -11,17 +14,23 @@ Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
 Ola: 0
 
 **La regla.** Un negocio se registra solo, sin que nadie lo dé de alta, entrando
-con su cuenta de Google.
+con su cuenta de Google. (Cambio del 6-dic-2026: desde Coddvisor Talento,
+entrar crea solo la cuenta; el negocio nace al publicar su primer aviso
+(RF-TAL-02). Si Google no responde, desde Talento se dice en palabras del dueño
+y se deja reintentar, sin correo y contraseña. Antes: entrar siempre creaba el
+negocio y ofrecía correo y contraseña.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
-- Dado que una persona no tiene cuenta, cuando entra con su Google, entonces
-  nace su negocio y esa persona queda como dueño principal.
-- Dado que Google no responde, cuando esa persona intenta entrar, entonces el
-  sistema le ofrece correo y contraseña (RF-NEG-02) sin perder lo que ya
-  escribió.
+- Dado que una persona no tiene cuenta, cuando entra con su Google desde el
+  sistema, entonces nace su negocio y esa persona queda como dueño principal.
+  Cuando entra desde Coddvisor Talento, nace solo su cuenta, sin negocio.
+- Dado que Google no responde, cuando esa persona intenta entrar desde el
+  sistema, entonces se le ofrece correo y contraseña (RF-NEG-02) sin perder lo
+  que ya escribió. Desde Coddvisor Talento, la pantalla le dice que Google no
+  respondió y le deja reintentar, sin ofrecer correo y contraseña.
 
 ## RF-NEG-02 Correo y contraseña con código al correo
 
@@ -45,15 +54,23 @@ dueño, además confirma con un segundo paso: un código que le llega al correo.
 
 Ola: 0
 
-**La regla.** Cada negocio nace con una empresa, una sede y una caja desde el
-primer día, aunque use una sola caja. Una sede admite varias cajas.
+**La regla.** Cada negocio nace con una empresa y una sede desde el primer
+día. Su caja nace cuando el negocio activa vender, aunque use una sola caja, y
+una sede admite varias cajas. En Coddvisor Talento la sede se llama «local».
+(Cambio del 6-dic-2026: la caja nace cuando el negocio activa vender. Una
+tienda lo activa al registrarse en el sistema, y para ella nada cambia. Antes:
+todo negocio nacía con caja.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
-- Dado un negocio recién registrado, cuando termina el alta, entonces existen
-  una empresa, una sede y una caja, aunque el dueño nunca las haya nombrado.
+- Dado una tienda recién registrada en el sistema, cuando termina el alta,
+  entonces existen una empresa, una sede y una caja, aunque el dueño nunca las
+  haya nombrado.
+- Dado un negocio que nace al publicar su primer aviso en Coddvisor Talento,
+  entonces existen su empresa y su local, y no tiene caja hasta que active
+  vender.
 - Dado una sede con una caja, cuando el dueño agrega otra, entonces las dos
   cajas venden a la vez sobre el mismo stock.
 
@@ -84,7 +101,11 @@ Ola: 0
 vendedor o cajero, y contador, que solo lee. Lo que puede hacer cada uno está en
 la tabla de abajo. Los topes y los «según la regla» son reglas de la tienda, con
 fecha (RF-REG-01). (Cambio del 6-dic-2026: antes, la tabla no decía quién ve la
-meta, lo que le deben y lo que se está acabando.)
+meta, lo que le deben y lo que se está acabando.) Desde el 6-dic-2026 suma dos
+permisos de Coddvisor Talento: publicar avisos de trabajo y revisar a quienes
+postulan. Los tienen el dueño y el encargado, este último solo en su sede. El
+vendedor y el contador no los tienen. (Cambio del 6-dic-2026: antes, la tabla
+no tenía permisos de Talento.)
 
 | Acción | Dueño | Encargado | Vendedor o cajero | Contador |
 |---|---|---|---|---|
@@ -105,6 +126,8 @@ meta, lo que le deben y lo que se está acabando.)
 | Ver lo que le deben los clientes | Sí | Sí | Según la regla | Sí |
 | Ver lo que se está acabando | Sí | Sí | Sí | Sí |
 | Exportar todo | Sí | No | No | Solo reportes |
+| Publicar avisos de trabajo en Talento | Sí | De su sede | No | No |
+| Revisar a quienes postulan en Talento | Sí | De su sede | No | No |
 
 **De fábrica.** El vendedor no ve el costo ni la ganancia de una prenda, la
 meta del mes ni lo que le deben los clientes. El dueño lo cambia en el panel de
@@ -121,6 +144,9 @@ propuesto: falta aprobarlo.
   sumarlo a su propia sede.
 - Dado un encargado que propuso un ajuste de stock, cuando intenta aprobarlo él
   mismo, entonces el sistema no lo deja: lo aprueba otra persona.
+- Dado un vendedor, cuando intenta publicar un aviso de trabajo en Talento,
+  entonces el sistema no lo deja. Dado un encargado, entonces solo revisa a
+  quienes postulan a los avisos de su sede.
 
 ## RF-NEG-07 Clave de caja en una caja compartida
 

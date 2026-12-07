@@ -80,6 +80,7 @@
   --spacing-actionbar: var(--size-actionbar);
   --spacing-amount-field: var(--size-amount-field);
   --spacing-check: var(--size-check);
+  --spacing-column: var(--size-column);
   --spacing-control: var(--size-control);
   --spacing-control-md: var(--size-control-md);
   --spacing-control-sm: var(--size-control-sm);

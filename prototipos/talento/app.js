@@ -727,6 +727,16 @@
     { clave: 'postulaciones', href: '#/mis-postulaciones', icono: 'maletin', rutas: [/^\/mis-postulaciones$/, /^\/postulacion\//, /^\/postular\//] },
     { clave: 'camino', href: '#/mi-camino', icono: 'rayo', rutas: [/^\/mi-camino$/, /^\/perfil$/] },
   ];
+  // La firma de Talento en la cabecera (marca/LEEME.md, regla 4, y la guía, «La firma de un producto»):
+  // el logotipo entero, una línea fina y «Talento» con la letra del sitio, en el color del texto. Reemplaza
+  // a la píldora ámbar, que la regla deja fuera: el ámbar es del gato y del botón principal. Entra entera
+  // también en el celular, porque esta cabecera baja los botones a su propia línea; solo en una pantalla
+  // donde el logotipo no cabe sin achicarse van el gato y «Talento». Los dos logos salen de sus archivos y
+  // la hoja de estilos elige cuál se ve. El sitio de Coddvisor sigue a un toque, en el pie.
+  var FIRMA_TALENTO = '<span class="firma">' +
+    '<img class="marca-logotipo" src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="">' +
+    '<img class="marca-gato" src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="">' +
+    '<span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto">Talento</span></span>';
   function hayBarraPersona(v) { return !v.sinCabecera && sesion().papel !== 'empresa'; }
   function barraPersona(camino) {
     var B = D.barraPersona;
@@ -748,8 +758,7 @@
       derecha = '<a class="boton-texto" href="#/entrar/postulante">Entrar</a><a class="boton-3" href="#/entrar/empresa">Publicar gratis</a>';
     }
     return '<header class="cabecera" data-tema="oscuro"><div class="cabecera-dentro">' +
-      '<a class="marca" href="#/sitio" title="Ir al sitio de Coddvisor"><img src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Coddvisor"></a>' +
-      '<a class="marca" href="#/"><span class="pildora-producto">Talento</span></a>' +
+      '<a class="marca" href="#/" aria-label="Talento de Coddvisor, inicio">' + FIRMA_TALENTO + '</a>' +
       '<nav class="cabecera-acciones" aria-label="Cuenta">' + derecha + '</nav></div></header>';
   }
   function modoPrueba() {
@@ -764,7 +773,7 @@
       '<option value=""' + (!st.cuentaId ? ' selected' : '') + '>Sin cuenta</option>' + opciones + '</select></label>' +
       '<span>Hoy: <span class="cifra">' + h(fecha(E().hoy)) + (E().hora != null ? ', ' + h(horaTexto(A.hhmm(E().hora))) : '') + '</span></span>' +
       // Primer día y semana: el reloj (víspera, mañana, inicio...) y los casos sembrados.
-      '<label class="fila" style="margin:0">Momento <select data-cambio="momento" aria-label="Momento"><option value="">Hora de este equipo</option>' +
+      '<label class="fila" style="margin:0">Momento <select data-cambio="momento" aria-label="Momento"><option value="">Hora de ahora</option>' +
       P2.primeraSemana.momentos.map(function (m) { return '<option value="' + h(m.clave) + '"' + (E().momento === m.clave && E().hora != null ? ' selected' : '') + '>' + h(m.texto) + '</option>'; }).join('') + '</select></label>' +
       '<label class="fila" style="margin:0">Caso de primer día <select data-cambio="caso-primer-dia" aria-label="Caso de primer día"><option value="">Elegir</option>' +
       P2.primeraSemana.casos.map(function (c) { return '<option value="' + h(c.clave) + '"' + (E().casoPrimerDia === c.clave ? ' selected' : '') + '>' + h(c.texto) + '</option>'; }).join('') + '</select></label>' +

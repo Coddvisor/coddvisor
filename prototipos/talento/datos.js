@@ -1280,7 +1280,7 @@ window.TALENTO_DATOS = {
         { clave: 'vispera', texto: 'Víspera, 18:00', diaAntes: 1, hora: '18:00' },
         { clave: 'manana', texto: 'La mañana, 07:00', diaAntes: 0, hora: '07:00' },
         { clave: 'inicio', texto: 'Hora de inicio' },
-        { clave: 'gracia', texto: 'Hora más la gracia' },
+        { clave: 'gracia', texto: '30 minutos después' },
         { clave: 'tarde', texto: 'Tarde: ya se puede ofrecer el puesto' },
       ],
       casos: [

@@ -182,6 +182,13 @@
       },
       "$description": "El menú lateral recogido, por debajo de breakpoint.wide."
     },
+    "column": {
+      "$value": {
+        "value": 28.0,
+        "unit": "rem"
+      },
+      "$description": "El ancho de una pantalla de una sola columna, como las de Talento: cabe en un teléfono y no se estira en la computadora."
+    },
     "topbar": {
       "$value": {
         "value": 4.5,
@@ -534,6 +541,13 @@
       "$type": "number",
       "$value": 0.7,
       "$description": "El visto de la casilla crece desde este tamaño."
+    }
+  },
+  "opacity": {
+    "$type": "number",
+    "disabled": {
+      "$value": 0.5,
+      "$description": "Un control que no se puede usar todavía. Ocupado (aria-busy) no se apaga: sigue a la vista (EX-20)."
     }
   },
   "breakpoint": {

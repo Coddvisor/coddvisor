@@ -541,6 +541,12 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 `index.html`), el prototipo se ve como antes. Para probar sin movimiento, active
 «Reducir movimiento» en el sistema.
 
+La cabecera lleva la firma de Talento desde el 7-dic-2026 (`marca/LEEME.md`, regla 4): el logotipo
+entero, una línea fina y «Talento» en el color del texto. Reemplaza a la píldora ámbar. Entra
+entera también en el celular, porque los botones bajan a su propia línea; solo en una pantalla de
+menos de 18rem van el gato y «Talento». El diseño a seguir para lo demás es la maqueta del
+rediseño, `prototipos/talento-rediseno/`.
+
 ## Qué es simulado
 
 - Entrar con Google, el WhatsApp que confirma el celular y el SMS de respaldo.

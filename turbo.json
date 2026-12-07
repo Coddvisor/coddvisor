@@ -5,7 +5,15 @@
       "dependsOn": ["^tipos"]
     },
     "pruebas": {
+      "dependsOn": ["^tipos", "^pruebas"],
+      "cache": false
+    },
+    "construir": {
       "dependsOn": ["^tipos"],
+      "outputs": ["dist/**"]
+    },
+    "e2e": {
+      "dependsOn": ["construir", "^pruebas"],
       "cache": false
     }
   }

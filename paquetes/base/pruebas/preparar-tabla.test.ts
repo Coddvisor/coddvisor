@@ -30,8 +30,28 @@ const registradas = async () =>
   ).rows.map((f) => f.t);
 
 describe("HAB-05 (BD-01): el registro de tablas", () => {
-  it("nace con las dos tablas del núcleo", async () => {
-    assert.deepStrictEqual(await registradas(), ["nucleo.moneda", "nucleo.tabla_registrada"]);
+  it("nace con las tablas del núcleo y las de identidad (ola 5), ni una más", async () => {
+    assert.deepStrictEqual(await registradas(), [
+      "control.alta_de_negocio",
+      "control.alta_permitida",
+      "control.cuenta",
+      "control.equipo_coddvisor",
+      "control.llave_del_portero",
+      "control.proveedor_cuenta",
+      "control.secreto_del_portero",
+      "control.sesion",
+      "control.verificacion",
+      "identidad.asignacion",
+      "identidad.membresia",
+      "identidad.permiso",
+      "identidad.permiso_de_rol",
+      "identidad.rol",
+      "nucleo.empresa",
+      "nucleo.establecimiento",
+      "nucleo.moneda",
+      "nucleo.tabla_registrada",
+      "nucleo.tenant",
+    ]);
   });
 
   it("solo se anexa, ni siquiera el superusuario ni la réplica lo cambian", async () => {
@@ -49,6 +69,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
 
   it("frena una tabla en public, una ya registrada y una clase desconocida, sin dejar nada a medias", async () => {
     await enTransaccion(db, async () => {
+      const antes = await registradas();
       await db.exec(
         "create table public.suelta (id uuid primary key); create schema prueba; create table prueba.rara (id uuid primary key);",
       );
@@ -64,7 +85,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
         await codigoDeError(db, "select nucleo.preparar_tabla('prueba.rara', 'otra')"),
         "23514",
       );
-      assert.deepStrictEqual(await registradas(), ["nucleo.moneda", "nucleo.tabla_registrada"]);
+      assert.deepStrictEqual(await registradas(), antes);
     });
   });
 
@@ -229,7 +250,8 @@ describe("HAB-05 (BD-18): toda tabla registrada tiene su estado", () => {
          left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
          order by 1`,
       );
-      assert.strictEqual(r.rows.length, 3);
+      // Todas las registradas, la de prueba incluida.
+      assert.strictEqual(r.rows.length, (await registradas()).length);
       for (const f of r.rows) {
         assert.strictEqual(f.def, "'activo'::text", f.t);
         assert.isTrue(f.nulo, f.t);

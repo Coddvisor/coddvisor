@@ -1,0 +1,453 @@
+# RF-TAL Coddvisor Talento: publicar y postular
+
+Coddvisor Talento (talento.coddvisor.com) de verdad, en el monorepo nuevo,
+sobre lo compartido de la ola 0. Un negocio con RUC publica un aviso de
+trabajo con el sueldo a la vista, una persona postula desde su celular y los
+dos saben siempre en qué va la postulación. Lo construye el módulo `empleo`,
+con las cuentas y los roles de `identidad` (`../modulos/empleo.md` y
+`../modulos/identidad.md`). Lo que se decidió y por qué está en
+`../propuestas/talento.md`, «Lo que se decidió el 6 de diciembre de 2026:
+construir Talento de verdad».
+
+Cumplir estos requerimientos no abre Talento al público: eso pide además la
+lista para abrir de esa propuesta (`../bases/07-primer-alcance.md`, «Construir
+no es abrir»).
+
+Tres reglas del dominio valen para todos y no se pueden configurar: el primer
+día no se cuenta fuera de Talento, la valoración y los motivos los ven solo la
+persona y ese negocio, y ninguna regla automática ordena, filtra ni esconde a
+quien postula.
+
+Cómo se lee, cómo se cambia y qué es cada parte: `LEEME.md`, en esta carpeta.
+
+## RF-TAL-01 Entrar con Google
+
+Ola: 5
+
+**La regla.** Se entra a Talento solo con Google, con la misma cuenta de todo
+Coddvisor. Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
+persona se la reconoce por el identificador que le da Google, nunca por su
+correo. La cuenta nace solo si hay un alta permitida vigente a esa fecha y el
+correo viene verificado por Google. La verificación de entrada se usa una vez
+y vence. Después de entrar, el regreso solo va al origen de Talento. No se
+guardan los tokens de Google, se piden solo el identificador, el correo y el
+perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
+dominio de Talento: HttpOnly, Secure, SameSite Lax, con Path en la raíz y sin
+Domain. Un pedido que cambia algo y no viene del origen de Talento se rechaza.
+
+**De fábrica.** Nada: es igual para toda persona.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin cuenta, cuando entra con Google, entonces nace solo su
+  cuenta, queda su cookie con esos atributos y no nace ningún negocio.
+- Dado una cuenta que ya existe, cuando Google devuelve el mismo identificador
+  con otro correo, entonces es la misma cuenta.
+- Dado una cuenta que ya existe, cuando llega el mismo correo con otro
+  identificador de Google, entonces no se une a ella.
+- Dado que no hay un alta permitida vigente a la fecha, o que el correo no
+  viene verificado, cuando la persona entra, entonces no nace la cuenta.
+- Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
+  vez, entonces no abre la sesión.
+- Dado un regreso que apunta a otro sitio, cuando termina la entrada, entonces
+  la persona vuelve al origen de Talento.
+- Dado que Google no responde, cuando la persona intenta entrar, entonces la
+  pantalla se lo dice en palabras del dueño y le deja reintentar, sin ofrecer
+  correo y contraseña.
+- Dado una entrada que terminó bien, entonces la base no guarda ningún token
+  de Google y la sesión está guardada resumida.
+- Dado un pedido que cambia algo sin el origen de Talento, entonces se
+  rechaza. Dado un pedido sin sesión a la cuenta, entonces responde 401 con su
+  clave de texto.
+
+## RF-TAL-02 El negocio nace al publicar el primer aviso
+
+Ola: 5
+
+**La regla.** Quien publica su primer aviso abre su negocio en ese momento,
+por pasos: nacen su empresa, con su RUC, su local, con su dirección y su
+distrito, y su membresía de dueño principal (RF-NEG-03 y RF-NEG-04). Todo
+ocurre entero o no ocurre, y el mismo número de operación no abre dos
+negocios.
+
+**De fábrica.** Nada: es igual en todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado una cuenta sin negocio, cuando abre su negocio para publicar, entonces
+  existen su empresa, su local y su dueño principal, y nada más.
+- Dado un pedido de abrir el negocio que se repite con el mismo número de
+  operación, entonces queda un solo negocio y la segunda respuesta es la
+  misma que la primera.
+- Dado que falla un paso del alta, entonces no queda ni la empresa, ni el
+  local, ni la membresía.
+
+## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
+
+Ola: 5
+
+**La regla.** Cada aviso tiene una o más opciones. Cada opción dice su sueldo
+bruto, su unidad de pago (por hora, por día, por semana o al mes, de un
+catálogo), sus horas por semana y cuántas personas busca. Al publicar, el
+sueldo de cada opción se compara con el sueldo mínimo vigente a la fecha de
+publicar, convertido a su unidad con la regla del país, que es un dato con
+fecha y fuente. Si queda debajo, no se publica. Un cambio del mínimo después
+no toca lo que ya está publicado: rige al renovar.
+
+**De fábrica.** El tope de opciones por aviso es un derecho del plan
+(RF-PLA-02). El mínimo, su regla de conversión y las unidades vienen del
+paquete del país.
+
+**Casos que cubre su prueba:**
+
+- Dado una opción sin sueldo, sin unidad o sin horas por semana, cuando se
+  publica, entonces se rechaza y la pantalla dice qué falta.
+- Dado una opción por día cuyo sueldo, convertido con la regla del país, queda
+  bajo el mínimo vigente a la fecha de publicar, cuando se publica, entonces
+  se rechaza.
+- Dado un aviso publicado, cuando sube el mínimo al día siguiente, entonces el
+  aviso sigue igual hasta que se renueve.
+- Dado un aviso con más opciones que las de su plan, cuando se publica,
+  entonces se rechaza.
+
+## RF-TAL-04 Solo publica un negocio con RUC activo y habido
+
+Ola: 5
+
+**La regla.** Solo publica un negocio cuyo RUC está activo y habido, según la
+consulta del paquete del país. Si después el RUC deja de estarlo, sus avisos
+públicos se pausan en la misma transacción que lo anota. El RUC que empieza
+con 10, el de una persona, nunca sale en lo público, y no se guarda su razón
+social.
+
+**De fábrica.** Nada: es igual en todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con RUC de baja o no habido, cuando publica, entonces se
+  rechaza y se le dice qué hacer.
+- Dado un negocio con avisos publicados, cuando su RUC pasa a no habido,
+  entonces sus avisos públicos se pausan en la misma transacción.
+- Dado un negocio con RUC que empieza con 10, cuando publica, entonces lo
+  público muestra la insignia «RUC activo y habido» sin el número ni el nombre
+  de la persona.
+
+## RF-TAL-05 Las publicaciones salen del plan
+
+Ola: 5
+
+**La regla.** Cada publicación y cada renovación gasta una publicación del
+mes, que se anota en un libro. Cuántas trae cada mes es un derecho del plan,
+nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
+última.
+
+**De fábrica.** Las publicaciones al mes de cada plan son filas de derechos
+(RF-PLA-02). Las cambia un administrador del repositorio, no el negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con una publicación disponible en el mes, cuando publica dos
+  avisos a la vez, entonces uno sale y el otro se rechaza.
+- Dado el primer día de un mes nuevo, entonces vuelve a tener las de su plan
+  sin que nada se reinicie: se cuentan las del mes.
+
+## RF-TAL-06 El equipo de Coddvisor lee el primer aviso
+
+Ola: 5
+
+**La regla.** El primer aviso de cada negocio no sale al público sin la
+revisión del equipo de Coddvisor. Lo leen la fundadora y un administrador del
+repositorio, con un rol del equipo que no es de ningún negocio y con segundo
+paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
+por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
+reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
+motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
+
+**De fábrica.** Quién forma el equipo es una lista que cambia un
+administrador del repositorio, no un negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado el primer aviso de un negocio, cuando se publica, entonces queda en la
+  cola del equipo y no sale en lo público.
+- Dado una persona del equipo sin el segundo paso, cuando abre la cola,
+  entonces no la ve.
+- Dado una persona del equipo, cuando lee un caso de la cola, entonces queda
+  anotada su lectura.
+- Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
+  reporte, entonces no las recibe.
+- Dado el segundo aviso de un negocio con el primero aprobado, cuando se
+  publica, entonces sale sin pasar por la cola.
+
+## RF-TAL-07 La lista pública se ve sin cuenta
+
+Ola: 5
+
+**La regla.** Cualquiera ve los avisos publicados sin entrar: el puesto, las
+opciones con su sueldo, el distrito, el oficio y la fecha. Lo público no trae
+la dirección exacta ni dice qué negocio está detrás en su fila: el nombre y
+la insignia salen de la ficha pública. Lo público se puede guardar en el
+borde; todo lo demás responde sin guardarse en ninguna caché.
+
+**De fábrica.** Nada: es igual para todos.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso publicado, cuando alguien sin cuenta lo abre, entonces ve el
+  puesto, el sueldo y el distrito, y no ve la dirección exacta.
+- Dado una respuesta que no es pública, entonces lleva la orden de no
+  guardarse en ninguna caché.
+- Dado la lista pública, cuando se piden más avisos, entonces llegan por
+  cursor y nunca sin límite.
+
+## RF-TAL-08 Postular
+
+Ola: 5
+
+**La regla.** La persona arma un perfil rápido y postula a una opción de un
+aviso público. Solo postula quien cumple la edad mínima, que es la mayor entre
+la de la ley del país y la de la política de Talento (18 al abrir). Hay una
+postulación por aviso y cuenta. La postulación guarda la copia de lo que la
+persona envió, la versión del aviso que aceptó y la versión del texto de
+consentimiento. Las preguntas del aviso solo salen de un catálogo de
+preguntas permitidas. Si se descubre que quien postuló es menor de la edad
+mínima, se cierra todo lo suyo y se olvida (RF-TAL-16).
+
+**De fábrica.** La edad mínima de la política de Talento es un dato con fecha
+que cambia un administrador del repositorio; la de la ley viene del paquete
+del país.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona menor de la edad mínima, cuando postula, entonces se
+  rechaza con palabras amables.
+- Dado una persona que ya postuló a un aviso, cuando vuelve a postular a ese
+  aviso, entonces no nace otra postulación.
+- Dado una postulación, entonces guarda la copia de lo enviado, la versión del
+  aviso y la versión del consentimiento.
+- Dado un aviso con una pregunta que no está en el catálogo permitido, cuando
+  se publica, entonces se rechaza.
+- Dado un pedido de postular repetido con el mismo número de operación,
+  entonces queda una sola postulación.
+- Dado que se descubre a un menor, cuando el equipo lo marca, entonces se
+  cierran sus postulaciones y se olvida todo lo suyo.
+
+## RF-TAL-09 Mis postulaciones y retirar
+
+Ola: 5
+
+**La regla.** La persona ve sus postulaciones, en qué va cada una con su
+línea de tiempo, y puede retirar cualquiera. Retirar es revocar el
+consentimiento de esa entrega. Una persona nunca ve nada de otra, ni pasando
+su número en el pedido: la base lo impide por la cuenta, no el programa.
+
+**De fábrica.** Nada: es igual para toda persona.
+
+**Casos que cubre su prueba:**
+
+- Dado dos personas con postulaciones, cuando la persona A pide la
+  postulación de la persona B por su número, entonces recibe 404.
+- Dado una postulación enviada, cuando la persona la retira, entonces el
+  negocio ya no la ve y la línea de tiempo lo muestra.
+
+## RF-TAL-10 El negocio ve la copia, nunca el perfil
+
+Ola: 5
+
+**La regla.** El negocio solo ve a quien le postuló, y solo la copia de lo que
+esa persona envió, nunca su perfil de hoy. Lee por una sola puerta, que en la
+misma transacción revisa el permiso, traba el cupo del día, lo descuenta,
+anota la vista y recién entrega. Entrega el número de la postulación, nunca
+el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento. El
+servidor no puede leer una postulación sin pasar por esa puerta. Si no se
+puede anotar la vista, no se entrega.
+
+**De fábrica.** Las lecturas al día de cada plan son un derecho del plan
+(RF-PLA-02).
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio que lee una postulación, entonces queda anotada su vista y
+  baja en uno su cupo del día.
+- Dado un negocio con una lectura disponible, cuando dos integrantes leen a la
+  vez, entonces una lectura sale y la otra se rechaza.
+- Dado una persona que no le postuló, cuando el negocio pide su postulación,
+  entonces recibe 404.
+- Dado una postulación entregada, entonces no trae el número de la cuenta ni
+  la fecha de nacimiento.
+- Dado el rol del servidor, cuando consulta la tabla de postulaciones
+  directamente, entonces la base no se lo permite.
+
+## RF-TAL-11 El celular y la dirección, solo con la entrevista aceptada
+
+Ola: 5
+
+**La regla.** El celular de la persona y la dirección exacta del local se
+liberan solo cuando la persona acepta una entrevista. Antes, ninguna puerta
+los entrega, tampoco en un PDF.
+
+**De fábrica.** Nada: es igual en todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado una postulación sin entrevista aceptada, cuando el negocio la lee,
+  entonces no recibe el celular.
+- Dado una entrevista aceptada, entonces el negocio ve el celular y la persona
+  ve la dirección exacta del local.
+
+## RF-TAL-12 Me interesa, Para la próxima y Esta vez no
+
+Ola: 5
+
+**La regla.** El negocio responde a cada postulación con uno de tres toques:
+Me interesa, Para la próxima y Esta vez no. La postulación cambia de
+situación solo por las transiciones de un catálogo. Esta vez no lleva un
+motivo de una lista cerrada, y un motivo que el aviso no respalda se rechaza.
+Los motivos los ven solo la persona y ese negocio. A la persona siempre se le
+dice el hecho y un paso que puede dar.
+
+**De fábrica.** Nada: los motivos y las transiciones son un catálogo que se
+cambia cambiando el requerimiento.
+
+**Casos que cubre su prueba:**
+
+- Dado una postulación enviada, cuando el negocio intenta un paso que el
+  catálogo no tiene, entonces se rechaza.
+- Dado un aviso que no pide experiencia, cuando el negocio elige Esta vez no
+  con el motivo «le faltó experiencia», entonces se rechaza.
+- Dado un motivo elegido, entonces lo ven la persona y ese negocio, y nadie
+  más.
+- Dado dos integrantes que responden la misma postulación a la vez, entonces
+  el segundo ve que otra persona de su equipo ya respondió.
+
+## RF-TAL-13 La conversación
+
+Ola: 5
+
+**La regla.** Desde Me interesa se abre una conversación entre la persona y
+el negocio, dentro de Talento. Antes no se puede escribir. Al abrirla, avisa
+que no se escriban datos de salud, el DNI ni la religión. No hay búsqueda
+sobre los mensajes. Los mensajes se vacían al olvidar a la persona. (Decisión
+D2 de la fundadora, del 6-dic-2026: entra al final de la ola.)
+
+**De fábrica.** Nada: es igual en todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado una postulación sin Me interesa, cuando cualquiera de los dos intenta
+  escribir, entonces se rechaza.
+- Dado una conversación recién abierta, entonces muestra el aviso sobre los
+  datos que no se escriben.
+- Dado una persona olvidada, entonces sus mensajes quedan vacíos.
+
+## RF-TAL-14 Una entrevista vigente por postulación
+
+Ola: 5
+
+**La regla.** El negocio propone una entrevista con día, hora y lugar, y la
+persona la acepta o la cancela. Hay una sola entrevista vigente por
+postulación: para proponer otra, la anterior se cancela.
+
+**De fábrica.** Nada: es igual en todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado una entrevista propuesta, cuando el negocio propone otra sin cancelar
+  la primera, entonces la base lo impide.
+- Dado una entrevista aceptada, cuando la persona la cancela, entonces el
+  negocio lo ve en la línea de tiempo.
+
+## RF-TAL-15 El cupo de la persona y los 10 días
+
+Ola: 5
+
+**La regla.** Una persona tiene un cupo de postulaciones que esperan
+respuesta. Una postulación ocupa cupo solo en sus primeros 10 días sin
+respuesta. Lo vencido deja de contar al leer, por su fecha de vencimiento,
+sin un trabajo que pueda fallar.
+
+**De fábrica.** El cupo de la persona y los 10 días son datos con fecha que
+cambia un administrador del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona con el cupo lleno, cuando postula, entonces se rechaza y se
+  le dice cuándo se libera.
+- Dado una postulación sin respuesta, cuando pasan los 10 días, entonces deja
+  de ocupar cupo sin que corra ningún trabajo.
+
+## RF-TAL-16 Olvidarme
+
+Ola: 5
+
+**La regla.** La persona puede pedir que la olviden. Olvidar vacía su perfil,
+sus postulaciones, sus eventos, sus mensajes, sus vistas, sus operaciones
+guardadas, su nombre, su correo y su identificador de Google. No toca los
+libros. Si la cuenta es integrante de un negocio, se olvida lo de Talento y la
+cuenta sigue. Se puede repetir sin daño, y queda en una lista aparte para
+volver a olvidar después de restaurar una copia.
+
+**De fábrica.** Nada: es igual para toda persona.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona con postulaciones, mensajes y vistas, cuando pide que la
+  olviden, entonces cada tabla del banco de postulantes queda sin un dato
+  suyo, también las operaciones guardadas.
+- Dado una persona olvidada, entonces los libros siguen iguales.
+- Dado una cuenta que es integrante de un negocio, cuando pide que la olviden
+  en Talento, entonces su membresía sigue.
+- Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
+- Dado una persona olvidada, entonces su identificador resumido queda en la
+  lista para volver a olvidar.
+
+## RF-TAL-17 Reportar un aviso
+
+Ola: 5
+
+**La regla.** Cualquiera, con cuenta o sin ella, puede reportar un aviso
+público con un motivo de una lista cerrada. El reporte llega a la cola del
+equipo de Coddvisor (RF-TAL-06).
+
+**De fábrica.** Nada: la lista de motivos se cambia cambiando el
+requerimiento.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso público, cuando alguien lo reporta, entonces el caso aparece
+  en la cola del equipo con su motivo.
+
+## RF-TAL-18 Integrantes que publican y revisan
+
+Ola: 5
+
+**La regla.** El dueño invita a su equipo y le da un rol (RF-NEG-05). El
+encargado publica y revisa solo los avisos de su local, y el vendedor no
+publica. Una baja o una suspensión vale desde el pedido siguiente: el permiso
+se revisa en cada pedido.
+
+**De fábrica.** Los permisos de cada rol son los de RF-NEG-05.
+
+**Casos que cubre su prueba:**
+
+- Dado un encargado, cuando pide las postulaciones de un aviso de otro local,
+  entonces recibe 404.
+- Dado un vendedor, cuando intenta publicar, entonces se rechaza.
+- Dado un integrante suspendido con la sesión abierta, cuando hace el pedido
+  siguiente, entonces recibe 404.
+
+## RF-TAL-19 Coddvisor Talento en cada página
+
+Ola: 5
+
+**La regla.** Cada página dice «Coddvisor Talento» completo, la línea de
+servicio privado de Coddvisor y el enlace al libro de reclamaciones, que
+salen del catálogo de textos. Ninguna página tiene faltas de accesibilidad.
+
+**De fábrica.** Nada: es igual en toda página.
+
+**Casos que cubre su prueba:**
+
+- Dado cada página de Talento, cuando se abre, entonces dice «Coddvisor
+  Talento», la línea de servicio privado y el enlace al libro de
+  reclamaciones, y la revisión de accesibilidad no encuentra faltas.

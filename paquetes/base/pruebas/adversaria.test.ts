@@ -298,6 +298,20 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
     });
   });
 
+  it("BD-14: una función con dos firmas", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec(`
+        create schema prueba;
+        create function prueba.doble(a int) returns int language sql set search_path = '' as 'select a';
+        create function prueba.doble(a int, b int) returns int language sql set search_path = '' as 'select a + b';
+      `);
+      assert.include(
+        await faltas(),
+        "prueba.doble (2 firmas): tiene más de una firma; la anterior se elimina en la misma migración",
+      );
+    });
+  });
+
   it("la aplicación sigue sin poder preparar ni repetir la regla del dinero", async () => {
     await enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");

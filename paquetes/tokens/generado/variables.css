@@ -67,6 +67,7 @@
   --motion-tick-scale-from: 0.7;
   --muted: var(--palette-slate-100);
   --muted-foreground: var(--palette-slate-600);
+  --opacity-disabled: 0.5;
   --palette-amber: #ff8f1f;
   --palette-amber-deep: #e87a12;
   --palette-amber-light: #ffd3a1;
@@ -139,6 +140,7 @@
   --size-actionbar: 4.5625rem;
   --size-amount-field: 3.5rem;
   --size-check: 1.25rem;
+  --size-column: 28rem;
   --size-control: 3rem;
   --size-control-md: 2.75rem;
   --size-control-sm: 2.25rem;
