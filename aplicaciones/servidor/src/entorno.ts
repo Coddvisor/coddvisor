@@ -5,15 +5,30 @@ import { z } from "zod";
 
 const secreto = z.string().min(32);
 
+/** Un origen: https, sin ruta. */
+const esOrigen = (v: string) => {
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && u.origin === v;
+  } catch {
+    return false;
+  }
+};
+
 const Esquema = z.object({
   /** El origen de Talento: https, sin ruta. */
-  TALENTO_ORIGEN: z
-    .string()
-    .url()
-    .refine((v) => {
-      const u = new URL(v);
-      return u.protocol === "https:" && u.origin === v;
-    }),
+  TALENTO_ORIGEN: z.string().url().refine(esOrigen),
+  /** Otros orígenes desde donde se aceptan cambios, separados por comas. Opcional. */
+  ORIGENES_DE_CONFIANZA: z.preprocess(
+    (v) =>
+      v === "" || v === undefined
+        ? undefined
+        : String(v)
+            .split(",")
+            .map((o) => o.trim())
+            .filter((o) => o !== ""),
+    z.array(z.string().refine(esOrigen)).optional(),
+  ),
   AUTENTICACION_SECRETO: secreto,
   GOOGLE_CLIENTE_ID: z.string().min(1),
   GOOGLE_CLIENTE_SECRETO: z.string().min(1),

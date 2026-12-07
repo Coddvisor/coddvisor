@@ -11,14 +11,32 @@ import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
 import { enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
 
-/** La cookie de la sesión: solo del dominio de Talento (prefijo __Host-: Secure, Path=/ y sin Domain). */
-export const COOKIE_DE_SESION = "__Host-coddvisor-talento";
+/**
+ * Lo que pone la aplicación que monta identidad: identidad no sabe de Talento
+ * ni del sistema de gestión. Cada aplicación pasa su origen, su cookie y
+ * adónde vuelve un error, y el sistema de gestión usa la misma identidad sin
+ * tocar este código.
+ */
+export interface EntradaDeLaAplicacion {
+  /** El origen donde la aplicación sirve /api/auth, como https://app.example. */
+  readonly origen: string;
+  /** Los orígenes desde donde se aceptan cambios. Incluye el propio origen. */
+  readonly origenesDeConfianza: readonly string[];
+  /**
+   * La cookie de la sesión. Su nombre lleva el prefijo __Host-, que obliga al
+   * navegador a Secure, Path=/ y ningún Domain. El prefijo va en las demás
+   * cookies de Better Auth (la del state, por ejemplo).
+   */
+  readonly cookie: { readonly nombre: string; readonly prefijo: string };
+  /** Adónde vuelve un error de la entrada, con su código en ?error=. */
+  readonly urlDeError: string;
+}
 
 export interface OpcionesDeAutenticacion {
   /** Drizzle sobre la conexión que corre con el rol coddvisor_autenticacion. */
   readonly db: Parameters<typeof drizzleAdapter>[0];
-  /** El origen de Talento, como https://talento.coddvisor.com. */
-  readonly origen: string;
+  /** El origen, la cookie y el regreso de la aplicación que monta identidad. */
+  readonly aplicacion: EntradaDeLaAplicacion;
   /** El secreto con que Better Auth firma: del entorno, nunca del repositorio. */
   readonly secreto: string;
   readonly google: { readonly clienteId: string; readonly clienteSecreto: string };
@@ -42,7 +60,22 @@ const estado = {
 } as const;
 const tiempos = { createdAt: "creadoEn", updatedAt: "actualizadoEn" } as const;
 
+/** Frena al montar una entrada que dejaría la cookie o el regreso abiertos. */
+function revisarEntrada(a: EntradaDeLaAplicacion): void {
+  if (!a.cookie.nombre.startsWith("__Host-"))
+    throw new Error("identidad: la cookie de la sesión tiene que empezar por __Host-");
+  if (a.cookie.prefijo === "" || a.cookie.prefijo.startsWith("__"))
+    throw new Error("identidad: el prefijo de las cookies no puede estar vacío ni empezar por __");
+  if (!a.origenesDeConfianza.includes(a.origen))
+    throw new Error(
+      "identidad: el origen de la aplicación tiene que estar entre sus orígenes de confianza",
+    );
+  if (!a.origenesDeConfianza.includes(new URL(a.urlDeError).origin))
+    throw new Error("identidad: la dirección de error tiene que ser de un origen de confianza");
+}
+
 export function crearAutenticacion(o: OpcionesDeAutenticacion) {
+  revisarEntrada(o.aplicacion);
   const configuracion = { provider: "pg", schema: esquema } as const;
   const adaptadorDrizzle = drizzleAdapter(o.db, { ...configuracion, transaction: true });
   type Opciones = Parameters<typeof adaptadorDrizzle>[0];
@@ -67,13 +100,13 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       : (opciones: Opciones) => envolver(adaptadorDrizzle(opciones), transaccion(opciones));
 
   const auth = betterAuth({
-    baseURL: o.origen,
+    baseURL: o.aplicacion.origen,
     secret: o.secreto,
-    trustedOrigins: [o.origen],
+    trustedOrigins: [...o.aplicacion.origenesDeConfianza],
     database,
     emailAndPassword: { enabled: false },
-    // Un error de la entrada vuelve a la pantalla de entrar de Talento, con su código.
-    onAPIError: { errorURL: `${o.origen}/entrar` },
+    // Un error de la entrada vuelve a la pantalla de entrar de la aplicación, con su código.
+    onAPIError: { errorURL: o.aplicacion.urlDeError },
     advanced: {
       // La revisión del esquema de Better Auth pide columnas para los tokens,
       // que control.proveedor_cuenta no tiene a propósito. El esquema lo
@@ -89,8 +122,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       disableOriginCheck: false,
       disableCSRFCheck: false,
       useSecureCookies: false,
-      cookiePrefix: "coddvisor-talento",
-      cookies: { session_token: { name: COOKIE_DE_SESION } },
+      cookiePrefix: o.aplicacion.cookie.prefijo,
+      cookies: { session_token: { name: o.aplicacion.cookie.nombre } },
       defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: "lax", path: "/" },
     },
     telemetry: { enabled: false },

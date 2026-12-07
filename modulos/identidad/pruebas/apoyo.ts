@@ -6,10 +6,23 @@ import { baseMigrada } from "@coddvisor/base/pruebas";
 import type { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { esquema } from "../base/esquema.ts";
-import { type Autenticacion, crearAutenticacion } from "../servidor/autenticacion.ts";
+import {
+  type Autenticacion,
+  crearAutenticacion,
+  type EntradaDeLaAplicacion,
+} from "../servidor/autenticacion.ts";
 import { CLIENTE, type GoogleFalso, type Perfil } from "./google-falso.ts";
 
 export const ORIGEN = "https://talento.coddvisor.test";
+export const NOMBRE_DE_LA_COOKIE = "__Host-coddvisor-talento";
+
+/** Talento monta identidad con su origen, su cookie y su pantalla de entrar. */
+export const TALENTO: EntradaDeLaAplicacion = {
+  origen: ORIGEN,
+  origenesDeConfianza: [ORIGEN],
+  cookie: { nombre: NOMBRE_DE_LA_COOKIE, prefijo: "coddvisor-talento" },
+  urlDeError: `${ORIGEN}/entrar`,
+};
 export const LLAVE_DEL_PORTERO = `llave-de-prueba-${crypto.randomUUID()}`;
 
 /** Una base migrada, con la llave del portero puesta y Better Auth con su rol. */
@@ -25,7 +38,7 @@ export async function baseDeEntrada(): Promise<PGlite> {
 export function autenticacionDePrueba(pg: PGlite, envolverAdaptador = true): Autenticacion {
   return crearAutenticacion({
     db: drizzle({ client: pg, schema: esquema }),
-    origen: ORIGEN,
+    aplicacion: TALENTO,
     secreto: "secreto-de-prueba-que-no-es-de-nadie-0123456789",
     google: { clienteId: CLIENTE, clienteSecreto: "secreto-del-cliente-de-prueba" },
     envolverAdaptador,
@@ -87,8 +100,6 @@ export async function entrar(
     cookieDeSesion: sesion ? (sesion.split(";")[0] ?? null) : null,
   };
 }
-
-export const NOMBRE_DE_LA_COOKIE = "__Host-coddvisor-talento";
 
 /** Corre fn como el dueño de la base (PGlite es superusuario) y vuelve al rol de Better Auth. */
 export async function comoAdmin<T>(pg: PGlite, fn: () => Promise<T>): Promise<T> {

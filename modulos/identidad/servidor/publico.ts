@@ -1,7 +1,11 @@
 // Lo que el servidor usa de identidad: Better Auth configurado, el portero y
 // las rutas. La web y la app no lo importan.
-export type { Autenticacion, OpcionesDeAutenticacion } from "./autenticacion.ts";
-export { COOKIE_DE_SESION, crearAutenticacion } from "./autenticacion.ts";
+export type {
+  Autenticacion,
+  EntradaDeLaAplicacion,
+  OpcionesDeAutenticacion,
+} from "./autenticacion.ts";
+export { crearAutenticacion } from "./autenticacion.ts";
 export type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 export { crearPortero } from "./portero.ts";
 export { respuestaDeProblema } from "./problema.ts";

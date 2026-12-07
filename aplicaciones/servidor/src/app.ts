@@ -4,6 +4,7 @@
 import {
   crearAutenticacion,
   crearPortero,
+  type EntradaDeLaAplicacion,
   respuestaDeProblema,
   rutasDeIdentidad,
 } from "@coddvisor/identidad/servidor";
@@ -11,20 +12,27 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import type { Conexion } from "./conexion.ts";
 import type { Entorno } from "./entorno.ts";
+import { entradaDeTalento } from "./talento.ts";
 
 export interface DependenciasDelServidor {
   readonly entorno: Entorno;
   readonly conexion: Conexion;
+  /** El origen, la cookie, el regreso y los orígenes de confianza que se pasan a identidad. Si falta, los de Talento. */
+  readonly aplicacion?: EntradaDeLaAplicacion;
 }
 
 /** Lo único que puede guardarse en caché: lo que Talento muestra a todos. */
 const PUBLICO = "/api/talento/publico";
 const SIN_CAMBIOS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-export function crearApp({ entorno, conexion }: DependenciasDelServidor) {
+export function crearApp({
+  entorno,
+  conexion,
+  aplicacion = entradaDeTalento(entorno),
+}: DependenciasDelServidor) {
   const auth = crearAutenticacion({
     db: conexion.autenticacion as Parameters<typeof crearAutenticacion>[0]["db"],
-    origen: entorno.TALENTO_ORIGEN,
+    aplicacion,
     secreto: entorno.AUTENTICACION_SECRETO,
     google: {
       clienteId: entorno.GOOGLE_CLIENTE_ID,
@@ -47,9 +55,10 @@ export function crearApp({ entorno, conexion }: DependenciasDelServidor) {
     }
   });
 
-  // Lo que cambia algo solo llega desde Talento.
+  // Lo que cambia algo solo llega desde un origen de confianza de la aplicación.
+  const deConfianza = new Set(aplicacion.origenesDeConfianza);
   app.use("*", async (c, next) => {
-    if (!SIN_CAMBIOS.has(c.req.method) && c.req.header("origin") !== entorno.TALENTO_ORIGEN)
+    if (!SIN_CAMBIOS.has(c.req.method) && !deConfianza.has(c.req.header("origin") ?? ""))
       return respuestaDeProblema(403, "identidad.errores.otro_origen");
     await next();
   });

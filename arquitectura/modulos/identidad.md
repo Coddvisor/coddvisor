@@ -132,10 +132,11 @@ resumida. Lo decide el equipo.
   pasan a `eliminado` las vencidas) queda en la lista de la apertura.
 - **Índices parciales `where estado <> 'eliminado'`** en `control.sesion` y
   `control.verificacion`: lo eliminado no pesa en la búsqueda.
-- **La cookie se llama `__Host-coddvisor-talento`.** Con
+- **La cookie de Talento se llama `__Host-coddvisor-talento`.** Con
   `useSecureCookies: false`, su propio nombre y `secure: true`, `httpOnly`,
   `sameSite: lax` y `path: /`, sin dominio. El prefijo `__Host-` obliga al
-  navegador a todo eso. Lo prueba el servidor.
+  navegador a todo eso. Lo prueba el servidor. El nombre lo pone la
+  aplicación, no identidad (vea abajo, «La entrada la pone la aplicación»).
 - **Better Auth apaga sus revisiones del origen y del regreso cuando corre en
   pruebas.** Aquí se encienden siempre (`disableOriginCheck: false` y
   `disableCSRFCheck: false`), para que las pruebas prueben lo que corre en
@@ -192,6 +193,31 @@ resumida. Lo decide el equipo.
   sobre el negocio, la membresía, el rol y el local, parcial `where estado <>
   'eliminado'` y con `nulls not distinct`, para que dos asignaciones en todo
   el negocio también choquen.
+
+## La entrada la pone la aplicación (6-dic-2026)
+
+(Revisión adversaria de R1.) identidad no escribe nada de Talento en su
+código. `crearAutenticacion` recibe de la aplicación que la monta un
+`EntradaDeLaAplicacion`:
+
+| Dato | Talento hoy |
+|---|---|
+| `origen` | `TALENTO_ORIGEN` |
+| `origenesDeConfianza` | `TALENTO_ORIGEN` y, si hay, los de `ORIGENES_DE_CONFIANZA` |
+| `cookie.nombre` y `cookie.prefijo` | `__Host-coddvisor-talento` y `coddvisor-talento` |
+| `urlDeError` | `TALENTO_ORIGEN` + `/entrar` |
+
+Lo arma `aplicaciones/servidor/src/talento.ts`. El servidor usa la misma lista
+para aceptar o rechazar con 403 lo que cambia algo. identidad se niega a
+montarse con una cookie sin el prefijo `__Host-`, con su origen fuera de la
+lista o con un regreso de error que no es de un origen de confianza. El sistema
+de gestión pasará los suyos sin tocar el código de identidad.
+
+**Deuda.** Los permisos `talento.publicar_avisos` y
+`talento.revisar_postulantes` los siembra todavía la migración de identidad
+(`20261207140000_identidad.sql`) y los nombra `modulos/identidad/registro.ts`.
+Se quedan ahí hasta que exista un registro de permisos por módulo: entonces
+los siembra `empleo`, con su propia migración, y identidad deja de nombrarlos.
 
 ## Lo que no hace
 
