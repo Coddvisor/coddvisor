@@ -1,7 +1,9 @@
 // Las personas inventadas de la prueba de punta a punta. Ninguna cuenta es de
 // verdad: el Google es el falso de las pruebas de identidad. El servidor de la
 // prueba les da el alta permitida al arrancar.
-export const PUERTO = 4319;
+// El puerto lo elige la configuración de Playwright (un puerto libre, o el de
+// TALENTO_E2E_PUERTO) y llega por la variable a cada proceso de la prueba.
+export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
