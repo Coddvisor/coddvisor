@@ -1,24 +1,11 @@
 /* La hoja de la web: Tailwind 4 sin su tema de fábrica, con los tokens de
-   Coddvisor y las letras de la marca. La importa cada aplicación web y
-   Storybook. Aquí no se escribe ningún valor: todo sale de paquetes/tokens. */
+   Coddvisor. La importa cada aplicación web y Storybook. Aquí no se escribe
+   ningún valor: todo sale de paquetes/tokens, que también trae la letra de
+   cada modo, la variante dark: (sigue a data-tema) y la escala de radios. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "@coddvisor/tokens/tema.web.css";
-@import "@coddvisor/tokens/letras.css";
-
-/* El modo oscuro de una clase (dark:) sigue a la misma regla que los tokens:
-   el del equipo, salvo que la página fije data-theme. */
-@custom-variant dark {
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) & {
-      @slot;
-    }
-  }
-  [data-theme="dark"] & {
-    @slot;
-  }
-}
 
 /* Las clases de los componentes viven en las recetas y en estos archivos. */
 @source "./";
@@ -26,7 +13,6 @@
 
 @layer base {
   html {
-    font-family: var(--font-sans);
     background-color: var(--background);
     color: var(--foreground);
   }

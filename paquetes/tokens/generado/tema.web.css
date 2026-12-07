@@ -1,0 +1,170 @@
+/* Generado por paquetes/tokens/generar.ts desde fuente/. No se edita a mano: se cambia la fuente y se corre «pnpm --filter @coddvisor/tokens generar». */
+
+/* En la capa de tema, donde Tailwind pone sus variables: el tema del negocio,
+   que va sin capa, gana siempre, sin importar en qué orden se carguen las hojas. */
+@import "./variables.css" layer(theme);
+
+/* Nada de lo que Tailwind trae de fábrica: ni sus colores (bg-red-500), ni sus
+   espacios fuera de la escala (p-5, h-9), ni sus anchos (md:). Solo existen las clases de abajo. */
+@theme {
+  --*: initial;
+  --breakpoint-desktop: 64rem;
+  --breakpoint-wide: 75rem;
+  /* La letra y la curva de lo que no dice otra. Un movimiento sin su tiempo
+     dura 0 s: el tiempo se pide siempre por su nombre (EX-17). */
+  --default-font-family: var(--font-family-sans);
+  --default-mono-font-family: var(--font-family-mono);
+  --default-transition-timing-function: var(--ease-ui);
+}
+
+/* Cada clase lee su variable: bg-primary lee --primary, rounded-card lee
+   --radius-card. Con «inline reference» la clase no copia el valor y Tailwind no
+   vuelve a declarar la variable: el tema del negocio la cambia una sola vez. */
+@theme inline reference {
+  --color-background: var(--background);
+  --color-border: var(--border);
+  --color-border-control: var(--border-control);
+  --color-border-strong: var(--border-strong);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-card-highlight: var(--card-highlight);
+  --color-chart: var(--chart);
+  --color-chart-today: var(--chart-today);
+  --color-emphasis: var(--emphasis);
+  --color-error: var(--error);
+  --color-error-surface: var(--error-surface);
+  --color-foreground: var(--foreground);
+  --color-link: var(--link);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-edge: var(--primary-edge);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-qr: var(--qr);
+  --color-qr-background: var(--qr-background);
+  --color-ring: var(--ring);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --spacing-0: var(--space-0);
+  --spacing-1: var(--space-1);
+  --spacing-12: var(--space-12);
+  --spacing-16: var(--space-16);
+  --spacing-2: var(--space-2);
+  --spacing-24: var(--space-24);
+  --spacing-3: var(--space-3);
+  --spacing-32: var(--space-32);
+  --spacing-4: var(--space-4);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-button-gap: var(--space-button-gap);
+  --spacing-button-x: var(--space-button-x);
+  --spacing-button-x-sm: var(--space-button-x-sm);
+  --spacing-card: var(--space-card);
+  --spacing-field-label: var(--space-field-label);
+  --spacing-field-x: var(--space-field-x);
+  --spacing-gutter: var(--space-gutter);
+  --spacing-page: var(--space-page);
+  --spacing-page-gap: var(--space-page-gap);
+  --spacing-page-narrow: var(--space-page-narrow);
+  --spacing-screen-gap: var(--space-screen-gap);
+  --spacing-action-tile: var(--size-action-tile);
+  --spacing-action-tile-icon: var(--size-action-tile-icon);
+  --spacing-actionbar: var(--size-actionbar);
+  --spacing-amount-field: var(--size-amount-field);
+  --spacing-check: var(--size-check);
+  --spacing-column: var(--size-column);
+  --spacing-control: var(--size-control);
+  --spacing-control-md: var(--size-control-md);
+  --spacing-control-sm: var(--size-control-sm);
+  --spacing-icon-lg: var(--size-icon-lg);
+  --spacing-icon-md: var(--size-icon-md);
+  --spacing-icon-sm: var(--size-icon-sm);
+  --spacing-icon-xl: var(--size-icon-xl);
+  --spacing-radio: var(--size-radio);
+  --spacing-sidebar: var(--size-sidebar);
+  --spacing-sidebar-collapsed: var(--size-sidebar-collapsed);
+  --spacing-tabbar: var(--size-tabbar);
+  --spacing-table-header: var(--size-table-header);
+  --spacing-table-row: var(--size-table-row);
+  --spacing-tile-min: var(--size-tile-min);
+  --spacing-topbar: var(--size-topbar);
+  --spacing-touch: var(--size-touch);
+  --spacing-touch-min: var(--size-touch-min);
+  --radius-button: var(--radius-button);
+  --radius-card: var(--radius-card);
+  --radius-check: var(--radius-check);
+  --radius-control: var(--radius-control);
+  --radius-panel: var(--radius-panel);
+  --radius-pill: var(--radius-pill);
+  --font-mono: var(--font-family-mono);
+  --font-sans: var(--font-family-sans);
+  --font-weight-medium: var(--font-weight-medium);
+  --font-weight-regular: var(--font-weight-regular);
+  --text-body: var(--font-size-body);
+  --text-body--line-height: var(--leading-body);
+  --text-card-title: var(--font-size-card-title);
+  --text-card-title--line-height: var(--leading-card-title);
+  --text-card-title--letter-spacing: var(--tracking-card-title);
+  --text-card-title-wide: var(--font-size-card-title-wide);
+  --text-card-title-wide--line-height: var(--leading-card-title);
+  --text-card-title-wide--letter-spacing: var(--tracking-card-title);
+  --text-figure: var(--font-size-figure);
+  --text-figure--line-height: var(--leading-figure);
+  --text-figure--letter-spacing: var(--tracking-figure);
+  --text-h1: var(--font-size-h1);
+  --text-h1--line-height: var(--leading-h1);
+  --text-h1-wide: var(--font-size-h1-wide);
+  --text-h1-wide--line-height: var(--leading-h1);
+  --text-h2: var(--font-size-h2);
+  --text-h2--line-height: var(--leading-h2);
+  --text-h2-phone: var(--font-size-h2-phone);
+  --text-h2-phone--line-height: var(--leading-h2-phone);
+  --text-h2-wide: var(--font-size-h2-wide);
+  --text-h2-wide--line-height: var(--leading-h2);
+  --text-label: var(--font-size-label);
+  --text-label--line-height: var(--leading-label);
+  --text-label--letter-spacing: var(--tracking-label);
+  --text-lead: var(--font-size-lead);
+  --text-lead--line-height: var(--leading-lead);
+  --text-lead-wide: var(--font-size-lead-wide);
+  --text-lead-wide--line-height: var(--leading-lead);
+  --text-small: var(--font-size-small);
+  --text-small--line-height: var(--leading-small);
+  --leading-body: var(--leading-body);
+  --leading-card-title: var(--leading-card-title);
+  --leading-figure: var(--leading-figure);
+  --leading-h1: var(--leading-h1);
+  --leading-h2: var(--leading-h2);
+  --leading-h2-phone: var(--leading-h2-phone);
+  --leading-label: var(--leading-label);
+  --leading-lead: var(--leading-lead);
+  --leading-small: var(--leading-small);
+  --tracking-card-title: var(--tracking-card-title);
+  --tracking-figure: var(--tracking-figure);
+  --tracking-label: var(--tracking-label);
+  --tracking-title: var(--tracking-title);
+  --ease-ui: var(--ease-ui);
+  --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-menu: var(--shadow-menu);
+}
+
+/* dark: sigue al modo, igual que las variables: la preferencia del equipo,
+   salvo data-tema="claro", o data-tema="oscuro" en la página o en un bloque. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-tema="claro"]) *, :root:not([data-tema="claro"])) {
+      @slot;
+    }
+  }
+  &:where([data-tema="oscuro"], [data-tema="oscuro"] *) {
+    @slot;
+  }
+}

@@ -1,0 +1,851 @@
+/* Talento, maqueta del rediseño: las pantallas de quien busca trabajo (y de la visita).
+   Avisos con su detalle al lado, el aviso en seis bloques, postular en un panel, el camino de cinco hitos,
+   Mi camino, Guardados, Mi perfil, Mi cuenta, la página pública del negocio y Entrar. */
+(() => {
+  'use strict';
+  const D = window.D;
+  const { esc, ic, soles } = C;
+
+  // ---------- Dibujos del local: planos, en los colores de marca ----------
+  C.dibujo = (texto) => {
+    const t = C.norm(texto);
+    const f = (c) => `style="fill:var(--${c})"`;
+    let d;
+    if (t.includes('horno') || t.includes('cocina')) {
+      d = `<path d="M40 120V62a60 50 0 0 1 120 0v58z" ${f('azul-real')}/><path d="M62 120V72a38 32 0 0 1 76 0v48z" ${f('cobalto')}/><path d="M78 120c0-14 10-16 10-28 8 8 6 14 10 20 4-8 8-10 8-18 8 10 14 18 14 26z" ${f('ambar')}/><rect x="24" y="112" width="152" height="8" ${f('celeste-oscuro')}/>`;
+    } else if (t.includes('mesa') || t.includes('salon')) {
+      d = `<rect x="18" y="72" width="164" height="10" rx="3" ${f('celeste-oscuro')}/><rect x="30" y="82" width="8" height="38" ${f('azul-real')}/><rect x="162" y="82" width="8" height="38" ${f('azul-real')}/>${[40, 70, 100, 130, 160].map((x, i) => `<ellipse cx="${x}" cy="${62 - (i % 2) * 2}" rx="13" ry="10" ${f('ambar-claro')}/>`).join('')}`;
+    } else if (t.includes('caja')) {
+      d = `<rect x="58" y="58" width="84" height="44" rx="6" ${f('azul-real')}/><rect x="70" y="32" width="60" height="30" rx="4" ${f('celeste')}/><rect x="78" y="40" width="44" height="14" rx="2" ${f('cobalto')}/><rect x="40" y="102" width="120" height="18" ${f('celeste-oscuro')}/>${[0, 1, 2].map((i) => `<rect x="${72 + i * 20}" y="70" width="14" height="8" rx="2" ${f('ambar')}/>`).join('')}`;
+    } else {
+      d = [30, 62, 94].map((y) => `<rect x="20" y="${y + 18}" width="160" height="5" ${f('celeste-oscuro')}/>` + [0, 1, 2, 3, 4].map((i) => `<rect x="${30 + i * 30}" y="${y}" width="20" height="18" rx="${t.includes('mostrador') ? 9 : 2}" ${f(i % 2 ? 'ambar' : 'ambar-claro')}/>`).join('')).join('');
+    }
+    return `<svg class="dibujo" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="120" ${f('cobalto')}/>${d}</svg>`;
+  };
+  C.fotos = (n) => `<div class="fotos">${n.fotos.slice(0, 3).map((x) => `<div class="foto">${C.dibujo(x)}<span>${esc(x)}</span></div>`).join('')}</div>`;
+
+  // ---------- Filtros de la lista ----------
+  const ATAJOS = [
+    { v: 'cerca', t: 'Cerca de mi casa', ic: 'pin', persona: true },
+    { v: 'sinexp', t: 'Sin experiencia', ic: 'check' },
+    { v: 'medio', t: 'Medio tiempo', ic: 'reloj' },
+    { v: 'dia', t: 'Pago por día', ic: 'moneda' },
+  ];
+  const mensual = (a) => (a.pago.por === 'dia' ? a.pago.min * 26 : a.pago.por === 'hora' ? a.pago.min * 208 : a.pago.min);
+  const km = (a) => D.kmDesdeCasa[C.lugar(a).distrito] ?? 30;
+  function filtrar(f = C.E.filtro) {
+    const E = C.E, cerca = D.distritosCerca[E.persona.distrito] || [];
+    let l = E.avisos.filter((a) => !a.estado);
+    if (f.tipo) l = l.filter((a) => a.tipo === f.tipo);
+    if (f.q) { const q = C.norm(f.q); l = l.filter((a) => C.norm(`${a.puesto} ${a.area} ${a.turno} ${C.neg(a.negocio).nombre}`).includes(q)); }
+    if (f.donde) l = l.filter((a) => C.lugar(a).distrito === f.donde);
+    if (f.jornada) l = l.filter((a) => a.jornada === f.jornada);
+    if (f.dias) l = l.filter((a) => a.hace <= +f.dias);
+    if (f.pagoMin) l = l.filter((a) => mensual(a) >= +f.pagoMin);
+    for (const k of f.atajos) {
+      if (k === 'cerca' && E.rol === 'persona') l = l.filter((a) => cerca.includes(C.lugar(a).distrito));
+      if (k === 'sinexp') l = l.filter((a) => a.sinExperiencia);
+      if (k === 'medio') l = l.filter((a) => a.jornada === 'Medio tiempo');
+      if (k === 'dia') l = l.filter((a) => a.pago.por === 'dia');
+    }
+    if (f.orden === 'pago') l.sort((a, b) => mensual(b) - mensual(a));
+    else if (f.orden === 'cerca') l.sort((a, b) => km(a) - km(b));
+    else l.sort((a, b) => a.hace - b.hace);
+    return l;
+  }
+  C.filtrar = filtrar;
+
+  // ---------- La tarjeta de un aviso ----------
+  C.tarjetaAviso = (a, { sel = false } = {}) => {
+    const E = C.E, n = C.neg(a.negocio), p = C.pagoCorto(a);
+    const post = E.rol === 'persona' && E.postulaciones.find((x) => x.aviso === a.id && x.etapa !== 'cerrada');
+    const guardado = E.guardados.includes(a.id);
+    const senal = [];
+    if (a.sinExperiencia) senal.push(`<span class="etiqueta ok">${ic('check')}Sin experiencia</span>`);
+    if (a.noche) senal.push(`<span class="etiqueta">${ic('luna')}De noche</span>`);
+    if (a.vence <= 5) senal.push(`<span class="etiqueta aviso">${ic('reloj')}${C.vence(a.vence)}</span>`);
+    if (post) senal.push(`<span class="etiqueta marca">${ic('enviar')}Ya postuló</span>`);
+    const meta = a.turno === a.jornada ? esc(a.turno) : `${esc(a.turno)}, ${esc(a.jornada.toLowerCase())}`;
+    return `<article class="av"${sel ? ' aria-current="true"' : ''}>
+      <div class="av__pago"><b class="cifra">${p.monto}</b><span>${p.por}</span></div>
+      <h3 class="av__puesto"><a href="#aviso-${a.id}" data-accion="sel" data-id="${a.id}">${esc(a.puesto)}</a></h3>
+      ${a.resumen ? `<p class="av__resumen">${esc(a.resumen)}</p>` : ''}
+      <p class="av__neg"><span>Sea parte de ${esc(n.nombre)}</span>${n.responde ? `<span class="sello-mini">${ic('rayo', 'ic-16')}Responde en ${n.responde.dias} días</span>` : ''}</p>
+      <p class="av__meta"><span>${esc(C.lugar(a).distrito)}. ${meta}</span><span>${C.hace(a.hace)}</span></p>
+      ${senal.length ? `<div class="av__senal">${senal.join('')}</div>` : ''}
+      ${E.rol === 'negocio' ? '' : `<div class="av__acc"><button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button></div>`}
+    </article>`;
+  };
+
+  // ---------- El aviso en seis bloques ----------
+  const bloque = (icono, titulo, cuerpo) => `<section class="bl">${ic(icono)}<div><h3>${titulo}</h3>${cuerpo}</div></section>`;
+  function llevaACasa(a) {
+    const p = a.pago, h = a.horas || 8;
+    let t;
+    if (p.subvencion) t = `<p>${soles(p.min)} de subvención al mes. La subvención de prácticas no tiene descuento de pensión.</p>`;
+    else if (p.por === 'mes') { const d = p.min * D.pension; t = `<p>Si gana ${soles(p.min)}, se descuentan ${soles(d)} para su pensión en la ONP (13 %). <b>Recibe unos ${soles(p.min - d)} al mes.</b> Con una AFP, el descuento es parecido.</p>`; }
+    else if (p.por === 'dia') t = `<p>${soles(p.min)} por un día de ${h} horas: ${soles(p.min / h)} por hora. Pregunte en la entrevista cómo se paga su aporte a la pensión.</p>`;
+    else t = `<p>${soles(p.min)} por hora.</p>`;
+    if (a.noche) t += '<p class="chico medio">Incluye el 35 % adicional que la ley pide para el trabajo de noche.</p>';
+    if (a.beneficios.length) t += `<div class="etiquetas">${a.beneficios.map((x) => `<span class="etiqueta">${ic('check')}${esc(x)}</span>`).join('')}</div>`;
+    return t;
+  }
+  function trato(n) {
+    const sellos = Object.entries(n.sellos).map(([k, v]) => {
+      const s = D.sellos[k];
+      return `<li>${ic(s.icono, 'ic-16')}<span><b>${s.nombre}.</b> ${esc(s.base.replace(/\{(\w+)\}/g, (_, x) => v[x]))}.</span></li>`;
+    });
+    return `${n.ruc ? C.estado('ok', 'escudo', 'RUC verificado con SUNAT') : C.estado('neutro', 'escudo', 'Aún sin RUC verificado')}
+      ${sellos.length ? `<ul class="sellos">${sellos.join('')}</ul>` : '<p class="chico medio">Todavía no tiene sellos. Los sellos salen de lo que confirman las personas que trabajaron aquí.</p>'}
+      <a class="enlace chico" href="#negocio-${n.id}">Ver la página de ${esc(n.corto)}${ic('der', 'ic-16')}</a>`;
+  }
+  function requisitos(a) {
+    const E = C.E, persona = E.rol === 'persona', tiene = E.persona.tiene;
+    const filas = a.requisitos.map((r) => (persona
+      ? `<div class="req">${tiene.includes(r) ? C.estado('ok', 'checkCirculo', `${esc(r)}. Ya lo tiene.`) : `<span class="estado neutro">${ic('documento')}<span>${esc(r)}</span></span><button class="btn btn-3 btn-chico" data-accion="tengo" data-req="${esc(r)}">Ya lo tengo</button>`}</div>`
+      : `<div class="req">${C.estado('neutro', 'check', esc(r))}</div>`)).join('');
+    if (!persona) return filas;
+    const con = a.requisitos.filter((r) => tiene.includes(r)).length, falta = a.requisitos.find((r) => !tiene.includes(r));
+    return `<p class="chico">${falta ? `<b>Ya completó ${con} de ${a.requisitos.length}.</b> Lo que sigue: ${esc(falta.charAt(0).toLowerCase() + falta.slice(1))}.` : '<b>Tiene todo lo que piden.</b>'}</p>${filas}`;
+  }
+  function zona(a) {
+    const s = C.lugar(a), persona = C.E.rol === 'persona', k = D.kmDesdeCasa[s.distrito], radio = C.tipoLocal(s.tipoLocal).radio;
+    const cerca = `${esc(s.distrito)}${persona && k != null ? `, a unos ${k} km de su casa en ${esc(C.E.persona.distrito)}` : ''}.`;
+    if (!s.punto) return `<p class="chico medio">${cerca} La dirección exacta llega con la invitación a la entrevista.</p>`;
+    return `<div class="zona-caja">${C.mapaZona({ radio, etiqueta: `Zona aproximada del local, en ${s.distrito}, de ${radio} metros a la redonda` })}
+      <div class="bloque" style="gap:8px"><p><b>${cerca}</b></p><p class="chico medio">El local queda dentro del círculo de ${radio} m, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio. La dirección exacta llega con la invitación a la entrevista.</p>
+        <div><a class="btn btn-3 btn-chico" href="${C.enlaceZona(s)}" target="_blank" rel="noopener">${ic('pin')}Ver la zona en Google Maps</a></div></div></div>`;
+  }
+  C.detalle = (a, compacto = false) => {
+    const E = C.E, n = C.neg(a.negocio), rol = E.rol;
+    const post = rol === 'persona' ? E.postulaciones.find((p) => p.aviso === a.id && p.etapa !== 'cerrada') : null;
+    const H = compacto ? 'h2' : 'h1';
+    const etq = [`<span class="etiqueta">${ic('reloj')}${esc(a.jornada)}</span>`, `<span class="etiqueta">${ic('pin')}${esc(a.modalidad)}</span>`];
+    if (a.sinExperiencia) etq.push(`<span class="etiqueta ok">${ic('check')}Sin experiencia</span>`);
+    etq.push(`<span class="etiqueta">${ic('usuarios')}${a.personas === 1 ? 'Buscan 1 persona para el equipo' : `Buscan ${a.personas} personas para el equipo`}</span>`);
+    if (a.vence <= 5) etq.push(`<span class="etiqueta aviso">${ic('reloj')}${C.vence(a.vence)}</span>`);
+    const guardado = E.guardados.includes(a.id);
+    const escalera = a.escalera
+      ? `<div class="escalera"><span>${esc(a.puesto)}</span><i></i><b>${esc(a.escalera.a)}, ${soles(a.escalera.sueldo)}</b></div><p class="chico medio">${a.escalera.casos} personas de este negocio lo lograron, en ${a.escalera.meses} meses en promedio.</p>`
+      : '<p class="chico medio">Este negocio todavía no tiene ascensos registrados en Talento.</p>';
+    const responde = n.responde
+      ? `<p>Responde al ${n.responde.pct} % de las postulaciones, en ${n.responde.dias} días en promedio.</p><p class="chico medio">Si en ${D.plazoRespuesta} días no le responde, la postulación se cierra sola y le avisamos.</p>`
+      : `<p>Es nuevo en Talento y aún no tiene promedio.</p><p class="chico medio">Igual tiene ${D.plazoRespuesta} días para responderle. Si no lo hace, la postulación se cierra sola y le avisamos.</p>`;
+    let accion;
+    if (rol === 'negocio') accion = `<p class="chico medio">Así ven su aviso quienes buscan trabajo.</p><div class="fin"><a class="btn btn-3" href="#postulantes-${a.id}">Ver a quienes postulan</a></div>`;
+    else accion = `<p class="chico medio ocultar-cel">${post ? C.estado('marca', 'enviar', 'Ya postuló a este aviso') : 'Postular no le cuesta nada.'}</p>
+      <div class="fin">
+        <button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button>
+        <button class="btn-ico" data-accion="compartir" data-id="${a.id}" aria-label="Compartir el aviso">${ic('compartir')}</button>
+        ${post ? `<a class="btn btn-2" href="#postulacion-${post.id}">Ver mi postulación</a>` : `<button class="btn btn-1" data-accion="postular" data-id="${a.id}">Quiero postular</button>`}
+      </div>`;
+    return `<div class="det">
+      <div class="det__cab">
+        ${compacto ? '' : `<a class="volver" href="#${rol === 'negocio' ? 'mis-avisos' : 'avisos'}">${ic('izq', 'ic-16')}${rol === 'negocio' ? 'Mis avisos' : 'Volver a los avisos'}</a>`}
+        <a class="neg-mini" href="#negocio-${n.id}"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(n.rubro)}, ${esc(C.lugar(a).distrito)}${n.ruc ? ', RUC verificado' : ''}</small></span></a>
+        <${H}>${esc(a.puesto)}</${H}>
+        ${a.resumen ? `<p class="det__resumen">${esc(a.resumen)}</p>` : ''}
+        <p class="medio">${esc(a.turno)}. ${esc(a.horario)}.</p>
+        <div class="det__pago"><b class="cifra">${C.pagoLargo(a)}</b></div>
+        <div class="etiquetas">${etq.join('')}</div>
+        ${compacto ? `<a class="enlace chico" href="#aviso-${a.id}">Ver el aviso completo${ic('der', 'ic-16')}</a>` : ''}
+      </div>
+      ${C.fotos(n)}
+      <div class="bloques">
+        ${bloque('maletin', 'Lo que hará', `<ul class="tareas">${a.funciones.map((x) => `<li>${ic('check', 'ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul><p class="chico medio">${esc(a.horario)}. ${esc(a.modalidad)}, en ${esc(C.lugar(a).distrito)}.</p>`)}
+        ${bloque('moneda', 'Lo que se lleva a casa', llevaACasa(a))}
+        ${bloque('checkCirculo', 'Qué le piden', requisitos(a))}
+        ${bloque('rayo', 'Cuándo le responden', responde)}
+        ${bloque('subir', 'Su próximo paso aquí', escalera)}
+        ${bloque('escudo', 'Cómo trata a su gente', trato(n))}
+      </div>
+      ${compacto ? '' : `<section class="bloque"><h3>Dónde queda</h3>${zona(a)}</section>`}
+      <div class="pie-det">${accion}</div>
+    </div>`;
+  };
+
+  // ---------- Avisos ----------
+  C.V.avisos = () => {
+    const E = C.E, f = E.filtro, persona = E.rol === 'persona';
+    const l = filtrar();
+    if (!l.some((a) => a.id === E.sel) && l[0]) E.sel = l[0].id;
+    const sel = l.find((a) => a.id === E.sel);
+    const distritos = [...new Set(E.sedes.map((s) => s.distrito))].sort();
+    const cerca = D.distritosCerca[E.persona.distrito] || [];
+    const nuevosCerca = E.avisos.filter((a) => !a.estado && a.hace <= 3 && cerca.includes(C.lugar(a).distrito)).length;
+    const titulo = persona ? `Buenos días, <span class="resalte">${esc(E.persona.nombre.split(' ')[0])}.</span>` : 'Trabajo cerca de su casa, <span class="resalte">con el sueldo a la vista.</span>';
+    const bajada = persona
+      ? `Hay ${nuevosCerca} avisos nuevos cerca de ${esc(E.persona.distrito)} desde el viernes. Postular no le cuesta nada.`
+      : 'Cada aviso dice cuánto paga, el horario y en cuántos días le responden. Postular no le cuesta nada.';
+    const buscador = `<form class="buscador" data-enviar="buscar" role="search">
+        <label class="con-ico"><span class="oculto">Qué trabajo busca</span>${ic('buscar')}<input class="entrada" type="search" name="q" value="${esc(f.q)}" placeholder="Puesto u oficio, por ejemplo: caja"></label>
+        <label class="con-ico"><span class="oculto">Dónde</span>${ic('pin')}<select class="entrada" name="donde"><option value="">Toda Lima</option>${distritos.map((d) => `<option${d === f.donde ? ' selected' : ''}>${d}</option>`).join('')}</select></label>
+        <button class="btn btn-2" type="submit">Buscar</button>
+      </form>`;
+    const abiertas = C.abiertas();
+    const cita = E.postulaciones.find((p) => p.etapa === 'entrevista');
+    const cifrasV = persona
+      ? `<div class="cifras-v"><div><b class="cifra">${abiertas.length} de ${D.cupo}</b><span>postulaciones abiertas</span></div>${cita ? `<div><b class="cifra">${esc(cita.cita.split(',')[0])}</b><span>su entrevista, a las ${esc(cita.cita.split(', ')[1] || '')}</span></div>` : ''}<div><b class="cifra">${E.guardados.length}</b><span>avisos guardados</span></div></div>`
+      : `<div class="cifras-v"><div><b class="cifra">${E.avisos.filter((a) => !a.estado).length}</b><span>avisos abiertos hoy</span></div><div><b class="cifra">${soles(D.minimo.mensual)}</b><span>el sueldo mínimo. Ningún aviso paga menos.</span></div><div><b class="cifra">${D.plazoRespuesta} días</b><span>como máximo para que le respondan</span></div></div>`;
+    const atajos = ATAJOS.filter((x) => !x.persona || persona);
+    const extras = ['donde', 'jornada', 'dias', 'pagoMin'].filter((k) => f[k]).length;
+    const ordenar = `<label class="chico medio nw" style="display:flex;gap:8px;align-items:center">Ordenar por <select class="entrada" data-cambio="orden" style="width:auto;height:40px">${[['recientes', 'Más recientes'], ['pago', 'Mejor pagados'], ...(persona ? [['cerca', 'Más cerca']] : [])].map(([v, t]) => `<option value="${v}"${v === f.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    const vacio = `<div class="vacio tarjeta">${ic('buscar', 'ic-24')}<p><b>No hay avisos con esos filtros.</b><br>Quite un filtro o busque en toda Lima.</p><button class="btn btn-2" data-accion="limpiar-filtros">Quitar los filtros</button></div>`;
+    const cuerpo = `
+      <div class="que-busca"><span class="rotulo">¿Qué busca hoy?</span><div class="fichas">${atajos.map((x) => `<button type="button" class="ficha-t" data-accion="atajo" data-v="${x.v}" aria-pressed="${f.atajos.includes(x.v)}">${ic(x.ic)}${x.t}</button>`).join('')}</div></div>
+      <div class="filtros-fila">${C.pildoras('tipo', D.tipos.map((t) => ({ v: t.clave, t: t.texto })), f.tipo, { leyenda: 'Tipo de trabajo', cambio: 'tipo' })}
+        <button class="btn btn-3 btn-chico" data-accion="mas-filtros">${ic('filtro')}Más filtros${extras ? ` (${extras})` : ''}</button></div>
+      <div class="resultado"><p><b>${l.length} ${l.length === 1 ? 'aviso' : 'avisos'}</b>${f.q ? ` para «${esc(f.q)}»` : ''}${f.donde ? ` en ${esc(f.donde)}` : ''}</p>${ordenar}</div>
+      <div class="maestro">
+        <div class="lista-av">${l.map((a) => C.tarjetaAviso(a, { sel: a.id === E.sel })).join('') || vacio}</div>
+        ${sel ? `<aside class="det-lado" aria-label="El aviso elegido">${C.detalle(sel, true)}</aside>` : ''}
+      </div>`;
+    return {
+      titulo: 'Avisos', corto: 'Avisos',
+      banda: `<section class="banda-v portada-v" data-tema="oscuro"><div class="banda-v__dentro portada-v__rejilla">
+        <div class="portada-v__texto">${C.lema('persona')}<h1>${titulo}</h1><p class="bajada">${bajada}</p>${buscador}${cifrasV}</div>
+        ${C.tarjetaFlotante(persona)}</div></section>`,
+      html: `<div class="pagina">${cuerpo}</div>`,
+    };
+  };
+
+  C.V.aviso = (id) => {
+    const a = C.aviso(id) || C.E.avisos[0];
+    return { titulo: a.puesto, corto: a.puesto, html: `<div class="pagina pagina-angosta">${C.detalle(a)}</div>` };
+  };
+
+  // ---------- Postular: un panel, sin salir del aviso ----------
+  function abrirPostular(id) {
+    const E = C.E, a = C.aviso(id), n = C.neg(a.negocio), p = E.persona;
+    if (E.rol !== 'persona') {
+      E.despues = 'postular-' + id;
+      C.ir('entrar');
+      C.toast('Entre con su celular para postular. Le toma un minuto.', { icono: 'info' });
+      return;
+    }
+    const abiertas = C.abiertas().length;
+    if (abiertas >= D.cupo) {
+      C.abrirDialogo({
+        titulo: 'Tiene sus 12 postulaciones abiertas',
+        cuerpo: `<p>Para postular aquí, espere a que un negocio le responda o retire una postulación. Así cada negocio recibe a quien de verdad quiere el puesto.</p>`,
+        pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><a class="btn btn-1" href="#postulaciones">Ver mis postulaciones</a>',
+      });
+      return;
+    }
+    const con = a.requisitos.filter((r) => p.tiene.includes(r)).length;
+    C.abrirPanel({
+      titulo: `Postular a ${a.puesto}`,
+      cuerpo: `
+        <div class="aviso-s info">${ic('info')}<span>${esc(n.duena)}, de ${esc(n.nombre)}, le responde a más tardar el <b>${C.fecha(D.plazoRespuesta)}</b>.</span></div>
+        <section class="bloque">
+          <div class="bloque__enc"><h3>Así le verá el negocio</h3><a class="enlace chico" href="#perfil">Cambiar en mi perfil</a></div>
+          <div class="tarjeta espejo">
+            <div class="persona-f"><span class="avatar avatar-40">${p.inicial}</span><div class="doble"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}, a ${D.kmDesdeCasa[C.lugar(a).distrito] ?? '—'} km del local</span></div></div>
+            <dl>
+              <div class="dato"><dt>Experiencia</dt><dd>${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}</dd></div>
+              <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
+              <div class="dato"><dt>Requisitos</dt><dd>${con} de ${a.requisitos.length}: ${a.requisitos.map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
+              ${docsVivos(p).length ? `<div class="dato"><dt>Documentos</dt><dd>${esc(docsVivos(p).map((d) => d.tipo).join(', '))}</dd></div>` : ''}
+              ${p.verSueldo ? `<div class="dato"><dt>Último sueldo</dt><dd>${soles(p.sueldoAnterior)} al mes</dd></div>` : ''}
+            </dl>
+          </div>
+        </section>
+        ${a.preguntas.length ? `<section class="bloque"><h3>${a.preguntas.length === 1 ? 'Una pregunta' : `${a.preguntas.length === 2 ? 'Dos' : a.preguntas.length} preguntas`} del negocio</h3>
+          ${a.preguntas.map((q, i) => `<div class="campo"><label for="rp${i}">${esc(q)}</label><textarea class="entrada" id="rp${i}" data-pregunta rows="2" placeholder="Una o dos líneas bastan"></textarea></div>`).join('')}</section>` : ''}
+        <label class="casilla"><input type="checkbox" id="mandar-cv" checked><span>Enviar mi CV<br><span class="chico suave">${p.cv ? esc(p.cv.nombre) : 'El que Coddvisor arma con su perfil'}</span></span></label>
+        <p class="chico medio">Tendrá ${abiertas + 1} de ${D.cupo} postulaciones abiertas. Cuando una se cierre, se libera un lugar.</p>`,
+      pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="enviar-postulacion" data-id="${a.id}">Enviar postulación</button>`,
+    });
+  }
+
+  // ---------- Postulaciones: el camino de cinco hitos ----------
+  const ETAPA = {
+    enviada: ['neutro', 'enviar', 'Enviada', 0],
+    vista: ['neutro', 'ojo', 'El negocio la vio', 1],
+    interesa: ['marca', 'corazon', 'Le interesa al negocio', 2],
+    entrevista: ['ok', 'calendario', 'Tiene entrevista', 3],
+    quedo: ['ok', 'checkCirculo', '¡Quedó!', 4],
+    cerrada: ['neutro', 'x', 'Cerrada', -1],
+  };
+  const hitosMini = (k) => {
+    if (k < 0) return '';
+    let s = '<span class="hitos-mini" aria-hidden="true">';
+    for (let i = 0; i < 5; i++) { s += `<i class="${i < k ? 'h' : i === k ? 'a' : ''}"></i>`; if (i < 4) s += `<b class="${i < k ? 'h' : ''}"></b>`; }
+    return s + '</span>';
+  };
+
+  // ---------- La tarjeta que flota en la portada (solo en computadora) ----------
+  // A quien visita le muestra un ejemplo de cómo se sigue una postulación; es decorativa y no se lee en voz alta.
+  // A quien ya postuló le muestra la suya más avanzada, con sus datos, y lleva a ella.
+  const HITOS = ['Enviada', 'Vista', 'Le interesa', 'Entrevista', 'Respuesta'];
+  C.tarjetaFlotante = (persona) => {
+    const E = C.E;
+    const abiertas = persona ? E.postulaciones.filter((p) => ETAPA[p.etapa][3] >= 0) : [];
+    const real = abiertas.length ? abiertas.reduce((m, p) => (ETAPA[p.etapa][3] > ETAPA[m.etapa][3] ? p : m)) : null;
+    const p = real || { aviso: 'a1', etapa: 'interesa', chat: [{ de: 'negocio', t: 'Hola, gracias por postular. ¿Podría venir a conocernos el jueves?' }] };
+    const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[p.etapa], pg = C.pagoCorto(a);
+    const pasos = HITOS.map((t, i) => `<li class="${i < k ? 'h' : i === k ? 'a' : ''}"><i>${i < k ? ic('check') : ''}</i><span>${t}</span></li>`).join('');
+    const msg = [...p.chat].reverse().find((m) => m.de === 'negocio');
+    const pie = p.cita ? `${ic('calendario', 'ic-16')}<span>Su entrevista: <b>${esc(p.cita)}</b></span>`
+      : n.responde ? `${ic('rayo', 'ic-16')}<span>Responde al <b class="cifra">${n.responde.pct} %</b> en ${n.responde.dias} días</span>` : '';
+    const cuerpo = `<div class="flota__cab"><i></i><i></i><i></i><span>${real ? 'Su postulación más avanzada' : 'Así ve su postulación'}</span></div>
+      <div class="flota__cuerpo">
+        <div class="neg-mini"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(C.lugar(a).distrito)}</small></span></div>
+        <h3>${esc(a.puesto)}</h3>
+        <p class="flota__pago"><b class="cifra">${pg.monto}</b> <span>${pg.por}</span></p>
+        <span class="etiqueta ${cl === 'neutro' ? '' : cl}">${ic(icono)}${txt}</span>
+        <ol class="pasos-h">${pasos}</ol>
+        ${msg ? `<div class="msg">${esc(msg.t)}<small>${esc(n.nombre)}</small></div>` : ''}
+        ${pie ? `<p class="flota__pie">${pie}</p>` : ''}
+      </div>`;
+    return real
+      ? `<a class="flota" href="#postulacion-${p.id}" data-tema="${E.tema}">${cuerpo}</a>`
+      : `<div class="flota" aria-hidden="true" data-tema="${E.tema}">${cuerpo}</div>`;
+  };
+  const filaPost = (p) => {
+    const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[p.etapa];
+    return `<a class="fila-p" href="#postulacion-${p.id}">
+      <div><b>${esc(a.puesto)}</b><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Postuló ${C.hace(p.hace).toLowerCase()}.</p></div>
+      <div class="fila-p__fin">${C.estado(cl, icono, txt)}${hitosMini(k)}</div>
+      <p class="sigue">${p.etapa === 'cerrada' ? `${esc(p.cierre)} ${esc(p.paso || '')}` : `<b>Lo que sigue:</b> ${esc(p.sigue)}`}</p></a>`;
+  };
+  C.V.postulaciones = () => {
+    const E = C.E, ab = C.abiertas(), f = E.filtroP;
+    const grupos = { abiertas: ab, entrevista: E.postulaciones.filter((p) => p.etapa === 'entrevista'), cerradas: E.postulaciones.filter((p) => p.etapa === 'cerrada'), todas: E.postulaciones };
+    const lista = [...grupos[f]].sort((a, b) => a.hace - b.hace);
+    const ya = new Set(E.postulaciones.map((p) => p.aviso));
+    const cerca = D.distritosCerca[E.persona.distrito] || [];
+    const paraUsted = E.avisos.filter((a) => !a.estado && !ya.has(a.id) && cerca.includes(C.lugar(a).distrito)).sort((a, b) => a.hace - b.hace).slice(0, 2);
+    return {
+      titulo: 'Mis postulaciones', corto: 'Postulaciones',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mis postulaciones</h1><p class="enc__bajada">Tiene ${ab.length} abiertas de ${D.cupo}. Cada negocio tiene ${D.plazoRespuesta} días para responderle.</p></div>
+          <div class="enc__acciones"><a class="btn btn-2" href="#avisos">${ic('buscar')}Buscar más avisos</a></div></div>
+        ${C.barraMeta(ab.length, D.cupo, 'Postulaciones abiertas')}
+        ${C.pildoras('filtro-p', [{ v: 'abiertas', t: 'Abiertas', n: grupos.abiertas.length }, { v: 'entrevista', t: 'Con entrevista', n: grupos.entrevista.length }, { v: 'cerradas', t: 'Cerradas', n: grupos.cerradas.length }, { v: 'todas', t: 'Todas', n: grupos.todas.length }], f, { leyenda: 'Mostrar', cambio: 'filtro-p' })}
+        <div class="tarjeta-plana lista">${lista.map(filaPost).join('') || `<div class="vacio">${ic('bandeja', 'ic-24')}<p>No tiene postulaciones aquí.</p></div>`}</div>
+        ${paraUsted.length ? `<section class="bloque"><div><h2>Para usted</h2><p class="chico medio">Están cerca de ${esc(E.persona.distrito)} y todavía no postula a ellos.</p></div><div class="rejilla-av">${paraUsted.map((a) => C.tarjetaAviso(a)).join('')}</div></section>` : ''}
+      </div>`,
+    };
+  };
+
+  C.V.postulacion = (id) => {
+    const E = C.E, p = E.postulaciones.find((x) => x.id === id) || E.postulaciones[0];
+    const a = C.aviso(p.aviso), n = C.neg(a.negocio), k = ETAPA[p.etapa][3];
+    const hito = (i, titulo, texto) => `<div class="hito ${i < k ? 'h' : i === k ? 'a' : ''}"><span class="hito__punto">${i < k ? ic('check') : ''}</span><div><b>${titulo}</b><p class="suave">${texto}</p></div></div>`;
+    const camino = p.etapa === 'cerrada'
+      ? `<section class="tarjeta bloque"><h2>Esta postulación se cerró</h2><p><b>Lo que pasó.</b> ${esc(p.cierre)}</p>${p.paso ? `<p><b>Lo que puede hacer.</b> ${esc(p.paso)}</p>` : ''}<div><button class="btn btn-2" data-accion="ver-sinexp">${ic('buscar')}Ver avisos sin experiencia</button></div></section>`
+      : `<section class="tarjeta bloque"><h2>Dónde va su postulación</h2><div class="hitos">
+          ${hito(0, 'Enviada', `${C.mayus(C.fecha(-p.hace))}.`)}
+          ${hito(1, 'Vista', p.vista != null ? `El negocio la vio ${C.hace(p.vista).toLowerCase()}.` : 'Todavía no la abren. Le avisamos cuando pase.')}
+          ${hito(2, 'Le interesa', k >= 2 ? 'Marcó que le interesa su perfil.' : 'Si le interesa, se lo avisamos aquí y en su celular.')}
+          ${hito(3, 'Entrevista', p.cita ? esc(p.cita) + '.' : 'Si le invitan, verá aquí el día y la hora.')}
+          ${hito(4, 'Respuesta', `A más tardar el ${C.fecha(D.plazoRespuesta - p.hace)}.`)}
+        </div></section>`;
+    const msgs = p.chat.map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${m.de === 'yo' ? 'Usted' : esc(n.duena.split(' ')[0])}, ${esc(m.h)}</small></div>`).join('')
+      || '<p class="chico suave">Todavía no hay mensajes. Si el negocio le escribe, lo verá aquí y en su celular.</p>';
+    const chat = `<section class="tarjeta bloque chat">
+        <h2>Conversación con ${esc(n.duena)}</h2>
+        <div class="aviso-s">${ic('escudo')}<span><b>Nunca pague para postular ni para empezar.</b> Ningún negocio puede pedirle dinero. Si se lo piden, <button class="enlace" data-accion="reportar">repórtelo</button>.</span></div>
+        <div class="chat__msgs" id="msgs">${msgs}</div>
+        ${p.etapa === 'cerrada' ? '' : `<div class="plantillas">${['Gracias, ahí estaré.', '¿Podemos cambiar la hora?', 'Tengo una pregunta sobre el horario.'].map((t) => `<button type="button" class="ficha-t" data-accion="plantilla-p" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        <form class="chat__escribir" data-enviar="mensaje-p" data-id="${p.id}"><label class="oculto" for="msg-p">Su mensaje</label><input class="entrada" id="msg-p" name="t" placeholder="Escriba su mensaje" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>`}
+      </section>`;
+    const citaT = p.etapa === 'entrevista'
+      ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(p.cita)}</p><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Lleve su DNI.</p>
+          ${p.confirmada ? C.estado('ok', 'checkCirculo', 'Confirmó que va. El negocio ya lo sabe.') : `<button class="btn btn-1 btn-ancho" data-accion="confirmar-cita" data-id="${p.id}">Confirmar que voy</button><button class="btn btn-3 btn-ancho" data-accion="no-puedo" data-id="${p.id}">No puedo ir ese día</button>`}</section>` : '';
+    return {
+      titulo: a.puesto, corto: 'Postulación',
+      html: `<div class="pagina">
+        <div class="enc"><a class="volver" href="#postulaciones">${ic('izq', 'ic-16')}Mis postulaciones</a>
+          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada"><a class="enlace" href="#negocio-${n.id}">${esc(n.nombre)}</a>, ${esc(C.lugar(a).distrito)}. ${C.estado(...ETAPA[p.etapa].slice(0, 3))}</p></div></div>
+        <div class="dos-col">
+          <div class="bloque">${camino}${chat}</div>
+          <aside class="pegado">
+            ${citaT}
+            <section class="tarjeta bloque"><h3>El aviso</h3><p class="cifra" style="font-size:20px">${C.pagoLargo(a)}</p><p class="chico medio">${esc(a.horario)}.</p><a class="enlace chico" href="#aviso-${a.id}">Ver el aviso${ic('der', 'ic-16')}</a></section>
+            ${p.etapa === 'cerrada' ? '' : `<button class="enlace enlace-peligro" data-accion="retirar" data-id="${p.id}">Retirar mi postulación</button>`}
+          </aside>
+        </div></div>`,
+      despues: (r) => { const m = r.querySelector('#msgs'); if (m) m.scrollTop = m.scrollHeight; },
+    };
+  };
+
+  // ---------- Mi camino ----------
+  C.V.camino = () => {
+    const E = C.E, c = D.camino, p = E.persona;
+    const completo = completitud(p);
+    return {
+      titulo: 'Mi camino', corto: 'Mi camino',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mi camino</h1><p class="enc__bajada">Lo que ya logró, lo que hicieron otros como usted y el paso que sigue.</p></div></div>
+        <div class="dos-col">
+          <div class="bloque">
+            <section class="tarjeta bloque">
+              <div class="bloque__enc"><h2>Dónde está hoy</h2><span class="etiqueta">${ic('maletin')}Su último trabajo</span></div>
+              <div class="escalera grande"><div><span class="rotulo">Hoy</span><b>${esc(c.hoy.puesto)}</b><span class="cifra">${soles(c.hoy.sueldo)}</span></div><i></i><div><span class="rotulo">El paso que sigue</span><b>${esc(c.otros.puesto)}</b><span class="cifra">${soles(c.otros.sueldo)}</span></div></div>
+              <p class="medio">${c.otros.casos} personas que empezaron en almacén pasaron a caja en ${c.otros.meses} meses en promedio.</p>
+            </section>
+            <section class="tarjeta bloque"><h2>Lo que le acerca</h2>
+              <div class="lista">${c.acerca.map((x) => `<div class="fila-c"><span class="cuadro">${ic('libro')}</span><div><b>${esc(x.t)}</b><p class="chico medio">${esc(x.d)}</p></div><button class="btn btn-3 btn-chico" data-accion="curso">Ver curso</button></div>`).join('')}
+              ${c.pidieron.map((x) => `<div class="fila-c"><span class="cuadro">${ic('documento')}</span><div><b>${esc(x.t)}</b><p class="chico medio">${esc(x.d)}</p></div><a class="btn btn-3 btn-chico" href="#${x.ir}">Ver aviso</a></div>`).join('')}</div>
+            </section>
+            <section class="tarjeta bloque"><h2>Lo que ya confirmaron de usted</h2><p class="chico medio">Lo confirmó un negocio donde trabajó. Aparece en cada postulación con su nombre.</p>
+              <div class="lista">${p.confirmado.map((x) => `<div class="fila-c">${C.estado('ok', 'checkCirculo', `<b>${esc(x.que)}</b>`)}<span class="chico suave">${esc(x.quien)}</span></div>`).join('')}</div>
+            </section>
+          </div>
+          <aside class="pegado">
+            <section class="tarjeta bloque">${E.hecho.valoro ? C.estado('ok', 'checkCirculo', '<b>Valoró al Minimarket Don Pancho.</b> Se publica cuando el negocio también valore.')
+              : `<h3>Valore su último trabajo</h3><p class="chico medio">Terminó en el Minimarket Don Pancho. Su valoración ayuda a quien postule después y queda guardada hasta que el negocio también valore.</p><button class="btn btn-1 btn-ancho" data-accion="valorar-negocio">Valorar</button>`}</section>
+            <section class="tarjeta bloque"><h3>Su perfil</h3>${C.barraMeta(completo.con, completo.de, 'Perfil completo')}<p class="chico">${completo.falta ? `<b>Ya completó ${completo.con} de ${completo.de}.</b> Lo que sigue: ${completo.falta}.` : '<b>Su perfil está completo.</b>'}</p><a class="enlace chico" href="#perfil">Ir a mi perfil${ic('der', 'ic-16')}</a></section>
+          </aside>
+        </div></div>`,
+    };
+  };
+
+  // ---------- Guardados ----------
+  C.V.guardados = () => {
+    const E = C.E, g = E.guardados.map(C.aviso).filter(Boolean);
+    return {
+      titulo: 'Guardados', corto: 'Guardados',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Guardados</h1><p class="enc__bajada">Los avisos que guardó y las búsquedas que le avisan de avisos nuevos.</p></div></div>
+        <section class="bloque"><h2>Avisos guardados</h2>
+          ${g.length ? `<div class="rejilla-av">${g.map((a) => C.tarjetaAviso(a)).join('')}</div>` : `<div class="vacio tarjeta">${ic('corazon', 'ic-24')}<p>Todavía no guarda avisos. Toque el corazón de un aviso para verlo aquí.</p><a class="btn btn-2" href="#avisos">Ver avisos</a></div>`}
+        </section>
+        <section class="bloque"><div class="bloque__enc"><div><h2>Búsquedas que le avisan</h2><p class="chico medio">Cuando sale un aviso que coincide, le avisamos.</p></div><button class="btn btn-2" data-accion="nueva-busqueda">${ic('mas')}Crear una búsqueda</button></div>
+          <div class="tarjeta-plana lista">${E.alertas.map((x, i) => `<div class="fila-c"><span class="cuadro">${ic('campana')}</span><div><b>${esc(x.que)}</b><p class="chico medio">${esc(x.donde)}. ${esc(x.cada)}. ${esc(x.canal)}.${x.pausa ? ' <b>En pausa.</b>' : ''}</p></div><button class="btn-ico" data-accion="menu-busqueda" data-i="${i}" aria-label="Opciones de la búsqueda" aria-haspopup="menu">${ic('puntos')}</button></div>`).join('') || '<p class="vacio">No tiene búsquedas guardadas.</p>'}</div>
+        </section></div>`,
+    };
+  };
+
+  // ---------- Mi perfil ----------
+  const docsVivos = (p) => p.documentos.filter((d) => d.estado !== 'eliminado');
+  C.textoTrabajos = (p) => p.trabajos.map((x) => `${x.puesto}, ${x.tiempo.toLowerCase()}, en ${x.rubro.toLowerCase()}`).join('. ');
+  const opciones = (lista, v) => lista.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const filaTrabajo = (x, oficios) => `<div class="trabajo">
+      <label class="campo"><span class="rotulo-campo">Qué hizo</span><select class="entrada" data-t="puesto">${opciones(oficios, x.puesto)}</select></label>
+      <label class="campo"><span class="rotulo-campo">En qué negocio</span><select class="entrada" data-t="rubro">${opciones(D.rubros, x.rubro)}</select></label>
+      <label class="campo"><span class="rotulo-campo">Cuánto tiempo</span><select class="entrada" data-t="tiempo">${opciones(D.tiempos, x.tiempo)}</select></label>
+      <button type="button" class="btn btn-3 btn-chico" data-accion="trabajo-quitar">Quitar</button></div>`;
+  const kb = (n) => (n >= 1024 ? `${(n / 1024).toFixed(1)} MB` : `${n} KB`);
+  const venceDoc = (d) => (d.vence == null ? '' : d.vence < 0 ? `<span class="etiqueta error">${ic('alerta')}Venció</span>`
+    : d.vence <= D.documentos.avisarDias ? `<span class="etiqueta aviso">${ic('reloj')}${C.vence(d.vence)}</span>` : `<span class="etiqueta">Vence el ${C.fecha(d.vence)}</span>`);
+  function htmlDocs(p) {
+    const ds = docsVivos(p);
+    if (!ds.length) return '<p class="chico suave">Todavía no subió documentos.</p>';
+    return `<div class="lista-sedes">${ds.map((d) => `<div class="fila-c doc"><span class="cuadro">${ic('documento')}</span>
+      <div><p class="sede-fila__nom"><b>${esc(d.tipo)}</b>${venceDoc(d)}</p><p class="chico medio">${esc(d.nombre)}, ${kb(d.kb)}</p></div>
+      <div class="doc__acc"><button type="button" class="btn-ico" data-accion="no-maqueta" aria-label="Ver ${esc(d.tipo)}">${ic('ojo')}</button><button type="button" class="btn-ico" data-accion="no-maqueta" aria-label="Descargar ${esc(d.tipo)}">${ic('descargar')}</button><button type="button" class="btn btn-3 btn-chico" data-accion="doc-quitar" data-id="${d.id}">Quitar</button></div></div>`).join('')}</div>`;
+  }
+  const htmlCv = (p) => (p.cv ? `<div class="lista-sedes"><div class="fila-c doc"><span class="cuadro">${ic('documento')}</span><div><b>${esc(p.cv.nombre)}</b><p class="chico medio">${esc(p.cv.formato)}, ${kb(p.cv.kb)}. Se envía cuando usted lo elige al postular.</p></div>
+      <div class="doc__acc"><button type="button" class="btn-ico" data-accion="no-maqueta" aria-label="Ver su CV">${ic('ojo')}</button><button type="button" class="btn btn-3 btn-chico" data-accion="cv-quitar">Quitar</button></div></div></div>` : '');
+  // Un archivo se acepta si su formato está en la lista y no pasa del peso. Devuelve el problema o ''.
+  const problemaArchivo = (file, regla) => {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!regla.formatos.includes(ext)) return `Ese archivo es ${ext.toUpperCase()}. Suba un ${regla.formatos.map((x) => x.toUpperCase()).join(', ')}.`;
+    if (file.size > regla.maxMb * 1024 * 1024) return `Pesa ${(file.size / 1048576).toFixed(1)} MB. El máximo es ${regla.maxMb} MB.`;
+    return '';
+  };
+  function subirCv(file) {
+    const p = C.E.persona, mal = problemaArchivo(file, D.cv);
+    if (mal) { C.toast(mal, { icono: 'alerta' }); return; }
+    const antes = p.cv;
+    p.cv = { nombre: file.name, kb: Math.max(1, Math.round(file.size / 1024)), formato: file.name.split('.').pop().toUpperCase() === 'PDF' ? 'PDF' : 'Word' };
+    C.guardar(); document.getElementById('pf-cv').innerHTML = htmlCv(p);
+    C.toast('Su CV quedó guardado.', { accion: 'Deshacer', fn: () => { p.cv = antes; C.guardar(); const el = document.getElementById('pf-cv'); if (el) el.innerHTML = htmlCv(p); } });
+  }
+  function completitud(p) {
+    const items = [
+      [p.nombre && p.celular, 'sus datos'], [p.oficios.length, 'lo que sabe hacer'], [p.horarios.length, 'cuándo puede trabajar'],
+      [p.trabajos.length, 'dónde trabajó antes'], [p.tiene.length >= 3, 'marque lo que ya tiene: carné, licencias o cursos'],
+    ];
+    return { con: items.filter((i) => i[0]).length, de: items.length, falta: (items.find((i) => !i[0]) || [])[1] };
+  }
+  C.V.perfil = () => {
+    const E = C.E, p = E.persona;
+    const reqs = [...new Set(E.avisos.flatMap((a) => a.requisitos))].sort();
+    const oficios = [...new Set([...p.oficios, ...D.masPedidos])];
+    const horarios = ['Mañanas', 'Tardes', 'Noches', 'Madrugadas', 'Fines de semana'];
+    const distritos = [...new Set([...D.negocios.map((n) => n.distrito), 'Ate', 'Los Olivos'])].sort();
+    const ficha = (grupo, v, on) => `<button type="button" class="ficha-t" data-accion="ficha" data-grupo="${grupo}" data-v="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`;
+    const comp = completitud(p);
+    return {
+      titulo: 'Mi perfil', corto: 'Mi perfil',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mi perfil</h1><p class="enc__bajada">Lo que ven los negocios cuando usted postula.</p></div></div>
+        <div class="dos-col">
+          <form id="perfil-form" class="bloque" data-enviar="perfil">
+            <section class="tarjeta bloque"><h2>Sus datos</h2><div class="rejilla-2">
+              <div class="campo"><label for="pf-nombre">Nombre y apellido</label><input class="entrada" id="pf-nombre" name="nombre" value="${esc(p.nombre)}" autocomplete="name"></div>
+              <div class="campo"><label for="pf-dist">Distrito donde vive</label><select class="entrada" id="pf-dist" name="distrito">${distritos.map((d) => `<option${d === p.distrito ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
+              <div class="campo"><label for="pf-cel">Celular</label><div class="prefijo"><span>+51</span><input class="entrada" id="pf-cel" name="celular" value="${esc(p.celular)}" inputmode="numeric" autocomplete="tel-national"></div></div>
+              <div class="campo"><label for="pf-correo">Correo <span class="suave">(opcional)</span></label><input class="entrada" id="pf-correo" name="correo" type="email" value="${esc(p.correo)}" autocomplete="email"></div>
+            </div></section>
+            <section class="tarjeta bloque"><h2>Lo que sabe hacer</h2><p class="chico medio">Toque los oficios que conoce. Le mostramos primero esos avisos.</p>
+              <div class="fichas">${oficios.map((o) => ficha('oficios', o, p.oficios.includes(o))).join('')}</div>
+              <div class="rejilla-2"><div class="campo"><label for="pf-est">Estudios</label><select class="entrada" id="pf-est" name="estudios">${['Primaria completa', 'Secundaria en curso', 'Secundaria completa', 'Técnica en curso', 'Técnica completa', 'Universitaria en curso', 'Universitaria completa'].map((x) => `<option${x === p.estudios ? ' selected' : ''}>${x}</option>`).join('')}</select></div></div>
+              <div class="campo"><label for="pf-propio">¿No ve su trabajo? Escríbalo</label><input class="entrada" id="pf-propio" name="oficioPropio" value="${esc(p.oficioPropio)}" placeholder="Por ejemplo: electricista" maxlength="40"><p class="ayuda">Lo revisamos. Si muchas personas lo piden, lo sumamos a la lista.</p></div>
+            </section>
+            <section class="tarjeta bloque"><h2>Dónde trabajó antes</h2><p class="chico medio">Con uno o dos basta. Elija qué hizo, en qué negocio y cuánto tiempo estuvo.</p>
+              <div class="trabajos" id="pf-trabajos">${p.trabajos.map((x) => filaTrabajo(x, oficios)).join('')}</div>
+              <div><button type="button" class="btn btn-3 btn-chico" data-accion="trabajo-sumar">${ic('mas')}Sumar un trabajo anterior</button></div>
+            </section>
+            <section class="tarjeta bloque"><h2>Cuándo puede trabajar</h2><div class="fichas">${horarios.map((h) => ficha('horarios', h, p.horarios.includes(h))).join('')}</div></section>
+            <section class="tarjeta bloque"><h2>Lo que ya tiene</h2><p class="chico medio">Lo marca una vez y sirve para todos los avisos. Si un negocio lo confirma, aparece con su nombre.</p>
+              <div class="rejilla-2">${reqs.map((r) => `<label class="casilla"><input type="checkbox" name="tiene" value="${esc(r)}"${p.tiene.includes(r) ? ' checked' : ''}><span>${esc(r)}</span></label>`).join('')}</div></section>
+            <section class="tarjeta bloque"><h2>Sus documentos <span class="suave">(opcional)</span></h2><p class="chico medio">El carné de sanidad, una licencia o un certificado. Los negocios donde postula los ven si usted los manda.</p>
+              <div id="pf-docs">${htmlDocs(p)}</div>
+              <div class="rejilla-2">
+                <div class="campo"><label for="pf-doc-tipo">Qué es</label><select class="entrada" id="pf-doc-tipo">${D.tiposDocumento.map((x) => `<option>${x}</option>`).join('')}</select></div>
+                <div class="campo"><label for="pf-doc-vence">Vence el <span class="suave">(opcional)</span></label><input class="entrada" id="pf-doc-vence" type="date" min="${C.fechaISO(0)}"></div>
+              </div>
+              <div class="fila-boton"><input class="oculto" id="pf-doc-archivo" type="file" accept=".pdf,image/jpeg,image/png" data-cambio="doc-subir"><label class="btn btn-3" for="pf-doc-archivo">${ic('nube')}Subir un documento</label>
+                <p class="ayuda">PDF o foto de hasta ${D.documentos.maxMb} MB. Lo subió usted: Coddvisor no lo verifica.</p></div>
+              <label class="casilla"><input type="checkbox" name="avisarVence"${p.avisarVence ? ' checked' : ''}><span>Avisarme por correo ${D.documentos.avisarDias} días antes de que venza un documento</span></label>
+            </section>
+            <section class="tarjeta bloque"><h2>Su CV <span class="suave">(opcional)</span></h2>
+              <input class="oculto" id="pf-cv-archivo" type="file" accept=".pdf,.doc,.docx" data-cambio="cv-subir"><label class="soltar" for="pf-cv-archivo" id="pf-soltar">${ic('nube')}<span><b>Arrastre su CV aquí</b> o elija un archivo</span></label>
+              <p class="ayuda">PDF o Word. Si no tiene, su perfil basta: Coddvisor le arma uno.</p>
+              <div id="pf-cv">${htmlCv(p)}</div>
+            </section>
+            <section class="tarjeta bloque"><h2>Su sueldo anterior</h2>
+              <label class="casilla"><input type="checkbox" name="verSueldo"${p.verSueldo ? ' checked' : ''}><span>Mostrar mi último sueldo (${soles(p.sueldoAnterior)}) a los negocios donde postulo<br><span class="chico suave">Le ayuda a pedir lo justo. Solo lo ven los negocios donde usted postula.</span></span></label>
+            </section>
+          </form>
+          <aside class="pegado">
+            <section class="tarjeta bloque"><h3>Así le ven los negocios</h3>
+              <div class="persona-f"><span class="avatar avatar-56">${p.inicial}</span><div class="doble"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}. ${esc(p.estudios)}.</span></div></div>
+              <div class="etiquetas">${p.oficios.map((o) => `<span class="etiqueta">${esc(o)}</span>`).join('')}</div>
+              <p class="chico medio">Puede trabajar: ${esc(p.horarios.join(', ').toLowerCase() || 'sin marcar')}. Tiene ${p.tiene.length} requisitos marcados.</p>
+            </section>
+            <section class="tarjeta bloque">${C.barraMeta(comp.con, comp.de, 'Perfil completo')}<p class="chico">${comp.falta ? `<b>Ya completó ${comp.con} de ${comp.de}.</b> Lo que sigue: ${comp.falta}.` : '<b>Su perfil está completo.</b>'}</p>
+              <button class="btn btn-1 btn-ancho" type="submit" form="perfil-form">Guardar cambios</button></section>
+          </aside>
+        </div></div>`,
+      despues: () => {
+        const z = document.getElementById('pf-soltar'); if (!z) return;
+        z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('encima'); });
+        z.addEventListener('dragleave', () => z.classList.remove('encima'));
+        z.addEventListener('drop', (e) => { e.preventDefault(); z.classList.remove('encima'); const f = e.dataTransfer.files[0]; if (f) subirCv(f); });
+      },
+    };
+  };
+
+  // ---------- Mi cuenta ----------
+  C.V.cuenta = () => {
+    const E = C.E, a = (E.ajustes = E.ajustes || { msgWa: true, msgCorreo: true, nuevosCorreo: true, nuevosWa: false, quien: 'postulo' });
+    const casilla = (k, t) => `<label class="casilla"><input type="checkbox" data-cambio="ajuste" data-k="${k}"${a[k] ? ' checked' : ''}><span>${t}</span></label>`;
+    return {
+      titulo: 'Mi cuenta', corto: 'Mi cuenta',
+      html: `<div class="pagina pagina-angosta">
+        <div class="enc"><div><h1>Mi cuenta</h1><p class="enc__bajada">Los cambios se guardan solos.</p></div></div>
+        <section class="tarjeta bloque"><h2>Cómo le avisamos</h2>
+          <div class="campo"><span class="rotulo-campo">Cuando un negocio le escribe o le invita a una entrevista</span><div class="fichas-casillas">${casilla('msgWa', 'Por WhatsApp')}${casilla('msgCorreo', 'Por correo')}</div></div>
+          <div class="campo"><span class="rotulo-campo">Cuando sale un aviso de sus búsquedas</span><div class="fichas-casillas">${casilla('nuevosCorreo', 'Por correo')}${casilla('nuevosWa', 'Por WhatsApp')}</div></div>
+        </section>
+        <section class="tarjeta bloque"><h2>Quién ve su perfil</h2>
+          ${C.pildoras('quien-ve', [{ v: 'postulo', t: 'Solo donde postulo' }, { v: 'verificados', t: 'Negocios verificados' }], a.quien, { leyenda: 'Quién ve su perfil', cambio: 'quien-ve' })}
+          <p class="chico medio">${a.quien === 'postulo' ? 'Su perfil solo lo ven los negocios donde usted postula.' : 'Los negocios verificados que buscan gente pueden verlo e invitarle a postular.'}</p>
+        </section>
+        <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('telefono')}</span><div><b>Con su celular, ${esc(E.persona.celular)}</b><p class="chico medio">Le llega un código cada vez. No usa contraseña.</p></div><button class="btn btn-3 btn-chico" data-accion="no-maqueta">Cambiar</button></div></section>
+        <section class="tarjeta bloque"><h2>Escríbanos</h2>${C.formContacto('cuenta-contacto')}</section>
+        <section class="tarjeta bloque"><h2>Sus datos</h2><p class="chico medio">Puede pedir una copia de todo lo que Talento guarda de usted, o cerrar su cuenta.</p>
+          <div class="fila-botones"><button class="btn btn-3" data-accion="descargar-datos">${ic('documento')}Pedir mis datos</button><button class="enlace enlace-peligro" data-accion="cerrar-cuenta">Cerrar mi cuenta</button></div></section>
+      </div>`,
+    };
+  };
+
+  // ---------- La página pública de un negocio ----------
+  C.V.negocio = (id) => {
+    const E = C.E, n = C.neg(id) || D.negocios[0];
+    const abiertos = E.avisos.filter((a) => a.negocio === n.id && !a.estado);
+    const sellos = Object.keys(n.sellos).length, sigue = E.sigue.includes(n.id);
+    const cab = `<div class="neg-cab"><span class="avatar avatar-56">${C.iniciales(n.corto)}</span><div><h1>${esc(n.nombre)}</h1><p class="bajada">${esc(n.rubro)} en ${esc(C.yLista([...new Set(C.sedes(n.id).map((x) => x.distrito))]))}. En Talento desde ${esc(n.desde)}.</p>
+      <div class="etiquetas">${n.ruc ? `<span class="etiqueta ok">${ic('escudo')}RUC verificado</span>` : `<span class="etiqueta">${ic('escudo')}Aún sin RUC verificado</span>`}<span class="etiqueta">${ic('usuarios')}${n.gente} personas trabajan aquí</span></div></div>
+      ${E.rol === 'persona' ? `<button class="btn ${sigue ? 'btn-3' : 'btn-2'}" data-accion="seguir" data-id="${n.id}" aria-pressed="${sigue}">${ic(sigue ? 'check' : 'campana')}${sigue ? 'Lo sigue' : 'Seguir'}</button>` : ''}</div>`;
+    const sellosLista = Object.entries(n.sellos).map(([k, v]) => { const s = D.sellos[k]; return `<li>${ic(s.icono, 'ic-16')}<span><b>${s.nombre}.</b> ${esc(s.base.replace(/\{(\w+)\}/g, (_, x) => v[x]))}.</span></li>`; }).join('');
+    const puestos = n.sellos.puestos;
+    return {
+      titulo: n.nombre, corto: n.corto,
+      banda: `<section class="banda-v" data-tema="oscuro"><div class="banda-v__dentro">${cab}</div></section>`,
+      html: `<div class="pagina">
+        
+        <div class="cifras">
+          <div class="cifra-c"><span class="rotulo">Responde</span><b class="cifra">${n.responde ? n.responde.pct + ' %' : 'Nuevo'}</b><span class="chico medio">${n.responde ? `en ${n.responde.dias} días en promedio` : 'aún sin promedio'}</span></div>
+          <div class="cifra-c"><span class="rotulo">Avisos con contratación</span><b class="cifra">${puestos ? `${puestos.con} de ${puestos.de}` : '—'}</b><span class="chico medio">${puestos ? 'terminaron en una contratación' : 'aún sin datos'}</span></div>
+          <div class="cifra-c"><span class="rotulo">Sellos</span><b class="cifra">${sellos}</b><span class="chico medio">confirmados por su gente</span></div>
+          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${abiertos.length}</b><span class="chico medio">hoy</span></div>
+        </div>
+        <div class="dos-col">
+          <div class="bloque">
+            ${C.fotos(n)}
+            <section class="tarjeta bloque"><h2>Quiénes son</h2><p>${esc(n.historia)}</p></section>
+            <section class="tarjeta bloque"><h2>Un día de trabajo</h2><p>${esc(n.dia)}</p>${n.extra.length ? `<div class="etiquetas">${n.extra.map((x) => `<span class="etiqueta">${ic('check')}${esc(x)}</span>`).join('')}</div>` : ''}</section>
+            <section class="bloque"><h2>Avisos abiertos</h2>${abiertos.length ? `<div class="rejilla-av">${abiertos.map((a) => C.tarjetaAviso(a)).join('')}</div>` : '<p class="vacio tarjeta">Hoy no tiene avisos abiertos.</p>'}</section>
+          </div>
+          <aside class="pegado"><section class="tarjeta bloque"><h3>Cómo trata a su gente</h3>${sellosLista ? `<ul class="sellos">${sellosLista}</ul>` : '<p class="chico medio">Todavía no tiene sellos.</p>'}<p class="chico suave">Los sellos salen de lo que confirman las personas que trabajaron aquí. No se compran.</p></section></aside>
+        </div></div>`,
+    };
+  };
+
+  // ---------- Entrar ----------
+  C.V.entrar = (param) => {
+    const tipo = param === 'negocio' ? 'negocio' : 'persona';
+    return {
+      titulo: 'Entrar', corto: 'Entrar',
+      html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
+        <div>${C.lema(tipo)}<h1>Entre a Talento</h1><p class="medio">${tipo === 'negocio' ? 'Publique hasta 3 avisos al mes sin pagar nada y reciba postulantes con sus requisitos a la vista.' : 'Postule con un toque, guarde avisos y vea en qué va cada postulación.'}</p></div>
+        ${C.pildoras('quien', [{ v: 'persona', t: 'Busco trabajo' }, { v: 'negocio', t: 'Busco gente' }], tipo, { leyenda: '¿Qué busca?', cambio: 'entrar-tipo' })}
+        <form class="bloque" data-enviar="entrar" data-tipo="${tipo}">
+          <div class="campo"><label for="en-cel">Su celular</label><div class="prefijo"><span>+51</span><input id="en-cel" class="entrada" inputmode="numeric" autocomplete="tel-national" value="${tipo === 'negocio' ? '912 345 678' : '987 654 321'}"></div><p class="ayuda">Le enviamos un código de 6 números. No necesita contraseña.</p></div>
+          <button class="btn btn-1 btn-ancho" type="submit">Entrar con mi celular</button>
+        </form>
+        <div class="o-sep"><span>o</span></div>
+        <button class="btn btn-3 btn-ancho" data-accion="entrar-google" data-tipo="${tipo}">${ic('google')}Seguir con Google</button>
+        <p class="chico suave">Al entrar acepta los <button class="enlace" data-accion="no-maqueta">Términos</button> y la <button class="enlace" data-accion="no-maqueta">Política de privacidad</button>.</p>
+      </div></div>`,
+    };
+  };
+
+  // ---------- Acciones ----------
+  const entrarComo = (tipo) => {
+    const E = C.E;
+    E.rol = tipo;
+    const d = E.despues; E.despues = '';
+    if (tipo === 'persona' && d.startsWith('postular-')) { const id = d.slice(9); C.ir('aviso-' + id); setTimeout(() => abrirPostular(id), 80); }
+    else C.ir(tipo === 'negocio' ? 'panel' : 'avisos');
+    C.toast(tipo === 'negocio' ? 'Entró como Rosa, de Panadería Trigo Dorado.' : 'Entró como Carlos. En la maqueta no se envía ningún código.');
+  };
+  Object.assign(C.A, {
+    sel: (el) => { if (C.ancho() >= 980 && C.leer().ruta === 'avisos') { C.E.sel = el.dataset.id; C.render(); } else C.ir('aviso-' + el.dataset.id); },
+    guardar: (el) => {
+      const E = C.E, id = el.dataset.id;
+      if (E.rol !== 'persona') { C.toast('Entre para guardar avisos y verlos desde cualquier celular.', { accion: 'Entrar', fn: () => C.ir('entrar'), icono: 'info' }); return; }
+      const i = E.guardados.indexOf(id);
+      if (i >= 0) { E.guardados.splice(i, 1); C.render(); C.toast('Lo quitó de guardados.', { accion: 'Deshacer', fn: () => { E.guardados.push(id); C.render(); } }); }
+      else { E.guardados.push(id); C.render(); C.toast('Guardado. Le avisamos si está por vencer.'); }
+    },
+    compartir: (el) => { const url = `talento.coddvisor.com/${el.dataset.id}`; try { navigator.clipboard?.writeText('https://' + url); } catch { /* sin portapapeles */ } C.toast(`Enlace copiado: ${url}. Péguelo en WhatsApp.`); },
+    tengo: (el) => { const E = C.E; if (!E.persona.tiene.includes(el.dataset.req)) E.persona.tiene.push(el.dataset.req); C.render(); C.toast('Lo marcó en su perfil. Sirve para todos los avisos.'); },
+    postular: (el) => abrirPostular(el.dataset.id),
+    'enviar-postulacion': (el) => {
+      const E = C.E, panel = C.capaArriba(), a = C.aviso(el.dataset.id);
+      const vacias = [...panel.querySelectorAll('[data-pregunta]')].filter((t) => !t.value.trim());
+      panel.querySelectorAll('.error-campo').forEach((x) => x.remove());
+      if (vacias.length) {
+        vacias.forEach((t) => { t.setAttribute('aria-invalid', 'true'); t.insertAdjacentHTML('afterend', `<p class="error-campo">${ic('alerta', 'ic-16')}Escriba una respuesta corta. Ayuda al negocio a decidir.</p>`); });
+        vacias[0].focus();
+        return;
+      }
+      const id = 'p' + (E.postulaciones.length + 1 + Math.floor(Math.random() * 900));
+      E.postulaciones.push({ id, aviso: a.id, etapa: 'enviada', hace: 0, sigue: `Le responden a más tardar el ${C.fecha(D.plazoRespuesta)}.`, chat: [] });
+      C.cerrar();
+      C.render();
+      C.toast(`Postulación enviada a ${C.neg(a.negocio).corto}.`, { accion: 'Ver', fn: () => C.ir('postulacion-' + id) });
+    },
+    atajo: (el) => { const f = C.E.filtro, v = el.dataset.v, i = f.atajos.indexOf(v); if (i >= 0) f.atajos.splice(i, 1); else f.atajos.push(v); C.render(); },
+    'limpiar-filtros': () => { Object.assign(C.E.filtro, { tipo: '', atajos: [], q: '', donde: '', jornada: '', dias: '', pagoMin: '' }); C.cerrarTodo(); C.render(); },
+    'mas-filtros': () => {
+      const f = C.E.filtro;
+      const distritos = [...new Set(C.E.sedes.map((s) => s.distrito))].sort();
+      C.abrirPanel({
+        titulo: 'Más filtros',
+        cuerpo: `<form id="form-filtros" class="bloque" data-enviar="filtros">
+          <div class="campo"><label for="mf-donde">Distrito</label><select class="entrada" id="mf-donde" name="donde"><option value="">Toda Lima</option>${distritos.map((d) => `<option${d === f.donde ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
+          <div class="campo"><span class="rotulo-campo">Jornada</span>${C.pildoras('jornada', [{ v: '', t: 'Todas' }, { v: 'Tiempo completo', t: 'Tiempo completo' }, { v: 'Medio tiempo', t: 'Medio tiempo' }, { v: 'Por días', t: 'Por días' }], f.jornada, { leyenda: 'Jornada' })}</div>
+          <div class="campo"><span class="rotulo-campo">Publicado</span>${C.pildoras('dias', [{ v: '', t: 'Cualquier día' }, { v: '3', t: 'Últimos 3 días' }, { v: '7', t: 'Última semana' }], f.dias, { leyenda: 'Publicado' })}</div>
+          <div class="campo"><label for="mf-pago">Pago mínimo al mes</label><div class="prefijo"><span>S/</span><input class="entrada" id="mf-pago" name="pagoMin" inputmode="numeric" value="${esc(f.pagoMin)}" placeholder="${D.minimo.mensual}"></div><p class="ayuda">Los pagos por día se cuentan como 26 días al mes.</p></div>
+        </form>`,
+        pie: '<button class="btn btn-3" data-accion="limpiar-filtros">Quitar los filtros</button><button class="btn btn-1" type="submit" form="form-filtros">Ver avisos</button>',
+      });
+    },
+    'confirmar-cita': (el) => { const p = C.E.postulaciones.find((x) => x.id === el.dataset.id); p.confirmada = true; C.render(); C.toast('Confirmado. El negocio ya sabe que va.'); },
+    'no-puedo': (el) => C.abrirDialogo({
+      titulo: 'Proponer otro día',
+      cuerpo: `<p class="medio">Le enviamos su propuesta al negocio. La cita se mantiene hasta que respondan.</p>
+        <div class="rejilla-2"><div class="campo"><label for="np-dia">Día</label><select class="entrada" id="np-dia">${[2, 3, 4, 5].map((d) => `<option>${C.mayus(C.fecha(d))}</option>`).join('')}</select></div>
+        <div class="campo"><label for="np-hora">Hora</label><select class="entrada" id="np-hora">${['9:00', '10:00', '11:30', '15:00', '16:00'].map((h) => `<option>${h}</option>`).join('')}</select></div></div>`,
+      pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="proponer" data-id="${el.dataset.id}">Enviar propuesta</button>`,
+    }),
+    proponer: (el) => {
+      const p = C.E.postulaciones.find((x) => x.id === el.dataset.id), c = C.capaArriba();
+      p.chat.push({ de: 'yo', t: `¿Podemos pasar la entrevista al ${c.querySelector('#np-dia').value.toLowerCase()} a las ${c.querySelector('#np-hora').value}?`, h: 'Ahora' });
+      C.cerrar(); C.render(); C.toast('Propuesta enviada. Le avisamos cuando respondan.');
+    },
+    'plantilla-p': (el) => { const i = document.getElementById('msg-p'); if (i) { i.value = el.dataset.t; i.focus(); } },
+    reportar: () => C.abrirDialogo({
+      titulo: 'Reportar un pedido de dinero',
+      cuerpo: `<p>Revisamos el caso en un día hábil. Mientras tanto, no pague nada ni envíe sus datos bancarios.</p>
+        <div class="campo"><label for="rep-t">Qué pasó <span class="suave">(opcional)</span></label><textarea class="entrada" id="rep-t" rows="3" placeholder="Por ejemplo: me pidieron pagar el uniforme por Yape"></textarea></div>`,
+      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="reporte-ok">Enviar reporte</button>',
+    }),
+    'reporte-ok': () => { C.cerrar(); C.toast('Reporte enviado. Gracias por avisar.'); },
+    retirar: (el) => C.abrirDialogo({
+      titulo: '¿Retirar su postulación?',
+      cuerpo: `<p class="medio">Se libera un lugar de sus ${D.cupo}. El negocio verá que la retiró, sin el motivo.</p>
+        <div class="campo"><span class="rotulo-campo">¿Por qué la retira? (opcional)</span>${C.pildoras('motivo-r', [{ v: 'otro', t: 'Encontré otro trabajo' }, { v: 'horario', t: 'El horario ya no me sirve' }, { v: 'lejos', t: 'Me queda lejos' }, { v: 'nodecir', t: 'Prefiero no decir' }], 'nodecir', { leyenda: 'Motivo' })}</div>`,
+      pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="retirar-si" data-id="${el.dataset.id}">Retirar postulación</button>`,
+    }),
+    'retirar-si': (el) => {
+      const E = C.E, p = E.postulaciones.find((x) => x.id === el.dataset.id), antes = { etapa: p.etapa, cierre: p.cierre, paso: p.paso };
+      p.etapa = 'cerrada'; p.cierre = 'Usted la retiró.'; p.paso = `Se liberó un lugar: tiene ${C.abiertas().length} de ${D.cupo} abiertas.`;
+      C.cerrar(); C.render();
+      C.toast('Retiró su postulación.', { accion: 'Deshacer', fn: () => { Object.assign(p, antes); C.render(); } });
+    },
+    'ver-sinexp': () => { const f = C.E.filtro; if (!f.atajos.includes('sinexp')) f.atajos.push('sinexp'); C.ir('avisos'); },
+    curso: () => C.toast('En la maqueta no se abre el curso.', { icono: 'info' }),
+    'valorar-negocio': () => {
+      const q = (k, t) => `<div class="campo"><span class="rotulo-campo">${t}</span>${C.pildoras(k, [{ v: 'si', t: 'Sí' }, { v: 'no', t: 'No' }, { v: 'ns', t: 'No sé' }], 'si', { leyenda: t })}</div>`;
+      C.abrirDialogo({
+        titulo: 'Valorar al Minimarket Don Pancho',
+        cuerpo: `${q('v1', '¿Le pagaron completo y a tiempo?')}${q('v2', '¿Estuvo en planilla desde el primer día?')}${q('v3', '¿Se cumplió el horario acordado?')}${q('v4', '¿Le enseñaron algo nuevo o le subieron de puesto?')}
+          <div class="campo"><label for="v-t">Algo más <span class="suave">(opcional)</span></label><textarea class="entrada" id="v-t" rows="2"></textarea></div>
+          <p class="chico medio">Se publica cuando el negocio también valore, o en 14 días. Nadie ve su nombre junto a sus respuestas.</p>`,
+        pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="valorar-ok">Guardar valoración</button>',
+      });
+    },
+    'valorar-ok': () => { C.E.hecho.valoro = true; C.cerrar(); C.render(); C.toast('Valoración guardada. Gracias.'); },
+    'nueva-busqueda': () => C.abrirPanel({
+      titulo: 'Crear una búsqueda',
+      cuerpo: `<form id="form-busq" class="bloque" data-enviar="busqueda">
+        <div class="campo"><label for="nb-que">Qué busca</label><input class="entrada" id="nb-que" name="que" placeholder="Por ejemplo: caja" list="nb-lista"><datalist id="nb-lista">${D.masPedidos.map((x) => `<option value="${x}">`).join('')}</datalist></div>
+        <div class="campo"><label for="nb-donde">Dónde</label><select class="entrada" id="nb-donde" name="donde"><option>Los Olivos y alrededores</option><option>Toda Lima</option></select></div>
+        <div class="campo"><span class="rotulo-campo">Cada cuánto</span>${C.pildoras('cada', [{ v: 'Apenas salga', t: 'Apenas salga' }, { v: 'Una vez al día', t: 'Una vez al día' }, { v: 'Una vez a la semana', t: 'Una vez a la semana' }], 'Una vez al día', { leyenda: 'Cada cuánto' })}</div>
+        <div class="campo"><span class="rotulo-campo">Por dónde</span><label class="casilla"><input type="checkbox" name="canal" value="En la página" checked disabled><span>En Talento</span></label><label class="casilla"><input type="checkbox" name="canal" value="Por correo" checked><span>Por correo</span></label><label class="casilla"><input type="checkbox" name="canal" value="Por WhatsApp"><span>Por WhatsApp</span></label></div>
+      </form>`,
+      pie: '<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" type="submit" form="form-busq">Guardar búsqueda</button>',
+    }),
+    'menu-busqueda': (el) => { const x = C.E.alertas[+el.dataset.i]; C.abrirMenu(el, C.itemMenu({ t: x.pausa ? 'Reanudar' : 'Pausar', ic: 'reloj', accion: 'pausar-busqueda', datos: `data-i="${el.dataset.i}"` }) + C.itemMenu({ t: 'Quitar', ic: 'x', accion: 'quitar-busqueda', datos: `data-i="${el.dataset.i}"`, peligro: true })); },
+    'pausar-busqueda': (el) => { const x = C.E.alertas[+el.dataset.i]; x.pausa = !x.pausa; C.render(); C.toast(x.pausa ? 'Búsqueda en pausa.' : 'Búsqueda reanudada.'); },
+    'quitar-busqueda': (el) => { const E = C.E, i = +el.dataset.i, x = E.alertas.splice(i, 1)[0]; C.render(); C.toast('Búsqueda quitada.', { accion: 'Deshacer', fn: () => { E.alertas.splice(i, 0, x); C.render(); } }); },
+    ficha: (el) => el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'),
+    'trabajo-sumar': () => {
+      const caja = document.getElementById('pf-trabajos');
+      if (caja.children.length >= D.trabajosMax) { C.toast(`Con ${D.trabajosMax} trabajos ya se entiende su camino.`, { icono: 'info' }); return; }
+      const oficios = [...new Set([...C.E.persona.oficios, ...D.masPedidos])];
+      caja.insertAdjacentHTML('beforeend', filaTrabajo({ puesto: oficios[0], rubro: D.rubros[0], tiempo: D.tiempos[0] }, oficios));
+      caja.lastElementChild.querySelector('select').focus();
+    },
+    'trabajo-quitar': (el) => el.closest('.trabajo').remove(),
+    'doc-quitar': (el) => {
+      const p = C.E.persona, d = p.documentos.find((x) => x.id === el.dataset.id);
+      d.estado = 'eliminado'; C.guardar(); document.getElementById('pf-docs').innerHTML = htmlDocs(p);
+      C.toast(`Quitamos ${d.tipo.toLowerCase()}.`, { accion: 'Deshacer', fn: () => { delete d.estado; C.guardar(); const el2 = document.getElementById('pf-docs'); if (el2) el2.innerHTML = htmlDocs(p); } });
+    },
+    'cv-quitar': () => {
+      const p = C.E.persona, antes = p.cv; p.cv = null; C.guardar(); document.getElementById('pf-cv').innerHTML = htmlCv(p);
+      C.toast('Quitamos su CV. Al postular, el negocio ve su perfil.', { accion: 'Deshacer', fn: () => { p.cv = antes; C.guardar(); const el = document.getElementById('pf-cv'); if (el) el.innerHTML = htmlCv(p); } });
+    },
+    'descargar-datos': () => C.toast('En la maqueta no se descarga. En el sistema, el archivo llega a su correo en un día.', { icono: 'info' }),
+    'cerrar-cuenta': () => C.abrirDialogo({
+      titulo: '¿Cerrar su cuenta?',
+      cuerpo: `<p>Se retiran sus ${C.abiertas().length} postulaciones abiertas y los negocios dejan de ver su perfil. Puede volver a entrar con su celular durante 30 días y recuperar todo.</p>`,
+      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="no-maqueta">Cerrar mi cuenta</button>',
+    }),
+    seguir: (el) => { const E = C.E, id = el.dataset.id, i = E.sigue.indexOf(id); if (i >= 0) E.sigue.splice(i, 1); else E.sigue.push(id); C.render(); C.toast(i >= 0 ? 'Dejó de seguir a este negocio.' : 'Le avisamos cuando publique un aviso nuevo.'); },
+    'entrar-google': (el) => entrarComo(el.dataset.tipo),
+  });
+  Object.assign(C.CAMBIOS, {
+    tipo: (el, e) => { C.E.filtro.tipo = e.target.value; C.render(); },
+    orden: (el) => { C.E.filtro.orden = el.value; C.render(); },
+    'filtro-p': (el, e) => { C.E.filtroP = e.target.value; C.render(); },
+    'entrar-tipo': (el, e) => C.ir(e.target.value === 'negocio' ? 'entrar-negocio' : 'entrar'),
+    ajuste: (el) => { C.E.ajustes[el.dataset.k] = el.checked; C.guardar(); C.toast('Guardado.'); },
+    'doc-subir': (el) => {
+      const file = el.files[0]; el.value = ''; if (!file) return;
+      const p = C.E.persona, mal = problemaArchivo(file, D.documentos);
+      if (mal) { C.toast(mal, { icono: 'alerta' }); return; }
+      if (docsVivos(p).length >= D.documentos.max) { C.toast(`Ya tiene ${D.documentos.max} documentos. Quite uno para subir otro.`, { icono: 'info' }); return; }
+      const fecha = document.getElementById('pf-doc-vence').value;
+      p.documentos.push({ id: 'd' + Date.now().toString(36), nombre: file.name, tipo: document.getElementById('pf-doc-tipo').value, kb: Math.max(1, Math.round(file.size / 1024)), vence: fecha ? C.diasHasta(fecha) : null });
+      C.guardar(); document.getElementById('pf-docs').innerHTML = htmlDocs(p); document.getElementById('pf-doc-vence').value = '';
+      C.toast('Documento guardado.');
+    },
+    'cv-subir': (el) => { const file = el.files[0]; el.value = ''; if (file) subirCv(file); },
+    'quien-ve': (el, e) => { C.E.ajustes.quien = e.target.value; C.render(); C.toast('Guardado.'); },
+  });
+  Object.assign(C.ENVIOS, {
+    buscar: (f) => { const E = C.E; E.filtro.q = f.q.value.trim(); E.filtro.donde = f.donde.value; if (C.leer().ruta !== 'avisos') C.ir('avisos'); else C.render(); },
+    filtros: (f) => {
+      const E = C.E, fd = new FormData(f);
+      Object.assign(E.filtro, { donde: fd.get('donde') || '', jornada: fd.get('jornada') || '', dias: fd.get('dias') || '', pagoMin: (fd.get('pagoMin') || '').replace(/\D/g, '') });
+      C.cerrar(); C.render();
+    },
+    'mensaje-p': (f) => {
+      const t = f.t.value.trim(); if (!t) return;
+      C.E.postulaciones.find((x) => x.id === f.dataset.id).chat.push({ de: 'yo', t, h: 'Ahora' });
+      C.render(); document.getElementById('msg-p')?.focus();
+    },
+    perfil: (f) => {
+      const p = C.E.persona, fd = new FormData(f);
+      Object.assign(p, { nombre: fd.get('nombre').trim() || p.nombre, distrito: fd.get('distrito'), celular: fd.get('celular'), correo: fd.get('correo'), estudios: fd.get('estudios'), oficioPropio: fd.get('oficioPropio').trim(), avisarVence: fd.get('avisarVence') === 'on', verSueldo: fd.get('verSueldo') === 'on', tiene: fd.getAll('tiene') });
+      p.oficios = [...f.querySelectorAll('[data-grupo="oficios"][aria-pressed="true"]')].map((b) => b.dataset.v);
+      p.horarios = [...f.querySelectorAll('[data-grupo="horarios"][aria-pressed="true"]')].map((b) => b.dataset.v);
+      p.trabajos = [...f.querySelectorAll('.trabajo')].map((r) => ({ puesto: r.querySelector('[data-t="puesto"]').value, rubro: r.querySelector('[data-t="rubro"]').value, tiempo: r.querySelector('[data-t="tiempo"]').value }));
+      p.inicial = C.iniciales(p.nombre);
+      C.render(); C.toast('Perfil guardado.');
+    },
+    busqueda: (f) => {
+      const fd = new FormData(f), que = (fd.get('que') || '').trim();
+      if (!que) { const i = f.querySelector('#nb-que'); i.setAttribute('aria-invalid', 'true'); i.focus(); return; }
+      C.E.alertas.push({ que, donde: fd.get('donde'), cada: fd.get('cada'), canal: ['En la página', ...fd.getAll('canal')].join(' y ').replace('En la página y ', 'En la página, ') });
+      C.cerrar(); C.render(); C.toast('Búsqueda guardada. Le avisamos cuando salga algo.');
+    },
+    entrar: (f) => entrarComo(f.dataset.tipo),
+  });
+
+  // ---------- Notas de cada pantalla ----------
+  Object.assign(C.NOTAS, {
+    avisos: {
+      mejora: ['El sueldo va primero y en grande: es lo primero que se mira.', 'Lista y aviso lado a lado en la computadora: se revisan diez avisos sin perder la búsqueda.', 'Los filtros caben en una fila; los menos usados van en «Más filtros».'],
+      nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'En la computadora, la portada conserva la luz, el brillo y la tarjeta flotante de hoy, en blanco. En el celular, solo el color.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
+      decidir: ['¿El orden de fábrica es «Más recientes» o «Más cerca»?', '¿Los avisos de negocios sin RUC verificado salen al mismo nivel?'],
+    },
+    aviso: {
+      mejora: ['Arriba, un resumen del puesto en una frase.', 'Seis bloques con la misma forma, en el orden en que se decide: lo que hará, lo que se lleva a casa, lo que piden, la respuesta, el paso siguiente y el trato.', 'La barra de abajo con «Quiero postular» queda a la vista mientras se lee.'],
+      nuevo: ['«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Ya lo tengo»: marca un requisito sin salir del aviso.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.'],
+      decidir: ['¿El descuento de pensión muestra ONP y AFP, o solo ONP como referencia?', 'Las fotos del local: ¿las sube el negocio o se toman en la verificación?'],
+    },
+    postulaciones: {
+      mejora: ['Cada fila dice el estado con ícono y palabra, y «Lo que sigue» con fecha.', 'El cupo de 12 se ve como barra.'],
+      nuevo: ['Cinco hitos iguales para todas: Enviada, Vista, Le interesa, Entrevista y Respuesta.', '«Para usted» dice por qué se le muestra cada aviso.'],
+      decidir: ['¿Las postulaciones cerradas se esconden después de 30 días?'],
+    },
+    postulacion: {
+      mejora: ['Una sola pantalla con el camino, la conversación y la cita.'],
+      nuevo: ['Confirmar la entrevista con un toque, o proponer otro día.', 'Una advertencia fija contra pedidos de dinero, con «Reportar».', 'Retirar la postulación, con «Deshacer».'],
+      decidir: ['¿El negocio ve el motivo cuando la persona retira? Hoy, no.'],
+    },
+    camino: {
+      mejora: ['Dónde está hoy y el paso que dieron otros como usted, con sueldo y meses.'],
+      nuevo: ['Lo que ya confirmaron los negocios de usted, con su nombre.', 'Cursos gratuitos que acercan el paso que sigue.', 'Valorar el último trabajo desde aquí.'],
+      decidir: ['¿Quién ofrece los cursos y quién los avala?'],
+    },
+    guardados: {
+      mejora: ['Avisos y búsquedas en una sola pantalla.'],
+      nuevo: ['Búsquedas que le avisan, con frecuencia y canal: Talento, correo o WhatsApp.', 'Pausar o quitar una búsqueda, con «Deshacer».'],
+      decidir: ['¿WhatsApp como canal desde el primer día? Cada mensaje tiene costo.'],
+    },
+    perfil: {
+      mejora: ['El formulario a la izquierda y «Así le ven los negocios» a la derecha.', 'Oficios y horarios con fichas de un toque, sin listas largas.'],
+      nuevo: ['«Lo que ya tiene»: los requisitos se marcan una vez y sirven para todos los avisos.', 'Si su oficio no está en la lista, lo escribe.', '«Dónde trabajó antes»: hasta cinco trabajos, con qué hizo, en qué negocio y cuánto tiempo.', 'Sus documentos y su CV, opcionales, como hoy: con su fecha de vencimiento y un recordatorio por correo.', 'La línea «Ya completó 4 de 5. Lo que sigue: …».'],
+      decidir: ['¿Se pide foto? Puede abrir la puerta a que se elija por la apariencia. La maqueta no la pide.', '¿Coddvisor revisa los documentos o solo los guarda? La maqueta dice que no los verifica.'],
+    },
+    cuenta: {
+      mejora: ['Los ajustes se guardan solos, sin botón.'],
+      nuevo: ['Quién ve su perfil, en dos opciones.', 'Pedir sus datos y cerrar la cuenta, como pide la ley de datos personales.', '«Escríbanos»: un mensaje a Coddvisor sin salir de Talento. También está en el pie de cada página.', 'El libro de reclamaciones, enlazado en el pie de todas las páginas.'],
+      decidir: ['¿Cuánto tiempo se guardan los datos después de cerrar la cuenta?'],
+    },
+    negocio: {
+      mejora: ['Se llega desde cada aviso tocando el nombre del negocio.'],
+      nuevo: ['La página pública de cada negocio: quiénes son, cómo responden, sus sellos y sus avisos abiertos.', 'Los sellos dicen de dónde salen.', '«Seguir» a un negocio para saber cuándo publica.'],
+      decidir: ['¿Las fotos pasan por revisión antes de publicarse?'],
+    },
+    entrar: {
+      mejora: ['Una sola pantalla para los dos lados: «Busco trabajo» o «Busco gente».'],
+      nuevo: ['Entrar con el celular, sin contraseña.', 'Si iba a postular, vuelve al aviso con el panel abierto.'],
+      decidir: ['¿El código llega por SMS o por WhatsApp?'],
+    },
+  });
+})();

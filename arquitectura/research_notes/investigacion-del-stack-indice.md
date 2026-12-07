@@ -268,7 +268,9 @@ tiquetera USB. En el teléfono, la app imprime por Bluetooth nativo. Ver T16.
 - **La sintaxis exacta de Sync Streams** con el token de Better Auth: falta una
   prueba de punta a punta.
 - **El formato de Uniwind desde Terrazzo:** que la función `prepare` arme los
-  temas.
+  temas. La mitad de la web quedó probada el 7-dic-2026 en `paquetes/tokens`:
+  un solo JSON genera las variables y el tema de Tailwind 4.3.5, y una prueba
+  lo compila.
 - **Herramientas sin probar:**
   - pdfme en la app sin red;
   - el tipo precompilado de `pg_jsonschema` en Supabase;
@@ -309,7 +311,7 @@ resuelve.
 | T3 | Impresión Bluetooth en Expo: librería ESC/POS (el lenguaje de las tiqueteras) para Android (clásico) e iPhone (BLE o MFi), y modelos de tiqueteras que se venden en el Perú | Sin ticket no hay caja | Repositorios de las librerías, compatibilidad con Expo y una prueba en un aparato real |
 | T16 | La caja de computadora sin internet: SQLite en el navegador, tiqueteras USB y lector USB (desde el 3-dic-2026) | La caja es igual en la web y en la app, y las dos venden sin internet. En la computadora la base vive en el navegador: si se borra, se pierden ventas | Lo medido el 30-nov y lo que falta están debajo de esta tabla |
 | T4 | Formularios: React Hook Form frente a TanStack Form | El diseño único pide un registro de componentes por tipo de campo, y TanStack Form trae `createFormHook({ fieldComponents })` | Prueba en `bench/` con los dos |
-| T5 | Tokens: un solo JSON que genere el tema de Tailwind 4 y el de Uniwind con Terrazzo | Es la base del «un componente, un diseño» | Prueba en `bench/` |
+| T5 | Tokens: un solo JSON que genere el tema de Tailwind 4 y el de Uniwind con Terrazzo | Es la base del «un componente, un diseño» | **La web, resuelta el 7-dic-2026** en `paquetes/tokens` (Terrazzo 2.11.0 con `@terrazzo/parser` y su complemento de CSS, sin su CLI). Falta el tema de Uniwind, con su prueba, en el mismo paquete |
 | T6 | Huecos de React Native Reusables en el teléfono: tabla, calendario, combobox | La app tiene todas las funciones del sistema | Comparar alternativas y medir en un Android de gama baja |
 | T7 | Formatos en Hermes, el motor de JavaScript de la app: `Intl.NumberFormat` y fechas en es-PE, e i18next 27 | «S/ 1,234.50» tiene que salir igual en la web y en la app | Prueba en Expo con Android e iOS |
 | T8 | Biome: reglas y complementos GritQL para las revisiones automáticas del set | Sin ellas, el diseño único depende de la memoria | Prueba en `bench/` con casos que deben fallar |

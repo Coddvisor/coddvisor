@@ -16,16 +16,16 @@ import { tv, type VariantProps } from "tailwind-variants/lite";
 
 /** El foco: un anillo en el papel del enlace, separado del control. Nunca se anima. */
 const FOCO =
-  "focus-visible:outline-solid focus-visible:outline-(length:--border-width-focus) focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring";
 
 export const boton = tv({
   base: [
-    "inline-flex items-center justify-center gap-2 min-h-control-height px-6 rounded-control",
+    "inline-flex items-center justify-center gap-2 min-h-control px-6 rounded-control",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
     "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-busy:cursor-progress",
-    "[&>svg]:size-icon [&>svg]:shrink-0",
+    "[&>svg]:size-icon-md [&>svg]:shrink-0",
     FOCO,
   ],
   variants: {
@@ -35,17 +35,17 @@ export const boton = tv({
       principal: [
         "bg-primary text-primary-foreground",
         "enabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
-        "shadow-[inset_0_calc(var(--border-width-edge)*-1)_0_var(--primary-edge)]",
-        "motion-safe:enabled:active:translate-y-(--border-width-edge) enabled:active:shadow-none",
+        "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
+        "motion-safe:enabled:active:translate-y-(--line-primary-edge) enabled:active:shadow-none",
         "motion-reduce:enabled:active:bg-primary-pressed",
       ],
       secundario: [
         "bg-secondary text-secondary-foreground",
-        "motion-safe:enabled:active:translate-y-px motion-safe:enabled:active:scale-(--scale-press)",
+        "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
         "bg-transparent text-link underline underline-offset-4 px-1",
-        "enabled:hover:decoration-(length:--border-width-focus)",
+        "enabled:hover:decoration-(length:--line-selected)",
       ],
     },
     ancho: {
@@ -64,28 +64,28 @@ export const marco = tv({
     cabecera: "bg-card border-b border-border",
     cabeceraDentro: "mx-auto w-full max-w-(--spacing-column) px-4 py-2 flex flex-col gap-1",
     marca: [
-      "inline-flex items-center gap-2 min-h-control-height self-start rounded-control",
+      "inline-flex items-center gap-2 min-h-control self-start rounded-control",
       "text-lead font-medium tracking-title text-foreground no-underline",
       FOCO,
     ],
-    // El logo de cada modo: sigue al data-theme de la página, no solo al del equipo.
-    logo: "size-control-height shrink-0",
-    logoClaro: "size-control-height shrink-0 dark:hidden",
-    logoOscuro: "size-control-height shrink-0 hidden dark:block",
+    // El logo de cada modo: sigue al data-tema de la página, no solo al del equipo.
+    logo: "size-control shrink-0",
+    logoClaro: "size-control shrink-0 dark:hidden",
+    logoOscuro: "size-control shrink-0 hidden dark:block",
     // «Ir al contenido»: oculto hasta que llega el foco del teclado.
     saltar: [
       "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10",
-      "focus-visible:inline-flex focus-visible:items-center focus-visible:min-h-control-height focus-visible:px-4",
+      "focus-visible:inline-flex focus-visible:items-center focus-visible:min-h-control focus-visible:px-4",
       "focus-visible:rounded-control focus-visible:bg-card text-link underline underline-offset-4",
       FOCO,
     ],
-    lineaPrivada: "text-note text-muted-foreground",
+    lineaPrivada: "text-small text-muted-foreground",
     contenido: "mx-auto w-full max-w-(--spacing-column) px-4 py-6 flex-1 flex flex-col gap-6",
-    pie: "bg-surface border-t border-border",
+    pie: "bg-muted border-t border-border",
     pieDentro:
-      "mx-auto w-full max-w-(--spacing-column) px-4 py-6 flex flex-col gap-2 text-note text-muted-foreground",
+      "mx-auto w-full max-w-(--spacing-column) px-4 py-6 flex flex-col gap-2 text-small text-muted-foreground",
     enlacePie: [
-      "inline-flex items-center self-start min-h-control-height rounded-control",
+      "inline-flex items-center self-start min-h-control rounded-control",
       "text-link underline underline-offset-4",
       FOCO,
     ],
@@ -93,9 +93,9 @@ export const marco = tv({
 });
 
 export const titulo = tv({
-  base: "font-sans font-medium leading-title tracking-title text-foreground text-balance",
+  base: "font-sans font-medium tracking-title text-foreground text-balance",
   variants: {
-    nivel: { 1: "text-title", 2: "text-subtitle" },
+    nivel: { 1: "text-h1", 2: "text-h2" },
   },
   defaultVariants: { nivel: 1 },
 });
@@ -106,7 +106,7 @@ export const parrafo = tv({
   variants: {
     tono: {
       normal: "text-body text-foreground",
-      suave: "text-note text-muted-foreground",
+      suave: "text-small text-muted-foreground",
     },
   },
   defaultVariants: { tono: "normal" },
@@ -116,8 +116,8 @@ export type PropsDeParrafo = VariantProps<typeof parrafo>;
 /** Un error dice qué pasó y qué hacer (EX-04), con ícono y texto (EX-18). */
 export const avisoDeError = tv({
   slots: {
-    raiz: "flex items-start gap-3 rounded-panel bg-danger-surface text-danger p-4",
-    icono: "size-icon shrink-0",
+    raiz: "flex items-start gap-3 rounded-panel bg-error-surface text-error p-4",
+    icono: "size-icon-md shrink-0",
     cuerpo: "flex flex-col gap-2 text-body leading-body",
   },
 });
@@ -127,13 +127,13 @@ export const campo = tv({
     raiz: "flex flex-col gap-2",
     etiqueta: "text-body font-medium text-foreground",
     control: [
-      "min-h-control-height w-full rounded-control border border-input bg-card px-3",
+      "min-h-control w-full rounded-control border border-border-control bg-card px-3",
       "font-sans text-body text-foreground",
       FOCO,
-      "focus-visible:border-ring aria-invalid:border-danger",
+      "focus-visible:border-ring aria-invalid:border-error",
     ],
-    ayuda: "text-note text-muted-foreground",
-    error: "flex items-start gap-2 text-note text-danger",
+    ayuda: "text-small text-muted-foreground",
+    error: "flex items-start gap-2 text-small text-error",
   },
 });
 
@@ -142,7 +142,7 @@ export const tarjeta = tv({
     "flex flex-col gap-4 rounded-card border border-border bg-card p-6",
     // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
     // adentro: no es una sombra en reposo (EX-17).
-    "shadow-[inset_0_var(--border-width-hairline)_0_var(--card-edge-top)]",
+    "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
   ],
 });
 
@@ -150,7 +150,7 @@ export const listaDeDatos = tv({
   slots: {
     raiz: "flex flex-col gap-3",
     fila: "flex flex-col gap-1",
-    termino: "text-note text-muted-foreground",
+    termino: "text-small text-muted-foreground",
     // Un correo largo se parte donde haga falta, sin guion que parezca suyo.
     valor: "text-body font-medium text-foreground wrap-anywhere",
   },

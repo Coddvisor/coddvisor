@@ -43,6 +43,13 @@ export const ARCHIVOS = [
   'prototipos/talento/index.html',
   'prototipos/talento-proximo-paso/app.js',
   'prototipos/talento-proximo-paso/index.html',
+  // La maqueta del rediseño, el diseño a seguir desde el 7-dic-2026: lo que se copie de ahí a
+  // producción tiene que llegar ya sin las palabras que la regla deja fuera.
+  'prototipos/talento-rediseno/datos.js',
+  'prototipos/talento-rediseno/nucleo.js',
+  'prototipos/talento-rediseno/persona.js',
+  'prototipos/talento-rediseno/negocio.js',
+  'prototipos/talento-rediseno/index.html',
 ];
 
 /** Cada palabra que no sale en pantalla, con lo que dice la regla en su lugar. */

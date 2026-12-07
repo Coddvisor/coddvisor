@@ -107,7 +107,7 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notProperty(catalogo, "BotonDeGoogle");
   });
 
-  it("RF-TAL-19: el logo de cada modo sigue al data-theme de la página", () => {
+  it("RF-TAL-19: el logo de cada modo sigue al data-tema de la página", () => {
     const h = html(
       <Marco
         nombre="Coddvisor Talento"

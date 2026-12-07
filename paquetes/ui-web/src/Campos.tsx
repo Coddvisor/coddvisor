@@ -29,7 +29,7 @@ function Pie({ idAyuda, ayuda, idError, error }: Record<string, ReactNode> & Com
       ) : null}
       {error ? (
         <p id={String(idError)} className={s.error()}>
-          <IconoAlerta clase="size-icon shrink-0" />
+          <IconoAlerta clase="size-icon-md shrink-0" />
           {error}
         </p>
       ) : null}

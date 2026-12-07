@@ -43,10 +43,10 @@ describe("ui-recetas: solo clases de token", () => {
     assert.include(principal, "text-body");
     assert.include(principal, "text-primary-foreground");
     const t = titulo({ nivel: 1 });
-    assert.include(t, "text-title");
+    assert.include(t, "text-h1");
     assert.include(t, "text-foreground");
     const p = parrafo({ tono: "suave" });
-    assert.include(p, "text-note");
+    assert.include(p, "text-small");
     assert.include(p, "text-muted-foreground");
   });
 

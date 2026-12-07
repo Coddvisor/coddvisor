@@ -16,12 +16,11 @@ Se escribe una vez y lo usan la app, la web y a veces el servidor.
 | `paises/pe/`      | Lo propio del Perú como datos: SUNAT, ubigeo, formatos                        | F1   |
 
 Hoy existen `nucleo/`, con el Dinero exacto, y `base/`, con el núcleo de la
-base (los dos cierran HAB-05); `textos/`; y, con la web de Coddvisor Talento
-(ola 5), `tokens/`, `ui-recetas/` y `ui-web/`. `base/` y `ui-web/` llegaron
-antes que su capa porque el importe exacto y Talento las necesitaban; los
-demás nacen con su capa. `tokens/` genera su CSS con `generar.ts`, sin
-Terrazzo: para un solo destino (Tailwind 4) bastan unas líneas que se prueban
-solas. Los componentes de `ui-web/` se ven en Storybook
+base (los dos cierran HAB-05); `textos/`; `tokens/`, con los colores, las
+medidas y el tema de la web (el tema de la app llega con T5); y, con la web de
+Coddvisor Talento (ola 5), `ui-recetas/` y `ui-web/`. `base/` y `ui-web/`
+llegaron antes que su capa porque el importe exacto y Talento las necesitaban;
+los demás nacen con su capa. Los componentes de `ui-web/` se ven en Storybook
 (`pnpm --dir paquetes/ui-web historias`). Un paquete pide cada herramienta con `catalog:` (la versión está en `pnpm-workspace.yaml`)
 y define sus tareas `tipos` y `pruebas` para Turborepo. Un componente o un token
 va por la skill `sistema-de-diseno`.

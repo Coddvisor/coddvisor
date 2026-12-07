@@ -1,20 +1,22 @@
 {
   "name": "@coddvisor/tokens",
   "private": true,
-  "description": "Los tokens de Coddvisor (DTCG 2025.10): los colores de marca/colores.css, las medidas y los movimientos, en tres niveles. De aquí sale tema.web.css, que leen la web y sus componentes. Skill sistema-de-diseno.",
+  "description": "Los tokens de diseño de Coddvisor en una sola fuente: colores, medidas, letras y movimiento en formato DTCG 2025.10. De aquí salen el tema de la web y la lista de nombres.",
   "type": "module",
   "exports": {
-    "./tema.web.css": "./tema.web.css",
-    "./letras.css": "./letras.css",
-    "./tokens.json": "./tokens.json"
+    ".": "./publico.ts",
+    "./tema.web.css": "./generado/tema.web.css"
   },
   "scripts": {
-    "generar": "node generar.ts",
+    "generar": "node escribir.ts",
     "tipos": "tsc",
     "pruebas": "vitest run"
   },
   "devDependencies": {
+    "@terrazzo/parser": "catalog:",
+    "@terrazzo/plugin-css": "catalog:",
     "@types/node": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

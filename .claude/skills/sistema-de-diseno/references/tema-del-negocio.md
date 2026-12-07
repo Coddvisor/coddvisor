@@ -33,7 +33,8 @@ Corre en el servidor al guardar y en el navegador para la vista previa.
    fórmula.
 4. Si el color no pasa, no se rechaza:
    - el color exacto queda para la identidad (logo, franja, gráficos), sin texto encima;
-   - para botones y enlaces se mueve solo la luminosidad en OKLCH hasta pasar,
+   - para el botón principal (las variables de `delNegocio`) se mueve solo la
+     luminosidad en OKLCH hasta pasar,
      con texto blanco o tinta, el que dé más contraste;
    - si ninguno pasa, se usa la paleta por defecto y la vista previa lo explica.
 5. Guarda el resultado como dato del negocio, con versión. Nunca CSS crudo:
@@ -41,9 +42,15 @@ Corre en el servidor al guardar y en el navegador para la vista previa.
 
 ## Cómo llega a la pantalla
 
-- **Web.** Antes del primer pintado se escriben las variables en `:root` y en
-  `[data-tema="oscuro"]`. El modo oscuro:
-  `@custom-variant dark (&:where([data-tema=oscuro], [data-tema=oscuro] *));`
+- **Web.** Antes del primer pintado se escriben las variables que dice
+  `delNegocio` (`@coddvisor/tokens`), con sus valores de claro y de oscuro, en
+  los mismos selectores que usa `paquetes/tokens/generado/variables.css`:
+  `:root`, `@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) }`
+  y `[data-tema="oscuro"]`. Esos bloques vuelven a declarar cada color, así que
+  escribir solo en `:root` no cambia el modo oscuro. Se escriben sin capa: los
+  tokens van en la capa `theme` de Tailwind, así que el tema del negocio les
+  gana sin importar en qué orden se carguen las hojas. La escala de radios va en
+  `data-radio` de la raíz. La variante `dark:` ya la declara `tema.web.css`.
 - **Teléfono.** Antes de ocultar la pantalla de carga:
   `Uniwind.updateCSSVariables('light', claro)` y luego
   `Uniwind.updateCSSVariables('dark', oscuro)`. En nativo los valores viven solo

@@ -11,9 +11,9 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "noEmit": true,
-    "skipLibCheck": true,
-    "resolveJsonModule": true
+    "skipLibCheck": true
   },
-  "include": ["*.ts", "pruebas/**/*.ts"]
+  "include": ["*.ts", "generado/*.ts", "pruebas/**/*.ts"]
 }

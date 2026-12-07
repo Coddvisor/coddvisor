@@ -10,7 +10,8 @@ MIT). Ganó a ciegas, con los colores de la marca, en las cuatro pantallas de la
 prueba del 2-dic-2026
 (`arquitectura/research_notes/prueba-de-diseno-2026-12-02.md`). Trae lo que
 gustó: el armado, las piezas y el movimiento. De dónde viene y qué se cambió:
-`ORIGEN.md`. Los valores: `references/medidas.md`.
+`ORIGEN.md`. Los valores: `paquetes/tokens`; de dónde salió cada uno,
+`references/medidas.md`.
 
 ## Quién manda
 
@@ -28,8 +29,9 @@ arriba estorba, se propone el cambio como dice `06-antes-de-unir.md`.
   un reparto de paleta. Un componente pide un papel, nunca un valor. Aquí los
   papeles van con su nombre de `marca/colores.css` (`--boton`, `--enlace`,
   `--tinta`). En el código llevan su nombre en inglés (`primary`,
-  `foreground`), como manda EX-17 desde la decisión D1, y la equivalencia la
-  fija `sistema-de-diseno` al crear `paquetes/tokens`.
+  `foreground`), como manda EX-17 desde la decisión D1. La equivalencia está en
+  `paquetes/tokens`, y una prueba exige que diga lo mismo que
+  `marca/colores.css`.
 - **Los valores no se pegan como CSS.** Cada medida se vuelve token en
   `paquetes/tokens`, y la forma de cada pieza, receta en `ui-recetas` (skill
   `sistema-de-diseno`). Los tiempos, las curvas y las sombras también son tokens.
@@ -106,6 +108,9 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
   llega a 3 a 1 sobre claro; por eso el foco es azul (celeste en oscuro).
 - Aparece entero de una vez. El foco nunca se anima.
 - Un campo con foco pone su borde en `--enlace` y suma un halo suave de 4 px.
+- El borde de un campo, de la casilla o del paso − + es `--borde-control`
+  (`border-control`), que llega a 3 a 1. `--borde-fuerte` no llega: solo
+  separa, nunca es la única señal de un control.
 - Un control con foco nunca queda debajo de una barra fija: el desplazamiento
   deja espacio para las barras de arriba y de abajo.
 
@@ -117,7 +122,7 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
   un `fieldset` con su `legend`; en el teléfono, el grupo se anuncia como
   `radiogroup` y cada píldora como `radio`. Se elige una sola, y con el
   teclado las flechas pasan de una a otra.
-- 48 px de alto (`control-height`), en la web y en el teléfono, y radio
+- 48 px de alto (`size.control`, `h-control`), en la web y en el teléfono, y radio
   `radius-pill`. La elegida va rellena en `--tinta` con su texto en `--fondo`,
   nunca en ámbar ni en azul. Las demás, sin relleno y con su texto en
   `--tinta`. El foco, como en todo control, en `--enlace`.
@@ -156,15 +161,17 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 ### Radio
 
 Una escala de tres pasos: 8 en controles y botones, 12 en paneles, avisos y
-menús, y 20 en tarjetas y tablas. La casilla, 6. La píldora del selector de
-pocas opciones, 999 (`radius-pill`), en las tres escalas. El tema del negocio elige el
-radio de una lista de tres (`sistema-de-diseno`, tema del negocio): la skill
-trae las tres escalas, y la suave es la de siempre.
+menús, y 20 en tarjetas y tablas. La casilla, 6, en las tres escalas. La píldora del selector de
+pocas opciones, 999 (`radius-pill`), en las tres escalas. El negocio elige la
+escala de una lista de tres (suave, recta o redonda): va en `data-radio`, y la
+suave es la de fábrica. Lo decidió la fundadora el 7-dic-2026; los valores
+están en `paquetes/tokens`.
 
 ### Espacios
 
-Una sola escala: 4, 8, 12, 16, 24, 32, 48, 64, 96 y 128. Todo margen,
-separación y relleno sale de ahí. En el teléfono, 16 px a cada lado; en la web,
+Una sola escala: 4, 8, 12, 16, 24, 32, 48, 64, 96 y 128 (decidida el
+7-dic-2026, en `paquetes/tokens`). Todo margen, separación y relleno sale de
+ahí. En el teléfono, 16 px a cada lado; en la web,
 32 (24 bajo 1200 px). Si una pieza pide otro valor, es un token de componente
 con nombre, nunca un número suelto.
 
@@ -292,8 +299,8 @@ Además de lo que piden `pantalla` y `sistema-de-diseno`:
 - [ ] Nada mide menos de 13 px; el texto corrido, 16 en la tinta.
 - [ ] Cada estado lleva ícono y palabra.
 - [ ] El foco se ve a 3 a 1 en claro y en oscuro, y nunca queda tapado.
-- [ ] El borde que marca un control (campo, casilla, paso) llega a 3 a 1, o el
-      control tiene otra señal.
+- [ ] El borde que marca un control (campo, casilla, paso) es `border-control`,
+      que llega a 3 a 1; nunca `border-strong`.
 - [ ] Solo la tarjeta con enlace se mueve, y solo 2 px.
 - [ ] Un solo juego de íconos, en el color del texto, y ningún logo de otra
       empresa.

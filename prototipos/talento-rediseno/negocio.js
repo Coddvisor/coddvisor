@@ -1,0 +1,948 @@
+/* Talento, maqueta del rediseño: las pantallas de quien contrata (Rosa, Panadería Trigo Dorado).
+   Inicio con lo que hay por resolver, Mis avisos en tabla, la bandeja de postulantes (lista y ficha, o columnas),
+   Publicar en una pantalla con su vista previa, Mi gente, Mi negocio, Planes y pagos, Equipo y el cartel con código. */
+(() => {
+  'use strict';
+  const D = window.D;
+  const { esc, ic, soles } = C;
+  const misAvisos = () => C.E.avisos.filter((a) => a.negocio === D.negocioSesion);
+  const deAviso = (id) => C.E.postulantes.filter((x) => x.aviso === id);
+  const q = (id) => C.E.postulantes.find((x) => x.id === id);
+  const primero = (s) => String(s).split(' ')[0];
+  const ETQ = {
+    nuevo: ['Nuevos', 'bandeja', 'neutro', 'Nuevo'],
+    interesa: ['Le interesan', 'estrella', 'marca', 'Le interesa'],
+    entrevista: ['Entrevista', 'calendario', 'ok', 'Tiene entrevista'],
+    contratado: ['Contratados', 'checkCirculo', 'ok', 'Contratado'],
+    no: ['No siguen', 'x', 'neutro', 'No sigue'],
+  };
+  const conReq = (p, a) => a.requisitos.filter((r) => p.tiene.includes(r)).length;
+  const plan = () => D.planes.find((p) => p.clave === C.E.plan);
+  const estadoAviso = (a) => (a.estado === 'cerrado' ? C.estado('neutro', 'x', 'Cerrado') : a.vence <= 5 ? C.estado('aviso', 'reloj', C.vence(a.vence)) : C.estado('ok', 'checkCirculo', 'Abierto'));
+
+  // ---------- Inicio ----------
+  function pendientes() {
+    const E = C.E, out = [];
+    const nuevos = E.postulantes.filter((x) => x.etapa === 'nuevo');
+    if (nuevos.length) {
+      const dl = Math.min(...nuevos.map((x) => D.plazoRespuesta - x.hace));
+      out.push({ cl: 'aviso', ic: 'bandeja', t: `${nuevos.length} ${nuevos.length === 1 ? 'persona espera' : 'personas esperan'} su respuesta`, d: `Ayudante de panadería. Tiene hasta el ${C.fecha(dl)} para responderles.`, b: 'Revisar', accion: 'ir-pestana', datos: 'data-v="nuevo"' });
+    }
+    const ana = E.postulantes.find((x) => x.etapa === 'entrevista' && !x.citaOk);
+    if (ana) out.push({ ic: 'calendario', t: `Confirme la entrevista con ${ana.nombre}`, d: `${ana.cita}. Si no puede, cámbiela desde su ficha.`, b: 'Confirmar', accion: 'cita-ok', datos: `data-id="${ana.id}"` });
+    misAvisos().filter((a) => !a.estado && a.vence <= 5).forEach((a) => out.push({ cl: 'aviso', ic: 'reloj', t: `${a.puesto}: ${C.vence(a.vence).toLowerCase()}`, d: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien.', b: 'Renovar', accion: 'renovar', datos: `data-id="${a.id}"` }));
+    E.miGente.forEach((g, i) => { if (g.grupo === 'volver') out.push({ ic: 'estrella', t: `Valore a ${g.nombre}`, d: 'Dejó de trabajar con usted hace 4 días. Se publica cuando las dos partes valoren.', b: 'Valorar', accion: 'valorar-persona', datos: `data-i="${i}"` }); });
+    return out;
+  }
+  C.V.panel = () => {
+    const E = C.E, n = C.neg(D.negocioSesion), abiertos = misAvisos().filter((a) => !a.estado);
+    const nuevos = E.postulantes.filter((x) => x.etapa === 'nuevo').length;
+    const cita = E.postulantes.find((x) => x.etapa === 'entrevista');
+    const quedan = plan().publicaciones - E.usadas;
+    const pend = pendientes();
+    const vistas = abiertos.reduce((s, a) => s + a.cifras.vistas, 0), postulan = abiertos.reduce((s, a) => s + (a.id === 'a1' ? E.postulantes.length : a.cifras.postulan), 0);
+    return {
+      titulo: 'Inicio', corto: 'Inicio',
+      html: `<div class="pagina">
+        <div class="enc"><div>${C.lema('negocio')}<h1>Buenos días, ${esc(primero(n.duena))}</h1><p class="enc__bajada">${esc(n.nombre)}, ${esc(n.distrito)}. ${C.mayus(C.fecha(0))}.</p></div></div>
+        <div class="acciones">
+          <a class="tarjeta accion principal" href="#publicar"><span class="cuadro">${ic('mas')}</span><span class="doble"><b>Publicar un aviso</b><span class="chico">${quedan > 0 ? `Le ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} ${plan().precio ? 'de su plan' : 'sin costo'} este mes` : `Ya usó las de este mes. La siguiente cuesta ${soles(D.publicacionSuelta)}`}</span></span></a>
+          <a class="tarjeta accion" href="#postulantes-a1"><span class="cuadro">${ic('bandeja')}</span><span class="doble"><b>Revisar postulantes</b><span class="chico medio">${nuevos ? `${nuevos} esperan respuesta` : 'Está al día'}</span></span></a>
+          <button class="tarjeta accion" data-accion="cartel" data-id="a1"><span class="cuadro">${ic('qr')}</span><span class="doble"><b>Imprimir el cartel</b><span class="chico medio">Para la puerta del local</span></span></button>
+          <a class="tarjeta accion" href="#mi-gente"><span class="cuadro">${ic('libro')}</span><span class="doble"><b>Llamar a mi gente</b><span class="chico medio">${E.miGente.filter((g) => g.grupo !== 'volver').length} personas en su lista</span></span></a>
+        </div>
+        <div class="cifras">
+          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${abiertos.length}</b><a class="enlace" href="#mis-avisos">Ver avisos</a></div>
+          <div class="cifra-c"><span class="rotulo">Postulantes nuevos</span><b class="cifra">${nuevos}</b>${nuevos ? C.estado('aviso', 'reloj', 'Esperan su respuesta') : C.estado('ok', 'checkCirculo', 'Al día')}</div>
+          <div class="cifra-c"><span class="rotulo">Entrevistas esta semana</span><b class="cifra">${E.postulantes.filter((x) => x.etapa === 'entrevista').length}</b><span class="chico medio">${cita ? `${esc(cita.cita)}, ${esc(primero(cita.nombre))}` : 'Ninguna'}</span></div>
+          <div class="cifra-c"><span class="rotulo">Responde a tiempo</span><b class="cifra">${n.responde.pct} %</b>${C.estado('ok', 'rayo', 'Mantiene su sello')}</div>
+        </div>
+        <div class="dos-col">
+          <section class="bloque"><h2>Por resolver</h2>
+            <div class="tarjeta-plana lista">${pend.map((p) => `<div class="pendiente"><span class="cuadro ${p.cl || ''}">${ic(p.ic)}</span><div><b>${esc(p.t)}</b><p>${esc(p.d)}</p></div><button class="btn btn-3 btn-chico" data-accion="${p.accion}" ${p.datos}>${p.b}</button></div>`).join('') || `<div class="vacio">${ic('checkCirculo', 'ic-24')}<p>Está todo al día.</p></div>`}</div>
+          </section>
+          <aside class="pegado">
+            <section class="tarjeta bloque"><h3>De dónde llega su gente</h3>
+              <div class="mini-cifras"><div><b class="cifra">${C.num(vistas)}</b><span>vieron sus avisos</span></div><div><b class="cifra">${postulan}</b><span>postularon</span></div><div><b class="cifra">${E.hecho.cartel ? 0 : '—'}</b><span>por el cartel</span></div></div>
+              <p class="chico medio">${E.hecho.cartel ? 'Su cartel está listo. Cuando alguien lo escanee, lo verá aquí.' : 'Pegue el cartel en la puerta: quien lo escanea llega directo al aviso y aquí verá cuántos vinieron por él.'}</p>
+              <button class="btn btn-2" data-accion="cartel" data-id="a1">${ic('qr')}${E.hecho.cartel ? 'Volver a imprimir' : 'Imprimir el cartel'}</button>
+            </section>
+          </aside>
+        </div>
+      </div>`,
+    };
+  };
+
+  // ---------- Mis avisos ----------
+  const filaAviso = (a) => {
+    const E = C.E, qs = deAviso(a.id);
+    const total = a.id === 'a1' ? qs.length : a.cifras.postulan;
+    const nuevos = a.id === 'a1' ? qs.filter((x) => x.etapa === 'nuevo').length : 0;
+    return `<tr>
+      <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 ? `${esc(C.lugar(a).nombre)}. ` : ''}${esc(a.turno)}. ${C.pagoLargo(a)}</span></div></td>
+      <td><div class="doble"><span class="cuenta-t">${total}</span><span>${nuevos ? `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}` : 'Sin nuevos'}</span></div></td>
+      <td class="ocultar-cel num">${C.num(a.cifras.vistas)}</td>
+      <td class="ocultar-cel">${a.estado ? '<span class="suave">—</span>' : `<span class="nw">${C.mayus(C.fecha(a.vence))}</span>`}</td>
+      <td>${estadoAviso(a)}</td>
+      <td class="der"><button class="btn-ico" data-accion="menu-aviso" data-id="${a.id}" aria-label="Opciones de ${esc(a.puesto)}" aria-haspopup="menu">${ic('puntos')}</button></td>
+    </tr>`;
+  };
+  C.V['mis-avisos'] = () => {
+    const E = C.E, todos = misAvisos(), p = plan();
+    const g = { abiertos: todos.filter((a) => !a.estado), vencer: todos.filter((a) => !a.estado && a.vence <= 5), cerrados: todos.filter((a) => a.estado === 'cerrado'), todos };
+    const lista = g[E.filtroAv] || g.abiertos;
+    return {
+      titulo: 'Mis avisos', corto: 'Mis avisos',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mis avisos</h1><p class="enc__bajada">Plan ${p.nombre}: usó ${E.usadas} de ${p.publicaciones} publicaciones de diciembre.</p></div>
+          <div class="enc__acciones"><a class="btn btn-1" href="#publicar">${ic('mas')}Publicar un aviso</a></div></div>
+        ${C.barraMeta(E.usadas, p.publicaciones, 'Publicaciones usadas')}
+        ${C.pildoras('filtro-av', [{ v: 'abiertos', t: 'Abiertos', n: g.abiertos.length }, { v: 'vencer', t: 'Por vencer', n: g.vencer.length }, { v: 'cerrados', t: 'Cerrados', n: g.cerrados.length }, { v: 'todos', t: 'Todos', n: g.todos.length }], E.filtroAv, { leyenda: 'Mostrar', cambio: 'filtro-av' })}
+        <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
+          <thead><tr><th>Aviso</th><th>Postulantes</th><th class="ocultar-cel">Vistas</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
+          <tbody>${lista.map(filaAviso).join('') || `<tr><td colspan="6"><p class="vacio">No hay avisos aquí.</p></td></tr>`}</tbody>
+        </table></div></div>
+      </div>`,
+    };
+  };
+
+  // ---------- Postulantes: la bandeja ----------
+  function ficha(p, a) {
+    const E = C.E, n = a.requisitos.length, con = conReq(p, a), reserva = (E.reserva || []).includes(p.id), [, icE, clE, txtE] = ETQ[p.etapa];
+    const nom = primero(p.nombre);
+    let acciones = '';
+    if (p.etapa === 'nuevo' || p.etapa === 'interesa') {
+      acciones = `<div class="tres">
+        <button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}No sigue</button>
+        ${p.etapa === 'nuevo' ? `<button class="btn btn-2" data-accion="interesa" data-id="${p.id}">${ic('estrella')}Le interesa</button>` : `<button class="btn btn-2" data-accion="escribir-q">${ic('chat')}Escribir</button>`}
+        <button class="btn btn-1" data-accion="invitar" data-id="${p.id}">${ic('calendario')}Invitar a entrevista</button></div>`;
+      if (p.etapa === 'interesa') acciones = `<div class="aviso-s info">${ic('estrella')}<span>Le avisamos que le interesa. Invítele o decida antes del <b>${C.fecha(D.diasParaDecidir)}</b>.</span></div>` + acciones;
+    } else if (p.etapa === 'entrevista') {
+      acciones = `<div class="aviso-s ok">${ic('calendario')}<span><b>Entrevista: ${esc(p.cita)}.</b> ${p.citaOk ? 'Confirmada.' : `${esc(nom)} ya la confirmó desde su celular.`}</span></div>
+        <div class="tres"><button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}No sigue</button><button class="btn btn-2" data-accion="invitar" data-id="${p.id}">${ic('reloj')}Cambiar la cita</button><button class="btn btn-1" data-accion="contratar" data-id="${p.id}">${ic('check')}Contratar</button></div>`;
+    } else if (p.etapa === 'contratado') {
+      acciones = `<div class="aviso-s ok">${ic('checkCirculo')}<span><b>Empieza el ${esc(p.primerDia)}.</b> Ese día toca su alta en planilla (T-Registro): Coddvisor se lo recuerda en la mañana.</span></div>`;
+    } else {
+      const m = D.motivos.find((x) => x.texto === p.motivo) || D.motivos[3];
+      acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le dijimos: «${esc(m.persona.replace('{requisito}', 'un requisito del aviso'))}»</span></div><div><button class="btn btn-3" data-accion="reconsiderar" data-id="${p.id}">${ic('deshacer')}Volver a considerar</button></div>`;
+    }
+    const chat = (E.chatsQ[p.id] || []).map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${m.de === 'yo' ? 'Usted' : esc(nom)}, ${esc(m.h)}</small></div>`).join('') || `<p class="chico suave">Todavía no le escribe. Use una frase lista o escriba la suya.</p>`;
+    return `<section class="tarjeta ficha" aria-label="Ficha de ${esc(p.nombre)}">
+      <div class="ficha__cab"><span class="avatar avatar-56">${p.inicial}</span><div><h2>${esc(p.nombre)}</h2><p class="chico medio">${esc(p.distrito)}, a ${p.km} km del local. Postuló ${C.hace(p.hace).toLowerCase()}.</p>${C.estado(clE, icE, txtE)}</div>
+        <button class="btn-ico" data-accion="reserva-q" data-id="${p.id}" aria-pressed="${reserva}" aria-label="${reserva ? 'Quitar de su reserva' : 'Guardar en su reserva'}" title="${reserva ? 'Está en su reserva' : 'Guardar en su reserva'}">${ic('guardar')}</button></div>
+      ${acciones}
+      ${p.foco ? `<div class="aviso-s info">${ic('info')}<span><b>Cuántas tenía abiertas.</b> ${esc(p.foco)}</span></div>` : ''}
+      <dl class="datos">
+        <div class="dato"><dt>Experiencia</dt><dd>${esc(p.exp)}</dd></div>
+        <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
+        <div class="dato"><dt>Requisitos</dt><dd>${con} de ${n}<ul class="req-lista">${a.requisitos.map((r) => `<li>${p.tiene.includes(r) ? C.estado('ok', 'checkCirculo', esc(r)) : C.estado('neutro', 'reloj', `${esc(r)}, por confirmar`)}</li>`).join('')}</ul></dd></div>
+        <div class="dato"><dt>CV</dt><dd>${p.cv ? '<button class="enlace" data-accion="ver-cv">Ver su CV</button>' : '<span class="suave">No envió CV</span>'}</dd></div>
+      </dl>
+      ${a.preguntas.length ? `<section class="bloque"><h3>Sus respuestas</h3>${a.preguntas.map((x, i) => `<div><p class="chico suave">${esc(x)}</p><p>${esc(p.respuestas[i] || 'Sin respuesta')}</p></div>`).join('')}</section>` : ''}
+      <section class="bloque"><h3>Etiquetas</h3><div class="fichas">${D.etiquetasSugeridas.map((t) => `<button type="button" class="ficha-t" data-accion="etiqueta-q" data-id="${p.id}" data-t="${esc(t)}" aria-pressed="${(E.etiquetas[p.id] || []).includes(t)}">${esc(t)}</button>`).join('')}</div></section>
+      <div class="campo"><label for="nota-${p.id}">Nota privada</label><textarea class="entrada" id="nota-${p.id}" data-entrada="nota-q" data-id="${p.id}" rows="2" placeholder="Por ejemplo: llamó para preguntar por el horario">${esc(E.notas[p.id] || '')}</textarea><p class="ayuda">Solo la ven usted y su equipo. Se guarda sola.</p></div>
+      <section class="bloque chat"><h3>Conversación con ${esc(nom)}</h3>
+        <div class="chat__msgs" id="msgs-q">${chat}</div>
+        <div class="plantillas">${D.plantillas.map((x) => `<button type="button" class="ficha-t" data-accion="plantilla-q" data-m="${esc(x.m.replace('{nombre}', nom))}">${esc(x.t)}</button>`).join('')}</div>
+        <form class="chat__escribir" data-enviar="msg-q" data-id="${p.id}"><label class="oculto" for="msg-q">Su mensaje</label><input class="entrada" id="msg-q" name="t" placeholder="Escriba a ${esc(nom)}" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>
+        <p class="error-campo" id="err-q" hidden></p>
+      </section>
+    </section>`;
+  }
+  C.fichaQ = ficha;
+  const ORDEN_Q = { requisitos: 'Más requisitos', cerca: 'Más cerca', recientes: 'Más recientes' };
+  C.V.postulantes = (id) => {
+    const E = C.E, a = C.aviso(id) || C.aviso('a1'), qs = deAviso(a.id), pest = E.pestanaQ;
+    const cuenta = (k) => qs.filter((x) => x.etapa === k).length;
+    const orden = E.ordenQ || 'requisitos';
+    let lista = pest === 'todos' ? [...qs] : qs.filter((x) => x.etapa === pest);
+    lista.sort(orden === 'cerca' ? (x, y) => x.km - y.km : orden === 'recientes' ? (x, y) => x.hace - y.hace : (x, y) => conReq(y, a) - conReq(x, a) || x.km - y.km);
+    if (!lista.some((x) => x.id === E.selQ)) E.selQ = lista[0]?.id;
+    const sel = qs.find((x) => x.id === E.selQ);
+    const nuevos = qs.filter((x) => x.etapa === 'nuevo');
+    const limite = nuevos.length ? Math.min(...nuevos.map((x) => D.plazoRespuesta - x.hace)) : null;
+    E.elegidosQ = E.elegidosQ.filter((x) => lista.some((y) => y.id === x));
+    const el = E.elegidosQ.length;
+    const modo = E.bandeja;
+    const fila = (p) => `<div class="pl"${p.id === E.selQ ? ' aria-current="true"' : ''}>
+        <label class="casilla"><input type="checkbox" data-cambio="elegir-q" data-id="${p.id}"${E.elegidosQ.includes(p.id) ? ' checked' : ''} aria-label="Elegir a ${esc(p.nombre)}"></label>
+        <button type="button" class="pl__btn" data-accion="ver-q" data-id="${p.id}">
+          <span class="avatar">${p.inicial}</span>
+          <span class="pl__texto"><b>${esc(p.nombre)}</b><span>${esc(p.distrito)}, a ${p.km} km. ${conReq(p, a)} de ${a.requisitos.length} requisitos.</span></span>
+          <span class="pl__fin">${C.hace(p.hace)}${(E.reserva || []).includes(p.id) ? `<br>${ic('guardar', 'ic-16')}` : ''}</span>
+        </button></div>`;
+    const pestanas = `<div class="pestanas" role="tablist" aria-label="Etapas">${[['nuevo', 'Nuevos'], ['interesa', 'Le interesan'], ['entrevista', 'Entrevista'], ['contratado', 'Contratados'], ['no', 'No siguen'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === pest}" data-accion="pestana-q" data-v="${k}">${t}<span class="cuenta">${k === 'todos' ? qs.length : cuenta(k)}</span></button>`).join('')}</div>`;
+    const bandeja = `${pestanas}
+      <div class="bandeja">
+        <div class="tarjeta-plana">
+          ${el ? `<div class="barra-lote"><b>${el} ${el === 1 ? 'elegida' : 'elegidas'}</b><button class="btn btn-2 btn-chico" data-accion="lote-interesa">${ic('estrella')}Le interesan</button><button class="btn btn-3 btn-chico" data-accion="lote-no">${ic('x')}No siguen</button><button class="btn-ico" data-accion="lote-limpiar" aria-label="Quitar la selección">${ic('x')}</button></div>`
+            : `<div class="pl-cab"><label class="casilla chico"><input type="checkbox" data-cambio="elegir-todos"${lista.length ? '' : ' disabled'}><span class="medio">Todas</span></label><label class="chico medio nw" style="display:flex;gap:6px;align-items:center"><span class="oculto">Ordenar</span><select class="entrada" data-cambio="orden-q" style="width:auto;height:36px;font-size:14px">${Object.entries(ORDEN_Q).map(([k, t]) => `<option value="${k}"${k === orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`}
+          <div class="lista">${lista.map(fila).join('') || `<div class="vacio">${ic('bandeja', 'ic-24')}<p>${qs.length ? 'Nadie en esta etapa.' : 'Los postulantes de este aviso no están en la maqueta. Mire los de Ayudante de panadería.'}</p></div>`}</div>
+        </div>
+        <div class="ficha-lado ocultar-cel">${sel ? ficha(sel, a) : `<div class="vacio tarjeta">${ic('usuario', 'ic-24')}<p>Elija a una persona para ver su ficha.</p></div>`}</div>
+      </div>`;
+    const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}, a ${p.km} km</span><span class="chico medio">${conReq(p, a)} de ${a.requisitos.length} requisitos</span>${k === 'entrevista' && p.cita ? `<span class="chico">${ic('calendario', 'ic-16')} ${esc(p.cita)}</span>` : ''}</button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
+      <p><button class="enlace" data-accion="pestana-lista" data-v="no">Ver a quienes no siguen (${cuenta('no')})</button></p>`;
+    return {
+      titulo: `Postulantes: ${a.puesto}`, corto: 'Postulantes',
+      html: `<div class="pagina">
+        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a>
+          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada">${esc(a.turno)}. ${qs.length} postulantes, ${nuevos.length} ${nuevos.length === 1 ? 'nuevo' : 'nuevos'}.${limite != null ? ` Tiene hasta el ${C.fecha(limite)} para responder a los nuevos.` : ''}</p></div>
+          <div class="enc__acciones"><div class="seg seg-grande" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>
+          <a class="btn btn-3 btn-chico" href="#aviso-${a.id}">${ic('ojo')}Ver el aviso</a></div></div>
+        ${modo === 'columnas' ? columnas : bandeja}
+      </div>`,
+      despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
+    };
+  };
+
+  // Diálogos de la bandeja
+  function dialogoNoSigue(ids) {
+    const E = C.E, a = C.aviso('a1'), ps = ids.map(q);
+    const uno = ps.length === 1 ? ps[0] : null;
+    const faltan = uno ? a.requisitos.filter((r) => !uno.tiene.includes(r)) : a.requisitos;
+    const elegido = faltan.length && uno ? 'requisito' : 'otra';
+    C.abrirDialogo({
+      titulo: uno ? `Responder a ${uno.nombre}` : `Responder a ${ps.length} personas`,
+      cuerpo: `<p class="medio">Elija el motivo. ${uno ? 'La persona lee' : 'Cada persona lee'} el hecho y un paso que puede dar, nunca un juicio sobre ella.</p>
+        <fieldset class="opciones" data-cambio="motivo-q"><legend class="oculto">Motivo</legend>${D.motivos.map((m) => `<label class="casilla"><input type="radio" name="motivo" value="${m.clave}"${m.clave === elegido ? ' checked' : ''}${m.clave === 'requisito' && (!faltan.length || !uno) ? ' disabled' : ''}><span>${esc(m.texto)}</span></label>`).join('')}</fieldset>
+        <div class="campo" id="campo-req" hidden><label for="req-q">¿Cuál requisito?</label><select class="entrada" id="req-q" data-cambio="motivo-q">${faltan.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
+        <div class="tarjeta lee"><span class="rotulo">Lo que ${uno ? `leerá ${esc(primero(uno.nombre))}` : 'leerán'}</span><p id="lee-q"></p></div>
+        <label class="casilla"><input type="checkbox" id="reserva-tb"><span>Guardar en mi reserva para otro puesto<br><span class="chico suave">Le pedimos permiso antes. Si acepta, aparece en «Mi gente».</span></span></label>`,
+      pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="no-sigue-si" data-ids="${ids.join(',')}">Enviar respuesta</button>`,
+    });
+    actualizarLee();
+  }
+  function actualizarLee() {
+    const c = C.capaArriba(); if (!c || !c.querySelector('#lee-q')) return;
+    const v = c.querySelector('input[name=motivo]:checked')?.value || 'otra', m = D.motivos.find((x) => x.clave === v);
+    const campo = c.querySelector('#campo-req'); campo.hidden = v !== 'requisito';
+    const r = c.querySelector('#req-q')?.value || '';
+    c.querySelector('#lee-q').textContent = `«${m.persona.replace('{requisito}', r.charAt(0).toLowerCase() + r.slice(1))}»`;
+  }
+  const opcionesDias = (desde, hasta, elegido) => Array.from({ length: hasta - desde + 1 }, (_, i) => C.mayus(C.fecha(desde + i))).filter((d) => !d.startsWith('Domingo')).map((d) => `<option${d === elegido ? ' selected' : ''}>${d}</option>`).join('');
+
+  // ---------- Publicar ----------
+  const RESUMEN_MAX = 160; // el resumen se lee entero en la tarjeta de la lista: dos líneas
+  const sedeElegida = (b) => {
+    const s = C.sede(b.sede);
+    return s && s.negocio === D.negocioSesion && s.estado !== 'eliminado' && !s.revision ? s.id : C.sedes(D.negocioSesion).find((x) => x.principal).id;
+  };
+  const aFake = (b) => ({ id: 'borrador', sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim() || 'Nombre del puesto', turno: b.turno.trim() || b.jornada, jornada: b.jornada, pago: { min: +b.min || 0, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim() || 'Horario por definir', sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), hace: 0, vence: 30, noche: b.noche, requisitos: b.requisitos, resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: b.beneficios });
+  // Las tareas se escriben una por línea; se guardan como lista, sin líneas vacías y hasta seis.
+  const tareas = (txt) => txt.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6);
+  const PEDIDOS = (t) => D.pedidosDePago.filter((x) => C.norm(t).includes(C.norm(x)));
+  function actualizarPublicar() {
+    const r = document.getElementById('app');
+    if (!r.querySelector('#form-pub')) return;
+    const b = C.E.borrador;
+    r.querySelector('#pub-prev').innerHTML = C.tarjetaAviso(aFake(b));
+    const min = C.minimo(b.por, +b.horas, b.noche), v = parseFloat(b.min);
+    const de = `${b.horas} ${+b.horas === 1 ? 'hora' : 'horas'} al día${b.noche ? ' de noche' : ''}`;
+    let m;
+    if (!b.min) m = `<div class="aviso-s info">${ic('info')}<span>El mínimo legal para ${de} es <b>${soles(min)} ${C.POR[b.por]}</b>, desde el ${D.minimo.desde}.</span></div>`;
+    else if (v < min) m = `<div class="aviso-s error" id="err-min">${ic('alerta')}<span>${soles(v)} es menos que el mínimo legal para ${de}: <b>${soles(min)} ${C.POR[b.por]}</b>. Suba el pago a ${soles(min)} o más.</span></div>`;
+    else m = `<div class="aviso-s ok">${ic('checkCirculo')}<span>Cumple el mínimo legal: ${soles(min)} ${C.POR[b.por]} para ${de}.</span></div>`;
+    r.querySelector('#pub-min').innerHTML = m;
+    const ref = D.sueldoReferencia[b.puesto.trim()];
+    r.querySelector('#pub-ref').innerHTML = ref && b.por === 'mes'
+      ? `<div class="aviso-s info">${ic('grafico')}<span>En ${esc(ref.donde)}, ${ref.avisos} avisos de ${esc(b.puesto.trim().toLowerCase())} pagan entre <b>${soles(ref.min)} y ${soles(ref.max)}</b> al mes.</span></div>`
+      : b.puesto.trim() ? `<p class="chico suave">Aún no hay suficientes avisos de «${esc(b.puesto.trim())}» en la zona para comparar sueldos.</p>` : '';
+    const txt = `${b.puesto} ${b.turno} ${b.resumen} ${b.funciones} ${b.beneficios.join(' ')} ${b.requisitos.join(' ')} ${b.preguntas.join(' ')}`;
+    const cuenta = r.querySelector('#pb-resumen-n'); if (cuenta) cuenta.textContent = `${b.resumen.length} de ${RESUMEN_MAX}`;
+    const malas = D.frasesQueExcluyen.filter((x) => C.norm(txt).includes(C.norm(x.f)));
+    const pagos = PEDIDOS(txt);
+    r.querySelector('#pub-frases').innerHTML = malas.map((x) => `<div class="aviso-s">${ic('alerta')}<span>«${esc(x.f)}» puede dejar fuera a personas que sí pueden hacer el trabajo. Mejor: «${esc(x.cambio)}».</span><button type="button" class="btn btn-3 btn-chico fin" data-accion="frase-cambio" data-f="${esc(x.f)}" data-c="${esc(x.cambio)}">Cambiar</button></div>`).join('')
+      + (pagos.length ? `<div class="aviso-s error">${ic('alerta')}<span><b>Un aviso no puede pedir pagos a quien postula.</b> Quite «${esc(pagos[0])}» para poder publicar.</span></div>` : '');
+    const ok = (c, t) => C.estado(c ? 'ok' : 'neutro', c ? 'checkCirculo' : 'reloj', t);
+    r.querySelector('#pub-chequeo').innerHTML = [ok(b.puesto.trim(), 'El puesto'), ok(tareas(b.funciones).length, 'Lo que hará'), ok(b.min && v >= min, 'Pago a la vista y sobre el mínimo'), ok(b.horario.trim(), 'Un horario claro'), ok(b.requisitos.length, 'Lo que pide'), ok(!malas.length && !pagos.length, 'Sin frases que excluyen')].join('');
+  }
+  C.V.publicar = () => {
+    const E = C.E, b = E.borrador, p = plan(), quedan = p.publicaciones - E.usadas;
+    const sug = [...new Set([...b.requisitos, ...E.avisos.flatMap((a) => a.requisitos)])].slice(0, 12);
+    const campo = (k, label, extra = '', ayuda = '') => `<div class="campo"><label for="pb-${k}">${label}</label><input class="entrada" id="pb-${k}" data-entrada="borr" data-k="${k}" value="${esc(b[k])}" ${extra}>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ''}</div>`;
+    return {
+      titulo: 'Publicar un aviso', corto: 'Publicar',
+      html: `<div class="pagina">
+        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a><div><h1>Publicar un aviso</h1><p class="enc__bajada">Tres pasos en una pantalla. A la derecha ve el aviso como lo verán.</p></div></div>
+        <div class="dos-col">
+          <form id="form-pub" class="bloque" data-enviar="publicar" novalidate>
+            <section class="tarjeta paso">
+              <div class="paso__enc"><span class="paso__num">1</span><h2>El puesto</h2></div>
+              ${campo('puesto', 'Nombre del puesto', `list="pb-lista" placeholder="Por ejemplo: Ayudante de panadería" autocomplete="off"`)}<datalist id="pb-lista">${[...D.masPedidos, 'Ayudante de panadería'].map((x) => `<option value="${x}">`).join('')}</datalist>
+              ${campo('turno', 'Turno o detalle <span class="suave">(opcional)</span>', 'placeholder="Por ejemplo: turno de madrugada"')}
+              <div class="campo"><span class="rotulo-campo">Tipo de trabajo</span>${C.pildoras('tipo', D.tipos.filter((t) => t.clave).map((t) => ({ v: t.clave, t: t.texto })), b.tipo, { leyenda: 'Tipo de trabajo', cambio: 'borr-radio' })}</div>
+              <div class="campo campo-corto"><label for="pb-personas">¿A cuántas personas busca?</label><input class="entrada" id="pb-personas" type="number" min="1" max="20" data-entrada="borr" data-k="personas" value="${esc(b.personas)}"></div>
+              <div class="campo"><label for="pb-resumen">En pocas palabras</label><textarea class="entrada" id="pb-resumen" data-entrada="borr" data-k="resumen" rows="2" maxlength="${RESUMEN_MAX}" aria-describedby="pb-resumen-ayuda" placeholder="Por ejemplo: Buscamos a alguien que nos ayude con el pan de la mañana. Le enseñamos desde el primer día.">${esc(b.resumen)}</textarea>
+                <p class="ayuda fila-ayuda" id="pb-resumen-ayuda"><span>Es lo primero que se lee del aviso, también en la lista.</span><span id="pb-resumen-n" class="nw">${b.resumen.length} de ${RESUMEN_MAX}</span></p></div>
+              <div class="campo"><label for="pb-funciones">Lo que hará</label><textarea class="entrada" id="pb-funciones" data-entrada="borr" data-k="funciones" rows="4" placeholder="Preparar la masa del pan&#10;Sacar las bandejas del horno&#10;Ordenar el mostrador antes de abrir">${esc(b.funciones)}</textarea>
+                <p class="ayuda">Una tarea por línea, hasta seis. Con tres ya se entiende el puesto.</p></div>
+              <div class="campo"><span class="rotulo-campo">Lo que pide</span><p class="ayuda">Toque lo que de verdad hace falta. Cada requisito de más deja fuera a alguien.</p>
+                <div class="fichas" id="pb-reqs">${sug.map((r) => `<button type="button" class="ficha-t" data-accion="req-toggle" data-v="${esc(r)}" aria-pressed="${b.requisitos.includes(r)}">${esc(r)}</button>`).join('')}</div>
+                <div class="chat__escribir"><label class="oculto" for="pb-req-nuevo">Otro requisito</label><input class="entrada" id="pb-req-nuevo" placeholder="Otro requisito"><button type="button" class="btn btn-3" data-accion="req-agregar">${ic('mas')}Agregar</button></div></div>
+              <div class="campo"><span class="rotulo-campo">Preguntas para quien postula <span class="suave">(opcional)</span></span>
+                ${[0, 1].map((i) => `<label class="oculto" for="pb-pq${i}">Pregunta ${i + 1}</label><input class="entrada" id="pb-pq${i}" data-entrada="borr-pregunta" data-i="${i}" value="${esc(b.preguntas[i] || '')}" placeholder="${i ? 'Otra pregunta' : 'Por ejemplo: ¿Puede llegar a las 4:00?'}">`).join('')}</div>
+            </section>
+            <section class="tarjeta paso">
+              <div class="paso__enc"><span class="paso__num">2</span><h2>El pago y el horario</h2></div>
+              <div class="campo"><span class="rotulo-campo">Cómo paga</span>${C.pildoras('por', [{ v: 'mes', t: 'Al mes' }, { v: 'dia', t: 'Por día' }, { v: 'hora', t: 'Por hora' }], b.por, { leyenda: 'Cómo paga', cambio: 'borr-radio' })}</div>
+              <div class="rejilla-2">
+                <div class="campo"><label for="pb-min">Desde</label><div class="prefijo"><span>S/</span><input class="entrada" id="pb-min" inputmode="decimal" data-entrada="borr" data-k="min" value="${esc(b.min)}" placeholder="${C.minimo(b.por, +b.horas, b.noche)}"></div></div>
+                <div class="campo"><label for="pb-max">Hasta <span class="suave">(opcional)</span></label><div class="prefijo"><span>S/</span><input class="entrada" id="pb-max" inputmode="decimal" data-entrada="borr" data-k="max" value="${esc(b.max)}"></div></div>
+              </div>
+              <div id="pub-min"></div><div id="pub-ref"></div>
+              <div class="rejilla-2">
+                <div class="campo"><label for="pb-jornada">Jornada</label><select class="entrada" id="pb-jornada" data-cambio="borr-select" data-k="jornada">${['Tiempo completo', 'Medio tiempo', 'Por días', 'Prácticas'].map((x) => `<option${x === b.jornada ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+                <div class="campo"><label for="pb-horas">Horas al día</label><select class="entrada" id="pb-horas" data-cambio="borr-select" data-k="horas">${[4, 5, 6, 7, 8].map((x) => `<option value="${x}"${x === +b.horas ? ' selected' : ''}>${x} horas</option>`).join('')}</select></div>
+              </div>
+              ${campo('horario', 'Horario', 'placeholder="Por ejemplo: de 4:00 a 12:00, de lunes a sábado"')}
+              <label class="casilla"><input type="checkbox" data-cambio="borr-check" data-k="noche"${b.noche ? ' checked' : ''}><span>Es de noche, entre las 22:00 y las 6:00<br><span class="chico suave">La ley pide 35 % más sobre el mínimo.</span></span></label>
+            </section>
+            <section class="tarjeta paso">
+              <div class="paso__enc"><span class="paso__num">3</span><h2>Lo que ofrece y dónde</h2></div>
+              <div class="campo"><span class="rotulo-campo">Además del sueldo <span class="suave">(opcional)</span></span><p class="ayuda">Toque lo que da en este puesto. Se muestra junto al pago.</p>
+                <div class="fichas" id="pb-bens">${[...new Set([...D.beneficiosComunes, ...b.beneficios])].map((x) => `<button type="button" class="ficha-t" data-accion="ben-toggle" data-v="${esc(x)}" aria-pressed="${b.beneficios.includes(x)}">${esc(x)}</button>`).join('')}</div>
+                <div class="chat__escribir"><label class="oculto" for="pb-ben-nuevo">Otro beneficio</label><input class="entrada" id="pb-ben-nuevo" placeholder="Otro, por ejemplo: descuento en el pan"><button type="button" class="btn btn-3" data-accion="ben-agregar">${ic('mas')}Agregar</button></div></div>
+              <fieldset class="campo"><legend class="rotulo-campo">¿En qué sede trabajará?</legend>
+                <div class="sedes-elegir">${C.sedes(D.negocioSesion).map((s) => `<label class="opcion-sede"><input type="radio" name="pb-sede" value="${s.id}" data-cambio="borr-sede"${s.id === sedeElegida(b) ? ' checked' : ''}${s.revision ? ' disabled' : ''}><span><b>${esc(s.nombre)}</b><span class="chico medio">${esc(s.direccion)}, ${esc(s.distrito)}</span>${s.revision ? '<span class="etiqueta aviso">En revisión</span>' : ''}</span></label>`).join('')}</div>
+                <div id="pub-sede">${detalleSede(C.sede(sedeElegida(b)))}</div>
+                <p class="ayuda">¿Falta una sede? <a class="enlace" href="#mi-negocio">Súmela en Mi negocio</a>. Su borrador queda guardado.</p></fieldset>
+              <div class="rejilla-2">
+                <div class="campo"><label for="pb-mod">Modalidad</label><select class="entrada" id="pb-mod" data-cambio="borr-select" data-k="modalidad">${['Presencial', 'Híbrido', 'Remoto'].map((x) => `<option${x === (b.modalidad || 'Presencial') ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+              </div>
+              <div id="pub-frases" class="bloque" style="gap:8px"></div>
+              <div class="aviso-s info">${ic('reloj')}<span>Tiene ${D.plazoRespuesta} días para responder a cada postulante. Si no lo hace, la postulación se cierra sola y se lo decimos a la persona.</span></div>
+            </section>
+          </form>
+          <aside class="pegado">
+            <section class="tarjeta bloque"><h3>Así se verá</h3><div id="pub-prev" inert></div></section>
+            <section class="tarjeta bloque"><h3>Antes de publicar</h3><div class="lista-chequeo" id="pub-chequeo"></div>
+              <p class="chico medio">${quedan > 0 ? `Le quedan ${quedan} ${quedan === 1 ? 'publicación' : 'publicaciones'} ${p.precio ? 'de su plan' : 'gratis'} en diciembre.` : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
+              <button class="btn btn-1 btn-ancho" type="submit" form="form-pub">Publicar el aviso</button>
+              <button class="btn btn-3 btn-ancho" type="button" data-accion="borrador-guardar">Guardar borrador</button></section>
+          </aside>
+        </div></div>`,
+      despues: actualizarPublicar,
+    };
+  };
+  // Los detalles de una sede: la zona con el pin del local (solo lo ve el negocio) y los datos
+  // que llegan con la invitación a la entrevista.
+  function detalleSede(s) {
+    const t = C.tipoLocal(s.tipoLocal);
+    return `<div class="sede-det">
+      ${s.punto ? C.mapaZona({ radio: t.radio, local: s.zona, etiqueta: `Zona de ${t.radio} metros con ${s.nombre} adentro` }) : `<p class="aviso-s info">${ic('info')}<span>Esta sede no tiene punto en el mapa: quien postula verá solo el distrito. <a class="enlace" href="#mi-negocio">Agregarlo</a></span></p>`}
+      <dl class="datos-sede"><div><dt>Dirección</dt><dd>${esc(s.direccion)}, ${esc(s.distrito)}</dd></div><div><dt>Referencia</dt><dd>${esc(s.referencia || 'Sin referencia')}</dd></div><div><dt>Cómo es</dt><dd>${esc(t.texto)}</dd></div></dl>
+      <p class="chico medio nota-ico">${ic('escudo', 'ic-16')}<span>Quien postula ve ${esc(s.distrito)}${s.punto ? ` y una zona de ${t.radio} m` : ''}. La dirección y la referencia, solo quien usted invite a una entrevista.</span></p>
+    </div>`;
+  }
+  function crearAviso(pagado) {
+    const E = C.E, b = E.borrador;
+    const id = 'a' + (100 + E.avisos.length);
+    E.avisos.push({
+      id, sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim(), turno: b.turno.trim() || b.jornada, area: b.puesto.trim(), tipo: b.tipo, jornada: b.jornada,
+      pago: { min: +b.min, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim(), modalidad: b.modalidad || 'Presencial',
+      sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), personas: +b.personas || 1, hace: 0, vence: 30, horas: +b.horas, noche: b.noche,
+      resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: [...b.beneficios],
+      requisitos: [...b.requisitos], preguntas: b.preguntas.filter((x) => x.trim()), cifras: { vistas: 0, postulan: 0 },
+    });
+    if (pagado) E.pagos.unshift({ fecha: '7 de diciembre', que: `Publicación suelta: ${b.puesto.trim()}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000043' });
+    else E.usadas++;
+    E.borrador = C.borradorVacio();
+    C.cerrarTodo();
+    E.filtroAv = 'abiertos';
+    C.ir('mis-avisos');
+    C.toast('Su aviso ya está publicado.', { accion: 'Imprimir el cartel', fn: () => C.A.cartel({ dataset: { id } }) });
+  }
+
+  // ---------- Mi gente ----------
+  C.V['mi-gente'] = () => {
+    const E = C.E, f = E.filtroGente;
+    const g = { todos: E.miGente, gente: E.miGente.filter((x) => x.grupo === 'gente'), reserva: E.miGente.filter((x) => x.grupo === 'reserva'), volver: E.miGente.filter((x) => x.grupo === 'volver') };
+    const lista = (g[f] || g.todos);
+    return {
+      titulo: 'Mi gente', corto: 'Mi gente',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mi gente</h1><p class="enc__bajada">Quienes ya trabajaron con usted y quienes guardó en su reserva, con su permiso. Antes de publicar, escríbales: responden más rápido.</p></div>
+          <div class="enc__acciones"><button class="btn btn-1" data-accion="llamar-gente">${ic('chat')}Llamar a mi gente</button></div></div>
+        ${C.pildoras('filtro-gente', [{ v: 'todos', t: 'Todos', n: g.todos.length }, { v: 'gente', t: 'Trabajaron con usted', n: g.gente.length }, { v: 'reserva', t: 'En reserva', n: g.reserva.length }, { v: 'volver', t: 'Por valorar', n: g.volver.length }], f, { leyenda: 'Mostrar', cambio: 'filtro-gente' })}
+        <div class="tarjeta-plana lista">${lista.map((x) => { const i = E.miGente.indexOf(x); return `<div class="fila-c"><span class="avatar avatar-40">${x.inicial}</span><div><b>${esc(x.nombre)}</b><p class="chico medio">${esc(x.d)}</p><p class="chico suave">${x.grupo === 'volver' ? esc(x.acepto) + '.' : `Aceptó estar en su lista ${esc(x.acepto.toLowerCase())}.`}</p></div>${x.grupo === 'volver' ? `<button class="btn btn-3 btn-chico" data-accion="valorar-persona" data-i="${i}">Valorar</button>` : `<button class="btn btn-3 btn-chico" data-accion="escribir-gente" data-i="${i}">Escribir</button>`}</div>`; }).join('') || '<p class="vacio">Nadie aquí todavía.</p>'}</div>
+      </div>`,
+    };
+  };
+
+  // ---------- Mi negocio ----------
+  const COMO = { responde: 'Responda en 3 días o menos durante un mes.', puestos: 'Que la mitad de sus avisos terminen en una contratación.', citas: 'Reciba a la hora a 9 de cada 10 personas citadas.', planilla: 'Que 3 personas confirmen que estuvieron en planilla desde el inicio.', sueldo: 'Que 3 personas confirmen que se cumplieron sueldo y horario.', capacita: 'Que 3 personas confirmen que aprendieron o subieron de puesto.' };
+  const abiertosEn = (s) => C.E.avisos.filter((a) => a.sede === s.id && !a.estado).length;
+  const filaSede = (s) => {
+    const t = C.tipoLocal(s.tipoLocal), k = abiertosEn(s);
+    return `<div class="fila-c sede-fila"><span class="cuadro">${ic('pin')}</span>
+      <div><p class="sede-fila__nom"><b>${esc(s.nombre)}</b>${s.principal ? '<span class="etiqueta">Principal</span>' : ''}${s.revision || s.pendiente ? '<span class="etiqueta aviso">En revisión</span>' : ''}</p>
+        <p class="chico medio">${esc(s.direccion)}, ${esc(s.distrito)}. ${esc(t.texto)}.</p>
+        <p class="chico suave">${s.punto ? 'Con punto en el mapa' : 'Sin punto en el mapa'}. ${k ? `${k} ${k === 1 ? 'aviso abierto' : 'avisos abiertos'}` : 'Sin avisos abiertos'}.</p></div>
+      <button type="button" class="btn btn-3 btn-chico" data-accion="sede-editar" data-id="${s.id}">Editar</button></div>`;
+  };
+  // La zona que se está armando en el panel: se sortea una vez y se conserva mientras el punto se mueva poco.
+  let zonaEnCurso = null;
+  function panelSede(s) {
+    const nueva = !s, v = s || { nombre: '', tipoLocal: 'calle', direccion: '', distrito: C.sedes(D.negocioSesion)[0].distrito, referencia: '', punto: null, zona: null };
+    zonaEnCurso = v.punto ? { punto: v.punto, radio: C.tipoLocal(v.tipoLocal).radio, zona: v.zona } : null;
+    const distritos = Object.keys(D.centrosDeDistrito).sort();
+    C.abrirPanel({
+      titulo: nueva ? 'Sumar una sede' : `Editar ${v.nombre}`,
+      cuerpo: `<form id="form-sede" class="bloque" data-enviar="sede" novalidate><input type="hidden" name="id" value="${nueva ? '' : v.id}">
+        <div class="campo"><label for="sd-nombre">Nombre de la sede</label><input class="entrada" id="sd-nombre" name="nombre" value="${esc(v.nombre)}" placeholder="Por ejemplo: Tienda de Comas" maxlength="40" autofocus><p class="ayuda">Lo ven usted y su equipo, para no confundir una sede con otra.</p></div>
+        <fieldset class="campo"><legend class="rotulo-campo">¿Cómo es su local?</legend><div class="caminos">${D.tiposDeLocal.map((t) => `<label class="camino"><input type="radio" name="tipoLocal" value="${t.clave}" data-cambio="sede-mapa"${t.clave === v.tipoLocal ? ' checked' : ''}><span><b>${esc(t.texto)}</b><span class="chico medio">${esc(t.nota)}</span></span></label>`).join('')}</div></fieldset>
+        <div id="sd-casa"${C.tipoLocal(v.tipoLocal).cuidado ? '' : ' hidden'}><div class="aviso-s aviso">${ic('info')}<span>Un negocio en una casa se cuida más, por usted y por quien va: la zona del mapa es más amplia y la primera entrevista se hace en un lugar público o por videollamada.</span></div></div>
+        <div class="rejilla-2 rejilla-dir">
+          <div class="campo"><label for="sd-dir">Dirección</label><input class="entrada" id="sd-dir" name="direccion" maxlength="120" autocomplete="street-address" placeholder="Av. Los Trigales 245" value="${esc(v.direccion)}"></div>
+          <div class="campo"><label for="sd-dist">Distrito o ciudad</label><select class="entrada" id="sd-dist" name="distrito" data-cambio="sede-mapa">${distritos.map((d) => `<option${d === v.distrito ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
+        </div>
+        <div class="campo"><label for="sd-ref">Referencia <span class="suave">(opcional)</span></label><input class="entrada" id="sd-ref" name="referencia" maxlength="120" placeholder="Frente al parque" value="${esc(v.referencia)}"></div>
+        <div class="campo"><label for="sd-ubi">Ubicación en Google Maps <span class="suave">(opcional)</span></label><input class="entrada" id="sd-ubi" name="ubicacion" autocomplete="off" data-entrada="sede-mapa" placeholder="Pegue el enlace largo o las coordenadas: -11.9684, -77.0716" value="${esc(C.textoPunto(v.punto))}">
+          <div id="sd-estado"></div>
+          <details class="como"><summary>¿Cómo la consigo?</summary><p class="chico medio">En Google Maps, mantenga apretado el lugar de su local. Abajo aparecen dos números, las coordenadas: cópielos y péguelos aquí. También sirve el enlace largo de la barra del navegador. Si copia un enlace corto, ábralo primero y copie el largo.</p></details></div>
+        <div id="sd-mapa"></div>
+        <p class="chico medio nota-ico">${ic('escudo', 'ic-16')}<span>Quien mira los avisos ve el distrito y, si dejó la ubicación, una zona del mapa. La dirección exacta y la referencia las ve solo quien usted invite a una entrevista.</span></p>
+        ${nueva ? '<p class="chico medio">Una sede nueva la revisa una persona de Coddvisor antes de que salga en un aviso.</p>' : v.principal ? '' : `<div><button type="button" class="btn btn-3 btn-chico peligro" data-accion="sede-quitar" data-id="${v.id}">${ic('x')}Quitar esta sede</button></div>`}
+      </form>`,
+      pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" type="submit" form="form-sede">${nueva ? 'Sumar la sede' : 'Guardar la sede'}</button>`,
+    });
+    actualizarSede();
+  }
+  // Lee el panel y dibuja el estado del punto y la zona que verá el público.
+  function actualizarSede() {
+    const f = document.getElementById('form-sede'); if (!f) return;
+    const tipo = C.tipoLocal(f.elements.tipoLocal.value), radio = tipo.radio, txt = f.elements.ubicacion.value.trim(), punto = C.leerPunto(txt);
+    const est = f.querySelector('#sd-estado'), mapa = f.querySelector('#sd-mapa');
+    f.querySelector('#sd-casa').hidden = !tipo.cuidado;
+    f.elements.ubicacion.removeAttribute('aria-invalid');
+    f.dataset.punto = '';
+    if (!txt) { est.innerHTML = ''; mapa.innerHTML = ''; return; }
+    if (!punto) { est.innerHTML = C.estado('aviso', 'info', 'No reconocemos esa ubicación. Pegue las dos coordenadas o el enlace largo.'); mapa.innerHTML = ''; return; }
+    const dist = f.elements.distrito.value, centro = D.centrosDeDistrito[dist], km = C.metros(centro, punto) / 1000;
+    if (km > D.ubicacion.kmMaximosDelDistrito) { est.innerHTML = C.estado('aviso', 'info', `Ese punto queda a ${Math.round(km)} km de ${esc(dist)}. Revise el distrito o la ubicación.`); mapa.innerHTML = ''; return; }
+    zonaEnCurso = { punto, radio, zona: C.sortearZona(punto, radio, zonaEnCurso) };
+    f.dataset.punto = 'ok';
+    est.innerHTML = C.estado('ok', 'check', 'Punto encontrado');
+    mapa.innerHTML = `<div class="tarjeta-plana bloque zona-vista"><p class="ojo">La zona que ve el público</p>${C.mapaZona({ radio, local: zonaEnCurso.zona, etiqueta: `Zona de ${radio} metros con su local adentro` })}
+      <p class="chico medio">El círculo es de ${radio} m. El pin de color es su local: solo usted lo ve, y queda dentro pero no en el centro. El punto exacto lo ve quien usted invite a una entrevista.</p>
+      <div><a class="btn btn-3 btn-chico" target="_blank" rel="noopener" href="${C.enlaceZona({ punto, zona: zonaEnCurso.zona, tipoLocal: tipo.clave })}">${ic('pin')}Ver la zona en Google Maps</a></div></div>`;
+  }
+  C.V['mi-negocio'] = () => {
+    const n = C.neg(D.negocioSesion);
+    const rubros = [...new Set(D.negocios.map((x) => x.rubro))];
+    return {
+      titulo: 'Mi negocio', corto: 'Mi negocio',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mi negocio</h1><p class="enc__bajada">Lo que ven las personas antes de postular.</p></div><div class="enc__acciones"><a class="btn btn-3" href="#negocio-${n.id}">${ic('ojo')}Ver mi página pública</a></div></div>
+        <div class="dos-col">
+          <form id="form-neg" class="bloque" data-enviar="mi-negocio">
+            <section class="tarjeta bloque"><div class="bloque__enc"><h2>Verificación</h2>${n.ruc ? C.estado('ok', 'escudo', 'RUC verificado con SUNAT') : C.estado('aviso', 'escudo', 'Falta verificar el RUC')}</div><p class="chico medio">Desde ${esc(n.desde)}. Las personas ven la marca de verificado en cada aviso.</p></section>
+            <section class="tarjeta bloque"><h2>Datos</h2><div class="rejilla-2">
+              <div class="campo"><label for="mn-nombre">Nombre del negocio</label><input class="entrada" id="mn-nombre" name="nombre" value="${esc(n.nombre)}"></div>
+              <div class="campo"><label for="mn-rubro">Rubro</label><select class="entrada" id="mn-rubro" name="rubro">${rubros.map((r) => `<option${r === n.rubro ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
+              <div class="campo"><label for="mn-gente">¿Cuántas personas trabajan aquí?</label><input class="entrada" id="mn-gente" name="gente" type="number" min="1" value="${n.gente}"></div>
+            </div></section>
+            <section class="tarjeta bloque" id="sus-sedes"><div class="bloque__enc"><h2>Sus sedes</h2><button type="button" class="btn btn-3 btn-chico" data-accion="sede-nueva">${ic('mas')}Sumar una sede</button></div>
+              <p class="chico medio">Cada aviso dice en qué sede se trabaja. Quien mira los avisos ve el distrito y una zona del mapa. La dirección exacta y la referencia las ve solo quien usted invite a una entrevista.</p>
+              <div class="lista-sedes">${C.sedes(n.id).map(filaSede).join('')}</div></section>
+            <section class="tarjeta bloque"><h2>Quiénes son</h2><div class="campo"><label class="oculto" for="mn-hist">Quiénes son</label><textarea class="entrada" id="mn-hist" name="historia" rows="3">${esc(n.historia)}</textarea><p class="ayuda">Dos o tres frases: desde cuándo trabajan y qué hacen.</p></div></section>
+            <section class="tarjeta bloque"><h2>Un día de trabajo</h2><div class="campo"><label class="oculto" for="mn-dia">Un día de trabajo</label><textarea class="entrada" id="mn-dia" name="dia" rows="3">${esc(n.dia)}</textarea><p class="ayuda">A qué hora se empieza y qué se hace primero. Ayuda a que postule quien puede.</p></div></section>
+            <section class="tarjeta bloque"><h2>Lo que ofrece además del sueldo</h2><div class="fichas">${[...new Set([...n.extra, ...D.ofrece])].map((x) => `<button type="button" class="ficha-t" data-accion="ficha" data-grupo="extra" data-v="${esc(x)}" aria-pressed="${n.extra.includes(x)}">${esc(x)}</button>`).join('')}</div></section>
+            <section class="tarjeta bloque"><h2>Fotos del local</h2>${C.fotos(n)}<div><button type="button" class="btn btn-3 btn-chico" data-accion="no-maqueta">${ic('foto')}Agregar una foto</button></div></section>
+          </form>
+          <aside class="pegado">
+            <section class="tarjeta bloque"><h3>Sus sellos</h3><ul class="sellos">${Object.entries(D.sellos).map(([k, s]) => `<li>${ic(s.icono, 'ic-16')}<span><b>${s.nombre}.</b> ${n.sellos[k] ? '<span class="estado ok" style="display:inline">Lo tiene.</span>' : `<span class="medio">${COMO[k]}</span>`}</span></li>`).join('')}</ul><p class="chico suave">Los sellos salen de lo que confirman las personas. No se compran.</p></section>
+            <button class="btn btn-1 btn-ancho" type="submit" form="form-neg">Guardar cambios</button>
+            <section class="tarjeta bloque tarjeta-filete"><p class="ojo">Para quien ya es cliente</p><h3>¿Ya usa ${esc(D.productos.erp)}?</h3><p class="chico medio">${esc(D.productos.erp)} es ${esc(D.productos.erpExplicado)}. Si su negocio lo usa, sus datos se llenan solos y suma ${D.conCoddvisorERP.publicacionesExtraPorMes} publicaciones al mes.</p></section>
+          </aside>
+        </div></div>`,
+    };
+  };
+
+  // ---------- Planes y pagos ----------
+  // Cuánto pagaría con cada plan si publica n avisos al mes: el plan y, si no alcanza, sueltas.
+  function calc(n) {
+    return D.planes.map((p) => ({ p, costo: p.precio + Math.max(0, n - p.publicaciones) * D.publicacionSuelta, sueltas: Math.max(0, n - p.publicaciones) })).sort((a, b) => a.costo - b.costo || a.p.precio - b.p.precio);
+  }
+  // Desde cuántos avisos al mes un plan es lo más barato. Sale de los precios: no se escribe a mano.
+  const convieneDesde = (pl) => { for (let n = 1; n <= 200; n++) if (calc(n)[0].p.clave === pl.clave) return n; return null; };
+  const nombreCalc = (o) => o.p.nombre + (o.sueltas ? ` + ${o.sueltas} ${o.sueltas === 1 ? 'suelta' : 'sueltas'}` : '');
+  // Las barras de la calculadora y su conclusión. Un solo dato por barra, así que un solo tono:
+  // la opción que conviene en azul y las demás en gris.
+  function filasCalc(n) {
+    const E = C.E, orden = calc(n), mejor = orden[0], maximo = Math.max(...orden.map((o) => o.costo)) || 1;
+    const gratis = orden.find((o) => !o.p.precio), ref = mejor === gratis ? orden[1] : gratis, ahorro = ref ? ref.costo - mejor.costo : 0;
+    const barras = D.planes.map((pl) => orden.find((o) => o.p === pl)).map((o) => `<div class="calc-fila${o === mejor ? ' mejor' : ''}" role="listitem">
+        <span class="calc-nombre">${esc(o.p.nombre)}${o.sueltas ? `<small>+ ${o.sueltas} ${o.sueltas === 1 ? 'suelta' : 'sueltas'}</small>` : ''}</span>
+        <span class="calc-pista"><span class="calc-barra" style="width:${Math.max(3, Math.round((o.costo / maximo) * 100))}%"></span></span>
+        <span class="cifra calc-monto">${soles(o.costo)}</span></div>`).join('');
+    const accion = mejor.p.clave === E.plan ? C.estado('ok', 'checkCirculo', 'Es su plan de hoy') : `<button class="btn btn-2 btn-chico" data-accion="cambiar-plan" data-plan="${mejor.p.clave}">Elegir ${esc(mejor.p.nombre)}</button>`;
+    return `<div class="calc-barras" role="list">${barras}</div>
+      <div class="calc-consejo"><div><p>Con ${n} ${n === 1 ? 'aviso' : 'avisos'} al mes le conviene <b>${esc(nombreCalc(mejor))}</b>: ${soles(mejor.costo)}.</p>${ahorro > 0 ? `<p class="chico">Ahorra ${soles(ahorro)} al mes frente a ${esc(nombreCalc(ref))}.</p>` : ''}</div>${accion}</div>`;
+  }
+  // Las tarjetas de los planes. Se resalta la que conviene con los avisos de la calculadora,
+  // no una fija: «el más elegido» pediría una cifra que hoy no tenemos.
+  function tarjetasPlanes(n) {
+    const E = C.E, mejor = calc(n)[0].p.clave;
+    return D.planes.map((x) => {
+      const conviene = x.clave === mejor, actual = x.clave === E.plan, desde = x.precio ? convieneDesde(x) : null;
+      const boton = actual ? C.estado('ok', 'checkCirculo', 'Su plan actual')
+        : `<button class="btn ${conviene ? 'btn-1' : x.precio ? 'btn-2' : 'btn-3'} btn-ancho" data-accion="cambiar-plan" data-plan="${x.clave}">${x.precio ? 'Elegir este plan' : 'Volver al gratis'}</button>`;
+      return `<section class="tarjeta plan${conviene ? ' conviene' : ''}"${conviene ? ' data-tema="oscuro"' : ''} data-plan="${x.clave}">
+        ${conviene ? `<span class="etiqueta marca plan__sello">${ic('estrella')}Le conviene con ${n} ${n === 1 ? 'aviso' : 'avisos'} al mes</span>` : ''}
+        <h3>${esc(x.nombre)}</h3>
+        <div class="precio"><b class="cifra">${x.precio ? soles(x.precio) : soles(0)}</b><span class="medio">${x.precio ? `por ${D.diasDelPlan} días` : 'siempre'}</span></div>
+        <p class="chico">${x.precio ? `${soles(x.precio / x.publicaciones)} por publicación. Le conviene si publica ${desde} o más al mes.` : `${x.publicaciones} publicaciones cada mes, sin pagar nada. Vuelven el día 1.`}</p>
+        <p class="chico medio">${esc(x.para)}</p>
+        <ul>${x.incluye.map((i) => `<li>${ic('check', 'ic-16')}<span>${esc(i)}</span></li>`).join('')}</ul>
+        <div class="plan__pie">${boton}</div>
+      </section>`;
+    }).join('');
+  }
+  C.V.planes = () => {
+    const E = C.E, p = plan(), n = E.calc, quedan = p.publicaciones - E.usadas;
+    const pagado = p.precio > 0;
+    return {
+      titulo: 'Planes y pagos', corto: 'Planes',
+      html: `<div class="pagina">
+        <div class="enc"><div><p class="ojo">Planes de Talento</p><h1>Pague solo por lo que publica</h1><p class="enc__bajada">Todos incluyen conocer y hablar con todos los que postulan. Ningún plan se cobra solo: usted decide cuándo renovar.</p></div></div>
+        <div class="planes-arriba">
+          <section class="estado-plan" data-tema="oscuro"><p class="ojo">Su plan hoy</p><h2>${esc(p.nombre)}</h2>
+            <p class="medio">${pagado ? `Vigente hasta el ${C.fecha(D.diasDelPlan)}. Si no lo renueva, vuelve al gratis, sin cobros.` : 'Sus publicaciones vuelven el 1 de enero.'}</p>
+            <ul class="estado-plan__datos"><li>${ic('usuarios', 'ic-16')}Conocer y hablar con quienes postulan: gratis</li><li>${ic('calendario', 'ic-16')}${pagado ? 'Usted decide si renueva' : 'Vuelven solas cada mes'}</li><li>${ic('moneda', 'ic-16')}Una más, si la necesita: ${soles(D.publicacionSuelta)}</li></ul>
+            <div class="estado-plan__cupo"><span class="cifra">${E.usadas}<small> de ${p.publicaciones}</small></span><span>publicaciones usadas</span></div>
+            ${C.barraMeta(E.usadas, p.publicaciones, 'Publicaciones usadas')}
+            <div><a class="btn btn-2" href="#publicar">${quedan > 0 ? 'Publicar un aviso' : `Publicar uno más por ${soles(D.publicacionSuelta)}`}</a></div>
+          </section>
+          <section class="tarjeta calc-t"><p class="ojo">Calculadora</p>
+            <div class="calc-cabeza"><h2>¿Cuántos avisos publica al mes?</h2><div class="calc-numero"><output class="cifra" id="calc-n" for="calc-rango">${n}</output><span>avisos</span></div></div>
+            <input class="rango" id="calc-rango" type="range" min="1" max="40" value="${n}" data-entrada="calc" aria-label="Avisos al mes">
+            <div class="calc-marcas" aria-hidden="true"><span>1</span><span>10</span><span>20</span><span>30</span><span>40</span></div>
+            <div id="calc-opciones">${filasCalc(n)}</div>
+            <p class="chico medio">Si se le acaban las publicaciones de su plan, cada una más cuesta ${soles(D.publicacionSuelta)}.</p>
+          </section>
+        </div>
+        <div class="planes" id="planes-lista">${tarjetasPlanes(n)}</div>
+        <div class="planes-dos">
+          <section class="tarjeta bloque"><p class="ojo">Sin cambiar de plan</p><h3>¿Solo necesita uno más?</h3><div class="precio"><b class="cifra">${soles(D.publicacionSuelta)}</b><span class="medio">por publicación</span></div><p class="chico medio">Cuando se le acaban las de su plan, publica o renueva un aviso más. Dura 30 días.</p></section>
+          <section class="tarjeta bloque tarjeta-filete"><p class="ojo">Para quien ya es cliente</p><h3>¿Ya usa ${esc(D.productos.erp)}?</h3><div class="precio"><b class="cifra">+${D.conCoddvisorERP.publicacionesExtraPorMes}</b><span class="medio">publicaciones al mes</span></div><p class="chico medio">${esc(D.productos.erp)} es ${esc(D.productos.erpExplicado)}. Si su negocio lo usa, suma ${D.conCoddvisorERP.publicacionesExtraPorMes} publicaciones al mes a su plan, sin pagar aparte.</p></section>
+        </div>
+        <div class="planes-dos">
+          <section class="bloque"><h2>Mis pagos</h2><div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
+            <thead><tr><th>Fecha</th><th>Qué pagó</th><th class="ocultar-cel">Medio</th><th class="der">Monto</th><th>Comprobante</th></tr></thead>
+            <tbody>${E.pagos.map((x) => `<tr><td class="nw">${esc(x.fecha)}</td><td>${esc(x.que)}</td><td class="ocultar-cel">${esc(x.medio)}</td><td class="der num">${soles(x.monto)}</td><td><button class="enlace chico" data-accion="no-maqueta">${esc(x.comprobante)}</button></td></tr>`).join('')}</tbody>
+          </table></div></div></section>
+          <section class="tarjeta bloque"><h2>Cómo se cobra</h2><ul class="tareas">${[`Un plan pagado dura ${D.diasDelPlan} días desde el día en que paga.`, 'Si sube de plan, paga solo la diferencia por los días que le quedan.', 'Si baja de plan o vuelve al gratis, el cambio empieza cuando termina el suyo.', 'Nada se cobra solo: le avisamos antes de que venza y usted decide si renueva.', 'Los precios incluyen IGV y cada pago lleva su comprobante: boleta, o factura si tiene RUC.'].map((x) => `<li>${ic('check', 'ic-16')}<span>${x}</span></li>`).join('')}</ul>
+            <p class="chico medio">¿Un problema con un pago? Escríbanos o use el <a class="enlace" href="${D.enlaces.libro}" target="_blank" rel="noopener">libro de reclamaciones</a>.</p></section>
+        </div>
+      </div>`,
+    };
+  };
+
+  // ---------- Equipo ----------
+  C.V.equipo = () => {
+    const E = C.E, p = plan(), n = C.neg(D.negocioSesion);
+    return {
+      titulo: 'Equipo', corto: 'Equipo',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Equipo</h1><p class="enc__bajada">Quién más puede ver a quienes postulan y publicar avisos de ${esc(n.corto)}. Su plan ${p.nombre} permite ${p.personas === 1 ? '1 persona' : `hasta ${p.personas} personas`}.</p></div>
+          <div class="enc__acciones"><button class="btn btn-2" data-accion="invitar-equipo">${ic('mas')}Invitar a alguien</button></div></div>
+        <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
+          <thead><tr><th>Persona</th><th>Qué puede hacer</th><th class="ocultar-cel">Última vez</th></tr></thead>
+          <tbody>${E.equipo.map((x) => `<tr><td><div class="persona-f"><span class="avatar">${x.inicial}</span><div class="doble"><b>${esc(x.nombre)}</b><span class="chico suave">${esc(x.correo)}</span></div></div></td><td><div class="doble"><span>${esc(x.papel)}</span><span class="chico suave">${esc(x.revisa)}</span></div></td><td class="ocultar-cel">${esc(x.ultima)}</td></tr>`).join('')}</tbody>
+        </table></div></div>
+      </div>`,
+    };
+  };
+
+  // ---------- El cartel para la puerta ----------
+  function dibujarQR(caja, texto) {
+    try {
+      if (!window.qrcode) throw new Error('sin librería');
+      const qr = window.qrcode(0, 'M');
+      qr.addData(texto); qr.make();
+      caja.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    } catch {
+      caja.innerHTML = '<div class="qr-falta">El código aparece al abrir la maqueta con internet.</div>';
+    }
+  }
+  C.A.cartel = (el) => {
+    const a = C.aviso(el.dataset.id) || C.aviso('a1'), n = C.neg(a.negocio), url = `talento.coddvisor.com/${a.id}`;
+    C.abrirDialogo({
+      titulo: 'El cartel para su puerta', clase: 'dialogo-ancho',
+      cuerpo: `<div class="cartel-dlg">
+        <div class="cartel" id="cartel" data-tam="a5">
+          <p class="cartel__se">Buscamos gente</p>
+          <p class="cartel__puesto">${esc(a.puesto)}</p>
+          <p class="cartel__horario">${esc(a.turno)}. ${esc(a.horario)}.</p>
+          <p class="cartel__pago" id="cartel-pago">${esc(C.pagoPartes(a).monto)}<small>${esc(C.pagoPartes(a).por)}</small></p>
+          <div class="cartel__qr"><div class="qr" id="qr"></div><p><b>Postule desde su celular</b>Abra la cámara y apunte al código. Postular no le cuesta nada.</p></div>
+          <div class="cartel__franja"></div>
+          <div class="cartel__pie"><span>${esc(n.nombre)}</span><span>${url}</span></div>
+        </div>
+        <div class="cartel-op">
+          <p>Péguelo en la puerta o en la vitrina. Quien lo escanea llega directo a este aviso.</p>
+          <div class="campo"><span class="rotulo-campo">Tamaño</span>${C.pildoras('tam', [{ v: 'a5', t: 'Media hoja (A5)' }, { v: 'a4', t: 'Hoja entera (A4)' }], 'a5', { leyenda: 'Tamaño', cambio: 'cartel-tam' })}</div>
+          <label class="casilla"><input type="checkbox" checked data-cambio="cartel-sueldo"><span>Mostrar el sueldo<br><span class="chico suave">Los avisos con sueldo reciben a quien de verdad puede aceptarlo.</span></span></label>
+          <div class="aviso-s info">${ic('grafico')}<span>En Inicio verá cuántas personas llegaron por el cartel.</span></div>
+        </div></div>`,
+      pie: `<button class="btn btn-3" data-accion="compartir" data-id="${a.id}">${ic('copiar')}Copiar el enlace</button><button class="btn btn-1" data-accion="imprimir-cartel">${ic('imprimir')}Imprimir</button>`,
+    });
+    dibujarQR(document.getElementById('qr'), 'https://' + url);
+  };
+
+  // ---------- Acciones ----------
+  Object.assign(C.A, {
+    'ir-pestana': (el) => { C.E.pestanaQ = el.dataset.v; C.E.bandeja = 'lista'; C.ir('postulantes-a1'); },
+    'cita-ok': (el) => { const p = q(el.dataset.id); p.citaOk = true; C.render(); C.toast(`Entrevista confirmada. ${primero(p.nombre)} recibe un recordatorio el día anterior.`); },
+    renovar: (el) => { const a = C.aviso(el.dataset.id), antes = a.vence; a.vence += 30; C.render(); C.toast('Renovado por 30 días más. No gasta una publicación.', { accion: 'Deshacer', fn: () => { a.vence = antes; C.render(); } }); },
+    'menu-aviso': (el) => {
+      const a = C.aviso(el.dataset.id), d = `data-id="${a.id}"`;
+      C.abrirMenu(el, [
+        C.itemMenu({ t: 'Ver a quienes postulan', ic: 'bandeja', ir: 'postulantes-' + a.id }),
+        C.itemMenu({ t: 'Ver como lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
+        C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }),
+        C.itemMenu({ t: 'Copiar el enlace', ic: 'copiar', accion: 'compartir', datos: d }),
+        C.itemMenu({ t: 'Duplicar', ic: 'documento', accion: 'duplicar', datos: d }),
+        ...(a.estado ? [] : [a.vence <= 5 ? C.itemMenu({ t: 'Renovar 30 días', ic: 'reloj', accion: 'renovar', datos: d }) : '', '<hr>', C.itemMenu({ t: 'Cerrar el aviso', ic: 'x', accion: 'cerrar-aviso', datos: d, peligro: true })]),
+      ].join(''));
+    },
+    duplicar: (el) => {
+      const a = C.aviso(el.dataset.id), E = C.E;
+      E.borrador = { ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), requisitos: [...a.requisitos], preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horas: a.horas || 8, jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] };
+      C.ir('publicar'); C.toast('Copiamos el aviso. Revíselo y publíquelo.');
+    },
+    'cerrar-aviso': (el) => {
+      const a = C.aviso(el.dataset.id), esperan = deAviso(a.id).filter((x) => ['nuevo', 'interesa'].includes(x.etapa)).length;
+      C.abrirDialogo({
+        titulo: `¿Cerrar «${a.puesto}»?`,
+        cuerpo: `<div class="campo"><span class="rotulo-campo">¿Por qué lo cierra?</span>${C.pildoras('motivo-c', [{ v: 'contrate', t: 'Ya contraté' }, { v: 'nonecesito', t: 'Ya no necesito' }, { v: 'cambio', t: 'Lo voy a cambiar' }], 'contrate', { leyenda: 'Motivo' })}</div>
+          ${esperan ? `<label class="casilla"><input type="checkbox" checked><span>Avisar a las ${esperan} personas que siguen esperando<br><span class="chico suave">Reciben: «El negocio cerró este aviso. Mire avisos parecidos cerca de usted.»</span></span></label>` : ''}`,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="cerrar-aviso-si" data-id="${a.id}">Cerrar el aviso</button>`,
+      });
+    },
+    'cerrar-aviso-si': (el) => { const a = C.aviso(el.dataset.id); a.estado = 'cerrado'; C.cerrar(); C.render(); C.toast('Aviso cerrado.', { accion: 'Deshacer', fn: () => { delete a.estado; C.render(); } }); },
+    'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.elegidosQ = []; C.render(); },
+    'pestana-lista': (el) => { C.E.pestanaQ = el.dataset.v; C.E.bandeja = 'lista'; C.render(); },
+    'modo-bandeja': (el) => { C.E.bandeja = el.dataset.v; C.render(); },
+    'ver-q': (el) => {
+      C.E.selQ = el.dataset.id;
+      if (C.ancho() < 760) { C.A['ver-q-panel'](el); return; }
+      C.render();
+      // Si estaba leyendo abajo, la ficha nueva se muestra desde su nombre.
+      const f = document.querySelector('.ficha-lado');
+      if (f && f.getBoundingClientRect().top < 100) f.scrollIntoView({ block: 'start', behavior: C.reducido() ? 'auto' : 'smooth' });
+    },
+    'ver-q-panel': (el) => {
+      const p = q(el.dataset.id); C.E.selQ = p.id;
+      C.abrirPanel({ titulo: 'Ficha de quien postula', cuerpo: ficha(p, C.aviso('a1')), clase: 'panel-ficha' });
+    },
+    interesa: (el) => {
+      const p = q(el.dataset.id), antes = p.etapa; p.etapa = 'interesa';
+      refrescar();
+      C.toast(`Le avisamos a ${primero(p.nombre)} que le interesa.`, { accion: 'Deshacer', fn: () => { p.etapa = antes; refrescar(); } });
+    },
+    'no-sigue': (el) => dialogoNoSigue([el.dataset.id]),
+    'no-sigue-si': (el) => {
+      const E = C.E, ids = el.dataset.ids.split(','), c = C.capaArriba();
+      const v = c.querySelector('input[name=motivo]:checked')?.value || 'otra', m = D.motivos.find((x) => x.clave === v);
+      const reserva = c.querySelector('#reserva-tb')?.checked;
+      const antes = ids.map((id) => ({ p: q(id), etapa: q(id).etapa, motivo: q(id).motivo }));
+      ids.forEach((id) => { const p = q(id); p.etapa = 'no'; p.motivo = m.texto; if (reserva) { E.reserva = E.reserva || []; if (!E.reserva.includes(id)) E.reserva.push(id); } });
+      E.elegidosQ = [];
+      C.cerrarTodo(); C.render();
+      C.toast(ids.length === 1 ? `Respuesta enviada a ${primero(q(ids[0]).nombre)}.` : `Respuesta enviada a ${ids.length} personas.`, { accion: 'Deshacer', fn: () => { antes.forEach((x) => { x.p.etapa = x.etapa; x.p.motivo = x.motivo; }); C.render(); } });
+    },
+    reconsiderar: (el) => { const p = q(el.dataset.id); p.etapa = 'nuevo'; delete p.motivo; refrescar(); C.toast(`${primero(p.nombre)} vuelve a Nuevos. No recibe ningún mensaje.`); },
+    invitar: (el) => {
+      const p = q(el.dataset.id), nom = primero(p.nombre);
+      C.abrirDialogo({
+        titulo: `Invitar a ${p.nombre} a una entrevista`,
+        cuerpo: `<div class="rejilla-2"><div class="campo"><label for="iv-dia">Día</label><select class="entrada" id="iv-dia">${opcionesDias(1, 6)}</select></div>
+            <div class="campo"><label for="iv-hora">Hora</label><select class="entrada" id="iv-hora">${['8:00', '9:00', '10:00', '11:00', '15:00', '16:00'].map((h) => `<option${h === '10:00' ? ' selected' : ''}>${h}</option>`).join('')}</select></div></div>
+          ${(() => { const s = C.lugar(C.aviso(p.aviso)), casa = C.tipoLocal(s.tipoLocal).cuidado; return casa
+            ? `<div class="campo"><label for="iv-donde">Dónde</label><input class="entrada" id="iv-donde" placeholder="Un lugar público, por ejemplo: la cafetería del parque"><p class="ayuda">Su sede funciona en una casa: la primera entrevista es en un lugar público o por videollamada.</p></div>`
+            : `<div class="campo"><label for="iv-donde">Dónde</label><input class="entrada" id="iv-donde" value="${esc(`${s.direccion}, ${s.distrito}${s.referencia ? `. ${s.referencia}` : ''}`)}"><p class="ayuda">${esc(s.nombre)}. La dirección exacta solo la ve la persona que invita.</p></div>`; })()}
+          <div class="campo"><label for="iv-msg">Mensaje</label><textarea class="entrada" id="iv-msg" rows="3">${esc(D.plantillas[0].m.replace('{nombre}', nom))}</textarea></div>`,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="invitar-si" data-id="${p.id}">Enviar invitación</button>`,
+      });
+    },
+    'invitar-si': (el) => {
+      const E = C.E, p = q(el.dataset.id), c = C.capaArriba();
+      p.etapa = 'entrevista'; p.cita = `${c.querySelector('#iv-dia').value}, ${c.querySelector('#iv-hora').value}`; p.citaOk = false;
+      (E.chatsQ[p.id] = E.chatsQ[p.id] || []).push({ de: 'yo', t: c.querySelector('#iv-msg').value.trim(), h: 'Ahora' });
+      C.cerrarTodo(); C.render();
+      C.toast(`Invitación enviada. ${primero(p.nombre)} la confirma desde su celular.`);
+    },
+    contratar: (el) => {
+      const p = q(el.dataset.id), a = C.aviso('a1'), ya = C.E.postulantes.filter((x) => x.etapa === 'contratado').length;
+      C.abrirDialogo({
+        titulo: `Contratar a ${p.nombre}`,
+        cuerpo: `<div class="rejilla-2"><div class="campo"><label for="ct-dia">Primer día</label><select class="entrada" id="ct-dia">${opcionesDias(7, 14)}</select></div>
+            <div class="campo"><label for="ct-hora">Hora de entrada</label><input class="entrada" id="ct-hora" value="4:00"></div></div>
+          <div class="campo"><label for="ct-sueldo">Sueldo acordado al mes</label><div class="prefijo"><span>S/</span><input class="entrada" id="ct-sueldo" inputmode="decimal" value="${a.pago.min}"></div><p class="error-campo" id="ct-err" hidden></p></div>
+          <label class="casilla"><input type="checkbox" id="ct-avisar"${ya + 1 >= a.personas ? ' checked' : ''}><span>Avisar a quienes siguen esperando que el puesto se cubrió<br><span class="chico suave">${ya + 1 >= a.personas ? `Con esta persona completa las ${a.personas} que buscaba.` : `Busca ${a.personas} personas: le quedaría ${a.personas - ya - 1}.`}</span></span></label>
+          <div class="aviso-s info">${ic('documento')}<span>El primer día toca su alta en planilla (T-Registro). Coddvisor se lo recuerda esa mañana.</span></div>`,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="contratar-si" data-id="${p.id}">Confirmar contratación</button>`,
+      });
+    },
+    'contratar-si': (el) => {
+      const E = C.E, p = q(el.dataset.id), a = C.aviso('a1'), c = C.capaArriba();
+      const v = parseFloat(c.querySelector('#ct-sueldo').value.replace(',', '')), min = C.minimo(a.pago.por, a.horas, a.noche);
+      const err = c.querySelector('#ct-err');
+      if (!(v >= min)) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}No puede ser menos de ${soles(min)} al mes, el mínimo desde el ${D.minimo.desde}.`; c.querySelector('#ct-sueldo').setAttribute('aria-invalid', 'true'); c.querySelector('#ct-sueldo').focus(); return; }
+      const dia = c.querySelector('#ct-dia').value, hora = c.querySelector('#ct-hora').value;
+      p.etapa = 'contratado'; p.primerDia = `${dia.toLowerCase()}, ${hora}`;
+      E.miGente.unshift({ nombre: p.nombre, inicial: p.inicial, grupo: 'gente', d: `Empieza el ${dia.toLowerCase()} como ${a.puesto.toLowerCase()}.`, acepto: 'Hasta diciembre de 2027' });
+      C.cerrarTodo(); C.render();
+      C.toast(`${primero(p.nombre)} empieza el ${dia.toLowerCase()}. Le recordamos el alta en planilla ese día.`);
+    },
+    'reserva-q': (el) => { const E = C.E, id = el.dataset.id; E.reserva = E.reserva || []; const i = E.reserva.indexOf(id); if (i >= 0) E.reserva.splice(i, 1); else E.reserva.push(id); refrescar(); C.toast(i >= 0 ? 'Lo quitó de su reserva.' : 'Guardado en su reserva. Le pedimos permiso a la persona.'); },
+    'etiqueta-q': (el) => { const E = C.E, l = (E.etiquetas[el.dataset.id] = E.etiquetas[el.dataset.id] || []), t = el.dataset.t, i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else l.push(t); el.setAttribute('aria-pressed', i < 0); C.guardar(); },
+    'plantilla-q': (el) => { const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); if (i) { i.value = el.dataset.m; i.focus(); } },
+    'escribir-q': () => (C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'))?.focus(),
+    'ver-cv': () => C.toast('En la maqueta no se abre el CV.', { icono: 'info' }),
+    'lote-interesa': () => { const E = C.E, ids = [...E.elegidosQ]; ids.forEach((id) => { if (q(id).etapa === 'nuevo') q(id).etapa = 'interesa'; }); E.elegidosQ = []; C.render(); C.toast(`Les avisamos a ${ids.length} personas que le interesan.`); },
+    'lote-no': () => dialogoNoSigue([...C.E.elegidosQ]),
+    'lote-limpiar': () => { C.E.elegidosQ = []; C.render(); },
+    'req-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.requisitos.indexOf(v); if (i >= 0) b.requisitos.splice(i, 1); else b.requisitos.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
+    'req-agregar': () => {
+      const i = document.getElementById('pb-req-nuevo'), v = i.value.trim(); if (!v) { i.focus(); return; }
+      const b = C.E.borrador; if (!b.requisitos.includes(v)) b.requisitos.push(v);
+      document.getElementById('pb-reqs').insertAdjacentHTML('beforeend', `<button type="button" class="ficha-t" data-accion="req-toggle" data-v="${esc(v)}" aria-pressed="true">${esc(v)}</button>`);
+      i.value = ''; i.focus(); actualizarPublicar(); C.guardar();
+    },
+    'frase-cambio': (el) => {
+      const b = C.E.borrador, f = el.dataset.f, c = el.dataset.c, re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      ['puesto', 'turno', 'extra'].forEach((k) => { b[k] = b[k].replace(re, c); const inp = document.getElementById('pb-' + k); if (inp) inp.value = b[k]; });
+      b.requisitos = b.requisitos.map((r) => r.replace(re, c)); b.preguntas = b.preguntas.map((r) => r.replace(re, c));
+      actualizarPublicar(); C.guardar(); C.toast('Cambiado.');
+    },
+    'ben-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.beneficios.indexOf(v); if (i >= 0) b.beneficios.splice(i, 1); else b.beneficios.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
+    'ben-agregar': () => {
+      const inp = document.getElementById('pb-ben-nuevo'), v = inp.value.trim(); if (!v) { inp.focus(); return; }
+      const b = C.E.borrador; if (!b.beneficios.includes(v)) b.beneficios.push(v);
+      C.guardar(); C.render(); document.getElementById('pb-ben-nuevo')?.focus();
+    },
+    'sede-nueva': () => panelSede(null),
+    'ir-mis-avisos': () => { C.cerrarTodo(); C.ir('mis-avisos'); },
+    'sede-editar': (el) => panelSede(C.sede(el.dataset.id)),
+    'sede-quitar': (el) => {
+      const s = C.sede(el.dataset.id), k = abiertosEn(s);
+      if (k) {
+        C.abrirDialogo({ titulo: 'Esta sede tiene avisos abiertos', cuerpo: `<p>${k === 1 ? 'Tiene 1 aviso abierto' : `Tiene ${k} avisos abiertos`} en ${esc(s.nombre)}. Ciérrelo o publíquelo en otra sede antes de quitarla: así nadie postula a un lugar que ya no existe.</p>`, pie: '<button class="btn btn-3" data-accion="ir-mis-avisos">Ver mis avisos</button><button class="btn btn-2" data-accion="cerrar">Entendido</button>' });
+        return;
+      }
+      s.estado = 'eliminado'; C.cerrarTodo(); C.guardar(); C.render();
+      C.toast(`Quitamos ${s.nombre}.`, { accion: 'Deshacer', fn: () => { delete s.estado; C.guardar(); C.render(); } });
+    },
+    'borrador-guardar': () => { C.guardar(); C.toast('Borrador guardado. Lo encuentra aquí mismo cuando vuelva.'); },
+    'publicar-suelta': () => crearAviso(true),
+    'llamar-gente': () => {
+      const E = C.E, abiertos = misAvisos().filter((a) => !a.estado), gente = E.miGente.map((g, i) => ({ g, i })).filter((x) => x.g.grupo !== 'volver');
+      C.abrirDialogo({
+        titulo: 'Llamar a mi gente',
+        cuerpo: `<div class="campo"><label for="lg-aviso">¿Para qué aviso?</label><select class="entrada" id="lg-aviso">${abiertos.map((a) => `<option value="${a.id}">${esc(a.puesto)}, ${esc(a.turno.toLowerCase())}</option>`).join('')}</select></div>
+          <div class="campo"><span class="rotulo-campo">A quién</span>${gente.map((x) => `<label class="casilla"><input type="checkbox" checked data-i="${x.i}"><span>${esc(x.g.nombre)} <span class="chico suave">${x.g.grupo === 'reserva' ? 'en reserva' : 'trabajó con usted'}</span></span></label>`).join('')}</div>
+          <div class="tarjeta lee"><span class="rotulo">Lo que reciben</span><p>«Hola. En ${esc(C.neg(D.negocioSesion).nombre)} buscamos gente y pensamos en usted. Si le interesa, postule con un toque en el enlace.»</p></div>`,
+        pie: '<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="llamar-si">Enviar mensaje</button>',
+      });
+    },
+    'llamar-si': () => { const n = C.capaArriba().querySelectorAll('input[type=checkbox]:checked').length; C.cerrar(); C.toast(n ? `Mensaje enviado a ${n} ${n === 1 ? 'persona' : 'personas'}.` : 'No eligió a nadie. No se envió nada.', { icono: n ? 'checkCirculo' : 'info' }); },
+    'escribir-gente': (el) => { const g = C.E.miGente[+el.dataset.i]; C.toast(`En la maqueta no se abre el chat con ${primero(g.nombre)}.`, { icono: 'info' }); },
+    'valorar-persona': (el) => {
+      const i = +el.dataset.i, g = C.E.miGente[i];
+      C.abrirDialogo({
+        titulo: `Valorar a ${g.nombre}`,
+        cuerpo: `<p class="medio">Confirme lo que hacía bien. Aparece en su perfil con el nombre de su negocio y le ayuda a conseguir su próximo trabajo.</p>
+          <div class="fichas">${D.confirmables.map((x) => `<button type="button" class="ficha-t" data-accion="ficha" aria-pressed="false">${esc(x)}</button>`).join('')}</div>
+          <div class="campo"><span class="rotulo-campo">¿Volvería a llamarle? <span class="suave">Solo lo ve usted.</span></span>${C.pildoras('volveria', [{ v: 'si', t: 'Sí' }, { v: 'no', t: 'No' }, { v: 'ns', t: 'No sé' }], 'si', { leyenda: '¿Volvería a llamarle?' })}</div>
+          <p class="chico suave">Se publica cuando las dos partes valoren, o en 14 días.</p>`,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="valorar-persona-si" data-i="${i}">Guardar valoración</button>`,
+      });
+    },
+    'valorar-persona-si': (el) => { const g = C.E.miGente[+el.dataset.i]; g.grupo = 'gente'; g.d = 'Trabajó con usted. Usted ya lo valoró.'; g.acepto = 'Hasta junio de 2027'; C.cerrar(); C.render(); C.toast('Valoración guardada. Gracias.'); },
+    'cambiar-plan': (el) => {
+      const x = D.planes.find((p) => p.clave === el.dataset.plan);
+      C.abrirDialogo({
+        titulo: `Cambiar a ${x.nombre}`,
+        cuerpo: `<p>${x.precio ? `${soles(x.precio)} al mes. Paga con Yape, tarjeta o depósito, y recibe su boleta por correo.` : 'Vuelve al plan sin costo desde el próximo mes. Sus avisos abiertos siguen igual.'}</p>
+          <ul class="sellos"><li>${ic('check', 'ic-16')}${x.publicaciones} avisos al mes</li><li>${ic('check', 'ic-16')}${x.personas === 1 ? '1 persona' : `Hasta ${x.personas} personas`} en su equipo</li></ul>
+          <div class="aviso-s info">${ic('info')}<span>En la maqueta no se cobra nada.</span></div>`,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="cambiar-plan-si" data-plan="${x.clave}">${x.precio ? `Pagar ${soles(x.precio)}` : 'Cambiar de plan'}</button>`,
+      });
+    },
+    'cambiar-plan-si': (el) => {
+      const E = C.E, x = D.planes.find((p) => p.clave === el.dataset.plan);
+      E.plan = x.clave;
+      if (x.precio) E.pagos.unshift({ fecha: '7 de diciembre', que: `Plan ${x.nombre}, diciembre`, medio: 'Yape', monto: x.precio, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
+      C.cerrar(); C.render(); C.toast(`Listo. Su plan ahora es ${x.nombre}.`);
+    },
+    'invitar-equipo': () => {
+      const E = C.E, p = plan();
+      if (E.equipo.length >= p.personas) {
+        C.abrirDialogo({
+          titulo: `Su plan permite ${p.personas === 1 ? '1 persona' : `${p.personas} personas`}`,
+          cuerpo: `<p>Para que alguien más revise postulantes, cambie a ${D.planes.find((x) => x.personas > p.personas).nombre}: hasta ${D.planes.find((x) => x.personas > p.personas).personas} personas.</p>`,
+          pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><a class="btn btn-1" href="#planes">Ver planes</a>',
+        });
+        return;
+      }
+      C.abrirPanel({
+        titulo: 'Invitar a alguien',
+        cuerpo: `<form id="form-eq" class="bloque" data-enviar="equipo">
+          <div class="campo"><label for="eq-nombre">Nombre</label><input class="entrada" id="eq-nombre" name="nombre" autocomplete="off"></div>
+          <div class="campo"><label for="eq-correo">Correo o celular</label><input class="entrada" id="eq-correo" name="correo" autocomplete="off"></div>
+          <fieldset class="opciones"><legend class="rotulo-campo">Qué puede hacer</legend><label class="casilla"><input type="radio" name="papel" value="Revisa postulantes" checked><span>Revisar postulantes</span></label><label class="casilla"><input type="radio" name="papel" value="Publica y revisa"><span>Publicar avisos y revisar postulantes</span></label></fieldset>
+        </form>`,
+        pie: '<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" type="submit" form="form-eq">Enviar invitación</button>',
+      });
+    },
+    'imprimir-cartel': () => { C.E.hecho.cartel = true; C.cerrar(); C.render(); C.toast('En la maqueta no se imprime. En el sistema se abre la ventana para imprimir.', { icono: 'info' }); },
+  });
+  // Tras un cambio en la ficha: si está en un panel, se vuelve a pintar el panel; la pantalla de atrás, siempre.
+  function refrescar() {
+    const top = C.capaArriba();
+    if (top && top.classList.contains('panel-ficha')) {
+      const p = q(C.E.selQ);
+      top.querySelector('.panel__cuerpo').innerHTML = ficha(p, C.aviso('a1'));
+      C.marcas(top);
+    }
+    C.render();
+  }
+  Object.assign(C.CAMBIOS, {
+    'filtro-av': (el, e) => { C.E.filtroAv = e.target.value; C.render(); },
+    'filtro-gente': (el, e) => { C.E.filtroGente = e.target.value; C.render(); },
+    'elegir-q': (el) => { const E = C.E, id = el.dataset.id, i = E.elegidosQ.indexOf(id); if (el.checked && i < 0) E.elegidosQ.push(id); if (!el.checked && i >= 0) E.elegidosQ.splice(i, 1); C.render(); },
+    'elegir-todos': (el) => { const E = C.E, a = C.aviso(C.leer().param) || C.aviso('a1'), qs = deAviso(a.id); E.elegidosQ = el.checked ? (E.pestanaQ === 'todos' ? qs : qs.filter((x) => x.etapa === E.pestanaQ)).map((x) => x.id) : []; C.render(); },
+    'orden-q': (el) => { C.E.ordenQ = el.value; C.render(); },
+    'motivo-q': () => actualizarLee(),
+    'borr-radio': (el, e) => { C.E.borrador[e.target.name] = e.target.value; actualizarPublicar(); C.guardar(); },
+    'borr-select': (el) => { C.E.borrador[el.dataset.k] = el.value; actualizarPublicar(); C.guardar(); },
+    'borr-check': (el) => { C.E.borrador[el.dataset.k] = el.checked; actualizarPublicar(); C.guardar(); },
+    'borr-sede': (el) => { C.E.borrador.sede = el.value; document.getElementById('pub-sede').innerHTML = detalleSede(C.sede(el.value)); actualizarPublicar(); C.guardar(); },
+    'sede-mapa': () => actualizarSede(),
+    'cartel-sueldo': (el) => { document.getElementById('cartel-pago').hidden = !el.checked; },
+    'cartel-tam': (el, e) => { document.getElementById('cartel').dataset.tam = e.target.value; },
+  });
+  Object.assign(C.ENTRADAS, {
+    borr: (el) => { C.E.borrador[el.dataset.k] = el.value; el.removeAttribute('aria-invalid'); actualizarPublicar(); C.guardar(); },
+    'sede-mapa': () => actualizarSede(),
+    'borr-pregunta': (el) => { C.E.borrador.preguntas[+el.dataset.i] = el.value; actualizarPublicar(); C.guardar(); },
+    'nota-q': (el) => { C.E.notas[el.dataset.id] = el.value; C.guardar(); },
+    calc: (el) => {
+      const n = +el.value; C.E.calc = n;
+      document.getElementById('calc-n').textContent = n;
+      document.getElementById('calc-opciones').innerHTML = filasCalc(n);
+      document.getElementById('planes-lista').innerHTML = tarjetasPlanes(n);
+      C.guardar();
+    },
+  });
+  Object.assign(C.ENVIOS, {
+    // Guardar una sede. Una sede nueva, o una que cambia de distrito o se mueve lejos, la revisa
+    // una persona; mientras tanto los avisos siguen con la sede como estaba.
+    sede: (f) => {
+      const E = C.E, el = f.elements, txt = el.ubicacion.value.trim(), punto = C.leerPunto(txt);
+      const datos = { nombre: el.nombre.value.trim(), tipoLocal: el.tipoLocal.value, direccion: el.direccion.value.trim(), distrito: el.distrito.value, referencia: el.referencia.value.trim() };
+      const malo = !datos.nombre ? el.nombre : !datos.direccion ? el.direccion : txt && f.dataset.punto !== 'ok' ? el.ubicacion : null;
+      if (malo) { malo.setAttribute('aria-invalid', 'true'); malo.focus(); return; }
+      const radio = C.tipoLocal(datos.tipoLocal).radio, zona = punto ? C.sortearZona(punto, radio, zonaEnCurso) : null;
+      const id = el.id.value, s = id && C.sede(id), simular = (x) => ({ accion: 'Simular la aprobación', icono: 'reloj', fn: () => { x(); C.guardar(); C.render(); C.toast('Sede aprobada. Ya puede elegirla al publicar.'); } });
+      if (!s) {
+        const nueva = { id: 's' + (E.sedes.length + 1) + Date.now().toString(36).slice(-3), negocio: D.negocioSesion, ...datos, punto, zona, revision: true };
+        E.sedes.push(nueva); C.cerrar(); C.guardar(); C.render();
+        C.toast(`Sumamos ${datos.nombre}. La revisamos antes de que salga en un aviso.`, simular(() => { delete nueva.revision; }));
+        return;
+      }
+      const revisar = !s.revision && abiertosEn(s) > 0 && (datos.distrito !== s.distrito || (punto && s.punto && C.metros(punto, s.punto) > D.ubicacion.metrosQueSeRevisan));
+      if (revisar) {
+        s.pendiente = { ...datos, punto, zona }; C.cerrar(); C.guardar(); C.render();
+        C.toast('Guardamos el cambio. Mientras lo revisamos, sus avisos siguen con la dirección anterior.', simular(() => { Object.assign(s, s.pendiente); delete s.pendiente; }));
+        return;
+      }
+      Object.assign(s, datos, { punto, zona }); C.cerrar(); C.guardar(); C.render(); C.toast('Sede guardada.');
+    },
+    'msg-q': (f) => {
+      const E = C.E, t = f.t.value.trim(), err = f.parentElement.querySelector('#err-q');
+      if (!t) return;
+      if (PEDIDOS(t).length) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}Talento no deja pedir pagos a quien postula. Quite «${esc(PEDIDOS(t)[0])}» del mensaje.`; f.t.setAttribute('aria-invalid', 'true'); f.t.focus(); return; }
+      (E.chatsQ[f.dataset.id] = E.chatsQ[f.dataset.id] || []).push({ de: 'yo', t, h: 'Ahora' });
+      refrescar();
+      const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); i?.focus();
+    },
+    publicar: (f) => {
+      const E = C.E, b = E.borrador, errores = [];
+      const marcar = (id) => { const i = document.getElementById(id); i?.setAttribute('aria-invalid', 'true'); errores.push(i); };
+      if (!b.puesto.trim()) marcar('pb-puesto');
+      if (!b.min || parseFloat(b.min) < C.minimo(b.por, +b.horas, b.noche)) marcar('pb-min');
+      if (!b.horario.trim()) marcar('pb-horario');
+      if (PEDIDOS(`${b.puesto} ${b.turno} ${b.extra} ${b.requisitos.join(' ')} ${b.preguntas.join(' ')}`).length) marcar('pb-extra');
+      if (errores.length) { errores[0]?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return; }
+      const p = plan();
+      if (E.usadas >= p.publicaciones) {
+        C.abrirDialogo({
+          titulo: `Ya usó sus ${p.publicaciones} publicaciones de diciembre`,
+          cuerpo: `<p>Puede pagar solo esta publicación (${soles(D.publicacionSuelta)}, dura 30 días) o cambiar de plan si publica seguido.</p><div class="aviso-s info">${ic('info')}<span>En la maqueta no se cobra nada.</span></div>`,
+          pie: `<a class="btn btn-3" href="#planes">Ver planes</a><button class="btn btn-1" data-accion="publicar-suelta">Pagar ${soles(D.publicacionSuelta)} y publicar</button>`,
+        });
+        return;
+      }
+      crearAviso(false);
+    },
+    'mi-negocio': (f) => {
+      const E = C.E, fd = new FormData(f);
+      E.miNeg = { nombre: fd.get('nombre').trim(), rubro: fd.get('rubro'), gente: +fd.get('gente'), historia: fd.get('historia').trim(), dia: fd.get('dia').trim(), extra: [...f.querySelectorAll('[data-grupo="extra"][aria-pressed="true"]')].map((b) => b.dataset.v) };
+      C.render(); C.toast('Cambios guardados. Ya se ven en su página pública.');
+    },
+    equipo: (f) => {
+      const fd = new FormData(f), nombre = fd.get('nombre').trim(), correo = fd.get('correo').trim();
+      if (!nombre || !correo) { (f.querySelector(nombre ? '#eq-correo' : '#eq-nombre')).setAttribute('aria-invalid', 'true'); (f.querySelector(nombre ? '#eq-correo' : '#eq-nombre')).focus(); return; }
+      C.E.equipo.push({ nombre, inicial: C.iniciales(nombre), correo, papel: fd.get('papel'), revisa: 'Invitación enviada', ultima: 'Aún no entra' });
+      C.cerrar(); C.render(); C.toast(`Invitación enviada a ${nombre}.`);
+    },
+  });
+
+  // ---------- Notas de cada pantalla ----------
+  Object.assign(C.NOTAS, {
+    panel: {
+      mejora: ['Lo urgente arriba, en «Por resolver», con un botón por fila.', 'Las cifras en una franja con divisiones: se leen de un vistazo.'],
+      nuevo: ['Arriba del saludo, la frase de producción para los negocios: «Encuentre talento cerca de su negocio».', 'Cuatro acciones rápidas; la principal, publicar, en ámbar.', '«De dónde llega su gente»: cuántas personas vieron, postularon y llegaron por el cartel de la puerta.'],
+      decidir: ['¿Qué cifra mira primero la dueña: postulantes nuevos o tiempo de respuesta?'],
+    },
+    'mis-avisos': {
+      mejora: ['Tabla con filas de 56 px: aviso, postulantes, vistas, vencimiento y estado.', 'Un menú por fila con todo lo que se hace con un aviso.'],
+      nuevo: ['Imprimir el cartel, copiar el enlace y duplicar.', 'Renovar y cerrar con «Deshacer».', 'El uso del plan arriba, como barra.'],
+      decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.'],
+    },
+    postulantes: {
+      mejora: ['Bandeja de lista y ficha lado a lado: se decide sin abrir y cerrar pantallas.', 'Tres decisiones por persona: No sigue, Le interesa e Invitar a entrevista.'],
+      nuevo: ['Vista en columnas por etapa.', 'Elegir varias personas y responder a todas.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
+      decidir: ['¿Las notas privadas las ve todo el equipo o solo quien las escribe?'],
+    },
+    publicar: {
+      mejora: ['Una sola pantalla en tres pasos, con el aviso armándose a la derecha mientras escribe.', 'El resumen, las tareas y los beneficios se escriben aquí y salen igual en el aviso.'],
+      nuevo: ['Elegir en qué sede se trabajará, con su mapa y sus datos a la vista. Una sede nueva espera su revisión.', 'El sueldo de referencia de la zona.', 'El mínimo legal se calcula solo: por mes, por día, por hora, por horas al día y de noche.', 'La revisión de frases que excluyen, con su cambio sugerido.', 'Freno a cualquier pedido de pago a quien postula.', 'Si se acabaron las publicaciones, ofrece pagar solo esa o cambiar de plan.'],
+      decidir: ['Las frases que se frenan: las confirma un abogado antes de salir.'],
+    },
+    'mi-gente': {
+      nuevo: ['Pantalla nueva: quienes ya trabajaron con usted y su reserva, con su permiso y hasta cuándo.', '«Llamar a mi gente»: un mensaje a todos antes de publicar.', 'Valorar confirma lo que la persona hacía bien; lo negativo no se publica.'],
+      decidir: ['¿Cuánto dura el permiso de estar en la reserva? Hoy, seis meses.'],
+    },
+    'mi-negocio': {
+      mejora: ['Formulario a la izquierda; a la derecha, los sellos y cómo se gana cada uno.', '«Su local» de hoy pasa a «Sus sedes»: el mismo formulario y el mismo mapa, una vez por sede.'],
+      nuevo: ['Varias sedes en cualquier plan. Cada aviso dice en cuál se trabaja.', 'La zona que ve el público: un círculo que no se centra en el local. Se mueve solo si el punto cambia más de 150 m.', 'Una sede nueva, o una que cambia de distrito con avisos abiertos, pasa por revisión.', 'Quitar una sede, con «Deshacer». No se puede mientras tenga avisos abiertos.', 'La tarjeta de Coddvisor ERP, como hoy.'],
+      decidir: ['¿Las fotos pasan por revisión antes de publicarse?', '¿Quién revisa una sede nueva y en cuánto tiempo?', 'Las sedes de Talento y las del sistema de gestión deberían ser la misma lista. ¿Cuándo se unen?'],
+    },
+    planes: {
+      mejora: ['Los planes, los precios y la calculadora de hoy, con la estética del sitio.', 'Su plan y su uso del mes arriba, con barra.'],
+      nuevo: ['La tarjeta oscura sigue a la calculadora: marca el plan que le conviene con sus avisos, no «el más elegido».', '«¿Solo necesita uno más?» y la tarjeta de Coddvisor ERP, lado a lado.', 'Mis pagos con su comprobante, y el libro de reclamaciones junto a «Cómo se cobra».'],
+      decidir: ['¿El cambio de plan vale desde hoy o desde el próximo mes?'],
+    },
+    equipo: {
+      mejora: ['Tabla con qué puede hacer cada persona y su última vez.'],
+      nuevo: ['El límite del plan se explica antes de invitar.'],
+      decidir: ['¿Hace falta un papel que solo vea postulantes, sin publicar?'],
+    },
+  });
+})();

@@ -1,17 +1,55 @@
-# Medidas de la versión ganadora, como propuesta de tokens
+# Medidas de la versión ganadora, y cómo se llaman en los tokens
 
-Los valores concretos que usó la versión que ganó la prueba del 2-dic-2026. Son
-una **propuesta**: entran a `paquetes/tokens` (formato DTCG, tres niveles) y a
-`ui-recetas` por la skill `sistema-de-diseno`, nunca pegados como CSS.
+Los valores concretos que usó la versión que ganó la prueba del 2-dic-2026. El
+7-dic-2026 entraron a `paquetes/tokens` (formato DTCG, tres niveles), con los
+radios 8, 12 y 20, la escala de espacios hasta 128, la escala de letras de esta
+página y un borde nuevo para los controles, por decisión de la fundadora. Lo que
+vale son los tokens: esta página guarda de dónde salió cada valor y por qué. La
+forma de cada pieza va a `ui-recetas` por la skill `sistema-de-diseno`, nunca
+pegada como CSS.
 
 Las notas de investigación que se citan aquí están en
 `arquitectura/research_notes/`, y las variantes de la prueba en `bench/`.
 
+## Cómo se llaman en `paquetes/tokens`
+
+Las tablas de abajo usan el nombre que se propuso. Donde el token final se
+llama distinto, manda el token:
+
+| Propuesto | Token (variable CSS) | Clase de Tailwind |
+|---|---|---|
+| `space-1` a `space-10` | `space.1`, `2`, `3`, `4`, `6`, `8`, `12`, `16`, `24` y `32`, más `space.0`: el número es el de Tailwind, en pasos de 4 px (`space.6` mide 24 px, como `p-6`). Los pasos que no están (`p-5`, `h-9`) no existen | `p-6`, `gap-0` |
+| `gutter-phone`, `page-padding`, `card-padding`, `page-gap`, `screen-gap` | `space.gutter`, `space.page` y `space.page-narrow`, `space.card`, `space.page-gap`, `space.screen-gap` | `px-gutter`, `p-card` |
+| `button-padding-x`, `button-gap`, `field-padding-x`, `field-label-gap` | `space.button-x` y `space.button-x-sm`, `space.button-gap`, `space.field-x`, `space.field-label` | `px-button-x` |
+| `control-height`, `-md`, `-sm` | `size.control`, `size.control-md`, `size.control-sm` | `h-control` |
+| `sidebar-width`, `topbar-height`, `tabbar-height`, `actionbar-height` | `size.sidebar` y `size.sidebar-collapsed`, `size.topbar`, `size.tabbar`, `size.actionbar` | `w-sidebar` |
+| `amount-field-height`, `check-size`, `radio-size`, `table-row-height`, `tile-min-height`, `action-tile-height` | `size.amount-field`, `size.check`, `size.radio`, `size.table-row` y `size.table-header`, `size.tile-min`, `size.action-tile` y `size.action-tile-icon` | `h-table-row` |
+| `icon-size-sm` a `-xl` | `size.icon-sm` a `size.icon-xl` | `size-icon-md` |
+| `radius-control`, `-panel`, `-card`, `-button`, `-check`, `-pill` | `radius.*`, con la escala del negocio en `data-radio` | `rounded-card` |
+| `font-size-card` | `font.size.card-title` y `card-title-wide`: `text-card` sería el color de la tarjeta | `text-card-title` |
+| `font-size-lead`, `font-size-h2` | `font.size.lead` y `lead-wide`, `h2` y `h2-wide` | `desktop:text-h2-wide` |
+| `font-size-h1`, `font-size-h1-phone` | `font.size.h1` (30) y `h1-wide` (48, desde `breakpoint.wide`), sin el tamaño que crece con el ancho | `wide:text-h1-wide` |
+| `title-tracking` y el espaciado de cada tamaño | `tracking.title`, `tracking.label`, `tracking.card-title`, `tracking.figure`, en em | `tracking-title` |
+| `line-width`, `selected-border-width` | `line.width`, `line.selected`, más `line.radio` y `line.primary-edge` | `border-(length:--line-selected)` |
+| `focus-ring-width`, `-offset`, `-radius`, `focus-ring-color` | `focus.ring-width`, `focus.ring-offset`, `focus.ring-radius`, `color.ring` | `outline-ring` |
+| `shadow-card-hover`, `shadow-menu`, `card-highlight` | `shadow.card-hover`, `shadow.menu`, `color.card-highlight`, en los dos modos | `shadow-menu` |
+| `duration-*`, `ease-ui` | Los seis tiempos de EX-17 (`duration.press`, `hover-in`, `hover-out`, `panel-open`, `panel-close`, `slide`) y `ease.ui` | `duration-(--duration-press)` |
+| `button-hover-lift`, `press-offset`, `press-scale`, `card-lift`, `panel-drop`, `tick-scale-from` | `motion.hover-lift`, `motion.press-offset`, `motion.press-scale`, `motion.card-lift`, `motion.panel-drop`, `motion.tick-scale-from` | sin clase |
+
+**No entraron:**
+
+- `duration-card-lift`, `duration-tick` y `duration-ui`, porque EX-17 nombra
+  seis tiempos. La tarjeta sube con `hover-in` y baja con `hover-out`; el
+  visto de la casilla y los cambios sueltos toman su tiempo de los seis cuando
+  llegue su componente.
+- Las mezclas, que arma `paquetes/tema-negocio`.
+- `icon-stroke`, que va en el componente del ícono.
+- `scroll-padding-bottom`, que se calcula con las barras.
+
 ## Cómo leer las tablas
 
 - **Nombre propuesto:** en inglés, como decidió el fundador el 3-dic-2026 (D1,
-  en EX-17). Es provisional hasta que nazca `paquetes/tokens`. El nivel
-  (primitivo, semántico o de componente) lo fija `sistema-de-diseno`.
+  en EX-17). El nombre final es el de la tabla de arriba.
 - **Fuente G:** la versión ganadora,
   `bench/diseno/variantes/design-taste-frontend-marca/`.
   - «G base»: el bloque común de las cuatro pantallas (la línea 21 de cada una).
@@ -61,7 +99,7 @@ nombre.
 | `radius-panel` | 12 | 6 | 16 | avisos, menús, opciones, cuadro del ícono | G base `--r-md` |
 | `radius-card` | 20 | 8 | 24 | tarjetas, tablas, carrito | G base `--r-lg` |
 | `radius-button` | 8 | 4 | 999 | botones y pestañas | G base `--r-btn` |
-| `radius-check` | 6 | | | la casilla | G base `.m-check` |
+| `radius-check` | 6 | 6 | 6 | la casilla, igual en las tres escalas | G base `.m-check` |
 | `radius-pill` | 999 | 999 | 999 | la píldora del selector de pocas opciones | Decisión de la fundadora del 6-dic-2026; no viene de la ganadora. Va igual en las tres escalas: una píldora recta deja de ser píldora |
 
 Las tres columnas son las tres escalas del kit. Sirven de lista cerrada para el
@@ -197,8 +235,8 @@ comprueban con el resto de la paleta. En el teléfono no se calcula ninguna.
 | `primary-hover` | `--boton` al 84 % con `--fondo` | G base `.btn--primary:hover`; K `motion.css` |
 | `primary-pressed-reduced` | un tono más hondo del botón: en `sistema/`, `--ambar-hondo` (#E87A12, 5.9 a 1 con el cobalto). La ganadora mezclaba `--boton` al 74 % con `--fondo` | G base, movimiento reducido |
 | `secondary-hover` | `--boton-2-texto` al 6 % sobre `--boton-2` | G base, botón tonal |
-| `field-hover-border` | la tinta al 48 % | G base `.field:hover` |
-| `check-border` | la tinta al 48 % sobre el fondo (3.5 a 1 en claro) | G base `.m-check`; K `motion.css` lo fija para llegar a 3 a 1 |
+| `field-hover-border` | la tinta al 64 %: más que `border-control` (55 %), para que el paso del mouse se note | G base `.field:hover` decía 48 %, por debajo del borde de reposo de hoy |
+| `check-border` | es `border-control`, la tinta al 55 % (3.9 a 1 en claro): no lleva mezcla propia | G base `.m-check` decía 48 %; K `motion.css` lo fija para llegar a 3 a 1 |
 | `check-border-hover` | la tinta al 64 % | G base |
 | `row-hover` | la tinta al 3 % sobre `--tarjeta` | G ventas `.tbl tr:hover` |
 | `row-selected` y `option-selected` | `--enlace` al 7 % sobre `--tarjeta` | G ventas `.is-sel`; G móvil `.opt` |
@@ -238,9 +276,14 @@ Calculados con la fórmula de WCAG 2.2 sobre los valores de
 | `--tarjeta` sobre `--fondo` | 1.05 | 1.09 | la tarjeta se separa por su borde |
 | `--borde` sobre `--tarjeta` | 1.3 | 1.3 | es una línea de adorno, no la señal de un control |
 | `--borde-fuerte` sobre `--tarjeta` | 2.2 | 1.7 | **3, si el borde es la única señal del control** |
+| `--borde-control` sobre `--tarjeta` | 3.9 | 5.4 | 3 |
+| `--borde-control` sobre `--fondo` | 3.7 | 5.9 | 3 |
 
-**La última fila no pasa.** La ganadora dibuja los campos, el paso − + y los
-filtros con `--borde-fuerte`. Si ese borde es lo único que dice dónde está el
-control, WCAG 2.2 pide 3 a 1. Hace falta un token de borde de control más
-fuerte, como el de la casilla, o que cada control tenga otra señal (relleno
-distinto, rótulo pegado). Va como pregunta a `sistema-de-diseno`.
+**El borde fuerte no llega a 3 a 1.** La ganadora dibujaba los campos, el paso
+− + y los filtros con `--borde-fuerte`. Si ese borde es lo único que dice dónde
+está el control, WCAG 2.2 pide 3 a 1. El 7-dic-2026 la fundadora decidió un
+borde propio para los controles: `--borde-control` en `marca/colores.css`,
+`border-control` en los tokens, la tinta al 55 % sobre la tarjeta (`#798096` en
+claro y `#8890AA` en oscuro). `--borde-fuerte` queda para separar, nunca como la
+única señal de un control. La prueba de contraste de `paquetes/tokens` lo
+revisa en los dos modos.

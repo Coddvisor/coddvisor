@@ -1,0 +1,341 @@
+/* Talento, maqueta del rediseño: los datos de ejemplo.
+   Los negocios y las personas son inventados, los mismos del prototipo (prototipos/talento).
+   Lo que puede variar (el sueldo mínimo, los planes, los motivos, los plazos) es un dato con nombre,
+   como pide arquitectura/bases/03-nada-fijo-en-el-codigo.md. En el módulo real serán catálogos con
+   vigencia y el catálogo de textos. */
+window.D = {
+  // Lunes 7 de diciembre de 2026: el «hoy» de la maqueta.
+  hoy: [2026, 11, 7],
+
+  // S/ 1,230 desde el 1-oct-2026 (DS 015-2026-TR), el mismo dato del prototipo. De él salen el mínimo
+  // por día, por hora y el de la jornada nocturna (35 % más, DS 007-2002-TR).
+  minimo: { mensual: 1230, desde: '1 de octubre de 2026', norma: 'DS 015-2026-TR', dias: 30, horas: 8, nocturno: 0.35 },
+  pension: 0.13, // el descuento de la ONP que se muestra en «Lo que se lleva a casa»
+  plazoRespuesta: 10, // días que tiene el negocio para responder cada postulación
+  diasParaDecidir: 5, // tras ♥, el negocio cita, contrata o decide
+  cupo: 12, // postulaciones abiertas a la vez
+
+  sellos: {
+    responde: { nombre: 'Responde a tiempo', icono: 'rayo', base: 'Responde en {dias} días en promedio' },
+    puestos: { nombre: 'Puestos reales', icono: 'maletin', base: '{con} de {de} avisos terminaron en una contratación' },
+    citas: { nombre: 'Cumple sus citas', icono: 'calendario', base: 'Recibió a la hora a {con} de {de} personas citadas' },
+    planilla: { nombre: 'Planilla desde el inicio', icono: 'documento', base: 'Lo confirmaron {con} personas' },
+    sueldo: { nombre: 'Sueldo y horario cumplidos', icono: 'moneda', base: 'Lo confirmaron {con} personas' },
+    capacita: { nombre: 'Capacita y promueve', icono: 'subir', base: 'Lo confirmaron {con} personas' },
+  },
+
+  negocios: [
+    { id: 'trigo', nombre: 'Panadería Trigo Dorado', corto: 'Trigo Dorado', rubro: 'Panadería', distrito: 'Los Olivos', duena: 'Rosa Quispe',
+      ruc: true, desde: 'marzo de 2026', responde: { pct: 93, dias: 2 }, gente: 12,
+      sellos: { responde: { dias: 2 }, puestos: { con: 5, de: 6 }, planilla: { con: 4 }, capacita: { con: 3 } },
+      historia: 'Horneamos desde 2009 en Los Olivos y desde 2025 tenemos una tienda en Comas. Empezamos con un horno y hoy somos doce personas en dos turnos.',
+      dia: 'El turno empieza a las 4:00 con la masa del pan francés. A las 6:00 sale la primera hornada y a las 9:00 se prepara el pan dulce.',
+      extra: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal'],
+      fotos: ['El horno de piso', 'La mesa de amasado', 'El mostrador'] },
+    { id: 'tornillo', nombre: 'Ferretería El Tornillo Feliz', corto: 'El Tornillo Feliz', rubro: 'Ferretería', distrito: 'Comas', duena: 'Julio Ramírez',
+      ruc: true, desde: 'abril de 2026', responde: { pct: 88, dias: 3 }, gente: 5,
+      sellos: { sueldo: { con: 3 } },
+      historia: 'Ferretería de barrio con reparto a obras de la zona.', dia: 'Se abre a las 8:00. Por la mañana llegan los pedidos de obra.',
+      extra: ['Pago semanal'], fotos: ['El mostrador', 'El almacén'] },
+    { id: 'pancho', nombre: 'Minimarket Don Pancho', corto: 'Don Pancho', rubro: 'Bodega y minimarket', distrito: 'Santiago de Surco', duena: 'Francisco Díaz',
+      ruc: true, desde: 'febrero de 2026', responde: { pct: 90, dias: 2 }, gente: 18,
+      sellos: { responde: { dias: 2 }, sueldo: { con: 6 }, planilla: { con: 5 } },
+      historia: 'Dos locales abiertos todo el día.', dia: 'Tres turnos: mañana, tarde y noche.',
+      extra: ['Movilidad en el turno noche', 'Planilla desde el primer día'], fotos: ['La caja', 'Los pasillos'] },
+    { id: 'brasa', nombre: 'Pollería La Brasa de Oro', corto: 'La Brasa de Oro', rubro: 'Restaurante', distrito: 'San Martín de Porres', duena: 'Martín Flores',
+      ruc: false, desde: 'noviembre de 2026', responde: null, gente: 7, sellos: {},
+      historia: 'Pollería familiar.', dia: 'La cocina prende el horno a las 15:00.', extra: ['Cena en el turno'], fotos: ['La cocina'] },
+    { id: 'norte', nombre: 'Restaurante Sabores del Norte', corto: 'Sabores del Norte', rubro: 'Restaurante', distrito: 'Independencia', duena: 'Elena Torres',
+      ruc: true, desde: 'enero de 2026', responde: { pct: 76, dias: 4 }, gente: 9,
+      sellos: { citas: { con: 9, de: 10 } },
+      historia: 'Comida norteña para el almuerzo.', dia: 'El almuerzo se sirve de 12:00 a 16:00.', extra: ['Almuerzo en el turno'], fotos: ['El salón'] },
+  ],
+
+  // Dónde trabaja cada negocio. Todos los planes pueden tener varias sedes: que el aviso diga
+  // dónde se trabaja de verdad no se cobra, porque una dirección equivocada manda a la persona
+  // al lugar equivocado. Lo que suma el plan Varias sedes es ordenar avisos, postulantes y
+  // equipo por sede. punto: [latitud, longitud] del local, o null si no lo dejó. zona: dónde
+  // quedó el centro del círculo respecto del local, en metros hacia el norte y el este; se
+  // sortea una vez y se guarda (ver «ubicacion»). revision: la sede es nueva o cambió de lugar
+  // y una persona de Coddvisor la revisa antes de que salga en un aviso.
+  sedes: [
+    { id: 's1', negocio: 'trigo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Trigales 245', distrito: 'Los Olivos', referencia: 'Frente al parque Las Flores', punto: [-11.9684, -77.0716], zona: { n: 64, e: -92 } },
+    { id: 's2', negocio: 'trigo', nombre: 'Tienda de Comas', tipoLocal: 'galeria', direccion: 'Mercado Los Jazmines, puesto 112', distrito: 'Comas', referencia: 'Entrada por la avenida, al lado de las frutas', punto: [-11.9402, -77.0463], zona: { n: -71, e: 58 } },
+    { id: 's3', negocio: 'tornillo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Jr. Los Pinos 880', distrito: 'Comas', referencia: 'A media cuadra del paradero', punto: [-11.9361, -77.0512], zona: { n: 40, e: 110 } },
+    { id: 's4', negocio: 'pancho', nombre: 'Local de la avenida', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Cedros 1520', distrito: 'Santiago de Surco', referencia: 'Esquina con la calle Las Gardenias', punto: [-12.1388, -76.9951], zona: { n: -96, e: -48 } },
+    { id: 's5', negocio: 'pancho', nombre: 'Local del parque', tipoLocal: 'calle', direccion: 'Calle Los Robles 310', distrito: 'Santiago de Surco', referencia: 'Frente al parque de los Robles', punto: [-12.1296, -76.9842], zona: { n: 85, e: 70 } },
+    { id: 's6', negocio: 'brasa', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Las Palmeras 1120', distrito: 'San Martín de Porres', referencia: '', punto: [-12.0012, -77.0838], zona: { n: -60, e: -100 } },
+    { id: 's7', negocio: 'norte', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Andes 455', distrito: 'Independencia', referencia: 'Segundo piso', punto: null, zona: null },
+  ],
+  // Qué tipo de local es. Del tipo salen el radio de la zona que ve el público y el cuidado
+  // extra: una casa se protege más que un local a la calle, para el dueño y para quien va.
+  tiposDeLocal: [
+    { clave: 'calle', texto: 'Local a la calle', nota: 'Tienda, taller o restaurante con puerta a la calle.', radio: 300 },
+    { clave: 'galeria', texto: 'Dentro de un mercado, galería o centro comercial', nota: 'El puesto está dentro de un edificio conocido.', radio: 300 },
+    { clave: 'casa', texto: 'En una casa o departamento', nota: 'Se trabaja en un domicilio.', radio: 600, cuidado: true },
+  ],
+  // El mapa. El local queda siempre dentro del círculo, nunca en el centro: el centro se corre al
+  // azar entre estas fracciones del radio, una vez, y se guarda (si se sorteara en cada consulta,
+  // repetirla lo promediaría). Mover el punto menos de metrosParaCambiarLaZona conserva la zona,
+  // para que no se pueda ir descubriendo el centro de a poco. Un punto a más de
+  // kmMaximosDelDistrito del centro de su distrito no es de ese distrito.
+  ubicacion: {
+    desplazamiento: { desde: 0.2, hasta: 0.55 }, metrosParaCambiarLaZona: 150, kmMaximosDelDistrito: 15,
+    // Una sede que cambia de distrito o se mueve más que esto la revisa una persona antes de
+    // mostrarse; mientras tanto, los avisos siguen con la anterior. Sin esto, se verifica un
+    // local y se publica otro.
+    metrosQueSeRevisan: 1000,
+  },
+  centrosDeDistrito: {
+    'Comas': [-11.9390, -77.0490], 'Independencia': [-11.9925, -77.0540], 'Los Olivos': [-11.9700, -77.0700],
+    'San Martín de Porres': [-12.0000, -77.0850], 'Santiago de Surco': [-12.1400, -76.9930], 'Ate': [-12.0258, -76.9170],
+  },
+
+  // tipo: oficio, tecnico, profesional, practicas. pago.por: mes, dia, hora. hace y vence en días.
+  // resumen: el puesto en una o dos frases. funciones: lo que hará la persona, una tarea por línea.
+  // beneficios: lo que el negocio ofrece además del sueldo en ESTE puesto (cada puesto ofrece lo suyo;
+  // lo del negocio en general queda en negocios[].extra).
+  avisos: [
+    { id: 'a1', sede: 's1', negocio: 'trigo', puesto: 'Ayudante de panadería',
+      resumen: 'Buscamos a dos personas que nos ayuden con el pan de la mañana. Le enseñamos desde el primer día.',
+      funciones: ['Preparar la masa del pan francés con el maestro panadero', 'Cuidar los tiempos del horno y sacar las bandejas', 'Ordenar el pan en el mostrador antes de abrir', 'Dejar limpia la mesa de amasado al terminar'],
+      beneficios: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal'],
+      turno: 'Turno de madrugada', area: 'Panadería', tipo: 'oficio', jornada: 'Tiempo completo',
+      pago: { min: 1250, max: 1450, por: 'mes' }, horario: 'De 4:00 a 12:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 2, hace: 4, vence: 26, horas: 8,
+      requisitos: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'],
+      preguntas: ['¿Puede llegar a las 4:00 de lunes a sábado?', '¿Ha trabajado antes con hornos o masas?'],
+      escalera: { a: 'Maestro panadero', sueldo: 2100, casos: 2, meses: 14 }, cifras: { vistas: 212, postulan: 7 } },
+    { id: 'a2', sede: 's2', negocio: 'trigo', puesto: 'Atención en tienda',
+      resumen: 'Para atender el mostrador los sábados y domingos, cuando más clientas llegan.',
+      funciones: ['Atender a las clientas en el mostrador', 'Cobrar en efectivo, con Yape o con Plin', 'Reponer el pan y los pasteles en las vitrinas'],
+      beneficios: ['Desayuno en el turno', 'Uniforme sin costo'],
+      turno: 'Fines de semana', area: 'Atención', tipo: 'oficio', jornada: 'Por días',
+      pago: { min: 70, por: 'dia' }, horario: 'Sábados y domingos, de 7:00 a 15:00', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 27, vence: 3, horas: 8, requisitos: ['Trato amable', 'Manejar Yape y Plin'], preguntas: [], cifras: { vistas: 98, postulan: 2 } },
+    { id: 'a3', sede: 's3', negocio: 'tornillo', puesto: 'Ayudante de ferretería',
+      resumen: 'Para atender el mostrador y alistar los pedidos de obra de la mañana.',
+      funciones: ['Atender a los clientes en el mostrador', 'Buscar y alistar los pedidos de obra', 'Recibir la mercadería y ordenarla en el almacén'],
+      beneficios: ['Pago semanal'],
+      turno: 'Medio tiempo', area: 'Almacén', tipo: 'oficio', jornada: 'Medio tiempo',
+      pago: { min: 900, por: 'mes' }, horario: 'De 8:00 a 12:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 2, vence: 28, horas: 4, requisitos: ['Cargar hasta 20 kilos', 'Secundaria completa'], preguntas: [], cifras: { vistas: 64, postulan: 3 } },
+    { id: 'a4', sede: 's3', negocio: 'tornillo', puesto: 'Reparto de pedidos en moto',
+      resumen: 'Para llevar los pedidos de la ferretería a obras y casas de Comas y alrededores.',
+      funciones: ['Llevar los pedidos a obras y casas de la zona', 'Revisar que cada pedido salga completo', 'Cobrar al entregar, si el pedido no está pagado'],
+      beneficios: ['Pago semanal', 'Combustible a cargo del negocio'],
+      turno: 'Por días', area: 'Reparto', tipo: 'oficio', jornada: 'Por días',
+      pago: { min: 60, por: 'dia' }, horario: 'De lunes a sábado, por turnos', modalidad: 'Presencial', sinExperiencia: false,
+      personas: 2, hace: 9, vence: 21, horas: 8, requisitos: ['Licencia de moto vigente', 'Moto propia'], preguntas: ['¿Conoce las calles de Comas?'], cifras: { vistas: 140, postulan: 5 } },
+    { id: 'a5', sede: 's4', negocio: 'pancho', puesto: 'Caja en minimarket',
+      resumen: 'Para la caja de la tarde. Si nunca trabajó en caja, le enseñamos en la primera semana.',
+      funciones: ['Cobrar en efectivo, con tarjeta, Yape o Plin', 'Dar el vuelto y cuadrar la caja al cerrar su turno', 'Ordenar los productos cerca de la caja'],
+      beneficios: ['Capacitación en la primera semana'],
+      turno: 'Medio tiempo', area: 'Caja', tipo: 'oficio', jornada: 'Medio tiempo',
+      pago: { min: 750, por: 'mes' }, horario: 'De 14:00 a 18:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 1, vence: 29, horas: 4, requisitos: ['Contar dinero y dar el vuelto', 'Cobrar con Yape o Plin'], preguntas: [], cifras: { vistas: 51, postulan: 4 } },
+    { id: 'a6', sede: 's4', negocio: 'pancho', puesto: 'Prácticas de contabilidad',
+      resumen: 'Prácticas para quien estudia contabilidad: aprenderá cómo se llevan las cuentas de un negocio de verdad.',
+      funciones: ['Registrar las compras y las ventas del día', 'Ordenar los comprobantes de los dos locales', 'Ayudar a preparar la declaración del mes'],
+      beneficios: ['Constancia de prácticas', 'Horario que respeta sus clases'],
+      turno: 'Para estudiantes', area: 'Contabilidad', tipo: 'practicas', jornada: 'Prácticas',
+      pago: { min: 1230, por: 'mes', subvencion: true }, horario: 'De 9:00 a 15:00, de lunes a viernes', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 1, hace: 6, vence: 24, horas: 6, requisitos: ['Estudiar contabilidad en un instituto o universidad'], preguntas: ['¿En qué ciclo está?'], cifras: { vistas: 77, postulan: 6 } },
+    { id: 'a7', sede: 's5', negocio: 'pancho', puesto: 'Cajero o cajera',
+      resumen: 'Para la caja del turno noche. Pedimos un año en caja.',
+      funciones: ['Cobrar y cuadrar la caja del turno', 'Recibir la mercadería que llega de noche', 'Cuidar el orden del local hasta el cambio de turno'],
+      beneficios: ['Movilidad en el turno noche'],
+      turno: 'Turno noche', area: 'Caja', tipo: 'oficio', jornada: 'Tiempo completo',
+      pago: { min: 1700, por: 'mes' }, horario: 'De 22:00 a 6:00, cinco noches a la semana', modalidad: 'Presencial', sinExperiencia: false, noche: true,
+      personas: 1, hace: 12, vence: 18, horas: 8, requisitos: ['Un año en caja', 'Disponibilidad de noche'], preguntas: [], cifras: { vistas: 88, postulan: 2 } },
+    { id: 'a8', sede: 's6', negocio: 'brasa', puesto: 'Ayudante de cocina',
+      resumen: 'Para la cocina de la cena, con experiencia en cocina.',
+      funciones: ['Picar y dejar listas las guarniciones', 'Ayudar con el pollo y las papas en las horas de más pedidos', 'Dejar limpia la cocina al cerrar'],
+      beneficios: ['Cena en el turno'],
+      turno: 'Para la cena', area: 'Cocina', tipo: 'oficio', jornada: 'Tiempo completo',
+      pago: { min: 1300, por: 'mes' }, horario: 'De 15:00 a 23:00, de martes a domingo', modalidad: 'Presencial', sinExperiencia: false,
+      personas: 1, hace: 5, vence: 25, horas: 8, requisitos: ['Carné de sanidad vigente', 'Seis meses en cocina'], preguntas: [], cifras: { vistas: 45, postulan: 2 } },
+    { id: 'a9', sede: 's7', negocio: 'norte', puesto: 'Mozo o moza',
+      resumen: 'Para atender las mesas en el almuerzo, de martes a domingo.',
+      funciones: ['Recibir a los comensales y tomar los pedidos', 'Llevar los platos y cobrar en la mesa', 'Dejar las mesas listas para el siguiente turno'],
+      beneficios: ['Almuerzo en el turno', 'Propinas para todo el equipo'],
+      turno: 'Para el almuerzo', area: 'Atención en mesas', tipo: 'oficio', jornada: 'Medio tiempo',
+      pago: { min: 800, por: 'mes' }, horario: 'De 11:00 a 16:00, de martes a domingo', modalidad: 'Presencial', sinExperiencia: true,
+      personas: 2, hace: 3, vence: 27, horas: 5, requisitos: ['Trato amable'], preguntas: [], cifras: { vistas: 70, postulan: 3 } },
+    { id: 'a10', sede: 's7', negocio: 'norte', puesto: 'Técnico en contabilidad',
+      resumen: 'Para llevar la contabilidad del restaurante y las declaraciones a SUNAT.',
+      funciones: ['Llevar las compras, las ventas y la planilla del mes', 'Presentar las declaraciones mensuales a SUNAT', 'Preparar un resumen del mes para la dueña'],
+      beneficios: ['Dos días a la semana desde su casa'],
+      turno: 'Tiempo completo', area: 'Contabilidad', tipo: 'tecnico', jornada: 'Tiempo completo',
+      pago: { min: 1800, max: 2200, por: 'mes' }, horario: 'De 9:00 a 18:00, de lunes a viernes', modalidad: 'Híbrido', sinExperiencia: false,
+      personas: 1, hace: 8, vence: 22, horas: 8, requisitos: ['Técnico en contabilidad titulado', 'Declaraciones mensuales a SUNAT'], preguntas: [], cifras: { vistas: 133, postulan: 9 } },
+  ],
+
+  tipos: [
+    { clave: '', texto: 'Todos' }, { clave: 'oficio', texto: 'Oficios y atención' }, { clave: 'tecnico', texto: 'Técnicos' },
+    { clave: 'profesional', texto: 'Profesionales' }, { clave: 'practicas', texto: 'Prácticas' },
+  ],
+  distritosCerca: { 'Los Olivos': ['Los Olivos', 'Comas', 'San Martín de Porres', 'Independencia'] },
+  masPedidos: ['Almacén', 'Ayudante de cocina', 'Caja', 'Atención en tienda', 'Ayudante de panadería', 'Reparto', 'Limpieza', 'Mozo o moza'],
+
+  persona: {
+    nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', celular: '987 654 321', correo: 'carlos.ejemplo@gmail.com',
+    estudios: 'Secundaria completa', oficios: ['Almacén', 'Ayudante de panadería', 'Ayudante de ferretería'], horarios: ['Mañanas', 'Madrugadas'],
+    sueldoAnterior: 1400, verSueldo: true,
+    tiene: ['Carné de sanidad vigente', 'Secundaria completa'], cv: { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, formato: 'PDF' },
+    // Documentos que subió él: Coddvisor no los verifica. vence: días que faltan; null si no vence.
+    documentos: [{ id: 'd1', nombre: 'Carne-de-sanidad.pdf', tipo: 'Carné de sanidad', kb: 310, vence: 20 }], avisarVence: true,
+    trabajos: [{ puesto: 'Almacén', rubro: 'Bodega y minimarket', tiempo: 'De 1 a 3 años' }, { puesto: 'Ayudante de panadería', rubro: 'Panadería', tiempo: 'De 6 meses a 1 año' }],
+    oficioPropio: '',
+    confirmado: [{ que: 'Cuenta dinero y da el vuelto', quien: 'Minimarket Don Pancho' }, { que: 'Ordena el almacén', quien: 'Minimarket Don Pancho' }],
+  },
+  // Las postulaciones de Carlos. etapa: enviada, vista, interesa, entrevista, quedo, cerrada. hace: días desde que postuló.
+  postulaciones: [
+    { id: 'p1', aviso: 'a1', etapa: 'interesa', hace: 3, vista: 2, sigue: 'El negocio le invita a una entrevista o le responde a más tardar el 12 de diciembre.',
+      chat: [{ de: 'negocio', t: 'Hola, Carlos. Gracias por postular. ¿Podría venir a conocernos el jueves?', h: 'Hoy, 9:12' }] },
+    { id: 'p2', aviso: 'a3', etapa: 'vista', hace: 5, vista: 1, sigue: 'Le responden a más tardar el 12 de diciembre.', chat: [] },
+    { id: 'p3', aviso: 'a5', etapa: 'enviada', hace: 1, sigue: 'Le responden a más tardar el 16 de diciembre.', chat: [] },
+    { id: 'p4', aviso: 'a7', etapa: 'cerrada', hace: 11, cierre: 'Buscaban más tiempo en caja.', paso: 'Mire los avisos que aceptan personas sin experiencia.', chat: [] },
+    { id: 'p5', aviso: 'a9', etapa: 'entrevista', hace: 6, vista: 5, cita: 'Miércoles 9 de diciembre, 11:30', sigue: 'Su entrevista es el miércoles 9 a las 11:30. Lleve su DNI.',
+      chat: [{ de: 'negocio', t: 'Le esperamos el miércoles a las 11:30. Pregunte por Elena.', h: 'Ayer, 17:40' }] },
+  ],
+  abiertasOtras: 1, // postulaciones abiertas que no salen en la lista de ejemplo
+  guardados: ['a6', 'a8'],
+  alertas: [{ que: 'Ayudante de panadería', donde: 'Los Olivos y alrededores', cada: 'Cada día', canal: 'En la página y por correo' }],
+  novedades: {
+    hacer: [
+      { t: 'Valore al Minimarket Don Pancho', d: 'Terminó su trabajo ahí. Su valoración queda guardada hasta que el negocio también valore.', ir: 'camino' },
+      { t: 'Confirme su entrevista del miércoles', d: 'Restaurante Sabores del Norte, 11:30.', ir: 'postulacion-p5' },
+    ],
+    nuevas: [
+      { t: 'Panadería Trigo Dorado le escribió', d: '¿Podría venir a conocernos el jueves?', h: 'Hoy, 9:12', ir: 'postulacion-p1' },
+      { t: 'Un aviso nuevo para usted', d: 'Caja en minimarket, medio tiempo, en Santiago de Surco.', h: 'Ayer', ir: 'aviso-a5' },
+      { t: 'Ferretería El Tornillo Feliz vio su postulación', d: 'Le responden a más tardar el 12 de diciembre.', h: 'Hace 2 días', ir: 'postulacion-p2' },
+    ],
+  },
+  // Las novedades de Rosa, del lado del negocio.
+  novedadesNegocio: {
+    hacer: [
+      { t: '3 personas esperan su respuesta', d: 'Ayudante de panadería. Tiene hasta el martes 15 de diciembre para responderles.', ir: 'postulantes-a1' },
+      { t: 'Confirme la entrevista con Ana Torres', d: 'Jueves 10 de diciembre, 10:00.', ir: 'postulantes-a1' },
+      { t: 'Valore a Bruno León', d: 'Dejó de trabajar con usted hace 4 días. Se publica cuando las dos partes valoren.', ir: 'mi-gente' },
+    ],
+    nuevas: [
+      { t: 'Jorge Rojas postuló a Ayudante de panadería', d: 'Tiene los 3 requisitos del aviso.', h: 'Ayer', ir: 'postulantes-a1' },
+      { t: 'Atención en tienda vence en 3 días', d: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien.', h: 'Hoy', ir: 'mis-avisos' },
+    ],
+  },
+  // Distancia de ejemplo desde la casa de Carlos (Los Olivos), en kilómetros.
+  kmDesdeCasa: { 'Los Olivos': 1.2, 'San Martín de Porres': 3.4, Comas: 4.1, Independencia: 5, 'Santiago de Surco': 21 },
+  // Lo que un negocio puede confirmar de quien trabajó con él: aparece en «Mi camino» con su nombre.
+  confirmables: ['Llega a la hora', 'Trato amable', 'Aprende rápido', 'Ordena el almacén', 'Cuenta dinero y da el vuelto', 'Atiende en mostrador'],
+  ofrece: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal', 'Movilidad en el turno noche', 'Capacitación pagada', 'Planilla desde el primer día'],
+  camino: {
+    hoy: { puesto: 'Almacén', sueldo: 1400 },
+    otros: { puesto: 'Cajero', sueldo: 1450, casos: 3, meses: 7 },
+    acerca: [
+      { t: 'Manipulación de alimentos', d: 'Curso gratuito, 6 horas, en su celular.' },
+      { t: 'Orden e inventario básico', d: 'Curso gratuito, 5 horas, en su celular.' },
+    ],
+    pidieron: [{ t: 'Un año en caja', d: 'Se lo pidieron en Cajero o cajera, turno noche. Pruebe primero con Caja en minimarket, que acepta sin experiencia.', ir: 'aviso-a5' }],
+  },
+
+  // Los postulantes del aviso a1, como los ve Rosa. etapa: nuevo, interesa, entrevista, contratado, reserva, no.
+  postulantes: [
+    { id: 'q1', aviso: 'a1', nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3,
+      tiene: ['Carné de sanidad vigente', 'Secundaria completa'], foco: 'Al postular tenía 7 abiertas: 3 de panadería.', cv: true,
+      respuestas: ['Sí, vivo a 15 minutos caminando.', 'No con hornos, pero sí con masas en casa.'] },
+    { id: 'q2', aviso: 'a1', nombre: 'Jorge Rojas', inicial: 'JR', distrito: 'San Martín de Porres', km: 3.4, exp: 'Panadería, menos de 1 año', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 1,
+      tiene: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'], foco: 'Al postular tenía 2 abiertas: las dos de panadería.', cv: true,
+      respuestas: ['Sí, tengo movilidad propia.', 'Sí, seis meses en una panadería de mi barrio.'] },
+    { id: 'q3', aviso: 'a1', nombre: 'Lucía Paredes', inicial: 'LP', distrito: 'Los Olivos', km: 0.8, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 2,
+      tiene: ['Secundaria completa', 'Llegar a las 4:00'], foco: 'Al postular tenía 1 abierta: esta.', cv: false,
+      respuestas: ['Sí.', 'No, pero quiero aprender el oficio.'] },
+    { id: 'q4', aviso: 'a1', nombre: 'Marco Huamán', inicial: 'MH', distrito: 'Comas', km: 4.1, exp: 'Cocina, de 1 a 3 años', estudios: 'Técnica completa', etapa: 'nuevo', hace: 2,
+      tiene: ['Carné de sanidad vigente', 'Secundaria completa'], foco: 'Al postular tenía 9 abiertas: 2 de panadería.', cv: true,
+      respuestas: ['Sí, pero los sábados llego 4:15.', 'Sí, en cocina de restaurante.'] },
+    { id: 'q5', aviso: 'a1', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6,
+      tiene: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cv: true, cita: 'Jueves 10, 10:00',
+      respuestas: ['Sí.', 'Sí, dos años en una panadería de Independencia.'] },
+    { id: 'q6', aviso: 'a1', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'contratado', hace: 15,
+      tiene: ['Carné de sanidad vigente', 'Llegar a las 4:00', 'Secundaria completa'], foco: '', cv: true, primerDia: 'Lunes 14 de diciembre, 4:00',
+      respuestas: ['Sí.', 'Sí, más de tres años.'] },
+    { id: 'q7', aviso: 'a1', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8,
+      tiene: ['Secundaria completa'], foco: '', cv: false, motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
+  ],
+  motivos: [
+    { clave: 'requisito', texto: 'Un requisito publicado en el aviso', persona: 'Pedían {requisito}. Cuando lo tenga, márquelo y podrá volver a postular aquí.' },
+    { clave: 'horario', texto: 'El horario del puesto no coincide con el que marcó', persona: 'El horario del puesto no coincide con el que usted marcó. No es por algo suyo.' },
+    { clave: 'experiencia', texto: 'Buscábamos más tiempo en este oficio', persona: 'Buscaban más tiempo en el oficio. Mire los avisos que aceptan personas sin experiencia.' },
+    { clave: 'otra', texto: 'Elegimos a otra persona para este puesto', persona: 'Eligieron a otra persona para este puesto.' },
+  ],
+  plantillas: [
+    { t: 'Invitar a conocernos', m: 'Hola, {nombre}. Gracias por postular. ¿Podría venir a conocernos? Le propongo un día en la invitación.' },
+    { t: 'Pedir un dato', m: 'Hola, {nombre}. Antes de seguir, ¿podría contarnos en qué horario puede empezar?' },
+    { t: 'Confirmar la entrevista', m: 'Le esperamos el día acordado. Pregunte por Rosa en el mostrador y traiga su DNI.' },
+    { t: 'Agradecer', m: 'Gracias por su tiempo, {nombre}. Le avisaremos lo que decidamos dentro del plazo.' },
+  ],
+  etiquetasSugeridas: ['Vive cerca', 'Puede empezar ya', 'Volver a llamar', 'Buen trato'],
+
+  negocioSesion: 'trigo',
+  miGente: [
+    { nombre: 'Diego Ramos', inicial: 'DR', grupo: 'gente', d: 'Trabajó en la campaña de Navidad 2025. Confirmó: atención en mostrador.', acepto: 'Hasta junio de 2027' },
+    { nombre: 'Sara Quispe', inicial: 'SQ', grupo: 'gente', d: 'Empieza el lunes 14 como ayudante de panadería.', acepto: 'Hasta diciembre de 2027' },
+    { nombre: 'Rocío Vega', inicial: 'RV', grupo: 'reserva', d: '★ en «Atención en tienda» (noviembre). Aceptó la lista de reserva.', acepto: 'Hasta mayo de 2027' },
+    { nombre: 'Pedro Salas', inicial: 'PS', grupo: 'reserva', d: '★ en «Ayudante de panadería» (octubre).', acepto: 'Hasta abril de 2027' },
+    { nombre: 'Bruno León', inicial: 'BL', grupo: 'volver', d: 'Renunció hace 4 días. Falta su valoración.', acepto: 'Solo usted lo ve' },
+  ],
+  equipo: [
+    { nombre: 'Rosa Quispe', inicial: 'RQ', correo: 'rosa.ejemplo@gmail.com', papel: 'Dueña', revisa: 'Todos los avisos', ultima: 'Hoy, 8:10' },
+  ],
+  pagos: [
+    { fecha: '2 de noviembre', que: 'Publicación suelta: Atención en tienda', medio: 'Yape', monto: 19, estado: 'Pagado', comprobante: 'Boleta B001-00000042' },
+  ],
+  planes: [
+    { clave: 'gratis', nombre: 'Gratis', precio: 0, publicaciones: 3, personas: 1, cifras: false, para: 'Para quien contrata de vez en cuando.',
+      incluye: ['3 publicaciones al mes', 'Conozca a todos los que postulan, sin pagar', 'Chat con quienes postulan', 'Una persona revisa los postulantes'] },
+    { clave: 'seguido', nombre: 'Contrata seguido', precio: 49, publicaciones: 12, personas: 3, cifras: true, para: 'Para el negocio que siempre está buscando gente.',
+      incluye: ['12 publicaciones al mes', 'Hasta 3 personas del negocio revisan postulantes', 'Las cifras de cada aviso', 'Todo lo del plan gratis'] },
+    { clave: 'sedes', nombre: 'Varias sedes', precio: 99, publicaciones: 30, personas: 10, cifras: true, para: 'Para el negocio con dos o más locales.',
+      incluye: ['30 publicaciones al mes', 'Hasta 10 personas, cada una con su sede', 'Avisos y postulantes ordenados por sede', 'Todo lo del plan Contrata seguido'] },
+  ],
+  publicacionSuelta: 19,
+  diasDelPlan: 30, // un plan pagado dura esto desde el día en que se paga; nada se renueva solo
+  // Los nombres de los productos, en un solo lugar. La explicación acompaña al nombre: el dueño
+  // no tiene por qué saber qué es un ERP. Quien ya lo usa suma publicaciones sin pagar aparte.
+  productos: { erp: 'Coddvisor ERP', erpExplicado: 'el sistema con el que vende, cobra y lleva su caja' },
+  // La frase de arriba de cada pantalla de inicio, una por lado, la misma de producción
+  // (prototipos/talento/datos.js, portada; decisión del 28-nov-2026): «talento», en singular,
+  // sirve a los dos, porque el negocio lo busca y la persona lo tiene.
+  lemas: { persona: 'Muestre su talento y consiga trabajo cerca de casa', negocio: 'Encuentre talento cerca de su negocio' },
+  conCoddvisorERP: { publicacionesExtraPorMes: 10 },
+  // Lo que se ofrece además del sueldo, para marcar al publicar. Se puede escribir otro.
+  beneficiosComunes: ['Desayuno en el turno', 'Almuerzo en el turno', 'Cena en el turno', 'Uniforme sin costo', 'Movilidad', 'Capacitación en la primera semana', 'Pago semanal', 'Pago quincenal', 'Propinas para todo el equipo'],
+  // Mi perfil: qué puede ser un documento, cuánto pesa como máximo y cuántos caben.
+  tiposDocumento: ['Carné de sanidad', 'Licencia de conducir', 'Certificado de estudios', 'Certificado de trabajo', 'Curso o capacitación', 'Otro'],
+  documentos: { maxMb: 5, max: 5, avisarDias: 30, formatos: ['pdf', 'jpg', 'jpeg', 'png'] },
+  cv: { maxMb: 5, formatos: ['pdf', 'doc', 'docx'] },
+  // «Dónde trabajó antes»: con uno o dos basta; más de esto no ayuda a decidir.
+  trabajosMax: 5,
+  // Dónde trabajó antes: qué hizo, en qué tipo de negocio y cuánto tiempo. Listas cerradas para que se lea igual en todas las fichas.
+  rubros: ['Panadería', 'Bodega y minimarket', 'Restaurante', 'Ferretería', 'Tienda de ropa', 'Taller', 'Almacén o distribuidora', 'Casa de familia', 'Otro'],
+  tiempos: ['Menos de 6 meses', 'De 6 meses a 1 año', 'De 1 a 3 años', 'Más de 3 años'],
+  // Escríbanos: los temas, y los enlaces que la ley pide visibles en cada página (el libro es el del sitio).
+  contacto: { asuntos: ['Una consulta', 'Algo no funciona', 'Una sugerencia', 'Un aviso o un negocio sospechoso', 'Cerrar mi negocio en Talento'], maximo: 1000 },
+  enlaces: { libro: 'https://www.coddvisor.com/libro-de-reclamaciones/', privacidad: 'https://www.coddvisor.com/privacidad/' },
+  planActual: 'gratis', publicacionesUsadas: 1,
+
+  // Frases que la revisión del aviso frena, con su cambio sugerido. En el módulo real, las confirma un abogado.
+  frasesQueExcluyen: [
+    { f: 'buena presencia', cambio: 'trato amable con el cliente' },
+    { f: 'solo mujeres', cambio: 'personas con experiencia en el puesto' },
+    { f: 'solo hombres', cambio: 'personas que puedan cargar hasta 20 kilos' },
+    { f: 'menor de', cambio: 'disponibilidad para el horario del puesto' },
+    { f: 'sin hijos', cambio: 'disponibilidad para el horario del puesto' },
+    { f: 'señorita', cambio: 'persona' },
+    { f: 'joven de', cambio: 'persona con disponibilidad para el horario' },
+  ],
+  // Frases que piden plata a quien postula. Se buscan frases, no palabras sueltas: «Manejar Yape y Plin» es un requisito válido de una caja.
+  pedidosDePago: ['pague s/', 'pague un', 'pague la', 'pague el', 'pagar el uniforme', 'pagar la capacitación', 'se paga aparte', 'cuota de inscripción', 'derecho de trámite', 'depósito previo', 'yapee', 'envíe un yape', 'mande un yape', 'telegram'],
+  sueldoReferencia: { 'Ayudante de panadería': { min: 1230, max: 1500, avisos: 8, donde: 'Los Olivos y alrededores' } },
+};

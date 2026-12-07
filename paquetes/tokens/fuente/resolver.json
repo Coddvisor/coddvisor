@@ -1,0 +1,63 @@
+{
+  "name": "Coddvisor",
+  "version": "2025.10",
+  "description": "Cómo se arman los tokens: los valores, los papeles del modo claro y las medidas; después el modo y la escala de radios que elija el negocio.",
+  "sets": {
+    "base": {
+      "description": "Lo que vale siempre, con el modo claro y la escala suave de fábrica.",
+      "sources": [
+        {
+          "$ref": "primitivos.json"
+        },
+        {
+          "$ref": "claro.json"
+        },
+        {
+          "$ref": "medidas.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "tema": {
+      "description": "El modo de color. Su nombre es el valor de data-tema.",
+      "contexts": {
+        "claro": [],
+        "oscuro": [
+          {
+            "$ref": "oscuro.json"
+          }
+        ]
+      },
+      "default": "claro"
+    },
+    "radio": {
+      "description": "La escala de radios que elige el negocio. Su nombre es el valor de data-radio.",
+      "contexts": {
+        "suave": [],
+        "recto": [
+          {
+            "$ref": "radio.recto.json"
+          }
+        ],
+        "redondo": [
+          {
+            "$ref": "radio.redondo.json"
+          }
+        ]
+      },
+      "default": "suave"
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/tema"
+    },
+    {
+      "$ref": "#/modifiers/radio"
+    }
+  ]
+}

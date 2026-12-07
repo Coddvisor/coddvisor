@@ -1,5 +1,6 @@
-// Las pruebas de los tokens. pruebas-corridas.ts deja en
-// .resultados/paquetes-tokens.json lo que corrió, para el informe por ola.
+// Las pruebas de los tokens. Además del informe de siempre, pruebas-corridas.ts
+// deja en .resultados/paquetes-tokens.json lo que corrió y cómo terminó: de ahí
+// sale el informe por ola de los requerimientos.
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
