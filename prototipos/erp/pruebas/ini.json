@@ -1,0 +1,5 @@
+[
+ {"nombre":"ini-rq","ruta":"inicio","tomas":2,"revisar":"return [...document.querySelectorAll('.b2-enlace b')].map(x=>x.textContent)"},
+ {"nombre":"ini-dr","ruta":"inicio","antes":"await como('dr');","revisar":"return [...document.querySelectorAll('.b2-enlace b')].map(x=>x.textContent)"},
+ {"nombre":"ini-lc","ruta":"inicio","antes":"await como('lc');","revisar":"return [...document.querySelectorAll('.b2-enlace b')].map(x=>x.textContent)"}
+]

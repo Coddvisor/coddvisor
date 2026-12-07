@@ -1,0 +1,580 @@
+[
+ {
+  "nombre": "a01-indice",
+  "ruta": "ajustes",
+  "revisar": "return [...document.querySelectorAll('a.tarjeta.ajuste')].map(a => a.getAttribute('href') + ' | ' + a.querySelector('b').textContent + ' | ' + (a.querySelector('.estado') ? a.querySelector('.estado').textContent : ''));",
+  "tomas": 2
+ },
+ {
+  "nombre": "a02-tiquetera",
+  "ruta": "ajustes",
+  "antes": "await clic('a.tarjeta.ajuste[href=\"#ajustes-tiquetera\"]', 700);",
+  "revisar": "return { ruta: location.hash, h1: txt('h1') };"
+ },
+ {
+  "nombre": "a03-indice-cel",
+  "ruta": "ajustes",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "a04-indice-dr",
+  "ruta": "ajustes",
+  "antes": "await como('dr');",
+  "revisar": "return { aviso: txt('#contenido .aviso'), tiq: !!document.querySelector('a[href=\"#ajustes-tiquetera\"]') };"
+ },
+ {
+  "nombre": "n01-negocio",
+  "ruta": "ajustes-negocio",
+  "revisar": "return { regimen: txt('.fila-ruc ~ .campo .fila-ruc') || [...document.querySelectorAll('.fila-ruc')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "n02-panel",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Nuevo RUS');",
+  "revisar": "return { titulo: txt('#panel-titulo'), ops: [...document.querySelectorAll('#form-regimen [role=radio]')].map(x => x.getAttribute('aria-checked') + ' ' + x.textContent.replace(/\\s+/g, ' ').trim()), cabe: txt('#rg-cabe'), fecha: document.querySelector('#rg-fecha').value };",
+  "tomas": 2
+ },
+ {
+  "nombre": "n03-sin-elegir",
+  "ruta": "ajustes-negocio",
+  "antes": "await clic('[data-accion=cambiar-regimen]', 500); document.getElementById('form-regimen').requestSubmit(); await pausa(300);",
+  "revisar": "return { error: txt('#rg-regimen-msg'), panel: !!document.querySelector('.panel') };"
+ },
+ {
+  "nombre": "n04-fecha-cruza",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Régimen General', '2026-07-01'); document.getElementById('form-regimen').requestSubmit(); await pausa(300);",
+  "revisar": "return { error: txt('#rg-fecha-msg'), dos: !!document.querySelector('#dos-codigo'), regimen: C.E.negocioDatos.regimen };"
+ },
+ {
+  "nombre": "n05-hoy-rus",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Nuevo RUS'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod();",
+  "revisar": "return { toast: txt('.toast'), regimen: C.E.negocioDatos.regimen, plan: C.plan().nombre, avisos: [...document.querySelectorAll('#contenido .aviso b')].map(x => x.textContent), fila: txt('.fila-ruc ~ *') , historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)), sit: C.E.situaciones.length, ultimo: C.E.historialAjustes[0].texto };",
+  "tomas": 2
+ },
+ {
+  "nombre": "n06-hoy-deshacer-aviso",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Nuevo RUS'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod(); await clic('.toast button', 600);",
+  "revisar": "return { regimen: C.E.negocioDatos.regimen, sit: C.E.situaciones.length, hist: C.E.historialAjustes[0].texto, avisos: document.querySelectorAll('#contenido .aviso b').length };"
+ },
+ {
+  "nombre": "n07-hoy-deshacer-fila",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Régimen General'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod(); document.querySelector('.toast').remove(); await clic('[data-accion=regimen-deshacer]', 600);",
+  "revisar": "return { toast: txt('.toast'), regimen: C.E.negocioDatos.regimen, historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)), boton: !!document.querySelector('[data-accion=cambiar-regimen]') };",
+  "tomas": 2
+ },
+ {
+  "nombre": "n08-futuro",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Régimen General', '2027-01-01'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod();",
+  "revisar": "return { toast: txt('.toast'), regimen: C.E.negocioDatos.regimen, aviso: txt('#form-negocio .aviso'), boton: !!document.querySelector('[data-accion=cambiar-regimen]'), historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "n09-futuro-deshacer",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Régimen General', '2027-01-01'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod(); await clic('[data-accion=regimen-deshacer]', 600);",
+  "revisar": "return { toast: txt('.toast'), regimen: C.E.negocioDatos.regimen, boton: !!document.querySelector('[data-accion=cambiar-regimen]'), historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)) };"
+ },
+ {
+  "nombre": "n10-pasado",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Régimen General', '2026-11-01'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod();",
+  "revisar": "return { toast: txt('.toast'), regimen: C.E.negocioDatos.regimen, historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)) };"
+ },
+ {
+  "nombre": "n11-dr",
+  "ruta": "ajustes-negocio",
+  "antes": "await como('dr');",
+  "revisar": "return { aviso: txt('#contenido .aviso'), boton: !!document.querySelector('[data-accion=cambiar-regimen]'), deshacer: !!document.querySelector('[data-accion=regimen-deshacer]'), historia: document.querySelectorAll('#contenido .fila-ajuste').length };",
+  "tomas": 2
+ },
+ {
+  "nombre": "n12-sin-ruc",
+  "ruta": "ajustes-negocio",
+  "antes": "C.E.negocioDatos.ruc = ''; delete C.E.situaciones; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { sel: !!document.querySelector('#n-regimen'), historia: document.querySelectorAll('#contenido .fila-ajuste').length, sit: C.E.situaciones.length };"
+ },
+ {
+  "nombre": "n13-sin-ruc-pone-ruc",
+  "ruta": "ajustes-negocio",
+  "antes": "C.E.negocioDatos.ruc = ''; delete C.E.situaciones; C.guardar(); C.resolver(); await pausa(400); await escribir('#n-ruc', '10000000006'); document.querySelector('#n-regimen').value = 'Nuevo RUS'; document.getElementById('form-negocio').requestSubmit(); await pausa(700);",
+  "revisar": "return { toast: txt('.toast'), error: txt('#n-ruc-msg'), ruc: C.E.negocioDatos.ruc, regimen: C.E.negocioDatos.regimen, historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "n14-guardar-datos",
+  "ruta": "ajustes-negocio",
+  "antes": "await escribir('#n-nombre', 'Moda Killa Kids'); document.getElementById('form-negocio').requestSubmit(); await pausa(700);",
+  "revisar": "return { toast: txt('.toast'), regimen: C.E.negocioDatos.regimen, nombre: C.E.negocioDatos.nombre };"
+ },
+ {
+  "nombre": "n15-inicio-aviso",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Nuevo RUS'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod(); location.hash = '#inicio'; await pausa(800);",
+  "revisar": "return [...document.querySelectorAll('[aria-labelledby=t-avisos] .tarea b')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "n16-negocio-cel",
+  "ruta": "ajustes-negocio",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "n17-panel-cel",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Nuevo RUS');",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "n18-hoy-rus-cel",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Nuevo RUS'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod(); document.getElementById('contenido').scrollTop = 99999; await pausa(200);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "n19-negocio-oscuro",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Régimen General', '2027-01-01'); document.getElementById('form-regimen').requestSubmit(); await pausa(500); await cod();",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "n20-panel-oscuro",
+  "ruta": "ajustes-negocio",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const regimen = async (nombre, fecha) => { await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', nombre), 300); if (fecha) { const f = document.querySelector('#rg-fecha'); f.value = fecha; } };await regimen('Nuevo RUS');",
+  "oscuro": true
+ },
+ {
+  "nombre": "n21-negocio-1024",
+  "ruta": "ajustes-negocio",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2
+ },
+ {
+  "nombre": "s01-sedes",
+  "ruta": "ajustes-sedes",
+  "revisar": "return [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150));",
+  "tomas": 2
+ },
+ {
+  "nombre": "s02-panel",
+  "ruta": "ajustes-sedes",
+  "antes": "await clic('[data-accion=agregar-caja][data-id=gam]', 500);",
+  "revisar": "return { titulo: txt('#panel-titulo'), nombre: document.querySelector('#cj-nombre').value, avisos: [...document.querySelectorAll('.panel .aviso')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), cupo: C.derecho('cajas') };"
+ },
+ {
+  "nombre": "s03-hecha",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam');",
+  "revisar": "return { toast: txt('.toast'), cajas: MAQUETA.cajas.map(c => c.nombre), lugares: MAQUETA.lugaresDinero.map(l => l.nombre), filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)).slice(0, 6), hist: C.E.historialAjustes[0].texto };",
+  "tomas": 2
+ },
+ {
+  "nombre": "s04-repetida",
+  "ruta": "ajustes-sedes",
+  "antes": "await clic('[data-accion=agregar-caja][data-id=gam]', 500); await escribir('#cj-nombre', 'caja 2 de gamarra'); document.getElementById('form-caja').requestSubmit(); await pausa(300);",
+  "revisar": "return { error: txt('#cj-nombre-msg'), dos: !!document.querySelector('#dos-codigo') };"
+ },
+ {
+  "nombre": "s05-conectar",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam'); await clic(porTexto('[data-accion=conectar-caja]', 'Conectar un aparato'), 500);",
+  "revisar": "return { dialogo: txt('.dialogo p.medio.chico') };"
+ },
+ {
+  "nombre": "s06-conectada",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam'); await clic(porTexto('[data-accion=conectar-caja]', 'Conectar un aparato'), 500); await clic('[data-accion=caja-conectada]', 600);",
+  "revisar": "return { toast: txt('.toast'), filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)).slice(0, 5) };"
+ },
+ {
+  "nombre": "s07-deshacer",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('oli', 'Caja del segundo piso'); await clic('.toast button', 600);",
+  "revisar": "return { cajas: MAQUETA.cajas.length, lugares: MAQUETA.lugaresDinero.length, nuevas: C.E.cajasNuevas.length, hist: C.E.historialAjustes[0].texto };"
+ },
+ {
+  "nombre": "s08-en-su-dinero",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('oli', 'Caja del segundo piso'); location.hash = '#cobros-dinero'; await pausa(900);",
+  "revisar": "return [...document.querySelectorAll('.lugar')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90));",
+  "tomas": 2
+ },
+ {
+  "nombre": "s09-abrir-nueva",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('oli', 'Caja del segundo piso'); location.hash = '#cobros-dinero'; await pausa(900); await clic('[data-accion=abrir-caja][data-id=' + C.E.cajasNuevas[0].id + ']', 600); await clic('#ok-abrir', 700);",
+  "revisar": "return { toast: txt('.toast'), abiertas: C.cajasAbiertas().length, avisos: (C.E.cupoAvisos || []).length };"
+ },
+ {
+  "nombre": "s10-dia-sede",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam'); location.hash = '#dia-0-gam'; await pausa(900);",
+  "revisar": "return { h1: txt('h1'), texto: document.getElementById('contenido').textContent.includes('Caja 3 de Gamarra') };"
+ },
+ {
+  "nombre": "s11-tiquetera-nueva",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam'); location.hash = '#ajustes-tiquetera'; await pausa(900);",
+  "revisar": "return { chips: [...document.querySelectorAll('.chips .chip')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "s12-recargar",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam'); await pausa(400); C.cargar(); C.resolver(); await pausa(500);",
+  "revisar": "return { cajas: MAQUETA.cajas.map(c => c.nombre), lugares: MAQUETA.lugaresDinero.map(l => l.id).length };"
+ },
+ {
+  "nombre": "s13-sin-tope",
+  "ruta": "ajustes-sedes",
+  "antes": "C.E.negocioDatos.plan = 'p4'; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=agregar-caja][data-id=oli]', 500);",
+  "revisar": "return { cupo: String(C.derecho('cajas')), avisos: [...document.querySelectorAll('.panel .aviso')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), nombre: document.querySelector('#cj-nombre').value };"
+ },
+ {
+  "nombre": "s14-dr",
+  "ruta": "ajustes-sedes",
+  "antes": "await como('dr');",
+  "revisar": "return { agregar: document.querySelectorAll('[data-accion=agregar-caja]').length, sede: document.querySelectorAll('[data-accion=agregar-sede]').length, perdido: document.querySelectorAll('[data-accion=caja-perdida]').length };"
+ },
+ {
+  "nombre": "s15-sede-nueva",
+  "ruta": "ajustes-sedes",
+  "antes": "await clic('[data-accion=agregar-sede]', 500); await escribir('#s-nombre', 'Mesa Redonda'); document.getElementById('form-sede').requestSubmit(); await pausa(700); document.getElementById('contenido').scrollTop = 99999; await pausa(200);",
+  "revisar": "return { agregar: document.querySelectorAll('[data-accion=agregar-caja]').length, sedes: document.querySelectorAll('.sede').length };"
+ },
+ {
+  "nombre": "s16-sedes-cel",
+  "ruta": "ajustes-sedes",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "s17-panel-cel",
+  "ruta": "ajustes-sedes",
+  "antes": "await clic('[data-accion=agregar-caja][data-id=gam]', 500);",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "s18-hecha-cel",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam'); document.getElementById('contenido').scrollTop = 520; await pausa(200);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "s19-panel-oscuro",
+  "ruta": "ajustes-sedes",
+  "antes": "await clic('[data-accion=agregar-caja][data-id=gam]', 500);",
+  "oscuro": true
+ },
+ {
+  "nombre": "s20-hecha-oscuro",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam');",
+  "oscuro": true
+ },
+ {
+  "nombre": "d01-dinero",
+  "ruta": "ajustes-dinero",
+  "revisar": "return [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150));",
+  "tomas": 3
+ },
+ {
+  "nombre": "d02-panel-medio",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-medio]', 500);",
+  "revisar": "return { titulo: txt('#panel-titulo'), tipos: [...document.querySelectorAll('[data-medio-tipo]')].map(x => x.getAttribute('aria-checked') + ' ' + x.textContent.trim()), destino: document.querySelector('#md-lugar').value, oper: document.querySelector('#md-operacion').checked, ops: [...document.querySelectorAll('#md-lugar option')].map(o => o.textContent) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "d03-tipo-tarjeta",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=tarjeta]', 300);",
+  "revisar": "return { nota: txt('#md-tipo-nota'), ph: document.querySelector('#md-nombre').placeholder, destino: document.querySelector('#md-lugar').value, oper: document.querySelector('#md-operacion').checked };"
+ },
+ {
+  "nombre": "d04-lugar-nuevo",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo');",
+  "revisar": "return { visible: !document.querySelector('#md-nuevo').hidden, nombre: document.querySelector('#ml-nombre').value, tipo: document.querySelector('#md-nuevo [aria-checked=true]').textContent.trim() };",
+  "tomas": 2
+ },
+ {
+  "nombre": "d05-medio-hecho",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); await escribir('#ml-detalle', 'Celular 987 000 888'); await escribir('#ml-saldo', '350'); document.getElementById('form-medio').requestSubmit(); await pausa(700);",
+  "revisar": "return { toast: txt('.toast'), medios: MAQUETA.medios.map(m => m.nombre + '>' + m.lugar + (m.operacion ? ' op' : '')), lugares: MAQUETA.lugaresDinero.map(l => l.nombre + ' ' + l.saldo), hist: C.E.historialAjustes[0].texto, filas: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)) };",
+  "tomas": 3
+ },
+ {
+  "nombre": "d06-medio-a-caja",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('otro', 'Cheque'); await escribir('#md-comision', '1,5'); document.getElementById('form-medio').requestSubmit(); await pausa(700);",
+  "revisar": "return { toast: txt('.toast'), medio: MAQUETA.medios.slice(-1)[0], lugarDe: C.lugarDe(MAQUETA.medios.slice(-1)[0].id, 'oli') };"
+ },
+ {
+  "nombre": "d07-medio-errores",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'yape', 'nuevo'); await escribir('#ml-nombre', 'Cuenta del banco'); await escribir('#md-comision', '45'); await escribir('#ml-saldo', 'abc'); document.getElementById('form-medio').requestSubmit(); await pausa(400);",
+  "revisar": "return { nombre: txt('#md-nombre-msg'), lugar: txt('#ml-nombre-msg'), com: txt('#md-comision-msg'), saldo: txt('#ml-saldo-msg'), medios: MAQUETA.medios.length };",
+  "tomas": 2
+ },
+ {
+  "nombre": "d08-medio-deshacer",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); document.getElementById('form-medio').requestSubmit(); await pausa(700); await clic('.toast button', 600);",
+  "revisar": "return { medios: MAQUETA.medios.length, lugares: MAQUETA.lugaresDinero.length, hist: C.E.historialAjustes[0].texto };"
+ },
+ {
+  "nombre": "d09-cobrar-con-nuevo",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); document.getElementById('form-medio').requestSubmit(); await pausa(700); location.hash = '#venta-nueva'; await pausa(900);",
+  "revisar": "return { ruta: location.hash };"
+ },
+ {
+  "nombre": "d10-desactivar",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600);",
+  "revisar": "return { toast: txt('.toast'), cobrar: MAQUETA.medios.map(m => m.id), todos: C.mediosTodos().map(m => m.id + ':' + (m.estado || '')), nombre: C.medio('plin').nombre, fila: [...document.querySelectorAll('.fila-medio')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 70)), hist: C.E.historialAjustes[0].texto, foco: document.activeElement && document.activeElement.dataset.id };",
+  "tomas": 2
+ },
+ {
+  "nombre": "d11-reactivar",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600); await clic('[data-cambio=medio-activo][data-id=plin]', 600);",
+  "revisar": "return { toast: txt('.toast'), cobrar: MAQUETA.medios.map(m => m.id), orden: C.mediosTodos().map(m => m.id) };"
+ },
+ {
+  "nombre": "d12-desactivar-deshacer",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=tarjeta]', 600); await clic('.toast button', 600);",
+  "revisar": "return { cobrar: MAQUETA.medios.map(m => m.id), hist: C.E.historialAjustes[0].texto };"
+ },
+ {
+  "nombre": "d13-efectivo-fijo",
+  "ruta": "ajustes-dinero",
+  "revisar": "const i = document.querySelector('[data-cambio=medio-activo][data-id=efectivo]'); return { disabled: i.disabled, checked: i.checked, texto: i.closest('label').textContent.trim() };"
+ },
+ {
+  "nombre": "d14-desactivado-repetido",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600);const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Plin'); document.getElementById('form-medio').requestSubmit(); await pausa(400);",
+  "revisar": "return { error: txt('#md-nombre-msg') };"
+ },
+ {
+  "nombre": "d15-panel-lugar",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-lugar]', 500);",
+  "revisar": "return { titulo: txt('#panel-titulo'), tipos: [...document.querySelectorAll('[data-lugar-tipo]')].map(x => x.getAttribute('aria-checked') + ' ' + x.textContent.trim()) };"
+ },
+ {
+  "nombre": "d16-lugar-hecho",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-lugar]', 500); await clic('[data-lugar-tipo=billetera]', 250); await escribir('#lg-nombre', 'Billetera de Jorge'); await escribir('#lg-detalle', 'Celular 987 000 777'); await escribir('#lg-saldo', '1,250.50'); document.getElementById('form-lugar-nuevo').requestSubmit(); await pausa(700); document.getElementById('contenido').scrollTop = 99999; await pausa(200);",
+  "revisar": "return { toast: txt('.toast'), lugares: MAQUETA.lugaresDinero.map(l => l.nombre + ' ' + l.saldo), saldo: C.saldoLugar(MAQUETA.lugaresDinero.slice(-1)[0].id), opciones: [...document.querySelector('[data-cambio=medio-lugar]').options].map(o => o.textContent) };"
+ },
+ {
+  "nombre": "d17-lugar-cuenta-entera",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-lugar]', 500); await escribir('#lg-nombre', 'Cuenta de ahorros'); await escribir('#lg-detalle', 'Cuenta 191 2345678 0 12'); document.getElementById('form-lugar-nuevo').requestSubmit(); await pausa(400);",
+  "revisar": "return { error: txt('#lg-detalle-msg'), lugares: MAQUETA.lugaresDinero.length };"
+ },
+ {
+  "nombre": "d18-lugar-usar",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-lugar]', 500); await escribir('#lg-nombre', 'Cuenta de ahorros'); document.getElementById('form-lugar-nuevo').requestSubmit(); await pausa(700); const s = document.querySelector('[data-cambio=medio-lugar][data-id=yape]'); s.value = C.E.lugaresNuevos[0].id; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(700);",
+  "revisar": "return { toast: txt('.toast'), yape: C.medio('yape').lugar === C.E.lugaresNuevos[0].id, lugarDe: C.lugar(C.lugarDe('yape', 'gam')).nombre };"
+ },
+ {
+  "nombre": "d19-editar-billetera",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=editar-lugar][data-id=yape]', 500); document.getElementById('form-lugar').requestSubmit(); await pausa(600);",
+  "revisar": "return { toast: txt('.toast'), error: txt('#l-detalle-msg') };"
+ },
+ {
+  "nombre": "d20-dr",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600); await como('dr');",
+  "revisar": "return { agregar: document.querySelectorAll('[data-accion=agregar-medio],[data-accion=agregar-lugar]').length, activos: [...document.querySelectorAll('[data-cambio=medio-activo]')].map(i => i.disabled), aviso: txt('#contenido .aviso') };",
+  "tomas": 2
+ },
+ {
+  "nombre": "d21-recargar",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); document.getElementById('form-medio').requestSubmit(); await pausa(700); await clic('[data-cambio=medio-activo][data-id=plin]', 600); await pausa(300); C.cargar(); C.resolver(); await pausa(500);",
+  "revisar": "return { cobrar: MAQUETA.medios.map(m => m.nombre), lugares: MAQUETA.lugaresDinero.map(l => l.nombre) };"
+ },
+ {
+  "nombre": "d22-reiniciar",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); document.getElementById('form-medio').requestSubmit(); await pausa(700); await clic('[data-cambio=medio-activo][data-id=plin]', 600); C.reiniciar(); C.resolver(); await pausa(500);",
+  "revisar": "return { cobrar: MAQUETA.medios.map(m => m.nombre), lugares: MAQUETA.lugaresDinero.length, cajas: MAQUETA.cajas.length };"
+ },
+ {
+  "nombre": "d23-dinero-cel",
+  "ruta": "ajustes-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "d24-panel-medio-cel",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo');",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "d25-desactivado-cel",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600); document.getElementById('contenido').scrollTop = 380; await pausa(200);",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "d26-panel-lugar-cel",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-lugar]', 500);",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "d27-dinero-oscuro",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600);",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "d28-panel-medio-oscuro",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo');",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "d29-dinero-1024",
+  "ruta": "ajustes-dinero",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2
+ },
+ {
+  "nombre": "d30-reporte-medios",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=yape]', 600); location.hash = '#reportes'; await pausa(900);",
+  "revisar": "return { ruta: location.hash };"
+ },
+ {
+  "nombre": "d31-cobro-nuevo",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); document.getElementById('form-medio').requestSubmit(); await pausa(700); location.hash = '#venta-nueva'; await pausa(900); C.abrirCobro({total: 250, titulo:'Cobrar S/ 250.00', cliente:'publico', alConfirmar:function(){}}); await pausa(400); await clic('[data-medio=\"' + C.E.mediosNuevos[0].id + '\"]', 400);",
+  "revisar": "return { medios: [...document.querySelectorAll('[data-medio]')].map(x => x.textContent.trim()), entraA: C.lugar(C.lugarDe(C.E.mediosNuevos[0].id, 'gam')).nombre, operacion: !!C.medio(C.E.mediosNuevos[0].id).operacion };"
+ },
+ {
+  "nombre": "d32-cobro-sin-plin",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600); location.hash = '#venta-nueva'; await pausa(900); C.abrirCobro({total: 250, titulo:'Cobrar S/ 250.00', cliente:'publico', alConfirmar:function(){}}); await pausa(400);",
+  "revisar": "return { medios: [...document.querySelectorAll('[data-medio]')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "d33-editar-lugar-nuevo",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-lugar]', 500); await clic('[data-lugar-tipo=billetera]', 250); await escribir('#lg-nombre', 'Billetera de Jorge'); document.getElementById('form-lugar-nuevo').requestSubmit(); await pausa(700); await clic('[data-accion=editar-lugar][data-id=' + C.E.lugaresNuevos[0].id + ']', 500); await escribir('#l-nombre', 'Billetera de Jorge Quispe'); await escribir('#l-detalle', 'Celular 987 000 777'); document.getElementById('form-lugar').requestSubmit(); await pausa(600);",
+  "revisar": "return { toast: txt('.toast'), lugar: MAQUETA.lugaresDinero.slice(-1)[0] };"
+ },
+ {
+  "nombre": "d34-su-dinero-con-lugar",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); await escribir('#ml-saldo', '350'); document.getElementById('form-medio').requestSubmit(); await pausa(700); location.hash = '#cobros-dinero'; await pausa(900);",
+  "revisar": "return [...document.querySelectorAll('.lugar')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90));",
+  "tomas": 2
+ },
+ {
+  "nombre": "d35-nota-por-tipo",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-accion=agregar-lugar]', 500); const a = txt('#form-lugar-nuevo .campo:nth-of-type(3) .campo__nota'); await clic('[data-lugar-tipo=billetera]', 250); window.__a = a;",
+  "revisar": "return { banco: window.__a, billetera: [...document.querySelectorAll('#form-lugar-nuevo .campo__nota')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "d36-medio-nuevo-cambiar",
+  "ruta": "ajustes-dinero",
+  "antes": "const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('otro', 'Cheque'); document.getElementById('form-medio').requestSubmit(); await pausa(700); const id = C.E.mediosNuevos[0].id; const s = document.querySelector('[data-cambio=medio-lugar][data-id=' + id + ']'); s.value = 'banco'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(600); await clic('[data-cambio=medio-activo][data-id=' + id + ']', 600);",
+  "revisar": "return { toast: txt('.toast'), medio: C.medio(C.E.mediosNuevos[0].id), cobrar: MAQUETA.medios.map(m => m.nombre) };"
+ },
+ {
+  "nombre": "n22-sin-ruc-pone-ruc-sin-deshacer",
+  "ruta": "ajustes-negocio",
+  "antes": "C.E.negocioDatos.ruc = ''; delete C.E.situaciones; C.guardar(); C.resolver(); await pausa(400); await escribir('#n-ruc', '10000000006'); document.getElementById('form-negocio').requestSubmit(); await pausa(700);",
+  "revisar": "return { deshacer: !!document.querySelector('[data-accion=regimen-deshacer]'), cambiar: !!document.querySelector('[data-accion=cambiar-regimen]') };"
+ },
+ {
+  "nombre": "n23-dr-cel",
+  "ruta": "ajustes-negocio",
+  "antes": "await como('dr');",
+  "revisar": "return { boton: !!document.querySelector('[data-accion=cambiar-regimen]'), guardar: !!document.querySelector('#form-negocio [type=submit]'), nota: txt('.fila-ruc ~ .campo__nota') };",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "s21-dr-cel",
+  "ruta": "ajustes-sedes",
+  "antes": "await como('dr');",
+  "revisar": "return { agregar: document.querySelectorAll('[data-accion=agregar-caja]').length };",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "d37-dr-cel",
+  "ruta": "ajustes-dinero",
+  "antes": "await clic('[data-cambio=medio-activo][data-id=plin]', 600); await como('dr');",
+  "revisar": "return { nota: txt('.bloque .campo__nota'), palabras: [...document.querySelectorAll('.b4-palabra')].map(x => x.textContent) };",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "d38-dr-no-cambia",
+  "ruta": "ajustes-dinero",
+  "antes": "await como('dr'); C.acciones['agregar-medio'](); C.acciones['agregar-lugar'](); C.acciones['agregar-caja']({ dataset: { id: 'gam' } }); C.acciones['cambiar-regimen'](); await pausa(300);",
+  "revisar": "return { panel: !!document.querySelector('.panel'), medios: MAQUETA.medios.length };"
+ },
+ {
+  "nombre": "n24-guardado-de-antes",
+  "ruta": "ajustes-negocio",
+  "antes": "C.E.negocioDatos.regimen = 'Régimen General'; delete C.E.situaciones; C.guardar(); C.resolver(); await pausa(400);",
+  "revisar": "return { fila: [...document.querySelectorAll('.fila-ruc')].map(x => x.textContent.replace(/\\s+/g, ' ').trim())[1], historia: [...document.querySelectorAll('#contenido .fila-ajuste')].map(x => x.textContent.replace(/\\s+/g, ' ').trim().slice(0, 150)) };",
+  "tomas": 2
+ },
+ {
+  "nombre": "x01-saldo-yape",
+  "ruta": "ajustes-dinero",
+  "antes": "window.__antes = C.saldoLugar('yape');const medio = async (tipo, nombre, lugar) => { await clic('[data-accion=agregar-medio]', 500); await clic('[data-medio-tipo=' + tipo + ']', 250); await escribir('#md-nombre', nombre); if (lugar) { const s = document.querySelector('#md-lugar'); s.value = lugar; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); } };await medio('billetera', 'Billetera del banco', 'nuevo'); await escribir('#ml-saldo', '350'); document.getElementById('form-medio').requestSubmit(); await pausa(700);",
+  "revisar": "return { antes: window.__antes, despues: C.saldoLugar('yape'), total: MAQUETA.lugaresDinero.map(l => l.id + ' ' + C.saldoLugar(l.id)) };"
+ },
+ {
+  "nombre": "a05-indice-caja-sin-aparato",
+  "ruta": "ajustes-sedes",
+  "antes": "const cod = async () => { const i = document.querySelector('#dos-codigo input'); i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); };const caja = async (sede, nombre) => { await clic('[data-accion=agregar-caja][data-id=' + sede + ']', 500); if (nombre) await escribir('#cj-nombre', nombre); document.getElementById('form-caja').requestSubmit(); await pausa(500); await cod(); };await caja('gam'); location.hash = '#ajustes'; await pausa(800);",
+  "revisar": "return { sedes: txt('a[href=\"#ajustes-sedes\"]'), medios: txt('a[href=\"#ajustes-dinero\"] .medio') };"
+ }
+]

@@ -1,0 +1,253 @@
+[
+ {
+  "nombre": "01-roles-rq-1440",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "tomas": 4,
+  "revisar": "const filas = [...document.querySelectorAll('.tabla-permisos tbody tr:not(.grupo)')]; return { filas: filas.length, grupos: [...document.querySelectorAll('.tabla-permisos tbody tr.grupo')].map(g => g.textContent.trim()), propuestas: filas.filter(f => f.querySelector('.etiqueta')).length, globos: document.querySelectorAll('.tabla-permisos .explica-dato').length, enlace: !!document.querySelector('a[href=\"#consultas\"]') };"
+ },
+ {
+  "nombre": "02-roles-rq-390",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "tomas": 6
+ },
+ {
+  "nombre": "03-roles-globo",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "antes": "const f = porTexto('.tabla-permisos tbody tr', 'Ver cuánto debe un cliente'); f.scrollIntoView({ block: 'center' }); await pausa(200); await clic(f.querySelector('.explica-dato'), 400);",
+  "revisar": "return [...document.querySelectorAll('#capas *')].filter(x => !x.children.length && x.textContent.trim().length > 20).map(x => x.textContent.trim()).slice(0, 3);"
+ },
+ {
+  "nombre": "04-equipo-rq-1440",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return { boton: !!document.querySelector('a[href=\"#consultas\"]'), aviso: [...document.querySelectorAll('.aviso.info')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()).filter(t => t.includes('abrió')) };"
+ },
+ {
+  "nombre": "05-equipo-rq-390",
+  "ruta": "equipo",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "06-consultas-rq-1440",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifras .cifra')].map(c => c.textContent.replace(/\\s+/g, ' ').trim()), filas: document.querySelectorAll('#qv-registro tbody tr').length, pie: txt('#qv-registro .paginas'), puede: [...document.querySelectorAll('.b7-puede')].map(c => c.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "07-consultas-rq-390",
+  "ruta": "consultas",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "08-consultas-jq-oscuro-1440",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "await como('jq');",
+  "revisar": "return { titulo: txt('h1'), filas: document.querySelectorAll('#qv-registro tbody tr').length };"
+ },
+ {
+  "nombre": "09-consultas-dr-1440",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr');",
+  "revisar": "return { vacio: txt('.tabla-caja'), registro: !!document.querySelector('#qv-registro') };"
+ },
+ {
+  "nombre": "10-consultas-lc-390",
+  "ruta": "consultas",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "revisar": "return { vacio: txt('.tabla-caja'), registro: !!document.querySelector('#qv-registro') };"
+ },
+ {
+  "nombre": "11-consultas-filtro-dr",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"consultas-de\"]', 600);",
+  "revisar": "return { ruta: location.hash, marcado: [...document.querySelectorAll('#qv-registro .chip[aria-pressed=\"true\"]')].map(c => c.textContent.trim()), filas: document.querySelectorAll('#qv-registro tbody tr').length, pie: txt('#qv-registro .paginas') };"
+ },
+ {
+  "nombre": "12-consultas-filtros-y-mas",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"consultas-mas\"]', 300); await clic('[data-accion=\"consultas-que\"][data-valor=\"comision\"]', 300);",
+  "revisar": "const r = { comisiones: document.querySelectorAll('#qv-registro tbody tr').length, pie: txt('#qv-registro .paginas') }; await clic('[data-accion=\"consultas-quien\"][data-valor=\"lc\"]', 300); r.vacio = txt('#qv-registro .tabla-caja'); await clic('[data-accion=\"consultas-todo\"]', 300); r.todo = txt('#qv-registro .paginas'); return r;"
+ },
+ {
+  "nombre": "13-rafaga-revisada",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"rafaga-revisada\"]', 500);",
+  "revisar": "const r = { aviso: !!document.querySelector('[data-accion=\"rafaga-revisada\"]'), toast: txt('#avisos') || txt('.toast') || '' }; const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Deshacer'); if (b) { await clic(b, 500); r.trasDeshacer = !!document.querySelector('[data-accion=\"rafaga-revisada\"]'); } return r;"
+ },
+ {
+  "nombre": "14-quien-vio-panel-1440",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.acciones['quien-vio']({ dataset: { que: 'deuda', de: 'carmen' } }); await pausa(400);",
+  "revisar": "return { frase: txt('#capas p.medio'), filas: [...document.querySelectorAll('#capas .fila-movil')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "15-quien-vio-panel-390",
+  "ruta": "persona-lc",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"quien-vio\"]', 500);",
+  "revisar": "return { frase: txt('#capas p.medio'), filas: [...document.querySelectorAll('#capas .fila-movil')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "16-quien-vio-nadie",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.acciones['quien-vio']({ dataset: { que: 'adelanto', de: 'luis' } }); await pausa(400);",
+  "revisar": "return { frase: txt('#capas p.medio'), vacio: txt('#capas .tabla-caja') };"
+ },
+ {
+  "nombre": "17-persona-dr-rq-1440",
+  "ruta": "persona-dr",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "revisar": "return { seccion: txt('[aria-labelledby=\"t-delicados\"]') };"
+ },
+ {
+  "nombre": "18-persona-lc-rq-390",
+  "ruta": "persona-lc",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "19-persona-dr-como-dr",
+  "ruta": "persona-dr",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr');",
+  "revisar": "return { seccion: !!document.querySelector('[aria-labelledby=\"t-delicados\"]'), titulo: txt('h1') };"
+ },
+ {
+  "nombre": "20-anotar-consulta",
+  "ruta": "consultas",
+  "w": 1440,
+  "h": 900,
+  "antes": "const n0 = C.E.consultas.length; await como('lc'); C.anotarConsulta('deuda', 'luis', 'Ficha del cliente'); C.anotarConsulta('deuda', 'luis', 'Ficha del cliente'); C.anotarConsulta('comision', 'lc', 'Comisiones'); C.anotarConsulta('comision', 'dr', 'Comisiones'); C.anotarConsulta('adelanto', null, 'Separaciones'); window.__n = C.E.consultas.length - n0; await como('rq');",
+  "revisar": "return { nuevas: window.__n, primeras: [...document.querySelectorAll('#qv-registro tbody tr')].slice(0, 3).map(f => f.textContent.replace(/\\s+/g, ' ').trim()), ve: ['rq','jq','dr','lc'].map(id => { const m = C.miembro(id); return id + ': ' + ['ver-deudas','comisiones','ver-consultas'].map(p => p + '=' + C.puede(m.rol, p)).join(' '); }) };"
+ },
+ {
+  "nombre": "21-crear-rol-1440",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "tomas": 4,
+  "antes": "C.acciones['crear-rol'](); await pausa(400);",
+  "revisar": "return { permisos: document.querySelectorAll('[data-permiso]').length, apagados: [...document.querySelectorAll('[data-permiso]:disabled')].map(c => c.dataset.permiso + (c.checked ? ' marcado' : '')), marcados: [...document.querySelectorAll('[data-permiso]:checked')].map(c => c.dataset.permiso) };"
+ },
+ {
+  "nombre": "22-crear-rol-390",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "tomas": 5,
+  "antes": "C.acciones['crear-rol'](); await pausa(400);"
+ },
+ {
+  "nombre": "23-roles-dr-1440",
+  "ruta": "roles",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr');",
+  "revisar": "return { titulo: txt('h1'), enlace: !!document.querySelector('a[href=\"#consultas\"]'), filas: document.querySelectorAll('.tabla-permisos tbody tr:not(.grupo)').length };"
+ },
+ {
+  "nombre": "24-equipo-dr-1440",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr');",
+  "revisar": "return { boton: !!document.querySelector('a[href=\"#consultas\"]'), aviso: !!document.querySelector('[data-accion=\"consultas-de\"]') };"
+ },
+ {
+  "nombre": "25-equipo-lc-390",
+  "ruta": "equipo",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "revisar": "return { boton: !!document.querySelector('a[href=\"#consultas\"]'), aviso: !!document.querySelector('[data-accion=\"consultas-de\"]'), titulo: txt('h1') };"
+ },
+ {
+  "nombre": "26-roles-oscuro-390",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 3
+ },
+ {
+  "nombre": "27-roles-1024",
+  "ruta": "roles",
+  "w": 1024,
+  "h": 768,
+  "tomas": 4
+ },
+ {
+  "nombre": "28-consultas-1024",
+  "ruta": "consultas",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2
+ },
+ {
+  "nombre": "29-consultas-oscuro-390",
+  "ruta": "consultas",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "30-equipo-jq-1440",
+  "ruta": "equipo",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('jq');",
+  "revisar": "return { boton: !!document.querySelector('a[href=\"#consultas\"]'), aviso: !!document.querySelector('[data-accion=\"consultas-de\"]') };"
+ },
+ {
+  "nombre": "31-roles-390-deslizado",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "antes": "const f = porTexto('.tabla-permisos tbody tr', 'Ver cuánto debe un cliente'); f.scrollIntoView({ block: 'center' }); const s = document.querySelector('.tabla-permisos').closest('.tabla-scroll'); s.scrollLeft = 9999; await pausa(300);",
+  "revisar": "const s = document.querySelector('.tabla-permisos').closest('.tabla-scroll'); const td = porTexto('.tabla-permisos tbody tr', 'Ver cuánto debe un cliente').querySelector('td'); return { scrollLeft: s.scrollLeft, ancho: s.scrollWidth, visible: s.clientWidth, izquierdaDelNombre: Math.round(td.getBoundingClientRect().left - s.getBoundingClientRect().left) };"
+ },
+ {
+  "nombre": "32-roles-390-oscuro-deslizado",
+  "ruta": "roles",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "const f = porTexto('.tabla-permisos tbody tr', 'Trasladar mercadería'); f.scrollIntoView({ block: 'center' }); const s = document.querySelector('.tabla-permisos').closest('.tabla-scroll'); s.scrollLeft = 140; await pausa(300);"
+ }
+]

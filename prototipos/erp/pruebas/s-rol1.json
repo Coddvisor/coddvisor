@@ -1,0 +1,174 @@
+[
+ {
+  "nombre": "r1-inicio-rq",
+  "ruta": "inicio",
+  "antes": "await pausa(50);",
+  "tomas": 2,
+  "revisar": "return { atajos: [...document.querySelectorAll('.acciones .accion')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras-dinero .cifra')].map(x => x.querySelector('.rotulo').textContent + ': ' + x.querySelector('b').textContent), tareas: [...document.querySelectorAll('#contenido .tarea__texto b')].map(x => x.textContent), hoy: txt('aside.pegado a.tarjeta'), resolver: !!document.getElementById('t-resolver'), consultas: (C.E.consultas || []).filter(x => x.donde === 'Inicio').length };"
+ },
+ {
+  "nombre": "r1-dinero-rq",
+  "ruta": "cobros-dinero",
+  "antes": "await pausa(50);",
+  "tomas": 2,
+  "revisar": "return { total: txt('.total-dinero b'), aviso: txt('.aviso.info'), saldos: [...document.querySelectorAll('.lugar__saldo')].length, lugares: document.querySelectorAll('.lugar').length, h2: [...document.querySelectorAll('#contenido h2')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r1-ventas-rq",
+  "ruta": "ventas",
+  "antes": "await pausa(50);",
+  "revisar": "return { chips: [...document.querySelectorAll('#ventas-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .cifra')].map(x => x.textContent.trim()), estados: [...new Set([...document.querySelectorAll('.celda-estado')].map(x => x.textContent.trim()))].slice(0, 8), opciones: [...document.querySelectorAll('#f-estado option')].map(x => x.textContent), vender: !!porTexto('.encabezado a, header a', 'Vender') };"
+ },
+ {
+  "nombre": "r1-inicio-dr",
+  "ruta": "inicio",
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "return { atajos: [...document.querySelectorAll('.acciones .accion')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras-dinero .cifra')].map(x => x.querySelector('.rotulo').textContent + ': ' + x.querySelector('b').textContent), tareas: [...document.querySelectorAll('#contenido .tarea__texto b')].map(x => x.textContent), hoy: txt('aside.pegado a.tarjeta'), resolver: !!document.getElementById('t-resolver'), consultas: (C.E.consultas || []).filter(x => x.donde === 'Inicio').length };"
+ },
+ {
+  "nombre": "r1-dinero-dr",
+  "ruta": "cobros-dinero",
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "return { total: txt('.total-dinero b'), aviso: txt('.aviso.info'), saldos: [...document.querySelectorAll('.lugar__saldo')].length, lugares: document.querySelectorAll('.lugar').length, h2: [...document.querySelectorAll('#contenido h2')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r1-ventas-dr",
+  "ruta": "ventas",
+  "antes": "await como('dr');",
+  "revisar": "return { chips: [...document.querySelectorAll('#ventas-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .cifra')].map(x => x.textContent.trim()), estados: [...new Set([...document.querySelectorAll('.celda-estado')].map(x => x.textContent.trim()))].slice(0, 8), opciones: [...document.querySelectorAll('#f-estado option')].map(x => x.textContent), vender: !!porTexto('.encabezado a, header a', 'Vender') };"
+ },
+ {
+  "nombre": "r1-inicio-lc",
+  "ruta": "inicio",
+  "antes": "await como('lc');",
+  "tomas": 2,
+  "revisar": "return { atajos: [...document.querySelectorAll('.acciones .accion')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras-dinero .cifra')].map(x => x.querySelector('.rotulo').textContent + ': ' + x.querySelector('b').textContent), tareas: [...document.querySelectorAll('#contenido .tarea__texto b')].map(x => x.textContent), hoy: txt('aside.pegado a.tarjeta'), resolver: !!document.getElementById('t-resolver'), consultas: (C.E.consultas || []).filter(x => x.donde === 'Inicio').length };"
+ },
+ {
+  "nombre": "r1-dinero-lc",
+  "ruta": "cobros-dinero",
+  "antes": "await como('lc');",
+  "tomas": 2,
+  "revisar": "return { total: txt('.total-dinero b'), aviso: txt('.aviso.info'), saldos: [...document.querySelectorAll('.lugar__saldo')].length, lugares: document.querySelectorAll('.lugar').length, h2: [...document.querySelectorAll('#contenido h2')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r1-ventas-lc",
+  "ruta": "ventas",
+  "antes": "await como('lc');",
+  "revisar": "return { chips: [...document.querySelectorAll('#ventas-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .cifra')].map(x => x.textContent.trim()), estados: [...new Set([...document.querySelectorAll('.celda-estado')].map(x => x.textContent.trim()))].slice(0, 8), opciones: [...document.querySelectorAll('#f-estado option')].map(x => x.textContent), vender: !!porTexto('.encabezado a, header a', 'Vender') };"
+ },
+ {
+  "nombre": "r1-inicio-cont",
+  "ruta": "inicio",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "tomas": 2,
+  "revisar": "return { atajos: [...document.querySelectorAll('.acciones .accion')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras-dinero .cifra')].map(x => x.querySelector('.rotulo').textContent + ': ' + x.querySelector('b').textContent), tareas: [...document.querySelectorAll('#contenido .tarea__texto b')].map(x => x.textContent), hoy: txt('aside.pegado a.tarjeta'), resolver: !!document.getElementById('t-resolver'), consultas: (C.E.consultas || []).filter(x => x.donde === 'Inicio').length };"
+ },
+ {
+  "nombre": "r1-dinero-cont",
+  "ruta": "cobros-dinero",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "tomas": 2,
+  "revisar": "return { total: txt('.total-dinero b'), aviso: txt('.aviso.info'), saldos: [...document.querySelectorAll('.lugar__saldo')].length, lugares: document.querySelectorAll('.lugar').length, h2: [...document.querySelectorAll('#contenido h2')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "r1-ventas-cont",
+  "ruta": "ventas",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "return { chips: [...document.querySelectorAll('#ventas-chips .chip')].map(x => x.textContent.trim()), cifras: [...document.querySelectorAll('.cifras .cifra')].map(x => x.textContent.trim()), estados: [...new Set([...document.querySelectorAll('.celda-estado')].map(x => x.textContent.trim()))].slice(0, 8), opciones: [...document.querySelectorAll('#f-estado option')].map(x => x.textContent), vender: !!porTexto('.encabezado a, header a', 'Vender') };"
+ },
+ {
+  "nombre": "r1-inicio-dr-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('.cifras-dinero .cifra .rotulo')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "r1-dinero-dr-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('dr');",
+  "tomas": 2
+ },
+ {
+  "nombre": "r1-inicio-lc-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('.cifras-dinero .cifra .rotulo')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "r1-dinero-lc-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "tomas": 2
+ },
+ {
+  "nombre": "r1-inicio-cont-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('.cifras-dinero .cifra .rotulo')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "r1-dinero-cont-cel",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "tomas": 2
+ },
+ {
+  "nombre": "r1-inicio-lc-osc",
+  "ruta": "inicio",
+  "oscuro": true,
+  "antes": "await como('lc');"
+ },
+ {
+  "nombre": "r1-debe-dr",
+  "ruta": "cobros-debe",
+  "antes": "await como('dr');",
+  "revisar": "return txt('.vacio') || txt('.tabla-caja');"
+ },
+ {
+  "nombre": "r1-debe-rq",
+  "ruta": "cobros-debe",
+  "revisar": "return [...document.querySelectorAll('.cifras .rotulo')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "r1-venta-saldo-lc",
+  "ruta": "ventas",
+  "antes": "await como('lc'); const v = C.E.ventas.find(x => !x.anulada && C.porCobrar(x) > 0 && x.cliente !== 'publico'); C.ir('venta-' + v.id); await pausa(500); window.__v = v;",
+  "revisar": "const v = window.__v; return { venta: v.id, boton: !!porTexto('button', 'Registrar cobro'), estado: txt('.encabezado .estado') || txt('h1 + * .estado'), anotado: (C.E.consultas || []).filter(x => x.quien === 'lc' && x.de === v.cliente).map(x => x.donde) };"
+ },
+ {
+  "nombre": "r1-venta-saldo-cont",
+  "ruta": "ventas",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); const v = C.E.ventas.find(x => !x.anulada && C.porCobrar(x) > 0 && x.cliente !== 'publico'); C.ir('venta-' + v.id); await pausa(500);",
+  "revisar": "return { boton: !!porTexto('button', 'Registrar cobro') };"
+ },
+ {
+  "nombre": "r1-ventas-lc-filtro",
+  "ruta": "inicio",
+  "antes": "C.E.filtros.ventas.guardado = 'porcobrar'; C.E.filtros.ventas.estado = 'vencida'; await como('lc'); C.ir('ventas'); await pausa(500);",
+  "revisar": "return { f: C.E.filtros.ventas.guardado + '/' + C.E.filtros.ventas.estado, filas: document.querySelectorAll('tbody tr').length };"
+ },
+ {
+  "nombre": "r1-dinero-lc-regla",
+  "ruta": "inicio",
+  "antes": "C.E.reglas = C.E.reglas || {}; C.E.reglas['cajero-esperado'] = { valor: true }; await como('lc'); C.ir('cobros-dinero'); await pausa(500);",
+  "revisar": "return { total: txt('.total-dinero b'), aviso: txt('.aviso.info'), saldos: [...document.querySelectorAll('.lugar__saldo')].length, lugares: document.querySelectorAll('.lugar').length, h2: [...document.querySelectorAll('#contenido h2')].map(x => x.textContent) };"
+ }
+]

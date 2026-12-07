@@ -1,0 +1,193 @@
+[
+{
+"nombre": "o3b-plan-p1-promociones",
+"ruta": "promociones",
+"w": 1440,
+"h": 900,
+"antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(500);",
+"revisar": "return {h1: txt('#contenido h1'), plan: C.plan().id, tiene: ['promos','comisiones','reposicion'].map(C.tieneFuncion)};"
+},
+{
+"nombre": "o3b-plan-p1-comisiones",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(500);",
+"revisar": "return {h1: txt('#contenido h1'), plan: C.plan().id, tiene: ['promos','comisiones','reposicion'].map(C.tieneFuncion)};"
+},
+{
+"nombre": "o3b-plan-p1-reposicion-cel",
+"ruta": "reposicion",
+"w": 390,
+"h": 844,
+"antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(500);",
+"revisar": "return {h1: txt('#contenido h1'), plan: C.plan().id, tiene: ['promos','comisiones','reposicion'].map(C.tieneFuncion)};"
+},
+{
+"nombre": "o3b-plan-p1-promocion-nueva",
+"ruta": "promocion-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.negocioDatos.plan='p1'; C.E.prueba=null; C.guardar(); C.resolver(); await pausa(500);",
+"revisar": "return {h1: txt('#contenido h1'), plan: C.plan().id, tiene: ['promos','comisiones','reposicion'].map(C.tieneFuncion)};"
+},
+{
+"nombre": "o3b-rus-caja",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.negocioDatos.regimen='Nuevo RUS'; C.E.borradores.venta={cliente:'publico',comp:'factura',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:2,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);",
+"revisar": "return {comp: C.E.borradores.venta.comp, permitidos: C.comprobantesPermitidos().map(c=>c.id), segmento: !!document.querySelector('[data-accion=\"pdv-comp\"]'), texto: txt('.pdv-modo')};"
+},
+{
+"nombre": "o3b-rus-caja-ruc-cel",
+"ruta": "venta-nueva",
+"w": 390,
+"h": 844,
+"antes": "C.E.negocioDatos.regimen='Nuevo RUS'; C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:2,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(500); const conRuc=C.clientes().find(c=>c.ruc); await clic('[data-accion=\"pdv-cliente\"]', 500); await clic('[data-cli=\"'+conRuc.id+'\"]', 500); await clic('[data-accion=\"pdv-ver-venta\"][data-valor=\"1\"]', 400);",
+"revisar": "return {comp: C.E.borradores.venta.comp, cliente: C.E.borradores.venta.cliente, aviso: txt('.toast')};"
+},
+{
+"nombre": "o3b-general-caja-ruc",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:2,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(500); const conRuc=C.clientes().find(c=>c.ruc); await clic('[data-accion=\"pdv-cliente\"]', 500); await clic('[data-cli=\"'+conRuc.id+'\"]', 500);",
+"revisar": "return {regimen: C.E.negocioDatos.regimen, comp: C.E.borradores.venta.comp, permitidos: C.comprobantesPermitidos().map(c=>c.id), aviso: txt('.toast')};"
+},
+{
+"nombre": "o3b-limite-avisa",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.reglas=C.E.reglas||{}; C.E.reglas['limite-saldo']={valor:'avisa'}; C.cliente('carmen').limite=150; C.E.borradores.venta={cliente:'carmen',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-cobrar\"]', 600); await clic('[data-medio=\"credito\"]', 400); await clic('#confirmar-cobro', 700);",
+"revisar": "return {limite: C.limiteDe('carmen'), dialogo: txt('#capas h2'), filas: txt('#capas .resumen-filas'), cliente: txt('#pdv-cliente')};"
+},
+{
+"nombre": "o3b-limite-avisa-sigue",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.reglas=C.E.reglas||{}; C.E.reglas['limite-saldo']={valor:'avisa'}; C.cliente('carmen').limite=150; C.E.borradores.venta={cliente:'carmen',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'blusa-lino',v:'S|rosa',cant:2,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-cobrar\"]', 600); await clic('[data-medio=\"credito\"]', 400); await clic('#confirmar-cobro', 700); await clic('#lim-ok', 900);",
+"revisar": "const v=C.E.ventas[C.E.ventas.length-1]; return {id:v.id, cliente:v.cliente, pasoLimite:v.pasoLimite, hist:v.historial.map(h=>h.texto)};"
+},
+{
+"nombre": "o3b-limite-permiso-cel",
+"ruta": "venta-nueva",
+"w": 390,
+"h": 844,
+"antes": "C.E.reglas=C.E.reglas||{}; C.E.reglas['limite-saldo']={valor:'permiso'}; C.E.borradores.venta={cliente:'juana',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'botin-chelsea',v:C.variantes(C.producto('botin-chelsea'))[0].clave,cant:3,precio:189.9,costo:80}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-ver-venta\"][data-valor=\"1\"]', 400); await clic('[data-accion=\"pdv-cobrar\"]', 600); await clic('[data-medio=\"credito\"]', 400); await clic('#confirmar-cobro', 700);",
+"tomas": 2,
+"revisar": "return {limite: C.limiteDe('juana'), dialogo: txt('#capas h2'), boton: txt('#lim-ok')};"
+},
+{
+"nombre": "o3b-limite-permiso-pin",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.reglas=C.E.reglas||{}; C.E.reglas['limite-saldo']={valor:'permiso'}; C.E.borradores.venta={cliente:'juana',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'botin-chelsea',v:C.variantes(C.producto('botin-chelsea'))[0].clave,cant:3,precio:189.9,costo:80}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-cobrar\"]', 600); await clic('[data-medio=\"credito\"]', 400); await clic('#confirmar-cobro', 700); await clic('#lim-ok', 700);",
+"revisar": "return {titulo: txt('#capas h2'), texto: txt('#capas')};"
+},
+{
+"nombre": "o3b-limite-cliente-debe",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.reglas=C.E.reglas||{}; C.E.reglas['limite-saldo']={valor:'avisa'}; const deudor=C.leDeben().ventas[0].cliente; C.E.borradores.venta={cliente:deudor,comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'polo-basico',v:'M|blanco',cant:1,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);",
+"revisar": "return {cliente: txt('#pdv-cliente')};"
+},
+{
+"nombre": "o3b-pedido-bloquea",
+"ruta": "pedidos",
+"w": 1440,
+"h": 900,
+"antes": "await pausa(400); const pe=(C.E.ola4||{pedidos:[]}).pedidos.find(y=>y.separado&&!y.venta&&y.estado!=='cancelado'&&y.sede==='gam'); const l=pe.lineas[0]; const p=C.producto(l.p); p.stock[l.v].gam=l.cant+1; C.guardar(); window.__l={p:l.p,v:l.v,cant:l.cant,pedido:pe.id}; C.ir('venta-nueva'); await pausa(700); await clic('[data-accion=\"pdv-prod\"][data-id=\"'+l.p+'\"]', 500); await clic('#capas [data-clave=\"'+l.v+'\"]', 500); await clic('[data-accion=\"pdv-prod\"][data-id=\"'+l.p+'\"]', 500); await clic('#capas [data-clave=\"'+l.v+'\"]', 500);",
+"pausa": 200,
+"revisar": "const l=window.__l; const b=C.E.borradores.venta||{lineas:[]}; const x=b.lineas.find(y=>y.p===l.p&&y.v===l.v); return {pedido:l.pedido, separadas: C.separadas(l.p,l.v,'gam'), stock: C.stockVar(C.producto(l.p),l.v,'gam'), enLaVenta: x?x.cant:0, aviso: txt('.toast')};"
+},
+{
+"nombre": "o3b-pedido-celdas",
+"ruta": "pedidos",
+"w": 1440,
+"h": 900,
+"antes": "await pausa(400); const pe=(C.E.ola4||{pedidos:[]}).pedidos.find(y=>y.separado&&!y.venta&&y.estado!=='cancelado'&&y.sede==='gam'); const l=pe.lineas[0]; const p=C.producto(l.p); p.stock[l.v].gam=l.cant; C.guardar(); C.ir('venta-nueva'); await pausa(700); await clic('[data-accion=\"pdv-prod\"][data-id=\"'+l.p+'\"]', 600);",
+"revisar": "return {nota: txt('#capas .pdv-elegir p')};"
+},
+{
+"nombre": "o3b-vale-uso-anulado",
+"ruta": "vales",
+"w": 1440,
+"h": 900,
+"antes": "const v=C.tienda().vales.find(x=>x.usos.length); window.__v=v.id; C.anularUsoVale(v.id, v.usos[0].venta); C.ir('vale-'+v.id); await pausa(700);",
+"tomas": 2,
+"revisar": "const v=C.vale(window.__v); return {id:v.id, saldo:C.saldoVale(v), usos:v.usos, hist:(v.historial||[]).slice(-2)};"
+},
+{
+"nombre": "o3b-vale-uso-anulado-cel",
+"ruta": "vales",
+"w": 390,
+"h": 844,
+"oscuro": true,
+"antes": "const v=C.tienda().vales.find(x=>x.usos.length); C.anularUsoVale(v.id, v.usos[0].venta); C.ir('vale-'+v.id); await pausa(700);",
+"tomas": 2
+},
+{
+"nombre": "o3b-vale-uso-repuesto",
+"ruta": "vales",
+"w": 1440,
+"h": 900,
+"antes": "const v=C.tienda().vales.find(x=>x.usos.length); window.__v=v.id; const s0=C.saldoVale(v); C.anularUsoVale(v.id, v.usos[0].venta); const s1=C.saldoVale(v); C.reponerUsoVale(v.id, v.usos[0].venta); window.__s=[s0,s1,C.saldoVale(v)]; C.ir('vale-'+v.id); await pausa(600);",
+"revisar": "return {saldos: window.__s, anulado: C.vale(window.__v).usos[0].anulado||false};"
+},
+{
+"nombre": "o3b-comision-en-contra",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"antes": "const cfg=C.tienda().comisiones; const ids=[...document.querySelectorAll('[data-accion=\"com-per\"]')].map(b=>b.dataset.valor); const desde=id=>{const x=id.split('-'); return new Date(+x[0],+x[1]-1,x[2]==='2'?16:1).getTime();}; const cur=desde(ids[0]); const vend=Object.keys(cfg.porVendedor).filter(k=>cfg.porVendedor[k]>0); const v=C.E.ventas.filter(x=>vend.indexOf(x.vendedor)>=0&&x.fecha<cur&&!x.anulada).sort((a,b)=>b.fecha-a.fecha)[0]; v.devoluciones=(v.devoluciones||[]).concat([{fecha:v.fecha+60000,monto:12000,linea:0}]); window.__c={vend:v.vendedor, per:ids[1]}; C.guardar(); await clic('[data-accion=\"com-per\"][data-valor=\"'+ids[1]+'\"]', 600);",
+"tomas": 2,
+"revisar": "return {c: window.__c, estado: [...document.querySelectorAll('#contenido .estado')].map(x=>x.textContent.trim()).slice(0,8)};"
+},
+{
+"nombre": "o3b-comision-descuenta",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"antes": "const cfg=C.tienda().comisiones; const ids=[...document.querySelectorAll('[data-accion=\"com-per\"]')].map(b=>b.dataset.valor); const desde=id=>{const x=id.split('-'); return new Date(+x[0],+x[1]-1,x[2]==='2'?16:1).getTime();}; const cur=desde(ids[0]); const vend=Object.keys(cfg.porVendedor).filter(k=>cfg.porVendedor[k]>0); const v=C.E.ventas.filter(x=>vend.indexOf(x.vendedor)>=0&&x.fecha<cur&&!x.anulada).sort((a,b)=>b.fecha-a.fecha)[0]; v.devoluciones=(v.devoluciones||[]).concat([{fecha:v.fecha+60000,monto:12000,linea:0}]); C.guardar(); await clic('[data-accion=\"com-per\"][data-valor=\"'+ids[0]+'\"]', 600);",
+"tomas": 2,
+"revisar": "return {texto: txt('#contenido table') };"
+},
+{
+"nombre": "o3b-comision-borrador",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"com-modo\"][data-valor=\"categoria\"]', 500);",
+"tomas": 3,
+"revisar": "return {modoGuardado: C.tienda().comisiones.modo, botones: !!document.querySelector('[data-accion=\"com-guardar\"]')};"
+},
+{
+"nombre": "o3b-comision-guardar-codigo",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"com-modo\"][data-valor=\"categoria\"]', 500); await clic('[data-accion=\"com-guardar\"]', 600);",
+"revisar": "return {dialogo: txt('#capas'), modo: C.tienda().comisiones.modo};"
+},
+{
+"nombre": "o3b-entregar-talonario",
+"ruta": "separacion-S-0009",
+"w": 1440,
+"h": 900,
+"antes": "C.E.pdv=C.E.pdv||{}; C.E.pdv.modo='talonario'; C.E.reglas=C.E.reglas||{}; C.E.reglas['talonario-numero']={valor:true}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"sep-entregar\"]', 700);",
+"revisar": "return {panel: txt('#capas h2'), campo: !!document.getElementById('se-talonario')};"
+},
+{
+"nombre": "o3b-entregar-talonario-sigue",
+"ruta": "separacion-S-0009",
+"w": 1440,
+"h": 900,
+"antes": "C.E.pdv=C.E.pdv||{}; C.E.pdv.modo='talonario'; C.E.reglas=C.E.reglas||{}; C.E.reglas['talonario-numero']={valor:true}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"sep-entregar\"]', 700); await escribir('#se-talonario','001-000245'); await clic('#se-tal-ok', 700); await clic('#confirmar-cobro', 900);",
+"revisar": "const s=C.separacion('S-0009'); const v=C.E.ventas.find(x=>x.id===s.venta); return {sit:s.situacion, venta:s.venta, comp: v&&v.comp, talonario: v&&v.talonario};"
+}
+]

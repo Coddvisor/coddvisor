@@ -1,0 +1,281 @@
+[
+ {
+  "nombre": "n1-cola-1440",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "pausa": 1500,
+  "antes": "await pausa(1200);",
+  "revisar": "var r=C.resumenSunat(); return {r:r, sv:C.E.o2.servicio, chips:txt('#o2-chips'), hoy:txt('#o2-hoy')};"
+ },
+ {
+  "nombre": "n1-cola-cel",
+  "ruta": "comprobantes",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "await pausa(1200);"
+ },
+ {
+  "nombre": "n1-cola-panel",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(1200); var id=Object.keys(C.E.o2.envios).find(k=>C.E.o2.envios[k].estado==='en-cola'); C.acciones['o2-doc']({dataset:{id:id},tagName:'BUTTON'}); await pausa(400);",
+  "revisar": "return txt('#capas');"
+ },
+ {
+  "nombre": "n1-cola-cerca",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "MAQUETA.plazosSunat.boleta.dias=1; C.resolver(); await pausa(1200);",
+  "revisar": "return {aten:txt('#o2-atencion'), cerca:C.resumenSunat().cercaPlazo};"
+ },
+ {
+  "nombre": "n1-cola-cerca-panel",
+  "ruta": "comprobantes",
+  "w": 390,
+  "h": 844,
+  "antes": "MAQUETA.plazosSunat.boleta.dias=1; C.resolver(); await pausa(1200); var id=Object.keys(C.E.o2.envios).find(k=>C.E.o2.envios[k].estado==='en-cola'); C.acciones['o2-doc']({dataset:{id:id},tagName:'BUTTON'}); await pausa(400);"
+ },
+ {
+  "nombre": "n1-cola-venta",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(1200); var id=Object.keys(C.E.o2.envios).find(k=>C.E.o2.envios[k].estado==='en-cola'); location.hash='venta-'+id; await pausa(600); document.getElementById('o2-sunat-venta').scrollIntoView(); await pausa(300);",
+  "revisar": "return txt('#o2-sunat-venta');"
+ },
+ {
+  "nombre": "n1-reintentar",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(1200); await clic('[data-accion=o2-reintentar]'); await pausa(600);",
+  "revisar": "var r=C.resumenSunat(); return {r:r, toast:txt('.toast'), caido:C.E.o2.servicio.caido};"
+ },
+ {
+  "nombre": "n1-vuelve-solo",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(1200); C.E.o2.servicio.intentos=MAQUETA.maquetaVuelveAlIntento-1; C.E.o2.servicio.proximo=0; await pausa(5000);",
+  "revisar": "var r=C.resumenSunat(); return {r:r, toast:txt('.toast'), caido:C.E.o2.servicio.caido, aten:txt('#o2-atencion')};"
+ },
+ {
+  "nombre": "n1-venta-nueva-en-cola",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(1200); var u=C.E.ventas.slice().sort((x,y)=>y.fecha-x.fecha)[0]; var v=JSON.parse(JSON.stringify(u)); v.id='B001-00009999'; v.fecha=Date.now(); C.E.ventas.push(v); C.guardar(); location.hash='venta-B001-00009999'; await pausa(800); var b=document.getElementById('o2-sunat-venta'); if(b) b.scrollIntoView(); await pausa(300);",
+  "revisar": "return {r:C.resumenSunat(), bloque:txt('#o2-sunat-venta')};"
+ },
+ {
+  "nombre": "n2-por-salir",
+  "ruta": "venta-F001-00000042",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.notaAMano('F001-00000042'); await pausa(400); await escribir('#o2-nm-monto','20'); await clic('#o2-nm-ok'); await pausa(500); var n=C.E.o2.notas[C.E.o2.notas.length-1]; location.hash='nota-'+n.id; await pausa(800);",
+  "revisar": "var n=C.E.o2.notas[C.E.o2.notas.length-1]; return {id:n.id, est:n.estado, bajada:txt('.enc')};"
+ },
+ {
+  "nombre": "n2-por-salir-deshacer",
+  "ruta": "venta-F001-00000042",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.notaAMano('F001-00000042'); await pausa(400); await escribir('#o2-nm-monto','20'); await clic('#o2-nm-ok'); await pausa(600); await clic('.toast button'); await pausa(600);",
+  "revisar": "return {notas:C.E.o2.notas.filter(n=>n.venta==='F001-00000042').map(n=>n.id+' '+n.estado), deshechos:C.E.o2.deshechos.map(n=>n.id+' '+n.estado), cont:C.E.o2.cont, dev:C.venta('F001-00000042').devoluciones.length};"
+ },
+ {
+  "nombre": "n2-salio",
+  "ruta": "venta-F001-00000042",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.notaAMano('F001-00000042'); await pausa(400); await escribir('#o2-nm-monto','20'); await clic('#o2-nm-ok'); await pausa(9500);",
+  "revisar": "var n=C.E.o2.notas[C.E.o2.notas.length-1]; return {est:n.estado, quitar:C.quitarNota(n.id), hist:n.historial.map(h=>h.texto)};"
+ },
+ {
+  "nombre": "n2-archivo-sunat",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(600); var d=C.E.ventas.find(v=>v.comp==='boleta' && !v.anulada && C.diasHasta(v.fecha)===-3); C.acciones['o2-doc']({dataset:{id:d.id},tagName:'BUTTON'}); await pausa(400);",
+  "revisar": "return txt('#capas .panel__pie') + ' | ' + txt('#capas .botones');"
+ },
+ {
+  "nombre": "n2-dias",
+  "ruta": "comprobantes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(1200); C.acciones['pestana-o2-comp']('dias'); await pausa(300);",
+  "revisar": "return txt('.cifras');"
+ },
+ {
+  "nombre": "n2-tiquetera",
+  "ruta": "ajustes-tiquetera",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "n3-vale-opcion",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && C.cobrado(v)>0 && C.tipoComp(v.comp).electronico && !(v.devoluciones||[]).length && C.diasHasta(v.fecha)===-1); window._v=v.id; location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Devolver o cambiar')); await clic('#capas [data-d=\"1\"]'); await clic('#capas [data-modo=vale]');",
+  "revisar": "return {v:window._v, ok:txt('#ok-dev'), modo:txt('#dev-modo')};"
+ },
+ {
+  "nombre": "n3-vale-opcion-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && C.cobrado(v)>0 && C.tipoComp(v.comp).electronico && !(v.devoluciones||[]).length && C.diasHasta(v.fecha)===-1); location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Devolver o cambiar')); await clic('#capas [data-d=\"1\"]'); await clic('#capas [data-modo=vale]');"
+ },
+ {
+  "nombre": "n3-vale-sin-dinero",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.reglas=C.E.reglas||{}; C.E.reglas['devolver-dinero']={valor:'nunca'}; C.guardar(); var v=C.E.ventas.find(v=>!v.anulada && C.cobrado(v)>0 && C.tipoComp(v.comp).electronico && !(v.devoluciones||[]).length && C.diasHasta(v.fecha)===-1); location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Devolver o cambiar')); await clic('#capas [data-d=\"1\"]');",
+  "revisar": "return {botones:[...document.querySelectorAll('#capas [data-modo]')].map(b=>b.textContent), nota:txt('#capas .campo__nota')};"
+ },
+ {
+  "nombre": "n3-vale-hecho",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && C.cobrado(v)>0 && C.tipoComp(v.comp).electronico && !(v.devoluciones||[]).length && C.diasHasta(v.fecha)===-1); window._v=v.id; location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Devolver o cambiar')); await clic('#capas [data-d=\"1\"]'); await clic('#capas [data-modo=vale]'); await clic('#ok-dev'); await pausa(700); document.getElementById('t-cobros').scrollIntoView(); await pausa(300);",
+  "revisar": "var v=C.venta(window._v); var c=v.cobros[v.cobros.length-1]; var vl=C.vale(c.vale); var n=C.E.o2.notas[C.E.o2.notas.length-1]; return {cobro:c, vale:vl&&{id:vl.id,codigo:vl.codigo,monto:vl.monto,origen:vl.origen,sit:vl.situacion}, enLista:!!C.vale(c.vale), toast:txt('.toast'), enlace:document.querySelector('a[href=\"#vale-'+c.vale+'\"]')&&document.querySelector('a[href=\"#vale-'+c.vale+'\"]').textContent, nota:n.venta===v.id&&n.dinero, hist:v.historial[v.historial.length-2].texto};"
+ },
+ {
+  "nombre": "n3-vale-hecho-lista",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && C.cobrado(v)>0 && C.tipoComp(v.comp).electronico && !(v.devoluciones||[]).length && C.diasHasta(v.fecha)===-1); location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Devolver o cambiar')); await clic('#capas [data-d=\"1\"]'); await clic('#capas [data-modo=vale]'); await clic('#ok-dev'); await pausa(700); location.hash='vales'; await pausa(700);",
+  "revisar": "return txt('#contenido').slice(0,600);"
+ },
+ {
+  "nombre": "n3-vale-deshacer",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && C.cobrado(v)>0 && C.tipoComp(v.comp).electronico && !(v.devoluciones||[]).length && C.diasHasta(v.fecha)===-1); window._v=v.id; location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Devolver o cambiar')); await clic('#capas [data-d=\"1\"]'); await clic('#capas [data-modo=vale]'); await clic('#ok-dev'); await pausa(700); window._n=C.E.o2.vales; window._vid=C.venta(window._v).cobros.slice(-1)[0].vale; await clic('.toast button'); await pausa(600);",
+  "revisar": "var vl=C.vale(window._vid); var v=C.venta(window._v); return {sit:vl.situacion, hist:vl.historial.map(h=>h.texto), cobros:v.cobros.length, devs:v.devoluciones.length, deshechos:C.E.o2.deshechos.length};"
+ },
+ {
+  "nombre": "n4-anular-con-vale",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && v.cobros.some(c=>c.vale && c.monto>0)); window._v=v.id; location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Anular la venta'));",
+  "revisar": "return {v:window._v, panel:txt('#capas')};"
+ },
+ {
+  "nombre": "n4-anular-con-vale-ok",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && v.cobros.some(c=>c.vale && c.monto>0)); window._v=v.id; window._vale=v.cobros.find(c=>c.vale).vale; window._antes=C.saldoVale(C.vale(window._vale)); location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Anular la venta')); await escribir('#motivo-anular','Se equivocó de prenda'); await clic('[data-accion=anular-ok]'); await pausa(700);",
+  "revisar": "var vl=C.vale(window._vale); return {antes:window._antes, despues:C.saldoVale(vl), toast:txt('.toast'), hist:vl.historial.slice(-1)[0].texto};"
+ },
+ {
+  "nombre": "n4-anular-con-vale-deshacer",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && v.cobros.some(c=>c.vale && c.monto>0)); window._v=v.id; window._vale=v.cobros.find(c=>c.vale).vale; window._antes=C.saldoVale(C.vale(window._vale)); location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Anular la venta')); await escribir('#motivo-anular','Se equivocó de prenda'); await clic('[data-accion=anular-ok]'); await pausa(700); await clic('.toast button'); await pausa(600);",
+  "revisar": "var vl=C.vale(window._vale); return {antes:window._antes, despues:C.saldoVale(vl), anulada:C.venta(window._v).anulada, toast:txt('.toast')};"
+ },
+ {
+  "nombre": "n5-cobro-vale",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && v.cobros.some(c=>c.vale && c.monto>0)); window._v=v.id; location.hash='venta-'+v.id; await pausa(700); document.getElementById('t-cobros').scrollIntoView(); await pausa(300);",
+  "revisar": "return {v:window._v, cobros:txt('[aria-labelledby=t-cobros]')};"
+ },
+ {
+  "nombre": "n5-promo",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && v.lineas.some(l=>l.promo && l.promo.t && l.promo.antes)) || C.E.ventas.find(v=>v.lineas.some(l=>l.promo)); window._v=v&&v.id; location.hash='venta-'+(v&&v.id); await pausa(700);",
+  "revisar": "var v=C.venta(window._v); return {v:window._v, promos:v?v.lineas.map(l=>l.promo):null, tabla:txt('.tabla-doc tbody')};"
+ },
+ {
+  "nombre": "n5-promo-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && v.lineas.some(l=>l.promo && l.promo.t && l.promo.antes)) || C.E.ventas.find(v=>v.lineas.some(l=>l.promo)); location.hash='venta-'+(v&&v.id); await pausa(700);"
+ },
+ {
+  "nombre": "n6-papel-sede",
+  "ruta": "venta-B001-00000515",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return txt('.papel__neg');"
+ },
+ {
+  "nombre": "n6-devolver-desc",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && C.tipoComp(v.comp).electronico && !(v.devoluciones||[]).length && v.cobros.length && v.cobros[0].monto>20 && v.lineas[0].cant===1); v.lineas[0].desc=10; v.cobros[0].monto-=10; window._v=v.id; C.guardar(); location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Devolver o cambiar')); await clic('#capas [data-d=\"1\"][data-i=\"0\"]'); await clic('#capas [data-modo=dinero]');",
+  "revisar": "var v=C.venta(window._v); var l=v.lineas[0]; return {v:window._v, linea:{precio:l.precio,cant:l.cant,desc:l.desc}, ok:txt('#ok-dev'), nota:txt('#dev-modo')};"
+ },
+ {
+  "nombre": "n6-anular-devuelta",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada && C.tipoComp(v.comp).electronico && (v.devoluciones||[]).length && C.totalVenta(v)-C.devuelto(v)<0.01); window._v=v&&v.id; if(!v) return; location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]'); await clic(porTexto('#capas button, #capas [role=menuitem]','Anular la venta'));",
+  "revisar": "return {v:window._v, panel:txt('#capas')};"
+ },
+ {
+  "nombre": "n6-menu-sin-comprobante",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "var v=C.E.ventas.find(v=>!v.anulada); v.comp='anotada'; window._v=v.id; C.guardar(); location.hash='venta-'+v.id; await pausa(600); await clic('[data-accion=menu-venta]');",
+  "revisar": "return {v:window._v, menu:txt('#capas')};"
+ },
+ {
+  "nombre": "n6-guia-traslado",
+  "ruta": "traslados",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(600); var t=(C.E.ola4.traslados||[]).find(t=>t.de.indexOf('feria')<0 && t.a.indexOf('feria')<0); window._t=t&&t.id; location.hash='guia-nueva-traslado-'+t.id; await pausa(900);",
+  "revisar": "var b=C.E.o2.borrador; return {t:window._t, hash:location.hash, b:b && {motivo:b.motivo, de:b.de, a:b.a, traslado:b.traslado, lineas:(b.lineas||[]).length}, toast:txt('.toast')};"
+ },
+ {
+  "nombre": "n6-guia-desde-venta",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "location.hash='guia-nueva-venta-F001-00000041'; await pausa(900);",
+  "revisar": "var b=C.E.o2.borrador; return {hash:location.hash, b:b && {motivo:b.motivo, venta:b.venta, cliente:b.cliente, lineas:(b.lineas||[]).length}, toast:txt('.toast')};"
+ },
+ {
+  "nombre": "n6-imprimir",
+  "ruta": "venta-B001-00000515",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=imprimir-venta]'); await pausa(300);",
+  "revisar": "return txt('.toast');"
+ },
+ {
+  "nombre": "n6-guia-traslado-feria",
+  "ruta": "traslados",
+  "w": 1440,
+  "h": 900,
+  "antes": "await pausa(600); var t=(C.E.ola4.traslados||[]).find(t=>t.de.indexOf('feria')===0 || t.a.indexOf('feria')===0); window._t=t&&t.id; if(t) location.hash='guia-nueva-traslado-'+t.id; await pausa(400);",
+  "revisar": "var b=C.E.o2.borrador; return {t:window._t, hash:location.hash, b:b && {motivo:b.motivo, de:b.de, a:b.a, traslado:b.traslado, lineas:(b.lineas||[]).length}, toast:txt('.toast')};"
+ }
+]

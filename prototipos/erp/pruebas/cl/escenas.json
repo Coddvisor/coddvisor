@@ -1,0 +1,650 @@
+[
+ {
+  "nombre": "cl-cumple-semana",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); ",
+  "revisar": "return { cuentas: [...document.querySelectorAll('.cl-cuando button')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.cl-cumples .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()), chip: txt('[data-accion=filtro-clientes][data-valor=cumple]') };"
+ },
+ {
+  "nombre": "cl-cumple-hoy",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); await clic('[data-accion=cumple-cuando][data-valor=hoy]');",
+  "revisar": "return { cuentas: [...document.querySelectorAll('.cl-cuando button')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.cl-cumples .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()), chip: txt('[data-accion=filtro-clientes][data-valor=cumple]') };"
+ },
+ {
+  "nombre": "cl-cumple-mes-1024",
+  "ruta": "clientes",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); await clic('[data-accion=cumple-cuando][data-valor=mes]');",
+  "revisar": "return { cuentas: [...document.querySelectorAll('.cl-cuando button')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.cl-cumples .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()), chip: txt('[data-accion=filtro-clientes][data-valor=cumple]') };"
+ },
+ {
+  "nombre": "cl-cumple-cel",
+  "ruta": "clientes",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); ",
+  "revisar": "return { cuentas: [...document.querySelectorAll('.cl-cuando button')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.cl-cumples .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()), chip: txt('[data-accion=filtro-clientes][data-valor=cumple]') };"
+ },
+ {
+  "nombre": "cl-cumple-oscuro",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); ",
+  "revisar": "return { cuentas: [...document.querySelectorAll('.cl-cuando button')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.cl-cumples .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()), chip: txt('[data-accion=filtro-clientes][data-valor=cumple]') };"
+ },
+ {
+  "nombre": "cl-cumple-panel",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); await clic('.cl-cumples [data-accion=cumple-saludar]', 500);",
+  "revisar": "return { titulo: txt('#panel-titulo'), texto: document.querySelector('#cum-texto').value, aviso: txt('.panel .aviso'), pie: txt('.panel__pie') };"
+ },
+ {
+  "nombre": "cl-cumple-panel-cel",
+  "ruta": "clientes",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); await clic('.cl-cumples [data-accion=cumple-saludar]', 500);",
+  "revisar": "return txt('#panel-titulo');"
+ },
+ {
+  "nombre": "cl-cumple-enviar",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); await clic('.cl-cumples [data-accion=cumple-saludar]', 500); document.querySelector('#cum-texto').value = '¡Feliz día, Carmen! Le esperamos.'; await clic('[data-accion=cumple-enviar]', 600);",
+  "revisar": "return { toast: txt('.toast span'), guardado: (C.E.saludosCumple || {}).carmen, fila: txt('.cl-cumples .fila-ajuste'), avisos: C.avisosClientes().map(a => a.id) };"
+ },
+ {
+  "nombre": "cl-cumple-deshacer",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=filtro-clientes][data-valor=cumple]'); await clic('.cl-cumples [data-accion=cumple-saludar]', 500); await clic('[data-accion=cumple-enviar]', 600); await clic('.toast button', 500);",
+  "revisar": "return { guardado: ((C.E.saludosCumple || {}).carmen || []).length, fila: txt('.cl-cumples .fila-ajuste') };"
+ },
+ {
+  "nombre": "cl-cumple-vacio",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.clientesEdit = { carmen: { cumple: '' } }; C.guardar(); await clic('[data-accion=filtro-clientes][data-valor=cumple]'); await clic('[data-accion=cumple-cuando][data-valor=hoy]');",
+  "revisar": "return { cuentas: [...document.querySelectorAll('.cl-cuando button')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.cl-cumples .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()), chip: txt('[data-accion=filtro-clientes][data-valor=cumple]') };"
+ },
+ {
+  "nombre": "cl-cumple-basico",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=filtro-clientes][data-valor=cumple]'); ",
+  "revisar": "return { cuentas: [...document.querySelectorAll('.cl-cuando button')].map(b => b.textContent.trim()), filas: [...document.querySelectorAll('.cl-cumples .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ').trim()), chip: txt('[data-accion=filtro-clientes][data-valor=cumple]') };"
+ },
+ {
+  "nombre": "cl-cumple-lc",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('lc'); await clic('[data-accion=filtro-clientes][data-valor=cumple]'); ",
+  "revisar": "return { botones: document.querySelectorAll('.cl-cumples [data-accion=cumple-saludar]').length, filas: document.querySelectorAll('.cl-cumples .fila-ajuste').length };"
+ },
+ {
+  "nombre": "cl-cumple-contador",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('clientes'); await pausa(400); await clic('[data-accion=filtro-clientes][data-valor=cumple]'); ",
+  "revisar": "return { botones: document.querySelectorAll('[data-accion=cumple-saludar]').length, filas: document.querySelectorAll('.cl-cumples .fila-ajuste').length, avisos: C.avisosClientes().length, titulo: txt('#app h1') };"
+ },
+ {
+  "nombre": "cl-ficha-carmen",
+  "ruta": "cliente-carmen",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "revisar": "return { aviso: txt('.cl-cumple-aviso'), gustos: [...document.querySelectorAll('.cl-gustos__filas dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()), bajada: txt('.cl-gustos .bloque__enc .suave') };"
+ },
+ {
+  "nombre": "cl-ficha-luis",
+  "ruta": "cliente-luis",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "revisar": "return { aviso: txt('.cl-cumple-aviso'), gustos: [...document.querySelectorAll('.cl-gustos__filas dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()), bajada: txt('.cl-gustos .bloque__enc .suave') };"
+ },
+ {
+  "nombre": "cl-ficha-juana-1024",
+  "ruta": "cliente-juana",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "revisar": "return { aviso: txt('.cl-cumple-aviso'), gustos: [...document.querySelectorAll('.cl-gustos__filas dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()), bajada: txt('.cl-gustos .bloque__enc .suave') };"
+ },
+ {
+  "nombre": "cl-ficha-cel",
+  "ruta": "cliente-carmen",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "revisar": "return { aviso: txt('.cl-cumple-aviso'), gustos: [...document.querySelectorAll('.cl-gustos__filas dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()), bajada: txt('.cl-gustos .bloque__enc .suave') };"
+ },
+ {
+  "nombre": "cl-ficha-oscuro",
+  "ruta": "cliente-milagros",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "oscuro": true,
+  "revisar": "return { aviso: txt('.cl-cumple-aviso'), gustos: [...document.querySelectorAll('.cl-gustos__filas dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()), bajada: txt('.cl-gustos .bloque__enc .suave') };"
+ },
+ {
+  "nombre": "cl-ficha-empresa",
+  "ruta": "cliente-ramirez",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "revisar": "return { aviso: txt('.cl-cumple-aviso'), gustos: [...document.querySelectorAll('.cl-gustos__filas dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()), bajada: txt('.cl-gustos .bloque__enc .suave') };"
+ },
+ {
+  "nombre": "cl-ficha-sin-cumple",
+  "ruta": "cliente-juana",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.clientesEdit = { juana: { cumple: '' } }; C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=cumple-anotar]', 500);",
+  "revisar": "return { pestana: txt('[data-grupo=cliente][aria-selected=true]'), foco: document.activeElement && document.activeElement.id };"
+ },
+ {
+  "nombre": "cl-datos-cumple-error",
+  "ruta": "cliente-luis",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); const d = document.querySelector('#d-cumple-dia'), m = document.querySelector('#d-cumple-mes'); d.value = '31'; d.dispatchEvent(new Event('change', { bubbles: true })); m.value = '02'; m.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300);",
+  "revisar": "return { msg: txt('#d-cumple-msg'), oculto: document.querySelector('#d-cumple').value };"
+ },
+ {
+  "nombre": "cl-datos-cumple-guardar",
+  "ruta": "cliente-luis",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); const d = document.querySelector('#d-cumple-dia'), m = document.querySelector('#d-cumple-mes'); d.value = '04'; d.dispatchEvent(new Event('change', { bubbles: true })); m.value = '12'; m.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); document.querySelector('#form-datos button[type=submit]').click(); await pausa(500);",
+  "revisar": "return { cumple: C.cumpleDe('luis'), hoy: C.avisosClientes().map(a => a.titulo) };"
+ },
+ {
+  "nombre": "cl-datos-cumple-cel",
+  "ruta": "cliente-luis",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=pestana][data-grupo=cliente][data-valor=datos]', 400); document.querySelector('#d-cumple-dia').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return txt('#r-cumple');"
+ },
+ {
+  "nombre": "cl-pedidos-p3",
+  "ruta": "pedidos",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "const ids = [...new Set([...document.querySelectorAll('#app .tabla a[href^=\"#pedido-\"]')].map(a => a.textContent))]; return { aviso: txt('.aviso.error'), orden: ids, estados: [...document.querySelectorAll('#app .tabla .celda-estado')].map(c => c.textContent.trim()) };"
+ },
+ {
+  "nombre": "cl-pedidos-p3-1024",
+  "ruta": "pedidos",
+  "w": 1024,
+  "h": 768,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "const ids = [...new Set([...document.querySelectorAll('#app .tabla a[href^=\"#pedido-\"]')].map(a => a.textContent))]; return { aviso: txt('.aviso.error'), orden: ids, estados: [...document.querySelectorAll('#app .tabla .celda-estado')].map(c => c.textContent.trim()) };"
+ },
+ {
+  "nombre": "cl-pedidos-p3-cel",
+  "ruta": "pedidos",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "return { aviso: txt('.aviso.error'), filas: [...document.querySelectorAll('.fila-movil')].slice(0, 4).map(f => f.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "cl-pedidos-p3-oscuro",
+  "ruta": "pedidos",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "const ids = [...new Set([...document.querySelectorAll('#app .tabla a[href^=\"#pedido-\"]')].map(a => a.textContent))]; return { aviso: txt('.aviso.error'), orden: ids, estados: [...document.querySelectorAll('#app .tabla .celda-estado')].map(c => c.textContent.trim()) };"
+ },
+ {
+  "nombre": "cl-pedido-tarde",
+  "ruta": "pedido-P-0030",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "return { estado: txt('#app .estado'), bajada: txt('#app header') };"
+ },
+ {
+  "nombre": "cl-pedidos-tope-60",
+  "ruta": "pedidos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); C.E.reglas['pedido-sin-atender'] = { valor: 60, desde: C.ahora(), quien: 'rq' }; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const ids = [...new Set([...document.querySelectorAll('#app .tabla a[href^=\"#pedido-\"]')].map(a => a.textContent))]; return { aviso: txt('.aviso.error'), orden: ids, estados: [...document.querySelectorAll('#app .tabla .celda-estado')].map(c => c.textContent.trim()) };"
+ },
+ {
+  "nombre": "cl-pedidos-atender",
+  "ruta": "pedidos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await clic('#app .tabla [data-accion=ped-separar][data-id=\"P-0030\"]', 700);",
+  "revisar": "const ids = [...new Set([...document.querySelectorAll('#app .tabla a[href^=\"#pedido-\"]')].map(a => a.textContent))]; return { toast: txt('.toast span'), avisos: C.avisosClientes().map(a => a.titulo), aviso: txt('.aviso.error'), orden: ids, estados: [...document.querySelectorAll('#app .tabla .celda-estado')].map(c => c.textContent.trim()) };"
+ },
+ {
+  "nombre": "cl-reglas-pedidos",
+  "ruta": "ajustes-reglas",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); const h = [...document.querySelectorAll('#app h2')].find(x => x.textContent === 'Pedidos'); if (h) h.scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "const h = [...document.querySelectorAll('#app h2')].find(x => x.textContent === 'Pedidos'); return h ? h.parentElement.textContent.replace(/\\s+/g, ' ').trim() : null;"
+ },
+ {
+  "nombre": "cl-inicio-p3",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "return { avisos: C.avisosClientes().map(a => a.titulo), inicio: [...document.querySelectorAll('#app a[href=\"#pedidos\"], #app a[href^=\"#pedido-\"], #app a[href=\"#clientes-cumple\"], #app a[href^=\"#cliente-\"]')].map(a => (a.closest('li, .tarea, .fila-ajuste, div') || a).textContent.replace(/\\s+/g, ' ').trim()).slice(0, 6) };"
+ },
+ {
+  "nombre": "cl-inicio-p3-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "return (C.avisosClientes() || []).map(a => [a.id, a.tono, a.titulo, a.texto, a.ruta, a.boton].join(' | '));"
+ },
+ {
+  "nombre": "cl-avisos-p2",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "revisar": "return (C.avisosClientes() || []).map(a => [a.id, a.tono, a.titulo, a.texto, a.ruta, a.boton].join(' | '));"
+ },
+ {
+  "nombre": "cl-avisos-p3-lc",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('lc');",
+  "revisar": "return (C.avisosClientes() || []).map(a => [a.id, a.tono, a.titulo, a.texto, a.ruta, a.boton].join(' | '));"
+ },
+ {
+  "nombre": "cl-avisos-p3-dr",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); await como('dr');",
+  "revisar": "return (C.avisosClientes() || []).map(a => [a.id, a.tono, a.titulo, a.texto, a.ruta, a.boton].join(' | '));"
+ },
+ {
+  "nombre": "cl-avisos-p3-contador",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(300); C.miembro('dr').rol = 'contador'; await como('dr'); ",
+  "revisar": "return (C.avisosClientes() || []).map(a => [a.id, a.tono, a.titulo, a.texto, a.ruta, a.boton].join(' | '));"
+ },
+ {
+  "nombre": "cl-clientes-cumple-ruta",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.ir('clientes-cumple'); await pausa(500);",
+  "revisar": "return { hash: location.hash, seg: txt('.cl-cuando [aria-checked=true]') };"
+ },
+ {
+  "nombre": "cl-vehiculos",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "revisar": "return { avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-vehiculos-1024",
+  "ruta": "vehiculos",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "revisar": "return { avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-vehiculos-cel",
+  "ruta": "vehiculos",
+  "w": 390,
+  "h": 844,
+  "tomas": 4,
+  "revisar": "return { avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-vehiculos-oscuro",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "oscuro": true,
+  "revisar": "return { avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-veh-nuevo-panel",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=vehiculos]', 500);",
+  "revisar": "return { titulo: txt('#panel-titulo'), campos: [...document.querySelectorAll('.panel label')].map(l => l.textContent) };"
+ },
+ {
+  "nombre": "cl-veh-nuevo-errores",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=vehiculos]', 500); await clic('[data-accion=flota-guardar]', 400);",
+  "revisar": "return [...document.querySelectorAll('.panel .campo__error')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "cl-veh-duplicada",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=vehiculos]', 500); document.querySelector('#fl-placa').value = 'a1b000'; document.querySelector('#fl-desc').value = 'Otro furgón'; await clic('[data-accion=flota-guardar]', 400);",
+  "revisar": "return [...document.querySelectorAll('.panel .campo__error')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "cl-veh-nuevo-ok",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=vehiculos]', 500); document.querySelector('#fl-placa').value = 'd4e-333'; document.querySelector('#fl-desc').value = 'Furgón azul'; document.querySelector('#fl-conductor').value = C.E.flota.conductores[2].id; await clic('[data-accion=flota-guardar]', 600);",
+  "revisar": "return { toast: txt('.toast span'), ultimo: C.E.flota.vehiculos[C.E.flota.vehiculos.length - 1], filas: document.querySelectorAll('#fl-t-vehiculos ~ .lista-simple .fila-ajuste').length };"
+ },
+ {
+  "nombre": "cl-veh-nuevo-deshacer",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=vehiculos]', 500); document.querySelector('#fl-placa').value = 'D4E-333'; document.querySelector('#fl-desc').value = 'Furgón azul'; await clic('[data-accion=flota-guardar]', 600); await clic('.toast button', 500);",
+  "revisar": "return { vehiculos: C.E.flota.vehiculos.map(v => v.placa + ' ' + v.estado) };"
+ },
+ {
+  "nombre": "cl-con-licencia-nueva",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "await clic('.aviso [data-accion=flota-cambiar]', 500);",
+  "revisar": "return { titulo: txt('#panel-titulo'), vence: document.querySelector('#fl-vence').value, foco: document.activeElement && document.activeElement.id, nota: txt('#fl-vence ~ .campo__nota'), historial: txt('.panel ol') };"
+ },
+ {
+  "nombre": "cl-con-licencia-guardar",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('.aviso [data-accion=flota-cambiar]', 500); document.querySelector('#fl-vence').value = '2031-11-20'; await clic('[data-accion=flota-guardar]', 600);",
+  "revisar": "return { toast: txt('.toast span'), historial: C.E.flota.conductores[1].historial.map(h => h.texto + (h.antes ? ' (antes ' + JSON.stringify(h.antes) + ')' : '')), avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-con-sin-cambios",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('.aviso [data-accion=flota-cambiar]', 500); await clic('[data-accion=flota-guardar]', 500);",
+  "revisar": "return txt('.toast span');"
+ },
+ {
+  "nombre": "cl-con-baja",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "const b = document.querySelector('#fl-' + C.E.flota.conductores[2].id + ' [data-accion=flota-baja]'); b.click(); await pausa(500);",
+  "revisar": "return { toast: txt('.toast span'), estado: C.E.flota.conductores[2].estado, avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-con-baja-deshacer",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "const b = document.querySelector('#fl-' + C.E.flota.conductores[2].id + ' [data-accion=flota-baja]'); b.click(); await pausa(500); await clic('.toast button', 500);",
+  "revisar": "return { estado: C.E.flota.conductores[2].estado, aviso: txt('#app .aviso') };"
+ },
+ {
+  "nombre": "cl-veh-volver",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-volver][data-tipo=vehiculos]', 500);",
+  "revisar": "return { toast: txt('.toast span'), estados: C.E.flota.vehiculos.map(v => v.placa + ' ' + v.estado + ' ' + (v.historial.map(h => h.texto).join('/'))) };"
+ },
+ {
+  "nombre": "cl-con-errores",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=conductores]', 500); document.querySelector('#fl-dni').value = '40000011'; document.querySelector('#fl-licencia').value = 'x1'; await clic('[data-accion=flota-guardar]', 400);",
+  "revisar": "return [...document.querySelectorAll('.panel .campo__error')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "cl-con-panel-cel",
+  "ruta": "vehiculos",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=conductores]', 500);",
+  "revisar": "return [...document.querySelectorAll('.panel label')].map(l => l.textContent);"
+ },
+ {
+  "nombre": "cl-tra-nuevo",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=flota-nuevo][data-tipo=transportistas]', 500); document.querySelector('#fl-ruc').value = '20000000023'; document.querySelector('#fl-nombre').value = 'Envíos Rápidos del Sur S.A.C.'; document.querySelector('#fl-registro').value = 'ab-12'; await clic('[data-accion=flota-guardar]', 400); const err = [...document.querySelectorAll('.panel .campo__error')].map(x => x.textContent); document.querySelector('#fl-registro').value = '15000023cng'; await clic('[data-accion=flota-guardar]', 600); window.__err = err;",
+  "revisar": "return { error: window.__err, toast: txt('.toast span'), ultimo: C.E.flota.transportistas[C.E.flota.transportistas.length - 1].registro };"
+ },
+ {
+  "nombre": "cl-vehiculos-vacio",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "['vehiculos', 'conductores', 'transportistas'].forEach(k => C.E.flota[k].forEach(x => { x.estado = 'eliminado'; })); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-vehiculos-basico",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan='p1'; C.guardar(); C.resolver(); await pausa(300); ",
+  "revisar": "return { titulo: txt('#app h1'), texto: txt('#app .vacio') };"
+ },
+ {
+  "nombre": "cl-vehiculos-contador",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('vehiculos'); await pausa(400);",
+  "revisar": "return { titulo: txt('#app h1'), texto: txt('#app .vacio'), menu: !!document.querySelector('nav a[href=\"#vehiculos\"], .menu a[href=\"#vehiculos\"]') };"
+ },
+ {
+  "nombre": "cl-vehiculos-lc",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('lc');",
+  "revisar": "return { avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-vehiculos-dr-cel",
+  "ruta": "vehiculos",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('dr');",
+  "revisar": "return { avisos: [...document.querySelectorAll('#app .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ').trim()), al_dia: txt('#app .pagina > p .estado'), secciones: [...document.querySelectorAll('#app section.bloque')].map(s => s.querySelector('h2').textContent + ' (' + s.querySelectorAll('.fila-ajuste').length + ' filas, ' + s.querySelectorAll('.cl-baja').length + ' sin usar)'), botones: document.querySelectorAll('#app [data-accion^=flota-]').length };"
+ },
+ {
+  "nombre": "cl-menu-vehiculos",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "revisar": "const a = document.querySelector('a[href=\"#vehiculos\"]'); return { fila: a && a.textContent.trim(), marcada: a && (a.getAttribute('aria-current') || a.className) };"
+ },
+ {
+  "nombre": "cl-guia-propio",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); ",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-vehiculo",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic('[data-accion=flota-g-vehiculo]', 500);",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-vencida",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic(porTexto('[data-accion=flota-g-conductor]', 'Martín'), 500);",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-vencida-oscuro",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic(porTexto('[data-accion=flota-g-conductor]', 'Martín'), 500); document.querySelector('#g-lic').scrollIntoView({ block: 'center' }); await pausa(200);",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-pronto",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic('[data-accion=flota-g-vehiculo]:nth-of-type(2)', 500);",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-escribe-licencia",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await escribir('#g-licencia', 'q40000011', 400);",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-vencida-futuro",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic(porTexto('[data-accion=flota-g-conductor]', 'Elena'), 500); const i = document.querySelector('#g-inicio'); i.value = '2026-12-30'; i.dispatchEvent(new Event('change', { bubbles: true })); await pausa(500);",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-renovar",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic(porTexto('[data-accion=flota-g-conductor]', 'Martín'), 500); await clic('#g-lic [data-accion=flota-cambiar]', 500); ",
+  "revisar": "return { titulo: txt('#panel-titulo'), foco: document.activeElement && document.activeElement.id, nota: txt('#fl-vence ~ .campo__nota'), aviso: txt('#g-lic') };"
+ },
+ {
+  "nombre": "cl-guia-renovar-cel",
+  "ruta": "guias",
+  "w": 390,
+  "h": 844,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic(porTexto('[data-accion=flota-g-conductor]', 'Martín'), 500); await clic('#g-lic [data-accion=flota-cambiar]', 500); ",
+  "revisar": "return { titulo: txt('#panel-titulo'), foco: document.activeElement && document.activeElement.id };"
+ },
+ {
+  "nombre": "cl-guia-renovar-guardar",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic(porTexto('[data-accion=flota-g-conductor]', 'Martín'), 500); await clic('#g-lic [data-accion=flota-cambiar]', 500); document.querySelector('#fl-licencia').value = 'q40000099'; document.querySelector('#fl-vence').value = '2031-11-20'; await clic('[data-accion=flota-guardar]', 700); ",
+  "revisar": "return { hash: location.hash, toast: txt('.toast span'), bor: C.E.o2.borrador && C.E.o2.borrador.licencia, placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-renovar-deshacer",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic(porTexto('[data-accion=flota-g-conductor]', 'Martín'), 500); await clic('#g-lic [data-accion=flota-cambiar]', 500); document.querySelector('#fl-licencia').value = 'q40000099'; document.querySelector('#fl-vence').value = '2031-11-20'; await clic('[data-accion=flota-guardar]', 700); await clic('.toast button', 600); ",
+  "revisar": "return { hash: location.hash, vence: C.E.flota.conductores[1].vence > C.ahora(), placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-propio-cel",
+  "ruta": "guias",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic('[data-accion=flota-g-vehiculo]', 500); document.querySelector('.cl-elige').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { placa: document.querySelector('#g-placa') && document.querySelector('#g-placa').value, conductor: document.querySelector('#g-conductor') && document.querySelector('#g-conductor').value, dni: document.querySelector('#g-dni') && document.querySelector('#g-dni').value, licencia: document.querySelector('#g-licencia') && document.querySelector('#g-licencia').value, lic: txt('#g-lic'), apretados: [...document.querySelectorAll('.cl-elige .chip[aria-pressed=true]')].map(c => c.textContent), chips: [...document.querySelectorAll('.cl-elige .chip')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-emitir-propio",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic('[data-accion=flota-g-vehiculo]', 500); await clic(porTexto('#o2-gres button', 'Emitir guía'), 900);",
+  "revisar": "return { hash: location.hash, transporte: (S => S && S.transporte)(C.E.o2 && C.E.o2.guias[C.E.o2.guias.length - 1]), ficha: txt('.o2-ficha') };"
+ },
+ {
+  "nombre": "cl-guia-tercero",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic('[data-accion=o2-g-modo][data-valor=tercero]', 400); await clic(porTexto('[data-accion=o2-g-transp]', 'Carga'), 500);",
+  "revisar": "return { nombre: txt('#g-tnombre'), chips: [...document.querySelectorAll('[data-accion=o2-g-transp]')].map(c => c.textContent), ruc: document.querySelector('#g-ruc').value };"
+ },
+ {
+  "nombre": "cl-guia-tercero-baja",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.flota.transportistas[1].estado = 'inactivo'; C.E.flota.transportistas[1].baja = { fecha: C.ahora(), quien: 'rq' }; C.guardar(); C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic('[data-accion=o2-g-modo][data-valor=tercero]', 400); await escribir('#g-ruc', '20000000022', 400);",
+  "revisar": "return { nombre: txt('#g-tnombre'), chips: [...document.querySelectorAll('[data-accion=o2-g-transp]')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "cl-guia-tercero-emitir",
+  "ruta": "guias",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); await clic('[data-accion=o2-g-modo][data-valor=tercero]', 400); await clic(porTexto('[data-accion=o2-g-transp]', 'Carga'), 500); await clic(porTexto('#o2-gres button', 'Emitir guía'), 900);",
+  "revisar": "return { hash: location.hash, ficha: txt('.o2-ficha') };"
+ },
+ {
+  "nombre": "cl-guia-sin-flota",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "['vehiculos', 'conductores'].forEach(k => C.E.flota[k].forEach(x => { x.estado = 'inactivo'; x.baja = { fecha: C.ahora(), quien: 'rq' }; })); C.guardar(); C.guiaDesde({motivo:'sedes',de:'gam',a:'oli',lineas:[{p:'polo-basico',cant:{'M|negro':3}}]},true); await pausa(600); ",
+  "revisar": "return { nota: txt('.tarjeta [href=\"#vehiculos\"]'), chips: document.querySelectorAll('.cl-elige .chip').length };"
+ }
+]
