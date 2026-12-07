@@ -1,0 +1,204 @@
+/* Generado por paquetes/tokens/generar.ts desde tokens.json. No se edita: se cambia
+   tokens.json y se corre «pnpm --filter @coddvisor/tokens generar». */
+
+:root {
+  --marca-cobalto: #0b1841;
+  --marca-ambar: #ff8f1f;
+  --marca-azul-real: #1554e0;
+  --marca-celeste: #2cb7f5;
+  --marca-ambar-tostado: #b05008;
+  --marca-ambar-hondo: #e87a12;
+  --marca-celeste-claro: #bfe8fc;
+  --marca-ambar-claro: #ffd3a1;
+  --marca-hielo: #e3f5fe;
+  --marca-blanco: #ffffff;
+  --marca-texto-2: #3a476b;
+  --marca-texto-3: #5b6785;
+  --marca-borde-fuerte: #a7b0c6;
+  --marca-borde: #d9dfec;
+  --marca-superficie: #eef1f7;
+  --marca-fondo: #f7f9fc;
+  --marca-correcto: #0b6b41;
+  --marca-correcto-fondo: #ddf3e8;
+  --marca-aviso: #5c4300;
+  --marca-aviso-fondo: #fff1c2;
+  --marca-error: #c4203f;
+  --marca-error-fondo: #fde8ec;
+  --marca-oscuro-tinta: #eef2ff;
+  --marca-oscuro-texto-2: #a9b4d6;
+  --marca-oscuro-texto-3: #8794bc;
+  --marca-oscuro-borde-fuerte: #2c3c80;
+  --marca-oscuro-borde: #1c2a66;
+  --marca-oscuro-superficie: #060b22;
+  --marca-oscuro-fondo: #080f2e;
+  --marca-oscuro-hielo: #14245e;
+  --marca-oscuro-correcto: #6fd3a5;
+  --marca-oscuro-correcto-fondo: #0e2a22;
+  --marca-oscuro-aviso: #ffe08a;
+  --marca-oscuro-aviso-fondo: #2a2410;
+  --marca-oscuro-error: #ff9cae;
+  --marca-oscuro-error-fondo: #3a1220;
+  --background: var(--marca-fondo);
+  --surface: var(--marca-superficie);
+  --card: var(--marca-blanco);
+  --foreground: var(--marca-cobalto);
+  --muted-foreground: var(--marca-texto-2);
+  --subtle-foreground: var(--marca-texto-3);
+  --border: var(--marca-borde);
+  --border-strong: var(--marca-borde-fuerte);
+  --input: var(--marca-texto-3);
+  --primary: var(--marca-ambar);
+  --primary-foreground: var(--marca-cobalto);
+  --primary-edge: var(--marca-ambar-tostado);
+  --primary-pressed: var(--marca-ambar-hondo);
+  --secondary: var(--marca-hielo);
+  --secondary-foreground: var(--marca-azul-real);
+  --link: var(--marca-azul-real);
+  --ring: var(--marca-azul-real);
+  --brand: var(--marca-cobalto);
+  --brand-foreground: var(--marca-blanco);
+  --brand-accent: var(--marca-ambar);
+  --success: var(--marca-correcto);
+  --success-surface: var(--marca-correcto-fondo);
+  --warning: var(--marca-aviso);
+  --warning-surface: var(--marca-aviso-fondo);
+  --danger: var(--marca-error);
+  --danger-surface: var(--marca-error-fondo);
+  --border-width-hairline: 1px;
+  --border-width-focus: 2px;
+  --border-width-edge: 4px;
+  --duration-press: 90ms;
+  --duration-hover-in: 150ms;
+  --duration-hover-out: 120ms;
+  --duration-panel: 200ms;
+  --duration-close: 120ms;
+  --duration-slide: 200ms;
+  --scale-press: 0.985;
+  --opacity-disabled: 0.5;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: var(--marca-oscuro-fondo);
+    --surface: var(--marca-oscuro-superficie);
+    --card: var(--marca-cobalto);
+    --foreground: var(--marca-oscuro-tinta);
+    --muted-foreground: var(--marca-oscuro-texto-2);
+    --subtle-foreground: var(--marca-oscuro-texto-3);
+    --border: var(--marca-oscuro-borde);
+    --border-strong: var(--marca-oscuro-borde-fuerte);
+    --input: var(--marca-oscuro-texto-3);
+    --primary: var(--marca-ambar);
+    --primary-foreground: var(--marca-cobalto);
+    --primary-edge: var(--marca-ambar-tostado);
+    --primary-pressed: var(--marca-ambar-hondo);
+    --secondary: var(--marca-oscuro-hielo);
+    --secondary-foreground: var(--marca-celeste);
+    --link: var(--marca-celeste);
+    --ring: var(--marca-celeste);
+    --brand: var(--marca-cobalto);
+    --brand-foreground: var(--marca-blanco);
+    --brand-accent: var(--marca-ambar);
+    --success: var(--marca-oscuro-correcto);
+    --success-surface: var(--marca-oscuro-correcto-fondo);
+    --warning: var(--marca-oscuro-aviso);
+    --warning-surface: var(--marca-oscuro-aviso-fondo);
+    --danger: var(--marca-oscuro-error);
+    --danger-surface: var(--marca-oscuro-error-fondo);
+    color-scheme: dark;
+  }
+}
+
+[data-theme="dark"] {
+  --background: var(--marca-oscuro-fondo);
+  --surface: var(--marca-oscuro-superficie);
+  --card: var(--marca-cobalto);
+  --foreground: var(--marca-oscuro-tinta);
+  --muted-foreground: var(--marca-oscuro-texto-2);
+  --subtle-foreground: var(--marca-oscuro-texto-3);
+  --border: var(--marca-oscuro-borde);
+  --border-strong: var(--marca-oscuro-borde-fuerte);
+  --input: var(--marca-oscuro-texto-3);
+  --primary: var(--marca-ambar);
+  --primary-foreground: var(--marca-cobalto);
+  --primary-edge: var(--marca-ambar-tostado);
+  --primary-pressed: var(--marca-ambar-hondo);
+  --secondary: var(--marca-oscuro-hielo);
+  --secondary-foreground: var(--marca-celeste);
+  --link: var(--marca-celeste);
+  --ring: var(--marca-celeste);
+  --brand: var(--marca-cobalto);
+  --brand-foreground: var(--marca-blanco);
+  --brand-accent: var(--marca-ambar);
+  --success: var(--marca-oscuro-correcto);
+  --success-surface: var(--marca-oscuro-correcto-fondo);
+  --warning: var(--marca-oscuro-aviso);
+  --warning-surface: var(--marca-oscuro-aviso-fondo);
+  --danger: var(--marca-oscuro-error);
+  --danger-surface: var(--marca-oscuro-error-fondo);
+  color-scheme: dark;
+}
+
+@theme {
+  --*: initial;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --text-note: 0.875rem;
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-subtitle: 1.25rem;
+  --text-title: 1.625rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-strong: 700;
+  --leading-body: 1.5;
+  --leading-title: 1.2;
+  --tracking-title: -0.02em;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spacing-control-height: 3rem;
+  --spacing-touch-min: 1.5rem;
+  --spacing-icon: 1.25rem;
+  --spacing-column: 28rem;
+  --spacing-brand-strip: 0.3125rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-edge: var(--primary-edge);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-link: var(--link);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-accent: var(--brand-accent);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+}

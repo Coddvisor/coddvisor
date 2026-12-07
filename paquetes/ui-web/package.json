@@ -1,0 +1,39 @@
+{
+  "name": "@coddvisor/ui-web",
+  "private": true,
+  "description": "Los componentes de la web (React): extienden las recetas de paquetes/ui-recetas y salen de paquetes/tokens. Cada uno con su historia en Storybook. Skill sistema-de-diseno.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./estilos.css": "./src/estilos.css"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run",
+    "historias": "storybook dev --port 6006 --no-open",
+    "construir-historias": "storybook build --output-dir .storybook-construido"
+  },
+  "dependencies": {
+    "@coddvisor/tokens": "workspace:*",
+    "@coddvisor/ui-recetas": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
