@@ -15,8 +15,9 @@ Se escribe una vez y lo usan la app, la web y a veces el servidor.
 | `ui-web/`         | Los componentes de la web                                                     | F5   |
 | `paises/pe/`      | Lo propio del Perú como datos: SUNAT, ubigeo, formatos                        | F1   |
 
-Hoy existen dos: `nucleo/`, con el Dinero exacto, y `base/`, con el núcleo de
-la base (los dos cierran HAB-05). `base/` llegó antes que su capa porque el
+Hoy existen tres: `nucleo/`, con el Dinero exacto, y `base/`, con el núcleo de
+la base (los dos cierran HAB-05), y `tokens/`, con los colores, las medidas y
+el tema de la web (el tema de la app llega con T5). `base/` llegó antes que su capa porque el
 importe exacto la necesitaba; los demás nacen con su capa. Un paquete pide cada herramienta con `catalog:` (la versión está en `pnpm-workspace.yaml`)
 y define sus tareas `tipos` y `pruebas` para Turborepo. Un componente o un token
 va por la skill `sistema-de-diseno`.

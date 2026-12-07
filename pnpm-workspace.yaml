@@ -14,8 +14,14 @@ catalog:
   # PostgreSQL 17 dentro de las pruebas, el mismo de Supabase: la 0.5 ya es la 18.
   "@electric-sql/pglite": 0.4.6
   "@types/node": 26.6.11
+  # Los tokens de diseño (paquetes/tokens): el lector de DTCG 2025.10 y su salida a CSS. Sin
+  # @terrazzo/cli, que trae esbuild y vite solo para leer una configuración.
+  "@terrazzo/parser": 2.11.0
+  "@terrazzo/plugin-css": 2.11.0
   # D5 (arquitectura/consultas/stack.json): menor que 1.0 por el adaptador de PowerSync.
   drizzle-orm: 0.45.4
+  # El de la web (F5). En paquetes/tokens solo lo usan las pruebas, para compilar el tema.
+  tailwindcss: 4.3.5
   turbo: 2.11.13
   typescript: 7.0.2
   vitest: 5.1.2
@@ -29,3 +35,12 @@ engineStrict: true
 
 # Las versiones se guardan exactas, sin ^ ni ~.
 saveExact: true
+
+# @terrazzo/plugin-css 2.11.0 pide @terrazzo/cli como dependencia par, pero nunca la importa
+# (solo importa @terrazzo/token-tools). Sin esta línea, pnpm instalaría la CLI y con ella
+# esbuild, que corre un script al instalarse. paquetes/tokens usa @terrazzo/parser directo.
+packageExtensions:
+  "@terrazzo/plugin-css@2.11.0":
+    peerDependenciesMeta:
+      "@terrazzo/cli":
+        optional: true

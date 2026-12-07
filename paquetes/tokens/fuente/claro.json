@@ -1,0 +1,268 @@
+{
+  "$description": "Coddvisor: los papeles de color y las sombras en el modo claro. Los nombres van en inglés (D1, EX-17).",
+  "color": {
+    "$type": "color",
+    "background": {
+      "$value": "{palette.slate-50}",
+      "$description": "Fondo de la pantalla («fondo»)."
+    },
+    "foreground": {
+      "$value": "{palette.cobalt}",
+      "$description": "La tinta: el texto principal («tinta»)."
+    },
+    "subtle-foreground": {
+      "$value": "{palette.slate-700}",
+      "$description": "Texto secundario («texto-2»)."
+    },
+    "muted": {
+      "$value": "{palette.slate-100}",
+      "$description": "La superficie, un escalón bajo el fondo («superficie»)."
+    },
+    "muted-foreground": {
+      "$value": "{palette.slate-600}",
+      "$description": "Texto apagado: notas y rótulos («texto-3»)."
+    },
+    "card": {
+      "$value": "{palette.white}",
+      "$description": "La tarjeta («tarjeta»)."
+    },
+    "card-foreground": {
+      "$value": "{color.foreground}",
+      "$description": "El texto sobre la tarjeta."
+    },
+    "popover": {
+      "$value": "{color.card}",
+      "$description": "Lo que flota: menús y diálogos."
+    },
+    "popover-foreground": {
+      "$value": "{color.foreground}",
+      "$description": "El texto de lo que flota."
+    },
+    "border": {
+      "$value": "{palette.slate-200}",
+      "$description": "El borde de adorno («borde»): nunca la única señal de un control."
+    },
+    "border-strong": {
+      "$value": "{palette.slate-300}",
+      "$description": "El borde fuerte («borde-fuerte»): separa, no señala un control."
+    },
+    "border-control": {
+      "$value": "{palette.steel-500}",
+      "$description": "El borde que dice dónde está un control: 3 a 1 o más sobre la tarjeta y el fondo (WCAG 2.2, EX-18). Decisión del 7-dic-2026."
+    },
+    "primary": {
+      "$value": "{palette.amber}",
+      "$description": "El botón principal («boton»). Lo cambia el color del negocio.",
+      "$extensions": {
+        "coddvisor": {
+          "delNegocio": true
+        }
+      }
+    },
+    "primary-foreground": {
+      "$value": "{palette.cobalt}",
+      "$description": "El texto del botón principal («boton-texto»).",
+      "$extensions": {
+        "coddvisor": {
+          "delNegocio": true
+        }
+      }
+    },
+    "primary-pressed": {
+      "$value": "{palette.amber-deep}",
+      "$description": "El principal presionado con «reducir movimiento» («boton-presionado»).",
+      "$extensions": {
+        "coddvisor": {
+          "delNegocio": true
+        }
+      }
+    },
+    "primary-edge": {
+      "$value": "{palette.amber-toasted}",
+      "$description": "El borde tostado de abajo del botón principal.",
+      "$extensions": {
+        "coddvisor": {
+          "delNegocio": true
+        }
+      }
+    },
+    "secondary": {
+      "$value": "{palette.ice}",
+      "$description": "El botón secundario («boton-2»)."
+    },
+    "secondary-foreground": {
+      "$value": "{palette.royal-blue}",
+      "$description": "El texto del botón secundario («boton-2-texto»)."
+    },
+    "link": {
+      "$value": "{palette.royal-blue}",
+      "$description": "Los enlaces («enlace»)."
+    },
+    "emphasis": {
+      "$value": "{palette.royal-blue}",
+      "$description": "Las palabras resaltadas («resalte»)."
+    },
+    "ring": {
+      "$value": "{palette.royal-blue}",
+      "$description": "El anillo de foco: el azul del enlace, porque el ámbar no llega a 3 a 1 sobre claro. Apunta al valor y no a color.link: el tema del negocio nunca mueve el foco."
+    },
+    "chart": {
+      "$value": "{palette.sky-deep}",
+      "$description": "Las barras de un gráfico («grafico»)."
+    },
+    "chart-today": {
+      "$value": "{palette.amber-toasted}",
+      "$description": "La barra de hoy («grafico-hoy»): tostado en claro para llegar a 3 a 1."
+    },
+    "success": {
+      "$value": "{palette.green-800}",
+      "$description": "Correcto: solo marca un estado, con ícono y texto (EX-18)."
+    },
+    "success-surface": {
+      "$value": "{palette.green-100}",
+      "$description": "El fondo de un aviso correcto."
+    },
+    "warning": {
+      "$value": "{palette.yellow-900}",
+      "$description": "Aviso: solo marca un estado, con ícono y texto (EX-18)."
+    },
+    "warning-surface": {
+      "$value": "{palette.yellow-100}",
+      "$description": "El fondo de un aviso."
+    },
+    "error": {
+      "$value": "{palette.red-600}",
+      "$description": "Error: solo marca un estado, nunca pinta un botón (EX-18). Por eso no se llama «destructive»."
+    },
+    "error-surface": {
+      "$value": "{palette.red-50}",
+      "$description": "El fondo de un error."
+    },
+    "qr": {
+      "$value": "{palette.cobalt}",
+      "$description": "El código QR: oscuro sobre claro en los dos modos."
+    },
+    "qr-background": {
+      "$value": "{palette.white}",
+      "$description": "El fondo del código QR: claro en los dos modos."
+    },
+    "card-highlight": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#FFFFFF",
+        "alpha": 0
+      },
+      "$description": "La luz de 1 px arriba de la tarjeta: en claro no se ve."
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "card-hover": {
+      "$description": "La tarjeta que lleva a otro lugar, bajo el puntero. Nada lleva sombra en reposo (EX-17).",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0431, 0.0941, 0.2549],
+            "hex": "#0B1841",
+            "alpha": 0.06
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 2,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0431, 0.0941, 0.2549],
+            "hex": "#0B1841",
+            "alpha": 0.2
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 14,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 32,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -18,
+            "unit": "px"
+          }
+        }
+      ]
+    },
+    "menu": {
+      "$description": "Un menú o un diálogo que flota sobre la pantalla.",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0431, 0.0941, 0.2549],
+            "hex": "#0B1841",
+            "alpha": 0.06
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 2,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0431, 0.0941, 0.2549],
+            "hex": "#0B1841",
+            "alpha": 0.24
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 16,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 32,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -16,
+            "unit": "px"
+          }
+        }
+      ]
+    }
+  }
+}

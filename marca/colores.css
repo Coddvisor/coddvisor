@@ -23,6 +23,7 @@
   --texto-2: #3A476B;
   --texto-3: #5B6785;
   --borde-fuerte: #A7B0C6;
+  --borde-control: #798096;  /* el borde que dice dónde está un control: 3 a 1 o más (WCAG 2.2) */
   --borde: #D9DFEC;
   --superficie: #EEF1F7;
   --fondo: #F7F9FC;
@@ -54,7 +55,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
-    --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+    --borde-fuerte: #2C3C80; --borde-control: #8890AA; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
     --hielo: #14245E; --boton-2: var(--hielo);
     --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
     --aviso: #FFE08A;    --aviso-fondo: #2A2410;
@@ -66,7 +67,7 @@
 }
 [data-tema="oscuro"] {
   --tinta: #EEF2FF; --texto-2: #A9B4D6; --texto-3: #8794BC;
-  --borde-fuerte: #2C3C80; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
+  --borde-fuerte: #2C3C80; --borde-control: #8890AA; --borde: #1C2A66; --superficie: #060B22; --fondo: #080F2E; --tarjeta: #0B1841;
   --hielo: #14245E; --boton-2: var(--hielo);
   --correcto: #6FD3A5; --correcto-fondo: #0E2A22;
   --aviso: #FFE08A;    --aviso-fondo: #2A2410;

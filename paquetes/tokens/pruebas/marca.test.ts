@@ -1,0 +1,154 @@
+// Los tokens dicen lo mismo que marca/colores.css, la fuente de los colores de
+// la marca para el sitio, sistema/ y la guía (EX-17). Si un color cambia en la
+// marca y no aquí, o al revés, esta prueba falla.
+import { readFile } from "node:fs/promises";
+import { assert, describe, it } from "vitest";
+import { temas } from "../generado/nombres.ts";
+import { hex, ids, PAQUETE, tokens } from "./apoyo.ts";
+
+const MARCA = new URL("../../marca/colores.css", PAQUETE);
+
+/** Cada variable de la marca y el token que dice lo mismo. */
+const EQUIVALENCIAS: Record<string, string> = {
+  cobalto: "palette.cobalt",
+  ambar: "palette.amber",
+  "azul-real": "palette.royal-blue",
+  celeste: "palette.sky",
+  "ambar-tostado": "palette.amber-toasted",
+  "celeste-oscuro": "palette.sky-deep",
+  "celeste-claro": "palette.sky-light",
+  "ambar-claro": "palette.amber-light",
+  "ambar-hondo": "palette.amber-deep",
+  blanco: "palette.white",
+  hielo: "color.secondary",
+  tinta: "color.foreground",
+  "texto-2": "color.subtle-foreground",
+  "texto-3": "color.muted-foreground",
+  "borde-fuerte": "color.border-strong",
+  "borde-control": "color.border-control",
+  borde: "color.border",
+  superficie: "color.muted",
+  fondo: "color.background",
+  tarjeta: "color.card",
+  correcto: "color.success",
+  "correcto-fondo": "color.success-surface",
+  aviso: "color.warning",
+  "aviso-fondo": "color.warning-surface",
+  error: "color.error",
+  "error-fondo": "color.error-surface",
+  enlace: "color.link",
+  resalte: "color.emphasis",
+  boton: "color.primary",
+  "boton-texto": "color.primary-foreground",
+  "boton-presionado": "color.primary-pressed",
+  "boton-2": "color.secondary",
+  "boton-2-texto": "color.secondary-foreground",
+  grafico: "color.chart",
+  "grafico-hoy": "color.chart-today",
+  qr: "color.qr",
+  "qr-fondo": "color.qr-background",
+};
+
+/** Los papeles que la marca no tiene con nombre propio, y por qué. */
+const SOLO_EN_LOS_TOKENS = new Set([
+  "color.card-foreground", // la tinta sobre la tarjeta
+  "color.popover", // lo que flota: la tarjeta
+  "color.popover-foreground", // la tinta de lo que flota
+  "color.ring", // el anillo de foco: el enlace
+  "color.primary-edge", // el borde tostado del botón principal: el ámbar tostado
+  "color.card-highlight", // la luz de la tarjeta en oscuro: transparente
+]);
+
+/** Las declaraciones de un bloque de colores.css. */
+function declaraciones(bloque: string): Map<string, string> {
+  const sinComentarios = bloque.replace(/\/\*[\s\S]*?\*\//g, "");
+  const mapa = new Map<string, string>();
+  for (const [, nombre, valor] of sinComentarios.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    if (nombre && valor) mapa.set(nombre, valor.trim());
+  }
+  return mapa;
+}
+
+function bloque(css: string, selector: string): string {
+  const inicio = css.indexOf(`${selector} {`);
+  if (inicio < 0) throw new Error(`colores.css: falta el bloque ${selector}`);
+  return css.slice(inicio, css.indexOf("}", inicio));
+}
+
+/** El valor de una variable de la marca en un modo, siguiendo sus var(). */
+function resolver(nombre: string, modo: Map<string, string>, base: Map<string, string>): string {
+  const valor = modo.get(nombre) ?? base.get(nombre);
+  if (!valor) throw new Error(`colores.css: falta --${nombre}`);
+  const alias = /^var\(--([a-z0-9-]+)\)$/.exec(valor);
+  return alias?.[1] ? resolver(alias[1], modo, base) : valor.toUpperCase();
+}
+
+async function marca() {
+  const css = await readFile(MARCA, "utf8");
+  const claro = declaraciones(bloque(css, ":root"));
+  const oscuro = declaraciones(bloque(css, '[data-tema="oscuro"]'));
+  return { claro, oscuro };
+}
+
+describe("EX-17: los tokens y marca/colores.css dicen lo mismo", () => {
+  it("cada color de la marca tiene su token, y ningún token queda sin la marca salvo los que se dicen", async () => {
+    const { claro, oscuro } = await marca();
+    const deLaMarca = new Set([...claro.keys(), ...oscuro.keys()]);
+    for (const nombre of deLaMarca) {
+      assert.ok(EQUIVALENCIAS[nombre], `--${nombre} de la marca no tiene token`);
+    }
+    const base = await tokens();
+    const equivalentes = new Set(Object.values(EQUIVALENCIAS));
+    for (const id of ids(base, "color.")) {
+      assert.ok(
+        equivalentes.has(id) || SOLO_EN_LOS_TOKENS.has(id),
+        `${id} no está en marca/colores.css: agréguelo allá o explique por qué no`,
+      );
+    }
+  });
+
+  for (const tema of temas) {
+    it(`en el modo ${tema}, cada color vale lo mismo en la marca y en los tokens`, async () => {
+      const { claro, oscuro } = await marca();
+      const modo = tema === temas[0] ? claro : oscuro;
+      const conjunto = await tokens(tema);
+      for (const [nombre, id] of Object.entries(EQUIVALENCIAS)) {
+        assert.equal(hex(conjunto, id), resolver(nombre, modo, claro), `--${nombre} y ${id}`);
+      }
+    });
+  }
+
+  it("los dos bloques oscuros de la marca son idénticos, como pide su comentario", async () => {
+    const css = await readFile(MARCA, "utf8");
+    const media = declaraciones(bloque(css, ':root:not([data-tema="claro"])'));
+    const atributo = declaraciones(bloque(css, '[data-tema="oscuro"]'));
+    assert.deepEqual([...media.entries()], [...atributo.entries()]);
+  });
+
+  it("los papeles que la marca no nombra apuntan a lo que dicen", async () => {
+    for (const tema of temas) {
+      const t = await tokens(tema);
+      assert.equal(hex(t, "color.ring"), hex(t, "color.link"), `${tema}: el foco va en el enlace`);
+      assert.equal(hex(t, "color.card-foreground"), hex(t, "color.foreground"));
+      assert.equal(hex(t, "color.popover"), hex(t, "color.card"));
+      assert.equal(hex(t, "color.popover-foreground"), hex(t, "color.foreground"));
+      assert.equal(hex(t, "color.primary-edge"), hex(t, "palette.amber-toasted"));
+    }
+  });
+
+  it("las sombras y la luz de la tarjeta, que la marca no tiene, cambian en el modo oscuro", async () => {
+    // Sobre el fondo oscuro, la sombra del claro no se ve y la tarjeta se
+    // separa con una luz arriba. Si oscuro.json las pierde, valdrían las del claro.
+    const [claro, oscuro] = temas;
+    const [deDia, deNoche] = [await tokens(claro), await tokens(oscuro)];
+    const cambian = [...ids(deDia, "shadow."), "color.card-highlight"];
+    assert.isAtLeast(cambian.length, 3);
+    for (const id of cambian) {
+      assert.notDeepEqual(
+        deNoche[id]?.$value,
+        deDia[id]?.$value,
+        `${id} vale lo mismo en los dos modos`,
+      );
+    }
+  });
+});

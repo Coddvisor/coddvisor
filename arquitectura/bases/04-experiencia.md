@@ -182,6 +182,15 @@ Para resaltar, primero se sube el peso de la letra al mismo tamaño; solo
 después se agranda. Pocos tamaños de letra: en el celular, cada tamaño de más
 empuja algo fuera de la pantalla. (Cambio del 4-dic-2026.)
 
+Los espacios y los radios también son pocos. Una sola escala de espacios (4,
+8, 12, 16, 24, 32, 48, 64, 96 y 128 píxeles) da todo margen, separación y
+relleno; lo que pide otro valor es una medida de componente con nombre. Cada
+pieza tiene su radio con nombre (el control, el botón, el panel y la tarjeta),
+y la casilla y la píldora, redonda del todo, miden lo mismo siempre. El negocio
+elige su escala de radios de una lista cerrada de tres con nombre (suave, la de
+fábrica; recta y redonda), nunca un número. (Cambio del 7-dic-2026, decisión de
+la fundadora.)
+
 El movimiento también se mide: pocos tiempos y una sola curva, con nombre
 (presionar, 90 ms; entra el puntero, 150; sale, 120; abrir un panel, 200;
 cerrarlo, 120; la marca de una pestaña o de una píldora que viaja a la
@@ -198,10 +207,13 @@ Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
 estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
 un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
 enlace suelto o dentro de una frase va subrayado; un botón o una tarjeta se
-reconocen por su forma. Ningún objetivo táctil mide menos de 24 por 24
+reconocen por su forma. Si el borde es lo único que dice dónde está un campo,
+una casilla o un control, ese borde llega a 3 a 1: es el borde de control, más
+fuerte que el que separa. Ningún objetivo táctil mide menos de 24 por 24
 píxeles; las acciones principales, 48. Modo claro por defecto y modo oscuro
 disponible, los dos desde las mismas medidas. (Cambio del 4-dic-2026: los
-colores de estado y los enlaces.)
+colores de estado y los enlaces. Cambio del 7-dic-2026, decisión de la
+fundadora: el borde de control.)
 
 **EX-19. Los textos, los números y las fechas no se arman a mano.** Todo texto
 vive en el catálogo de textos, con su clave. Los importes, las fechas y las

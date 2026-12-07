@@ -22,7 +22,7 @@ toda la web y en toda la app, porque hay un solo campo de texto.
 
 | Pieza | Paquete | Qué guarda |
 |---|---|---|
-| Tokens | `paquetes/tokens` | JSON en formato DTCG 2025.10, en tres niveles: primitivo, semántico y de componente. Terrazzo genera `tema.web.css`, `tema.movil.css` y `nombres.ts`. Lo generado no se edita |
+| Tokens | `paquetes/tokens` | JSON en formato DTCG 2025.10 en `fuente/`, en tres niveles: primitivo (`palette.*`, `radius-scale.*`, la escala de espacios `space.0` a `space.32`, `font.family.*` y `font.weight.*`), semántico (`color.*`) y de componente (los `space.*`, `size.*` y `radius.*` con nombre, como `space.card` o `radius.control`). `generar.ts` usa `@terrazzo/parser` y arma `variables.css`, `tema.web.css` y `nombres.ts`; `tema.movil.css` llega con T5. Lo generado no se edita. Ver su `LEEME.md` |
 | Receta | `paquetes/ui-recetas` | La receta `tv()` de tailwind-variants, los nombres de las variantes y el tipo de las props. Solo clases de token |
 | Web | `paquetes/ui-web` | Componentes de shadcn/ui (Radix), que extienden la receta |
 | Móvil | `paquetes/ui-movil` | Componentes de React Native Reusables con Uniwind, con las mismas props |
@@ -32,13 +32,23 @@ toda la web y en toda la app, porque hay un solo campo de texto.
 
 1. **Tokens.** Si falta un valor, se agrega en su nivel. Un componente usa solo
    tokens semánticos (`primary`, `foreground`, `border`) o de componente
-   (`control-height`, `radius-control`), nunca primitivos.
+   (`size.control`, `radius.control`), nunca primitivos (`palette.*`,
+   `radius-scale.*`). Los únicos primitivos que se usan directo son la escala
+   de espacios (`p-4`, `gap-2`; su número es el de Tailwind, en pasos de 4 px),
+   las dos letras (`font-sans`, `font-mono`) y los dos pesos (`font-regular`,
+   `font-medium`). Un
+   color nuevo entra también en `marca/colores.css`: una prueba exige que
+   digan lo mismo. Después se corre `pnpm --filter @coddvisor/tokens generar`.
 2. **Receta.** En `ui-recetas`: `tv({ base, variants, defaultVariants })` con
    clases de token (`bg-primary`, `h-control`, `rounded-control`) y el tipo de
    props exportado. Las utilidades propias se declaran en `twMergeConfig`, o la
    fusión de clases las borra.
 3. **Web.** Extiende la receta con `extend` y suma lo propio de la web
-   (`hover:`, `focus-visible:`). Etiqueta asociada, foco visible, teclado.
+   (`hover:`, `focus-visible:`). Etiqueta asociada, foco visible, teclado. Lo
+   que se dibuja en un Portal de Radix (diálogo, menú, lista de opciones) le
+   pasa al contenedor el `data-tema` y el `data-radio` del bloque donde se
+   abre, o el Portal va dentro del bloque: si no, sale con el modo y los radios
+   de la página.
 4. **Móvil.** Las mismas props. Suma lo propio del teléfono (`active:`).
    Objetivo táctil de 48 por 48 en lo principal (EX-18).
 5. **Historia.** En Storybook: cada variante y estado, en claro y en oscuro,
