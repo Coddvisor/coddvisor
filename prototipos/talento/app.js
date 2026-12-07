@@ -1279,16 +1279,12 @@
     return html;
   }
   var vistasContadas = {};
-  function vistaAviso(id) {
-    var a = A.aviso(id);
-    if (!a) return '<p>Ese aviso no existe.</p><a href="#/">Ver todos los avisos</a>';
+  // Qué se le ofrece a una persona en un aviso: «caja» dice en qué está con este aviso; «boton» es el único
+  // botón ámbar («Quiero postular»), «nota» va debajo de él y «espera» avisa si postular no gasta cupo.
+  // La usan el aviso y el detalle al lado de la lista, para que los dos ofrezcan lo mismo.
+  function accionDelAviso(a, s) {
     var e = A.empresa(a.empresaId);
-    var s = sesion();
-    // Una visita se cuenta una vez por sesión y no cuenta la del propio negocio.
-    if (!(s.papel === 'empresa' && s.empresa && s.empresa.id === a.empresaId) && !vistasContadas[a.id]) { vistasContadas[a.id] = true; A.registrarVista(a.id); }
     var mia = s.postulante && E().postulaciones.filter(function (p) { return p.avisoId === a.id && p.postulanteId === s.postulante.id; })[0];
-    // La acción: «caja» dice en qué está la persona con este aviso; «boton» es el único botón ámbar de la
-    // pantalla («Quiero postular»), y «nota» va debajo de él.
     var caja = '', boton = '', nota = '';
     if (a.estado !== 'activo') caja = '<div class="caja-aviso atencion"><span aria-hidden="true">⏸</span><p>Este aviso ya no recibe postulaciones.</p></div>';
     else if (mia) caja = '<div class="caja-aviso bien"><span aria-hidden="true">✓</span><div><p>Usted postuló ' + h(cuando(mia.fecha)) + '. Estado: <strong>' + h(estadoParaPostulante(mia).t) + '</strong>.</p><p><a class="boton-2" href="#/postulacion/' + mia.id + '">Ver mi postulación</a></p></div></div>';
@@ -1305,6 +1301,16 @@
     else { boton = '<a class="boton ancho" href="#/postular/' + a.id + '">' + h(PA.botonPostular) + '</a>'; nota = 'Postular no le cuesta nada. Toma un minuto.'; }
     var espera = a.estado === 'activo' && !mia && s.papel !== 'empresa' && A.avisoQueEspera(a) ? '<p class="nota" style="margin:0">' + icono('rayo') + '<strong>Este negocio todavía le espera.</strong> Postular aquí no gasta cupo.</p>' : '';
     var notaBoton = nota ? '<p class="nota" style="text-align:center;margin:var(--espacio-2) 0 0">' + nota + '</p>' : '';
+    return { mia: mia, caja: caja, boton: boton, nota: nota, espera: espera, notaBoton: notaBoton };
+  }
+  function vistaAviso(id) {
+    var a = A.aviso(id);
+    if (!a) return '<p>Ese aviso no existe.</p><a href="#/">Ver todos los avisos</a>';
+    var e = A.empresa(a.empresaId);
+    var s = sesion();
+    // Una visita se cuenta una vez por sesión y no cuenta la del propio negocio.
+    if (!(s.papel === 'empresa' && s.empresa && s.empresa.id === a.empresaId) && !vistasContadas[a.id]) { vistasContadas[a.id] = true; A.registrarVista(a.id); }
+    var acc = accionDelAviso(a, s), mia = acc.mia, caja = acc.caja, boton = acc.boton, espera = acc.espera, notaBoton = acc.notaBoton;
 
     var ops = A.opcionesDe(a);
     var conPracticas = ops.filter(function (o) { return tipoPuesto(o.tipo).practicas; });
