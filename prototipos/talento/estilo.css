@@ -134,6 +134,9 @@ p { margin: 0 0 var(--espacio-3); }
 .menu-cuenta a:hover, .menu-cuenta button:hover, .menu-cuenta a:focus-visible, .menu-cuenta button:focus-visible { background: color-mix(in srgb, var(--tinta) 4%, var(--tarjeta)); }
 .menu-cuenta .icono { width: var(--icono); height: var(--icono); color: var(--texto-2); }
 .menu-cuenta hr { margin: var(--espacio-1) 0; border: 0; border-top: var(--linea) solid var(--borde); }
+/* Sin popover (un navegador anterior a 2023), el menú no se esconde solo: lo esconde esta regla y app.js lo abre con «abierto». */
+.sin-popover .menu-cuenta:not(.abierto) { display: none; }
+.sin-popover .menu-cuenta { z-index: 30; }
 
 /* El pie de la maqueta: cobalto, una línea y los enlaces; en el celular, uno bajo el otro. */
 .pie { margin-top: var(--espacio-7); background: var(--cobalto); color: var(--tinta); }

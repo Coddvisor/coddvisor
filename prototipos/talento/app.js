@@ -5272,21 +5272,45 @@
   // El menú de la cuenta se abre bajo su botón. Se ubica al abrirse, porque la cabecera baja junto con
   // la barra de prueba hasta quedar fija arriba; se cierra si la página se mueve o si se toca uno de sus
   // enlaces (al tocar el de la pantalla en que ya está, la ruta no cambia y nada lo cerraría).
-  document.addEventListener('beforetoggle', function (ev) {
-    var m = ev.target;
-    if (ev.newState !== 'open' || !m.classList || !m.classList.contains('menu-cuenta')) return;
+  // Un navegador anterior a 2023 no conoce el popover: no esconde el menú ni lo abre. Ahí lo esconde
+  // la clase «sin-popover» (estilo.css) y lo abre y lo cierra este código, con la clase «abierto». Sin
+  // esto, en ese teléfono el menú quedaría abierto encima de la página, sin forma de cerrarlo.
+  var SIN_POPOVER = !Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
+  if (SIN_POPOVER) document.documentElement.classList.add('sin-popover');
+  function ubicarMenu(m) {
     var b = document.querySelector('[popovertarget="' + m.id + '"]');
     if (!b) return;
     var r = b.getBoundingClientRect();
     m.style.top = Math.round(r.bottom + 6) + 'px';
     m.style.right = Math.round(document.documentElement.clientWidth - r.right) + 'px';
+  }
+  document.addEventListener('beforetoggle', function (ev) {
+    var m = ev.target;
+    if (ev.newState !== 'open' || !m.classList || !m.classList.contains('menu-cuenta')) return;
+    ubicarMenu(m);
   }, true);
   function cerrarMenuDeLaCuenta() {
     var m = document.getElementById('menu-cuenta');
-    try { if (m && m.matches(':popover-open')) m.hidePopover(); } catch (err) { /* un navegador sin popover: el menú no se abre */ }
+    if (!m) return;
+    if (SIN_POPOVER) { m.classList.remove('abierto'); return; }
+    if (m.matches(':popover-open')) m.hidePopover();
   }
   window.addEventListener('scroll', cerrarMenuDeLaCuenta, { passive: true });
-  document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('.menu-cuenta a')) cerrarMenuDeLaCuenta(); });
+  document.addEventListener('keydown', function (ev) { if (SIN_POPOVER && ev.key === 'Escape') cerrarMenuDeLaCuenta(); });
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest) return;
+    if (ev.target.closest('.menu-cuenta a')) { cerrarMenuDeLaCuenta(); return; }
+    if (!SIN_POPOVER) return;
+    var m = document.getElementById('menu-cuenta');
+    if (!m) return;
+    if (ev.target.closest('[popovertarget="menu-cuenta"]')) {
+      if (m.classList.contains('abierto')) { m.classList.remove('abierto'); return; }
+      ubicarMenu(m);
+      m.classList.add('abierto');
+      return;
+    }
+    if (!ev.target.closest('.menu-cuenta')) cerrarMenuDeLaCuenta();
+  });
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-accion]');
     if (!el) return;
