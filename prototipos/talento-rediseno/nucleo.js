@@ -168,7 +168,9 @@
     persona: {
       menu: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Mis postulaciones', 'enviar', 'abiertas'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon', 'guardados'], ['perfil', 'Mi perfil', 'usuario']],
       pie: [['cuenta', 'Mi cuenta', 'ajustes'], ['!salir', 'Salir', 'salir']],
-      cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon'], ['perfil', 'Perfil', 'usuario']],
+      // Cuatro como máximo: «Postulaciones» mide 82 px y un quinto de un celular de 360 px da 72. «Mi perfil»
+      // está en el menú de la cuenta (cambio del 7-dic-2026, el mismo de producción).
+      cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon']],
     },
     negocio: {
       menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],

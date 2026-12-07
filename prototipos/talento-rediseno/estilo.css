@@ -112,7 +112,10 @@ body.ver-celular #marco { width: 390px; height: min(844px, 100%); border-radius:
 .enlace { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 0; border: 0; background: none; color: var(--enlace); font-weight: 500; font-size: inherit; cursor: pointer; text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-size: 0% 1px; background-position: 0 calc(100% - 4px); background-repeat: no-repeat; transition: background-size var(--m-in) var(--ease); }
 .enlace:hover { background-size: 100% 1px; }
 .enlace-peligro { color: var(--error); }
-.punto { position: absolute; top: 6px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--boton); color: var(--boton-texto); font-size: 11px; font-weight: 600; display: grid; place-items: center; line-height: 1; }
+/* La cifra de la campana, en celeste con texto cobalto (7,5 a 1): una etiqueta sobre la cabecera oscura.
+   No va en ámbar, que es del gato, del botón principal y del punto de la i (marca/identidad-de-marca.html),
+   ni en rojo: no es un error. Igual que en producción (7-dic-2026). */
+.punto { position: absolute; top: 6px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--celeste); color: var(--cobalto); font-size: 11px; font-weight: 600; display: grid; place-items: center; line-height: 1; }
 
 /* ---------- Campos ---------- */
 .campo { display: flex; flex-direction: column; gap: var(--s-2); }
@@ -612,6 +615,16 @@ ul.sellos b { font-weight: 500; }
   .bandeja > .tarjeta-plana { position: static; max-height: none; }
   .pegado { position: static; }
   .cab-v__nav { display: none; }
+  /* La barra de abajo aparece en el mismo ancho en que el menú sale de la cabecera: hasta el
+     7-dic-2026 aparecía recién en 759, y una tableta (760 a 979) se quedaba sin ninguno de los dos. */
+  .tabs-cel a, .tabs-cel button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--texto-3); font-size: 12px; font-weight: 500; text-decoration: none; cursor: pointer; position: relative; }
+  .tabs-cel .ic { width: 24px; height: 24px; }
+  .tabs-cel [aria-current="page"] { color: var(--tinta); }
+  .tabs-cel a:active { transform: scale(.94); }
+  .shell-v { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+  .shell-v > .rollo { overflow: auto; }
+  .shell-v .tabs-cel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 64px; border-top: 1px solid var(--borde); background: var(--fondo); }
+  .tabs-cel span { white-space: nowrap; }
   .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .planes { grid-template-columns: minmax(0, 1fr); }
   .buscador { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -622,13 +635,6 @@ ul.sellos b { font-weight: 500; }
    Celular: una columna, una decisión por pantalla
    ====================================================== */
 @container app (max-width: 759px) {
-  .tabs-cel a, .tabs-cel button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--texto-3); font-size: 12px; font-weight: 500; text-decoration: none; cursor: pointer; position: relative; }
-  .tabs-cel .ic { width: 24px; height: 24px; }
-  .tabs-cel [aria-current="page"] { color: var(--tinta); }
-  .tabs-cel a:active { transform: scale(.94); }
-  .shell-v { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
-  .shell-v > .rollo { overflow: auto; }
-  .shell-v .tabs-cel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 64px; border-top: 1px solid var(--borde); background: var(--fondo); }
   .cab-v__dentro { padding: 0 var(--s-2) 0 var(--s-4); height: 58px; gap: var(--s-2); }
   /* En celular, el gato y «Talento». El gato ocupa del 2.28 al 61.72 de su archivo de 64: la palabra apoya
      donde termina el gato, y su T mide lo mismo que en computadora al lado del gato (72 % de su alto). */
