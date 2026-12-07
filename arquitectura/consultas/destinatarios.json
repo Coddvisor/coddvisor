@@ -1,0 +1,42 @@
+{
+  "que_es": "Quién recibe datos de las personas y de los negocios que usan el monorepo nuevo (hoy, Coddvisor Talento), con su país (RNF-PRI-03). Está propuesto: falta que lo apruebe un administrador del repositorio. Se revisa con cada dependencia o servicio nuevo que reciba datos; la prueba herramientas/destinatarios.test.ts lo exige. El detalle de sistema/ y del sitio sigue en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md.",
+  "situacion": "propuesta",
+  "destinatarios": [
+    {
+      "empresa": "Google",
+      "encargado": false,
+      "para": "El botón «Entrar con Google»: la persona entra con su cuenta de Google.",
+      "que_recibe": "Que la persona entró a Coddvisor Talento. A Coddvisor le entrega su identificador de Google, su correo y su nombre (permisos openid, email y profile). Coddvisor no guarda ningún token de Google.",
+      "pais": "Estados Unidos",
+      "desde": "R1 de la ola 5"
+    },
+    {
+      "empresa": "Cloudflare",
+      "encargado": true,
+      "para": "Publica la web de Coddvisor Talento y deja pasar los pedidos hacia el servidor.",
+      "que_recibe": "Todo lo que viaja entre el navegador y el servidor; no lo guarda.",
+      "pais": "Estados Unidos, con su red en muchos países",
+      "desde": "R1 de la ola 5"
+    },
+    {
+      "empresa": "Fly.io",
+      "encargado": true,
+      "para": "Donde corre el servidor (aplicaciones/servidor).",
+      "que_recibe": "Cada pedido de la web, con la sesión, la cuenta y los datos del negocio; no los guarda fuera de la base.",
+      "pais": "Brasil (São Paulo); la empresa es de Estados Unidos",
+      "desde": "R1 de la ola 5"
+    },
+    {
+      "empresa": "Supabase",
+      "encargado": true,
+      "para": "La base de datos PostgreSQL.",
+      "que_recibe": "Las cuentas, las sesiones resumidas, los negocios, sus locales y quién trabaja en cada uno.",
+      "pais": "Brasil (São Paulo)",
+      "desde": "R1 de la ola 5"
+    }
+  ],
+  "despues": [
+    "El proveedor de mensajes (WhatsApp), cuando Talento avise por ahí.",
+    "El proveedor de correo, cuando Talento mande correos."
+  ]
+}
