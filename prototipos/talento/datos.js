@@ -74,6 +74,21 @@ window.TALENTO_DATOS = {
         ['rayo', 'Postule en un minuto', 'Entre con su cuenta de Google. Un perfil rápido, y el CV solo si lo tiene.'],
         ['chat', 'Sepa en qué va', 'Vista, le interesa, entrevista. Si el negocio no responde, se lo decimos.'],
       ],
+      // Para quien ya entró con su cuenta: el saludo y sus cifras, como la maqueta (prototipos/talento-rediseno).
+      // El saludo cambia con la hora del reloj del prototipo; «hasta» es la hora en que deja de valer.
+      conCuenta: {
+        saludos: [{ hasta: 12, texto: 'Buenos días' }, { hasta: 19, texto: 'Buenas tardes' }, { hasta: 24, texto: 'Buenas noches' }],
+        nuevosCerca: 'Esta semana hay {n} avisos nuevos cerca de {distrito}.',
+        nuevoCerca: 'Esta semana hay 1 aviso nuevo cerca de {distrito}.',
+        gratis: 'Postular no le cuesta nada.',
+        abiertas: 'postulaciones abiertas',
+        entrevista: 'su entrevista, a las {hora}',
+        guardados: 'avisos guardados',
+        guardadoUno: 'aviso guardado',
+        panel: 'Su postulación más avanzada',
+        kmCerca: 10,
+        diasNuevos: 7,
+      },
     },
     empresa: {
       ojo: 'Encuentre talento cerca de su negocio',
