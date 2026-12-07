@@ -1,0 +1,604 @@
+// Las rutas de empleo (RF-TAL-03 a 07): el negocio guarda, publica y cierra
+// sus avisos; cualquiera ve la lista pública sin entrar; el equipo de
+// Coddvisor lee y resuelve la cola. Cada ruta, en una transacción que abre el
+// portero; lo ajeno responde 404.
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import {
+  Aviso,
+  AvisoGuardado,
+  AvisoNuevo,
+  Catalogos,
+  DatosDelAviso,
+  FichaPublica,
+  ListaPublica,
+  MisAvisos,
+  Operacion,
+  ResultadoDePublicar,
+} from "../contratos/aviso.ts";
+import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
+import { ProblemaDeEmpleo } from "../contratos/problema.ts";
+import type { ConsultasPorPais } from "../contratos/puertos.ts";
+import { type Fallo, falloDeLaBase, NO_ENCONTRADO, respuesta } from "./problema.ts";
+import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
+
+export interface DependenciasDeEmpleo {
+  readonly base: BaseDeEmpleo;
+  readonly portero: PorteroDeEmpleo;
+  readonly sesion: LeerSesion;
+  /** La consulta del identificador tributario de cada país. */
+  readonly consultas: ConsultasPorPais;
+  /** Cuántos segundos puede guardar el borde lo público. */
+  readonly segundosEnElBorde?: number;
+}
+
+const SIN_SESION: Fallo = { status: 403, clave: "talento.errores.sin_sesion" } as const;
+const LIMITE_PUBLICO = 20;
+const LIMITE_MAXIMO = 50;
+
+const json = <T extends z.ZodType>(schema: T, description: string) => ({
+  content: { "application/json": { schema } },
+  description,
+});
+const problema = (description: string) => ({
+  content: { "application/problem+json": { schema: ProblemaDeEmpleo } },
+  description,
+});
+const cuerpo = <T extends z.ZodType>(schema: T) => ({
+  body: { content: { "application/json": { schema } }, required: true },
+});
+const ConId = z.object({ id: z.uuid() });
+
+// ---------------------------------------------------------------------------
+// Las rutas, como contrato.
+// ---------------------------------------------------------------------------
+const rutaCatalogos = createRoute({
+  method: "get",
+  path: "/api/talento/publico/catalogos",
+  responses: { 200: json(Catalogos, "Las unidades, los oficios y los motivos del equipo") },
+});
+const rutaLista = createRoute({
+  method: "get",
+  path: "/api/talento/publico/avisos",
+  request: {
+    query: z.object({
+      cursor: z.string().max(200).optional(),
+      limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).optional(),
+    }),
+  },
+  responses: {
+    200: json(ListaPublica, "Los avisos visibles, de a una página"),
+    400: problema("Cursor o límite inválido"),
+  },
+});
+const rutaFicha = createRoute({
+  method: "get",
+  path: "/api/talento/publico/avisos/{id}",
+  request: { params: ConId },
+  responses: { 200: json(FichaPublica, "La ficha pública"), 404: problema("No está visible") },
+});
+const rutaMisAvisos = createRoute({
+  method: "get",
+  path: "/api/talento/avisos",
+  responses: {
+    200: json(MisAvisos, "Los avisos del negocio activo"),
+    403: problema("Sin sesión"),
+    404: problema("Sin negocio activo"),
+  },
+});
+const rutaCrear = createRoute({
+  method: "post",
+  path: "/api/talento/avisos",
+  request: cuerpo(AvisoNuevo),
+  responses: {
+    201: json(AvisoGuardado, "El aviso guardado como borrador"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin permiso para publicar en ese local"),
+    404: problema("Sin negocio activo, o el local no es del negocio"),
+    409: problema("El aviso ya está publicado o en revisión"),
+  },
+});
+const rutaAviso = createRoute({
+  method: "get",
+  path: "/api/talento/avisos/{id}",
+  request: { params: ConId },
+  responses: { 200: json(Aviso, "El aviso"), 404: problema("No es del negocio") },
+});
+const rutaCambiar = createRoute({
+  method: "put",
+  path: "/api/talento/avisos/{id}",
+  request: { params: ConId, ...cuerpo(DatosDelAviso) },
+  responses: {
+    200: json(AvisoGuardado, "El aviso cambiado"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin permiso"),
+    404: problema("No es del negocio"),
+    409: problema("Publicado o en revisión: no se cambia"),
+  },
+});
+const rutaPublicar = createRoute({
+  method: "post",
+  path: "/api/talento/avisos/{id}/publicar",
+  request: { params: ConId, ...cuerpo(Operacion) },
+  responses: {
+    200: json(ResultadoDePublicar, "Publicado, o en la cola del equipo"),
+    403: problema("Sin permiso"),
+    404: problema("No es del negocio"),
+    409: problema("Ya espera la revisión"),
+    422: problema("Falta un dato, bajo el mínimo, RUC no habilitado o sin publicaciones del plan"),
+    503: problema("La consulta del RUC no respondió"),
+  },
+});
+const rutaCerrar = createRoute({
+  method: "post",
+  path: "/api/talento/avisos/{id}/cerrar",
+  request: { params: ConId, ...cuerpo(Operacion) },
+  responses: {
+    200: json(ResultadoDePublicar, "Cerrado"),
+    403: problema("Sin permiso"),
+    404: problema("No es del negocio"),
+  },
+});
+const rutaCola = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/revisiones",
+  responses: { 200: json(Cola, "Los casos pendientes"), 403: problema("Sin segundo paso") },
+});
+const rutaCaso = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/revisiones/{id}",
+  request: { params: ConId },
+  responses: {
+    200: json(Caso, "Un caso"),
+    403: problema("Sin segundo paso"),
+    404: problema("No existe"),
+  },
+});
+const rutaResolver = createRoute({
+  method: "post",
+  path: "/api/equipo/talento/revisiones/{id}/resolver",
+  request: { params: ConId, ...cuerpo(Resolver) },
+  responses: {
+    200: json(Resuelto, "El caso resuelto"),
+    400: problema("Motivo inválido"),
+    403: problema("Sin segundo paso"),
+    404: problema("No existe"),
+    409: problema("Ya se resolvió de otro modo"),
+  },
+});
+
+// ---------------------------------------------------------------------------
+// Las filas, a sus contratos.
+// ---------------------------------------------------------------------------
+interface FilaDeAviso {
+  id: string;
+  establecimiento_id: string;
+  oficio_codigo: string;
+  puesto: string;
+  tareas: string;
+  pide_experiencia: boolean;
+  situacion: Aviso["situacion"];
+  motivo_del_equipo: string | null;
+  publicado_en: Date | string | null;
+  vence_en: Date | string | null;
+  opciones: Aviso["opciones"] | null;
+}
+
+/** Un monto de la base («1300.0000») con los decimales de su moneda («1300.00»). */
+export function conDecimales(monto: string | null, decimales: number): string | null {
+  if (monto === null) return null;
+  const [entero = "0", fraccion = ""] = monto.split(".");
+  return decimales === 0
+    ? entero
+    : `${entero}.${fraccion.padEnd(decimales, "0").slice(0, decimales)}`;
+}
+
+const fecha = (v: Date | string | null): string | null =>
+  v === null ? null : new Date(v).toISOString();
+
+const SELECT_AVISO = `
+  select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.pide_experiencia,
+         a.situacion, a.motivo_del_equipo, a.publicado_en, a.vence_en,
+         (select json_agg(json_build_object(
+             'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo,
+             'decimales', o.moneda_decimales, 'unidad', o.unidad_codigo,
+             'horasPorSemana', o.horas_por_semana, 'personas', o.personas) order by o.orden)
+          from empleo.aviso_opcion o where o.aviso_id = a.id and o.estado = 'activo') as opciones
+  from empleo.aviso a where a.estado = 'activo'`;
+
+function aAviso(f: FilaDeAviso): Aviso {
+  return {
+    id: f.id,
+    establecimientoId: f.establecimiento_id,
+    oficio: f.oficio_codigo,
+    puesto: f.puesto,
+    tareas: f.tareas,
+    pideExperiencia: f.pide_experiencia,
+    situacion: f.situacion,
+    motivoDelEquipo: f.motivo_del_equipo,
+    publicadoEn: fecha(f.publicado_en),
+    venceEn: fecha(f.vence_en),
+    opciones: (f.opciones ?? []).map((o) => {
+      const { decimales, ...resto } = o as typeof o & { decimales: number };
+      return { ...resto, sueldo: conDecimales(o.sueldo, decimales) };
+    }),
+  };
+}
+
+const opcionesJson = (opciones: DatosDelAviso["opciones"]) =>
+  JSON.stringify(
+    opciones.map((o) => ({
+      sueldo: o.sueldo,
+      unidad: o.unidad,
+      horasPorSemana: o.horasPorSemana,
+      personas: o.personas,
+    })),
+  );
+
+/** El cursor de la lista pública: la fecha y el id del último, en base64url. */
+export function cursorDe(publicadoEn: string, id: string): string {
+  return Buffer.from(`${publicadoEn}|${id}`, "utf8").toString("base64url");
+}
+export function leerCursor(cursor: string): { publicadoEn: string; id: string } | null {
+  const [publicadoEn, id, ...resto] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
+  if (!publicadoEn || !id || resto.length > 0) return null;
+  if (Number.isNaN(Date.parse(publicadoEn))) return null;
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  return { publicadoEn, id };
+}
+
+// ---------------------------------------------------------------------------
+// Las rutas.
+// ---------------------------------------------------------------------------
+export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
+  const app = new OpenAPIHono({
+    defaultHook: (resultado) => {
+      if (!resultado.success)
+        return respuesta({ status: 400, clave: "talento.errores.datos_invalidos" });
+      return undefined;
+    },
+  });
+  const borde = d.segundosEnElBorde ?? 60;
+  const publico = { "cache-control": `public, max-age=${borde}, s-maxage=${borde}` } as const;
+
+  type ConNegocio<T> = { ok: T } | { fallo: Fallo };
+  /** Corre fn con el negocio activo abierto. Traduce los errores de la base. */
+  const conNegocio = async <T>(
+    headers: Headers,
+    fn: (tx: Transaccion) => Promise<T>,
+  ): Promise<ConNegocio<T>> => {
+    const s = await d.sesion(headers);
+    if (!s) return { fallo: SIN_SESION };
+    const negocio = s.negocioActivo;
+    if (!negocio) return { fallo: NO_ENCONTRADO };
+    try {
+      return await d.base.enTransaccion(async (tx): Promise<ConNegocio<T>> => {
+        if (!(await d.portero.abrirNegocio(tx, s.cuenta, negocio))) return { fallo: NO_ENCONTRADO };
+        return { ok: await fn(tx) };
+      });
+    } catch (e) {
+      const fallo = falloDeLaBase(e);
+      if (fallo) return { fallo };
+      throw e;
+    }
+  };
+  const conEquipo = async <T>(
+    headers: Headers,
+    fn: (tx: Transaccion) => Promise<T>,
+  ): Promise<ConNegocio<T>> => {
+    const s = await d.sesion(headers);
+    if (!s) return { fallo: SIN_SESION };
+    try {
+      return await d.base.enTransaccion(async (tx): Promise<ConNegocio<T>> => {
+        if (!(await d.portero.abrirEquipo(tx, s.cuenta, s.sesion)))
+          return { fallo: { status: 403, clave: "talento.errores.segundo_paso" } };
+        return { ok: await fn(tx) };
+      });
+    } catch (e) {
+      const fallo = falloDeLaBase(e);
+      if (fallo) return { fallo };
+      throw e;
+    }
+  };
+
+  app.openapi(rutaCatalogos, async (c) => {
+    const catalogos = await d.base.enTransaccion(async (tx) => {
+      const leer = (tabla: string) =>
+        tx.consultar<{ codigo: string; clave: string }>(
+          `select codigo, clave_de_texto as clave from ${tabla} where estado = 'activo' order by orden, codigo`,
+        );
+      return {
+        unidades: await leer("empleo.unidad_de_pago"),
+        oficios: await leer("empleo.oficio"),
+        motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
+      };
+    });
+    return c.json(catalogos, 200, publico);
+  });
+
+  app.openapi(rutaLista, async (c) => {
+    const { cursor, limite = LIMITE_PUBLICO } = c.req.valid("query");
+    const desde = cursor === undefined ? null : leerCursor(cursor);
+    if (cursor !== undefined && desde === null)
+      return respuesta({ status: 400, clave: "talento.errores.datos_invalidos" }) as never;
+    const filas = await d.base.enTransaccion((tx) =>
+      tx.consultar<{
+        id: string;
+        puesto: string;
+        oficio_codigo: string;
+        distrito: string;
+        publicado_en: Date | string;
+        cursor_en: string;
+        opciones: {
+          sueldo: string;
+          decimales: number;
+          moneda: string;
+          unidad: string;
+          horasPorSemana: number;
+          personas: number;
+        }[];
+      }>(
+        `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.publicado_en,
+                to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
+                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
+                    'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
+                    'personas', o.personas) order by o.orden)
+                  from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
+           from empleo.aviso_publicado p
+          where p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()
+            and ($1::timestamptz is null or (p.publicado_en, p.id) < ($1::timestamptz, $2::uuid))
+          order by p.publicado_en desc, p.id desc
+          limit $3`,
+        [desde?.publicadoEn ?? null, desde?.id ?? null, limite + 1],
+      ),
+    );
+    const pagina = filas.slice(0, limite);
+    const ultima = pagina.at(-1);
+    return c.json(
+      {
+        avisos: pagina.map((f) => ({
+          id: f.id,
+          puesto: f.puesto,
+          oficio: f.oficio_codigo,
+          distrito: f.distrito,
+          publicadoEn: new Date(f.publicado_en).toISOString(),
+          opciones: f.opciones.map(({ decimales, ...o }) => ({
+            ...o,
+            sueldo: conDecimales(o.sueldo, decimales) ?? o.sueldo,
+          })),
+        })),
+        siguiente: filas.length > limite && ultima ? cursorDe(ultima.cursor_en, ultima.id) : null,
+      },
+      200,
+      publico,
+    );
+  });
+
+  app.openapi(rutaFicha, async (c) => {
+    const { id } = c.req.valid("param");
+    const [f] = await d.base.enTransaccion((tx) =>
+      tx.consultar<{
+        id: string;
+        puesto: string;
+        oficio_codigo: string;
+        distrito: string;
+        tareas: string;
+        pide_experiencia: boolean;
+        nombre_publico: string | null;
+        ruc_activo_y_habido: boolean;
+        publicado_en: Date | string;
+        vence_en: Date | string;
+        opciones: {
+          sueldo: string;
+          decimales: number;
+          moneda: string;
+          unidad: string;
+          horasPorSemana: number;
+          personas: number;
+        }[];
+      }>(
+        `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.pide_experiencia, p.nombre_publico,
+                p.ruc_activo_y_habido, p.publicado_en, p.vence_en,
+                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
+                    'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
+                    'personas', o.personas) order by o.orden)
+                  from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
+           from empleo.aviso_publicado p
+          where p.id = $1 and p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()`,
+        [id],
+      ),
+    );
+    if (!f) return respuesta(NO_ENCONTRADO) as never;
+    return c.json(
+      {
+        id: f.id,
+        puesto: f.puesto,
+        oficio: f.oficio_codigo,
+        distrito: f.distrito,
+        tareas: f.tareas,
+        pideExperiencia: f.pide_experiencia,
+        nombrePublico: f.nombre_publico,
+        rucActivoYHabido: f.ruc_activo_y_habido,
+        publicadoEn: new Date(f.publicado_en).toISOString(),
+        venceEn: new Date(f.vence_en).toISOString(),
+        opciones: f.opciones.map(({ decimales, ...o }) => ({
+          ...o,
+          sueldo: conDecimales(o.sueldo, decimales) ?? o.sueldo,
+        })),
+      },
+      200,
+      publico,
+    );
+  });
+
+  app.openapi(rutaMisAvisos, async (c) => {
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar<FilaDeAviso>(`${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`),
+    );
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json({ avisos: r.ok.map(aAviso) }, 200);
+  });
+
+  const guardar = (tx: Transaccion, id: string, a: DatosDelAviso) =>
+    tx.consultar<{ id: string }>(
+      "select empleo.guardar_aviso($1, $2, $3, $4, $5, $6, $7, $8::text::jsonb) as id",
+      [
+        a.opId,
+        id,
+        a.establecimientoId,
+        a.oficio,
+        a.puesto,
+        a.tareas,
+        a.pideExperiencia,
+        opcionesJson(a.opciones),
+      ],
+    );
+
+  app.openapi(rutaCrear, async (c) => {
+    const pedido = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, (tx) => guardar(tx, pedido.id, pedido));
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json({ id: pedido.id }, 201);
+  });
+
+  app.openapi(rutaAviso, async (c) => {
+    const { id } = c.req.valid("param");
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar<FilaDeAviso>(`${SELECT_AVISO} and a.id = $1`, [id]),
+    );
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    const [f] = r.ok;
+    if (!f) return respuesta(NO_ENCONTRADO) as never;
+    return c.json(aAviso(f), 200);
+  });
+
+  app.openapi(rutaCambiar, async (c) => {
+    const { id } = c.req.valid("param");
+    const pedido = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [existe] = await tx.consultar(
+        `select 1 from empleo.aviso where id = $1 and estado = 'activo'`,
+        [id],
+      );
+      if (!existe) return null;
+      return guardar(tx, id, pedido);
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    if (r.ok === null) return respuesta(NO_ENCONTRADO) as never;
+    return c.json({ id }, 200);
+  });
+
+  app.openapi(rutaPublicar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
+    // 1. El identificador tributario del negocio y su país.
+    const empresa = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [e] = await tx.consultar<{ identificador_tributario: string; pais_codigo: string }>(
+        `select e.identificador_tributario, e.pais_codigo
+           from empleo.aviso a
+           join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+           join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+          where a.id = $1 and a.estado = 'activo'`,
+        [id],
+      );
+      return e ?? null;
+    });
+    if ("fallo" in empresa) return respuesta(empresa.fallo) as never;
+    if (empresa.ok === null) return respuesta(NO_ENCONTRADO) as never;
+    // 2. La consulta del país, fuera de la transacción: no traba la base mientras espera.
+    const consulta = d.consultas[empresa.ok.pais_codigo];
+    const resultado = consulta
+      ? await consulta.consultar(empresa.ok.identificador_tributario)
+      : null;
+    if (!resultado)
+      return respuesta({ status: 503, clave: "talento.errores.consulta_ruc_caida" }) as never;
+    // 3. Se anota lo que dijo: si dejó de estar habilitado, sus avisos se pausan aunque no publique.
+    const anotada = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar("select empleo.anotar_verificacion($1, $2, $3)", [
+        resultado.situacion,
+        resultado.personaNatural,
+        "consulta",
+      ]),
+    );
+    if ("fallo" in anotada) return respuesta(anotada.fallo) as never;
+    // 4. Publicar, en una sola transacción.
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ situacion: ResultadoDePublicarSituacion }>(
+        "select empleo.publicar_aviso($1, $2) as situacion",
+        [opId, id],
+      );
+      return f?.situacion ?? null;
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    if (r.ok === null) return respuesta(NO_ENCONTRADO) as never;
+    return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaCerrar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar("select empleo.cerrar_aviso($1, $2)", [opId, id]),
+    );
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json({ id, situacion: "cerrado" as const }, 200);
+  });
+
+  app.openapi(rutaCola, async (c) => {
+    const r = await conEquipo(c.req.raw.headers, (tx) =>
+      tx.consultar<{
+        revision_id: string;
+        motivo_de_entrada: string;
+        puesto: string;
+        distrito: string;
+        entro_en: Date | string;
+      }>("select * from empleo.cola_del_equipo($1)", [50]),
+    );
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json(
+      {
+        casos: r.ok.map((f) => ({
+          id: f.revision_id,
+          motivoDeEntrada: f.motivo_de_entrada,
+          puesto: f.puesto,
+          distrito: f.distrito,
+          entroEn: new Date(f.entro_en).toISOString(),
+        })),
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaCaso, async (c) => {
+    const { id } = c.req.valid("param");
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ caso: Caso & { opciones: Caso["opciones"][number][] } }>(
+        "select empleo.leer_caso($1) as caso",
+        [id],
+      );
+      return f?.caso ?? null;
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
+    return c.json({ ...r.ok, entroEn: new Date(r.ok.entroEn).toISOString() }, 200);
+  });
+
+  app.openapi(rutaResolver, async (c) => {
+    const { id } = c.req.valid("param");
+    const pedido = c.req.valid("json");
+    const aprobar = pedido.decision === "aprobar";
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ situacion: "aprobada" | "rechazada" }>(
+        "select empleo.resolver_revision($1, $2, $3) as situacion",
+        [id, aprobar, pedido.decision === "rechazar" ? pedido.motivo : null],
+      );
+      return f?.situacion ?? null;
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
+    return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  return app;
+}
+
+type ResultadoDePublicarSituacion = z.infer<typeof ResultadoDePublicar>["situacion"];

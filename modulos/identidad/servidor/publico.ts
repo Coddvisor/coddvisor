@@ -10,4 +10,5 @@ export type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 export { crearPortero } from "./portero.ts";
 export { respuestaDeProblema } from "./problema.ts";
 export type { DependenciasDeIdentidad } from "./rutas.ts";
-export { rutasDeIdentidad } from "./rutas.ts";
+export { lectorDeSesion, rutasDeIdentidad } from "./rutas.ts";
+export { codigoDelPaso, deBase32, pasoDe } from "./segundo-paso.ts";

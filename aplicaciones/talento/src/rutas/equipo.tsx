@@ -1,0 +1,273 @@
+// La revisión del equipo de Coddvisor (RF-TAL-06, decisión D4): primero el
+// código de su app (el segundo paso, obligatorio), después la cola de los
+// primeros avisos y cada caso, para aprobarlo o no publicarlo con un motivo de
+// la lista. Quien no es del equipo no ve nada.
+import type { Caso, Catalogos, Cola } from "@coddvisor/empleo/contratos";
+import { texto } from "@coddvisor/textos";
+import {
+  AvisoDeError,
+  Boton,
+  CampoDeTexto,
+  Formulario,
+  ListaDeDatos,
+  Parrafo,
+  Selector,
+  Tarjeta,
+  Titulo,
+} from "@coddvisor/ui-web";
+import { createRoute, redirect, useRouter } from "@tanstack/react-router";
+import { type FormEvent, useState } from "react";
+import { pedir } from "../api.ts";
+import { catalogos, nombre } from "../catalogos.ts";
+import { EnlaceALaPagina } from "../enlaces.ts";
+import { fecha, monto } from "../formato.ts";
+import { raiz } from "./raiz.tsx";
+
+const MOTIVOS_DE_ENTRADA: Readonly<Record<string, string>> = {
+  primer_aviso: "talento.equipo.motivo_de_entrada.primer_aviso",
+};
+const motivoDeEntrada = (m: string) =>
+  texto(MOTIVOS_DE_ENTRADA[m] ?? "talento.equipo.motivo_de_entrada.primer_aviso");
+
+type Estado =
+  | { paso: "fuera" }
+  | { paso: "anotar" }
+  | { paso: "codigo"; clave: string | null }
+  | { paso: "cola"; cola: Cola };
+
+async function estadoDelEquipo(): Promise<Estado> {
+  const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
+  if (cola.ok) return { paso: "cola", cola: cola.datos };
+  if (cola.estado !== 403) throw new Error(cola.clave);
+  const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
+    "/api/equipo/segundo-paso",
+  );
+  if (app.estado === 401) throw redirect({ to: "/entrar" });
+  if (!app.ok) return { paso: "fuera" };
+  return app.datos.situacion === "sin_anotar"
+    ? { paso: "anotar" }
+    : { paso: "codigo", clave: null };
+}
+
+function SegundoPaso({
+  clave,
+  alTerminar,
+}: {
+  clave: string | null;
+  alTerminar: () => Promise<void>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\s/g, "");
+    setEnviando(true);
+    const r = await pedir("/api/equipo/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
+    setEnviando(false);
+    if (r.ok) return alTerminar();
+    setError(r.estado === 400 ? texto("talento.equipo.codigo_no_vale") : texto(r.clave));
+  }
+  return (
+    <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")}>
+      {clave ? (
+        <>
+          <Parrafo>{texto("talento.equipo.anotar_texto")}</Parrafo>
+          <ListaDeDatos datos={[{ etiqueta: texto("talento.equipo.clave"), valor: clave }]} />
+        </>
+      ) : (
+        <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
+      )}
+      <Formulario onSubmit={enviar}>
+        <CampoDeTexto
+          name="codigo"
+          etiqueta={texto("talento.equipo.codigo")}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={7}
+          error={error ?? undefined}
+        />
+        <Boton type="submit" intent="principal" ancho="completo" cargando={enviando}>
+          {texto("talento.equipo.dar_codigo")}
+        </Boton>
+      </Formulario>
+    </Tarjeta>
+  );
+}
+
+function Equipo() {
+  const inicial = equipo.useLoaderData();
+  const router = useRouter();
+  const [estado, setEstado] = useState<Estado>(inicial);
+  const [error, setError] = useState<string | null>(null);
+  const [anotando, setAnotando] = useState(false);
+
+  async function anotar() {
+    setAnotando(true);
+    const r = await pedir<{ direccion: string }>("/api/equipo/segundo-paso/app", {
+      metodo: "POST",
+    });
+    setAnotando(false);
+    if (!r.ok) return setError(texto(r.clave));
+    setEstado({ paso: "codigo", clave: new URL(r.datos.direccion).searchParams.get("secret") });
+  }
+
+  return (
+    <>
+      <Titulo>{texto("talento.equipo.titulo")}</Titulo>
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {estado.paso === "fuera" ? (
+        <Parrafo>{texto("talento.equipo.no_es_del_equipo")}</Parrafo>
+      ) : null}
+      {estado.paso === "anotar" ? (
+        <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
+          <Boton intent="principal" ancho="completo" cargando={anotando} onClick={anotar}>
+            {texto("talento.equipo.anotar")}
+          </Boton>
+        </Tarjeta>
+      ) : null}
+      {estado.paso === "codigo" ? (
+        <SegundoPaso
+          clave={estado.clave}
+          alTerminar={async () => {
+            setEstado(await estadoDelEquipo());
+            await router.invalidate();
+          }}
+        />
+      ) : null}
+      {estado.paso === "cola" ? (
+        estado.cola.casos.length === 0 ? (
+          <Parrafo tono="suave">{texto("talento.equipo.cola_vacia")}</Parrafo>
+        ) : (
+          estado.cola.casos.map((c) => (
+            <Tarjeta key={c.id} titulo={c.puesto}>
+              <ListaDeDatos
+                datos={[
+                  { etiqueta: texto("talento.publico.distrito"), valor: c.distrito },
+                  {
+                    etiqueta: motivoDeEntrada(c.motivoDeEntrada),
+                    valor: texto("talento.equipo.entro", { fecha: fecha(c.entroEn) }),
+                  },
+                ]}
+              />
+              <EnlaceALaPagina to="/equipo/$id" params={{ id: c.id }}>
+                {texto("talento.equipo.leer")}
+              </EnlaceALaPagina>
+            </Tarjeta>
+          ))
+        )
+      ) : null}
+    </>
+  );
+}
+
+export const equipo = createRoute({
+  getParentRoute: () => raiz,
+  path: "/equipo",
+  loader: estadoDelEquipo,
+  component: Equipo,
+});
+
+function CasoDelEquipo() {
+  const { caso, cat } = casoDelEquipo.useLoaderData();
+  const router = useRouter();
+  const [resultado, setResultado] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function resolver(
+    cuerpo: { decision: "aprobar" } | { decision: "rechazar"; motivo: string },
+  ) {
+    setOcupado(true);
+    const r = await pedir<{ situacion: "aprobada" | "rechazada" }>(
+      `/api/equipo/talento/revisiones/${caso.id}/resolver`,
+      { metodo: "POST", cuerpo },
+    );
+    setOcupado(false);
+    if (!r.ok) return setError(texto(r.clave));
+    setResultado(
+      texto(
+        r.datos.situacion === "aprobada"
+          ? "talento.equipo.resuelto_aprobado"
+          : "talento.equipo.resuelto_rechazado",
+      ),
+    );
+    await router.invalidate();
+  }
+
+  return (
+    <>
+      <Titulo>{caso.puesto}</Titulo>
+      <Tarjeta>
+        <ListaDeDatos
+          datos={[
+            { etiqueta: texto("talento.publico.negocio"), valor: caso.negocio },
+            { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
+            { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
+            { etiqueta: texto("talento.publico.tareas"), valor: caso.tareas },
+            ...caso.opciones.map((o) => ({
+              etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
+              valor: o.sueldo
+                ? texto("talento.publico.sueldo", {
+                    monto: monto(o.sueldo, o.moneda),
+                    unidad: nombre(cat.unidades, o.unidad).toLowerCase(),
+                  })
+                : "",
+            })),
+          ]}
+        />
+      </Tarjeta>
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {resultado ? (
+        <Parrafo>{resultado}</Parrafo>
+      ) : caso.situacion === "pendiente" ? (
+        <>
+          <Boton
+            intent="principal"
+            ancho="completo"
+            cargando={ocupado}
+            onClick={() => resolver({ decision: "aprobar" })}
+          >
+            {texto("talento.equipo.aprobar")}
+          </Boton>
+          <Formulario
+            onSubmit={(e) => {
+              e.preventDefault();
+              const motivo = String(new FormData(e.currentTarget).get("motivo") ?? "");
+              void resolver({ decision: "rechazar", motivo });
+            }}
+          >
+            <Selector
+              name="motivo"
+              etiqueta={texto("talento.equipo.motivo")}
+              opciones={cat.motivosDelEquipo.map((m) => ({
+                valor: m.codigo,
+                texto: texto(m.clave),
+              }))}
+            />
+            <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
+              {texto("talento.equipo.rechazar")}
+            </Boton>
+          </Formulario>
+        </>
+      ) : null}
+      <EnlaceALaPagina to="/equipo">{texto("talento.equipo.volver")}</EnlaceALaPagina>
+    </>
+  );
+}
+
+export const casoDelEquipo = createRoute({
+  getParentRoute: () => raiz,
+  path: "/equipo/$id",
+  loader: async ({ params }): Promise<{ caso: Caso; cat: Catalogos }> => {
+    const [r, cat] = await Promise.all([
+      pedir<Caso>(`/api/equipo/talento/revisiones/${params.id}`),
+      catalogos(),
+    ]);
+    if (!r.ok) {
+      if (r.estado === 403) throw redirect({ to: "/equipo" });
+      throw new Error(r.clave);
+    }
+    return { caso: r.datos, cat };
+  },
+  component: CasoDelEquipo,
+});

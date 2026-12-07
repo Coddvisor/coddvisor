@@ -10,6 +10,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
     "@coddvisor/textos": "workspace:*",
     "@coddvisor/ui-web": "workspace:*",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
     "@coddvisor/base": "workspace:*",
+    "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/servidor": "workspace:*",
     "@electric-sql/pglite": "catalog:",
     "@hono/node-server": "catalog:",

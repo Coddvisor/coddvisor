@@ -1,0 +1,401 @@
+// Publicar o cambiar un aviso (RF-TAL-03 a 06): el puesto, qué hará la
+// persona y una o más opciones con su sueldo, cada cuánto paga, sus horas y
+// cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
+// sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso y
+// cada op_id nacen aquí: reintentar no guarda ni publica dos veces.
+import type {
+  Aviso,
+  Catalogos,
+  DatosDelAviso,
+  ResultadoDePublicar,
+} from "@coddvisor/empleo/contratos";
+import type { MiNegocio } from "@coddvisor/identidad/contratos";
+import { texto } from "@coddvisor/textos";
+import {
+  AvisoDeError,
+  Boton,
+  CampoDeTexto,
+  Formulario,
+  ListaDeDatos,
+  Parrafo,
+  Pila,
+  Selector,
+  Tarjeta,
+  Titulo,
+} from "@coddvisor/ui-web";
+import { createRoute, redirect, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { pedir, SIN_RED } from "../api.ts";
+import { catalogos, nombre } from "../catalogos.ts";
+import { EnlaceALaPagina } from "../enlaces.ts";
+import { monto } from "../formato.ts";
+import { notaDelAviso, SITUACIONES } from "./avisos.tsx";
+import { raiz } from "./raiz.tsx";
+
+interface OpcionEnPantalla {
+  readonly clave: string;
+  sueldo: string;
+  unidad: string;
+  horas: string;
+  personas: string;
+}
+type CampoDeOpcion = "sueldo" | "unidad" | "horasPorSemana" | "personas";
+
+const opcionVacia = (unidad: string): OpcionEnPantalla => ({
+  clave: crypto.randomUUID(),
+  sueldo: "",
+  unidad,
+  horas: "",
+  personas: "1",
+});
+
+const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazado", "cerrado"]);
+const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
+
+async function cargar(id: string | null) {
+  const [negocio, cat] = await Promise.all([pedir<MiNegocio>("/api/negocio"), catalogos()]);
+  if (!negocio.ok) {
+    if (negocio.estado === 401) throw redirect({ to: "/entrar" });
+    if (negocio.estado === 404) throw redirect({ to: "/cuenta" });
+    throw new Error(negocio.clave);
+  }
+  let aviso: Aviso | null = null;
+  if (id) {
+    const r = await pedir<Aviso>(`/api/talento/avisos/${id}`);
+    if (!r.ok) {
+      if (r.estado === 403) throw redirect({ to: "/entrar" });
+      throw new Error(r.clave);
+    }
+    aviso = r.datos;
+  }
+  return { negocio: negocio.datos, catalogos: cat, aviso };
+}
+
+/** Un número entero escrito por la persona, o null si está vacío o no es número. */
+const entero = (v: string) => (/^\d{1,4}$/.test(v.trim()) ? Number(v.trim()) : null);
+/** Un monto escrito con coma o punto: «1300», «1 300,50». null si no se entiende. */
+const sueldo = (v: string) => {
+  const limpio = v.replace(/\s/g, "").replace(",", ".");
+  return /^\d{1,9}(\.\d{1,2})?$/.test(limpio) ? limpio : null;
+};
+
+function Editor({
+  negocio,
+  catalogos: cat,
+  aviso,
+}: {
+  negocio: MiNegocio;
+  catalogos: Catalogos;
+  aviso: Aviso | null;
+}) {
+  const router = useRouter();
+  const [id] = useState(() => aviso?.id ?? crypto.randomUUID());
+  const unidadInicial = cat.unidades.at(-1)?.codigo ?? "";
+  const [opciones, setOpciones] = useState<OpcionEnPantalla[]>(() =>
+    aviso && aviso.opciones.length > 0
+      ? aviso.opciones.map((o) => ({
+          clave: crypto.randomUUID(),
+          sueldo: o.sueldo ?? "",
+          unidad: o.unidad ?? unidadInicial,
+          horas: o.horasPorSemana?.toString() ?? "",
+          personas: o.personas?.toString() ?? "",
+        }))
+      : [opcionVacia(unidadInicial)],
+  );
+  const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
+  const [bajo, setBajo] = useState<ReadonlySet<number>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [aviso_, setAviso] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState<"guardar" | "publicar" | null>(null);
+
+  const cambiar = (i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) =>
+    setOpciones((os) => os.map((o, j) => (j === i ? { ...o, [campo]: valor } : o)));
+
+  /** Lo que la persona escribió, como lo pide el servidor; y lo que falta, por campo. */
+  function leer(form: HTMLFormElement): {
+    datos: Omit<DatosDelAviso, "opId"> | null;
+    vacios: Set<string>;
+  } {
+    const f = new FormData(form);
+    const valor = (n: string) => String(f.get(n) ?? "").trim();
+    const vacios = new Set<string>();
+    for (const n of ["puesto"]) if (valor(n) === "") vacios.add(n);
+    const leidas = opciones.map((o, i) => {
+      const s = sueldo(o.sueldo);
+      const h = entero(o.horas);
+      const p = entero(o.personas);
+      if (o.sueldo.trim() !== "" && s === null) vacios.add(`${i + 1}:sueldo`);
+      return { sueldo: s, unidad: o.unidad || null, horasPorSemana: h, personas: p };
+    });
+    if (vacios.size > 0) return { datos: null, vacios };
+    return {
+      datos: {
+        establecimientoId: valor("local") || (negocio.locales[0]?.id ?? ""),
+        oficio: valor("oficio"),
+        puesto: valor("puesto"),
+        tareas: valor("tareas"),
+        pideExperiencia: valor("experiencia") === "si",
+        opciones: leidas,
+      },
+      vacios,
+    };
+  }
+
+  async function guardar(form: HTMLFormElement, publicar: boolean) {
+    const { datos, vacios } = leer(form);
+    setFaltan(vacios);
+    setBajo(new Set());
+    setError(null);
+    setAviso(null);
+    if (!datos) {
+      requestAnimationFrame(() =>
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
+    setOcupado(publicar ? "publicar" : "guardar");
+    const cuerpo = { ...datos, opId: crypto.randomUUID() };
+    const guardado = aviso
+      ? await pedir(`/api/talento/avisos/${id}`, { metodo: "PUT", cuerpo })
+      : await pedir("/api/talento/avisos", { metodo: "POST", cuerpo: { ...cuerpo, id } });
+    if (!guardado.ok) return fallo(guardado, form);
+    if (!publicar) {
+      setOcupado(null);
+      setAviso(texto("talento.editor.guardado"));
+      if (!aviso) await router.navigate({ to: "/avisos/$id", params: { id }, replace: true });
+      return;
+    }
+    const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
+      metodo: "POST",
+      cuerpo: { opId: crypto.randomUUID() },
+    });
+    if (!r.ok) {
+      // Quedó guardado: si el error se corrige, se publica el mismo aviso.
+      if (!aviso) await router.navigate({ to: "/avisos/$id", params: { id }, replace: true });
+      return fallo(r, form);
+    }
+    await router.invalidate();
+    await router.navigate({ to: "/avisos" });
+  }
+
+  function fallo(
+    r: { estado: number; clave: string; detalle?: readonly string[] },
+    form: HTMLFormElement,
+  ) {
+    setOcupado(null);
+    if (r.estado === 0) return setError("talento.editor.sin_red");
+    if (r.clave === "talento.errores.opcion_incompleta") setFaltan(new Set(r.detalle ?? []));
+    if (r.clave === "talento.errores.bajo_el_minimo")
+      setBajo(new Set((r.detalle ?? []).map(Number)));
+    setError(
+      r.clave === "talento.errores.demasiadas_opciones"
+        ? texto(r.clave, { tope: r.detalle?.[0] ?? "" })
+        : r.clave === SIN_RED
+          ? texto("talento.editor.sin_red")
+          : texto(r.clave),
+    );
+    requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+  }
+
+  async function cerrar() {
+    setOcupado("guardar");
+    const r = await pedir(`/api/talento/avisos/${id}/cerrar`, {
+      metodo: "POST",
+      cuerpo: { opId: crypto.randomUUID() },
+    });
+    setOcupado(null);
+    if (!r.ok) return setError(texto(r.clave));
+    await router.invalidate();
+  }
+
+  const falta = (campo: string) =>
+    faltan.has(campo) ? texto("talento.editor.obligatorio") : undefined;
+  const errorDeOpcion = (i: number, campo: CampoDeOpcion) =>
+    campo === "sueldo" && bajo.has(i + 1)
+      ? texto("talento.editor.bajo_el_minimo")
+      : falta(`${i + 1}:${campo}`);
+
+  // Publicado, en revisión o pausado: se ve tal cual; para cambiarlo, se cierra.
+  if (aviso && !EDITABLE.has(aviso.situacion)) {
+    const nota = notaDelAviso(aviso);
+    return (
+      <>
+        <Titulo>{aviso.puesto}</Titulo>
+        <Tarjeta>
+          <ListaDeDatos
+            datos={[
+              {
+                etiqueta: texto("talento.avisos.estado"),
+                valor: texto(SITUACIONES[aviso.situacion]),
+              },
+              {
+                etiqueta: texto("talento.editor.oficio"),
+                valor: nombre(cat.oficios, aviso.oficio),
+              },
+              { etiqueta: texto("talento.editor.tareas"), valor: aviso.tareas },
+              ...aviso.opciones.map((o) => ({
+                etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
+                valor: `${o.sueldo ? texto("talento.publico.sueldo", { monto: monto(o.sueldo, o.moneda), unidad: nombre(cat.unidades, o.unidad) }) : ""}. ${texto("talento.publico.horas", { horas: String(o.horasPorSemana ?? "") })}`,
+              })),
+            ]}
+          />
+          {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
+        </Tarjeta>
+        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+        {SE_CIERRA.has(aviso.situacion) ? (
+          <Boton intent="secundario" ancho="completo" cargando={ocupado !== null} onClick={cerrar}>
+            {texto("talento.editor.cerrar")}
+          </Boton>
+        ) : null}
+        <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
+      </>
+    );
+  }
+
+  const unidades = cat.unidades.map((u) => ({ valor: u.codigo, texto: texto(u.clave) }));
+  return (
+    <>
+      <Titulo>
+        {texto(aviso ? "talento.editor.titulo_editar" : "talento.editor.titulo_nuevo")}
+      </Titulo>
+      {aviso ? <Parrafo tono="suave">{notaDelAviso(aviso)}</Parrafo> : null}
+      <Formulario
+        onSubmit={(e) => {
+          e.preventDefault();
+          void guardar(e.currentTarget, true);
+        }}
+      >
+        {negocio.locales.length > 1 ? (
+          <Selector
+            name="local"
+            etiqueta={texto("talento.editor.local")}
+            defaultValue={aviso?.establecimientoId ?? negocio.locales[0]?.id}
+            opciones={negocio.locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
+          />
+        ) : null}
+        <Selector
+          name="oficio"
+          etiqueta={texto("talento.editor.oficio")}
+          defaultValue={aviso?.oficio ?? cat.oficios[0]?.codigo}
+          opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
+        />
+        <CampoDeTexto
+          name="puesto"
+          etiqueta={texto("talento.editor.puesto")}
+          ayuda={texto("talento.editor.puesto_ayuda")}
+          defaultValue={aviso?.puesto ?? ""}
+          error={falta("puesto")}
+          maxLength={120}
+        />
+        <CampoDeTexto
+          name="tareas"
+          etiqueta={texto("talento.editor.tareas")}
+          ayuda={texto("talento.editor.tareas_ayuda")}
+          defaultValue={aviso?.tareas ?? ""}
+          maxLength={2000}
+        />
+        <Selector
+          name="experiencia"
+          etiqueta={texto("talento.editor.experiencia")}
+          defaultValue={aviso?.pideExperiencia ? "si" : "no"}
+          opciones={[
+            { valor: "no", texto: texto("talento.editor.experiencia_no") },
+            { valor: "si", texto: texto("talento.editor.experiencia_si") },
+          ]}
+        />
+        <Parrafo tono="suave">{texto("talento.editor.opciones_ayuda")}</Parrafo>
+        {opciones.map((o, i) => (
+          <Tarjeta key={o.clave} titulo={texto("talento.editor.opcion", { numero: String(i + 1) })}>
+            <Pila>
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.sueldo")}
+                ayuda={texto("talento.editor.sueldo_ayuda")}
+                inputMode="decimal"
+                value={o.sueldo}
+                onChange={(e) => cambiar(i, "sueldo", e.currentTarget.value)}
+                error={errorDeOpcion(i, "sueldo")}
+                maxLength={14}
+              />
+              <Selector
+                etiqueta={texto("talento.editor.unidad")}
+                value={o.unidad}
+                onChange={(e) => cambiar(i, "unidad", e.currentTarget.value)}
+                error={errorDeOpcion(i, "unidad")}
+                opciones={unidades}
+              />
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.horas")}
+                inputMode="numeric"
+                value={o.horas}
+                onChange={(e) => cambiar(i, "horas", e.currentTarget.value)}
+                error={errorDeOpcion(i, "horasPorSemana")}
+                maxLength={3}
+              />
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.personas")}
+                inputMode="numeric"
+                value={o.personas}
+                onChange={(e) => cambiar(i, "personas", e.currentTarget.value)}
+                error={errorDeOpcion(i, "personas")}
+                maxLength={3}
+              />
+              {opciones.length > 1 ? (
+                <Boton
+                  type="button"
+                  intent="enlace"
+                  onClick={() => setOpciones((os) => os.filter((_, j) => j !== i))}
+                >
+                  {texto("talento.editor.quitar_opcion")}
+                </Boton>
+              ) : null}
+            </Pila>
+          </Tarjeta>
+        ))}
+        <Boton
+          type="button"
+          intent="secundario"
+          onClick={() => setOpciones((os) => [...os, opcionVacia(unidadInicial)])}
+        >
+          {texto("talento.editor.agregar_opcion")}
+        </Boton>
+        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+        {aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}
+        <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado === "publicar"}>
+          {texto(ocupado === "publicar" ? "talento.editor.publicando" : "talento.editor.publicar")}
+        </Boton>
+        <Boton
+          type="button"
+          intent="secundario"
+          ancho="completo"
+          cargando={ocupado === "guardar"}
+          onClick={(e) => {
+            const form = e.currentTarget.form;
+            if (form) void guardar(form, false);
+          }}
+        >
+          {texto(ocupado === "guardar" ? "talento.editor.guardando" : "talento.editor.guardar")}
+        </Boton>
+      </Formulario>
+      <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
+    </>
+  );
+}
+
+export const nuevoAviso = createRoute({
+  getParentRoute: () => raiz,
+  path: "/avisos/nuevo",
+  loader: () => cargar(null),
+  component: function NuevoAviso() {
+    return <Editor {...nuevoAviso.useLoaderData()} />;
+  },
+});
+
+export const editarAviso = createRoute({
+  getParentRoute: () => raiz,
+  path: "/avisos/$id",
+  loader: ({ params }) => cargar(params.id),
+  component: function EditarAviso() {
+    const datos = editarAviso.useLoaderData();
+    return <Editor key={`${datos.aviso?.id}-${datos.aviso?.situacion}`} {...datos} />;
+  },
+});

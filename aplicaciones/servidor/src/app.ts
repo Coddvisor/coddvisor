@@ -1,10 +1,14 @@
 // La app del servidor: el origen revisado en todo lo que cambia algo, nada
 // privado en caché, los errores como problem+json con su clave de texto, y las
 // rutas de cada módulo montadas aquí.
+
+import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
+import { rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import {
   crearAutenticacion,
   crearPortero,
   type EntradaDeLaAplicacion,
+  lectorDeSesion,
   respuestaDeProblema,
   rutasDeIdentidad,
 } from "@coddvisor/identidad/servidor";
@@ -19,6 +23,15 @@ export interface DependenciasDelServidor {
   readonly conexion: Conexion;
   /** El origen, la cookie, el regreso y los orígenes de confianza que se pasan a identidad. Si falta, los de Talento. */
   readonly aplicacion?: EntradaDeLaAplicacion;
+  /**
+   * La consulta del identificador tributario de cada país (el puerto de
+   * paquetes/paises). Un país sin consulta no publica: responde que la
+   * consulta no está disponible. Hoy ningún país tiene una consulta real
+   * contratada; las pruebas pasan la falsa.
+   */
+  readonly consultas?: ConsultasPorPais;
+  /** El reloj del segundo paso, para las pruebas. */
+  readonly ahora?: () => number;
 }
 
 /** Lo único que puede guardarse en caché: lo que Talento muestra a todos. */
@@ -29,6 +42,8 @@ export function crearApp({
   entorno,
   conexion,
   aplicacion = entradaDeTalento(entorno),
+  consultas = {},
+  ahora,
 }: DependenciasDelServidor) {
   const auth = crearAutenticacion({
     db: conexion.autenticacion as Parameters<typeof crearAutenticacion>[0]["db"],
@@ -65,7 +80,21 @@ export function crearApp({
 
   app.get("/api/salud", (c) => c.json({ ok: true }));
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
-  app.route("/", rutasDeIdentidad({ auth, base: conexion, portero }));
+  app.route(
+    "/",
+    rutasDeIdentidad({
+      auth,
+      base: conexion,
+      portero,
+      segundoPaso: {
+        llave: entorno.SEGUNDO_PASO_LLAVE,
+        emisor: aplicacion.nombreParaLaAppDeCodigos,
+        ...(ahora ? { ahora } : {}),
+      },
+    }),
+  );
+  const sesion = lectorDeSesion(auth);
+  app.route("/", rutasDeEmpleo({ base: conexion, portero, sesion, consultas }));
 
   app.notFound(() => respuestaDeProblema(404, "identidad.errores.no_encontrado"));
   // Un error de quien pide (un cuerpo que no es JSON, por ejemplo) es 400, no

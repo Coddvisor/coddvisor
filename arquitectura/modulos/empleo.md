@@ -192,6 +192,71 @@ servidor de Fly en São Paulo.
    recibe datos (RNF-PRI-03) y en el inventario de dónde quedan datos de una
    persona.
 
+## Lo que se decidió al construir R2 (7-dic-2026)
+
+- **Renovar es publicar otra vez.** No hay `empleo.renovar_aviso` ni ruta
+  `/renovar`: un aviso cerrado (o rechazado) se corrige y se vuelve a publicar
+  con `POST /api/talento/avisos/{id}/publicar`, y la base anota la
+  publicación usada como `renovacion`. Así rige el mínimo vigente al renovar
+  (RF-TAL-03) sin una segunda puerta que mantener.
+- **Lo público son dos tablas.** `empleo.aviso_publicado` y
+  `empleo.opcion_publicada` (clase `comun`), escritas solo por
+  `empleo.exponer_aviso`. La lista no trae el negocio; la ficha trae su
+  nombre público, vacío en un RUC 10, y la insignia. El índice de texto en
+  español llega con la búsqueda, después de R2.
+- **La consulta del RUC es un puerto.** `empleo` declara
+  `ConsultaDeIdentificadorTributario` en sus contratos; el paquete del país
+  (`paquetes/paises/pe`) trae la falsa de las pruebas y el servidor la conecta
+  por país. Hoy ningún país tiene una consulta real contratada: sin ella,
+  publicar responde que la consulta no está disponible. Publicar hace tres
+  transacciones cortas: leer el RUC, anotar lo que dijo la consulta (si dejó
+  de estar activo y habido, pausa los avisos aunque no publique) y publicar.
+  La consulta corre fuera de toda transacción.
+- **El sueldo mínimo y su conversión son datos del país.**
+  `nucleo.parametro_legal` guarda el mínimo mensual y una fracción por unidad
+  (día 1/30, hora 1/240, semana 7/30), cada uno con su norma y su fecha; los
+  siembra el paquete del país, nunca una migración. La base compara exacto:
+  sueldo × denominador ≥ mínimo × numerador. La conversión la confirma el
+  abogado antes de abrir.
+- **Los derechos del plan son filas.** `configuracion.plan`,
+  `configuracion.derecho` y `configuracion.plan_del_negocio`: publicaciones al
+  mes, opciones por aviso, lecturas al día y días publicado. Un negocio sin
+  plan anotado usa el de fábrica.
+- **Dos publicaciones a la vez** se ordenan con un candado por negocio
+  (`pg_advisory_xact_lock`) antes de contar las del mes. La prueba de carrera
+  corre sobre PostgreSQL 17 (`pruebas/carreras/publicar-a-la-vez.test.ts`).
+- **El equipo de Coddvisor entra con Google y un código de app (TOTP).** Lo
+  decidió la fundadora el 7-dic-2026. El secreto se guarda cifrado
+  (AES-256-GCM, atado a la cuenta, con `SEGUNDO_PASO_LLAVE`); el servidor
+  revisa el código y la base anota el paso usado, para que no valga dos
+  veces, y el segundo paso dado por sesión, que vence según la fila del
+  equipo. La cola y cada caso se leen por funciones que abren el negocio solo
+  dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
+
+- **Lo que dejó la revisión de base de R2.** El revisor encontró que otro
+  negocio podía cerrar o reescribir un aviso público ajeno con su id, y que la
+  aplicación podía cambiar un aviso en revisión. Ahora `empleo.aviso`,
+  `empleo.aviso_opcion` y `empleo.operacion` son de clase `custodia`: la
+  aplicación solo lee y escribe por `empleo.guardar_aviso`, que no toca un
+  aviso en revisión ni publicado. `control.aviso_publicado_de` dice de qué
+  negocio es cada aviso público, sin ponerlo en la fila pública, y toda puerta
+  que cambia lo público pasa por ella. Un aviso cuyo RUC ya no está activo y
+  habido sale pausado aunque el equipo lo apruebe; solo quien puede publicar
+  anota la consulta del RUC; publicar, anotar el RUC y resolver la revisión
+  toman el mismo candado por negocio. Las pruebas están en
+  `paquetes/base/pruebas/avisos-entre-negocios.test.ts`.
+- **Los sellos de autor en lo público.** `empleo.aviso_publicado` y
+  `empleo.opcion_publicada` llevan quién y cuándo creó y cambió cada fila,
+  como toda tabla que se edita (BD-09). Las rutas públicas no los devuelven:
+  la lista y la ficha arman su respuesta con columnas nombradas, nunca con la
+  fila entera.
+- **Queda para después.** Las puertas `security definer` filtran por negocio
+  de forma explícita, como segunda barrera, porque en Supabase su dueño salta
+  la seguridad por fila. Pasar su dueño a un rol sin esa excepción, para R1 y
+  R2 juntos, es una solicitud propia. También quedan la lista pública por país
+  (hoy hay uno) y el trabajo que cierra los avisos vencidos, que llega con
+  pg-boss en R5.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de

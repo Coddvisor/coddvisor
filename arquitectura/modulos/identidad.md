@@ -219,6 +219,19 @@ de gestión pasará los suyos sin tocar el código de identidad.
 Se quedan ahí hasta que exista un registro de permisos por módulo: entonces
 los siembra `empleo`, con su propia migración, y identidad deja de nombrarlos.
 
+## El segundo paso del equipo de Coddvisor (R2, 7-dic-2026)
+
+El equipo (`control.equipo_coddvisor`) entra con Google y además con un
+código de una app de códigos (TOTP, RFC 6238), obligatorio. Rutas:
+`GET /api/equipo/segundo-paso` (si tiene app), `POST
+/api/equipo/segundo-paso/app` (anota una app nueva y devuelve la dirección
+otpauth) y `POST /api/equipo/segundo-paso` (da el código). El secreto se
+guarda cifrado con `SEGUNDO_PASO_LLAVE`; una app ya confirmada no se cambia
+desde la aplicación. `portero.abrir_equipo` abre a la persona solo si dio el
+código en esta sesión y no venció. Correo y clave para personas y negocios
+llegan en una rebanada propia después de R7 (decisión de la fundadora del
+7-dic-2026).
+
 ## Lo que no hace
 
 - **No guarda los tokens de Google** ni pide más que el identificador, el
