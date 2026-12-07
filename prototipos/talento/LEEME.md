@@ -574,6 +574,11 @@ Producción todavía usa ámbar fuera de la regla de la marca en algunas pantall
 de las pantallas que rehace. La lista, con la etapa de cada uno, está en
 `sistema/herramientas/ambar-de-talento.test.mjs`: la prueba falla si aparece ámbar en otro lugar.
 
+Lo que falta del rediseño, etapa por etapa, y la receta para seguir en otra sesión están en
+`rediseno-que-falta.md`. Para comparar una pantalla de producción con la de la maqueta (capturas lado
+a lado, estilos calculados y las reglas viejas que todavía entran en la vitrina) está
+`sistema/herramientas/comparar-talento.mjs`.
+
 ## Qué es simulado
 
 - Entrar con Google, el WhatsApp que confirma el celular y el SMS de respaldo.
