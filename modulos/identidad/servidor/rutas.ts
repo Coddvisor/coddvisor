@@ -128,6 +128,7 @@ const rutaAnotarApp = createRoute({
     401: problema("Sin sesión"),
     403: problema("No es del equipo de Coddvisor"),
     409: problema("Ya tiene su app de códigos"),
+    429: problema("La app de códigos está bloqueada un rato por códigos equivocados"),
   },
 });
 const rutaDarCodigo = createRoute({
@@ -137,6 +138,7 @@ const rutaDarCodigo = createRoute({
   responses: {
     204: { description: "El segundo paso quedó dado en esta sesión" },
     400: problema("El código no corresponde o ya se usó"),
+    429: problema("Demasiados códigos equivocados: la app de códigos está bloqueada un rato"),
     401: problema("Sin sesión"),
     403: problema("No es del equipo de Coddvisor"),
   },
@@ -274,7 +276,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   // -------------------------------------------------------------------------
   const ahora = d.segundoPaso.ahora ?? Date.now;
   const NO_ES_DEL_EQUIPO = "identidad.errores.no_es_del_equipo";
-  type DelEquipo<T> = { ok: T } | { estado: 400 | 401 | 403 | 409 };
+  type DelEquipo<T> = { ok: T } | { estado: 400 | 401 | 403 | 409 | 429 };
   const comoPersona = async <T>(
     headers: Headers,
     fn: (
@@ -293,30 +295,41 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         const codigo = (e as { code?: unknown }).code;
         if (codigo === "CV052") return { estado: 403 };
         if (codigo === "CV053") return { estado: 409 };
+        if (codigo === "CV056") return { estado: 429 };
         throw e;
       });
   };
-  const fallo = (estado: 400 | 401 | 403 | 409) => {
+  const fallo = (estado: 400 | 401 | 403 | 409 | 429) => {
     const clave =
-      estado === 401
-        ? "identidad.errores.sin_sesion"
-        : estado === 403
-          ? NO_ES_DEL_EQUIPO
-          : estado === 409
-            ? "identidad.errores.app_ya_anotada"
-            : "identidad.errores.codigo_no_vale";
+      estado === 429
+        ? "identidad.errores.demasiados_codigos"
+        : estado === 401
+          ? "identidad.errores.sin_sesion"
+          : estado === 403
+            ? NO_ES_DEL_EQUIPO
+            : estado === 409
+              ? "identidad.errores.app_ya_anotada"
+              : "identidad.errores.codigo_no_vale";
     return respuestaDeProblema(estado, clave);
   };
   type FilaSegundoPaso = {
     situacion: "sin_anotar" | "pendiente" | "activo";
     secreto_cifrado: string | null;
     ultimo_paso: string | null;
+    bloqueada: boolean;
   };
   const leerApp = async (tx: Transaccion) => {
     const [f] = await tx.consultar<FilaSegundoPaso>(
-      "select situacion, secreto_cifrado, ultimo_paso::text from identidad.segundo_paso_de_la_cuenta()",
+      "select situacion, secreto_cifrado, ultimo_paso::text, bloqueada from identidad.segundo_paso_de_la_cuenta()",
     );
-    return f ?? { situacion: "sin_anotar" as const, secreto_cifrado: null, ultimo_paso: null };
+    return (
+      f ?? {
+        situacion: "sin_anotar" as const,
+        secreto_cifrado: null,
+        ultimo_paso: null,
+        bloqueada: false,
+      }
+    );
   };
 
   app.openapi(rutaSegundoPaso, async (c) => {
@@ -344,9 +357,16 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const r = await comoPersona(c.req.raw.headers, async (tx, s) => {
       const app_ = await leerApp(tx);
       if (app_.situacion === "sin_anotar" || app_.secreto_cifrado === null) return { estado: 400 };
+      if (app_.bloqueada) return { estado: 429 };
       const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
       const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
-      if (paso === null) return { estado: 400 };
+      if (paso === null) {
+        // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un rato.
+        const [b] = await tx.consultar<{ bloqueada: boolean }>(
+          "select identidad.codigo_equivocado() as bloqueada",
+        );
+        return { estado: b?.bloqueada ? 429 : 400 };
+      }
       await tx.consultar("select identidad.dar_segundo_paso($1, $2)", [s.sesion, paso]);
       return { ok: true };
     });

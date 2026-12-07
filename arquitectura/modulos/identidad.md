@@ -232,6 +232,13 @@ código en esta sesión y no venció. Correo y clave para personas y negocios
 llegan en una rebanada propia después de R7 (decisión de la fundadora del
 7-dic-2026).
 
+**Muchos códigos equivocados bloquean el segundo paso** (revisión adversaria
+de R2). Cuántos intentos y cuántos minutos de bloqueo son datos de la fila del
+equipo (`intentos_del_segundo_paso`, de 3 a 10, de fábrica 5;
+`minutos_de_bloqueo`, de 1 a 1440, de fábrica 15). Mientras dura, la ruta
+responde 429 con `identidad.errores.demasiados_codigos`, aunque el código sea
+bueno. Un código correcto vuelve a cero la cuenta de intentos.
+
 ## Lo que no hace
 
 - **No guarda los tokens de Google** ni pide más que el identificador, el

@@ -243,6 +243,52 @@ describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
     expect((await problema(r)).clave).toBe("talento.errores.consulta_ruc_caida");
   });
 
+  it("RF-TAL-04: si la consulta del RUC falla con un error, no publica y lo dice", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g);
+    vi.spyOn(consulta, "consultar").mockRejectedValueOnce(new Error("sin red"));
+    const r = await publicar(g, id);
+    expect(r.status).toBe(503);
+    expect((await problema(r)).clave).toBe("talento.errores.consulta_ruc_caida");
+  });
+
+  it("RF-TAL-04: un integrante sin permiso de publicar no gasta una consulta del RUC", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g);
+    const { n } = await personaQueEntro();
+    const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
+    const membresia = crypto.randomUUID();
+    await consultar(
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+      [g.negocioId, membresia, cuenta.id],
+    );
+    await consultar(
+      "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, 'vendedor')",
+      [g.negocioId, membresia],
+    );
+    const elegido = await n.pedir("/api/sesion/negocio", {
+      method: "POST",
+      body: JSON.stringify({ negocioId: g.negocioId }),
+    });
+    expect(elegido.status).toBe(200);
+    const espia = vi.spyOn(consulta, "consultar");
+    const r = await publicar({ ...g, n }, id);
+    expect(r.status).toBe(403);
+    expect((await problema(r)).clave).toBe("talento.errores.sin_permiso");
+    expect(espia).not.toHaveBeenCalled();
+  });
+
+  it("RF-TAL-04: repetir publicar con el mismo op_id no vuelve a consultar el RUC", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g);
+    const opId = crypto.randomUUID();
+    expect((await publicar(g, id, opId)).status).toBe(200);
+    const espia = vi.spyOn(consulta, "consultar");
+    const r = await publicar(g, id, opId);
+    expect(r.status).toBe(200);
+    expect(espia).not.toHaveBeenCalled();
+  });
+
   it("RF-TAL-04: si el RUC pasa a no habido, sus avisos públicos se pausan en la misma transacción", async () => {
     const g = await negocioQuePublica();
     const visible = await guardar(g);
@@ -370,6 +416,32 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
       [cuenta.id],
     );
     expect(fila?.secreto_cifrado).not.toContain(new URL(direccion).searchParams.get("secret"));
+  });
+
+  it("RF-TAL-06: tras varios códigos equivocados, la app de códigos se bloquea un rato aunque llegue el bueno", async () => {
+    const { n } = await personaQueEntro();
+    const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
+    await consultar(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+      [cuenta.id],
+    );
+    const [limite] = await consultar<{ intentos: number }>(
+      "select intentos_del_segundo_paso as intentos from control.equipo_coddvisor where cuenta_id = $1",
+      [cuenta.id],
+    );
+    const { direccion } = (await (
+      await n.pedir("/api/equipo/segundo-paso/app", { method: "POST" })
+    ).json()) as { direccion: string };
+    const secreto = deBase32(new URL(direccion).searchParams.get("secret") ?? "");
+    const bueno = codigoDelPaso(secreto, pasoDe(Date.now()));
+    const malo = bueno === "000000" ? "111111" : "000000";
+    const dar = (codigo: string) =>
+      n.pedir("/api/equipo/segundo-paso", { method: "POST", body: JSON.stringify({ codigo }) });
+    for (let i = 1; i < (limite?.intentos ?? 0); i++) expect((await dar(malo)).status).toBe(400);
+    const ultimo = await dar(malo);
+    expect(ultimo.status).toBe(429);
+    expect((await problema(ultimo)).clave).toBe("identidad.errores.demasiados_codigos");
+    expect((await dar(bueno)).status).toBe(429);
   });
 
   it("RF-TAL-06: cuando el equipo lee un caso, queda anotada su lectura; aprobar lo libera", async () => {

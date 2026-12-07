@@ -79,13 +79,10 @@ async function enNegocio<T>(
 }
 
 const guardar = (db: PGlite, g: Negocio, id: string, puesto = "Ayudante de cocina") =>
-  db.query("select empleo.guardar_aviso($1, $2, $3, 'cocina', $4, 'Tareas', false, $5::jsonb)", [
-    crypto.randomUUID(),
-    id,
-    g.local,
-    puesto,
-    OPCIONES,
-  ]);
+  db.query(
+    "select empleo.guardar_aviso($1, $2, $3, 'cocina', $4, 'Tareas', false, $5::jsonb, null)",
+    [crypto.randomUUID(), id, g.local, puesto, OPCIONES],
+  );
 const publicar = async (db: PGlite, id: string) =>
   (
     await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
@@ -94,7 +91,9 @@ const publicar = async (db: PGlite, id: string) =>
     ])
   ).rows[0]?.s;
 const habido = (db: PGlite) =>
-  db.query("select empleo.anotar_verificacion('activo_y_habido', false, 'prueba')");
+  db.query(
+    "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())",
+  );
 
 /** Una persona del equipo con su segundo paso dado en su sesión. */
 async function equipo(db: PGlite): Promise<{ cuenta: string; sesion: string }> {
@@ -238,7 +237,9 @@ describe("empleo entre negocios, con el dueño de las funciones sin BYPASSRLS", 
       await habido(db);
       await guardar(db, b, x);
       await publicar(db, x);
-      await db.query("select empleo.anotar_verificacion('no_habido', false, 'prueba')");
+      await db.query(
+        "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'no_habido', false, 'prueba', now())",
+      );
     });
     await aprobar(db, t, x);
     const p = await publico(db, x);
@@ -266,7 +267,11 @@ describe("empleo entre negocios, con el dueño de las funciones sin BYPASSRLS", 
     const codigo = await enNegocio(
       db,
       b,
-      () => codigoDeError(db, "select empleo.anotar_verificacion('no_habido', false, 'inventada')"),
+      () =>
+        codigoDeError(
+          db,
+          "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'no_habido', false, 'inventada', now())",
+        ),
       vendedor,
     );
     assert.strictEqual(codigo, "CV044", "el vendedor anotó el RUC");

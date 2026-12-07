@@ -15,7 +15,8 @@ export type Cola = z.infer<typeof Cola>;
 export const Caso = z
   .object({
     id: z.uuid(),
-    situacion: z.enum(["pendiente", "aprobada", "rechazada"]),
+    /** retirada: el negocio cerró el aviso mientras esperaba. */
+    situacion: z.enum(["pendiente", "aprobada", "rechazada", "retirada"]),
     motivoDeEntrada: z.string(),
     motivo: z.string().nullable(),
     entroEn: z.string(),

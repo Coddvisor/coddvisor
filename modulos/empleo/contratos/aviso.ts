@@ -6,6 +6,12 @@ import { z } from "@hono/zod-openapi";
 /** Un monto exacto escrito con punto, hasta 4 decimales. La base revisa los de su moneda. */
 export const Monto = z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
 
+/** Los límites de cada número de una opción, con nombre: los usan el contrato y la pantalla. */
+export const LIMITES_DE_OPCION = {
+  horasPorSemana: { desde: 1, hasta: 168 },
+  personas: { desde: 1, hasta: 999 },
+} as const;
+
 /** Una opción como la escribe el negocio. En un borrador puede faltar algo; publicar lo exige todo. */
 export const OpcionParaGuardar = z.object({
   sueldo: Monto.nullable(),
@@ -13,8 +19,18 @@ export const OpcionParaGuardar = z.object({
     .string()
     .regex(/^[a-z_]+$/)
     .nullable(),
-  horasPorSemana: z.number().int().min(1).max(168).nullable(),
-  personas: z.number().int().min(1).max(999).nullable(),
+  horasPorSemana: z
+    .number()
+    .int()
+    .min(LIMITES_DE_OPCION.horasPorSemana.desde)
+    .max(LIMITES_DE_OPCION.horasPorSemana.hasta)
+    .nullable(),
+  personas: z
+    .number()
+    .int()
+    .min(LIMITES_DE_OPCION.personas.desde)
+    .max(LIMITES_DE_OPCION.personas.hasta)
+    .nullable(),
 });
 export type OpcionParaGuardar = z.infer<typeof OpcionParaGuardar>;
 
@@ -29,6 +45,12 @@ export const DatosDelAviso = z.object({
   opciones: z.array(OpcionParaGuardar).min(1).max(20),
 });
 export type DatosDelAviso = z.infer<typeof DatosDelAviso>;
+
+/** Cambiar un aviso: con la versión que se vio, para no pisar lo que otra persona guardó antes. */
+export const CambioDelAviso = DatosDelAviso.extend({ version: z.number().int().min(1) }).openapi(
+  "CambioDelAviso",
+);
+export type CambioDelAviso = z.infer<typeof CambioDelAviso>;
 
 /** Crear un aviso: su id lo crea quien lo origina, para que repetir el pedido dé el mismo. */
 export const AvisoNuevo = DatosDelAviso.extend({ id: z.uuid() }).openapi("AvisoNuevo");
@@ -67,6 +89,8 @@ export const Aviso = z
     tareas: z.string(),
     pideExperiencia: z.boolean(),
     situacion: SituacionDelAviso,
+    /** La versión de la fila: se devuelve al cambiarlo. */
+    version: z.number().int(),
     motivoDelEquipo: z.string().nullable(),
     publicadoEn: z.string().nullable(),
     venceEn: z.string().nullable(),
@@ -78,7 +102,10 @@ export type Aviso = z.infer<typeof Aviso>;
 export const MisAvisos = z.object({ avisos: z.array(Aviso) }).openapi("MisAvisos");
 export type MisAvisos = z.infer<typeof MisAvisos>;
 
-export const AvisoGuardado = z.object({ id: z.uuid() }).openapi("AvisoGuardado");
+export const AvisoGuardado = z
+  .object({ id: z.uuid(), version: z.number().int() })
+  .openapi("AvisoGuardado");
+export type AvisoGuardado = z.infer<typeof AvisoGuardado>;
 export const ResultadoDePublicar = z
   .object({ id: z.uuid(), situacion: SituacionDelAviso })
   .openapi("ResultadoDePublicar");

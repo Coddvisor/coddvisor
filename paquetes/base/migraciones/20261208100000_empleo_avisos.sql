@@ -14,6 +14,7 @@
 --   CV050  el negocio ya usó las publicaciones de su plan en el mes
 --   CV051  el mismo op_id con otra operación
 --   CV055  una puerta de empleo fuera de «read committed»: sus candados no protegen
+--   CV057  el aviso cambió desde que se abrió: otra persona lo guardó antes
 -- Las puertas definer filtran por el negocio en cada consulta, además de la
 -- seguridad por fila: si quien migra salta la seguridad por fila (el postgres
 -- de Supabase), siguen sin ver otro negocio (revisión de base de R2).
@@ -279,12 +280,12 @@ create table empleo.aviso_publicado (
 comment on table empleo.aviso_publicado is 'La cara pública de un aviso, que se ve sin entrar. No guarda la dirección exacta ni el negocio que lo publica: solo su nombre público, vacío en un RUC de persona natural. Su id es el del aviso.';
 comment on column empleo.aviso_publicado.id is 'El id del aviso. A este id apunta la postulación.';
 comment on column empleo.aviso_publicado.pais_codigo is 'El país del negocio.';
-comment on column empleo.aviso_publicado.distrito is 'El distrito del local, por nombre. Nunca la dirección.';
+comment on column empleo.aviso_publicado.distrito is '[personal] El distrito del local, por nombre, copia del local. Nunca la dirección.';
 comment on column empleo.aviso_publicado.oficio_codigo is 'El oficio.';
 comment on column empleo.aviso_publicado.puesto is 'El nombre del puesto.';
 comment on column empleo.aviso_publicado.tareas is 'Qué se hace en el puesto.';
 comment on column empleo.aviso_publicado.pide_experiencia is 'Si el aviso pide experiencia.';
-comment on column empleo.aviso_publicado.nombre_publico is 'El nombre del negocio, solo para la ficha. Vacío si el RUC es de una persona natural: no se muestra su nombre (RF-TAL-04).';
+comment on column empleo.aviso_publicado.nombre_publico is '[personal] El nombre del negocio, copia de nucleo.tenant, solo para la ficha. Vacío si el RUC es de una persona natural: no se muestra su nombre (RF-TAL-04).';
 comment on column empleo.aviso_publicado.ruc_activo_y_habido is 'La insignia «RUC activo y habido», sin el número.';
 comment on column empleo.aviso_publicado.numero_de_version is 'La versión publicada del aviso (empleo.aviso_version.numero): la que acepta quien postula.';
 comment on column empleo.aviso_publicado.situacion is 'visible, pausado (el RUC dejó de estar activo y habido) o cerrado. Solo lo visible y no vencido se muestra.';
@@ -354,7 +355,9 @@ comment on column control.verificacion_negocio.negocio_id is 'El negocio. No se 
 comment on column control.verificacion_negocio.situacion is 'activo_y_habido, no_habido, de_baja o no_existe, según la consulta del paquete del país.';
 comment on column control.verificacion_negocio.persona_natural is 'Si el RUC es de una persona natural (RUC 10): lo público no muestra su nombre.';
 comment on column control.verificacion_negocio.fuente is 'De dónde salió la respuesta (la consulta del padrón, o la de prueba).';
-comment on column control.verificacion_negocio.consultado_en is 'Cuándo se consultó.';
+comment on column control.verificacion_negocio.consultado_en is 'Cuándo se hizo la consulta (lo dice el servidor, nunca en el futuro). Manda la más reciente, no la que llegó última.';
+alter table empleo.aviso_publicado alter column distrito set statistics 0;
+alter table empleo.aviso_publicado alter column nombre_publico set statistics 0;
 
 create table control.revision_del_equipo (
   id uuid not null,
@@ -362,7 +365,7 @@ create table control.revision_del_equipo (
   aviso_id uuid not null,
   motivo_de_entrada text not null constraint revision_del_equipo_entrada_valida check (motivo_de_entrada in ('primer_aviso')),
   situacion text not null default 'pendiente'
-    constraint revision_del_equipo_situacion_valida check (situacion in ('pendiente', 'aprobada', 'rechazada')),
+    constraint revision_del_equipo_situacion_valida check (situacion in ('pendiente', 'aprobada', 'rechazada', 'retirada')),
   motivo_codigo text,
   resuelto_por uuid,
   resuelto_en timestamptz,
@@ -379,14 +382,15 @@ create table control.revision_del_equipo (
   constraint revision_del_equipo_resolucion check (
     (situacion = 'pendiente' and resuelto_por is null and resuelto_en is null and motivo_codigo is null)
     or (situacion = 'aprobada' and resuelto_por is not null and resuelto_en is not null and motivo_codigo is null)
-    or (situacion = 'rechazada' and resuelto_por is not null and resuelto_en is not null and motivo_codigo is not null))
+    or (situacion = 'rechazada' and resuelto_por is not null and resuelto_en is not null and motivo_codigo is not null)
+    or (situacion = 'retirada' and resuelto_en is not null and motivo_codigo is null))
 );
 comment on table control.revision_del_equipo is 'La cola del equipo de Coddvisor: el primer aviso de cada negocio espera aquí su lectura (RF-TAL-06, decisión D4). Rechazar lleva un motivo de la lista cerrada.';
 comment on column control.revision_del_equipo.id is 'UUIDv7.';
 comment on column control.revision_del_equipo.negocio_id is 'El negocio del aviso.';
 comment on column control.revision_del_equipo.aviso_id is 'El aviso que espera.';
 comment on column control.revision_del_equipo.motivo_de_entrada is 'Por qué entró a la cola: primer_aviso. Los reportes llegan en R5.';
-comment on column control.revision_del_equipo.situacion is 'pendiente, aprobada o rechazada. Su ciclo de vida, aparte de estado.';
+comment on column control.revision_del_equipo.situacion is 'pendiente, aprobada, rechazada o retirada (el negocio cerró el aviso mientras esperaba). Su ciclo de vida, aparte de estado.';
 comment on column control.revision_del_equipo.motivo_codigo is 'El motivo del rechazo, de la lista cerrada. Vacío si no se rechazó.';
 comment on column control.revision_del_equipo.resuelto_por is 'La cuenta del equipo que la resolvió.';
 comment on column control.revision_del_equipo.resuelto_en is 'Cuándo se resolvió.';
@@ -470,7 +474,7 @@ create index verificacion_negocio_ultima on control.verificacion_negocio (negoci
 create index revision_del_equipo_aviso on control.revision_del_equipo (negocio_id, aviso_id);
 create index aviso_publicado_de_negocio on control.aviso_publicado_de (negocio_id, aviso_publicado_id);
 create index revision_del_equipo_cola on control.revision_del_equipo (creado_en, id) where situacion = 'pendiente';
-create unique index revision_del_equipo_una_pendiente on control.revision_del_equipo (aviso_id)
+create unique index revision_del_equipo_una_pendiente on control.revision_del_equipo (negocio_id, aviso_id)
   where situacion = 'pendiente' and estado = 'activo';
 
 -- ---------------------------------------------------------------------------
@@ -558,7 +562,8 @@ create function empleo.guardar_aviso(
   p_puesto text,
   p_tareas text,
   p_pide_experiencia boolean,
-  p_opciones jsonb
+  p_opciones jsonb,
+  p_version integer
 ) returns uuid
   language plpgsql volatile
   security definer
@@ -595,8 +600,13 @@ begin
     where a.tenant_id = v_tenant and a.id = p_aviso_id and a.estado = 'activo' for update;
   if found then
     perform empleo.revisar_permiso('talento.publicar_avisos', v_aviso.establecimiento_id);
-    if v_aviso.situacion in ('en_revision', 'publicado') then
+    -- Uno pausado tampoco: volver a mostrarlo no revisa de nuevo lo que tiene.
+    if v_aviso.situacion in ('en_revision', 'publicado', 'pausado') then
       raise exception 'Un aviso % no se cambia: ciérrelo y publique otro', v_aviso.situacion using errcode = 'CV045';
+    end if;
+    -- Se cambia sobre lo que vio quien guarda: si otro lo guardó antes, no lo pisa.
+    if p_version is distinct from v_aviso.version then
+      raise exception 'El aviso cambió desde que se abrió' using errcode = 'CV057';
     end if;
     update empleo.aviso set establecimiento_id = p_establecimiento, oficio_codigo = p_oficio,
         puesto = p_puesto, tareas = coalesce(p_tareas, ''), pide_experiencia = coalesce(p_pide_experiencia, false),
@@ -635,8 +645,8 @@ begin
   return p_aviso_id;
 end
 $$;
-comment on function empleo.guardar_aviso(uuid, uuid, uuid, text, text, text, boolean, jsonb) is 'Crea o cambia un aviso que no está publicado ni en revisión, con sus opciones, para quien tiene permiso de publicar en ese local. Es la única puerta que escribe el aviso vivo: la aplicación solo lo lee. El mismo op_id no lo guarda dos veces.';
-grant execute on function empleo.guardar_aviso(uuid, uuid, uuid, text, text, text, boolean, jsonb) to coddvisor_app;
+comment on function empleo.guardar_aviso(uuid, uuid, uuid, text, text, text, boolean, jsonb, integer) is 'Crea o cambia un aviso que no está publicado, pausado ni en revisión, con sus opciones, para quien tiene permiso de publicar en ese local. Cambiarlo pide la versión que se vio (vacía al crear): si otro lo guardó antes, CV057. Es la única puerta que escribe el aviso vivo: la aplicación solo lo lee. El mismo op_id no lo guarda dos veces.';
+grant execute on function empleo.guardar_aviso(uuid, uuid, uuid, text, text, text, boolean, jsonb, integer) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
 -- Mostrar el aviso en lo público: lo llaman solo las puertas de publicar y de
@@ -726,6 +736,7 @@ declare
   v_tenant uuid := nucleo.tenant_actual();
   v_aviso empleo.aviso;
   v_ruc text;
+  v_persona_natural boolean;
   v_pais text;
   v_zona text;
   v_fecha date;
@@ -754,7 +765,7 @@ begin
   end if;
 
   -- RF-TAL-04: solo con el RUC activo y habido, según su última consulta.
-  select v.situacion into v_ruc from control.verificacion_negocio v
+  select v.situacion, v.persona_natural into v_ruc, v_persona_natural from control.verificacion_negocio v
     where v.negocio_id = v_tenant and v.estado = 'activo'
     order by v.consultado_en desc, v.id desc limit 1;
   if v_ruc is distinct from 'activo_y_habido' then
@@ -768,11 +779,15 @@ begin
   v_fecha := (pg_catalog.now() at time zone v_zona)::date;
 
   -- Pausado por el RUC y todavía vigente: vuelve a mostrarse sin gastar otra publicación.
+  -- No se pudo cambiar mientras estuvo pausado (guardar_aviso), así que lo
+  -- público es lo publicado; vuelve con la insignia y el nombre de la última consulta.
   if v_aviso.situacion = 'pausado' and v_aviso.vence_en > pg_catalog.now() then
     update empleo.aviso set situacion = 'publicado' where tenant_id = v_tenant and id = p_aviso_id;
-    update empleo.aviso_publicado set situacion = 'visible'
-      where id = p_aviso_id
-        and id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
+    update empleo.aviso_publicado p set situacion = 'visible', ruc_activo_y_habido = true,
+        nombre_publico = case when v_persona_natural then null
+                              else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end
+      where p.id = p_aviso_id
+        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
     perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
     return 'publicado';
   end if;
@@ -855,6 +870,9 @@ declare
   v_aviso empleo.aviso;
 begin
   perform empleo.revisar_contexto();
+  -- El mismo candado que publicar y que la aprobación del equipo: cerrar y
+  -- aprobar a la vez no sacan al público un aviso cerrado.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
   if empleo.operacion_hecha(p_op_id, 'cerrar_aviso', p_aviso_id) then
     return 'cerrado';
   end if;
@@ -865,6 +883,10 @@ begin
   end if;
   perform empleo.revisar_permiso('talento.publicar_avisos', v_aviso.establecimiento_id);
   update empleo.aviso set situacion = 'cerrado' where tenant_id = v_tenant and id = p_aviso_id;
+  -- Si esperaba al equipo, su caso se retira: lo que el equipo lea después no aprueba nada.
+  update control.revision_del_equipo r
+    set situacion = 'retirada', resuelto_por = nucleo.cuenta_actual(), resuelto_en = pg_catalog.now()
+    where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.situacion = 'pendiente' and r.estado = 'activo';
   update empleo.aviso_publicado set situacion = 'cerrado'
     where id = p_aviso_id
       and id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
@@ -872,29 +894,48 @@ begin
   return 'cerrado';
 end
 $$;
-comment on function empleo.cerrar_aviso(uuid, uuid) is 'Cierra un aviso del negocio abierto: deja de mostrarse en lo público. El mismo op_id no lo hace dos veces.';
+comment on function empleo.cerrar_aviso(uuid, uuid) is 'Cierra un aviso del negocio abierto: deja de mostrarse en lo público, y si esperaba al equipo su caso queda retirado. Toma el candado del negocio. El mismo op_id no lo hace dos veces.';
 grant execute on function empleo.cerrar_aviso(uuid, uuid) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
 -- RF-TAL-04: lo que dijo la consulta del RUC. Si dejó de estar activo y
 -- habido, los avisos públicos del negocio se pausan en la misma transacción.
 -- ---------------------------------------------------------------------------
-create function empleo.anotar_verificacion(p_situacion text, p_persona_natural boolean, p_fuente text) returns void
+create function empleo.anotar_verificacion(
+  p_identificador text,
+  p_situacion text,
+  p_persona_natural boolean,
+  p_fuente text,
+  p_consultado_en timestamptz
+) returns void
   language plpgsql volatile
   security definer
   set search_path = ''
   as $$
 declare
   v_tenant uuid := nucleo.tenant_actual();
+  v_consultado_en timestamptz := least(p_consultado_en, pg_catalog.now());
 begin
   perform empleo.revisar_contexto();
   -- Anota quien puede publicar en algún local del negocio; un vendedor, no (CV044).
   if not identidad.tiene_permiso('talento.publicar_avisos', null) then
     raise exception 'La cuenta no tiene el permiso talento.publicar_avisos' using errcode = 'CV044';
   end if;
+  -- Lo consultado es el RUC de este negocio: si la sesión cambió de negocio
+  -- mientras se consultaba, lo de uno no se anota en otro.
+  if p_consultado_en is null or not exists (
+       select 1 from nucleo.empresa e
+       where e.tenant_id = v_tenant and e.identificador_tributario = p_identificador and e.estado = 'activo') then
+    raise exception 'La consulta no es del RUC de este negocio' using errcode = 'CV043';
+  end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
-  insert into control.verificacion_negocio (id, negocio_id, situacion, persona_natural, fuente)
-    values (nucleo.uuid_nuevo(), v_tenant, p_situacion, p_persona_natural, p_fuente);
+  insert into control.verificacion_negocio (id, negocio_id, situacion, persona_natural, fuente, consultado_en)
+    values (nucleo.uuid_nuevo(), v_tenant, p_situacion, p_persona_natural, p_fuente, v_consultado_en);
+  -- Una respuesta vieja que llega tarde queda en el registro, pero no manda.
+  if exists (select 1 from control.verificacion_negocio v
+             where v.negocio_id = v_tenant and v.estado = 'activo' and v.consultado_en > v_consultado_en) then
+    return;
+  end if;
   if p_situacion <> 'activo_y_habido' then
     update empleo.aviso_publicado p set situacion = 'pausado'
       from control.aviso_publicado_de d
@@ -903,8 +944,8 @@ begin
   end if;
 end
 $$;
-comment on function empleo.anotar_verificacion(text, boolean, text) is 'Anota en el negocio abierto lo que dijo la consulta del RUC, que hace el servidor con el puerto del país, si la cuenta puede publicar (CV044). Si no está activo y habido, pausa sus avisos públicos en la misma transacción, con el candado del negocio. No guarda el RUC ni la razón social.';
-grant execute on function empleo.anotar_verificacion(text, boolean, text) to coddvisor_app;
+comment on function empleo.anotar_verificacion(text, text, boolean, text, timestamptz) is 'Anota en el negocio abierto lo que dijo la consulta de su RUC (CV043 si el RUC no es el suyo), que hace el servidor con el puerto del país, si la cuenta puede publicar (CV044). Manda la consulta más reciente por su hora, no la que llega última. Si no está activo y habido, pausa sus avisos públicos en la misma transacción, con el candado del negocio. No guarda el RUC ni la razón social.';
+grant execute on function empleo.anotar_verificacion(text, text, boolean, text, timestamptz) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
 -- Los catálogos de fábrica. Iguales en todo país; sus nombres, en el catálogo

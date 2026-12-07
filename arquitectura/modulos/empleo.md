@@ -256,6 +256,22 @@ servidor de Fly en São Paulo.
   R2 juntos, es una solicitud propia. También quedan la lista pública por país
   (hoy hay uno) y el trabajo que cierra los avisos vencidos, que llega con
   pg-boss en R5.
+- **Lo que dejó la revisión adversaria de R2.**
+  - Un aviso **pausado no se cambia**, como uno publicado: volver a
+    publicarlo saca lo que ya estaba publicado, con el nombre público según la
+    última consulta del RUC.
+  - **Cambiar un aviso lleva su versión.** Si otra persona lo cambió desde que
+    se abrió, la base responde CV057 y la pantalla pide volver a abrirlo.
+  - **Cerrar un aviso en revisión retira su caso** (`situacion = 'retirada'`).
+    Cerrar y resolver toman el mismo candado del negocio; resolver un caso
+    cuyo aviso ya no espera responde CV054
+    (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`).
+  - **La consulta del RUC se ordena por cuándo se hizo** (`consultado_en`).
+    Una respuesta tardía y más vieja se guarda, pero no pausa nada.
+    `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio.
+  - Sin datos del país o del plan, publicar responde que **no está
+    disponible** (503), en vez de un error del servidor.
+  - Un caso pendiente por aviso, con índice único.
 
 ## Lo que no hace
 

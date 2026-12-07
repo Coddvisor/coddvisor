@@ -3,28 +3,27 @@
 // la ficha dice su nombre (nunca el de una persona con RUC 10) y la insignia.
 import type { Catalogos, FichaPublica, ListaPublica } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { Boton, ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
+import { AvisoDeError, Boton, ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import { createRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { fecha, monto } from "../formato.ts";
+import { fecha } from "../formato.ts";
+import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { raiz } from "./raiz.tsx";
 
 type Opciones = FichaPublica["opciones"];
 
-function datosDeLasOpciones(opciones: Opciones, cat: Catalogos) {
-  return opciones.flatMap((o) => [
-    {
-      etiqueta: texto("talento.publico.sueldo", {
-        monto: monto(o.sueldo, o.moneda),
-        unidad: nombre(cat.unidades, o.unidad).toLowerCase(),
-      }),
-      valor: `${texto("talento.publico.horas", { horas: String(o.horasPorSemana) })}. ${texto("talento.publico.personas", { personas: String(o.personas) })}`,
-    },
-  ]);
+function datosDeLasOpciones(opciones: Opciones) {
+  return opciones.map((o) => ({
+    etiqueta: sueldoDeOpcion(o) ?? "",
+    valor: detalleDeOpcion(o) ?? "",
+  }));
 }
+
+/** Un dato vacío no se muestra: un rótulo sin valor no le dice nada a nadie. */
+const conValor = <T extends { valor: string }>(datos: T[]) => datos.filter((d) => d.valor !== "");
 
 export async function primeraPagina(): Promise<ListaPublica> {
   const r = await pedir<ListaPublica>("/api/talento/publico/avisos");
@@ -59,19 +58,22 @@ export function ListaDeTrabajos({ inicial, cat }: { inicial: ListaPublica; cat: 
       ) : null}
       {avisos.map((a) => (
         <Tarjeta key={a.id} titulo={a.puesto}>
+          <Parrafo tono="suave">
+            {texto("talento.publico.publicado", { fecha: fecha(a.publicadoEn) })}
+          </Parrafo>
           <ListaDeDatos
-            datos={[
+            datos={conValor([
               { etiqueta: texto("talento.publico.distrito"), valor: a.distrito },
               { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, a.oficio) },
-              ...datosDeLasOpciones(a.opciones, cat),
-            ]}
+              ...datosDeLasOpciones(a.opciones),
+            ])}
           />
           <EnlaceALaPagina to="/trabajos/$id" params={{ id: a.id }}>
             {texto("talento.publico.ver")}
           </EnlaceALaPagina>
         </Tarjeta>
       ))}
-      {error ? <Parrafo tono="suave">{error}</Parrafo> : null}
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {siguiente ? (
         <Boton intent="secundario" ancho="completo" cargando={cargando} onClick={mas}>
           {texto("talento.publico.mas")}
@@ -92,7 +94,7 @@ function Ficha() {
       {a.rucActivoYHabido ? <Parrafo>{texto("talento.publico.insignia")}</Parrafo> : null}
       <Tarjeta>
         <ListaDeDatos
-          datos={[
+          datos={conValor([
             {
               etiqueta: texto("talento.publico.negocio"),
               valor: a.nombrePublico ?? texto("talento.publico.negocio_persona"),
@@ -108,8 +110,8 @@ function Ficha() {
                   : "talento.editor.experiencia_no",
               ),
             },
-            ...datosDeLasOpciones(a.opciones, cat),
-          ]}
+            ...datosDeLasOpciones(a.opciones),
+          ])}
         />
       </Tarjeta>
       <EnlaceALaPagina to="/">{texto("talento.publico.volver")}</EnlaceALaPagina>

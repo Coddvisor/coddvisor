@@ -54,6 +54,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 403, clave: "talento.errores.segundo_paso" };
     case "CV054":
       return { status: 409, clave: "talento.errores.caso_resuelto" };
+    case "CV057":
+      return { status: 409, clave: "talento.errores.aviso_cambio" };
+    case "CV040":
+    case "CV041":
+      // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
+      return { status: 503, clave: "talento.errores.publicar_no_disponible" };
     default:
       if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))
         return { status: 400, clave: "talento.errores.datos_invalidos" };

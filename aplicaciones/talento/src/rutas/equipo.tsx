@@ -20,7 +20,8 @@ import { type FormEvent, useState } from "react";
 import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { fecha, monto } from "../formato.ts";
+import { fecha } from "../formato.ts";
+import { resumenDeOpcion } from "../opciones.ts";
 import { raiz } from "./raiz.tsx";
 
 const MOTIVOS_DE_ENTRADA: Readonly<Record<string, string>> = {
@@ -48,6 +49,13 @@ async function estadoDelEquipo(): Promise<Estado> {
     ? { paso: "anotar" }
     : { paso: "codigo", clave: null };
 }
+
+// Lo que dice un caso ya resuelto, según cómo terminó.
+const RESUELTO: Readonly<Record<string, string>> = {
+  aprobada: "talento.equipo.resuelto_aprobada",
+  rechazada: "talento.equipo.resuelto_rechazada",
+  retirada: "talento.equipo.resuelto_retirada",
+};
 
 function SegundoPaso({
   clave,
@@ -204,16 +212,19 @@ function CasoDelEquipo() {
             { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
             { etiqueta: texto("talento.publico.tareas"), valor: caso.tareas },
+            {
+              etiqueta: texto("talento.publico.experiencia"),
+              valor: texto(
+                caso.pideExperiencia
+                  ? "talento.editor.experiencia_si"
+                  : "talento.editor.experiencia_no",
+              ),
+            },
             ...caso.opciones.map((o) => ({
               etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
-              valor: o.sueldo
-                ? texto("talento.publico.sueldo", {
-                    monto: monto(o.sueldo, o.moneda),
-                    unidad: nombre(cat.unidades, o.unidad).toLowerCase(),
-                  })
-                : "",
+              valor: resumenDeOpcion(o),
             })),
-          ]}
+          ].filter((d) => d.valor !== "")}
         />
       </Tarjeta>
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
@@ -249,7 +260,9 @@ function CasoDelEquipo() {
             </Boton>
           </Formulario>
         </>
-      ) : null}
+      ) : (
+        <Parrafo>{texto(RESUELTO[caso.situacion] ?? "talento.equipo.resuelto_retirada")}</Parrafo>
+      )}
       <EnlaceALaPagina to="/equipo">{texto("talento.equipo.volver")}</EnlaceALaPagina>
     </>
   );

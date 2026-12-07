@@ -7,8 +7,9 @@ import {
   Aviso,
   AvisoGuardado,
   AvisoNuevo,
+  CambioDelAviso,
   Catalogos,
-  DatosDelAviso,
+  type DatosDelAviso,
   FichaPublica,
   ListaPublica,
   MisAvisos,
@@ -106,13 +107,13 @@ const rutaAviso = createRoute({
 const rutaCambiar = createRoute({
   method: "put",
   path: "/api/talento/avisos/{id}",
-  request: { params: ConId, ...cuerpo(DatosDelAviso) },
+  request: { params: ConId, ...cuerpo(CambioDelAviso) },
   responses: {
     200: json(AvisoGuardado, "El aviso cambiado"),
     400: problema("Datos inválidos"),
     403: problema("Sin permiso"),
     404: problema("No es del negocio"),
-    409: problema("Publicado o en revisión: no se cambia"),
+    409: problema("Publicado, pausado o en revisión: no se cambia; o cambió desde que se abrió"),
   },
 });
 const rutaPublicar = createRoute({
@@ -177,6 +178,7 @@ interface FilaDeAviso {
   tareas: string;
   pide_experiencia: boolean;
   situacion: Aviso["situacion"];
+  version: number;
   motivo_del_equipo: string | null;
   publicado_en: Date | string | null;
   vence_en: Date | string | null;
@@ -197,7 +199,7 @@ const fecha = (v: Date | string | null): string | null =>
 
 const SELECT_AVISO = `
   select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.pide_experiencia,
-         a.situacion, a.motivo_del_equipo, a.publicado_en, a.vence_en,
+         a.situacion, a.version, a.motivo_del_equipo, a.publicado_en, a.vence_en,
          (select json_agg(json_build_object(
              'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo,
              'decimales', o.moneda_decimales, 'unidad', o.unidad_codigo,
@@ -214,6 +216,7 @@ function aAviso(f: FilaDeAviso): Aviso {
     tareas: f.tareas,
     pideExperiencia: f.pide_experiencia,
     situacion: f.situacion,
+    version: f.version,
     motivoDelEquipo: f.motivo_del_equipo,
     publicadoEn: fecha(f.publicado_en),
     venceEn: fecha(f.vence_en),
@@ -438,9 +441,10 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     return c.json({ avisos: r.ok.map(aAviso) }, 200);
   });
 
-  const guardar = (tx: Transaccion, id: string, a: DatosDelAviso) =>
-    tx.consultar<{ id: string }>(
-      "select empleo.guardar_aviso($1, $2, $3, $4, $5, $6, $7, $8::text::jsonb) as id",
+  /** Guarda y devuelve la versión con la que quedó (o la de antes, si el op_id ya se hizo). */
+  const guardar = async (tx: Transaccion, id: string, a: DatosDelAviso, version: number | null) => {
+    await tx.consultar(
+      "select empleo.guardar_aviso($1, $2, $3, $4, $5, $6, $7, $8::text::jsonb, $9::integer)",
       [
         a.opId,
         id,
@@ -450,14 +454,21 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         a.tareas,
         a.pideExperiencia,
         opcionesJson(a.opciones),
+        version,
       ],
     );
+    const [f] = await tx.consultar<{ version: number }>(
+      "select version from empleo.aviso where id = $1 and estado = 'activo'",
+      [id],
+    );
+    return f?.version ?? 0;
+  };
 
   app.openapi(rutaCrear, async (c) => {
     const pedido = c.req.valid("json");
-    const r = await conNegocio(c.req.raw.headers, (tx) => guardar(tx, pedido.id, pedido));
+    const r = await conNegocio(c.req.raw.headers, (tx) => guardar(tx, pedido.id, pedido, null));
     if ("fallo" in r) return respuesta(r.fallo) as never;
-    return c.json({ id: pedido.id }, 201);
+    return c.json({ id: pedido.id, version: r.ok }, 201);
   });
 
   app.openapi(rutaAviso, async (c) => {
@@ -480,46 +491,67 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         [id],
       );
       if (!existe) return null;
-      return guardar(tx, id, pedido);
+      return guardar(tx, id, pedido, pedido.version);
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (r.ok === null) return respuesta(NO_ENCONTRADO) as never;
-    return c.json({ id }, 200);
+    return c.json({ id, version: r.ok }, 200);
   });
 
   app.openapi(rutaPublicar, async (c) => {
     const { id } = c.req.valid("param");
     const { opId } = c.req.valid("json");
-    // 1. El identificador tributario del negocio y su país.
+    // 1. El identificador tributario del negocio y su país. Antes de gastar una
+    // consulta: el permiso de publicar, y si este op_id ya se hizo (un reintento
+    // no vuelve a consultar; publicar_aviso devuelve lo que resultó).
     const empresa = await conNegocio(c.req.raw.headers, async (tx) => {
-      const [e] = await tx.consultar<{ identificador_tributario: string; pais_codigo: string }>(
-        `select e.identificador_tributario, e.pais_codigo
+      const [e] = await tx.consultar<{
+        identificador_tributario: string;
+        pais_codigo: string;
+        establecimiento_id: string;
+        hecha: boolean;
+      }>(
+        `select e.identificador_tributario, e.pais_codigo, a.establecimiento_id,
+                exists (select 1 from empleo.operacion o
+                         where o.tenant_id = a.tenant_id and o.op_id = $2) as hecha
            from empleo.aviso a
            join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
            join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
           where a.id = $1 and a.estado = 'activo'`,
-        [id],
+        [id, opId],
       );
-      return e ?? null;
+      if (!e) return null;
+      await tx.consultar("select empleo.revisar_permiso('talento.publicar_avisos', $1)", [
+        e.establecimiento_id,
+      ]);
+      return e;
     });
     if ("fallo" in empresa) return respuesta(empresa.fallo) as never;
     if (empresa.ok === null) return respuesta(NO_ENCONTRADO) as never;
-    // 2. La consulta del país, fuera de la transacción: no traba la base mientras espera.
-    const consulta = d.consultas[empresa.ok.pais_codigo];
-    const resultado = consulta
-      ? await consulta.consultar(empresa.ok.identificador_tributario)
-      : null;
-    if (!resultado)
-      return respuesta({ status: 503, clave: "talento.errores.consulta_ruc_caida" }) as never;
-    // 3. Se anota lo que dijo: si dejó de estar habilitado, sus avisos se pausan aunque no publique.
-    const anotada = await conNegocio(c.req.raw.headers, (tx) =>
-      tx.consultar("select empleo.anotar_verificacion($1, $2, $3)", [
-        resultado.situacion,
-        resultado.personaNatural,
-        "consulta",
-      ]),
-    );
-    if ("fallo" in anotada) return respuesta(anotada.fallo) as never;
+    const { identificador_tributario: ruc, pais_codigo: pais, hecha } = empresa.ok;
+    if (!hecha) {
+      // 2. La consulta del país, fuera de la transacción: no traba la base mientras espera.
+      // Si falla o no responde, no se publica.
+      const consulta = d.consultas[pais];
+      if (!consulta)
+        return respuesta({ status: 503, clave: "talento.errores.publicar_no_disponible" }) as never;
+      // La hora de la consulta, no la de su llegada: manda la más reciente.
+      const consultadoEn = new Date();
+      const resultado = await consulta.consultar(ruc).catch(() => null);
+      if (!resultado)
+        return respuesta({ status: 503, clave: "talento.errores.consulta_ruc_caida" }) as never;
+      // 3. Se anota lo que dijo: si dejó de estar habilitado, sus avisos se pausan aunque no publique.
+      const anotada = await conNegocio(c.req.raw.headers, (tx) =>
+        tx.consultar("select empleo.anotar_verificacion($1, $2, $3, $4, $5)", [
+          ruc,
+          resultado.situacion,
+          resultado.personaNatural,
+          "consulta",
+          consultadoEn.toISOString(),
+        ]),
+      );
+      if ("fallo" in anotada) return respuesta(anotada.fallo) as never;
+    }
     // 4. Publicar, en una sola transacción.
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<{ situacion: ResultadoDePublicarSituacion }>(

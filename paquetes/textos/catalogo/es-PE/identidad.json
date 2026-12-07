@@ -16,5 +16,6 @@
   "identidad.permisos.talento_revisar_postulantes": "Revisar postulantes",
   "identidad.errores.no_es_del_equipo": "Esta página es solo para el equipo de Coddvisor.",
   "identidad.errores.app_ya_anotada": "Su app de códigos ya está preparada. Escriba el código que le muestra.",
-  "identidad.errores.codigo_no_vale": "Ese código no corresponde o ya se usó. Espere el siguiente y escríbalo."
+  "identidad.errores.codigo_no_vale": "Ese código no corresponde o ya se usó. Espere el siguiente y escríbalo.",
+  "identidad.errores.demasiados_codigos": "Escribió varios códigos que no corresponden. Por seguridad, espere unos minutos y vuelva a intentarlo."
 }

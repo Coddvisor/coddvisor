@@ -5,10 +5,12 @@
 // cada op_id nacen aquí: reintentar no guarda ni publica dos veces.
 import type {
   Aviso,
+  AvisoGuardado,
   Catalogos,
   DatosDelAviso,
   ResultadoDePublicar,
 } from "@coddvisor/empleo/contratos";
+import { LIMITES_DE_OPCION } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -28,7 +30,7 @@ import { useState } from "react";
 import { pedir, SIN_RED } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { monto } from "../formato.ts";
+import { resumenDeOpcion } from "../opciones.ts";
 import { notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -73,10 +75,22 @@ async function cargar(id: string | null) {
 
 /** Un número entero escrito por la persona, o null si está vacío o no es número. */
 const entero = (v: string) => (/^\d{1,4}$/.test(v.trim()) ? Number(v.trim()) : null);
-/** Un monto escrito con coma o punto: «1300», «1 300,50». null si no se entiende. */
-const sueldo = (v: string) => {
-  const limpio = v.replace(/\s/g, "").replace(",", ".");
-  return /^\d{1,9}(\.\d{1,2})?$/.test(limpio) ? limpio : null;
+const dentro = (n: number, l: { desde: number; hasta: number }) => n >= l.desde && n <= l.hasta;
+/**
+ * Un monto como lo escribe la persona: «1300», «S/ 1300», «1,300.50», «1 300,50».
+ * Se quita el símbolo y los espacios; con un solo separador seguido de tres
+ * cifras, es de miles. null si no se entiende.
+ */
+const sueldo = (v: string): string | null => {
+  const limpio = v.replace(/[^\d.,]/g, "");
+  const ultimo = Math.max(limpio.lastIndexOf("."), limpio.lastIndexOf(","));
+  if (ultimo < 0) return /^\d{1,9}$/.test(limpio) ? limpio : null;
+  const entera = limpio.slice(0, ultimo).replace(/[.,]/g, "");
+  const resto = limpio.slice(ultimo + 1);
+  const unSoloSeparador = (limpio.match(/[.,]/g) ?? []).length === 1;
+  const deMiles = resto.length === 3 && (!unSoloSeparador || limpio[ultimo] === ",");
+  const numero = deMiles ? `${entera}${resto}` : `${entera}.${resto}`;
+  return /^\d{1,9}(\.\d{1,2})?$/.test(numero) ? numero : null;
 };
 
 function Editor({
@@ -103,10 +117,14 @@ function Editor({
       : [opcionVacia(unidadInicial)],
   );
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
+  // Lo escrito que no se entiende o queda fuera de los límites, con su mensaje.
+  const [malos, setMalos] = useState<ReadonlyMap<string, string>>(new Map());
   const [bajo, setBajo] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [aviso_, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"guardar" | "publicar" | null>(null);
+  // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
+  const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
 
   const cambiar = (i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) =>
     setOpciones((os) => os.map((o, j) => (j === i ? { ...o, [campo]: valor } : o)));
@@ -115,19 +133,34 @@ function Editor({
   function leer(form: HTMLFormElement): {
     datos: Omit<DatosDelAviso, "opId"> | null;
     vacios: Set<string>;
+    fuera: Map<string, string>;
   } {
     const f = new FormData(form);
     const valor = (n: string) => String(f.get(n) ?? "").trim();
     const vacios = new Set<string>();
+    const fuera = new Map<string, string>();
     for (const n of ["puesto"]) if (valor(n) === "") vacios.add(n);
+    const numero = (escrito: string, lugar: string, l: { desde: number; hasta: number }) => {
+      const n = entero(escrito);
+      if (escrito.trim() !== "" && (n === null || !dentro(n, l)))
+        fuera.set(
+          lugar,
+          texto("talento.editor.fuera_de_rango", {
+            desde: String(l.desde),
+            hasta: String(l.hasta),
+          }),
+        );
+      return n;
+    };
     const leidas = opciones.map((o, i) => {
       const s = sueldo(o.sueldo);
-      const h = entero(o.horas);
-      const p = entero(o.personas);
-      if (o.sueldo.trim() !== "" && s === null) vacios.add(`${i + 1}:sueldo`);
+      if (o.sueldo.trim() !== "" && s === null)
+        fuera.set(`${i + 1}:sueldo`, texto("talento.editor.sueldo_no_se_entiende"));
+      const h = numero(o.horas, `${i + 1}:horasPorSemana`, LIMITES_DE_OPCION.horasPorSemana);
+      const p = numero(o.personas, `${i + 1}:personas`, LIMITES_DE_OPCION.personas);
       return { sueldo: s, unidad: o.unidad || null, horasPorSemana: h, personas: p };
     });
-    if (vacios.size > 0) return { datos: null, vacios };
+    if (vacios.size > 0 || fuera.size > 0) return { datos: null, vacios, fuera };
     return {
       datos: {
         establecimientoId: valor("local") || (negocio.locales[0]?.id ?? ""),
@@ -138,12 +171,14 @@ function Editor({
         opciones: leidas,
       },
       vacios,
+      fuera,
     };
   }
 
   async function guardar(form: HTMLFormElement, publicar: boolean) {
-    const { datos, vacios } = leer(form);
+    const { datos, vacios, fuera } = leer(form);
     setFaltan(vacios);
+    setMalos(fuera);
     setBajo(new Set());
     setError(null);
     setAviso(null);
@@ -155,10 +190,19 @@ function Editor({
     }
     setOcupado(publicar ? "publicar" : "guardar");
     const cuerpo = { ...datos, opId: crypto.randomUUID() };
-    const guardado = aviso
-      ? await pedir(`/api/talento/avisos/${id}`, { metodo: "PUT", cuerpo })
-      : await pedir("/api/talento/avisos", { metodo: "POST", cuerpo: { ...cuerpo, id } });
+    // Ya guardado una vez (al abrirlo, o en este mismo editor): se cambia con su versión.
+    const guardado =
+      version !== null
+        ? await pedir<AvisoGuardado>(`/api/talento/avisos/${id}`, {
+            metodo: "PUT",
+            cuerpo: { ...cuerpo, version },
+          })
+        : await pedir<AvisoGuardado>("/api/talento/avisos", {
+            metodo: "POST",
+            cuerpo: { ...cuerpo, id },
+          });
     if (!guardado.ok) return fallo(guardado, form);
+    setVersion(guardado.datos.version);
     if (!publicar) {
       setOcupado(null);
       setAviso(texto("talento.editor.guardado"));
@@ -169,11 +213,9 @@ function Editor({
       metodo: "POST",
       cuerpo: { opId: crypto.randomUUID() },
     });
-    if (!r.ok) {
-      // Quedó guardado: si el error se corrige, se publica el mismo aviso.
-      if (!aviso) await router.navigate({ to: "/avisos/$id", params: { id }, replace: true });
-      return fallo(r, form);
-    }
+    // Quedó guardado: si el error se corrige, se publica el mismo aviso desde aquí,
+    // sin cambiar de página, para que el error quede a la vista.
+    if (!r.ok) return fallo(r, form);
     await router.invalidate();
     await router.navigate({ to: "/avisos" });
   }
@@ -183,7 +225,6 @@ function Editor({
     form: HTMLFormElement,
   ) {
     setOcupado(null);
-    if (r.estado === 0) return setError("talento.editor.sin_red");
     if (r.clave === "talento.errores.opcion_incompleta") setFaltan(new Set(r.detalle ?? []));
     if (r.clave === "talento.errores.bajo_el_minimo")
       setBajo(new Set((r.detalle ?? []).map(Number)));
@@ -211,9 +252,10 @@ function Editor({
   const falta = (campo: string) =>
     faltan.has(campo) ? texto("talento.editor.obligatorio") : undefined;
   const errorDeOpcion = (i: number, campo: CampoDeOpcion) =>
-    campo === "sueldo" && bajo.has(i + 1)
+    malos.get(`${i + 1}:${campo}`) ??
+    (campo === "sueldo" && bajo.has(i + 1)
       ? texto("talento.editor.bajo_el_minimo")
-      : falta(`${i + 1}:${campo}`);
+      : falta(`${i + 1}:${campo}`));
 
   // Publicado, en revisión o pausado: se ve tal cual; para cambiarlo, se cierra.
   if (aviso && !EDITABLE.has(aviso.situacion)) {
@@ -235,9 +277,9 @@ function Editor({
               { etiqueta: texto("talento.editor.tareas"), valor: aviso.tareas },
               ...aviso.opciones.map((o) => ({
                 etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
-                valor: `${o.sueldo ? texto("talento.publico.sueldo", { monto: monto(o.sueldo, o.moneda), unidad: nombre(cat.unidades, o.unidad) }) : ""}. ${texto("talento.publico.horas", { horas: String(o.horasPorSemana ?? "") })}`,
+                valor: resumenDeOpcion(o),
               })),
-            ]}
+            ].filter((d) => d.valor !== "")}
           />
           {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
         </Tarjeta>
@@ -258,7 +300,7 @@ function Editor({
       <Titulo>
         {texto(aviso ? "talento.editor.titulo_editar" : "talento.editor.titulo_nuevo")}
       </Titulo>
-      {aviso ? <Parrafo tono="suave">{notaDelAviso(aviso)}</Parrafo> : null}
+      {aviso && notaDelAviso(aviso) ? <Parrafo tono="suave">{notaDelAviso(aviso)}</Parrafo> : null}
       <Formulario
         onSubmit={(e) => {
           e.preventDefault();

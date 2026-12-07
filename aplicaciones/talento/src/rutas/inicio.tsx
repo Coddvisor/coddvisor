@@ -2,7 +2,7 @@
 // cuenta, lleva a su cuenta; sin ella, a entrar.
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
-import { Parrafo, Titulo } from "@coddvisor/ui-web";
+import { AvisoDeError, Parrafo, Titulo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
 import { pedir } from "../api.ts";
 import { catalogos } from "../catalogos.ts";
@@ -25,7 +25,11 @@ function Inicio() {
           {texto("talento.inicio.entrar")}
         </BotonALaPagina>
       )}
-      <ListaDeTrabajos inicial={trabajos} cat={cat} />
+      {trabajos && cat ? (
+        <ListaDeTrabajos inicial={trabajos} cat={cat} />
+      ) : (
+        <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>
+      )}
     </>
   );
 }
@@ -34,10 +38,11 @@ export const inicio = createRoute({
   getParentRoute: () => raiz,
   path: "/",
   loader: async () => {
+    // Si la lista no llega, el inicio igual se ve: entrar no depende de ella.
     const [cuenta, trabajos, cat] = await Promise.all([
       pedir<CuentaActual>("/api/cuenta"),
-      primeraPagina(),
-      catalogos(),
+      primeraPagina().catch(() => null),
+      catalogos().catch(() => null),
     ]);
     return { conCuenta: cuenta.ok, trabajos, cat };
   },

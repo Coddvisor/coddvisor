@@ -9,6 +9,7 @@
 --   CV052  la cuenta no es del equipo de Coddvisor, o su segundo paso no está vigente
 --   CV053  un código ya usado, o el segundo paso no está anotado
 --   CV054  la revisión ya se resolvió de otra forma
+--   CV056  la app de códigos está bloqueada un rato por códigos equivocados
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -17,6 +18,13 @@ set local statement_timeout = '30s';
 alter table control.equipo_coddvisor add column horas_del_segundo_paso smallint not null default 12
   constraint equipo_coddvisor_horas_validas check (horas_del_segundo_paso between 1 and 24);
 comment on column control.equipo_coddvisor.horas_del_segundo_paso is 'Cuántas horas vale el segundo paso dado en una sesión. Después, pide el código otra vez.';
+-- Cuántos códigos equivocados seguidos aguanta, y por cuántos minutos se bloquea después.
+alter table control.equipo_coddvisor add column intentos_del_segundo_paso smallint not null default 5
+  constraint equipo_coddvisor_intentos_validos check (intentos_del_segundo_paso between 3 and 10);
+comment on column control.equipo_coddvisor.intentos_del_segundo_paso is 'Cuántos códigos equivocados seguidos se aceptan antes de bloquear la app de códigos un rato.';
+alter table control.equipo_coddvisor add column minutos_de_bloqueo smallint not null default 15
+  constraint equipo_coddvisor_minutos_de_bloqueo_validos check (minutos_de_bloqueo between 1 and 1440);
+comment on column control.equipo_coddvisor.minutos_de_bloqueo is 'Por cuántos minutos se bloquea la app de códigos al llegar al tope de códigos equivocados.';
 
 -- ---------------------------------------------------------------------------
 -- El segundo paso: el secreto de la app de códigos, cifrado por el servidor.
@@ -28,6 +36,8 @@ create table control.segundo_paso (
   situacion text not null default 'pendiente'
     constraint segundo_paso_situacion_valida check (situacion in ('pendiente', 'activo')),
   ultimo_paso bigint not null default 0 constraint segundo_paso_ultimo_paso_valido check (ultimo_paso >= 0),
+  intentos_fallidos smallint not null default 0 constraint segundo_paso_intentos_validos check (intentos_fallidos >= 0),
+  bloqueado_hasta timestamptz,
   creado_en timestamptz not null,
   creado_por uuid,
   actualizado_en timestamptz not null,
@@ -44,6 +54,8 @@ comment on column control.segundo_paso.cuenta_id is 'La cuenta de la persona del
 comment on column control.segundo_paso.secreto_cifrado is '[sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro.';
 comment on column control.segundo_paso.situacion is 'pendiente (se anotó y falta confirmarlo con un código) o activo.';
 comment on column control.segundo_paso.ultimo_paso is 'El último paso de 30 segundos que se usó: un código no sirve dos veces.';
+comment on column control.segundo_paso.intentos_fallidos is 'Códigos equivocados seguidos desde el último bueno o el último bloqueo.';
+comment on column control.segundo_paso.bloqueado_hasta is 'Hasta cuándo no se acepta ningún código, ni el bueno. Vacío si no está bloqueada.';
 comment on column control.segundo_paso.creado_en is 'Cuándo se anotó. Lo pone la base.';
 comment on column control.segundo_paso.creado_por is 'Quién lo anotó. Lo pone la base.';
 comment on column control.segundo_paso.actualizado_en is 'Cuándo cambió por última vez. Lo pone la base.';
@@ -196,7 +208,7 @@ grant execute on function portero.abrir_equipo(text, uuid, uuid) to coddvisor_ap
 -- Anotar, confirmar y dar el segundo paso. Las llama el servidor con la
 -- persona abierta (portero.abrir_persona): el código lo revisa él.
 -- ---------------------------------------------------------------------------
-create function identidad.segundo_paso_de_la_cuenta(out situacion text, out secreto_cifrado text, out ultimo_paso bigint)
+create function identidad.segundo_paso_de_la_cuenta(out situacion text, out secreto_cifrado text, out ultimo_paso bigint, out bloqueada boolean)
   language plpgsql stable
   security definer
   set search_path = ''
@@ -207,14 +219,16 @@ begin
   if v_cuenta is null or not identidad.es_del_equipo(v_cuenta) then
     raise exception 'La cuenta no es del equipo de Coddvisor' using errcode = 'CV052';
   end if;
-  select s.situacion, s.secreto_cifrado, s.ultimo_paso into situacion, secreto_cifrado, ultimo_paso
+  select s.situacion, s.secreto_cifrado, s.ultimo_paso, coalesce(s.bloqueado_hasta > pg_catalog.now(), false)
+    into situacion, secreto_cifrado, ultimo_paso, bloqueada
     from control.segundo_paso s where s.cuenta_id = v_cuenta and s.estado = 'activo';
   if not found then
     situacion := 'sin_anotar';
+    bloqueada := false;
   end if;
 end
 $$;
-comment on function identidad.segundo_paso_de_la_cuenta() is 'La app de códigos de la persona del equipo abierta: su situación, su secreto cifrado y su último paso usado. Solo para el equipo (CV052).';
+comment on function identidad.segundo_paso_de_la_cuenta() is 'La app de códigos de la persona del equipo abierta: su situación, su secreto cifrado, su último paso usado y si está bloqueada por códigos equivocados. Solo para el equipo (CV052).';
 
 create function identidad.anotar_segundo_paso(p_secreto_cifrado text) returns void
   language plpgsql volatile
@@ -228,11 +242,16 @@ begin
     raise exception 'La cuenta no es del equipo de Coddvisor' using errcode = 'CV052';
   end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || v_cuenta::text, 0));
+  -- Bloqueada por códigos equivocados, tampoco se anota otra: el bloqueo no se salta.
+  if exists (select 1 from control.segundo_paso s where s.cuenta_id = v_cuenta and s.estado = 'activo'
+               and s.bloqueado_hasta > pg_catalog.now()) then
+    raise exception 'La app de códigos está bloqueada un rato' using errcode = 'CV056';
+  end if;
   -- Uno activo no se cambia desde la aplicación: se reinicia fuera de ella.
   if exists (select 1 from control.segundo_paso s where s.cuenta_id = v_cuenta and s.estado = 'activo' and s.situacion = 'activo') then
     raise exception 'La cuenta ya tiene su app de códigos' using errcode = 'CV053';
   end if;
-  update control.segundo_paso set estado = 'eliminado' where cuenta_id = v_cuenta and estado = 'activo';
+  update control.segundo_paso set estado = 'eliminado' where cuenta_id = v_cuenta and estado = 'activo' and situacion = 'pendiente';
   insert into control.segundo_paso (id, cuenta_id, secreto_cifrado) values (nucleo.uuid_nuevo(), v_cuenta, p_secreto_cifrado);
 end
 $$;
@@ -250,9 +269,17 @@ begin
   if v_cuenta is null or not identidad.es_del_equipo(v_cuenta) then
     raise exception 'La cuenta no es del equipo de Coddvisor' using errcode = 'CV052';
   end if;
+  -- El mismo candado que anotar otra app: confirmar y reemplazar no se cruzan.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || v_cuenta::text, 0));
+  if exists (select 1 from control.segundo_paso s where s.cuenta_id = v_cuenta and s.estado = 'activo'
+               and s.bloqueado_hasta > pg_catalog.now()) then
+    raise exception 'La app de códigos está bloqueada un rato' using errcode = 'CV056';
+  end if;
   -- El código vale una vez: el paso tiene que ser posterior al último usado.
-  update control.segundo_paso s set situacion = 'activo', ultimo_paso = p_paso
-    where s.cuenta_id = v_cuenta and s.estado = 'activo' and s.ultimo_paso < p_paso;
+  -- Un código bueno vuelve a cero los equivocados.
+  update control.segundo_paso s set situacion = 'activo', ultimo_paso = p_paso, intentos_fallidos = 0, bloqueado_hasta = null
+    where s.cuenta_id = v_cuenta and s.estado = 'activo' and s.ultimo_paso < p_paso
+      and (s.bloqueado_hasta is null or s.bloqueado_hasta <= pg_catalog.now());
   if not found then
     raise exception 'Ese código ya se usó, o no hay app de códigos anotada' using errcode = 'CV053';
   end if;
@@ -268,8 +295,39 @@ end
 $$;
 comment on function identidad.dar_segundo_paso(uuid, bigint) is 'Anota que la persona del equipo dio un código válido en su sesión (el servidor lo revisó): confirma la app si estaba pendiente y abre el segundo paso por las horas de su fila del equipo. Un paso igual o anterior al último usado es CV053.';
 
+create function identidad.codigo_equivocado() returns boolean
+  language plpgsql volatile
+  security definer
+  set search_path = ''
+  as $$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_intentos smallint;
+  v_minutos smallint;
+  v_bloqueada boolean;
+begin
+  if v_cuenta is null or not identidad.es_del_equipo(v_cuenta) then
+    raise exception 'La cuenta no es del equipo de Coddvisor' using errcode = 'CV052';
+  end if;
+  select min(e.intentos_del_segundo_paso), min(e.minutos_de_bloqueo) into v_intentos, v_minutos
+    from control.equipo_coddvisor e
+    where e.cuenta_id = v_cuenta and e.estado = 'activo'
+      and e.vigente_desde <= pg_catalog.now() and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta);
+  -- La fila se traba al cambiarla: dos códigos equivocados a la vez cuentan dos.
+  update control.segundo_paso s
+     set intentos_fallidos = case when s.intentos_fallidos + 1 >= v_intentos then 0 else s.intentos_fallidos + 1 end,
+         bloqueado_hasta = case when s.intentos_fallidos + 1 >= v_intentos
+                                then pg_catalog.now() + pg_catalog.make_interval(mins => v_minutos)
+                                else s.bloqueado_hasta end
+   where s.cuenta_id = v_cuenta and s.estado = 'activo'
+  returning coalesce(s.bloqueado_hasta > pg_catalog.now(), false) into v_bloqueada;
+  return coalesce(v_bloqueada, false);
+end
+$$;
+comment on function identidad.codigo_equivocado() is 'Cuenta un código equivocado de la persona del equipo abierta. Al llegar al tope de su fila del equipo, bloquea la app de códigos por sus minutos de bloqueo. Devuelve si quedó bloqueada.';
+
 grant execute on function identidad.segundo_paso_de_la_cuenta(), identidad.anotar_segundo_paso(text),
-  identidad.dar_segundo_paso(uuid, bigint) to coddvisor_app;
+  identidad.dar_segundo_paso(uuid, bigint), identidad.codigo_equivocado() to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
 -- La cola del equipo (RF-TAL-06). Cada puerta anota la lectura antes de entregar.
@@ -385,11 +443,16 @@ declare
   v_cuenta uuid := empleo.revisar_equipo();
   v_caso control.revision_del_equipo;
   v_decision text := case when p_aprobar then 'aprobada' else 'rechazada' end;
+  v_negocio uuid;
 begin
-  select * into v_caso from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo' for update;
+  -- Primero el candado del negocio (el de publicar, cerrar y anotar el RUC),
+  -- después el caso: el mismo orden que las puertas del negocio.
+  select r.negocio_id into v_negocio from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
   if not found then
     raise exception 'El caso no existe' using errcode = 'CV043';
   end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
+  select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
   -- Repetir la misma resolución da lo mismo; otra, no.
   if v_caso.situacion <> 'pendiente' then
     if v_caso.situacion = v_decision and v_caso.motivo_codigo is not distinct from (case when p_aprobar then null else p_motivo end) then
@@ -411,17 +474,18 @@ begin
     where id = p_revision;
 
   perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
-  -- El mismo candado del negocio que publicar y anotar el RUC.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_caso.negocio_id::text, 0));
-  -- Solo un aviso que sigue esperando sale al público o vuelve al negocio.
-  if exists (select 1 from empleo.aviso a
-             where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id and a.situacion = 'en_revision') then
-    if p_aprobar then
-      perform empleo.exponer_aviso(v_caso.aviso_id);
-    else
-      update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
-        where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
-    end if;
+  -- Un caso pendiente es de un aviso que espera: cerrarlo retira el caso, y
+  -- mientras espera no se cambia. Si no, nada se aprueba (ni el negocio queda aprobado).
+  if not exists (select 1 from empleo.aviso a
+                 where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
+                   and a.situacion = 'en_revision' and a.estado = 'activo') then
+    raise exception 'El aviso ya no espera la revisión' using errcode = 'CV054';
+  end if;
+  if p_aprobar then
+    perform empleo.exponer_aviso(v_caso.aviso_id);
+  else
+    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
+      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
   end if;
   perform nucleo.firmar_contexto(null, v_cuenta);
   return v_decision;
