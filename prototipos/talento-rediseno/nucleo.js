@@ -1,0 +1,621 @@
+/* Talento, maqueta del rediseño: el armazón.
+   Estado guardado en este navegador, rutas con «#nombre», el armazón del sitio para los dos lados,
+   la franja de la maqueta y las capas: menús, paneles, diálogos y mensajes.
+   persona.js y negocio.js agregan sus pantallas a C.V y sus acciones a C.A. */
+(() => {
+  'use strict';
+  const D = window.D;
+  const C = (window.C = { V: {}, A: {}, CAMBIOS: {}, ENTRADAS: {}, ENVIOS: {}, NOTAS: {} });
+  const MARCA = (C.MARCA = '../../marca/');
+  // v2 (7-dic-2026): el aviso trae resumen, lo que hará y lo que ofrece; el perfil, documentos y trabajos anteriores.
+  // Cambiar la clave empieza de cero a quien ya había probado la maqueta, en vez de mezclar datos de dos versiones.
+  // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes): así lo guardado por una versión anterior no rompe esta.
+  const CLAVE = 'talento-maqueta-3';
+
+  // ---------- Ayudantes ----------
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  C.esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+  C.ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${window.ICONOS[n] || ''}</svg>`;
+  C.h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  C.norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  C.mayus = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+  // «Los Olivos y Comas», «Comas, Ate y Surco»: una lista como se dice.
+  C.yLista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+  C.iniciales = (s) => String(s).split(/\s+/).filter((p) => p.length > 2 || /^[A-ZÁÉÍÓÚ]/.test(p)).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+  const nf0 = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
+  const nf2 = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  C.num = (n) => nf0.format(n);
+  // Espacio que no se corta: «S/» nunca queda al final de una línea y el monto en la siguiente.
+  // La frase de arriba de una pantalla de inicio, con el sello de la franja de marca delante.
+  C.lema = (lado) => `<p class="ojo con-sello"><span class="sello-franja" aria-hidden="true"></span>${C.esc(D.lemas[lado])}</p>`;
+  C.soles = (n) => 'S/\u00a0' + (Math.round(n * 100) % 100 ? nf2.format(n) : nf0.format(n));
+  const POR = { mes: 'al mes', dia: 'por día', hora: 'por hora' };
+  C.POR = POR;
+  C.pagoCorto = (a) => ({ monto: a.pago.max ? `${C.soles(a.pago.min)} a ${C.num(a.pago.max)}` : C.soles(a.pago.min), por: a.pago.subvencion ? 'de subvención al mes' : POR[a.pago.por] });
+  // El monto y su periodo por separado: el cartel los pone en dos líneas para que «al mes» no se corte.
+  C.pagoPartes = (a) => ({ monto: a.pago.max ? `${C.soles(a.pago.min)} a ${C.soles(a.pago.max)}` : C.soles(a.pago.min), por: a.pago.subvencion ? 'de subvención al mes' : POR[a.pago.por] });
+  C.pagoLargo = (a) => { const p = C.pagoPartes(a); return `${p.monto} ${p.por}`; };
+  const HOY = new Date(D.hoy[0], D.hoy[1], D.hoy[2]);
+  const fmtFecha = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+  C.fecha = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return fmtFecha.format(d).replace(',', ''); };
+  // Para los campos de fecha: «2026-12-07» de hoy más n días, y cuántos días faltan para una fecha así.
+  C.fechaISO = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  C.diasHasta = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - HOY) / 86400000); };
+  C.hace = (n) => (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`);
+  C.vence = (n) => (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : `Vence en ${n} días`);
+  // El mínimo legal de un aviso: por mes y por día se prorratea por las horas; de noche, 35 % más.
+  C.minimo = (por, horas = 8, noche = false) => {
+    const m = D.minimo;
+    let v = (m.mensual * Math.min(horas || m.horas, m.horas)) / m.horas;
+    if (por === 'dia') v = v / m.dias;
+    if (por === 'hora') v = m.mensual / m.dias / m.horas;
+    if (noche) v = v * (1 + m.nocturno);
+    return Math.round(v * 100) / 100;
+  };
+  C.neg = (id) => D.negocios.find((n) => n.id === id);
+  C.aviso = (id) => C.E.avisos.find((a) => a.id === id);
+  // ---------- Sedes y mapa ----------
+  // Una sede quitada no se borra: queda con estado «eliminado» y deja de mostrarse.
+  C.sedes = (negocio) => C.E.sedes.filter((s) => s.negocio === negocio && s.estado !== 'eliminado');
+  C.sede = (id) => C.E.sedes.find((s) => s.id === id);
+  C.lugar = (a) => C.sede(a.sede); // dónde se trabaja: todo aviso nace con su sede
+  C.tipoLocal = (clave) => D.tiposDeLocal.find((t) => t.clave === clave) || D.tiposDeLocal[0];
+  const M_GRADO = 111320; // metros por grado de latitud
+  C.metros = (a, b) => {
+    const r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2;
+    return 6371000 * 2 * Math.asin(Math.sqrt(h));
+  };
+  // Lee lo que pega el negocio: las coordenadas («-11.9684, -77.0716») o el enlace largo de
+  // Google Maps (lleva «@lat,lng» o «query=lat,lng»). Devuelve [lat, lng] o null.
+  C.leerPunto = (txt) => {
+    const m = String(txt || '').replace(/%2C/gi, ',').match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+    if (!m) return null;
+    const lat = +m[1], lng = +m[2];
+    return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+  };
+  C.textoPunto = (p) => (p ? `${p[0].toFixed(6)}, ${p[1].toFixed(6)}` : '');
+  // El centro del círculo se corre al azar, una vez. Si el punto se movió poco y el radio es el
+  // mismo, se conserva la zona anterior.
+  C.sortearZona = (punto, radio, antes) => {
+    if (antes && antes.zona && antes.punto && antes.radio === radio && C.metros(antes.punto, punto) < D.ubicacion.metrosParaCambiarLaZona) return antes.zona;
+    const { desde, hasta } = D.ubicacion.desplazamiento, d = radio * (desde + Math.random() * (hasta - desde)), ang = Math.random() * 2 * Math.PI;
+    return { n: Math.round(d * Math.cos(ang)), e: Math.round(d * Math.sin(ang)) };
+  };
+  C.centroZona = (punto, zona) => [punto[0] + zona.n / M_GRADO, punto[1] + zona.e / (M_GRADO * Math.cos(punto[0] * Math.PI / 180))];
+  C.enlaceZona = (s) => { const c = C.centroZona(s.punto, s.zona), r = C.tipoLocal(s.tipoLocal).radio; return `https://www.google.com/maps/@?api=1&map_action=map&center=${c[0].toFixed(5)}%2C${c[1].toFixed(5)}&zoom=${r >= 600 ? 15 : 16}`; };
+  // El mapa dibujado: calles de fondo, el círculo de la zona y, solo para el negocio, su local.
+  C.mapaZona = ({ radio, local = null, etiqueta }) => {
+    const W = 320, H = 190, cx = W / 2, cy = H / 2, r = 70, px = r / radio;
+    let calles = '';
+    for (let i = -3; i <= 3; i++) calles += `<line x1="${cx + i * 52}" y1="0" x2="${cx + i * 52 + 16}" y2="${H}"/>`;
+    for (let j = -2; j <= 2; j++) calles += `<line x1="0" y1="${cy + j * 44}" x2="${W}" y2="${cy + j * 44 - 9}"/>`;
+    const pin = local ? `<g class="mapa-pin" transform="translate(${(cx + local.e * -px).toFixed(1)} ${(cy + local.n * px).toFixed(1)})"><path d="M0 0C-7-9-11-14-11-19a11 11 0 0 1 22 0C11-14 7-9 0 0Z"/><circle cy="-19" r="4"/></g>` : '';
+    return `<svg class="mapa" viewBox="0 0 ${W} ${H}" role="img" aria-label="${C.esc(etiqueta)}"><rect class="mapa-fondo" width="${W}" height="${H}" rx="12"/><g class="mapa-calles">${calles}</g>
+      <circle class="mapa-zona" cx="${cx}" cy="${cy}" r="${r}"/>${pin}
+      <g class="mapa-escala"><line x1="16" y1="${H - 16}" x2="${(16 + 100 * px).toFixed(1)}" y2="${H - 16}"/><text x="${(22 + 100 * px).toFixed(1)}" y="${H - 12}">100 m</text></g></svg>`;
+  };
+  C.abiertas = () => C.E.postulaciones.filter((p) => !['cerrada', 'quedo'].includes(p.etapa));
+  C.ancho = () => document.getElementById('marco').clientWidth;
+  C.reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Píldoras: un selector de pocas opciones con una marca que viaja.
+  C.pildoras = (nombre, opciones, elegida, { leyenda = nombre, cambio = '' } = {}) =>
+    `<fieldset class="pildoras"${cambio ? ` data-cambio="${cambio}"` : ''}><legend>${C.esc(leyenda)}</legend>${opciones
+      .map((o) => `<label><input type="radio" name="${nombre}" value="${C.esc(o.v)}"${o.v === elegida ? ' checked' : ''}>${C.esc(o.t)}${o.n != null ? ` <span class="cuenta">${o.n}</span>` : ''}</label>`)
+      .join('')}</fieldset>`;
+  C.estado = (cl, icono, texto) => `<span class="estado ${cl}">${C.ic(icono)}<span>${texto}</span></span>`;
+  C.barraMeta = (v, de, etiqueta) => `<div class="barra-meta" role="meter" aria-valuemin="0" aria-valuemax="${de}" aria-valuenow="${v}" aria-label="${C.esc(etiqueta)}"><i style="width:${Math.min(100, (v / de) * 100)}%"></i></div>`;
+
+  // ---------- Estado: se guarda en este navegador ----------
+  const copia = (x) => JSON.parse(JSON.stringify(x));
+  // El aviso en blanco de «Publicar». Un solo lugar: lo usan el estado inicial y el aviso recién publicado.
+  C.borradorVacio = () => ({ puesto: '', turno: '', tipo: 'oficio', personas: 1, resumen: '', funciones: '', requisitos: [], preguntas: ['', ''], por: 'mes', min: '', max: '', noche: false, horario: '', horas: 8, jornada: 'Tiempo completo', sede: '', modalidad: 'Presencial', beneficios: [] });
+  function inicial() {
+    return {
+      rol: 'visita', tema: 'claro', vista: 'compu', bienvenida: true, despues: '',
+      avisos: copia(D.avisos), guardados: copia(D.guardados), postulaciones: copia(D.postulaciones), postulantes: copia(D.postulantes),
+      persona: copia(D.persona), alertas: copia(D.alertas), plan: D.planActual, usadas: D.publicacionesUsadas,
+      equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
+      notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
+      sel: 'a1', selQ: 'q2', bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
+      filtro: { tipo: '', atajos: [], orden: 'recientes', q: '', donde: '', jornada: '', dias: '', pagoMin: '' },
+      borrador: C.borradorVacio(),
+    };
+  }
+  let E;
+  try { E = Object.assign(inicial(), JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch { E = inicial(); }
+  Object.defineProperty(C, 'E', { get: () => E });
+  C.guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch { /* sin almacenamiento: la maqueta sigue, sin recordar */ } };
+
+  // ---------- Rutas ----------
+  const R = (C.RUTAS = {
+    avisos: { roles: ['visita', 'persona'], t: 'Avisos' },
+    aviso: { roles: ['visita', 'persona', 'negocio'], t: 'Un aviso', p: 'a1' },
+    negocio: { roles: ['visita', 'persona', 'negocio'], t: 'La página de un negocio', p: 'trigo' },
+    entrar: { roles: ['visita'], t: 'Entrar', p: 'persona' },
+    postulaciones: { roles: ['persona'], t: 'Mis postulaciones' },
+    postulacion: { roles: ['persona'], t: 'Una postulación', p: 'p1' },
+    camino: { roles: ['persona'], t: 'Mi camino' },
+    guardados: { roles: ['persona'], t: 'Guardados' },
+    perfil: { roles: ['persona'], t: 'Mi perfil' },
+    cuenta: { roles: ['persona'], t: 'Mi cuenta' },
+    panel: { roles: ['negocio'], t: 'Inicio del negocio' },
+    'mis-avisos': { roles: ['negocio'], t: 'Mis avisos' },
+    postulantes: { roles: ['negocio'], t: 'Postulantes', p: 'a1' },
+    publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
+    'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
+    'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
+    planes: { roles: ['negocio'], t: 'Planes y pagos' },
+    equipo: { roles: ['negocio'], t: 'Equipo' },
+  });
+  const INICIO = { visita: 'avisos', persona: 'avisos', negocio: 'panel' };
+  const NOMBRES = Object.keys(R).sort((a, b) => b.length - a.length);
+  C.leer = (hash = location.hash.slice(1)) => {
+    const h = decodeURIComponent(hash);
+    for (const n of NOMBRES) if (h === n || h.startsWith(n + '-')) return { ruta: n, param: h.slice(n.length + 1) || R[n].p || '' };
+    return { ruta: INICIO[E.rol], param: R[INICIO[E.rol]].p || '' };
+  };
+  C.ir = (hash) => { if (location.hash.slice(1) === hash) C.render(); else location.hash = hash; };
+
+  // ---------- Menús de cada lado ----------
+  const NAV = {
+    visita: {
+      menu: [['avisos', 'Avisos', 'buscar']],
+      pie: [['entrar-negocio', 'Para negocios', 'tienda'], ['entrar', 'Entrar', 'usuario']],
+      cel: [['avisos', 'Avisos', 'buscar'], ['entrar-negocio', 'Negocios', 'tienda'], ['entrar', 'Entrar', 'usuario']],
+    },
+    persona: {
+      menu: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Mis postulaciones', 'enviar', 'abiertas'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon', 'guardados'], ['perfil', 'Mi perfil', 'usuario']],
+      pie: [['cuenta', 'Mi cuenta', 'ajustes'], ['!salir', 'Salir', 'salir']],
+      cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon'], ['perfil', 'Perfil', 'usuario']],
+    },
+    negocio: {
+      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
+      pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
+      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!mas', 'Más', 'menu']],
+    },
+  };
+  const CUENTAS = {
+    abiertas: () => C.abiertas().length,
+    guardados: () => E.guardados.length,
+    avisos: () => E.avisos.filter((a) => a.negocio === D.negocioSesion && !a.estado).length,
+    nuevos: () => E.postulantes.filter((q) => q.etapa === 'nuevo').length,
+  };
+  const PADRE = { aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
+  function activo(item, ruta) {
+    const r = C.leer(item).ruta;
+    return r === ruta || (PADRE[ruta] && PADRE[ruta][E.rol] === r);
+  }
+  function enlaceNav(item, ruta, { cel = false } = {}) {
+    const [destino, texto, icono, cuenta] = item;
+    const n = cuenta ? CUENTAS[cuenta]() : 0;
+    if (destino.startsWith('!')) return `<button type="button" data-accion="${destino.slice(1)}">${C.ic(icono)}<span>${texto}</span></button>`;
+    return `<a href="#${destino}"${activo(destino, ruta) ? ' aria-current="page"' : ''}>${C.ic(icono)}<span>${texto}</span>${!cel && n ? `<b class="cuenta">${n}</b>` : ''}</a>`;
+  }
+  function novedadesSinLeer() {
+    const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
+    if (!N || E.rol === 'visita') return 0;
+    return N.hacer.length + (E.leidas[E.rol] ? 0 : N.nuevas.length);
+  }
+  const campana = () => { const n = novedadesSinLeer(); return E.rol === 'visita' ? '' : `<button class="btn-ico" data-accion="novedades" aria-label="Novedades${n ? `, ${n} sin leer` : ''}">${C.ic('campana')}${n ? `<span class="punto">${n}</span>` : ''}</button>`; };
+  const yo = () => (E.rol === 'persona'
+    ? `<button class="btn-ico" data-accion="menu-cuenta" aria-label="Su cuenta" aria-haspopup="menu"><span class="avatar">${E.persona.inicial}</span></button>`
+    : E.rol === 'negocio' ? `<button class="btn-ico" data-accion="menu-cuenta" aria-label="Su cuenta" aria-haspopup="menu"><span class="avatar">RQ</span></button>` : '');
+
+  // La firma de Talento, elegida por la fundadora el 7-dic-2026 (propuesta A): el logotipo entero, una
+  // línea fina y «Talento» con la letra del sitio, en el color del texto. Ya no va en ámbar: ese color es
+  // del gato y del botón principal, y sobre blanco no se lee. En celular van el gato y «Talento» (pedido
+  // de la fundadora el mismo día): con la palabra «coddvisor» el logo no cabía junto a los botones y el
+  // navegador lo aplastaba. Los dos logos salen de sus archivos; la hoja de estilos elige cuál se ve.
+  const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto">Talento</span>`;
+  // ---------- El armazón: el del sitio, para los dos lados ----------
+  function armazon(ruta, v) {
+    const nav = NAV[E.rol];
+    const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
+      : E.rol === 'persona' ? [['avisos', 'Avisos'], ['postulaciones', 'Mis postulaciones'], ['camino', 'Mi camino'], ['guardados', 'Guardados']]
+        : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente'], ['planes', 'Planes']]);
+    const inicio = INICIO[E.rol];
+    const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar">${C.ic('usuario')}<span>Entrar</span></a>`
+      : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
+    return `<div class="shell-v">
+      <div class="rollo" data-rollo>
+        <header class="cab-v" data-tema="oscuro">
+          <div class="cab-v__dentro">
+            <a class="cab-v__marca" href="#${inicio}" aria-label="Talento de Coddvisor, inicio">${FIRMA_TALENTO}</a>
+            <nav class="cab-v__nav" aria-label="Menú principal">${enlaces.map(([h, t]) => `<a href="#${h}"${activo(h, ruta) ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+            <div class="cab-v__fin"><button class="btn-ico" data-accion="paleta" aria-label="Buscar">${C.ic('buscar')}</button>${fin}</div>
+          </div>
+          <div class="franja-v"></div>
+        </header>
+        ${v.banda || ''}
+        <main id="principal">${v.html}</main>
+        <footer class="pie-v" data-tema="oscuro"><div class="pie-v__dentro">
+          <span><b>Talento</b>, trabajo cerca de su casa. Una parte de Coddvisor.</span>
+          <span class="fin">${E.rol === 'negocio' ? '' : '<a href="#entrar-negocio">Para negocios</a>'}<button class="enlace" data-accion="escribanos">Escríbanos</button><button class="enlace" data-accion="no-maqueta">Términos</button><a href="${D.enlaces.privacidad}" target="_blank" rel="noopener">Privacidad</a><a class="libro" href="${D.enlaces.libro}" target="_blank" rel="noopener">${C.ic('libro')}Libro de reclamaciones</a></span>
+        </div></footer>
+      </div>
+      <nav class="tabs-cel" aria-label="Menú">${nav.cel.map((i) => enlaceNav(i, ruta, { cel: true })).join('')}</nav>
+    </div>`;
+  }
+
+  // ---------- La franja de la maqueta ----------
+  const seg = (campo, ops, val, titulo) => `<div class="seg" role="group" aria-label="${titulo}">${ops.map(([v, t, tip]) => `<button type="button" data-accion="prueba" data-campo="${campo}" data-valor="${v}" aria-pressed="${v === val}"${tip ? ` title="${tip}"` : ''}>${t}</button>`).join('')}</div>`;
+  function pintarPrueba() {
+    document.getElementById('prueba').innerHTML = `
+      <div class="prueba__marca"><img src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span>Maqueta de Talento</span></div>
+      <div class="prueba__grupo"><span class="prueba__texto suave">Ver como</span>${seg('rol', [['visita', 'Visita'], ['persona', 'Carlos, busca trabajo'], ['negocio', 'Rosa, contrata']], E.rol, 'Ver como')}</div>
+      ${seg('vista', [['compu', 'Computadora'], ['cel', 'Celular']], E.vista, 'Pantalla')}
+      <div class="prueba__fin">
+        <button class="btn btn-3" data-accion="pantallas" aria-haspopup="menu">${C.ic('pantallas')}<span class="prueba__texto">Pantallas</span></button>
+        <button class="btn btn-3" data-accion="notas" title="Qué mejora, qué es nuevo y qué falta decidir en esta pantalla">${C.ic('nota')}<span class="prueba__texto">Notas</span></button>
+        <button class="btn-ico" data-accion="tema" aria-label="${E.tema === 'oscuro' ? 'Pasar a claro' : 'Pasar a oscuro'}" title="${E.tema === 'oscuro' ? 'Claro' : 'Oscuro'}">${C.ic(E.tema === 'oscuro' ? 'sol' : 'luna')}</button>
+        <button class="btn-ico" data-accion="reiniciar" aria-label="Empezar de cero" title="Empezar de cero">${C.ic('deshacer')}</button>
+      </div>`;
+  }
+  function aplicar() {
+    document.documentElement.dataset.tema = E.tema;
+    document.body.classList.toggle('ver-celular', E.vista === 'cel');
+  }
+
+  // ---------- Pintar ----------
+  // Las cifras enteras de la portada cuentan desde cero al llegar. Solo en computadora y si la persona
+  // no pidió menos movimiento; en el celular se ven quietas desde el primer momento.
+  C.contar = (raiz) => {
+    if (C.reducido() || C.ancho() < 1100) return;
+    raiz.querySelectorAll('.portada-v .cifras-v .cifra').forEach((el) => {
+      const fin = Number(el.textContent.trim());
+      if (!Number.isInteger(fin) || fin < 2) return;
+      const t0 = performance.now();
+      const paso = (t) => {
+        const k = Math.min(1, (t - t0) / 900);
+        el.textContent = String(Math.round(fin * (1 - (1 - k) ** 3)));
+        if (k < 1) requestAnimationFrame(paso);
+      };
+      el.textContent = '0';
+      requestAnimationFrame(paso);
+    });
+  };
+  let rutaAnterior = '';
+  const app = () => document.getElementById('app');
+  const rollo = () => { const a = app(); const r = a.querySelector('[data-rollo]'); if (!r) return null; return r.scrollHeight > r.clientHeight + 1 || getComputedStyle(r).overflowY === 'auto' ? r : a.querySelector('.shell-v') || r; };
+  C.render = () => {
+    const { ruta, param } = C.leer();
+    const r = R[ruta];
+    if (!r.roles.includes(E.rol)) { E.rol = r.roles.includes('persona') ? 'persona' : r.roles[0]; C.guardar(); }
+    const clave = ruta + '-' + param + '-' + E.rol;
+    const misma = clave === rutaAnterior;
+    const antes = misma ? rollo() : null;
+    const y = antes ? antes.scrollTop : 0;
+    let v;
+    try { v = C.V[ruta](param); } catch (err) {
+      console.error(err);
+      v = { titulo: 'Algo falló', html: `<div class="pagina"><div class="aviso-s error">${C.ic('alerta')}<span>Esta pantalla de la maqueta falló: ${C.esc(err.message)}</span></div></div>` };
+    }
+    // La entrada de la pantalla corre solo al llegar a una ruta nueva, no cada vez que se vuelve a dibujar
+    // (al marcar un filtro, por ejemplo). El CSS decide dónde se ve: solo en computadora.
+    const raiz = app();
+    clearTimeout(C.finEntrada);
+    if (misma) raiz.removeAttribute('data-entrada');
+    else { raiz.setAttribute('data-entrada', ''); C.finEntrada = setTimeout(() => raiz.removeAttribute('data-entrada'), 1400); }
+    raiz.innerHTML = armazon(ruta, v);
+    if (!misma) C.contar(raiz);
+    pintarPrueba();
+    try { v.despues?.(app()); } catch (err) { console.error(err); }
+    C.marcas(app());
+    const s = rollo(); if (s) s.scrollTop = y;
+    rutaAnterior = clave;
+    document.title = `${v.titulo} | Talento, maqueta`;
+    C.guardar();
+  };
+
+  // ---------- Marcas que viajan: píldoras y pestañas ----------
+  C.marcas = (raiz = document) => {
+    raiz.querySelectorAll('.pildoras').forEach((p) => {
+      let m = p.querySelector(':scope > .pildoras__marca');
+      const nueva = !m;
+      if (nueva) { m = document.createElement('span'); m.className = 'pildoras__marca'; m.setAttribute('aria-hidden', 'true'); p.append(m); }
+      const lab = [...p.querySelectorAll('label')].find((l) => l.querySelector('input:checked'));
+      if (!lab || !lab.offsetWidth) { m.style.opacity = 0; return; }
+      if (nueva) m.style.transition = 'none';
+      m.style.opacity = 1; m.style.width = lab.offsetWidth + 'px'; m.style.height = lab.offsetHeight + 'px';
+      m.style.transform = `translate(${lab.offsetLeft}px, ${lab.offsetTop}px)`;
+      if (nueva) { void m.offsetWidth; m.style.transition = ''; }
+    });
+    raiz.querySelectorAll('.pestanas').forEach((p) => {
+      let m = p.querySelector(':scope > .pestanas__marca');
+      const nueva = !m;
+      if (nueva) { m = document.createElement('span'); m.className = 'pestanas__marca'; m.setAttribute('aria-hidden', 'true'); p.append(m); }
+      const b = p.querySelector('[aria-selected="true"]');
+      if (!b) { m.style.opacity = 0; return; }
+      if (nueva) m.style.transition = 'none';
+      m.style.opacity = 1; m.style.width = b.offsetWidth + 'px'; m.style.transform = `translateX(${b.offsetLeft}px)`;
+      if (nueva) { void m.offsetWidth; m.style.transition = ''; }
+    });
+  };
+
+  // ---------- Escríbanos ----------
+  // Pide el correo solo si no lo tenemos: la visita, o quien no lo dejó en su perfil.
+  C.formContacto = (idf, boton = 'btn-2') => {
+    const pideCorreo = E.rol === 'visita' || (E.rol === 'persona' && !E.persona.correo);
+    return `<form id="${idf}" class="bloque" data-enviar="contacto" novalidate>
+      <div class="campo"><label for="${idf}-asunto">¿Sobre qué?</label><select class="entrada" id="${idf}-asunto" name="asunto">${D.contacto.asuntos.map((x) => `<option>${C.esc(x)}</option>`).join('')}</select></div>
+      ${pideCorreo ? `<div class="campo"><label for="${idf}-correo">Su correo</label><input class="entrada" id="${idf}-correo" name="correo" type="email" autocomplete="email" placeholder="nombre@correo.com"><p class="ayuda">Ahí le respondemos.</p></div>` : ''}
+      <div class="campo"><label for="${idf}-msg">Su mensaje</label><textarea class="entrada" id="${idf}-msg" name="mensaje" rows="4" maxlength="${D.contacto.maximo}" data-entrada="contacto-cuenta"></textarea><p class="ayuda fila-ayuda"><span>Cuéntenos qué pasó o qué necesita.</span><span class="nw" data-cuenta>0 de ${D.contacto.maximo}</span></p></div>
+      <p class="chico medio">Para un reclamo formal, use el <a class="enlace" href="${D.enlaces.libro}" target="_blank" rel="noopener">libro de reclamaciones</a>.</p>
+      <div><button class="btn ${boton}" type="submit">${C.ic('enviar')}Enviar mensaje</button></div></form>`;
+  };
+  // ---------- Capas ----------
+  const pila = [];
+  let menu = null;
+  let cuenta = 0;
+  const raizCapa = (fuera) => document.getElementById(fuera ? 'fuera' : 'capas');
+  function montar(el, fuera) {
+    C.cerrarMenu();
+    const velo = C.h('<div class="velo" data-accion="cerrar"></div>');
+    raizCapa(fuera).append(velo, el);
+    pila.push({ el, velo, volver: document.activeElement });
+    C.marcas(el);
+    requestAnimationFrame(() => {
+      const f = el.querySelector('[autofocus]') || el.querySelector('.panel__cuerpo input:not([type=radio]):not([type=checkbox]), .panel__cuerpo textarea') || el.querySelector('h2');
+      if (f) { if (f.tagName === 'H2') f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }
+      C.marcas(el);
+    });
+    return el;
+  }
+  function capa(tipo, { titulo, cuerpo, pie = '', fuera = false, clase = '' }) {
+    const id = 'capa-' + ++cuenta;
+    const el = C.h(`<section class="${tipo} ${clase}" role="dialog" aria-modal="true" aria-labelledby="${id}">
+      <header class="panel__enc"><h2 id="${id}">${C.esc(titulo)}</h2><button class="btn-ico" data-accion="cerrar" aria-label="Cerrar">${C.ic('x')}</button></header>
+      <div class="panel__cuerpo">${cuerpo}</div>${pie ? `<footer class="panel__pie">${pie}</footer>` : ''}</section>`);
+    return montar(el, fuera);
+  }
+  C.abrirPanel = (o) => capa('panel', o);
+  C.abrirDialogo = (o) => capa('dialogo', o);
+  C.cerrar = () => {
+    const c = pila.pop();
+    if (!c) return false;
+    c.velo.remove();
+    if (c.el.classList.contains('panel') && !C.reducido()) {
+      c.el.classList.add('cerrando');
+      const quitar = () => c.el.remove();
+      c.el.addEventListener('animationend', quitar, { once: true });
+      setTimeout(quitar, 160);
+    } else c.el.remove();
+    if (c.volver && document.contains(c.volver)) c.volver.focus({ preventScroll: true });
+    return true;
+  };
+  C.cerrarTodo = () => { while (pila.length) C.cerrar(); };
+  C.capaArriba = () => pila[pila.length - 1]?.el;
+
+  C.abrirMenu = (ancla, html) => {
+    if (menu && menu.ancla === ancla) { C.cerrarMenu(); return; }
+    C.cerrarMenu();
+    const marco = document.getElementById('marco');
+    const dentro = marco.contains(ancla);
+    const el = C.h(`<div class="menu" role="menu">${html}</div>`);
+    raizCapa(!dentro).append(el);
+    const base = dentro ? marco.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    const r = ancla.getBoundingClientRect();
+    let left = r.right - base.left - el.offsetWidth;
+    if (left < 8) left = Math.min(Math.max(8, r.left - base.left), base.width - el.offsetWidth - 8);
+    let top = r.bottom - base.top + 6;
+    if (top + el.offsetHeight > base.height - 8) top = Math.max(8, r.top - base.top - el.offsetHeight - 6);
+    el.style.left = left + 'px'; el.style.top = top + 'px';
+    el.querySelectorAll('a, button').forEach((b) => b.setAttribute('role', 'menuitem'));
+    menu = { el, ancla };
+    ancla.setAttribute('aria-expanded', 'true');
+    el.querySelector('a, button')?.focus({ preventScroll: true });
+  };
+  C.cerrarMenu = () => { if (!menu) return; menu.el.remove(); menu.ancla.setAttribute('aria-expanded', 'false'); menu = null; };
+  C.itemMenu = ({ t, ic, ir, accion, datos = '', peligro = false }) => ir
+    ? `<a href="#${ir}">${C.ic(ic)}${C.esc(t)}</a>`
+    : `<button type="button" data-accion="${accion}" ${datos}${peligro ? ' class="enlace-peligro"' : ''}>${C.ic(ic)}${C.esc(t)}</button>`;
+
+  let tTimer;
+  C.toast = (msg, { accion, fn, icono = 'checkCirculo' } = {}) => {
+    document.querySelector('#capas .toast')?.remove();
+    clearTimeout(tTimer);
+    const el = C.h(`<div class="toast" role="status">${C.ic(icono)}<span>${C.esc(msg)}</span>${accion ? `<button type="button">${C.esc(accion)}</button>` : ''}</div>`);
+    if (accion) el.querySelector('button').onclick = () => { el.remove(); fn?.(); };
+    raizCapa(false).append(el);
+    tTimer = setTimeout(() => el.remove(), accion ? 7000 : 4500);
+  };
+
+  // ---------- Acciones del armazón ----------
+  Object.assign(C.A, {
+    cerrar: () => C.cerrar(),
+    prueba: (el) => {
+      const { campo, valor } = el.dataset;
+      if (E[campo] === valor) return;
+      E[campo] = valor;
+      aplicar();
+      if (campo === 'rol') { C.cerrarTodo(); C.ir(INICIO[valor]); return; }
+      C.render();
+    },
+    tema: () => { E.tema = E.tema === 'oscuro' ? 'claro' : 'oscuro'; aplicar(); C.render(); },
+    reiniciar: () => C.abrirDialogo({
+      titulo: '¿Empezar de cero?', fuera: true,
+      cuerpo: '<p>Se borra lo que cambió en la maqueta: postulaciones, avisos publicados, notas y ajustes. Vuelve a los datos de ejemplo.</p>',
+      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="reiniciar-si">Empezar de cero</button>',
+    }),
+    'reiniciar-si': () => {
+      try { localStorage.removeItem(CLAVE); } catch { /* nada que borrar */ }
+      const vista = E.vista, tema = E.tema;
+      E = inicial(); E.bienvenida = false; E.vista = vista; E.tema = tema;
+      C.cerrarTodo(); aplicar(); C.ir('avisos');
+      C.toast('Volvió a los datos de ejemplo.');
+    },
+    salir: () => { E.rol = 'visita'; C.cerrarTodo(); C.ir('avisos'); C.toast('Salió de su cuenta.'); },
+    'no-maqueta': () => C.toast('Esta página no está en la maqueta.', { icono: 'info' }),
+    escribanos: () => C.abrirDialogo({ titulo: 'Escríbanos', cuerpo: C.formContacto('dlg-contacto', 'btn-1') }),
+    pantallas: (el) => {
+      const g = (titulo, items) => `<p class="menu__titulo">${titulo}</p>` + items.map((i) => C.itemMenu(i)).join('');
+      C.abrirMenu(el, g('Quien busca trabajo', [
+        { t: 'Avisos', ic: 'buscar', ir: 'avisos' }, { t: 'Un aviso', ic: 'documento', ir: 'aviso-a1' },
+        { t: 'Postular', ic: 'enviar', accion: 'ir-postular' }, { t: 'Mis postulaciones', ic: 'lista', ir: 'postulaciones' },
+        { t: 'Una postulación', ic: 'chat', ir: 'postulacion-p5' }, { t: 'Mi camino', ic: 'camino', ir: 'camino' },
+        { t: 'Guardados', ic: 'corazon', ir: 'guardados' }, { t: 'Mi perfil', ic: 'usuario', ir: 'perfil' },
+        { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }, { t: 'La página de un negocio', ic: 'tienda', ir: 'negocio-trigo' },
+        { t: 'Entrar', ic: 'salir', ir: 'entrar' },
+      ]) + '<hr>' + g('Quien contrata', [
+        { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
+        { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
+        { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
+        { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
+      ]));
+    },
+    'ir-postular': () => { E.rol = 'persona'; C.ir('aviso-a2'); setTimeout(() => C.A.postular({ dataset: { id: 'a2' } }), 60); },
+    'menu-cuenta': (el) => C.abrirMenu(el, E.rol === 'persona'
+      ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
+      : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
+    mas: (el) => C.abrirMenu(el, [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
+    novedades: () => {
+      const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
+      const fila = (x) => `<a class="fila-p" href="#${x.ir}"><div><b>${C.esc(x.t)}</b><p class="chico medio">${C.esc(x.d)}</p></div>${x.h ? `<span class="chico suave nw">${x.h}</span>` : C.ic('der', 'suave')}</a>`;
+      C.abrirPanel({
+        titulo: 'Novedades',
+        cuerpo: `<section class="bloque"><h3>Por hacer</h3><div class="tarjeta-plana lista">${N.hacer.map(fila).join('')}</div></section>
+          <section class="bloque"><h3>Nuevas</h3><div class="tarjeta-plana lista">${N.nuevas.map(fila).join('')}</div></section>`,
+        pie: E.leidas[E.rol] ? '' : '<button class="btn btn-3" data-accion="leidas">Marcar las nuevas como leídas</button>',
+      });
+    },
+    leidas: () => { E.leidas[E.rol] = true; C.cerrar(); C.render(); C.toast('Marcadas como leídas.'); },
+    notas: () => {
+      const { ruta } = C.leer();
+      const n = C.NOTAS[ruta] || {};
+      const lista = (titulo, icono, items) => items && items.length ? `<section class="bloque"><h3>${C.ic(icono)}${titulo}</h3><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul></section>` : '';
+      C.abrirPanel({
+        titulo: `Notas: ${R[ruta].t}`, fuera: true,
+        cuerpo: `<div class="notas-d">
+          ${lista('Lo que mejora', 'subir', n.mejora)}${lista('Lo nuevo', 'rayo', n.nuevo)}${lista('Por decidir', 'alerta', n.decidir)}
+        </div>`,
+      });
+    },
+    paleta: () => abrirPaleta(),
+    ir: (el) => C.ir(el.dataset.ir),
+    bienvenida: () => { E.bienvenida = false; C.guardar(); C.cerrar(); },
+  });
+
+  // ---------- Buscar (Ctrl K) ----------
+  function itemsPaleta() {
+    const pant = Object.entries(R).filter(([, r]) => r.roles.includes(E.rol) && !r.p).map(([k, r]) => ({ t: r.t, d: 'Pantalla', ic: 'pantallas', ir: k }));
+    if (E.rol === 'negocio') {
+      return [...pant,
+        ...E.postulantes.map((q) => ({ t: q.nombre, d: `Postulante, ${q.distrito}`, ic: 'usuario', fn: () => { E.selQ = q.id; E.pestanaQ = 'todos'; C.ir('postulantes-a1'); } })),
+        ...E.avisos.filter((a) => a.negocio === D.negocioSesion).map((a) => ({ t: a.puesto, d: 'Su aviso', ic: 'maletin', ir: 'postulantes-' + a.id }))];
+    }
+    return [...pant,
+      ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `${C.neg(a.negocio).nombre}, ${C.neg(a.negocio).distrito}`, ic: 'maletin', ir: 'aviso-' + a.id })),
+      ...D.negocios.map((n) => ({ t: n.nombre, d: `Negocio, ${n.distrito}`, ic: 'tienda', ir: 'negocio-' + n.id }))];
+  }
+  function abrirPaleta() {
+    const todos = itemsPaleta();
+    const el = C.h(`<section class="dialogo paleta" role="dialog" aria-modal="true" aria-label="Buscar">
+      <div class="paleta__campo">${C.ic('buscar')}<input type="search" placeholder="${E.rol === 'negocio' ? 'Busque un postulante, un aviso o una pantalla' : 'Busque un puesto, un negocio o una pantalla'}" aria-label="Buscar" autocomplete="off" autofocus><kbd>Esc</kbd></div>
+      <div class="paleta__lista" role="listbox"></div></section>`);
+    montar(el, false);
+    const input = el.querySelector('input'), lista = el.querySelector('.paleta__lista');
+    let vis = [], i = 0;
+    const pintar = () => {
+      const q = C.norm(input.value);
+      vis = todos.filter((x) => !q || C.norm(x.t + ' ' + x.d).includes(q)).slice(0, 8);
+      i = Math.min(i, Math.max(0, vis.length - 1));
+      lista.innerHTML = vis.length ? vis.map((x, k) => `<button type="button" class="paleta__item" role="option" aria-selected="${k === i}" data-k="${k}">${C.ic(x.ic)}<span>${C.esc(x.t)}</span><span class="fin">${C.esc(x.d)}</span></button>`).join('')
+        : `<p class="vacio">No encontramos «${C.esc(input.value)}». Pruebe con otra palabra.</p>`;
+    };
+    const elegir = (x) => { if (!x) return; C.cerrar(); if (x.fn) x.fn(); else C.ir(x.ir); };
+    input.addEventListener('input', () => { i = 0; pintar(); });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); i = Math.min(vis.length - 1, i + 1); pintar(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); i = Math.max(0, i - 1); pintar(); }
+      if (e.key === 'Enter') { e.preventDefault(); elegir(vis[i]); }
+    });
+    lista.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) elegir(vis[+b.dataset.k]); });
+    pintar();
+  }
+
+  // ---------- Eventos: uno por tipo, para toda la maqueta ----------
+  document.addEventListener('click', (e) => {
+    if (menu) {
+      if (menu.ancla.contains(e.target)) { e.preventDefault(); C.cerrarMenu(); return; }
+      const enMenu = menu.el.contains(e.target);
+      if (!enMenu || e.target.closest('a, button')) C.cerrarMenu();
+    }
+    const el = e.target.closest('[data-accion]');
+    if (!el) return;
+    const f = C.A[el.dataset.accion];
+    if (f) { e.preventDefault(); f(el, e); }
+  });
+  document.addEventListener('change', (e) => {
+    const p = e.target.closest('.pildoras');
+    if (p) C.marcas(p.parentElement);
+    const el = e.target.closest('[data-cambio]');
+    if (el && C.CAMBIOS[el.dataset.cambio]) C.CAMBIOS[el.dataset.cambio](el, e);
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-entrada]');
+    if (el && C.ENTRADAS[el.dataset.entrada]) C.ENTRADAS[el.dataset.entrada](el, e);
+  });
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest('form[data-enviar]');
+    e.preventDefault();
+    if (f && C.ENVIOS[f.dataset.enviar]) C.ENVIOS[f.dataset.enviar](f, e);
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.paleta')) abrirPaleta(); return; }
+    if (e.key === 'Escape') {
+      if (menu) { const a = menu.ancla; C.cerrarMenu(); a.focus(); return; }
+      C.cerrar();
+      return;
+    }
+    if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const items = [...menu.el.querySelectorAll('a, button')];
+      const k = items.indexOf(document.activeElement);
+      items[(k + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      return;
+    }
+    if (e.key === 'Tab' && pila.length) {
+      const top = C.capaArriba();
+      const f = [...top.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex="0"]')].filter((x) => x.offsetParent !== null);
+      if (!f.length) return;
+      const [a, z] = [f[0], f[f.length - 1]];
+      if (!top.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+  });
+  window.addEventListener('hashchange', () => { C.cerrarTodo(); C.cerrarMenu(); C.render(); });
+
+  // ---------- Arranque ----------
+  window.addEventListener('DOMContentLoaded', () => {
+    aplicar();
+    if (!location.hash) history.replaceState(null, '', '#' + INICIO[E.rol]);
+    C.render();
+    new ResizeObserver(() => C.marcas(app())).observe(document.getElementById('marco'));
+    if (E.bienvenida) {
+      C.abrirDialogo({
+        titulo: 'Maqueta del rediseño de Talento', fuera: true,
+        cuerpo: `<div class="notas-d"><ul>
+          <li><b>Ver como</b>: una visita, Carlos, que busca trabajo, o Rosa, la dueña de una panadería que contrata.</li>
+          <li>Las dos partes usan la estética del sitio: cabecera cobalto, la franja de siete tonos y las letras de la marca.</li>
+          <li><b>Pantallas</b> lleva a cualquier pestaña. <b>Notas</b> dice qué mejora, qué es nuevo y qué falta decidir.</li>
+          <li>Todo es de ejemplo. Nada se envía, se cobra ni se imprime, y lo que cambie se guarda solo en este navegador.</li>
+        </ul></div>`,
+        pie: '<button class="btn btn-1" data-accion="bienvenida" autofocus>Empezar</button>',
+      });
+    }
+  });
+  // Escríbanos: se valida, se confirma y, en la maqueta, no sale a ningún lado.
+  Object.assign(C.ENVIOS, {
+    contacto: (f) => {
+      const el = f.elements, msg = el.mensaje.value.trim(), correo = el.correo ? el.correo.value.trim() : '';
+      if (el.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { el.correo.setAttribute('aria-invalid', 'true'); el.correo.focus(); C.toast('Escriba su correo para poder responderle.', { icono: 'info' }); return; }
+      if (msg.length < 5) { el.mensaje.setAttribute('aria-invalid', 'true'); el.mensaje.focus(); C.toast('Cuéntenos un poco más: con una frase basta.', { icono: 'info' }); return; }
+      if (f.closest('.dialogo')) C.cerrar(); else { f.reset(); f.querySelector('[data-cuenta]').textContent = `0 de ${D.contacto.maximo}`; }
+      C.toast('Recibimos su mensaje. Le respondemos al correo que dejó.');
+    },
+  });
+  Object.assign(C.ENTRADAS, {
+    'contacto-cuenta': (el) => { el.removeAttribute('aria-invalid'); el.closest('.campo').querySelector('[data-cuenta]').textContent = `${el.value.length} de ${D.contacto.maximo}`; },
+  });
+})();

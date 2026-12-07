@@ -1,0 +1,83 @@
+# Talento: maqueta del rediseño
+
+Una maqueta para tocar, antes de construir, cómo se vería y funcionaría cada
+pestaña de Talento, de los dos lados: quien busca trabajo y quien contrata.
+
+Todo va con la estética del sitio (www.coddvisor.com), decidido por la
+fundadora el 7-dic-2026: Space Grotesk y Space Mono, cabecera cobalto, la
+franja de siete tonos y un solo botón ámbar por pantalla, con su filete. La
+primera versión comparaba esta estética con la del sistema de gestión (Geist,
+menú lateral); esa comparación quedó en la versión 1 de la página publicada.
+
+La cabecera lleva la firma de Talento que eligió la fundadora el 7-dic-2026,
+entre tres propuestas: el logotipo entero, una línea fina y «Talento» con la
+letra del sitio, en el color del texto. Antes, «talento» iba dibujado en ámbar
+al lado del logo; competía con el gato y con el botón principal, y en celular
+el navegador aplastaba el logo para que entrara. En celular van el gato y
+«Talento», a pedido de la fundadora el mismo día.
+
+**Es el diseño a seguir.** La fundadora aprobó esta maqueta el 7-dic-2026: lo
+próximo que cambie en Talento sigue este diseño, que une la estética del sitio
+con lo que se conservó de producción. Una pantalla nueva o un cambio en
+`prototipos/talento/` se mira primero aquí. Si algo se resuelve distinto en
+producción, se cambia también aquí, para que no haya dos diseños de Talento.
+
+**No es el sistema ni se publica.** Vive aparte de `prototipos/talento/`, que es
+lo que se despliega en `talento.coddvisor.com`, para no tocarlo. Los negocios,
+las personas y las cifras son inventados. Lo que se cambia se guarda solo en el
+navegador; «Empezar de cero» lo borra.
+
+## Cómo abrirla
+
+Desde la raíz del repositorio:
+
+```bash
+python3 -m http.server 8080
+```
+
+Y en el navegador: <http://localhost:8080/prototipos/talento-rediseno/>
+
+Arriba está la barra de la maqueta:
+
+- **Ver como**: una visita, Carlos (busca trabajo) o Rosa (contrata).
+- **Computadora o Celular**: el celular se ve en un marco de 390 por 844.
+- **Pantallas**: salta a cualquier pestaña.
+- **Notas**: qué mejora en esa pantalla, qué es nuevo y qué falta decidir.
+
+## Qué hay en cada lado
+
+| Quien busca trabajo | Quien contrata |
+|---|---|
+| Avisos, con la lista y el aviso lado a lado | Inicio, con lo que hay por resolver |
+| Un aviso con su resumen, sus tareas y seis bloques | Mis avisos, en tabla, con su menú por fila |
+| Postular desde un panel, sin salir del aviso | Postulantes: lista y ficha, o columnas por etapa |
+| Mis postulaciones y cada una con su chat | Publicar en una pantalla, con la sede y el aviso a la vista |
+| Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio con sus sedes, Planes y pagos, Equipo |
+| La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
+
+## Lo que viene de producción
+
+Lo que la fundadora pidió conservar de `prototipos/talento/` está aquí con la
+estética del sitio: la luz y la tarjeta flotante de la portada (solo en
+computadora), sus documentos y su CV, «Su local» con la zona del mapa (ahora
+una vez por sede), la tarjeta de Coddvisor ERP y los planes con su
+calculadora. La zona del mapa, la revisión cuando un local con avisos
+abiertos cambia de lugar y el precio de una publicación suelta se copiaron de
+allí. Lo nuevo: varias sedes por negocio, y que una sede nueva pase por
+revisión antes de usarse en un aviso.
+
+## Archivos
+
+| Archivo | Qué tiene |
+|---|---|
+| `index.html` | La página. Carga los colores de `marca/` |
+| `estilo.css` | La estética del sitio, las piezas y los cortes de pantalla |
+| `datos.js` | Los datos inventados de la maqueta |
+| `iconos.js` | Los íconos, de trazo, en 24 por 24 |
+| `nucleo.js` | El estado, las rutas, el armazón, las capas y la barra de la maqueta |
+| `persona.js` | Las pantallas de quien visita y de quien busca trabajo |
+| `negocio.js` | Las pantallas de quien contrata y el cartel |
+
+Las letras vienen de `marca/fuentes/`. Lo único que se carga de afuera es la
+librería `qrcode-generator`, de cdnjs, que dibuja el código del cartel. Sin
+internet, el cartel muestra un recuadro en su lugar.
