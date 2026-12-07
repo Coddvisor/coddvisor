@@ -30,6 +30,8 @@ export interface EntradaDeLaAplicacion {
   readonly cookie: { readonly nombre: string; readonly prefijo: string };
   /** Adónde vuelve un error de la entrada, con su código en ?error=. */
   readonly urlDeError: string;
+  /** El nombre con que la app de códigos del equipo muestra esta aplicación. */
+  readonly nombreParaLaAppDeCodigos: string;
 }
 
 export interface OpcionesDeAutenticacion {

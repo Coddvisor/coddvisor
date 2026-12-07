@@ -1063,6 +1063,14 @@ control entran, con la ola 5, `control.proveedor_cuenta`, `control.sesion`,
 plan de Talento. Antes: toda tabla común vivía en `comunidad`, y la lista de
 control no tenía tablas de Talento.)
 
+Con R2 de Talento (7-dic-2026) entran a la lista de lo común
+`empleo.opcion_publicada`, las opciones de sueldo de cada aviso visible, y a la
+de control `control.segundo_paso`, `control.segundo_paso_dado` y
+`control.lectura_del_equipo` (el código de app del equipo de Coddvisor y lo que
+el equipo leyó de cada negocio) y `control.aviso_publicado_de`, que dice de qué
+negocio es cada aviso público sin ponerlo en su fila. Su porqué está en
+`../modulos/empleo.md`. Pendiente de la aprobación de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los

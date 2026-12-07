@@ -22,6 +22,7 @@ export const TALENTO: EntradaDeLaAplicacion = {
   origenesDeConfianza: [ORIGEN],
   cookie: { nombre: NOMBRE_DE_LA_COOKIE, prefijo: "coddvisor-talento" },
   urlDeError: `${ORIGEN}/entrar`,
+  nombreParaLaAppDeCodigos: "Aplicación de prueba",
 };
 export const LLAVE_DEL_PORTERO = `llave-de-prueba-${crypto.randomUUID()}`;
 

@@ -1,0 +1,27 @@
+{
+  "name": "@coddvisor/empleo",
+  "private": true,
+  "description": "El módulo empleo: los avisos de Coddvisor Talento, sus postulaciones y la cola del equipo de Coddvisor. Lo explica arquitectura/modulos/empleo.md.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts",
+    "./contratos": "./contratos/publico.ts",
+    "./servidor": "./servidor/publico.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@coddvisor/base": "workspace:*",
+    "@electric-sql/pglite": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

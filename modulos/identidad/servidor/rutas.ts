@@ -1,18 +1,48 @@
 // Las rutas de identidad: quién soy, abrir mi negocio, elegir el negocio activo
 // y ver lo que el negocio activo sabe de sí. Cada una, en una transacción que
 // abre el portero; lo ajeno responde 404, nunca 403.
-import { createRoute, OpenAPIHono, type z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { CuentaActual } from "../contratos/cuenta.ts";
 import { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "../contratos/negocio.ts";
 import { Problema } from "../contratos/problema.ts";
 import type { Autenticacion } from "./autenticacion.ts";
-import type { BaseDeLaApp, Portero } from "./portero.ts";
+import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
+import {
+  cifrar,
+  descifrar,
+  direccionOtpauth,
+  pasoDelCodigo,
+  secretoNuevo,
+} from "./segundo-paso.ts";
 
 export interface DependenciasDeIdentidad {
   readonly auth: Autenticacion;
   readonly base: BaseDeLaApp;
   readonly portero: Portero;
+  /** El segundo paso del equipo de Coddvisor: la llave que cifra los secretos y el nombre que ve la app de códigos. */
+  readonly segundoPaso: {
+    readonly llave: string;
+    readonly emisor: string;
+    /** El reloj, para las pruebas. */
+    readonly ahora?: () => number;
+  };
+}
+
+/** La sesión de Better Auth del pedido: la cuenta, el id de la sesión y el negocio activo. */
+export function lectorDeSesion(auth: Autenticacion) {
+  return async (headers: Headers) => {
+    const s = await auth.api.getSession({ headers });
+    if (!s) return null;
+    const negocioActivo = (s.session as { negocioActivo?: string | null }).negocioActivo ?? null;
+    return {
+      cuenta: s.user.id,
+      usuario: s.user,
+      sesion: s.session.id,
+      token: s.session.token,
+      negocioActivo,
+    };
+  };
 }
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
@@ -72,6 +102,48 @@ const rutaMiNegocio = createRoute({
   },
 });
 
+const SegundoPaso = z
+  .object({
+    /** sin_anotar: no tiene app; pendiente: la anotó y falta el primer código; activo: ya la usa. */
+    situacion: z.enum(["sin_anotar", "pendiente", "activo"]),
+  })
+  .openapi("SegundoPaso");
+const AppAnotada = z.object({ direccion: z.string() }).openapi("AppDeCodigosAnotada");
+const DarCodigo = z.object({ codigo: z.string().regex(/^\d{6}$/) }).openapi("CodigoDelSegundoPaso");
+
+const rutaSegundoPaso = createRoute({
+  method: "get",
+  path: "/api/equipo/segundo-paso",
+  responses: {
+    200: json(SegundoPaso, "La app de códigos de la persona del equipo"),
+    401: problema("Sin sesión"),
+    403: problema("No es del equipo de Coddvisor"),
+  },
+});
+const rutaAnotarApp = createRoute({
+  method: "post",
+  path: "/api/equipo/segundo-paso/app",
+  responses: {
+    201: json(AppAnotada, "La dirección para la app de códigos; se confirma con el primer código"),
+    401: problema("Sin sesión"),
+    403: problema("No es del equipo de Coddvisor"),
+    409: problema("Ya tiene su app de códigos"),
+    429: problema("La app de códigos está bloqueada un rato por códigos equivocados"),
+  },
+});
+const rutaDarCodigo = createRoute({
+  method: "post",
+  path: "/api/equipo/segundo-paso",
+  request: { body: { content: { "application/json": { schema: DarCodigo } }, required: true } },
+  responses: {
+    204: { description: "El segundo paso quedó dado en esta sesión" },
+    400: problema("El código no corresponde o ya se usó"),
+    429: problema("Demasiados códigos equivocados: la app de códigos está bloqueada un rato"),
+    401: problema("Sin sesión"),
+    403: problema("No es del equipo de Coddvisor"),
+  },
+});
+
 export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   const app = new OpenAPIHono({
     defaultHook: (resultado) => {
@@ -80,12 +152,11 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     },
   });
 
+  const leer = lectorDeSesion(d.auth);
   /** La sesión de Better Auth del pedido, o null. */
   const sesion = async (headers: Headers) => {
-    const s = await d.auth.api.getSession({ headers });
-    if (!s) return null;
-    const negocioActivo = (s.session as { negocioActivo?: string | null }).negocioActivo ?? null;
-    return { cuenta: s.user, token: s.session.token, negocioActivo };
+    const s = await leer(headers);
+    return s ? { ...s, cuenta: s.usuario } : null;
   };
   const anotarNegocioActivo = async (token: string, negocioActivo: string) => {
     const contexto = await d.auth.$context;
@@ -198,6 +269,109 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     if (!negocio)
       return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
     return c.json(negocio, 200);
+  });
+
+  // -------------------------------------------------------------------------
+  // El segundo paso del equipo de Coddvisor.
+  // -------------------------------------------------------------------------
+  const ahora = d.segundoPaso.ahora ?? Date.now;
+  const NO_ES_DEL_EQUIPO = "identidad.errores.no_es_del_equipo";
+  type DelEquipo<T> = { ok: T } | { estado: 400 | 401 | 403 | 409 | 429 };
+  const comoPersona = async <T>(
+    headers: Headers,
+    fn: (
+      tx: Transaccion,
+      s: NonNullable<Awaited<ReturnType<typeof leer>>>,
+    ) => Promise<DelEquipo<T>>,
+  ): Promise<DelEquipo<T>> => {
+    const s = await leer(headers);
+    if (!s) return { estado: 401 };
+    return d.base
+      .enTransaccion(async (tx): Promise<DelEquipo<T>> => {
+        if (!(await d.portero.abrirPersona(tx, s.cuenta))) return { estado: 401 };
+        return fn(tx, s);
+      })
+      .catch((e: unknown): DelEquipo<T> => {
+        const codigo = (e as { code?: unknown }).code;
+        if (codigo === "CV052") return { estado: 403 };
+        if (codigo === "CV053") return { estado: 409 };
+        if (codigo === "CV056") return { estado: 429 };
+        throw e;
+      });
+  };
+  const fallo = (estado: 400 | 401 | 403 | 409 | 429) => {
+    const clave =
+      estado === 429
+        ? "identidad.errores.demasiados_codigos"
+        : estado === 401
+          ? "identidad.errores.sin_sesion"
+          : estado === 403
+            ? NO_ES_DEL_EQUIPO
+            : estado === 409
+              ? "identidad.errores.app_ya_anotada"
+              : "identidad.errores.codigo_no_vale";
+    return respuestaDeProblema(estado, clave);
+  };
+  type FilaSegundoPaso = {
+    situacion: "sin_anotar" | "pendiente" | "activo";
+    secreto_cifrado: string | null;
+    ultimo_paso: string | null;
+    bloqueada: boolean;
+  };
+  const leerApp = async (tx: Transaccion) => {
+    const [f] = await tx.consultar<FilaSegundoPaso>(
+      "select situacion, secreto_cifrado, ultimo_paso::text, bloqueada from identidad.segundo_paso_de_la_cuenta()",
+    );
+    return (
+      f ?? {
+        situacion: "sin_anotar" as const,
+        secreto_cifrado: null,
+        ultimo_paso: null,
+        bloqueada: false,
+      }
+    );
+  };
+
+  app.openapi(rutaSegundoPaso, async (c) => {
+    const r = await comoPersona(c.req.raw.headers, async (tx) => ({
+      ok: (await leerApp(tx)).situacion,
+    }));
+    if ("estado" in r) return fallo(r.estado) as never;
+    return c.json({ situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaAnotarApp, async (c) => {
+    const r = await comoPersona(c.req.raw.headers, async (tx, s) => {
+      const secreto = secretoNuevo();
+      await tx.consultar("select identidad.anotar_segundo_paso($1)", [
+        cifrar(secreto, d.segundoPaso.llave, s.cuenta),
+      ]);
+      return { ok: direccionOtpauth(secreto, d.segundoPaso.emisor, s.usuario.email) };
+    });
+    if ("estado" in r) return fallo(r.estado) as never;
+    return c.json({ direccion: r.ok }, 201);
+  });
+
+  app.openapi(rutaDarCodigo, async (c) => {
+    const { codigo } = c.req.valid("json");
+    const r = await comoPersona(c.req.raw.headers, async (tx, s) => {
+      const app_ = await leerApp(tx);
+      if (app_.situacion === "sin_anotar" || app_.secreto_cifrado === null) return { estado: 400 };
+      if (app_.bloqueada) return { estado: 429 };
+      const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
+      const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
+      if (paso === null) {
+        // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un rato.
+        const [b] = await tx.consultar<{ bloqueada: boolean }>(
+          "select identidad.codigo_equivocado() as bloqueada",
+        );
+        return { estado: b?.bloqueada ? 429 : 400 };
+      }
+      await tx.consultar("select identidad.dar_segundo_paso($1, $2)", [s.sesion, paso]);
+      return { ok: true };
+    });
+    if ("estado" in r) return fallo(r.estado === 409 ? 400 : r.estado) as never;
+    return c.body(null, 204);
   });
 
   return app;
