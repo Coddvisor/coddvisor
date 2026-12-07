@@ -1,0 +1,78 @@
+// La base de las pruebas sale de una copia ya migrada (baseMigrada), no de
+// correr las migraciones en cada archivo. Esta prueba exige que esa copia sea
+// la misma base que deja migrar desde cero: mismos objetos, mismos permisos,
+// mismas filas de fábrica y el mismo registro de migraciones.
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { baseMigrada, crearMigrador, MIGRADOR } from "./apoyo.ts";
+
+const FOTO = `
+  select 'objeto' as clase, n.nspname || '.' || c.relname || ':' || c.relkind::text as que,
+         coalesce(array_to_string(c.relacl, ','), '') as detalle
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast')
+  union all
+  select 'funcion', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')',
+         md5(pg_get_functiondef(p.oid)) || coalesce(array_to_string(p.proacl, ','), '')
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname not in ('pg_catalog', 'information_schema') and p.prokind in ('f', 'p')
+  union all
+  select 'rol', r.rolname, r.rolsuper::text || r.rolbypassrls::text || r.rolcanlogin::text
+    from pg_roles r
+  union all
+  select 'politica', schemaname || '.' || tablename || '.' || policyname, coalesce(qual, '') || coalesce(with_check, '')
+    from pg_policies
+  order by 1, 2, 3`;
+
+async function foto(db: PGlite) {
+  return (await db.query<{ clase: string; que: string; detalle: string }>(FOTO)).rows;
+}
+
+describe("HAB-05: la base de las pruebas sale de una copia ya migrada", () => {
+  let deCero: PGlite;
+  let copia: PGlite;
+  beforeAll(async () => {
+    deCero = await PGlite.create();
+    await crearMigrador(deCero);
+    await aplicarMigraciones((sql) => deCero.exec(sql), await listarMigraciones(), MIGRADOR);
+    copia = await baseMigrada();
+  });
+  afterAll(async () => {
+    await deCero?.close();
+    await copia?.close();
+  });
+
+  it("la copia tiene los mismos objetos, funciones, roles y políticas que migrar de cero", async () => {
+    const [a, b] = [await foto(deCero), await foto(copia)];
+    assert.isAbove(a.length, 0);
+    assert.deepStrictEqual(b, a);
+  });
+
+  it("la copia tiene el mismo registro de migraciones que migrar de cero", async () => {
+    const registro = async (db: PGlite) =>
+      (
+        await db.query<{ tabla: string }>(
+          "select n.nspname || '.' || c.relname as tabla from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and n.nspname not in ('pg_catalog', 'information_schema') order by 1",
+        )
+      ).rows;
+    const tablas = await registro(deCero);
+    assert.deepStrictEqual(await registro(copia), tablas);
+    for (const { tabla } of tablas) {
+      const cuenta = async (db: PGlite) =>
+        (await db.query<{ n: number }>(`select count(*)::int as n from ${tabla}`)).rows[0]?.n;
+      assert.strictEqual(await cuenta(copia), await cuenta(deCero), tabla);
+    }
+  });
+
+  it("cada llamada da una base aparte: lo que cambia una no lo ve la otra", async () => {
+    const otra = await baseMigrada();
+    try {
+      await otra.exec("create table nucleo.solo_en_esta (id int)");
+      const r = await copia.query("select to_regclass('nucleo.solo_en_esta') as t");
+      assert.isNull((r.rows[0] as { t: string | null }).t);
+    } finally {
+      await otra.close();
+    }
+  });
+});
