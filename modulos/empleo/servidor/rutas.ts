@@ -510,8 +510,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         pais_codigo: string;
         establecimiento_id: string;
         hecha: boolean;
+        ahora: string;
       }>(
+        // La hora de la consulta la da el reloj de la base, el mismo que compara
+        // anotar_verificacion: un reloj del servidor adelantado no desordena consultas.
         `select e.identificador_tributario, e.pais_codigo, a.establecimiento_id,
+                to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as ahora,
                 exists (select 1 from empleo.operacion o
                          where o.tenant_id = a.tenant_id and o.op_id = $2) as hecha
            from empleo.aviso a
@@ -528,15 +532,14 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in empresa) return respuesta(empresa.fallo) as never;
     if (empresa.ok === null) return respuesta(NO_ENCONTRADO) as never;
-    const { identificador_tributario: ruc, pais_codigo: pais, hecha } = empresa.ok;
+    const { identificador_tributario: ruc, pais_codigo: pais, hecha, ahora } = empresa.ok;
     if (!hecha) {
       // 2. La consulta del país, fuera de la transacción: no traba la base mientras espera.
       // Si falla o no responde, no se publica.
       const consulta = d.consultas[pais];
       if (!consulta)
         return respuesta({ status: 503, clave: "talento.errores.publicar_no_disponible" }) as never;
-      // La hora de la consulta, no la de su llegada: manda la más reciente.
-      const consultadoEn = new Date();
+      // La hora de la consulta (leída antes de consultar), no la de su llegada: manda la más reciente.
       const resultado = await consulta.consultar(ruc).catch(() => null);
       if (!resultado)
         return respuesta({ status: 503, clave: "talento.errores.consulta_ruc_caida" }) as never;
@@ -547,7 +550,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           resultado.situacion,
           resultado.personaNatural,
           "consulta",
-          consultadoEn.toISOString(),
+          ahora,
         ]),
       );
       if ("fallo" in anotada) return respuesta(anotada.fallo) as never;
