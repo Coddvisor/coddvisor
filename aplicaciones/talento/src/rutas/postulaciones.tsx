@@ -305,7 +305,10 @@ export const postulacion = createRoute({
   > => {
     // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
     const [r, cat] = await Promise.all([
-      pedir<PostulacionLeida>(`/api/talento/negocio/postulaciones/${params.id}`),
+      pedir<PostulacionLeida>(`/api/talento/negocio/postulaciones/${params.id}/leer`, {
+        metodo: "POST",
+        cuerpo: { opId: crypto.randomUUID() },
+      }),
       catalogos(),
     ]);
     if (!r.ok) {

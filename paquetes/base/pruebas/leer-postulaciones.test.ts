@@ -146,7 +146,12 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
     const codigo = await enNegocio(
       db,
       g,
-      () => codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [[ids[1]]]),
+      () =>
+        codigoDeError(
+          db,
+          "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])",
+          [[ids[1]]],
+        ),
       encargado,
     );
     assert.strictEqual(codigo, "CV068");
@@ -160,7 +165,9 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
     const { g, ids } = await conPostulaciones(2);
     await unaLecturaAlDia(g);
     const codigo = await enNegocio(db, g, () =>
-      codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [ids]),
+      codigoDeError(db, "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [
+        ids,
+      ]),
     );
     assert.strictEqual(codigo, "CV068");
     assert.deepStrictEqual(await vistas(g), { total: 0, gastan: 0 });
@@ -170,7 +177,9 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
     const a = await conPostulaciones(0);
     const b = await conPostulaciones(1);
     const codigo = await enNegocio(db, a.g, () =>
-      codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [b.ids]),
+      codigoDeError(db, "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [
+        b.ids,
+      ]),
     );
     assert.strictEqual(codigo, "CV064");
     const lista = await enNegocio(db, a.g, () =>
@@ -201,7 +210,12 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
     const codigo = await enNegocio(
       db,
       g,
-      () => codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [ids]),
+      () =>
+        codigoDeError(
+          db,
+          "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])",
+          [ids],
+        ),
       vendedor,
     );
     assert.strictEqual(codigo, "CV044");
@@ -219,7 +233,11 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
       lista: (
         await db.query("select * from empleo.postulaciones_del_aviso($1, null, null)", [aviso])
       ).rows.length,
-      leer: await codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [[id]]),
+      leer: await codigoDeError(
+        db,
+        "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])",
+        [[id]],
+      ),
     }));
     assert.deepStrictEqual(r, { lista: 0, leer: "CV064" });
   });
@@ -228,7 +246,9 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
     const { g } = await conPostulaciones(0);
     const ids = Array.from({ length: 21 }, () => crypto.randomUUID());
     const codigo = await enNegocio(db, g, () =>
-      codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [ids]),
+      codigoDeError(db, "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [
+        ids,
+      ]),
     );
     assert.strictEqual(codigo, "22023");
   });

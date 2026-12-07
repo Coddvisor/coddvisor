@@ -31,7 +31,10 @@ beforeEach(async () => {
 });
 
 const olvidarme = (p: { n: { pedir: (r: string, i?: RequestInit) => Promise<Response> } }) =>
-  p.n.pedir("/api/talento/olvidarme", { method: "POST" });
+  p.n.pedir("/api/talento/olvidarme", {
+    method: "POST",
+    body: JSON.stringify({ opId: crypto.randomUUID() }),
+  });
 
 describe("RF-TAL-16: olvidarme", () => {
   it("RF-TAL-16: la sesión queda cerrada y los datos vacíos", async () => {

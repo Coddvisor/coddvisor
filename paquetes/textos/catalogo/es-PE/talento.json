@@ -108,6 +108,8 @@
   "talento.errores.postulacion_cambio": "Otra persona de su equipo ya respondió esta postulación. Vuelva a abrirla para ver lo último.",
   "talento.errores.paso_no_permitido": "Esa respuesta ya no se puede dar a esta postulación.",
   "talento.errores.motivo_invalido": "Elija un motivo de la lista que corresponda a su aviso.",
+  "talento.errores.pedido_repetido": "Ese pedido ya se hizo con otros datos. Recargue la página e inténtelo otra vez.",
+  "talento.errores.leer_no_disponible": "Por ahora no se pueden abrir postulaciones desde su negocio. Vuelva a intentarlo más tarde.",
   "talento.errores.equipo_no_se_olvida": "Usted es parte del equipo de Coddvisor. Pida que cierren su rol antes de olvidar su cuenta.",
   "talento.motivos.experiencia": "Buscamos a alguien con experiencia en el puesto.",
   "talento.motivos.otra_persona": "Elegimos a otra persona para el puesto.",

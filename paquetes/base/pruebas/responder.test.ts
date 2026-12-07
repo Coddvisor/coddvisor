@@ -54,7 +54,7 @@ const intentar = (c: Caso, toque: string, motivo: string | null, version?: numbe
       version ??
       (
         await db.query<{ v: number }>(
-          "select version as v from empleo.leer_postulaciones($1::uuid[])",
+          "select version as v from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])",
           [[c.id]],
         )
       ).rows[0]?.v;
@@ -148,7 +148,11 @@ describe("RF-TAL-12: los tres toques", () => {
     const otroNegocio = await negocioNuevo(db);
     assert.strictEqual(
       await enNegocio(db, otroNegocio, () =>
-        codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [[c.id]]),
+        codigoDeError(
+          db,
+          "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])",
+          [[c.id]],
+        ),
       ),
       "CV064",
     );

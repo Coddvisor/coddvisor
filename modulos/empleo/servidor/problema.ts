@@ -66,7 +66,8 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       // El detalle dice cuándo se libera el primer lugar del cupo.
       return con({ status: 409, clave: "talento.errores.cupo_lleno" });
     case "CV062":
-      return { status: 409, clave: "talento.errores.postular_cambio" };
+      // El detalle dice lo vigente: [versión del aviso, versión del consentimiento].
+      return con({ status: 409, clave: "talento.errores.postular_cambio" });
     case "CV063":
       return { status: 422, clave: "talento.errores.perfil_incompleto" };
     case "CV064":

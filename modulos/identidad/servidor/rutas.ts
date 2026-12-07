@@ -209,8 +209,10 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       .catch((e: unknown): Resultado => {
         // CV037: el op_id es de un negocio donde la cuenta ya no es integrante
         // activa: 404, como lo ajeno. CV038: la zona horaria no existe: 400.
+        // CV073: la cuenta se olvidó mientras se abría el negocio: 404, como
+        // una cuenta que el portero ya no abre.
         const codigo = (e as { code?: unknown }).code;
-        if (codigo === "CV037") return { estado: 404 };
+        if (codigo === "CV037" || codigo === "CV073") return { estado: 404 };
         if (codigo === "CV038") return { estado: 400 };
         throw e;
       });

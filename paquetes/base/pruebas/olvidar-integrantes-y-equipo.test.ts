@@ -33,7 +33,7 @@ afterAll(async () => {
 });
 
 const olvidar = (cuenta: string) =>
-  enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona()"));
+  enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
 const cuentaDe = async (id: string) =>
   (
     await db.query<{ nombre: string; correo: string; estado: string }>(
@@ -105,7 +105,7 @@ describe("RF-TAL-16: olvidar a quien es o fue integrante, o es del equipo", () =
       )
     ).rows[0]?.n;
     const codigo = await enPersona(db, e.cuenta, () =>
-      codigoDeError(db, "select empleo.olvidar_persona()"),
+      codigoDeError(db, "select empleo.olvidar_persona(gen_random_uuid())"),
     );
     assert.strictEqual(codigo, "CV072");
     assert.deepStrictEqual(await cuentaDe(e.cuenta), antes, "se tocó la cuenta del equipo");

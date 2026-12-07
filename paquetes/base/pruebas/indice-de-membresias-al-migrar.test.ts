@@ -50,7 +50,9 @@ describe("RF-TAL-16: el índice de membresías al migrar", () => {
   });
 
   it("RF-TAL-16: el dueño de un negocio de antes de R3 pide olvidarse y su cuenta sigue", async () => {
-    await enPersona(db, g.cuenta, () => db.query("select empleo.olvidar_persona()"));
+    await enPersona(db, g.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
     const r = await db.query<{ nombre: string; correo: string }>(
       "select nombre, correo from control.cuenta where id = $1",
       [g.cuenta],

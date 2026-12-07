@@ -255,9 +255,12 @@ export async function postulada(e: Escenario, p: Persona, aviso: string): Promis
   return ((await r.json()) as { id: string }).id;
 }
 
-/** El negocio lee una postulación: gasta una lectura del día. */
-export const leer = (g: Persona, id: string) =>
-  g.n.pedir(`/api/talento/negocio/postulaciones/${id}`);
+/** El negocio lee una postulación (un POST con su op_id): gasta una lectura del día. */
+export const leer = (g: Persona, id: string, opId: string = crypto.randomUUID()) =>
+  g.n.pedir(`/api/talento/negocio/postulaciones/${id}/leer`, {
+    method: "POST",
+    body: JSON.stringify({ opId }),
+  });
 
 /** El negocio responde con un toque, sobre la versión que leyó. */
 export const responder = (

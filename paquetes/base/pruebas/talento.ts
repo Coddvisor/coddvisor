@@ -234,7 +234,7 @@ export async function guardarPerfil(
   version: number | null = null,
 ): Promise<string> {
   const r = await db.query<{ id: string }>(
-    "select empleo.guardar_perfil($1, $2::jsonb, $3) as id",
+    "select empleo.guardar_perfil($1, $2::jsonb, $3) ->> 'id' as id",
     [crypto.randomUUID(), JSON.stringify(perfil), version],
   );
   return r.rows[0]?.id as string;
@@ -274,7 +274,7 @@ export async function leer(db: PGlite, ids: string[]) {
       situacion: string;
       version: number;
       motivo_codigo: string | null;
-    }>("select * from empleo.leer_postulaciones($1::uuid[])", [ids])
+    }>("select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [ids])
   ).rows;
 }
 
@@ -289,9 +289,10 @@ export async function responder(
   const v =
     version ??
     (
-      await db.query<{ version: number }>("select * from empleo.leer_postulaciones($1::uuid[])", [
-        [id],
-      ])
+      await db.query<{ version: number }>(
+        "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])",
+        [[id]],
+      )
     ).rows[0]?.version;
   return (
     await db.query<{ s: string }>("select empleo.responder($1, $2, $3, $4, $5) as s", [

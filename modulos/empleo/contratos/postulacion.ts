@@ -7,13 +7,17 @@ import { z } from "@hono/zod-openapi";
 const Codigo = z.string().regex(/^[a-z_]+$/);
 const Fecha = z.string();
 
-/** Los límites del perfil, con nombre: los usan el contrato y la pantalla. */
+/**
+ * Los límites del perfil, con nombre: los usan el contrato y la pantalla, y son
+ * los mismos de los checks de empleo.perfil_postulante (una prueba del servidor
+ * revisa que la base acepte lo mismo que el contrato).
+ */
 export const LIMITES_DEL_PERFIL = {
   nombre: 120,
   distrito: 120,
   presentacion: 500,
-  experiencia: 1000,
-  oficios: 20,
+  experiencia: 500,
+  oficios: 10,
 } as const;
 
 /** El perfil como lo escribe la persona. Puede guardarse a medias; postular lo pide completo. */
@@ -32,7 +36,11 @@ export const PerfilParaGuardar = z
       .regex(/^\+?\d{6,15}$/)
       .nullable(),
     presentacion: z.string().trim().max(LIMITES_DEL_PERFIL.presentacion).nullable(),
-    oficios: z.array(Codigo).max(LIMITES_DEL_PERFIL.oficios),
+    /** Del catálogo, sin repetir. */
+    oficios: z
+      .array(Codigo)
+      .max(LIMITES_DEL_PERFIL.oficios)
+      .refine((o) => new Set(o).size === o.length),
     experiencia: z.string().trim().max(LIMITES_DEL_PERFIL.experiencia).nullable(),
   })
   .openapi("PerfilParaGuardar");
@@ -149,6 +157,8 @@ export type EventoDePostulacion = z.infer<typeof EventoDePostulacion>;
 /** Una postulación de la persona, con su copia y su línea de tiempo. */
 export const MiPostulacion = MiPostulacionEnLista.extend({
   copia: Copia.nullable(),
+  /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
+  sePuedeRetirar: z.boolean(),
   eventos: z.array(EventoDePostulacion),
 }).openapi("MiPostulacion");
 export type MiPostulacion = z.infer<typeof MiPostulacion>;
@@ -189,6 +199,18 @@ export const PostulacionesDelAviso = z
   .openapi("PostulacionesDelAviso");
 export type PostulacionesDelAviso = z.infer<typeof PostulacionesDelAviso>;
 
+/** Un toque que el negocio puede dar desde la situación de hoy, del catálogo de pasos. */
+export const PasoDelNegocio = z
+  .object({ toque: Codigo, requiereMotivo: z.boolean() })
+  .openapi("PasoDelNegocio");
+export type PasoDelNegocio = z.infer<typeof PasoDelNegocio>;
+
+/** Un motivo de Esta vez no que respalda la versión del aviso que aceptó la persona, con la clave de su texto. */
+export const MotivoDeRespuesta = z
+  .object({ codigo: Codigo, clave: z.string() })
+  .openapi("MotivoDeRespuesta");
+export type MotivoDeRespuesta = z.infer<typeof MotivoDeRespuesta>;
+
 /** Una postulación abierta por el negocio: gasta una lectura del día. */
 export const PostulacionLeida = z
   .object({
@@ -203,6 +225,10 @@ export const PostulacionLeida = z
     respondidaEn: Fecha.nullable(),
     /** La versión que se leyó: se devuelve al responder. */
     version: z.number().int(),
+    /** Los toques que puede dar hoy, y si piden motivo. */
+    pasos: z.array(PasoDelNegocio),
+    /** Los motivos que respalda la versión del aviso que aceptó la persona. */
+    motivos: z.array(MotivoDeRespuesta),
   })
   .openapi("PostulacionLeida");
 export type PostulacionLeida = z.infer<typeof PostulacionLeida>;

@@ -46,7 +46,10 @@ function Cuenta() {
   async function olvidarme() {
     setOlvidando(true);
     setErrorAlOlvidar(null);
-    const r = await pedir<Olvidada>("/api/talento/olvidarme", { metodo: "POST" });
+    const r = await pedir<Olvidada>("/api/talento/olvidarme", {
+      metodo: "POST",
+      cuerpo: { opId: crypto.randomUUID() },
+    });
     setOlvidando(false);
     // CV072: es del equipo de Coddvisor; se dice dentro de la pregunta, que sigue abierta.
     if (!r.ok) return setErrorAlOlvidar(texto(r.clave));

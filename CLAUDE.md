@@ -117,7 +117,11 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
    comentarios en cada columna, dominios del núcleo para los números y su
    columna `estado`, que le pone `nucleo.preparar_tabla` (BD-18). Si se edita,
    lleva además quién y cuándo creó y modificó cada fila, y eso lo llena la
-   base, no el programa (BD-09).
+   base, no el programa (BD-09). Excepción: las tablas de clase `persona`
+   (lo de quien busca trabajo, que no es de ningún negocio) llevan `cuenta_id`
+   en vez de `tenant_id`, clave `(id)` y sellos sin `creado_por` ni
+   `actualizado_por`, para que olvidar a la persona no deje su cuenta en otra
+   columna (02, BD-09 y la clase `persona`). (Cambio del 7-dic-2026.)
 4. **Nada se borra.** Cada fila dice su `estado`: `activo` se muestra y cuenta
    en los reportes; `inactivo` se desactivó, se sigue mostrando y no cuenta en
    los reportes; `eliminado` ya no se muestra. Eliminar es cambiar el estado,

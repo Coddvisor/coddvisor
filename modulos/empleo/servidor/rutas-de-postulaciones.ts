@@ -12,7 +12,9 @@ import {
   MiPerfil,
   MiPostulacion,
   MisPostulaciones,
+  type MotivoDeRespuesta,
   Olvidada,
+  type PasoDelNegocio,
   type Perfil,
   PerfilGuardado,
   PerfilParaGuardar,
@@ -37,13 +39,34 @@ const Pagina = {
   limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).optional(),
 };
 
-/** Lo que dice la base de un aviso o de publicar, dicho de una postulación o de revisar. */
+/**
+ * Lo que dice la base de un aviso o de publicar, dicho de una postulación, de
+ * postular, de leer o de revisar. El op_id repetido con otros datos (CV051)
+ * tiene su texto para la persona y para el negocio, sin hablar de un aviso.
+ */
+const REPETIDA = {
+  "talento.errores.operacion_repetida": "talento.errores.pedido_repetido",
+} as const;
 const DE_LA_POSTULACION = {
+  ...REPETIDA,
   "talento.errores.no_encontrado": "talento.errores.postulacion_no_encontrada",
 } as const;
-const DEL_PERFIL = { "talento.errores.aviso_cambio": "talento.errores.perfil_cambio" } as const;
+const DEL_PERFIL = {
+  ...REPETIDA,
+  "talento.errores.aviso_cambio": "talento.errores.perfil_cambio",
+} as const;
+const DE_POSTULAR = {
+  ...REPETIDA,
+  "talento.errores.publicar_no_disponible": "talento.errores.postular_no_disponible",
+} as const;
 const DE_REVISAR = {
+  ...REPETIDA,
   "talento.errores.sin_permiso": "talento.errores.sin_permiso_revisar",
+} as const;
+const DE_LEER = {
+  ...DE_REVISAR,
+  ...DE_LA_POSTULACION,
+  "talento.errores.publicar_no_disponible": "talento.errores.leer_no_disponible",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -77,7 +100,9 @@ const rutaPostular = createRoute({
     400: problema("Datos inválidos"),
     403: problema("Sin sesión"),
     404: problema("El aviso no existe o ya no se muestra"),
-    409: problema("Ya postuló, el cupo está lleno, o el aviso o el consentimiento cambiaron"),
+    409: problema(
+      "Ya postuló, el cupo está lleno, el op_id se usó con otros datos, o el aviso o el consentimiento cambiaron (detalle: las versiones vigentes)",
+    ),
     422: problema("Perfil incompleto, no cumple la edad o es integrante del negocio"),
     503: problema("Postular no está disponible en ese país"),
   },
@@ -113,12 +138,13 @@ const rutaRetirar = createRoute({
     200: json(PostulacionRetirada, "La postulación retirada"),
     403: problema("Sin sesión"),
     404: problema("No es de la persona"),
-    409: problema("Ya no se puede retirar"),
+    409: problema("Ya no se puede retirar, o el op_id se usó con otra postulación"),
   },
 });
 const rutaOlvidarme = createRoute({
   method: "post",
   path: "/api/talento/olvidarme",
+  request: cuerpo(Operacion),
   responses: {
     200: json(Olvidada, "Los datos de Talento quedaron vacíos; dice si la sesión quedó cerrada"),
     403: problema("Sin sesión"),
@@ -136,15 +162,24 @@ const rutaDelAviso = createRoute({
     404: problema("Sin negocio activo, o el aviso no es del negocio"),
   },
 });
+// Leer gasta una lectura del día: es un POST con su op_id, nunca un GET que
+// pueda repetir una precarga o un enlace de otro sitio. El servidor revisa el
+// origen, como en toda escritura.
 const rutaLeer = createRoute({
-  method: "get",
-  path: "/api/talento/negocio/postulaciones/{id}",
-  request: { params: ConId },
+  method: "post",
+  path: "/api/talento/negocio/postulaciones/{id}/leer",
+  request: { params: ConId, ...cuerpo(Operacion) },
   responses: {
-    200: json(PostulacionLeida, "La postulación abierta: gasta una lectura del día"),
+    200: json(
+      PostulacionLeida,
+      "La postulación abierta, con los toques y los motivos que puede dar: gasta una lectura del día (el mismo op_id no gasta otra)",
+    ),
+    400: problema("Datos inválidos"),
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio, o ya no está a la vista"),
+    409: problema("El op_id se usó con otra postulación"),
     422: problema("Se acabaron las lecturas del día"),
+    503: problema("Abrir postulaciones no está disponible para el negocio"),
   },
 });
 const rutaResponder = createRoute({
@@ -156,7 +191,9 @@ const rutaResponder = createRoute({
     400: problema("Datos inválidos"),
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio"),
-    409: problema("Otra persona ya respondió, el paso no se puede o no la leyó"),
+    409: problema(
+      "Otra persona ya respondió, el paso no se puede, no la leyó, o el op_id se usó con otros datos",
+    ),
     422: problema("Falta el motivo, o el aviso no lo respalda"),
   },
 });
@@ -190,6 +227,7 @@ interface JsonDeMiPostulacion {
   venceEn: string;
   respondidaEn: string | null;
   ocupaCupo: boolean;
+  sePuedeRetirar: boolean;
   eventos: EventoDePostulacion[];
 }
 interface FilaDelAviso {
@@ -213,6 +251,8 @@ interface FilaLeida {
   enviada_en: Date | string;
   respondida_en: Date | string | null;
   version: number;
+  pasos: PasoDelNegocio[];
+  motivos: MotivoDeRespuesta[];
 }
 
 const iso = (v: Date | string): string => new Date(v).toISOString();
@@ -256,17 +296,16 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
   app.openapi(rutaGuardarPerfil, async (c) => {
     const { opId, version, ...datos } = c.req.valid("json");
     const r = await conPersona(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ id: string }>(
-        "select empleo.guardar_perfil($1, $2::text::jsonb, $3::integer) as id",
+      // La base devuelve lo que dejó la primera vez: repetida, la misma versión.
+      const [f] = await tx.consultar<{ guardado: PerfilGuardado | null }>(
+        "select empleo.guardar_perfil($1, $2::text::jsonb, $3::integer) as guardado",
         [opId, JSON.stringify(datos), version],
       );
-      const [p] = await tx.consultar<{ perfil: Perfil | null }>(
-        "select empleo.mi_perfil() as perfil",
-      );
-      return { id: f?.id ?? "", version: p?.perfil?.version ?? 0 };
+      if (!f?.guardado) throw new Error("empleo.guardar_perfil no devolvió el perfil");
+      return f.guardado;
     });
     if (es(r)) return fallar(r.fallo, DEL_PERFIL);
-    return c.json(r.ok, 200);
+    return c.json({ id: r.ok.id, version: r.ok.version }, 200);
   });
 
   app.openapi(rutaPostular, async (c) => {
@@ -276,9 +315,10 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         "select empleo.postular($1, $2, $3, $4) as id",
         [p.opId, p.opcionId, p.numeroDeVersion, p.consentimiento],
       );
-      return f?.id ?? "";
+      if (!f?.id) throw new Error("empleo.postular no devolvió la postulación");
+      return f.id;
     });
-    if (es(r)) return fallar(r.fallo);
+    if (es(r)) return fallar(r.fallo, DE_POSTULAR);
     return c.json({ id: r.ok }, 201);
   });
 
@@ -350,6 +390,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         venceEn: iso(p.venceEn),
         respondidaEn: fecha(p.respondidaEn),
         ocupaCupo: p.ocupaCupo,
+        sePuedeRetirar: p.sePuedeRetirar,
         eventos: p.eventos.map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
       },
       200,
@@ -364,19 +405,25 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         "select empleo.retirar_postulacion($1, $2) as situacion",
         [opId, id],
       );
-      return f?.situacion ?? "retirada";
+      // Sin fila, la base no respondió lo que promete: es un error, no un 200.
+      if (!f?.situacion) throw new Error("empleo.retirar_postulacion no devolvió la situación");
+      return f.situacion;
     });
     if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
     return c.json({ id, situacion: r.ok }, 200);
   });
 
   app.openapi(rutaOlvidarme, async (c) => {
-    const r = await conPersona(c.req.raw.headers, async (tx, cuenta) => {
-      await tx.consultar("select empleo.olvidar_persona()");
-      // Si la cuenta quedó olvidada, el portero ya no la abre: su sesión quedó cerrada.
-      return !(await d.portero.abrirPersona(tx, cuenta));
+    const { opId } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      // La base dice si olvidó la cuenta: entonces sus sesiones quedaron cerradas.
+      const [f] = await tx.consultar<{ olvidada: boolean }>(
+        "select empleo.olvidar_persona($1) as olvidada",
+        [opId],
+      );
+      return f?.olvidada === true;
     });
-    if (es(r)) return fallar(r.fallo);
+    if (es(r)) return fallar(r.fallo, REPETIDA);
     return c.json({ sesionCerrada: r.ok }, 200);
   });
 
@@ -412,14 +459,15 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
 
   app.openapi(rutaLeer, async (c) => {
     const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<FilaLeida>(
-        "select * from empleo.leer_postulaciones(array[$1::uuid])",
-        [id],
+        "select * from empleo.leer_postulaciones($1, array[$2::uuid])",
+        [opId, id],
       );
       return f ?? null;
     });
-    if (es(r)) return fallar(r.fallo, { ...DE_REVISAR, ...DE_LA_POSTULACION });
+    if (es(r)) return fallar(r.fallo, DE_LEER);
     if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
     const f = r.ok;
     return c.json(
@@ -434,6 +482,8 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         enviadaEn: iso(f.enviada_en),
         respondidaEn: fecha(f.respondida_en),
         version: f.version,
+        pasos: f.pasos,
+        motivos: f.motivos,
       },
       200,
     );

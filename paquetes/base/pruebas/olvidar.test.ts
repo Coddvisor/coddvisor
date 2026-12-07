@@ -64,7 +64,7 @@ async function personaConTodo() {
 }
 
 const olvidar = (cuenta: string) =>
-  enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona()"));
+  enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
 
 /** Lo que queda de la persona en cada tabla de la clase persona, por su cuenta. */
 async function restosPorCuenta(cuenta: string): Promise<Record<string, number>> {
@@ -134,7 +134,9 @@ describe("RF-TAL-16: olvidarme", () => {
     const g = negocios[0];
     if (!g) throw new Error("falta el negocio");
     const r = await enNegocio(db, g, () =>
-      codigoDeError(db, "select * from empleo.leer_postulaciones($1::uuid[])", [[ids[0]]]),
+      codigoDeError(db, "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [
+        [ids[0]],
+      ]),
     );
     assert.strictEqual(r, "CV064");
   });
@@ -235,8 +237,8 @@ describe("RF-TAL-16: olvidarme", () => {
   it("RF-TAL-16: olvidar dos veces da lo mismo que una, y su identificador resumido queda una vez en la lista", async () => {
     const { cuenta, ids } = await personaConTodo();
     await enPersona(db, cuenta, async () => {
-      await db.query("select empleo.olvidar_persona()");
-      await db.query("select empleo.olvidar_persona()");
+      await db.query("select empleo.olvidar_persona(gen_random_uuid())");
+      await db.query("select empleo.olvidar_persona(gen_random_uuid())");
     });
     const una = await fotoDeLaPersona(cuenta, ids);
     assert.strictEqual(Number((una as { olvidos: number }).olvidos), 1);
@@ -255,8 +257,14 @@ describe("RF-TAL-16: olvidarme", () => {
     await db.exec("begin");
     try {
       await db.exec("set local role coddvisor_app");
-      assert.strictEqual(await codigoDeError(db, "select empleo.olvidar_persona()"), "CV058");
-      assert.strictEqual(await codigoDeError(db, "select identidad.olvidar_cuenta()"), "42501");
+      assert.strictEqual(
+        await codigoDeError(db, "select empleo.olvidar_persona(gen_random_uuid())"),
+        "CV058",
+      );
+      assert.strictEqual(
+        await codigoDeError(db, "select identidad.olvidar_cuenta(gen_random_uuid())"),
+        "42501",
+      );
     } finally {
       await db.exec("rollback");
     }
