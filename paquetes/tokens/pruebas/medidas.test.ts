@@ -1,0 +1,138 @@
+// Las medidas que piden las reglas de experiencia y lo decidido el 7-dic-2026:
+// la escala de espacios, los radios de las tres escalas, el movimiento y lo que
+// se toca.
+import { readFile } from "node:fs/promises";
+import { assert, describe, it } from "vitest";
+import { delNegocio, escalasDeRadio, temas, variables } from "../generado/nombres.ts";
+import { ids, PAQUETE, px, tokens, valor } from "./apoyo.ts";
+
+describe("los espacios", () => {
+  const escala = (t: Awaited<ReturnType<typeof tokens>>) =>
+    ids(t, "space.")
+      .filter((id) => /^space\.\d+$/.test(id))
+      .map((id) => px(t, id))
+      .sort((a, b) => a - b);
+
+  it("la escala es 0, 4, 8, 12, 16, 24, 32, 48, 64, 96 y 128 px", async () => {
+    assert.deepEqual(escala(await tokens()), [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128]);
+  });
+
+  it("cada espacio con nombre es un paso de la escala", async () => {
+    const t = await tokens();
+    const pasos = new Set(escala(t));
+    for (const id of ids(t, "space.").filter((id) => !/^space\.\d+$/.test(id))) {
+      assert.ok(pasos.has(px(t, id)), `${id} mide ${px(t, id)} px, fuera de la escala`);
+    }
+  });
+});
+
+describe("los radios", () => {
+  const ESPERADOS: Record<string, Record<string, number>> = {
+    suave: { control: 8, button: 8, panel: 12, card: 20, check: 6, pill: 999 },
+    recto: { control: 4, button: 4, panel: 6, card: 8, check: 6, pill: 999 },
+    redondo: { control: 10, button: 999, panel: 16, card: 24, check: 6, pill: 999 },
+  };
+
+  it("hay tres escalas y la suave es la de fábrica", () => {
+    assert.deepEqual([...escalasDeRadio], ["suave", "recto", "redondo"]);
+  });
+
+  for (const radio of escalasDeRadio) {
+    it(`la escala ${radio} da lo decidido, con la píldora redonda del todo (EX-08)`, async () => {
+      const t = await tokens(temas[0], radio);
+      const medidas = Object.fromEntries(
+        ids(t, "radius.").map((id) => [id.slice("radius.".length), px(t, id)]),
+      );
+      assert.deepEqual(medidas, ESPERADOS[radio]);
+    });
+  }
+});
+
+describe("EX-17: el movimiento", () => {
+  it("ningún tiempo pasa de 200 ms", async () => {
+    const t = await tokens();
+    const tiempos = ids(t, "duration.");
+    assert.isNotEmpty(tiempos);
+    for (const id of tiempos) {
+      const { value, unit } = valor<{ value: number; unit: string }>(t, id);
+      const ms = unit === "s" ? value * 1000 : value;
+      assert.isAtMost(ms, 200, id);
+    }
+  });
+
+  it("los tiempos son los seis con nombre de EX-17", async () => {
+    const t = await tokens();
+    const ms = Object.fromEntries(
+      ids(t, "duration.").map((id) => [id, valor<{ value: number }>(t, id).value]),
+    );
+    assert.deepEqual(ms, {
+      "duration.hover-in": 150,
+      "duration.hover-out": 120,
+      "duration.panel-close": 120,
+      "duration.panel-open": 200,
+      "duration.press": 90,
+      "duration.slide": 200,
+    });
+  });
+
+  it("hay una sola curva, la que arranca rápido y se asienta", async () => {
+    const t = await tokens();
+    assert.deepEqual(ids(t, "ease."), ["ease.ui"]);
+    assert.deepEqual(valor(t, "ease.ui"), [0.2, 0.8, 0.2, 1]);
+  });
+});
+
+describe("EX-18: lo que se toca", () => {
+  it("un control mide 48 px y nada que se toque baja de 24", async () => {
+    const t = await tokens();
+    assert.equal(px(t, "size.control"), 48);
+    assert.equal(px(t, "size.touch"), 48);
+    assert.equal(px(t, "size.touch-min"), 24);
+    // La casilla (20 px) y la opción redonda (18 px) son lo que se ve: lo que se
+    // toca es su fila entera, con su rótulo, y esa mide size.control.
+    for (const id of ["size.control-md", "size.control-sm"]) {
+      assert.isAtLeast(px(t, id), px(t, "size.touch-min"), id);
+    }
+  });
+});
+
+describe("las letras (D10)", () => {
+  it("Geist y Geist Mono, con la letra del equipo detrás", async () => {
+    const t = await tokens();
+    assert.equal(valor<string[]>(t, "font.family.sans")[0], "Geist");
+    assert.equal(valor<string[]>(t, "font.family.mono")[0], "Geist Mono");
+  });
+
+  it("dos pesos, 400 y 500", async () => {
+    const t = await tokens();
+    assert.deepEqual(
+      ids(t, "font.weight.").map((id) => valor(t, id)),
+      [500, 400],
+    );
+  });
+
+  it("ningún texto baja de 13 px", async () => {
+    const t = await tokens();
+    for (const id of ids(t, "font.size.")) assert.isAtLeast(px(t, id), 13, id);
+  });
+});
+
+describe("la lista de nombres", () => {
+  it("el color del negocio solo toca el botón principal", () => {
+    assert.deepEqual(
+      [...delNegocio],
+      ["--primary", "--primary-edge", "--primary-foreground", "--primary-pressed"],
+    );
+  });
+
+  it("cada variable aparece una sola vez", () => {
+    assert.equal(new Set(variables).size, variables.length);
+  });
+
+  it("los dos modos se llaman como data-tema en marca/colores.css", async () => {
+    const marca = await readFile(new URL("../../marca/colores.css", PAQUETE), "utf8");
+    const [claro, ...otros] = temas;
+    assert.include(marca, `:root:not([data-tema="${claro}"])`);
+    for (const tema of otros) assert.include(marca, `[data-tema="${tema}"] {`);
+  });
+});

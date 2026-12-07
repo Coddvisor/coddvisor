@@ -174,6 +174,9 @@ describe("verificar al terminar: cuándo corre", () => {
       ".claude/hooks/formato-reglas.ts",
       "package.json",
       "pnpm-lock.yaml",
+      // Las leen las pruebas de paquetes/tokens y herramientas/requerimientos.
+      "marca/colores.css",
+      "arquitectura/requerimientos/olas.json",
     ]) {
       expect(planearVerificar(terminar(), ambienteVerificar(["arquitectura/x.md", ruta]))).toEqual({
         accion: "correr",
@@ -187,7 +190,7 @@ describe("verificar al terminar: cuándo corre", () => {
       "sistema/package.json",
       "sistema/herramientas/verificar.mjs",
       "arquitectura/bases/04-experiencia.md",
-      "marca/colores.css",
+      "marca/identidad-de-marca.html",
       ".claude/hooks/pared-reglas.mjs",
       ".claude/skills/grill-me/SKILL.md",
       "paquetes-viejos/a.ts",
@@ -213,7 +216,10 @@ describe("verificar al terminar: cuándo corre", () => {
   it("cubre todo lo que revisan Biome y los tipos", () => {
     const biome = leerJson("biome.json") as { files: { includes: string[] } };
     const tipos = leerJson("tsconfig.json") as { include: string[] };
-    for (const patron of [...biome.files.includes, ...tipos.include]) {
+    // Un patrón con «!» quita archivos (lo generado de paquetes/tokens): no
+    // agrega nada que el gancho tenga que cubrir.
+    const agregan = [...biome.files.includes, ...tipos.include].filter((p) => !p.startsWith("!"));
+    for (const patron of agregan) {
       const ejemplo = patron.replace("**/*", "a/b").replace("**", "a/b").replace("*", "x");
       expect(tocaElMonorepo([ejemplo]), patron).toBe(true);
     }

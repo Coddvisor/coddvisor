@@ -1,0 +1,190 @@
+{
+  "$description": "Coddvisor: lo que cambia en el modo oscuro. Lo que no está aquí sigue como en claro.json.",
+  "color": {
+    "$type": "color",
+    "background": {
+      "$value": "{palette.night-900}"
+    },
+    "foreground": {
+      "$value": "{palette.night-50}"
+    },
+    "subtle-foreground": {
+      "$value": "{palette.night-300}"
+    },
+    "muted": {
+      "$value": "{palette.night-950}"
+    },
+    "muted-foreground": {
+      "$value": "{palette.night-400}"
+    },
+    "card": {
+      "$value": "{palette.cobalt}"
+    },
+    "border": {
+      "$value": "{palette.night-750}"
+    },
+    "border-strong": {
+      "$value": "{palette.night-700}"
+    },
+    "border-control": {
+      "$value": "{palette.steel-400}"
+    },
+    "secondary": {
+      "$value": "{palette.night-800}"
+    },
+    "secondary-foreground": {
+      "$value": "{palette.sky}"
+    },
+    "link": {
+      "$value": "{palette.sky}"
+    },
+    "ring": {
+      "$value": "{palette.sky}"
+    },
+    "emphasis": {
+      "$value": "{palette.sky}"
+    },
+    "chart": {
+      "$value": "{palette.sky}"
+    },
+    "chart-today": {
+      "$value": "{palette.amber}"
+    },
+    "success": {
+      "$value": "{palette.green-300}"
+    },
+    "success-surface": {
+      "$value": "{palette.green-950}"
+    },
+    "warning": {
+      "$value": "{palette.yellow-200}"
+    },
+    "warning-surface": {
+      "$value": "{palette.yellow-950}"
+    },
+    "error": {
+      "$value": "{palette.red-200}"
+    },
+    "error-surface": {
+      "$value": "{palette.red-950}"
+    },
+    "card-highlight": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#FFFFFF",
+        "alpha": 0.06
+      },
+      "$description": "En oscuro la tarjeta casi no se separa del fondo: una luz de 1 px arriba la despega."
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "card-hover": {
+      "$description": "Las mismas medidas, en negro y más honda. Opacidad estimada: se mide de nuevo con el primer componente.",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0, 0.0, 0.0],
+            "hex": "#000000",
+            "alpha": 0.19
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 2,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0, 0.0, 0.0],
+            "hex": "#000000",
+            "alpha": 0.63
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 14,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 32,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -18,
+            "unit": "px"
+          }
+        }
+      ]
+    },
+    "menu": {
+      "$description": "Las mismas medidas, en negro y más honda. Opacidad estimada.",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0, 0.0, 0.0],
+            "hex": "#000000",
+            "alpha": 0.19
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 2,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0, 0.0, 0.0],
+            "hex": "#000000",
+            "alpha": 0.63
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 16,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 32,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -16,
+            "unit": "px"
+          }
+        }
+      ]
+    }
+  }
+}

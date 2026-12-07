@@ -9,6 +9,7 @@
     "includes": [
       "aplicaciones/**",
       "paquetes/**",
+      "!paquetes/tokens/generado",
       "modulos/**",
       "herramientas/**",
       ".claude/hooks/*.ts",

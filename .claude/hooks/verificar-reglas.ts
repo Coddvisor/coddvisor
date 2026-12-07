@@ -29,6 +29,12 @@ export const ARCHIVOS_DE_LA_RAIZ = [
   ".nvmrc",
 ] as const;
 
+/** Lo de fuera del monorepo que leen sus pruebas y pnpm verificar: los colores
+ * de la marca (paquetes/tokens exige que digan lo mismo) y los requerimientos
+ * de cada ola (herramientas/requerimientos). Lo que termina en «/» es una
+ * carpeta entera. */
+export const LEIDOS_DE_FUERA = ["marca/colores.css", "arquitectura/requerimientos/"] as const;
+
 /** Lo que espera el corredor a pnpm verificar. El ajuste le da un poco más al gancho. */
 export const TIEMPO_MAXIMO_MS = 280_000;
 
@@ -57,6 +63,9 @@ export function tocaElMonorepo(rutas: readonly string[]): boolean {
   return rutas.some(
     (ruta) =>
       (ARCHIVOS_DE_LA_RAIZ as readonly string[]).includes(ruta) ||
+      LEIDOS_DE_FUERA.some((leido) =>
+        leido.endsWith("/") ? ruta.startsWith(leido) : ruta === leido,
+      ) ||
       CARPETAS.some((carpeta) => ruta.startsWith(carpeta)) ||
       GANCHOS.test(ruta),
   );

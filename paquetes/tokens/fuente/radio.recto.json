@@ -1,0 +1,18 @@
+{
+  "$description": "La escala recta de radios, que el negocio puede elegir.",
+  "radius": {
+    "$type": "dimension",
+    "control": {
+      "$value": "{radius-scale.4}"
+    },
+    "button": {
+      "$value": "{radius-scale.4}"
+    },
+    "panel": {
+      "$value": "{radius-scale.6}"
+    },
+    "card": {
+      "$value": "{radius-scale.8}"
+    }
+  }
+}

@@ -69,9 +69,10 @@ siguen en el logo y el sitio. Licencia de Geist: SIL Open Font License 1.1
 - **El acento.** El kit pide un solo acento y casi nada de color. Con la marca:
   el ámbar solo en el botón principal, y el azul solo en lo que se toca o se
   elige.
-- **El CSS, a tokens y recetas.** Ningún valor se pega. Las medidas quedan como
-  propuesta en `references/medidas.md`, cada una con su fuente, y entran por
-  `sistema-de-diseno`. Las mezclas de color que el kit escribe dentro de cada
+- **El CSS, a tokens y recetas.** Ningún valor se pega. Las medidas entraron a
+  `paquetes/tokens` el 7-dic-2026, por `sistema-de-diseno`;
+  `references/medidas.md` guarda de dónde salió cada una y cómo se llama en los
+  tokens. Las mezclas de color que el kit escribe dentro de cada
   regla pasan a ser tokens que arma el tema del negocio.
 - **Las tres escalas de radio del kit** sirven de lista cerrada para el radio
   que elige el negocio.
@@ -112,7 +113,8 @@ siguen en el logo y el sitio. Licencia de Geist: SIL Open Font License 1.1
    `assets/motion/` e `icon.css`).
 3. Se traduce **solo la diferencia** que aplica a pantallas de trabajo. Lo de la
    tabla «Qué se quitó» sigue fuera.
-4. Si cambia un valor, se cambia en `references/medidas.md` con su fuente.
+4. Si cambia un valor, se cambia en `paquetes/tokens/fuente/` por la skill
+   `sistema-de-diseno`, y se anota su fuente en `references/medidas.md`.
 5. Se anotan aquí el commit nuevo, la fecha y lo que cambió.
 6. Nunca se corre un script del kit ni su instalador sin la aprobación de un
    administrador del repositorio.
