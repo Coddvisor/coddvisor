@@ -115,7 +115,7 @@ export const negocioDePrueba = (opId = crypto.randomUUID(), nombre = "Bodega de 
   local: {
     nombre: "Local principal",
     direccion: "Calle de Prueba 123",
-    divisionTerritorial: "XA-01",
+    distrito: "Distrito de Prueba",
     zonaHoraria: "UTC",
   },
 });

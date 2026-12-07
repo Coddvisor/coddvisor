@@ -22,7 +22,7 @@ beforeAll(async () => {
   await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
   negocio = (
     await db.query<{ n: string }>(
-      "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'XA-01', 'UTC') as n",
+      "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
       [crypto.randomUUID()],
     )
   ).rows[0]?.n as string;

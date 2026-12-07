@@ -22,6 +22,7 @@ const PERSONALES = [
   ["nucleo", "empresa", "razon_social"],
   ["nucleo", "establecimiento", "direccion"],
   ["nucleo", "establecimiento", "division_territorial"],
+  ["nucleo", "establecimiento", "distrito"],
   ["control", "sesion", "agente"],
 ] as const;
 

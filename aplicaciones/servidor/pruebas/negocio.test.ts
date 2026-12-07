@@ -84,8 +84,49 @@ describe("RF-TAL-02: abrir mi negocio por el servidor", () => {
       id: cuerpo.negocioId,
       nombre: pedido.nombre,
       empresa: pedido.empresa,
-      locales: [{ nombre: pedido.local.nombre, direccion: pedido.local.direccion }],
+      locales: [
+        {
+          nombre: pedido.local.nombre,
+          direccion: pedido.local.direccion,
+          distrito: pedido.local.distrito,
+        },
+      ],
     });
+  });
+
+  it("RF-TAL-02: el local se abre con el nombre de su distrito, sin su código", async () => {
+    const n = await personaQueEntro();
+    const pedido = negocioDePrueba();
+    const r = await n.pedir("/api/negocios", {
+      method: "POST",
+      body: JSON.stringify({
+        ...pedido,
+        local: { ...pedido.local, distrito: "San Juan de Lurigancho" },
+      }),
+    });
+    expect(r.status).toBe(201);
+    const { negocioId } = (await r.json()) as { negocioId: string };
+    const local = await comoDueno(() =>
+      s.pg.query<{ distrito: string; division_territorial: string | null }>(
+        "select distrito, division_territorial from nucleo.establecimiento where tenant_id = $1",
+        [negocioId],
+      ),
+    );
+    expect(local.rows).toEqual([
+      { distrito: "San Juan de Lurigancho", division_territorial: null },
+    ]);
+  });
+
+  it("RF-TAL-02: sin distrito no abre nada y responde con su clave", async () => {
+    const n = await personaQueEntro();
+    const pedido = negocioDePrueba();
+    const r = await n.pedir("/api/negocios", {
+      method: "POST",
+      body: JSON.stringify({ ...pedido, local: { ...pedido.local, distrito: " " } }),
+    });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { clave: string }).clave).toBe("identidad.errores.datos_invalidos");
+    expect(await contar("from nucleo.tenant")).toBe(0);
   });
 
   it("RF-TAL-02: un pedido inválido no abre nada y responde con su clave", async () => {

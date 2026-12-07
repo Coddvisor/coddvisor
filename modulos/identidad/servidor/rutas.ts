@@ -120,7 +120,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       .enTransaccion(async (tx): Promise<Resultado> => {
         if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
         const [fila] = await tx.consultar<{ negocio: string }>(
-          "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8) as negocio",
+          "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8, $9) as negocio",
           [
             pedido.opId,
             pedido.nombre,
@@ -128,7 +128,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
             pedido.empresa.paisCodigo,
             pedido.local.nombre,
             pedido.local.direccion,
-            pedido.local.divisionTerritorial,
+            pedido.local.distrito,
+            pedido.local.divisionTerritorial ?? null,
             pedido.local.zonaHoraria,
           ],
         );
@@ -178,8 +179,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       const [e] = await tx.consultar<{ identificador_tributario: string; pais_codigo: string }>(
         "select identificador_tributario, pais_codigo from nucleo.empresa where estado = 'activo' order by creado_en limit 1",
       );
-      const locales = await tx.consultar<{ id: string; nombre: string; direccion: string }>(
-        "select id, nombre, direccion from nucleo.establecimiento where estado = 'activo' order by creado_en, id limit 100",
+      const locales = await tx.consultar<{
+        id: string;
+        nombre: string;
+        direccion: string;
+        distrito: string | null;
+      }>(
+        "select id, nombre, direccion, distrito from nucleo.establecimiento where estado = 'activo' order by creado_en, id limit 100",
       );
       if (!t || !e) return null;
       return {

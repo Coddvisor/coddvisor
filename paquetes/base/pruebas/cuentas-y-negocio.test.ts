@@ -167,13 +167,14 @@ describe("RF-TAL-02: abrir el negocio", () => {
     pais: "XA",
     local: "Local principal",
     direccion: "Calle de Prueba 123",
-    division: "XA-01",
+    distrito: "Distrito de Prueba" as string | null,
+    division: "XA-01" as string | null,
     zona: "UTC",
   };
   const abrir = (op: string, d = datos) =>
     db.query<{ negocio: string }>(
-      "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8) as negocio",
-      [op, d.nombre, d.identificador, d.pais, d.local, d.direccion, d.division, d.zona],
+      "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8, $9) as negocio",
+      [op, d.nombre, d.identificador, d.pais, d.local, d.direccion, d.distrito, d.division, d.zona],
     );
   /** Corre fn como la aplicación, con la persona abierta por el portero, y confirma. */
   async function comoPersona<T>(cuenta: string, fn: () => Promise<T>): Promise<T> {
@@ -256,13 +257,65 @@ describe("RF-TAL-02: abrir el negocio", () => {
     assert.strictEqual(await contar("from nucleo.empresa where creado_por = $1", [cuenta]), 0);
   });
 
-  it("RF-TAL-02: sin la persona abierta por el portero, nadie abre un negocio", async () => {
+  it("RF-TAL-02: el local se abre con el nombre de su distrito; el código queda para después", async () => {
+    const cuenta = await cuentaNueva();
+    const negocio = await comoPersona(
+      cuenta,
+      async () =>
+        (
+          await abrir(crypto.randomUUID(), {
+            ...datos,
+            distrito: "San Juan de Lurigancho",
+            division: null,
+          })
+        ).rows[0]?.negocio,
+    );
+    const local = await uno<{ distrito: string; division_territorial: string | null }>(
+      "select distrito, division_territorial from nucleo.establecimiento where tenant_id = $1",
+      [negocio],
+    );
+    assert.deepStrictEqual(local, {
+      distrito: "San Juan de Lurigancho",
+      division_territorial: null,
+    });
+  });
+
+  it("RF-TAL-02: un local sin distrito ni código no se abre", async () => {
+    const cuenta = await cuentaNueva();
+    for (const distrito of [null, "  "]) {
+      let fallo: unknown;
+      try {
+        await comoPersona(cuenta, () =>
+          abrir(crypto.randomUUID(), { ...datos, distrito, division: null }),
+        );
+      } catch (e) {
+        fallo = e;
+      }
+      assert.strictEqual((fallo as { code?: string } | undefined)?.code, "23514", String(distrito));
+    }
+  });
+
+  it("RF-TAL-02: la aplicación ya no abre negocios por la puerta vieja, la del código", async () => {
     await enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");
       assert.strictEqual(
         await codigoDeError(
           db,
           "select identidad.abrir_negocio($1, 'x', '1', 'XA', 'x', 'x', 'XA-01', 'UTC')",
+          [crypto.randomUUID()],
+        ),
+        "42501",
+      );
+    });
+  });
+
+  it("RF-TAL-02: sin la persona abierta por el portero, nadie abre un negocio", async () => {
+    await enTransaccion(db, async () => {
+      await comoRol(db, "coddvisor_app");
+      assert.strictEqual(
+        await codigoDeError(
+          db,
+          "select identidad.abrir_negocio($1, 'x', '1', 'XA', 'x', 'x', 'Distrito', 'XA-01', 'UTC')",
           [crypto.randomUUID()],
         ),
         "CV036",
@@ -331,7 +384,7 @@ describe("HAB-05 (BD-04): el negocio activo lo abre solo el portero", () => {
     await db.query("select portero.abrir_persona($1, $2)", [LLAVE, duena]);
     const negocio = (
       await uno<{ n: string }>(
-        "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'XA-01', 'UTC') as n",
+        "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
         [crypto.randomUUID()],
       )
     ).n;

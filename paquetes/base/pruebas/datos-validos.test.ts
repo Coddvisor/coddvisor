@@ -32,7 +32,7 @@ describe("RF-TAL-02: el local nace con una zona horaria que existe", () => {
       await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
       const codigo = await codigoDeError(
         db,
-        "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'XA-01', 'Marte/Base_Alfa')",
+        "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'Marte/Base_Alfa')",
         [crypto.randomUUID()],
       );
       assert.strictEqual(codigo, "CV038", "la base aceptó una zona horaria que no existe");
@@ -46,7 +46,7 @@ describe("RF-TAL-02: el local nace con una zona horaria que existe", () => {
       await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
       const codigo = await codigoDeError(
         db,
-        "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'XA-01', 'America/Lima')",
+        "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'America/Lima')",
         [crypto.randomUUID()],
       );
       assert.isNull(codigo);

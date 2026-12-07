@@ -30,7 +30,11 @@ export const AbrirNegocio = z
     local: z.object({
       nombre: Texto,
       direccion: Texto,
-      divisionTerritorial: z.string().trim().min(1).max(40),
+      /** El nombre de su distrito, como lo escribe el dueño («San Juan de Lurigancho»). */
+      distrito: Texto,
+      /** El código de la división territorial (el ubigeo). Llega con el selector del país, en R2. */
+      divisionTerritorial: z.string().trim().min(1).max(40).optional(),
+      /** La del país del negocio: la pantalla no la pregunta si el país tiene una sola. */
       zonaHoraria: ZonaHoraria,
     }),
   })
@@ -49,7 +53,14 @@ export const MiNegocio = z
     id: z.uuid(),
     nombre: z.string(),
     empresa: z.object({ identificadorTributario: z.string(), paisCodigo: z.string() }),
-    locales: z.array(z.object({ id: z.uuid(), nombre: z.string(), direccion: z.string() })),
+    locales: z.array(
+      z.object({
+        id: z.uuid(),
+        nombre: z.string(),
+        direccion: z.string(),
+        distrito: z.string().nullable(),
+      }),
+    ),
   })
   .openapi("MiNegocio");
 export type MiNegocio = z.infer<typeof MiNegocio>;
