@@ -6,30 +6,13 @@
 // Lo que se mueve (EX-17): solo la forma, la opacidad y el color, con los
 // tiempos y la curva de los tokens. El desplazamiento va con motion-safe: con
 // «reducir movimiento», el principal presionado toma un tono más hondo.
-import tokens from "@coddvisor/tokens/tokens.json" with { type: "json" };
-import { createTV, type VariantProps } from "tailwind-variants/config";
+import { tv, type VariantProps } from "tailwind-variants/lite";
 
-/** Los nombres de un grupo de tokens, para que la fusión de clases los conozca. */
-const nombres = (grupo: object) => Object.keys(grupo).filter((k) => !k.startsWith("$"));
-
-// Sin esto, la fusión de clases cree que text-body (un tamaño) y
-// text-foreground (un color) son lo mismo, y borra uno.
-const tv = createTV({
-  twMergeConfig: {
-    extend: {
-      theme: {
-        color: nombres(tokens.role),
-        text: nombres(tokens.text),
-        "font-weight": nombres(tokens.weight),
-        leading: nombres(tokens.leading),
-        tracking: nombres(tokens.tracking),
-        spacing: [...nombres(tokens.spacing), ...nombres(tokens.size)],
-        radius: nombres(tokens.radius),
-        ease: nombres(tokens.ease),
-      },
-    },
-  },
-});
+// La versión sin fusión de clases: ninguna pantalla pasa className a un
+// componente (skill sistema-de-diseno), así que no hay clases que fusionar, y
+// la web carga unos 60 KB menos (EX-20). Si un día se fusionan clases, la
+// fusión tiene que conocer los nombres de los tokens (text-body es un tamaño y
+// text-foreground un color), o borra uno: lo vigila la prueba de las recetas.
 
 /** El foco: un anillo en el papel del enlace, separado del control. Nunca se anima. */
 const FOCO =

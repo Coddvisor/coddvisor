@@ -17,6 +17,8 @@ export interface PropsDelMarco {
   readonly lineaPrivada: string;
   /** El logo, decorativo: el nombre ya lo dice. */
   readonly logo?: string | undefined;
+  /** El logo para el modo oscuro, si es otro archivo. */
+  readonly logoOscuro?: string | undefined;
   readonly hrefInicio: string;
   readonly enlacesDelPie: readonly EnlaceDelPie[];
   readonly children: ReactNode;
@@ -26,6 +28,7 @@ export function Marco({
   nombre,
   lineaPrivada,
   logo,
+  logoOscuro,
   hrefInicio,
   enlacesDelPie,
   children,
@@ -36,7 +39,14 @@ export function Marco({
       <header className={s.cabecera()}>
         <div className={s.cabeceraDentro()}>
           <a href={hrefInicio} className={s.marca()}>
-            {logo ? <img src={logo} alt="" className={s.logo()} /> : null}
+            {logo ? (
+              <picture>
+                {logoOscuro ? (
+                  <source srcSet={logoOscuro} media="(prefers-color-scheme: dark)" />
+                ) : null}
+                <img src={logo} alt="" className={s.logo()} />
+              </picture>
+            ) : null}
             {nombre}
           </a>
           <p className={s.lineaPrivada()}>{lineaPrivada}</p>
