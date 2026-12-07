@@ -17,6 +17,8 @@ export interface Portero {
   abrirPersona(tx: Transaccion, cuenta: string): Promise<boolean>;
   /** Abre el negocio si la cuenta tiene hoy una membresía activa en él. Falso: 404. */
   abrirNegocio(tx: Transaccion, cuenta: string, negocio: string): Promise<boolean>;
+  /** Abre a la persona del equipo de Coddvisor si dio su segundo paso en esta sesión. Falso: 403. */
+  abrirEquipo(tx: Transaccion, cuenta: string, sesion: string): Promise<boolean>;
 }
 
 export function crearPortero(llave: string): Portero {
@@ -32,6 +34,13 @@ export function crearPortero(llave: string): Portero {
       const [fila] = await tx.consultar<{ ok: boolean }>(
         "select portero.abrir_negocio($1, $2, $3) as ok",
         [llave, cuenta, negocio],
+      );
+      return fila?.ok === true;
+    },
+    async abrirEquipo(tx, cuenta, sesion) {
+      const [fila] = await tx.consultar<{ ok: boolean }>(
+        "select portero.abrir_equipo($1, $2, $3) as ok",
+        [llave, cuenta, sesion],
       );
       return fila?.ok === true;
     },
