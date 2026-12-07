@@ -30,9 +30,16 @@ carpeta, con su solicitud de revisión como cualquier otro cambio:
   tengan los mismos nombres y valores, y que su tabla de tiempos no pase de 200 ms: si
   cambian allá, la prueba falla hasta que se cambien también en la guía.
 
-Tres reglas de uso:
+Cuatro reglas de uso:
 
 1. El gato va con la palabra «coddvisor». Solo se usa suelto en el ícono de la aplicación,
-   la foto de perfil, la pestaña del navegador y dentro del sistema.
+   la foto de perfil, la pestaña del navegador, dentro del sistema y en la cabecera de un
+   producto en el celular, junto al nombre del producto (regla 4). (Cambio del 7-dic-2026.)
 2. La palabra no se vuelve a escribir con el teclado: siempre se usa el archivo.
 3. No estirar, girar, recolorear ni ponerle sombras al logo.
+4. Un producto de Coddvisor, como Talento, firma con el logotipo entero, una línea fina y su
+   nombre en Space Grotesk, en el color del texto: nunca en ámbar, nunca dibujado con el trazo
+   de «coddvisor» y nunca dentro de una píldora. Donde el logotipo y el nombre no entran sin
+   achicarlo bajo su tamaño mínimo, como en la cabecera de un celular, van el gato y el nombre, y
+   el pie de la página dice que el producto es parte de Coddvisor. Las medidas están en la guía,
+   «La firma de un producto». (Decidido por la fundadora el 7-dic-2026.)
