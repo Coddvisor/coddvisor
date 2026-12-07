@@ -85,6 +85,15 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 .lienzo.claro{background:#F7F9FC}.lienzo.blanco{background:#fff}.lienzo.cob{background:#0B1841;border-color:#0B1841}.lienzo.amb{background:#FF8F1F;border-color:#FF8F1F}
 .lienzo img{max-height:70px;width:auto}
 .lienzo.alto img{max-height:150px}
+/* La firma de un producto: medidas en unidades del logotipo, que mide 67 de alto (sección 3) */
+.firma{--h:34px;display:flex;align-items:baseline;height:var(--h);color:#0B1841}
+.lienzo.cob .firma{color:#EEF2FF}
+.lienzo .firma img{display:block;height:var(--h);max-height:none;width:auto}
+.firma .linea{align-self:flex-start;width:1px;height:calc(var(--h)*56/67);margin:calc(var(--h)*8/67) calc(var(--h)*25/67) 0 calc(var(--h)*22/67);background:#A7B0C6}
+.lienzo.cob .firma .linea{background:#8794BC}
+.firma .nombre{position:relative;top:calc(var(--h)*-3/67);font:500 calc(var(--h)*57/67)/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
+.firma.gato{--h:40px}
+.firma.gato .nombre{top:calc(var(--h)*-2.28/64);margin-left:calc(var(--h)*.25);font-size:calc(var(--h)*.955)}
 .pie{font:400 12px/1.4 var(--mono);color:var(--texto-3);margin-top:8px}
 .cons{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
 @media(max-width:860px){.cons{grid-template-columns:1fr}}
@@ -209,7 +218,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 <main>
 <section class="portada"><div class="col">
   <div>
-    <p class="rot">Marca y sistema de diseño, versión 4, diciembre de 2026</p>
+    <p class="rot">Marca y sistema de diseño, versión 5, diciembre de 2026</p>
     <h1>Sepa cada día <em>cómo le va a su negocio.</em></h1>
     <p class="baj" style="margin-top:20px">Esta página explica quién es Coddvisor, cómo habla, cómo se dibuja y cómo se ven sus pantallas. Sirve para que cualquier integrante del equipo, una imprenta o quien diseña una pantalla use la marca sin tener que preguntar.</p>
   </div>
@@ -286,7 +295,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
   </div>
   <div class="g2 mt">
     <div class="caja"><h3>Cuándo el gato es ámbar y cuándo es azul</h3><p>El gato es ámbar donde el ámbar se ve: sobre cobalto u otro fondo oscuro, y dentro del ícono. Sobre fondo claro va en cobalto, porque el ámbar sobre blanco casi no se distingue (2,2 a 1). El ícono de la pestaña del navegador sigue la misma regla: es el gato sin fondo, en cobalto cuando el navegador está en tema claro y en ámbar cuando está en tema oscuro. Para que la gente recuerde al gato en ámbar, el ícono es la pieza que más debe verse: en la app y en el perfil de redes. Las palabras «gato naranja» no se usan como lema ni como nombre: ya hay marcas peruanas con esas palabras.</p><p style="margin-top:10px">Sobre un fondo ámbar, todo el logo va en cobalto: en blanco no se lee (2,3 a 1). El logo en blanco se reserva para fotos oscuras; el azul real no se usa como fondo del logo.</p></div>
-    <div class="caja"><h3>La palabra</h3><p>«coddvisor» no sale de una tipografía: está dibujada letra por letra, con un trazo redondo y parejo. Cada d termina arriba en un corte de 40°, el mismo ángulo de la oreja del gato. Por eso <b>nunca se vuelve a escribir con el teclado</b>: siempre se usa el archivo. En un texto corrido se escribe «Coddvisor», con mayúscula.</p><h3 style="margin-top:20px">El gato va con la palabra</h3><p>En letreros, tarjetas, uniformes, empaques, documentos y anuncios va siempre el logotipo completo: el gato junto a «coddvisor». El gato se separa de la palabra solo en cuatro lugares: el ícono de la aplicación y el interior del sistema, la foto de perfil, la pestaña del navegador y los espacios donde la palabra ya no se lee (ver tamaños mínimos). En los tres primeros el nombre aparece al lado de todos modos, porque lo pone el teléfono, la red social o el navegador.</p><p style="margin-top:10px">La razón: una cabeza de gato la usan otras marcas de tecnología, también en el Perú. Lo que hace única a esta marca es el gato junto a su nombre.</p>
+    <div class="caja"><h3>La palabra</h3><p>«coddvisor» no sale de una tipografía: está dibujada letra por letra, con un trazo redondo y parejo. Cada d termina arriba en un corte de 40°, el mismo ángulo de la oreja del gato. Por eso <b>nunca se vuelve a escribir con el teclado</b>: siempre se usa el archivo. En un texto corrido se escribe «Coddvisor», con mayúscula.</p><h3 style="margin-top:20px">El gato va con la palabra</h3><p>En letreros, tarjetas, uniformes, empaques, documentos y anuncios va siempre el logotipo completo: el gato junto a «coddvisor». El gato se separa de la palabra solo en cuatro lugares: el ícono de la aplicación y el interior del sistema, la foto de perfil, la pestaña del navegador y los espacios donde la palabra ya no entra o no se lee (ver tamaños mínimos), como la cabecera de un producto en el celular (ver «La firma de un producto»). En los tres primeros el nombre aparece al lado de todos modos, porque lo pone el teléfono, la red social o el navegador. En la cabecera de un producto va al lado el nombre del producto, y el pie de la página dice que es parte de Coddvisor.</p><p style="margin-top:10px">La razón: una cabeza de gato la usan otras marcas de tecnología, también en el Perú. Lo que hace única a esta marca es el gato junto a su nombre.</p>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px">
         <div><div class="lienzo claro" style="min-height:92px;padding:16px"><img src="logo/coddvisor-logotipo-horizontal.svg" alt="El logotipo completo, gato y palabra" style="max-height:30px"></div><p class="pie"><span class="ok">ASÍ SÍ</span>: en un letrero o una tarjeta</p></div>
         <div><div class="lienzo claro" style="min-height:92px;padding:16px"><img src="logo/coddvisor-isotipo.svg" alt="El gato solo, sin la palabra" style="max-height:44px"></div><p class="pie"><span class="mal">ASÍ NO</span>: el gato solo</p></div>
@@ -325,6 +334,24 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <figure><img src="logo/favicon.svg" width="16" height="16" alt="" style="image-rendering:pixelated"><figcaption class="pie">Pestaña: 16 px, 5 mm</figcaption></figure>
     </div>
     <p class="pie">Para la pestaña del navegador existe <code>favicon.svg</code>: es el gato solo, sin fondo, dibujado píxel por píxel en una cuadrícula de 16 para que a ese tamaño los bordes salgan nítidos. Cambia de color con el tema del navegador: cobalto en claro, ámbar en oscuro.</p></div>
+
+  <h3 class="mt" id="firma">La firma de un producto</h3>
+  <p class="txt" style="margin-top:8px">Un producto de Coddvisor, como Talento, no tiene logo propio: firma con el de Coddvisor y lleva su nombre al lado. Primero se lee la marca y después el producto. El nombre se escribe con la letra de la marca y en el color del texto, porque el ámbar es del gato y del botón principal.</p>
+  <div class="g2" style="margin-top:12px">
+    <div><div class="lienzo cob"><span class="firma" role="img" aria-label="coddvisor, Talento"><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><span class="linea"></span><span class="nombre">Talento</span></span></div><p class="pie"><span class="ok">ASÍ SÍ</span>: el logotipo, una línea fina y el nombre</p></div>
+    <div><div class="lienzo blanco"><span class="firma" role="img" aria-label="coddvisor, Talento"><img src="logo/coddvisor-logotipo-horizontal.svg" alt=""><span class="linea"></span><span class="nombre">Talento</span></span></div><p class="pie"><span class="ok">ASÍ SÍ</span>: sobre claro, el nombre en cobalto</p></div>
+    <div><div class="lienzo cob"><span class="firma gato" role="img" aria-label="El gato de Coddvisor, Talento"><img src="logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="nombre">Talento</span></span></div><p class="pie"><span class="ok">ASÍ SÍ</span>: en la cabecera del celular, el gato y el nombre</p></div>
+    <div><div class="lienzo blanco"><span class="firma" role="img" aria-label="coddvisor y talento en ámbar, dibujado como la palabra"><img src="logo/coddvisor-logotipo-horizontal.svg" alt=""><svg viewBox="0 0 274 67" style="display:block;height:34px;width:auto;margin-left:16px" aria-hidden="true"><g fill="none" stroke="#FF8F1F" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V50A10 10 0 0 0 22 60M4 28H24"/><circle cx="54" cy="44" r="16"/><path d="M70 28V60"/><path fill="#FF8F1F" stroke="none" d="M92.8 3.2Q94 3.2 94 4.4V60A4 4 0 0 1 86 60V10.51Q86 9.51 86.9 8.81Z"/><path d="M110 44H142A16 16 0 1 0 138.26 54.28"/><path d="M158 28V60M158 44A16 16 0 0 1 190 44V60"/><path d="M208 14V50A10 10 0 0 0 218 60M200 28H220"/><circle cx="250" cy="44" r="16"/></g></svg></span></div><p class="pie"><span class="mal">ASÍ NO</span>: el nombre en ámbar y dibujado como «coddvisor». Compite con el gato y sobre blanco no se lee</p></div>
+  </div>
+  <div class="g2 mt">
+    <div class="caja"><h3>Cómo se arma</h3><ul class="lista">
+      <li><b>El logotipo va entero</b>, desde su archivo y a su tamaño mínimo o más. Todo lo demás se mide con él: su alto vale 67.</li>
+      <li><b>La línea</b> va 22 a la derecha del logotipo y ocupa de 8 a 64 de su alto. En pantalla mide 1 px: <span class="hex">#8794BC</span> sobre cobalto y <span class="hex">#A7B0C6</span> sobre claro.</li>
+      <li><b>El nombre</b> empieza 25 después de la línea, en Space Grotesk de peso 500 y de 57 de cuerpo. Apoya en 64, donde apoyan las letras de «coddvisor», y así su mayúscula llega a la altura de las minúsculas del logo.</li>
+      <li><b>Su color</b> es el del texto: <span class="hex">#EEF2FF</span> sobre cobalto y cobalto sobre claro. Nunca ámbar, nunca dibujado con el trazo de «coddvisor» y nunca dentro de una píldora.</li>
+    </ul></div>
+    <div class="caja"><h3>En el celular</h3><p>En la cabecera de un celular de 360 px, junto a cuatro botones, quedan unos 168 px. El logotipo a su tamaño mínimo y el nombre no entran, y apretarlos para que entren deforma el logo. Ahí van el gato y el nombre.</p><p style="margin-top:10px">El nombre mide el 95 % del alto del archivo del gato, apoya donde termina el gato y empieza a un cuarto de ese alto. Como esa cabecera la ve gente que todavía no conoce la marca, el pie de la misma página dice que el producto es parte de Coddvisor.</p><p class="pie">Decidido por la fundadora el 7-dic-2026, con Talento.</p></div>
+  </div>
 
   <h3 class="mt">Usos incorrectos</h3>
   <div class="g3 mal-uso" style="margin-top:12px">
@@ -514,11 +541,12 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
       <tr><td>Lo mismo en fondo cobalto u oscuro</td><td><code>coddvisor-logotipo-horizontal-fondo-oscuro.svg</code></td></tr>
       <tr><td>Espacios cuadrados: portada, letrero, tarjeta</td><td><code>coddvisor-logotipo-vertical.svg</code> y <code>-fondo-oscuro</code></td></tr>
       <tr><td>Ícono de app y foto de perfil</td><td><code>coddvisor-icono.svg</code></td></tr>
-      <tr><td>Solo el gato, sin fondo<br><span class="pie">para el interior del sistema; no va suelto en piezas impresas</span></td><td><code>coddvisor-isotipo.svg</code> (claro) y <code>-fondo-oscuro</code> (ámbar)</td></tr>
+      <tr><td>Solo el gato, sin fondo<br><span class="pie">para el interior del sistema y la cabecera de un producto en el celular; no va suelto en piezas impresas</span></td><td><code>coddvisor-isotipo.svg</code> (claro) y <code>-fondo-oscuro</code> (ámbar)</td></tr>
       <tr><td>Pestaña del navegador</td><td><code>favicon.svg</code>, <code>favicon-32-claro.png</code>, <code>favicon-32-oscuro.png</code></td></tr><tr><td>Ícono de inicio del iPhone</td><td><code>favicon-180.png</code></td></tr>
       <tr><td>Ticketera, fotocopia, sello de goma, bordado</td><td>Los que terminan en <code>-un-color.svg</code></td></tr>
       <tr><td>Sobre un fondo ámbar</td><td>Los que terminan en <code>-un-color.svg</code> (logo en cobalto)</td></tr>
       <tr><td>Sobre una foto oscura</td><td>Los que terminan en <code>-negativo.svg</code> (logo en blanco)</td></tr>
+      <tr><td>La firma de un producto<br><span class="pie">no tiene archivo propio: se arma como dice la sección 3</span></td><td>El logotipo horizontal (o el gato, en el celular) y el nombre escrito en Space Grotesk</td></tr>
       <tr><td>Solo la palabra</td><td><code>coddvisor-palabra.svg</code> y sus variantes</td></tr>
       <tr><td>Colores para el sitio y el sistema</td><td><code>../colores.css</code></td></tr>
       <tr><td>Letras de la marca</td><td><code>../fuentes/</code> (Space Grotesk y Space Mono, con su licencia)</td></tr>
@@ -529,7 +557,7 @@ footer{padding:40px 0 64px;border-top:1px solid var(--borde);color:var(--texto-3
 </div></section>
 </main>
 
-<footer><div class="col">Coddvisor, guía de marca y sistema de diseño, versión 4, diciembre de 2026.</div></footer>
+<footer><div class="col">Coddvisor, guía de marca y sistema de diseño, versión 5, diciembre de 2026.</div></footer>
 <script>
 {
   // Las barras son siempre los últimos siete días; la píldora cambia solo la cifra y su comparación (RF-REP-04).
