@@ -238,6 +238,13 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
        or exists (select 1 from aclexplode(p.proacl) x where x.grantee = 0 and x.privilege_type = 'EXECUTE'))`,
     "la puede ejecutar cualquiera (PUBLIC)",
   );
+  // BD-14: una sola firma. Al cambiarla, la anterior se elimina en la misma migración.
+  await regla(
+    `select n.nspname || '.' || p.proname || ' (' || count(*) || ' firmas)' as donde
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where ${PROPIO("n")} group by n.nspname, p.proname having count(*) > 1 order by 1`,
+    "tiene más de una firma; la anterior se elimina en la misma migración",
+  );
 
   // BD-05: los roles de la aplicación no saltan la seguridad por fila, no entran
   // solos, no heredan de quien sí puede y no son dueños de nada.
