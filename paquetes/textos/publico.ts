@@ -6,6 +6,9 @@ import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
 
 const CATALOGO: Readonly<Record<string, string>> = { ...identidad, ...talento };
 
+/** El idioma y el país del catálogo que se sirve: la página lo declara en su lang. */
+export const IDIOMA = "es-PE";
+
 /** Si la clave existe en el catálogo. */
 export function existe(clave: string): boolean {
   return Object.hasOwn(CATALOGO, clave);
