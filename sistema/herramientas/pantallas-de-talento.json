@@ -2,7 +2,7 @@
   "marco sin-cuenta": {
     "acciones": [],
     "formularios": [],
-    "enlaces": ["#/","#/entrar/empresa","#/entrar/postulante","#/mi-camino","#/mis-postulaciones","#/sitio"]
+    "enlaces": ["#/","#/entrar/empresa","#/entrar/postulante","#/sitio"]
   },
   "sin-cuenta /": {
     "acciones": ["atajo","compartir","guardar-aviso","que-busca"],
@@ -244,7 +244,7 @@
   "marco c-post": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/guardados","#/mi-camino","#/mis-postulaciones","#/novedades","#/perfil","#/sitio"]
+    "enlaces": ["#/","#/configuracion","#/entrar/empresa","#/guardados","#/mi-camino","#/mis-postulaciones","#/novedades","#/perfil","#/sitio"]
   },
   "c-post /": {
     "acciones": ["atajo","compartir","guardar-aviso","que-busca"],
@@ -621,7 +621,7 @@
   "marco c-emp": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp /": {
     "acciones": ["atajo"],
@@ -792,7 +792,7 @@
   "marco c-emp2": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp2 /": {
     "acciones": ["atajo"],
@@ -983,7 +983,7 @@
   "marco c-emp3": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp3 /": {
     "acciones": ["atajo"],
@@ -1129,7 +1129,7 @@
   "marco c-emp4": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp4 /": {
     "acciones": ["atajo"],
@@ -1320,7 +1320,7 @@
   "marco c-emp5": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp5 /": {
     "acciones": ["atajo"],

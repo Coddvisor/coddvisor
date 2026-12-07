@@ -345,7 +345,7 @@ el prototipo empieza con los datos de ejemplo de nuevo.
       contrato y RUC.
     - **Como Carlos:** el corazón guarda un aviso («Guardados»); el botón de
       compartir copia el enlace; «Mis postulaciones» trae sus cuatro cifras;
-      «Configuración» tiene correo, contraseña (la de Google), país
+      «Mi cuenta» tiene correo, contraseña (la de Google), país
       (deshabilitado), apariencia claro/oscuro/dispositivo, contacto, aviso
       legal y eliminar cuenta (la empresa conserva la postulación sin su nombre).
     Los cargos nuevos (unos 370) usan la plantilla de su área: la lista no se
@@ -532,20 +532,32 @@ Para probarlo, empiece con «Empezar de cero»:
 ## Diseño y movimiento
 
 `fluido.css` y `fluido.js` son la capa de acabado y movimiento, la misma idea que
-`public/fluido.css` del sitio (Coddvisor/web): una barra de lectura con la franja de siete
-tonos, cabecera con sombra al bajar, entrada de cada pantalla, aparición de lo que
+`public/fluido.css` del sitio (Coddvisor/web): cabecera con sombra al bajar, el menú
+de la cuenta que baja al abrirse, entrada de cada pantalla, aparición de lo que
 está más abajo, cifras que cuentan, botones que se levantan y chips que dan un
-salto. Todo el movimiento vive dentro de `prefers-reduced-motion: no-preference`
+salto. La barra de lectura se quitó el 7-dic-2026: la cabecera ya lleva la franja de
+siete tonos fija debajo. Todo el movimiento vive dentro de `prefers-reduced-motion: no-preference`
 y solo anima `transform`, `opacity` y `translate`, para que corra bien en un
 Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 `index.html`), el prototipo se ve como antes. Para probar sin movimiento, active
 «Reducir movimiento» en el sistema.
 
-La cabecera lleva la firma de Talento desde el 7-dic-2026 (`marca/LEEME.md`, regla 4): el logotipo
-entero, una línea fina y «Talento» en el color del texto. Reemplaza a la píldora ámbar. Entra
-entera también en el celular, porque los botones bajan a su propia línea; solo en una pantalla de
-menos de 18rem van el gato y «Talento». El diseño a seguir para lo demás es la maqueta del
-rediseño, `prototipos/talento-rediseno/`.
+El diseño a seguir es la maqueta del rediseño, `prototipos/talento-rediseno/`, y llega a
+producción por etapas (la 1, el marco, desde el 7-dic-2026):
+
+- **La cabecera** es una franja cobalto de una sola fila con la franja de siete tonos debajo. Lleva
+  la firma de Talento (`marca/LEEME.md`, regla 4): el logotipo entero, una línea fina y «Talento»;
+  en un celular (menos de 48rem), el gato y «Talento». Desde 60rem lleva el menú de cada lado; a
+  la derecha, la campana, «Publicar» para el negocio o «Entrar» para quien no entró, y la inicial
+  de la cuenta, que abre su menú (Mi perfil o Mi negocio, Mi cuenta, Salir).
+- **La barra de abajo**, por debajo de 60rem, en el mismo ancho en que el menú sale de la cabecera:
+  ningún ancho se queda sin uno de los dos. Quien no entró ve Avisos, Negocios y Entrar; quien
+  busca trabajo, Avisos, Postulaciones, Mi camino y Guardados. Cuatro como máximo: «Postulaciones»
+  no entra en un quinto de un celular de 360 px. El negocio tendrá la suya con sus pantallas (etapa 3).
+- **El pie** dice que Talento es parte de Coddvisor (la firma del celular no lo dice) y lleva la
+  privacidad y el libro de reclamaciones a la vista.
+
+Los textos y destinos del marco están en `datos.js` (`marco` y `pie`).
 
 ## Qué es simulado
 
