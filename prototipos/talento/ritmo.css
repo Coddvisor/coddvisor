@@ -55,7 +55,7 @@ html, body { overflow-x: clip; }
 .paso-portada:nth-child(3) { border-top: 4px solid var(--celeste); }
 
 /* ---------- Las etiquetas de filtro: la elegida va en cobalto con un punto ámbar ---------- */
-.chip input:checked + span { background: var(--cobalto); border-color: var(--cobalto); color: var(--blanco); }
-.chip input:checked + span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--ambar); vertical-align: 1px; }
+/* Marcada: llena en el color del texto, como las píldoras de la maqueta. Sin punto ámbar: el ámbar es solo del gato, del botón principal y del punto de la i. */
+.chip input:checked + span { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
 
 body { padding-bottom: 0; }
