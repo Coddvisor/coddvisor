@@ -337,3 +337,15 @@ describe("Contrato de Better Auth 1.7.29 (el ensayo de las seis condiciones)", (
     expect(await filas("select 1 from control.sesion")).toEqual([]);
   });
 });
+
+describe("RF-TAL-01: el error al entrar culpa a quien corresponde", () => {
+  test("RF-TAL-01: si Google no entrega a la persona, dice que Google no respondió", () => {
+    for (const codigo of ["invalid_code", "unable_to_get_user_info"])
+      expect(claveDelErrorAlEntrar(codigo)).toBe("identidad.entrar.errores.google_no_responde");
+  });
+
+  test("RF-TAL-01: un error que no se conoce es nuestro, no de Google ni de su internet", () => {
+    for (const codigo of [null, "", "otro_error", "no_callback_url"])
+      expect(claveDelErrorAlEntrar(codigo)).toBe("identidad.errores.algo_fallo");
+  });
+});

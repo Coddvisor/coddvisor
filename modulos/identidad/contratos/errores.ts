@@ -8,9 +8,18 @@ const CLAVES: Readonly<Record<string, string>> = {
   account_not_linked: "identidad.entrar.errores.cuenta_ya_existe",
   // Sin alta permitida vigente o con el correo sin verificar.
   unable_to_create_user: "identidad.entrar.errores.sin_alta",
+  // Google no entregó el código ni los datos de la persona: es de Google.
+  invalid_code: "identidad.entrar.errores.google_no_responde",
+  unable_to_get_user_info: "identidad.entrar.errores.google_no_responde",
 };
 
-/** La clave de texto de un error de entrada. Lo desconocido se dice como «Google no respondió». */
+/**
+ * La clave de texto de un error de entrada. Lo desconocido es nuestro: se dice
+ * «Algo falló de nuestro lado», para no culpar a Google ni a su internet.
+ */
 export function claveDelErrorAlEntrar(codigo: string | null): string {
-  return (codigo !== null && CLAVES[codigo]) || "identidad.entrar.errores.google_no_responde";
+  return (
+    (codigo !== null && Object.hasOwn(CLAVES, codigo) && CLAVES[codigo]) ||
+    "identidad.errores.algo_fallo"
+  );
 }
