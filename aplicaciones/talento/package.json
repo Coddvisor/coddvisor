@@ -1,0 +1,37 @@
+{
+  "name": "@coddvisor/talento",
+  "private": true,
+  "description": "La web de Coddvisor Talento (ola 5): React con Vite y TanStack Router, solo con componentes de paquetes/ui-web y textos del catálogo. Su prueba de punta a punta corre en Chromium con Playwright, contra el servidor sobre PGlite y el Google falso. talento.coddvisor.com sigue publicando el prototipo (desplegar-talento.yml).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "construir": "vite build",
+    "tipos": "tsc",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/textos": "workspace:*",
+    "@coddvisor/ui-web": "workspace:*",
+    "@tanstack/react-router": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@coddvisor/base": "workspace:*",
+    "@coddvisor/servidor": "workspace:*",
+    "@electric-sql/pglite": "catalog:",
+    "@hono/node-server": "catalog:",
+    "@playwright/test": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "hono": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

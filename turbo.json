@@ -7,6 +7,14 @@
     "pruebas": {
       "dependsOn": ["^tipos"],
       "cache": false
+    },
+    "construir": {
+      "dependsOn": ["^tipos"],
+      "outputs": ["dist/**"]
+    },
+    "e2e": {
+      "dependsOn": ["construir"],
+      "cache": false
     }
   }
 }

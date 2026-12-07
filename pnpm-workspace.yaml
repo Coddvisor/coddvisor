@@ -50,6 +50,9 @@ catalog:
   "@axe-core/playwright": 4.14.1
   # Las fronteras entre módulos: sin círculos y sin entrar a base/ o servidor/ ajenos.
   dependency-cruiser: 18.9.0
+  # dependency-cruiser lee TypeScript con SWC: no sabe leer con TypeScript 7,
+  # que no trae la interfaz de JavaScript de las versiones anteriores.
+  "@swc/core": 1.16.22
   turbo: 2.11.13
   typescript: 7.0.2
   vitest: 5.1.2
@@ -68,9 +71,11 @@ saveExact: true
 # Ningún paquete corre scripts al instalarse sin estar en esta lista. Estos
 # tres llegan con Testcontainers (ssh2 y cpu-features, para Docker por SSH, que
 # no se usa; protobufjs, que funciona sin su script): no corren. esbuild llega
-# con Storybook: su script solo revisa el binario de la plataforma, que pnpm ya
-# instala como dependencia opcional; no corre.
+# con Storybook, y @swc/core con dependency-cruiser: sus scripts solo revisan el
+# binario de la plataforma, que pnpm ya instala como dependencia opcional; no
+# corren.
 allowBuilds:
+  "@swc/core": false
   cpu-features: false
   esbuild: false
   protobufjs: false

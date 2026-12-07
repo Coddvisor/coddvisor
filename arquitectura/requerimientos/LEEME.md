@@ -149,8 +149,10 @@ Lo que el informe no sabe:
   la raíz. Cuando un paquete tenga su tarea «pruebas», el informe espera su
   archivo: su configuración de Vitest registra
   `herramientas/pruebas-corridas.ts`, y su tarea de turbo declara el archivo
-  que deja, para que no se pierda cuando turbo la salta. Playwright (la web) y
-  Maestro (la app) tendrán que dejar sus resultados de la misma forma.
+  que deja, para que no se pierda cuando turbo la salta. Playwright (la web)
+  deja los suyos desde el 6-dic-2026 con `herramientas/reporter-playwright.ts`:
+  un paquete con la tarea «e2e» deja `<carpeta>-e2e.json`, y el informe lo
+  espera igual. Maestro (la app) tendrá que dejar los suyos de la misma forma.
 - **Una prueba hecha para engañarlo.** El código de una prueba corre con los
   mismos permisos que el informe: puede, por ejemplo, dejar un proceso que
   escriba en `.resultados/` cuando Vitest ya terminó. Eso no lo frena ninguna

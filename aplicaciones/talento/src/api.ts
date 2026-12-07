@@ -1,0 +1,30 @@
+// Lo que la web pide al servidor, en el mismo origen y con la cookie de la
+// sesión. Un error llega como problem+json con su clave de texto: la pantalla
+// la muestra desde el catálogo, nunca el código.
+
+export type Respuesta<T> =
+  | { readonly ok: true; readonly estado: number; readonly datos: T }
+  | { readonly ok: false; readonly estado: number; readonly clave: string };
+
+const ALGO_FALLO = "identidad.errores.algo_fallo";
+
+export async function pedir<T>(
+  ruta: string,
+  { metodo = "GET", cuerpo }: { metodo?: "GET" | "POST"; cuerpo?: unknown } = {},
+): Promise<Respuesta<T>> {
+  let r: Response;
+  try {
+    r = await fetch(ruta, {
+      method: metodo,
+      credentials: "same-origin",
+      headers: cuerpo === undefined ? {} : { "content-type": "application/json" },
+      body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
+    });
+  } catch {
+    return { ok: false, estado: 0, clave: ALGO_FALLO };
+  }
+  const datos: unknown = await r.json().catch(() => null);
+  if (r.ok) return { ok: true, estado: r.status, datos: datos as T };
+  const clave = (datos as { clave?: unknown } | null)?.clave;
+  return { ok: false, estado: r.status, clave: typeof clave === "string" ? clave : ALGO_FALLO };
+}
