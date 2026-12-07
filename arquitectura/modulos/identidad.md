@@ -249,8 +249,12 @@ bueno. Un código correcto vuelve a cero la cuenta de intentos.
 - **No ofrece correo y contraseña en Talento** (RF-NEG-02 no se adelanta a la
   ola 5).
 - **No lee nada de Talento.** No sabe de avisos ni de postulaciones; olvidar a
-  una persona en Talento lo hace `empleo`, y la cuenta sigue si es integrante
-  de un negocio.
+  una persona en Talento lo hace `empleo`. La cuenta conserva su nombre y su
+  correo si es o fue integrante de un negocio (también de baja), porque los
+  libros la nombran; una cuenta del equipo de Coddvisor con su rol vigente no
+  se olvida (CV072). Para saber si una cuenta es integrante sin abrir cada
+  negocio, Talento lee `control.membresia_de_cuenta`, que un disparador de
+  `identidad.membresia` llena en la misma transacción.
 - **No guarda la IP en un libro.** La IP va en `identidad.entrada_red`, con
   plazo.
 - **No usa `set_config` para abrir un negocio.** Abre solo el portero, firmado

@@ -145,9 +145,13 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
                     (0, (select oid from pg_roles where rolname = 'coddvisor_app'), (select oid from pg_roles where rolname = 'coddvisor_libros'))))`,
     "da permisos a PUBLIC o por columna",
   );
+  // Nada se borra: un libro lleva sus candados, y lo de una persona no se
+  // borra ni se vacía (al olvidarla se vacían sus datos, no la fila).
   for (const [disparador, clases] of [
     ["inmutable", "('libro')"],
     ["inmutable_al_vaciar", "('libro')"],
+    ["sin_borrar", "('persona')"],
+    ["sin_vaciar", "('persona')"],
   ] as const) {
     await regla(
       `select ${NOMBRE} as donde ${registradas}

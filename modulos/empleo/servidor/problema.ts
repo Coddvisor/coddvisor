@@ -56,6 +56,39 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 409, clave: "talento.errores.caso_resuelto" };
     case "CV057":
       return { status: 409, clave: "talento.errores.aviso_cambio" };
+    case "CV058":
+      return { status: 403, clave: "talento.errores.sin_sesion" };
+    case "CV059":
+      return { status: 422, clave: "talento.errores.menor_de_edad" };
+    case "CV060":
+      return { status: 409, clave: "talento.errores.ya_postulo" };
+    case "CV061":
+      // El detalle dice cuándo se libera el primer lugar del cupo.
+      return con({ status: 409, clave: "talento.errores.cupo_lleno" });
+    case "CV062":
+      return { status: 409, clave: "talento.errores.postular_cambio" };
+    case "CV063":
+      return { status: 422, clave: "talento.errores.perfil_incompleto" };
+    case "CV064":
+      return { status: 404, clave: "talento.errores.postulacion_no_encontrada" };
+    case "CV065":
+      return { status: 409, clave: "talento.errores.paso_no_permitido" };
+    case "CV066":
+      return { status: 422, clave: "talento.errores.motivo_invalido" };
+    case "CV067":
+      return { status: 409, clave: "talento.errores.postulacion_cambio" };
+    case "CV068":
+      // El detalle dice cuántas lecturas al día trae su plan.
+      return con({ status: 422, clave: "talento.errores.sin_lecturas" });
+    case "CV069":
+      return { status: 409, clave: "talento.errores.sin_leer" };
+    case "CV070":
+      // La política de Talento no tiene un valor vigente: no lo arregla quien postula.
+      return { status: 503, clave: "talento.errores.postular_no_disponible" };
+    case "CV071":
+      return { status: 422, clave: "talento.errores.integrante_no_postula" };
+    case "CV072":
+      return { status: 409, clave: "talento.errores.equipo_no_se_olvida" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
@@ -68,3 +101,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
 }
 
 export const NO_ENCONTRADO: Fallo = { status: 404, clave: "talento.errores.no_encontrado" };
+
+/** El mismo fallo con otra clave, cuando la de la base habla de otra cosa (un aviso, publicar). */
+export function conOtraClave(f: Fallo, cambios: Readonly<Record<string, string>>): Fallo {
+  const clave = cambios[f.clave];
+  return clave ? { ...f, clave } : f;
+}

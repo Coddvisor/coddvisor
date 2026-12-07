@@ -1,0 +1,274 @@
+// Lo que comparten las pruebas de las postulaciones de Talento (R3), sobre
+// PGlite o sobre la imagen de Supabase: personas que entran por el Google
+// falso, negocios del Perú con su aviso visible (aprobado por una persona del
+// equipo con su segundo paso), el perfil completo y postular, todo por las
+// rutas del servidor. Lo único que va directo a la base es lo que hace el
+// equipo fuera del servidor: el alta permitida y quién es del equipo.
+import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
+import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import type { PGlite } from "@electric-sql/pglite";
+import { expect } from "vitest";
+import {
+  Navegador,
+  negocioEnPeru,
+  perfil,
+  permitirAlta,
+  type Servidor,
+  servidorEnPGlite,
+} from "./apoyo.ts";
+
+export interface Escenario {
+  readonly app: Servidor["app"];
+  readonly google: GoogleFalso;
+  /** Corre SQL como el dueño de la base y devuelve las filas. */
+  readonly dueno: <T>(sql: string, params?: unknown[]) => Promise<T[]>;
+}
+
+/** La app sobre PGlite, con la consulta falsa del RUC, como escenario. */
+export async function escenarioEnPGlite(
+  google: GoogleFalso,
+): Promise<Escenario & { s: Servidor & { pg: PGlite } }> {
+  const s = await servidorEnPGlite({ consultas: { PE: consultaFalsaDelRuc() } });
+  const dueno = async <T>(sql: string, params: unknown[] = []): Promise<T[]> => {
+    await s.pg.exec("reset role");
+    try {
+      return (await s.pg.query<T>(sql, params)).rows;
+    } finally {
+      await s.pg.exec("set role coddvisor_autenticacion");
+    }
+  };
+  return { app: s.app, google, dueno, s };
+}
+
+export interface Persona {
+  readonly n: Navegador;
+  readonly cuenta: string;
+}
+
+export interface Negocio extends Persona {
+  readonly negocioId: string;
+  readonly localId: string;
+}
+
+export const problema = async (r: Response) =>
+  (await r.json()) as { clave: string; detalle?: string[] };
+
+/** Una persona que entró con Google. */
+export async function entrar(e: Escenario): Promise<Persona> {
+  const p = perfil();
+  await permitirAlta((q, v) => e.dueno(q, v), p.email);
+  const n = new Navegador(e.app);
+  await n.entrar(e.google, p);
+  const yo = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
+  return { n, cuenta: yo.id };
+}
+
+/** Una persona entra, registra su negocio del Perú y queda con él activo. */
+export async function negocio(e: Escenario): Promise<Negocio> {
+  const persona = await entrar(e);
+  const r = await persona.n.pedir("/api/negocios", {
+    method: "POST",
+    body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+  });
+  expect(r.status, await r.clone().text()).toBe(201);
+  const { negocioId } = (await r.json()) as { negocioId: string };
+  const { locales } = (await (await persona.n.pedir("/api/negocio")).json()) as {
+    locales: { id: string }[];
+  };
+  return { ...persona, negocioId, localId: locales[0]?.id ?? "" };
+}
+
+/** Suma a la cuenta como integrante del negocio, con un rol de fábrica, y lo deja activo en su sesión. */
+export async function integrante(e: Escenario, g: Negocio, rol: string): Promise<Negocio> {
+  const persona = await entrar(e);
+  const membresia = crypto.randomUUID();
+  await e.dueno(
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+    [g.negocioId, membresia, persona.cuenta],
+  );
+  await e.dueno(
+    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, $2, $3, $4)",
+    [g.negocioId, crypto.randomUUID(), membresia, rol],
+  );
+  const elegir = await persona.n.pedir("/api/sesion/negocio", {
+    method: "POST",
+    body: JSON.stringify({ negocioId: g.negocioId }),
+  });
+  expect(elegir.status).toBe(200);
+  return { ...persona, negocioId: g.negocioId, localId: g.localId };
+}
+
+const equipos = new WeakMap<Escenario, Navegador>();
+
+/** Una persona del equipo de Coddvisor con su segundo paso dado, una por escenario. */
+async function equipo(e: Escenario): Promise<Navegador> {
+  const hecho = equipos.get(e);
+  if (hecho) return hecho;
+  const { n, cuenta } = await entrar(e);
+  await e.dueno(
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+    [cuenta],
+  );
+  const anotada = await n.pedir("/api/equipo/segundo-paso/app", { method: "POST" });
+  expect(anotada.status).toBe(201);
+  const { direccion } = (await anotada.json()) as { direccion: string };
+  const secreto = deBase32(new URL(direccion).searchParams.get("secret") ?? "");
+  const r = await n.pedir("/api/equipo/segundo-paso", {
+    method: "POST",
+    body: JSON.stringify({ codigo: codigoDelPaso(secreto, pasoDe(Date.now())) }),
+  });
+  expect(r.status).toBe(204);
+  equipos.set(e, n);
+  return n;
+}
+
+/** Un aviso del negocio, publicado y, si es el primero, aprobado por el equipo: visible. */
+export async function avisoVisible(
+  e: Escenario,
+  g: Negocio,
+  { pideExperiencia = false } = {},
+): Promise<string> {
+  const id = crypto.randomUUID();
+  const guardado = await g.n.pedir("/api/talento/avisos", {
+    method: "POST",
+    body: JSON.stringify({
+      id,
+      opId: crypto.randomUUID(),
+      establecimientoId: g.localId,
+      oficio: "cocina",
+      puesto: "Ayudante de cocina",
+      tareas: "Picar, lavar y ordenar la cocina.",
+      pideExperiencia,
+      opciones: [{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, personas: 1 }],
+    }),
+  });
+  expect(guardado.status, await guardado.clone().text()).toBe(201);
+  const publicado = await g.n.pedir(`/api/talento/avisos/${id}/publicar`, {
+    method: "POST",
+    body: JSON.stringify({ opId: crypto.randomUUID() }),
+  });
+  expect(publicado.status, await publicado.clone().text()).toBe(200);
+  const { situacion } = (await publicado.json()) as { situacion: string };
+  if (situacion === "en_revision") {
+    const n = await equipo(e);
+    const cola = (await (await n.pedir("/api/equipo/talento/revisiones")).json()) as {
+      casos: { id: string }[];
+    };
+    for (const caso of cola.casos) {
+      const r = await n.pedir(`/api/equipo/talento/revisiones/${caso.id}/resolver`, {
+        method: "POST",
+        body: JSON.stringify({ decision: "aprobar" }),
+      });
+      expect(r.status).toBe(200);
+    }
+  }
+  return id;
+}
+
+/** Lo que la ficha pública da para postular: la opción y la versión que se muestra. */
+export async function fichaDe(
+  e: Escenario,
+  aviso: string,
+): Promise<{ opcionId: string; numeroDeVersion: number }> {
+  const r = await new Navegador(e.app).pedir(`/api/talento/publico/avisos/${aviso}`);
+  expect(r.status).toBe(200);
+  const f = (await r.json()) as { numeroDeVersion: number; opciones: { id: string }[] };
+  return { opcionId: f.opciones[0]?.id ?? "", numeroDeVersion: f.numeroDeVersion };
+}
+
+/** El número del consentimiento que se pide hoy, de los catálogos públicos. */
+export async function consentimientoVigente(e: Escenario): Promise<number> {
+  const r = await new Navegador(e.app).pedir("/api/talento/publico/catalogos");
+  const c = (await r.json()) as { consentimiento: { numero: number } | null };
+  return c.consentimiento?.numero ?? 0;
+}
+
+export const PERFIL_COMPLETO = {
+  nombre: "Lucía Ramos",
+  fechaNacimiento: "1998-04-12",
+  distrito: "San Juan de Lurigancho",
+  celular: "987654321",
+  presentacion: "Trabajé dos años en una pollería.",
+  oficios: ["cocina", "limpieza"],
+  experiencia: "Dos años en cocina.",
+};
+
+/** Guarda el perfil de la persona y devuelve la respuesta. */
+export function guardarPerfil(
+  p: Persona,
+  datos: Partial<typeof PERFIL_COMPLETO> = PERFIL_COMPLETO,
+  version: number | null = null,
+  opId: string = crypto.randomUUID(),
+): Promise<Response> {
+  return p.n.pedir("/api/talento/perfil", {
+    method: "PUT",
+    body: JSON.stringify({
+      opId,
+      version,
+      nombre: null,
+      fechaNacimiento: null,
+      distrito: null,
+      celular: null,
+      presentacion: null,
+      oficios: [],
+      experiencia: null,
+      ...datos,
+    }),
+  });
+}
+
+/** Una persona que entró y completó su perfil. */
+export async function personaConPerfil(
+  e: Escenario,
+  datos: Partial<typeof PERFIL_COMPLETO> = PERFIL_COMPLETO,
+): Promise<Persona> {
+  const p = await entrar(e);
+  const r = await guardarPerfil(p, { ...PERFIL_COMPLETO, ...datos });
+  expect(r.status, await r.clone().text()).toBe(200);
+  return p;
+}
+
+/** Postula a la primera opción del aviso, con la versión y el consentimiento vigentes. */
+export async function postular(
+  e: Escenario,
+  p: Persona,
+  aviso: string,
+  opId: string = crypto.randomUUID(),
+): Promise<Response> {
+  const { opcionId, numeroDeVersion } = await fichaDe(e, aviso);
+  return p.n.pedir("/api/talento/postulaciones", {
+    method: "POST",
+    body: JSON.stringify({
+      opId,
+      opcionId,
+      numeroDeVersion,
+      consentimiento: await consentimientoVigente(e),
+    }),
+  });
+}
+
+/** Postula y devuelve el id de la postulación. */
+export async function postulada(e: Escenario, p: Persona, aviso: string): Promise<string> {
+  const r = await postular(e, p, aviso);
+  expect(r.status, await r.clone().text()).toBe(201);
+  return ((await r.json()) as { id: string }).id;
+}
+
+/** El negocio lee una postulación: gasta una lectura del día. */
+export const leer = (g: Persona, id: string) =>
+  g.n.pedir(`/api/talento/negocio/postulaciones/${id}`);
+
+/** El negocio responde con un toque, sobre la versión que leyó. */
+export const responder = (
+  g: Persona,
+  id: string,
+  toque: string,
+  version: number,
+  motivo: string | null = null,
+  opId: string = crypto.randomUUID(),
+) =>
+  g.n.pedir(`/api/talento/negocio/postulaciones/${id}/toques`, {
+    method: "POST",
+    body: JSON.stringify({ opId, toque, motivo, version }),
+  });

@@ -16,7 +16,8 @@
 --   CV068  el negocio no tiene lecturas del día para todas las que pide
 --   CV069  el negocio responde una postulación que no leyó
 --   CV070  la política de Talento no tiene un valor vigente
---   CV071  un integrante del negocio postula a un aviso de ese negocio
+--   CV071  un integrante activo del negocio postula a un aviso de ese negocio
+--   CV072  una cuenta del equipo de Coddvisor vigente pide olvidarse: primero se cierra su rol
 -- Usa también CV043, CV044, CV051, CV055 y CV057 (20261208100000_empleo_avisos.sql).
 -- Las puertas definer filtran por la cuenta o por el negocio en cada consulta,
 -- además de la seguridad por fila. Las que leen lo de una persona por un
@@ -253,12 +254,18 @@ create table control.postulacion_vista (
   gasta_cupo boolean not null,
   puerta text not null constraint postulacion_vista_puerta_valida check (puerta in ('leer_postulaciones')),
   creado_en timestamptz not null default pg_catalog.now(),
+  creado_por uuid,
+  actualizado_en timestamptz not null default pg_catalog.now(),
+  actualizado_por uuid,
+  version integer not null default 1,
   constraint postulacion_vista_pkey primary key (id),
+  constraint postulacion_vista_creado_por_fkey foreign key (creado_por) references control.cuenta (id) on delete restrict,
+  constraint postulacion_vista_actualizado_por_fkey foreign key (actualizado_por) references control.cuenta (id) on delete restrict,
   constraint postulacion_vista_negocio_fkey foreign key (negocio_id) references nucleo.tenant (id) on delete restrict,
   constraint postulacion_vista_postulacion_fkey foreign key (postulacion_id) references empleo.postulacion (id) on delete restrict,
   constraint postulacion_vista_membresia_fkey foreign key (negocio_id, membresia_id) references identidad.membresia (tenant_id, id) on delete restrict
 );
-comment on table control.postulacion_vista is 'Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Solo se anexa; al olvidar a la persona se vacía la postulación y la lectura sigue contada.';
+comment on table control.postulacion_vista is 'Cada lectura de una postulación por un negocio: quién, cuándo, por qué puerta y si gastó una lectura del día (RF-TAL-10). La escribe la puerta antes de entregar. Se anexa, y lo único que se edita es vaciar la postulación al olvidar a la persona: la lectura sigue contada. Lleva sus sellos (BD-09).';
 comment on column control.postulacion_vista.id is 'UUIDv7.';
 comment on column control.postulacion_vista.negocio_id is 'El negocio que leyó. No se llama tenant_id: esta tabla es del plano de control.';
 comment on column control.postulacion_vista.postulacion_id is 'La postulación leída. Vacía al olvidar a la persona.';
@@ -267,7 +274,11 @@ comment on column control.postulacion_vista.leido_en is 'Cuándo leyó.';
 comment on column control.postulacion_vista.fecha_local is 'El día de la lectura en el huso horario del local del aviso: el de las lecturas del día.';
 comment on column control.postulacion_vista.gasta_cupo is 'Si gastó una lectura del día. Releer la misma postulación el mismo día no gasta otra.';
 comment on column control.postulacion_vista.puerta is 'Por qué puerta leyó: leer_postulaciones.';
-comment on column control.postulacion_vista.creado_en is 'Cuándo se anotó.';
+comment on column control.postulacion_vista.creado_en is 'Cuándo se anotó. Lo pone la base.';
+comment on column control.postulacion_vista.creado_por is 'Quién la anotó: la cuenta abierta por el portero. Lo pone la base.';
+comment on column control.postulacion_vista.actualizado_en is 'Cuándo cambió por última vez (al olvidar a la persona). Lo pone la base.';
+comment on column control.postulacion_vista.actualizado_por is 'Quién la cambió por última vez: la cuenta abierta por el portero. Lo pone la base.';
+comment on column control.postulacion_vista.version is 'Sube en cada cambio. La pone la base.';
 
 create table control.olvido (
   id uuid not null,
@@ -290,8 +301,13 @@ create table control.membresia_de_cuenta (
   situacion_de_la_membresia text not null,
   estado_de_la_membresia text not null,
   creado_en timestamptz not null default pg_catalog.now(),
+  creado_por uuid,
   actualizado_en timestamptz not null default pg_catalog.now(),
+  actualizado_por uuid,
+  version integer not null default 1,
   constraint membresia_de_cuenta_pkey primary key (negocio_id, membresia_id),
+  constraint membresia_de_cuenta_creado_por_fkey foreign key (creado_por) references control.cuenta (id) on delete restrict,
+  constraint membresia_de_cuenta_actualizado_por_fkey foreign key (actualizado_por) references control.cuenta (id) on delete restrict,
   constraint membresia_de_cuenta_membresia_fkey foreign key (negocio_id, membresia_id) references identidad.membresia (tenant_id, id) on delete restrict,
   constraint membresia_de_cuenta_cuenta_fkey foreign key (cuenta_id) references control.cuenta (id) on delete restrict
 );
@@ -301,8 +317,11 @@ comment on column control.membresia_de_cuenta.membresia_id is 'La membresía.';
 comment on column control.membresia_de_cuenta.cuenta_id is 'La cuenta.';
 comment on column control.membresia_de_cuenta.situacion_de_la_membresia is 'Copia de identidad.membresia.situacion.';
 comment on column control.membresia_de_cuenta.estado_de_la_membresia is 'Copia de identidad.membresia.estado.';
-comment on column control.membresia_de_cuenta.creado_en is 'Cuándo se copió por primera vez.';
-comment on column control.membresia_de_cuenta.actualizado_en is 'Cuándo se copió por última vez.';
+comment on column control.membresia_de_cuenta.creado_en is 'Cuándo se copió por primera vez. Lo pone la base.';
+comment on column control.membresia_de_cuenta.creado_por is 'Quién creó la membresía, si actuó una cuenta abierta por el portero. Lo pone la base.';
+comment on column control.membresia_de_cuenta.actualizado_en is 'Cuándo se copió por última vez. Lo pone la base.';
+comment on column control.membresia_de_cuenta.actualizado_por is 'Quién cambió la membresía por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.';
+comment on column control.membresia_de_cuenta.version is 'Sube en cada cambio. La pone la base.';
 
 select nucleo.preparar_tabla('empleo.politica', 'catalogo');
 select nucleo.preparar_tabla('empleo.transicion', 'catalogo');
@@ -338,6 +357,14 @@ create trigger inmutable before update on control.olvido
   for each row execute function nucleo.rechazar_cambio_en_libro();
 alter table control.olvido enable always trigger inmutable;
 
+-- Las dos tablas de control que se editan llevan sus sellos, y los pone la base (BD-09).
+create trigger sello before insert or update on control.postulacion_vista
+  for each row execute function nucleo.sellar_fila_de_control();
+alter table control.postulacion_vista enable always trigger sello;
+create trigger sello before insert or update on control.membresia_de_cuenta
+  for each row execute function nucleo.sellar_fila_de_control();
+alter table control.membresia_de_cuenta enable always trigger sello;
+
 -- Los índices.
 create unique index politica_unica on empleo.politica (pais_codigo, clave, vigente_desde) nulls not distinct
   where estado = 'activo';
@@ -346,6 +373,11 @@ create unique index postulacion_una_por_aviso on empleo.postulacion (aviso_publi
 create index postulacion_cupo on empleo.postulacion (cuenta_id, situacion, vence_en);
 create index postulacion_del_aviso on empleo.postulacion (aviso_publicado_id, enviada_en desc, id desc);
 create index postulacion_opcion on empleo.postulacion (opcion_publicada_id);
+-- Las claves hacia los catálogos también llevan su índice: sin él, retirar una
+-- fila del catálogo recorre la tabla entera.
+create index postulacion_consentimiento on empleo.postulacion (consentimiento_version);
+create index postulacion_motivo on empleo.postulacion (motivo_codigo) where motivo_codigo is not null;
+create index postulacion_evento_motivo on empleo.postulacion_evento (motivo_codigo) where motivo_codigo is not null;
 create index postulacion_evento_postulacion on empleo.postulacion_evento (postulacion_id, ocurrido_en);
 create index postulacion_evento_cuenta on empleo.postulacion_evento (cuenta_id);
 create unique index operacion_de_persona_op_id_unico on empleo.operacion_de_persona (cuenta_id, op_id);
@@ -364,24 +396,44 @@ create function identidad.copiar_membresia() returns trigger
   security definer
   set search_path = ''
   as $$
+declare
+  v_cuenta uuid;
 begin
+  -- El mismo candado de la persona que postular y olvidar: una membresía que
+  -- nace o cambia no se cruza con ellos a medias. Si cambia la cuenta, se traban
+  -- las dos, siempre en el mismo orden.
+  for v_cuenta in
+    select distinct x from pg_catalog.unnest(
+      case when tg_op = 'UPDATE' then array[old.cuenta_id, new.cuenta_id] else array[new.cuenta_id] end) x
+    order by x
+  loop
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
+  end loop;
   insert into control.membresia_de_cuenta (negocio_id, membresia_id, cuenta_id, situacion_de_la_membresia, estado_de_la_membresia)
     values (new.tenant_id, new.id, new.cuenta_id, new.situacion, new.estado)
     on conflict (negocio_id, membresia_id) do update
       set cuenta_id = excluded.cuenta_id, situacion_de_la_membresia = excluded.situacion_de_la_membresia,
-          estado_de_la_membresia = excluded.estado_de_la_membresia, actualizado_en = pg_catalog.now();
+          estado_de_la_membresia = excluded.estado_de_la_membresia;
   return null;
 end
 $$;
-comment on function identidad.copiar_membresia() is 'Copia cada membresía, al nacer y al cambiar, en control.membresia_de_cuenta, en la misma transacción.';
+comment on function identidad.copiar_membresia() is 'Copia cada membresía, al nacer y al cambiar, en control.membresia_de_cuenta, en la misma transacción y con el candado de la persona (empleo.persona|<cuenta>) que toman postular y olvidar.';
 create trigger copia_en_el_indice after insert or update on identidad.membresia
   for each row execute function identidad.copiar_membresia();
 alter table identidad.membresia enable always trigger copia_en_el_indice;
--- Las membresías que ya existen. Quien migra en Supabase salta la seguridad
--- por fila y las ve todas; en una base nueva no hay ninguna.
+-- Las membresías que ya existen. Quien migra no salta la seguridad por fila
+-- (no es superusuario ni tiene bypassrls), e identidad.membresia la tiene
+-- forzada: sin un negocio abierto no vería ninguna. Como dueño de la tabla,
+-- deja de forzarla solo para copiarlas y la vuelve a forzar antes de seguir,
+-- todo en esta transacción: nadie más ve la tabla sin forzar, porque
+-- alter table la traba entera hasta el final.
+-- contraer: no force row level security en identidad.membresia, solo mientras
+-- se copia; la línea siguiente al insert la vuelve a forzar y nada queda quitado.
+alter table identidad.membresia no force row level security;
 insert into control.membresia_de_cuenta (negocio_id, membresia_id, cuenta_id, situacion_de_la_membresia, estado_de_la_membresia)
   select m.tenant_id, m.id, m.cuenta_id, m.situacion, m.estado from identidad.membresia m
   on conflict do nothing;
+alter table identidad.membresia force row level security;
 
 -- ---------------------------------------------------------------------------
 -- Lo que comparten las puertas
@@ -652,7 +704,7 @@ begin
   end if;
   if exists (select 1 from control.membresia_de_cuenta m
              where m.negocio_id = v_negocio and m.cuenta_id = v_cuenta
-               and m.estado_de_la_membresia <> 'eliminado' and m.situacion_de_la_membresia <> 'de_baja') then
+               and m.estado_de_la_membresia = 'activo' and m.situacion_de_la_membresia = 'activa') then
     raise exception 'Un integrante del negocio no postula a sus avisos' using errcode = 'CV071';
   end if;
   if exists (select 1 from empleo.postulacion p where p.cuenta_id = v_cuenta and p.aviso_publicado_id = v_aviso.id) then
@@ -683,7 +735,7 @@ begin
   return v_id;
 end
 $$;
-comment on function empleo.postular(uuid, uuid, integer, integer) is 'La persona abierta por el portero postula a una opción de un aviso visible (CV043), con la versión del aviso y la del consentimiento vigentes (CV062) y su perfil completo (CV063). Revisa la edad mínima a la fecha del local (CV059), que no sea integrante del negocio (CV071), que no haya postulado antes al aviso (CV060) y su cupo (CV061, con cuándo se libera). Guarda la copia sin la fecha de nacimiento, sus versiones y el evento, con el candado de la persona. El mismo op_id no postula dos veces. Devuelve el id de la postulación.';
+comment on function empleo.postular(uuid, uuid, integer, integer) is 'La persona abierta por el portero postula a una opción de un aviso visible (CV043), con la versión del aviso y la del consentimiento vigentes (CV062) y su perfil completo (CV063). Revisa la edad mínima a la fecha del local (CV059), que no sea integrante activo del negocio (CV071; quien fue integrante, de baja, sí postula), que no haya postulado antes al aviso (CV060) y su cupo (CV061, con cuándo se libera). Guarda la copia sin la fecha de nacimiento, sus versiones y el evento, con el candado de la persona. El mismo op_id no postula dos veces. Devuelve el id de la postulación.';
 grant execute on function empleo.postular(uuid, uuid, integer, integer) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
@@ -893,6 +945,14 @@ begin
     raise exception 'La cuenta no tiene el permiso talento.revisar_postulantes' using errcode = 'CV044';
   end if;
   perform nucleo.abrir_puerta('empleo.leer_postulaciones');
+  -- Se traban las postulaciones que se van a entregar, en orden de id (el mismo
+  -- de olvidar), antes de mirarlas: si la persona se está olvidando, se espera y
+  -- se ve olvidada; ninguna vista queda apuntando a una persona ya olvidada.
+  perform 1 from empleo.postulacion p
+    where p.id = any(v_ids)
+      and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant)
+    order by p.id
+    for update;
   -- Todas son de un aviso de este negocio y siguen a la vista; si no, no se entrega ninguna.
   if (select count(*) from empleo.dia_de_cada_postulacion(v_tenant, v_ids)) <> pg_catalog.cardinality(v_ids) then
     raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
@@ -1040,9 +1100,12 @@ begin
   if v_cuenta is null then
     raise exception 'Esta puerta pide una cuenta abierta por el portero' using errcode = 'CV058';
   end if;
-  -- Una integrante de un negocio sigue con su cuenta: el negocio la necesita.
-  if exists (select 1 from control.membresia_de_cuenta m
-             where m.cuenta_id = v_cuenta and m.estado_de_la_membresia <> 'eliminado') then
+  -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
+  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
+  update control.sesion set agente = null where cuenta_id = v_cuenta and agente is not null;
+  -- Quien es o fue integrante de un negocio (también de baja) sigue con su
+  -- nombre y su correo: los libros del negocio lo nombran.
+  if exists (select 1 from control.membresia_de_cuenta m where m.cuenta_id = v_cuenta) then
     return false;
   end if;
   update control.cuenta set nombre = '', correo = 'olvidado:' || id::text, imagen = null, estado = 'eliminado'
@@ -1053,7 +1116,7 @@ begin
   return true;
 end
 $$;
-comment on function identidad.olvidar_cuenta() is 'Olvida la identidad de la cuenta abierta por el portero si no tiene membresías: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor por olvidado:<id> y cierra sus sesiones. Con una membresía no toca nada. Devuelve si la olvidó. La llama solo empleo.olvidar_persona; la aplicación no la ejecuta.';
+comment on function identidad.olvidar_cuenta() is 'Vacía el navegador de las sesiones de la cuenta abierta por el portero y, si nunca tuvo una membresía, olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor por olvidado:<id> y cierra sus sesiones. Con una membresía, también de baja, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si olvidó la identidad. La llama solo empleo.olvidar_persona; la aplicación no la ejecuta.';
 
 create function empleo.olvidar_persona() returns void
   language plpgsql volatile
@@ -1065,7 +1128,16 @@ declare
   v_ids uuid[];
 begin
   perform empleo.trabar_persona(v_cuenta);
-  v_ids := array(select p.id from empleo.postulacion p where p.cuenta_id = v_cuenta);
+  -- Una cuenta del equipo de Coddvisor vigente (o por empezar) no se olvida:
+  -- lo que revisó la nombra. Primero se cierra su rol, y no se toca nada.
+  if exists (select 1 from control.equipo_coddvisor e
+             where e.cuenta_id = v_cuenta and e.estado = 'activo'
+               and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)) then
+    raise exception 'Una cuenta del equipo de Coddvisor no se olvida mientras su rol siga vigente' using errcode = 'CV072';
+  end if;
+  -- Sus postulaciones, trabadas en orden de id (el mismo de leer_postulaciones)
+  -- antes de vaciarlas: una lectura a la vez espera o ya terminó.
+  v_ids := array(select p.id from empleo.postulacion p where p.cuenta_id = v_cuenta order by p.id for update);
   -- Al vaciar la cuenta, la fila deja de ser de la persona: la puerta deja escribirla.
   perform nucleo.abrir_puerta('empleo.olvidar_persona');
   update control.postulacion_vista set postulacion_id = null where postulacion_id = any(v_ids);
@@ -1085,7 +1157,7 @@ begin
   perform identidad.olvidar_cuenta();
 end
 $$;
-comment on function empleo.olvidar_persona() is 'Olvida a la persona abierta por el portero: vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Anota el resumen de su cuenta en control.olvido y, si no es integrante de un negocio, olvida su identidad. Se puede repetir.';
+comment on function empleo.olvidar_persona() is 'Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad. Se puede repetir.';
 grant execute on function empleo.olvidar_persona() to coddvisor_app;
 
 -- ---------------------------------------------------------------------------

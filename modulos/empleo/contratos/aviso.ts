@@ -142,8 +142,17 @@ export const ListaPublica = z
   .openapi("ListaPublica");
 export type ListaPublica = z.infer<typeof ListaPublica>;
 
-/** La ficha pública: el nombre del negocio (nunca el de un RUC 10) y la insignia, nunca el RUC. */
+/** Una opción de la ficha: con su id, para postular a ella (R3). */
+export const OpcionDeLaFicha = OpcionPublica.extend({ id: z.uuid() });
+
+/**
+ * La ficha pública: el nombre del negocio (nunca el de un RUC 10) y la
+ * insignia, nunca el RUC. Desde R3 trae además el id de cada opción y el
+ * número de la versión que se muestra: postular los pide.
+ */
 export const FichaPublica = AvisoPublico.extend({
+  opciones: z.array(OpcionDeLaFicha),
+  numeroDeVersion: z.number().int(),
   tareas: z.string(),
   pideExperiencia: z.boolean(),
   venceEn: z.string(),
@@ -153,11 +162,16 @@ export const FichaPublica = AvisoPublico.extend({
 export type FichaPublica = z.infer<typeof FichaPublica>;
 
 const DeCatalogo = z.object({ codigo: z.string(), clave: z.string() });
+/** Un motivo de «Esta vez no»: requiereDelAviso dice qué debe pedir el aviso para usarlo. */
+const MotivoDeRespuesta = DeCatalogo.extend({ requiereDelAviso: z.string().nullable() });
 export const Catalogos = z
   .object({
     unidades: z.array(DeCatalogo),
     oficios: z.array(DeCatalogo),
     motivosDelEquipo: z.array(DeCatalogo),
+    /** Desde R3: los motivos para responder y el consentimiento que se pide hoy al postular. */
+    motivosDeRespuesta: z.array(MotivoDeRespuesta),
+    consentimiento: z.object({ numero: z.number().int(), clave: z.string() }).nullable(),
   })
   .openapi("Catalogos");
 export type Catalogos = z.infer<typeof Catalogos>;

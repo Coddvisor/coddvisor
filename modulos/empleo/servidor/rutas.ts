@@ -1,7 +1,8 @@
 // Las rutas de empleo (RF-TAL-03 a 07): el negocio guarda, publica y cierra
 // sus avisos; cualquiera ve la lista pública sin entrar; el equipo de
 // Coddvisor lee y resuelve la cola. Cada ruta, en una transacción que abre el
-// portero; lo ajeno responde 404.
+// portero; lo ajeno responde 404. Las postulaciones (R3) están en
+// rutas-de-postulaciones.ts y se montan aquí.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   Aviso,
@@ -17,10 +18,11 @@ import {
   ResultadoDePublicar,
 } from "../contratos/aviso.ts";
 import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
-import { ProblemaDeEmpleo } from "../contratos/problema.ts";
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
-import { type Fallo, falloDeLaBase, NO_ENCONTRADO, respuesta } from "./problema.ts";
+import { ConId, crearContextos, cuerpo, fecha, json, problema } from "./comun.ts";
+import { NO_ENCONTRADO, respuesta } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
+import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 
 export interface DependenciasDeEmpleo {
   readonly base: BaseDeEmpleo;
@@ -32,22 +34,8 @@ export interface DependenciasDeEmpleo {
   readonly segundosEnElBorde?: number;
 }
 
-const SIN_SESION: Fallo = { status: 403, clave: "talento.errores.sin_sesion" } as const;
 const LIMITE_PUBLICO = 20;
 const LIMITE_MAXIMO = 50;
-
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { "application/json": { schema } },
-  description,
-});
-const problema = (description: string) => ({
-  content: { "application/problem+json": { schema: ProblemaDeEmpleo } },
-  description,
-});
-const cuerpo = <T extends z.ZodType>(schema: T) => ({
-  body: { content: { "application/json": { schema } }, required: true },
-});
-const ConId = z.object({ id: z.uuid() });
 
 // ---------------------------------------------------------------------------
 // Las rutas, como contrato.
@@ -194,9 +182,6 @@ export function conDecimales(monto: string | null, decimales: number): string | 
     : `${entero}.${fraccion.padEnd(decimales, "0").slice(0, decimales)}`;
 }
 
-const fecha = (v: Date | string | null): string | null =>
-  v === null ? null : new Date(v).toISOString();
-
 const SELECT_AVISO = `
   select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.pide_experiencia,
          a.situacion, a.version, a.motivo_del_equipo, a.publicado_en, a.vence_en,
@@ -263,45 +248,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   const borde = d.segundosEnElBorde ?? 60;
   const publico = { "cache-control": `public, max-age=${borde}, s-maxage=${borde}` } as const;
 
-  type ConNegocio<T> = { ok: T } | { fallo: Fallo };
-  /** Corre fn con el negocio activo abierto. Traduce los errores de la base. */
-  const conNegocio = async <T>(
-    headers: Headers,
-    fn: (tx: Transaccion) => Promise<T>,
-  ): Promise<ConNegocio<T>> => {
-    const s = await d.sesion(headers);
-    if (!s) return { fallo: SIN_SESION };
-    const negocio = s.negocioActivo;
-    if (!negocio) return { fallo: NO_ENCONTRADO };
-    try {
-      return await d.base.enTransaccion(async (tx): Promise<ConNegocio<T>> => {
-        if (!(await d.portero.abrirNegocio(tx, s.cuenta, negocio))) return { fallo: NO_ENCONTRADO };
-        return { ok: await fn(tx) };
-      });
-    } catch (e) {
-      const fallo = falloDeLaBase(e);
-      if (fallo) return { fallo };
-      throw e;
-    }
-  };
-  const conEquipo = async <T>(
-    headers: Headers,
-    fn: (tx: Transaccion) => Promise<T>,
-  ): Promise<ConNegocio<T>> => {
-    const s = await d.sesion(headers);
-    if (!s) return { fallo: SIN_SESION };
-    try {
-      return await d.base.enTransaccion(async (tx): Promise<ConNegocio<T>> => {
-        if (!(await d.portero.abrirEquipo(tx, s.cuenta, s.sesion)))
-          return { fallo: { status: 403, clave: "talento.errores.segundo_paso" } };
-        return { ok: await fn(tx) };
-      });
-    } catch (e) {
-      const fallo = falloDeLaBase(e);
-      if (fallo) return { fallo };
-      throw e;
-    }
-  };
+  const { conNegocio, conEquipo } = crearContextos(d);
 
   app.openapi(rutaCatalogos, async (c) => {
     const catalogos = await d.base.enTransaccion(async (tx) => {
@@ -313,6 +260,21 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         unidades: await leer("empleo.unidad_de_pago"),
         oficios: await leer("empleo.oficio"),
         motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
+        motivosDeRespuesta: await tx.consultar<{
+          codigo: string;
+          clave: string;
+          requiereDelAviso: string | null;
+        }>(
+          `select codigo, clave_de_texto as clave, requiere_del_aviso as "requiereDelAviso"
+             from empleo.motivo_de_respuesta where estado = 'activo' order by orden, codigo`,
+        ),
+        consentimiento:
+          (
+            await tx.consultar<{ numero: number; clave: string }>(
+              `select numero, clave_de_texto as clave from empleo.consentimiento_version
+                where estado = 'activo' and vigente_desde <= now() order by numero desc limit 1`,
+            )
+          )[0] ?? null,
       };
     });
     return c.json(catalogos, 200, publico);
@@ -388,9 +350,11 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         pide_experiencia: boolean;
         nombre_publico: string | null;
         ruc_activo_y_habido: boolean;
+        numero_de_version: number;
         publicado_en: Date | string;
         vence_en: Date | string;
         opciones: {
+          id: string;
           sueldo: string;
           decimales: number;
           moneda: string;
@@ -400,8 +364,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         }[];
       }>(
         `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.pide_experiencia, p.nombre_publico,
-                p.ruc_activo_y_habido, p.publicado_en, p.vence_en,
-                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
+                p.ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
+                coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
                     'personas', o.personas) order by o.orden)
                   from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
@@ -421,6 +385,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         pideExperiencia: f.pide_experiencia,
         nombrePublico: f.nombre_publico,
         rucActivoYHabido: f.ruc_activo_y_habido,
+        numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
         venceEn: new Date(f.vence_en).toISOString(),
         opciones: f.opciones.map(({ decimales, ...o }) => ({
@@ -630,6 +595,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     return c.json({ id, situacion: r.ok }, 200);
   });
 
+  app.route("/", rutasDePostulaciones(d));
   return app;
 }
 

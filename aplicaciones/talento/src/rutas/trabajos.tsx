@@ -13,7 +13,7 @@ import { fecha } from "../formato.ts";
 import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { raiz } from "./raiz.tsx";
 
-type Opciones = FichaPublica["opciones"];
+type Opciones = ListaPublica["avisos"][number]["opciones"];
 
 function datosDeLasOpciones(opciones: Opciones) {
   return opciones.map((o) => ({
