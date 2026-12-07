@@ -1,6 +1,5 @@
 /* Talento, capa «fluida»: el acabado y el movimiento del sitio de Coddvisor (public/fluido.css de Coddvisor/web).
-   Vidrio, sombras con profundidad, apariciones suaves, rebotes pequeños y una franja de marca
-   que avanza al bajar.
+   Vidrio, sombras con profundidad, apariciones suaves y rebotes pequeños.
 
    Reglas de esta capa, las mismas del sitio:
    1. No borra ni reemplaza nada: se carga DESPUÉS de estilo.css y solo afina. Si se quitan
@@ -16,13 +15,7 @@
   --sombra-alta: 0 2px 4px rgba(11, 24, 65, .04), 0 10px 20px -8px rgba(11, 24, 65, .10), 0 40px 70px -30px rgba(11, 24, 65, .40);
 }
 
-/* ---------- Barra de lectura: la franja de siete tonos crece mientras se baja ---------- */
-.fl-progreso {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: 3px;
-  background: var(--franja); transform-origin: 0 50%; transform: scaleX(var(--leido, 0)); pointer-events: none;
-}
-
-/* ---------- Cabecera de vidrio: arriba es plana; al bajar gana sombra ---------- */
+/* ---------- Cabecera: arriba es plana; al bajar gana sombra ---------- */
 .fl-abajo .cabecera { box-shadow: 0 12px 32px -20px rgba(11, 24, 65, .55); }
 
 /* ---------- Acabado: profundidad y detalles (sin movimiento) ---------- */
@@ -38,6 +31,12 @@
 .estado-plan .medidor span { background-image: none; }
 
 /* ---------- Movimiento (solo si la persona no pidió menos) ---------- */
+/* ---------- El menú de la cuenta baja un poco al abrirse, como el de la maqueta ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-cuenta:popover-open { animation: fl-menu var(--duracion-panel) var(--curva-salida); }
+}
+@keyframes fl-menu { from { opacity: 0; translate: 0 -6px; } }
+
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   .cabecera { transition: box-shadow .5s var(--suave); }

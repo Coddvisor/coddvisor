@@ -373,15 +373,18 @@ window.TALENTO_DATOS = {
     dominiosCortos: ['maps.app.goo.gl', 'goo.gl'],
   },
 
-  // El pie de cada página. Los enlaces a los textos del sitio son los reales; los términos de Talento se
-  // suman cuando existan (arquitectura/propuestas/talento-terminos-privacidad-y-libro.md).
+  // El pie de cada página, el de la maqueta aprobada (prototipos/talento-rediseno). En el celular la
+  // cabecera firma con el gato y «Talento»: por eso la frase dice que Talento es parte de Coddvisor
+  // (marca/LEEME.md, regla 4), y «Coddvisor» lleva al sitio. Cada enlace tiene su nombre: Mi cuenta
+  // usa el libro y la privacidad sin depender del orden. Los términos de Talento se suman cuando
+  // existan (arquitectura/propuestas/talento-terminos-privacidad-y-libro.md).
   pie: {
-    frase: 'Trabajo cerca de usted, con el sueldo a la vista.',
-    enlaces: [
-      { texto: 'Libro de reclamaciones', href: 'https://www.coddvisor.com/libro-de-reclamaciones/' },
-      { texto: 'Privacidad', href: 'https://www.coddvisor.com/privacidad/' },
-      { texto: 'El sitio de Coddvisor', href: '#/sitio' },
-    ],
+    frase: '{talento}, trabajo cerca de su casa. Una parte de {coddvisor}.',
+    talento: 'Talento',
+    paraNegocios: { texto: 'Para negocios', href: '#/entrar/empresa' },
+    privacidad: { texto: 'Privacidad', href: 'https://www.coddvisor.com/privacidad/' },
+    libro: { texto: 'Libro de reclamaciones', href: 'https://www.coddvisor.com/libro-de-reclamaciones/', icono: 'libro' },
+    sitio: { texto: 'El sitio de Coddvisor', corto: 'Coddvisor', href: '#/sitio' },
   },
 
   // Qué ve cada quien y cuándo. La tabla que ve el dueño sale de aquí, y la regla que la
@@ -1465,13 +1468,63 @@ window.TALENTO_DATOS = {
     },
   },
 
-  // La barra de abajo de quien busca trabajo, en el celular. «Avisos» son las publicaciones;
-  // lo que cambió en sus postulaciones son «novedades» (la campana).
-  barraPersona: {
-    etiqueta: 'Secciones',
-    avisos: 'Avisos',
-    postulaciones: 'Mis postulaciones',
-    camino: 'Mi camino',
+  // El marco de cada página, el de la maqueta aprobada: la cabecera de una fila, la barra de abajo
+  // del celular y el menú de la cuenta. «Avisos» son las publicaciones; lo que cambió en sus
+  // postulaciones son «novedades» (la campana). La barra lleva nombres cortos y cuatro entradas como
+  // máximo: «Postulaciones» mide 82 px y un quinto de un celular de 360 px da 72. Por eso «Mi perfil»
+  // va solo en el menú de la cuenta (la maqueta lo tenía en los dos lugares). El negocio tendrá su barra
+  // cuando lleguen sus pantallas (etapa 3); mientras, en el celular, todo lo suyo está en el menú de la
+  // cuenta y la firma lo lleva a su inicio.
+  marco: {
+    inicio: 'Talento de Coddvisor, inicio',
+    menuPrincipal: 'Menú principal',
+    barra: 'Secciones',
+    cuenta: 'Su cuenta',
+    entrar: { texto: 'Entrar', href: '#/entrar/postulante' },
+    publicar: { texto: 'Publicar', href: '#/empresa/publicar' },
+    salir: 'Salir',
+    visita: {
+      cabecera: [
+        { texto: 'Avisos', href: '#/' },
+        { texto: 'Para negocios', href: '#/entrar/empresa' },
+      ],
+      barra: [
+        { texto: 'Avisos', href: '#/', icono: 'buscar' },
+        { texto: 'Negocios', href: '#/entrar/empresa', icono: 'tienda' },
+        { texto: 'Entrar', href: '#/entrar/postulante', icono: 'usuario' },
+      ],
+    },
+    postulante: {
+      cabecera: [
+        { texto: 'Avisos', href: '#/' },
+        { texto: 'Mis postulaciones', href: '#/mis-postulaciones' },
+        { texto: 'Mi camino', href: '#/mi-camino' },
+        { texto: 'Guardados', href: '#/guardados' },
+      ],
+      barra: [
+        { texto: 'Avisos', href: '#/', icono: 'buscar' },
+        { texto: 'Postulaciones', href: '#/mis-postulaciones', icono: 'enviar' },
+        { texto: 'Mi camino', href: '#/mi-camino', icono: 'camino' },
+        { texto: 'Guardados', href: '#/guardados', icono: 'corazon' },
+      ],
+      cuenta: [
+        { texto: 'Mi perfil', href: '#/perfil', icono: 'usuario' },
+        { texto: 'Mi cuenta', href: '#/configuracion', icono: 'ajustes' },
+      ],
+    },
+    empresa: {
+      cabecera: [
+        { texto: 'Inicio', href: '#/empresa' },
+        { texto: 'Planes', href: '#/empresa/planes' },
+      ],
+      barra: [],
+      cuenta: [
+        { texto: 'Mi negocio', href: '#/empresa/datos', icono: 'tienda' },
+        { texto: 'Equipo', href: '#/empresa/equipo', icono: 'usuarios' },
+        { texto: 'Planes', href: '#/empresa/planes', icono: 'moneda' },
+        { texto: 'Mi cuenta', href: '#/configuracion', icono: 'ajustes' },
+      ],
+    },
   },
   novedades: {
     titulo: 'Novedades',

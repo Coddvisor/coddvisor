@@ -24,7 +24,19 @@
   --curva: cubic-bezier(.32, .72, .24, 1);
   --radio-grande: 18px;
   --margen-lateral: clamp(var(--espacio-4), 3vw, var(--espacio-7));
+  /* El marco de la maqueta aprobada: la cabecera de una fila, la barra de abajo y la firma. */
+  --alto-cabecera: 3.625rem;      /* 58 px en el celular; 64 desde 48rem */
+  --alto-barra: 4rem;             /* 64 px: la barra de abajo del celular */
+  --alto-boton-chico: 2.5rem;     /* 40 px: Publicar y Entrar, en la cabecera de la computadora */
+  --inicial: 2.25rem;             /* 36 px: la inicial de la cuenta */
+  --alto-firma: 1.5rem;           /* 24 px en el celular; 26 desde 48rem */
 }
+
+/* Una isla clara dentro de una franja oscura (el menú de la cuenta, que cuelga de la cabecera) vuelve a
+   los colores claros: el mismo recurso de la maqueta. Se toman en la raíz, que es clara (index.html),
+   para no copiar ningún valor de marca/colores.css. */
+:root[data-tema="claro"] { --cl-tinta: var(--tinta); --cl-texto-2: var(--texto-2); --cl-texto-3: var(--texto-3); --cl-borde-fuerte: var(--borde-fuerte); --cl-borde: var(--borde); --cl-superficie: var(--superficie); --cl-fondo: var(--fondo); --cl-tarjeta: var(--tarjeta); --cl-hielo: var(--hielo); --cl-boton-2: var(--boton-2); --cl-correcto: var(--correcto); --cl-correcto-fondo: var(--correcto-fondo); --cl-aviso: var(--aviso); --cl-aviso-fondo: var(--aviso-fondo); --cl-error: var(--error); --cl-error-fondo: var(--error-fondo); --cl-enlace: var(--enlace); --cl-resalte: var(--resalte); --cl-boton-2-texto: var(--boton-2-texto); --cl-grafico: var(--grafico); --cl-grafico-hoy: var(--grafico-hoy); }
+[data-tema="oscuro"] [data-tema="claro"] { --tinta: var(--cl-tinta); --texto-2: var(--cl-texto-2); --texto-3: var(--cl-texto-3); --borde-fuerte: var(--cl-borde-fuerte); --borde: var(--cl-borde); --superficie: var(--cl-superficie); --fondo: var(--cl-fondo); --tarjeta: var(--cl-tarjeta); --hielo: var(--cl-hielo); --boton-2: var(--cl-boton-2); --correcto: var(--cl-correcto); --correcto-fondo: var(--cl-correcto-fondo); --aviso: var(--cl-aviso); --aviso-fondo: var(--cl-aviso-fondo); --error: var(--cl-error); --error-fondo: var(--cl-error-fondo); --enlace: var(--cl-enlace); --resalte: var(--cl-resalte); --boton-2-texto: var(--cl-boton-2-texto); --grafico: var(--cl-grafico); --grafico-hoy: var(--cl-grafico-hoy); color-scheme: light; }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -61,29 +73,84 @@ p { margin: 0 0 var(--espacio-3); }
 .cifra-grande { font-size: var(--tamano-titulo); line-height: 1; }
 .cifra-grande small { font-size: var(--tamano-chico); color: var(--texto-3); font-weight: var(--peso-normal); }
 
-/* ---------- Cabecera ---------- */
-.cabecera { background: color-mix(in srgb, var(--tarjeta) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: var(--linea) solid var(--borde); position: sticky; top: 0; z-index: 5; }
-.cabecera-dentro { padding: var(--espacio-2) var(--margen-lateral); display: flex; align-items: center; gap: var(--espacio-3); flex-wrap: wrap; }
-.marca { display: inline-flex; align-items: center; gap: var(--espacio-2); text-decoration: none; color: var(--tinta); min-height: var(--toque); }
-.marca img { height: var(--espacio-5); width: auto; display: block; }
+/* ---------- El marco: cabecera, barra de abajo, menú de la cuenta y pie ----------
+   El de la maqueta aprobada (prototipos/talento-rediseno). La cabecera es una franja cobalto de una
+   sola fila (data-tema="oscuro" invierte sus papeles): la firma, el menú de cada lado en la
+   computadora y los botones de ícono; debajo, la franja de siete tonos. En el celular el menú baja a
+   la barra de abajo. El menú de arriba y la barra cambian en el mismo ancho (60rem): ningún ancho se
+   queda sin uno de los dos. */
+.cabecera { position: sticky; top: 0; z-index: 5; background: var(--cobalto); color: var(--tinta); }
+.cabecera-dentro { display: flex; align-items: center; gap: var(--espacio-2); height: var(--alto-cabecera); padding: 0 calc(var(--margen-lateral) - var(--espacio-2)) 0 var(--margen-lateral); }
+.cabecera-franja { height: var(--filete); background: var(--franja); }
+.marca { display: inline-flex; align-items: center; flex: none; min-height: var(--toque); text-decoration: none; color: var(--tinta); }
+.marca > img { display: block; height: var(--alto-firma); width: auto; }
 /* La firma de Talento (marca/LEEME.md, regla 4). Las medidas salen de la guía, en unidades del logotipo,
    que mide 67 de alto: la línea va 22 a la derecha del logo y cubre de 8 a 64; el nombre va 25 después, con
-   letra de 57 y su base en 64, la base de la palabra del logo. El logo nunca se achica (flex: none). */
-.firma { --alto-marca: var(--espacio-5); display: flex; align-items: baseline; flex: none; height: var(--alto-marca); }
-.marca .firma img { flex: none; height: var(--alto-marca); }
-.firma .marca-gato { display: none; }
+   letra de 57 y su base en 64, la base de la palabra del logo. El logo nunca se achica (flex: none).
+   En el celular, el gato y «Talento»: el nombre mide el 95 % del archivo del gato y su base sube a la
+   del gato, que llega a 61,72 de 64. */
+.firma { --alto-marca: var(--alto-firma); display: flex; align-items: baseline; flex: none; height: var(--alto-marca); }
+.firma img { flex: none; height: var(--alto-marca); width: auto; }
+.firma .marca-gato { display: block; }
+.firma .marca-logotipo, .marca-divisor { display: none; }
 .marca-divisor { align-self: flex-start; flex: none; width: var(--linea); height: calc(var(--alto-marca) * 56 / 67); margin: calc(var(--alto-marca) * 8 / 67) calc(var(--alto-marca) * 25 / 67) 0 calc(var(--alto-marca) * 22 / 67); background: var(--texto-3); }
-.marca-producto { position: relative; top: calc(var(--alto-marca) * -3 / 67); font-size: calc(var(--alto-marca) * 57 / 67); font-weight: var(--peso-medio); line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
-/* Donde la firma entera no cabe sin achicar el logotipo (menos de 18rem de ancho): el gato y «Talento».
-   El nombre mide el 95 % del archivo del gato y su base sube a la del gato, que llega a 61,72 de 64. */
-@media (max-width: 18rem) {
-  .firma .marca-logotipo, .marca-divisor { display: none; }
-  .firma .marca-gato { display: block; }
-  .marca-producto { top: calc(var(--alto-marca) * -2.28 / 64); margin-left: calc(var(--alto-marca) / 4); font-size: calc(var(--alto-marca) * 0.955); }
+.marca-producto { position: relative; top: calc(var(--alto-marca) * -2.28 / 64); margin-left: calc(var(--alto-marca) / 4); font-size: calc(var(--alto-marca) * 0.955); font-weight: var(--peso-medio); line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+.cabecera-nav { display: none; }
+.cabecera-fin { margin-left: auto; display: flex; align-items: center; gap: var(--espacio-1); }
+/* Un botón de solo ícono de la cabecera: la campana y la inicial de la cuenta. (.boton-icono es el
+   botón redondo de las tarjetas, con borde: este no lo lleva.) */
+.boton-cabecera { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: var(--radio); background: transparent; color: var(--texto-2); font: inherit; cursor: pointer; text-decoration: none; transition: background-color var(--duracion-puntero-sale) var(--curva-salida), color var(--duracion-puntero-sale) var(--curva-salida); }
+.boton-cabecera:hover { color: var(--tinta); background: color-mix(in srgb, var(--blanco) 8%, transparent); }
+.boton-cabecera[aria-current="page"] { color: var(--tinta); background: color-mix(in srgb, var(--blanco) 10%, transparent); }
+.boton-cabecera .icono { width: var(--icono); height: var(--icono); }
+/* Publicar y Entrar: en el celular, solo el ícono, del alto y el ancho de un toque. */
+.cabecera-fin .boton-chico { width: var(--toque); padding: 0; border-radius: var(--radio); }
+.cabecera-fin .boton-chico span { display: none; }
+.cabecera-fin .boton-chico .icono { width: var(--icono); height: var(--icono); }
+.inicial { display: grid; place-items: center; width: var(--inicial); height: var(--inicial); border-radius: 50%; background: var(--tinta); color: var(--fondo); font-size: var(--tamano-rotulo); font-weight: var(--peso-medio); letter-spacing: 0.02em; }
+.boton-cuenta:hover { background: transparent; }
+.boton-cuenta:hover .inicial { box-shadow: 0 0 0 3px color-mix(in srgb, var(--blanco) 16%, transparent); }
+@media (min-width: 48rem) {
+  :root { --alto-cabecera: 4rem; --alto-firma: 1.625rem; }
+  .firma .marca-logotipo { display: block; }
+  .marca-divisor { display: block; }
+  .firma .marca-gato { display: none; }
+  .marca-producto { top: calc(var(--alto-marca) * -3 / 67); margin-left: 0; font-size: calc(var(--alto-marca) * 57 / 67); }
 }
-.cabecera-acciones { margin-left: auto; display: flex; gap: var(--espacio-3); align-items: center; flex-wrap: wrap; }
-.cabecera-acciones .boton-texto { text-decoration: none; color: var(--texto-2); font-weight: var(--peso-medio); padding: 0 var(--espacio-2); border-radius: var(--radio-chico); }
-.cabecera-acciones .boton-texto:hover { color: var(--tinta); background: var(--superficie); }
+@media (min-width: 60rem) {
+  .cabecera-nav { display: flex; align-items: center; gap: var(--espacio-1); margin-left: var(--espacio-4); }
+  .cabecera-nav a { display: inline-flex; align-items: center; height: var(--alto-boton-chico); padding: 0 var(--espacio-3); border-radius: var(--radio); color: var(--texto-2); font-size: var(--tamano-chico); font-weight: var(--peso-medio); text-decoration: none; white-space: nowrap; transition: background-color var(--duracion-puntero-sale) var(--curva-salida), color var(--duracion-puntero-sale) var(--curva-salida); }
+  .cabecera-nav a:hover { color: var(--tinta); background: color-mix(in srgb, var(--blanco) 8%, transparent); }
+  .cabecera-nav a[aria-current="page"] { color: var(--tinta); background: color-mix(in srgb, var(--blanco) 10%, transparent); }
+  .cabecera-fin { gap: var(--espacio-2); }
+  .cabecera-fin .boton-chico { width: auto; min-height: var(--alto-boton-chico); padding: 0 var(--espacio-4); }
+  .cabecera-fin .boton-chico span { display: inline; }
+}
+
+/* El menú de la cuenta: un popover del navegador, bajo la inicial (app.js lo ubica al abrirse). */
+.menu-cuenta { position: fixed; inset: auto; margin: 0; min-width: 14.5rem; max-width: calc(100vw - 2 * var(--espacio-4)); padding: var(--espacio-2); border: var(--linea) solid var(--borde); border-radius: var(--radio); background: var(--tarjeta); color: var(--tinta); box-shadow: var(--sombra-tarjeta); }
+.menu-cuenta-nombre { margin: 0; padding: var(--espacio-2) var(--espacio-3) var(--espacio-1); color: var(--texto-3); font-size: var(--tamano-rotulo); font-weight: var(--peso-medio); overflow-wrap: anywhere; }
+.menu-cuenta a, .menu-cuenta button { display: flex; align-items: center; gap: var(--espacio-3); width: 100%; min-height: var(--toque); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-chico); background: none; color: var(--tinta); font: inherit; font-size: var(--tamano-chico); text-align: left; text-decoration: none; cursor: pointer; }
+.menu-cuenta a:hover, .menu-cuenta button:hover, .menu-cuenta a:focus-visible, .menu-cuenta button:focus-visible { background: color-mix(in srgb, var(--tinta) 4%, var(--tarjeta)); }
+.menu-cuenta .icono { width: var(--icono); height: var(--icono); color: var(--texto-2); }
+.menu-cuenta hr { margin: var(--espacio-1) 0; border: 0; border-top: var(--linea) solid var(--borde); }
+/* Sin popover (un navegador anterior a 2023), el menú no se esconde solo: lo esconde esta regla y app.js lo abre con «abierto». */
+.sin-popover .menu-cuenta:not(.abierto) { display: none; }
+.sin-popover .menu-cuenta { z-index: 30; }
+
+/* El pie de la maqueta: cobalto, una línea y los enlaces; en el celular, uno bajo el otro. */
+.pie { margin-top: var(--espacio-7); background: var(--cobalto); color: var(--tinta); }
+.pie-dentro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-3); padding: var(--espacio-5) var(--margen-lateral); font-size: var(--tamano-chico); }
+.pie p { margin: 0; }
+.pie a { color: var(--enlace); text-underline-offset: 3px; }
+.pie a:hover { color: var(--tinta); }
+.pie-enlaces { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-4); }
+.pie-enlaces a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--toque-minimo); }
+.pie-enlaces .icono { width: 1rem; height: 1rem; }
+@media (min-width: 48rem) {
+  .pie-dentro { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--espacio-3) var(--espacio-5); padding: var(--espacio-6) var(--margen-lateral); }
+  .pie-enlaces { margin-left: auto; }
+}
 
 /* ---------- Marco: todo el ancho ---------- */
 .marco { padding: var(--espacio-5) var(--margen-lateral); }
@@ -106,6 +173,7 @@ p { margin: 0 0 var(--espacio-3); }
 .boton-3 { background: var(--tarjeta); color: var(--enlace); border-color: var(--borde-fuerte); }
 .boton-3:hover:not([disabled]) { border-color: var(--resalte); }
 .boton[disabled], .boton-2[disabled], .boton-3[disabled] { opacity: 0.5; cursor: not-allowed; }
+.boton-chico { min-height: var(--alto-boton-chico); padding: 0 var(--espacio-4); font-size: var(--tamano-chico); }
 .boton-texto { display: inline-flex; align-items: center; gap: var(--espacio-1); background: none; border: 0; color: var(--enlace); font: inherit; font-weight: var(--peso-medio); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; min-height: var(--toque); padding: 0 var(--espacio-1); }
 
 /* ---------- Tarjetas y etiquetas ---------- */
@@ -589,10 +657,9 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .respuestas dd { margin: 0; font-weight: 600; text-align: right; flex: none; }
 
 /* La campana de avisos y su página */
-.campana { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--toque); min-height: var(--toque); color: var(--texto-2); border-radius: var(--radio-chico); text-decoration: none; }
-.campana:hover { color: var(--tinta); background: var(--superficie); }
-.campana .icono { width: 1.35em; height: 1.35em; }
-.campana-cifra { position: absolute; top: 4px; right: 2px; min-width: 1.3em; height: 1.3em; padding: 0 .3em; border-radius: 999px; background: var(--error); color: var(--blanco); font-size: .72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+/* La cifra de la campana va en celeste con texto cobalto (7,5 a 1): es una etiqueta sobre oscuro. No va
+   en ámbar, que es del gato, del botón principal y del punto de la i, ni en rojo: no es un error. */
+.campana-cifra { position: absolute; top: 6px; right: 6px; min-width: 1.125rem; height: 1.125rem; padding: 0 5px; border-radius: var(--radio-pildora); background: var(--celeste); color: var(--cobalto); font-size: 0.6875rem; font-weight: var(--peso-fuerte); line-height: 1; display: inline-grid; place-items: center; }
 .aviso-item { display: flex; gap: var(--espacio-3); align-items: center; padding: var(--espacio-3) var(--espacio-4); border: 1px solid var(--borde); border-radius: 14px; background: var(--tarjeta); text-decoration: none; color: var(--tinta); }
 .aviso-item:hover { border-color: var(--borde-fuerte); }
 .aviso-item.accion { border-left: 4px solid var(--grafico-hoy); }
@@ -732,14 +799,16 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--espacio-2); }
 .pp-con-acciones .pp-paso { padding-right: calc(2 * var(--boton-icono-chico) + var(--espacio-2)); }
 .pp-con-acciones:not(:has(.pp-paso)) { padding-bottom: calc(var(--boton-icono-chico) + 2 * var(--espacio-3)); }
 
-/* La barra de abajo de quien busca trabajo: solo en el celular. */
-.pp-barra { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--tarjeta); border-top: var(--linea) solid var(--borde); padding-bottom: env(safe-area-inset-bottom); }
-.pp-barra a { min-height: calc(var(--toque) + var(--espacio-3)); display: grid; justify-items: center; align-content: center; gap: calc(var(--espacio-1) / 2); padding: 0 var(--espacio-1); font-size: var(--tamano-rotulo); line-height: 1.2; text-align: center; color: var(--texto-2); text-decoration: none; }
-.pp-barra a .icono { width: var(--icono); height: var(--icono); }
-.pp-barra a[aria-current="page"] { color: var(--resalte); font-weight: var(--peso-medio); }
+/* La barra de abajo, la de la maqueta: solo en el celular, para quien busca trabajo y para quien no entró.
+   Sus entradas reparten el ancho, tres o cuatro según el lado, y su nombre va en una sola línea. */
+.pp-barra { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: calc(var(--alto-barra) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--fondo); border-top: var(--linea) solid var(--borde); }
+.pp-barra a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 0 2px; color: var(--texto-3); font-size: var(--tamano-rotulo); font-weight: var(--peso-medio); line-height: 1.2; text-align: center; text-decoration: none; }
+.pp-barra a span { white-space: nowrap; overflow-wrap: normal; }
+.pp-barra a .icono { width: var(--espacio-5); height: var(--espacio-5); }
+.pp-barra a[aria-current="page"] { color: var(--tinta); }
 .pp-barra a:focus-visible { outline-offset: -3px; }
-body.con-barra { padding-bottom: calc(var(--toque) + var(--espacio-3) + env(safe-area-inset-bottom)); }
-body.con-barra .flotante { bottom: calc(var(--toque) + var(--espacio-3) + var(--espacio-5) + env(safe-area-inset-bottom)); }
+body.con-barra { padding-bottom: calc(var(--alto-barra) + env(safe-area-inset-bottom)); }
+body.con-barra .flotante { bottom: calc(var(--alto-barra) + var(--espacio-5) + env(safe-area-inset-bottom)); }
 @media (min-width: 60rem) {
   .pp-barra { display: none; }
   body.con-barra { padding-bottom: 0; }

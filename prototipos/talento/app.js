@@ -308,42 +308,56 @@
   }
   // En el prototipo no hay equipo que revise: este botón hace de equipo.
   function botonAprobar() { return '<p><button class="boton-3" type="button" data-accion="aprobar-revision">Prototipo: el equipo aprueba la revisión</button></p>'; }
-  // Íconos de trazo, del mismo estilo que el sitio. Decorativos: el texto de al lado dice lo mismo.
+  // Íconos de trazo, los de la maqueta aprobada (prototipos/talento-rediseno/iconos.js): un solo dibujo
+  // para el marco y las pantallas. Los cuatro que la maqueta no tiene (engranaje, reciente, flecha y
+  // birrete) siguen con el suyo, y «subir» también: aquí es subir un archivo, y en la maqueta, una
+  // flecha de tendencia. Decorativos: el texto de al lado dice lo mismo.
   var ICONOS = {
     compartir: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
     engranaje: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     reciente: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
-    campana: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    campana: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
-    pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    pin: '<path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    maletin: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
-    corazon: '<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
-    escudo: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
-    rayo: '<path d="M13 2 3 14h8l-1 8 10-12h-8z"/>',
-    usuarios: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
+    maletin: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+    corazon: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+    escudo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>',
+    rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M21.5 20a6.5 6.5 0 0 0-4-6"/>',
     buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12"/>',
     flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-    documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
-    ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    descargar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+    documento: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    ojo: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12"/><circle cx="12" cy="12" r="3"/>',
+    descargar: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
     subir: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
-    calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
     birrete: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
-    moneda: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/>',
+    moneda: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/>',
+    // Los del marco (cabecera, barra de abajo y menú de la cuenta), del mismo juego de la maqueta.
+    enviar: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+    camino: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    usuario: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    tienda: '<path d="M3 9 4.5 4h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v9h14v-9"/><path d="M10 21v-5h4v5"/>',
+    salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    mas: '<path d="M12 5v14M5 12h14"/>',
+    libro: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   };
   function icono(nombre) {
     return '<svg class="icono" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
   }
   // Las iniciales del negocio o de la persona, en un tono de la marca que sale de su nombre.
   var TONOS_AVATAR = ['var(--cobalto)', 'var(--azul-real)', 'var(--celeste-oscuro)', 'var(--ambar-tostado)', 'var(--correcto)'];
+  function iniciales(nombre) {
+    var partes = String(nombre || '').split(' ').filter(Boolean);
+    return ((partes[0] || '').charAt(0) + (partes[1] ? partes[1].charAt(0) : '')).toUpperCase();
+  }
   function avatar(nombre, grande) {
-    var partes = String(nombre).split(' ').filter(Boolean);
-    var iniciales = (partes[0] || '?').charAt(0) + (partes[1] ? partes[1].charAt(0) : '');
     var suma = 0;
     for (var i = 0; i < nombre.length; i++) suma += nombre.charCodeAt(i);
-    return '<span class="avatar' + (grande ? ' avatar-grande' : '') + '" style="background:' + TONOS_AVATAR[suma % TONOS_AVATAR.length] + '" aria-hidden="true">' + h(iniciales.toUpperCase()) + '</span>';
+    return '<span class="avatar' + (grande ? ' avatar-grande' : '') + '" style="background:' + TONOS_AVATAR[suma % TONOS_AVATAR.length] + '" aria-hidden="true">' + h(iniciales(nombre) || '?') + '</span>';
   }
   function lineas(texto) { return String(texto || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); }
 
@@ -711,55 +725,75 @@
     return { html: html, montar: function () { A.marcarLeidos(cid, nuevos); pintarCampana(); } };
   }
 
-  // El pie, oscuro como el del sitio. Lleva el libro de reclamaciones, que la ley pide con un enlace visible
-  // y permanente en toda página donde se venda por internet (talento-terminos-privacidad-y-libro.md).
-  function pie() {
-    return '<footer class="pie" data-tema="oscuro"><div class="pie-franja" aria-hidden="true"></div><div class="pie-dentro">' +
-      '<div class="pie-marca"><img src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="" width="40" height="40"><div><strong>Coddvisor Talento</strong><p>' + h(D.pie.frase) + '</p></div></div>' +
-      '<nav aria-label="Enlaces de Coddvisor"><ul>' + D.pie.enlaces.map(function (x) {
-        return '<li><a href="' + h(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.texto) + '</a></li>';
-      }).join('') + '</ul></nav></div></footer>';
-  }
-  // La barra de abajo de quien busca trabajo, en el celular: Avisos, Mis postulaciones y Mi camino.
-  // El negocio no la tiene: su navegación no cambia. Sin cuenta, las dos últimas llevan a entrar.
-  var SECCIONES_PERSONA = [
-    { clave: 'avisos', href: '#/', icono: 'buscar', rutas: [/^\/?$/, /^\/aviso\//, /^\/guardados$/] },
-    { clave: 'postulaciones', href: '#/mis-postulaciones', icono: 'maletin', rutas: [/^\/mis-postulaciones$/, /^\/postulacion\//, /^\/postular\//] },
-    { clave: 'camino', href: '#/mi-camino', icono: 'rayo', rutas: [/^\/mi-camino$/, /^\/perfil$/] },
-  ];
-  // La firma de Talento en la cabecera (marca/LEEME.md, regla 4, y la guía, «La firma de un producto»):
-  // el logotipo entero, una línea fina y «Talento» con la letra del sitio, en el color del texto. Reemplaza
-  // a la píldora ámbar, que la regla deja fuera: el ámbar es del gato y del botón principal. Entra entera
-  // también en el celular, porque esta cabecera baja los botones a su propia línea; solo en una pantalla
-  // donde el logotipo no cabe sin achicarse van el gato y «Talento». Los dos logos salen de sus archivos y
-  // la hoja de estilos elige cuál se ve. El sitio de Coddvisor sigue a un toque, en el pie.
+  // ---------- El marco: cabecera, barra de abajo, menú de la cuenta y pie ----------
+  // Es el de la maqueta aprobada (prototipos/talento-rediseno): la cabecera en una sola fila con la
+  // firma, el menú de cada lado y sus botones de ícono; la franja de siete tonos debajo; en el celular,
+  // la barra de abajo; y un pie que dice de quién es parte Talento. Lo que dice y adónde lleva cada
+  // entrada está en datos.js (D.marco y D.pie); aquí solo se arma. La primera entrada de la cabecera
+  // es el inicio de cada lado, y adonde lleva la firma.
+
+  // La firma de Talento (marca/LEEME.md, regla 4, y la guía, «La firma de un producto»): el logotipo
+  // entero, una línea fina y «Talento» con la letra del sitio, en el color del texto. En el celular no
+  // entra junto a los botones sin achicar el logotipo: van el gato y «Talento», y el pie dice que
+  // Talento es parte de Coddvisor. Los dos logos salen de sus archivos; la hoja de estilos elige cuál.
   var FIRMA_TALENTO = '<span class="firma">' +
     '<img class="marca-logotipo" src="../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="">' +
     '<img class="marca-gato" src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt="">' +
     '<span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto">Talento</span></span>';
-  function hayBarraPersona(v) { return !v.sinCabecera && sesion().papel !== 'empresa'; }
-  function barraPersona(camino) {
-    var B = D.barraPersona;
-    return '<nav class="pp-barra" aria-label="' + h(B.etiqueta) + '">' + SECCIONES_PERSONA.map(function (x) {
-      var activa = x.rutas.some(function (r) { return r.test(camino); });
-      return '<a href="' + x.href + '"' + (activa ? ' aria-current="page"' : '') + '>' + icono(x.icono) + '<span>' + h(B[x.clave]) + '</span></a>';
+  // Qué entrada está encendida: la de la ruta y la de las rutas que cuelgan de ella (un aviso cuelga de
+  // «Avisos»; una postulación, de «Mis postulaciones»; el tablero de un aviso, del inicio del negocio).
+  var CUELGAN = {
+    '/': [/^\/aviso\//],
+    '/mis-postulaciones': [/^\/postulacion\//, /^\/postular\//],
+    '/empresa': [/^\/empresa\/aviso\//, /^\/empresa\/postulante\//],
+    '/empresa/planes': [/^\/empresa\/pagos$/],
+  };
+  function encendida(href, camino) {
+    var ruta = href.replace(/^#/, '');
+    return camino === ruta || (CUELGAN[ruta] || []).some(function (r) { return r.test(camino); });
+  }
+  function actual(href, camino) { return encendida(href, camino) ? ' aria-current="page"' : ''; }
+  function menuDelLado() { return D.marco[sesion().papel || 'visita']; }
+  function hayBarra(v) { return !v.sinCabecera && menuDelLado().barra.length > 0; }
+  function barraDeAbajo(camino) {
+    return '<nav class="pp-barra" aria-label="' + h(D.marco.barra) + '">' + menuDelLado().barra.map(function (x) {
+      return '<a href="' + h(x.href) + '"' + actual(x.href, camino) + '>' + icono(x.icono) + '<span>' + h(x.texto) + '</span></a>';
     }).join('') + '</nav>';
   }
-  function cabecera() {
-    var s = sesion();
-    var derecha;
-    var campana = s.papel ? '<a id="campana" class="campana" href="#/novedades">' + contenidoCampana() + '</a>' : '';
-    if (s.papel === 'postulante') {
-      // En el celular, «Mis postulaciones», «Mi camino» y «Mi perfil» los da la barra de abajo.
-      derecha = campana + '<a class="boton-texto solo-pc" href="#/mis-postulaciones">Mis postulaciones</a><a class="boton-texto solo-pc" href="#/mi-camino">Mi camino</a><a class="boton-texto" href="#/guardados">Guardados' + (s.postulante && A.guardadosDe(s.postulante.id).length ? ' (' + A.guardadosDe(s.postulante.id).length + ')' : '') + '</a><a class="boton-texto solo-pc" href="#/perfil">Mi perfil</a><a class="boton-texto" href="#/configuracion" aria-label="Configuración" title="Configuración">' + icono('engranaje') + '<span class="solo-pc">Configuración</span></a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
-    } else if (s.papel === 'empresa') {
-      derecha = campana + '<a class="boton-texto" href="#/empresa">Mis avisos</a><a class="boton-texto" href="#/empresa/planes">Planes</a><a class="boton-texto" href="#/empresa/datos">Mi negocio</a><a class="boton-texto" href="#/configuracion" aria-label="Configuración" title="Configuración">' + icono('engranaje') + '</a><button class="boton-texto" type="button" data-accion="salir">Salir</button>';
-    } else {
-      derecha = '<a class="boton-texto" href="#/entrar/postulante">Entrar</a><a class="boton-3" href="#/entrar/empresa">Publicar gratis</a>';
-    }
+  // El menú de la cuenta: lo que en la maqueta abre la inicial de la persona. Es un popover del
+  // navegador: se cierra al tocar fuera o con Escape, sin código, y sus enlaces siguen en la página.
+  function menuDeLaCuenta(s) {
+    var nombre = s.cuenta ? s.cuenta.nombre : '';
+    return '<button class="boton-cabecera boton-cuenta" type="button" popovertarget="menu-cuenta" aria-haspopup="menu" aria-label="' + h(D.marco.cuenta) + '">' +
+      '<span class="inicial" aria-hidden="true">' + h(iniciales(nombre) || '?') + '</span></button>' +
+      '<div id="menu-cuenta" class="menu-cuenta" data-tema="claro" popover role="menu" aria-label="' + h(D.marco.cuenta) + '">' +
+      (nombre ? '<p class="menu-cuenta-nombre">' + h(nombre) + '</p>' : '') +
+      menuDelLado().cuenta.map(function (x) { return '<a role="menuitem" href="' + h(x.href) + '">' + icono(x.icono) + h(x.texto) + '</a>'; }).join('') +
+      '<hr><button role="menuitem" type="button" data-accion="salir">' + icono('salir') + h(D.marco.salir) + '</button></div>';
+  }
+  function cabecera(camino) {
+    var s = sesion(), M = D.marco, menu = menuDelLado();
+    var fin = s.papel ? '<a id="campana" class="boton-cabecera campana" href="#/novedades"' + actual('#/novedades', camino) + '>' + contenidoCampana() + '</a>' : '';
+    if (s.papel === 'empresa') fin += '<a class="boton-2 boton-chico" href="' + h(M.publicar.href) + '">' + icono('mas') + '<span>' + h(M.publicar.texto) + '</span></a>';
+    fin += s.papel ? menuDeLaCuenta(s) : '<a class="boton-2 boton-chico" href="' + h(M.entrar.href) + '">' + icono('usuario') + '<span>' + h(M.entrar.texto) + '</span></a>';
     return '<header class="cabecera" data-tema="oscuro"><div class="cabecera-dentro">' +
-      '<a class="marca" href="#/" aria-label="Talento de Coddvisor, inicio">' + FIRMA_TALENTO + '</a>' +
-      '<nav class="cabecera-acciones" aria-label="Cuenta">' + derecha + '</nav></div></header>';
+      '<a class="marca" href="' + h(menu.cabecera[0].href) + '" aria-label="' + h(M.inicio) + '">' + FIRMA_TALENTO + '</a>' +
+      '<nav class="cabecera-nav" aria-label="' + h(M.menuPrincipal) + '">' + menu.cabecera.map(function (x) {
+        return '<a href="' + h(x.href) + '"' + actual(x.href, camino) + '>' + h(x.texto) + '</a>';
+      }).join('') + '</nav>' +
+      '<div class="cabecera-fin">' + fin + '</div></div><div class="cabecera-franja" aria-hidden="true"></div></header>';
+  }
+  // El pie de la maqueta: una línea que dice qué es Talento y de quién es parte, y a la vista los dos
+  // enlaces que pide la ley en toda página (talento-terminos-privacidad-y-libro.md). «Para negocios»
+  // no se le muestra a quien ya entró como negocio.
+  function pie() {
+    var P = D.pie;
+    var frase = rellenar(h(P.frase), { talento: '<strong>' + h(P.talento) + '</strong>', coddvisor: '<a href="' + h(P.sitio.href) + '">' + h(P.sitio.corto) + '</a>' });
+    var enlaces = (sesion().papel === 'empresa' ? [] : [P.paraNegocios]).concat([P.privacidad, P.libro]);
+    return '<footer class="pie" data-tema="oscuro"><div class="pie-dentro"><p>' + frase + '</p>' +
+      '<ul class="pie-enlaces">' + enlaces.map(function (x) {
+        return '<li><a href="' + h(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener"' : '') + '>' + (x.icono ? icono(x.icono) : '') + h(x.texto) + '</a></li>';
+      }).join('') + '</ul></div></footer>';
   }
   function modoPrueba() {
     var st = E().sesion;
@@ -2040,7 +2074,7 @@
       '<p class="nota">Se guardan en este dispositivo.</p></section></aside></div>';
   }
 
-  // ---------- Configuración ----------
+  // ---------- Mi cuenta (la ruta sigue siendo #/configuracion, para no romper enlaces guardados) ----------
   var CLAVE_APARIENCIA = 'coddvisor-talento-apariencia';
   function aparienciaElegida() {
     try { var v = localStorage.getItem(CLAVE_APARIENCIA); if (D.apariencias.some(function (x) { return x.clave === v; })) return v; } catch (err) { /* sin almacenamiento */ }
@@ -2059,7 +2093,7 @@
     var entra = { google: 'su cuenta de Google' }[c.metodo] || 'su cuenta';
     var correoAvisos = persona ? ((s.postulante && s.postulante.correo) || (c.metodo === 'celular' ? '' : c.contacto)) : (c.metodo === 'celular' ? '' : c.contacto);
     var titulo = function (ic, t) { return '<h2 class="titulo-seccion">' + icono(ic) + h(t) + '</h2>'; };
-    return '<div class="pila"><div class="cabeza"><h1>Configuración</h1><p class="ayuda">' + h(c.nombre) + ', entra con ' + h(entra) + '.</p></div><div class="rejilla-tarjetas">' +
+    return '<div class="pila"><div class="cabeza"><h1>Mi cuenta</h1><p class="ayuda">' + h(c.nombre) + ', entra con ' + h(entra) + '.</p></div><div class="rejilla-tarjetas">' +
       '<section class="tarjeta">' + titulo('usuarios', 'Su correo') +
       '<form data-form="config-correo" class="pila-chica"><div class="campo"><label for="cc-correo">Correo para sus avisos</label><input id="cc-correo" name="correo" type="email" autocomplete="email" value="' + h(correoAvisos) + '" placeholder="usted@correo.com"></div>' +
       '<p class="nota" style="margin:0">' + (c.metodo === 'google' ? 'Su correo de Google no se cambia aquí, sino en su cuenta de Google. Este es el correo donde le avisamos.' : 'Es donde le mandamos los avisos y los enlaces para entrar. Al cambiarlo, el prototipo lo da por confirmado; en el sistema real le mandamos un enlace al correo nuevo.') + '</p>' +
@@ -2073,11 +2107,11 @@
       '<section class="tarjeta">' + titulo('chat', 'Escríbanos') + '<form data-form="config-contacto" class="pila-chica">' +
       '<div class="campo"><label for="cx-asunto">¿Sobre qué?</label><select id="cx-asunto" name="asunto">' + D.contacto.asuntos.map(function (x) { return '<option>' + h(x) + '</option>'; }).join('') + '</select></div>' +
       '<div class="campo"><label for="cx-msg">Su mensaje</label><textarea id="cx-msg" name="mensaje" maxlength="' + D.contacto.maximo + '" required></textarea></div>' +
-      '<p class="nota" style="margin:0">Para un reclamo formal, use el <a href="' + h(D.pie.enlaces[0].href) + '" target="_blank" rel="noopener">libro de reclamaciones</a>. En el prototipo el mensaje no sale a ningún lado.</p>' +
+      '<p class="nota" style="margin:0">Para un reclamo formal, use el <a href="' + h(D.pie.libro.href) + '" target="_blank" rel="noopener">libro de reclamaciones</a>. En el prototipo el mensaje no sale a ningún lado.</p>' +
       '<div class="error-campo" data-error hidden></div><div><button class="boton-2" type="submit">Enviar mensaje</button></div></form></section>' +
       '<section class="tarjeta">' + titulo('documento', 'Aviso legal') +
       '<p style="margin:0">Los términos de uso y el aviso legal de Talento están en preparación: los revisa un abogado antes de abrir el sitio al público.</p>' +
-      '<ul class="lista-limpia" style="margin-top:var(--espacio-3)">' + D.pie.enlaces.map(function (x) { return '<li><a href="' + h(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.texto) + '</a></li>'; }).join('') + '</ul></section>' +
+      '<ul class="lista-limpia" style="margin-top:var(--espacio-3)">' + [D.pie.libro, D.pie.privacidad, D.pie.sitio].map(function (x) { return '<li><a href="' + h(x.href) + '"' + (/^https?:/.test(x.href) ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.texto) + '</a></li>'; }).join('') + '</ul></section>' +
       (persona ? '<section class="tarjeta peligro">' + titulo('flecha', 'Eliminar mi cuenta') +
         '<p style="margin:0">Se borran su perfil, su CV, sus documentos, lo que guardó y sus avisos nuevos. Los negocios a los que ya postuló conservan la postulación, pero sin su nombre ni ningún dato suyo. No se puede deshacer.</p>' +
         '<form data-form="eliminar-cuenta" class="pila-chica" style="margin-top:var(--espacio-3)"><div class="campo"><label for="ce-txt">Para confirmar, escriba ELIMINAR</label><input id="ce-txt" name="confirmo" type="text" autocomplete="off" required></div>' +
@@ -3319,7 +3353,7 @@
     var per = A.postulante(p.postulanteId), hoy = E().hoy, dia = A.diaDeFecha(en.dia);
     var cab = '<section class="tarjeta cita"><h2 class="titulo-seccion">' + icono('reloj') + 'Su entrevista</h2>';
     var segura = '<p style="margin:var(--espacio-2) 0 0"><button class="boton-texto" type="button" data-accion="no-me-senti-segura" data-pid="' + p.id + '">' + (en.situacion === 'no_llego' ? 'No fui: algo no me dio confianza' : 'No voy: algo no me da confianza') + '</button></p><p class="nota" style="margin:0">Nunca cuenta en su contra. El negocio no lo ve y una persona de Coddvisor lo revisa.</p>';
-    if (en.insegura) return cab + '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><p>Nos contó que algo no le dio confianza. No cuenta como falta, el negocio no lo ve y una persona de Coddvisor revisa el caso. Si quiere, escríbanos desde Configuración.</p></div></section>';
+    if (en.insegura) return cab + '<div class="caja-aviso info"><span aria-hidden="true">🛡</span><p>Nos contó que algo no le dio confianza. No cuenta como falta, el negocio no lo ve y una persona de Coddvisor revisa el caso. Si quiere, escríbanos desde Mi cuenta.</p></div></section>';
     if (en.situacion === 'propuesta') {
       var cel = A.necesitaConfirmarCelular(per), enviado = smsCita && smsCita.pid === p.id;
       return cab + '<p style="margin:0"><strong>' + h(diaTexto(en.dia)) + '</strong>, de ' + h(horaTexto(en.desde)) + ' a ' + h(horaTexto(en.hasta)) + '</p>' + lugarDeCita(en) +
@@ -3874,7 +3908,6 @@
       if (/^#\/guardados/.test(location.hash)) { render(); } else {
         el.classList.toggle('activo', r); el.setAttribute('aria-pressed', String(r));
         var txt = r ? 'Quitar de mis guardados' : 'Guardar este aviso'; el.setAttribute('aria-label', txt); el.title = txt;
-        var cab = document.querySelector('header.cabecera'); if (cab) cab.outerHTML = cabecera();
       }
       flotante(r ? 'Guardado. Lo encuentra en «Guardados».' : 'Quitado de sus guardados.', function () { A.alternarGuardado(s.postulante.id, id); A.guardar(); render(); });
     },
@@ -5226,8 +5259,8 @@
     // Al cambiar de ruta se sube al instante y antes de dibujar: con scroll-behavior: smooth, la subida
     // animada dejaba la pantalla nueva medida desde abajo y en blanco en el celular.
     if (otraRuta) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    var conBarra = hayBarraPersona(v);
-    raiz.innerHTML = (v.sinCabecera ? '' : cabecera()) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>') + (v.sinCabecera ? '' : pie()) + (conBarra ? barraPersona(camino) : '');
+    var conBarra = hayBarra(v);
+    raiz.innerHTML = (v.sinCabecera ? '' : cabecera(camino)) + (v.sinMarco || v.sinCabecera ? v.html : '<main class="marco">' + v.html + '</main>') + (v.sinCabecera ? '' : pie()) + (conBarra ? barraDeAbajo(camino) : '');
     document.body.classList.toggle('con-barra', conBarra);
     document.getElementById('prueba').innerHTML = modoPrueba();
     if (v.montar) v.montar();
@@ -5236,6 +5269,48 @@
   }
 
   // ---------- Arranque ----------
+  // El menú de la cuenta se abre bajo su botón. Se ubica al abrirse, porque la cabecera baja junto con
+  // la barra de prueba hasta quedar fija arriba; se cierra si la página se mueve o si se toca uno de sus
+  // enlaces (al tocar el de la pantalla en que ya está, la ruta no cambia y nada lo cerraría).
+  // Un navegador anterior a 2023 no conoce el popover: no esconde el menú ni lo abre. Ahí lo esconde
+  // la clase «sin-popover» (estilo.css) y lo abre y lo cierra este código, con la clase «abierto». Sin
+  // esto, en ese teléfono el menú quedaría abierto encima de la página, sin forma de cerrarlo.
+  var SIN_POPOVER = !Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
+  if (SIN_POPOVER) document.documentElement.classList.add('sin-popover');
+  function ubicarMenu(m) {
+    var b = document.querySelector('[popovertarget="' + m.id + '"]');
+    if (!b) return;
+    var r = b.getBoundingClientRect();
+    m.style.top = Math.round(r.bottom + 6) + 'px';
+    m.style.right = Math.round(document.documentElement.clientWidth - r.right) + 'px';
+  }
+  document.addEventListener('beforetoggle', function (ev) {
+    var m = ev.target;
+    if (ev.newState !== 'open' || !m.classList || !m.classList.contains('menu-cuenta')) return;
+    ubicarMenu(m);
+  }, true);
+  function cerrarMenuDeLaCuenta() {
+    var m = document.getElementById('menu-cuenta');
+    if (!m) return;
+    if (SIN_POPOVER) { m.classList.remove('abierto'); return; }
+    if (m.matches(':popover-open')) m.hidePopover();
+  }
+  window.addEventListener('scroll', cerrarMenuDeLaCuenta, { passive: true });
+  document.addEventListener('keydown', function (ev) { if (SIN_POPOVER && ev.key === 'Escape') cerrarMenuDeLaCuenta(); });
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest) return;
+    if (ev.target.closest('.menu-cuenta a')) { cerrarMenuDeLaCuenta(); return; }
+    if (!SIN_POPOVER) return;
+    var m = document.getElementById('menu-cuenta');
+    if (!m) return;
+    if (ev.target.closest('[popovertarget="menu-cuenta"]')) {
+      if (m.classList.contains('abierto')) { m.classList.remove('abierto'); return; }
+      ubicarMenu(m);
+      m.classList.add('abierto');
+      return;
+    }
+    if (!ev.target.closest('.menu-cuenta')) cerrarMenuDeLaCuenta();
+  });
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-accion]');
     if (!el) return;
