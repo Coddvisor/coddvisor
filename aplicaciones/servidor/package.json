@@ -4,7 +4,9 @@
   "description": "El servidor de Coddvisor (Hono y @hono/zod-openapi): monta las rutas de cada módulo con el origen revisado, sin caché en lo privado y los errores como problem+json con su clave de texto. Hoy sirve a Coddvisor Talento (ola 5).",
   "type": "module",
   "exports": {
-    ".": "./src/app.ts"
+    ".": "./src/app.ts",
+    "./conexion": "./src/conexion.ts",
+    "./talento": "./src/talento.ts"
   },
   "scripts": {
     "tipos": "tsc",

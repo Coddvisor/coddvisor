@@ -6,6 +6,7 @@
   "exports": {
     ".": "./publico.ts",
     "./contratos": "./contratos/publico.ts",
+    "./contratos/errores": "./contratos/errores.ts",
     "./dominio": "./dominio/publico.ts",
     "./base": "./base/esquema.ts",
     "./servidor": "./servidor/publico.ts",
