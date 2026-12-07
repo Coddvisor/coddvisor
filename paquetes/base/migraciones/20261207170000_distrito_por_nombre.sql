@@ -2,11 +2,19 @@
 -- dueño («San Juan de Lurigancho»). El código de la división territorial (el
 -- ubigeo en el Perú) queda opcional: llega con el selector del paquete del
 -- país, en la rebanada R2. Nadie sabe su ubigeo de memoria (revisión de
--- pantallas de R1). Solo agrega.
+-- pantallas de R1).
 -- contraer: division_territorial deja de ser obligatoria (drop not null). No se
 -- pierde ningún dato: cada local sigue diciendo dónde está (establecimiento_lugar_presente).
+-- contraer: la firma de 8 datos de identidad.abrir_negocio nunca llegó a una base
+-- real; se elimina aquí, en la misma migración que trae la de 9 (BD-14).
+-- Sin la puerta vieja no se corta ningún servicio: esta migración y las de R1
+-- no llegaron a main ni a una base real, y no hay servicio desplegado que llame
+-- a la de 8 datos. Por eso no se deja convivir a las dos mientras se despliega
+-- (revisión de la base, H2). Una vez en main, un cambio de firma así sí convive
+-- primero y se contrae en una migración aparte (BD-15).
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
+set local statement_timeout = '30s';
 
 alter table nucleo.establecimiento add column distrito text
   constraint establecimiento_distrito_presente check (distrito is null or pg_catalog.btrim(distrito) <> '');
@@ -18,6 +26,9 @@ alter table nucleo.establecimiento alter column distrito set statistics 0;
 alter table nucleo.establecimiento alter column division_territorial drop not null;
 alter table nucleo.establecimiento add constraint establecimiento_lugar_presente
   check (distrito is not null or division_territorial is not null);
+-- Un código en blanco no dice dónde está el local.
+alter table nucleo.establecimiento add constraint establecimiento_division_territorial_presente
+  check (division_territorial is null or pg_catalog.btrim(division_territorial) <> '');
 comment on column nucleo.establecimiento.division_territorial is '[personal] El código de su división territorial (el ubigeo en el Perú), si se eligió del catálogo del paquete del país. Vacío mientras ese catálogo no llega (R2). Junto con la dirección, dice dónde vive la persona.';
 
 -- ---------------------------------------------------------------------------
@@ -92,7 +103,6 @@ comment on function identidad.abrir_negocio(uuid, text, text, text, text, text, 
 revoke execute on function identidad.abrir_negocio(uuid, text, text, text, text, text, text, text, text) from public;
 grant execute on function identidad.abrir_negocio(uuid, text, text, text, text, text, text, text, text) to coddvisor_app;
 
--- La puerta vieja, la que pedía el código, queda sin uso: la aplicación ya no
--- la puede llamar. No se borra (las migraciones solo agregan).
-revoke execute on function identidad.abrir_negocio(uuid, text, text, text, text, text, text, text) from coddvisor_app;
-comment on function identidad.abrir_negocio(uuid, text, text, text, text, text, text, text) is 'Sin uso desde 20261207170000_distrito_por_nombre.sql: la reemplaza la de nueve datos, con el distrito por nombre. La aplicación ya no la puede llamar.';
+-- La puerta vieja, la que pedía el código, se elimina: una función tiene una
+-- sola firma (BD-14).
+drop function identidad.abrir_negocio(uuid, text, text, text, text, text, text, text);

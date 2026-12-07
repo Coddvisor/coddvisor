@@ -295,7 +295,7 @@ describe("RF-TAL-02: abrir el negocio", () => {
     }
   });
 
-  it("RF-TAL-02: la aplicación ya no abre negocios por la puerta vieja, la del código", async () => {
+  it("RF-TAL-02 (BD-14): la puerta vieja, la del código, ya no existe", async () => {
     await enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");
       assert.strictEqual(
@@ -304,7 +304,7 @@ describe("RF-TAL-02: abrir el negocio", () => {
           "select identidad.abrir_negocio($1, 'x', '1', 'XA', 'x', 'x', 'XA-01', 'UTC')",
           [crypto.randomUUID()],
         ),
-        "42501",
+        "42883",
       );
     });
   });
