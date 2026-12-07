@@ -17,6 +17,7 @@ describe("RNF-SEG-02: las llaves vienen del entorno", () => {
       "GOOGLE_CLIENTE_ID",
       "GOOGLE_CLIENTE_SECRETO",
       "PORTERO_LLAVE",
+      "SEGUNDO_PASO_LLAVE",
       "BASE_DE_DATOS_URL",
       "BASE_DE_DATOS_URL_AUTENTICACION",
     ]) {

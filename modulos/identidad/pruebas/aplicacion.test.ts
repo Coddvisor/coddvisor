@@ -18,6 +18,7 @@ const OTRA_APLICACION: EntradaDeLaAplicacion = {
   origenesDeConfianza: [OTRA, "https://caja.coddvisor.test"],
   cookie: { nombre: "__Host-coddvisor-gestion", prefijo: "coddvisor-gestion" },
   urlDeError: `${OTRA}/ingresar`,
+  nombreParaLaAppDeCodigos: "Aplicación de prueba",
 };
 
 let google: GoogleFalso;

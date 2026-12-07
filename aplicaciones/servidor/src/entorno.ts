@@ -33,6 +33,8 @@ const Esquema = z.object({
   GOOGLE_CLIENTE_ID: z.string().min(1),
   GOOGLE_CLIENTE_SECRETO: z.string().min(1),
   PORTERO_LLAVE: secreto,
+  /** Cifra los secretos de la app de códigos del equipo de Coddvisor. */
+  SEGUNDO_PASO_LLAVE: secreto,
   /** La aplicación: un rol que solo puede tomar coddvisor_app. */
   BASE_DE_DATOS_URL: z.string().regex(/^postgres(ql)?:\/\//),
   /** Better Auth: un rol que hereda coddvisor_autenticacion y nada más. */

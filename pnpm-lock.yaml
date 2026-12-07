@@ -349,6 +349,9 @@ importers:
 
   aplicaciones/servidor:
     dependencies:
+      '@coddvisor/empleo':
+        specifier: workspace:*
+        version: link:../../modulos/empleo
       '@coddvisor/identidad':
         specifier: workspace:*
         version: link:../../modulos/identidad
@@ -374,6 +377,9 @@ importers:
       '@coddvisor/base':
         specifier: workspace:*
         version: link:../../paquetes/base
+      '@coddvisor/pais-pe':
+        specifier: workspace:*
+        version: link:../../paquetes/paises/pe
       '@coddvisor/textos':
         specifier: workspace:*
         version: link:../../paquetes/textos
@@ -398,6 +404,9 @@ importers:
 
   aplicaciones/talento:
     dependencies:
+      '@coddvisor/empleo':
+        specifier: workspace:*
+        version: link:../../modulos/empleo
       '@coddvisor/identidad':
         specifier: workspace:*
         version: link:../../modulos/identidad
@@ -423,6 +432,9 @@ importers:
       '@coddvisor/base':
         specifier: workspace:*
         version: link:../../paquetes/base
+      '@coddvisor/pais-pe':
+        specifier: workspace:*
+        version: link:../../paquetes/paises/pe
       '@coddvisor/servidor':
         specifier: workspace:*
         version: link:../servidor
@@ -462,6 +474,34 @@ importers:
       vite:
         specifier: 'catalog:'
         version: 8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+
+  modulos/empleo:
+    dependencies:
+      '@hono/zod-openapi':
+        specifier: 'catalog:'
+        version: 1.6.3(hono@4.13.23)(zod@4.6.7)
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.23
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@coddvisor/base':
+        specifier: workspace:*
+        version: link:../../paquetes/base
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.4.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   modulos/identidad:
     dependencies:
@@ -530,6 +570,24 @@ importers:
 
   paquetes/nucleo:
     devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  paquetes/paises/pe:
+    devDependencies:
+      '@coddvisor/base':
+        specifier: workspace:*
+        version: link:../../base
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.4.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

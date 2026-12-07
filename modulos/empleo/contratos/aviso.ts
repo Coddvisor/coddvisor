@@ -1,0 +1,163 @@
+// Los contratos del aviso (RF-TAL-03 a 07): lo que entra al guardarlo, lo que
+// ve el negocio, lo que ve cualquiera sin entrar y lo que lee el equipo.
+// El sueldo viaja como texto exacto («1300.50»), nunca como número.
+import { z } from "@hono/zod-openapi";
+
+/** Un monto exacto escrito con punto, hasta 4 decimales. La base revisa los de su moneda. */
+export const Monto = z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
+
+/** Los límites de cada número de una opción, con nombre: los usan el contrato y la pantalla. */
+export const LIMITES_DE_OPCION = {
+  horasPorSemana: { desde: 1, hasta: 168 },
+  personas: { desde: 1, hasta: 999 },
+} as const;
+
+/** Una opción como la escribe el negocio. En un borrador puede faltar algo; publicar lo exige todo. */
+export const OpcionParaGuardar = z.object({
+  sueldo: Monto.nullable(),
+  unidad: z
+    .string()
+    .regex(/^[a-z_]+$/)
+    .nullable(),
+  horasPorSemana: z
+    .number()
+    .int()
+    .min(LIMITES_DE_OPCION.horasPorSemana.desde)
+    .max(LIMITES_DE_OPCION.horasPorSemana.hasta)
+    .nullable(),
+  personas: z
+    .number()
+    .int()
+    .min(LIMITES_DE_OPCION.personas.desde)
+    .max(LIMITES_DE_OPCION.personas.hasta)
+    .nullable(),
+});
+export type OpcionParaGuardar = z.infer<typeof OpcionParaGuardar>;
+
+export const DatosDelAviso = z.object({
+  /** El número de la operación: repetirla no guarda dos veces. */
+  opId: z.uuid(),
+  establecimientoId: z.uuid(),
+  oficio: z.string().regex(/^[a-z_]+$/),
+  puesto: z.string().trim().min(1).max(120),
+  tareas: z.string().trim().max(2000),
+  pideExperiencia: z.boolean(),
+  opciones: z.array(OpcionParaGuardar).min(1).max(20),
+});
+export type DatosDelAviso = z.infer<typeof DatosDelAviso>;
+
+/** Cambiar un aviso: con la versión que se vio, para no pisar lo que otra persona guardó antes. */
+export const CambioDelAviso = DatosDelAviso.extend({ version: z.number().int().min(1) }).openapi(
+  "CambioDelAviso",
+);
+export type CambioDelAviso = z.infer<typeof CambioDelAviso>;
+
+/** Crear un aviso: su id lo crea quien lo origina, para que repetir el pedido dé el mismo. */
+export const AvisoNuevo = DatosDelAviso.extend({ id: z.uuid() }).openapi("AvisoNuevo");
+export type AvisoNuevo = z.infer<typeof AvisoNuevo>;
+
+export const Operacion = z.object({ opId: z.uuid() }).openapi("Operacion");
+export type Operacion = z.infer<typeof Operacion>;
+
+export const SituacionDelAviso = z.enum([
+  "borrador",
+  "en_revision",
+  "publicado",
+  "pausado",
+  "rechazado",
+  "cerrado",
+]);
+export type SituacionDelAviso = z.infer<typeof SituacionDelAviso>;
+
+export const Opcion = z.object({
+  orden: z.number().int(),
+  sueldo: z.string().nullable(),
+  moneda: z.string(),
+  unidad: z.string().nullable(),
+  horasPorSemana: z.number().int().nullable(),
+  personas: z.number().int().nullable(),
+});
+export type Opcion = z.infer<typeof Opcion>;
+
+/** Lo que el negocio ve de su aviso. */
+export const Aviso = z
+  .object({
+    id: z.uuid(),
+    establecimientoId: z.uuid(),
+    oficio: z.string(),
+    puesto: z.string(),
+    tareas: z.string(),
+    pideExperiencia: z.boolean(),
+    situacion: SituacionDelAviso,
+    /** La versión de la fila: se devuelve al cambiarlo. */
+    version: z.number().int(),
+    motivoDelEquipo: z.string().nullable(),
+    publicadoEn: z.string().nullable(),
+    venceEn: z.string().nullable(),
+    opciones: z.array(Opcion),
+  })
+  .openapi("Aviso");
+export type Aviso = z.infer<typeof Aviso>;
+
+export const MisAvisos = z.object({ avisos: z.array(Aviso) }).openapi("MisAvisos");
+export type MisAvisos = z.infer<typeof MisAvisos>;
+
+export const AvisoGuardado = z
+  .object({ id: z.uuid(), version: z.number().int() })
+  .openapi("AvisoGuardado");
+export type AvisoGuardado = z.infer<typeof AvisoGuardado>;
+export const ResultadoDePublicar = z
+  .object({ id: z.uuid(), situacion: SituacionDelAviso })
+  .openapi("ResultadoDePublicar");
+export type ResultadoDePublicar = z.infer<typeof ResultadoDePublicar>;
+
+/** Una opción pública: con su sueldo a la vista. */
+export const OpcionPublica = z.object({
+  sueldo: z.string(),
+  moneda: z.string(),
+  unidad: z.string(),
+  horasPorSemana: z.number().int(),
+  personas: z.number().int(),
+});
+
+/** Una fila de la lista pública: sin la dirección y sin el negocio (RF-TAL-07). */
+export const AvisoPublico = z
+  .object({
+    id: z.uuid(),
+    puesto: z.string(),
+    oficio: z.string(),
+    distrito: z.string(),
+    publicadoEn: z.string(),
+    opciones: z.array(OpcionPublica),
+  })
+  .openapi("AvisoPublico");
+export type AvisoPublico = z.infer<typeof AvisoPublico>;
+
+export const ListaPublica = z
+  .object({
+    avisos: z.array(AvisoPublico),
+    /** El cursor de la página siguiente, o null si no hay más. */
+    siguiente: z.string().nullable(),
+  })
+  .openapi("ListaPublica");
+export type ListaPublica = z.infer<typeof ListaPublica>;
+
+/** La ficha pública: el nombre del negocio (nunca el de un RUC 10) y la insignia, nunca el RUC. */
+export const FichaPublica = AvisoPublico.extend({
+  tareas: z.string(),
+  pideExperiencia: z.boolean(),
+  venceEn: z.string(),
+  nombrePublico: z.string().nullable(),
+  rucActivoYHabido: z.boolean(),
+}).openapi("FichaPublica");
+export type FichaPublica = z.infer<typeof FichaPublica>;
+
+const DeCatalogo = z.object({ codigo: z.string(), clave: z.string() });
+export const Catalogos = z
+  .object({
+    unidades: z.array(DeCatalogo),
+    oficios: z.array(DeCatalogo),
+    motivosDelEquipo: z.array(DeCatalogo),
+  })
+  .openapi("Catalogos");
+export type Catalogos = z.infer<typeof Catalogos>;
