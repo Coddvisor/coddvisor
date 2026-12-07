@@ -262,7 +262,7 @@ p { margin: 0 0 var(--espacio-3); }
 .pasos-portada { display: grid; gap: var(--espacio-4); margin-top: var(--espacio-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .paso-portada { position: relative; background: var(--tarjeta); border: var(--linea) solid var(--borde); border-radius: var(--radio-grande); padding: var(--espacio-5); box-shadow: var(--sombra-suave); }
 .paso-portada > .icono { width: 28px; height: 28px; color: var(--azul-real); margin-bottom: var(--espacio-3); }
-.paso-numero { position: absolute; top: var(--espacio-4); right: var(--espacio-5); font-family: var(--letra-cifras); font-weight: var(--peso-fuerte); color: var(--ambar-tostado); }
+.paso-numero { position: absolute; top: var(--espacio-4); right: var(--espacio-5); font-family: var(--letra-cifras); font-weight: var(--peso-fuerte); color: var(--resalte); }
 .franja-negocios { position: relative; overflow: hidden; margin: 0; border-radius: 24px; background: var(--cobalto); color: var(--blanco); padding: var(--espacio-7) var(--espacio-6); display: grid; gap: var(--espacio-5); align-items: center; }
 .franja-negocios::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(30rem 20rem at 100% 0%, color-mix(in srgb, var(--celeste) 25%, transparent), transparent 70%); }
 .franja-negocios > * { position: relative; }
@@ -700,7 +700,7 @@ details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); 
 .recientes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-3); }
 .recientes .nota { color: var(--texto-claro-2, inherit); }
 .chip-boton { border: var(--linea) solid var(--borde-oscuro, var(--borde-fuerte)); background: transparent; color: inherit; border-radius: var(--radio-pildora); padding: 6px 12px; cursor: pointer; font: inherit; font-size: var(--tamano-chico); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip-boton:hover { border-color: var(--ambar); }
+.chip-boton:hover { border-color: var(--celeste); }
 .lista-limpia { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
 .tarjeta.peligro { border-color: var(--error); }
 .boton-peligro { background: var(--error); color: var(--cobalto); border: 0; border-radius: var(--radio-pildora); padding: var(--espacio-3) var(--espacio-5); font-weight: var(--peso-fuerte, 700); cursor: pointer; min-height: var(--toque); }
