@@ -41,9 +41,9 @@
   /* Al cambiar de pantalla, lo que hay entra de abajo hacia arriba, una pieza tras otra. */
   #app[data-entrada] main > *,
   #app[data-entrada] .rejilla-tarjetas > *,
-  #app[data-entrada] .rejilla-2 > * { animation: fl-subir .7s var(--suave) both; animation-delay: var(--d, 0s); }
-  #app[data-entrada] .rejilla-2 > *:nth-child(2) { --d: .08s; }
-  #app[data-entrada] .rejilla-2 > *:nth-child(3) { --d: .16s; }
+  #app[data-entrada] .rejilla-2:where(:not(.vitrina *)) > * { animation: fl-subir .7s var(--suave) both; animation-delay: var(--d, 0s); }
+  #app[data-entrada] .rejilla-2:where(:not(.vitrina *)) > *:nth-child(2) { --d: .08s; }
+  #app[data-entrada] .rejilla-2:where(:not(.vitrina *)) > *:nth-child(3) { --d: .16s; }
   #app[data-entrada] .rejilla-tarjetas > *:nth-child(1) { --d: .05s; }
   #app[data-entrada] .rejilla-tarjetas > *:nth-child(2) { --d: .11s; }
   #app[data-entrada] .rejilla-tarjetas > *:nth-child(3) { --d: .17s; }

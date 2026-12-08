@@ -69,6 +69,7 @@
 .vitrina .prefijo span { display: grid; place-items: center; padding: 0 var(--s-3); border: 1px solid var(--borde-control); border-right: 0; border-radius: var(--r-control) 0 0 var(--r-control); background: var(--superficie); color: var(--texto-2); font-size: var(--t-small); }
 .vitrina .prefijo .entrada { border-radius: 0 var(--r-control) var(--r-control) 0; }
 .vitrina .error-campo { display: flex; gap: 6px; color: var(--error); font-size: var(--t-small); }
+.vitrina .rejilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
 .vitrina .casilla { display: flex; align-items: flex-start; gap: var(--s-3); cursor: pointer; min-height: 32px; }
 .vitrina .casilla input { appearance: none; width: 20px; height: 20px; margin: 2px 0 0; flex: none; border: 1.5px solid var(--borde-control); border-radius: 6px; background: var(--tarjeta); display: grid; place-items: center; cursor: pointer; transition: background-color var(--m-out) var(--ease), border-color var(--m-out) var(--ease); }
 .vitrina .casilla input::before { content: ""; width: 10px; height: 6px; border-left: 2px solid var(--tarjeta); border-bottom: 2px solid var(--tarjeta); rotate: -45deg; translate: 0 -1px; scale: .7; opacity: 0; transition: scale 160ms var(--ease), opacity 100ms var(--ease); }
@@ -324,6 +325,7 @@
   .vitrina .buscador { grid-template-columns: minmax(0, 1fr); }
   .vitrina .cifras-v { gap: var(--s-4); }
   .vitrina .cifras-v b { font-size: 20px; }
+  .vitrina .rejilla-2 { grid-template-columns: minmax(0, 1fr); }
   .vitrina .fotos { height: 170px; }
   .vitrina .foto:not(:first-child) span { display: none; }
   .vitrina .escalera.grande { grid-template-columns: minmax(0, 1fr); }
@@ -463,3 +465,6 @@ body.con-barra .vitrina .pie-det { bottom: calc(var(--alto-barra) + env(safe-are
 /* Su trabajo (etapa 2c): las respuestas de una valoración son preguntas largas con respuestas cortas («Sí», «A veces»).
    La pregunta va a lo ancho y la respuesta a la derecha; en la maqueta, la columna del rótulo es para rótulos cortos. */
 .vitrina .datos.preguntas .dato { grid-template-columns: minmax(0, 1fr) auto; }
+/* Mi perfil (etapa 2c). Un lugar que se llena después (el CV, los trabajos anteriores) no deja un hueco
+   mientras está vacío: en la maqueta siempre trae algo. */
+.vitrina .bloque > div:empty { display: none; }

@@ -410,13 +410,13 @@ dialog::backdrop { background: rgba(8, 18, 51, 0.55); backdrop-filter: blur(2px)
 /* ---------- Dos columnas: cabeza, cuerpo y lado ----------
    En el celular se apilan: cabeza, lado, cuerpo (o cabeza, cuerpo, lado con «lado-al-final»).
    En la computadora, el lado va a la derecha y la cabeza y el cuerpo a la izquierda. */
-.rejilla-2 { display: grid; gap: var(--espacio-5); grid-template-columns: minmax(0, 1fr); grid-template-areas: "cabeza" "lado" "cuerpo"; align-items: start; }
-.rejilla-2.lado-al-final { grid-template-areas: "cabeza" "cuerpo" "lado"; }
+.rejilla-2:where(:not(.vitrina *)) { display: grid; gap: var(--espacio-5); grid-template-columns: minmax(0, 1fr); grid-template-areas: "cabeza" "lado" "cuerpo"; align-items: start; }
+.rejilla-2.lado-al-final:where(:not(.vitrina *)) { grid-template-areas: "cabeza" "cuerpo" "lado"; }
 .rejilla-2 > .cabeza { grid-area: cabeza; }
 .rejilla-2 > .cuerpo { grid-area: cuerpo; }
 .rejilla-2 > .lado { grid-area: lado; }
 @media (min-width: 60rem) {
-  .rejilla-2, .rejilla-2.lado-al-final { grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem); grid-template-rows: auto 1fr; grid-template-areas: "cabeza lado" "cuerpo lado"; column-gap: var(--espacio-6); }
+  .rejilla-2:where(:not(.vitrina *)), .rejilla-2.lado-al-final:where(:not(.vitrina *)) { grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem); grid-template-rows: auto 1fr; grid-template-areas: "cabeza lado" "cuerpo lado"; column-gap: var(--espacio-6); }
   .rejilla-2 > .lado.fijo { position: sticky; top: calc(var(--toque) + var(--espacio-6)); }
 }
 .lado.solo-pc { display: none; }
@@ -441,9 +441,6 @@ select:where(:not(.vitrina *)) {
 .titulo-seccion .icono { width: 20px; height: 20px; color: var(--azul-real); }
 .titulo-seccion .etiqueta { margin-left: var(--espacio-1); font-weight: var(--peso-normal); }
 .oculto-visual { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.zona-cv { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--espacio-1); text-align: center; min-height: 9rem; padding: var(--espacio-5); border: 2px dashed var(--borde-fuerte); border-radius: var(--radio-grande); background: var(--superficie); cursor: pointer; font-weight: var(--peso-normal); transition: border-color .15s, background-color .15s; }
-.zona-cv > .icono { width: 28px; height: 28px; color: var(--azul-real); transform: rotate(-90deg); }
-.zona-cv:hover, .zona-cv.encima, .zona-cv:focus-within { border-color: var(--resalte); background: var(--hielo); }
 .archivo-cv { display: flex; align-items: center; gap: var(--espacio-3); margin-top: var(--espacio-3); padding: var(--espacio-3) var(--espacio-4); border: var(--linea) solid var(--borde); border-radius: 14px; background: var(--tarjeta); }
 .archivo-cv > .icono { width: 22px; height: 22px; color: var(--ambar-tostado); }
 .archivo-cv > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -511,20 +508,9 @@ input[type=range][data-calculadora]:focus-visible::-webkit-slider-thumb { box-sh
 details.nota summary { cursor: pointer; }
 details.nota ul { margin: var(--espacio-2) 0 0; padding-left: var(--espacio-5); }
 
-/* Perfil: lo opcional va plegado y las filas de trabajos anteriores se acomodan al ancho. */
-.plegable > summary { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--toque); cursor: pointer; font-weight: var(--peso-fuerte); list-style: none; }
-.plegable > summary::-webkit-details-marker { display: none; }
-.plegable[open] > summary { margin-bottom: var(--espacio-3); }
-.fila-exp { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--espacio-2); align-items: center; margin-bottom: var(--espacio-3); padding-bottom: var(--espacio-3); border-bottom: var(--linea) solid var(--borde); }
-.fila-exp > select:first-child { grid-column: 1 / -1; }
-@media (max-width: 40rem) { .fila-exp { grid-template-columns: 1fr auto; } .fila-exp > select:first-child { grid-column: 1 / -1; } }
-
 /* Documentos y certificados: cada uno con sus íconos de ver y descargar, como el CV. */
 .doc-fila { margin-bottom: var(--espacio-3); padding-bottom: var(--espacio-3); border-bottom: var(--linea) solid var(--borde); }
 .doc-fila .archivo-cv { margin-top: 0; }
-.doc-campos { margin-top: var(--espacio-2); }
-.boton-archivo { position: relative; cursor: pointer; }
-.boton-archivo:focus-within { outline: 3px solid var(--resalte); outline-offset: 2px; }
 .visor-doc { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 14px; border: var(--linea) solid var(--borde); }
 
 /* Postular: el resumen de lo que se envía. */

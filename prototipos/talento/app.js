@@ -237,8 +237,10 @@
       return '<label class="chip"><input type="' + (tipo || 'checkbox') + '" name="' + nombre + '" value="' + h(valor) + '"' + marcado + '><span>' + h(texto) + '</span></label>';
     }).join('') + '</div>';
   }
+  // Lo marcado de un grupo: casillas y radios, y las fichas de la vitrina (botones con aria-pressed).
   function valores(form, nombre) {
-    return Array.prototype.map.call(form.querySelectorAll('[name="' + nombre + '"]:checked'), function (i) { return i.value; });
+    var marcadas = Array.prototype.map.call(form.querySelectorAll('[name="' + nombre + '"]:checked'), function (i) { return i.value; });
+    return marcadas.concat(Array.prototype.map.call(form.querySelectorAll('[data-grupo="' + nombre + '"][aria-pressed="true"]'), function (b) { return b.value; }));
   }
   // La insignia dice qué se revisó, no solo «verificado».
   function claveInsignia(e) { return A.conRuc(e) ? 'ruc' : A.verificada(e) ? 'sinRuc' : A.enRevision(e) ? 'revision' : 'ninguna'; }
@@ -335,6 +337,7 @@
     salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     mas: '<path d="M12 5v14M5 12h14"/>',
+    nube: '<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9"/><path d="M12 12v8"/><path d="m9 15 3-3 3 3"/>',
     filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>',
     der: '<path d="m9 18 6-6-6-6"/>',
     izq: '<path d="m15 18-6-6 6-6"/>',
@@ -805,7 +808,7 @@
   ];
   var filtrosAbiertos = false;
   // Los textos de la vitrina (la portada y la lista), en datos.js.
-  var VT = D.vitrina;
+  var VT = D.vitrina, VPF = VT.perfil;
   var avisoElegido = '';
   // ---------- La vitrina: la portada y la lista, idénticas a la maqueta (prototipos/talento-rediseno) ----------
   // La portada usa las piezas y los nombres de clase de la maqueta, dentro de .vitrina (vitrina.css). Lo que
@@ -1361,7 +1364,7 @@
       if (inp.form.requestSubmit) inp.form.requestSubmit(); else inp.form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
       return;
     }
-    if (modo === 'perfil' && it.tipo === 'cargo') { inp.value = ''; cerrarPredicciones(); marcarChip('perfil-oficios', 'oficios', it.valor, it.texto, 'checkbox'); return; }
+    if (modo === 'perfil' && it.tipo === 'cargo') { inp.value = ''; cerrarPredicciones(); marcarFicha('perfil-oficios', 'oficios', it.valor, it.texto); return; }
     if (modo === 'publicar') {
       if (it.tipo === 'cargo') { inp.value = ''; cerrarPredicciones(); marcarChip('publicar-oficios', 'oficio', it.valor, it.texto, 'radio'); return; }
       if (it.tipo === 'nuevo') { cerrarPredicciones(); abrirCargoNuevo(it.valor); }
@@ -1400,12 +1403,44 @@
       if (tipoPuesto(op.tipo).practicas) op.periodo = 'mes';
     });
   }
-  // Los puestos del perfil: los más pedidos y los que ya eligió, más el buscador para el resto.
-  function perfilOficios(sel) {
+  // Una ficha de la maqueta: un botón que se prende y se apaga. valores() la lee por su grupo.
+  function fichaV(grupo, valor, texto, prendida) {
+    return '<button type="button" class="ficha-t" data-accion="ficha" data-grupo="' + h(grupo) + '" value="' + h(valor) + '" aria-pressed="' + (prendida ? 'true' : 'false') + '">' + h(texto) + '</button>';
+  }
+  function grupoFichasV(id, rotulo, grupo, opciones, elegidas, ayuda) {
+    return '<div class="campo"><span class="rotulo-campo" id="' + id + '">' + h(rotulo) + '</span><div class="fichas" role="group" aria-labelledby="' + id + '">' +
+      opciones.map(function (o) { var v = typeof o === 'string' ? o : o.clave; return fichaV(grupo, v, typeof o === 'string' ? o : o.texto, elegidas.indexOf(v) !== -1); }).join('') + '</div>' +
+      (ayuda ? '<p class="ayuda">' + h(ayuda) + '</p>' : '') + '</div>';
+  }
+  // Los trabajos del perfil: los más pedidos y los que ya eligió, más el buscador para el resto.
+  function perfilOficiosV(sel) {
     var claves = A.buscarCargos('', 10).map(function (o) { return o.clave; });
     sel.forEach(function (k) { if (oficio(k) && claves.indexOf(k) === -1) claves.push(k); });
-    return '<div class="predice"><input id="buscar-oficio" type="search" name="buscarCargo" placeholder="Escriba su trabajo: cajero, costurera, programador..." aria-label="Buscar su trabajo" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="lista-oficio" data-predice="perfil"><ul class="predice-lista" id="lista-oficio" role="listbox" hidden></ul></div>' +
-      '<p class="nota">Los más pedidos y los que ya eligió:</p><div id="perfil-oficios">' + chips('oficios', claves.map(function (k) { return { clave: k, texto: oficio(k).nombre }; }), sel) + '</div>';
+    return '<div class="fichas" id="perfil-oficios" role="group" aria-label="' + h(VPF.busca) + '">' + claves.map(function (k) { return fichaV('oficios', k, oficio(k).nombre, sel.indexOf(k) !== -1); }).join('') + '</div>' +
+      '<div class="campo"><label for="buscar-oficio">' + h(VPF.buscarOtro) + '</label><div class="predice"><input class="entrada" id="buscar-oficio" type="search" name="buscarCargo" placeholder="' + h(VPF.buscarEjemplo) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="lista-oficio" data-predice="perfil"><ul class="predice-lista" id="lista-oficio" role="listbox" hidden></ul></div></div>';
+  }
+  // Suma a las fichas el trabajo elegido en el buscador y lo prende, si cabe.
+  function marcarFicha(contenedorId, grupo, clave, texto) {
+    var cont = document.getElementById(contenedorId);
+    if (!cont) return;
+    var b = cont.querySelector('[data-grupo="' + grupo + '"][value="' + clave + '"]');
+    if (!b) { cont.insertAdjacentHTML('beforeend', fichaV(grupo, clave, texto, false)); b = cont.lastElementChild; }
+    if (b.getAttribute('aria-pressed') !== 'true') acciones.ficha(b);
+  }
+  // Lo que sabe hacer, en casillas como «Lo que ya tiene» de la maqueta. Lo confirmado lleva el nombre del negocio.
+  function casillasSabeV(oficios, marcadas, per) {
+    var quien = {};
+    (per ? A.confirmacionesDe(per) : []).forEach(function (c) {
+      if (c.tipo !== 'negocio') return;
+      var e = A.empresa(c.empresaId), n = e ? e.nombre : VC.negocioQueSeFue;
+      c.habilidades.forEach(function (k) { if ((quien[k] = quien[k] || []).indexOf(n) === -1) quien[k].push(n); });
+    });
+    var l = habilidadesPara(oficios, marcadas);
+    if (!l.length) return '<p class="chico suave">' + h(VPF.sabeSinOficio) + '</p>';
+    return '<div class="rejilla-2">' + l.map(function (x) {
+      return '<label class="casilla"><input type="checkbox" name="habilidades" value="' + h(x.clave) + '"' + (marcadas.indexOf(x.clave) !== -1 ? ' checked' : '') + '><span>' + h(x.texto) +
+        (quien[x.clave] ? '<br><span class="chico suave">' + h(rellenar(VPF.confirmadoPor, { negocios: unirConY(quien[x.clave]) })) + '</span>' : '') + '</span></label>';
+    }).join('') + '</div>';
   }
   // «¿Qué hizo?» agrupado por área, porque la lista es larga.
   function opcionesDeOficio(elegido) {
@@ -1491,7 +1526,7 @@
   function datosDelPerfil(f) {
     return {
       nombre: f.nombre.value.trim(), distrito: f.distrito.value, celular: f.celular.value.replace(/\D/g, ''),
-      oficios: valores(f, 'oficios'), estudios: valores(f, 'estudios')[0] || '', experiencia: valores(f, 'experiencia')[0] || '', disponibilidad: valores(f, 'disponibilidad'),
+      oficios: valores(f, 'oficios'), estudios: f.estudios.value, experiencia: f.experiencia.value, disponibilidad: valores(f, 'disponibilidad'),
       correo: f.correo.value.trim(), avisarVencimiento: f.avisarVencimiento ? f.avisarVencimiento.checked : true, habilidades: valores(f, 'habilidades'), jornadaBusca: valores(f, 'jornadaBusca'), distritosPosibles: valores(f, 'distritosPosibles'),
       experiencias: leerExperiencias(f),
       oficiosSugeridos: f.otroOficio.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, P.maxOficiosSugeridos),
@@ -1504,13 +1539,17 @@
     var n = Number(String(f.sueldoAnterior.value).replace(/,/g, '').replace(/[^\d.]/g, ''));
     return n > 0 ? n : null;
   }
-  function bloqueCompararSueldo(p) {
+  // La moneda del país, para el prefijo del sueldo: la escribe el formateador, no el código.
+  function simboloMoneda() {
+    var x = new Intl.NumberFormat(D.pais.idioma, { style: 'currency', currency: D.pais.moneda }).formatToParts(0).filter(function (y) { return y.type === 'currency'; })[0];
+    return x ? x.value : D.pais.moneda;
+  }
+  function sueldoV(p) {
     var con = !!(p && p.permisoSueldoAnterior);
-    return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('moneda') + h(T2.compararTitulo) + ' <span class="etiqueta">' + h(T2.compararEtiqueta) + '</span></h2>' +
-      '<div class="campo"><label for="sueldo-anterior">' + h(T2.compararCampo) + ' <span class="etiqueta">Opcional</span></label>' +
-      '<input id="sueldo-anterior" name="sueldoAnterior" type="text" inputmode="decimal" autocomplete="off" placeholder="' + h(T2.compararEjemplo) + '" value="' + h(p && p.sueldoAnterior ? p.sueldoAnterior : '') + '"></div>' +
-      '<label class="check"><input type="checkbox" name="permisoSueldoAnterior"' + (con ? ' checked' : '') + '> ' + h(T2.compararPermiso) + '</label>' +
-      '<p class="nota" style="margin:0">' + h(T2.compararNota) + '</p></section>';
+    return '<section class="tarjeta bloque"><h2>' + h(VPF.sueldo) + ' <span class="suave">(' + h(T2.compararEtiqueta.toLowerCase()) + ')</span></h2>' +
+      '<div class="rejilla-2"><div class="campo"><label for="sueldo-anterior">' + h(T2.compararCampo) + '</label><div class="prefijo"><span>' + h(simboloMoneda()) + '</span>' +
+      '<input class="entrada" id="sueldo-anterior" name="sueldoAnterior" type="text" inputmode="decimal" autocomplete="off" placeholder="' + h(T2.compararEjemplo) + '" value="' + h(p && p.sueldoAnterior ? p.sueldoAnterior : '') + '"></div></div></div>' +
+      '<label class="casilla"><input type="checkbox" name="permisoSueldoAnterior"' + (con ? ' checked' : '') + '><span>' + h(T2.compararPermiso) + '<br><span class="chico suave">' + h(T2.compararNota) + '</span></span></label></section>';
   }
   // Los trabajos anteriores viven en filas del formulario: se leen de ahí.
   function leerExperiencias(f) {
@@ -1518,13 +1557,15 @@
       return { oficio: fila.querySelector('[name="exp_oficio"]').value, negocio: fila.querySelector('[name="exp_negocio"]').value, tiempo: fila.querySelector('[name="exp_tiempo"]').value };
     }).filter(function (x) { return x.oficio; });
   }
-  function filaExperiencia(x) {
+  // Un trabajo anterior: la fila de la maqueta, con los nombres que lee leerExperiencias.
+  function filaTrabajoV(x) {
     function opciones(lista, elegido) { return lista.map(function (o) { return '<option value="' + h(o.v) + '"' + (o.v === elegido ? ' selected' : '') + '>' + h(o.t) + '</option>'; }).join(''); }
-    return '<div class="fila-exp" data-exp>' +
-      '<select name="exp_oficio" aria-label="Qué trabajo hizo"><option value="">¿Qué hizo?</option>' + opcionesDeOficio(x.oficio) + '</select>' +
-      '<select name="exp_negocio" aria-label="En qué tipo de negocio"><option value="">¿En qué negocio?</option>' + opciones(D.rubros.map(function (r) { return { v: r, t: r }; }), x.negocio) + '</select>' +
-      '<select name="exp_tiempo" aria-label="Cuánto tiempo estuvo"><option value="">¿Cuánto tiempo?</option>' + opciones(D.tiemposDeTrabajo.map(function (r) { return { v: r.clave, t: r.texto }; }), x.tiempo) + '</select>' +
-      '<button class="boton-texto" type="button" data-accion="quitar-experiencia" aria-label="Quitar este trabajo anterior">Quitar</button></div>';
+    function campo(rotulo, nombre, opcionesHtml) { return '<label class="campo"><span class="rotulo-campo">' + h(rotulo) + '</span><select class="entrada" name="' + nombre + '"><option value="">' + h(VPF.elija) + '</option>' + opcionesHtml + '</select></label>'; }
+    return '<div class="trabajo" data-exp>' +
+      campo(VPF.queHizo, 'exp_oficio', opcionesDeOficio(x.oficio)) +
+      campo(VPF.enQueNegocio, 'exp_negocio', opciones(D.rubros.map(function (r) { return { v: r, t: r }; }), x.negocio)) +
+      campo(VPF.cuantoTiempo, 'exp_tiempo', opciones(D.tiemposDeTrabajo.map(function (r) { return { v: r.clave, t: r.texto }; }), x.tiempo)) +
+      '<button type="button" class="btn btn-3 btn-chico" data-accion="quitar-experiencia" aria-label="' + h(VPF.quitarTrabajo) + '">' + h(VT.quitar) + '</button></div>';
   }
   function docsVigentes(p) { return docsEnEdicion === undefined ? (p && p.documentos ? p.documentos : []) : docsEnEdicion; }
   function cvVigente(p) { return cvEnEdicion === undefined ? (p ? p.cv : null) : cvEnEdicion; }
@@ -1534,18 +1575,19 @@
       ['Su experiencia', !!d.experiencia], ['Cuándo puede trabajar', d.disponibilidad.length > 0], ['Su celular', d.celular.length === D.pais.digitosCelular], ['Lo que sabe hacer', d.habilidades.length > 0], ['Dónde trabajó antes', d.experiencias.length > 0], ['Su CV', !!cv]];
     return { hechas: partes.filter(function (x) { return x[1]; }).length, total: partes.length, faltan: partes.filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; }) };
   }
-  function bloqueCompletitud(d, cv) {
-    var c = completitud(d, cv);
-    return '<div class="fila entre"><h3 style="margin:0">' + (c.faltan.length ? 'Su perfil va bien' : 'Su perfil está completo') + '</h3><span class="cifra cifra-grande">' + Math.round(c.hechas / c.total * 100) + '<small>%</small></span></div>' +
-      medidor(c.hechas, c.total) + (c.faltan.length ? '<p class="nota" style="margin:0">Ya completó ' + c.hechas + ' de ' + c.total + '. Lo que sigue: ' + h(c.faltan[0].charAt(0).toLowerCase() + c.faltan[0].slice(1)) + '.</p>' : '<p class="nota" style="margin:0">Los negocios lo conocen bien antes de llamarlo.</p>');
+  // La barra de «Perfil completo», con lo que ya completó y lo que sigue. La usan Mi perfil y Mi camino.
+  function barraPerfilV(c, despues) {
+    var falta = c.faltan[0];
+    return '<div class="barra-meta" role="meter" aria-valuemin="0" aria-valuemax="' + c.total + '" aria-valuenow="' + c.hechas + '" aria-label="' + h(VC.perfilMedidor) + '"><i style="width:' + Math.round(c.hechas / c.total * 100) + '%"></i></div>' +
+      '<p class="chico">' + (falta ? '<b>' + h(rellenar(VC.perfilVa, { n: c.hechas, m: c.total })) + '</b> ' + h(rellenar(VC.perfilSigue, { falta: falta.charAt(0).toLowerCase() + falta.slice(1) })) : '<b>' + h(VC.perfilCompleto) + '</b>') + (despues ? ' ' + h(despues) : '') + '</p>';
   }
-  // La misma ficha que ve la empresa, armada con lo que va escribiendo.
-  function vistaComoEmpresa(d) {
-    return '<div class="aviso-cabeza">' + avatar(d.nombre || '?', true) + '<div><h3 style="margin:0;font-size:var(--tamano-subtitulo)">' + h(d.nombre || 'Su nombre') + '</h3><p class="nota" style="margin:0">' + icono('pin') + h(d.distrito || 'Su distrito') + '</p></div></div>' +
-      '<div class="fila" style="margin:var(--espacio-3) 0">' + (d.estudios ? '<span class="etiqueta">' + icono('birrete') + h(estudiosTexto(d.estudios)) + '</span>' : '') +
-      (d.experiencia ? '<span class="etiqueta">' + icono('maletin') + h(experiencia(d.experiencia)) + '</span>' : '') +
-      d.disponibilidad.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' +
-      '<p class="nota" style="margin:0">Busca: ' + h(d.oficios.length ? d.oficios.map(function (o) { return oficio(o).nombre; }).join(', ') : 'elija al menos un trabajo') + '</p>' + bloqueExtra(d);
+  // «Así le ven los negocios», armado con lo que va escribiendo. La ficha entera la ve el negocio al revisar.
+  function asiLeVenV(d) {
+    var linea = [d.distrito, d.estudios ? estudiosTexto(d.estudios) : '', d.experiencia ? experiencia(d.experiencia) : ''].filter(Boolean).map(function (x) { return x + '.'; }).join(' ');
+    var n = d.habilidades.length;
+    return '<div class="persona-f"><span class="avatar avatar-56">' + h(iniciales(d.nombre || '') || '?') + '</span><div class="doble"><b>' + h(d.nombre || VPF.suNombre) + '</b>' + (linea ? '<span class="chico suave">' + h(linea) + '</span>' : '') + '</div></div>' +
+      (d.oficios.length ? '<div class="etiquetas">' + d.oficios.map(function (o) { return '<span class="etiqueta">' + h(oficio(o).nombre) + '</span>'; }).join('') + '</div>' : '') +
+      '<p class="chico medio">' + h(rellenar(VPF.puedeTrabajar, { cuando: D.disponibilidades.filter(function (x) { return d.disponibilidad.indexOf(x) !== -1; }).join(', ').toLowerCase() || VPF.sinMarcar })) + (n ? ' ' + h(n === 1 ? VPF.sabeUna : rellenar(VPF.sabeMarcadas, { n: n })) : '') + '</p>';
   }
   // ---------- «Su CV, sin costo»: un PDF armado con el perfil ----------
   // Se arma aquí mismo, sin servicio de afuera. Los anchos son los de Helvetica, para partir las líneas.
@@ -1745,14 +1787,6 @@
     if (dias <= P.diasAvisoVencimiento) return { t: dias === 0 ? 'Vence hoy' : 'Vence en ' + dias + (dias === 1 ? ' día' : ' días'), c: 'etiqueta-aviso' };
     return { t: 'Vigente hasta el ' + fechaCompleta(d.vence), c: '' };
   }
-  function adivinarClase(nombre) {
-    var n = normalizarOficio(nombre);
-    if (/sanidad|carne/.test(n)) return 'sanidad';
-    if (/brevete|licencia/.test(n)) return 'licencia';
-    if (/constancia|titulo|bachiller|estudios/.test(n)) return 'estudios';
-    if (/curso|certificad|diploma/.test(n)) return 'curso';
-    return 'otro';
-  }
   function docsEditables() {
     if (docsEnEdicion === undefined) {
       var s = sesion();
@@ -1765,27 +1799,27 @@
     E().postulaciones.forEach(function (p) { todos = todos.concat(p.documentos || []); });
     return todos.filter(function (d) { return d.id === id; })[0];
   }
-  function filaDocumento(d, editable) {
+  function filaDocumento(d) {
     var st = estadoVence(d), t = tipoDoc(d.clase);
     var ver = esPdf(d) || esImagen(d) ? '<button class="boton-icono" type="button" data-accion="ver-doc" data-id="' + h(d.id) + '" aria-label="Ver ' + h(d.nombre) + '" title="Ver">' + icono('ojo') + '</button>' : '';
     var bajar = tieneArchivo(d) ? '<a class="boton-icono" href="' + urlDeArchivo(d) + '" download="' + h(d.nombre) + '" aria-label="Descargar ' + h(d.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
-    var campos = editable
-      ? '<div class="campos-dos doc-campos"><div class="campo"><label for="dc-' + h(d.id) + '">Qué es</label><select id="dc-' + h(d.id) + '" name="docClase" data-doc-id="' + h(d.id) + '">' +
-        D.tiposDeDocumento.map(function (x) { return '<option value="' + x.clave + '"' + (x.clave === d.clase ? ' selected' : '') + '>' + h(x.texto) + '</option>'; }).join('') + '</select></div>' +
-        (t.vence ? '<div class="campo"><label for="dv-' + h(d.id) + '">Vence el <span class="etiqueta">Opcional</span></label><input id="dv-' + h(d.id) + '" name="docVence" type="date" data-doc-id="' + h(d.id) + '" value="' + (d.vence ? new Date(d.vence * 86400000).toISOString().slice(0, 10) : '') + '"></div>' : '') + '</div>'
-      : '';
-    return '<div class="doc-fila"><div class="archivo-cv">' + icono('documento') + '<div><strong>' + h(d.nombre) + '</strong><span class="nota">' + h(t.texto) + ', ' + d.kb + ' KB</span></div>' + ver + bajar +
-      (editable ? '<button class="boton-texto" type="button" data-accion="quitar-doc" data-id="' + h(d.id) + '">Quitar</button>' : '') + '</div>' +
-      '<p class="nota" data-estado-doc="' + h(d.id) + '" style="margin:var(--espacio-2) 0 0">' + (st ? '<span class="etiqueta ' + st.c + '">' + icono('reloj') + h(st.t) + '</span>' : '') + (tieneArchivo(d) ? '' : ' En el prototipo no se guardó el archivo.') + '</p>' + campos + '</div>';
+    return '<div class="doc-fila"><div class="archivo-cv">' + icono('documento') + '<div><strong>' + h(d.nombre) + '</strong><span class="nota">' + h(t.texto) + ', ' + d.kb + ' KB</span></div>' + ver + bajar + '</div>' +
+      '<p class="nota" style="margin:var(--espacio-2) 0 0">' + (st ? '<span class="etiqueta ' + st.c + '">' + icono('reloj') + h(st.t) + '</span>' : '') + (tieneArchivo(d) ? '' : ' En el prototipo no se guardó el archivo.') + '</p></div>';
+  }
+  // Un documento en Mi perfil, como la fila de la maqueta: qué es, si vence, el archivo y sus acciones.
+  function filaDocV(dc) {
+    var st = estadoVence(dc), vencio = dc.vence != null && dc.vence < E().hoy;
+    var marca = !st ? '' : vencio ? etiquetaV('error', 'alerta', st.t) : st.c ? etiquetaV('aviso', 'reloj', st.t) : '<span class="etiqueta">' + h(st.t) + '</span>';
+    return '<div class="fila-c doc"><span class="cuadro">' + ic('documento') + '</span><div><p class="sede-fila__nom"><b>' + h(tipoDoc(dc.clase).texto) + '</b>' + marca + '</p><p class="chico medio">' + h(dc.nombre + ', ' + detalleArchivo(dc)) + '</p></div>' +
+      '<div class="doc__acc">' + accionesArchivoV(dc, 'ver-doc') + '<button type="button" class="btn btn-3 btn-chico" data-accion="quitar-doc" data-id="' + h(dc.id) + '" aria-label="' + h(rellenar(VPF.quitarArchivo, { nombre: dc.nombre })) + '">' + h(VT.quitar) + '</button></div></div>';
   }
   function bloqueDocs() {
     var lista = docsEditables();
-    return (lista.length ? lista.map(function (d) { return filaDocumento(d, true); }).join('')
-      : '<p class="nota">Aquí guarda su carné de sanidad, su licencia o sus certificados. En cada postulación usted decide cuáles envía.</p>') +
-      (lista.length >= P.maxDocumentos ? '<p class="nota">Ya tiene ' + P.maxDocumentos + ' documentos. Quite uno para sumar otro.</p>' : '');
+    return (lista.length ? '<div class="lista-sedes">' + lista.map(filaDocV).join('') + '</div>' : '<p class="chico suave">' + h(VPF.sinDocs) + '</p>') +
+      (lista.length >= P.maxDocumentos ? '<p class="chico medio">' + h(rellenar(VPF.docsLleno, { n: P.maxDocumentos })) + '</p>' : '');
   }
   function pintarDocs() { var el = document.getElementById('perfil-docs'); if (el) el.innerHTML = bloqueDocs(); }
-  function guardarDocumento(archivo) {
+  function guardarDocumento(archivo, clase, vence) {
     var kb = Math.round(archivo.size / 1024);
     if (!/\.(pdf|jpe?g|png)$/i.test(archivo.name)) return Promise.resolve({ error: 'Suba su documento en PDF o en foto (JPG o PNG).' });
     if (kb > P.pesoMaximoDocumentoKb) return Promise.resolve({ error: 'Ese archivo pesa más de ' + Math.round(P.pesoMaximoDocumentoKb / 1024) + ' MB. Pruebe con una foto más liviana.' });
@@ -1793,15 +1827,15 @@
     var azar = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     return Archivos.guardar('doc-' + azar, new Blob([archivo], { type: tipo })).then(function (ok) {
       if (!ok) return { error: 'Este navegador no pudo guardar el archivo. Pruebe con otro navegador.' };
-      return { ficha: { id: 'd-' + azar, clase: adivinarClase(archivo.name), nombre: archivo.name, kb: kb, tipo: tipo, archivoId: 'doc-' + azar, vence: null } };
+      return { ficha: { id: 'd-' + azar, clase: clase, nombre: archivo.name, kb: kb, tipo: tipo, archivoId: 'doc-' + azar, vence: tipoDoc(clase).vence ? vence : null } };
     });
   }
-  function elegirDocumentos(archivos) {
+  function elegirDocumentos(archivos, clase, vence) {
     var lista = docsEditables(), libres = P.maxDocumentos - lista.length;
     if (libres <= 0) { flotante('Ya tiene ' + P.maxDocumentos + ' documentos. Quite uno para sumar otro.'); return; }
     var elegidos = Array.prototype.slice.call(archivos, 0, libres);
     if (archivos.length > libres) flotante('Solo caben ' + libres + ' más. Sumamos los primeros.');
-    Promise.all(elegidos.map(guardarDocumento)).then(function (res) {
+    Promise.all(elegidos.map(function (a) { return guardarDocumento(a, clase, vence); })).then(function (res) {
       res.forEach(function (r) { if (r.error) flotante(r.error); else lista.push(r.ficha); });
       pintarDocs();
     });
@@ -1809,41 +1843,41 @@
   // Lo que ve la empresa: los documentos que la persona eligió enviar en esa postulación.
   function docsHtml(docs) {
     if (!docs || !docs.length) return '';
-    return '<div class="separado"><span class="rotulo">Documentos que envió</span><p class="nota">Los subió la persona. Coddvisor no los verificó.</p>' + docs.map(function (d) { return filaDocumento(d, false); }).join('') + '</div>';
+    return '<div class="separado"><span class="rotulo">Documentos que envió</span><p class="nota">Los subió la persona. Coddvisor no los verificó.</p>' + docs.map(function (d) { return filaDocumento(d); }).join('') + '</div>';
   }
   // Ver y descargar son íconos con nombre accesible. Ver solo existe para PDF: un Word no se puede mostrar aquí.
-  function tarjetaArchivo(cv, conQuitar) {
-    // El ojito lo ven la persona y la empresa. Un CV con archivo se busca por su archivoId.
-    var ver = esPdf(cv) && (cv.archivoId || conQuitar) ? '<button class="boton-icono" type="button" data-accion="ver-cv"' + (cv.archivoId ? ' data-archivo="' + h(cv.archivoId) + '"' : '') + ' aria-label="Ver ' + (conQuitar ? 'mi CV' : h(cv.nombre)) + '" title="Ver">' + icono('ojo') + '</button>' : '';
+  function tarjetaArchivo(cv) {
+    // El ojito lo ve el negocio. Un CV con archivo se busca por su archivoId.
+    var ver = esPdf(cv) && cv.archivoId ? '<button class="boton-icono" type="button" data-accion="ver-cv" data-archivo="' + h(cv.archivoId) + '" aria-label="Ver ' + h(cv.nombre) + '" title="Ver">' + icono('ojo') + '</button>' : '';
     var bajar = tieneArchivo(cv) ? '<a class="boton-icono" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '" aria-label="Descargar ' + h(cv.nombre) + '" title="Descargar">' + icono('descargar') + '</a>' : '';
-    return '<div class="archivo-cv">' + icono('maletin') + '<div><strong>' + h(cv.nombre) + '</strong><span class="nota">' + cv.kb + ' KB' + (esPdf(cv) ? ', PDF' : '') + '</span></div>' +
-      ver + bajar +
-      (conQuitar ? '<button class="boton-texto" type="button" data-accion="quitar-cv">Quitar</button>' : '') + '</div>';
+    return '<div class="archivo-cv">' + icono('maletin') + '<div><strong>' + h(cv.nombre) + '</strong><span class="nota">' + cv.kb + ' KB' + (esPdf(cv) ? ', PDF' : '') + '</span></div>' + ver + bajar + '</div>';
+  }
+  // Su CV en Mi perfil: la fila de la maqueta, con ver, descargar y quitar.
+  function cvV(cv) {
+    if (!cv) return '';
+    return '<div class="lista-sedes"><div class="fila-c doc"><span class="cuadro">' + ic('documento') + '</span><div><b>' + h(cv.nombre) + '</b><p class="chico medio">' + h(detalleArchivo(cv) + '. ' + VPF.cvSeEnvia) + '</p></div>' +
+      '<div class="doc__acc">' + accionesArchivoV(cv, 'ver-cv') + '<button type="button" class="btn btn-3 btn-chico" data-accion="quitar-cv" aria-label="' + h(rellenar(VPF.quitarArchivo, { nombre: cv.nombre })) + '">' + h(VT.quitar) + '</button></div></div></div>';
+  }
+  // El CV que arma Coddvisor con el perfil, para mandarlo por fuera.
+  function cvPdfV() {
+    return '<div class="lista-sedes"><div class="fila-c doc"><span class="cuadro">' + ic('descargar') + '</span><div><b>' + h(VPF.cvPdf) + '</b><p class="chico medio">' + h(VPF.cvPdfNota) + '</p></div>' +
+      '<div class="doc__acc"><button type="button" class="btn-ico" data-accion="ver-cv-pdf" aria-label="' + h(VPF.cvPdfVer) + '" title="' + h(VPF.cvPdfVer) + '">' + ic('ojo') + '</button>' +
+      '<button type="button" class="btn-ico" data-accion="descargar-cv-pdf" aria-label="' + h(VPF.cvPdfBajar) + '" title="' + h(VPF.cvPdfBajar) + '">' + ic('descargar') + '</button></div></div></div>';
   }
   // ---------- Los archivos de una postulación ya enviada (la postulación los muestra) ----------
-  function visorCv(cv, d) {
-    if (esPdf(cv)) return '<iframe class="visor-cv" src="' + urlDeArchivo(cv) + '" title="Vista previa del CV ' + h(cv.nombre) + '"></iframe>';
-    var nota = !cv ? 'No subió un CV: los negocios ven su perfil así.'
-      : !tieneArchivo(cv) ? 'En el prototipo no se guardó el archivo. Mientras tanto, así se ve su perfil.'
-      : 'La vista previa es solo para PDF. Los negocios pueden descargar su archivo.';
-    return '<p class="nota">' + h(nota) + '</p>' + cvArmado(d);
-  }
   function actualizarVistaPerfil(f) {
     var s = sesion();
     var d = datosDelPerfil(f), cv = cvVigente(s.postulante);
     var poner = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
-    // Las habilidades que se ofrecen cambian con los oficios; se redibujan solo si los oficios cambiaron.
+    // Lo que sabe hacer cambia con los trabajos que busca; se redibuja solo si esos cambiaron.
     var cont = document.getElementById('perfil-habilidades');
     if (cont && cont.getAttribute('data-oficios') !== d.oficios.join(',')) {
       cont.setAttribute('data-oficios', d.oficios.join(','));
-      cont.innerHTML = chips('habilidades', habilidadesPara(d.oficios, d.habilidades), d.habilidades);
+      cont.innerHTML = casillasSabeV(d.oficios, d.habilidades, s.postulante);
     }
-    poner('perfil-completo', bloqueCompletitud(d, cv));
-    poner('perfil-empresa', vistaComoEmpresa(d));
-    poner('perfil-cv', visorCv(cv, d));
-    poner('perfil-archivo', cv ? tarjetaArchivo(cv, true) : '');
-    var avatarCabeza = document.getElementById('perfil-avatar');
-    if (avatarCabeza) avatarCabeza.innerHTML = avatar(d.nombre || '?', true);
+    poner('perfil-empresa', asiLeVenV(d));
+    poner('perfil-completo', barraPerfilV(completitud(d, cv)));
+    poner('perfil-archivo', cvV(cv));
   }
   function elegirCv(archivo) {
     if (!archivo) return;
@@ -1861,56 +1895,53 @@
     var s = sesion();
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
     var p = s.postulante || { nombre: s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: '', cv: null };
-    var nuevo = !s.postulante;
-    var extra = { correo: p.correo || s.cuenta.contacto, habilidades: p.habilidades || [], jornadaBusca: p.jornadaBusca || [], distritosPosibles: p.distritosPosibles || [], experiencias: p.experiencias || [], oficiosSugeridos: p.oficiosSugeridos || [] };
-    var abierto = !nuevo && !!(extra.habilidades.length || extra.jornadaBusca.length || extra.distritosPosibles.length || extra.experiencias.length);
-    var cv = cvVigente(s.postulante);
+    var nuevo = !s.postulante, cv = cvVigente(s.postulante);
     var d = { nombre: p.nombre, distrito: p.distrito, celular: p.celular || '', oficios: p.oficios, estudios: p.estudios || '', experiencia: p.experiencia || '', disponibilidad: p.disponibilidad,
-      correo: extra.correo, habilidades: extra.habilidades, jornadaBusca: extra.jornadaBusca, distritosPosibles: extra.distritosPosibles, experiencias: extra.experiencias, oficiosSugeridos: extra.oficiosSugeridos };
-    function titulo(icon, texto, extra) { return '<h2 class="titulo-seccion">' + icono(icon) + h(texto) + (extra || '') + '</h2>'; }
-    return '<div class="rejilla-2 lado-al-final">' +
-      '<div class="cabeza aviso-cabeza"><span id="perfil-avatar">' + avatar(p.nombre || '?', true) + '</span><div><h1 style="margin:0">' + (nuevo ? 'Su perfil rápido' : 'Mi perfil') + '</h1><p class="ayuda" style="margin:0">' +
-      (nuevo ? 'Un minuto y listo. Sirve para todas sus postulaciones.' : 'Lo que ven los negocios a los que postula. A la derecha, cómo se ve.') + '</p></div></div>' +
-      '<form class="cuerpo pila" data-form="perfil" data-vivo="perfil" data-volver="' + h(consulta.volver || '') + '">' +
-      '<section class="tarjeta">' + titulo('usuarios', 'Sus datos') + '<div class="campos-dos">' +
-      '<div class="campo"><label for="nombre">Su nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(p.nombre) + '"></div>' +
-      '<div class="campo"><label for="distrito">¿Dónde vive?</label><select id="distrito" name="distrito" required><option value="">Elija su distrito o ciudad</option>' + opcionesLugar(p.distrito, false) + '</select></div>' +
-      '<div class="campo"><label for="tel">Su celular</label><input id="tel" name="celular" type="tel" inputmode="numeric" value="' + h(p.celular) + '" placeholder="987 654 321"><p class="nota" style="margin:var(--espacio-1) 0 0">No lo ve el negocio. Los negocios le escriben por el chat de Talento.</p></div>' +
-      '<div class="campo"><label for="correo">Su correo <span class="etiqueta">Opcional</span></label><input id="correo" name="correo" type="email" autocomplete="email" value="' + h(extra.correo) + '" placeholder="nombre@correo.com"><p class="nota">Sirve para avisarle por correo, si lo activa. Los negocios no lo ven.</p></div>' +
+      correo: p.correo || s.cuenta.contacto, habilidades: p.habilidades || [], jornadaBusca: p.jornadaBusca || [], distritosPosibles: p.distritosPosibles || [], experiencias: p.experiencias || [], oficiosSugeridos: p.oficiosSugeridos || [] };
+    function opciones(lista, elegido) { return lista.map(function (o) { return '<option value="' + h(o.clave) + '"' + (o.clave === elegido ? ' selected' : '') + '>' + h(o.texto) + '</option>'; }).join(''); }
+    function opcional(t) { return h(t) + ' <span class="suave">' + h(VPF.opcional) + '</span>'; }
+    var tipo0 = D.tiposDeDocumento[0], hoyIso = new Date(E().hoy * 86400000).toISOString().slice(0, 10);
+    var html = '<div class="vitrina"><div class="pagina">' +
+      '<div class="enc"><div><h1>' + h(nuevo ? VPF.tituloNuevo : VPF.titulo) + '</h1><p class="enc__bajada">' + h(nuevo ? VPF.bajadaNuevo : VPF.bajada) + '</p></div></div>' +
+      '<div class="dos-col"><form id="perfil-form" class="bloque" data-form="perfil" data-vivo="perfil" data-volver="' + h(consulta.volver || '') + '">' +
+      '<section class="tarjeta bloque"><h2>' + h(VPF.datos) + '</h2><div class="rejilla-2">' +
+        '<div class="campo"><label for="nombre">' + h(VPF.nombre) + '</label><input class="entrada" id="nombre" name="nombre" type="text" autocomplete="name" required value="' + h(d.nombre) + '"></div>' +
+        '<div class="campo"><label for="distrito">' + h(VPF.distrito) + '</label><select class="entrada" id="distrito" name="distrito" required><option value="">' + h(VPF.distritoElija) + '</option>' + opcionesLugar(d.distrito, false) + '</select></div>' +
+        '<div class="campo"><label for="tel">' + h(VPF.celular) + '</label><div class="prefijo"><span>+' + h(D.pais.prefijoTelefono) + '</span><input class="entrada" id="tel" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" value="' + h(celularBonito(d.celular)) + '"></div><p class="ayuda">' + h(VPF.celularAyuda) + '</p></div>' +
+        '<div class="campo"><label for="correo">' + opcional(VPF.correo) + '</label><input class="entrada" id="correo" name="correo" type="email" autocomplete="email" value="' + h(d.correo) + '"><p class="ayuda">' + h(VPF.correoAyuda) + '</p></div>' +
       '</div></section>' +
-      '<section class="tarjeta">' + titulo('maletin', 'Qué trabajo busca') +
-      '<div class="campo">' + perfilOficios(p.oficios) + '<p class="nota">Elija hasta ' + P.maxOficiosPorPersona + ' trabajos.</p></div>' +
-      '<div class="campo"><label for="otro">¿No ve su trabajo? Escríbalo</label><input id="otro" name="otroOficio" type="text" maxlength="60" value="' + h(extra.oficiosSugeridos.join(', ')) + '" placeholder="Por ejemplo: electricista"><p class="nota">Lo revisamos. Si muchas personas lo piden, lo sumamos a la lista.</p></div>' +
-      '<div class="campo" style="margin:0"><span class="rotulo">¿Cuándo puede trabajar?</span>' + chips('disponibilidad', D.disponibilidades, p.disponibilidad) + '<p class="nota">«Puedo empezar ya» se apaga solo a los ' + P.diasDisponibleAhora + ' días. Así los negocios no esperan a quien ya no está.</p></div></section>' +
-      '<section class="tarjeta">' + titulo('birrete', 'Estudios y experiencia') +
-      '<div class="campo"><span class="rotulo">¿Qué estudios tiene?</span>' + chips('estudios', D.estudios, [p.estudios], 'radio') + '<p class="nota">Si estudia o terminó un instituto o la universidad, verá también avisos de prácticas para usted.</p></div>' +
-      '<div class="campo" style="margin:0"><span class="rotulo">¿Cuánta experiencia tiene?</span>' + chips('experiencia', D.experiencias, [p.experiencia], 'radio') + '</div></section>' +
-      '<details class="tarjeta plegable"' + (abierto ? ' open' : '') + '><summary>' + icono('rayo') + '<span>Para destacar ante los negocios</span> <span class="etiqueta">Opcional</span></summary>' +
-      '<div class="campo"><span class="rotulo">Lo que sabe hacer</span><div id="perfil-habilidades" data-oficios="' + h(p.oficios.join(',')) + '">' + chips('habilidades', habilidadesPara(p.oficios, extra.habilidades), extra.habilidades) + '</div></div>' +
-      '<div class="campo"><span class="rotulo">Horario que busca</span>' + chips('jornadaBusca', D.jornadas, extra.jornadaBusca) + '</div>' +
-      '<div class="campo"><span class="rotulo">Lugares a los que puede ir</span>' + chips('distritosPosibles', D.distritos, extra.distritosPosibles) + '</div>' +
-      '<div class="campo" style="margin:0"><span class="rotulo">Dónde trabajó antes</span><div id="perfil-experiencias">' + extra.experiencias.map(filaExperiencia).join('') + '</div>' +
-      '<p class="nota">Con uno o dos basta. Elija qué hizo, en qué negocio y cuánto tiempo estuvo.</p><button class="boton-texto" type="button" data-accion="sumar-experiencia">+ Sumar un trabajo anterior</button></div></details>' +
-      bloqueCompararSueldo(s.postulante) +
-      '<section class="tarjeta">' + titulo('documento', 'Sus documentos', ' <span class="etiqueta">Opcional</span>') +
-      '<p class="nota" style="margin-top:0">Carné de sanidad, licencia de conducir o certificados. Sirven en avisos que los piden. No suba su DNI.</p>' +
-      '<div id="perfil-docs">' + bloqueDocs() + '</div>' +
-      '<label class="boton-3 boton-archivo" style="margin-top:var(--espacio-3)">' + icono('subir') + 'Subir un documento<input class="oculto-visual" name="doc" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>' +
-      '<p class="nota">PDF o foto de hasta ' + Math.round(P.pesoMaximoDocumentoKb / 1024) + ' MB. Lo subió usted: Coddvisor no lo verifica.</p>' +
-      '<label class="check"><input type="checkbox" name="avisarVencimiento"' + (p.avisarVencimiento === false ? '' : ' checked') + '> Avisarme por correo ' + P.diasAvisoVencimiento + ' días antes de que venza un documento</label></section>' +
-      '<section class="tarjeta">' + titulo('calendario', 'Su CV', ' <span class="etiqueta">Opcional</span>') +
-      '<label class="zona-cv" data-zona-cv>' + icono('flecha') + '<strong>Arrastre su CV aquí o elija un archivo</strong><span class="nota">PDF o Word. Si no tiene, su perfil basta: Coddvisor le arma uno.</span>' +
-      '<input class="oculto-visual" id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"></label>' +
-      '<div id="perfil-archivo">' + (cv ? tarjetaArchivo(cv, true) : '') + '</div></section>' +
-      (nuevo ? '<label class="check"><input type="checkbox" name="acepto" required> Acepto que Coddvisor guarde mis datos para mostrarlos a los negocios a los que postule. Puedo verlos, corregirlos o borrarlos cuando quiera.</label>' : '') +
-      '<div class="error-campo" data-error hidden></div>' +
-      (nuevo ? '' : seccionConfirmaciones(s.postulante)) +
-      '<div><button class="boton" type="submit">' + (nuevo ? 'Guardar y seguir' : 'Guardar cambios') + '</button></div></form>' +
-      '<aside class="lado pila"><section class="tarjeta" id="perfil-completo">' + bloqueCompletitud(d, cv) + '</section>' +
-      '<section class="tarjeta"><p class="ojo">Así lo ven los negocios</p><div id="perfil-empresa">' + vistaComoEmpresa(d) + '</div></section>' +
-      '<section class="tarjeta"><p class="ojo">Su CV</p><div id="perfil-cv">' + visorCv(cv, d) + '</div></section>' +
-      '<section class="tarjeta"><h3 style="margin-top:0">Su CV en PDF, sin costo</h3><p class="nota" style="margin-top:0">Lo armamos con su perfil, listo para mandarlo por fuera. Incluye su celular y su correo, porque usted lo va a compartir.</p>' +
-      '<div class="fila"><button class="boton-3" type="button" data-accion="ver-cv-pdf">' + icono('ojo') + 'Verlo</button><button class="boton-3" type="button" data-accion="descargar-cv-pdf">' + icono('descargar') + 'Descargar</button></div></section></aside></div>';
+      '<section class="tarjeta bloque"><h2>' + h(VPF.busca) + '</h2><p class="chico medio">' + h(rellenar(VPF.buscaNota, { n: P.maxOficiosPorPersona })) + '</p>' + perfilOficiosV(d.oficios) +
+        '<div class="rejilla-2"><div class="campo"><label for="estudios">' + h(VPF.estudios) + '</label><select class="entrada" id="estudios" name="estudios"><option value="">' + h(VPF.elija) + '</option>' + opciones(D.estudios, d.estudios) + '</select><p class="ayuda">' + h(VPF.estudiosAyuda) + '</p></div>' +
+        '<div class="campo"><label for="experiencia">' + h(VPF.experiencia) + '</label><select class="entrada" id="experiencia" name="experiencia"><option value="">' + h(VPF.elija) + '</option>' + opciones(D.experiencias, d.experiencia) + '</select></div></div>' +
+        '<div class="campo"><label for="otro">' + h(VPF.propio) + '</label><input class="entrada" id="otro" name="otroOficio" type="text" maxlength="60" value="' + h(d.oficiosSugeridos.join(', ')) + '" placeholder="' + h(VPF.propioEjemplo) + '"><p class="ayuda">' + h(VPF.propioAyuda) + '</p></div></section>' +
+      '<section class="tarjeta bloque"><h2>' + h(VPF.trabajos) + '</h2><p class="chico medio">' + h(VPF.trabajosNota) + '</p>' +
+        '<div class="trabajos" id="perfil-experiencias">' + d.experiencias.map(filaTrabajoV).join('') + '</div>' +
+        '<div><button type="button" class="btn btn-3 btn-chico" data-accion="sumar-experiencia">' + ic('mas') + h(VPF.sumarTrabajo) + '</button></div></section>' +
+      '<section class="tarjeta bloque"><h2>' + h(VPF.cuando) + '</h2>' +
+        grupoFichasV('pf-cuando', VPF.cuandoPuede, 'disponibilidad', D.disponibilidades, d.disponibilidad, rellenar(VPF.cuandoNota, { dias: P.diasDisponibleAhora })) +
+        grupoFichasV('pf-horario', VPF.horario, 'jornadaBusca', D.jornadas, d.jornadaBusca) +
+        grupoFichasV('pf-lugares', VPF.lugares, 'distritosPosibles', D.distritos, d.distritosPosibles) + '</section>' +
+      '<section class="tarjeta bloque"><h2>' + h(VPF.sabe) + '</h2><p class="chico medio">' + h(VPF.sabeNota) + '</p>' +
+        '<div id="perfil-habilidades" data-oficios="' + h(d.oficios.join(',')) + '">' + casillasSabeV(d.oficios, d.habilidades, s.postulante) + '</div></section>' +
+      (nuevo ? '' : confirmaronV(s.postulante, pedirCompaneroV(s.postulante))) +
+      '<section class="tarjeta bloque"><h2>' + opcional(VPF.docs) + '</h2><p class="chico medio">' + h(VPF.docsNota) + '</p>' +
+        '<div id="perfil-docs">' + bloqueDocs() + '</div>' +
+        '<div class="rejilla-2"><div class="campo"><label for="doc-tipo">' + h(VPF.queEs) + '</label><select class="entrada" id="doc-tipo" name="docTipo" data-cambio="doc-tipo">' + opciones(D.tiposDeDocumento, tipo0.clave) + '</select></div>' +
+        '<div class="campo" id="doc-vence-campo"' + (tipo0.vence ? '' : ' hidden') + '><label for="doc-vence">' + opcional(VPF.venceEl) + '</label><input class="entrada" id="doc-vence" name="docVence" type="date" min="' + hoyIso + '"></div></div>' +
+        '<div class="fila-boton"><input class="oculto" id="doc-archivo" name="doc" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><label class="btn btn-3" for="doc-archivo">' + ic('nube') + h(VPF.subirDoc) + '</label>' +
+        '<p class="ayuda">' + h(rellenar(VPF.docAyuda, { mb: Math.round(P.pesoMaximoDocumentoKb / 1024) })) + '</p></div>' +
+        '<label class="casilla"><input type="checkbox" name="avisarVencimiento"' + (p.avisarVencimiento === false ? '' : ' checked') + '><span>' + h(rellenar(VPF.avisarVence, { dias: P.diasAvisoVencimiento })) + '</span></label></section>' +
+      '<section class="tarjeta bloque"><h2>' + opcional(VPF.cv) + '</h2>' +
+        '<input class="oculto" id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf"><label class="soltar" for="cv" data-zona-cv>' + ic('nube') + '<span><b>' + h(VPF.soltar) + '</b> ' + h(VPF.soltarO) + '</span></label>' +
+        '<p class="ayuda">' + h(VPF.cvAyuda) + '</p><div id="perfil-archivo">' + cvV(cv) + '</div>' + cvPdfV() + '</section>' +
+      sueldoV(s.postulante) +
+      (nuevo ? '<label class="casilla"><input type="checkbox" name="acepto" required><span>' + h(VPF.acepto) + '</span></label>' : '') +
+      '</form>' +
+      '<aside class="pegado"><section class="tarjeta bloque"><h3>' + h(VPF.asiLeVen) + '</h3><div class="bloque" id="perfil-empresa">' + asiLeVenV(d) + '</div></section>' +
+        '<section class="tarjeta bloque"><div class="bloque" id="perfil-completo">' + barraPerfilV(completitud(d, cv)) + '</div>' +
+        '<div class="aviso-s error" data-error-de="perfil-form" hidden></div><button class="btn btn-1 btn-ancho" type="submit" form="perfil-form">' + h(nuevo ? VPF.guardarNuevo : VPF.guardar) + '</button></section></aside>' +
+      '</div></div></div>';
+    return { sinMarco: true, html: html, montar: montarVitrina };
   }
   function leerArchivo(archivo) {
     return new Promise(function (resolver) {
@@ -2207,7 +2238,7 @@
     return '<section class="tarjeta bloque"><h2>' + h(P2.camino.acerca) + '</h2><div class="lista">' + filas.join('') + '</div>' + (c.cursos.length ? '<p class="chico suave">' + h(P2.camino.cursosNota) + '</p>' : '') + '</section>';
   }
   // Lo que confirmó un negocio que le contrató, o un compañero. Solo la persona puede pedir que lo olviden.
-  function confirmaronV(per) {
+  function confirmaronV(per, despues) {
     var l = A.confirmacionesDe(per), negocios = l.filter(function (c) { return c.tipo === 'negocio'; }), comp = l.filter(function (c) { return c.tipo === 'companero'; });
     var olvidar = function (c) { return '<button class="enlace chico" type="button" data-accion="olvidar-confirmacion" data-id="' + c.id + '">' + h(VC.olvidar) + '</button>'; };
     // Una fila por negocio, con lo que confirmó en la lista de checks de la maqueta. La maqueta pone una fila por
@@ -2224,7 +2255,17 @@
       filas.push(filaV('usuarios', rellenar(VC.juntos, c), hecho ? h(rellenar(VC.companeroConfirmo, { nombre: c.nombre, fecha: fecha(c.fecha) }))
         : h(rellenar(VC.companeroEspera, c)) + ' <button class="enlace chico" type="button" data-accion="companero-confirma" data-id="' + c.id + '">' + h(rellenar(VC.companeroPrueba, c)) + '</button>', olvidar(c)));
     });
-    return '<section class="tarjeta bloque"><h2>' + h(VC.confirmaron) + '</h2><p class="chico medio">' + h(filas.length ? VC.confirmaronNota : VC.nadieConfirmo) + '</p>' + (filas.length ? '<div class="lista">' + filas.join('') + '</div>' : '') + '</section>';
+    return '<section class="tarjeta bloque"><h2>' + h(VC.confirmaron) + '</h2><p class="chico medio">' + h(filas.length ? VC.confirmaronNota : VC.nadieConfirmo) + '</p>' + (filas.length ? '<div class="lista">' + filas.join('') + '</div>' : '') + (despues || '') + '</section>';
+  }
+  // Pedir a un compañero que confirme dónde trabajaron juntos. Va dentro del formulario del perfil, sin formulario propio.
+  function pedirCompaneroV(per) {
+    var quedan = CR.confirmaciones.maxCompaneros - A.companerosDe(per).length;
+    if (quedan <= 0) return '';
+    function campo(id, nombre, rotulo, extra) { return '<div class="campo"><label for="' + id + '">' + h(rotulo) + '</label><input class="entrada" id="' + id + '" name="' + nombre + '" type="text"' + extra + '></div>'; }
+    return '<details class="como"><summary>' + h(VPF.pedir) + '</summary><div class="bloque"><p class="chico medio">' + h(quedan === 1 ? VPF.pedirUna : rellenar(VPF.pedirNota, { n: quedan })) + '</p>' +
+      '<div class="rejilla-2">' + campo('cp-n', 'cpNombre', VPF.cpNombre, ' maxlength="60"') + campo('cp-l', 'cpLugar', VPF.cpLugar, ' maxlength="80" placeholder="' + h(VPF.cpLugarEjemplo) + '"') +
+      campo('cp-d', 'cpDesde', VPF.cpDesde, ' inputmode="numeric" maxlength="4"') + campo('cp-h', 'cpHasta', VPF.cpHasta, ' inputmode="numeric" maxlength="4"') + '</div>' +
+      '<p class="error-campo" data-error-companero hidden></p><div><button class="btn btn-3" type="button" data-accion="pedir-companero">' + h(VPF.cpPedir) + '</button></div></div></details>';
   }
   // Lo que ya probó: sus trabajos por Talento, sus entrevistas y sus primeros días. Solo ella (y quien la contrató) lo ve.
   function yaProboV(per) {
@@ -2247,10 +2288,9 @@
       '<a class="btn btn-1 btn-ancho" href="#/postulacion/' + v[0].id + '">' + h(VC.valorar) + '</a></section>';
   }
   function suPerfilV(per) {
-    var c = completitud(perfilParaCompletar(per), per.cv), falta = c.faltan[0];
+    var c = completitud(perfilParaCompletar(per), per.cv);
     return '<section class="tarjeta bloque"><h3>' + h(VC.perfil) + '</h3>' +
-      '<div class="barra-meta" role="meter" aria-valuemin="0" aria-valuemax="' + c.total + '" aria-valuenow="' + c.hechas + '" aria-label="' + h(VC.perfilMedidor) + '"><i style="width:' + Math.round(c.hechas / c.total * 100) + '%"></i></div>' +
-      '<p class="chico">' + (falta ? '<b>' + h(rellenar(VC.perfilVa, { n: c.hechas, m: c.total })) + '</b> ' + h(rellenar(VC.perfilSigue, { falta: falta.charAt(0).toLowerCase() + falta.slice(1) })) : '<b>' + h(VC.perfilCompleto) + '</b>') + ' ' + h(P2.camino.datos) + '</p>' +
+      barraPerfilV(c, P2.camino.datos) +
       '<a class="enlace chico" href="#/perfil?volver=/mi-camino">' + h(VC.irAlPerfil) + ic('der', 'ic-16') + '</a></section>';
   }
   // Mi gente: entrar, renovar, salir y responder a un llamado.
@@ -3648,7 +3688,7 @@
       A.historialEnEmpresa(a.empresaId, per.id, p.id).map(function (x) { return '<p class="nota" style="margin:0">' + icono('reloj') + 'No siguió con esta persona para ' + h(A.aviso(x.avisoId).titulo) + ' el ' + h(fecha(x.movida)) + (x.motivo ? ': ' + h(A.textoMotivoParaElNegocio(x.motivo)) : '') + '.</p>'; }).join('') +
       (p.foco ? '<p class="foco-postulante">' + icono('ojo') + h(textoFoco(p.foco)) + '</p>' : '') +
       (p.foco && emp && !emp.vioNotaFoco ? '<div class="caja-aviso info"><span aria-hidden="true">💡</span><div><p>' + h(CR.notaPrimeraVez) + '</p><p><button class="boton-texto" type="button" data-accion="nota-foco-vista">Entendido</button></p></div></div>' : '') +
-      bloqueExtra(per) + bloqueConfirmaciones(per, false) +
+      bloqueExtra(per) + bloqueConfirmaciones(per) +
       '<p style="margin:var(--espacio-2) 0 0"><button class="boton-texto" type="button" data-accion="favorito" data-id="' + h(per.id) + '">' + icono('corazon') + (fav ? 'Guardada para volver a llamar. Quitar' : 'Guardar para volver a llamar') + '</button> <span class="nota">Solo usted lo ve.' + (fav ? ' <a href="#/empresa">Ver todas mis guardadas</a>' : '') + '</span></p>' +
       '<div class="separado-chico"><span class="rotulo">Postuló a</span>' + filaOpcion(A.opcionDe(a, p.opcionId)) + '</div>' +
       (p.mensaje ? '<blockquote class="tarjeta" style="margin:var(--espacio-3) 0;background:var(--superficie)">«' + h(p.mensaje) + '»</blockquote>' : '') +
@@ -3696,7 +3736,7 @@
   }
   function cvHtml(cv) {
     if (!cv) return '<p class="nota separado">Sin CV: postuló con su perfil.</p>';
-    return '<div class="separado">' + tarjetaArchivo(cv, false) + (tieneArchivo(cv) ? '' : '<p class="nota">En el prototipo no se guardó el archivo.</p>') + '</div>';
+    return '<div class="separado">' + tarjetaArchivo(cv) + (tieneArchivo(cv) ? '' : '<p class="nota">En el prototipo no se guardó el archivo.</p>') + '</div>';
   }
   function montarDeslizar() {
     var el = document.querySelector('[data-deslizar]');
@@ -3755,32 +3795,22 @@
   }
 
   // ---------- Habilidades confirmadas (punto 7) ----------
-  // Quién confirmó, con sus sellos y la fecha. propio: lo ve la persona en Mi perfil, con «Pedir que lo olviden».
+  // Quién confirmó, con sus sellos y la fecha. Lo ve el negocio en la ficha de quien postula.
   function quienConfirmo(c) {
     var e = A.empresa(c.empresaId);
     if (!e) return 'Confirmado por un negocio que ya no está en Talento, el ' + fecha(c.fecha);
     var g = A.sellosGanados(e.id).length, nuevoAqui = e.verificacion && E().hoy - (e.verificacion.revisada || e.verificacion.enviada || 0) < CR.confirmaciones.mesesNuevoEnTalento * 30;
     return 'Confirmado por ' + e.nombre + (g ? ', con ' + g + (g === 1 ? ' Sello Talento' : ' Sellos Talento') : '') + (nuevoAqui ? ', en Talento desde el ' + fecha(e.verificacion.revisada || e.verificacion.enviada) : '') + ', el ' + fecha(c.fecha);
   }
-  function bloqueConfirmaciones(per, propio) {
-    var l = A.confirmacionesDe(per), negocios = l.filter(function (c) { return c.tipo === 'negocio'; }), comp = l.filter(function (c) { return c.tipo === 'companero' && (propio || c.situacion === 'confirmada'); });
-    if (!negocios.length && !comp.length) return propio ? '<p class="nota">Todavía nadie confirmó lo que sabe hacer. Lo confirma un negocio que le contrató por Talento, o un compañero que trabajó con usted.</p>' : '';
-    var olvidar = function (c) { return propio ? ' <button class="boton-texto" type="button" data-accion="olvidar-confirmacion" data-id="' + c.id + '">Pedir que lo olviden</button>' : ''; };
+  // Lo que ve el negocio en la ficha de quien postula: lo confirmado, con quién lo confirmó.
+  function bloqueConfirmaciones(per) {
+    var l = A.confirmacionesDe(per), negocios = l.filter(function (c) { return c.tipo === 'negocio'; }), comp = l.filter(function (c) { return c.tipo === 'companero' && c.situacion === 'confirmada'; });
+    if (!negocios.length && !comp.length) return '';
     return '<div class="confirmaciones">' + negocios.map(function (c) {
-      return '<div class="confirmacion"><div class="fila">' + c.habilidades.map(function (x) { return '<span class="etiqueta etiqueta-correcta">' + icono('check') + h(habilidadTexto(x)) + '</span>'; }).join('') + '</div><p class="nota" style="margin:var(--espacio-1) 0 0">' + icono('escudo') + h(quienConfirmo(c)) + '.' + olvidar(c) + '</p></div>';
+      return '<div class="confirmacion"><div class="fila">' + c.habilidades.map(function (x) { return '<span class="etiqueta etiqueta-correcta">' + icono('check') + h(habilidadTexto(x)) + '</span>'; }).join('') + '</div><p class="nota" style="margin:var(--espacio-1) 0 0">' + icono('escudo') + h(quienConfirmo(c)) + '.</p></div>';
     }).join('') + comp.map(function (c) {
-      return '<div class="confirmacion"><p style="margin:0">' + icono('usuarios') + '«Trabajamos juntos en ' + h(c.lugar) + ', de ' + h(c.desde) + ' a ' + h(c.hasta) + '»</p><p class="nota" style="margin:var(--espacio-1) 0 0">' +
-        (c.situacion === 'confirmada' ? 'Confirmado por un compañero, ' + h(c.nombre) + ', el ' + h(fecha(c.fecha)) + '.' : 'Le pedimos a ' + h(c.nombre) + ' que lo confirme. <button class="boton-texto" type="button" data-accion="companero-confirma" data-id="' + c.id + '">Prototipo: confirmar como ' + h(c.nombre) + '</button>') + olvidar(c) + '</p></div>';
+      return '<div class="confirmacion"><p style="margin:0">' + icono('usuarios') + '«Trabajamos juntos en ' + h(c.lugar) + ', de ' + h(c.desde) + ' a ' + h(c.hasta) + '»</p><p class="nota" style="margin:var(--espacio-1) 0 0">Confirmado por un compañero, ' + h(c.nombre) + ', el ' + h(fecha(c.fecha)) + '.</p></div>';
     }).join('') + '</div>';
-  }
-  // En Mi perfil: lo que confirmaron y pedir a un compañero. Va dentro del formulario del perfil, sin formulario propio.
-  function seccionConfirmaciones(per) {
-    var quedan = CR.confirmaciones.maxCompaneros - A.companerosDe(per).length;
-    return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('escudo') + 'Lo que confirmaron de usted</h2>' + bloqueConfirmaciones(per, true) +
-      (quedan > 0 ? '<details class="separado-chico"><summary>Pedir a un compañero que confirme dónde trabajaron juntos</summary><p class="nota">Confirma el hecho, no el nivel: «Trabajamos juntos en tal lugar». Puede pedirlo a ' + quedan + (quedan === 1 ? ' persona más' : ' personas más') + '.</p>' +
-        '<div class="campos-dos"><div class="campo"><label for="cp-n">Nombre del compañero</label><input id="cp-n" name="cpNombre" type="text" maxlength="60"></div><div class="campo"><label for="cp-l">Dónde trabajaron</label><input id="cp-l" name="cpLugar" type="text" maxlength="80" placeholder="Por ejemplo: Panadería San Juan, en Comas"></div>' +
-        '<div class="campo"><label for="cp-d">Desde (año)</label><input id="cp-d" name="cpDesde" type="text" inputmode="numeric" maxlength="4"></div><div class="campo"><label for="cp-h">Hasta (año)</label><input id="cp-h" name="cpHasta" type="text" inputmode="numeric" maxlength="4"></div></div>' +
-        '<div class="error-campo" data-error-companero hidden></div><button class="boton-3" type="button" data-accion="pedir-companero">Pedirle que confirme</button></details>' : '') + '</section>';
   }
   // Lo que ve el negocio que contrató: confirmar hasta 3 habilidades que le vio.
   function bloqueConfirmarHabilidades(p, per) {
@@ -4289,10 +4319,17 @@
         '<div class="fila"><a class="boton-3" href="' + urlDeArchivo(cv) + '" download="' + h(cv.nombre) + '">' + icono('descargar') + 'Descargar</a><button class="boton-3" type="button" data-accion="cerrar-dialogo" autofocus>Cerrar</button></div></div>');
     },
     // Quitar no pregunta (EX-11): se hace y se ofrece Deshacer. El archivo sigue guardado hasta que se guarde el perfil.
+    // Una ficha se prende y se apaga. Los trabajos que busca tienen tope.
+    ficha: function (el) {
+      var f = el.closest('form'), prender = el.getAttribute('aria-pressed') !== 'true';
+      if (prender && el.getAttribute('data-grupo') === 'oficios' && f && valores(f, 'oficios').length >= P.maxOficiosPorPersona) { flotante(rellenar(VPF.maxOficios, { n: P.maxOficiosPorPersona })); return; }
+      el.setAttribute('aria-pressed', prender ? 'true' : 'false');
+      if (f && f.hasAttribute('data-vivo')) vivo(f);
+    },
     'sumar-experiencia': function (el) {
       var f = el.closest('form'), c = document.getElementById('perfil-experiencias');
-      if (c.querySelectorAll('[data-exp]').length >= P.maxExperiencias) { flotante('Con ' + P.maxExperiencias + ' trabajos anteriores basta.'); return; }
-      c.insertAdjacentHTML('beforeend', filaExperiencia({}));
+      if (c.querySelectorAll('[data-exp]').length >= P.maxExperiencias) { flotante(rellenar(VPF.maxTrabajos, { n: P.maxExperiencias })); return; }
+      c.insertAdjacentHTML('beforeend', filaTrabajoV({}));
       var sel = c.querySelector('[data-exp]:last-child select'); if (sel) sel.focus();
       actualizarVistaPerfil(f);
     },
@@ -4536,10 +4573,10 @@
       var f = el.closest('form'), per = sesion().postulante, err = f.querySelector('[data-error-companero]');
       var d = { nombre: f.cpNombre.value.trim(), lugar: f.cpLugar.value.trim(), desde: f.cpDesde.value.trim(), hasta: f.cpHasta.value.trim() };
       var mal = !d.nombre ? 'Escriba el nombre de su compañero.' : !d.lugar ? 'Escriba dónde trabajaron juntos.' : !/^\d{4}$/.test(d.desde) || !/^\d{4}$/.test(d.hasta) || d.hasta < d.desde ? 'Escriba los años con 4 cifras, el segundo igual o después del primero.' : '';
-      if (mal) { err.textContent = mal; err.hidden = false; return; }
+      if (mal) { err.innerHTML = ic('alerta', 'ic-16') + h(mal); err.hidden = false; return; }
       var r;
       A.cambiar(function () { r = A.pedirCompanero(per, d); });
-      if (r.error) { err.textContent = 'Ya pidió a ' + CR.confirmaciones.maxCompaneros + ' compañeros.'; err.hidden = false; return; }
+      if (r.error) { err.innerHTML = ic('alerta', 'ic-16') + h('Ya pidió a ' + CR.confirmaciones.maxCompaneros + ' compañeros.'); err.hidden = false; return; }
       render();
       flotante('Le pedimos a ' + d.nombre + ' que lo confirme desde su cuenta.', true);
     },
@@ -4864,7 +4901,8 @@
 
   // ---------- Formularios ----------
   function error(form, texto) {
-    var el = form.querySelector('[data-error]');
+    // El error va junto al botón que se tocó: dentro del formulario o, si el botón vive afuera (Mi perfil), a su lado.
+    var el = form.querySelector('[data-error]') || (form.id ? document.querySelector('[data-error-de="' + form.id + '"]') : null);
     if (el) { el.textContent = texto; el.hidden = false; el.setAttribute('role', 'alert'); }
     // El botón puede estar lejos del error (el de postular va en el pie del panel): el error se trae a la vista.
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
@@ -5751,23 +5789,18 @@
       return;
     }
     if ((t.name === 'usarCv' || t.name === 'docs') && t.closest('form[data-form="postular"]')) { actualizarResumenEnvio(t.form); return; }
+    // «Vence el» se pide solo para lo que vence (un carné, una licencia).
+    if (t.getAttribute('data-cambio') === 'doc-tipo') {
+      var campoVence = document.getElementById('doc-vence-campo');
+      if (campoVence) { campoVence.hidden = !tipoDoc(t.value).vence; if (campoVence.hidden) t.form.docVence.value = ''; }
+      return;
+    }
     if (t.type === 'file' && t.closest('form[data-form="perfil"]')) {
-      if (t.name === 'doc') { elegirDocumentos(t.files); t.value = ''; } else elegirCv(t.files[0]);
+      if (t.name === 'doc') {
+        var fd = t.form, venceDoc = fd.docVence.value ? Math.floor(Date.parse(fd.docVence.value) / 86400000) : null;
+        elegirDocumentos(t.files, fd.docTipo.value, venceDoc); t.value = ''; fd.docVence.value = '';
+      } else elegirCv(t.files[0]);
       return;
-    }
-    if (t.hasAttribute('data-doc-id') && t.closest('form[data-form="perfil"]')) {
-      var doc = docsEditables().filter(function (x) { return x.id === t.getAttribute('data-doc-id'); })[0];
-      if (!doc) return;
-      if (t.name === 'docClase') { doc.clase = t.value; if (!tipoDoc(t.value).vence) doc.vence = null; pintarDocs(); }
-      else {
-        doc.vence = t.value ? Math.floor(Date.parse(t.value) / 86400000) : null;
-        var est = document.querySelector('[data-estado-doc="' + doc.id + '"]'), st = estadoVence(doc);
-        if (est) est.innerHTML = st ? '<span class="etiqueta ' + st.c + '">' + icono('reloj') + h(st.t) + '</span>' : '';
-      }
-      return;
-    }
-    if (t.name === 'oficios' && t.checked && valores(t.form, 'oficios').length > P.maxOficiosPorPersona) {
-      t.checked = false; flotante('Puede elegir hasta ' + P.maxOficiosPorPersona + ' trabajos.'); return;
     }
     if (t.getAttribute('data-cambio') === 'area-cargo') {
       var ar = D.areas.filter(function (x) { return x.clave === t.value; })[0], fc = t.form;
