@@ -16,6 +16,7 @@ import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
 interface Perfil {
@@ -346,7 +347,16 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await revisar(page, "postular-faltan");
   await page.getByRole("radio").first().check();
   await page.getByLabel(texto("talento.consentimiento.v1")).check();
+  // Enviada, pasa a la página de su postulación. Mientras esa página carga, el
+  // botón sigue enviando: no manda una segunda postulación.
+  const suPostulacion = await retenerLaLectura(
+    page,
+    /\/api\/talento\/mis-postulaciones\/[0-9a-f-]{36}$/,
+  );
   await page.getByRole("button", { name: texto("talento.postular.enviar") }).click();
+  await suPostulacion.llego;
+  expect(await aLaMano(page, ["talento.postular.enviar"])).toEqual([0]);
+  suPostulacion.soltar();
 
   // 4. En qué va: enviada, con su línea de tiempo y lo que envió.
   await expect(page).toHaveURL(/\/mis-postulaciones\/[0-9a-f-]{36}$/);
@@ -424,7 +434,18 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   await expect(page.getByLabel(texto("talento.motivos.experiencia"))).toHaveCount(0);
   await revisar(page, "esta-vez-no");
   await page.getByLabel(texto("talento.motivos.otra_persona")).check();
+  // Respondida, la página vuelve a leer en qué va. Mientras tanto, las respuestas
+  // siguen esperando: no sale otra con la versión de antes.
+  const enQueVa = await retenerLaLectura(
+    page,
+    /\/api\/talento\/negocio\/postulaciones\/[0-9a-f-]{36}\/seguimiento$/,
+  );
   await page.getByRole("button", { name: texto("talento.postulante.enviar_no") }).click();
+  await enQueVa.llego;
+  expect(
+    await aLaMano(page, ["talento.postulante.me_interesa", "talento.postulante.esta_vez_no"]),
+  ).toEqual([0, 0]);
+  enQueVa.soltar();
   await expect(page.getByText(texto("talento.postulante.respondida"))).toBeVisible();
   await expect(
     page.getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),

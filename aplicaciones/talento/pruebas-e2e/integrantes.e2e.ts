@@ -13,6 +13,7 @@ import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
 interface Perfil {
@@ -231,7 +232,13 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await panel
     .getByRole("textbox", { name: texto("talento.equipo.codigo") })
     .fill(codigoDelPaso(deBase32((clave ?? "").trim()), pasoDe(Date.now())));
+  // Con el código dado, la página vuelve a leer sus permisos. Mientras tanto,
+  // «Seguir» sigue esperando: el mismo código no sale dos veces.
+  const susPermisos = await retenerLaLectura(page, /\/api\/negocio\/permisos$/);
   await panel.getByRole("button", { name: texto("talento.integrantes.seguir") }).click();
+  await susPermisos.llego;
+  expect(await aLaMano(panel, ["talento.integrantes.seguir"])).toEqual([0]);
+  susPermisos.soltar();
 
   // Con el código dado, invita a la encargada de ese local.
   await panel.getByLabel(texto("talento.integrantes.correo")).fill(encargada.email);

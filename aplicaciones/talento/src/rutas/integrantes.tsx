@@ -135,10 +135,16 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
     const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\s/g, "");
     setOcupado(true);
     setError(null);
-    const r = await pedir("/api/cuenta/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
-    setOcupado(false);
-    if (r.ok) return void (await router.invalidate());
-    setError(texto(r.estado === 400 ? "talento.equipo.codigo_no_vale" : r.clave));
+    // Sigue ocupado hasta que la página vuelve a leer los permisos: mientras
+    // tanto, el mismo código no sale dos veces. Sin `sync`, el enrutador vuelve
+    // a leer por detrás y la espera termina antes.
+    try {
+      const r = await pedir("/api/cuenta/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
+      if (r.ok) return void (await router.invalidate({ sync: true }));
+      setError(texto(r.estado === 400 ? "talento.equipo.codigo_no_vale" : r.clave));
+    } finally {
+      setOcupado(false);
+    }
   }
 
   return (
