@@ -34,7 +34,7 @@ export const MONEDAS: readonly Moneda[] = [
  * el día es la treintava parte, la hora la octava parte del día y la semana
  * siete días. La confirma el abogado antes de abrir (talento.md). Un mínimo
  * nuevo entra como otra fila con su fecha y su norma, cuando se publique, sin
- * tocar la anterior.
+ * tocar la anterior: lo calculado antes sigue saliendo igual.
  */
 export const PARAMETROS: readonly ParametroLegal[] = [
   {
@@ -44,6 +44,16 @@ export const PARAMETROS: readonly ParametroLegal[] = [
     valor: "1130",
     monedaCodigo: "PEN",
     normaFuente: "DS 006-2024-TR",
+  },
+  // El primer tramo del aumento. El segundo, hasta S/ 1,300, lo fija otro
+  // decreto del primer semestre de 2027: entra cuando se publique.
+  {
+    clave: "laboral.sueldo_minimo.mensual",
+    vigenteDesde: "2026-10-01",
+    tipo: "importe",
+    valor: "1230",
+    monedaCodigo: "PEN",
+    normaFuente: "DS 015-2026-TR, art. 1",
   },
   ...(
     [
