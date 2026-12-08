@@ -1033,9 +1033,19 @@ describe('el ajuste de .claude/settings.json', () => {
     assert.deepEqual(ajuste.permissions.ask, ['mcp__*__apply_migration', 'mcp__*__deploy_edge_function']);
   });
 
+  test('antes de cada herramienta corren solo la pared y «plan antes del código», y las dos bloquean si fallan', () => {
+    // Desde el 8-dic-2026 corre también el gancho de las siete fases
+    // (.claude/hooks/plan.mjs). Uno que no esté en esta lista hace fallar la prueba.
+    const ordenes = ajuste.hooks.PreToolUse.flatMap((e) => e.hooks.map((h) => h.command));
+    assert.deepEqual(ordenes, [
+      'node "$CLAUDE_PROJECT_DIR/.claude/hooks/pared.mjs" || exit 2',
+      'node "$CLAUDE_PROJECT_DIR/.claude/hooks/plan.mjs" || exit 2',
+    ]);
+    for (const gancho of ajuste.hooks.PreToolUse.flatMap((e) => e.hooks)) assert.equal(gancho.onFailure, 'block', gancho.command);
+  });
+
   test('el gancho mira la terminal, el monitor, lo que escribe archivos y todo conector, y bloquea si él mismo falla', () => {
-    assert.equal(ajuste.hooks.PreToolUse.length, 1);
-    const [{ matcher, hooks }] = ajuste.hooks.PreToolUse;
+    const [{ matcher, hooks }] = ajuste.hooks.PreToolUse.filter((e) => e.hooks.some((h) => h.command.includes('.claude/hooks/pared.mjs')));
     const mira = new RegExp(matcher);
     for (const nombre of ['Bash', 'Monitor', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'mcp__supabase__execute_sql', 'mcp__terminal__run_in_terminal']) assert.ok(mira.test(nombre), nombre);
     for (const nombre of ['Read', 'Grep', 'Glob', 'BashOutput', 'WebFetch', 'NotebookRead']) assert.ok(!mira.test(nombre), nombre);
@@ -1053,7 +1063,7 @@ describe('el ajuste de .claude/settings.json', () => {
 });
 
 describe('el gancho, corrido como lo corre Claude Code', () => {
-  const [{ hooks: [gancho] }] = ajuste.hooks.PreToolUse;
+  const gancho = ajuste.hooks.PreToolUse.flatMap((e) => e.hooks).find((h) => h.command.includes('.claude/hooks/pared.mjs'));
   const correr = (entrada, proyecto = RAIZ) => spawnSync('sh', ['-c', gancho.command], {
     input: typeof entrada === 'string' ? entrada : JSON.stringify(entrada),
     env: { ...process.env, CLAUDE_PROJECT_DIR: proyecto },
