@@ -293,13 +293,14 @@ function Editor({
 
   // El servidor vuelve a consultar el RUC: si está activo y habido, el aviso vuelve
   // a la vista sin gastar otra publicación; si no, o si la consulta no responde,
-  // sigue pausado y el error dice qué hacer.
-  async function publicarOtraVez() {
+  // sigue pausado y el error dice qué hacer. Manda la situación que se ve: si otra
+  // pestaña o la encargada ya lo volvió a mostrar, no se renueva ni se gasta otra.
+  async function publicarOtraVez(desde: Aviso["situacion"]) {
     setOcupado("publicar");
     setError(null);
     const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
       metodo: "POST",
-      cuerpo: { opId: opOtraVez },
+      cuerpo: { opId: opOtraVez, desde },
     });
     setOcupado(null);
     if (!r.ok) return setError(texto(r.clave));
@@ -363,7 +364,7 @@ function Editor({
             ancho="completo"
             cargando={ocupado === "publicar"}
             disabled={ocupado !== null}
-            onClick={publicarOtraVez}
+            onClick={() => publicarOtraVez(aviso.situacion)}
           >
             {texto(
               ocupado === "publicar"

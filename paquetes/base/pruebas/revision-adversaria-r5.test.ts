@@ -175,10 +175,10 @@ describe("RF-TAL-17: los topes y el aviso retirado", () => {
         g,
         async () =>
           (
-            await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-              crypto.randomUUID(),
-              aviso,
-            ])
+            await db.query<{ s: string }>(
+              "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+              [crypto.randomUUID(), aviso],
+            )
           ).rows[0]?.s,
       );
     await enNegocio(db, g, () =>

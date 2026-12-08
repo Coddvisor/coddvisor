@@ -85,10 +85,10 @@ const guardar = (db: PGlite, g: Negocio, id: string, puesto = "Ayudante de cocin
   );
 const publicar = async (db: PGlite, id: string) =>
   (
-    await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-      crypto.randomUUID(),
-      id,
-    ])
+    await db.query<{ s: string }>(
+      "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+      [crypto.randomUUID(), id],
+    )
   ).rows[0]?.s;
 const habido = (db: PGlite) =>
   db.query(
@@ -321,7 +321,11 @@ describe("empleo entre negocios, con el dueño de las funciones como el postgres
     const id = crypto.randomUUID();
     const codigo = await enNegocio(db, a, async () => {
       await guardar(db, a, id);
-      return codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), id]);
+      return codigoDeError(
+        db,
+        "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), id],
+      );
     });
     assert.strictEqual(codigo, null, `A no pudo publicar: ${codigo}`);
   });
