@@ -183,6 +183,45 @@ window.TALENTO_DATOS = {
       { clave: 'paso', titulo: 'Su próximo paso aquí', icono: 'crecer' },
       { clave: 'gente', titulo: 'Cómo trata a su gente', icono: 'escudo' },
     ],
+    // Mis postulaciones, como la maqueta: cuántas tiene abiertas, en qué va cada una y avisos para usted.
+    postulaciones: {
+      titulo: 'Mis postulaciones',
+      bajada: 'Tiene {n} abiertas de {m}. Cada negocio tiene {dias} días para responderle.',
+      bajadaUna: 'Tiene 1 abierta de {m}. Cada negocio tiene {dias} días para responderle.',
+      // Con el cupo lleno, cuándo le vuelve uno.
+      vuelve: 'Le vuelve una a más tardar el {fecha}.',
+      buscarMas: 'Buscar más avisos',
+      medidor: 'Postulaciones abiertas',
+      mostrar: 'Mostrar',
+      // «Abiertas» son las que ocupan cupo. «Quedó» no ocupa cupo ni está cerrada: sale en «Todas».
+      filtros: [
+        { clave: 'abiertas', texto: 'Abiertas' },
+        { clave: 'entrevista', texto: 'Con entrevista' },
+        { clave: 'cerradas', texto: 'Cerradas' },
+        { clave: 'todas', texto: 'Todas' },
+      ],
+      postulo: '{negocio}, {distrito}. Postuló {cuando}.',
+      loQueSigue: 'Lo que sigue:',
+      vacio: 'No tiene postulaciones aquí.',
+      vacioTodo: 'Aquí verá en qué va cada postulación: si la vieron, si le interesa al negocio y el resultado.',
+      paraUsted: 'Para usted',
+      paraUstedBajada: 'Según su oficio, su distrito y su horario. Cada aviso dice por qué sale aquí.',
+      salePorque: 'Sale aquí porque: {razones}.',
+      // Lo que le pide una respuesta va arriba, en una caja.
+      valorarUno: 'Terminó un trabajo y falta su valoración.',
+      valorarVarios: 'Terminaron {n} trabajos y falta su valoración.',
+      valorarHasta: 'Tiene hasta el {fecha}.',
+      valorarAhora: 'Valorar ahora',
+      docVence: '{tipo}: {estado}.',
+      docActualizar: 'Actualizar mis documentos',
+      guardarOfrece: '{negocio} quiere tenerle en «Mi gente» para {oficio}.',
+      guardarExplica: 'Le llamarán en la próxima temporada sin que tenga que postular. Dura {meses} meses y puede salir cuando quiera.',
+      guardarSi: 'Sí, guárdenme',
+      guardarNo: 'No, gracias',
+      llamado: '{negocio} le llama para {oficio}, {cuando}.',
+      llamadoSi: 'Sí puedo',
+      llamadoNo: 'Esta vez no',
+    },
   },
 
   // Los nombres de los productos, en un solo lugar. «Talento» es esta bolsa; el ERP es el

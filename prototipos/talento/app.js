@@ -1853,29 +1853,6 @@
     if (!docs || !docs.length) return '';
     return '<div class="separado"><span class="rotulo">Documentos que envió</span><p class="nota">Los subió la persona. Coddvisor no los verificó.</p>' + docs.map(function (d) { return filaDocumento(d, false); }).join('') + '</div>';
   }
-  // Un aviso a tiempo le sirve a la persona: el carné de sanidad vence.
-  // Avisos nuevos que coinciden con sus oficios y con los distritos a los que puede ir: la alerta, dentro del sitio.
-  function avisosParaUsted(per, s) {
-    var mios = E().postulaciones.filter(function (x) { return x.postulanteId === per.id; }).map(function (x) { return x.avisoId; });
-    var zonas = [per.distrito].concat(per.distritosPosibles || []);
-    // «Para usted»: reglas fijas que ordenan avisos y dicen por qué sale cada uno. Nunca ordenan personas.
-    var lista = E().avisos.filter(function (a) {
-      var l = lugarDe(a);
-      return a.estado === 'activo' && mios.indexOf(a.id) === -1 && !A.descarteAnticipadoDe(a.empresaId, per.id) && (per.oficios.indexOf(a.oficio) !== -1 || zonas.indexOf(l.distrito) !== -1 || l.modalidad === 'remoto');
-    }).map(function (a) { return { a: a, por: A.porQueSale(a, per) }; }).sort(function (x, y) { return y.por.puntos - x.por.puntos || y.a.publicado - x.a.publicado; }).slice(0, CR.orden.cuantosParaUsted);
-    if (!lista.length) return '';
-    return '<section class="tarjeta"><h2 class="titulo-seccion">' + icono('rayo') + 'Para usted</h2><p class="nota" style="margin-top:0">Según su oficio, su distrito y su horario. Cada aviso dice por qué sale aquí.</p>' +
-      '<div class="rejilla-tarjetas">' + lista.map(function (x) {
-        return '<div class="con-razon"><div class="vitrina">' + tarjetaAviso(x.a, s) + '</div>' + (x.por.razones.length ? '<p class="razon">' + icono('check') + 'Sale aquí porque: ' + h(x.por.razones.join(', ')) + '.</p>' : '') + (x.por.primero ? '<p class="razon">' + icono('rayo') + h(x.por.primero) + '</p>' : '') + '</div>';
-      }).join('') + '</div></section>';
-  }
-  function avisoDocumentos(p) {
-    var por = (p.documentos || []).map(function (d) { return { d: d, st: estadoVence(d) }; }).filter(function (x) { return x.st && x.st.c; });
-    if (!por.length) return '';
-    return '<div class="caja-aviso atencion"><span aria-hidden="true">⏰</span><div>' + por.map(function (x) {
-      return '<p><strong>' + h(tipoDoc(x.d.clase).texto) + ':</strong> ' + h(x.st.t.charAt(0).toLowerCase() + x.st.t.slice(1)) + '.</p>';
-    }).join('') + '<p><a class="boton-texto" href="#/perfil">Actualizar mis documentos</a></p></div></div>';
-  }
   // Ver y descargar son íconos con nombre accesible. Ver solo existe para PDF: un Word no se puede mostrar aquí.
   function tarjetaArchivo(cv, conQuitar) {
     // El ojito lo ven la persona y la empresa. Un CV con archivo se busca por su archivoId.
@@ -2130,43 +2107,98 @@
       '<div class="fin">' + accionesArchivoV(cvPostulacion, 'ver-cv') + '<button class="enlace chico" type="button" data-accion="quitar-cv-extra">' + h(VT.quitar) + '</button></div></div>' : '';
   }
 
-  // ---------- Mis postulaciones ----------
-  // Las cuatro cifras de quien busca trabajo: cuántas envió, cuántas vieron, cuántas siguen vivas y en cuántas llegó lejos.
-  function kpisDePostulante(mias) {
-    var vistas = mias.filter(function (p) { return p.vista || p.historial.some(function (x) { return ['interesa', 'entrevista', 'contratado', 'descartado'].indexOf(x.etapa) !== -1; }); }).length;
-    var enProceso = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; }).length;
-    var finalista = mias.filter(function (p) { return p.etapa === 'entrevista' || p.etapa === 'contratado'; }).length;
-    function t(ic, nombre, valor, nota) { return '<div class="cifra-tile"><span class="cifra-tile-nombre">' + icono(ic) + nombre + '</span><span class="cifra-tile-valor">' + valor + '</span><span class="nota">' + nota + '</span></div>'; }
-    return '<div class="cifras cifras-cuatro" aria-label="Sus cifras">' +
-      t('maletin', 'Postulé', mias.length, mias.length === 1 ? 'aviso' : 'avisos') +
-      t('ojo', 'Vieron mi CV', vistas, mias.length ? 'de ' + mias.length + ' (' + Math.round(vistas * 100 / mias.length) + ' %)' : 'todavía ninguna') +
-      t('reloj', 'En proceso', enProceso, 'sin resultado todavía') +
-      t('check', 'Llegó a entrevista', finalista, 'con entrevista o contratada') + '</div>';
+  // ---------- Mis postulaciones, como la maqueta ----------
+  // Cuántas tiene abiertas, en qué va cada una y avisos para usted. Lo que le pide una respuesta va arriba, en una caja.
+  var MP = VT.postulaciones;
+  var filtroPost = 'abiertas';
+  // «Abiertas» son las que ocupan cupo. «Quedó» no ocupa cupo ni está cerrada: sale en «Todas», como en la maqueta.
+  var GRUPOS_POST = {
+    abiertas: function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; },
+    entrevista: function (p) { return p.etapa === 'entrevista'; },
+    cerradas: function (p) { return ABIERTAS.indexOf(p.etapa) === -1 && p.etapa !== 'contratado'; },
+    todas: function () { return true; },
+  };
+  // Los hitos en chico: hechos, el de ahora y los que faltan. Una postulación cerrada no los lleva.
+  function hitosMini(p) {
+    var x = pasosDePostulacion(p);
+    if (x.cierre) return '';
+    return '<span class="hitos-mini" aria-hidden="true">' + x.pasos.map(function (paso, i) {
+      return '<i class="' + (paso.hecha ? 'h' : i === x.ahora ? 'a' : '') + '"></i>' + (i < x.pasos.length - 1 ? '<b class="' + (paso.hecha ? 'h' : '') + '"></b>' : '');
+    }).join('') + '</span>';
+  }
+  // Lo que sigue, o lo que pasó y lo que puede hacer.
+  function sigueDePostulacion(p) {
+    var x = pasosDePostulacion(p);
+    if (x.cierre) return h(/\.$/.test(x.cierre) ? x.cierre : x.cierre + '.') + (p.motivo ? ' ' + h(A.motivoParaLaPersona(p) + ' ' + A.pasoDelMotivo(p)) : '');
+    if (x.ahora === -1) return '';
+    // Si el negocio todavía no la abre, lo que importa es hasta cuándo tiene para responder.
+    var s = x.pasos[x.ahora === 1 && x.pasos[2] ? 2 : x.ahora];
+    return '<b>' + h(MP.loQueSigue) + '</b> ' + h(s.t.charAt(0).toLowerCase() + s.t.slice(1)) + '.' + (s.c ? ' ' + h(s.c.replace(/\.$/, '')) + '.' : '');
+  }
+  function filaPostulacion(p) {
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), sigue = sigueDePostulacion(p);
+    return '<a class="fila-p" href="#/postulacion/' + p.id + '"><div><b>' + h(a.titulo) + '</b><p class="chico medio">' + h(rellenar(MP.postulo, { negocio: e.nombre, distrito: etiquetaDistrito(lugarDe(a).distrito), cuando: cuando(p.fecha) })) + '</p></div>' +
+      '<div class="fila-p__fin">' + estadoDeEtapa(p) + hitosMini(p) + '</div>' + (sigue ? '<p class="sigue">' + sigue + '</p>' : '') + '</a>';
+  }
+  function cajaV(clase, icono, html) { return '<div class="aviso-s' + (clase ? ' ' + clase : '') + '">' + ic(icono) + '<div>' + html + '</div></div>'; }
+  // Lo que le pide una respuesta: valorar un trabajo, un documento que vence, un negocio que quiere guardarle o que le llama.
+  function pendientesDePersona(per) {
+    var cajas = [], v = pendientesDeValorar('postulante');
+    if (v.length) {
+      cajas.push(cajaV('', 'estrella', '<p><b>' + h(v.length === 1 ? MP.valorarUno : rellenar(MP.valorarVarios, { n: v.length })) + '</b> ' + h(rellenar(MP.valorarHasta, { fecha: fecha(A.relacionDe(v[0]).ventanaHasta) })) + '</p>' +
+        '<p><a class="enlace" href="#/postulacion/' + v[0].id + '">' + h(MP.valorarAhora) + '</a></p>'));
+    }
+    var vencen = (per.documentos || []).map(function (d) { return { d: d, st: estadoVence(d) }; }).filter(function (x) { return x.st && x.st.c; });
+    if (vencen.length) {
+      cajas.push(cajaV('', 'reloj', vencen.map(function (x) {
+        return '<p>' + h(rellenar(MP.docVence, { tipo: tipoDoc(x.d.clase).texto, estado: x.st.t.charAt(0).toLowerCase() + x.st.t.slice(1) })) + '</p>';
+      }).join('') + '<p><a class="enlace" href="#/perfil">' + h(MP.docActualizar) + '</a></p>'));
+    }
+    A.miGenteDePersona(per.id).filter(function (g) { return g.situacion === 'ofrecida'; }).forEach(function (g) {
+      var e = A.empresa(g.empresaId);
+      cajas.push(cajaV('info', 'usuarios', '<p><b>' + h(rellenar(MP.guardarOfrece, { negocio: e.nombre, oficio: oficio(g.oficio).nombre.toLowerCase() })) + '</b> ' + h(rellenar(MP.guardarExplica, { meses: MG.meses })) + '</p>' +
+        '<div class="fichas"><button class="btn btn-2 btn-chico" type="button" data-accion="mi-gente-si" data-id="' + g.id + '">' + h(MP.guardarSi) + '</button><button class="btn btn-3 btn-chico" type="button" data-accion="mi-gente-no" data-id="' + g.id + '">' + h(MP.guardarNo) + '</button></div>'));
+    });
+    A.llamadosParaPersona(per.id).filter(function (x) { return x.respuestas[per.id] === 'espera'; }).forEach(function (x) {
+      var e = A.empresa(x.empresaId);
+      cajas.push(cajaV('info', 'campana', '<p><b>' + h(rellenar(MP.llamado, { negocio: e.nombre, oficio: oficio(x.oficio).nombre.toLowerCase(), cuando: x.cuando })) + '</b>' + (x.mensaje ? ' «' + h(x.mensaje) + '»' : '') + '</p>' +
+        '<div class="fichas"><button class="btn btn-2 btn-chico" type="button" data-accion="llamado-si" data-id="' + x.id + '">' + h(MP.llamadoSi) + '</button><button class="btn btn-3 btn-chico" type="button" data-accion="llamado-no" data-id="' + x.id + '">' + h(MP.llamadoNo) + '</button></div>'));
+    });
+    return cajas.join('');
+  }
+  // «Para usted»: reglas fijas que ordenan avisos y dicen por qué sale cada uno. Nunca ordenan personas.
+  function avisosParaUsted(per, s) {
+    var mios = E().postulaciones.filter(function (x) { return x.postulanteId === per.id; }).map(function (x) { return x.avisoId; });
+    var zonas = [per.distrito].concat(per.distritosPosibles || []);
+    var lista = E().avisos.filter(function (a) {
+      var l = lugarDe(a);
+      return a.estado === 'activo' && mios.indexOf(a.id) === -1 && !A.descarteAnticipadoDe(a.empresaId, per.id) && (per.oficios.indexOf(a.oficio) !== -1 || zonas.indexOf(l.distrito) !== -1 || l.modalidad === 'remoto');
+    }).map(function (a) { return { a: a, por: A.porQueSale(a, per) }; }).sort(function (x, y) { return y.por.puntos - x.por.puntos || y.a.publicado - x.a.publicado; }).slice(0, CR.orden.cuantosParaUsted);
+    if (!lista.length) return '';
+    return '<section class="bloque"><div><h2>' + h(MP.paraUsted) + '</h2><p class="chico medio">' + h(MP.paraUstedBajada) + '</p></div><div class="rejilla-av">' + lista.map(function (x) {
+      return '<div class="con-razon">' + tarjetaAviso(x.a, s) + (x.por.razones.length ? estadoV('neutro', 'check', h(rellenar(MP.salePorque, { razones: x.por.razones.join(', ') }))) : '') + (x.por.primero ? estadoV('neutro', 'rayo', h(x.por.primero)) : '') + '</div>';
+    }).join('') + '</div></section>';
   }
   function vistaMisPostulaciones() {
     var s = sesion();
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
     if (!s.postulante) { ir('/perfil'); return ''; }
-    var mias = E().postulaciones.filter(function (p) { return p.postulanteId === s.postulante.id; }).sort(function (x, y) { return y.movida - x.movida; });
-    var enCurso = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; });
-    var terminadas = mias.filter(function (p) { return ABIERTAS.indexOf(p.etapa) === -1; });
-    function fila(p) {
-      var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), st = estadoParaPostulante(p);
-      var nuevos = A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).length, sigue = loQueSigue(p);
-      return '<a class="tarjeta tarjeta-enlace" href="#/postulacion/' + p.id + '"><div class="aviso-cabeza">' + avatar(e.nombre) + '<div style="flex:1"><h3 style="margin:0">' + h(a.titulo) + '</h3></div><span class="etiqueta ' + st.c + '">' + h(st.t) + '</span></div>' +
-        '<p class="ayuda" style="margin:0">' + h(e.nombre) + (nuevos ? ', ' + nuevos + (nuevos === 1 ? ' mensaje' : ' mensajes') : '') + '</p>' + (sigue ? '<p class="pp-sigue solo-celular">' + h(sigue) + '</p>' : '') + '<div class="solo-pc">' + caminoDePostulacion(p) + '</div></a>';
-    }
-    var alertas = E().alertas.filter(function (x) { return x.postulanteId === s.postulante.id; });
-    return '<div class="rejilla-2 lado-al-final"><div class="cabeza"><h1>Mis postulaciones</h1></div><div class="cuerpo pila">' +
-      kpisDePostulante(mias) + bloqueCupos(s.postulante) + bloqueMiGentePersona(s.postulante) + (bloqueQueFrena(s.postulante) ? '<p class="nota" style="margin:0">' + icono('rayo') + '<a href="#/mi-camino">' + h(P2.seguimiento.enlacePidieron) + '</a></p>' : '') + avisoPendientes('postulante') + avisoDocumentos(s.postulante) + avisosParaUsted(s.postulante, s) +
-      (mias.length ? '' : '<div class="tarjeta"><p>Aquí verá en qué va cada postulación: si la vieron, si le interesa al negocio y el resultado.</p><a class="boton" href="#/">Buscar trabajo</a></div>') +
-      (enCurso.length ? '<h2>En curso</h2><div class="rejilla-tarjetas">' + enCurso.map(fila).join('') + '</div>' : '') +
-      (terminadas.length ? '<h2 class="separado">Terminadas</h2><div class="rejilla-tarjetas">' + terminadas.map(fila).join('') + '</div>' : '') +
-      '</div><aside class="lado pila"><section class="tarjeta"><h2>Avisos nuevos para usted</h2>' +
-      (alertas.length ? '<p class="ayuda">Le avisamos cuando salga un aviso de:</p><div class="fila">' + alertas.map(function (x) { return '<span class="etiqueta etiqueta-marca">' + h(oficio(x.oficio).nombre) + '</span>'; }).join('') + '</div>' : '<p class="ayuda">Todavía no tiene alertas.</p>') +
-      '<p class="nota separado">Le avisamos en la página y, si lo prefiere, por correo. En el prototipo no se envía nada de verdad.</p>' +
-      '<button class="boton-2" type="button" data-accion="alertas-perfil">Avisarme de todos mis oficios</button></section>' +
-      '<section class="tarjeta"><h2>Mi perfil</h2><p style="margin:0"><strong>' + h(s.postulante.nombre) + '</strong>, ' + h(s.postulante.distrito) + '</p><p class="nota">' + h(estudiosTexto(s.postulante.estudios)) + '. ' + h(experiencia(s.postulante.experiencia)) + '.</p><a class="boton-texto" href="#/perfil">Cambiar mi perfil</a></section></aside></div>';
+    var per = s.postulante, c = A.cuposDe(per.id);
+    // Primero la que se movió hace menos.
+    var mias = E().postulaciones.filter(function (p) { return p.postulanteId === per.id; }).sort(function (x, y) { return y.movida - x.movida; });
+    var lista = mias.filter(GRUPOS_POST[filtroPost]);
+    var bajada = rellenar(c.usados === 1 ? MP.bajadaUna : MP.bajada, { n: c.usados, m: c.total, dias: P.plazoRespuestaDias }) + (c.quedan === 0 && c.vuelve != null ? ' ' + rellenar(MP.vuelve, { fecha: fecha(c.vuelve) }) : '');
+    var pildoras = '<fieldset class="pildoras" data-cambio="filtro-post"><legend>' + h(MP.mostrar) + '</legend>' + MP.filtros.map(function (f) {
+      return '<label><input type="radio" name="filtro-post" value="' + f.clave + '"' + (f.clave === filtroPost ? ' checked' : '') + '>' + h(f.texto) + ' <span class="cuenta">' + mias.filter(GRUPOS_POST[f.clave]).length + '</span></label>';
+    }).join('') + '</fieldset>';
+    var html = '<div class="vitrina"><div class="pagina">' +
+      '<div class="enc"><div><h1>' + h(MP.titulo) + '</h1><p class="enc__bajada">' + h(bajada) + '</p></div>' +
+      '<div class="enc__acciones"><a class="btn btn-2" href="#/">' + ic('buscar') + h(MP.buscarMas) + '</a></div></div>' +
+      '<div class="barra-meta" role="meter" aria-valuemin="0" aria-valuemax="' + c.total + '" aria-valuenow="' + Math.min(c.usados, c.total) + '" aria-label="' + h(MP.medidor) + '"><i style="width:' + Math.min(100, c.usados / c.total * 100) + '%"></i></div>' +
+      pendientesDePersona(per) + pildoras +
+      '<div class="tarjeta-plana lista">' + (lista.map(filaPostulacion).join('') || '<div class="vacio">' + ic('bandeja', 'ic-24') + '<p>' + h(mias.length ? MP.vacio : MP.vacioTodo) + '</p></div>') + '</div>' +
+      avisosParaUsted(per, s) + '</div></div>';
+    return { sinMarco: true, html: html, montar: montarVitrina };
   }
 
   // ---------- Mi camino: hacia dónde va (talento-su-proximo-paso.md, 6-dic-2026) ----------
