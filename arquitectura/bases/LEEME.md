@@ -1,6 +1,6 @@
 # Las bases de Coddvisor
 
-Siete páginas que dicen cómo se construye el sistema hoy. Son el punto de
+Ocho páginas que dicen cómo se construye el sistema hoy. Son el punto de
 partida para toda persona y todo asistente que escriba en este repositorio, no
 un límite: se escribieron con lo que se sabía en su momento, y si aparece una
 forma mejor, se cambian.
@@ -11,6 +11,7 @@ pueden revisar.
 
 | Página | Qué responde |
 |---|---|
+| [00-constitucion.md](00-constitucion.md) | ¿Qué cumple toda especificación, plan y tarea, en una página? |
 | [01-principios.md](01-principios.md) | ¿Con qué criterio se decide lo que no está escrito? |
 | [02-base-de-datos.md](02-base-de-datos.md) | ¿Cómo se crea una tabla para que el sistema siempre pueda crecer? |
 | [03-nada-fijo-en-el-codigo.md](03-nada-fijo-en-el-codigo.md) | ¿Dónde vive cada valor que puede variar? |
