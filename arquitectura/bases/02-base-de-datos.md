@@ -699,6 +699,29 @@ registro encendidos, y una migración que actualice el registro (o que cambie
 BD-15. Si una tabla tuviera que cambiar de clase, se crea otra y se mueven sus
 datos. (Cambio del 26-nov-2026, auditoría de seguridad de la identidad.)
 
+**Esquemas de proveedor.** (Pendiente de la aprobación de un administrador del
+repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026.) Una herramienta
+de terceros que trae sus propias tablas vive en un esquema suyo, de una lista
+cerrada: hoy solo `trabajos`, la cola de pg-boss para los trabajos de fondo.
+Sus tablas no pasan por `nucleo.preparar_tabla`: no llevan `tenant_id`, sellos
+ni `estado`, usan su propio `enum` y la herramienta borra sus trabajos
+terminados. A cambio:
+
+- Su SQL entra tal cual en una migración nuestra con fecha, con la versión de
+  la herramienta fija en el catálogo de `pnpm-workspace.yaml`, entre las
+  marcas «-- proveedor: esquema, desde aquí» y «-- proveedor: esquema, hasta
+  aquí». Una prueba lo compara con lo que da la versión instalada. La
+  herramienta corre sin migrar nada por su cuenta (`migrate: false`) y sin DDL
+  en marcha: subir de versión es una migración nueva.
+- Nada de un negocio ni de una persona vive ahí: un trabajo lleva solo ids.
+- Solo lo usa su rol (`coddvisor_trabajos`). El verificador lo salta por
+  nombre (`ESQUEMAS_DE_PROVEEDOR` en `paquetes/base/verificador.ts`) y exige
+  que no se dé a PUBLIC ni a los roles de la aplicación; un esquema que no
+  está en la lista cumple todas las reglas.
+
+Agregar un esquema a la lista es cambiar la lista y esta página en la misma
+solicitud, con su porqué, y lo aprueba un administrador.
+
 **BD-02. Toda tabla de un cliente lleva `tenant_id` e `id`, y su clave es `(tenant_id, id)`.**
 Con el cliente dentro de la clave, la tabla se puede repartir entre varias
 bases el día que una sola no alcance, sin rediseñar nada.

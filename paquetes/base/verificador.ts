@@ -9,10 +9,27 @@
 /** Hace una consulta y devuelve sus filas. */
 export type Consultar = <T>(sql: string) => Promise<T[]>;
 
-// Los esquemas del propio PostgreSQL. Los de Supabase (auth, storage y los
-// demás) se suman aquí cuando las pruebas corran contra su imagen.
+/**
+ * Los esquemas de proveedor (02-base-de-datos.md, «Esquemas de proveedor»,
+ * pendiente de la aprobación de un administrador): el de una herramienta de
+ * terceros cuyo SQL entra tal cual en una migración nuestra, con su versión
+ * fija. Sus tablas no pasan por nucleo.preparar_tabla y el verificador no les
+ * pide nuestras reglas; solo que ningún rol de la aplicación ni PUBLIC las
+ * toque. Agregar uno es cambiar esta lista y 02 en la misma solicitud, con su
+ * porqué, y lo aprueba un administrador. Un esquema que no figura aquí cumple
+ * todas las reglas.
+ */
+export const ESQUEMAS_DE_PROVEEDOR: readonly string[] = [
+  // pg-boss, la cola de los trabajos de fondo (20261211100000_trabajos.sql).
+  "trabajos",
+];
+const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");
+
+// Los esquemas del propio PostgreSQL y los de proveedor. Los de Supabase
+// (auth, storage y los demás) se suman aquí cuando las pruebas corran contra
+// su imagen.
 const PROPIO = (n: string) =>
-  `${n}.nspname not in ('pg_catalog', 'information_schema') and ${n}.nspname not like 'pg\\_%'`;
+  `${n}.nspname not in ('pg_catalog', 'information_schema', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
 const NOMBRE = `n.nspname || '.' || c.relname`;
 
 // Lo que cada clase da a cada rol (02, «Las siete clases»). Lo mismo que hace
@@ -304,13 +321,13 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   // solos, no heredan de quien sí puede y no son dueños de nada.
   await regla(
     `select rolname as donde from pg_roles
-     where rolname in ('coddvisor_app', 'coddvisor_libros') and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
+     where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos') and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
     "es un rol de la aplicación con permisos de más",
   );
   for (const f of await consultar<{ donde: string; de: string }>(
     `with recursive h(rol, de) as (
        select m.member, m.roleid from pg_auth_members m
-       where m.member in (select oid from pg_roles where rolname in ('coddvisor_app', 'coddvisor_libros'))
+       where m.member in (select oid from pg_roles where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos'))
        union select h.rol, m.roleid from h join pg_auth_members m on m.member = h.de)
      select r.rolname as donde, d.rolname as de from h
      join pg_roles r on r.oid = h.rol join pg_roles d on d.oid = h.de
@@ -324,8 +341,27 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
        union all select r.rolname, n.nspname from pg_namespace n join pg_roles r on r.oid = n.nspowner
        union all select r.rolname, n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
        union all select r.rolname, n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace join pg_roles r on r.oid = t.typowner
-     ) x where dueño in ('coddvisor_app', 'coddvisor_libros') order by 1`,
+     ) x where dueño in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos') order by 1`,
     "un rol de la aplicación no es dueño de nada",
+  );
+
+  // Un esquema de proveedor no se le da a la aplicación ni a PUBLIC: ni el
+  // esquema, ni sus tablas, ni sus funciones.
+  const deLaApp = `(0, (select oid from pg_roles where rolname = 'coddvisor_app'), (select oid from pg_roles where rolname = 'coddvisor_libros'))`;
+  await regla(
+    `select 'esquema ' || n.nspname as donde from pg_namespace n
+       where n.nspname in (${DE_PROVEEDOR})
+         and exists (select 1 from aclexplode(n.nspacl) x where x.grantee in ${deLaApp})
+     union all
+     select ${NOMBRE} from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname in (${DE_PROVEEDOR})
+         and exists (select 1 from aclexplode(c.relacl) x where x.grantee in ${deLaApp})
+     union all
+     select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname in (${DE_PROVEEDOR})
+         and (p.proacl is null or exists (select 1 from aclexplode(p.proacl) x where x.grantee in ${deLaApp}))
+     order by 1`,
+    "es de un esquema de proveedor y se le da a PUBLIC o a un rol de la aplicación",
   );
 
   return faltas;

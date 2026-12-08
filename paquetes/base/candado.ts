@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
 import { leerSql, todoElCodigo } from "./sql.ts";
+import { ESQUEMAS_DE_PROVEEDOR } from "./verificador.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -90,6 +91,28 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
   ],
 ];
 const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
+
+/**
+ * Quita el SQL de un proveedor, tal cual lo da su herramienta, de lo que se
+ * revisa (02, «Esquemas de proveedor»): va entre «-- proveedor: esquema,
+ * desde aquí» y «-- proveedor: esquema, hasta aquí», y el esquema debe estar
+ * en ESQUEMAS_DE_PROVEEDOR. Sus cuerpos borran sus propios trabajos y
+ * particiones; lo nuestro, fuera de las marcas, se revisa como siempre.
+ */
+export function sinProveedor(sql: string): string {
+  let resto = sql;
+  for (const esquema of ESQUEMAS_DE_PROVEEDOR) {
+    const desde = `-- proveedor: ${esquema}, desde aquí\n`;
+    const hasta = `-- proveedor: ${esquema}, hasta aquí\n`;
+    for (;;) {
+      const i = resto.indexOf(desde);
+      const j = resto.indexOf(hasta, i);
+      if (i === -1 || j === -1) break;
+      resto = resto.slice(0, i) + resto.slice(j + hasta.length);
+    }
+  }
+  return resto;
+}
 const REEMPLAZO = /\bcreate\s+or\s+replace\b/i;
 const MARCA_DE_REEMPLAZO = /^\s*--\s*reemplaza:\s*\S+/;
 
@@ -113,8 +136,9 @@ export function revisarCandado(r: Revision): string[] {
   }
 
   for (const m of r.migraciones) {
-    const codigos = todoElCodigo(m.sql);
-    const comentarios = leerSql(m.sql).comentariosDeLinea;
+    const propio = sinProveedor(m.sql);
+    const codigos = todoElCodigo(propio);
+    const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
       for (const [patron, nombre] of DESTRUCTIVAS) {
         if (codigos.some((c) => patron.test(c))) {

@@ -296,9 +296,11 @@ servidor de Fly en São Paulo.
 - **Queda para después.** Las puertas `security definer` filtran por negocio
   de forma explícita, como segunda barrera, porque en Supabase su dueño salta
   la seguridad por fila. Pasar su dueño a un rol sin esa excepción, para R1 y
-  R2 juntos, es una solicitud propia. También quedan la lista pública por país
-  (hoy hay uno) y el trabajo que cierra los avisos vencidos, que llega con
-  pg-boss en R5.
+  R2 juntos, es una solicitud propia. También queda la lista pública por país
+  (hoy hay uno). No hay un trabajo que cierre los avisos vencidos: se ocultan
+  al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). Con
+  pg-boss llegan en R5 dos trabajos: `revisar_ruc` (RF-TAL-04) y
+  `anonimizar_vencidos` (RF-TAL-20).
 - **Lo que dejó la revisión adversaria de R2.**
   - Un aviso **pausado no se cambia**, como uno publicado: volver a
     publicarlo saca lo que ya estaba publicado, con el nombre público según la
