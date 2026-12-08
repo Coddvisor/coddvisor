@@ -480,7 +480,7 @@
         { t: 'Entrar', ic: 'salir', ir: 'entrar' },
       ]) + '<hr>' + g('Quien contrata', [
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
-        { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
+        { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
       ]));
