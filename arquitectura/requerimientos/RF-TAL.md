@@ -417,29 +417,28 @@ Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 
-La lista cerrada de motivos (`empleo.motivo_de_reporte`, decisión D2 de la
-fundadora y el abogado, 7-dic-2026):
+La lista cerrada de motivos (el catálogo de motivos de reporte de empleo,
+decisión D2 de la fundadora y el abogado, 7-dic-2026):
 
-- `cobra_a_quien_postula`: le cobran a quien postula.
-- `discrimina`: discrimina (por sexo, edad, origen u otra razón).
-- `no_es_un_trabajo`: no es un trabajo.
-- `sueldo_o_datos_distintos`: el sueldo o los datos no son los que dice.
-- `pide_datos_sensibles`: pide datos que no debe pedir.
-- `posible_trata`: posible trata o explotación (el más grave: va primero).
+- Le cobran a quien postula.
+- Discrimina (por sexo, edad, origen u otra razón).
+- No es un trabajo.
+- El sueldo o los datos no son los que dice.
+- Pide datos que no debe pedir.
+- Posible trata o explotación (el más grave: va primero).
 
 **De fábrica.** La lista de motivos se cambia cambiando el requerimiento. Con
-fecha, en `empleo.politica`: `talento.reportes_por_aviso_al_dia` (50: pasado
-el tope, el reporte solo se cuenta), `talento.reportes_por_cuenta_al_dia` (10)
-y `talento.dias_tras_desestimar` (7: antes, un reporte se suma al caso
-desestimado; después, si el aviso cambió de versión o si el motivo es más
-grave que los del caso desestimado, abre uno nuevo). Pasado el tope del día,
-el reporte se cuenta por motivo y su motivo sube igual la prioridad del caso;
-el primer reporte de un caso nuevo se guarda siempre. El servidor frena
-además, en su memoria y sin guardarla, la IP que reporta demasiado.
-
-**Pendiente.** Lo que solo se cuenta, pasado el tope del día, no guarda su
-`op_id`: repetirlo suma otra vez a la cuenta de ese día. Guardarlo sería una
-fila por reporte, lo que el tope evita (D3). Lo decide la fundadora.
+fecha, en la política de empleo: los reportes por aviso al día (50: pasado el
+tope, el reporte solo se cuenta), los reportes por cuenta al día (10) y los
+días tras desestimar (7: antes, un reporte se suma al caso desestimado;
+después, si el aviso cambió de versión o si el motivo es más grave que los del
+caso desestimado, abre uno nuevo). Pasado el tope del día, el reporte se
+cuenta por motivo y su motivo sube igual la prioridad del caso; el primer
+reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta no guarda su
+número de operación: repetirlo suma otra vez a la cuenta de ese día, porque
+guardarlo sería una fila por reporte, lo que el tope evita (D3); lo decide la
+fundadora. El servidor frena además, en su memoria y sin guardarla, la IP que
+reporta demasiado.
 
 **Casos que cubre su prueba:**
 
@@ -447,8 +446,8 @@ fila por reporte, lo que el tope evita (D3). Lo decide la fundadora.
   en la cola del equipo con su motivo.
 - Dados diez reportes del mismo aviso, entonces hay un solo caso pendiente con
   los diez.
-- Dado el mismo `op_id` repetido, entonces no suma otro reporte; con otros
-  datos, se rechaza.
+- Dado el mismo número de operación repetido, entonces no suma otro
+  reporte; con otros datos, se rechaza.
 - Dado un aviso cerrado, vencido o que no existe, cuando se reporta desde la
   ficha, entonces responde 404.
 - Dado un motivo que no es de la lista, entonces se rechaza.
