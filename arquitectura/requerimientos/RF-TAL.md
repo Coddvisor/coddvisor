@@ -124,7 +124,8 @@ Un trabajo de fondo vuelve a consultar el RUC de cada negocio con avisos a
 la vista cuando su última consulta tiene más horas que las de la política. Si
 la consulta no responde, no anota ni pausa nada. Cuando el RUC vuelve a estar
 activo y habido, los avisos pausados no vuelven solos: el negocio los
-reanuda.
+reanuda. (Cambio del 7-dic-2026: antes, el RUC solo se consultaba al publicar
+y no había nada de fábrica.)
 
 **De fábrica.** Con fecha, en la política de empleo: las horas entre una
 consulta del RUC y la siguiente (24).
@@ -428,6 +429,9 @@ equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
 Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
+(Cambio del 7-dic-2026: antes, la regla solo decía que el reporte llega a la
+cola del equipo con un motivo de una lista cerrada, y no había nada de
+fábrica.)
 
 La lista cerrada de motivos (el catálogo de motivos de reporte de empleo,
 decisión D2 de la fundadora y el abogado, 7-dic-2026):
@@ -441,7 +445,8 @@ decisión D2 de la fundadora y el abogado, 7-dic-2026):
 
 **De fábrica.** La lista de motivos se cambia cambiando el requerimiento. Con
 fecha, en la política de empleo: los reportes por aviso al día (50: pasado el
-tope, el reporte solo se cuenta), los reportes por cuenta al día (10) y los
+tope, el reporte solo se cuenta), los reportes por cuenta al día (10, que
+suman también los que solo se contaron) y los
 días tras desestimar (7: antes, un reporte se suma al caso desestimado;
 después, si el aviso cambió de versión o si el motivo es más grave que los del
 caso desestimado, abre uno nuevo). Pasado el tope del día, el reporte se
@@ -471,7 +476,10 @@ reporta demasiado.
 - Dado un caso desestimado por un motivo leve, cuando llega uno más grave,
   entonces abre un caso nuevo.
 - Dado un aviso retirado, cuando el negocio lo vuelve a publicar, entonces
-  espera al equipo antes de volver a lo público.
+  espera al equipo antes de volver a lo público, aunque después se haya
+  desestimado otro caso del mismo aviso.
+- Dada una cuenta que reporta avisos que pasaron su tope, entonces esos
+  reportes también suman a su tope del día.
 - Dado un caso de cancelaciones pendiente del mismo aviso, cuando llega un
   reporte, entonces los dos casos conviven.
 - Dado un caso desestimado, entonces el aviso sigue a la vista; retirado, deja

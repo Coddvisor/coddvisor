@@ -91,6 +91,9 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
 | `identidad.invitar`, `identidad.aceptar_invitacion`, `identidad.cambiar_rol`, `identidad.ceder_principal` | El servidor, con el negocio abierto y el permiso revisado | Las altas, los cambios de rol y la cesión del principal (RF-TAL-18, rebanada R6) |
 | `identidad.puede` | Las rutas y las puertas de otros módulos | Si la membresía activa tiene un permiso, en todo el negocio o en un local |
+| `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones y, si la cuenta nunca fue integrante de un negocio, olvida su identidad. La aplicación no la ejecuta |
+| `identidad.ultima_entrada_antes_de` | Solo `empleo.trabajo_anonimizar_vencidos` (RF-TAL-20), al elegir los perfiles sin uso y otra vez con el candado de la persona tomado | De las cuentas que recibe, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces. Así empleo no lee `control.sesion` |
+| `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta tiene hoy una membresía activa en algún negocio: su perfil sin uso no se olvida |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
 `POST /api/sesion/negocio`, `POST /api/negocios` y las de integrantes e
