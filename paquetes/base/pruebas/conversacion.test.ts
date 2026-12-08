@@ -1,0 +1,203 @@
+// La conversación (RF-TAL-13). Se abre desde Me interesa: antes nadie
+// escribe. No hay búsqueda sobre los mensajes (ningún índice ni parámetro
+// sobre el texto), cada lado tiene un tope de mensajes por día, y solo la
+// persona y ese negocio la leen.
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import {
+  type Caso,
+  type Equipo,
+  enNegocio,
+  enPersona,
+  equipo,
+  postulacionCon,
+  sembrarTalento,
+} from "./talento.ts";
+
+let db: PGlite;
+let t: Equipo;
+beforeAll(async () => {
+  db = await baseMigrada();
+  await sembrarTalento(db);
+  t = await equipo(db);
+});
+afterAll(async () => {
+  await db.close();
+});
+
+const escribeNegocio = (c: Caso, texto: string, g = c.g) =>
+  enNegocio(db, g, () =>
+    codigoDeError(db, "select empleo.escribir_mensaje_del_negocio($1, $2, $3)", [
+      crypto.randomUUID(),
+      c.id,
+      texto,
+    ]),
+  );
+
+const escribePersona = (c: Caso, texto: string, cuenta = c.cuenta) =>
+  enPersona(db, cuenta, () =>
+    codigoDeError(db, "select empleo.escribir_mi_mensaje($1, $2, $3)", [
+      crypto.randomUUID(),
+      c.id,
+      texto,
+    ]),
+  );
+
+const delNegocio = (c: Caso) =>
+  enNegocio(
+    db,
+    c.g,
+    async () =>
+      (
+        await db.query<{ quien: string; texto: string }>(
+          "select quien, texto from empleo.mensajes_del_negocio($1, null, null)",
+          [c.id],
+        )
+      ).rows,
+  );
+
+const deLaPersona = (c: Caso) =>
+  enPersona(
+    db,
+    c.cuenta,
+    async () =>
+      (
+        await db.query<{ quien: string; texto: string }>(
+          "select quien, texto from empleo.mis_mensajes($1, null, null)",
+          [c.id],
+        )
+      ).rows,
+  );
+
+describe("RF-TAL-13: la conversación", () => {
+  it("RF-TAL-13: sin Me interesa nadie escribe (CV074): enviada, Para la próxima, Esta vez no y retirada", async () => {
+    for (const toque of [null, "para_la_proxima", "esta_vez_no"]) {
+      const c = await postulacionCon(db, t, toque);
+      assert.strictEqual(await escribeNegocio(c, "Hola"), "CV074", `negocio, ${toque}`);
+      assert.strictEqual(await escribePersona(c, "Hola"), "CV074", `persona, ${toque}`);
+    }
+    const r = await postulacionCon(db, t);
+    await enPersona(db, r.cuenta, () =>
+      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), r.id]),
+    );
+    assert.strictEqual(await escribePersona(r, "Hola"), "CV074", "persona, retirada");
+    assert.notStrictEqual(await escribeNegocio(r, "Hola"), null, "negocio, retirada");
+  });
+
+  it("RF-TAL-13: desde Me interesa escriben los dos, y los dos leen la misma conversación en orden", async () => {
+    const c = await postulacionCon(db, t);
+    assert.isNull(await escribeNegocio(c, "¿Puede venir el lunes?"));
+    assert.isNull(await escribePersona(c, "Sí, puedo."));
+    const esperado = [
+      { quien: "negocio", texto: "¿Puede venir el lunes?" },
+      { quien: "persona", texto: "Sí, puedo." },
+    ];
+    assert.deepStrictEqual(await delNegocio(c), esperado);
+    assert.deepStrictEqual(await deLaPersona(c), esperado);
+  });
+
+  it("RF-TAL-13: un mensaje vacío o de más de 1000 caracteres se rechaza (22023)", async () => {
+    const c = await postulacionCon(db, t);
+    assert.strictEqual(await escribePersona(c, "   "), "22023");
+    assert.strictEqual(await escribeNegocio(c, "x".repeat(1001)), "22023");
+  });
+
+  it("RF-TAL-13: no hay búsqueda: ningún índice toca el texto y ninguna puerta lo filtra", async () => {
+    const indices = await db.query<{ def: string }>(
+      "select pg_get_indexdef(i.indexrelid) as def from pg_index i where i.indrelid = 'empleo.mensaje'::regclass",
+    );
+    assert.isNotEmpty(indices.rows);
+    for (const f of indices.rows) assert.notMatch(f.def, /texto/, f.def);
+    const lectores = await db.query<{ nombre: string; args: string }>(
+      `select p.proname as nombre, pg_get_function_arguments(p.oid) as args
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'empleo' and p.proname in ('mensajes_del_negocio', 'mis_mensajes')`,
+    );
+    assert.strictEqual(lectores.rows.length, 2);
+    for (const f of lectores.rows) assert.notMatch(f.args, /texto|buscar|filtro/, f.nombre);
+    const texto = await db.query<{ estadisticas: number; comentario: string }>(
+      `select a.attstattarget as estadisticas, col_description(a.attrelid, a.attnum) as comentario
+         from pg_attribute a where a.attrelid = 'empleo.mensaje'::regclass and a.attname = 'texto'`,
+    );
+    assert.strictEqual(texto.rows[0]?.estadisticas, 0);
+    assert.match(texto.rows[0]?.comentario ?? "", /^\[personal\]/);
+  });
+
+  it("RF-TAL-13: cada lado tiene un tope de mensajes por día (CV078)", async () => {
+    const c = await postulacionCon(db, t);
+    const tope = (
+      await db.query<{ v: number }>(
+        "select valor as v from empleo.politica where clave = 'talento.mensajes_por_dia' and estado = 'activo' order by vigente_desde desc limit 1",
+      )
+    ).rows[0]?.v as number;
+    assert.isAbove(tope, 0);
+    await enPersona(db, c.cuenta, async () => {
+      for (let i = 0; i < tope; i++)
+        await db.query("select empleo.escribir_mi_mensaje($1, $2, $3)", [
+          crypto.randomUUID(),
+          c.id,
+          `m${i}`,
+        ]);
+    });
+    assert.strictEqual(await escribePersona(c, "uno más"), "CV078");
+    assert.isNull(await escribeNegocio(c, "El negocio sigue pudiendo escribir"));
+  });
+
+  it("RF-TAL-13: repetir el mismo op_id no escribe dos veces", async () => {
+    const c = await postulacionCon(db, t);
+    const op = crypto.randomUUID();
+    const una = (sql: string) =>
+      db.query<{ id: string }>(sql, [op, c.id, "Hola"]).then((r) => r.rows[0]?.id);
+    const a = await enPersona(db, c.cuenta, () =>
+      una("select empleo.escribir_mi_mensaje($1, $2, $3) as id"),
+    );
+    const b = await enPersona(db, c.cuenta, () =>
+      una("select empleo.escribir_mi_mensaje($1, $2, $3) as id"),
+    );
+    assert.strictEqual(a, b);
+    assert.strictEqual((await deLaPersona(c)).length, 1);
+  });
+
+  it("RF-TAL-13: otro negocio y otra persona no leen ni escriben la conversación", async () => {
+    const c = await postulacionCon(db, t);
+    await escribeNegocio(c, "Hola");
+    const otro = await postulacionCon(db, t);
+    const leeOtroNegocio = await enNegocio(db, otro.g, () =>
+      codigoDeError(db, "select * from empleo.mensajes_del_negocio($1, null, null)", [c.id]),
+    );
+    assert.strictEqual(leeOtroNegocio, "CV064");
+    assert.strictEqual(await escribeNegocio(c, "Hola", otro.g), "CV064");
+    const leeOtraPersona = await enPersona(db, otro.cuenta, () =>
+      codigoDeError(db, "select * from empleo.mis_mensajes($1, null, null)", [c.id]),
+    );
+    assert.strictEqual(leeOtraPersona, "CV043");
+    assert.strictEqual(await escribePersona(c, "Hola", otro.cuenta), "CV043");
+    // Ni leyendo la tabla directo, como la aplicación.
+    const directo = await enPersona(
+      db,
+      otro.cuenta,
+      async () =>
+        (
+          await db.query<{ n: number }>(
+            "select count(*)::int as n from empleo.mensaje where postulacion_id = $1",
+            [c.id],
+          )
+        ).rows[0]?.n,
+    );
+    assert.strictEqual(directo, 0);
+  });
+
+  it("RF-TAL-13: la lectura del negocio queda anotada una vez por día, sin gastar lecturas", async () => {
+    const c = await postulacionCon(db, t);
+    await escribePersona(c, "Hola");
+    await delNegocio(c);
+    await delNegocio(c);
+    const r = await db.query<{ n: number; gasta: boolean }>(
+      `select count(*)::int as n, bool_or(gasta_cupo) as gasta from control.postulacion_vista
+        where negocio_id = $1 and postulacion_id = $2 and puerta = 'conversacion'`,
+      [c.g.negocio, c.id],
+    );
+    assert.deepStrictEqual(r.rows[0], { n: 1, gasta: false });
+  });
+});

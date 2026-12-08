@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
+  aceptar,
   avisoVisible,
   type Equipo,
   enNegocio,
@@ -16,7 +17,9 @@ import {
   leer,
   negocioNuevo,
   personaConPerfil,
+  postulacionCon,
   postularComo,
+  proponer,
   resumen,
   sembrarTalento,
 } from "./talento.ts";
@@ -268,5 +271,49 @@ describe("RF-TAL-16: olvidarme", () => {
     } finally {
       await db.exec("rollback");
     }
+  });
+
+  it("RF-TAL-13: los mensajes de la persona olvidada quedan vacíos, también los que le escribió el negocio", async () => {
+    const c = await postulacionCon(db, t);
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.escribir_mensaje_del_negocio($1, $2, 'Hola, ¿puede venir?')", [
+        crypto.randomUUID(),
+        c.id,
+      ]),
+    );
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.escribir_mi_mensaje($1, $2, 'Sí, mi número es 987654321')", [
+        crypto.randomUUID(),
+        c.id,
+      ]),
+    );
+    await olvidar(c.cuenta);
+    const m = await db.query<{ texto: string | null; cuenta_id: string | null; olvidado: boolean; estado: string }>(
+      "select texto, cuenta_id, olvidado_en is not null as olvidado, estado from empleo.mensaje where postulacion_id = $1",
+      [c.id],
+    );
+    assert.strictEqual(m.rows.length, 2);
+    for (const f of m.rows)
+      assert.deepStrictEqual(f, { texto: null, cuenta_id: null, olvidado: true, estado: "eliminado" });
+  });
+
+  it("RF-TAL-16: su cuenta no queda en la entrevista ni en los mensajes", async () => {
+    const c = await postulacionCon(db, t);
+    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    await enPersona(db, c.cuenta, () => aceptar(db, e));
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.escribir_mi_mensaje($1, $2, 'Gracias')", [crypto.randomUUID(), c.id]),
+    );
+    await olvidar(c.cuenta);
+    for (const [tabla, n] of Object.entries(await restosPorCuenta(c.cuenta))) assert.strictEqual(n, 0, tabla);
+    const x = await db.query<{ cuenta_id: string | null; situacion: string; olvidado: boolean; estado: string }>(
+      "select cuenta_id, situacion, olvidado_en is not null as olvidado, estado from empleo.entrevista where id = $1",
+      [e],
+    );
+    assert.deepStrictEqual(x.rows[0], { cuenta_id: null, situacion: "olvidada", olvidado: true, estado: "eliminado" });
+    const contacto = await enNegocio(db, c.g, () =>
+      codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+    );
+    assert.strictEqual(contacto, "CV064");
   });
 });

@@ -90,6 +90,20 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 422, clave: "talento.errores.integrante_no_postula" };
     case "CV072":
       return { status: 409, clave: "talento.errores.equipo_no_se_olvida" };
+    case "CV074":
+      return { status: 409, clave: "talento.errores.sin_me_interesa" };
+    case "CV075":
+      return { status: 409, clave: "talento.errores.entrevista_vigente" };
+    case "CV076":
+      return { status: 409, clave: "talento.errores.entrevista_cambio" };
+    case "CV077":
+      // El detalle dice los días del plazo de la política.
+      return con({ status: 422, clave: "talento.errores.entrevista_fuera_de_plazo" });
+    case "CV078":
+      // El detalle dice el tope de mensajes del día.
+      return con({ status: 422, clave: "talento.errores.tope_de_mensajes" });
+    case "CV079":
+      return { status: 409, clave: "talento.errores.sin_entrevista_aceptada" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
