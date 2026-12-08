@@ -93,22 +93,76 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
 const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
 
 /**
- * Quita el SQL de un proveedor, tal cual lo da su herramienta, de lo que se
- * revisa (02, «Esquemas de proveedor»): va entre «-- proveedor: esquema,
- * desde aquí» y «-- proveedor: esquema, hasta aquí», y el esquema debe estar
- * en ESQUEMAS_DE_PROVEEDOR. Sus cuerpos borran sus propios trabajos y
- * particiones; lo nuestro, fuera de las marcas, se revisa como siempre.
+ * La migración que trae, tal cual, el SQL de cada esquema de proveedor
+ * (02, «Esquemas de proveedor»). Solo en ella valen sus marcas: en cualquier
+ * otra, lo que va entre ellas se revisa como lo nuestro. Subir la versión de
+ * la herramienta es una migración nueva, que se agrega aquí.
  */
-export function sinProveedor(sql: string): string {
+export const MIGRACIONES_DE_PROVEEDOR: Readonly<Record<string, readonly string[]>> = {
+  trabajos: ["20261211100000_trabajos.sql"],
+};
+
+// Lo que cambia permisos, roles o el camino de búsqueda, o apaga disparadores:
+// entre las marcas también se sigue revisando, aunque no nombre otro esquema.
+const DELICADA =
+  /\b(grant|revoke|search_path|session_replication_role|security\s+definer|owner\s+to|set\s+(local\s+|session\s+)?role|default\s+privileges|(create|alter|drop)\s+(role|user))\b/i;
+// Un objeto con su esquema: después de una palabra que nombra un objeto, o
+// una función llamada con su esquema. «on x.y» sin comparar después es un
+// objeto (un índice, un disparador, un permiso); «on a.b = …» es una columna.
+const OBJETO =
+  /\b(?:from|join|into|update|table|references|truncate|function|procedure|trigger|sequence|view|type|domain|using|only|exists|call|perform)\s+(\w+)\s*\.\s*\w/gi;
+const LLAMADA = /\b(\w+)\s*\.\s*\w+\s*\(/g;
+const EN = /\bon\s+(\w+)\s*\.\s*\w+\b(?!\s*[=<>!])/gi;
+const ESQUEMA = /\bschema\s+(?:if\s+(?:not\s+)?exists\s+)?(\w+)/gi;
+
+/** Si la sentencia nombra un esquema que no es el del proveedor ni pg_catalog, o es delicada. */
+function esAjena(sentencia: string, esquema: string): boolean {
+  if (DELICADA.test(sentencia)) return true;
+  const propios = new Set([esquema, "pg_catalog"]);
+  for (const patron of [OBJETO, LLAMADA, EN, ESQUEMA])
+    for (const m of sentencia.matchAll(patron))
+      if (!propios.has((m[1] ?? "").toLowerCase())) return true;
+  return false;
+}
+
+/** Las sentencias del bloque, a cualquier profundidad de cuerpos, que se siguen revisando. */
+function ajenas(bloque: string, esquema: string): string[] {
+  const lectura = leerSql(bloque);
+  return [
+    ...lectura.sentencias.filter((s) => esAjena(s, esquema)),
+    ...lectura.cuerpos.flatMap((c) => ajenas(c, esquema)),
+  ];
+}
+
+/**
+ * Quita el SQL de un proveedor, tal cual lo da su herramienta, de lo que se
+ * revisa (02, «Esquemas de proveedor»): va entre las líneas «-- proveedor:
+ * esquema, desde aquí» y «-- proveedor: esquema, hasta aquí», el esquema está
+ * en ESQUEMAS_DE_PROVEEDOR y la migración es la suya
+ * (MIGRACIONES_DE_PROVEEDOR). Sus cuerpos borran sus propios trabajos y
+ * particiones. Dentro del bloque se sigue revisando, a cualquier profundidad,
+ * toda sentencia que nombre otro esquema que el suyo (salvo pg_catalog) o que
+ * toque permisos, roles, el camino de búsqueda o los disparadores; lo de fuera
+ * de las marcas, como siempre.
+ */
+export function sinProveedor(sql: string, nombre: string): string {
   let resto = sql;
   for (const esquema of ESQUEMAS_DE_PROVEEDOR) {
-    const desde = `-- proveedor: ${esquema}, desde aquí\n`;
-    const hasta = `-- proveedor: ${esquema}, hasta aquí\n`;
+    if (!(MIGRACIONES_DE_PROVEEDOR[esquema] ?? []).includes(nombre)) continue;
+    const desde = new RegExp(`^-- proveedor: ${esquema}, desde aquí\n`, "m");
+    const hasta = new RegExp(`^-- proveedor: ${esquema}, hasta aquí\n`, "m");
     for (;;) {
-      const i = resto.indexOf(desde);
-      const j = resto.indexOf(hasta, i);
-      if (i === -1 || j === -1) break;
-      resto = resto.slice(0, i) + resto.slice(j + hasta.length);
+      const i = resto.search(desde);
+      if (i === -1) break;
+      const inicio = i + `-- proveedor: ${esquema}, desde aquí\n`.length;
+      const j = resto.slice(inicio).search(hasta);
+      if (j === -1) break;
+      const bloque = resto.slice(inicio, inicio + j);
+      const fin = inicio + j + `-- proveedor: ${esquema}, hasta aquí\n`.length;
+      const revisado = ajenas(bloque, esquema)
+        .map((s) => `${s};\n`)
+        .join("");
+      resto = resto.slice(0, i) + revisado + resto.slice(fin);
     }
   }
   return resto;
@@ -136,7 +190,7 @@ export function revisarCandado(r: Revision): string[] {
   }
 
   for (const m of r.migraciones) {
-    const propio = sinProveedor(m.sql);
+    const propio = sinProveedor(m.sql, m.nombre);
     const codigos = todoElCodigo(propio);
     const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {

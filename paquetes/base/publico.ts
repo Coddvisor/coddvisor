@@ -10,4 +10,4 @@ export {
 export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
 export type { Consultar } from "./verificador.ts";
-export { revisarCatalogo } from "./verificador.ts";
+export { OBJETOS_DE_PROVEEDOR, revisarCatalogo } from "./verificador.ts";

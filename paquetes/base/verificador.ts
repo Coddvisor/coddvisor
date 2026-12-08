@@ -25,6 +25,42 @@ export const ESQUEMAS_DE_PROVEEDOR: readonly string[] = [
 ];
 const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");
 
+/**
+ * Lo que crea, tal cual, la herramienta de cada esquema de proveedor: sus
+ * tablas (sin contar sus particiones) y sus funciones. Cualquier otra tabla o
+ * función en ese esquema es una falta: no pasa por nuestras reglas y nadie la
+ * revisa. aplicaciones/servidor/pruebas/trabajos-sql.test.ts compara esta
+ * lista con lo que crea la versión instalada de pg-boss.
+ */
+export const OBJETOS_DE_PROVEEDOR: Readonly<
+  Record<string, { readonly tablas: readonly string[]; readonly funciones: readonly string[] }>
+> = {
+  trabajos: {
+    tablas: [
+      "bam",
+      "instance",
+      "job",
+      "job_dependency",
+      "queue",
+      "queue_stats",
+      "schedule",
+      "subscription",
+      "version",
+      "warning",
+    ],
+    funciones: [
+      "create_queue",
+      "delete_queue",
+      "job_now",
+      "job_table_format",
+      "job_table_run",
+      "job_table_run_async",
+    ],
+  },
+};
+const comoLista = (xs: readonly string[]) =>
+  xs.length ? xs.map((x) => `'${x}'`).join(", ") : "null";
+
 // Los esquemas del propio PostgreSQL y los de proveedor. Los de Supabase
 // (auth, storage y los demás) se suman aquí cuando las pruebas corran contra
 // su imagen.
@@ -347,23 +383,54 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "un rol de la aplicación no es dueño de nada",
   );
 
-  // Un esquema de proveedor no se le da a la aplicación ni a PUBLIC: ni el
-  // esquema, ni sus tablas, ni sus funciones.
-  const deLaApp = `(0, (select oid from pg_roles where rolname = 'coddvisor_app'), (select oid from pg_roles where rolname = 'coddvisor_libros'))`;
+  // Un esquema de proveedor lo usa solo coddvisor_trabajos: ni PUBLIC, ni los
+  // roles de la aplicación, ni ningún otro rol que no sea el dueño. Ni el
+  // esquema, ni sus tablas, ni sus funciones, ni sus tipos.
+  const otroRol = (acl: string, dueño: string) =>
+    `exists (select 1 from aclexplode(${acl}) x where x.grantee <> ${dueño}
+               and x.grantee is distinct from (select oid from pg_roles where rolname = 'coddvisor_trabajos'))`;
   await regla(
     `select 'esquema ' || n.nspname as donde from pg_namespace n
-       where n.nspname in (${DE_PROVEEDOR})
-         and exists (select 1 from aclexplode(n.nspacl) x where x.grantee in ${deLaApp})
+       where n.nspname in (${DE_PROVEEDOR}) and ${otroRol("n.nspacl", "n.nspowner")}
      union all
      select ${NOMBRE} from pg_class c join pg_namespace n on n.oid = c.relnamespace
-       where n.nspname in (${DE_PROVEEDOR})
-         and exists (select 1 from aclexplode(c.relacl) x where x.grantee in ${deLaApp})
+       where n.nspname in (${DE_PROVEEDOR}) and ${otroRol("c.relacl", "c.relowner")}
      union all
      select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname in (${DE_PROVEEDOR})
-         and (p.proacl is null or exists (select 1 from aclexplode(p.proacl) x where x.grantee in ${deLaApp}))
+       where n.nspname in (${DE_PROVEEDOR}) and (p.proacl is null or ${otroRol("p.proacl", "p.proowner")})
+     union all
+     select n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
+       where n.nspname in (${DE_PROVEEDOR}) and t.typacl is not null and ${otroRol("t.typacl", "t.typowner")}
      order by 1`,
-    "es de un esquema de proveedor y se le da a PUBLIC o a un rol de la aplicación",
+    "es de un esquema de proveedor y se le da a un rol que no es coddvisor_trabajos",
+  );
+  // En un esquema de proveedor, solo lo que crea su herramienta.
+  for (const [esquema, objetos] of Object.entries(OBJETOS_DE_PROVEEDOR)) {
+    await regla(
+      `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = '${esquema}' and c.relkind in ('r', 'p', 'v', 'm', 'f') and not c.relispartition
+           and c.relname not in (${comoLista(objetos.tablas)})
+       union all
+       select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = '${esquema}' and p.proname not in (${comoLista(objetos.funciones)})
+       order by 1`,
+      "es de un esquema de proveedor y no la crea su herramienta",
+    );
+  }
+  // Aun así, una función security definer fija su search_path (BD-05, BD-14)
+  // y ninguna columna dice guardar datos de una persona.
+  await regla(
+    `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in (${DE_PROVEEDOR}) and p.prosecdef
+       and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))`,
+    "es de un esquema de proveedor, es security definer y su search_path no está vacío",
+  );
+  await regla(
+    `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a
+     join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+     where a.attnum > 0 and not a.attisdropped and n.nspname in (${DE_PROVEEDOR})
+       and col_description(c.oid, a.attnum) ~ '^\\[(personal|sensible)\\]'`,
+    "es de un esquema de proveedor y dice guardar datos de una persona; ahí un trabajo lleva solo ids",
   );
 
   return faltas;

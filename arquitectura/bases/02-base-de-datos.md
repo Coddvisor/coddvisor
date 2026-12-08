@@ -709,15 +709,29 @@ terminados. A cambio:
 
 - Su SQL entra tal cual en una migración nuestra con fecha, con la versión de
   la herramienta fija en el catálogo de `pnpm-workspace.yaml`, entre las
-  marcas «-- proveedor: esquema, desde aquí» y «-- proveedor: esquema, hasta
+  líneas «-- proveedor: esquema, desde aquí» y «-- proveedor: esquema, hasta
   aquí». Una prueba lo compara con lo que da la versión instalada. La
   herramienta corre sin migrar nada por su cuenta (`migrate: false`) y sin DDL
   en marcha: subir de versión es una migración nueva.
+- El candado de las migraciones (`paquetes/base/candado.ts`) deja de revisar
+  lo que va entre las marcas solo en la migración de ese proveedor
+  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql`). En
+  cualquier otra migración, las marcas no valen y todo se revisa. Y dentro
+  del bloque, a cualquier profundidad de cuerpos, se sigue revisando toda
+  sentencia que nombre un esquema que no sea el del proveedor ni
+  `pg_catalog`, o que toque permisos, roles, el camino de búsqueda o
+  `session_replication_role`.
 - Nada de un negocio ni de una persona vive ahí: un trabajo lleva solo ids.
-- Solo lo usa su rol (`coddvisor_trabajos`). El verificador lo salta por
-  nombre (`ESQUEMAS_DE_PROVEEDOR` en `paquetes/base/verificador.ts`) y exige
-  que no se dé a PUBLIC ni a los roles de la aplicación; un esquema que no
-  está en la lista cumple todas las reglas.
+- El verificador (`paquetes/base/verificador.ts`) no le pide nuestras reglas
+  (`ESQUEMAS_DE_PROVEEDOR`) y a cambio revisa cuatro cosas: que el esquema,
+  sus tablas, sus funciones y sus tipos no se den a ningún rol que no sea
+  `coddvisor_trabajos` o su dueño (tampoco a PUBLIC); que no haya en él una
+  tabla ni una función que no esté en `OBJETOS_DE_PROVEEDOR`, la lista de lo
+  que crea la herramienta (sin contar sus particiones), que una prueba compara
+  con lo que crea la versión instalada; que toda función `security definer`
+  del esquema deje vacío su `search_path`; y que ninguna columna del esquema
+  diga guardar datos de una persona (`[personal]` o `[sensible]` en su
+  comentario). Un esquema que no está en la lista cumple todas las reglas.
 
 Agregar un esquema a la lista es cambiar la lista y esta página en la misma
 solicitud, con su porqué, y lo aprueba un administrador.

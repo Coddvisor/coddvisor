@@ -43,7 +43,11 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
         "otro.cola: no está registrada: toda tabla pasa por nucleo.preparar_tabla",
       );
       assert.include(faltas, "esquema otro: no tiene comentario");
-      assert.isFalse(faltas.some((f) => f.startsWith("trabajos.")));
+      // En trabajos no se le piden nuestras reglas: solo que la cree pg-boss.
+      assert.deepStrictEqual(
+        faltas.filter((f) => f.startsWith("trabajos.")),
+        ["trabajos.cola_de_prueba: es de un esquema de proveedor y no la crea su herramienta"],
+      );
     });
   });
 
@@ -55,7 +59,8 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
         grant execute on function trabajos.job_now() to public;
       `);
       const faltas = await revisarCatalogo(consultar);
-      const texto = "es de un esquema de proveedor y se le da a PUBLIC o a un rol de la aplicación";
+      const texto =
+        "es de un esquema de proveedor y se le da a un rol que no es coddvisor_trabajos";
       assert.include(faltas, `esquema trabajos: ${texto}`);
       assert.include(faltas, `trabajos.job: ${texto}`);
       assert.include(faltas, `trabajos.job_now: ${texto}`);
@@ -93,17 +98,23 @@ describe("RNF-PRO-05: el SQL de un proveedor en una migración", () => {
 
   it("RNF-PRO-05: lo que va entre las marcas de un esquema de proveedor no se revisa como nuestro", () => {
     const sql = entre("trabajos", "delete from trabajos.queue where name = 'x';");
-    assert.notInclude(sinProveedor(sql), "delete");
-    assert.deepStrictEqual(revisar({ nombre: "20261211100000_p.sql", sql }), []);
+    assert.notInclude(sinProveedor(sql, "20261211100000_trabajos.sql"), "delete");
+    assert.deepStrictEqual(revisar({ nombre: "20261211100000_trabajos.sql", sql }), []);
   });
 
   it("RNF-PRO-05: con un esquema que no es de proveedor, las marcas no valen y el DELETE frena", () => {
     const sql = entre("otro", "delete from otro.cola where id = 1;");
-    assert.match(revisar({ nombre: "20261211100000_p.sql", sql }).join("\n"), /contiene DELETE/);
+    assert.match(
+      revisar({ nombre: "20261211100000_trabajos.sql", sql }).join("\n"),
+      /contiene DELETE/,
+    );
   });
 
   it("RNF-PRO-05: fuera de las marcas, lo nuestro se revisa como siempre", () => {
     const sql = `${entre("trabajos", "select 1;")}delete from x.t;\n`;
-    assert.match(revisar({ nombre: "20261211100000_p.sql", sql }).join("\n"), /contiene DELETE/);
+    assert.match(
+      revisar({ nombre: "20261211100000_trabajos.sql", sql }).join("\n"),
+      /contiene DELETE/,
+    );
   });
 });
