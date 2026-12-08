@@ -9,6 +9,7 @@ import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { expect } from "vitest";
+import type { DependenciasDelServidor } from "../src/app.ts";
 import {
   Navegador,
   negocioEnPeru,
@@ -28,8 +29,9 @@ export interface Escenario {
 /** La app sobre PGlite, con la consulta falsa del RUC, como escenario. */
 export async function escenarioEnPGlite(
   google: GoogleFalso,
+  extra: Pick<DependenciasDelServidor, "frenoDeReportes"> = {},
 ): Promise<Escenario & { s: Servidor & { pg: PGlite } }> {
-  const s = await servidorEnPGlite({ consultas: { PE: consultaFalsaDelRuc() } });
+  const s = await servidorEnPGlite({ consultas: { PE: consultaFalsaDelRuc() }, ...extra });
   const dueno = async <T>(sql: string, params: unknown[] = []): Promise<T[]> => {
     await s.pg.exec("reset role");
     try {

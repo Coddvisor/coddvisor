@@ -2,7 +2,8 @@
 // sus avisos; cualquiera ve la lista pública sin entrar; el equipo de
 // Coddvisor lee y resuelve la cola. Cada ruta, en una transacción que abre el
 // portero; lo ajeno responde 404. Las postulaciones (R3) están en
-// rutas-de-postulaciones.ts y se montan aquí.
+// rutas-de-postulaciones.ts y se montan aquí. Desde R5, cualquiera reporta un
+// aviso desde su ficha (RF-TAL-17), con un freno por IP en la memoria.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   Aviso,
@@ -19,8 +20,10 @@ import {
 } from "../contratos/aviso.ts";
 import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
+import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema } from "./comun.ts";
-import { NO_ENCONTRADO, respuesta } from "./problema.ts";
+import { crearFrenoPorIp, type FrenoPorIp } from "./freno.ts";
+import { falloDeLaBase, NO_ENCONTRADO, respuesta } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 
@@ -32,7 +35,12 @@ export interface DependenciasDeEmpleo {
   readonly consultas: ConsultasPorPais;
   /** Cuántos segundos puede guardar el borde lo público. */
   readonly segundosEnElBorde?: number;
+  /** El freno por IP de los reportes. Si falta, uno de REPORTES_POR_IP_POR_HORA por hora. */
+  readonly frenoDeReportes?: FrenoPorIp;
 }
+
+/** El tope técnico del freno por IP si el servidor no da otro. */
+export const REPORTES_POR_IP_POR_HORA = 30;
 
 const LIMITE_PUBLICO = 20;
 const LIMITE_MAXIMO = 50;
@@ -64,6 +72,19 @@ const rutaFicha = createRoute({
   path: "/api/talento/publico/avisos/{id}",
   request: { params: ConId },
   responses: { 200: json(FichaPublica, "La ficha pública"), 404: problema("No está visible") },
+});
+const rutaReportar = createRoute({
+  method: "post",
+  path: "/api/talento/publico/avisos/{id}/reportes",
+  request: { params: ConId, ...cuerpo(ReportarAviso) },
+  responses: {
+    202: json(ReporteRecibido, "Recibido. No dice si se sumó a un caso"),
+    400: problema("Datos inválidos o un motivo que no es de la lista"),
+    404: problema("El aviso no está a la vista"),
+    409: problema("El op_id se usó con otros datos"),
+    429: problema("Demasiados reportes de esta cuenta o de esta conexión"),
+    503: problema("La política de los reportes no tiene un valor vigente"),
+  },
 });
 const rutaMisAvisos = createRoute({
   method: "get",
@@ -249,6 +270,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   const publico = { "cache-control": `public, max-age=${borde}, s-maxage=${borde}` } as const;
 
   const { conNegocio, conEquipo } = crearContextos(d);
+  const freno = d.frenoDeReportes ?? crearFrenoPorIp(REPORTES_POR_IP_POR_HORA);
+  /** Lo que responde reportar no va a la caché, aunque viva bajo /publico. */
+  const sinCache = (r: Response): Response => {
+    r.headers.set("cache-control", "private, no-store");
+    return r;
+  };
 
   app.openapi(rutaCatalogos, async (c) => {
     const catalogos = await d.base.enTransaccion(async (tx) => {
@@ -260,6 +287,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         unidades: await leer("empleo.unidad_de_pago"),
         oficios: await leer("empleo.oficio"),
         motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
+        motivosDeReporte: await leer("empleo.motivo_de_reporte"),
         motivosDeRespuesta: await tx.consultar<{
           codigo: string;
           clave: string;
@@ -396,6 +424,37 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       200,
       publico,
     );
+  });
+
+  app.openapi(rutaReportar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, motivo } = c.req.valid("json");
+    // La IP solo se usa aquí, en memoria: nunca se guarda ni se anota.
+    if (!freno.permitir(c.req.header("cf-connecting-ip") ?? null))
+      return sinCache(
+        respuesta({ status: 429, clave: "talento.errores.demasiados_reportes" }),
+      ) as never;
+    // Con sesión, reporta con su cuenta (su tope y su candado); sin sesión, sin cuenta.
+    const s = await d.sesion(c.req.raw.headers);
+    try {
+      await d.base.enTransaccion(async (tx) => {
+        if (s) await d.portero.abrirPersona(tx, s.cuenta);
+        const [f] = await tx.consultar<{ r: string }>(
+          "select empleo.reportar_aviso($1, $2, $3) as r",
+          [opId, id, motivo],
+        );
+        if (f?.r !== "recibido") throw new Error("empleo.reportar_aviso no devolvió recibido");
+      });
+    } catch (e) {
+      const fallo = falloDeLaBase(e);
+      if (!fallo) throw e;
+      if (fallo.status === 503)
+        return sinCache(
+          respuesta({ status: 503, clave: "talento.errores.reportar_no_disponible" }),
+        ) as never;
+      return sinCache(respuesta(fallo)) as never;
+    }
+    return c.json({ recibido: true as const }, 202, { "cache-control": "private, no-store" });
   });
 
   app.openapi(rutaMisAvisos, async (c) => {
@@ -551,6 +610,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         puesto: string;
         distrito: string;
         entro_en: Date | string;
+        reportes: number;
+        motivo_mas_grave: string | null;
       }>("select * from empleo.cola_del_equipo($1)", [50]),
     );
     if ("fallo" in r) return respuesta(r.fallo) as never;
@@ -562,6 +623,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           puesto: f.puesto,
           distrito: f.distrito,
           entroEn: new Date(f.entro_en).toISOString(),
+          reportes: f.reportes,
+          motivoMasGrave: f.motivo_mas_grave,
         })),
       },
       200,
@@ -579,7 +642,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
-    const { cancelaciones = null } = r.ok;
+    const { cancelaciones = null, reportes = null } = r.ok;
+    const iso = (v: string | null) => (v === null ? null : new Date(v).toISOString());
     return c.json(
       {
         ...r.ok,
@@ -587,6 +651,11 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         cancelaciones: cancelaciones && {
           veces: cancelaciones.veces,
           fechas: cancelaciones.fechas.map((f) => new Date(f).toISOString()),
+        },
+        reportes: reportes && {
+          ...reportes,
+          primeroEn: iso(reportes.primeroEn),
+          ultimoEn: iso(reportes.ultimoEn),
         },
       },
       200,

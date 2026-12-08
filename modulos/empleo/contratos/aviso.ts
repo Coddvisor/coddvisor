@@ -172,6 +172,8 @@ export const Catalogos = z
     /** Desde R3: los motivos para responder y el consentimiento que se pide hoy al postular. */
     motivosDeRespuesta: z.array(MotivoDeRespuesta),
     consentimiento: z.object({ numero: z.number().int(), clave: z.string() }).nullable(),
+    /** Desde R5: los motivos para reportar un aviso (RF-TAL-17), en su orden. */
+    motivosDeReporte: z.array(DeCatalogo),
   })
   .openapi("Catalogos");
 export type Catalogos = z.infer<typeof Catalogos>;

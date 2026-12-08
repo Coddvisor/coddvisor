@@ -3,7 +3,7 @@
 import type { ProblemaDeEmpleo } from "../contratos/problema.ts";
 
 export interface Fallo {
-  readonly status: 400 | 403 | 404 | 409 | 422 | 503;
+  readonly status: 400 | 403 | 404 | 409 | 422 | 429 | 503;
   readonly clave: string;
   readonly detalle?: string[];
 }
@@ -118,6 +118,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV081":
       // La persona bloqueó al negocio: la conversación quedó cerrada para los dos.
       return { status: 409, clave: "talento.errores.conversacion_cerrada_por_bloqueo" };
+    case "CV082":
+      // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
+      return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.

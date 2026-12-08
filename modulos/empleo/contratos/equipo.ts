@@ -1,19 +1,22 @@
 // Lo que lee y decide el equipo de Coddvisor (RF-TAL-06): la cola, un caso y
 // su resolución, y su app de códigos.
 import { z } from "@hono/zod-openapi";
+import { ReportesDelCaso } from "./reporte.ts";
 
 /**
- * Por qué entró un caso a la cola: el primer aviso del negocio, o el negocio
- * que canceló demasiadas entrevistas aceptadas (decisión del 7-dic-2026).
+ * Por qué entró un caso a la cola: el primer aviso del negocio, el negocio
+ * que canceló demasiadas entrevistas aceptadas (decisión del 7-dic-2026) o
+ * un aviso reportado (RF-TAL-17, desde R5).
  * Las respuestas lo dan como texto, para no romper a quien ya las lee.
  */
-export const MotivoDeEntrada = z.enum(["primer_aviso", "cancelaciones"]);
+export const MotivoDeEntrada = z.enum(["primer_aviso", "cancelaciones", "reporte"]);
 export type MotivoDeEntrada = z.infer<typeof MotivoDeEntrada>;
 
 /** La clave del texto de cada motivo de entrada. */
 export const CLAVE_DEL_MOTIVO_DE_ENTRADA: Readonly<Record<MotivoDeEntrada, string>> = {
   primer_aviso: "talento.equipo.motivo_de_entrada.primer_aviso",
   cancelaciones: "talento.equipo.motivo_de_entrada.cancelaciones",
+  reporte: "talento.equipo.motivo_de_entrada.reporte",
 };
 
 export const CasoDeLaCola = z.object({
@@ -22,6 +25,9 @@ export const CasoDeLaCola = z.object({
   puesto: z.string(),
   distrito: z.string(),
   entroEn: z.string(),
+  /** Desde R5: cuántos reportes tiene un caso de reporte (0 en otro) y su motivo más grave. */
+  reportes: z.number().int().min(0).optional(),
+  motivoMasGrave: z.string().nullable().optional(),
 });
 export const Cola = z.object({ casos: z.array(CasoDeLaCola) }).openapi("ColaDelEquipo");
 export type Cola = z.infer<typeof Cola>;
@@ -47,6 +53,8 @@ export const Caso = z
     cancelaciones: z
       .object({ veces: z.number().int().min(0), fechas: z.array(z.string()) })
       .nullable(),
+    /** Desde R5, un caso de reporte: cuántos por motivo y cuándo, nunca quién. null en otro caso. */
+    reportes: ReportesDelCaso.nullable().optional(),
     opciones: z.array(
       z.object({
         orden: z.number().int(),
@@ -61,6 +69,10 @@ export const Caso = z
   .openapi("CasoDelEquipo");
 export type Caso = z.infer<typeof Caso>;
 
+/**
+ * En un caso de reporte (RF-TAL-17), aprobar es desestimarlo (el aviso sigue
+ * a la vista) y rechazar es retirar el aviso, con un motivo del equipo.
+ */
 export const Resolver = z
   .discriminatedUnion("decision", [
     z.object({ decision: z.literal("aprobar") }),
