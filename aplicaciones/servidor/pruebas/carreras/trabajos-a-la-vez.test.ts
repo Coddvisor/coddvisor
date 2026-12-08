@@ -251,7 +251,7 @@ describe("RF-TAL-20: dos trabajadores a la vez", () => {
   });
 });
 
-describe("HAB-05: pg-boss de punta a punta, sin tocar el esquema", () => {
+describe("RNF-PRO-05: pg-boss de punta a punta, sin tocar el esquema", () => {
   let trabajos: Trabajos;
   const consulta = consultaFalsaDelRuc();
   let fallas = 0;
@@ -295,7 +295,7 @@ describe("HAB-05: pg-boss de punta a punta, sin tocar el esquema", () => {
     throw new Error(`${nombre} no terminó`);
   };
 
-  it("HAB-05: arranca sin DDL y deja programados los dos trabajos con su hora", async () => {
+  it("RNF-PRO-05: arranca sin DDL y deja programados los dos trabajos con su hora", async () => {
     const programados = (await trabajos.boss.getSchedules()).map((s) => s.name).sort();
     expect(programados).toEqual(["anonimizar_vencidos", "planear_revision_de_ruc"]);
     expect(errores).toEqual([]);
