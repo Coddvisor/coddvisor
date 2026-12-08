@@ -39,6 +39,18 @@ describe('el flujo que publica Talento', () => {
     }
   });
 
+  test('empaqueta cada archivo propio que pide la página', () => {
+    // empaquetar.py copia una lista fija (PROPIOS). Un archivo que index.html
+    // pide y no está en la lista falta en lo publicado: la página sale sin esos
+    // estilos o sin esas pantallas, y aquí se veía bien.
+    const empaquetar = leer('../../../../prototipos/talento/empaquetar.py');
+    const propios = JSON.parse(empaquetar.match(/^PROPIOS = (\[.*\])$/m)[1]);
+    const pagina = leer('../../../../prototipos/talento/index.html');
+    const pedidos = [...pagina.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]).filter((r) => !/^(https?:|#|data:|\.\.\/)/.test(r));
+    assert.ok(pedidos.length > 0);
+    for (const archivo of pedidos) assert.ok(propios.includes(archivo), `index.html pide ${archivo} y empaquetar.py no lo copia: agréguelo a PROPIOS`);
+  });
+
   test('publica solo desde main, en el entorno protegido y después de revisar la vigencia', () => {
     assert.match(desplegar, /if: github\.ref == 'refs\/heads\/main'/);
     assert.match(desplegar, /environment: base-real/);

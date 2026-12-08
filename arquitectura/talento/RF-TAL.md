@@ -13,10 +13,36 @@ Cumplir estos requerimientos no abre Talento al público: eso pide además la
 lista para abrir de esa propuesta (`../bases/07-primer-alcance.md`, «Construir
 no es abrir»).
 
-Tres reglas del dominio valen para todos y no se pueden configurar: el primer
-día no se cuenta fuera de Talento, la valoración y los motivos los ven solo la
-persona y ese negocio, y ninguna regla automática ordena, filtra ni esconde a
-quien postula.
+La constitución de Talento. Talento cumple los diez principios de
+Coddvisor (`../bases/01-principios.md`) y, además, estos nueve. Valen para
+todos y no se pueden configurar. Cada uno dice cómo se comprueba; si todavía
+no se comprueba solo, también lo dice. Un principio se cambia a la vista, en
+su propia solicitud, como dice el `CLAUDE.md` de la raíz. (Decidida por la
+fundadora el 8-dic-2026. Reemplaza las tres reglas del dominio que había
+aquí, que son los principios 2, 8 y 9.)
+
+1. La especificación manda. Nada se construye sin su requerimiento en
+   este archivo. Si falta una decisión, se detiene el trabajo y se pregunta.
+   Se comprueba: el informe por ola de `pnpm verificar` frena toda prueba de
+   `aplicaciones/talento/` o `modulos/empleo/` que no nombra un RF-TAL.
+2. Nada automático decide sobre personas. Ninguna regla ni inteligencia
+   artificial ordena, filtra ni esconde a quien postula. Se comprueba:
+   RF-TAL-21, con su prueba todavía por escribir.
+3. Los datos son de la persona. El negocio ve solo lo que ella envió, y
+   olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
+4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
+   cualquiera lo reporta y el equipo lo retira (RF-TAL-17). Que no llegue a
+   publicarse llega en R9.
+5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
+6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
+   comprueba: RF-TAL-22, con su prueba todavía por escribir.
+7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
+   número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16.
+   El borrador que se guarda sin red todavía no se comprueba.
+8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
+   llega con el primer día, en R12.
+9. La valoración y los motivos los ven solo la persona y ese negocio. Se
+   comprueba: RF-TAL-12, para los motivos. La valoración llega en R13.
 
 Cómo se lee, cómo se cambia y qué es cada parte:
 `../requerimientos/LEEME.md`.
@@ -582,3 +608,45 @@ en un caso resuelto (180).
 - Dada una invitación que venció sin aceptarse, cuando corre el trabajo,
   entonces queda vencida y sin correo, su alta permitida queda inactiva y sin
   el correo, y una invitación vigente no cambia.
+
+## RF-TAL-21 Nada automático ordena, filtra ni esconde a quien postula
+
+Ola: 5
+
+**La regla.** El negocio ve a quienes postularon a su aviso de la postulación
+más reciente a la más antigua. Ninguna regla ni inteligencia artificial les
+pone un puntaje, los reordena, los filtra ni los esconde. Solo sale de la
+lista quien retiró su postulación o pidió que lo olviden: lo decide la
+persona, no el sistema (principio 2).
+
+**De fábrica.** Nada: es igual en todo negocio y no se puede configurar.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso con tres postulaciones, cuando el negocio pide la lista,
+  entonces ve las tres, de la más reciente a la más antigua.
+- Dado una postulación que no responde lo que el aviso pregunta como el
+  negocio querría, cuando el negocio pide la lista, entonces la ve igual que
+  las demás.
+- Dado una postulación que la persona retiró, cuando el negocio pide la
+  lista, entonces ya no está.
+
+## RF-TAL-22 A quien busca trabajo no se le cobra
+
+Ola: 5
+
+**La regla.** Ver los avisos, postular, conversar con el negocio, ir a la
+entrevista y pedir que la olviden no le cuestan nada a la persona. Talento
+nunca le pide un medio de pago ni le ofrece pagar por más postulaciones, por
+salir primero o por ver más. Lo que se cobra es al negocio, por sus
+publicaciones (RF-TAL-05 y principio 6).
+
+**De fábrica.** Nada: es igual para toda persona y no se puede configurar.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin negocio, cuando postula, conversa y acepta una
+  entrevista, entonces ningún paso le pide un pago ni un plan.
+- Dado una persona con el cupo lleno (RF-TAL-15), cuando quiere postular otra
+  vez, entonces se le dice cuándo se libera, y nunca se le ofrece pagar para
+  postular antes.

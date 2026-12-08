@@ -11,6 +11,7 @@ import {
   leerRequerimientos,
   leerResultados,
   type NombreDePrueba,
+  PIDEN_SU_REQUERIMIENTO,
 } from "./requerimientos.ts";
 
 // Los códigos de estas pruebas se arman en tiempo de ejecución y viven fuera de
@@ -1091,6 +1092,51 @@ describe("RNF-PRO-08: informar", () => {
 
   it("un requerimiento de una ola que olas.json no tiene es una falta", () => {
     expect(correr([ven, seg], [], olasDe([0, "abierta"])).faltas.join("\n")).toMatch(/ola 1/);
+  });
+
+  describe("en las carpetas de Talento, toda prueba nombra un requerimiento de Talento", () => {
+    const TAL01 = codigo("RF", "TAL", "01");
+    const tal = modulo("RF-TAL.md", bloque(TAL01, "0"));
+    const DEL_MODULO = "modulos/empleo/pruebas/avisos.test.ts";
+    const DE_LA_WEB = "aplicaciones/talento/pruebas-e2e/postular.spec.ts";
+    const NO_NOMBRA = /no nombra ningún requerimiento de RF-TAL/;
+
+    it("una prueba sin código, en el módulo o en la web, frena aunque la ola esté abierta", () => {
+      for (const ruta of [DEL_MODULO, DE_LA_WEB]) {
+        const resultado = correr([tal, ven], [paso("publica un aviso", ruta)]);
+        expect(resultado.faltas.join("\n"), ruta).toMatch(NO_NOMBRA);
+        expect(resultado.faltas.join("\n"), ruta).toContain(ruta);
+      }
+    });
+
+    it("frena también si la prueba no pasó o se saltó: lo que falta es su requerimiento", () => {
+      const saltada: NombreDePrueba = { ruta: DEL_MODULO, nombre: "publica", cuenta: false };
+      expect(correr([tal], [saltada]).faltas.join("\n")).toMatch(NO_NOMBRA);
+    });
+
+    it("nombrar solo un requerimiento de otro módulo no alcanza", () => {
+      const resultado = correr([tal, ven], [paso(`${VEN01}: publica un aviso`, DE_LA_WEB)]);
+      expect(resultado.faltas.join("\n")).toMatch(NO_NOMBRA);
+    });
+
+    it("con uno de Talento en el nombre, o en el de su grupo, no frena", () => {
+      for (const nombre of [`${TAL01}: publica`, `${TAL01}: avisos > publica con ${VEN01}`]) {
+        expect(correr([tal, ven], [paso(nombre, DEL_MODULO)]).faltas, nombre).toEqual([]);
+      }
+    });
+
+    it("fuera de las carpetas de Talento, una prueba sin código no frena", () => {
+      for (const ruta of ["modulos/a.test.ts", "aplicaciones/servidor/pruebas/x.test.ts"]) {
+        expect(correr([tal], [paso("algo", ruta)]).faltas, ruta).toEqual([]);
+      }
+    });
+
+    it("las carpetas que lo piden son las del módulo y la web de Talento", () => {
+      expect(PIDEN_SU_REQUERIMIENTO).toEqual([
+        { carpeta: "aplicaciones/talento/", modulo: "RF-TAL" },
+        { carpeta: "modulos/empleo/", modulo: "RF-TAL" },
+      ]);
+    });
   });
 });
 
