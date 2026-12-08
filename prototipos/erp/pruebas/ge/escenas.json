@@ -1,0 +1,398 @@
+[
+ {
+  "nombre": "ge01-cot-lista",
+  "ruta": "cotizaciones",
+  "tomas": 2,
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g,' ').trim()), filas: document.querySelectorAll('#cot-res tbody tr').length, chips: txt('#cot-chips'), menu: !!document.querySelector('nav a[href=\"#cotizaciones\"]') };"
+ },
+ {
+  "nombre": "ge02-cot-enviada",
+  "ruta": "cotizacion-COT-0007",
+  "tomas": 2,
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()), total: txt('.papel__tot .grande.num') };"
+ },
+ {
+  "nombre": "ge03-cot-borrador",
+  "ruta": "cotizacion-COT-0008",
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "ge04-cot-vencida",
+  "ruta": "cotizacion-COT-0004",
+  "revisar": "return { estado: txt('.enc .estado'), aviso: txt('.aviso.error') };"
+ },
+ {
+  "nombre": "ge05-cot-pasada",
+  "ruta": "cotizacion-COT-0003",
+  "revisar": "return { estado: txt('.enc .estado'), aviso: txt('.aviso.ok') };"
+ },
+ {
+  "nombre": "ge06-cot-desc",
+  "ruta": "cotizacion-COT-0006",
+  "revisar": "return { estado: txt('.enc .estado'), tot: txt('.papel__tot') };"
+ },
+ {
+  "nombre": "ge07-cot-nueva-vacia",
+  "ruta": "cotizacion-nueva",
+  "revisar": "return { titulo: txt('h1'), porque: txt('#q-resumen .estado') };"
+ },
+ {
+  "nombre": "ge08-oc-lista",
+  "ruta": "ordenes-compra",
+  "tomas": 2,
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g,' ').trim()), llegan: [...document.querySelectorAll('.fila-ajuste__texto')].map(x => x.textContent.replace(/\\s+/g,' ').trim()), filas: document.querySelectorAll('#oc-res tbody tr').length, estados: [...document.querySelectorAll('#oc-res tbody .estado')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "ge09-oc-enviada",
+  "ruta": "oc-OC-0005",
+  "tomas": 2,
+  "revisar": "return { estado: txt('.enc .estado'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()), tot: txt('.papel__tot') };"
+ },
+ {
+  "nombre": "ge10-oc-parcial",
+  "ruta": "oc-OC-0003",
+  "tomas": 3,
+  "revisar": "return { estado: txt('.enc .estado'), aviso: txt('.aviso.error'), pie: txt('.tabla-doc tfoot') };"
+ },
+ {
+  "nombre": "ge11-oc-atrasada",
+  "ruta": "oc-OC-0004",
+  "revisar": "return { estado: txt('.enc .estado'), aviso: txt('.aviso.error') };"
+ },
+ {
+  "nombre": "ge12-oc-nueva-vacia",
+  "ruta": "oc-nueva",
+  "revisar": "return { titulo: txt('h1'), porque: txt('#o-resumen .estado') };"
+ },
+ {
+  "nombre": "ge13-avisos",
+  "ruta": "inicio",
+  "revisar": "return C.avisosGestion();"
+ },
+ {
+  "nombre": "gf01-cot-armar",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "await como('lc'); C.ir('cotizacion-nueva'); await pausa(500); await clic('#q-elegir'); await escribir('#qc-q', 'Ram'); await clic('#qc-lista [data-cli]'); await escribir('#q-buscar', 'polo'); await clic('#q-sug .sugerencia'); const cs = [...document.querySelectorAll('#q-lineas [data-l=\"0\"] .celda-input')]; for (const [i, n] of [[0, 3], [1, 2], [4, 2]]) { cs[i].value = String(n); cs[i].dispatchEvent(new Event('input', { bubbles: true })); } await pausa(300);",
+  "revisar": "return { cliente: txt('#q-cliente .fila-ajuste__texto'), cel: document.querySelector('#q-cel').value, precio: document.querySelector('#q-precio-0').value, pie: txt('#q-pie-0'), resumen: txt('#q-resumen dl'), nota: txt('#q-desc-nota') };"
+ },
+ {
+  "nombre": "gf02-cot-tope",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('cotizacion-nueva'); await pausa(500); await clic('#q-elegir'); await escribir('#qc-q', 'Ram'); await clic('#qc-lista [data-cli]'); await escribir('#q-buscar', 'polo'); await clic('#q-sug .sugerencia'); const cs = [...document.querySelectorAll('#q-lineas [data-l=\"0\"] .celda-input')]; cs[0].value = '7'; cs[0].dispatchEvent(new Event('input', { bubbles: true })); const d = document.querySelector('#q-desc'); d.value = '15'; d.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); window.__nota = txt('#q-desc-nota'); await clic('#q-resumen [data-accion=\"q-guardar\"]'); await pausa(400);",
+  "revisar": "return { nota: window.__nota, dialogo: txt('#capas .dialogo'), guardadas: C.E.gestion.cotizaciones.length };"
+ },
+ {
+  "nombre": "gf03-cot-enviar",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('cotizacion-nueva'); await pausa(500); await clic('#q-elegir'); await escribir('#qc-q', 'Ram'); await clic('#qc-lista [data-cli]'); await escribir('#q-buscar', 'polo'); await clic('#q-sug .sugerencia'); const cs = [...document.querySelectorAll('#q-lineas [data-l=\"0\"] .celda-input')]; cs[0].value = '7'; cs[0].dispatchEvent(new Event('input', { bubbles: true })); const d = document.querySelector('#q-desc'); d.value = '10'; d.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); await clic('#q-resumen [data-accion=\"q-enviar\"]'); await pausa(600);",
+  "revisar": "const m = document.querySelector('#ce-texto').value; await clic('#ce-ok'); await pausa(500); return { ruta: C.actual(), mensaje: m, estado: txt('.enc .estado'), aviso: txt('.toast'), hist: txt('#t-hist + ol li'), total: txt('.papel__tot') };"
+ },
+ {
+  "nombre": "gf04-cot-pasar",
+  "ruta": "cotizacion-COT-0005",
+  "antes": "await clic('[data-accion=\"cot-pasar\"]'); await pausa(900);",
+  "revisar": "const b = C.E.borradores.venta; return { dlg: txt('#capas .dialogo'), ruta: C.actual(), cliente: C.cliente(b.cliente).nombre, comp: b.comp, lineas: b.lineas.map(l => [l.p, l.v, l.cant, l.precio]), cot: b.cotizacion, estado: C.estadoCotizacion(C.cotizacion('COT-0005')).t, toast: txt('.toast'), pos: (document.querySelector('#app').innerText || '').replace(/\\s+/g, ' ').match(/Cliente.*Cobrar S\\/ [0-9.,]+/)[0].slice(0, 420) };"
+ },
+ {
+  "nombre": "gf05-cot-pasar-deshacer",
+  "ruta": "cotizacion-COT-0005",
+  "antes": "await clic('[data-accion=\"cot-pasar\"]'); await pausa(500); const h = document.querySelector('#cp-hay'); if (h) { await clic(h); await pausa(300); } await pausa(700); await clic('.toast button'); await pausa(600);",
+  "revisar": "return { ruta: C.actual(), estado: txt('.enc .estado'), venta: C.E.borradores.venta, hist: C.cotizacion('COT-0005').historial.length };"
+ },
+ {
+  "nombre": "gf06-cot-falta",
+  "ruta": "cotizacion-COT-0007",
+  "antes": "await clic('[data-accion=\"cot-pasar\"]'); await pausa(500);",
+  "revisar": "const d = txt('#capas .dialogo'); await clic('#cp-hay'); await pausa(900); const b = C.E.borradores.venta; return { dlg: d, ruta: C.actual(), prendas: b.lineas.reduce((a, l) => a + l.cant, 0), lineas: b.lineas.map(l => [l.p, l.v, l.cant, l.precio, !!l.manual]), hist: C.cotizacion('COT-0007').historial.slice(-1)[0].texto };"
+ },
+ {
+  "nombre": "gf07-cot-desc-pasar",
+  "ruta": "cotizacion-COT-0006",
+  "antes": "await clic('[data-accion=\"cot-pasar\"]'); await pausa(900);",
+  "revisar": "const b = C.E.borradores.venta; const t = b.lineas.reduce((a, l) => a + l.cant * l.precio - (l.desc || 0), 0); return { ruta: C.actual(), comp: b.comp, lineas: b.lineas.map(l => [l.p, l.v, l.cant, l.precio, l.desc]), total: Math.round(t * 100) / 100, cobrar: (document.querySelector('#app').innerText || '').replace(/\\s+/g, ' ').match(/Cobrar S\\/ [0-9.,]+/)[0] };"
+ },
+ {
+  "nombre": "gf08-cot-acciones",
+  "ruta": "cotizacion-COT-0007",
+  "antes": "await clic('[data-accion=\"cot-aceptar\"]'); await pausa(400); window.__a = txt('.enc .estado'); await clic('[data-accion=\"cot-menu\"]'); window.__menu = [...document.querySelectorAll('#capas .menu button')].map(x => x.textContent.trim()); await clic(porTexto('#capas .menu button', 'no la aceptó')); await pausa(300);",
+  "revisar": "const d = txt('#capas .dialogo'); await clic(porTexto('#capas [data-m]', 'Compró en otro lado')); await clic('#ge-motivo-ok'); await pausa(500); const est = txt('.enc .estado'), av = txt('.aviso'); await clic('.toast button'); await pausa(400); return { aceptada: window.__a, menu: window.__menu, dialogo: d, estado: est, aviso: av, trasDeshacer: txt('.enc .estado') };"
+ },
+ {
+  "nombre": "gf09-cot-vencida-extender",
+  "ruta": "cotizacion-COT-0004",
+  "antes": "await clic('[data-accion=\"cot-extender\"]'); await pausa(500);",
+  "revisar": "const e1 = txt('.enc .estado'); await clic('.toast button'); await pausa(400); const e2 = txt('.enc .estado'); await clic('[data-accion=\"cot-duplicar\"]'); await pausa(600); return { extendida: e1, deshecha: e2, ruta: C.actual(), titulo: txt('h1'), lineas: document.querySelectorAll('#q-lineas article').length, toast: txt('.toast') };"
+ },
+ {
+  "nombre": "gf10-cot-editar-anular",
+  "ruta": "cotizacion-COT-0008",
+  "antes": "await clic('[data-accion=\"cot-editar\"]'); await pausa(500); window.__t = txt('h1'); const c = document.querySelector('#q-lineas [data-l=\"0\"] .celda-input'); c.value = '10'; c.dispatchEvent(new Event('input', { bubbles: true })); await pausa(200); await clic('#q-resumen [data-accion=\"q-guardar\"]'); await pausa(600);",
+  "revisar": "const r = { titulo: window.__t, ruta: C.actual(), total: txt('.papel__tot .grande.num'), n: C.E.gestion.cotizaciones.length, hist: txt('#t-hist + ol li') }; await clic('[data-accion=\"cot-menu\"]'); await clic(porTexto('#capas .menu button', 'Anular')); await pausa(300); await clic('#ge-motivo-ok'); await pausa(500); r.estado = txt('.enc .estado'); r.botones = [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()); return r;"
+ },
+ {
+  "nombre": "gf11-oc-armar-dr",
+  "ruta": "inicio",
+  "tomas": 2,
+  "antes": "await como('dr'); C.ir('oc-nueva'); await pausa(500); const s = document.querySelector('#o-prov'); s.value = 'norte'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); await clic('[data-accion=\"o-agregar\"]'); const cs = [...document.querySelectorAll('#o-lineas [data-l=\"0\"] .celda-input')]; for (const [i, n] of [[0, 2], [1, 3], [3, 4]]) { cs[i].value = String(n); cs[i].dispatchEvent(new Event('input', { bubbles: true })); } await pausa(300);",
+  "revisar": "const r = { costo: !!document.querySelector('[id^=o-costo]'), resumen: txt('#o-resumen dl'), nota: txt('#o-proveedor .campo__nota'), pie: txt('#o-pie-0') }; await clic('#o-resumen [data-accion=\"o-guardar\"]'); await pausa(600); r.ruta = C.actual(); r.estado = txt('.enc .estado'); r.bajada = txt('.enc__bajada'); r.papel = txt('.papel__tot'); return r;"
+ },
+ {
+  "nombre": "gf12-oc-armar-enviar",
+  "ruta": "oc-nueva",
+  "antes": "const s = document.querySelector('#o-prov'); s.value = 'andinos'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); await clic('[data-accion=\"o-agregar\"]'); const cs = [...document.querySelectorAll('#o-lineas [data-l=\"0\"] .celda-input')]; for (const [i, n] of [[0, 6], [1, 12], [2, 6]]) { cs[i].value = String(n); cs[i].dispatchEvent(new Event('input', { bubbles: true })); } const k = document.querySelector('#o-costo-0'); k.value = '11.80'; k.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); window.__r = txt('#o-resumen dl'); window.__p = txt('#o-pie-0'); await clic('#o-resumen [data-accion=\"o-enviar\"]'); await pausa(700);",
+  "revisar": "const m = document.querySelector('#oe-texto').value; await clic('#oe-medio [data-m=\"correo\"]'); const correo = !!document.querySelector('#oe-asunto') && document.querySelector('#oe-asunto').value; await clic('#oe-ok'); await pausa(200); const err = txt('#oe-correo-msg'); await clic('#oe-medio [data-m=\"whatsapp\"]'); await clic('#oe-ok'); await pausa(600); return { resumen: window.__r, pie: window.__p, mensaje: m, asunto: correo, errorCorreo: err, ruta: C.actual(), estado: txt('.enc .estado'), toast: txt('.toast'), hist: txt('#t-hist + ol li') };"
+ },
+ {
+  "nombre": "gf13-oc-recibir-parte",
+  "ruta": "oc-OC-0005",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=\"oc-confirmar\"]'); await pausa(400); window.__c = txt('.enc .estado'); await clic('[data-accion=\"oc-recibir\"]'); await pausa(900);",
+  "revisar": "const b = C.E.borradores.compra; const r = { confirmada: window.__c, ruta: C.actual(), prov: document.querySelector('#c-prov').value, sede: b.sede, oc: b.oc, pago: [b.pago, b.plazo], lineas: b.lineas.map(l => [l.p, C.prendasLinea(l), l.costo]), resumen: txt('#c-resumen dl'), toast: txt('.toast') }; const c0 = [...document.querySelectorAll('#c-lineas [data-l=\"0\"] .celda-input')].find(x => x.value === '6'); c0.value = '2'; c0.dispatchEvent(new Event('input', { bubbles: true })); await escribir('#c-serie', 'F001-000777'); await pausa(200); await clic('#c-resumen [data-accion=\"guardar-compra\"]'); await pausa(800); r.compra = C.actual(); const c = C.E.compras[0]; r.enlace = c.oc; r.histCompra = c.historial.map(h => h.texto); C.cerrarTodo(); C.ir('oc-OC-0005'); await pausa(600); r.estado = txt('.enc .estado'); r.pie = txt('.tabla-doc tfoot'); r.hist = txt('#t-hist + ol li'); r.boton = [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()); await clic('[data-accion=\"oc-recibir\"]'); await pausa(900); const b2 = C.E.borradores.compra; r.falta = b2.lineas.map(l => [l.p, C.prendasLinea(l)]); await escribir('#c-serie', 'F001-000778'); await clic('#c-resumen [data-accion=\"guardar-compra\"]'); await pausa(800); C.cerrarTodo(); C.ir('oc-OC-0005'); await pausa(600); r.estadoFinal = txt('.enc .estado'); r.pieFinal = txt('.tabla-doc tfoot'); r.lista = C.E.gestion.ordenes.map(o => o.id + ' ' + C.estadoOrden(o).t); return r;"
+ },
+ {
+  "nombre": "gf14-oc-anular-compra",
+  "ruta": "oc-OC-0005",
+  "antes": "await clic('[data-accion=\"oc-recibir\"]'); await pausa(900); await escribir('#c-serie', 'F001-000779'); await clic('#c-resumen [data-accion=\"guardar-compra\"]'); await pausa(800);",
+  "revisar": "const r = { e1: C.estadoOrden(C.ordenCompra('OC-0005')).t }; C.E.compras[0].anulada = true; r.e2 = C.estadoOrden(C.ordenCompra('OC-0005')).t; C.ir('oc-OC-0005'); await pausa(500); r.estado = txt('.enc .estado'); return r;"
+ },
+ {
+  "nombre": "gf15-oc-desde-reposicion",
+  "ruta": "reposicion",
+  "antes": "C.armarOrden({ prov: 'andinos', sede: 'oli', origen: 'reposicion', lineas: [{ p: 'polo-basico', cant: { 'M|negro': 6, 'L|negro': 4 }, costo: 12.5 }, { p: 'polera-capucha', cant: { 'M|gris': 3 } }] }); await pausa(700);",
+  "revisar": "const r = { ruta: C.actual(), borrador: C.E.borradores.oc, origen: txt('#o-proveedor .estado'), resumen: txt('#o-resumen dl'), toast: txt('.toast') }; C.E.borradores.oc = { prov: 'norte', lineas: [{ p: 'zapatilla-urbana', cant: { '38|blanco': 2 } }] }; C.resolver(); await pausa(400); r.crudo = txt('#o-resumen dl'); await clic('#o-resumen [data-accion=\"o-guardar\"]'); await pausa(600); r.guardada = [C.actual(), txt('.enc .estado'), txt('#t-hist + ol li')]; return r;"
+ },
+ {
+  "nombre": "gf16-oc-parcial-cerrar",
+  "ruta": "oc-OC-0003",
+  "antes": "await clic('[data-accion=\"oc-menu\"]'); window.__m = [...document.querySelectorAll('#capas .menu button')].map(x => x.textContent.trim()); await clic(porTexto('#capas .menu button', 'cerrarla')); await pausa(500);",
+  "revisar": "const r = { menu: window.__m, estado: txt('.enc .estado'), aviso: txt('.aviso'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()) }; await clic('.toast button'); await pausa(400); r.deshecho = txt('.enc .estado'); return r;"
+ },
+ {
+  "nombre": "gf17-oc-anular",
+  "ruta": "oc-OC-0004",
+  "antes": "await clic('[data-accion=\"oc-menu\"]'); await clic(porTexto('#capas .menu button', 'Anular')); await pausa(300);",
+  "revisar": "const d = txt('#capas .dialogo'); await clic('#ge-motivo-ok'); await pausa(500); return { dialogo: d, estado: txt('.enc .estado'), aviso: txt('.aviso'), avisos: C.avisosGestion().map(a => a.id) };"
+ },
+ {
+  "nombre": "gf18-cot-cobrar",
+  "ruta": "cotizacion-COT-0005",
+  "antes": "await clic('[data-accion=\"cot-pasar\"]'); await pausa(900); await clic('[data-accion=\"pdv-cobrar\"]'); await pausa(500); await clic('#confirmar-cobro'); await pausa(900);",
+  "revisar": "const v = C.E.ventas[C.E.ventas.length - 1]; const r = { venta: v.id, cot: v.cotizacion, total: C.totalVenta(v), hist: v.historial.map(h => h.texto) }; C.cerrarTodo(); C.ir('cotizacion-COT-0005'); await pausa(600); r.estado = txt('.enc .estado'); r.aviso = txt('.aviso.ok'); r.botones = [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()); r.histCot = txt('#t-hist + ol li'); return r;"
+ },
+ {
+  "nombre": "gf19-cot-volver",
+  "ruta": "cotizacion-COT-0005",
+  "antes": "await clic('[data-accion=\"cot-pasar\"]'); await pausa(900); C.ir('cotizacion-COT-0005'); await pausa(600);",
+  "revisar": "const r = { aviso: txt('.aviso.ok'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()) }; await clic('[data-accion=\"cot-menu\"]'); r.menu = [...document.querySelectorAll('#capas .menu button')].map(x => x.textContent.trim()); await clic(porTexto('#capas .menu button', 'No se vendió')); await pausa(500); r.estado = txt('.enc .estado'); r.caja = C.E.borradores.venta; r.toast = txt('.toast'); await clic('.toast button'); await pausa(400); r.deshecho = txt('.enc .estado'); r.cajaOtraVez = !!C.E.borradores.venta && C.E.borradores.venta.lineas.length; return r;"
+ },
+ {
+  "nombre": "gf20-cot-caja-ocupada",
+  "ruta": "venta-nueva",
+  "antes": "const b = C.borradorVenta(); b.lineas.push({ p: 'gorra-bordada', v: 'negro', cant: 2, precio: 34.9, costo: 12 }); C.guardar(); C.ir('cotizacion-COT-0005'); await pausa(600); await clic('[data-accion=\"cot-pasar\"]'); await pausa(500);",
+  "revisar": "const d = txt('#capas .dialogo'); await clic('#cp-ok'); await pausa(900); const r = { dialogo: d, ruta: C.actual(), lineas: C.E.borradores.venta.lineas.length }; await clic('.toast button'); await pausa(600); r.trasDeshacer = [C.actual(), C.E.borradores.venta.lineas.map(l => l.p)]; return r;"
+ },
+ {
+  "nombre": "gf21-oc-otra-compra",
+  "ruta": "compra-nueva",
+  "antes": "const b = C.borradorCompra(); b.prov = 'norte'; b.lineas.push({ p: 'zapatilla-urbana', cant: { '38|blanco': 2 }, costo: 78 }); C.guardar(); C.ir('oc-OC-0005'); await pausa(600); await clic('[data-accion=\"oc-recibir\"]'); await pausa(400);",
+  "revisar": "return { dialogo: txt('#capas .dialogo'), ruta: C.actual() };"
+ },
+ {
+  "nombre": "gf22-cot-tope-pin",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('cotizacion-nueva'); await pausa(500); await clic('#q-elegir'); await escribir('#qc-q', 'Ram'); await clic('#qc-lista [data-cli]'); await escribir('#q-buscar', 'polo'); await clic('#q-sug .sugerencia'); const cs = [...document.querySelectorAll('#q-lineas [data-l=\"0\"] .celda-input')]; cs[0].value = '7'; cs[0].dispatchEvent(new Event('input', { bubbles: true })); const d = document.querySelector('#q-desc'); d.value = '15'; d.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); window.__nota = txt('#q-desc-nota'); await clic('#q-resumen [data-accion=\"q-guardar\"]'); await pausa(400); await clic('#pin-autoriza .pdv-persona'); await pausa(300); window.__pin = txt('#pin-autoriza .pin-cab'); for (const k of ['1','2','3','4','5','6']) { await clic('#pin-autoriza [data-tecla=\"' + k + '\"]'); await pausa(60); } await pausa(700);",
+  "revisar": "const q = C.E.gestion.cotizaciones[0]; return { pin: window.__pin, ruta: location.hash, id: q.id, situacion: q.situacion, desc: q.descPct, autorizo: q.autorizo, vendedor: q.vendedor, estado: txt('.encabezado .estado') || txt('.estado'), papel: txt('.papel__tot') };"
+ },
+ {
+  "nombre": "gr01-lc-lista",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('cotizaciones'); await pausa(500);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g,' ').trim()), ids: [...document.querySelectorAll('#cot-res tbody .fila-enlace')].map(x => x.textContent), cols: [...document.querySelectorAll('#cot-res thead th')].map(x => x.textContent), nueva: !!document.querySelector('[data-accion=\"cot-nueva\"]'), avisos: C.avisosGestion().map(a => a.id), menuOC: !!document.querySelector('nav a[href=\"#ordenes-compra\"]') };"
+ },
+ {
+  "nombre": "gr02-lc-ajena",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('cotizacion-COT-0006'); await pausa(500);",
+  "revisar": "return { texto: txt('.vacio') };"
+ },
+ {
+  "nombre": "gr03-lc-suya",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('cotizacion-COT-0007'); await pausa(500);",
+  "revisar": "return { botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()), gana: !!document.querySelector('.ganancia'), aside: txt('aside') };"
+ },
+ {
+  "nombre": "gr04-lc-oc",
+  "ruta": "inicio",
+  "antes": "await como('lc'); C.ir('ordenes-compra'); await pausa(500); window.__a = txt('.vacio'); C.ir('oc-OC-0005'); await pausa(500); window.__b = txt('.vacio'); C.ir('oc-nueva'); await pausa(500);",
+  "revisar": "return { lista: window.__a, ficha: window.__b, nueva: txt('.vacio') };"
+ },
+ {
+  "nombre": "gr05-dr-oc-lista",
+  "ruta": "inicio",
+  "antes": "await como('dr'); C.ir('ordenes-compra'); await pausa(500);",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g,' ').trim()), cols: [...document.querySelectorAll('#oc-res thead th')].map(x => x.textContent), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()), recibir: document.querySelectorAll('[data-accion=\"oc-recibir\"]').length };"
+ },
+ {
+  "nombre": "gr06-dr-oc-ficha",
+  "ruta": "inicio",
+  "antes": "await como('dr'); C.ir('oc-OC-0005'); await pausa(500);",
+  "revisar": "return { bajada: txt('.enc__bajada'), papel: txt('.papel__lineas'), tot: txt('.papel__tot'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()) };"
+ },
+ {
+  "nombre": "gr07-dr-cot",
+  "ruta": "inicio",
+  "antes": "await como('dr'); C.ir('cotizaciones'); await pausa(500); window.__n = document.querySelectorAll('#cot-res tbody tr').length; C.ir('cotizacion-COT-0007'); await pausa(500);",
+  "revisar": "return { filas: window.__n, gana: !!document.querySelector('.ganancia'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()), avisos: C.avisosGestion().map(a => a.id) };"
+ },
+ {
+  "nombre": "gr08-contador-cot",
+  "ruta": "inicio",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('cotizaciones'); await pausa(500); window.__l = { filas: document.querySelectorAll('#cot-res tbody tr').length, nueva: !!document.querySelector('[data-accion=\"cot-nueva\"]') }; C.ir('cotizacion-COT-0007'); await pausa(500); window.__f = { botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones .btn-ico')].map(x => x.textContent.trim() || x.getAttribute('aria-label')), gana: txt('.ganancia') }; await clic('[data-accion=\"cot-menu\"]'); window.__m = [...document.querySelectorAll('#capas .menu button')].map(x => x.textContent.trim()); C.cerrarTodo(); C.acciones['cot-aceptar'] && document.body.insertAdjacentHTML('beforeend', ''); C.ir('cotizacion-nueva'); await pausa(500);",
+  "revisar": "return { lista: window.__l, ficha: window.__f, menu: window.__m, nueva: txt('.vacio'), avisos: C.avisosGestion().map(a => a.id) };"
+ },
+ {
+  "nombre": "gr09-contador-oc",
+  "ruta": "inicio",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); C.ir('ordenes-compra'); await pausa(500); window.__l = { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g,' ').trim()), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(x => x.textContent.trim()), recibir: document.querySelectorAll('[data-accion=\"oc-recibir\"]').length, cols: [...document.querySelectorAll('#oc-res thead th')].map(x => x.textContent) }; C.ir('oc-OC-0005'); await pausa(500); window.__f = { botones: [...document.querySelectorAll('.enc__acciones .btn, .enc__acciones .btn-ico')].map(x => x.textContent.trim() || x.getAttribute('aria-label')), tot: txt('.papel__tot') }; await clic('[data-accion=\"oc-menu\"]'); window.__m = [...document.querySelectorAll('#capas .menu button')].map(x => x.textContent.trim()); C.cerrarTodo(); C.ir('oc-nueva'); await pausa(500);",
+  "revisar": "return { lista: window.__l, ficha: window.__f, menu: window.__m, nueva: txt('.vacio') };"
+ },
+ {
+  "nombre": "gr10-plan-basico",
+  "ruta": "inicio",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(300); window.__av = C.avisosGestion(); C.ir('cotizaciones'); await pausa(500); window.__a = txt('#contenido h1') + ' | ' + (txt('.vacio') || ''); C.ir('ordenes-compra'); await pausa(500);",
+  "revisar": "return { avisos: window.__av, cot: window.__a, oc: txt('#contenido h1') + ' | ' + (txt('.vacio') || ''), menuCot: !!document.querySelector('nav a[href=\"#cotizaciones\"]') };"
+ },
+ {
+  "nombre": "gr11-vacio",
+  "ruta": "inicio",
+  "antes": "C.cotizacion('x'); C.E.gestion.cotizaciones = []; C.E.gestion.ordenes = []; C.ir('cotizaciones'); await pausa(500); window.__a = txt('.vacio'); C.ir('ordenes-compra'); await pausa(500);",
+  "revisar": "return { cot: window.__a, oc: txt('.vacio'), avisos: C.avisosGestion() };"
+ },
+ {
+  "nombre": "gr12-filtros",
+  "ruta": "cotizaciones",
+  "antes": "await clic(porTexto('#cot-chips .chip', 'Vencidas')); window.__v = [...document.querySelectorAll('#cot-res tbody .fila-enlace')].map(x => x.textContent); await clic(porTexto('#cot-chips .chip', 'Todas')); await escribir('#cot-q', 'polo'); window.__q = [...document.querySelectorAll('#cot-res tbody .fila-enlace')].map(x => x.textContent); await escribir('#cot-q', 'zzz'); window.__z = txt('#cot-res .vacio'); C.ir('ordenes-compra'); await pausa(500); await clic(porTexto('#oc-chips .chip', 'Recibidas en parte')); window.__o = [...document.querySelectorAll('#oc-res tbody .fila-enlace')].map(x => x.textContent); await escribir('#oc-q', 'andinos');",
+  "revisar": "return { vencidas: window.__v, polo: window.__q, nada: window.__z, parciales: window.__o, parcialAndinos: txt('#oc-res .vacio') };"
+ },
+ {
+  "nombre": "gm01-cot-lista",
+  "ruta": "cotizaciones",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "gm02-cot-ficha",
+  "ruta": "cotizacion-COT-0007",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "gm03-cot-form",
+  "ruta": "cotizacion-nueva",
+  "w": 390,
+  "h": 844,
+  "tomas": 4,
+  "antes": "await clic('#q-elegir'); await escribir('#qc-q', 'Ayni'); await clic('#qc-lista [data-cli]'); await escribir('#q-buscar', 'polo'); await clic('#q-sug .sugerencia'); const cs = [...document.querySelectorAll('#q-lineas [data-l=\"0\"] .celda-input')]; for (const [i, n] of [[0, 3], [1, 2], [4, 2]]) { cs[i].value = String(n); cs[i].dispatchEvent(new Event('input', { bubbles: true })); } document.activeElement.blur(); document.getElementById('contenido').scrollTop = 0; await pausa(300);"
+ },
+ {
+  "nombre": "gm04-cot-enviar",
+  "ruta": "cotizacion-COT-0008",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"cot-enviar\"]'); await pausa(400);"
+ },
+ {
+  "nombre": "gm05-cot-falta",
+  "ruta": "cotizacion-COT-0007",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"cot-pasar\"]'); await pausa(400);"
+ },
+ {
+  "nombre": "gm06-oc-lista",
+  "ruta": "ordenes-compra",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "gm07-oc-ficha",
+  "ruta": "oc-OC-0003",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "gm08-oc-form",
+  "ruta": "oc-nueva",
+  "w": 390,
+  "h": 844,
+  "tomas": 4,
+  "antes": "const s = document.querySelector('#o-prov'); s.value = 'andinos'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); await clic('[data-accion=\"o-agregar\"]'); const cs = [...document.querySelectorAll('#o-lineas [data-l=\"0\"] .celda-input')]; for (const [i, n] of [[0, 6], [1, 12], [2, 6]]) { cs[i].value = String(n); cs[i].dispatchEvent(new Event('input', { bubbles: true })); } document.activeElement.blur(); document.getElementById('contenido').scrollTop = 0; await pausa(300);"
+ },
+ {
+  "nombre": "gm09-oc-enviar",
+  "ruta": "oc-OC-0006",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"oc-enviar\"]'); await pausa(400); await clic('#oe-medio [data-m=\"correo\"]');"
+ },
+ {
+  "nombre": "gm10-cot-motivo",
+  "ruta": "cotizacion-COT-0007",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"cot-menu\"]'); await clic(porTexto('#capas .menu button', 'no la aceptó')); await pausa(300);"
+ },
+ {
+  "nombre": "go01-cot-ficha",
+  "ruta": "cotizacion-COT-0006",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "go02-oc-lista",
+  "ruta": "ordenes-compra",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "go03-oc-form",
+  "ruta": "oc-nueva",
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "const s = document.querySelector('#o-prov'); s.value = 'andinos'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); await clic('[data-accion=\"o-agregar\"]'); const cs = [...document.querySelectorAll('#o-lineas [data-l=\"0\"] .celda-input')]; for (const [i, n] of [[0, 6], [1, 12], [2, 6]]) { cs[i].value = String(n); cs[i].dispatchEvent(new Event('input', { bubbles: true })); } document.activeElement.blur(); document.getElementById('contenido').scrollTop = 0; await pausa(300);"
+ },
+ {
+  "nombre": "go04-cot-lista-cel",
+  "ruta": "cotizaciones",
+  "oscuro": true,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "gt01-cot-ficha-1024",
+  "ruta": "cotizacion-COT-0007",
+  "w": 1024,
+  "h": 768
+ },
+ {
+  "nombre": "gt02-oc-lista-1024",
+  "ruta": "ordenes-compra",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2
+ },
+ {
+  "nombre": "gt03-oc-form-1024",
+  "ruta": "oc-nueva",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "antes": "const s = document.querySelector('#o-prov'); s.value = 'andinos'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); await clic('[data-accion=\"o-agregar\"]'); document.activeElement.blur(); document.getElementById('contenido').scrollTop = 0; await pausa(300);"
+ }
+]

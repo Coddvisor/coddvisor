@@ -1,0 +1,169 @@
+[
+ {
+  "nombre": "ay-cobertura",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "revisar": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300);\nvar A = window.MAQUETA.ayudaPantallas || {};\n// Las de antes de entrar y las que ve el cliente: no llevan ayuda, y no se visitan (cambian la sesión)\nvar excluir = ['entrar','olvide','codigo','clave-nueva','negocios','abrir','abrir-google','abrir-preguntas','abrir-listo','ayuda-entrar','privacidad','no-existe','libro-reclamaciones'];\nvar rutas = Object.keys(C.rutas);\nvar hrefs = {};\nfunction junta() { document.querySelectorAll('a[href^=\"#\"]').forEach(function (a) { hrefs[a.getAttribute('href').slice(1)] = 1; }); }\nvar sinAyuda = [], sinBoton = [], repiteTitulo = [], visitadas = 0;\nfunction mira(r) {\n  visitadas++;\n  var f = C.actual(), a = C.ayudaDe(f);\n  var h1 = document.querySelector('#app h1');\n  var t = h1 ? h1.textContent.replace(/\\s+/g, ' ').trim() : '';\n  if (!a) { sinAyuda.push(r === f ? r : r + ' -> ' + f); return; }\n  if (!document.querySelector('#app [data-accion=\"ayuda-pantalla\"]')) sinBoton.push(f);\n  if (t.length > 3 && a.frases[0].toLowerCase().indexOf(t.toLowerCase()) >= 0) repiteTitulo.push(f + ': ' + t);\n}\nfor (var i = 0; i < rutas.length; i++) {\n  if (excluir.indexOf(rutas[i]) >= 0) continue;\n  location.hash = rutas[i]; await pausa(220); C.cerrarTodo(); junta(); mira(rutas[i]);\n}\nvar patrones = C.patrones.map(function (p) { return p[0]; });\nvar muestras = {};\nObject.keys(hrefs).forEach(function (h) {\n  if (C.rutas[h]) return;\n  patrones.forEach(function (p) { var k = String(p); if (p.test(h) && !muestras[k]) muestras[k] = h; });\n});\nvar patronExcluido = ['/^pronto-(.+)$/', '/^libro-reclamaciones-(.+)$/'];\nfor (var k in muestras) {\n  if (patronExcluido.indexOf(k) >= 0) continue;\n  location.hash = muestras[k]; await pausa(260); C.cerrarTodo(); mira(muestras[k]);\n}\nvar sinMuestra = patrones.map(String).filter(function (k) { return !muestras[k]; });\n// Las excluidas no deben tener ayuda (nadie la vería)\nvar excluidasConAyuda = excluir.filter(function (r) { return !!C.ayudaDe(r); });\n['pronto-clientes', 'libro-reclamaciones-gam'].forEach(function (r) { if (C.ayudaDe(r)) excluidasConAyuda.push(r); });\n// Enlaces «Vea también»: a una ruta que existe, nunca a la misma\nvar verMalos = [], verPropios = [];\nObject.keys(A).forEach(function (k) {\n  (A[k].ver || []).forEach(function (v) {\n    if (!C.existeRuta(v[0])) verMalos.push(k + ' -> ' + v[0]);\n    if (v[0] === k) verPropios.push(k);\n  });\n});\n// Claves que no calzan con ninguna pantalla de hoy\nvar vistas = rutas.concat(Object.keys(muestras).map(function (k) { return muestras[k]; }));\nvar huerfanas = Object.keys(A).filter(function (k) {\n  return k.slice(-1) === '-' ? !vistas.some(function (r) { return r.indexOf(k) === 0 && r !== k.slice(0, -1); }) : !C.rutas[k];\n});\nreturn { claves: Object.keys(A).length, rutas: rutas.length, patrones: patrones.length, visitadas: visitadas,\n  sinAyuda: sinAyuda, sinBoton: sinBoton, repiteTitulo: repiteTitulo, sinMuestra: sinMuestra,\n  excluidasConAyuda: excluidasConAyuda, verMalos: verMalos, verPropios: verPropios, huerfanas: huerfanas };\n"
+ },
+ {
+  "nombre": "ay-frases",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "revisar": "var A = window.MAQUETA.ayudaPantallas || {};\nvar noTres = [], largas = [], sinPunto = [], conNumero = [], dosOraciones = [], titulos = [], videos = [], ver = [], puntoMedio = [];\nObject.keys(A).forEach(function (k) {\n  var a = A[k], fr = a.frases || [];\n  if (fr.length !== 3) noTres.push(k + ': ' + fr.length);\n  fr.forEach(function (f, i) {\n    var n = k + ' ' + (i + 1);\n    if (f.length > 130) largas.push(n + ' (' + f.length + ')');\n    if (!/[.?!]$/.test(f)) sinPunto.push(n);\n    if (/\\d/.test(f)) conNumero.push(n);\n    if (/[.?!:]\\s+[A-ZÁÉÍÓÚÑ¿¡]/.test(f.slice(0, -1)) && !/«[^»]*[.?!:]\\s+[A-ZÁÉÍÓÚÑ][^»]*»/.test(f)) dosOraciones.push(n);\n  });\n  if (!/^Cómo se usan? /.test(a.titulo || '')) titulos.push(k);\n  if (!/^Cómo /.test(a.video || '') || /\\d/.test(a.video || '')) videos.push(k);\n  if (!a.ver || a.ver.length < 1 || a.ver.length > 3) ver.push(k + ': ' + (a.ver || []).length);\n  [a.titulo, a.video].concat(fr).concat((a.ver || []).map(function (v) { return v[1]; })).forEach(function (t) { if (/·/.test(t || '')) puntoMedio.push(k); });\n});\nvar largos = Object.keys(A).map(function (k) { return Math.max.apply(null, A[k].frases.map(function (f) { return f.length; })); });\nreturn { claves: Object.keys(A).length, noTres: noTres, largas: largas, sinPunto: sinPunto, conNumero: conNumero,\n  dosOraciones: dosOraciones, titulos: titulos, videos: videos, ver: ver, puntoMedio: puntoMedio,\n  fraseMasLarga: Math.max.apply(null, largos), sobre100: Object.keys(A).reduce(function (s, k) { return s + A[k].frases.filter(function (f) { return f.length > 100; }).length; }, 0) };\n"
+ },
+ {
+  "nombre": "ay-nov-rq",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "tomas": 5,
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-1024",
+  "ruta": "novedades",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-cel",
+  "ruta": "novedades",
+  "w": 390,
+  "h": 844,
+  "tomas": 8,
+  "antes": "document.querySelector('.nv-mes').open = true; await pausa(200); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-oscuro",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "document.querySelector('.nv-mes').open = true; return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-cel-oscuro",
+  "ruta": "novedades",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 2,
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-lc",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "antes": "await como('lc'); document.querySelector('.nv-mes').open = true; return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-lc-cel",
+  "ruta": "novedades",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "await como('lc'); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-contador",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "C.miembro('dr').rol = 'contador'; C.guardar(); await como('dr'); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-basico",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(300); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-premium",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; };\nvar app = document.getElementById('app');\nvar meses = Array.from(app.querySelectorAll('section.bloque h2, .nv-mes summary b')).map(t);\nvar filas = Array.from(app.querySelectorAll('.tarea'));\nvar enlaces = Array.from(app.querySelectorAll('a.tarea.b2-enlace')).map(function (a) { return a.getAttribute('href').slice(1); });\nvar malos = enlaces.filter(function (h) { return !C.existeRuta(h); });\nvar pastillas = Array.from(app.querySelectorAll('.tarea .estado')).map(t);\nvar notas = Array.from(app.querySelectorAll('.campo__nota')).map(t);\nvar grupos = Array.from(app.querySelectorAll('.campo__rotulo')).map(t);\nreturn { ruta: C.actual(), persona: C.E.sesion.persona, plan: C.plan().nombre, h1: t(app.querySelector('h1')), ayudaBoton: !!app.querySelector('[data-accion=\"ayuda-pantalla\"]'),\n  menuActivo: t(document.querySelector('[aria-current=\"page\"]')), meses: meses, grupos: grupos, filas: filas.length, enlaces: enlaces.length, malos: malos,\n  pastillas: pastillas, notas: notas, botones: Array.from(app.querySelectorAll('.tarea .btn')).map(t) };\n"
+ },
+ {
+  "nombre": "ay-nov-interes",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "antes": "var s = document.querySelector('#nv-viene'); s.scrollIntoView(); await clic('[data-accion=\"nov-interesa\"][data-id=\"sellos\"]', 400); return 1;",
+  "revisar": "var b = function () { return document.querySelector('[data-accion=\"nov-interesa\"][data-id=\"sellos\"]'); }; var r1 = b().getAttribute('aria-pressed'), g1 = C.E.novedadesSistema.interes.sellos, av = txt('.toast'); var d = document.querySelector('.toast button'); if (d) { d.click(); await pausa(300); } var r2 = b().getAttribute('aria-pressed'), g2 = C.E.novedadesSistema.interes.sellos; await clic(b(), 300); var r3 = b().getAttribute('aria-pressed'); await clic(b(), 300); var av2 = txt('.toast'); var r4 = b().getAttribute('aria-pressed'); return { trasTocar: r1, guardo: !!g1, aviso: av, deshacer: !!d, trasDeshacer: r2, guardadoTrasDeshacer: g2, otraVez: r3, quitar: r4, avisoQuitar: av2 };"
+ },
+ {
+  "nombre": "ay-nov-ayuda",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"nov-ayuda\"]', 500); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var p = document.querySelector('#capas .panel') || document.querySelector('#capas'); return { abierto: !!document.querySelector('#capas .panel'), titulo: t(p && p.querySelector('h2, .panel__titulo')), frases: Array.from(document.querySelectorAll('#capas .ayuda-frases li')).map(t), video: t(document.querySelector('#capas .ayuda-video')), ver: Array.from(document.querySelectorAll('#capas .ayuda-ver a')).map(function (a) { return a.getAttribute('href') + ' ' + t(a); }) };"
+ },
+ {
+  "nombre": "ay-nov-letra",
+  "ruta": "novedades",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"nov-letra\"]', 500); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var r = { panel: t(document.querySelector('#capas .panel h2, #capas h2')), opciones: Array.from(document.querySelectorAll('#capas [data-accion=\"letra\"]')).map(t) }; C.cerrarTodo(); await pausa(200); await clic('[data-accion=\"nov-montos\"]', 400); r.montos = document.documentElement.dataset.montos || document.body.dataset.montos || null; r.aviso = txt('.toast'); await clic('[data-accion=\"nov-montos\"]', 400); r.montosDespues = document.documentElement.dataset.montos || document.body.dataset.montos || null; return r;"
+ },
+ {
+  "nombre": "ay-panel-ventas",
+  "ruta": "ventas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('#app [data-accion=\"ayuda-pantalla\"]', 500); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var p = document.querySelector('#capas .panel') || document.querySelector('#capas'); return { abierto: !!document.querySelector('#capas .panel'), titulo: t(p && p.querySelector('h2, .panel__titulo')), frases: Array.from(document.querySelectorAll('#capas .ayuda-frases li')).map(t), video: t(document.querySelector('#capas .ayuda-video')), ver: Array.from(document.querySelectorAll('#capas .ayuda-ver a')).map(function (a) { return a.getAttribute('href') + ' ' + t(a); }) };"
+ },
+ {
+  "nombre": "ay-panel-producto-cel",
+  "ruta": "producto-polo-basico",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('#app [data-accion=\"ayuda-pantalla\"]', 500); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var p = document.querySelector('#capas .panel') || document.querySelector('#capas'); return { abierto: !!document.querySelector('#capas .panel'), titulo: t(p && p.querySelector('h2, .panel__titulo')), frases: Array.from(document.querySelectorAll('#capas .ayuda-frases li')).map(t), video: t(document.querySelector('#capas .ayuda-video')), ver: Array.from(document.querySelectorAll('#capas .ayuda-ver a')).map(function (a) { return a.getAttribute('href') + ' ' + t(a); }) };"
+ },
+ {
+  "nombre": "ay-panel-gastos-oscuro",
+  "ruta": "gastos",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "await clic('#app [data-accion=\"ayuda-pantalla\"]', 500); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var p = document.querySelector('#capas .panel') || document.querySelector('#capas'); return { abierto: !!document.querySelector('#capas .panel'), titulo: t(p && p.querySelector('h2, .panel__titulo')), frases: Array.from(document.querySelectorAll('#capas .ayuda-frases li')).map(t), video: t(document.querySelector('#capas .ayuda-video')), ver: Array.from(document.querySelectorAll('#capas .ayuda-ver a')).map(function (a) { return a.getAttribute('href') + ' ' + t(a); }) };"
+ },
+ {
+  "nombre": "ay-panel-cupones-basico",
+  "ruta": "vehiculos",
+  "w": 1440,
+  "h": 900,
+  "antes": "C.E.negocioDatos.plan = 'p3'; C.guardar(); C.resolver(); await pausa(300); await clic('#app [data-accion=\"ayuda-pantalla\"]', 500); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var p = document.querySelector('#capas .panel') || document.querySelector('#capas'); return { abierto: !!document.querySelector('#capas .panel'), titulo: t(p && p.querySelector('h2, .panel__titulo')), frases: Array.from(document.querySelectorAll('#capas .ayuda-frases li')).map(t), video: t(document.querySelector('#capas .ayuda-video')), ver: Array.from(document.querySelectorAll('#capas .ayuda-ver a')).map(function (a) { return a.getAttribute('href') + ' ' + t(a); }) };"
+ },
+ {
+  "nombre": "ay-panel-lc",
+  "ruta": "ventas",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc'); await clic('#app [data-accion=\"ayuda-pantalla\"]', 500); return 1;",
+  "revisar": "var t = function (x) { return x ? x.textContent.replace(/\\s+/g, ' ').trim() : ''; }; var p = document.querySelector('#capas .panel') || document.querySelector('#capas'); return { abierto: !!document.querySelector('#capas .panel'), titulo: t(p && p.querySelector('h2, .panel__titulo')), frases: Array.from(document.querySelectorAll('#capas .ayuda-frases li')).map(t), video: t(document.querySelector('#capas .ayuda-video')), ver: Array.from(document.querySelectorAll('#capas .ayuda-ver a')).map(function (a) { return a.getAttribute('href') + ' ' + t(a); }) };"
+ }
+]

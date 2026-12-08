@@ -1,0 +1,359 @@
+[
+{
+"nombre": "o3-separaciones",
+"ruta": "separaciones",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-separaciones-cel",
+"ruta": "separaciones",
+"w": 390,
+"h": 844,
+"tomas": 2
+},
+{
+"nombre": "o3-separacion-vigente",
+"ruta": "separacion-S-0008",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-separacion-vencida-1024",
+"ruta": "separacion-S-0010",
+"w": 1024,
+"h": 800,
+"tomas": 2
+},
+{
+"nombre": "o3-separacion-cel",
+"ruta": "separacion-S-0009",
+"w": 390,
+"h": 844,
+"tomas": 2
+},
+{
+"nombre": "o3-vales",
+"ruta": "vales",
+"w": 1440,
+"h": 900
+},
+{
+"nombre": "o3-vales-oscuro",
+"ruta": "vales",
+"w": 1440,
+"h": 900,
+"oscuro": true
+},
+{
+"nombre": "o3-vale",
+"ruta": "vale-V-1043",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-vale-cel",
+"ruta": "vale-V-1043",
+"w": 390,
+"h": 844,
+"tomas": 2
+},
+{
+"nombre": "o3-etiquetas",
+"ruta": "etiquetas",
+"w": 1440,
+"h": 900,
+"antes": "C.etiquetasDe({producto:'polo-basico',conStock:true}); await pausa(400); C.etiquetasDe({producto:'zapatilla-urbana',conStock:true}); await pausa(500);",
+"tomas": 2
+},
+{
+"nombre": "o3-etiquetas-vacia-1024",
+"ruta": "etiquetas",
+"w": 1024,
+"h": 800
+},
+{
+"nombre": "o3-etiquetas-cel",
+"ruta": "etiquetas",
+"w": 390,
+"h": 844,
+"antes": "C.etiquetasDe({producto:'polo-basico',conStock:true}); await pausa(500);",
+"tomas": 2
+},
+{
+"nombre": "o3-promociones",
+"ruta": "promociones",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-promociones-cel",
+"ruta": "promociones",
+"w": 390,
+"h": 844,
+"tomas": 2
+},
+{
+"nombre": "o3-promociones-oscuro",
+"ruta": "promociones",
+"w": 1024,
+"h": 800,
+"oscuro": true
+},
+{
+"nombre": "o3-promocion-nueva",
+"ruta": "promocion-nueva",
+"w": 1440,
+"h": 900,
+"antes": "await escribir('#prn-nombre','Fin de año en vestidos'); const s=document.getElementById('prn-en'); s.value='cat:vestidos'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await escribir('#prn-pct','25');"
+},
+{
+"nombre": "o3-promocion-nueva-lleva-cel",
+"ruta": "promocion-nueva",
+"w": 390,
+"h": 844,
+"tomas": 3,
+"antes": "await clic('[data-accion=\"prn-tipo\"][data-valor=\"lleva-paga\"]'); const s=document.getElementById('prn-en'); s.value='p:medias-pack'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300);"
+},
+{
+"nombre": "o3-promocion-guardar",
+"ruta": "promocion-nueva",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"prn-guardar\"]'); const e1=txt('#prn-nombre-msg'); await escribir('#prn-nombre','Polo a 24.90'); await clic('[data-accion=\"prn-tipo\"][data-valor=\"precio-especial\"]'); const s=document.getElementById('prn-en'); s.value='p:polo-basico'; s.dispatchEvent(new Event('change',{bubbles:true})); await pausa(300); await escribir('#prn-precio','24.90'); await clic('[data-accion=\"prn-guardar\"]', 700); window.__e1=e1;",
+"revisar": "return {e1: window.__e1, ruta: C.actual(), n: C.tienda().promos.length, ult: C.tienda().promos[C.tienda().promos.length-1].nombre};"
+},
+{
+"nombre": "o3-comisiones",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-comisiones-1024",
+"ruta": "comisiones",
+"w": 1024,
+"h": 800,
+"antes": "await clic('[data-accion=\"com-modo\"][data-valor=\"categoria\"]');",
+"tomas": 2
+},
+{
+"nombre": "o3-comisiones-pagar",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"com-pagar\"]', 500);"
+},
+{
+"nombre": "o3-comisiones-pagada",
+"ruta": "comisiones",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"com-pagar\"]', 500); await clic('#cp-ok', 600);",
+"revisar": "return {pagos: C.tienda().comisiones.pagos.length, gasto: C.E.dinero.mov.filter(m=>m.tipo==='gasto').slice(-1)[0]};"
+},
+{
+"nombre": "o3-comisiones-lc-cel",
+"ruta": "comisiones",
+"w": 390,
+"h": 844,
+"antes": "await como('lc');",
+"tomas": 2
+},
+{
+"nombre": "o3-comisiones-cel",
+"ruta": "comisiones",
+"w": 390,
+"h": 844,
+"tomas": 2
+},
+{
+"nombre": "o3-conteos",
+"ruta": "conteos",
+"w": 1440,
+"h": 900
+},
+{
+"nombre": "o3-conteos-cel",
+"ruta": "conteos",
+"w": 390,
+"h": 844
+},
+{
+"nombre": "o3-conteo-por-aprobar",
+"ruta": "conteo-K-0002",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-conteo-contando",
+"ruta": "conteo-K-0003",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-conteo-contando-cel",
+"ruta": "conteo-K-0003",
+"w": 390,
+"h": 844,
+"tomas": 2
+},
+{
+"nombre": "o3-conteo-nuevo",
+"ruta": "conteos",
+"w": 1440,
+"h": 900,
+"antes": "for (let i=0;i<40 && !document.querySelector('[data-accion=\"ct-nuevo\"]');i++) await pausa(250); await clic('[data-accion=\"ct-nuevo\"]', 500);",
+"revisar": "return {titulo: document.title, panel: txt('#capas h2')};"
+},
+{
+"nombre": "o3-conteo-aprobar",
+"ruta": "conteo-K-0002",
+"w": 1440,
+"h": 900,
+"antes": "window.__antes=C.stockVar(C.producto('zapatilla-urbana'),'41|negro','gam'); await clic('[data-accion=\"ct-aprobar\"]', 500); await clic('#ct-ok', 600);",
+"revisar": "return {antes: window.__antes, ahora: C.stockVar(C.producto('zapatilla-urbana'),'41|negro','gam'), sit: C.conteo('K-0002').situacion, aprobo: C.conteo('K-0002').aprobo};"
+},
+{
+"nombre": "o3-conteo-aprobar-dr",
+"ruta": "conteo-K-0002",
+"w": 1440,
+"h": 900,
+"antes": "await como('dr'); await clic('[data-accion=\"ct-aprobar\"]', 500); await clic('#ct-ok', 700);"
+},
+{
+"nombre": "o3-reposicion",
+"ruta": "reposicion",
+"w": 1440,
+"h": 900,
+"tomas": 3
+},
+{
+"nombre": "o3-reposicion-1024",
+"ruta": "reposicion",
+"w": 1024,
+"h": 800,
+"oscuro": true,
+"tomas": 2
+},
+{
+"nombre": "o3-reposicion-cel",
+"ruta": "reposicion",
+"w": 390,
+"h": 844,
+"tomas": 3
+},
+{
+"nombre": "o3-reposicion-armar",
+"ruta": "reposicion",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"rp-armar\"]', 900);",
+"revisar": "const b=C.E.borradores.compra; return {ruta: C.actual(), prov: b&&b.prov, lineas: b&&b.lineas.map(l=>l.p+':'+JSON.stringify(l.cant))};"
+},
+{
+"nombre": "o3-pdv-promos",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'sandalia-cuero',v:'37|camel',cant:1,precio:89.9,costo:40},{p:'medias-pack',v:'negro',cant:3,precio:19.9,costo:8},{p:'polo-basico',v:'M|blanco',cant:4,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);"
+},
+{
+"nombre": "o3-pdv-separar",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.borradores.venta={cliente:'carmen',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'vestido-floral',v:'M|beige',cant:1,precio:119.9,costo:50}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-separar\"]', 600);"
+},
+{
+"nombre": "o3-pdv-separar-listo",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.borradores.venta={cliente:'carmen',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'vestido-floral',v:'M|beige',cant:1,precio:119.9,costo:50}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-separar\"]', 600); await clic('#sp-ok', 600); await clic('#confirmar-cobro', 700);",
+"revisar": "const t=C.tienda(); const s=t.separaciones[t.separaciones.length-1]; return {id:s.id, cli:s.cliente, pagos:s.pagos, res: C.reservado('vestido-floral','M|beige','gam'), lineas: C.E.borradores.venta && C.E.borradores.venta.lineas.length};"
+},
+{
+"nombre": "o3-pdv-bloqueo",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "const p=C.producto('vestido-floral'); p.stock['S|beige'].gam=1; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=\"pdv-prod\"][data-id=\"vestido-floral\"]', 500);",
+"revisar": "return {libre: C.disponible(C.producto('vestido-floral'),'S|beige','gam')};"
+},
+{
+"nombre": "o3-pdv-bloqueo-aviso",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "const p=C.producto('vestido-floral'); p.stock['S|beige'].gam=1; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=\"pdv-prod\"][data-id=\"vestido-floral\"]', 500); await clic('[data-clave=\"S|beige\"]', 500);",
+"revisar": "return {lineas: (C.E.borradores.venta||{lineas:[]}).lineas.length, aviso: txt('.aviso, .avisos, #avisos')};"
+},
+{
+"nombre": "o3-pdv-vale",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.borradores.venta={cliente:'carmen',comp:'boleta',vendedor:'rq',nota:'',vale:{id:'V-1043'},lineas:[{p:'polo-basico',v:'M|blanco',cant:1,precio:29.9,costo:12.5}]}; C.guardar(); C.resolver(); await pausa(600);"
+},
+{
+"nombre": "o3-pdv-vale-cobrar",
+"ruta": "venta-nueva",
+"w": 1440,
+"h": 900,
+"antes": "C.E.borradores.venta={cliente:'carmen',comp:'boleta',vendedor:'rq',nota:'',vale:{id:'V-1043'},lineas:[{p:'blusa-lino',v:'S|rosa',cant:1,precio:64.9,costo:27}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-cobrar\"]', 600); await clic('#confirmar-cobro', 800);",
+"revisar": "const v=C.E.ventas[C.E.ventas.length-1]; return {id:v.id, cobros:v.cobros, saldo: C.saldoVale(C.vale('V-1043'))};"
+},
+{
+"nombre": "o3-pdv-cel-venta",
+"ruta": "venta-nueva",
+"w": 390,
+"h": 844,
+"antes": "C.E.borradores.venta={cliente:'publico',comp:'boleta',vendedor:'rq',nota:'',lineas:[{p:'sandalia-cuero',v:'37|camel',cant:1,precio:89.9,costo:40},{p:'medias-pack',v:'negro',cant:3,precio:19.9,costo:8}]}; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=\"pdv-ver-venta\"][data-valor=\"1\"]', 400);"
+},
+{
+"nombre": "o3-entregar",
+"ruta": "separacion-S-0009",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"sep-entregar\"]', 600); await clic('#confirmar-cobro', 800);",
+"revisar": "const s=C.separacion('S-0009'); return {sit:s.situacion, venta:s.venta};"
+},
+{
+"nombre": "o3-decidir",
+"ruta": "separacion-S-0010",
+"w": 1440,
+"h": 900,
+"antes": "await clic('[data-accion=\"sep-decidir\"]', 600);"
+},
+{
+"nombre": "o3-producto-precios",
+"ruta": "productos",
+"w": 1440,
+"h": 900,
+"antes": "C.fichaProducto('polo-basico','precios'); await pausa(700);",
+"tomas": 2
+},
+{
+"nombre": "o3-producto-stock-sep",
+"ruta": "producto-vestido-floral",
+"w": 1440,
+"h": 900,
+"tomas": 2
+},
+{
+"nombre": "o3-producto-precios-cel",
+"ruta": "productos",
+"w": 390,
+"h": 844,
+"antes": "C.fichaProducto('sandalia-cuero','precios'); await pausa(700);",
+"tomas": 3
+}
+]

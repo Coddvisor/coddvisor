@@ -1,0 +1,9 @@
+[
+ {"nombre":"nav3-pro","ruta":"inicio","antes":"document.querySelectorAll('.nav-grupo[aria-expanded=false]').forEach(b=>b.click()); await pausa(400);","revisar":"return {filas: C.NAV.reduce((a,x)=>a+(x.sub?x.sub.filter(y=>C.existeRuta(y.h)).length:1),0), marc: txt('.nav-principal [aria-current=page]')}"},
+ {"nombre":"nav3-dinero","ruta":"cobros-dinero","revisar":"return txt('.nav-principal [aria-current=page]')"},
+ {"nombre":"nav3-asientos","ruta":"reportes-asientos","revisar":"return txt('.nav-principal [aria-current=page]')"},
+ {"nombre":"nav3-equipo","ruta":"equipo","revisar":"return txt('.nav-principal [aria-current=page]')"},
+ {"nombre":"nav3-stock","ruta":"stock-ajustes","revisar":"return txt('.nav-principal [aria-current=page]')"},
+ {"nombre":"nav3-cobros","ruta":"cobros","revisar":"return txt('.nav-principal [aria-current=page]')"},
+ {"nombre":"nav3-mod","ruta":"ajustes-modulos","revisar":"return [...document.querySelectorAll('.modulo')].slice(0,6).map(m=>m.querySelector('.modulo__pantallas').textContent)"}
+]

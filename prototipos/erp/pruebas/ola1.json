@@ -1,0 +1,451 @@
+[
+ {
+  "nombre": "01-inicio-dueno",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { avisos: !!document.getElementById('t-avisos'), nota: txt('#contenido .tareas') && /Complete un cambio anotado sin internet/.test(document.body.innerText), completar: !!document.querySelector('[data-accion=completar-nota]') };"
+ },
+ {
+  "nombre": "02-completar-panel",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-accion=completar-nota]', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };const ci = [...document.querySelectorAll('#capas [data-ci]')].map(x=>x.value); const nv = document.querySelector('#capas [data-nv]'); return { titulo: txt('#capas h2'), ci, nueva: nv && nv.value, boton: txt('#ok-dev'), banda: /Nota de Lucía/.test(document.getElementById('capas').innerText) };"
+ },
+ {
+  "nombre": "03-completar-hecho",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };const p = C.producto('polo-basico'); window.__antes = { m: p.stock['M|negro'].oli, l: p.stock['L|negro'].oli }; await clic('[data-accion=completar-nota]', 700); await clic('#ok-dev', 800);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };const p = C.producto('polo-basico'); return { antes: window.__antes, ahora: { m: p.stock['M|negro'].oli, l: p.stock['L|negro'].oli }, pendientes: C.E.porResolver.filter(x=>x.tipo==='nota').length, resuelto: C.E.resueltos[0] && C.E.resueltos[0].resuelto.como, toast: txt('.toast') };"
+ },
+ {
+  "nombre": "04-pdv-anotar",
+  "ruta": "venta-nueva",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.E.pdv.red = false; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=pdv-menu]', 400); await menuItem('Anotar para después'); await escribir('#an-recibio', 'Polo básico M negro'); await escribir('#an-entrego', 'Polo básico L negro');",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { titulo: txt('#capas h2'), chips: [...document.querySelectorAll('#capas [data-tipo]')].length };"
+ },
+ {
+  "nombre": "05-pdv-notas",
+  "ruta": "venta-nueva",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.E.pdv.red = false; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=pdv-menu]', 400); await menuItem('Anotar para después'); await escribir('#an-recibio', 'Polo básico M negro'); await escribir('#an-entrego', 'Polo básico L negro'); await clic('#ok-anotar', 700); window.__toast = txt('.toast'); await clic('[data-accion=pdv-notas]', 600);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { toast: window.__toast, boton: txt('[data-accion=pdv-notas]'), filas: document.querySelectorAll('#capas .fila-ajuste').length, guardada: /Guardada en esta caja/.test(document.getElementById('capas').innerText), enInicio: (function(){ return C.E.porResolver.filter(x=>x.tipo==='nota' && x.subida===false).length; })() };"
+ },
+ {
+  "nombre": "06-pdv-vuelve-red",
+  "ruta": "venta-nueva",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.E.pdv.red = false; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=pdv-menu]', 400); await menuItem('Anotar para después'); await escribir('#an-recibio', 'Polo básico M negro'); await escribir('#an-entrego', 'Polo básico L negro'); await clic('#ok-anotar', 700); await clic('[data-accion=pdv-menu]', 400); await menuItem('Volver a tener internet');",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { toast: txt('.toast'), subidas: C.E.porResolver.filter(x=>x.tipo==='nota' && x.subida===false).length, notas: C.E.porResolver.filter(x=>x.tipo==='nota').length };"
+ },
+ {
+  "nombre": "07-venta-sinred-menu",
+  "ruta": "ventas",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.E.pdv.red = false; C.guardar(); const v = C.E.ventas.filter(x=>!x.anulada).slice(-1)[0]; await ir('venta-' + v.id, 700); await clic('[data-accion=menu-venta]', 500);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return [...document.querySelectorAll('[role=menu] [role=menuitem], [role=menu] .menu__titulo')].map(x=>x.textContent.trim());"
+ },
+ {
+  "nombre": "07b-venta-sinred-anular",
+  "ruta": "ventas",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.E.pdv.red = false; C.guardar(); const v = C.E.ventas.filter(x=>!x.anulada).slice(-1)[0]; window.__v = v.id; await ir('venta-' + v.id, 700); await clic('[data-accion=menu-venta]', 500); await menuItem('Anotar la anulación'); await clic('#ok-anotar', 400);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { venta: document.getElementById('an-venta') && document.getElementById('an-venta').value, error: txt('#an-motivo-msg'), esperado: window.__v };"
+ },
+ {
+  "nombre": "08-cierre-con-nota",
+  "ruta": "cobros-dinero",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.cerrarCaja('caja-oli'); await pausa(600);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { aviso: /Queda 1 nota sin completar/.test(document.getElementById('capas').innerText) };"
+ },
+ {
+  "nombre": "08b-cierre-hecho",
+  "ruta": "cobros-dinero",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.cerrarCaja('caja-oli'); await pausa(600); await escribir('#k-contado', String(C.saldoLugar('caja-oli'))); await clic('#ok-cierre', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };const c = C.E.dinero.cierres.slice(-1)[0]; return { notas: c.notas, toast: txt('.toast') };"
+ },
+ {
+  "nombre": "09-dia-hoy-gam",
+  "ruta": "dia-0-gam",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { estado: txt('#contenido .estado'), filas: document.querySelectorAll('#contenido tbody tr').length, total: txt('#contenido tfoot') };"
+ },
+ {
+  "nombre": "10-dia-ayer-gam",
+  "ruta": "dia-1-gam",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { estado: txt('#contenido .estado'), total: txt('#contenido tfoot'), revisar: !!document.querySelector('[data-accion=dia-revisado]') };"
+ },
+ {
+  "nombre": "10b-dia-ayer-gam-revisado",
+  "ruta": "dia-1-gam",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-accion=dia-revisado]', 600); await escribir('#rev-nota', 'Eran monedas de vuelto'); await clic('#ok-rev', 600);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { revisado: txt('.revision-dia .estado') };"
+ },
+ {
+  "nombre": "11-dia-ayer-oli",
+  "ruta": "dia-1-oli",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { estado: txt('#contenido .estado'), notas: /Quedó 1 nota sin completar/.test(document.body.innerText) };"
+ },
+ {
+  "nombre": "12-dia-encargado",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await como('dr'); await ir('dia-0-gam');",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { titulo: txt('h1'), chipsSede: [...document.querySelectorAll('#contenido .chips a')].map(x=>x.textContent) };"
+ },
+ {
+  "nombre": "13-dia-vendedor",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await como('lc'); await ir('dia-0-gam');",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { bloqueado: /El día lo revisa el encargado/.test(document.body.innerText) };"
+ },
+ {
+  "nombre": "14-su-dinero-dias",
+  "ruta": "cobros-dinero",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { seccion: !!document.getElementById('t-dia-sedes'), filas: [...document.querySelectorAll('.fila-enlace-bloque')].map(x=>x.innerText.replace(/\\s+/g,' ')) };"
+ },
+ {
+  "nombre": "15-abrir-caja2",
+  "ruta": "cobros-dinero",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.abrirCaja('caja-gam-2'); await pausa(600);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { aviso: txt('#capas .aviso.info') };"
+ },
+ {
+  "nombre": "16-abrir-caja2-inicio",
+  "ruta": "cobros-dinero",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.abrirCaja('caja-gam-2'); await pausa(600); await clic('#ok-abrir', 700); window.__toast = txt('.toast'); await ir('inicio', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { toast: window.__toast, avisos: txt('#t-avisos') && [...document.querySelectorAll('[aria-labelledby=t-avisos] .tarea b')].map(x=>x.textContent) };"
+ },
+ {
+  "nombre": "17-abrir-caja2-encargado",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await como('dr'); C.abrirCaja('caja-gam-2'); await pausa(600); window.__aviso = txt('#capas .aviso.info'); await clic('#ok-abrir', 700); window.__toast = txt('.toast'); await ir('inicio', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { aviso: window.__aviso, toast: window.__toast, avisoEnInicio: !!document.getElementById('t-avisos') };"
+ },
+ {
+  "nombre": "18-su-plan",
+  "ruta": "ajustes-plan",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { texto: document.getElementById('contenido').innerText.slice(0, 400) };"
+ },
+ {
+  "nombre": "18b-ajustes-indice",
+  "ruta": "ajustes",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return [...document.querySelectorAll('.ajuste__texto b')].map(x=>x.textContent);"
+ },
+ {
+  "nombre": "19-regimen-nuevo-rus",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } }",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { toast: txt('.toast'), avisos: [...document.querySelectorAll('#contenido .aviso b')].map(x=>x.textContent), plan: C.plan().nombre };"
+ },
+ {
+  "nombre": "20-regimen-inicio-dueno",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } await ir('inicio', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return [...document.querySelectorAll('[aria-labelledby=t-avisos] .tarea b')].map(x=>x.textContent);"
+ },
+ {
+  "nombre": "21-regimen-encargado-no",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } await como('dr'); await ir('inicio', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { avisos: !!document.getElementById('t-avisos') };"
+ },
+ {
+  "nombre": "22-regimen-encargado-si",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } C.E.reglas['aviso-regimen'] = { valor: 'autorizar', desde: C.ahora(), quien: 'rq' }; C.guardar(); await como('dr'); await ir('inicio', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { avisos: [...document.querySelectorAll('[aria-labelledby=t-avisos] .tarea b')].map(x=>x.textContent) };"
+ },
+ {
+  "nombre": "23-regimen-vendedor-no",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } C.E.reglas['aviso-regimen'] = { valor: 'autorizar', desde: C.ahora(), quien: 'rq' }; C.guardar(); await como('lc'); await ir('inicio', 700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { avisos: !!document.getElementById('t-avisos') };"
+ },
+ {
+  "nombre": "24-regimen-entendido",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } await ir('inicio', 700); await clic('[data-accion=aviso-leido]', 600);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { quedan: document.querySelectorAll('[data-accion=aviso-leido]').length, toast: txt('.toast') };"
+ },
+ {
+  "nombre": "25-sede-nueva-rus",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } await ir('ajustes-sedes'); await clic('[data-accion=agregar-sede]', 500); await escribir('#s-nombre', 'Mesa Redonda'); document.getElementById('form-sede').requestSubmit(); await pausa(700);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { toast: txt('.toast'), sedes: C.sedesDelNegocio() };"
+ },
+ {
+  "nombre": "25b-sedes-cajas",
+  "ruta": "ajustes-sedes",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return [...document.querySelectorAll('.sede .fila-ajuste__texto b')].map(x=>x.textContent);"
+ },
+ {
+  "nombre": "26-cliente-carmen",
+  "ruta": "cliente-carmen",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-grupo=cliente][data-valor=datos]', 500);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return txt('.bloque-permiso');"
+ },
+ {
+  "nombre": "27-cliente-luis",
+  "ruta": "cliente-luis",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-grupo=cliente][data-valor=datos]', 500);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return txt('.bloque-permiso');"
+ },
+ {
+  "nombre": "28-cliente-juana-acepta",
+  "ruta": "cliente-juana",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-grupo=cliente][data-valor=datos]', 500); await clic('[data-accion=permiso-mensajes]', 500);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return txt('#capas h2');"
+ },
+ {
+  "nombre": "29-cliente-juana-guardado",
+  "ruta": "cliente-juana",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-grupo=cliente][data-valor=datos]', 500); await clic('[data-accion=permiso-mensajes]', 500); await clic('#capas [data-i=\"1\"]', 200); await clic('#ok-perm', 600);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };const l = C.E.permisosMensajes.juana; return { n: l.length, ultimo: l[l.length-1].origen, quien: l[l.length-1].quien, texto: txt('.bloque-permiso') };"
+ },
+ {
+  "nombre": "30-cliente-nuevo",
+  "ruta": "clientes",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-accion=nuevo-cliente]', 500);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { casilla: !!document.getElementById('n-acepta') };"
+ },
+ {
+  "nombre": "31-comprobante-sin-permiso",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };const v = C.E.ventas.find(x => x.cliente === 'juana'); await ir('venta-' + v.id, 700); await clic('[data-accion=whatsapp-venta]', 500);",
+  "revisar": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };return { pide: /permiso/i.test(document.getElementById('capas').innerText) };"
+ },
+ {
+  "nombre": "c01-inicio",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "c02-completar",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-accion=completar-nota]', 700);"
+ },
+ {
+  "nombre": "c04-pdv-anotar",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.E.pdv.red = false; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=pdv-menu]', 400); await menuItem('Anotar para después'); await escribir('#an-recibio', 'Polo básico M negro');"
+ },
+ {
+  "nombre": "c05-pdv-notas",
+  "ruta": "venta-nueva",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.E.pdv.red = false; C.guardar(); C.resolver(); await pausa(500); await clic('[data-accion=pdv-menu]', 400); await menuItem('Anotar para después'); await escribir('#an-recibio', 'Polo básico M negro'); await escribir('#an-entrego', 'Polo básico L negro'); await clic('#ok-anotar', 900);"
+ },
+ {
+  "nombre": "c08-cierre-nota",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.cerrarCaja('caja-oli'); await pausa(600);"
+ },
+ {
+  "nombre": "c09-dia-hoy",
+  "ruta": "dia-0-gam",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c10-dia-ayer",
+  "ruta": "dia-1-gam",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c15-abrir-caja2",
+  "ruta": "cobros-dinero",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };C.abrirCaja('caja-gam-2'); await pausa(600);"
+ },
+ {
+  "nombre": "c18-su-plan",
+  "ruta": "ajustes-plan",
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "c20-regimen-inicio",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } await ir('inicio', 700);"
+ },
+ {
+  "nombre": "c19-regimen-negocio",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } }"
+ },
+ {
+  "nombre": "c27-cliente-luis",
+  "ruta": "cliente-luis",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-grupo=cliente][data-valor=datos]', 500);"
+ },
+ {
+  "nombre": "c28-permiso-panel",
+  "ruta": "cliente-juana",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-grupo=cliente][data-valor=datos]', 500); await clic('[data-accion=permiso-mensajes]', 500);"
+ },
+ {
+  "nombre": "c30-cliente-nuevo",
+  "ruta": "clientes",
+  "w": 390,
+  "h": 844,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await clic('[data-accion=nuevo-cliente]', 500);"
+ },
+ {
+  "nombre": "o10-dia-ayer",
+  "ruta": "dia-1-gam",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "oscuro": true
+ },
+ {
+  "nombre": "o18-su-plan",
+  "ruta": "ajustes-plan",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "oscuro": true
+ },
+ {
+  "nombre": "o20-regimen-inicio",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 1,
+  "antes": "const menuItem = async (t) => { const b = [...document.querySelectorAll('[role=menuitem]')].find(x => x.textContent.includes(t)); if (!b) throw new Error('menu sin: ' + t); b.click(); await pausa(450); };const ir = async (h, ms = 600) => { location.hash = '#' + h; await pausa(ms); };await ir('ajustes-negocio'); await clic('[data-accion=cambiar-regimen]', 500); await clic(porTexto('#form-regimen [role=radio]', 'Nuevo RUS'), 300); document.getElementById('form-regimen').requestSubmit(); await pausa(500); { const i = document.querySelector('#dos-codigo input'); if (i) { i.value = '123456'; i.dispatchEvent(new Event('input', { bubbles: true })); await pausa(900); } } await ir('inicio', 700);",
+  "oscuro": true
+ }
+]

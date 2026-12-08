@@ -1,0 +1,9 @@
+[
+ {"nombre":"i01-menu","ruta":"inicio","revisar":"return [...document.querySelectorAll('.nav-principal > *')].map(x => x.textContent.trim().slice(0,60)).join(' | ')"},
+ {"nombre":"i02-basico-promos","ruta":"inicio","antes":"C.E.negocioDatos.plan = 'p1'; C.guardar(); C.ir('promociones'); await pausa(600);","revisar":"return [txt('.sin-plan h2'), document.querySelectorAll('.nav__candado').length, txt('#contenido h1')]"},
+ {"nombre":"i03-pro-promos","ruta":"promociones","revisar":"return [txt('#contenido h1'), !!document.querySelector('.sin-plan')]"},
+ {"nombre":"i04-comprobantes-cel","ruta":"comprobantes","w":390,"h":844,"revisar":"return [txt('#contenido h1'), txt('.pestanas-celular [aria-current=page]')]"},
+ {"nombre":"i05-guia-menu","ruta":"guia-T001-00000001","revisar":"return [txt('#contenido h1'), txt('.nav-principal [aria-current=page]')]"},
+ {"nombre":"i06-pantallas","ruta":"inicio","antes":"await clic('[data-accion=menu-pantallas]');","revisar":"return document.querySelectorAll('#capas .menu button').length + ' | ' + [...document.querySelectorAll('#capas .menu__titulo')].map(x => x.textContent).join(' / ')"},
+ {"nombre":"i07-separacion-menu","ruta":"separaciones","revisar":"const a = document.querySelector('#contenido a[href^=\"#separacion-\"]'); if (a) { location.hash = a.getAttribute('href'); await pausa(600); } return [location.hash, txt('.nav-principal [aria-current=page]')]"}
+]

@@ -1,0 +1,572 @@
+[
+ {
+  "nombre": "01-lista-rq",
+  "ruta": "personal",
+  "tomas": 2,
+  "revisar": "return { filas: [...document.querySelectorAll('#ta-lista tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()).length, cifras: txt('#ta-cifras'), avisos: [...document.querySelectorAll('.tareas .tarea b')].map(b => b.textContent), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(b => b.textContent.trim()), regimen: txt('.ta-regimen') };"
+ },
+ {
+  "nombre": "02-lista-rq-cel",
+  "ruta": "personal",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "03-lista-rq-oscuro",
+  "ruta": "personal",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "04-lista-cel-oscuro",
+  "ruta": "personal",
+  "w": 390,
+  "h": 844,
+  "oscuro": true
+ },
+ {
+  "nombre": "05-lista-cesados",
+  "ruta": "personal",
+  "antes": "await clic(porTexto('.segmento button', 'Ya no trabajan'));",
+  "revisar": "return [...document.querySelectorAll('#ta-lista tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim());"
+ },
+ {
+  "nombre": "06-lista-sede",
+  "ruta": "personal",
+  "antes": "await clic(porTexto('.chip', 'Los Olivos'));",
+  "revisar": "return { filas: [...document.querySelectorAll('#ta-lista tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()).length, cifras: txt('#ta-cifras') };"
+ },
+ {
+  "nombre": "07-lista-sede-cesados-cel",
+  "ruta": "personal",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic(porTexto('.chip', 'Gamarra')); await clic(porTexto('.segmento button', 'Ya no trabajan'));",
+  "revisar": "return txt('#ta-lista');"
+ },
+ {
+  "nombre": "08-lista-dr",
+  "ruta": "personal",
+  "antes": "await como('dr');",
+  "revisar": "return { filas: [...document.querySelectorAll('#ta-lista tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()), cifras: !!document.querySelector('#ta-cifras'), botones: document.querySelectorAll('.enc__acciones .btn').length, regimen: !!document.querySelector('.ta-regimen'), avisos: document.querySelectorAll('.tareas .tarea').length, chips: document.querySelectorAll('.chip').length };"
+ },
+ {
+  "nombre": "09-lista-dr-cel",
+  "ruta": "personal",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('dr');"
+ },
+ {
+  "nombre": "10-lista-lc",
+  "ruta": "personal",
+  "antes": "await como('lc');",
+  "revisar": "return { texto: txt('.vacio'), boton: document.querySelector('.vacio a') && document.querySelector('.vacio a').getAttribute('href') };"
+ },
+ {
+  "nombre": "11-lista-contador",
+  "ruta": "personal",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "tomas": 2,
+  "revisar": "return { filas: [...document.querySelectorAll('#ta-lista tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()), cifras: txt('#ta-cifras'), botones: [...document.querySelectorAll('.enc__acciones .btn')].map(b => b.textContent.trim()), regimen: !!document.querySelector('.ta-regimen'), avisos: document.querySelectorAll('.tareas .tarea').length, anotado: C.E.consultas ? C.E.consultas.length : 'sin lista' };"
+ },
+ {
+  "nombre": "12-lista-vacia",
+  "ruta": "personal",
+  "antes": "C.rrhh().trabajadores.forEach(t => { t.estado = 'eliminado'; }); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('#ta-lista');"
+ },
+ {
+  "nombre": "20-ficha-dr",
+  "ruta": "trabajador-dr",
+  "tomas": 3,
+  "revisar": "return { secciones: [...document.querySelectorAll('#contenido section h2')].map(h => h.textContent), sueldo: txt('[aria-labelledby=t-ta-sueldo]'), falta: document.querySelectorAll('.tareas .tarea').length };"
+ },
+ {
+  "nombre": "21-ficha-cs",
+  "ruta": "trabajador-cs",
+  "tomas": 3,
+  "revisar": "return { falta: [...document.querySelectorAll('.tareas .tarea b')].map(b => b.textContent), treg: txt('[aria-labelledby=t-ta-treg]') };"
+ },
+ {
+  "nombre": "22-ficha-lc",
+  "ruta": "trabajador-lc",
+  "tomas": 3,
+  "revisar": "return { falta: [...document.querySelectorAll('.tareas .tarea b')].map(b => b.textContent), contrato: txt('[aria-labelledby=t-ta-contrato]'), hist: txt('.ta-historia') };"
+ },
+ {
+  "nombre": "23-ficha-lc-cel",
+  "ruta": "trabajador-lc",
+  "w": 390,
+  "h": 844,
+  "tomas": 6
+ },
+ {
+  "nombre": "24-ficha-pv",
+  "ruta": "trabajador-pv",
+  "tomas": 2,
+  "revisar": "return { bajada: txt('.enc__bajada'), treg: txt('[aria-labelledby=t-ta-treg]'), secciones: [...document.querySelectorAll('#contenido section h2')].map(h => h.textContent) };"
+ },
+ {
+  "nombre": "25-ficha-dr-oscuro",
+  "ruta": "trabajador-dr",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "26-ficha-cs-cel-oscuro",
+  "ruta": "trabajador-cs",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 3
+ },
+ {
+  "nombre": "27-ficha-lc-propia",
+  "ruta": "trabajador-lc",
+  "antes": "await como('lc');",
+  "tomas": 2,
+  "revisar": "return { titulo: txt('h1'), secciones: [...document.querySelectorAll('#contenido section h2')].map(h => h.textContent), sueldo: txt('[aria-labelledby=t-ta-sueldo]'), botones: document.querySelectorAll('#contenido .btn[data-accion], #contenido .btn-ico[data-accion], #contenido .enlace[data-accion]').length, volver: txt('.enc__volver') };"
+ },
+ {
+  "nombre": "28-ficha-yo-lc-cel",
+  "ruta": "trabajador-yo",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "tomas": 2,
+  "revisar": "return txt('h1');"
+ },
+ {
+  "nombre": "29-ficha-mh-lc",
+  "ruta": "trabajador-mh",
+  "antes": "await como('lc');",
+  "revisar": "return { texto: txt('.vacio'), boton: document.querySelector('.vacio a') && document.querySelector('.vacio a').getAttribute('href') };"
+ },
+ {
+  "nombre": "30-ficha-lc-dr",
+  "ruta": "trabajador-lc",
+  "antes": "await como('dr');",
+  "tomas": 2,
+  "revisar": "return { secciones: [...document.querySelectorAll('#contenido section h2')].map(h => h.textContent), datos: txt('[aria-labelledby=t-ta-datos]'), sueldo: txt('[aria-labelledby=t-ta-sueldo]'), hist: txt('.ta-historia'), botones: document.querySelectorAll('#contenido .btn[data-accion], #contenido .btn-ico[data-accion], #contenido .enlace[data-accion]').length };"
+ },
+ {
+  "nombre": "31-ficha-mh-dr",
+  "ruta": "trabajador-mh",
+  "antes": "await como('dr');",
+  "revisar": "return { texto: txt('.vacio'), boton: document.querySelector('.vacio a') && document.querySelector('.vacio a').getAttribute('href') };"
+ },
+ {
+  "nombre": "32-ficha-dr-propia",
+  "ruta": "trabajador-dr",
+  "antes": "await como('dr');",
+  "revisar": "return { titulo: txt('h1'), sueldo: txt('[aria-labelledby=t-ta-sueldo]').slice(0, 120) };"
+ },
+ {
+  "nombre": "33-ficha-contador",
+  "ruta": "trabajador-mh",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "tomas": 2,
+  "revisar": "return { secciones: [...document.querySelectorAll('#contenido section h2')].map(h => h.textContent), sueldo: txt('[aria-labelledby=t-ta-sueldo]').slice(0, 160), botones: document.querySelectorAll('#contenido .btn[data-accion], #contenido .btn-ico[data-accion], #contenido .enlace[data-accion]').length, falta: document.querySelectorAll('.tareas').length };"
+ },
+ {
+  "nombre": "34-ficha-yo-rq",
+  "ruta": "trabajador-yo",
+  "revisar": "return txt('.vacio');"
+ },
+ {
+  "nombre": "35-ficha-no-existe",
+  "ruta": "trabajador-zz",
+  "revisar": "return document.title;"
+ },
+ {
+  "nombre": "40-menu",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]');",
+  "revisar": "return [...document.querySelectorAll('.menu button')].map(b => b.textContent);"
+ },
+ {
+  "nombre": "41-menu-indefinido",
+  "ruta": "trabajador-dr",
+  "antes": "await clic('[data-accion=ta-menu]');",
+  "revisar": "return [...document.querySelectorAll('.menu button')].map(b => b.textContent);"
+ },
+ {
+  "nombre": "42-menu-cesado",
+  "ruta": "trabajador-pv",
+  "antes": "await clic('[data-accion=ta-menu]');",
+  "revisar": "return [...document.querySelectorAll('.menu button')].map(b => b.textContent);"
+ },
+ {
+  "nombre": "43-panel-puesto",
+  "ruta": "trabajador-mh",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'puesto'));"
+ },
+ {
+  "nombre": "44-puesto-igual",
+  "ruta": "trabajador-mh",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'puesto')); await clic('#ta-p-ok');",
+  "revisar": "return txt('#ta-p-error');"
+ },
+ {
+  "nombre": "45-puesto-guardar",
+  "ruta": "trabajador-mh",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'puesto')); const s = document.querySelector('#ta-p-cargo'); s.value = 'Cajero'; s.dispatchEvent(new Event('change', { bubbles: true })); await clic(porTexto('#ta-p-sede button', 'Gamarra')); await clic('#ta-p-ok');",
+  "tomas": 2,
+  "revisar": "const t = C.trabajador('mh'); const r = { cargo: C.cargoDe(t), sede: t.sede, lineas: t.historial.length, toast: txt('.toast'), bajada: txt('.enc__bajada'), hist: txt('.ta-historia li') }; await clic('.toast button'); const t2 = C.trabajador('mh'); r.deshecho = { cargo: t2.cargo, sede: t2.sede, lineas: t2.historial.length }; return r;"
+ },
+ {
+  "nombre": "46-puesto-otro-cel",
+  "ruta": "trabajador-mh",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'puesto')); const s = document.querySelector('#ta-p-cargo'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); await escribir('#ta-p-otro', 'Supervisor de ventas');"
+ },
+ {
+  "nombre": "47-panel-sueldo",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'sueldo')); await escribir('#ta-s-monto', '1500');",
+  "revisar": "return txt('#ta-s-cuenta');"
+ },
+ {
+  "nombre": "48-sueldo-bajo-minimo",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'sueldo')); await escribir('#ta-s-monto', '1000'); await clic('#ta-s-ok');",
+  "revisar": "return { error: txt('#ta-s-monto-error'), aviso: txt('#ta-s-cuenta .aviso') };"
+ },
+ {
+  "nombre": "49-sueldo-guardar",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'sueldo')); await escribir('#ta-s-monto', '1,500.50'); await clic('#ta-s-ok');",
+  "revisar": "const t = C.trabajador('lc'); const r = { sueldo: t.sueldo, neto: C.sueldoNeto(t), toast: txt('.toast'), hist: txt('.ta-historia li'), pantalla: txt('[aria-labelledby=t-ta-sueldo] dl') }; await clic('.toast button'); r.deshecho = C.trabajador('lc').sueldo; return r;"
+ },
+ {
+  "nombre": "50-sueldo-programado",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'sueldo')); await escribir('#ta-s-monto', '1400'); { const f = document.querySelector('#ta-s-desde'); const d = new Date(C.HOY + 27 * 86400000); f.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); f.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); } await clic('#ta-s-ok');",
+  "tomas": 2,
+  "revisar": "const t = C.trabajador('lc'); const r = { sueldoHoy: t.sueldo, aviso: txt('[aria-labelledby=t-ta-sueldo] .aviso'), toast: txt('.toast'), hist: txt('.ta-historia li') }; await clic('[data-accion=ta-cancelar-cambio]'); r.cancelado = { aviso: !!document.querySelector('[aria-labelledby=t-ta-sueldo] .aviso'), hist: txt('.ta-historia li'), anulado: C.trabajador('lc').historial.slice(-1)[0].anulado }; return r;"
+ },
+ {
+  "nombre": "51-sueldo-fecha-mala",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'sueldo')); await escribir('#ta-s-monto', '1400'); { const f = document.querySelector('#ta-s-desde'); const d = new Date(C.HOY + -200 * 86400000); f.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); f.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); } await clic('#ta-s-ok');",
+  "revisar": "return txt('#ta-s-desde-error');"
+ },
+ {
+  "nombre": "52-panel-renovar",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'Renovar'));",
+  "revisar": "return { nota: txt('#ta-r-nota'), intro: txt('.panel__cuerpo p') };"
+ },
+ {
+  "nombre": "53-renovar-guardar",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('.tareas [data-accion=ta-renovar]'); await clic(porTexto('#ta-r-plazo .chip', '6 meses')); await clic('#ta-r-ok');",
+  "tomas": 2,
+  "revisar": "const t = C.trabajador('lc'); const r = { hasta: C.fecha(t.hasta), faltaFirma: t.faltaFirma, toast: txt('.toast'), falta: [...document.querySelectorAll('.tareas .tarea b')].map(b => b.textContent), contrato: txt('[aria-labelledby=t-ta-contrato] dl'), docs: txt('[aria-labelledby=t-ta-docs] .fila-ajuste') }; await clic('.tareas [data-accion=ta-adjuntar]'); r.adjunto = { faltaFirma: C.trabajador('lc').faltaFirma, docs: txt('[aria-labelledby=t-ta-docs] .fila-ajuste') }; return r;"
+ },
+ {
+  "nombre": "54-renovar-sin-fin-cel",
+  "ruta": "trabajador-lc",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'Renovar')); await clic(porTexto('#ta-r-plazo .chip', 'Sin fecha'));",
+  "revisar": "const nota = txt('#ta-r-nota'); await clic('#ta-r-ok'); const t = C.trabajador('lc'); return { nota, contrato: t.contrato, hasta: t.hasta, hist: txt('.ta-historia li') };"
+ },
+ {
+  "nombre": "55-renovar-otra-fecha",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'Renovar')); await clic(porTexto('#ta-r-plazo .chip', 'Otra fecha')); { const f = document.querySelector('#ta-r-fecha'); const d = new Date(C.HOY + 10 * 86400000); f.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); f.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); } await clic('#ta-r-ok');",
+  "revisar": "return txt('#ta-r-error');"
+ },
+ {
+  "nombre": "56-panel-cese-dr",
+  "ruta": "trabajador-dr",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'dejó de trabajar')); await clic(porTexto('#ta-c-motivo .opcion', 'Despido'));",
+  "tomas": 2,
+  "revisar": "return { consulte: txt('#ta-c-consulte'), liq: txt('#ta-c-liq dl'), baja: txt('#ta-c-liq .aviso'), cuenta: [...document.querySelectorAll('.panel__cuerpo > .aviso')].map(a => a.textContent) };"
+ },
+ {
+  "nombre": "57-cese-sin-motivo",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'dejó de trabajar')); await clic('#ta-c-ok');",
+  "revisar": "return { error: txt('#ta-c-motivo-error'), liq: txt('#ta-c-liq dl'), nota: txt('#ta-c-liq .campo__nota') };"
+ },
+ {
+  "nombre": "58-cese-guardar",
+  "ruta": "trabajador-lc",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'dejó de trabajar')); await clic(porTexto('#ta-c-motivo .opcion', 'Renunció')); { const f = document.querySelector('#ta-c-dia'); const d = new Date(C.HOY + -1 * 86400000); f.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); f.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); } await clic('#ta-c-ok');",
+  "tomas": 2,
+  "revisar": "const t = C.trabajador('lc'); const r = { situacion: t.situacion, cese: C.fecha(t.cese), baja: t.bajaTregistro, toast: txt('.toast'), bajada: txt('.enc__bajada'), falta: [...document.querySelectorAll('.tareas .tarea')].map(b => b.textContent.replace(/\\s+/g, ' ')), liq: txt('[aria-labelledby=t-ta-liq]'), avisos: C.avisosTrabajadores().map(a => a.titulo + ' ' + a.texto), enLista: C.trabajadores().length }; await clic('.toast button'); const t2 = C.trabajador('lc'); r.deshecho = { situacion: t2.situacion, cese: t2.cese, lineas: t2.historial.length }; return r;"
+ },
+ {
+  "nombre": "59-cese-y-baja-cel",
+  "ruta": "trabajador-af",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'dejó de trabajar')); await clic(porTexto('#ta-c-motivo .opcion', 'Acuerdo')); await clic('#ta-c-ok'); await clic('.tareas [data-accion=ta-baja]');",
+  "revisar": "const d = txt('.dialogo'); await clic('#ta-f-ok'); const t = C.trabajador('af'); return { dialogo: d, baja: t.bajaTregistro, fecha: C.fecha(t.bajaFecha), treg: txt('[aria-labelledby=t-ta-treg]'), toast: txt('.toast') };"
+ },
+ {
+  "nombre": "60-cese-lista",
+  "ruta": "personal",
+  "antes": "const t = C.trabajador('cs'); C.resolver(); await pausa(200); location.hash = 'trabajador-cs'; await pausa(400); await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'dejó de trabajar')); await clic(porTexto('#ta-c-motivo .opcion', 'periodo de prueba')); await clic('#ta-c-ok'); location.hash = 'personal'; await pausa(500);",
+  "revisar": "return { avisos: [...document.querySelectorAll('.tareas .tarea')].map(b => b.textContent.replace(/\\s+/g, ' ')), filas: [...document.querySelectorAll('#ta-lista tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()).length, cifras: txt('#ta-cifras .cifra') };"
+ },
+ {
+  "nombre": "61-tregistro",
+  "ruta": "trabajador-cs",
+  "antes": "await clic('.tareas [data-accion=ta-tregistro]');",
+  "revisar": "const d = txt('.dialogo'); await clic('#ta-f-ok'); const t = C.trabajador('cs'); const r = { dialogo: d, treg: t.tregistro, fecha: C.fecha(t.tregistroFecha), toast: txt('.toast'), seccion: txt('[aria-labelledby=t-ta-treg]'), avisos: C.avisosPersonal().length }; await clic('.toast button'); r.deshecho = C.trabajador('cs').tregistro; return r;"
+ },
+ {
+  "nombre": "62-tregistro-cel",
+  "ruta": "trabajador-cs",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('.tareas [data-accion=ta-tregistro]');"
+ },
+ {
+  "nombre": "63-adjuntar-y-quitar",
+  "ruta": "trabajador-cs",
+  "antes": "await clic('[aria-labelledby=t-ta-docs] [data-accion=ta-adjuntar]');",
+  "revisar": "const t = C.trabajador('cs'); const r = { docs: t.docs.length, faltaFirma: t.faltaFirma, fila: txt('[aria-labelledby=t-ta-docs] .fila-ajuste'), toast: txt('.toast') }; await clic('[data-accion=ta-quitar-doc]'); const t2 = C.trabajador('cs'); r.quitado = { estado: t2.docs[0].estado, cuantos: t2.docs.length, faltaFirma: t2.faltaFirma, fila: txt('[aria-labelledby=t-ta-docs] .fila-ajuste') }; await clic('.toast button'); r.deshecho = C.trabajador('cs').docs[0].estado; return r;"
+ },
+ {
+  "nombre": "64-ficha-mh-falta-doc",
+  "ruta": "trabajador-mh",
+  "revisar": "return { falta: [...document.querySelectorAll('.tareas .tarea b')].map(b => b.textContent), docs: [...document.querySelectorAll('[aria-labelledby=t-ta-docs] .fila-ajuste')].map(f => f.textContent.replace(/\\s+/g, ' ')) };"
+ },
+ {
+  "nombre": "65-contador-no-cambia",
+  "ruta": "trabajador-cs",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr');",
+  "revisar": "const antes = C.trabajador('cs').tregistro; C.acciones['ta-tregistro'] && document.body.insertAdjacentHTML('beforeend', '<button id=\"x-prueba\" data-accion=\"ta-tregistro\" data-id=\"cs\">x</button>'); await pausa(300); const queda = !!document.querySelector('#x-prueba'); return { queda, puede: C.puedeAccion('ta-tregistro'), costo: C.puedeAccion('ta-costo'), menu: C.puedeAccion('ta-menu'), treg: txt('[aria-labelledby=t-ta-treg]') };"
+ },
+ {
+  "nombre": "70-costo",
+  "ruta": "personal",
+  "antes": "await clic('[data-accion=ta-costo]');",
+  "revisar": "return [...document.querySelectorAll('.ta-costo')].map(c => c.textContent.replace(/\\s+/g, ' ').trim());"
+ },
+ {
+  "nombre": "71-costo-hijos",
+  "ruta": "personal",
+  "antes": "await clic('[data-accion=ta-costo]'); await escribir('#ta-k-sueldo', '2000'); await clic('#ta-k-hijos');",
+  "tomas": 2,
+  "revisar": "return [...document.querySelectorAll('.ta-costo')].map(c => c.textContent.replace(/\\s+/g, ' ').trim());"
+ },
+ {
+  "nombre": "72-costo-cel",
+  "ruta": "personal",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=ta-costo]');",
+  "tomas": 4
+ },
+ {
+  "nombre": "73-costo-oscuro",
+  "ruta": "personal",
+  "oscuro": true,
+  "antes": "await clic('[data-accion=ta-costo]');"
+ },
+ {
+  "nombre": "74-costo-vacio",
+  "ruta": "personal",
+  "antes": "await clic('[data-accion=ta-costo]'); await escribir('#ta-k-sueldo', '');",
+  "revisar": "return txt('#ta-k-res');"
+ },
+ {
+  "nombre": "75-costo-contador",
+  "ruta": "personal",
+  "antes": "C.miembro('dr').rol = 'contador'; await como('dr'); await clic('[data-accion=ta-costo]');",
+  "revisar": "return { pie: !!document.querySelector('.panel__pie'), tarjetas: document.querySelectorAll('.ta-costo').length };"
+ },
+ {
+  "nombre": "76-costo-a-alta",
+  "ruta": "personal",
+  "antes": "await clic('[data-accion=ta-costo]'); await escribir('#ta-k-sueldo', '1800'); await clic('#ta-k-hijos'); await clic('#ta-k-ok'); await pausa(400);",
+  "revisar": "return { ruta: C.actual(), sueldo: C.E.altaTrabajador.sueldo, hijos: C.E.altaTrabajador.hijos, paso: txt('.avance .rotulo') };"
+ },
+ {
+  "nombre": "80-alta-1",
+  "ruta": "personal",
+  "antes": "await clic('[data-accion=ta-nuevo]'); await pausa(300);",
+  "revisar": "return { ruta: C.actual(), paso: txt('.avance .rotulo'), foco: document.activeElement.id };"
+ },
+ {
+  "nombre": "81-alta-1-errores",
+  "ruta": "trabajador-nuevo",
+  "antes": "await clic('#ta-alta [type=submit]');",
+  "revisar": "const r = { vacio: txt('#ta-doc-error') }; await escribir('#ta-doc', '4587'); await clic('#ta-alta [type=submit]'); r.corto = txt('#ta-doc-error'); await escribir('#ta-doc', '40000012'); await clic('#ta-alta [type=submit]'); r.repetido = txt('#ta-doc-error'); await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '98765'); await clic('#ta-alta [type=submit]'); r.cel = txt('#ta-cel-error'); await escribir('#ta-cel', ''); await escribir('#ta-nombre', 'Rosario'); await clic('#ta-alta [type=submit]'); r.nombre = txt('#ta-nombre-error'); r.paso = txt('.avance .rotulo'); return r;"
+ },
+ {
+  "nombre": "82-alta-1-enlaza",
+  "ruta": "trabajador-nuevo",
+  "antes": "const s = document.querySelector('#ta-cuenta'); s.value = 'jq'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300);",
+  "revisar": "return { opciones: [...document.querySelectorAll('#ta-cuenta option')].map(o => o.textContent), nombre: document.querySelector('#ta-nombre').value };"
+ },
+ {
+  "nombre": "83-alta-2",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]'); await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor'));",
+  "revisar": "return { paso: txt('.avance .rotulo'), forma: txt('[data-ta=forma]'), nota: txt('#ta-ingreso-nota') };"
+ },
+ {
+  "nombre": "84-alta-2-otro",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]'); await clic(porTexto('[data-ta=cargo] .opcion', 'Otro puesto')); await clic('#ta-alta [type=submit]');",
+  "revisar": "const r = { error: txt('#ta-cargo-otro-error'), foco: document.activeElement.id }; await escribir('#ta-cargo-otro', 'Planchador'); { const f = document.querySelector('#ta-ingreso'); const d = new Date(C.HOY + 90 * 86400000); f.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); f.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); } await clic('#ta-alta [type=submit]'); r.fecha = txt('#ta-ingreso-error'); { const f = document.querySelector('#ta-ingreso'); const d = new Date(C.HOY + -3 * 86400000); f.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); f.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); } r.nota = txt('#ta-ingreso-nota'); return r;"
+ },
+ {
+  "nombre": "85-alta-2-sin-puesto",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]'); await clic('#ta-alta [type=submit]');",
+  "revisar": "return txt('#ta-alta-error');"
+ },
+ {
+  "nombre": "86-alta-3",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');",
+  "tomas": 2,
+  "revisar": "return { paso: txt('.avance .rotulo'), contrato: document.querySelector('[data-ta=contrato] [aria-checked=true]').textContent, dura: txt('[data-ta=meses] [aria-pressed=true]'), regimen: document.querySelector('[data-ta=regimen] [aria-checked=true]').textContent.replace(/\\s+/g, ' '), costos: [...document.querySelectorAll('[data-ta=regimen] .opcion')].map(o => o.textContent.replace(/\\s+/g, ' ').slice(-70)) };"
+ },
+ {
+  "nombre": "87-alta-3-cambios",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]'); await clic(porTexto('[data-ta=meses] .chip', 'Otra fecha')); await clic('#ta-alta [type=submit]');",
+  "tomas": 2,
+  "revisar": "const r = { error: txt('#ta-hasta-error') }; await clic(porTexto('[data-ta=contrato] .opcion', 'Sin fecha')); r.sinFin = !document.querySelector('[data-ta=meses]'); await clic(porTexto('[data-ta=regimen] .opcion', 'Régimen general')); r.aviso = txt('[data-ta=regimen] ~ .aviso'); r.regimen = C.E.altaTrabajador.regimen; return r;"
+ },
+ {
+  "nombre": "88-alta-4",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]');",
+  "tomas": 2,
+  "revisar": "return { paso: txt('.avance .rotulo'), nota: txt('#ta-sueldo ~ .campo__nota'), cuenta: txt('#ta-cuenta-sueldo') };"
+ },
+ {
+  "nombre": "89-alta-4-errores",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]'); await escribir('#ta-sueldo', '1100'); await clic('#ta-alta [type=submit]');",
+  "revisar": "const r = { bajo: txt('#ta-sueldo-error') }; await escribir('#ta-sueldo', ''); await clic('#ta-alta [type=submit]'); r.vacio = txt('#ta-sueldo-error'); await escribir('#ta-sueldo', '1500'); await clic('#ta-hijos'); r.cuenta = txt('#ta-cuenta-sueldo'); await clic(porTexto('[data-ta=pension] .opcion', 'AFP')); r.comision = txt('[data-ta=comision] [aria-checked=true]'); await clic(porTexto('[data-ta=comision] .opcion', 'sobre el sueldo')); r.cuentaAfp = txt('#ta-cuenta-sueldo'); return r;"
+ },
+ {
+  "nombre": "90-alta-4-parcial",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]'); await clic(porTexto('[data-ta=contrato] .opcion', 'tiempo parcial')); await clic('#ta-alta [type=submit]'); await escribir('#ta-sueldo', '700'); await clic('#ta-alta [type=submit]');",
+  "revisar": "return { paso: txt('.avance .rotulo'), contrato: C.E.altaTrabajador.contrato };"
+ },
+ {
+  "nombre": "91-alta-5",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]');await escribir('#ta-sueldo', '1400'); await clic('#ta-hijos'); await clic(porTexto('[data-ta=pension] .opcion', 'AFP')); await clic(porTexto('[data-ta=cobra] .opcion', 'Yape')); await clic('#ta-alta [type=submit]');",
+  "tomas": 2,
+  "revisar": "return { paso: txt('.avance .rotulo'), resumen: txt('#ta-alta dl'), pasos: [...document.querySelectorAll('.primer-paso b')].map(b => b.textContent), titulo: txt('#ta-alta h3') };"
+ },
+ {
+  "nombre": "92-alta-guardar",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]');await escribir('#ta-sueldo', '1400'); await clic('#ta-hijos'); await clic(porTexto('[data-ta=pension] .opcion', 'AFP')); await clic(porTexto('[data-ta=cobra] .opcion', 'Yape')); await clic('#ta-alta [type=submit]'); await clic('#ta-alta [type=submit]'); await pausa(500);",
+  "tomas": 3,
+  "revisar": "const t = C.rrhh().trabajadores.slice(-1)[0]; const r = { ruta: C.actual(), id: t.id, nombre: t.nombre, corto: t.corto, iniciales: t.iniciales, cargo: C.cargoDe(t), sede: t.sede, regimen: t.regimen, sueldo: t.sueldo, hijos: t.hijos, pension: t.pension, comision: t.comision, cobra: t.cobra, celular: t.celular, hasta: C.fecha(t.hasta), treg: t.tregistro, toast: txt('.toast'), falta: [...document.querySelectorAll('.tareas .tarea b')].map(b => b.textContent), hist: txt('.ta-historia'), borrador: C.E.altaTrabajador }; await clic('.toast button'); await pausa(400); r.deshecho = { ruta: C.actual(), cuantos: C.rrhh().trabajadores.length, paso: txt('.avance .rotulo') }; return r;"
+ },
+ {
+  "nombre": "93-alta-guardar-lista",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]');await escribir('#ta-sueldo', '1400'); await clic('#ta-hijos'); await clic(porTexto('[data-ta=pension] .opcion', 'AFP')); await clic(porTexto('[data-ta=cobra] .opcion', 'Yape')); await clic('#ta-alta [type=submit]'); await clic('#ta-alta [type=submit]'); await pausa(500); await clic('.tareas [data-accion=ta-pin]'); location.hash = 'personal'; await pausa(500);",
+  "revisar": "return { filas: [...document.querySelectorAll('#ta-lista tbody tr')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()), cifras: txt('#ta-cifras .cifra'), avisos: [...document.querySelectorAll('.tareas .tarea b')].map(b => b.textContent), pin: C.rrhh().trabajadores.slice(-1)[0].pin };"
+ },
+ {
+  "nombre": "94-alta-atras",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]'); await clic('[data-accion=ta-alta-atras]'); await clic('[data-accion=ta-alta-atras]');",
+  "revisar": "return { paso: txt('.avance .rotulo'), doc: document.querySelector('#ta-doc').value, nombre: document.querySelector('#ta-nombre').value, atras: !!document.querySelector('[data-accion=ta-alta-atras]') };"
+ },
+ {
+  "nombre": "95-alta-1-cel",
+  "ruta": "trabajador-nuevo",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "96-alta-2-cel",
+  "ruta": "trabajador-nuevo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]'); await clic(porTexto('[data-ta=cargo] .opcion', 'Cajero'));",
+  "tomas": 2
+ },
+ {
+  "nombre": "97-alta-3-cel",
+  "ruta": "trabajador-nuevo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');",
+  "tomas": 4
+ },
+ {
+  "nombre": "98-alta-4-cel",
+  "ruta": "trabajador-nuevo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]'); await clic(porTexto('[data-ta=pension] .opcion', 'AFP'));",
+  "tomas": 4
+ },
+ {
+  "nombre": "99-alta-5-cel",
+  "ruta": "trabajador-nuevo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]');await escribir('#ta-sueldo', '1400'); await clic('#ta-hijos'); await clic(porTexto('[data-ta=pension] .opcion', 'AFP')); await clic(porTexto('[data-ta=cobra] .opcion', 'Yape')); await clic('#ta-alta [type=submit]');",
+  "tomas": 3
+ },
+ {
+  "nombre": "100-alta-3-oscuro",
+  "ruta": "trabajador-nuevo",
+  "oscuro": true,
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');",
+  "tomas": 2
+ },
+ {
+  "nombre": "101-alta-4-cel-oscuro",
+  "ruta": "trabajador-nuevo",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]');await clic(porTexto('[data-ta=cargo] .opcion', 'Vendedor')); await clic(porTexto('[data-ta=forma] button', 'Vendedora')); await clic(porTexto('[data-ta=sede] button', 'Los Olivos')); await clic('#ta-alta [type=submit]');await clic('#ta-alta [type=submit]');",
+  "tomas": 2
+ },
+ {
+  "nombre": "102-alta-dr",
+  "ruta": "trabajador-nuevo",
+  "antes": "await como('dr');",
+  "revisar": "return { texto: txt('.vacio'), boton: document.querySelector('.vacio a') && document.querySelector('.vacio a').getAttribute('href') };"
+ },
+ {
+  "nombre": "103-alta-lc",
+  "ruta": "trabajador-nuevo",
+  "antes": "await como('lc');",
+  "revisar": "return { texto: txt('.vacio'), boton: !!document.querySelector('.vacio a') };"
+ },
+ {
+  "nombre": "104-alta-antes-remype",
+  "ruta": "trabajador-nuevo",
+  "antes": "await escribir('#ta-doc', '45871236'); await escribir('#ta-cel', '987 654 321'); await escribir('#ta-nombre', 'Rosario Quispe Mamani'); await clic('#ta-alta [type=submit]'); await clic(porTexto('[data-ta=cargo] .opcion', 'Cajero')); { const f = document.querySelector('#ta-ingreso'); const d = new Date(C.HOY + -600 * 86400000); f.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); f.dispatchEvent(new Event('change', { bubbles: true })); await pausa(200); } await clic('#ta-alta [type=submit]');",
+  "revisar": "return { porque: txt('#r-ta-regimen ~ p'), regimen: document.querySelector('[data-ta=regimen] [aria-checked=true] b').textContent };"
+ },
+ {
+  "nombre": "105-recontratar",
+  "ruta": "trabajador-pv",
+  "antes": "await clic('[data-accion=ta-menu]'); await clic(porTexto('.menu button', 'Volver a contratar')); await pausa(400);",
+  "revisar": "const r = { ruta: C.actual(), doc: document.querySelector('#ta-doc').value, nombre: document.querySelector('#ta-nombre').value }; await clic('#ta-alta [type=submit]'); r.paso = txt('.avance .rotulo'); r.error = txt('#ta-doc-error'); return r;"
+ },
+ {
+  "nombre": "106-plan-basico",
+  "ruta": "personal",
+  "antes": "C.E.negocioDatos.plan = 'p1'; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return txt('h1') + ' | ' + (txt('.vacio') || txt('.sin-plan') || '').slice(0, 120);"
+ }
+]

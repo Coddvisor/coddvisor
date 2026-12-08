@@ -1,0 +1,141 @@
+[
+ {
+  "nombre": "c-comprobantes",
+  "ruta": "comprobantes",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-guias",
+  "ruta": "guias",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-guia-nueva",
+  "ruta": "guia-nueva",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-ajustes-tiquetera",
+  "ruta": "ajustes-tiquetera",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-separaciones",
+  "ruta": "separaciones",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-vales",
+  "ruta": "vales",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-promociones",
+  "ruta": "promociones",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-promocion-nueva",
+  "ruta": "promocion-nueva",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-etiquetas",
+  "ruta": "etiquetas",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-conteos",
+  "ruta": "conteos",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-reposicion",
+  "ruta": "reposicion",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-comisiones",
+  "ruta": "comisiones",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-canales",
+  "ruta": "canales",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "c-pedidos",
+  "ruta": "pedidos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "c-tienda-en-linea",
+  "ruta": "tienda-en-linea",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "c-ferias",
+  "ruta": "ferias",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "c-traslados",
+  "ruta": "traslados",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-traslado-nuevo",
+  "ruta": "traslado-nuevo",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c-confeccion",
+  "ruta": "confeccion",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "c-consignaciones",
+  "ruta": "consignaciones",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "c-importacion-nueva",
+  "ruta": "importacion-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "c-pagos-proveedores",
+  "ruta": "pagos-proveedores",
+  "w": 390,
+  "h": 844
+ }
+]

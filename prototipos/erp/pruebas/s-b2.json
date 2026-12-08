@@ -1,0 +1,165 @@
+[
+ {
+  "nombre": "b2-01-duena-compu",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "revisar": "const s = document.querySelector('#casos-resolver'); return { filas: [...s.querySelectorAll('.tarea')].map(t => (t.matches('a') ? '[enlace ' + t.getAttribute('href') + '] ' : '') + t.querySelector('b').textContent + ' // ' + t.querySelector('.chico').textContent), alto: s.offsetHeight }"
+ },
+ {
+  "nombre": "b2-02-duena-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 5,
+  "revisar": "const s = document.querySelector('#casos-resolver'); return { alto: s.offsetHeight }"
+ },
+ {
+  "nombre": "b2-03-encargado-compu",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "antes": "await como('dr');",
+  "revisar": "const s = document.querySelector('#casos-resolver'); return { filas: [...s.querySelectorAll('.tarea')].map(t => (t.matches('a') ? '[enlace ' + t.getAttribute('href') + '] ' : '') + t.querySelector('b').textContent + ' // ' + t.querySelector('.chico').textContent) }"
+ },
+ {
+  "nombre": "b2-04-encargado-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 5,
+  "antes": "await como('dr');"
+ },
+ {
+  "nombre": "b2-05-vendedora-compu",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 2,
+  "antes": "await como('lc');",
+  "revisar": "return { resolver: !!document.querySelector('#t-resolver'), enlaces: document.querySelectorAll('.b2-enlace').length, avisos: !!document.querySelector('#t-avisos') }"
+ },
+ {
+  "nombre": "b2-06-vendedora-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "await como('lc');",
+  "revisar": "return { resolver: !!document.querySelector('#t-resolver'), enlaces: document.querySelectorAll('.b2-enlace').length }"
+ },
+ {
+  "nombre": "b2-07-duena-oscuro",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "oscuro": true,
+  "antes": "document.getElementById('contenido').scrollTop = 520; await pausa(200);"
+ },
+ {
+  "nombre": "b2-08-operacion-panel",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('#ok-res');",
+  "revisar": "return { error: txt('#res-cual-msg'), opciones: [...document.querySelectorAll('[data-cual]')].map(b => b.textContent), foco: document.activeElement.dataset.cual }"
+ },
+ {
+  "nombre": "b2-09-operacion-numero",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('[data-cual=\"1\"]'); await escribir('#res-numero', '5177'); await escribir('#res-numero', '517734'); await clic('#ok-res'); const e1 = txt('#res-numero-msg'); await escribir('#res-numero', '804512'); await clic('#ok-res'); const e2 = txt('#res-numero-msg'); await escribir('#res-numero', '51x7743'); await clic('#ok-res'); window.__e = [e1, e2, txt('#res-motivo-msg'), document.querySelector('#res-numero').value];",
+  "revisar": "return window.__e"
+ },
+ {
+  "nombre": "b2-10-operacion-dos-resuelto",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('[data-cual=\"1\"]'); await escribir('#res-numero', '517743'); await escribir('#res-motivo', 'En el celular hay dos Plin, el de Lucía termina en 43'); await clic('#ok-res', 600); await clic('[data-accion=\"ver-resueltos\"]');",
+  "revisar": "const v = C.venta('B001-00000504'); return { queda: C.E.porResolver.some(x => x.tipo === 'operacion'), cobro: v.cobros[0], hist: v.historial[v.historial.length - 1].texto, resuelto: txt('.panel .fila-ajuste') }"
+ },
+ {
+  "nombre": "b2-11-operacion-perdido-encargado",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await como('dr'); await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('[data-op=\"perdido\"]'); await clic('[data-cual=\"1\"]'); await escribir('#res-motivo', 'Solo llegó el de S/ 139.80'); window.__pin = txt('#res-pin'); await clic('#ok-res', 600);",
+  "revisar": "return { pin: window.__pin, dialogo: txt('#pin-autoriza p') }"
+ },
+ {
+  "nombre": "b2-12-operacion-perdido-duena",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "const antes = C.cuantoTiene(); await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('[data-op=\"perdido\"]'); await clic('[data-cual=\"1\"]'); await escribir('#res-motivo', 'Solo llegó el de S/ 139.80'); await clic('#ok-res', 600); window.__d = { antes, despues: C.cuantoTiene(), aviso: txt('.toast span'), mov: C.E.dinero.mov[C.E.dinero.mov.length - 1] }; await clic('.toast button', 500); window.__d.trasDeshacer = { queda: C.E.porResolver.some(x => x.tipo === 'operacion'), tiene: C.cuantoTiene() };",
+  "revisar": "return window.__d"
+ },
+ {
+  "nombre": "b2-13-operacion-panel-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "await clic('[data-accion=\"resolver-caso\"][data-id^=\"pr-operacion\"]'); await clic('[data-cual=\"0\"]');"
+ },
+ {
+  "nombre": "b2-14-muchos-compu",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "tomas": 3,
+  "antes": "const E = C.E; E.ventas.filter(v => C.porCobrar(v) > 0 && v.vence).forEach((v, i) => { v.vence = C.dia(-2 - i, '23:59'); }); const ss = E.porResolver.find(x => x.tipo === 'sin-stock'); [1,2,3].forEach(i => E.porResolver.push(Object.assign({}, ss, { id: ss.id + '-' + i, fecha: ss.fecha + i * 60000 }))); C.tienda().separaciones.filter(s => s.situacion === 'vigente').forEach(s => { s.vence = C.dia(-3, '20:00'); }); C.tienda().conteos.forEach(k => { if (k.situacion === 'contando') { k.situacion = 'por-aprobar'; k.fin = C.dia(0, '12:00'); } }); const o = C.ola4(); o.traslados.find(t => t.estado === 'preparado').estado = 'camino'; o.pedidos.filter(p => p.estado === 'nuevo').slice(1).forEach(p => { p.estado = 'cancelado'; }); C.resolver(); await pausa(300); await clic('[data-accion=\"abrir-grupo\"][data-tipo=\"vencido\"]'); window.__y = document.getElementById('contenido').scrollTop;",
+  "revisar": "const s = document.querySelector('#casos-resolver'); return { filas: [...s.querySelectorAll('.tarea')].map(t => (t.matches('a') ? '[enlace ' + t.getAttribute('href') + '] ' : t.matches('.b2-dentro') ? '   - ' : '') + t.querySelector('b').textContent + ' // ' + t.querySelector('.chico').textContent), foco: document.activeElement.textContent, expandido: document.activeElement.getAttribute('aria-expanded') }"
+ },
+ {
+  "nombre": "b2-15-muchos-cel",
+  "ruta": "inicio",
+  "w": 390,
+  "h": 844,
+  "tomas": 5,
+  "antes": "const E = C.E; E.ventas.filter(v => C.porCobrar(v) > 0 && v.vence).forEach((v, i) => { v.vence = C.dia(-2 - i, '23:59'); }); const ss = E.porResolver.find(x => x.tipo === 'sin-stock'); [1,2,3].forEach(i => E.porResolver.push(Object.assign({}, ss, { id: ss.id + '-' + i, fecha: ss.fecha + i * 60000 }))); C.tienda().separaciones.filter(s => s.situacion === 'vigente').forEach(s => { s.vence = C.dia(-3, '20:00'); }); C.resolver(); await pausa(300); await clic('[data-accion=\"abrir-grupo\"][data-tipo=\"vencido\"]');"
+ },
+ {
+  "nombre": "b2-16-vacio",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "const E = C.E; E.porResolver = []; E.ventas.forEach(v => { if (v.vence && C.diasHasta(v.vence) < 0) v.vence = C.dia(5, '23:59'); }); C.tienda().separaciones.forEach(s => { if (s.situacion === 'vigente') s.vence = C.dia(9, '20:00'); }); C.tienda().conteos.forEach(k => { if (k.situacion === 'por-aprobar') k.situacion = 'aprobado'; }); const o = C.ola4(); o.pedidos.forEach(p => { if (p.estado === 'nuevo') p.estado = 'cancelado'; }); o.traslados.forEach(t => { if (t.estado === 'camino') t.estado = 'recibido'; }); C.resumenSunat = () => ({ enviados: 0, esperando: 0, pendientes: 0, rechazados: 0 }); window.MAQUETA.avisosDeModulos = []; C.resolver(); await pausa(300); document.getElementById('contenido').scrollTop = 380;",
+  "revisar": "return { texto: txt('#casos-resolver') }"
+ },
+ {
+  "nombre": "b2-17-solo-enlaces-y-regla-del-dueno",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "const E = C.E; E.porResolver = []; E.ventas.forEach(v => { if (v.vence && C.diasHasta(v.vence) < 0) v.vence = C.dia(5, '23:59'); }); E.reglas['separar-decide'].valor = 'autorizar-reservado'; E.reglas['conteo-aprueba'].valor = 'autorizar-reservado'; C.tienda().conteos.find(k => k.situacion === 'por-aprobar').quien = 'lc'; C.resumenSunat = () => ({ enviados: 2, esperando: 0, pendientes: 1, rechazados: 0 }); await como('dr'); document.getElementById('contenido').scrollTop = 380;",
+  "revisar": "const s = document.querySelector('#casos-resolver'); return { filas: [...s.querySelectorAll('.tarea')].map(t => t.querySelector('b').textContent + ' // ' + t.querySelector('.chico').textContent) }"
+ },
+ {
+  "nombre": "b2-18-sin-modulos",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "delete C.resumenSunat; delete C.separacionesPorDecidir; delete C.conteosPorAprobar; delete C.ola4; (window.MAQUETA.avisosDeModulos || []).forEach(n => { delete C[n]; }); C.resolver(); await pausa(300);",
+  "revisar": "return { enlaces: document.querySelectorAll('.b2-enlace').length, casos: document.querySelectorAll('#casos-resolver .tarea').length }"
+ },
+ {
+  "nombre": "b2-19-enlace-lleva",
+  "ruta": "inicio",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('.b2-enlace[href^=\"#separacion-\"]', 600);",
+  "revisar": "return { ruta: location.hash, titulo: document.title }"
+ },
+ {
+  "nombre": "b2-20-tableta",
+  "ruta": "inicio",
+  "w": 1024,
+  "h": 768,
+  "tomas": 3
+ }
+]

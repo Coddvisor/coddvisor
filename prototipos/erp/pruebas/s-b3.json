@@ -1,0 +1,431 @@
+[
+ {
+  "nombre": "b3-01-google-dibujo",
+  "ruta": "entrar",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#correo','rosa@correo.ejemplo'); await clic('[data-accion=entrar-google]', 500);"
+ },
+ {
+  "nombre": "b3-02-google-caido",
+  "ruta": "entrar",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#correo','rosa@correo.ejemplo'); await clic('[data-accion=entrar-google]', 500); await clic('[data-accion=google-caido]', 500);",
+  "revisar": "return { correo: document.getElementById('correo').value, aviso: txt('#google-caido'), foco: document.activeElement.id };"
+ },
+ {
+  "nombre": "b3-03-google-caido-cel",
+  "ruta": "entrar",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=entrar-google]', 500); await clic('[data-accion=google-caido]', 500);",
+  "revisar": "return { foco: document.activeElement.id };"
+ },
+ {
+  "nombre": "b3-04-google-caido-oscuro",
+  "ruta": "entrar",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "await escribir('#correo','rosa@correo.ejemplo'); await clic('[data-accion=entrar-google]', 500); await clic('[data-accion=google-caido]', 500);"
+ },
+ {
+  "nombre": "b3-05-alta-google-caido",
+  "ruta": "abrir-google",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#g-correo','sumaq@correo.ejemplo'); await clic('#form-google [type=submit]', 500); await clic('[data-accion=google-alta-caido]', 600);",
+  "revisar": "return { correo: document.getElementById('g-correo').value, aviso: txt('#google-error') };"
+ },
+ {
+  "nombre": "b3-06-alta-google-caido-cel",
+  "ruta": "abrir-google",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#g-correo','sumaq@correo.ejemplo'); await clic('#form-google [type=submit]', 500); await clic('[data-accion=google-alta-caido]', 600);"
+ },
+ {
+  "nombre": "b3-07-alta-sin-google",
+  "ruta": "abrir-google",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#g-correo','sumaq@correo.ejemplo'); await clic('#form-google [type=submit]', 500); await clic('[data-accion=google-alta-caido]', 600); location.hash = '#abrir'; await pausa(600);",
+  "revisar": "return { correo: document.getElementById('a-correo').value, aviso: txt('#abrir-error'), foco: document.activeElement.id };"
+ },
+ {
+  "nombre": "b3-10-clave-robada",
+  "ruta": "abrir",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#a-correo','sumaq@correo.ejemplo'); await escribir('#clave','123456789012345'); await clic('#form-abrir [type=submit]', 500);",
+  "revisar": "return { aviso: txt('#abrir-error'), nota: txt('#clave-nota'), barra: document.getElementById('clave-barra').className, ruta: location.hash };"
+ },
+ {
+  "nombre": "b3-11-clave-robada-cel",
+  "ruta": "abrir",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#a-correo','sumaq@correo.ejemplo'); await escribir('#clave','123456789012345'); await clic('#form-abrir [type=submit]', 500);"
+ },
+ {
+  "nombre": "b3-12-clave-robada-oscuro",
+  "ruta": "abrir",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "await escribir('#a-correo','sumaq@correo.ejemplo'); await escribir('#clave','123456789012345'); await clic('#form-abrir [type=submit]', 500);"
+ },
+ {
+  "nombre": "b3-13-clave-corregida",
+  "ruta": "abrir",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#a-correo','sumaq@correo.ejemplo'); await escribir('#clave','123456789012345'); await clic('#form-abrir [type=submit]', 500); await escribir('#clave','mi tienda vende polos de algodon'); await clic('#form-abrir [type=submit]', 700);",
+  "revisar": "return { ruta: location.hash, h1: txt('h1') };"
+ },
+ {
+  "nombre": "b3-14-olvide-enlace",
+  "ruta": "olvide",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#correo-o','rosa@correo.ejemplo'); await clic('#form-olvide [type=submit]', 500);"
+ },
+ {
+  "nombre": "b3-15-clave-nueva",
+  "ruta": "clave-nueva",
+  "w": 1440,
+  "h": 900
+ },
+ {
+  "nombre": "b3-16-clave-nueva-robada",
+  "ruta": "clave-nueva",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#clave','contraseña123456'); await clic('#form-clave [type=submit]', 500);",
+  "revisar": "return { aviso: txt('#clave-error'), ruta: location.hash };"
+ },
+ {
+  "nombre": "b3-17-clave-nueva-robada-cel",
+  "ruta": "clave-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#clave','contraseña123456'); await clic('#form-clave [type=submit]', 500);"
+ },
+ {
+  "nombre": "b3-18-clave-nueva-lista",
+  "ruta": "clave-nueva",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#clave','mi tienda vende polos de algodon'); await clic('#form-clave [type=submit]', 700);",
+  "revisar": "return { ruta: location.hash, aviso: txt('.toast') };"
+ },
+ {
+  "nombre": "b3-20-codigo-vencido",
+  "ruta": "codigo",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('.codigo input','999999', 500);",
+  "revisar": "return { aviso: txt('#codigo-msg'), ruta: location.hash, foco: document.activeElement.textContent, cuenta: document.getElementById('reenviar').hidden, continuar: document.querySelector('#form-codigo [type=submit]').hidden };"
+ },
+ {
+  "nombre": "b3-21-codigo-vencido-cel",
+  "ruta": "codigo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('.codigo input','999999', 500);"
+ },
+ {
+  "nombre": "b3-22-codigo-vencido-oscuro",
+  "ruta": "codigo",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "await escribir('.codigo input','999999', 500);"
+ },
+ {
+  "nombre": "b3-23-codigo-otro",
+  "ruta": "codigo",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('.codigo input','999999', 500); await clic('[data-accion=reenviar]', 500);",
+  "revisar": "return { aviso: txt('#codigo-msg'), cuenta: txt('#reenviar'), foco: document.activeElement.getAttribute('aria-label') };"
+ },
+ {
+  "nombre": "b3-24-codigo-otro-entra",
+  "ruta": "codigo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('.codigo input','999999', 500); await clic('[data-accion=reenviar]', 500); await escribir('.codigo input','482913', 900);",
+  "revisar": "return { ruta: location.hash };"
+ },
+ {
+  "nombre": "b3-25-codigo-no-coincide",
+  "ruta": "codigo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('.codigo input','000000', 500);",
+  "revisar": "return { aviso: txt('#codigo-msg') };"
+ },
+ {
+  "nombre": "b3-26-codigo-vencido-insiste",
+  "ruta": "codigo",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('.codigo input','999999', 500); await escribir('.codigo input','482913', 900);",
+  "revisar": "return { ruta: location.hash, aviso: txt('#codigo-msg') };"
+ },
+ {
+  "nombre": "b3-30-ruc-paso",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-valor=si]');"
+ },
+ {
+  "nombre": "b3-31-por-comprobar",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 1500,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);",
+  "revisar": "return { h1: txt('h1'), aviso: txt('.aviso:not(.info)'), fuera: document.documentElement.scrollWidth > document.documentElement.clientWidth };"
+ },
+ {
+  "nombre": "b3-32-por-comprobar-regimen",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 1500,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Nuevo RUS\"]');",
+  "revisar": "return { series: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-33-por-comprobar-cel",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);"
+ },
+ {
+  "nombre": "b3-34-por-comprobar-cel-entera",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Régimen MYPE Tributario\"]');"
+ },
+ {
+  "nombre": "b3-35-por-comprobar-no-se",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"no-se\"]');",
+  "revisar": "return { series: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-36-por-comprobar-sin-elegir",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('#form-alta [type=submit]', 900);document.querySelector('.entrar').scrollTop = 2000; await pausa(200);",
+  "revisar": "return { error: txt('#alta-error') };"
+ },
+ {
+  "nombre": "b3-37-listo-por-comprobar",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 1500,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Nuevo RUS\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);",
+  "revisar": "return { h1: txt('h1'), aviso: txt('.aviso:not(.info)'), fuera: document.documentElement.scrollWidth > document.documentElement.clientWidth };"
+ },
+ {
+  "nombre": "b3-38-listo-por-comprobar-cel",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Nuevo RUS\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);"
+ },
+ {
+  "nombre": "b3-39-listo-por-comprobar-cel-entera",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "oscuro": true,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Régimen General\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);"
+ },
+ {
+  "nombre": "b3-40-sunat-responde",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 1500,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Nuevo RUS\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);await clic('[data-accion=alta-sunat-responde]', 600);",
+  "revisar": "return { h1: txt('h1'), aviso: txt('.aviso:not(.info)'), fuera: document.documentElement.scrollWidth > document.documentElement.clientWidth };"
+ },
+ {
+  "nombre": "b3-41-sunat-responde-distinto",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Régimen General\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);await clic('[data-accion=alta-sunat-responde]', 600);",
+  "revisar": "return { avisos: [...document.querySelectorAll('.aviso:not(.info)')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "b3-42-negocios-por-comprobar",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Nuevo RUS\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);location.hash = '#negocios'; await pausa(600);"
+ },
+ {
+  "nombre": "b3-43-negocios-por-comprobar-pc",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Nuevo RUS\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);location.hash = '#negocios'; await pausa(600);"
+ },
+ {
+  "nombre": "b3-44-negocios-1024",
+  "ruta": "negocios",
+  "w": 1024,
+  "h": 768,
+  "revisar": "return { nombres: [...document.querySelectorAll('.negocio__texto b')].map(x => x.offsetParent ? x.textContent : '(oculto)') };"
+ },
+ {
+  "nombre": "b3-45-google-dibujo-1024",
+  "ruta": "entrar",
+  "w": 1024,
+  "h": 768,
+  "antes": "await clic('[data-accion=entrar-google]', 500);",
+  "revisar": "return { filas: [...document.querySelectorAll('.panel .negocio__texto b')].map(x => x.offsetParent ? x.textContent : '(oculto)') };"
+ },
+ {
+  "nombre": "b3-46-alta-google-dibujo-cel",
+  "ruta": "abrir-google",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#g-correo','sumaq@correo.ejemplo'); await clic('#form-google [type=submit]', 500);"
+ },
+ {
+  "nombre": "b3-50-series-rus",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 1500,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);",
+  "revisar": "return { series: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-51-series-mype",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 1500,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Régimen MYPE Tributario\"]');",
+  "revisar": "return { series: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-52-series-cel",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Régimen MYPE Tributario\"]');document.querySelector('.b3-series details').open = true; await pausa(200);"
+ },
+ {
+  "nombre": "b3-53-series-cel-pantalla",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);document.querySelector('.entrar').scrollTop = 560; await pausa(200);"
+ },
+ {
+  "nombre": "b3-54-series-no-se",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "oscuro": true,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"no-se\"]');",
+  "revisar": "return { series: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-55-listo-rus",
+  "ruta": "abrir-preguntas",
+  "w": 1440,
+  "h": 1500,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);",
+  "revisar": "return { comprobantes: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-56-listo-mype-cel",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Régimen MYPE Tributario\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);",
+  "revisar": "return { comprobantes: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-57-listo-no-se",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"no-se\"]');await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);",
+  "revisar": "return { comprobantes: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-58-listo-sin-ruc",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 1900,
+  "antes": "await clic('[data-valor=no]'); await clic('#form-alta [type=submit]', 900);await clic('[data-valor=\"Ropa y calzado\"]'); await clic('#form-alta [type=submit]', 900); await escribir('#a-nombre','Novedades Sumaq'); await escribir('#a-distrito','San Juan de Lurigancho'); await clic('#form-alta [type=submit]', 1300);",
+  "revisar": "return { comprobantes: txt('.b3-series') };"
+ },
+ {
+  "nombre": "b3-59-listo-directo",
+  "ruta": "abrir-listo",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "b3-90-entrar",
+  "ruta": "entrar",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#correo','rosa@correo.ejemplo'); await escribir('#clave','una clave cualquiera'); await clic('#form-entrar [type=submit]', 900); await escribir('.codigo input','123456', 900);",
+  "revisar": "return { ruta: location.hash };"
+ },
+ {
+  "nombre": "b3-91-entrar-google",
+  "ruta": "entrar",
+  "w": 1440,
+  "h": 900,
+  "antes": "await clic('[data-accion=entrar-google]', 500); await clic('[data-accion=google-cuenta]', 600);",
+  "revisar": "return { ruta: location.hash };"
+ },
+ {
+  "nombre": "b3-92-alta-google",
+  "ruta": "abrir-google",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#g-correo','sumaq@correo.ejemplo'); await clic('#form-google [type=submit]', 500); await clic('[data-accion=google-alta-ok]', 600);",
+  "revisar": "return { ruta: location.hash, h1: txt('h1') };"
+ },
+ {
+  "nombre": "b3-93-alta-correo",
+  "ruta": "abrir",
+  "w": 1440,
+  "h": 900,
+  "antes": "await escribir('#a-correo','sumaq@correo.ejemplo'); await escribir('#clave','mi tienda vende polos'); await clic('#form-abrir [type=submit]', 700); await escribir('.codigo input','123456', 900);",
+  "revisar": "return { ruta: location.hash, h1: txt('h1') };"
+ },
+ {
+  "nombre": "b3-94-clave-corta",
+  "ruta": "abrir",
+  "w": 390,
+  "h": 844,
+  "antes": "await escribir('#a-correo','sumaq@correo.ejemplo'); await escribir('#clave','corta'); await clic('#form-abrir [type=submit]', 500);",
+  "revisar": "return { aviso: txt('#abrir-error'), nota: txt('#clave-nota') };"
+ },
+ {
+  "nombre": "b3-95-ruc-cambia",
+  "ruta": "abrir-preguntas",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-valor=si]'); await escribir('#a-ruc','10000000006'); await clic('#form-alta [type=submit]', 900);await clic('[data-accion=alta-volver]', 500); await escribir('#a-ruc','10000000014'); await clic('#form-alta [type=submit]', 900);",
+  "revisar": "return { h1: txt('h1'), elegido: !!document.querySelector('[aria-checked=true]'), regimen: C.E.alta.regimen };"
+ }
+]

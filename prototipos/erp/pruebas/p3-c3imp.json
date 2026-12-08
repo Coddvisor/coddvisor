@@ -1,0 +1,12 @@
+[
+ {"nombre":"c01-importaciones","ruta":"compras","antes":"await clic('#tab-compras-importaciones', 600);","revisar":"return { ruta: location.hash, tabs: [...document.querySelectorAll('[data-grupo=compras] [role=tab]')].map(t => t.textContent + ':' + t.getAttribute('aria-selected')), candado: !!document.querySelector('.c3-candado'), cifras: txt('.cifras'), principal: txt('.encabezado .btn-principal, .btn-principal'), filas: document.querySelectorAll('#compras-res tbody tr').length };"},
+ {"nombre":"c02-importaciones-cel","ruta":"compras","w":390,"h":844,"antes":"await clic('#tab-compras-importaciones', 600);","tomas":2},
+ {"nombre":"c03-importaciones-oscuro","ruta":"compras","oscuro":true,"antes":"await clic('#tab-compras-importaciones', 600);"},
+ {"nombre":"c04-importaciones-vacio","ruta":"compras","antes":"C.E.compras.forEach(c => { if (c.importada) c.anulada = true; }); C.guardar(); await clic('#tab-compras-importaciones', 600);","revisar":"return txt('#compras-res');"},
+ {"nombre":"c05-importacion-i1","ruta":"importacion-i1","tomas":3,"revisar":"return { ademas: [...document.querySelectorAll('p, span')].map(x => x.textContent).filter(t => /^Además paga/.test(t))[0], tc: [...document.querySelectorAll('dt')].filter(d => /Tipo de cambio/.test(d.textContent)).map(d => d.nextElementSibling.textContent) };"},
+ {"nombre":"c06-importacion-nueva","ruta":"importacion-nueva","tomas":2,"revisar":"return [...document.querySelectorAll('label')].map(l => l.textContent).filter(t => /cada|Flete|Seguro/.test(t));"},
+ {"nombre":"c07-pagos-dos-pasos","ruta":"pagos-proveedores","antes":"await clic('[data-accion=\"pp-pagar\"]', 600); await clic('#pp-ok', 700);","revisar":"return { dos: !!document.querySelector('#form-dos'), texto: txt('#capas > :last-child') };"},
+ {"nombre":"c08-pagos-lc","ruta":"pagos-proveedores","antes":"await como('lc');","revisar":"return { h: txt('#app h1'), pagar: document.querySelectorAll('[data-accion=\"pp-pagar\"]').length };"},
+ {"nombre":"c09-pagos-dr","ruta":"pagos-proveedores","antes":"await como('dr');","revisar":"return { h: txt('#app h1'), pagar: document.querySelectorAll('[data-accion=\"pp-pagar\"]').length, vacio: txt('.vacio') };"},
+ {"nombre":"c10-importacion-i1-cel","ruta":"importacion-i1","w":390,"h":844,"tomas":2}
+]

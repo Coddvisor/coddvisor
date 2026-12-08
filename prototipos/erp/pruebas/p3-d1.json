@@ -1,0 +1,528 @@
+[
+ {
+  "nombre": "d1-01-canales",
+  "ruta": "canales",
+  "tomas": 2
+ },
+ {
+  "nombre": "d1-02-canales-cel",
+  "ruta": "canales",
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "d1-03-canales-oscuro",
+  "ruta": "canales",
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "d1-04-conectar",
+  "ruta": "canales",
+  "antes": "await clic('[data-accion=o4-conectar][data-id=instagram]', 500); return 1;"
+ },
+ {
+  "nombre": "d1-05-desconectado",
+  "ruta": "canales",
+  "antes": "await clic('[data-accion=o4-desconectar][data-id=whatsapp]', 500); return 1;"
+ },
+ {
+  "nombre": "d1-06-pedidos-menu",
+  "ruta": "pedidos",
+  "antes": "await clic('[data-accion=ped-mas]', 400); return 1;"
+ },
+ {
+  "nombre": "d1-07-anotar-ejemplo",
+  "ruta": "pedidos",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=ped-mas]', 400); await clic(porTexto('#capas [role=menuitem]', 'Anotar un pedido de ejemplo'), 600); return 1;",
+  "revisar": "return { nombre: document.querySelector('#an-nom').value, prod: document.querySelector('#an-prod').value, talla: document.querySelector('#an-var').value, msg: document.querySelector('#an-msg').value, pedidos: C.ola4().pedidos.length };"
+ },
+ {
+  "nombre": "d1-08-anotar-ejemplo-cel",
+  "ruta": "pedidos",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "antes": "await clic('[data-accion=ped-mas]', 400); await clic(porTexto('#capas [role=menuitem]', 'Anotar un pedido de ejemplo'), 600); return 1;"
+ },
+ {
+  "nombre": "d1-09-anotar-ejemplo-guardado",
+  "ruta": "pedidos",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=ped-mas]', 400); await clic(porTexto('#capas [role=menuitem]', 'Anotar un pedido de ejemplo'), 600); await clic('#an-ok', 700); return 1;",
+  "revisar": "var p = C.ola4().pedidos[0]; return { id: p.id, canal: p.canal, estado: p.estado, historial: p.historial.map(h => h.texto + ' / ' + h.quien), ruta: location.hash };"
+ },
+ {
+  "nombre": "d1-10-compra-tienda",
+  "ruta": "pedidos",
+  "antes": "await clic('[data-accion=ped-mas]', 400); await clic(porTexto('#capas [role=menuitem]', 'Compran en la tienda en línea'), 700); return 1;",
+  "revisar": "var p = C.ola4().pedidos[0]; return { id: p.id, canal: p.canal, estado: p.estado, pago: p.pago, historial: p.historial.map(h => h.texto + ' / ' + h.quien) };"
+ },
+ {
+  "nombre": "d1-11-pedir-pago-yape",
+  "ruta": "pedido-P-0032",
+  "antes": "await clic('[data-accion=ped-cobro]', 600); return 1;",
+  "revisar": "return document.querySelector('#o4-msg-pago').value;"
+ },
+ {
+  "nombre": "d1-12-pedir-pago-enlace",
+  "ruta": "pedido-P-0032",
+  "antes": "await clic('[data-accion=ped-cobro]', 600); await clic('#o4-como [data-c=enlace]', 400); return 1;",
+  "revisar": "return document.querySelector('#o4-msg-pago').value;"
+ },
+ {
+  "nombre": "d1-13-cancelar-pagado-pin",
+  "ruta": "pedido-P-0025",
+  "antes": "await como('lc'); await clic('[data-accion=ped-menu]', 400); await clic(porTexto('#capas [role=menuitem]', 'Cancelar el pedido'), 600); return 1;",
+  "revisar": "return txt('#pin-autoriza');"
+ },
+ {
+  "nombre": "d1-14-cancelar-pagado",
+  "ruta": "pedido-P-0025",
+  "antes": "await clic('[data-accion=ped-menu]', 400); await clic(porTexto('#capas [role=menuitem]', 'Cancelar el pedido'), 600); return 1;"
+ },
+ {
+  "nombre": "d1-15-cancelado-pagado",
+  "ruta": "pedido-P-0025",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=ped-menu]', 400); await clic(porTexto('#capas [role=menuitem]', 'Cancelar el pedido'), 600); await clic('#o4-ok-canc', 700); return 1;",
+  "revisar": "var p = C.ola4().pedidos.find(y => y.id === 'P-0025'); return { estado: p.estado, devolver: p.devolver, ultimo: p.historial[p.historial.length - 1].texto };"
+ },
+ {
+  "nombre": "d1-16-cancelado-pagado-cel-oscuro",
+  "ruta": "pedido-P-0025",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 3,
+  "antes": "await clic('[data-accion=ped-menu]', 400); await clic(porTexto('#capas [role=menuitem]', 'Cancelar el pedido'), 600); await clic('#o4-ok-canc', 700); return 1;"
+ },
+ {
+  "nombre": "d1-17-enviar",
+  "ruta": "pedido-P-0025",
+  "antes": "await clic('[data-accion=ped-venta]', 600); await clic('#o4-ok-venta', 800); await clic('[data-accion=ped-enviar]', 600); return 1;"
+ },
+ {
+  "nombre": "d1-18-dinero-envio-feria",
+  "ruta": "pedido-P-0025",
+  "tomas": 3,
+  "antes": "await clic('[data-accion=ped-venta]', 600); await clic('#o4-ok-venta', 800); C.ir('cobros-dinero'); await pausa(700); return 1;",
+  "revisar": "var m = C.movimientosDinero(C.dia(-40)); return { envio: m.filter(y => /envío/.test(y.texto)).map(y => [y.texto, y.sub, y.lugar, y.monto]), feria: m.filter(y => /Vendió en/.test(y.texto)).map(y => [y.texto, y.sub, y.lugar, y.monto]).slice(0, 6), nFeria: m.filter(y => /Vendió en/.test(y.texto)).length };"
+ },
+ {
+  "nombre": "d1-19-traslado-preparado",
+  "ruta": "traslado-T-0016"
+ },
+ {
+  "nombre": "d1-20-guia-desde-traslado",
+  "ruta": "traslado-T-0016",
+  "tomas": 3,
+  "antes": "await clic('a[href=\"#guia-nueva-traslado-T-0016\"]', 900); return 1;",
+  "revisar": "var b = C.E.o2.borrador, t = C.traslado('T-0016'); return { ruta: location.hash, de: b.de, a: b.a, traslado: b.traslado, lineasGuia: JSON.stringify(b.lineas), lineasTraslado: JSON.stringify(t.lineas), guiaDesde: C.E.guiaDesdeTraslado === undefined };"
+ },
+ {
+  "nombre": "d1-21-guia-emitida",
+  "ruta": "traslado-T-0016",
+  "tomas": 2,
+  "antes": "await clic('a[href=\"#guia-nueva-traslado-T-0016\"]', 900); var b = C.E.o2.borrador; b.placa = 'ABC-123'; b.conductor = 'Diego Ramos'; b.dni = '40000010'; b.licencia = 'Q40000010'; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=o2-g-emitir]', 900); return 1;",
+  "revisar": "return { ruta: location.hash, guias: C.E.o2.guias.filter(g => g.traslado).map(g => g.id + ' ' + g.traslado + ' ' + g.estado) };"
+ },
+ {
+  "nombre": "d1-22-traslado-con-guia",
+  "ruta": "traslado-T-0016",
+  "antes": "await clic('a[href=\"#guia-nueva-traslado-T-0016\"]', 900); var b = C.E.o2.borrador; b.placa = 'ABC-123'; b.conductor = 'Diego Ramos'; b.dni = '40000010'; b.licencia = 'Q40000010'; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=o2-g-emitir]', 900); C.ir('traslado-T-0016'); await pausa(700); return 1;",
+  "revisar": "var a = document.querySelector('aside a.mono'); return { enlace: a ? a.getAttribute('href') : null, boton: !!document.querySelector('a[href=\"#guia-nueva-traslado-T-0016\"]') };"
+ },
+ {
+  "nombre": "d1-23-traslado-con-guia-enviar",
+  "ruta": "traslado-T-0016",
+  "antes": "await clic('a[href=\"#guia-nueva-traslado-T-0016\"]', 900); var b = C.E.o2.borrador; b.placa = 'ABC-123'; b.conductor = 'Diego Ramos'; b.dni = '40000010'; b.licencia = 'Q40000010'; C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=o2-g-emitir]', 900); C.ir('traslado-T-0016'); await pausa(700); await clic('[data-accion=tr-enviar]', 600); return 1;",
+  "revisar": "return txt('#capas .panel__cuerpo');"
+ },
+ {
+  "nombre": "d1-24-traslado-sin-guia-enviar",
+  "ruta": "traslado-T-0016",
+  "antes": "await clic('[data-accion=tr-enviar]', 600); return 1;"
+ },
+ {
+  "nombre": "d1-25-traslado-feria",
+  "ruta": "traslado-T-0016",
+  "antes": "C.traslado('T-0016').a = 'feria-f2'; C.guardar(); C.resolver(); await pausa(400); return 1;"
+ },
+ {
+  "nombre": "d1-26-guia-feria",
+  "ruta": "traslado-T-0016",
+  "antes": "C.traslado(\"T-0016\").a = \"feria-f2\"; C.guardar(); C.resolver(); await pausa(400); return 1;",
+  "revisar": "return { enlaces: document.querySelectorAll(\"a[href^=\\\"#guia-nueva-traslado\\\"]\").length, nota: (document.querySelector(\".pagina\").innerText.match(/Para llevar mercadería a una feria[^\\n]*/) || [\"\"])[0] };"
+ },
+ {
+  "nombre": "d1-27-traslado-guia-sembrada",
+  "ruta": "traslado-T-0015"
+ },
+ {
+  "nombre": "d1-28-resolver-perdida",
+  "ruta": "traslado-T-0013",
+  "antes": "await como('dr'); await clic('[data-accion=tr-resolver]', 600); await clic('#capas [data-v=perdida]', 300); return 1;"
+ },
+ {
+  "nombre": "d1-29-resolver-perdida-pin",
+  "ruta": "traslado-T-0013",
+  "antes": "await como('dr'); await clic('[data-accion=tr-resolver]', 600); await clic('#capas [data-v=perdida]', 300); await clic('#tres-ok', 700); return 1;",
+  "revisar": "return { pin: txt('#pin-autoriza'), resuelto: C.traslado('T-0013').resuelto };"
+ },
+ {
+  "nombre": "d1-30-resolver-perdida-dueno",
+  "ruta": "traslado-T-0013",
+  "antes": "await clic('[data-accion=tr-resolver]', 600); await clic('#capas [data-v=perdida]', 300); await clic('#tres-ok', 700); return 1;",
+  "revisar": "return C.traslado('T-0013').resuelto.como;"
+ },
+ {
+  "nombre": "d1-31-resolver-cel-oscuro",
+  "ruta": "traslado-T-0013",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "await como('dr'); await clic('[data-accion=tr-resolver]', 600); return 1;"
+ },
+ {
+  "nombre": "d1-32-recibir-de-mas",
+  "ruta": "traslado-T-0015",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=tr-recibir]', 600); var ins = [...document.querySelectorAll('#capas .celda-input')]; var a = ins.find(i => i.value), b = ins.find(i => !i.value); window.__k = [a.dataset.l, a.dataset.clave, b.dataset.l, b.dataset.clave]; a.value = String(+a.value + 1); a.dispatchEvent(new Event('input', { bubbles: true })); b.value = '1'; b.dispatchEvent(new Event('input', { bubbles: true })); await pausa(300); return 1;",
+  "revisar": "return txt('#trr-dif');"
+ },
+ {
+  "nombre": "d1-33-recibido-de-mas",
+  "ruta": "traslado-T-0015",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=tr-recibir]', 600); var ins = [...document.querySelectorAll('#capas .celda-input')]; var a = ins.find(i => i.value), b = ins.find(i => !i.value); a.value = String(+a.value + 1); a.dispatchEvent(new Event('input', { bubbles: true })); b.value = '1'; b.dispatchEvent(new Event('input', { bubbles: true })); await pausa(300); await clic('#trr-ok', 700); return 1;",
+  "revisar": "return { estado: C.traslado('T-0015').estado, aviso: txt('.aviso.error') };"
+ },
+ {
+  "nombre": "d1-34-resolver-de-mas",
+  "ruta": "traslado-T-0015",
+  "antes": "await clic('[data-accion=tr-recibir]', 600); var ins = [...document.querySelectorAll('#capas .celda-input')]; var a = ins.find(i => i.value), b = ins.find(i => !i.value); a.value = String(+a.value + 1); a.dispatchEvent(new Event('input', { bubbles: true })); b.value = '1'; b.dispatchEvent(new Event('input', { bubbles: true })); await pausa(300); await clic('#trr-ok', 700); await clic('[data-accion=tr-resolver]', 600); return 1;"
+ },
+ {
+  "nombre": "d1-35-resuelto-de-mas",
+  "ruta": "traslado-T-0015",
+  "antes": "var t = C.traslado('T-0015'); var st = () => t.lineas.map(l => Object.keys(C.producto(l.p).stock).map(k => k + ':' + (C.producto(l.p).stock[k].gam || 0) + '/' + (C.producto(l.p).stock[k].oli || 0)).join(' ')); window.__antes = st(); await clic('[data-accion=tr-recibir]', 600); var ins = [...document.querySelectorAll('#capas .celda-input')]; var a = ins.find(i => i.value), b = ins.find(i => !i.value); window.__que = [a.dataset.clave, b.dataset.clave]; a.value = String(+a.value + 1); a.dispatchEvent(new Event('input', { bubbles: true })); b.value = '1'; b.dispatchEvent(new Event('input', { bubbles: true })); await pausa(300); await clic('#trr-ok', 700); window.__recibido = st(); await clic('[data-accion=tr-resolver]', 600); await clic('#tres-ok', 700); window.__despues = st(); return 1;",
+  "revisar": "return { que: window.__que, enviado: JSON.stringify(C.traslado('T-0015').lineas), antes: window.__antes, recibido: window.__recibido, despues: window.__despues, resuelto: C.traslado('T-0015').resuelto, aviso: txt('.aviso.info.aviso-fila') };"
+ },
+ {
+  "nombre": "d1-36-orden-cel",
+  "ruta": "orden-OC-0009",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "revisar": "var m = document.querySelector('.matriz-caja'); return { ancho: m.clientWidth, contenido: m.scrollWidth, cabe: m.scrollWidth <= m.clientWidth + 1 };"
+ },
+ {
+  "nombre": "d1-37-orden-cel-oscuro",
+  "ruta": "orden-OC-0009",
+  "w": 390,
+  "h": 844,
+  "oscuro": true
+ },
+ {
+  "nombre": "d1-38-orden",
+  "ruta": "orden-OC-0009"
+ },
+ {
+  "nombre": "d1-39-traslado-diferencia-cel",
+  "ruta": "traslado-T-0013",
+  "w": 390,
+  "h": 844,
+  "tomas": 2,
+  "revisar": "var m = document.querySelector('.matriz-caja'); return { ancho: m.clientWidth, contenido: m.scrollWidth };"
+ },
+ {
+  "nombre": "d1-40-orden-nueva",
+  "ruta": "confeccion",
+  "tomas": 2,
+  "antes": "await clic('[data-accion=ord-nueva]', 600); return 1;",
+  "revisar": "return document.querySelector('#on-fecha').value;"
+ },
+ {
+  "nombre": "d1-41-orden-solo-ve",
+  "ruta": "orden-OC-0009",
+  "antes": "C.E.equipo.find(m => m.id === 'lc').rol = 'contador'; await como('lc'); return 1;",
+  "revisar": "return { pagar: !!document.querySelector('[data-accion=ord-pagar]'), debe: txt('.cifras') };"
+ },
+ {
+  "nombre": "d1-42-consigna-solo-ve",
+  "ruta": "consignaciones",
+  "antes": "C.E.equipo.find(m => m.id === 'lc').rol = 'contador'; await como('lc'); await clic('#tab-consigna-recibe', 500); return 1;",
+  "revisar": "return { pagar: !!document.querySelector('[data-accion=con-liquidar]'), anotar: !!document.querySelector('[data-accion=con-vendi]') };"
+ },
+ {
+  "nombre": "d1-43-consigna-recibe",
+  "ruta": "consignaciones",
+  "tomas": 2,
+  "antes": "await clic('#tab-consigna-recibe', 500); return 1;",
+  "revisar": "return { pagar: !!document.querySelector('[data-accion=con-liquidar]'), anotar: !!document.querySelector('[data-accion=con-vendi]'), cifras: txt('.cifras') };"
+ },
+ {
+  "nombre": "d1-44-consigna-recibe-cel",
+  "ruta": "consignaciones",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "await clic('#tab-consigna-recibe', 500); return 1;"
+ },
+ {
+  "nombre": "d1-45-consigna-recibe-oscuro",
+  "ruta": "consignaciones",
+  "oscuro": true,
+  "antes": "await clic('#tab-consigna-recibe', 500); return 1;"
+ },
+ {
+  "nombre": "d1-46-consigna-vendi",
+  "ruta": "consignaciones",
+  "antes": "await clic('#tab-consigna-recibe', 500); await clic('[data-accion=con-vendi]', 600); await clic('#capas [data-d=\"1\"][data-i=\"0\"]', 200); await clic('#capas [data-d=\"1\"][data-i=\"2\"]', 300); return 1;"
+ },
+ {
+  "nombre": "d1-47-consigna-vendi-guardado",
+  "ruta": "consignaciones",
+  "antes": "var s = () => ['negro', 'beige'].map(k => C.stockVar(C.producto('gorra-bordada'), k, 'gam')); window.__a = s(); await clic('#tab-consigna-recibe', 500); await clic('[data-accion=con-vendi]', 600); await clic('#capas [data-d=\"1\"][data-i=\"0\"]', 200); await clic('#capas [data-d=\"1\"][data-i=\"2\"]', 300); await clic('#cvr-ok', 700); window.__d = s(); return 1;",
+  "revisar": "return { stockAntes: window.__a, stockDespues: window.__d, deuda: C.o4.deudaRecibida(C.ola4().recibidas[0]), lineas: C.ola4().recibidas[0].lineas.map(l => l.vendidas) };"
+ },
+ {
+  "nombre": "d1-48-consigna-recibir",
+  "ruta": "consignaciones",
+  "tomas": 2,
+  "antes": "await clic('#tab-consigna-recibe', 500); await clic('[data-accion=con-recibir]', 600); var c = document.querySelector('#capas .celda-input'); c.value = '5'; c.dispatchEvent(new Event('input', { bubbles: true })); await pausa(300); return 1;"
+ },
+ {
+  "nombre": "d1-49-consigna-recibida",
+  "ruta": "consignaciones",
+  "antes": "await clic('#tab-consigna-recibe', 500); await clic('[data-accion=con-recibir]', 600); var pid = document.querySelector('#kn-prod').value, c = document.querySelector('#capas .celda-input'), k = c.dataset.clave, sede = document.querySelector('#kn-sede').value; window.__a = C.stockVar(C.producto(pid), k, sede); c.value = '5'; c.dispatchEvent(new Event('input', { bubbles: true })); await pausa(300); await clic('#kn-ok', 700); window.__d = C.stockVar(C.producto(pid), k, sede); window.__q = [pid, k, sede]; return 1;",
+  "revisar": "return { que: window.__q, stockAntes: window.__a, stockDespues: window.__d, nueva: C.ola4().recibidas[0].id };"
+ },
+ {
+  "nombre": "d1-50-consigna-devolver",
+  "ruta": "consignaciones",
+  "antes": "var s = () => [C.stockVar(C.producto('gorra-bordada'), 'negro', 'gam'), C.stockVar(C.producto('gorra-bordada'), 'beige', 'gam'), C.stockVar(C.producto('correa-cuero'), '', 'gam')]; window.__a = s(); await clic('#tab-consigna-recibe', 500); await clic('[data-accion=con-menu-r]', 400); await clic(porTexto('#capas [role=menuitem]', 'Devolver'), 700); window.__d = s(); return 1;",
+  "revisar": "var r = C.ola4().recibidas[0]; return { stockAntes: window.__a, stockDespues: window.__d, devueltas: r.lineas.map(l => l.devueltas), cerrada: !!r.cerrada };"
+ },
+ {
+  "nombre": "d1-51-consigna-devolver-bloquea",
+  "ruta": "consignaciones",
+  "antes": "C.producto('gorra-bordada').stock.negro.gam = 0; C.guardar(); await clic('#tab-consigna-recibe', 500); await clic('[data-accion=con-menu-r]', 400); await clic(porTexto('#capas [role=menuitem]', 'Devolver'), 700); return 1;",
+  "revisar": "var r = C.ola4().recibidas[0]; return { devueltas: r.lineas.map(l => l.devueltas), aviso: txt('#capas [role=status], #capas .aviso-flota, #capas .tostada') };"
+ },
+ {
+  "nombre": "d1-52-consigna-dejar",
+  "ruta": "consignaciones",
+  "antes": "await clic('[data-accion=con-dejar]', 600); var c = [...document.querySelectorAll('#capas .celda-input')].find(i => /hay [1-9]/.test(i.getAttribute('aria-label'))); c.value = '1'; c.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#kn-precio').value = 'S/ 60.00'; await pausa(200); await clic('#kn-ok', 700); return 1;",
+  "revisar": "var d = C.ola4().dejadas[0], p = C.producto(d.lineas[0].p); return { comision: d.comision, precio: d.lineas[0].precio, vende: p.precio, producto: p.id };"
+ },
+ {
+  "nombre": "d1-53-tienda",
+  "ruta": "tienda-en-linea",
+  "tomas": 3
+ },
+ {
+  "nombre": "d1-54-tienda-cel",
+  "ruta": "tienda-en-linea",
+  "w": 390,
+  "h": 844,
+  "tomas": 5
+ },
+ {
+  "nombre": "d1-55-tienda-oscuro",
+  "ruta": "tienda-en-linea",
+  "oscuro": true,
+  "tomas": 3
+ },
+ {
+  "nombre": "d1-56-tienda-compra",
+  "ruta": "tienda-en-linea",
+  "tomas": 2,
+  "antes": "var t = C.ola4().tienda; t.activa = true; t.pagos.yape = false; C.guardar(); C.resolver(); await pausa(400); await clic('#o4-cel [data-accion=cel-prod]:not([aria-disabled])', 300); var op = document.querySelector('#o4-cel [data-accion=cel-talla]:not([disabled])'); if (op) await clic(op, 300); await clic('#o4-cel [data-accion=cel-ir][data-v=pedido]', 300); await clic('#o4-cel [data-accion=cel-pedir]', 600); return 1;",
+  "revisar": "var p = C.ola4().pedidos[0]; return { canal: p.canal, pago: p.pago, historial: p.historial.map(h => h.texto) };"
+ },
+ {
+  "nombre": "d1-57-en-ferias",
+  "ruta": "ferias",
+  "revisar": "return { gorra: C.enFerias('gorra-bordada'), gorraNegro: C.enFerias('gorra-bordada', 'negro'), polo: C.enFerias('polo-basico'), separadasJean: C.separadas('jean-slim', '28|azul', 'gam'), separadas: C.ola4().pedidos.filter(p => p.separado && !p.venta).map(p => p.id + ' ' + p.sede + ' ' + JSON.stringify(p.lineas.map(l => [l.p, l.v, l.cant]))) };"
+ },
+ {
+  "nombre": "d1-58-feria-llevar-con-borrador",
+  "ruta": "feria-f2",
+  "antes": "C.E.borradores.traslado = { de: 'gam', a: 'oli', motivo: 'El de antes', lineas: [{ p: 'polo-basico', cant: { 'M|negro': 2 } }] }; C.guardar(); await clic('[data-accion=feria-llevar]', 800); return 1;",
+  "revisar": "return { ruta: location.hash, motivo: C.E.borradores.traslado.motivo, aviso: !!porTexto('#capas *', 'Tenía un traslado a medio armar') };"
+ },
+ {
+  "nombre": "d1-59-feria-llevar-deshacer",
+  "ruta": "feria-f2",
+  "antes": "C.E.borradores.traslado = { de: 'gam', a: 'oli', motivo: 'El de antes', lineas: [{ p: 'polo-basico', cant: { 'M|negro': 2 } }] }; C.guardar(); await clic('[data-accion=feria-llevar]', 800); await clic(porTexto('#capas button', 'Deshacer'), 600); return 1;",
+  "revisar": "return { ruta: location.hash, motivo: C.E.borradores.traslado.motivo, lineas: C.E.borradores.traslado.lineas.length };"
+ },
+ {
+  "nombre": "d1-60-feria",
+  "ruta": "feria-f2",
+  "tomas": 2,
+  "antes": "await clic('#tab-feria-caja', 500).catch(() => 0); return 1;"
+ },
+ {
+  "nombre": "d1-70-pedidos-vendedora",
+  "ruta": "pedidos",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "return { anotar: !!document.querySelector('[data-accion=ped-anotar]'), filas: document.querySelectorAll('.o4-btn-fila').length, aviso: !!porTexto('.aviso', 'hace falta') };"
+ },
+ {
+  "nombre": "d1-71-pedido-vendedora",
+  "ruta": "pedido-P-0032",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "var ids = C.ola4().pedidos.filter(p => p.estado !== 'entregado' && p.estado !== 'cancelado').map(p => p.id), out = {}; for (const id of ids) { C.ir('pedido-' + id); await pausa(350); out[id] = [...document.querySelectorAll('.pagina [data-accion]')].map(b => b.dataset.accion).join(','); } return out;"
+ },
+ {
+  "nombre": "d1-72-pedido-encargado",
+  "ruta": "pedido-P-0032",
+  "antes": "await como('dr'); return 1;",
+  "revisar": "var ids = C.ola4().pedidos.filter(p => p.estado !== 'entregado' && p.estado !== 'cancelado').map(p => p.id), out = {}; for (const id of ids) { C.ir('pedido-' + id); await pausa(350); out[id] = [...document.querySelectorAll('.pagina [data-accion]')].map(b => b.dataset.accion).join(','); } return out;"
+ },
+ {
+  "nombre": "d1-73-pedidos-solo-ve",
+  "ruta": "pedidos",
+  "antes": "C.E.equipo.find(m => m.id === 'lc').rol = 'contador'; await como('lc'); return 1;",
+  "revisar": "return { anotar: !!document.querySelector('[data-accion=ped-anotar]'), filas: document.querySelectorAll('.o4-btn-fila').length, aviso: txt('.aviso.info') };"
+ },
+ {
+  "nombre": "d1-74-pedido-solo-ve",
+  "ruta": "pedido-P-0032",
+  "antes": "C.E.equipo.find(m => m.id === 'lc').rol = 'contador'; await como('lc'); return 1;",
+  "revisar": "return [...document.querySelectorAll('.pagina [data-accion]')].map(b => b.dataset.accion).join(',');"
+ },
+ {
+  "nombre": "d1-75-pedidos-solo-ve-cel",
+  "ruta": "pedidos",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.equipo.find(m => m.id === 'lc').rol = 'contador'; await como('lc'); return 1;"
+ },
+ {
+  "nombre": "d1-76-pedidos-menu-solo-ve",
+  "ruta": "pedidos",
+  "antes": "C.E.equipo.find(m => m.id === 'lc').rol = 'contador'; await como('lc'); await clic('[data-accion=ped-mas]', 400); return 1;",
+  "revisar": "return [...document.querySelectorAll('#capas [role=menuitem]')].map(b => b.textContent.trim());"
+ },
+ {
+  "nombre": "d1-77-canales-encargado",
+  "ruta": "canales",
+  "tomas": 2,
+  "antes": "await como('dr'); return 1;",
+  "revisar": "return { conectar: document.querySelectorAll('[data-accion=o4-conectar], [data-accion=o4-desconectar]').length, guardar: !!document.querySelector('form button[type=submit]'), texto: [...document.querySelectorAll('.o4-cuenta .suave')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "d1-78-canales-vendedora",
+  "ruta": "canales",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "return { conectar: document.querySelectorAll('[data-accion=o4-conectar], [data-accion=o4-desconectar]').length };"
+ },
+ {
+  "nombre": "d1-79-tienda-encargado",
+  "ruta": "tienda-en-linea",
+  "tomas": 2,
+  "antes": "await como('dr'); return 1;",
+  "revisar": "return { activar: !!document.querySelector('[data-accion=tienda-activar]'), bloqueados: document.querySelectorAll('.pagina input:disabled, .pagina select:disabled').length, libres: document.querySelectorAll('.pagina .bloque input:not(:disabled), .pagina .bloque select:not(:disabled)').length };"
+ },
+ {
+  "nombre": "d1-80-traslados-encargado",
+  "ruta": "traslados",
+  "antes": "await como('dr'); return 1;",
+  "revisar": "return { nuevo: !!document.querySelector('a[href=\"#traslado-nuevo\"]') };"
+ },
+ {
+  "nombre": "d1-81-traslados-vendedora",
+  "ruta": "traslados",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "return { nuevo: !!document.querySelector('a[href=\"#traslado-nuevo\"]'), recibir: !!porTexto('.aviso a', 'Recibir') };"
+ },
+ {
+  "nombre": "d1-82-traslado-nuevo-vendedora",
+  "ruta": "traslado-nuevo",
+  "antes": "await como('lc'); return 1;"
+ },
+ {
+  "nombre": "d1-83-traslado-vendedora-recibe",
+  "ruta": "traslado-T-0015",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "return [...document.querySelectorAll('.pagina [data-accion], .pagina a.btn')].map(b => b.dataset.accion || b.getAttribute('href')).join(',');"
+ },
+ {
+  "nombre": "d1-84-traslado-encargado",
+  "ruta": "traslado-T-0016",
+  "antes": "await como('dr'); return 1;",
+  "revisar": "return [...document.querySelectorAll('.pagina [data-accion], .pagina a.btn')].map(b => b.dataset.accion || b.getAttribute('href')).join(',');"
+ },
+ {
+  "nombre": "d1-85-traslado-diferencia-vendedora",
+  "ruta": "traslado-T-0013",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "return [...document.querySelectorAll('.pagina [data-accion], .pagina a.btn')].map(b => b.dataset.accion || b.getAttribute('href')).join(',');"
+ },
+ {
+  "nombre": "d1-86-ferias-encargado",
+  "ruta": "ferias",
+  "antes": "await como('dr'); return 1;",
+  "revisar": "return { nueva: !!document.querySelector('[data-accion=feria-nueva]') };"
+ },
+ {
+  "nombre": "d1-87-ferias-vendedora",
+  "ruta": "ferias",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "return { nueva: !!document.querySelector('[data-accion=feria-nueva]') };"
+ },
+ {
+  "nombre": "d1-88-feria-vendedora",
+  "ruta": "feria-f2",
+  "antes": "await como('lc'); return 1;",
+  "revisar": "return [...document.querySelectorAll('.pagina [data-accion]')].map(b => b.dataset.accion).filter((v, i, a) => a.indexOf(v) === i).join(',');"
+ },
+ {
+  "nombre": "d1-89-feria-encargado",
+  "ruta": "feria-f2",
+  "antes": "await como('dr'); return 1;",
+  "revisar": "return [...document.querySelectorAll('.pagina [data-accion]')].map(b => b.dataset.accion).filter((v, i, a) => a.indexOf(v) === i).join(',');"
+ },
+ {
+  "nombre": "d1-90-confeccion-encargado",
+  "ruta": "confeccion",
+  "antes": "await como('dr'); return 1;",
+  "revisar": "return { nueva: !!document.querySelector('[data-accion=ord-nueva]') };"
+ },
+ {
+  "nombre": "d1-91-consigna-encargado",
+  "ruta": "consignaciones",
+  "antes": "await como('dr'); await clic('#tab-consigna-recibe', 500); return 1;",
+  "revisar": "return { recibir: !!document.querySelector('[data-accion=con-recibir]'), anotar: !!document.querySelector('[data-accion=con-vendi]'), pagar: !!document.querySelector('[data-accion=con-liquidar]') };"
+ },
+ {
+  "nombre": "d1-92-consigna-recibir-encargado",
+  "ruta": "consignaciones",
+  "antes": "await como('dr'); await clic('#tab-consigna-recibe', 500); await clic('[data-accion=con-recibir]', 600); return 1;",
+  "revisar": "return { precio: document.querySelector('#kn-precio').value, nota: txt('#kn-nota') };"
+ },
+ {
+  "nombre": "d1-93-pedido-traer-encargado",
+  "ruta": "pedido-P-0032",
+  "antes": "C.E.productos.find(y => y.id === 'jean-slim').stock['28|azul'].gam = 0; C.guardar(); await como('dr'); return 1;",
+  "revisar": "return { traer: [...document.querySelectorAll('.pagina [data-accion=ped-traer]')].map(b => b.innerText.trim()), nota: [...document.querySelectorAll('.o4-linea__nota')].map(n => n.innerText.trim()) };"
+ },
+ {
+  "nombre": "d1-94-pedido-traer-vendedora",
+  "ruta": "pedido-P-0032",
+  "antes": "C.E.productos.find(y => y.id === 'jean-slim').stock['28|azul'].gam = 0; C.guardar(); await como('lc'); return 1;",
+  "revisar": "return { traer: [...document.querySelectorAll('.pagina [data-accion=ped-traer]')].map(b => b.innerText.trim()), nota: [...document.querySelectorAll('.o4-linea__nota')].map(n => n.innerText.trim()) };"
+ },
+ {
+  "nombre": "d1-95-traslado-en-camino-guia",
+  "ruta": "traslado-T-0015",
+  "revisar": "return [...document.querySelectorAll('.pagina aside .tarjeta')][0].innerText;"
+ }
+]

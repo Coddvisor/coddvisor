@@ -1,0 +1,1 @@
+[{"nombre":"fgp-01-pro-sin-feria","ruta":"guia-nueva","revisar":"return { motivos: [...document.querySelectorAll('#o2-gform [role=radiogroup] [role=radio] b')].map(x => x.textContent) };"}]

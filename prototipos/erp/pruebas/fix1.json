@@ -1,0 +1,52 @@
+[
+ {
+  "nombre": "f-cel-canales",
+  "ruta": "canales",
+  "w": 390,
+  "h": 844,
+  "antes": "C.E.negocioDatos.plan='p3'; C.guardar(); C.resolver(); await pausa(400);"
+ },
+ {
+  "nombre": "f-cel-etiquetas",
+  "ruta": "etiquetas",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "f-cel-promociones",
+  "ruta": "promociones",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "f-cel-comisiones",
+  "ruta": "comisiones",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "f-comisiones",
+  "ruta": "comisiones",
+  "revisar": "const a=document.querySelector('.nav-principal [aria-current=page]'); const r=a&&a.getBoundingClientRect(), R=document.querySelector('.nav-principal').getBoundingClientRect(); return a ? [a.textContent.trim(), r.top>=R.top && r.bottom<=R.bottom, [...document.querySelectorAll('.nav-grupo[aria-expanded=true]')].map(x=>x.textContent.trim())] : null;"
+ },
+ {
+  "nombre": "f-ferias",
+  "ruta": "ferias",
+  "revisar": "const a=document.querySelector('.nav-principal [aria-current=page]'); const r=a&&a.getBoundingClientRect(), R=document.querySelector('.nav-principal').getBoundingClientRect(); return a ? [a.textContent.trim(), r.top>=R.top && r.bottom<=R.bottom, [...document.querySelectorAll('.nav-grupo[aria-expanded=true]')].map(x=>x.textContent.trim())] : null;"
+ },
+ {
+  "nombre": "f-inicio",
+  "ruta": "inicio",
+  "revisar": "const a=document.querySelector('.nav-principal [aria-current=page]'); const r=a&&a.getBoundingClientRect(), R=document.querySelector('.nav-principal').getBoundingClientRect(); return a ? [a.textContent.trim(), r.top>=R.top && r.bottom<=R.bottom, [...document.querySelectorAll('.nav-grupo[aria-expanded=true]')].map(x=>x.textContent.trim())] : null;"
+ },
+ {
+  "nombre": "f-separaciones",
+  "ruta": "separaciones",
+  "revisar": "const a=document.querySelector('.nav-principal [aria-current=page]'); const r=a&&a.getBoundingClientRect(), R=document.querySelector('.nav-principal').getBoundingClientRect(); return a ? [a.textContent.trim(), r.top>=R.top && r.bottom<=R.bottom, [...document.querySelectorAll('.nav-grupo[aria-expanded=true]')].map(x=>x.textContent.trim())] : null;"
+ },
+ {
+  "nombre": "f-comprobantes",
+  "ruta": "comprobantes",
+  "revisar": "const a=document.querySelector('.nav-principal [aria-current=page]'); const r=a&&a.getBoundingClientRect(), R=document.querySelector('.nav-principal').getBoundingClientRect(); return a ? [a.textContent.trim(), r.top>=R.top && r.bottom<=R.bottom, [...document.querySelectorAll('.nav-grupo[aria-expanded=true]')].map(x=>x.textContent.trim())] : null;"
+ }
+]

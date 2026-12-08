@@ -1,0 +1,320 @@
+[
+ {
+  "nombre": "dia-rq",
+  "ruta": "reportes-dia",
+  "tomas": 3,
+  "revisar": "return { comparar: (document.querySelector('#comparar') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), pend: (document.querySelector('#t-pend-dia') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() + ' | ' + [...document.querySelectorAll('#t-pend-dia ~ .lista-simple b')].map(b => b.textContent).join(' / '), ops: C.E.ventas.reduce((a, v) => a + v.cobros.filter(c => C.medio(c.medio).operacion && c.monto > 0 && !c.operacion).length, 0), repetidos: (() => { const s = {}; let r = 0; C.E.ventas.forEach(v => v.cobros.forEach(c => { if (c.operacion) { const k = c.medio + c.operacion; if (s[k]) r++; s[k] = 1; } })); return r; })() };"
+ },
+ {
+  "nombre": "dia-rq-lista",
+  "ruta": "reportes-dia",
+  "antes": "document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-rq-no-esta",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-no-esta\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { toast: (document.querySelector('.toast') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), fila: [...document.querySelectorAll('#comparar tbody tr')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()), casos: C.E.porResolver.filter(x => x.tipo === 'por-confirmar').map(x => x.id + ' ' + x.monto), porConf: (document.querySelector('.cifras .cifra:nth-child(2)') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "dia-rq-no-esta-deshacer",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-no-esta\"]'); await clic('.toast button'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { casos: C.E.porResolver.filter(x => x.tipo === 'por-confirmar').length, marcados: C.E.ventas.reduce((a, v) => a + v.cobros.filter(c => c.noEncontrado).length, 0), botones: document.querySelectorAll('#comparar table [data-accion=\"rep-no-esta\"]').length };"
+ },
+ {
+  "nombre": "dia-rq-comparado",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-no-esta\"]'); await clic('[data-accion=\"rep-comparado\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { toast: (document.querySelector('.toast') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), pie: (document.querySelector('.b5-pie') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), pend: [...document.querySelectorAll('#t-pend-dia ~ .lista-simple b')].map(b => b.textContent) };"
+ },
+ {
+  "nombre": "dia-rq-ayer",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-dia\"][data-valor=\"1\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { comparar: (document.querySelector('#comparar') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 400), chips: [...document.querySelectorAll('#comparar .chip[data-accion=\"rep-billetera\"]')].map(c => c.textContent) };"
+ },
+ {
+  "nombre": "dia-rq-ayer-otro-medio",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-dia\"][data-valor=\"1\"]'); const ch = document.querySelectorAll('#comparar .chip[data-accion=\"rep-billetera\"]'); if (ch[1]) await clic(ch[1]); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { comparar: (document.querySelector('#comparar') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 300) };"
+ },
+ {
+  "nombre": "dia-rq-anteayer",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-dia\"][data-valor=\"2\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { comparar: (document.querySelector('#comparar') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 300) };"
+ },
+ {
+  "nombre": "dia-rq-anteayer-plin",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-dia\"][data-valor=\"2\"]'); await clic('#comparar .chip[data-accion=\"rep-billetera\"][data-valor=\"plin\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { filas: [...document.querySelectorAll('#comparar tbody tr')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()), pie: (document.querySelector('.b5-pie') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "dia-rq-anteayer-plin-cel",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('[data-accion=\"rep-dia\"][data-valor=\"2\"]'); await clic('#comparar .chip[data-accion=\"rep-billetera\"][data-valor=\"plin\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-rq-perdido",
+  "ruta": "reportes-dia",
+  "antes": "const x = C.E.porResolver.find(k => k.tipo === 'por-confirmar'); const c = C.venta(x.venta).cobros.find(k => k.porConfirmar); delete c.porConfirmar; C.E.porResolver = C.E.porResolver.filter(k => k !== x); C.E.resueltos.unshift(x); C.guardar(); C.resolver(); await pausa(300); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { filas: [...document.querySelectorAll('#comparar tbody tr')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "dia-rq-desde-medios",
+  "ruta": "reportes-dia",
+  "antes": "await clic('#t-medios ~ .tabla-scroll [data-accion=\"rep-billetera-ir\"]');",
+  "revisar": "return { arriba: Math.round(document.getElementById('comparar').getBoundingClientRect().top), medio: document.querySelector('#comparar p').textContent.slice(0, 40) };"
+ },
+ {
+  "nombre": "dia-rq-una-sede",
+  "ruta": "reportes-dia",
+  "antes": "const s = document.getElementById('rep-dia-sede'); s.value = 'oli'; s.dispatchEvent(new Event('change', { bubbles: true })); await pausa(300); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { comparar: (document.querySelector('#comparar') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 300) };"
+ },
+ {
+  "nombre": "dia-rq-sin-billeteras",
+  "ruta": "reportes-dia",
+  "antes": "C.E.ventas.forEach(v => v.cobros.forEach(c => { if (C.medio(c.medio).operacion && C.diasHasta(c.fecha) === 0) c.medio = 'efectivo'; })); C.resolver(); await pausa(300); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { comparar: (document.querySelector('#comparar') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "dia-dr",
+  "ruta": "reportes-dia",
+  "antes": "await como('dr'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { comparar: (document.querySelector('#comparar') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 500), sedes: [...new Set([...document.querySelectorAll('#comparar tbody a.fila-enlace')].map(a => C.venta(a.textContent).sede))], marca: document.querySelectorAll('#comparar table [data-accion=\"rep-no-esta\"]').length };"
+ },
+ {
+  "nombre": "dia-dr-no-esta",
+  "ruta": "reportes-dia",
+  "antes": "await como('dr'); await clic('[data-accion=\"rep-no-esta\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { toast: (document.querySelector('.toast') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), historial: C.E.ventas.flatMap(v => v.historial.filter(h => /No encontró/.test(h.texto)).map(h => v.id + ': ' + h.texto + ' (' + h.quien + ')')) };"
+ },
+ {
+  "nombre": "dia-lc",
+  "ruta": "reportes-dia",
+  "antes": "await como('lc');",
+  "tomas": 2,
+  "revisar": "return { titulo: (document.querySelector('h1') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), comparar: !!document.getElementById('comparar'), enlaces: document.querySelectorAll('[data-accion=\"rep-billetera-ir\"]').length, texto: /aplicativo/.test(document.getElementById('app').textContent) };"
+ },
+ {
+  "nombre": "dia-contador",
+  "ruta": "reportes-dia",
+  "antes": "C.miembro('jq').rol = 'contador'; await como('jq'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);",
+  "revisar": "return { marca: document.querySelectorAll('[data-accion=\"rep-no-esta\"], [data-accion=\"rep-comparado\"]').length, pie: (document.querySelector('.b5-pie') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "inicio-por-resolver",
+  "ruta": "reportes-dia",
+  "antes": "await clic('[data-accion=\"rep-no-esta\"]'); C.ir('inicio'); await pausa(500);",
+  "revisar": "return { casos: [...document.querySelectorAll('#t-resolver')].length ? [...document.querySelectorAll('.tareas .tarea__texto')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /Confirme/.test(t)) : 'sin por resolver' };"
+ },
+ {
+  "nombre": "venta-con-operacion",
+  "ruta": "reportes-dia",
+  "antes": "const a = document.querySelector('#comparar tbody a.fila-enlace'); C.ir(a.getAttribute('href').slice(1)); await pausa(500);",
+  "revisar": "return { cobros: (document.querySelector('[aria-labelledby=\"t-cobros\"]') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 200) };"
+ },
+ {
+  "nombre": "dia-rq-cel",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "tomas": 5
+ },
+ {
+  "nombre": "dia-rq-cel-lista",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "antes": "document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-rq-cel-no-esta",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('.filas [data-accion=\"rep-no-esta\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-rq-cel-comparado",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "antes": "await clic('.filas [data-accion=\"rep-no-esta\"]'); await clic('[data-accion=\"rep-comparado\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-dr-cel",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('dr'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-lc-cel",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "antes": "await como('lc');",
+  "tomas": 2
+ },
+ {
+  "nombre": "dia-rq-oscuro",
+  "ruta": "reportes-dia",
+  "oscuro": true,
+  "antes": "await clic('[data-accion=\"rep-no-esta\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-rq-cel-oscuro",
+  "ruta": "reportes-dia",
+  "w": 390,
+  "h": 844,
+  "oscuro": true,
+  "antes": "await clic('.filas [data-accion=\"rep-no-esta\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "dia-rq-1024",
+  "ruta": "reportes-dia",
+  "w": 1024,
+  "h": 768,
+  "antes": "await clic('[data-accion=\"rep-no-esta\"]'); document.getElementById('comparar').scrollIntoView({ block: 'start' }); await pausa(200);"
+ },
+ {
+  "nombre": "periodo-rq-completa",
+  "ruta": "reportes",
+  "tomas": 4,
+  "revisar": "return { cifras: (document.querySelector('.cifras') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), aviso: !!document.querySelector('.pagina > .aviso'), gananciaIgual: Math.abs(C.E.ventas.filter(v => !v.anulada && C.diasHasta(v.fecha) >= -29 && C.diasHasta(v.fecha) <= 0).reduce((a, v) => a + C.gananciaVenta(v), 0) - C.leerMonto(document.querySelector('.cifras .cifra:nth-child(2) b').textContent)) < 0.01 };"
+ },
+ {
+  "nombre": "periodo-rq-incompleta",
+  "ruta": "reportes",
+  "tomas": 4,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { aviso: (document.querySelector('.pagina > .aviso') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), cifras: (document.querySelector('.cifras') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), mercaderia: (document.querySelector('#mercaderia') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 160), productos: (document.querySelector('#g-productos') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 260) };"
+ },
+ {
+  "nombre": "periodo-rq-una-linea",
+  "ruta": "reportes",
+  "antes": "const v0 = C.E.ventas.filter(v => C.diasHasta(v.fecha) === 0 && !v.anulada)[0]; v0.lineas[0].costo = 0; C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { aviso: (document.querySelector('.pagina > .aviso') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), cifra: (document.querySelector('.cifras .cifra:nth-child(2)') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "periodo-rq-incompleta-gano",
+  "ruta": "reportes",
+  "tomas": 3,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); await clic('[data-accion=\"rep-medida\"][data-valor=\"gano\"]'); await clic('[data-accion=\"rep-ranking\"][data-valor=\"gano\"]'); document.querySelector('.desplegable').open = true; await pausa(200);",
+  "revisar": "return { nota: (document.querySelector('#g-dias-nota') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), productos: (document.querySelector('#g-productos') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(-120), tabla: [...document.querySelectorAll('#tabla-dias tbody tr')].slice(0, 3).map(t => t.textContent.replace(/\\s+/g, ' ').trim()) };"
+ },
+ {
+  "nombre": "costos-panel",
+  "ruta": "reportes",
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); await clic('.aviso [data-accion=\"rep-costos\"]');",
+  "revisar": "return { panel: (document.querySelector('.panel__cuerpo') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "costos-panel-vacio-error",
+  "ruta": "reportes",
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); await clic('.aviso [data-accion=\"rep-costos\"]'); await clic('#b5-ok-costos');",
+  "revisar": "return { error: (document.querySelector('#b5-costos-msg') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "costos-guardado",
+  "ruta": "reportes",
+  "tomas": 1,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); const antes = document.querySelector('.cifras .cifra:nth-child(2) b').textContent; await clic('.aviso [data-accion=\"rep-costos\"]'); await escribir('#b5-costo-polo-basico', '12.50'); await clic('#b5-ok-costos'); window.__antes = antes;",
+  "revisar": "return { antes: window.__antes, toast: (document.querySelector('.toast') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), cifras: (document.querySelector('.cifras') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), aviso: !!document.querySelector('.pagina > .aviso'), costo: C.producto('polo-basico').costo, lineas: C.E.ventas.reduce((a, v) => a + v.lineas.filter(l => l.costoDespues).length, 0) };"
+ },
+ {
+  "nombre": "costos-deshacer",
+  "ruta": "reportes",
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); await clic('.aviso [data-accion=\"rep-costos\"]'); await escribir('#b5-costo-polo-basico', '12.50'); await clic('#b5-ok-costos'); await clic('.toast button');",
+  "revisar": "return { aviso: (document.querySelector('.pagina > .aviso') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 80), costo: C.producto('polo-basico').costo, lineas: C.E.ventas.reduce((a, v) => a + v.lineas.filter(l => l.costoDespues).length, 0) };"
+ },
+ {
+  "nombre": "costos-una-linea-panel",
+  "ruta": "reportes",
+  "antes": "const v0 = C.E.ventas.filter(v => C.diasHasta(v.fecha) === 0 && !v.anulada)[0]; v0.lineas[0].costo = 0; C.guardar(); C.resolver(); await pausa(300); await clic('.aviso [data-accion=\"rep-costos\"]');",
+  "revisar": "return { panel: (document.querySelector('.panel__cuerpo') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), valor: document.querySelector('.b5-costo').value };"
+ },
+ {
+  "nombre": "periodo-dr",
+  "ruta": "reportes",
+  "tomas": 4,
+  "antes": "await como('dr'); const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); document.querySelector('.desplegable').open = true;",
+  "revisar": "const t = document.getElementById('app').textContent; return { gano: /Ganó|le dej|a costo|Le deja|incompleta|sin costo/i.test(t), cifras: (document.querySelector('.cifras') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), mercaderia: (document.querySelector('#mercaderia') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim().slice(0, 120), pestanas: (document.querySelector('.pestanas') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), columnas: (document.querySelector('#tabla-dias thead') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "periodo-contador",
+  "ruta": "reportes",
+  "antes": "C.miembro('jq').rol = 'contador'; await como('jq'); const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { aviso: (document.querySelector('.pagina > .aviso') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), boton: document.querySelectorAll('[data-accion=\"rep-costos\"]').length };"
+ },
+ {
+  "nombre": "periodo-lc",
+  "ruta": "reportes",
+  "antes": "await como('lc'); const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "const t = document.getElementById('app').textContent; return { titulo: (document.querySelector('h1') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim(), gano: /Ganó|costo/i.test(t) };"
+ },
+ {
+  "nombre": "periodo-rq-incompleta-cel",
+  "ruta": "reportes",
+  "w": 390,
+  "h": 844,
+  "tomas": 6,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "costos-panel-cel",
+  "ruta": "reportes",
+  "w": 390,
+  "h": 844,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); await clic('.aviso [data-accion=\"rep-costos\"]');"
+ },
+ {
+  "nombre": "periodo-dr-cel",
+  "ruta": "reportes",
+  "w": 390,
+  "h": 844,
+  "tomas": 3,
+  "antes": "await como('dr'); const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "periodo-rq-incompleta-oscuro",
+  "ruta": "reportes",
+  "oscuro": true,
+  "tomas": 2,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "costos-panel-oscuro",
+  "ruta": "reportes",
+  "oscuro": true,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300); await clic('.aviso [data-accion=\"rep-costos\"]');"
+ },
+ {
+  "nombre": "periodo-rq-incompleta-1024",
+  "ruta": "reportes",
+  "w": 1024,
+  "h": 768,
+  "tomas": 2,
+  "antes": "const p0 = C.producto('polo-basico'); p0.costo = 0; C.E.ventas.forEach(v => v.lineas.forEach(l => { if (l.p === p0.id) l.costo = 0; })); C.guardar(); C.resolver(); await pausa(300);"
+ },
+ {
+  "nombre": "nota-dia",
+  "ruta": "reportes-dia",
+  "tomas": 2,
+  "antes": "const v1 = C.E.ventas.filter(v => C.diasHasta(v.fecha) === 0 && !v.anulada && v.sede === 'gam')[0]; v1.devoluciones.push({ linea: null, cant: 0, monto: 20, motivo: 'Un descuento a toda la venta, después de vender', fecha: C.dia(0, '11:30'), tipo: 'nota', nota: 'BC01-00000001' }); C.guardar(); C.resolver(); await pausa(300); document.getElementById('t-reversos').scrollIntoView({ block: 'center' });",
+  "revisar": "return { reversos: (document.querySelector('[aria-labelledby=\"t-reversos\"]') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ },
+ {
+  "nombre": "nota-asientos",
+  "ruta": "reportes-asientos",
+  "antes": "const v1 = C.E.ventas.filter(v => C.diasHasta(v.fecha) === 0 && !v.anulada && v.sede === 'gam')[0]; v1.devoluciones.push({ linea: null, cant: 0, monto: 20, motivo: 'Un descuento a toda la venta, después de vender', fecha: C.dia(0, '11:30'), tipo: 'nota', nota: 'BC01-00000001' }); C.guardar(); C.resolver(); await pausa(300);",
+  "revisar": "return { asientos: [...document.querySelectorAll('.asiento__cab')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).filter(t => /Nota|Devoluci/.test(t)), cuadre: (document.querySelector('.cifras .cifra:nth-child(4)') || { textContent: '' }).textContent.replace(/\\s+/g, ' ').trim() };"
+ }
+]

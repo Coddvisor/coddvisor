@@ -1,0 +1,585 @@
+[
+ {
+  "nombre": "c1-01-barras-ficha",
+  "ruta": "producto-zapatilla-urbana",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); ver('#pr-barras');",
+  "revisar": "return txt('#cb-cuenta');",
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-02-barras-repetido",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await cambiar('#cb-0', '7750001338017'); ver('#cb-0');",
+  "revisar": "return { msg: txt('.c1-barras__msg'), guardado: C.producto('polo-basico').barrasFabrica || null };"
+ },
+ {
+  "nombre": "c1-03-barras-guardado",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await cambiar('#cb-0', '7751234567890'); await cambiar('#cb-1', '12345'); ver('#cb-0');",
+  "revisar": "return { fab: C.producto('polo-basico').barrasFabrica, msg: [...document.querySelectorAll('.c1-barras__msg')].map(x => x.textContent).filter(Boolean), de: (() => { const d = C.varianteDeBarras('7751234567890'); return d && d.p.id + ' ' + d.clave; })(), cuenta: txt('#cb-cuenta') };"
+ },
+ {
+  "nombre": "c1-04-barras-camara",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await clic('[data-accion=leer-barras]'); await clic('#lb-leer'); await clic('#lb-leer');",
+  "revisar": "return { fab: C.producto('polo-basico').barrasFabrica, msg: txt('#lb-msg') };"
+ },
+ {
+  "nombre": "c1-05-barras-camara-cerrado",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await clic('[data-accion=leer-barras]'); await clic('#lb-leer'); await clic('#lb-leer'); await clic('.panel [data-accion=cerrar-capa]'); ver('#pr-barras');",
+  "revisar": "return { aviso: txt('.toast'), cuenta: txt('#cb-cuenta') };"
+ },
+ {
+  "nombre": "c1-06-buscar-barras",
+  "ruta": "productos",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await escribir('#fp-q', '7750001338017');",
+  "revisar": "return { filas: document.querySelectorAll('#prod-res tbody tr').length, aviso: txt('#prod-res .aviso') };"
+ },
+ {
+  "nombre": "c1-07-buscar-barras-tienda",
+  "ruta": "productos",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await escribir('#fp-q', C.barras(C.producto('jean-slim'), '30|azul'));",
+  "revisar": "return { filas: document.querySelectorAll('#prod-res tbody tr').length, aviso: txt('#prod-res .aviso') };"
+ },
+ {
+  "nombre": "c1-10-catalogo-aviso",
+  "ruta": "productos",
+  "revisar": "return txt('.aviso-fila');"
+ },
+ {
+  "nombre": "c1-11-ajustes-duena",
+  "ruta": "stock-ajustes",
+  "revisar": "return [...document.querySelectorAll('.tarea')].map(t => t.querySelector('b').textContent + ' | ' + [...t.querySelectorAll('.tarea__botones .btn')].map(b => b.textContent).join(','));"
+ },
+ {
+  "nombre": "c1-12-ajustes-encargado",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('dr');",
+  "revisar": "return [...document.querySelectorAll('.tarea')].map(t => t.querySelector('b').textContent + ' | ' + [...t.querySelectorAll('.tarea__botones .btn')].map(b => b.textContent).join(',') + ' | ' + (t.querySelector('.estado') ? t.querySelector('.estado').textContent : ''));"
+ },
+ {
+  "nombre": "c1-13-ajustes-vendedora",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('lc');",
+  "revisar": "return [...document.querySelectorAll('.tarea')].map(t => t.querySelector('b').textContent + ' | ' + [...t.querySelectorAll('.tarea__botones .btn')].map(b => b.textContent).join(',') + ' | ' + (t.querySelector('.estado') ? t.querySelector('.estado').textContent : ''));"
+ },
+ {
+  "nombre": "c1-14-ajustes-contador",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const m = C.E.equipo.find(x => x.rol === 'contador'); if (m) await como(m.id); else { C.E.equipo.find(x => x.id === 'lc').rol = 'contador'; await como('lc'); }",
+  "revisar": "return txt('.vacio h2');"
+ },
+ {
+  "nombre": "c1-15-ajustes-rechazar",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=ajuste-rechazar]'); document.querySelector('#re-motivo').selectedIndex = 3; document.querySelector('#re-motivo').dispatchEvent(new Event('change', { bubbles: true })); await clic('#re-ok');",
+  "revisar": "return txt('#re-msg');"
+ },
+ {
+  "nombre": "c1-16-ajustes-rechazado",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const antes = C.stockVar(C.producto('polo-basico'), 'M|negro', 'gam'); window.__a = antes; await clic('[data-accion=ajuste-rechazar]'); await clic('#re-ok'); await clic('[data-accion=ver-ajustes][data-valor=resueltos]');",
+  "revisar": "return { antes: window.__a, despues: C.stockVar(C.producto('polo-basico'), 'M|negro', 'gam'), aviso: txt('.toast'), primera: txt('.tarea .tarea__texto') };"
+ },
+ {
+  "nombre": "c1-17-ajustes-aprobado",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; window.__a = C.stockVar(C.producto('polo-basico'), 'M|negro', 'gam'); window.__n = C.E.ajustes.length; await clic('[data-accion=ajuste-aprobar]');",
+  "revisar": "const m = C.E.ajustes[C.E.ajustes.length - 1]; return { antes: window.__a, despues: C.stockVar(C.producto('polo-basico'), 'M|negro', 'gam'), movs: C.E.ajustes.length - window.__n, mov: m, aviso: txt('.toast'), porAprobar: C.ajustesPorAprobar().length };"
+ },
+ {
+  "nombre": "c1-18-ajustes-aprobado-deshecho",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; window.__a = C.stockVar(C.producto('polo-basico'), 'M|negro', 'gam'); window.__n = C.E.ajustes.length; await clic('[data-accion=ajuste-aprobar]'); await clic('.toast button');",
+  "revisar": "return { antes: window.__a, despues: C.stockVar(C.producto('polo-basico'), 'M|negro', 'gam'), movs: C.E.ajustes.length - window.__n, porAprobar: C.ajustesPorAprobar().length };"
+ },
+ {
+  "nombre": "c1-19-ajustes-resueltos",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=ver-ajustes][data-valor=resueltos]');",
+  "revisar": "return [...document.querySelectorAll('.tarea')].map(t => t.querySelector('.tarea__texto').textContent.slice(0, 150));"
+ },
+ {
+  "nombre": "c1-20-proponer-panel",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('lc'); await clic('.enc [data-accion=ajustar-stock]'); await escribir('#aj-cuenta', String(C.stockVar(C.producto('polo-basico'), 'S|negro', 'gam') - 2)); document.querySelector('#aj-motivo').selectedIndex = 1;",
+  "revisar": "return { titulo: txt('#panel-titulo'), boton: txt('#aj-ok'), dif: txt('#aj-dif'), quien: txt('#aj-quien'), sedes: txt('#aj-sede') };"
+ },
+ {
+  "nombre": "c1-21-proponer-hecho",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('lc'); window.__a = C.stockVar(C.producto('polo-basico'), 'S|negro', 'gam'); await clic('.enc [data-accion=ajustar-stock]'); await escribir('#aj-cuenta', String(window.__a - 2)); await clic('#aj-ok');",
+  "revisar": "return { antes: window.__a, despues: C.stockVar(C.producto('polo-basico'), 'S|negro', 'gam'), porAprobar: C.ajustesPorAprobar().map(a => a.id + ' ' + a.quien + ' ' + a.cant), aviso: txt('.toast'), ficha: txt('.aviso-fila') };"
+ },
+ {
+  "nombre": "c1-22-proponer-ya-hay",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('lc'); await clic('.enc [data-accion=ajustar-stock]'); document.querySelector('#aj-var').value = 'M|negro'; document.querySelector('#aj-var').dispatchEvent(new Event('change', { bubbles: true })); await escribir('#aj-cuenta', '3');",
+  "revisar": "return { quien: txt('#aj-quien'), deshabilitado: document.querySelector('#aj-ok').getAttribute('aria-disabled') };"
+ },
+ {
+  "nombre": "c1-23-ajuste-directo",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; window.__a = C.stockVar(C.producto('polo-basico'), 'S|negro', 'gam'); await clic('.enc [data-accion=ajustar-stock]'); await escribir('#aj-cuenta', String(window.__a + 1)); await clic('#aj-ok');",
+  "revisar": "return { antes: window.__a, despues: C.stockVar(C.producto('polo-basico'), 'S|negro', 'gam'), aviso: txt('.toast'), porAprobar: C.ajustesPorAprobar().length };"
+ },
+ {
+  "nombre": "c1-24-encargado-propone",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('dr'); await clic('.enc [data-accion=ajustar-stock]'); await escribir('#aj-cuenta', '1');",
+  "revisar": "return { titulo: txt('#panel-titulo'), quien: txt('#aj-quien'), sedes: txt('#aj-sede') };"
+ },
+ {
+  "nombre": "c1-25-regla-todos",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; C.E.reglas['ajuste-directo'].valor = 'stock'; C.guardar(); await como('dr');",
+  "revisar": "return { boton: txt('.enc [data-accion=ajustar-stock]') };"
+ },
+ {
+  "nombre": "c1-26-regla-en-ajustes",
+  "ruta": "ajustes-reglas",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const el = [...document.querySelectorAll('.regla, .fila-ajuste')].find(x => x.textContent.includes('sin esperar')); if (el) el.scrollIntoView({ block: 'center' });",
+  "revisar": "const el = [...document.querySelectorAll('.regla, .fila-ajuste')].find(x => x.textContent.includes('sin esperar')); return el ? el.textContent.replace(/\\s+/g, ' ').slice(0, 220) : null;"
+ },
+ {
+  "nombre": "c1-27-contador-ficha",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; C.E.equipo.find(x => x.id === 'lc').rol = 'contador'; await como('lc');",
+  "revisar": "return { boton: !!document.querySelector('.enc [data-accion=ajustar-stock]'), aviso: txt('.aviso-fila') };"
+ },
+ {
+  "nombre": "c1-30-costo-panel",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20');",
+  "revisar": "return { titulo: txt('#panel-titulo'), resumen: txt('.panel .resumen-filas') };"
+ },
+ {
+  "nombre": "c1-31-costo-otro-sin-nota",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20'); const s = document.querySelector('#co-motivo'); s.selectedIndex = s.options.length - 1; s.dispatchEvent(new Event('change', { bubbles: true })); await clic('#co-ok');",
+  "revisar": "return { msg: txt('#co-msg'), costo: C.producto('polo-basico').costo };"
+ },
+ {
+  "nombre": "c1-32-costo-guardado",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20'); document.querySelector('#co-nota').value = 'Subió la tela'; await clic('#co-ok'); ver('#t-costos');",
+  "revisar": "const p = C.producto('polo-basico'); return { costo: p.costo, historia: p.costos.map(c => c.antes + '>' + c.despues + ' ' + c.motivo + ' ' + c.quien), aviso: txt('.toast'), lista: document.querySelectorAll('.hechos li').length };",
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-33-costo-cancelado",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20'); await clic('.panel [data-accion=cerrar-capa]');",
+  "revisar": "return { costo: C.producto('polo-basico').costo, campo: document.querySelector('#pp-costo').value, historia: C.producto('polo-basico').costos.length };"
+ },
+ {
+  "nombre": "c1-34-costo-deshecho",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20'); await clic('#co-ok'); await clic('.toast button');",
+  "revisar": "return { costo: C.producto('polo-basico').costo, historia: C.producto('polo-basico').costos.length };"
+ },
+ {
+  "nombre": "c1-35-mayor-quitado",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await clic('[data-accion=quitar-mayor]');",
+  "revisar": "const p = C.producto('polo-basico'); return { mayor: p.mayor, bajada: txt('.enc__bajada'), traza: txt('#pm-msg + p, #pm-msg ~ p') };"
+ },
+ {
+  "nombre": "c1-36-mayor-quitado-deshecho",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await clic('[data-accion=quitar-mayor]'); await clic('.toast button');",
+  "revisar": "return C.producto('polo-basico').mayor;"
+ },
+ {
+  "nombre": "c1-37-mayor-nuevo-tras-quitar",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await clic('[data-accion=quitar-mayor]'); await cambiar('#pm-desde', '8'); await cambiar('#pm-precio', '23');",
+  "revisar": "return C.producto('polo-basico').mayor;"
+ },
+ {
+  "nombre": "c1-40-nivel-entrada",
+  "ruta": "producto-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos');",
+  "revisar": "return txt('.c1-nivel');"
+ },
+ {
+  "nombre": "c1-41-nivel-paso1",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]');",
+  "revisar": "return { eje: txt('[data-accion=nv-eje][aria-checked=true]'), seguir: document.querySelector('[data-accion=nv-seguir]').getAttribute('aria-disabled') };"
+ },
+ {
+  "nombre": "c1-42-nivel-paso2-falta",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]');await cambiar('tr[data-sede=gam] input[data-valor=negro]', '2');",
+  "revisar": "return { resumen: txt('#nv-resumen'), ok: document.querySelector('#nv-ok').getAttribute('aria-disabled'), filas: [...document.querySelectorAll('[data-falta]')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "c1-43-nivel-paso2-sobra",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]');await cambiar('tr[data-sede=gam] input[data-valor=negro]', '9'); await cambiar('tr[data-sede=gam] input[data-valor=marron]', '1');",
+  "revisar": "return { resumen: txt('#nv-resumen'), ok: document.querySelector('#nv-ok').getAttribute('aria-disabled'), filas: [...document.querySelectorAll('[data-falta]')].map(x => x.textContent) };"
+ },
+ {
+  "nombre": "c1-44-nivel-paso2-cuadra",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; window.__g = C.stockTotal(C.producto('correa-cuero'), 'gam'); window.__o = C.stockTotal(C.producto('correa-cuero'), 'oli'); await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam] input[data-valor=negro]', String(window.__g - 1)); await cambiar('tr[data-sede=gam] input[data-valor=marron]', '1'); if (window.__o) await cambiar('tr[data-sede=oli] input[data-valor=negro]', String(window.__o));",
+  "revisar": "return { g: window.__g, o: window.__o, resumen: txt('#nv-resumen'), ok: document.querySelector('#nv-ok').getAttribute('aria-disabled') };"
+ },
+ {
+  "nombre": "c1-45-nivel-hecho",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const p = C.producto('correa-cuero'); window.__t = C.stockTotal(p); window.__g = C.stockTotal(p, 'gam'); window.__o = C.stockTotal(p, 'oli'); window.__n = C.E.ajustes.length; await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam] input[data-valor=negro]', String(window.__g - 1)); await cambiar('tr[data-sede=gam] input[data-valor=marron]', '1'); if (window.__o) await cambiar('tr[data-sede=oli] input[data-valor=negro]', String(window.__o)); await clic('#nv-ok'); await pausa(500);",
+  "revisar": "const p = C.producto('correa-cuero'), movs = C.E.ajustes.slice(window.__n); return { antes: window.__t, despues: C.stockTotal(p), gam: [window.__g, C.stockTotal(p, 'gam')], oli: [window.__o, C.stockTotal(p, 'oli')], ejes: p.ejes, stock: p.stock, suma: movs.reduce((a, m) => a + m.cant, 0), movs: movs.length, ruta: location.hash, aviso: txt('.toast'), antesEtq: C.etiquetaVariante(p, '') };"
+ },
+ {
+  "nombre": "c1-46-nivel-movimientos",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const p = C.producto('correa-cuero'); window.__g = C.stockTotal(p, 'gam'); window.__o = C.stockTotal(p, 'oli'); await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam] input[data-valor=negro]', String(window.__g - 1)); await cambiar('tr[data-sede=gam] input[data-valor=marron]', '1'); if (window.__o) await cambiar('tr[data-sede=oli] input[data-valor=negro]', String(window.__o)); await clic('#nv-ok'); await pausa(500); await clic('#tab-prod-movimientos');",
+  "revisar": "return [...document.querySelectorAll('#prod-pestana tbody tr')].slice(0, 5).map(t => t.textContent.replace(/\\s+/g, ' '));"
+ },
+ {
+  "nombre": "c1-47-nivel-deshecho",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const p = C.producto('correa-cuero'); window.__s = JSON.stringify(p.stock); window.__n = C.E.ajustes.length; window.__g = C.stockTotal(p, 'gam'); window.__o = C.stockTotal(p, 'oli'); await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam] input[data-valor=negro]', String(window.__g)); if (window.__o) await cambiar('tr[data-sede=oli] input[data-valor=marron]', String(window.__o)); await clic('#nv-ok'); await pausa(500); await clic('.toast button');",
+  "revisar": "const p = C.producto('correa-cuero'); return { igual: JSON.stringify(p.stock) === window.__s, ejes: p.ejes.length, movs: C.E.ajustes.length - window.__n };"
+ },
+ {
+  "nombre": "c1-48-nivel-segundo-eje",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const p = C.producto('correa-cuero'); window.__t = C.stockTotal(p); window.__g = C.stockTotal(p, 'gam'); window.__o = C.stockTotal(p, 'oli'); await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam] input[data-valor=negro]', String(window.__g - 1)); await cambiar('tr[data-sede=gam] input[data-valor=marron]', '1'); if (window.__o) await cambiar('tr[data-sede=oli] input[data-valor=negro]', String(window.__o)); await clic('#nv-ok'); await pausa(500); C.ir('nivel-correa-cuero'); await pausa(500); await clic('[data-accion=nv-valor][data-valor=S]'); await clic('[data-accion=nv-valor][data-valor=M]'); await clic('[data-accion=nv-valor][data-valor=L]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam][data-clave=negro] input[data-valor=M]', '2');",
+  "revisar": "return { titulo: txt('h1'), cols: [...document.querySelectorAll('.c1-reparto thead')].map(t => t.textContent.replace(/\\s+/g, ' ')), filas: [...document.querySelectorAll('.c1-reparto tbody th')].map(t => t.textContent), resumen: txt('#nv-resumen') };"
+ },
+ {
+  "nombre": "c1-49-nivel-bloqueado",
+  "ruta": "nivel-medias-pack",
+  "revisar": "return { aviso: txt('#nv-cuerpo .aviso'), seguir: document.querySelector('[data-accion=nv-seguir]').getAttribute('aria-disabled') };"
+ },
+ {
+  "nombre": "c1-50-nivel-completo",
+  "ruta": "nivel-polo-basico",
+  "revisar": "return txt('.vacio h2');"
+ },
+ {
+  "nombre": "c1-51-nivel-sin-permiso",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('lc');",
+  "revisar": "return txt('.vacio h2');"
+ },
+ {
+  "nombre": "c1-52-nivel-sin-stock",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const p = C.producto('correa-cuero'); Object.keys(p.stock).forEach(k => Object.keys(p.stock[k]).forEach(s => p.stock[k][s] = 0)); C.guardar(); C.resolver(); await pausa(400); await clic('[data-accion=nv-valor][data-valor=negro]');",
+  "revisar": "return { pasos: !!document.querySelector('.pasos'), boton: txt('[data-accion=nv-seguir]') };"
+ },
+ {
+  "nombre": "c1-55-stock-otros-lugares",
+  "ruta": "producto-blusa-lino",
+  "revisar": "return { avisos: [...document.querySelectorAll('#prod-pestana .aviso')].map(a => a.textContent.replace(/\\s+/g, ' ')), total: txt('.cifra b'), enFerias: typeof C.enFerias, separadas: typeof C.separadas };"
+ },
+ {
+  "nombre": "c1-56-stock-burbuja",
+  "ruta": "producto-blusa-lino",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const k = C.variantes(C.producto('blusa-lino')).find(v => C.enFerias(C.producto('blusa-lino').id, v.clave) > 0 || D0().sedes.some(s => C.separadas('blusa-lino', v.clave, s.id) > 0)).clave; await clic('[data-accion=celda-stock][data-clave=\"' + k + '\"]'); function D0() { return window.MAQUETA; }",
+  "revisar": "return txt('.burbuja .resumen-filas');"
+ },
+ {
+  "nombre": "c1-60-importar-paso3",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');",
+  "revisar": "return { errores: [...document.querySelectorAll('.fila-error .estado')].map(x => x.textContent), aviso: txt('#imp-cuerpo > .aviso'), cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g, ' ')), productos: C.E.productos.length };",
+  "tomas": 3
+ },
+ {
+  "nombre": "c1-61-importar-arreglado",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');",
+  "revisar": "return { errores: document.querySelectorAll('.fila-error').length, boton: txt('.btn-principal[data-accion=imp-cargar]'), deshab: document.querySelector('.btn-principal[data-accion=imp-cargar]').getAttribute('aria-disabled') };",
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-62-importar-barras-corregido",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await cambiar('[data-cambio=imp-arreglar-barras]', '7750002441075');",
+  "revisar": "return [...document.querySelectorAll('.fila-error .estado')].map(x => x.textContent);"
+ },
+ {
+  "nombre": "c1-63-importar-cargado",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);",
+  "revisar": "const b = C.producto('bufanda-tejida'), z = C.producto('zapatilla-de-lona'); return { ruta: location.hash, aviso: txt('.toast'), chip: txt('[data-accion=guardado-prod][data-valor=sin-costo]'), bufanda: b && { costo: b.costo, stock: C.stockTotal(b) }, zap: z && z.barrasFabrica, cargas: C.E.catalogoExtra.cargas.length };"
+ },
+ {
+  "nombre": "c1-64-catalogo-sin-costo",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);await clic('[data-accion=guardado-prod][data-valor=sin-costo]');",
+  "revisar": "return { filas: [...document.querySelectorAll('#prod-res tbody tr')].map(t => t.textContent.replace(/\\s+/g, ' ').slice(0, 120)), cifra: txt('.cifra .estado') };"
+ },
+ {
+  "nombre": "c1-65-ficha-sin-costo",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);C.ir('producto-bufanda-tejida'); await pausa(500); await clic('#tab-prod-precios');",
+  "revisar": "return { cifras: [...document.querySelectorAll('.cifra')].map(x => x.textContent.replace(/\\s+/g, ' ')), aviso: txt('#prod-pestana .aviso') };"
+ },
+ {
+  "nombre": "c1-66-ficha-completa-costo",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);C.ir('producto-bufanda-tejida'); await pausa(500); await clic('#tab-prod-precios'); await cambiar('#pp-costo', '11'); ",
+  "revisar": "return { titulo: txt('#panel-titulo'), motivo: document.querySelector('#co-motivo').value };"
+ },
+ {
+  "nombre": "c1-67-ficha-costo-completado",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);C.ir('producto-bufanda-tejida'); await pausa(500); await clic('#tab-prod-precios'); await cambiar('#pp-costo', '11'); await clic('#co-ok');",
+  "revisar": "const p = C.producto('bufanda-tejida'); return { costo: p.costo, historia: p.costos, sinCosto: txt('[data-accion=guardado-prod][data-valor=sin-costo]') };"
+ },
+ {
+  "nombre": "c1-68-importar-repetida",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);C.ir('importar'); await pausa(500); window.__n = C.E.productos.length; await clic('[data-accion=imp-ejemplo]');",
+  "revisar": "return { titulo: txt('#imp-cuerpo h2'), aviso: txt('#imp-cuerpo .aviso'), productos: C.E.productos.length - window.__n, botones: [...document.querySelectorAll('#imp-cuerpo .botones .btn')].map(b => b.textContent) };"
+ },
+ {
+  "nombre": "c1-69-importar-deshecha-se-puede",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);await clic('.toast button'); C.ir('importar'); await pausa(500); await clic('[data-accion=imp-ejemplo]');",
+  "revisar": "return { titulo: txt('#imp-cuerpo h2'), cargas: C.E.catalogoExtra.cargas.length };"
+ },
+ {
+  "nombre": "c1-cel-01-barras-ficha",
+  "ruta": "producto-zapatilla-urbana",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); ver('#pr-barras');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 3
+ },
+ {
+  "nombre": "c1-cel-02-barras-repetido",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await cambiar('#cb-0', '7750001338017'); ver('#cb-0');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-04-barras-camara",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await clic('[data-accion=leer-barras]'); await clic('#lb-leer');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-06-buscar-barras",
+  "ruta": "productos",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await escribir('#fp-q', '7750001338017');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-10-matriz-stock",
+  "ruta": "producto-polo-basico",
+  "revisar": "const th = document.querySelector('.matriz thead th'); return { alto: th.offsetHeight, texto: th.textContent };",
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-cel-10b-matriz-zapatilla",
+  "ruta": "producto-zapatilla-urbana",
+  "revisar": "const th = document.querySelector('.matriz thead th'); return { alto: th.offsetHeight, texto: th.textContent };",
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-11-ajustes",
+  "ruta": "stock-ajustes",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-cel-12-ajustes-encargado",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('dr');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-15-rechazar",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=ajuste-rechazar]');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-19-resueltos",
+  "ruta": "stock-ajustes",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=ver-ajustes][data-valor=resueltos]');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-20-proponer",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await como('lc'); await clic('.enc [data-accion=ajustar-stock]'); await escribir('#aj-cuenta', '3');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-cel-30-costo-panel",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-32-costo-historia",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20'); await clic('#co-ok'); ver('#t-costos');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-40-nivel-entrada",
+  "ruta": "producto-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); ver('.c1-nivel');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-41-nivel-paso1",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-cel-42-nivel-paso2",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]');await cambiar('tr[data-sede=gam] input[data-valor=negro]', '2');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-cel-48-nivel-segundo-eje",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; const p = C.producto('correa-cuero'); window.__g = C.stockTotal(p, 'gam'); window.__o = C.stockTotal(p, 'oli'); await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam] input[data-valor=negro]', String(window.__g - 1)); await cambiar('tr[data-sede=gam] input[data-valor=marron]', '1'); if (window.__o) await cambiar('tr[data-sede=oli] input[data-valor=negro]', String(window.__o)); await clic('#nv-ok'); await pausa(500); C.ir('nivel-correa-cuero'); await pausa(500); await clic('[data-accion=nv-valor][data-valor=S]'); await clic('[data-accion=nv-valor][data-valor=M]'); await clic('[data-accion=nv-valor][data-valor=L]'); await clic('[data-accion=nv-valor][data-valor=XL]'); await clic('[data-accion=nv-seguir]'); await cambiar('tr[data-sede=gam][data-clave=negro] input[data-valor=M]', '2');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-cel-55-stock-otros",
+  "ruta": "producto-blusa-lino",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; ver('#prod-pestana .aviso');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-cel-60-importar-paso3",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "tomas": 4
+ },
+ {
+  "nombre": "c1-cel-64-catalogo-sin-costo",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);await clic('[data-accion=guardado-prod][data-valor=sin-costo]');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-cel-68-importar-repetida",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');await clic('[data-accion=imp-arreglar][data-campo=talla]'); await cambiar('[data-cambio=imp-arreglar-input]', '89'); await clic('[data-accion=imp-arreglar][data-campo=barras]');await clic('.btn-principal[data-accion=imp-cargar]'); await pausa(500);C.ir('importar'); await pausa(500); await clic('[data-accion=imp-ejemplo]');",
+  "revisar": null,
+  "w": 390,
+  "h": 844
+ },
+ {
+  "nombre": "c1-osc-01-barras-ficha",
+  "ruta": "producto-zapatilla-urbana",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await cambiar('#cb-9', '7750001338017'); ver('#cb-9');",
+  "revisar": null,
+  "oscuro": true
+ },
+ {
+  "nombre": "c1-osc-11-ajustes",
+  "ruta": "stock-ajustes",
+  "revisar": null,
+  "oscuro": true
+ },
+ {
+  "nombre": "c1-osc-42-nivel-paso2",
+  "ruta": "nivel-correa-cuero",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=nv-valor][data-valor=negro]'); await clic('[data-accion=nv-valor][data-valor=marron]'); await clic('[data-accion=nv-seguir]');await cambiar('tr[data-sede=gam] input[data-valor=negro]', '2');",
+  "revisar": null,
+  "oscuro": true
+ },
+ {
+  "nombre": "c1-osc-60-importar-paso3",
+  "ruta": "importar",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('[data-accion=imp-ejemplo]'); await clic('[data-accion=imp-seguir]');",
+  "revisar": null,
+  "oscuro": true,
+  "tomas": 2
+ },
+ {
+  "nombre": "c1-osc-cel-11-ajustes",
+  "ruta": "stock-ajustes",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "oscuro": true
+ },
+ {
+  "nombre": "c1-osc-cel-04-camara",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-datos'); await clic('[data-accion=leer-barras]'); await clic('#lb-leer');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "oscuro": true
+ },
+ {
+  "nombre": "c1-osc-cel-32-costo-historia",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20'); await clic('#co-ok'); ver('#t-costos');",
+  "revisar": null,
+  "w": 390,
+  "h": 844,
+  "oscuro": true
+ },
+ {
+  "nombre": "c1-1024-32-costo-historia",
+  "ruta": "producto-polo-basico",
+  "antes": "const cambiar = async (sel, v) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) throw new Error('no está: ' + sel); el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); await pausa(350); }; const ver = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) el.scrollIntoView({ block: 'center' }); }; await clic('#tab-prod-precios'); await cambiar('#pp-costo', '13.20'); await clic('#co-ok'); ver('#t-costos');",
+  "revisar": null,
+  "w": 1024,
+  "h": 768
+ }
+]
