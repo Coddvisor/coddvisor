@@ -208,7 +208,9 @@ consulta del RUC y la siguiente (24).
 Ola: 5
 
 **La regla.** Cada publicación y cada renovación gasta una publicación del
-mes, que se anota en un libro. Cuántas trae cada mes es un derecho del plan,
+mes, que se anota en un libro. No gasta volver a publicar un aviso que se cerró
+para corregirlo, dentro del plazo para corregir y antes de su fecha de
+vencimiento, que conserva (RF-TAL-23). (Cambio del 8-dic-2026.) Cuántas trae cada mes es un derecho del plan,
 nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
 última.
 
@@ -221,6 +223,9 @@ nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
   avisos a la vez, entonces uno sale y el otro se rechaza.
 - Dado el primer día de un mes nuevo, entonces vuelve a tener las de su plan
   sin que nada se reinicie: se cuentan las del mes.
+- Dado un aviso cerrado para corregir, cuando se publica otra vez dentro del
+  plazo y antes de vencer, entonces no gasta una publicación y conserva su
+  fecha de vencimiento; fuera de ese plazo, gasta una renovación.
 
 ## RF-TAL-06 El equipo de Coddvisor lee el primer aviso
 
@@ -278,7 +283,10 @@ Ola: 5
 **La regla.** La persona arma un perfil rápido y postula a una opción de un
 aviso público. Solo postula quien cumple la edad mínima, que es la mayor entre
 la de la ley del país y la de la política de Talento (18 al abrir). Hay una
-postulación por aviso y cuenta. La postulación guarda la copia de lo que la
+postulación por aviso y cuenta, salvo que el aviso se cerró o venció sin
+responderle: si vuelve a publicarse, puede postular otra vez, y la anterior
+queda en su historia (RF-TAL-23). (Cambio del 8-dic-2026: antes, una sola
+postulación por aviso y cuenta, siempre.) La postulación guarda la copia de lo que la
 persona envió, la versión del aviso que aceptó y la versión del texto de
 consentimiento. Las preguntas del aviso solo salen de un catálogo de
 preguntas permitidas. Si se descubre que quien postuló es menor de la edad
@@ -294,6 +302,10 @@ del país.
   rechaza con palabras amables.
 - Dado una persona que ya postuló a un aviso, cuando vuelve a postular a ese
   aviso, entonces no nace otra postulación.
+- Dado una persona cuya postulación se cerró sin respuesta porque el aviso
+  terminó, cuando el aviso se publica otra vez y vuelve a postular, entonces
+  nace una postulación nueva y la anterior sigue cerrada; a quien el negocio
+  ya respondió, no.
 - Dado una postulación, entonces guarda la copia de lo enviado, la versión del
   aviso y la versión del consentimiento.
 - Dado un aviso con una pregunta que no está en el catálogo permitido, cuando
@@ -372,7 +384,10 @@ Ola: 5
 
 **La regla.** El negocio responde a cada postulación con uno de tres toques:
 Me interesa, Para la próxima y Esta vez no. La postulación cambia de
-situación solo por las transiciones de un catálogo. Esta vez no lleva un
+situación solo por las transiciones de un catálogo. Después de Me interesa,
+el negocio puede responder Para la próxima o Esta vez no, con lo que tenga
+abierto: un aviso a la vista, cerrado o vencido (RF-TAL-23). (Cambio del
+8-dic-2026: antes, Me interesa no tenía salida para el negocio.) Esta vez no lleva un
 motivo de una lista cerrada, y un motivo que el aviso no respalda se rechaza.
 Los motivos los ven solo la persona y ese negocio. A la persona siempre se le
 dice el hecho y un paso que puede dar.
@@ -390,6 +405,9 @@ cambia cambiando el requerimiento.
   más.
 - Dado dos integrantes que responden la misma postulación a la vez, entonces
   el segundo ve que otra persona de su equipo ya respondió.
+- Dado una postulación en Me interesa, cuando el negocio responde Para la
+  próxima o Esta vez no, entonces cambia y la persona lee el hecho; si tenía
+  una entrevista vigente, se cancela en la misma operación.
 
 ## RF-TAL-13 La conversación
 
@@ -681,3 +699,93 @@ publicaciones (RF-TAL-05 y principio 6).
 - Dado una persona con el cupo lleno (RF-TAL-15), cuando quiere postular otra
   vez, entonces se le dice cuándo se libera, y nunca se le ofrece pagar para
   postular antes.
+
+## RF-TAL-23 Cerrar un aviso le responde a quien esperaba
+
+Ola: 5
+
+**La regla.** Al cerrar un aviso, publicado o pausado, el negocio dice por
+qué: «Ya encontré a alguien o ya no lo necesito», o «Lo voy a corregir».
+Antes de confirmar ve a cuántas personas les llega el cierre y qué leen; la
+confirmación y el cierre cuentan con la misma consulta, y el mensaje final
+dice el número real. Cerrar no se deshace: si se equivocó, lo publica otra
+vez.
+
+- Si ya terminó, cada postulación que sigue enviada, sin respuesta, pasa a
+  «El aviso se cerró»: la persona lee el hecho, sin el motivo, con avisos
+  parecidos, y deja de ocupar cupo (RF-TAL-15). Quien está en Me interesa
+  sigue su proceso entero: conversación, entrevista nueva y respuesta. Para
+  la próxima, Esta vez no y lo retirado no cambian.
+- Si lo va a corregir, nadie recibe nada: quien esperaba ve que el negocio lo
+  está corrigiendo, y Me interesa sigue igual. Si vuelve a publicarse dentro
+  del plazo para corregir y antes de su fecha de vencimiento, no gasta una
+  publicación (RF-TAL-05), conserva esa fecha y quien esperaba sigue
+  esperando. Si la corrección cambia lo que la persona aceptó (el puesto, las tareas,
+  el lugar o su opción), ella ve lo que aceptó y lo que dice ahora. Si el
+  negocio decide no volver a publicarlo, lo termina y quien esperaba recibe el
+  cierre en ese momento. Si no vuelve dentro del plazo, su postulación se lee
+  como cerrada, sin un trabajo que pueda fallar. El plazo nunca pasa de la
+  fecha de vencimiento del aviso.
+- Si vence solo, cada postulación sin respuesta se lee como «Este aviso
+  terminó su plazo» y deja de ocupar cupo, sin un trabajo que pueda fallar, y
+  Me interesa sigue.
+- Volver a publicar un aviso que terminó es una renovación. En la misma
+  operación, lo que se leía cerrado queda cerrado, y quien no recibió
+  respuesta puede postular otra vez (RF-TAL-08).
+- Lo que la persona ya leyó como cerrado queda cerrado: el negocio no le
+  responde después. Quien está en Me interesa sí recibe su respuesta
+  (RF-TAL-12). La persona puede retirar cualquier postulación, también una
+  cerrada (RF-TAL-09).
+- Dos cierres a la vez, o un pedido repetido con el mismo número de operación,
+  cierran y avisan una sola vez. Si la persona se retira en el mismo instante,
+  vale lo que llegó primero.
+
+Cambia tres reglas de R4 para quien sigue en Me interesa en un aviso cerrado o
+vencido: el negocio sigue viendo esas postulaciones, la conversación sigue y
+se puede proponer una entrevista nueva (`propuestas/talento.md`, «Lo que se
+decidió el 8 de diciembre de 2026: cerrar un aviso (R8)»).
+
+**De fábrica.** El plazo para corregir es de 10 días desde el cierre: un dato
+con fecha, propio y separado de los 10 días de respuesta (RF-TAL-15), que
+cambia un administrador del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso con cinco postulaciones sin respuesta y dos en Me interesa,
+  cuando el negocio lo cierra porque ya encontró a alguien, entonces las cinco
+  pasan a «El aviso se cerró» y dejan de ocupar cupo, y las dos siguen en Me
+  interesa.
+- Dado el negocio a punto de cerrar ese aviso, entonces la confirmación dice
+  cinco personas, las mismas que después reciben el cierre; si una sexta
+  postula antes de confirmar, el cierre le llega y el mensaje final dice seis.
+- Dado un aviso cerrado porque terminó, cuando el negocio le escribe o le
+  propone una entrevista a quien sigue en Me interesa, entonces llega.
+- Dado un aviso que se cierra para corregir, entonces ninguna postulación
+  cambia y la persona ve que el negocio lo está corrigiendo.
+- Dado un aviso cerrado para corregir y publicado otra vez dentro del plazo,
+  entonces no gasta una publicación, conserva su fecha de vencimiento y quien
+  esperaba sigue esperando respuesta.
+- Dado un aviso corregido que cambió el sueldo de una opción, entonces quien
+  postuló a esa opción ve lo que aceptó y lo que dice ahora.
+- Dado un aviso corregido que cambió sus tareas, o al que se le borró la
+  opción que la persona eligió, entonces ella lo ve, y si se reordenaron las
+  opciones, compara con la suya y no con otra.
+- Dado un aviso que se corrige, cuando el negocio decide no volver a
+  publicarlo, entonces quien esperaba recibe el cierre en ese momento.
+- Dado una postulación que ya se lee como cerrada, cuando el negocio intenta
+  responderle, entonces se rechaza; a una en Me interesa, no.
+- Dado un aviso cerrado para corregir que no vuelve dentro del plazo, entonces
+  sus postulaciones sin respuesta se leen como cerradas y dejan de ocupar
+  cupo, sin que corra ningún trabajo.
+- Dado un aviso que vence solo, entonces sus postulaciones sin respuesta se
+  leen como «Este aviso terminó su plazo» y dejan de ocupar cupo, sin que
+  corra ningún trabajo, y Me interesa sigue.
+- Dado un aviso vencido o fuera del plazo para corregir que se publica otra
+  vez, entonces gasta una renovación, lo que se leía cerrado sigue cerrado y
+  quien no recibió respuesta puede postular de nuevo.
+- Dado dos integrantes que cierran el mismo aviso a la vez, o un pedido de
+  cerrar repetido con el mismo número de operación, entonces el aviso se
+  cierra y cada persona recibe el cierre una sola vez.
+- Dado una persona que se retira en el mismo instante en que el negocio
+  cierra, entonces su postulación queda en una sola de las dos, la que llegó
+  primero.
