@@ -89,6 +89,7 @@ export function crearApp({
       auth,
       base: conexion,
       portero,
+      origen: aplicacion.origen,
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,

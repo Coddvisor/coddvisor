@@ -17,5 +17,19 @@
   "identidad.errores.no_es_del_equipo": "Esta página es solo para el equipo de Coddvisor.",
   "identidad.errores.app_ya_anotada": "Su app de códigos ya está preparada. Escriba el código que le muestra.",
   "identidad.errores.codigo_no_vale": "Ese código no corresponde o ya se usó. Espere el siguiente y escríbalo.",
-  "identidad.errores.demasiados_codigos": "Escribió varios códigos que no corresponden. Por seguridad, espere unos minutos y vuelva a intentarlo."
+  "identidad.errores.demasiados_codigos": "Escribió varios códigos que no corresponden. Por seguridad, espere unos minutos y vuelva a intentarlo.",
+  "identidad.permisos.identidad_invitar": "Invitar a su equipo",
+  "identidad.permisos.identidad_administrar": "Administrar a su equipo",
+  "identidad.errores.sin_permiso": "Su rol no le permite hacer esto. Pídaselo al dueño del negocio.",
+  "identidad.errores.tope_de_integrantes": "Su plan ya tiene a todas las personas que incluye. Para sumar a alguien más, cambie de plan.",
+  "identidad.errores.invitacion_no_vale": "Esta invitación ya no vale: venció, la cancelaron o ya se usó. Pida una nueva a quien le invitó.",
+  "identidad.errores.invitacion_de_otro_correo": "Esta invitación es para otro correo. Entre con la cuenta de Google del correo invitado.",
+  "identidad.errores.rol_que_no_da": "Usted no puede dar ese rol. Elija otro.",
+  "identidad.errores.falta_segundo_paso": "Para esto, primero escriba el código de su app de códigos.",
+  "identidad.errores.solo_el_principal": "Esto solo lo puede hacer el dueño principal del negocio.",
+  "identidad.errores.ya_es_integrante": "Esa persona ya es parte de su equipo o ya tiene una invitación.",
+  "identidad.errores.paso_no_permitido": "Ese cambio no se puede hacer ahora. Revise cómo está la persona en su equipo.",
+  "identidad.errores.integrante_cambio": "Alguien cambió a esta persona hace un momento. Vuelva a abrirla e inténtelo otra vez.",
+  "identidad.errores.operacion_repetida": "Ese pedido ya se hizo con otros datos. Vuelva a intentarlo.",
+  "identidad.errores.intente_de_nuevo": "No pudimos terminar en este momento. Inténtelo otra vez."
 }

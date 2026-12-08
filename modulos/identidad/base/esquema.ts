@@ -68,6 +68,8 @@ export const altaPermitida = control.table("alta_permitida", {
   correo: text("correo").notNull(),
   vigenteDesde: timestamp("vigente_desde", { withTimezone: true }).notNull(),
   vigenteHasta: timestamp("vigente_hasta", { withTimezone: true }),
+  // La invitación que la dio, si la dio una (20261212090000_integrantes.sql).
+  invitacionId: uuid("invitacion_id"),
   estado,
   // Con sus sellos desde que olvidar la edita (20261209100000_empleo_postulaciones.sql).
   ...cuandoCambia,
