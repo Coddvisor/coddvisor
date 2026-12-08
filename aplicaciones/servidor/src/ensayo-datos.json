@@ -36,7 +36,7 @@
         "puesto": "Vendedora de bodega",
         "tareas": "Atender a los clientes, reponer y ordenar los estantes.",
         "pideExperiencia": false,
-        "opciones": [{ "sueldo": "1200.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
+        "opciones": [{ "sueldo": "1230.00", "unidad": "mes", "horasPorSemana": 48, "personas": 1 }]
       }
     },
     {
