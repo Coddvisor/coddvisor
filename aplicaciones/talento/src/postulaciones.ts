@@ -40,6 +40,7 @@ export const EN_LA_LINEA: Pasos = {
   olvidada: "talento.eventos.olvidada",
   entrevista_propuesta: "talento.eventos.entrevista_propuesta",
   entrevista_aceptada: "talento.eventos.entrevista_aceptada",
+  entrevista_realizada: "talento.eventos.entrevista_realizada",
   entrevista_cancelada: "talento.eventos.entrevista_cancelada",
 };
 
@@ -53,6 +54,7 @@ export const EN_LA_LINEA_DEL_NEGOCIO: Pasos = {
   olvidada: "talento.eventos_negocio.olvidada",
   entrevista_propuesta: "talento.eventos_negocio.entrevista_propuesta",
   entrevista_aceptada: "talento.eventos_negocio.entrevista_aceptada",
+  entrevista_realizada: "talento.eventos_negocio.entrevista_realizada",
   entrevista_cancelada: "talento.eventos_negocio.entrevista_cancelada",
 };
 

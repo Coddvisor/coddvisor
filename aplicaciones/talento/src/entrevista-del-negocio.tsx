@@ -3,7 +3,8 @@
 // o por llamada; nadie escribe direcciones ni enlaces); la ve propuesta o
 // aceptada y la puede cancelar, preguntando antes. Aceptada, puede ver el
 // celular de la persona: cada vez se pide al servidor, que lo anota, y el
-// número no se guarda en la pantalla entre visitas.
+// número no se guarda en la pantalla entre visitas. Pasada la hora de una
+// aceptada, se ve realizada: ya no se cancela y puede invitar a otra.
 import {
   type Contacto,
   type EntrevistaCambiada,
@@ -41,9 +42,9 @@ export function EntrevistaDeLaPostulacion({
   sePuedeInvitar,
 }: {
   readonly postulacion: string;
-  /** La vigente (propuesta o aceptada), o null. */
+  /** La vigente (propuesta, aceptada o realizada: aceptada y su hora ya pasó), o null. */
   readonly entrevista: EntrevistaDelNegocio | null;
-  /** Desde «Me interesa» y sin otra vigente: lo dice la situación del servidor. */
+  /** Desde «Me interesa» y sin otra vigente (o con la vigente realizada): lo dice el servidor. */
   readonly sePuedeInvitar: boolean;
 }) {
   const router = useRouter();
@@ -123,49 +124,62 @@ export function EntrevistaDeLaPostulacion({
     setCelular(r.datos);
   }
 
-  if (entrevista)
-    return (
-      <Tarjeta titulo={texto("talento.entrevista_negocio.titulo")}>
-        <Pastilla tono={entrevista.situacion === "aceptada" ? "correcto" : "espera"}>
-          {texto(
-            entrevista.situacion === "aceptada"
-              ? "talento.entrevista_negocio.aceptada"
+  const tarjeta = entrevista ? (
+    <Tarjeta titulo={texto("talento.entrevista_negocio.titulo")}>
+      <Pastilla
+        tono={
+          entrevista.situacion === "aceptada"
+            ? "correcto"
+            : entrevista.situacion === "realizada"
+              ? "cerrado"
+              : "espera"
+        }
+      >
+        {texto(
+          entrevista.situacion === "aceptada"
+            ? "talento.entrevista_negocio.aceptada"
+            : entrevista.situacion === "realizada"
+              ? "talento.entrevista_negocio.realizada"
               : "talento.entrevista_negocio.propuesta",
-          )}
-        </Pastilla>
-        <ListaDeDatos
-          datos={[
-            {
-              etiqueta: texto("talento.entrevista.cuando"),
-              valor: diaYHora(entrevista.iniciaEn, entrevista.zonaHoraria),
-            },
-            {
-              etiqueta: texto("talento.entrevista.como"),
-              valor: texto(MODALIDAD[entrevista.modalidad]),
-            },
-            ...(celular
-              ? [{ etiqueta: texto("talento.celular.etiqueta"), valor: celular.celular }]
-              : []),
-          ]}
-        />
-        {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {entrevista.situacion === "aceptada" ? (
-          <>
-            <Parrafo tono="suave">{texto("talento.celular.nota")}</Parrafo>
-            {/* Se queda a la vista después de tocarlo: el foco no se pierde y cada vez
+        )}
+      </Pastilla>
+      <ListaDeDatos
+        datos={[
+          {
+            etiqueta: texto("talento.entrevista.cuando"),
+            valor: diaYHora(entrevista.iniciaEn, entrevista.zonaHoraria),
+          },
+          {
+            etiqueta: texto("talento.entrevista.como"),
+            valor: texto(MODALIDAD[entrevista.modalidad]),
+          },
+          ...(celular
+            ? [{ etiqueta: texto("talento.celular.etiqueta"), valor: celular.celular }]
+            : []),
+        ]}
+      />
+      {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {entrevista.situacion === "realizada" ? (
+        <Parrafo tono="suave">{texto("talento.entrevista_negocio.realizada_texto")}</Parrafo>
+      ) : null}
+      {entrevista.situacion === "aceptada" || entrevista.situacion === "realizada" ? (
+        <>
+          <Parrafo tono="suave">{texto("talento.celular.nota")}</Parrafo>
+          {/* Se queda a la vista después de tocarlo: el foco no se pierde y cada vez
                 se vuelve a pedir, y a anotar. */}
-            <Boton
-              ref={botonDelCelular}
-              intent="secundario"
-              ancho="completo"
-              cargando={ocupado === "celular"}
-              disabled={ocupado !== null}
-              onClick={() => void verCelular()}
-            >
-              {texto("talento.celular.ver")}
-            </Boton>
-          </>
-        ) : null}
+          <Boton
+            ref={botonDelCelular}
+            intent="secundario"
+            ancho="completo"
+            cargando={ocupado === "celular"}
+            disabled={ocupado !== null}
+            onClick={() => void verCelular()}
+          >
+            {texto("talento.celular.ver")}
+          </Boton>
+        </>
+      ) : null}
+      {entrevista.situacion === "realizada" ? null : (
         <Boton
           intent="enlace"
           disabled={ocupado !== null}
@@ -176,77 +190,91 @@ export function EntrevistaDeLaPostulacion({
         >
           {texto("talento.entrevista.cancelar")}
         </Boton>
-        <Confirmacion
-          abierta={preguntando}
-          titulo={texto("talento.entrevista.cancelar_titulo")}
-          confirmar={texto("talento.entrevista.cancelar_si")}
-          volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
-          alConfirmar={() => void cancelar(entrevista)}
-          alVolver={() => {
-            setPreguntando(false);
-            setError(null);
-          }}
-          cargando={ocupado === "cancelar"}
-          error={error ?? undefined}
-        >
-          <Parrafo>{texto("talento.entrevista_negocio.cancelar_texto")}</Parrafo>
-          {entrevista.situacion === "aceptada" ? (
-            <Parrafo>{texto("talento.entrevista_negocio.cancelar_revision")}</Parrafo>
-          ) : null}
-        </Confirmacion>
-      </Tarjeta>
-    );
+      )}
+      <Confirmacion
+        abierta={preguntando}
+        titulo={texto("talento.entrevista.cancelar_titulo")}
+        confirmar={texto("talento.entrevista.cancelar_si")}
+        volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
+        alConfirmar={() => void cancelar(entrevista)}
+        alVolver={() => {
+          setPreguntando(false);
+          setError(null);
+        }}
+        cargando={ocupado === "cancelar"}
+        error={error ?? undefined}
+      >
+        <Parrafo>{texto("talento.entrevista_negocio.cancelar_texto")}</Parrafo>
+        {entrevista.situacion === "aceptada" ? (
+          <Parrafo>{texto("talento.entrevista_negocio.cancelar_revision")}</Parrafo>
+        ) : null}
+      </Confirmacion>
+    </Tarjeta>
+  ) : null;
 
-  if (!sePuedeInvitar) return null;
+  if (!sePuedeInvitar) return tarjeta;
   if (!invitando)
     return (
-      <Boton intent="secundario" ancho="completo" onClick={abrir}>
-        {texto("talento.entrevista_negocio.invitar")}
-      </Boton>
+      <>
+        {tarjeta}
+        <Boton intent="secundario" ancho="completo" onClick={abrir}>
+          {texto("talento.entrevista_negocio.invitar")}
+        </Boton>
+      </>
     );
   return (
-    <Tarjeta titulo={texto("talento.entrevista_negocio.invitar")} refDelTitulo={titulo}>
-      <Parrafo tono="suave">{texto("talento.entrevista_negocio.invitar_texto")}</Parrafo>
-      <Formulario onSubmit={invitar}>
-        <CampoDeTexto
-          type="date"
-          name="fecha"
-          min={hoy()}
-          etiqueta={texto("talento.entrevista_negocio.fecha")}
-          error={faltan.fecha ? texto("talento.entrevista_negocio.falta_fecha") : undefined}
-        />
-        <CampoDeTexto
-          type="time"
-          name="hora"
-          etiqueta={texto("talento.entrevista_negocio.hora")}
-          ayuda={texto("talento.entrevista_negocio.hora_ayuda")}
-          error={faltan.hora ? texto("talento.entrevista_negocio.falta_hora") : undefined}
-        />
-        <Eleccion
-          leyenda={texto("talento.entrevista_negocio.modalidad")}
-          name="modalidad"
-          opciones={ModalidadDeEntrevista.options.map((m) => ({
-            valor: m,
-            texto: texto(MODALIDAD_AL_ELEGIR[m]),
-          }))}
-          error={faltan.modalidad ? texto("talento.entrevista_negocio.falta_modalidad") : undefined}
-        />
-        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado === "invitar"}>
-          {texto("talento.entrevista_negocio.enviar")}
-        </Boton>
-        <Boton
-          intent="enlace"
-          disabled={ocupado !== null}
-          onClick={() => {
-            setInvitando(false);
-            setFaltan(NADA_FALTA);
-            setError(null);
-          }}
-        >
-          {texto("talento.postulante.cancelar")}
-        </Boton>
-      </Formulario>
-    </Tarjeta>
+    <>
+      {tarjeta}
+      <Tarjeta titulo={texto("talento.entrevista_negocio.invitar")} refDelTitulo={titulo}>
+        <Parrafo tono="suave">{texto("talento.entrevista_negocio.invitar_texto")}</Parrafo>
+        <Formulario onSubmit={invitar}>
+          <CampoDeTexto
+            type="date"
+            name="fecha"
+            min={hoy()}
+            etiqueta={texto("talento.entrevista_negocio.fecha")}
+            error={faltan.fecha ? texto("talento.entrevista_negocio.falta_fecha") : undefined}
+          />
+          <CampoDeTexto
+            type="time"
+            name="hora"
+            etiqueta={texto("talento.entrevista_negocio.hora")}
+            ayuda={texto("talento.entrevista_negocio.hora_ayuda")}
+            error={faltan.hora ? texto("talento.entrevista_negocio.falta_hora") : undefined}
+          />
+          <Eleccion
+            leyenda={texto("talento.entrevista_negocio.modalidad")}
+            name="modalidad"
+            opciones={ModalidadDeEntrevista.options.map((m) => ({
+              valor: m,
+              texto: texto(MODALIDAD_AL_ELEGIR[m]),
+            }))}
+            error={
+              faltan.modalidad ? texto("talento.entrevista_negocio.falta_modalidad") : undefined
+            }
+          />
+          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+          <Boton
+            type="submit"
+            intent="secundario"
+            ancho="completo"
+            cargando={ocupado === "invitar"}
+          >
+            {texto("talento.entrevista_negocio.enviar")}
+          </Boton>
+          <Boton
+            intent="enlace"
+            disabled={ocupado !== null}
+            onClick={() => {
+              setInvitando(false);
+              setFaltan(NADA_FALTA);
+              setError(null);
+            }}
+          >
+            {texto("talento.postulante.cancelar")}
+          </Boton>
+        </Formulario>
+      </Tarjeta>
+    </>
   );
 }

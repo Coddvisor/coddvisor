@@ -6,7 +6,8 @@
 // Desde R4 (RF-TAL-11, 13 y 14), cada postulación trae además su entrevista
 // (aceptarla o cancelarla; la dirección exacta, solo aceptada y en el local),
 // cuándo vio su celular el negocio, y la conversación, que ella puede
-// silenciar, con el negocio, al que puede bloquear.
+// silenciar, con el negocio, al que puede bloquear. La entrevista aceptada
+// cuya hora ya pasó se ve realizada: ya no se cancela.
 import type {
   Catalogos,
   ConversacionSilenciada,
@@ -153,8 +154,32 @@ export const misPostulaciones = createRoute({
 type Pregunta = "retirar" | "cancelar" | "bloquear";
 type Accion = Pregunta | "aceptar" | "silenciar";
 
-/** Las situaciones desde las que ya hubo o puede haber conversación. */
-const CON_CONVERSACION = new Set(["me_interesa", "para_la_proxima", "esta_vez_no"]);
+/**
+ * Hay conversación desde «Me interesa», o si quedaron mensajes de antes. Donde
+ * nunca la hubo no se ofrece ni silenciarla ni bloquear al negocio.
+ */
+const hayConversacion = (p: MiPostulacion, mensajes: PrimeraPagina) =>
+  p.situacion === "me_interesa" || (mensajes.ok && mensajes.datos.mensajes.length > 0);
+
+/** Cómo se dice la situación de la entrevista, y su tono. */
+function situacionDeLaEntrevista(e: MiEntrevista): {
+  clave: string;
+  tono: "correcto" | "espera" | "cerrado";
+} {
+  if (e.situacion === "aceptada")
+    return { clave: "talento.entrevista.situacion.aceptada", tono: "correcto" };
+  if (e.situacion === "realizada")
+    return { clave: "talento.entrevista.situacion.realizada", tono: "cerrado" };
+  if (e.situacion === "propuesta")
+    return { clave: "talento.entrevista.situacion.propuesta", tono: "espera" };
+  return {
+    clave:
+      e.canceladaPor === "persona"
+        ? "talento.entrevista.situacion.cancelada_por_usted"
+        : "talento.entrevista.situacion.cancelada_por_el_negocio",
+    tono: "cerrado",
+  };
+}
 
 const rutaDeMensajes = (id: string) => `/api/talento/mis-postulaciones/${id}/mensajes`;
 
@@ -235,7 +260,10 @@ function Detalle() {
   const copia = p.copia;
   const e = p.entrevista && p.entrevista.situacion !== "olvidada" ? p.entrevista : null;
   const vigente = e && (e.situacion === "propuesta" || e.situacion === "aceptada") ? e : null;
-  const conConversacion = CON_CONVERSACION.has(p.situacion);
+  const conConversacion = hayConversacion(p, mensajes);
+  const situacion = e ? situacionDeLaEntrevista(e) : null;
+  // Las horas de la ventana del celular: sin política vigente no se dice un número.
+  const horas = e?.horasCelularDespues == null ? null : numero(e.horasCelularDespues);
   const escribible = p.situacion === "me_interesa" && !p.negocioBloqueado;
   return (
     <>
@@ -248,25 +276,7 @@ function Detalle() {
       ) : null}
       {e ? (
         <Tarjeta titulo={texto("talento.entrevista.titulo")} refDelTitulo={tituloDeLaEntrevista}>
-          <Pastilla
-            tono={
-              e.situacion === "aceptada"
-                ? "correcto"
-                : e.situacion === "propuesta"
-                  ? "espera"
-                  : "cerrado"
-            }
-          >
-            {texto(
-              e.situacion === "aceptada"
-                ? "talento.entrevista.situacion.aceptada"
-                : e.situacion === "propuesta"
-                  ? "talento.entrevista.situacion.propuesta"
-                  : e.canceladaPor === "persona"
-                    ? "talento.entrevista.situacion.cancelada_por_usted"
-                    : "talento.entrevista.situacion.cancelada_por_el_negocio",
-            )}
-          </Pastilla>
+          {situacion ? <Pastilla tono={situacion.tono}>{texto(situacion.clave)}</Pastilla> : null}
           <ListaDeDatos
             datos={[
               {
@@ -276,7 +286,8 @@ function Detalle() {
               { etiqueta: texto("talento.entrevista.como"), valor: texto(MODALIDAD[e.modalidad]) },
               { etiqueta: texto("talento.publico.distrito"), valor: e.distrito },
               { etiqueta: texto("talento.entrevista.local"), valor: e.local },
-              ...(e.situacion === "aceptada" && e.modalidad === "en_local"
+              ...((e.situacion === "aceptada" || e.situacion === "realizada") &&
+              e.modalidad === "en_local"
                 ? [{ etiqueta: texto("talento.entrevista.direccion"), valor: e.direccion }]
                 : []),
             ]}
@@ -292,8 +303,10 @@ function Detalle() {
               )}
             </Parrafo>
           ) : null}
-          {vigente?.situacion === "propuesta" ? (
-            <Parrafo tono="suave">{texto("talento.entrevista.celular_al_aceptar")}</Parrafo>
+          {vigente?.situacion === "propuesta" && horas ? (
+            <Parrafo tono="suave">
+              {texto("talento.entrevista.celular_al_aceptar", { horas })}
+            </Parrafo>
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
           {vigente?.situacion === "propuesta" ? (
@@ -334,7 +347,9 @@ function Detalle() {
               pasos={p.celularVistoEn.map((v) => ({ titulo: momento(v) }))}
             />
           ) : null}
-          <Parrafo tono="suave">{texto("talento.celular_visto.texto")}</Parrafo>
+          {horas ? (
+            <Parrafo tono="suave">{texto("talento.celular_visto.texto", { horas })}</Parrafo>
+          ) : null}
         </Tarjeta>
       ) : null}
       {conConversacion ? (

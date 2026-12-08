@@ -67,6 +67,12 @@ function EntrevistaDeLaFila({ p }: { p: PostulacionEnLista }) {
         {texto("talento.postulantes.entrevista_aceptada", { fecha: fecha(p.entrevistaEn) })}
       </Pastilla>
     );
+  if (p.entrevistaSituacion === "realizada" && p.entrevistaEn)
+    return (
+      <Pastilla tono="cerrado">
+        {texto("talento.postulantes.entrevista_realizada", { fecha: fecha(p.entrevistaEn) })}
+      </Pastilla>
+    );
   if (p.entrevistaSituacion === "cancelada")
     return <Pastilla tono="cerrado">{texto("talento.postulantes.entrevista_cancelada")}</Pastilla>;
   return null;
@@ -328,7 +334,10 @@ function Detalle() {
         <EntrevistaDeLaPostulacion
           postulacion={p.id}
           entrevista={seguimiento.entrevista}
-          sePuedeInvitar={enMeInteresa && seguimiento.entrevista === null}
+          sePuedeInvitar={
+            enMeInteresa &&
+            (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
+          }
         />
       ) : null}
       {enMeInteresa && mensajes ? (
