@@ -70,6 +70,8 @@ export const altaPermitida = control.table("alta_permitida", {
   vigenteHasta: timestamp("vigente_hasta", { withTimezone: true }),
   // La invitación que la dio, si la dio una (20261212090000_integrantes.sql).
   invitacionId: uuid("invitacion_id"),
+  // El negocio de esa invitación, para vaciarla cuando vence (20261212090000_integrantes.sql).
+  negocioId: uuid("negocio_id"),
   estado,
   // Con sus sellos desde que olvidar la edita (20261209100000_empleo_postulaciones.sql).
   ...cuandoCambia,
