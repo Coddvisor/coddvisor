@@ -117,11 +117,14 @@ function Editor({
   catalogos: cat,
   aviso,
   permisos,
+  recienGuardado = false,
 }: {
   negocio: MiNegocio;
   catalogos: Catalogos;
   aviso: Aviso | null;
   permisos: MisPermisos;
+  /** Llega de guardar el aviso nuevo: la página lo dice al abrir. */
+  recienGuardado?: boolean;
 }) {
   // Los locales donde puede publicar: solo esos se ofrecen.
   const negocio = {
@@ -153,7 +156,9 @@ function Editor({
   const [malos, setMalos] = useState<ReadonlyMap<string, string>>(new Map());
   const [bajo, setBajo] = useState<ReadonlySet<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [aviso_, setAviso] = useState<string | null>(null);
+  const [aviso_, setAviso] = useState<string | null>(() =>
+    recienGuardado ? texto("talento.editor.guardado") : null,
+  );
   const [ocupado, setOcupado] = useState<"guardar" | "publicar" | "cerrar" | null>(null);
   // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
   const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
@@ -257,9 +262,20 @@ function Editor({
     if (!guardado.ok) return fallo(guardado, form);
     setVersion(guardado.datos.version);
     if (!publicar) {
+      // Un aviso nuevo abre su página, que trae otro editor. Mientras carga, este
+      // sigue ocupado: lo que se tocara aquí se perdería al abrir. La página
+      // nueva dice que quedó guardado.
+      if (!aviso) {
+        await router.navigate({
+          to: "/avisos/$id",
+          params: { id },
+          search: { guardado: true },
+          replace: true,
+        });
+        return;
+      }
       setOcupado(null);
       setAviso(texto("talento.editor.guardado"));
-      if (!aviso) await router.navigate({ to: "/avisos/$id", params: { id }, replace: true });
       return;
     }
     const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
@@ -293,15 +309,17 @@ function Editor({
 
   // El servidor vuelve a consultar el RUC: si está activo y habido, el aviso vuelve
   // a la vista sin gastar otra publicación; si no, o si la consulta no responde,
-  // sigue pausado y el error dice qué hacer. Sigue ocupado hasta que la página
-  // termina de cambiar: mientras tanto, ni este botón ni «Cerrar» se tocan otra vez.
-  async function publicarOtraVez() {
+  // sigue pausado y el error dice qué hacer. Manda la situación que se ve: si otra
+  // pestaña o la encargada ya lo volvió a mostrar, no se renueva ni se gasta otra.
+  // Sigue ocupado hasta que la página termina de cambiar: mientras tanto, ni este
+  // botón ni «Cerrar» se tocan otra vez.
+  async function publicarOtraVez(desde: Aviso["situacion"]) {
     setOcupado("publicar");
     setError(null);
     try {
       const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
         metodo: "POST",
-        cuerpo: { opId: opOtraVez },
+        cuerpo: { opId: opOtraVez, desde },
       });
       if (!r.ok) return setError(texto(r.clave));
       await router.invalidate();
@@ -372,7 +390,7 @@ function Editor({
             ancho="completo"
             cargando={ocupado === "publicar"}
             disabled={ocupado !== null}
-            onClick={publicarOtraVez}
+            onClick={() => publicarOtraVez(aviso.situacion)}
           >
             {texto(
               ocupado === "publicar"
@@ -576,9 +594,19 @@ export const nuevoAviso = createRoute({
 export const editarAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id",
+  // Recién guardado desde «Publicar un aviso»: la página lo dice al abrir.
+  validateSearch: (s: Record<string, unknown>): { guardado?: true } =>
+    s.guardado === true ? { guardado: true } : {},
   loader: ({ params }) => cargar(params.id),
   component: function EditarAviso() {
     const datos = editarAviso.useLoaderData();
-    return <Editor key={`${datos.aviso?.id}-${datos.aviso?.situacion}`} {...datos} />;
+    const { guardado } = editarAviso.useSearch();
+    return (
+      <Editor
+        key={`${datos.aviso?.id}-${datos.aviso?.situacion}`}
+        {...datos}
+        recienGuardado={guardado === true}
+      />
+    );
   },
 });

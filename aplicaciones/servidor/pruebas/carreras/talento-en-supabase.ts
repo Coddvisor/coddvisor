@@ -13,6 +13,8 @@ import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
 export interface TalentoEnSupabase extends Escenario {
   readonly b: BaseDeSupabase;
+  /** La consulta falsa del RUC que usa la app: la prueba elige qué responde. */
+  readonly consulta: ReturnType<typeof consultaFalsaDelRuc>;
   cerrar(): Promise<void>;
   /** Espera a que n conexiones distintas esperen un candado. */
   esperarEsperas(n: number): Promise<void>;
@@ -25,6 +27,7 @@ export async function talentoEnSupabase(google: GoogleFalso): Promise<TalentoEnS
   const url = `postgres://prueba_servidor:prueba@${b.base}`;
   const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
   const conexion: Conexion = await conexionPostgres(url, urlAutenticacion);
+  const consulta = consultaFalsaDelRuc();
   const app = crearApp({
     entorno: {
       ...entorno,
@@ -32,12 +35,13 @@ export async function talentoEnSupabase(google: GoogleFalso): Promise<TalentoEnS
       BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion,
     },
     conexion,
-    consultas: { PE: consultaFalsaDelRuc() },
+    consultas: { PE: consulta },
   });
   return {
     app,
     google,
     b,
+    consulta,
     dueno: async <T>(sql: string, params: unknown[] = []) =>
       (await b.dueno.unsafe(sql, params as never[])) as unknown as T[],
     async esperarEsperas(n: number) {

@@ -2,10 +2,11 @@
 // aviso a la vista deja de figurar activo y habido, y el aviso se pausa. La
 // dueña lo abre y toca «Publicar otra vez». Mientras el RUC siga igual, o si la
 // consulta no responde, la pantalla le dice qué hacer y el aviso sigue pausado.
-// Con el RUC al día, el mismo botón lo vuelve a poner a la vista. Una cosa a la
-// vez: mientras publica o cierra, y hasta que la página muestra lo nuevo, ningún
-// botón manda otro pedido. La página del aviso pausado, con su error, sin faltas
-// de axe en claro y en oscuro.
+// Con el RUC al día, el mismo botón lo vuelve a poner a la vista. Una pestaña
+// vieja, que todavía lo muestra pausado, toca después y no lo renueva. Una cosa
+// a la vez: mientras publica o cierra, y hasta que la página muestra lo nuevo,
+// ningún botón manda otro pedido. La página del aviso pausado, con su error, sin
+// faltas de axe en claro y en oscuro.
 //
 // Lo que no es de la pantalla se prepara por las rutas del servidor, como en
 // postular.e2e.ts: el aviso, su aprobación por el equipo y lo que responde la
@@ -245,6 +246,14 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
   expect(escrituras).toEqual([`${ruta}/cerrar`]);
   expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("pausado");
 
+  // Otra pestaña con el aviso abierto, todavía pausado: la usa en el paso 8.
+  const vieja = await page.context().newPage();
+  await vieja.goto(`/avisos/${id}`);
+  const otraVezVieja = vieja.getByRole("button", {
+    name: texto("talento.editor.publicar_otra_vez"),
+  });
+  await expect(otraVezVieja).toBeVisible();
+
   // 7. Con el RUC al día y la consulta de vuelta, el mismo botón lo pone a la vista.
   //    Mientras publica, «Cerrar» espera sin decir que está cerrando.
   await alServidor("/__prueba/ruc-caida", { caida: false });
@@ -279,7 +288,16 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
   const ficha = await api(page, `/api/talento/publico/avisos/${id}`);
   expect(ficha.estado).toBe(200);
 
-  // 8. A la vista, la dueña lo cierra. Mientras la página vuelve a leer el aviso,
+  // 8. En la otra pestaña el aviso sigue pausado. Tocar ahí no lo renueva: no
+  //    alarga su vencimiento ni gasta otra publicación. Lleva a «Mis avisos».
+  const vence = async () => (await api<{ venceEn: string | null }>(page, ruta)).datos.venceEn;
+  const venceAntes = await vence();
+  await otraVezVieja.click();
+  await expect(vieja).toHaveURL(/\/avisos$/);
+  expect(await vence()).toBe(venceAntes);
+  await vieja.close();
+
+  // 9. A la vista, la dueña lo cierra. Mientras la página vuelve a leer el aviso,
   //    «Cerrar» sigue cerrando: no se toca dos veces. Cerrado, se puede cambiar.
   await page.goto(`/avisos/${id}`);
   await expect(cerrar).toBeEnabled();

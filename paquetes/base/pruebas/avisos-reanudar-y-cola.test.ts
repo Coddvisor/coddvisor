@@ -1,5 +1,7 @@
 // Segunda pasada de la revisión de base de R2 (ola 5): lo que las
 // correcciones de la primera dejaron abierto. Cada prueba falla hoy.
+// Al final, publicar desde lo que vio la persona (RF-TAL-04): un segundo
+// «Publicar otra vez» sobre un aviso que ya volvió a la vista no lo renueva.
 // Corre con PGlite (PostgreSQL 17) y cambia a coddvisor_app para todo lo que
 // hace la aplicación.
 import { createHash } from "node:crypto";
@@ -78,10 +80,10 @@ const guardar = (db: PGlite, g: Negocio, id: string, puesto: string, sueldo = "1
   );
 const publicar = async (db: PGlite, id: string) =>
   (
-    await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2) as s", [
-      crypto.randomUUID(),
-      id,
-    ])
+    await db.query<{ s: string }>(
+      "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+      [crypto.randomUUID(), id],
+    )
   ).rows[0]?.s;
 const cerrar = (db: PGlite, id: string) =>
   db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), id]);
@@ -164,7 +166,11 @@ describe("empleo: reanudar un aviso pausado y la cola del equipo", () => {
         [crypto.randomUUID(), x, b.local, opciones("1.00")],
       );
       await ruc(db, "activo_y_habido");
-      return codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), x]);
+      return codigoDeError(
+        db,
+        "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), x],
+      );
     });
 
     const interno = (
@@ -216,7 +222,11 @@ describe("empleo: reanudar un aviso pausado y la cola del equipo", () => {
       assert.strictEqual(await publicar(db, x), "en_revision");
       await cerrar(db, x);
       await guardar(db, b, x, "Ayudante de cocina, corregido");
-      return codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), x]);
+      return codigoDeError(
+        db,
+        "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), x],
+      );
     });
     assert.notStrictEqual(
       codigo,
@@ -239,8 +249,73 @@ describe("empleo: reanudar un aviso pausado y la cola del equipo", () => {
       assert.strictEqual(await publicar(db, x), "en_revision");
     });
     const codigo = await enNegocio(db, b, () =>
-      codigoDeError(db, "select empleo.publicar_aviso($1, $2)", [crypto.randomUUID(), x]),
+      codigoDeError(
+        db,
+        "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), x],
+      ),
     );
     assert.strictEqual(codigo, null, `B no pudo mandar su aviso a la cola por el de A: ${codigo}`);
+  });
+
+  it("RF-TAL-04: «Publicar otra vez» desde pausado, cuando otro ya lo volvió a mostrar, no lo renueva: no gasta otra publicación, no crea otra versión ni alarga su vencimiento", async () => {
+    const b = await negocioNuevo(db);
+    const x = crypto.randomUUID();
+    await enNegocio(db, b, async () => {
+      await ruc(db, "activo_y_habido");
+      await guardar(db, b, x, "Ayudante de cocina");
+      await publicar(db, x);
+      await ruc(db, "no_habido");
+    });
+    await aprobar(db, t, x); // queda pausado: el RUC ya no figura habido
+
+    const huella = async () =>
+      (
+        await db.query<{ usadas: number; versiones: number; vence: string; situacion: string }>(
+          `select (select count(*)::int from empleo.publicacion_usada u where u.tenant_id = a.tenant_id and u.aviso_id = a.id) as usadas,
+                  (select count(*)::int from empleo.aviso_version v where v.tenant_id = a.tenant_id and v.aviso_id = a.id) as versiones,
+                  a.vence_en::text as vence, a.situacion
+             from empleo.aviso a where a.tenant_id = $1 and a.id = $2`,
+          [b.negocio, x],
+        )
+      ).rows[0];
+    const desdePausado = (op: string) =>
+      db.query<{ s: string }>("select empleo.publicar_aviso($1, $2, 'pausado') as s", [op, x]);
+
+    // La dueña lo vuelve a mostrar desde lo que vio: pausado.
+    const primero = await enNegocio(db, b, async () => {
+      await ruc(db, "activo_y_habido");
+      return (await desdePausado(crypto.randomUUID())).rows[0]?.s;
+    });
+    assert.strictEqual(primero, "publicado");
+    const antes = await huella();
+    assert.strictEqual(antes?.situacion, "publicado");
+
+    // Su encargada también lo vio pausado y toca después: ya cambió, así que nada.
+    const segundo = await enNegocio(
+      db,
+      b,
+      async () => (await desdePausado(crypto.randomUUID())).rows[0]?.s,
+    );
+    assert.strictEqual(segundo, "publicado", "debe responder cómo está el aviso ahora");
+    assert.deepEqual(
+      await huella(),
+      antes,
+      "el segundo toque renovó el aviso que ya estaba a la vista",
+    );
+  });
+
+  it("RF-TAL-04: publicar desde una situación vacía es un error, nunca una publicación sin revisar lo que vio la persona", async () => {
+    const b = await negocioNuevo(db);
+    const x = crypto.randomUUID();
+    const codigo = await enNegocio(db, b, async () => {
+      await ruc(db, "activo_y_habido");
+      await guardar(db, b, x, "Ayudante de cocina");
+      return codigoDeError(db, "select empleo.publicar_aviso($1, $2, null)", [
+        crypto.randomUUID(),
+        x,
+      ]);
+    });
+    assert.strictEqual(codigo, "22004");
   });
 });

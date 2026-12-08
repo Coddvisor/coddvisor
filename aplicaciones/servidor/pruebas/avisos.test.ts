@@ -522,6 +522,42 @@ describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
     expect((await anonimo().pedir(`/api/talento/publico/avisos/${visible}`)).status).toBe(200);
   });
 
+  it("RF-TAL-04: «Publicar otra vez» desde una pestaña vieja, con el aviso ya a la vista, no consulta el RUC ni lo renueva", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g);
+    expect((await publicar(g, id)).status).toBe(200);
+    await aprobarPrimero(g);
+    const huella = () =>
+      consultar<{ usadas: number; vence: string }>(
+        `select (select count(*)::int from empleo.publicacion_usada u where u.aviso_id = a.id) as usadas,
+                a.vence_en::text as vence
+           from empleo.aviso a where a.id = $1`,
+        [id],
+      );
+    const antes = await huella();
+
+    // La pestaña lo vio pausado; ya no lo está.
+    const espia = vi.spyOn(consulta, "consultar");
+    const r = await g.n.pedir(`/api/talento/avisos/${id}/publicar`, {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID(), desde: "pausado" }),
+    });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ id, situacion: "publicado" });
+    expect(espia).not.toHaveBeenCalled();
+    expect(await huella()).toEqual(antes);
+  });
+
+  it("RF-TAL-04: publicar desde una situación que no existe se rechaza antes de tocar nada", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g);
+    const r = await g.n.pedir(`/api/talento/avisos/${id}/publicar`, {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID(), desde: "vigente" }),
+    });
+    expect(r.status).toBe(400);
+  });
+
   it("RF-TAL-04: con un RUC 10, lo público muestra la insignia sin el número ni el nombre de la persona", async () => {
     const g = await negocioQuePublica(RUC_DE_PRUEBA.personaNatural, "Rosa Quispe Mamani");
     const id = await guardar(g);
