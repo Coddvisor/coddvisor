@@ -3,7 +3,7 @@
 // la ficha dice su nombre (nunca el de una persona con RUC 10) y la insignia.
 // Desde la ficha se postula (RF-TAL-08): sin cuenta, a entrar; con el perfil
 // incompleto, al perfil; si no, se elige la opción, se acepta el
-// consentimiento vigente y se envía.
+// consentimiento vigente y se envía. Y se reporta (RF-TAL-17), sin cuenta.
 import type { Catalogos, FichaPublica, ListaPublica, Postulado } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -25,6 +25,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { fecha } from "../formato.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { operar } from "../operacion.ts";
+import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -130,6 +131,11 @@ function Ficha() {
         />
       </Tarjeta>
       <Postular ficha={a} cat={cat} />
+      <ReportarAviso
+        clave={`reportar:${a.id}`}
+        ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
+        cat={cat}
+      />
       <EnlaceALaPagina to="/">{texto("talento.publico.volver")}</EnlaceALaPagina>
     </>
   );

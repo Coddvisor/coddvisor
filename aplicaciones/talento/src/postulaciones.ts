@@ -58,6 +58,20 @@ export const EN_LA_LINEA_DEL_NEGOCIO: Pasos = {
   entrevista_cancelada: "talento.eventos_negocio.entrevista_cancelada",
 };
 
+/** Quién canceló la entrevista, dicho a la persona. Coddvisor, al retirar un aviso reportado. */
+const CANCELADA_PARA_LA_PERSONA: Readonly<Record<EventoDePostulacion["quien"], string>> = {
+  persona: "talento.eventos.entrevista_cancelada_por_usted",
+  negocio: "talento.eventos.entrevista_cancelada",
+  coddvisor: "talento.eventos.entrevista_cancelada_por_coddvisor",
+};
+
+/** Quién canceló la entrevista, dicho al negocio. */
+const CANCELADA_PARA_EL_NEGOCIO: Readonly<Record<EventoDePostulacion["quien"], string>> = {
+  persona: "talento.eventos_negocio.entrevista_cancelada_por_la_persona",
+  negocio: "talento.eventos_negocio.entrevista_cancelada",
+  coddvisor: "talento.eventos_negocio.entrevista_cancelada_por_coddvisor",
+};
+
 /**
  * La entrevista cancelada dice quién la canceló; los demás pasos, su texto.
  * Sirve a las dos líneas: la de la persona y la del negocio.
@@ -67,13 +81,7 @@ export function pasoDeLaLinea(
   lado: "persona" | "negocio",
 ): string {
   if (e.hacia === "entrevista_cancelada")
-    return lado === "persona"
-      ? e.quien === "persona"
-        ? "talento.eventos.entrevista_cancelada_por_usted"
-        : "talento.eventos.entrevista_cancelada"
-      : e.quien === "negocio"
-        ? "talento.eventos_negocio.entrevista_cancelada"
-        : "talento.eventos_negocio.entrevista_cancelada_por_la_persona";
+    return (lado === "persona" ? CANCELADA_PARA_LA_PERSONA : CANCELADA_PARA_EL_NEGOCIO)[e.quien];
   return (lado === "persona" ? EN_LA_LINEA : EN_LA_LINEA_DEL_NEGOCIO)[e.hacia];
 }
 
