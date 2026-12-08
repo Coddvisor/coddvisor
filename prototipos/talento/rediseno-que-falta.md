@@ -20,10 +20,11 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 | 1 | El marco: la cabecera, la barra de abajo y el pie | En la integración (#260) |
 | 2a | La portada y la lista de avisos, idénticas | En la integración (#262, #263, #265 y #266) |
 | 2b | La página del aviso y postular, como panel encima del aviso | En la integración (#268 y #271) |
-| 2c, primera parte | Mis postulaciones | Solicitud #278 contra la integración |
-| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | Solicitud #280, apilada sobre #278 |
-| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | Solicitud apilada sobre #280 |
-| **2c, el resto** | **Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar** | **Lo que sigue** |
+| 2c, primera parte | Mis postulaciones | En la integración (#278) |
+| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | En la integración (#280, con #278) |
+| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | Solicitud #282 contra la integración |
+| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Solicitud apilada sobre #282 |
+| **2c, la última** | **Mi perfil** | **Lo que sigue** |
 | Publicar | Una sola solicitud de la integración a `main` | Al terminar la 2c, por decisión de la fundadora |
 | 3 | Las pantallas del negocio | Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
@@ -67,8 +68,9 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
    texto y la altura que da.
 7. **El ámbar.** En `sistema/herramientas/ambar-de-talento.test.mjs`, borre de `FALTA_QUITAR` las
    líneas de la etapa a medida que su pantalla deja de usar ámbar. Al terminar la etapa, quite
-   también la etapa de `ETAPAS`. A la 2c le quedan cinco líneas: la luz y los íconos de Entrar,
-   el medidor de Mi perfil, las habilidades confirmadas y el ícono del CV y los documentos.
+   también la etapa de `ETAPAS`. A la 2c le quedan tres líneas: el medidor de Mi perfil, las
+   habilidades confirmadas (en Mi perfil y en la ficha de quien postula) y el ícono del CV y los
+   documentos.
    El medidor lo usa también el negocio: cuando Mi perfil deje de usarlo, su línea pasa a la
    etapa 3.
 8. **Las palabras.** `palabras-de-talento.test.mjs` revisa que no aparezcan en pantalla las
@@ -180,6 +182,31 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
   `bloqueOfertaNegocio`) hasta la etapa 3. Sus funciones ya no tienen el lado de la persona.
 - Si al no recibirla no hay otros avisos del mismo oficio, la frase ya no promete mostrarlos.
 
+## Lo que se decidió en la cuarta parte y sigue valiendo
+
+- **Lo que solo tiene la maqueta no se trae**: avisar por WhatsApp, «Quién ve su perfil», entrar
+  con el celular, «Pedir mis datos» y «Crear una búsqueda» con su menú. Producción no los tiene,
+  y se entra solo con Google (RF-TAL-01).
+- **Mi camino**: la escalera, lo que le acerca, lo que ya probó y, al costado, valorar, su
+  perfil y los negocios que le guardan. Lo que confirmaron va en una fila por negocio, con sus
+  habilidades en la lista de checks (`tareas`): un negocio confirma varias a la vez y «olvidar»
+  las borra todas. Con una sola caja en la escalera, «Hoy» sigue gris (`<i hidden>`).
+- **Guardados**: los avisos, las búsquedas que le avisan y sus últimas búsquedas. En vez de
+  «Crear una búsqueda», «Avisarme de todos mis oficios», que es lo que producción sabe hacer.
+- **Novedades sigue siendo una página** (`#/novedades`), porque la comparten la persona y el
+  negocio y se llega por enlace. Usa las piezas del panel de la maqueta: «Por hacer» con flecha
+  y lo demás con cuándo pasó y «sin leer». Se marca leído al verla.
+- **«Cómo le avisamos» se mudó a Mi cuenta**, como en la maqueta. El correo se pedía en dos
+  lugares (Mi cuenta y Novedades); ahora en uno, y guardarlo ahí lo pone también en el perfil.
+- **Mi cuenta** suma lo que producción tiene: apariencia (en píldoras), país y aviso legal. No
+  dice «Los cambios se guardan solos», porque cada parte tiene su botón. La persona cierra con
+  «Sus datos» (eliminar, escribiendo ELIMINAR); el negocio, con «Su negocio».
+- **Entrar** es la tarjeta de la maqueta con solo el botón de Google. Las píldoras cambian de
+  lado y conservan adónde volver. No lleva «Al entrar acepta los Términos»: los términos todavía
+  se escriben.
+- **El diálogo para elegir la cuenta de Google** sigue con sus piezas de antes, como los demás
+  diálogos de producción.
+
 ## Mantener la integración al día
 
 Cada vez que `main` recibe algo, la integración se pone al día con una solicitud que une `main` en
@@ -192,12 +219,10 @@ Todo arreglo urgente a producción se trae también a la integración.
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> Siga el rediseño de Talento con el resto de la etapa 2c: Mi camino, Guardados, Mi perfil, Mi
-> cuenta, Novedades y Entrar, idénticas a la maqueta. Lea primero
-> `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
-> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una las tres partes
-> anteriores, y la solicitud va contra esa rama. Puede ir en varias solicitudes, una por pantalla
-> o dos.
+> Siga el rediseño de Talento con lo último de la etapa 2c: Mi perfil, idéntica a la maqueta.
+> Lea primero `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
+> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una las partes
+> anteriores, y la solicitud va contra esa rama. Al terminar, la 2c está completa y se publica.
 
 Al terminar la 2c, la solicitud de la integración a `main` la abre la sesión, pero la une la
 fundadora, porque publica el sitio.
