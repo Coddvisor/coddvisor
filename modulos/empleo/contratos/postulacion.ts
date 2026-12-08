@@ -3,6 +3,7 @@
 // lee y responde, y olvidarme. Lo que el negocio ve nunca trae la cuenta, el
 // celular ni la fecha de nacimiento de la persona.
 import { z } from "@hono/zod-openapi";
+import { EntrevistaDelNegocio, MiEntrevista, SituacionDeEntrevista } from "./entrevista.ts";
 
 const Codigo = z.string().regex(/^[a-z_]+$/);
 const Fecha = z.string();
@@ -151,6 +152,19 @@ export const MisPostulaciones = z
   .openapi("MisPostulaciones");
 export type MisPostulaciones = z.infer<typeof MisPostulaciones>;
 
+/** Un paso de la línea de tiempo: una situación de la postulación o un paso de su entrevista. */
+export const PasoDeLaLinea = z.enum([
+  ...SituacionDePostulacion.options,
+  "entrevista_propuesta",
+  "entrevista_aceptada",
+  "entrevista_cancelada",
+]);
+export type PasoDeLaLinea = z.infer<typeof PasoDeLaLinea>;
+
+/**
+ * Un paso de la línea de tiempo de la persona: las situaciones de su
+ * postulación. Los pasos de la entrevista los dice MiPostulacion.entrevista.
+ */
 export const EventoDePostulacion = z
   .object({
     hacia: SituacionDePostulacion,
@@ -167,6 +181,8 @@ export const MiPostulacion = MiPostulacionEnLista.extend({
   /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
   sePuedeRetirar: z.boolean(),
   eventos: z.array(EventoDePostulacion),
+  /** Su última entrevista, o null; la dirección, solo aceptada (RF-TAL-11 y 14). */
+  entrevista: MiEntrevista.nullable(),
 }).openapi("MiPostulacion");
 export type MiPostulacion = z.infer<typeof MiPostulacion>;
 
@@ -194,6 +210,10 @@ export const PostulacionEnLista = z
     vistaPrimeraEn: Fecha.nullable(),
     respondidaEn: Fecha.nullable(),
     version: z.number().int(),
+    /** La situación de su última entrevista, o null si no tiene. */
+    entrevistaSituacion: SituacionDeEntrevista.nullable(),
+    /** El día y la hora de su última entrevista. */
+    entrevistaEn: Fecha.nullable(),
   })
   .openapi("PostulacionEnLista");
 export type PostulacionEnLista = z.infer<typeof PostulacionEnLista>;
@@ -255,3 +275,24 @@ export const Respondida = z
   .object({ id: z.uuid(), situacion: SituacionDePostulacion })
   .openapi("PostulacionRespondida");
 export type Respondida = z.infer<typeof Respondida>;
+
+/** Un paso de la línea de tiempo, para el negocio: con la entrevista de cada paso de entrevista. */
+export const EventoDelSeguimiento = EventoDePostulacion.extend({
+  hacia: PasoDeLaLinea,
+  entrevistaId: z.uuid().nullable(),
+}).openapi("EventoDelSeguimiento");
+export type EventoDelSeguimiento = z.infer<typeof EventoDelSeguimiento>;
+
+/** En qué va una postulación, para el negocio: sin datos personales y sin gastar lecturas. */
+export const Seguimiento = z
+  .object({
+    id: z.uuid(),
+    situacion: SituacionDePostulacion,
+    motivo: z.string().nullable(),
+    version: z.number().int(),
+    /** La entrevista vigente (propuesta o aceptada), o null. */
+    entrevista: EntrevistaDelNegocio.nullable(),
+    eventos: z.array(EventoDelSeguimiento),
+  })
+  .openapi("SeguimientoDePostulacion");
+export type Seguimiento = z.infer<typeof Seguimiento>;

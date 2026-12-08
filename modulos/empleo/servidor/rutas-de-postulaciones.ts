@@ -1,13 +1,32 @@
 // Las rutas de las postulaciones (R3): la persona guarda su perfil, postula,
 // ve en qué va cada postulación, la retira y pide que la olviden (RF-TAL-08,
 // 09, 15 y 16); el negocio ve la lista de un aviso, abre una postulación y la
-// responde con un toque (RF-TAL-10 y 12). Las de la persona abren la cuenta
+// responde con un toque (RF-TAL-10 y 12). En R4, la entrevista, el celular y
+// la conversación (RF-TAL-11, 13 y 14). Las de la persona abren la cuenta
 // sin negocio; las del negocio, el negocio activo. Las reglas las revisa la
 // base; aquí solo se traduce. Nada se guarda en caché (lo pone la app).
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { Operacion } from "../contratos/aviso.ts";
 import {
+  CambioDeEntrevista,
+  Contacto,
+  EntrevistaCambiada,
+  EntrevistaPropuesta,
+  type MiEntrevista,
+  ProponerEntrevista,
+  type SituacionDeEntrevista,
+} from "../contratos/entrevista.ts";
+import {
+  Conversacion,
+  MENSAJES_POR_PAGINA,
+  type Mensaje,
+  MensajeEscrito,
+  MensajeNuevo,
+  PaginaDeMensajes,
+} from "../contratos/mensaje.ts";
+import {
   type Copia,
+  type EventoDelSeguimiento,
   type EventoDePostulacion,
   MiPerfil,
   MiPostulacion,
@@ -24,7 +43,8 @@ import {
   Postulado,
   Postular,
   Respondida,
-  type SituacionDePostulacion,
+  Seguimiento,
+  SituacionDePostulacion,
   Toque,
 } from "../contratos/postulacion.ts";
 import { ConId, crearContextos, cuerpo, type EnContexto, fecha, json, problema } from "./comun.ts";
@@ -68,6 +88,18 @@ const DE_LEER = {
   ...DE_LA_POSTULACION,
   "talento.errores.publicar_no_disponible": "talento.errores.leer_no_disponible",
 } as const;
+
+/** La entrevista de otra persona no existe para ella, como la que no existe. */
+const DE_LA_ENTREVISTA = {
+  ...REPETIDA,
+  "talento.errores.no_encontrado": "talento.errores.entrevista_no_encontrada",
+} as const;
+/** La política de R4 sin valor vigente (CV070) no la arregla quien escribe. */
+const NO_DISPONIBLE = {
+  "talento.errores.publicar_no_disponible": "talento.errores.entrevista_no_disponible",
+} as const;
+/** Lo del negocio en R4: un aviso pausado, cerrado o ajeno es una postulación que no está. */
+const DEL_NEGOCIO = { ...DE_REVISAR, ...DE_LA_POSTULACION, ...NO_DISPONIBLE } as const;
 
 // ---------------------------------------------------------------------------
 // Las rutas, como contrato.
@@ -198,6 +230,150 @@ const rutaResponder = createRoute({
   },
 });
 
+// --- R4: la entrevista, el celular y la conversación -----------------------
+const rutaAceptar = createRoute({
+  method: "post",
+  path: "/api/talento/entrevistas/{id}/aceptar",
+  request: { params: ConId, ...cuerpo(CambioDeEntrevista) },
+  responses: {
+    200: json(
+      EntrevistaCambiada,
+      "La entrevista aceptada: el negocio recibe el celular y la persona la dirección",
+    ),
+    400: problema("Datos inválidos"),
+    403: problema("Sin sesión"),
+    404: problema("La entrevista no es de la persona"),
+    409: problema(
+      "La entrevista cambió, la postulación ya no está en Me interesa, o el op_id se usó con otra entrevista",
+    ),
+    422: problema("La entrevista ya pasó"),
+  },
+});
+const rutaCancelarMia = createRoute({
+  method: "post",
+  path: "/api/talento/entrevistas/{id}/cancelar",
+  request: { params: ConId, ...cuerpo(CambioDeEntrevista) },
+  responses: {
+    200: json(EntrevistaCambiada, "La entrevista cancelada por la persona"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin sesión"),
+    404: problema("La entrevista no es de la persona"),
+    409: problema(
+      "La entrevista cambió o ya no está vigente, o el op_id se usó con otra entrevista",
+    ),
+  },
+});
+const rutaMisMensajes = createRoute({
+  method: "get",
+  path: "/api/talento/mis-postulaciones/{id}/mensajes",
+  request: { params: ConId, query: PaginaDeMensajes },
+  responses: {
+    200: json(Conversacion, "La conversación, en orden, después del cursor; retirada, vacía"),
+    400: problema("Cursor o límite inválido"),
+    403: problema("Sin sesión"),
+    404: problema("No es de la persona"),
+  },
+});
+const rutaEscribirMio = createRoute({
+  method: "post",
+  path: "/api/talento/mis-postulaciones/{id}/mensajes",
+  request: { params: ConId, ...cuerpo(MensajeNuevo) },
+  responses: {
+    201: json(MensajeEscrito, "El mensaje escrito (el mismo si el op_id se repite)"),
+    400: problema("Vacío o más largo que el límite"),
+    403: problema("Sin sesión"),
+    404: problema("No es de la persona"),
+    409: problema("La postulación no está en Me interesa, o el op_id se usó con otros datos"),
+    422: problema("Ya escribió los mensajes del día (detalle: el tope)"),
+    503: problema("La conversación no está disponible"),
+  },
+});
+const rutaSeguimiento = createRoute({
+  method: "get",
+  path: "/api/talento/negocio/postulaciones/{id}/seguimiento",
+  request: { params: ConId },
+  responses: {
+    200: json(
+      Seguimiento,
+      "En qué va la postulación y su entrevista vigente, sin datos personales ni gastar lecturas",
+    ),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de un aviso del negocio, o ya no está a la vista"),
+  },
+});
+const rutaProponer = createRoute({
+  method: "post",
+  path: "/api/talento/negocio/postulaciones/{id}/entrevistas",
+  request: { params: ConId, ...cuerpo(ProponerEntrevista) },
+  responses: {
+    201: json(EntrevistaPropuesta, "La entrevista propuesta (la misma si el op_id se repite)"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de un aviso publicado del negocio"),
+    409: problema(
+      "No está en Me interesa, ya tiene una entrevista vigente, o el op_id se usó con otros datos",
+    ),
+    422: problema("El día ya pasó o queda fuera del plazo (detalle: los días del plazo)"),
+    503: problema("Las entrevistas no están disponibles"),
+  },
+});
+const rutaCancelarDelNegocio = createRoute({
+  method: "post",
+  path: "/api/talento/negocio/entrevistas/{id}/cancelar",
+  request: { params: ConId, ...cuerpo(CambioDeEntrevista) },
+  responses: {
+    200: json(
+      EntrevistaCambiada,
+      "La entrevista cancelada por el negocio: el celular deja de entregarse",
+    ),
+    400: problema("Datos inválidos"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de una postulación del negocio"),
+    409: problema(
+      "La entrevista cambió o ya no está vigente, o el op_id se usó con otra entrevista",
+    ),
+  },
+});
+// El celular es un POST con su op_id, como leer: queda anotado, nunca lo
+// repite una precarga ni un enlace de otro sitio.
+const rutaContacto = createRoute({
+  method: "post",
+  path: "/api/talento/negocio/postulaciones/{id}/contacto",
+  request: { params: ConId, ...cuerpo(Operacion) },
+  responses: {
+    200: json(Contacto, "El celular de la persona, con la entrevista aceptada; no gasta lecturas"),
+    400: problema("Datos inválidos"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de un aviso del negocio"),
+    409: problema("Sin una entrevista aceptada, o el op_id se usó con otra postulación"),
+  },
+});
+const rutaMensajesDelNegocio = createRoute({
+  method: "get",
+  path: "/api/talento/negocio/postulaciones/{id}/mensajes",
+  request: { params: ConId, query: PaginaDeMensajes },
+  responses: {
+    200: json(Conversacion, "La conversación, en orden, después del cursor; no gasta lecturas"),
+    400: problema("Cursor o límite inválido"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de un aviso del negocio, o ya no está a la vista"),
+  },
+});
+const rutaEscribirDelNegocio = createRoute({
+  method: "post",
+  path: "/api/talento/negocio/postulaciones/{id}/mensajes",
+  request: { params: ConId, ...cuerpo(MensajeNuevo) },
+  responses: {
+    201: json(MensajeEscrito, "El mensaje escrito (el mismo si el op_id se repite)"),
+    400: problema("Vacío o más largo que el límite"),
+    403: problema("Sin permiso de revisar en ese local"),
+    404: problema("No es de un aviso del negocio, o ya no está a la vista"),
+    409: problema("La postulación no está en Me interesa, o el op_id se usó con otros datos"),
+    422: problema("El negocio ya escribió los mensajes del día (detalle: el tope)"),
+    503: problema("La conversación no está disponible"),
+  },
+});
+
 // ---------------------------------------------------------------------------
 // Las filas, a sus contratos.
 // ---------------------------------------------------------------------------
@@ -239,6 +415,8 @@ interface FilaDelAviso {
   vista_primera_en: Date | string | null;
   respondida_en: Date | string | null;
   version: number;
+  entrevista_situacion: SituacionDeEntrevista | null;
+  entrevista_en: Date | string | null;
 }
 interface FilaLeida {
   id: string;
@@ -255,11 +433,56 @@ interface FilaLeida {
   motivos: MotivoDeRespuesta[];
 }
 
+interface FilaDeMensaje {
+  id: string;
+  quien: Mensaje["quien"];
+  texto: string;
+  escrito_en: Date | string;
+}
+/** Lo que devuelve la base de una entrevista (fechas como texto de jsonb). */
+type JsonDeMiEntrevista = MiEntrevista;
+interface JsonDelSeguimiento {
+  id: string;
+  situacion: SituacionDePostulacion;
+  motivo: string | null;
+  version: number;
+  entrevista: {
+    id: string;
+    situacion: SituacionDeEntrevista;
+    iniciaEn: string;
+    zonaHoraria: string;
+    version: number;
+    propuestaEn: string;
+    aceptadaEn: string | null;
+  } | null;
+  eventos: EventoDelSeguimiento[];
+}
+
 const iso = (v: Date | string): string => new Date(v).toISOString();
 
 /** La página y el cursor de la siguiente: el id de la última, si vino llena. */
 const siguienteDe = <T extends { id: string }>(filas: T[], limite: number) =>
   filas.length === limite ? (filas.at(-1)?.id ?? null) : null;
+
+/** Las filas de la conversación al contrato, con el cursor de la siguiente página. */
+const conversacion = (filas: FilaDeMensaje[], limite: number) => ({
+  mensajes: filas.map((m) => ({
+    id: m.id,
+    quien: m.quien,
+    texto: m.texto,
+    escritoEn: iso(m.escrito_en),
+  })),
+  siguiente: siguienteDe(filas, limite),
+});
+
+const miEntrevista = (e: JsonDeMiEntrevista | null) =>
+  e && {
+    ...e,
+    iniciaEn: iso(e.iniciaEn),
+    propuestaEn: iso(e.propuestaEn),
+    aceptadaEn: fecha(e.aceptadaEn),
+    canceladaEn: fecha(e.canceladaEn),
+  };
 
 const fallar = (f: Fallo, cambios: Readonly<Record<string, string>> = {}) =>
   respuesta(conOtraClave(f, cambios)) as never;
@@ -371,7 +594,13 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         "select empleo.mi_postulacion($1) as p",
         [id],
       );
-      return f?.p ?? null;
+      if (!f?.p) return null;
+      // La dirección exacta solo viene con la entrevista aceptada (RF-TAL-11).
+      const [e] = await tx.consultar<{ e: JsonDeMiEntrevista | null }>(
+        "select empleo.mi_entrevista($1) as e",
+        [id],
+      );
+      return { ...f.p, entrevista: e?.e ?? null };
     });
     if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
     if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
@@ -391,7 +620,11 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         respondidaEn: fecha(p.respondidaEn),
         ocupaCupo: p.ocupaCupo,
         sePuedeRetirar: p.sePuedeRetirar,
-        eventos: p.eventos.map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
+        // La línea de la persona dice las situaciones; la entrevista va aparte.
+        eventos: p.eventos
+          .filter((e) => SituacionDePostulacion.safeParse(e.hacia).success)
+          .map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
+        entrevista: miEntrevista(p.entrevista),
       },
       200,
     );
@@ -450,6 +683,8 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
           vistaPrimeraEn: fecha(f.vista_primera_en),
           respondidaEn: fecha(f.respondida_en),
           version: f.version,
+          entrevistaSituacion: f.entrevista_situacion,
+          entrevistaEn: fecha(f.entrevista_en),
         })),
         siguiente: siguienteDe(r.ok, limite),
       },
@@ -502,6 +737,170 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
     if (es(r)) return fallar(r.fallo, { ...DE_REVISAR, ...DE_LA_POSTULACION });
     if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
     return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  // --- R4: la persona -------------------------------------------------------
+  app.openapi(rutaAceptar, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, version } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ s: SituacionDeEntrevista }>(
+        "select empleo.aceptar_entrevista($1, $2, $3) as s",
+        [opId, id, version],
+      );
+      if (!f?.s) throw new Error("empleo.aceptar_entrevista no devolvió la situación");
+      return f.s;
+    });
+    if (es(r)) return fallar(r.fallo, DE_LA_ENTREVISTA);
+    return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaCancelarMia, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, version } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ s: SituacionDeEntrevista }>(
+        "select empleo.cancelar_mi_entrevista($1, $2, $3) as s",
+        [opId, id, version],
+      );
+      if (!f?.s) throw new Error("empleo.cancelar_mi_entrevista no devolvió la situación");
+      return f.s;
+    });
+    if (es(r)) return fallar(r.fallo, DE_LA_ENTREVISTA);
+    return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaMisMensajes, async (c) => {
+    const { id } = c.req.valid("param");
+    const { despuesDe, limite = MENSAJES_POR_PAGINA } = c.req.valid("query");
+    const r = await conPersona(c.req.raw.headers, (tx) =>
+      tx.consultar<FilaDeMensaje>("select * from empleo.mis_mensajes($1, $2, $3)", [
+        id,
+        despuesDe ?? null,
+        limite,
+      ]),
+    );
+    if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
+    return c.json(conversacion(r.ok, limite), 200);
+  });
+
+  app.openapi(rutaEscribirMio, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, texto } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ id: string }>(
+        "select empleo.escribir_mi_mensaje($1, $2, $3) as id",
+        [opId, id, texto],
+      );
+      if (!f?.id) throw new Error("empleo.escribir_mi_mensaje no devolvió el mensaje");
+      return f.id;
+    });
+    if (es(r)) return fallar(r.fallo, { ...DE_LA_POSTULACION, ...NO_DISPONIBLE });
+    return c.json({ id: r.ok }, 201);
+  });
+
+  // --- R4: el negocio -------------------------------------------------------
+  app.openapi(rutaSeguimiento, async (c) => {
+    const { id } = c.req.valid("param");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ s: JsonDelSeguimiento | null }>(
+        "select empleo.seguimiento_de_postulacion($1) as s",
+        [id],
+      );
+      return f?.s ?? null;
+    });
+    if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);
+    if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
+    const s = r.ok;
+    return c.json(
+      {
+        id: s.id,
+        situacion: s.situacion,
+        motivo: s.motivo,
+        version: s.version,
+        entrevista: s.entrevista && {
+          ...s.entrevista,
+          iniciaEn: iso(s.entrevista.iniciaEn),
+          propuestaEn: iso(s.entrevista.propuestaEn),
+          aceptadaEn: fecha(s.entrevista.aceptadaEn),
+        },
+        eventos: s.eventos.map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaProponer, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, fecha: dia, hora } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ id: string }>(
+        "select empleo.proponer_entrevista($1, $2, $3::date, $4::time) as id",
+        [opId, id, dia, hora],
+      );
+      if (!f?.id) throw new Error("empleo.proponer_entrevista no devolvió la entrevista");
+      return f.id;
+    });
+    if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);
+    return c.json({ id: r.ok }, 201);
+  });
+
+  app.openapi(rutaCancelarDelNegocio, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, version } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ s: SituacionDeEntrevista }>(
+        "select empleo.cancelar_entrevista_del_negocio($1, $2, $3) as s",
+        [opId, id, version],
+      );
+      if (!f?.s) throw new Error("empleo.cancelar_entrevista_del_negocio no devolvió la situación");
+      return f.s;
+    });
+    if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);
+    return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaContacto, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ celular: string | null }>(
+        "select empleo.contacto_de_postulacion($1, $2) as celular",
+        [opId, id],
+      );
+      return f?.celular ?? null;
+    });
+    if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);
+    return c.json({ celular: r.ok }, 200);
+  });
+
+  app.openapi(rutaMensajesDelNegocio, async (c) => {
+    const { id } = c.req.valid("param");
+    const { despuesDe, limite = MENSAJES_POR_PAGINA } = c.req.valid("query");
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar<FilaDeMensaje>("select * from empleo.mensajes_del_negocio($1, $2, $3)", [
+        id,
+        despuesDe ?? null,
+        limite,
+      ]),
+    );
+    if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);
+    return c.json(conversacion(r.ok, limite), 200);
+  });
+
+  app.openapi(rutaEscribirDelNegocio, async (c) => {
+    const { id } = c.req.valid("param");
+    const { opId, texto } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ id: string }>(
+        "select empleo.escribir_mensaje_del_negocio($1, $2, $3) as id",
+        [opId, id, texto],
+      );
+      if (!f?.id) throw new Error("empleo.escribir_mensaje_del_negocio no devolvió el mensaje");
+      return f.id;
+    });
+    if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);
+    return c.json({ id: r.ok }, 201);
   });
 
   return app;

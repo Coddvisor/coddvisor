@@ -117,6 +117,8 @@
   "talento.errores.entrevista_fuera_de_plazo": "Elija un día y una hora que todavía no hayan pasado y que estén dentro de los próximos {dias} días.",
   "talento.errores.tope_de_mensajes": "Hoy ya envió {tope} mensajes en esta conversación. Mañana podrá seguir escribiendo.",
   "talento.errores.sin_entrevista_aceptada": "El celular se muestra cuando la persona acepta una entrevista.",
+  "talento.errores.entrevista_no_encontrada": "No encontramos esa entrevista.",
+  "talento.errores.entrevista_no_disponible": "Por ahora no se pueden proponer entrevistas ni enviar mensajes. Vuelva a intentarlo más tarde.",
   "talento.motivos.experiencia": "Buscamos a alguien con experiencia en el puesto.",
   "talento.motivos.otra_persona": "Elegimos a otra persona para el puesto.",
   "talento.consentimiento.v1": "Acepto que el negocio vea mi nombre, mi distrito, mis oficios y lo que cuento de mí, solo para este aviso.",
