@@ -280,7 +280,9 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   solo para la cuenta con ese correo; al aceptar o cancelar se vacía el correo
   de la invitación, y su alta queda inactiva y con `aceptada:<id>` o
   `cancelada:<id>` en lugar del correo. Al aceptar, la base revisa otra vez que
-  quien invitó siga activo y pueda dar ese rol (si no, CV085) y que el tope del
+  quien invitó siga activo, pueda dar ese rol y tenga todavía
+  `identidad.invitar` en el local de la invitación (sin local, en todo el
+  negocio) (si no, CV085) y que el tope del
   plan alcance (CV084). Si la persona está ocupada en otra operación de empleo,
   aceptar no espera: responde «intente de nuevo» (503). Repetir aceptar cuando
   ya no es integrante responde CV085 y no deja el negocio abierto en la sesión. Si vence sin aceptarse, el trabajo

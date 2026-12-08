@@ -448,3 +448,79 @@ describe("principio 7: el mismo op_id después de vaciar la invitación", () => 
     assert.strictEqual(await altasCon(otro), 0, "el otro correo no recibe un alta");
   });
 });
+
+describe("RF-NEG-05: aceptar revisa que quien invitó todavía pueda invitar en ese local", () => {
+  /** Un rol de prueba del catálogo (como el dueño de la base), con lo que da y su permiso de invitar. */
+  async function rolDePrueba(codigo: string, alcance: string, invitaSoloEnSuLocal: boolean | null) {
+    await db.query(
+      "insert into identidad.rol (codigo, clave_de_texto, orden, alcance) values ($1, $1, 99, $2) on conflict do nothing",
+      [codigo, alcance],
+    );
+    await db.query(
+      "insert into identidad.rol_que_se_da (rol_codigo, rol_dado) values ($1, 'encargado'), ($1, 'vendedor') on conflict do nothing",
+      [codigo],
+    );
+    if (invitaSoloEnSuLocal !== null) {
+      await db.query(
+        "insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo, solo_su_local) values ($1, 'identidad.invitar', $2) on conflict do nothing",
+        [codigo, invitaSoloEnSuLocal],
+      );
+    }
+  }
+
+  async function otroLocal(g: Negocio): Promise<string> {
+    const id = crypto.randomUUID();
+    await db.query(
+      `insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, zona_horaria)
+         select tenant_id, $2, empresa_id, 'Segundo local', 'Calle 2', 'Distrito 2', 'UTC'
+         from nucleo.establecimiento where tenant_id = $1 and id = $3`,
+      [g.negocio, id, g.local],
+    );
+    return id;
+  }
+
+  it("RF-NEG-05: quien invitó ya no tiene identidad.invitar, aunque su rol todavía dé ese rol: CV085", async () => {
+    await rolDePrueba("prueba_da_sin_invitar", "negocio", null);
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const socio = await integrante(db, g, "dueno");
+    const persona = await cuentaDePrueba(db);
+    const inv = await invitarComo(g, socio, await correoDe(persona), "encargado", g.local);
+    await db.query(
+      "update identidad.asignacion set rol_codigo = 'prueba_da_sin_invitar' where tenant_id = $1 and membresia_id = $2",
+      [g.negocio, (await membresiaDe(g, socio)).id],
+    );
+    assert.strictEqual(await aceptar(persona, g, inv.token), "CV085");
+    assert.isUndefined(await membresiaDe(g, persona));
+  });
+
+  it("RF-NEG-05: quien invitó solo invita ahora en otro local: CV085", async () => {
+    await rolDePrueba("prueba_invita_en_su_local", "local", true);
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const socio = await integrante(db, g, "dueno");
+    const persona = await cuentaDePrueba(db);
+    const inv = await invitarComo(g, socio, await correoDe(persona), "vendedor", g.local);
+    await db.query(
+      "update identidad.asignacion set rol_codigo = 'prueba_invita_en_su_local', establecimiento_id = $3 where tenant_id = $1 and membresia_id = $2",
+      [g.negocio, (await membresiaDe(g, socio)).id, await otroLocal(g)],
+    );
+    assert.strictEqual(await aceptar(persona, g, inv.token), "CV085");
+    assert.isUndefined(await membresiaDe(g, persona));
+  });
+
+  it("RF-NEG-05: quien invita solo en su local sigue dando acceso en ese local", async () => {
+    await rolDePrueba("prueba_invita_en_su_local", "local", true);
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const socio = await integrante(db, g, "dueno");
+    const persona = await cuentaDePrueba(db);
+    const inv = await invitarComo(g, socio, await correoDe(persona), "vendedor", g.local);
+    await db.query(
+      "update identidad.asignacion set rol_codigo = 'prueba_invita_en_su_local', establecimiento_id = $3 where tenant_id = $1 and membresia_id = $2",
+      [g.negocio, (await membresiaDe(g, socio)).id, g.local],
+    );
+    assert.isNull(await aceptar(persona, g, inv.token));
+    assert.strictEqual((await membresiaDe(g, persona)).situacion, "activa");
+  });
+});

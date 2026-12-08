@@ -498,20 +498,28 @@ create function identidad.es_principal(p_membresia uuid) returns boolean
   $$;
 comment on function identidad.es_principal(uuid) is 'Si la membresía es la del dueño principal activo del negocio abierto.';
 
-create function identidad.puede_dar(p_actor uuid, p_rol text) returns boolean
+create function identidad.puede_dar(p_actor uuid, p_rol text, p_local uuid) returns boolean
   language sql stable
   set search_path = ''
   as $$
     select exists (select 1 from identidad.membresia m
                    where m.tenant_id = nucleo.tenant_actual() and m.id = p_actor
                      and m.situacion = 'activa' and m.estado = 'activo')
+       -- Todavía invita donde va el acceso: en ese local o, sin local, en todo
+       -- el negocio (como identidad.exigir_permiso al invitar).
+       and exists (select 1 from identidad.asignacion a
+                   join identidad.permiso_de_rol pr on pr.rol_codigo = a.rol_codigo
+                     and pr.permiso_codigo = 'identidad.invitar' and pr.estado = 'activo'
+                   where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = p_actor and a.estado = 'activo'
+                     and (not pr.solo_su_local or a.establecimiento_id is null
+                          or (p_local is not null and a.establecimiento_id = p_local)))
        and exists (select 1 from identidad.asignacion a
                    join identidad.rol_que_se_da q on q.rol_codigo = a.rol_codigo and q.rol_dado = p_rol and q.estado = 'activo'
                    where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = p_actor and a.estado = 'activo')
        and (identidad.es_principal(p_actor)
             or not exists (select 1 from identidad.rol r where r.codigo = p_rol and r.lo_maneja_solo_el_principal))
   $$;
-comment on function identidad.puede_dar(uuid, text) is 'Si la membresía sigue activa y hoy puede dar ese rol: algún rol suyo lo da (identidad.rol_que_se_da) y, si lo maneja solo el principal, lo es. Con ella aceptar revisa que quien invitó todavía pueda dar el acceso.';
+comment on function identidad.puede_dar(uuid, text, uuid) is 'Si la membresía sigue activa y hoy puede dar ese rol en ese local: tiene identidad.invitar en el local (sin local, en todo el negocio), algún rol suyo lo da (identidad.rol_que_se_da) y, si lo maneja solo el principal, lo es. Con ella aceptar revisa que quien invitó todavía pueda dar el acceso.';
 
 create function identidad.revisar_rol_que_doy(p_actor uuid, p_rol text, p_local uuid) returns void
   language plpgsql stable
@@ -784,7 +792,8 @@ begin
   end if;
   -- Quien invitó tiene que poder dar ese acceso todavía: suspendido, de baja o
   -- con otro rol, su enlace ya no vale.
-  if not identidad.puede_dar(v_invitacion.invito_membresia_id, v_invitacion.rol_codigo) then
+  if not identidad.puede_dar(v_invitacion.invito_membresia_id, v_invitacion.rol_codigo,
+                              v_invitacion.establecimiento_id) then
     raise exception 'Quien invitó ya no da ese rol' using errcode = 'CV085';
   end if;
   -- El plan pudo cambiar desde que se invitó: el tope otra vez, con el candado
@@ -813,7 +822,7 @@ begin
   return v_id;
 end
 $$;
-comment on function identidad.aceptar_invitacion(uuid, text) is 'La cuenta abierta acepta la invitación de su enlace, si sigue pendiente y vigente al reloj (CV085), es para su correo (CV086), quien invitó sigue activo y todavía da ese rol (identidad.puede_dar; si no, CV085) y el plan la admite (CV084): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación, el de su alta (aceptada:<id>) y la huella de invitar. Repetirla con la misma cuenta devuelve la misma membresía si sigue activa; si no, CV085 sin dejar el negocio abierto. Prueba primero el candado de la persona sin esperar (55P03 si está ocupado: «intente de nuevo»). Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido.';
+comment on function identidad.aceptar_invitacion(uuid, text) is 'La cuenta abierta acepta la invitación de su enlace, si sigue pendiente y vigente al reloj (CV085), es para su correo (CV086), quien invitó sigue activo y todavía da ese rol con identidad.invitar en ese local (identidad.puede_dar; si no, CV085) y el plan la admite (CV084): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación, el de su alta (aceptada:<id>) y la huella de invitar. Repetirla con la misma cuenta devuelve la misma membresía si sigue activa; si no, CV085 sin dejar el negocio abierto. Prueba primero el candado de la persona sin esperar (55P03 si está ocupado: «intente de nuevo»). Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido.';
 grant execute on function identidad.aceptar_invitacion(uuid, text) to coddvisor_app;
 
 -- ---------------------------------------------------------------------------
