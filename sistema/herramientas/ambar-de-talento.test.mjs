@@ -84,7 +84,7 @@ export const FALTA_QUITAR = {
     '.archivo-cv > .icono': { etapa: '2c', donde: 'el CV y los documentos en la postulación y en Mi perfil' },
     '.entrar-ventajas::before': { etapa: '2c', donde: 'la luz de la pantalla Entrar' },
     '.entrar-ventajas li .icono': { etapa: '2c', donde: 'los íconos de la pantalla Entrar' },
-    '.medidor.agotado span': { etapa: '2c', donde: 'el medidor de postulaciones y el de Mi perfil cuando se llenan' },
+    '.medidor.agotado span': { etapa: '2c', donde: 'el medidor de Mi perfil cuando se llena; después lo usa el de publicaciones del negocio (etapa 3)' },
     '.pp-etapa.ahora .pp-hito': { etapa: '2c', donde: 'el paso de hoy en el camino de la postulación' },
     '@keyframes pp-latido': { etapa: '2c', donde: 'el latido del paso de hoy en el camino de la postulación' },
     '.pp-grande': { etapa: '2c', donde: 'la estrella del primer día' },

@@ -186,12 +186,14 @@ window.TALENTO_DATOS = {
     // Mis postulaciones, como la maqueta: cuántas tiene abiertas, en qué va cada una y avisos para usted.
     postulaciones: {
       titulo: 'Mis postulaciones',
-      bajada: 'Tiene {n} abiertas de {m}. Cada negocio tiene {dias} días para responderle.',
-      bajadaUna: 'Tiene 1 abierta de {m}. Cada negocio tiene {dias} días para responderle.',
+      // Una postulación ocupa cupo mientras espera respuesta: cuando el negocio responde, el lugar se libera.
+      bajada: '{n} de sus {m} postulaciones esperan respuesta. Cada negocio tiene {dias} días para responderle.',
+      bajadaUna: '1 de sus {m} postulaciones espera respuesta. Cada negocio tiene {dias} días para responderle.',
+      bajadaCero: 'Tiene sus {m} postulaciones libres. Cada negocio tiene {dias} días para responderle.',
       // Con el cupo lleno, cuándo le vuelve uno.
       vuelve: 'Le vuelve una a más tardar el {fecha}.',
       buscarMas: 'Buscar más avisos',
-      medidor: 'Postulaciones abiertas',
+      medidor: 'Postulaciones que esperan respuesta',
       mostrar: 'Mostrar',
       // «Abiertas» son las que ocupan cupo. «Quedó» no ocupa cupo ni está cerrada: sale en «Todas».
       filtros: [
@@ -202,6 +204,8 @@ window.TALENTO_DATOS = {
       ],
       postulo: '{negocio}, {distrito}. Postuló {cuando}.',
       loQueSigue: 'Lo que sigue:',
+      // El hito que sigue, dicho con quién lo hace. La fecha o el plazo va después, del camino de la postulación.
+      sigue: { vio: 'el negocio abre su postulación', responde: 'el negocio le responde', entrevista: 'la entrevista', primerDia: 'su primer día' },
       vacio: 'No tiene postulaciones aquí.',
       vacioTodo: 'Aquí verá en qué va cada postulación: si la vieron, si le interesa al negocio y el resultado.',
       paraUsted: 'Para usted',
@@ -1268,7 +1272,6 @@ window.TALENTO_DATOS = {
       siSigue: 'Si sigue, usted elige la hora',
       eligeHora: 'Elija la hora que le acomode',
       primerDia: 'Primer día',
-      loQueSigue: 'Lo que sigue: {texto}',
       // Cuando no se sabe el nombre del negocio.
       negocioGenerico: 'el negocio',
       cierres: {
@@ -1282,7 +1285,6 @@ window.TALENTO_DATOS = {
       estaVezNo: 'Esta vez no quedó',
       promesaTitulo: 'Toda postulación recibe respuesta',
       promesa: 'Si el negocio no responde a tiempo, se lo decimos y esa postulación no cuenta en su contra.',
-      enlacePidieron: 'Lo que le pidieron, y cómo conseguirlo, está en Mi camino.',
     },
     // El primer día: lo acuerda el dueño al contratar y la persona lo ve en la celebración.
     primerDia: {

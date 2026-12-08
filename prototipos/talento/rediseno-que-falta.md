@@ -19,8 +19,10 @@ Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a
 | 0 | La red de pantallas (`pantallas-de-talento.test.mjs`) | En `main` (#257) |
 | 1 | El marco: la cabecera, la barra de abajo y el pie | En la integración (#260) |
 | 2a | La portada y la lista de avisos, idénticas | En la integración (#262, #263, #265 y #266) |
-| 2b | La página del aviso y postular, como panel encima del aviso | Solicitud #271 contra la integración, encima de #268 |
-| **2c** | **Mis postulaciones, una postulación, Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar** | **Lo que sigue** |
+| 2b | La página del aviso y postular, como panel encima del aviso | En la integración (#268 y #271) |
+| 2c, primera parte | Mis postulaciones | Solicitud contra la integración |
+| **2c, segunda parte** | **Una postulación entera: el camino, la conversación, la cita, la oferta, el primer día, la celebración, el trabajo, la valoración y la reserva** | **Lo que sigue** |
+| 2c, el resto | Mi camino, Guardados, Mi perfil, Mi cuenta, Novedades y Entrar | Después |
 | Publicar | Una sola solicitud de la integración a `main` | Al terminar la 2c, por decisión de la fundadora |
 | 3 | Las pantallas del negocio | Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
@@ -64,8 +66,10 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
 7. **El ámbar.** En `sistema/herramientas/ambar-de-talento.test.mjs`, borre de `FALTA_QUITAR` las
    líneas de la etapa a medida que su pantalla deja de usar ámbar. Al terminar la etapa, quite
    también la etapa de `ETAPAS`. La 2c tiene ocho líneas: la luz y los íconos de Entrar, el
-   medidor de postulaciones, el paso de hoy y su latido en el camino de la postulación, la
+   medidor de Mi perfil, el paso de hoy y su latido en el camino de la postulación, la
    estrella del primer día, las habilidades confirmadas y el ícono del CV y los documentos.
+   El medidor lo usa también el negocio: cuando Mi perfil deje de usarlo, su línea pasa a la
+   etapa 3.
 8. **Las palabras.** `palabras-de-talento.test.mjs` revisa que no aparezcan en pantalla las
    palabras que no van (empleo, vacante, salario, la empresa y las demás de la skill `textos`).
 9. **La red.** Si una pantalla pierde a propósito un enlace o un formulario, vuelva a anotar la red
@@ -113,6 +117,26 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
   maqueta no.
 - La vitrina no corta una palabra a la mitad salvo que no quepa sola en su línea.
 
+## Lo que se decidió en Mis postulaciones y sigue valiendo
+
+- **La cabecera habla del cupo de producción.** Una postulación ocupa cupo mientras espera
+  respuesta; cuando el negocio responde, el lugar se libera. Por eso dice «6 de sus 12
+  postulaciones esperan respuesta» y no «Tiene 6 abiertas»: la píldora «Abiertas» cuenta
+  también las que ya tienen respuesta y siguen vivas.
+- **Las pestañas son las de la maqueta.** «Quedó» no ocupa cupo ni está cerrada: sale en
+  «Todas». Sin elegir, la pantalla se abre en «Abiertas» si hay alguna y, si no, en «Todas».
+- **Los hitos son los de producción** (Enviada, El negocio la vio, Le responde, Entrevista,
+  Primer día), con las piezas de la maqueta. Lo que sigue lo dice con quién lo hace: «el
+  negocio le responde».
+- **Lo que pide una respuesta va arriba, en una caja**: valorar un trabajo, un documento que
+  vence, un negocio que quiere guardarle en «Mi gente» y un llamado por responder. Lo demás de
+  «Mi gente» sigue en Mi camino.
+- **«Para usted» dice por qué sale cada aviso**, debajo de su tarjeta, y muestra hasta cuatro.
+- Se quitaron las cuatro cifras (las cuentan las píldoras) y el resumen de Mi perfil (está en el
+  menú). Las alertas de avisos nuevos pasaron a Guardados, como en la maqueta.
+- En el celular, el estado y los hitos de cada fila van bajo el puesto. Se arregló en la
+  maqueta y se volvió a copiar.
+
 ## Mantener la integración al día
 
 Cada vez que `main` recibe algo, la integración se pone al día con una solicitud que une `main` en
@@ -125,11 +149,12 @@ Todo arreglo urgente a producción se trae también a la integración.
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> Siga el rediseño de Talento con la etapa 2c: Mis postulaciones, una postulación, Mi camino,
-> Guardados, Mi perfil, Mi cuenta, Novedades y Entrar, idénticas a la maqueta. Lea primero
+> Siga el rediseño de Talento con la segunda parte de la etapa 2c: una postulación entera,
+> idéntica a la maqueta, con todos sus momentos (la cita, la oferta, el primer día, la
+> celebración, el trabajo, la valoración y la reserva). Lea primero
 > `prototipos/talento/rediseno-que-falta.md` y siga su receta. La rama nace de
-> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una la 2b, y la
-> solicitud va contra esa rama. Empiece por las capturas lado a lado de `postulaciones` y
+> `origin/claude/talento-rediseno-produccion`, después de que la fundadora una Mis
+> postulaciones, y la solicitud va contra esa rama. Empiece por las capturas lado a lado de
 > `postulacion`.
 
 Al terminar la 2c, la solicitud de la integración a `main` la abre la sesión, pero la une la

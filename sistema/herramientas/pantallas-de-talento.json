@@ -287,12 +287,12 @@
     "enlaces": []
   },
   "c-post /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso","mi-gente-no","mi-gente-si"],
+    "acciones": ["guardar-aviso","mi-gente-no","mi-gente-si"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/mi-camino","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil","#/postulacion/:id"]
   },
   "c-post /guardados": {
-    "acciones": [],
+    "acciones": ["alertas-perfil"],
     "formularios": [],
     "enlaces": ["#/"]
   },
@@ -1509,9 +1509,9 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q14, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q14, c-diego /postulacion/q6": {
     "acciones": ["reserva-no","reserva-si"],
@@ -1529,9 +1529,9 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q15, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q15, c-diego /postulacion/q6": {
     "acciones": ["reserva-no","reserva-si"],
@@ -1549,9 +1549,9 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q16, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q16, c-diego /postulacion/q6": {
     "acciones": ["reserva-no","reserva-si"],
@@ -1569,9 +1569,9 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q17, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q17, c-diego /postulacion/q6": {
     "acciones": ["reserva-no","reserva-si"],
@@ -1589,9 +1589,9 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q18, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q18, c-diego /postulacion/q6": {
     "acciones": ["reserva-no","reserva-si"],
@@ -1609,9 +1609,9 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q19, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q19, c-diego /postulacion/q6": {
     "acciones": ["reserva-no","reserva-si"],
@@ -1629,9 +1629,9 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q20, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q20, c-diego /postulacion/q6": {
     "acciones": ["reserva-no","reserva-si"],
