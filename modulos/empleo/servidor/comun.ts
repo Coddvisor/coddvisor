@@ -1,0 +1,97 @@
+// Lo que comparten las rutas de empleo: cómo se describe una respuesta en el
+// contrato, y cómo corre cada pedido en una transacción que abre el portero
+// (la persona, el negocio activo o el equipo de Coddvisor). Los errores de la
+// base salen traducidos a su clave; lo que no se reconoce es del servidor.
+import { z } from "@hono/zod-openapi";
+import { ProblemaDeEmpleo } from "../contratos/problema.ts";
+import { type Fallo, falloDeLaBase, NO_ENCONTRADO } from "./problema.ts";
+import type {
+  BaseDeEmpleo,
+  LeerSesion,
+  PorteroDeEmpleo,
+  SesionDelPedido,
+  Transaccion,
+} from "./puertas.ts";
+
+export const SIN_SESION: Fallo = { status: 403, clave: "talento.errores.sin_sesion" } as const;
+
+export const json = <T extends z.ZodType>(schema: T, description: string) => ({
+  content: { "application/json": { schema } },
+  description,
+});
+export const problema = (description: string) => ({
+  content: { "application/problem+json": { schema: ProblemaDeEmpleo } },
+  description,
+});
+export const cuerpo = <T extends z.ZodType>(schema: T) => ({
+  body: { content: { "application/json": { schema } }, required: true },
+});
+export const ConId = z.object({ id: z.uuid() });
+
+/** Una fecha de la base como texto ISO, o null. */
+export const fecha = (v: Date | string | null): string | null =>
+  v === null ? null : new Date(v).toISOString();
+
+export type EnContexto<T> = { ok: T } | { fallo: Fallo };
+
+interface Dependencias {
+  readonly base: BaseDeEmpleo;
+  readonly portero: PorteroDeEmpleo;
+  readonly sesion: LeerSesion;
+}
+
+export function crearContextos(d: Dependencias) {
+  /** Corre fn en una transacción después de abrir; traduce los errores de la base. */
+  const correr = async <T>(
+    headers: Headers,
+    abrir: (tx: Transaccion, s: SesionDelPedido) => Promise<Fallo | null>,
+    fn: (tx: Transaccion, s: SesionDelPedido) => Promise<T>,
+  ): Promise<EnContexto<T>> => {
+    const s = await d.sesion(headers);
+    if (!s) return { fallo: SIN_SESION };
+    try {
+      return await d.base.enTransaccion(async (tx): Promise<EnContexto<T>> => {
+        const fallo = await abrir(tx, s);
+        if (fallo) return { fallo };
+        return { ok: await fn(tx, s) };
+      });
+    } catch (e) {
+      const fallo = falloDeLaBase(e);
+      if (fallo) return { fallo };
+      throw e;
+    }
+  };
+
+  return {
+    /** Con el negocio activo de la sesión; sin uno, o sin membresía vigente, 404. */
+    conNegocio<T>(headers: Headers, fn: (tx: Transaccion) => Promise<T>) {
+      return correr(
+        headers,
+        async (tx, s) =>
+          s.negocioActivo && (await d.portero.abrirNegocio(tx, s.cuenta, s.negocioActivo))
+            ? null
+            : NO_ENCONTRADO,
+        (tx) => fn(tx),
+      );
+    },
+    /** Con la persona del equipo de Coddvisor, si dio su segundo paso en esta sesión. */
+    conEquipo<T>(headers: Headers, fn: (tx: Transaccion) => Promise<T>) {
+      return correr(
+        headers,
+        async (tx, s) =>
+          (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion))
+            ? null
+            : { status: 403, clave: "talento.errores.segundo_paso" },
+        (tx) => fn(tx),
+      );
+    },
+    /** Con la persona de la sesión, sin negocio. Una cuenta que no está activa no entra. */
+    conPersona<T>(headers: Headers, fn: (tx: Transaccion, cuenta: string) => Promise<T>) {
+      return correr(
+        headers,
+        async (tx, s) => ((await d.portero.abrirPersona(tx, s.cuenta)) ? null : SIN_SESION),
+        (tx, s) => fn(tx, s.cuenta),
+      );
+    },
+  };
+}

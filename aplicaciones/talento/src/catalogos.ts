@@ -4,8 +4,8 @@ import type { Catalogos } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { pedir } from "./api.ts";
 
-export async function catalogos(): Promise<Catalogos> {
-  const r = await pedir<Catalogos>("/api/talento/publico/catalogos");
+export async function catalogos({ sinCache = false } = {}): Promise<Catalogos> {
+  const r = await pedir<Catalogos>("/api/talento/publico/catalogos", { sinCache });
   if (r.ok) return r.datos;
   throw new Error(r.clave);
 }

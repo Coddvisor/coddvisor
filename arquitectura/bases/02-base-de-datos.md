@@ -50,17 +50,26 @@ plano de control. (Clase nueva del 27-nov-2026, etapa 1 de la comunidad,
 persona y no de un negocio: su perfil y sus postulaciones en Coddvisor
 Talento. No lleva `tenant_id`: lleva la cuenta, y su seguridad por fila está
 activa y forzada por la cuenta de la transacción (`nucleo.cuenta_actual()`, que
-fija el portero con `portero.abrir_persona`). Lleva los sellos y `version` de
-una tabla de negocio. Así la base, y no el programa, impide que una persona lea
-lo de otra. Un negocio no la lee por su clase: lee solo por una puerta definer
-de su módulo, que anota cada lectura (`empleo.leer_postulaciones`). No es un
-libro, porque se vacía al olvidar a la persona. Entra con la migración de
-cuentas y negocio de la ola 5, que cambia el check de
-`nucleo.tabla_registrada` y `nucleo.preparar_tabla` con `-- reemplaza:`, con su
-prueba. Hasta entonces la base acepta siete clases. (Cambio del 6-dic-2026,
-plan de Talento: `../modulos/empleo.md`. Antes: siete clases, y lo de una
-persona fuera de los negocios era de clase `control`, que la aplicación no lee,
-o `comun`, que lee todo el mundo.)
+fija el portero con `portero.abrir_persona`). Lleva `cuenta_id`, `creado_en`,
+`actualizado_en` y `version`, que pone la base; no lleva `creado_por` ni
+`actualizado_por` (excepción a BD-09): quien la crea es la persona de
+`cuenta_id`, y al olvidarla su cuenta no debe quedar en otra columna. Su id no
+cambia y su cuenta solo se vacía. La aplicación solo la lee; la escriben las
+puertas definer de su módulo. Así la base, y no el programa, impide que una
+persona lea lo de otra. Un negocio no la lee por su clase: lee solo por una
+puerta definer de su módulo, que anota cada lectura (`empleo.leer_postulaciones`).
+Esa puerta, y la que olvida a la persona, abren mientras corren «la puerta»
+firmada (`nucleo.abrir_puerta`, que vale solo en su transacción, como el
+contexto del portero), y la política es `cuenta_id = nucleo.cuenta_actual() or
+nucleo.puerta_abierta()`; la aplicación no la abre, y la puerta filtra por su
+negocio o su cuenta en cada consulta. El verificador revisa esa política
+exacta. No es un libro, porque se vacía al olvidar a la persona. Entra con R3
+de Talento (`20261209090000_clase_persona.sql`, 7-dic-2026), que cambia el
+check de `nucleo.tabla_registrada` y `nucleo.preparar_tabla` con
+`-- reemplaza:`, con su prueba (`clase-persona.test.ts`). (Cambio del
+6-dic-2026, plan de Talento: `../modulos/empleo.md`. Antes: siete clases, y lo
+de una persona fuera de los negocios era de clase `control`, que la aplicación
+no lee, o `comun`, que lee todo el mundo.)
 
 Nadie borra. Toda fila, de toda clase, dice su `estado` (BD-18):
 
@@ -1070,6 +1079,17 @@ de control `control.segundo_paso`, `control.segundo_paso_dado` y
 el equipo leyó de cada negocio) y `control.aviso_publicado_de`, que dice de qué
 negocio es cada aviso público sin ponerlo en su fila. Su porqué está en
 `../modulos/empleo.md`. Pendiente de la aprobación de un administrador.
+
+Con R3 de Talento (7-dic-2026) entran a la lista de control
+`control.postulacion_vista` (cada lectura de una postulación por un negocio,
+que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen
+de cada cuenta olvidada, para volver a olvidarla al restaurar una copia) y
+`control.membresia_de_cuenta` (la copia de en qué negocios tiene membresía cada
+cuenta, que escribe un disparador de `identidad.membresia`: la seguridad por
+fila esconde las de otros negocios, y postular y olvidar necesitan saber si la
+cuenta es integrante sin abrir cada negocio). En el monorepo nuevo la lista es
+`TABLAS_DE_CONTROL`, en `paquetes/base/verificador.ts`, junto con el registro
+de tablas del núcleo. Pendiente de la aprobación de un administrador.
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

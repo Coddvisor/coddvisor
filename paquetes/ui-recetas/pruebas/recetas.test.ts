@@ -5,12 +5,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { assert, describe, it } from "vitest";
 import {
+  areaDeTexto,
   avisoDeError,
   boton,
   campo,
+  confirmacion,
+  grupo,
+  lineaDeTiempo,
   listaDeDatos,
   marco,
   parrafo,
+  pastilla,
   pila,
   tarjeta,
   titulo,
@@ -58,6 +63,11 @@ describe("ui-recetas: solo clases de token", () => {
       listaDeDatos().valor(),
       pila(),
       tarjeta(),
+      areaDeTexto(),
+      grupo().fila(),
+      pastilla({ tono: "correcto" }),
+      lineaDeTiempo().paso(),
+      confirmacion().raiz(),
     ])
       assert.isNotEmpty(r);
   });

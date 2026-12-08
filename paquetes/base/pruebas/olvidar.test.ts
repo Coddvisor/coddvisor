@@ -1,0 +1,272 @@
+// Olvidarme (RF-TAL-16): vacía lo de la persona en cada tabla del banco de
+// postulantes, también sus operaciones guardadas y las vistas del negocio, y
+// su nombre, su correo y su identificador de Google si no es integrante de
+// ningún negocio. No toca los libros, se puede repetir y deja su
+// identificador resumido en control.olvido.
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import {
+  avisoVisible,
+  type Equipo,
+  enNegocio,
+  enPersona,
+  equipo,
+  guardarPerfil,
+  leer,
+  negocioNuevo,
+  personaConPerfil,
+  postularComo,
+  resumen,
+  sembrarTalento,
+} from "./talento.ts";
+
+let db: PGlite;
+let t: Equipo;
+beforeAll(async () => {
+  db = await baseMigrada();
+  await sembrarTalento(db);
+  t = await equipo(db);
+});
+afterAll(async () => {
+  await db.close();
+});
+
+/** Una persona con su proveedor, su sesión, dos postulaciones leídas y respondidas. */
+async function personaConTodo() {
+  const cuenta = await personaConPerfil(db);
+  await db.query(
+    "insert into control.proveedor_cuenta (id, cuenta_id, proveedor, id_en_proveedor) values (gen_random_uuid(), $1, 'google', $2)",
+    [cuenta, `sub-${cuenta}`],
+  );
+  await db.query(
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+    [cuenta, resumen(cuenta)],
+  );
+  const negocios = [];
+  const ids: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    const id = await postularComo(db, cuenta, aviso);
+    await enNegocio(db, g, async () => {
+      const v = (await leer(db, [id]))[0]?.version;
+      await db.query("select empleo.responder($1, $2, 'me_interesa', null, $3)", [
+        crypto.randomUUID(),
+        id,
+        v,
+      ]);
+    });
+    negocios.push(g);
+    ids.push(id);
+  }
+  return { cuenta, negocios, ids };
+}
+
+const olvidar = (cuenta: string) =>
+  enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
+
+/** Lo que queda de la persona en cada tabla de la clase persona, por su cuenta. */
+async function restosPorCuenta(cuenta: string): Promise<Record<string, number>> {
+  const tablas = (
+    await db.query<{ t: string }>(
+      "select format('%I.%I', esquema, tabla) as t from nucleo.tabla_registrada where clase = 'persona' order by 1",
+    )
+  ).rows.map((f) => f.t);
+  assert.isNotEmpty(tablas);
+  const restos: Record<string, number> = {};
+  for (const tabla of tablas) {
+    const r = await db.query<{ n: number }>(
+      `select count(*)::int as n from ${tabla} where cuenta_id = $1`,
+      [cuenta],
+    );
+    restos[tabla] = r.rows[0]?.n ?? -1;
+  }
+  return restos;
+}
+
+const fotoDeLaPersona = async (cuenta: string, ids: string[]) =>
+  (
+    await db.query(
+      `select (select json_agg(json_build_object('copia', copia, 'celular', celular_enviado, 'cuenta', cuenta_id,
+                'situacion', situacion) order by id) from empleo.postulacion where id = any($2::uuid[])) as postulaciones,
+              (select json_agg(json_build_object('nombre', nombre, 'correo', correo, 'imagen', imagen, 'estado', estado))
+                 from control.cuenta where id = $1) as cuenta,
+              (select count(*) from control.olvido where resumen = $3) as olvidos,
+              (select count(*) from control.postulacion_vista where postulacion_id = any($2::uuid[])) as vistas`,
+      [cuenta, ids, resumen(cuenta)],
+    )
+  ).rows[0];
+
+describe("RF-TAL-16: olvidarme", () => {
+  it("RF-TAL-16: cada tabla del banco de postulantes queda sin un dato suyo, también las operaciones guardadas y las vistas", async () => {
+    const { cuenta, negocios, ids } = await personaConTodo();
+    await olvidar(cuenta);
+    const restos = await restosPorCuenta(cuenta);
+    for (const [tabla, n] of Object.entries(restos)) assert.strictEqual(n, 0, tabla);
+    const p = await db.query<{
+      copia: unknown;
+      celular_enviado: string | null;
+      situacion: string;
+      olvidado: boolean;
+    }>(
+      "select copia, celular_enviado, situacion, olvidado_en is not null as olvidado from empleo.postulacion where id = any($1::uuid[])",
+      [ids],
+    );
+    for (const f of p.rows)
+      assert.deepStrictEqual(f, {
+        copia: null,
+        celular_enviado: null,
+        situacion: "olvidada",
+        olvidado: true,
+      });
+    const perfil = await db.query<Record<string, unknown>>(
+      "select nombre, fecha_nacimiento, distrito, celular, presentacion, experiencia, oficios from empleo.perfil_postulante where olvidado_en is not null and cuenta_id is null order by olvidado_en desc limit 1",
+    );
+    for (const [columna, valor] of Object.entries(perfil.rows[0] ?? { falta: "el perfil" }))
+      assert.isNull(valor, columna);
+    const vistas = await db.query<{ n: number }>(
+      "select count(*)::int as n from control.postulacion_vista where postulacion_id = any($1::uuid[])",
+      [ids],
+    );
+    assert.strictEqual(vistas.rows[0]?.n, 0);
+    // El negocio ya no la ve.
+    const g = negocios[0];
+    if (!g) throw new Error("falta el negocio");
+    const r = await enNegocio(db, g, () =>
+      codigoDeError(db, "select * from empleo.leer_postulaciones(gen_random_uuid(), $1::uuid[])", [
+        [ids[0]],
+      ]),
+    );
+    assert.strictEqual(r, "CV064");
+  });
+
+  it("RF-TAL-16: sin membresías, se vacían su nombre, su correo y su identificador de Google, y se cierran sus sesiones", async () => {
+    const { cuenta } = await personaConTodo();
+    await olvidar(cuenta);
+    const c = (
+      await db.query<{ nombre: string; correo: string; imagen: string | null; estado: string }>(
+        "select nombre, correo, imagen, estado from control.cuenta where id = $1",
+        [cuenta],
+      )
+    ).rows[0];
+    assert.strictEqual(c?.nombre, "");
+    assert.notInclude(c?.correo ?? "", "@example.com");
+    assert.isNull(c?.imagen);
+    assert.strictEqual(c?.estado, "eliminado");
+    const proveedor = await db.query<{ id: string }>(
+      "select id_en_proveedor as id from control.proveedor_cuenta where cuenta_id = $1",
+      [cuenta],
+    );
+    assert.match(proveedor.rows[0]?.id ?? "", /^olvidado:/);
+    const sesiones = await db.query<{ n: number }>(
+      "select count(*)::int as n from control.sesion where cuenta_id = $1 and estado = 'activo'",
+      [cuenta],
+    );
+    assert.strictEqual(sesiones.rows[0]?.n, 0);
+    assert.strictEqual(
+      await enPersona(db, cuenta, async () => null).catch(() => "no abre"),
+      "no abre",
+      "el portero abre una cuenta olvidada",
+    );
+  });
+
+  it("RF-TAL-16: los libros siguen iguales", async () => {
+    const { cuenta } = await personaConTodo();
+    const libros = async () =>
+      (
+        await db.query<{ versiones: number; usadas: number; registro: number }>(
+          `select (select count(*)::int from empleo.aviso_version) as versiones,
+                  (select count(*)::int from empleo.publicacion_usada) as usadas,
+                  (select count(*)::int from nucleo.tabla_registrada) as registro`,
+        )
+      ).rows[0];
+    const antes = await libros();
+    await olvidar(cuenta);
+    assert.deepStrictEqual(await libros(), antes);
+  });
+
+  it("RF-TAL-16: las lecturas que el negocio gastó siguen contadas", async () => {
+    const { cuenta, negocios } = await personaConTodo();
+    const g = negocios[0];
+    if (!g) throw new Error("falta el negocio");
+    const gastadas = async () =>
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int as n from control.postulacion_vista where negocio_id = $1 and gasta_cupo",
+          [g.negocio],
+        )
+      ).rows[0]?.n;
+    const antes = await gastadas();
+    await olvidar(cuenta);
+    assert.strictEqual(await gastadas(), antes);
+  });
+
+  it("RF-TAL-16: una cuenta integrante de un negocio olvida lo de Talento, y su cuenta y su membresía siguen", async () => {
+    const g = await negocioNuevo(db);
+    const otro = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, otro, t);
+    await enPersona(db, g.cuenta, () => guardarPerfil(db));
+    const id = await postularComo(db, g.cuenta, aviso);
+    await olvidar(g.cuenta);
+    for (const [tabla, n] of Object.entries(await restosPorCuenta(g.cuenta)))
+      assert.strictEqual(n, 0, tabla);
+    const c = await db.query<{ nombre: string; estado: string }>(
+      "select nombre, estado from control.cuenta where id = $1",
+      [g.cuenta],
+    );
+    assert.deepStrictEqual(c.rows[0], { nombre: "Persona de Prueba", estado: "activo" });
+    const m = await db.query<{ situacion: string; estado: string }>(
+      "select situacion, estado from identidad.membresia where cuenta_id = $1",
+      [g.cuenta],
+    );
+    assert.deepStrictEqual(m.rows, [{ situacion: "activa", estado: "activo" }]);
+    // Y sigue entrando a su negocio.
+    await enNegocio(db, g, async () => null);
+    assert.strictEqual(
+      (
+        await db.query<{ s: string }>(
+          "select situacion as s from empleo.postulacion where id = $1",
+          [id],
+        )
+      ).rows[0]?.s,
+      "olvidada",
+    );
+  });
+
+  it("RF-TAL-16: olvidar dos veces da lo mismo que una, y su identificador resumido queda una vez en la lista", async () => {
+    const { cuenta, ids } = await personaConTodo();
+    await enPersona(db, cuenta, async () => {
+      await db.query("select empleo.olvidar_persona(gen_random_uuid())");
+      await db.query("select empleo.olvidar_persona(gen_random_uuid())");
+    });
+    const una = await fotoDeLaPersona(cuenta, ids);
+    assert.strictEqual(Number((una as { olvidos: number }).olvidos), 1);
+
+    // Una integrante puede volver a pedirlo en otra transacción.
+    const g = await negocioNuevo(db);
+    await enPersona(db, g.cuenta, () => guardarPerfil(db));
+    await olvidar(g.cuenta);
+    const primera = await fotoDeLaPersona(g.cuenta, []);
+    await olvidar(g.cuenta);
+    assert.deepStrictEqual(await fotoDeLaPersona(g.cuenta, []), primera);
+    assert.strictEqual(Number((primera as { olvidos: number }).olvidos), 1);
+  });
+
+  it("RF-TAL-16: sin una cuenta abierta por el portero no se olvida a nadie (CV058)", async () => {
+    await db.exec("begin");
+    try {
+      await db.exec("set local role coddvisor_app");
+      assert.strictEqual(
+        await codigoDeError(db, "select empleo.olvidar_persona(gen_random_uuid())"),
+        "CV058",
+      );
+      assert.strictEqual(
+        await codigoDeError(db, "select identidad.olvidar_cuenta(gen_random_uuid())"),
+        "42501",
+      );
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+});

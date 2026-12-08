@@ -14,7 +14,9 @@ describe("el catálogo de textos", () => {
 
   it("cada clave empieza por el espacio de nombres de su archivo", () => {
     for (const clave of Object.keys(todas())) {
-      assert.match(clave, /^(identidad|talento)\.[a-z_]+(\.[a-z_]+)*$/, clave);
+      // Una parte puede llevar números después de la primera letra («v1»): la versión
+      // del consentimiento que siembra la base (20261209100000_empleo_postulaciones.sql).
+      assert.match(clave, /^(identidad|talento)\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/, clave);
     }
   });
 });

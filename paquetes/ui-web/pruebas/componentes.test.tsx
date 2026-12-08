@@ -2,16 +2,26 @@
 // quien usa un lector de pantalla y lleva lo que pide RF-TAL-19. La revisión de
 // axe en un navegador de verdad la hace la prueba de punta a punta de
 // aplicaciones/talento.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { confirmacion, marco } from "@coddvisor/ui-recetas";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
 import {
+  AreaDeTexto,
   AvisoDeError,
   Boton,
   CampoDeTexto,
+  Casilla,
+  Confirmacion,
+  Eleccion,
+  GrupoDeCasillas,
   IconoEntrar,
+  LineaDeTiempo,
   ListaDeDatos,
   Marco,
+  Pastilla,
   Selector,
   Tarjeta,
   Titulo,
@@ -150,5 +160,151 @@ describe("ui-web: los componentes del catálogo", () => {
     const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Su negocio<\/h2>/.exec(h)?.[1];
     assert.isString(id);
     assert.match(h, new RegExp(`<section[^>]*aria-labelledby="${id}"`));
+  });
+
+  it("RF-TAL-08: el área de texto asocia su etiqueta y su error, y marca lo inválido", () => {
+    const h = html(<AreaDeTexto etiqueta="Su experiencia" error="Es muy largo" />);
+    const id = /<textarea[^>]*\sid="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.include(h, `for="${id}"`);
+    assert.match(h, /<textarea[^>]*aria-invalid="true"/);
+  });
+
+  it("RF-TAL-08: la casilla lleva su texto como etiqueta y su error leído con ella", () => {
+    const h = html(<Casilla etiqueta="Acepto" error="Marque la casilla" name="acepto" />);
+    const id = /<input[^>]*\sid="([^"]+)"/.exec(h)?.[1];
+    assert.match(h, /<input[^>]*type="checkbox"/);
+    assert.match(h, new RegExp(`<label[^>]*for="${id}"[^>]*>.*Acepto`, "s"));
+    const describe = /aria-describedby="([^"]+)"/.exec(h)?.[1] ?? "";
+    assert.include(h, `id="${describe}"`);
+  });
+
+  it("RF-TAL-08: un grupo de casillas o de opciones va en un fieldset con su leyenda", () => {
+    const opciones = [
+      { valor: "a", texto: "Cocina" },
+      { valor: "b", texto: "Caja" },
+    ];
+    const casillas = html(
+      <GrupoDeCasillas leyenda="Sus oficios" name="oficios" opciones={opciones} elegidas={["b"]} />,
+    );
+    assert.match(casillas, /<fieldset[^>]*><legend[^>]*>Sus oficios<\/legend>/);
+    assert.lengthOf([...casillas.matchAll(/type="checkbox"/g)], 2);
+    assert.match(
+      casillas,
+      /<input[^>]*value="b"[^>]*checked=""|<input[^>]*checked=""[^>]*value="b"/,
+    );
+    const radios = html(
+      <Eleccion leyenda="Opción" name="opcion" opciones={opciones} error="Elija una" />,
+    );
+    assert.lengthOf([...radios.matchAll(/type="radio"/g)], 2);
+    assert.lengthOf([...radios.matchAll(/aria-invalid="true"/g)], 2);
+    for (const m of radios.matchAll(/<input[^>]*\sid="([^"]+)"/g))
+      assert.include(radios, `for="${m[1]}"`);
+  });
+
+  it("RF-TAL-09: la pastilla dice la situación con ícono y texto, y la línea de tiempo es una lista ordenada", () => {
+    const p = html(<Pastilla tono="correcto">Le interesa</Pastilla>);
+    assert.match(p, /<svg[^>]*aria-hidden="true"/);
+    assert.include(p, 'data-icono="correcto"');
+    assert.include(p, "Le interesa");
+    const t = html(
+      <LineaDeTiempo
+        nombre="Lo que pasó"
+        pasos={[{ titulo: "Postuló", detalle: "7 de diciembre" }, { titulo: "Le interesa" }]}
+      />,
+    );
+    assert.match(t, /<ol[^>]*aria-label="Lo que pasó"/);
+    assert.lengthOf([...t.matchAll(/<li/g)], 2);
+  });
+
+  it("RF-TAL-09: la confirmación solo existe abierta, nombrada por su título y sin botón ámbar", () => {
+    const props = {
+      titulo: "¿Retirar su postulación?",
+      confirmar: "Retirar",
+      volver: "Volver",
+      alConfirmar: () => {},
+      alVolver: () => {},
+    };
+    assert.strictEqual(
+      html(
+        <Confirmacion abierta={false} {...props}>
+          <p>Texto</p>
+        </Confirmacion>,
+      ),
+      "",
+    );
+    const h = html(
+      <Confirmacion abierta {...props} error="No se pudo">
+        <p>Texto</p>
+      </Confirmacion>,
+    );
+    const id = /<dialog[^>]*aria-labelledby="([^"]+)"/.exec(h)?.[1];
+    assert.isString(id);
+    assert.match(h, new RegExp(`id="${id}"[^>]*><h2[^>]*>¿Retirar su postulación\\?`));
+    assert.match(h, /role="alert"/);
+    assert.notInclude(h, "bg-primary");
+  });
+
+  it("RF-TAL-09: al abrir, la confirmación pone el foco en «Volver», que no hace nada irreversible", () => {
+    const h = html(
+      <Confirmacion
+        abierta
+        titulo="¿Retirar su postulación?"
+        confirmar="Retirar"
+        volver="Volver"
+        alConfirmar={() => {}}
+        alVolver={() => {}}
+      >
+        <p>Texto</p>
+      </Confirmacion>,
+    );
+    const conFoco = [...h.matchAll(/<button[^>]*autofocus=""[^>]*>(.*?)<\/button>/g)];
+    assert.lengthOf(conFoco, 1);
+    assert.include(conFoco[0]?.[1], "Volver");
+    assert.notInclude(conFoco[0]?.[1], "Retirar");
+  });
+
+  it("RF-TAL-09: la confirmación y el marco solo leen variables que existen en la página", () => {
+    // Las variables que van a la hoja: las de los tokens. Las --spacing-* del
+    // tema de Tailwind son solo referencias y no existen en la página.
+    const variables = new Set(
+      [
+        ...readFileSync(
+          join(import.meta.dirname, "..", "..", "tokens", "generado", "variables.css"),
+          "utf8",
+        ).matchAll(/^\s*(--[a-z0-9-]+):/gm),
+      ].map((m) => m[1]),
+    );
+    const s = marco();
+    const clases = [confirmacion().raiz(), s.cabeceraDentro(), s.contenido(), s.pieDentro()].join(
+      " ",
+    );
+    const leidas = [...clases.matchAll(/(?:\(|var\()(--[a-z0-9-]+)/g)].map((m) => m[1]);
+    assert.deepStrictEqual(
+      leidas.filter((v) => !variables.has(v)),
+      [],
+    );
+    // Un ancho tope y el velo de atrás, sin color-mix con un número como porcentaje.
+    assert.include(confirmacion().raiz(), "max-w-column");
+    assert.include(s.contenido(), "max-w-column");
+    assert.match(confirmacion().raiz(), /backdrop:bg-\S+/);
+    assert.notMatch(clases, /\/\(--opacity/);
+  });
+
+  it("RF-TAL-09: en la lista de datos, un dato que falta se dice con la raya, apagada", () => {
+    const h = html(
+      <ListaDeDatos
+        datos={[
+          { etiqueta: "Nombre", valor: "Lucía" },
+          { etiqueta: "Experiencia", valor: null },
+          { etiqueta: "Presentación", valor: "" },
+        ]}
+      />,
+    );
+    assert.lengthOf([...h.matchAll(/<dt/g)], 3);
+    const rayas = [...h.matchAll(/<dd class="([^"]*)">\u2014<\/dd>/g)];
+    assert.lengthOf(rayas, 2);
+    for (const r of rayas) assert.include(r[1], "text-muted-foreground");
+    assert.match(h, /<dd[^>]*>Lucía<\/dd>/);
   });
 });

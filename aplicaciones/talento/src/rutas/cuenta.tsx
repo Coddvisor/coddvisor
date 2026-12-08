@@ -1,12 +1,17 @@
 // Su cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
-// Una tarjeta, un tema (EX-21): la cuenta en una, el negocio en otra.
+// Una tarjeta, un tema (EX-21): la cuenta en una, el negocio en otra, buscar
+// trabajo en otra y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
+// antes y dice qué se borra y qué no.
+import type { Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
-import { Boton, ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
+import { Boton, Confirmacion, ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { pedir } from "../api.ts";
-import { BotonALaPagina } from "../enlaces.ts";
+import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
+import { olvidarOperaciones, operar } from "../operacion.ts";
+import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 
 /** La cuenta que entró, o a entrar si no hay sesión. */
@@ -35,10 +40,33 @@ function Cuenta() {
   const { cuenta, negocio } = cuenta_.useLoaderData();
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
+  const [preguntando, setPreguntando] = useState(false);
+  const [olvidando, setOlvidando] = useState(false);
+  const [errorAlOlvidar, setErrorAlOlvidar] = useState<string | null>(null);
+  const [olvidada, setOlvidada] = useState(false);
+
+  async function olvidarme() {
+    setOlvidando(true);
+    setErrorAlOlvidar(null);
+    const r = await operar<Olvidada>("olvidarme", "/api/talento/olvidarme", {});
+    setOlvidando(false);
+    // CV072: es del equipo de Coddvisor; se dice dentro de la pregunta, que sigue abierta.
+    if (!r.ok) return setErrorAlOlvidar(texto(r.clave));
+    setPreguntando(false);
+    // Nada de lo olvidado queda en la memoria de la página: ni el borrador del
+    // perfil ni lo que el enrutador guardó (el perfil, las postulaciones).
+    olvidarBorrador();
+    olvidarOperaciones();
+    await router.invalidate();
+    if (r.datos.sesionCerrada) return void (await router.navigate({ to: "/" }));
+    setOlvidada(true);
+  }
 
   async function salir() {
     setSaliendo(true);
     await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
+    olvidarBorrador();
+    olvidarOperaciones();
     await router.invalidate();
     await router.navigate({ to: "/" });
   }
@@ -91,6 +119,40 @@ function Cuenta() {
           </BotonALaPagina>
         </Tarjeta>
       )}
+      <Tarjeta titulo={texto("talento.cuenta.busca_trabajo")}>
+        <Parrafo>{texto("talento.cuenta.busca_trabajo_texto")}</Parrafo>
+        <EnlaceALaPagina to="/perfil">{texto("talento.cuenta.mi_perfil")}</EnlaceALaPagina>
+        <EnlaceALaPagina to="/mis-postulaciones">
+          {texto("talento.cuenta.mis_postulaciones")}
+        </EnlaceALaPagina>
+      </Tarjeta>
+      <Tarjeta titulo={texto("talento.olvidarme.titulo")}>
+        <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
+        {olvidada ? (
+          <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo>
+        ) : (
+          <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando(true)}>
+            {texto("talento.olvidarme.boton")}
+          </Boton>
+        )}
+      </Tarjeta>
+      <Confirmacion
+        abierta={preguntando}
+        titulo={texto("talento.olvidarme.confirmar_titulo")}
+        confirmar={texto("talento.olvidarme.si")}
+        volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
+        alConfirmar={olvidarme}
+        alVolver={() => {
+          setPreguntando(false);
+          setErrorAlOlvidar(null);
+        }}
+        cargando={olvidando}
+        error={errorAlOlvidar ?? undefined}
+      >
+        <Parrafo>{texto("talento.olvidarme.se_borra")}</Parrafo>
+        <Parrafo>{texto("talento.olvidarme.no_se_borra")}</Parrafo>
+        <Parrafo>{texto("talento.olvidarme.no_se_deshace")}</Parrafo>
+      </Confirmacion>
       <Boton intent="enlace" cargando={saliendo} onClick={salir}>
         {texto("talento.cuenta.salir")}
       </Boton>
