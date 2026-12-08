@@ -8,6 +8,16 @@ Desde la terminal, `gh pr create --body` no usa esta plantilla: copie este archi
 llénelo y páselo con `gh pr create --body-file`.
 -->
 
+## Plan
+
+<!-- Si esta solicitud cambia código de aplicaciones/, paquetes/ o modulos/, escriba
+aquí, en una línea propia, su plan ya unido a main, así: «Plan: arquitectura/funciones/<carpeta>»
+(una línea por plan). O una salida: «Sin plan: arreglo. <motivo>» (con la prueba
+que reproduce el error), «Sin plan: dependencias. <motivo>», «Sin plan: ordenar.
+<motivo>» o, durante la transición, «Sin plan: empezado antes del candado». La
+revisión «Plan antes del código» lo comprueba. Si no cambia código, escriba «No
+cambia código». Las reglas: arquitectura/funciones/LEEME.md. -->
+
 ## Qué cambia
 
 <!-- En palabras de dueño de negocio: qué cambia para quien usa el sistema o el sitio, y por qué. -->
@@ -45,6 +55,9 @@ cuántos se corrigieron y cuáles se descartaron, con su motivo. Si no hubo, esc
       fecha va después de la última migración de `main` (CT-01).
 - [ ] Si cambió un vector de un contrato en borrador, está sellado con
       `npm run contratos:sellar`. Publicar uno es un cambio aparte.
+- [ ] La revisión «Plan antes del código» pasa: si la solicitud cambia código
+      de `aplicaciones/`, `paquetes/` o `modulos/`, nombra su plan (`Plan: …`)
+      o su salida (`Sin plan: …`).
 
 ## Lo que responde una persona
 

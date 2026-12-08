@@ -119,6 +119,48 @@ iniciales nuevas se agregan en la misma solicitud que las usa por primera vez.
 
 Una carpeta solo con su especificación es válida: es una función en camino.
 
+## El candado
+
+Desde el 8-dic-2026, el código del monorepo nuevo espera a su plan, con dos
+capas. Cada una cubre lo que la otra no ve.
+
+- **En la sesión, el gancho «plan antes del código»**
+  (`../../.claude/hooks/plan-reglas.ts`). Antes de que Claude escriba en
+  `aplicaciones/`, `paquetes/` o `modulos/`, pide que la copia tenga una
+  función en curso con su plan completo en `origin/main`, o una salida
+  declarada. Las deja `/implementar` en `.funcion-en-curso.json`, en la raíz
+  de la copia (git lo ignora). Lo que se escribe con la terminal no lo ve: es
+  una red, no el muro.
+- **En GitHub, la revisión «Plan antes del código»**
+  (`../../herramientas/plan-en-la-solicitud.ts`), obligatoria para unir a
+  `main`. Una solicitud que cambia código de esas carpetas dice en su
+  descripción, en una línea propia, `Plan: arquitectura/funciones/<carpeta>`
+  (el plan completo ya en `main`; una línea por plan). Esa solicitud no cambia
+  la especificación ni el plan, y en `tareas.md` solo marca tareas como
+  hechas.
+
+### Las salidas
+
+Lo que no necesita las siete fases se dice a la vista, con su motivo:
+
+| Línea en la descripción | Cuándo | Lo que comprueba la revisión |
+|---|---|---|
+| `Sin plan: arreglo. <motivo>` | Arreglar un error | Que cambie o agregue una prueba (`.test` o `.spec`) en el código |
+| `Sin plan: dependencias. <motivo>` | Actualizar dependencias | Que solo cambien `package.json` y `pnpm-lock.yaml` |
+| `Sin plan: ordenar. <motivo>` | Ordenar código sin cambiar lo que hace | Nada: lo comprueba quien aprueba |
+| `Sin plan: empezado antes del candado` | Una rama que ya existía | Que su commit más antiguo sea del día del encendido o de antes, y que la transición siga |
+
+Las solicitudes de Dependabot pasan solas. Las salidas se cuentan con la
+búsqueda de GitHub `is:pr is:merged "Sin plan:"`: si dejan de ser la
+excepción, se revisa esta regla.
+
+### La transición
+
+`candado.json` dice el día del encendido y el último día de la transición (14
+días después). La revisión lo lee de `main`, así una solicitud no se alarga la
+transición sola. La transición es por rama: lo que se empiece después del
+encendido, aunque sea de un proyecto en curso, pasa por las siete fases.
+
 ## Cómo pregunta cada skill
 
 - La primera pregunta de cada fase que escribe es **«¿Quién hace esta

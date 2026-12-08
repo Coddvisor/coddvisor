@@ -8,12 +8,13 @@ aprueba»).
 
 | Archivo | Qué hace |
 |---|---|
-| `settings.json` | Las reglas de permiso: las que niegan, las dos que piden confirmar, el gancho que las respalda y los dos ganchos del monorepo nuevo. |
+| `settings.json` | Las reglas de permiso: las que niegan, las dos que piden confirmar, el gancho que las respalda y los tres ganchos del monorepo nuevo. |
 | `hooks/pared.mjs` | La primera pared. Claude Code la corre antes de cada orden de la terminal, del monitor, de cada herramienta que escribe un archivo y de cada herramienta de un conector. |
 | `hooks/pared-reglas.mjs` | Lo que la pared niega, pregunta o deja pasar, y el camino correcto que le dice a la sesión. |
 | `hooks/leer-orden.mjs` | Cómo lee la pared una orden de la terminal, sin ejecutarla. |
 | `hooks/rea.json` | Las herramientas de REA que la pared pregunta, copiadas de la versión que arranca `../.mcp.json`. |
 | `hooks/formato.mjs` y `formato-reglas.ts` | Ordena con Biome cada archivo que Claude edita (abajo, «Los ganchos del monorepo nuevo»). |
+| `hooks/plan.mjs` y `plan-reglas.ts` | No deja escribir código del monorepo nuevo sin un plan unido a `main` (abajo, «Los ganchos del monorepo nuevo»). |
 | `hooks/verificar-al-terminar.mjs` y `verificar-reglas.ts` | Corre `pnpm verificar` antes de que termine un turno con cambios en el monorepo nuevo (abajo). |
 | `skills/` | Las habilidades del proyecto: las del set de desarrollo (abajo), `estudiar-funcion` (cómo resuelve otro sistema una función), `estudiar-estetica` (cómo logra una página su estética y sus animaciones), y `consultar-skills` y `consultar-stack`, que arman las dos páginas de consulta. |
 | `agents/` | Los ocho subagentes del set de desarrollo (abajo). |
@@ -108,6 +109,7 @@ corren con `pnpm verificar`.
 |---|---|---|
 | Formato al editar (`hooks/formato.mjs`) | Después de cada Edit, Write o MultiEdit de Claude | Corre el Biome de esa copia sobre el archivo, con `biome.json`. Biome deja como están los archivos que no son suyos, como los de `sistema/`. Si quedan avisos que no arregla solo, se los muestra a Claude, que sigue trabajando. Tarda unos 0.03 s (medido). Si Biome cambió el archivo, Claude lo vuelve a leer antes de editarlo otra vez. Si Biome no está instalado, no hace nada |
 | Verificar al terminar (`hooks/verificar-al-terminar.mjs`) | Al final de cada turno | Si la copia tiene cambios en el monorepo nuevo (sin guardar, o en la rama y todavía no en `main`), corre `pnpm verificar`. Si falla, Claude sigue trabajando con el error a la vista. El tope es una vuelta: si vuelve a fallar, el turno termina y la persona ve el aviso de que el cambio no está terminado. Hoy tarda 1.1 s (medido); crece con cada paquete. Espera hasta 280 s |
+| Plan antes del código (`hooks/plan.mjs` y `plan-reglas.ts`, desde el 8-dic-2026) | Antes de cada Edit, Write, MultiEdit o NotebookEdit de Claude | Niega escribir en `aplicaciones/`, `paquetes/` o `modulos/` si la copia no tiene una función en curso con su plan completo en `origin/main`, o una salida declarada (las deja `/implementar` en `.funcion-en-curso.json`). Dice el camino: `/especificar` o `/implementar`. Deja escribir a los revisores de la revisión adversaria. Si falla adentro, niega. Sus pruebas están en `../herramientas/plan-gancho.test.ts`. Lo que se escribe con la terminal lo frena GitHub, con la revisión del mismo nombre (`../arquitectura/funciones/LEEME.md`) |
 
 **Lo que se dejó fuera:** negar los cambios a una migración ya sellada. Lo sigue
 cuidando el candado de `sistema/` (`npm run candado`, dentro de
