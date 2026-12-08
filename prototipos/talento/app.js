@@ -5630,14 +5630,16 @@
   }
 
   // ---------- Arranque ----------
-  // El menú de la cuenta se abre bajo su botón. Se ubica al abrirse, porque la cabecera baja junto con
-  // la barra de prueba hasta quedar fija arriba; se cierra si la página se mueve o si se toca uno de sus
-  // enlaces (al tocar el de la pantalla en que ya está, la ruta no cambia y nada lo cerraría).
+  // Los menús que flotan, como el de la cuenta, son popovers del navegador con role="menu" que abre su
+  // botón (popovertarget). Cada uno se abre bajo su botón. Se ubica al abrirse, porque la cabecera baja
+  // junto con la barra de prueba hasta quedar fija arriba; se cierra si la página se mueve o si se toca
+  // uno de sus enlaces (al tocar el de la pantalla en que ya está, la ruta no cambia y nada lo cerraría).
   // Un navegador anterior a 2023 no conoce el popover: no esconde el menú ni lo abre. Ahí lo esconde
   // la clase «sin-popover» (estilo.css) y lo abre y lo cierra este código, con la clase «abierto». Sin
   // esto, en ese teléfono el menú quedaría abierto encima de la página, sin forma de cerrarlo.
   var SIN_POPOVER = !Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
   if (SIN_POPOVER) document.documentElement.classList.add('sin-popover');
+  var MENU = '[popover][role="menu"]';
   function ubicarMenu(m) {
     var b = document.querySelector('[popovertarget="' + m.id + '"]');
     if (!b) return;
@@ -5647,16 +5649,16 @@
   }
   document.addEventListener('beforetoggle', function (ev) {
     var m = ev.target;
-    if (ev.newState !== 'open' || !m.classList || !m.classList.contains('menu-cuenta')) return;
+    if (ev.newState !== 'open' || !m.matches || !m.matches(MENU)) return;
     ubicarMenu(m);
   }, true);
-  function cerrarMenuDeLaCuenta() {
-    var m = document.getElementById('menu-cuenta');
-    if (!m) return;
-    if (SIN_POPOVER) { m.classList.remove('abierto'); return; }
-    if (m.matches(':popover-open')) m.hidePopover();
+  function cerrarMenus() {
+    Array.prototype.forEach.call(document.querySelectorAll(MENU), function (m) {
+      if (SIN_POPOVER) m.classList.remove('abierto');
+      else if (m.matches(':popover-open')) m.hidePopover();
+    });
   }
-  window.addEventListener('scroll', cerrarMenuDeLaCuenta, { passive: true });
+  window.addEventListener('scroll', cerrarMenus, { passive: true });
   // En la computadora, tocar un aviso de la lista lo abre al lado, sin dejar la búsqueda. En el celular, o con
   // Ctrl o la rueda para abrirlo en otra pestaña, el enlace lleva al aviso como siempre.
   document.addEventListener('click', function (ev) {
@@ -5684,23 +5686,22 @@
     if (filtrosAbiertos && document.getElementById('panel-filtros')) { cerrarFiltros(); return; }
     var pp = document.getElementById('panel-postular');
     if (pp) { cerrarPostular(pp.getAttribute('data-aviso')); return; }
-    if (SIN_POPOVER) cerrarMenuDeLaCuenta();
+    if (SIN_POPOVER) cerrarMenus();
   });
   // Al cambiar el ancho, la marca de las píldoras vuelve bajo su opción.
   window.addEventListener('resize', function () { marcasDePildoras(document); });
   document.addEventListener('click', function (ev) {
     if (!ev.target.closest) return;
-    if (ev.target.closest('.menu-cuenta a')) { cerrarMenuDeLaCuenta(); return; }
+    if (ev.target.closest(MENU + ' a')) { cerrarMenus(); return; }
     if (!SIN_POPOVER) return;
-    var m = document.getElementById('menu-cuenta');
-    if (!m) return;
-    if (ev.target.closest('[popovertarget="menu-cuenta"]')) {
-      if (m.classList.contains('abierto')) { m.classList.remove('abierto'); return; }
-      ubicarMenu(m);
-      m.classList.add('abierto');
+    var b = ev.target.closest('[popovertarget]'), m = b && document.getElementById(b.getAttribute('popovertarget'));
+    if (m && m.matches(MENU)) {
+      var abierto = m.classList.contains('abierto');
+      cerrarMenus();
+      if (!abierto) { ubicarMenu(m); m.classList.add('abierto'); }
       return;
     }
-    if (!ev.target.closest('.menu-cuenta')) cerrarMenuDeLaCuenta();
+    if (!ev.target.closest(MENU)) cerrarMenus();
   });
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-accion]');
