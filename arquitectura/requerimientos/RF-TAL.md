@@ -120,7 +120,14 @@ públicos se pausan en la misma transacción que lo anota. El RUC que empieza
 con 10, el de una persona, nunca sale en lo público, y no se guarda su razón
 social.
 
-**De fábrica.** Nada: es igual en todo negocio.
+Un trabajo de fondo vuelve a consultar el RUC de cada negocio con avisos a
+la vista cuando su última consulta tiene más horas que las de la política. Si
+la consulta no responde, no anota ni pausa nada. Cuando el RUC vuelve a estar
+activo y habido, los avisos pausados no vuelven solos: el negocio los
+reanuda.
+
+**De fábrica.** Con fecha, en la política de empleo: las horas entre una
+consulta del RUC y la siguiente (24).
 
 **Casos que cubre su prueba:**
 
@@ -128,6 +135,11 @@ social.
   rechaza y se le dice qué hacer.
 - Dado un negocio con avisos publicados, cuando su RUC pasa a no habido,
   entonces sus avisos públicos se pausan en la misma transacción.
+- Dado un negocio con avisos a la vista y su última consulta más vieja que el
+  plazo, cuando corre el trabajo de fondo y el RUC ya no está activo y
+  habido, entonces la consulta se anota y sus avisos se pausan; el mismo
+  trabajo repetido anota una sola vez, y sin respuesta de la consulta no se
+  pausa nada.
 - Dado un negocio con RUC que empieza con 10, cuando publica, entonces lo
   público muestra la insignia «RUC activo y habido» sin el número ni el nombre
   de la persona.
@@ -503,3 +515,48 @@ salen del catálogo de textos. Ninguna página tiene faltas de accesibilidad.
 - Dado cada página de Talento, cuando se abre, entonces dice «Coddvisor
   Talento», la línea de servicio privado y el enlace al libro de
   reclamaciones, y la revisión de accesibilidad no encuentra faltas.
+
+## RF-TAL-20 Lo que vence se anonimiza
+
+Ola: 5
+
+**La regla.** Un trabajo de fondo vacía lo que ya no hace falta guardar de
+una persona, sin que nadie lo pida: la postulación a un aviso que terminó
+(venció, o se cerró antes) hace más días que los de la política, con sus
+mensajes, sus entrevistas y su historia; la postulación vista de hace más de
+su plazo, que deja de decir cuál era y sigue contando para el negocio; el
+perfil de la cuenta que no entra hace más de su plazo, que se olvida como en
+RF-TAL-16, salvo si es integrante de un negocio o del equipo de Coddvisor; y
+quién reportó, en los casos resueltos hace más de su plazo. Lo que se vacía
+queda vacío, como al olvidar, y los libros no cambian. Si la persona está
+haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
+siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
+
+**De fábrica.** Con fecha y por país, en la política de empleo, pendientes de
+confirmar con el abogado (decisiones D7 y D8): los días para vaciar una
+postulación desde que terminó su aviso (730), los días de una postulación
+vista (730), los días de un perfil sin uso (730) y los días de quién reportó
+en un caso resuelto (180).
+
+**Casos que cubre su prueba:**
+
+- Dada una postulación a un aviso que terminó hace más que el plazo, cuando
+  corre el trabajo, entonces queda vacía con sus mensajes, sus entrevistas y
+  su historia, y una postulación reciente no cambia.
+- Dado un aviso cerrado antes de vencer, entonces el plazo cuenta desde que
+  se cerró.
+- Dado un plazo distinto para un país desde una fecha, entonces vale para los
+  avisos de ese país desde esa fecha.
+- Dada una postulación vista hace más que el plazo, entonces la vista deja de
+  decir cuál era y el negocio la sigue contando.
+- Dado un perfil sin entrar hace más que el plazo, entonces se olvida; si la
+  cuenta es integrante de un negocio o del equipo, o entró hace poco, no.
+- Dado un caso de reportes resuelto hace más que el plazo, entonces ya no
+  dice quién reportó.
+- Dado el trabajo corrido dos veces, o dos a la vez, entonces cada fila se
+  vacía una sola vez.
+- Dada la persona postulando u olvidándose en ese momento, cuando corre el
+  trabajo, entonces la salta sin esperarla y la vacía en la vuelta siguiente,
+  sin tocar lo que acaba de escribir.
+- Dado otro rol que no es el de los trabajos, cuando llama al trabajo,
+  entonces se rechaza.

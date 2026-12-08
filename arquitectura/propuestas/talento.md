@@ -195,6 +195,12 @@ Lo legal:
 - Lo que R4 sembró y el abogado confirma: el aviso fijo de la conversación
   (no escribir datos de salud, el DNI ni la religión, y nunca pagar para
   postular ni para empezar).
+- Lo que R5 sembró y el abogado confirma (decisiones D7 y D8 del plan de R5):
+  los días para vaciar una postulación desde que terminó su aviso (730), los
+  días de una postulación vista (730), los días de un perfil sin uso (730),
+  los días de quién reportó en un caso resuelto (180) y las horas entre una
+  consulta del RUC y la siguiente (24), todos con fecha en la política de
+  empleo (RF-TAL-04 y RF-TAL-20).
 
 Lo técnico:
 
@@ -202,7 +208,9 @@ Lo técnico:
 - RNF-SEG-04: la restauración ensayada, y olvidar de nuevo después de
   restaurar.
 - RNF-SEG-01 en un proyecto real.
-- `anonimizar_vencidos` funcionando, con los plazos como dato con vigencia.
+- `anonimizar_vencidos` y `revisar_ruc` corriendo en el proyecto real, con
+  su proceso y su credencial (`BASE_DE_DATOS_URL_TRABAJOS`); los dos ya
+  están construidos (R5, RF-TAL-04 y RF-TAL-20).
 - La partición de `postulacion_vista`.
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.

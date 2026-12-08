@@ -10,3 +10,10 @@ export type {
 } from "./puertas.ts";
 export type { DependenciasDeEmpleo } from "./rutas.ts";
 export { REPORTES_POR_IP_POR_HORA, rutasDeEmpleo } from "./rutas.ts";
+export type {
+  DefinicionDeTrabajo,
+  DependenciasDeTrabajos,
+  LotesDeTrabajos,
+  VueltaDeAnonimizar,
+} from "./trabajos.ts";
+export { LOTES_POR_DEFECTO, trabajosDeEmpleo } from "./trabajos.ts";

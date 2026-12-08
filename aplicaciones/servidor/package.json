@@ -6,12 +6,14 @@
   "exports": {
     ".": "./src/app.ts",
     "./conexion": "./src/conexion.ts",
-    "./talento": "./src/talento.ts"
+    "./talento": "./src/talento.ts",
+    "./trabajos": "./src/trabajos.ts"
   },
   "scripts": {
     "tipos": "tsc",
     "pruebas": "vitest run",
-    "arrancar": "node src/arranque.ts"
+    "arrancar": "node src/arranque.ts",
+    "arrancar-trabajos": "node src/arranque-trabajos.ts"
   },
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",
