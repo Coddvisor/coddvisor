@@ -8,8 +8,8 @@
 -- pidiera. Ahora el pedido dice en qué situación vio el aviso la persona
 -- (p_desde): si ya cambió, no se hace nada y se responde cómo está. La ruta
 -- manda lo que vio la persona o, si no lo dice, lo que leyó al recibir el
--- pedido. Sin errores propios nuevos: una situación vacía es 22004, porque
--- nunca debe llegar.
+-- pedido. Sin errores propios nuevos: una situación nula o vacía es 22004,
+-- porque nunca debe llegar.
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -18,8 +18,10 @@ set local statement_timeout = '30s';
 -- contraer: empleo.publicar_aviso cambia de firma (lleva p_desde): una función
 -- tiene una sola firma (BD-14), así que se elimina la de dos entradas y se crea
 -- la de tres en la misma transacción. Nunca llegó a una base real: las
--- migraciones de paquetes/base todavía no corren en ninguna. Lo demás es igual
--- a la versión anterior.
+-- migraciones de paquetes/base todavía no corren en ninguna. Un cambio más: el
+-- permiso se revisa antes de responder un op_id ya hecho, como en
+-- guardar_aviso, para que repetirlo no le diga nada a quien ya no puede
+-- publicar. Lo demás es igual a la versión anterior.
 drop function empleo.publicar_aviso(uuid, uuid);
 create function empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, p_desde text) returns text
   language plpgsql volatile
@@ -51,18 +53,19 @@ begin
   perform empleo.revisar_contexto();
   -- Un candado por negocio ordena publicar, anotar el RUC y contar las del mes.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
-  if empleo.operacion_hecha(p_op_id, 'publicar_aviso', p_aviso_id) then
-    return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
-  end if;
   select * into v_aviso from empleo.aviso a
     where a.tenant_id = v_tenant and a.id = p_aviso_id and a.estado = 'activo' for update;
   if not found then
     raise exception 'El aviso no existe para esta cuenta' using errcode = 'CV043';
   end if;
+  -- El permiso, antes de responder un op_id ya hecho (como guardar_aviso).
   perform empleo.revisar_permiso('talento.publicar_avisos', v_aviso.establecimiento_id);
+  if empleo.operacion_hecha(p_op_id, 'publicar_aviso', p_aviso_id) then
+    return v_aviso.situacion;
+  end if;
   -- RF-TAL-04: se publica desde la situación en que la persona vio el aviso.
   -- Sin ella no hay con qué comparar: nunca se publica a ciegas.
-  if p_desde is null then
+  if nullif(p_desde, '') is null then
     raise exception 'Falta la situación en que se vio el aviso' using errcode = '22004';
   end if;
   -- Ya no está como lo vio (otro lo volvió a mostrar, lo publicó o lo cerró, o

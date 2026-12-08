@@ -365,8 +365,10 @@ servidor de Fly en São Paulo.
   `mensajes_del_negocio`, `seguimiento`, `postulaciones_del_aviso`,
   `publicar_aviso`, `cerrar_aviso`, `guardar_aviso`) ya revisaban después de
   su espera. Las prueban `pruebas/carreras/integrantes-a-la-vez.test.ts`.
-- **`guardar_aviso` revisa el permiso antes del `op_id`**: repetir una
-  operación ya no responde a quien perdió el permiso.
+- **`guardar_aviso` y `publicar_aviso` revisan el permiso antes del
+  `op_id`**: repetir una operación ya no responde a quien perdió el permiso.
+  `publicar_aviso` lo hace desde el 8-dic-2026
+  (`paquetes/base/pruebas/publicar-desde-lo-que-vio.test.ts`).
 - **La postulación propia.** Quien postuló y después se sumó al negocio no la
   lee ni la toca: `leer_postulaciones`, `responder`, `proponer_entrevista`,
   `cancelar_entrevista_del_negocio`, `contacto_de_postulacion`,
