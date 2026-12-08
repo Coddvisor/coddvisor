@@ -20,7 +20,10 @@ const FOCO =
 
 export const boton = tv({
   base: [
-    "inline-flex items-center justify-center gap-2 min-h-control px-6 rounded-control",
+    // El relleno de los lados va en cada variante: sin fusión de clases, uno en
+    // la base y otro en la variante quedarían los dos, y ganaría el que el CSS
+    // escriba después.
+    "inline-flex items-center justify-center gap-2 min-h-control rounded-control",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
@@ -33,14 +36,14 @@ export const boton = tv({
       // El único botón lleno de la vista (EX-10): ámbar, con su borde tostado
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
-        "bg-primary text-primary-foreground",
+        "px-6 bg-primary text-primary-foreground",
         "enabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
         "motion-safe:enabled:active:translate-y-(--line-primary-edge) enabled:active:shadow-none",
         "motion-reduce:enabled:active:bg-primary-pressed",
       ],
       secundario: [
-        "bg-secondary text-secondary-foreground",
+        "px-6 bg-secondary text-secondary-foreground",
         "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
@@ -353,5 +356,6 @@ export const copiarEnlace = tv({
       "rounded-control border border-border-control bg-muted px-3 py-3 font-mono text-small leading-small text-foreground wrap-anywhere select-all",
     acciones: "flex flex-col gap-2",
     hecho: "flex items-center gap-2 text-small text-success [&>svg]:size-icon-sm [&>svg]:shrink-0",
+    noSePudo: "text-small text-foreground",
   },
 });
