@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const { codigosDeLasBases, leerEquipo, revisarFunciones } = await import("./funciones.ts");
-const { leerRequerimientos } = await import("./requerimientos.ts");
+const { CARPETAS, esDeUnModulo, leerRequerimientos } = await import("./requerimientos.ts");
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const carpeta = join(raiz, "arquitectura", "funciones");
@@ -29,12 +29,17 @@ try {
   );
 }
 
-// Los códigos que existen: los requerimientos y las reglas de las bases.
-const dirRequerimientos = join(raiz, "arquitectura", "requerimientos");
-const NO_SON_DE_UN_MODULO = new Set(["LEEME.md", "olas.json", "constancias.json"]);
-const requerimientos = readdirSync(dirRequerimientos, { withFileTypes: true })
-  .filter((e) => e.isFile() && !NO_SON_DE_UN_MODULO.has(e.name) && !DEL_SISTEMA.has(e.name))
-  .map((e) => ({ ruta: e.name, texto: leer(join(dirRequerimientos, e.name)) }));
+// Los códigos que existen: los requerimientos (los del sistema y los de
+// Talento, en las mismas carpetas que lee el informe por ola) y las reglas de
+// las bases.
+const requerimientos = Object.values(CARPETAS).flatMap((carpetaDeRequerimientos) =>
+  readdirSync(join(raiz, carpetaDeRequerimientos), { withFileTypes: true })
+    .filter((e) => e.isFile() && esDeUnModulo(e.name))
+    .map((e) => ({
+      ruta: `${carpetaDeRequerimientos}/${e.name}`,
+      texto: leer(join(raiz, carpetaDeRequerimientos, e.name)),
+    })),
+);
 const dirBases = join(raiz, "arquitectura", "bases");
 const bases = readdirSync(dirBases)
   .filter((nombre) => nombre.endsWith(".md"))

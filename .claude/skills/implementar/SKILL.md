@@ -55,7 +55,8 @@ ignora), exactamente con esta forma:
    revisores»).
 3. Ordenar, con las pruebas en verde.
 4. Marcar la tarea en `tareas.md`: cambie solo `- [ ]` por `- [x]` y agregue
-   al final ` (hecha por XX, AAAA-MM-DD)`. Ninguna otra línea de la
+   ` (hecha por XX, AAAA-MM-DD)` al final de la última línea de esa tarea
+   (una tarea puede seguir en varias líneas). Ninguna otra línea de la
    especificación, el plan o las tareas cambia aquí: si el plan está mal, pare
    y use `/especificar` en modo cambio.
 5. Un commit por tarea, que nombra la tarea y sus códigos.

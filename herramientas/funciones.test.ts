@@ -3,7 +3,9 @@ import {
   type Carpeta,
   codigosDeLasBases,
   type Integrante,
+  leerCasillas,
   leerEquipo,
+  numeroDeTarea,
   revisarFunciones,
 } from "./funciones.ts";
 
@@ -292,5 +294,44 @@ describe("el equipo (equipo.json)", () => {
     ]) {
       expect(() => leerEquipo(texto), texto).toThrow();
     }
+  });
+});
+
+describe("las casillas de las tareas (las lee también la revisión de GitHub)", () => {
+  it("une cada tarea con sus líneas de abajo que llevan sangría", () => {
+    const texto = `# Tareas\n\n- [ ] T1 Guardar el cobro.\n  Cumple: ${VEN03}.\n  Hecho cuando: pasa.\n- [x] T2 Mostrar lo que falta. (hecha por FA, 2026-12-09)\n`;
+    expect(leerCasillas(texto)).toEqual([
+      { hecha: false, texto: `T1 Guardar el cobro. Cumple: ${VEN03}. Hecho cuando: pasa.` },
+      { hecha: true, texto: "T2 Mostrar lo que falta. (hecha por FA, 2026-12-09)" },
+    ]);
+  });
+
+  it("lee igual un archivo con saltos de línea de Windows", () => {
+    expect(leerCasillas("- [ ] T1 Algo.\r\n  Sigue.\r\n")).toEqual([
+      { hecha: false, texto: "T1 Algo. Sigue." },
+    ]);
+  });
+
+  it("deja a la vista la casilla que no se entiende", () => {
+    expect(leerCasillas("- [X] T1 Algo.\n")).toEqual([{ ilegible: "- [X] T1 Algo." }]);
+  });
+
+  it("una tarea de varias líneas se marca hecha al final de su última línea", () => {
+    const hecha = `- [x] T1 Guardar el cobro.\n  Cumple: ${VEN03}.\n  Hecho cuando: pasa. (hecha por FA, 2026-12-10)`;
+    expect(
+      revisar(
+        carpeta(NOMBRE, {
+          "especificacion.md": especificacion(),
+          "plan.md": plan(),
+          "tareas.md": tareas(hecha),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("lee el número de la tarea en las dos formas: T1 y **T1** (las rondas de Talento)", () => {
+    expect(numeroDeTarea("T1 Guardar el cobro.")).toBe(1);
+    expect(numeroDeTarea("**T12** Qué se hace.")).toBe(12);
+    expect(numeroDeTarea("Guardar T1")).toBeNull();
   });
 });

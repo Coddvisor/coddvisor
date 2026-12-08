@@ -37,7 +37,8 @@ const REGLA_EN_NEGRITA = /^(?:- )?\*\*([A-Z]{2,3}-\d{2})\./;
 const REGLA_EN_TABLA = /^\|\s*([A-Z]{2,3}-\d{2})\s*\|/;
 const SIN_ACLARAR = "[NECESITA ACLARACIÓN";
 const CASILLA = /^- \[/;
-const TAREA = /^- \[( |x)\] T(\d+) (.*)$/;
+const MARCADA = /^- \[( |x)\] (.*)$/;
+const TAREA = /^T(\d+) (.*)$/;
 const HECHA = /\(hecha por ([A-Z]{2,3}), (\d{4}-\d{2}-\d{2})\)$/;
 
 /** Si el texto es un día que existe, AAAA-MM-DD. */
@@ -117,26 +118,51 @@ function revisarCabecera(texto: string, equipo: readonly Integrante[], hoy: stri
 }
 
 /** Las tareas: cada ítem con sus líneas de abajo que llevan sangría. */
+/** Una casilla de tareas.md: hecha o no, con su texto (sus líneas de abajo unidas), o la que no se entiende. */
+export type Casilla =
+  | { readonly hecha: boolean; readonly texto: string }
+  | { readonly ilegible: string };
+
+/**
+ * Las casillas de una lista de tareas, en orden. Cada tarea sigue en las líneas
+ * de abajo que llevan sangría; se unen con un espacio. Es la única lectura de
+ * las tareas: la usan esta revisión, la revisión de GitHub y el gancho.
+ */
+export function leerCasillas(texto: string): Casilla[] {
+  const items: string[] = [];
+  for (const renglon of texto.replace(/\r\n?/g, "\n").split("\n")) {
+    if (CASILLA.test(renglon)) items.push(renglon.trimEnd());
+    else if (/^\s+\S/.test(renglon) && items.length > 0)
+      items[items.length - 1] += ` ${renglon.trim()}`;
+  }
+  return items.map((item) => {
+    const partes = item.match(MARCADA);
+    return partes ? { hecha: partes[1] === "x", texto: partes[2] ?? "" } : { ilegible: item };
+  });
+}
+
+/** El número de una tarea, en la forma de las funciones («T1 …») o de las rondas de Talento («**T1** …»). */
+export function numeroDeTarea(texto: string): number | null {
+  const numero = texto.match(/^(?:\*\*)?T(\d+)(?:\*\*)?(?=\s|$)/)?.[1];
+  return numero === undefined ? null : Number(numero);
+}
+
 function revisarTareas(
   texto: string,
   equipo: readonly Integrante[],
   codigos: ReadonlySet<string>,
   hoy: string,
 ): string[] {
-  const items: string[] = [];
-  for (const renglon of texto.split("\n")) {
-    if (CASILLA.test(renglon)) items.push(renglon);
-    else if (/^\s+\S/.test(renglon) && items.length > 0)
-      items[items.length - 1] += ` ${renglon.trim()}`;
-  }
-  if (items.length === 0) return ["no tiene ninguna tarea («- [ ] T1 …»)"];
-  return items.flatMap((item, i) => {
-    const partes = item.match(TAREA);
-    if (!partes)
+  const casillas = leerCasillas(texto);
+  if (casillas.length === 0) return ["no tiene ninguna tarea («- [ ] T1 …»)"];
+  return casillas.flatMap((casilla, i) => {
+    const partes = "ilegible" in casilla ? null : casilla.texto.match(TAREA);
+    if ("ilegible" in casilla || !partes)
       return [
-        `«${item.slice(0, 40)}» no se entiende: se escribe «- [ ] T${i + 1} …» o «- [x] T${i + 1} …»`,
+        `«${("ilegible" in casilla ? casilla.ilegible : `- [ ] ${casilla.texto}`).slice(0, 40)}» no se entiende: se escribe «- [ ] T${i + 1} …» o «- [x] T${i + 1} …»`,
       ];
-    const [, marca, numero, resto = ""] = partes;
+    const marca = casilla.hecha ? "x" : " ";
+    const [, numero, resto = ""] = partes;
     const faltas: string[] = [];
     if (Number(numero) !== i + 1)
       faltas.push(`T${numero} tendría que ser T${i + 1}: van de corrido`);

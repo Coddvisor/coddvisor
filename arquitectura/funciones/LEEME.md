@@ -95,7 +95,8 @@ seguir en las líneas de abajo, con sangría:
 - [x] T2 Mostrar lo que falta cobrar. Cumple: RF-VEN-03. Hecho cuando: … (hecha por DR, 2026-12-10)
 ```
 
-Una tarea hecha termina con `(hecha por XX, AAAA-MM-DD)`.
+Una tarea hecha cambia `- [ ]` por `- [x]` y termina, al final de su última
+línea, con `(hecha por XX, AAAA-MM-DD)`. Nada más de su texto cambia.
 
 ### El equipo
 
