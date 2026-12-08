@@ -237,7 +237,7 @@
         : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente'], ['planes', 'Planes']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar">${C.ic('usuario')}<span>Entrar</span></a>`
-      : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
+      : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
     return `<div class="shell-v">
       <div class="rollo" data-rollo>
         <header class="cab-v" data-tema="oscuro">
