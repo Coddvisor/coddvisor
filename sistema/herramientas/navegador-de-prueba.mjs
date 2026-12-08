@@ -81,8 +81,8 @@ export function servirCarpeta(carpeta) {
  * Arranca Chrome sin ventana con una pestaña del tamaño pedido.
  * `antes` es código que corre en la página antes que el de ella (por ejemplo,
  * para fijar el reloj); `zona`, la zona horaria.
- * Devuelve la pestaña: ir(url), evaluar(funcion, ...argumentos), problemas
- * (los errores y los archivos que no se encontraron, en orden) y cerrar().
+ * Devuelve la pestaña: ir(url), evaluar(funcion, ...argumentos), captura(completa),
+ * problemas (los errores y los archivos que no se encontraron, en orden) y cerrar().
  */
 export async function abrirChrome({ ancho, alto, antes, zona }) {
   const ejecutable = buscarChrome();
@@ -217,6 +217,17 @@ export async function abrirChrome({ ancho, alto, antes, zona }) {
       ]).finally(() => clearTimeout(plazo));
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
       return r.result.value;
+    },
+    /** La imagen PNG de lo que se ve; con `completa`, de la página entera, aunque no quepa en la ventana. */
+    async captura(completa = false) {
+      let parametros = { format: 'png' };
+      if (completa) {
+        const { cssContentSize } = await pestana('Page.getLayoutMetrics');
+        const clip = { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height, scale: 1 };
+        parametros = { format: 'png', captureBeyondViewport: true, clip };
+      }
+      const { data } = await pestana('Page.captureScreenshot', parametros);
+      return Buffer.from(data, 'base64');
     },
     async cerrar() {
       // Chrome puede cerrarse antes de contestar: no se espera la respuesta, se espera que termine.

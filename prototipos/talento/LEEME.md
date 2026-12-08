@@ -345,7 +345,7 @@ el prototipo empieza con los datos de ejemplo de nuevo.
       contrato y RUC.
     - **Como Carlos:** el corazón guarda un aviso («Guardados»); el botón de
       compartir copia el enlace; «Mis postulaciones» trae sus cuatro cifras;
-      «Configuración» tiene correo, contraseña (la de Google), país
+      «Mi cuenta» tiene correo, contraseña (la de Google), país
       (deshabilitado), apariencia claro/oscuro/dispositivo, contacto, aviso
       legal y eliminar cuenta (la empresa conserva la postulación sin su nombre).
     Los cargos nuevos (unos 370) usan la plantilla de su área: la lista no se
@@ -510,8 +510,9 @@ negocio. Un trabajo de menos de 7 días se cuenta en días, no en «1 semanas».
 
 Para probarlo, empiece con «Empezar de cero»:
 
-- **Postular en un toque.** Como Carlos, abra «Ayudante de ferretería, medio tiempo»
-  (no hace preguntas) y toque «Postular en un toque». Dura unos segundos el «Deshacer».
+- **Postular sin salir del aviso.** Como Carlos, abra «Ayudante de ferretería, medio tiempo»
+  y toque «Quiero postular». Se abre un panel encima del aviso con lo que verá el negocio.
+  Desde la etapa 2b del rediseño ya no hay «Postular en un toque»: siempre se abre el panel.
 - **Responde rápido.** La panadería de Rosa lleva la etiqueta; las demás muestran su cifra.
 - **Su CV en PDF.** En «Mi perfil», a la derecha: «Verlo» y «Descargar».
 - **Para volver a llamar.** Como Rosa, abra una postulación y toque «Guardar para volver a
@@ -532,20 +533,52 @@ Para probarlo, empiece con «Empezar de cero»:
 ## Diseño y movimiento
 
 `fluido.css` y `fluido.js` son la capa de acabado y movimiento, la misma idea que
-`public/fluido.css` del sitio (Coddvisor/web): una barra de lectura con la franja de siete
-tonos, cabecera con sombra al bajar, entrada de cada pantalla, aparición de lo que
+`public/fluido.css` del sitio (Coddvisor/web): cabecera con sombra al bajar, el menú
+de la cuenta que baja al abrirse, entrada de cada pantalla, aparición de lo que
 está más abajo, cifras que cuentan, botones que se levantan y chips que dan un
-salto. Todo el movimiento vive dentro de `prefers-reduced-motion: no-preference`
+salto. La barra de lectura se quitó el 7-dic-2026: la cabecera ya lleva la franja de
+siete tonos fija debajo. Todo el movimiento vive dentro de `prefers-reduced-motion: no-preference`
 y solo anima `transform`, `opacity` y `translate`, para que corra bien en un
 Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 `index.html`), el prototipo se ve como antes. Para probar sin movimiento, active
 «Reducir movimiento» en el sistema.
 
-La cabecera lleva la firma de Talento desde el 7-dic-2026 (`marca/LEEME.md`, regla 4): el logotipo
-entero, una línea fina y «Talento» en el color del texto. Reemplaza a la píldora ámbar. Entra
-entera también en el celular, porque los botones bajan a su propia línea; solo en una pantalla de
-menos de 18rem van el gato y «Talento». El diseño a seguir para lo demás es la maqueta del
-rediseño, `prototipos/talento-rediseno/`.
+El diseño a seguir es la maqueta del rediseño, `prototipos/talento-rediseno/`, y llega a
+producción por etapas (la 1, el marco, desde el 7-dic-2026):
+
+- **La cabecera** es una franja cobalto de una sola fila con la franja de siete tonos debajo. Lleva
+  la firma de Talento (`marca/LEEME.md`, regla 4): el logotipo entero, una línea fina y «Talento»;
+  en un celular (menos de 48rem), el gato y «Talento». Desde 60rem lleva el menú de cada lado; a
+  la derecha, la campana, «Publicar» para el negocio o «Entrar» para quien no entró, y la inicial
+  de la cuenta, que abre su menú (Mi perfil o Mi negocio, Mi cuenta, Salir).
+- **La barra de abajo**, por debajo de 60rem, en el mismo ancho en que el menú sale de la cabecera:
+  ningún ancho se queda sin uno de los dos. Quien no entró ve Avisos, Negocios y Entrar; quien
+  busca trabajo, Avisos, Postulaciones, Mi camino y Guardados. Cuatro como máximo: «Postulaciones»
+  no entra en un quinto de un celular de 360 px. El negocio tendrá la suya con sus pantallas (etapa 3).
+- **El pie** dice que Talento es parte de Coddvisor (la firma del celular no lo dice) y lleva la
+  privacidad y el libro de reclamaciones a la vista.
+
+Los textos y destinos del marco están en `datos.js` (`marco` y `pie`).
+
+**La vitrina** (etapa 2a) es la portada y la lista de avisos, idénticas a la maqueta: la banda con el
+buscador y sus tres cifras, «¿Qué busca hoy?», los tipos de trabajo, «Más filtros» en un panel,
+«Ordenar por», la tarjeta del aviso y el aviso elegido al lado. Sus estilos están en `vitrina.css`.
+Entre dos marcas va la copia de las reglas de la maqueta, que escribe
+`sistema/herramientas/vitrina-de-talento.mjs` (se corre desde `sistema/` y no se edita a mano);
+después, lo poco que solo producción necesita. Todo lleva `.vitrina` delante, para no tocar las
+pantallas que todavía no se rehacen, y las reglas generales de `estilo.css` (títulos, enlaces,
+campos, etiquetas) llevan `:where(:not(.vitrina *))` para no entrar en ella. Si cambia la maqueta,
+se vuelve a copiar: la prueba `vitrina-de-talento.test.mjs` falla mientras la copia esté vieja. Los
+textos de la vitrina están en `datos.js` (`vitrina` y `queBusca`).
+
+Producción todavía usa ámbar fuera de la regla de la marca en algunas pantallas. Cada etapa lo quita
+de las pantallas que rehace. La lista, con la etapa de cada uno, está en
+`sistema/herramientas/ambar-de-talento.test.mjs`: la prueba falla si aparece ámbar en otro lugar.
+
+Lo que falta del rediseño, etapa por etapa, y la receta para seguir en otra sesión están en
+`rediseno-que-falta.md`. Para comparar una pantalla de producción con la de la maqueta (capturas lado
+a lado, estilos calculados y las reglas viejas que todavía entran en la vitrina) está
+`sistema/herramientas/comparar-talento.mjs`.
 
 ## Qué es simulado
 
@@ -583,6 +616,7 @@ rediseño, `prototipos/talento-rediseno/`.
 | `app.js` | Las pantallas y lo que hace cada botón. |
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
+| `vitrina.css` | La portada y la lista de avisos con el diseño de la maqueta: la copia de sus reglas y lo que solo producción necesita (vea «La vitrina», arriba). |
 | `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare. |
 | `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
 

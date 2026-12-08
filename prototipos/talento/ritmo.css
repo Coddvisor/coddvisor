@@ -10,25 +10,19 @@
       index.html), el prototipo vuelve a seguir el modo oscuro del teléfono.
    2. Los colores salen de marca/colores.css. Aquí no se inventa ningún color de marca. */
 
-/* ---------- La barra de prueba y la cabecera: cobalto profundo, como la barra superior del sitio ---------- */
+/* ---------- La barra de prueba: cobalto profundo, como la barra superior del sitio ----------
+   La cabecera y el pie, los de la maqueta, están en estilo.css (el marco). */
 .modo-prueba[data-tema="oscuro"] { background: var(--cobalto-profundo); border-bottom: 1px solid var(--linea-oscura); color: var(--texto-claro-2); }
 .modo-prueba[data-tema="oscuro"] strong { color: var(--ambar); }
 .modo-prueba[data-tema="oscuro"] a { color: var(--celeste); }
 .modo-prueba button, .modo-prueba select { background: var(--cobalto-2); color: var(--blanco); border-color: var(--borde-oscuro); }
-.cabecera[data-tema="oscuro"] { background: var(--cobalto); border-bottom: 1px solid var(--linea-oscura); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.cabecera[data-tema="oscuro"] .cabecera-acciones .boton-texto { color: var(--texto-claro-2); }
-.cabecera[data-tema="oscuro"] .cabecera-acciones .boton-texto:hover { color: var(--blanco); background: var(--cobalto-2); }
-.cabecera[data-tema="oscuro"] .boton-3 { background: transparent; color: var(--blanco); border-color: var(--borde-oscuro); }
-.cabecera[data-tema="oscuro"] .boton-3:hover { background: var(--cobalto-2); border-color: var(--celeste); }
-.cabecera[data-tema="oscuro"] .campana { color: var(--texto-claro-2); }
-.cabecera[data-tema="oscuro"] .campana:hover { color: var(--blanco); background: var(--cobalto-2); }
 
 /* ---------- El fondo de las páginas: un velo de hielo arriba y brillos de marca, no un color plano ---------- */
 :root[data-tema="claro"] body { background: linear-gradient(180deg, color-mix(in srgb, var(--hielo) 70%, var(--fondo)) 0, var(--fondo) 520px) no-repeat, var(--fondo); }
 html, body { overflow-x: clip; }
 .marco { position: relative; isolation: isolate; }
 .marco::before, .marco::after { content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; }
-.marco::before { top: -140px; right: -220px; width: 760px; height: 560px; background: radial-gradient(closest-side, rgba(255, 143, 31, .13), transparent); }
+.marco::before { top: -140px; right: -220px; width: 760px; height: 560px; background: radial-gradient(closest-side, color-mix(in srgb, var(--celeste) 13%, transparent), transparent); }
 .marco::after { top: 120px; left: -260px; width: 620px; height: 620px; background: radial-gradient(closest-side, rgba(21, 84, 224, .10), transparent); }
 
 /* ---------- Títulos con la franja de siete tonos encima, como el sello del sitio ---------- */
@@ -51,28 +45,9 @@ html, body { overflow-x: clip; }
 :root[data-tema="claro"] .plan:not(.plan-recomendado):nth-of-type(3) { background: color-mix(in srgb, var(--hielo) 55%, var(--tarjeta)); border-color: var(--celeste-claro); }
 
 /* ---------- La portada: «Cómo funciona» en una franja de hielo de lado a lado ---------- */
-.como-funciona { position: relative; isolation: isolate; }
-:root[data-tema="claro"] .como-funciona::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: linear-gradient(180deg, var(--hielo), color-mix(in srgb, var(--hielo) 55%, var(--fondo))); }
-.paso-portada:nth-child(1) > .icono { color: var(--azul-real); }
-.paso-portada:nth-child(2) > .icono { color: var(--ambar-tostado); }
-.paso-portada:nth-child(3) > .icono { color: var(--celeste-oscuro); }
-.paso-portada:nth-child(2) { border-top: 4px solid var(--ambar); }
-.paso-portada:nth-child(1) { border-top: 4px solid var(--azul-real); }
-.paso-portada:nth-child(3) { border-top: 4px solid var(--celeste); }
 
-/* ---------- Las etiquetas de filtro: la elegida va en cobalto con un punto ámbar ---------- */
-.chip input:checked + span { background: var(--cobalto); border-color: var(--cobalto); color: var(--blanco); }
-.chip input:checked + span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--ambar); vertical-align: 1px; }
+/* ---------- Las etiquetas de filtro ---------- */
+/* Marcada: llena en el color del texto, como las píldoras de la maqueta. Sin punto ámbar: el ámbar es solo del gato, del botón principal y del punto de la i. */
+.chip input:checked + span { background: var(--tinta); border-color: var(--tinta); color: var(--fondo); }
 
-/* ---------- El pie: oscuro, con la franja de marca arriba ---------- */
-.pie { position: relative; margin-top: var(--espacio-7); background: var(--cobalto); color: var(--texto-claro-2); overflow: hidden; }
-.pie::before { content: ""; position: absolute; right: -200px; top: -240px; width: 640px; height: 520px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 143, 31, .28), transparent); }
-.pie-franja { height: 5px; background: var(--franja); }
-.pie-dentro { position: relative; max-width: 1240px; margin: 0 auto; padding: var(--espacio-6) var(--margen-lateral); display: flex; flex-wrap: wrap; gap: var(--espacio-5); align-items: center; justify-content: space-between; }
-.pie-marca { display: flex; align-items: center; gap: var(--espacio-3); }
-.pie-marca strong { color: var(--blanco); font-size: 1.1rem; }
-.pie-marca p { margin: 0; color: var(--texto-claro-2); font-size: var(--tamano-chico); }
-.pie ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-5); }
-.pie a { color: var(--celeste); text-underline-offset: 3px; }
-.pie a:hover { color: var(--blanco); }
 body { padding-bottom: 0; }
