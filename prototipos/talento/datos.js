@@ -602,6 +602,17 @@ window.TALENTO_DATOS = {
         vistasConPlan: 'Cuántas personas vieron cada aviso viene con el plan {plan}. A quienes postulan los ve gratis.',
         verPlanes: 'Ver planes',
       },
+      // Antes de cerrar un aviso se ve a quiénes les llega el mensaje, y el mensaje mismo. Cerrar se puede
+      // deshacer unos segundos en el prototipo; en el sistema real, un mensaje que ya salió no se recoge.
+      cerrarAviso: {
+        titulo: '¿Cerrar «{aviso}»?',
+        siguenUna: 'Le avisaremos a la persona que sigue en este aviso. Recibe:',
+        siguen: 'Les avisaremos a las {n} personas que siguen en este aviso. Reciben:',
+        nadie: 'Nadie sigue esperando respuesta en este aviso.',
+        despues: 'El aviso deja de recibir postulaciones.',
+        volver: 'Volver',
+        si: 'Cerrar el aviso',
+      },
     },
   },
 

@@ -4353,6 +4353,22 @@
       '<div class="fila"><button class="boton-texto" type="button" data-accion="cerrar-dialogo">' + h(TPD.cancelar) + '</button></div></div>');
   }
 
+  // ---------- Cerrar un aviso ----------
+  // Cerrar le manda un mensaje a cada persona que sigue en el aviso. Antes de hacerlo, el negocio ve a cuántas
+  // y qué reciben: el número sale de la misma lista que después se avisa, así que no puede decir otro.
+  function siguenEnElAviso(a) {
+    return A.postulacionesDeAviso(a.id).filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; });
+  }
+  function confirmarCierre(a) {
+    if (!a || a.estado !== 'activo') return;
+    var V = VN.cerrarAviso, n = siguenEnElAviso(a).length;
+    var mensaje = A.plantilla(D.mensajes.avisoCerrado, a.titulo, A.empresa(a.empresaId).nombre);
+    dialogo('<form data-form="cerrar-aviso" data-aviso="' + a.id + '"><h2>' + h(rellenar(V.titulo, { aviso: a.titulo })) + '</h2>' +
+      (n ? '<p>' + h(n === 1 ? V.siguenUna : rellenar(V.siguen, { n: n })) + '</p><blockquote class="nota">' + h(mensaje) + '</blockquote>' : '<p>' + h(V.nadie) + '</p>') +
+      '<p class="nota">' + h(V.despues) + '</p>' +
+      '<div class="fila"><button class="boton-3" type="button" data-accion="cerrar-dialogo">' + h(V.volver) + '</button><button class="boton" type="submit">' + h(V.si) + '</button></div></form>');
+  }
+
   // ---------- Reportar ----------
   function abrirReporte(avisoId) {
     dialogo('<form data-form="reporte" data-aviso="' + avisoId + '"><h2>¿Qué pasa con este aviso?</h2>' +
@@ -4754,18 +4770,7 @@
       if (A.cupoDelMes(e.id).quedan) renovar(false);
       else pedirPago('Renovar «' + a.titulo + '»', D.publicacionSuelta.precio, function () { renovar(true); }, null, { tipo: 'suelta' });
     },
-    'cerrar-aviso': function (el) {
-      var a = A.aviso(el.getAttribute('data-aviso'));
-      var e = A.empresa(a.empresaId);
-      var abiertas = A.postulacionesDeAviso(a.id).filter(function (p) { return ABIERTAS.indexOf(p.etapa) !== -1; });
-      A.cambiar(function (est) {
-        a.estado = 'cerrado';
-        a.historial.push({ fecha: est.hoy, texto: 'Cerrado' });
-        abiertas.forEach(function (p) { A.moverEtapa(p, 'cerrada', A.plantilla(D.mensajes.avisoCerrado, a.titulo, e.nombre)); });
-      });
-      render();
-      flotante('Aviso cerrado.' + (abiertas.length ? ' Les avisamos a ' + abiertas.length + (abiertas.length === 1 ? ' persona.' : ' personas.') : ''), true);
-    },
+    'cerrar-aviso': function (el) { confirmarCierre(A.aviso(el.getAttribute('data-aviso'))); },
     // El celular del negocio, con el campo escrito. Si no tiene los dígitos, lo dice en el campo.
     'celular-whatsapp': function () {
       var cel = celularDelCampo(); if (!cel) return;
@@ -5610,6 +5615,20 @@
       cerrarDialogo();
       render();
       flotante('Retiró su postulación. ' + (m.diasCupo ? 'El cupo le vuelve el ' + fecha(E().hoy + m.diasCupo) + '.' : 'El cupo ya le volvió.') + (m.reporte ? ' Una persona de Coddvisor lo revisará.' : ''), true);
+    },
+    // Si el aviso ya no está abierto (otra pestaña lo cerró, o se tocó dos veces), no se cierra ni se avisa otra vez.
+    'cerrar-aviso': function (f) {
+      var a = A.aviso(f.getAttribute('data-aviso'));
+      cerrarDialogo();
+      if (!a || a.estado !== 'activo') { render(); return; }
+      var e = A.empresa(a.empresaId), abiertas = siguenEnElAviso(a);
+      A.cambiar(function (est) {
+        a.estado = 'cerrado';
+        a.historial.push({ fecha: est.hoy, texto: 'Cerrado' });
+        abiertas.forEach(function (p) { A.moverEtapa(p, 'cerrada', A.plantilla(D.mensajes.avisoCerrado, a.titulo, e.nombre)); });
+      });
+      render();
+      flotante('Aviso cerrado.' + (abiertas.length ? ' Les avisamos a ' + abiertas.length + (abiertas.length === 1 ? ' persona.' : ' personas.') : ''), true);
     },
     reporte: function (f) {
       var motivo = valores(f, 'motivo')[0];
