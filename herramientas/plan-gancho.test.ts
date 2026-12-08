@@ -40,9 +40,9 @@ const PLAN_EN_MAIN: Record<string, string> = {
   [`${FUNCION}/especificacion.md`]: "# Cobro parcial",
   [`${FUNCION}/plan.md`]: "# Plan",
   [`${FUNCION}/tareas.md`]: tareasEnMain(1),
-  [`${RONDA}/alcance.md`]: "# R8",
+  [`${RONDA}/especificacion.md`]: "# R8",
   [`${RONDA}/plan.md`]: "# Plan",
-  [`${RONDA}/tareas.md`]: "- [ ] **T1** Qué se hace. Cumple: X. Hecho cuando: pasa.",
+  [`${RONDA}/tareas.md`]: "- [ ] T1 Qué se hace. Cumple: X. Hecho cuando: pasa.",
   [CANDADO]: '{ "encendido": "2026-12-08", "transicion_hasta": "2026-12-22" }',
 };
 
@@ -115,7 +115,7 @@ describe("plan antes del código: el gancho", () => {
   it("deja escribir fuera de las carpetas cerradas: las fases 2 a 5, herramientas, la pared y sistema", () => {
     for (const ruta of [
       `${FUNCION}/especificacion.md`,
-      `${RONDA}/alcance.md`,
+      `${RONDA}/especificacion.md`,
       "arquitectura/requerimientos/RF-VEN.md",
       "herramientas/x.ts",
       ".claude/skills/x/SKILL.md",
@@ -171,6 +171,7 @@ describe("plan antes del código: el gancho", () => {
       "../..",
       "arquitectura/funciones/cobro",
       "arquitectura/talento/rondas/plantilla",
+      "arquitectura/talento/rondas/R9",
       "modulos/x",
     ]) {
       expect(decide(`${COPIA}/modulos/x.ts`, { marca: marcaPlan(plan) }).decision, plan).toBe(
@@ -281,7 +282,7 @@ describe("plan antes del código: lo que comparten el gancho y GitHub", () => {
       `${FUNCION}/tareas.md`,
     ]);
     expect(leerPlan(RONDA)?.archivos).toEqual([
-      `${RONDA}/alcance.md`,
+      `${RONDA}/especificacion.md`,
       `${RONDA}/plan.md`,
       `${RONDA}/tareas.md`,
     ]);

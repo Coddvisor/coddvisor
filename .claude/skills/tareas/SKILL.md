@@ -10,18 +10,22 @@ Esta fase cierra la solicitud del plan.
 
 ## 1. Antes de empezar
 
-- La función tiene `plan.md` aprobado. Si no, la fase que toca es `/planear`.
+- El plan (una función o una ronda de Talento) tiene `plan.md` con su
+  `Aprobó:`. Si no, la fase que toca es `/planear`.
 - Pregunte con AskUserQuestion «¿Quién hace las tareas?», con las iniciales
   activas de `arquitectura/funciones/equipo.json`.
 
 ## 2. Divida el plan
 
-`tareas.md` en la carpeta de la función, con la cabecera `Autor:` y `Fecha:` y
-una lista con casillas, como dice el `LEEME.md`:
+`tareas.md` en la carpeta del plan, con la cabecera `Autor:` y `Fecha:` y una
+lista con casillas, como dice el `LEEME.md`:
 
-- Numeradas de corrido desde T1, en orden de dependencia: lo que otra tarea
-  necesita va antes.
-- Cada una de unos 30 minutos. Si no cabe, son dos.
+- Numeradas de corrido desde T1, sin negrita, en orden de dependencia: lo que
+  otra tarea necesita va antes.
+- Con «Necesita:» cuando una tarea depende de otras, nombrando solo tareas
+  anteriores (`Necesita: T1, T3.`). Las que no se necesitan entre sí pueden ir
+  a la vez: dos personas toman T3 y T4 sabiendo que no se pisan.
+- Cada una cabe en un commit, de unos 30 minutos. Si no cabe, son dos.
 - Cada una con `Cumple:` (los códigos que avanza) y `Hecho cuando:` (algo que
   se comprueba: el nombre de la prueba que pasa, la pantalla que muestra algo).
 - Pruebas primero: la tarea dice qué prueba se escribe antes del código.

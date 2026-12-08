@@ -22,8 +22,14 @@ activas de `arquitectura/funciones/equipo.json`, como dice el `LEEME.md`.
 ## 2. Lea antes de proponer
 
 `CLAUDE.md`, las siete páginas de `arquitectura/bases/`,
-`arquitectura/requerimientos/LEEME.md`, `arquitectura/funciones/LEEME.md` y,
+`arquitectura/requerimientos/LEEME.md`, `arquitectura/funciones/LEEME.md`, la
+constitución de Talento (los principios del comienzo de
+`arquitectura/talento/RF-TAL.md`) y,
 si ya existe, `arquitectura/bases/00-constitucion.md`.
+
+La constitución de Talento se queda donde está: vale para Talento y se suma a
+esta. La constitución de todo el repositorio la enlaza y no la copia, para que
+no haya dos fuentes de lo mismo.
 
 ## 3. Proponga, sin escribir el archivo
 

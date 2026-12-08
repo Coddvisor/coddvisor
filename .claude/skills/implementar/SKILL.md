@@ -13,10 +13,11 @@ una salida declarada.
 ## 1. Traiga main y encuentre el plan
 
 Corra `git fetch origin main`. Pregunte qué plan se implementa si no está
-claro. Un plan es una función, `arquitectura/funciones/<carpeta>/` con
-`especificacion.md`, `plan.md` y `tareas.md`, o una ronda de Talento,
-`arquitectura/talento/rondas/<ronda>/` con `alcance.md`, `plan.md` y
-`tareas.md`. Compruebe que sus tres archivos están en `origin/main`
+claro. Un plan vive en uno de dos lugares (`arquitectura/funciones/LEEME.md`):
+una función, `arquitectura/funciones/<carpeta>/`, o una ronda de Talento,
+`arquitectura/talento/rondas/<rN-nombre>/`. En los dos lleva
+`especificacion.md`, `plan.md` y `tareas.md`. Compruebe que sus tres archivos
+están en `origin/main`
 (`git cat-file -e origin/main:<ruta>`).
 
 - **Si no están:** no escriba código. Si la solicitud del plan está abierta,
@@ -33,7 +34,9 @@ Con AskUserQuestion:
    `arquitectura/funciones/equipo.json`.
 2. «¿Qué tareas hace ahora?», con las pendientes de `tareas.md`: «Solo la
    siguiente (Tn)» (recomendada), «Las tres siguientes», «Todas las
-   pendientes», y la libre para elegir otras.
+   pendientes», y la libre para elegir otras. Ofrezca solo tareas cuyas
+   «Necesita:» ya están hechas; dos tareas que no se necesitan entre sí
+   pueden ir a la vez, en manos distintas.
 
 Antes de la segunda, busque las solicitudes abiertas de la misma función
 (`gh pr list --state open --search "<carpeta>"`) y diga qué tareas ya tiene

@@ -15,7 +15,8 @@ aquí se suma a eso; no lo reemplaza.
    Después, cada requerimiento con sus casos de prueba.
 2. `propuestas/`: lo que se decidió y por qué. `propuestas/talento.md` es la
    principal.
-3. `rondas/`: el alcance, el plan y las tareas de cada ronda.
+3. `rondas/`: la especificación, el plan y las tareas de cada ronda, en el
+   formato común de todo el repositorio (`../funciones/LEEME.md`).
 4. La maqueta `prototipos/talento-rediseno/`: el diseño que aprobó la
    fundadora el 7-dic-2026. Toda pantalla parte de ella. Si producción
    resuelve algo distinto, la maqueta cambia también, para que no haya dos
@@ -27,7 +28,7 @@ aquí se suma a eso; no lo reemplaza.
 |---|---|
 | Requerimientos y sus casos de prueba | `RF-TAL.md` |
 | Decisiones y su porqué | `propuestas/` |
-| Alcance, plan y tareas de cada ronda | `rondas/` |
+| Especificación, plan y tareas de cada ronda | `rondas/` |
 | La web | `aplicaciones/talento/` |
 | El módulo: avisos, postulaciones y la cola del equipo | `modulos/empleo/`, explicado en `../modulos/empleo.md` |
 | Las rutas del servidor | `aplicaciones/servidor/src/talento.ts` |
