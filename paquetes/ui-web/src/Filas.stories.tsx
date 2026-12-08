@@ -45,6 +45,7 @@ export const UnEnlaceParaCopiar: StoryObj<typeof CopiarEnlace> = {
       enlace="https://talento.example/invitacion#un-negocio.un-codigo"
       copiar="Copiar el enlace"
       copiado="Enlace copiado"
+      noSePudo="No se pudo copiar. Mantenga presionado el enlace y elija Copiar."
       compartir={{ texto: "Enviar por WhatsApp", href: "https://wa.me/?text=hola" }}
     />
   ),

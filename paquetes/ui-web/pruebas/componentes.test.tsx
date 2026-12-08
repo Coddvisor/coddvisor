@@ -461,6 +461,7 @@ describe("ui-web: los componentes del catálogo", () => {
         enlace="https://talento.example/invitacion#abc.def"
         copiar="Copiar el enlace"
         copiado="Enlace copiado"
+        noSePudo="No se pudo copiar. Mantenga presionado el enlace y elija Copiar."
         compartir={{ texto: "Enviar por WhatsApp", href: "https://wa.me/?text=hola" }}
       />,
     );
@@ -472,6 +473,7 @@ describe("ui-web: los componentes del catálogo", () => {
     );
     assert.match(h, /role="status"/);
     assert.notInclude(h, "Enlace copiado");
+    assert.notInclude(h, "No se pudo copiar");
     assert.notInclude(h, "bg-primary");
   });
 });

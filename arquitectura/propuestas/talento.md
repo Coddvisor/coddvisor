@@ -280,11 +280,11 @@ confirme el abogado.
 
 ## Lo que se decidió el 8 de diciembre de 2026: integrantes (R6)
 
-Seis puntos de la rebanada R6, aplicados con la recomendación del plan. La
+Siete puntos de la rebanada R6, aplicados con la recomendación del plan. La
 fundadora puede cambiarlos:
 
 1. **El segundo paso para lo que da acceso.** Invitar, cambiar el rol y
-   reactivar piden el segundo paso dado en la sesión, con la misma app de
+   reactivar a alguien suspendido piden el segundo paso dado en la sesión, con la misma app de
    códigos del equipo de Coddvisor. Suspender y dar de baja no lo piden:
    quitan acceso y son lo que se hace en una emergencia. Se cambió
    `02-base-de-datos.md`, «Lo grave», en la misma solicitud.
@@ -294,10 +294,10 @@ fundadora puede cambiarlos:
    no hay proveedor de correo.
 3. **El tope es un derecho del plan.** `identidad.integrantes_por_negocio`
    cuenta las membresías activas y las invitaciones pendientes. De fábrica,
-   del prototipo: gratis 1 (solo la dueña), contrata seguido 3, varias sedes 10.
+   del prototipo: gratis 1 (solo la dueña), contrata seguido 3, varios locales 10.
 4. **Sumar un local.** Una puerta mínima, `identidad.agregar_local`, y
    `POST /api/negocio/locales`, solo para quien administra todo el negocio
-   (hoy, el dueño): el panel «Sumar una sede» del prototipo. Todavía no tiene
+   (hoy, el dueño): el panel «Sumar un local» del prototipo. Todavía no tiene
    un tope por plan.
 5. **El encargado no invita todavía.** Su fila en `identidad.rol_que_se_da`
    no se siembra en R6: llega con su prueba en la ola 0.
@@ -305,6 +305,11 @@ fundadora puede cambiarlos:
    postulación ni la toca por ninguna puerta del negocio (CV093), y la lista
    del aviso se la marca. Va a la lista para abrir, para que lo confirme el
    abogado.
+7. **A quien está de baja no se lo reactiva: se lo invita de nuevo.** Lo
+   decidió la fundadora con la revisión adversaria de R6. Reactivar o cambiar
+   el rol de alguien de baja responde que hay que invitarlo
+   (`identidad.errores.de_baja_se_invita`, 409). Al aceptar la invitación
+   nueva vuelve con la misma membresía y el rol nuevo.
 
 ## Lo que encontró la investigación
 

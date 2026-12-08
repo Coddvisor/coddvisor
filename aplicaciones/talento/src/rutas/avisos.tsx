@@ -57,7 +57,14 @@ function Avisos() {
       {avisos.length === 0 ? (
         <Tarjeta>
           <Titulo nivel={2}>{texto("talento.avisos.vacio_titulo")}</Titulo>
-          <Parrafo>{texto("talento.avisos.vacio_texto")}</Parrafo>
+          <Parrafo>
+            {texto(
+              // Quien no publica no puede «contar qué puesto busca»: ve los de su local.
+              puede(permisos, "talento.publicar_avisos")
+                ? "talento.avisos.vacio_texto"
+                : "talento.avisos.vacio_sin_publicar",
+            )}
+          </Parrafo>
         </Tarjeta>
       ) : (
         avisos.map((a) => {

@@ -1,7 +1,8 @@
 // Un enlace para mandar a otra persona (una invitación): el enlace entero a
 // la vista, «Copiar» y, si la pantalla lo da, otra forma de mandarlo (por
 // WhatsApp). Al copiar, lo dice con ícono y texto y lo anuncia (EX-18). Si el
-// navegador no deja copiar, el enlace sigue a la vista para copiarlo a mano.
+// navegador no deja copiar, lo dice y qué hacer: el enlace sigue a la vista
+// para copiarlo a mano.
 import { copiarEnlace } from "@coddvisor/ui-recetas";
 import { type ReactNode, useState } from "react";
 import { Boton, BotonEnlace } from "./Boton.tsx";
@@ -15,6 +16,8 @@ export interface PropsDeCopiarEnlace {
   readonly copiar: ReactNode;
   /** Lo que se dice al copiar: «Enlace copiado». */
   readonly copiado: ReactNode;
+  /** Lo que se dice si el navegador no dejó copiar, con qué hacer. */
+  readonly noSePudo: ReactNode;
   /** Otra forma de mandarlo, que se abre en otra pestaña. */
   readonly compartir?: { readonly texto: ReactNode; readonly href: string } | undefined;
 }
@@ -24,16 +27,17 @@ export function CopiarEnlace({
   enlace,
   copiar,
   copiado,
+  noSePudo,
   compartir,
 }: PropsDeCopiarEnlace) {
-  const [hecho, setHecho] = useState(false);
+  const [hecho, setHecho] = useState<"copiado" | "no_se_pudo" | null>(null);
   const s = copiarEnlace();
   async function alCopiar() {
     try {
       await navigator.clipboard.writeText(enlace);
-      setHecho(true);
+      setHecho("copiado");
     } catch {
-      setHecho(false);
+      setHecho("no_se_pudo");
     }
   }
   return (
@@ -56,12 +60,14 @@ export function CopiarEnlace({
           </BotonEnlace>
         ) : null}
       </div>
-      <p role="status" className={s.hecho()}>
-        {hecho ? (
+      <p role="status" className={hecho === "no_se_pudo" ? s.noSePudo() : s.hecho()}>
+        {hecho === "copiado" ? (
           <>
             <IconoCorrecto />
             {copiado}
           </>
+        ) : hecho === "no_se_pudo" ? (
+          noSePudo
         ) : null}
       </p>
     </div>

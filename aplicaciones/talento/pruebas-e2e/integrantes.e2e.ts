@@ -112,7 +112,8 @@ async function revisarReglasVisuales(page: Page, donde: string) {
     const ambar = [...document.querySelectorAll("[class]")].filter((e) =>
       e.classList.contains("bg-primary"),
     );
-    if (ambar.length > 1) salida.push(`${ambar.length} botones ámbar`);
+    if (ambar.length > 1)
+      salida.push(`${ambar.length} botones ámbar: ${ambar.map(nombre).join(", ")}`);
     const tocables = document.querySelectorAll(
       "button, a, input:not([type=checkbox]):not([type=radio]), select, label:has(input)",
     );
@@ -236,6 +237,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     .getByLabel(texto("talento.integrantes.rol"))
     .selectOption({ label: texto("identidad.roles.encargado") });
   await panel.getByLabel(texto("talento.integrantes.local")).selectOption({ label: local });
+  await revisarReglasVisuales(page, "invitar a alguien");
   await axe(page, "invitar a alguien");
   await panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") }).click();
   const enlace = ((await panel.getByText(`${ORIGEN}/invitacion#`).textContent()) ?? "").trim();
@@ -243,6 +245,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     .getByRole("link", { name: texto("talento.integrantes.whatsapp") })
     .getAttribute("href");
   expect(whatsapp).toContain(encodeURIComponent(enlace));
+  await revisarReglasVisuales(page, "la invitación lista");
   await axe(page, "la invitación lista");
   await panel.getByRole("button", { name: texto("talento.integrantes.cerrar") }).click();
   await expect(
@@ -285,6 +288,8 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(detalle).toContainText(
     texto("talento.integrantes.rol_en_local", { rol: texto("identidad.roles.encargado"), local }),
   );
+  await revisarReglasVisuales(page, "el detalle de una persona");
+  await axe(page, "el detalle de una persona");
   await detalle.getByRole("button", { name: texto("talento.integrantes.suspender") }).click();
   await expect(page.getByRole("status")).toHaveText(
     texto("talento.integrantes.suspendido", { nombre: PERSONAS.encargadaEquipo.nombre }),

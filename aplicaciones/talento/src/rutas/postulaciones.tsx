@@ -136,14 +136,24 @@ function Lista() {
             >
               <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
               <EntrevistaDeLaFila p={p} />
-              <Parrafo tono="suave">
-                {p.vistaPrimeraEn
-                  ? texto("talento.postulantes.abierta", { fecha: fecha(p.vistaPrimeraEn) })
-                  : texto("talento.postulantes.gasta")}
-              </Parrafo>
-              <EnlaceALaPagina to="/postulaciones/$id" params={{ id: p.id }}>
-                {texto("talento.postulantes.abrir")}
-              </EnlaceALaPagina>
+              {p.esSuya ? (
+                // La que postuló antes de sumarse al negocio: no la lee ni la toca (CV093).
+                <>
+                  <Pastilla tono="cerrado">{texto("talento.postulantes.es_suya")}</Pastilla>
+                  <Parrafo tono="suave">{texto("talento.postulantes.es_suya_texto")}</Parrafo>
+                </>
+              ) : (
+                <>
+                  <Parrafo tono="suave">
+                    {p.vistaPrimeraEn
+                      ? texto("talento.postulantes.abierta", { fecha: fecha(p.vistaPrimeraEn) })
+                      : texto("talento.postulantes.gasta")}
+                  </Parrafo>
+                  <EnlaceALaPagina to="/postulaciones/$id" params={{ id: p.id }}>
+                    {texto("talento.postulantes.abrir")}
+                  </EnlaceALaPagina>
+                </>
+              )}
             </Tarjeta>
           ))}
         </>

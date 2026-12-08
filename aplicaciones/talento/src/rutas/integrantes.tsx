@@ -154,6 +154,15 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
           ) : (
             <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
           )}
+          {situacion === "pendiente" && !clave ? (
+            // La preparó y no la confirmó: si perdió la clave, la prepara de nuevo.
+            <>
+              <Parrafo tono="suave">{texto("talento.integrantes.preparar_de_nuevo_texto")}</Parrafo>
+              <Boton intent="enlace" cargando={ocupado} onClick={preparar}>
+                {texto("talento.integrantes.preparar_de_nuevo")}
+              </Boton>
+            </>
+          ) : null}
           <Formulario onSubmit={dar}>
             <CampoDeTexto
               name="codigo"
@@ -277,6 +286,7 @@ function Invitar({
           enlace={hecha.enlace}
           copiar={texto("talento.integrantes.copiar")}
           copiado={texto("talento.integrantes.copiado")}
+          noSePudo={texto("talento.integrantes.no_se_pudo_copiar")}
           compartir={{
             texto: texto("talento.integrantes.whatsapp"),
             href: texto("talento.integrantes.whatsapp_direccion", {
@@ -361,7 +371,9 @@ function Persona({
   }
 
   const nota = i.esUsted
-    ? "talento.integrantes.no_se_cambia_usted"
+    ? i.principal
+      ? "talento.integrantes.no_se_cambia_usted_principal"
+      : "talento.integrantes.no_se_cambia_usted"
     : i.principal
       ? "talento.integrantes.no_se_cambia_principal"
       : null;
@@ -380,6 +392,10 @@ function Persona({
         ]}
       />
       {nota ? <Parrafo tono="suave">{texto(nota)}</Parrafo> : null}
+      {nota === null && i.situacion === "de_baja" ? (
+        // De baja no se le devuelve el acceso: se le invita otra vez.
+        <Parrafo tono="suave">{texto("talento.integrantes.de_baja_nota")}</Parrafo>
+      ) : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {seCambia && !conPaso && (i.situacion === "activa" || i.situacion === "suspendida") ? (
         <SegundoPaso situacion={permisos.segundoPaso.situacion} />
@@ -601,13 +617,14 @@ function SuEquipo() {
       <Titulo>{texto("talento.integrantes.titulo")}</Titulo>
       <Parrafo>{texto("talento.integrantes.bajada")}</Parrafo>
       {invita ? (
-        <Boton intent="principal" ancho="completo" onClick={() => setPanel({ tipo: "invitar" })}>
+        // Secundario: con un panel abierto, el único ámbar a la vista es el del panel (EX-10).
+        <Boton intent="secundario" ancho="completo" onClick={() => setPanel({ tipo: "invitar" })}>
           {texto("talento.integrantes.invitar")}
         </Boton>
       ) : null}
       <Hecho mensaje={mensaje} />
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      {lista.length <= 1 ? (
+      {lista.length <= 1 && pagina.invitaciones.length === 0 ? (
         <Parrafo tono="suave">{texto("talento.integrantes.vacio")}</Parrafo>
       ) : null}
       <ListaDeFilas nombre={texto("talento.integrantes.lista")} filas={filas} />
@@ -667,7 +684,15 @@ function SuEquipo() {
         alCerrar={() => setPanel(null)}
       >
         {permisos.segundoPaso.vigente ? (
-          <Invitar permisos={permisos} negocio={negocio} alInvitar={releer} />
+          <Invitar
+            permisos={permisos}
+            negocio={negocio}
+            alInvitar={async () => {
+              // Lo de antes («Listo…») ya no es lo último que pasó.
+              setMensaje(null);
+              await releer();
+            }}
+          />
         ) : (
           <SegundoPaso situacion={permisos.segundoPaso.situacion} />
         )}
