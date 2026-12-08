@@ -4,21 +4,44 @@
 // comprobar, y cuáles no.
 //
 // Corre dos veces en «pnpm verificar»:
-// - «--antes», antes de las pruebas: vacía .resultados/, para que solo cuente lo
-//   que corra en esta verificación.
-// - Sin nada, al final: lee lo que dejó Vitest en .resultados/
-//   (herramientas/pruebas-corridas.ts) y se lo pasa a requerimientos.ts, que
-//   decide. Frena solo por lo que dice su LEEME.
+// - «--antes», antes de las pruebas: vacía cada .resultados/ (el de la raíz y
+//   el de cada paquete), para que solo cuente lo que corra o devuelva la
+//   memoria de Turbo en esta verificación.
+// - Sin nada, al final: lee lo que dejaron Vitest y Playwright en cada
+//   .resultados/ (herramientas/pruebas-corridas.ts y reporter-playwright.ts) y
+//   se lo pasa a requerimientos.ts, que decide. Frena solo por lo que dice su
+//   LEEME.
 
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
-const resultados = join(raiz, ".resultados");
+const leer = (ruta) => readFileSync(ruta, "utf8");
+
+// Los paquetes del monorepo (pnpm-workspace.yaml), con su carpeta y sus tareas.
+const grupos = [
+  ...leer(join(raiz, "pnpm-workspace.yaml")).matchAll(/^\s*-\s*["']?([\w./-]+)\/\*["']?\s*$/gm),
+].map((m) => m[1]);
+const paquetes = grupos.flatMap((grupo) => {
+  const dir = join(raiz, grupo);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "package.json")))
+    .map((e) => ({
+      carpeta: `${grupo}/${e.name}`,
+      scripts: JSON.parse(leer(join(dir, e.name, "package.json"))).scripts,
+    }));
+});
+
+// Cada paquete deja sus resultados en su propia carpeta, para que la memoria de
+// Turbo los guarde con sus pruebas (turbo.json); la raíz, en la suya.
+const carpetasDeResultados = [".resultados", ...paquetes.map((p) => `${p.carpeta}/.resultados`)];
 
 if (process.argv.includes("--antes")) {
-  rmSync(resultados, { recursive: true, force: true });
+  for (const carpeta of carpetasDeResultados) {
+    rmSync(join(raiz, carpeta), { recursive: true, force: true });
+  }
   process.exit(0);
 }
 
@@ -34,7 +57,6 @@ const {
 
 const carpeta = join(raiz, CARPETAS.sistema);
 const deTalento = join(raiz, CARPETAS.talento);
-const leer = (ruta) => readFileSync(ruta, "utf8");
 
 // macOS deja .DS_Store en cada carpeta que abre el Finder. Git ya lo ignora.
 const DEL_SISTEMA = new Set([".DS_Store"]);
@@ -55,35 +77,29 @@ const requerimientos = [
     .map((e) => ({ ruta: `${CARPETAS.talento}/${e.name}`, texto: leer(join(deTalento, e.name)) })),
 ];
 
-// 2. Quién tiene que haber dejado resultados: la raíz, y cada paquete del
-// monorepo (pnpm-workspace.yaml) que tiene la tarea «pruebas» o la tarea «e2e». El nombre es el
-// que les pone pruebas-corridas.ts: su carpeta, con «-» en vez de «/».
-const grupos = [
-  ...leer(join(raiz, "pnpm-workspace.yaml")).matchAll(/^\s*-\s*["']?([\w./-]+)\/\*["']?\s*$/gm),
-].map((m) => m[1]);
+// 2. Quién tiene que haber dejado resultados: la raíz, y cada paquete que tiene
+// la tarea «pruebas» o la tarea «e2e». El nombre es el que les ponen
+// pruebas-corridas.ts y reporter-playwright.ts: su carpeta, con «-» en vez de «/».
 const esperados = [
   "raiz",
-  ...grupos.flatMap((grupo) => {
-    const dir = join(raiz, grupo);
-    if (!existsSync(dir)) return [];
-    return readdirSync(dir, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "package.json")))
-      .flatMap((e) => {
-        const { scripts } = JSON.parse(leer(join(dir, e.name, "package.json")));
-        const nombre = `${grupo}/${e.name}`.split("/").join("-");
-        // «pruebas» la corre Vitest (pruebas-corridas.ts); «e2e», Playwright
-        // (reporter-playwright.ts), que deja su archivo con «-e2e».
-        return [scripts?.pruebas ? nombre : null, scripts?.e2e ? `${nombre}-e2e` : null];
-      })
-      .filter((nombre) => nombre !== null);
+  ...paquetes.flatMap(({ carpeta, scripts }) => {
+    const nombre = carpeta.split("/").join("-");
+    // «pruebas» la corre Vitest; «e2e», Playwright, que deja su archivo con «-e2e».
+    return [scripts?.pruebas ? nombre : null, scripts?.e2e ? `${nombre}-e2e` : null].filter(
+      (n) => n !== null,
+    );
   }),
 ];
 
-// 3. Lo que corrió. sistema/ no deja nada aquí: tiene sus propias reglas.
-const corridas = (existsSync(resultados) ? readdirSync(resultados) : []).map((nombre) => ({
-  ruta: `.resultados/${nombre}`,
-  texto: leer(join(resultados, nombre)),
-}));
+// 3. Lo que corrió, o lo que devolvió la memoria de Turbo de una corrida con el
+// mismo código. sistema/ no deja nada aquí: tiene sus propias reglas.
+const corridas = carpetasDeResultados.flatMap((carpeta) => {
+  const dir = join(raiz, carpeta);
+  return (existsSync(dir) ? readdirSync(dir) : []).map((nombre) => ({
+    ruta: `${carpeta}/${nombre}`,
+    texto: leer(join(dir, nombre)),
+  }));
+});
 
 // El día más adelantado de la Tierra (UTC+14): una constancia escrita hoy en
 // cualquier país no queda «en el futuro» por la zona horaria de quien corre esto.

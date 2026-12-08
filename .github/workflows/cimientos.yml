@@ -5,7 +5,13 @@
 # requerimientos (pnpm verificar).
 #
 # Corre en TODA solicitud de revisión, sin filtrar por carpetas, para que se pueda
-# marcar como obligatoria (la misma razón que bases.yml). Tarda poco.
+# marcar como obligatoria (la misma razón que bases.yml). En una solicitud no
+# repite lo que no cambió: las pruebas de un paquete con el mismo código que en
+# la última corrida de main devuelven el resultado que Turbo guardó entonces (la
+# memoria de turbo.json). En main corre todo de nuevo y guarda la memoria nueva,
+# que una solicitud usa solo si tiene menos de un día.
+# Así, una solicitud que solo cambia documentos no paga las pruebas de la base,
+# y una que cambia Talento paga solo las de Talento.
 name: Cimientos del monorepo
 
 on:
@@ -18,8 +24,10 @@ on:
   # podría unir.
   workflow_dispatch:
 
+# actions: read, para bajar la memoria de Turbo que dejó la última corrida de main.
 permissions:
   contents: read
+  actions: read
 
 # El mismo criterio que bases.yml: en una solicitud, un cambio nuevo reemplaza la
 # revisión anterior; en main cada cambio tiene su propia corrida.
@@ -32,6 +40,11 @@ jobs:
     name: Herramientas, formato, tipos y pruebas
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Dónde guarda Turbo su memoria, dicho a la vista: los pasos que la leen y
+    # la guardan usan esta carpeta. (En una copia de trabajo de git, Turbo usa
+    # la de la copia principal; aquí no hay otra.)
+    env:
+      TURBO_CACHE_DIR: .turbo/cache
     steps:
       # Las acciones van fijadas a una versión exacta por su huella.
       # Con toda la historia, para que la prueba del candado de las migraciones
@@ -54,7 +67,88 @@ jobs:
       # pnpm corre herramientas/preparar.mjs antes de instalar: si falta algo
       # obligatorio, aquí se detiene.
       - run: pnpm install --frozen-lockfile
-      # El navegador de la prueba de punta a punta, con el instalador oficial de
-      # Playwright y lo que pide Ubuntu para correrlo.
-      - run: pnpm --dir aplicaciones/talento exec playwright install --with-deps chromium
-      - run: pnpm verificar
+      # Lo que entra en la huella de Turbo sin estar en ningún archivo: la
+      # versión exacta de Node (.nvmrc dice solo «26») y el candado de las
+      # migraciones en origin/main, con el que compara la prueba del candado de
+      # paquetes/base. Si main une una migración, esa prueba vuelve a correr.
+      # La imagen de la máquina ya la da GitHub (ImageOS, ImageVersion).
+      - run: |
+          echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
+          echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
+      # La memoria de Turbo de la corrida de main más nueva de las últimas 24
+      # horas. Viaja como artefacto de esa corrida: una solicitud la baja, pero
+      # no la puede escribir (en el caché compartido de GitHub, una solicitud sí
+      # podía guardar uno suyo y volver a leerlo después). Solo vale una corrida
+      # de este flujo por un push a main cuyo commit está en la historia de
+      # main: no una solicitud que sale de main, ni una etiqueta que se llame
+      # main, ni una corrida lanzada a mano. Si una no tiene memoria, se prueba
+      # la siguiente; sin ninguna, todo corre de nuevo.
+      - if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          corridas="$RUNNER_TEMP/corridas-de-main.txt"
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow cimientos.yml --branch main \
+            --event push --status completed --limit 20 --json databaseId,headSha,createdAt \
+            --jq '.[] | select((.createdAt | fromdateiso8601) > (now - 86400)) | "\(.databaseId) \(.headSha)"' \
+            > "$corridas" || : > "$corridas"
+          bajada=no
+          while read -r corrida commit; do
+            if git merge-base --is-ancestor "$commit" origin/main &&
+              gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name memoria-de-turbo --dir .turbo/cache; then
+              echo "Memoria de la corrida $corrida de main (commit $commit)."
+              bajada=si
+              break
+            fi
+          done < "$corridas"
+          if [ "$bajada" = no ]; then
+            echo "No hay memoria de main de las últimas 24 horas: todo corre de nuevo."
+          fi
+      # El navegador solo hace falta si la prueba de punta a punta de Talento va
+      # a correr: en main, siempre; en una solicitud, si la memoria no tiene su
+      # resultado. Ante cualquier duda (Turbo falla, no se entiende su
+      # respuesta), se instala. Turbo lista «e2e» también en los paquetes que no
+      # la tienen («<NONEXISTENT>»): esos no cuentan. Así, una descarga lenta de
+      # lo que pide Ubuntu (8 min 34 s el 8-dic-2026) solo frena a las
+      # solicitudes que tocan Talento.
+      - id: navegador
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != push ] &&
+            pnpm exec turbo run e2e --dry=json |
+            jq -e 'all(.tasks[] | select(.task == "e2e" and .command != "<NONEXISTENT>"); .cache.status == "HIT")' >/dev/null; then
+            echo "falta=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "falta=si" >> "$GITHUB_OUTPUT"
+          fi
+      # Con el instalador oficial de Playwright y lo que pide Ubuntu para correrlo.
+      # Tarda menos de un minuto; si pasa de 5, el servidor de descargas de Ubuntu
+      # anda lento: vuelva a correr la revisión.
+      - if: steps.navegador.outputs.falta == 'si'
+        timeout-minutes: 5
+        run: pnpm --dir aplicaciones/talento exec playwright install --with-deps chromium
+      - if: github.event_name != 'push'
+        run: pnpm verificar
+      # En main, todo de nuevo (TURBO_FORCE): lo que la memoria no ve (la fecha
+      # de hoy, otra versión de PostgreSQL en Docker) se comprueba en cada unión,
+      # y una solicitud nunca repite un resultado de hace más de un día.
+      - if: github.event_name == 'push'
+        run: pnpm verificar
+        env:
+          TURBO_FORCE: "true"
+      # La memoria nueva, para las solicitudes de las próximas 24 horas. Se sube
+      # aunque algo falle: Turbo nunca guarda una tarea que falló, así que esa
+      # vuelve a correr en cada solicitud hasta que main la arregle. No se sube
+      # si la corrida se canceló: Turbo pudo quedar a medio escribir. Solo tiene
+      # lo de esta corrida (en main no se baja la anterior), y al volver a
+      # correrla reemplaza la del intento anterior. Lo de Turbo ya viene
+      # comprimido: no se vuelve a comprimir.
+      - if: (success() || failure()) && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: memoria-de-turbo
+          path: .turbo/cache
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 2
+          overwrite: true
+          compression-level: 0

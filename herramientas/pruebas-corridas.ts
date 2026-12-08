@@ -4,13 +4,15 @@
 // comentada, saltada, pendiente o en una carpeta que nadie corre no llega aquí
 // como pasada.
 //
-// Promete: al terminar cada corrida, escribe .resultados/<carpeta>.json en la
-// raíz del repositorio, con { pruebas: [{ ruta, nombre, estado, seEsperaQueFalle }] }.
-// <carpeta> es la carpeta desde donde corrió Vitest («raiz» para la raíz), para
-// que cada paquete deje su propio archivo. Lo borra al empezar cada corrida y lo
-// escribe solo si nadie lo escribió entretanto: si una prueba lo escribió, lo
-// borra y la corrida falla. Asume: se registra en la configuración de Vitest de quien corre
-// las pruebas (vitest.config.mjs).
+// Promete: al terminar cada corrida, escribe <carpeta>/.resultados/<nombre>.json,
+// con { pruebas: [{ ruta, nombre, estado, seEsperaQueFalle }] }. <carpeta> es
+// desde donde corrió Vitest, y <nombre>, su ruta con «-» («raiz» para la raíz):
+// cada paquete deja su propio archivo dentro de su carpeta, donde la memoria de
+// Turbo lo guarda junto con sus pruebas y lo devuelve cuando las repite sin
+// correrlas (turbo.json). Lo borra al empezar cada corrida y lo escribe solo si
+// nadie lo escribió entretanto: si una prueba lo escribió, lo borra y la
+// corrida falla. Asume: se registra en la configuración de Vitest de quien
+// corre las pruebas (vitest.config.mjs).
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -19,12 +21,17 @@ import type { Reporter, TestModule, Vitest } from "vitest/node";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 
+/** El archivo de resultados de las pruebas que corren desde una carpeta. */
+export function archivoDeResultados(carpeta: string): string {
+  const nombre = relative(raiz, carpeta).split(sep).join("-") || "raiz";
+  return join(carpeta, ".resultados", `${nombre}.json`);
+}
+
 export default class PruebasCorridas implements Reporter {
-  private archivo = join(raiz, ".resultados", "raiz.json");
+  private archivo = archivoDeResultados(raiz);
 
   onInit(vitest: Vitest): void {
-    const nombre = relative(raiz, vitest.config.root).split(sep).join("-") || "raiz";
-    this.archivo = join(raiz, ".resultados", `${nombre}.json`);
+    this.archivo = archivoDeResultados(vitest.config.root);
   }
 
   onTestRunStart(): void {

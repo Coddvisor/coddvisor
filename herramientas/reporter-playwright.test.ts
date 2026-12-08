@@ -8,7 +8,8 @@ import { afterEach, assert, describe, it } from "vitest";
 import ReporterPlaywright, { archivoDeResultados } from "./reporter-playwright.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
-const configuracion = join(raiz, "aplicaciones", "de-prueba-del-reporter", "playwright.config.ts");
+const carpeta = join(raiz, "aplicaciones", "de-prueba-del-reporter");
+const configuracion = join(carpeta, "playwright.config.ts");
 const archivo = archivoDeResultados(configuracion);
 
 const prueba = (titulo: string, status: string | undefined, esperado = "passed"): TestCase =>
@@ -19,11 +20,19 @@ const prueba = (titulo: string, status: string | undefined, esperado = "passed")
     expectedStatus: esperado,
   }) as unknown as TestCase;
 
-afterEach(() => rmSync(archivo, { force: true }));
+// La carpeta es de mentira: se borra entera, para no dejar una aplicación vacía.
+afterEach(() => rmSync(carpeta, { recursive: true, force: true }));
 
 describe("reporter-playwright", () => {
   it("se llama como la carpeta de la configuración, con -e2e", () => {
     assert.match(archivo, /\.resultados[/\\]aplicaciones-de-prueba-del-reporter-e2e\.json$/);
+  });
+
+  it("queda dentro de la carpeta de la configuración, donde la memoria de Turbo la guarda", () => {
+    assert.strictEqual(
+      archivo,
+      join(carpeta, ".resultados", "aplicaciones-de-prueba-del-reporter-e2e.json"),
+    );
   });
 
   it("escribe cada prueba con su ruta, su nombre completo y cómo terminó", () => {
