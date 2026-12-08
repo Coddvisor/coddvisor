@@ -53,6 +53,7 @@
 .vitrina .btn-ico[aria-pressed="true"] .ic { fill: currentColor; }
 .vitrina .enlace { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 0; border: 0; background: none; color: var(--enlace); font-weight: 500; font-size: inherit; cursor: pointer; text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-size: 0% 1px; background-position: 0 calc(100% - 4px); background-repeat: no-repeat; transition: background-size var(--m-in) var(--ease); }
 .vitrina .enlace:hover { background-size: 100% 1px; }
+.vitrina .enlace-peligro { color: var(--error); }
 .vitrina .campo { display: flex; flex-direction: column; gap: var(--s-2); }
 .vitrina .campo > label, .vitrina .campo > .rotulo-campo { font-size: var(--t-small); font-weight: 500; }
 .vitrina .ayuda { font-size: var(--t-small); color: var(--texto-3); }
@@ -110,6 +111,8 @@
 .vitrina a.tarjeta, .vitrina button.tarjeta { color: inherit; text-decoration: none; text-align: left; cursor: pointer; transition: transform 120ms var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
 .vitrina a.tarjeta:hover, .vitrina button.tarjeta:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tinta) 16%, var(--borde)); box-shadow: var(--sombra-hover); transition-duration: 180ms; }
 .vitrina a.tarjeta:active, .vitrina button.tarjeta:active { transform: scale(.99); }
+.vitrina .dos-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
+.vitrina .pegado { position: sticky; top: var(--bajo-cabecera); display: flex; flex-direction: column; gap: var(--s-4); }
 .vitrina .lista > * + * { border-top: 1px solid var(--borde); }
 .vitrina .aviso-s { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border-radius: var(--r-panel); background: var(--aviso-fondo); color: var(--aviso); font-size: var(--t-small); }
 .vitrina .aviso-s.error { background: var(--error-fondo); color: var(--error); }
@@ -219,12 +222,30 @@
 .vitrina .hitos-mini i.a { background: var(--tarjeta); box-shadow: inset 0 0 0 3px var(--enlace); }
 .vitrina .hitos-mini b { width: 22px; height: 2px; background: var(--borde); }
 .vitrina .hitos-mini b.h { background: var(--tinta); }
+.vitrina .hitos { display: grid; gap: 0; }
+.vitrina .hito { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s-3); position: relative; padding-bottom: var(--s-4); }
+.vitrina .hito::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--borde); }
+.vitrina .hito:last-child::before { display: none; }
+.vitrina .hito.h::before { background: var(--tinta); }
+.vitrina .hito__punto { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--tarjeta); box-shadow: inset 0 0 0 2px var(--borde-fuerte); color: var(--fondo); }
+.vitrina .hito.h .hito__punto { background: var(--tinta); box-shadow: none; }
+.vitrina .hito.a .hito__punto { box-shadow: inset 0 0 0 3px var(--enlace); }
+.vitrina .hito__punto .ic { width: 14px; height: 14px; }
+.vitrina .hito b { font-weight: 500; }
+.vitrina .hito .suave { font-size: var(--t-small); }
 .vitrina .fila-p { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-4); padding: var(--s-4) var(--s-5); text-decoration: none; color: inherit; align-items: center; transition: background-color var(--m-out) var(--ease); }
 .vitrina .fila-p:hover { background: var(--fila-hover); }
 .vitrina .fila-p b { font-weight: 500; }
 .vitrina .fila-p .sigue { grid-column: 1 / -1; font-size: var(--t-small); color: var(--texto-2); }
+.vitrina .chat { display: flex; flex-direction: column; gap: var(--s-3); }
+.vitrina .chat__msgs { display: flex; flex-direction: column; gap: var(--s-2); max-height: 280px; overflow: auto; padding: var(--s-1); }
 .vitrina .msg { max-width: 82%; padding: var(--s-2) var(--s-3); border-radius: 14px; background: var(--superficie); font-size: 15px; }
 .vitrina .msg small { display: block; font-size: 12px; color: var(--texto-3); margin-top: 2px; }
+.vitrina .msg.mio { align-self: flex-end; background: var(--hielo); }
+.vitrina .msg.sistema { align-self: center; background: var(--aviso-fondo); color: var(--aviso); font-size: var(--t-small); max-width: 100%; }
+.vitrina .chat__escribir { display: flex; gap: var(--s-2); }
+.vitrina .chat__escribir .entrada { flex: 1; }
+.vitrina .plantillas { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .vitrina .dato { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-2) 0; font-size: 15px; }
 .vitrina .dato dt { color: var(--texto-3); font-size: var(--t-small); }
 .vitrina .dato dd { margin: 0; }
@@ -268,11 +289,13 @@
 @media (max-width: 1199px) {
   .vitrina .pagina { padding: var(--s-5) var(--s-5) var(--s-7); }
   .vitrina .banda-v__dentro { padding: var(--s-6) var(--s-5) var(--s-5); }
+  .vitrina .dos-col { grid-template-columns: minmax(0, 1fr) 320px; }
   .vitrina .maestro { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
 }
 @media (max-width: 979px) {
-  .vitrina .maestro { grid-template-columns: minmax(0, 1fr); }
+  .vitrina .dos-col, .vitrina .maestro { grid-template-columns: minmax(0, 1fr); }
   .vitrina .maestro > .det-lado { display: none; }
+  .vitrina .pegado { position: static; }
   .vitrina .buscador { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .vitrina .buscador .btn { grid-column: 1 / -1; }
 }
@@ -394,3 +417,9 @@ body.con-barra .vitrina .pie-det { bottom: calc(var(--alto-barra) + env(safe-are
 .vitrina fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); }
 /* Mis postulaciones (etapa 2c). «Para usted» dice por qué sale cada aviso, debajo de su tarjeta: la maqueta no lo dice. */
 .vitrina .con-razon { display: grid; gap: var(--s-2); align-content: start; }
+
+/* Una postulación (etapa 2c): el primer día, la oferta y el trabajo siguen con sus piezas de antes, porque las
+   comparte el negocio y se rehacen en su propia parte. La vitrina les quita los márgenes; esto les devuelve el aire.
+   Se borra con esa parte, junto con piezaVieja() en app.js. */
+.vitrina .pieza-vieja { display: grid; gap: var(--s-4); }
+.vitrina .pieza-vieja :is(section, form, .campo) > * + * { margin-top: var(--s-3); }

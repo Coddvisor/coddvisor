@@ -76,8 +76,6 @@
   .chip input:checked + span { animation: fl-pop .5s var(--resorte); }
 
   /* Las filas de archivos marcadas y los avisos de estado entran con un salto. */
-  .archivo-cv.envio { transition: border-color .25s, background-color .25s, transform .4s var(--suave); }
-  .archivo-cv.envio:has(.envio-check:checked) { transform: translateY(-1px); }
   .resumen-envio li { animation: fl-subir .5s var(--suave) both; }
   .resumen-envio li:nth-child(2) { animation-delay: .06s; }
   .resumen-envio li:nth-child(3) { animation-delay: .12s; }
@@ -91,14 +89,8 @@
   .franja-sello { transition: width .6s var(--suave); }
   .ojo:hover .franja-sello { width: 80px; }
 
-  /* Medidores y el seguimiento de la postulación: se llenan y se encienden al entrar. */
+  /* Medidores: se llenan al entrar. */
   .medidor span { transform-origin: 0 50%; animation: fl-llenar 1s var(--suave) both; }
-  .pp-camino .pp-etapa { animation: fl-pop .6s var(--resorte) both; }
-  .pp-camino .pp-etapa:nth-child(2) { animation-delay: .08s; }
-  .pp-camino .pp-etapa:nth-child(3) { animation-delay: .16s; }
-  .pp-camino .pp-etapa:nth-child(4) { animation-delay: .24s; }
-  .pp-camino .pp-etapa:nth-child(5) { animation-delay: .32s; }
-  .pp-camino .pp-etapa:nth-child(6) { animation-delay: .40s; }
 
   /* Ventanas y avisos flotantes. */
   dialog[open] { animation: fl-ventana .45s var(--resorte); }
