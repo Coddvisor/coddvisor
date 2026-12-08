@@ -225,6 +225,53 @@ window.TALENTO_DATOS = {
       llamado: '{negocio} le llama para {oficio}, {cuando}.',
       llamadoSi: 'Sí puedo',
       llamadoNo: 'Esta vez no',
+      // Una postulación (etapa 2c, como la maqueta): dónde va, la conversación, el aviso y lo que envió.
+      una: {
+        dondeVa: 'Dónde va su postulación', seCerro: 'Esta postulación se cerró', loQuePaso: 'Lo que pasó.', loQuePuede: 'Lo que puede hacer.',
+        // Lo que pasó, por etapa cerrada. Un «no» dice el hecho, nunca un rasgo de la persona.
+        paso: {
+          descartado: 'Esta vez no quedó en {negocio}.',
+          reserva: 'Esta vez no quedó, pero el negocio quiere tenerle en cuenta.',
+          sin_decision: 'El negocio no decidió a tiempo. Su cupo ya le volvió.',
+          sin_respuesta: 'El negocio no respondió a tiempo. No es una respuesta sobre usted: queda en la cifra de respuesta del negocio, que ven todos.',
+          cerrada: 'El aviso se cerró antes de que el negocio decidiera.',
+          retirada: 'Usted retiró esta postulación.',
+        },
+        parecidos: 'Abajo hay avisos parecidos a este.',
+        conversacion: 'Conversación con {negocio}',
+        nuncaPague: 'Nunca pague para postular ni para empezar.', nadiePide: 'Ningún negocio puede pedirle dinero. Si se lo piden,', reportelo: 'repórtelo', reportar: 'Reportar',
+        sinMensajes: 'Todavía no hay mensajes. Si el negocio le escribe, lo verá aquí y en su celular.',
+        cuandoInteresa: 'Cuando el negocio marque que le interesa, podrán conversar aquí.',
+        // Respuestas rápidas por etapa: llenan el campo y la persona decide si envía. Quien ya trabaja ahí escribe libre.
+        plantillas: {
+          interesa: ['Gracias, ahí estaré.', '¿Podemos cambiar la hora?', 'Tengo una pregunta sobre el horario.'],
+          entrevista: ['Gracias, ahí estaré.', '¿Podemos cambiar la hora?', 'Tengo una pregunta sobre el horario.'],
+        },
+        suMensaje: 'Su mensaje', escriba: 'Escriba su mensaje', enviar: 'Enviar', usted: 'Usted', coddvisor: 'Coddvisor',
+        elAviso: 'El aviso', verAviso: 'Ver el aviso', retirar: 'Retirar mi postulación',
+        enviado: 'Lo que envió', sinCv: 'No envió un CV: el negocio vio su perfil armado.', sinDocs: 'No envió documentos.',
+        dondeEs: 'Dónde es', verMaps: 'Ver en Google Maps', puntoExacto: 'Punto exacto de {negocio}',
+        hibrido: 'Híbrido: unos días aquí y otros desde casa.',
+        confianza: 'Antes de ir, avise a alguien de confianza dónde va y a qué hora. Si le piden plata o algo le incomoda, no entre y repórtelo.',
+        avisarWhatsapp: 'Avisar por WhatsApp a alguien de confianza',
+        yaLlegue: 'Ya llegué: avisar al negocio', yaLlegueNota: 'Es opcional. Le llega al negocio en el chat.', avisoLlegada: 'Avisó al negocio que ya llegó',
+        soloConEntrevista: 'Esta dirección solo la ven quienes tienen una entrevista.',
+        // La lista de reserva: el negocio solo ve el nombre, el puesto y la fecha.
+        reserva: {
+          titulo: 'Su lista de reserva',
+          ofrecida: 'Si acepta, queda hasta el {fecha}. Cuando {negocio} vuelva a publicar este puesto, le invitamos y postular no le gasta cupo. El negocio solo ve su nombre, el puesto y la fecha.',
+          invito: 'De su lista de reserva, este negocio invitó a {n} de {de}.',
+          si: 'Sí, tenerme en cuenta', no: 'No, gracias',
+          aceptada: 'Está en la lista hasta el {fecha}.', salir: 'Salir de la lista',
+          declinada: 'Prefirió no entrar.', salio: 'Salió de la lista.',
+        },
+        opinion: {
+          titulo: '¿Cómo le fue con {negocio}?',
+          explica: 'Su opinión se suma a la de otras personas. El negocio no sabe quién respondió, y se muestra cuando hay al menos {n}.',
+          enviar: 'Enviar mi opinión',
+          gracias: 'Gracias por su opinión. Ayuda a otras personas a elegir dónde postular.',
+        },
+      },
     },
   },
 

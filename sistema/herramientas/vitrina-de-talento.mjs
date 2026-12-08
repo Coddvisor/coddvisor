@@ -41,7 +41,8 @@ con-sello sello-franja ocultar-cel solo-cel lejos campo rotulo-campo ayuda prefi
 fichas-casillas panel panel__enc panel__cuerpo panel__pie velo cerrando rejilla-av
 pagina-angosta volver aviso-s info espejo persona-f doble dato datos bloque__enc zona-caja mapa mapa-fondo mapa-calles mapa-zona
 mapa-escala opcion-sede caminos
-enc enc__bajada enc__acciones barra-meta tarjeta-plana lista fila-p fila-p__fin sigue hitos-mini`.split(/\s+/));
+enc enc__bajada enc__acciones barra-meta tarjeta-plana lista fila-p fila-p__fin sigue hitos-mini
+dos-col pegado hitos hito hito__punto chat chat__msgs chat__escribir plantillas mio sistema enlace-peligro`.split(/\s+/));
 
 // Las reglas de base de la maqueta que no llevan clase: van con su selector de producción.
 const BASE = new Map([
