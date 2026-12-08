@@ -188,6 +188,29 @@ describe("RF-TAL-13: la conversación", () => {
     assert.strictEqual(directo, 0);
   });
 
+  it("RF-TAL-13: retirar la postulación vacía sus mensajes", async () => {
+    const c = await postulacionCon(db, t);
+    assert.isNull(await escribeNegocio(c, "¿Puede venir el lunes?"));
+    assert.isNull(await escribePersona(c, "Sí, puedo."));
+    const otra = await postulacionCon(db, t);
+    assert.isNull(await escribePersona(otra, "Esta conversación sigue"));
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+    );
+    const filas = await db.query<{ texto: string | null; olvidado: boolean; estado: string }>(
+      "select texto, olvidado_en is not null as olvidado, estado from empleo.mensaje where postulacion_id = $1",
+      [c.id],
+    );
+    assert.strictEqual(filas.rows.length, 2, "los mensajes no se borran: se vacían");
+    for (const f of filas.rows)
+      assert.deepStrictEqual(f, { texto: null, olvidado: true, estado: "eliminado" });
+    const sigue = await db.query<{ texto: string | null }>(
+      "select texto from empleo.mensaje where postulacion_id = $1",
+      [otra.id],
+    );
+    assert.deepStrictEqual(sigue.rows, [{ texto: "Esta conversación sigue" }]);
+  });
+
   it("RF-TAL-13: la lectura del negocio queda anotada una vez por día, sin gastar lecturas", async () => {
     const c = await postulacionCon(db, t);
     await escribePersona(c, "Hola");
