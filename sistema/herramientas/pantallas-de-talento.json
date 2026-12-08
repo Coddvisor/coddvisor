@@ -2,12 +2,12 @@
   "marco sin-cuenta": {
     "acciones": [],
     "formularios": [],
-    "enlaces": ["#/","#/entrar/empresa","#/entrar/postulante","#/mi-camino","#/mis-postulaciones","#/sitio"]
+    "enlaces": ["#/","#/entrar/empresa","#/entrar/postulante","#/sitio"]
   },
   "sin-cuenta /": {
-    "acciones": ["atajo","compartir","guardar-aviso","que-busca"],
-    "formularios": ["buscar","filtros"],
-    "enlaces": ["#/aviso/:id","#/entrar/empresa"]
+    "acciones": ["atajo-rapido","compartir","guardar-aviso","mas-filtros","sus-derechos"],
+    "formularios": ["buscar"],
+    "enlaces": ["#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /sitio": {
     "acciones": [],
@@ -17,90 +17,90 @@
   "sin-cuenta /entrar/postulante": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /entrar/empresa": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /avisos": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /novedades": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /mi-camino": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /perfil": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /mis-postulaciones": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /guardados": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /configuracion": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa/datos": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa/pagos": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa/equipo": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa/publicar": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa/planes": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /aviso/a1": {
     "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
@@ -118,12 +118,12 @@
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /aviso/a4": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /aviso/a5": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
@@ -133,12 +133,12 @@
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /aviso/a7": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /aviso/a8": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
@@ -153,7 +153,7 @@
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /aviso/a12": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/postular/:id"]
   },
@@ -198,17 +198,17 @@
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /aviso/a19": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "sin-cuenta /aviso/a20": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "sin-cuenta /aviso/a23": {
-    "acciones": ["compartir","guardar-aviso","reportar"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
@@ -221,35 +221,35 @@
     "llega": "/entrar/postulante?volver=%2Fpostular%2Fa1",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante?volver"]
+    "enlaces": []
   },
   "sin-cuenta /postulacion/q1": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa/aviso/a1": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "sin-cuenta /empresa/postulante/q1": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "marco c-post": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/guardados","#/mi-camino","#/mis-postulaciones","#/novedades","#/perfil","#/sitio"]
+    "enlaces": ["#/","#/configuracion","#/entrar/empresa","#/guardados","#/mi-camino","#/mis-postulaciones","#/novedades","#/perfil","#/sitio"]
   },
   "c-post /": {
-    "acciones": ["atajo","compartir","guardar-aviso","que-busca"],
-    "formularios": ["buscar","filtros"],
-    "enlaces": ["#/aviso/:id","#/entrar/empresa"]
+    "acciones": ["atajo-rapido","compartir","guardar-aviso","mas-filtros","sus-derechos","tengo-requisito"],
+    "formularios": ["buscar"],
+    "enlaces": ["#/aviso/:id","#/postulacion/:id"]
   },
   "c-post /sitio": {
     "acciones": [],
@@ -259,83 +259,83 @@
   "c-post /entrar/postulante": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /entrar/empresa": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /avisos": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/postulacion/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/postulacion/:id"]
   },
   "c-post /novedades": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/postulacion/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/postulacion/:id"]
   },
   "c-post /mi-camino": {
     "acciones": ["mi-gente-no","mi-gente-si","olvidar-confirmacion","tengo-requisito"],
     "formularios": [],
-    "enlaces": ["#/perfil"]
+    "enlaces": ["#/perfil?volver","#/postulacion/:id"]
   },
   "c-post /perfil": {
-    "acciones": ["descargar-cv-pdf","olvidar-confirmacion","pedir-companero","quitar-cv","quitar-doc","quitar-experiencia","sumar-experiencia","ver-cv","ver-cv-pdf","ver-doc"],
+    "acciones": ["descargar-cv-pdf","ficha","olvidar-confirmacion","pedir-companero","quitar-cv","quitar-doc","quitar-experiencia","sumar-experiencia","ver-cv","ver-cv-pdf","ver-doc"],
     "formularios": ["perfil"],
     "enlaces": []
   },
   "c-post /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso","mi-gente-no","mi-gente-si"],
+    "acciones": ["guardar-aviso","mi-gente-no","mi-gente-si"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/mi-camino","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil","#/postulacion/:id"]
   },
   "c-post /guardados": {
-    "acciones": [],
+    "acciones": ["alertas-perfil"],
     "formularios": [],
     "enlaces": ["#/"]
   },
   "c-post /configuracion": {
     "acciones": [],
-    "formularios": ["apariencia","config-contacto","config-correo","eliminar-cuenta"],
+    "formularios": ["apariencia","canal","config-contacto","eliminar-cuenta"],
     "enlaces": ["#/sitio"]
   },
   "c-post /empresa": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /empresa/datos": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /empresa/pagos": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /empresa/equipo": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /empresa/publicar": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /empresa/planes": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /aviso/a1": {
     "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
@@ -353,12 +353,12 @@
     "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "c-post /aviso/a4": {
-    "acciones": ["compartir","guardar-aviso","pedir-revision-descarte","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","pedir-revision-descarte","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-post /aviso/a5": {
-    "acciones": ["compartir","guardar-aviso","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
@@ -368,12 +368,12 @@
     "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "c-post /aviso/a7": {
-    "acciones": ["compartir","guardar-aviso","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "c-post /aviso/a8": {
-    "acciones": ["compartir","guardar-aviso","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
@@ -388,17 +388,17 @@
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "c-post /aviso/a12": {
-    "acciones": ["compartir","guardar-aviso","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/postular/:id"]
   },
   "c-post /aviso/a9": {
     "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
-    "enlaces": ["#/","#/aviso/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "c-post /aviso/a13": {
-    "acciones": ["compartir","guardar-aviso","postular-rapido","reportar","sus-derechos","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
@@ -433,17 +433,17 @@
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "c-post /aviso/a19": {
-    "acciones": ["compartir","guardar-aviso","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id","#/postular/:id"]
   },
   "c-post /aviso/a20": {
-    "acciones": ["compartir","guardar-aviso","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-post /aviso/a23": {
-    "acciones": ["compartir","guardar-aviso","reportar","tengo-requisito"],
+    "acciones": ["compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
@@ -454,155 +454,155 @@
   },
   "c-post /postular/a1": {
     "llega": "/postulacion/q1",
-    "acciones": ["retirar"],
+    "acciones": ["plantilla-mensaje","reportar","retirar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a3": {
     "llega": "/postulacion/q9",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a4": {
-    "acciones": ["pedir-revision-descarte"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","pedir-revision-descarte","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-post /postular/a5": {
     "llega": "/postulacion/qx1",
-    "acciones": ["compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": ["opinion"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a6": {
     "llega": "/postulacion/qc3",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a7": {
     "llega": "/postulacion/q10",
-    "acciones": ["compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso","reportar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a8": {
-    "acciones": ["ver-cv","ver-doc","ver-perfil-armado"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
-    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a10": {
-    "acciones": ["sus-derechos","ver-cv","ver-doc","ver-perfil-armado"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
-    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a11": {
-    "acciones": [],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
-    "enlaces": ["#/","#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a12": {
-    "acciones": ["ver-cv","ver-doc","ver-perfil-armado"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
-    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a13": {
-    "acciones": ["sus-derechos","ver-cv","ver-doc","ver-perfil-armado"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
-    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a21": {
-    "acciones": ["sus-derechos","ver-cv","ver-doc","ver-perfil-armado"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
-    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a14": {
     "llega": "/postulacion/qc1",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a15": {
     "llega": "/postulacion/qc5",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a16": {
     "llega": "/postulacion/qc4",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a17": {
     "llega": "/postulacion/qc2",
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postular/a18": {
-    "acciones": ["sus-derechos","ver-cv","ver-doc","ver-perfil-armado"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
-    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a19": {
-    "acciones": ["ver-cv","ver-doc","ver-perfil-armado"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito","ver-cv","ver-doc","ver-perfil-armado"],
     "formularios": ["postular"],
-    "enlaces": ["#/aviso/:id","#/perfil?volver"]
+    "enlaces": ["#/","#/aviso/:id","#/perfil?volver","#/postular/:id"]
   },
   "c-post /postular/a23": {
-    "acciones": ["tengo-requisito"],
+    "acciones": ["cerrar-postular","compartir","guardar-aviso","reportar","sus-derechos","tengo-requisito"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-post /postulacion/q1": {
-    "acciones": ["retirar"],
+    "acciones": ["plantilla-mensaje","reportar","retirar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/q9": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/q10": {
-    "acciones": ["compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso","reportar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/q11": {
-    "acciones": [],
+    "acciones": ["reportar"],
     "formularios": ["mensaje","valoracion"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qx1": {
-    "acciones": ["compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": ["opinion"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc1": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc2": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc3": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc4": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "c-post /postulacion/qc5": {
-    "acciones": ["retirar"],
+    "acciones": ["reportar","retirar"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -610,23 +610,23 @@
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-post /empresa/postulante/q1": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "marco c-emp": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp /": {
-    "acciones": ["atajo"],
-    "formularios": ["filtros"],
-    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/planes","#/empresa/publicar"]
+    "acciones": ["mas-filtros","sus-derechos"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/publicar"]
   },
   "c-emp /sitio": {
     "acciones": [],
@@ -636,50 +636,50 @@
   "c-emp /entrar/postulante": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp /entrar/empresa": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp /avisos": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp /novedades": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp /mi-camino": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp /perfil": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp /mis-postulaciones": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp /guardados": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp /configuracion": {
     "acciones": [],
-    "formularios": ["apariencia","config-contacto","config-correo"],
+    "formularios": ["apariencia","canal","config-contacto"],
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp /empresa": {
@@ -731,13 +731,13 @@
     "llega": "/entrar/postulante?volver=%2Fpostular%2Fa1",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante?volver"]
+    "enlaces": []
   },
   "c-emp /postulacion/q1": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp /empresa/aviso/a1": {
     "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
@@ -792,12 +792,12 @@
   "marco c-emp2": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp2 /": {
-    "acciones": ["atajo"],
-    "formularios": ["filtros"],
-    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/planes","#/empresa/publicar"]
+    "acciones": ["mas-filtros","sus-derechos"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/publicar"]
   },
   "c-emp2 /sitio": {
     "acciones": [],
@@ -807,50 +807,50 @@
   "c-emp2 /entrar/postulante": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp2 /entrar/empresa": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp2 /avisos": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp2 /novedades": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp2 /mi-camino": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp2 /perfil": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp2 /mis-postulaciones": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp2 /guardados": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp2 /configuracion": {
     "acciones": [],
-    "formularios": ["apariencia","config-contacto","config-correo"],
+    "formularios": ["apariencia","canal","config-contacto"],
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp2 /empresa": {
@@ -917,13 +917,13 @@
     "llega": "/entrar/postulante?volver=%2Fpostular%2Fa1",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante?volver"]
+    "enlaces": []
   },
   "c-emp2 /postulacion/q1": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp2 /empresa/aviso/a3": {
     "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
@@ -983,12 +983,12 @@
   "marco c-emp3": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp3 /": {
-    "acciones": ["atajo"],
-    "formularios": ["filtros"],
-    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/planes","#/empresa/publicar"]
+    "acciones": ["mas-filtros","sus-derechos"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/publicar"]
   },
   "c-emp3 /sitio": {
     "acciones": [],
@@ -998,50 +998,50 @@
   "c-emp3 /entrar/postulante": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp3 /entrar/empresa": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp3 /avisos": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp3 /novedades": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp3 /mi-camino": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp3 /perfil": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp3 /mis-postulaciones": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp3 /guardados": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp3 /configuracion": {
     "acciones": [],
-    "formularios": ["apariencia","config-contacto","config-correo"],
+    "formularios": ["apariencia","canal","config-contacto"],
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp3 /empresa": {
@@ -1075,12 +1075,12 @@
     "enlaces": ["#/empresa","#/empresa/equipo","#/empresa/pagos","#/empresa/publicar"]
   },
   "c-emp3 /aviso/a4": {
-    "acciones": ["reportar"],
+    "acciones": ["reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-emp3 /aviso/a5": {
-    "acciones": ["reportar"],
+    "acciones": ["reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
@@ -1088,13 +1088,13 @@
     "llega": "/entrar/postulante?volver=%2Fpostular%2Fa1",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante?volver"]
+    "enlaces": []
   },
   "c-emp3 /postulacion/q1": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp3 /empresa/aviso/a4": {
     "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
@@ -1129,12 +1129,12 @@
   "marco c-emp4": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp4 /": {
-    "acciones": ["atajo"],
-    "formularios": ["filtros"],
-    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/planes","#/empresa/publicar"]
+    "acciones": ["mas-filtros","sus-derechos"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/publicar"]
   },
   "c-emp4 /sitio": {
     "acciones": [],
@@ -1144,50 +1144,50 @@
   "c-emp4 /entrar/postulante": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp4 /entrar/empresa": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp4 /avisos": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/planes","#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp4 /novedades": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/planes","#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp4 /mi-camino": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp4 /perfil": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp4 /mis-postulaciones": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp4 /guardados": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp4 /configuracion": {
     "acciones": [],
-    "formularios": ["apariencia","config-contacto","config-correo"],
+    "formularios": ["apariencia","canal","config-contacto"],
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp4 /empresa": {
@@ -1254,13 +1254,13 @@
     "llega": "/entrar/postulante?volver=%2Fpostular%2Fa1",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante?volver"]
+    "enlaces": []
   },
   "c-emp4 /postulacion/q1": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp4 /empresa/aviso/a6": {
     "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
@@ -1320,12 +1320,12 @@
   "marco c-emp5": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/","#/configuracion","#/empresa","#/empresa/datos","#/empresa/planes","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp5 /": {
-    "acciones": ["atajo"],
-    "formularios": ["filtros"],
-    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/planes","#/empresa/publicar"]
+    "acciones": ["mas-filtros","sus-derechos"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa","#/empresa/publicar"]
   },
   "c-emp5 /sitio": {
     "acciones": [],
@@ -1335,50 +1335,50 @@
   "c-emp5 /entrar/postulante": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp5 /entrar/empresa": {
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp5 /avisos": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp5 /novedades": {
     "acciones": [],
-    "formularios": ["canal"],
-    "enlaces": ["#/empresa/postulante/:id"]
+    "formularios": [],
+    "enlaces": ["#/configuracion","#/empresa/postulante/:id"]
   },
   "c-emp5 /mi-camino": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp5 /perfil": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp5 /mis-postulaciones": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp5 /guardados": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp5 /configuracion": {
     "acciones": [],
-    "formularios": ["apariencia","config-contacto","config-correo"],
+    "formularios": ["apariencia","canal","config-contacto"],
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp5 /empresa": {
@@ -1412,27 +1412,27 @@
     "enlaces": ["#/empresa","#/empresa/equipo","#/empresa/pagos","#/empresa/publicar"]
   },
   "c-emp5 /aviso/a7": {
-    "acciones": ["reportar"],
+    "acciones": ["reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-emp5 /aviso/a12": {
-    "acciones": ["reportar"],
+    "acciones": ["reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/"]
   },
   "c-emp5 /aviso/a19": {
-    "acciones": ["reportar"],
+    "acciones": ["reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-emp5 /aviso/a20": {
-    "acciones": ["reportar"],
+    "acciones": ["reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
   "c-emp5 /aviso/a23": {
-    "acciones": ["reportar"],
+    "acciones": ["reportar","sus-derechos"],
     "formularios": [],
     "enlaces": ["#/","#/aviso/:id"]
   },
@@ -1440,13 +1440,13 @@
     "llega": "/entrar/postulante?volver=%2Fpostular%2Fa1",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante?volver"]
+    "enlaces": []
   },
   "c-emp5 /postulacion/q1": {
     "llega": "/entrar/postulante",
     "acciones": ["google"],
     "formularios": [],
-    "enlaces": ["#/entrar/empresa","#/entrar/postulante"]
+    "enlaces": []
   },
   "c-emp5 /empresa/aviso/a7": {
     "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
@@ -1499,7 +1499,7 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q14, c-post /postulacion/q14": {
-    "acciones": ["pd-acuerdo-si","pd-no-calza","pd-no-podre"],
+    "acciones": ["pd-acuerdo-si","pd-no-calza","pd-no-podre","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1509,17 +1509,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q14, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q14, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q15, c-post /postulacion/q15": {
-    "acciones": ["pd-no-podre","pd-voy"],
+    "acciones": ["pd-no-podre","pd-voy","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1529,17 +1529,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q15, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q15, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q16, c-post /postulacion/q16": {
-    "acciones": [],
+    "acciones": ["reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1549,17 +1549,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q16, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q16, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q17, c-post /postulacion/q17": {
-    "acciones": ["pd-no-recibieron","pd-ya-llegue"],
+    "acciones": ["pd-no-recibieron","pd-ya-llegue","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1569,17 +1569,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q17, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q17, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q18, c-post /postulacion/q18": {
-    "acciones": ["pd-dejar","pd-proponer"],
+    "acciones": ["pd-dejar","pd-proponer","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1589,17 +1589,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q18, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q18, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q19, c-post /postulacion/q19": {
-    "acciones": ["pd-no-recibieron","pd-ya-llegue"],
+    "acciones": ["pd-no-recibieron","pd-ya-llegue","reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1609,17 +1609,17 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q19, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q19, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
   "caso q20, c-post /postulacion/q20": {
-    "acciones": [],
+    "acciones": ["reportar"],
     "formularios": ["mensaje"],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   },
@@ -1629,12 +1629,12 @@
     "enlaces": ["#/empresa/aviso/:id"]
   },
   "caso q20, c-diego /mis-postulaciones": {
-    "acciones": ["alertas-perfil","compartir","guardar-aviso"],
+    "acciones": ["guardar-aviso"],
     "formularios": [],
-    "enlaces": ["#/aviso/:id","#/perfil","#/postulacion/:id"]
+    "enlaces": ["#/","#/aviso/:id","#/postulacion/:id"]
   },
   "caso q20, c-diego /postulacion/q6": {
-    "acciones": ["reserva-no","reserva-si"],
+    "acciones": ["reportar","reserva-no","reserva-si"],
     "formularios": [],
     "enlaces": ["#/aviso/:id","#/mis-postulaciones"]
   }

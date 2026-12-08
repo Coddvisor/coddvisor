@@ -119,7 +119,10 @@ tienen, y cuáles faltan. Lo arma
   ola cerrada tiene un requerimiento sin su prueba o sin su constancia.
   También frena con una prueba que nombra un requerimiento que se comprueba
   con constancia, y con una ola abierta o cerrada que no tiene aquí ningún
-  requerimiento que empiece en ella.
+  requerimiento que empiece en ella. Y frena, aunque su ola esté abierta, con
+  una prueba de `aplicaciones/talento/` o `modulos/empleo/` que no nombra un
+  RF-TAL: lo pide el principio 1 de la constitución de Talento, al inicio de
+  `../talento/RF-TAL.md`.
 - **Abrir una ola** es cambiar su estado a «abierta» en `olas.json`, y pide
   que sus requerimientos estén aquí («requerimientos»: «completos»).
   **Cerrarla** es cambiarlo a «cerrada». Las dos cosas van en una solicitud de

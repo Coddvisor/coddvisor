@@ -1,4 +1,4 @@
-/* Talento, capa «fluida» (la pareja de fluido.css): barra de lectura, cabecera con sombra al bajar,
+/* Talento, capa «fluida» (la pareja de fluido.css): cabecera con sombra al bajar,
    entrada de cada pantalla, aparición de lo que está más abajo y cifras que cuentan.
    No toca app.js: mira el contenedor #app cuando se vuelve a dibujar. Si se quita este archivo
    (y fluido.css), el prototipo funciona igual. Respeta prefers-reduced-motion. */
@@ -10,17 +10,13 @@
   var reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   raiz.classList.add('fl-js');
 
-  // ---------- Barra de lectura y sombra de la cabecera ----------
-  var barra = document.createElement('div');
-  barra.className = 'fl-progreso';
-  barra.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(barra);
+  // ---------- Sombra de la cabecera al bajar ----------
+  // La barra de lectura se quitó el 7-dic-2026: la cabecera de la maqueta ya lleva la franja de siete
+  // tonos fija debajo, y una segunda franja que avanza arriba la repetía.
   var esperando = false;
   function medir() {
     esperando = false;
-    var alto = raiz.scrollHeight - window.innerHeight, y = window.scrollY || window.pageYOffset;
-    barra.style.setProperty('--leido', alto > 0 ? Math.min(1, y / alto).toFixed(4) : '0');
-    raiz.classList.toggle('fl-abajo', y > 8);
+    raiz.classList.toggle('fl-abajo', (window.scrollY || window.pageYOffset) > 8);
   }
   window.addEventListener('scroll', function () { if (!esperando) { esperando = true; window.requestAnimationFrame(medir); } }, { passive: true });
   window.addEventListener('resize', medir);
