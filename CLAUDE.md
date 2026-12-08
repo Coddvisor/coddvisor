@@ -36,9 +36,10 @@ servidor y los componentes. (Cambio del 8-dic-2026.)
 
 ## Antes de escribir código
 
-Lea `arquitectura/bases/`. Son siete páginas con lo que se decidió y cómo se
+Lea `arquitectura/bases/`. Son ocho páginas con lo que se decidió y cómo se
 construye hoy:
 
+0. `00-constitucion.md`: la constitución, el resumen en una página.
 1. `01-principios.md`: los diez principios.
 2. `02-base-de-datos.md`: las dieciocho reglas de la base.
 3. `03-nada-fijo-en-el-codigo.md`: dónde vive cada valor que puede variar.
