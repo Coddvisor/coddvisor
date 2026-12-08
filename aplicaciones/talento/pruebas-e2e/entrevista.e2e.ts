@@ -348,9 +348,24 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   });
   await expect(laEntrevista.getByText(texto("talento.entrevista_negocio.aceptada"))).toBeVisible();
   await expect(page.getByText(texto("talento.celular.nota"))).toBeVisible();
+  // Mientras espera, el botón se apaga y suelta el foco; con la respuesta, el foco
+  // vuelve a él. En un celular lento, el cuadro siguiente de la pantalla puede
+  // llegar antes de que el botón se vuelva a encender. Aquí llega siempre primero,
+  // para que la prueba no dependa de lo rápida que sea la máquina.
+  const cuadroDeVerdad = await page.evaluateHandle(() => {
+    const original = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cuadro) => {
+      cuadro(performance.now());
+      return 0;
+    };
+    return original;
+  });
   await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
   await expect(page.getByText(PERFIL.celular)).toBeVisible();
   await expect(page.getByRole("button", { name: texto("talento.celular.ver") })).toBeFocused();
+  await page.evaluate((original) => {
+    window.requestAnimationFrame = original;
+  }, cuadroDeVerdad);
   await revisar(page, "celular-visto");
 
   // 6. Vacío no se envía: el campo queda marcado y con el foco. Después escribe; el
