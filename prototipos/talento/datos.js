@@ -60,6 +60,9 @@ window.TALENTO_DATOS = {
 
   // Pagar solo cuando se necesita: una publicación más, sin cambiar de plan.
   publicacionSuelta: { precio: 19 },
+  // El saludo de quien ya entró, en los dos lados. Cambia con la hora del reloj del prototipo; «hasta» es la
+  // hora en que deja de valer.
+  saludos: [{ hasta: 12, texto: 'Buenos días' }, { hasta: 19, texto: 'Buenas tardes' }, { hasta: 24, texto: 'Buenas noches' }],
   // La portada habla distinto según quién mira: quien busca trabajo o un negocio.
   // «Talento», en singular, sirve a los dos: el negocio lo busca y la persona lo tiene.
   // El rótulo de cada lado lo dice (decisión del 28-nov-2026).
@@ -68,10 +71,8 @@ window.TALENTO_DATOS = {
       ojo: 'Muestre su talento y consiga trabajo cerca de casa',
       titulo: 'Trabajo cerca de su casa,', resalte: 'con el sueldo a la vista.',
       bajada: 'Cada aviso dice cuánto paga, el horario y en cuántos días le responden. Postular no le cuesta nada.',
-      // Para quien ya entró con su cuenta: el saludo y sus cifras, como la maqueta (prototipos/talento-rediseno).
-      // El saludo cambia con la hora del reloj del prototipo; «hasta» es la hora en que deja de valer.
+      // Para quien ya entró con su cuenta: el saludo (D.saludos) y sus cifras, como la maqueta (prototipos/talento-rediseno).
       conCuenta: {
-        saludos: [{ hasta: 12, texto: 'Buenos días' }, { hasta: 19, texto: 'Buenas tardes' }, { hasta: 24, texto: 'Buenas noches' }],
         nuevosCerca: 'Esta semana hay {n} avisos nuevos cerca de {distrito}.',
         nuevoCerca: 'Esta semana hay 1 aviso nuevo cerca de {distrito}.',
         gratis: 'Postular no le cuesta nada.',
@@ -524,6 +525,94 @@ window.TALENTO_DATOS = {
       cpDesde: 'Desde (año)',
       cpHasta: 'Hasta (año)',
       cpPedir: 'Pedirle que confirme',
+    },
+    // El inicio del negocio y Mis avisos (etapa 3a): las piezas de la maqueta con los datos y las reglas de producción.
+    negocio: {
+      bajada: '{negocio}, {distrito}. {fecha}.',
+      publicar: 'Publicar un aviso',
+      quedanUna: 'Le queda 1 sin costo este mes', quedan: 'Le quedan {n} sin costo este mes',
+      quedanHastaUna: 'Le queda 1 de su plan hasta el {fecha}', quedanHasta: 'Le quedan {n} de su plan hasta el {fecha}',
+      yaUso: 'Ya usó las de este mes. La siguiente cuesta {precio}',
+      antesVerifique: 'Antes, compruebe que su negocio es real',
+      primeroEnRevision: 'Su primer aviso está en revisión',
+      revisar: 'Revisar postulantes', esperaUna: '1 espera respuesta', esperan: '{n} esperan respuesta', alDia: 'Está al día',
+      llamar: 'Llamar a mi gente', enListaUna: '1 persona en su lista', enLista: '{n} personas en su lista',
+      abiertos: 'Avisos abiertos', verAvisos: 'Ver avisos',
+      nuevos: 'Postulantes nuevos', esperanRespuesta: 'Esperan su respuesta', alDiaCorto: 'Al día',
+      entrevistas: 'Entrevistas esta semana', ninguna: 'Ninguna',
+      responde: 'Responde a tiempo', mantieneSello: 'Mantiene su sello', enDias: 'En {dias} en promedio', seMide: 'Se mide con el uso',
+      porResolver: 'Por resolver', todoAlDia: 'Está todo al día.',
+      // Un aviso que venció hace más de estos días ya no se pide renovar en «Por resolver»: sigue en Mis avisos.
+      diasVencidoPendiente: 7,
+      pendientes: {
+        verificar: { t: 'Compruebe que su negocio es real', d: 'Toma dos minutos y cuida a quienes postulan. Hasta entonces no puede publicar.', b: 'Verificar' },
+        enRevision: { t: 'Estamos revisando su negocio', d: 'Podrá publicar en cuanto terminemos, normalmente en {dias}. Si falta algo, le escribimos a su celular.', dLlamamos: 'Podrá publicar en cuanto terminemos, normalmente en {dias}. También lo llamamos para confirmar su celular.', b: 'Prototipo: aprobar' },
+        rucEnRevision: { t: 'Estamos revisando su RUC', d: 'Mientras tanto sigue publicando como negocio revisado.', b: 'Prototipo: aprobar' },
+        celular: { t: 'Lo llamamos para confirmar su celular', d: 'Una persona de Coddvisor lo llama al {celular}.', dConAvisos: 'Una persona de Coddvisor lo llama al {celular}. Sus avisos siguen publicados.', b: 'Prototipo: confirmado' },
+        local: { t: 'Estamos revisando el cambio de su local', d: 'Mientras tanto, sus avisos siguen mostrando {distrito} y el local de antes.', b: 'Prototipo: aprobar' },
+        primerAviso: { t: 'Revisamos su primer aviso: «{aviso}»', b: 'Prototipo: revisado' },
+        esperaUna: '1 persona espera su respuesta', esperan: '{n} personas esperan su respuesta',
+        esperanDetalle: '{aviso}. Tiene hasta el {fecha} para responderles.', esperanDetalleUna: '{aviso}. Tiene hasta el {fecha} para responderle.', esperanBoton: 'Revisar',
+        ajuste: { t: '{persona} pide un ajuste para su entrevista', d: '«{ajuste}». Respóndale antes de la cita.', b: 'Responder' },
+        llego: { t: '¿{persona} llegó a su entrevista?', d: 'Era el {cuando}. Anótelo con su código de 4 cifras, o marque que no llegó.', b: 'Anotar' },
+        vencio: '{aviso}: venció {cuando}', porVencer: '{aviso}: {vence}',
+        renovarUsa: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien. Renovar usa una publicación.',
+        renovarCuesta: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien. Renovar cuesta {precio}.',
+        vencioUsa: 'Ya no recibe postulaciones. Renuévelo si sigue buscando: usa una publicación.',
+        vencioCuesta: 'Ya no recibe postulaciones. Renuévelo si sigue buscando: cuesta {precio}.',
+        renovar: 'Renovar',
+        valorar: { t: 'Valore a {persona}', d: 'Dejó de trabajar con usted {cuando}. Tiene hasta el {fecha}; se publica cuando las dos partes valoren.', b: 'Valorar' },
+        plan: { t: 'Su plan vence {cuando}', d: 'Si no lo renueva, vuelve al plan gratis, sin cobros.', b: 'Renovar' },
+        ruc: { t: '¿Ya sacó su RUC?', d: 'Regístrelo: sus avisos llevarán la insignia «{insignia}» y podrá tener más de {n} avisos abiertos a la vez.', b: 'Registrar' },
+      },
+      // Lo que producción guarda de su gente y la maqueta pone en «Mi gente» (etapa 4): mientras, va en el inicio.
+      gente: {
+        titulo: 'Su gente',
+        bajada: 'Quienes trabajaron con usted y quienes guardó, con su permiso. Solo usted los ve.',
+        ofrecida: '{oficio}. Le ofreció entrar a Mi gente: espera su respuesta.', enMiGente: '{oficio}. En Mi gente hasta el {fecha}.',
+        reserva: '{oficio}. En su reserva hasta el {fecha}.', reservaInvitada: '{oficio}. En su reserva hasta el {fecha}. Ya la invitamos.',
+        favorita: '{distrito}, {oficios}. Le gustó: la guardó para volver a llamarla.',
+        invito: 'Invitó a «{aviso}»: {estado}.',
+        estados: { enviada: 'espera su respuesta', postulo: 'ya postuló', declinada: 'dijo que no por ahora' },
+        invitar: 'Invitar a un aviso', quitar: 'Quitar',
+        llamada: 'Llamó a su gente: {oficio}, {cuando}', publicarlo: 'Publicar el aviso',
+        respuestas: { espera: 'todavía no responde', si: 'sí puede', no: 'esta vez no puede' },
+        vacio: 'Al contratar por Talento, puede guardar a la persona para la próxima temporada.',
+        nota: 'Para hablar con quien guardó, invítela a un aviso: si postula, se abre el chat. Su celular no se muestra.',
+      },
+      logros: {
+        titulo: 'Lo que lograron sus avisos', vieron: 'vieron sus avisos', postularon: 'postularon', contrato: 'contrató',
+        desde: 'Desde que publica en Talento.', conPlan: 'Cuántas personas vieron sus avisos viene con el plan {plan}.', verPlanes: 'Ver planes',
+      },
+      avisos: {
+        titulo: 'Mis avisos',
+        bajada: 'Plan {plan}: usó {usadas} de {total} publicaciones de {mes}.',
+        bajadaHasta: 'Plan {plan}: usó {usadas} de {total} publicaciones hasta el {fecha}.',
+        siguiente: 'La siguiente cuesta {precio}.', vuelven: 'Vuelven el {fecha}.',
+        medidor: 'Publicaciones usadas',
+        mostrar: 'Mostrar',
+        filtros: [{ clave: 'abiertos', texto: 'Abiertos' }, { clave: 'vencer', texto: 'Por vencer' }, { clave: 'cerrados', texto: 'Cerrados' }, { clave: 'todos', texto: 'Todos' }],
+        aviso: 'Aviso', postulantes: 'Postulantes', vistas: 'Vistas', vence: 'Vence', estado: 'Estado', opciones: 'Opciones',
+        nuevoUno: '1 nuevo', nuevos: '{n} nuevos', sinNuevos: 'Sin nuevos',
+        abierto: 'Abierto', vencio: 'Venció', cerrado: 'Cerrado',
+        opcionesDe: 'Opciones de {aviso}',
+        verPostulantes: 'Ver a quienes postulan', comoLoVen: 'Ver como lo ven', copiar: 'Copiar el enlace', renovar: 'Renovar {dias} días', cerrar: 'Cerrar el aviso',
+        vacio: 'No hay avisos aquí.',
+        vacioTodo: 'Aquí verá sus avisos. Publique el primero: elige el oficio, pone el sueldo y listo.',
+        vistasConPlan: 'Cuántas personas vieron cada aviso viene con el plan {plan}. A quienes postulan los ve gratis.',
+        verPlanes: 'Ver planes',
+      },
+      // Antes de cerrar un aviso se ve a quiénes les llega el mensaje, y el mensaje mismo. Cerrar se puede
+      // deshacer unos segundos en el prototipo; en el sistema real, un mensaje que ya salió no se recoge.
+      cerrarAviso: {
+        titulo: '¿Cerrar «{aviso}»?',
+        siguenUna: 'Le avisaremos a la persona que sigue en este aviso. Recibe:',
+        siguen: 'Les avisaremos a las {n} personas que siguen en este aviso. Reciben:',
+        nadie: 'Nadie sigue esperando respuesta en este aviso.',
+        despues: 'El aviso deja de recibir postulaciones.',
+        volver: 'Volver',
+        si: 'Cerrar el aviso',
+      },
     },
   },
 
@@ -1888,9 +1977,9 @@ window.TALENTO_DATOS = {
   // del celular y el menú de la cuenta. «Avisos» son las publicaciones; lo que cambió en sus
   // postulaciones son «novedades» (la campana). La barra lleva nombres cortos y cuatro entradas como
   // máximo: «Postulaciones» mide 82 px y un quinto de un celular de 360 px da 72. Por eso «Mi perfil»
-  // va solo en el menú de la cuenta (la maqueta lo tenía en los dos lugares). El negocio tendrá su barra
-  // cuando lleguen sus pantallas (etapa 3); mientras, en el celular, todo lo suyo está en el menú de la
-  // cuenta y la firma lo lleva a su inicio.
+  // va solo en el menú de la cuenta (la maqueta lo tenía en los dos lugares). El negocio tiene la barra
+  // de la maqueta desde la etapa 3a, sin «Mi gente» (llega en la etapa 4) ni «Más»: lo demás está en el
+  // menú de la cuenta, como en el lado de quien busca trabajo.
   marco: {
     inicio: 'Talento de Coddvisor, inicio',
     menuPrincipal: 'Menú principal',
@@ -1931,9 +2020,15 @@ window.TALENTO_DATOS = {
     empresa: {
       cabecera: [
         { texto: 'Inicio', href: '#/empresa' },
+        { texto: 'Mis avisos', href: '#/empresa/avisos' },
+        { texto: 'Postulantes', href: '#/empresa/postulantes' },
         { texto: 'Planes', href: '#/empresa/planes' },
       ],
-      barra: [],
+      barra: [
+        { texto: 'Inicio', href: '#/empresa', icono: 'casa' },
+        { texto: 'Avisos', href: '#/empresa/avisos', icono: 'maletin' },
+        { texto: 'Postulantes', href: '#/empresa/postulantes', icono: 'bandeja' },
+      ],
       cuenta: [
         { texto: 'Mi negocio', href: '#/empresa/datos', icono: 'tienda' },
         { texto: 'Equipo', href: '#/empresa/equipo', icono: 'usuarios' },

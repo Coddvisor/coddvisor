@@ -72,6 +72,18 @@
     "formularios": [],
     "enlaces": []
   },
+  "sin-cuenta /empresa/avisos": {
+    "llega": "/entrar/empresa",
+    "acciones": ["google"],
+    "formularios": [],
+    "enlaces": []
+  },
+  "sin-cuenta /empresa/postulantes": {
+    "llega": "/entrar/empresa",
+    "acciones": ["google"],
+    "formularios": [],
+    "enlaces": []
+  },
   "sin-cuenta /empresa/datos": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
@@ -302,6 +314,18 @@
     "enlaces": ["#/sitio"]
   },
   "c-post /empresa": {
+    "llega": "/entrar/empresa",
+    "acciones": ["google"],
+    "formularios": [],
+    "enlaces": []
+  },
+  "c-post /empresa/avisos": {
+    "llega": "/entrar/empresa",
+    "acciones": ["google"],
+    "formularios": [],
+    "enlaces": []
+  },
+  "c-post /empresa/postulantes": {
     "llega": "/entrar/empresa",
     "acciones": ["google"],
     "formularios": [],
@@ -621,7 +645,7 @@
   "marco c-emp": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/avisos","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp /": {
     "acciones": ["mas-filtros","sus-derechos"],
@@ -683,13 +707,24 @@
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp /empresa": {
-    "acciones": ["cerrar-aviso","llamar-mi-gente","renovar"],
-    "formularios": ["compromisos"],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/equipo","#/empresa/pagos","#/empresa/planes","#/empresa/postulante/:id","#/empresa/publicar"]
+    "acciones": ["llamar-mi-gente","renovar"],
+    "formularios": [],
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/planes","#/empresa/postulante/:id","#/empresa/postulantes","#/empresa/publicar"]
+  },
+  "c-emp /empresa/avisos": {
+    "acciones": ["cerrar-aviso","compartir"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa/aviso/:id","#/empresa/planes","#/empresa/publicar"]
+  },
+  "c-emp /empresa/postulantes": {
+    "llega": "/empresa/aviso/a1",
+    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver","ver-cv"],
+    "formularios": [],
+    "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp /empresa/datos": {
     "acciones": ["cambiar-celular"],
-    "formularios": ["empresa"],
+    "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
   "c-emp /empresa/pagos": {
@@ -792,7 +827,7 @@
   "marco c-emp2": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/avisos","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp2 /": {
     "acciones": ["mas-filtros","sus-derechos"],
@@ -854,13 +889,24 @@
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp2 /empresa": {
-    "acciones": ["cerrar-aviso"],
-    "formularios": ["compromisos"],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/equipo","#/empresa/pagos","#/empresa/planes","#/empresa/publicar"]
+    "acciones": [],
+    "formularios": [],
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/postulantes","#/empresa/publicar"]
+  },
+  "c-emp2 /empresa/avisos": {
+    "acciones": ["cerrar-aviso","compartir"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa/aviso/:id","#/empresa/publicar"]
+  },
+  "c-emp2 /empresa/postulantes": {
+    "llega": "/empresa/aviso/a15",
+    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "formularios": [],
+    "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp2 /empresa/datos": {
     "acciones": ["cambiar-celular"],
-    "formularios": ["empresa"],
+    "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
   "c-emp2 /empresa/pagos": {
@@ -983,7 +1029,7 @@
   "marco c-emp3": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/avisos","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp3 /": {
     "acciones": ["mas-filtros","sus-derechos"],
@@ -1045,13 +1091,24 @@
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp3 /empresa": {
-    "acciones": ["cerrar-aviso"],
-    "formularios": ["compromisos"],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/datos","#/empresa/equipo","#/empresa/pagos","#/empresa/planes","#/empresa/publicar"]
+    "acciones": [],
+    "formularios": [],
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/datos","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar"]
+  },
+  "c-emp3 /empresa/avisos": {
+    "acciones": ["cerrar-aviso","compartir"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa/aviso/:id","#/empresa/planes","#/empresa/publicar"]
+  },
+  "c-emp3 /empresa/postulantes": {
+    "llega": "/empresa/aviso/a4",
+    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "formularios": [],
+    "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp3 /empresa/datos": {
     "acciones": ["cambiar-celular","registrar-ruc"],
-    "formularios": ["empresa"],
+    "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id","#/empresa/datos"]
   },
   "c-emp3 /empresa/pagos": {
@@ -1129,7 +1186,7 @@
   "marco c-emp4": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/avisos","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp4 /": {
     "acciones": ["mas-filtros","sus-derechos"],
@@ -1191,13 +1248,24 @@
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp4 /empresa": {
-    "acciones": ["cerrar-aviso","renovar-plan"],
-    "formularios": ["compromisos"],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/equipo","#/empresa/pagos","#/empresa/planes","#/empresa/postulante/:id","#/empresa/publicar"]
+    "acciones": ["renovar-plan"],
+    "formularios": [],
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/postulante/:id","#/empresa/postulantes","#/empresa/publicar"]
+  },
+  "c-emp4 /empresa/avisos": {
+    "acciones": ["cerrar-aviso","compartir"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa/aviso/:id","#/empresa/publicar"]
+  },
+  "c-emp4 /empresa/postulantes": {
+    "llega": "/empresa/aviso/a17",
+    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "formularios": [],
+    "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/postulante/:id"]
   },
   "c-emp4 /empresa/datos": {
     "acciones": ["cambiar-celular"],
-    "formularios": ["empresa"],
+    "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
   "c-emp4 /empresa/pagos": {
@@ -1320,7 +1388,7 @@
   "marco c-emp5": {
     "acciones": ["salir"],
     "formularios": [],
-    "enlaces": ["#/configuracion","#/empresa","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/publicar","#/novedades","#/sitio"]
+    "enlaces": ["#/configuracion","#/empresa","#/empresa/avisos","#/empresa/datos","#/empresa/equipo","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar","#/novedades","#/sitio"]
   },
   "c-emp5 /": {
     "acciones": ["mas-filtros","sus-derechos"],
@@ -1382,13 +1450,24 @@
     "enlaces": ["#/empresa/datos","#/sitio"]
   },
   "c-emp5 /empresa": {
-    "acciones": ["cerrar-aviso","renovar"],
-    "formularios": ["compromisos"],
-    "enlaces": ["#/empresa/aviso/:id","#/empresa/equipo","#/empresa/pagos","#/empresa/planes","#/empresa/publicar"]
+    "acciones": ["renovar"],
+    "formularios": [],
+    "enlaces": ["#/empresa/aviso/:id","#/empresa/avisos","#/empresa/planes","#/empresa/postulantes","#/empresa/publicar"]
+  },
+  "c-emp5 /empresa/avisos": {
+    "acciones": ["cerrar-aviso","compartir"],
+    "formularios": [],
+    "enlaces": ["#/aviso/:id","#/empresa/aviso/:id","#/empresa/planes","#/empresa/publicar"]
+  },
+  "c-emp5 /empresa/postulantes": {
+    "llega": "/empresa/aviso/a19",
+    "acciones": ["cerrar-aviso","favorito","gesto","nota-foco-vista","ver"],
+    "formularios": [],
+    "enlaces": ["#/empresa","#/empresa/aviso/:id?col","#/empresa/planes","#/empresa/postulante/:id"]
   },
   "c-emp5 /empresa/datos": {
     "acciones": ["cambiar-celular"],
-    "formularios": ["empresa"],
+    "formularios": ["compromisos","empresa"],
     "enlaces": ["#/aviso/:id"]
   },
   "c-emp5 /empresa/pagos": {

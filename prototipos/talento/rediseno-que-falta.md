@@ -11,33 +11,43 @@ sus catálogos y sus rutas, así que los enlaces ya compartidos siguen sirviendo
 pidió que cada pantalla quede **idéntica** a la maqueta, salvo los datos: dijo que la maqueta es
 mejor porque no es invasiva.
 
-Todo se une a la rama de integración `claude/talento-rediseno-produccion`, no a `main`. Unir a
-`main` publica talento.coddvisor.com, y el público vería un Talento mezclado durante semanas.
+Las etapas 1 y 2 se unieron a una rama de integración (`claude/talento-rediseno-produccion`) y se
+publicaron juntas el 8-dic-2026 (#286): talento.coddvisor.com muestra lo de quien busca trabajo.
+Unir a `main` publica el sitio, y así el público no vio un Talento a medias.
+
+**La etapa 3 va distinto (decisión de la fundadora del 8-dic-2026).** Cada parte va directo a
+`main` y se publica al unirla. El negocio ya veía el marco nuevo con sus pantallas viejas: cada
+parte achica esa mezcla en vez de crearla. Así no hace falta poner al día una integración, y cada
+publicación es chica y fácil de revertir. La rama de integración quedó retirada (#300 se cerró).
 
 | Etapa | Qué trae | Estado |
 |---|---|---|
 | 0 | La red de pantallas (`pantallas-de-talento.test.mjs`) | En `main` (#257) |
-| 1 | El marco: la cabecera, la barra de abajo y el pie | En la integración (#260) |
-| 2a | La portada y la lista de avisos, idénticas | En la integración (#262, #263, #265 y #266) |
-| 2b | La página del aviso y postular, como panel encima del aviso | En la integración (#268 y #271) |
-| 2c, primera parte | Mis postulaciones | En la integración (#278) |
-| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | En la integración (#280, con #278) |
-| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | En la integración (#282) |
-| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Unida (#283), pero a la rama de #282: llega a `main` con la publicación |
-| 2c, la última | Mi perfil | Unida (#285), pero a la rama de #283: llega a `main` con la publicación |
-| **Publicar** | **Una sola solicitud a `main`, desde `claude/talento-publicar`: la integración, #283, #285 y `main`** | **Abierta el 8-dic-2026. La une la fundadora** |
-| 3 | Las pantallas del negocio | Lo que sigue después de publicar. Hasta entonces, el negocio ve sus pantallas viejas dentro del marco nuevo |
-| 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR | Cada uno con su propia decisión |
+| 1 | El marco: la cabecera, la barra de abajo y el pie | Publicada (#260) |
+| 2a | La portada y la lista de avisos, idénticas | Publicada (#262, #263, #265 y #266) |
+| 2b | La página del aviso y postular, como panel encima del aviso | Publicada (#268 y #271) |
+| 2c, primera parte | Mis postulaciones | Publicada (#278) |
+| 2c, segunda parte | Una postulación: el camino, la conversación, la cita, la reserva, la opinión, dónde es y lo que envió | Publicada (#280, con #278) |
+| 2c, tercera parte | Dentro de una postulación: «Usted quedó», el primer día, la oferta y el trabajo con su valoración | Publicada (#282) |
+| 2c, cuarta parte | Mi camino, Guardados, Novedades, Mi cuenta y Entrar | Publicada (#283, que llegó con #286) |
+| 2c, la última | Mi perfil | Publicada (#285, que llegó con #286) |
+| **Publicar** | **Una sola solicitud a `main`, desde `claude/talento-publicar`: la integración, #283, #285 y `main`** | **Unida el 8-dic-2026 (#286)** |
+| 3a | Del negocio: el inicio, Mis avisos y la barra | En revisión: su solicitud a `main` |
+| 3b | Los postulantes de un aviso: la lista y la ficha lado a lado, y las columnas como segunda vista | Después de la 3a |
+| 3c | Una persona, del lado del negocio: la ficha, la cita, la conversación, el primer día, la oferta, el trabajo y su valoración | Después de la 3b |
+| 3d | Publicar un aviso: una pantalla con la vista previa al lado | Después de la 3c |
+| 3e | Mi negocio, Planes y pagos, y Equipo, con un solo local | Después de la 3d |
+| 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR, Mi gente como pantalla, notas y etiquetas, responder a varias personas a la vez | Cada uno con su propia decisión |
 
 ## Cómo se hace idéntica una pantalla
 
-Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
+Así se hicieron la 2a, la 2b y la 2c. La etapa 3 sigue la misma receta, salvo la rama.
 
-1. **La rama.** Nace de `origin/claude/talento-rediseno-produccion` y su solicitud va contra esa
-   rama. La une la fundadora: una sesión no puede unir. Mejor no apilar solicitudes. Si una va
-   encima de otra, su base es la rama de la de abajo: al unir la de abajo, cambie la base de la de
-   arriba a la integración antes de unirla. Si no, se une a la rama de la de abajo y no llega a la
-   integración. Pasó con #283 y #285, y la publicación tuvo que traerlas aparte.
+1. **La rama.** Nace de `origin/main` y su solicitud va contra `main`. La une la fundadora, porque
+   publica el sitio: una sesión no puede unir. Una parte a la vez: todas tocan `app.js` y
+   `vitrina.css`, y dos abiertas a la vez chocan. No apile solicitudes. Si una va encima de otra,
+   al unir la de abajo cambie la base de la de arriba antes de unirla: si no, se une a la rama de la
+   de abajo. Pasó con #283 y #285.
 2. **Mirar antes.** Desde `sistema/`, corra la red de pantallas
    (`node --test herramientas/pantallas-de-talento.test.mjs`) y las capturas lado a lado
    (`node herramientas/comparar-talento.mjs capturas <carpeta fuera del repo> postulaciones,postulacion`).
@@ -232,23 +242,25 @@ Así se hicieron la 2a y la 2b. La 2c sigue la misma receta.
 - **El error al guardar va junto al botón**, que en la computadora queda a la derecha y no al pie
   del formulario.
 
-## Mantener la integración al día
+## Lo que se decidió para la etapa 3
 
-Cada vez que `main` recibe algo, la integración se pone al día con una solicitud que une `main` en
-ella (como #264). Sin eso, la prueba del candado del monorepo compara las migraciones con `main` y
-falla en toda solicitud abierta. Después, se une la integración a las ramas de las solicitudes
-abiertas y se envían otra vez: GitHub no vuelve a correr las revisiones solo porque cambió la base.
-Todo arreglo urgente a producción se trae también a la integración.
+- **Cinco partes, una solicitud cada una, directo a `main`** (arriba, en la tabla).
+- **Lo que solo tiene la maqueta no se trae**, como en la 2c: Mi gente como pantalla propia, las
+  notas y las etiquetas, responder a varias personas a la vez, varias sedes, la página pública del
+  negocio y el cartel con QR. Van a la etapa 4, cada uno con su decisión.
+- **Las etapas de una postulación son las de producción**, con «Para la próxima», que la maqueta
+  no tiene. Las piezas son las de la maqueta.
+- **En la 3a**, sin el cartel, el inicio tiene dos o tres acciones y se reparten la fila; a la
+  derecha va «Lo que lograron sus avisos» en vez de «De dónde llega su gente», que cuenta el
+  cartel. Su gente sigue en el inicio, debajo de «Por resolver», hasta que la etapa 4 traiga Mi
+  gente como pantalla. Los sellos y lo que opinan quienes postulan pasaron a Mi negocio.
+  «Postulantes», en la barra, es un atajo (`#/empresa/postulantes`): abre el tablero del aviso
+  con más gente esperando. La red de pantallas lo anota en `ATAJOS`.
 
 ## Para empezar en otra sesión
 
 Abra una sesión nueva en este repositorio y pegue esto:
 
-> Las pantallas de quien busca trabajo del rediseño de Talento van en la solicitud de publicación,
-> desde `claude/talento-publicar`. Lea `prototipos/talento/rediseno-que-falta.md`. Cuando la
-> fundadora la haya unido a `main`, ponga la integración `claude/talento-rediseno-produccion` al día
-> con `main` con una solicitud (como #264) y empiece la etapa 3, las pantallas del negocio, con la
-> receta de esta página.
-
-La etapa 3 se une a la integración y se publica igual: la solicitud a `main` la abre la sesión,
-pero la une la fundadora, porque publica el sitio.
+> Lea `prototipos/talento/rediseno-que-falta.md` en `main`. Siga con la parte de la etapa 3 que
+> la tabla marca como siguiente, con la receta de esa página. Su solicitud va contra `main` y la
+> une la fundadora, porque publica el sitio.
