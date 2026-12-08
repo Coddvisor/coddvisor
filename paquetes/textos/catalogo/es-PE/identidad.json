@@ -31,5 +31,18 @@
   "identidad.errores.paso_no_permitido": "Ese cambio no se puede hacer ahora. Revise cómo está la persona en su equipo.",
   "identidad.errores.integrante_cambio": "Alguien cambió a esta persona hace un momento. Vuelva a abrirla e inténtelo otra vez.",
   "identidad.errores.operacion_repetida": "Ese pedido ya se hizo con otros datos. Vuelva a intentarlo.",
-  "identidad.errores.intente_de_nuevo": "No pudimos terminar en este momento. Inténtelo otra vez."
+  "identidad.errores.intente_de_nuevo": "No pudimos terminar en este momento. Inténtelo otra vez.",
+  "identidad.invitacion.titulo": "Le invitan a un equipo",
+  "identidad.invitacion.texto": "Si acepta, verá en Coddvisor Talento lo que su rol le permite en este negocio.",
+  "identidad.invitacion.negocio": "Negocio",
+  "identidad.invitacion.rol": "Su rol",
+  "identidad.invitacion.local": "Local",
+  "identidad.invitacion.todo_el_negocio": "Todo el negocio",
+  "identidad.invitacion.vence": "Vale hasta",
+  "identidad.invitacion.aceptar": "Aceptar la invitación",
+  "identidad.invitacion.entrar_titulo": "Entre para ver su invitación",
+  "identidad.invitacion.entrar_texto": "Entre con la cuenta de Google del correo que recibió la invitación. Después vuelve aquí.",
+  "identidad.invitacion.ya_aceptada": "Ya aceptó esta invitación. Ya es parte de este equipo.",
+  "identidad.invitacion.ir_a_avisos": "Ir a los avisos",
+  "identidad.invitacion.sin_codigo": "Este enlace está incompleto. Pida a quien le invitó que se lo mande otra vez."
 }

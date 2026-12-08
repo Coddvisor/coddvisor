@@ -42,15 +42,23 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { fecha, lista } from "../formato.ts";
+import { misPermisos } from "../negocio.ts";
 import { operar } from "../operacion.ts";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
-/** Lo que el negocio no puede arreglar desde aquí: a entrar, o a su cuenta si no tiene negocio. */
-function aOtraPagina(r: Respuesta<unknown> & { ok: false }): never | void {
+/**
+ * Lo que el negocio no puede arreglar desde aquí: a entrar; o, con un 404, si
+ * la cuenta ya no es parte del negocio, «Ya no tiene acceso a este negocio»
+ * (RF-TAL-18), y si lo es, que no existe.
+ */
+async function aOtraPagina(r: Respuesta<unknown> & { ok: false }): Promise<void> {
   if (r.estado === 401 || r.clave === "talento.errores.sin_sesion")
     throw redirect({ to: "/entrar" });
-  if (r.estado === 404) throw notFound();
+  if (r.estado === 404) {
+    await misPermisos();
+    throw notFound();
+  }
 }
 
 /** La entrevista de una fila, si tiene: en qué va y cuándo. */
@@ -164,12 +172,12 @@ export const postulacionesDelAviso = createRoute({
       pedir<PostulacionesDelAviso>(rutaDeLaLista(params.id)),
     ]);
     if (!aviso.ok) {
-      aOtraPagina(aviso);
+      await aOtraPagina(aviso);
       if (aviso.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(aviso.clave);
     }
     if (pagina.ok) return { aviso: aviso.datos, pagina: pagina.datos, fallo: null };
-    aOtraPagina(pagina);
+    await aOtraPagina(pagina);
     // Sin permiso de revisar en ese local: se dice en la página, no es un error de ella.
     if (pagina.estado === 403) return { aviso: aviso.datos, pagina: null, fallo: pagina };
     throw new Error(pagina.clave);
@@ -398,7 +406,7 @@ export const postulacion = createRoute({
       catalogos(),
     ]);
     if (!r.ok) {
-      aOtraPagina(r);
+      await aOtraPagina(r);
       // Sin lecturas hoy o sin permiso: se dice en la página.
       if (r.estado === 422 || r.estado === 403) return { leida: null, fallo: r };
       throw new Error(r.clave);

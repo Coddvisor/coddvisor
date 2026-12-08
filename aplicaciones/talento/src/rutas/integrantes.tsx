@@ -1,0 +1,708 @@
+// Su equipo (RF-TAL-18, RF-NEG-04 y RF-NEG-05): las personas del negocio con
+// su rol, su local y su situación, y las invitaciones que nadie aceptó. Una
+// lista y un panel lateral (EX-08): invitar a alguien, el detalle de una
+// persona (cambiar su rol, suspender o devolverle el acceso, darla de baja) y
+// sumar un local se hacen en el panel, sin salir de la lista. La invitación es
+// un enlace que se copia o se manda por WhatsApp.
+//
+// Invitar, cambiar un rol y devolver el acceso piden el segundo paso: si la
+// sesión no lo dio, el panel lo pide primero. Suspender y dar de baja no lo
+// piden (02, «Lo grave»). Solo se ofrece lo que el rol deja; quien decide es la
+// base. Dar de baja pregunta antes: no se deshace (EX-11).
+import type {
+  Integrantes,
+  InvitacionHecha,
+  MiNegocio,
+  MisPermisos,
+} from "@coddvisor/identidad/contratos";
+import { existe, texto } from "@coddvisor/textos";
+import {
+  AvisoDeError,
+  Boton,
+  CampoDeTexto,
+  Confirmacion,
+  CopiarEnlace,
+  type FilaDeLista,
+  Formulario,
+  ListaDeDatos,
+  ListaDeFilas,
+  PanelLateral,
+  Parrafo,
+  Pastilla,
+  Selector,
+  Tarjeta,
+  Titulo,
+} from "@coddvisor/ui-web";
+import { createRoute, redirect, useRouter } from "@tanstack/react-router";
+import { type FormEvent, useMemo, useState } from "react";
+import { pedir } from "../api.ts";
+import { EnlaceALaPagina } from "../enlaces.ts";
+import { fecha } from "../formato.ts";
+import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
+import { operar } from "../operacion.ts";
+import { zonas } from "../pais.ts";
+import { raiz } from "./raiz.tsx";
+
+type Integrante = Integrantes["integrantes"][number];
+type RolDado = Integrante["roles"][number];
+type Hecha = (typeof InvitacionHecha)["_output"];
+type Locales = MiNegocio["locales"];
+
+const LIMITE = 50;
+const rutaDeLaLista = (cursor?: string) =>
+  `/api/negocio/integrantes?limite=${LIMITE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+
+async function cargar() {
+  const permisos = await misPermisos();
+  if (!veSuEquipo(permisos)) throw new Error("identidad.errores.sin_permiso");
+  const [lista, negocio] = await Promise.all([
+    pedir<Integrantes>(rutaDeLaLista(), { sinCache: true }),
+    pedir<MiNegocio>("/api/negocio"),
+  ]);
+  for (const r of [lista, negocio]) {
+    if (r.ok) continue;
+    if (r.estado === 401) throw redirect({ to: "/entrar" });
+    if (r.estado === 404) return sinNegocio();
+    throw new Error(r.clave);
+  }
+  if (!lista.ok || !negocio.ok) throw new Error("identidad.errores.algo_fallo");
+  return { permisos, pagina: lista.datos, negocio: negocio.datos };
+}
+
+/** El nombre de un rol, desde el catálogo; uno que la pantalla no conoce, con su código. */
+const nombreDelRol = (clave: string, codigo: string) => (existe(clave) ? texto(clave) : codigo);
+
+/** Un rol con su local: «Encargado en Comas» o «Dueño en todo el negocio». */
+function rolConLocal(r: Pick<RolDado, "clave" | "localId"> & { codigo: string }, locales: Locales) {
+  const rol = nombreDelRol(r.clave, r.codigo);
+  const local = r.localId ? locales.find((l) => l.id === r.localId) : null;
+  return local
+    ? texto("talento.integrantes.rol_en_local", { rol, local: local.nombre })
+    : texto("talento.integrantes.rol_en_todo", { rol });
+}
+
+const rolesDe = (i: Integrante, locales: Locales) =>
+  i.roles.length === 0
+    ? [texto("talento.integrantes.sin_rol")]
+    : i.roles.map((r) => rolConLocal(r, locales));
+
+const SITUACION = {
+  activa: { clave: "talento.integrantes.situacion.activa", tono: "correcto" },
+  suspendida: { clave: "talento.integrantes.situacion.suspendida", tono: "aviso" },
+  de_baja: { clave: "talento.integrantes.situacion.de_baja", tono: "cerrado" },
+} as const;
+
+function SituacionDe({ i }: { i: Integrante }) {
+  const s = SITUACION[i.situacion];
+  return <Pastilla tono={s.tono}>{texto(s.clave)}</Pastilla>;
+}
+
+type Panel = { tipo: "invitar" } | { tipo: "persona"; id: string } | { tipo: "local" } | null;
+
+/** Un aviso de lo que se acaba de hacer, que el lector de pantalla dice solo. */
+function Hecho({ mensaje }: { mensaje: string | null }) {
+  return <div role="status">{mensaje ? <Parrafo>{mensaje}</Parrafo> : null}</div>;
+}
+
+/**
+ * El segundo paso de la cuenta (/api/cuenta/segundo-paso): preparar la app de
+ * códigos si no la tiene, y escribir el código. Al terminar, la página vuelve
+ * a leer los permisos y el panel sigue con lo que se iba a hacer.
+ */
+function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["situacion"] }) {
+  const router = useRouter();
+  const [clave, setClave] = useState<string | null>(null);
+  const [preparada, setPreparada] = useState(situacion !== "sin_anotar");
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function preparar() {
+    setOcupado(true);
+    setError(null);
+    const r = await pedir<{ direccion: string }>("/api/cuenta/segundo-paso/app", {
+      metodo: "POST",
+    });
+    setOcupado(false);
+    // Ya la tenía preparada: falta solo el código.
+    if (!r.ok && r.estado === 409) return setPreparada(true);
+    if (!r.ok) return setError(texto(r.clave));
+    setClave(new URL(r.datos.direccion).searchParams.get("secret"));
+    setPreparada(true);
+  }
+
+  async function dar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\s/g, "");
+    setOcupado(true);
+    setError(null);
+    const r = await pedir("/api/cuenta/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
+    setOcupado(false);
+    if (r.ok) return void (await router.invalidate());
+    setError(texto(r.estado === 400 ? "talento.equipo.codigo_no_vale" : r.clave));
+  }
+
+  return (
+    <Tarjeta titulo={texto("talento.integrantes.segundo_paso_titulo")}>
+      <Parrafo>{texto("talento.integrantes.segundo_paso_por_que")}</Parrafo>
+      {preparada ? (
+        <>
+          {clave ? (
+            <>
+              <Parrafo>{texto("talento.equipo.anotar_texto")}</Parrafo>
+              <ListaDeDatos datos={[{ etiqueta: texto("talento.equipo.clave"), valor: clave }]} />
+            </>
+          ) : (
+            <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
+          )}
+          <Formulario onSubmit={dar}>
+            <CampoDeTexto
+              name="codigo"
+              etiqueta={texto("talento.equipo.codigo")}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={7}
+              error={error ?? undefined}
+            />
+            <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
+              {texto("talento.integrantes.seguir")}
+            </Boton>
+          </Formulario>
+        </>
+      ) : (
+        <>
+          <Parrafo>{texto("talento.equipo.anotar_titulo")}</Parrafo>
+          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+          <Boton intent="principal" ancho="completo" cargando={ocupado} onClick={preparar}>
+            {texto("talento.equipo.anotar")}
+          </Boton>
+        </>
+      )}
+    </Tarjeta>
+  );
+}
+
+/** El rol y, si es de un local, cuál: el local se pregunta solo para esos roles. */
+function RolYLocal({
+  permisos,
+  locales,
+  rolInicial,
+  localInicial,
+}: {
+  permisos: MisPermisos;
+  locales: Locales;
+  rolInicial?: string;
+  localInicial?: string | null;
+}) {
+  const [rol, setRol] = useState(rolInicial ?? permisos.rolesQueDa[0]?.codigo ?? "");
+  const deUnLocal = permisos.rolesQueDa.find((r) => r.codigo === rol)?.alcance === "local";
+  return (
+    <>
+      <Selector
+        name="rol"
+        etiqueta={texto("talento.integrantes.rol")}
+        opciones={permisos.rolesQueDa.map((r) => ({
+          valor: r.codigo,
+          texto: nombreDelRol(r.clave, r.codigo),
+        }))}
+        value={rol}
+        onChange={(e) => setRol(e.currentTarget.value)}
+      />
+      {deUnLocal ? (
+        <Selector
+          name="local"
+          etiqueta={texto("talento.integrantes.local")}
+          ayuda={texto("talento.integrantes.local_ayuda")}
+          opciones={locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
+          defaultValue={localInicial ?? locales[0]?.id}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Lo que piden el rol y el local del formulario, como los espera el servidor. */
+function rolDelFormulario(datos: FormData, permisos: MisPermisos) {
+  const rol = String(datos.get("rol") ?? "");
+  const deUnLocal = permisos.rolesQueDa.find((r) => r.codigo === rol)?.alcance === "local";
+  return { rol, localId: deUnLocal ? String(datos.get("local") ?? "") || null : null };
+}
+
+function Invitar({
+  permisos,
+  negocio,
+  alInvitar,
+}: {
+  permisos: MisPermisos;
+  negocio: MiNegocio;
+  alInvitar: () => Promise<void>;
+}) {
+  const [hecha, setHecha] = useState<Hecha | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [faltaCorreo, setFaltaCorreo] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    const correo = String(datos.get("correo") ?? "").trim();
+    setError(null);
+    setFaltaCorreo(!/^\S+@\S+\.\S+$/.test(correo));
+    if (!/^\S+@\S+\.\S+$/.test(correo)) return;
+    setOcupado(true);
+    const r = await operar<Hecha>("invitar", "/api/negocio/invitaciones", {
+      cuerpo: { correo, ...rolDelFormulario(datos, permisos) },
+    });
+    setOcupado(false);
+    if (!r.ok) {
+      // La sesión perdió el segundo paso: la página lo vuelve a leer y lo pide.
+      if (r.clave === "identidad.errores.falta_segundo_paso") return alInvitar();
+      return setError(texto(r.clave));
+    }
+    setHecha(r.datos);
+    await alInvitar();
+  }
+
+  if (hecha) {
+    const mensaje = texto("talento.integrantes.whatsapp_texto", {
+      negocio: negocio.nombre,
+      enlace: hecha.enlace,
+    });
+    return (
+      <>
+        <Parrafo>
+          {texto("talento.integrantes.invitacion_lista", { fecha: fecha(hecha.venceEn) })}
+        </Parrafo>
+        <CopiarEnlace
+          etiqueta={texto("talento.integrantes.enlace")}
+          enlace={hecha.enlace}
+          copiar={texto("talento.integrantes.copiar")}
+          copiado={texto("talento.integrantes.copiado")}
+          compartir={{
+            texto: texto("talento.integrantes.whatsapp"),
+            href: texto("talento.integrantes.whatsapp_direccion", {
+              texto: encodeURIComponent(mensaje),
+            }),
+          }}
+        />
+        <Boton intent="enlace" onClick={() => setHecha(null)}>
+          {texto("talento.integrantes.otra_invitacion")}
+        </Boton>
+      </>
+    );
+  }
+
+  return (
+    <Formulario onSubmit={enviar}>
+      <CampoDeTexto
+        name="correo"
+        type="email"
+        etiqueta={texto("talento.integrantes.correo")}
+        ayuda={texto("talento.integrantes.correo_ayuda")}
+        error={faltaCorreo ? texto("talento.integrantes.correo_falta") : undefined}
+        autoComplete="off"
+        maxLength={254}
+      />
+      <RolYLocal permisos={permisos} locales={negocio.locales} />
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
+        {texto("talento.integrantes.crear_invitacion")}
+      </Boton>
+    </Formulario>
+  );
+}
+
+type Accion = "suspender" | "reactivar" | "dar-de-baja";
+
+function Persona({
+  i,
+  permisos,
+  locales,
+  alTerminar,
+}: {
+  i: Integrante;
+  permisos: MisPermisos;
+  locales: Locales;
+  alTerminar: (mensaje: string | null) => Promise<void>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState<Accion | "rol" | null>(null);
+  const [preguntando, setPreguntando] = useState(false);
+  const administra = puede(permisos, "identidad.administrar");
+  const conPaso = permisos.segundoPaso.vigente;
+  const primerRol = i.roles[0];
+
+  async function cambiar(accion: Accion) {
+    setOcupado(accion);
+    setError(null);
+    const r = await operar(`${accion}:${i.id}`, `/api/negocio/integrantes/${i.id}/${accion}`, {
+      cuerpo: { version: i.version },
+    });
+    setOcupado(null);
+    if (!r.ok) return setError(texto(r.clave));
+    setPreguntando(false);
+    const hecho = {
+      suspender: "talento.integrantes.suspendido",
+      reactivar: "talento.integrantes.reactivado",
+      "dar-de-baja": "talento.integrantes.dado_de_baja",
+    }[accion];
+    await alTerminar(texto(hecho, { nombre: i.nombre }));
+  }
+
+  async function guardarRol(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setOcupado("rol");
+    setError(null);
+    const r = await operar(`rol:${i.id}`, `/api/negocio/integrantes/${i.id}/rol`, {
+      cuerpo: { version: i.version, ...rolDelFormulario(new FormData(e.currentTarget), permisos) },
+    });
+    setOcupado(null);
+    if (!r.ok) return setError(texto(r.clave));
+    await alTerminar(texto("talento.integrantes.rol_guardado"));
+  }
+
+  const nota = i.esUsted
+    ? "talento.integrantes.no_se_cambia_usted"
+    : i.principal
+      ? "talento.integrantes.no_se_cambia_principal"
+      : null;
+  const seCambia = administra && nota === null && i.situacion !== "de_baja";
+
+  return (
+    <>
+      <ListaDeDatos
+        datos={[
+          { etiqueta: texto("talento.integrantes.correo_de"), valor: i.correo },
+          { etiqueta: texto("talento.integrantes.rol_de"), valor: rolesDe(i, locales).join(". ") },
+          {
+            etiqueta: texto("talento.integrantes.situacion_de"),
+            valor: texto(SITUACION[i.situacion].clave),
+          },
+        ]}
+      />
+      {nota ? <Parrafo tono="suave">{texto(nota)}</Parrafo> : null}
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {seCambia && !conPaso && (i.situacion === "activa" || i.situacion === "suspendida") ? (
+        <SegundoPaso situacion={permisos.segundoPaso.situacion} />
+      ) : null}
+      {seCambia && conPaso && i.situacion === "activa" && permisos.rolesQueDa.length > 0 ? (
+        <Tarjeta titulo={texto("talento.integrantes.cambiar_rol")}>
+          <Formulario onSubmit={guardarRol}>
+            <RolYLocal
+              permisos={permisos}
+              locales={locales}
+              {...(primerRol
+                ? { rolInicial: primerRol.codigo, localInicial: primerRol.localId }
+                : {})}
+            />
+            <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado === "rol"}>
+              {texto("talento.integrantes.guardar_rol")}
+            </Boton>
+          </Formulario>
+        </Tarjeta>
+      ) : null}
+      {seCambia && i.situacion === "activa" ? (
+        <>
+          <Parrafo tono="suave">{texto("talento.integrantes.suspender_texto")}</Parrafo>
+          <Boton
+            intent="secundario"
+            ancho="completo"
+            cargando={ocupado === "suspender"}
+            onClick={() => cambiar("suspender")}
+          >
+            {texto("talento.integrantes.suspender")}
+          </Boton>
+        </>
+      ) : null}
+      {seCambia && conPaso && i.situacion === "suspendida" ? (
+        <Boton
+          intent="secundario"
+          ancho="completo"
+          cargando={ocupado === "reactivar"}
+          onClick={() => cambiar("reactivar")}
+        >
+          {texto("talento.integrantes.reactivar")}
+        </Boton>
+      ) : null}
+      {seCambia ? (
+        <Boton intent="enlace" onClick={() => setPreguntando(true)}>
+          {texto("talento.integrantes.dar_de_baja")}
+        </Boton>
+      ) : null}
+      <Confirmacion
+        abierta={preguntando}
+        titulo={texto("talento.integrantes.baja_titulo", { nombre: i.nombre })}
+        confirmar={texto("talento.integrantes.dar_de_baja")}
+        volver={texto("talento.integrantes.baja_volver")}
+        alConfirmar={() => cambiar("dar-de-baja")}
+        alVolver={() => {
+          setPreguntando(false);
+          setError(null);
+        }}
+        cargando={ocupado === "dar-de-baja"}
+        error={preguntando && error ? error : undefined}
+      >
+        <Parrafo>{texto("talento.integrantes.baja_texto")}</Parrafo>
+      </Confirmacion>
+    </>
+  );
+}
+
+const CAMPOS_DEL_LOCAL = ["nombre", "direccion", "distrito", "zonaHoraria"] as const;
+type CampoDelLocal = (typeof CAMPOS_DEL_LOCAL)[number];
+
+function SumarLocal({ alTerminar }: { alTerminar: (mensaje: string) => Promise<void> }) {
+  const { elegida, opciones } = useMemo(zonas, []);
+  const [faltan, setFaltan] = useState<ReadonlySet<CampoDelLocal>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    // Con una sola zona en el país, no hay qué elegir: va la del país.
+    const valor = (c: CampoDelLocal) =>
+      c === "zonaHoraria" && opciones.length <= 1 ? elegida : String(datos.get(c) ?? "").trim();
+    const vacios = new Set(CAMPOS_DEL_LOCAL.filter((c) => valor(c) === ""));
+    setFaltan(vacios);
+    setError(null);
+    if (vacios.size > 0) return;
+    setOcupado(true);
+    const r = await operar<{ id: string }>("sumar-local", "/api/negocio/locales", {
+      cuerpo: {
+        nombre: valor("nombre"),
+        direccion: valor("direccion"),
+        distrito: valor("distrito"),
+        zonaHoraria: valor("zonaHoraria"),
+      },
+    });
+    setOcupado(false);
+    if (!r.ok) return setError(texto(r.clave));
+    await alTerminar(texto("talento.integrantes.local_sumado", { nombre: valor("nombre") }));
+  }
+
+  const falta = (c: CampoDelLocal) =>
+    faltan.has(c) ? texto("talento.abrir.errores.obligatorio") : undefined;
+  return (
+    <Formulario onSubmit={enviar}>
+      <CampoDeTexto
+        name="nombre"
+        etiqueta={texto("talento.integrantes.local_nombre")}
+        ayuda={texto("talento.integrantes.local_nombre_ayuda")}
+        error={falta("nombre")}
+        maxLength={200}
+      />
+      <CampoDeTexto
+        name="direccion"
+        etiqueta={texto("talento.abrir.direccion")}
+        ayuda={texto("talento.abrir.direccion_ayuda")}
+        error={falta("direccion")}
+        autoComplete="street-address"
+        maxLength={200}
+      />
+      <CampoDeTexto
+        name="distrito"
+        etiqueta={texto("talento.abrir.distrito")}
+        ayuda={texto("talento.abrir.distrito_ayuda")}
+        error={falta("distrito")}
+        autoComplete="address-level3"
+        maxLength={200}
+      />
+      {opciones.length > 1 ? (
+        <Selector
+          name="zonaHoraria"
+          etiqueta={texto("talento.abrir.zona_horaria")}
+          ayuda={texto("talento.abrir.zona_horaria_ayuda")}
+          error={falta("zonaHoraria")}
+          opciones={opciones}
+          defaultValue={elegida}
+        />
+      ) : null}
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
+        {texto("talento.integrantes.guardar_local")}
+      </Boton>
+    </Formulario>
+  );
+}
+
+function SuEquipo() {
+  const { permisos, pagina, negocio } = integrantes.useLoaderData();
+  const router = useRouter();
+  const [panel, setPanel] = useState<Panel>(null);
+  const [mensaje, setMensaje] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Las páginas que siguen a la primera, si la persona pidió más.
+  const [mas, setMas] = useState<{ integrantes: Integrante[]; siguiente: string | null } | null>(
+    null,
+  );
+  const [cargando, setCargando] = useState(false);
+
+  const lista = [...pagina.integrantes, ...(mas?.integrantes ?? [])];
+  const siguiente = mas ? mas.siguiente : pagina.siguiente;
+  const invita = puede(permisos, "identidad.invitar") && permisos.rolesQueDa.length > 0;
+  const sumaLocales = puedeEnTodo(permisos, "identidad.administrar");
+  const administra = puede(permisos, "identidad.administrar");
+  const abierta = panel?.tipo === "persona" ? lista.find((i) => i.id === panel.id) : undefined;
+
+  async function releer() {
+    setMas(null);
+    await router.invalidate();
+  }
+
+  async function terminar(m: string | null) {
+    setPanel(null);
+    setMensaje(m);
+    await releer();
+  }
+
+  async function verMas() {
+    if (!siguiente) return;
+    setCargando(true);
+    const r = await pedir<Integrantes>(rutaDeLaLista(siguiente), { sinCache: true });
+    setCargando(false);
+    if (!r.ok) return setError(texto(r.clave));
+    setMas((m) => ({
+      integrantes: [...(m?.integrantes ?? []), ...r.datos.integrantes],
+      siguiente: r.datos.siguiente,
+    }));
+  }
+
+  async function cancelar(id: string, correo: string) {
+    setError(null);
+    const r = await operar(
+      `cancelar-invitacion:${id}`,
+      `/api/negocio/invitaciones/${id}/cancelar`,
+      {
+        cuerpo: {},
+      },
+    );
+    if (!r.ok) return setError(texto(r.clave));
+    setMensaje(texto("talento.integrantes.invitacion_cancelada", { correo }));
+    await releer();
+  }
+
+  const filas: FilaDeLista[] = lista.map((i) => ({
+    id: i.id,
+    titulo: administra ? (
+      <Boton intent="enlace" onClick={() => setPanel({ tipo: "persona", id: i.id })}>
+        {i.esUsted ? texto("talento.integrantes.usted", { nombre: i.nombre }) : i.nombre}
+      </Boton>
+    ) : i.esUsted ? (
+      texto("talento.integrantes.usted", { nombre: i.nombre })
+    ) : (
+      i.nombre
+    ),
+    detalles: [i.correo, ...rolesDe(i, negocio.locales)],
+    estado: <SituacionDe i={i} />,
+  }));
+
+  return (
+    <>
+      <Titulo>{texto("talento.integrantes.titulo")}</Titulo>
+      <Parrafo>{texto("talento.integrantes.bajada")}</Parrafo>
+      {invita ? (
+        <Boton intent="principal" ancho="completo" onClick={() => setPanel({ tipo: "invitar" })}>
+          {texto("talento.integrantes.invitar")}
+        </Boton>
+      ) : null}
+      <Hecho mensaje={mensaje} />
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {lista.length <= 1 ? (
+        <Parrafo tono="suave">{texto("talento.integrantes.vacio")}</Parrafo>
+      ) : null}
+      <ListaDeFilas nombre={texto("talento.integrantes.lista")} filas={filas} />
+      {siguiente ? (
+        <Boton intent="secundario" ancho="completo" cargando={cargando} onClick={verMas}>
+          {texto("talento.integrantes.mas")}
+        </Boton>
+      ) : null}
+      {pagina.invitaciones.length > 0 ? (
+        <>
+          <Titulo nivel={2}>{texto("talento.integrantes.invitaciones")}</Titulo>
+          <ListaDeFilas
+            nombre={texto("talento.integrantes.invitaciones")}
+            filas={pagina.invitaciones.map((v) => ({
+              id: v.id,
+              titulo: v.correo,
+              detalles: [
+                rolConLocal(v.rol, negocio.locales),
+                texto("talento.integrantes.invitacion_vence", { fecha: fecha(v.venceEn) }),
+              ],
+              accion: invita ? (
+                <Boton intent="secundario" onClick={() => cancelar(v.id, v.correo)}>
+                  {texto("talento.integrantes.cancelar_invitacion")}
+                </Boton>
+              ) : undefined,
+            }))}
+          />
+        </>
+      ) : null}
+      <Titulo nivel={2}>{texto("talento.integrantes.locales")}</Titulo>
+      <ListaDeFilas
+        nombre={texto("talento.integrantes.lista_de_locales")}
+        filas={negocio.locales.map((l) => ({
+          id: l.id,
+          titulo: l.nombre,
+          detalles: [
+            l.distrito
+              ? texto("talento.integrantes.direccion_y_distrito", {
+                  direccion: l.direccion,
+                  distrito: l.distrito,
+                })
+              : l.direccion,
+          ],
+        }))}
+      />
+      {sumaLocales ? (
+        <Boton intent="secundario" ancho="completo" onClick={() => setPanel({ tipo: "local" })}>
+          {texto("talento.integrantes.sumar_local")}
+        </Boton>
+      ) : null}
+      <EnlaceALaPagina to="/avisos">{texto("talento.avisos.titulo")}</EnlaceALaPagina>
+
+      <PanelLateral
+        abierto={panel?.tipo === "invitar"}
+        titulo={texto("talento.integrantes.invitar")}
+        cerrar={texto("talento.integrantes.cerrar")}
+        alCerrar={() => setPanel(null)}
+      >
+        {permisos.segundoPaso.vigente ? (
+          <Invitar permisos={permisos} negocio={negocio} alInvitar={releer} />
+        ) : (
+          <SegundoPaso situacion={permisos.segundoPaso.situacion} />
+        )}
+      </PanelLateral>
+      <PanelLateral
+        abierto={abierta !== undefined}
+        titulo={abierta?.nombre ?? ""}
+        cerrar={texto("talento.integrantes.cerrar")}
+        alCerrar={() => setPanel(null)}
+      >
+        {abierta ? (
+          <Persona
+            key={`${abierta.id}-${abierta.version}`}
+            i={abierta}
+            permisos={permisos}
+            locales={negocio.locales}
+            alTerminar={terminar}
+          />
+        ) : null}
+      </PanelLateral>
+      <PanelLateral
+        abierto={panel?.tipo === "local"}
+        titulo={texto("talento.integrantes.sumar_local")}
+        cerrar={texto("talento.integrantes.cerrar")}
+        alCerrar={() => setPanel(null)}
+      >
+        <SumarLocal alTerminar={terminar} />
+      </PanelLateral>
+    </>
+  );
+}
+
+export const integrantes = createRoute({
+  getParentRoute: () => raiz,
+  path: "/negocio/equipo",
+  loader: cargar,
+  component: SuEquipo,
+});

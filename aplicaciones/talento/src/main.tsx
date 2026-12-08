@@ -1,7 +1,8 @@
 // La web de Coddvisor Talento, cada página dentro del Marco: en R1 el inicio,
 // entrar, su cuenta y abrir su negocio; en R2 sus avisos, la ficha pública de
 // cada trabajo y la revisión del equipo de Coddvisor; en R3 su perfil, postular,
-// sus postulaciones, y quienes postulan a cada aviso del negocio.
+// sus postulaciones, y quienes postulan a cada aviso del negocio; en R6 su
+// equipo y la invitación a un equipo.
 import { IDIOMA, texto } from "@coddvisor/textos";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
@@ -15,6 +16,8 @@ import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
 import { casoDelEquipo, equipo } from "./rutas/equipo.tsx";
 import { inicio } from "./rutas/inicio.tsx";
+import { integrantes } from "./rutas/integrantes.tsx";
+import { invitacion } from "./rutas/invitacion.tsx";
 import { miPostulacion, misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { perfil } from "./rutas/perfil.tsx";
 import { postulacion, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
@@ -38,6 +41,8 @@ const router = createRouter({
     miPostulacion,
     postulacionesDelAviso,
     postulacion,
+    integrantes,
+    invitacion,
   ]),
   // Al cambiar de página, la página sube al principio.
   scrollRestoration: true,
