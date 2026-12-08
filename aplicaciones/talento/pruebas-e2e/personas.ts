@@ -34,4 +34,6 @@ export const PERSONAS = {
   // R6: la dueña que suma un local e invita, y la encargada de ese local.
   duenaEquipo: { correo: "duena-con-equipo@example.com", nombre: "Dueña de Prueba" },
   encargadaEquipo: { correo: "encargada-de-local@example.com", nombre: "Encargada de Prueba" },
+  // RF-TAL-03: la dueña que escribe su aviso en el editor, con horas y días.
+  duenaEditor: { correo: "duena-del-editor@example.com", nombre: "Dueña de Prueba" },
 } as const;

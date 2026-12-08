@@ -1,0 +1,112 @@
+// El editor de avisos de punta a punta, en Chromium a 375 px (RF-TAL-03): la
+// dueña escribe una opción por hora con sus horas y sus días por semana. Si las
+// horas no caben en los días, la pantalla lo dice antes de mandar nada. Con 40
+// horas en 5 días, S/ 5.13 la hora queda bajo el mínimo del mes (con 4 horas o
+// más al día cuenta el mes entero) y el sueldo lo dice; con S/ 5.98 el aviso
+// sale a la revisión del equipo. El editor con sus errores, sin faltas de axe
+// en claro y en oscuro (RF-TAL-19).
+//
+// Las ayudas (entrar con el Google falso, pedir a la API) son las de
+// reportar.e2e.ts.
+import AxeBuilder from "@axe-core/playwright";
+import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { texto } from "@coddvisor/textos";
+import { expect, type Page, test } from "@playwright/test";
+import { ORIGEN, PERSONAS } from "./personas.ts";
+
+async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
+  const r = await fetch(`${ORIGEN}${ruta}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  return r.json();
+}
+
+/** Entra con el Google falso: vuelve al servidor con un código de un solo uso. */
+async function entrarComo(page: Page, correo: string, nombre: string) {
+  const perfil = {
+    sub: `sub-${crypto.randomUUID()}`,
+    email: correo,
+    email_verified: true,
+    name: nombre,
+  };
+  await page.route("https://accounts.google.com/**", async (ruta) => {
+    const pedido = new URL(ruta.request().url());
+    const { codigo } = (await alServidor("/__prueba/codigo", perfil)) as { codigo: string };
+    const vuelta = new URL(pedido.searchParams.get("redirect_uri") ?? "");
+    vuelta.searchParams.set("code", codigo);
+    vuelta.searchParams.set("state", pedido.searchParams.get("state") ?? "");
+    await ruta.fulfill({ status: 302, headers: { location: vuelta.toString() } });
+  });
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+}
+
+/** axe sin faltas, en claro y en oscuro. */
+async function sinFaltas(page: Page, nombre: string) {
+  for (const modo of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: modo });
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running"),
+    );
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(
+      violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+      `${nombre}, ${modo}`,
+    ).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo el mínimo; a S/ 5.98 el aviso sale", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { correo, nombre } = PERSONAS.duenaEditor;
+  await entrarComo(page, correo, nombre);
+  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await page.getByLabel(texto("talento.abrir.razon_social")).fill("Bodega del Editor S.A.C.");
+  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
+  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(
+    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
+  ).toBeVisible();
+
+  // 1. La opción por hora, con más horas de las que caben en 2 días: lo dice la pantalla.
+  await page.goto("/avisos/nuevo");
+  await page.getByLabel(texto("talento.editor.puesto")).fill("Ayudante de bodega");
+  await page.getByLabel(texto("talento.editor.sueldo")).fill("5.13");
+  await page.getByLabel(texto("talento.editor.unidad")).selectOption({
+    label: texto("talento.unidades.hora"),
+  });
+  const horas = page.getByLabel(texto("talento.editor.horas"));
+  const dias = page.getByLabel(texto("talento.editor.dias"));
+  await horas.fill("49");
+  await dias.fill("2");
+  const publicar = page.getByRole("button", { name: texto("talento.editor.publicar") });
+  await publicar.click();
+  await expect(
+    page.getByText(texto("talento.editor.horas_de_mas.varios_dias", { dias: "2", horas: "48" })),
+  ).toBeVisible();
+  await expect(horas).toBeFocused();
+
+  // 2. 40 horas en 5 días: 8 horas al día, y S/ 5.13 la hora no alcanza el mínimo del mes.
+  await horas.fill("40");
+  await dias.fill("5");
+  await publicar.click();
+  await expect(page.getByText(texto("talento.editor.bajo_el_minimo"))).toBeVisible();
+  await expect(page.getByText(texto("talento.errores.bajo_el_minimo"))).toBeVisible();
+  await sinFaltas(page, "editor con el sueldo bajo el mínimo");
+
+  // 3. Con S/ 5.98 la hora alcanza: el primer aviso va a la revisión del equipo.
+  await page.getByLabel(texto("talento.editor.sueldo")).fill("5.98");
+  await publicar.click();
+  await expect(page).toHaveURL(/\/avisos$/);
+  await expect(page.getByText("Ayudante de bodega")).toBeVisible();
+});
