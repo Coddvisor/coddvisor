@@ -92,9 +92,20 @@ En el monorepo nuevo, además de las reglas de abajo:
   ordena o cambia lo que hace, nunca los dos.
 - **Tres señales de desvío:** dar vueltas sobre lo mismo, hacer lo que nadie
   pidió, o borrar o debilitar una prueba. Ante cualquiera, se detiene y lo dice.
+- **Las siete fases antes del código.** Una función nueva pasa por
+  `/constitucion` (una vez), `/especificar`, `/aclarar`, `/planear`,
+  `/tareas`, `/implementar` y `/validar`. El código espera a que su plan esté
+  unido a `main`. El formato está en `arquitectura/funciones/LEEME.md`. Las
+  skills personales de planificación (las de un complemento instalado en una
+  sola computadora) no las reemplazan. (Cambio del 8-dic-2026.)
 
 | Tarea en el monorepo nuevo | Skill o subagente |
 |---|---|
+| Pedir o empezar una función nueva | `especificar`, y las fases que siguen |
+| Aclarar, planear o dividir en tareas una función | `aclarar`, `planear`, `tareas` |
+| Escribir el código de una función con plan, o un arreglo | `implementar` |
+| Comprobar lo implementado y abrir su solicitud | `validar` |
+| Resumir las reglas en una página | `constitucion` |
 | Una función que toca dos módulos o más | subagente `arquitecto`, antes del código |
 | Un módulo nuevo o sus fronteras | `modulo` |
 | Un componente o un token | `sistema-de-diseno` |
