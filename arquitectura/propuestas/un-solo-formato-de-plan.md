@@ -1,9 +1,9 @@
 # Propuesta: un solo formato para los planes
 
-Estado: **camino elegido el 8-dic-2026** («Lo que se decidió», al final). No
-cambia ninguna regla ni ningún archivo: eso lo hace la solicitud «Un solo
-formato de plan», después de unirse las siete fases. La decisión es de la
-persona que encargó las siete fases y de quien lleva Talento.
+Estado: **construido el 8-dic-2026** en la solicitud «Un solo formato de
+plan», con el camino elegido ese día («Lo que se decidió», al final). Esta
+página queda como el porqué; el formato vigente está en
+`../funciones/LEEME.md`.
 
 ## En corto
 

@@ -2,36 +2,29 @@
 
 Talento se construye por rondas. Una ronda es una parte que se puede usar sola
 (publicar un aviso, postular, la entrevista) y se une a `main` en una o varias
-solicitudes. Cada ronda tiene aquí su carpeta, con tres archivos:
+solicitudes.
 
-| Archivo | Qué dice | Quién lo aprueba |
-|---|---|---|
-| `alcance.md` | Qué entra, qué queda fuera, qué requerimientos cumple y cuándo está terminada | La fundadora |
-| `plan.md` | Qué se toca, en qué orden, qué se decidió y qué puede fallar | La fundadora |
-| `tareas.md` | La lista de tareas, una por commit, cada una con la prueba que la da por hecha | Nadie: la arma y la sigue quien construye |
+**Una ronda es un plan como cualquier otro.** Se escribe en el formato común de
+todo el repositorio, `../../funciones/LEEME.md`, con las siete fases
+(`/especificar`, `/aclarar`, `/planear`, `/tareas`, `/implementar`,
+`/validar`), y la revisan `pnpm funciones`, el gancho y la revisión de GitHub
+«Plan antes del código», igual que una función del sistema. Aquí va solo lo
+propio de Talento. (Cambio del 8-dic-2026: antes cada ronda tenía su
+`alcance.md`, su plantilla y su forma de escribir las tareas;
+`../../propuestas/un-solo-formato-de-plan.md`.)
 
-## Cómo se hace una ronda
+## Lo propio de Talento
 
-1. **El alcance.** Copie `plantilla/` con el nombre de la ronda (`r8/`) y
-   llene `alcance.md`. Los requerimientos nuevos o cambiados se escriben en
-   `../RF-TAL.md`, con sus casos «Dado, cuando, entonces»: el alcance solo los
-   nombra. Una sola fuente para cada requerimiento.
-2. **Lo que falta decidir.** Se pregunta con la skill `grilling`, de una
-   ronda de preguntas a la vez. Lo decidido va en `../propuestas/talento.md`,
-   con su fecha y quién decidió, como las rondas anteriores. El alcance lo
-   enlaza.
-3. **El plan.** Si la ronda toca dos módulos o más, una tabla nueva o algo que
-   el negocio debe poder cambiar, primero lo planifica el subagente
-   `arquitecto`. Cada decisión de estructura dice qué se decidió, qué se
-   descartó y en qué caso se rompe.
-4. **Las tareas.** En orden: una tarea empieza cuando terminaron las que
-   necesita. Cada una empieza por su prueba, que falla, y termina cuando pasa.
-5. **La validación.** La ronda termina cuando cumple lo que dice «Termina
-   cuando» de su alcance y el informe por ola de `pnpm verificar` muestra cada
-   requerimiento suyo con una prueba que corrió y pasó.
+| Qué | Cómo |
+|---|---|
+| La carpeta de una ronda | `rN-nombre-corto/`, aquí: `r9-avisos-sin-discriminar/`. El número lo pone quien planifica Talento, y dos rondas no lo repiten |
+| Lo que cumple | Los requerimientos de `../RF-TAL.md`. Uno nuevo o cambiado se escribe ahí, con sus casos «Dado, cuando, entonces»: la especificación solo lo nombra |
+| Quién aprueba | La especificación y el plan, la fundadora: su «Aprobó:» lleva sus iniciales. Las tareas no se aprueban aparte: las arma y las sigue quien construye |
+| Lo que se decide | Lo que sobrevive a la ronda va a `../propuestas/talento.md`, con su fecha y quién decidió. La especificación lo enlaza |
+| La constitución | Los principios del comienzo de `../RF-TAL.md`, que se suman a los de todo el repositorio |
 
-Si al construir aparece algo que el alcance no previó, se detiene la tarea y
-se vuelve al paso 2. No se decide en el código.
+Si al construir aparece algo que la especificación no previó, se detiene la
+tarea y se vuelve a `/especificar` en modo cambio. No se decide en el código.
 
 ## Las rondas anteriores
 

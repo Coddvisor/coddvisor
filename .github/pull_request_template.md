@@ -12,7 +12,7 @@ llénelo y páselo con `gh pr create --body-file`.
 
 <!-- Si esta solicitud cambia código de aplicaciones/, paquetes/ o modulos/, escriba
 aquí, en una línea propia, su plan ya unido a main, así: «Plan: arquitectura/funciones/<carpeta>»
-o «Plan: arquitectura/talento/rondas/<ronda>» (una línea por plan; la solicitud marca
+o «Plan: arquitectura/talento/rondas/<rN-nombre>» (una línea por plan; la solicitud marca
 como hechas sus tareas). O una salida: «Sin plan: arreglo. <motivo>» (con la prueba
 que reproduce el error), «Sin plan: dependencias. <motivo>», «Sin plan: ordenar.
 <motivo>» o, durante la transición, «Sin plan: empezado antes del candado». La

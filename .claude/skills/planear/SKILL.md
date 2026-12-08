@@ -10,8 +10,8 @@ plan dice cómo se construye; el código espera a que esté unido a `main`.
 
 ## 1. Antes de empezar
 
-- La especificación no tiene ningún `[NECESITA ACLARACIÓN]`. Si tiene, la fase
-  que toca es `/aclarar`.
+- La especificación no tiene ningún `[NECESITA ACLARACIÓN]` y dice
+  `Aprobó:`. Si no, la fase que toca es `/aclarar` o `/especificar`.
 - Pregunte con AskUserQuestion «¿Quién hace este plan?», con las iniciales
   activas de `arquitectura/funciones/equipo.json`.
 
@@ -38,19 +38,22 @@ dentro) se decide sin preguntar y se dice.
 
 ## 4. Escriba el plan
 
-`plan.md` en la carpeta de la función, con la cabecera `Autor:` y `Fecha:` y
-las secciones del `LEEME.md`:
+`plan.md` en la carpeta del plan (una función o una ronda de Talento), con la
+cabecera `Autor:` y `Fecha:` y las secciones del `LEEME.md`:
 
-- **Lo que se construye:** módulos, tablas, rutas, pantallas y ajustes. Cada
-  parte dice qué códigos de «Cumple» cubre; ningún código queda sin parte.
-- **Decisiones:** cada una con «Decidí», «Descarté» (la alternativa y su
-  costo) y «Se rompe si» (un escenario concreto, no «hay que pensar en
-  escalar»).
+- **Lo que se construye:** una tabla de lo que se toca: módulos, tablas, rutas,
+  pantallas y ajustes. Cada fila dice qué códigos de «Cumple» cubre; ningún
+  código queda sin fila.
+- **Decisiones:** cada una con «Se decidió», «Se descartó» (la alternativa y
+  su costo) y «Se rompe si» (un escenario concreto, no «hay que pensar en
+  escalar»). Quien escribe el plan no siempre es quien decide: lo aprueba otra
+  persona.
 - **Pruebas:** qué prueba cubre cada código y cada caso de sus requerimientos.
   Cada prueba nombra su código.
 - **Riesgos:** qué pasa con dos personas o dos cajas a la vez sobre lo mismo,
   sin internet o con un servicio de fuera caído («se degrada así, no pierde
   este dato»), y con una persona que nunca usó un programa de gestión.
+- **Qué no cambia:** lo que alguien podría creer que el plan toca y no toca.
 - **Skills y revisores:** qué skills usa la implementación y si pide
   `/revision-adversaria` (dinero, tablas, migraciones, permisos, datos
   personales, sincronización).
@@ -59,5 +62,7 @@ Corra `pnpm funciones` y corrija lo que diga.
 
 ## 5. Apruebe y siga
 
-Muestre el plan y pregunte con AskUserQuestion si se aprueba. Con el sí, la
-fase siguiente es `/tareas`, en la misma rama.
+Muestre el plan y pregunte con AskUserQuestion si se aprueba y quién lo
+aprueba, con las iniciales activas de `arquitectura/funciones/equipo.json` (en
+una ronda de Talento, la fundadora). Con el sí, agregue a la cabecera
+`Aprobó: XX, AAAA-MM-DD`. La fase siguiente es `/tareas`, en la misma rama.
