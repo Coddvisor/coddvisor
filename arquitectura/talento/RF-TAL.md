@@ -157,6 +157,9 @@ Con qué crece cada unidad (horas, días o ninguna) es un dato de su catálogo.
   aviso sigue igual hasta que se renueve.
 - Dado un aviso con más opciones que las de su plan, cuando se publica,
   entonces se rechaza.
+- Dado un aviso nuevo, cuando se guarda sin publicar, entonces se abre su
+  página y dice que quedó guardado. Mientras abre, el editor sigue ocupado y
+  no recibe otro toque.
 
 ## RF-TAL-04 Solo publica un negocio con RUC activo y habido
 
