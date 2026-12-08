@@ -36,4 +36,7 @@ export const PERSONAS = {
   encargadaEquipo: { correo: "encargada-de-local@example.com", nombre: "Encargada de Prueba" },
   // RF-TAL-03: la dueña que escribe su aviso en el editor, con horas y días.
   duenaEditor: { correo: "duena-del-editor@example.com", nombre: "Dueña de Prueba" },
+  // RF-TAL-04: la dueña cuyo aviso se pausa por el RUC, y quien del equipo aprueba su primero.
+  duenaPausado: { correo: "duena-con-aviso-pausado@example.com", nombre: "Dueña de Prueba" },
+  equipoPausado: { correo: "equipo-de-aviso-pausado@example.com", nombre: "Equipo de Prueba" },
 } as const;

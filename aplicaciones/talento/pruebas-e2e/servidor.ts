@@ -6,9 +6,11 @@
 // Además de /api, atiende rutas que solo existen aquí: dos para que la prueba
 // maneje al Google falso, /__prueba/codigo (el código de un solo uso de un
 // perfil) y /__prueba/google-caido (Google deja de responder), y
-// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor, y
-// /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan: lo
-// que en la vida real hacen el equipo y quien cobra, fuera del servidor.
+// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor,
+// /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan, y
+// /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
+// falsa del RUC: lo que en la vida real hacen el equipo, quien cobra y la
+// SUNAT, fuera del servidor.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { baseMigrada } from "@coddvisor/base/pruebas";
@@ -17,7 +19,12 @@ import {
   iniciarGoogleFalso,
   type Perfil,
 } from "@coddvisor/identidad/pruebas/google-falso";
-import { consultaFalsaDelRuc, sembrarPeru } from "@coddvisor/pais-pe";
+import {
+  consultaFalsaDelRuc,
+  RUC_DE_PRUEBA,
+  type SituacionDelRuc,
+  sembrarPeru,
+} from "@coddvisor/pais-pe";
 import { crearApp } from "@coddvisor/servidor";
 import { conexionPGlite } from "@coddvisor/servidor/conexion";
 import { entradaDeTalento } from "@coddvisor/servidor/talento";
@@ -62,11 +69,12 @@ const entorno = {
 // El origen de la prueba es http://localhost: Chromium lo trata como seguro y
 // acepta la cookie __Host- con Secure, igual que en https.
 // La consulta del RUC es la falsa del Perú: responde por los RUC de prueba.
+const consultaDelRuc = consultaFalsaDelRuc();
 const api = crearApp({
   entorno,
   conexion,
   aplicacion: entradaDeTalento(entorno),
-  consultas: { PE: consultaFalsaDelRuc() },
+  consultas: { PE: consultaDelRuc },
 });
 
 const DIST = join(import.meta.dirname, "..", "dist");
@@ -109,6 +117,18 @@ app.post("/__prueba/plan", async (c) => {
     await pg.exec("set role coddvisor_autenticacion");
   }
   return c.json({ correo, plan });
+});
+app.post("/__prueba/ruc", async (c) => {
+  const { ruc, situacion } = (await c.req.json()) as { ruc: string; situacion: SituacionDelRuc };
+  // Solo los RUC inventados de la prueba.
+  if (!(Object.values(RUC_DE_PRUEBA) as string[]).includes(ruc)) return c.json({}, 400);
+  consultaDelRuc.poner(ruc, situacion);
+  return c.json({ ruc, situacion });
+});
+app.post("/__prueba/ruc-caida", async (c) => {
+  const { caida } = (await c.req.json()) as { caida: boolean };
+  consultaDelRuc.caida(caida);
+  return c.json({ caida });
 });
 app.all("/api/*", (c) => api.fetch(c.req.raw));
 app.use("/assets/*", serveStatic({ root: DIST }));
