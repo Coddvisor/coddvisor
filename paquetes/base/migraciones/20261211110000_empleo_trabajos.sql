@@ -33,11 +33,12 @@
 --     orden de id): si otra operación de la persona o de la fila los tiene,
 --     esa fila queda para la próxima vuelta.
 --   - El perfil sin uso, además, con el candado de la persona tomado: vuelve a
---     mirar su última entrada, y traba todas sus postulaciones con «nowait»
---     dentro de un punto de guardado. Si una está trabada (retirar un aviso,
---     una lectura del negocio), o si algo espera más que lock_timeout o se
---     traba (deadlock), el punto de guardado se deshace y la persona queda
---     para la próxima vuelta, sin deshacer la vuelta entera.
+--     mirar si es integrante de un negocio y su última entrada, y traba todas
+--     sus postulaciones con «nowait» dentro de un punto de guardado, con un
+--     lock_timeout de 50 ms en esa fase. Si una está trabada (retirar un
+--     aviso, una lectura del negocio), si otra fila suya lo está o si se
+--     traba (deadlock), el punto de guardado se deshace enseguida y la
+--     persona queda para la próxima vuelta, sin deshacer la vuelta entera.
 --   - El del negocio, como publicar.
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
@@ -300,6 +301,7 @@ declare
   v_sin_uso_desde timestamptz;
   v_leidas_reportes integer;
   v_cuentas uuid[];
+  v_espera text;
 begin
   perform empleo.revisar_trabajo();
   perform empleo.revisar_lote(p_lote);
@@ -364,16 +366,25 @@ begin
                          limit p_lote);
     v_leidas := coalesce(pg_catalog.cardinality(v_cuentas), 0);
     v_cursor := v_cuentas[v_leidas];
+    -- Olvidar a una persona no espera a nadie: si otra operación tiene una
+    -- fila suya (una lectura, una sesión, un reporte en revisión), la espera
+    -- se corta enseguida y la persona queda para la próxima vuelta. Sin esto,
+    -- cada persona así esperaba el lock_timeout del proceso (5 s). Solo en
+    -- esta fase; al terminarla vuelve el de antes.
+    v_espera := pg_catalog.current_setting('lock_timeout');
+    perform pg_catalog.set_config('lock_timeout', '50ms', true);
     for v_cuenta in select u from identidad.ultima_entrada_antes_de(v_sin_uso_desde, v_cuentas) u loop
+      continue when not pg_catalog.pg_try_advisory_xact_lock(
+        pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
+      -- Con su candado (el que toma también la membresía que nace): si se
+      -- volvió integrante de un negocio o entró mientras corría la vuelta, ya
+      -- no se olvida.
       continue when identidad.es_integrante(v_cuenta);
+      continue when not exists (select 1 from identidad.ultima_entrada_antes_de(v_sin_uso_desde, array[v_cuenta]));
       -- Una cuenta del equipo de Coddvisor con su rol vigente no se olvida (CV072): se salta.
       continue when exists (select 1 from control.equipo_coddvisor e
                             where e.cuenta_id = v_cuenta and e.estado = 'activo'
                               and (e.vigente_hasta is null or v_ahora < e.vigente_hasta));
-      continue when not pg_catalog.pg_try_advisory_xact_lock(
-        pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
-      -- Con su candado: si entró mientras corría la vuelta, ya no está sin uso.
-      continue when not exists (select 1 from identidad.ultima_entrada_antes_de(v_sin_uso_desde, array[v_cuenta]));
       begin
         -- Sus postulaciones, sin esperar a nadie: si otra operación tiene una
         -- (retirar un aviso, una lectura), la persona queda para la próxima vuelta.
@@ -387,6 +398,7 @@ begin
       -- Olvidar cierra la puerta al terminar: se vuelve a abrir para la siguiente.
       perform nucleo.abrir_puerta('empleo.anonimizar_vencidos');
     end loop;
+    perform pg_catalog.set_config('lock_timeout', v_espera, true);
   end if;
 
   -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió.
@@ -423,7 +435,7 @@ begin
     'cursor', case when v_leidas = p_lote then v_cursor end);
 end
 $$;
-comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día. Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso traba sus postulaciones con nowait en un punto de guardado: si otra operación tiene algo suyo, la salta sin deshacer la vuelta. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día. Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. Nunca toca los libros. Devuelve cuántas filas vació por fase y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
 grant execute on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) to coddvisor_trabajos;
 
 -- identidad.olvidar_cuenta ahora la llama empleo.olvidar_persona_de (olvidarme y el perfil sin uso).

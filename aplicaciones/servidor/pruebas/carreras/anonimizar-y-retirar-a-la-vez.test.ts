@@ -3,7 +3,7 @@
 // aviso reportado a la vez terminan los dos, sin deadlock. Antes, el trabajo
 // trababa las postulaciones de una persona y esperaba las de la siguiente,
 // mientras retirar las trababa en orden de id. El orden se fuerza con
-// candados, sin esperas por suerte. (Revisión adversaria de R5.)
+// candados y una pausa, sin esperas por suerte. (Revisión adversaria de R5.)
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -17,6 +17,7 @@ import {
   personaConPerfil,
   postulada,
 } from "../postulaciones-apoyo.ts";
+import { pausarAlOlvidarElPerfil } from "./pausa.ts";
 import { conectar } from "./supabase.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
@@ -66,17 +67,6 @@ async function sinUso(cuentas: string[]) {
   });
 }
 
-/** Traba la fila del perfil de la cuenta en otra conexión: olvidarla espera ahí. */
-async function pausarEnElPerfil(cuenta: string) {
-  const c = await t.b.dueno.reserve();
-  await c`begin`;
-  await c`select 1 from empleo.perfil_postulante where cuenta_id = ${cuenta} for update`;
-  return async () => {
-    await c`commit`;
-    c.release();
-  };
-}
-
 const ordenadas = (a: Persona, b: Persona) => (a.cuenta < b.cuenta ? [a, b] : [b, a]);
 
 describe("RF-TAL-20 y RF-TAL-17: anonimizar contra retirar", () => {
@@ -115,17 +105,17 @@ describe("RF-TAL-20 y RF-TAL-17: anonimizar contra retirar", () => {
       )[0]?.n ?? 0;
     const antes = await deadlocks();
     // 1. El trabajo traba la postulación de A y se detiene en su perfil.
-    const soltar = await pausarEnElPerfil(A.cuenta);
+    const pausa = await pausarAlOlvidarElPerfil(t.b.dueno, A.cuenta);
     const trabajo = vuelta();
-    await t.esperarEsperas(1);
+    await pausa.llego();
     // 2. Retirar traba la de C (la menor) y espera la de A.
     const retirar = revisor.pedir(`/api/equipo/talento/revisiones/${caso?.id}/resolver`, {
       method: "POST",
       body: JSON.stringify({ decision: "rechazar", motivo: "no_es_un_trabajo" }),
     });
-    await t.esperarEsperas(2);
+    await t.esperarEsperas(1);
     // 3. El trabajo sigue: termina con A y pide la postulación de C.
-    await soltar();
+    await pausa.soltar();
     const [rt, rr] = await Promise.allSettled([trabajo, retirar]);
 
     const errorDelTrabajo = rt.status === "rejected" ? String(rt.reason) : null;

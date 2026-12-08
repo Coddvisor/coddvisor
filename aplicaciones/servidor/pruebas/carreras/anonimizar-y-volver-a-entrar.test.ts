@@ -2,12 +2,15 @@
 // trabajos: quien vuelve a entrar mientras corre la vuelta de anonimizar,
 // antes de que el trabajo la tome, no se olvida. El trabajo vuelve a mirar su
 // última entrada con el candado de la persona tomado. (Revisión adversaria de R5.)
+// Y la vuelta no espera a quien tiene trabada una fila de la persona: la salta
+// enseguida y la olvida en la vuelta siguiente. (Revisión de sus correcciones.)
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { baseDeTrabajos } from "../../src/trabajos.ts";
 import { Navegador, perfil, permitirAlta } from "../apoyo.ts";
 import { guardarPerfil, PERFIL_COMPLETO } from "../postulaciones-apoyo.ts";
+import { pausarAlOlvidarElPerfil } from "./pausa.ts";
 import { conectar } from "./supabase.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
@@ -57,8 +60,8 @@ async function sinUso(cuentas: string[]) {
   });
 }
 
-/** Traba la fila del perfil de la cuenta en otra conexión: olvidarla espera ahí. */
-async function pausarEnElPerfil(cuenta: string) {
+/** Traba la fila del perfil de la cuenta en otra conexión, como otra operación en curso. */
+async function trabarElPerfil(cuenta: string) {
   const c = await t.b.dueno.reserve();
   await c`begin`;
   await c`select 1 from empleo.perfil_postulante where cuenta_id = ${cuenta} for update`;
@@ -68,27 +71,29 @@ async function pausarEnElPerfil(cuenta: string) {
   };
 }
 
+/** Una persona que entra con Google y guarda su perfil. */
+async function entrarCon() {
+  const p = perfil();
+  await permitirAlta((q, v) => t.dueno(q, v), p.email);
+  const n = new Navegador(t.app);
+  await n.entrar(google, p);
+  const yo = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
+  const persona = { n, cuenta: yo.id };
+  expect((await guardarPerfil(persona, PERFIL_COMPLETO)).status).toBe(200);
+  return { persona, p };
+}
+
 describe("RF-TAL-20: anonimizar contra la persona que vuelve", () => {
   it("RF-TAL-20: quien entra mientras corre la vuelta, antes de que el trabajo la tome, no se olvida", async () => {
-    const entrarCon = async () => {
-      const p = perfil();
-      await permitirAlta((q, v) => t.dueno(q, v), p.email);
-      const n = new Navegador(t.app);
-      await n.entrar(google, p);
-      const yo = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
-      const persona = { n, cuenta: yo.id };
-      expect((await guardarPerfil(persona, PERFIL_COMPLETO)).status).toBe(200);
-      return { persona, p };
-    };
     const x = await entrarCon();
     const y = await entrarCon();
     const [primero, segundo] = x.persona.cuenta < y.persona.cuenta ? [x, y] : [y, x];
     await sinUso([primero.persona.cuenta, segundo.persona.cuenta]);
 
     // El trabajo ya leyó las dos cuentas sin uso y está olvidando la primera.
-    const soltar = await pausarEnElPerfil(primero.persona.cuenta);
+    const pausa = await pausarAlOlvidarElPerfil(t.b.dueno, primero.persona.cuenta);
     const trabajo = vuelta();
-    await t.esperarEsperas(1);
+    await pausa.llego();
     // La segunda persona vuelve a entrar: su sesión nueva queda anotada.
     await new Navegador(t.app).entrar(google, segundo.p);
     const [s] = await t.dueno<{ n: number }>(
@@ -96,7 +101,7 @@ describe("RF-TAL-20: anonimizar contra la persona que vuelve", () => {
       [segundo.persona.cuenta],
     );
     expect(s?.n).toBeGreaterThan(0);
-    await soltar();
+    await pausa.soltar();
     await trabajo;
 
     const [f] = await t.dueno<{ n: number }>(
@@ -104,5 +109,22 @@ describe("RF-TAL-20: anonimizar contra la persona que vuelve", () => {
       [segundo.persona.cuenta],
     );
     expect(f?.n, "el perfil de quien acaba de entrar se olvidó").toBe(1);
+  });
+});
+
+describe("RF-TAL-20: la vuelta no espera a la persona", () => {
+  it("RF-TAL-20: con una fila de la persona trabada por otra operación, la vuelta la salta sin esperar y la olvida en la siguiente", async () => {
+    const x = await entrarCon();
+    await sinUso([x.persona.cuenta]);
+    const soltar = await trabarElPerfil(x.persona.cuenta);
+    const inicio = performance.now();
+    const primera = await vuelta().finally(soltar);
+    const ms = performance.now() - inicio;
+    expect(
+      { perfiles: primera[0]?.r.perfiles, sinEsperar: ms < 1500 },
+      `la vuelta esperó ${Math.round(ms)} ms`,
+    ).toEqual({ perfiles: 0, sinEsperar: true });
+    const segunda = await vuelta();
+    expect(segunda[0]?.r.perfiles).toBe(1);
   });
 });
