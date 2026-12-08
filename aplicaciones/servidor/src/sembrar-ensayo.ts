@@ -6,11 +6,15 @@
 //
 // Pide BASE_DE_DATOS_URL_DEL_ENSAYO (el dueño de la base de prueba, que puede
 // tomar el rol coddvisor_app) y PORTERO_LLAVE, del entorno, nunca del
-// repositorio. Se niega ante una base que no esté marcada de prueba.
+// repositorio. Con CORREOS_DE_LOS_DUENOS_DEL_ENSAYO (cinco correos separados por
+// comas, de cuentas de Google de prueba del equipo), los dueños de ensayo los
+// toman y el equipo puede entrar como ellos. Se niega ante una base que no esté
+// marcada de prueba.
 import postgres from "postgres";
 import {
   type BaseDelEnsayo,
   type Consultar,
+  conCorreosDeLosDuenos,
   leerDatosDelEnsayo,
   postularAlEnsayo,
   sembrarEnsayo,
@@ -33,7 +37,10 @@ export async function sembrar(
           return fn(q);
         }) as Promise<T>,
     };
-    const datos = await leerDatosDelEnsayo();
+    const datos = conCorreosDeLosDuenos(
+      await leerDatosDelEnsayo(),
+      env.CORREOS_DE_LOS_DUENOS_DEL_ENSAYO,
+    );
     const sembrado = await sembrarEnsayo(base, llave, datos);
     console.log(
       `Sembrados ${sembrado.negocios.length} negocios y ${sembrado.personas.length} personas.`,
@@ -42,7 +49,7 @@ export async function sembrar(
     if (argumentos.includes("--postular")) {
       const r = await postularAlEnsayo(base, llave, datos);
       console.log(
-        `Postulaciones nuevas: ${r.postuladas}; rechazadas por la base: ${r.rechazadas}.`,
+        `Postulaciones nuevas: ${r.postuladas}; saltadas por la regla (cupo lleno o edad): ${r.rechazadas}.`,
       );
     }
   } finally {

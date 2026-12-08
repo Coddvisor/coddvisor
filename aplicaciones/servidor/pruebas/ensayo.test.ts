@@ -85,15 +85,15 @@ const delEnsayo = () =>
     "select (select count(*) from control.cuenta where correo like '%@example.com') + (select count(*) from nucleo.tenant) as n",
   );
 
-describe("RF-TAL-02: el guion del ensayo de salida solo siembra en una base de prueba", () => {
-  it("RF-TAL-02: ante una base sin la marca de prueba se niega y no escribe nada", async () => {
+describe("el guion del ensayo de salida solo siembra en una base de prueba", () => {
+  it("ante una base sin la marca de prueba se niega y no escribe nada", async () => {
     const datos = await leerDatosDelEnsayo();
     const e = await sembrarEnsayo(base(), LLAVE, datos).catch((x: unknown) => x);
     assert.instanceOf(e, BaseQueNoEsDePrueba);
     assert.strictEqual(await delEnsayo(), 0);
   });
 
-  it("RF-TAL-02: la marca puesta solo en la sesión no alcanza", async () => {
+  it("la marca puesta solo en la sesión no alcanza", async () => {
     await db.exec("set coddvisor.entorno = 'prueba'");
     const datos = await leerDatosDelEnsayo();
     const e = await sembrarEnsayo(base(), LLAVE, datos).catch((x: unknown) => x);
@@ -101,7 +101,7 @@ describe("RF-TAL-02: el guion del ensayo de salida solo siembra en una base de p
     assert.strictEqual(await delEnsayo(), 0);
   });
 
-  it("RF-TAL-02: con otra marca en la base, también se niega", async () => {
+  it("con otra marca en la base, también se niega", async () => {
     await db.exec("alter database postgres set coddvisor.entorno = 'produccion'");
     const e = await sembrarEnsayo(base(), LLAVE, await leerDatosDelEnsayo()).catch(
       (x: unknown) => x,
@@ -114,7 +114,7 @@ describe("RF-TAL-02: el guion del ensayo de salida solo siembra en una base de p
     assert.strictEqual(await delEnsayo(), 0);
   });
 
-  it("RF-TAL-02: los datos son inventados: correos de example.com, RUC con 99 y celulares con 900", async () => {
+  it("los datos son inventados: correos de example.com, RUC con 99 y celulares con 900", async () => {
     const datos = await leerDatosDelEnsayo();
     assert.lengthOf(datos.negocios, 5);
     assert.lengthOf(datos.personas, 5);
@@ -129,8 +129,8 @@ describe("RF-TAL-02: el guion del ensayo de salida solo siembra en una base de p
   });
 });
 
-describe("RF-TAL-02: el guion siembra los cinco negocios y las cinco personas por sus puertas", () => {
-  it("RF-TAL-02: con la marca, cada negocio nace con su dueño y su aviso espera al equipo (RF-TAL-06), y cada persona tiene su perfil", async () => {
+describe("el guion siembra los cinco negocios y las cinco personas por sus puertas", () => {
+  it("con la marca, cada negocio nace con su dueño y su aviso espera al equipo, y cada persona tiene su perfil", async () => {
     await marcar();
     const r = await sembrarEnsayo(base(), LLAVE, await leerDatosDelEnsayo());
     assert.lengthOf(r.negocios, 5);
@@ -160,7 +160,7 @@ describe("RF-TAL-02: el guion siembra los cinco negocios y las cinco personas po
     );
   });
 
-  it("RF-TAL-02: correrlo dos veces no siembra nada dos veces", async () => {
+  it("correrlo dos veces no siembra nada dos veces", async () => {
     await marcar();
     const datos = await leerDatosDelEnsayo();
     const una = await sembrarEnsayo(base(), LLAVE, datos);
@@ -172,7 +172,7 @@ describe("RF-TAL-02: el guion siembra los cinco negocios y las cinco personas po
     assert.strictEqual(await contar("select count(*) as n from empleo.perfil_postulante"), 5);
   });
 
-  it("RF-TAL-08: con los avisos aprobados, cada persona del ensayo postula a cada aviso a la vista, una sola vez", async () => {
+  it("con los avisos aprobados, cada persona del ensayo postula a cada aviso a la vista, una sola vez", async () => {
     await marcar();
     const datos = await leerDatosDelEnsayo();
     await sembrarEnsayo(base(), LLAVE, datos);

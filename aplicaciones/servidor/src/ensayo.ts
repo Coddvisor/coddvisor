@@ -93,6 +93,31 @@ export async function leerDatosDelEnsayo(
   return DatosDelEnsayo.parse(JSON.parse(await readFile(ruta, "utf8")));
 }
 
+/**
+ * Los dueños de ensayo con los correos de las cuentas de Google de prueba del
+ * equipo, uno por negocio y en orden, para que el equipo entre como ellos (por
+ * ejemplo, a proponer la entrevista de la tarea 3 de la persona). Los correos
+ * vienen del entorno, no del repositorio. Sin ellos, quedan los de example.com.
+ */
+export function conCorreosDeLosDuenos(
+  datos: DatosDelEnsayo,
+  lista: string | undefined,
+): DatosDelEnsayo {
+  if (!lista?.trim()) return datos;
+  const correos = lista.split(",").map((c) => c.trim().toLowerCase());
+  if (correos.length !== datos.negocios.length || correos.some((c) => !c.includes("@")))
+    throw new Error(
+      `CORREOS_DE_LOS_DUENOS_DEL_ENSAYO pide ${datos.negocios.length} correos separados por comas, uno por cada negocio de ensayo, y trae ${correos.length}.`,
+    );
+  return {
+    ...datos,
+    negocios: datos.negocios.map((n, i) => ({
+      ...n,
+      dueno: { ...n.dueno, correo: correos[i] as string },
+    })),
+  };
+}
+
 /** Un id que sale siempre igual de su clave: repetir el guion repite el op_id. */
 export function idDelEnsayo(clave: string): string {
   const h = createHash("sha256").update(`coddvisor-ensayo-de-salida:${clave}`).digest("hex");
@@ -117,11 +142,18 @@ async function exigirBaseDePrueba(base: BaseDelEnsayo): Promise<void> {
   if (!(await base.transaccion(esBaseDePrueba))) throw new BaseQueNoEsDePrueba();
 }
 
-/** La cuenta del correo, como la deja Better Auth al entrar: con su alta permitida. */
-async function cuenta(q: Consultar, correo: string, nombre: string): Promise<string> {
-  const ya = await q<{ id: string }>("select id from control.cuenta where correo = $1", [correo]);
-  if (ya[0]) return ya[0].id;
+/**
+ * La cuenta del correo, como la deja Better Auth al entrar: con su alta
+ * permitida. Si quien participó ya pidió que se le olvide, su cuenta queda con
+ * otro correo y eliminada: devuelve null y el guion la salta, sin crearla otra vez.
+ */
+async function cuenta(q: Consultar, correo: string, nombre: string): Promise<string | null> {
   const id = idDelEnsayo(`cuenta:${correo}`);
+  const ya = await q<{ id: string; estado: string }>(
+    "select id, estado from control.cuenta where correo = $1 or id = $2 order by (correo = $1) desc limit 1",
+    [correo, id],
+  );
+  if (ya[0]) return ya[0].estado === "eliminado" ? null : ya[0].id;
   await q(
     "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
     [correo],
@@ -175,6 +207,7 @@ export async function sembrarEnsayo(
   const negocios: LoSembrado["negocios"] = [];
   for (const n of datos.negocios) {
     const dueno = await base.transaccion((q) => cuenta(q, n.dueno.correo, n.dueno.nombre));
+    if (!dueno) continue;
     const negocio = await comoLaApp(base, llave, { cuenta: dueno }, async (q) => {
       const r = await q<{ id: string }>(
         "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, null, $8) as id",
@@ -226,6 +259,7 @@ export async function sembrarEnsayo(
   const personas: LoSembrado["personas"] = [];
   for (const p of datos.personas) {
     const id = await base.transaccion((q) => cuenta(q, p.correo, p.perfil.nombre));
+    if (!id) continue;
     await comoLaApp(base, llave, { cuenta: id }, async (q) => {
       const ya = await q<{ id: string }>(
         "select id from empleo.perfil_postulante where cuenta_id = nucleo.cuenta_actual()",
@@ -244,9 +278,13 @@ export async function sembrarEnsayo(
 /**
  * Cada persona del ensayo postula a la primera opción de cada aviso a la
  * vista, también los que publicaron quienes participan, para que cada dueño
- * tenga postulaciones que revisar aunque las personas vengan otro día. Lo que
- * la base rechaza (el cupo lleno, la edad) se salta. Devuelve cuántas nacieron.
+ * tenga postulaciones que revisar aunque las personas vengan otro día. Solo se
+ * salta lo que la regla rechaza: el cupo lleno (CV061) y la edad (CV059). Todo
+ * otro error detiene el guion. Devuelve cuántas nacieron y cuántas se saltaron.
  */
+/** Lo que empleo.postular rechaza por su regla: el cupo lleno y la edad mínima. */
+const RECHAZOS_DE_LA_REGLA = new Set(["CV061", "CV059"]);
+
 export async function postularAlEnsayo(
   base: BaseDelEnsayo,
   llave: string,
@@ -283,7 +321,7 @@ export async function postularAlEnsayo(
         );
         return true;
       }).catch((e: unknown) => {
-        if (typeof (e as { code?: unknown }).code === "string") {
+        if (RECHAZOS_DE_LA_REGLA.has(String((e as { code?: unknown }).code))) {
           rechazadas++;
           return false;
         }

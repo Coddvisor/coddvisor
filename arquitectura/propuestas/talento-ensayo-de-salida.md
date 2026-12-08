@@ -25,7 +25,9 @@ ensayo no las repite:
 | Cada RF-TAL tiene su prueba | `herramientas/requerimientos.mjs`, en `pnpm verificar` («Ola 5 … 20 de 20 con prueba») |
 
 Las tres primeras leen las tablas y las funciones del catálogo de la base: una
-tabla o una puerta nueva entra sola en la prueba.
+tabla o una puerta nueva entra sola en la prueba. Corren en PGlite. Falta la
+parte de RNF-SEG-01 que pide un proyecto de prueba de verdad, por el servidor
+y lo que baja al teléfono: llega con el entorno de prueba de abajo.
 
 ## Quién participa
 
@@ -90,9 +92,20 @@ repositorio:
 - Dar de alta, en `control.equipo_coddvisor`, a quien atiende la cola, con su
   app de códigos.
 - Dar el alta permitida a las diez cuentas de los participantes.
+- **De dónde sale la consulta del RUC.** El servidor de hoy arranca sin
+  consulta (`aplicaciones/servidor/src/arranque.ts`), y sin ella publicar
+  responde «no disponible» a todo dueño. Además, en la forma 2 los dueños
+  escriben un RUC inventado, que una consulta real nunca da por activo y
+  habido. Hay que decidir si el entorno de prueba consulta de verdad (y los
+  dueños de la forma 2 usan un RUC real de un negocio de prueba) o si usa una
+  consulta de ensayo que da por bueno un RUC que empieza con 99.
 
-Nadie ejecuta SQL a mano en una base real. La marca y las altas se ponen solo
-en la base de prueba.
+**La marca, las altas y el SQL a mano.** CLAUDE.md, regla 5, dice que nadie
+ejecuta SQL a mano en una base real. La base de prueba está alojada y
+contratada como la de producción, así que un administrador decide, antes del
+ensayo, si para esta regla cuenta como real. Si cuenta, la marca y las altas
+van por un flujo revisado (una migración o un guion con su prueba) y la regla
+se cambia a la vista. Hasta que lo decida, nadie las pone.
 
 ## Los datos inventados del entorno
 
@@ -113,13 +126,21 @@ BASE_DE_DATOS_URL_DEL_ENSAYO=… PORTERO_LLAVE=… pnpm --filter @coddvisor/serv
 - Solo corre contra una base marcada de prueba, con la marca puesta en la base
   y no en la sesión. Ante cualquier otra se niega antes de escribir nada
   (`aplicaciones/servidor/pruebas/ensayo.test.ts`).
-- Se puede repetir: no siembra nada dos veces.
+- Se puede repetir: no siembra nada dos veces, y salta a quien ya pidió que
+  lo olviden.
+- Con `CORREOS_DE_LOS_DUENOS_DEL_ENSAYO` (cinco correos separados por comas,
+  de cinco cuentas de Google de prueba del equipo), cada dueño de ensayo toma
+  el suyo y el equipo puede entrar como él. Sin esa variable, los dueños de
+  ensayo tienen correos de `example.com` y nadie puede entrar como ellos.
 - Los cinco avisos quedan esperando al equipo. Quien atiende la cola los
   aprueba desde la cola antes de la primera sesión, y así ensaya también D4.
 - Con `--postular`, cada persona de ensayo postula a cada aviso a la vista,
   también a los que publicaron los dueños que participan. Se corre después de
   cada sesión de dueños, para que el dueño que vuelve a revisar tenga
-  postulaciones aunque las personas vengan otro día.
+  postulaciones aunque las personas vengan otro día. Solo salta lo que la
+  regla rechaza (el cupo lleno, la edad); cualquier otro error lo detiene. En
+  la forma 1, cada postulación inventada que el dueño real abre le gasta una
+  de sus lecturas del día: el facilitador se lo dice antes.
 
 ## El aparato de referencia
 
@@ -138,8 +159,9 @@ nombres de botones. El facilitador no dice dónde tocar.
 **Dueño o encargado** (una sesión de unos 30 minutos y, otro día o una hora
 después, una vuelta de 15):
 
-1. «Usted necesita un ayudante de cocina para su local. Publique el aviso con
-   el sueldo que pagaría.» Termina cuando el aviso queda enviado; el equipo lo
+1. «Usted necesita a alguien para su local, de lo que su negocio pide (por
+   ejemplo, un ayudante de cocina o un vendedor). Publique el aviso con el
+   sueldo que pagaría.» Termina cuando el aviso queda enviado; el equipo lo
    aprueba en la cola.
 2. «Ya le llegaron postulaciones. Revíselas y diga cuál le interesa y a cuál
    no esta vez.» Termina cuando respondió al menos dos.
@@ -159,8 +181,10 @@ después, una vuelta de 15):
 4. «Escríbale al negocio que llegará cinco minutos tarde.» Termina cuando el
    mensaje sale.
 
-Para la tarea 3 de la persona, el equipo propone la entrevista desde uno de
-los negocios de ensayo apenas ella postula.
+Para la tarea 3 de la persona, el facilitador le pide postular a un aviso de
+los negocios de ensayo, y el equipo, que entra como ese dueño de ensayo con
+su cuenta de Google de prueba (`CORREOS_DE_LOS_DUENOS_DEL_ENSAYO`), propone la
+entrevista apenas ella postula.
 
 ## Cómo se mide «lo terminan al menos 4 de 5»
 
