@@ -19,7 +19,7 @@
 .fl-abajo .cabecera { box-shadow: 0 12px 32px -20px rgba(11, 24, 65, .55); }
 
 /* ---------- Acabado: profundidad y detalles (sin movimiento) ---------- */
-.tarjeta { border-radius: 20px; }
+.tarjeta:where(:not(.vitrina *)) { border-radius: 20px; }
 .tarjeta-enlace:hover { box-shadow: var(--sombra-alta); }
 .boton-icono { box-shadow: 0 1px 2px rgba(11, 24, 65, .06); }
 .boton-icono:hover { box-shadow: 0 10px 20px -12px rgba(11, 24, 65, .5); border-color: var(--resalte); }
@@ -112,7 +112,7 @@
   .flotante:not([hidden]) { animation: fl-aviso .55s var(--resorte); }
 
   /* La zona del mapa dibuja su círculo. (El pin lleva su posición en un atributo SVG: no se anima con CSS.) */
-  .mapa-zona { transform-origin: center; transform-box: fill-box; animation: fl-pop .8s var(--resorte) both; }
+  .mapa-zona:where(:not(.vitrina *)) { transform-origin: center; transform-box: fill-box; animation: fl-pop .8s var(--resorte) both; }
 }
 
 @keyframes fl-subir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
